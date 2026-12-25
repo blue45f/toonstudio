@@ -22,6 +22,7 @@ import {
   type StudioFacingHysteresisState,
 } from "../studio-virtual-space-sprite-smoothing";
 import { office2dEmoteGlyph, type Office2dActor } from "./office2d-actors";
+import { office2dActorFoot } from "./office2d-actor-geometry";
 import { office2dGestureForEmote, type Office2dGesture } from "./office2d-sprite-catalog";
 
 export interface Office2dEmoteTransform {
@@ -217,6 +218,10 @@ export function resolveOffice2dEmoteTransform(
   };
 }
 
+const SEAT_TRANSITION_SECONDS = 0.12;
+const SEAT_TRANSITION_TAU_SECONDS = 0.036;
+const SEAT_TRANSITION_MAX_DISTANCE = 96;
+
 interface ActorRenderTrack {
   peer: StudioPeerAntiJitterState | null;
   facing: StudioFacingHysteresisState;
@@ -225,6 +230,8 @@ interface ActorRenderTrack {
   lastTargetX: number;
   lastTargetY: number;
   lastTargetChangedAt: number;
+  wasSeated: boolean;
+  seatEaseRemaining: number;
   tilt: number;
   bobY: number;
   generation: number;
@@ -258,24 +265,28 @@ export class Office2dActorSmoothingCache {
     actor: Office2dActor,
     isSelf: boolean,
   ): { readonly x: number; readonly y: number; readonly facing: Office2dActor["facing"] } {
+    const seated = actor.seat !== null;
+    const target = seated ? office2dActorFoot(actor) : { x: actor.x, y: actor.y };
     let track = this.tracks.get(actor.id);
     if (!track) {
       track = {
         peer: actor.kind === "peer"
-          ? createStudioPeerAntiJitterState(actor.x, actor.y, actor.facing, this.nowMs)
+          ? createStudioPeerAntiJitterState(target.x, target.y, actor.facing, this.nowMs)
           : null,
         facing: createStudioFacingHysteresis(actor.facing, this.nowMs),
-        x: actor.x,
-        y: actor.y,
-        lastTargetX: actor.x,
-        lastTargetY: actor.y,
+        x: target.x,
+        y: target.y,
+        lastTargetX: target.x,
+        lastTargetY: target.y,
         lastTargetChangedAt: this.nowMs,
+        wasSeated: seated,
+        seatEaseRemaining: 0,
         tilt: 0,
         bobY: 0,
         generation: this.generation,
       };
       this.tracks.set(actor.id, track);
-      return { x: actor.x, y: actor.y, facing: actor.facing };
+      return { x: target.x, y: target.y, facing: actor.facing };
     }
 
     if (track.generation === this.generation) {
@@ -283,20 +294,79 @@ export class Office2dActorSmoothingCache {
     }
     track.generation = this.generation;
 
-    if (Math.hypot(actor.x - track.lastTargetX, actor.y - track.lastTargetY) > 0.01) {
-      track.lastTargetX = actor.x;
-      track.lastTargetY = actor.y;
+    if (Math.hypot(target.x - track.lastTargetX, target.y - track.lastTargetY) > 0.01) {
+      track.lastTargetX = target.x;
+      track.lastTargetY = target.y;
       track.lastTargetChangedAt = this.nowMs;
     }
 
-    if (this.reducedMotion || this.dt <= 0 || actor.seat !== null) {
-      track.x = actor.x;
-      track.y = actor.y;
+    if (this.reducedMotion || this.dt <= 0) {
+      track.x = target.x;
+      track.y = target.y;
+      track.wasSeated = seated;
+      track.seatEaseRemaining = 0;
       track.facing = createStudioFacingHysteresis(actor.facing, this.nowMs);
       if (actor.kind === "peer") {
-        track.peer = createStudioPeerAntiJitterState(actor.x, actor.y, actor.facing, this.nowMs);
+        track.peer = createStudioPeerAntiJitterState(target.x, target.y, actor.facing, this.nowMs);
       }
       return { x: track.x, y: track.y, facing: actor.facing };
+    }
+
+    if (seated !== track.wasSeated) {
+      // 서기(+3px 시각 발 보정)와 착석 기준선의 3px 차이를 전환 첫 프레임에서 상쇄한다.
+      const visualStartY = track.y + (seated ? 3 : -3);
+      const jumpDist = Math.hypot(target.x - track.x, target.y - visualStartY);
+      track.wasSeated = seated;
+      if (jumpDist > 0.5 && jumpDist < SEAT_TRANSITION_MAX_DISTANCE) {
+        track.y = visualStartY;
+        track.seatEaseRemaining = SEAT_TRANSITION_SECONDS;
+      } else {
+        track.x = target.x;
+        track.y = target.y;
+        track.seatEaseRemaining = 0;
+      }
+    }
+
+    if (seated) {
+      if (track.seatEaseRemaining > 0) {
+        track.seatEaseRemaining = Math.max(0, track.seatEaseRemaining - this.dt);
+        if (track.seatEaseRemaining <= 0) {
+          track.x = target.x;
+          track.y = target.y;
+        } else {
+          const eased = dampStudioDisplayPoint({ x: track.x, y: track.y }, target, this.dt, {
+            tauSeconds: SEAT_TRANSITION_TAU_SECONDS,
+            stopEpsilonPx: 0.15,
+            enabled: true,
+          });
+          track.x = eased.x;
+          track.y = eased.y;
+        }
+      } else {
+        track.x = target.x;
+        track.y = target.y;
+      }
+      track.facing = createStudioFacingHysteresis(actor.facing, this.nowMs);
+      if (actor.kind === "peer") {
+        track.peer = createStudioPeerAntiJitterState(track.x, track.y, actor.facing, this.nowMs);
+      }
+      return { x: track.x, y: track.y, facing: actor.facing };
+    }
+
+    if (track.seatEaseRemaining > 0) {
+      track.seatEaseRemaining = Math.max(0, track.seatEaseRemaining - this.dt);
+      const eased = dampStudioDisplayPoint({ x: track.x, y: track.y }, target, this.dt, {
+        tauSeconds: SEAT_TRANSITION_TAU_SECONDS,
+        stopEpsilonPx: 0.15,
+        enabled: true,
+      });
+      track.x = eased.x;
+      track.y = eased.y;
+      track.facing = createStudioFacingHysteresis(actor.facing, this.nowMs);
+      if (actor.kind === "peer") {
+        track.peer = createStudioPeerAntiJitterState(track.x, track.y, actor.facing, this.nowMs);
+      }
+      return { x: track.x, y: track.y, facing: track.facing.facing };
     }
 
     if (actor.kind === "peer") {

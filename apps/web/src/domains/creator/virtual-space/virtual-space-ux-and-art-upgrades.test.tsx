@@ -180,7 +180,7 @@ describe("Track A: Route confirmation, pointer pan/reset, grid-free floor, portr
       actors: [],
       selfId: "self",
       props: [],
-      particles: { draw: vi.fn() } as unknown as Parameters<Office2dRenderer["render"]>[1]["particles"],
+      particles: { draw: vi.fn(), drawWeather: vi.fn() } as unknown as Parameters<Office2dRenderer["render"]>[1]["particles"],
       nearbyInteractionId: null,
       destination: null,
       locateTarget: null,

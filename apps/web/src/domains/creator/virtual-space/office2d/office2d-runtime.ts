@@ -518,7 +518,7 @@ export class Office2dRuntime {
     }
     const body = this.physics.getBody(SELF_BODY);
     if (body) {
-      const slid = directional && !bridge.isGhostMode()
+      const slid = Math.hypot(desiredX, desiredY) > 40 && !bridge.isGhostMode()
         ? computeOffice2dCornerSlideVelocity(this.physics, body.x, body.y, SELF_RADIUS, desiredX, desiredY)
         : { vx: desiredX, vy: desiredY };
       const dvx = slid.vx - body.vx, dvy = slid.vy - body.vy;
@@ -689,7 +689,7 @@ export class Office2dRuntime {
       position: this.self,
       moving: this.self.moving,
       seatAnchors: studioPoseSeatAnchors({ seatedActors: seated, interactionSlots: this.options.manifest.interactionSlots }),
-      openArea: true,
+      openArea: !this.self.seat && this.physics.canOccupyCircle(this.self.x, this.self.y, 18),
       now: nowMs,
     });
     const peerSeatIds = new Set<string>();

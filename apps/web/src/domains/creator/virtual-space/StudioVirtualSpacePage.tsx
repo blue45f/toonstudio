@@ -205,7 +205,7 @@ export function VirtualSpaceExperience({
   const desktopDockRef = useRef<HTMLDivElement>(null);
   const mobileDockRef = useRef<HTMLElement>(null);
   const [toolsExpanded, setToolsExpanded] = useState(false); // 첫 화면은 공간 + 도구 넷(말하기·몸짓·초대·⋯)
-  useSpaceDockClearance(desktop ? desktopDockRef : mobileDockRef);
+  useSpaceDockClearance(!toolsExpanded ? mobileDockRef : desktop ? desktopDockRef : mobileDockRef, `${desktop ? "d" : "m"}:${toolsExpanded ? "full" : "calm"}`);
   const engineBridge = useMemo(() => new StudioVirtualSpaceEngineBridge(), []);
   const userZoom = useSpaceUserZoom(engineBridge.userZoom);
   const buildPlacement = useSpaceBuildPlacement({ bridge: engineBridge, requests: placedFixtureRequests, onRequestsChange: selectPlacedFixtureRequests });
@@ -513,7 +513,7 @@ export function VirtualSpaceExperience({
         </StudioVirtualSpacePanelGate>
       ),
     },
-    { id: "customization", visible: overlays.panel === "build", node: <StudioVirtualSpacePanelGate active={overlays.panel === "build"} preserveAfterOpen><StudioVirtualSpaceCustomizationPanel stageKind={stageKind} artStyle={artStyle} key={decorationScope} world={worldRuntime.worldManifest} nickname={nickname} character={characterCustomization} decorations={decorations} decorationSyncEnabled={preferences.decorationSyncEnabled} decorationSyncStatus={preferences.decorationSyncStatus} onRecoverDecorations={preferences.recoverDecorations} selfPoint={snapshot.self} sceneSnapshotBinding={sceneSnapshotBinding} fallbackHour={lighting.lightHour} tileEffects={tileEffects} onTileEffectsChange={changeTileEffects} placedFixtureRequests={placedFixtureRequests} onPlacedFixtureRequests={selectPlacedFixtureRequests} directPlacement={buildPlacement.panel} onNickname={onNicknameChange} onCharacter={preferences.selectCharacterCustomization} onDecorations={selectDecorations} onTriggerEmote={sendReaction} onSelectDistrict={(d) => preferences.selectEnvironmentPreference(studioDistrictEnvironment(d))} /></StudioVirtualSpacePanelGate> },
+    { id: "customization", visible: overlays.panel === "build", node: <StudioVirtualSpacePanelGate active={overlays.panel === "build"} preserveAfterOpen><StudioVirtualSpaceCustomizationPanel stageKind={stageKind} artStyle={artStyle} key={decorationScope} world={worldRuntime.worldManifest} nickname={nickname} character={characterCustomization} decorations={decorations} decorationSyncEnabled={preferences.decorationSyncEnabled} decorationSyncStatus={preferences.decorationSyncStatus} onRecoverDecorations={preferences.recoverDecorations} selfPoint={snapshot.self} sceneSnapshotBinding={sceneSnapshotBinding} fallbackHour={lighting.lightHour} tileEffects={tileEffects} onTileEffectsChange={changeTileEffects} placedFixtureRequests={placedFixtureRequests} onPlacedFixtureRequests={selectPlacedFixtureRequests} directPlacement={stageKind === "office2d" ? undefined : buildPlacement.panel} onNickname={onNicknameChange} onCharacter={preferences.selectCharacterCustomization} onDecorations={selectDecorations} onTriggerEmote={sendReaction} onSelectDistrict={(d) => preferences.selectEnvironmentPreference(studioDistrictEnvironment(d))} /></StudioVirtualSpacePanelGate> },
   ];
   const zoneSplashInput = useMemo<SpaceZoneSplashInput>(() => ({
     roomId: worldRuntime.zone?.roomId ?? null, labelKo: locationZone.labelKo, labelEn: locationZone.labelEn,
@@ -661,7 +661,7 @@ export function VirtualSpaceExperience({
         }
           bottomEnd={
             touch
-              ? (!toolsExpanded ? null : worldRuntime.worldReady && experiencePreference.controlMode !== "tap" ? <div className="space-joystick" data-handedness={experiencePreference.handedness} data-space-interactive="true"><StudioVirtualSpaceJoystick mode={experiencePreference.controlMode} onVectorChange={(v) => engineBridge.setJoystick(v)} /></div> : null)
+              ? (worldRuntime.worldReady && experiencePreference.controlMode !== "tap" ? <div className="space-joystick" data-handedness={experiencePreference.handedness} data-space-interactive="true"><StudioVirtualSpaceJoystick mode={experiencePreference.controlMode} onVectorChange={(v) => engineBridge.setJoystick(v)} /></div> : null)
               : (worldRuntime.worldReady ? <SpaceZoomControls store={engineBridge.userZoom} compact onPointerUse={() => engineBridge.focusWorld()} /> : null)
           }
           rightPanel={
@@ -681,8 +681,8 @@ export function VirtualSpaceExperience({
                   guideTour={worldRuntime.guideTour} guideTourRequested={worldRuntime.guideTourRequest !== null} startGuideTour={worldRuntime.startGuideTour} cancelGuideTour={worldRuntime.cancelGuideTour} replayMiniTour={overlays.replayMiniTour}
                   boothSpaces={boothSpaces} boothConfig={boothConfig} boothBookings={boothBookings} setBoothBookings={setBoothBookings} boothWaitlist={boothWaitlist} setBoothWaitlist={setBoothWaitlist}
                   galleryFrames={galleryFrames} galleryStats={galleryStats} setGalleryStats={setGalleryStats} requestSaveLogin={requestSaveLogin} handleBoothProjectAsset={handleBoothProjectAsset}
-                  inviteRecord={inviteRecord} inviteLink={inviteLink} spaceUrlBase={spaceUrlBase} initialSessionId={searchParams.get("session")}
-                  setPanel={overlays.setPanel} setHelpOpen={overlays.setHelpOpen} onBroadcastChat={(msg) => sendSpaceChat("all", msg)} onTriggerEmote={sendReaction} openWorldEditor={openWorldEditor} closeWorldEditor={closeWorldEditor} notify={notify} onOpenSoloBoard={personal ? setSoloBoardOpen : undefined}
+                  inviteRecord={inviteRecord} inviteLink={inviteLink} inviteStatus={inviteStatus} inviteHostedEligible={inviteHostedEligible} spaceUrlBase={spaceUrlBase} initialSessionId={searchParams.get("session")}
+                  setPanel={overlays.setPanel} setHelpOpen={overlays.setHelpOpen} onOpenChat={() => { overlays.setPanel(null); setChatOpen(true); }} onBroadcastChat={(msg) => sendSpaceChat("all", msg)} onTriggerEmote={sendReaction} openWorldEditor={openWorldEditor} closeWorldEditor={closeWorldEditor} notify={notify} onOpenSoloBoard={personal ? setSoloBoardOpen : undefined}
                 />
               </Suspense>
             </SpaceSidePanel>
@@ -696,7 +696,7 @@ export function VirtualSpaceExperience({
           sendSpaceChatTyping={sendSpaceChatTyping} onChatInputChange={onChatInputChange} engineBridge={engineBridge} overlays={overlays} minimapPeople={minimapPeople}
           highlightRoomIds={spaceRole.preset.roomIds} queuePathTo={worldRuntime.queuePathTo} quickTravelTo={worldRuntime.quickTravelTo} selectPlace={worldRuntime.selectPlace}
           activateAction={worldRuntime.activateAction} returnToStartPosition={worldRuntime.returnToStartPosition} setSelectedPeerId={setSelectedPeerId} setPanel={overlays.setPanel}
-          socialAndMedia={socialAndMedia} socialDisabledReason={socialDisabledReason} inviteLink={inviteLink} inviteRecord={inviteRecord} spaceUrlBase={spaceUrlBase}
+          socialAndMedia={socialAndMedia} socialDisabledReason={socialDisabledReason} inviteLink={inviteLink} inviteRecord={inviteRecord} inviteStatus={inviteStatus} inviteHostedEligible={inviteHostedEligible} spaceUrlBase={spaceUrlBase}
           soloBoardOpen={soloBoardOpen} setSoloBoardOpen={setSoloBoardOpen} moveDestination={moveDestinationState} yjsSpace={yjsSpace} selfListId={selfListId} localName={localName} permissions={permissions}
           appOpenEffect={appPresence.openEffect} closeAppEffect={appPresence.close} tileMedia={tileMedia} setTileMedia={setTileMedia}
           pendingInteraction={spatial.pendingInteraction} interactionPhase={spatial.interactionState.phase} interactionActionId={spatial.interactionState.actionId as StudioSpatialActionId | null}

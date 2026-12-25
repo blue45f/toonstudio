@@ -26,6 +26,7 @@ export interface Office2dWorldDetailFrame {
   readonly language: "ko" | "en";
   readonly reducedMotion: boolean;
   readonly daylight: number;
+  readonly dayPhase?: string | null | undefined;
   readonly atmosphere?: string | undefined;
   readonly weather?: string | undefined;
   readonly spaceTheme?: StudioSpaceThemeKey | null | undefined;
@@ -228,6 +229,27 @@ export function paintOffice2dWallDecorLive(
     ctx.fillStyle = glow;
     ctx.fillRect(cx - width * 0.5, cy - height * 0.5, width, height);
   } else if (decor.sprite === "window") {
+    const paneX = cx - width * 0.38;
+    const paneY = cy - height * 0.34;
+    const paneW = width * 0.76;
+    const paneH = height * 0.68;
+    const isNight = frame.dayPhase === "night" || (frame.dayPhase !== "day" && frame.dayPhase !== "dusk" && frame.daylight < 0.35);
+    const isDusk = frame.dayPhase === "dusk" || (!isNight && frame.dayPhase !== "day" && frame.daylight < 0.56);
+    if (isNight) {
+      ctx.fillStyle = "rgba(18, 28, 58, 0.36)";
+      ctx.fillRect(paneX, paneY, paneW, paneH);
+      ctx.fillStyle = "rgba(226, 240, 255, 0.82)";
+      for (let i = 0; i < 4; i += 1) {
+        const sx = paneX + paneW * (0.16 + i * 0.22);
+        const sy = paneY + paneH * (0.22 + ((i * 37 + Math.round(cx)) % 10) * 0.045);
+        ctx.beginPath();
+        ctx.arc(sx, sy, i % 2 === 0 ? 1.15 : 0.85, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (isDusk) {
+      ctx.fillStyle = "rgba(218, 132, 82, 0.2)";
+      ctx.fillRect(paneX, paneY, paneW, paneH);
+    }
     if (frame.weather === "rain" && !frame.reducedMotion) {
       ctx.strokeStyle = "rgba(180, 220, 255, 0.38)";
       ctx.lineWidth = 1.1;
@@ -239,6 +261,26 @@ export function paintOffice2dWallDecorLive(
         ctx.moveTo(rx, ry);
         ctx.lineTo(rx - 1.5, ry + 6);
         ctx.stroke();
+      }
+    } else if (frame.weather === "snow" && !frame.reducedMotion) {
+      ctx.fillStyle = "rgba(248, 250, 252, 0.85)";
+      for (let index = 0; index < 4; index += 1) {
+        const phase = (frame.time * 0.55 + index * 0.27 + cx * 0.01) % 1;
+        const sx = paneX + paneW * (0.15 + index * 0.23) + Math.sin(frame.time * 2 + index) * 2;
+        const sy = paneY + phase * paneH;
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (frame.weather === "petals" && !frame.reducedMotion) {
+      ctx.fillStyle = "rgba(251, 207, 232, 0.82)";
+      for (let index = 0; index < 3; index += 1) {
+        const phase = (frame.time * 0.65 + index * 0.34 + cx * 0.01) % 1;
+        const px = paneX + paneW * (0.82 - phase * 0.64) + (index - 1) * 5;
+        const py = paneY + paneH * (0.18 + phase * 0.68);
+        ctx.beginPath();
+        ctx.ellipse(px, py, 2.2, 1.1, phase * 3 + index, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
   }

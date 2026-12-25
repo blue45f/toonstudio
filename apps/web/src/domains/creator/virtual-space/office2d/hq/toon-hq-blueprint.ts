@@ -451,7 +451,7 @@ export const TOON_HQ_WALL_DECOR: readonly ToonHqWallDecor[] = Object.freeze([
 export const TOON_HQ_PHYSICS_PROPS: readonly ToonHqPhysicsProp[] = Object.freeze([
   { id: "hq-lounge-beanbag-1", sprite: "beanbag", x: 870, y: 1440, width: 58, shape: { type: "circle", radius: 25 }, mass: 14, restitution: 0.04, damping: 6.5, returnHome: true, rolls: false },
   { id: "hq-lounge-beanbag-2", sprite: "beanbag", x: 990, y: 1505, width: 58, shape: { type: "circle", radius: 25 }, mass: 14, restitution: 0.04, damping: 6.5, returnHome: true, rolls: false },
-  { id: "hq-ink-cart", sprite: "supply-cart", x: 984, y: 330, width: 56, shape: { type: "box", halfWidth: 24, halfHeight: 14 }, mass: 16, restitution: 0.04, damping: 5.5, returnHome: true, rolls: false },
+  { id: "hq-ink-cart", sprite: "supply-cart", x: 984, y: 296, width: 56, shape: { type: "box", halfWidth: 24, halfHeight: 14 }, mass: 16, restitution: 0.04, damping: 5.5, returnHome: true, rolls: false },
   { id: "hq-color-cart", sprite: "supply-cart", x: 1585, y: 330, width: 56, shape: { type: "box", halfWidth: 24, halfHeight: 14 }, mass: 16, restitution: 0.04, damping: 5.5, returnHome: true, rolls: false },
 ]);
 

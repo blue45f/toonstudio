@@ -223,6 +223,101 @@ describe("Office2dPhysicsWorld", () => {
     expect(Math.hypot(beanbag.x - 300, beanbag.y - 300)).toBeLessThan(2);
   });
 
+  it("정적 벽 너머에 끼인 returnHome 소품은 2.5초 이상 멈춰 있을 때 안전하게 제자리로 복귀해 잠든다", () => {
+    const physics = world();
+    // home(200, 300)과 갇힌 위치(340, 300) 사이를 정적 벽(x=270)으로 가로막는다.
+    physics.addBody({
+      id: "wall-trap",
+      kind: "static",
+      shape: { type: "box", halfWidth: 12, halfHeight: 160 },
+      x: 270,
+      y: 300,
+      category: OFFICE2D_CATEGORY.world,
+    });
+    const cart = physics.addBody({
+      id: "prop:trapped-cart",
+      kind: "dynamic",
+      shape: { type: "box", halfWidth: 24, halfHeight: 14 },
+      x: 200,
+      y: 300,
+      mass: 16,
+      restitution: 0.04,
+      linearDamping: 5.5,
+      fixedRotation: true,
+      category: OFFICE2D_CATEGORY.prop,
+      returnHome: true,
+    });
+    const actor = physics.addBody({
+      id: "actor:blocker",
+      kind: "dynamic",
+      shape: { type: "circle", radius: 12 },
+      x: 200,
+      y: 300,
+      mass: 60,
+      category: OFFICE2D_CATEGORY.actor,
+    });
+
+    // 카트를 벽 반대편에 배치한다. 원래 자리에 캐릭터가 서 있으면 순간 복귀하지 않고 대기한다.
+    physics.teleport("prop:trapped-cart", 320, 300);
+    runFor(physics, 6.5);
+    expect(cart.x).toBeGreaterThan(280);
+    expect(Math.hypot(actor.x - 200, actor.y - 300)).toBeLessThan(2);
+
+    // 캐릭터가 비키면 3초 유휴 + 2.5초 끼임 감지 후 원래 자리로 복귀해 잠든다.
+    physics.teleport("actor:blocker", 80, 120);
+    runFor(physics, 6.5);
+    expect(Math.hypot(cart.x - 200, cart.y - 300)).toBeLessThan(0.5);
+    expect(cart.sleeping).toBe(true);
+  });
+
+  it("원거리(400px+) 정적 벽에서 스프링 반발로 미세 진동하는 returnHome 소품도 복귀하며, 다른 소품이 원래 자리를 점유 중이면 겹치지 않고 대기한다", () => {
+    const physics = world();
+    physics.addBody({
+      id: "wall-far",
+      kind: "static",
+      shape: { type: "box", halfWidth: 12, halfHeight: 200 },
+      x: 560,
+      y: 300,
+      restitution: 0.2,
+      category: OFFICE2D_CATEGORY.world,
+    });
+    const cart = physics.addBody({
+      id: "prop:far-cart",
+      kind: "dynamic",
+      shape: { type: "box", halfWidth: 24, halfHeight: 14 },
+      x: 160,
+      y: 300,
+      mass: 16,
+      restitution: 0.15,
+      linearDamping: 5.5,
+      fixedRotation: true,
+      category: OFFICE2D_CATEGORY.prop,
+      returnHome: true,
+    });
+    const blockerProp = physics.addBody({
+      id: "prop:resting-blocker",
+      kind: "dynamic",
+      shape: { type: "circle", radius: 16 },
+      x: 160,
+      y: 300,
+      mass: 12,
+      category: OFFICE2D_CATEGORY.prop,
+      returnHome: false,
+    });
+
+    // 카트를 460px 떨어진 벽 너머에 두고, 원래 자리에 다른 정지 소품을 세워 둔다.
+    physics.teleport("prop:far-cart", 620, 300);
+    runFor(physics, 7);
+    expect(cart.x).toBeGreaterThan(570);
+    expect(Math.hypot(blockerProp.x - 160, blockerProp.y - 300)).toBeLessThan(2);
+
+    // 점유하던 소품이 비키면 고거리 벽 반발이 있더라도 순진전이 없어 2.5초 후 안전하게 복귀한다.
+    physics.teleport("prop:resting-blocker", 80, 120);
+    runFor(physics, 6.5);
+    expect(Math.hypot(cart.x - 160, cart.y - 300)).toBeLessThan(0.5);
+    expect(cart.sleeping).toBe(true);
+  });
+
   it("키네마틱 동료는 목표로 이동하며 길목의 소품을 밀고 자신은 밀리지 않는다", () => {
     const physics = world();
     const peer = physics.addBody({ id: "peer", kind: "kinematic", shape: { type: "circle", radius: 12 }, x: 100, y: 300, category: OFFICE2D_CATEGORY.actor });
