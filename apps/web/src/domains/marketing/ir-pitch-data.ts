@@ -210,5 +210,47 @@ export const FOUNDER_CAREER = [
   { ko: "엔씨소프트 — 모바일 퍼블리싱 플랫폼을 다뤘어요.", en: "NCSOFT — worked on the mobile publishing platform." },
 ] as const;
 
+/** 10씬 발표 오버레이의 씬 제목 목록. */
+export const IR_PRESENT_SCENE_TITLES = [
+  { ko: "표지", en: "Cover" },
+  { ko: "IR 영상", en: "IR film" },
+  { ko: "문제", en: "Problem" },
+  { ko: "경쟁 지형", en: "Landscape" },
+  { ko: "솔루션", en: "Solution" },
+  { ko: "차별화", en: "Differentiation" },
+  { ko: "제품 역량", en: "Product" },
+  { ko: "시장", en: "Market" },
+  { ko: "비즈니스 모델·검증", en: "Model & validation" },
+  { ko: "예비 창업 도전자·Ask", en: "Aspiring founder & ask" },
+] as const;
+
+/** 10씬 발표 오버레이의 네 가지 차별화 요약. */
+export const DIFFERENTIATION_SLIDE_POINTS = [
+  { ko: "아직 비어 있는 자리 — 브라우저 로컬 WebGPU·Wasm64(1 GiB 3D) + 전 공정 통합", en: "A position still open — browser-local WebGPU/Wasm64 (1 GiB 3D) + full workflow" },
+  { ko: "WebGPU 7밴드 KM 분광 안료(₩0 자체 IP) · 클린룸 자체 제작 엔진 8종", en: "WebGPU 7-band KM spectral pigment (KRW 0 IP) · 8 cleanroom engines" },
+  { ko: "베타 인프라 월 ₩0 (Cloudflare Static·R2 + 서울 onpod) · 상용 라이선스 590 통과 (2026-11-22 실측)", en: "KRW 0/mo beta infra (Cloudflare Static/R2 + Seoul onpod) · 590 license checks passed (measured 2026-11-22)" },
+  { ko: "PostgreSQL 17 스키마 0133 (2026-11-22 실측) · 크로스-LLM 배포 매니페스트 · 웹툰식 분업 내장", en: "PostgreSQL 17 schema 0133 (measured 2026-11-22) · cross-LLM deploy manifest · webtoon workflow built in" },
+] as const;
+
+/** 본문 섹션의 네 가지 차별화 상세 카드. */
+export const DIFFERENTIATION_POINTS = [
+  {
+    ko: { title: "아직 비어 있는 자리", body: "전문 도구는 데스크톱 앱에 있고, 협업 도구는 결과물을 관리하는 허브에 머물러 있어요. 브라우저에서 전문 드로잉부터 전 공정을 하나로 합친 자리는 아직 비어 있습니다." },
+    en: { title: "A position still open", body: "Pro tools live in desktop apps, and collaboration tools stop at managing outputs. Nobody has yet put pro drawing and the whole process together in a browser." },
+  },
+  {
+    ko: { title: "필압·질감 브러시 · WebGPU 스트로크 렌더링", body: "브러시의 필압·크기·질감을 조절하고 GPU 렌더링을 활용하는 제작 환경을 개발하고 있어요. 선택 가능한 브러시와 품질 검증 범위는 현재 제품에서 확인할 수 있습니다." },
+    en: { title: "Pressure and texture brushes · WebGPU stroke rendering", body: "We are developing a production environment with adjustable brush pressure, size and texture, and GPU rendering. Check the current product for available brushes and their validation status." },
+  },
+  {
+    ko: { title: "지망생 이상 전문 창작자부터 팀까지, 한곳에서 협업", body: "지금은 지망생 이상 전문 작가와 소규모 팀이 실제로 연재하는 흐름에 맞춰 설계하고 검증하고 있어요. 대규모 스튜디오로 넓히는 건 같은 구조를 키우는 일이라, 지원 설계와 로드맵 단계로 구분해 둡니다." },
+    en: { title: "Collaboration in one place, from aspiring professionals to teams", body: "Right now we design and validate around how aspiring professionals and small teams actually publish. Growing to large studios means scaling the same structure — we keep that clearly marked as support design and roadmap." },
+  },
+  {
+    ko: { title: "회차-공정-담당-승인, 웹툰식 분업 그대로", body: "웹툰 팀이 일하는 방식 그대로, 회차·공정·담당자·승인을 제품 구조에 넣었어요. 팀이 커져도 흐름이 흐트러지지 않습니다." },
+    en: { title: "Division of labor, the webtoon way", body: "Episodes, processes, owners and approvals are built into the product, exactly the way webtoon teams already work — so the flow holds as the team grows." },
+  },
+] as const;
+
 /** 투자자·심사위원 5대 핵심 방어 Q&A — ir-bizplan-shared-facts.ts 단일 정본을 공유한다. */
 export const INVESTOR_QA_ITEMS = INVESTOR_DEFENSE_QA.map(({ ko, en }) => ({ ko, en }));

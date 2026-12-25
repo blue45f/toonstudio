@@ -90,21 +90,21 @@ const SHADER_PASS_OPTIONS: readonly {
     id: "cel-step-2tone",
     ko: "2단 셀 음영 툰 패스",
     en: "2-Tone Cel Shader Pass",
-    detailKo: "PBR 알베도·노멀 맵을 웹툰 배경용 2단 셀 셰이딩 음영으로 양자화해요.",
+    detailKo: "재질의 색과 요철을 웹툰 배경에 어울리는 2단계 만화 음영으로 정리해요.",
     detailEn: "Quantizes PBR albedo and normal maps into clean 2-step cel-shaded webtoon shadow bands.",
   },
   {
     id: "hatching-screentone-lt",
     ko: "선화·스크린톤 LT 추출",
     en: "Hatching Screentone LT",
-    detailKo: "깊이·곡률 경계에서 외곽선과 망점 스크린톤(LT) 레이어를 분리 추출해요.",
+    detailKo: "소재의 윤곽선과 망점(스크린톤) 레이어를 자동으로 나눠 뽑아내요.",
     detailEn: "Extracts contour linework and halftone screentone LT layers from depth and curvature edges.",
   },
   {
     id: "pbr-wet-specular",
     ko: "젖은 노면 PBR 하이라이트",
     en: "PBR Wet Specular Pass",
-    detailKo: "야경·우천 씬을 위해 거칠기(Roughness) 맵 기반 수면 반사 하이라이트를 강조해요.",
+    detailKo: "비 오는 밤이나 골목 장면에 맞게 젖은 표면의 반짝이는 빛 반사를 살려요.",
     detailEn: "Boosts roughness-driven wet surface specular highlights for rain and night alley scenes.",
   },
 ];
@@ -120,21 +120,21 @@ const TILE_SCALE_OPTIONS: readonly {
     id: "1k-mobile-fast",
     ko: "1K 모바일 경량 타일",
     en: "1K Mobile Fast Tile",
-    detailKo: "1024px 심리스 반복 타일 · 원거리 배경 및 모바일 브라우저 고속 프리뷰용",
+    detailKo: "1024px 이음새 없는 반복 타일 · 먼 배경과 모바일 빠른 미리보기용",
     detailEn: "1024px seamless repeat tile optimized for distant backdrops and mobile canvas preview",
   },
   {
     id: "2k-webtoon-standard",
     ko: "2K 웹툰 원고 표준",
     en: "2K Webtoon Standard",
-    detailKo: "2048px 표준 해상도 · 가로 690~800px 세로 스크롤 웹툰 본편 클로즈업 대응",
+    detailKo: "2048px 표준 크기 · 세로 스크롤 웹툰 본편 클로즈업용",
     detailEn: "2048px standard resolution matched to 690-800px vertical-scroll webtoon close-ups",
   },
   {
     id: "4k-print-master",
     ko: "4K 단행본 인쇄 마스터",
     en: "4K Print Master",
-    detailKo: "4096px 무손실 디테일 · 300~600dpi 단행본 인쇄 및 키비주얼 포스터 원고용",
+    detailKo: "4096px 고해상도 원본 · 단행본 인쇄(300~600dpi)와 포스터 작업용",
     detailEn: "4096px master detail suitable for 300-600dpi print volumes and key visual posters",
   },
 ];
@@ -289,7 +289,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
       ))}
     </PictureGrid>
   );
-  return <ResourceLayout title={pickLang("무료 소재", "Free assets")} intro="Poly Haven·ambientCG 공개 CC0 소재(재질·3D 소품·HDRI)를 한글로 찾고 장면별 출처 명세서로 정리하세요.">
+  return <ResourceLayout title={pickLang("무료 소재", "Free assets")} intro="Poly Haven·ambientCG 공개 CC0 소재(재질·3D 소품·하늘빛(HDRI))를 한글로 찾고 장면별 출처 명세서로 정리하세요.">
     <AtelierPageVisualHero
       {...resolveAtelierClarityHeroLocale("material-swatch-atlas", isKo ? "ko" : "en")}
       imageAlt=""
@@ -306,7 +306,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
       segments={[
         { id: "texture", label: pickLang("텍스처", "Textures"), value: matchedTextureCount, tone: "accent" },
         { id: "model", label: pickLang("3D 소품", "3D Props"), value: matchedModelCount, tone: "cool" },
-        { id: "hdri", label: pickLang("HDRI 환경광", "HDRI Lighting"), value: matchedHdriCount, tone: "good" },
+        { id: "hdri", label: pickLang("하늘빛(HDRI)", "Sky lighting (HDRI)"), value: matchedHdriCount, tone: "good" },
         { id: "picked", label: pickLang("담은 소재", "Picked"), value: selected.length, tone: "warn" },
       ]}
     />
@@ -330,7 +330,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={`${RESOURCE_BUTTON} ${selectedOnly ? "border-accent bg-accent-soft text-accent" : ""}`} aria-pressed={selectedOnly} onClick={() => changeParams({ picked: selectedOnly ? "" : "1" })}>담은 소재만 보기 ({selected.length})</button>
           <label className="inline-flex items-center gap-2 text-xs font-semibold text-fg-2">정렬
-            <select aria-label="정렬 기준" value={sortMode} onChange={(event) => changeParams({ sort: event.target.value === "curated" ? "" : event.target.value }, false)} className={`${RESOURCE_INPUT} w-auto py-1.5 text-xs`}>
+            <select aria-label="정렬 기준" value={sortMode} onChange={(event) => changeParams({ sort: event.target.value === "curated" ? "" : event.target.value }, false)} className={`${RESOURCE_INPUT} w-auto py-1.5 text-base sm:text-xs`}>
               <option value="curated">선별 기본순</option>
               <option value="relevance">검색어 관련도순</option>
               <option value="title-asc">이름순 (A-Z)</option>
@@ -339,7 +339,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
           </label>
         </div>
       </div>
-      <p className="text-xs text-fg-3">초성(ㅂㄷ), 제외어(나무 -의자), 종류 연산자(kind:hdri) 조합 가능</p>
+      <p className="text-xs text-fg-3">초성(ㅂㄷ), 제외어(나무 -의자) 조합 검색 가능</p>
           </div>
         </details>
       </div>
@@ -391,7 +391,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
           <h2 id="material-studies-title" className="break-keep text-xl font-bold">소재를 콘텐츠로 바꾸는 제작 가이드</h2>
           <p className="text-sm leading-7 text-fg-2">가이드를 선택하면 관련 소재만 모아 봐요. 아래 내용은 ToonStudio의 고정 연습 안내이며, 이미지 분석이나 AI 생성 결과가 아니에요.</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{MATERIAL_STUDIES.map((candidate) => <button type="button" key={candidate.id} aria-pressed={study?.id === candidate.id}
-            className={`rounded-2xl border p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${study?.id === candidate.id ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-raised"}`}
+            className={`min-h-11 rounded-2xl border p-4 text-left [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${study?.id === candidate.id ? "border-accent bg-accent-soft" : "border-line bg-card hover:bg-raised"}`}
             onClick={() => changeParams({ study: candidate.id, q: "", provider: "", kind: "" })}>
             <span className="block font-bold">{candidate.title}</span><span className="mt-2 block text-xs leading-6 text-fg-2">{candidate.intro}</span>
           </button>)}</div>
@@ -407,12 +407,12 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
       </summary>
       <section
         data-testid="material-atlas-pbr-toon-bar"
-        aria-label={pickLang("PBR-툰 셰이더·타일 해상도 워크벤치", "PBR-to-toon shader and tile resolution workbench")}
+        aria-label={pickLang("웹툰 변환 스타일 · 해상도 설정", "Toon style and resolution settings")}
         className="mt-3 border-t border-line/70 pt-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold text-accent">
-            {pickLang("PBR-툰 셰이더 패스 · 타일 배율 설정", "PBR-to-Toon Shader & Tile Scale Presets")}
+            {pickLang("웹툰 변환 스타일 · 해상도 설정", "Toon Style & Resolution Presets")}
           </span>
           <span className="rounded-lg border border-line bg-panel px-3 py-1.5 font-mono text-xs text-fg-3">
             Poly Haven · ambientCG · CC0 PBR
@@ -421,10 +421,10 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         <div
           className="mt-3 flex flex-wrap items-center gap-2"
           role="group"
-          aria-label={pickLang("툰 셰이더 변환 패스", "Toon shader conversion pass")}
+          aria-label={pickLang("변환 스타일", "Conversion style")}
         >
           <span className="text-xs font-semibold text-fg-2">
-            {pickLang("셰이더 패스", "Shader Pass")}
+            {pickLang("변환 스타일", "Style")}
           </span>
           {SHADER_PASS_OPTIONS.map((item) => {
             const active = item.id === shaderPass;
@@ -450,10 +450,10 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         <div
           className="mt-2 flex flex-wrap items-center gap-2"
           role="group"
-          aria-label={pickLang("타일 해상도 배율", "Tile resolution scale")}
+          aria-label={pickLang("해상도 크기", "Resolution size")}
         >
           <span className="text-xs font-semibold text-fg-2">
-            {pickLang("타일 배율", "Tile Scale")}
+            {pickLang("해상도 크기", "Resolution")}
           </span>
           {TILE_SCALE_OPTIONS.map((item) => {
             const active = item.id === tileScale;

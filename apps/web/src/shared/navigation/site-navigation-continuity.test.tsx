@@ -75,6 +75,8 @@ describe("전역 탐색 연속성 및 경로 이탈 방지 (shared)", () => {
     expect(headerSectionForPath("/market")).toBe("market");
     expect(headerSectionForPath("/learn")).toBe("learn");
     expect(headerSectionForPath("/help")).toBe("learn");
+    expect(headerSectionForPath("/create")).toBe("studio");
+    expect(headerSectionForPath("/create/template")).toBe("studio");
     expect(purposeActive("/library", "/library")).toBe(true);
     expect(purposeActive("/search", "/discover")).toBe(true);
 

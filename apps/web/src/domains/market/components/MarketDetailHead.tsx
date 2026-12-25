@@ -166,7 +166,7 @@ export function MarketDetailHead({
         aria-label={t("이름·가격·사용권", "Name, price, license")}
         className="market-detail-head__facts"
       >
-        <h1 id="market-detail-name" className="market-detail-head__title">{record.name}</h1>
+        <h1 id="market-detail-name" className="market-detail-head__title [word-break:keep-all]">{record.name}</h1>
         <strong className="market-detail-head__price" data-market-price={price.kind}>
           <span className="sr-only">{t("표시 가격", "Listed price")}</span>
           <span>{price.label}</span>
@@ -195,7 +195,7 @@ export function MarketDetailHead({
           <button
             type="button"
             onClick={handlePrimaryAcquire}
-            className="market-detail-head__primary cursor-pointer border-0"
+            className="market-detail-head__primary cursor-pointer border-0 [word-break:keep-all]"
             data-testid="market-detail-primary-studio-cta"
           >
             {guestMustLogin
@@ -205,7 +205,7 @@ export function MarketDetailHead({
         ) : (
           <Link
             href={studioHandoff.href}
-            className="market-detail-head__primary"
+            className="market-detail-head__primary [word-break:keep-all]"
             data-testid="market-detail-primary-studio-cta"
           >
             {studioHandoff.actionLabel}
@@ -218,7 +218,7 @@ export function MarketDetailHead({
               className={buttonClass({
                 variant: "outline",
                 size: "sm",
-                className: "min-h-11 w-full gap-1.5 border-good/40 text-good hover:bg-good/10 whitespace-normal [word-break:keep-all]",
+                className: "h-auto min-h-11 w-full gap-1.5 border-good/40 text-good hover:bg-good/10 whitespace-normal [word-break:keep-all]",
               })}
             >
               <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
@@ -231,7 +231,7 @@ export function MarketDetailHead({
               className={buttonClass({
                 variant: "outline",
                 size: "sm",
-                className: "min-h-11 w-full gap-1.5 border-accent/60 text-accent hover:bg-accent/10 whitespace-normal [word-break:keep-all]",
+                className: "h-auto min-h-11 w-full gap-1.5 border-accent/60 text-accent hover:bg-accent/10 whitespace-normal [word-break:keep-all]",
               })}
             >
               {guestMustLogin ? (
@@ -251,7 +251,7 @@ export function MarketDetailHead({
             className={buttonClass({
               variant: "ghost",
               size: "sm",
-              className: "min-h-11 w-full gap-1.5 text-fg-2 hover:text-accent whitespace-normal [word-break:keep-all] sm:col-span-2 lg:col-span-1",
+              className: "h-auto min-h-11 w-full gap-1.5 text-fg-2 hover:text-accent whitespace-normal [word-break:keep-all] sm:col-span-2 lg:col-span-1",
             })}
           >
             <FlaskConical className="size-4 shrink-0" aria-hidden="true" />

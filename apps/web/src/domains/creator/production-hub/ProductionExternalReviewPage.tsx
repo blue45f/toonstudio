@@ -418,7 +418,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
       <div className="flex min-h-dvh items-center justify-center bg-canvas p-6 text-fg">
         <div className="w-full max-w-sm rounded-2xl border border-line bg-card px-5 py-4">
           <LoadingState variant="skeleton" label={t("extreview.loading")} />
-          <p className="mt-3 text-sm font-semibold">{t("extreview.loading")}</p>
+          <p className="mt-3 text-sm font-semibold [word-break:keep-all]">{t("extreview.loading")}</p>
         </div>
       </div>
     );
@@ -427,7 +427,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
   if (!view || expired) {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-canvas p-6 text-fg">
-        <div className="w-full max-w-lg">
+        <div className="w-full max-w-lg [word-break:keep-all]">
           <h1 className="sr-only">{t("extreview.error.title")}</h1>
           <ErrorState
             title={t("extreview.error.title")}
@@ -435,7 +435,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
             onRetry={linkInvalid ? undefined : refreshReview}
           />
           {connectionKind === "offline" ? (
-            <p role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-5 text-fg">
+            <p role="status" className="mt-3 flex items-start gap-2 rounded-xl border border-warn/40 bg-warn/10 p-3 text-xs leading-5 text-fg [word-break:keep-all]">
               <WifiOff className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
               {t("extreview.connection.offlineLoadFailed")}
             </p>
@@ -508,13 +508,21 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
 
       <div className="guest-page__main">
         {needsConnectionFallback(connectionKind) ? (
-          <p role="status" className="mb-2 flex items-start gap-2 text-sm text-fg">
+          <p role="status" className="mb-2 flex items-start gap-2 text-sm text-fg [word-break:keep-all]">
             <WifiOff className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
             {connectionKind === "offline" ? t("extreview.connection.offline") : t("extreview.connection.slow")}
           </p>
         ) : null}
         {expiringSoon ? (
-          <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-bad tabular-nums"><Clock3 className="size-4 shrink-0" aria-hidden="true" />{t("extreview.meta.expires")} {formatDate(view.review.expiresAt)}{t("extreview.meta.expiringSoon")}</p>
+          <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-bad tabular-nums [word-break:keep-all]"><Clock3 className="size-4 shrink-0" aria-hidden="true" />{t("extreview.meta.expires")} {formatDate(view.review.expiresAt)}{t("extreview.meta.expiringSoon")}</p>
+        ) : null}
+        {placingPin ? (
+          <div role="status" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/40 bg-accent-soft px-3.5 py-2.5 text-sm text-fg">
+            <span className="font-semibold [word-break:keep-all]">{bt("원하는 위치를 눌러 핀을 찍어 주세요", "Tap anywhere on the image to place a pin")}</span>
+            <button type="button" onClick={() => setPinPlacementKey(null)} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 shrink-0" })}>
+              {bt("핀 찍기 취소", "Cancel pin")}
+            </button>
+          </div>
         ) : null}
         <ExternalReviewStage
           frames={frames}
@@ -532,21 +540,24 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
           onMovePinWithKeyboard={movePinWithKeyboard}
         />
         {frame ? <ExternalReviewProtectedNote count={frame.submission.protectedEvidenceCount} t={t} /> : null}
-        {success ? <p role="status" className="mt-3 text-sm font-semibold text-good">{success}</p> : null}
-        {error && panel !== "verdict" ? <p role="alert" className="mt-3 text-sm font-semibold text-bad">{error}</p> : null}
+        {success ? <p role="status" className="mt-3 text-sm font-semibold text-good [word-break:keep-all]">{success}</p> : null}
+        {error && panel !== "verdict" ? <p role="alert" className="mt-3 text-sm font-semibold text-bad [word-break:keep-all]">{error}</p> : null}
       </div>
 
       <div className="guest-page__bar">
         <button type="button" className="guest-page__icon" onClick={() => setPanel("responses")} aria-label={formatI18nTemplate(bt("응답 {v0}건 보기", "See {v0} responses"), { v0: view.review.responses.length })}>
-          <MessageSquareText aria-hidden="true" />{view.review.responses.length}
+          <MessageSquareText aria-hidden="true" />
+          <span className="whitespace-nowrap text-xs font-semibold [word-break:keep-all]">{bt("응답", "Replies")}</span>
+          <span>{view.review.responses.length}</span>
         </button>
         {allowedDecisions.length === 0 ? (
-          <h2 className="text-base font-semibold">{t("extreview.readonly.title")}</h2>
+          <h2 className="text-base font-semibold [word-break:keep-all]">{t("extreview.readonly.title")}</h2>
         ) : (
           <>
             {pinKey && frame ? (
               <button type="button" className="guest-page__icon" aria-pressed={placingPin} onClick={() => setPinPlacementKey(placingPin ? null : pinKey)} aria-label={formatI18nTemplate(bt("이미지 {v0} 핀 찍기", "Pin image {v0}"), { v0: String(frame.imageIndex + 1) })}>
                 <MapPin aria-hidden="true" />
+                <span className="whitespace-nowrap text-xs font-semibold [word-break:keep-all]">{placingPin ? bt("핀 취소", "Cancel") : bt("핀 찍기", "Pin")}</span>
               </button>
             ) : null}
             <button type="button" className={buttonClass({ className: "guest-page__main-action" })} onClick={() => setPanel("verdict")}>
@@ -606,7 +617,7 @@ function ExternalReviewSession({ projectId, reviewId, token }: {
       ) : null}
       {panel === "scope" ? (
         <ProductionGuestSheet title={bt("이 링크 안내", "About this link")} onClose={closePanel}>
-          <div className="space-y-3 text-sm">
+          <div className="space-y-3 text-sm [word-break:keep-all]">
             <p className="font-semibold">{guestLabel}</p>
             <p className="tabular-nums">{t("extreview.meta.expires")} {formatDate(view.review.expiresAt)}</p>
             <p>{t("extreview.meta.permissions")} {permissionSummary(t, view.review.permissions)}</p>

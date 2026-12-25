@@ -80,17 +80,11 @@ export function CommandPaletteAiIntentSection({
             <div className="min-w-0 flex-1 space-y-0.5">
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-bold text-fg">{bi(node.titleKo, INTENT_EN[node.id]?.title ?? node.titleKo)}</span>
-                <span className="rounded-md bg-accent px-1.5 py-0.5 text-[11px] font-bold text-on-accent">
+                <span className="rounded-md bg-accent px-1.5 py-0.5 text-xs font-bold text-on-accent">
                   {bi(node.actionLabelKo, INTENT_EN[node.id]?.action ?? node.actionLabelKo)}
-                </span>
-                <span className="rounded border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] text-fg-3">
-                  {node.route}
                 </span>
               </div>
               <p className="truncate text-xs text-fg-2">{bi(match.reasonKo, INTENT_EN[node.id]?.summary ?? match.reasonKo)}</p>
-              <p className="truncate text-[11px] text-fg-3">
-                {bi("AI 준비 프롬프트", "Prepared AI prompt")}: {match.compiledPrompt}
-              </p>
             </div>
             <CornerDownLeft
               size={14}

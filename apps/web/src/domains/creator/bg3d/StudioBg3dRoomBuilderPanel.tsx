@@ -76,9 +76,9 @@ type RoomPanelNotice =
     };
 
 const NUMBER_INPUT =
-  "w-full min-w-0 rounded-md border border-line bg-card px-1.5 py-1 text-right text-xs tabular-nums text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "min-h-11 w-full min-w-0 rounded-md border border-line bg-card px-2 py-2 text-right text-xs tabular-nums text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 const SELECT_INPUT =
-  "min-h-8 w-full min-w-0 rounded-md border border-line bg-card px-1 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
+  "min-h-11 w-full min-w-0 rounded-md border border-line bg-card px-2 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45";
 
 function updateOpening(
   spec: StudioBg3dRoomSpec,
@@ -140,10 +140,12 @@ export function StudioBg3dRoomBuilderPanel({
     if (Number.isFinite(parsed)) apply(parsed);
   };
 
+  const customMaterialCount = (spec.floorMaterialId ? 1 : 0) + (spec.wallMaterialId ? 1 : 0);
+
   return (
-    <div>
+    <div className="[word-break:keep-all]">
       <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
-        바닥과 벽 4면, 문·창(모양·열림), 천장·몰딩, 가구를 수치로 조정해 방 한 칸을 만들어요. 씬 템플릿과 달리
+        바닥과 벽 4면, 문·창(모양·열림), 천장·몰딩, 가구를 수치로 조정해 방 한 칸을 만들어요. 기본 배경 세트와 달리
         추가하기 전에 크기와 배치를 자유롭게 바꿀 수 있어요.
       </p>
 
@@ -154,7 +156,7 @@ export function StudioBg3dRoomBuilderPanel({
             type="button"
             title={preset.description}
             disabled={disabled}
-            className="rounded-full border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+            className="min-h-11 rounded-full border border-line bg-card px-3 py-2 text-xs font-semibold text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             onClick={() => onApplyPreset(preset.id)}
           >
             {preset.label}
@@ -208,7 +210,7 @@ export function StudioBg3dRoomBuilderPanel({
           onChange={(wallThickness) => onSpecChange({ ...spec, wallThickness })}
         />
         <div className="grid grid-cols-2 gap-2 pt-2">
-          <label className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
+          <label className="flex min-h-11 items-center justify-between gap-2 text-xs font-semibold text-fg-2">
             바닥색
             <input
               type="color"
@@ -216,10 +218,10 @@ export function StudioBg3dRoomBuilderPanel({
               value={spec.floorColor}
               disabled={disabled}
               onChange={(event) => onSpecChange({ ...spec, floorColor: event.target.value })}
-              className="size-8 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
+              className="size-11 cursor-pointer rounded-md border border-line bg-transparent p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
             />
           </label>
-          <label className="flex items-center justify-between gap-2 text-xs font-semibold text-fg-2">
+          <label className="flex min-h-11 items-center justify-between gap-2 text-xs font-semibold text-fg-2">
             벽색
             <input
               type="color"
@@ -227,18 +229,18 @@ export function StudioBg3dRoomBuilderPanel({
               value={spec.wallColor}
               disabled={disabled}
               onChange={(event) => onSpecChange({ ...spec, wallColor: event.target.value })}
-              className="size-8 cursor-pointer rounded-md border border-line bg-transparent p-0.5"
+              className="size-11 cursor-pointer rounded-md border border-line bg-transparent p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
             />
           </label>
         </div>
 
-        {/* 6종 건축 표면 재질 키트 & 82종 CC0 2K PBR 바닥·벽 재질 선택 */}
+        {/* 6종 건축 표면 재질 키트 & 82종 CC0 바닥·벽 재질 선택 */}
         <div
           data-testid="bg3d-room-surface-kit-bar"
           className="mt-2.5 space-y-2 border-t border-line/70 pt-2.5"
         >
           <p className="text-xs font-semibold text-fg-3">
-            2K PBR 공간 표면 키트 (6종) · 바닥·벽 82종 재질
+            공간 표면 재질 추천
           </p>
           <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="방 표면 재질 키트">
             {STUDIO_BG3D_SURFACE_MATERIAL_ROOM_KITS.map((kit) => {
@@ -257,7 +259,7 @@ export function StudioBg3dRoomBuilderPanel({
                   title={kit.descriptionKo}
                   onClick={() => onSpecChange(applyStudioBg3dRoomSurfaceKitToSpec(spec, kit.id))}
                   className={cx(
-                    "flex items-center justify-between gap-1.5 rounded-lg border px-2 py-1 text-left text-xs font-semibold transition-colors disabled:opacity-45",
+                    "flex min-h-11 items-center justify-between gap-1.5 rounded-lg border px-2.5 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:opacity-45",
                     isActive
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
@@ -278,70 +280,83 @@ export function StudioBg3dRoomBuilderPanel({
               );
             })}
           </div>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="min-w-0 text-xs font-semibold text-fg-3">
-              바닥 2K PBR 재질
-              <select
-                aria-label="방 바닥 2K PBR 재질"
-                data-testid="bg3d-room-floor-material-select"
-                className={SELECT_INPUT}
-                disabled={disabled}
-                value={spec.floorMaterialId ?? ""}
-                onChange={(event) => {
-                  const id = event.target.value;
-                  if (!id) {
-                    const { floorMaterialId: _removed, ...rest } = spec;
-                    onSpecChange(rest);
-                    return;
-                  }
-                  const mat = findStudioBg3dCc0SurfaceMaterial(id);
-                  onSpecChange({
-                    ...spec,
-                    floorMaterialId: id,
-                    ...(mat ? { floorColor: mat.tintHex } : {}),
-                  });
-                }}
+          <details className="border-t border-line/70 pt-1">
+            <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent">
+              <span>바닥 · 벽 세부 재질 (82종)</span>
+              <span
+                className={cx(
+                  "rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+                  customMaterialCount > 0 ? "bg-accent-soft text-accent" : "bg-raised text-fg-3",
+                )}
               >
-                <option value="">(단색 기본)</option>
-                {STUDIO_BG3D_CC0_SURFACE_MATERIAL_CATALOG.map((mat) => (
-                  <option key={mat.id} value={mat.id}>
-                    {mat.labelKo}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="min-w-0 text-xs font-semibold text-fg-3">
-              벽면 2K PBR 재질
-              <select
-                aria-label="방 벽면 2K PBR 재질"
-                data-testid="bg3d-room-wall-material-select"
-                className={SELECT_INPUT}
-                disabled={disabled}
-                value={spec.wallMaterialId ?? ""}
-                onChange={(event) => {
-                  const id = event.target.value;
-                  if (!id) {
-                    const { wallMaterialId: _removed, ...rest } = spec;
-                    onSpecChange(rest);
-                    return;
-                  }
-                  const mat = findStudioBg3dCc0SurfaceMaterial(id);
-                  onSpecChange({
-                    ...spec,
-                    wallMaterialId: id,
-                    ...(mat ? { wallColor: mat.tintHex } : {}),
-                  });
-                }}
-              >
-                <option value="">(단색 기본)</option>
-                {STUDIO_BG3D_CC0_SURFACE_MATERIAL_CATALOG.map((mat) => (
-                  <option key={mat.id} value={mat.id}>
-                    {mat.labelKo}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
+                {customMaterialCount > 0 ? `${customMaterialCount}개 선택됨` : "단색 기본"}
+              </span>
+            </summary>
+            <div className="mt-2 grid grid-cols-2 gap-2 pb-1">
+              <label className="min-w-0 text-xs font-semibold text-fg-3">
+                바닥 재질
+                <select
+                  aria-label="방 바닥 재질"
+                  data-testid="bg3d-room-floor-material-select"
+                  className={cx(SELECT_INPUT, "mt-1")}
+                  disabled={disabled}
+                  value={spec.floorMaterialId ?? ""}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    if (!id) {
+                      const { floorMaterialId: _removed, ...rest } = spec;
+                      onSpecChange(rest);
+                      return;
+                    }
+                    const mat = findStudioBg3dCc0SurfaceMaterial(id);
+                    onSpecChange({
+                      ...spec,
+                      floorMaterialId: id,
+                      ...(mat ? { floorColor: mat.tintHex } : {}),
+                    });
+                  }}
+                >
+                  <option value="">(단색 기본)</option>
+                  {STUDIO_BG3D_CC0_SURFACE_MATERIAL_CATALOG.map((mat) => (
+                    <option key={mat.id} value={mat.id}>
+                      {mat.labelKo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="min-w-0 text-xs font-semibold text-fg-3">
+                벽면 재질
+                <select
+                  aria-label="방 벽면 재질"
+                  data-testid="bg3d-room-wall-material-select"
+                  className={cx(SELECT_INPUT, "mt-1")}
+                  disabled={disabled}
+                  value={spec.wallMaterialId ?? ""}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    if (!id) {
+                      const { wallMaterialId: _removed, ...rest } = spec;
+                      onSpecChange(rest);
+                      return;
+                    }
+                    const mat = findStudioBg3dCc0SurfaceMaterial(id);
+                    onSpecChange({
+                      ...spec,
+                      wallMaterialId: id,
+                      ...(mat ? { wallColor: mat.tintHex } : {}),
+                    });
+                  }}
+                >
+                  <option value="">(단색 기본)</option>
+                  {STUDIO_BG3D_CC0_SURFACE_MATERIAL_CATALOG.map((mat) => (
+                    <option key={mat.id} value={mat.id}>
+                      {mat.labelKo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
         </div>
       </div>
 
@@ -353,11 +368,11 @@ export function StudioBg3dRoomBuilderPanel({
             <DoorOpen size={13} className="text-accent" aria-hidden />
             문 · 창 오프닝
           </h4>
-          <span className="flex gap-1">
+          <span className="flex gap-1.5">
             <button
               type="button"
               disabled={disabled || spec.openings.length >= limits.maxOpenings}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               onClick={() => onSpecChange({
                 ...spec,
                 openings: [
@@ -372,7 +387,7 @@ export function StudioBg3dRoomBuilderPanel({
             <button
               type="button"
               disabled={disabled || spec.openings.length >= limits.maxOpenings}
-              className="inline-flex min-h-8 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               onClick={() => onSpecChange({
                 ...spec,
                 openings: [
@@ -390,11 +405,11 @@ export function StudioBg3dRoomBuilderPanel({
             {t("studio.bg3dPanelStatus.roomBuilder.openingsEmpty", "아직 오프닝이 없어요. 문·창을 추가하면 벽이 자동으로 갈라져요.")}
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="divide-y divide-line/70">
             {spec.openings.map((opening, index) => (
               <li
                 key={index}
-                className="rounded-lg border border-line/70 bg-panel/60 p-2"
+                className="py-2.5 first:pt-1 last:pb-0"
               >
                 <div className="mb-1.5 flex items-center gap-1.5">
                   <span
@@ -422,13 +437,13 @@ export function StudioBg3dRoomBuilderPanel({
                     type="button"
                     aria-label={`오프닝 ${index + 1} 삭제`}
                     disabled={disabled}
-                    className="grid size-8 shrink-0 place-items-center rounded-md border border-line text-fg-3 hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                    className="grid size-11 shrink-0 place-items-center rounded-md border border-line text-fg-3 hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                     onClick={() => onSpecChange({
                       ...spec,
                       openings: spec.openings.filter((_, i) => i !== index),
                     })}
                   >
-                    <Trash2 size={12} aria-hidden />
+                    <Trash2 size={14} aria-hidden />
                   </button>
                 </div>
                 <div className={cx("grid gap-1.5", opening.type === "window" ? "grid-cols-4" : "grid-cols-3")}>
@@ -502,110 +517,122 @@ export function StudioBg3dRoomBuilderPanel({
         )}
       </div>
 
-      <div className="mt-3 rounded-xl border border-line bg-card/70 px-3 py-2.5">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <h4 className="flex items-center gap-1.5 text-xs font-bold text-fg">
+      <details className="mt-3 rounded-xl border border-line bg-card/70 px-3 py-1.5">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-md text-xs font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent">
+          <span className="flex items-center gap-1.5">
             <Home size={13} className="text-accent" aria-hidden />
             가구 · 구조물
-          </h4>
-          <select
-            aria-label="가구 추가"
-            className={cx(SELECT_INPUT, "w-auto")}
-            value=""
-            disabled={disabled || spec.furniture.length >= limits.maxFurniture}
-            onChange={(event) => {
-              const kind = event.target.value as StudioBg3dRoomFurnitureKind | "";
-              if (!kind) return;
-              onSpecChange({
-                ...spec,
-                furniture: [...spec.furniture, { kind, x: 0, z: 0, yawDeg: 0 }],
-              });
-            }}
+          </span>
+          <span
+            className={cx(
+              "rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums",
+              spec.furniture.length > 0 ? "bg-accent-soft text-accent" : "bg-raised text-fg-3",
+            )}
           >
-            <option value="">+ 추가…</option>
-            {STUDIO_BG3D_ROOM_FURNITURE_KINDS.map((kind) => (
-              <option key={kind} value={kind}>{STUDIO_BG3D_ROOM_FURNITURE_LABELS[kind]}</option>
-            ))}
-          </select>
-        </div>
-        {spec.furniture.length === 0 ? (
-          <p className="py-1 text-xs leading-relaxed text-fg-3">
-            테이블, 의자, 침대, 책장, 기둥, 계단을 방 좌표(m)로 배치할 수 있어요.
-          </p>
-        ) : (
-          <ul className="space-y-1.5">
-            {spec.furniture.map((item, index) => (
-              <li key={index} className="grid grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,1fr))_auto] items-end gap-1.5 rounded-lg border border-line/70 bg-panel/60 p-2">
-                <span className="truncate text-xs font-bold text-fg">
-                  {STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]}
-                </span>
-                <label className="min-w-0 text-xs font-semibold text-fg-3">
-                  X
-                  <input
-                    type="number"
-                    aria-label={`${STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]} ${index + 1} X 좌표(m)`}
-                    step={0.1}
-                    value={item.x}
-                    disabled={disabled}
-                    className={NUMBER_INPUT}
-                    onChange={(event) => commitNumber(event.target.value, (x) => onSpecChange({
-                      ...spec,
-                      furniture: spec.furniture.map((entry, i) => (i === index ? { ...entry, x } : entry)),
-                    }))}
-                  />
-                </label>
-                <label className="min-w-0 text-xs font-semibold text-fg-3">
-                  Z
-                  <input
-                    type="number"
-                    aria-label={`${STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]} ${index + 1} Z 좌표(m)`}
-                    step={0.1}
-                    value={item.z}
-                    disabled={disabled}
-                    className={NUMBER_INPUT}
-                    onChange={(event) => commitNumber(event.target.value, (z) => onSpecChange({
-                      ...spec,
-                      furniture: spec.furniture.map((entry, i) => (i === index ? { ...entry, z } : entry)),
-                    }))}
-                  />
-                </label>
-                <label className="min-w-0 text-xs font-semibold text-fg-3">
-                  방향
-                  <select
-                    aria-label={`${STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]} ${index + 1} 방향`}
-                    className={SELECT_INPUT}
-                    value={String(item.yawDeg)}
-                    disabled={disabled}
-                    onChange={(event) => {
-                      const yawDeg = Number(event.target.value);
-                      onSpecChange({
+            {spec.furniture.length}개
+          </span>
+        </summary>
+        <div className="border-t border-line/70 pb-1.5 pt-2">
+          <div className="mb-2 flex justify-end">
+            <select
+              aria-label="가구 추가"
+              className={cx(SELECT_INPUT, "w-auto")}
+              value=""
+              disabled={disabled || spec.furniture.length >= limits.maxFurniture}
+              onChange={(event) => {
+                const kind = event.target.value as StudioBg3dRoomFurnitureKind | "";
+                if (!kind) return;
+                onSpecChange({
+                  ...spec,
+                  furniture: [...spec.furniture, { kind, x: 0, z: 0, yawDeg: 0 }],
+                });
+              }}
+            >
+              <option value="">+ 추가…</option>
+              {STUDIO_BG3D_ROOM_FURNITURE_KINDS.map((kind) => (
+                <option key={kind} value={kind}>{STUDIO_BG3D_ROOM_FURNITURE_LABELS[kind]}</option>
+              ))}
+            </select>
+          </div>
+          {spec.furniture.length === 0 ? (
+            <p className="py-1 text-xs leading-relaxed text-fg-3">
+              테이블, 의자, 침대, 책장, 기둥, 계단을 방 좌표(m)로 배치할 수 있어요.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line/70">
+              {spec.furniture.map((item, index) => (
+                <li key={index} className="grid grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,1fr))_auto] items-end gap-1.5 py-2.5 first:pt-1 last:pb-0">
+                  <span className="truncate text-xs font-bold text-fg">
+                    {STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]}
+                  </span>
+                  <label className="min-w-0 text-xs font-semibold text-fg-3">
+                    X
+                    <input
+                      type="number"
+                      aria-label={`${STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]} ${index + 1} X 좌표(m)`}
+                      step={0.1}
+                      value={item.x}
+                      disabled={disabled}
+                      className={NUMBER_INPUT}
+                      onChange={(event) => commitNumber(event.target.value, (x) => onSpecChange({
                         ...spec,
-                        furniture: spec.furniture.map((entry, i) => (i === index ? { ...entry, yawDeg } : entry)),
-                      });
-                    }}
+                        furniture: spec.furniture.map((entry, i) => (i === index ? { ...entry, x } : entry)),
+                      }))}
+                    />
+                  </label>
+                  <label className="min-w-0 text-xs font-semibold text-fg-3">
+                    Z
+                    <input
+                      type="number"
+                      aria-label={`${STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]} ${index + 1} Z 좌표(m)`}
+                      step={0.1}
+                      value={item.z}
+                      disabled={disabled}
+                      className={NUMBER_INPUT}
+                      onChange={(event) => commitNumber(event.target.value, (z) => onSpecChange({
+                        ...spec,
+                        furniture: spec.furniture.map((entry, i) => (i === index ? { ...entry, z } : entry)),
+                      }))}
+                    />
+                  </label>
+                  <label className="min-w-0 text-xs font-semibold text-fg-3">
+                    방향
+                    <select
+                      aria-label={`${STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]} ${index + 1} 방향`}
+                      className={SELECT_INPUT}
+                      value={String(item.yawDeg)}
+                      disabled={disabled}
+                      onChange={(event) => {
+                        const yawDeg = Number(event.target.value);
+                        onSpecChange({
+                          ...spec,
+                          furniture: spec.furniture.map((entry, i) => (i === index ? { ...entry, yawDeg } : entry)),
+                        });
+                      }}
+                    >
+                      {[0, 90, 180, 270].map((deg) => (
+                        <option key={deg} value={String(deg)}>{deg}°</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    aria-label={`${STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]} ${index + 1} 삭제`}
+                    disabled={disabled}
+                    className="grid size-11 shrink-0 place-items-center rounded-md border border-line text-fg-3 hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                    onClick={() => onSpecChange({
+                      ...spec,
+                      furniture: spec.furniture.filter((_, i) => i !== index),
+                    })}
                   >
-                    {[0, 90, 180, 270].map((deg) => (
-                      <option key={deg} value={String(deg)}>{deg}°</option>
-                    ))}
-                  </select>
-                </label>
-                <button
-                  type="button"
-                  aria-label={`${STUDIO_BG3D_ROOM_FURNITURE_LABELS[item.kind]} ${index + 1} 삭제`}
-                  disabled={disabled}
-                  className="grid size-8 shrink-0 place-items-center rounded-md border border-line text-fg-3 hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
-                  onClick={() => onSpecChange({
-                    ...spec,
-                    furniture: spec.furniture.filter((_, i) => i !== index),
-                  })}
-                >
-                  <Trash2 size={12} aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+                    <Trash2 size={14} aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </details>
 
       {onAutoCutawayChange ? (
         <div className="mt-3 rounded-xl border border-line bg-card/70 px-3">
@@ -622,7 +649,7 @@ export function StudioBg3dRoomBuilderPanel({
       <button
         type="button"
         disabled={disabled}
-        className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3 text-xs font-bold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9"
+        className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3 text-xs font-bold tabular-nums text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
         onClick={insert}
       >
         <Plus size={14} aria-hidden />

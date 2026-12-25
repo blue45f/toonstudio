@@ -1,6 +1,6 @@
 import { playSfx } from "@/shared/fx";
 import { Command } from "cmdk";
-import { BookOpen, Clock, CornerDownLeft, ExternalLink, GraduationCap, RotateCcw, Search, Store, Tag, TriangleAlert, X } from "lucide-react";
+import { BookOpen, ChevronDown, Clock, CornerDownLeft, ExternalLink, GraduationCap, RotateCcw, Search, Store, Tag, TriangleAlert, X } from "lucide-react";
 
 import { CommandPaletteBeginnerQuickStart } from "./command-palette-competitor-ui";
 import { TRENDING_TAG_EN } from "./command-palette-copy-en";
@@ -42,7 +42,7 @@ export function CommandPaletteModeTabs({
       data-variant="command"
       role="tablist"
       aria-label={bi("검색 범위", "Search scope")}
-      className="command-palette-tabs flex shrink-0 items-center gap-1 overflow-x-auto border-b border-line px-3 py-1.5 text-xs scrollbar-thin sm:px-4"
+      className="command-palette-tabs flex shrink-0 items-center gap-1 overflow-x-auto overscroll-x-contain border-b border-line px-3 py-1.5 text-xs scrollbar-thin [word-break:keep-all] sm:px-4"
     >
       {PALETTE_MODE_TABS.map((tab) => {
         const isActive = activeMode === tab.id;
@@ -167,36 +167,51 @@ export function CommandPaletteSearchContext({
       )}
 
       {!effectiveQuery && activeMode === "all" && !isTagPrefix && (
-        <>
-          <CommandPaletteBeginnerQuickStart onRunTool={onRunStudioTool} />
-          <div className="px-3 py-2">
-            <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg-3">
-              <Tag size={12} className="text-accent" aria-hidden="true" />
-              <span>{bi("인기 탐색 태그", "Popular tags")}</span>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              {TRENDING_TAGS.map((item) => (
-                <button
-                  key={item.tag}
-                  type="button"
-                  onClick={() => {
-                    playSfx("tick");
-                    onSelectQuery(item.tag);
-                  }}
-                  className="inline-flex min-h-11 items-center rounded-md border border-line bg-card px-3 py-1.5 text-xs text-fg-2 break-keep transition-[border-color,color,transform] duration-150 hover:border-accent hover:text-accent active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
-                >
-                  {bi(item.label, TRENDING_TAG_EN[item.tag] ?? item.label)}
-                </button>
-              ))}
+        <details
+          data-command-palette-more-discovery=""
+          className="group mx-3 my-1.5 rounded-xl border border-line bg-card/45 [word-break:keep-all]"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0 truncate">
+              {bi("더 찾아보기 · 다른 앱 용어 · 인기 태그", "Explore more · Other app terms · Popular tags")}
+            </span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className="shrink-0 text-fg-3 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="border-t border-line/70 pt-1">
+            <CommandPaletteBeginnerQuickStart onRunTool={onRunStudioTool} />
+            <div className="px-3 py-2">
+              <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg-3">
+                <Tag size={12} className="text-accent" aria-hidden="true" />
+                <span>{bi("인기 탐색 태그", "Popular tags")}</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {TRENDING_TAGS.map((item) => (
+                  <button
+                    key={item.tag}
+                    type="button"
+                    onClick={() => {
+                      playSfx("tick");
+                      onSelectQuery(item.tag);
+                    }}
+                    className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-line bg-card px-3 py-1.5 text-xs text-fg-2 [word-break:keep-all] transition-[border-color,color,transform] duration-150 hover:border-accent hover:text-accent active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+                  >
+                    {bi(item.label, TRENDING_TAG_EN[item.tag] ?? item.label)}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-        </>
+        </details>
       )}
 
       {!effectiveQuery && recentSearches.length > 0 && (activeMode === "all" || activeMode === "titles") ? (
         <div className="flex justify-end px-3 py-1">
           <button type="button" onClick={() => { onClearRecentSearches(); playSfx("tick"); }}
-            className="inline-flex min-h-11 items-center rounded-lg px-2 text-xs text-fg-3 hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 text-xs text-fg-3 [word-break:keep-all] hover:text-bad focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             {bi("최근 검색 기록 전체 삭제", "Clear recent searches")}
           </button>
         </div>
@@ -341,7 +356,7 @@ export function CommandPaletteLeadSections({
 export function CommandPaletteFooter() {
   const bi = useBilingual("command-palette");
   return (
-    <div className="command-palette-footer flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-panel/80 px-3 py-2 text-xs text-fg-2 sm:px-4">
+    <div className="command-palette-footer flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-panel/80 px-3 py-2 text-xs text-fg-2 [word-break:keep-all] sm:px-4">
       <div className="flex items-center gap-3">
         <span className="flex items-center gap-1">
           <kbd className="rounded border border-line bg-card px-1 py-0.5 font-mono text-xs text-fg-2">←→</kbd>
