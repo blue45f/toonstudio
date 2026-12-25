@@ -540,6 +540,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
       return (
         <StudioVirtualSpacePanelGate active>
           <StudioVirtualSpaceEnvironmentPanel
+            stageKind={stageKind}
             value={preferences.environmentPreference}
             artStyle={artStyle}
             onChange={preferences.selectEnvironmentPreference}
@@ -548,6 +549,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
           />
           <SpaceAtmosphereSettings value={atmosphere} localOnly={connectivityLocalOnly} onChange={changeAtmosphere} />
           <VirtualSpaceSettingsAdvancedDisclosures
+            stageKind={stageKind}
             lighting={lighting}
             experiencePreference={preferences.experiencePreference}
             onSelectExperiencePreference={preferences.selectExperiencePreference}

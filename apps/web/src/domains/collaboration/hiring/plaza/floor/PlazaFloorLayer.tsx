@@ -79,7 +79,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
     [posts],
   );
 
-  const visualMode = liveStage?.visualMode ?? "blueprint";
+  const visualMode = liveStage?.visualMode ?? "studio";
   const themeId = liveStage?.themeId ?? "creator-plaza";
   const lightingId = liveStage?.lightingId ?? "daylight";
   const isStudio = visualMode === "studio";
@@ -144,7 +144,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
             {isStudio ? (
               <span
                 className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 transition-colors duration-150 motion-reduce:transition-none ${
-                  active ? "border-accent bg-raised text-fg" : "border-line-strong bg-card/95 text-fg"
+                  active ? "border-accent bg-raised text-fg" : "border-line-strong bg-card text-fg"
                 }`}
               >
                 <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full" style={{ backgroundColor: pigment }} />

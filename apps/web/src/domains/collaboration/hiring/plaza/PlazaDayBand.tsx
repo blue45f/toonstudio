@@ -34,7 +34,7 @@ function BandRow({ cells, other, y }: { readonly cells: readonly boolean[]; read
             width={CELL_W - 2}
             height={ROW_H - 1}
             strokeWidth={1}
-            style={overlap ? { fill: "var(--color-fg-2)", stroke: "var(--color-fg-2)" } : { fill: "none", stroke: "var(--color-line-strong)" }}
+            style={overlap ? { fill: "var(--color-good)", stroke: "var(--color-good)" } : { fill: "none", stroke: "var(--color-line-strong)" }}
           />
         );
       })}
@@ -65,24 +65,37 @@ export function PlazaDayBand({ utcOffsetHours, example }: PlazaDayBandProps) {
 
   return (
     <div data-testid="plaza-day-band" className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-3">
-        <svg
-          role="img"
-          aria-label={sentence}
-          viewBox={`0 0 ${24 * CELL_W} 16`}
-          preserveAspectRatio="none"
-          className="block h-4 w-full min-w-0 flex-1"
-          focusable="false"
-        >
-          <BandRow cells={overlap.mine} other={overlap.theirs} y={0} />
-          <BandRow cells={overlap.theirs} other={overlap.mine} y={ROW_H + 2} />
-        </svg>
+      <div className="flex items-start gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1 pt-1">
+          <svg
+            role="img"
+            aria-label={sentence}
+            viewBox={`0 0 ${24 * CELL_W} 16`}
+            preserveAspectRatio="none"
+            className="block h-4 w-full min-w-0"
+            focusable="false"
+          >
+            <BandRow cells={overlap.mine} other={overlap.theirs} y={0} />
+            <BandRow cells={overlap.theirs} other={overlap.mine} y={ROW_H + 2} />
+          </svg>
+          <div
+            aria-hidden="true"
+            data-plaza-day-ticks=""
+            className="flex items-center justify-between text-[11px] leading-none text-fg-3 tabular-nums"
+          >
+            <span>0</span>
+            <span>6</span>
+            <span>12</span>
+            <span>18</span>
+            <span>24</span>
+          </div>
+        </div>
         <button
           type="button"
           aria-expanded={editing}
           aria-controls={`${id}-hours`}
           onClick={() => setEditing((v) => !v)}
-          className="min-h-11 min-w-11 shrink-0 rounded-lg px-2 text-sm text-fg-2 underline-offset-4 hover:text-fg hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="min-h-11 min-w-11 shrink-0 rounded-lg px-2 text-sm text-fg-2 underline-offset-4 hover:text-fg hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           {pc("band.edit")}
         </button>

@@ -112,6 +112,12 @@ describe("plaza-copy 문구표", () => {
     expect(PLAZA_COPY["live.slowLoad"].ko).toBe("오래 걸리고 있어요");
     expect(PLAZA_COPY["people.basis"].ko).toContain("맞는 순서");
     expect(PLAZA_COPY["self.toolsMax"].ko).toBe("도구는 5개까지 올릴 수 있어요");
+    expect(PLAZA_COPY["theme.creatorPlaza"]).toEqual(PLAZA_COPY["topbar.themeCourtyard"]);
+    expect(PLAZA_COPY["theme.hanokAtelier"]).toEqual(PLAZA_COPY["topbar.themeHanok"]);
+    expect(PLAZA_COPY["theme.sunsetRooftop"]).toEqual(PLAZA_COPY["topbar.themeSunset"]);
+    expect(PLAZA_COPY["theme.seoulEditorial"]).toEqual(PLAZA_COPY["topbar.themeEditorial"]);
+    expect(PLAZA_COPY["theme.romanceConservatory"]).toEqual(PLAZA_COPY["topbar.themeConservatory"]);
+    expect(PLAZA_COPY["theme.cyberNeon"]).toEqual(PLAZA_COPY["topbar.themeSkyAtrium"]);
   });
 
   it("자리표시를 채운다", () => {

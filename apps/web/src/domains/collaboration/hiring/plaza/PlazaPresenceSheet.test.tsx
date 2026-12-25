@@ -73,10 +73,15 @@ describe("PlazaPresenceSheet", () => {
     await waitFor(() => expect(document.activeElement).toBe(opener), { timeout: 5000 });
   });
 
-  it("범례(모양 셋 + 낱말)와 공개 범위 두 줄이 있고, 칸 카드의 분야가 펼쳐져 있다", () => {
-    const { container } = render(<Harness />);
+  it("범례(모양 셋 + 낱말)와 공개 범위 두 줄이 있고, 칸 카드의 분야가 펼쳐져 있으며 document.body 포털에 2.5D 미리보기를 그린다", () => {
+    render(<Harness />);
     openSheet();
-    const legend = container.querySelector("[data-plaza-legend]");
+    const sheet = screen.getByTestId("plaza-presence-sheet");
+    expect(sheet.parentElement).toBe(document.body);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelector("[data-plaza-self-preview] [data-plaza-cast-portrait]")).not.toBeNull();
+    expect(dialog.querySelector("[data-plaza-preview-room='coloring-vfx']")).not.toBeNull();
+    const legend = dialog.querySelector("[data-plaza-legend]");
     expect(legend?.querySelectorAll("[data-plaza-glyph]")).toHaveLength(3);
     expect(legend?.textContent).toContain("지금 가능");
     expect(legend?.textContent).toContain("일정 맞춰");
@@ -84,7 +89,7 @@ describe("PlazaPresenceSheet", () => {
     expect(screen.getByText("다른 사람에게는 걷는 위치가 아니라 내 분야 칸의 자리가 보여요.")).toBeTruthy();
     expect(screen.getByText("광장을 떠나도 최대 30분 동안 보일 수 있어요.")).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "채색·효과" })).toBeTruthy();
-    expect(container.querySelectorAll("[data-plaza-primary='true']")).toHaveLength(1);
+    expect(dialog.querySelectorAll("[data-plaza-primary='true']")).toHaveLength(1);
   });
 
   it("도구는 5개까지 — 6번째는 막고 문구를 보인다", () => {

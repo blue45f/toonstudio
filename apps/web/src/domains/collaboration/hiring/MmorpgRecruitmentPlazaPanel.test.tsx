@@ -52,6 +52,8 @@ describe("MmorpgRecruitmentPlazaPanel", () => {
 
     const region = screen.getByRole("region", { name: "구인 광장" });
     expect(region.getAttribute("data-plaza-workbench")).toBe("true");
+    expect(region.className).toContain("relative");
+    expect(region.getAttribute("style") ?? "").toContain("+ 9.5rem");
     expect(screen.getByTestId("plaza-spatial-floor-canvas")).toBeTruthy();
 
     // 주입한 모집과 인물이 각각 모집·사람 탭에 반영된다.

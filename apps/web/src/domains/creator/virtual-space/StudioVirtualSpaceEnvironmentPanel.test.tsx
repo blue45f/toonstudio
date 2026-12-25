@@ -39,4 +39,23 @@ describe("StudioVirtualSpaceEnvironmentPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "꽃잎" }));
     expect(onChange).toHaveBeenLastCalledWith({ ...dusk, weather: "petals" });
   });
+
+  it("office2d 스테이지에서는 창밖 원경 풍경과 분위기 프리셋을 숨기고 시간대와 날씨만 유지한다", () => {
+    const onChange = vi.fn();
+    render(
+      <StudioVirtualSpaceEnvironmentPanel
+        stageKind="office2d"
+        value={DEFAULT_STUDIO_VIRTUAL_ENVIRONMENT}
+        onChange={onChange}
+      />,
+    );
+    expect(screen.queryByText("창밖 원경 풍경")).toBeNull();
+    expect(screen.queryByText("분위기 프리셋")).toBeNull();
+    expect(screen.queryByRole("button", { name: /정원 숲/u })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "노을" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_STUDIO_VIRTUAL_ENVIRONMENT, dayPhase: "dusk" });
+    fireEvent.click(screen.getByRole("button", { name: "비" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...DEFAULT_STUDIO_VIRTUAL_ENVIRONMENT, weather: "rain" });
+  });
 });

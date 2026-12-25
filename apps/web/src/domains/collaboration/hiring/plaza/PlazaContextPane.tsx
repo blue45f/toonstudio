@@ -82,7 +82,11 @@ export function PlazaContextPane(props: PlazaContextPaneProps) {
       {props.exampleMode ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-line-strong px-3 py-2 text-sm text-fg-2 [word-break:keep-all]" data-plaza-example-band>
           <span>{pc("ex.band")}</span>
-          <button type="button" onClick={props.onExampleOff} className="min-h-11 rounded-lg px-2.5 text-sm text-fg underline-offset-4 hover:underline">
+          <button
+            type="button"
+            onClick={props.onExampleOff}
+            className="min-h-11 min-w-11 rounded-lg px-2.5 text-sm text-fg underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+          >
             {pc("ex.off")}
           </button>
         </div>

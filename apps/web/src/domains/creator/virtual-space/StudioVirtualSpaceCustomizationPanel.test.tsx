@@ -235,5 +235,39 @@ describe("StudioVirtualSpaceCustomizationPanel", () => {
     expect(screen.getByText(new RegExp(`기준\\(벤치\\) X ${ax + 16} / Y ${ay} · 90°`))).toBeTruthy();
     expect(redoBtn.hasAttribute("disabled")).toBe(true);
   });
+
+  it("office2d 스테이지에서는 3D 배경 장소·배경 밀도·미렌더 오라/잔상을 숨기고 닉네임·소품·이름표·가구 배치를 유지한다", () => {
+    const onCharacter = vi.fn();
+    const onDecorations = vi.fn();
+    render(
+      <StudioVirtualSpaceCustomizationPanel
+        stageKind="office2d"
+        nickname="희준 작가"
+        character={DEFAULT_STUDIO_VIRTUAL_CHARACTER_CUSTOMIZATION}
+        decorations={studioVirtualDecorationPreset("minimal")}
+        selfPoint={{ x: 780, y: 700 }}
+        onNickname={vi.fn()}
+        onCharacter={onCharacter}
+        onDecorations={onDecorations}
+      />,
+    );
+
+    expect(screen.queryByText("배경 장소")).toBeNull();
+    expect(screen.queryByText("배경 밀도")).toBeNull();
+    expect(screen.queryByText("오라·이동 이펙트")).toBeNull();
+    expect(screen.queryByRole("button", { name: /리뷰 폭포/u })).toBeNull();
+    expect(screen.queryByRole("button", { name: "데코레이션" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "스타라이트" })).toBeNull();
+
+    expect(screen.getByRole("textbox", { name: "공개 이름" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "아틀리에 커피잔" }));
+    expect(onCharacter).toHaveBeenCalledWith(expect.objectContaining({ accessoryKey: "coffee-cup" }));
+    fireEvent.click(screen.getByRole("button", { name: "로즈" }));
+    expect(onCharacter).toHaveBeenLastCalledWith(expect.objectContaining({ nameplateKey: "rose" }));
+    fireEvent.click(screen.getByRole("button", { name: /분수/u }));
+    expect(onDecorations).toHaveBeenCalledWith(expect.objectContaining({
+      placements: [expect.objectContaining({ type: "fountain" })],
+    }));
+  });
 });
 

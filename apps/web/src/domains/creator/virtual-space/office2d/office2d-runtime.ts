@@ -46,6 +46,7 @@ import type { Office2dRuntimeOptions } from "./office2d-runtime-contract";
 import {
   dispatchOffice2dSpatialMenuAction,
   emitOffice2dRuntimeSignals,
+  type Office2dPendingAction,
   type Office2dSignalTrackerState,
 } from "./office2d-runtime-signals";
 import { office2dSceneFor, type Office2dScene, type Office2dSeatVisual } from "./office2d-scene";
@@ -65,7 +66,7 @@ import { studioUserStatusLabel } from "./office2d-status";
 import { readStudioWebtoonWorkStatus } from "../studio-virtual-space-work-status";
 import { Office2dTeleportVeil } from "./office2d-teleport-veil";
 import { office2dAccentFor, office2dCharacterForAvatar, office2dCharacterForNpc, office2dHashIndex, type Office2dCharacterKey } from "./office2d-sprite-catalog";
-import { kickOffice2dNearbyProp, office2dDaylight, office2dPathSpeedMultiplier, Office2dStageExtensions } from "./office2d-stage-extensions";
+import { kickOffice2dNearbyProp, office2dAtmospherePacing, office2dDaylight, office2dPathSpeedMultiplier, Office2dStageExtensions } from "./office2d-stage-extensions";
 
 export type { Office2dRuntimeCallbacks, Office2dRuntimeOptions, Office2dStageProps } from "./office2d-runtime-contract";
 
@@ -102,7 +103,7 @@ export class Office2dRuntime {
   private path: StudioVirtualSpacePoint[] = [];
   private stopRevision: number;
   private get destination(): StudioVirtualSpacePoint | null { return this.path.at(-1) ?? null; }
-  private pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null = null;
+  private pending: Office2dPendingAction | null = null;
   private readonly signalTracker: Office2dSignalTrackerState = {
     lastInteractionId: undefined,
     lastNpcKey: null,
@@ -143,7 +144,7 @@ export class Office2dRuntime {
       this.physics.addBody({ id: `static:${index}`, kind: "static", shape: { type: "box", halfWidth: rect.width / 2, halfHeight: rect.height / 2 }, x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, category: OFFICE2D_CATEGORY.world, friction: 0.05 });
     });
     for (const prop of this.scene.physicsProps) {
-      this.physics.addBody({ id: `prop:${prop.id}`, kind: "dynamic", shape: prop.shape, x: prop.x, y: prop.y, mass: prop.mass, restitution: prop.restitution, linearDamping: prop.damping, angularDamping: prop.rolls ? 2.4 : 4.6, friction: 0.32, fixedRotation: false, rolls: prop.rolls === true, category: OFFICE2D_CATEGORY.prop, returnHome: prop.returnHome, tag: prop.sprite, maxSpeed: 640 });
+      this.physics.addBody({ id: `prop:${prop.id}`, kind: "dynamic", shape: prop.shape, x: prop.x, y: prop.y, mass: prop.mass, restitution: prop.restitution, linearDamping: prop.damping, angularDamping: prop.rolls ? 2.4 : 4.6, friction: 0.32, fixedRotation: prop.rolls !== true, rolls: prop.rolls === true, category: OFFICE2D_CATEGORY.prop, returnHome: prop.returnHome, tag: prop.sprite, maxSpeed: 640 });
     }
     const snapshot = options.getSnapshot();
     const start = this.resolveStart(snapshot);
@@ -213,8 +214,8 @@ export class Office2dRuntime {
     }
   }
 
-  private kickNearbyProp(): boolean {
-    return kickOffice2dNearbyProp(this.self, this.physics, this.scene, this.particles, this.options.getReducedMotion(), this.options.getSoundMuted?.() === true);
+  private kickNearbyProp(targetPropId?: string): boolean {
+    return kickOffice2dNearbyProp(this.self, this.physics, this.scene, this.particles, this.options.getReducedMotion(), this.options.getSoundMuted?.() === true, targetPropId);
   }
 
   keyUp(code: string): void {
@@ -281,7 +282,10 @@ export class Office2dRuntime {
         target: this.hoveredTarget,
         canKickPropImmediately:
           this.hoveredTarget.kind === "prop" &&
-          Math.hypot(this.hoveredTarget.x - this.self.x, this.hoveredTarget.y - this.self.y) <= 76,
+          (() => {
+            const propCenter = this.physics.getBody(`prop:${this.hoveredTarget.id}`) ?? this.hoveredTarget;
+            return Math.hypot(propCenter.x - this.self.x, propCenter.y - this.self.y) <= 82;
+          })(),
       };
     }
     const world = { x: this.self.x, y: this.self.y };
@@ -313,7 +317,7 @@ export class Office2dRuntime {
       callbacks: this.options.getCallbacks(),
       getDestination: () => this.destination,
       approach: (pt, pending, sprint) => this.approach(pt, pending, sprint),
-      kickNearbyProp: () => this.kickNearbyProp(),
+      kickNearbyProp: (targetPropId) => this.kickNearbyProp(targetPropId),
     });
   }
 
@@ -366,7 +370,7 @@ export class Office2dRuntime {
 
   private approach(
     target: StudioVirtualSpacePoint,
-    pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null,
+    pending: Office2dPendingAction | null,
     sprintDash = false,
   ): StudioVirtualSpaceWalkResult {
     this.coworkers.vacateNear(target, this.now());
@@ -525,8 +529,10 @@ export class Office2dRuntime {
       this.physics.setCollisionMask(SELF_BODY, bridge.isGhostMode() ? OFFICE2D_CATEGORY.world : OFFICE2D_CATEGORY.world | OFFICE2D_CATEGORY.prop | OFFICE2D_CATEGORY.actor);
     }
 
+    const npcDt = dt * office2dAtmospherePacing(stageProps?.atmosphere);
+    const npcSteps = npcDt > 0.05 ? 2 : 1;
     for (const { state } of this.npcs) {
-      stepOffice2dNpc(state, this.self, dt, nowMs, this.options.manifest);
+      for (let step = 0; step < npcSteps; step += 1) stepOffice2dNpc(state, this.self, npcDt / npcSteps, nowMs, this.options.manifest);
       this.physics.setKinematicTarget(`npc:${state.definition.id}`, state.x, state.y);
     }
     this.syncPeers(dt, nowMs);
@@ -559,13 +565,13 @@ export class Office2dRuntime {
     this.footstepFx.onMovementStep(this.self, this.particles, surface, sprint, reduced, muted);
     for (const { state, actor } of this.npcs) {
       const npcBody = this.physics.getBody(`npc:${state.definition.id}`);
-      advanceOffice2dActor(actor, npcBody?.x ?? state.x, npcBody?.y ?? state.y, dt);
+      advanceOffice2dActor(actor, npcBody?.x ?? state.x, npcBody?.y ?? state.y, npcDt);
       if (!actor.moving) actor.facing = state.facing;
       actor.mood = state.mood;
     }
 
     this.updateSeats(nowMs);
-    this.updateCoworkers(dt, nowMs);
+    this.updateCoworkers(npcDt, nowMs);
     this.self.name = this.options.getSelfName() || (this.options.getLanguage() === "en" ? "Me" : "나");
     const snapshot = this.options.getSnapshot();
     this.self.character = this.avatarCharacter(snapshot.self.avatarIndex, this.options.selfIdentity);
@@ -609,6 +615,8 @@ export class Office2dRuntime {
         this.path = [];
       },
       showEmote: (actor, kind, at) => this.showEmote(actor, kind, at),
+      getPropPosition: (propId) => { const b = this.physics.getBody(propId.startsWith("prop:") ? propId : `prop:${propId}`); return b ? { x: b.x, y: b.y } : null; },
+      kickNearbyProp: (targetPropId) => this.kickNearbyProp(targetPropId),
     });
 
     const conversation = bridge.getConversationFocus();
@@ -743,7 +751,7 @@ export class Office2dRuntime {
       selfId: this.self.id, props, nearbyInteractionId: this.signalTracker.lastInteractionId ?? null, destination: this.destination, waypoints: this.path,
       locateTarget: this.locateTarget(), daylight: this.daylight(), reducedMotion: this.options.getReducedMotion(),
       language: this.options.getLanguage(), particles: this.particles, ghost: this.options.bridge.isGhostMode(),
-      atmosphere: stageProps?.atmosphere, spaceTheme: stageProps?.spaceTheme, dayPhase: stageProps?.environmentPreference?.dayPhase, tileEffects: stageProps?.tileEffects,
+      atmosphere: stageProps?.atmosphere, spaceTheme: stageProps?.spaceTheme, dayPhase: stageProps?.environmentPreference?.dayPhase, weather: stageProps?.environmentPreference?.weather, tileEffects: stageProps?.tileEffects,
       placedFixtures: stageProps?.placedFixtures, decorations: stageProps?.decorations,
       activeObjectStates: this.extensions.activeObjectStates, extensions: this.extensions,
       hoveredTarget: this.hoveredTarget,

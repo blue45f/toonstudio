@@ -123,12 +123,23 @@ export function PlazaTalkComposer({ scope, actor, liveness, primaryId, onSend }:
   };
 
   const primary = plazaPrimaryProps(primaryId, "talk-send");
+  const showCounter = focused || text.length >= 200;
 
   return (
-    <div className="flex flex-col gap-2" data-plaza-talk-composer>
-      <p className="text-xs text-fg-2 [word-break:keep-all]" data-plaza-talk-scope-note>
-        {scopeSentence}
-      </p>
+    <div className="flex flex-col gap-2 [word-break:keep-all]" data-plaza-talk-composer>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-fg-2 [word-break:keep-all]" data-plaza-talk-scope-note>
+          {scopeSentence}
+        </p>
+        {showCounter ? (
+          <span
+            data-plaza-talk-counter=""
+            className={`shrink-0 text-xs tabular-nums ${text.length >= 250 ? "font-medium text-warn" : "text-fg-3"}`}
+          >
+            {text.length}/{PLAZA_MESSAGE_MAX}
+          </span>
+        ) : null}
+      </div>
       {waiting ? (
         <p className="flex flex-wrap items-center gap-2 text-sm text-fg-2" role="status">
           {pc("talk.draftAsk")}

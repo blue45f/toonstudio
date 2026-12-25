@@ -39,10 +39,10 @@ export function PlazaStageFooter({ hint, exampleMode, ticker, onTickerJump, onTi
             <span className="min-w-0 flex-1 truncate font-medium" data-user-content="true">
               {ticker.kind === "post" ? pc("ticker.postOpened", { title: ticker.text }) : pc("ticker.shout", { name: ticker.senderName || pc("talk.noName"), text: ticker.text })}
             </span>
-            <button type="button" onClick={onTickerJump} className={`inline-flex min-h-11 shrink-0 items-center ${RADIUS} border border-line-strong bg-canvas px-2.5 text-sm text-fg hover:bg-card ${FOCUS}`}>
+            <button type="button" onClick={onTickerJump} className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center ${RADIUS} border border-line-strong bg-canvas px-2.5 text-sm text-fg hover:bg-card ${FOCUS}`}>
               {pc("ticker.go")}
             </button>
-            <button type="button" aria-label={pc("ticker.dismiss")} onClick={onTickerDismiss} className={`inline-flex size-11 shrink-0 items-center justify-center ${RADIUS} text-fg-2 hover:text-fg ${FOCUS}`}>
+            <button type="button" aria-label={pc("ticker.dismiss")} onClick={onTickerDismiss} className={`inline-flex size-11 min-h-11 min-w-11 shrink-0 items-center justify-center ${RADIUS} text-fg-2 hover:text-fg ${FOCUS}`}>
               <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
             </button>
           </div>
@@ -52,7 +52,7 @@ export function PlazaStageFooter({ hint, exampleMode, ticker, onTickerJump, onTi
           </p>
         )}
       </div>
-      <button type="button" onClick={onOpenPresence} className={`inline-flex min-h-11 shrink-0 items-center ${RADIUS} border border-line-strong bg-canvas px-3 text-sm text-fg hover:bg-card ${FOCUS}`}>
+      <button type="button" onClick={onOpenPresence} className={`inline-flex min-h-11 min-w-11 shrink-0 items-center ${RADIUS} border border-line-strong bg-canvas px-3 text-sm text-fg hover:bg-card ${FOCUS}`}>
         {selfLabel}
       </button>
       {/* 무대 조작은 오른쪽 끝(팝오버가 오른쪽 끝에 맞춰 위로 열린다). */}

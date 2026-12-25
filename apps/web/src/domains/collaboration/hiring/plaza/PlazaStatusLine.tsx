@@ -158,13 +158,13 @@ export function PlazaStatusLine(props: PlazaStatusLineProps) {
             onKeyDown={onMenuKey}
           >
             {props.showExampleButton ? (
-              <button type="button" role="menuitem" className="min-h-11 rounded-lg px-3 text-left text-sm text-fg hover:bg-card md:hidden" onClick={() => { setMenuOpen(false); props.onExampleOn(); }}>
+              <button type="button" role="menuitem" className="min-h-11 rounded-lg px-3 text-left text-sm text-fg hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] md:hidden" onClick={() => { setMenuOpen(false); props.onExampleOn(); }}>
                 {pc("ex.on")}
               </button>
             ) : null}
             <PlazaLandmarkMenuItems onDone={() => closeMenu(true)} />
             <div role="separator" className="mx-2 my-1 border-t border-line" />
-            <button type="button" role="menuitem" className="min-h-11 rounded-lg px-3 text-left text-sm text-fg hover:bg-card" onClick={() => {
+            <button type="button" role="menuitem" className="min-h-11 rounded-lg px-3 text-left text-sm text-fg hover:bg-card focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]" onClick={() => {
               // 사라질 메뉴 항목 대신 남는 단추를 모달의 초점 복귀 지점으로 삼는다.
               menuTriggerRef.current?.focus({ preventScroll: true });
               setMenuOpen(false);

@@ -219,8 +219,9 @@ describe("광장 비모달 카드 조작", () => {
     const bubbled = vi.fn();
     document.addEventListener("keydown", bubbled);
     try {
-      for (const button of within(card).getAllByRole("button")) fireEvent.keyDown(button, { key: "Escape" });
-      expect(props.onClose).toHaveBeenCalledTimes(2);
+      const cardButtons = within(card).getAllByRole("button");
+      for (const button of cardButtons) fireEvent.keyDown(button, { key: "Escape" });
+      expect(props.onClose).toHaveBeenCalledTimes(cardButtons.length);
       expect(props.onCancelConfirm).not.toHaveBeenCalled();
       expect(bubbled).not.toHaveBeenCalled();
     } finally {
@@ -235,8 +236,9 @@ describe("광장 비모달 카드 조작", () => {
     expect(document.activeElement).toBe(cancel);
     fireEvent.keyDown(cancel, { key: "Escape", isComposing: true });
     expect(props.onCancelConfirm).not.toHaveBeenCalled();
-    for (const button of screen.getAllByRole("button")) fireEvent.keyDown(button, { key: "Escape" });
-    expect(props.onCancelConfirm).toHaveBeenCalledTimes(2);
+    const confirmButtons = screen.getAllByRole("button");
+    for (const button of confirmButtons) fireEvent.keyDown(button, { key: "Escape" });
+    expect(props.onCancelConfirm).toHaveBeenCalledTimes(confirmButtons.length);
     expect(props.onClose).not.toHaveBeenCalled();
 
     rerender(<PlazaPersonCard {...props} />);
@@ -267,11 +269,13 @@ describe("광장 비모달 카드 조작", () => {
     const onSeePeople = vi.fn();
     render(<PlazaZoneCard variant="band" x={0} y={0} animate={false} zone="character-art" peopleCount={peopleCount} onClose={onClose} onCompose={onCompose} onPresence={onPresence} onSeePeople={onSeePeople} />);
     const buttons = screen.getAllByRole("button");
-    for (const button of buttons) {
-      fireEvent.click(button);
-      fireEvent.keyDown(button, { key: "Escape" });
-    }
+    const actionButtons = buttons.filter((button) => button.getAttribute("data-testid") !== "plaza-proximity-card-close");
+    for (const button of actionButtons) fireEvent.click(button);
+    for (const button of buttons) fireEvent.keyDown(button, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(buttons.length);
+    const closeButton = screen.getByTestId("plaza-proximity-card-close");
+    fireEvent.click(closeButton);
+    expect(onClose).toHaveBeenCalledTimes(buttons.length + 1);
     expect(onCompose).toHaveBeenCalledOnce();
     expect(peopleCount === 0 ? onPresence : onSeePeople).toHaveBeenCalledOnce();
   });

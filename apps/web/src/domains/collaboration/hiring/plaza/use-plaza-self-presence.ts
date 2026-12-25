@@ -9,6 +9,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
 
+import { readStageAppearance, recordSelfPublishedAppearance } from "./avatar/use-plaza-live-stage";
 import { readPlazaStorage, PLAZA_STORAGE_KEYS, writePlazaStorage } from "./plaza-local-store";
 import { isProductionTool, isRoleCode, toServerAvailability } from "./plaza-presence-adapter";
 import { SERVER_DEFAULTS } from "./plaza-provenance";
@@ -74,6 +75,7 @@ export class PlazaSelfPresence {
 
   private async upsert(input: PlazaSelfInput): Promise<void> {
     if (!this.userId) throw new PlazaWriteFailure("rejected");
+    const { avatarArchetype, headline } = readStageAppearance(input.roleCode);
     await studioEcosystemClient.upsertPlazaPresence({
       userId: this.userId,
       nickname: this.nickname,
@@ -81,7 +83,10 @@ export class PlazaSelfPresence {
       availability: toServerAvailability(input.availability),
       tools: [...input.tools],
       cutRateKrw: Math.round(input.cutRateKrw),
+      avatarArchetype,
+      headline,
     });
+    recordSelfPublishedAppearance(this.userId, avatarArchetype, headline);
   }
 
   /** 켜기·바꾸기: 즉시 1회 올리고, 성공해야 켜짐. 실패면 꺼짐으로 되돌리고 던진다. */

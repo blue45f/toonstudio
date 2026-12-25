@@ -10,12 +10,14 @@
  *    상호작용 상태(커피 추출·대형 출력기 시트·스탠드 조명 토글) 피드백.
  * 4) 배우 공간 오라: 착석 중 데스크 포드(DeskPod / personalArea) 경계, 정숙 구역 몰입 보호막, 근접 대화 고리.
  */
+import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
 import { TOON_HQ_DOOR_WIDTH, TOON_HQ_ROOMS, type ToonHqRoom } from "./hq/toon-hq-blueprint";
 import type { Office2dActor } from "./office2d-actors";
 import { office2dActorFoot } from "./office2d-actor-geometry";
 import { OFFICE2D_OVERLAY_FONT } from "./office2d-overlay";
 import { office2dRoundRect, type Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dScene, Office2dSceneObject, Office2dWallDecor } from "./office2d-scene";
+import { office2dThemeRunnerPalette, type Office2dRunnerPalette } from "./office2d-theme-tint";
 
 export interface Office2dWorldDetailFrame {
   readonly time: number;
@@ -25,6 +27,8 @@ export interface Office2dWorldDetailFrame {
   readonly reducedMotion: boolean;
   readonly daylight: number;
   readonly atmosphere?: string | undefined;
+  readonly weather?: string | undefined;
+  readonly spaceTheme?: StudioSpaceThemeKey | null | undefined;
   readonly activeObjectStates?: ReadonlyMap<string, { readonly stateKey: string; readonly changedAt: number }> | undefined;
 }
 
@@ -48,38 +52,43 @@ export function paintOffice2dFloorDetails(
   originY: number,
   chunkSize: number,
   language: "ko" | "en" = "ko",
+  spaceTheme?: StudioSpaceThemeKey | null,
 ): void {
   if (scene.kind !== "toon-hq") return;
   const chunk = { x: originX, y: originY, width: chunkSize, height: chunkSize };
+  const runner = office2dThemeRunnerPalette(spaceTheme);
 
   for (const room of TOON_HQ_ROOMS) {
     if (!rectsIntersect(room, chunk)) continue;
 
     if (room.row === "corridor") {
-      paintCorridorRunner(ctx, room);
+      paintCorridorRunner(ctx, room, runner);
       continue;
     }
 
     // 방 안쪽 미세 몰딩 테두리
-    ctx.strokeStyle = "rgba(74, 54, 38, 0.14)";
+    ctx.save();
+    ctx.strokeStyle = runner.border;
+    ctx.globalAlpha = 0.42;
     ctx.lineWidth = 1.5;
     ctx.strokeRect(room.x + 14, room.y + 98, room.width - 28, room.height - 114);
+    ctx.restore();
 
     if (room.doors.north !== undefined) {
-      paintDoorThreshold(ctx, room, room.doors.north, room.y + 2, "north", language);
+      paintDoorThreshold(ctx, room, room.doors.north, room.y + 2, "north", language, runner);
     }
     if (room.doors.south !== undefined) {
-      paintDoorThreshold(ctx, room, room.doors.south, room.y + room.height - 22, "south", language);
+      paintDoorThreshold(ctx, room, room.doors.south, room.y + room.height - 22, "south", language, runner);
     }
   }
 }
 
-function paintCorridorRunner(ctx: Office2dCanvas2D, room: ToonHqRoom): void {
+function paintCorridorRunner(ctx: Office2dCanvas2D, room: ToonHqRoom, runner: Office2dRunnerPalette): void {
   const cy = room.y + room.height / 2;
   ctx.save();
-  ctx.fillStyle = "rgba(182, 148, 104, 0.14)";
+  ctx.fillStyle = runner.fill;
   ctx.fillRect(room.x + 36, cy - 16, room.width - 72, 32);
-  ctx.strokeStyle = "rgba(166, 130, 86, 0.34)";
+  ctx.strokeStyle = runner.border;
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(room.x + 36, cy - 16);
@@ -88,8 +97,8 @@ function paintCorridorRunner(ctx: Office2dCanvas2D, room: ToonHqRoom): void {
   ctx.lineTo(room.x + room.width - 36, cy + 16);
   ctx.stroke();
 
-  // 복도 중앙 황동 포인터 도트
-  ctx.fillStyle = "rgba(176, 138, 90, 0.38)";
+  // 복도 중앙 유도 포인터 도트
+  ctx.fillStyle = runner.border;
   for (let x = room.x + 120; x < room.x + room.width - 80; x += 192) {
     ctx.beginPath();
     ctx.arc(x, cy, 3, 0, Math.PI * 2);
@@ -105,14 +114,15 @@ function paintDoorThreshold(
   matY: number,
   side: "north" | "south",
   language: "ko" | "en",
+  runner: Office2dRunnerPalette,
 ): void {
   const matW = TOON_HQ_DOOR_WIDTH - 10;
   const matH = 18;
   const matX = doorX - matW / 2;
 
   ctx.save();
-  // 매트 그림자 및 본체
-  ctx.fillStyle = "rgba(38, 28, 20, 0.22)";
+  // 매트 그림자 및 외곽·내부 본체
+  ctx.fillStyle = "rgba(20, 18, 24, 0.22)";
   office2dRoundRect(ctx, matX - 1, matY + 1, matW + 2, matH, 5);
   ctx.fill();
 
@@ -122,10 +132,14 @@ function paintDoorThreshold(
       ? "#5fa883"
       : room.pipelineStep !== null
         ? "#c69255"
-        : "#8c735b";
-  ctx.fillStyle = "#46382e";
+        : runner.border;
+  ctx.fillStyle = runner.doormatOuter;
   office2dRoundRect(ctx, matX, matY, matW, matH, 4);
   ctx.fill();
+  ctx.fillStyle = runner.doormatInner;
+  office2dRoundRect(ctx, matX + 2, matY + 2, matW - 4, matH - 4, 3);
+  ctx.fill();
+  office2dRoundRect(ctx, matX, matY, matW, matH, 4);
   ctx.strokeStyle = accent;
   ctx.lineWidth = 1.5;
   ctx.stroke();
@@ -213,17 +227,19 @@ export function paintOffice2dWallDecorLive(
     glow.addColorStop(1, "rgba(92, 195, 201, 0)");
     ctx.fillStyle = glow;
     ctx.fillRect(cx - width * 0.5, cy - height * 0.5, width, height);
-  } else if (decor.sprite === "window" && frame.atmosphere === "rain" && !frame.reducedMotion) {
-    ctx.strokeStyle = "rgba(180, 220, 255, 0.38)";
-    ctx.lineWidth = 1.1;
-    for (let index = 0; index < 3; index += 1) {
-      const phase = ((frame.time * 2.2 + index * 0.33 + cx * 0.01) % 1);
-      const rx = cx - width * 0.22 + index * (width * 0.22);
-      const ry = cy - height * 0.22 + phase * (height * 0.38);
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 1.5, ry + 6);
-      ctx.stroke();
+  } else if (decor.sprite === "window") {
+    if (frame.weather === "rain" && !frame.reducedMotion) {
+      ctx.strokeStyle = "rgba(180, 220, 255, 0.38)";
+      ctx.lineWidth = 1.1;
+      for (let index = 0; index < 3; index += 1) {
+        const phase = ((frame.time * 2.2 + index * 0.33 + cx * 0.01) % 1);
+        const rx = cx - width * 0.22 + index * (width * 0.22);
+        const ry = cy - height * 0.22 + phase * (height * 0.38);
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 1.5, ry + 6);
+        ctx.stroke();
+      }
     }
   }
   ctx.restore();

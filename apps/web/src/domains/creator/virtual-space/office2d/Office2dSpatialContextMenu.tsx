@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -37,11 +38,34 @@ export function Office2dSpatialContextMenu({
 
   const actions = useMemo(() => buildOffice2dSpatialMenuActions(snapshot), [snapshot]);
   const badge = office2dSpatialTargetKindBadge(snapshot.target.kind);
+  const [measuredSize, setMeasuredSize] = useState<{ readonly width: number; readonly height: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const node = rootRef.current;
+    if (!node) return;
+    const width = node.offsetWidth;
+    const height = node.offsetHeight;
+    if (width > 0 && height > 0) {
+      setMeasuredSize((prev) => (prev && prev.width === width && prev.height === height ? prev : { width, height }));
+    }
+  }, [
+    actions.length,
+    snapshot.target.id,
+    snapshot.target.kind,
+    snapshot.target.labelKo,
+    snapshot.target.labelEn,
+    snapshot.canKickPropImmediately,
+    snapshot.claimedSeatId,
+    snapshot.containerWidth,
+  ]);
+
   const pos = clampOffice2dSpatialMenuPosition(
     snapshot.screenX,
     snapshot.screenY,
     snapshot.containerWidth,
     snapshot.containerHeight,
+    measuredSize?.width,
+    measuredSize?.height,
   );
 
   useEffect(() => {
@@ -86,7 +110,9 @@ export function Office2dSpatialContextMenu({
     };
   }, [onClose]);
 
-  return (
+  const hudTarget = typeof document !== "undefined" ? document.querySelector(".space-hud") : null;
+  const portalTarget = typeof document !== "undefined" ? (hudTarget ?? document.body) : null;
+  const menu = (
     <div
       ref={rootRef}
       role="dialog"
@@ -94,7 +120,11 @@ export function Office2dSpatialContextMenu({
       data-testid="office2d-spatial-context-menu"
       data-spatial-target-kind={snapshot.target.kind}
       data-space-interactive="true"
-      style={{ left: `${pos.left}px`, top: `${pos.top}px` }}
+      style={{
+        left: `${pos.left}px`,
+        top: `${pos.top}px`,
+        ...(portalTarget && portalTarget === document.body ? { position: "fixed" as const } : undefined),
+      }}
       className="studio-office2d-context-menu"
     >
       <div className="studio-office2d-context-menu__header">
@@ -154,4 +184,6 @@ export function Office2dSpatialContextMenu({
       </div>
     </div>
   );
+
+  return portalTarget ? createPortal(menu, portalTarget) : menu;
 }

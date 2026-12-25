@@ -7,7 +7,7 @@ import type { StudioVirtualSpaceSnapshot } from "../studio-virtual-space-presenc
 import { studioSpatialActions } from "../studio-virtual-space-spatial-actions";
 import { orchestrateStudioSpatialInteraction } from "../studio-virtual-space-interaction-orchestrator";
 import { studioWorldInteractions } from "../studio-virtual-space-world-manifest";
-import { TOON_HQ_ROOMS } from "./hq/toon-hq-blueprint";
+import { TOON_HQ_PHYSICS_PROPS, TOON_HQ_ROOMS } from "./hq/toon-hq-blueprint";
 import { studioVirtualToonHqManifest, toonHqSeats } from "./hq/toon-hq-manifest";
 import { createOffice2dActor } from "./office2d-actors";
 import { paintOffice2dDynamicPoseActor, paintOffice2dStudioObjectArt, resolveOffice2dCanvasDynamicPose } from "./office2d-dynamic-pose-draw";
@@ -244,5 +244,84 @@ describe("2D 스튜디오 착석 방향·Y-Sort 등받이·다중접속·인터�
     expect(orchestrateStudioSpatialInteraction("open-bg3d-studio", { projectId: "p1", interaction: bg3dBoard })).toEqual({ kind: "route", href: "/studio/bg3d?projectId=p1" });
     expect(orchestrateStudioSpatialInteraction("open-draw-studio", { projectId: "p1", interaction: tabletDesk })).toEqual({ kind: "route", href: "/studio?projectId=p1" });
     void scene;
+  });
+
+  it("원거리 소품의 '다가가서 살짝 밀기'는 옆의 다른 소품을 오작동하지 않고 대상 소품 앞까지 이동해 정확히 밀며 비구름 소품은 회전하지 않는다", () => {
+    const manifest = studioVirtualToonHqManifest(false);
+    const beanbag1 = TOON_HQ_PHYSICS_PROPS.find((item) => item.id === "hq-lounge-beanbag-1")!;
+    const beanbag2 = TOON_HQ_PHYSICS_PROPS.find((item) => item.id === "hq-lounge-beanbag-2")!;
+    const idx1 = TOON_HQ_PHYSICS_PROPS.indexOf(beanbag1);
+    const idx2 = TOON_HQ_PHYSICS_PROPS.indexOf(beanbag2);
+    let clock = 5000;
+    const runtime = new Office2dRuntime({
+      manifest,
+      selfIdentity: "self",
+      host: { createSurface: () => null, image: () => null },
+      bridge: new StudioVirtualSpaceEngineBridge(),
+      // beanbag1 바로 근처(46px, 즉시 밀기 사거리 82px 이내이지만 접촉 겹침 없음)에 서서 beanbag2(약 122px 원거리)를 대상으로 선택한다.
+      getSnapshot: () => makeSnapshot([], beanbag1.x, beanbag1.y + 46),
+      getSeatedActors: () => [],
+      getLanguage: () => "ko",
+      getSelfName: () => "서하",
+      getReducedMotion: () => false,
+      getSoundMuted: () => true,
+      clock: () => clock,
+      getCallbacks: () => ({
+        onLocalState: vi.fn(),
+        onInteract: vi.fn(),
+        onZoneChange: vi.fn(),
+        onPeerSelect: vi.fn(),
+        onCancelFollow: vi.fn(),
+      }),
+    });
+    runtime.setViewport(1280, 720);
+    runtime.start();
+
+    const start1 = runtime.debugState().props[idx1]!;
+    const start2 = runtime.debugState().props[idx2]!;
+    runtime.runSpatialMenuAction("prop-kick", {
+      screenX: 400,
+      screenY: 400,
+      containerWidth: 1280,
+      containerHeight: 720,
+      world: { x: beanbag2.x, y: beanbag2.y },
+      target: {
+        kind: "prop",
+        id: beanbag2.id,
+        x: beanbag2.x,
+        y: beanbag2.y,
+        radiusX: 32,
+        radiusY: 12,
+        liftY: 49,
+        labelKo: "라운지 빈백",
+        labelEn: "Lounge beanbag",
+        actionKo: "스치면 부드럽게 비켜요",
+        actionEn: "Yields gently as you pass",
+      },
+      claimedSeatId: "hq-ink-desk-a-1-seat",
+      canKickPropImmediately: false,
+    });
+
+    // 즉시 1프레임 후에는 옆에 있던 beanbag1을 절대 잘못 밀지 않아야 한다.
+    clock += 16;
+    runtime.frame(1 / 60);
+    const afterStart1 = runtime.debugState().props[idx1]!;
+    expect(Math.hypot(afterStart1.x - start1.x, afterStart1.y - start1.y)).toBeLessThan(0.5);
+
+    // 걸어가서 도착한 뒤 beanbag2가 자동으로 살짝 밀린다.
+    let maxMoved2 = 0;
+    for (let step = 0; step < 120; step += 1) {
+      clock += 1000 / 60;
+      runtime.frame(1 / 60);
+      const current2 = runtime.debugState().props[idx2]!;
+      maxMoved2 = Math.max(maxMoved2, Math.hypot(current2.x - start2.x, current2.y - start2.y));
+    }
+    expect(maxMoved2).toBeGreaterThan(2);
+
+    // 비구름(rolls !== true) 소품은 fixedRotation=true라 충격 뒤에도 충돌체 각도가 틀어지지 않는다.
+    const physics = (runtime as unknown as { physics: { getBody: (id: string) => { fixedRotation: boolean; angle: number } | undefined } }).physics;
+    const body2 = physics.getBody(`prop:${beanbag2.id}`);
+    expect(body2?.fixedRotation).toBe(true);
+    expect(body2?.angle).toBe(0);
   });
 });

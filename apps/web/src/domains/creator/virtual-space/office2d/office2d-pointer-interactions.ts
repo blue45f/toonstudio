@@ -167,9 +167,10 @@ export function resolveOffice2dSpatialMenuTargetAtWorld(params: {
 } {
   const hit = resolveOffice2dRuntimeHoverTarget(params);
   if (hit) {
+    const propCenter = hit.kind === "prop" ? (params.physics.getBody(`prop:${hit.id}`) ?? hit) : null;
     const canKick =
-      hit.kind === "prop" &&
-      Math.hypot(hit.x - params.selfPoint.x, hit.y - params.selfPoint.y) <= KICKABLE_PROP_RADIUS_PX + 12;
+      propCenter !== null &&
+      Math.hypot(propCenter.x - params.selfPoint.x, propCenter.y - params.selfPoint.y) <= 82;
     return { target: hit, canKickPropImmediately: canKick };
   }
   const roomId = studioWorldRoomAt(params.manifest, params.world);
