@@ -61,6 +61,7 @@ export const CUTTOON_EDITOR_SLICE_FILES_IN_ORDER = [
 const hostFiles = [
   "../cuttoon-editor/host/bi.ts",
   "../cuttoon-editor/host/editorForwardSlots.ts",
+  "../cuttoon-editor/host/useStudioMarketplaceApplyValue.ts",
   ...CUTTOON_EDITOR_SLICE_FILES_IN_ORDER,
   "../StudioCuttoonEditorHost.tsx",
 ].map((file) => resolve(baseDir, file));
