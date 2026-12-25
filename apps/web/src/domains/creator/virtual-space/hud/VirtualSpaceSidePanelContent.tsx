@@ -175,6 +175,7 @@ export interface VirtualSpaceSidePanelContentProps {
   readonly inviteLink: string;
   readonly inviteStatus?: StudioVirtualInviteIssuanceStatus;
   readonly inviteHostedEligible?: boolean;
+  readonly onReissueInvite?: () => void;
   readonly spaceUrlBase: string;
   readonly initialSessionId: string | null;
   readonly setPanel: (panel: StudioVirtualWorkspacePanel | null) => void;
@@ -210,7 +211,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
     activateAction, requestInteraction, guideTour, guideTourRequested, startGuideTour,
     cancelGuideTour, replayMiniTour, boothSpaces, boothConfig, boothBookings, setBoothBookings,
     boothWaitlist, setBoothWaitlist, galleryFrames, galleryStats, setGalleryStats,
-    requestSaveLogin, handleBoothProjectAsset, inviteRecord, inviteLink, inviteStatus, inviteHostedEligible, spaceUrlBase,
+    requestSaveLogin, handleBoothProjectAsset, inviteRecord, inviteLink, inviteStatus, inviteHostedEligible, onReissueInvite, spaceUrlBase,
     initialSessionId, setPanel, setHelpOpen, openWorldEditor, closeWorldEditor, onOpenChat, onBroadcastChat, onTriggerEmote, notify, onOpenSoloBoard,
   } = props;
 
@@ -317,7 +318,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
                 </section>
               ) : null}
               <StudioVirtualSpacePanelGate active>
-                <StudioVirtualSpaceInviteSheet inviteLink={inviteLink} codeRecord={inviteRecord} spaceUrlBase={spaceUrlBase} personal={personal} inviteStatus={inviteStatus} hostedEligible={inviteHostedEligible} />
+                <StudioVirtualSpaceInviteSheet inviteLink={inviteLink} codeRecord={inviteRecord} spaceUrlBase={spaceUrlBase} personal={personal} inviteStatus={inviteStatus} hostedEligible={inviteHostedEligible} onReissue={inviteHostedEligible ? onReissueInvite : undefined} />
               </StudioVirtualSpacePanelGate>
               <button type="button" className="space-link-row" onClick={() => setPanel("team")}>
                 <UserPlus size={17} aria-hidden />
@@ -672,7 +673,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
     case "team":
       return (
         <StudioVirtualSpacePanelGate active>
-          <StudioVirtualSpaceInviteSheet inviteLink={inviteLink} codeRecord={inviteRecord} spaceUrlBase={spaceUrlBase} personal={personal} inviteStatus={inviteStatus} hostedEligible={inviteHostedEligible} />
+          <StudioVirtualSpaceInviteSheet inviteLink={inviteLink} codeRecord={inviteRecord} spaceUrlBase={spaceUrlBase} personal={personal} inviteStatus={inviteStatus} hostedEligible={inviteHostedEligible} onReissue={inviteHostedEligible ? onReissueInvite : undefined} />
           <StudioVirtualSpaceTeamHub productionProjectId={productionProjectId} workId={projectId} />
         </StudioVirtualSpacePanelGate>
       );
@@ -710,18 +711,12 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
             operations={operations.snapshot}
             manifest={worldManifest}
             decorations={preferences.decorations}
-            rewards={preferences.rewardInventory}
-            spotlightActive={Boolean(socialAndMedia.spotlightEventId)}
             onDecorations={preferences.selectDecorations}
-            onClaimReward={(id) => { preferences.claimReward(id); notify(bt("꾸미기 보상을 획득했어요.", "Cosmetic reward unlocked."), "success"); }}
-            onEquipReward={(id) => { preferences.equipReward(id); notify(bt("꾸미기 보상을 적용했어요.", "Cosmetic reward equipped."), "success"); }}
             onMoveToRoom={moveToRoomOrPlace}
             onMoveToDesk={(pod) => moveToRoomOrPlace(pod.roomId, builtinPlaceWorld ? undefined : pod.point)}
             onOpenPeople={() => setPanel("people")}
             onOpenAnnotation={() => (personal && onOpenSoloBoard ? onOpenSoloBoard("annotation") : setPanel("annotation"))}
             onOpenSessions={() => setPanel("sessions")}
-            onStartSpotlight={socialAndMedia.startSpotlight}
-            onStopSpotlight={socialAndMedia.stopSpotlight}
           />
         </StudioVirtualSpacePanelGate>
       );

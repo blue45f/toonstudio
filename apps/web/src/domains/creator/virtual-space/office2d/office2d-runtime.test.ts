@@ -1,19 +1,28 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
+import { studioVirtualDecorationPreset } from "../studio-virtual-space-customization";
 import { StudioVirtualSpaceEngineBridge } from "../studio-virtual-space-engine-bridge";
 import { STUDIO_INTERACT_KEY_CODES } from "../studio-virtual-space-interact-prompt";
 import type { StudioVirtualSpacePeer } from "../studio-virtual-space-model";
 import type { StudioVirtualSpaceSnapshot } from "../studio-virtual-space-presence";
+import { writeStudioWebtoonWorkStatus } from "../studio-virtual-space-work-status";
 import type { StudioVirtualSpaceWorldManifest } from "../studio-virtual-space-world-manifest";
 import { TOON_HQ_CAMPUS_PORTAL, TOON_HQ_PHYSICS_PROPS } from "./hq/toon-hq-blueprint";
 import { studioVirtualToonHqManifest, toonHqSeats } from "./hq/toon-hq-manifest";
-import { advanceOffice2dActor, createOffice2dActor, office2dActorBob, office2dActorFrame } from "./office2d-actors";
+import { bindOffice2dCanvasPointerInteractions } from "./bind-office2d-canvas-pointer";
+import { advanceOffice2dActor, createOffice2dActor, office2dActorBob, office2dActorFrame, paintOffice2dActorMoodBadge } from "./office2d-actors";
+import { createOffice2dNpc, stepOffice2dNpc } from "./office2d-npc";
 import { Office2dParticles } from "./office2d-particles";
+import { OFFICE2D_CATEGORY } from "./office2d-physics";
 import type { Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dDrawable, Office2dRendererHost } from "./office2d-renderer";
-import { resolveOffice2dActorBaseFacing, resolveOffice2dSeatSortY } from "./office2d-renderer";
+import { Office2dRenderer, resolveOffice2dActorBaseFacing, resolveOffice2dSeatSortY } from "./office2d-renderer";
 import { Office2dRuntime, type Office2dRuntimeCallbacks } from "./office2d-runtime";
+import { emitOffice2dRuntimeSignals } from "./office2d-runtime-signals";
+import { office2dSceneFor } from "./office2d-scene";
+import { Office2dCamera } from "./office2d-camera";
+import { Office2dStageExtensions } from "./office2d-stage-extensions";
 
 class FakeGradient {
   addColorStop(): void {}
@@ -882,5 +891,252 @@ describe("Office2dRuntime", () => {
 
     expect(requestedUrls).toContain(customDataUrl);
     expect(drawImageSpy.mock.calls.some(([img]) => img === sheetImage)).toBe(true);
+  });
+
+  it("우클릭 드래그(>8px) 시 공간 컨텍스트 메뉴를 억제하고, 정지 우클릭에서는 정상적으로 연다", () => {
+    const canvas = document.createElement("canvas");
+    canvas.getBoundingClientRect = () => ({ left: 0, top: 0, width: 800, height: 600, right: 800, bottom: 600, x: 0, y: 0, toJSON: () => ({}) });
+    const onOpenContextMenu = vi.fn();
+    const { runtime, bridge } = setup();
+    const binding = bindOffice2dCanvasPointerInteractions({
+      canvas,
+      runtime,
+      scene: runtime.scene,
+      bridge,
+      canPanCamera: () => true,
+      getLanguage: () => "ko",
+      getSoundMuted: () => true,
+      onOpenContextMenu,
+    });
+    const mkPtr = (type: string, opts: { button: number; clientX: number; clientY: number; pointerId?: number }) => {
+      const ev = new MouseEvent(type, { button: opts.button, clientX: opts.clientX, clientY: opts.clientY, bubbles: true, cancelable: true });
+      Object.defineProperty(ev, "pointerId", { value: opts.pointerId ?? 1 });
+      return ev;
+    };
+    // 1) 우클릭 후 24px 드래그 → contextmenu 억제(브라우저 기본 메뉴는 preventDefault)
+    canvas.dispatchEvent(mkPtr("pointerdown", { button: 2, clientX: 200, clientY: 200 }));
+    canvas.dispatchEvent(mkPtr("pointermove", { button: 2, clientX: 224, clientY: 205 }));
+    canvas.dispatchEvent(mkPtr("pointerup", { button: 2, clientX: 224, clientY: 205 }));
+    const ctxEvDragged = new MouseEvent("contextmenu", { clientX: 224, clientY: 205, bubbles: true, cancelable: true });
+    canvas.dispatchEvent(ctxEvDragged);
+    expect(ctxEvDragged.defaultPrevented).toBe(true);
+    expect(onOpenContextMenu).not.toHaveBeenCalled();
+
+    // 2) 이후 제자리 우클릭(<= 8px) → 공간 컨텍스트 메뉴 정상 표시
+    canvas.dispatchEvent(mkPtr("pointerdown", { button: 2, clientX: 300, clientY: 260 }));
+    canvas.dispatchEvent(mkPtr("pointerup", { button: 2, clientX: 302, clientY: 261 }));
+    canvas.dispatchEvent(new MouseEvent("contextmenu", { clientX: 302, clientY: 261, bubbles: true, cancelable: true }));
+    expect(onOpenContextMenu).toHaveBeenCalledExactlyOnceWith(302, 261);
+    binding.dispose();
+  });
+
+  it("날씨 전환 시 잔여 날씨 파티클을 즉시 비우고, NPC는 벽 통과·겹침·카트 불도징을 방지하며, 보행 중 sparkle 배지를 띄우지 않는다", () => {
+    // 1) clearWeather는 날씨 입자만 지우고 먼지 등 일반 파티클은 보존한다.
+    const particles = new Office2dParticles(5);
+    particles.emit("dust", 100, 100, 3, 1);
+    particles.emitWeather("snow", { minX: 0, maxX: 600, minY: 0, maxY: 400 });
+    expect(particles.count).toBeGreaterThan(8);
+    particles.clearWeather();
+    expect(particles.count).toBe(3);
+
+    // 2) findStudioWorldPath가 빈 경로를 돌려줄 때 벽을 통과하는 직선 waypoint([finalGoal])를 넣지 않고 일시 정지·다음 지점으로 넘긴다.
+    const manifest = studioVirtualToonHqManifest(false);
+    const sealedManifest = {
+      ...manifest,
+      colliders: [
+        ...manifest.colliders,
+        { x: 160, y: 1420, width: 90, height: 10 },
+        { x: 160, y: 1510, width: 90, height: 10 },
+        { x: 160, y: 1420, width: 10, height: 90 },
+        { x: 240, y: 1420, width: 10, height: 90 },
+      ],
+    };
+    const walledNpc = createOffice2dNpc({
+      id: "npc-walled",
+      skinKey: "guide",
+      roomId: "hq-lobby",
+      point: { x: 200, y: 1470 },
+      facing: "right",
+      behavior: "patrol",
+      patrol: [{ x: 450, y: 1470 }, { x: 210, y: 1470 }],
+      speed: 52,
+    }, 3);
+    walledNpc.target = 0;
+    stepOffice2dNpc(walledNpc, { x: 900, y: 900 }, 0.05, 1000, sealedManifest, {
+      canOccupy: (x) => x < 235,
+    });
+    expect(walledNpc.waypoints).toEqual([]);
+    expect(walledNpc.target).toBe(1);
+    expect(walledNpc.x).toBe(200);
+    // canOccupy가 거절하면 벽 안으로 전진하지 않는다.
+    const blockedStepNpc = createOffice2dNpc({
+      id: "npc-blocked-step",
+      skinKey: "guide",
+      roomId: "hq-lobby",
+      point: { x: 200, y: 1470 },
+      facing: "right",
+      behavior: "patrol",
+      patrol: [{ x: 260, y: 1470 }, { x: 180, y: 1470 }],
+      speed: 52,
+    }, 4);
+    stepOffice2dNpc(blockedStepNpc, { x: 900, y: 900 }, 0.05, 1000, undefined, {
+      canOccupy: () => false,
+    });
+    expect(blockedStepNpc.x).toBe(200);
+    expect(blockedStepNpc.target).toBe(1);
+
+    // 3) 가까운 두 NPC는 서로 부드럽게 분리되고, 전방의 동적 소품 앞에서 멈춰 양보한다.
+    const npcA = createOffice2dNpc({ id: "a", skinKey: "guide", roomId: "r", point: { x: 200, y: 200 }, facing: "right", behavior: "patrol", patrol: [{ x: 320, y: 200 }], speed: 52 }, 1);
+    const npcB = createOffice2dNpc({ id: "b", skinKey: "guide", roomId: "r", point: { x: 206, y: 200 }, facing: "right", behavior: "patrol", patrol: [{ x: 320, y: 200 }], speed: 52 }, 2);
+    stepOffice2dNpc(npcA, { x: 900, y: 900 }, 0.05, 5000, undefined, { otherNpcs: [npcA, npcB], blockingProps: [{ x: 226, y: 200, halfWidth: 24, halfHeight: 14 }] });
+    expect(npcA.yielding).toBe(true);
+    expect(npcA.x).toBeLessThanOrEqual(200);
+
+    // 4) 런타임 NPC 키네마틱 몸체는 world 마스크만 써서 카트·서 있는 플레이어를 불도징하지 않고, 보행 중 sparkle 배지를 띄우지 않으며 nearbyPropId를 전달한다.
+    const cart = TOON_HQ_PHYSICS_PROPS.find((p) => p.id === "hq-ink-cart")!;
+    const { runtime, bridge, run } = setup({ reducedMotion: false });
+    runtime.start();
+    bridge.requestTeleport({ x: cart.x - 42, y: cart.y });
+    run(0.05);
+    const physics = (runtime as unknown as { physics: { getBody: (id: string) => { mask: number } | undefined } }).physics;
+    expect(physics.getBody("npc:hq-npc-artist")?.mask).toBe(OFFICE2D_CATEGORY.world);
+    const renderSpy = vi.spyOn(runtime.renderer, "render").mockImplementation(() => undefined);
+    try {
+      runtime.draw(new FakeContext(), 1);
+      expect(renderSpy.mock.calls.at(-1)?.[1].nearbyPropId).toBe(cart.id);
+    } finally {
+      renderSpy.mockRestore();
+    }
+
+    const storageSpy = vi.spyOn(Storage.prototype, "getItem");
+    storageSpy.mockClear();
+    runtime.keyDown("KeyD");
+    run(0.3);
+    expect(storageSpy).not.toHaveBeenCalled();
+    const selfActor = (runtime as unknown as { self: { mood: string | null } }).self;
+    expect(selfActor.mood).toBe("smile");
+    writeStudioWebtoonWorkStatus("inking");
+    run(0.05);
+    expect(selfActor.mood).toBe("focus");
+    writeStudioWebtoonWorkStatus(null);
+    runtime.dispose();
+    storageSpy.mockRestore();
+
+    // 5) 말풍선·타이핑 중이거나 먼 순찰 NPC는 기분 배지를 띄우지 않는다.
+    const arcSpy = vi.fn();
+    const badgeCtx = { save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), arc: arcSpy, fill: vi.fn(), fillText: vi.fn(), fillStyle: "", font: "", textAlign: "center", textBaseline: "middle", globalAlpha: 1 } as unknown as CanvasRenderingContext2D;
+    paintOffice2dActorMoodBadge(badgeCtx, { mood: "focus", emote: null, seat: null, kind: "npc", highlighted: false }, 100, 100, 1, true);
+    expect(arcSpy).not.toHaveBeenCalled();
+    paintOffice2dActorMoodBadge(badgeCtx, { mood: "focus", emote: null, seat: null, kind: "self", bubble: "안녕" }, 100, 100, 1, true);
+    expect(arcSpy).not.toHaveBeenCalled();
+  });
+
+  it("도달하지 못한 좌석·소품·이동한 NPC pending 액션은 오작동하지 않고 1회 재탐색 후 정리되며, 사용자 배치 러그는 접지 그림자보다 먼저 그려진다", () => {
+    const manifest = studioVirtualToonHqManifest(false);
+    const scene = office2dSceneFor(manifest);
+    const seat = scene.seats[0]!;
+    const deskId = seat.id.replace(/-seat$/u, "");
+    const self = createOffice2dActor({ id: "me", kind: "self", character: "artist", accent: "#fff", name: "나", x: seat.anchor.x + 48, y: seat.anchor.y, now: 0 });
+    const onInteract = vi.fn();
+    const onNpcInteract = vi.fn();
+    const clearPendingAndPath = vi.fn();
+    const kickNearbyProp = vi.fn(() => true);
+    const repathToNpc = vi.fn(() => "walking" as const);
+    const baseSignalParams = {
+      directional: false,
+      nowMs: 1000,
+      started: true,
+      language: "ko" as const,
+      soundMuted: true,
+      manifest,
+      bridge: new StudioVirtualSpaceEngineBridge(),
+      callbacks: { onLocalState: vi.fn(), onInteract, onNpcInteract, onPeerSelect: vi.fn(), onCancelFollow: vi.fn() },
+      self,
+      peers: new Map(),
+      npcs: [{
+        state: createOffice2dNpc(manifest.npcs[0]!, 1),
+        actor: createOffice2dActor({ id: `npc:${manifest.npcs[0]!.id}`, kind: "npc", character: "artist", accent: "#14b8a6", name: "안내", x: 190, y: 1272, now: 0 }),
+      }],
+      interactions: [{ id: deskId, zoneId: "hq-story-room", point: { x: seat.anchor.x, y: seat.anchor.y - 20 }, radius: 70, labelKo: "책상", labelEn: "Desk", action: "canvas" as const }],
+      portals: [],
+      armedPortals: new Map<string, boolean>(),
+      scene,
+      zoneTracker: { next: () => null } as unknown as Parameters<typeof emitOffice2dRuntimeSignals>[0]["zoneTracker"],
+      stuck: { sample: () => false, value: false } as unknown as Parameters<typeof emitOffice2dRuntimeSignals>[0]["stuck"],
+      extensions: new Office2dStageExtensions(),
+      particles: new Office2dParticles(),
+      footstepFx: { onPortal: vi.fn() } as unknown as Parameters<typeof emitOffice2dRuntimeSignals>[0]["footstepFx"],
+      tracker: { lastInteractionId: undefined, lastNpcKey: null, lastLocalStateAt: -Infinity, lastLocalKey: "" },
+      pathLength: 0,
+      destination: null,
+      clearPendingAndPath,
+      repathToNpc,
+      showEmote: vi.fn(),
+      getPropPosition: () => ({ x: self.x + 150, y: self.y }),
+      kickNearbyProp,
+    };
+
+    // 1) 좌석에서 48px 떨어진 채 경로 종료 → onInteract 미발동 + pending 정리
+    emitOffice2dRuntimeSignals({ ...baseSignalParams, pending: { kind: "interaction", id: deskId } });
+    expect(onInteract).not.toHaveBeenCalled();
+    expect(clearPendingAndPath).toHaveBeenCalledTimes(1);
+
+    // 2) 소품에서 150px 떨어진 채 경로 종료 → kickNearbyProp 미발동 + pending 정리
+    clearPendingAndPath.mockClear();
+    emitOffice2dRuntimeSignals({ ...baseSignalParams, pending: { kind: "prop-kick", id: "hq-ink-cart" } });
+    expect(kickNearbyProp).not.toHaveBeenCalled();
+    expect(clearPendingAndPath).toHaveBeenCalledTimes(1);
+
+    // 3) NPC가 >70px 떨어진 채 경로 종료 → 1회 재탐색 시도, 1회 재시도 후에도 멀면 pending 정리
+    clearPendingAndPath.mockClear();
+    emitOffice2dRuntimeSignals({ ...baseSignalParams, pending: { kind: "npc", id: manifest.npcs[0]!.id, retries: 0 } });
+    expect(repathToNpc).toHaveBeenCalledTimes(1);
+    expect(onNpcInteract).not.toHaveBeenCalled();
+
+    emitOffice2dRuntimeSignals({ ...baseSignalParams, pending: { kind: "npc", id: manifest.npcs[0]!.id, retries: 1 } });
+    expect(repathToNpc).toHaveBeenCalledTimes(1);
+    expect(clearPendingAndPath).toHaveBeenCalledTimes(1);
+
+    // 4) 사용자 배치 러그는 접지 그림자(drawShadows)보다 먼저 그려지고 비기본 테마 틴트를 받는다.
+    const order: string[] = [];
+    const rugScene = {
+      kind: "generic" as const, width: 640, height: 480, backgroundUrl: null,
+      floors: [], walls: [], objects: [], seats: [], lights: [], rooms: [], physicsProps: [], staticColliders: [], portals: [],
+    };
+    const rugRenderer = new Office2dRenderer(rugScene, { createSurface: () => null, image: () => null });
+    const rugCam = new Office2dCamera(640, 480, { x: 200, y: 200 });
+    rugCam.setViewport({ width: 640, height: 480 });
+    const rugActor = createOffice2dActor({ id: "self", kind: "self", character: "artist", accent: "#fff", name: "나", x: 200, y: 200, now: 0 });
+    let rugFill = "";
+    const rugCtx = {
+      get fillStyle() { return rugFill; },
+      set fillStyle(v: string | CanvasGradient | CanvasPattern) { if (typeof v === "string") rugFill = v; },
+      strokeStyle: "", lineWidth: 1, globalAlpha: 1, globalCompositeOperation: "source-over",
+      font: "10px sans-serif", textAlign: "left", textBaseline: "alphabetic", imageSmoothingEnabled: true,
+      lineJoin: "miter", lineCap: "butt",
+      save: vi.fn(), restore: vi.fn(), translate: vi.fn(), scale: vi.fn(), rotate: vi.fn(), setTransform: vi.fn(),
+      fillRect: vi.fn((_x: number, _y: number, w: number) => { if (w === 52) order.push("rug-base"); }),
+      strokeRect: vi.fn(), clearRect: vi.fn(), beginPath: vi.fn(), closePath: vi.fn(),
+      moveTo: vi.fn(), lineTo: vi.fn(), arc: vi.fn(),
+      ellipse: vi.fn((_x: number, _y: number, rx: number) => { if (rx > 20) order.push("rug-tint"); }),
+      quadraticCurveTo: vi.fn(), rect: vi.fn(), fill: vi.fn(), stroke: vi.fn(), drawImage: vi.fn(), fillText: vi.fn(),
+      measureText: (t: string) => ({ width: t.length * 7 } as TextMetrics),
+      createLinearGradient: () => ({ addColorStop: vi.fn() }) as unknown as CanvasGradient,
+      createRadialGradient: vi.fn(() => { order.push("shadow"); return { addColorStop: vi.fn() } as unknown as CanvasGradient; }),
+      clip: vi.fn(), setLineDash: vi.fn(),
+    } as unknown as Office2dCanvas2D;
+    rugRenderer.render(rugCtx, {
+      camera: rugCam, pixelRatio: 1, time: 0, now: 1000, actors: [rugActor], selfId: "self", props: [],
+      nearbyInteractionId: null, destination: null, locateTarget: null, daylight: 1, reducedMotion: true,
+      language: "ko", particles: new Office2dParticles(), ghost: false, spaceTheme: "garden-terrace",
+      extensions: new Office2dStageExtensions(),
+      decorations: {
+        ...studioVirtualDecorationPreset("minimal"),
+        placements: [{ id: "rug-1", type: "rug", x: 200, y: 200, rotation: 0, scale: 1 }],
+      },
+    });
+    expect(order.indexOf("rug-base")).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf("rug-tint")).toBeGreaterThan(order.indexOf("rug-base"));
+    expect(order.indexOf("shadow")).toBeGreaterThan(order.indexOf("rug-tint"));
   });
 });

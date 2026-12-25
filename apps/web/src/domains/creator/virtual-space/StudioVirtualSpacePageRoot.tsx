@@ -108,7 +108,7 @@ const ACCESS_DENIAL_COPY: Readonly<Record<string, { readonly ko: string; readonl
   },
 };
 
-export function StudioVirtualSpacePage({ projectIdOverride, homeHeader, personal = false, Experience: VirtualSpaceExperience }: { readonly projectIdOverride?: string; readonly homeHeader?: ReactNode; readonly personal?: boolean; readonly Experience: ComponentType<VirtualSpaceExperienceProps> }) {
+export function StudioVirtualSpacePage({ projectIdOverride, projectTitle, homeHeader, personal = false, Experience: VirtualSpaceExperience }: { readonly projectIdOverride?: string; readonly projectTitle?: string; readonly homeHeader?: ReactNode; readonly personal?: boolean; readonly Experience: ComponentType<VirtualSpaceExperienceProps> }) {
   const bt = useBilingual("StudioVirtualSpacePage");
   const { projectId = "" } = useParams<{ projectId: string }>();
   const decodedProjectId = projectIdOverride ?? decodeProjectId(projectId);
@@ -383,7 +383,7 @@ export function StudioVirtualSpacePage({ projectIdOverride, homeHeader, personal
       returning={initialEntryPreference.confirmed && !guestMode}
       personal={personal}
       guestMode={guestMode}
-      projectName={personal ? bt("나의 스튜디오", "My studio") : decodedProjectId}
+      projectName={personal ? bt("나의 스튜디오", "My studio") : (projectTitle?.trim() || bt("팀 작업실", "Team workspace"))}
       onAvatarIndex={setEntryAvatarIndex}
       onArtStyle={setEntryArtStyle}
       onNickname={setEntryNickname}

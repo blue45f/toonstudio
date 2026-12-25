@@ -87,6 +87,7 @@ export interface VirtualSpaceStagePopoversProps {
   readonly inviteRecord: StudioEntryCodeRecord;
   readonly inviteStatus?: StudioVirtualInviteIssuanceStatus;
   readonly inviteHostedEligible?: boolean;
+  readonly onReissueInvite?: () => void;
   readonly spaceUrlBase: string;
   readonly soloBoardOpen: SoloBoardTab | null;
   readonly setSoloBoardOpen: (next: SoloBoardTab | null) => void;
@@ -133,7 +134,7 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
     chatTypingNames, sendSpaceChat, sendSpaceChatTyping, onChatInputChange, engineBridge, overlays,
     minimapPeople, highlightRoomIds, queuePathTo, quickTravelTo, selectPlace, activateAction,
     returnToStartPosition, setSelectedPeerId, setPanel, socialAndMedia, socialDisabledReason,
-    inviteLink, inviteRecord, inviteStatus, inviteHostedEligible, spaceUrlBase, soloBoardOpen, setSoloBoardOpen, moveDestination, yjsSpace, selfListId,
+    inviteLink, inviteRecord, inviteStatus, inviteHostedEligible, onReissueInvite, spaceUrlBase, soloBoardOpen, setSoloBoardOpen, moveDestination, yjsSpace, selfListId,
     localName, permissions, appOpenEffect, closeAppEffect, tileMedia, setTileMedia,
     pendingInteraction, interactionPhase, interactionActionId, spatialContext, handleSpatialAction,
     executeSpatialAction, closePendingInteraction, dialogueNpc, operations, experiencePreference,
@@ -258,12 +259,14 @@ export function VirtualSpaceStagePopovers(props: VirtualSpaceStagePopoversProps)
       <SpacePopover open={overlays.inviteOpen} sheet={touch} palette onClose={() => { overlays.setInviteOpen(false); engineBridge.focusWorld(); }} title={bt("스페이스 초대", "Invite to space")}>
         <Suspense fallback={<p role="status">{bt("초대 시트를 불러오는 중…", "Loading invite sheet…")}</p>}>
           <StudioVirtualSpaceInviteSheet
+            embedded
             inviteLink={inviteLink}
             codeRecord={inviteRecord}
             spaceUrlBase={spaceUrlBase}
             personal={personal}
             inviteStatus={inviteStatus}
             hostedEligible={inviteHostedEligible}
+            onReissue={inviteHostedEligible ? onReissueInvite : undefined}
           />
         </Suspense>
       </SpacePopover>

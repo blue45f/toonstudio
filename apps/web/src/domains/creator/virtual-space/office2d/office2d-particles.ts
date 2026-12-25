@@ -275,6 +275,17 @@ export class Office2dParticles {
     }
   }
 
+  /** 현재 활성 중인 날씨 파티클(비·꽃잎·눈)만 즉시 비운다(날씨 전환 시 잔여 입자 혼재 방지). */
+  clearWeather(): void {
+    let write = 0;
+    for (const particle of this.particles) {
+      if (particle.weather === true) continue;
+      this.particles[write] = particle;
+      write += 1;
+    }
+    this.particles.length = write;
+  }
+
   /** 환경 설정의 날씨(비·꽃잎·눈)에 맞춰 가시 영역 전체 높이에 대기 파티클을 흘린다. */
   emitWeather(
     weather: "rain" | "petals" | "snow",

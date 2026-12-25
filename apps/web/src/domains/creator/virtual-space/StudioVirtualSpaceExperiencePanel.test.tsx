@@ -35,6 +35,7 @@ describe("StudioVirtualSpaceExperiencePanel", () => {
       />,
     );
 
+    expect(screen.queryByText("PLAY & ACCESS")).toBeNull();
     expect(screen.queryByText("그래픽 품질")).toBeNull();
     expect(screen.queryByRole("button", { name: "시네마틱" })).toBeNull();
     expect(screen.queryByRole("button", { name: "거리 자동" })).toBeNull();
@@ -50,5 +51,41 @@ describe("StudioVirtualSpaceExperiencePanel", () => {
     expect(screen.getByText(/59\.5 FPS/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "현재 월드 PNG 저장" }));
     expect(onCapture).toHaveBeenCalledOnce();
+  });
+
+  it("마우스 중심 데스크톱(pointer: fine)에서는 모바일 조작 조이스틱 설정을 접이식 공개로 접어 둔다", () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, "matchMedia", {
+      writable: true,
+      configurable: true,
+      value: vi.fn((query: string) => ({
+        matches: query === "(pointer: fine)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+    try {
+      render(
+        <StudioVirtualSpaceExperiencePanel
+          stageKind="office2d"
+          value={DEFAULT_STUDIO_VIRTUAL_EXPERIENCE}
+          onChange={vi.fn()}
+        />,
+      );
+      const disclosure = screen.getByTestId("space-experience-mobile-controls-disclosure");
+      expect(disclosure.tagName).toBe("DETAILS");
+      expect(disclosure.hasAttribute("open")).toBe(false);
+    } finally {
+      Object.defineProperty(window, "matchMedia", {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 });

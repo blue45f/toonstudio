@@ -7,7 +7,7 @@ import { StudioVirtualAmbientAudioController, type StudioAmbientAudioSnapshot, t
 import { STUDIO_AMBIENT_TRACKS, STUDIO_AMBIENT_SOURCE, STUDIO_AMBIENT_LICENSE, type StudioAmbientTrackId } from "./studio-virtual-space-ambient-tracks";
 import {
   STUDIO_PROXIMITY_PRESETS, resolveStudioProximityPreset, selectStudioProximityPreset, setStudioProximityRadiusVisible,
-  studioProximityCurveSamples, studioProximityDisplaySnapshot, subscribeStudioProximityDisplay, type StudioProximityDisplaySnapshot,
+  studioProximityDisplaySnapshot, subscribeStudioProximityDisplay, type StudioProximityDisplaySnapshot,
 } from "./studio-virtual-space-acoustics";
 import { StudioVirtualSpaceFlowRadioDeck } from "./StudioVirtualSpaceFlowRadioDeck";
 import { StudioVirtualSpaceSoundEngine, registerStudioSoundEngine } from "./studio-virtual-space-sound-engine";
@@ -61,7 +61,9 @@ export interface StudioVirtualSpaceAmbientAudioProps {
   /** 24시간 자연광 연동 시각(0~24). 미지정 시 로컬 시계 기준. */
   readonly hour?: number;
   /** 외부 날씨 조건(자연광 자동 앰비언스 연동). */
-  readonly weather?: StudioWeatherCondition | null;
+  readonly weather?: StudioWeatherCondition | "petals" | null;
+  /** 개인 스튜디오 여부. true이면 팀 전용 근접 음성 구역을 숨긴다. */
+  readonly personal?: boolean;
 }
 
 function readCurrentLocalHour(): number {
@@ -80,6 +82,7 @@ export function StudioVirtualSpaceAmbientAudio({
   away,
   hour,
   weather = null,
+  personal = false,
 }: StudioVirtualSpaceAmbientAudioProps) {
   const bt = useBilingual("domains.creator.virtual-space.StudioVirtualSpaceAmbientAudio");
   const controller = useRef<StudioVirtualAmbientAudioController | null>(null);
@@ -87,6 +90,7 @@ export function StudioVirtualSpaceAmbientAudio({
   const [sound, setSound] = useState<StudioVirtualSoundPreference>(() => readStudioVirtualSoundPreference());
   const [localHour] = useState<number>(() => readCurrentLocalHour());
   const effectiveHour = hour !== undefined && Number.isFinite(hour) ? hour : localHour;
+  const normalizedWeather: StudioWeatherCondition | null = weather === "petals" ? "clear" : weather;
   const [daylightMode, setDaylightMode] = useState<DaylightAmbienceSourceMode>("auto");
   const [daylightSynced, setDaylightSynced] = useState(true);
   const initialDaylightTrack = useMemo(
@@ -96,9 +100,9 @@ export function StudioVirtualSpaceAmbientAudio({
         enabled: false,
         mode: "auto",
         requestedGain: STUDIO_AMBIENT_AUDIO_DEFAULT_GAIN,
-        weather,
+        weather: normalizedWeather,
       }).resolvedTrackId,
-    [effectiveHour, weather],
+    [effectiveHour, normalizedWeather],
   );
   const [audio, setAudio] = useState<StudioAmbientAudioSnapshot>(() => ({
     enabled: false,
@@ -112,12 +116,8 @@ export function StudioVirtualSpaceAmbientAudio({
   const [blurred, setBlurred] = useState(false);
   const ducked = useSyncExternalStore(subscribeStudioHuddleAudioFocus, studioHuddleAudioFocusSnapshot, () => false);
   const proximity = useStudioProximityDisplay();
-  const [debugVisible, setDebugVisible] = useState(false);
   const [lastAuditionReadout, setLastAuditionReadout] = useState<string | null>(null);
   const proximityPreset = resolveStudioProximityPreset(proximity.presetId);
-  const curveSamples = debugVisible
-    ? studioProximityCurveSamples(proximity.presetId).map((sample) => `${sample.distance}px → ${Math.round(sample.gain * 100)}%`).join(" · ")
-    : null;
   const pauseReason: StudioAmbientPauseReason = !ready ? "world" : away ? "away" : focused ? "focus" : hidden ? "hidden" : blurred ? "blur" : null;
   const daylightAmbience = useMemo(
     () =>
@@ -127,9 +127,9 @@ export function StudioVirtualSpaceAmbientAudio({
         mode: daylightMode,
         requestedGain: audio.volume,
         ducked,
-        weather,
+        weather: normalizedWeather,
       }),
-    [effectiveHour, audio.enabled, pauseReason, daylightMode, audio.volume, ducked, weather],
+    [effectiveHour, audio.enabled, pauseReason, daylightMode, audio.volume, ducked, normalizedWeather],
   );
   useEffect(() => {
     const visibility = () => setHidden(document.visibilityState === "hidden");
@@ -139,6 +139,7 @@ export function StudioVirtualSpaceAmbientAudio({
     return () => { document.removeEventListener("visibilitychange", visibility); window.removeEventListener("blur", blur); window.removeEventListener("focus", focus); };
   }, []);
   const initialDaylightTrackRef = useRef(initialDaylightTrack);
+  initialDaylightTrackRef.current = daylightSynced ? daylightAmbience.resolvedTrackId : initialDaylightTrack;
   useEffect(() => {
     const owner = new StudioVirtualAmbientAudioController(undefined, {
       maxGain: STUDIO_AMBIENT_AUDIO_MAX_GAIN,
@@ -158,7 +159,7 @@ export function StudioVirtualSpaceAmbientAudio({
     if (daylightSynced) {
       owner.selectTrack(daylightAmbience.resolvedTrackId);
     }
-  }, [daylightSynced, daylightAmbience.daylightGainFactor, daylightAmbience.resolvedTrackId]);
+  }, [scope, daylightSynced, daylightAmbience.daylightGainFactor, daylightAmbience.resolvedTrackId]);
   // 효과음 엔진 소유권: 이 패널이 만들고 버스에 등록한다. 컨텍스트는 첫 사용자
   // 제스처(클릭·키 입력) 안에서만 unlock으로 연다 — 자동재생 정책을 지킨다.
   useEffect(() => {
@@ -217,7 +218,7 @@ export function StudioVirtualSpaceAmbientAudio({
       mode: nextMode,
       requestedGain: clampedVolume,
       ducked,
-      weather,
+      weather: normalizedWeather,
     });
     controller.current?.selectTrack(resolved.resolvedTrackId);
     controller.current?.setGainMultiplier(resolved.daylightGainFactor);
@@ -343,8 +344,10 @@ export function StudioVirtualSpaceAmbientAudio({
           onChange={(event) => updateSound({ ...sound, effectsVolume: Number(event.target.value) / 100 })} />
         <output>{Math.round(sound.effectsVolume * 100)}%</output>
       </label>
-      <div className="mt-2 rounded-lg border border-line bg-card p-2.5" data-testid="studio-vspace-sfx-audition-pad">
-        <p className="text-xs font-semibold text-fg">{bt("효과음·발소리 미리 듣기", "Preview footsteps & sound effects")}</p>
+      <details className="mt-2 rounded-lg border border-line bg-card p-2.5 [word-break:keep-all]" data-testid="studio-vspace-sfx-audition-pad">
+        <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold text-fg">
+          <span>{bt("효과음·발소리 미리 듣기", "Preview footsteps & sound effects")}</span>
+        </summary>
         <div className="mt-1.5 flex flex-wrap gap-1.5" role="group" aria-label={bt("발소리 표면 청음", "Footstep surface audition")}>
           {FOOTSTEP_AUDITION_ITEMS.map((item) => (
             <button
@@ -380,47 +383,39 @@ export function StudioVirtualSpaceAmbientAudio({
             {lastAuditionReadout}
           </p>
         ) : null}
-      </div>
+      </details>
     </div>
-    <div className="mt-2 border-t border-line pt-2">
-      <p className="inline-flex items-center gap-1.5 text-sm font-medium"><Radio className="size-4 text-accent" aria-hidden="true" />{bt("근접 음성", "Proximity voice")}</p>
-      <p className="text-xs">{bt("가까운 팀원의 목소리는 거리에 따라 자연스럽게 작아져요. 가까울수록 또렷하게 들려요.", "Nearby teammates fade naturally with distance — clearer the closer they are.")}</p>
-      <div className="my-2">
-        <SpatialSoundIsolationConeSvg
-          headingDeg={0}
-          distancePx={proximityPreset.nearRadius}
-          gainPct={Math.round((proximityPreset.nearRadius / Math.max(1, proximityPreset.farRadius)) * 100)}
-          inFrontCone={!proximity.radiusVisible || proximityPreset.nearRadius <= proximityPreset.farRadius}
-          megaphoneActive={proximity.radiusVisible}
-          maxRadiusPx={proximityPreset.farRadius}
-        />
-      </div>
-      <div className="my-2 flex flex-wrap gap-2" role="group" aria-label={bt("대화 거리", "Conversation distance")}>
-        {STUDIO_PROXIMITY_PRESETS.map((preset) => (
-          <button key={preset.id} type="button" aria-pressed={proximity.presetId === preset.id}
-            className="min-h-11 rounded-lg border border-line px-3 text-sm" onClick={() => selectStudioProximityPreset(preset.id)}>
-            {bt(preset.labelKo, preset.labelEn)}
-          </button>
-        ))}
-      </div>
-      <div className="my-2 flex flex-wrap gap-2">
-        <button type="button" aria-pressed={proximity.radiusVisible} className="min-h-11 rounded-lg border border-line px-3 text-sm"
-          onClick={() => setStudioProximityRadiusVisible(!proximity.radiusVisible)}>
-          {proximity.radiusVisible ? bt("속삭임 반경 숨기기", "Hide whisper radius") : bt("속삭임 반경 표시", "Show whisper radius")}
-        </button>
-        <button type="button" aria-pressed={debugVisible} aria-expanded={debugVisible} className="min-h-11 rounded-lg border border-line px-3 text-sm"
-          onClick={() => setDebugVisible((visible) => !visible)}>
-          {bt("곡선 디버그", "Curve debug")}
-        </button>
-      </div>
-      <p className="inline-flex items-center gap-1.5 text-xs"><Headphones className="size-3.5 text-fg-2" aria-hidden="true" />{bt("대화 반경", "Conversation radius")}: {proximityPreset.nearRadius}px</p>
-      {curveSamples ? (
-        <div className="text-xs" data-proximity-debug="true" data-proximity-preset={proximityPreset.id}
-          data-proximity-curve={proximityPreset.curve} data-proximity-near={proximityPreset.nearRadius} data-proximity-far={proximityPreset.farRadius}>
-          <p>{bt("거리 → 음량", "Distance → gain")}: {curveSamples}</p>
+    {!personal ? (
+      <div className="mt-2 border-t border-line pt-2 [word-break:keep-all]" data-testid="studio-vspace-proximity-audio-section">
+        <p className="inline-flex items-center gap-1.5 text-sm font-medium"><Radio className="size-4 text-accent" aria-hidden="true" />{bt("근접 음성", "Proximity voice")}</p>
+        <p className="text-xs">{bt("가까운 팀원의 목소리는 거리에 따라 자연스럽게 작아져요. 가까울수록 또렷하게 들려요.", "Nearby teammates fade naturally with distance — clearer the closer they are.")}</p>
+        <div className="my-2">
+          <SpatialSoundIsolationConeSvg
+            headingDeg={0}
+            distancePx={proximityPreset.nearRadius}
+            gainPct={Math.round((proximityPreset.nearRadius / Math.max(1, proximityPreset.farRadius)) * 100)}
+            inFrontCone={!proximity.radiusVisible || proximityPreset.nearRadius <= proximityPreset.farRadius}
+            megaphoneActive={proximity.radiusVisible}
+            maxRadiusPx={proximityPreset.farRadius}
+          />
         </div>
-      ) : null}
-    </div>
+        <div className="my-2 flex flex-wrap gap-2" role="group" aria-label={bt("대화 거리", "Conversation distance")}>
+          {STUDIO_PROXIMITY_PRESETS.map((preset) => (
+            <button key={preset.id} type="button" aria-pressed={proximity.presetId === preset.id}
+              className="min-h-11 rounded-lg border border-line px-3 text-sm" onClick={() => selectStudioProximityPreset(preset.id)}>
+              {bt(preset.labelKo, preset.labelEn)}
+            </button>
+          ))}
+        </div>
+        <div className="my-2 flex flex-wrap gap-2">
+          <button type="button" aria-pressed={proximity.radiusVisible} className="min-h-11 rounded-lg border border-line px-3 text-sm"
+            onClick={() => setStudioProximityRadiusVisible(!proximity.radiusVisible)}>
+            {proximity.radiusVisible ? bt("속삭임 반경 숨기기", "Hide whisper radius") : bt("속삭임 반경 표시", "Show whisper radius")}
+          </button>
+        </div>
+        <p className="inline-flex items-center gap-1.5 text-xs"><Headphones className="size-3.5 text-fg-2" aria-hidden="true" />{bt("대화 반경", "Conversation radius")}: {proximityPreset.nearRadius}px</p>
+      </div>
+    ) : null}
     <StudioVirtualSpaceFlowRadioDeck huddleActive={ducked} />
     <p className="text-xs"><a href={STUDIO_AMBIENT_SOURCE} target="_blank" rel="noreferrer">{bt("Ylmir의 창가 녹음", "Window recording by Ylmir")}</a>{" · "}<a href={STUDIO_AMBIENT_LICENSE} target="_blank" rel="noreferrer">CC0</a></p>
   </section>;

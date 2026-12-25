@@ -331,6 +331,9 @@ export function useVirtualSpaceWorldRuntime(input: UseVirtualSpaceWorldRuntimeIn
   const selectPlace = useCallback((placeId: string) => {
     const nextPlaceId = studioVirtualPlaceIdForMode(placeId, personal);
     if (!builtinPlaceWorld) return;
+    if (pendingArrival.current && pendingArrival.current.placeId !== nextPlaceId) {
+      pendingArrival.current = null;
+    }
     const current = builtinRef.current;
     if (current?.kind === "campus" && isStudioVirtualCampusRoom(nextPlaceId)) {
       const spawn = worldManifest.spawns.find((item) => item.id === nextPlaceId)?.point ?? studioWorldSpawn(worldManifest, nextPlaceId).point;
@@ -344,19 +347,76 @@ export function useVirtualSpaceWorldRuntime(input: UseVirtualSpaceWorldRuntimeIn
     navigate({ pathname: locationPathname, search: nextSearch.toString() ? `?${nextSearch.toString()}` : "" });
   }, [builtinPlaceWorld, cancelSlotsAndApproach, engineBridge, locationPathname, locationSearch, navigate, personal, queuePathTo, setFollowingPeer, setMapOpen, setPanel, worldManifest]);
 
-  const moveToRoomOrPlace = useCallback((roomId: StudioVirtualSpaceZoneId, point?: StudioVirtualSpacePoint) => {
+  const moveToRoomOrPlace = useCallback((roomId: StudioVirtualSpaceZoneId, point?: StudioVirtualSpacePoint, options?: { readonly desk?: boolean }) => {
     if (!worldReady) return;
     const dest = resolveStudioOfficeDestination({ manifest: navigationWorld, builtinPlaceWorld, selectedPlaceId: builtinRef.current?.placeId ?? selectedPlaceId, personal, self: selfRef.current, roomId, point });
     if (!dest) { notify(bt("이 작업 자리까지 이동할 수 없어요.", "This workspace cannot be reached."), "warn"); return; }
     setPanel(null);
-    if (dest.type === "place") { pendingArrival.current = { scope: officeNavigationScope, placeId: dest.placeId, roomId: dest.roomId ?? roomId, point: dest.point }; selectPlace(dest.placeId); }
-    else queuePathTo(dest.point);
+    if (dest.type === "place") {
+      pendingArrival.current = {
+        scope: officeNavigationScope,
+        placeId: dest.placeId,
+        roomId: dest.roomId ?? roomId,
+        ...(options?.desk ? { desk: true } : dest.point ? { point: dest.point } : {}),
+      };
+      selectPlace(dest.placeId);
+      return;
+    }
+    if (options?.desk && builtinPlaceWorld) {
+      const deskPoint = resolveStudioWorldSpawn(navigationWorld, studioVirtualPersonalDeskPoint(navigationWorld));
+      queuePathTo(deskPoint ?? dest.point);
+      return;
+    }
+    queuePathTo(dest.point);
   }, [bt, builtinPlaceWorld, navigationWorld, notify, officeNavigationScope, personal, queuePathTo, selectPlace, selectedPlaceId, selfRef, setPanel, worldReady]);
+
+  useEffect(() => {
+    const arrival = pendingArrival.current;
+    if (!arrival) return undefined;
+    if (arrival.scope !== officeNavigationScope || !builtinPlaceWorld) {
+      pendingArrival.current = null;
+      return undefined;
+    }
+    if (!worldReady) return undefined;
+    const currentPlaceId = builtinRef.current?.placeId ?? selectedPlaceId;
+    if (currentPlaceId !== arrival.placeId) return undefined;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled || pendingArrival.current !== arrival) return;
+      pendingArrival.current = null;
+      const targetPoint = arrival.desk ? studioVirtualPersonalDeskPoint(navigationWorld) : arrival.point;
+      const resolved = resolveStudioOfficeDestination({
+        manifest: navigationWorld,
+        builtinPlaceWorld,
+        selectedPlaceId: currentPlaceId,
+        personal,
+        self: selfRef.current,
+        roomId: arrival.roomId,
+        ...(targetPoint ? { point: targetPoint } : {}),
+      });
+      if (resolved?.type === "move") {
+        queuePathTo(resolved.point);
+        return;
+      }
+      const room = navigationWorld.rooms.find((candidate) => candidate.id === arrival.roomId);
+      const fallbackPoint = targetPoint
+        ?? navigationWorld.spawns.find((spawn) => spawn.id === arrival.roomId)?.point
+        ?? (room ? { x: room.x + room.width / 2, y: room.y + room.height / 2 } : null);
+      if (fallbackPoint) {
+        const safePoint = resolveStudioWorldSpawn(navigationWorld, fallbackPoint);
+        if (safePoint) queuePathTo(safePoint);
+      }
+    }, 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [builtinPlaceWorld, navigationWorld, officeNavigationScope, personal, queuePathTo, selectedPlaceId, selfRef, worldReady]);
 
   const walkToPersonalDesk = useCallback(() => {
     if (!worldReady) return;
-    moveToRoomOrPlace("drawing", builtinPlaceWorld ? studioVirtualPersonalDeskPoint(navigationWorld) : undefined);
-  }, [builtinPlaceWorld, moveToRoomOrPlace, navigationWorld, worldReady]);
+    moveToRoomOrPlace("drawing", undefined, { desk: true });
+  }, [moveToRoomOrPlace, worldReady]);
 
   const handleEnginePortal = useCallback((portal: StudioWorldPortalDefinition) => {
     cancelSlotsAndApproach();

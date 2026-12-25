@@ -233,8 +233,9 @@ export function paintOffice2dWallDecorLive(
     const paneY = cy - height * 0.34;
     const paneW = width * 0.76;
     const paneH = height * 0.68;
-    const isNight = frame.dayPhase === "night" || (frame.dayPhase !== "day" && frame.dayPhase !== "dusk" && frame.daylight < 0.35);
-    const isDusk = frame.dayPhase === "dusk" || (!isNight && frame.dayPhase !== "day" && frame.daylight < 0.56);
+    const isNight = frame.dayPhase === "night" || (frame.dayPhase !== "day" && frame.dayPhase !== "dusk" && frame.dayPhase !== "dawn" && frame.daylight < 0.35);
+    const isDusk = frame.dayPhase === "dusk" || (!isNight && frame.dayPhase !== "day" && frame.dayPhase !== "dawn" && frame.daylight < 0.56);
+    const isDawn = frame.dayPhase === "dawn" || (!isNight && !isDusk && frame.dayPhase !== "day" && frame.daylight < 0.72);
     if (isNight) {
       ctx.fillStyle = "rgba(18, 28, 58, 0.36)";
       ctx.fillRect(paneX, paneY, paneW, paneH);
@@ -248,6 +249,9 @@ export function paintOffice2dWallDecorLive(
       }
     } else if (isDusk) {
       ctx.fillStyle = "rgba(218, 132, 82, 0.2)";
+      ctx.fillRect(paneX, paneY, paneW, paneH);
+    } else if (isDawn) {
+      ctx.fillStyle = "rgba(255, 194, 142, 0.22)";
       ctx.fillRect(paneX, paneY, paneW, paneH);
     }
     if (frame.weather === "rain" && !frame.reducedMotion) {
@@ -370,6 +374,7 @@ export function paintOffice2dActorSpatialAura(
   actor: Office2dActor,
   frame: Office2dWorldDetailFrame,
   actors: readonly Office2dActor[],
+  scene?: Pick<Office2dScene, "kind">,
 ): void {
   const isSelf = actor.id === frame.selfId;
   const foot = office2dActorFoot(actor);
@@ -410,16 +415,18 @@ export function paintOffice2dActorSpatialAura(
     return;
   }
 
-  // 2) 정숙·몰입 구역 실드 링 (Gather FocusOverBusy)
-  const room = findRoomContaining(foot.x, foot.y);
-  if (room?.privacy === "silent") {
-    ctx.strokeStyle = "rgba(110, 231, 183, 0.55)";
-    ctx.lineWidth = 1.6;
-    ctx.setLineDash([5, 4]);
-    ctx.beginPath();
-    ctx.ellipse(foot.x, foot.y, 26, 10.5, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
+  // 2) 정숙·몰입 구역 실드 링 (Gather FocusOverBusy, 본사 전용)
+  if (scene?.kind === "toon-hq") {
+    const room = findRoomContaining(foot.x, foot.y);
+    if (room?.privacy === "silent") {
+      ctx.strokeStyle = "rgba(110, 231, 183, 0.55)";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      ctx.ellipse(foot.x, foot.y, 26, 10.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
   }
 
   // 3) 근접 청취·대화 범위 링 및 oVice 스타일 거리 감쇠 연결선
