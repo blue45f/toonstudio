@@ -275,7 +275,7 @@ export async function runInstallPackAction({
     }
     const result = await executePackMutation(removing);
     if (cloudOperationGenerationRef.current !== operationGeneration) return;
-    const localFailure = ["invalid", "conflict", "storage-error"].includes(result.status);
+    const localFailure = ["invalid", "conflict", "full", "storage-error"].includes(result.status);
     if (removing) {
       onStatus(`${recordName} · ${result.message} 계정 라이브러리 멤버십과 과거 설치 확인은 그대로 남아요.`, localFailure);
     } else if ((result.status === "installed" || result.status === "already-installed") && cloudAuthenticated) {

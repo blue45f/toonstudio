@@ -83,7 +83,7 @@ export interface EditorForwardSlots {
   openSelectedLayerCrop: () => void;
   openSmartShapeEditor: () => void;
   openStudioCommentThreadInReview: (threadId: string) => void;
-  openStudioFilter: (kind: StudioFilterKind, initialDraft?: StudioFilterDraft | undefined) => Promise<void>;
+  openStudioFilter: (kind: StudioFilterKind, initialDraft?: StudioFilterDraft | undefined) => Promise<boolean>;
   openStudioObjectInsert: (request: { readonly openTarget: "bg3d-editor" | "bg3d-templates" | "vrm-poser"; readonly sourceId: string; }) => void;
   openStudioQuickActionsAtCanvasPointer: () => void;
   patchDialogueText: (pageId: string, elId: string, text: string) => boolean;

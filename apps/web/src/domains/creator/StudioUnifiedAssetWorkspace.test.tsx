@@ -693,4 +693,41 @@ describe("StudioUnifiedAssetWorkspace", () => {
     fireEvent.click(screen.getByRole("button", { name: "출처 확인 배경 상세 미리보기" }));
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
   });
+
+  it("stale discover 세션이 남아 있어도 initialView=library로 마운트하면 보관함·마켓 탭을 연다", async () => {
+    const view = render(
+      <StudioUnifiedAssetWorkspaceSessionProvider>
+        <div key="first">
+          <StudioUnifiedAssetWorkspace
+            initialView="discover"
+            items={items}
+            legacyContent={<div data-testid="community-legacy">커뮤니티 보관함</div>}
+            onUseItem={vi.fn()}
+            onOpenAi={vi.fn()}
+          />
+        </div>
+      </StudioUnifiedAssetWorkspaceSessionProvider>,
+    );
+    // 명시적으로 통합 탐색을 눌러 세션에 stale view="discover"를 기록한다.
+    fireEvent.click(screen.getByRole("button", { name: "통합 탐색" }));
+    expect(screen.getByRole("searchbox", { name: "소재 통합 검색" })).toBeTruthy();
+
+    // 새 마운트에서 assetTab="community" -> initialView="library"로 열리면 즉시 보관함·마켓을 표시한다.
+    view.rerender(
+      <StudioUnifiedAssetWorkspaceSessionProvider>
+        <div key="second">
+          <StudioUnifiedAssetWorkspace
+            initialView="library"
+            items={items}
+            legacyContent={<div data-testid="community-legacy">커뮤니티 보관함</div>}
+            onUseItem={vi.fn()}
+            onOpenAi={vi.fn()}
+          />
+        </div>
+      </StudioUnifiedAssetWorkspaceSessionProvider>,
+    );
+
+    expect(await screen.findByTestId("community-legacy")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "보관함 · 마켓" }).getAttribute("aria-pressed")).toBe("true");
+  });
 });

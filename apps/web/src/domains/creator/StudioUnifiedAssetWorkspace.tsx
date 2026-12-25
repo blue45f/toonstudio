@@ -139,12 +139,14 @@ export function StudioUnifiedAssetWorkspace({
   );
   const preferences = state.preferences ?? initialPreferences;
   const view = state.view ?? initialView;
-  const prevInitialViewRef = useRef(initialView);
+  const prevInitialViewRef = useRef<AssetWorkspaceView | null>(null);
   useEffect(() => {
     if (prevInitialViewRef.current === initialView) return;
     prevInitialViewRef.current = initialView;
     if (initialView === "library") {
-      session.update((snapshot) => ({ ...snapshot, view: "library" }));
+      session.update((snapshot) =>
+        snapshot.view === "library" ? snapshot : { ...snapshot, view: "library" },
+      );
     }
   }, [initialView, session]);
   const [productionOpen, setProductionOpen] = useState(false);

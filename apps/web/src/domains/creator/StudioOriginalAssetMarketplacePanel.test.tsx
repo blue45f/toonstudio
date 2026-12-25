@@ -24,9 +24,9 @@ describe("StudioOriginalAssetMarketplacePanel", () => {
     expect(html).toContain('data-studio-original-marketplace="local-phase-1"');
     expect(html).toContain("독자 무료 스타터 마켓");
     expect(html).toContain("97 FREE");
-    expect(html).toContain("LOCAL PHASE 1");
+    expect(html).not.toContain("LOCAL PHASE 1");
     expect(html).toContain("결제나 클라우드 동기화 없이");
-    expect(html).toContain("결제 기능도 꺼져 있어요");
+    expect(html).toContain("무료(CC0)로 바로 사용할 수 있어요");
     expect(html).toContain("로그인 동기화, 결제, 구독, 판매자 정산은 초기 체험 범위에 들어 있지 않아요.");
     expect(html).not.toContain("구매 완료");
     expect(html).not.toContain("결제 완료");
@@ -84,11 +84,14 @@ describe("StudioOriginalAssetMarketplacePanel", () => {
     expect(html).toContain("카테고리 · 복수 선택");
     expect(html).toContain("<option");
     expect(html).toContain("무료 (11)");
-    expect(html).toContain("유료 (0)");
-    expect(html).toContain("구독 (0)");
+    expect(html).not.toContain("유료 (0)");
+    expect(html).not.toContain("구독 (0)");
     expect(html).toContain("내 라이브러리");
     expect(html).toContain("업데이트");
     expect(html).toContain("로컬 라이브러리에 추가");
+    const summaries = html.match(/<summary\b[^>]*>/gu) ?? [];
+    expect(summaries.length).toBeGreaterThanOrEqual(3);
+    expect(summaries.every((tag) => tag.includes("focus-visible:ring-2"))).toBe(true);
   });
 
   it("uses the V12 SQLite product repository and never reads or writes localStorage", () => {

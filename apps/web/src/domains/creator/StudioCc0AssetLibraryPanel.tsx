@@ -37,7 +37,7 @@ export function StudioCc0AssetLibraryPanel({
   onPlaceModelIn3dScene,
 }: {
   readonly onUseAsset: (asset: StudioAsset) => boolean;
-  readonly onPlaceModelIn3dScene?: (instance: StudioCc0SceneObjectInstance, asset: StudioCc0Asset) => boolean;
+  readonly onPlaceModelIn3dScene?: (instance: StudioCc0SceneObjectInstance, asset: StudioCc0Asset) => boolean | Promise<boolean>;
 }) {
   const applyContext = useStudioMarketplaceApply();
   const effectivePlaceModelIn3d = onPlaceModelIn3dScene ?? applyContext?.placeCc0ModelIn3d;
@@ -58,6 +58,7 @@ export function StudioCc0AssetLibraryPanel({
   const [inserting, setInserting] = useState<string | null>(null);
   const [placed3dCount, setPlaced3dCount] = useState(0);
   const [notice, setNotice] = useState("");
+  const [noticeError, setNoticeError] = useState(false);
   const insertController = useRef<AbortController | null>(null);
   const debouncedQuery = useDebouncedValue(query, 140);
 
@@ -107,17 +108,19 @@ export function StudioCc0AssetLibraryPanel({
     insertController.current?.abort();
     const controller = new AbortController();
     insertController.current = controller;
-    setInserting(asset.id); setNotice("");
+    setInserting(asset.id); setNotice(""); setNoticeError(false);
     try {
       const item = asset.kind === "model"
         ? await createStudioCc0ModelPreviewImageRecord(asset, controller.signal)
         : await createStudioCc0ImageRecord(asset, controller.signal);
       if (controller.signal.aborted || insertController.current !== controller) return;
       const added = onUseAsset(item);
+      setNoticeError(!added);
       setNotice(added ? `${asset.name} 소재를 삽입했어요.` : panelStatusText("studio.panelStatus.cc0Library.insertCanvasUnavailable", "캔버스에 삽입하지 못했어요. 편집 가능한 컷을 선택해 주세요."));
       if (added) setPreview(null);
     } catch (error: unknown) {
       if (!controller.signal.aborted && insertController.current === controller) {
+        setNoticeError(true);
         setNotice(error instanceof Error ? error.message : panelStatusText("studio.panelStatus.cc0Library.insertFailed", "소재 삽입에 실패했어요."));
       }
     } finally {
@@ -128,15 +131,36 @@ export function StudioCc0AssetLibraryPanel({
       }
     }
   }
-  function placeIn3dScene(asset: StudioCc0Asset): void {
+  async function placeIn3dScene(asset: StudioCc0Asset): Promise<void> {
     if (!effectivePlaceModelIn3d || asset.kind !== "model") return;
-    const instance = createStudioCc0SceneObjectInstance(asset, placed3dCount);
-    const placed = effectivePlaceModelIn3d(instance, asset);
-    if (placed) {
-      setPlaced3dCount(count => count + 1);
-      setPreview(null);
+    insertController.current?.abort();
+    const controller = new AbortController();
+    insertController.current = controller;
+    setInserting(asset.id); setNotice(""); setNoticeError(false);
+    try {
+      const instance = createStudioCc0SceneObjectInstance(asset, placed3dCount);
+      const placed = await effectivePlaceModelIn3d(instance, asset);
+      if (controller.signal.aborted || insertController.current !== controller) return;
+      if (placed) {
+        setPlaced3dCount(count => count + 1);
+        setPreview(null);
+        setNoticeError(false);
+        setNotice(`${asset.name} 소재를 삽입했어요.`);
+      } else {
+        setNoticeError(true);
+        setNotice(panelStatusText("studio.panelStatus.cc0Library.insertFailed", "소재 삽입에 실패했어요."));
+      }
+    } catch (error: unknown) {
+      if (!controller.signal.aborted && insertController.current === controller) {
+        setNoticeError(true);
+        setNotice(error instanceof Error && error.message.trim() ? error.message : panelStatusText("studio.panelStatus.cc0Library.insertFailed", "소재 삽입에 실패했어요."));
+      }
+    } finally {
+      if (insertController.current === controller) {
+        insertController.current = null;
+        setInserting(null);
+      }
     }
-    setNotice(placed ? `${asset.name} 소재를 삽입했어요.` : panelStatusText("studio.panelStatus.cc0Library.insertCanvasUnavailable", "캔버스에 삽입하지 못했어요. 편집 가능한 컷을 선택해 주세요."));
   }
   function renderUseButton(asset: StudioCc0Asset) {
     if (asset.kind !== "model") {
@@ -148,8 +172,8 @@ export function StudioCc0AssetLibraryPanel({
       </button>
     );
     const place3dBtn = effectivePlaceModelIn3d ? (
-      <button className={`${CONTROL} w-full`} type="button" data-cc0-place-3d={asset.id} disabled={inserting !== null} onClick={() => placeIn3dScene(asset)}>
-        3D 씬에 배치
+      <button className={`${CONTROL} w-full`} type="button" data-cc0-place-3d={asset.id} disabled={inserting !== null} onClick={() => {void placeIn3dScene(asset);}}>
+        {inserting === asset.id ? panelStatusText("studio.panelStatus.cc0Library.inserting", "검증·삽입 중…") : "3D 씬에 배치"}
       </button>
     ) : null;
     if (!asset.original) {
@@ -193,14 +217,14 @@ export function StudioCc0AssetLibraryPanel({
             {filtered.length === 0 && <p className="py-4 text-center text-xs text-fg-3">{panelStatusText("studio.panelStatus.cc0Library.searchEmpty", "검색 결과가 없어요. 검색어나 스타일을 바꾸거나 조립부품 포함을 선택해 주세요.")}</p>}
             {pages > 1 && <nav className="flex items-center justify-between gap-2" aria-label="소재 페이지"><button type="button" className={CONTROL} disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>이전</button><span className="text-xs text-fg-3">{currentPage + 1} / {pages}</span><button type="button" className={CONTROL} disabled={currentPage + 1 >= pages} onClick={() => setPage(currentPage + 1)}>다음</button></nav>}
           </>}
-        <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2">{notice}</p>
+        {notice ? <p role={noticeError ? "alert" : "status"} aria-live="polite" className={`text-xs leading-relaxed ${noticeError ? "font-semibold text-bad" : "text-fg-2"}`}>{notice}</p> : <p role="status" aria-live="polite" className="text-xs leading-relaxed text-fg-2" />}
         <p className="text-xs leading-relaxed text-fg-3">3D 소품은 실제 렌더와 미리보기 검수 기록이 있는 것만 보여 줘요. 검수하지 않았거나 제외 판정을 받은 모델은 새 선택 목록에서 빠지고, 미리보기 검수가 모든 각도와 확대 상태를 검수했다는 뜻은 아니에요. 조립 부품은 따로 표시하고, 기존 작품의 원본은 그대로 보존해요.</p>
       </div>}
       {preview && <div className="fixed inset-0 z-[200] flex items-center justify-center bg-scrim/60 p-3"><div ref={previewRef} role="dialog" aria-modal="true" aria-labelledby={previewTitleId} tabIndex={-1} className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-xl border border-line bg-panel p-4 shadow-xl">
         <div className="flex items-center justify-between gap-3"><h3 id={previewTitleId} className="text-sm font-bold text-fg">{preview.name}</h3><button type="button" data-autofocus="true" className={CONTROL} onClick={dismissPreview}>닫기</button></div>
         <img src={studioCc0AssetUrl(preview.kind === "model" ? preview.previewPath ?? preview.path : preview.path)} alt={`${preview.name} 실제 파일 미리보기`} className={`mt-3 max-h-[60dvh] w-full rounded-lg object-contain ${imageClass(preview)}`} />
         <p className="mt-2 text-xs leading-relaxed text-fg-2">{studioCc0StyleLabel(preview)} · {categoryLabel(preview)} · {preview.provider} · CC0<br />{preview.kind === "model" ? `${studioCc0ReviewLabel(preview)} · 이 이미지는 해당 GLB를 렌더한 거예요. 실제 모델은 돌리거나 확대해서 쓸 수 있어요.` : `원본 ${preview.width}×${preview.height}px. 화면에 맞춰 줄여서 보여 줘요.`}</p>{renderUseButton(preview)}
-        <p role="status" aria-live="polite" className="mt-2 text-xs leading-relaxed text-fg-2">{notice}</p>
+        {notice ? <p role={noticeError ? "alert" : "status"} aria-live="polite" className={`mt-2 text-xs leading-relaxed ${noticeError ? "font-semibold text-bad" : "text-fg-2"}`}>{notice}</p> : <p role="status" aria-live="polite" className="mt-2 text-xs leading-relaxed text-fg-2" />}
       </div></div>}
     </details>
   );

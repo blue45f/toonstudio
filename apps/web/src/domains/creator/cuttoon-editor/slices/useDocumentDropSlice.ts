@@ -6,7 +6,9 @@ import { studioTransferCanInsert, studioTransferHasFiles } from "../../assets/as
 import { clearStudioDropIndicator, studioDroppedFolders } from "../../canvas/studio-canvas-drop-feedback";
 import type { StudioCanvasDropImportPlan } from "../../canvas/studio-canvas-drop-import";
 import { createStudioSelectionTransformer } from "../../canvas/studio-selection-transformer";
+import { studioAssetInsertMetadataPatch } from "../../catalog/studio-bundle-source-credit";
 import { createStudioCommunityAssetCredit } from "../../workspace/community-asset-license";
+import type { StudioAssetRightsMetadata } from "../../assets/asset-library";
 import { isStudioPasteScopeCurrent } from "../../studio-edit-controls";
 import { uid } from "../../workspace/studio-id";
 import {
@@ -79,7 +81,7 @@ export function useDocumentDropSlice({
   const { canvasFlipH, canvasRotation } = filterBrushStateSlice;
   const { brushPackImporting } = brushSymmetrySlice;
   const {
-    handleBrushPackImportFromMenu, shared, sharedAssetContentInFlightRef, setBg3dInitialDataUrl,
+    handleBrushPackImportFromMenu, assetsRef, shared, sharedAssetContentInFlightRef, setBg3dInitialDataUrl,
     setBg3dInitialScene, setBg3dInitialElementId
   } = brushMenuAndSceneAdmissionSlice;
   const {
@@ -369,7 +371,35 @@ export function useDocumentDropSlice({
         if (inserted) recordCommunityAssetUse(asset.id);
         return;
       }
-      if (payload.source === "local") placeAt(payload.src, payload.width, payload.height, false, undefined, assetDropPoint);
+      if (payload.source === "local") {
+        const matchedAsset = assetsRef.current.find((candidate) => candidate.dataUrl === payload.src);
+        const dragMeta = payload as typeof payload & {
+          readonly name?: unknown;
+          readonly rights?: StudioAssetRightsMetadata;
+          readonly bundleSourceCredit?: unknown;
+          readonly communityAssetCredit?: ImageEl["communityAssetCredit"];
+          readonly aiProvenance?: ImageEl["aiProvenance"];
+          readonly contentHash?: unknown;
+        };
+        const dropPatch = studioAssetInsertMetadataPatch({
+          id: matchedAsset?.id,
+          name: typeof dragMeta.name === "string" && dragMeta.name.trim() ? dragMeta.name : matchedAsset?.name,
+          createdAt: matchedAsset?.createdAt,
+          contentHash: dragMeta.contentHash ?? matchedAsset?.contentHash,
+          bundleSourceCredit: dragMeta.bundleSourceCredit ?? matchedAsset?.bundleSourceCredit,
+          rights: dragMeta.rights ?? matchedAsset?.rights,
+          communityAssetCredit: dragMeta.communityAssetCredit,
+          aiProvenance: dragMeta.aiProvenance,
+        });
+        placeAt(
+          payload.src,
+          payload.width,
+          payload.height,
+          false,
+          Object.keys(dropPatch).length > 0 ? dropPatch : undefined,
+          assetDropPoint,
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetOriginalLoadFailed", "공유 소재 원본을 불러오지 못했어요."));
     }

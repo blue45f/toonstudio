@@ -6,8 +6,14 @@ import {
   collectStudioDecorRefs,
   frameDecorHasNoPairwiseOverlap,
 } from "../workspace/quick-comic-incremental";
-import { postInsertFramesComposable, type StudioCanvasSnapshot } from "../workspace/quick-comic-insert";
 import {
+  mutateComipoSnapshot,
+  postInsertFramesComposable,
+  type StudioCanvasSnapshot,
+} from "../workspace/quick-comic-insert";
+import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT } from "../project/project-file";
+import {
+  frameElFromPanel,
   runStudioPageAddDialogueBubbles,
   runStudioPageAddSceneTemplate,
   studioCanvasSnapshotFromElements,
@@ -16,6 +22,7 @@ import {
   type StudioPageInsertState,
 } from "../workspace/quick-comic-shipped";
 import { materializePanelLayout, PANEL_LAYOUTS } from "../canvas/panel-layouts";
+import { SCENE_TEMPLATES } from "../workspace/scene-templates";
 
 import type { StudioDecorElement } from "../workspace/quick-comic-incremental";
 
@@ -349,5 +356,182 @@ describe("mutateComipoSnapshot low-level contract", () => {
     const { seeds } = materializePanelLayout(talkLayout);
     expect(seeds.length).toBeGreaterThan(0);
     expect(snapshot.frames.length).toBeGreaterThan(0);
+  });
+
+  it("frameElFromPanel preserves template frame styling (bgColor, stroke, strokeWidth, dashStyle)", () => {
+    const styled = frameElFromPanel(
+      {
+        x: 30,
+        y: 24,
+        width: 660,
+        height: 440,
+        bgColor: "#f3efe7",
+        stroke: "#b9ad97",
+        strokeWidth: 2,
+        dashStyle: "dashed",
+      },
+      "frame-styled",
+    );
+    expect(styled).toEqual({
+      id: "frame-styled",
+      type: "frame",
+      x: 30,
+      y: 24,
+      width: 660,
+      height: 440,
+      bgColor: "#f3efe7",
+      stroke: "#b9ad97",
+      strokeWidth: 2,
+      dashStyle: "dashed",
+    });
+  });
+
+  it("canonical 6 scene templates preserve every frame, styling, canvasH expansion, and readable bubbles", () => {
+    const canonical: ReadonlyArray<{ id: string; minFrames: number; minCanvasH: number }> = [
+      { id: "webtoon-vertical-standard-4cut", minFrames: 4, minCanvasH: 1168 },
+      { id: "rofan-climax-splash-cut", minFrames: 2, minCanvasH: 1080 },
+      { id: "confession", minFrames: 1, minCanvasH: 1080 },
+      { id: "action-impact", minFrames: 1, minCanvasH: 1080 },
+      { id: "daily-talk", minFrames: 2, minCanvasH: 1080 },
+      { id: "school-exam-silence", minFrames: 2, minCanvasH: 1080 },
+    ];
+    for (const item of canonical) {
+      const result = runStudioPageAddSceneTemplate(
+        studioPageState([], { canvasH: 1080 }),
+        item.id,
+        nextId,
+      );
+      expect(result.ok, item.id).toBe(true);
+      if (!result.ok) continue;
+      const frames = result.elements.filter((el) => el.type === "frame");
+      const bubbles = result.elements.filter((el) => el.type === "bubble");
+      expect(frames.length, item.id).toBe(item.minFrames);
+      expect(result.canvasH, item.id).toBeGreaterThanOrEqual(item.minCanvasH);
+      for (const bubble of bubbles) {
+        expect(bubble.width ?? 0, `${item.id} bubble width`).toBeGreaterThanOrEqual(120);
+        expect(bubble.height ?? 0, `${item.id} bubble height`).toBeGreaterThanOrEqual(50);
+      }
+      expect(postInsertFramesComposable(result.snapshot.frames, result.snapshot.decor), item.id).toBe(true);
+    }
+
+    // flashback preserves dashed stroke style
+    const flashback = runStudioPageAddSceneTemplate(studioPageState([], { canvasH: 1080 }), "flashback", nextId);
+    expect(flashback.ok).toBe(true);
+    if (flashback.ok) {
+      const frame = flashback.elements.find((el) => el.type === "frame") as Record<string, unknown>;
+      expect(frame.bgColor).toBe("#f3efe7");
+      expect(frame.stroke).toBe("#b9ad97");
+      expect(frame.strokeWidth).toBe(2);
+      expect(frame.dashStyle).toBe("dashed");
+    }
+  });
+
+  it("sweeps all 55 non-illustrated scene templates with ok:true, full frame preservation, and readable bubbles", () => {
+    const nonIllustrated = SCENE_TEMPLATES.filter((template) => !template.id.startsWith("illustrated-"));
+    expect(nonIllustrated).toHaveLength(55);
+
+    for (const template of nonIllustrated) {
+      const raw = template.build(0, 0);
+      const rawFrames = raw.filter((seed) => seed.type === "frame");
+      const rawBubbles = raw.filter((seed) => seed.type === "bubble");
+
+      const emptyCanvasResult = runStudioPageAddSceneTemplate(
+        studioPageState([], { canvasH: 1080 }),
+        template.id,
+        nextId,
+      );
+      expect(emptyCanvasResult.ok, `${template.id} on empty canvas`).toBe(true);
+      if (!emptyCanvasResult.ok) continue;
+
+      const frames = emptyCanvasResult.elements.filter((el) => el.type === "frame");
+      const bubbles = emptyCanvasResult.elements.filter((el) => el.type === "bubble");
+      expect(frames.length, `${template.id} frame count`).toBe(Math.max(1, rawFrames.length));
+      expect(bubbles.length, `${template.id} bubble count`).toBe(rawBubbles.length);
+      for (const bubble of bubbles) {
+        expect(bubble.width ?? 0, `${template.id} readable width`).toBeGreaterThanOrEqual(120);
+        expect(bubble.height ?? 0, `${template.id} readable height`).toBeGreaterThanOrEqual(50);
+      }
+      for (let i = 0; i < rawFrames.length; i++) {
+        const rawFrame = rawFrames[i]!;
+        const committedFrame = frames[i] as Record<string, unknown>;
+        if (rawFrame.bgColor !== undefined) expect(committedFrame.bgColor, `${template.id}[${i}].bgColor`).toBe(rawFrame.bgColor);
+        if (rawFrame.stroke !== undefined) expect(committedFrame.stroke, `${template.id}[${i}].stroke`).toBe(rawFrame.stroke);
+        if (rawFrame.strokeWidth !== undefined) expect(committedFrame.strokeWidth, `${template.id}[${i}].strokeWidth`).toBe(rawFrame.strokeWidth);
+        if (rawFrame.dashStyle !== undefined) expect(committedFrame.dashStyle, `${template.id}[${i}].dashStyle`).toBe(rawFrame.dashStyle);
+      }
+      expect(
+        postInsertFramesComposable(emptyCanvasResult.snapshot.frames, emptyCanvasResult.snapshot.decor),
+        `${template.id} composable`,
+      ).toBe(true);
+
+      // Populated canvas with an existing frame at top must also succeed cleanly.
+      const populatedResult = runStudioPageAddSceneTemplate(
+        studioPageState([{ id: "existing-top", type: "frame", x: 30, y: 24, width: 660, height: 480 }], { canvasH: 1080 }),
+        template.id,
+        nextId,
+      );
+      expect(populatedResult.ok, `${template.id} on populated canvas`).toBe(true);
+    }
+  });
+
+  it("offsets single-frame template below existing frames when createFrameAtOrigin overlaps frame 1", () => {
+    const existingFrame = { x: 30, y: 24, width: 660, height: 480 };
+    const result = mutateComipoSnapshot(
+      { frames: [existingFrame], decor: [] },
+      { kind: "scene", templateId: "confession", originY: 120, createFrameAtOrigin: true },
+      nextId,
+      CANVAS_W,
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.snapshot.frames).toHaveLength(2);
+    const addedFrame = result.snapshot.frames[1]!;
+    expect(addedFrame.y).toBeGreaterThanOrEqual(existingFrame.y + existingFrame.height + 40);
+    expect(postInsertFramesComposable(result.snapshot.frames, result.snapshot.decor)).toBe(true);
+  });
+
+  it("clamps generated frame X and width inside narrow canvases (< CANVAS_W)", () => {
+    const narrowWidth = 420;
+    for (const templateId of ["confession", "daily-talk", "webtoon-vertical-standard-4cut"] as const) {
+      const result = runStudioPageAddSceneTemplate(
+        {
+          elements: [],
+          canvasH: 1200,
+          canvasW: narrowWidth,
+          selected: null,
+        },
+        templateId,
+        nextId,
+      );
+      expect(result.ok, `${templateId} narrow canvas`).toBe(true);
+      if (!result.ok) continue;
+      const frames = result.elements.filter((el) => el.type === "frame");
+      expect(frames.length, `${templateId} frame count`).toBeGreaterThan(0);
+      for (const frame of frames) {
+        expect(frame.x ?? -1, `${templateId} x >= 0`).toBeGreaterThanOrEqual(0);
+        expect(frame.width ?? 0, `${templateId} width >= 1`).toBeGreaterThanOrEqual(1);
+        expect((frame.x ?? 0) + (frame.width ?? 0), `${templateId} x + w <= narrowWidth`).toBeLessThanOrEqual(narrowWidth);
+      }
+      expect(postInsertFramesComposable(result.snapshot.frames, result.snapshot.decor), `${templateId} composable`).toBe(true);
+    }
+  });
+
+  it("enforces STUDIO_PROJECT_MAX_CANVAS_HEIGHT cap on polygon frame dialogue insertion", () => {
+    const polygonFrame: TestElement = {
+      id: "poly-bottom",
+      type: "frame",
+      x: 24,
+      y: STUDIO_PROJECT_MAX_CANVAS_HEIGHT - 10,
+      width: 600,
+      height: 400,
+      points: [0, 0, 600, 0, 600, 400, 0, 400],
+    };
+    const result = runStudioPageAddDialogueBubbles(
+      studioPageState([polygonFrame], { canvasH: STUDIO_PROJECT_MAX_CANVAS_HEIGHT }),
+      "하나: 안녕",
+      nextId,
+      "poly-bottom",
+    );
+    expect(result).toEqual({ ok: false });
   });
 });

@@ -300,7 +300,7 @@ export function StudioAssetToolPopoverBody({
                     <button
                       type="button"
                       onClick={removeEmeresUnderlays}
-                      className="mb-2 flex w-full items-center justify-center gap-1 rounded-lg border border-bad/40 py-1 text-xs font-semibold text-bad transition-colors hover:bg-bad/10"
+                      className="mb-2 flex min-h-11 w-full items-center justify-center gap-1 rounded-lg border border-bad/40 py-2 text-xs font-semibold text-bad transition-colors hover:bg-bad/10"
                     >
                       <Trash2 size={11} /> 밑그림 전부 지우기 ({emeresUnderlayCount})
                     </button>
@@ -313,7 +313,7 @@ export function StudioAssetToolPopoverBody({
                         onClick={() => setEmeresTab(tab)}
                         aria-pressed={emeresTab === tab}
                         className={cn(
-                          "flex-1 rounded-md py-1 text-xs font-semibold transition-colors",
+                          "min-h-11 flex-1 rounded-md py-2 text-xs font-semibold transition-colors",
                           emeresTab === tab ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised"
                         )}
                       >
@@ -333,9 +333,9 @@ export function StudioAssetToolPopoverBody({
                               type="button"
                               onClick={() => setEmeresSimilarAnchorId(null)}
                               aria-label="비슷한 스타일 닫기"
-                              className="shrink-0 p-0.5 text-fg-3 hover:text-fg-2"
+                              className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg-2"
                             >
-                              <X size={12} />
+                              <X size={14} />
                             </button>
                           </div>
                           {emeresSimilarSiblings.length === 0 ? (
@@ -361,21 +361,21 @@ export function StudioAssetToolPopoverBody({
                         </div>
                       )}
                       <div className="relative mb-2">
-                        <Search className="absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-3" />
+                        <Search className="absolute left-2.5 top-1/2 h-3 w-3 -translate-y-1/2 text-fg-3" />
                         <input
                           type="text"
                           placeholder="이메레스 검색..."
                           value={emeresSearchQuery}
                           onChange={(e) => setEmeresSearchQuery(e.target.value)}
-                          className="w-full rounded-lg border border-line bg-card py-1 pl-6 pr-5 text-xs placeholder:text-fg-3 outline-none focus:border-accent focus:ring-1 focus:ring-accent/40 transition-colors"
+                          className="min-h-11 w-full rounded-lg border border-line bg-card py-1 pl-8 pr-11 text-xs placeholder:text-fg-3 outline-none focus:border-accent focus:ring-1 focus:ring-accent/40 transition-colors"
                         />
                         {emeresSearchQuery && (
                           <button
                             type="button"
                             onClick={() => setEmeresSearchQuery("")}
-                            aria-label="검색어 지우기" className="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-fg-3 hover:text-fg-2 transition-colors"
+                            aria-label="검색어 지우기" className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg-2 transition-colors"
                           >
-                            <X size={12} />
+                            <X size={14} />
                           </button>
                         )}
                       </div>
@@ -388,7 +388,7 @@ export function StudioAssetToolPopoverBody({
                               onClick={() => setEmeresCategoryFilter(category)}
                               aria-pressed={emeresCategoryFilter === category}
                               className={cn(
-                                "rounded-full border px-2 py-0.5 text-xs font-medium transition-colors",
+                                "min-h-11 rounded-full border px-3 text-xs font-medium transition-colors",
                                 emeresCategoryFilter === category ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-3 hover:bg-raised"
                               )}
                             >
@@ -430,7 +430,7 @@ export function StudioAssetToolPopoverBody({
                                       type="button"
                                       onClick={() => setEmeresSimilarAnchorId(t.id)}
                                       aria-controls="emeres-similar-strip"
-                                      className="mt-0.5 block w-full truncate text-center text-xs font-medium text-accent hover:underline"
+                                      className="mt-0.5 flex min-h-11 w-full items-center justify-center truncate text-center text-xs font-medium text-accent hover:underline"
                                     >
                                       비슷한 스타일 더보기
                                     </button>
@@ -464,7 +464,7 @@ export function StudioAssetToolPopoverBody({
                     onClick={() => void saveSelectionAsClip()}
                     disabled={!selected}
                     className={cn(
-                      "mb-2 w-full rounded-lg py-1.5 text-xs font-semibold transition-colors",
+                      "mb-2 min-h-11 w-full rounded-lg py-2 text-xs font-semibold transition-colors",
                       selected ? "bg-accent text-on-accent hover:opacity-90" : "cursor-not-allowed bg-card text-fg-3"
                     )}
                     title={selected ? "선택한 요소(그룹)를 클립으로 저장" : "먼저 캔버스에서 요소를 선택하세요"}
@@ -478,23 +478,23 @@ export function StudioAssetToolPopoverBody({
                   ) : (
                     <div className="max-h-64 space-y-1 overflow-y-auto pr-1">
                       {clips.map((c) => (
-                        <div key={c.id} className="flex items-center gap-1 rounded-lg border border-line bg-card px-2 py-1.5">
+                        <div key={c.id} className="flex items-center gap-1 rounded-lg border border-line bg-card pl-2">
                           <button
                             type="button"
                             onClick={() => insertClip(c)}
-                            className="min-w-0 flex-1 truncate text-left text-xs font-medium text-fg transition-colors hover:text-accent"
+                            className="flex min-h-11 min-w-0 flex-1 items-center truncate text-left text-xs font-medium text-fg transition-colors hover:text-accent"
                             title="이 클립을 캔버스에 넣기"
                           >
-                            {c.name}
-                            <span className="ml-1 text-xs text-fg-3">{(c.els as unknown[]).length}개</span>
+                            <span className="truncate">{c.name}</span>
+                            <span className="ml-1 shrink-0 text-xs text-fg-3">{(c.els as unknown[]).length}개</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => void deleteClip(c.id)}
                             aria-label={`${c.name} 클립 삭제`}
-                            className="shrink-0 text-fg-3 transition-colors hover:text-bad"
+                            className="grid size-11 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors hover:bg-raised hover:text-bad"
                           >
-                            <X size={12} />
+                            <X size={14} />
                           </button>
                         </div>
                       ))}
@@ -507,7 +507,7 @@ export function StudioAssetToolPopoverBody({
                   <button
                     type="button"
                     onClick={() => setMenu("elements")}
-                    className="mb-2 flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-left text-xs hover:border-accent/40 hover:bg-raised"
+                    className="mb-2 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 py-2 text-left text-xs hover:border-accent/40 hover:bg-raised"
                   >
                     <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
                       <Shapes size={13} className="text-accent" aria-hidden />
@@ -542,7 +542,7 @@ export function StudioAssetToolPopoverBody({
                         onClick={() => setFxPickerSection(section.id)}
                         aria-pressed={fxPickerSection === section.id}
                         className={cn(
-                          "min-h-8 rounded-full border px-2 text-xs font-medium transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3",
+                          "min-h-11 rounded-full border px-3 text-xs font-medium transition-colors",
                           fxPickerSection === section.id ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-3 hover:bg-raised"
                         )}
                       >
@@ -590,7 +590,7 @@ export function StudioAssetToolPopoverBody({
                               });
                             }}
                             title="클릭해 추가하거나 캔버스로 끌어다 원하는 위치에 놓으세요"
-                            className="grid size-9 place-items-center rounded-md text-lg hover:bg-raised pointer-coarse:size-11"
+                            className="grid size-11 min-h-11 min-w-11 place-items-center rounded-md text-lg hover:bg-raised"
                           >
                             {em}
                           </button>
@@ -649,7 +649,7 @@ export function StudioAssetToolPopoverBody({
                             type="button"
                             title={fx.label}
                             onClick={() => addFxOverlay(fx.svg, fx.width, fx.height)}
-                            className="group flex flex-col items-center justify-center rounded-lg border border-line bg-card p-1 hover:border-accent/50"
+                            className="group flex min-h-11 min-w-11 flex-col items-center justify-center rounded-lg border border-line bg-card p-1 hover:border-accent/50"
                           >
                             <div className="h-10 w-full overflow-hidden bg-[oklch(0.94_0.01_78)] rounded flex items-center justify-center p-0.5">
                               <img src={svgToDataUrl(fx.svg)} alt={fx.label} className="h-full w-full object-contain transition-transform group-hover:scale-105" />

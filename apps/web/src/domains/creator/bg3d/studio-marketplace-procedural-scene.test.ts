@@ -2,7 +2,7 @@ import { CREATOR_MARKETPLACE_PROCEDURAL_RECIPES } from "@toonstudio/contracts/cr
 import { Euler, Matrix4, PerspectiveCamera, Quaternion, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 
-import { getStudioBg3dProceduralStarterAsset } from "./studio-bg3d-procedural-starter-pack";
+import { getStudioBg3dProceduralStarterAsset, STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID } from "./studio-bg3d-procedural-starter-pack";
 import { resolveStudioBg3dCameraNearClip, resolveStudioBg3dCameraUpVector } from "./studio-bg3d-camera-orientation";
 import {
   createDefaultStudioBg3dSceneDocument,
@@ -118,5 +118,62 @@ describe("승인된 절차형 소재의 독립 장면 준비", () => {
     expect(() => prepareStudioMarketplaceProceduralScene(first.recipeId, { isCurrent: () => false })).toThrow(/취소/);
     const changesDuringPreparation = vi.fn().mockReturnValueOnce(true).mockReturnValueOnce(true).mockReturnValue(false);
     expect(() => prepareStudioMarketplaceProceduralScene(first.recipeId, { isCurrent: changesDuringPreparation })).toThrow(/취소/);
+  });
+
+  it("STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID와 공식 3D 4종 블루프린트가 정확한 형상과 카메라 프레이밍으로 독립 장면을 준비한다", () => {
+    const cases = [
+      { ref: STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID, expectedPart: "바닥" },
+      { ref: `studio-bg3d-preset:${STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID}`, expectedPart: "바닥" },
+      { ref: "knight-longsword-model", expectedPart: "롱소드 검신" },
+      { ref: "smart-device-bundle", expectedPart: "스마트폰 본체" },
+      { ref: "antique-tea-table-and-cup", expectedPart: "로얄 찻잔" },
+      { ref: "procedural-joseon-hanok", expectedPart: "대청마루" },
+    ] as const;
+
+    for (const item of cases) {
+      const scene = prepareStudioMarketplaceProceduralScene(item.ref, current);
+      expect(scene.nodes.length).toBeGreaterThan(0);
+      expect(scene.nodes.some((node) => node.name.includes(item.expectedPart))).toBe(true);
+      expect(new Set(scene.nodes.map((node) => node.id)).size).toBe(scene.nodes.length);
+      const serialized = serializeStudioBg3dSceneDocument(scene);
+      expect(serialized).not.toBeNull();
+      expect(parseStudioBg3dSceneDocument(serialized!)).toEqual(scene);
+
+      for (const aspect of [0.5, 16 / 9]) {
+        const camera = new PerspectiveCamera(
+          scene.camera.fovDegrees,
+          aspect,
+          resolveStudioBg3dCameraNearClip(scene.camera.nearClip),
+          100_000,
+        );
+        camera.position.set(...scene.camera.position);
+        camera.up.set(...resolveStudioBg3dCameraUpVector(scene.camera));
+        camera.lookAt(new Vector3(...scene.camera.target));
+        camera.zoom = scene.camera.zoom ?? 1;
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld(true);
+        for (const node of scene.nodes) {
+          if (node.kind !== "primitive") throw new Error("primitive가 아닌 도형이에요.");
+          const geometry = makeGeometry(node.primitiveKind);
+          try {
+            const position = geometry.getAttribute("position");
+            const matrix = new Matrix4().compose(
+              new Vector3(...node.transform.position),
+              new Quaternion().setFromEuler(new Euler(...node.transform.rotation, "XYZ")),
+              new Vector3(...node.transform.scale),
+            );
+            for (let index = 0; index < position.count; index += 1) {
+              const projected = new Vector3().fromBufferAttribute(position, index).applyMatrix4(matrix).project(camera);
+              expect(Math.abs(projected.x)).toBeLessThan(1);
+              expect(Math.abs(projected.y)).toBeLessThan(1);
+              expect(projected.z).toBeGreaterThan(-1);
+              expect(projected.z).toBeLessThan(1);
+            }
+          } finally {
+            geometry.dispose();
+          }
+        }
+      }
+    }
   });
 });

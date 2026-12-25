@@ -35,6 +35,7 @@ export type StudioMarketplaceDeepLinkResult = Readonly<{
   status: "success" | "error" | "stale";
   message: string;
   resourceId: string;
+  record?: CreatorMarketplaceResourceRecord;
   receipt?: StudioMarketplaceCompletionReceipt;
   accountSync?: StudioMarketplaceDeepLinkAccountSync;
 }>;
@@ -110,10 +111,19 @@ export type StudioMarketplaceBundledCatalogOpenResult =
       message: string;
     }>;
 
+export type StudioMarketplaceEntitlementCheckResult =
+  | Readonly<{ allowed: true }>
+  | Readonly<{ allowed: false; message: string }>;
+
 export interface StudioMarketplaceDeepLinkDependencies<TPack, TAsset> {
   readonly loadResource: (
     resourceId: string,
   ) => Promise<CreatorMarketplaceResourceRecord | null>;
+  readonly verifyEntitlement?: (
+    record: CreatorMarketplaceResourceRecord,
+    guard: StudioMarketplaceInstallGuard,
+  ) => Promise<StudioMarketplaceEntitlementCheckResult>
+    | StudioMarketplaceEntitlementCheckResult;
   readonly projectPack: (
     record: CreatorMarketplaceResourceRecord,
   ) => PackProjection<TPack>;
@@ -132,6 +142,7 @@ export interface StudioMarketplaceDeepLinkDependencies<TPack, TAsset> {
   readonly openBundledPackCatalog: (
     pack: TPack,
     record: CreatorMarketplaceResourceRecord,
+    entryId?: string,
   ) => Promise<StudioMarketplaceBundledCatalogOpenResult>
     | StudioMarketplaceBundledCatalogOpenResult;
   readonly projectAssets: (
@@ -141,6 +152,7 @@ export interface StudioMarketplaceDeepLinkDependencies<TPack, TAsset> {
 }
 
 export interface StudioMarketplaceDeepLinkOperation<TPack, TAsset> {
+  readonly entryId?: string;
   readonly consumeInstallQuery: () => void;
   readonly isCurrent: () => boolean;
   readonly reportProgress?: (progress: StudioMarketplaceInstallProgress) => void;
@@ -224,13 +236,59 @@ export async function executeStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
   if (!operation.isCurrent()) return staleResult(normalizedResourceId);
   return applyStudioMarketplaceDeepLinkOperation(resourceId, dependencies, {
     isCurrent: operation.isCurrent,
+    entryId: operation.entryId,
     reportProgress: (progress) => {
       if (operation.isCurrent()) operation.reportProgress?.(progress);
     },
   });
 }
 
+export const STUDIO_MARKET_INSTALL_RESOURCE_QUERY = "installMarketResource";
+export const STUDIO_MARKET_INSTALL_ENTRY_QUERY = "installMarketEntry";
+export const STUDIO_MARKET_INSTALL_COLOR_QUERY = "installMarketColor";
 export const STUDIO_MARKET_RETURN_QUERY = "marketReturn";
+
+const HEX_COLOR_6_RE = /^#[0-9a-f]{6}$/iu;
+const HEX_COLOR_3_RE = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/iu;
+
+function toSearchParams(searchOrParams: string | URLSearchParams): URLSearchParams {
+  return typeof searchOrParams === "string"
+    ? new URLSearchParams(searchOrParams)
+    : searchOrParams;
+}
+
+export function readStudioMarketplaceInstallEntry(
+  searchOrParams: string | URLSearchParams,
+): string | undefined {
+  const raw = toSearchParams(searchOrParams).get(STUDIO_MARKET_INSTALL_ENTRY_QUERY)?.trim();
+  if (!raw || raw.length > 200) return undefined;
+  for (let i = 0; i < raw.length; i += 1) {
+    const code = raw.charCodeAt(i);
+    if (code < 32 || code === 127) return undefined;
+  }
+  return raw;
+}
+
+export function normalizeStudioMarketplaceInstallColor(
+  value: string | null | undefined,
+): string | undefined {
+  const raw = value?.trim();
+  if (!raw) return undefined;
+  if (HEX_COLOR_6_RE.test(raw)) return raw.toLowerCase();
+  const shortMatch = HEX_COLOR_3_RE.exec(raw);
+  if (shortMatch) {
+    return `#${shortMatch[1]}${shortMatch[1]}${shortMatch[2]}${shortMatch[2]}${shortMatch[3]}${shortMatch[3]}`.toLowerCase();
+  }
+  return undefined;
+}
+
+export function readStudioMarketplaceInstallColor(
+  searchOrParams: string | URLSearchParams,
+): string | undefined {
+  return normalizeStudioMarketplaceInstallColor(
+    toSearchParams(searchOrParams).get(STUDIO_MARKET_INSTALL_COLOR_QUERY),
+  );
+}
 
 const MARKET_RESOURCE_RETURN = /^\/market\/resource\/([^/?#]+)\/?$/u;
 
@@ -261,7 +319,9 @@ export function readStudioMarketplaceReturnHref(search: string): string | null {
 
 export function consumeStudioMarketplaceInstallSearch(search: string): string {
   const next = new URLSearchParams(search);
-  next.delete("installMarketResource");
+  next.delete(STUDIO_MARKET_INSTALL_RESOURCE_QUERY);
+  next.delete(STUDIO_MARKET_INSTALL_ENTRY_QUERY);
+  next.delete(STUDIO_MARKET_INSTALL_COLOR_QUERY);
   const serialized = next.toString();
   return serialized ? `?${serialized}` : "";
 }

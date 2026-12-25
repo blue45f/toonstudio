@@ -40,6 +40,7 @@ import {
 import { sortStudioLocalAssets, sortStudioSharedAssets, studioLocalAssetSortOrder, studioSharedAssetSortOrder, type StudioAssetSortOrder } from "./asset-sort";
 import { useStudioAssetUsage } from "./asset-usage";
 import { StudioLocalAssetInsertButton } from "../asset-menu/StudioLocalAssetInsertButton";
+import { StudioAssetModalBackdrop } from "./StudioAssetModalBackdrop";
 import { writeStudioAssetDragPayload } from "../workspace/insert-drag-writer";
 import {
   evaluateStudioMarketplacePublishRights,
@@ -883,22 +884,12 @@ function PublishAssetDialog({
   });
 
   return (
-    <div
-      className="fixed inset-0 z-[120] grid place-items-center bg-scrim/55 p-4"
-      role="presentation"
+    <StudioAssetModalBackdrop
+      titleId="publish-asset-title"
+      closeAriaLabel={localizeText(t, "공유 설정 닫기", "studio.assetMenu.publishDialog.close")}
+      onClose={onClose}
+      panelClassName="max-h-[90dvh] max-w-md overflow-y-auto"
     >
-      <button
-        type="button"
-        className="absolute inset-0 cursor-default"
-        onClick={onClose}
-        aria-label={localizeText(t, "공유 설정 닫기", "studio.assetMenu.publishDialog.close")}
-      />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="publish-asset-title"
-        className="relative max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-panel p-4 shadow-2xl"
-      >
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 id="publish-asset-title" className="text-sm font-bold text-fg">
@@ -1151,8 +1142,7 @@ function PublishAssetDialog({
               : localizeText(t, "조건에 동의하고 공유", "studio.assetMenu.publishDialog.publishAction")}
           </button>
         </div>
-      </div>
-    </div>
+    </StudioAssetModalBackdrop>
   );
 }
 
@@ -1468,17 +1458,12 @@ function ReportAssetDialog({
   const [details, setDetails] = useState("");
   const t = useT();
   return (
-    <div
-      className="fixed inset-0 z-[120] grid place-items-center bg-scrim/55 p-4"
-      role="presentation"
+    <StudioAssetModalBackdrop
+      titleId="report-asset-title"
+      closeAriaLabel={localizeText(t, "신고 닫기", "studio.assetMenu.reportDialog.close")}
+      onClose={onClose}
+      panelClassName="max-w-sm"
     >
-      <button
-        type="button"
-        className="absolute inset-0 cursor-default"
-        onClick={onClose}
-        aria-label={localizeText(t, "신고 닫기", "studio.assetMenu.reportDialog.close")}
-      />
-      <div role="dialog" aria-modal="true" aria-labelledby="report-asset-title" className="relative w-full max-w-sm rounded-2xl border border-line bg-panel p-4 shadow-2xl">
         <div className="flex items-start justify-between gap-2">
           <div>
             <h3 id="report-asset-title" className="text-sm font-bold text-fg">
@@ -1535,8 +1520,7 @@ function ReportAssetDialog({
             {localizeText(t, "신고 제출", "studio.assetMenu.reportSubmit")}
           </button>
         </div>
-      </div>
-    </div>
+    </StudioAssetModalBackdrop>
   );
 }
 

@@ -47,6 +47,69 @@ class StudioMarketplaceStaleInstallError extends Error {
   }
 }
 
+function isPaidUnownedResourceRecord(
+  record: CreatorMarketplaceResourceRecord,
+): boolean {
+  if (record.isOwner) return false;
+  const candidate = record as CreatorMarketplaceResourceRecord & {
+    readonly priceKrw?: number;
+    readonly operationMode?: "free" | "paid";
+  };
+  const priceKrw =
+    typeof candidate.catalog?.priceKrw === "number"
+      ? candidate.catalog.priceKrw
+      : typeof candidate.priceKrw === "number"
+        ? candidate.priceKrw
+        : 0;
+  return priceKrw > 0 || candidate.operationMode === "paid";
+}
+
+function selectProjectedAssetForEntry<TAsset>(
+  record: CreatorMarketplaceResourceRecord,
+  assets: readonly TAsset[],
+  entryId: string | undefined,
+): TAsset | undefined {
+  const normalizedEntryId = entryId?.trim();
+  if (!normalizedEntryId || assets.length <= 1) return assets[0];
+
+  const assetIdOf = (candidate: TAsset): string | null => {
+    if (typeof candidate === "string") return candidate;
+    if (candidate && typeof candidate === "object" && "id" in candidate) {
+      const id = (candidate as { id?: unknown }).id;
+      return typeof id === "string" ? id : null;
+    }
+    return null;
+  };
+
+  const direct = assets.find((candidate) => assetIdOf(candidate) === normalizedEntryId);
+  if (direct !== undefined) return direct;
+
+  const entries = Array.isArray(record.entries) ? record.entries : [];
+  const entryIndex = entries.findIndex((entry) => entry.id === normalizedEntryId);
+  if (entryIndex >= 0) {
+    const entry = entries[entryIndex]!;
+    let targetAssetId: string | null = null;
+    if (entry.delivery.mode === "builtin-ref") {
+      targetAssetId = entry.delivery.runtimeRef.startsWith("studio-asset:")
+        ? entry.delivery.runtimeRef.slice("studio-asset:".length)
+        : entry.delivery.runtimeRef;
+    } else if (
+      entry.delivery.mode === "procedural-recipe"
+      || entry.delivery.mode === "portable-json"
+    ) {
+      const recipeId = entry.delivery.payload?.definition?.recipeId;
+      if (typeof recipeId === "string") targetAssetId = recipeId;
+    }
+    if (targetAssetId) {
+      const byRecipe = assets.find((candidate) => assetIdOf(candidate) === targetAssetId);
+      if (byRecipe !== undefined) return byRecipe;
+    }
+    if (entryIndex < assets.length) return assets[entryIndex];
+  }
+
+  return assets[0];
+}
+
 /**
  * 실제 마켓 레코드 투영·설치는 딥링크가 존재할 때만 필요하다. Studio 기본 엔트리는
  * query 소비와 수명주기 guard만 보유하고, 이 실행기는 dependency 로딩과 병렬로 가져온다.
@@ -57,9 +120,11 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
   options: Readonly<{
     isCurrent?: () => boolean;
     reportProgress?: (progress: StudioMarketplaceInstallProgress) => void;
+    entryId?: string;
   }> = {},
 ): Promise<StudioMarketplaceDeepLinkResult> {
   const normalizedResourceId = resourceId.trim();
+  const normalizedEntryId = options.entryId?.trim() || undefined;
   const isCurrent = options.isCurrent ?? (() => true);
   const reportProgress = (progress: StudioMarketplaceInstallProgress) => {
     if (isCurrent()) options.reportProgress?.(progress);
@@ -95,9 +160,35 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
       resourceName: record.name,
     });
 
+    const installGuard: StudioMarketplaceInstallGuard = {
+      isCurrent,
+      assertCurrent: () => {
+        if (!isCurrent()) throw new StudioMarketplaceStaleInstallError();
+      },
+    };
+    installGuard.assertCurrent();
+
+    if (dependencies.verifyEntitlement) {
+      const entitlement = await dependencies.verifyEntitlement(record, installGuard);
+      if (!isCurrent()) return staleResult(normalizedResourceId);
+      if (!entitlement.allowed) {
+        return {
+          status: "error",
+          message: entitlement.message,
+          resourceId: normalizedResourceId,
+        };
+      }
+    } else if (isPaidUnownedResourceRecord(record)) {
+      return {
+        status: "error",
+        message: resolveJosa`“${record.name}”은(는) 유료 리소스예요. 먼저 마켓 상세(/market/resource/${encodeURIComponent(record.id)})에서 구매·획득한 뒤 Studio에서 불러와 주세요.`,
+        resourceId: normalizedResourceId,
+      };
+    }
+
     if (record.kind === "asset") {
       const projection = dependencies.projectAssets(record);
-      const asset = projection.assets[0];
+      const asset = selectProjectedAssetForEntry(record, projection.assets, normalizedEntryId);
       if (!asset) {
         return {
           status: "error",
@@ -126,6 +217,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
         status: "success",
         message: `“${record.name}” 소재를 현재 캔버스에 삽입했어요.`,
         resourceId: normalizedResourceId,
+        record,
         receipt: {
           kind: "asset-inserted",
           resourceId: normalizedResourceId,
@@ -144,12 +236,6 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
       };
     }
 
-    const installGuard: StudioMarketplaceInstallGuard = {
-      isCurrent,
-      assertCurrent: () => {
-        if (!isCurrent()) throw new StudioMarketplaceStaleInstallError();
-      },
-    };
     installGuard.assertCurrent();
     reportProgress({
       phase: "installing",
@@ -172,10 +258,9 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
         message: `“${record.name}”의 Studio 카탈로그를 열고 있어요…`,
         resourceName: record.name,
       });
-      const catalogResult = await dependencies.openBundledPackCatalog(
-        projection.pack,
-        record,
-      );
+      const catalogResult = normalizedEntryId
+        ? await dependencies.openBundledPackCatalog(projection.pack, record, normalizedEntryId)
+        : await dependencies.openBundledPackCatalog(projection.pack, record);
       if (!isCurrent()) return staleResult(normalizedResourceId);
       if (catalogResult.status !== "opened") {
         return {
@@ -188,6 +273,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
         status: "success",
         message: `“${record.name}” · ${catalogResult.message}`,
         resourceId: normalizedResourceId,
+        record,
         receipt: {
           kind: "catalog-opened",
           resourceId: normalizedResourceId,
@@ -225,6 +311,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
           status: "success",
           message: `“${record.name}” · ${installResult.message} ${accountSync.message} 소재 메뉴의 커뮤니티 목록에서 상태를 확인할 수 있어요.`,
           resourceId: normalizedResourceId,
+          record,
           receipt: installReceipt,
           accountSync,
         };
@@ -237,6 +324,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
           status: "success",
           message: `“${record.name}” · ${installResult.message} 로컬 설치는 유지되지만 계정 설치 확인은 동기화하지 못했어요. 아래 재시도를 누르면 계정 기록만 다시 맞출 수 있어요.`,
           resourceId: normalizedResourceId,
+          record,
           receipt: installReceipt,
           accountSync: {
             status: "retry-required",
@@ -250,6 +338,7 @@ export async function applyStudioMarketplaceDeepLinkOperation<TPack, TAsset>(
       status: "success",
       message: `“${record.name}” · ${installResult.message} 소재 메뉴의 커뮤니티 목록에서 상태를 확인할 수 있어요.`,
       resourceId: normalizedResourceId,
+      record,
       receipt: installReceipt,
     };
   } catch (caught) {

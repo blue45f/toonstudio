@@ -405,13 +405,10 @@ export function validateStudioCreatorPack(
   return { valid: issues.length === 0, issues, byteSize };
 }
 
-/**
- * Resolves only a validated, single-entry builtin reference into a non-mutating catalog target.
- * Multi-entry packs stay unsupported because one market click cannot truthfully identify which
- * referenced template the user intended to inspect.
- */
+/** Resolves a validated builtin reference (matching `entryId` or the first entry) into a catalog target. */
 export function resolveStudioCreatorBundledCatalogTarget(
   pack: StudioCreatorPackDefinition,
+  entryId?: string,
 ): StudioCreatorBundledCatalogResolution {
   const validation = validateStudioCreatorPack(pack);
   if (!validation.valid) {
@@ -420,14 +417,10 @@ export function resolveStudioCreatorBundledCatalogTarget(
       reason: validation.issues[0] ?? "내장 리소스 참조를 검증하지 못했어요.",
     };
   }
-  if (pack.entries.length !== 1) {
-    return {
-      status: "unsupported",
-      reason: "내장 참조가 하나인 팩만 Studio 카탈로그에서 바로 열 수 있어요.",
-    };
-  }
-
-  const [entry] = pack.entries;
+  const normalizedEntryId = entryId?.trim();
+  const entry = normalizedEntryId
+    ? (pack.entries.find((candidate) => candidate.id === normalizedEntryId) ?? pack.entries[0])
+    : pack.entries[0];
   if (!entry || entry.delivery.mode !== "builtin-ref") {
     return {
       status: "unsupported",

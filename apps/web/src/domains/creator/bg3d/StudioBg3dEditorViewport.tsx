@@ -687,6 +687,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
 
                 {sharedCharacters.length === 0
                 && sharedStageResolution
+                && sharedStageResolution.phase !== "unlinked"
                 && !isCapturing
                 && !immersiveSceneActive ? (
                   <div

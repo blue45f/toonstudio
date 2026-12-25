@@ -313,14 +313,51 @@ describe("Studio Creator Pack runtime", () => {
     });
   });
 
-  it("rejects unknown and multi-entry builtin references before opening UI", () => {
+  it("resolves multi-entry bundled packs by requested entryId and defaults to the first entry", () => {
     const templatePack = STUDIO_CREATOR_PACK_CATALOG.find(
       (candidate) => candidate.metadata.kind === "template",
     )!;
-    expect(resolveStudioCreatorBundledCatalogTarget(templatePack)).toMatchObject({
-      status: "unsupported",
-      reason: expect.stringContaining("하나"),
+    expect(templatePack.entries.length).toBeGreaterThan(1);
+    expect(resolveStudioCreatorBundledCatalogTarget(templatePack)).toEqual({
+      status: "supported",
+      target: {
+        kind: "scene-template-catalog",
+        templateId: "confession",
+      },
     });
+    expect(
+      resolveStudioCreatorBundledCatalogTarget(templatePack, "ts-template-action-chase"),
+    ).toEqual({
+      status: "supported",
+      target: {
+        kind: "scene-template-catalog",
+        templateId: "action-chase",
+      },
+    });
+    expect(
+      resolveStudioCreatorBundledCatalogTarget(templatePack, "ts-template-daily-talk"),
+    ).toEqual({
+      status: "supported",
+      target: {
+        kind: "scene-template-catalog",
+        templateId: "daily-talk",
+      },
+    });
+    expect(
+      resolveStudioCreatorBundledCatalogTarget(templatePack, "unknown-entry"),
+    ).toEqual({
+      status: "supported",
+      target: {
+        kind: "scene-template-catalog",
+        templateId: "confession",
+      },
+    });
+  });
+
+  it("rejects unknown and non-bundled references before opening UI", () => {
+    const templatePack = STUDIO_CREATOR_PACK_CATALOG.find(
+      (candidate) => candidate.metadata.kind === "template",
+    )!;
 
     const singleEntry = templatePack.entries[0]!;
     const unknown = {
