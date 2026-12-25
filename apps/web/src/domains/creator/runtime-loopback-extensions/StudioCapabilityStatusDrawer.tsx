@@ -132,10 +132,10 @@ function subsystemStatusBadgeClass(status: SupergapSubsystemStatus): string {
 
 function describeHardwareConnectionKo(bridge: HardwareBridgeStatus | null, checking: boolean) {
   if (checking) {
-    return { title: "네이티브 연결 확인 중", detail: "이 기기의 데스크톱 앱 연결을 확인해요." };
+    return { title: "네이티브 연결 확인 중", detail: "이 기기의 데스크톱 앱 연결과 그래픽 가속 상태를 확인하고 있어요." };
   }
   if (!bridge) {
-    return { title: "네이티브 연결 확인 전", detail: "연결 확인을 눌러 장치 응답을 확인할 수 있어요." };
+    return { title: "네이티브 연결 확인 전", detail: "연결 확인을 눌러 데스크톱 앱과 작업 엔진 준비 상태를 바로 볼 수 있어요." };
   }
   if (bridge.connected) {
     return {
@@ -146,13 +146,27 @@ function describeHardwareConnectionKo(bridge: HardwareBridgeStatus | null, check
   if (bridge.probeState === "not-paired") {
     return {
       title: "네이티브 연결 없음",
-      detail: "데스크톱 앱이 연결되지 않아 브라우저 대기 모드로 동작해요. 예제 진단을 실행할 수 있어요.",
+      detail: "데스크톱 앱이 연결되지 않아 브라우저 모드로 작업해요. 원고를 바로 그리거나 예제 진단을 실행할 수 있어요.",
     };
   }
   return {
     title: "네이티브 연결 없음",
-    detail: "브라우저에서 예제 진단을 실행할 수 있어요. 실제 그래픽 성능은 원고를 열고 확인해요.",
+    detail: "브라우저에서 예제 진단을 실행해 기능별 준비 상태를 먼저 확인할 수 있어요. 실제 그래픽 성능은 원고를 열고 확인해요.",
   };
+}
+
+function summarizeCapabilityStatusKo(
+  totalCount: number,
+  checkedCount: number,
+  report: StudioSupergapHubSnapshot["lastReport"],
+): string {
+  if (report) {
+    return `최근 전체 점검 ${report.subsystems.length}개 · 통과 ${report.liveConnectedCount} · 추가 확인 ${report.browserFallbackCount} · 실패 ${report.errorCount}`;
+  }
+  if (checkedCount > 0) {
+    return `전체 작업 엔진 ${totalCount}개 중 ${checkedCount}개 개별 점검 완료`;
+  }
+  return `작업 엔진 ${totalCount}개 준비 · 필요할 때 항목별로 점검할 수 있어요`;
 }
 
 /**
@@ -226,6 +240,7 @@ export function StudioSupergapStatusDrawer({
   const checkedCount = Object.keys(snapshot.lastResultsById).length;
   const report = snapshot.lastReport;
   const groups = groupDiagnostics(snapshot.registeredSubsystems);
+  const capabilitySummaryKo = summarizeCapabilityStatusKo(totalCount, checkedCount, report);
 
   const renderSubsystem = (sub: SupergapSubsystemMetadata) => {
     const result = snapshot.lastResultsById[sub.id];
@@ -255,6 +270,8 @@ export function StudioSupergapStatusDrawer({
             <p className="text-xs text-fg-2 tabular-nums">
               예시 점검 결과 · {result.summaryKo} · 점검 시간 {result.latencyMs.toFixed(1)}ms
             </p>
+          ) : sub.capabilitySummaryKo ? (
+            <p className="text-xs text-fg-2">{sub.capabilitySummaryKo}</p>
           ) : null}
         </div>
 
@@ -279,7 +296,7 @@ export function StudioSupergapStatusDrawer({
       aria-label="엔진 상태"
       data-testid="studio-supergap-status-drawer"
       className={cn(
-        "flex flex-col gap-3 rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all]",
+        "flex flex-col gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all]",
         className,
       )}
     >
@@ -373,13 +390,17 @@ export function StudioSupergapStatusDrawer({
               ? `장치 연결 확인 ${bridge.latencyMs.toFixed(1)}ms`
               : "예제 장치 사용 · 실제 GPU 성능 미측정"}
           </span>
-          <span>
-            {report
-              ? `최근 전체 점검 ${report.subsystems.length}개 · 통과 ${report.liveConnectedCount} · 추가 확인 ${report.browserFallbackCount} · 실패 ${report.errorCount}`
-              : `등록 엔진 ${totalCount}개`}
-          </span>
+          <span>{capabilitySummaryKo}</span>
         </div>
-      ) : null}
+      ) : (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2 tabular-nums"
+        >
+          <ShieldCheck className="size-4 shrink-0 text-accent" aria-hidden="true" />
+          <span>{capabilitySummaryKo}</span>
+        </div>
+      )}
 
       {snapshot.lastErrorKo ? (
         <p
@@ -391,34 +412,46 @@ export function StudioSupergapStatusDrawer({
         </p>
       ) : null}
 
-      <details
-        open={defaultExpanded}
+      <section
         data-testid="supergap-subsystems-disclosure"
-        className="group rounded-xl border border-line bg-card"
+        aria-label="진단 항목"
+        className="flex flex-col rounded-xl border border-line bg-card"
       >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent">
-          <span className="inline-flex items-center gap-2">
-            <CheckCircle2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
-            <span>진단 항목</span>
-            <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
-              {checkedCount > 0 ? `${totalCount}개 중 ${checkedCount}개 점검` : `${totalCount}개 등록`}
+        <details open={defaultExpanded} className="group border-b border-line">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent">
+            <span className="inline-flex items-center gap-2">
+              <CheckCircle2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
+              <span>진단 항목</span>
+              <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
+                {checkedCount > 0 ? `${totalCount}개 중 ${checkedCount}개 점검` : `${totalCount}개 등록`}
+              </span>
             </span>
-          </span>
-          <ChevronDown
-            className="size-4 shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
-            aria-hidden="true"
-          />
-        </summary>
+            <ChevronDown
+              className="size-4 shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </summary>
+          <p className="border-t border-line px-3 py-2 text-xs text-fg-2">
+            준비된 예시 데이터로 기능별 준비 상태를 점검해요. 아래 분류를 펼쳐 항목마다 개별 점검할 수 있어요.
+          </p>
+        </details>
 
-        <div className="border-t border-line px-2 pb-2">
-          <p className="px-1 pt-2 text-xs text-fg-2">준비된 예시 데이터로 항목을 점검해요.</p>
+        <div className="max-h-[26rem] overflow-y-auto overscroll-contain px-2 pb-2">
           {groups.map(({ label, items }) => (
-            <details key={label} name="studio-runtime-diagnostic-group" className="group/diagnostic" data-runtime-diagnostic-group={label}>
+            <details
+              key={label}
+              name="studio-runtime-diagnostic-group"
+              className="group/diagnostic"
+              data-runtime-diagnostic-group={label}
+            >
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border-b border-line px-1 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
                 <span>{label}</span>
                 <span className="inline-flex items-center gap-2 tabular-nums text-fg-2">
                   {items.length}개
-                  <ChevronDown className="size-3.5 transition-transform group-open/diagnostic:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                  <ChevronDown
+                    className="size-3.5 transition-transform group-open/diagnostic:rotate-180 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
                 </span>
               </summary>
               <ul className="flex flex-col gap-2 py-2">
@@ -427,7 +460,7 @@ export function StudioSupergapStatusDrawer({
             </details>
           ))}
         </div>
-      </details>
+      </section>
     </div>
   );
 }

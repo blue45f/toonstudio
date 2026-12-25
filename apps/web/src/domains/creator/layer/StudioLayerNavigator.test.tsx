@@ -106,7 +106,7 @@ describe("StudioLayerNavigator", () => {
     );
     expect(html).toContain('data-studio-shortcut-boundary="true"');
     expect(html).toContain("레이어 3");
-    expect(html.replace(/<[^>]+>/gu, "")).toContain("결과 3 · 선택 1");
+    expect(html).toContain('<span class="sr-only">결과 3 · </span>선택 1');
     expect(html).toContain("표시 3 · 숨김 0 · 잠금 2");
     expect(html).toContain("대사 / 주인공");
     expect(html).toContain("레터링");

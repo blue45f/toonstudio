@@ -310,11 +310,21 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
     }
   };
 
-  return <section className="mt-4 rounded-xl border border-line p-3" aria-label={bt("고정 검수본 공유", "Share immutable review")}>
-    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-      <summary className="min-h-11 cursor-pointer py-2 text-sm font-bold">{bt("외부 검토·멘토링·전시 링크", "External review, mentoring and showcase links")}
-        {receivedCount > 0 ? <span className="ml-2 inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-xs tabular-nums text-accent">{formatI18nTemplate(bt("받은 의견 {n}", "Comments {n}"), { n: `${receivedCount}${nextCursor ? "+" : ""}` })}</span> : null}
-      </summary>
+  return <section className="mt-4 rounded-xl border border-line p-3 [word-break:keep-all]" aria-label={bt("고정 검수본 공유", "Share immutable review")}>
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={() => setOpen((current) => !current)}
+      className="flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-2 py-2 text-left text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <span className="inline-flex flex-wrap items-center gap-2">
+        <span>{bt("외부 검토·멘토링·전시 링크", "External review, mentoring and showcase links")}</span>
+        {receivedCount > 0 ? <span className="inline-flex rounded-full bg-accent-soft px-2 py-0.5 text-xs tabular-nums text-accent">{formatI18nTemplate(bt("받은 의견 {n}", "Comments {n}"), { n: `${receivedCount}${nextCursor ? "+" : ""}` })}</span> : null}
+      </span>
+      <span className="text-xs font-medium text-fg-3" aria-hidden="true">
+        {open ? bt("접기", "Hide") : bt("펼치기", "Expand")}
+      </span>
+    </button>
       {open ? <>
       <p className="mt-2 text-sm text-fg-2">{bt("현재 편집본이 아니라 선택한 검수 이미지의 해시와 페이지 범위를 고정해요. 비공개 토큰은 생성 직후 한 번만 표시돼요.", "Pins the selected review images, hashes and page range rather than the current editable work. Private tokens are shown only once after creation.")}</p>
       <div className="mt-3"><ReviewDeliveryPipelineStrip stage="share" /></div>
@@ -322,10 +332,10 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
         <fieldset className="mt-4 rounded-lg border border-line p-3">
           <legend className="px-1 text-sm font-semibold">{bt("공유할 페이지", "Pages to share")}</legend>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {sources.map((page) => <label key={page.ordinal} className="flex min-h-11 items-center gap-2 rounded-lg border border-line px-3 text-sm">
-              <input type="checkbox" checked={selectedSet.has(page.ordinal)} disabled={busy} onChange={() => togglePage(page.ordinal)} />
+            {sources.map((page) => <label key={page.ordinal} className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-line px-3 text-sm">
+              <input type="checkbox" className="size-4 shrink-0 accent-accent" checked={selectedSet.has(page.ordinal)} disabled={busy} onChange={() => togglePage(page.ordinal)} />
               <span>{bt(`${page.ordinal + 1}페이지`, `Page ${page.ordinal + 1}`)}</span>
-              <span className="ml-auto text-xs text-fg-3">{Math.ceil(page.byteLength / 1024)} KB</span>
+              <span className="ml-auto text-xs tabular-nums text-fg-3">{Math.ceil(page.byteLength / 1024)} KB</span>
             </label>)}
           </div>
           {sourceOffset !== null ? <button type="button" className="mt-3 min-h-11 rounded-lg border border-line px-3 text-sm" disabled={busy || !online}
@@ -357,7 +367,7 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
 
         {/* 자주 바꾸지 않는 설정은 접어 둔다. 기본값(3일·워터마크 표시)만으로도 바로 링크를 만들 수 있다. */}
         <details className="mt-3 rounded-lg border border-line px-3">
-          <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-semibold">{bt("세부 설정 · 검토 안내, 유효 시간, 워터마크", "More settings · instructions, lifetime, watermark")}</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center py-2.5 text-sm font-semibold">{bt("세부 설정 · 검토 안내, 유효 시간, 워터마크", "More settings · instructions, lifetime, watermark")}</summary>
           <div className="grid gap-3 pb-3 md:grid-cols-2">
             <label className="text-sm font-semibold md:col-span-2">{bt("검토 안내", "Review instructions")}
               <textarea className="mt-1 w-full rounded-lg border border-line bg-card p-3" rows={3} maxLength={2000} value={instructions} disabled={busy}
@@ -370,24 +380,24 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
                 <option value={168}>{bt("7일", "7 days")}</option><option value={720}>{bt("30일", "30 days")}</option>
               </select>
             </label>
-            <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-line px-3 text-sm">
-              <input type="checkbox" checked={watermark} disabled={busy} onChange={(event) => setWatermark(event.target.checked)} />
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 self-end rounded-lg border border-line px-3 text-sm">
+              <input type="checkbox" className="size-4 shrink-0 accent-accent" checked={watermark} disabled={busy} onChange={(event) => setWatermark(event.target.checked)} />
               {bt("검토 워터마크 표시", "Show review watermark")}
             </label>
-            <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-line px-3 text-sm">
-              <input type="checkbox" checked={downloadBlocked} disabled={busy} onChange={(event) => setDownloadBlocked(event.target.checked)} />
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 self-end rounded-lg border border-line px-3 text-sm">
+              <input type="checkbox" className="size-4 shrink-0 accent-accent" checked={downloadBlocked} disabled={busy} onChange={(event) => setDownloadBlocked(event.target.checked)} />
               {bt("앱 내 다운로드 제한", "Restrict in-app downloads")}
             </label>
-            <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-line px-3 text-sm">
-              <input type="checkbox" checked={guestDecision} disabled={busy || purpose !== "external-review" || role !== "commenter"} onChange={(event) => setGuestDecision(event.target.checked)} />
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 self-end rounded-lg border border-line px-3 text-sm">
+              <input type="checkbox" className="size-4 shrink-0 accent-accent" checked={guestDecision} disabled={busy || purpose !== "external-review" || role !== "commenter"} onChange={(event) => setGuestDecision(event.target.checked)} />
               {bt("게스트 승인·수정 요청 받기", "Accept guest approve / request changes")}
             </label>
-            <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-line px-3 text-sm">
-              <input type="checkbox" checked={latestOnly} disabled={busy || purpose === "showcase"} onChange={(event) => setLatestOnly(event.target.checked)} />
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 self-end rounded-lg border border-line px-3 text-sm">
+              <input type="checkbox" className="size-4 shrink-0 accent-accent" checked={latestOnly} disabled={busy || purpose === "showcase"} onChange={(event) => setLatestOnly(event.target.checked)} />
               {bt("최신 버전만 노출", "Show latest version only")}
             </label>
           </div>
-          {downloadBlocked ? <p className="mt-2 text-xs text-fg-2">{bt("화면 캡처나 별도 저장까지 막지는 못해요.", "This does not prevent screenshots or saving outside the app.")}</p> : null}
+          {downloadBlocked ? <p className="mt-2 pb-3 text-xs text-fg-2">{bt("화면 캡처나 별도 저장까지 막지는 못해요.", "This does not prevent screenshots or saving outside the app.")}</p> : null}
         </details>
 
         {purpose === "showcase" ? <div className="mt-4 space-y-3 rounded-lg border border-warn/40 bg-warn/10 p-3">
@@ -396,13 +406,13 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
             <textarea className="mt-1 w-full rounded-lg border border-line bg-card p-3" rows={2} maxLength={2000} value={rightsStatement} disabled={busy}
               onChange={(event) => setRightsStatement(event.target.value)} />
           </label>
-          <label className="flex items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={publicationConsent} disabled={busy || !showcaseAllowed}
+          <label className="flex min-h-11 cursor-pointer items-start gap-2.5 rounded-lg border border-line/60 bg-card/50 px-3 py-2.5 text-sm"><input className="mt-0.5 size-4 shrink-0 accent-accent" type="checkbox" checked={publicationConsent} disabled={busy || !showcaseAllowed}
             onChange={(event) => setPublicationConsent(event.target.checked)} />
             <span>{bt("이 고정 검수본을 공개 전시에 게시하는 데 명시적으로 동의해요. 원고 자체의 공개 상태는 바꾸지 않아요.", "I explicitly consent to publishing this immutable review in the showcase. This does not change the manuscript's publication state.")}</span>
           </label>
         </div> : null}
 
-        <p className="mt-4 text-xs leading-5 text-fg-2" data-share-summary="true">
+        <p className="mt-4 text-xs leading-5 tabular-nums text-fg-2" data-share-summary="true">
           {bt(
             `${purposeLabel(purpose, true)} · ${purpose === "showcase" || role === "viewer" ? "열람만" : "열람·댓글"} · ${lifetimeLabel(expiresInHours, true)} · ${watermark ? "워터마크 표시" : "워터마크 없음"} · ${downloadBlocked ? "앱 내 다운로드 제한" : "다운로드 허용"} · ${selected.length}페이지`,
             `${purposeLabel(purpose, false)} · ${purpose === "showcase" || role === "viewer" ? "view only" : "view and comment"} · ${lifetimeLabel(expiresInHours, false)} · ${watermark ? "watermarked" : "no watermark"} · ${downloadBlocked ? "in-app downloads restricted" : "downloads allowed"} · ${selected.length} pages`,
@@ -460,6 +470,5 @@ function StudioPinnedReviewShareManagerForActor({ actorId, verified }: {
       </>}
       {notice ? <p className="mt-3 text-sm" role="status">{notice}</p> : null}
       </> : null}
-    </details>
   </section>;
 }

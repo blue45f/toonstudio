@@ -738,18 +738,18 @@ fn lti_jwks_key_rotation_triggers_single_cache_bypass_refresh() {
         keys: Mutex::new(vec![platform_rsa().jwk.clone()]),
         calls: AtomicUsize::new(0),
     };
-    let nonce = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let nonce = issue_lti_state("platform-rot", TEST_STATE_SECRET, NOW_MS).nonce;
     let opts = VerifyIdTokenOptions {
         issuer: ISSUER, audience: CLIENT_ID, deployment_id: DEPLOYMENT_ID,
-        nonce, key_set_url: &jwks_url, now_ms: NOW_MS,
+        nonce: &nonce, key_set_url: &jwks_url, now_ms: NOW_MS,
     };
     let sign_with = |key: &RsaPrivateKey, kid: &str| {
         let tk = LtiToolKey { private_key: key.clone(), key_id: kid.to_string() };
-        let map = base_launch_payload(nonce, json!({})).as_object().cloned().unwrap();
+        let map = base_launch_payload(&nonce, json!({})).as_object().cloned().unwrap();
         sign_lti_tool_jwt(&tk, map, NOW_MS).unwrap()
     };
 
-    let jwt_k1 = sign_platform_jwt(base_launch_payload(nonce, json!({})));
+    let jwt_k1 = sign_platform_jwt(base_launch_payload(&nonce, json!({})));
     assert!(verify_lti_id_token(&jwt_k1, &opts, &outbound).is_ok());
     assert!(verify_lti_id_token(&jwt_k1, &opts, &outbound).is_ok());
     assert_eq!(outbound.calls.load(Ordering::SeqCst), 1);

@@ -2,11 +2,12 @@
  * StudioBlendIfPanel.tsx
  *
  * Photoshop / Photopea / Affinity 스타일 비파괴 Blend-If & Blend Ranges UI 패널.
- * - 레이어 스타일 고급 접힘(`<details>`) 진입 시 동적 `import()`(`React.lazy`)로 로드할 수 있는 독립 모듈.
+ * - 레이어 스타일 고급 패널 진입 시 동적 `import()`(`React.lazy`)로 로드할 수 있는 독립 모듈.
  * - OKLCH 시맨틱 토큰(`bg-panel`, `bg-card`, `bg-raised`, `border-line`, `text-fg`, `text-fg-2`,
  *   `text-accent`, `text-on-accent`), 44px 터치 타깃(`min-h-11`), `[word-break:keep-all]`, `tabular-nums` 준수.
  */
 import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { useState, type ReactElement } from "react";
 
 import {
   BLEND_IF_CHANNELS,
@@ -23,8 +24,7 @@ import {
   type StudioBlendIfConfig,
 } from "./studio-blend-if-compositor";
 
-import type { ReactElement } from "react";
-
+import { Switch } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioBlendIfPanelProps {
@@ -160,10 +160,10 @@ function BlendIfRangeSection({
             className="h-2 w-full rounded-full border border-line/70 [forced-color-adjust:none]"
             style={{ backgroundImage: "linear-gradient(90deg, #09090b 0%, #71717a 50%, #fafafa 100%)" }}
           />
-          <div className="flex items-center justify-between text-[11px] text-fg-3">
-            <span>0% (어두운 영역 투명)</span>
+          <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
+            <span>0% (어두운 부분 숨김)</span>
             <span>보이는 구간</span>
-            <span>100% (밝은 영역 투명)</span>
+            <span>100% (밝은 부분 숨김)</span>
           </div>
         </div>
       </div>
@@ -195,7 +195,7 @@ function BlendIfRangeSection({
                   const next = updateHandleAtIndex(handles, field.index, Number(event.target.value));
                   onHandlesChange(next);
                 }}
-                className="h-6 w-full cursor-pointer accent-accent"
+                className="min-h-11 w-full cursor-pointer accent-accent"
               />
             </label>
           );
@@ -212,6 +212,7 @@ export function StudioBlendIfPanel({
   onChange,
   previewOnly = false,
 }: StudioBlendIfPanelProps): ReactElement {
+  const [optionsOpen, setOptionsOpen] = useState(true);
   const activeChannel = config.activeChannel;
   const channelSpec = config.channels[activeChannel];
   const isIdentity = isIdentityBlendIfConfig(config);
@@ -255,27 +256,21 @@ export function StudioBlendIfPanel({
             <h3 className="text-sm font-bold text-fg">명도 조건 합성</h3>
           </div>
           <p className="mt-0.5 text-xs text-fg-2">
-            어둡거나 밝은 구간만 비파괴로 투명하게 섞어요.
+            원본을 유지한 채 어둡거나 밝은 부분만 부드럽게 비워 아래 레이어와 섞어요.
           </p>
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          aria-checked={config.enabled}
-          aria-label="명도 조건 합성 사용"
-          disabled={disabled}
-          onClick={() => onChange({ ...config, enabled: !config.enabled })}
-          className={cn(
-            BUTTON_BASE,
-            "shrink-0 min-w-14",
-            config.enabled
-              ? "border-accent bg-accent text-on-accent"
-              : "border-line bg-raised text-fg-2 hover:text-fg",
-          )}
-        >
-          {config.enabled ? "켜짐" : "꺼짐"}
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="text-xs font-semibold text-fg-2">
+            {config.enabled ? "켜짐" : "꺼짐"}
+          </span>
+          <Switch
+            checked={config.enabled}
+            disabled={disabled}
+            aria-label="명도 조건 합성 사용"
+            onCheckedChange={(enabled) => onChange({ ...config, enabled })}
+          />
+        </div>
       </div>
 
       <div
@@ -299,7 +294,7 @@ export function StudioBlendIfPanel({
               onClick={() => handleSelectChannel(channel)}
               className={cn(
                 BUTTON_BASE,
-                "min-w-11 px-1.5 text-[0.75rem]",
+                "min-w-11 px-1.5 text-xs",
                 selected
                   ? "border-accent bg-accent text-on-accent"
                   : "border-transparent bg-transparent text-fg-2 hover:bg-raised hover:text-fg",
@@ -332,61 +327,68 @@ export function StudioBlendIfPanel({
         }
       />
 
-      <details className="rounded-xl border border-line bg-card p-2">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-1 text-xs font-semibold text-fg">
-          <span>빠른 합성 프리셋 및 고급 혼합 옵션</span>
+      <div className="rounded-xl border border-line bg-card p-2">
+        <button
+          type="button"
+          aria-expanded={optionsOpen}
+          onClick={() => setOptionsOpen((open) => !open)}
+          className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-1 text-left text-xs font-semibold text-fg hover:bg-raised/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <span>빠른 프리셋 · 혼합 옵션</span>
           <span className="rounded-md border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-2">
             수정 채널 {modifiedChannelCount}
           </span>
-        </summary>
+        </button>
 
-        <div className="mt-2 space-y-2.5 border-t border-line/70 pt-2.5">
-          <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="명도 조건 합성 프리셋">
-            {STUDIO_BLEND_IF_PRESETS.filter((preset) => preset.id !== "identity").map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                disabled={disabled}
-                title={preset.descriptionKo}
-                onClick={() => onChange({ ...preset.config, enabled: true })}
-                className={cn(
-                  BUTTON_BASE,
-                  "justify-start border-line bg-raised px-2.5 text-left text-fg-2 hover:border-accent hover:text-fg",
-                )}
-              >
-                {preset.labelKo}
-              </button>
-            ))}
-          </div>
+        {optionsOpen ? (
+          <div className="mt-2 space-y-2.5 border-t border-line/70 pt-2.5">
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="명도 조건 합성 프리셋">
+              {STUDIO_BLEND_IF_PRESETS.filter((preset) => preset.id !== "identity").map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  disabled={disabled}
+                  title={preset.descriptionKo}
+                  onClick={() => onChange({ ...preset.config, enabled: true })}
+                  className={cn(
+                    BUTTON_BASE,
+                    "justify-start border-line bg-raised px-2.5 text-left text-fg-2 hover:border-accent hover:text-fg",
+                  )}
+                >
+                  {preset.labelKo}
+                </button>
+              ))}
+            </div>
 
-          <div className="space-y-1.5">
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/70 bg-raised px-2.5 text-xs text-fg-2">
-              <span>클리핑된 레이어를 묶어서 혼합</span>
-              <input
-                type="checkbox"
-                disabled={disabled}
-                checked={config.blendClippingElements}
-                onChange={(event) =>
-                  onChange({ ...config, blendClippingElements: event.target.checked })
-                }
-                className="size-4 accent-accent"
-              />
-            </label>
-            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/70 bg-raised px-2.5 text-xs text-fg-2">
-              <span>내부 레이어 효과를 묶어서 혼합</span>
-              <input
-                type="checkbox"
-                disabled={disabled}
-                checked={config.blendInteriorElements}
-                onChange={(event) =>
-                  onChange({ ...config, blendInteriorElements: event.target.checked })
-                }
-                className="size-4 accent-accent"
-              />
-            </label>
+            <div className="space-y-1.5">
+              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/70 bg-raised px-2.5 text-xs text-fg-2">
+                <span>클리핑된 레이어 함께 섞기</span>
+                <input
+                  type="checkbox"
+                  disabled={disabled}
+                  checked={config.blendClippingElements}
+                  onChange={(event) =>
+                    onChange({ ...config, blendClippingElements: event.target.checked })
+                  }
+                  className="size-4 shrink-0 cursor-pointer accent-accent"
+                />
+              </label>
+              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/70 bg-raised px-2.5 text-xs text-fg-2">
+                <span>레이어 안쪽 효과 함께 섞기</span>
+                <input
+                  type="checkbox"
+                  disabled={disabled}
+                  checked={config.blendInteriorElements}
+                  onChange={(event) =>
+                    onChange({ ...config, blendInteriorElements: event.target.checked })
+                  }
+                  className="size-4 shrink-0 cursor-pointer accent-accent"
+                />
+              </label>
+            </div>
           </div>
-        </div>
-      </details>
+        ) : null}
+      </div>
 
       <div className="flex items-center justify-between gap-2">
         <p role="status" aria-live="polite" className="text-xs tabular-nums text-fg-2">

@@ -10,10 +10,11 @@ import {
 } from "./organization-sso-api";
 import { getApiErrorMessage } from "@/platform/api";
 
-const inputClass = "min-h-10 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
-const buttonClass = "min-h-10 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:opacity-50";
-const outlineButtonClass = "min-h-10 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
-const checkClass = "flex min-h-10 items-center gap-2 text-sm text-fg";
+const inputClass = "min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg";
+const buttonClass = "min-h-11 rounded-lg bg-accent px-4 py-2 text-sm font-bold text-on-accent disabled:opacity-50";
+const outlineButtonClass = "min-h-11 rounded-lg border border-line bg-card px-3 py-2 text-sm text-fg disabled:opacity-50";
+const checkClass = "flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-fg";
+const checkboxClass = "size-4 shrink-0 accent-accent";
 
 function splitDomains(value: string): string[] {
   return value.split(",").map((domain) => domain.trim().toLowerCase()).filter(Boolean);
@@ -105,7 +106,7 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
   }, [organizationId, selectedId, refresh]);
 
   if (!canManage) {
-    return <p className="text-sm leading-6 text-fg-2">{bt("회사 계정 로그인(SSO) 설정은 대표·운영 관리자만 할 수 있어요.", "Only the organization owner or admin can set up company account login (SSO).")}</p>;
+    return <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{bt("회사 계정 로그인(SSO) 설정은 대표·운영 관리자만 할 수 있어요.", "Only the organization owner or admin can set up company account login (SSO).")}</p>;
   }
 
   const run = async (task: () => Promise<unknown>, doneMessage: string) => {
@@ -194,14 +195,14 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 [word-break:keep-all]">
       <SsoAuthFlowDiagram
         protocol={selected?.kind ?? kind}
         providerCount={providers.length}
         linkedMemberCount={providers.reduce((sum, item) => sum + item.linkedMemberCount, 0)}
       />
       <p className="text-sm leading-6 text-fg-2">
-        {bt("구글 워크스페이스·Entra ID 같은 회사 계정(OIDC)이나 Okta·OneLogin·ADFS 같은 SAML IdP로 로그인하게 해요.", "Let members sign in with a company account (OIDC, such as Google Workspace or Entra ID) or a SAML IdP (such as Okta, OneLogin, or ADFS).")}
+        {bt("팀원이 별도 비밀번호 없이 회사 이메일로 바로 로그인하도록 연결해요. 구글 워크스페이스·Entra ID는 OIDC, Okta·OneLogin·ADFS는 SAML 방식을 써요.", "Let members sign in directly with company email instead of a separate password. Use OIDC for Google Workspace or Entra ID, and SAML for Okta, OneLogin, or ADFS.")}
       </p>
       <p className="text-sm leading-6 text-fg-2">
         {bt("“회사 계정 필수”를 켜도 대표는 비밀번호 로그인이 가능해요. 회사 계정 설정이 잘못됐을 때 대표가 설정을 고칠 수 있게 두는 안전장치예요.", "Even with “Require company account” on, the owner can still sign in with a password, so a misconfigured provider never locks the organization out.")}
@@ -219,7 +220,7 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
               type="button"
               aria-pressed={selectedId === provider.id}
               onClick={() => setSelectedId(selectedId === provider.id ? null : provider.id)}
-              className="w-full rounded-lg border border-line bg-card px-3 py-2 text-left text-sm text-fg"
+              className="min-h-11 w-full rounded-lg border border-line bg-card px-3 py-2.5 text-left text-sm text-fg"
             >
               <span className="inline-flex items-center gap-1.5 font-bold">
                 {provider.kind === "saml" ? <Building className="size-3.5 text-accent" aria-hidden="true" /> : <Globe className="size-3.5 text-cool" aria-hidden="true" />}
@@ -231,7 +232,7 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
               <span>{provider.issuerHost}</span>
               {!provider.enabled && <span> · {bt("꺼짐", "Off")}</span>}
               {provider.requireSso && <span> · {bt("회사 계정 필수", "SSO required")}</span>}
-              <span className="block text-xs text-fg-3">{provider.allowedDomains.join(", ")} · {formatI18nTemplate(bt("연결된 구성원 {v0}명", "{v0} linked members"), { v0: provider.linkedMemberCount })}</span>
+              <span className="block text-xs tabular-nums text-fg-3">{provider.allowedDomains.join(", ")} · {formatI18nTemplate(bt("연결된 구성원 {v0}명", "{v0} linked members"), { v0: provider.linkedMemberCount })}</span>
             </button>
           </li>
         ))}
@@ -265,6 +266,7 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
               <div>
                 <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-client-id">{bt("Client ID", "Client ID")}</label>
                 <input id="sso-edit-client-id" className={inputClass} autoComplete="off" autoCapitalize="none" spellCheck={false} value={editClientId} placeholder={selected.clientIdMasked ?? ""} onChange={(event) => setEditClientId(event.target.value)} />
+                <p className="mt-1 text-xs text-fg-3">{bt("앱 식별값(OIDC Client ID)을 바꿀 때만 입력해요. 비워 두면 기존 값을 유지해요.", "Enter only to replace the app identifier (OIDC Client ID). Leave blank to keep current value.")}</p>
               </div>
               <div>
                 <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-client-secret">{bt("Client Secret (바꿀 때만 입력)", "Client secret (only to change)")}</label>
@@ -276,12 +278,13 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
               <div>
                 <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-saml-sso-url">{bt("SAML SSO URL", "SAML SSO URL")}</label>
                 <input id="sso-edit-saml-sso-url" type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} className={inputClass} value={editSamlSsoUrl} onChange={(event) => setEditSamlSsoUrl(event.target.value)} />
+                <p className="mt-1 text-xs text-fg-3">{bt("회사 로그인 페이지 진입 주소(SAML SSO URL)예요.", "Company sign-in entry URL (SAML SSO URL).")}</p>
               </div>
               <div>
                 <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-saml-certificate">{bt("서명 인증서 (바꿀 때만 입력)", "Signing certificate (only to change)")}</label>
                 <textarea id="sso-edit-saml-certificate" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={editSamlCertificate} onChange={(event) => setEditSamlCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
               </div>
-              <label className={checkClass}><input type="checkbox" checked={editSignAuthnRequest} onChange={(event) => setEditSignAuthnRequest(event.target.checked)} />{bt("AuthnRequest 서명 켜기 (서명을 요구하는 IdP에서만)", "Sign AuthnRequests (only for IdPs that require it)")}</label>
+              <label className={checkClass}><input type="checkbox" className={checkboxClass} checked={editSignAuthnRequest} onChange={(event) => setEditSignAuthnRequest(event.target.checked)} />{bt("AuthnRequest 서명 켜기 (서명을 요구하는 IdP에서만)", "Sign AuthnRequests (only for IdPs that require it)")}</label>
               {editSignAuthnRequest && (
                 <>
                   <div>
@@ -315,10 +318,11 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
           <div>
             <label className="mb-1 block text-sm font-bold" htmlFor="sso-edit-domains">{bt("허용 도메인 (쉼표로 구분)", "Allowed domains (comma-separated)")}</label>
             <input id="sso-edit-domains" className={inputClass} required autoComplete="off" autoCapitalize="none" spellCheck={false} value={editDomains} onChange={(event) => setEditDomains(event.target.value)} />
+            <p className="mt-1 text-xs text-fg-3">{bt("이 도메인 이메일을 쓰는 구성원만 이 회사 로그인으로 접속할 수 있어요.", "Only members whose email matches these domains can sign in through this provider.")}</p>
           </div>
-          <label className={checkClass}><input type="checkbox" checked={editAutoProvision} onChange={(event) => setEditAutoProvision(event.target.checked)} />{bt("허용 도메인 계정은 자동으로 구성원으로 받기", "Auto-join accounts from allowed domains as members")}</label>
-          <label className={checkClass}><input type="checkbox" checked={editRequireSso} onChange={(event) => setEditRequireSso(event.target.checked)} />{bt("회사 계정 필수 (대표 제외)", "Require company account (except owner)")}</label>
-          <label className={checkClass}><input type="checkbox" checked={editEnabled} onChange={(event) => setEditEnabled(event.target.checked)} />{bt("이 제공자 켜기", "Enable this provider")}</label>
+          <label className={checkClass}><input type="checkbox" className={checkboxClass} checked={editAutoProvision} onChange={(event) => setEditAutoProvision(event.target.checked)} />{bt("허용 도메인 계정은 자동으로 구성원으로 받기", "Auto-join accounts from allowed domains as members")}</label>
+          <label className={checkClass}><input type="checkbox" className={checkboxClass} checked={editRequireSso} onChange={(event) => setEditRequireSso(event.target.checked)} />{bt("회사 계정 필수 (대표 제외)", "Require company account (except owner)")}</label>
+          <label className={checkClass}><input type="checkbox" className={checkboxClass} checked={editEnabled} onChange={(event) => setEditEnabled(event.target.checked)} />{bt("이 제공자 켜기", "Enable this provider")}</label>
           <div className="flex flex-wrap gap-2">
             <button type="submit" className={buttonClass} disabled={busy}>{bt("저장", "Save")}</button>
             <button type="button" className={outlineButtonClass} disabled={busy} onClick={() => void run(
@@ -355,11 +359,13 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
             <option value="oidc">{bt("OIDC — 구글 워크스페이스·Entra ID", "OIDC — Google Workspace, Entra ID")}</option>
             <option value="saml">{bt("SAML — Okta·OneLogin·ADFS", "SAML — Okta, OneLogin, ADFS")}</option>
           </select>
+          <p className="mt-1 text-xs text-fg-3">{bt("구글 워크스페이스·Microsoft Entra ID는 OIDC, Okta·OneLogin·ADFS는 SAML을 골라요.", "Choose OIDC for Google Workspace or Microsoft Entra ID, and SAML for Okta, OneLogin, or ADFS.")}</p>
         </div>
         {kind === "saml" && (
           <div>
             <label className="mb-1 block text-sm font-bold" htmlFor="sso-metadata-xml">{bt("IdP 메타데이터 XML (붙여넣으면 아래가 채워져요)", "IdP metadata XML (paste to fill in below)")}</label>
             <textarea id="sso-metadata-xml" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={metadataXml} onChange={(event) => setMetadataXml(event.target.value)} placeholder="<md:EntityDescriptor …>" />
+            <p className="mt-1 text-xs text-fg-3">{bt("사내 인증 콘솔에서 받은 XML 설정 파일을 붙여넣으면 주소와 인증서를 자동으로 채워요.", "Paste the XML setup file from your identity console to fill in the URLs and certificate automatically.")}</p>
             <button type="button" className={`${outlineButtonClass} mt-2`} disabled={busy || !metadataXml.trim()} onClick={() => void parseMetadata()}>{bt("메타데이터에서 채우기", "Fill in from metadata")}</button>
           </div>
         )}
@@ -370,13 +376,16 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
         <div>
           <label className="mb-1 block text-sm font-bold" htmlFor="sso-issuer">{kind === "saml" ? bt("엔티티 ID (IdP Issuer)", "Entity ID (IdP Issuer)") : bt("Issuer URL (https)", "Issuer URL (https)")}</label>
           <input id="sso-issuer" type={kind === "oidc" ? "url" : "text"} inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required className={inputClass} value={issuer} onChange={(event) => setIssuer(event.target.value)} placeholder={kind === "saml" ? "https://idp.example.com/saml" : "https://accounts.google.com"} />
-          {kind === "oidc" && <p className="mt-1 text-xs text-fg-3">{bt("Entra ID는 https://login.microsoftonline.com/테넌트/v2.0 형태예요.", "For Entra ID use https://login.microsoftonline.com/<tenant>/v2.0.")}</p>}
+          {kind === "oidc"
+            ? <p className="mt-1 text-xs text-fg-3">{bt("회사 인증 발급 주소(Issuer URL)예요. Entra ID는 https://login.microsoftonline.com/테넌트/v2.0 형태예요.", "Issuer URL of your identity provider. For Entra ID use https://login.microsoftonline.com/<tenant>/v2.0.")}</p>
+            : <p className="mt-1 text-xs text-fg-3">{bt("회사 인증 서비스가 발급하는 고유 식별 주소(Entity ID)예요.", "Unique identifier URL (Entity ID) issued by your SAML identity provider.")}</p>}
         </div>
         {kind === "oidc" ? (
           <>
             <div>
               <label className="mb-1 block text-sm font-bold" htmlFor="sso-client-id">{bt("Client ID", "Client ID")}</label>
               <input id="sso-client-id" className={inputClass} required autoComplete="off" autoCapitalize="none" spellCheck={false} value={clientId} onChange={(event) => setClientId(event.target.value)} />
+              <p className="mt-1 text-xs text-fg-3">{bt("회사 계정 관리 콘솔에서 앱을 등록하고 받은 공개 식별값(Client ID)을 입력해요.", "Enter the public app identifier (Client ID) issued by your identity console.")}</p>
             </div>
             <div>
               <label className="mb-1 block text-sm font-bold" htmlFor="sso-client-secret">{bt("Client Secret", "Client secret")}</label>
@@ -389,13 +398,14 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
             <div>
               <label className="mb-1 block text-sm font-bold" htmlFor="sso-saml-sso-url">{bt("SAML SSO URL (https)", "SAML SSO URL (https)")}</label>
               <input id="sso-saml-sso-url" type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} required className={inputClass} value={samlSsoUrl} onChange={(event) => setSamlSsoUrl(event.target.value)} placeholder="https://idp.example.com/sso/saml" />
+              <p className="mt-1 text-xs text-fg-3">{bt("구성원이 로그인할 때 이동하는 회사 인증 페이지 주소(SAML SSO URL)예요.", "Company sign-in page URL (SAML SSO URL) where members authenticate.")}</p>
             </div>
             <div>
               <label className="mb-1 block text-sm font-bold" htmlFor="sso-saml-certificate">{bt("서명 인증서 (PEM)", "Signing certificate (PEM)")}</label>
               <textarea id="sso-saml-certificate" required autoCapitalize="none" autoCorrect="off" spellCheck={false} className={`${inputClass} min-h-24 font-mono`} value={samlCertificate} onChange={(event) => setSamlCertificate(event.target.value)} placeholder="-----BEGIN CERTIFICATE-----" />
               <p className="mt-1 text-xs text-fg-3">{bt("IdP 서명 인증서의 공개키만 저장해요. 개인키는 절대 넣지 마세요.", "Only the public signing certificate is stored. Never paste a private key.")}</p>
             </div>
-            <label className={checkClass}><input type="checkbox" checked={signAuthnRequest} onChange={(event) => setSignAuthnRequest(event.target.checked)} />{bt("AuthnRequest에 서명하기 (서명을 요구하는 IdP에서만)", "Sign AuthnRequests (only for IdPs that require it)")}</label>
+            <label className={checkClass}><input type="checkbox" className={checkboxClass} checked={signAuthnRequest} onChange={(event) => setSignAuthnRequest(event.target.checked)} />{bt("AuthnRequest에 서명하기 (서명을 요구하는 IdP에서만)", "Sign AuthnRequests (only for IdPs that require it)")}</label>
             {signAuthnRequest && (
               <>
                 <div>
@@ -422,9 +432,10 @@ export function OrganizationSsoPanel({ organizationId, myRole }: { organizationI
         <div>
           <label className="mb-1 block text-sm font-bold" htmlFor="sso-domains">{bt("허용 도메인 (쉼표로 구분, 최대 10개)", "Allowed domains (comma-separated, max 10)")}</label>
           <input id="sso-domains" className={inputClass} required autoComplete="off" autoCapitalize="none" spellCheck={false} value={domains} onChange={(event) => setDomains(event.target.value)} placeholder="example.com" />
+          <p className="mt-1 text-xs text-fg-3">{bt("이 도메인 이메일을 쓰는 구성원만 회사 계정으로 로그인할 수 있어요.", "Only members with email addresses in these domains can sign in with SSO.")}</p>
         </div>
-        <label className={checkClass}><input type="checkbox" checked={autoProvision} onChange={(event) => setAutoProvision(event.target.checked)} />{bt("허용 도메인 계정은 자동으로 구성원으로 받기", "Auto-join accounts from allowed domains as members")}</label>
-        <label className={checkClass}><input type="checkbox" checked={requireSso} onChange={(event) => setRequireSso(event.target.checked)} />{bt("회사 계정 필수 (대표 제외)", "Require company account (except owner)")}</label>
+        <label className={checkClass}><input type="checkbox" className={checkboxClass} checked={autoProvision} onChange={(event) => setAutoProvision(event.target.checked)} />{bt("허용 도메인 계정은 자동으로 구성원으로 받기", "Auto-join accounts from allowed domains as members")}</label>
+        <label className={checkClass}><input type="checkbox" className={checkboxClass} checked={requireSso} onChange={(event) => setRequireSso(event.target.checked)} />{bt("회사 계정 필수 (대표 제외)", "Require company account (except owner)")}</label>
         <button type="submit" className={buttonClass} disabled={busy || !displayName.trim() || !issuer.trim() || (kind === "oidc" ? !clientId.trim() || !clientSecret : !samlSsoUrl.trim() || !samlCertificate.trim() || (signAuthnRequest && (!signingPrivateKey.trim() || !signingCertificate.trim()))) || !domains.trim()}>{bt("제공자 등록", "Register provider")}</button>
       </form>
     </div>

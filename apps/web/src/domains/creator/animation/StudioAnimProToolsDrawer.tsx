@@ -260,7 +260,7 @@ function createDomVideoDecodeAdapter(file: File): VideoFrameDecodeAdapter {
 const TRANSITION_INTERACTIVE =
   "transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none";
 const SUMMARY_CLASS = cn(
-  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-bold text-fg select-none [word-break:keep-all] hover:bg-raised/80",
+  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs font-bold text-fg select-none [word-break:keep-all] hover:bg-raised/80 [&::-webkit-details-marker]:hidden",
   TRANSITION_INTERACTIVE, STUDIO_FOCUS_RING,
 );
 const ACTION_BTN_CLASS = cn(
@@ -468,7 +468,7 @@ export function StudioAnimProToolsDrawer({
   };
 
   return (
-    <aside aria-label="애니메이션 전문 도구 서랍" className="space-y-2.5 rounded-xl border border-line bg-panel p-3 text-fg [word-break:keep-all]">
+    <aside aria-label="애니메이션 전문 도구 서랍" className="space-y-2.5 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-3 text-fg [word-break:keep-all]">
       <header className="space-y-0.5 px-1">
         <h3 className="text-sm font-bold text-fg">애니메이션 전문 도구</h3>
         <p className="text-xs leading-relaxed text-fg-3">
@@ -482,7 +482,7 @@ export function StudioAnimProToolsDrawer({
         </p>
       ) : null}
 
-      <details open className="rounded-xl border border-line bg-card/60 p-1.5">
+      <details open name="studio-anim-pro-tools" className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>노출표 입출력 · 셀 일괄 배치</span>
           <span className="text-xs font-normal tabular-nums text-fg-3">표준 호환</span>
@@ -500,8 +500,8 @@ export function StudioAnimProToolsDrawer({
           <label className="block space-y-1 text-xs text-fg-2">
             <span>노출표 원문 데이터</span>
             <textarea rows={3} aria-label="노출표 원문 데이터" value={xdtsText} onChange={(e) => setXdtsText(e.target.value)}
-              placeholder="디지털 노출표 데이터를 붙여넣거나 아래 버튼으로 생성하세요."
-              className={cn("w-full rounded-lg border border-line bg-canvas p-2 font-mono text-xs text-fg", STUDIO_FOCUS_RING)} />
+              placeholder="디지털 노출표 데이터를 붙여넣거나 아래 버튼으로 만들어 보세요."
+              className={cn("w-full overscroll-contain rounded-lg border border-line bg-canvas p-2 font-mono text-xs text-fg", STUDIO_FOCUS_RING)} />
           </label>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={handleExportXdts} className={ACTION_BTN_CLASS}>노출표 원문 만들기</button>
@@ -512,7 +512,7 @@ export function StudioAnimProToolsDrawer({
         </div>
       </details>
 
-      <details className="rounded-xl border border-line bg-card/60 p-1.5">
+      <details name="studio-anim-pro-tools" className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>라이트 테이블 · 밑그림 참조</span>
           <span className="text-xs font-normal tabular-nums text-fg-3">활성 참조 {activeLightStack.length}개 · 출력 제외</span>
@@ -529,7 +529,7 @@ export function StudioAnimProToolsDrawer({
         </div>
       </details>
 
-      <details className="rounded-xl border border-line bg-card/60 p-1.5">
+      <details name="studio-anim-pro-tools" className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>속도 곡선 · 카메라 이동 경로</span>
           <span className="text-xs font-normal tabular-nums text-fg-3">눈금 {locusPreview.frameTicks.length}개</span>
@@ -598,7 +598,7 @@ export function StudioAnimProToolsDrawer({
         </div>
       </details>
 
-      <details className="rounded-xl border border-line bg-card/60 p-1.5">
+      <details name="studio-anim-pro-tools" className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>움직이는 이미지 저장</span>
           <span className="text-xs font-normal tabular-nums text-fg-3">
@@ -617,7 +617,7 @@ export function StudioAnimProToolsDrawer({
         </div>
       </details>
 
-      <details className="rounded-xl border border-line bg-card/60 p-1.5">
+      <details name="studio-anim-pro-tools" className="rounded-xl border border-line bg-card/60 p-1.5">
         <summary className={SUMMARY_CLASS}>
           <span>동영상 프레임 불러오기</span>
           <span className="text-xs font-normal tabular-nums text-fg-3">예정 {moviePlan.plannedCels.length}장</span>

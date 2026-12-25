@@ -36,7 +36,8 @@ interface ActionStatusMessage {
   readonly en: string;
 }
 
-const TACTILE_BTN = "transition-colors enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
+const TACTILE_BTN =
+  "transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const INPUT_CLASS = "min-h-11 w-full rounded-xl border border-line bg-card px-3 text-xs text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const TEXTAREA_CLASS = "w-full rounded-xl border border-line bg-card p-2.5 text-xs leading-5 text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const AUDIO_FOCUS_ORDER: readonly NotebookLmAudioFocusId[] = Object.freeze(["editor-continuity-briefing", "reader-promo-podcast"]);
@@ -128,7 +129,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
     try {
       if (typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
         setActionStatus({
-          ko: "이 브라우저에서는 클립보드 자동 복사가 지원되지 않아 미리보기에서 직접 복사해 주세요.",
+          ko: "자동 복사를 지원하지 않는 브라우저예요. 아래 미리보기에서 직접 복사해 주세요.",
           en: "Automatic clipboard copy is unavailable in this browser. Copy directly from the preview.",
         });
         return;
@@ -152,7 +153,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
           en: `Downloaded ${bibleBundle.fileName}.`,
         }
         : {
-          ko: "현재 환경에서는 파일 내려받기를 시작할 수 없어 마크다운 복사를 이용해 주세요.",
+          ko: "이 환경에서는 파일을 내려받을 수 없어요. 마크다운 복사를 이용해 주세요.",
           en: "File download is unavailable in this environment. Use Copy Markdown instead.",
         },
     );
@@ -229,8 +230,8 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
               <li key={tier.id} data-testid={`expiry-tier-${tier.id}`} className="flex min-w-0 flex-col justify-between gap-2.5 rounded-xl border border-line bg-panel/70 p-3 text-xs">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums", tierAccentBadgeClass(tier.id))}>{bi(tier.shortLabelKo, tierEn.shortLabelEn)}</span>
-                    <span className="text-[11px] font-semibold text-fg-3 tabular-nums">{bi(tier.resetCadenceKo, tierEn.resetCadenceEn)}</span>
+                    <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold tabular-nums", tierAccentBadgeClass(tier.id))}>{bi(tier.shortLabelKo, tierEn.shortLabelEn)}</span>
+                    <span className="text-xs font-semibold text-fg-3 tabular-nums">{bi(tier.resetCadenceKo, tierEn.resetCadenceEn)}</span>
                   </div>
                   <p className="font-bold text-fg">{bi(tier.labelKo, tierEn.labelEn)}</p>
                   <ul className="space-y-1.5">
@@ -242,13 +243,13 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                             {bi(poolItem.nameKo, poolEn?.nameEn ?? poolItem.nameKo)}{" "}
                             <span className="font-semibold text-accent tabular-nums">· {bi(poolItem.quotaLabelKo, poolEn?.quotaLabelEn ?? poolItem.quotaLabelKo)}</span>
                           </p>
-                          <p className="mt-0.5 text-[11px] leading-4 text-fg-2">{bi(poolItem.webtoonRoleKo, poolEn?.webtoonRoleEn ?? poolItem.webtoonRoleKo)}</p>
+                          <p className="mt-0.5 text-xs leading-5 text-fg-2">{bi(poolItem.webtoonRoleKo, poolEn?.webtoonRoleEn ?? poolItem.webtoonRoleKo)}</p>
                         </li>
                       );
                     })}
                   </ul>
                 </div>
-                <p className="border-t border-line/70 pt-2 text-[11px] font-semibold leading-4 text-good">{bi(tier.guardRuleKo, tierEn.guardRuleEn)}</p>
+                <p className="border-t border-line/70 pt-2 text-xs font-semibold leading-5 text-good">{bi(tier.guardRuleKo, tierEn.guardRuleEn)}</p>
               </li>
             );
           })}
@@ -314,11 +315,11 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                           <span aria-hidden="true" className={cn("inline-block size-2.5 shrink-0 rounded-full", laneBarClass(lane.id))} />
                           <span>{bi(lane.labelKo, laneEn.labelEn)}</span>
                         </p>
-                        <p className="mt-0.5 text-[11px] leading-4 text-fg-2">
+                        <p className="mt-0.5 text-xs leading-5 text-fg-2">
                           {bi(lane.estimatedWorkloadKo, describeWorkloadShareEn(lane.id, lane.plannedPct))}
                         </p>
                       </div>
-                      <span className="shrink-0 rounded-md bg-panel px-2 py-0.5 text-[11px] font-bold text-fg tabular-nums">
+                      <span className="shrink-0 rounded-md bg-panel px-2 py-0.5 text-xs font-bold text-fg tabular-nums">
                         {bi(`${lane.plannedPct}% (비중 ${lane.normalizedPct}%)`, `${lane.plannedPct}% (${lane.normalizedPct}% share)`)}
                       </span>
                     </li>
@@ -328,7 +329,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
             </div>
           </div>
 
-          <ul className="space-y-1 border-t border-line/80 pt-2.5 text-[11px] leading-4 text-fg-2">
+          <ul className="space-y-1 border-t border-line/80 pt-2.5 text-xs leading-5 text-fg-2">
             {allocationPlan.setupChecklistKo.map((item, idx) => (
               <li key={item} className="flex items-start gap-1.5">
                 <Check className="mt-0.5 size-3.5 shrink-0 text-good" aria-hidden="true" />
@@ -336,7 +337,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
               </li>
             ))}
           </ul>
-          <a href="https://cloud.google.com/billing/docs/how-to/budgets" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-xs font-semibold text-accent underline underline-offset-2">
+          <a href="https://cloud.google.com/billing/docs/how-to/budgets" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-xs font-semibold text-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             {bi("Cloud 예산 알림 공식 안내", "Cloud budget alert documentation")}
           </a>
         </section>
@@ -349,33 +350,33 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                 <span>{bi("NotebookLM 수동 업로드용 원고 번들", "NotebookLM Manual-Upload Source Bundle")}</span>
               </p>
               <h4 id={`${idPrefix}-notebooklm-heading`} className="text-sm font-bold text-fg">
-                {bi("원고 바이블 마크다운(.md) · 오디오 오버뷰 프롬프트 생성", "Build World-Bible Markdown (.md) & Audio Overview Prompts")}
+                {bi("원고 바이블(.md) · 오디오 브리핑 프롬프트 만들기", "Build World-Bible Markdown (.md) & Audio Overview Prompts")}
               </h4>
             </div>
 
             <div className="grid gap-2.5 sm:grid-cols-2">
               <div className="space-y-1">
-                <label htmlFor={`${idPrefix}-title`} className="block text-[11px] font-bold text-fg-2">{bi("작품 제목", "Series Title")}</label>
+                <label htmlFor={`${idPrefix}-title`} className="block text-xs font-bold text-fg-2">{bi("작품 제목", "Series Title")}</label>
                 <input id={`${idPrefix}-title`} data-testid="notebooklm-title-input" type="text" value={title} onChange={(event) => setTitleOverride(event.target.value)} className={INPUT_CLASS} />
               </div>
               <div className="space-y-1">
-                <label htmlFor={`${idPrefix}-genre`} className="block text-[11px] font-bold text-fg-2">{bi("장르", "Genre")}</label>
+                <label htmlFor={`${idPrefix}-genre`} className="block text-xs font-bold text-fg-2">{bi("장르", "Genre")}</label>
                 <input id={`${idPrefix}-genre`} data-testid="notebooklm-genre-input" type="text" value={genre} onChange={(event) => setGenreOverride(event.target.value)} className={INPUT_CLASS} />
               </div>
             </div>
 
             <div className="grid gap-2.5 sm:grid-cols-2">
               <div className="space-y-1">
-                <label htmlFor={`${idPrefix}-characters`} className="block text-[11px] font-bold text-fg-2">{bi("인물 메모 · 말투 규칙", "Character Notes & Speech Rules")}</label>
+                <label htmlFor={`${idPrefix}-characters`} className="block text-xs font-bold text-fg-2">{bi("인물 메모 · 말투 규칙", "Character Notes & Speech Rules")}</label>
                 <textarea id={`${idPrefix}-characters`} data-testid="notebooklm-characters-input" rows={3} value={characterNotes} onChange={(event) => setCharacterNotesOverride(event.target.value)} className={TEXTAREA_CLASS} />
               </div>
               <div className="space-y-1">
-                <label htmlFor={`${idPrefix}-synopsis`} className="block text-[11px] font-bold text-fg-2">{bi("회차 줄거리 · 대본", "Episode Synopsis & Script")}</label>
+                <label htmlFor={`${idPrefix}-synopsis`} className="block text-xs font-bold text-fg-2">{bi("회차 줄거리 · 대본", "Episode Synopsis & Script")}</label>
                 <textarea id={`${idPrefix}-synopsis`} data-testid="notebooklm-synopsis-input" rows={3} value={episodeSynopsisOrScript} onChange={(event) => setSynopsisOverride(event.target.value)} className={TEXTAREA_CLASS} />
               </div>
             </div>
 
-            <div role="group" aria-label={bi("오디오 오버뷰 커스텀 프롬프트 모드", "Audio Overview custom prompt mode")} className="flex flex-wrap gap-2">
+            <div role="group" aria-label={bi("오디오 브리핑 프롬프트 형식", "Audio Overview custom prompt mode")} className="flex flex-wrap gap-2">
               {AUDIO_FOCUS_ORDER.map((focusId) => {
                 const option = bibleBundle.audioOverviewPrompts[focusId];
                 const active = audioFocus === focusId;
@@ -396,7 +397,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
             </div>
 
             <div className="space-y-1.5 rounded-xl border border-line bg-card/90 p-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-fg-3 tabular-nums">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-fg-3 tabular-nums">
                 <span>{bibleBundle.fileName}</span>
                 <span>
                   {isKo
@@ -404,7 +405,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                     : `${bibleBundle.sourceCharCount.toLocaleString("en-US")} chars`}
                 </span>
               </div>
-              <pre data-testid="notebooklm-markdown-preview" className="min-w-0 max-h-36 overflow-auto overscroll-contain whitespace-pre-wrap break-words rounded-lg bg-panel p-2.5 text-[11px] leading-5 text-fg">
+              <pre data-testid="notebooklm-markdown-preview" className="min-w-0 max-h-36 overflow-auto overscroll-contain whitespace-pre-wrap break-words rounded-lg bg-panel p-2.5 text-xs leading-5 text-fg">
                 {bibleBundle.markdownContent}
               </pre>
             </div>
@@ -417,7 +418,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                 data-testid="notebooklm-copy-markdown-btn"
                 onClick={() => {
                   void handleCopy(bibleBundle.markdownContent, {
-                    ko: "원고 바이블 마크다운을 클립보드에 복사했어요.",
+                    ko: "원고 바이블 마크다운을 복사했어요.",
                     en: "Copied world-bible Markdown to clipboard.",
                   });
                 }}
@@ -431,7 +432,7 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                 data-testid="notebooklm-copy-prompt-btn"
                 onClick={() => {
                   void handleCopy(bibleBundle.activeAudioPrompt, {
-                    ko: "오디오 오버뷰 커스텀 프롬프트를 복사했어요.",
+                    ko: "오디오 브리핑 프롬프트를 복사했어요.",
                     en: "Copied Audio Overview custom prompt.",
                   });
                 }}
@@ -447,11 +448,11 @@ export function StudioCreditMaximizerPanel({ className }: StudioCreditMaximizerP
                 className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-3.5 text-xs font-bold text-on-accent hover:bg-accent/90", TACTILE_BTN)}
               >
                 <Download className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{bi(".md 다운로드", "Download .md")}</span>
+                <span>{bi(".md 저장", "Download .md")}</span>
               </button>
             </div>
             {actionStatus ? (
-              <p role="status" aria-live="polite" data-testid="notebooklm-action-status" className="text-[11px] font-semibold text-good">
+              <p role="status" aria-live="polite" data-testid="notebooklm-action-status" className="text-xs font-semibold text-good">
                 {bi(actionStatus.ko, actionStatus.en)}
               </p>
             ) : null}

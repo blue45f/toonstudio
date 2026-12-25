@@ -151,6 +151,7 @@ export function StudioInspectorAsideShell({
   const [detached, setDetached] = useState(() =>
     loadStudioDetachablePanelState("inspector")
   );
+  const [layerCompsOpen, setLayerCompsOpen] = useState(true);
   // 떠 있는 창은 1024px부터다. 태블릿에서는 떼어 둔 값을 지우지 않고 옆에 붙여 그린다.
   const narrowScreen = useIsMobile();
   const desktopDetached = !isMobile && !narrowScreen && detached;
@@ -514,7 +515,7 @@ export function StudioInspectorAsideShell({
                         aria-live="polite"
                         className="grid h-full min-h-72 place-items-center rounded-xl border border-line bg-panel/40 px-4 text-center"
                       >
-                        <span className="inline-flex items-center gap-2 text-xs font-semibold text-fg-3">
+                        <span className="inline-flex items-center gap-2 text-xs font-semibold text-fg-3 [word-break:keep-all]">
                           <Loader2
                             size={15}
                             className="animate-spin motion-reduce:animate-none"
@@ -548,7 +549,7 @@ export function StudioInspectorAsideShell({
                 </div>
                 {/* 목록 위에 두면 잠긴 레이어를 고를 때마다 누른 행이 아래로 밀린다. */}
                 {inspectorLayout.primary === "layers" ? <StudioInspectorDisabledReasons reasons={rightPanelDisabledReasons} /> : null}
-                {/* 경계 효과와 톤 — 접힌 <details> 요약에 활성 카운트 배지 노출 */}
+                {/* 경계 효과와 톤 — 단일 깊이 접힘 요약에 활성 카운트 배지 노출 */}
                 {selected?.type === "image" ? (
                   <details
                     data-studio-inspector-collapsible="layer-effects"
@@ -583,16 +584,18 @@ export function StudioInspectorAsideShell({
                     </div>
                   </details>
                 ) : null}
-                {/* 레이어 콤프 · 템플릿 */}
-                <details
+                {/* 레이어 콤프 · 템플릿 — 내부 템플릿 드로어와 중첩을 막기 위해 버튼 토글로 평탄화 */}
+                <div
                   data-studio-inspector-collapsible="layer-comps"
-                  open={layerCompCount > 0 || undefined}
                   className="rounded-lg border border-line bg-card/50"
                 >
-                  <summary
+                  <button
+                    type="button"
+                    aria-expanded={layerCompsOpen}
                     data-inspector-priority="chrome"
                     data-inspector-control-id="layers.comps-disclosure"
-                    className="sticky top-0 z-[5] flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg bg-panel px-2.5 py-2 text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                    onClick={() => setLayerCompsOpen((open) => !open)}
+                    className="sticky top-0 z-[5] flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-panel px-2.5 py-2 text-left text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   >
                     <span>{bt("레이어 콤프 · 템플릿", "Layer views · templates")}</span>
                     <span
@@ -601,36 +604,38 @@ export function StudioInspectorAsideShell({
                     >
                       {formatInspectorCollapsedActiveBadge(layerCompCount, { unitLabel: bt("저장", "Saved"), emptyLabel: bt("0개", "0") })}
                     </span>
-                  </summary>
-                  <div className="p-2 pt-1">
-                    <StudioLayerCompsPanel
-                      key={currentPageId}
-                      comps={model.layerComps ?? []}
-                      groups={groups}
-                      disabled={masterEditMode || inspectorInteractionPolicy.global.disabled}
-                      onCompsChange={model.onChangeLayerComps}
-                      onCaptureComp={model.onCaptureLayerComp}
-                      layers={elements.map((element) => ({
-                        id: element.id,
-                        visible: !element.hidden,
-                        opacity: element.opacity ?? 1,
-                        blendMode: element.blendMode ?? "source-over",
-                        groupId: element.groupId,
-                      }))}
-                      onApplyComp={model.onApplyLayerComp}
-                      lineArt={{ elements, groups, width: canvasW, height: canvasH, theme: webtoonTheme, selectedIds: marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : [], localHiddenIds: localHiddenElementIds, settleStrokes: () => handleLayerNavigatorAction({ type: "settle-strokes" }) }}
-                      onBatchExportPlan={(plan) => void model.onBatchExportLayerComps?.(plan)}
-                      onApplyLayerTemplate={(inst, tpl) => {
-                        setSharedDocumentNotice(null);
-                        const nextEls = buildPageElementsFromInstantiatedTemplate(inst, { width: canvasW, height: canvasH });
-                        commit([...elements, ...nextEls], { groups: [...groups, ...inst.groups] });
-                        // «파란선 러프»처럼 파란선으로 정한 레이어는 화면에서 파랗게 보인다.
-                        colorStudioLayerRows(inst.layers.filter(({ expressionColor }) => expressionColor?.layerColorTint.enabled).map(({ id }) => id), true, nextEls);
-                        model.announceDrawingShortcut(`${tpl.name} (${inst.layers.length})`);
-                      }}
-                    />
-                  </div>
-                </details>
+                  </button>
+                  {layerCompsOpen ? (
+                    <div className="p-2 pt-1">
+                      <StudioLayerCompsPanel
+                        key={currentPageId}
+                        comps={model.layerComps ?? []}
+                        groups={groups}
+                        disabled={masterEditMode || inspectorInteractionPolicy.global.disabled}
+                        onCompsChange={model.onChangeLayerComps}
+                        onCaptureComp={model.onCaptureLayerComp}
+                        layers={elements.map((element) => ({
+                          id: element.id,
+                          visible: !element.hidden,
+                          opacity: element.opacity ?? 1,
+                          blendMode: element.blendMode ?? "source-over",
+                          groupId: element.groupId,
+                        }))}
+                        onApplyComp={model.onApplyLayerComp}
+                        lineArt={{ elements, groups, width: canvasW, height: canvasH, theme: webtoonTheme, selectedIds: marqueeIds.length > 0 ? marqueeIds : selectedId ? [selectedId] : [], localHiddenIds: localHiddenElementIds, settleStrokes: () => handleLayerNavigatorAction({ type: "settle-strokes" }) }}
+                        onBatchExportPlan={(plan) => void model.onBatchExportLayerComps?.(plan)}
+                        onApplyLayerTemplate={(inst, tpl) => {
+                          setSharedDocumentNotice(null);
+                          const nextEls = buildPageElementsFromInstantiatedTemplate(inst, { width: canvasW, height: canvasH });
+                          commit([...elements, ...nextEls], { groups: [...groups, ...inst.groups] });
+                          // «파란선 러프»처럼 파란선으로 정한 레이어는 화면에서 파랗게 보인다.
+                          colorStudioLayerRows(inst.layers.filter(({ expressionColor }) => expressionColor?.layerColorTint.enabled).map(({ id }) => id), true, nextEls);
+                          model.announceDrawingShortcut(`${tpl.name} (${inst.layers.length})`);
+                        }}
+                      />
+                    </div>
+                  ) : null}
+                </div>
               </>
             ) : null}
           </div>
@@ -646,7 +651,7 @@ export function StudioInspectorAsideShell({
             }
             className="rounded-xl border border-line bg-panel/40 p-3"
           >
-            <p className="sticky top-0 z-[5] mb-2 border-b border-line/60 bg-panel py-1 text-xs font-semibold text-fg-2">{bt("미니맵 / 네비게이터", "Minimap / navigator")}</p>
+            <p className="sticky top-0 z-[5] mb-2 border-b border-line/60 bg-panel py-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">{bt("미니맵 / 네비게이터", "Minimap / navigator")}</p>
             <div className="flex justify-center bg-canvas/30 rounded-xl p-2 border border-line/50">
               <div
                 role="button"

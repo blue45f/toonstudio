@@ -118,12 +118,13 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
     setCategoryId("all");
   };
   const retryClass = buttonClass({ variant: "outline", className: "h-auto min-h-11 whitespace-normal px-3 py-2" });
+  const historyExpanded = historyOpen || Boolean(state.historyError) || state.legacyHistoryStatus === "error";
   const Surface = embedded ? "section" : "main";
   const costLink = <Link href="/studio/ai-settings" aria-label={bt("비용·키, AI 연결과 비용 설정 확인", "Cost and key, check AI connection and cost settings")}
     className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-fg-2 underline underline-offset-4 hover:text-fg">
     <Coins size={16} aria-hidden="true" />{bt("비용·키", "Cost and key")}
   </Link>;
-  return <Surface className="min-w-0 break-keep [overflow-wrap:anywhere]" data-story-tools="">
+  return <Surface className="min-w-0 [word-break:keep-all] [overflow-wrap:anywhere]" data-story-tools="">
     <Container size="wide" className={embedded ? "space-y-4 py-2" : "space-y-5 pb-10 pt-3 sm:pt-6"}>
       {embedded ? <header className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="m-0 text-lg font-bold text-fg">{bt("집필 도구", "Writing tools")}</h3>
@@ -233,13 +234,17 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
           <StudioStoryToolResult key={state.result?.id ?? "empty"} state={state} runner={runner} currentDraftAction={currentDraftAction} onOpenComposer={() => {
             void runner.prepareCompose().then((href) => { if (href) navigate(href); });
           }} />
-          <details aria-labelledby={historyHeading} className="border-y border-line" open={historyOpen || Boolean(state.historyError) || state.legacyHistoryStatus === "error"}
-            onToggle={(event) => setHistoryOpen(event.currentTarget.open)}>
-            <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-2 text-base font-bold text-fg">
+          <div className="border-y border-line">
+            <button
+              type="button"
+              aria-expanded={historyExpanded}
+              onClick={() => setHistoryOpen((current) => !current)}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 py-2 text-left text-base font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
               <span id={historyHeading}>{bt("최근 쓴 글", "Recent drafts")}</span>
               <span className="text-sm font-semibold tabular-nums text-fg-2">{state.history.length + state.legacyHistory.length}</span>
-            </summary>
-            <div className="space-y-3 pb-4">
+            </button>
+            <div role="group" aria-labelledby={historyHeading} className={historyExpanded ? "space-y-3 pb-4" : "hidden"}>
             <p className="m-0 text-sm text-fg-2">{signedIn ? bt("이 기기에 계정별로 10개까지 남아요.", "Up to 10 per account stay on this device.") : bt("이 기기에 10개까지 남아요.", "Up to 10 stay on this device.")}</p>
             {state.historyError && <div role="alert" className="space-y-2 text-sm leading-relaxed text-fg">
               <p>{bt(state.historyError.ko, state.historyError.en)}</p>
@@ -257,7 +262,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
                 return <li key={entry.id}><button type="button" disabled={busy || !tool} onClick={() => restoreHistory(entry.id)}
                   className="min-h-11 w-full rounded-xl border border-line px-3 py-2 text-left text-sm text-fg outline-none hover:bg-raised focus-visible:ring-2 focus-visible:ring-accent">
                   <span className="block font-semibold">{tool ? bt(tool.nameKo, tool.nameEn) : entry.input.presetId}</span>
-                  <span className="block text-xs leading-relaxed text-fg-2"><time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time> · {entry.input.language} · {entry.model}</span>
+                  <span className="block text-xs leading-relaxed tabular-nums text-fg-2"><time dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time> · {entry.input.language} · {entry.model}</span>
                 </button></li>;
               })}
             </ol>
@@ -272,9 +277,9 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
               <ol className="space-y-2">
                 {state.legacyHistory.map(entry => <li key={entry.id}>
                   <details className="min-w-0 rounded-xl border border-line">
-                    <summary className="min-h-11 cursor-pointer rounded-xl px-3 py-2 text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent">
+                    <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm text-fg focus-visible:ring-2 focus-visible:ring-accent">
                       <span className="font-semibold">{bt(...entry.title)}</span>{" "}
-                      <time className="text-xs text-fg-2" dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time>
+                      <time className="text-xs tabular-nums text-fg-2" dateTime={entry.createdAt}>{new Date(entry.createdAt).toLocaleString()}</time>
                     </summary>
                     <pre className="mx-3 mb-3 whitespace-pre-wrap rounded-lg bg-panel p-3 font-sans text-sm leading-relaxed text-fg [overflow-wrap:anywhere]">{entry.content}</pre>
                   </details>
@@ -282,7 +287,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
               </ol>
             </div>}
             </div>
-          </details>
+          </div>
           <StudioEpisodeFormatCompilerCard disabled={busy} seedManuscript={state.draftText} />
         </div>
       </div>

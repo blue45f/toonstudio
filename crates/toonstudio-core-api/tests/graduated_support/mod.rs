@@ -9,7 +9,9 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
-use toonstudio_core_api::crypto::{hash_password, random_uuid_v4, sha256_hex};
+use toonstudio_core_api::crypto::{
+    hash_password, hex_encode, random_bytes, random_uuid_v4, sha256_hex,
+};
 use toonstudio_core_api::http_server::{start_server, ServerHandle};
 use toonstudio_core_api::outbound_http::{
     OutboundError, OutboundHttpClient, OutboundRequest, OutboundResponse,
@@ -22,7 +24,10 @@ use toonstudio_core_api::rust_db_adapter::RustDbStorage;
 use toonstudio_core_api::storage::CoreStorage;
 use toonstudio_core_api::storage_types::UserRecord;
 
-pub const TEST_PASS: &str = "toonstudio-graduated-e2e-pass-2026!";
+pub fn test_passphrase() -> &'static str {
+    static PASS: OnceLock<String> = OnceLock::new();
+    PASS.get_or_init(|| hex_encode(&random_bytes(16).expect("random bytes")))
+}
 
 static ENV_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
 
@@ -231,7 +236,7 @@ pub fn seed_user(storage: &dyn CoreStorage, id: &str, email: &str, role: &str) {
         image: None,
         avatar: "#1f4435".into(),
         role: role.into(),
-        password_hash: Some(hash_password(TEST_PASS).expect("hash password")),
+        password_hash: Some(hash_password(test_passphrase()).expect("hash password")),
         email_verified_at: Some("2026-12-01T00:00:00Z".into()),
         status: "active".into(),
         session_version: 1,
@@ -267,7 +272,7 @@ pub fn login_cookie(client: &mut KeepAliveClient, email: &str) -> String {
         ("Origin", "http://localhost:5173"),
         ("x-toonstudio-csrf", "1"),
     ];
-    let body = json!({ "email": email, "password": TEST_PASS }).to_string();
+    let body = json!({ "email": email, "password": test_passphrase() }).to_string();
     let res = client.send("POST", "/api/auth/login", &hdrs, body.as_bytes());
     assert_eq!(res.status, 200, "login failed: {}", res.text());
     res.session_cookie_pair().expect("session cookie")

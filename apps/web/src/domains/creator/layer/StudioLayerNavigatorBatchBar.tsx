@@ -418,13 +418,13 @@ export function StudioLayerNavigatorBatchBar({
             </button>
           ) : null}
           {(onPreviewBlendMode || onCommitBlendMode) ? (
-            <details className="w-full rounded border border-line/60 bg-panel/60 p-1.5">
-              <summary className={cn("flex min-h-11 cursor-pointer list-none items-center justify-between px-1.5 text-xs font-semibold text-fg-2", focusRing)}>
+            <div className="w-full rounded border border-line/60 bg-panel/60 p-1.5">
+              <div className="flex min-h-11 items-center justify-between px-1.5 text-xs font-semibold text-fg-2">
                 <span>{bt("합성 방식 미리보기", "Blend mode preview")}</span>
                 <span className="text-fg-3">{studioBlendModeName(bt, activeBlendMode)}</span>
-              </summary>
+              </div>
               <div
-                className="mt-1 grid max-h-40 grid-cols-2 gap-1 overflow-y-auto pt-1"
+                className="mt-1 grid max-h-40 grid-cols-2 gap-1 overflow-y-auto overscroll-contain pt-1"
                 onMouseLeave={() => onPreviewBlendMode?.(null)}
               >
                 {STUDIO_LAYER_BLEND_MODE_OPTIONS.map((opt) => (
@@ -449,7 +449,7 @@ export function StudioLayerNavigatorBatchBar({
                   </button>
                 ))}
               </div>
-            </details>
+            </div>
           ) : null}
           {recentlyDeletedEntries.length > 0 && onRestoreDeletedEntry ? (
             <div className="w-full space-y-1 border-t border-line/50 pt-1.5">

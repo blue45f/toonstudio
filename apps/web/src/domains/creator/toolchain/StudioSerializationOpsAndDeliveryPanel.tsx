@@ -289,7 +289,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               type="text"
               value={seriesTitle}
               onChange={(e) => setSeriesTitle(e.target.value)}
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs text-fg"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs text-fg-2">
@@ -299,10 +299,10 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               min={1}
               value={nextEpisodeNumber}
               onChange={(e) => setNextEpisodeNumber(Math.max(1, Number(e.target.value) || 1))}
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg"
             />
           </label>
-          <label className="flex flex-col gap-1 text-xs text-fg-2">
+          <label className="flex flex-col gap-1 text-xs tabular-nums text-fg-2">
             현재 완료 컷 / 목표 {cutsPerEpisode}컷
             <input
               type="number"
@@ -313,7 +313,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               onChange={(e) =>
                 setCompletedCuts(Math.min(cutsPerEpisode, Math.max(0, Number(e.target.value) || 0)))
               }
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs text-fg-2">
@@ -324,7 +324,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               max={150}
               value={cutsPerEpisode}
               onChange={(e) => setCutsPerEpisode(Math.max(20, Number(e.target.value) || 20))}
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs text-fg-2">
@@ -336,7 +336,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               max={30}
               value={daysUntilDeadline}
               onChange={(e) => setDaysUntilDeadline(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs text-fg-2">
@@ -349,7 +349,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               step={0.5}
               value={stockpiledEpisodes}
               onChange={(e) => setStockpiledEpisodes(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs text-fg-2">
@@ -361,7 +361,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               max={40}
               value={dailyVelocityCuts}
               onChange={(e) => setDailyVelocityCuts(Math.max(0, Number(e.target.value) || 0))}
-              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs tabular-nums text-fg"
             />
           </label>
           <div className="grid grid-cols-2 gap-2">
@@ -373,7 +373,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                 max={16}
                 value={dailyWorkHours}
                 onChange={(e) => setDailyWorkHours(Math.max(2, Number(e.target.value) || 2))}
-                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg"
               />
             </label>
             <label className="flex flex-col gap-1 text-xs text-fg-2">
@@ -384,7 +384,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                 max={3}
                 value={weeklyRestDays}
                 onChange={(e) => setWeeklyRestDays(Math.min(3, Math.max(0, Number(e.target.value) || 0)))}
-                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg sm:min-h-9"
+                className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs tabular-nums text-fg"
               />
             </label>
           </div>
@@ -420,7 +420,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
         <div className="grid gap-3 lg:grid-cols-2">
           <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel p-3">
             <div className="flex items-center justify-between gap-2">
-              <h4 className="flex items-center gap-1.5 text-xs font-semibold text-fg">
+              <h4 className="flex items-center gap-1.5 text-xs font-semibold tabular-nums text-fg">
                 <Gauge className="size-3.5 text-accent" aria-hidden="true" />
                 어시스턴트 공정별 진척·병목 점검 (진척 {plan.velocity.assistantProgressPct}%)
               </h4>
@@ -447,7 +447,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                       data-testid={`assistant-block-toggle-${task.id}`}
                       aria-pressed={Boolean(task.blocked)}
                       onClick={() => toggleAssistantBlocked(task.id)}
-                      className={`min-h-11 rounded-md border px-2.5 text-xs font-medium sm:min-h-8 ${
+                      className={`min-h-11 rounded-md border px-2.5 text-xs font-medium ${
                         task.blocked
                           ? "border-bad/45 bg-bad/10 text-bad"
                           : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -461,7 +461,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
             </ul>
 
             <div className="mt-1 border-t border-line pt-2">
-              <p className="text-xs font-semibold text-fg-2">
+              <p className="text-xs font-semibold tabular-nums text-fg-2">
                 권장 주간 컷 할당 (주 {plan.recommendation.recommendedWeeklyCuts}컷 · 일 {plan.recommendation.recommendedDailyCuts}컷)
               </p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -493,7 +493,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                       "연재·완충 공지 초안",
                     )
                   }
-                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:text-fg sm:min-h-8"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 hover:text-fg"
                 >
                   <Copy className="size-3.5" aria-hidden="true" />
                   공지 초안 복사
@@ -530,7 +530,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               type="button"
               aria-pressed={platformTarget === platform.id}
               onClick={() => setPlatformTarget(platform.id)}
-              className={`min-h-11 rounded-lg border px-3 text-xs font-medium sm:min-h-8 ${
+              className={`min-h-11 rounded-lg border px-3 text-xs font-medium ${
                 platformTarget === platform.id
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-panel text-fg-2 hover:text-fg"
@@ -552,7 +552,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                     type="checkbox"
                     checked={checked}
                     onChange={() => toggleQaItem(check.id)}
-                    className="size-4 accent-accent"
+                    className="size-4 shrink-0 accent-accent"
                   />
                   <span>{check.labelKo}</span>
                 </label>
@@ -566,7 +566,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
             type="button"
             data-testid="delivery-generate-receipt-btn"
             onClick={() => void handleGenerateDeliveryReceipt()}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent hover:opacity-90 sm:min-h-9"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent hover:opacity-90"
           >
             <FileCheck2 className="size-3.5" aria-hidden="true" />
             SHA-256 납품 검수 영수증 발급
@@ -578,7 +578,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                 onClick={() =>
                   void handleCopyText(JSON.stringify(deliveryReceipt, null, 2), "SHA-256 납품 영수증 JSON")
                 }
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 hover:text-fg sm:min-h-9"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 hover:text-fg"
               >
                 <Copy className="size-3.5" aria-hidden="true" />
                 JSON 복사
@@ -586,7 +586,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
               <button
                 type="button"
                 onClick={handleDownloadReceipt}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 hover:text-fg sm:min-h-9"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 hover:text-fg"
               >
                 <Download className="size-3.5" aria-hidden="true" />
                 JSON 내려받기
@@ -605,7 +605,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
             }`}
           >
             <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
-              <span>
+              <span className="tabular-nums">
                 {deliveryReceipt.seriesTitle} {deliveryReceipt.episodeNumber}화 · {deliveryReceipt.platformLabelKo}
               </span>
               <span className="tabular-nums">
@@ -641,7 +641,7 @@ export function StudioSerializationOpsAndDeliveryPanel(): ReactElement {
                   {row.cutsKo} · {row.cadenceKo}
                 </span>
               </div>
-              <p className="mt-1 text-xs font-medium text-accent">{row.bufferKo}</p>
+              <p className="mt-1 text-xs font-medium tabular-nums text-accent">{row.bufferKo}</p>
               <p className="mt-0.5 text-xs leading-[1.45] text-fg-3">{row.noteKo}</p>
             </div>
           ))}

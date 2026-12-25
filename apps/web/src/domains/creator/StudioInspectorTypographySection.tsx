@@ -59,7 +59,7 @@ interface StudioInspectorTypographySectionProps {
   onRequestColorSample?: (applyColor: (color: string) => void) => void;
 }
 
-const SLIDER_CLASS = "w-24 accent-accent cursor-pointer sm:w-28 h-2";
+const SLIDER_CLASS = "min-h-11 w-24 accent-accent cursor-pointer sm:w-28";
 
 function countActiveAppearance(selected: TextEl): number {
   const boxStyle = readStudioTextBoxStyleFromElement(selected);
@@ -143,7 +143,7 @@ export function StudioInspectorTypographySection({
                 data-inspector-priority="advanced"
                 data-inspector-control-id={`typography.font.${f.label}`}
                 className={cn(
-                  "rounded-md border px-2 py-1 text-xs",
+                  "min-h-11 rounded-md border px-2.5 py-1 text-xs [word-break:keep-all]",
                   (selected.font ?? DEFAULT_BRAND_KIT_FONT) === f.value
                     ? "border-accent/60 bg-accent-soft/50 text-fg"
                     : "border-line text-fg-2 hover:bg-raised"
@@ -176,7 +176,7 @@ export function StudioInspectorTypographySection({
                 onClick={() => {
                   patchEl(selected.id, { fontSize: Math.max(12, Math.min(96, fontSize + d)) } as Partial<El>);
                 }}
-                className="grid size-7 place-items-center rounded-md border border-line text-fg-2 hover:bg-raised"
+                className="grid size-11 min-h-11 min-w-11 place-items-center rounded-md border border-line text-fg-2 hover:bg-raised"
               >
                 {d < 0 ? "−" : "+"}
               </button>
@@ -204,7 +204,7 @@ export function StudioInspectorTypographySection({
                 patchEl(selected.id, { fontStyle: nextStyle } as Partial<El>);
               }}
               className={cn(
-                "grid size-7 place-items-center rounded transition-colors cursor-pointer",
+                "grid size-11 min-h-11 min-w-11 place-items-center rounded transition-colors cursor-pointer",
                 isBold ? "bg-accent/20 text-accent font-bold border border-accent/35" : "text-fg-3 hover:bg-raised hover:text-fg-2"
               )}
               title={bt("굵게", "Bold")}
@@ -226,7 +226,7 @@ export function StudioInspectorTypographySection({
                 patchEl(selected.id, { fontStyle: nextStyle } as Partial<El>);
               }}
               className={cn(
-                "grid size-7 place-items-center rounded transition-colors cursor-pointer",
+                "grid size-11 min-h-11 min-w-11 place-items-center rounded transition-colors cursor-pointer",
                 isItalic ? "bg-accent/20 text-accent font-bold border border-accent/35" : "text-fg-3 hover:bg-raised hover:text-fg-2"
               )}
               title={bt("기울임꼴", "Italic")}
@@ -248,7 +248,7 @@ export function StudioInspectorTypographySection({
           <div className="space-y-2.5">
             <p className="text-xs font-semibold text-fg-3">{bt("글자 외곽선", "Text outline")}</p>
 
-            <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-fg-2 [word-break:keep-all]">
               {bt("외곽선 사용", "Use outline")}
               <input
                 type="checkbox"
@@ -272,9 +272,9 @@ export function StudioInspectorTypographySection({
                     strokeWidth: hasStroke ? lastStrokeRef.current.width : 0,
                   } as Partial<El>);
                 }}
-                className="size-4 accent-accent cursor-pointer"
+                className="size-4 shrink-0 accent-accent cursor-pointer"
               />
-            </div>
+            </label>
 
             {!!text.stroke && (
               <>
@@ -314,7 +314,7 @@ export function StudioInspectorTypographySection({
                   }
                 />
 
-                <label className="flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2">
+                <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-fg-2 [word-break:keep-all]">
                   {bt("외곽선을 글자 뒤에", "Outline behind text")}
                   <input
                     type="checkbox"
@@ -323,10 +323,10 @@ export function StudioInspectorTypographySection({
                     onChange={(event) => patchEl(text.id, {
                       paintOrder: event.target.checked ? undefined : "fill",
                     } as Partial<El>)}
-                    className="size-11 accent-accent cursor-pointer"
+                    className="size-4 shrink-0 accent-accent cursor-pointer"
                   />
                 </label>
-                <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
+                <label className="flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2 [word-break:keep-all]">
                   {bt("외곽선 두께", "Outline width")}
                   <span className="flex items-center gap-2">
                     <input
@@ -350,7 +350,7 @@ export function StudioInspectorTypographySection({
           <div className="space-y-2.5 border-t border-line/40 pt-2.5">
             <p className="text-xs font-semibold text-fg-3">{bt("글자 그림자", "Text shadow")}</p>
 
-            <div className="flex items-center justify-between gap-2 text-sm text-fg-2">
+            <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm text-fg-2 [word-break:keep-all]">
               {bt("그림자 사용", "Use shadow")}
               <input
                 type="checkbox"
@@ -377,9 +377,9 @@ export function StudioInspectorTypographySection({
                     shadowOpacity: hasShadow ? lastShadowRef.current.opacity : undefined,
                   } as Partial<El>);
                 }}
-                className="size-4 accent-accent cursor-pointer"
+                className="size-4 shrink-0 accent-accent cursor-pointer"
               />
-            </div>
+            </label>
 
             {!!text.shadowColor && (
               <>
@@ -421,7 +421,7 @@ export function StudioInspectorTypographySection({
                   [bt("가로 오프셋 (X)", "Offset X"), "shadowOffsetX", -15, 15, 1, text.shadowOffsetX ?? 3, "px"],
                   [bt("세로 오프셋 (Y)", "Offset Y"), "shadowOffsetY", -15, 15, 1, text.shadowOffsetY ?? 3, "px"],
                 ] as const).map(([label, key, min, max, step, value, unit]) => (
-                  <label key={key} className="flex items-center justify-between gap-2 text-sm text-fg-2">
+                  <label key={key} className="flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2 [word-break:keep-all]">
                     {label}
                     <span className="flex items-center gap-2">
                       <input
@@ -440,7 +440,7 @@ export function StudioInspectorTypographySection({
                   </label>
                 ))}
 
-                <label className="flex items-center justify-between gap-2 text-sm text-fg-2">
+                <label className="flex min-h-11 items-center justify-between gap-2 text-sm text-fg-2 [word-break:keep-all]">
                   {bt("불투명도", "Opacity")}
                   <span className="flex items-center gap-2">
                     <input
@@ -557,7 +557,7 @@ export function StudioInspectorTypographySection({
               <span className="w-12 text-right tabular-nums text-fg-3">{studioTextBaselineShiftPx(text.baselineShift)}px</span>
             </span>
           </label>
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+          <label className="mt-2 flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>{bt("원 안에 글자 흘리기", "Flow text in a circle")}</span>
             <input
               type="checkbox"
@@ -566,10 +566,11 @@ export function StudioInspectorTypographySection({
               aria-label={bt("원 안에 글자 흘리기", "Flow text in a circle")}
               data-testid="text-flow-in-circle"
               onChange={(event) => patchEl(text.id, { flowInsideCircle: event.target.checked } as Partial<El>)}
+              className="size-4 shrink-0 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
             />
           </label>
           {(text.flowInsideCircle === true || text.flowInsideTriangle === true) && text.vertical !== true ? (
-            <label className="mt-1 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2">
+            <label className="mt-1 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
               <span>{text.flowInsideTriangle ? bt("삼각형 높이", "Triangle height") : bt("타원 높이", "Ellipse height")}</span>
               <input
                 type="range"
@@ -588,7 +589,7 @@ export function StudioInspectorTypographySection({
               />
             </label>
           ) : null}
-          <label className="mt-2 flex min-h-11 items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+          <label className="mt-2 flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
             <span>{bt("삼각형 안에 글자 흘리기", "Flow text in a triangle")}</span>
             <input
               type="checkbox"
@@ -597,6 +598,7 @@ export function StudioInspectorTypographySection({
               aria-label={bt("삼각형 안에 글자 흘리기", "Flow text in a triangle")}
               data-testid="text-flow-in-triangle"
               onChange={(event) => patchEl(text.id, { flowInsideTriangle: event.target.checked } as Partial<El>)}
+              className="size-4 shrink-0 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
             />
           </label>
           <StudioTextShapeFlowSelect text={text} flowShapes={flowShapes} patchEl={patchEl} />

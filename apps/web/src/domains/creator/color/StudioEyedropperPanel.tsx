@@ -28,7 +28,7 @@ import type {
 import type { LucideIcon } from "lucide-react";
 import type { KeyboardEvent, MutableRefObject, ReactElement } from "react";
 
-import { SwitchIndicator } from "@/shared/components/ui/switch";
+import { Switch } from "@/shared/components/ui/switch";
 import { cn } from "@/shared/lib/utils";
 
 type ReferencePresentation = Readonly<{
@@ -129,33 +129,32 @@ function ToggleRow({
   description?: string;
   onToggle: () => void;
 }): ReactElement {
+  const labelId = useId();
+  const descId = useId();
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      disabled={disabled}
-      onClick={onToggle}
+    <div
       className={cn(
-        "flex min-h-9 w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left",
-        "pointer-coarse:min-h-11",
+        "flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-left [word-break:keep-all]",
         STUDIO_EASE,
-        STUDIO_FOCUS_RING,
-        disabled
-          ? "cursor-not-allowed text-fg-3 opacity-45"
-          : "text-fg-2 hover:bg-raised/70",
+        disabled ? "text-fg-3" : "text-fg-2 hover:bg-raised/70",
       )}
     >
-      <span className="min-w-0">
-        <span className="block text-xs font-medium pointer-coarse:text-sm">{label}</span>
+      <span className={cn("min-w-0", disabled && "opacity-45")}>
+        <span id={labelId} className="block text-xs font-medium pointer-coarse:text-sm">{label}</span>
         {description ? (
-          <span className="mt-0.5 block text-xs leading-snug text-fg-3 pointer-coarse:text-xs">
+          <span id={descId} className="mt-0.5 block text-xs leading-snug text-fg-3">
             {description}
           </span>
         ) : null}
       </span>
-      <SwitchIndicator checked={checked} />
-    </button>
+      <Switch
+        checked={checked}
+        disabled={disabled}
+        aria-labelledby={labelId}
+        aria-describedby={description ? descId : undefined}
+        onCheckedChange={() => onToggle()}
+      />
+    </div>
   );
 }
 
@@ -221,7 +220,7 @@ export function StudioEyedropperPanel({
     <section
       data-studio-eyedropper-panel="true"
       aria-labelledby={headingId}
-      className="space-y-3 rounded-xl border border-line bg-card/50 p-2.5"
+      className="space-y-3 rounded-xl border border-line bg-card/50 p-2.5 [word-break:keep-all]"
     >
       <header className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -245,7 +244,7 @@ export function StudioEyedropperPanel({
         disabled={disabled}
         onClick={onToggleActive}
         className={cn(
-          "flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold",
+          "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold [word-break:keep-all]",
           "pointer-coarse:min-h-11 pointer-coarse:text-sm",
           STUDIO_EASE,
           STUDIO_FOCUS_RING,
@@ -352,7 +351,7 @@ export function StudioEyedropperPanel({
                   select: (nextTarget) => updateSettings({ target: nextTarget }),
                 })}
                 className={cn(
-                  "flex min-h-10 items-center gap-2 rounded-lg border px-2 text-left",
+                  "flex min-h-11 items-center gap-2 rounded-lg border px-2 text-left [word-break:keep-all]",
                   "pointer-coarse:min-h-11",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
@@ -401,7 +400,7 @@ export function StudioEyedropperPanel({
           disabled={disabled}
           aria-label={`스포이드 평균 반경 · ${settings.averageRadius}픽셀`}
           onChange={(event) => updateSettings({ averageRadius: Number(event.target.value) })}
-          className="h-7 w-full cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:h-11"
+          className="h-11 min-h-11 w-full cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-45"
         />
         <div className="grid grid-cols-4 gap-1" aria-label="평균 영역 빠른 선택">
           {AVERAGE_PRESETS.map((preset) => (
@@ -412,7 +411,7 @@ export function StudioEyedropperPanel({
               disabled={disabled}
               onClick={() => updateSettings({ averageRadius: preset.radius })}
               className={cn(
-                "min-h-8 rounded-lg border px-1 text-xs font-medium pointer-coarse:min-h-11 pointer-coarse:text-xs",
+                "min-h-11 min-w-11 rounded-lg border px-1 text-xs font-medium tabular-nums [word-break:keep-all]",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING,
                 settings.averageRadius === preset.radius
@@ -445,8 +444,8 @@ export function StudioEyedropperPanel({
 
       <details className="group border-t border-line/60 pt-2">
         <summary className={cn(
-          "flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-medium text-fg-2",
-          "pointer-coarse:min-h-11 pointer-coarse:text-sm [&::-webkit-details-marker]:hidden",
+          "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 text-xs font-medium text-fg-2 [word-break:keep-all]",
+          "pointer-coarse:text-sm [&::-webkit-details-marker]:hidden",
           STUDIO_EASE,
           STUDIO_FOCUS_RING,
           "hover:bg-raised/70",
@@ -517,7 +516,7 @@ export function StudioEyedropperPanel({
       <div className="border-t border-line/60 pt-2.5">
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <p className="text-xs font-medium text-fg-2 pointer-coarse:text-sm">최근 채집 색</p>
-          <span className="text-xs text-fg-3 pointer-coarse:text-xs">{dedupedRecentColors.length}/10</span>
+          <span className="text-xs tabular-nums text-fg-3">{dedupedRecentColors.length}/10</span>
         </div>
         {dedupedRecentColors.length > 0 ? (
           <div className="flex flex-wrap gap-1.5" aria-label="최근 스포이드 색상">
@@ -529,8 +528,7 @@ export function StudioEyedropperPanel({
                 disabled={disabled}
                 onClick={() => onSelectRecentColor(hex, settings.target)}
                 className={cn(
-                  "group/recent relative size-8 rounded-lg border border-line-strong shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.16)]",
-                  "pointer-coarse:size-11",
+                  "group/recent relative size-11 rounded-lg border border-line-strong shadow-[inset_0_1px_0_oklch(0.97_0.01_85/0.16)]",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
                   "hover:-translate-y-px hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transform-none",

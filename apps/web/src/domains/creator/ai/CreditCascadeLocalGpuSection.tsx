@@ -1,5 +1,5 @@
 import { ChevronDown, Cpu, HardDrive, SlidersHorizontal } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useId, useState } from "react";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
@@ -36,7 +36,7 @@ export interface CreditCascadeLocalGpuSectionProps {
 }
 
 /**
- * 3순위 로컬 AI · 로컬 GPU 준비 상태 카드와 점진적 공개(`<details>`) 패널.
+ * 3순위 로컬 AI · 로컬 GPU 준비 상태 카드와 버튼 기반 점진적 공개 패널.
  * - 브라우저 WebGPU 감지 결과, Ollama/llama.cpp/LM Studio 및 ComfyUI 직결 안내, 결정론 코치 폴백
  * - VRAM 사양별(8GB / 12GB / 24GB+) 권장 로컬 모델
  * - 서비스별 안전 차단선(70~95%) 조정 및 개별 소진 전환 점검
@@ -51,6 +51,11 @@ export function CreditCascadeLocalGpuSection({
   onSimulateExhaustion,
   onRestoreService,
 }: CreditCascadeLocalGpuSectionProps) {
+  const baseId = useId();
+  const vramPanelId = `${baseId}-vram-panel`;
+  const simPanelId = `${baseId}-sim-panel`;
+  const [vramOpen, setVramOpen] = useState(false);
+  const [simOpen, setSimOpen] = useState(false);
   const activeVramGuide =
     LOCAL_GPU_VRAM_GUIDES.find((guide) => guide.id === state.preferredVramTier)
     ?? LOCAL_GPU_VRAM_GUIDES[1]
@@ -83,7 +88,7 @@ export function CreditCascadeLocalGpuSection({
     <div
       data-testid="credit-cascade-tier3-card"
       className={cn(
-        "mt-4 rounded-2xl border p-3.5 sm:p-4",
+        "mt-4 rounded-2xl border p-3.5 sm:p-4 [word-break:keep-all]",
         plan.activeTier === 3 ? "border-accent/50 bg-accent-soft/35" : "border-line bg-panel/70",
       )}
     >
@@ -125,7 +130,7 @@ export function CreditCascadeLocalGpuSection({
                   <span className="text-xs font-bold text-fg">{profile.shortLabelKo}</span>
                   <span
                     className={cn(
-                      "shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold",
+                      "shrink-0 rounded-full px-2 py-0.5 text-xs font-bold",
                       isSelectedTier3
                         ? "bg-accent text-on-accent"
                         : ready
@@ -136,9 +141,9 @@ export function CreditCascadeLocalGpuSection({
                     {isSelectedTier3 ? "활성 전환" : badgeKo}
                   </span>
                 </div>
-                <p className="text-[11px] leading-4 text-fg-2">{profile.summaryKo}</p>
+                <p className="text-xs leading-5 text-fg-2">{profile.summaryKo}</p>
               </div>
-              <div className="space-y-0.5 border-t border-line/70 pt-2 text-[11px] text-fg-3 tabular-nums">
+              <div className="space-y-0.5 border-t border-line/70 pt-2 text-xs text-fg-3 tabular-nums">
                 <p className="font-semibold text-fg-2">{profile.recommendedModel}</p>
                 <p>{profile.defaultEndpoint ? `로컬 주소: ${profile.defaultEndpoint}` : profile.costLabelKo}</p>
               </div>
@@ -148,27 +153,37 @@ export function CreditCascadeLocalGpuSection({
       </div>
 
       <div className="mt-3.5 space-y-2">
-        <details
+        <section
           data-testid="cascade-local-gpu-details"
-          className="group/vram rounded-xl border border-line bg-card/80"
+          data-open={vramOpen ? "true" : "false"}
+          className="rounded-xl border border-line bg-card/80"
         >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <button
+            type="button"
+            aria-expanded={vramOpen}
+            aria-controls={vramPanelId}
+            onClick={() => setVramOpen((prev) => !prev)}
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-fg outline-none transition-[background-color,color] duration-150 hover:bg-raised/40 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+          >
             <span className="flex min-w-0 items-center gap-2">
               <HardDrive className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span>로컬 GPU VRAM 사양별 권장 모델 · Ollama · llama.cpp · LM Studio · ComfyUI 연결 가이드</span>
             </span>
             <span className="flex shrink-0 items-center gap-2">
-              <span className="rounded-full bg-raised px-2.5 py-0.5 text-[11px] font-bold text-fg-2 tabular-nums">
+              <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-bold text-fg-2 tabular-nums">
                 {activeVramGuide?.labelKo ?? "12GB VRAM"}
               </span>
               <ChevronDown
-                className="size-4 text-fg-3 transition-transform group-open/vram:rotate-180 motion-reduce:transition-none"
+                className={cn(
+                  "size-4 text-fg-3 transition-transform duration-150 motion-reduce:transition-none",
+                  vramOpen && "rotate-180",
+                )}
                 aria-hidden="true"
               />
             </span>
-          </summary>
+          </button>
 
-          <div className="space-y-3 border-t border-line p-3.5">
+          <div id={vramPanelId} className={cn("space-y-3 border-t border-line p-3.5", !vramOpen && "hidden")}>
             <div role="group" aria-label="내 GPU VRAM 용량 선택" className="flex flex-wrap gap-2">
               {LOCAL_GPU_VRAM_GUIDES.map((guide) => {
                 const selected = guide.id === state.preferredVramTier;
@@ -180,14 +195,14 @@ export function CreditCascadeLocalGpuSection({
                     aria-pressed={selected}
                     onClick={() => onSelectVramTier(guide.id)}
                     className={cn(
-                      "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold tabular-nums transition-colors enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none",
+                      "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-xs font-bold tabular-nums transition-colors enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                       selected
                         ? "bg-accent text-on-accent"
                         : "border border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >
                     <span>{guide.labelKo}</span>
-                    <span className={cn("text-[11px] font-normal", selected ? "text-on-accent/85" : "text-fg-3")}>
+                    <span className={cn("text-xs font-normal", selected ? "text-on-accent/85" : "text-fg-3")}>
                       · {guide.hardwareClassKo}
                     </span>
                   </button>
@@ -209,7 +224,7 @@ export function CreditCascadeLocalGpuSection({
                       </li>
                     ))}
                   </ul>
-                  <p className="text-[11px] leading-4 text-fg-3">
+                  <p className="text-xs leading-5 text-fg-3">
                     {LOCAL_GPU_TIER_PROFILES["ollama-local-gpu"].setupHintKo}
                   </p>
                 </div>
@@ -222,7 +237,7 @@ export function CreditCascadeLocalGpuSection({
                       </li>
                     ))}
                   </ul>
-                  <p className="text-[11px] leading-4 text-fg-3">
+                  <p className="text-xs leading-5 text-fg-3">
                     {LOCAL_GPU_TIER_PROFILES["comfyui-local-gpu"].setupHintKo}
                   </p>
                 </div>
@@ -230,29 +245,39 @@ export function CreditCascadeLocalGpuSection({
               </div>
             ) : null}
           </div>
-        </details>
+        </section>
 
-        <details
+        <section
           data-testid="cascade-simulation-details"
-          className="group/sim rounded-xl border border-line bg-card/80"
+          data-open={simOpen ? "true" : "false"}
+          className="rounded-xl border border-line bg-card/80"
         >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-xs font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
+          <button
+            type="button"
+            aria-expanded={simOpen}
+            aria-controls={simPanelId}
+            onClick={() => setSimOpen((prev) => !prev)}
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-fg outline-none transition-[background-color,color] duration-150 hover:bg-raised/40 focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transition-none"
+          >
             <span className="flex min-w-0 items-center gap-2">
               <SlidersHorizontal className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
               <span>서비스별 안전 차단선 조정 및 개별 소진 전환 점검</span>
             </span>
             <span className="flex shrink-0 items-center gap-2">
-              <span className="rounded-full bg-raised px-2.5 py-0.5 text-[11px] font-bold text-fg-2 tabular-nums">
+              <span className="rounded-full bg-raised px-2.5 py-0.5 text-xs font-bold text-fg-2 tabular-nums">
                 {exhaustedCount > 0 ? `소진 ${exhaustedCount}/${plan.totalTier2Count}` : "전체 정상 · 90% 차단"}
               </span>
               <ChevronDown
-                className="size-4 text-fg-3 transition-transform group-open/sim:rotate-180 motion-reduce:transition-none"
+                className={cn(
+                  "size-4 text-fg-3 transition-transform duration-150 motion-reduce:transition-none",
+                  simOpen && "rotate-180",
+                )}
                 aria-hidden="true"
               />
             </span>
-          </summary>
+          </button>
 
-          <div className="space-y-2.5 border-t border-line p-3.5">
+          <div id={simPanelId} className={cn("space-y-2.5 border-t border-line p-3.5", !simOpen && "hidden")}>
             <p className="text-xs leading-5 text-fg-2">
               각 서비스의 안전 차단선은 최대 95%로 잠겨 있어 100% 유료 초과 과금이 발생하지 않아요.
               특정 서비스에서 402·429 오류가 났을 때 다음 풀로 넘어가는 흐름을 바로 점검할 수 있어요.
@@ -269,7 +294,7 @@ export function CreditCascadeLocalGpuSection({
                   >
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-fg">{spec.labelKo}</p>
-                      <p className="text-[11px] text-fg-3 tabular-nums">
+                      <p className="text-xs text-fg-3 tabular-nums">
                         현재 차단선 {pool.safetyCutoffPercent}% · {available ? "호출 가능" : "차단됨"}
                       </p>
                     </div>
@@ -285,7 +310,7 @@ export function CreditCascadeLocalGpuSection({
                               aria-pressed={selected}
                               onClick={() => onChangeCutoff(serviceId, pct)}
                               className={cn(
-                                "min-h-11 min-w-11 rounded-lg px-2 text-xs font-bold tabular-nums transition-colors motion-reduce:transition-none",
+                                "min-h-11 min-w-11 rounded-lg px-2 text-xs font-bold tabular-nums transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                                 selected
                                   ? "bg-accent text-on-accent"
                                   : "border border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
@@ -301,7 +326,7 @@ export function CreditCascadeLocalGpuSection({
                           type="button"
                           data-testid={`cascade-exhaust-${serviceId}`}
                           onClick={() => onSimulateExhaustion(serviceId, "http_402")}
-                          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg motion-reduce:transition-none"
+                          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                         >
                           소진 전환 테스트
                         </button>
@@ -310,7 +335,7 @@ export function CreditCascadeLocalGpuSection({
                           type="button"
                           data-testid={`cascade-restore-${serviceId}`}
                           onClick={() => onRestoreService(serviceId)}
-                          className="inline-flex min-h-11 items-center rounded-lg bg-good/12 px-3 text-xs font-bold text-good transition-colors hover:opacity-90 motion-reduce:transition-none"
+                          className="inline-flex min-h-11 items-center rounded-lg bg-good/12 px-3 text-xs font-bold text-good transition-colors hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none"
                         >
                           복구
                         </button>
@@ -321,7 +346,7 @@ export function CreditCascadeLocalGpuSection({
               })}
             </div>
           </div>
-        </details>
+        </section>
       </div>
 
       <Suspense

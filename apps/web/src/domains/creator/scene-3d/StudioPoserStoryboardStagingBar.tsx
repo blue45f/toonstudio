@@ -1,13 +1,13 @@
 /**
  * StudioPoserStoryboardStagingBar.tsx
  *
- * `StudioPoserPage` 내부에 마운트되는 접이식 `<details>` 5-Lens 콘티 연동 바.
+ * `StudioPoserPage` 내부에 마운트되는 접이식 5-Lens 콘티 연동 바.
  * `loadFreshIdeasBridgeEnvelope()` + `subscribeFreshIdeasBridgeSync`를 통해
  * 유입된 `FreshIdeasThreeCutStoryboardPacket`을 읽고 선택한 컷의 렌즈·솔버·포즈·등신비를
  * `externalCameraRequest`, `externalSolverRequest`, `applyBodyRef`에 원클릭 적용·되돌리기(Undo)한다.
  */
 import { Clapperboard, RotateCcw } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import { subscribeFreshIdeasBridgeSync } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
@@ -56,6 +56,8 @@ export function StudioPoserStoryboardStagingBar({
   onRestoreSnapshot,
 }: StudioPoserStoryboardStagingBarProps) {
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
+  const contentId = useId();
+  const [expanded, setExpanded] = useState<boolean>(true);
   const [packet, setPacket] = useState<FreshIdeasThreeCutStoryboardPacket | null>(() =>
     loadInboundStoryboardPacketForPoser(),
   );
@@ -133,14 +135,17 @@ export function StudioPoserStoryboardStagingBar({
   };
 
   return (
-    <details
-      open
+    <section
       data-testid="studio-poser-5lens-staging-details"
       className="rounded-xl border border-line bg-card text-xs text-fg [word-break:keep-all]"
     >
-      <summary
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={contentId}
         data-testid="studio-poser-5lens-staging-summary"
-        className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+        onClick={() => setExpanded((prev) => !prev)}
+        className={`flex min-h-11 w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${MOTION_PRESS}`}
       >
         <span className="inline-flex items-center gap-2">
           <Clapperboard size={15} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
@@ -156,9 +161,13 @@ export function StudioPoserStoryboardStagingBar({
               )
             : pickLang("유입 패킷 대기", "Waiting for packet")}
         </span>
-      </summary>
+      </button>
 
-      <div className="flex flex-col gap-2.5 border-t border-line p-3">
+      <div
+        id={contentId}
+        hidden={!expanded}
+        className="flex flex-col gap-2.5 border-t border-line p-3 overscroll-contain"
+      >
         {packet && stagingPlan ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -182,7 +191,7 @@ export function StudioPoserStoryboardStagingBar({
                       data-testid={`studio-poser-5lens-cut-${cut.cutNumber}`}
                       aria-pressed={selected}
                       onClick={() => setSelectedCutIndex(index)}
-                      className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs tabular-nums ${
+                      className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                         selected
                           ? "border-accent bg-accent-soft font-semibold text-accent"
                           : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg"
@@ -212,7 +221,7 @@ export function StudioPoserStoryboardStagingBar({
                   disabled={applying}
                   data-testid="studio-poser-5lens-apply-btn"
                   onClick={() => void handleApplyCut()}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${MOTION_PRESS}`}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-3.5 py-2 text-xs font-semibold text-on-accent hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 ${MOTION_PRESS}`}
                 >
                   <Clapperboard size={14} strokeWidth={1.75} aria-hidden />
                   <span>
@@ -225,7 +234,7 @@ export function StudioPoserStoryboardStagingBar({
                   disabled={!undoSnapshot || applying}
                   data-testid="studio-poser-5lens-undo-btn"
                   onClick={() => void handleUndo()}
-                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50 ${MOTION_PRESS}`}
+                  className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 ${MOTION_PRESS}`}
                 >
                   <RotateCcw size={14} strokeWidth={1.75} aria-hidden />
                   <span>
@@ -257,6 +266,6 @@ export function StudioPoserStoryboardStagingBar({
           </p>
         )}
       </div>
-    </details>
+    </section>
   );
 }
