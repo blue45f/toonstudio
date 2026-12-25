@@ -202,7 +202,8 @@ describe("Studio document interchange UI boundary", () => {
     expect(studioPage).toContain("const pageSetError = studioAuthoringDocumentError({ pagesList: nextPages }) ?? studioPageSetCommitAdmissionError(pagesHistoryRef.current[pagesHiRef.current] ?? pages, nextPages)");
     expect(studioPage).toContain("if (pageSetError)");
     expect(pageSetAdmission).toContain("after.length > STUDIO_PROJECT_MAX_PAGES");
-    expect(pageSetAdmission).toContain("page.canvasH > STUDIO_PROJECT_MAX_CANVAS_HEIGHT");
+    expect(pageSetAdmission).toContain("studioPageCanvasHeightAdmissionError(page.canvasH)");
+    expect(pageSetAdmission).toContain("Number.isFinite(height) && height > 0 && height <= STUDIO_PROJECT_MAX_CANVAS_HEIGHT");
     expect(deviceProfile).toContain("(mobile ? 64 : 128) * MiB");
     expect(deviceProfile).toContain("Math.floor(maxEmbeddedBytes * 3 / 4) - 64 * 1024");
     expect(deviceProfile).toContain("STUDIO_PROJECT_MAX_PAGES - currentPageCount");

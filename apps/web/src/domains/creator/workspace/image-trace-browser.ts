@@ -36,11 +36,7 @@ import {
   type StudioImageTraceWorkerClientResult,
 } from "./image-trace-worker-client";
 import type { StudioImageTraceWorkerRunRequest } from "./image-trace-worker-protocol";
-import {
-  traceResultToVectorLayer,
-  vectorLayerName,
-  type StudioTraceVectorLayerConversion,
-} from "./image-trace-vector-layer";
+import type { StudioTraceVectorLayerConversion } from "./image-trace-vector-layer";
 
 import { formatI18nTemplate, translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -307,6 +303,8 @@ export async function traceStudioImageSourceToVectorLayer(
   const trace = await traceStudioRasterImageViaWorker(src, image, init.presetId ?? "logo", {
     signal: init.signal,
   });
+  const { traceResultToVectorLayer, vectorLayerName } = await import("./image-trace-vector-layer");
+  init.signal?.throwIfAborted();
   const conversion = traceResultToVectorLayer(trace, {
     id: init.layerId ?? `traced-vector-${init.id}`,
     name: init.layerName ?? (init.name ? vectorLayerName(init.name) : undefined),

@@ -6,6 +6,8 @@ import { expect, test, type Download, type Page } from "@playwright/test";
 
 import { emptyPromoProject, parsePromoProject, type PromoProject } from "../apps/web/src/domains/creator/promo/promo-model";
 
+import { openPromoSteps } from "./helpers/studio-promo-steps";
+
 function wave(seconds: number): Buffer {
   const rate = 24_000;
   const samples = Math.round(seconds * rate);
@@ -110,6 +112,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     });
     await page.setViewportSize(viewport);
     await page.goto("/tools/browser-harnesses/promo-e2e.html");
+    await openPromoSteps(page, "plan", "export", "sound");
     await expect(page.locator("#promo-work-title")).toBeEnabled();
     const picture = await page.evaluate(() => {
       const canvas = document.createElement("canvas");
@@ -236,6 +239,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 375, height: 812 
     await expect(page.locator(".promo-draft-status")).toContainText("자동 저장됨");
     page.on("dialog", (dialog) => void dialog.accept());
     await page.reload();
+    await openPromoSteps(page, "plan", "export", "sound");
     await expect(page.locator("#promo-work-title")).toHaveValue(project.title);
     const restored = await exportProject(page);
     expect(restored.voiceover).toEqual(saved.voiceover);

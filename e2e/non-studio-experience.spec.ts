@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { expect, test } from "./fixtures/non-studio-test";
-import { capturePageEvidence } from "./helpers/capture-page-evidence";
+import { capturePageEvidence, waitForResolvedRouteContent } from "./helpers/capture-page-evidence";
 
 const ROOT = process.cwd();
 const routeDirectory = resolve(ROOT, "apps/web/src/app/routes/groups");
@@ -52,6 +52,8 @@ for (const width of [390, 1440]) {
         await expect(main, `${path}: unique main landmark`).toHaveCount(1);
         await expect(main).toBeVisible();
         await expect(main.locator("h1").first(), `${path}: page heading`).toBeVisible();
+        await waitForResolvedRouteContent(page);
+        await expect(main.locator("h1").first(), `${path}: resolved page heading`).toBeVisible();
         const horizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2);
         await testInfo.attach("route-result", { body: JSON.stringify({ path, width, errors, horizontalOverflow, text: (await main.innerText()).slice(0, 2000) }), contentType: "application/json" });
         expect(errors, `${path}: uncaught errors`).toEqual([]);

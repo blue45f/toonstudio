@@ -6,22 +6,10 @@
  * 노출 범위는 지갑 소비에 필요한 것만으로 유지한다 — 충전(현금 구매) 경로는 존재하지 않는다.
  */
 
-export {
-  ASSET_POINTS_STORAGE_KEY,
-  assetPointsApi,
-  awardCutsClipPublished,
-  awardDailyLoginBonus,
-  computeBalance,
-  ownedResourceIds,
-  pointPriceForKrw,
-  readAssetPointBalance,
-  readCurrentOwnerAssetPointEvents,
-  summarizeAssetPoints,
-  useAssetPointsStore,
-  useCurrentOwnerAssetPointEvents,
-  type AssetPointEvent,
-  type AssetPointSummary,
-  type AssetPointsApi,
-  type EarnResult,
-  type SpendResult,
-} from "../asset-points";
+// Keep the wallet page out of the cross-domain data boundary.
+export { pointPriceForKrw } from "../asset-points/asset-points-policy";
+export { computeBalance, ownedResourceIds, summarizeAssetPoints, type AssetPointEvent, type AssetPointSummary } from "../asset-points/asset-points-ledger";
+export { ASSET_POINTS_STORAGE_KEY, readAssetPointBalance, readCurrentOwnerAssetPointEvents,
+  useAssetPointsStore, useCurrentOwnerAssetPointEvents, type EarnResult, type SpendResult } from "../asset-points/asset-points-store";
+export { assetPointsApi, type AssetPointsApi } from "../asset-points/asset-points-api";
+export { awardCutsClipPublished, awardDailyLoginBonus } from "../asset-points/asset-points-triggers";

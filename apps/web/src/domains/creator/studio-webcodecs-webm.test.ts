@@ -270,6 +270,29 @@ describe("muxWebm 파일 구조", () => {
     expect(uintOf(bytes, find(videoFields, EBML_ID.pixelHeight))).toBe(1920);
   });
 
+  it.each([true, false])("실제 인코더 색 범위(fullRange=%s)와 행렬·전달·원색을 WebM v4에 기록한다", (fullRange) => {
+    const { bytes } = muxWebm({ track: { ...TRACK, colorSpace: { fullRange, matrix: "bt709", transfer: "iec61966-2-1", primaries: "bt709" } }, frames });
+    const [header, segment] = parseChildren(bytes, 0, bytes.length);
+    const headerFields = parseChildren(bytes, header!.dataStart, header!.end);
+    expect(uintOf(bytes, find(headerFields, 0x4287))).toBe(4);
+    const tracks = find(parseChildren(bytes, segment!.dataStart, segment!.end), 0x1654ae6b);
+    const entry = find(parseChildren(bytes, tracks.dataStart, tracks.end), 0xae);
+    const video = find(parseChildren(bytes, entry.dataStart, entry.end), 0xe0);
+    const colour = find(parseChildren(bytes, video.dataStart, video.end), 0x55b0);
+    const fields = parseChildren(bytes, colour.dataStart, colour.end);
+    expect(fields.map((field) => [field.id, uintOf(bytes, field)])).toEqual([
+      [0x55b1, 1], [0x55b9, fullRange ? 2 : 1], [0x55ba, 13], [0x55bb, 1],
+    ]);
+  });
+
+  it("모르는 색 범위는 임의로 선언하지 않고 RGB 행렬 0은 보존한다", () => {
+    const missing = muxWebm({ track: { ...TRACK, colorSpace: { fullRange: null, matrix: null } }, frames });
+    const original = muxWebm({ track: TRACK, frames });
+    expect(missing.bytes).toEqual(original.bytes);
+    const rgb = muxWebm({ track: { ...TRACK, colorSpace: { matrix: "rgb" } }, frames });
+    expect(Array.from(rgb.bytes).join(",")).toContain("85,176,132,85,177,129,0");
+  });
+
   it("CodecPrivate이 없으면 요소 자체를 쓰지 않는다", () => {
     const { bytes } = muxWebm({ track: TRACK, frames });
     const [segment] = parseChildren(bytes, 36, bytes.length);

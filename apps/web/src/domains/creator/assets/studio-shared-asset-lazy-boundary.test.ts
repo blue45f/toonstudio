@@ -12,10 +12,14 @@ describe("shared asset lazy-content integration boundary", () => {
       expect(start).toBeGreaterThan(0);
       return source.slice(start, source.indexOf("\n  }\n", start));
     };
-    const insert = body("addEl(el: El): boolean");
-    expect(insert.indexOf("recordStudioLocalAssetUse(assetsRef.current, el.src);")).toBeGreaterThan(
-      insert.indexOf("if (!commit([...elements, el])) return false;"),
-    );
+    const insert = body("addEl(el: El, below: readonly El[] = []): boolean");
+    const committed = insert.indexOf("if (!commit([...elements, ...below, el])) return false;");
+    const images = insert.indexOf('const images = [...below, el].filter((candidate) => candidate.type === "image");');
+    const record = insert.indexOf("recordStudioLocalAssetUse(assetsRef.current, image.src);");
+    expect(committed).toBeGreaterThan(0);
+    expect(images).toBeGreaterThan(committed);
+    expect(record).toBeGreaterThan(images);
+    expect(insert).toContain("for (const image of images)");
   });
 
   it("click insert가 await 이전 page/master scope를 캡처하고 같은 scope일 때만 커밋한다", () => {

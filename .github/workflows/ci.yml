@@ -94,13 +94,13 @@ jobs:
             /scripts/build-wasm64-fast-kernels.mjs
             /scripts/build-wasm64-scene3d-kernels.mjs
             /scripts/build-wasm64-scene3d-kernels.test.mjs
+            /scripts/lib/wasm64-scene3d-kernels-smoke.mjs
             /scripts/build-wasm64-workflow-kernels.mjs
             /scripts/build-wasm64-drawing-core.mjs
             /scripts/build-wasm64-extended-suite.mjs
             /scripts/build-wasm64-memory64.mjs
             /scripts/lib/wasm64-extended-suite-smoke.mjs
             /scripts/lib/wasm64-memory64-abi-adapter.mjs
-            /scripts/lib/wasm64-scene3d-kernels-smoke.mjs
             /scripts/lib/wasm64-slicer-audio-color-smoke.mjs
             /scripts/studio-hokusai-wasm-release-contract.mjs
             /scripts/verify-studio-hokusai-wasm.mjs

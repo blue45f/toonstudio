@@ -20,9 +20,13 @@ export async function prepareOfflineLifecycle(page: Page): Promise<void> {
     await entry.click();
   }
   const panel = page.locator('[data-studio-offline-panel="true"]:visible');
-  await panel.getByRole("button", { name: /^오프라인 준비 다시 (확인|시도)$/u }).click();
+  // Automatic preparation can still be working when the document menu opens.
+  // Share the original click (8s) + readiness (50s) budget, rather than
+  // failing before the enabled manual check can appear.
+  const deadline = Date.now() + 58_000;
+  await panel.getByRole("button", { name: /^오프라인 준비 다시 (확인|시도)$/u }).click({ timeout: Math.max(1, deadline - Date.now()) });
   await panel.getByText(/^(?:오프라인 전환 준비가 완료됐어요\. 편집 도구|오프라인 앱 준비가 완료됐어요\. 필수 리소스) [1-9]\d*개를 이 기기에서 확인했어요\.$/u)
-    .waitFor({ state: "visible", timeout: 50_000 });
+    .waitFor({ state: "visible", timeout: Math.max(1, deadline - Date.now()) });
   if (documentVisible) {
     await page.keyboard.press("Escape");
     await documentDetails.waitFor({ state: "hidden" });

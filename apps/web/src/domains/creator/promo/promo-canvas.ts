@@ -1,4 +1,4 @@
-import { PROMO_DEFAULT_PRESENTATION, PROMO_FPS, promoFrameCount, promoMotionAt, promoCameraAt, promoTimeline } from "./promo-model";
+import { PROMO_DEFAULT_PRESENTATION, PROMO_ENDING_SECONDS, PROMO_FPS, promoFrameCount, promoMotionAt, promoCameraAt, promoTimeline } from "./promo-model";
 
 import type { PromoProject, PromoScene } from "./promo-model";
 
@@ -213,6 +213,13 @@ function paintTextTile(
   ctx.drawImage(canvas, left, top);
   ctx.restore();
 }
+const PROMO_ENDING_FADE_FRAMES = 12;
+
+/** 종료 카드의 마지막 페이드가 끝난 뒤에는 모든 픽셀이 동일하다. */
+export function promoFrameIsStaticEnding(project: PromoProject, frame: number): boolean {
+  return frame >= promoFrameCount(project) - PROMO_ENDING_SECONDS * PROMO_FPS + PROMO_ENDING_FADE_FRAMES - 1;
+}
+
 /** No randomness, timers, fonts from the network, or platform-specific drawing dependencies. */
 export function drawPromoFrame(ctx: CanvasRenderingContext2D, project: PromoProject, images: PromoImages, inputFrame: number, width: number, height: number): void {
   const frame = Math.max(0, Math.min(promoFrameCount(project) - 1, Math.floor(inputFrame)));
@@ -291,8 +298,8 @@ export function drawPromoFrame(ctx: CanvasRenderingContext2D, project: PromoProj
     ctx.fillStyle = accent;
     ctx.fillRect(width * 0.1, height * (safe ? 0.9 : 0.94), width * 0.8 * (frame + 1) / promoFrameCount(project), Math.max(2, unit * 0.004));
   } else {
-    const endingFrame = frame - (promoFrameCount(project) - 2 * PROMO_FPS);
-    ctx.globalAlpha = project.panels.length ? Math.max(0, Math.min(1, (endingFrame + 1) / 12)) : 1;
+    const endingFrame = frame - (promoFrameCount(project) - PROMO_ENDING_SECONDS * PROMO_FPS);
+    ctx.globalAlpha = project.panels.length ? Math.max(0, Math.min(1, (endingFrame + 1) / PROMO_ENDING_FADE_FRAMES)) : 1;
     ctx.fillStyle = accent;
     drawText(ctx, presentation.brandText, width / 2, height * 0.3, width * 0.8, unit * 0.025, 1);
     ctx.fillStyle = PROMO_FG;

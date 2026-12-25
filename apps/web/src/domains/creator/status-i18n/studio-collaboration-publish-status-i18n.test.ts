@@ -63,6 +63,7 @@ const CONSUMERS = [
   "live/StudioLiveCollaborationPanel.tsx",
   "StudioCommunityMarketplacePanel.tsx",
   "StudioUploadPublish.tsx",
+  "publishing/StudioPublishingHandoffReceived.tsx",
   "hybrid-dcc/StudioHybridDccViewportCore.tsx",
   // 메시 클릭 처리로 옮겨 간 안내도 동일한 키·폴백·탐지·줄 수 계약으로 검사한다.
   "hybrid-dcc/studio-hybrid-dcc-viewport-mesh-click.ts",
@@ -85,6 +86,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "live/StudioLiveCollaborationPanel.tsx": 1290,
   "StudioCommunityMarketplacePanel.tsx": 2602,
   "StudioUploadPublish.tsx": 1070,
+  "publishing/StudioPublishingHandoffReceived.tsx": 38,
   "hybrid-dcc/StudioHybridDccViewportCore.tsx": 1969,
   "hybrid-dcc/studio-hybrid-dcc-viewport-mesh-click.ts": 95,
 };
@@ -114,6 +116,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "live/StudioLiveCollaborationPanel.tsx": 0,
   "StudioCommunityMarketplacePanel.tsx": 0,
   "StudioUploadPublish.tsx": 0,
+  "publishing/StudioPublishingHandoffReceived.tsx": 0,
   "hybrid-dcc/StudioHybridDccViewportCore.tsx": 0,
   "hybrid-dcc/studio-hybrid-dcc-viewport-mesh-click.ts": 0,
 };

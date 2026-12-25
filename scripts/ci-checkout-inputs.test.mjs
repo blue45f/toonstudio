@@ -49,6 +49,8 @@ test("CC0 인계는 작은 타입 묶음을 실제 하위 명령에 전달하고
   assert.equal(job["continue-on-error"], undefined);
   assert.equal(verify["continue-on-error"], undefined);
   assert.equal(verify.env?.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, "3145728");
+  assert.equal(verify.env?.TOONSTUDIO_TYPECHECK_ENGINE, "tsgo");
+  assert.equal(verify.env?.TOONSTUDIO_TSGO_PINNED_STABLE, "1");
   assert.match(verify.run, /^set -euo pipefail\n/u);
   assert.match(verify.run, /node scripts\/verify-market-cc0\.mjs 2>&1 \| tee artifacts\/market-cc0\/verification\.log/u);
   assert.doesNotMatch(verify.run, /\|\|\s*true|set\s+\+e|--skip/u);
@@ -88,6 +90,8 @@ test("CC0 인계는 작은 타입 묶음을 실제 하위 명령에 전달하고
     assert.equal(call.command, index === 1 ? "/node" : "pnpm");
     assert.equal(call.env.GITHUB_TOKEN, index === 1 ? "receipt-only" : undefined);
     assert.equal(call.env.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, "3145728");
+    assert.equal(call.env.TOONSTUDIO_TYPECHECK_ENGINE, "tsgo");
+    assert.equal(call.env.TOONSTUDIO_TSGO_PINNED_STABLE, "1");
   }
   for (let failed = 0; failed < 4; failed += 1) assert.equal(run(failed).length, failed + 1);
 });

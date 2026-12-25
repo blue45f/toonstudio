@@ -64,14 +64,14 @@ runs:
         PY
       shell: bash
     - name: Verify native recording reaches the ending with synchronized audio
-      run: python3 tools/verify-studio-promo-output.py --results test-results --remotion "${{ runner.temp }}/promo-render/out/promo.mp4"
+      run: python3 tools/verify-studio-promo-output.py --require-cfr --results test-results --remotion "${{ runner.temp }}/promo-render/out/promo.mp4"
       shell: bash
     - name: Render enhanced director kit and verify real narration mixing
       working-directory: ${{ runner.temp }}/promo-director-render
       run: |
         ln -s "${{ runner.temp }}/promo-render/node_modules" node_modules
         npm run render -- --scale=0.25 --concurrency=2
-        python3 "${{ github.workspace }}/tools/verify-studio-promo-director-output.py" --results "${{ github.workspace }}/test-results" --remotion out/promo.mp4
+        python3 "${{ github.workspace }}/tools/verify-studio-promo-director-output.py" --require-cfr --results "${{ github.workspace }}/test-results" --remotion out/promo.mp4
       shell: bash
     - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       if: always()

@@ -297,6 +297,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           CI: '1'
           NODE_OPTIONS: --max-old-space-size=12288
+          # A missing Core receipt still runs the entire web/API check. Use the
+          # same pinned native compiler as the canonical Core producer instead
+          # of starting the memory-heavy legacy compiler on this runner.
+          TOONSTUDIO_TYPECHECK_ENGINE: 'tsgo'
+          TOONSTUDIO_TSGO_PINNED_STABLE: '1'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
           TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
           TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'

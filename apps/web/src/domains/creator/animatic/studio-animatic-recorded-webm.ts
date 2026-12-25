@@ -133,7 +133,10 @@ export async function finalizeStudioAnimaticRecordedWebm(
     offset += elementHeader.length + item.end - item.data;
   }
   if (minVideoTimestampMs !== undefined && lastVideoTimestampMs < minVideoTimestampMs) {
-    throw new Error("끝 장면이 영상에 담기지 않았어요. 다시 녹화하거나 Remotion 프로젝트로 내보내 주세요.");
+    const detail = Number.isFinite(lastVideoTimestampMs)
+      ? `마지막 영상 프레임 ${(lastVideoTimestampMs / 1000).toFixed(2)}초`
+      : "영상 프레임 없음";
+    throw new Error(`끝 장면이 영상에 담기지 않았어요. 다시 녹화하거나 Remotion 프로젝트로 내보내 주세요. (${detail})`);
   }
   const finalizedCues = ebmlElement(EBML_ID.cues, concat(cues));
   const finalizedHead = seekHead(infoPosition, tracksPosition, offset);

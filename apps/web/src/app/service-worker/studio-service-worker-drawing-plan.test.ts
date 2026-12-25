@@ -59,6 +59,17 @@ describe("explicit offline drawing pack", () => {
     expect(urls.some((url) => url.includes("unrelated-heavy"))).toBe(false);
     expect(new Set(urls).size).toBe(urls.length);
   });
+  it("첫 PNG의 글꼴 준비가 지연 import여도 정적 폐포와 함께 오프라인에 준비한다", () => {
+    const urls = collectStudioOfflineDrawingUrls({
+      ...manifest,
+      "capture-readiness": { name: "capture-readiness", file: "assets/capture-readiness-hash.js", dynamicImports: ["studio-document-fonts"] },
+      "studio-document-fonts": { name: "studio-document-fonts", file: "assets/studio-document-fonts-hash.js", imports: ["customFonts"] },
+      customFonts: { file: "assets/document-font-support.js" },
+    }, files);
+    expect(urls).toEqual(expect.arrayContaining([
+      "/assets/capture-readiness-hash.js", "/assets/studio-document-fonts-hash.js", "/assets/document-font-support.js",
+    ]));
+  });
   it("prepares the explicit runtime-imported Ink mesh module and binary together, not other optional engines", () => {
     const urls = collectStudioOfflineDrawingUrls(manifest, files);
     expect(urls).toEqual(expect.arrayContaining(["/assets/ink_mesh-hash.mjs", "/assets/ink_mesh-hash.wasm"]));

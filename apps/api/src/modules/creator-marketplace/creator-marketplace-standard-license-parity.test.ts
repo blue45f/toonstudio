@@ -37,15 +37,29 @@ describe("creator marketplace toonstudio-standard license parity", () => {
     expect(reportSchema).toContain(expected);
   });
 
-  it("widens both PostgreSQL CHECK constraints with NOT VALID + VALIDATE CONSTRAINT", () => {
-    expect(migration).toContain("creator_marketplace_resource_license_check_expanded");
-    expect(migration).toContain("creator_marketplace_resource_report_evidence_check_expanded");
-    expect(migration).toContain("'toonstudio-standard'");
-    expect(migration).toContain("'toonspectrum-standard'");
-    expect(migration).toContain("NOT VALID");
-    expect(migration).toContain("VALIDATE CONSTRAINT");
-    expect(migration).toContain('RENAME CONSTRAINT "creator_marketplace_resource_license_check_expanded"');
-    expect(migration).toContain('RENAME CONSTRAINT "creator_marketplace_resource_report_evidence_check_expanded"');
+  it("atomically widens and validates both canonical PostgreSQL CHECK constraints", () => {
+    const statements = migration.replace(/^\s*--.*$/gmu, "").split(";")
+      .map((statement) => statement.trim()).filter(Boolean);
+    expect(statements[0]).toBe("BEGIN");
+    expect(statements.at(-1)).toBe("COMMIT");
+    expect(statements.join("\n")).not.toMatch(/RENAME\s+CONSTRAINT/u);
+    for (const [table, name] of [
+      ["creator_marketplace_resource", "creator_marketplace_resource_license_check"],
+      ["creator_marketplace_resource_report", "creator_marketplace_resource_report_evidence_check"],
+    ] as const) {
+      const tablePrefix = `ALTER TABLE public."${table}"`;
+      const drop = statements.indexOf(`${tablePrefix}\n  DROP CONSTRAINT IF EXISTS "${name}"`);
+      const add = statements.findIndex((statement) => statement.startsWith(`${tablePrefix}\n  ADD CONSTRAINT "${name}"`));
+      const validate = statements.indexOf(`${tablePrefix}\n  VALIDATE CONSTRAINT "${name}"`);
+      expect(drop).toBeGreaterThan(0);
+      expect(add).toBe(drop + 1);
+      expect(validate).toBe(add + 1);
+      expect(validate).toBeLessThan(statements.length - 1);
+      expect(statements[add]).toMatch(/NOT VALID$/u);
+      for (const license of ["toonstudio-standard", "toonspectrum-standard", "cc0-1.0", "cc-by-4.0", "cc-by-nc-4.0"]) {
+        expect(statements[add]).toContain(`'${license}'`);
+      }
+    }
   });
 
   it("treats toonstudio-standard and toonspectrum-standard as equivalent in starter & DB filters", () => {

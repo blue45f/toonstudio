@@ -57,6 +57,7 @@ test("같은 상품의 견적 화면에서 계정을 바꾸면 가격과 구매 
   await openMarket(page, "/market/cart");
   await cartRow(page, record.name).getByRole("link", { name: "이 소재 결제하기", exact: true }).click();
   await expect(page.getByRole("button", { name: /4,900 결제 준비$/u })).toBeDisabled();
+  await expect(page.getByText(/내 스튜디오 크레딧 120 C/u)).toBeVisible();
   await page.getByRole("checkbox").check();
   await waitForMarketSettled(page);
   market.api.setQuote(record.id, { amount: 8_900 });
@@ -72,6 +73,8 @@ test("같은 상품의 견적 화면에서 계정을 바꾸면 가격과 구매 
     await expect(page.getByRole("button", { name: /결제 준비$/u })).toHaveCount(0);
     await pending.release();
     await expect(page.getByRole("button", { name: /8,900 결제 준비$/u })).toBeDisabled();
+    await expect(page.getByText(/내 스튜디오 크레딧 240 C/u)).toBeVisible();
+    await expect(page.getByText(/내 스튜디오 크레딧 120 C/u)).toHaveCount(0);
     await expect(page.getByRole("checkbox")).not.toBeChecked();
     expect(market.api.requests.some((request) => request.pathname.endsWith(`/${record.id}/quote`) && request.userId === BOB)).toBe(true);
     expect(await storedCart(page, `account:${ALICE}`)).toEqual([record.id]);

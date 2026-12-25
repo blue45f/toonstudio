@@ -340,11 +340,32 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     expect(installUrl.searchParams.get("installMarketResource")).toBe(mockResourceId);
     expect(installUrl.searchParams.get("assetMarket")).toBe("community");
 
-    // 6) 딥링크가 Studio에서 실제 리소스 요청과 가시적 설치 상태로 소비되는지 검증
+    // 로컬 설치와 별개로 계정 확인은 실제 HTTP 계약을 검증하는 격리 서버 응답으로 대체한다.
+    const logicalPackId = creatorMarketplaceStudioPackId(mockResource);
+    let confirmationRequests = 0;
+    await page.route(`**/creator/marketplace/library/install-confirmations/${mockResourceId}`, async (route) => {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().postDataJSON()).toEqual({
+        schemaVersion: 1, logicalPackId, packageFingerprint: mockResource.manifestHash,
+      });
+      confirmationRequests += 1;
+      await route.fulfill({ json: {
+        operation: "confirm-studio-install", changed: true, membership: "active", libraryScope: "account",
+        libraryItemId: "11111111-2222-4333-8444-555555555555", logicalPackId, updatedAt: mockResource.updatedAt,
+        acknowledgement: { releaseId: mockResourceId, manifestHash: mockResource.manifestHash },
+        confirmation: {
+          scope: "account-ever", releaseId: mockResourceId, resourceVersion: mockResource.resourceVersion,
+          releaseOrdinal: 1, manifestHash: mockResource.manifestHash, confirmedAt: mockResource.updatedAt,
+        },
+      } });
+    });
+
+    // 6) 설치 뒤 패널 대신 실제 펜 도구가 활성화되는 배포 동작을 확인한다.
     await installLink.click();
-    await expect(page.locator("[data-studio-community-marketplace]")).toBeVisible({
+    await expect(page.getByRole("button", { name: /현재 도구 마스터 잉크 펜.*브러시 선택 열기/u })).toBeVisible({
       timeout: 120_000,
     });
+    await expect.poll(() => confirmationRequests).toBe(1);
     await expect.poll(() => mockResourceRequestCount).toBeGreaterThanOrEqual(2);
     await expect(
       page.locator("[data-studio-global-status-rail]").getByRole("status")
@@ -362,7 +383,6 @@ test.describe("스튜디오 & 창작 마켓 mock 브라우저 검증", () => {
     });
 
     // 로컬 영수증은 실제 Studio 저장소 커밋 성공 뒤에만 기록된다.
-    const logicalPackId = creatorMarketplaceStudioPackId(mockResource);
     const receipt = await page.evaluate(({ storageKey, packId }) => {
       const raw = localStorage.getItem(storageKey);
       if (!raw) return null;

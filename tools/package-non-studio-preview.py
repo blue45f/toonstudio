@@ -140,6 +140,16 @@ def is_supplemental_scene(path: Path, selected: set[Path]) -> bool:
             and not path.stem.endswith("-small") and path.with_name(f"{path.stem}-small.webp") in selected)
 
 
+def is_supplemental_catalog(relative: Path) -> bool:
+    # 전체 작품 코퍼스만 옮긴다. 첫 경량 샤드(00), 홈, 태그는 기본 사본에서
+    # 기존 오프라인 폴백에 쓰인다. manifest를 함께 옮겨 불완전한 전체 목록으로 오인하지 않는다.
+    if len(relative.parts) != 3 or relative.parts[0] != "data":
+        return False
+    if relative.parts[1] == "catalog":
+        return relative.name == "manifest.json" or (relative.name != "00.json" and re.fullmatch(r"[0-9a-f]{2}\.json", relative.name) is not None)
+    return relative.parts[1] == "detail" and re.fullmatch(r"[0-9a-f]{2}\.json", relative.name) is not None
+
+
 def package_preview(root: Path, output: Path, *, supplement: Path | None = None) -> dict:
     files = select_preview_files(root)
     if supplement is not None and output.resolve() == supplement.resolve():
@@ -157,6 +167,10 @@ def package_preview(root: Path, output: Path, *, supplement: Path | None = None)
     if supplement is not None and preview_size(files - optional) > MAX_PREVIEW_BYTES:
         supplemental_scenes = {path for path in files if is_supplemental_scene(path, files)}
         optional.update(supplemental_scenes)
+    supplemental_catalog: set[Path] = set()
+    if supplement is not None and preview_size(files - optional) > MAX_PREVIEW_BYTES:
+        supplemental_catalog = {path for path in files if is_supplemental_catalog(path.relative_to(root))}
+        optional.update(supplemental_catalog)
     primary = files - optional
     total = preview_size(primary)
     supplemental_total = preview_size(optional)
@@ -167,10 +181,13 @@ def package_preview(root: Path, output: Path, *, supplement: Path | None = None)
         result["supplementalUncompressedBytes"] = supplemental_total
         result["supplementalLocaleFiles"] = len(supplemental_locales)
         result["supplementalSceneFiles"] = len(supplemental_scenes)
+        result["supplementalCatalogFiles"] = len(supplemental_catalog)
         if supplemental_scenes:
             result["restore"] = "Extract both archives into the same directory for all preview languages and wide scene pictures."
         elif supplemental_locales:
             result["restore"] = "Extract both archives into the same directory for all preview languages."
+        if supplemental_catalog:
+            result["restore"] = result.get("restore", "Extract both archives into the same directory.") + " The full offline catalog and detail corpus also require both archives; the primary archive retains the home, tags and first-shard fallback."
     print(json.dumps(result))
     if max(total, supplemental_total) > MAX_PREVIEW_BYTES:
         raise SystemExit("QA preview exceeds 250 MB; inspect selection rather than upload an unbounded asset library")

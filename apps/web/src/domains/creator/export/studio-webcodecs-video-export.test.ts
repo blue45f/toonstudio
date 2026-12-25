@@ -59,6 +59,7 @@ interface FakeEncoderOptions {
   queueUntilDrain?: boolean;
   /** 첫 chunk의 metadata로 실어 보낼 CodecPrivate. */
   description?: Uint8Array;
+  colorSpaces?: readonly (VideoColorSpaceInit | null)[];
   /** 이 순번 프레임을 encode할 때 error 콜백을 부른다. */
   failAtFrame?: number;
 }
@@ -71,6 +72,7 @@ class FakeEncoder implements VideoEncoderLike {
   peakQueueSize = 0;
   private readonly queue: { timestamp: number; duration: number; keyFrame: boolean }[] = [];
   private emittedDescription = false;
+  private emittedChunks = 0;
 
   constructor(
     private readonly handlers: {
@@ -106,11 +108,12 @@ class FakeEncoder implements VideoEncoderLike {
     while (this.queue.length > 0) {
       const entry = this.queue.shift()!;
       const payload = new Uint8Array([entry.keyFrame ? 0x4b : 0x44, entry.timestamp & 0xff]);
-      const metadata: EncodedVideoChunkMetadataLike | undefined =
-        !this.emittedDescription && this.options.description
-          ? { decoderConfig: { description: this.options.description } }
-          : undefined;
-      if (metadata) this.emittedDescription = true;
+      const description = !this.emittedDescription ? this.options.description : undefined;
+      const colorSpace = this.options.colorSpaces?.[this.emittedChunks++];
+      const metadata: EncodedVideoChunkMetadataLike | undefined = description || colorSpace
+        ? { decoderConfig: { description, colorSpace } }
+        : undefined;
+      if (description) this.emittedDescription = true;
       this.handlers.output(
         new FakeChunk(entry.keyFrame ? "key" : "delta", entry.timestamp, entry.duration, payload),
         metadata
@@ -252,6 +255,19 @@ describe("WebCodecs 영상 내보내기", () => {
     const haystack = Array.from(result.bytes).join(",");
     expect(haystack).toContain(Array.from(description).join(","));
     expect(result.mimeType).toBe('video/webm; codecs="av01.0.05M.08"');
+  });
+
+  it.each([true, false])("인코더 metadata의 실제 범위(fullRange=%s)를 파일에 보존한다", async (fullRange) => {
+    const base = harness({ colorSpaces: [{ matrix: "bt709", fullRange }, null, { transfer: "iec61966-2-1", primaries: "bt709" }] });
+    const result = await startWebCodecsVideoExport({ ...request().options, deps: base.deps }).done;
+    // The independently parsed muxer contract also verifies the exact Colour children.
+    expect(Array.from(result.bytes).join(",")).toContain(`85,176,144,85,177,129,1,85,185,129,${fullRange ? 2 : 1},85,186,129,13,85,187,129,1`);
+  });
+
+  it("서로 다른 색 범위가 같은 트랙에 섞이면 잘못된 파일을 내보내지 않는다", async () => {
+    const base = harness({ colorSpaces: [{ fullRange: true }, { fullRange: false }] });
+    await expect(startWebCodecsVideoExport({ ...request().options, deps: base.deps }).done).rejects.toThrow("영상 인코딩 중 오류");
+    expect(base.encoder.closeCount).toBe(1);
   });
 
   it("VFR 타임라인도 그대로 인코딩된다(셀 애니메이션 경로)", async () => {

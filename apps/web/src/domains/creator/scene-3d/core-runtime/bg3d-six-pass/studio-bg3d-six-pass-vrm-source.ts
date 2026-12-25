@@ -8,7 +8,6 @@ import { createStudioWorkAssetInitialImageDescriptor, readBoundedStudioWorkAsset
 import { createCanvasImageElement } from "../../../studio-image-placement";
 import { requestStudioVrmProjectArchiveUseContext } from "../../../vrm/StudioVrmProjectArchiveAttestationHost";
 import { readTeamVrmCutReceipt, writeTeamVrmCut } from "../studio-team-vrm-cut-client";
-import { teamVrmCutAnchorId } from "../studio-team-vrm-cut-publish";
 
 export function assertStudioFrozenSixPassResult(result: StudioBackground3DInsertResult) {
   const cut = result.bg3dScene.pinnedVersionedCut;
@@ -61,7 +60,10 @@ export async function sealStudioSixPassVrmSource(input: {
   const composite = await readBoundedStudioWorkAssetLocalImage(result.compositePngDataUrl, signal);
   const placement = createCanvasImageElement({ id: "", src: result.compositePngDataUrl, canvasWidth: result.width, canvasHeight: result.height,
     sourceWidth: result.width, sourceHeight: result.height });
+  const { teamVrmCutAnchorId } = await import("../studio-team-vrm-cut-publish");
+  check();
   const anchorId = await teamVrmCutAnchorId(workId, pageId, undefined, placement, serialized, composite);
+  check();
   const descriptor = createStudioWorkAssetInitialImageDescriptor({ ...placement, id: anchorId, name: scene.pinnedVersionedCut?.name });
   const manifest = await writeTeamVrmCut({ workId, pageId, anchorId }, { scene, composite: result.compositePngDataUrl, descriptor,
     current: input.current, resources: result.cutWorkResources, writeContext: input.writeContext,

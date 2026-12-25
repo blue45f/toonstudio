@@ -639,6 +639,10 @@ jobs:
       - name: Run tests related to changed ToonStudio sources
         if: github.event_name == 'pull_request'
         shell: bash
+        env:
+          # Vite's complete dependency graph exceeds Node's default 4 GiB.
+          # Bound the parent heap to 6 GiB; keep the existing two-worker test limit.
+          NODE_OPTIONS: --max-old-space-size=6144
         run: |
           set -euo pipefail
           mapfile -d '' -t files < "$RUNNER_TEMP/toonstudio-related-files"

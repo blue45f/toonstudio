@@ -117,7 +117,7 @@ describe("StudioAssetLegacyPanel", () => {
     expect(onUseLocalAsset).toBeTypeOf("function");
     onUseLocalAsset?.(asset);
 
-    expect(addRenderedImage).toHaveBeenCalledWith(asset.dataUrl, 20, 30);
+    expect(addRenderedImage).toHaveBeenCalledExactlyOnceWith(asset.dataUrl, 20, 30, undefined, false, { name: asset.name });
     expect(setMenu).toHaveBeenCalledWith(null);
     const bundleSourceCredit = studioBundleCreditFixture();
     const bundleAsset = { ...asset, contentHash: bundleSourceCredit.contentHash, bundleSourceCredit, rights: studioBundleAssetRights(bundleSourceCredit) };

@@ -8,7 +8,6 @@ import { studioLinked3dPassDestructiveEditReason } from "../workspace/linked-3d-
 import { studioWorkAssetDestructiveEditReason } from "../project/work-asset-edit-guard";
 import type { AdvancedFillImageDataLike } from "./advanced-fill";
 import { encodeStudioAdvancedFillPixels } from "./advanced-fill-browser";
-import { loadLassoPixels } from "../selection/lasso-fill-browser";
 
 type RasterLayer = Extract<El, ImageEl>;
 export type StudioLassoEraserScope = "erase-current" | "erase-visible";
@@ -68,6 +67,8 @@ export async function prepareStudioLassoErasure(input: {
   path: readonly StudioLassoFillPoint[];
   signal: AbortSignal;
 }, editRaster = async (layer: RasterLayer, path: readonly StudioLassoFillPoint[], signal: AbortSignal) => {
+  const { loadLassoPixels } = await import("../selection/lasso-fill-browser");
+  signal?.throwIfAborted();
   const pixels = await loadLassoPixels(layer.src, undefined, signal);
   return eraseLassoPixels(pixels, path) ? encodeStudioAdvancedFillPixels(pixels, signal) : null;
 }): Promise<El[] | null> {

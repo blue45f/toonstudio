@@ -1,6 +1,5 @@
 import { canonicalStudioProjectVrmSceneLocations, studioVrmArchiveHistoryGroups } from "../vrm/studio-project-vrm-scene-locations";
 import { collectStudioRasterArchiveAttachments, verifyStudioBg3dProjectArchiveBodies } from "./archive/studio-project-raster-archive";
-import { assertStudioPsdSourceArchiveEvidence } from "../export/studio-psd-source-archive";
 import { probableStudioProjectAssetField as probableAssetField, isStudioBundleArchiveMetadata, studioProjectArchiveReferenceMode as documentReferenceMode } from "./project-archive-dependencies";
 import { STUDIO_PSD_SOURCE_MIME, validateStudioPsdSourceBytes } from "../export/studio-psd-source";
 import { z } from "zod";
@@ -1828,7 +1827,6 @@ export async function buildStudioProjectArchive(
       addDocumentReference(context, attachment, documentReference);
     }
   }
-
   bundlePlan.assertSuppliedReferences();
   assertProjectAssetUrisCovered(
     canonicalProjectValue,
@@ -1843,6 +1841,7 @@ export async function buildStudioProjectArchive(
       documentReferences: [...attachment.references.values()],
     }]),
   );
+  const { assertStudioPsdSourceArchiveEvidence } = await import("../export/studio-psd-source-archive");
   assertStudioPsdSourceArchiveEvidence(canonicalProjectValue, [...archiveAttachmentEvidence].map(([sha256, attachment]) => ({ sha256, ...attachment })));
   const surfacePaintPlan = assertVrmSurfacePaintIntegrityReferencesCovered(
     canonicalProjectValue,
@@ -2334,6 +2333,7 @@ export async function importStudioProjectArchive(
         );
     }
   );
+  const { assertStudioPsdSourceArchiveEvidence } = await import("../export/studio-psd-source-archive");
   assertStudioPsdSourceArchiveEvidence(canonicalProject, manifest.attachments);
   await verifyStudioBg3dProjectArchiveBodies(canonicalProject, async (hash) => { const body = importedAttachments.get(hash.slice(7)); return body ? new Uint8Array(await body.blob.arrayBuffer()) : null; }, manifest.attachments);
   scanExternalProjectDependencies(rehydratedValue, "", diagnostics, linked3dCoveredPointers);

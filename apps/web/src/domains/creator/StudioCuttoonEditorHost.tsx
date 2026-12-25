@@ -1,11 +1,9 @@
 "use no memo";
 import "./studio-host-status-i18n";
-import { translateNow } from "@/shared/lib/i18n";
 import { StudioColorProofProvider } from "./color/StudioColorProofContext";
 import { sanitizeBrushSnapshot } from "./brush/studio-brush-library";
-import { Suspense, useEffect, useMemo } from "react";
+import { Suspense, useEffect } from "react";
 import { StudioMarketplaceApplyProvider } from "./assets/StudioMarketplaceApplyContext";
-import { createStudioHostMarketplaceApplyValue } from "./studio-cuttoon-editor/studio-host-marketplace-apply";
 import { StudioFormalSaveDialogMount as StudioFormalSaveDialog } from "./save-first/StudioFormalSaveDialogMount";
 import { studioAiSuperSuiteModalLoader } from "./ai/studio-ai-super-suite-loader";
 import { runStudioApplyOneLineDirectorBundle } from "./cuttoon-edit/studio-host-director-bundle-helpers";
@@ -18,6 +16,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import type { LegacyStudioEditorAdapterProps } from "./studio-legacy-editor-adapter";
 import { bi } from "./cuttoon-editor/host/bi";
 import { createEditorForwardSlots } from "./cuttoon-editor/host/editorForwardSlots";
+import { useStudioMarketplaceApplyValue } from "./cuttoon-editor/host/useStudioMarketplaceApplyValue";
 import { useEditorNavigationCrdtSlice } from "./cuttoon-editor/slices/useEditorNavigationCrdtSlice";
 import { useArtboardMacroSlice } from "./cuttoon-editor/slices/useArtboardMacroSlice";
 import { useWorkspacePanelsSlice } from "./cuttoon-editor/slices/useWorkspacePanelsSlice";
@@ -312,19 +311,11 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     window.addEventListener("toonspectrum:brush-studio-market-import", onBrushMarketImport);
     return () => { window.removeEventListener("toonspectrum:brush-studio-market-import", onBrushMarketImport); };
   }, [applyToolOperationSnapshotRef]);
-  const marketplaceApplyValue = useMemo(() => createStudioHostMarketplaceApplyValue({
-    applySavedBrush: (saved) => forwardSlots.applySavedBrush(saved),
-    setMenu, setColor, rememberColor, activatePrimaryCanvasTool, openInspectorRoute, isMobile,
-    selected, openStudioFilter, setError, setStatusNotice, announceDrawingShortcut,
-    collaborationDocumentLocked, activeSurfaceReviewLocked, setSceneSimilarAnchorId,
-    openBackground3dFromMenu, setBg3dInitialScene,
-    messages: {
-      filterPreviewFailed: () => translateNow("studio.hostStatus.marketplaceFilterPreviewFailed", "필터 미리보기를 열지 못했어요. 상단 오류 안내를 확인해 주세요."),
-      modelOpening: (name) => translateNow("studio.hostStatus.marketplace3dModelOpening", { name }, "“{name}” 3D 모델을 편집기에 불러오고 있어요…"),
-      modelOpened: (name) => translateNow("studio.hostStatus.marketplace3dModelOpened", { name }, "“{name}” 3D 모델을 편집기에 열었어요. 구도를 맞춘 뒤 컷에 삽입하세요."),
-      modelOpenFailed: () => translateNow("studio.hostStatus.marketplace3dModelOpenFailed", "3D 모델을 열지 못했어요."),
-    },
-  }), [activatePrimaryCanvasTool, activeSurfaceReviewLocked, announceDrawingShortcut, collaborationDocumentLocked, forwardSlots, isMobile, openBackground3dFromMenu, openInspectorRoute, openStudioFilter, rememberColor, selected, setBg3dInitialScene, setColor, setError, setMenu, setSceneSimilarAnchorId, setStatusNotice]);
+  const marketplaceApplyValue = useStudioMarketplaceApplyValue({
+    activatePrimaryCanvasTool, activeSurfaceReviewLocked, announceDrawingShortcut, collaborationDocumentLocked,
+    forwardSlots, isMobile, openBackground3dFromMenu, openInspectorRoute, openStudioFilter, rememberColor,
+    selected, setBg3dInitialScene, setColor, setError, setMenu, setSceneSimilarAnchorId, setStatusNotice,
+  });
   const {
     webtoonAssistantOpen, setWebtoonAssistantOpen, aiSuperSuiteOpen, setAiSuperSuiteOpen
   } = sceneRecoveryTimelineSlice;

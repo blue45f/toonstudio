@@ -366,6 +366,38 @@ class PreviewPackageTests(unittest.TestCase):
                     for name in expected:
                         self.assertEqual(archive.extractfile("dist/" + name).read(), original[name])
 
+    def test_budget_overflow_preserves_full_catalog_in_matching_supplement_and_first_shard_fallback(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp) / "dist"
+            primary = {"index.html", "audit-source-sha.txt", "data/home.json", "data/tags.json", "data/catalog/00.json",
+                       "data/catalog/custom.json", "data/ranking/00.json", "data/detail/deeper/00.json"}
+            corpus = {"data/catalog/manifest.json", "data/catalog/01.json", "data/catalog/0f.json", "data/detail/00.json", "data/detail/7f.json"}
+            original = {name: name.encode() * 8 for name in primary | corpus}
+            for name, content in original.items():
+                path = root / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            main = Path(temp) / "preview.tar.gz"
+            supplemental = Path(temp) / "supplement.tar.gz"
+            roomy = preview.package_preview(root, main, supplement=supplemental)
+            self.assertEqual(roomy["supplementalCatalogFiles"], 0)
+            limit = sum(len(original[name]) for name in primary)
+            with patch.object(preview, "MAX_PREVIEW_BYTES", limit):
+                result = preview.package_preview(root, main, supplement=supplemental)
+            self.assertEqual(result["supplementalCatalogFiles"], len(corpus))
+            self.assertIn("full offline catalog", result["restore"])
+            self.assertLessEqual(result["uncompressedBytes"], limit)
+            self.assertLessEqual(result["supplementalUncompressedBytes"], limit)
+            restored = {}
+            for filename, expected in ((main, primary), (supplemental, corpus)):
+                with tarfile.open(filename) as archive:
+                    self.assertEqual(set(archive.getnames()), {"dist/" + name for name in expected})
+                    for name in expected:
+                        restored[name] = archive.extractfile("dist/" + name).read()
+            self.assertEqual(restored, original)
+            for name, content in original.items():
+                self.assertEqual((root / name).read_bytes(), content)
+
     def test_split_archives_are_both_validated_before_write(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "dist"

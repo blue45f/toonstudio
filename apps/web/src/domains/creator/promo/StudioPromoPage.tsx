@@ -386,10 +386,10 @@ export function StudioPromoPage() {
         </AtelierPageVisualHero>
       </div>
       <PageExtra>
-        <p className="promo-muted m-0" role="status">{draft.status}</p>
         <p className="promo-muted m-0">컷에 카메라·전환·입자·자막을 입혀요. 투명 전경을 얹으면 2.5D로 움직여요. 인물 동작·립싱크·새 프레임은 만들지 않아요.</p>
-        <PromoStepNav steps={steps} panelCount={project.panels.length} onSelect={openPromoStep} />
       </PageExtra>
+      <p className="promo-draft-status promo-muted m-0" role="status">{draft.status}</p>
+      <PromoStepNav steps={steps} panelCount={project.panels.length} onSelect={openPromoStep} />
       <div className="promo-workspace">
         <aside className="promo-output">
           <PromoPreview project={project} disabled={busy} seekRequest={seekRequest} />

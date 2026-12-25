@@ -18,7 +18,7 @@ WIDTH, HEIGHT = 90, 160
 def probe(path: Path) -> dict[str, Any]:
     result = subprocess.run(
         ["ffprobe", "-v", "error", "-show_streams", "-show_packets",
-         "-show_entries", "stream=index,codec_type,codec_name,width,height:packet=stream_index,pts_time,duration_time",
+         "-show_entries", "stream=index,codec_type,codec_name,width,height,color_range,color_space,color_transfer,color_primaries:packet=stream_index,pts_time,duration_time",
          "-of", "json", str(path)],
         check=True, capture_output=True, timeout=40,
     )
@@ -52,11 +52,31 @@ def timing(data: dict[str, Any], seconds: float) -> dict[str, Any]:
     return report
 
 
+def require_constant_rate(data: dict[str, Any], seconds: float) -> None:
+    """The capable Chromium path must emit each of its 30fps planned frames."""
+    video = next(stream for stream in data["streams"] if stream["codec_type"] == "video")
+    times = sorted(float(packet["pts_time"]) for packet in data["packets"] if packet["stream_index"] == video["index"] and "pts_time" in packet)
+    expected = round(seconds * 30)
+    if len(times) != expected or any(abs(time - index / 30) > 0.001 for index, time in enumerate(times)):
+        raise ValueError(f"Expected {expected} distinct 30fps frames, got {len(times)}")
+
+
 # ffmpeg 의 scale 필터는 yuv420p 스트림에 붙은 color_range 태그를 따르지 않고 limited 범위로 가정한다. Chromium 이 full range(pc)·BT.709
 # 로 태그해 쓴 녹화를 그대로 RGB 로 바꾸면 어둡게 읽혀(검은색이 눌려) 같은 화면인데도 배경 오차가 12 를 넘는다. 스트림이 선언한 범위와 행렬로
 # 변환해야 두 영상을 같은 기준에서 비교한다. 태그가 없으면(unknown) ffmpeg 기본값을 그대로 쓴다.
 COLOR_MATRIX = {"bt709": "bt709", "bt470bg": "bt601", "smpte170m": "bt601", "bt2020nc": "bt2020"}
 COLOR_RANGE = {"pc": "full", "tv": "limited"}
+
+
+def require_encoded_color(data: dict[str, Any]) -> dict[str, Any]:
+    """An exact WebCodecs export must describe the actual coded YUV color, not assume the canvas range."""
+    video = next(stream for stream in data["streams"] if stream["codec_type"] == "video")
+    report = {key: video.get(key) for key in ("color_range", "color_space", "color_transfer", "color_primaries")}
+    if report["color_range"] not in COLOR_RANGE or report["color_space"] not in COLOR_MATRIX:
+        raise ValueError(f"Missing encoded video range or matrix: {report}")
+    if any(report[key] in (None, "unknown", "unspecified") for key in ("color_transfer", "color_primaries")):
+        raise ValueError(f"Missing encoded video transfer or primaries: {report}")
+    return report
 
 
 def scale_color_options(stream: dict[str, Any]) -> str:
@@ -121,6 +141,15 @@ def self_test() -> None:
     data = {"streams": [{"index": 0, "codec_type": "video"}, {"index": 1, "codec_type": "audio"}],
             "packets": [{"stream_index": i, "pts_time": str(t), "duration_time": "0.02"} for i in (0, 1) for t in (0, 14.98)]}
     timing(data, 15)
+    cfr = {"streams": data["streams"], "packets": [{"stream_index": 0, "pts_time": str(i / 30)} for i in range(450)]}
+    require_constant_rate(cfr, 15)
+    cfr["packets"].pop()
+    try:
+        require_constant_rate(cfr, 15)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("A missing planned video frame must fail")
     invalid = json.loads(json.dumps(data))
     invalid["packets"][1]["pts_time"] = "9.969"
     try:
@@ -157,6 +186,14 @@ def self_test() -> None:
     assert scale_color_options({"color_range": "tv", "color_space": "bt470bg"}) == "in_range=limited:in_color_matrix=bt601"
     assert scale_color_options({"color_range": "unknown"}) == ""
     assert scale_color_options({}) == ""
+    for value in ("pc", "tv"):
+        require_encoded_color({"streams": [{"codec_type": "video", "color_range": value, "color_space": "bt709", "color_transfer": "iec61966-2-1", "color_primaries": "bt709"}]})
+    try:
+        require_encoded_color(data)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Missing encoded color metadata must fail")
     print("Native output verifier self-tests passed (valid, truncated, 10s short-form, matching, blank, color tags)")
 
 
@@ -165,6 +202,7 @@ def main() -> None:
     parser.add_argument("--results", type=Path)
     parser.add_argument("--remotion", type=Path)
     parser.add_argument("--seconds", type=float, default=15)
+    parser.add_argument("--require-cfr", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
     if args.self_test:
@@ -182,6 +220,9 @@ def main() -> None:
         packets = probe(native)
         (args.results / "promo-native-packets.json").write_text(json.dumps(packets, indent=2))
         report["timing"] = timing(packets, args.seconds)
+        if args.require_cfr:
+            require_constant_rate(packets, args.seconds)
+            report["encoded_color"] = require_encoded_color(packets)
         report["ending"] = compare_ending(ending(native, args.seconds), ending(args.remotion, args.seconds))
         report["passed"] = True
         print(json.dumps(report, indent=2))

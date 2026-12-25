@@ -108,9 +108,9 @@ test("출처 확인은 항상 실행하고 Rust 설치·회귀는 관련 변경�
     "/.cargo/", "/Cargo.toml", "/Cargo.lock", "/rust-toolchain", "/rust-toolchain.toml",
     "/crates/studio-engine-vello/", "/tests/corpus/text/",
     "/crates/vendor/wgpu-toon/", "/crates/vendor/vello-hybrid/", "/crates/vendor/velato/", "/crates/vendor/vello-svg/",
+    "/scripts/build-wasm64-scene3d-kernels.mjs", "/scripts/build-wasm64-scene3d-kernels.test.mjs", "/scripts/lib/wasm64-scene3d-kernels-smoke.mjs",
     "/scripts/build-vello-artifacts.mjs", "/scripts/build-vello-artifacts.test.mjs", "/scripts/vello-artifact-contract.mjs",
     "/scripts/prepare-vello-text-font.mjs", "/scripts/compare-vello-text-output.mjs", "/scripts/vello-text-compatibility.test.mjs",
-    "/scripts/lib/wasm64-scene3d-kernels-smoke.mjs",
   ]) assert.ok(patterns.includes(path), `Rust/출처 검증의 checkout 입력이 빠졌습니다: ${path}`);
 });
 
