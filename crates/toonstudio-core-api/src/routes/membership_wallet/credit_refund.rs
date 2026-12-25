@@ -84,9 +84,14 @@ pub(crate) fn settle_seller_credit_payout(
     buyer_id: &str, request_id: &str, price_credits: u64, seller_credits: u64, platform_fee_credits: u64, now_ms: u64,
 ) -> Result<u64, ApiError> {
     let key = format!("marketplace-credit-sale:{buyer_payment_id}");
+    let offset_idem = format!("debt-offset:{key}");
     let account_id = d.ensure_account(seller_id, "studio_credit", now_ms);
     let dup = || coded_error(409, "marketplace_seller_credit_failed", "판매자 크레딧 적립에 실패했어요. 관리자 대조가 필요해요.", None);
-    if d.lots.iter().any(|l| l.account_id == account_id && l.source_key == key) { return Err(dup()); }
+    if d.lots.iter().any(|l| l.account_id == account_id && l.source_key == key)
+        || d.ledger_entries.iter().any(|e| e.account_id == account_id && e.idempotency_key == offset_idem)
+    {
+        return Err(dup());
+    }
     let (net, offset) = apply_seller_debt_offset(d, seller_id, seller_credits);
     let meta = json!({
         "releaseId": release_id, "buyerId": buyer_id, "priceCredits": price_credits,
@@ -101,16 +106,15 @@ pub(crate) fn settle_seller_credit_payout(
         }, now_ms);
         if !g.granted { return Err(dup()); }
     }
-    if offset > 0 {
-        let idem = format!("debt-offset:{key}");
-        if !d.ledger_entries.iter().any(|e| e.account_id == account_id && e.idempotency_key == idem) {
-            d.ledger_entries.push(WalletLedgerEntryRecord {
-                id: random_uuid_v4(), account_id, user_id: seller_id.to_string(), asset: "studio_credit".into(),
-                lot_id: None, reservation_id: Some(buyer_payment_id.to_string()), entry_type: "debt_offset".into(),
-                amount: offset, delta_available: 0, delta_reserved: 0, reason: "마켓 크레딧 환불 미수금 자동 상계".into(),
-                reference_key: Some(buyer_payment_id.to_string()), idempotency_key: idem, metadata: meta, created_at_ms: now_ms,
-            });
-        }
+    if offset > 0
+        && !d.ledger_entries.iter().any(|e| e.account_id == account_id && e.idempotency_key == offset_idem)
+    {
+        d.ledger_entries.push(WalletLedgerEntryRecord {
+            id: random_uuid_v4(), account_id, user_id: seller_id.to_string(), asset: "studio_credit".into(),
+            lot_id: None, reservation_id: Some(buyer_payment_id.to_string()), entry_type: "debt_offset".into(),
+            amount: offset, delta_available: 0, delta_reserved: 0, reason: "마켓 크레딧 환불 미수금 자동 상계".into(),
+            reference_key: Some(buyer_payment_id.to_string()), idempotency_key: offset_idem, metadata: meta, created_at_ms: now_ms,
+        });
     }
     Ok(net)
 }
@@ -290,11 +294,18 @@ pub(crate) fn refund_marketplace_credit_order(
                 return Err(ApiError::conflict("commerce_credit_refund_failed", "구매자 크레딧 환불 적립을 완료할 수 없어요.", None));
             }
             let sale_key = format!("marketplace-credit-sale:{rid}");
+            let offset_idem = format!("debt-offset:{sale_key}");
             let sale_lot = d.lots.iter().find(|l| l.asset == "studio_credit" && l.source_key == sale_key).cloned();
-            let seller_id = sale_lot.as_ref().map(|l| l.user_id.clone()).or_else(|| pre.fb_seller_id.clone())
+            let offset_entry = d.ledger_entries.iter().find(|e| e.asset == "studio_credit" && e.idempotency_key == offset_idem).cloned();
+            let seller_id = sale_lot.as_ref().map(|l| l.user_id.clone())
+                .or_else(|| offset_entry.as_ref().map(|e| e.user_id.clone()))
+                .or_else(|| pre.fb_seller_id.clone())
                 .or_else(|| product_id.split_once('/').map(|(o, _)| o.to_string())).unwrap_or_default();
             let target = sale_lot.as_ref().and_then(|l| l.metadata.get("sellerCredits").and_then(Value::as_u64))
-                .or_else(|| sale_lot.as_ref().map(|l| l.granted_amount)).unwrap_or_else(|| marketplace_seller_credits(credits));
+                .or_else(|| offset_entry.as_ref().and_then(|e| e.metadata.get("sellerCredits").and_then(Value::as_u64)))
+                .or_else(|| sale_lot.as_ref().map(|l| l.granted_amount))
+                .or_else(|| offset_entry.as_ref().map(|e| e.amount))
+                .unwrap_or_else(|| marketplace_seller_credits(credits));
             let (recovered, shortfall) = clawback_seller_credits(
                 d, &seller_id, rid, &res.user_id, &product_id, &sale_key, target, &reason_clean, now_ms,
             );

@@ -81,17 +81,8 @@ const ENGINE_LABELS: Readonly<Record<CreatorMarketplaceBrushEngineKind, string>>
   "post-process": "후처리",
 };
 
-const DIAGNOSTIC_SEVERITY_LABELS: Readonly<
-  Record<CreatorMarketplaceAuthoringDiagnostic["severity"], string>
-> = {
-  error: "오류",
-  warning: "권장",
-  info: "안내",
-};
-
-const STEP_LABEL_BY_ID: Readonly<Record<string, string>> = Object.fromEntries(
-  STEPS.map((item) => [item.id, item.label]),
-);
+const DIAGNOSTIC_SEVERITY_LABELS: Readonly<Record<CreatorMarketplaceAuthoringDiagnostic["severity"], string>> = { error: "오류", warning: "권장", info: "안내" };
+const STEP_LABEL_BY_ID: Readonly<Record<string, string>> = Object.fromEntries(STEPS.map((item) => [item.id, item.label]));
 
 const USE_SCENARIOS = [
   "가는 선·빠른 선", "느린 필압 변화", "짧은 탭·점", "교차선·급코너", "확대 400%",
@@ -112,10 +103,13 @@ function moveItem<T>(items: readonly T[], index: number, delta: -1 | 1): readonl
   return result;
 }
 
-function setNativeFieldValue(
-  element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
-  value: string,
-): void {
+type FormControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
+
+function isFormControl(element: Element | null): element is FormControl {
+  return element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement;
+}
+
+function setNativeFieldValue(element: FormControl, value: string): void {
   const prototype = element instanceof HTMLTextAreaElement
     ? HTMLTextAreaElement.prototype
     : element instanceof HTMLSelectElement
@@ -126,23 +120,13 @@ function setNativeFieldValue(
   element.dispatchEvent(new Event("change", { bubbles: true }));
 }
 
-function findLabeledControl(
-  pattern: RegExp,
-): HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null {
+function findLabeledControl(pattern: RegExp): FormControl | null {
   for (const label of document.querySelectorAll("label")) {
     if (!pattern.test(label.textContent ?? "")) continue;
     const nested = label.querySelector("input, textarea, select");
-    if (
-      nested instanceof HTMLInputElement
-      || nested instanceof HTMLTextAreaElement
-      || nested instanceof HTMLSelectElement
-    ) return nested;
+    if (isFormControl(nested)) return nested;
     const linked = label.htmlFor ? document.getElementById(label.htmlFor) : null;
-    if (
-      linked instanceof HTMLInputElement
-      || linked instanceof HTMLTextAreaElement
-      || linked instanceof HTMLSelectElement
-    ) return linked;
+    if (isFormControl(linked)) return linked;
   }
   return null;
 }
@@ -236,16 +220,29 @@ export function MarketplaceAuthoringWorkshop({
   const fileRef = useRef<HTMLInputElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const lastOwnerRef = useRef(ownerKey);
+  const handoffAppliedRef = useRef(false);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
 
   useEffect(() => {
     const handoff = consumeCreatorMarketplaceAuthoringHandoff();
-    if (handoff) setDraft(handoff);
+    if (!handoff) return;
+    handoffAppliedRef.current = true;
+    draftRef.current = handoff;
+    setDraft(handoff);
   }, []);
 
   useEffect(() => {
     setGuestDraftAvailable(ownerKey !== "guest" && hasGuestCreatorMarketplaceAuthoringDraft());
-    if (lastOwnerRef.current === ownerKey) return;
+    const previousOwner = lastOwnerRef.current;
+    if (previousOwner === ownerKey) return;
     lastOwnerRef.current = ownerKey;
+    if (handoffAppliedRef.current && previousOwner === "guest" && ownerKey !== "guest") {
+      handoffAppliedRef.current = false;
+      saveCreatorMarketplaceAuthoringDraft(draftRef.current, ownerKey);
+      return;
+    }
+    handoffAppliedRef.current = false;
     setDraft(loadCreatorMarketplaceAuthoringDraft(ownerKey) ?? createCreatorMarketplaceAuthoringDraft());
   }, [ownerKey]);
 
@@ -550,9 +547,9 @@ export function MarketplaceAuthoringWorkshop({
             className="mb-5 mt-0"
             onImport={() => {
               const imported = importGuestCreatorMarketplaceAuthoringDraft(ownerKey);
+              if (!imported) { setGuestDraftAvailable(hasGuestCreatorMarketplaceAuthoringDraft()); return 0; }
               setGuestDraftAvailable(false);
-              if (imported) { setDraft(imported); setStatus("게스트 워크숍 초안을 현재 계정으로 가져왔어요."); return 1; }
-              return 0;
+              setDraft(imported); setStatus("게스트 워크숍 초안을 현재 계정으로 가져왔어요."); return 1;
             }}
             onDiscard={() => {
               const ok = discardGuestCreatorMarketplaceAuthoringDraft();

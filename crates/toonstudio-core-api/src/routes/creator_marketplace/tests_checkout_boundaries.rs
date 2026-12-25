@@ -669,3 +669,125 @@ fn credit_refund_clawback_debt_offset_legacy_block_receipt_cancel_and_verified_p
     );
     assert_eq!(acquire(buyer_a, &item2.id).expect_api_err("both canceled -> 402").status, 402);
 }
+
+#[test]
+fn full_debt_offset_is_idempotent_recovers_on_refund_and_toss_cancel_runs_outside_write_lock() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use crate::outbound_http::{OutboundError, OutboundHttpClient, OutboundRequest, OutboundResponse};
+    use crate::routes::membership_wallet::{credit_refund::settle_seller_credit_payout, GrantLotInput};
+
+    let (mut state, _, _) = setup_starter_env();
+    let buyer = "11111111-1111-4111-8111-111111111111";
+    let admin_id = "99999999-9999-4999-8999-999999999999";
+    let mut admin = state.storage.find_user_by_id(buyer).unwrap();
+    admin.id = admin_id.into();
+    admin.email = "admin-offset-lock@example.test".into();
+    admin.role = "admin".into();
+    state.storage.create_user(admin).unwrap();
+    state.storage.set_app_config(crate::storage_types::AppConfigRecord {
+        monetization_enabled: true,
+        billing_mode: "paid".into(),
+        ..Default::default()
+    }).unwrap();
+
+    let mut starters = starter_records().values();
+    let item1 = starters.next().unwrap();
+    let item2 = starters.next().unwrap();
+    let now = crate::crypto::unix_timestamp_ms();
+    {
+        let mut d = state.membership_wallet.lock().unwrap();
+        d.paid_operations_enabled = true;
+        d.grant_lot(GrantLotInput {
+            user_id: buyer, asset: "studio_credit", amount: 200, source: "purchase",
+            source_key: "topup-full-offset", source_ref: None, expires_at_ms: None,
+            reason: "전액 상계 테스트", metadata: json!({}), entry_type: None,
+        }, now);
+        // Seed debt (30) > seller_credits (24) so net == 0 (100% debt-offset, no lot minted).
+        d.seller_credit_debts.insert(item1.publisher_id.clone(), 30);
+    }
+
+    let pay = body_json(&crate::routes::membership_wallet::handle(
+        &state,
+        &state.membership_wallet,
+        &make_req(HttpMethod::Post, "/api/membership/marketplace/credit-payment", vec![], Some(json!({ "releaseId": item1.id, "requestId": "req-full-offset-1" }))),
+        &user_ctx(buyer),
+    ).unwrap().unwrap());
+    let order_id = pay["buyerPaymentId"].as_str().unwrap().to_string();
+    {
+        let mut d = state.membership_wallet.lock().unwrap();
+        let sale_key = format!("marketplace-credit-sale:{order_id}");
+        assert!(!d.lots.iter().any(|l| l.source_key == sale_key), "net==0 mints no lot");
+        assert_eq!(d.seller_credit_debts.get(&item1.publisher_id).copied(), Some(6));
+        // P2-2: Retrying settle_seller_credit_payout on a 100% debt-offset sale MUST be rejected without double-offsetting!
+        let dup_err = settle_seller_credit_payout(
+            &mut d, &item1.publisher_id, &order_id, &item1.id, buyer, "req-full-offset-1", 30, 24, 6, now,
+        ).expect_err("100% debt-offset payout must be idempotent");
+        assert_eq!(dup_err.body["code"], json!("marketplace_seller_credit_failed"));
+        assert_eq!(d.seller_credit_debts.get(&item1.publisher_id).copied(), Some(6));
+    }
+
+    // P2-2: Refunding the 100% debt-offset order recovers seller_id + original sellerCredits (24) from debt-offset entry!
+    let cancel_res = crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(HttpMethod::Post, &format!("/api/admin/commerce/orders/{order_id}/cancel"), vec![], Some(json!({ "reason": "전액 상계 환불" }))),
+        &user_ctx(admin_id),
+    ).unwrap().unwrap();
+    assert_eq!(cancel_res.status, 200);
+    {
+        let d = state.membership_wallet.lock().unwrap();
+        assert_eq!(d.seller_credit_debts.get(&item1.publisher_id).copied(), Some(30));
+        let ref_rec = d.marketplace_credit_refunds.get(&order_id).unwrap();
+        assert_eq!(ref_rec.seller_user_id, item1.publisher_id);
+        assert_eq!(ref_rec.seller_shortfall_credits, 24);
+    }
+
+    // P2-3: Toss outbound HTTP during order cancel MUST NOT hold state.commerce.inner write lock!
+    struct LockCheckingProvider {
+        commerce: Arc<crate::routes::commerce::CommerceState>,
+        payload: Mutex<serde_json::Value>,
+        lock_free_seen: AtomicBool,
+    }
+    impl OutboundHttpClient for LockCheckingProvider {
+        fn execute(&self, _req: &OutboundRequest) -> Result<OutboundResponse, OutboundError> {
+            assert!(self.commerce.inner.try_read().is_ok(), "commerce write lock must not be held during Toss HTTP");
+            self.lock_free_seen.store(true, Ordering::SeqCst);
+            Ok(OutboundResponse { status: 200, headers: vec![], body: self.payload.lock().unwrap().to_string().into() })
+        }
+    }
+    let provider = Arc::new(LockCheckingProvider {
+        commerce: state.commerce.clone(),
+        payload: Mutex::new(json!({})),
+        lock_free_seen: AtomicBool::new(false),
+    });
+    state = state.with_outbound(provider.clone());
+    state.config.commerce_payment = crate::routes::commerce_payment_provider::Settings::from_env(|k| match k {
+        "TOSS_PAYMENTS_CLIENT_KEY" => Some("test_ck_lock".into()),
+        "TOSS_PAYMENTS_SECRET_KEY" => Some("test_sk_lock".into()),
+        "COMMERCE_PAYMENTS_ENABLED" => Some("true".into()),
+        _ => None,
+    });
+    let ord = body_json(&crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(HttpMethod::Post, &format!("/api/commerce/market/{}/orders", item2.id), vec![], Some(json!({ "requestId": "req-toss-lock-1", "acceptedTerms": true }))),
+        &user_ctx(buyer),
+    ).unwrap().unwrap());
+    let oid = ord["orderId"].as_str().unwrap().to_string();
+    *provider.payload.lock().unwrap() = json!({"orderId": oid, "paymentKey": "pk-lock-1", "totalAmount": 300, "balanceAmount": 300, "status": "DONE", "currency": "KRW"});
+    {
+        let mut g = state.commerce.inner.write().unwrap();
+        let o = g.orders.get_mut(&oid).unwrap();
+        o.status = "DONE".into();
+        o.payment_key = Some("pk-lock-1".into());
+        o.provider_mode = Some("test".into());
+        o.provider_verified = true;
+    }
+    *provider.payload.lock().unwrap() = json!({"orderId": oid, "paymentKey": "pk-lock-1", "totalAmount": 300, "balanceAmount": 0, "status": "CANCELED", "currency": "KRW"});
+    let tossed = crate::routes::commerce::handle_with_core(
+        &state,
+        &make_req(HttpMethod::Post, &format!("/api/admin/commerce/orders/{oid}/cancel"), vec![], Some(json!({ "reason": "락 해제 검증" }))),
+        &user_ctx(admin_id),
+    ).unwrap().unwrap();
+    assert_eq!(tossed.status, 200);
+    assert!(provider.lock_free_seen.load(Ordering::SeqCst));
+    assert_eq!(body_json(&tossed)["status"], json!("CANCELED"));
+}

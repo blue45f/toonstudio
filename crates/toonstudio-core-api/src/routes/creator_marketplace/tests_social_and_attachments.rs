@@ -530,3 +530,116 @@ fn review_attachment_preserves_sandbox_csp_corp_and_blocks_uploading_r2_delete_r
         assert!(!has_other_private_object_ref(&g, &deleting_id, Some(&r2_ref)));
     }
 }
+
+#[test]
+fn social_mutations_negotiate_accept_and_failed_blob_delete_keeps_deleting_state() {
+    use super::tests::asset_manifest;
+    use super::tests_review_attachments::{build_png, multipart_req};
+    use crate::crypto::random_uuid_v4;
+
+    let (state, ledger, rt) = setup_env();
+    let tmp_dir = std::env::temp_dir().join(format!("ts-att-hardening-{}", random_uuid_v4()));
+    std::fs::create_dir_all(&tmp_dir).expect("mkdir tmp");
+    rt.set_enabled_override(Some(true));
+    rt.set_local_dir_override(Some(tmp_dir.clone()));
+
+    let pub_id = "11111111-1111-4111-8111-111111111111";
+    let buyer_id = "22222222-2222-4222-8222-222222222222";
+    let other_id = "33333333-3333-4333-8333-333333333333";
+    let asset = publish_one(&state, &ledger, &rt, pub_id, asset_manifest("pub/neg-test", "협상 테스트 에셋", "1.0.0"));
+    let aid = asset["id"].as_str().expect("aid").to_string();
+    handle(&state, &ledger, &rt, &make_req(HttpMethod::Post, &format!("/api/creator/marketplace/library/acquisitions/{aid}"), vec![], None), &user_ctx(buyer_id)).expect("acquire");
+
+    let accept = format!("{PURCHASE_VERIFICATION_MEDIA_TYPE}, {REVIEW_PHOTO_MEDIA_TYPE}, {REVIEW_CURATION_MEDIA_TYPE}");
+    let hdrs = || vec![("accept", accept.as_str())];
+
+    let mk_att = || -> String {
+        let r = handle(
+            &state, &ledger, &rt,
+            &make_req(HttpMethod::Post, &format!("/api/creator/marketplace/resources/{aid}/review-attachments/intents"), vec![], Some(json!({ "operationId": random_uuid_v4() }))),
+            &user_ctx(buyer_id),
+        ).expect("intent").expect("matched");
+        let id = body_json(&r)["attachmentId"].as_str().expect("att").to_string();
+        let up = handle(&state, &ledger, &rt, &multipart_req(&format!("/api/creator/marketplace/resources/{aid}/review-attachments/{id}/content"), "image/png", &build_png(32, 32, None)), &user_ctx(buyer_id)).expect("up").expect("matched");
+        assert_eq!(up.status, 200);
+        id
+    };
+    let att_bound = mk_att();
+    let att_stuck = mk_att();
+
+    // P1-2: All social mutations negotiate Accept & set Vary: Accept so negotiated fields stay authoritative.
+    let rev_res = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Put, &format!("/api/creator/marketplace/resources/{aid}/review"), hdrs(), Some(json!({ "rating": 5, "title": "협상 검증", "content": "사진과 배지 확인", "attachmentIds": [&att_bound] }))),
+        &user_ctx(buyer_id),
+    ).expect("upsert").expect("matched");
+    assert_eq!(header_val(&rev_res, "Vary"), Some("Accept"));
+    let rj = body_json(&rev_res);
+    assert_eq!(rj["reviewPhotos"]["enabled"], true);
+    assert_eq!(rj["reviews"][0]["attachments"][0]["id"], att_bound);
+    assert!(rj["reviews"][0]["verifiedPurchase"].is_boolean());
+    assert_eq!(rj["reviews"][0]["curation"]["placement"], "normal");
+    let rid = rj["reviews"][0]["id"].as_str().expect("rid").to_string();
+
+    let help_res = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Post, &format!("/api/creator/marketplace/resources/{aid}/reviews/{rid}/helpful"), hdrs(), None),
+        &user_ctx(other_id),
+    ).expect("helpful").expect("matched");
+    assert_eq!(header_val(&help_res, "Vary"), Some("Accept"));
+    let hj = body_json(&help_res);
+    assert_eq!(hj["reviewPhotos"]["enabled"], true);
+    assert_eq!(hj["reviews"][0]["attachments"][0]["id"], att_bound);
+    assert_eq!(hj["reviews"][0]["curation"]["placement"], "normal");
+    assert!(hj["reviews"][0]["verifiedPurchase"].is_boolean());
+
+    let c_res = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Post, &format!("/api/creator/marketplace/resources/{aid}/comments"), hdrs(), Some(json!({ "content": "협상 댓글" }))),
+        &user_ctx(other_id),
+    ).expect("comment").expect("matched");
+    assert_eq!(header_val(&c_res, "Vary"), Some("Accept"));
+    let cj = body_json(&c_res);
+    assert_eq!(cj["reviews"][0]["attachments"][0]["id"], att_bound);
+    let cid = cj["comments"][0]["id"].as_str().expect("cid").to_string();
+
+    let like_res = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Post, &format!("/api/creator/marketplace/resources/{aid}/comments/{cid}/like"), hdrs(), None),
+        &user_ctx(buyer_id),
+    ).expect("like").expect("matched");
+    assert_eq!(header_val(&like_res, "Vary"), Some("Accept"));
+    assert_eq!(body_json(&like_res)["reviews"][0]["attachments"][0]["id"], att_bound);
+
+    let del_c = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Delete, &format!("/api/creator/marketplace/resources/{aid}/comments/{cid}"), hdrs(), None),
+        &user_ctx(other_id),
+    ).expect("del comment").expect("matched");
+    assert_eq!(header_val(&del_c, "Vary"), Some("Accept"));
+    assert_eq!(body_json(&del_c)["reviews"][0]["attachments"][0]["id"], att_bound);
+
+    let del_r = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Delete, &format!("/api/creator/marketplace/resources/{aid}/review"), hdrs(), None),
+        &user_ctx(buyer_id),
+    ).expect("del review").expect("matched");
+    assert_eq!(header_val(&del_r, "Vary"), Some("Accept"));
+    assert_eq!(body_json(&del_r)["reviewPhotos"]["enabled"], true);
+    // Bound attachment retired by handle_delete_review must finalize in the injected `ledger`!
+    assert_eq!(ledger.lock().unwrap().review_attachments.get(&att_bound).unwrap().state, "deleted");
+
+    // P1-3: When disk deletion fails (target replaced by a directory), state MUST stay "deleting" rather than "deleted".
+    let stuck_path = tmp_dir.join(&att_stuck[..2]).join(format!("{att_stuck}.bin"));
+    std::fs::remove_file(&stuck_path).expect("rm file");
+    std::fs::create_dir(&stuck_path).expect("replace with dir to force remove_file error");
+    let del_fail = handle(
+        &state, &ledger, &rt,
+        &make_req(HttpMethod::Delete, &format!("/api/creator/marketplace/resources/{aid}/review-attachments/{att_stuck}"), vec![], None),
+        &user_ctx(buyer_id),
+    ).expect("delete attempt").expect("matched");
+    assert_eq!(del_fail.status, 200);
+    assert_eq!(ledger.lock().unwrap().review_attachments.get(&att_stuck).unwrap().state, "deleting");
+
+    let _ = std::fs::remove_dir_all(&tmp_dir);
+}

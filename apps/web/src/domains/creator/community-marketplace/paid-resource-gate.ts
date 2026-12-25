@@ -119,7 +119,8 @@ export function useStudioCommerceConfig(enabled: boolean): StudioCommerceConfig 
           if (active && !next.signal.aborted) setConfig(loaded);
         })
         .catch(() => {
-          // 커머스 설정을 일시적으로 불러오지 못하면 실행 시점 견적 재검증으로 위임한다.
+          // 이전 free 설정이 남지 않도록 비우고 실행 시점 견적 재검증에서 fail-closed로 판정한다.
+          if (active && !next.signal.aborted) setConfig(null);
         });
     };
     load();
@@ -247,13 +248,15 @@ export async function verifyCommunityRecordActionQuote(
       ?? (caught && typeof caught === "object" && "status" in caught && typeof (caught as { status?: unknown }).status === "number"
         ? (caught as { status: number }).status
         : null);
-    const serverPaidMode = options.commerceConfig?.operationMode === "paid";
+    const confirmedFreeMode = options.commerceConfig?.operationMode === "free";
     const failClosed =
-      serverPaidMode
+      !confirmedFreeMode
       || explicitlyPaid
+      || status === null
       || status === 401
       || status === 403
-      || (status !== null && status >= 500);
+      || status === 429
+      || status >= 500;
     if (!failClosed) {
       return { allowed: true };
     }

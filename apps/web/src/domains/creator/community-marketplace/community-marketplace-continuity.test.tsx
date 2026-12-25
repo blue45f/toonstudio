@@ -10,6 +10,8 @@ import type {
 import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 import { StudioOwnedReleaseLifecycleActions } from "../StudioCommunityMarketplaceLifecycle";
 import { StudioMarketplaceApplyProvider } from "../assets/StudioMarketplaceApplyContext";
+import { decodeStudioBrushPicture } from "../brush/studio-brush-picture-codec";
+import { encodeStudioBrushPicture } from "../brush/studio-brush-picture-encoder";
 import { projectCreatorMarketplaceRecordToStudioPack } from "../workspace/community-marketplace";
 import { CommunityRecordApplyAction } from "./CommunityRecordApplyAction";
 import { loadMarketplacePage } from "./marketplace-listing-loader";
@@ -199,5 +201,72 @@ describe("In-Studio Community Marketplace continuity & UX", () => {
     const openBtn = screen.getByRole("button", { name: /장면 템플릿 열기/u });
     fireEvent.click(openBtn);
     expect(openBundledPack).toHaveBeenCalledTimes(1);
+  });
+
+  it("내 공유 Lifecycle 워크숍 업데이트는 900자 초과 DCT alphaPicture를 코덱으로 리샘플링해 핸드오프한다", () => {
+    const size = 128;
+    const gray = new Uint8Array(size * size);
+    for (let i = 0; i < gray.length; i += 1) gray[i] = 128 + ((i * 29) & 127);
+    const largeTip = encodeStudioBrushPicture(size, size, gray, 2_400);
+    expect(largeTip.data.length).toBeGreaterThan(900);
+
+    const brushRecord: CreatorMarketplaceResourceRecord = {
+      ...SAMPLE_RECORD,
+      kind: "brush",
+      entries: [{
+        id: "brush/large-dct",
+        kind: "brush",
+        name: "DCT 팁 브러시",
+        delivery: {
+          mode: "portable-json",
+          mediaType: "application/vnd.toonstudio.brush+json",
+          byteSize: 2_500,
+          sha256: "a".repeat(64),
+          payload: {
+            schemaVersion: 1,
+            resourceKind: "brush",
+            runtime: "studio-brush-v1",
+            definition: {
+              snapshot: {
+                brushId: "ink-particle",
+                brushDynamics: {
+                  tip: { shape: "round", alphaPicture: { size, data: largeTip.data } },
+                },
+              },
+            },
+          },
+        },
+      }],
+    };
+
+    const release: CreatorMarketplaceOwnedRelease = {
+      resource: brushRecord,
+      releaseOrdinal: 1,
+      hidden: false,
+      delistedAt: null,
+      packageModeration: { state: "active", revision: 0, hiddenAt: null },
+    };
+    render(
+      <StudioOwnedReleaseLifecycleActions
+        release={release}
+        onDelist={async () => true}
+        onRelisted={() => {}}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /워크숍에서 새 버전 편집/u }));
+    const staged = consumeCreatorMarketplaceAuthoringHandoff();
+    const alphaPicture = (
+      (staged?.brush.originalSnapshot as Record<string, unknown>).brushDynamics as Record<
+        string,
+        Record<string, unknown>
+      >
+    ).tip.alphaPicture as { size: number; data: string } | undefined;
+    expect(alphaPicture).toBeDefined();
+    expect(alphaPicture!.data.length).toBeLessThanOrEqual(900);
+    expect(decodeStudioBrushPicture({
+      width: alphaPicture!.size,
+      height: alphaPicture!.size,
+      data: alphaPicture!.data,
+    })).toHaveLength(alphaPicture!.size * alphaPicture!.size);
   });
 });

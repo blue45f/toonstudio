@@ -37,6 +37,20 @@ const ALLOWED_BG3D_LICENSES = new Set<StudioBg3dMarketplaceProvenanceLicense>([
   "cc-by-nc-4.0",
 ]);
 
+function readNonEmptyText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function readStoredPackAttributionText(pack: StudioCreatorPackDefinition): string {
+  const licenseMeta = pack.metadata?.license as { readonly attributionText?: unknown } | undefined;
+  const packageMeta = pack.metadata as { readonly attributionText?: unknown } | undefined;
+  return (
+    readNonEmptyText(pack.marketplaceSource?.attributionText)
+    || readNonEmptyText(licenseMeta?.attributionText)
+    || readNonEmptyText(packageMeta?.attributionText)
+  );
+}
+
 function deriveBg3dMarketplaceProvenance(
   pack: StudioCreatorPackDefinition,
   record?: CreatorMarketplaceResourceRecord,
@@ -62,14 +76,14 @@ function deriveBg3dMarketplaceProvenance(
     return undefined;
   }
   const publisherName = pack.metadata.creator?.name?.trim() || "원저작자";
+  const storedAttribution = readStoredPackAttributionText(pack);
+  const requiresAttribution = rawLicense === "cc-by-4.0" || rawLicense === "cc-by-nc-4.0";
   return {
     recordId: source.releaseId,
     packageId: source.packageId,
     resourceVersion: pack.metadata.version,
     license: rawLicense as StudioBg3dMarketplaceProvenanceLicense,
-    attributionText: rawLicense === "cc-by-4.0" || rawLicense === "cc-by-nc-4.0"
-      ? publisherName
-      : "",
+    attributionText: storedAttribution || (requiresAttribution ? publisherName : ""),
     publisherName,
     title: pack.metadata.name,
   };

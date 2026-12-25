@@ -86,6 +86,14 @@ export function collectStudioFilterFrameChildSourceIds(
   localHiddenElementIds: ReadonlySet<string>,
 ): string[] {
   const childIds: string[] = [];
+  if (
+    frame.bg
+    && !isEffectivelyHidden(frame, groups)
+    && !isEffectivelyLocked(frame, groups)
+    && !localHiddenElementIds.has(frame.id)
+  ) {
+    childIds.push(frame.id);
+  }
   for (const element of elements) {
     if (element.id === frame.id) continue;
     if (element.type !== "draw" && element.type !== "image") continue;
@@ -139,7 +147,7 @@ export function useRasterFilterDialogSlice({
     collaborationLockMessage
   } = editorNavigationCrdtSlice;
   const {
-    elements, canvasW, groups, webtoonTheme, openCharacterShaperFromMenu, setMannequinPoserOpen,
+    elements, canvasW, groups, activeElementsRef, activeGroupsRef, webtoonTheme, openCharacterShaperFromMenu, setMannequinPoserOpen,
     timelinePlaying
   } = artboardMacroSlice;
   const {
@@ -465,13 +473,9 @@ export function useRasterFilterDialogSlice({
   const studioSelectedFilterLayerId =
     selected && selected.type !== "image" && !isEffectivelyHidden(selected, groups)
     && !isEffectivelyLocked(selected, groups) && !localHiddenElementIds.has(selected.id)
+    && (selected.type !== "frame" || collectStudioFilterFrameChildSourceIds(selected, elements, groups, localHiddenElementIds).length > 0)
       ? selected.id
       : undefined;
-
-  const studioSelectedFilterFrameChildIds =
-    selected?.type === "frame" && studioSelectedFilterLayerId === selected.id
-      ? collectStudioFilterFrameChildSourceIds(selected, elements, groups, localHiddenElementIds)
-      : [];
 
   function currentStudioFilterPageRasterContext(
     name: string,
@@ -542,11 +546,26 @@ export function useRasterFilterDialogSlice({
     const mutationTicket = captureStudioMutationTicket();
     const historyIndex = pagesHiRef.current;
     const pageId = currentPageIdRef.current;
-    const frameScopedFilter = selected?.type === "frame" && studioSelectedFilterFrameChildIds.length > 0;
-    const filterSourceIds = frameScopedFilter
-      ? studioSelectedFilterFrameChildIds
+    const currentHistory = pagesHistoryRef.current;
+    const latestPage = !masterEditModeRef.current && currentHistory.length > 0
+      ? currentHistory[Math.max(0, Math.min(historyIndex, currentHistory.length - 1))]?.find((page) => page.id === pageId)
+      : undefined;
+    const latestElements = latestPage?.elements ?? activeElementsRef?.current ?? elements;
+    const latestGroups = latestPage?.groups ?? activeGroupsRef?.current ?? groups;
+    const latestHidden = localHiddenElementIdsRef.current;
+    const selectedFrame = selected?.type === "frame"
+      ? (latestElements.find((element): element is FrameEl => element.id === selected.id && element.type === "frame") ?? selected)
+      : null;
+    const frameSourceIds =
+      selectedFrame && !isEffectivelyHidden(selectedFrame, latestGroups)
+      && !isEffectivelyLocked(selectedFrame, latestGroups) && !latestHidden.has(selectedFrame.id)
+        ? collectStudioFilterFrameChildSourceIds(selectedFrame, latestElements, latestGroups, latestHidden)
+        : [];
+    const frameScopedFilter = selectedFrame !== null && frameSourceIds.length > 0;
+    const filterSourceIds = selectedFrame !== null
+      ? (frameScopedFilter ? frameSourceIds : undefined)
       : studioSelectedFilterLayerId;
-    const layerScopedFilter = frameScopedFilter || studioSelectedFilterLayerId !== undefined;
+    const layerScopedFilter = filterSourceIds !== undefined;
     const layerName = frameScopedFilter
       ? "필터 · 선택 컷 합성"
       : layerScopedFilter
@@ -596,7 +615,7 @@ export function useRasterFilterDialogSlice({
           newId: uid(),
         }),
         ...(layerScopedFilter && selected?.groupId ? { groupId: selected.groupId } : {}),
-        ...(frameScopedFilter && selected ? { frameClipId: selected.id } : { noClip: true }),
+        ...(frameScopedFilter && selected && !frameSourceIds.includes(selected.id) ? { frameClipId: selected.id } : { noClip: true }),
         filterPageComposite: !layerScopedFilter,
       } satisfies ImageEl & El;
       studioFilterSessionIdRef.current += 1;

@@ -218,6 +218,52 @@ describe("community marketplace enhancements", () => {
       },
     });
     expect(failClosedQuote.allowed).toBe(false);
+
+    // P1-7: commerceConfig === null(미확인/실패) + 네트워크 오류(status === null) 또는 429는 fail-closed 차단한다.
+    const nullConfigNetworkFail = await verifyCommunityRecordActionQuote(newestWithoutCatalog, {
+      commerceConfig: null,
+      fetchQuote: async () => {
+        throw new Error("Failed to fetch");
+      },
+    });
+    expect(nullConfigNetworkFail.allowed).toBe(false);
+
+    const nullConfigRateLimited = await verifyCommunityRecordActionQuote(newestWithoutCatalog, {
+      commerceConfig: null,
+      fetchQuote: async () => {
+        throw Object.assign(new Error("Too Many Requests"), { status: 429 });
+      },
+    });
+    expect(nullConfigRateLimited.allowed).toBe(false);
+
+    const nullConfigNotFound = await verifyCommunityRecordActionQuote(newestWithoutCatalog, {
+      commerceConfig: null,
+      fetchQuote: async () => {
+        throw Object.assign(new Error("Not Found"), { status: 404 });
+      },
+    });
+    expect(nullConfigNotFound.allowed).toBe(false);
+
+    // 명시적으로 free 운영 모드가 확인된 무료 리소스만 견적 없이 통과한다.
+    const confirmedFreeResult = await verifyCommunityRecordActionQuote(newestWithoutCatalog, {
+      commerceConfig: { operationMode: "free", defaultMarketPriceKrw: 0 },
+      fetchQuote: async () => {
+        throw new Error("should not be called");
+      },
+    });
+    expect(confirmedFreeResult).toEqual({ allowed: true });
+
+    // free 모드라도 명시 유료 리소스의 429 오류는 fail-closed 차단한다.
+    const freeModePaidRecordRateLimited = await verifyCommunityRecordActionQuote(
+      sampleRecord({ catalog: { priceKrw: 3900 }, isOwner: false }),
+      {
+        commerceConfig: { operationMode: "free", defaultMarketPriceKrw: 0 },
+        fetchQuote: async () => {
+          throw Object.assign(new Error("Too Many Requests"), { status: 429 });
+        },
+      },
+    );
+    expect(freeModePaidRecordRateLimited.allowed).toBe(false);
   });
 
   it("paginates starter catalog past 12 items and falls back on empty-DB search", async () => {

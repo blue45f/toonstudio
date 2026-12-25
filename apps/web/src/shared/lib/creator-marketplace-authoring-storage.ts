@@ -53,8 +53,8 @@ function readRawGuestDraft(): string | null {
 export function writeScopedAuthoringDraft<T>(
   normalized: T,
   ownerKey?: string,
-): void {
-  if (typeof window === "undefined") return;
+): boolean {
+  if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(
       authoringDraftStorageKey(ownerKey),
@@ -63,8 +63,10 @@ export function writeScopedAuthoringDraft<T>(
     window.dispatchEvent(
       new CustomEvent(CREATOR_MARKETPLACE_AUTHORING_EVENT, { detail: normalized }),
     );
+    return true;
   } catch {
     // Ignore browser quota/private-mode storage failures.
+    return false;
   }
 }
 
@@ -123,7 +125,7 @@ export function importGuestAuthoringDraftStorage<T>(
   if (!trimmed || trimmed === "guest") return null;
   const guestDraft = readScopedAuthoringDraft(normalize, "guest");
   if (!guestDraft) return null;
-  writeScopedAuthoringDraft(guestDraft, trimmed);
+  if (!writeScopedAuthoringDraft(guestDraft, trimmed)) return null;
   discardGuestAuthoringDraftStorage();
   return guestDraft;
 }

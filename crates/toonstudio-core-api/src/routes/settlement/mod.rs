@@ -24,6 +24,8 @@ pub(super) struct Settlements {
 struct Record {
     header: Header,
     previous: Option<String>,
+    #[serde(default)]
+    previous_reviewed_by: Option<String>,
     items: Vec<Line>,
 }
 
@@ -224,18 +226,27 @@ impl Record {
                 h.hold_reason = reason;
                 h.held_at = Some(now.clone());
                 self.previous = Some(h.status.clone());
+                self.previous_reviewed_by = h.reviewed_by.clone();
             }
             "release" => {
+                let restored_reviewer = self.previous_reviewed_by.take();
                 self.previous = None;
                 h.hold_reason.clear();
                 h.held_at = None;
+                let note = text(b["note"].as_str(), 500);
+                if !note.is_empty() {
+                    h.admin_note = note;
+                }
+                if next != "approved" || restored_reviewer.is_some() {
+                    h.reviewed_by = restored_reviewer;
+                }
             }
             _ => return Err(missing()),
         }
         if matches!(action, "approve" | "return" | "pay") {
             h.admin_note = text(b["note"].as_str(), 500)
         }
-        if !matches!(action, "request" | "cancel-request") {
+        if !matches!(action, "request" | "cancel-request" | "release") {
             h.reviewed_by = Some(actor.into())
         }
         h.status = next;
@@ -329,6 +340,7 @@ impl Settlements {
                 header,
                 items,
                 previous: None,
+                previous_reviewed_by: None,
             });
         }
         Ok(json!({"period":month,"created":created,"skipped":skipped,"generatedAt":iso(now)}))
@@ -498,4 +510,95 @@ pub(super) fn handle(
     );
     res.set_header("Cache-Control", "private, no-store, max-age=0");
     Ok(res)
+}
+
+#[cfg(test)]
+mod release_tests {
+    use super::*;
+
+    fn sample_record() -> Record {
+        let item: Line = serde_json::from_value(json!({
+            "id": "line-1",
+            "orderId": "ord-1",
+            "orderPublicId": "TSM_1",
+            "productId": "seller-1/pack-1",
+            "productName": "샘플 팩",
+            "resourceId": "res-1",
+            "buyerId": "buyer-1",
+            "grossAmountKrw": 10000,
+            "platformFeeKrw": 2000,
+            "netAmountKrw": 8000,
+            "approvedAt": "2026-01-10T00:00:00.000Z",
+        }))
+        .expect("line");
+        let items = vec![item];
+        let totals = Totals::new(&items);
+        Record {
+            header: Header {
+                id: "settle-1".into(),
+                seller_id: "seller-1".into(),
+                period: "2026-01".into(),
+                status: "pending".into(),
+                totals,
+                fee_rate_numerator: 20,
+                fee_rate_denominator: 100,
+                currency: "KRW".into(),
+                requested_at: None,
+                approved_at: None,
+                paid_at: None,
+                held_at: None,
+                hold_reason: String::new(),
+                payout_reference: String::new(),
+                admin_note: String::new(),
+                reviewed_by: None,
+                created_at: "2026-02-01T00:00:00.000Z".into(),
+                updated_at: "2026-02-01T00:00:00.000Z".into(),
+            },
+            previous: None,
+            previous_reviewed_by: None,
+            items,
+        }
+    }
+
+    #[test]
+    fn release_persists_note_and_distinguishes_fresh_pending_from_returned() {
+        // 1) Fresh pending -> hold -> release (no note): reviewed_by stays None (not misclassified as returned).
+        let mut r1 = sample_record();
+        r1.transition("admin-hold", "hold", json!({ "reason": "정산 검토" })).expect("hold");
+        assert_eq!(r1.header.status, "on_hold");
+        assert_eq!(r1.header.reviewed_by.as_deref(), Some("admin-hold"));
+        r1.transition("admin-rel", "release", json!({})).expect("release");
+        assert_eq!(r1.header.status, "pending");
+        assert_eq!(r1.header.reviewed_by, None);
+        assert_eq!(r1.header.admin_note, "");
+
+        // 2) Requested -> return -> hold -> release (no note): preserves original returner & note.
+        let mut r2 = sample_record();
+        r2.transition("seller-1", "request", json!({})).expect("req");
+        r2.transition("admin-ret", "return", json!({ "note": "계좌 보완 필요" })).expect("ret");
+        r2.transition("admin-hold", "hold", json!({ "reason": "이슈 확인" })).expect("hold");
+        r2.transition("admin-rel", "release", json!({})).expect("release");
+        assert_eq!(r2.header.status, "pending");
+        assert_eq!(r2.header.reviewed_by.as_deref(), Some("admin-ret"));
+        assert_eq!(r2.header.admin_note, "계좌 보완 필요");
+
+        // 3) Requested -> hold -> release (with non-empty note): persists note without setting reviewed_by.
+        let mut r3 = sample_record();
+        r3.transition("seller-1", "request", json!({})).expect("req");
+        r3.transition("admin-hold", "hold", json!({ "reason": "세무 확인" })).expect("hold");
+        r3.transition("admin-rel", "release", json!({ "note": "확인 완료, 진행 가능" })).expect("release");
+        assert_eq!(r3.header.status, "requested");
+        assert_eq!(r3.header.reviewed_by, None);
+        assert_eq!(r3.header.admin_note, "확인 완료, 진행 가능");
+
+        // 4) Approved -> hold -> release (with non-empty note): persists note and restores approver.
+        let mut r4 = sample_record();
+        r4.transition("seller-1", "request", json!({})).expect("req");
+        r4.transition("admin-app", "approve", json!({ "note": "승인 메모" })).expect("approve");
+        r4.transition("admin-hold", "hold", json!({ "reason": "은행 점검" })).expect("hold");
+        r4.transition("admin-rel", "release", json!({ "note": "점검 종료 해제" })).expect("release");
+        assert_eq!(r4.header.status, "approved");
+        assert_eq!(r4.header.reviewed_by.as_deref(), Some("admin-app"));
+        assert_eq!(r4.header.admin_note, "점검 종료 해제");
+    }
 }

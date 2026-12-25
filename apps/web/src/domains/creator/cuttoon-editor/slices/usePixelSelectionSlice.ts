@@ -301,8 +301,13 @@ export function usePixelSelectionSlice({
       setTool("select");
       if (inserted.length > 0) {
         setSelectedId(inserted[0]!.id);
-        const minY = Math.min(...inserted.map((el) => ("y" in el && typeof el.y === "number" ? el.y : 0)));
-        globalThis.requestAnimationFrame?.(() => {
+        let minY = Infinity;
+        for (const el of inserted) {
+          if (el.type === "draw") {
+            for (let i = 1; i < el.points.length; i += 2) if (Number.isFinite(el.points[i]) && el.points[i]! < minY) minY = el.points[i]!;
+          } else if ("y" in el && typeof el.y === "number" && Number.isFinite(el.y) && el.y < minY) minY = el.y;
+        }
+        if (Number.isFinite(minY)) globalThis.requestAnimationFrame?.(() => {
           const wrap = wrapRef.current;
           if (!wrap) return;
           const top = Math.max(0, minY * effScale - 24);

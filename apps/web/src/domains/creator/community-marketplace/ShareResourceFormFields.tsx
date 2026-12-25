@@ -18,6 +18,10 @@ import {
 import { STUDIO_MARKETPLACE_REDISTRIBUTION_NOTICE } from "../assets/marketplace-packages";
 import { StudioOwnedLifecycleBadge } from "../StudioCommunityMarketplaceLifecycle";
 import type { StudioCommunityShareCandidate } from "../workspace/community-marketplace";
+import {
+  resampleCodecGrainPicture,
+  resampleCodecTipPicture,
+} from "../workspace/community-marketplace-publish-manifest";
 import { sanitizeStudioReturnToPath } from "./paid-resource-gate";
 import {
   CONTROL,
@@ -356,7 +360,10 @@ export function ShareResourceFormFields({
         <button
           type="button"
           onClick={() => {
-            const draft = createMarketplaceAuthoringDraftFromStudioCandidate(selectedCandidate);
+            const draft = createMarketplaceAuthoringDraftFromStudioCandidate(selectedCandidate, {
+              resamplePicture: resampleCodecGrainPicture,
+              resampleTipPicture: resampleCodecTipPicture,
+            });
             stageCreatorMarketplaceAuthoringHandoff(draft);
             if (typeof window !== "undefined") {
               const returnTo = sanitizeStudioReturnToPath(`${window.location.pathname}${window.location.search}`);

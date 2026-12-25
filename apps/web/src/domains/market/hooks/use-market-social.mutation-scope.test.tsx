@@ -3,21 +3,27 @@
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { CreatorMarketplaceSocialPage, UpsertCreatorMarketplaceSocialReview } from "@/shared/lib/creator-marketplace-social-contract";
+import type {
+  CreateCreatorMarketplaceSocialComment,
+  CreatorMarketplaceSocialPage,
+  UpsertCreatorMarketplaceSocialReview,
+} from "@/shared/lib/creator-marketplace-social-contract";
 import { deferredReviewPhoto, photoResourceId, photoReviewFixture, reviewPhotoFixture } from "../test-fixtures/review-photos";
-import { resetMarketSocialStoresForTests, useMarketSocial } from "./use-market-social";
+import { resetMarketSocialStoresForTests, useMarketSocial, type MarketSocialLoadStatus } from "./use-market-social";
 
 const mocks = vi.hoisted(() => ({
   getPage: vi.fn<() => Promise<CreatorMarketplaceSocialPage>>(),
   upsertReview: vi.fn<(resourceId: string, input: UpsertCreatorMarketplaceSocialReview, signal?: AbortSignal) => Promise<CreatorMarketplaceSocialPage>>(),
+  deleteReview: vi.fn<(resourceId: string, signal?: AbortSignal) => Promise<CreatorMarketplaceSocialPage>>(),
+  createComment: vi.fn<(resourceId: string, input: CreateCreatorMarketplaceSocialComment, signal?: AbortSignal) => Promise<CreatorMarketplaceSocialPage>>(),
 }));
 
 vi.mock("@/platform/creator-marketplace-social-client", () => ({
   getCreatorMarketplaceSocialPage: mocks.getPage,
   upsertCreatorMarketplaceReview: mocks.upsertReview,
-  createCreatorMarketplaceComment: vi.fn(),
+  createCreatorMarketplaceComment: mocks.createComment,
   deleteCreatorMarketplaceComment: vi.fn(),
-  deleteCreatorMarketplaceReview: vi.fn(),
+  deleteCreatorMarketplaceReview: mocks.deleteReview,
   toggleCreatorMarketplaceCommentLike: vi.fn(),
   toggleCreatorMarketplaceReviewHelpful: vi.fn(),
 }));
@@ -83,7 +89,7 @@ describe("마켓 후기 저장의 계정별 진행 상태", () => {
     expect(mocks.getPage).toHaveBeenCalledTimes(3);
   });
 
-  it("후속 협상 GET 완료 전에도 이전 reviewPhotos·attachments·verifiedPurchase·curation 필드를 보존한다", async () => {
+  it("비리뷰 변경(댓글)은 후속 협상 GET 완료 전에도 이전 reviewPhotos·attachments·verifiedPurchase·curation 필드를 보존한다", async () => {
     const attachment = reviewPhotoFixture();
     const negotiatedPage: CreatorMarketplaceSocialPage = {
       ...socialPage("기존 협상 리뷰"),
@@ -101,30 +107,31 @@ describe("마켓 후기 저장의 계정별 진행 상태", () => {
     const followUpGet = deferredReviewPhoto<CreatorMarketplaceSocialPage>();
     mocks.getPage.mockResolvedValueOnce(negotiatedPage).mockReturnValueOnce(followUpGet.promise);
 
-    // 쓰기 응답은 구형 계약으로 reviewPhotos/attachments/verifiedPurchase/curation을 생략한다.
-    const rawMutationResponse: CreatorMarketplaceSocialPage = {
-      ...socialPage("수정한 리뷰"),
+    const rawCommentResponse: CreatorMarketplaceSocialPage = {
+      ...socialPage("기존 협상 리뷰"),
+      totalCommentCount: 1,
       reviewPhotos: undefined,
       reviews: [
         {
-          ...photoReviewFixture({ title: "수정한 리뷰" }),
+          ...photoReviewFixture({ title: "기존 협상 리뷰" }),
           attachments: undefined,
           verifiedPurchase: undefined,
           curation: undefined,
         },
       ],
     };
-    mocks.upsertReview.mockResolvedValueOnce(rawMutationResponse);
+    mocks.createComment.mockResolvedValueOnce(rawCommentResponse);
 
     const view = renderHook(() => useMarketSocial(photoResourceId, "buyer-A"));
     await waitFor(() => expect(view.result.current.status).toBe("ready"));
     expect(view.result.current.data?.reviewPhotos).toEqual({ enabled: true });
 
-    let savePromise = Promise.resolve();
-    act(() => { savePromise = view.result.current.saveReview(input); });
+    let commentPromise = Promise.resolve();
+    act(() => {
+      commentPromise = view.result.current.createComment({ content: "새 질문", parentId: null });
+    });
 
-    // 후속 GET이 아직 끝나지 않은 중간 상태에서도 협상 필드가 유지돼야 한다.
-    await waitFor(() => expect(view.result.current.data?.reviews[0]?.title).toBe("수정한 리뷰"));
+    await waitFor(() => expect(view.result.current.data?.totalCommentCount).toBe(1));
     expect(view.result.current.data?.reviewPhotos).toEqual({ enabled: true });
     expect(view.result.current.data?.viewer.canCurateReviews).toBe(true);
     expect(view.result.current.data?.reviews[0]?.attachments).toEqual([attachment]);
@@ -132,12 +139,120 @@ describe("마켓 후기 저장의 계정별 진행 상태", () => {
     expect(view.result.current.data?.reviews[0]?.curation).toEqual({ placement: "featured", revision: 2 });
 
     await act(async () => {
-      followUpGet.resolve({
-        ...negotiatedPage,
-        reviews: [{ ...negotiatedPage.reviews[0]!, title: "수정한 리뷰" }],
+      followUpGet.resolve({ ...negotiatedPage, totalCommentCount: 1 });
+      await commentPromise;
+    });
+    expect(view.result.current.pendingAction).toBeNull();
+  });
+
+  it("review:save와 review:delete에서 응답이 첨부·사진 필드를 생략해도 이전 사진 URL을 부활시키지 않는다", async () => {
+    const removedAttachment = reviewPhotoFixture();
+    const initialPage: CreatorMarketplaceSocialPage = {
+      ...socialPage("사진이 있던 리뷰"),
+      reviewPhotos: { enabled: true },
+      reviews: [
+        photoReviewFixture({
+          title: "사진이 있던 리뷰",
+          attachments: [removedAttachment],
+          verifiedPurchase: true,
+        }),
+      ],
+    };
+    const saveFollowUpGet = deferredReviewPhoto<CreatorMarketplaceSocialPage>();
+    const deleteFollowUpGet = deferredReviewPhoto<CreatorMarketplaceSocialPage>();
+    mocks.getPage
+      .mockResolvedValueOnce(initialPage)
+      .mockReturnValueOnce(saveFollowUpGet.promise)
+      .mockReturnValueOnce(deleteFollowUpGet.promise);
+
+    // 사진 삭제 저장 직후 구형/비협상 응답이 attachments·reviewPhotos를 생략한 상황
+    const strippedSaveResponse: CreatorMarketplaceSocialPage = {
+      ...socialPage("사진 제거한 리뷰"),
+      reviewPhotos: undefined,
+      reviews: [
+        {
+          ...photoReviewFixture({ title: "사진 제거한 리뷰" }),
+          attachments: undefined,
+        },
+      ],
+    };
+    mocks.upsertReview.mockResolvedValueOnce(strippedSaveResponse);
+
+    const view = renderHook(() => useMarketSocial(photoResourceId, "buyer-A"));
+    await waitFor(() => expect(view.result.current.status).toBe("ready"));
+    expect(view.result.current.data?.reviews[0]?.attachments).toEqual([removedAttachment]);
+
+    let savePromise = Promise.resolve();
+    act(() => { savePromise = view.result.current.saveReview(input); });
+
+    await waitFor(() => expect(view.result.current.data?.reviews[0]?.title).toBe("사진 제거한 리뷰"));
+    expect(view.result.current.data?.reviews[0]?.attachments).toBeUndefined();
+    expect(view.result.current.data?.reviewPhotos).toBeUndefined();
+
+    await act(async () => {
+      saveFollowUpGet.resolve({
+        ...initialPage,
+        reviews: [photoReviewFixture({ title: "사진 제거한 리뷰", attachments: [], verifiedPurchase: true })],
       });
       await savePromise;
     });
+    expect(view.result.current.data?.reviews[0]?.attachments).toEqual([]);
+
+    const strippedDeleteResponse: CreatorMarketplaceSocialPage = {
+      ...socialPage("삭제됨"),
+      reviews: [],
+      reviewPhotos: undefined,
+    };
+    mocks.deleteReview.mockResolvedValueOnce(strippedDeleteResponse);
+
+    let deletePromise = Promise.resolve();
+    act(() => { deletePromise = view.result.current.deleteReview(); });
+
+    await waitFor(() => expect(view.result.current.data?.reviews).toEqual([]));
+    expect(view.result.current.data?.reviewPhotos).toBeUndefined();
+
+    await act(async () => {
+      deleteFollowUpGet.resolve({ ...initialPage, reviews: [] });
+      await deletePromise;
+    });
     expect(view.result.current.pendingAction).toBeNull();
+  });
+
+  it("변경 뒤 백그라운드 재조회는 loading으로 깜빡이지 않고 재조회 실패에도 성공한 ready 상태를 error로 내리지 않는다", async () => {
+    const initialPage = socialPage("초기 리뷰");
+    const followUpGet = deferredReviewPhoto<CreatorMarketplaceSocialPage>();
+    mocks.getPage
+      .mockResolvedValueOnce(initialPage)
+      .mockReturnValueOnce(followUpGet.promise);
+    mocks.upsertReview.mockResolvedValueOnce(socialPage("저장 완료 리뷰"));
+
+    const observedAfterReady: MarketSocialLoadStatus[] = [];
+    let track = false;
+    const view = renderHook(() => {
+      const state = useMarketSocial(photoResourceId, "buyer-A");
+      if (track) observedAfterReady.push(state.status);
+      return state;
+    });
+
+    await waitFor(() => expect(view.result.current.status).toBe("ready"));
+    track = true;
+
+    let savePromise = Promise.resolve();
+    act(() => { savePromise = view.result.current.saveReview(input); });
+
+    await waitFor(() => expect(view.result.current.data?.reviews[0]?.title).toBe("저장 완료 리뷰"));
+    expect(view.result.current.status).toBe("ready");
+
+    await act(async () => {
+      followUpGet.reject(new Error("일시적 네트워크 오류"));
+      await savePromise;
+    });
+
+    expect(observedAfterReady).not.toContain("loading");
+    expect(observedAfterReady).not.toContain("error");
+    expect(view.result.current.status).toBe("ready");
+    expect(view.result.current.error).toBeNull();
+    expect(view.result.current.pendingAction).toBeNull();
+    expect(view.result.current.data?.reviews[0]?.title).toBe("저장 완료 리뷰");
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketplaceAuthoringWorkshop } from "./MarketplaceAuthoringWorkshop";
@@ -13,6 +13,7 @@ import {
   authoringDraftStorageKey,
   createCreatorMarketplaceAuthoringDraft,
   createCreatorMarketplaceDraftFromBrushStudio,
+  loadCreatorMarketplaceAuthoringDraft,
   saveCreatorMarketplaceAuthoringDraft,
   serializeCreatorMarketplaceAuthoringDraft,
 } from "@/shared/lib/creator-marketplace-authoring-workshop";
@@ -331,5 +332,45 @@ describe("MarketplaceAuthoringWorkshop", () => {
     expect(screen.queryByTestId("market-guest-workshop-import-banner")).toBeNull();
     expect(window.localStorage.getItem(authoringDraftStorageKey("guest"))).toBeNull();
     expect(window.localStorage.getItem(authoringDraftStorageKey("creator-owner-1"))).toContain("게스트 작업 중이던 G펜");
+  });
+
+  it("preserves a Studio handoff draft when session hydrates from guest to userId", () => {
+    saveCreatorMarketplaceAuthoringDraft(
+      { ...createCreatorMarketplaceAuthoringDraft("brush"), title: "이전 계정 초안" },
+      "creator-hydrated-1",
+    );
+    const handoffDraft = createCreatorMarketplaceDraftFromBrushStudio({
+      name: "스튜디오 4B 잉크",
+      enginePrograms: [
+        { id: "pencil", kind: "dry-media", grain: { scale: 0.4 } },
+        { id: "glow", kind: "glow", opacity: 0.35 },
+      ],
+    });
+    window.sessionStorage.setItem(
+      CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY,
+      serializeCreatorMarketplaceAuthoringDraft(handoffDraft),
+    );
+
+    render(<MarketplaceAuthoringWorkshop />);
+    expect((screen.getByTestId("market-authoring-title") as HTMLInputElement).value).toBe("스튜디오 4B 잉크");
+
+    act(() => {
+      persistSession({
+        user: { id: "creator-hydrated-1", name: "작가", email: "h@example.com", image: null, role: "user" },
+        token: null,
+      });
+    });
+
+    expect((screen.getByTestId("market-authoring-title") as HTMLInputElement).value).toBe("스튜디오 4B 잉크");
+    expect(loadCreatorMarketplaceAuthoringDraft("creator-hydrated-1")?.title).toBe("스튜디오 4B 잉크");
+    fireEvent.click(screen.getByRole("tab", { name: /엔진·구성/u }));
+    expect(within(screen.getByTestId("market-authoring-engine-list")).getAllByText("Studio 원본 보존")).toHaveLength(2);
+
+    // 이후 로그아웃 시에는 계정 간 격리를 유지해 로그인 계정의 초안을 게스트로 흘리지 않는다.
+    act(() => {
+      persistSession(null);
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /제작 원본/u }));
+    expect((screen.getByTestId("market-authoring-title") as HTMLInputElement).value).toBe("");
   });
 });

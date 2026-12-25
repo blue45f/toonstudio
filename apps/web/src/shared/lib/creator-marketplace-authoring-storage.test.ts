@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { writeScopedAuthoringDraft } from "./creator-marketplace-authoring-storage";
 
 import {
   CREATOR_MARKETPLACE_AUTHORING_STORAGE_KEY,
@@ -20,6 +22,7 @@ describe("creator-marketplace-authoring-storage", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     window.localStorage.clear();
     window.sessionStorage.clear();
   });
@@ -55,5 +58,31 @@ describe("creator-marketplace-authoring-storage", () => {
     saveCreatorMarketplaceAuthoringDraft(legacy, "guest");
     expect(discardGuestCreatorMarketplaceAuthoringDraft()).toBe(true);
     expect(hasGuestCreatorMarketplaceAuthoringDraft()).toBe(false);
+  });
+
+  it("preserves guest draft when setItem throws QuotaExceededError during import", () => {
+    const guestDraft = { ...createCreatorMarketplaceAuthoringDraft("brush"), title: "소중한 게스트 초안" };
+    expect(writeScopedAuthoringDraft(guestDraft, "guest")).toBe(true);
+
+    const originalSetItem = Storage.prototype.setItem;
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string,
+    ) {
+      if (key === authoringDraftStorageKey("user-quota")) {
+        throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
+      }
+      return originalSetItem.call(this, key, value);
+    });
+
+    expect(writeScopedAuthoringDraft(guestDraft, "user-quota")).toBe(false);
+    expect(importGuestCreatorMarketplaceAuthoringDraft("user-quota")).toBeNull();
+    expect(setItemSpy).toHaveBeenCalled();
+
+    // 게스트 초안은 삭제되지 않고 온전히 남아 있어야 한다.
+    expect(hasGuestCreatorMarketplaceAuthoringDraft()).toBe(true);
+    expect(loadCreatorMarketplaceAuthoringDraft("guest")?.title).toBe("소중한 게스트 초안");
+    expect(loadCreatorMarketplaceAuthoringDraft("user-quota")).toBeNull();
   });
 });

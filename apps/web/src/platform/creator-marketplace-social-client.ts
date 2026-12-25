@@ -15,6 +15,7 @@ import { CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE } from "@/shared/lib/creato
 import { CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE } from "@/shared/lib/creator-marketplace-review-curation-contract";
 
 const BASE = "/creator/marketplace/resources";
+const SOCIAL_NEGOTIATED_ACCEPT = `${CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json`;
 
 function resourceBase(resourceId: string): string {
   return `${BASE}/${encodeURIComponent(resourceId)}`;
@@ -24,6 +25,15 @@ function parsePage(value: unknown): CreatorMarketplaceSocialPage {
   return CreatorMarketplaceSocialPageSchema.parse(value);
 }
 
+function socialRequestOptions(signal?: AbortSignal) {
+  return {
+    signal,
+    headers: {
+      Accept: SOCIAL_NEGOTIATED_ACCEPT,
+    },
+  };
+}
+
 export async function getCreatorMarketplaceSocialPage(
   resourceId: string,
   signal?: AbortSignal,
@@ -31,12 +41,7 @@ export async function getCreatorMarketplaceSocialPage(
   try {
     return parsePage(await api.get<unknown>(
       `${resourceBase(resourceId)}/social`,
-      {
-        signal,
-        headers: {
-          Accept: `${CREATOR_MARKETPLACE_REVIEW_CURATION_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_REVIEW_PHOTO_MEDIA_TYPE}, ${CREATOR_MARKETPLACE_SOCIAL_PURCHASE_VERIFICATION_MEDIA_TYPE}, application/json`,
-        },
-      },
+      socialRequestOptions(signal),
     ));
   } catch (error) {
     throw await toApiError(error, "마켓 댓글과 리뷰를 불러오지 못했어요.");
@@ -53,7 +58,7 @@ export async function createCreatorMarketplaceComment(
     return parsePage(await api.post<unknown>(
       `${resourceBase(resourceId)}/comments`,
       body,
-      { signal },
+      socialRequestOptions(signal),
     ));
   } catch (error) {
     throw await toApiError(error, "댓글을 등록하지 못했어요.");
@@ -68,7 +73,7 @@ export async function deleteCreatorMarketplaceComment(
   try {
     return parsePage(await api.delete<unknown>(
       `${resourceBase(resourceId)}/comments/${encodeURIComponent(commentId)}`,
-      { signal },
+      socialRequestOptions(signal),
     ));
   } catch (error) {
     throw await toApiError(error, "댓글을 삭제하지 못했어요.");
@@ -84,7 +89,7 @@ export async function toggleCreatorMarketplaceCommentLike(
     return parsePage(await api.post<unknown>(
       `${resourceBase(resourceId)}/comments/${encodeURIComponent(commentId)}/like`,
       undefined,
-      { signal },
+      socialRequestOptions(signal),
     ));
   } catch (error) {
     throw await toApiError(error, "댓글 반응을 변경하지 못했어요.");
@@ -101,7 +106,7 @@ export async function upsertCreatorMarketplaceReview(
     return parsePage(await api.put<unknown>(
       `${resourceBase(resourceId)}/review`,
       body,
-      { signal },
+      socialRequestOptions(signal),
     ));
   } catch (error) {
     throw await toApiError(error, "리뷰를 저장하지 못했어요.");
@@ -115,7 +120,7 @@ export async function deleteCreatorMarketplaceReview(
   try {
     return parsePage(await api.delete<unknown>(
       `${resourceBase(resourceId)}/review`,
-      { signal },
+      socialRequestOptions(signal),
     ));
   } catch (error) {
     throw await toApiError(error, "리뷰를 삭제하지 못했어요.");
@@ -131,7 +136,7 @@ export async function toggleCreatorMarketplaceReviewHelpful(
     return parsePage(await api.post<unknown>(
       `${resourceBase(resourceId)}/reviews/${encodeURIComponent(reviewId)}/helpful`,
       undefined,
-      { signal },
+      socialRequestOptions(signal),
     ));
   } catch (error) {
     throw await toApiError(error, "리뷰 도움 반응을 변경하지 못했어요.");

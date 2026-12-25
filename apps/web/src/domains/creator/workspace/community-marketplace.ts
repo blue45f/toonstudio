@@ -459,6 +459,9 @@ export function projectCreatorMarketplaceRecordToStudioPack(
       releaseId: record.id,
       publisherId: record.publisher.id,
       packageId: record.packageId,
+      ...(record.attributionText?.trim()
+        ? { attributionText: record.attributionText.trim() }
+        : {}),
     }),
     runtimeDescriptor: Object.freeze({
       engines: Object.freeze([...record.compatibility.engines]),

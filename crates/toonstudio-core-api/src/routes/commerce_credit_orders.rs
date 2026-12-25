@@ -253,39 +253,88 @@ pub(super) fn cancel_commerce_order_with_provider(
     reason: String,
     state: &CommerceState,
 ) -> Result<HttpResponse, ApiError> {
-    let ent_key = existing.product_id.as_deref().unwrap_or(existing.title_id.as_str());
-    let active_credit = match core {
-        Some(c) => find_active_credit_entitlement(c, &existing.user_id, ent_key, &existing.title_id)?,
-        None => None,
-    };
-    let mut guard = state.inner.write()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    if existing.provider == "mock" {
+    // 외부 HTTP(Toss 조회·취소)는 state.inner 쓰기 잠금 바깥에서 수행해 전역 잠금 경합을 방지한다.
+    let verified_payment = if existing.provider == "mock" {
         config.commerce_payment.require_mock(config.is_production())?;
+        None
     } else if let Some(key) = existing.payment_key.as_deref() {
-        let core = core.ok_or_else(unavailable)?;
-        let mut verified_order = existing.clone();
-        if verified_order.provider_mode.is_none() {
-            let verified = verify_payment(&config.commerce_payment, core.outbound.as_ref(), config.is_production(), existing, key, Action::Query)?;
-            if verified.status == "CANCELED" {
-                let updated = apply_verified_payment(&mut guard, existing, verified)?;
-                guard.cancel_reasons.insert(existing.id.clone(), reason.clone());
-                restore_credit_entitlement(&mut guard, &updated.user_id, ent_key, active_credit);
-                let proj = ProjectedOrder { record: updated, extras: OrderProjectionExtras { cancel_reason: Some(reason), cancelable: Some(false), ..Default::default() } };
-                return Ok(no_store_json(200, &canceled_order_response_json(&proj)));
+        let core_ref = core.ok_or_else(unavailable)?;
+        let mut target = existing.clone();
+        if target.provider_mode.is_none() {
+            let queried = verify_payment(
+                &config.commerce_payment,
+                core_ref.outbound.as_ref(),
+                config.is_production(),
+                &target,
+                key,
+                Action::Query,
+            )?;
+            if queried.status == "CANCELED" {
+                Some(queried)
+            } else {
+                target.provider_mode = queried.provider_mode;
+                Some(verify_payment(
+                    &config.commerce_payment,
+                    core_ref.outbound.as_ref(),
+                    config.is_production(),
+                    &target,
+                    key,
+                    Action::Cancel,
+                )?)
             }
-            verified_order.provider_mode = verified.provider_mode;
+        } else {
+            Some(verify_payment(
+                &config.commerce_payment,
+                core_ref.outbound.as_ref(),
+                config.is_production(),
+                &target,
+                key,
+                Action::Cancel,
+            )?)
         }
-        let payment = verify_payment(&config.commerce_payment, core.outbound.as_ref(), config.is_production(), &verified_order, key, Action::Cancel)?;
-        apply_verified_payment(&mut guard, existing, payment)?;
     } else {
         return Err(unavailable());
+    };
+
+    // 잠금 순서 준수: membership_wallet 읽기는 commerce 쓰기 잠금 진입 전에 수행한다.
+    let ent_key_hint = existing.product_id.as_deref().unwrap_or(existing.title_id.as_str());
+    let active_credit = match core {
+        Some(c) => find_active_credit_entitlement(c, &existing.user_id, ent_key_hint, &existing.title_id)?,
+        None => None,
+    };
+
+    let mut guard = state.inner.write()
+        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+    // 쓰기 잠금 획득 후 최신 주문을 재조회해 TOCTOU 경쟁을 차단한다.
+    let current = guard.orders.get(&existing.id).cloned()
+        .ok_or_else(|| ApiError::not_found("주문을 찾을 수 없어요."))?;
+    let ent_key = current.product_id.as_deref().unwrap_or(current.title_id.as_str()).to_string();
+    if current.status == "CANCELED" {
+        let cancel_reason = guard.cancel_reasons.get(&current.id).cloned().or(Some(reason));
+        restore_credit_entitlement(&mut guard, &current.user_id, &ent_key, active_credit);
+        let proj = ProjectedOrder {
+            record: current,
+            extras: OrderProjectionExtras { cancel_reason, cancelable: Some(false), ..Default::default() },
+        };
+        return Ok(no_store_json(200, &canceled_order_response_json(&proj)));
+    }
+    if let Some(payment) = verified_payment {
+        let applied = apply_verified_payment(&mut guard, &current, payment)?;
+        if applied.status == "CANCELED" {
+            guard.cancel_reasons.insert(current.id.clone(), reason.clone());
+            restore_credit_entitlement(&mut guard, &applied.user_id, &ent_key, active_credit);
+            let proj = ProjectedOrder {
+                record: applied,
+                extras: OrderProjectionExtras { cancel_reason: Some(reason), cancelable: Some(false), ..Default::default() },
+            };
+            return Ok(no_store_json(200, &canceled_order_response_json(&proj)));
+        }
     }
     let now_iso = format_iso8601_utc(unix_timestamp_ms());
-    let updated = cancel_order_and_reconcile_entitlement(&mut guard, &existing.id, &now_iso)
+    let updated = cancel_order_and_reconcile_entitlement(&mut guard, &current.id, &now_iso)
         .ok_or_else(|| ApiError::not_found("주문을 찾을 수 없어요."))?;
-    guard.cancel_reasons.insert(existing.id.clone(), reason.clone());
-    restore_credit_entitlement(&mut guard, &updated.user_id, ent_key, active_credit);
+    guard.cancel_reasons.insert(current.id.clone(), reason.clone());
+    restore_credit_entitlement(&mut guard, &updated.user_id, &ent_key, active_credit);
     let proj = ProjectedOrder {
         record: updated,
         extras: OrderProjectionExtras { cancel_reason: Some(reason), cancelable: Some(false), ..Default::default() },

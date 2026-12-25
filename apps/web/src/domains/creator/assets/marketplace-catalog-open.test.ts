@@ -126,4 +126,98 @@ describe("market catalog opening", () => {
     await expect(confirmStudioMarketplacePackSync(synchronize, guard, onSuccess, onFailure)).rejects.toBe(stale);
     expect(synchronize).not.toHaveBeenCalled(); expect(onSuccess).not.toHaveBeenCalled(); expect(onFailure).not.toHaveBeenCalled();
   });
+  it("P2-8: 설치된 CC-BY-4.0 3D 팩 재열기 시 marketplaceSource/metadata의 커스텀 attributionText를 publisherName보다 우선 보존한다", async () => {
+    const runtimeRef = "market-procedural/scene/apartment-reading";
+    mocks.resolve.mockReturnValue({
+      status: "supported",
+      target: { kind: "bg3d-procedural-catalog", runtimeRef },
+    });
+    const prepared = createDefaultStudioBg3dSceneDocument();
+    mocks.prepareProcedural.mockReturnValue(prepared);
+
+    const customPack = {
+      metadata: {
+        name: "학교 복도 3D",
+        version: "1.4.0",
+        creator: { id: "pub-1", name: "배급자닉네임", verified: false },
+        license: { id: "cc-by-4.0", label: "CC BY 4.0" },
+      },
+      marketplaceSource: {
+        schema: "creator-marketplace-resource-v1",
+        releaseId: "rel-3d-ccby",
+        publisherId: "pub-1",
+        packageId: "community/3d-preset/school-hall",
+        attributionText: "3D 공방 하나 (https://example.org/hana)",
+      },
+    } as unknown as StudioCreatorPackDefinition;
+
+    const ports = actions();
+    const result = await openStudioMarketplaceCatalog(customPack, ports);
+    expect(result.status).toBe("opened");
+    expect(mocks.prepareProcedural).toHaveBeenCalledWith(
+      runtimeRef,
+      expect.objectContaining({
+        provenance: expect.objectContaining({
+          license: "cc-by-4.0",
+          attributionText: "3D 공방 하나 (https://example.org/hana)",
+          publisherName: "배급자닉네임",
+        }),
+      }),
+    );
+
+    // marketplaceSource.attributionText가 없으면 metadata.license.attributionText를, 그것도 없으면 publisherName을 폴백한다.
+    vi.resetAllMocks();
+    mocks.resolve.mockReturnValue({
+      status: "supported",
+      target: { kind: "bg3d-procedural-catalog", runtimeRef },
+    });
+    mocks.prepareProcedural.mockReturnValue(prepared);
+    const licenseMetaPack = {
+      ...customPack,
+      metadata: {
+        ...customPack.metadata,
+        license: { ...customPack.metadata.license, attributionText: "라이선스 메타 출처" },
+      },
+      marketplaceSource: {
+        schema: "creator-marketplace-resource-v1",
+        releaseId: "rel-3d-ccby",
+        publisherId: "pub-1",
+        packageId: "community/3d-preset/school-hall",
+      },
+    } as unknown as StudioCreatorPackDefinition;
+    await openStudioMarketplaceCatalog(licenseMetaPack, actions());
+    expect(mocks.prepareProcedural).toHaveBeenCalledWith(
+      runtimeRef,
+      expect.objectContaining({
+        provenance: expect.objectContaining({
+          attributionText: "라이선스 메타 출처",
+        }),
+      }),
+    );
+
+    vi.resetAllMocks();
+    mocks.resolve.mockReturnValue({
+      status: "supported",
+      target: { kind: "bg3d-procedural-catalog", runtimeRef },
+    });
+    mocks.prepareProcedural.mockReturnValue(prepared);
+    const fallbackPack = {
+      ...customPack,
+      marketplaceSource: {
+        schema: "creator-marketplace-resource-v1",
+        releaseId: "rel-3d-ccby",
+        publisherId: "pub-1",
+        packageId: "community/3d-preset/school-hall",
+      },
+    } as unknown as StudioCreatorPackDefinition;
+    await openStudioMarketplaceCatalog(fallbackPack, actions());
+    expect(mocks.prepareProcedural).toHaveBeenCalledWith(
+      runtimeRef,
+      expect.objectContaining({
+        provenance: expect.objectContaining({
+          attributionText: "배급자닉네임",
+        }),
+      }),
+    );
+  });
 });

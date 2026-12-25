@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { decodeStudioBrushPicture } from "../brush/studio-brush-picture-codec";
+import { encodeStudioBrushPicture } from "../brush/studio-brush-picture-encoder";
+import { normalizeStudioBrushTipPicture } from "../brush/studio-brush-tip-picture";
 import { DEFAULT_STUDIO_BRUSH_SNAPSHOT, listBrushes } from "../brush/studio-brush-library";
 import { listPalettes } from "../color/palette-library";
 import {
@@ -17,10 +20,19 @@ import {
   projectCreatorMarketplaceRecordToStudioPack,
   sanitizeStudioPublishTags,
 } from "../workspace/community-marketplace";
-import type {
-  CreatorMarketplaceJsonValue,
-  CreatorMarketplaceResourceRecord,
+import {
+  resampleCodecGrainPicture,
+  resampleCodecTipPicture,
+} from "../workspace/community-marketplace-publish-manifest";
+import {
+  CreatorMarketplacePortablePayloadSchema,
+  type CreatorMarketplaceJsonValue,
+  type CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
+import {
+  createMarketplaceAuthoringDraftFromStudioCandidate,
+  type MarketplacePortableBrushSanitizeReport,
+} from "@/shared/lib/creator-marketplace-studio-draft-handoff";
 
 function memoryStorage(): StudioCreatorPackStorage {
   const map = new Map<string, string>();
@@ -161,5 +173,100 @@ describe("Studio brush grain URI-scheme & palette round-trip", () => {
     if (projected.status !== "installable") throw new Error("installable expected");
     expect(installStudioCreatorPack(projected.pack, storage).status).toBe("installed");
     expect(listPalettes(storage)[0]?.colors).toEqual(["#112233", "#aabbcc"]);
+  });
+
+  it("900자를 초과하는 DCT alphaPicture 펜촉을 코덱으로 축소해 decodeStudioBrushPicture로 복호화 가능한 900자 이하 게시·워크숍 초안을 만든다", async () => {
+    const size = 128;
+    const gray = new Uint8Array(size * size);
+    for (let y = 0; y < size; y += 1) {
+      for (let x = 0; x < size; x += 1) {
+        const pattern = ((x * 37 + y * 59 + (x ^ y) * 17) & 127);
+        gray[y * size + x] = 128 + pattern;
+      }
+    }
+    const largeDctTip = encodeStudioBrushPicture(size, size, gray, 2_400);
+    expect(largeDctTip.data.length).toBeGreaterThan(900);
+
+    const largeDctGrain = encodeStudioBrushPicture(size, size, gray, 2_400);
+    expect(largeDctGrain.data.length).toBeGreaterThan(900);
+
+    const brushSnapshot = {
+      ...DEFAULT_STUDIO_BRUSH_SNAPSHOT,
+      brushId: "ink-particle",
+      brushDynamics: {
+        ...DEFAULT_STUDIO_BRUSH_SNAPSHOT.brushDynamics,
+        tip: {
+          ...DEFAULT_STUDIO_BRUSH_SNAPSHOT.brushDynamics.tip,
+          alphaPicture: { size, data: largeDctTip.data },
+        },
+        grain: {
+          ...DEFAULT_STUDIO_BRUSH_SNAPSHOT.brushDynamics.grain,
+          amount: 0.6,
+          scale: 18,
+          tile: { kind: "picture" as const, width: size, height: size, data: largeDctGrain.data },
+        },
+      },
+    };
+    const candidate = {
+      id: "local-dct-tip-brush",
+      kind: "brush" as const,
+      name: "고해상도 DCT 펜촉 브러시",
+      definition: {
+        snapshot: brushSnapshot as unknown as CreatorMarketplaceJsonValue,
+      },
+    };
+
+    let report: MarketplacePortableBrushSanitizeReport | null = null;
+    const manifest = await createStudioCommunityPublishManifest(candidate, {
+      resourceVersion: "1.0.0",
+      license: "toonstudio-standard",
+      containsAi: false,
+      creatorOwnsRights: true,
+      recognizableMarketplaceDerivative: false,
+      onBrushSanitizeReport: (next) => { report = next; },
+    });
+
+    expect(report).toMatchObject({
+      downsampled: true,
+      dropped: false,
+    });
+    expect(report!.downsampledFields).toContain("brushDynamics.tip.alphaPicture");
+    expect(report!.downsampledFields).toContain("brushDynamics.grain.tile");
+
+    const entry = manifest.entries[0]!;
+    expect(entry.delivery.mode).toBe("portable-json");
+    if (entry.delivery.mode !== "portable-json") return;
+    expect(CreatorMarketplacePortablePayloadSchema.safeParse(entry.delivery.payload).success).toBe(true);
+
+    const publishedSnapshot = entry.delivery.payload.definition.snapshot as Record<string, unknown>;
+    const publishedDynamics = publishedSnapshot.brushDynamics as Record<string, Record<string, unknown>>;
+    const publishedAlpha = publishedDynamics.tip.alphaPicture as { size: number; data: string };
+    expect(publishedAlpha.data.length).toBeLessThanOrEqual(900);
+    expect(publishedAlpha.size).toBeLessThanOrEqual(24);
+    expect(normalizeStudioBrushTipPicture(publishedAlpha)).toEqual(publishedAlpha);
+
+    const decodedTexels = decodeStudioBrushPicture({
+      width: publishedAlpha.size,
+      height: publishedAlpha.size,
+      data: publishedAlpha.data,
+    });
+    expect(decodedTexels).toHaveLength(publishedAlpha.size * publishedAlpha.size);
+    const meanTone = decodedTexels.reduce((sum, value) => sum + value, 0) / decodedTexels.length;
+    expect(meanTone).toBeGreaterThan(140);
+    expect(meanTone).toBeLessThan(245);
+
+    const workshopDraft = createMarketplaceAuthoringDraftFromStudioCandidate(candidate, {
+      resamplePicture: resampleCodecGrainPicture,
+      resampleTipPicture: resampleCodecTipPicture,
+    });
+    const workshopSnapshot = workshopDraft.brush.originalSnapshot as Record<string, unknown>;
+    const workshopDynamics = workshopSnapshot.brushDynamics as Record<string, Record<string, unknown>>;
+    const workshopAlpha = workshopDynamics.tip.alphaPicture as { size: number; data: string };
+    expect(workshopAlpha.data.length).toBeLessThanOrEqual(900);
+    expect(decodeStudioBrushPicture({
+      width: workshopAlpha.size,
+      height: workshopAlpha.size,
+      data: workshopAlpha.data,
+    })).toHaveLength(workshopAlpha.size * workshopAlpha.size);
   });
 });

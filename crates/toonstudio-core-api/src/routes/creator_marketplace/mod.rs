@@ -608,14 +608,16 @@ pub(in crate::routes) fn handle(
         (HttpMethod::Delete, ["resources", _, "comments", _]) => {
             let id = require_uuid_param(orig[1], "id")?;
             let cid = require_uuid_param(orig[3], "commentId")?;
-            social_and_curation::handle_delete_comment(state, ledger, runtime, ctx, &id, &cid)
+            social_and_curation::handle_delete_comment(state, ledger, runtime, req, ctx, &id, &cid)
                 .map(Some)
         }
         (HttpMethod::Post, ["resources", _, "comments", _, "like"]) => {
             let id = require_uuid_param(orig[1], "id")?;
             let cid = require_uuid_param(orig[3], "commentId")?;
-            social_and_curation::handle_toggle_comment_like(state, ledger, runtime, ctx, &id, &cid)
-                .map(Some)
+            social_and_curation::handle_toggle_comment_like(
+                state, ledger, runtime, req, ctx, &id, &cid,
+            )
+            .map(Some)
         }
         (HttpMethod::Put, ["resources", _, "review"]) => {
             let id = require_uuid_param(orig[1], "id")?;
@@ -624,13 +626,14 @@ pub(in crate::routes) fn handle(
         }
         (HttpMethod::Delete, ["resources", _, "review"]) => {
             let id = require_uuid_param(orig[1], "id")?;
-            social_and_curation::handle_delete_review(state, ledger, runtime, ctx, &id).map(Some)
+            social_and_curation::handle_delete_review(state, ledger, runtime, req, ctx, &id)
+                .map(Some)
         }
         (HttpMethod::Post, ["resources", _, "reviews", _, "helpful"]) => {
             let id = require_uuid_param(orig[1], "id")?;
             let rid = require_uuid_param(orig[3], "reviewId")?;
             social_and_curation::handle_toggle_review_helpful(
-                state, ledger, runtime, ctx, &id, &rid,
+                state, ledger, runtime, req, ctx, &id, &rid,
             )
             .map(Some)
         }

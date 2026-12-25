@@ -35,6 +35,11 @@ export interface PortableGrayscaleResampleOptions {
   readonly targetSizes?: readonly number[];
 }
 
+export interface MarketplaceAuthoringDraftHandoffOptions {
+  readonly resamplePicture?: MarketplacePortableBrushSanitizeOptions["resamplePicture"];
+  readonly resampleTipPicture?: MarketplacePortableBrushSanitizeOptions["resampleTipPicture"];
+}
+
 export interface MarketplacePortableBrushSanitizeOptions {
   readonly mode?: MarketplacePortableBrushSanitizeMode;
   readonly onReport?: (report: MarketplacePortableBrushSanitizeReport) => void;
@@ -362,16 +367,10 @@ function sanitizeTipRecord(
     const size = typeof next.alphaPicture.size === "number" && Number.isSafeInteger(next.alphaPicture.size)
       ? next.alphaPicture.size
       : 0;
-    const resampledTip = (size >= 8 && options.resampleTipPicture
+    // StudioBrushTipPicture는 DCT 이진 포맷(decodeStudioBrushPicture)이므로 PNG 폴백에 넘기지 않는다.
+    const resampledTip = size >= 1 && options.resampleTipPicture
       ? options.resampleTipPicture({ size, data: next.alphaPicture.data }, PORTABLE_TIP_BASE64_MAX_CHARS)
-      : null)
-      ?? (() => {
-        const png = resamplePortableGrayscalePngBase64(next.alphaPicture.data as string, {
-          maxChars: PORTABLE_TIP_BASE64_MAX_CHARS,
-          ...(size >= 8 ? { sourceWidth: size, sourceHeight: size } : {}),
-        });
-        return png ? { size: png.width, data: png.data } : null;
-      })();
+      : null;
     if (resampledTip && resampledTip.data.length <= PORTABLE_TIP_BASE64_MAX_CHARS) {
       next.alphaPicture = { size: resampledTip.size, data: resampledTip.data };
       report.downsampledFields.push(`${fieldPath}.alphaPicture`);
@@ -410,13 +409,10 @@ function sanitizeGrainRecord(
     ) {
       const width = typeof tile.width === "number" && Number.isSafeInteger(tile.width) ? tile.width : 0;
       const height = typeof tile.height === "number" && Number.isSafeInteger(tile.height) ? tile.height : 0;
-      const resampled = (width >= 1 && height >= 1 && options.resamplePicture
+      // StudioBrushPicture 질감 타일도 DCT 이진 포맷이므로 전용 코덱 콜백으로만 축소한다.
+      const resampled = width >= 1 && height >= 1 && options.resamplePicture
         ? options.resamplePicture({ width, height, data: tile.data }, PORTABLE_TIP_BASE64_MAX_CHARS)
-        : null)
-        ?? resamplePortableGrayscalePngBase64(tile.data, {
-          maxChars: PORTABLE_TIP_BASE64_MAX_CHARS,
-          ...(width >= 8 && height >= 8 ? { sourceWidth: width, sourceHeight: height } : {}),
-        });
+        : null;
       if (resampled && resampled.data.length <= PORTABLE_TIP_BASE64_MAX_CHARS) {
         nextGrain.tile = {
           kind: "picture",
@@ -520,12 +516,17 @@ export function sanitizeBrushSnapshotForMarketplacePortable(
 
 export function createMarketplaceAuthoringDraftFromStudioCandidate(
   candidate: StudioMarketplaceDraftCandidate,
+  options?: MarketplaceAuthoringDraftHandoffOptions,
 ): CreatorMarketplaceAuthoringDraft {
   if (candidate.kind === "brush") {
     const rawSnapshot = isRecord(candidate.definition.snapshot)
       ? candidate.definition.snapshot
       : candidate.definition;
-    const sanitized = sanitizeBrushSnapshotForMarketplacePortable(rawSnapshot, { mode: "workshop" });
+    const sanitized = sanitizeBrushSnapshotForMarketplacePortable(rawSnapshot, {
+      mode: "workshop",
+      resamplePicture: options?.resamplePicture,
+      resampleTipPicture: options?.resampleTipPicture,
+    });
     const resolvedName = nonEmptyText(candidate.name)
       || nonEmptyText(sanitized.sourcePresetName)
       || nonEmptyText(sanitized.brushId)
@@ -626,6 +627,7 @@ function stripKnownRuntimeRefPrefix(raw: string): string {
 export function createMarketplaceAuthoringDraftFromPublishedRecord(
   record: CreatorMarketplaceResourceRecord,
   nextVersion?: string,
+  options?: MarketplaceAuthoringDraftHandoffOptions,
 ): CreatorMarketplaceAuthoringDraft {
   const authoringKind = RESOURCE_KIND_TO_AUTHORING_KIND[record.kind];
   const resolvedNextVersion =
@@ -651,6 +653,8 @@ export function createMarketplaceAuthoringDraftFromPublishedRecord(
       const rawSnapshot = isRecord(definition.snapshot) ? definition.snapshot : definition;
       const sanitized = sanitizeBrushSnapshotForMarketplacePortable(rawSnapshot, {
         mode: "workshop",
+        resamplePicture: options?.resamplePicture,
+        resampleTipPicture: options?.resampleTipPicture,
       });
       base = createCreatorMarketplaceDraftFromBrushStudio({
         ...sanitized,

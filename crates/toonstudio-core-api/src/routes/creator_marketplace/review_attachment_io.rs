@@ -8,10 +8,9 @@ use serde_json::{json, Value};
 use super::image_sanitizer::{parse_strict_multipart_file, validate_and_sanitize_image};
 use super::resources_catalog::resolve_public_visible_resource;
 use super::review_attachment_storage::{
-    assert_off_wal_storage_ready, cleanup_retired_attachments, finalize_deleted_attachments,
-    has_durable_storage, has_other_private_object_ref, ledger_user_draft_bytes,
-    load_attachment_bytes, persist_attachment_bytes, sweep_expired_drafts_in_ledger,
-    RetiredAttachment,
+    assert_off_wal_storage_ready, cleanup_retired_attachments, has_durable_storage,
+    has_other_private_object_ref, ledger_user_draft_bytes, load_attachment_bytes,
+    persist_attachment_bytes, sweep_expired_drafts_in_ledger, RetiredAttachment,
 };
 use super::review_attachments::{
     att_not_found, public_attachment_dto, require_photos_enabled, same_storage_ref,
@@ -315,14 +314,12 @@ pub fn handle_upload_content(
                 revert_uploading_state(state, ledger, attachment_id, &sanitized.digest);
             }
             if let Some(rollback) = persisted_for_rollback {
-                cleanup_retired_attachments(state, runtime, &[rollback]);
+                cleanup_retired_attachments(state, ledger, runtime, &[rollback]);
             }
             return Err(err);
         }
     };
-    cleanup_retired_attachments(state, runtime, &post_commit_cleanup);
-    let cleaned_ids: Vec<String> = post_commit_cleanup.iter().map(|r| r.id.clone()).collect();
-    finalize_deleted_attachments(state, ledger, &cleaned_ids);
+    cleanup_retired_attachments(state, ledger, runtime, &post_commit_cleanup);
     Ok(private_no_store_json(200, &val))
 }
 

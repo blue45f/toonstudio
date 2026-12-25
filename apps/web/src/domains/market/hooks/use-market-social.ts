@@ -149,16 +149,24 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
 
+interface LoadStoreOptions {
+  readonly background?: boolean;
+}
+
 async function loadStore(
   store: MarketSocialStore,
   force = false,
+  options?: LoadStoreOptions,
 ): Promise<void> {
+  const background = options?.background === true;
   if (store.request && !force) return store.request;
   if (force) store.controller?.abort();
 
   const controller = new AbortController();
   store.controller = controller;
-  publish(store, { status: "loading", error: null });
+  if (!background) {
+    publish(store, { status: "loading", error: null });
+  }
 
   const request = getCreatorMarketplaceSocialPage(
     store.resourceId,
@@ -170,6 +178,7 @@ async function loadStore(
     })
     .catch((error: unknown) => {
       if (controller.signal.aborted) return;
+      if (background && store.snapshot.status === "ready") return;
       publish(store, {
         status: "error",
         error: errorMessage(
@@ -280,8 +289,16 @@ function subscribe(store: MarketSocialStore, listener: () => void): () => void {
 export function mergeNegotiatedSocialFields(
   previous: CreatorMarketplaceSocialPage | null,
   next: CreatorMarketplaceSocialPage,
+  action?: string,
 ): CreatorMarketplaceSocialPage {
-  if (!previous || previous.resourceId !== next.resourceId) return next;
+  if (
+    !previous
+    || previous.resourceId !== next.resourceId
+    || action === "review:save"
+    || action === "review:delete"
+  ) {
+    return next;
+  }
   const previousReviews = new Map(previous.reviews.map((review) => [review.id, review]));
   const reviews = next.reviews.map((review) => {
     const prior = previousReviews.get(review.id);
@@ -328,11 +345,11 @@ async function mutateStore(
   try {
     const data = await mutation(controller.signal);
     if (controller.signal.aborted) return;
-    const merged = mergeNegotiatedSocialFields(store.snapshot.data, data);
+    const merged = mergeNegotiatedSocialFields(store.snapshot.data, data, action);
     publish(store, { status: "ready", data: merged, error: null });
     announceChange(store, merged);
-    // 쓰기 응답은 구형 계약을 유지하므로 협상된 GET으로 구매 인증과 사진을 다시 확인한다.
-    await loadStore(store, true);
+    // 쓰기 응답이 구형 계약이어도 로딩 깜빡임이나 오류 강등 없이 백그라운드 GET으로 동기화한다.
+    await loadStore(store, true, { background: true });
   } catch (error) {
     if (controller.signal.aborted) return;
     publish(store, {

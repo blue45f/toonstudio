@@ -279,7 +279,7 @@ pub(super) fn sweep_expired_drafts_in_ledger(
             && att.expires_at_ms <= now_ms
             && matches!(att.state.as_str(), "reserved" | "uploading" | "ready")
         {
-            att.state = "deleted".into();
+            att.state = "deleting".into();
             att.updated_at_ms = now_ms;
             expired.push((att.id.clone(), att.storage_ref.take()));
         }
@@ -297,7 +297,7 @@ pub(super) fn sweep_expired_drafts_in_ledger(
         .collect()
 }
 
-pub(super) fn finalize_deleted_attachments(
+fn finalize_deleted_attachments(
     state: &CoreState,
     ledger: &std::sync::Mutex<CreatorMarketplaceLedger>,
     ids: &[String],
@@ -334,6 +334,7 @@ pub(super) fn finalize_deleted_attachments(
 
 pub(super) fn cleanup_retired_attachments(
     state: &CoreState,
+    ledger: &std::sync::Mutex<CreatorMarketplaceLedger>,
     runtime: &CreatorMarketplaceAttachmentRuntime,
     retired: &[RetiredAttachment],
 ) {
@@ -350,7 +351,7 @@ pub(super) fn cleanup_retired_attachments(
                             Err(_) => false,
                         }
                     } else {
-                        true
+                        false
                     }
                 } else {
                     true
@@ -362,7 +363,7 @@ pub(super) fn cleanup_retired_attachments(
                 if let Some(backend) = CaptureStorageBackend::from_env() {
                     backend.delete_object(state, reference).is_ok()
                 } else {
-                    true
+                    false
                 }
             }
             _ => true,
@@ -371,5 +372,5 @@ pub(super) fn cleanup_retired_attachments(
             cleaned_ids.push(item.id.clone());
         }
     }
-    finalize_deleted_attachments(state, &state.creator_marketplace, &cleaned_ids);
+    finalize_deleted_attachments(state, ledger, &cleaned_ids);
 }

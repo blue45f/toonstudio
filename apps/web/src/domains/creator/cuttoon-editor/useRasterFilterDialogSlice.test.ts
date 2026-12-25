@@ -11,6 +11,9 @@ import {
 } from "./slices/useRasterFilterDialogSlice";
 
 const mockFilterGetById = vi.fn();
+const mockPrepareAndRender = vi.fn<(...args: unknown[]) => Promise<unknown>>();
+const mockIsPlanCurrent = vi.fn<(...args: unknown[]) => boolean>(() => true);
+const mockMaterialize = vi.fn<(...args: unknown[]) => unknown>();
 
 vi.mock("../filter/studio-filter-library-sqlite-repository", () => ({
   openProductFilterLibraryRepository: async () => ({
@@ -22,8 +25,24 @@ vi.mock("../studio-page-lazy-ui", () => ({
   preloadStudioFilterDialog: vi.fn(),
 }));
 
+vi.mock("../render/studio-raster-edit-preparation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../render/studio-raster-edit-preparation")>();
+  return {
+    ...actual,
+    prepareAndRenderStudioEditableRasterCopy: (...args: unknown[]) => mockPrepareAndRender(...args),
+    isStudioEditableRasterCopyPlanCurrent: (...args: unknown[]) => mockIsPlanCurrent(...args),
+    materializeStudioEditableRasterCopy: (...args: unknown[]) => mockMaterialize(...args),
+  };
+});
+
 function buildDeps(overrides: {
   selected?: unknown;
+  elements?: unknown[];
+  activeElementsRef?: { current: unknown[] };
+  pagesHistoryRef?: { current: unknown[][] };
+  pagesHiRef?: { current: number };
+  localHiddenElementIds?: Set<string>;
+  localHiddenElementIdsRef?: { current: Set<string> };
   studioFilterPreparationBusy?: boolean;
   timelinePlaying?: boolean;
   prepareStudioDocumentReplacement?: () => boolean;
@@ -35,6 +54,10 @@ function buildDeps(overrides: {
   const openSelectedLayerAdjustments = vi.fn();
   const setStudioFilterSession = vi.fn();
   const setStudioFilterPreview = vi.fn();
+  const initialElements = overrides.elements ?? [];
+  const activeElementsRef = overrides.activeElementsRef ?? { current: initialElements };
+  const localHidden = overrides.localHiddenElementIds ?? new Set<string>();
+  const localHiddenRef = overrides.localHiddenElementIdsRef ?? { current: localHidden };
 
   const deps = {
     editorNavigationCrdtSlice: {
@@ -46,20 +69,22 @@ function buildDeps(overrides: {
       collaborationDocumentLocked: false,
       collaborationAccessRef: { current: { locked: false } },
       sharedDocumentRef: { current: null },
-      captureStudioMutationTicket: vi.fn(),
+      captureStudioMutationTicket: vi.fn(() => ({ id: "ticket-1" })),
       canApplyStudioMutation: vi.fn(() => true),
-      pagesHistoryRef: { current: [] },
-      pagesHiRef: { current: 0 },
+      pagesHistoryRef: overrides.pagesHistoryRef ?? { current: [] },
+      pagesHiRef: overrides.pagesHiRef ?? { current: 0 },
       pages: [],
       currentPageIdRef: { current: "page-1" },
       masterRenderElsRef: { current: [] },
       masterEditModeRef: { current: false },
-      activePage: { id: "page-1", elements: [], canvasH: 1080 },
+      activePage: { id: "page-1", elements: initialElements, canvasH: 1080 },
       activeSurfaceReviewLocked: false,
       collaborationLockMessage: () => "잠김",
     },
     artboardMacroSlice: {
-      elements: [],
+      elements: initialElements,
+      activeElementsRef,
+      activeGroupsRef: { current: [] },
       canvasW: 720,
       groups: [],
       webtoonTheme: "light",
@@ -94,8 +119,8 @@ function buildDeps(overrides: {
       studioFilterApplyBusyRef: { current: false },
       setTutorialHubOpen: vi.fn(),
       announceDrawingShortcut,
-      localHiddenElementIds: new Set<string>(),
-      localHiddenElementIdsRef: { current: new Set<string>() },
+      localHiddenElementIds: localHidden,
+      localHiddenElementIdsRef: localHiddenRef,
     },
     brushSymmetrySlice: {
       openBrushCatalogFromHelp: vi.fn(),
@@ -198,6 +223,20 @@ function filterPack(): StudioCreatorPackDefinition {
 describe("useRasterFilterDialogSlice forwardSlots.openStudioFilter", () => {
   beforeEach(() => {
     mockFilterGetById.mockReset();
+    mockPrepareAndRender.mockReset();
+    mockIsPlanCurrent.mockReset();
+    mockIsPlanCurrent.mockReturnValue(true);
+    mockMaterialize.mockReset();
+    mockMaterialize.mockReturnValue({
+      id: "raster-copy-1",
+      type: "image",
+      src: "data:image/png;base64,AA==",
+      x: 0,
+      y: 0,
+      width: 720,
+      height: 1080,
+      rotation: 0,
+    });
   });
 
   it("preserves boolean false through forwardSlots.openStudioFilter and prevents false applied status", async () => {
@@ -289,6 +328,143 @@ describe("useRasterFilterDialogSlice forwardSlots.openStudioFilter", () => {
         target: "image",
         elementId: "img-2",
         kind: "duotone",
+      }),
+    );
+  });
+
+  it("P2-4: flushPending 이후 새로 커밋된 프레임 자식 획을 activeElementsRef/pagesHistoryRef에서 재계산해 누락하지 않는다", async () => {
+    const frame = { id: "frame-1", type: "frame", x: 100, y: 100, width: 400, height: 300 };
+    const flushedStroke = {
+      id: "draw-flushed",
+      type: "draw",
+      points: [160, 160, 260, 240],
+      stroke: "#111111",
+      strokeWidth: 4,
+      frameClipId: "frame-1",
+    };
+    const activeElementsRef = { current: [frame] as unknown[] };
+    const pagesHistoryRef = { current: [[{ id: "page-1", elements: [frame], canvasH: 1080 }]] as unknown[][] };
+    const pagesHiRef = { current: 0 };
+    mockPrepareAndRender.mockResolvedValue({ ok: true, plan: { sourceIds: ["draw-flushed"] }, rendered: {} });
+
+    const { forwardSlots, setStudioFilterSession } = buildDeps({
+      selected: frame,
+      elements: [frame],
+      activeElementsRef,
+      pagesHistoryRef,
+      pagesHiRef,
+      prepareStudioDocumentReplacement: () => {
+        activeElementsRef.current = [frame, flushedStroke];
+        pagesHistoryRef.current = [
+          pagesHistoryRef.current[0]!,
+          [{ id: "page-1", elements: [frame, flushedStroke], canvasH: 1080 }],
+        ];
+        pagesHiRef.current = 1;
+        return true;
+      },
+    });
+
+    const opened = await forwardSlots.openStudioFilter("duotone");
+    expect(opened).toBe(true);
+    expect(mockPrepareAndRender).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "필터 · 선택 컷 합성",
+        sourceIds: ["draw-flushed"],
+        includeBackground: false,
+      }),
+      expect.any(Function),
+      expect.any(Function),
+      expect.any(Object),
+    );
+    expect(setStudioFilterSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target: "page-composite",
+        image: expect.objectContaining({
+          frameClipId: "frame-1",
+          filterPageComposite: false,
+        }),
+      }),
+    );
+  });
+
+  it("P2-4: frame.bg가 있으면 frame.id를 자식과 함께 sourceIds에 포함하고 noClip으로 가시성을 보존한다", async () => {
+    const frameWithBg = {
+      id: "frame-bg",
+      type: "frame",
+      x: 100,
+      y: 100,
+      width: 400,
+      height: 300,
+      bg: "data:image/png;base64,iVBORw0KGgo=",
+    };
+    const childDraw = {
+      id: "draw-1",
+      type: "draw",
+      points: [140, 140, 220, 220],
+      stroke: "#111111",
+      strokeWidth: 4,
+      frameClipId: "frame-bg",
+    };
+    const pagesHistoryRef = {
+      current: [[{ id: "page-1", elements: [frameWithBg, childDraw], canvasH: 1080 }]],
+    };
+    mockPrepareAndRender.mockResolvedValue({ ok: true, plan: { sourceIds: ["frame-bg", "draw-1"] }, rendered: {} });
+
+    const { forwardSlots, setStudioFilterSession } = buildDeps({
+      selected: frameWithBg,
+      elements: [frameWithBg, childDraw],
+      pagesHistoryRef,
+      prepareStudioDocumentReplacement: () => true,
+    });
+
+    const opened = await forwardSlots.openStudioFilter("duotone");
+    expect(opened).toBe(true);
+    expect(mockPrepareAndRender).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "필터 · 선택 컷 합성",
+        sourceIds: ["frame-bg", "draw-1"],
+      }),
+      expect.any(Function),
+      expect.any(Function),
+      expect.any(Object),
+    );
+    const sessionArg = setStudioFilterSession.mock.calls.at(-1)?.[0] as { image: Record<string, unknown> };
+    expect(sessionArg.image.noClip).toBe(true);
+    expect(sessionArg.image).not.toHaveProperty("frameClipId");
+  });
+
+  it("P2-4: frame.bg도 없고 표시·잠금해제된 자식도 없는 빈 프레임은 전체 페이지 필터(sourceIds undefined)로 폴백한다", async () => {
+    const emptyFrame = { id: "frame-empty", type: "frame", x: 100, y: 100, width: 400, height: 300 };
+    const outsideDraw = {
+      id: "draw-outside",
+      type: "draw",
+      points: [600, 600, 650, 650],
+      stroke: "#111111",
+      strokeWidth: 4,
+    };
+    const pagesHistoryRef = {
+      current: [[{ id: "page-1", elements: [emptyFrame, outsideDraw], canvasH: 1080 }]],
+    };
+    mockPrepareAndRender.mockResolvedValue({ ok: true, plan: { sourceIds: ["frame-empty", "draw-outside"] }, rendered: {} });
+
+    const { forwardSlots, setStudioFilterSession } = buildDeps({
+      selected: emptyFrame,
+      elements: [emptyFrame, outsideDraw],
+      pagesHistoryRef,
+      prepareStudioDocumentReplacement: () => true,
+    });
+
+    const opened = await forwardSlots.openStudioFilter("duotone");
+    expect(opened).toBe(true);
+    const rasterInput = mockPrepareAndRender.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(rasterInput.name).toBe("필터 · 현재 페이지 합성");
+    expect(rasterInput.sourceIds).toBeUndefined();
+    expect(setStudioFilterSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        image: expect.objectContaining({
+          noClip: true,
+          filterPageComposite: true,
+        }),
       }),
     );
   });

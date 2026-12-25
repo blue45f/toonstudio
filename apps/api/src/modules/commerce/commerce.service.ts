@@ -1,56 +1,62 @@
 import { createHash, randomUUID } from "node:crypto";
 
 import {
-  BadGatewayException,
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-  ServiceUnavailableException,
+  BadGatewayException, BadRequestException, ConflictException, ForbiddenException,
+  Injectable, NotFoundException, ServiceUnavailableException,
 } from "@nestjs/common";
-import {
-  and,
-  desc,
-  eq,
-  or,
-} from "drizzle-orm";
+import { and, desc, eq, or } from "drizzle-orm";
 
 import {
-  isCommerceOrderStatus,
-  type CommerceOrderPublicEntry,
-  type CommerceOrderReceipt,
-  type CommerceOrderStatus,
+  isCommerceOrderStatus, type CommerceOrderPublicEntry,
+  type CommerceOrderReceipt, type CommerceOrderStatus,
 } from "@toonstudio/contracts/commerce";
 import {
-  commerceEntitlements,
-  commerceOrders,
-  commercePaymentEvents,
-  commerceProductPrices,
-  db,
+  commerceEntitlements, commerceOrders, commercePaymentEvents, commerceProductPrices, db,
 } from "../../platform/database";
 import { creatorMarketplaceLibraryItems } from "../../platform/database/creator-marketplace-library.schema";
 import { isAdminUser } from "../../server/app-config";
-import {
-  getCommerceConfig,
-  setCommerceConfig,
-} from "./commerce-config";
+import { getCommerceConfig, setCommerceConfig } from "./commerce-config";
 import { logAuditAction } from "../admin/admin-types";
 import {
-  cancelSupporterTossPayment,
-  confirmSupporterTossPayment,
-  querySupporterTossPayment,
-  type SupporterTossPayment,
+  cancelSupporterTossPayment, confirmSupporterTossPayment,
+  querySupporterTossPayment, type SupporterTossPayment,
 } from "../supporter-payment/supporter-toss.provider";
 import { parseSupporterWebhookIdentity } from "../supporter-payment/supporter-payment-webhook";
-
-import {
-  resolveMarketplaceAccessDecision,
-  resolveMarketplaceCommerceProduct,
-} from "./commerce-market-policy";
+import { resolveMarketplaceAccessDecision, resolveMarketplaceCommerceProduct } from "./commerce-market-policy";
 import { resolveCommerceProviderRuntime } from "./commerce-runtime";
 
 type CommerceOrderRow = typeof commerceOrders.$inferSelect;
+
+const LIBRARY_CONSUMPTION_FIELDS = {
+  publisherId: creatorMarketplaceLibraryItems.publisherId,
+  packageId: creatorMarketplaceLibraryItems.packageId,
+  addedFromReleaseId: creatorMarketplaceLibraryItems.addedFromReleaseId,
+  lastConfirmedReleaseId: creatorMarketplaceLibraryItems.lastConfirmedReleaseId,
+  addedAt: creatorMarketplaceLibraryItems.addedAt,
+  archivedAt: creatorMarketplaceLibraryItems.archivedAt,
+  lastConfirmedAt: creatorMarketplaceLibraryItems.lastConfirmedAt,
+  updatedAt: creatorMarketplaceLibraryItems.updatedAt,
+} as const;
+
+type LibraryConsumptionItem = Pick<
+  typeof creatorMarketplaceLibraryItems.$inferSelect,
+  keyof typeof LIBRARY_CONSUMPTION_FIELDS
+>;
+
+function isOrderConsumedInLibrary(row: CommerceOrderRow, items: readonly LibraryConsumptionItem[]): boolean {
+  const slashIdx = row.productId.indexOf("/");
+  const publisherId = slashIdx > 0 && slashIdx < row.productId.length - 1 ? row.productId.slice(0, slashIdx) : null;
+  const packageId = publisherId ? row.productId.slice(slashIdx + 1) : null;
+  const purchasedAt = (row.approvedAt ?? row.createdAt).getTime();
+  return items.some((item) => (
+    (publisherId !== null && item.publisherId === publisherId && item.packageId === packageId)
+    || (Boolean(row.resourceId) && (item.addedFromReleaseId === row.resourceId || item.lastConfirmedReleaseId === row.resourceId))
+  ) && (
+    item.addedAt.getTime() >= purchasedAt
+    || (item.lastConfirmedAt !== null && item.lastConfirmedAt.getTime() >= purchasedAt)
+    || (item.archivedAt === null && item.updatedAt.getTime() >= purchasedAt)
+  ));
+}
 
 interface CommerceOrderResponse extends CommerceOrderPublicEntry {
   clientKey: string | null;
@@ -258,7 +264,17 @@ export class CommerceService {
       .where(eq(commerceOrders.userId, userId))
       .orderBy(desc(commerceOrders.createdAt))
       .limit(100);
-    return { items: rows.map(projectOrder) };
+    const libraryItems = rows.some((row) => row.providerStatus === "DONE")
+      ? await db.select(LIBRARY_CONSUMPTION_FIELDS)
+        .from(creatorMarketplaceLibraryItems)
+        .where(eq(creatorMarketplaceLibraryItems.userId, userId))
+      : [];
+    return {
+      items: rows.map((row) => ({
+        ...projectOrder(row),
+        cancelable: row.providerStatus === "DONE" && !isOrderConsumedInLibrary(row, libraryItems),
+      })),
+    };
   }
 
   async getOrderReceipt(
@@ -506,26 +522,23 @@ export class CommerceService {
 
   private async hasConsumedOrderAfterPurchase(row: CommerceOrderRow): Promise<boolean> {
     const slashIdx = row.productId.indexOf("/");
-    if (slashIdx <= 0 || slashIdx >= row.productId.length - 1) return false;
-    const publisherId = row.productId.slice(0, slashIdx);
-    const packageId = row.productId.slice(slashIdx + 1);
-    const [item] = await db.select({
-      addedAt: creatorMarketplaceLibraryItems.addedAt,
-      archivedAt: creatorMarketplaceLibraryItems.archivedAt,
-      lastConfirmedAt: creatorMarketplaceLibraryItems.lastConfirmedAt,
-      updatedAt: creatorMarketplaceLibraryItems.updatedAt,
-    }).from(creatorMarketplaceLibraryItems)
-      .where(and(
-        eq(creatorMarketplaceLibraryItems.userId, row.userId),
-        eq(creatorMarketplaceLibraryItems.publisherId, publisherId),
-        eq(creatorMarketplaceLibraryItems.packageId, packageId),
-      ))
-      .limit(1);
-    if (!item) return false;
-    const purchasedAt = (row.approvedAt ?? row.createdAt).getTime();
-    return item.addedAt.getTime() >= purchasedAt
-      || (item.lastConfirmedAt !== null && item.lastConfirmedAt.getTime() >= purchasedAt)
-      || (item.archivedAt === null && item.updatedAt.getTime() >= purchasedAt);
+    const matchers = [];
+    if (slashIdx > 0 && slashIdx < row.productId.length - 1) {
+      matchers.push(and(
+        eq(creatorMarketplaceLibraryItems.publisherId, row.productId.slice(0, slashIdx)),
+        eq(creatorMarketplaceLibraryItems.packageId, row.productId.slice(slashIdx + 1)),
+      ));
+    }
+    if (row.resourceId) {
+      matchers.push(
+        eq(creatorMarketplaceLibraryItems.addedFromReleaseId, row.resourceId),
+        eq(creatorMarketplaceLibraryItems.lastConfirmedReleaseId, row.resourceId),
+      );
+    }
+    if (!matchers.length) return false;
+    const items = await db.select(LIBRARY_CONSUMPTION_FIELDS).from(creatorMarketplaceLibraryItems)
+      .where(and(eq(creatorMarketplaceLibraryItems.userId, row.userId), matchers.length === 1 ? matchers[0] : or(...matchers)));
+    return isOrderConsumedInLibrary(row, items);
   }
 
   private async executeOrderCancel(

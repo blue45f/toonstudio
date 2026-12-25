@@ -527,4 +527,98 @@ describe("creator-marketplace-studio-draft-handoff", () => {
     expect(dynamics.grain).not.toHaveProperty("tile");
     expectPortableBrushValid(snapshot);
   });
+
+  it("DCT alphaPicture는 PNG 폴백에 넘기지 않고 코덱 콜백이 있을 때만 축소해 워크숍 초안에 보존한다", () => {
+    const raw64 = new Uint8Array(64 * 64).fill(180);
+    let binary = "";
+    for (let i = 0; i < raw64.length; i += 1) binary += String.fromCharCode(raw64[i]!);
+    const largeBase64 = btoa(binary);
+    expect(largeBase64.length).toBeGreaterThan(900);
+
+    const candidate = {
+      id: "local-dct-tip",
+      kind: "brush" as const,
+      name: "DCT 팁 브러시",
+      definition: {
+        snapshot: {
+          brushId: "ink-particle",
+          brushDynamics: {
+            tip: { shape: "round", alphaPicture: { size: 64, data: largeBase64 } },
+            grain: {
+              amount: 0.5,
+              scale: 16,
+              tile: { kind: "picture", width: 64, height: 64, data: largeBase64 },
+            },
+          },
+        },
+      },
+    };
+
+    // 콜백이 없으면 PNG 폴백을 쓰지 않고 publish에서는 오류, workshop에서는 안전 제거한다.
+    expect(() =>
+      sanitizeBrushSnapshotForMarketplacePortable(
+        candidate.definition.snapshot as Record<string, unknown>,
+        { mode: "publish" },
+      ),
+    ).toThrow(CUSTOM_PNG_TIP_PUBLISH_ERROR_MESSAGE);
+
+    const withoutCodec = createMarketplaceAuthoringDraftFromStudioCandidate(candidate);
+    const droppedDynamics = (withoutCodec.brush.originalSnapshot as Record<string, unknown>)
+      .brushDynamics as Record<string, Record<string, unknown>>;
+    expect(droppedDynamics.tip).not.toHaveProperty("alphaPicture");
+    expect(droppedDynamics.grain).not.toHaveProperty("tile");
+
+    // 코덱 콜백을 주입하면 candidate / published record 양쪽 모두 축소된 코덱 결과를 보존한다.
+    const withCodec = createMarketplaceAuthoringDraftFromStudioCandidate(candidate, {
+      resamplePicture: () => ({ width: 24, height: 24, data: "AAAA" }),
+      resampleTipPicture: () => ({ size: 24, data: "BBBB" }),
+    });
+    const preservedDynamics = (withCodec.brush.originalSnapshot as Record<string, unknown>)
+      .brushDynamics as Record<string, Record<string, unknown>>;
+    expect(preservedDynamics.tip.alphaPicture).toEqual({ size: 24, data: "BBBB" });
+    expect(preservedDynamics.grain.tile).toEqual({
+      kind: "picture",
+      width: 24,
+      height: 24,
+      data: "AAAA",
+    });
+
+    const starterBrush = CREATOR_MARKETPLACE_STARTER_RECORDS.find((item) => item.kind === "brush")!;
+    const publishedDraft = createMarketplaceAuthoringDraftFromPublishedRecord(
+      {
+        ...starterBrush,
+        entries: [{
+          id: "brush/dct-tip",
+          kind: "brush",
+          name: "DCT 팁 브러시",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.brush+json",
+            byteSize: 256,
+            sha256: "a".repeat(64),
+            payload: {
+              schemaVersion: 1,
+              resourceKind: "brush",
+              runtime: "studio-brush-v1",
+              definition: candidate.definition,
+            },
+          },
+        }],
+      },
+      "2.0.0",
+      {
+        resamplePicture: () => ({ width: 16, height: 16, data: "CCCC" }),
+        resampleTipPicture: () => ({ size: 16, data: "DDDD" }),
+      },
+    );
+    const publishedDynamics = (publishedDraft.brush.originalSnapshot as Record<string, unknown>)
+      .brushDynamics as Record<string, Record<string, unknown>>;
+    expect(publishedDynamics.tip.alphaPicture).toEqual({ size: 16, data: "DDDD" });
+    expect(publishedDynamics.grain.tile).toEqual({
+      kind: "picture",
+      width: 16,
+      height: 16,
+      data: "CCCC",
+    });
+  });
 });

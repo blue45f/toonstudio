@@ -103,6 +103,110 @@ describe("7-kind Studio tool round-trip polish", () => {
     expect(result.status).toBe("skipped");
     expect(result.message).toContain("준비하고 있어요");
     expect(setError).not.toHaveBeenCalled();
+
+    // P2-5: 보정 레이어 선택 중이어도 studioFilterPreparationBusy면 applied로 오인하지 않고 skipped를 반환한다.
+    const busyAdjSetMenu = vi.fn();
+    const busyAdjStatus = vi.fn();
+    const busyAdjSpy = vi.spyOn(autoApplyModule, "applyInstalledStudioCreatorPackNow")
+      .mockImplementationOnce(async (_pack, actions) => {
+        const opened = await actions.openStudioFilter("film-camera-style", undefined);
+        return opened === false
+          ? { status: "skipped", message: "" }
+          : { status: "applied", message: "열림" };
+      });
+    const busyAdjApplyValue = createStudioHostMarketplaceApplyValue({
+      applySavedBrush: vi.fn(),
+      setMenu: busyAdjSetMenu,
+      setColor: vi.fn(),
+      rememberColor: vi.fn(),
+      activatePrimaryCanvasTool: vi.fn(),
+      studioFilterPreparationBusy: true,
+      openInspectorRoute: vi.fn(),
+      isMobile: false,
+      selected: {
+        id: "adj-1",
+        type: "image",
+        src: "data:image/png;base64,AA==",
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 100,
+        rotation: 0,
+        adjustmentLayer: { version: 1, scope: "composite-below" },
+      } as El,
+      openStudioFilter: vi.fn(async () => false),
+      setError: vi.fn(),
+      setStatusNotice: busyAdjStatus,
+      announceDrawingShortcut: vi.fn(),
+      collaborationDocumentLocked: false,
+      activeSurfaceReviewLocked: false,
+      setSceneSimilarAnchorId: vi.fn(),
+      openBackground3dFromMenu: vi.fn(),
+      setBg3dInitialScene: vi.fn(),
+      messages: {
+        filterPreviewFailed: () => "일반 오류",
+        modelOpening: (name) => name,
+        modelOpened: (name) => name,
+        modelOpenFailed: () => "실패",
+      },
+    });
+    const busyAdjResult = await busyAdjApplyValue.applyInstalledPack(projected.pack);
+    busyAdjSpy.mockRestore();
+    expect(busyAdjResult.status).toBe("skipped");
+    expect(busyAdjResult.message).toContain("준비하고 있어요");
+    expect(busyAdjSetMenu).not.toHaveBeenCalled();
+    expect(busyAdjStatus).not.toHaveBeenCalled();
+
+    // busy가 아닐 때는 보정 레이어 안내와 함께 applied로 전환한다.
+    const readyAdjSetMenu = vi.fn();
+    const readyAdjSpy = vi.spyOn(autoApplyModule, "applyInstalledStudioCreatorPackNow")
+      .mockImplementationOnce(async (_pack, actions) => {
+        const opened = await actions.openStudioFilter("film-camera-style", undefined);
+        return opened === false
+          ? { status: "skipped", message: "" }
+          : { status: "applied", message: "열림" };
+      });
+    const readyAdjApplyValue = createStudioHostMarketplaceApplyValue({
+      applySavedBrush: vi.fn(),
+      setMenu: readyAdjSetMenu,
+      setColor: vi.fn(),
+      rememberColor: vi.fn(),
+      activatePrimaryCanvasTool: vi.fn(),
+      studioFilterPreparationBusy: false,
+      openInspectorRoute: vi.fn(),
+      isMobile: false,
+      selected: {
+        id: "adj-1",
+        type: "image",
+        src: "data:image/png;base64,AA==",
+        x: 0,
+        y: 0,
+        width: 100,
+        height: 100,
+        rotation: 0,
+        adjustmentLayer: { version: 1, scope: "composite-below" },
+      } as El,
+      openStudioFilter: vi.fn(async () => false),
+      setError: vi.fn(),
+      setStatusNotice: vi.fn(),
+      announceDrawingShortcut: vi.fn(),
+      collaborationDocumentLocked: false,
+      activeSurfaceReviewLocked: false,
+      setSceneSimilarAnchorId: vi.fn(),
+      openBackground3dFromMenu: vi.fn(),
+      setBg3dInitialScene: vi.fn(),
+      messages: {
+        filterPreviewFailed: () => "일반 오류",
+        modelOpening: (name) => name,
+        modelOpened: (name) => name,
+        modelOpenFailed: () => "실패",
+      },
+    });
+    const readyAdjResult = await readyAdjApplyValue.applyInstalledPack(projected.pack);
+    readyAdjSpy.mockRestore();
+    expect(readyAdjResult.status).toBe("applied");
+    expect(readyAdjResult.message).toContain("보정 레이어");
+    expect(readyAdjSetMenu).toHaveBeenCalledWith(null);
   });
 
   it("BG3D Material: 선택 물체가 없어도 재질 카탈로그를 탐색할 수 있고 빈 무대에서는 샘플 바닥·벽 배치 버튼을 제공한다", () => {

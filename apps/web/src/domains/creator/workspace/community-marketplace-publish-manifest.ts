@@ -170,10 +170,27 @@ export function deriveStudioCommunityPublishEngines(
   return [...engines];
 }
 
-function resampleCodecGrainPicture(
+const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/u;
+
+export function resampleCodecGrainPicture(
   picture: Readonly<{ width: number; height: number; data: string }>,
   maxChars: number,
 ): Readonly<{ width: number; height: number; data: string }> | null {
+  if (
+    !Number.isSafeInteger(picture.width)
+    || !Number.isSafeInteger(picture.height)
+    || picture.width < 1
+    || picture.height < 1
+    || picture.width > 1_024
+    || picture.height > 1_024
+    || picture.width * picture.height > 65_536
+    || picture.data.length === 0
+    || picture.data.length % 4 !== 0
+    || picture.data.startsWith("iVBORw0KGgo")
+    || !STRICT_BASE64_RE.test(picture.data)
+  ) {
+    return null;
+  }
   try {
     const texels = decodeStudioBrushPicture(picture);
     const maxBytes = Math.max(16, Math.floor(maxChars / 4) * 3);
@@ -188,6 +205,20 @@ function resampleCodecGrainPicture(
   } catch {
     return null;
   }
+}
+
+export function resampleCodecTipPicture(
+  picture: Readonly<{ size: number; data: string }>,
+  maxChars: number,
+): Readonly<{ size: number; data: string }> | null {
+  if (!Number.isSafeInteger(picture.size) || picture.size < 1 || picture.size > 256) {
+    return null;
+  }
+  const resampled = resampleCodecGrainPicture(
+    { width: picture.size, height: picture.size, data: picture.data },
+    maxChars,
+  );
+  return resampled ? { size: resampled.width, data: resampled.data } : null;
 }
 
 export async function createStudioCommunityPublishManifest(
@@ -224,6 +255,7 @@ export async function createStudioCommunityPublishManifest(
       const sanitized = sanitizeBrushSnapshotForMarketplacePortableWithReport(rawSnapshot, {
         mode: "publish",
         resamplePicture: resampleCodecGrainPicture,
+        resampleTipPicture: resampleCodecTipPicture,
         onReport: options.onBrushSanitizeReport,
       });
       definition = {

@@ -16,6 +16,10 @@ import {
   relistCreatorMarketplaceResource,
 } from "@/platform/creator-marketplace-client";
 import { sanitizeStudioReturnToPath } from "./community-marketplace/paid-resource-gate";
+import {
+  resampleCodecGrainPicture,
+  resampleCodecTipPicture,
+} from "./workspace/community-marketplace-publish-manifest";
 
 import "./studio-panel-status-i18n";
 import "./status-i18n/studio-panel-status-i18n-r4cat5";
@@ -159,7 +163,14 @@ export function StudioOwnedReleaseLifecycleActions({
 
   const detailHref = `/market/resource/${encodeURIComponent(release.resource.id)}`;
   const openWorkshopUpdate = () => {
-    const draft = createMarketplaceAuthoringDraftFromPublishedRecord(release.resource);
+    const draft = createMarketplaceAuthoringDraftFromPublishedRecord(
+      release.resource,
+      undefined,
+      {
+        resamplePicture: resampleCodecGrainPicture,
+        resampleTipPicture: resampleCodecTipPicture,
+      },
+    );
     stageCreatorMarketplaceAuthoringHandoff(draft);
     if (typeof window !== "undefined") {
       const returnTo = sanitizeStudioReturnToPath(`${window.location.pathname}${window.location.search}`);

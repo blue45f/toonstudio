@@ -105,16 +105,16 @@ export function createStudioHostMarketplaceApplyValue(
           deps.openInspectorRoute({ primary: "properties" }, deps.isMobile ? "draw" : null);
         },
         openStudioFilter: async (kind, draft) => {
-          if (deps.selected?.type === "image" && deps.selected.adjustmentLayer) {
-            redirectedToAdjustmentLayer = true;
-            await deps.openStudioFilter(kind, draft);
-            deps.setMenu(null);
-            return true;
-          }
           const wasBusy = Boolean(deps.studioFilterPreparationBusy || deps.isStudioFilterPreparationBusy?.());
           const opened = await deps.openStudioFilter(kind, draft);
-          if (!opened && wasBusy) {
+          if (!opened && (wasBusy || deps.isStudioFilterPreparationBusy?.())) {
             skippedBecauseFilterBusy = true;
+            return false;
+          }
+          if (deps.selected?.type === "image" && deps.selected.adjustmentLayer) {
+            redirectedToAdjustmentLayer = true;
+            deps.setMenu(null);
+            return true;
           }
           if (opened) deps.setMenu(null);
           return opened;

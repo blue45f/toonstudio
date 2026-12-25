@@ -10,9 +10,9 @@ pub use super::photo_reviews::handle_list_photo_reviews;
 pub use super::review_attachment_io::{handle_get_attachment_content, handle_upload_content};
 use super::resources_catalog::resolve_public_visible_resource;
 use super::review_attachment_storage::{
-    assert_off_wal_storage_ready, cleanup_retired_attachments, finalize_deleted_attachments,
-    has_durable_storage, has_other_private_object_ref, ledger_user_draft_bytes,
-    sweep_expired_drafts_in_ledger, RetiredAttachment,
+    assert_off_wal_storage_ready, cleanup_retired_attachments, has_durable_storage,
+    has_other_private_object_ref, ledger_user_draft_bytes, sweep_expired_drafts_in_ledger,
+    RetiredAttachment,
 };
 use super::social_projection::assert_review_eligible;
 use super::types::{
@@ -334,9 +334,7 @@ pub fn handle_create_intent(
             "expiresAt": format_iso8601_utc(expires_at_ms),
         }))
     })?;
-    cleanup_retired_attachments(state, runtime, &expired_to_cleanup);
-    let cleaned_ids: Vec<String> = expired_to_cleanup.iter().map(|r| r.id.clone()).collect();
-    finalize_deleted_attachments(state, ledger, &cleaned_ids);
+    cleanup_retired_attachments(state, ledger, runtime, &expired_to_cleanup);
     Ok(private_no_store_json(201, &val))
 }
 
@@ -385,8 +383,6 @@ pub fn handle_delete_attachment(
         });
         Ok(json!({ "deleted": true }))
     })?;
-    cleanup_retired_attachments(state, runtime, &retired);
-    let cleaned_ids: Vec<String> = retired.iter().map(|r| r.id.clone()).collect();
-    finalize_deleted_attachments(state, ledger, &cleaned_ids);
+    cleanup_retired_attachments(state, ledger, runtime, &retired);
     Ok(private_no_store_json(200, &val))
 }
