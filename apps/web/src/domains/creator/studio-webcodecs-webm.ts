@@ -51,6 +51,11 @@ export const EBML_ID = {
   video: 0xe0,
   pixelWidth: 0xb0,
   pixelHeight: 0xba,
+  colour: 0x55b0,
+  matrixCoefficients: 0x55b1,
+  colourRange: 0x55b9,
+  transferCharacteristics: 0x55ba,
+  colourPrimaries: 0x55bb,
   audio: 0xe1,
   samplingFrequency: 0xb5,
   channels: 0x9f,
@@ -180,6 +185,8 @@ export interface WebmVideoTrackSpec {
   height: number;
   codecPrivate?: Uint8Array | null;
   defaultDurationNs?: number | null;
+  /** Actual encoded color space, not the RGB input canvas color space. */
+  colorSpace?: VideoColorSpaceInit | null;
 }
 
 export interface WebmAudioTrackSpec {
@@ -227,7 +234,7 @@ export interface WebmMuxResult {
 
 // ── 내부 조립 ─────────────────────────────────────────────────────────────
 
-function ebmlHeaderBytes(opusTiming = false): Uint8Array {
+function ebmlHeaderBytes(versionFour = false): Uint8Array {
   return ebmlElement(
     EBML_ID.ebml,
     concatBytes([
@@ -236,7 +243,7 @@ function ebmlHeaderBytes(opusTiming = false): Uint8Array {
       ebmlUint(EBML_ID.ebmlMaxIdLength, 4),
       ebmlUint(EBML_ID.ebmlMaxSizeLength, 8),
       ebmlString(EBML_ID.docType, "webm"),
-      ebmlUint(EBML_ID.docTypeVersion, opusTiming ? 4 : 2),
+      ebmlUint(EBML_ID.docTypeVersion, versionFour ? 4 : 2),
       ebmlUint(EBML_ID.docTypeReadVersion, 2),
     ])
   );
@@ -254,7 +261,23 @@ function infoBytes(timestampScaleNs: number, durationTicks: number, writingApp: 
   );
 }
 
-function tracksBytes(track: WebmVideoTrackSpec, audioTrack?: WebmAudioTrackSpec | null): Uint8Array {
+// Matroska Colour codes follow ITU-T H.273 (WebCodecs color space enums).
+const MATRIX_COEFFICIENTS = new Map<string, number>([["rgb", 0], ["bt709", 1], ["bt470bg", 5], ["smpte170m", 6], ["bt2020-ncl", 9]]);
+const TRANSFER_CHARACTERISTICS = new Map<string, number>([["bt709", 1], ["smpte170m", 6], ["linear", 8], ["iec61966-2-1", 13], ["pq", 16], ["hlg", 18]]);
+const COLOUR_PRIMARIES = new Map<string, number>([["bt709", 1], ["bt470bg", 5], ["smpte170m", 6], ["bt2020", 9], ["smpte432", 12]]);
+
+function videoColourBytes(color: VideoColorSpaceInit | null | undefined): Uint8Array {
+  const entries: readonly [number, number | undefined][] = [
+    [EBML_ID.matrixCoefficients, MATRIX_COEFFICIENTS.get(color?.matrix ?? "")],
+    [EBML_ID.colourRange, typeof color?.fullRange === "boolean" ? (color.fullRange ? 2 : 1) : undefined],
+    [EBML_ID.transferCharacteristics, TRANSFER_CHARACTERISTICS.get(color?.transfer ?? "")],
+    [EBML_ID.colourPrimaries, COLOUR_PRIMARIES.get(color?.primaries ?? "")],
+  ];
+  const parts = entries.flatMap(([id, value]) => value === undefined ? [] : [ebmlUint(id, value)]);
+  return parts.length ? ebmlElement(EBML_ID.colour, concatBytes(parts)) : new Uint8Array(0);
+}
+
+function tracksBytes(track: WebmVideoTrackSpec, audioTrack: WebmAudioTrackSpec | null | undefined, colour: Uint8Array): Uint8Array {
   const videoParts: Uint8Array[] = [
     ebmlUint(EBML_ID.trackNumber, WEBM_VIDEO_TRACK_NUMBER),
     ebmlUint(EBML_ID.trackUid, WEBM_VIDEO_TRACK_UID),
@@ -274,6 +297,7 @@ function tracksBytes(track: WebmVideoTrackSpec, audioTrack?: WebmAudioTrackSpec 
       concatBytes([
         ebmlUint(EBML_ID.pixelWidth, Math.max(1, Math.round(track.width))),
         ebmlUint(EBML_ID.pixelHeight, Math.max(1, Math.round(track.height))),
+        colour,
       ])
     )
   );
@@ -526,7 +550,8 @@ export function muxWebm(options: WebmMuxOptions): WebmMuxResult {
   const clusterChunks = clusters.map((cluster) => clusterBytes(cluster));
 
   const info = infoBytes(timestampScaleNs, durationTicks, writingApp);
-  const tracks = tracksBytes(track, hasAudioTrack ? options.audioTrack : null);
+  const colour = videoColourBytes(track.colorSpace);
+  const tracks = tracksBytes(track, hasAudioTrack ? options.audioTrack : null, colour);
 
   const infoPos = WEBM_SEEK_HEAD_BYTES;
   const tracksPos = infoPos + info.length;
@@ -541,7 +566,7 @@ export function muxWebm(options: WebmMuxOptions): WebmMuxResult {
   const seekHead = seekHeadBytes(infoPos, tracksPos, cursor);
 
   const segmentPayload = concatBytes([seekHead, info, tracks, ...clusterChunks, cues]);
-  const bytes = concatBytes([ebmlHeaderBytes(opusTiming), ebmlElement(EBML_ID.segment, segmentPayload)]);
+  const bytes = concatBytes([ebmlHeaderBytes(opusTiming || colour.length > 0), ebmlElement(EBML_ID.segment, segmentPayload)]);
   return { bytes, clusterCount: clusters.length, durationTicks, hasAudioTrack };
 }
 

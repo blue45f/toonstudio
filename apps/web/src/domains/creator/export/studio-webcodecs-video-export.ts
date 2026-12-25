@@ -23,7 +23,7 @@ export interface EncodedVideoChunkLike {
 }
 
 export interface EncodedVideoChunkMetadataLike {
-  decoderConfig?: { description?: AllowSharedBufferSource | null } | null;
+  decoderConfig?: { description?: AllowSharedBufferSource | null; colorSpace?: VideoColorSpaceInit | null } | null;
 }
 
 export interface VideoFrameLike {
@@ -133,12 +133,27 @@ async function runWebCodecsVideoExport(
   const maxQueueSize = Math.max(1, Math.round(request.maxQueueSize ?? DEFAULT_MAX_QUEUE_SIZE));
   const chunks: { data: Uint8Array; timestampUs: number; durationUs: number; keyFrame: boolean }[] = [];
   let codecPrivate: Uint8Array | null = null;
+  const colorSpace: VideoColorSpaceInit = {};
   let encoderError: unknown = null;
 
   const encoder = deps.createEncoder({
     output(chunk, metadata) {
       const description = metadata?.decoderConfig?.description;
       if (description && !codecPrivate) codecPrivate = toBytes(description);
+      const encodedColor = metadata?.decoderConfig?.colorSpace;
+      // A single WebM track cannot describe contradictory color spaces. Missing
+      // metadata is not a different color space; preserve every known field.
+      if (encodedColor) {
+        for (const key of ["matrix", "fullRange", "transfer", "primaries"] as const) {
+          const value = encodedColor[key];
+          if (value == null) continue;
+          if (colorSpace[key] != null && colorSpace[key] !== value) {
+            encoderError = new Error("내보내는 중 인코더 색 공간이 변경되었어요.");
+            return;
+          }
+          Object.assign(colorSpace, { [key]: value });
+        }
+      }
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
       chunks.push({
@@ -198,6 +213,7 @@ async function runWebCodecsVideoExport(
         width: request.config.width,
         height: request.config.height,
         codecPrivate,
+        colorSpace,
         defaultDurationNs: timeline.defaultFrameDurationNs,
       },
       frames: chunks.map((chunk) => ({
