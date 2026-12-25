@@ -282,15 +282,15 @@ export function CreateWorkPage() {
         >
           <Eye size={17} className="shrink-0 text-accent" aria-hidden />
           <div className="min-w-0 flex-1">
-            <div className="font-bold text-fg">
+            <div className="font-bold text-fg [word-break:keep-all]">
               {publicPreview ? frozenStatus3Text("studio.frozenStatus3.work.readerChecking", "실제 비로그인 독자 응답으로 확인 중") : t("독자 집중 보기", "Reader focus view")}
             </div>
             <details className="group mt-1">
-              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-fg-3 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-fg-3 [word-break:keep-all] [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 <span>{t("미리보기 범위 안내", "Preview scope details")}</span>
                 <ChevronDown size={13} aria-hidden className="transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
               </summary>
-              <p className="m-0 pt-1 text-xs leading-relaxed text-fg-3">
+              <p className="m-0 pt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 {publicPreview
                   ? t("지금 로그인한 세션을 빼고 서버에서 불러와, 공개 범위와 비로그인 독자 화면을 그대로 확인해요.", "Loaded from the server without your signed-in session to verify public visibility and anonymous reader output.")
                   : t("창작자 관리 도구와 공간 지도를 접고 작품 감상 흐름만 보여 줘요.", "Hides creator management controls and spatial map to focus on reading.")}
@@ -312,18 +312,18 @@ export function CreateWorkPage() {
       <article className="work-stage">
         <header className="work-stage__head">
           <div className="work-stage__bar">
-            <Link href={SHOWCASE_HOME_PATH} aria-label={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리")} title={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리")} className="work-stage__back"><ArrowLeft size={20} aria-hidden /></Link>
-            <h1 className="work-stage__title scene-head__title">{work.title}</h1>
+            <Link href={SHOWCASE_HOME_PATH} aria-label={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리")} title={translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리")} className="work-stage__back min-h-11 min-w-11"><ArrowLeft size={20} aria-hidden /></Link>
+            <h1 className="work-stage__title scene-head__title [word-break:keep-all]">{work.title}</h1>
             <MoreMenu label={t("더보기", "More")} items={extras.append(more)} className="scene-head__more" />
           </div>
-          <div className="work-stage__byline">
+          <div className="work-stage__byline [word-break:keep-all]">
             {work.author.id ? (
-              <Link href={creatorProfileHref(work.author.id)} className="font-semibold text-fg">{work.author.name}</Link>
+              <Link href={creatorProfileHref(work.author.id)} className="inline-flex min-h-11 items-center font-semibold text-fg">{work.author.name}</Link>
             ) : (
               <span className="font-semibold text-fg">{work.author.name}</span>
             )}
             {work.series ? (
-              <Link href={creatorSeriesHref(work.series.id)}>
+              <Link href={creatorSeriesHref(work.series.id)} className="inline-flex min-h-11 items-center gap-1">
                 <Layers size={14} aria-hidden />
                 {work.series.title}
                 {work.episodeNo != null ? ` · ${t(`${work.episodeNo}화`, `Ep. ${work.episodeNo}`)}` : ""}
@@ -331,7 +331,7 @@ export function CreateWorkPage() {
               </Link>
             ) : null}
             {work.remixFromId ? (
-              <Link href={creatorWorkHref(work.remixFromId)}>
+              <Link href={creatorWorkHref(work.remixFromId)} className="inline-flex min-h-11 items-center gap-1">
                 <PenTool size={14} aria-hidden />
                 {t("원작", "Original")} · {work.remixFromTitle || t("원본 작품", "Original work")}
               </Link>
@@ -365,33 +365,33 @@ export function CreateWorkPage() {
             onClick={onToggleLike}
             disabled={!interactionUserId || liking}
             aria-pressed={work.liked}
-            aria-label={`좋아요 ${formatCount(work.likes)}개`}
+            aria-label={t(`좋아요 ${formatCount(work.likes)}개`, `Likes ${formatCount(work.likes)}`)}
             title={signInHint}
             className={buttonClass({ size: "sm", variant: "outline", className: cn("min-h-14 min-w-14 gap-1.5", work.liked && "text-accent") })}
           >
             <Heart size={18} className={cn(work.liked && "fill-current")} />
-            <span className="numeral">{formatCount(work.likes)}</span>
+            <span className="numeral tabular-nums">{formatCount(work.likes)}</span>
           </button>
           <button
             type="button"
             onClick={onToggleBookmark}
             disabled={!interactionUserId || bookmarking}
             aria-pressed={Boolean(work.bookmarked)}
-            aria-label={`북마크 ${formatCount(work.bookmarks ?? 0)}개`}
+            aria-label={t(`북마크 ${formatCount(work.bookmarks ?? 0)}개`, `Bookmarks ${formatCount(work.bookmarks ?? 0)}`)}
             title={signInHint}
             className={buttonClass({ size: "sm", variant: "outline", className: cn("min-h-14 min-w-14 gap-1.5", work.bookmarked && "text-accent") })}
           >
             <Bookmark size={18} className={cn(work.bookmarked && "fill-current")} />
-            <span className="numeral">{formatCount(work.bookmarks ?? 0)}</span>
+            <span className="numeral tabular-nums">{formatCount(work.bookmarks ?? 0)}</span>
           </button>
         </div>
       </article>
-      {actionError && <div role="alert" className="mt-3 text-sm text-bad">{actionError}</div>}
+      {actionError && <div role="alert" className="mt-3 text-sm text-bad [word-break:keep-all]">{actionError}</div>}
 
       <PageExtra>
         <div className="space-y-3">
           {work.community ? (
-            <p className="m-0 text-sm text-fg-2">
+            <p className="m-0 text-sm text-fg-2 [word-break:keep-all]">
               {[
                 CREATOR_COMMUNITY_KIND_LABEL[work.community.kind],
                 CREATOR_COMMUNITY_PROVENANCE_LABEL[work.community.provenance],
@@ -399,9 +399,9 @@ export function CreateWorkPage() {
               ].join(" · ")}
             </p>
           ) : null}
-          <p className="m-0 inline-flex items-center gap-1.5 text-sm text-fg-2" aria-label={`조회 ${formatCount(work.views)}회`}>
+          <p className="m-0 inline-flex items-center gap-1.5 text-sm text-fg-2" aria-label={t(`조회 ${formatCount(work.views)}회`, `Views ${formatCount(work.views)}`)}>
             <Eye size={15} aria-hidden />
-            <span className="numeral">{formatCount(work.views)}</span>
+            <span className="numeral tabular-nums">{formatCount(work.views)}</span>
             <span>{relativeDate(work.createdAt)}</span>
           </p>
           {!readerView ? (
@@ -431,7 +431,7 @@ export function CreateWorkPage() {
           <SiteDisclosure icon={BookOpen} title={t("작품 소개", "About this work")}>
             <div className="space-y-3">
               {work.description && (
-                <p className="m-0 whitespace-pre-wrap text-pretty text-sm leading-relaxed text-fg-2">{work.description}</p>
+                <p className="m-0 whitespace-pre-wrap text-pretty text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{work.description}</p>
               )}
               {(work.community || publicationSource) && (
                 <CreatorWorkRightsAside community={work.community} source={publicationSource} />
@@ -475,19 +475,19 @@ export function CreateWorkPage() {
             <WorkComments workId={work.id} anonymous={publicPreview} />
           </CommentFold>
         ) : (
-          <p className="m-0 flex min-h-14 items-center gap-3 rounded-2xl border border-line px-4 text-sm font-bold text-fg-2">
+          <p className="m-0 flex min-h-14 items-center gap-3 rounded-2xl border border-line px-4 text-sm font-bold text-fg-2 [word-break:keep-all]">
             <MessageCircle size={17} aria-hidden />
             {t("댓글이 닫혀 있어요", "Comments are closed")}
           </p>
         )}
         {work.remixedChildren && work.remixedChildren.length > 0 && (
-          <SiteDisclosure icon={PenTool} title={t("이어 그린 작품", "Remixes of this work")} badge={<span className="numeral text-sm font-bold text-fg-2">{work.remixedChildren.length}</span>}>
+          <SiteDisclosure icon={PenTool} title={t("이어 그린 작품", "Remixes of this work")} badge={<span className="numeral tabular-nums text-sm font-bold text-fg-2">{work.remixedChildren.length}</span>}>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
               {work.remixedChildren.map((child) => (
                 <Link
                   key={child.id}
                   href={creatorWorkHref(child.id)}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-line bg-card/60 transition-colors hover:border-line-strong"
+                  className="group flex min-h-11 flex-col overflow-hidden rounded-xl border border-line bg-card/60 transition-colors hover:border-line-strong"
                 >
                   <div className="relative aspect-[3/4] overflow-hidden bg-raised/40">
                     <CoverImage
@@ -497,7 +497,7 @@ export function CreateWorkPage() {
                     />
                   </div>
                   <div className="flex flex-col gap-1 p-2">
-                    <h3 className="line-clamp-1 text-xs font-semibold leading-tight text-fg group-hover:text-accent">
+                    <h3 className="line-clamp-1 text-xs font-semibold leading-tight text-fg group-hover:text-accent [word-break:keep-all]">
                       {child.title}
                     </h3>
                     <span className="truncate text-xs text-fg-3">by {child.author.name}</span>

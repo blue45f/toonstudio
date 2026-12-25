@@ -332,7 +332,7 @@ export function CreatorSupportPage() {
   ];
 
   return (
-    <Container size="wide" className="py-4 sm:py-6">
+    <Container size="wide" className="py-4 [word-break:keep-all] sm:py-6">
       <SceneHead
         scene="assist"
         size="hero"
@@ -415,7 +415,7 @@ export function CreatorSupportPage() {
                 type="button"
                 aria-pressed={filter === value}
                 onClick={() => handleSelectCategory(value as CreatorSupportCategory | "")}
-                className={`min-h-11 rounded-lg border px-3 py-1.5 text-sm font-semibold ${
+                className={`min-h-11 cursor-pointer rounded-lg border px-3 py-1.5 text-sm font-semibold ${
                   filter === value
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3"
@@ -428,7 +428,7 @@ export function CreatorSupportPage() {
         </div>
 
         <details className="legal-fold mt-3" open={searchQuery.trim() ? true : undefined}>
-          <summary>{en ? "Search" : "검색"}</summary>
+          <summary className="min-h-11">{en ? "Search" : "검색"}</summary>
           <div className="legal-doc-fold__body">
             <label className="legal-scene__search">
               <Search size={18} aria-hidden="true" />
@@ -485,7 +485,7 @@ export function CreatorSupportPage() {
                   <h3 className="mt-4 text-xl font-bold text-fg">{project.title}</h3>
                   <p className="mt-1 text-sm font-semibold text-accent">{project.creatorName}</p>
                   <details className="legal-fold mt-3">
-                    <summary>{t("creatorSupport.project.detailsSummary")}</summary>
+                    <summary className="min-h-11">{t("creatorSupport.project.detailsSummary")}</summary>
                     <div className="legal-doc-fold__body space-y-3">
                       <p className="line-clamp-4 text-sm leading-7 text-fg-2">
                         {project.story}
@@ -549,7 +549,7 @@ export function CreatorSupportPage() {
               <h2 className="mt-1 text-xl font-bold text-fg">{t("creatorSupport.offer.title")}</h2>
               <p className="mt-2 text-sm text-fg-2">{selected.title} · {selected.creatorName}</p>
               <details className="legal-fold mt-2">
-                <summary>{t("creatorSupport.offer.guideSummary")}</summary>
+                <summary className="min-h-11">{t("creatorSupport.offer.guideSummary")}</summary>
                 <p className="legal-doc-fold__body text-xs leading-5 text-fg-3">{t("creatorSupport.offer.description")}</p>
               </details>
             </div>
@@ -613,10 +613,10 @@ export function CreatorSupportPage() {
               }
               className="hidden"
             />
-            <label className="sm:col-span-2 flex items-start gap-3 rounded-xl border border-line bg-panel/60 p-3 text-sm text-fg-2">
+            <label className="sm:col-span-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-line bg-panel/60 p-3 text-sm text-fg-2 [word-break:keep-all]">
               <input
                 type="checkbox"
-                className="mt-1"
+                className="mt-0.5 size-4 shrink-0 accent-accent"
                 checked={offer.consentAccepted}
                 onChange={(event) =>
                   setOffer((current) => ({ ...current, consentAccepted: event.target.checked }))
@@ -654,7 +654,7 @@ export function CreatorSupportPage() {
             {t("creatorSupport.mine.title")}
           </h2>
           <details className="legal-fold mt-2">
-            <summary>{t("creatorSupport.mine.guideSummary")}</summary>
+            <summary className="min-h-11">{t("creatorSupport.mine.guideSummary")}</summary>
             <p className="legal-doc-fold__body text-sm leading-7 text-fg-2">
               {t("creatorSupport.mine.description")}
             </p>
@@ -711,7 +711,7 @@ export function CreatorSupportPage() {
                   <p className="text-xs font-bold text-fg-3">
                     {t("creatorSupport.mine.offers")}
                   </p>
-                  <span className="text-xs text-fg-3">{receivedOffers.length}</span>
+                  <span className="text-xs tabular-nums text-fg-3">{receivedOffers.length}</span>
                 </div>
                 {receivedOffers.length ? (
                   <div className="mt-3 space-y-3">
@@ -742,7 +742,7 @@ export function CreatorSupportPage() {
       ) : (
         <section className="mt-8">
           <details className="legal-fold">
-            <summary>{t("creatorSupport.mine.title")}</summary>
+            <summary className="min-h-11">{t("creatorSupport.mine.title")}</summary>
             <p className="legal-doc-fold__body text-sm leading-6 text-fg-2">{t("creatorSupport.mine.signIn")}</p>
           </details>
         </section>

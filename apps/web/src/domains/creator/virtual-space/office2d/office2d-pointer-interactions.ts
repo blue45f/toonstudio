@@ -24,8 +24,8 @@ import {
   type Office2dHoverTarget,
 } from "./office2d-seat-selection";
 import type { Office2dSpatialMenuTarget } from "./office2d-spatial-context-menu-model";
+import { OFFICE2D_PROP_KICK_REACH_PX } from "./office2d-stage-extensions";
 
-const KICKABLE_PROP_RADIUS_PX = 64;
 const BASE_ACCELERATION = 1900;
 const BASE_DECELERATION = 2600;
 
@@ -53,7 +53,7 @@ export function resolveOffice2dPhysicsPropLabel(
 }
 
 /**
- * 내 캐릭터가 지금 즉시 Space로 톡 칠 수 있는 가장 가까운 물리 소품 ID를 반환한다.
+ * 내 캐릭터가 지금 즉시 클릭·탭으로 바로 밀어낼 수 있는 가장 가까운 물리 소품 ID를 반환한다.
  */
 export function findNearestKickableOffice2dPropId(
   self: StudioVirtualSpacePoint,
@@ -61,12 +61,12 @@ export function findNearestKickableOffice2dPropId(
   scene: Office2dScene,
 ): string | null {
   let closestId: string | null = null;
-  let closestDist = KICKABLE_PROP_RADIUS_PX;
+  let closestDist = OFFICE2D_PROP_KICK_REACH_PX;
   for (const prop of scene.physicsProps) {
     const body = physics.getBody(`prop:${prop.id}`);
     if (!body) continue;
     const dist = Math.hypot(body.x - self.x, body.y - self.y);
-    if (dist < closestDist) {
+    if (dist <= closestDist) {
       closestDist = dist;
       closestId = prop.id;
     }
@@ -141,8 +141,8 @@ export function resolveOffice2dRuntimeHoverTarget(params: {
         liftY: radius + 24,
         labelKo: propLabel.labelKo,
         labelEn: propLabel.labelEn,
-        actionKo: "스치면 부드럽게 비켜요",
-        actionEn: "Yields gently as you pass",
+        actionKo: "클릭해 밀기 · 스치면 비켜요",
+        actionEn: "Click to nudge · glides aside",
       };
     }
   }
@@ -170,7 +170,7 @@ export function resolveOffice2dSpatialMenuTargetAtWorld(params: {
     const propCenter = hit.kind === "prop" ? (params.physics.getBody(`prop:${hit.id}`) ?? hit) : null;
     const canKick =
       propCenter !== null &&
-      Math.hypot(propCenter.x - params.selfPoint.x, propCenter.y - params.selfPoint.y) <= 82;
+      Math.hypot(propCenter.x - params.selfPoint.x, propCenter.y - params.selfPoint.y) <= OFFICE2D_PROP_KICK_REACH_PX;
     return { target: hit, canKickPropImmediately: canKick };
   }
   const roomId = studioWorldRoomAt(params.manifest, params.world);

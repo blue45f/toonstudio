@@ -197,7 +197,7 @@ export function DesignSystemPage() {
 
   return (
     <DocumentToneSurface kind="explanation">
-      <div className="legal-scene [&_button]:min-h-11 [&_button]:min-w-11">
+      <div className="legal-scene [word-break:keep-all] [&_button]:min-h-11 [&_button]:min-w-11">
         <SceneHead
           scene="color"
           size="strip"
@@ -295,7 +295,7 @@ export function DesignSystemPage() {
         {/* ── 파운데이션: 색 ── */}
         <section id="foundations" className="scroll-mt-20">
           <details className="legal-fold legal-clause" {...tokenFold}>
-          <summary><h2 className="text-base font-bold">{bi("색 · OKLCH 토큰", "Color · OKLCH tokens")}</h2></summary>
+          <summary className="min-h-11 [word-break:keep-all]"><h2 className="text-base font-bold">{bi("색 · OKLCH 토큰", "Color · OKLCH tokens")}</h2></summary>
           <div className="legal-doc-fold__body">
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-2xl border border-line bg-card/60 px-3.5 py-2.5">
             <label className="relative flex min-w-[200px] flex-1 items-center">
@@ -318,17 +318,16 @@ export function DesignSystemPage() {
             ))}
           </div>
 
-          <details
-            open={normalizedQuery ? true : undefined}
-            className="mt-6 rounded-2xl border border-line bg-panel/60 px-4 py-1"
-          >
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
-              <span>{bi("악센트 · 텍스트 · 시맨틱 토큰 보기", "View accent, text, and semantic tokens")}</span>
+          <div className="mt-6 rounded-2xl border border-line bg-panel/60 p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+              <h3 className="m-0 text-sm font-bold text-fg [word-break:keep-all]">
+                {bi("악센트 · 텍스트 · 시맨틱 토큰", "Accent, text, and semantic tokens")}
+              </h3>
               <span className="font-display text-xs text-fg-3 tabular-nums">
                 {visibleAccents.length + visibleTexts.length + visibleSemantics.length}
               </span>
-            </summary>
-            <div className="space-y-6 pb-5 pt-3">
+            </div>
+            <div className="space-y-6 pt-4">
               <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
                 <div className="rounded-2xl border border-line bg-card/40 p-5">
                   <p className="eyebrow text-fg-3">{bi("악센트 · PERSIMMON", "ACCENT · PERSIMMON")}</p>
@@ -369,7 +368,7 @@ export function DesignSystemPage() {
                 </div>
               </div>
             </div>
-          </details>
+          </div>
           </div>
           </details>
         </section>
@@ -377,7 +376,7 @@ export function DesignSystemPage() {
         {/* ── 타이포그래피 ── */}
         <section id="typography" className="scroll-mt-20">
           <details className="legal-fold legal-clause">
-          <summary><h2 className="text-base font-bold">{bi("타이포그래피", "Typography")}</h2></summary>
+          <summary className="min-h-11 [word-break:keep-all]"><h2 className="text-base font-bold">{bi("타이포그래피", "Typography")}</h2></summary>
           <div className="legal-doc-fold__body">
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             <div className="rounded-2xl border border-line bg-card/40 p-5">
@@ -431,7 +430,7 @@ export function DesignSystemPage() {
         {/* ── 여백·반경·깊이 ── */}
         <section id="spacing" className="scroll-mt-20">
           <details className="legal-fold legal-clause">
-          <summary><h2 className="text-base font-bold">{bi("여백 · 반경 · 깊이", "Spacing · radius · depth")}</h2></summary>
+          <summary className="min-h-11 [word-break:keep-all]"><h2 className="text-base font-bold">{bi("여백 · 반경 · 깊이", "Spacing · radius · depth")}</h2></summary>
           <div className="legal-doc-fold__body">
           <div>
             <div className="grid gap-6 pb-5 pt-3 lg:grid-cols-2">
@@ -493,7 +492,7 @@ export function DesignSystemPage() {
         {/* ── 모션 ── */}
         <section id="motion" className="scroll-mt-20">
           <details className="legal-fold legal-clause">
-          <summary><h2 className="text-base font-bold">{bi("모션", "Motion")}</h2></summary>
+          <summary className="min-h-11 [word-break:keep-all]"><h2 className="text-base font-bold">{bi("모션", "Motion")}</h2></summary>
           <div className="legal-doc-fold__body">
           <div>
             <div className="space-y-4 pb-5 pt-3">
@@ -538,19 +537,19 @@ export function DesignSystemPage() {
         {/* ── 컴포넌트 갤러리 ── */}
         <section id="components" data-own-control-size="" className="scroll-mt-20 [&_button]:min-h-11 [&_button]:min-w-11">
           <details className="legal-fold legal-clause">
-          <summary><h2 className="text-base font-bold">{bi("컴포넌트", "Components")}</h2></summary>
+          <summary className="min-h-11 [word-break:keep-all]"><h2 className="text-base font-bold">{bi("컴포넌트", "Components")}</h2></summary>
           <div className="legal-doc-fold__body">
-          <details className="mt-2 rounded-2xl border border-line bg-panel/60 px-4">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+          <div className="mt-2 rounded-2xl border border-line bg-panel/60 px-4 py-3 [word-break:keep-all]">
+            <p className="m-0 text-xs font-semibold text-fg-2">
               {bi("컴포넌트 상태 기준 안내", "Component state guidelines")}
-            </summary>
-            <p className="max-w-[65ch] pb-3 text-sm leading-relaxed text-fg-2">
+            </p>
+            <p className="mt-1 mb-0 max-w-[65ch] text-sm leading-relaxed text-fg-2">
               {bi(
                 "components/ui/*의 실제 프리미티브입니다. 상태 캡션을 달아 default, hover, active, disabled 상태를 함께 보여줍니다.",
                 "Live primitives from components/ui/* displayed with default, hover, active, and disabled states.",
               )}
             </p>
-          </details>
+          </div>
 
           <div className="mt-6 grid gap-3 md:grid-cols-2">
             <StateRow caption="Button · variants">
@@ -566,7 +565,7 @@ export function DesignSystemPage() {
             <StateRow caption="Button · sizes">
               <Button size="sm" className="min-h-11">Small</Button>
               <Button size="md" className="min-h-11">Medium</Button>
-              <Button size="lg">Large</Button>
+              <Button size="lg" className="min-h-11">Large</Button>
               <button type="button" className={buttonClass({ variant: "solid", className: "min-h-11 gap-1.5" })}>
                 <Compass size={15} />
                 아이콘

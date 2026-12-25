@@ -2,6 +2,7 @@ import {
   Armchair,
   BookOpen,
   Brush,
+  ChevronDown,
   CircleHelp,
   ClipboardList,
   CloudUpload,
@@ -462,36 +463,18 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
           <button type="button" className="space-link-row" onClick={() => setPanel("gallery")}><Images size={17} aria-hidden />{bt("전시관", "Exhibition hall")}</button>
           {worldReady ? (
             <StudioVirtualSpaceGuide
-              manifest={worldManifest}
-              onMove={queuePathTo}
-              onOpen={activateAction}
-              onStop={() => engineBridge.clearMovement()}
-              onFocus={() => changeAtmosphere("focus")}
-              guideTour={guideTour}
-              tourRequested={guideTourRequested}
+              manifest={worldManifest} onMove={queuePathTo} onOpen={activateAction}
+              onStop={() => engineBridge.clearMovement()} onFocus={() => changeAtmosphere("focus")}
+              guideTour={guideTour} tourRequested={guideTourRequested}
               onStartTour={socialAndMedia.socialFocused || authoringMode ? undefined : startGuideTour}
-              onCancelTour={cancelGuideTour}
-              onReplayMiniTour={replayMiniTour}
+              onCancelTour={cancelGuideTour} onReplayMiniTour={replayMiniTour}
             />
           ) : null}
-          <StudioVirtualSpaceRoomCatalog
-            projectAvailable={!personal}
-            canCreateTemplates={!personal && permissions.canEditSpace}
-            onPanel={setPanel}
-            onZone={moveToRoomOrPlace}
-            onTemplate={(template) => {
-              if (personal || !permissions.canEditSpace) return;
-              try { setAuthoringDraft((current) => createStudioWorldStarterTemplate(template, current)); } catch { /* handled by panel */ }
-              openWorldEditor();
-            }}
-          />
           {!personal ? (
             <StudioPrivateRoomPanel
               key={`${privateActorId}:${projectId}:${activeWorldScope}:${socialAndMedia.privateZoneId}`}
-              room={socialAndMedia.privateRoom}
-              zones={socialAndMedia.privateZones}
-              zoneId={socialAndMedia.privateZoneId}
-              onZone={socialAndMedia.setPrivateZoneSelection}
+              room={socialAndMedia.privateRoom} zones={socialAndMedia.privateZones}
+              zoneId={socialAndMedia.privateZoneId} onZone={socialAndMedia.setPrivateZoneSelection}
               peers={snapshot.peers}
               onWalk={worldReady && !authoringMode && !socialAndMedia.socialFocused ? () => {
                 const target = socialAndMedia.privateZoneId ? studioPrivateRoomWalkTarget(worldManifest, socialAndMedia.privateZoneId, snapshot.self) : null;
@@ -505,6 +488,23 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
               }))}
             />
           ) : null}
+          <details className="group rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]" data-testid="space-places-secondary-modules">
+            <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-1 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <span>{bt("협업 모듈 · 테마 룸 템플릿", "Collaboration modules & room templates")}</span>
+              <ChevronDown size={16} aria-hidden className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
+            <div className="mt-2.5 space-y-3">
+              <StudioVirtualSpaceRoomCatalog
+                projectAvailable={!personal} canCreateTemplates={!personal && permissions.canEditSpace}
+                onPanel={setPanel} onZone={moveToRoomOrPlace}
+                onTemplate={(template) => {
+                  if (personal || !permissions.canEditSpace) return;
+                  try { setAuthoringDraft((current) => createStudioWorldStarterTemplate(template, current)); } catch { /* handled by panel */ }
+                  openWorldEditor();
+                }}
+              />
+            </div>
+          </details>
         </StudioVirtualSpacePanelGate>
       );
 

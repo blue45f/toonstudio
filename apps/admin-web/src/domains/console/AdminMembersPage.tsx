@@ -71,18 +71,18 @@ export function AdminMembersPage() {
     <AdminToastProvider>
       <Container size="wide" className="py-10">
         <header className="mb-8">
-          <p className="eyebrow flex items-center gap-1.5 text-accent">
+          <p className="eyebrow flex items-center gap-1.5 text-accent [word-break:keep-all]">
             <UsersRound size={13} /> {t("admin.members.eyebrow")}
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+          <h1 className="mt-2 text-3xl font-bold tracking-tight [word-break:keep-all] sm:text-4xl">
             {t("admin.members.title")}
           </h1>
-          <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-fg-3">
+          <p className="mt-2 max-w-xl text-pretty text-sm leading-relaxed text-fg-3 [word-break:keep-all]">
             {t("admin.members.desc")}
           </p>
           <Link
             href="/admin"
-            className="mt-3 inline-flex min-h-10 items-center gap-1 text-xs font-medium text-accent"
+            className="mt-3 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-accent [word-break:keep-all]"
           >
             <ArrowLeft size={13} />
             {t("admin.members.backToConsole")}
@@ -465,14 +465,14 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
   return (
     <div className="flex flex-col gap-4" aria-busy={loading || refreshing}>
       {!canManageMembers ? (
-        <p role="status" className="rounded-xl border border-line bg-card/70 p-3 text-sm text-fg-2">
+        <p role="status" className="rounded-xl border border-line bg-card/70 p-3 text-sm text-fg-2 [word-break:keep-all]">
           {bi("읽기 전용: 회원 조회와 내보내기는 가능하며, 역할·상태·삭제 변경은 관리자만 할 수 있어요.", "Read only: you can view and export members. Only administrators can change roles, account status, or delete members.")}
         </p>
       ) : null}
       <section className="rounded-2xl border border-line bg-card/70 p-4">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-end">
           <div className="flex-1">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg-2">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all]">
               <Filter size={13} />
               {copy.members.filtersTitle}
             </p>
@@ -490,7 +490,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                   onChange={(event) => setSearchText(event.target.value)}
                   maxLength={80}
                   placeholder={t("admin.members.searchPlaceholder")}
-                  className="h-10 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm outline-none focus:border-accent/60"
+                  className="min-h-11 w-full rounded-lg border border-line bg-canvas pl-9 pr-3 text-sm outline-none focus:border-accent/60"
                 />
               </label>
 
@@ -504,7 +504,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                     );
                     setPage(1);
                   }}
-                  className="h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent/60"
+                  className="min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent/60"
                 >
                   <option value="all">{copy.members.roleAll}</option>
                   {roles.map((role) => (
@@ -525,7 +525,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                     );
                     setPage(1);
                   }}
-                  className="h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent/60"
+                  className="min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent/60"
                 >
                   <option value="all">{copy.members.statusAll}</option>
                   {(Object.keys(statusLabels) as MemberStatus[]).map(
@@ -546,7 +546,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
                     setSort(event.target.value as MemberSort);
                     setPage(1);
                   }}
-                  className="h-10 w-full rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent/60"
+                  className="min-h-11 w-full rounded-lg border border-line bg-canvas px-3 text-sm outline-none focus:border-accent/60"
                 >
                   <option value="created_desc">
                     {copy.members.sortNewest}
@@ -627,7 +627,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
       ) : null}
 
       <div className="flex flex-col gap-2 rounded-xl border border-line bg-card/50 px-3 py-2 sm:flex-row sm:items-center">
-        <label className="inline-flex min-h-10 items-center gap-2 text-xs text-fg-2">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2 [word-break:keep-all]">
           <input
             type="checkbox"
             checked={allVisibleSelected}
@@ -637,12 +637,12 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
               )
             }
             disabled={!canManageMembers || actionBusy || loading || refreshing || selectableIds.length === 0}
-            className="size-4 rounded border-line accent-accent"
+            className="size-4 shrink-0 rounded border-line accent-accent"
           />
           {copy.members.selectPage}
         </label>
 
-        <span className="text-xs text-fg-3">
+        <span className="text-xs tabular-nums text-fg-3 [word-break:keep-all]">
           {interpolateCount(copy.members.totalCount, meta.total)}
           {selectedIds.size > 0
             ? ` · ${interpolateCount(
@@ -690,7 +690,7 @@ function MemberBoard({ uid, selfId, canManageMembers }: {
 
       {error ? (
         <p
-          className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad"
+          className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad [word-break:keep-all]"
           role="alert"
         >
           {error}

@@ -92,6 +92,8 @@ export const PLAZA_COPY = Object.freeze({
   "tab.peopleCount": { ko: "사람 {n}", en: "People {n}" },
   "posts.all": { ko: "전체", en: "All" },
   "posts.mine": { ko: "내 모집", en: "Mine" },
+  "posts.zoneFilterGroup": { ko: "분야별 모집 거르기", en: "Filter openings by area" },
+  "posts.allZones": { ko: "전체 분야", en: "All areas" },
   "posts.empty": { ko: "아직 올라온 모집이 없어요.", en: "No openings yet." },
   "posts.order": { ko: "서버에 올라온 순서예요", en: "Newest first, as the server lists them" },
   "posts.mineNote": { ko: "이 기기에서 올린 모집만 보여요. 다른 기기에서 올린 모집은 여기 안 보여요.", en: "Only openings posted from this device show here." },

@@ -109,7 +109,7 @@ function CardOverflowMenu({
   readonly t: (ko: string, en: string) => string;
 }) {
   const menuItemClass = cn(
-    "flex min-h-11 w-full cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold text-fg",
+    "flex min-h-11 w-full cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 text-left text-sm font-semibold text-fg [word-break:keep-all]",
     "outline-none transition-colors data-[highlighted]:bg-raised motion-reduce:transition-none",
   );
 
@@ -199,14 +199,14 @@ function NotificationCard({
                 휴재 복귀
               </span>
             ) : null}
-            <time className="text-xs text-fg-3" dateTime={notification.createdAt}>{formatTime(notification.createdAt)}</time>
+            <time className="text-xs tabular-nums text-fg-3" dateTime={notification.createdAt}>{formatTime(notification.createdAt)}</time>
             {isNew ? (
               <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-bold text-on-accent">새 알림</span>
             ) : null}
             {!read && !isNew ? <span role="img" className="size-2 rounded-full bg-accent" aria-label="읽지 않음" /> : null}
           </div>
-          <h3 className="mt-2 text-base font-bold text-fg [overflow-wrap:anywhere]">{display.title}</h3>
-          <p className="mt-1 text-sm leading-6 text-fg-2 [overflow-wrap:anywhere]">{display.body}</p>
+          <h3 className="mt-2 text-base font-bold text-fg [word-break:keep-all] [overflow-wrap:anywhere]">{display.title}</h3>
+          <p className="mt-1 text-sm leading-6 text-fg-2 [word-break:keep-all] [overflow-wrap:anywhere]">{display.body}</p>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
             <Link
               href={notification.href}
@@ -389,7 +389,7 @@ export function NotificationCenterPage() {
 
       {confirmingClearArchived && archivedCount > 0 ? (
         <div role="alert" data-testid="notification-clear-archived-confirm" className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-bad/40 bg-bad/10 px-3 py-1.5">
-          <span className="min-w-0 flex-1 text-sm font-semibold text-bad [word-break:keep-all]">
+          <span className="min-w-0 flex-1 text-sm font-semibold tabular-nums text-bad [word-break:keep-all]">
             {t(`보관 알림 ${archivedCount}개를 영구 삭제할까요?`, `Permanently delete ${archivedCount} archived notifications?`)}
           </span>
           <button
@@ -423,13 +423,13 @@ export function NotificationCenterPage() {
           testId="notification-center-atelier-hero"
           disclosureCount={2}
         >
-          <p className="m-0">
+          <p className="m-0 [word-break:keep-all]">
             {t(
               "연재 일정·제공처 변화·제작 업무를 한곳에서 모아 보고, 실제 공개·가격은 제공처에서 확인해요.",
               "Review release schedules, store changes, and production updates in one inbox, and verify live pricing at each provider.",
             )}
           </p>
-          <p className="m-0">
+          <p className="m-0 [word-break:keep-all]">
             {t(
               "8개 유형 필터와 키워드 검색은 주소에 함께 남아 같은 조건으로 다시 열 수 있어요.",
               "The 8 category filters and keyword query stay synced in the URL so you can reopen the same view.",
@@ -455,13 +455,13 @@ export function NotificationCenterPage() {
         <div role="alert" className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-warn/30 bg-warn/10 p-3">
           <TriangleAlert size={18} className="shrink-0 text-warn" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-fg">{engagementStatusText("engagement.status.notifications.loadLatestFailed", "최신 알림을 불러오지 못했어요")}</p>
+            <p className="text-sm font-bold text-fg [word-break:keep-all]">{engagementStatusText("engagement.status.notifications.loadLatestFailed", "최신 알림을 불러오지 못했어요")}</p>
             <p className="sr-only">{engagementStatusText("engagement.status.notifications.loadLatestHint", "저장된 알림은 그대로 볼 수 있어요. 네트워크를 확인하고 다시 시도해 주세요.")}</p>
           </div>
           <button
             type="button"
             onClick={requestNotificationSyncRetry}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
           >
             <RefreshCw size={13} aria-hidden="true" /> {engagementStatusText("engagement.status.notifications.retry", "다시 시도")}
           </button>
@@ -495,7 +495,7 @@ export function NotificationCenterPage() {
             data-testid="notification-search-clear"
             aria-label={t("검색 지우기", "Clear search")}
             onClick={() => updateSearchQuery("")}
-            className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 gap-1" })}
+            className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 min-w-11 gap-1" })}
           >
             <X size={14} aria-hidden="true" />
           </button>
@@ -504,7 +504,7 @@ export function NotificationCenterPage() {
 
       {roleSettings && roleHiddenCount > 0 ? (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel/60 px-4 py-3">
-          <p className="min-w-0 flex-1 text-xs leading-5 text-fg-2">
+          <p className="min-w-0 flex-1 text-xs leading-5 tabular-nums text-fg-2 [word-break:keep-all]">
             {showRoleFiltered
               ? r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenShowing", { count: roleHiddenCount }, "직군 알림 설정으로 숨길 제작 알림 {count}건을 함께 표시하고 있어요.")
               : r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenNotice", { count: roleHiddenCount }, "직군 알림 설정으로 제작 알림 {count}건이 숨겨져 있어요. 숨긴 알림은 삭제되지 않아요.")}
@@ -513,7 +513,7 @@ export function NotificationCenterPage() {
             type="button"
             aria-pressed={showRoleFiltered}
             onClick={() => setShowRoleFiltered((value) => !value)}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
           >
             {showRoleFiltered ? "직군 설정 적용" : "모두 보기"}
           </button>
@@ -528,10 +528,10 @@ export function NotificationCenterPage() {
       ) : disabledCategory ? (
         <div className="mt-10 text-center">
           <BellRing className="mx-auto size-9 text-fg-3" aria-hidden="true" />
-          <h2 className="mt-3 font-bold text-fg">‘{NOTIFICATION_CATEGORY_META[disabledCategory].label}’ 알림이 꺼져 있어요</h2>
+          <h2 className="mt-3 font-bold text-fg [word-break:keep-all]">‘{NOTIFICATION_CATEGORY_META[disabledCategory].label}’ 알림이 꺼져 있어요</h2>
           <Link
             href="/settings/notifications"
-            className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11 gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11 gap-1.5 [word-break:keep-all]" })}
           >
             <Settings2 size={14} aria-hidden="true" /> 알림 설정 열기
           </Link>
@@ -551,29 +551,58 @@ export function NotificationCenterPage() {
               type="button"
               data-testid="notification-search-reset-cta"
               onClick={() => updateSearchQuery("")}
-              className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11" })}
+              className={buttonClass({ variant: "outline", size: "sm", className: "mt-4 min-h-11 [word-break:keep-all]" })}
             >
               {t("검색 초기화", "Reset search")}
             </button>
           </div>
         ) : (
-          <p role="status" className="mt-10 text-center text-base font-semibold text-fg-2">
-            {filter === "archived"
-              ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요")
-              : filter === "unread"
-                ? t("안 읽은 알림이 없어요", "Nothing unread")
-                : filter === "all"
-                  ? engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")
-                  : t("이 종류의 알림이 없어요", "Nothing of this kind yet")}
-          </p>
+          <div role="status" data-testid="notification-empty-state" className="mt-10 rounded-2xl border border-dashed border-line bg-panel/40 px-5 py-8 text-center">
+            <BellRing className="mx-auto size-9 text-fg-3" aria-hidden="true" />
+            <p className="mt-3 text-base font-semibold text-fg-2 [word-break:keep-all]">
+              {filter === "archived"
+                ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요")
+                : filter === "unread"
+                  ? t("안 읽은 알림이 없어요", "Nothing unread")
+                  : filter === "all"
+                    ? engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")
+                    : t("이 종류의 알림이 없어요", "Nothing of this kind yet")}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              {filter !== "all" ? (
+                <button
+                  type="button"
+                  onClick={() => selectFilter("all")}
+                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
+                >
+                  {t("전체 알림 보기", "View all notifications")}
+                </button>
+              ) : (
+                <Link
+                  href="/library?tab=alerts"
+                  className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+                >
+                  <BellRing size={14} aria-hidden="true" />
+                  {t("연재 알림 설정하기", "Set up release alerts")}
+                </Link>
+              )}
+              <Link
+                href="/settings/notifications"
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
+              >
+                <Settings2 size={14} aria-hidden="true" />
+                {t("알림 설정", "Notification settings")}
+              </Link>
+            </div>
+          </div>
         )
       ) : (
         <div className="mt-6">
           {grouped.map((group) => (
             <section key={group.bucket} aria-label={NOTIFICATION_DATE_BUCKET_LABEL[group.bucket]} className="mb-6 last:mb-0">
-              <h2 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-wide text-fg-3">
+              <h2 className="mb-3 flex items-center gap-2 text-xs font-bold tracking-wide text-fg-3 [word-break:keep-all]">
                 {NOTIFICATION_DATE_BUCKET_LABEL[group.bucket]}
-                <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-fg-2">{group.items.length}</span>
+                <span className="rounded-full bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-2">{group.items.length}</span>
               </h2>
               <div className="grid gap-3">
                 {group.items.map((notification) => (
@@ -597,9 +626,9 @@ export function NotificationCenterPage() {
               <button
                 type="button"
                 onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
-                className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
+                className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
               >
-                더 보기 <span className="text-fg-3">남은 {remaining}개</span>
+                더 보기 <span className="tabular-nums text-fg-3">남은 {remaining}개</span>
               </button>
             </div>
           ) : null}

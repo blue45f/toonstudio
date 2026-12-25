@@ -133,7 +133,7 @@ export function AiSettingsPage() {
         ]}
       />
       {copyState === "idle" ? null : (
-        <p role="status" className="my-2 flex items-center gap-1.5 text-sm font-semibold text-fg-2">
+        <p role="status" className="my-2 flex items-center gap-1.5 text-sm font-semibold text-fg-2 [word-break:keep-all]">
           {copyState === "copied" ? <Check size={16} className="text-good" aria-hidden="true" /> : null}
           {copyState === "copied"
             ? t("주소 복사됨", "Link copied")
@@ -155,7 +155,7 @@ export function AiSettingsPage() {
           disclosureLabel={t("요금 경계 · 가드레일 미리보기 · 오디오 가이드", "Billing boundary, guardrail preview & audio guide")}
           disclosureCount={3}
         >
-          <p className="m-0">
+          <p className="m-0 [word-break:keep-all]">
             {t("웹 구독과 API 사용료는 별도로 청구될 수 있어요.", "API usage may be billed separately from a web subscription.")}
           </p>
           {AI_GUARDRAIL_ART ? (
@@ -172,10 +172,10 @@ export function AiSettingsPage() {
                 />
               </div>
               <div className="grid gap-1">
-                <span className="inline-flex w-fit rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                <span className="inline-flex w-fit rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent [word-break:keep-all]">
                   {t(AI_GUARDRAIL_ART.tagKo, AI_GUARDRAIL_ART.tagEn)}
                 </span>
-                <strong className="text-xs font-semibold text-fg">
+                <strong className="text-xs font-semibold text-fg [word-break:keep-all]">
                   {t(AI_GUARDRAIL_ART.titleKo, AI_GUARDRAIL_ART.titleEn)}
                 </strong>
               </div>
@@ -184,7 +184,7 @@ export function AiSettingsPage() {
           {AI_AUDIO_GUIDE ? (
             <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-fg">
+                <span className="font-semibold text-fg [word-break:keep-all]">
                   {t(AI_AUDIO_GUIDE.titleKo, AI_AUDIO_GUIDE.titleEn)}
                 </span>
                 <button

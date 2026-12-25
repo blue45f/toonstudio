@@ -79,6 +79,7 @@ function expectPlazaViewOnly() {
   expect(screen.queryByRole("button", { name: "광장으로 이동" })).toBeNull();
   expect(viewMenu().closest("#collab-view-switch")?.nextElementSibling).toBe(plazaView);
   // 공고 전용 조작은 광장 보기에서 렌더하지 않는다.
+  expect(screen.queryByTestId("collaboration-visual-hero-strip")).toBeNull();
   expect(screen.queryByTestId("collaboration-quick-match-strip")).toBeNull();
   expect(screen.queryByRole("group", { name: "작업 분야로 거르기" })).toBeNull();
   expect(screen.queryByRole("searchbox", { name: "공고 검색어" })).toBeNull();
@@ -417,6 +418,7 @@ describe("구인·의뢰 게시판 상태", () => {
     renderBoard();
 
     expect(await screen.findByText("조건에 맞는 공고가 아직 없어요.", undefined, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByTestId("collaboration-visual-hero-strip")).toBeTruthy();
     expect(viewMenu().textContent).toBe("전체 공고");
     expect(screen.queryByTestId("plaza-spatial-floor-canvas")).toBeNull();
     expect(screen.queryByTestId("collab-plaza-view")).toBeNull();
@@ -445,6 +447,7 @@ describe("구인·의뢰 게시판 상태", () => {
 
     pickView("전체 공고");
     expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate");
+    expect(screen.getByTestId("collaboration-visual-hero-strip")).toBeTruthy();
     expect(screen.queryByTestId("plaza-spatial-floor-canvas")).toBeNull();
     expect(screen.getByTestId("collab-filter-toggle")).toBeTruthy();
     expect(screen.getByRole("searchbox", { name: "공고 검색어" })).toBeTruthy();
@@ -460,6 +463,7 @@ describe("구인·의뢰 게시판 상태", () => {
 
     pickView("전체 공고");
     expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate");
+    expect(screen.getByTestId("collaboration-visual-hero-strip")).toBeTruthy();
     expect(screen.queryByTestId("plaza-spatial-floor-canvas")).toBeNull();
   });
 });

@@ -118,13 +118,13 @@ function CommentComposer({
         )}
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-fg-3">
-        <span className="numeral">{value.length}/{maxLength}</span>
+        <span className="numeral tabular-nums">{value.length}/{maxLength}</span>
         <div className="flex items-center gap-2">
           {onCancel ? (
             <button
               type="button"
               onClick={onCancel}
-              className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line px-2.5 text-xs font-medium text-fg-3 transition-colors hover:text-fg"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 text-xs font-medium text-fg-3 transition-colors hover:text-fg [word-break:keep-all]"
             >
               <X size={12} aria-hidden />
               취소
@@ -134,14 +134,14 @@ function CommentComposer({
             type="button"
             onClick={onSubmit}
             disabled={!value.trim() || submitting}
-            className="inline-flex min-h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-semibold text-on-accent transition-colors hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all]"
           >
             <Send size={12} aria-hidden />
             {submitting ? restStatusText("rest.status.comments.saving", "저장 중...") : submitLabel}
           </button>
         </div>
       </div>
-      <p className="mt-1 text-xs text-fg-3">⌘/Ctrl + Enter로 등록 · Esc로 닫기</p>
+      <p className="mt-1 text-xs text-fg-3 [word-break:keep-all]">⌘/Ctrl + Enter로 등록 · Esc로 닫기</p>
     </div>
   );
 }
@@ -474,7 +474,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
                       aria-pressed={comment.viewerLiked}
                       title={viewerId ? "공감" : "로그인 후 공감할 수 있어요"}
                       className={cn(
-                        "inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-fg-3 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-55",
+                        "inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 tabular-nums text-fg-3 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-55 [word-break:keep-all]",
                         comment.viewerLiked && "bg-accent-soft text-accent",
                       )}
                     >
@@ -490,7 +490,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
                         setOpenReplyId((current) => current === comment.id ? null : comment.id);
                       }}
                       aria-expanded={isReplyOpen}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-fg-3 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all]"
                     >
                       <Reply size={12} aria-hidden />
                       답글
@@ -500,7 +500,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
                     <button
                       type="button"
                       onClick={() => beginEdit(comment)}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-fg-3 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all]"
                     >
                       <Pencil size={12} aria-hidden />
                       {restStatusText("rest.status.comments.edit", "수정")}
@@ -511,7 +511,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
                       type="button"
                       onClick={() => void removeComment(comment.id)}
                       disabled={busyKeys.has(`delete:${comment.id}`)}
-                      className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-fg-3 transition-colors hover:bg-bad/10 hover:text-bad disabled:opacity-50 pointer-coarse:min-h-11"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-fg-3 transition-colors hover:bg-bad/10 hover:text-bad disabled:opacity-50 [word-break:keep-all]"
                     >
                       <Trash2 size={12} aria-hidden />
                       {restStatusText("rest.status.comments.delete", "삭제")}
@@ -520,7 +520,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
                   <button
                     type="button"
                     onClick={() => void copyPermalink(comment.id)}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-fg-3 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all]"
                   >
                     <Copy size={12} aria-hidden />
                     {copiedId === comment.id ? "복사됨" : "링크"}
@@ -530,7 +530,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
                       type="button"
                       onClick={() => toggleRoot(rootId)}
                       aria-expanded={!isRootCollapsed}
-                      className="ml-auto inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-fg-3 transition-colors hover:bg-raised hover:text-fg"
+                      className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 tabular-nums text-fg-3 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all]"
                     >
                       {isRootCollapsed ? <ChevronDown size={12} aria-hidden /> : <ChevronUp size={12} aria-hidden />}
                       답글 {children.length}개 {isRootCollapsed ? "보기" : "접기"}
@@ -573,12 +573,12 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
     <section className={cn("rounded-2xl border border-line bg-panel/30 p-4 sm:p-5", className)} aria-label={title}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-sm font-bold text-fg">
+          <h2 className="flex items-center gap-2 text-sm font-bold text-fg [word-break:keep-all]">
             <MessageCircle size={15} className="text-accent" aria-hidden />
             {title}
-            <span className="numeral text-fg-3">{activeCount}</span>
+            <span className="numeral tabular-nums text-fg-3">{activeCount}</span>
           </h2>
-          {description ? <p className="mt-1 text-xs leading-relaxed text-fg-3">{description}</p> : null}
+          {description ? <p className="mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{description}</p> : null}
         </div>
         <div className="flex items-center gap-1 rounded-xl border border-line bg-canvas/45 p-1" aria-label="댓글 정렬">
           {SORT_OPTIONS.map((option) => (
@@ -588,7 +588,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
               onClick={() => setSort(option.value)}
               aria-pressed={sort === option.value}
               className={cn(
-                "min-h-8 rounded-lg px-2.5 text-xs font-medium text-fg-3 transition-colors hover:text-fg",
+                "min-h-11 rounded-lg px-3 text-xs font-medium text-fg-3 transition-colors hover:text-fg [word-break:keep-all]",
                 sort === option.value && "bg-raised text-fg shadow-sm",
               )}
             >
@@ -610,15 +610,15 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
           />
         </div>
       ) : (
-        <p className="mt-4 rounded-xl border border-dashed border-line bg-card/40 px-3 py-3 text-center text-xs text-fg-3">
+        <p className="mt-4 rounded-xl border border-dashed border-line bg-card/40 px-3 py-3 text-center text-xs text-fg-3 [word-break:keep-all]">
           {disabled ? restStatusText("rest.status.comments.disabled", "현재 이 게시물에는 댓글을 작성할 수 없어요.") : loginText}
         </p>
       )}
 
       {error ? (
-        <div className="mt-3 flex items-start justify-between gap-3 rounded-xl border border-bad/35 bg-bad/10 px-3 py-2 text-xs text-bad" role="alert">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-bad/35 bg-bad/10 px-3 py-1.5 text-xs text-bad [word-break:keep-all]" role="alert">
           <span>{error}</span>
-          <button type="button" onClick={() => setError(null)} aria-label={restStatusText("rest.status.comments.closeError", "오류 닫기")} className="shrink-0">
+          <button type="button" onClick={() => setError(null)} aria-label={restStatusText("rest.status.comments.closeError", "오류 닫기")} className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-bad transition-colors hover:bg-bad/15">
             <X size={14} aria-hidden />
           </button>
         </div>
@@ -636,7 +636,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
             </div>
           ))
         ) : forest.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line bg-card/30 px-4 py-8 text-center text-xs text-fg-3">
+          <p className="rounded-xl border border-dashed border-line bg-card/30 px-4 py-8 text-center text-xs text-fg-3 [word-break:keep-all]">
             {emptyText}
           </p>
         ) : (

@@ -98,7 +98,7 @@ export function sanitizeStudioVrmCharacterVariant(
     id: source.id,
     label: source.label,
     description: source.description,
-    emoji: typeof source.emoji === "string" ? source.emoji : "✨",
+    emoji: typeof source.emoji === "string" ? source.emoji : "🎨",
     tags: source.tags.filter((tag): tag is string => typeof tag === "string"),
     ...(source.bodyPresetId !== undefined
       ? { bodyPresetId: source.bodyPresetId as AvatarForgeBodyPresetId }

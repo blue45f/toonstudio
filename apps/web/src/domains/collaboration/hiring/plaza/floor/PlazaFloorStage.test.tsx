@@ -117,6 +117,53 @@ describe("광장 바닥의 요청과 조작", () => {
     expect(openCard).toHaveBeenCalledTimes(2);
   });
 
+  it("방 진입·복도 이탈·다른 방 이동을 onZoneChange로 즉시 알린다", () => {
+    const onZoneChange = vi.fn();
+    snapshot = { ...snapshot, layout: "landscape", zoneId: "bg3d-rigging" };
+    const view = render(<PlazaFloorStage {...stageProps()} onZoneChange={onZoneChange} />);
+    expect(onZoneChange).toHaveBeenCalledExactlyOnceWith("bg3d-rigging");
+
+    // 같은 방에서 목록만 바뀌어도 중복 호출하지 않는다
+    view.rerender(<PlazaFloorStage {...stageProps()} people={[fakePerson({ name: "새 작가" })]} onZoneChange={onZoneChange} />);
+    expect(onZoneChange).toHaveBeenCalledTimes(1);
+
+    // 복도 이탈(null)과 다른 방 재진입을 모두 전달한다
+    snapshot = { ...snapshot, zoneId: null };
+    view.rerender(<PlazaFloorStage {...stageProps()} onZoneChange={onZoneChange} />);
+    expect(onZoneChange).toHaveBeenLastCalledWith(null);
+
+    snapshot = { ...snapshot, zoneId: "story-directing" };
+    view.rerender(<PlazaFloorStage {...stageProps()} onZoneChange={onZoneChange} />);
+    expect(onZoneChange).toHaveBeenLastCalledWith("story-directing");
+    expect(onZoneChange).toHaveBeenCalledTimes(3);
+  });
+
+  it("쪽지가 없는 마감·넘침(+N) 모집으로 걷기 요청이 오면 해당 분야 방으로 걸어간다", () => {
+    const walkToZone = vi.spyOn(engine, "walkToZone");
+    const walkToWorld = vi.spyOn(engine, "walkToWorld");
+    snapshot = { ...snapshot, layout: "landscape", scale: 1 };
+    const filledBgPost = fakePost({
+      postId: "post-filled-bg3d",
+      slots: [{ slotId: "s-bg", roleCode: "001.008", requiredCount: 1, filledIds: ["u-1"], budgetPerCutKrw: 20000, urgent: false }],
+    });
+    const overflowPosts = [1, 2, 3, 4].map((index) =>
+      fakePost({
+        postId: `post-story-${index}`,
+        slots: [{ slotId: `s-${index}`, roleCode: "001.001", requiredCount: 1, filledIds: [], budgetPerCutKrw: 15000, urgent: false }],
+      }),
+    );
+
+    render(<PlazaFloorStage {...stageProps()} posts={[filledBgPost, ...overflowPosts]} />);
+
+    act(() => usePlazaStore.getState().requestWalkTo({ postId: "post-filled-bg3d" }));
+    expect(walkToWorld).not.toHaveBeenCalled();
+    expect(walkToZone).toHaveBeenLastCalledWith("bg3d-rigging");
+
+    // 4번째 글·콘티 모집은 +N 넘침 처리되어 개별 쪽지가 없으므로 분야 방으로 폴백한다
+    act(() => usePlazaStore.getState().requestWalkTo({ postId: "post-story-4" }));
+    expect(walkToZone).toHaveBeenLastCalledWith("story-directing");
+  });
+
   it("같은 사람의 갱신은 중복 낭독하지 않고 멀어졌다 다시 가까워지면 알린다", () => {
     snapshot = { ...snapshot, nearestId: "p1" };
     const view = render(<StrictMode><PlazaFloorStage {...stageProps()} /></StrictMode>);

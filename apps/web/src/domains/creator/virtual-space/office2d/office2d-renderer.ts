@@ -32,11 +32,8 @@ import { paintOffice2dAvatarAccessory, type Office2dAvatarAccessory } from "./of
 import { office2dAtlasDrawFrame, office2dAtlasImageMatches } from "./office2d-atlas-frames";
 import { Office2dActorSmoothingCache, resolveOffice2dEmoteTransform } from "./office2d-emote-motion";
 import {
-  paintOffice2dActorAfterimages,
-  paintOffice2dActorEyeBlink,
-  paintOffice2dCustomSpriteActor,
-  paintOffice2dHoverHalo,
-  paintOffice2dHoverHintPill,
+  paintOffice2dActorAfterimages, paintOffice2dActorEyeBlink, paintOffice2dCustomSpriteActor,
+  paintOffice2dHoverHalo, paintOffice2dHoverHintPill, paintOffice2dNearbyPropRing,
 } from "./office2d-hover-and-custom-sprite-draw";
 import {
   paintOffice2dLighting,
@@ -759,6 +756,8 @@ export class Office2dRenderer {
     if (frame.hoveredTarget) {
       paintOffice2dHoverHalo(ctx, frame.hoveredTarget, frame.time, frame.reducedMotion);
     }
+    const hoveredPropId = frame.hoveredTarget?.kind === "prop" ? frame.hoveredTarget.id : null;
+    paintOffice2dNearbyPropRing(ctx, frame.props, frame.nearbyPropId, hoveredPropId, frame.time, frame.reducedMotion, frame.viewVeil);
     if (frame.locateTarget && self) {
       ctx.save();
       ctx.setLineDash([10, 8]);

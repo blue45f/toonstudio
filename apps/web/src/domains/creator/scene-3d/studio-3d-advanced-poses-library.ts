@@ -145,7 +145,7 @@ export const ADVANCED_WEBTOON_POSES: readonly CharacterFullBodyPosePreset[] = Ob
     figures: 1,
     tags: ["마법", "영창", "양손", "판타지", "결계"],
     description: "양손을 전방으로 뻗으며 결계를 치거나 마법을 영창하는 포즈",
-    iconHint: "Sparkles",
+    iconHint: "Star",
     jointRotations: [
       { joint: "spine", rotationEulerDeg: [-10, 0, 0] },
       { joint: "rightUpperArm", rotationEulerDeg: [-80, -20, 0] },
@@ -438,7 +438,7 @@ export const ADVANCED_WEBTOON_POSES: readonly CharacterFullBodyPosePreset[] = Ob
     figures: 1,
     tags: ["판타지", "마법", "시전", "주문"],
     description: "양손을 앞으로 뻗어 주문을 거는 판타지 시전 컷",
-    iconHint: "Sparkles",
+    iconHint: "Star",
     jointRotations: [
       { joint: "spine", rotationEulerDeg: [6, -16, 6] },
       { joint: "head", rotationEulerDeg: [0, 10, 0] },

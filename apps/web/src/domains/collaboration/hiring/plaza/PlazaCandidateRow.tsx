@@ -5,7 +5,7 @@
  */
 
 import { ChevronDown } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { PlazaAssignControl } from "./PlazaAssignControl";
 import { PlazaDayBand } from "./PlazaDayBand";
@@ -85,8 +85,18 @@ export function PlazaCandidateRow({
   const isExample = person.provenance === "example";
   const isStudio = visualMode === "studio";
   const archetypeId = resolveArchetypeForRole(person.roleCode, person.avatarArchetype);
-  const [mountedAtMs] = useState(() => Date.now());
-  const minutesAgo = Math.max(1, Math.round(((nowMs ?? mountedAtMs) - person.updatedAtMs) / 60_000));
+  const [clockMs, setClockMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (nowMs !== undefined || person.freshness !== "recent") return undefined;
+    const syncTimer = window.setTimeout(() => setClockMs(Date.now()), 0);
+    const interval = window.setInterval(() => setClockMs(Date.now()), 60_000);
+    return () => {
+      window.clearTimeout(syncTimer);
+      window.clearInterval(interval);
+    };
+  }, [nowMs, person.freshness]);
+  const effectiveNowMs = nowMs ?? clockMs;
+  const minutesAgo = Math.max(1, Math.round((effectiveNowMs - person.updatedAtMs) / 60_000));
   const status =
     person.freshness === "recent"
       ? `${pc(availabilityCopyKey(person.availability))} · ${pc("av.recent", { n: minutesAgo })}`

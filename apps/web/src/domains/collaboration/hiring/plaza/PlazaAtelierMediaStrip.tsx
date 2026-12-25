@@ -17,6 +17,7 @@ import { PLAZA_ZONE_ROOM_ART } from "./plaza-room-art-catalog";
 import type { PlazaZoneId } from "./plaza-types";
 
 export interface PlazaAtelierMediaStripProps {
+  readonly stageZoneId?: PlazaZoneId | null;
   readonly onJumpZone: (zone: PlazaZoneId) => void;
 }
 
@@ -60,18 +61,29 @@ const FOCUS =
 const CHIP_BTN = `inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] ${FOCUS}`;
 
 export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
+  stageZoneId = null,
   onJumpZone,
 }: PlazaAtelierMediaStripProps) {
   const { pc, zoneLabel } = usePlazaCopy();
-  const [selectedZoneId, setSelectedZoneId] = useState<PlazaZoneId | null>(null);
+  const normalizedStageZone = stageZoneId ?? null;
+  const [pinned, setPinned] = useState<PlazaZoneId | "overview" | null>(null);
+  const [lastStageZone, setLastStageZone] = useState<PlazaZoneId | null>(normalizedStageZone);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [activeRadioId, setActiveRadioId] = useState<PlazaRadioPresetId | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
   const [reelOpen, setReelOpen] = useState(false);
   const [briefingOpen, setBriefingOpen] = useState(false);
 
+  if (normalizedStageZone !== lastStageZone) {
+    setLastStageZone(normalizedStageZone);
+    if (normalizedStageZone !== null && normalizedStageZone !== pinned) {
+      setPinned(null);
+    }
+  }
+
+  const activeZoneId: PlazaZoneId | null = pinned === "overview" ? null : (pinned ?? normalizedStageZone);
   const activeRadio = RADIO_PRESETS.find((item) => item.id === activeRadioId) ?? null;
-  const activeRoomArt = selectedZoneId ? PLAZA_ZONE_ROOM_ART[selectedZoneId] : null;
+  const activeRoomArt = activeZoneId ? PLAZA_ZONE_ROOM_ART[activeZoneId] : null;
   const preferredSrc = activeRoomArt ? activeRoomArt.src : HERO_ART_PRIMARY;
   const fallbackSrc = activeRoomArt ? activeRoomArt.fallbackSrc : HERO_ART_FALLBACK;
   const showcaseSrc = failedSrc === preferredSrc ? fallbackSrc : preferredSrc;
@@ -95,7 +107,7 @@ export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
               loading="lazy"
               decoding="async"
               data-testid="plaza-atelier-showcase-img"
-              data-showcase-zone={selectedZoneId ?? "plaza"}
+              data-showcase-zone={activeZoneId ?? "plaza"}
               onError={() => {
                 if (failedSrc !== preferredSrc) setFailedSrc(preferredSrc);
               }}
@@ -110,7 +122,7 @@ export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
               <button
                 type="button"
                 data-testid="plaza-showcase-reset-btn"
-                onClick={() => setSelectedZoneId(null)}
+                onClick={() => setPinned("overview")}
                 className={`inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg px-2.5 text-xs font-medium text-accent underline-offset-4 hover:underline ${FOCUS}`}
               >
                 {pc("media.allPlaza")}
@@ -149,7 +161,7 @@ export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
             className="flex flex-wrap gap-1.5"
           >
             {PLAZA_ZONE_ORDER.map((zoneId, index) => {
-              const selected = selectedZoneId === zoneId;
+              const selected = activeZoneId === zoneId;
               return (
                 <button
                   key={zoneId}
@@ -157,7 +169,11 @@ export const PlazaAtelierMediaStrip = memo(function PlazaAtelierMediaStrip({
                   data-testid={`plaza-quick-zone-${zoneId}`}
                   aria-pressed={selected}
                   onClick={() => {
-                    setSelectedZoneId(zoneId);
+                    if (activeZoneId === zoneId) {
+                      setPinned("overview");
+                      return;
+                    }
+                    setPinned(zoneId);
                     onJumpZone(zoneId);
                   }}
                   className={`${CHIP_BTN} ${

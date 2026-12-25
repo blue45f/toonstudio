@@ -90,27 +90,27 @@ function EpisodeRow({ episode }: { episode: WorkSummary }) {
         />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-base font-bold text-fg">
+        <span className="block truncate text-base font-bold text-fg [word-break:keep-all]">
           {episode.title}
           {episode.status === "draft" && <span className="ml-1.5 text-xs text-warn">{t("(초안)", "(Draft)")}</span>}
         </span>
         <span className="mt-0.5 block text-xs text-fg-3">{relativeDate(episode.createdAt)}</span>
       </span>
-      <span className="flex shrink-0 items-center gap-2.5 text-xs text-fg-3">
+      <span className="flex shrink-0 items-center gap-2.5 text-xs tabular-nums text-fg-3">
         <span className="inline-flex items-center gap-1">
           <Heart size={12} aria-hidden className={cn(episode.liked && "fill-accent text-accent")} />
           <span className="sr-only">{t("좋아요", "Likes")}</span>
-          <span className="numeral">{formatCount(episode.likes)}</span>
+          <span className="numeral tabular-nums">{formatCount(episode.likes)}</span>
         </span>
         <span className="hidden items-center gap-1 sm:inline-flex">
           <MessageCircle size={12} aria-hidden />
           <span className="sr-only">{t("댓글", "Comments")}</span>
-          <span className="numeral">{formatCount(episode.comments)}</span>
+          <span className="numeral tabular-nums">{formatCount(episode.comments)}</span>
         </span>
         <span className="hidden items-center gap-1 sm:inline-flex">
           <Eye size={12} aria-hidden />
           <span className="sr-only">{t("조회", "Views")}</span>
-          <span className="numeral">{formatCount(episode.views)}</span>
+          <span className="numeral tabular-nums">{formatCount(episode.views)}</span>
         </span>
       </span>
     </Link>
@@ -313,7 +313,7 @@ export function CreateSeriesPage() {
   ];
 
   return (
-    <Container size="wide" className="py-5 lg:py-10">
+    <Container size="wide" className="py-5 lg:py-10 [word-break:keep-all]">
       {/* 스튜디오 밖 라우트에도 승인 표면을 둔다 — 없으면 네이티브 confirm 으로 떨어진다. */}
       <StudioDestructiveConfirmHost />
       <CampusObjectSource objects={spatialShowcaseSeriesObjects([series])} />
@@ -338,7 +338,7 @@ export function CreateSeriesPage() {
             {series.author.name}
           </Link>
           <span>{statusLabel}</span>
-          <span><span className="numeral">{series.episodes}</span>{t("화", " eps")}</span>
+          <span><span className="numeral tabular-nums">{series.episodes}</span>{t("화", " eps")}</span>
         </>}
         action={action}
         moreLabel={t("더보기", "More")}
@@ -348,8 +348,8 @@ export function CreateSeriesPage() {
           payload: { title: shareTitle, text: shareDescription, url: sharePath, imageUrl: shareImage, buttonLabel: t("시리즈 감상하기", "Read series") },
         } : undefined}
       >
-        {series.description ? <p className="m-0 max-w-[62ch] whitespace-pre-wrap text-base leading-relaxed text-fg-2">{series.description}</p> : null}
-        {actionError && <div role="alert" className="text-sm text-bad">{actionError}</div>}
+        {series.description ? <p className="m-0 max-w-[62ch] whitespace-pre-wrap text-base leading-relaxed text-fg-2 [word-break:keep-all]">{series.description}</p> : null}
+        {actionError && <div role="alert" className="text-sm text-bad [word-break:keep-all]">{actionError}</div>}
       </PostStage>
 
       {editing && series.isOwner && (
@@ -399,14 +399,14 @@ export function CreateSeriesPage() {
                 ))}
               </div>
             ) : null}
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-fg-3">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs tabular-nums text-fg-3">
               <span className="inline-flex items-center gap-1">
                 <Eye size={13} />
-                <span className="numeral">{formatCount(series.views)}</span> {t("조회", "views")}
+                <span className="numeral tabular-nums">{formatCount(series.views)}</span> {t("조회", "views")}
               </span>
               <span className="inline-flex items-center gap-1">
                 <Heart size={13} />
-                <span className="numeral">{formatCount(series.likes)}</span> {t("좋아요", "likes")}
+                <span className="numeral tabular-nums">{formatCount(series.likes)}</span> {t("좋아요", "likes")}
               </span>
               {series.latestEpisodeAt ? (
                 <span>{relativeDate(series.latestEpisodeAt)} {t("갱신", "updated")}</span>
@@ -419,7 +419,7 @@ export function CreateSeriesPage() {
       {transitionNoticeCreated && (
         <div
           role="status"
-          className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-accent/40 bg-accent-soft/40 px-4 py-3 text-sm text-fg"
+          className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-accent/40 bg-accent-soft/40 px-4 py-3 text-sm text-fg [word-break:keep-all]"
         >
           {t("연재 상태가 바뀌어 공지 초안을 만들었어요. 독자에게는 보이지 않으니 글을 복사해 연재처에도 알려 주세요.", "The status changed, so a notice draft is ready. Readers can't see it, so copy the text and post it on your platform too.")}
           <a href="#author-notices" className="inline-flex min-h-11 items-center font-semibold text-accent hover:underline">
@@ -428,7 +428,7 @@ export function CreateSeriesPage() {
           <button
             type="button"
             onClick={() => setTransitionNoticeCreated(false)}
-            className="ml-auto inline-flex min-h-11 items-center px-2 text-xs font-medium text-fg-3 hover:text-fg"
+            className="ml-auto inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-xs font-medium text-fg-3 hover:text-fg"
           >
             {t("닫기", "Close")}
           </button>
@@ -437,14 +437,14 @@ export function CreateSeriesPage() {
 
       <section className="mt-7">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="flex items-center gap-1.5 text-sm font-bold text-fg">
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
             <Layers size={15} className="text-accent" />
-            {t("회차 목록", "Episodes")}<span className="numeral text-fg-3">{series.episodeList.length}</span>
+            {t("회차 목록", "Episodes")}<span className="numeral tabular-nums text-fg-3">{series.episodeList.length}</span>
           </h2>
         </div>
         {series.episodeList.length > 0 && (
           <details className="group" open={hasEpisodeFilter ? true : undefined}>
-            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
+            <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-fg-2 [word-break:keep-all] [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
               <Search size={16} aria-hidden />
               {t("찾기·정렬", "Find & sort")}
             </summary>
@@ -492,7 +492,7 @@ export function CreateSeriesPage() {
         {series.episodeList.length === 0 ? (
           <SceneEmpty scene="drying" text={series.isOwner ? t("첫 화를 그려 볼까요?", "Ready to draw episode 1?") : t("첫 화를 준비하고 있어요.", "Episode 1 is on the way.")} />
         ) : visibleEpisodes.length === 0 ? (
-          <div role="status" className="mt-3 py-8 text-center text-sm text-fg-2">
+          <div role="status" className="mt-3 py-8 text-center text-sm text-fg-2 [word-break:keep-all]">
             {t("입력한 검색 조건과 일치하는 회차가 없어요.", "No episodes match your filter.")}
           </div>
         ) : (
@@ -508,7 +508,7 @@ export function CreateSeriesPage() {
             <button
               type="button"
               onClick={() => setAllEpisodes(true)}
-              className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 min-h-11 w-full gap-1.5 sm:w-auto" })}
+              className={buttonClass({ size: "sm", variant: "outline", className: "mt-3 min-h-11 w-full gap-1.5 tabular-nums sm:w-auto [word-break:keep-all]" })}
             >
               <ChevronDown size={16} aria-hidden />
               {t(`${visibleEpisodes.length - shownEpisodes.length}화 더 보기`, `${visibleEpisodes.length - shownEpisodes.length} more`)}

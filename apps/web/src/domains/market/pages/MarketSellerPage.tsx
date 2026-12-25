@@ -268,7 +268,7 @@ export function MarketSellerPage() {
   }, [viewerId, seller.myCampaigns, seller.myListings.length, listingById, bt]);
 
   return (
-    <Container size="wide" className="market-library-page py-4 sm:py-6">
+    <Container size="wide" className="market-library-page py-4 [word-break:keep-all] sm:py-6">
       <SceneHead
         scene="signboard"
         size="strip"
@@ -298,7 +298,7 @@ export function MarketSellerPage() {
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
           <span className="inline-flex items-center gap-2">
             <span>{bt("판매자 패키징 미디어 키트 · 동영상·오디오 브리핑", "Seller packaging media kit · video & audio briefing")}</span>
-            <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">4</span>
+            <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">4</span>
           </span>
           <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open/media:rotate-180 motion-reduce:transition-none" />
         </summary>
@@ -307,7 +307,7 @@ export function MarketSellerPage() {
             <figure className="m-0 grid gap-2 rounded-xl border border-line bg-card p-3">
               <img src={SELLER_HERO_PREVIEW.src} alt={bt(SELLER_HERO_PREVIEW.altKo, SELLER_HERO_PREVIEW.altEn)} width={SELLER_HERO_PREVIEW.width} height={SELLER_HERO_PREVIEW.height} loading="lazy" decoding="async" className="aspect-video w-full rounded-lg bg-panel object-cover" />
               <figcaption className="grid gap-1">
-                <span className="text-[11px] font-semibold text-accent">{bt(SELLER_HERO_PREVIEW.eyebrowKo, SELLER_HERO_PREVIEW.eyebrowEn)}</span>
+                <span className="text-xs font-semibold text-accent">{bt(SELLER_HERO_PREVIEW.eyebrowKo, SELLER_HERO_PREVIEW.eyebrowEn)}</span>
                 <p className="m-0 text-xs font-semibold text-fg">{bt(SELLER_HERO_PREVIEW.titleKo, SELLER_HERO_PREVIEW.titleEn)}</p>
                 <p className="m-0 text-xs text-fg-2">{bt(SELLER_HERO_PREVIEW.subtitleKo, SELLER_HERO_PREVIEW.subtitleEn)}</p>
               </figcaption>
@@ -315,11 +315,11 @@ export function MarketSellerPage() {
             <figure className="m-0 grid gap-2 rounded-xl border border-line bg-card p-3">
               <img src={SELLER_PACKAGING_ART.src} alt={bt(SELLER_PACKAGING_ART.titleKo, SELLER_PACKAGING_ART.titleEn)} width={SELLER_PACKAGING_ART.width} height={SELLER_PACKAGING_ART.height} loading="lazy" decoding="async" className="aspect-video w-full rounded-lg bg-panel object-cover" />
               <figcaption className="grid gap-1">
-                <span className="text-[11px] font-semibold text-accent">{bt(SELLER_PACKAGING_ART.tagKo, SELLER_PACKAGING_ART.tagEn)}</span>
+                <span className="text-xs font-semibold text-accent">{bt(SELLER_PACKAGING_ART.tagKo, SELLER_PACKAGING_ART.tagEn)}</span>
                 <p className="m-0 text-xs font-semibold text-fg">{bt(SELLER_PACKAGING_ART.titleKo, SELLER_PACKAGING_ART.titleEn)}</p>
                 <div className="flex flex-wrap gap-1.5 pt-0.5">
                   {SELLER_HERO_PREVIEW.chips.map((chip) => (
-                    <span key={chip.labelEn} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] text-fg-2">
+                    <span key={chip.labelEn} className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 text-xs text-fg-2">
                       <span>{bt(chip.labelKo, chip.labelEn)}</span>
                       <strong className="font-semibold text-fg">{bt(chip.valueKo, chip.valueEn)}</strong>
                     </span>
@@ -538,7 +538,7 @@ export function MarketSellerPage() {
                   className={buttonClass({
                     variant: simPriceKrw === presetPrice ? "solid" : "outline",
                     size: "sm",
-                    className: "min-h-11 text-xs",
+                    className: "min-h-11 text-xs tabular-nums [word-break:keep-all]",
                   })}
                 >
                   {revenueCalculator.formatKrw(presetPrice)}
@@ -573,7 +573,7 @@ export function MarketSellerPage() {
                   className={buttonClass({
                     variant: simTier === "standard-creator" ? "solid" : "outline",
                     size: "sm",
-                    className: "min-h-11 text-xs",
+                    className: "min-h-11 text-xs [word-break:keep-all]",
                   })}
                 >
                   {bt("일반 (수수료 20%)", "Standard (20%)")}
@@ -585,7 +585,7 @@ export function MarketSellerPage() {
                   className={buttonClass({
                     variant: simTier === "pro-partner" ? "solid" : "outline",
                     size: "sm",
-                    className: "min-h-11 text-xs",
+                    className: "min-h-11 text-xs [word-break:keep-all]",
                   })}
                 >
                   {bt("프로 파트너 (10%)", "Pro Partner (10%)")}

@@ -252,7 +252,7 @@ export function SupportPage() {
   ];
 
   return (
-    <Container size="wide" className="support-center py-4 sm:py-6">
+    <Container size="wide" className="support-center py-4 [word-break:keep-all] sm:py-6">
       <SceneHead
         scene="ring"
         size="hero"
@@ -273,7 +273,7 @@ export function SupportPage() {
 
       <section className="support-center__finder" aria-labelledby="support-finder-title">
         <h2 id="support-finder-title" className="sr-only">{bi("어떤 문제를 해결하고 있나요?", "What problem are you solving?")}</h2>
-        <p className={query.trim() ? "support-center__result-count" : "sr-only"} role="status">{bi(`도움말 ${matches.length}개`, `${matches.length} help topics`)}</p>
+        <p className={query.trim() ? "support-center__result-count tabular-nums" : "sr-only"} role="status">{bi(`도움말 ${matches.length}개`, `${matches.length} help topics`)}</p>
         {matches.length ? (
           <>
             <div className="support-center__path-grid">
@@ -283,7 +283,7 @@ export function SupportPage() {
                   <article key={item.id} title={copy.description} data-mobile-hidden={mobilePaths.hiddenOnMobile(index) || undefined}>
                     <span className="support-center__path-icon"><item.icon size={21} aria-hidden="true" /></span>
                     <h3>{copy.title}</h3>
-                    <div>{copy.links.map(([label, href]) => <Link key={href} href={href}>{label}<ArrowUpRight size={14} aria-hidden="true" /></Link>)}</div>
+                    <div>{copy.links.map(([label, href]) => <Link key={href} href={href} className="min-h-11 [word-break:keep-all]">{label}<ArrowUpRight size={14} aria-hidden="true" /></Link>)}</div>
                   </article>
                 );
               })}
@@ -314,29 +314,34 @@ export function SupportPage() {
       </section>
 
       <div className="support-center__lower-grid">
-        <details className="legal-fold">
-        <summary>{bi("진단 복사", "Diagnostics")}</summary>
-        <section className="support-center__diagnostic" aria-labelledby="support-diagnostic-title">
-          <h2 id="support-diagnostic-title" className="sr-only">{bi("문제 확인에 필요한 정보만 복사", "Copy only what's needed to check the problem")}</h2>
+        <section
+          className="support-center__diagnostic rounded-lg border border-line bg-panel p-4 [word-break:keep-all]"
+          aria-labelledby="support-diagnostic-title"
+        >
+          <h2 id="support-diagnostic-title" className="m-0 text-base font-bold text-fg">
+            {bi("진단 복사", "Diagnostics")}
+          </h2>
+          <p className="mt-1 mb-0 text-sm text-fg-2">
+            {bi("문제 확인에 필요한 정보만 복사해요.", "Copy only what's needed to check the problem.")}
+          </p>
           <details className="support-center__preview">
-            <summary>{bi("복사될 내용 미리 보기", "Preview what will be copied")}<ChevronDown size={16} aria-hidden="true" /></summary>
+            <summary className="min-h-11 [word-break:keep-all]">{bi("복사될 내용 미리 보기", "Preview what will be copied")}<ChevronDown size={16} aria-hidden="true" /></summary>
             <pre aria-label={bi("복사될 진단 정보", "Diagnostic info to be copied")}>{supportDiagnostic()}</pre>
           </details>
-          <button type="button" className="min-h-11" onClick={() => { void copyDiagnostic(); }}>
+          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => { void copyDiagnostic(); }}>
             {copied ? <Check size={17} aria-hidden="true" /> : <Clipboard size={17} aria-hidden="true" />}
             {copied ? bi("복사했어요", "Copied") : bi("진단 정보 복사", "Copy diagnostic info")}
           </button>
         </section>
-        </details>
 
         <details className="legal-fold">
-        <summary>{bi("문의 창구", "Channels")}</summary>
+        <summary className="min-h-11 [word-break:keep-all]">{bi("문의 창구", "Channels")}</summary>
         <section className="support-center__channels" aria-labelledby="support-channel-title">
           <h2 id="support-channel-title" className="sr-only">{bi("문의 성격에 맞는 공간", "A place matched to your inquiry")}</h2>
           <ul>
-            <li><BookOpenCheck size={19} aria-hidden="true" /><div><strong>{bi("사용법과 일반 질문", "How-to & general questions")}</strong><span>{bi("도움말을 먼저 확인하고 해결되지 않으면 공개 이용 질문을 남겨요.", "Check the help center first; if that doesn't solve it, leave a public question.")}</span><Link href="/help">{bi("도움말 보기", "View help")}<ArrowUpRight size={14} /></Link></div></li>
-            <li><Wrench size={19} aria-hidden="true" /><div><strong>{bi("버그, 아이디어, 기능 요청", "Bugs, ideas & feature requests")}</strong><span>{bi("중복을 검색하고 다른 사용자의 경험과 운영 상태를 함께 확인해요.", "Search for duplicates and compare with other users' experiences and service status.")}</span><Link href="/feedback">{bi("제보·제안 보드", "Feedback board")}<ArrowUpRight size={14} /></Link></div></li>
-            <li><ShieldAlert size={19} aria-hidden="true" /><div><strong>{bi("계정·결제 관련 비공개 문의", "Private account & payment inquiries")}</strong><span>{bi("비공개 1:1 채팅에서 운영자에게 문의하세요. 비밀번호나 API 키, 결제 인증 정보는 입력하지 마세요.", "Contact an operator through private chat. Do not enter passwords, API keys or payment credentials.")}</span><Link href="#support-chat">{bi("1:1 문의 열기", "Open private support chat")}<ArrowUpRight size={14} /></Link></div></li>
+            <li><BookOpenCheck size={19} aria-hidden="true" /><div><strong>{bi("사용법과 일반 질문", "How-to & general questions")}</strong><span>{bi("도움말을 먼저 확인하고 해결되지 않으면 공개 이용 질문을 남겨요.", "Check the help center first; if that doesn't solve it, leave a public question.")}</span><Link href="/help" className="min-h-11 [word-break:keep-all]">{bi("도움말 보기", "View help")}<ArrowUpRight size={14} aria-hidden="true" /></Link></div></li>
+            <li><Wrench size={19} aria-hidden="true" /><div><strong>{bi("버그, 아이디어, 기능 요청", "Bugs, ideas & feature requests")}</strong><span>{bi("중복을 검색하고 다른 사용자의 경험과 운영 상태를 함께 확인해요.", "Search for duplicates and compare with other users' experiences and service status.")}</span><Link href="/feedback" className="min-h-11 [word-break:keep-all]">{bi("제보·제안 보드", "Feedback board")}<ArrowUpRight size={14} aria-hidden="true" /></Link></div></li>
+            <li><ShieldAlert size={19} aria-hidden="true" /><div><strong>{bi("계정·결제 관련 비공개 문의", "Private account & payment inquiries")}</strong><span>{bi("비공개 1:1 채팅에서 운영자에게 문의하세요. 비밀번호나 API 키, 결제 인증 정보는 입력하지 마세요.", "Contact an operator through private chat. Do not enter passwords, API keys or payment credentials.")}</span><Link href="#support-chat" className="min-h-11 [word-break:keep-all]">{bi("1:1 문의 열기", "Open private support chat")}<ArrowUpRight size={14} aria-hidden="true" /></Link></div></li>
           </ul>
         </section>
         </details>

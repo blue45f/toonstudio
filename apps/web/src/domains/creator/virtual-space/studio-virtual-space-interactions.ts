@@ -54,7 +54,7 @@ export const STUDIO_VIRTUAL_SPACE_INTERACTIONS: readonly StudioVirtualSpaceInter
   interaction({ id: "cafe-community-table", zoneId: "lounge", labelKo: "카페 커뮤니티 테이블", labelEn: "Cafe community table",
     hintKo: "근처 팀원과 인사하고 가볍게 대화해요.", hintEn: "Greet nearby teammates and have an informal conversation.", emoji: "☕", x: 490, y: 720, radius: 82, action: "community" }),
   interaction({ id: "creator-plaza-stage", zoneId: "live", labelKo: "크리에이터 플라자", labelEn: "Creator Plaza",
-    hintKo: "라이브 드로잉, 발표, 공동 작업을 시작해요.", hintEn: "Start live drawing, presentation and co-creation.", emoji: "✨", x: 840, y: 735, radius: 92, action: "live" }),
+    hintKo: "라이브 드로잉, 발표, 공동 작업을 시작해요.", hintEn: "Start live drawing, presentation and co-creation.", emoji: "🎬", x: 840, y: 735, radius: 92, action: "live" }),
   interaction({ id: "meeting-room-console", zoneId: "meeting", labelKo: "팀 회의실 콘솔", labelEn: "Team meeting console",
     hintKo: "참여자 명단과 장치를 확인한 뒤 회의를 시작해요.", hintEn: "Review the roster and device choices before starting a meeting.", emoji: "🎧", x: 1100, y: 760, radius: 88, action: "live" }),
   interaction({ id: "producer-assistant-desk", zoneId: "assistant", labelKo: "프로듀서 데스크", labelEn: "Producer desk",
