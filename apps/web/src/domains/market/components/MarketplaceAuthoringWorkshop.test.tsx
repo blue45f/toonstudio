@@ -274,4 +274,34 @@ describe("MarketplaceAuthoringWorkshop", () => {
     expect((screen.getByLabelText("재배포 허용") as HTMLInputElement).checked).toBe(false);
     expect(screen.queryByLabelText("출처·저작자 표기")).toBeNull();
   });
+
+  it("includes intent=edit-market-brush when launching Brush Studio from the workshop", () => {
+    const assign = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: {
+        ...originalLocation,
+        pathname: "/market/publish",
+        search: "?tab=workshop",
+        assign,
+      },
+    });
+    try {
+      render(<MarketplaceAuthoringWorkshop />);
+      fireEvent.click(screen.getByRole("button", { name: /Brush Studio 열기/u }));
+      expect(assign).toHaveBeenCalledTimes(1);
+      const url = new URL(assign.mock.calls[0]?.[0] as string, "https://example.test");
+      expect(url.pathname).toBe("/studio");
+      expect(url.searchParams.get("workspace")).toBe("brush-studio");
+      expect(url.searchParams.get("marketAuthoring")).toBeTruthy();
+      expect(url.searchParams.get("returnTo")).toBe("/market/publish?tab=workshop");
+      expect(url.searchParams.get("intent")).toBe("edit-market-brush");
+    } finally {
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
 });

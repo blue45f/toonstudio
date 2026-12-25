@@ -108,8 +108,12 @@ export function MarketCreatorStorefrontPage({
     return parsed.success ? parsed.data : undefined;
   }, [rawKind]);
 
-  const [searchDraft, setSearchDraft] = useState(() => searchParams.get("q") ?? "");
-  const activeSearch = searchParams.get("q")?.trim() || undefined;
+  const urlSearch = searchParams.get("q") ?? "";
+  const [searchDraft, setSearchDraft] = useState(urlSearch);
+  useEffect(() => {
+    setSearchDraft(urlSearch);
+  }, [urlSearch]);
+  const activeSearch = urlSearch.trim() || undefined;
   const noAiOnly = searchParams.get("containsAi") === "false";
   const commercialOnly = searchParams.get("commercial") === "true";
   const activeSort: StorefrontSortMode =
@@ -121,7 +125,11 @@ export function MarketCreatorStorefrontPage({
           ? "relevance"
           : "newest";
   const serverSort: CreatorMarketplaceResourceSort =
-    activeSort === "relevance" && activeSearch ? "relevance" : "newest";
+    activeSort === "relevance" && activeSearch
+      ? "relevance"
+      : activeSort === "name"
+        ? "nameAsc"
+        : "newest";
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -153,9 +161,6 @@ export function MarketCreatorStorefrontPage({
   const displayedItems = useMemo(() => {
     if (activeSort === "updated") {
       return [...page.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    }
-    if (activeSort === "name") {
-      return [...page.items].sort((a, b) => a.name.localeCompare(b.name, "ko"));
     }
     return page.items;
   }, [activeSort, page.items]);
@@ -550,7 +555,26 @@ export function MarketCreatorStorefrontPage({
         </MarketCoverGrid>
       )}
 
-      {page.hasMore && !page.stale ? (
+      {page.loadMoreError && !page.stale ? (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-xs text-fg [word-break:keep-all]"
+        >
+          <span>{page.loadMoreError}</span>
+          <button
+            type="button"
+            onClick={page.loadMore}
+            disabled={page.loadingMore}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            <RefreshCw
+              className={cn("size-3.5", page.loadingMore && "animate-spin motion-reduce:animate-none")}
+              aria-hidden="true"
+            />
+            {t("다시 불러오기", "Try loading again")}
+          </button>
+        </div>
+      ) : page.hasMore && !page.stale ? (
         <div className="flex justify-center">
           <button
             type="button"

@@ -29,6 +29,7 @@ interface MarketPointPurchaseOptionProps {
   submitting: boolean;
   onPurchase: () => void;
   onVerifyAcquisition?: () => void;
+  serverCreditCharged?: boolean;
 }
 
 export function MarketPointPurchaseOption({
@@ -39,14 +40,15 @@ export function MarketPointPurchaseOption({
   submitting,
   onPurchase,
   onVerifyAcquisition,
+  serverCreditCharged = false,
 }: MarketPointPurchaseOptionProps) {
   const userId = useApp((state) => state.userId);
   const events = useCurrentOwnerAssetPointEvents();
   const pointPrice = pointPriceForKrw(krwAmount);
   const balance = useMemo(() => computeBalance(events, new Date()), [events]);
   const alreadyOwned = useMemo(
-    () => ownedResourceIds(events).has(resourceId),
-    [events, resourceId],
+    () => serverCreditCharged || ownedResourceIds(events).has(resourceId),
+    [events, resourceId, serverCreditCharged],
   );
 
   if (pointPrice <= 0 && !alreadyOwned) return null;
@@ -89,7 +91,7 @@ export function MarketPointPurchaseOption({
               onClick={onVerifyAcquisition}
               disabled={submitting}
               aria-busy={submitting || undefined}
-              className={buttonClass({ variant: "outline", size: "sm" })}
+              className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
             >
               내 소재 보관 확인
             </button>

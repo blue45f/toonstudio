@@ -17,6 +17,7 @@ import { getMarketplaceCommerceQuote } from "../commerce-api";
 import { MarketPointPurchaseOption } from "./MarketPointPurchaseOption";
 import { useMarketCardPrice } from "./use-market-card-price";
 import { isNativePurchaseUnavailable, nativePurchaseUnavailableMessage } from "../models/market-quote";
+import { executeMarketplaceCreditPayment } from "../models/market-credit-payment";
 import { useMarketCart } from "../hooks/use-market-cart";
 import { useMarketLibrary } from "../hooks/use-market-library";
 import {
@@ -121,6 +122,9 @@ function MarketAcquisitionSessionModal({
   const [quoteRetryNonce, setQuoteRetryNonce] = useState(0);
   const [acquisition, setAcquisition] =
     useState<ResolvedMarketAcquisitionRecord | null>(null);
+  const [serverChargedRecord, setServerChargedRecord] =
+    useState<CreatorMarketplaceResourceRecord | null>(null);
+  const serverChargedRecordRef = useRef<CreatorMarketplaceResourceRecord | null>(null);
   const sessionCurrent = useCallback(() =>
     getAuthUserId() === ownerId && getAuthSessionRevision() === sessionRevision,
   [ownerId, sessionRevision]);
@@ -161,12 +165,17 @@ function MarketAcquisitionSessionModal({
   }, [acquisition?.record.id, active, quoteRetryNonce, record.id, t]);
 
   const activeRecord = acquisition?.record ?? record;
+  const verifyTargetRecord = serverChargedRecord ?? activeRecord;
   const cardPrice = useMarketCardPrice(activeRecord);
   const canOpenWithoutSaving =
     activeRecord.access === "free"
     && cardPrice.kind !== "paid"
     && cardPrice.kind !== "paid-unknown";
-  const pointSpendRecorded = ownedResourceIds(pointEvents).has(activeRecord.id);
+  const ownedIds = ownedResourceIds(pointEvents);
+  const localPointSpendRecorded =
+    ownedIds.has(verifyTargetRecord.id) || ownedIds.has(activeRecord.id);
+  const canVerifyAcquisition = localPointSpendRecorded || serverChargedRecord !== null;
+  const pointSpendRecorded = canVerifyAcquisition;
   const activeHandoff = marketStudioHandoff(activeRecord);
   const kind = marketKindMeta(activeRecord.kind);
   const license = marketLicenseMeta(activeRecord.license);
@@ -277,10 +286,19 @@ function MarketAcquisitionSessionModal({
 
     let refundSpend: (() => boolean) | null = null;
     let acquisitionRequested = false;
+    let serverCreditCharged = false;
+    const honestServerCreditSyncMessage = t(
+      "market.acquisition.serverCreditSyncPending",
+      "크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요. 아래 ‘내 소재 보관 확인’을 눌러 이용권을 동기화해 주세요.",
+    );
     const refundIssuedSpend = () => {
       const refund = refundSpend;
       refundSpend = null;
       return refund?.() ?? false;
+    };
+    const clearServerChargedRecord = () => {
+      serverChargedRecordRef.current = null;
+      setServerChargedRecord(null);
     };
     try {
       const resolved = await resolveCurrentMarketAcquisitionRecord(activeRecord, {
@@ -317,20 +335,30 @@ function MarketAcquisitionSessionModal({
         return;
       }
 
-      const spend = useAssetPointsStore.getState().spendForResourceWithRefund({
-        resourceId: resolved.record.id,
-        resourceName: resolved.record.name,
-        pointPrice: pointPriceForKrw(currentQuote.amount),
-      });
-      if (!spend.ok) {
-        setError(
-          spend.reason === "already-owned"
-            ? "이미 포인트로 구매한 소재예요. 내 소재에서 확인해 주세요."
-            : "포인트 잔액이 부족해요. 지갑에서 적립 방법을 확인해 주세요.",
-        );
-        return;
+      let alreadyEntitledOnServer = Boolean(currentQuote.alreadyEntitled);
+      if (currentQuote.amount > 0 && !alreadyEntitledOnServer) {
+        const payment = await executeMarketplaceCreditPayment(resolved.record.id);
+        if (!active(controller) || !walletCurrent()) return;
+        if (!payment.ok) {
+          setError(payment.message);
+          return;
+        }
+        alreadyEntitledOnServer = payment.alreadyEntitled;
+        serverCreditCharged = true;
+        serverChargedRecordRef.current = resolved.record;
+        setServerChargedRecord(resolved.record);
       }
-      refundSpend = spend.refund;
+
+      if (!alreadyEntitledOnServer) {
+        const spend = useAssetPointsStore.getState().spendForResourceWithRefund({
+          resourceId: resolved.record.id,
+          resourceName: resolved.record.name,
+          pointPrice: pointPriceForKrw(currentQuote.amount),
+        });
+        if (spend.ok) {
+          refundSpend = spend.refund;
+        }
+      }
       if (!active(controller) || !walletCurrent()) {
         refundIssuedSpend();
         return;
@@ -344,6 +372,10 @@ function MarketAcquisitionSessionModal({
       if (outcome.state === "rejected") {
         const refunded = refundIssuedSpend();
         if (!active(controller)) return;
+        if (serverCreditCharged) {
+          setError(honestServerCreditSyncMessage);
+          return;
+        }
         setError(
           refunded
             ? t("market.acquisition.addFailedRefunded", "내 소재에 추가하지 못해 차감한 포인트를 되돌렸어요. 네트워크와 로그인 상태를 확인한 뒤 다시 시도해 주세요.")
@@ -355,10 +387,15 @@ function MarketAcquisitionSessionModal({
       refundSpend = null;
       if (!active(controller)) return;
       if (outcome.state === "unknown") {
-        setError(t("market.acquisition.pointAcquisitionUnknown", "소재 보관 결과를 아직 확인하지 못했어요. 포인트를 다시 차감하거나 구매를 재접수하지 않아요. 내 소재 보관 확인으로 이어서 확인해 주세요."));
+        setError(
+          serverCreditCharged
+            ? honestServerCreditSyncMessage
+            : t("market.acquisition.pointAcquisitionUnknown", "소재 보관 결과를 아직 확인하지 못했어요. 포인트를 다시 차감하거나 구매를 재접수하지 않아요. 내 소재 보관 확인으로 이어서 확인해 주세요."),
+        );
         return;
       }
       if (!outcome.current) return;
+      clearServerChargedRecord();
       setAcquisition(retainedResolution);
       setVersionNotice(null);
       removeFromCart(record.id);
@@ -373,6 +410,10 @@ function MarketAcquisitionSessionModal({
         !active(controller)
         || isAbortError(caught)
       ) return;
+      if (serverCreditCharged) {
+        setError(honestServerCreditSyncMessage);
+        return;
+      }
       setError(acquisitionRequested
         ? t("market.acquisition.pointAcquisitionUnknown", "소재 보관 결과를 아직 확인하지 못했어요. 포인트를 다시 차감하거나 구매를 재접수하지 않아요. 내 소재 보관 확인으로 이어서 확인해 주세요.")
         : hadSpend && !refunded
@@ -391,20 +432,25 @@ function MarketAcquisitionSessionModal({
   };
 
   const handleVerifyPointAcquisition = async () => {
-    if (!pointSpendRecorded || submitting || acquisitionAbortRef.current || !active()
+    const targetRecord = serverChargedRecordRef.current ?? serverChargedRecord ?? activeRecord;
+    const hasPendingRecovery =
+      canVerifyAcquisition || serverChargedRecordRef.current !== null;
+    if (!hasPendingRecovery || submitting || acquisitionAbortRef.current || !active()
       || !ownerId || useApp.getState().userId !== ownerId) return;
     const controller = new AbortController();
     acquisitionAbortRef.current = controller;
     setSubmitting(true);
     setError(null);
     try {
-      const outcome = await verifyResourceAcquisition(activeRecord);
+      const outcome = await verifyResourceAcquisition(targetRecord);
       if (!active(controller)) return;
       if (outcome.state === "confirmed" && outcome.current) {
+        serverChargedRecordRef.current = null;
+        setServerChargedRecord(null);
         removeFromCart(record.id);
-        if (activeRecord.id !== record.id) removeFromCart(activeRecord.id);
+        if (targetRecord.id !== record.id) removeFromCart(targetRecord.id);
         onAcquiredSuccess?.();
-        continueToStudio(activeRecord, controller);
+        continueToStudio(targetRecord, controller);
       } else {
         setError(t("market.acquisition.pointAcquisitionPending", "이 계정의 소재 보관을 아직 확인하지 못했어요. 포인트 사용 내역을 유지하고 추가 구매는 진행하지 않아요. 잠시 후 보관 상태를 다시 확인해 주세요."));
       }
@@ -525,10 +571,28 @@ function MarketAcquisitionSessionModal({
             </p>
           ) : null}
 
-          {(quote?.checkoutRequired || pointSpendRecorded) && !quoteLoading ? (
+          {serverChargedRecord && !localPointSpendRecorded ? (
+            <div className="space-y-2 rounded-xl border border-accent/40 bg-accent/10 p-3.5">
+              <p className="text-xs font-semibold text-fg">
+                크레딧 결제 완료 · 내 소재 보관 확인 필요
+              </p>
+              <p className="text-xs leading-relaxed text-fg-2">
+                {serverChargedRecord.name} · 추가 결제 없이 보관 상태만 다시 확인해요.
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleVerifyPointAcquisition()}
+                disabled={submitting}
+                aria-busy={submitting || undefined}
+                className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+              >
+                내 소재 보관 확인
+              </button>
+            </div>
+          ) : (quote?.checkoutRequired || pointSpendRecorded) && !quoteLoading ? (
             <MarketPointPurchaseOption
-              resourceId={activeRecord.id}
-              resourceName={activeRecord.name}
+              resourceId={verifyTargetRecord.id}
+              resourceName={verifyTargetRecord.name}
               krwAmount={quote?.amount ?? 0}
               agreed={agreed}
               submitting={submitting}

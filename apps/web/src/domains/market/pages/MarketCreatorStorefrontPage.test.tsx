@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Link as RouterLink, MemoryRouter, Route, Routes } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketCreatorStorefrontPage } from "./MarketCreatorStorefrontPage";
@@ -180,5 +180,56 @@ describe("MarketCreatorStorefrontPage", () => {
     const img = urlRender.container.querySelector("header img");
     expect(img).not.toBeNull();
     expect(img?.getAttribute("src")).toBe("https://cdn.example/avatar.webp");
+  });
+
+  it("sort=name을 서버 nameAsc 정렬로 전달하고 loadMoreError 시 min-h-11 재시도 버튼을 표시하며 URL q 변경 시 검색 입력값을 동기화한다", () => {
+    const loadMore = vi.fn();
+    resourceMocks.useMarketResources.mockReturnValue({
+      items: CREATOR_MARKETPLACE_STARTER_RECORDS.filter(
+        (record) => record.publisher.id === OFFICIAL_ID,
+      ).slice(0, 2),
+      loading: false,
+      loadingMore: false,
+      error: null,
+      loadMoreError: "추가 리소스를 불러오지 못했어요.",
+      hasMore: true,
+      stale: false,
+      staleSavedAt: null,
+      loadMore,
+      reload: vi.fn(),
+    });
+
+    render(
+      <MemoryRouter initialEntries={[`/market/creator/${OFFICIAL_ID}?sort=name&q=%EC%9E%89%ED%81%AC`]}>
+        <RouterLink to={`/market/creator/${OFFICIAL_ID}?sort=name&q=%ED%8C%94%EB%A0%88%ED%8A%B8`}>
+          다른 검색어로 이동
+        </RouterLink>
+        <Routes>
+          <Route path="/market/creator/:publisherId" element={<MarketCreatorStorefrontPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(resourceMocks.useMarketResources).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        publisher: OFFICIAL_ID,
+        sort: "nameAsc",
+        search: "잉크",
+      }),
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("추가 리소스를 불러오지 못했어요.");
+    const retryButton = screen.getByRole("button", { name: "다시 불러오기" });
+    expect(retryButton.className).toContain("min-h-11");
+    fireEvent.click(retryButton);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+
+    const searchInput = screen.getByRole("searchbox", { name: "배급자 스토어 내 검색" }) as HTMLInputElement;
+    expect(searchInput.value).toBe("잉크");
+    fireEvent.click(screen.getByRole("link", { name: "다른 검색어로 이동" }));
+    expect(searchInput.value).toBe("팔레트");
+    fireEvent.click(screen.getByRole("button", { name: "스토어 검색어 지우기" }));
+    expect(searchInput.value).toBe("");
   });
 });

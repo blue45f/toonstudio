@@ -1,3 +1,5 @@
+import { useCallback } from "react";
+
 import {
   activeProjectIdFromLocation,
   readActiveProjectContext,
@@ -9,9 +11,25 @@ import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-mark
 
 import {
   marketStudioHandoff,
+  marketStudioResourceHref,
   type MarketStudioHandoff,
   type MarketStudioHandoffOptions,
 } from "../models/market-studio-handoff";
+
+function useResolvedMarketStudioTarget(activeProjectIdOption?: string | null) {
+  const campus = useCampus();
+  const explicitProjectId = activeProjectIdOption
+    ?? (typeof window === "undefined"
+      ? null
+      : activeProjectIdFromLocation(window.location.pathname, window.location.search)
+        ?? readActiveProjectContext(window.sessionStorage));
+  const activeTarget = !campus?.returnHref && explicitProjectId
+    ? resolveActiveProjectStudioTarget(explicitProjectId)
+    : null;
+  const studioTargetHref = campus?.returnHref ?? activeTarget?.documentHref ?? null;
+  const activeProjectId = campus?.returnHref ? undefined : explicitProjectId;
+  return { studioTargetHref, activeProjectId };
+}
 
 /**
  * Reuses the current tab's owner-scoped campus document receipt first, then falls back
@@ -22,18 +40,33 @@ export function useMarketStudioHandoff(
   installState: CreatorMarketplaceInstallReceiptState = "no-verified-receipt",
   options?: MarketStudioHandoffOptions,
 ): MarketStudioHandoff {
-  const campus = useCampus();
-  const explicitProjectId = options?.activeProjectId
-    ?? (typeof window === "undefined"
-      ? null
-      : activeProjectIdFromLocation(window.location.pathname, window.location.search)
-        ?? readActiveProjectContext(window.sessionStorage));
-  const activeTarget = !campus?.returnHref && explicitProjectId
-    ? resolveActiveProjectStudioTarget(explicitProjectId)
-    : null;
-  const studioTargetHref = campus?.returnHref ?? activeTarget?.documentHref ?? null;
+  const { studioTargetHref, activeProjectId } = useResolvedMarketStudioTarget(
+    options?.activeProjectId,
+  );
   return marketStudioHandoff(record, installState, studioTargetHref, {
-    activeProjectId: campus?.returnHref ? undefined : explicitProjectId,
+    activeProjectId,
     returnTo: options?.returnTo,
+    entryId: options?.entryId,
+    colorHex: options?.colorHex,
   });
+}
+
+export function useMarketStudioHrefBuilder(
+  resourceId: string,
+  baseOptions?: Pick<MarketStudioHandoffOptions, "activeProjectId" | "returnTo">,
+): (overrides?: Pick<MarketStudioHandoffOptions, "entryId" | "colorHex">) => string {
+  const { studioTargetHref, activeProjectId } = useResolvedMarketStudioTarget(
+    baseOptions?.activeProjectId,
+  );
+  const returnTo = baseOptions?.returnTo;
+  return useCallback(
+    (overrides?: Pick<MarketStudioHandoffOptions, "entryId" | "colorHex">) =>
+      marketStudioResourceHref(resourceId, studioTargetHref, {
+        activeProjectId,
+        returnTo,
+        entryId: overrides?.entryId,
+        colorHex: overrides?.colorHex,
+      }),
+    [activeProjectId, resourceId, returnTo, studioTargetHref],
+  );
 }

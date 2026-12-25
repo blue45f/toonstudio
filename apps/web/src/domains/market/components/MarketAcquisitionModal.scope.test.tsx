@@ -22,7 +22,14 @@ const mocks = vi.hoisted(() => ({
   refund: vi.fn(),
   outcome: vi.fn(),
   verify: vi.fn(),
+  getMembershipOverview: vi.fn(),
+  payWithCredits: vi.fn(),
   owned: new Set<string>(),
+}));
+
+vi.mock("@/platform/membership-wallet-client", () => ({
+  getMembershipOverview: mocks.getMembershipOverview,
+  payMarketplaceWithCredits: mocks.payWithCredits,
 }));
 
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
@@ -136,6 +143,19 @@ beforeEach(() => {
   mocks.acquire.mockResolvedValue(true);
   mocks.refund.mockReturnValue(true);
   mocks.spend.mockReturnValue({ ok: true, eventId: "spend-a", refund: mocks.refund });
+  mocks.getMembershipOverview.mockResolvedValue({});
+  mocks.payWithCredits.mockResolvedValue({
+    buyerPaymentId: "pay-scope-1",
+    buyerId: "account-a",
+    sellerId: "publisher",
+    releaseId: record.id,
+    priceCredits: 1,
+    sellerCredits: 1,
+    platformFeeCredits: 0,
+    entitled: true,
+    productId: record.id,
+    krwAmount: 30,
+  });
   mocks.resolve.mockImplementation(async (current: CreatorMarketplaceResourceRecord) => ({
     record: current, requestedReleaseId: current.id, targetReleaseId: current.id,
     redirectedToCurrentHead: false, target: { logicalPackId: "community:pack-a" },
@@ -258,11 +278,11 @@ describe("마켓 획득 요청의 계정과 화면 수명", () => {
     expect(view.onAcquiredSuccess).not.toHaveBeenCalled();
   });
 
-  it("포인트 복원 확인에 실패하면 환불됐다고 안내하지 않는다", async () => {
+  it("서버 크레딧 결제 후 보관이 거절되면 환불됐다고 안내하지 않고 동기화 확인을 안내한다", async () => {
     mocks.getQuote.mockResolvedValue(quote(true));
     mocks.acquire.mockResolvedValue(false); mocks.refund.mockReturnValue(false);
     setup(); await submit(true);
-    await screen.findByText(/소재 보관과 포인트 복원을 확인하지 못했어요/);
+    await screen.findByText(/크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요/);
     expect(screen.queryByText(/차감한 포인트를 되돌렸어요/)).toBeNull();
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
@@ -272,7 +292,7 @@ describe("마켓 획득 요청의 계정과 화면 수명", () => {
     mocks.outcome.mockResolvedValue({ state: "unknown" });
     const view = setup();
     await submit(true);
-    await screen.findByText(/소재 보관 결과를 아직 확인하지 못했어요/);
+    await screen.findByText(/크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요/);
     expect(mocks.refund).not.toHaveBeenCalled();
     mocks.owned.add(record.id);
     view.rerender(<MarketAcquisitionModal {...view.props} />);
@@ -291,7 +311,7 @@ describe("마켓 획득 요청의 계정과 화면 수명", () => {
     mocks.outcome.mockRejectedValue(new Error("network disconnected"));
     setup();
     await submit(true);
-    await screen.findByText(/소재 보관 결과를 아직 확인하지 못했어요/);
+    await screen.findByText(/크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요/);
     expect(mocks.refund).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
   });

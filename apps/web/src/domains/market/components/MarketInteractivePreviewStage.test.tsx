@@ -113,20 +113,26 @@ describe("MarketInteractivePreviewStage", () => {
     expect(screen.queryByTestId("stage-cover")).toBeNull();
   });
 
-  it("mounts MarketPalettePreview swatches when clicking 색상 체험", () => {
+  it("mounts MarketPalettePreview swatches when clicking 색상 체험 and forwards buildStudioColorHref", () => {
     const paletteRecord = starterRecordByKind("palette");
     render(
       <MarketInteractivePreviewStage
         record={paletteRecord}
         cover={<div data-testid="stage-cover">팔레트 표지</div>}
+        buildStudioColorHref={(hex) => `/studio?installMarketResource=${paletteRecord.id}&installMarketColor=${encodeURIComponent(hex)}`}
       />,
     );
 
     expect(screen.queryByRole("button", { name: /색상 복사/u })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "색상 체험" }));
 
-    expect(screen.getAllByRole("button", { name: /색상 복사/u }).length).toBeGreaterThan(0);
+    const swatches = screen.getAllByRole("button", { name: /색상 복사/u });
+    expect(swatches.length).toBeGreaterThan(0);
     expect(screen.queryByTestId("stage-cover")).toBeNull();
+
+    const drawLink = screen.getByRole("link", { name: "이 색으로 Studio에서 그리기" });
+    expect(drawLink.className).toContain("min-h-11");
+    expect(drawLink.getAttribute("href")).toContain("installMarketColor=");
   });
 
   it("mounts MarketTemplatePreview layout when clicking 컷 구성 보기", () => {

@@ -140,4 +140,35 @@ describe("market Studio handoff", () => {
     expect(resolved.searchParams.get("pageId")).toBe("page-9");
     expect(resolved.searchParams.get("installMarketResource")).toBe(RESOURCE_ID);
   });
+
+  it("appends installMarketEntry and normalized installMarketColor when provided and valid", () => {
+    const withEntryAndColor = new URL(
+      marketStudioResourceHref(RESOURCE_ID, null, {
+        entryId: "  palette/sunset-warm  ",
+        colorHex: "#F2C078",
+      }),
+      "https://example.test",
+    );
+    expect(withEntryAndColor.searchParams.get("installMarketResource")).toBe(RESOURCE_ID);
+    expect(withEntryAndColor.searchParams.get("installMarketEntry")).toBe("palette/sunset-warm");
+    expect(withEntryAndColor.searchParams.get("installMarketColor")).toBe("#f2c078");
+
+    const shorthandColor = new URL(
+      marketStudioResourceHref(RESOURCE_ID, null, {
+        colorHex: "AbC",
+      }),
+      "https://example.test",
+    );
+    expect(shorthandColor.searchParams.get("installMarketColor")).toBe("#aabbcc");
+
+    const invalidInputs = new URL(
+      marketStudioResourceHref(RESOURCE_ID, null, {
+        entryId: "   ",
+        colorHex: "not-a-hex",
+      }),
+      "https://example.test",
+    );
+    expect(invalidInputs.searchParams.has("installMarketEntry")).toBe(false);
+    expect(invalidInputs.searchParams.has("installMarketColor")).toBe(false);
+  });
 });

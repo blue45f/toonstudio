@@ -419,7 +419,7 @@ export function MarketplaceAuthoringWorkshop({
     stageCreatorMarketplaceAuthoringHandoff(prepared);
     const returnTo = `${window.location.pathname}${window.location.search}`;
     window.location.assign(
-      `/studio?workspace=brush-studio&marketAuthoring=${encodeURIComponent(prepared.resumeToken)}&returnTo=${encodeURIComponent(returnTo)}`,
+      `/studio?workspace=brush-studio&marketAuthoring=${encodeURIComponent(prepared.resumeToken)}&returnTo=${encodeURIComponent(returnTo)}&intent=edit-market-brush`,
     );
   };
 

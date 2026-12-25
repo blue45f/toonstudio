@@ -77,7 +77,12 @@ function resolveInteractivePreview(
   return null;
 }
 
-function renderInteractiveEntry(preview: EntryInteractivePreviewSpec, recordId: string, index: number): ReactNode {
+function renderInteractiveEntry(
+  preview: EntryInteractivePreviewSpec,
+  recordId: string,
+  index: number,
+  buildStudioColorHref?: (hex: string) => string,
+): ReactNode {
   if (preview.kind === "brush") {
     const entry = preview.entries[index];
     return entry ? <MarketBrushPreview key={`stage-brush-${recordId}-${index}`} brush={entry} /> : null;
@@ -88,7 +93,14 @@ function renderInteractiveEntry(preview: EntryInteractivePreviewSpec, recordId: 
   }
   if (preview.kind === "palette") {
     const entry = preview.entries[index];
-    return entry ? <MarketPalettePreview key={`stage-palette-${recordId}-${index}`} colors={entry.colors} paletteName={entry.name} /> : null;
+    return entry ? (
+      <MarketPalettePreview
+        key={`stage-palette-${recordId}-${index}`}
+        colors={entry.colors}
+        paletteName={entry.name}
+        buildStudioColorHref={buildStudioColorHref}
+      />
+    ) : null;
   }
   const entry = preview.entries[index];
   return entry ? <MarketTemplatePreview key={`stage-template-${recordId}-${index}`} template={entry} /> : null;
@@ -98,6 +110,9 @@ export interface MarketInteractivePreviewStageProps {
   readonly record: CreatorMarketplaceResourceRecord;
   readonly cover: ReactNode;
   readonly compact?: boolean;
+  readonly selectedEntryIndex?: number;
+  readonly onSelectEntryIndex?: (index: number) => void;
+  readonly buildStudioColorHref?: (hex: string) => string;
 }
 
 /**
@@ -108,17 +123,26 @@ export function MarketInteractivePreviewStage({
   record,
   cover,
   compact = false,
+  selectedEntryIndex,
+  onSelectEntryIndex,
+  buildStudioColorHref,
 }: MarketInteractivePreviewStageProps) {
   const t = useBilingual("MarketInteractivePreviewStage");
   const [trackedRecordId, setTrackedRecordId] = useState(record.id);
   const [mode, setMode] = useState<PreviewMode>("cover");
-  const [entryIndex, setEntryIndex] = useState(0);
+  const [localEntryIndex, setLocalEntryIndex] = useState(0);
 
   if (trackedRecordId !== record.id) {
     setTrackedRecordId(record.id);
     setMode("cover");
-    setEntryIndex(0);
+    setLocalEntryIndex(0);
   }
+
+  const entryIndex = selectedEntryIndex ?? localEntryIndex;
+  const selectEntry = (index: number) => {
+    setLocalEntryIndex(index);
+    onSelectEntryIndex?.(index);
+  };
 
   const preview = useMemo(() => resolveInteractivePreview(record, compact), [record, compact]);
   if (!preview) return <>{cover}</>;
@@ -156,7 +180,7 @@ export function MarketInteractivePreviewStage({
                 key={`${entry.name}-${idx}`}
                 type="button"
                 aria-pressed={safeIndex === idx}
-                onClick={() => setEntryIndex(idx)}
+                onClick={() => selectEntry(idx)}
                 className={cn(
                   MODE_BTN_BASE,
                   "border",
@@ -170,7 +194,7 @@ export function MarketInteractivePreviewStage({
             ))}
           </div>
         ) : null}
-        {renderInteractiveEntry(preview, record.id, safeIndex)}
+        {renderInteractiveEntry(preview, record.id, safeIndex, buildStudioColorHref)}
       </div>
     );
   }

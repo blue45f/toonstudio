@@ -36,11 +36,15 @@ import {
 import {
   brushPreviewData,
   filterPreviewData,
+  marketPreviewEntryIds,
   palettePreviewData,
   recipePreviewData,
   templatePreviewData,
 } from "../models/market-preview";
-import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
+import {
+  useMarketStudioHandoff,
+  useMarketStudioHrefBuilder,
+} from "../hooks/use-market-studio-handoff";
 
 import { CreatorMarketplaceCloudLibraryAction } from "./CreatorMarketplaceCloudLibraryAction";
 import { useMarketGuestLoginNoticeState } from "../hooks/use-market-guest-login-notice";
@@ -84,6 +88,7 @@ import {
 } from "../models/market-guest-login-notice";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
+import { useSession } from "@/domains/auth/public/session/auth-session-store";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
@@ -135,6 +140,11 @@ export interface MarketResourceDetailArticleProps {
   onOpenAcquisition?: () => void;
   /** 페이지 머리말에 동일한 장바구니 알림이 있을 때만 실시간 중복 낭독을 생략한다. */
   announceCartStorageError?: boolean;
+  /** 상위 상세 페이지와 다중 항목 미리보기 선택을 동기화할 때 전달한다. */
+  selectedPreviewIndex?: number;
+  onSelectedPreviewIndexChange?: (index: number) => void;
+  /** 새 서버 릴리스 게시 후 상위 상세 페이지의 주소·머리말을 갱신할 때 전달한다. */
+  onRecordUpdated?: (updated: CreatorMarketplaceResourceRecord) => void;
 }
 
 /** 로딩이 끝난 단건 리소스 본문 — 상태 분기는 페이지가, 렌더는 이 컴포넌트가 맡는다. */
@@ -149,37 +159,47 @@ export function MarketResourceDetailArticle({
   children,
   onOpenAcquisition,
   announceCartStorageError = true,
+  selectedPreviewIndex: controlledPreviewIndex,
+  onSelectedPreviewIndexChange,
+  onRecordUpdated,
 }: MarketResourceDetailArticleProps) {
   const bt = useBilingual("MarketResourceDetailArticle");
-  const kind = marketKindMeta(record.kind);
-  const license = marketLicenseMeta(record.license);
-  const palettePreviews = palettePreviewData(record);
-  const brushPreviews = brushPreviewData(record);
-  const filterPreviews = filterPreviewData(record);
-  const templatePreviews = templatePreviewData(record);
-  const recipePreviews = recipePreviewData(record);
-  const previewItems: readonly { readonly name: string }[] | null = record.kind === "palette"
-    ? palettePreviews
-    : record.kind === "brush"
-      ? brushPreviews
-      : record.kind === "filter"
-        ? filterPreviews
-        : record.kind === "template"
-          ? templatePreviews
-          : recipePreviews;
-  const [selectedPreviewIndex, setSelectedPreviewIndex] = useState(0);
-  const safePreviewIndex = Math.min(selectedPreviewIndex, Math.max(0, (previewItems?.length ?? 1) - 1));
+  const session = useSession();
+  const viewerUserId = session.ready && session.status === "authenticated"
+    ? (session.data.user.id ?? null)
+    : null;
+  const [currentRecord, setCurrentRecord] = useState(record);
+  const kind = marketKindMeta(currentRecord.kind);
+  const license = marketLicenseMeta(currentRecord.license);
+  const palettePreviews = palettePreviewData(currentRecord);
+  const brushPreviews = brushPreviewData(currentRecord);
+  const filterPreviews = filterPreviewData(currentRecord);
+  const templatePreviews = templatePreviewData(currentRecord);
+  const recipePreviews = recipePreviewData(currentRecord);
+  const previewItems: readonly { readonly name: string }[] | null = currentRecord.kind === "palette"
+    ? palettePreviews : currentRecord.kind === "brush"
+      ? brushPreviews : currentRecord.kind === "filter"
+        ? filterPreviews : currentRecord.kind === "template"
+          ? templatePreviews : recipePreviews;
+  const [localPreviewIndex, setLocalPreviewIndex] = useState(0);
+  const activePreviewIndex = controlledPreviewIndex ?? localPreviewIndex;
+  const selectPreviewIndex = (index: number) => {
+    setLocalPreviewIndex(index);
+    onSelectedPreviewIndexChange?.(index);
+  };
+  const safePreviewIndex = Math.min(activePreviewIndex, Math.max(0, (previewItems?.length ?? 1) - 1));
   const selectedPalette = palettePreviews?.[safePreviewIndex];
   const selectedBrush = brushPreviews?.[safePreviewIndex];
   const selectedFilter = filterPreviews?.[safePreviewIndex];
   const selectedTemplate = templatePreviews?.[safePreviewIndex];
   const selectedRecipe = recipePreviews?.[safePreviewIndex];
-  const [currentRecord, setCurrentRecord] = useState(record);
+  const previewEntryIds = marketPreviewEntryIds(currentRecord);
+  const selectedEntryId = previewEntryIds.length > 1 ? previewEntryIds[safePreviewIndex] : undefined;
   const deviceInstall = useMarketDeviceInstall(currentRecord);
-  const studioHandoff = useMarketStudioHandoff(currentRecord, deviceInstall.state);
+  const studioHandoff = useMarketStudioHandoff(currentRecord, deviceInstall.state, selectedEntryId ? { entryId: selectedEntryId } : undefined);
+  const buildStudioHref = useMarketStudioHrefBuilder(currentRecord.id);
   const [viewer3dOpen, setViewer3dOpen] = useState(false);
   const [avatarFailed, setAvatarFailed] = useState(false);
-
   const [acquisitionModalOpen, setAcquisitionModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const { isAcquired } = useMarketLibrary();
@@ -189,23 +209,27 @@ export function MarketResourceDetailArticle({
   const acquired = isAcquired(currentRecord.id);
   const price = useMarketCardPrice(currentRecord);
   const requiresPurchase = (price.kind === "paid" || price.kind === "paid-unknown") && !acquired;
+  const canOpenInStudio = !requiresPurchase;
+  const isOwner = Boolean(
+    currentRecord.isOwner
+    || (viewerUserId && viewerUserId === currentRecord.publisher.id),
+  );
+  const buildStudioColorHref = canOpenInStudio
+    ? (hex: string) => buildStudioHref({ entryId: selectedEntryId, colorHex: hex })
+    : undefined;
+  const buildEntryStudioHref = canOpenInStudio && currentRecord.entries.length > 1
+    ? (entryId: string) => buildStudioHref({ entryId })
+    : undefined;
   const wishlisted = isWishlisted(currentRecord.id);
-  const followingPublisher = isFollowingCreator(record.publisher.id);
+  const followingPublisher = isFollowingCreator(currentRecord.publisher.id);
   // 게스트 획득 사전 고지(P-3): 획득 버튼 근처 고지와 같은 판정을 공유한다.
   // 게스트의 획득 클릭은 실패할 획득 모달 대신 로그인 절차로 연결한다.
   const guestLoginState = useMarketGuestLoginNoticeState();
   const guestMustLogin = shouldInterceptMarketAcquireAsLogin(guestLoginState);
   const handleAcquireClick = () => {
-    if (onOpenAcquisition) {
-      onOpenAcquisition();
-      return;
-    }
+    if (onOpenAcquisition) { onOpenAcquisition(); return; }
     if (guestMustLogin) {
-      requestAuthModalOpen({
-        reason: "protected-action",
-        source: "market-resource-library",
-        mode: "login",
-      });
+      requestAuthModalOpen({ reason: "protected-action", source: "market-resource-library", mode: "login" });
       return;
     }
     setAcquisitionModalOpen(true);
@@ -215,17 +239,14 @@ export function MarketResourceDetailArticle({
     setCurrentRecord(record);
     setAvatarFailed(false);
   }, [record]);
-
   useEffect(() => {
-    setSelectedPreviewIndex(0);
-  }, [record.id]);
-
+    setLocalPreviewIndex(0);
+  }, [currentRecord.id]);
   useEffect(() => {
-    recordRecentlyViewed(record);
-  }, [record, recordRecentlyViewed]);
+    recordRecentlyViewed(currentRecord);
+  }, [currentRecord, recordRecentlyViewed]);
   const studioActionLabel = studioHandoff.actionLabel;
   const studioActionSummary = studioHandoff.summary;
-
 
   return (
     <article className="market-sheet-article" aria-labelledby={headingId}>
@@ -237,11 +258,11 @@ export function MarketResourceDetailArticle({
         />
       ) : null}
       {!headingId && (
-        <h1 className="text-pretty text-2xl font-bold leading-tight text-fg sm:text-3xl">{record.name}</h1>
+        <h1 className="text-pretty text-2xl font-bold leading-tight text-fg sm:text-3xl">{currentRecord.name}</h1>
       )}
 
       {/* 필수 권리와 출처는 접지 않는다. 세부 조건만 접힌다. */}
-      <MarketDetailLicenseAdvisor record={record}>
+      <MarketDetailLicenseAdvisor record={currentRecord}>
         <dl className="divide-y divide-line">
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "라이선스")}>
               <span className="flex max-w-full flex-col items-end gap-1">
@@ -268,23 +289,23 @@ export function MarketResourceDetailArticle({
                 <span className="font-normal leading-relaxed text-fg-2">{license.summary}</span>
               </span>
             </MetaRow>
-            {record.attributionText ? (
+            {currentRecord.attributionText ? (
               <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "출처 표기")}>
                 <span className="block max-w-full whitespace-normal break-words text-fg-2">
-                  {record.attributionText}
+                  {currentRecord.attributionText}
                 </span>
               </MetaRow>
             ) : null}
         </dl>
-        {record.provenance.origin === "permissive" ? (
+        {currentRecord.provenance.origin === "permissive" ? (
             <div className="flex flex-wrap items-center gap-x-2 text-sm text-fg-2 [&>p]:mb-0">
               <p className="mb-1 inline-flex items-center gap-1 font-medium text-fg">
                 <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
                 {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "외부 허용 리소스")}</p>
-              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "출처: ")}{record.provenance.sourceName}
+              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "출처: ")}{currentRecord.provenance.sourceName}
               <br />
               <a
-                href={record.provenance.sourceUrl}
+                href={currentRecord.provenance.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center break-all text-cool underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
@@ -396,25 +417,17 @@ export function MarketResourceDetailArticle({
               <MarketCartButton resourceId={currentRecord.id} resourceName={currentRecord.name} announceStorageError={announceCartStorageError} />
             ) : null}
             {/* 추가 버튼 중복을 피하고, 이미 소장한 로그인 계정에서만 보관·복원 관리를 보여준다. */}
-            {!guestMustLogin && acquired ? <CreatorMarketplaceCloudLibraryAction record={record} /> : null}
-            <MarketSellerMessageButton record={currentRecord.id === record.id ? currentRecord : record} />
+            {!guestMustLogin && acquired ? <CreatorMarketplaceCloudLibraryAction record={currentRecord} /> : null}
+            <MarketSellerMessageButton record={currentRecord} />
             <Link
               href="/support#support-chat"
               className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 w-full whitespace-normal [word-break:keep-all]" })}
             >
               {bt("비공개 고객지원", "Private customer support")}
             </Link>
-            <MarketDeviceInstallStatus
-              record={currentRecord}
-              snapshot={deviceInstall}
-            />
-            <MarketInstallJourney
-              acquired={acquired}
-              handoff={studioHandoff}
-              record={currentRecord}
-              snapshot={deviceInstall}
-            />
-            {currentRecord.isOwner ? (
+            <MarketDeviceInstallStatus record={currentRecord} snapshot={deviceInstall} />
+            <MarketInstallJourney acquired={acquired} handoff={studioHandoff} record={currentRecord} snapshot={deviceInstall} />
+            {isOwner ? (
               <button
                 type="button"
                 onClick={() => setEditModalOpen(true)}
@@ -429,7 +442,7 @@ export function MarketResourceDetailArticle({
               </button>
             ) : null}
             <Link
-              href={`/market/browse?kind=${encodeURIComponent(record.kind)}`}
+              href={`/market/browse?kind=${encodeURIComponent(currentRecord.kind)}`}
               className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 w-full" })}
             >
               같은 종류의 리소스 더 보기
@@ -445,7 +458,7 @@ export function MarketResourceDetailArticle({
               actionLabel="리소스 보기"
               className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11 w-full" })}
             />
-            <CreatorMarketplaceReportAction record={record} />
+            <CreatorMarketplaceReportAction record={currentRecord} />
             <p className="text-center text-xs leading-relaxed text-fg-3">
               {studioActionSummary}
             </p>
@@ -453,7 +466,7 @@ export function MarketResourceDetailArticle({
         </MarketDetailFold>
 
         <MarketDetailFold title={bt("미리보기와 구성", "Preview and contents")} icon={Boxes} id="market-contents"
-          defaultOpen={!record.kind.startsWith("3d")} value={record.entries.length}>
+          defaultOpen={!currentRecord.kind.startsWith("3d")} value={currentRecord.entries.length}>
           <Suspense fallback={null}>
             <LazyMarketCc0AssetPreview record={currentRecord} entryIndex={safePreviewIndex} />
           </Suspense>
@@ -476,7 +489,7 @@ export function MarketResourceDetailArticle({
                         aria-controls="market-preview-panel"
                         aria-selected={safePreviewIndex === index}
                         tabIndex={safePreviewIndex === index ? 0 : -1}
-                        onClick={() => setSelectedPreviewIndex(index)}
+                        onClick={() => selectPreviewIndex(index)}
                         onKeyDown={(event) => {
                           let nextIndex: number | null = null;
                           if (event.key === "ArrowRight") {
@@ -490,7 +503,7 @@ export function MarketResourceDetailArticle({
                           }
                           if (nextIndex === null) return;
                           event.preventDefault();
-                          setSelectedPreviewIndex(nextIndex);
+                          selectPreviewIndex(nextIndex);
                           const tabList = event.currentTarget.closest('[role="tablist"]');
                           const tabs = tabList?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
                           tabs?.[nextIndex]?.focus();
@@ -506,8 +519,12 @@ export function MarketResourceDetailArticle({
                       </button>
                     ))}
                   </div>
-                  <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                    {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "선택은 상세 미리보기만 바꾸며 Studio 동작은 패키지 적용 정책을 따라요.")}</p>
+                  <p className="mt-1.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+                    {bt(
+                      "선택한 항목이 Studio에서 바로 열려요. 아래 구성 목록에서도 원하는 항목을 골라 적용할 수 있어요.",
+                      "The selected item opens directly in Studio. You can also apply any entry from the included items list below.",
+                    )}
+                  </p>
                 </div>
               ) : null}
 
@@ -522,6 +539,7 @@ export function MarketResourceDetailArticle({
                     key={`palette-${safePreviewIndex}`}
                     colors={selectedPalette.colors}
                     paletteName={selectedPalette.name}
+                    buildStudioColorHref={buildStudioColorHref}
                   />
                 ) : null}
 
@@ -537,15 +555,15 @@ export function MarketResourceDetailArticle({
                   <MarketTemplatePreview key={`template-${safePreviewIndex}`} template={selectedTemplate} />
                 ) : null}
 
-                {record.kind === "asset" && selectedRecipe ? (
+                {currentRecord.kind === "asset" && selectedRecipe ? (
                   <MarketAssetRecipePreview key={`asset-${safePreviewIndex}`} recipe={selectedRecipe} />
                 ) : null}
 
-                {record.kind === "3d-preset" && selectedRecipe ? (
+                {currentRecord.kind === "3d-preset" && selectedRecipe ? (
                   <MarketScene3dPreview key={`3d-${safePreviewIndex}`} recipe={selectedRecipe} />
                 ) : null}
 
-                {record.kind === "3d-asset" && selectedRecipe ? (
+                {currentRecord.kind === "3d-asset" && selectedRecipe ? (
                   <Market3dAssetPreview key={`3d-asset-${safePreviewIndex}`} recipe={selectedRecipe} />
                 ) : null}
               </div>
@@ -558,7 +576,7 @@ export function MarketResourceDetailArticle({
                 {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "이 패키지는 웹에서 재현할 수 있는 미리보기 데이터가 없어요. 실제 결과는 Studio에서 확인해 주세요.")}</p>
             </section>
           )}
-          {record.kind.startsWith("3d") ? (
+          {currentRecord.kind.startsWith("3d") ? (
             <button
               type="button"
               onClick={() => setViewer3dOpen(true)}
@@ -568,11 +586,15 @@ export function MarketResourceDetailArticle({
               <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "3D 렌더 모드 예시 보기")}</span>
             </button>
           ) : null}
-          <MarketDetailPackageInspector record={record} onDownloadMetadata={() => downloadMetadataSnapshot(record)} />
+          <MarketDetailPackageInspector
+            record={currentRecord}
+            onDownloadMetadata={() => downloadMetadataSnapshot(currentRecord)}
+            buildEntryStudioHref={buildEntryStudioHref}
+          />
         </MarketDetailFold>
 
         <MarketDetailFold title={bt("쓰는 법", "How to use")} icon={BookOpen}>
-          <MarketDetailUsageGuide kind={record.kind} />
+          <MarketDetailUsageGuide kind={currentRecord.kind} />
         </MarketDetailFold>
 
         <MarketDetailFold title={bt("후기·질문", "Reviews and questions")} icon={Star} id="market-voices">
@@ -581,40 +603,46 @@ export function MarketResourceDetailArticle({
           <MarketCommentsSection resourceId={currentRecord.id} publisherId={currentRecord.publisher.id} />
         </MarketDetailFold>
 
-        <MarketDetailFold title={bt("버전", "Versions")} icon={History} value={`v${record.resourceVersion}`}>
-          <MarketResourceReleaseHistory resourceId={record.id} />
+        <MarketDetailFold title={bt("버전", "Versions")} icon={History} value={`v${currentRecord.resourceVersion}`}>
+          {currentRecord.releaseNotes ? (
+            <p className="mb-3 rounded-lg border border-line bg-panel px-3 py-2 text-xs leading-relaxed text-fg-2 whitespace-pre-wrap [word-break:keep-all]">
+              <strong className="mr-1.5 font-semibold text-fg">v{currentRecord.resourceVersion}</strong>
+              {currentRecord.releaseNotes}
+            </p>
+          ) : null}
+          <MarketResourceReleaseHistory resourceId={currentRecord.id} />
         </MarketDetailFold>
 
-        <MarketDetailFold title={bt("만든 곳", "Made by")} icon={Store} value={record.publisher.name}>
+        <MarketDetailFold title={bt("만든 곳", "Made by")} icon={Store} value={currentRecord.publisher.name}>
           <dl className="divide-y divide-line">
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자")}>
               <span className="flex max-w-full flex-col items-end gap-1">
                 <span className="inline-flex max-w-full items-center">
-                  {record.publisher.avatar && /^(?:https?:\/\/|\/|data:image\/)/iu.test(record.publisher.avatar) && !avatarFailed ? (
+                  {currentRecord.publisher.avatar && /^(?:https?:\/\/|\/|data:image\/)/iu.test(currentRecord.publisher.avatar) && !avatarFailed ? (
                     <img
-                      src={record.publisher.avatar}
+                      src={currentRecord.publisher.avatar}
                       alt=""
                       onError={() => setAvatarFailed(true)}
                       className="mr-1.5 inline-block h-4 w-4 rounded-full object-cover"
                       loading="lazy"
                     />
-                  ) : record.publisher.avatar && /^#[0-9a-f]{3,8}$/iu.test(record.publisher.avatar) ? (
+                  ) : currentRecord.publisher.avatar && /^#[0-9a-f]{3,8}$/iu.test(currentRecord.publisher.avatar) ? (
                     <span
                       aria-hidden="true"
                       className="mr-1.5 inline-block h-4 w-4 shrink-0 rounded-full border border-line"
-                      style={{ backgroundColor: record.publisher.avatar }}
+                      style={{ backgroundColor: currentRecord.publisher.avatar }}
                     />
                   ) : null}
                   <Link
-                    href={`/u/${encodeURIComponent(record.publisher.id)}`}
+                    href={`/u/${encodeURIComponent(currentRecord.publisher.id)}`}
                     className="inline-flex min-h-11 max-w-full items-center break-all underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transition-none"
                   >
-                    {record.publisher.name}
+                    {currentRecord.publisher.name}
                   </Link>
                 </span>
                 <span className="flex flex-wrap items-center justify-end gap-1.5">
                   <Link
-                    href={`/market/creator/${encodeURIComponent(record.publisher.id)}`}
+                    href={`/market/creator/${encodeURIComponent(currentRecord.publisher.id)}`}
                     className="inline-flex min-h-11 items-center gap-1 rounded border border-line bg-panel px-3 py-1 text-xs font-semibold text-fg transition-colors hover:border-accent/50 hover:text-accent motion-reduce:transition-none"
                   >
                     <Store className="size-3 text-accent" aria-hidden="true" />
@@ -623,7 +651,7 @@ export function MarketResourceDetailArticle({
                   <button
                     type="button"
                     aria-pressed={followingPublisher}
-                    onClick={() => toggleFollowCreator(record.publisher)}
+                    onClick={() => toggleFollowCreator(currentRecord.publisher)}
                     className={cn(
                       "inline-flex min-h-11 items-center gap-1 rounded border px-3 py-1 text-xs font-semibold transition-colors motion-reduce:transition-none",
                       followingPublisher
@@ -642,7 +670,7 @@ export function MarketResourceDetailArticle({
                   </button>
                 </span>
                 <Link
-                  href={`/market/browse?publisher=${encodeURIComponent(record.publisher.id)}`}
+                  href={`/market/browse?publisher=${encodeURIComponent(currentRecord.publisher.id)}`}
                   className="inline-flex min-h-11 items-center text-xs font-normal text-fg-3 underline decoration-line-strong underline-offset-2 transition-colors duration-150 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80 motion-reduce:transition-none"
                 >
                   {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "이 배급자의 마켓 리소스")}</Link>
@@ -650,12 +678,12 @@ export function MarketResourceDetailArticle({
             </MetaRow>
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 사용")}>
               <span className="inline-flex items-center gap-1">
-                <Compass className={`h-3.5 w-3.5 ${record.containsAi ? "text-warn" : "text-good"}`} aria-hidden="true" />
-                {record.containsAi ? translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "포함") : translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "미포함")}
+                <Compass className={`h-3.5 w-3.5 ${currentRecord.containsAi ? "text-warn" : "text-good"}`} aria-hidden="true" />
+                {currentRecord.containsAi ? translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "포함") : translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "미포함")}
               </span>
             </MetaRow>
             <MetaRow label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "업데이트")}>
-              <time dateTime={record.updatedAt}>{formatMarketDate(record.updatedAt)}</time>
+              <time dateTime={currentRecord.updatedAt}>{formatMarketDate(currentRecord.updatedAt)}</time>
             </MetaRow>
           </dl>
         </MarketDetailFold>
@@ -668,9 +696,9 @@ export function MarketResourceDetailArticle({
             {kind.label}
           </span>
           <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md bg-raised px-2 text-xs font-semibold text-fg">
-            v{record.resourceVersion}
+            v{currentRecord.resourceVersion}
           </span>
-          {record.containsAi ? (
+          {currentRecord.containsAi ? (
             <span className="inline-flex min-h-6 pointer-coarse:min-h-11 items-center rounded-md border border-warn/40 bg-raised px-2 text-xs font-semibold text-fg">
               {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 포함")}</span>
           ) : (
@@ -678,9 +706,9 @@ export function MarketResourceDetailArticle({
               {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "AI 미포함으로 공개")}</span>
           )}
         </div>
-        {record.description ? <p className="text-pretty text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{record.description}</p> : null}
+        {currentRecord.description ? <p className="text-pretty text-sm leading-relaxed text-fg-2 [word-break:keep-all]">{currentRecord.description}</p> : null}
           <MarketWebtoonSpecBadge
-            format={record.entries.length > 0 && record.entries.every((entry) => entry.delivery.mode === "portable-json") ? "portable-json" : undefined}
+            format={currentRecord.entries.length > 0 && currentRecord.entries.every((entry) => entry.delivery.mode === "portable-json") ? "portable-json" : undefined}
           />
           <MarketResourceVisualPassport
             record={currentRecord}
@@ -688,10 +716,10 @@ export function MarketResourceDetailArticle({
             kindLabel={kind.label}
             licenseLabel={license.label}
           />
-          {record.tags.length > 0 ? (
+          {currentRecord.tags.length > 0 ? (
             <section aria-label={translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "태그")}>
               <ul className="flex flex-wrap gap-1.5">
-                {record.tags.map((tag) => (
+                {currentRecord.tags.map((tag) => (
                   <li key={tag}>
                     <Link
                       href={`/market/browse?tag=${encodeURIComponent(tag)}`}
@@ -709,13 +737,13 @@ export function MarketResourceDetailArticle({
         {children}
       </div>
 
-      <MarketDetailRelatedShelves record={record} relatedItems={relatedItems} publisherItems={publisherItems} />
+      <MarketDetailRelatedShelves record={currentRecord} relatedItems={relatedItems} publisherItems={publisherItems} />
 
       <MarketWebtoon3dViewerModal
         open={viewer3dOpen}
         onClose={() => setViewer3dOpen(false)}
-        assetTitle={record.name}
-        studioResourceId={record.id}
+        assetTitle={currentRecord.name}
+        studioResourceId={currentRecord.id}
       />
 
       <MarketDetailStickyBar
@@ -737,7 +765,11 @@ export function MarketResourceDetailArticle({
         open={editModalOpen}
         onClose={() => setEditModalOpen(false)}
         record={currentRecord}
-        onSaved={(updated) => setCurrentRecord(updated)}
+        mode="server"
+        onSaved={(updated) => {
+          setCurrentRecord(updated);
+          onRecordUpdated?.(updated);
+        }}
       />
     </article>
   );
