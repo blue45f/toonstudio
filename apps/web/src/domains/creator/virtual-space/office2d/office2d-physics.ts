@@ -411,6 +411,21 @@ export class Office2dPhysicsWorld {
     }
   }
 
+  private isHomeOccupiedByActor(body: Office2dBody): boolean {
+    const propRadius = body.shape.type === "circle"
+      ? body.shape.radius
+      : Math.max(body.shape.halfWidth, body.shape.halfHeight);
+    const clearance = propRadius + 28;
+    const clearanceSq = clearance * clearance;
+    for (const other of this.movingBodies) {
+      if (other === body || other.sensor || other.category !== OFFICE2D_CATEGORY.actor || !office2dLayersCollide(body, other)) continue;
+      const dx = other.x - body.homeX;
+      const dy = other.y - body.homeY;
+      if (dx * dx + dy * dy <= clearanceSq) return true;
+    }
+    return false;
+  }
+
   private subStep(h: number, remainingSteps: number, impacts: Map<string, Office2dContactEvent>, capturePrevious: boolean): void {
     this.rebuildStaticHash();
     this.applySpringJoints(h);
@@ -442,12 +457,13 @@ export class Office2dPhysicsWorld {
         if (!body.returnHome) continue;
         body.idleTime += h;
         if (body.idleTime <= HOME_IDLE_SECONDS || Math.hypot(body.homeX - body.x, body.homeY - body.y) <= 0.75) continue;
+        if (this.isHomeOccupiedByActor(body)) continue;
         body.wake();
       }
       body.idleTime += h;
 
-      // 1) 훅의 법칙(Hooke's law) 임계 감쇠 스프링 제자리 복원력: F = -k·Δx - c·v
-      if (body.returnHome && body.idleTime > HOME_IDLE_SECONDS) {
+      // 1) 훅의 법칙(Hooke's law) 임계 감쇠 스프링 제자리 복원력: F = -k·Δx - c·v (원래 자리에 사람이 서 있으면 비킬 때까지 보류)
+      if (body.returnHome && body.idleTime > HOME_IDLE_SECONDS && !this.isHomeOccupiedByActor(body)) {
         const hx = body.homeX - body.x;
         const hy = body.homeY - body.y;
         const distance = Math.hypot(hx, hy);
@@ -514,7 +530,7 @@ export class Office2dPhysicsWorld {
       if (body.sleeping) continue;
       if (body.speed < SLEEP_SPEED && Math.abs(body.angularVelocity) < SLEEP_ANGULAR_SPEED) {
         body.sleepTime += h;
-        const homeSettled = !body.returnHome || Math.hypot(body.homeX - body.x, body.homeY - body.y) <= 0.75 || body.idleTime <= HOME_IDLE_SECONDS;
+        const homeSettled = !body.returnHome || Math.hypot(body.homeX - body.x, body.homeY - body.y) <= 0.75 || body.idleTime <= HOME_IDLE_SECONDS || this.isHomeOccupiedByActor(body);
         if (body.sleepTime >= SLEEP_DELAY_SECONDS && homeSettled) {
           body.sleeping = true;
           body.vx = 0;

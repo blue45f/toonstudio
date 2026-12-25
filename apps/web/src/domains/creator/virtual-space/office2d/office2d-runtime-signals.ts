@@ -31,6 +31,8 @@ import type { Office2dStageExtensions } from "./office2d-stage-extensions";
 
 const LOCAL_STATE_INTERVAL_MS = 80;
 
+export type Office2dPendingAction = { readonly kind: "interaction" | "npc" | "prop-kick"; readonly id: string };
+
 export interface Office2dSignalTrackerState {
   lastInteractionId: string | null | undefined;
   lastNpcKey: string | null;
@@ -51,10 +53,10 @@ export function dispatchOffice2dSpatialMenuAction(params: {
   readonly getDestination: () => StudioVirtualSpacePoint | null;
   readonly approach: (
     target: StudioVirtualSpacePoint,
-    pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null,
+    pending: Office2dPendingAction | null,
     sprintDash: boolean,
   ) => StudioVirtualSpaceWalkResult;
-  readonly kickNearbyProp: () => boolean;
+  readonly kickNearbyProp: (targetPropId?: string) => boolean;
 }): void {
   const {
     actionId,
@@ -73,7 +75,7 @@ export function dispatchOffice2dSpatialMenuAction(params: {
 
   const walkAndEmit = (
     pt: StudioVirtualSpacePoint,
-    pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null,
+    pending: Office2dPendingAction | null,
     sprintDash: boolean,
   ) => {
     const res = approach(pt, pending, sprintDash);
@@ -135,11 +137,17 @@ export function dispatchOffice2dSpatialMenuAction(params: {
       }
       break;
     }
-    case "prop-kick":
-      if (!kickNearbyProp()) {
-        walkAndEmit({ x: snapshot.target.x, y: snapshot.target.y }, null, false);
+    case "prop-kick": {
+      const targetPropId = snapshot.target.kind === "prop" ? snapshot.target.id : undefined;
+      if (!kickNearbyProp(targetPropId)) {
+        walkAndEmit(
+          { x: snapshot.target.x, y: snapshot.target.y },
+          targetPropId ? { kind: "prop-kick", id: targetPropId } : null,
+          false,
+        );
       }
       break;
+    }
     default:
       break;
   }
@@ -167,11 +175,13 @@ export function emitOffice2dRuntimeSignals(params: {
   readonly particles: Office2dParticles;
   readonly footstepFx: Office2dFootstepFx;
   readonly tracker: Office2dSignalTrackerState;
-  readonly pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null;
+  readonly pending: Office2dPendingAction | null;
   readonly pathLength: number;
   readonly destination: StudioVirtualSpacePoint | null;
   readonly clearPendingAndPath: () => void;
   readonly showEmote: (actor: Office2dActor, kind: string, nowMs: number) => void;
+  readonly getPropPosition?: (propId: string) => StudioVirtualSpacePoint | null;
+  readonly kickNearbyProp?: (targetPropId?: string) => boolean;
 }): void {
   const {
     directional,
@@ -200,6 +210,8 @@ export function emitOffice2dRuntimeSignals(params: {
     destination,
     clearPendingAndPath,
     showEmote,
+    getPropPosition,
+    kickNearbyProp,
   } = params;
 
   const zone = zoneTracker.next(self);
@@ -275,6 +287,13 @@ export function emitOffice2dRuntimeSignals(params: {
         clearPendingAndPath();
         triggerStationEffects(target);
         callbacks.onInteract(target);
+      }
+    } else if (pending.kind === "prop-kick") {
+      const propPoint = getPropPosition?.(pending.id) ?? null;
+      const dist = propPoint ? Math.hypot(propPoint.x - self.x, propPoint.y - self.y) : Number.POSITIVE_INFINITY;
+      if (dist <= 80 || pathLength === 0) {
+        clearPendingAndPath();
+        kickNearbyProp?.(pending.id);
       }
     } else {
       const npc = limited.find((item) => item.id === pending.id);

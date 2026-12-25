@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { spaceCalmMoreItems } from "./space-calm-more-items";
 import { spaceMoreItems, type SpaceMoreItemActions } from "./space-more-items";
 
 function actions() {
@@ -75,5 +76,44 @@ describe("spaceMoreItems", () => {
     expect(handlers.openSearch).toHaveBeenCalledOnce();
     expect(handlers.exit).toHaveBeenCalledOnce();
     expect(handlers.capturePhoto).not.toHaveBeenCalled();
+  });
+});
+
+describe("spaceCalmMoreItems", () => {
+  it("SpaceCalmDock에 이미 있는 캐릭터·지도와 모바일 꾸미기 중복 항목을 빼고 도구·미디어·나가기를 유지한다", () => {
+    const mobileBase = spaceMoreItems({ personal: true, desktop: false }, actions());
+    expect(mobileBase.map((item) => item.id)).toContain("build");
+
+    const mobileCalm = spaceCalmMoreItems({
+      base: mobileBase,
+      toolsExpanded: false,
+      desktop: false,
+      media: { micOn: false, cameraOn: false, screenOn: false },
+      onToggleTools: vi.fn(),
+      onExit: vi.fn(),
+    });
+    const mobileIds = mobileCalm.map((item) => item.id);
+    expect(mobileIds).not.toContain("character");
+    expect(mobileIds).not.toContain("map");
+    expect(mobileIds).not.toContain("build");
+    expect(mobileIds[0]).toBe("tools");
+    expect(mobileIds).toContain("settings");
+    expect(mobileIds).toContain("exit");
+
+    const desktopBase = spaceMoreItems({ personal: false, desktop: true }, actions());
+    const desktopCalm = spaceCalmMoreItems({
+      base: desktopBase,
+      toolsExpanded: false,
+      desktop: true,
+      media: { micOn: true, cameraOn: false, screenOn: false, onMic: vi.fn() },
+      onToggleTools: vi.fn(),
+      onExit: vi.fn(),
+    });
+    const desktopIds = desktopCalm.map((item) => item.id);
+    expect(desktopIds).not.toContain("character");
+    expect(desktopIds).not.toContain("map");
+    expect(desktopIds).not.toContain("build");
+    expect(desktopIds[0]).toBe("mic");
+    expect(desktopIds.at(-1)).toBe("leave");
   });
 });

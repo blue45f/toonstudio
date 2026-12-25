@@ -7,6 +7,7 @@ import { StudioVirtualSpaceThemePicker } from "./StudioVirtualSpaceThemePicker";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useTheme } from "@/shared/lib/theme";
 import { DEFAULT_STUDIO_VIRTUAL_ART_STYLE, type StudioVirtualArtStyleKey } from "./studio-virtual-space-art-style";
+import type { StudioVirtualStageKind } from "./office2d/studio-virtual-space-stage-mode";
 import type { StudioSpaceThemeKey } from "./studio-virtual-space-theme";
 import {
   STUDIO_VIRTUAL_BACKDROPS,
@@ -20,6 +21,7 @@ import {
 } from "./studio-virtual-space-environment-preference";
 
 export interface StudioVirtualSpaceEnvironmentPanelProps {
+  readonly stageKind?: StudioVirtualStageKind;
   readonly artStyle?: StudioVirtualArtStyleKey;
   readonly value: StudioVirtualEnvironmentPreference;
   readonly onChange: (value: StudioVirtualEnvironmentPreference) => void;
@@ -63,10 +65,11 @@ function WeatherIcon({ weather }: { readonly weather: StudioVirtualWeather }) {
   return <SunMedium size={15} aria-hidden />;
 }
 
-export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle = DEFAULT_STUDIO_VIRTUAL_ART_STYLE, spaceTheme, onSpaceThemeChange }: StudioVirtualSpaceEnvironmentPanelProps) {
+export function StudioVirtualSpaceEnvironmentPanel({ stageKind, value, onChange, artStyle = DEFAULT_STUDIO_VIRTUAL_ART_STYLE, spaceTheme, onSpaceThemeChange }: StudioVirtualSpaceEnvironmentPanelProps) {
   const bt = useBilingual("domains.creator.virtual-space.StudioVirtualSpaceEnvironmentPanel");
   const resolvedTheme = useTheme((state) => state.resolvedTheme);
   const setStudioPreference = useTheme((state) => state.setStudioPreference);
+  const isOffice2d = stageKind === "office2d";
   const patch = (next: Partial<Omit<StudioVirtualEnvironmentPreference, "version">>) => onChange({ ...value, ...next, version: 1 });
   return (
     <section className="studio-environment-panel" aria-labelledby="studio-environment-title">
@@ -109,11 +112,13 @@ export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle =
         <StudioVirtualSpaceThemePicker value={spaceTheme} onChange={onSpaceThemeChange} />
       ) : null}
       <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]">
-        <summary className="cursor-pointer select-none text-xs font-semibold text-fg">
-          {bt("세부 분위기 프리셋 · 날씨", "Additional atmosphere presets & weather")}
+        <summary className="flex min-h-11 cursor-pointer select-none items-center text-xs font-semibold text-fg">
+          {isOffice2d
+            ? bt("날씨 효과", "Weather effects")
+            : bt("세부 분위기 프리셋 · 날씨", "Additional atmosphere presets & weather")}
         </summary>
         <div className="mt-2.5 space-y-3">
-          <StudioAtmospherePresets value={value} onChange={onChange} artStyle={artStyle} />
+          {!isOffice2d ? <StudioAtmospherePresets value={value} onChange={onChange} artStyle={artStyle} /> : null}
           <div className="studio-environment-panel__options">
             <fieldset>
               <legend>{bt("날씨", "Weather")}</legend>
@@ -126,20 +131,22 @@ export function StudioVirtualSpaceEnvironmentPanel({ value, onChange, artStyle =
               </div>
             </fieldset>
           </div>
-          <fieldset className="studio-environment-panel__backdrops">
-            <legend>{bt("창밖 원경 풍경", "Window horizon view")}</legend>
-            <div>
-              {STUDIO_VIRTUAL_BACKDROPS.map((backdrop) => {
-                const [ko, en, detailKo, detailEn] = BACKDROP_COPY[backdrop];
-                return (
-                  <button key={backdrop} type="button" aria-pressed={value.backdrop === backdrop} onClick={() => patch({ backdrop })}>
-                    <img src={studioVirtualBackdropUrl(backdrop, artStyle)} alt="" loading="lazy" decoding="async" draggable={false} />
-                    <span><strong>{bt(ko, en)}</strong><small>{bt(detailKo, detailEn)}</small></span>
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
+          {!isOffice2d ? (
+            <fieldset className="studio-environment-panel__backdrops">
+              <legend>{bt("창밖 원경 풍경", "Window horizon view")}</legend>
+              <div>
+                {STUDIO_VIRTUAL_BACKDROPS.map((backdrop) => {
+                  const [ko, en, detailKo, detailEn] = BACKDROP_COPY[backdrop];
+                  return (
+                    <button key={backdrop} type="button" aria-pressed={value.backdrop === backdrop} onClick={() => patch({ backdrop })}>
+                      <img src={studioVirtualBackdropUrl(backdrop, artStyle)} alt="" loading="lazy" decoding="async" draggable={false} />
+                      <span><strong>{bt(ko, en)}</strong><small>{bt(detailKo, detailEn)}</small></span>
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          ) : null}
         </div>
       </details>
     </section>

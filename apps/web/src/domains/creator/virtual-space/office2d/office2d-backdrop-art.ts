@@ -10,7 +10,9 @@ import {
   type Illustrated2dWorkstationPlacement,
 } from "../studio-virtual-space-illustrated-2d-runtime";
 import {
+  isStudioSpaceThemeKey,
   STUDIO_CURATED_SPACE_THEME_KEYS,
+  studioSpaceTheme,
   type StudioSpaceThemeKey,
 } from "../studio-virtual-space-theme";
 import { studioSpaceThemeArtworkUrl } from "../studio-virtual-space-theme-artwork";
@@ -287,7 +289,38 @@ export function paintOffice2dRoomFloorBackdrops(
   }
 }
 
-const THEME_WINDOW_MURAL_ROOMS = new Set(["hq-lobby", "hq-lounge", "hq-ink-bay", "hq-meeting-room", "skyport", "creator-plaza"]);
+const THEME_WINDOW_MURAL_ROOMS = new Set([
+  ...Object.keys(OFFICE2D_ROOM_ART_SPECS),
+  ...Object.keys(CAMPUS_MURAL_SLOTS),
+]);
+
+const NIGHT_SKY_TARGET: readonly [number, number, number] = [12, 19, 40];
+
+function attenuateSkyHex(color: string, daylight: number): string {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/iu.exec(color);
+  if (!match) return color;
+  const factor = Math.max(0.18, Math.min(1, Number.isFinite(daylight) ? daylight : 1));
+  const channels = [
+    Number.parseInt(match[1] ?? "0", 16),
+    Number.parseInt(match[2] ?? "0", 16),
+    Number.parseInt(match[3] ?? "0", 16),
+  ].map((channel, index) => Math.round((NIGHT_SKY_TARGET[index] ?? 16) + (channel - (NIGHT_SKY_TARGET[index] ?? 16)) * factor));
+  return `#${channels.map((channel) => Math.max(0, Math.min(255, channel)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** 뮤럴 이미지가 아직 로드되지 않았거나 없을 때 북쪽 창문 내부에 칠할 테마별 하늘 그라데이션 색상을 계산한다. */
+export function office2dWindowSkyGradientColors(
+  spaceTheme?: StudioSpaceThemeKey | null,
+  daylight = 1,
+): readonly [string, string, string] {
+  const resolvedTheme = spaceTheme && isStudioSpaceThemeKey(spaceTheme) ? spaceTheme : "modern-office";
+  const [top, middle, bottom] = studioSpaceTheme(resolvedTheme).backgroundGradient;
+  return [
+    attenuateSkyHex(top, daylight),
+    attenuateSkyHex(middle, daylight),
+    attenuateSkyHex(bottom, daylight),
+  ];
+}
 
 /**
  * 북쪽 벽에 고해상도 스튜디오 콘셉트 아트 윈도우(액자형 파노라마 뮤럴)를 그린다.
@@ -299,6 +332,7 @@ export function paintOffice2dNorthWallArtMural(
   time: number,
   reducedMotion: boolean,
   spaceTheme?: StudioSpaceThemeKey | null,
+  daylight = 1,
 ): void {
   const campusSpec = CAMPUS_MURAL_SLOTS[wall.roomId];
   const spec = OFFICE2D_ROOM_ART_SPECS[wall.roomId] ?? (campusSpec ? { backdropUrl: campusSpec.url, accent: campusSpec.accent } : undefined);
@@ -308,7 +342,6 @@ export function paintOffice2dNorthWallArtMural(
       ? studioSpaceThemeArtworkUrl(spaceTheme)
       : null;
   const img = (themedUrl ? getImage(themedUrl) : null) ?? getImage(spec.backdropUrl);
-  if (!img) return;
   const muralW = Math.min(136, wall.width * 0.26);
   const muralH = Math.min(52, wall.height - 26);
   const mx = wall.x + wall.width - muralW - 22;
@@ -316,14 +349,30 @@ export function paintOffice2dNorthWallArtMural(
   if (wall.signX !== undefined && Math.abs(mx + muralW / 2 - wall.signX) < muralW * 0.85) return;
 
   const accent = office2dThemeRoomAccent(spaceTheme, spec.accent);
+  const [skyTop, skyMiddle, skyBottom] = office2dWindowSkyGradientColors(spaceTheme, daylight);
   ctx.save();
   ctx.fillStyle = "#181512";
   office2dRoundRect(ctx, mx - 3, my - 3, muralW + 6, muralH + 6, 8);
   ctx.fill();
   office2dRoundRect(ctx, mx, my, muralW, muralH, 6);
   ctx.clip();
-  ctx.globalAlpha = 0.92;
-  ctx.drawImage(img, mx, my, muralW, muralH);
+  const skyGrad = ctx.createLinearGradient(0, my, 0, my + muralH);
+  skyGrad.addColorStop(0, skyTop);
+  skyGrad.addColorStop(0.55, skyMiddle);
+  skyGrad.addColorStop(1, skyBottom);
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(mx, my, muralW, muralH);
+  if (img) {
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(img, mx, my, muralW, muralH);
+  } else {
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(mx + muralW / 2, my);
+    ctx.lineTo(mx + muralW / 2, my + muralH);
+    ctx.stroke();
+  }
   ctx.restore();
 
   const glow = reducedMotion ? 0.42 : 0.36 + Math.sin(time * 1.8 + wall.x * 0.01) * 0.1;
