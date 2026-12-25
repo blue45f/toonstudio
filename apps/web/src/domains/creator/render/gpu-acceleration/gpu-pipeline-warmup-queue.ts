@@ -146,7 +146,7 @@ function createDefaultIdleScheduler(): GpuWarmupIdleScheduler {
   };
 }
 
-/** 차세대 WebGPU 코어 기본 프리웜업 파이프라인 목록. */
+/** WebGPU 코어 기본 프리웜업 파이프라인 목록. */
 export const DEFAULT_GPU_NEXT_WARMUP_TASKS: readonly GpuPipelineWarmupTaskSpec[] = Object.freeze([
   Object.freeze({
     id: "hdr-linear-blend",

@@ -1,5 +1,5 @@
 /**
- * Wave 61A — AtelierInk 차세대 브러시 시각 질감 대혁신 엔진 및 제어판 공개 배럴.
+ * Wave 61A — AtelierInk 브러시 시각 질감 엔진 및 제어판 공개 배럴.
  * (ToonCore · SpectrumCompute 고유 브랜드 모듈)
  */
 

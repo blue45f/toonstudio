@@ -24,7 +24,7 @@
  *    - 데칼 가시성(`isTextureOn && (mapPreviewMode === null || mapPreviewMode === "baseColor")`) 자동 판정
  * 5. **`CameraTracker` Y축 클램프 추적 · `BoneVisualizer` 메쉬 채도 감쇠(`0.12`) · 통합 리그 Undo/Redo 스택**:
  *    - 애니메이션 루트 본 추적 시 수직 흔들림을 `±0.3m`(`yFollowRange`)로 제한하고 사용자 조작 시 보간 속도를 `0.1 → 0.03`으로 완화
- *    - 스켈레톤/웨이트 편집 시 메쉬 색상을 휘도 기준 `88%` 탈색(`mix(luma, rgb, 0.12)`)하여 본 기즈모 가독성 극대화
+ *    - 스켈레톤/웨이트 편집 시 메쉬 색상을 휘도 기준 `88%` 탈색(`mix(luma, rgb, 0.12)`)하여 본 기즈모 가독성을 높임
  *    - `"pose" | "skeleton" | "paint"` 3종 태그를 단일 타임라인으로 묶는 `RigEditManager` 통합 히스토리 및
  *      `WaveRevealEffect` / `VoxelGridPreview` 스튜디오 전환 이펙트 곡선 계산
  */

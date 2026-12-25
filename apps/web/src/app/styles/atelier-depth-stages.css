@@ -48,10 +48,10 @@
 
 .atelier-surface-dock {
   border: 1px solid var(--color-line);
-  background: color-mix(in oklch, var(--color-panel) 84%, transparent);
+  background: var(--color-panel);
   box-shadow: var(--atelier-specular-top);
-  -webkit-backdrop-filter: blur(16px) saturate(1.12);
-  backdrop-filter: blur(16px) saturate(1.12);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 @supports (transform-style: preserve-3d) {

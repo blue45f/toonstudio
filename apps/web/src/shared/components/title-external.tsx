@@ -116,7 +116,7 @@ const RelatedInfoCard = memo(function RelatedInfoCard({ item }: RelatedInfoCardP
                 </span>
               </div>
               {item.badge && (
-                <span className="absolute left-2 top-2 rounded-md bg-scrim/75 px-2 py-0.5 text-xs font-medium text-on-scrim backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]">
+                <span className="absolute left-2 top-2 rounded-md bg-scrim/90 px-2 py-0.5 text-xs font-medium text-on-scrim">
                   {item.badge}
                 </span>
               )}

@@ -179,7 +179,7 @@
   --animate-fade-up: fade-up 0.5s var(--ease-out-expo) both;
   --animate-fade-in: fade-in 0.18s var(--ease-out-expo) both;
   --animate-hud-in: hud-in 0.2s var(--ease-out-expo) both;
-  --animate-pulse-soft: pulse-soft 2.4s ease-in-out infinite;
+  --animate-breathe-soft: breathe-soft 2.4s ease-in-out infinite;
 }
 
 /* ── 주간(light) 테마 — 따뜻한 Alabaster(#FAF8F3) -> Linen(#F3F0E8) -> White(#FFFFFF) 종이 위 잉크. ── */
@@ -290,7 +290,7 @@
   to { transform: translateY(0); }
 }
 
-@keyframes pulse-soft {
+@keyframes breathe-soft {
   0%,
   100% {
     opacity: 1;

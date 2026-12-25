@@ -28,7 +28,7 @@ export function StudioAiSuperSuiteGateway({ onApplyPrompt, workspaceId, onOpenSc
   if (!open) return null;
   return (
     <Suspense fallback={
-      <div className="fixed inset-0 z-[120] grid place-items-center bg-bg/80 p-4 backdrop-blur-sm" role="status">
+      <div className="fixed inset-0 z-[120] grid place-items-center bg-bg/88 p-4" role="status">
         <div className="rounded-xl border border-line bg-panel px-4 py-3 text-sm font-semibold text-fg shadow-xl">
           {t("studio.aiStatus.openingRecipeTools", "AI 웹툰 레시피 도구를 여는 중…")}
           <button type="button" className="ml-3 min-h-11 rounded-lg border border-line px-3" onClick={() => setOpen(false)}>열기 취소</button>

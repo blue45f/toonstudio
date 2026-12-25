@@ -127,7 +127,7 @@ export const STUDIO_ECOSYSTEM_LAZY_ENTRIES: readonly StudioEcosystemLazyEntry[] 
     "../ruler/studio-3d-camera-perspective-bridge", "project3dCameraToPerspective",
     () => import("../ruler/studio-3d-camera-perspective-bridge")),
 
-  // ── Wave 3 & 4 RT: 경쟁 5종 초격차 UI & 3D 브리지 ──────────────────────
+  // ── Wave 3 & 4 RT: 확장 UI & 3D 브리지 ──────────────────────
   liveEntry("head-mixer-3d-panel", "3D 두상 믹서 패널", "panel", "ui-ready",
     "../character-platform/sculpt-workspace/Studio3dHeadMixerPanel", "Studio3dHeadMixerPanel",
     () => import("../character-platform/sculpt-workspace/Studio3dHeadMixerPanel")),

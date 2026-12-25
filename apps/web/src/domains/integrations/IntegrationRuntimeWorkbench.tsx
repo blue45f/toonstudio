@@ -201,7 +201,7 @@ export function IntegrationRuntimeWorkbench({ active = true }: { active?: boolea
               <DatabaseZap size={20} aria-hidden />
             </span>
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-accent">
                 {ko ? "실제 공급자 실행" : "Live provider execution"}
               </p>
               <h2 id="integration-runtime-title" className="mt-1 text-xl font-bold text-fg sm:text-2xl">

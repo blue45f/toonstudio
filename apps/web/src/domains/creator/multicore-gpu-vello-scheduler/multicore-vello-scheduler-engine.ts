@@ -1,6 +1,6 @@
 /**
  * Wave 53C — CPU 멀티코어(Work-Stealing SAB) · GPU 멀티스레드(Vello 6단계 Compute) ·
- * WebNN NPU · 최신 Chrome Preview 차세대 웹 플랫폼 통합 스케줄러 엔진.
+ * WebNN NPU · 최신 Chrome Preview 웹 플랫폼 통합 스케줄러 엔진.
  *
  * - 현재 구현(Current): 결정론적 워커 풀 분할, Vello 6단계 GPU 파이프라인 플래너,
  *   10종 웹 플랫폼 호환성 판별, 이기종 프레임 타임라인 시뮬레이터 및 JSON 매니페스트 생성.
@@ -212,7 +212,7 @@ function makeProbe(
   };
 }
 
-/** 최신 브라우저 및 Chrome Preview 차세대 웹 플랫폼 기능 10종 정본 매트릭스. */
+/** 최신 브라우저 및 Chrome Preview 웹 플랫폼 기능 10종 정본 매트릭스. */
 export const NEXTGEN_WEB_PLATFORM_PROBES: readonly NextGenWebPlatformProbeSpec[] = [
   makeProbe(
     "webgpu-subgroups", "gpu", "WebGPU subgroups + subgroup-size-control",

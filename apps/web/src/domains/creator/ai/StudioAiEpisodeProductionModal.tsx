@@ -320,7 +320,7 @@ export function StudioAiEpisodeProductionModal({
         aria-hidden="true"
         data-studio-modal-backdrop="true"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-canvas/80 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-canvas/88"
       />
       <section
         ref={dialogRef}

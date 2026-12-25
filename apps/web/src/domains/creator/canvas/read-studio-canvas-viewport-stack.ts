@@ -5,6 +5,7 @@ export const STUDIO_CANVAS_VIEWPORT_STACK = [
   "StudioCanvasViewport.tsx",
   "StudioCanvasViewportTypes.ts",
   "studio-canvas-viewport-live-surfaces.ts",
+  "use-studio-viewport-live-ink-overlays.ts",
   "studio-canvas-viewport-interaction.ts",
   "StudioCanvasViewportDocumentLayer.tsx",
   "StudioCanvasViewportToolLayers.tsx",

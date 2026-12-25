@@ -434,11 +434,17 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
 
     fireEvent.click(screen.getByText("기술 정보 · 패키지와 파일"));
     expect(screen.getByTestId("market-detail-spec-audit")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "패키지 manifest SHA-256 해시 복사" })).toBeTruthy();
+    const manifestCopyBtn = screen.getByRole("button", {
+      name: `SHA-256 ${record.manifestHash.slice(0, 8)}… · 패키지 manifest SHA-256 해시 복사`,
+    });
+    expect(manifestCopyBtn).toBeTruthy();
+    expect(manifestCopyBtn.getAttribute("aria-label")).toContain(`SHA-256 ${record.manifestHash.slice(0, 8)}…`);
     expect(screen.getByTestId("market-license-permission-matrix")).toBeTruthy();
     expect(screen.getByRole("button", { name: "출처 표기문 복사" })).toBeTruthy();
 
+    expect(screen.getByLabelText("작업 범위 유형").className).toContain("min-h-11");
     const seatsInput = screen.getByLabelText("동시 작업 인원");
+    expect(seatsInput.className).toContain("min-h-11");
     fireEvent.change(seatsInput, { target: { value: "3" } });
     expect(screen.getByText(/선택된 라이선스의 허용 인원/u)).toBeTruthy();
   });
@@ -519,21 +525,27 @@ describe("마켓 상세 정보 우선순위와 복사 복구", () => {
     expect(names.getByText("조명")).toBeTruthy();
     expect(names.queryByText("책상")).toBeNull();
     fireEvent.click(screen.getByText("기술 정보 · 패키지와 파일"));
-    expect(screen.getByRole("button", { name: "조명 SHA-256 해시 복사" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "책상 SHA-256 해시 복사" })).toBeNull();
+    const shortSha = first.delivery.sha256.slice(0, 6);
+    expect(screen.getByRole("button", { name: `${shortSha} · 조명 SHA-256 해시 복사` })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: `${shortSha} · 책상 SHA-256 해시 복사` })).toBeNull();
     fireEvent.change(search, { target: { value: "없는 항목" } });
     expect(screen.getByRole("status").textContent).toContain("일치하는 구성 항목이 없어요");
   });
 
   it.each(["hash", "credit"] as const)("%s 클립보드 API가 없을 때도 원문 선택과 실패 안내를 제공한다", async (target) => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: undefined });
+    const record = marketRecord("asset");
     if (target === "hash") {
-      render(<MarketDetailPackageInspector record={marketRecord("asset")} onDownloadMetadata={vi.fn()} />);
+      render(<MarketDetailPackageInspector record={record} onDownloadMetadata={vi.fn()} />);
       fireEvent.click(screen.getByText("기술 정보 · 패키지와 파일"));
     } else {
-      render(<MarketDetailLicenseAdvisor record={marketRecord("asset")} />);
+      render(<MarketDetailLicenseAdvisor record={record} />);
     }
-    fireEvent.click(screen.getByRole("button", { name: target === "hash" ? "패키지 manifest SHA-256 해시 복사" : "출처 표기문 복사" }));
+    fireEvent.click(screen.getByRole("button", {
+      name: target === "hash"
+        ? `SHA-256 ${record.manifestHash.slice(0, 8)}… · 패키지 manifest SHA-256 해시 복사`
+        : "출처 표기문 복사",
+    }));
     await screen.findByRole("alert");
     expect(screen.getByRole("textbox", { name: target === "hash" ? "복사할 해시 원문" : "출처 표기문 원문" })).toBeTruthy();
     expect(screen.queryByText("해시를 복사했어요.")).toBeNull();
@@ -555,9 +567,11 @@ describe("마켓 상세 정보 우선순위와 복사 복구", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     render(<MarketDetailPackageInspector record={record} onDownloadMetadata={vi.fn()} />);
     fireEvent.click(screen.getByText("기술 정보 · 패키지와 파일"));
-    const name = target === "manifest" ? "패키지 manifest SHA-256 해시 복사" : "스타터 항목 SHA-256 해시 복사";
     const entry = record.entries.at(0);
     if (!entry) throw new Error("테스트 구성 항목이 필요합니다.");
+    const name = target === "manifest"
+      ? `SHA-256 ${record.manifestHash.slice(0, 8)}… · 패키지 manifest SHA-256 해시 복사`
+      : `${entry.delivery.sha256.slice(0, 6)} · 스타터 항목 SHA-256 해시 복사`;
     const expected = target === "manifest" ? record.manifestHash : entry.delivery.sha256;
     fireEvent.click(screen.getByRole("button", { name }));
     await screen.findByRole("alert");

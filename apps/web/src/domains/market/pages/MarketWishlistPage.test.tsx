@@ -13,12 +13,14 @@ vi.mock("../hooks/use-market-resource-detail", () => ({ useMarketResourceDetail:
 vi.mock("../components/MarketResourceCard", () => ({
   MarketResourceCard: ({
     record,
+    returnTo,
     onQuickPreview,
   }: {
     record: CreatorMarketplaceResourceRecord;
+    returnTo?: string;
     onQuickPreview?: (record: CreatorMarketplaceResourceRecord) => void;
   }) => (
-    <div>
+    <div data-testid={`wishlist-card-${record.id}`} data-return-to={returnTo ?? ""}>
       <h2>{record.name}</h2>
       {onQuickPreview ? (
         <button type="button" onClick={() => onQuickPreview(record)}>
@@ -59,6 +61,7 @@ describe("서버 소재 찜 목록", () => {
     mount(["server-only"]);
     expect(detail).toHaveBeenCalledWith("server-only");
     expect(screen.getByRole("heading", { name: "서버에 게시된 소재" })).toBeTruthy();
+    expect(screen.getByTestId("wishlist-card-server-only").getAttribute("data-return-to")).toBe("/market/wishlist");
     expect(screen.queryByText("찜한 소재가 아직 없어요")).toBeNull();
   });
   it("비공개 항목을 조용히 숨기지 않고 사용자가 직접 제거할 수 있다", () => {
@@ -132,6 +135,8 @@ it("프로젝트 무드보드 컬렉션을 만들고 공정 준비도·제작 �
   fireEvent.click(screen.getByRole("button", { name: "생성" }));
 
   expect(within(screen.getByRole("group", { name: "무드보드 컬렉션 탭" })).getByRole("button", { name: /로판 1화 연회장/ }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: "이름 수정" }).className).toContain("min-h-11");
+  expect(screen.getByRole("button", { name: "컬렉션 삭제" }).className).toContain("min-h-11");
   expect(screen.getByText(/배정된 찜 소재가 아직 없어요/)).toBeTruthy();
 
   fireEvent.click(screen.getByRole("button", { name: "전체 찜 보기" }));

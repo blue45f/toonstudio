@@ -509,11 +509,11 @@ export function CreatorCareerGalleryPage() {
                   >
                     <div className="relative">
                       <CareerCoverArt item={item} className="aspect-[16/8] w-full" />
-                      <span className="absolute bottom-3 left-3 rounded-full border border-line/60 bg-canvas/85 px-2.5 py-1 text-xs font-bold text-fg backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]">
+                      <span className="absolute bottom-3 left-3 rounded-full border border-line bg-canvas/95 px-2.5 py-1 text-xs font-bold text-fg shadow-sm">
                         {CREATOR_HIRING_ROLES[item.role]}
                       </span>
                       {summary ? (
-                        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-line/60 bg-canvas/85 px-2.5 py-1 text-xs font-bold text-fg backdrop-blur-sm [-webkit-backdrop-filter:blur(4px)]">
+                        <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full border border-line bg-canvas/95 px-2.5 py-1 text-xs font-bold text-fg shadow-sm">
                           <BadgeCheck size={12} className="text-good" aria-hidden="true" />
                           상대방 확인
                         </span>

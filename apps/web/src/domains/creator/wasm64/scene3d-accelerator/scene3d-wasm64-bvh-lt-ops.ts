@@ -19,7 +19,13 @@ export const SCENE3D_LIFT3D_MASK_FLAG = Object.freeze({
   BuildQuads: 1 << 3,
 } as const);
 
+export const SCENE3D_LIFT3D_COUNT_CARD_DEPTH_GAPS_EXPORT_NAME =
+  "wasm_scene3d_lift3d_count_card_depth_gaps";
+export const SCENE3D_LIFT3D_NORMALIZE_POSITIONS_EXPORT_NAME =
+  "wasm_scene3d_lift3d_normalize_positions_f64";
+
 const SLAB_LIMIT_BYTES = 32 * 1024 * 1024;
+const MAX_FFI_BYTES = 0x3fff_ffff;
 const FFI_ERR_OUT_OF_BOUNDS = -5;
 
 export interface WasmPathtraceSahBvhResult {
@@ -66,6 +72,26 @@ export interface WasmSixPassLtInput {
   readonly fogNear: number;
   readonly fogFar: number;
   readonly tintRgbPacked: number;
+}
+
+export interface WasmLift3dCardDepthGapsResult {
+  readonly crossings: number;
+  readonly gaps: number;
+  readonly maxGap: number;
+}
+
+export interface WasmLift3dVec3Like {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+export interface WasmLift3dNormalizedPositionsResult {
+  readonly positions: Float64Array;
+  readonly bounds: {
+    readonly min: WasmLift3dVec3Like;
+    readonly max: WasmLift3dVec3Like;
+  };
 }
 
 export type WasmSixPassLtResult =
@@ -364,6 +390,102 @@ export function tryWasmAssembleSixPassLtLayers(
       color: new Uint8ClampedArray(new Uint8Array(outBuf, s.raw.toOffset(outCPtr), rgbaLen).slice()),
       shadow: new Uint8ClampedArray(new Uint8Array(outBuf, s.raw.toOffset(outSPtr), rgbaLen).slice()),
       depth: new Uint8ClampedArray(new Uint8Array(outBuf, s.raw.toOffset(outDPtr), rgbaLen).slice()),
+    };
+  });
+}
+
+/** 5) Lift3D 시차 카드 깊이 틈 집계 (`countStudioLift3dCardDepthGaps` 동등). */
+export function tryWasmCountLift3dCardDepthGaps(
+  cards: readonly Uint8Array[],
+  width: number,
+  height: number,
+  kernelOverride?: Scene3dWasmKernel | null,
+): WasmLift3dCardDepthGapsResult | null {
+  if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
+    return null;
+  }
+  const faceCount = width * height;
+  const cardCount = cards.length;
+  if (!Number.isSafeInteger(faceCount) || faceCount > 0x7fff_ffff || cardCount > 0x7fff_ffff) {
+    return null;
+  }
+  const totalBytes = cardCount * faceCount;
+  if (!Number.isSafeInteger(totalBytes) || totalBytes > MAX_FFI_BYTES) return null;
+  for (let i = 0; i < cardCount; i += 1) {
+    if (cards[i]!.length !== faceCount) return null;
+  }
+
+  return withScratch(SCENE3D_LIFT3D_COUNT_CARD_DEPTH_GAPS_EXPORT_NAME, kernelOverride, (s) => {
+    const cardsPtr = totalBytes > 0 ? s.alloc(totalBytes, 16) : s.nullPtr;
+    const summaryPtr = s.alloc(3 * 4, 16);
+
+    if (totalBytes > 0) {
+      const dst = new Uint8Array(s.raw.memory.buffer, s.raw.toOffset(cardsPtr), totalBytes);
+      for (let i = 0; i < cardCount; i += 1) {
+        dst.set(cards[i]!, i * faceCount);
+      }
+    }
+
+    const rc = s.callI32(cardsPtr, cardCount >>> 0, width >>> 0, height >>> 0, summaryPtr);
+    if (rc < 0) return null;
+
+    const summary = new Uint32Array(s.raw.memory.buffer, s.raw.toOffset(summaryPtr), 3);
+    return {
+      crossings: summary[0]!,
+      gaps: summary[1]!,
+      maxGap: summary[2]!,
+    };
+  });
+}
+
+/** 6) Lift3D 인터리브 `f64` 정점 정규화·접지 (`normalizeStudioLift3dPositions` 0-ULP 동등). */
+export function tryWasmNormalizeLift3dPositions(
+  positions: Float64Array | readonly WasmLift3dVec3Like[],
+  targetHeight: number,
+  kernelOverride?: Scene3dWasmKernel | null,
+): WasmLift3dNormalizedPositionsResult | null {
+  if (!Number.isFinite(targetHeight) || targetHeight <= 0) return null;
+  const isFlat = positions instanceof Float64Array;
+  if (isFlat && (positions.length === 0 || positions.length % 3 !== 0)) return null;
+  const vertexCount = isFlat ? positions.length / 3 : positions.length;
+  if (!Number.isSafeInteger(vertexCount) || vertexCount < 1 || vertexCount > 0x7fff_ffff) {
+    return null;
+  }
+  const coordLen = vertexCount * 3;
+  const coordBytes = coordLen * 8;
+  if (!Number.isSafeInteger(coordBytes) || coordBytes > MAX_FFI_BYTES) return null;
+
+  return withScratch(SCENE3D_LIFT3D_NORMALIZE_POSITIONS_EXPORT_NAME, kernelOverride, (s) => {
+    // 모든 할당을 선행해 memory.grow 시 TypedArray 뷰 무효화를 방지한다.
+    const inPtr = s.alloc(coordBytes, 16);
+    const outPtr = s.alloc(coordBytes, 16);
+    const boundsPtr = s.alloc(6 * 8, 16);
+
+    const inView = new Float64Array(s.raw.memory.buffer, s.raw.toOffset(inPtr), coordLen);
+    if (isFlat) {
+      inView.set(positions);
+    } else {
+      for (let i = 0; i < vertexCount; i += 1) {
+        const p = positions[i]!;
+        const o = i * 3;
+        inView[o] = p.x;
+        inView[o + 1] = p.y;
+        inView[o + 2] = p.z;
+      }
+    }
+
+    const rc = s.callI32(inPtr, vertexCount >>> 0, targetHeight, outPtr, boundsPtr);
+    if (rc !== vertexCount) return null;
+
+    const outBuf = s.raw.memory.buffer;
+    const outPositions = new Float64Array(outBuf, s.raw.toOffset(outPtr), coordLen).slice();
+    const b = new Float64Array(outBuf, s.raw.toOffset(boundsPtr), 6);
+    return {
+      positions: outPositions,
+      bounds: {
+        min: { x: b[0]!, y: b[1]!, z: b[2]! },
+        max: { x: b[3]!, y: b[4]!, z: b[5]! },
+      },
     };
   });
 }

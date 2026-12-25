@@ -7,6 +7,7 @@ const names = DRAWING_ROOTS;
 const skiaKey = "../../packages/studio-engine-skia/src/index.ts";
 const loader = "../../packages/studio-engine-skia/src/document-loader.ts";
 const kit = "../../node_modules/canvaskit-wasm/bin/canvaskit";
+const inkMesh = "../../packages/studio-brush-platform/src/ink-mesh/ink_mesh";
 const manifest: StudioViteManifest = {
   ...Object.fromEntries(names.map((name) => [name, { name, file: `assets/${name}-hash.js`, imports: ["shared"] }])),
   [skiaKey]: { name: "src", file: "assets/skia.js", dynamicImports: [loader, kit + ".js", kit + ".wasm?url"] },
@@ -24,10 +25,12 @@ const manifest: StudioViteManifest = {
   [kit + ".js"]: { file: "assets/kit.js" },
   [kit + ".wasm?url"]: { file: "assets/kit-url.js" },
   [kit + ".wasm"]: { file: "assets/kit.wasm" },
+  [inkMesh + ".mjs"]: { file: "assets/ink_mesh-hash.mjs" },
+  [inkMesh + ".wasm"]: { file: "assets/ink_mesh-hash.wasm" },
   shared: { file: "assets/shared-hash.js", css: ["assets/shared-hash.css"], dynamicImports: ["heavy"] },
   heavy: { file: "assets/unrelated-heavy.js" },
 };
-const files = ["local-database.worker-hash.js", "sqlite3-hash.wasm", "sqlite3-opfs-async-proxy-hash.js", "paint.worker-hash.js", "codec.worker-hash.js", "inference.worker-hash.js", "unrelated-heavy.wasm"];
+const files = ["local-database.worker-hash.js", "sqlite3-hash.wasm", "sqlite3-opfs-async-proxy-hash.js", "paint.worker-hash.js", "codec.worker-hash.js", "inference.worker-hash.js", "unrelated-heavy.wasm", "ink_mesh-hash.mjs", "ink_mesh-hash.wasm"];
 describe("explicit offline drawing pack", () => {
   it("includes the complete static drawing and storage closure without unrelated lazy tools", () => {
     const urls = collectStudioOfflineDrawingUrls(manifest, files);
@@ -55,6 +58,16 @@ describe("explicit offline drawing pack", () => {
     expect(urls).not.toContain("/assets/inference.worker-hash.js");
     expect(urls.some((url) => url.includes("unrelated-heavy"))).toBe(false);
     expect(new Set(urls).size).toBe(urls.length);
+  });
+  it("prepares the explicit runtime-imported Ink mesh module and binary together, not other optional engines", () => {
+    const urls = collectStudioOfflineDrawingUrls(manifest, files);
+    expect(urls).toEqual(expect.arrayContaining(["/assets/ink_mesh-hash.mjs", "/assets/ink_mesh-hash.wasm"]));
+    expect(urls).not.toContain("/assets/unrelated-heavy.wasm");
+    for (const suffix of [".mjs", ".wasm"]) {
+      const missing = Object.fromEntries(Object.entries(manifest).filter(([key]) => key !== inkMesh + suffix));
+      expect(() => collectStudioOfflineDrawingUrls(missing, files)).toThrow(/Ink mesh/u);
+      expect(() => collectStudioOfflineDrawingUrls(manifest, files.filter((file) => file !== "ink_mesh-hash" + suffix))).toThrow(/Ink mesh/u);
+    }
   });
   it("데스크톱에서 준비해도 좁은 화면에서 쓸 모바일 도크와 하위 모듈을 포함한다", () => {
     const urls = collectStudioOfflineDrawingUrls({

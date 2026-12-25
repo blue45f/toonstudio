@@ -168,7 +168,7 @@ export function StudioBrowserPlatformTab({
         </p>
       </div>
 
-      {/* 5대 차세대 크리에이터 즉석 도구 */}
+      {/* 5대 크리에이터 즉석 도구 */}
       <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         <div className="browser-creation-hub__card space-y-2 p-3">
           <div className="flex items-center justify-between gap-2">

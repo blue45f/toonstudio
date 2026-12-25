@@ -33,7 +33,7 @@ export interface LoadingStateProps {
   className?: string;
 }
 
-/** 펄스 도트(스피너 대용) — pulse-soft 키프레임을 도트마다 stagger. */
+/** 펄스 도트(스피너 대용) — breathe-soft 키프레임을 도트마다 stagger. */
 function PulseDots({ className }: { className?: string }) {
   return (
     <span className={cn("inline-flex items-center gap-1.5", className)} aria-hidden="true">
@@ -42,7 +42,7 @@ function PulseDots({ className }: { className?: string }) {
           key={i}
           className="h-2 w-2 rounded-full bg-accent"
           style={{
-            animation: "var(--animate-pulse-soft)",
+            animation: "var(--animate-breathe-soft)",
             animationDelay: `${i * 180}ms`,
           }}
         />

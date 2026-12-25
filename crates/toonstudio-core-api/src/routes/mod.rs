@@ -82,7 +82,9 @@ pub mod studio_ai_extended;
 pub mod studio_ecosystem;
 pub mod studio_music;
 pub mod studio_project_graph;
+pub mod studio_project_graph_captures;
 pub mod studio_projects;
+pub mod studio_scenario_node;
 mod studio_realtime_ticket;
 pub mod studio_strokes_tsh1;
 pub(crate) mod studio_stroke_access;
@@ -157,6 +159,9 @@ pub struct CoreState {
     pub(crate) production_presence: production_collaboration::PresenceRuntime,
     pub(crate) studio_ai_ledger: std::sync::Mutex<studio_ai_extended::StudioAiLedger>,
     pub(crate) studio_project_graph: std::sync::Mutex<studio_project_graph::StudioProjectGraphLedger>,
+    pub(crate) studio_project_graph_captures:
+        std::sync::Mutex<studio_project_graph_captures::StudioProjectGraphCapturesLedger>,
+    pub(crate) studio_scenario_node: std::sync::Mutex<studio_scenario_node::ScenarioNodeLedger>,
     pub(crate) kmas_merge: catalog_kmas_book::KmasMergeRuntime,
     pub config: ServerConfig,
     pub storage: Arc<dyn CoreStorage>,
@@ -274,6 +279,8 @@ impl CoreState {
             production_presence: Default::default(),
             studio_ai_ledger: Default::default(),
             studio_project_graph: Default::default(),
+            studio_project_graph_captures: Default::default(),
+            studio_scenario_node: Default::default(),
             kmas_merge: Default::default(),
             config,
             storage,

@@ -188,10 +188,42 @@ fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
     );
     assert_eq!(
         identify_remaining_module("/api/studio-ai/layered-stage"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/studio-ai/layered-stage", false),
+        Some("studio-ai")
+    );
+    assert_eq!(
+        identify_remaining_module("/api/studio/ai/monthly-credits/status"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/studio/ai/monthly-credits/status", false),
+        Some("studio-ai")
+    );
+    assert_eq!(
+        identify_remaining_module("/api/studio-ai/scenario-node/projects"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module("/api/studio-ai/motion/artifacts/123"),
+        Some("studio-ai")
+    );
+    assert_eq!(
+        identify_remaining_module("/api/studio-ai/3d/jobs"),
+        Some("studio-ai")
+    );
+    assert_eq!(
+        identify_remaining_module("/api/studio-ai/3d/artifacts/rev-1"),
         Some("studio-ai")
     );
     assert_eq!(
         identify_remaining_module("/api/studio-project-graph/acoustic"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/studio-project-graph/acoustic", false),
         Some("studio-project-graph")
     );
 }

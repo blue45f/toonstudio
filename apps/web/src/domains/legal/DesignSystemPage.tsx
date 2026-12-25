@@ -512,9 +512,9 @@ export function DesignSystemPage() {
                 </div>
 
                 <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card/40 p-5">
-                  <p className="eyebrow text-fg-3">pulse-soft · 라이브</p>
+                  <p className="eyebrow text-fg-3">breathe-soft · 라이브</p>
                   <div className="flex items-center gap-2 text-sm text-fg">
-                    <span className="size-2.5 animate-pulse-soft motion-reduce:animate-none rounded-full bg-accent" aria-hidden />
+                    <span className="size-2.5 animate-breathe-soft motion-reduce:animate-none rounded-full bg-accent" aria-hidden />
                     연재중 · LIVE
                   </div>
                   <p className="mt-auto eyebrow text-fg-3">count-up · 수치</p>

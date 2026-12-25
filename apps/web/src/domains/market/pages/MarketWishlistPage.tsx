@@ -12,6 +12,7 @@ import { MarketWishlistMoodboardPanel } from "../components/MarketWishlistMoodbo
 import { MarketWishlistResource } from "../components/MarketWishlistResource";
 import { useMarketCollections } from "../hooks/use-market-collections";
 import { useMarketWishlist } from "../hooks/use-market-wishlist";
+import { marketResultHref } from "../models/market-result-navigation";
 import { getCreatorMarketplaceResource } from "../remotes/market-resource-remote";
 
 import { StatePicture } from "@/domains/auth/public/StatePicture";
@@ -38,6 +39,10 @@ export function MarketWishlistPage() {
   const isKo = lang.startsWith("ko");
   const [searchParams, setSearchParams] = useSearchParams();
   const searchQuery = searchParams.get("q") ?? "";
+  const wishlistReturnTo = marketResultHref({
+    pathname: "/market/wishlist",
+    search: searchParams.toString(),
+  });
 
   useDocumentTitle(bt("찜한 소재 · 소재 마켓", "Wishlist · Material Market"));
   useMetaDescription(
@@ -418,6 +423,7 @@ export function MarketWishlistPage() {
                     memo={memos[id] ?? ""}
                     onSaveMemo={setResourceMemo}
                     onQuickPreview={setQuickPreviewRecord}
+                    returnTo={wishlistReturnTo}
                   />
                 </li>
               ))}
@@ -440,6 +446,7 @@ export function MarketWishlistPage() {
       <MarketQuickPreviewDialog
         record={quickPreviewRecord}
         items={activeResolvedRecords}
+        returnTo={wishlistReturnTo}
         onPreview={setQuickPreviewRecord}
         onClose={() => setQuickPreviewRecord(null)}
       />

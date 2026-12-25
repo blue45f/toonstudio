@@ -1,5 +1,5 @@
 /**
- * 차세대 드로잉 프런티어 연출·교정·심볼 엔진 (Wave 26A):
+ * 드로잉 프런티어 연출·교정·심볼 엔진 (Wave 26A):
  * 1) 카메라 화각(24/35/50/85mm) · 3분할 · 황금나선 · 아이레벨 오버레이 계산기 (`computeCameraCompositionOverlay`)
  * 2) 말풍선 실시간 맞춤법 · 설정집 고유명사 · 글로벌 4대 플랫폼 심의 린터 (`lintDialogueComplianceAndGlossary`)
  * 3) 스마트 심볼 뱅크 — 소품/배경/SFX 마스터 등록 · 다중 컷 일괄 전파 · 언링크 보호 (`SmartPropSymbolBank`)

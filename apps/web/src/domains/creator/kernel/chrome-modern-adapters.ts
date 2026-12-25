@@ -1,5 +1,5 @@
 /**
- * Chrome 차세대 웹 신기술 실사용 런타임 어댑터 3종:
+ * Chrome 모던 웹 API 실사용 런타임 어댑터 3종:
  * 1) Display-P3 광색역 + `desynchronized: true` 저지연 2D 캔버스 컨텍스트 어댑터
  * 2) 240Hz+ 초저지연 스타일러스 입력 어댑터 (`pointerrawupdate` + Coalesced + Predicted)
  * 3) Compute Pressure API (`PressureObserver`) 발열·CPU 압박 자동 타일 캐시 거버너

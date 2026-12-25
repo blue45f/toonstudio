@@ -622,7 +622,7 @@ function DirectorReviewSession({
   };
 
   const modal = (
-    <div className="fixed inset-0 z-[90] bg-[oklch(0.08_0.01_70/0.82)] p-2 text-fg backdrop-blur-sm sm:p-4">
+    <div className="fixed inset-0 z-[90] bg-[oklch(0.08_0.01_70/0.88)] p-2 text-fg sm:p-4">
       <div
         ref={dialogRef}
         role="dialog"

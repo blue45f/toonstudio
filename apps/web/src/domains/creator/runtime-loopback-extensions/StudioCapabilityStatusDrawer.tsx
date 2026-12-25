@@ -156,7 +156,7 @@ function describeHardwareConnectionKo(bridge: HardwareBridgeStatus | null, check
 }
 
 /**
- * `/studio` 초격차 런타임 엔진 허브 상태 드로어.
+ * `/studio` 런타임 엔진 허브 상태 드로어.
  *
  * - Calm Atelier OKLCH 시맨틱 토큰, 44×44px(`min-h-11 min-w-11`) 터치 타깃, `[word-break:keep-all]`,
  *   `tabular-nums`, `motion-reduce:transition-none` 규율을 준수한다.

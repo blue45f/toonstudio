@@ -17,7 +17,7 @@
 }
 .promo-back { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-size: 14px; text-decoration: none; word-break: keep-all; transition: color 150ms var(--ease-out-expo), background-color 150ms var(--ease-out-expo), transform 150ms var(--ease-out-expo); }
 .promo-back:hover { color: var(--color-accent); }
-.promo-eyebrow { color: var(--color-accent); font-size: 12px; font-weight: 800; letter-spacing: .14em; margin: 12px 0 8px; }
+.promo-eyebrow { color: var(--color-accent); font-size: 12px; font-weight: 800; letter-spacing: .08em; margin: 12px 0 8px; }
 
 /* 제작 4단계 안내 */
 .promo-steps { margin: 0 0 20px; }

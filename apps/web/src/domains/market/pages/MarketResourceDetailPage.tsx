@@ -105,9 +105,14 @@ export function MarketResourceDetailPage() {
   const publisherItems = publisherMore.items.filter((item) => item.id !== record?.id).slice(0, 4);
   const turntable = useMemo(() => record?.kind.startsWith("3d") ? resolveMarketTurntableSource(record) : null, [record]);
 
-  const returnLabel = returnTo.split("?")[0] === "/market"
+  const returnPath = returnTo.split("?")[0];
+  const returnLabel = returnPath === "/market"
     ? t("선택한 소재 목록으로 돌아가기", "Back to selected materials")
-    : t("탐색 결과로 돌아가기", "Back to browse results");
+    : returnPath === "/market/wishlist"
+      ? t("찜한 소재로 돌아가기", "Back to wishlist")
+      : returnPath === "/market/compare"
+        ? t("소재 비교함으로 돌아가기", "Back to compare")
+        : t("탐색 결과로 돌아가기", "Back to browse results");
 
   const focusOptions: readonly { id: MarketDetailFocusTab; label: string }[] = [
     { id: "all", label: t("전체 보기", "All sections") },

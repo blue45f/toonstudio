@@ -1,5 +1,5 @@
 /**
- * 차세대 WebGPU 렌더링 코어 통합 런타임 브리지.
+ * WebGPU 렌더링 코어 통합 런타임 브리지.
  *
  * - `GpuBufferPool` + `GpuPipelineWarmupQueue`
  * - `AdaptiveFrameBudgetController` + `LruTileResidencyEvictionScheduler` + `rgba16float` HDR 디더링
@@ -247,7 +247,7 @@ export class StudioGpuNextRuntimeHub {
 
 let sharedHub: StudioGpuNextRuntimeHub | null = null;
 
-/** Studio 공유 차세대 WebGPU 런타임 허브를 지연 생성한다. */
+/** Studio 공유 WebGPU 런타임 허브를 지연 생성한다. */
 export function getStudioGpuNextRuntimeHub(): StudioGpuNextRuntimeHub {
   if (!sharedHub) {
     sharedHub = new StudioGpuNextRuntimeHub({ device: null, autoStartWarmup: false });
