@@ -138,7 +138,7 @@ pub fn handle_resolve_acquisition_target(
     ctx: &RequestContext,
     release_id: &str,
 ) -> Result<HttpResponse, ApiError> {
-    let _actor = require_active_actor(state, ctx)?;
+    let actor = state.domain_actor(ctx)?;
     let val = run_ledger(state, ledger, true, |d| {
         let anchor = effective_resource(d, release_id).ok_or_else(|| {
             not_found_code(
@@ -157,6 +157,25 @@ pub fn handle_resolve_acquisition_target(
                 )
             })?;
         let profiles = load_marketplace_profiles(state, [anchor.publisher_id.as_str()], false)?;
+        let unavailable_reason = if !is_package_active(d, &anchor.publisher_id, &anchor.package_id)
+        {
+            Some("moderated")
+        } else if !is_publisher_active(&profiles, &anchor.publisher_id) {
+            Some("publisher-unavailable")
+        } else if anchor.delisted_at_ms.is_some() || head.delisted_at_ms.is_some() {
+            Some("owner-delisted")
+        } else {
+            None
+        };
+        let can_inspect_unpublished = actor
+            .as_ref()
+            .is_some_and(|a| a.id == anchor.publisher_id || a.staff());
+        if unavailable_reason.is_some() && !can_inspect_unpublished {
+            return Err(not_found_code(
+                "creator_marketplace_library_acquisition_not-found",
+                "획득할 마켓 릴리스를 찾을 수 없어요.",
+            ));
+        }
         let lpid = logical_pack_id(&anchor.publisher_id, &anchor.package_id);
         let mut out = json!({
             "requestReleaseId": release_id,
@@ -166,15 +185,9 @@ pub fn handle_resolve_acquisition_target(
             "logicalPackId": lpid,
         });
         if let Value::Object(ref mut map) = out {
-            if !is_package_active(d, &anchor.publisher_id, &anchor.package_id) {
+            if let Some(reason) = unavailable_reason {
                 map.insert("state".into(), json!("unavailable"));
-                map.insert("reason".into(), json!("moderated"));
-            } else if !is_publisher_active(&profiles, &anchor.publisher_id) {
-                map.insert("state".into(), json!("unavailable"));
-                map.insert("reason".into(), json!("publisher-unavailable"));
-            } else if anchor.delisted_at_ms.is_some() || head.delisted_at_ms.is_some() {
-                map.insert("state".into(), json!("unavailable"));
-                map.insert("reason".into(), json!("owner-delisted"));
+                map.insert("reason".into(), json!(reason));
             } else {
                 map.insert("state".into(), json!("available"));
                 map.insert(

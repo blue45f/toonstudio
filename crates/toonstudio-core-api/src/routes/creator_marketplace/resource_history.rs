@@ -5,7 +5,9 @@ use std::sync::Mutex;
 
 use serde_json::{json, Value};
 
-use super::commerce_and_projection::{project_owned_release, project_resource_record};
+use super::commerce_and_projection::{
+    project_owned_release, project_resource_record, AuthoritativeCatalogPricing,
+};
 use super::resources_catalog::{
     absolute_heads_map, is_package_active, is_publisher_active, resolve_public_visible_resource,
 };
@@ -284,10 +286,13 @@ pub fn handle_get_by_id(
     ctx: &RequestContext,
     id: &str,
 ) -> Result<HttpResponse, ApiError> {
+    let viewer_id = ctx.auth_user.as_ref().map(|u| u.user_id.as_str());
     let val = run_ledger(state, ledger, true, |d| {
         let (rec, profiles) = resolve_public_visible_resource(state, d, id)?
             .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
-        Ok(project_resource_record(rec, &profiles, None, None))
+        let pricing = AuthoritativeCatalogPricing::load(state)?;
+        let summary = pricing.paid_catalog_summary(&rec.publisher_id, &rec.package_id, &rec.id);
+        Ok(project_resource_record(rec, &profiles, viewer_id, summary))
     })?;
     Ok(public_resource_read_json(req, ctx, &val, true))
 }
@@ -392,5 +397,55 @@ mod tests {
             header_val(&delisted_hist, "Cache-Control"),
             Some("private, no-store, max-age=0")
         );
+    }
+
+    #[test]
+    fn get_by_id_sets_is_owner_for_viewer_and_disables_public_cache_when_authenticated() {
+        let (state, ledger, rt) = setup_env();
+        let owner_id = "11111111-1111-4111-8111-111111111111";
+        let other_id = "22222222-2222-4222-8222-222222222222";
+
+        let published = handle(
+            &state,
+            &ledger,
+            &rt,
+            &make_req(
+                HttpMethod::Post,
+                "/api/creator/marketplace/resources",
+                vec![],
+                Some(brush_manifest("owner-detail-pkg", "소유자 확인 브러시", "1.0.0")),
+            ),
+            &user_ctx(owner_id),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(published.status, 201);
+        let rid = body_json(&published)["id"].as_str().unwrap().to_string();
+        let req = make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/resources/{rid}"),
+            vec![],
+            None,
+        );
+
+        let owner_res = handle_get_by_id(&state, &ledger, &req, &user_ctx(owner_id), &rid).unwrap();
+        assert_eq!(body_json(&owner_res)["isOwner"], json!(true));
+        assert_eq!(
+            header_val(&owner_res, "Cache-Control"),
+            Some("private, no-store, max-age=0")
+        );
+
+        let other_res = handle_get_by_id(&state, &ledger, &req, &user_ctx(other_id), &rid).unwrap();
+        assert_eq!(body_json(&other_res)["isOwner"], json!(false));
+        assert_eq!(
+            header_val(&other_res, "Cache-Control"),
+            Some("private, no-store, max-age=0")
+        );
+
+        let guest_res = handle_get_by_id(&state, &ledger, &req, &anon_ctx(), &rid).unwrap();
+        assert_eq!(body_json(&guest_res)["isOwner"], json!(false));
+        assert!(header_val(&guest_res, "Cache-Control")
+            .unwrap_or("")
+            .starts_with("public,"));
     }
 }
