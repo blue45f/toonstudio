@@ -127,8 +127,9 @@ export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel
         </div>
         {extraItems.map((extra) => item(extra.id, extra.label, extra.run, extra.disabled, extra.unavailableReason))}
         <details data-studio-document-offline-details="true" className="rounded-lg border border-line/70 px-3">
-          <summary ref={offlineSummaryRef} className="min-h-11 cursor-pointer content-center font-medium">
+          <summary className="min-h-11 cursor-pointer content-center font-medium">
             {bt("오프라인 도구 준비", "Prepare offline tools")}
+            <span ref={offlineSummaryRef} data-studio-document-offline-summary="true" className="block text-xs font-normal empty:hidden" />
           </summary>
           <div ref={offlineContentRef} data-studio-document-offline-content="true" />
         </details>

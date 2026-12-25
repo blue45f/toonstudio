@@ -241,6 +241,47 @@ describe("간단한 그리기 원고 메뉴의 오프라인 준비", () => {
     expect(getActiveEditorStatusSlot()?.element).toBe(baseline.element);
     expect(document.activeElement).toBe(title);
   });
+  it.each(["desktop", "mobile"] as const)("%s 원고 메뉴의 저장 공간 경고를 제목과 충돌하지 않는 자리로 옮긴다", async surface => {
+    runtime.inspect.mockResolvedValue({ ...device, usage: 95 });
+    const baseline = mountEditorStatus(true);
+    const errors = vi.spyOn(console, "error");
+    try {
+      const session: StudioDrawingMobileDocumentSheetSession = {
+        title: "오프라인 원고", saving: false, activePageIndex: 0, studioMenubarActivePageLabel: "1페이지", uiDensityMode: "simple",
+        studioMainMenuGroups: [], saveSyncStore: createStudioSaveSyncSignalStore(), setHistoryPanelOpen: vi.fn(),
+        studioInspectorAsideHandlers: { setTitle: vi.fn() },
+        studioMenubarContentHandlers: { handleSave: vi.fn(), setStudioUiDensity: vi.fn() },
+      };
+      render(<><StudioOfflinePanel/><div data-studio-editor="true">{surface === "desktop"
+        ? <StudioDrawingDocumentPopover session={session} stages={[]} onTroubleshoot={vi.fn()}/>
+        : <StudioDrawingMobileDocumentSheet session={session} pageLabel="1페이지" onOpenPages={vi.fn()} onTroubleshoot={vi.fn()}/>}</div></>);
+      const warning = "저장 공간 약 95% 사용 · 백업 필요";
+      await within(baseline.summary).findByText(warning);
+      const title = screen.getByRole("button", { name: /오프라인 원고/u });
+      fireEvent.click(title);
+      const menu = surface === "desktop" ? screen.getByRole("group", { name: "문서" }) : screen.getByRole("dialog", { name: "원고 정보" });
+      const disclosure = menu.querySelector("[data-studio-document-offline-details] > summary");
+      if (!disclosure) throw new Error("오프라인 도구 제목이 없습니다.");
+      // The document disclosure owns an empty portal leaf, and the active mobile dialog
+      // remains the higher-priority status surface so native inertness cannot hide the alert.
+      await waitFor(() => expect(menu.querySelector('[role="alert"]')?.textContent).toBe(warning));
+      const slot = getActiveEditorStatusSlot()?.summary;
+      expect(slot).toBe(disclosure.querySelector('[data-studio-document-offline-summary="true"]'));
+      if (surface === "desktop") expect(slot?.querySelector('[role="alert"]')?.textContent).toBe(warning);
+      else expect(slot?.childElementCount).toBe(0);
+      expect(disclosure.textContent).toContain("오프라인 도구 준비");
+      expect(baseline.summary.textContent).toBe("");
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+      expect(errors.mock.calls.filter(([message]) => String(message).includes("Cannot use a ref on a React element as a container"))).toEqual([]);
+      await waitFor(() => expect(menu.contains(document.activeElement)).toBe(true));
+      fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+      await waitFor(() => expect(menu.isConnected).toBe(false));
+      await within(baseline.summary).findByText(warning);
+      expect(screen.getAllByRole("alert")).toHaveLength(1);
+    } finally {
+      errors.mockRestore();
+    }
+  });
 });
 
 describe("기존 저장 상태 안의 오프라인 준비", () => {
