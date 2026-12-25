@@ -219,6 +219,29 @@ describe("PlazaPostsTab", () => {
     expect(screen.getByTestId("plaza-posts-zone-all").getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("한 모집에 여러 분야가 있으면 각 분야에서 한 번씩 찾을 수 있다", () => {
+    const post = fakePost({
+      postId: "post-multi",
+      title: "선화와 3D 함께 모집",
+      slots: [
+        { slotId: "ink-1", roleCode: "001.003", requiredCount: 1, filledIds: [], budgetPerCutKrw: 18000, urgent: false },
+        { slotId: "ink-2", roleCode: "001.003", requiredCount: 2, filledIds: [], budgetPerCutKrw: 18000, urgent: false },
+        { slotId: "bg3d", roleCode: "001.008", requiredCount: 1, filledIds: [], budgetPerCutKrw: 22000, urgent: false },
+      ],
+    });
+    const { container } = renderTab({ posts: [post] });
+    const ink = screen.getByTestId("plaza-posts-zone-character-art");
+    const bg3d = screen.getByTestId("plaza-posts-zone-bg3d-rigging");
+    expect(ink.textContent).toMatch(/1$/u);
+    expect(bg3d.textContent).toMatch(/1$/u);
+    for (const chip of [ink, bg3d]) {
+      fireEvent.click(chip);
+      expect(chip.getAttribute("aria-pressed")).toBe("true");
+      expect(container.querySelectorAll('[data-plaza-post-row="post-multi"]')).toHaveLength(1);
+      expect(container.querySelector('[data-plaza-post-room-thumb="character-art"]')).toBeTruthy();
+    }
+  });
+
   it("영어 모드에서 분야 거르기·자리 핍·바닥 위치 단추에 사용자 콘텐츠 밖 한글이 없다", () => {
     useI18n.setState({ lang: "en" });
     const posts = [
