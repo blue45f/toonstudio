@@ -193,6 +193,8 @@ describe("createStudioManualChunks", () => {
       .toBe("studio-core-micro-contracts");
     expect(manualChunk(creatorModule("studio-element-model.ts")))
       .toBe("studio-core-micro-contracts");
+    expect(manualChunk(creatorModule("brush/studio-brush-catalog-identity.ts"))).toBe("studio-core-micro-contracts");
+    expect(manualChunk(creatorModule("live/studio-crdt-draw-bridge.ts"))).toBeUndefined();
   });
 
   it("keeps the insert-drag snap geometry with the placement contracts it feeds", () => {

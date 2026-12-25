@@ -77,6 +77,13 @@ export function createStudioManualChunks(predicates: {
       // 동일한 정적 진입점의 무의존 프로토콜과 클라이언트 한 쌍이다.
       return "studio-offscreen-raster-worker-client";
     }
+    if (
+      id.endsWith("/src/domains/creator/live/live-transform-preview-eligibility.ts")
+      || id.endsWith("/src/domains/creator/workspace/single-object-drag-layer.ts")
+    ) {
+      // 동일 진입점이 사용하는 드래그 미리보기 판단과 무의존 레이어 복구 모델.
+      return "studio-live-transform-preview-model";
+    }
     if (id.endsWith("/src/domains/creator/assets/marketplace-cc0-catalog.generated.ts")) {
       // The curated Marketplace catalogue is a dependency-free ~300 KiB data leaf. Keep it
       // isolated so routes that never resolve built-in CC0 records do not share its payload.
@@ -223,6 +230,7 @@ export function createStudioManualChunks(predicates: {
       || id.endsWith("/src/domains/creator/ai/similar-style.ts")
       || id.endsWith("/src/domains/creator/studio-story-beats.ts")
       || id.endsWith("/src/domains/creator/studio-element-model.ts")
+      || id.endsWith("/src/domains/creator/brush/studio-brush-catalog-identity.ts")
       || id.endsWith("/src/domains/creator/render/studio-raster-image-presentation.ts")
       || id.endsWith("/src/domains/creator/contracts/studio-adjustment-engine-ids.ts")
       || id.endsWith("/src/domains/creator/live/live-adjustment-status.ts")

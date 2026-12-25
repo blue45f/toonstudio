@@ -27,6 +27,24 @@ function skiaDrawingEntries(manifest: StudioViteManifest): string[] {
   return [SKIA_ENTRY, DOCUMENT_LOADER, script, wasm, wasm.slice(0, -4)];
 }
 
+/** 선택한 워커의 내부 지연 청크까지 준비한다. 앱의 다른 lazy 엔진과는 별개다. */
+function drawingWorkerClosure(manifest: StudioViteManifest, workerName: string): string[] {
+  const roots = Object.keys(manifest).filter((key) => key.startsWith(`_worker_assets/${workerName}.worker-`));
+  if (roots.length !== 1) throw new Error(`Offline ${workerName} worker manifest missing or ambiguous`);
+  const seen = new Set<string>();
+  const urls = new Set<string>();
+  const visit = (key: string) => {
+    if (seen.has(key)) return;
+    const node = manifest[key];
+    if (!key.startsWith("_worker_assets/") || !node) throw new Error(`Offline worker dependency missing: ${key}`);
+    seen.add(key);
+    urls.add(`/${node.file}`);
+    for (const dependency of [...(node.imports ?? []), ...(node.dynamicImports ?? [])]) visit(dependency);
+  };
+  visit(roots[0]);
+  return [...urls];
+}
+
 /** 리소스 타이밍 버퍼가 가득 찬 경우에도 번들 매니페스트의 정적 의존성 전체를 포함한다. */
 export function collectStudioOfflineDrawingUrls(manifest: StudioViteManifest, emittedFiles: readonly string[]): string[] {
   const roots = DRAWING_ROOTS.flatMap((name) => {
@@ -40,6 +58,9 @@ export function collectStudioOfflineDrawingUrls(manifest: StudioViteManifest, em
     throw new Error(`Offline drawing root missing or ambiguous: ${name}`);
   });
   const urls = new Set([...roots, ...skiaDrawingEntries(manifest)].flatMap((key) => collectStudioManifestClosure(manifest, key)));
+  for (const name of ["local-database", "paint"]) {
+    for (const url of drawingWorkerClosure(manifest, name)) urls.add(url);
+  }
   // 저장·페인트 워커와 WASM은 정적 import 대신 별도 빌드 산출물로 나온다.
   // 추론·코덱 워커 등 온라인 선택 기능은 여기서 포함하지 않는다.
   for (const file of emittedFiles) {
