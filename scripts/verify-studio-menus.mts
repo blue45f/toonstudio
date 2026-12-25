@@ -1221,6 +1221,13 @@ async function assertDrawOptionsBar(page: Page): Promise<string[]> {
   return failures;
 }
 
+async function openFloatingArrangementSection(dialog: Locator): Promise<void> {
+  const summary = dialog.locator("#studio-shell-floating-arrangement-heading");
+  await summary.waitFor({ state: "visible", timeout: 5000 });
+  const details = summary.locator("xpath=ancestor::details[1]");
+  if (await details.getAttribute("open") === null) await summary.click();
+}
+
 async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
   const failures: string[] = [];
   try {
