@@ -115,6 +115,9 @@ describe("PlazaStageTopBar", () => {
     fireEvent.click(trigger);
     const popover = screen.getByTestId("plaza-topbar-character-popover");
     expect(popover).toBeTruthy();
+    expect(popover.className).toContain("max-h-[min(320px,calc(100dvh-180px))]");
+    expect(popover.className).toContain("overflow-y-auto");
+    expect(popover.className).toContain("overscroll-contain");
     const buttons = [...popover.querySelectorAll<HTMLButtonElement>("button")];
     expect(buttons.length).toBe(9);
     expect(document.activeElement).toBe(buttons[0]);
@@ -125,5 +128,46 @@ describe("PlazaStageTopBar", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByTestId("plaza-topbar-character-popover")).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it("데스크톱에서는 좌우 모드·캐릭터·채광을 고정하고 중앙 6대 배경 레일과 페이드 큐를 둔다", () => {
+    const { container, rerender } = render(
+      <PlazaStageTopBar
+        visualMode="studio"
+        themeId="creator-plaza"
+        lightingId="daylight"
+        archetypeId="line-artist"
+        onChangeVisualMode={vi.fn()}
+        onChangeTheme={vi.fn()}
+        onChangeLighting={vi.fn()}
+        onChangeArchetype={vi.fn()}
+      />,
+    );
+
+    const topbar = screen.getByTestId("plaza-stage-topbar");
+    expect(topbar.className).toContain("xl:flex-nowrap");
+    const themeRail = container.querySelector<HTMLElement>("[data-plaza-theme-rail='true']");
+    expect(themeRail).not.toBeNull();
+    expect(themeRail?.className).toContain("xl:overflow-x-auto");
+    expect(themeRail?.parentElement?.className).toContain("xl:flex-1");
+    expect(themeRail?.parentElement?.className).toContain("xl:min-w-0");
+    expect(container.querySelector("[data-plaza-scroll-fade='themes']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-scroll-fade='bar']")).not.toBeNull();
+
+    rerender(
+      <PlazaStageTopBar
+        visualMode="blueprint"
+        themeId="creator-plaza"
+        lightingId="daylight"
+        archetypeId="line-artist"
+        onChangeVisualMode={vi.fn()}
+        onChangeTheme={vi.fn()}
+        onChangeLighting={vi.fn()}
+        onChangeArchetype={vi.fn()}
+      />,
+    );
+    expect(container.querySelector("[data-plaza-theme-rail='true']")).toBeNull();
+    expect(container.querySelector("[data-plaza-scroll-fade='themes']")).toBeNull();
+    expect(container.querySelector("[data-plaza-scroll-fade='bar']")).toBeNull();
   });
 });

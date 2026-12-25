@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -8,14 +8,18 @@ import { useI18n } from "@/shared/lib/i18n";
 import { plazaText } from "../plaza-copy";
 import { fakePerson, fakePlazaData } from "../plaza-shell.test-fixtures";
 import { resetPlazaStore, usePlazaStore } from "../plaza-store";
+import type { PlazaFit } from "../plaza-types";
 
+import { PlazaFloorEmpty } from "./PlazaFloorEmpty";
 import { PlazaFloorEngine } from "./PlazaFloorEngine";
 import type { FloorSnapshot } from "./PlazaFloorEngine";
 import { PlazaFloorStage } from "./PlazaFloorStage";
 import type { PlazaFloorStageProps } from "./PlazaFloorStage";
 import { PlazaInteractiveMinimap } from "./PlazaInteractiveMinimap";
 import { PlazaPersonCard, PlazaZoneCard } from "./PlazaProximityCard";
+import { PlazaZoneArchitectureSvg } from "./PlazaZoneArchitectureSvg";
 import { placeCard } from "./plaza-floor-card-place";
+import { floorWorld } from "./plaza-floor-world";
 import { usePlazaFloorEngine } from "./use-plaza-floor-engine";
 
 vi.mock("./use-plaza-floor-engine", () => ({ usePlazaFloorEngine: vi.fn() }));
@@ -309,5 +313,200 @@ describe("광장 바닥의 요청과 조작", () => {
     expect(container.querySelector("img")).toBeNull();
     expect(container.querySelector("[data-plaza-minimap-art='character-art']")).toBeNull();
     expect(container.querySelector("[data-plaza-minimap-blueprint='character-art']")).not.toBeNull();
+  });
+
+  it("빈 광장 안내 카드는 모바일·낮은 무대에서 하단 콤팩트 가로 카드로, 데스크톱에서는 상단 10px 이상으로 고정된다", () => {
+    const onExampleOn = vi.fn();
+    const { container, rerender } = render(
+      <PlazaFloorEmpty x={187} y={118} portrait stageH={300} onExampleOn={onExampleOn} />,
+    );
+    const mobileCard = container.querySelector<HTMLElement>("[data-plaza-floor-empty='true']");
+    expect(mobileCard).not.toBeNull();
+    expect(mobileCard?.getAttribute("data-plaza-floor-empty-layout")).toBe("compact");
+    expect(mobileCard?.className).toContain("inset-x-2");
+    expect(mobileCard?.className).toContain("bottom-2");
+    expect(mobileCard?.style.transform).toBe("");
+    const mobileBanner = screen.getByTestId("plaza-floor-empty-banner");
+    expect(mobileBanner.className).toContain("size-11");
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("h1, h2, h3")).toBeNull();
+    expect(container.querySelector("[data-plaza-primary='true']")).toBeNull();
+    expect(mobileCard?.textContent).not.toContain(plazaText("ko", "stage.stepWalk"));
+    const cta = screen.getByRole("button", { name: plazaText("ko", "ex.on") });
+    expect(cta.className).toContain("min-h-11");
+    fireEvent.click(cta);
+    expect(onExampleOn).toHaveBeenCalledTimes(1);
+
+    // 가로형이어도 높이가 440px 미만이면 미니맵 토글(우하단)을 피하는 콤팩트 하단 카드를 쓴다.
+    rerender(<PlazaFloorEmpty x={400} y={168} portrait={false} stageH={400} onExampleOn={onExampleOn} />);
+    const wideCompact = container.querySelector<HTMLElement>("[data-plaza-floor-empty-layout='compact']");
+    expect(wideCompact).not.toBeNull();
+    expect(wideCompact?.className).toContain("left-2");
+    expect(wideCompact?.className).toContain("right-16");
+
+    // 데스크톱 가로형: y - cardH(204)가 10px 미만이어도 top >= 10px로 고정한다.
+    rerender(<PlazaFloorEmpty x={500} y={188} portrait={false} stageH={440} onExampleOn={onExampleOn} />);
+    const desktopCard = container.querySelector<HTMLElement>("[data-plaza-floor-empty='true']");
+    expect(desktopCard?.getAttribute("data-plaza-floor-empty-layout")).toBe("float");
+    expect(desktopCard?.style.transform).toMatch(/^translate3d\(500px, 10px, 0(?:px)?\) translateX\(-50%\)$/);
+    expect(screen.getByTestId("plaza-floor-empty-banner").className).toContain("h-12");
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("h1, h2, h3")).toBeNull();
+    expect(container.querySelector("[data-plaza-primary='true']")).toBeNull();
+
+    // 넉넉한 데스크톱 높이에서는 y - 204 그대로 배치한다.
+    rerender(<PlazaFloorEmpty x={500} y={268} portrait={false} stageH={600} onExampleOn={onExampleOn} />);
+    expect(desktopCard?.style.transform).toMatch(/^translate3d\(500px, 64px, 0(?:px)?\) translateX\(-50%\)$/);
+  });
+
+  it("건축 산책로는 가로형(3×2)과 세로형(2×3) 모두 방 내부를 가로지르지 않고 실제 통로 홈만 따른다", () => {
+    for (const layout of ["landscape", "portrait"] as const) {
+      const world = floorWorld(layout);
+      const { container, unmount } = render(
+        <PlazaZoneArchitectureSvg world={world} scale={0.5} activeZone="character-art" visualMode="studio" lightingId="daylight" />,
+      );
+      expect(container.querySelector("img")).toBeNull();
+      expect(container.querySelector("[data-plaza-central-medallion='true']")).not.toBeNull();
+
+      const hCorridors = [...container.querySelectorAll<SVGRectElement>("[data-plaza-corridor='horizontal']")];
+      const vCorridors = [...container.querySelectorAll<SVGRectElement>("[data-plaza-corridor='vertical']")];
+      expect(hCorridors).toHaveLength(layout === "landscape" ? 1 : 2);
+      expect(vCorridors).toHaveLength(layout === "landscape" ? 2 : 1);
+
+      for (const rectEl of [...hCorridors, ...vCorridors]) {
+        const cx = Number(rectEl.getAttribute("x"));
+        const cy = Number(rectEl.getAttribute("y"));
+        const cw = Number(rectEl.getAttribute("width"));
+        const ch = Number(rectEl.getAttribute("height"));
+        for (const zone of world.zones) {
+          const overlapsInterior =
+            cx < zone.rect.x + zone.rect.w &&
+            zone.rect.x < cx + cw &&
+            cy < zone.rect.y + zone.rect.h &&
+            zone.rect.y < cy + ch;
+          expect(overlapsInterior).toBe(false);
+        }
+      }
+      unmount();
+    }
+  });
+
+  it("사람 카드 모바일 하단 띠(band)는 콤팩트 행·스크롤 경계·모드별 초상/도장·적합 미터를 유지한다", () => {
+    const fit: PlazaFit = {
+      role: "fits",
+      genre: "fits",
+      tools: "partly",
+      budget: "fits",
+      invitable: true,
+      reasons: [],
+      rank: 10,
+    };
+    const { container, rerender } = render(
+      <PlazaPersonCard
+        variant="band"
+        x={0}
+        y={0}
+        animate={false}
+        person={fakePerson({ provenance: "example", cutRateKrw: 18000 })}
+        fit={fit}
+        axes={["role", "genre", "tools", "budget"]}
+        gate={{ ok: true }}
+        confirmOpen={false}
+        primaryId={null}
+        visualMode="studio"
+        bubbleText="지금 선화 가능해요"
+        onTalk={vi.fn()}
+        onAssignIntent={vi.fn()}
+        onConfirm={() => Promise.resolve()}
+        onCancelConfirm={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const frame = container.querySelector<HTMLElement>("[data-plaza-card='band']");
+    expect(frame?.className).toContain("max-h-[calc(100%-16px)]");
+    expect(frame?.className).toContain("overflow-y-auto");
+    expect(frame?.className).toContain("overscroll-contain");
+    expect(container.querySelector("[data-plaza-person-band='compact']")).not.toBeNull();
+    const portraitEl = container.querySelector<HTMLElement>("[data-plaza-cast-portrait]");
+    expect(portraitEl?.style.width).toBe("32px");
+    expect(portraitEl?.style.height).toBe("32px");
+    expect(frame?.textContent).toContain("컷당 18,000원");
+    expect(frame?.textContent).toContain("지금 선화 가능해요");
+    expect(frame?.textContent).toContain(plazaText("ko", "card.exampleNote"));
+    expect(container.querySelector("[data-plaza-fit-meter]")).not.toBeNull();
+    expect(container.querySelector("h1, h2, h3")).toBeNull();
+
+    const onClose = vi.fn();
+    rerender(
+      <PlazaPersonCard
+        variant="float"
+        x={20}
+        y={20}
+        animate={false}
+        person={fakePerson()}
+        fit={undefined}
+        axes={[]}
+        gate={{ ok: false, reason: "no-slot" }}
+        confirmOpen={false}
+        primaryId={null}
+        visualMode="blueprint"
+        onTalk={vi.fn()}
+        onAssignIntent={vi.fn()}
+        onConfirm={() => Promise.resolve()}
+        onCancelConfirm={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+    rerender(
+      <PlazaPersonCard
+        variant="band"
+        x={0}
+        y={0}
+        animate={false}
+        person={fakePerson()}
+        fit={undefined}
+        axes={[]}
+        gate={{ ok: false, reason: "no-slot" }}
+        confirmOpen={false}
+        primaryId={null}
+        visualMode="blueprint"
+        onTalk={vi.fn()}
+        onAssignIntent={vi.fn()}
+        onConfirm={() => Promise.resolve()}
+        onCancelConfirm={vi.fn()}
+        onClose={onClose}
+      />,
+    );
+    expect(container.querySelector("[data-plaza-cast-portrait]")).toBeNull();
+    expect(container.querySelector("[data-plaza-glyph]")).not.toBeNull();
+    const blocked = container.querySelector<HTMLElement>("[data-plaza-assign-blocked='no-slot']");
+    expect(blocked).not.toBeNull();
+    expect(blocked?.className).not.toContain("truncate");
+    const bandFrame = container.querySelector<HTMLElement>("[data-plaza-card='band']");
+    fireEvent.keyDown(bandFrame!, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("열린 미니맵의 버튼 바깥 영역(제목·테두리)을 눌러도 바닥 보행으로 새어 나가지 않는다", () => {
+    snapshot = { ...snapshot, layout: "landscape", mode: "fit", stageW: 800, stageH: 520, scale: 0.65 };
+    const walk = vi.spyOn(engine, "walkToStagePoint");
+    const steer = vi.spyOn(engine, "steerTo");
+    render(<PlazaFloorStage {...stageProps()} />);
+
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
+    const minimap = screen.getByTestId("plaza-interactive-minimap");
+    const title = within(minimap).getByText(plazaText("ko", "minimap.title"));
+    const panel = within(minimap).getByRole("group", { name: plazaText("ko", "minimap.title") });
+
+    const downOnTitle = firePrimaryPointer(title, "pointerdown", "mouse");
+    firePrimaryPointer(title, "pointerup", "mouse");
+    expect(downOnTitle.defaultPrevented).toBe(false);
+
+    const downOnPanel = firePrimaryPointer(panel, "pointerdown", "mouse");
+    firePrimaryPointer(panel, "pointerup", "mouse");
+    expect(downOnPanel.defaultPrevented).toBe(false);
+
+    expect(walk).not.toHaveBeenCalled();
+    expect(steer).not.toHaveBeenCalled();
   });
 });

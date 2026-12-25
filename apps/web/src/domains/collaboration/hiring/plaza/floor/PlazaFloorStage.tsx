@@ -318,7 +318,15 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             onClose={liveStage.closeFortune}
           />
         ) : null}
-        {showEmpty ? <PlazaFloorEmpty x={snapshot.stageW / 2} y={snapshot.stageH / 2 - 32} onExampleOn={props.onExampleOn} /> : null}
+        {showEmpty ? (
+          <PlazaFloorEmpty
+            x={snapshot.stageW / 2}
+            y={snapshot.stageH / 2 - 32}
+            portrait={portrait}
+            stageH={snapshot.stageH}
+            onExampleOn={props.onExampleOn}
+          />
+        ) : null}
         {world ? (
           <PlazaInteractiveMinimap
             portrait={portrait}

@@ -174,6 +174,29 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
   const archetypeLabel = pc(getArchetypeSpec(props.archetypeId).copyKey);
   const panelId = `${baseId}-panel`;
   const studio = props.visualMode === "studio";
+  const renderToast = (embedded: boolean) =>
+    props.stageToast ? (
+      <div
+        role="alert"
+        data-testid="plaza-stage-toast"
+        data-plaza-toast-placement={embedded ? "popover" : "floating"}
+        className={
+          embedded
+            ? "flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas py-0.5 pl-3 pr-0.5 text-xs text-fg"
+            : "absolute bottom-full right-0 z-[25] mb-1.5 flex w-[min(20rem,calc(100vw-2rem))] items-center justify-between gap-2 rounded-xl border border-line bg-raised py-0.5 pl-3 pr-0.5 text-xs text-fg shadow-[var(--elevation-2)]"
+        }
+      >
+        <span className="min-w-0 flex-1">{props.stageToast}</span>
+        {noticeKind === "appearance" ? (
+          <button type="button" onClick={() => usePlazaStageStore.getState().retryAppearance()} className={`inline-flex min-h-11 shrink-0 items-center ${RADIUS} px-2 text-xs font-medium text-fg underline-offset-4 hover:underline ${FOCUS}`}>
+            {pc("hud.retry")}
+          </button>
+        ) : null}
+        <button type="button" aria-label={pc("hud.dismiss")} onClick={() => usePlazaStageStore.getState().clearNotice()} className={`inline-flex size-11 shrink-0 items-center justify-center ${RADIUS} text-fg-2 hover:text-fg ${FOCUS}`}>
+          <X aria-hidden="true" size={14} strokeWidth={1.5} />
+        </button>
+      </div>
+    ) : null;
 
   return (
     <div ref={rootRef} data-testid="plaza-stage-hud" className="relative flex flex-col items-end gap-1.5 text-fg [word-break:keep-all]">
@@ -225,6 +248,7 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
               <X aria-hidden="true" size={16} strokeWidth={1.5} />
             </button>
           </div>
+          {renderToast(true)}
           {open === "settings" ? (
             <>
               <Field label={pc("hud.view")}>
@@ -373,19 +397,7 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
         </div>
       ) : null}
 
-      {props.stageToast ? (
-        <div role="alert" data-testid="plaza-stage-toast" className="flex max-w-[min(20rem,calc(100vw-2rem))] items-center gap-1 rounded-xl border border-line bg-raised py-0.5 pl-3 pr-0.5 text-xs text-fg shadow-[var(--elevation-2)]">
-          <span className="min-w-0 flex-1">{props.stageToast}</span>
-          {noticeKind === "appearance" ? (
-            <button type="button" onClick={() => usePlazaStageStore.getState().retryAppearance()} className={`inline-flex min-h-11 items-center ${RADIUS} px-2 text-xs font-medium text-fg underline-offset-4 hover:underline ${FOCUS}`}>
-              {pc("hud.retry")}
-            </button>
-          ) : null}
-          <button type="button" aria-label={pc("hud.dismiss")} onClick={() => usePlazaStageStore.getState().clearNotice()} className={`inline-flex size-11 items-center justify-center ${RADIUS} text-fg-2 hover:text-fg ${FOCUS}`}>
-            <X aria-hidden="true" size={14} strokeWidth={1.5} />
-          </button>
-        </div>
-      ) : null}
+      {open ? null : renderToast(false)}
     </div>
   );
 }

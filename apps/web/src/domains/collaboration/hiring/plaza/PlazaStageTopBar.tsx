@@ -114,123 +114,149 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
 
   return (
     <div ref={rootRef} className="relative z-20 shrink-0">
-      <div
-        role="group"
-        aria-label={pc("topbar.region")}
-        data-testid="plaza-stage-topbar"
-        className="flex items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-2 py-1.5 [scrollbar-width:none]"
-      >
-        {/* 보기 전환: 캐릭터 무대 / 원고 도면 */}
-        <div role="group" aria-label={pc("hud.view")} className="inline-flex shrink-0 items-center gap-1">
-          {(["studio", "blueprint"] as const).map((mode) => {
-            const active = visualMode === mode;
-            return (
-              <button
-                key={mode}
-                type="button"
-                data-testid={`plaza-topbar-mode-${mode}`}
-                aria-pressed={active}
-                onClick={() => onChangeVisualMode(mode)}
-                className={`${PILL} ${
-                  active
-                    ? "border-accent bg-accent-soft font-semibold text-fg"
-                    : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
-                }`}
-              >
-                {mode === "studio" ? (
-                  <Compass size={14} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-accent" />
-                ) : (
-                  <Layers size={14} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-2" />
-                )}
-                <span>{pc(mode === "studio" ? "stage.modeStudio" : "stage.modeBlueprint")}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {isStudio ? (
-          <>
-            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
-
-            {/* 6대 아틀리에 배경 원클릭 전환 */}
-            <div role="group" aria-label={pc("theme.pick")} className="inline-flex shrink-0 items-center gap-1">
-              {ORDERED_STAGE_THEMES.map((preset) => {
-                const active = themeId === preset.id;
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    data-testid={`plaza-topbar-theme-${preset.id}`}
-                    aria-pressed={active}
-                    onClick={() => onChangeTheme(preset.id)}
-                    className={`${PILL} ${
-                      active
-                        ? "border-fg bg-card font-semibold text-fg"
-                        : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
-                    }`}
-                  >
-                    <span>{pc(preset.copyKey)}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {onChangeArchetype ? (
-              <>
-                <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
+      <div className="relative">
+        <div
+          role="group"
+          aria-label={pc("topbar.region")}
+          data-testid="plaza-stage-topbar"
+          className={`flex items-center gap-1.5 overflow-x-auto border-b border-line bg-panel px-2 py-1.5 [scrollbar-width:none] xl:flex-nowrap xl:overflow-x-visible ${isStudio ? "max-xl:pr-7" : ""}`}
+        >
+          {/* 보기 전환: 캐릭터 무대 / 원고 도면 (왼쪽 고정) */}
+          <div role="group" aria-label={pc("hud.view")} className="inline-flex shrink-0 items-center gap-1">
+            {(["studio", "blueprint"] as const).map((mode) => {
+              const active = visualMode === mode;
+              return (
                 <button
-                  ref={triggerRef}
+                  key={mode}
                   type="button"
-                  data-testid="plaza-topbar-character-btn"
-                  aria-expanded={charOpen}
-                  aria-controls={charOpen ? popoverId : undefined}
-                  aria-label={`${pc("avatar.pick")}: ${pc(activeArchetype.copyKey)}`}
-                  onClick={() => setCharOpen((prev) => !prev)}
+                  data-testid={`plaza-topbar-mode-${mode}`}
+                  aria-pressed={active}
+                  onClick={() => onChangeVisualMode(mode)}
                   className={`${PILL} ${
-                    charOpen
+                    active
                       ? "border-accent bg-accent-soft font-semibold text-fg"
-                      : "border-line bg-canvas text-fg hover:border-line-strong hover:bg-card"
+                      : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="size-6 shrink-0 rounded-md border border-line bg-panel bg-contain bg-center bg-no-repeat [forced-colors:hidden]"
-                    style={{ backgroundImage: `url('${PLAZA_CAST_IDLE_URL[archetypeId]}')` }}
-                  />
-                  <span>{pc(activeArchetype.copyKey)}</span>
-                  <ChevronDown size={13} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-2" />
+                  {mode === "studio" ? (
+                    <Compass size={14} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-accent" />
+                  ) : (
+                    <Layers size={14} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-2" />
+                  )}
+                  <span>{pc(mode === "studio" ? "stage.modeStudio" : "stage.modeBlueprint")}</span>
                 </button>
-              </>
-            ) : null}
+              );
+            })}
+          </div>
 
-            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
+          {isStudio ? (
+            <>
+              <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
 
-            {/* 3단 채광 원클릭 전환 */}
-            <div role="group" aria-label={pc("hud.lighting")} className="ml-auto inline-flex shrink-0 items-center gap-1">
-              {LIGHTING_ITEMS.map(({ id, copyKey, Icon }) => {
-                const active = lightingId === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    data-testid={`plaza-topbar-lighting-${id}`}
-                    aria-pressed={active}
-                    title={pc(copyKey)}
-                    onClick={() => onChangeLighting(id)}
-                    className={`${PILL} min-w-11 justify-center ${
-                      active
-                        ? "border-accent bg-accent-soft font-semibold text-fg"
-                        : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
-                    }`}
-                  >
-                    <Icon size={14} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
-                    <span className="hidden 2xl:inline">{pc(copyKey)}</span>
-                    <span className="sr-only 2xl:hidden">{pc(copyKey)}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </>
+              {/* 6대 아틀리에 배경 원클릭 전환(xl+ 중앙 스크롤 레일 + 오른쪽 페이드, 모바일·태블릿은 바 전체 가로 스크롤) */}
+              <div className="relative max-xl:shrink-0 xl:min-w-0 xl:flex-1">
+                <div
+                  role="group"
+                  aria-label={pc("theme.pick")}
+                  data-plaza-theme-rail="true"
+                  className="flex items-center gap-1 xl:-my-1 xl:overflow-x-auto xl:py-1 xl:pr-6 xl:[scrollbar-width:none]"
+                >
+                  {ORDERED_STAGE_THEMES.map((preset) => {
+                    const active = themeId === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        data-testid={`plaza-topbar-theme-${preset.id}`}
+                        aria-pressed={active}
+                        onClick={() => onChangeTheme(preset.id)}
+                        className={`${PILL} ${
+                          active
+                            ? "border-fg bg-card font-semibold text-fg"
+                            : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
+                        }`}
+                      >
+                        <span>{pc(preset.copyKey)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <span
+                  aria-hidden="true"
+                  data-plaza-scroll-fade="themes"
+                  className="pointer-events-none absolute inset-y-0 right-0 hidden w-6 xl:block"
+                  style={{ background: "linear-gradient(to left, var(--color-panel), transparent)" }}
+                />
+              </div>
+
+              {/* 내 캐릭터 + 3단 채광 (xl+ 오른쪽 고정) */}
+              <div className="inline-flex shrink-0 items-center gap-1.5">
+                {onChangeArchetype ? (
+                  <>
+                    <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
+                    <button
+                      ref={triggerRef}
+                      type="button"
+                      data-testid="plaza-topbar-character-btn"
+                      aria-expanded={charOpen}
+                      aria-controls={charOpen ? popoverId : undefined}
+                      aria-label={`${pc("avatar.pick")}: ${pc(activeArchetype.copyKey)}`}
+                      onClick={() => setCharOpen((prev) => !prev)}
+                      className={`${PILL} ${
+                        charOpen
+                          ? "border-accent bg-accent-soft font-semibold text-fg"
+                          : "border-line bg-canvas text-fg hover:border-line-strong hover:bg-card"
+                      }`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-6 shrink-0 rounded-md border border-line bg-panel bg-contain bg-center bg-no-repeat [forced-colors:hidden]"
+                        style={{ backgroundImage: `url('${PLAZA_CAST_IDLE_URL[archetypeId]}')` }}
+                      />
+                      <span>{pc(activeArchetype.copyKey)}</span>
+                      <ChevronDown size={13} strokeWidth={1.6} aria-hidden="true" className="shrink-0 text-fg-2" />
+                    </button>
+                  </>
+                ) : null}
+
+                <span aria-hidden="true" className="h-5 w-px shrink-0 bg-line" />
+
+                {/* 3단 채광 원클릭 전환 */}
+                <div role="group" aria-label={pc("hud.lighting")} className="inline-flex shrink-0 items-center gap-1">
+                  {LIGHTING_ITEMS.map(({ id, copyKey, Icon }) => {
+                    const active = lightingId === id;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        data-testid={`plaza-topbar-lighting-${id}`}
+                        aria-pressed={active}
+                        title={pc(copyKey)}
+                        onClick={() => onChangeLighting(id)}
+                        className={`${PILL} min-w-11 justify-center ${
+                          active
+                            ? "border-accent bg-accent-soft font-semibold text-fg"
+                            : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
+                        }`}
+                      >
+                        <Icon size={14} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
+                        <span className="hidden 2xl:inline">{pc(copyKey)}</span>
+                        <span className="sr-only 2xl:hidden">{pc(copyKey)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          ) : null}
+        </div>
+        {isStudio ? (
+          <span
+            aria-hidden="true"
+            data-plaza-scroll-fade="bar"
+            className="pointer-events-none absolute bottom-px right-0 top-0 w-6 xl:hidden"
+            style={{ background: "linear-gradient(to left, var(--color-panel), transparent)" }}
+          />
         ) : null}
       </div>
 
@@ -242,7 +268,7 @@ export const PlazaStageTopBar = memo(function PlazaStageTopBar({
           role="dialog"
           aria-label={pc("avatar.pick")}
           data-testid="plaza-topbar-character-popover"
-          className="absolute right-2 top-full mt-1.5 w-[min(340px,calc(100%-16px))] rounded-xl border border-line-strong bg-raised p-2.5 shadow-[var(--elevation-2)] [word-break:keep-all]"
+          className="absolute right-2 top-full mt-1.5 max-h-[min(320px,calc(100dvh-180px))] w-[min(340px,calc(100%-16px))] overflow-y-auto overscroll-contain rounded-xl border border-line-strong bg-raised p-2.5 shadow-[var(--elevation-2)] [word-break:keep-all]"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-fg">{pc("avatar.pick")}</span>
