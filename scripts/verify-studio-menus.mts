@@ -1220,6 +1220,13 @@ async function assertDrawOptionsBar(page: Page): Promise<string[]> {
   return failures;
 }
 
+async function openFloatingArrangementSection(dialog: Locator): Promise<void> {
+  const summary = dialog.locator("#studio-shell-floating-arrangement-heading");
+  await summary.waitFor({ state: "visible", timeout: 5000 });
+  const details = summary.locator("xpath=ancestor::details[1]");
+  if (await details.getAttribute("open") === null) await summary.click();
+}
+
 async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
   const failures: string[] = [];
   try {
@@ -1259,6 +1266,7 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     await dialog.getByRole("button", { name: "원래 보기", exact: true }).click();
     await floatingTool.waitFor({ state: "visible", timeout: 3000 });
 
+    await openFloatingArrangementSection(dialog);
     await dialog.getByRole("button", { name: "배치 편집", exact: true }).click();
     const handle = page.locator(`[data-studio-shell-floating-handle="${surfaceId}"]`);
     await handle.waitFor({ state: "visible", timeout: 3000 });
@@ -1271,6 +1279,7 @@ async function assertFloatingLayoutManager(page: Page): Promise<string[]> {
     await dock.selectOption("top");
     if (await dock.inputValue() !== "top") failures.push("플로팅 도구 직접 도킹 선택 미적용");
     await dock.selectOption(targetDefaultDock);
+    await openFloatingArrangementSection(dialog);
     await dialog.getByRole("button", { name: "배치 완료", exact: true }).click();
 
     const autoHide = dialog.getByRole("switch", { name: /펜으로 그리는 동안 자동 숨김/ });
