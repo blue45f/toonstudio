@@ -33,7 +33,7 @@ import { office2dAtlasDrawFrame, office2dAtlasImageMatches } from "./office2d-at
 import { Office2dActorSmoothingCache, resolveOffice2dEmoteTransform } from "./office2d-emote-motion";
 import {
   paintOffice2dActorAfterimages, paintOffice2dActorEyeBlink, paintOffice2dCustomSpriteActor,
-  paintOffice2dHoverHalo, paintOffice2dHoverHintPill, paintOffice2dNearbyPropKeycap, paintOffice2dNearbyPropRing,
+  paintOffice2dHoverHalo, paintOffice2dHoverHintPill, paintOffice2dNearbyPropRing,
 } from "./office2d-hover-and-custom-sprite-draw";
 import {
   paintOffice2dLighting,
@@ -756,7 +756,8 @@ export class Office2dRenderer {
     if (frame.hoveredTarget) {
       paintOffice2dHoverHalo(ctx, frame.hoveredTarget, frame.time, frame.reducedMotion);
     }
-    paintOffice2dNearbyPropRing(ctx, frame.props, frame.nearbyPropId, frame.hoveredTarget?.id, frame.time, frame.reducedMotion);
+    const hoveredPropId = frame.hoveredTarget?.kind === "prop" ? frame.hoveredTarget.id : null;
+    paintOffice2dNearbyPropRing(ctx, frame.props, frame.nearbyPropId, hoveredPropId, frame.time, frame.reducedMotion, frame.viewVeil);
     if (frame.locateTarget && self) {
       ctx.save();
       ctx.setLineDash([10, 8]);
@@ -780,7 +781,6 @@ export class Office2dRenderer {
       }
     }
     drawOffice2dOverlay(ctx, overlay, { ...frame, selfAccent });
-    paintOffice2dNearbyPropKeycap(ctx, frame.camera, frame.props, frame.nearbyPropId, frame.nearbyInteractionId, frame.hoveredTarget?.id, frame.viewVeil, drawOffice2dKeycap);
     if (frame.hoveredTarget && (frame.viewVeil === undefined || frame.viewVeil < 0.25)) {
       paintOffice2dHoverHintPill(ctx, frame.camera, frame.language, frame.hoveredTarget);
     }

@@ -26,8 +26,8 @@ import {
   type Illustrated2dWorkstationPlacement,
 } from "./studio-virtual-space-illustrated-2d-runtime";
 
-import { readOffice2dSoundMuted } from "./office2d/office2d-stage-extensions";
-import { canvasPoint, drawWorkstationSheet, drawWorkstationStroke } from "./studio-workstation-drawing";
+import { useStudioSpaceSoundMuted } from "./studio-virtual-space-work-status";
+import { canvasPoint, drawWorkstationSheet, drawWorkstationStroke, playProceduralWorkstationSfx } from "./studio-workstation-drawing";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { WORKSTATION_STAGES, WORKSTATION_STAMPS, type WorkstationCutId, type WorkstationStroke } from "./studio-workstation-notebook";
 import { useWorkstationNotebook, useWorkstationOwner } from "./use-studio-workstation-notebook";
@@ -62,68 +62,6 @@ const STAGE_LABEL_KO: Readonly<Record<CutPipelineItem["stage"], string>> = {
   done: "5. 검수 완료",
 };
 
-const SFX_PROFILES: Readonly<
-  Record<
-    "pen" | "stamp" | "boom" | "slash" | "heartbeat" | "espresso" | "handoff",
-    { readonly type: OscillatorType; readonly f0: number; readonly f1: number; readonly gain: number; readonly dur: number }
-  >
-> = {
-  pen: { type: "triangle", f0: 920, f1: 1480, gain: 0.08, dur: 0.07 },
-  stamp: { type: "sine", f0: 240, f1: 620, gain: 0.15, dur: 0.16 },
-  boom: { type: "sawtooth", f0: 140, f1: 38, gain: 0.18, dur: 0.34 },
-  slash: { type: "sine", f0: 1800, f1: 320, gain: 0.14, dur: 0.16 },
-  heartbeat: { type: "sine", f0: 75, f1: 92, gain: 0.2, dur: 0.26 },
-  espresso: { type: "triangle", f0: 520, f1: 780, gain: 0.11, dur: 0.24 },
-  handoff: { type: "sine", f0: 587.33, f1: 880, gain: 0.12, dur: 0.2 },
-};
-
-let workstationAudioCtx: AudioContext | null = null;
-let lastPenSfxAtMs = 0;
-
-function playProceduralWorkstationSfx(
-  kind: "pen" | "stamp" | "boom" | "slash" | "heartbeat" | "espresso" | "handoff",
-): void {
-  if (typeof window === "undefined" || readOffice2dSoundMuted()) return;
-  const AudioCtx =
-    window.AudioContext ||
-    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!AudioCtx) return;
-  if (kind === "pen") {
-    const nowMs = Date.now();
-    if (nowMs - lastPenSfxAtMs < 90) return;
-    lastPenSfxAtMs = nowMs;
-  }
-  try {
-    if (!workstationAudioCtx || workstationAudioCtx.state === "closed") {
-      workstationAudioCtx = new AudioCtx();
-    }
-    const ctx = workstationAudioCtx;
-    if (ctx.state === "suspended") {
-      void ctx.resume().catch(() => undefined);
-    }
-    const now = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    const p = SFX_PROFILES[kind];
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.type = p.type;
-    osc.frequency.setValueAtTime(p.f0, now);
-    osc.frequency.exponentialRampToValueAtTime(p.f1, now + Math.max(0.02, p.dur - 0.01));
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(p.gain, now + 0.008);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
-    osc.onended = () => {
-      osc.disconnect?.();
-      gain.disconnect?.();
-    };
-    osc.start(now);
-    osc.stop(now + p.dur);
-  } catch {
-    // Ignore WebAudio autoplay restrictions in headless tests
-  }
-}
-
 export interface StudioVirtualSpaceWorkstationLiveModalProps {
   readonly station: Illustrated2dWorkstationPlacement;
   readonly onClose: () => void;
@@ -143,6 +81,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
   readonly owner: ReturnType<typeof useWorkstationOwner>;
 }) {
   const bt = useBilingual("StudioVirtualSpaceWorkstationLiveModal");
+  const [soundMuted] = useStudioSpaceSoundMuted();
   const { marks, status, append, retry } = useWorkstationNotebook(owner.key, owner.current);
   const blocked = owner.waiting || status === "loading" || status === "read-error";
   const strokes = marks.filter(mark => mark.kind === "stroke");
@@ -338,9 +277,11 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
       </div>
       {/* Mode Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-panel/60 px-4 py-2">
-        <div className="flex flex-wrap gap-1.5">
+        <div role="tablist" aria-label={bt("작업대 도구 탭", "Workstation tool tabs")} className="flex flex-wrap gap-1.5">
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "redline"}
             data-testid="workstation-tab-redline"
             onClick={() => setActiveTab("redline")}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-150 motion-reduce:transition-none ${
@@ -354,6 +295,8 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "kanban"}
             data-testid="workstation-tab-kanban"
             onClick={() => setActiveTab("kanban")}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold tabular-nums transition-colors duration-150 motion-reduce:transition-none ${
@@ -367,6 +310,8 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "turntable-sfx"}
             data-testid="workstation-tab-turntable-sfx"
             onClick={() => setActiveTab("turntable-sfx")}
             className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors duration-150 motion-reduce:transition-none ${
@@ -381,7 +326,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
         </div>
 
         <span className="text-xs font-semibold text-accent">
-          {readOffice2dSoundMuted()
+          {soundMuted
             ? bt("효과음 음소거됨 · 시각 스탬프만 표시", "Sound muted · visual stamps only")
             : bt("2D 월드 코믹 스탬프 연동", "Linked to 2D comic stamps")}
         </span>
@@ -554,10 +499,10 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
               <div className="space-y-3 rounded-xl border border-line bg-panel p-3.5">
                 <strong className="flex items-center gap-1.5 text-xs font-bold text-fg">
                   <Mic2 className="h-3.5 w-3.5 text-accent" />
-                  웹툰 효과음{effectNotice ? ` · ${effectNotice}` : ""}
+                  {bt("웹툰 효과음", "Comic SFX")}{effectNotice ? ` · ${effectNotice}` : ""}
                 </strong>
                 <p className="text-xs text-fg-2">
-                  패드를 누르면 효과음과 함께 2D 월드 캐릭터 머리 위로 코믹 효과음 스탬프와 파티클이 나타나요.
+                  {bt("패드를 누르면 효과음과 함께 2D 월드 캐릭터 머리 위로 코믹 효과음 스탬프와 파티클이 나타나요.", "Tap a pad to play audio and burst comic sound stamps over your 2D character.")}
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <button
@@ -568,7 +513,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     }
                     className="flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-left text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
                   >
-                    💥 콰아앙! 폭발음
+                    {bt("💥 콰아앙! 폭발음", "💥 Boom! Impact")}
                   </button>
                   <button
                     type="button"
@@ -578,7 +523,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     }
                     className="flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-left text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
                   >
-                    ⚡ 스으윽! 검기 발도
+                    {bt("⚡ 스으윽! 검기 발도", "⚡ Slash! Blade draw")}
                   </button>
                   <button
                     type="button"
@@ -588,7 +533,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     }
                     className="flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-left text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
                   >
-                    💓 두근두근 심장음
+                    {bt("💓 두근두근 심장음", "💓 Heartbeat! Close-up")}
                   </button>
                   <button
                     type="button"
@@ -598,7 +543,7 @@ function WorkstationNotebookEditor({ station, onClose, onSelectStation, projectC
                     }
                     className="flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-2 text-left text-xs font-bold text-fg transition-colors duration-150 motion-reduce:transition-none hover:border-accent"
                   >
-                    ☕ 마감 라떼 스팀
+                    {bt("☕ 마감 라떼 스팀", "☕ Espresso steam")}
                   </button>
                 </div>
               </div>

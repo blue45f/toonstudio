@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { StudioVirtualSpaceWorkstationLiveModal } from "./StudioVirtualSpaceWorkstationLiveModal";
+import { resetWorkstationAudioContextForTest } from "./studio-workstation-drawing";
 import { ILLUSTRATED_2D_WORKSTATIONS } from "./studio-virtual-space-illustrated-2d-runtime";
 import { WorkstationSpaceContext } from "./use-studio-workstation-notebook";
 
@@ -19,7 +20,7 @@ vi.mock("../workspace/local-database-runtime", () => ({
   }) }),
 }));
 beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null); });
-afterEach(() => { cleanup(); vi.restoreAllMocks(); fixture.actor = "owner-a"; fixture.ready = true; fixture.readError = fixture.writeError = false; fixture.rows.clear(); });
+afterEach(() => { cleanup(); resetWorkstationAudioContextForTest(); vi.restoreAllMocks(); fixture.actor = "owner-a"; fixture.ready = true; fixture.readError = fixture.writeError = false; fixture.rows.clear(); });
 const station = ILLUSTRATED_2D_WORKSTATIONS[0];
 const surface = (close = () => {}) => <WorkstationSpaceContext.Provider value={{ id: "my-project", personal: false }}>
   <StudioVirtualSpaceWorkstationLiveModal station={station} onClose={close} onSelectStation={() => {}} />
@@ -67,10 +68,13 @@ it("효과음·스탬프 탭은 가짜 3D 턴테이블 UI를 제거하고 44px �
 
     const modal = screen.getByTestId("workstation-live-collab-modal");
     expect(modal.textContent).not.toContain("✦");
+    expect(screen.getByRole("tablist")).toBeTruthy();
     expect(screen.getByTestId("workstation-live-close-btn").className).toContain("min-h-11");
     expect(screen.getByTestId("workstation-tab-redline").className).toContain("min-h-11");
+    expect(screen.getByTestId("workstation-tab-redline").getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("workstation-tab-kanban").className).toContain("min-h-11");
     expect(screen.getByTestId("workstation-tab-turntable-sfx").className).toContain("min-h-11");
+    expect(screen.getByTestId("workstation-tab-turntable-sfx").getAttribute("aria-selected")).toBe("false");
     const layerBtn = screen.getByTestId("redline-layer-storyboard-btn");
     expect(layerBtn.className).toContain("min-h-11");
     expect(layerBtn.getAttribute("aria-pressed")).toBe("true");
@@ -85,6 +89,7 @@ it("효과음·스탬프 탭은 가짜 3D 턴테이블 UI를 제거하고 44px �
     const sfxTab = screen.getByTestId("workstation-tab-turntable-sfx");
     expect(sfxTab.textContent).toContain("효과음·스탬프");
     fireEvent.click(sfxTab);
+    expect(sfxTab.getAttribute("aria-selected")).toBe("true");
     expect(screen.queryByText(/턴테이블 회전각/)).toBeNull();
     expect(screen.queryByText(/사이버 네온 역광/)).toBeNull();
     expect(screen.queryByText(/대마법 아스트랄/)).toBeNull();

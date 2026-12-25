@@ -2,6 +2,7 @@ import {
   Armchair,
   BookOpen,
   Brush,
+  ChevronDown,
   CircleHelp,
   ClipboardList,
   CloudUpload,
@@ -469,8 +470,29 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
               onCancelTour={cancelGuideTour} onReplayMiniTour={replayMiniTour}
             />
           ) : null}
-          <details className="space-panel-section rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]" data-testid="space-places-secondary-modules">
-            <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold text-fg">{bt("협업 모듈 · 테마 룸 템플릿", "Collaboration modules & room templates")}</summary>
+          {!personal ? (
+            <StudioPrivateRoomPanel
+              key={`${privateActorId}:${projectId}:${activeWorldScope}:${socialAndMedia.privateZoneId}`}
+              room={socialAndMedia.privateRoom} zones={socialAndMedia.privateZones}
+              zoneId={socialAndMedia.privateZoneId} onZone={socialAndMedia.setPrivateZoneSelection}
+              peers={snapshot.peers}
+              onWalk={worldReady && !authoringMode && !socialAndMedia.socialFocused ? () => {
+                const target = socialAndMedia.privateZoneId ? studioPrivateRoomWalkTarget(worldManifest, socialAndMedia.privateZoneId, snapshot.self) : null;
+                if (!target) return false;
+                queuePathTo(target);
+                return true;
+              } : undefined}
+              labels={Object.fromEntries(socialAndMedia.privateZones.map((item) => {
+                const room = worldManifest.rooms.find((candidate) => candidate.id === item.roomId);
+                return [item.id, room ? bt(room.labelKo, room.labelEn) : bt("비공개 방", "Private room")];
+              }))}
+            />
+          ) : null}
+          <details className="group rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]" data-testid="space-places-secondary-modules">
+            <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 rounded-lg px-1 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <span>{bt("협업 모듈 · 테마 룸 템플릿", "Collaboration modules & room templates")}</span>
+              <ChevronDown size={16} aria-hidden className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+            </summary>
             <div className="mt-2.5 space-y-3">
               <StudioVirtualSpaceRoomCatalog
                 projectAvailable={!personal} canCreateTemplates={!personal && permissions.canEditSpace}
@@ -481,24 +503,6 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
                   openWorldEditor();
                 }}
               />
-              {!personal ? (
-                <StudioPrivateRoomPanel
-                  key={`${privateActorId}:${projectId}:${activeWorldScope}:${socialAndMedia.privateZoneId}`}
-                  room={socialAndMedia.privateRoom} zones={socialAndMedia.privateZones}
-                  zoneId={socialAndMedia.privateZoneId} onZone={socialAndMedia.setPrivateZoneSelection}
-                  peers={snapshot.peers}
-                  onWalk={worldReady && !authoringMode && !socialAndMedia.socialFocused ? () => {
-                    const target = socialAndMedia.privateZoneId ? studioPrivateRoomWalkTarget(worldManifest, socialAndMedia.privateZoneId, snapshot.self) : null;
-                    if (!target) return false;
-                    queuePathTo(target);
-                    return true;
-                  } : undefined}
-                  labels={Object.fromEntries(socialAndMedia.privateZones.map((item) => {
-                    const room = worldManifest.rooms.find((candidate) => candidate.id === item.roomId);
-                    return [item.id, room ? bt(room.labelKo, room.labelEn) : bt("비공개 방", "Private room")];
-                  }))}
-                />
-              ) : null}
             </div>
           </details>
         </StudioVirtualSpacePanelGate>

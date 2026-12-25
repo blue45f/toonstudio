@@ -159,7 +159,7 @@ describe("office2d 환경 설정(시간대·날씨) 및 소품·바닥 재질 �
       kind: "prop",
       id: cart.id,
       labelKo: "화구 이동 카트",
-      actionKo: "스치면 부드럽게 비켜요",
+      actionKo: "클릭해 밀기 · 스치면 비켜요",
     });
 
     const actions = buildOffice2dSpatialMenuActions({
@@ -515,16 +515,18 @@ describe("office2d 환경 설정(시간대·날씨) 및 소품·바닥 재질 �
     expect(gradientStops.some((stop) => stop.startsWith("rgba(148, 184, 240,"))).toBe(true);
   });
 
-  it("Office2dRenderer는 근접 물리 소품에 점선 바닥 링과 Space 키캡을 그리고 작업대 [E] 상호작용이 활성화되면 Space 키캡을 숨긴다", () => {
+  it("Office2dRenderer는 근접 물리 소품에 점선 바닥 링만 그리고 Space 키캡은 그리지 않으며, 동일 소품 호버·뷰베일 시 링을 숨긴다", () => {
     const manifest = studioVirtualToonHqManifest(false);
     const scene = office2dSceneFor(manifest);
     const beanbag = TOON_HQ_PHYSICS_PROPS.find((item) => item.id === "hq-lounge-beanbag-1")!;
-    const teaTableObj = scene.objects.find((obj) => obj.interactionId === "hq-lounge-tea-table")!;
 
     const renderPropAffordance = (opts: {
       readonly nearbyPropId: string | null;
-      readonly nearbyInteractionId: string | null;
-      readonly hoveredTargetId?: string | null;
+      readonly hoveredTarget?: {
+        readonly kind: "prop" | "seat";
+        readonly id: string;
+      } | null;
+      readonly viewVeil?: number;
     }) => {
       const texts: string[] = [];
       const dashes: number[][] = [];
@@ -580,12 +582,12 @@ describe("office2d 환경 설정(시간대·날씨) 및 소품·바닥 재질 �
         actors: [],
         selfId: "self",
         props: [{ id: beanbag.id, sprite: beanbag.sprite, x: beanbag.x, y: beanbag.y, width: beanbag.width, radius: 25, spin: 0, rolls: false }],
-        nearbyInteractionId: opts.nearbyInteractionId,
+        nearbyInteractionId: null,
         nearbyPropId: opts.nearbyPropId,
-        hoveredTarget: opts.hoveredTargetId
+        hoveredTarget: opts.hoveredTarget
           ? {
-            kind: "prop",
-            id: opts.hoveredTargetId,
+            kind: opts.hoveredTarget.kind,
+            id: opts.hoveredTarget.id,
             x: beanbag.x,
             y: beanbag.y,
             radiusX: 32,
@@ -593,10 +595,11 @@ describe("office2d 환경 설정(시간대·날씨) 및 소품·바닥 재질 �
             liftY: 48,
             labelKo: "라운지 빈백",
             labelEn: "Lounge beanbag",
-            actionKo: "스치면 부드럽게 비켜요",
-            actionEn: "Yields gently as you pass",
+            actionKo: "클릭해 밀기 · 스치면 비켜요",
+            actionEn: "Click to nudge · glides aside",
           }
           : null,
+        viewVeil: opts.viewVeil,
         destination: null,
         locateTarget: null,
         daylight: 1,
@@ -608,25 +611,29 @@ describe("office2d 환경 설정(시간대·날씨) 및 소품·바닥 재질 �
       return { texts, dashes, strokes };
     };
 
-    const nearOnly = renderPropAffordance({ nearbyPropId: beanbag.id, nearbyInteractionId: null });
+    const nearOnly = renderPropAffordance({ nearbyPropId: beanbag.id });
     expect(nearOnly.dashes.some((d) => d[0] === 5 && d[1] === 4)).toBe(true);
     expect(nearOnly.strokes.some((s) => s.startsWith("rgba(245, 194, 107,"))).toBe(true);
-    expect(nearOnly.texts).toContain("Space");
+    expect(nearOnly.texts).not.toContain("Space");
 
-    const withDeskInteraction = renderPropAffordance({
+    const whenHoveredSameProp = renderPropAffordance({
       nearbyPropId: beanbag.id,
-      nearbyInteractionId: teaTableObj.interactionId ?? null,
+      hoveredTarget: { kind: "prop", id: beanbag.id },
     });
-    expect(withDeskInteraction.texts).toContain("E");
-    expect(withDeskInteraction.texts).not.toContain("Space");
+    expect(whenHoveredSameProp.dashes.some((d) => d[0] === 5 && d[1] === 4)).toBe(false);
+    expect(whenHoveredSameProp.texts).not.toContain("Space");
 
-    const whenHovered = renderPropAffordance({
+    const whenHoveredNonProp = renderPropAffordance({
       nearbyPropId: beanbag.id,
-      nearbyInteractionId: null,
-      hoveredTargetId: beanbag.id,
+      hoveredTarget: { kind: "seat", id: beanbag.id },
     });
-    expect(whenHovered.dashes.some((d) => d[0] === 5 && d[1] === 4)).toBe(false);
-    expect(whenHovered.texts).not.toContain("Space");
+    expect(whenHoveredNonProp.dashes.some((d) => d[0] === 5 && d[1] === 4)).toBe(true);
+
+    const whenVeiled = renderPropAffordance({
+      nearbyPropId: beanbag.id,
+      viewVeil: 0.4,
+    });
+    expect(whenVeiled.dashes.some((d) => d[0] === 5 && d[1] === 4)).toBe(false);
   });
 
   it("근접 물리 소품을 직접 클릭·탭하면 Space 키나 이동 경로 없이 즉시 살짝 밀어내고 원거리 소품은 기존 이동 경로를 유지한다", () => {

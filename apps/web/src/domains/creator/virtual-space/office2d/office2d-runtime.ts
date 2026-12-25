@@ -276,7 +276,7 @@ export class Office2dRuntime {
       const propCenter = this.hoveredTarget.kind === "prop" ? (this.physics.getBody(`prop:${this.hoveredTarget.id}`) ?? this.hoveredTarget) : null;
       return {
         screenX: screen.x, screenY: screen.y - 24, world, target: this.hoveredTarget,
-        canKickPropImmediately: propCenter !== null && Math.hypot(propCenter.x - this.self.x, propCenter.y - this.self.y) <= 82,
+        canKickPropImmediately: propCenter !== null && Math.hypot(propCenter.x - this.self.x, propCenter.y - this.self.y) <= OFFICE2D_PROP_KICK_REACH_PX,
       };
     }
     const world = { x: this.self.x, y: this.self.y };
