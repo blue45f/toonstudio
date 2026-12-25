@@ -25,9 +25,11 @@ import { fileURLToPath } from "node:url";
 
 import { chromium, type Browser, type Page } from "playwright";
 
+import { resolveInkMeshDrawingUrls } from "../apps/web/src/app/service-worker/studio-service-worker-drawing-plan";
 import {
   collectStudioBootstrapUrls,
   resolveStudioServiceWorkerStaticCriticalUrls,
+  type StudioViteManifest,
 } from "../apps/web/src/app/service-worker/studio-service-worker-precache-plan";
 
 import { isPathInsideDirectory } from "./lib/path-containment.mjs";
@@ -347,7 +349,10 @@ async function main(): Promise<void> {
           return { url, status: 0, ok: false, error: String(error) };
         }
       })),
-    resolveStudioServiceWorkerStaticCriticalUrls(collectStudioBootstrapUrls(readFileSync(join(DIST, "index.html"), "utf8"))));
+    [
+      ...resolveStudioServiceWorkerStaticCriticalUrls(collectStudioBootstrapUrls(readFileSync(join(DIST, "index.html"), "utf8"))),
+      ...resolveInkMeshDrawingUrls(JSON.parse(readFileSync(join(DIST, ".vite/manifest.json"), "utf8")) as StudioViteManifest),
+    ]);
     report.offlineStaticCritical = offlineStaticCritical;
     const unavailableStaticCritical = offlineStaticCritical.filter((entry) => !entry.ok);
     check(
