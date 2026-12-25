@@ -9,8 +9,8 @@ use super::commerce::{
     CommerceState, MarketPriceRule,
 };
 use super::creator_marketplace::{
-    resolve_marketplace_checkout_target, MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
-    DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE,
+    resolve_marketplace_checkout_target, resolve_marketplace_order_metadata,
+    MarketplaceCheckoutInfo, MarketplaceCheckoutTarget, DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE,
 };
 use super::native_dispatch::has_sensitive_auth_headers;
 use super::CoreState;
@@ -245,14 +245,11 @@ pub fn market_quote_json(
 }
 
 pub fn project_order_public_entry(order: &CommerceOrderRecord) -> Value {
-    let provider_mode = order
-        .provider_mode
-        .as_deref()
-        .unwrap_or(if order.provider == "mock" {
-            "mock"
-        } else {
-            "test"
-        });
+    let provider_mode = order.provider_mode.as_deref().unwrap_or(match order.provider.as_str() {
+        "mock" => "mock",
+        "studio_credit" => "live",
+        _ => "test",
+    });
     let product_id = order.product_id.as_deref().unwrap_or(&order.title_id);
     let resource_id = order.resource_id.as_deref().unwrap_or(&order.title_id);
     let product_name = order.product_name.as_deref().unwrap_or(&order.title_id);
@@ -261,14 +258,11 @@ pub fn project_order_public_entry(order: &CommerceOrderRecord) -> Value {
     } else {
         order.balance_amount.unwrap_or(order.amount)
     };
-    let method = order
-        .method
-        .as_deref()
-        .unwrap_or(if order.provider == "mock" {
-            "mock"
-        } else {
-            "card"
-        });
+    let method = order.method.as_deref().unwrap_or(match order.provider.as_str() {
+        "mock" => "mock",
+        "studio_credit" => "studio_credit",
+        _ => "card",
+    });
     json!({
         "orderId": order.id,
         "productType": "market-resource",
@@ -283,9 +277,61 @@ pub fn project_order_public_entry(order: &CommerceOrderRecord) -> Value {
         "status": order.status,
         "method": method,
         "receiptUrl": "",
+        "createdAt": order.created_at,
         "approvedAt": order.approved_at,
+        "paidAt": order.approved_at,
         "canceledAt": order.canceled_at,
     })
+}
+
+const FALLBACK_KRW_PER_CREDIT: u64 = 10;
+
+pub(super) fn project_credit_orders(
+    core: Option<&CoreState>,
+    user_id: Option<&str>,
+) -> Result<Vec<CommerceOrderRecord>, ApiError> {
+    let Some(core) = core else { return Ok(Vec::new()) };
+    let mut raw = Vec::new();
+    let _ = super::domain_store::run_ledger(core, &core.membership_wallet, true, |d| {
+        for r in &d.reservations {
+            if r.status != "captured"
+                || r.feature_key.as_deref() != Some("market.purchase")
+                || user_id.is_some_and(|uid| r.user_id != uid)
+                || r.metadata.get("purchaseKind").and_then(Value::as_str) == Some("studio-decoration")
+            {
+                continue;
+            }
+            let Some(rel_id) = r.metadata.get("releaseId").and_then(Value::as_str).map(str::trim).filter(|s| !s.is_empty()) else {
+                continue;
+            };
+            let credits = if r.captured_amount > 0 { r.captured_amount } else { r.requested_amount };
+            let krw = r
+                .metadata
+                .get("krwAmount")
+                .and_then(Value::as_u64)
+                .filter(|&v| v > 0)
+                .unwrap_or_else(|| credits.saturating_mul(FALLBACK_KRW_PER_CREDIT));
+            let fb = d.market_releases.get(rel_id).map(|m| (m.product_id.clone(), m.product_name.clone()));
+            raw.push((r.id.clone(), r.user_id.clone(), rel_id.to_string(), krw, r.idempotency_key.clone(), r.created_at_ms, r.updated_at_ms, fb));
+        }
+        Ok(Value::Null)
+    })?;
+    if raw.is_empty() { return Ok(Vec::new()); }
+    let rel_ids: Vec<String> = raw.iter().map(|e| e.2.clone()).collect();
+    let meta = resolve_marketplace_order_metadata(core, &rel_ids)?;
+    Ok(raw.into_iter().map(|(id, uid, rel_id, krw, idem, created_ms, updated_ms, fb)| {
+        let (product_id, product_name) = meta.get(&rel_id).cloned().or(fb).unwrap_or_else(|| (rel_id.clone(), rel_id.clone()));
+        let paid_at = format_iso8601_utc(updated_ms);
+        CommerceOrderRecord {
+            id, user_id: uid, title_id: rel_id.clone(), amount: krw, currency: "KRW".into(),
+            provider: "studio_credit".into(), status: "DONE".into(), payment_key: None,
+            idempotency_key: Some(idem), created_at: format_iso8601_utc(created_ms),
+            updated_at: paid_at.clone(), product_id: Some(product_id), resource_id: Some(rel_id),
+            product_name: Some(product_name), method: Some("studio_credit".into()),
+            approved_at: Some(paid_at), canceled_at: None, provider_mode: Some("live".into()),
+            balance_amount: Some(krw), provider_verified: false,
+        }
+    }).collect())
 }
 
 pub fn market_order_created_json(
@@ -573,6 +619,7 @@ pub(super) fn admin_patch_settings(
 }
 
 pub(super) fn admin_list_orders(
+    core: Option<&CoreState>,
     req: &HttpRequest,
     ctx: &RequestContext,
     storage: &dyn CoreStorage,
@@ -580,17 +627,23 @@ pub(super) fn admin_list_orders(
 ) -> Result<HttpResponse, ApiError> {
     require_admin(ctx, storage)?;
     let status_filter = req.query_first("status").map(str::trim);
-    let guard = state
-        .inner
-        .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    let mut raw: Vec<&CommerceOrderRecord> = guard
-        .orders
-        .values()
-        .filter(|o| status_filter.is_none_or(|s| s.is_empty() || o.status == s))
-        .collect();
-    raw.sort_by(|a, b| b.created_at.cmp(&a.created_at));
-    let items: Vec<Value> = raw.iter().map(|o| project_order_public_entry(o)).collect();
+    let mut raw: Vec<CommerceOrderRecord> = {
+        let guard = state
+            .inner
+            .read()
+            .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        guard
+            .orders
+            .values()
+            .filter(|o| status_filter.is_none_or(|s| s.is_empty() || o.status == s))
+            .cloned()
+            .collect()
+    };
+    if status_filter.is_none_or(|s| s.is_empty() || s == "DONE") {
+        raw.extend(project_credit_orders(core, None)?);
+    }
+    raw.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.id.cmp(&a.id)));
+    let items: Vec<Value> = raw.iter().map(project_order_public_entry).collect();
     Ok(no_store_json(
         200,
         &json!({ "items": items, "orders": raw }),

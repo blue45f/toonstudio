@@ -468,7 +468,7 @@ export function usePageCommitAndSharingSlice({
             if (isCurrentOperation()) setStatusNotice(progress.message);
           },
           loadDependencies: async () => {
-            const entitlementRuntime = await import("../../assets/marketplace-deep-link-entitlement");
+            const entitlementRuntime = await import("../../assets/marketplace-deep-link-operation");
             const {
               getCreatorMarketplaceResource, projectCreatorMarketplaceRecordToStudioPack,
               projectCreatorMarketplaceRecordToAssets, installStudioCreatorPackProduct,
@@ -547,7 +547,7 @@ export function usePageCommitAndSharingSlice({
         },
       );
 
-      const { settleStudioMarketplaceDeepLinkOutcome } = await import("../../assets/marketplace-deep-link-entitlement");
+      const { settleStudioMarketplaceDeepLinkOutcome } = await import("../../assets/marketplace-deep-link-operation");
       await settleStudioMarketplaceDeepLinkOutcome(outcome, {
         entryId: installEntryId,
         colorHex: installColorHex,

@@ -228,3 +228,70 @@ it("패키지 관리 조작이 화면에 바로 보이고 판매 안내·이동�
   expect(menu.getByRole("menuitem", { name: "포인트 지갑" }).getAttribute("href")).toBe("/asset-points");
   expect(mocks.delist).not.toHaveBeenCalled();
 });
+
+it("공개 중인 릴리스 이력에서만 제작 원본 연결(Studio 업데이트) 액션을 표시하고 비공개·관리자 숨김에서는 숨긴다", async () => {
+  const base = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
+  const listed: CreatorMarketplaceOwnedRelease = {
+    resource: { ...base, id: "res-pub", packageId: "pkg/pub", name: "공개 소재", isOwner: true },
+    releaseOrdinal: 1,
+    hidden: false,
+    delistedAt: null,
+    packageModeration: { state: "active", revision: 0, hiddenAt: null },
+  };
+  const delisted: CreatorMarketplaceOwnedRelease = {
+    resource: { ...base, id: "res-delist", packageId: "pkg/delist", name: "내린 소재", isOwner: true },
+    releaseOrdinal: 1,
+    hidden: false,
+    delistedAt: "2026-09-08T00:00:00.000Z",
+    packageModeration: { state: "active", revision: 0, hiddenAt: null },
+  };
+  const hiddenByAdmin: CreatorMarketplaceOwnedRelease = {
+    resource: { ...base, id: "res-hidden", packageId: "pkg/hidden", name: "숨김 소재", isOwner: true },
+    releaseOrdinal: 1,
+    hidden: true,
+    delistedAt: null,
+    packageModeration: { state: "hidden", revision: 1, hiddenAt: "2026-09-09T00:00:00.000Z" },
+  };
+  mocks.list.mockResolvedValue({
+    items: [listed, delisted, hiddenByAdmin],
+    limit: 20,
+    hasMore: false,
+    nextCursor: null,
+  });
+  mocks.history.mockImplementation(async ({ packageId }: { packageId: string }) => {
+    const matched = [listed, delisted, hiddenByAdmin].find((entry) => entry.resource.packageId === packageId);
+    return {
+      packageId,
+      items: matched ? [matched] : [],
+      limit: 10,
+      hasMore: false,
+      nextCursor: null,
+    };
+  });
+
+  render(view());
+  const historyButtons = await screen.findAllByRole("button", { name: "릴리스 이력" });
+  expect(historyButtons).toHaveLength(3);
+
+  // 1) 공개 중 릴리스: 제작 원본 연결 표시
+  fireEvent.click(historyButtons[0]!);
+  expect(await screen.findByTestId("marketplace-authoring-install-action")).toBeTruthy();
+
+  // 2) 내린 릴리스: 이력은 열리지만 제작 원본 연결은 숨김
+  fireEvent.click(historyButtons[1]!);
+  await waitFor(() => expect(mocks.history).toHaveBeenCalledWith(
+    { packageId: "pkg/delist", limit: 10 },
+    expect.any(AbortSignal),
+  ));
+  expect(await screen.findByText(/#1 · v/u)).toBeTruthy();
+  expect(screen.queryByTestId("marketplace-authoring-install-action")).toBeNull();
+
+  // 3) 관리자 숨김 릴리스: 이력은 열리지만 제작 원본 연결은 숨김
+  fireEvent.click(historyButtons[2]!);
+  await waitFor(() => expect(mocks.history).toHaveBeenCalledWith(
+    { packageId: "pkg/hidden", limit: 10 },
+    expect.any(AbortSignal),
+  ));
+  expect(await screen.findByText(/#1 · v/u)).toBeTruthy();
+  expect(screen.queryByTestId("marketplace-authoring-install-action")).toBeNull();
+});

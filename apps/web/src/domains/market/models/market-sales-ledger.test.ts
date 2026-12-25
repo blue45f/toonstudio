@@ -21,7 +21,9 @@ import {
 import {
   getMarketSaleRecords,
   getSalesBySeller,
+  hasBuyerPurchasedListing,
   purchaseSellerListing,
+  recordMarketSale,
   splitSalePoints,
   summarizeSellerSales,
 } from "./market-sales-ledger";
@@ -211,6 +213,30 @@ describe("purchaseSellerListing", () => {
       ok: false,
       reason: "not-on-sale",
     });
+    expect(getMarketSaleRecords()).toHaveLength(1);
+  });
+
+  it("공동구매 확정으로 판매 원장에 기록된 리스팅은 지갑 동기화 전 직접 purchaseSellerListing 호출에서도 이중 구매를 차단한다", () => {
+    const listing = createListing(100);
+    appState.userId = BUYER;
+    fund(150);
+    const balanceBefore = readAssetPointBalance(day(2));
+
+    // 다른 참여자가 목표 인원을 채워 확정된 공동구매 판매 기록만 원장에 존재하는 상태
+    recordMarketSale({
+      listing,
+      buyerId: BUYER,
+      grossPoints: listing.pointPrice,
+      spendEventId: "gb-spend-1",
+      source: "group-buy",
+      campaignId: "camp-1",
+      now: day(2),
+    });
+    expect(hasBuyerPurchasedListing(listing.id, BUYER)).toBe(true);
+
+    const directAttempt = purchaseSellerListing({ listing, buyerId: BUYER, now: day(2) });
+    expect(directAttempt).toEqual({ ok: false, reason: "already-owned" });
+    expect(readAssetPointBalance(day(2))).toBe(balanceBefore);
     expect(getMarketSaleRecords()).toHaveLength(1);
   });
 });

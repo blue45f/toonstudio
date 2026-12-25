@@ -7,6 +7,12 @@ import { StudioMarketplaceApplyProvider } from "../assets/StudioMarketplaceApply
 import { STUDIO_CREATOR_PACK_CATALOG } from "../workspace/creator-pack-catalog";
 import { CommunityRecordApplyAction } from "./CommunityRecordApplyAction";
 import { CommunityRecordCardView } from "./CommunityRecordCardView";
+import {
+  dispatchStudioMarketLibraryChanged,
+  evictCachedMarketResource,
+  STUDIO_COMMUNITY_PANEL_LIBRARY_EVENT_SOURCE,
+  STUDIO_MARKET_LIBRARY_EVENT,
+} from "./marketplace-constants";
 import { loadMarketplacePage } from "./marketplace-listing-loader";
 import {
   resolveCommunityRecordPricing,
@@ -321,5 +327,31 @@ describe("community marketplace enhancements", () => {
       expect.stringContaining("가득 차서"),
       true,
     );
+  });
+
+  it("evicts both authoritative and legacy cached market resource keys and dispatches MARKET_LIBRARY_EVENT", () => {
+    const id = "res-cache-sync-1";
+    localStorage.setItem(`toonstudio.resource.authority.v2:${id}`, JSON.stringify({ savedAt: "2026-12-25T00:00:00Z" }));
+    localStorage.setItem(`toonstudio.resource.v1:${id}`, JSON.stringify({ savedAt: "2026-12-25T00:00:00Z" }));
+
+    evictCachedMarketResource(id);
+    expect(localStorage.getItem(`toonstudio.resource.authority.v2:${id}`)).toBeNull();
+    expect(localStorage.getItem(`toonstudio.resource.v1:${id}`)).toBeNull();
+
+    const received: CustomEvent[] = [];
+    const listener = (event: Event) => {
+      if (event instanceof CustomEvent) received.push(event);
+    };
+    window.addEventListener(STUDIO_MARKET_LIBRARY_EVENT, listener);
+    try {
+      dispatchStudioMarketLibraryChanged("user-42");
+    } finally {
+      window.removeEventListener(STUDIO_MARKET_LIBRARY_EVENT, listener);
+    }
+    expect(received).toHaveLength(1);
+    expect(received[0]?.detail).toEqual({
+      userId: "user-42",
+      source: STUDIO_COMMUNITY_PANEL_LIBRARY_EVENT_SOURCE,
+    });
   });
 });

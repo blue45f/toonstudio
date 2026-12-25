@@ -823,4 +823,58 @@ describe("반응형 기본 보기와 명시적 선택", () => {
     expect(within(panel as HTMLElement).getByRole("button", { name: "목록 보기" })).toBeTruthy();
     expect(panel?.querySelector("[data-market-tools]")).toBeNull();
   });
+
+  it("다중 종류 family=3d 관련도순 정렬은 서버 순서를 유지하고, family 해제·표준 라이선스 통합·빈 결과 복구를 연동한다", () => {
+    const assetPage = marketPage({
+      items: [
+        { id: "asset-rank-1", name: "1순위 3D 에셋", updatedAt: "2026-01-01T00:00:00Z", createdAt: "2026-01-01T00:00:00Z", tags: [], entries: [], publisher: { id: "p1", name: "작가", avatar: null } } as never,
+        { id: "asset-rank-2", name: "2순위 3D 에셋", updatedAt: "2026-12-01T00:00:00Z", createdAt: "2026-12-01T00:00:00Z", tags: [], entries: [], publisher: { id: "p1", name: "작가", avatar: null } } as never,
+      ],
+    });
+    const presetPage = marketPage({
+      items: [
+        { id: "preset-rank-1", name: "1순위 3D 프리셋", updatedAt: "2025-06-01T00:00:00Z", createdAt: "2025-06-01T00:00:00Z", tags: [], entries: [], publisher: { id: "p1", name: "작가", avatar: null } } as never,
+      ],
+    });
+    const emptyPage = marketPage();
+    useResources.mockImplementation((query) => {
+      if (query?.kind === "3d-asset") return assetPage;
+      if (query?.kind === "3d-preset") return presetPage;
+      return emptyPage;
+    });
+
+    const { container } = render(
+      <MemoryRouter initialEntries={["/market/browse?q=학교&family=3d&license=toonspectrum-standard"]}>
+        <MarketBrowsePage />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+
+    const renderedIds = [...container.querySelectorAll("[data-testid^='resource-']")].map(
+      (el) => el.getAttribute("data-testid"),
+    );
+    // Server relevance order preserved (older rank-1 items stay ahead of newer rank-2 item!).
+    expect(renderedIds).toEqual([
+      "resource-asset-rank-1",
+      "resource-preset-rank-1",
+      "resource-asset-rank-2",
+    ]);
+
+    openFilters();
+    const licenseSelect = screen.getByRole<HTMLSelectElement>("combobox", { name: "라이선스 필터" });
+    expect(licenseSelect.value).toBe("toonstudio-standard");
+    expect(screen.getByText(/“3D” 분류\(3D 소재 · 3D 프리셋\)는 여러 종류를 함께 보여줘요/u)).toBeTruthy();
+
+    // Empty result under family=3d offers 1-click relax-family recovery chip.
+    cleanup();
+    useResources.mockReturnValue(marketPage({ items: [] }));
+    render(
+      <MemoryRouter initialEntries={["/market/browse?family=3d"]}>
+        <MarketBrowsePage />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "3D 분류 제한 해제" }));
+    expect(screen.getByLabelText("현재 검색 쿼리").textContent).toBe("");
+  });
 });

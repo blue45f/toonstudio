@@ -23,12 +23,15 @@ import {
   createGroupBuyCampaign,
   getGroupBuyCampaignById,
   groupBuyReservationResourceId,
+  isListingOwnedByBuyer,
   joinGroupBuyCampaign,
   settleExpiredGroupBuyCampaign,
+  syncSucceededGroupBuyOwnership,
 } from "./market-group-buy";
-import { getMarketSaleRecords } from "./market-sales-ledger";
+import { getMarketSaleRecords, purchaseSellerListing } from "./market-sales-ledger";
 import {
   createSellerListing,
+  removeSellerListings,
   updateSellerListingStatus,
 } from "./market-seller-listings";
 
@@ -381,5 +384,65 @@ describe("cancelGroupBuyCampaign", () => {
 
   it("예약 resourceId는 캠페인 전용이라 직접 구매 소유 판정과 섞이지 않는다", () => {
     expect(groupBuyReservationResourceId("camp-1")).toBe("group-buy:camp-1");
+  });
+
+  it("달성 확정된 공동구매 참여자는 리스팅 소유자로 판정되고 직접 재구매·중복 공동구매가 차단된다", () => {
+    const listing = createListing(100);
+    const campaign = openCampaign(listing.id, 2);
+
+    appState.userId = BUYER_A;
+    fund(300, -5);
+    expect(joinGroupBuyCampaign({ campaignId: campaign.id, buyerId: BUYER_A, buyerName: "구매자 A", now: at(1) }).ok).toBe(true);
+
+    appState.userId = BUYER_B;
+    fund(300, -5);
+    const confirmed = joinGroupBuyCampaign({ campaignId: campaign.id, buyerId: BUYER_B, buyerName: "구매자 B", now: at(1, 13) });
+    expect(confirmed.ok).toBe(true);
+
+    // 두 참여자 모두 소유자로 판정되며, 확정 세션(BUYER_B)은 즉시 직접 재구매가 차단된다.
+    expect(isListingOwnedByBuyer(listing.id, BUYER_A)).toBe(true);
+    expect(isListingOwnedByBuyer(listing.id, BUYER_B)).toBe(true);
+    expect(isListingOwnedByBuyer(listing.id, "buyer-c")).toBe(false);
+    expect(purchaseSellerListing({ listing, buyerId: BUYER_B, now: at(1, 14) })).toEqual({
+      ok: false,
+      reason: "already-owned",
+    });
+
+    // 먼저 참여한 BUYER_A도 소유권 동기화 후 직접 재구매 및 새 공동구매 재참여가 차단된다.
+    appState.userId = BUYER_A;
+    expect(syncSucceededGroupBuyOwnership(BUYER_A, at(1, 15))).toBe(1);
+    expect(purchaseSellerListing({ listing, buyerId: BUYER_A, now: at(1, 16) })).toEqual({
+      ok: false,
+      reason: "already-owned",
+    });
+
+    const secondCampaign = openCampaign(listing.id, 2, 5);
+    expect(
+      joinGroupBuyCampaign({ campaignId: secondCampaign.id, buyerId: BUYER_A, buyerName: "구매자 A", now: at(1, 17) }),
+    ).toEqual({ ok: false, reason: "already-owned" });
+  });
+
+  it("리스팅을 삭제하거나 판매 중단하면 진행 중(open) 공동구매가 자동 취소되고 예약 포인트가 환불된다", () => {
+    const listingA = createListing(100);
+    const campA = openCampaign(listingA.id, 3, 5);
+    const listingB = createListing(100);
+    const campB = openCampaign(listingB.id, 3, 5);
+
+    appState.userId = BUYER_A;
+    fund(300, -5);
+    const balanceBefore = readAssetPointBalance(at(1));
+    expect(joinGroupBuyCampaign({ campaignId: campA.id, buyerId: BUYER_A, buyerName: "구매자 A", now: at(1) }).ok).toBe(true);
+    expect(joinGroupBuyCampaign({ campaignId: campB.id, buyerId: BUYER_A, buyerName: "구매자 A", now: at(1, 13) }).ok).toBe(true);
+    expect(readAssetPointBalance(at(1, 13))).toBe(balanceBefore - 200);
+
+    // 1) removeSellerListings로 삭제 시 open 공동구매 자동 취소 + 현재 세션 참여자 즉시 환불
+    expect(removeSellerListings(SELLER, [listingA.id], at(1, 14))).toBe(1);
+    expect(getGroupBuyCampaignById(campA.id)?.status).toBe("cancelled");
+    expect(readAssetPointBalance(at(1, 14))).toBe(balanceBefore - 100);
+
+    // 2) updateSellerListingStatus("suspended") 시 open 공동구매 자동 취소 + 환불
+    updateSellerListingStatus(listingB.id, "suspended", at(1, 15));
+    expect(getGroupBuyCampaignById(campB.id)?.status).toBe("cancelled");
+    expect(readAssetPointBalance(at(1, 15))).toBe(balanceBefore);
   });
 });

@@ -72,6 +72,15 @@ export function collectStudioPublishPackageCreditsText(
         const line = formatStudioCommunityAssetCredit(element.communityAssetCredit);
         if (line) credits.set(`community:${element.communityAssetCredit.assetId}`, line);
       }
+      if (element.bg3dScene && Array.isArray(element.bg3dScene.attachments)) {
+        for (const attachment of element.bg3dScene.attachments) {
+          const attribution = attachment.rights?.attribution?.trim();
+          if (!attribution) continue;
+          const license = attachment.rights?.licenseName?.trim();
+          const line = license ? `${attribution} · ${license}` : attribution;
+          credits.set(`bg3d:${attachment.id || attribution}`, line);
+        }
+      }
     }
   }
   return [...credits.values()].join("\n");

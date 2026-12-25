@@ -32,7 +32,7 @@ import { MarketBrowseGuideSection } from "../components/MarketBrowseGuideSection
 import { useMarketResources, type MarketResourceQuery, type MarketResourcesPage } from "../hooks/use-market-resources";
 import { copyWithNotice } from "../models/market-copy-notice";
 import { marketBrowseJsonLd } from "../models/market-jsonld";
-import { MARKET_LICENSE_GUIDE, marketKindMeta } from "../models/market-kind";
+import { MARKET_LICENSE_GUIDE, canonicalMarketLicense, marketKindMeta } from "../models/market-kind";
 import {
   MARKET_RESOURCE_FAMILY_BY_ID, marketResourceFamilyForKind,
   type MarketResourceFamily, type MarketResourceFamilyId,
@@ -99,8 +99,22 @@ function MarketBrowseSecondaryKindLoader({ queryKey, query, actionsRef, onSnapsh
   return null;
 }
 
+function mergeFamilyStreams(primary: readonly CreatorMarketplaceResourceRecord[], secondary: readonly CreatorMarketplaceResourceRecord[], sort: MarketResourceQuery["sort"]): CreatorMarketplaceResourceRecord[] {
+  const seen = new Set<string>();
+  const merged: CreatorMarketplaceResourceRecord[] = [];
+  if (sort === "relevance") {
+    for (let i = 0, len = Math.max(primary.length, secondary.length); i < len; i += 1) {
+      for (const item of [primary[i], secondary[i]]) if (item && !seen.has(item.id)) { seen.add(item.id); merged.push(item); }
+    }
+    return merged;
+  }
+  for (const item of [...primary, ...secondary]) if (!seen.has(item.id)) { seen.add(item.id); merged.push(item); }
+  return merged.length > 0 ? sortMergedItems(merged, sort) : merged;
+}
+
 function sortMergedItems(items: readonly CreatorMarketplaceResourceRecord[], sort: MarketResourceQuery["sort"]): CreatorMarketplaceResourceRecord[] {
   const copy = [...items];
+  if (sort === "relevance") return copy;
   if (sort === "nameAsc") return copy.sort((a, b) => a.name.localeCompare(b.name, "ko"));
   if (sort === "nameDesc") return copy.sort((a, b) => b.name.localeCompare(a.name, "ko"));
   if (sort === "priceAsc") return copy.sort((a, b) => (a.catalog?.priceKrw ?? 0) - (b.catalog?.priceKrw ?? 0));
@@ -213,16 +227,12 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
   const secondaryKey = secondaryQuery ? JSON.stringify(secondaryQuery) : "";
   const secondaryActionsRef = useRef<{ loadMore: () => void; reload: () => void } | null>(null);
   const [secondarySnap, setSecondarySnap] = useState<SecondarySnapshot | null>(null);
+  useEffect(() => { if (!secondaryQuery) setSecondarySnap(null); }, [secondaryQuery]);
   const activeSecondary = secondaryQuery && secondarySnap?.key === secondaryKey ? secondarySnap : null;
   const page = useMemo<MarketResourcesPage>(() => {
     if (!secondaryQuery) return primaryPage;
     if (!activeSecondary) return { ...primaryPage, loading: true };
-    const seen = new Set<string>();
-    const merged: CreatorMarketplaceResourceRecord[] = [];
-    for (const item of [...primaryPage.items, ...activeSecondary.items]) {
-      if (!seen.has(item.id)) { seen.add(item.id); merged.push(item); }
-    }
-    const items = merged.length > 0 ? sortMergedItems(merged, query.sort) : merged;
+    const items = mergeFamilyStreams(primaryPage.items, activeSecondary.items, query.sort);
     return {
       items,
       loading: primaryPage.loading || activeSecondary.loading,
@@ -355,21 +365,22 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
     downloadMarketBrowseCsv("market-browse-results.csv", csv);
   };
 
-  const recoveryActions = useMemo(
-    () => buildMarketEmptyRecoveryActions(parsedUrlQuery.values),
-    [parsedUrlQuery.values],
+  const recoveryActions = useMemo(() => {
+    const base = buildMarketEmptyRecoveryActions(parsedUrlQuery.values);
+    return selectedFamily
+      ? [...base, { id: "relax-family", labelKo: `${selectedFamily.label} 분류 제한 해제`, labelEn: `Remove ${selectedFamily.labelEn} family limit`, patch: { family: null } }].slice(0, 4)
+      : base;
+  }, [parsedUrlQuery.values, selectedFamily]);
+  const aiFilters = useMemo(
+    () => (selectedFamily && familyKinds.length === 1 && primaryFamilyKind ? { ...parsedUrlQuery.values, kind: primaryFamilyKind } : parsedUrlQuery.values),
+    [familyKinds.length, parsedUrlQuery.values, primaryFamilyKind, selectedFamily],
   );
+  const aiMultiKindFamilyScope = selectedFamily && familyKinds.length > 1
+    ? { label: t(selectedFamily.label, selectedFamily.labelEn), kindLabels: familyKinds.map((kind) => marketKindMeta(kind).label) }
+    : null;
 
-  const canLoadMoreMarket =
-    !hasInvalidQuery
-    && !page.loading
-    && !page.error
-    && page.hasMore;
-  const {
-    sentinelRef: marketSentinelRef,
-    isEnd: isMarketEnd,
-    triggerManualLoad: triggerMarketLoadMore,
-  } = useInfiniteScrollSentinel({
+  const canLoadMoreMarket = !hasInvalidQuery && !page.loading && !page.error && page.hasMore;
+  const { sentinelRef: marketSentinelRef, isEnd: isMarketEnd, triggerManualLoad: triggerMarketLoadMore } = useInfiniteScrollSentinel({
     hasMore: canLoadMoreMarket,
     isLoading: page.loadingMore,
     disabled: Boolean(page.loadMoreError) || Boolean(page.error) || hasInvalidQuery,
@@ -617,7 +628,7 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                     <span>{t("라이선스", "License")}</span>
                     <select
                       aria-label={t("라이선스 필터", "License filter")}
-                      value={activeLicense ?? ""}
+                      value={activeLicense ? canonicalMarketLicense(activeLicense) : ""}
                       onChange={(event) => patchParams({ license: event.target.value || null })}
                       className="h-12 min-h-12 rounded-[9px] border border-line bg-card pl-3 pr-9 py-2 text-base leading-snug text-fg sm:text-sm"
                     >
@@ -647,21 +658,15 @@ export function MarketBrowsePage({ embedded = false }: { readonly embedded?: boo
                   <details className="market-browse-extra-menu" data-market-advanced-filters="">
                     <summary>{t("상업 이용·호환 조건", "Commercial use & compatibility")} <ChevronDown size={16} aria-hidden="true" /></summary>
                     <div className="market-browse-menu-body">
-                      <MarketBrowseFacetBar
-                        query={parsedUrlQuery.values}
-                        hasActiveFilters={hasActiveFilters}
-                        displaySort={displaySort}
-                        acquiredCount={acquiredCount}
-                        onChangeDisplaySort={(mode) => patchParams({ displaySort: mode === "server" ? null : mode })}
-                        onPatchParams={patchParams}
-                        onApplyPresetSearch={applyPresetSearch}
-                      />
+                  <MarketBrowseFacetBar query={parsedUrlQuery.values} selectedFamily={selectedFamily} hasActiveFilters={hasActiveFilters} displaySort={displaySort} acquiredCount={acquiredCount}
+                    onChangeDisplaySort={(mode) => patchParams({ displaySort: mode === "server" ? null : mode })}
+                    onPatchParams={patchParams} onApplyPresetSearch={applyPresetSearch} />
                     </div>
                   </details>
                 </div>
 
                 <MarketSentenceSearch onApply={applySentenceFilters} />
-                <MarketAiRecommendations filters={parsedUrlQuery.values}
+                <MarketAiRecommendations filters={aiFilters} familyScope={aiMultiKindFamilyScope}
                   disabled={hasInvalidQuery || Boolean(query.hideAcquired || query.excludeTerms?.length)} />
               </section>
 

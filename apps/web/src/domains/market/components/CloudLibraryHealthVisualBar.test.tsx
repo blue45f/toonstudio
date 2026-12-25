@@ -85,4 +85,31 @@ describe("CloudLibraryHealthVisualBar", () => {
     expect(bar.textContent).toContain("Library sync health");
     expect(bar.textContent).not.toMatch(/[가-힣]/u);
   });
+
+  it("treats account-confirmed-current-head as up to date and never lets segment sum exceed items.length", () => {
+    const items = makeLibraryItems();
+    const upgradedCurrent = {
+      ...items[0]!,
+      addedFrom: {
+        ...items[0]!.addedFrom,
+        resourceVersion: "0.1.0",
+        releaseOrdinal: 1,
+        manifestHash: "old-hash",
+      },
+      updateState: "account-confirmed-current-head" as const,
+    };
+    const { rerender } = render(
+      <CloudLibraryHealthVisualBar items={[upgradedCurrent, items[1]!]} newerReleaseCount={0} view="active" />,
+    );
+    const bar = screen.getByTestId("cloud-library-health-visual-bar");
+    const counts = [...bar.querySelectorAll("ul li strong")].map((el) => Number(el.textContent));
+    expect(counts).toEqual([1, 0, 1]);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(2);
+
+    rerender(
+      <CloudLibraryHealthVisualBar items={[upgradedCurrent, items[1]!]} newerReleaseCount={5} view="active" />,
+    );
+    const cappedCounts = [...bar.querySelectorAll("ul li strong")].map((el) => Number(el.textContent));
+    expect(cappedCounts.reduce((a, b) => a + b, 0)).toBe(2);
+  });
 });

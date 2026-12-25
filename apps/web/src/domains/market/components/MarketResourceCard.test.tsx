@@ -297,4 +297,21 @@ describe("MarketResourceCard", () => {
     const badge = container.querySelector('[data-market-acquired-badge="true"]');
     expect(badge?.textContent).toBe("보관됨");
   });
+
+  it("그리드 카드의 사용권 표식은 12px(text-xs) 단일 행 필과 인라인 스타일 없는 44px 링크 클래스를 사용하고 보이는 라이선스 텍스트를 접근성 이름에 포함한다", async () => {
+    const record = { ...await resourceRecord(), license: "toonstudio-standard" as const };
+    const { container } = render(<MemoryRouter><MarketResourceCard record={record} /></MemoryRouter>);
+    const termsLink = screen.getByRole("link", {
+      name: `${record.name} ToonStudio 표준 사용권 이용 조건`,
+    });
+    expect(termsLink.className).toContain("market-card__mark--terms");
+    expect(termsLink.getAttribute("style")).toBeNull();
+    const pill = container.querySelector(".market-card__terms-pill");
+    expect(pill?.className).toContain("text-xs");
+    expect(pill?.className).not.toContain("text-[11px]");
+    const visibleLicense = container.querySelector(".market-card__license-label")?.textContent ?? "";
+    expect(visibleLicense).toBe("ToonStudio 표준 사용권");
+    // WCAG 2.1 Level A SC 2.5.3 (Label in Name): 보이는 텍스트가 aria-label에 그대로 포함되어야 한다.
+    expect(termsLink.getAttribute("aria-label")).toContain(visibleLicense);
+  });
 });

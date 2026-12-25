@@ -3,8 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   MARKET_KINDS,
   MARKET_LICENSES,
+  MARKET_LICENSE_GUIDE,
+  canonicalMarketLicense,
   formatMarketByteSize,
   formatMarketDate,
+  isStandardMarketLicense,
   marketKindMeta,
   marketLicenseMeta,
 } from "./market-kind";
@@ -57,6 +60,17 @@ describe("market license metadata", () => {
       }
     }
     expect(marketLicenseMeta("cc0-1.0").label).toContain("CC0");
+    expect(MARKET_LICENSE_GUIDE.map((meta) => meta.license)).toEqual([
+      "toonstudio-standard",
+      "cc0-1.0",
+      "cc-by-4.0",
+      "cc-by-nc-4.0",
+    ]);
+    expect(isStandardMarketLicense("toonstudio-standard")).toBe(true);
+    expect(isStandardMarketLicense("toonspectrum-standard")).toBe(true);
+    expect(isStandardMarketLicense("cc0-1.0")).toBe(false);
+    expect(canonicalMarketLicense("toonspectrum-standard")).toBe("toonstudio-standard");
+    expect(canonicalMarketLicense("cc0-1.0")).toBe("cc0-1.0");
   });
 });
 

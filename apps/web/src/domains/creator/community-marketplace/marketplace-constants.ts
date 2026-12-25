@@ -24,6 +24,35 @@ import type { StudioMarketplaceImageAsset } from "../assets/marketplace-assets";
 import type { StudioCommunityShareCandidateKind } from "../workspace/community-marketplace";
 import type { StudioCommunityMarketplaceView } from "../workspace/community-marketplace-view";
 
+export const STUDIO_MARKET_LIBRARY_EVENT = "toonspectrum:market:library-changed" as const;
+export const STUDIO_COMMUNITY_PANEL_LIBRARY_EVENT_SOURCE = "studio-community-panel" as const;
+
+const MARKET_RESOURCE_CACHE_PREFIXES = [
+  "toonstudio.resource.authority.v2:",
+  "toonstudio.resource.v1:",
+] as const;
+
+export function evictCachedMarketResource(id: string): void {
+  if (typeof localStorage === "undefined") return;
+  for (const prefix of MARKET_RESOURCE_CACHE_PREFIXES) {
+    try {
+      localStorage.removeItem(`${prefix}${id}`);
+    } catch {
+      // Ignore storage access errors in restricted environments.
+    }
+  }
+}
+
+export function dispatchStudioMarketLibraryChanged(userId: string | null): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(new CustomEvent(STUDIO_MARKET_LIBRARY_EVENT, {
+    detail: {
+      ...(userId ? { userId } : {}),
+      source: STUDIO_COMMUNITY_PANEL_LIBRARY_EVENT_SOURCE,
+    },
+  }));
+}
+
 export function marketplaceImageAssetName(asset: StudioMarketplaceImageAsset): string {
   if ("name" in asset && typeof asset.name === "string") return asset.name;
   if ("title" in asset && typeof asset.title === "string") return asset.title;

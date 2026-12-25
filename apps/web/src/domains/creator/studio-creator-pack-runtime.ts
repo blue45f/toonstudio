@@ -272,18 +272,24 @@ function contractIssues(
 function validateBrushDefinition(definition: Record<string, unknown>): string[] {
   if (!exactKeys(definition, ["snapshot"])) return ["브러시 definition 필드가 올바르지 않아요."];
   const snapshot = record(definition.snapshot);
-  if (
-    !snapshot
-    || !exactKeys(snapshot, REQUIRED_SNAPSHOT_KEYS, SNAPSHOT_KEYS)
-  ) {
+  if (!snapshot || !exactKeys(snapshot, REQUIRED_SNAPSHOT_KEYS, SNAPSHOT_KEYS)) {
     return ["브러시 snapshot 필드가 빠졌거나 알 수 없는 필드가 있어요."];
   }
   const normalized = sanitizeBrushSnapshot(snapshot);
-  if (
-    normalized.adjustedFields.length > 0
-    || canonicalizeCreatorMarketplaceJson(snapshot)
-      !== canonicalizeCreatorMarketplaceJson(normalized.snapshot)
-  ) {
+  const rawDynamics = record(snapshot.brushDynamics);
+  const comparable = {
+    ...snapshot,
+    ...(!("enginePrograms" in snapshot) && normalized.snapshot.enginePrograms === null ? { enginePrograms: null } : {}),
+    ...(rawDynamics ? {
+      brushDynamics: {
+        ...rawDynamics,
+        ...(rawDynamics.colorDynamics === undefined ? { colorDynamics: normalized.snapshot.brushDynamics.colorDynamics } : {}),
+        ...(rawDynamics.grain === undefined ? { grain: normalized.snapshot.brushDynamics.grain } : {}),
+        ...(rawDynamics.tipLayers === undefined ? { tipLayers: normalized.snapshot.brushDynamics.tipLayers } : {}),
+      },
+    } : {}),
+  };
+  if (normalized.adjustedFields.length > 0 || canonicalizeCreatorMarketplaceJson(comparable) !== canonicalizeCreatorMarketplaceJson(normalized.snapshot)) {
     return ["브러시 값이 Studio 런타임 범위를 벗어났어요."];
   }
   return [];

@@ -14,6 +14,7 @@ mod publish_and_moderation;
 mod recommendations;
 mod resource_history;
 mod resources_catalog;
+mod review_attachment_storage;
 mod review_attachments;
 mod review_curation;
 mod semver_and_canon;
@@ -58,14 +59,15 @@ use types::{
     is_hex64_lower, service_unavailable_code, too_many_requests_code, CachedRecommendationRecord,
     LibraryItemRecord, MarketCommentRecord, MarketReviewRecord, PackageModerationDecisionRecord,
     PackageModerationRecord, ResourceReleaseRecord, ResourceReportRecord,
-    ReviewAttachmentMetaRecord, ReviewCurationAuditRecord, ReviewCurationRecord,
-    ATTACHMENT_UPLOAD_CONCURRENCY, MARKET_ATTACHMENT_PER_USER_DRAFT_MAX_BYTES,
-    MARKET_ATTACHMENT_RUNTIME_MAX_BYTES, SOCIAL_COMMENT_PREFIX, SOCIAL_REVIEW_PREFIX,
-    SOCIAL_THREAD_PREFIX,
+    ReviewAttachmentMetaRecord, ReviewAttachmentStorageRef, ReviewCurationAuditRecord,
+    ReviewCurationRecord, ATTACHMENT_UPLOAD_CONCURRENCY,
+    MARKET_ATTACHMENT_PER_USER_DRAFT_MAX_BYTES, MARKET_ATTACHMENT_RUNTIME_MAX_BYTES,
+    SOCIAL_COMMENT_PREFIX, SOCIAL_REVIEW_PREFIX, SOCIAL_THREAD_PREFIX,
 };
 
 pub(crate) use commerce_and_projection::{
-    resolve_marketplace_checkout_target, MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
+    resolve_marketplace_checkout_target, resolve_marketplace_order_metadata,
+    MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
 };
 pub(crate) use types::DEFAULT_PAID_MARKET_PRICE_KRW as DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE;
 pub use types::{
@@ -168,6 +170,9 @@ impl Ledger for CreatorMarketplaceLedger {
                     a.state.as_str(),
                     "reserved" | "uploading" | "ready" | "deleting" | "deleted"
                 )
+                && a.storage_ref
+                    .as_ref()
+                    .is_none_or(ReviewAttachmentStorageRef::valid)
         });
         resources_ok
             && moderation_ok
@@ -233,6 +238,7 @@ pub struct CreatorMarketplaceAttachmentRuntime {
     bytes_store: Mutex<AttachmentBytesState>,
     active_uploads: Mutex<usize>,
     enabled_override: Mutex<Option<bool>>,
+    local_dir_override: Mutex<Option<std::path::PathBuf>>,
 }
 
 pub(crate) struct UploadSlotGuard<'a> {
@@ -267,6 +273,20 @@ impl CreatorMarketplaceAttachmentRuntime {
     pub(crate) fn set_enabled_override(&self, value: Option<bool>) {
         if let Ok(mut ov) = self.enabled_override.lock() {
             *ov = value;
+        }
+    }
+
+    pub(crate) fn local_dir_override(&self) -> Option<std::path::PathBuf> {
+        self.local_dir_override
+            .lock()
+            .ok()
+            .and_then(|ov| ov.clone())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_local_dir_override(&self, dir: Option<std::path::PathBuf>) {
+        if let Ok(mut ov) = self.local_dir_override.lock() {
+            *ov = dir;
         }
     }
 

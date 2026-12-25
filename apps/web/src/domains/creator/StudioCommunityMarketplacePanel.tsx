@@ -10,6 +10,7 @@ import {
   type ReactElement,
 } from "react";
 
+import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { CreatorMarketplaceReportAction } from "@/domains/market/public/creator-marketplace-report-action";
 import { deleteCreatorMarketplaceResource, getCreatorMarketplaceResource, listCreatorMarketplaceCloudLibrary, listCreatorMarketplaceOwnedHeads, listCreatorMarketplaceResources, publishCreatorMarketplaceResource, setCreatorMarketplaceCloudLibraryArchived } from "@/platform/creator-marketplace-client";
@@ -45,7 +46,7 @@ import { StudioCloudLibraryUnavailableCard } from "./community-marketplace/Cloud
 import { CommunityRecordApplyAction } from "./community-marketplace/CommunityRecordApplyAction";
 import { CommunityRecordCardView } from "./community-marketplace/CommunityRecordCardView";
 import { resolveCommunityRecordPricing, useStudioCommerceConfig, verifyCommunityRecordActionQuote, type StudioCommerceConfig } from "./community-marketplace/paid-resource-gate";
-import { errorText, FOCUS, hasExactCreatorMarketplacePublicEvidence, localizeText, marketplaceImageAssetName, nextMarketplaceTabView, tText, type StudioCloudLibraryEntry } from "./community-marketplace/marketplace-constants";
+import { dispatchStudioMarketLibraryChanged, errorText, evictCachedMarketResource, FOCUS, hasExactCreatorMarketplacePublicEvidence, localizeText, marketplaceImageAssetName, nextMarketplaceTabView, tText, type StudioCloudLibraryEntry } from "./community-marketplace/marketplace-constants";
 import { useMarketplaceBrowseController } from "./community-marketplace/marketplace-listing-loader";
 import { MarketplacePanelBrowseView } from "./community-marketplace/MarketplacePanelBrowseView";
 import { runAssetInsertAction, runCloudConfirmationRetry, runInstallPackAction, useRecordFocusRestoreEffects } from "./community-marketplace/record-install-controller";
@@ -676,6 +677,7 @@ export function StudioCommunityMarketplacePanel({
     setStatus(null);
     try {
       await deleteCreatorMarketplaceResource(record.id);
+      evictCachedMarketResource(record.id);
       setOwnedReleaseById((current) => ({ ...current, [record.id]: { ...release, delistedAt: new Date().toISOString() } }));
       setStatus({ message: frozenStatus2Text("studio.frozenStatus2.community.delisted", { name: record.name }, "\"{name}\"을(를) 마켓 목록에서 내렸어요. 카드와 비공개 릴리스 이력은 내 공유 목록에 유지돼요."), error: false });
       return true;
@@ -707,7 +709,10 @@ export function StudioCommunityMarketplacePanel({
       if (receipt.changed && libraryFocusRestoreRef.current) {
         libraryFocusRestoreRef.current = { ...libraryFocusRestoreRef.current, itemId: item.id, target: receipt.membership };
       }
-      if (receipt.changed) setReloadToken((value) => value + 1);
+      if (receipt.changed) {
+        dispatchStudioMarketLibraryChanged(getAuthUserId());
+        setReloadToken((value) => value + 1);
+      }
     } catch (caught: unknown) {
       if (controller.signal.aborted) return;
       setStatus({ message: errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.membershipChangeFailed", "계정 라이브러리 보관 상태를 변경하지 못했어요.")), error: true });
@@ -720,6 +725,7 @@ export function StudioCommunityMarketplacePanel({
   }
 
   function applyRelistReceipt(release: CreatorMarketplaceOwnedRelease, receipt: CreatorMarketplaceResourceRelistReceipt): void {
+    evictCachedMarketResource(release.resource.id);
     setOwnedReleaseById((current) => ({ ...current, [release.resource.id]: { ...release, delistedAt: receipt.delistedAt } }));
     setStatus({ message: receipt.changed ? frozenStatus2Text("studio.frozenStatus2.community.relisted", { name: release.resource.name }, "\"{name}\"을(를) 다시 공개했어요.") : frozenStatus2Text("studio.frozenStatus2.community.alreadyPublic", { name: release.resource.name }, "\"{name}\"은(는) 이미 공개 중이에요."), error: false });
   }

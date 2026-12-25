@@ -1,5 +1,6 @@
 import { panelImportRightsAssetId, parsePanelImportRights } from "../panel-detect/panel-import-rights";
 import { requireStudioBundleSourceCredit, studioBundleCreditMatchesSource } from "../catalog/studio-bundle-source-credit";
+import { resolveVerifiedBg3dCc0Rights } from "../contracts/studio-bg3d-lt-layer-element";
 
 import type { StudioAssetRightsUsageInput } from "./asset-rights-manifest";
 import type { El } from "../studio-element-model";
@@ -32,6 +33,7 @@ function imageUsage(
     return {
       ...placement,
       assetId: community.assetId,
+      ...(community.assetVersion ? { assetVersion: community.assetVersion } : {}),
       source: { kind: "community", id: community.assetId },
       licenseId: community.licenseId,
       licenseLabel: community.licenseLabel,
@@ -40,7 +42,7 @@ function imageUsage(
       attributionText: community.attributionText || community.authorName,
       commercialUse: community.commercialUse,
       aiTraining: "unknown",
-      redistribution: "prohibited",
+      redistribution: community.licenseId === "toonspectrum-standard" ? "prohibited" : "allowed",
       expiresAt: null,
       scope: ["current-work", "commercial-publication"],
     };
@@ -93,6 +95,27 @@ function imageUsage(
     };
   }
   if (element.bg3dScene || element.vrmScene) {
+    const verifiedCc0 = resolveVerifiedBg3dCc0Rights(element.bg3dScene, {
+      hasVrmScene: Boolean(element.vrmScene),
+    });
+    if (verifiedCc0) {
+      return {
+        ...placement,
+        assetId: `3d:${element.id}`,
+        assetVersion: verifiedCc0.assetVersion,
+        source: { kind: "3d-library", id: element.id },
+        licenseId: "cc0-1.0",
+        licenseLabel: verifiedCc0.licenseLabel,
+        licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+        attributionRequired: false,
+        ...(verifiedCc0.attributionText ? { attributionText: verifiedCc0.attributionText } : {}),
+        commercialUse: "allowed",
+        aiTraining: "not-applicable",
+        redistribution: "allowed",
+        expiresAt: null,
+        scope: ["current-work", "commercial-publication"],
+      };
+    }
     return {
       ...placement,
       assetId: `3d:${element.id}`,

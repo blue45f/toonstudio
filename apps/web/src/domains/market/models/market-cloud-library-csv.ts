@@ -5,6 +5,7 @@ import { escapeCsvCell } from "@/shared/lib/csv";
 
 export function hasNewerCatalogRelease(item: CreatorMarketplaceCloudLibraryItem): boolean {
   if (item.catalog.state !== "available") return false;
+  if (item.updateState === "account-confirmed-current-head") return false;
   const head = item.catalog.head;
   return (
     head.releaseOrdinal > item.addedFrom.releaseOrdinal
