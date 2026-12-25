@@ -40,12 +40,16 @@ vi.mock("@/platform/creator-client", () => ({
   getSeries: vi.fn(),
 }));
 
-vi.mock("./publish-handoff", () => ({
-  loadStudioPublishHandoffAsUploadPages: (...args: unknown[]) => mockLoadHandoff(...args),
-  acquireStudioPublishHandoffRepository: () => ({
-    remove: (...args: unknown[]) => mockRemoveHandoff(...args),
-  }),
-}));
+vi.mock("./publish-handoff", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./publish-handoff")>();
+  return {
+    ...actual,
+    loadStudioPublishHandoffAsUploadPages: (...args: unknown[]) => mockLoadHandoff(...args),
+    acquireStudioPublishHandoffRepository: () => ({
+      remove: (...args: unknown[]) => mockRemoveHandoff(...args),
+    }),
+  };
+});
 
 vi.mock("../workspace/shared-document-client", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../workspace/shared-document-client")>();
@@ -129,7 +133,7 @@ function prepareExistingHandoff() {
   });
   mockLoadHandoff.mockResolvedValueOnce({
     title: "기존 서버 원고 갱신본",
-    sourceWorkId: "work-existing-1",
+    sourceWorkId: "work-existing-1", draftChoice: "include",
     pages: [{ src: DUMMY_PIXEL_DATA_URL, width: 800, height: 1200, name: "new-handoff.png" }],
   });
   mockGetSharedDocumentMeta.mockResolvedValueOnce(sharedMeta);
@@ -231,7 +235,7 @@ describe("StudioPublishingCommandCenter handoff lifecycle & persistence alignmen
   it("비로그인 로컬 인계본 수령 → 게스트 편집 보존 → 로그인 승계 → 기존 작품 초안 저장 시 ?handoff 정리 및 saved 전환을 보장한다", async () => {
     mockLoadHandoff.mockResolvedValueOnce({
       title: "편집기 인계 원고",
-      sourceWorkId: "studio-local-doc-1",
+      sourceWorkId: null,
       pages: [
         {
           src: DUMMY_PIXEL_DATA_URL,
@@ -330,6 +334,24 @@ describe("StudioPublishingCommandCenter handoff lifecycle & persistence alignmen
     expect(mockLoadHandoff).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    { sourceWorkId: "different-work", draftChoice: "include" },
+    { sourceWorkId: "work-existing-1", draftChoice: undefined },
+  ])("다른 작품 또는 초안 선택 누락 인계는 실제 검증기가 차단한다 ($sourceWorkId / $draftChoice)", async (selection) => {
+    prepareExistingHandoff();
+    mockLoadHandoff.mockReset().mockResolvedValueOnce({
+      title: "다른 원고", ...selection,
+      pages: [{ src: DUMMY_PIXEL_DATA_URL, width: 800, height: 1200, name: "wrong.png" }],
+    });
+    renderExistingHandoff();
+    await waitFor(() => expect(screen.getByTestId("studio-publish-persistence-summary").getAttribute("data-persistence-status")).toBe("load-failed"));
+    expect(screen.getByRole("alert").textContent).toContain("초안 포함 여부");
+    expect(screen.queryByTestId("studio-publish-handoff-local-badge")).toBeNull();
+    expect(mockUpdateSharedDocument).not.toHaveBeenCalled();
+    expect(mockRemoveHandoff).not.toHaveBeenCalled();
+    expect(screen.getByTestId("router-search").textContent).toBe("?id=work-existing-1&handoff=valid-handoff-2");
+  });
+
   it.each([false, true])("기존 작품 초안 저장 성공 시 ?handoff를 제거하고 저장 버전을 유지한다 (로컬 정리 실패: %s)", async (cleanupFails) => {
     prepareExistingHandoff();
     if (cleanupFails) mockRemoveHandoff.mockRejectedValueOnce(new Error("로컬 저장소 정리 실패"));
@@ -388,7 +410,7 @@ describe("StudioPublishingCommandCenter handoff lifecycle & persistence alignmen
     mockRemoveHandoff.mockReturnValueOnce(pendingCleanup.promise);
     mockLoadHandoff.mockResolvedValueOnce({
       title: "새로 받은 미저장 원고",
-      sourceWorkId: "work-existing-1",
+      sourceWorkId: "work-existing-1", draftChoice: "include",
       pages: [{ src: DUMMY_PIXEL_DATA_URL, width: 800, height: 1200, name: "next-handoff.png" }],
     });
     const nextSearch = "?id=work-existing-1&handoff=next-handoff&panel=content";
@@ -440,7 +462,7 @@ describe("StudioPublishingCommandCenter handoff lifecycle & persistence alignmen
     mockUpdateSharedDocument.mockReset().mockReturnValueOnce(pendingSave.promise);
     mockLoadHandoff.mockResolvedValueOnce({
       title: "새로 받은 미저장 원고",
-      sourceWorkId: "work-existing-1",
+      sourceWorkId: "work-existing-1", draftChoice: "include",
       pages: [{ src: DUMMY_PIXEL_DATA_URL, width: 800, height: 1200, name: "next-handoff.png" }],
     });
     const nextSearch = "?id=work-existing-1&handoff=next-handoff&panel=content";
@@ -493,7 +515,7 @@ describe("StudioPublishingCommandCenter handoff lifecycle & persistence alignmen
     mockUpdateSharedDocument.mockReset().mockReturnValueOnce(pendingSave.promise);
     mockLoadHandoff.mockResolvedValueOnce({
       title: "새로 받은 미저장 원고",
-      sourceWorkId: "work-existing-1",
+      sourceWorkId: "work-existing-1", draftChoice: "include",
       pages: [{ src: DUMMY_PIXEL_DATA_URL, width: 800, height: 1200, name: "next-handoff.png" }],
     });
     const nextSearch = "?id=work-existing-1&handoff=next-handoff&panel=content";
