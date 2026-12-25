@@ -24,6 +24,13 @@ import {
 } from "./EngineeringStoryUi";
 import { useEngineeringLocale } from "./use-engineering-locale";
 
+import {
+  NOTEBOOKLM_ATLAS_SLIDES_4,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import {
@@ -170,6 +177,8 @@ export function EngineeringPlaybookPage() {
     },
   ];
 
+  const playbookHero = resolveAtelierUltraHeroLocale("eng-craft-playbook", locale === "en" ? "en" : "ko");
+
   return (
     <EngineeringPageFrame pageId="playbook" className="engineering-playbook" more={[csvItem(() => downloadEngineeringPlaybookCsv(visibleDossiers, locale))]}>
       <EngineeringPageIntro
@@ -194,6 +203,19 @@ export function EngineeringPlaybookPage() {
                 <EngineeringMetaChip>{formatI18nTemplate(String(bi("벤치마크군 {value0}", "{value0} benchmark groups")), { value0: benchmarkGroups.length })}</EngineeringMetaChip>
               </>
             )}
+          />
+        )}
+      />
+      <AtelierPageVisualHero
+        {...playbookHero}
+        testId="eng-playbook-visual-hero"
+        actions={(
+          <AtelierDockedMediaDeck
+            ko={locale !== "en"}
+            heroPreview={{ src: playbookHero.imageSrc, alt: playbookHero.imageAlt }}
+            overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[2]}
+            visualCard={NOTEBOOKLM_ATLAS_SLIDES_4[2]}
+            testIdPrefix="eng-playbook-media"
           />
         )}
       />

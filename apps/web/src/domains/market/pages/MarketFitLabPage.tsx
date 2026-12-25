@@ -41,6 +41,12 @@ import {
 } from "@/domains/creator/public/active-project-context";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { StatePicture } from "@/domains/auth/public/StatePicture";
+import {
+  ATELIER_ULTRA_PAGE_HEROES_24,
+  NOTEBOOKLM_ATLAS_COMICS_4,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -60,6 +66,7 @@ import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 
 const PAGE_SIZE = 20;
+const FIT_HERO = ATELIER_ULTRA_PAGE_HEROES_24["market-fit-workbench"];
 
 export type FitFilter = "all" | MarketProductionFitStatus;
 type FitRigPresetId =
@@ -319,6 +326,13 @@ export function MarketFitLabPage() {
               "Production fit is recalculated within the server's newest-first page. Pressing “load more” re-sorts the next server page by the same criteria.",
             )}
           </p>
+          <AtelierDockedMediaDeck
+            ko={isKo}
+            heroPreview={{ src: FIT_HERO.src, alt: isKo ? FIT_HERO.altKo : FIT_HERO.altEn }}
+            overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[0]}
+            visualCard={NOTEBOOKLM_ATLAS_COMICS_4[0]}
+            testIdPrefix="market-fit-media"
+          />
         </PageExtra>
         <SurfaceTelemetryAudioHud
           testId="market-fit-telemetry-hud"

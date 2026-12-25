@@ -35,6 +35,13 @@ import {
 } from "../models/market-owned-releases-csv";
 
 import { StatePicture } from "@/domains/auth/public/StatePicture";
+import {
+  NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ATLAS_INFOGRAPHICS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import {
@@ -99,6 +106,8 @@ function LoadingRows() {
 export function MarketOwnedResourcesPage() {
   const t = useBilingual("MarketOwnedResourcesPage");
   const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
+  const locale: "ko" | "en" = isKo ? "ko" : "en";
+  const ownedHero = resolveAtelierUltraHeroLocale("market-owned-shelf", locale);
   useDocumentTitle(t("내 배포 리소스 · 툰스튜디오 마켓", "My published assets · ToonStudio Assets"));
   useMetaDescription(t("서버에 게시한 확정 소재 릴리스의 공개 상태와 버전 이력을 관리하세요.", "Manage the listing status and version history of your immutable asset releases published to the server."));
 
@@ -402,6 +411,19 @@ export function MarketOwnedResourcesPage() {
           ...(validStorefrontId ? [{ label: t("내 스토어", "My storefront"), icon: Store, to: `/market/creator/${encodeURIComponent(validStorefrontId)}` }] : []),
           ...marketSellerMoreItems(t, "packages"),
         ]}
+      />
+      <AtelierPageVisualHero
+        {...ownedHero}
+        testId="market-owned-visual-hero"
+        actions={
+          <AtelierDockedMediaDeck
+            ko={isKo}
+            heroPreview={{ src: ownedHero.imageSrc, alt: ownedHero.imageAlt }}
+            audioGuide={NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4[0]}
+            visualCard={NOTEBOOKLM_ATLAS_INFOGRAPHICS_4[0]}
+            testIdPrefix="market-owned-media"
+          />
+        }
       />
 
       {!ready ? (

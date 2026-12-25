@@ -416,7 +416,71 @@
       "bytes": 1440713,
       "sha256": "e8e72a6c8106149f5c1a007e12c720086c691be7c20b337ae52ce2910ebf5183",
       "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-atlas-market-commerce",
+      "titleKo": "마켓 장바구니·클라우드 보관함·보유 소재·핏 랩·셀러 가이드",
+      "titleEn": "Market Cart, Cloud Library, Owned Assets, Fit Lab & Seller Guide",
+      "badgeKo": "마켓·보관",
+      "badgeEn": "Market Vault",
+      "cover": "/brand/notebooklm-studio-av/studio-atlas-market-commerce.webp",
+      "src": "/audio/notebooklm-guides/guide-atlas-market-commerce.mp3",
+      "captions": "/audio/notebooklm-guides/guide-atlas-market-commerce.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "552e20afd2cbfe9c8edec5789323ae8e3a5ef387b5f3df2b4ee39c44779bcfe2",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-atlas-brand-business",
+      "titleKo": "브랜드 필름·비즈니스 제휴·사업 계획·경쟁 비교·멤버십 가이드",
+      "titleEn": "Brand Film, Partnerships, Business Plan, Comparison & Membership Guide",
+      "badgeKo": "브랜드·정책",
+      "badgeEn": "Brand & Policy",
+      "cover": "/brand/notebooklm-studio-av/studio-atlas-brand-business.webp",
+      "src": "/audio/notebooklm-guides/guide-atlas-brand-business.mp3",
+      "captions": "/audio/notebooklm-guides/guide-atlas-brand-business.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "08071daef4ebe3f2b62a7a5f22b84111bdd6ca229c48053168b7b6d7f1c5610b",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-atlas-eng-benchmarks",
+      "titleKo": "시스템 아키텍처·모듈 아틀라스·용어 사전·플레이북·벤치마크 가이드",
+      "titleEn": "System Architecture, Module Atlas, Glossary, Playbook & Benchmarks Guide",
+      "badgeKo": "기술·성능",
+      "badgeEn": "Architecture",
+      "cover": "/brand/notebooklm-studio-av/studio-atlas-eng-benchmarks.webp",
+      "src": "/audio/notebooklm-guides/guide-atlas-eng-benchmarks.mp3",
+      "captions": "/audio/notebooklm-guides/guide-atlas-eng-benchmarks.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "5e7028bd8fd07d56cb37062cb0110d75305dfbb9294be27ce51057558053bb26",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-atlas-community-learn",
+      "titleKo": "스토리 도구·펜카페·작화 레시피·트레이스·연출·연재 캘린더 가이드",
+      "titleEn": "Story Tools, Pencafe, Craft Recipes, Trace, Direction & Calendar Guide",
+      "badgeKo": "실습·소통",
+      "badgeEn": "Craft & Cafe",
+      "cover": "/brand/notebooklm-studio-av/studio-atlas-community-learn.webp",
+      "src": "/audio/notebooklm-guides/guide-atlas-community-learn.mp3",
+      "captions": "/audio/notebooklm-guides/guide-atlas-community-learn.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "b962c54b7671ffa170b7cf3ab8d2bce6988ae0944ce4afa539dc1f823e9234b7",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
     }
   ],
-  "count": 27
+  "count": 31
 }

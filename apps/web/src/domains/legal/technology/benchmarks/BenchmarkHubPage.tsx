@@ -24,6 +24,14 @@ import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { BENCHMARK_SUITE_NAV, BenchmarkSwitch, TrademarkLine, copyPageAddress } from "@/domains/marketing/public/benchmark-navigation";
 import { UiUxDesignComparisonSection } from "@/domains/marketing/public/ui-ux-design-comparison";
 import { EcosystemBenchmarkVisualDeck } from "@/domains/showcase/public/ecosystem-benchmark-deck";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { useI18n } from "@/shared/lib/i18n";
@@ -99,6 +107,7 @@ export function BenchmarkHubPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [roleId, setRoleId] = useState<CreatorBenchmarkRoleId>(() => parseBenchmarkRoleParam(searchParams.get("role")));
   const role = CREATOR_BENCHMARK_ROLES.find((item) => item.id === roleId);
+  const benchHero = resolveAtelierUltraHeroLocale("eng-benchmark-lab", locale);
 
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
@@ -127,6 +136,20 @@ export function BenchmarkHubPage() {
           ]}
         />
         <BenchmarkHubIntro locale={locale} />
+        <AtelierPageVisualHero
+          {...benchHero}
+          testId="benchmark-hub-visual-hero"
+          actions={(
+            <AtelierDockedMediaDeck
+              ko={locale !== "en"}
+              heroPreview={{ src: benchHero.imageSrc, alt: benchHero.imageAlt }}
+              reel={FLOW_ATELIER_SHOWCASE_REELS_10[6]}
+              audioGuide={NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4[2]}
+              visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[5]}
+              testIdPrefix="benchmark-hub-media"
+            />
+          )}
+        />
 
         <BenchmarkHubRoleExplorer locale={locale} selectedRoleId={roleId} onSelectRole={selectRole} />
 
