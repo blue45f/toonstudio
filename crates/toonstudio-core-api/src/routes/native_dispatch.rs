@@ -11,8 +11,9 @@ use super::{
     personal_cloud, production_collaboration, promotion, research, settlement, shared_rate_limit,
     space_access,
     space_booking, space_decoration, strangler_proxy, studio_ai, studio_ai_extended,
-    studio_ecosystem, studio_music, studio_project_graph, studio_projects, studio_realtime_ticket, studio_strokes_tsh1, studio_team_trash,
-    studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
+    studio_ecosystem, studio_music, studio_project_graph, studio_project_graph_captures,
+    studio_projects, studio_realtime_ticket, studio_scenario_node, studio_strokes_tsh1,
+    studio_team_trash, studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_read_queries::PgAuthUser;
@@ -175,7 +176,9 @@ fn will_definitely_handle_natively_in_mixed_mode(
             || production_collaboration::matches_path(path)
             || req.normalized_lower_path.trim_end_matches('/') == "/api/kmas/merge-on-access"
             || studio_ai_extended::matches_standalone_path(path)
-            || studio_project_graph::matches_path(path);
+            || studio_scenario_node::matches_path(path)
+            || studio_project_graph::matches_path(path)
+            || studio_project_graph_captures::matches_path(path);
     }
     false
 }
@@ -519,6 +522,17 @@ fn route_native_request(
                 return Ok(Some(res));
             }
         }
+        if studio_project_graph_captures::matches_path(path) {
+            if let Some(res) = studio_project_graph_captures::handle(
+                state,
+                &state.studio_project_graph_captures,
+                req,
+                ctx,
+                peer,
+            )? {
+                return Ok(Some(res));
+            }
+        }
         if studio_project_graph::matches_path(path) {
             if let Some(res) =
                 studio_project_graph::handle(state, &state.studio_project_graph, req, ctx, peer)?
@@ -621,6 +635,13 @@ fn route_native_request(
         }
         if let Some(res) = catalog_kmas_book::handle_merge_on_access(req, ctx, state)? {
             return Ok(Some(res));
+        }
+        if studio_scenario_node::matches_path(path) {
+            if let Some(res) =
+                studio_scenario_node::handle(state, &state.studio_scenario_node, req, ctx)?
+            {
+                return Ok(Some(res));
+            }
         }
         if studio_ai_extended::matches_standalone_path(path) {
             if let Some(res) =

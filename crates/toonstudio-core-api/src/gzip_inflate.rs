@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! 순수 안전 Rust RFC 1952 (gzip) / RFC 1951 (DEFLATE) 압축 해제기.
 
 const LEN_BASE: [u16; 29] = [
@@ -245,6 +246,8 @@ fn dynamic_tables(
     ))
 }
 const MAX_DECOMPRESSED_BYTES: usize = 64 * 1024 * 1024;
+/// 최대 16 MP RGBA PNG 스캔라인(`4096×4096` / `1024×16384` + 필터 바이트)까지 허용하는 상한.
+pub const MAX_BOUNDED_DEFLATE_BYTES: usize = 64 * 1024 * 1024 + 16_384;
 
 pub fn inflate_gzip(input: &[u8]) -> Result<Vec<u8>, &'static str> {
     if input.len() < 18 || input[0] != 0x1f || input[1] != 0x8b || input[2] != 0x08 {
@@ -273,12 +276,27 @@ pub fn inflate_gzip(input: &[u8]) -> Result<Vec<u8>, &'static str> {
     if pos.checked_add(8).is_none_or(|end| end > input.len()) {
         return Err("truncated gzip stream");
     }
-    inflate_deflate(&input[pos..input.len() - 8])
+    inflate_deflate_with_limit(&input[pos..input.len() - 8], MAX_DECOMPRESSED_BYTES)
 }
 
-fn inflate_deflate(deflate_bytes: &[u8]) -> Result<Vec<u8>, &'static str> {
+/// 원시 RFC 1951 DEFLATE 스트림을 `max_bytes`(최대 `64 MiB + 16 KiB`) 상한 안에서 안전하게 해제한다.
+pub fn inflate_deflate_bounded(input: &[u8], max_bytes: usize) -> Result<Vec<u8>, &'static str> {
+    let limit = max_bytes.min(MAX_BOUNDED_DEFLATE_BYTES);
+    inflate_deflate_with_limit(input, limit)
+}
+
+fn inflate_deflate_with_limit(
+    deflate_bytes: &[u8],
+    max_bytes: usize,
+) -> Result<Vec<u8>, &'static str> {
     let mut reader = BitReader::new(deflate_bytes);
-    let mut out = Vec::with_capacity(deflate_bytes.len().saturating_mul(4).min(1024 * 1024));
+    let mut out = Vec::with_capacity(
+        deflate_bytes
+            .len()
+            .saturating_mul(4)
+            .min(1024 * 1024)
+            .min(max_bytes),
+    );
     loop {
         let bfinal = reader.read_bits(1)?;
         let btype = reader.read_bits(2)?;
@@ -293,9 +311,9 @@ fn inflate_deflate(deflate_bytes: &[u8]) -> Result<Vec<u8>, &'static str> {
                 if out
                     .len()
                     .checked_add(len as usize)
-                    .is_none_or(|n| n > MAX_DECOMPRESSED_BYTES)
+                    .is_none_or(|n| n > max_bytes)
                 {
-                    return Err("gzip output exceeds 64 MiB limit");
+                    return Err("deflate output exceeds bounded limit");
                 }
                 let raw = reader.read_aligned_bytes(len as usize)?;
                 out.extend_from_slice(raw);
@@ -306,7 +324,7 @@ fn inflate_deflate(deflate_bytes: &[u8]) -> Result<Vec<u8>, &'static str> {
                 } else {
                     dynamic_tables(&mut reader)?
                 };
-                decode_huffman_block(&mut reader, &lit, &dist, &mut out)?;
+                decode_huffman_block(&mut reader, &lit, &dist, &mut out, max_bytes)?;
             }
             _ => return Err("reserved deflate block type"),
         }
@@ -321,13 +339,14 @@ fn decode_huffman_block(
     lit_table: &HuffmanTable,
     dist_table: &HuffmanTable,
     out: &mut Vec<u8>,
+    max_bytes: usize,
 ) -> Result<(), &'static str> {
     loop {
         let sym = lit_table.decode(reader)?;
         match sym {
             0..=255 => {
-                if out.len() >= MAX_DECOMPRESSED_BYTES {
-                    return Err("gzip output exceeds 64 MiB limit");
+                if out.len() >= max_bytes {
+                    return Err("deflate output exceeds bounded limit");
                 }
                 out.push(sym as u8);
             }
@@ -344,12 +363,8 @@ fn decode_huffman_block(
                 if dist == 0 || dist > out.len() {
                     return Err("invalid back-reference distance");
                 }
-                if out
-                    .len()
-                    .checked_add(len)
-                    .is_none_or(|n| n > MAX_DECOMPRESSED_BYTES)
-                {
-                    return Err("gzip output exceeds 64 MiB limit");
+                if out.len().checked_add(len).is_none_or(|n| n > max_bytes) {
+                    return Err("deflate output exceeds bounded limit");
                 }
                 for _ in 0..len {
                     let b = out[out.len() - dist];
@@ -376,5 +391,11 @@ mod tests {
         ];
         let out = inflate_gzip(&gz).unwrap();
         assert_eq!(out, b"toonstudio-core-api-ok\n");
+        let deflate = &gz[10..gz.len() - 8];
+        assert_eq!(
+            inflate_deflate_bounded(deflate, 64).unwrap(),
+            b"toonstudio-core-api-ok\n"
+        );
+        assert!(inflate_deflate_bounded(deflate, 8).is_err());
     }
 }
