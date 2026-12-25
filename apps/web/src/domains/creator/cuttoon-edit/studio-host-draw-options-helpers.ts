@@ -6,6 +6,7 @@ import { normalizeStudioBrushDynamicsSettings } from "../brush/studio-brush-dyna
 import type {
   StudioBrushSnapshot,
   StudioBrushStampTuning,
+  StudioSavedBrush,
 } from "../brush/studio-brush-library";
 import type { StudioBrushSlot } from "../brush/studio-brush-slots";
 import type { StudioStabilizerMode } from "../brush/studio-stroke-stabilizer";
@@ -60,6 +61,8 @@ export function applyStudioSnapEnabledVisible(input: {
 export function applyStudioToolOperationSnapshot(input: {
   readonly snapshot: StudioBrushSnapshot;
   readonly selectCatalog: (catalogId: string) => void;
+  readonly savedBrushes?: readonly StudioSavedBrush[];
+  readonly selectSavedBrush?: (brush: StudioSavedBrush) => void;
   readonly setBrush: (id: string) => void;
   readonly setActiveCatalogBrush: (brush: StudioActiveCatalogBrush) => void;
   readonly setStrokeWidth: (value: number) => void;
@@ -85,7 +88,18 @@ export function applyStudioToolOperationSnapshot(input: {
   const catalogName = snapshot.sourcePresetName
     ?? BRUSH_PRESETS.find((preset) => preset.id === snapshot.brushId)?.name
     ?? snapshot.brushId;
-  input.selectCatalog(catalogId);
+  const matchedSaved = input.selectSavedBrush && input.savedBrushes
+    ? input.savedBrushes.find((saved) =>
+        saved.id === catalogId
+        || (Boolean(snapshot.sourcePresetId?.startsWith("creator-pack:"))
+          && saved.sourcePresetId === snapshot.sourcePresetId),
+      )
+    : undefined;
+  if (matchedSaved && input.selectSavedBrush) {
+    input.selectSavedBrush(matchedSaved);
+  } else {
+    input.selectCatalog(catalogId);
+  }
   input.setBrush(snapshot.brushId);
   input.setActiveCatalogBrush({
     id: catalogId,

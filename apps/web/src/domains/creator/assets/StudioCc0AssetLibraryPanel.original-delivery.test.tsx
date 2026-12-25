@@ -169,8 +169,11 @@ describe("CC0 original and optimized download controls", () => {
       await Promise.resolve();
     });
     expect(onPlaceModelIn3dScene).toHaveBeenCalledTimes(1);
-    expect(host.querySelector('[role="dialog"]')).not.toBeNull();
-    expect(host.querySelector('[role="alert"]')?.textContent).toContain("실패");
+    const activeDialog = host.querySelector('[role="dialog"]');
+    expect(activeDialog).not.toBeNull();
+    const modalStatus = activeDialog?.querySelector('[role="status"]');
+    expect(modalStatus?.getAttribute("aria-live")).toBe("assertive");
+    expect(modalStatus?.textContent).toContain("실패");
     expect(host.textContent).not.toContain("소재를 삽입했어요.");
 
     // Second click still uses count=1 because the failed attempt did not increment placed3dCount

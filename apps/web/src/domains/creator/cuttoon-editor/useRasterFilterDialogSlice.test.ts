@@ -2,20 +2,23 @@
 import { renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyInstalledStudioCreatorPackNow } from "../../assets/marketplace-deep-link-auto-apply";
-import type { StudioCreatorPackDefinition } from "../../workspace/creator-pack-catalog";
-import { createEditorForwardSlots } from "../host/editorForwardSlots";
-import { useRasterFilterDialogSlice, type RasterFilterDialogSliceDeps } from "./useRasterFilterDialogSlice";
+import { applyInstalledStudioCreatorPackNow } from "../assets/marketplace-deep-link-auto-apply";
+import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
+import { createEditorForwardSlots } from "./host/editorForwardSlots";
+import {
+  useRasterFilterDialogSlice,
+  type RasterFilterDialogSliceDeps,
+} from "./slices/useRasterFilterDialogSlice";
 
 const mockFilterGetById = vi.fn();
 
-vi.mock("../../filter/studio-filter-library-sqlite-repository", () => ({
+vi.mock("../filter/studio-filter-library-sqlite-repository", () => ({
   openProductFilterLibraryRepository: async () => ({
     repository: { getById: mockFilterGetById },
   }),
 }));
 
-vi.mock("../../studio-page-lazy-ui", () => ({
+vi.mock("../studio-page-lazy-ui", () => ({
   preloadStudioFilterDialog: vi.fn(),
 }));
 

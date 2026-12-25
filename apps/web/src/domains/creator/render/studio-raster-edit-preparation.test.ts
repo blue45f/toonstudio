@@ -23,6 +23,11 @@ import {
   STUDIO_EDITABLE_RASTER_SELECTION_TOOL_KINDS,
   summarizeStudioRasterPreparationSources,
 } from "./studio-raster-edit-preparation";
+import {
+  bakeFilteredImageInBrowser,
+  isBakeableStudioImageSource,
+  stripStudioImageFilterFields,
+} from "./studio-raster-filter-image-bake";
 import { resolveStudioRasterEditReason } from "../status-i18n/studio-producer-error-i18n-exports-raster";
 
 import type { El } from "../studio-element-model";
@@ -1628,5 +1633,270 @@ describe("editable raster copy commit contract", () => {
     })).toMatchObject({ ok: false, code: "stale-plan" });
     expect(changedElements).toEqual([line("line", { strokeWidth: 9 })]);
     expect(initial.elements).toEqual([original]);
+  });
+
+  it("allows stacking a second Market page-filter over a committed filtered page-composite ImageEl and bakes active filters", async () => {
+    const bakedPng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    const firstFilterLayer = image("market-filter-1", {
+      name: "필터 · 현재 페이지 합성",
+      width: 320,
+      height: 480,
+      filterPageComposite: true,
+      duotoneShadow: "#172038",
+      duotoneHighlight: "#f4cf9a",
+    });
+    const clippedStroke = line("clipped-ink", { clipBelow: true });
+    const context = createStudioEditablePageRasterContext({
+      page: {
+        id: "page-1",
+        canvasH: 480,
+        elements: [clippedStroke, firstFilterLayer],
+        bg: "#ffffff",
+      },
+      canvasWidth: 320,
+      masterElements: [],
+      localHiddenElementIds: new Set(),
+      name: "필터 · 현재 페이지 합성",
+      collaborationLockedReason: null,
+      sharedDocument: false,
+      masterEditMode: false,
+      reviewLocked: false,
+      timelinePlaying: false,
+      viewTransformSuppressed: false,
+      purpose: "page-filter",
+    });
+
+    const bakeFilteredImage = vi.fn(async () => bakedPng);
+    let capturedSvg = "";
+    const result = await prepareAndRenderStudioEditableRasterCopy(
+      context.input,
+      prepareStudioVectorReferenceExport,
+      renderPreparedStudioVectorReference,
+      {
+        workerFactory: null,
+        rasterExecutionBackend: "custom",
+        bakeFilteredImage,
+        rasterize: async (request) => {
+          capturedSvg = request.svg;
+          return { dataUrl: PNG, width: request.width, height: request.height };
+        },
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(bakeFilteredImage).toHaveBeenCalledTimes(1);
+    expect(capturedSvg).toContain(bakedPng);
+    if (!result.ok) return;
+    expect(isStudioEditableRasterCopyPlanCurrent(result.plan, context.input)).toBe(true);
+    const secondFilterLayer = materializeStudioEditableRasterCopy({
+      plan: result.plan,
+      rendered: result.rendered,
+      newId: "market-filter-2",
+    });
+    const committed = applyStudioEditableRasterCopy({
+      plan: result.plan,
+      current: context.input,
+      composite: secondFilterLayer,
+      destinationElements: context.destinationElements,
+    });
+    expect(committed.ok).toBe(true);
+    if (!committed.ok) return;
+    expect(committed.elements.map((el) => el.id)).toEqual([
+      "clipped-ink",
+      "market-filter-1",
+      "market-filter-2",
+    ]);
+  });
+
+  it("strips the real filterMaskSrc, filterMaskEnabled, and filterMaskSurfaceId fields and validates bakeable same-origin sources", () => {
+    const stripped = stripStudioImageFilterFields(image("masked-img", {
+      blur: 6,
+      duotoneShadow: "#172038",
+      duotoneHighlight: "#f4cf9a",
+      filterMaskSrc: PNG,
+      filterMaskEnabled: false,
+      filterMaskSurfaceId: "mask:sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" as never,
+    }));
+    expect("blur" in stripped).toBe(false);
+    expect("filterMaskSrc" in stripped).toBe(false);
+    expect("filterMaskEnabled" in stripped).toBe(false);
+    expect("filterMaskSurfaceId" in stripped).toBe(false);
+
+    expect(isBakeableStudioImageSource(PNG, "https://www.toonstudio.cloud")).toBe(true);
+    expect(isBakeableStudioImageSource("/assets/sample.png", "https://www.toonstudio.cloud")).toBe(true);
+    expect(isBakeableStudioImageSource("blob:https://www.toonstudio.cloud/550e8400", "https://www.toonstudio.cloud")).toBe(true);
+    expect(isBakeableStudioImageSource("https://www.toonstudio.cloud/assets/a.png", "https://www.toonstudio.cloud")).toBe(true);
+    expect(isBakeableStudioImageSource("https://evil.example/a.png", "https://www.toonstudio.cloud")).toBe(false);
+    expect(isBakeableStudioImageSource("blob:https://evil.example/550e8400", "https://www.toonstudio.cloud")).toBe(false);
+    expect(isBakeableStudioImageSource("//evil.example/a.png", "https://www.toonstudio.cloud")).toBe(false);
+    expect(isBakeableStudioImageSource("/\\evil.example/a.png", "https://www.toonstudio.cloud")).toBe(false);
+    expect(isBakeableStudioImageSource("javascript:alert(1)", "https://www.toonstudio.cloud")).toBe(false);
+  });
+
+  it("bakes blob: and relative filtered images alongside clipBelow and approximated-blend strokes for page-filter stacking", async () => {
+    const bakedPng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    const blobLayer = image("blob-filter-1", {
+      src: "blob:https://www.toonstudio.cloud/550e8400-e29b-41d4-a716-446655440000",
+      width: 320,
+      height: 480,
+      blur: 4,
+      filterMaskEnabled: false,
+      filterMaskSrc: PNG,
+    });
+    const clippedStroke = line("clipped-stroke", { clipBelow: true });
+    const approxBlendStroke = line("blend-stroke", { blendMode: "linear-burn" });
+    const context = createStudioEditablePageRasterContext({
+      page: {
+        id: "page-1",
+        canvasH: 480,
+        elements: [clippedStroke, approxBlendStroke, blobLayer],
+        bg: "#ffffff",
+      },
+      canvasWidth: 320,
+      masterElements: [],
+      localHiddenElementIds: new Set(),
+      name: "필터 · 현재 페이지 합성",
+      collaborationLockedReason: null,
+      sharedDocument: false,
+      masterEditMode: false,
+      reviewLocked: false,
+      timelinePlaying: false,
+      viewTransformSuppressed: false,
+      purpose: "page-filter",
+    });
+
+    const bakeFilteredImage = vi.fn(async () => bakedPng);
+    let capturedSvg = "";
+    const result = await prepareAndRenderStudioEditableRasterCopy(
+      context.input,
+      prepareStudioVectorReferenceExport,
+      renderPreparedStudioVectorReference,
+      {
+        workerFactory: null,
+        rasterExecutionBackend: "custom",
+        bakeFilteredImage,
+        rasterize: async (request) => {
+          capturedSvg = request.svg;
+          return { dataUrl: PNG, width: request.width, height: request.height };
+        },
+      },
+    );
+
+    expect(result.ok).toBe(true);
+    expect(bakeFilteredImage).toHaveBeenCalledTimes(1);
+    expect(capturedSvg).toContain(bakedPng);
+  });
+
+  it("fails closed for active filter masks, unbaked external filtered images, non-stroke clipMaskUnsupported, and wetPaperBakeBudget", async () => {
+    const bakedPng = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+    const renderSpy = vi.fn(async () => ({ dataUrl: PNG, width: 320, height: 480 }));
+
+    const makePageFilterContext = (elements: El[]) =>
+      createStudioEditablePageRasterContext({
+        page: { id: "page-1", canvasH: 480, elements, bg: "#ffffff" },
+        canvasWidth: 320,
+        masterElements: [],
+        localHiddenElementIds: new Set(),
+        name: "필터 · 현재 페이지 합성",
+        collaborationLockedReason: null,
+        sharedDocument: false,
+        masterEditMode: false,
+        reviewLocked: false,
+        timelinePlaying: false,
+        viewTransformSuppressed: false,
+        purpose: "page-filter",
+      });
+
+    // 1. Active filterMaskEnabled=true + filterMaskSrc must NOT bake across the whole image or drop.
+    const maskedImage = image("masked-filter", {
+      blur: 8,
+      filterMaskEnabled: true,
+      filterMaskSrc: PNG,
+    });
+    expect(await bakeFilteredImageInBrowser(maskedImage)).toEqual({ ok: false });
+    const maskBaker = vi.fn(async () => bakedPng);
+    const maskedResult = await prepareAndRenderStudioEditableRasterCopy(
+      makePageFilterContext([maskedImage]).input,
+      prepareStudioVectorReferenceExport,
+      renderPreparedStudioVectorReference,
+      {
+        workerFactory: null,
+        rasterExecutionBackend: "custom",
+        bakeFilteredImage: maskBaker,
+        rasterize: renderSpy,
+      },
+    );
+    expect(maskedResult).toMatchObject({ ok: false, code: "unsupported-fidelity" });
+    expect(maskBaker).not.toHaveBeenCalled();
+
+    // 2. Default-enabled filter mask (filterMaskEnabled omitted + filterMaskSrc) also fails closed.
+    const defaultMaskedResult = await prepareAndRenderStudioEditableRasterCopy(
+      makePageFilterContext([image("masked-default", { blur: 8, filterMaskSrc: PNG })]).input,
+      prepareStudioVectorReferenceExport,
+      renderPreparedStudioVectorReference,
+      {
+        workerFactory: null,
+        rasterExecutionBackend: "custom",
+        bakeFilteredImage: maskBaker,
+        rasterize: renderSpy,
+      },
+    );
+    expect(defaultMaskedResult).toMatchObject({ ok: false, code: "unsupported-fidelity" });
+
+    // 3. Unbaked cross-origin external filtered image fails closed and never invokes baker.
+    const externalBaker = vi.fn(async () => bakedPng);
+    const externalFilteredResult = await prepareAndRenderStudioEditableRasterCopy(
+      makePageFilterContext([
+        image("external-filtered", { src: "https://external.example/photo.png", blur: 6 }),
+      ]).input,
+      prepareStudioVectorReferenceExport,
+      renderPreparedStudioVectorReference,
+      {
+        workerFactory: null,
+        rasterExecutionBackend: "custom",
+        bakeFilteredImage: externalBaker,
+        rasterize: renderSpy,
+      },
+    );
+    expect(externalFilteredResult).toMatchObject({ ok: false, code: "unsupported-fidelity" });
+    expect(externalBaker).not.toHaveBeenCalled();
+
+    // 4. Data-URL filtered image whose baker fails (returns null) fails closed instead of swallowing.
+    const unbakedResult = await prepareAndRenderStudioEditableRasterCopy(
+      makePageFilterContext([image("unbaked-filter", { blur: 6 })]).input,
+      prepareStudioVectorReferenceExport,
+      renderPreparedStudioVectorReference,
+      {
+        workerFactory: null,
+        rasterExecutionBackend: "custom",
+        bakeFilteredImage: async () => null,
+        rasterize: renderSpy,
+      },
+    );
+    expect(unbakedResult).toMatchObject({ ok: false, code: "unsupported-fidelity" });
+
+    // 5. Non-stroke clipMaskUnsupported (e.g. image clipBelow) and wetPaperBakeBudget fail closed.
+    const clippedImageResult = await prepareAndRenderStudioEditableRasterCopy(
+      makePageFilterContext([image("clipped-img", { clipBelow: true })]).input,
+      prepareStudioVectorReferenceExport,
+      renderPreparedStudioVectorReference,
+      {
+        workerFactory: null,
+        rasterExecutionBackend: "custom",
+        rasterize: renderSpy,
+      },
+    );
+    expect(clippedImageResult).toMatchObject({ ok: false, code: "unsupported-fidelity" });
+
+    const wetPaperPrepared = preparedVectorExport({
+      skipped: [{ id: "line", type: "draw", mode: "approximated", label: { code: "wetPaperBakeBudget" } }],
+    });
+    const wetPaperResult = await prepareAndRenderStudioEditableRasterCopy(
+      makePageFilterContext([line("line")]).input,
+      async () => wetPaperPrepared,
+      async () => renderedPreparedVectorExport(wetPaperPrepared),
+    );
+    expect(wetPaperResult).toMatchObject({ ok: false, code: "unsupported-fidelity" });
+    expect(renderSpy).not.toHaveBeenCalled();
   });
 });

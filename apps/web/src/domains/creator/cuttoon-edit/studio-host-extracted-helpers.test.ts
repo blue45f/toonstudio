@@ -141,7 +141,24 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
           unsplashPhotoPageUrl: "https://example.com/photo/1",
         },
       });
-      const pages = [makePage({ elements: [bottomFrame, topFrame, imageWithCredit] })];
+      const imageWithBg3d = makeImage("img-bg3d", {
+        name: "3D 소품 컷",
+        bg3dScene: {
+          attachments: [
+            {
+              id: "att-1",
+              rights: {
+                status: "public-domain",
+                commercialUse: true,
+                attributionRequired: false,
+                licenseName: "CC0 1.0",
+                attribution: "Poly Haven",
+              },
+            },
+          ],
+        } as never,
+      });
+      const pages = [makePage({ elements: [bottomFrame, topFrame, imageWithCredit, imageWithBg3d] })];
 
       const scenes = deriveStudioContinuityScenes(true, pages);
       expect(scenes.map((scene) => scene.id)).toEqual(["f-top", "f-bottom"]);
@@ -151,9 +168,13 @@ describe("studio-cuttoon-edit extracted host helpers", () => {
       const credits = collectStudioPublishPackageCreditsText("직접 크레딧", pages);
       expect(credits).toContain("직접 크레딧");
       expect(credits).toContain("Kim · https://example.com/kim · https://example.com/photo/1");
+      expect(credits).toContain("Poly Haven · CC0 1.0");
 
       const bibleAssets = deriveStudioProductionBibleAssetOptions(true, pages);
-      expect(bibleAssets).toEqual([{ id: "img-1", label: "1화 · 배경 사진" }]);
+      expect(bibleAssets).toEqual([
+        { id: "img-1", label: "1화 · 배경 사진" },
+        { id: "img-bg3d", label: "1화 · 3D 소품 컷" },
+      ]);
       expect(deriveStudioProductionBibleAssetOptions(false, pages)).toEqual([]);
     });
 

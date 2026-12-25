@@ -32,6 +32,8 @@ interface VerifiedCc0ModelSource {
   readonly sha256?: string;
 }
 
+export const STUDIO_MARKET_CC0_MODEL_NODE_ID = "market-cc0-model" as const;
+
 const MAX_MANIFEST_GLB_BYTES = 64 * 1024 * 1024;
 const CC0_ID_RE = /^[a-z0-9-]{1,200}$/u;
 const SHA256_RE = /^[a-f0-9]{64}$/u;
@@ -195,7 +197,7 @@ export async function prepareStudioMarketplaceCc0ModelScene(
       ...documents.createDefaultStudioBg3dSceneDocument(),
       attachments: [attachment],
       nodes: [{
-        id: "market-cc0-model", name: asset.name, kind: "model", attachmentId: attachment.id,
+        id: STUDIO_MARKET_CC0_MODEL_NODE_ID, name: asset.name, kind: "model", attachmentId: attachment.id,
         transform: { position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
         visible: true, locked: false, castsShadow: true, receivesShadow: true,
       }],

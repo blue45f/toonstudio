@@ -659,10 +659,7 @@ function applyNormalMap(
   }
 }
 
-function applyGodRays(
-  image: StudioImageDataLike,
-  effect: StudioFilterUnionWave,
-): void {
+function applyGodRays(image: StudioImageDataLike, effect: StudioFilterUnionWave): void {
   const { data, width, height } = image;
   const source = new Uint8ClampedArray(data.subarray(0, width * height * 4));
   const strength = Math.abs(effect.amount) / 100;
@@ -670,21 +667,34 @@ function applyGodRays(
   const threshold = effect.detail;
   const lightX = (effect.centerX / 100) * Math.max(0, width - 1);
   const lightY = (effect.centerY / 100) * Math.max(0, height - 1);
+  const maxDist = Math.max(1, Math.hypot(width, height));
+  const angleOffset = (effect.angle * Math.PI) / 180;
+  const shaftFreq = Math.max(4, samples);
 
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
       let bloom = 0;
       for (let sample = 1; sample <= samples; sample += 1) {
         const t = sample / samples;
-        const sampleX = x + (lightX - x) * t;
-        const sampleY = y + (lightY - y) * t;
-        bloom += Math.max(0, luminanceAt(source, width, height, sampleX, sampleY) - threshold);
+        bloom += Math.max(0, luminanceAt(source, width, height, x + (lightX - x) * t, y + (lightY - y) * t) - threshold);
       }
       bloom = bloom / samples * strength * 0.9;
       const offset = (y * width + x) * 4;
-      data[offset] = source[offset]! + bloom;
-      data[offset + 1] = source[offset + 1]! + bloom * 0.92;
-      data[offset + 2] = source[offset + 2]! + bloom * 0.72;
+      const r = source[offset]!, g = source[offset + 1]!, b = source[offset + 2]!;
+      const baseR = Math.min(255, r + bloom), baseG = Math.min(255, g + bloom * 0.92), baseB = Math.min(255, b + bloom * 0.72);
+      const minCh = Math.min(r, g, b);
+      if (minCh >= 245 && bloom > 0) {
+        const dx = x - lightX, dy = y - lightY;
+        const wave = 0.5 + 0.5 * Math.cos((Math.atan2(dy, dx) - angleOffset) * shaftFreq);
+        const tint = clamp((bloom / 255) * (0.35 + 0.65 * wave * wave) * (1 - Math.min(1, Math.hypot(dx, dy) / maxDist) * 0.45) * 1.35 * ((minCh - 244) / 11), 0, 0.55);
+        data[offset] = baseR * (1 - tint) + 255 * tint;
+        data[offset + 1] = baseG * (1 - tint) + 224 * tint;
+        data[offset + 2] = baseB * (1 - tint) + 152 * tint;
+      } else {
+        data[offset] = baseR;
+        data[offset + 1] = baseG;
+        data[offset + 2] = baseB;
+      }
     }
   }
 }

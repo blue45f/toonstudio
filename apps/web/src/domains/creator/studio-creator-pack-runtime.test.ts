@@ -117,6 +117,45 @@ describe("Studio Creator Pack runtime", () => {
     expect(listStudioCreatorFilterPresets(target)).toHaveLength(3);
   });
 
+  it("installs a brush pack whose snapshot omits optional enginePrograms and additive brushDynamics keys", () => {
+    const source = STUDIO_CREATOR_PACK_CATALOG.find(
+      (candidate) => candidate.metadata.kind === "brush",
+    )!;
+    const entry = source.entries[0]!;
+    if (entry.delivery.mode !== "portable-json") throw new Error("expected portable brush entry");
+    const rawSnapshot = {
+      ...(entry.delivery.definition.snapshot as Record<string, unknown>),
+    };
+    Reflect.deleteProperty(rawSnapshot, "enginePrograms");
+    const rawDynamics = { ...(rawSnapshot.brushDynamics as Record<string, unknown>) };
+    Reflect.deleteProperty(rawDynamics, "colorDynamics");
+    Reflect.deleteProperty(rawDynamics, "grain");
+    Reflect.deleteProperty(rawDynamics, "tipLayers");
+    rawSnapshot.brushDynamics = rawDynamics;
+
+    const legacyEntry: StudioCreatorPackDefinition["entries"][number] = {
+      id: entry.id,
+      kind: "brush",
+      name: entry.name,
+      delivery: {
+        mode: "portable-json",
+        definition: { snapshot: rawSnapshot },
+      },
+    };
+    const legacyCompatiblePack: StudioCreatorPackDefinition = {
+      ...source,
+      metadata: { ...source.metadata, id: "compat-brush-omitted-optional-keys" },
+      entries: [legacyEntry],
+      runtimeDescriptor: { ...source.runtimeDescriptor, budget: { entries: 1 } },
+    };
+
+    const validation = validateStudioCreatorPack(legacyCompatiblePack);
+    expect(validation).toMatchObject({ valid: true, issues: [] });
+    const target = storage();
+    expect(installStudioCreatorPack(legacyCompatiblePack, target, 1_000).status).toBe("installed");
+    expect(listBrushes(target)).toHaveLength(1);
+  });
+
   it("uninstalls only deterministic pack entries and preserves user-created resources", () => {
     const target = storage();
     const portablePacks = STUDIO_CREATOR_PACK_CATALOG.filter(

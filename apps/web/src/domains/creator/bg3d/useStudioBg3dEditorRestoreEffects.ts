@@ -11,6 +11,7 @@ import {
 } from "./studio-bg3d-history-command-adapter";
 import { scheduleStudioBg3dSceneHistoryCheckpoint } from "./studio-bg3d-scene-history-checkpoint";
 import { createStudioBg3dInitialRestoreState } from "./studio-bg3d-initial-restore-state";
+import { frameMarketCc0ModelSceneCameraIfDefault } from "./studio-bg3d-market-cc0-camera-framing";
 import { recoverStudioBg3dRendererModels } from "./studio-bg3d-renderer-model-recovery";
 import { createStudioBg3dReopenedSceneCheck } from "./studio-bg3d-reopened-scene";
 
@@ -254,6 +255,30 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
           storageModelIdByAttachmentId: storageModelIdByAttachmentIdRef.current,
         });
         if (!isCurrent()) return;
+        if (!recoveryFailed && hydrated.customModels.length === 1) {
+          const onlyModel = hydrated.customModels[0]!;
+          const cachedEntry = R.readStudioBg3dModelCacheEntry(
+            modelRootCacheRef.current,
+            onlyModel.modelId,
+            h.engineRuntime?.plan?.backend,
+          ) ?? [...modelRootCacheRef.current.values()].find(
+            (entry) => entry.record.id === onlyModel.modelId,
+          );
+          const framing = viewportApiRef.current?.readFramingState() ?? null;
+          const autoCamera = frameMarketCc0ModelSceneCameraIfDefault({
+            document: restoredDocument,
+            modelRoot: cachedEntry?.root,
+            viewportAspect: framing?.viewportAspect,
+            orthographicFrustumAtZoomOne: framing?.orthographicFrustumAtZoomOne,
+          });
+          if (autoCamera) {
+            restoredDocument = { ...restoredDocument, camera: autoCamera };
+            setSceneBaseDocument(restoredDocument);
+            pendingInitialCameraRef.current = viewportApiRef.current?.applyView(autoCamera) === true
+              ? null
+              : autoCamera;
+          }
+        }
         resetStudioBg3dCommandHistory(
           commandHistoryRefs,
           createStudioBg3dHistorySnapshot({
