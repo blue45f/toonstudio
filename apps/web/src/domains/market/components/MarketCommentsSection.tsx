@@ -228,7 +228,7 @@ export function MarketCommentsSection({
           className={buttonClass({
             variant: "ghost",
             size: "sm",
-            className: "gap-1.5",
+            className: "min-h-11 gap-1.5",
           })}
         >
           <RefreshCw
@@ -263,7 +263,7 @@ export function MarketCommentsSection({
               className={buttonClass({
                 variant: "solid",
                 size: "sm",
-                className: "gap-1.5 disabled:opacity-40",
+                className: "min-h-11 gap-1.5 disabled:opacity-40",
               })}
             >
               {pendingAction === "comment:create" ? (
@@ -308,7 +308,7 @@ export function MarketCommentsSection({
                 aria-pressed={answerFilter === option.id}
                 onClick={() => setAnswerFilter(option.id)}
                 className={cn(
-                  "min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "min-h-11 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors",
                   answerFilter === option.id
                     ? "border-accent bg-accent/15 text-accent"
                     : "border-line bg-panel text-fg-2 hover:text-fg",
@@ -329,7 +329,7 @@ export function MarketCommentsSection({
               onChange={(event) => setSearchQuery(event.target.value)}
               aria-label="질문·답글 검색"
               placeholder="질문·답글 키워드 검색…"
-              className="h-8 w-full rounded-lg border border-line bg-panel pl-8 pr-2.5 text-xs text-fg focus:border-accent focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-line bg-panel pl-8 pr-2.5 text-base text-fg focus:border-accent focus:outline-none sm:text-xs"
             />
           </div>
         </div>
@@ -521,7 +521,7 @@ export function MarketCommentsSection({
                     <button
                       type="button"
                       onClick={() => setReplyingTo(null)}
-                      className={buttonClass({ variant: "ghost", size: "sm" })}
+                      className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}
                     >
                       취소
                     </button>
@@ -532,7 +532,7 @@ export function MarketCommentsSection({
                       className={buttonClass({
                         variant: "solid",
                         size: "sm",
-                        className: "gap-1.5 disabled:opacity-40",
+                        className: "min-h-11 gap-1.5 disabled:opacity-40",
                       })}
                     >
                       <Send className="size-3" aria-hidden="true" />

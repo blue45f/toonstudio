@@ -250,7 +250,7 @@ export function MarketplaceBrushRecipeAccelerator({
         <button
           type="button"
           onClick={() => setExpanded((value) => !value)}
-          className="min-h-10 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg"
+          className="min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg"
         >
           {expanded ? "고급 편집 닫기" : "고급 편집 열기"}
         </button>
@@ -281,7 +281,7 @@ export function MarketplaceBrushRecipeAccelerator({
               <select
                 value={selectedMapping}
                 onChange={(event) => setSelectedMapping(Number(event.target.value))}
-                className="ml-2 min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg"
+                className="ml-2 min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg"
               >
                 {MAPPING_PRESETS.map(([channel, target], index) => (
                   <option key={`${channel}-${target}`} value={index}>{channel} → {target}</option>
@@ -304,19 +304,19 @@ export function MarketplaceBrushRecipeAccelerator({
                   <button
                     type="button"
                     onClick={() => duplicateNode(node)}
-                    className="min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-fg"
+                    className="min-h-11 rounded-lg border border-line px-3 text-xs font-semibold text-fg"
                   >복제</button>
                   <button
                     type="button"
                     onClick={() => addMapping(node.id)}
-                    className="min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-fg"
+                    className="min-h-11 rounded-lg border border-line px-3 text-xs font-semibold text-fg"
                   >매핑 추가</button>
                   {(["shape", "image", "procedural", "studio-snapshot"] as const).map((source) => (
                     <button
                       key={source}
                       type="button"
                       onClick={() => addTip(node.id, source)}
-                      className="min-h-10 rounded-lg border border-line px-2 text-xs text-fg-2"
+                      className="min-h-11 rounded-lg border border-line px-2 text-xs text-fg-2"
                     >+ {source}</button>
                   ))}
                 </div>
@@ -337,7 +337,7 @@ export function MarketplaceBrushRecipeAccelerator({
                           [parameter]: Number(event.target.value),
                         },
                       }))}
-                      className="mt-1 min-h-10 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg"
+                      className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg"
                     />
                   </label>
                 ))}
@@ -353,7 +353,7 @@ export function MarketplaceBrushRecipeAccelerator({
                       ...current,
                       mappings: current.mappings.filter((item) => item.id !== mapping.id),
                     }))}
-                    className="min-h-10 rounded-full border border-line bg-raised/40 px-2 text-xs text-fg-2"
+                    className="min-h-11 rounded-full border border-line bg-raised/40 px-2 text-xs text-fg-2"
                   >
                     {mapping.channel} → {mapping.target} ×
                   </button>
@@ -367,7 +367,7 @@ export function MarketplaceBrushRecipeAccelerator({
                       ...current,
                       tipLayers: current.tipLayers.filter((item) => item.id !== tip.id),
                     }))}
-                    className="min-h-10 rounded-full border border-accent/25 bg-accent/5 px-2 text-xs text-fg-2"
+                    className="min-h-11 rounded-full border border-accent/25 bg-accent/5 px-2 text-xs text-fg-2"
                   >
                     tip:{tip.source} ×
                   </button>

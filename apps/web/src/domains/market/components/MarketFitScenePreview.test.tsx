@@ -150,10 +150,15 @@ describe("MarketFitScenePreview", () => {
     const evaluation = evaluateMarketProductionFit(record, completeProfile);
     render(<MarketFitScenePreview record={record} evaluation={evaluation} />);
 
-    fireEvent.change(screen.getByLabelText(/소재 투명도/), { target: { value: "30" } });
+    const opacitySlider = screen.getByLabelText(/소재 투명도/);
+    const scaleSlider = screen.getByLabelText(/레이어 크기/);
+    expect(opacitySlider.className).toContain("h-11");
+    expect(scaleSlider.className).toContain("h-11");
+
+    fireEvent.change(opacitySlider, { target: { value: "30" } });
     expect(screen.getByTestId("fit-scene-cover-layer").style.opacity).toBe("0.3");
 
-    fireEvent.change(screen.getByLabelText(/레이어 크기/), { target: { value: "50" } });
+    fireEvent.change(scaleSlider, { target: { value: "50" } });
     const coverBox = screen.getByTestId("fit-scene-cover-layer").firstElementChild;
     expect((coverBox as HTMLElement | null)?.style.width).toBe("50%");
   });

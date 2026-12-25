@@ -132,13 +132,24 @@ describe("MarketCommentsSection", () => {
     );
 
     expect(screen.getByText("브러시 크기는 10px 전후를 권장합니다.")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "답변 대기" }));
+    const unansweredFilter = screen.getByRole("button", { name: "답변 대기" });
+    expect(unansweredFilter.className).toContain("min-h-11");
+    fireEvent.click(unansweredFilter);
     expect(screen.queryByText("브러시 크기는 10px 전후를 권장합니다.")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "배급자 답변 완료" }));
+    const answeredFilter = screen.getByRole("button", { name: "배급자 답변 완료" });
+    expect(answeredFilter.className).toContain("min-h-11");
+    fireEvent.click(answeredFilter);
     expect(screen.getByText("브러시 크기는 10px 전후를 권장합니다.")).toBeDefined();
 
-    fireEvent.change(screen.getByLabelText("질문·답글 검색"), {
+    const searchInput = screen.getByLabelText("질문·답글 검색");
+    expect(searchInput.className).toContain("min-h-11");
+    fireEvent.click(screen.getByRole("button", { name: "답글 달기" }));
+    expect(screen.getByRole("button", { name: "취소" }).className).toContain("min-h-11");
+    expect(screen.getByRole("button", { name: "답글 등록" }).className).toContain("min-h-11");
+    fireEvent.click(screen.getByRole("button", { name: "취소" }));
+
+    fireEvent.change(searchInput, {
       target: { value: "존재하지않는키워드" },
     });
     expect(screen.queryByText("브러시 크기는 10px 전후를 권장합니다.")).toBeNull();

@@ -6,6 +6,7 @@ import {
   createCreatorMarketplaceBrushEngineNode,
   createCreatorMarketplaceDraftFromBrushStudio,
   creatorMarketplaceBrushCombinationCount,
+  defaultTechnicalForAuthoringKind,
   normalizeCreatorMarketplaceAuthoringDraft,
   validateCreatorMarketplaceAuthoringDraft,
 } from "./creator-marketplace-authoring-workshop";
@@ -132,5 +133,33 @@ describe("creator marketplace authoring workshop", () => {
     expect(manifest.bundle).toEqual(expect.arrayContaining([
       expect.objectContaining({ name: "PBR textures", required: true }),
     ]));
+  });
+
+  it("populates default technical recipeIds per kind and preserves canonical marketplace licenses", () => {
+    expect(defaultTechnicalForAuthoringKind("material")).toEqual({ recipeId: "original-adjustable-desk-lamp" });
+    expect(defaultTechnicalForAuthoringKind("background")).toEqual({ recipeId: "original-sunlit-classroom" });
+    expect(defaultTechnicalForAuthoringKind("bubble")).toEqual({ recipeId: "original-cafe-tray-set" });
+    expect(defaultTechnicalForAuthoringKind("pose")).toEqual({ recipeId: "toonstudio-bg3d-procedural-starter-v1" });
+    expect(defaultTechnicalForAuthoringKind("3d")).toEqual({ recipeId: "polyhaven-street-lamp-02" });
+    expect(defaultTechnicalForAuthoringKind("brush")).toEqual({});
+    expect(defaultTechnicalForAuthoringKind("tone")).toEqual({});
+    expect(defaultTechnicalForAuthoringKind("palette")).toEqual({});
+    expect(defaultTechnicalForAuthoringKind("template")).toEqual({});
+
+    const modelDraft = createCreatorMarketplaceAuthoringDraft("3d");
+    expect(modelDraft.technical).toEqual({ recipeId: "polyhaven-street-lamp-02" });
+    expect(modelDraft.rights).toMatchObject({
+      license: "cc0-1.0",
+      commercialUse: true,
+      redistribution: true,
+    });
+
+    for (const license of ["toonstudio-standard", "cc0-1.0", "cc-by-4.0", "cc-by-nc-4.0"] as const) {
+      const normalized = normalizeCreatorMarketplaceAuthoringDraft({
+        kind: "brush",
+        rights: { license, commercialUse: license !== "cc-by-nc-4.0", redistribution: license !== "toonstudio-standard" },
+      });
+      expect(normalized.rights.license).toBe(license);
+    }
   });
 });

@@ -221,7 +221,15 @@ describe("creator-marketplace-studio-draft-handoff", () => {
     expect(
       (sanitizedOriginal.brushDynamics as Record<string, Record<string, unknown>>).tip.alphaMapBase64,
     ).toBeNull();
-    expect(draft.source.studioSnapshot).toEqual(sanitizedOriginal);
+    expect(draft.source.studioSnapshot).toEqual({
+      ...sanitizedOriginal,
+      publishedReleaseSnapshot: {
+        kind: brushRecord.kind,
+        packageId: brushRecord.packageId,
+        provenance: brushRecord.provenance,
+        entries: brushRecord.entries,
+      },
+    });
   });
 
   it("게시된 팔레트·필터·3D·템플릿·2D 소재 레코드를 각 워크숍 종류와 기술 메타로 변환한다", () => {
@@ -267,6 +275,12 @@ describe("creator-marketplace-studio-draft-handoff", () => {
     });
     expect(paletteDraft.source.studioSnapshot).toEqual({
       colors: ["#1f2937", "#d97706", "#fef3c7"],
+      publishedReleaseSnapshot: {
+        kind: paletteRecord.kind,
+        packageId: paletteRecord.packageId,
+        provenance: paletteRecord.provenance,
+        entries: paletteRecord.entries,
+      },
     });
     expect(paletteDraft.release.mode).toBe("update");
     expect(paletteDraft.release.version).toBe("2.0.0");
@@ -320,6 +334,12 @@ describe("creator-marketplace-studio-draft-handoff", () => {
     expect(filterDraft.source.studioSnapshot).toEqual({
       engine: "film-camera-style",
       values: { strength: 72, warmth: 18 },
+      publishedReleaseSnapshot: {
+        kind: filterRecord.kind,
+        packageId: filterRecord.packageId,
+        provenance: filterRecord.provenance,
+        entries: filterRecord.entries,
+      },
     });
     expect(filterDraft.release.version).toBe("1.1.1");
     expect(filterDraft.rights.commercialUse).toBe(false);
@@ -342,7 +362,7 @@ describe("creator-marketplace-studio-draft-handoff", () => {
     });
     expect(preset3dDraft.kind).toBe("3d");
 
-    const templateDraft = createMarketplaceAuthoringDraftFromPublishedRecord({
+    const templateRecord: CreatorMarketplaceResourceRecord = {
       ...base,
       kind: "template",
       entries: [
@@ -358,11 +378,22 @@ describe("creator-marketplace-studio-draft-handoff", () => {
           },
         },
       ],
-    });
+    };
+    const templateDraft = createMarketplaceAuthoringDraftFromPublishedRecord(templateRecord);
     expect(templateDraft.kind).toBe("template");
-    expect(templateDraft.source.studioSnapshot).toBeUndefined();
+    expect(templateDraft.technical).toEqual({
+      canvasPreset: "four-cut",
+    });
+    expect(templateDraft.source.studioSnapshot).toEqual({
+      publishedReleaseSnapshot: {
+        kind: "template",
+        packageId: templateRecord.packageId,
+        provenance: templateRecord.provenance,
+        entries: templateRecord.entries,
+      },
+    });
 
-    const assetDraft = createMarketplaceAuthoringDraftFromPublishedRecord({
+    const assetRecord: CreatorMarketplaceResourceRecord = {
       ...base,
       kind: "asset",
       entries: [
@@ -384,11 +415,53 @@ describe("creator-marketplace-studio-draft-handoff", () => {
           },
         },
       ],
-    });
+    };
+    const assetDraft = createMarketplaceAuthoringDraftFromPublishedRecord(assetRecord);
     expect(assetDraft.kind).toBe("material");
+    expect(assetDraft.technical).toEqual({ recipeId: "speed-lines" });
     expect(assetDraft.source.studioSnapshot).toEqual({
       recipeId: "speed-lines",
       parameters: { density: 0.7 },
+      publishedReleaseSnapshot: {
+        kind: "asset",
+        packageId: assetRecord.packageId,
+        provenance: assetRecord.provenance,
+        entries: assetRecord.entries,
+      },
+    });
+
+    const cc0ModelRecord: CreatorMarketplaceResourceRecord = {
+      ...base,
+      kind: "3d-asset",
+      license: "cc0-1.0",
+      provenance: {
+        origin: "permissive",
+        authoredByPublisher: false,
+        sourceName: "Poly Haven",
+        sourceUrl: "https://polyhaven.com/a/street_lamp_02",
+        sourceLicenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+      },
+      entries: [
+        {
+          id: "3d-asset/polyhaven-street-lamp-02",
+          kind: "3d-asset",
+          name: "유럽풍 가로등",
+          delivery: {
+            mode: "builtin-ref",
+            runtimeRef: "studio-3d-asset:cc0/polyhaven-street-lamp-02",
+            byteSize: 0,
+            sha256: "f".repeat(64),
+          },
+        },
+      ],
+    };
+    const cc0ModelDraft = createMarketplaceAuthoringDraftFromPublishedRecord(cc0ModelRecord);
+    expect(cc0ModelDraft.kind).toBe("3d");
+    expect(cc0ModelDraft.technical).toEqual({ recipeId: "polyhaven-street-lamp-02" });
+    expect(cc0ModelDraft.rights).toMatchObject({
+      license: "cc0-1.0",
+      commercialUse: true,
+      redistribution: true,
     });
   });
 });

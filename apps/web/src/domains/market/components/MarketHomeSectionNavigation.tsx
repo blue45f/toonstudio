@@ -60,7 +60,7 @@ export function MarketHomeSectionNavigation({ section }: { readonly section: Mar
         to={hrefFor("buy")}
         state={location.state}
         className="market-home-purpose__back"
-        aria-label={t("소재 찾기로", "Back to materials")}
+        aria-label={t("마켓 · 소재 찾기로 이동", "Market · Back to materials")}
       >
         <ArrowLeft size={20} aria-hidden="true" />
         <span>{t("마켓", "Market")}</span>
