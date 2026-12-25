@@ -65,14 +65,13 @@ test("CI typecheck(preflight) lane 이 설치 전 파일 크기 래칫, 설치 �
   const sizeGate = at("run: node scripts/check-source-file-size.mjs\n");
   const install = at("pnpm install --frozen-lockfile");
   const graphGate = at("run: pnpm run check:studio-eager-graph\n");
-  const mergeReports = at("node scripts/typecheck-shards.mjs --merge-runner-shards");
   const typecheckRun = at("pnpm run typecheck\n");
   assert.ok(contracts >= 0 && fanout > contracts, "계약 테스트가 먼저 실행되어야 합니다");
   assert.ok(sizeGate > fanout, "파일 크기 래칫은 fan-out 정책 검사 뒤에 실행됩니다");
   assert.ok(install > sizeGate, "파일 크기 래칫은 의존성 설치 전에 끝납니다(dependency-free)");
   assert.ok(graphGate > install, "진입 그래프 래칫은 TypeScript 가 필요하므로 설치 뒤에 실행됩니다");
-  assert.ok(mergeReports > graphGate && typecheckRun > mergeReports,
-    "래칫과 샤드 병합은 오래 걸리는 typecheck 보다 먼저 실행·실패해야 합니다");
+  assert.ok(typecheckRun > graphGate,
+    "래칫은 오래 걸리는 typecheck 보다 먼저 실행·실패해야 합니다");
 
   const preflight = typecheck.slice(contracts, typecheck.indexOf("\n", contracts));
   for (const test of ["scripts/code-structure-gates-contract.test.mjs", "scripts/check-source-file-size.test.mjs"]) {
@@ -82,7 +81,7 @@ test("CI typecheck(preflight) lane 이 설치 전 파일 크기 래칫, 설치 �
   assert.doesNotMatch(typecheck.slice(sizeGate - 200, graphGate + 200), /continue-on-error|\|\| true/u);
   // 임계값(800줄, +1%)은 워크플로에 복제하지 않는다 — 스크립트·기준선이 유일한 출처다.
   assert.doesNotMatch(typecheck, /--limit|\b800\b/u);
-  for (const upstream of ["typecheck-web-shard", "typecheck-coverage"]) {
+  for (const upstream of ["typecheck-coverage"]) {
     const upstreamBlock = job(upstream);
     assert.doesNotMatch(upstreamBlock, /continue-on-error|\|\| true|--limit|\b800\b/u);
   }

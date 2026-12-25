@@ -1,5 +1,5 @@
 import { localBg3dCatalogPlugin } from "./config/local-bg3d-catalog";
-import { collectBuiltStudioOfflineDrawingUrls } from "./config/studio-offline-drawing-assets";
+import { collectBuiltStudioOfflineDrawingUrls, STUDIO_OFFLINE_DRAWING_KERNEL_URLS } from "./config/studio-offline-drawing-assets";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -437,11 +437,13 @@ function studioServiceWorkerPlugin(): Plugin {
       const offlineUrls = collectBuiltStudioOfflineDrawingUrls(manifest, outDir);
       const offlineBytes = offlineUrls.reduce((total, url) => total + (sizeOf(url) ?? 0), 0);
       if (offlineUrls.length > 1024 || offlineBytes > 32 * 1024 * 1024) {
-        throw new Error("Offline drawing pack exceeds budget");
+        throw new Error(`Offline drawing pack exceeds budget: ${offlineUrls.length}/1024 resources, ${offlineBytes}/${32 * 1024 * 1024} bytes`);
       }
+      // 공개 WASM URL은 이름이 고정돼 있으므로 바이트 변경도 캐시 세대에 반영한다.
+      const kernelFingerprints = STUDIO_OFFLINE_DRAWING_KERNEL_URLS.map((url) => `${url}:${fingerprintOf(url)}`);
       const swManifest: StudioServiceWorkerManifest = {
         buildId: studioServiceWorkerBuildId(plan, (value) =>
-          createHash("sha256").update(value + offlineUrls.join("\n")).digest("hex"),
+          createHash("sha256").update(value + offlineUrls.join("\n") + kernelFingerprints.join("\n")).digest("hex"),
         ),
         shellUrls: plan.shellUrls,
         criticalUrls: plan.criticalUrls,

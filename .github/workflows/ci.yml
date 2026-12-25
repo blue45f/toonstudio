@@ -311,84 +311,6 @@ jobs:
         with:
           path: node_modules/.cache/eslint
           key: core-eslint-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'eslint.config.mjs') }}-${{ github.sha }}
-  typecheck-web-shard:
-    name: Core web typecheck shard (${{ matrix.shard }}/12)
-    if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 50
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-          filter: blob:none
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/apps/web/public/assets/
-            /apps/web/public/assets/virtual-studio/world/
-            /apps/web/public/assets/3d/environments/refined-v6/manifest.json
-            /apps/web/public/assets/3d/environments/refined-v6/render-passes-report.json
-            /apps/web/public/assets/3d/environments/expansion-v1/manifest.json
-            /apps/web/public/assets/3d/environments/expansion-v2/manifest.json
-            /apps/web/public/assets/3d/environments/riverside-v2/manifest.json
-            /apps/web/public/assets/3d/environments/webtoon-v7/manifest.json
-            /apps/web/public/assets/3d/environments/mcp-free-v1/manifest.json
-            /apps/web/public/assets/3d/environments/authored-v1/manifest.json
-            /apps/web/public/assets/3d/environments/hero-v1/material-restored/manifest.json
-            /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/manifest.json
-            /apps/web/public/assets/3d/environments/boatyard-v1/manifest.json
-            /apps/web/public/assets/3d/environments/coast-v1/manifest.json
-            /apps/web/public/assets/3d/environments/specimen-v1/manifest.json
-            /apps/web/public/assets/3d/environments/glasshouse-v1/manifest.json
-            /apps/web/public/assets/studio/bundle-renders-v1/manifest.json
-            /apps/web/public/assets/studio/bundle-scenes-v1/manifest.json
-            /apps/web/public/assets/virtual-studio/bundle-decor-v1/manifest.json
-            !/apps/web/public/vrm/
-            /apps/web/public/vrm/toonstudio-hero-v1/manifest.json
-            !/artifacts/
-            !/docs/
-            /docs/AGENTS.md
-            /docs/operations/agent-harness.md
-            !/tests/benchmarks/results/
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        with:
-          node-version: '24.16.0'
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile --prefer-offline
-      - name: Compute typecheck-shards cache key
-        id: typecheck-shards-key
-        shell: bash
-        run: |
-          set -euo pipefail
-          printf 'key=core-typecheck-shards-v1-%s-%s-%s\n' \
-            "${RUNNER_OS}" "${RUNNER_ARCH}" \
-            "$(node scripts/typecheck-shards.mjs --print-cache-key)" >> "$GITHUB_OUTPUT"
-      - name: Restore typecheck-shards checkpoint cache
-        id: typecheck-shards-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: node_modules/.cache/typecheck-shards/report.json
-          key: ${{ steps.typecheck-shards-key.outputs.key }}
-          restore-keys: |
-            ${{ steps.typecheck-shards-key.outputs.key }}-partial-
-      - name: Run web typecheck shard
-        env:
-          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
-          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
-          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
-          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
-        run: node scripts/typecheck-shards.mjs --heap-mb 8192 --max-source-bytes 12582912 --runner-shard "${{ matrix.shard }}/12" --report "$RUNNER_TEMP/typecheck-shard-${{ matrix.shard }}.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: core-typecheck-shard-${{ matrix.shard }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/typecheck-shard-${{ matrix.shard }}.json
-          if-no-files-found: error
-          retention-days: 1
   typecheck-coverage:
     name: Core admin tests and type-coverage ratchet
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
@@ -448,11 +370,13 @@ jobs:
   typecheck:
     name: Core preflight and application typecheck
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
-    needs: [typecheck-web-shard, typecheck-coverage]
+    needs: [typecheck-coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       NODE_OPTIONS: --max-old-space-size=12288
+      TOONSTUDIO_TYPECHECK_ENGINE: 'tsgo'
+      TOONSTUDIO_TSGO_PINNED_STABLE: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -518,7 +442,7 @@ jobs:
           node scripts/generate-i18n-builtins.mjs --check
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: Commercial audit and complete typechecker regression tests
-        run: node --test scripts/typecheck-shards.test.mjs scripts/typecheck-shard-partition.test.mjs scripts/check-restricted-model-distribution.test.mjs scripts/third-party-license-files.test.mjs
+        run: env -u TOONSTUDIO_TYPECHECK_ENGINE -u TOONSTUDIO_TSGO_PINNED_STABLE node --test scripts/typecheck-shards.test.mjs scripts/typecheck-shard-partition.test.mjs scripts/lib/typecheck-native-command.test.mjs scripts/check-restricted-model-distribution.test.mjs scripts/third-party-license-files.test.mjs
       # 빌드 없이 Studio 진입 그래프의 정적 성장을 원인 import 와 함께 알린다(typecheck 보다 먼저 몇 초 안에 실패).
       - name: Studio entry graph ratchet (static imports only, no build)
         run: pnpm run check:studio-eager-graph
@@ -531,68 +455,11 @@ jobs:
           key: core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-${{ github.sha }}
           restore-keys: |
             core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-
-      - name: Compute typecheck-shards cache key
-        id: typecheck-shards-key
-        shell: bash
-        run: |
-          set -euo pipefail
-          printf 'key=core-typecheck-shards-v1-%s-%s-%s\n' \
-            "${RUNNER_OS}" "${RUNNER_ARCH}" \
-            "$(node scripts/typecheck-shards.mjs --print-cache-key)" >> "$GITHUB_OUTPUT"
-      - name: Restore typecheck-shards checkpoint cache
-        id: typecheck-shards-cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: node_modules/.cache/typecheck-shards/report.json
-          key: ${{ steps.typecheck-shards-key.outputs.key }}
-          restore-keys: |
-            ${{ steps.typecheck-shards-key.outputs.key }}-partial-
-      - name: Download verified typecheck shard reports
-        id: download-typecheck-shards
-        if: steps.typecheck-shards-cache.outputs.cache-hit != 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          pattern: "core-typecheck-shard-*-${{ github.run_id }}-*"
-          path: "${{ runner.temp }}/typecheck-shards"
-          merge-multiple: false
-      - name: Merge verified typecheck shard reports
-        if: steps.typecheck-shards-cache.outputs.cache-hit != 'true'
-        run: node scripts/typecheck-shards.mjs --merge-runner-shards "$RUNNER_TEMP/typecheck-shards" --shard-count 12 --report node_modules/.cache/typecheck-shards/report.json
       - name: Typecheck application, API and realtime worker
         id: application-typecheck
-        env:
-          # 병합한 샤드의 입력 지문을 검증하고 완료 체크포인트를 재사용한다.
-          TOONSTUDIO_TYPECHECK_ENGINE: 'tsc'
-          # 단일 워커의 호스트·프로세스 여유가 충분할 때만 기본 힙·샤드 예산을 확장한다.
-          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: '12800'
-          TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: '12582912'
-          TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'
-          TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: '180'
-          RESUME_TYPECHECK: >-
-            ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main')
-            || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) }}
         run: |
           set -euo pipefail
-          if [[ "$RESUME_TYPECHECK" == true ]]; then
-            # 전체 검사를 실패로 종료하되, 잡 시간 제한 전에 확인을 끝낸 샤드만 보존한다.
-            timeout --kill-after=15s 80m pnpm run typecheck || {
-              result=$?
-              if [[ "$result" == 124 ]] && node --input-type=module -e '
-                import { readFileSync } from "node:fs";
-                try {
-                  const report = JSON.parse(readFileSync("node_modules/.cache/typecheck-shards/report.json", "utf8"));
-                  const count = report.phases?.semantic?.checkedFiles;
-                  process.exit(report.scope === "full" && report.complete === false
-                    && !report.failure && Number.isInteger(count) && count > 0 ? 0 : 1);
-                } catch { process.exit(1); }
-              '; then
-                echo "resume_available=true" >> "$GITHUB_OUTPUT"
-              fi
-              exit "$result"
-            }
-          else
-            pnpm run typecheck
-          fi
+          pnpm run typecheck
           pnpm run typecheck:cloudflare-realtime
       - name: 완료한 Core 타입 검사 영수증 기록
         run: node scripts/ci-shared-typecheck.mjs publish "$RUNNER_TEMP/core-typecheck/receipt.json"
@@ -610,19 +477,6 @@ jobs:
           path: |
             **/*.tsbuildinfo
           key: core-ts-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'tsconfig*.json', 'apps/**/tsconfig*.json', 'deploy/**/tsconfig*.json', 'packages/**/tsconfig*.json') }}-${{ github.sha }}
-      - name: Save typecheck-shards checkpoint cache on main
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.typecheck-shards-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: node_modules/.cache/typecheck-shards/report.json
-          key: ${{ steps.typecheck-shards-key.outputs.key }}
-
-      - name: Save incomplete typecheck checkpoint after the run time budget
-        if: failure() && steps.application-typecheck.outputs.resume_available == 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: node_modules/.cache/typecheck-shards/report.json
-          key: ${{ steps.typecheck-shards-key.outputs.key }}-partial-${{ github.run_id }}-${{ github.run_attempt }}
   static:
     name: Core regression shard / ${{ matrix.shard }}
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'

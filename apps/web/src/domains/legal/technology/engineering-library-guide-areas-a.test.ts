@@ -90,8 +90,8 @@ describe("라이브러리 해설 영역 1~4 · 숫자·상태 주장", () => {
     expect([...versions]).toEqual(["0.3.0"]);
     expect(card("brush-engines", "hokusai")).toContain("0.3.0");
 
-    const policy = read("apps/web/src/domains/creator/brush/studio-brush-backend-quality-policy.ts");
-    expect(policy).toMatch(/STUDIO_HOKUSAI_PRODUCT_PROMOTED_PRESETS:\s*readonly [^=]+=\s*Object\.freeze\(\[\]\)/u);
+    const admission = read("apps/web/src/domains/creator/brush/studio-hokusai-live-admission.ts");
+    expect(admission).toMatch(/STUDIO_HOKUSAI_PRODUCT_PROMOTED_PRESETS:\s*readonly [^=]+=\s*Object\.freeze\(\[\]\)/u);
     expect(card("brush-engines", "hokusai")).toContain("자동 라우트에 오른 프리셋은 0개");
     expect(card("brush-engines", "hokusai")).toContain("No preset is on the automatic route");
   });

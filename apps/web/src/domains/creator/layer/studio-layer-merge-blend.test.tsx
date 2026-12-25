@@ -89,7 +89,35 @@ describe("그림 레이어 합치기", () => {
   it("화면이 보통으로 그리는 이름이 적혀 있으면 보통으로 합친다. 다른 프로그램에서 가져온 그림에는 지우기가 적혀 있을 수 있다", async () => {
     for (const blendMode of ["destination-out", "marker", "normal", "no-such-mode", ""]) {
       expect(largest((await shift([layer("soft"), layer("veil", { blendMode, opacity: 0.6 })])).differences), blendMode).toBeLessThanOrEqual(2);
-      expect(largest((await shift([layer("soft"), layer("veil", { clipBelow: true, blendMode })])).differences), blendMode).toBeLessThanOrEqual(2);
+      if (blendMode === "destination-out") {
+        // The ordinary clipped path must not reinterpret imported names as an eraser.
+        // Compare identical source bytes, not a second random fixture. Keep the clipping
+        // coverage/alpha exact independently of rounding in the two color pipelines.
+        const images = pictures();
+        const size = { width: SIZE, height: SIZE };
+        const ordinary = [layer("soft"), layer("veil", { clipBelow: true })];
+        const imported = [layer("soft"), layer("veil", { clipBelow: true, blendMode })];
+        const before = drawStudioTestPage(imported, images, size);
+        expect(before, blendMode).toEqual(drawStudioTestPage(ordinary, images, size));
+        const importedMerge = await merge(imported, images);
+        const after = drawStudioTestPage(importedMerge.elements, images, size);
+        const ordinaryMerge = await merge(ordinary, images);
+        expect(readStudioTestCanvas(importedMerge.canvas), blendMode).toEqual(readStudioTestCanvas(ordinaryMerge.canvas));
+        expect(after, blendMode).toEqual(drawStudioTestPage(ordinaryMerge.elements, images, size));
+        expect(after.filter((_, index) => index % 4 === 3), blendMode)
+          .toEqual(before.filter((_, index) => index % 4 === 3));
+        const differences = studioPixelDifferences(after, before);
+        expectClose(differences);
+        // Clipping temporarily expands straight RGB, restores the base alpha and
+        // draws the baked sheet. The editor independently rounds its cached group.
+        // Three byte-level round trips can differ by up to three premultiplied
+        // color levels (Linux Skia measured 2.7294, browser max 1.9922).
+        // This is a per-pixel outer bound in addition to exact alias/alpha and
+        // the same average/stray-pixel quality checks as regular clipping.
+        expect(largest(differences), blendMode).toBeLessThanOrEqual(3);
+      } else {
+        expect(largest((await shift([layer("soft"), layer("veil", { clipBelow: true, blendMode })])).differences), blendMode).toBeLessThanOrEqual(2);
+      }
       // 한 장으로 합친 묶음에는 지우기도 그대로 걸린다.
       expect(largest((await shift([layer("floor"), layer("soft", { blendMode }), layer("veil", { clipBelow: true })])).differences), blendMode).toBeLessThanOrEqual(2);
     }

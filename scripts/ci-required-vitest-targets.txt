@@ -653,6 +653,8 @@ apps/web/src/domains/creator/brush/studio-brush-semantic-quality.test.ts
 apps/web/src/domains/creator/brush/studio-color-range-worker-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-color-range.test.ts
 apps/web/src/domains/creator/brush/studio-draw-object-transform*.test.ts
+apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan-boundary.test.ts
+apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
@@ -1239,6 +1241,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.t
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-append.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert-cut.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-admission.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-lift-tail.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-extended-blend.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-frame-gutter-contents.test.ts

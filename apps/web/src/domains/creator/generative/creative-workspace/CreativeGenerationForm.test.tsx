@@ -107,6 +107,7 @@ describe("이미지 생성 화면", () => {
   it("선택된 경로·프롬프트·후보 수와 지원되는 크기를 소비 경계로 전달한다", async () => {
     render(<CreativeGenerationForm />);
     fireEvent.change(screen.getByLabelText("만들 이미지 설명"), { target: { value: candidate.prompt } });
+    expect(screen.getAllByRole("combobox").every(field => field.hasAttribute("data-select-native"))).toBe(true);
     fireEvent.change(screen.getByLabelText("후보 수"), { target: { value: "4" } });
     fireEvent.change(screen.getByLabelText("크기"), { target: { value: "portrait" } });
     fireEvent.click(screen.getByRole("button", { name: "후보 만들기" }));

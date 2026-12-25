@@ -8,7 +8,6 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
-import { parse as parseYaml } from "yaml";
 
 import {
   assertCompleteCoverage,
@@ -1174,12 +1173,12 @@ test("분산 러너 CLI 실행·하위 디렉터리 병합·extractReusableCheck
       "complete",
     );
 
-    const workflow = parseYaml(readFileSync(new URL("../.github/workflows/ci.yml", import.meta.url), "utf8"));
-    const application = workflow.jobs.typecheck.steps.find((step) => step.id === "application-typecheck");
+    // Legacy TSC shard checkpoints remain a standalone diagnostic contract.
+    const standalone = { TOONSTUDIO_TYPECHECK_ENGINE: "tsc" };
     const webArgs = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).scripts["typecheck:web"].split(/\s+/u).slice(2);
-    assert.equal(parseArguments(webArgs, application.env).engine, "tsc");
+    assert.equal(parseArguments(webArgs, standalone).engine, "tsc");
     const resumed = spawnSync(process.execPath, [scriptPath, ...webArgs, "--project", context.project, "--report", mergedPath], {
-      encoding: "utf8", env: { ...process.env, CI: "true", ...application.env },
+      encoding: "utf8", env: { ...process.env, CI: "true", ...standalone },
     });
     assert.equal(resumed.status, 0, `${resumed.stdout}\n${resumed.stderr}`);
     assert.equal(JSON.parse(readFileSync(mergedPath, "utf8")).cacheReuse?.mode, "complete");

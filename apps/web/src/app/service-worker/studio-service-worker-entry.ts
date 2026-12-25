@@ -215,6 +215,13 @@ async function handleStaleWhileRevalidate(
   event: FetchEvent, request: Request, bucket: StudioServiceWorkerCacheBucket,
   routeClass: StudioServiceWorkerRouteClass,
 ): Promise<Response> {
+  // 명시적으로 준비하고 빌드 세대로 고정한 공개 WASM만 보호 캐시에서 복원한다.
+  // 그 외 버전 없는 카탈로그·WASM은 기존 SWR 정책을 유지한다.
+  const path = new URL(request.url).pathname;
+  if (path.startsWith("/wasm/") && manifest.offlineUrls?.includes(path)) {
+    const pinned = await readCached("precache", request, routeClass);
+    if (pinned) return pinned;
+  }
   const cached = await readCached(bucket, request, routeClass);
   const refresh = fetch(request).then(async (response) => {
     await persist(bucket, request, response);

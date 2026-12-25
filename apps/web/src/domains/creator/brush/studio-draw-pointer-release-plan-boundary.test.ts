@@ -120,7 +120,11 @@ describe("studio draw pointer-release planning ownership boundary", () => {
       "isCompleteStudioDrawOp(drawingRef.current)",
       "const overlayRenderer = liveInkOverlayRendererRef.current",
       "planStudioDrawPointerRelease({",
-      "announceDrawingShortcut(`스마트 도형",
+      // The announcement is localized at runtime; retain its ownership and ordering without
+      // coupling the release boundary to one language or the old literal interpolation.
+      "if (releasePlan.quickShapeAnnouncementKind)",
+      "announceDrawingShortcut(",
+      "shownQuickShapeLabel(QUICKSHAPE_KIND_LABELS[kind] ?? kind)",
       "finishStudioSpecialistStroke(finished)",
       'releasePlan.commitMode === "deferred"',
       "queueDeferredStrokeCommit(finished)",

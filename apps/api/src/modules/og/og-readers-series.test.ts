@@ -19,16 +19,18 @@ vi.mock("../../platform/database", () => ({
     id: "id", userId: "userId", status: "status", hidden: "hidden",
     doc: "doc", revision: "revision", seriesId: "seriesId",
   },
-  creatorWorkPublications: {},
+  creatorWorkPublications: { id: "publicationId", workId: "workId", state: "state", visibility: "visibility" },
   db: {
     select: () => ({
-      from: () => ({
-        where: () => ({
+      from: () => {
+        const where = () => ({
           // 예약 게시 순회는 빈 후보이며 원본 정책 조회만 fixture를 반환한다.
           orderBy: () => ({ limit: async () => [] }),
           then: (resolve: (rows: unknown[]) => unknown) => boundary.readPolicyRows().then(resolve),
-        }),
-      }),
+        });
+        // 공개 정책 조회는 회차별 공개 기록을 왼쪽 조인으로 함께 읽는다.
+        return { where, leftJoin: () => ({ where }) };
+      },
     }),
   },
 }));
@@ -82,8 +84,8 @@ describe("공유 OG 시리즈의 공개 reader 경계", () => {
   it.each(QUERIES)("%j 링크 공개 첫 회차 표지 대신 전체 공개 회차 표지를 사용한다", async (query) => {
     boundary.readRawSeries.mockResolvedValue(series(true));
     boundary.readPolicyRows.mockResolvedValue([
-      { id: "unlisted-episode", doc: { publication: { visibility: "unlisted" } } },
-      { id: "public-episode", doc: { publication: { visibility: "public" } } },
+      { id: "unlisted-episode", doc: { publication: { visibility: "unlisted" } }, publicationState: null, publicationVisibility: null },
+      { id: "public-episode", doc: { publication: { visibility: "public" } }, publicationState: null, publicationVisibility: null },
     ]);
 
     const result = await renderOgPage({
@@ -101,10 +103,46 @@ describe("공유 OG 시리즈의 공개 reader 경계", () => {
     expect(boundary.readPolicyRows).toHaveBeenCalledOnce();
   });
 
+  it.each(QUERIES)("%j 명시적 공개 기록이 기존 원고 공개 설정을 우선한다", async (query) => {
+    boundary.readRawSeries.mockResolvedValue(series(true));
+    boundary.readPolicyRows.mockResolvedValue([
+      { id: "unlisted-episode", doc: { publication: { visibility: "public" } }, publicationState: "scheduled", publicationVisibility: "public" },
+      { id: "public-episode", doc: { publication: { visibility: "private" } }, publicationState: "published", publicationVisibility: "public" },
+    ]);
+
+    const result = await renderOgPage({
+      query,
+      canonicalHost: "test-canonical.com",
+      userAgent: "Googlebot/2.1",
+      readers: PUBLIC_SHARE_OG_READERS,
+    });
+
+    expect(result.status).toBe(200);
+    expect(result.cacheControl).toBe("no-store");
+    expect(result.html).toContain('<img src="https://test-canonical.com/covers/public-episode.png"');
+    expect(result.html).not.toContain("/covers/unlisted-episode.png");
+  });
+
+  it.each(QUERIES.flatMap(query => [
+    { query, state: "published", visibility: "private" },
+    { query, state: "published", visibility: "unlisted" },
+    { query, state: "scheduled", visibility: "public" },
+  ]))("$query 명시적 $state/$visibility 기록이 전체 공개 원고를 숨긴다", async ({ query, state, visibility }) => {
+    boundary.readRawSeries.mockResolvedValue(series(false));
+    boundary.readPolicyRows.mockResolvedValue([
+      { id: "unlisted-episode", doc: { publication: { visibility: "public" } }, publicationState: state, publicationVisibility: visibility },
+    ]);
+
+    const result = await renderOgPage({ query, userAgent: "Googlebot/2.1", readers: PUBLIC_SHARE_OG_READERS });
+    expect(result).toMatchObject({ status: 404, cacheControl: "no-store", robots: "noindex,nofollow,noarchive" });
+    expect(result.html).not.toContain("연재 제목");
+    expect(result.html).not.toContain("/covers/unlisted-episode.png");
+  });
+
   it.each(QUERIES)("%j 전체 공개 회차가 없으면 시리즈를 공개하지 않는다", async (query) => {
     boundary.readRawSeries.mockResolvedValue(series(false));
     boundary.readPolicyRows.mockResolvedValue([
-      { id: "unlisted-episode", doc: { publication: { visibility: "unlisted" } } },
+      { id: "unlisted-episode", doc: { publication: { visibility: "unlisted" } }, publicationState: null, publicationVisibility: null },
     ]);
 
     const result = await renderOgPage({
