@@ -12,6 +12,7 @@ import { PlazaFortuneModalCard } from "../avatar/PlazaFortuneModalCard";
 import type { PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
 import { visibleAxes } from "../plaza-fit";
 import { availabilityCopyKey, usePlazaCopy } from "../plaza-copy";
+import { zoneOfRole } from "../plaza-guild-icons";
 import { usePlazaStore } from "../plaza-store";
 import type { PlazaWalkRequest } from "../plaza-store";
 import type { InviteGate, PlazaData, PlazaFit, PlazaLiveness, PlazaPerson, PlazaPost, PlazaPrimaryId, PlazaSelf, PlazaZoneId } from "../plaza-types";
@@ -51,6 +52,7 @@ export interface PlazaFloorStageProps {
   readonly onSelectPost: (postId: string) => void;
   readonly onFilterPeopleByZone: (zone: PlazaZoneId) => void;
   readonly onNearbyChange: (personId: string | null, invitable: boolean) => void;
+  readonly onZoneChange?: (zoneId: PlazaZoneId | null) => void;
   readonly exampleMode: boolean;
   readonly startZone: PlazaZoneId | null;
   readonly onComposeInZone: (zone: PlazaZoneId) => void;
@@ -164,6 +166,18 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
     return () => window.clearTimeout(timer);
   }, [snapshot.zoneId, announce, pc]);
 
+  // 현재 서 있는 방(snapshot.zoneId)을 셸에 즉시 전달한다(복도 이탈 null 포함).
+  const reportZoneChange = useEffectEvent((zoneId: PlazaZoneId | null) => {
+    props.onZoneChange?.(zoneId);
+  });
+  const reportedZoneRef = useRef<PlazaZoneId | null | undefined>(undefined);
+  useEffect(() => {
+    if (reportedZoneRef.current === undefined && snapshot.layout === null && snapshot.zoneId === null) return;
+    if (reportedZoneRef.current === snapshot.zoneId) return;
+    reportedZoneRef.current = snapshot.zoneId;
+    reportZoneChange(snapshot.zoneId);
+  }, [snapshot.layout, snapshot.zoneId]);
+
   // 사람 목록의 [바닥에서 보기]·쪽지 요청으로 걷는다.
   const handledWalk = useRef<{ request: PlazaWalkRequest; engine: typeof engine } | null>(null);
   const handleWalkRequest = useEffectEvent((request: PlazaWalkRequest, currentEngine: typeof engine) => {
@@ -171,7 +185,15 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
     else if (request.kind === "zone") currentEngine.walkToZone(request.id as PlazaZoneId);
     else {
       const note = notes.find((n) => n.kind === "note" && n.postId === request.id);
-      if (note) currentEngine.walkToWorld({ x: note.x, y: note.y + 48 }, false);
+      if (note) {
+        currentEngine.walkToWorld({ x: note.x, y: note.y + 48 }, false);
+        return;
+      }
+      const post = props.posts.find((entry) => entry.postId === request.id);
+      if (post) {
+        const primaryZone: PlazaZoneId = post.slots[0] ? zoneOfRole(post.slots[0].roleCode) : "production-ip";
+        currentEngine.walkToZone(primaryZone);
+      }
     }
   });
   useEffect(() => {

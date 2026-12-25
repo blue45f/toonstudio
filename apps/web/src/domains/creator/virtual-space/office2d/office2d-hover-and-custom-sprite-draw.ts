@@ -9,7 +9,7 @@ import { office2dAtlasDrawFrame } from "./office2d-atlas-frames";
 import type { Office2dCamera } from "./office2d-camera";
 import { office2dRoundRect, type Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dHoverTarget } from "./office2d-seat-selection";
-import type { Office2dDrawable } from "./office2d-renderer";
+import type { Office2dDrawable, Office2dPropVisual } from "./office2d-renderer";
 
 /**
  * 전력 질주 잔상(Afterimage Ghost Trail) 렌더링 — 기본 아틀라스와 커스텀 시트를 모두 지원한다.
@@ -276,5 +276,34 @@ export function paintOffice2dHoverHintPill(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text, clampedX, clampedY + 0.5);
+  ctx.restore();
+}
+
+/**
+ * 근접 물리 소품 바닥 점선 가이드 링(호버 헤일로·텔레포트 가림막 활성 시 중복 표시하지 않는다).
+ */
+export function paintOffice2dNearbyPropRing(
+  ctx: Office2dCanvas2D,
+  props: readonly Office2dPropVisual[],
+  nearbyPropId: string | null | undefined,
+  hoveredPropId: string | null | undefined,
+  time: number,
+  reducedMotion: boolean,
+  viewVeil?: number,
+): void {
+  if (!nearbyPropId || hoveredPropId === nearbyPropId) return;
+  if (viewVeil !== undefined && viewVeil >= 0.25) return;
+  const prop = props.find((item) => item.id === nearbyPropId);
+  if (!prop) return;
+  const pulse = reducedMotion ? 0.72 : 0.62 + Math.sin(time * 4.5) * 0.18;
+  const radiusX = Math.max(prop.width * 0.48, prop.radius + 7);
+  const radiusY = Math.max(7, prop.radius * 0.48);
+  ctx.save();
+  ctx.strokeStyle = `rgba(245, 194, 107, ${pulse})`;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([5, 4]);
+  ctx.beginPath();
+  ctx.ellipse(prop.x, prop.y + prop.radius * 0.45, radiusX, radiusY, 0, 0, Math.PI * 2);
+  ctx.stroke();
   ctx.restore();
 }

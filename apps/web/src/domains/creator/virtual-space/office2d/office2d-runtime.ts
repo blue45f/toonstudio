@@ -67,7 +67,7 @@ import type {
 import { studioUserStatusLabel } from "./office2d-status";
 import { Office2dTeleportVeil } from "./office2d-teleport-veil";
 import { office2dAccentFor, office2dCharacterForAvatar, office2dCharacterForNpc, office2dHashIndex, type Office2dCharacterKey } from "./office2d-sprite-catalog";
-import { kickOffice2dNearbyProp, office2dAtmospherePacing, office2dDaylight, office2dPathSpeedMultiplier, Office2dStageExtensions } from "./office2d-stage-extensions";
+import { kickOffice2dNearbyProp, OFFICE2D_PROP_KICK_REACH_PX, office2dAtmospherePacing, office2dDaylight, office2dPathSpeedMultiplier, Office2dStageExtensions } from "./office2d-stage-extensions";
 
 export type { Office2dRuntimeCallbacks, Office2dRuntimeOptions, Office2dStageProps } from "./office2d-runtime-contract";
 
@@ -276,7 +276,7 @@ export class Office2dRuntime {
       const propCenter = this.hoveredTarget.kind === "prop" ? (this.physics.getBody(`prop:${this.hoveredTarget.id}`) ?? this.hoveredTarget) : null;
       return {
         screenX: screen.x, screenY: screen.y - 24, world, target: this.hoveredTarget,
-        canKickPropImmediately: propCenter !== null && Math.hypot(propCenter.x - this.self.x, propCenter.y - this.self.y) <= 82,
+        canKickPropImmediately: propCenter !== null && Math.hypot(propCenter.x - this.self.x, propCenter.y - this.self.y) <= OFFICE2D_PROP_KICK_REACH_PX,
       };
     }
     const world = { x: this.self.x, y: this.self.y };
@@ -327,6 +327,18 @@ export class Office2dRuntime {
         destination: this.destination, selfPoint: this.self, particles: this.particles,
       });
       return;
+    }
+    if (!this.self.seat) {
+      const hover = resolveOffice2dRuntimeHoverTarget({
+        world, peers: this.peers, npcs: this.npcs, scene: this.scene, interactions: this.interactions, physics: this.physics,
+      });
+      if (hover?.kind === "prop") {
+        const propCenter = this.physics.getBody(`prop:${hover.id}`) ?? hover;
+        if (length(propCenter.x - this.self.x, propCenter.y - this.self.y) <= OFFICE2D_PROP_KICK_REACH_PX && this.kickNearbyProp(hover.id)) {
+          this.path = []; this.pending = null; this.pathSprintActive = false;
+          return;
+        }
+      }
     }
     const outcome = resolveOffice2dTapTarget(this.scene, this.interactions, this.peers, world);
     if (outcome.kind === "toggle-object") {

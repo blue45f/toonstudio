@@ -1,4 +1,5 @@
 import type { PointerEvent } from "react";
+import { readOffice2dSoundMuted } from "./office2d/office2d-stage-extensions";
 import type { WorkstationStroke } from "./studio-workstation-notebook";
 
 export function canvasPoint(e: PointerEvent<HTMLCanvasElement>): [number, number] {
@@ -103,4 +104,71 @@ export function drawWorkstationSheet(ctx: CanvasRenderingContext2D, canvas: HTML
   ctx.fillStyle = "#ecfdf5";
   ctx.font = "bold 12px Pretendard, sans-serif";
   ctx.fillText(activeStamp, canvas.width - 138, 42);
+}
+
+const SFX_PROFILES: Readonly<
+  Record<
+    "pen" | "stamp" | "boom" | "slash" | "heartbeat" | "espresso" | "handoff",
+    { readonly type: OscillatorType; readonly f0: number; readonly f1: number; readonly gain: number; readonly dur: number }
+  >
+> = {
+  pen: { type: "triangle", f0: 920, f1: 1480, gain: 0.08, dur: 0.07 },
+  stamp: { type: "sine", f0: 240, f1: 620, gain: 0.15, dur: 0.16 },
+  boom: { type: "sawtooth", f0: 140, f1: 38, gain: 0.18, dur: 0.34 },
+  slash: { type: "sine", f0: 1800, f1: 320, gain: 0.14, dur: 0.16 },
+  heartbeat: { type: "sine", f0: 75, f1: 92, gain: 0.2, dur: 0.26 },
+  espresso: { type: "triangle", f0: 520, f1: 780, gain: 0.11, dur: 0.24 },
+  handoff: { type: "sine", f0: 587.33, f1: 880, gain: 0.12, dur: 0.2 },
+};
+
+let workstationAudioCtx: AudioContext | null = null;
+let lastPenSfxAtMs = 0;
+
+export function resetWorkstationAudioContextForTest(): void {
+  workstationAudioCtx = null;
+  lastPenSfxAtMs = 0;
+}
+
+export function playProceduralWorkstationSfx(
+  kind: "pen" | "stamp" | "boom" | "slash" | "heartbeat" | "espresso" | "handoff",
+): void {
+  if (typeof window === "undefined" || readOffice2dSoundMuted()) return;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+  if (kind === "pen") {
+    const nowMs = Date.now();
+    if (nowMs - lastPenSfxAtMs < 90) return;
+    lastPenSfxAtMs = nowMs;
+  }
+  try {
+    if (!workstationAudioCtx || workstationAudioCtx.state === "closed") {
+      workstationAudioCtx = new AudioCtx();
+    }
+    const ctx = workstationAudioCtx;
+    if (ctx.state !== "running" && typeof ctx.resume === "function") {
+      void ctx.resume().catch(() => undefined);
+    }
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const p = SFX_PROFILES[kind];
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = p.type;
+    osc.frequency.setValueAtTime(p.f0, now);
+    osc.frequency.exponentialRampToValueAtTime(p.f1, now + Math.max(0.02, p.dur - 0.01));
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(p.gain, now + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
+    osc.onended = () => {
+      osc.disconnect?.();
+      gain.disconnect?.();
+    };
+    osc.start(now);
+    osc.stop(now + p.dur);
+  } catch {
+    workstationAudioCtx = null;
+  }
 }

@@ -23,7 +23,7 @@ import { evaluatePlazaFit, matchingPersonIds, plazaAssignGate, visibleAxes } fro
 import { pickPlazaPrimary } from "./plaza/plaza-primary-action";
 import { buildPlazaTalkDraft, injectedPeople, injectedPosts, readPlazaZoneFromLocation } from "./plaza/plaza-shell-helpers";
 import { resetPlazaStore, usePlazaStore } from "./plaza/plaza-store";
-import type { InviteGate, PlazaFit, ProgressStep } from "./plaza/plaza-types";
+import type { InviteGate, PlazaFit, PlazaZoneId, ProgressStep } from "./plaza/plaza-types";
 import { usePlazaBoardBridge } from "./plaza/use-plaza-board-bridge";
 import { usePlazaData } from "./plaza/use-plaza-data";
 
@@ -79,6 +79,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
   const serverPosts = posts.filter((post) => post.provenance === "server").length;
   const selectedPost = posts.find((post) => post.postId === ui.selectedPostId) ?? null;
   const selectedSlot = selectedPost?.slots.find((slot) => slot.slotId === ui.selectedSlotId) ?? null;
+  const [stageZoneId, setStageZoneId] = useState<PlazaZoneId | null>(startZone);
 
   const fits = useMemo(() => {
     const map = new Map<string, PlazaFit>();
@@ -279,7 +280,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
                 fitFor={fitFor} inviteGate={inviteGate} onTalk={onTalk} onAssign={onAssign}
                 onSelectPost={(postId) => { act.openPostDetail(postId); reveal("tabs", false); }}
                 onFilterPeopleByZone={(zone) => { act.filterPeopleByZone(zone); reveal("tabs", false); }}
-                onNearbyChange={act.setNearby} exampleMode={ui.exampleMode} startZone={startZone}
+                onNearbyChange={act.setNearby} onZoneChange={setStageZoneId} exampleMode={ui.exampleMode} startZone={startZone}
                 onComposeInZone={(zone) => { act.openComposer(zone); reveal("tabs", false); }}
                 onPresenceInZone={(zone) => act.openSheet("presence", zone)}
                 onExampleOn={() => act.setExampleMode(true)} streamEvents={data.streamEvents}
@@ -326,6 +327,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
         </PlazaContextPane>
       </div>
       <PlazaAtelierMediaStrip
+        stageZoneId={stageZoneId}
         onJumpZone={(zoneId) => {
           usePlazaStore.getState().requestWalkTo({ zoneId });
         }}

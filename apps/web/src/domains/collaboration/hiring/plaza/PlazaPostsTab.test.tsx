@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { PlazaPostsTab } from "./PlazaPostsTab";
 import type { PlazaPostsTabProps } from "./PlazaPostsTab";
 import { fakePost } from "./plaza-shell.test-fixtures";
@@ -39,8 +41,14 @@ function renderTab(overrides: Partial<PlazaPostsTabProps> = {}) {
   return { props, ...render(<PlazaPostsTab {...props} />) };
 }
 
-beforeEach(() => resetPlazaStore());
-afterEach(() => cleanup());
+beforeEach(() => {
+  resetPlazaStore();
+  useI18n.setState({ lang: "ko" });
+});
+afterEach(() => {
+  cleanup();
+  useI18n.setState({ lang: "ko" });
+});
 
 describe("PlazaPostsTab", () => {
   it("목록 머리에 서버 순서 안내, 내 모집 거르기 아래 기기 한정 안내", () => {
@@ -147,5 +155,125 @@ describe("PlazaPostsTab", () => {
     fireEvent.click(screen.getByRole("button", { name: "모집 올리기" }));
     await waitFor(() => expect(props.onPost).toHaveBeenCalledTimes(1), { timeout: 5000 });
     expect(props.onPost).toHaveBeenCalledWith(expect.objectContaining({ collaborationPostId: "board-1" }));
+  });
+
+  it("모집 줄의 바닥 위치 단추는 상세를 열지 않고 해당 모집으로 걷기 요청과 nonce만 갱신한다", () => {
+    renderTab();
+    const walkBtn = screen.getByTestId("plaza-post-walk-post-other");
+    expect(usePlazaStore.getState().walkRequest).toBeNull();
+
+    fireEvent.click(walkBtn);
+    const first = usePlazaStore.getState().walkRequest;
+    expect(first).toMatchObject({ kind: "post", id: "post-other" });
+    expect(first?.nonce).toBeGreaterThan(0);
+    expect(usePlazaStore.getState().postView).toBe("list");
+
+    fireEvent.click(walkBtn);
+    expect(usePlazaStore.getState().walkRequest?.nonce).toBeGreaterThan(first?.nonce ?? 0);
+    expect(usePlazaStore.getState().postView).toBe("list");
+  });
+
+  it("서로 다른 2개 이상 분야의 모집이 있으면 분야별 거르기 칩을 보이고, 1개 분야뿐이면 숨긴다", () => {
+    const singleZone = renderTab();
+    expect(screen.queryByTestId("plaza-posts-zone-filter")).toBeNull();
+    singleZone.unmount();
+
+    const posts = [
+      fakePost({
+        postId: "post-ink",
+        mine: true,
+        title: "선화 모집",
+        slots: [{ slotId: "s-ink", roleCode: "001.003", requiredCount: 3, filledIds: ["u1"], budgetPerCutKrw: 18000, urgent: false }],
+      }),
+      fakePost({
+        postId: "post-bg3d",
+        mine: false,
+        title: "3D 배경 모집",
+        slots: [{ slotId: "s-bg", roleCode: "001.008", requiredCount: 2, filledIds: [], budgetPerCutKrw: 22000, urgent: false }],
+      }),
+    ];
+    const { container } = renderTab({ posts });
+
+    expect(screen.getByTestId("plaza-posts-zone-filter")).toBeTruthy();
+    expect(container.querySelectorAll("[data-plaza-post-pips]")).toHaveLength(2);
+    const inkRowPips = container.querySelectorAll("[data-plaza-post-row='post-ink'] [data-plaza-post-pips] > span");
+    expect(inkRowPips).toHaveLength(3);
+    expect(inkRowPips[0]?.className).toContain("bg-good");
+    expect(inkRowPips[1]?.className).toContain("border-dashed");
+
+    // 3D·배경 칩 선택 시 해당 모집만 표시
+    fireEvent.click(screen.getByTestId("plaza-posts-zone-bg3d-rigging"));
+    expect(screen.getByTestId("plaza-posts-zone-bg3d-rigging").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("3D 배경 모집")).toBeTruthy();
+    expect(screen.queryByText("선화 모집")).toBeNull();
+
+    // 내 모집으로 바꾸면 선택 분야에 0건이 되므로 분야 필터를 자동 해제하고 내 모집을 보여 준다
+    fireEvent.click(screen.getByRole("radio", { name: "내 모집" }));
+    expect(screen.getByText("선화 모집")).toBeTruthy();
+    expect(screen.queryByTestId("plaza-posts-zone-filter")).toBeNull();
+
+    // 전체로 돌아오면 분야 필터가 풀려 두 모집이 모두 보인다
+    fireEvent.click(screen.getByRole("radio", { name: "전체" }));
+    expect(screen.getByText("선화 모집")).toBeTruthy();
+    expect(screen.getByText("3D 배경 모집")).toBeTruthy();
+    expect(screen.getByTestId("plaza-posts-zone-all").getAttribute("aria-pressed")).toBe("true");
+
+    // 내 모집에 속한 분야(선화·인물)를 고른 뒤 내 모집 → 전체로 오가도 숨겨진 분야 필터가 남지 않는다
+    fireEvent.click(screen.getByTestId("plaza-posts-zone-character-art"));
+    expect(screen.queryByText("3D 배경 모집")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("radio", { name: "전체" }), { key: "ArrowRight" });
+    expect(screen.queryByTestId("plaza-posts-zone-filter")).toBeNull();
+    fireEvent.keyDown(screen.getByRole("radio", { name: "내 모집" }), { key: "ArrowLeft" });
+    expect(screen.getByText("선화 모집")).toBeTruthy();
+    expect(screen.getByText("3D 배경 모집")).toBeTruthy();
+    expect(screen.getByTestId("plaza-posts-zone-all").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("한 모집에 여러 분야가 있으면 각 분야에서 한 번씩 찾을 수 있다", () => {
+    const post = fakePost({
+      postId: "post-multi",
+      title: "선화와 3D 함께 모집",
+      slots: [
+        { slotId: "ink-1", roleCode: "001.003", requiredCount: 1, filledIds: [], budgetPerCutKrw: 18000, urgent: false },
+        { slotId: "ink-2", roleCode: "001.003", requiredCount: 2, filledIds: [], budgetPerCutKrw: 18000, urgent: false },
+        { slotId: "bg3d", roleCode: "001.008", requiredCount: 1, filledIds: [], budgetPerCutKrw: 22000, urgent: false },
+      ],
+    });
+    const { container } = renderTab({ posts: [post] });
+    const ink = screen.getByTestId("plaza-posts-zone-character-art");
+    const bg3d = screen.getByTestId("plaza-posts-zone-bg3d-rigging");
+    expect(ink.textContent).toMatch(/1$/u);
+    expect(bg3d.textContent).toMatch(/1$/u);
+    for (const chip of [ink, bg3d]) {
+      fireEvent.click(chip);
+      expect(chip.getAttribute("aria-pressed")).toBe("true");
+      expect(container.querySelectorAll('[data-plaza-post-row="post-multi"]')).toHaveLength(1);
+      expect(container.querySelector('[data-plaza-post-room-thumb="character-art"]')).toBeTruthy();
+    }
+  });
+
+  it("영어 모드에서 분야 거르기·자리 핍·바닥 위치 단추에 사용자 콘텐츠 밖 한글이 없다", () => {
+    useI18n.setState({ lang: "en" });
+    const posts = [
+      fakePost({
+        postId: "post-ink",
+        title: "Line art opening",
+        slots: [{ slotId: "s-ink", roleCode: "001.003", requiredCount: 2, filledIds: ["u1"], budgetPerCutKrw: 18000, urgent: false }],
+      }),
+      fakePost({
+        postId: "post-bg3d",
+        mine: false,
+        title: "3D set opening",
+        slots: [{ slotId: "s-bg", roleCode: "001.008", requiredCount: 1, filledIds: [], budgetPerCutKrw: 22000, urgent: false }],
+      }),
+    ];
+    const { container } = renderTab({ posts });
+    const clone = container.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll("[data-user-content]").forEach((node) => node.remove());
+    expect(clone.textContent ?? "").not.toMatch(/[가-힣]/u);
+    for (const element of clone.querySelectorAll("[aria-label], [title], [placeholder]")) {
+      const value = `${element.getAttribute("aria-label") ?? ""}${element.getAttribute("title") ?? ""}${element.getAttribute("placeholder") ?? ""}`;
+      expect(value).not.toMatch(/[가-힣]/u);
+    }
   });
 });
