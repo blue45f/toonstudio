@@ -26,7 +26,7 @@ def amplitude(samples, rate, frequency, start, end):
     return 2 * math.hypot(real, imag) / len(window)
 
 
-def validate(path, native):
+def validate(path, native, require_cfr=False):
     data = probe(path)
     video = next(stream for stream in data["streams"] if stream["codec_type"] == "video")
     assert any(stream["codec_type"] == "audio" for stream in data["streams"]), "Missing mixed audio track"
@@ -34,6 +34,8 @@ def validate(path, native):
     if native:
         duration = float(data["format"]["duration"])
         assert abs(duration - 15.0) < 0.05, "Native recording must be finalized with its duration"
+        if require_cfr:
+            assert frame_count == 450, "Frame-accurate browser export must contain all planned frames"
         assert frame_count >= 338, "Real captured frames are unexpectedly sparse"
         # Chromium MediaRecorder WebM reports the millisecond container time base as
         # r_frame_rate=1000/1 (and avg_frame_rate=0/0), not the requested capture cadence.
@@ -66,10 +68,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--results", type=Path, required=True)
     parser.add_argument("--remotion", type=Path, required=True)
+    parser.add_argument("--require-cfr", action="store_true")
     args = parser.parse_args()
     native = [path for path in args.results.rglob("director.*") if path.suffix in {".webm", ".mp4"}]
     assert len(native) == 1, f"Expected one director browser video, found {len(native)}"
-    validate(native[0], native=True)
+    validate(native[0], native=True, require_cfr=args.require_cfr)
     validate(args.remotion, native=False)
 
 

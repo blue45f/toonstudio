@@ -79,6 +79,7 @@ async function recording({ preAborted = false, stopThrows = false, failFinalProg
   };
   const scheduledGains = [];
   const mocks = {
+    "./promo-frame-export": { exportPromoFrames: () => { throw new Error("WebCodecs must not be used without the actual capability"); } },
     "./promo-recording-audio": { schedulePromoRecordingGains: (...args) => scheduledGains.push(args) },
     "../animatic/studio-animatic-recorded-webm": { finalizeStudioAnimaticRecordedWebm: async (blob) => blob },
     "./promo-canvas": { drawPromoFrame: () => {}, loadPromoImages: async () => new Map(), releasePromoTextCache: () => {} },

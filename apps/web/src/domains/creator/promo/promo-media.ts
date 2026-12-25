@@ -3,6 +3,7 @@ import { finalizeStudioAnimaticRecordedWebm } from "../animatic/studio-animatic-
 import { drawPromoFrame, loadPromoImages, releasePromoTextCache } from "./promo-canvas";
 import { PROMO_FPS, promoDataUrl, promoFrameCount, promoSize } from "./promo-model";
 
+import { exportPromoFrames } from "./promo-frame-export";
 import { schedulePromoRecordingGains } from "./promo-recording-audio";
 
 import type { PromoPanel, PromoProject } from "./promo-model";
@@ -52,6 +53,11 @@ export async function recordPromoVideo(project: PromoProject, { signal, onProgre
   const mimeType = promoRecorderMime();
   if (!mimeType) throw new Error("이 브라우저는 영상 저장을 지원하지 않아요. Remotion 프로젝트로 내보내 주세요.");
   if (!project.panels.length || document.hidden) throw new Error("컷을 추가하고 이 탭을 화면에 표시한 상태에서 저장해 주세요.");
+  // 정적 종료 카드가 실시간 캡처에서 생략되는 환경도 정확한 프레임 구간을 보존한다.
+  if (mimeType.includes("webm") && typeof VideoEncoder !== "undefined" && typeof VideoFrame !== "undefined") {
+    const exact = await exportPromoFrames(project, { signal, onProgress, shortSide });
+    if (exact) return exact;
+  }
   const size = promoSize(project.ratio, shortSide);
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
