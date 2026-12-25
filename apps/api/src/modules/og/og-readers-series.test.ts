@@ -19,16 +19,18 @@ vi.mock("../../platform/database", () => ({
     id: "id", userId: "userId", status: "status", hidden: "hidden",
     doc: "doc", revision: "revision", seriesId: "seriesId",
   },
-  creatorWorkPublications: {},
+  creatorWorkPublications: { id: "publicationId", workId: "workId", state: "state", visibility: "visibility" },
   db: {
     select: () => ({
-      from: () => ({
-        where: () => ({
+      from: () => {
+        const where = () => ({
           // 예약 게시 순회는 빈 후보이며 원본 정책 조회만 fixture를 반환한다.
           orderBy: () => ({ limit: async () => [] }),
           then: (resolve: (rows: unknown[]) => unknown) => boundary.readPolicyRows().then(resolve),
-        }),
-      }),
+        });
+        // 공개 정책 조회는 회차별 공개 기록을 왼쪽 조인으로 함께 읽는다.
+        return { where, leftJoin: () => ({ where }) };
+      },
     }),
   },
 }));
@@ -82,8 +84,8 @@ describe("공유 OG 시리즈의 공개 reader 경계", () => {
   it.each(QUERIES)("%j 링크 공개 첫 회차 표지 대신 전체 공개 회차 표지를 사용한다", async (query) => {
     boundary.readRawSeries.mockResolvedValue(series(true));
     boundary.readPolicyRows.mockResolvedValue([
-      { id: "unlisted-episode", doc: { publication: { visibility: "unlisted" } } },
-      { id: "public-episode", doc: { publication: { visibility: "public" } } },
+      { id: "unlisted-episode", doc: { publication: { visibility: "unlisted" } }, publicationState: null, publicationVisibility: null },
+      { id: "public-episode", doc: { publication: { visibility: "public" } }, publicationState: null, publicationVisibility: null },
     ]);
 
     const result = await renderOgPage({
@@ -104,7 +106,7 @@ describe("공유 OG 시리즈의 공개 reader 경계", () => {
   it.each(QUERIES)("%j 전체 공개 회차가 없으면 시리즈를 공개하지 않는다", async (query) => {
     boundary.readRawSeries.mockResolvedValue(series(false));
     boundary.readPolicyRows.mockResolvedValue([
-      { id: "unlisted-episode", doc: { publication: { visibility: "unlisted" } } },
+      { id: "unlisted-episode", doc: { publication: { visibility: "unlisted" } }, publicationState: null, publicationVisibility: null },
     ]);
 
     const result = await renderOgPage({
