@@ -72,7 +72,7 @@ const LAYER_BLEND_MODES: readonly (StudioLayerBlendModeOption & { readonly id: S
     { id: "luminosity", label: "광도 (Luminosity)", group: "component", tip: "아래 색상은 유지한 채 밝고 어두움만 덮어요." },
     { id: "linear-dodge", label: "선형 닷지(더하기) (Linear Dodge)", group: "lighten", tip: "위아래 색을 더해 네온처럼 강하게 밝히고 발광 효과를 내요." },
     { id: "linear-burn", label: "선형 번 (Linear Burn)", group: "darken", tip: "곱하기보다 진하고 어둡게 눌러 깊은 그림자를 만들어요." },
-    { id: "vivid-light", label: "비비드 라이트 (Vivid Light)", group: "contrast", tip: "어두운 곳은 더 진하게, 밝은 곳은 더 환하게 대비를 극대화해요." },
+    { id: "vivid-light", label: "비비드 라이트 (Vivid Light)", group: "contrast", tip: "어두운 곳은 더 진하게, 밝은 곳은 더 환하게 대비를 강하게 끌어올려요." },
     { id: "linear-light", label: "선형 라이트 (Linear Light)", group: "contrast", tip: "중간 톤을 기준으로 명암 차이를 강하고 선명하게 밀어내요." },
     { id: "pin-light", label: "핀 라이트 (Pin Light)", group: "contrast", tip: "중간 밝기는 그대로 두고, 아주 어둡거나 밝은 색만 콕 집어 덮어요. 노이즈·질감 합성에 좋아요." },
     { id: "hard-mix", label: "하드 믹스 (Hard Mix)", group: "contrast", tip: "중간 톤 없이 원색과 흑백 위주로 강렬한 포스터처럼 단순화해요." },

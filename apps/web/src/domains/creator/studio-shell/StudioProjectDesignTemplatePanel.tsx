@@ -1,4 +1,4 @@
-import { TriangleAlert, WandSparkles } from "lucide-react";
+import { TriangleAlert, Wand2 } from "lucide-react";
 import { useMemo } from "react";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
@@ -71,7 +71,7 @@ export function StudioProjectDesignTemplatePanel({ projectId, locale, folded = f
     return (
       <SiteDisclosure
         title={heading}
-        icon={WandSparkles}
+        icon={Wand2}
         badge={plan.findings.length > 0 ? (
           <span className="inline-flex items-center gap-1 text-sm font-bold tabular-nums text-warn">
             <TriangleAlert size={16} aria-hidden="true" />
@@ -89,7 +89,7 @@ export function StudioProjectDesignTemplatePanel({ projectId, locale, folded = f
   }
   return (
     <FeatureCard
-      icon={WandSparkles}
+      icon={Wand2}
       title={heading}
       description={bt("새 작품을 시작할 때 고른 템플릿의 텍스트·이미지·색상 슬롯을 확인해요.", "Check the text, image and color slots of the template this project started from.")}
     >

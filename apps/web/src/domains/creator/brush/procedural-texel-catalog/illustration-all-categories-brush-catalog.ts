@@ -534,7 +534,7 @@ export const CSP_ALL_36_BRUSH_CATALOG: readonly CspProBrushSpec[] = Object.freez
   }),
   defineBrush({
     id: "csp-calligraphy-fude", category: "india-ink", nameKo: "서예 붓펜", nameEn: "Calligraphy Fude Pen",
-    summaryKo: "기필과 수필의 강약 탄성이 극대화되어 효과음·캘리그라피에 쓰이는 서예 붓펜",
+    summaryKo: "기필과 수필의 강약 탄성이 또렷해 효과음·캘리그라피에 쓰이는 서예 붓펜",
     paperGrain: "hanji-fiber", textureKernel: "sumi-dry-rake",
     defaultSizePx: 24, spacingRatio: 0.065, hardness01: 0.9, opacity01: 0.99,
     pressureSizeRange: [0.1, 1.48], pressureOpacityRange: [0.68, 1], pressureGamma: 0.94,

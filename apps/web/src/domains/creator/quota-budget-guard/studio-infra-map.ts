@@ -1,6 +1,6 @@
 import {
   Archive, BadgeCheck, BookOpen, Box, Cable, Coins, Cpu, Database, FileCheck2, Files, Gamepad2, Globe, HardDrive, House,
-  KeyRound, Landmark, Laptop, MessageCircle, Mic, MoonStar, OctagonX, Phone, Save, Scissors, Server, ShieldCheck, Sparkles, Split, Waypoints, Zap,
+  KeyRound, Landmark, Laptop, MessageCircle, Mic, MoonStar, OctagonX, Phone, Save, Scissors, Server, ShieldCheck, Split, Wand2, Waypoints, Zap,
   CreditCard, Gift,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -79,7 +79,7 @@ export const INFRA_MAP_VIEWS: readonly InfraMapView[] = [
   {
     id: "byok-ai-waterfall",
     name: { ko: "AI 순서", en: "AI order" },
-    icon: Sparkles,
+    icon: Wand2,
     rows: 2,
     start: "ai-p0-byok",
     nodes: [

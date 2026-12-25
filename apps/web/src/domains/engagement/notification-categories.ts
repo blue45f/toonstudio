@@ -1,4 +1,4 @@
-import { BellRing, PackageCheck, Sparkles, Store, Users, Workflow } from "lucide-react";
+import { BellRing, CalendarCheck, PackageCheck, Store, Users, Workflow } from "lucide-react";
 
 import type { EngagementNotificationCategory } from "./engagement-model";
 
@@ -8,7 +8,7 @@ export const NOTIFICATION_CATEGORY_META: Record<EngagementNotificationCategory, 
   readonly icon: typeof BellRing;
   readonly description: string;
 }> = {
-  release: { label: "연재", icon: Sparkles, description: "구독 작품의 연재일 알림" },
+  release: { label: "연재", icon: CalendarCheck, description: "구독 작품의 연재일 알림" },
   availability: { label: "가격·제공처", icon: PackageCheck, description: "제공처·이용 방식 변화" },
   production: { label: "제작", icon: Workflow, description: "마감·검수·인수인계" },
   market: { label: "마켓", icon: Store, description: "소재 업데이트·권리 변경" },

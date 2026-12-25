@@ -85,7 +85,7 @@ export const STORYBOARD_ROUGH_SKETCH_PRESETS: readonly StoryboardRoughSketchPres
     {
       id: "diagonal-action",
       label: "대각선 액션 동세",
-      summary: "좌하단→우상단 대각선 운동선으로 타격감과 속도감을 극대화",
+      summary: "좌하단→우상단 대각선 운동선으로 타격감과 속도감을 끌어올림",
       shotScale: "full-shot",
       cameraAngle: "dutch-tilt",
       compositionGuide: "dynamic diagonal action line with motion blur and foreground impact",

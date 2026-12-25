@@ -270,11 +270,11 @@ function applyEmotionWeights(scores: ScoreMap, emotion: NarrativeEmotion, intens
       if (importance >= 0.82 && hi) addScore(scores, "extreme-closeup", 0.36, "동공·공포 표정 밀착");
       break;
     case "shock":
-      addScore(scores, "extreme-closeup", 0.46 + 0.32 * intensity, "충격 순간 표정 극대화");
+      addScore(scores, "extreme-closeup", 0.46 + 0.32 * intensity, "충격 순간 표정 강조");
       addScore(scores, "dutch-tension", 0.34 + 0.14 * intensity, "심리적 흔들림 기울기");
       break;
     case "despair":
-      addScore(scores, "birds-eye-reveal", 0.4 + 0.22 * intensity, "압도적 고립감 조감 시점");
+      addScore(scores, "birds-eye-reveal", 0.4 + 0.22 * intensity, "깊은 고립감 조감 시점");
       if (importance >= 0.82 && hi) addScore(scores, "extreme-closeup", 0.46, "절망적 정서 밀착 클로즈업");
       break;
     case "mystery":

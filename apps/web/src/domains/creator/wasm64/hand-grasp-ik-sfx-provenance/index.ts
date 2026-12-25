@@ -1,5 +1,5 @@
 /**
- * Wasm64 Wave 20 Grand Finale — 온디바이스 초격차 그래픽스·기구학·통합 출고 게이트 공개 진입점.
+ * Wasm64 Wave 20 Grand Finale — 온디바이스 고성능 그래픽스·기구학·통합 출고 게이트 공개 진입점.
  *
  * - `disocclusion-inpaint-3dsfx-handgrasp`:
  *   다중 평면 패럴랙스 가림 해제 고속 전진(Telea Eikonal) 홀 필링 솔버,

@@ -1,5 +1,5 @@
 /**
- * Wave 1–30 초격차 역량 디스크립터 카탈로그 및 하드웨어 3계층 폴백 리졸버.
+ * Wave 1–30 핵심 역량 디스크립터 카탈로그 및 하드웨어 3계층 폴백 리졸버.
  *
  * - 형제 `wasm64-*` 디렉터리를 정적으로 import하지 않는 순수 메타데이터 레지스트리이므로
  *   초기 스튜디오 번들 영향은 정확히 `0B`이며 서버 운영 비용은 전 항목 `₩0`이다.
@@ -486,7 +486,7 @@ export function resolveHardwareExecutionTier(
 
   if (missingForTier1Ko.length === 0) {
     selectedTier = "tier-1-webgpu-wasm64";
-    tierLabelKo = "1계층 · WebGPU + WASM64 초격차 가속 모드";
+    tierLabelKo = "1계층 · WebGPU + WASM64 고성능 가속 모드";
     if (!probe.webCodecs) {
       fallbackReasonsKo.push(
         "WebCodecs 하드웨어 인코더가 감지되지 않아 스크롤 영상 내보내기만 WASM 소프트웨어 프레임 인코더로 우회합니다.",
@@ -563,7 +563,7 @@ export function resolveHardwareExecutionTier(
   const explanationKo =
     selectedTier === "tier-1-webgpu-wasm64"
       ? probe.webCodecs
-        ? "모든 차세대 가속 조건을 충족해 1계층 WebGPU + WASM64 최고 성능 경로로 동작합니다."
+        ? "모든 고성능 가속 조건을 충족해 1계층 WebGPU + WASM64 최고 성능 경로로 동작합니다."
         : "핵심 그래픽·메모리 가속 조건을 충족해 1계층 WebGPU + WASM64로 동작하며, 영상 인코딩만 소프트웨어 경로로 보조합니다."
       : selectedTier === "tier-2-webgl2-simd"
         ? `1계층 조건 미충족(${missingForTier1Ko.join(", ")})으로 2계층 WebGL2 + SIMD128 안전 가속 경로로 자동 전환했습니다.`

@@ -1,5 +1,5 @@
 /**
- * 차세대 무서버 비용(₩0) 3D 렌더링 · 절차적 스테이지 파이프라인 지연 로드 진입점(`wasm64-3d-nextgen-render`).
+ * 고성능 무서버 비용(₩0) 3D 렌더링 · 절차적 스테이지 파이프라인 지연 로드 진입점(`wasm64-3d-nextgen-render`).
  *
  * - `webgpu-gi-softshadow-rt-pipeline`: SSGI 간접광 + PCSS 접촉 경화 그림자 + Wave-2 32B SAH BVH 반사/굴절 컴퓨트 파이프라인
  * - `webgpu-frustum-hi-z-culler`: 6평면 Gribb-Hartmann 절두체 + Hi-Z 차폐 컬링 + 거리 기반 LOD 20B `DrawIndexedIndirect` 패커

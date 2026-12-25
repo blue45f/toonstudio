@@ -130,7 +130,7 @@ export function WebtoonStrip({ panels, characters, selectedCharacterId, playback
               style={{ background: `radial-gradient(120% 70% at 50% -10%, oklch(0.8 0.12 ${hue} / 0.18), transparent 55%)` }}
             />
 
-            {/* ✨ 화려 이펙트 레이어 ✨ */}
+            {/* 화려 이펙트 레이어 */}
             {/* 빛줄기 시닌 스윕 — 모든 컷에 은은하게, 활성 컷은 빠르게 반복 */}
             <motion.div
               aria-hidden

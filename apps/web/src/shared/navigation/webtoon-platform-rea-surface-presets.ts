@@ -190,7 +190,7 @@ export const EXPLORE_PREFERENCE_TAG_COMBOS: readonly ExplorePreferenceTagCombo[]
     label: "회귀 · 헌터 · 액션판타지",
     genreValue: "판타지",
     queryKeyword: "",
-    tags: ["#회귀/각성", "#던전/헌터", "#압도적작화"],
+    tags: ["#회귀/각성", "#던전/헌터", "#고밀도작화"],
     derivedFrom: ["bomtoon", "naver-best-challenge", "kakaopage"],
   },
   {

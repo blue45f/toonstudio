@@ -8,6 +8,7 @@ const forgeTexts = readFileSync(new URL("./studio-vrm-avatar-forge-i18n.ts", imp
 const referenceTexts = readFileSync(new URL("./studio-vrm-avatar-reference-i18n.ts", import.meta.url), "utf8");
 const range = readFileSync(new URL("./StudioVrmForgeRangeControl.tsx", import.meta.url), "utf8");
 const pose = readFileSync(new URL("./StudioVrmPhotoPoseScanner.tsx", import.meta.url), "utf8");
+const posePreview = readFileSync(new URL("./StudioVrmPhotoPoseSkeletonPreview.tsx", import.meta.url), "utf8");
 const reference = readFileSync(
   new URL("./StudioVrmAvatarReferenceRecommendationsPanel.tsx", import.meta.url),
   "utf8",
@@ -43,7 +44,8 @@ describe("Shaper-inspired character workshop product boundary", () => {
     expect(reference).not.toContain("cosine {");
     expect(pose).toContain("filterPhotoPoseBones");
     expect(pose).toContain('role="radiogroup" aria-label={text("photoApplyScope")}');
-    expect(pose).toContain("<image href={imageUrl}");
+    expect(pose).toContain("<SkeletonPreview");
+    expect(posePreview).toContain("<image href={imageUrl}");
     expect(pose).toContain("replacePreviewUrl(null)");
   });
 

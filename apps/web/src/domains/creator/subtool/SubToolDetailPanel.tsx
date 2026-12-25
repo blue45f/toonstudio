@@ -8,7 +8,7 @@ import {
   Layers,
   Palette,
   RectangleHorizontal,
-  Sparkles,
+  Star,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -73,7 +73,7 @@ const TIP_SHAPE_ICONS: Readonly<Record<SubToolTipShape, LucideIcon>> = {
   round: Circle,
   flat: RectangleHorizontal,
   textured: Cloud,
-  particle: Sparkles,
+  particle: Star,
   neon: Zap,
 };
 

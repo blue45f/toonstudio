@@ -1,4 +1,4 @@
-import { Network, Sparkles } from "lucide-react";
+import { Cpu, Network } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -96,7 +96,7 @@ export function EngineeringArchitecturePage() {
       more={[
         csvItem(handleExportCsv),
         { label: bi("인프라 구성도", "Infrastructure map"), icon: Network, to: "/about/technology/infrastructure" },
-        { label: bi("독자 기술", "Exclusive capabilities"), icon: Sparkles, to: "/about/technology/exclusive-capabilities" },
+        { label: bi("독자 기술", "Exclusive capabilities"), icon: Cpu, to: "/about/technology/exclusive-capabilities" },
       ]}
     >
       <EngineeringPageIntro

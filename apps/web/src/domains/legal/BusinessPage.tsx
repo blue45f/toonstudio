@@ -9,9 +9,9 @@ import {
   Link2,
   LockKeyhole,
   Mail,
+  Palette,
   Search,
   Send,
-  Sparkles,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -59,7 +59,7 @@ const TYPE_DETAILS: Record<BusinessInquiryType, { icon: typeof Handshake; ko: st
     en: "Propose platform integration, joint ventures, or education and production partnerships.",
   },
   content_ip: {
-    icon: Sparkles,
+    icon: Palette,
     ko: "웹툰, 일러스트, 캐릭터, 출판 같은 콘텐츠와 IP 협업을 논의합니다.",
     en: "Discuss content and IP collaborations — webtoons, illustrations, characters, publishing.",
   },

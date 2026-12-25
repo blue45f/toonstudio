@@ -1,4 +1,4 @@
-import { Copy, Sparkles, Users } from "lucide-react";
+import { Aperture, Copy, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { copyText } from "@/shared/lib/copy-text";
@@ -90,7 +90,7 @@ export function Stage3dActionForeshorteningSection({
     >
       <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 py-1.5 text-xs font-semibold text-fg focus-visible:outline-2 focus-visible:outline-accent">
         <span className="inline-flex items-center gap-1.5">
-          <Sparkles size={14} aria-hidden="true" />
+          <Aperture size={14} aria-hidden="true" />
           액션 신체 원근 과장 · 3D 자동 프롬프트 태깅 · 협업 사인오프
         </span>
         <span className="text-xs font-normal text-fg-2 tabular-nums">

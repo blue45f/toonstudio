@@ -1,4 +1,4 @@
-import { Brush, MapPinned, PersonStanding, Share2, Sparkles, UsersRound, type LucideIcon } from "lucide-react";
+import { Brush, Cpu, MapPinned, PersonStanding, Share2, UsersRound, type LucideIcon } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 
 import { EngineeringArchitectureDiagram } from "./EngineeringArchitectureDiagram";
@@ -28,7 +28,7 @@ const MODULE_ICONS: Record<TalkModuleIcon, LucideIcon> = {
   character: PersonStanding,
   space: MapPinned,
   collab: UsersRound,
-  ai: Sparkles,
+  ai: Cpu,
   publish: Share2,
 };
 

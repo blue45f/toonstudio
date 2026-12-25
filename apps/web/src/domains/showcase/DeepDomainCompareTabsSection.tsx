@@ -5,7 +5,7 @@
  * - 상단 요약 바(현재 구현 · 타사 강점 · 확장/목표 · 표시 도구 열 `tabular-nums`)
  * - 검색 · 4종 필터(`전체 보기` / `ToonStudio 강점` / `타사 강점 정직 비교` / `확장 중`)
  * - 경쟁사 열 토글(2~8종 자유 비교 + 3종 빠른 프리셋)
- * - 탈-바이올렛 OKLCH 시맨틱 토큰 전용 (원시 hex/rgb/hsl 0건, `<Sparkles>` 0건, `transition-[background-color,border-color,color,transform,opacity]` 0건)
+ * - 탈-바이올렛 OKLCH 시맨틱 토큰 전용 (원시 hex/rgb/hsl 0건, 장식용 별빛 아이콘 0건, `transition-[background-color,border-color,color,transform,opacity]` 0건)
  */
 
 import {

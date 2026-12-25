@@ -70,7 +70,7 @@ export const ACTION_FORESHORTENING_PRESETS: readonly {
   {
     id: "foreground-fist-punch",
     labelKo: "전면 주먹 타격 원근 과장",
-    summaryKo: "카메라 앞 주먹을 1.85배 확대하고 상체 회전을 더해 액션 타격감을 극대화해요.",
+    summaryKo: "카메라 앞 주먹을 1.85배 확대하고 상체 회전을 더해 액션 타격감을 끌어올려요.",
     rig: {
       presetId: "foreground-fist-punch",
       leadFistScale: 1.85,

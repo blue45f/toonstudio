@@ -197,7 +197,7 @@ describe("StudioBrushLibrarySheet", () => {
     expect(html).toContain('data-studio-brush-surface-role="full-catalog-management"');
     expect(html).toContain("브러시 전체 라이브러리");
     expect(html).toContain(
-      `브러시 ${paintCatalogCount}종 · 차세대 ${nextGenCatalogCount}종 · `
+      `브러시 ${paintCatalogCount}종 · 신형 ${nextGenCatalogCount}종 · `
         + `품질 검증 ${qualityPaintCatalogCount}종 우선 · `
         + `재질 ${materialTabCount}갈래`,
     );

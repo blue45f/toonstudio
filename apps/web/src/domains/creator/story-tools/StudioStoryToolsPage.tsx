@@ -1,4 +1,4 @@
-import { BookOpen, Coins, ImageIcon, PenLine, Sparkles } from "lucide-react";
+import { BookOpen, Coins, ImageIcon, PenLine, Wand2 } from "lucide-react";
 import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Container } from "@/shared/components/container";
@@ -128,7 +128,7 @@ export function StudioStoryToolsWorkspace({ runner, signedIn, embedded = false, 
         ]} />}
         moreLabel={bt("더보기", "More")}
         more={[
-          { id: "ai", label: bt("AI 도우미", "AI helper"), icon: Sparkles, to: "/studio/ai-lab" },
+          { id: "ai", label: bt("AI 도우미", "AI helper"), icon: Wand2, to: "/studio/ai-lab" },
           { id: "settings", label: bt("AI 연결과 비용 설정 확인", "Check AI connection and cost settings"), icon: Coins, to: "/studio/ai-settings" },
         ]}
       />}

@@ -9,7 +9,7 @@ import {
   Search,
   SlidersHorizontal,
   Compass,
-  WandSparkles,
+  Wand2,
 } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 
@@ -167,9 +167,9 @@ type StudioVrmAvatarForgePanelProps = {
 
 const VIEWS: ReadonlyArray<{
   id: ForgeView;
-  icon: typeof WandSparkles;
+  icon: typeof Wand2;
 }> = [
-  { id: "presets", icon: WandSparkles },
+  { id: "presets", icon: Wand2 },
   { id: "body", icon: PersonStanding },
   { id: "hair", icon: Scissors },
   { id: "face", icon: CircleUserRound },

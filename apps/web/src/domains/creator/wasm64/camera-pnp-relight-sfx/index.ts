@@ -7,7 +7,7 @@
  * - #3 Vector Gap-Closing & Zero-Token Auto-Flatting (`closeLineArtGapsAndAutoFlat`)
  * - #4 Personalized Hand-Tremor FFT Kalman / One-Euro Auto-Calibrator (`calibrateArtistTremorFilter`)
  *
- * Pillar B (차세대 3D·웹캠·3DGS·PnP·스미어·레이어 분할):
+ * Pillar B (고성능 3D·웹캠·3DGS·PnP·스미어·레이어 분할):
  * - #5 Webcam-to-VRM 52 ARKit Blendshapes & Upper-Body Pose Mirroring (`WebcamVrmExpressionPoseSolver`)
  * - #6 3DGS Spherical-Harmonics Time-of-Day Relighting & Weather Pass (`relight3dgsSceneSh`)
  * - #7 2D Rough Vanishing Guides → 3D Camera PnP Perspective Solver (`solveCameraFromVanishingGuides`)

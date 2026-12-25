@@ -130,7 +130,7 @@ export const CHARACTER_SHEET_PRESETS: readonly CharacterSheetBible[] = [
     id: "dojin-mentor", code: "CH-03", seriesTitle: "아크 크로니클: 서울 2048",
     nameKo: "한도진", nameEn: "Han Dojin", roleKo: "조력자 · 전술팀 팀장", roleEn: "Mentor · Tactical Captain",
     ageLabel: "34세", heightCm: 191, headRatio: 8.2, footwearBonusCm: 3.0, accentOklch: { l: 0.54, c: 0.095, h: 158 },
-    silhouetteSignature: "191cm 8.2등신 장신 + 넓은 흉곽과 올백 실버 스트릭 헤어가 만드는 압도적 수직 실루엣",
+    silhouetteSignature: "191cm 8.2등신 장신 + 넓은 흉곽과 올백 실버 스트릭 헤어가 만드는 묵직한 수직 실루엣",
     asymmetryPoints: "좌측 턱선 수염 자국 + 왼쪽 관자놀이 은발 브릿지 2가닥 + 왼손 약지 군번줄 감김",
     hairAndBuildNotes: "올백 숏컷 기반에 이마 좌측 한 가닥 자연 낙하. 목 두께는 턱 폭의 82%로 강인함 유지.",
     expressions: cloneExpressions({

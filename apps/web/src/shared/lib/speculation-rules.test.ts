@@ -318,6 +318,7 @@ describe("프리렌더 활성화 경계", () => {
       .map((directive) => directive.trim())
       .find((directive) => directive.startsWith("script-src ")) ?? "";
     const main = readFileSync(new URL("../../app/main.tsx", import.meta.url), "utf8");
+    const idleStartup = readFileSync(new URL("../../app/idle-startup-tasks.ts", import.meta.url), "utf8");
     const hashOf = (json: string) => `'sha256-${createHash("sha256").update(json).digest("base64")}'`;
 
     const fullStudioRules = buildSpeculationRulesJson(STUDIO_PREFETCH_URLS, CATALOG_PRERENDER_URLS);
@@ -325,8 +326,9 @@ describe("프리렌더 활성화 경계", () => {
 
     expect(scriptSrc).toContain(hashOf(fullStudioRules));
     expect(scriptSrc).toContain(hashOf(prefetchOnlyStudioRules));
-    expect(main).toContain("urls: STUDIO_PREFETCH_URLS,");
-    expect(main).toContain("prerenderUrls: CATALOG_PRERENDER_URLS,");
+    expect(idleStartup).toContain("urls: STUDIO_PREFETCH_URLS,");
+    expect(idleStartup).toContain("prerenderUrls: CATALOG_PRERENDER_URLS,");
+    expect(main).toContain('import("./idle-startup-tasks")');
     expect(main).toContain("runWhenDocumentActivated(bootApplication);");
     const bootStart = main.indexOf("function bootApplication(): void {");
     expect(bootStart).toBeGreaterThan(-1);

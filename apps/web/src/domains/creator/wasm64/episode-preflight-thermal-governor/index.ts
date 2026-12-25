@@ -1,5 +1,5 @@
 /**
- * Wasm64 Wave 30 Grand Milestone — 초격차 역량 레지스트리 · 36항목 마스터 출고 게이트 ·
+ * Wasm64 Wave 30 Grand Milestone — 핵심 역량 레지스트리 · 36항목 마스터 출고 게이트 ·
  * 팬리스 발열·배터리 품질 거버너 통합 배럴 진입점 (`wasm64-wave30-grand-milestone-verify`).
  *
  * - `supergap-wave-capability-registry`: Waves 1–30 순수 디스크립터 카탈로그(`0B` 초기 번들 추가, `₩0` 서버 비용)

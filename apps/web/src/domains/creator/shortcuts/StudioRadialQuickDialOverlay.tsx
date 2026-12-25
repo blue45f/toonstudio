@@ -23,11 +23,11 @@ import {
   RotateCcw,
   Scan,
   SlidersHorizontal,
-  Sparkles,
   Type,
   Undo2,
   Wand2,
   X,
+  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent } from "react";
@@ -99,7 +99,7 @@ const ACTION_ICONS: Readonly<Record<RadialDialActionIconKey, LucideIcon>> = {
   bg3d: Box,
   lettering: MessageSquarePlus,
   "dialogue-batch": Type,
-  sfx: Sparkles,
+  sfx: Zap,
   "mobile-guide": Scan,
   "actual-size": Eye,
   "overflow-check": AlertTriangle,

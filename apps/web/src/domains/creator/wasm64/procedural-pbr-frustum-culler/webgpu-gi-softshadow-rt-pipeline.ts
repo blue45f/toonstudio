@@ -1,5 +1,5 @@
 /**
- * 차세대 무서버 비용(₩0) 3D 전역 조명(SSGI) · 접촉 경화 소프트 그림자(PCSS) ·
+ * 고성능 무서버 비용(₩0) 3D 전역 조명(SSGI) · 접촉 경화 소프트 그림자(PCSS) ·
  * SAH BVH 레이트레이싱 반사/굴절 WebGPU 컴퓨트(`@workgroup_size(16, 16)`) 실행 파이프라인.
  *
  * - 64바이트 정렬 유니폼 패커(`pack3dGiRaytraceUniforms`) 및 워크그룹 그리드 산출

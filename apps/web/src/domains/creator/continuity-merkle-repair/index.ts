@@ -391,6 +391,6 @@ export function runNextgenProductionPackSelfCheck(): NextgenProductionPackSelfCh
     totalCount: checks.length,
     checks,
     selfCheckSha256Hex,
-    summaryKo: `차세대 제작 팩 자가 점검 ${healthy ? "전체 통과" : "일부 실패"} (${String(passedCount)}/${String(checks.length)}).`,
+    summaryKo: `신형 제작 팩 자가 점검 ${healthy ? "전체 통과" : "일부 실패"} (${String(passedCount)}/${String(checks.length)}).`,
   };
 }

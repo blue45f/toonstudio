@@ -1,5 +1,5 @@
 /**
- * SIGGRAPH 2026 "See-Through" 패러다임 기반 단일 평면 일러스트 자동 레이어 분해 및 2.5D 패럴랙스 합성기.
+ * SIGGRAPH 2026 "See-Through" 모델 기반 단일 평면 일러스트 자동 레이어 분해 및 2.5D 패럴랙스 합성기.
  *
  * 단일 평면 RGBA 일러스트에서 에지·색상 영역을 분할하고 테두리 접촉률·포위(enclosure) 위상·시각 현저성으로
  * 전경 캐릭터(`foreground`) · 중경 소품(`midground`) · 배경(`background`)의 Z-Order를 추론한다.

@@ -224,7 +224,7 @@ export const MASTER_FILTER_LUT_CATALOG: readonly MasterFilterSpec[] = Object.fre
     category: "webtoon-mood",
     nameKo: "네온 사이버펑크",
     nameEn: "Neon Cyberpunk",
-    descriptionKo: "암부를 딥 시안으로, 하이라이트를 일렉트릭 마젠타로 분리해 야간 네온 대비를 극대화해요.",
+    descriptionKo: "암부를 딥 시안으로, 하이라이트를 일렉트릭 마젠타로 분리해 야간 네온 대비를 끌어올려요.",
     descriptionEn: "Splits deep cyan shadows against electric magenta highlights with high contrast punch.",
     algorithmTagKo: "시안/마젠타 스플릿 · S-커브",
     algorithmTagEn: "Cyan/Magenta Split + S-Curve",

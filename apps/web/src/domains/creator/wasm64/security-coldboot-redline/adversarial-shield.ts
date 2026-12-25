@@ -222,7 +222,7 @@ function buildDirectionalPerturbationField(
       const midtoneWeight = 0.72 + 0.38 * (1 - Math.abs(luma - 0.5) * 2);
       const scaled = baseAmp * midtoneWeight * carrier;
 
-      // 채널 간 역상 성분 혼합: 사람 눈의 휘도(Y) 변화를 최소화하면서 CNN/ViT RGB 패치 교란 극대화
+      // 채널 간 역상 성분 혼합: 사람 눈의 휘도(Y) 변화를 최소화하면서 CNN/ViT RGB 패치 교란 강화
       const off3 = pixelIdx * 3;
       field[off3] = scaled * 1.08;
       field[off3 + 1] = -scaled * 0.74;

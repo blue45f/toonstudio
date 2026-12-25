@@ -323,7 +323,7 @@ export function buildLocalStudioWriterRoomAiDraft<Stage extends StudioWriterRoom
                 order: 1,
                 sceneId: firstSceneId,
                 shot: "wide",
-                action: "와이드 에스태블리싱 샷으로 공간의 압도적 분위기와 주인공의 실루엣을 제시한다.",
+                action: "와이드 에스태블리싱 샷으로 공간의 묵직한 분위기와 주인공의 실루엣을 제시한다.",
                 characterIds: primaryCharacterIds,
               },
               {
@@ -331,7 +331,7 @@ export function buildLocalStudioWriterRoomAiDraft<Stage extends StudioWriterRoom
                 order: 2,
                 sceneId: firstSceneId,
                 shot: "close-up",
-                action: "흔들림 없는 주인공의 눈빛 클로즈업과 세로 여백 호흡으로 긴장감을 극대화한다.",
+                action: "흔들림 없는 주인공의 눈빛 클로즈업과 세로 여백 호흡으로 긴장감을 끌어올린다.",
                 characterIds: primaryCharacterIds,
               },
             ],

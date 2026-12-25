@@ -73,7 +73,7 @@ const CATALOGUE: readonly ExtendedBlendMode[] = [
   {
     id: "vivid-light",
     label: "비비드 라이트",
-    tip: "어두운 곳은 더 진하게, 밝은 곳은 더 환하게 대비를 극대화해요.",
+    tip: "어두운 곳은 더 진하게, 밝은 곳은 더 환하게 대비를 강하게 끌어올려요.",
   },
   {
     id: "linear-light",

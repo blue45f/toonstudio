@@ -1,5 +1,5 @@
 import type { ScenarioNodeGraphDocument } from "@toonstudio/contracts/scenario-node-pipeline";
-import { Copy, Download, FileUp, FolderOpen, Layers, Lightbulb, RotateCcw, Save, Sparkles, X } from "lucide-react";
+import { Copy, Download, FileUp, FolderOpen, Layers, Lightbulb, RotateCcw, Save, Wand2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -263,7 +263,7 @@ export function ScenarioProjectActions({
           className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-accent/60 bg-panel p-3 [word-break:keep-all]"
         >
           <div className="flex min-w-0 flex-1 items-start gap-2 text-xs text-fg-2">
-            <Sparkles size={15} strokeWidth={1.6} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+            <Wand2 size={15} strokeWidth={1.6} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p className="font-semibold text-fg">
                 {pendingSeed.originKind === "fresh-ideas-season-arc"

@@ -1,4 +1,4 @@
-import { Layers, Scale, Sparkles, Wrench, type LucideIcon } from "lucide-react";
+import { Compass, Layers, Scale, Wrench, type LucideIcon } from "lucide-react";
 
 interface AboutNavItem {
   readonly href: string;
@@ -13,7 +13,7 @@ interface AboutNavItem {
 export const ABOUT_ITEMS: readonly AboutNavItem[] = [
   {
     href: "/about",
-    icon: Sparkles,
+    icon: Compass,
     ko: { label: "서비스 소개", description: "ToonStudio가 연결하는 창작 경험" },
     en: { label: "Service", description: "How ToonStudio connects creation" },
   },

@@ -1269,7 +1269,7 @@ export function StudioBrushLibrarySheet({
           >
             {operation === "erase"
               ? `지우개 ${operationCatalogCount}종 · ${visibleItems.length}/${items.length}개 표시`
-              : `브러시 ${operationCatalogCount}종 · 차세대 ${STUDIO_BRUSH_LIBRARY_COUNTS.v6}종 · 품질 검증 ${qualityFirstCatalogCount}종 우선 · 재질 ${materialTabCount}갈래 · ${visibleItems.length}/${items.length}개 표시`}
+              : `브러시 ${operationCatalogCount}종 · 신형 ${STUDIO_BRUSH_LIBRARY_COUNTS.v6}종 · 품질 검증 ${qualityFirstCatalogCount}종 우선 · 재질 ${materialTabCount}갈래 · ${visibleItems.length}/${items.length}개 표시`}
           </p>
         </div>
         <button

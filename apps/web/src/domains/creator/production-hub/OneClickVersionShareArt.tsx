@@ -44,7 +44,7 @@ function pickPalette(rand: () => number): readonly [string, string, string] {
 }
 
 /** 4점 반짝이 별. */
-function Sparkle({ x, y, size, fill, opacity = 1 }: {
+function AccentStar({ x, y, size, fill, opacity = 1 }: {
   readonly x: number; readonly y: number; readonly size: number;
   readonly fill: string; readonly opacity?: number;
 }) {
@@ -114,7 +114,7 @@ export function VersionThumbnailArt({ snapshotId, name, className }: {
     >
       {badgeLabel}
     </text>
-    <Sparkle x={24} y={20} size={5} fill={deep} opacity={0.5} />
+    <AccentStar x={24} y={20} size={5} fill={deep} opacity={0.5} />
   </svg>;
 }
 
@@ -139,10 +139,10 @@ export function EmptyVersionsArt({ className }: { readonly className?: string })
     <circle cx="152" cy="104" r="17" fill="var(--color-accent)" />
     <path d="M152 96v16M144 104h16" stroke="var(--color-on-accent)" strokeWidth="3.5" strokeLinecap="round" />
     {/* 반짝임 */}
-    <Sparkle x={42} y={42} size={7} fill="var(--color-warn)" />
-    <Sparkle x={182} y={56} size={6} fill="var(--color-bad)" opacity={0.85} />
-    <Sparkle x={168} y={122} size={5} fill="var(--color-accent)" opacity={0.6} />
-    <Sparkle x={52} y={112} size={5} fill="var(--color-cool)" opacity={0.7} />
+    <AccentStar x={42} y={42} size={7} fill="var(--color-warn)" />
+    <AccentStar x={182} y={56} size={6} fill="var(--color-bad)" opacity={0.85} />
+    <AccentStar x={168} y={122} size={5} fill="var(--color-accent)" opacity={0.6} />
+    <AccentStar x={52} y={112} size={5} fill="var(--color-cool)" opacity={0.7} />
   </svg>;
 }
 

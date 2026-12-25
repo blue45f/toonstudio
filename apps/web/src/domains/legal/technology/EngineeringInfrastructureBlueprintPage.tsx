@@ -1,4 +1,4 @@
-import { Network, Sparkles } from "lucide-react";
+import { Cpu, Network } from "lucide-react";
 import { useLocation } from "react-router-dom";
 
 import { DocumentToneSurface } from "../document-tone-surface";
@@ -39,7 +39,7 @@ export function EngineeringInfrastructureBlueprintPage() {
             more={[
               copyAddressItem(`${pathname}${search}${hash}`),
               csvItem(() => downloadEngineeringInfraCatalogCsv()),
-              { label: bi("기술 쇼케이스", "Tech showcase"), icon: Sparkles, to: "/tech" },
+              { label: bi("기술 쇼케이스", "Tech showcase"), icon: Cpu, to: "/tech" },
               ...relatedItems(),
             ]}
           />

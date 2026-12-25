@@ -149,7 +149,7 @@ export const DESIGN_PLATFORM_TITLE_PRESETS: readonly WebtoonTitlePreset[] = [
     letterSpacingEm: -0.02,
     badgeEmblemText: "S-RANK AWAKENING",
     ornamentStyle: "speed-slash",
-    description: "강한 사선 시어링(Slant)과 12px 3D 다크 익스트루전으로 타격감을 극대화한 액션 타이틀",
+    description: "강한 사선 시어링(Slant)과 12px 3D 다크 익스트루전으로 타격감을 강조한 액션 타이틀",
   },
   {
     id: "daily-pop-halftone",

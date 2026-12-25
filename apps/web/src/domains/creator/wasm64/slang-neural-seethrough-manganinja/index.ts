@@ -1,7 +1,7 @@
 /**
  * Wasm64 Wave 66 공개 진입점 (`wasm64-wave66-slang-neural-seethrough-manganinja`).
  *
- * - `slang-inline-neural-shader-compiler`: SIGGRAPH 2025/2026 `neural.slang` 패러다임 기반
+ * - `slang-inline-neural-shader-compiler`: SIGGRAPH 2025/2026 `neural.slang` 구조 기반
  *   초소형 2계층 인라인 MLP(FP16/INT8) Slang·WebGPU WGSL 결정론적 컴파일러 및 CPU 정합성(`< 1e-4`) 검증기
  * - `seethrough-layer-decomposer-inpainter`: SIGGRAPH 2026 "See-Through" 기반 단일 평면 일러스트
  *   전경·중경·배경 자동 레이어 분해, Z-Order 추론, 가려진 구멍 다중스케일 구조-인식 인페인팅 및 2.5D 패럴랙스 합성기

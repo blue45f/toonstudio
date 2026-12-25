@@ -6,7 +6,7 @@
  * - `StudioDirectorMaskEditor` + `repairStudioAiComicImageRegion`으로 컷 그림 전체를 갈아엎지 않고
  *   특정 마스크 영역만 인라인으로 리테이크한다.
  */
-import { Sparkles, Undo2, Wand2 } from "lucide-react";
+import { SlidersHorizontal, Undo2, Wand2 } from "lucide-react";
 import { useMemo, useRef, useState, type JSX } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -194,7 +194,7 @@ export function MotionWebtoonDirectorRetakePanel({
     >
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg">
         <span className="inline-flex items-center gap-1.5 [word-break:keep-all]">
-          <Sparkles size={14} className="text-accent" aria-hidden />
+          <SlidersHorizontal size={14} className="text-accent" aria-hidden />
           {t("궤적 프리셋 · 부분 프레임 리테이크", "Trajectory & inline frame retake")}
         </span>
         <span className="text-xs text-fg-3">

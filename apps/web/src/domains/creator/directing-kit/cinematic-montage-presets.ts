@@ -398,7 +398,7 @@ export const CINEMATIC_MONTAGE_PRESETS: readonly CinematicMontagePreset[] = Obje
     rhythmSummaryEn: "Clue Lock → Distorted Memory Flash → Recoil Freeze",
     descriptionKo: "현재의 단서에서 어두운 회상 컷으로 교차한 뒤, 진실을 깨달은 인물의 충격 반동으로 되돌아와요.",
     descriptionEn: "Cuts from a present trigger into a desaturated memory flash and snaps back on realization.",
-    defaultBreathNoteKo: "과거 진입(220px)과 현재 복귀 반동(340px)에 비대칭 호흡을 배정해 충격을 극대화해요.",
+    defaultBreathNoteKo: "과거 진입(220px)과 현재 복귀 반동(340px)에 비대칭 호흡을 배정해 충격을 강조해요.",
     defaultBreathNoteEn: "Asymmetric 220px entry and 340px recoil pauses sharpen the psychological shock.",
     cuts: Object.freeze([
       Object.freeze({
