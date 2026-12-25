@@ -5,7 +5,7 @@
  * Studio 문서는 컷마다 PNG 를 만들어 프로젝트 JSON(컷 프레임 + 컷 이미지 + 권리 기록)으로 묶고, ZIP 은 페이지마다 PNG 와 권리 확인 기록을 담는다.
  */
 
-import { buildStudioDownloadBundle, type StudioDownloadBundleResult } from "../export/studio-download-bundle";
+import type { StudioDownloadBundleResult } from "../export/studio-download-bundle";
 
 import { PANEL_IMPORT_RIGHTS_STATEMENT_KO, type PanelImportRights } from "./panel-import-rights";
 import { blobToDataUrl } from "./panel-render-core";
@@ -97,6 +97,8 @@ export async function buildReflowPngBundle(input: BundleOutputInput): Promise<St
     onProgress: input.onProgress,
     yieldNow: input.yieldNow,
   });
+  const { buildStudioDownloadBundle } = await import("../export/studio-download-bundle");
+  input.signal?.throwIfAborted();
   return buildStudioDownloadBundle({
     title: input.title,
     generatedAt: input.now(),

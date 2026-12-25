@@ -210,7 +210,7 @@ export function analyzeEpisodeScrollTempo(doc: PlotrDocumentState): EpisodeScrol
 
 /**
  * 대사 과밀 피로 구간 분할, 클라이맥스 세로 액션/전면 호흡 격상, 중간 환기 컷 배치,
- * 엔딩 클리프행어 강화를 1클릭으로 조율해 모바일 스크롤 몰입도를 극대화한다.
+ * 엔딩 클리프행어 강화를 1클릭으로 조율해 모바일 스크롤 몰입도를 높인다.
  */
 export function equalizeEpisodeScrollTempo(doc: PlotrDocumentState): {
   readonly nextDocument: PlotrDocumentState;

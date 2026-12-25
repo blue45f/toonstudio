@@ -277,7 +277,7 @@ export function StudioEnhancedExportMenuPanel(
       <section
         data-studio-verified-download-package="true"
         aria-labelledby="studio-verified-download-package-title"
-        className="mt-2.5 rounded-xl border border-line bg-card/40 p-2.5"
+        className="mt-2.5 rounded-xl border border-line bg-card/40 p-2.5 [word-break:keep-all]"
       >
         <h3 id="studio-verified-download-package-title" className="text-xs font-semibold text-fg">
           {exportMenuText(context.pageIndices.length === props.pageCount ? "pagesAll" : "pagesSelected", { count: context.pageIndices.length })}{" "}
@@ -354,7 +354,7 @@ export function StudioEnhancedExportMenuPanel(
             페이지별 이미지와 순서, 크기, 위변조 확인 값을 기록한 파일 목록·출처 명세서를 하나의 ZIP으로 저장해요.
           </p>
           <details className="mt-1 text-xs text-fg-3">
-            <summary className="cursor-pointer select-none hover:underline">파일 규격 상세</summary>
+            <summary className="flex min-h-11 cursor-pointer select-none items-center rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent hover:underline">파일 규격 상세</summary>
             <span>ZIP 안에 SHA-256 무결성 정보가 포함된 manifest.json이 함께 저장돼요.</span>
           </details>
           <p className="mt-1 text-xs tabular-nums text-fg-2">
@@ -378,7 +378,7 @@ export function StudioEnhancedExportMenuPanel(
               setQualityPercent(Number(event.currentTarget.value))
             }
             aria-label="검증 패키지 이미지 품질"
-            className="mt-1 h-5 w-full accent-accent disabled:opacity-40"
+            className="mt-1 h-7 w-full accent-accent pointer-coarse:h-11 disabled:opacity-40"
           />
         </label>
 
@@ -387,10 +387,10 @@ export function StudioEnhancedExportMenuPanel(
       )}
       renderAdditionalExports={(context) => (
       <>
-      <section className="mt-2 rounded-xl border border-line bg-card/70 p-2.5 text-xs" aria-label="나노픽셀 프랙탈 인쇄 확대">
+      <section className="mt-2 rounded-xl border border-line bg-card/70 p-2.5 text-xs [word-break:keep-all]" aria-label="고해상도 프랙탈 인쇄 확대">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="font-bold text-fg">나노픽셀 인쇄 확대 (Rebelle 8 프랙탈)</p>
+            <p className="font-bold text-fg">고해상도 인쇄 확대 (프랙탈 보간)</p>
             <p className="mt-0.5 text-fg-2">모델 다운로드 없이 종이 질감·선화를 유지해 2×/3× PNG로 저장해요.</p>
           </div>
           <div className="flex items-center gap-1.5">
@@ -401,7 +401,7 @@ export function StudioEnhancedExportMenuPanel(
                 disabled={nanopixelBusy}
                 aria-pressed={nanopixelScale === factor}
                 onClick={() => setNanopixelScale(factor)}
-                className={`min-h-11 min-w-11 rounded-lg border px-2 font-semibold tabular-nums transition-colors ${nanopixelScale === factor ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2 hover:text-fg"}`}
+                className={`min-h-11 min-w-11 rounded-lg border px-2 font-semibold tabular-nums transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${nanopixelScale === factor ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2 hover:text-fg"}`}
               >
                 {factor}×
               </button>
@@ -410,7 +410,7 @@ export function StudioEnhancedExportMenuPanel(
               type="button"
               disabled={nanopixelBusy || packageBusy || promoHandoffBusy || context.busy || !context.canExport}
               onClick={() => void downloadNanopixelPng(context)}
-              className="min-h-11 rounded-lg border border-accent/35 bg-accent/15 px-3 font-bold text-accent transition-colors hover:bg-accent/25 disabled:cursor-not-allowed disabled:opacity-45"
+              className="min-h-11 rounded-lg border border-accent/35 bg-accent/15 px-3 font-bold tabular-nums text-accent transition-colors hover:bg-accent/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
               {nanopixelBusy ? "확대 중…" : `나노픽셀 ${nanopixelScale}× PNG 저장`}
             </button>

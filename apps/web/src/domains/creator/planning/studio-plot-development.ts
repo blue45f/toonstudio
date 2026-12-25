@@ -510,7 +510,7 @@ function buildDialoguesForStage(params: {
           text: `더 이상 도망치지 않아. 내 손으로 직접 끝내겠어!`,
           kind: "speech",
           emotion: "rage",
-          bubbleTip: "뾰족한 외침 말풍선과 굵은 폰트로 클라이맥스 타격감을 극대화하세요.",
+          bubbleTip: "뾰족한 외침 말풍선과 굵은 폰트로 클라이맥스 타격감을 살리세요.",
         },
         {
           speaker: "",

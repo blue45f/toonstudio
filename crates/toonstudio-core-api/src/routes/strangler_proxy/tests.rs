@@ -124,12 +124,26 @@ fn sanitize_proxy_target_allows_urls_in_query_and_blocks_traversal() {
 
 #[test]
 fn title_reviews_and_module_prefixes_fail_closed() {
+    assert_eq!(identify_remaining_module("/api/titles/title-01/reviews"), None);
     assert_eq!(
-        identify_remaining_module("/api/titles/title-01/reviews"),
+        identify_remaining_module_with_mode("/api/titles/title-01/reviews", false),
         Some("catalog-reviews")
     );
     assert_eq!(identify_remaining_module("/api/titles/reviews"), None);
     assert_eq!(identify_remaining_module("/api/titles//reviews"), None);
+    assert_eq!(
+        identify_remaining_module("/api/production/organizations/id/sso/providers"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/production/organizations/id/sso/providers", false),
+        Some("organization-sso")
+    );
+    assert_eq!(identify_remaining_module("/api/auth/oauth/google"), None);
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/auth/oauth/google", false),
+        Some("auth-oauth")
+    );
     assert_eq!(identify_remaining_module("/api/unknown-module"), None);
     assert_eq!(
         identify_remaining_module("/socket.io/"),
@@ -154,6 +168,7 @@ fn title_reviews_and_module_prefixes_fail_closed() {
 fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
     for removed in [
         "/api/go/ridi",
+        "/api/cover",
         "/api/recommend",
         "/api/creator-resources/providers",
         "/api/learning/youtube/search",
@@ -166,10 +181,7 @@ fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
             "{removed} must not fall through to strangler proxy"
         );
     }
-    assert_eq!(
-        identify_remaining_module("/api/cover"),
-        Some("catalog-cover")
-    );
+    assert_eq!(identify_remaining_module("/api/cover"), None);
     assert_eq!(
         identify_remaining_module("/api/kmas/book-webtoons"),
         None
@@ -188,10 +200,41 @@ fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
     );
     assert_eq!(
         identify_remaining_module("/api/studio-ai/layered-stage"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/studio-ai/layered-stage", false),
         Some("studio-ai")
     );
     assert_eq!(
+        identify_remaining_module("/api/studio/ai/monthly-credits/status"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/studio/ai/monthly-credits/status", false),
+        Some("studio-ai")
+    );
+    assert_eq!(
+        identify_remaining_module("/api/studio-ai/scenario-node/projects"),
+        None
+    );
+    for graduated_studio_ai in [
+        "/api/studio-ai/motion/artifacts/123",
+        "/api/studio-ai/3d/jobs",
+        "/api/studio-ai/3d/artifacts/rev-1",
+    ] {
+        assert_eq!(identify_remaining_module(graduated_studio_ai), None);
+        assert_eq!(
+            identify_remaining_module_with_mode(graduated_studio_ai, false),
+            Some("studio-ai")
+        );
+    }
+    assert_eq!(
         identify_remaining_module("/api/studio-project-graph/acoustic"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/studio-project-graph/acoustic", false),
         Some("studio-project-graph")
     );
 }
@@ -366,12 +409,12 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
     ] {
         assert_eq!(
             identify_remaining_module(empty_org_path),
-            Some("organizations"),
+            None,
             "{empty_org_path}"
         );
         assert_eq!(
             identify_remaining_module_with_mode(empty_org_path, false),
-            Some("organizations"),
+            None,
             "{empty_org_path}"
         );
     }

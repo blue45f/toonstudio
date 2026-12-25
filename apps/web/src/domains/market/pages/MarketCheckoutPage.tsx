@@ -42,6 +42,8 @@ import {
   resolveCreatorMarketplaceCloudLibraryAcquisitionTarget,
 } from "@/platform/creator-marketplace-client";
 import { getApiErrorMessage, httpStatus } from "@/platform/api";
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
@@ -291,7 +293,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
       });
   }, [active, authenticated, completeAcquisition, id, location.search, navigate, reportError, t]);
 
-  const { pointSpendRecorded, purchaseWithPoints, verifyPointAcquisition } = useMarketCheckoutPoints({
+  const { activeTargetId, canVerifyAcquisition, pointSpendRecorded, purchaseWithPoints, verifyPointAcquisition } = useMarketCheckoutPoints({
     id,
     ownerId,
     authenticated,
@@ -485,9 +487,6 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
           ) : notFound ? (
             <div className="py-10 text-center">
               <p className="text-sm text-fg-2">{t("결제할 리소스 정보를 찾을 수 없어요.", "The resource to pay for could not be found.")}</p>
-              <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-fg-3">
-                {t("링크가 만료되었거나 리소스가 내려갔을 수 있어요. 마켓에서 다시 찾거나 위시리스트를 확인해 보세요.", "The link may have expired or the resource may have been taken down. Search the market again or check your wishlist.")}
-              </p>
               <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <Link href="/market/browse" className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}>
                   {t("리소스 다시 찾기", "Find resources again")}
@@ -500,9 +499,6 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
           ) : resourceError || !record ? (
             <div role="alert" className="py-10 text-center">
               <p className="text-sm font-semibold text-fg">{t("지금은 리소스 정보를 불러올 수 없어요", "Resource information is unavailable right now")}</p>
-              <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-fg-3">
-                {t("네트워크 상태를 확인한 뒤 다시 시도해 주세요. 같은 리소스의 결제 정보로 돌아가요.", "Check your network connection and try again to return to checkout for this resource.")}
-              </p>
               <button
                 type="button"
                 disabled={working}
@@ -531,9 +527,6 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
               <StatePicture art="stamp" />
               <div>
                 <h2 className="text-lg font-bold text-fg">{t("구매 및 내 소재 추가가 완료됐어요", "Purchase complete — added to your assets")}</h2>
-                <p className="mt-1 text-sm text-fg-2">
-                  {t("계정에 이용 권한이 기록되어 다른 기기에서도 다시 확인할 수 있어요.", "Usage rights are recorded on your account, so you can access them again on other devices.")}
-                </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
                 <Link href={studioHandoff.href} className={buttonClass({ variant: "solid", size: "md", className: "min-h-11 [word-break:keep-all]" })}>
@@ -555,7 +548,14 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
               </div>
             </div>
           ) : (
-            <div className="market-pay__sheet">
+            <>
+              <div className="mb-4">
+                <AtelierPageVisualHero
+                  {...resolveAtelierClarityHeroLocale("market-rights-checkout", isKo ? "ko" : "en")}
+                  testId="market-checkout-visual-hero"
+                />
+              </div>
+              <div className="market-pay__sheet">
               <div aria-hidden="true" className="market-pay__cover"><MarketResourceCover record={record} /></div>
               <div className="market-pay__line">
                 <h1>{record.name}</h1>
@@ -648,11 +648,13 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                       )}
 
                       <MarketPointPurchaseOption
-                        resourceId={record.id}
+                        resourceId={activeTargetId ?? record.id}
                         resourceName={record.name}
                         krwAmount={quote.amount}
                         agreed={accepted}
                         submitting={working}
+                        serverCreditCharged={canVerifyAcquisition}
+                        nativePurchaseUnavailable={isNativePurchaseUnavailable(quote)}
                         onPurchase={() => void purchaseWithPoints()}
                         onVerifyAcquisition={() => void verifyPointAcquisition()}
                       />
@@ -715,6 +717,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                 />
               </MarketCheckoutPolicyDetails>
             </div>
+            </>
           )}
     </Container>
   );

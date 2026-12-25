@@ -207,12 +207,14 @@ export function MarketGroupBuyCard({
         </div>
       ) : campaign.status === "succeeded" ? (
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Link
-            href="/studio"
-            className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
-          >
-            {bt("스튜디오 열기", "Open Studio")}
-          </Link>
+          {Boolean(viewerId) && joined ? (
+            <Link
+              href="/studio"
+              className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
+            >
+              {bt("스튜디오 열기", "Open Studio")}
+            </Link>
+          ) : null}
           <Link
             href="/market/browse"
             className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}

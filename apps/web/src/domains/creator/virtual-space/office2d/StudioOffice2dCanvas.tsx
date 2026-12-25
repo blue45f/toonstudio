@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -73,13 +72,22 @@ import {
   office2dObjectUrl,
 } from "./office2d-sprite-catalog";
 import { StudioOffice2dPipelineRail } from "./StudioOffice2dPipelineRail";
-import { Office2dProWorkspaceHud } from "../office2d-workspace";
 import "./studio-office2d.css";
 
 const ASSET_TIMEOUT_MS = 6_000;
 export const STUDIO_OFFICE2D_BOOT_DEADLINE_MS = 12_000;
 const BLURRED_FRAME_MS = 1000 / 15;
 const PREVENT_DEFAULT_CODES: ReadonlySet<string> = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"]);
+const MOVEMENT_KEY_CODES: ReadonlySet<string> = new Set([
+  "KeyW",
+  "KeyA",
+  "KeyS",
+  "KeyD",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+]);
 
 export interface StudioOffice2dCanvasProps extends StudioVirtualSpacePhaserCanvasProps {
   /** 테스트·느린 네트워크 진단용 입장 타임아웃(ms). 기본값은 12초다. */
@@ -111,11 +119,10 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
   const [retryCount, setRetryCount] = useState(0);
   const [roomId, setRoomId] = useState<string | null>(null);
   const [schematicMode, setSchematicMode] = useState(false);
-  const [claimedSeatId, setClaimedSeatId] = useState<string>(() => readOffice2dClaimedSeatId());
+  const [claimedSeatId, setClaimedSeatId] = useState<string | null>(() => readOffice2dClaimedSeatId());
   const [soundMuted, setSoundMuted] = useStudioSpaceSoundMuted();
   const [workstationModalOpen, setWorkstationModalOpen] = useState(false);
   const [selectedWorkstationId, setSelectedWorkstationId] = useState<string | null>(null);
-  const [proHudOpen, setProHudOpen] = useState(false);
   const [spatialMenu, setSpatialMenu] = useState<Office2dSpatialMenuSnapshot | null>(null);
   const latest = useRef(props);
   latest.current = props;
@@ -123,7 +130,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
   roomIdRef.current = roomId;
   const soundMutedRef = useRef(soundMuted);
   soundMutedRef.current = soundMuted;
-  const claimedSeatIdRef = useRef(claimedSeatId);
+  const claimedSeatIdRef = useRef<string | null>(claimedSeatId);
   claimedSeatIdRef.current = claimedSeatId;
   const hq = isToonHqManifest(manifest);
 
@@ -223,8 +230,20 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
       bridge.focusWorld();
       return;
     }
-    const targetSeat = scene.seats.find((seat) => seat.id === currentClaim) ?? null;
-    if (!targetSeat || selfState.seatId === targetSeat.id) {
+    const targetSeat = currentClaim ? scene.seats.find((seat) => seat.id === currentClaim) ?? null : null;
+    if (!targetSeat) {
+      const starterSeat = scene.seats.find((seat) => seat.id === "hq-ink-desk-a-1-seat") ?? scene.seats[0] ?? null;
+      if (starterSeat && selfState.seatId !== starterSeat.id) {
+        bridge.requestMove(starterSeat.anchor);
+        rt.extensions.pushComicBurst(lang === "en" ? "WALK TO DESK · SIT TO CLAIM" : "빈 자리로 이동 · 앉아 등록", "#38bdf8", selfState.self.x, selfState.self.y - 52);
+        playOffice2dSpatialCue("seat-sit", { muted: soundMutedRef.current, roomId: studioWorldRoomAt(manifest, starterSeat.anchor) });
+      } else {
+        rt.extensions.pushComicBurst(lang === "en" ? "SIT AT A DESK TO CLAIM" : "자리에 앉으면 내 자리로 등록돼요", "#38bdf8", selfState.self.x, selfState.self.y - 52);
+      }
+      bridge.focusWorld();
+      return;
+    }
+    if (selfState.seatId === targetSeat.id) {
       bridge.focusWorld();
       return;
     }
@@ -409,7 +428,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
         ...inspected,
         containerWidth: width,
         containerHeight: height,
-        claimedSeatId: claimedSeatIdRef.current,
+        claimedSeatId: claimedSeatIdRef.current ?? "",
       });
     };
     const handleHomeAndSpatialMenuShortcut = (event: KeyboardEvent) => {
@@ -472,11 +491,11 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
       if (!WORLD_KEY_CODES.has(event.code)) return;
       if (PREVENT_DEFAULT_CODES.has(event.code)) event.preventDefault();
       unlockStudioSoundEngine();
-      heldMoveCodes.add(event.code);
+      if (MOVEMENT_KEY_CODES.has(event.code)) heldMoveCodes.add(event.code);
       if (!event.repeat) runtime.keyDown(event.code);
     };
     const handleKeyUp = (event: KeyboardEvent) => {
-      heldMoveCodes.delete(event.code);
+      if (MOVEMENT_KEY_CODES.has(event.code)) heldMoveCodes.delete(event.code);
       runtime.keyUp(event.code);
     };
     const handleBlur = () => {
@@ -620,7 +639,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
       if (storeRef.current === store) storeRef.current = null;
       if (avatarProfileSourceRef.current === avatarProfileSource) avatarProfileSourceRef.current = null;
       avatarProfileSource.dispose();
-      runtime.renderer.dispose();
+      runtime.dispose();
       runtimeRef.current = null;
       stopLoop();
       document.removeEventListener("visibilitychange", handleVisibility);
@@ -713,9 +732,7 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
           bridge={bridge}
           schematicMode={schematicMode}
           soundMuted={soundMuted}
-          proHudOpen={proHudOpen}
           onMyDeskAction={handleMyDeskAction}
-          onToggleProHud={() => setProHudOpen((prev) => !prev)}
           onToggleSchematic={() => { playOffice2dSpatialCue("schematic", { muted: soundMuted, roomId }); setSchematicMode((prev) => !prev); }}
           onToggleSound={() => {
             const nextMuted = !soundMuted;
@@ -733,35 +750,6 @@ export function StudioOffice2dCanvas(props: StudioOffice2dCanvasProps) {
           </button>
         </div>
       ) : null}
-      {proHudOpen && status === "ready" ? (() => {
-        const drawerNode = (
-          <div
-            data-testid="office2d-pro-hud-drawer"
-            data-space-interactive="true"
-            role="presentation"
-            className="fixed inset-0 z-[80] flex items-center justify-center bg-scrim/45 p-4 pb-20 pt-24"
-            onClick={(event) => { if (event.target === event.currentTarget) { setProHudOpen(false); bridge.focusWorld(); } }}
-            onKeyDown={(event) => { if (event.key === "Escape") { setProHudOpen(false); bridge.focusWorld(); } }}
-          >
-            <div className="max-h-full w-full max-w-4xl overflow-y-auto overscroll-contain rounded-2xl shadow-2xl">
-              <Office2dProWorkspaceHud
-                liveContext={{
-                  roomId,
-                  claimedSeatId,
-                  peerCount: props.snapshot.peers.length,
-                  activePeerNames: props.snapshot.peers.map((p) => p.participant.displayName).slice(0, 5),
-                  selfDisplayName: props.selfDisplayName,
-                  selfInPrivateRoom: roomId === "soundproof-booth" || roomId === "team-meeting" || roomId === "hq-meeting-room" || roomId === "meeting",
-                }}
-                onClose={() => { setProHudOpen(false); bridge.focusWorld(); }}
-                onWorkAction={() => { setSelectedWorkstationId(null); setWorkstationModalOpen(true); }}
-                onOpenStudioRoute={(route, cutLabel) => { latest.current.onRequestRouteNavigation?.(route, cutLabel); }}
-              />
-            </div>
-          </div>
-        );
-        return typeof document !== "undefined" ? createPortal(drawerNode, document.body) : drawerNode;
-      })() : null}
       {workstationModalOpen && activeWorkstation ? (
         <StudioVirtualSpaceWorkstationLiveModal
           station={activeWorkstation}

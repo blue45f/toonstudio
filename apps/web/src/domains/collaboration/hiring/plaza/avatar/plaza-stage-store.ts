@@ -83,9 +83,11 @@ export function revealPlazaPane(origin: Element | null, focusTalk: boolean): voi
   });
 }
 
-/** 대화 탭을 열고 입력창에 초점을 둔다(초안은 건드리지 않는다). */
+/** 대화 탭을 열고 광장 전체 범위로 맞춘 뒤 입력창에 초점을 둔다(초안은 건드리지 않는다). */
 export function openPlazaTalkInput(origin: Element | null): void {
-  usePlazaStore.getState().setPaneTab("talk");
+  const plaza = usePlazaStore.getState();
+  plaza.requestTalkScope("all");
+  plaza.setPaneTab("talk");
   revealPlazaPane(origin, true);
 }
 

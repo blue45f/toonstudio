@@ -59,7 +59,7 @@ export const PLOTR_CAMERA_FRAMING_PRESETS: Readonly<
     labelKo: "하이앵글",
     cameraShotKo: "하이앵글 35mm",
     lensTag: "35mm HIGH",
-    hintKo: "위에서 내려다보며 고립감·여운 극대화",
+    hintKo: "위에서 내려다보며 고립감·여운 강조",
   }),
 });
 

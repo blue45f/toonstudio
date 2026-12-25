@@ -11,6 +11,7 @@ import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-market
 
 const mocks = vi.hoisted(() => ({
   useSession: vi.fn(),
+  requestAuthModalOpen: vi.fn(),
   listMyCommerceOrders: vi.fn(),
   getCommerceConfig: vi.fn(),
   getCreatorMarketplaceResource: vi.fn(),
@@ -18,6 +19,10 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/domains/auth/public/session/auth-session-store", () => ({
   useSession: mocks.useSession,
+}));
+
+vi.mock("@/domains/auth/public/session/auth-modal-intent", () => ({
+  requestAuthModalOpen: mocks.requestAuthModalOpen,
 }));
 
 vi.mock("../commerce-api", () => ({
@@ -261,7 +266,7 @@ describe("MarketOrdersPage", () => {
     expect(summary?.textContent).not.toContain("₩0");
   });
 
-  it("비로그인 사용자에게 로그인 안내를 보여주고 주문 API를 호출하지 않는다", () => {
+  it("비로그인 사용자에게 로그인 CTA(min-h-11)와 마켓 탐색 링크를 보여주고 주문 API를 호출하지 않는다", () => {
     mocks.useSession.mockReturnValue({
       ready: true,
       status: "unauthenticated",
@@ -277,9 +282,74 @@ describe("MarketOrdersPage", () => {
     expect(
       screen.getByRole("heading", { name: "로그인하면 주문과 영수증이 보여요" }),
     ).toBeTruthy();
-    // 로그인 단추는 사이트 머리에 늘 있다. 본문에 하나 더 두지 않는다.
-    expect(screen.queryByRole("button", { name: "로그인" })).toBeNull();
+    const loginButton = screen.getByRole("button", { name: "로그인하고 주문 내역 보기" });
+    expect(loginButton.className).toContain("min-h-11");
+    fireEvent.click(loginButton);
+    expect(mocks.requestAuthModalOpen).toHaveBeenCalledWith({
+      reason: "protected-action",
+      source: "market-orders",
+      mode: "login",
+    });
+    const browseLink = screen.getByRole("link", { name: "소재 둘러보기" });
+    expect(browseLink.getAttribute("href")).toBe("/market/browse");
+    expect(browseLink.className).toContain("min-h-11");
     expect(mocks.listMyCommerceOrders).not.toHaveBeenCalled();
+  });
+
+  it("스튜디오 크레딧(method/provider)·모의 결제 라벨, 에러 재시도, 전액 환불 Studio 가드, 크레딧 내역 링크를 검증한다", async () => {
+    mocks.useSession.mockReturnValue(buyerSession("buyer-credit-orders"));
+    mocks.listMyCommerceOrders
+      .mockRejectedValueOnce(new Error("일시적인 서버 오류"))
+      .mockResolvedValueOnce({
+        items: [
+          {
+            ...buyerOrder("ord-credit-1", "스튜디오 크레딧 결제 브러시"),
+            provider: "studio_credit" as unknown as CommerceOrderPublicEntry["provider"],
+            providerMode: "live",
+            method: "studio_credit",
+          },
+          {
+            ...buyerOrder("ord-mock-1", "테스트 결제 소재"),
+            provider: "mock",
+            providerMode: "mock",
+            method: "mock",
+          },
+          {
+            ...buyerOrder("ord-full-refund-partial", "전액 환불 처리된 부분취소 주문"),
+            status: "PARTIAL_CANCELED",
+            amount: 4900,
+            balanceAmount: 0,
+            resourceId: "123e4567-e89b-42d3-a456-426614174888",
+          },
+        ],
+      });
+
+    render(ordersPage());
+
+    // 오류 상태에서 빈 주문 문구 대신 전용 오류 카드 + 다시 불러오기(min-h-11) 노출
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("일시적인 서버 오류");
+    expect(screen.queryByText("아직 결제한 마켓 주문 내역이 없어요")).toBeNull();
+    const retryButton = screen.getByRole("button", { name: "다시 불러오기" });
+    expect(retryButton.className).toContain("min-h-11");
+
+    fireEvent.click(retryButton);
+    const creditCard = within((await screen.findByRole("heading", { name: "스튜디오 크레딧 결제 브러시" })).closest("li")!);
+    expect(creditCard.getByText("스튜디오 크레딧")).toBeTruthy();
+    expect(creditCard.getByRole("link", { name: "스튜디오에서 적용" })).toBeTruthy();
+
+    const mockCard = within(screen.getByRole("heading", { name: "테스트 결제 소재" }).closest("li")!);
+    expect(mockCard.getAllByText("테스트 결제").length).toBeGreaterThanOrEqual(1);
+
+    // balanceAmount === 0 인 PARTIAL_CANCELED 주문은 Studio 적용 버튼을 열지 않는다.
+    const refundedCard = within(screen.getByRole("heading", { name: "전액 환불 처리된 부분취소 주문" }).closest("li")!);
+    expect(refundedCard.queryByRole("link", { name: "스튜디오에서 적용" })).toBeNull();
+
+    // 크레딧 내역 보기 링크(min-h-11)가 /account/membership로 연결된다.
+    const creditHistoryLinks = screen.getAllByRole("link", { name: "크레딧 내역 보기" });
+    expect(creditHistoryLinks.length).toBeGreaterThanOrEqual(1);
+    expect(creditHistoryLinks[0]?.getAttribute("href")).toBe("/account/membership");
+    expect(creditHistoryLinks[0]?.className).toContain("min-h-11");
   });
 
   it("order.resourceId를 우선 사용해 상세·Studio 적용 링크를 만들고 publisherId/packageId는 상세 라우트로 넘기지 않는다", async () => {

@@ -29,9 +29,19 @@ export function collectStudioShellFontUrls(html: string, cssText: (path: string)
   return [...urls];
 }
 
+/** 첫 편집·재시작 때 선택되는 경량 커널의 두 ABI를 모두 준비한다. */
+export const STUDIO_OFFLINE_DRAWING_KERNEL_URLS = [
+  "/wasm/studio-wasm64-extended-suite-memory64.wasm",
+  "/wasm/studio-wasm64-extended-suite.wasm",
+  "/wasm/studio-wasm64-fast-kernels-memory64.wasm",
+  "/wasm/studio-wasm64-fast-kernels.wasm",
+  "/wasm/studio-wasm64-workflow-kernels-memory64.wasm",
+  "/wasm/studio-wasm64-workflow-kernels.wasm",
+] as const;
+
 export function collectBuiltStudioOfflineDrawingUrls(manifest: StudioViteManifest, outputDir: string): string[] {
   const readText = (path: string) => readFileSync(join(outputDir, path), "utf8");
-  const resources = [...STUDIO_OFFLINE_TOOL_ICONS, ...collectStudioShellFontUrls(readText("index.html"), readText)];
+  const resources = [...STUDIO_OFFLINE_TOOL_ICONS, ...collectStudioShellFontUrls(readText("index.html"), readText), ...STUDIO_OFFLINE_DRAWING_KERNEL_URLS];
   for (const path of resources) {
     if (!existsSync(join(outputDir, path))) throw new Error(`오프라인 편집 자원이 배포 파일에 없습니다: ${path}`);
   }

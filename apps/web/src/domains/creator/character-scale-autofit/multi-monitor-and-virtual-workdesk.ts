@@ -95,7 +95,7 @@ export function probeMultiMonitorEnvironment(
       ? isExtended
         ? "Window Management API 감지됨 · 확장 디스플레이 멀티 팝아웃 자동 배치 가능"
         : "Window Management API 지원됨 · 보조 모니터 연결 시 즉시 팝아웃 배치"
-      : "단일 화면 폴백 모드 · 수동 창 분리 또는 단일 캔버스 극대화 레이아웃 적용",
+      : "단일 화면 폴백 모드 · 수동 창 분리 또는 단일 캔버스 최대 확장 레이아웃 적용",
   };
 }
 

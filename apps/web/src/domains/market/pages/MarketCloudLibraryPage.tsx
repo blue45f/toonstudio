@@ -26,6 +26,7 @@ import { copyWithNotice } from "../models/market-copy-notice";
 import { buildCloudLibraryCsv, hasNewerCatalogRelease } from "../models/market-cloud-library-csv";
 import { DEFAULT_LIBRARY_FILTERS, exploreMarketLibrary } from "../models/market-library-explorer";
 import type { MarketLibraryFilters } from "../models/market-library-explorer";
+import { readAuthoritativeCachedMarketResource, readCachedMarketResource } from "../models/market-resource-cache";
 import type { MarketLayout } from "../components/MarketViewToggle";
 import "../components/market-atelier.css";
 
@@ -35,6 +36,14 @@ import { marketAuthorityErrorMessage } from "../models/market-authority";
 import { formatMarketDate, marketKindMeta } from "../models/market-kind";
 import { useMarketStudioHandoff } from "../hooks/use-market-studio-handoff";
 
+import {
+  ATELIER_ULTRA_PAGE_HEROES_24,
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -44,12 +53,14 @@ import {
   type CreatorMarketplaceCloudLibraryView,
 } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
+import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import { cn } from "@/shared/lib/utils";
+import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import Link from "@/shared/navigation/router-link";
@@ -61,6 +72,9 @@ import {
 } from "@/platform/creator-marketplace-client";
 
 const PAGE_SIZE = 50;
+const CLOUD_HERO = ATELIER_ULTRA_PAGE_HEROES_24["market-cloud-vault"];
+const STARTER_BY_ID = new Map(CREATOR_MARKETPLACE_STARTER_RECORDS.map((r) => [r.id, r]));
+const STARTER_BY_PACKAGE = new Map(CREATOR_MARKETPLACE_STARTER_RECORDS.map((r) => [r.packageId, r]));
 type LoadState = "idle" | "loading" | "ready" | "error";
 
 function catalogMessage(
@@ -122,12 +136,28 @@ function buildLibraryCreditsManifestText(
   return lines.join("\n");
 }
 
-function MarketCloudLibraryDeviceAction({ logicalPackId, record }: {
+function resolveLibraryCoverRecord(
+  item: CreatorMarketplaceCloudLibraryItem,
+  head: MarketCloudLibraryCatalogHead | null,
+  hydratedCovers: Readonly<Record<string, CreatorMarketplaceResourceRecord>>,
+): CreatorMarketplaceResourceRecord {
+  const primaryId = head?.id ?? item.id;
+  if (head && hydratedCovers[head.id]) return hydratedCovers[head.id]!;
+  for (const id of item.addedFrom.releaseId && item.addedFrom.releaseId !== primaryId ? [primaryId, item.addedFrom.releaseId] : [primaryId]) {
+    const cached = readAuthoritativeCachedMarketResource(id)?.record ?? readCachedMarketResource(id)?.record ?? STARTER_BY_ID.get(id);
+    if (cached) return cached;
+  }
+  return STARTER_BY_PACKAGE.get(item.packageId)
+    ?? ({ id: primaryId, packageId: item.packageId, name: item.name, kind: item.kind, tags: [], entries: [] } as unknown as CreatorMarketplaceResourceRecord);
+}
+
+function MarketCloudLibraryDeviceAction({ logicalPackId, record, returnTo }: {
   readonly logicalPackId: string;
   readonly record: MarketCloudLibraryCatalogHead;
+  readonly returnTo?: string;
 }) {
   const deviceInstall = useMarketDeviceInstall({ logicalPackId, kind: record.kind, resourceVersion: record.resourceVersion, manifestHash: record.manifestHash });
-  const handoff = useMarketStudioHandoff(record, deviceInstall.state);
+  const handoff = useMarketStudioHandoff(record, deviceInstall.state, returnTo ? { returnTo } : undefined);
   return (
     <>
       <MarketDeviceInstallStatus record={record} snapshot={deviceInstall} compact />
@@ -140,6 +170,7 @@ function MarketCloudLibraryDeviceAction({ logicalPackId, record }: {
 
 export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded?: boolean } = {}) {
   const t = useBilingual("MarketCloudLibraryPage");
+  const ko = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
   useDocumentTitle(t("내 소재 · 툰스튜디오 마켓", "My assets · ToonStudio Assets"));
   useMetaDescription(
     t(
@@ -178,8 +209,8 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [pendingItemId, setPendingItemId] = useState<string | null>(null);
-  const [quickPreviewRecord, setQuickPreviewRecord] =
-    useState<CreatorMarketplaceResourceRecord | null>(null);
+  const [quickPreviewRecord, setQuickPreviewRecord] = useState<CreatorMarketplaceResourceRecord | null>(null);
+  const [hydratedCovers, setHydratedCovers] = useState<Readonly<Record<string, CreatorMarketplaceResourceRecord>>>({});
   const [loadingPreviewId, setLoadingPreviewId] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const generationRef = useRef(0);
@@ -218,6 +249,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
     previewControllerRef.current?.abort();
     previewControllerRef.current = null;
     previewCacheRef.current.clear();
+    setHydratedCovers({});
     setQuickPreviewRecord(null);
     setLoadingPreviewId(null);
   }, [contextKey]);
@@ -428,6 +460,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
       const fullRecord = await getCreatorMarketplaceResource(headId, controller.signal);
       if (controller.signal.aborted || generationRef.current !== generation) return;
       previewCacheRef.current.set(headId, fullRecord);
+      setHydratedCovers((prev) => ({ ...prev, [headId]: fullRecord }));
       setQuickPreviewRecord(fullRecord);
     } catch (caught) {
       if (controller.signal.aborted || generationRef.current !== generation) return;
@@ -479,7 +512,21 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
           more={more}
         />
       )}
-      {!embedded ? <CloudLibraryHeroBanner /> : null}
+      {!embedded ? (
+        <>
+          <CloudLibraryHeroBanner />
+          <PageExtra>
+            <AtelierDockedMediaDeck
+              ko={ko}
+              heroPreview={{ src: CLOUD_HERO.src, alt: ko ? CLOUD_HERO.altKo : CLOUD_HERO.altEn }}
+              reel={FLOW_ATELIER_SHOWCASE_REELS_10[1]}
+              overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[0]}
+              visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[1]}
+              testIdPrefix="market-cloud-media"
+            />
+          </PageExtra>
+        </>
+      ) : null}
 
       {!ready ? (
         <StatusCard icon={LoaderCircle} spin text={t("로그인 세션 확인 중", "Checking login session")} />
@@ -626,7 +673,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
                 const head = item.catalog.state === "available" ? item.catalog.head : null;
                 const newerRelease = hasNewerCatalogRelease(item);
                 const isHighlighted = highlightedItem?.id === item.id;
-                const coverRecord = { id: head?.id ?? item.id, packageId: item.packageId, name: item.name, kind: item.kind, tags: [], entries: [] } as unknown as CreatorMarketplaceResourceRecord;
+                const coverRecord = resolveLibraryCoverRecord(item, head, hydratedCovers);
                 return (
                   <li key={item.id} ref={(node) => { if (node) itemRefs.current.set(item.id, node); else itemRefs.current.delete(item.id); }}
                     data-highlighted={isHighlighted ? "true" : undefined}
@@ -674,7 +721,7 @@ export function MarketCloudLibraryPage({ embedded = false }: { readonly embedded
 
                     <div className="market-library-card__actions mt-auto grid gap-2 pt-5">
                       {head ? (
-                        <MarketCloudLibraryDeviceAction logicalPackId={item.logicalPackId} record={head} />
+                        <MarketCloudLibraryDeviceAction logicalPackId={item.logicalPackId} record={head} returnTo={embedded ? undefined : "/market/library"} />
                       ) : (
                         <div className="rounded-r-lg border-l-2 border-warn bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                           {catalogMessage(item, t)}

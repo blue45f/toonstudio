@@ -10,7 +10,7 @@ import {
   Search,
   Wand2,
 } from "lucide-react";
-import { Suspense, useCallback, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { StatePicture } from "@/domains/auth/public/StatePicture";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -29,11 +29,11 @@ import { SellerSettlementVisualWaterfall } from "../components/SellerSettlementV
 import { useMarketGroupBuy } from "../hooks/use-market-group-buy";
 import { useMarketSeller } from "../hooks/use-market-seller";
 import { MarketCreatorRevenueCalculator, type CreatorTier } from "../models/market-creator-revenue-calculator";
+import { ownedListingIdsForBuyer, syncSucceededGroupBuyOwnership } from "../models/market-group-buy";
 import { marketKindMeta } from "../models/market-kind";
 import { buildSellerListingsCsv } from "../models/market-seller-listings-csv";
 import "../components/market-library-experience.css";
 
-import { ownedResourceIds, readCurrentOwnerAssetPointEvents } from "@/domains/account/public/asset-points";
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import {
   ATELIER_ECOSYSTEM_PAGE_HEROES_24,
@@ -41,6 +41,12 @@ import {
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
   NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
+import {
+  ATELIER_ULTRA_PAGE_HEROES_24,
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  NOTEBOOKLM_ATLAS_SLIDES_4,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
 import { NowCard } from "@/shared/components/layout/NowCard";
 import { deriveNowCard } from "@/shared/components/layout/now-card-model";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -57,6 +63,7 @@ const LazyStudioMarketplaceSellerPanel = lazyRetry(
   "StudioMarketplaceSellerPanel",
 );
 const SELLER_HERO_PREVIEW = ATELIER_ECOSYSTEM_PAGE_HEROES_24["market-seller"];
+const SELLER_HERO = ATELIER_ULTRA_PAGE_HEROES_24["market-seller-counter"];
 const SELLER_PACKAGING_ART =
   ATELIER_ECOSYSTEM_SHOWCASE_8.find((item) => item.id === "ecosystem-seller-packaging") ??
   ATELIER_ECOSYSTEM_SHOWCASE_8[3];
@@ -160,10 +167,17 @@ export function MarketSellerPage() {
   }, [seller, groupBuy]);
 
   const viewerId = seller.sellerId;
+  useEffect(() => {
+    if (!viewerId) return;
+    if (syncSucceededGroupBuyOwnership(viewerId) > 0) {
+      setRevision((value) => value + 1);
+    }
+  }, [groupBuy.campaigns, viewerId]);
+
   const ownedIds = useMemo(() => {
     void revision;
-    return viewerId ? ownedResourceIds(readCurrentOwnerAssetPointEvents()) : new Set<string>();
-  }, [revision, viewerId]);
+    return ownedListingIdsForBuyer(viewerId, groupBuy.campaigns);
+  }, [groupBuy.campaigns, revision, viewerId]);
 
   const filteredListings = useMemo(() => {
     const needle = listingQuery.trim().toLowerCase();
@@ -340,6 +354,13 @@ export function MarketSellerPage() {
           ) : null}
         </div>
       </details>
+      <AtelierDockedMediaDeck
+        ko={isKo}
+        heroPreview={{ src: SELLER_HERO.src, alt: isKo ? SELLER_HERO.altKo : SELLER_HERO.altEn }}
+        reel={FLOW_ATELIER_SHOWCASE_REELS_10[2]}
+        visualCard={NOTEBOOKLM_ATLAS_SLIDES_4[0]}
+        testIdPrefix="market-seller-media"
+      />
       </PageExtra>
 
       <SellerScreenMenu
@@ -639,12 +660,34 @@ export function MarketSellerPage() {
           className="mt-10 border-t border-line pt-8"
         >
           <h2 className="text-lg font-bold text-fg">{bt("판매 관리", "Seller tools")}</h2>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel px-4 py-3 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+            <p className="m-0 max-w-2xl">
+              {bt(
+                "아래 리스팅·공동구매 도구는 이 브라우저에서 활동 포인트로 체험하는 로컬 미리보기예요. 실제 서버 소재 게시·버전 관리는 소재 등록과 패키지 관리에서, 실제 원화(KRW) 판매 정산은 아래 서버 정산 패널에서 확인하세요.",
+                "The listing and group-buy tools below are local activity-point sandbox previews stored in this browser. Use Register asset and Package management for live server publishing, and the server payout panel below for live KRW settlements.",
+              )}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link href="/market/publish" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
+                {bt("서버 소재 등록", "Live publish")}
+              </Link>
+              <Link href="/market/manage" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
+                {bt("서버 패키지 관리", "Live packages")}
+              </Link>
+            </div>
+          </div>
           {viewerId ? (
             <>
               <div className="mt-4">
+                <p className="mb-2 text-xs font-semibold text-fg-3">
+                  {bt("로컬 포인트 판매대·공동구매 미리보기 (이 브라우저 저장)", "Local activity-point listing & group-buy sandbox (browser only)")}
+                </p>
                 <MarketSellerDashboard surface={seller} onChanged={refreshAll} />
               </div>
-              <div className="mt-4">
+              <div className="mt-6 border-t border-line pt-6">
+                <p className="mb-2 text-xs font-semibold text-fg-3">
+                  {bt("실제 서버 원화(KRW) 판매 정산", "Live server KRW settlement")}
+                </p>
                 <MarketplaceSellerSettlementPanel enabled={activeScreen === "manage"} />
               </div>
             </>
@@ -683,9 +726,33 @@ export function MarketSellerPage() {
         </summary>
         {studioDraftOpen ? (
           <div className="mt-4 border-t border-line pt-4">
-            <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("스튜디오 소재 제출 패널을 여는 중…", "Opening studio submission panel…")}</p>}>
-              <LazyStudioMarketplaceSellerPanel sellerId={viewerId ?? "local-seller"} />
-            </Suspense>
+            {viewerId ? (
+              <Suspense fallback={<p role="status" className="text-xs text-fg-2">{bt("스튜디오 소재 제출 패널을 여는 중…", "Opening studio submission panel…")}</p>}>
+                <LazyStudioMarketplaceSellerPanel sellerId={viewerId} />
+              </Suspense>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-4 [word-break:keep-all]">
+                <p className="m-0 text-xs leading-relaxed text-fg-2">
+                  {bt(
+                    "제출 전 점검 패널은 로그인한 창작자 계정에서만 열 수 있어요.",
+                    "Sign in with your creator account to open the pre-submission check panel.",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() =>
+                    requestAuthModalOpen({
+                      reason: "protected-action",
+                      source: "market-seller-submission",
+                      mode: "login",
+                    })
+                  }
+                  className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11" })}
+                >
+                  {bt("로그인하고 점검 열기", "Sign in to open check")}
+                </button>
+              </div>
+            )}
           </div>
         ) : null}
       </details>

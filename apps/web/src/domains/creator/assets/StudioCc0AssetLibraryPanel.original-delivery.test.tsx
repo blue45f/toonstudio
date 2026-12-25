@@ -151,4 +151,40 @@ describe("CC0 original and optimized download controls", () => {
       visible: true,
     });
   });
+
+  it("awaits async 3D placement and keeps preview open with an alert when placement resolves false", async () => {
+    const asset = catalog.find(({ id }) => id === "polyhaven-plastic-monobloc-chair-01")!;
+    const onUseAsset = vi.fn(() => true);
+    const onPlaceModelIn3dScene = vi.fn(async () => false);
+    await act(async () => {
+      root.render(createElement(StudioCc0AssetLibraryPanel, { onUseAsset, onPlaceModelIn3dScene }));
+    });
+    const previewButton = host.querySelector<HTMLButtonElement>(`[data-cc0-asset-id="${asset.id}"] button`)!;
+    await act(async () => { previewButton.click(); });
+    const dialog = host.querySelector('[role="dialog"]')!;
+    expect(dialog).not.toBeNull();
+    const placeButton = dialog.querySelector<HTMLButtonElement>(`[data-cc0-place-3d="${asset.id}"]`)!;
+    await act(async () => {
+      placeButton.click();
+      await Promise.resolve();
+    });
+    expect(onPlaceModelIn3dScene).toHaveBeenCalledTimes(1);
+    const activeDialog = host.querySelector('[role="dialog"]');
+    expect(activeDialog).not.toBeNull();
+    const modalStatus = activeDialog?.querySelector('[role="status"]');
+    expect(modalStatus?.getAttribute("aria-live")).toBe("assertive");
+    expect(modalStatus?.textContent).toContain("실패");
+    expect(host.textContent).not.toContain("소재를 삽입했어요.");
+
+    // Second click still uses count=1 because the failed attempt did not increment placed3dCount
+    onPlaceModelIn3dScene.mockResolvedValueOnce(true);
+    await act(async () => {
+      placeButton.click();
+      await Promise.resolve();
+    });
+    const secondInstance = (onPlaceModelIn3dScene.mock.calls[1] as unknown as [Record<string, unknown>])[0]!;
+    expect(secondInstance.id).toBe(`cc0_3d_${asset.id}_1`);
+    expect(host.querySelector('[role="dialog"]')).toBeNull();
+    expect(host.textContent).toContain(`${asset.name} 소재를 삽입했어요.`);
+  });
 });

@@ -24,19 +24,28 @@ export interface MarketplaceBrushStudioBridgeProps {
   visible?: boolean;
 }
 
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
 function snapshotFromDraft(draft: CreatorMarketplaceAuthoringDraft | null): unknown {
   if (!draft || draft.kind !== "brush") return null;
-  return draft.brush.originalSnapshot
-    ?? draft.source.studioSnapshot
-    ?? {
-      name: draft.title,
-      description: draft.description,
-      tags: draft.tags,
-      seed: draft.brush.deterministicSeed,
-      presetFamily: draft.brush.presetFamily,
-      enginePrograms: draft.brush.originalEnginePrograms,
-      engineGraph: draft.brush.engineNodes,
-    };
+  if (draft.brush.originalSnapshot !== undefined && draft.brush.originalSnapshot !== null) {
+    return draft.brush.originalSnapshot;
+  }
+  if (draft.source.studioSnapshot !== undefined && draft.source.studioSnapshot !== null) {
+    return draft.source.studioSnapshot;
+  }
+  const maybePrograms = draft.brush.originalEnginePrograms as unknown;
+  return {
+    name: draft.title,
+    description: draft.description,
+    tags: draft.tags,
+    seed: draft.brush.deterministicSeed,
+    presetFamily: draft.brush.presetFamily,
+    ...(isPlainObject(maybePrograms) ? { enginePrograms: maybePrograms } : {}),
+    engineGraph: draft.brush.engineNodes,
+  };
 }
 
 function shouldLoadMarketplaceDraft(): boolean {

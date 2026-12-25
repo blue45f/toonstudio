@@ -7,7 +7,7 @@
  */
 
 import { useRef } from "react";
-import type { KeyboardEvent, PointerEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent } from "react";
 
 import { PLAZA_EMOTE_SPECS } from "../avatar/plaza-avatar-catalog";
 import { PLAZA_ZONE_ORDER } from "../plaza-guild-icons";
@@ -16,6 +16,8 @@ import type { PlazaEmoteId } from "../plaza-types";
 import type { FloorKey, PlazaFloorEngine } from "./PlazaFloorEngine";
 import { classifyDrag } from "./plaza-floor-motion";
 import type { DragIntent } from "./plaza-floor-motion";
+
+type FloorKeyEvent = ReactKeyboardEvent<HTMLElement> | globalThis.KeyboardEvent;
 
 export interface FloorInputActions {
   /** Enter/Space: 대화 반경 안 사람에게 말 걸기(초안만). */
@@ -37,6 +39,14 @@ const MOVE_KEYS: Readonly<Record<string, FloorKey>> = {
   KeyS: "down",
   KeyA: "left",
   KeyD: "right",
+  w: "up",
+  W: "up",
+  s: "down",
+  S: "down",
+  a: "left",
+  A: "left",
+  d: "right",
+  D: "right",
 };
 
 const DIGIT_CODES: Readonly<Record<string, number>> = {
@@ -48,8 +58,41 @@ const DIGIT_CODES: Readonly<Record<string, number>> = {
   Digit6: 6,
 };
 
-function moveKeyOf(e: KeyboardEvent<HTMLElement>): FloorKey | null {
+const SHIFT_DIGIT_KEYS: Readonly<Record<string, number>> = {
+  "!": 1,
+  "@": 2,
+  "#": 3,
+  $: 4,
+  "%": 5,
+  "^": 6,
+};
+
+const FLOOR_OVERLAY_EXCLUDE =
+  "[data-plaza-card], [data-testid='plaza-interactive-minimap'], [data-testid='plaza-fortune-card'], input, textarea, select, [contenteditable='true']";
+
+function moveKeyOf(e: FloorKeyEvent): FloorKey | null {
   return MOVE_KEYS[e.key] ?? MOVE_KEYS[e.code] ?? null;
+}
+
+function digitOf(e: FloorKeyEvent): number | undefined {
+  const fromCode = DIGIT_CODES[e.code];
+  if (fromCode !== undefined) return fromCode;
+  const fromKey = Number.parseInt(e.key, 10);
+  if (fromKey >= 1 && fromKey <= PLAZA_ZONE_ORDER.length) return fromKey;
+  return SHIFT_DIGIT_KEYS[e.key];
+}
+
+function isComposingEvent(e: FloorKeyEvent): boolean {
+  if ("nativeEvent" in e && e.nativeEvent) return Boolean(e.nativeEvent.isComposing);
+  return Boolean("isComposing" in e && e.isComposing);
+}
+
+function isFloorInternalControl(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.closest(FLOOR_OVERLAY_EXCLUDE)) return false;
+  const control = target.closest<HTMLElement>("button, a");
+  if (!control || control.closest(FLOOR_OVERLAY_EXCLUDE)) return false;
+  return control.tabIndex === -1;
 }
 
 interface Gesture {
@@ -76,19 +119,40 @@ export function usePlazaFloorInput(engine: PlazaFloorEngine, actions: FloorInput
     if (nearest) engine.openPersonCard(nearest, "keyboard", true);
   };
 
-  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return;
+  const handleNavigationKeyDown = (e: FloorKeyEvent): boolean => {
     const move = moveKeyOf(e);
     if (move) {
       e.preventDefault();
       engine.setKey("fast", e.shiftKey);
       if (!e.repeat) engine.setKey(move, true);
-      return;
+      return true;
     }
     if (e.key === "Shift") {
       engine.setKey("fast", true);
-      return;
+      return true;
     }
+    const digit = digitOf(e);
+    if (e.shiftKey && digit !== undefined) {
+      if (actions.triggerEmote && !e.repeat) {
+        const emote = PLAZA_EMOTE_SPECS[digit - 1];
+        if (emote) {
+          e.preventDefault();
+          actions.triggerEmote(emote.id);
+        }
+      }
+      return true;
+    }
+    if (!e.shiftKey && digit !== undefined && digit >= 1 && digit <= PLAZA_ZONE_ORDER.length) {
+      e.preventDefault();
+      engine.walkToZone(PLAZA_ZONE_ORDER[digit - 1]);
+      return true;
+    }
+    return false;
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (handleNavigationKeyDown(e)) return;
     if (e.key === "Escape") {
       engine.stop();
       return;
@@ -111,32 +175,34 @@ export function usePlazaFloorInput(engine: PlazaFloorEngine, actions: FloorInput
       const next = index < 0 ? (step > 0 ? 0 : order.length - 1) : (index + step + order.length) % order.length;
       engine.openPersonCard(order[next], "keyboard", false);
       actions.cardOpened();
-      return;
     }
-    const codeDigit = DIGIT_CODES[e.code];
-    if (e.shiftKey && codeDigit !== undefined && actions.triggerEmote && !e.repeat) {
-      const emote = PLAZA_EMOTE_SPECS[codeDigit - 1];
-      if (emote) {
-        e.preventDefault();
-        actions.triggerEmote(emote.id);
-      }
-      return;
-    }
-    const digit = Number.parseInt(e.key, 10);
-    if (digit >= 1 && digit <= PLAZA_ZONE_ORDER.length) engine.walkToZone(PLAZA_ZONE_ORDER[digit - 1]);
   };
 
-  const onKeyUp = (e: KeyboardEvent<HTMLElement>) => {
+  const onKeyUp = (e: FloorKeyEvent) => {
     const move = moveKeyOf(e);
     if (move) engine.setKey(move, false);
     if (e.key === "Shift") engine.setKey("fast", false);
+  };
+
+  /** 바닥 내부 tabIndex={-1} 토큰·간판·명소에 초점이 머무를 때도 이동·구역 이동·감정 표현 키를 이어 받는다. */
+  const onStageKeyDown = (e: FloorKeyEvent) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || isComposingEvent(e)) return;
+    if (!isFloorInternalControl(e.target)) return;
+    if (handleNavigationKeyDown(e)) return;
+    if (e.key === "Escape") {
+      engine.stop();
+    }
+  };
+
+  const onStageKeyUp = (e: FloorKeyEvent) => {
+    onKeyUp(e);
   };
 
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
     if (e.button !== 0 || !e.isPrimary) return;
     const target = e.target instanceof Element ? e.target : null;
     const startedOnMe = Boolean(target?.closest("[data-plaza-me]"));
-    if (!startedOnMe && target?.closest("button, a, input, [data-plaza-card]")) return;
+    if (!startedOnMe && target?.closest("button, a, input, [data-plaza-card], [data-testid='plaza-interactive-minimap']")) return;
     const rect = e.currentTarget.getBoundingClientRect();
     gesture.current = {
       pointerId: e.pointerId,
@@ -181,5 +247,16 @@ export function usePlazaFloorInput(engine: PlazaFloorEngine, actions: FloorInput
 
   const onBlur = () => engine.clearKeys();
 
-  return { activateNearest, onKeyDown, onKeyUp, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onBlur };
+  return {
+    activateNearest,
+    onKeyDown,
+    onKeyUp,
+    onStageKeyDown,
+    onStageKeyUp,
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel,
+    onBlur,
+  };
 }

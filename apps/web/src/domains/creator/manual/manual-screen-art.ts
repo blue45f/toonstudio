@@ -13,8 +13,8 @@ import {
   Rotate3d,
   Scaling,
   SendHorizontal,
-  Sparkles,
   Type,
+  Wand2,
   type LucideIcon,
 } from "lucide-react";
 import type { CSSProperties } from "react";
@@ -42,7 +42,7 @@ export const REGION_ART: Readonly<Record<string, RegionArt>> = {
   "three:viewport": { kind: "figure" },
   "three:inspector": { kind: "chips", count: 4 },
   "three:poses": { kind: "thumbs", count: 5 },
-  "ai:director": { kind: "icons", icons: [Sparkles], direction: "row" },
+  "ai:director": { kind: "icons", icons: [Wand2], direction: "row" },
   "ai:suggestions": { kind: "lines", count: 4 },
   "ai:request": { kind: "input" },
   "ai:answer": { kind: "lines", count: 2 },

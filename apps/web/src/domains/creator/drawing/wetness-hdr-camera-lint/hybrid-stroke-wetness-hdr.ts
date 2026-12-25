@@ -1,5 +1,5 @@
 /**
- * 차세대 드로잉 프런티어 코어 엔진 (Wave 26A):
+ * 드로잉 프런티어 코어 엔진 (Wave 26A):
  * 1) 비파괴 벡터-래스터 하이브리드 스트로크 (`rebindHybridStrokeMedium`)
  * 2) 실시간 물감 건조 타이머 & 즉시 건조 습도맵 (`WetnessMapEngine`)
  * 3) 2D 거리장 법선 추정 광원 핀 1-클릭 자동 셀 음영 (`generateAutoCelShadingLayers`)

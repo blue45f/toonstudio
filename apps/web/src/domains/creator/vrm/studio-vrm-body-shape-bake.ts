@@ -261,17 +261,28 @@ export function bakeStudioVrmBodyShape(
   const floor = floorIndices.length > 0
     ? createStudioVrmSkinFloor(floorPositions, floorNormals, floorIndices, floorMoves, FLOOR_RADIUS * unit)
     : null;
-  const floored = (point: Vec3, move: Vec3): Vec3 => {
-    const extra = floor?.extraAt(point, move) ?? ZERO;
-    return extra === ZERO || (extra[0] === 0 && extra[1] === 0 && extra[2] === 0) ? move : add(move, extra);
-  };
   const withFloor = (original: StudioVrmExportPrimitive, moved: StudioVrmExportPrimitive): StudioVrmExportPrimitive => {
     if (!floor) return moved;
     const positions = Float32Array.from(moved.positions);
-    for (let index = 0; index + 2 < positions.length; index += 3) {
-      const point: Vec3 = [original.positions[index]!, original.positions[index + 1]!, original.positions[index + 2]!];
-      const move = floored(point, [positions[index]! - point[0], positions[index + 1]! - point[1], positions[index + 2]! - point[2]]);
-      for (let axis = 0; axis < 3; axis += 1) positions[index + axis] = point[axis]! + move[axis]!;
+    const count = Math.floor(positions.length / 3);
+    const moves = new Float64Array(count * 3);
+    for (let index = 0; index < count * 3; index += 1) {
+      moves[index] = positions[index]! - original.positions[index]!;
+    }
+    const extras = floor.extraBatch(original.positions, moves);
+    for (let index = 0; index + 2 < count * 3; index += 3) {
+      const ex = extras[index]!;
+      const ey = extras[index + 1]!;
+      const ez = extras[index + 2]!;
+      if (ex === 0 && ey === 0 && ez === 0) {
+        positions[index] = original.positions[index]! + moves[index]!;
+        positions[index + 1] = original.positions[index + 1]! + moves[index + 1]!;
+        positions[index + 2] = original.positions[index + 2]! + moves[index + 2]!;
+      } else {
+        positions[index] = original.positions[index]! + (moves[index]! + ex);
+        positions[index + 1] = original.positions[index + 1]! + (moves[index + 1]! + ey);
+        positions[index + 2] = original.positions[index + 2]! + (moves[index + 2]! + ez);
+      }
     }
     return { ...moved, positions };
   };
@@ -302,6 +313,20 @@ export function bakeStudioVrmBodyShape(
     };
   });
 
+  const flooredBatch = (points: readonly Vec3[], flat: ArrayLike<number>, moves: Float64Array): Vec3[] => {
+    const extras = floor && points.length > 0 ? floor.extraBatch(flat, moves) : null;
+    return points.map((_point, index) => {
+      const base = index * 3;
+      const mx = moves[base]!;
+      const my = moves[base + 1]!;
+      const mz = moves[base + 2]!;
+      if (!extras) return [mx, my, mz];
+      const ex = extras[base]!;
+      const ey = extras[base + 1]!;
+      const ez = extras[base + 2]!;
+      return ex === 0 && ey === 0 && ez === 0 ? [mx, my, mz] : [mx + ex, my + ey, mz + ez];
+    });
+  };
   /** 조인트 rest 위치마다 받을 변위(옷과 같은 규칙: 빌린 살갗 가중치로 자기 자리의 장). */
   const jointDeltas = (points: readonly Vec3[], reach: StudioVrmSkinTransferReach | undefined): Vec3[] => {
     const flat = points.flatMap((point) => [...point]);
@@ -312,12 +337,13 @@ export function bakeStudioVrmBodyShape(
         for (let index = 0; index < delta.length; index += 1) delta[index] += influence * morph.positions[index]!;
       }
     }
-    return points.map((point, index) => floored(point, [delta[index * 3]!, delta[index * 3 + 1]!, delta[index * 3 + 2]!]));
+    return flooredBatch(points, flat, delta);
   };
   /** 치마 조인트는 뿌리 링부터 아래라 천과 같은 바깥쪽 규칙(과 살갗 바닥)을 받는다. */
   const skirtJointDeltas = (points: readonly Vec3[]): Vec3[] => {
-    const outward = skirtOutward(points.flatMap((point) => [...point]));
-    return points.map((point, index) => floored(point, [outward[index * 3]!, outward[index * 3 + 1]!, outward[index * 3 + 2]!]));
+    const flat = points.flatMap((point) => [...point]);
+    const outward = skirtOutward(flat);
+    return flooredBatch(points, flat, outward);
   };
   const hairRig = humanoid.hairRig;
   const skirtRig = humanoid.skirtRig;

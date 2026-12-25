@@ -420,7 +420,7 @@ export const STUDIO_WEBTOON_ARCHETYPE_EXTRA_CAST: readonly DynamicCreatorPersona
     personaId: "rofan-crown-prince",
     characterNameKo: "카엘 (로판 북부대공·황태자)",
     roleTitleKo: "로판 황태자 · 제국 제복·갑주 연출 디렉터",
-    personalityTraitKo: "흑발과 적안, 금장 견장 망토로 압도적 카리스마를 뿜는 북부대공형 캐릭터",
+    personalityTraitKo: "흑발과 적안, 금장 견장 망토로 묵직한 카리스마를 뿜는 북부대공형 캐릭터",
     archetypeGenreKo: "로판 황태자",
     headToBodyRatio: 0.164,
     headTallUnits: 6.1,

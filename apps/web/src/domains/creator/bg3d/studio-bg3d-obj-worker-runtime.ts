@@ -5,40 +5,20 @@ import {
   type StudioBg3dObjWorkerAttributeName,
   type StudioBg3dObjWorkerCanonicalResult,
   type StudioBg3dObjWorkerFailureCode,
-  type StudioBg3dObjWorkerMaterial,
   type StudioBg3dObjWorkerMaterialSlot,
   type StudioBg3dObjWorkerParseRequest,
   type StudioBg3dObjWorkerRenderable,
   type StudioBg3dObjWorkerRenderableKind,
-  type StudioBg3dObjWorkerTextureBinding,
-  type StudioBg3dObjWorkerTextureSlot,
 } from "./studio-bg3d-obj-worker-protocol";
+import {
+  canonicalObjWorkerMaterial,
+  parseObjWorkerMtlLibrary,
+  synthesizedObjWorkerMaterial,
+  type MutableObjWorkerMaterial,
+} from "./studio-bg3d-obj-worker-mtl-parser";
 
 import type * as THREE from "three";
 
-const TEXTURE_SLOT_ORDER: readonly StudioBg3dObjWorkerTextureSlot[] = [
-  "ambient",
-  "base-color",
-  "specular",
-  "emissive",
-  "normal",
-  "bump",
-  "displacement",
-  "alpha",
-  "reflection",
-];
-const TEXTURE_DIRECTIVE_SLOT: Readonly<Record<string, StudioBg3dObjWorkerTextureSlot>> = {
-  map_ka: "ambient",
-  map_kd: "base-color",
-  map_ks: "specular",
-  map_ke: "emissive",
-  norm: "normal",
-  map_bump: "bump",
-  bump: "bump",
-  disp: "displacement",
-  map_d: "alpha",
-  refl: "reflection",
-};
 const ATTRIBUTE_ORDER: readonly StudioBg3dObjWorkerAttributeName[] = [
   "position",
   "normal",
@@ -53,36 +33,14 @@ const ATTRIBUTE_ITEM_SIZE: Readonly<Record<StudioBg3dObjWorkerAttributeName, 2 |
 };
 const SCHEME_PATTERN = /^[a-z][a-z0-9+.-]*:/iu;
 const ENCODED_SEPARATOR_PATTERN = /%(?:2f|5c)/iu;
-const SUPPORTED_TEXTURE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "webp"]);
 const MAX_LINE_LENGTH = 1024 * 1024;
 const MAX_LABEL_LENGTH = 256;
-const DEFAULT_SPECULAR = 0x11 / 0xff;
 
 export class StudioBg3dObjWorkerRuntimeError extends Error {
   constructor(readonly code: StudioBg3dObjWorkerFailureCode) {
     super(code);
     this.name = "StudioBg3dObjWorkerRuntimeError";
   }
-}
-
-interface MutableTextureOptions {
-  offset: [number, number];
-  repeat: [number, number];
-  bumpScale: number;
-  displacementBias: number;
-  displacementScale: number;
-}
-
-interface MutableMaterial {
-  readonly name: string;
-  readonly sourceMtlPath: string;
-  ambient: [number, number, number];
-  diffuse: [number, number, number];
-  specular: [number, number, number];
-  emissive: [number, number, number];
-  shininess: number;
-  opacity: number;
-  readonly textures: Map<StudioBg3dObjWorkerTextureSlot, StudioBg3dObjWorkerTextureBinding>;
 }
 
 interface CanonicalCatalog {
@@ -390,192 +348,6 @@ function decodeUtf8(bytes: ArrayBuffer): string {
   }
 }
 
-function parseFinite(value: string): number {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) throw runtimeError("parse-failed");
-  return parsed;
-}
-
-function parseUnitColor(value: string): [number, number, number] {
-  const tokens = value.trim().split(/\s+/u);
-  if (tokens.length < 3) throw runtimeError("parse-failed");
-  const color: [number, number, number] = [
-    parseFinite(tokens[0] ?? ""),
-    parseFinite(tokens[1] ?? ""),
-    parseFinite(tokens[2] ?? ""),
-  ];
-  if (color.some((component) => component < 0 || component > 1)) {
-    throw runtimeError("parse-failed");
-  }
-  return color;
-}
-
-function defaultMutableMaterial(name: string, sourceMtlPath: string): MutableMaterial {
-  return {
-    name,
-    sourceMtlPath,
-    ambient: [0, 0, 0],
-    diffuse: [1, 1, 1],
-    specular: [DEFAULT_SPECULAR, DEFAULT_SPECULAR, DEFAULT_SPECULAR],
-    emissive: [0, 0, 0],
-    shininess: 30,
-    opacity: 1,
-    textures: new Map(),
-  };
-}
-
-function textureOptionArity(option: string): number | null {
-  if (["-bm", "-clamp", "-blendu", "-blendv", "-cc", "-texres", "-imfchan", "-type"].includes(option)) {
-    return 1;
-  }
-  if (option === "-mm") return 2;
-  if (option === "-s" || option === "-o") return 3;
-  return null;
-}
-
-function parseTextureBinding(
-  slot: StudioBg3dObjWorkerTextureSlot,
-  value: string,
-  sourceMtlPath: string,
-  catalog: CanonicalCatalog,
-): StudioBg3dObjWorkerTextureBinding {
-  const tokens = value.trim().split(/\s+/u).filter(Boolean);
-  const options: MutableTextureOptions = {
-    offset: [0, 0],
-    repeat: [1, 1],
-    bumpScale: 1,
-    displacementBias: 0,
-    displacementScale: 1,
-  };
-  let offset = 0;
-  while (offset < tokens.length && (tokens[offset] ?? "").startsWith("-")) {
-    const option = (tokens[offset] ?? "").toLowerCase();
-    const arity = textureOptionArity(option);
-    if (arity === null || offset + arity >= tokens.length) throw runtimeError("parse-failed");
-    const values = tokens.slice(offset + 1, offset + arity + 1);
-    if (option === "-bm") options.bumpScale = parseFinite(values[0] ?? "");
-    else if (option === "-mm") {
-      options.displacementBias = parseFinite(values[0] ?? "");
-      options.displacementScale = parseFinite(values[1] ?? "");
-    } else if (option === "-s") {
-      options.repeat = [parseFinite(values[0] ?? ""), parseFinite(values[1] ?? "")];
-      parseFinite(values[2] ?? "");
-    } else if (option === "-o") {
-      options.offset = [parseFinite(values[0] ?? ""), parseFinite(values[1] ?? "")];
-      parseFinite(values[2] ?? "");
-    }
-    offset += arity + 1;
-  }
-  const rawReference = tokens.slice(offset).join(" ");
-  if (!rawReference) throw runtimeError("missing-resource");
-  const resourcePath = resolveResourceReference(catalog, sourceMtlPath, rawReference);
-  if (!SUPPORTED_TEXTURE_EXTENSIONS.has(extensionOf(resourcePath))) {
-    throw runtimeError("missing-resource");
-  }
-  return {
-    slot,
-    resourcePath,
-    offset: options.offset,
-    repeat: options.repeat,
-    bumpScale: options.bumpScale,
-    displacementBias: options.displacementBias,
-    displacementScale: options.displacementScale,
-  };
-}
-
-function parseMtlLibrary(
-  text: string,
-  sourceMtlPath: string,
-  catalog: CanonicalCatalog,
-  materialByName: Map<string, MutableMaterial>,
-  maximumMaterials: number,
-): void {
-  let current: MutableMaterial | null = null;
-  let offset = 0;
-  while (offset <= text.length) {
-    const newline = text.indexOf("\n", offset);
-    const end = newline < 0 ? text.length : newline;
-    if (end - offset > MAX_LINE_LENGTH) throw runtimeError("parse-failed");
-    const line = text.slice(offset, end).trim();
-    if (line && !line.startsWith("#")) {
-      const separator = line.search(/\s/u);
-      const directive = (separator < 0 ? line : line.slice(0, separator)).toLowerCase();
-      const value = separator < 0 ? "" : line.slice(separator).trim();
-      if (directive === "newmtl") {
-        const name = canonicalLabel(value, "material");
-        if (materialByName.has(name)) throw runtimeError("material-budget-exceeded");
-        current = defaultMutableMaterial(name, sourceMtlPath);
-        materialByName.set(name, current);
-        if (materialByName.size > maximumMaterials) throw runtimeError("material-budget-exceeded");
-      } else if (current) {
-        if (directive === "ka") current.ambient = parseUnitColor(value);
-        else if (directive === "kd") current.diffuse = parseUnitColor(value);
-        else if (directive === "ks") current.specular = parseUnitColor(value);
-        else if (directive === "ke") current.emissive = parseUnitColor(value);
-        else if (directive === "ns") {
-          const shininess = parseFinite(value);
-          if (shininess < 0 || shininess > 1_000) throw runtimeError("parse-failed");
-          current.shininess = shininess;
-        } else if (directive === "d") {
-          const opacityToken = value.toLowerCase().startsWith("-halo ")
-            ? value.slice("-halo ".length).trim()
-            : value;
-          const opacity = parseFinite(opacityToken);
-          if (opacity < 0 || opacity > 1) throw runtimeError("parse-failed");
-          current.opacity = opacity;
-        } else if (directive === "tr") {
-          const transparency = parseFinite(value);
-          if (transparency < 0 || transparency > 1) throw runtimeError("parse-failed");
-          current.opacity = 1 - transparency;
-        } else {
-          const slot = TEXTURE_DIRECTIVE_SLOT[directive];
-          if (slot) {
-            current.textures.set(
-              slot,
-              parseTextureBinding(slot, value, sourceMtlPath, catalog),
-            );
-          }
-        }
-      }
-    }
-    if (newline < 0) break;
-    offset = newline + 1;
-  }
-}
-
-function canonicalMaterial(material: MutableMaterial): StudioBg3dObjWorkerMaterial {
-  const textures = [...material.textures.values()].sort(
-    (left, right) => TEXTURE_SLOT_ORDER.indexOf(left.slot) - TEXTURE_SLOT_ORDER.indexOf(right.slot),
-  );
-  return {
-    name: material.name,
-    sourceMtlPath: material.sourceMtlPath,
-    synthesized: false,
-    ambient: material.ambient,
-    diffuse: material.diffuse,
-    specular: material.specular,
-    emissive: material.emissive,
-    shininess: material.shininess,
-    opacity: material.opacity,
-    textures,
-  };
-}
-
-function synthesizedMaterial(name: string): StudioBg3dObjWorkerMaterial {
-  return {
-    name,
-    sourceMtlPath: null,
-    synthesized: true,
-    ambient: [0, 0, 0],
-    diffuse: [1, 1, 1],
-    specular: [DEFAULT_SPECULAR, DEFAULT_SPECULAR, DEFAULT_SPECULAR],
-    emissive: [0, 0, 0],
-    shininess: 30,
-    opacity: 1,
-    textures: [],
-  };
-}
-
 function attributeComponent(
   attribute: THREE.BufferAttribute,
   index: number,
@@ -744,16 +516,23 @@ export async function parseStudioBg3dObjWorkerRequest(
   const objText = decodeUtf8(request.bytes);
   const referencedMaterialPaths = preflightObj(objText, request, catalog);
   const mtlByPath = new Map(request.materialLibraries.map((entry) => [entry.path, entry] as const));
-  const parsedMaterialByName = new Map<string, MutableMaterial>();
+  const parsedMaterialByName = new Map<string, MutableObjWorkerMaterial>();
+  const mtlParserDeps = {
+    runtimeError,
+    canonicalLabel,
+    extensionOf,
+    resolveResourceReference: (referrerPath: string, rawReference: string) =>
+      resolveResourceReference(catalog, referrerPath, rawReference),
+  };
   for (const path of referencedMaterialPaths) {
     const entry = mtlByPath.get(path);
     if (!entry) throw runtimeError("missing-resource");
-    parseMtlLibrary(
+    parseObjWorkerMtlLibrary(
       decodeUtf8(entry.bytes),
       path,
-      catalog,
       parsedMaterialByName,
       request.budgets.maxMaterials,
+      mtlParserDeps,
     );
   }
 
@@ -788,7 +567,7 @@ export async function parseStudioBg3dObjWorkerRequest(
     }
     const materials = usedMaterialNames.map((name) => {
       const parsed = parsedMaterialByName.get(name);
-      return parsed ? canonicalMaterial(parsed) : synthesizedMaterial(name);
+      return parsed ? canonicalObjWorkerMaterial(parsed) : synthesizedObjWorkerMaterial(name);
     });
     const canonicalMaterialIndexByName = new Map(
       materials.map((material, index) => [material.name, index] as const),

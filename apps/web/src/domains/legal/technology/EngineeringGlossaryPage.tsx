@@ -18,7 +18,14 @@ import { EngineeringKeySummary, EngineeringMetaChip } from "./EngineeringLongfor
 import { EngineeringPageFrame, EngineeringPageIntro } from "./EngineeringStoryUi";
 import { useEngineeringLocale } from "./use-engineering-locale";
 
+import {
+  NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4,
+  NOTEBOOKLM_ATLAS_COMICS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 import {
@@ -149,6 +156,7 @@ export function EngineeringGlossaryPage() {
   const autoExpand = Boolean(query.trim()) || category !== "all" || Boolean(location.hash);
   const visibleTerms = autoExpand ? terms : terms.slice(0, visibleLimit);
   const remainingTerms = Math.max(0, terms.length - visibleTerms.length);
+  const glossaryHero = resolveAtelierUltraHeroLocale("eng-lexicon-folio", locale === "en" ? "en" : "ko");
 
   return (
     <EngineeringPageFrame pageId="glossary" more={[csvItem(() => downloadEngineeringGlossaryCsv(terms, locale))]}>
@@ -171,6 +179,19 @@ export function EngineeringGlossaryPage() {
                 <EngineeringMetaChip>{formatI18nTemplate(String(bi("분야 {value0}", "{value0} areas")), { value0: GLOSSARY_CATEGORIES.length })}</EngineeringMetaChip>
               </>
             )}
+          />
+        )}
+      />
+      <AtelierPageVisualHero
+        {...glossaryHero}
+        testId="eng-glossary-visual-hero"
+        actions={(
+          <AtelierDockedMediaDeck
+            ko={locale !== "en"}
+            heroPreview={{ src: glossaryHero.imageSrc, alt: glossaryHero.imageAlt }}
+            audioGuide={NOTEBOOKLM_ATLAS_AUDIO_GUIDES_4[2]}
+            visualCard={NOTEBOOKLM_ATLAS_COMICS_4[2]}
+            testIdPrefix="eng-glossary-media"
           />
         )}
       />

@@ -21,6 +21,7 @@ import { EMPTY_CREATOR_ROLE_WORKSPACE_PREFERENCE, type CreatorRoleWorkspaceSnaps
 
 import type { ProductionPersonalInboxResponse } from "../../apps/web/src/domains/creator/production-hub/production-api";
 import type { MeProfile } from "../../apps/web/src/platform/me-client";
+import type { MembershipBillingModeView, MembershipOverview, WalletBalanceView } from "../../apps/web/src/platform/membership-wallet-client";
 import type { HydratePayload } from "../../apps/web/src/shared/lib/store-types";
 import type {
   BrowserContext,
@@ -135,6 +136,36 @@ const COMMERCE_CONFIG: CommercePublicConfig = {
   policyNotice: "브라우저 검증용 고정 예시입니다. 실제 주문·결제 요청은 차단됩니다.",
   termsVersion: "browser-fixture",
 };
+
+const FIXTURE_BILLING_MODE: MembershipBillingModeView = {
+  paidOperationsEnabled: true, mode: "paid-credit-active",
+  subscriptionsEnabled: true, creditPurchasesEnabled: true, krwPerCredit: 10,
+  activityRewardExpiryDays: 30, monthlyActivityCreditPoolCap: 1000,
+  creditPacks: [], subscriptionPlans: [], activityCreditRewards: [],
+};
+
+function fixtureMembershipOverview(userId: string): MembershipOverview {
+  // Distinct, insufficient balances make stale cross-account wallet UI observable
+  // without allowing any real payment or purchase in this read-only fixture.
+  const available = userId.endsWith("000000000002") ? 240 : 120;
+  const balance = (amount: number): WalletBalanceView => ({
+    available: amount, reserved: 0, lifetimeGranted: amount, lifetimeSpent: 0,
+    bySource: amount ? { fixture: amount } : {},
+  });
+  return {
+    membership: { planId: "free", plan: { id: "free", label: "검증용 무료", description: "브라우저 검증", entitlements: {} }, grants: [] },
+    economy: { mode: "dual-wallet-beta", paymentsEnabled: true, studioCreditsEnabled: true,
+      membershipCreditsEnabled: true, creditPurchasesEnabled: true, publicAsset: "reward_point",
+      pointExpiryDays: null, purchasedCreditExpiryDays: null, fairUseLimitsApplyDuringBeta: true },
+    wallet: { points: balance(0), studioCredits: balance(available) },
+    creditCycle: { monthlyIncluded: 1000, dailyLimit: 1000, spentToday: 0, remainingToday: 1000,
+      monthlyResetsAt: "2027-01-01T00:00:00.000Z", dailyResetsAt: "2026-12-02T00:00:00.000Z" },
+    levels: { creatorLevel: "fixture", trustLevel: "fixture", sellerLevel: "fixture", trustScore: 0, updatedAt: FIXTURE_TIME },
+    creatorProgress: { metrics: { verifiedCreator: false, publishedWorks: 0, activityPoints: 0 },
+      automaticLevel: "fixture", effectiveLevel: "fixture", manuallyManaged: false },
+    recentLedger: [],
+  };
+}
 
 function loopbackOrigin(value: string): string {
   const url = new URL(value);
@@ -426,6 +457,15 @@ export async function installMarketCartApi(
             publishing: "available", serverAi: "available",
           },
         });
+        return;
+      }
+      if (url.pathname === "/api/membership/overview" || url.pathname === "/api/membership/billing-mode") {
+        if (entry.userId === null) {
+          await rejectUnexpected(route, entry, "비로그인 상태의 지갑 조회 요청입니다.", 503);
+          return;
+        }
+        await respond(route, entry, url.pathname.endsWith("/overview")
+          ? fixtureMembershipOverview(entry.userId) : FIXTURE_BILLING_MODE);
         return;
       }
       if (url.pathname === "/api/commerce/config") {

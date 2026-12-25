@@ -85,7 +85,7 @@ export function ReviewForm({ titleId }: { titleId: string }) {
     });
     // 저장 성공 축하 — 신규 등록은 크게, 수정 저장은 절제해서(파티클 + success 효과음 + 햅틱).
     celebrate(formRef.current, {
-      chars: ["⭐", "✨", "💬"],
+      chars: ["⭐", "🖋️", "💬"],
       count: isNew ? 18 : 10,
       spread: isNew ? 1.05 : 0.8,
     });

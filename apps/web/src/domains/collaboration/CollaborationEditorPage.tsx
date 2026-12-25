@@ -25,6 +25,8 @@ import { isNotFoundError } from "@/platform/api-error";
 import { collaborationClient } from "@/platform/collaboration-client";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
@@ -88,6 +90,7 @@ function downloadCollaborationDraftCsv(input: CollaborationInput, fileStem: stri
 
 export function CollaborationEditorPage() {
   const bt = useBilingual(SCOPE);
+  const lang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
   const { id } = useParams();
   const userId = useApp((state) => state.userId);
   useDocumentTitle(bt(id ? "구인·의뢰 공고 수정" : "구인·의뢰 공고 등록", id ? "Edit gig post" : "Post a gig"));
@@ -98,7 +101,9 @@ export function CollaborationEditorPage() {
         action={{ label: bt("로그인", "Log in"), icon: LogIn, to: "/me" }}
         moreLabel={bt("더보기", "More")}
         more={id ? [{ label: bt("공고로 돌아가기", "Back to the post"), icon: ArrowLeft, to: `/collaborate/${id}` }] : undefined} />
-      <PageExtra><p className="m-0">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p></PageExtra>
+      <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("collab-recruit-draft", lang)} testId="collab-recruit-visual-hero">
+        <p className="m-0 [word-break:keep-all]">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p>
+      </AtelierPageVisualHero>
       {id ? null : <div className="mt-5"><GuestTemplatePreview /></div>}
     </>}
   </Container>;
@@ -138,7 +143,7 @@ function GuestTemplatePreview() {
     </PictureGrid>}
     <SiteDisclosure title={bt("예시 글", "Example post")} icon={FileText} badge={rows.length} className="mt-4" defaultOpen={searchParams.has("template")}>
     <dl className="grid gap-3 text-sm">
-      {rows.map(([label, value]) => <div key={label} className="rounded-xl bg-raised/65 p-3"><dt className="text-xs font-semibold text-fg-3">{label}</dt><dd className="mt-1 leading-6 text-fg-2">{value}</dd></div>)}
+      {rows.map(([label, value]) => <div key={label} className="rounded-xl bg-raised/65 p-3"><dt className="text-xs font-semibold text-fg-3 [word-break:keep-all]">{label}</dt><dd className="mt-1 leading-6 text-fg-2 [word-break:keep-all]">{value}</dd></div>)}
     </dl>
     <div className="mt-4 flex flex-wrap items-center justify-end gap-2">
       <button type="button" data-testid="collab-guest-template-export-csv" className={collabButton} onClick={() => downloadCollaborationDraftCsv(example, `toonstudio-collab-template-${kind}`)}>
@@ -224,7 +229,6 @@ function CollaborationLivePreview({ input, userId, postId, status, hidden, versi
   return <aside className="min-w-0 lg:sticky lg:top-[var(--site-header-sticky-offset,5rem)]">
     <section aria-labelledby="collaboration-live-preview-title" className="rounded-2xl border border-dashed border-line-strong p-4 sm:p-5">
       <h2 id="collaboration-live-preview-title" className="text-sm font-bold text-fg">{bt("공고 미리 보기", "Post preview")}</h2>
-      <p className="mt-2 text-xs leading-6 text-fg-3">{bt("게시판 목록에 실제로 표시되는 카드예요. 입력하면 바로 반영되고, 작성자 이름은 게시할 때 내 이름으로 들어가요.", "This is the actual card shown in the board list. It updates as you type, and your name is filled in when you publish.")}</p>
       <div className="mt-4" onClickCapture={(event) => event.preventDefault()}>
         <CollaborationCard post={post} onSave={() => undefined} busy />
       </div>
@@ -233,6 +237,7 @@ function CollaborationLivePreview({ input, userId, postId, status, hidden, versi
 }
 function CollaborationEditorForm({ id, userId, initial, version, postStatus, postHidden, onReloadLatest }: { id?: string; userId: string; initial: CollaborationInput; version: number; postStatus: CollaborationStatus; postHidden: boolean; onReloadLatest: () => void }) {
   const bt = useBilingual(SCOPE);
+  const lang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
   const { activeScreen } = useTaskScreen({ ids: ["write", "preview"] as const, defaultScreen: "write" });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -252,7 +257,7 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
   const [error, setError] = useState(""); const [draftStatus, setDraftStatus] = useState("");
   const [busy, setBusy] = useState(false); const [confirmed, setConfirmed] = useState(false);
   const [conflict, setConflict] = useState(false); const [conflictBusy, setConflictBusy] = useState(false);
-  const [copiedStarterLink, setCopiedStarterLink] = useState(false);
+  const [copiedStarterLink, setCopiedStarterLink] = useState<"idle" | "copied" | "failed">("idle");
   const submitting = useRef(false);
   const errorRef = useRef<HTMLDivElement | null>(null);
   const optLabel = (ko: string) => bt(ko, EN_LABELS[ko] ?? ko);
@@ -272,15 +277,19 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
     if ((input.title || input.details.description) && !globalThis.confirm(bt("현재 작성 중인 내용을 선택한 작성 예시로 바꿀까요?", "Replace what you've written with the selected example?"))) return;
     setInput(collaborationTemplate(kind)); setConfirmed(false); setError("");
   }
+  function clearDraft() {
+    if (!globalThis.confirm(bt("작성 중인 초안을 모두 비울까요?", "Clear the current draft?"))) return;
+    try { localStorage.removeItem(collaborationDraftKey(userId)); } catch { /* ignore */ }
+    setInput(emptyCollaborationDraft()); setConfirmed(false); setError("");
+    setDraftStatus(bt("초안을 비웠어요.", "Draft cleared."));
+  }
   async function handleCopyStarterLink() {
     const qs = new URLSearchParams();
     qs.set("role", input.role);
     qs.set("workMode", input.workMode);
     const ok = await copyText(`${window.location.origin}/collaborate/new?${qs.toString()}`);
-    if (ok) {
-      setCopiedStarterLink(true);
-      window.setTimeout(() => setCopiedStarterLink(false), 2000);
-    }
+    setCopiedStarterLink(ok ? "copied" : "failed");
+    if (ok) window.setTimeout(() => setCopiedStarterLink("idle"), 2000);
   }
   async function submit() {
     if (submitting.current) return;
@@ -303,6 +312,9 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
   }
   const art = jobArt(COLLABORATION_ROLES[input.role]);
   const noAmount = input.payType === "volunteer" || input.payType === "revenue_share";
+  const titleLen = input.title.trim().length;
+  const descriptionLen = input.details.description.trim().length;
+  const toolCount = [...new Set(input.details.tools.map((tool) => tool.trim()).filter(Boolean))].length;
   const steps: readonly [WriteStep, ...WriteStep[]] = [
     { id: "role", label: bt("분야", "Role"), content: <>
       <div>
@@ -315,26 +327,27 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
       <CollabField label={bt("공고 유형", "Post type")}><select className={collabInput} value={input.type} onChange={(event) => setInput((current) => ({ ...current, type: event.target.value as CollaborationInput["type"], payType: event.target.value !== "team" && ["volunteer", "revenue_share"].includes(current.payType) ? "negotiable" : current.payType }))}>{Object.entries(COLLABORATION_TYPES).map(([key, label]) => <option key={key} value={key}>{optLabel(label)}</option>)}</select></CollabField>
     </> },
     { id: "intro", label: bt("소개", "About"), content: <>
-      <CollabField label={bt("공고 제목", "Post title")} hint={bt("분야·작업량·일정을 알 수 있는 제목이 좋아요.", "Mention the role, workload, and schedule.")}><input className={collabInput} value={input.title} onChange={(event) => setInput({ ...input, title: event.target.value })} required minLength={5} maxLength={100} placeholder={bt("주 1회 연재 웹툰의 채색 보조 작업자를 찾아요", "Looking for a colorist for a weekly webtoon")} /></CollabField>
-      <CollabField label={bt("작품과 작업 소개", "Project and work description")} hint={bt("30~6000자 · 연락처와 미공개 원고는 공개 본문에 넣지 마세요.", "30–6000 chars · keep contacts and unpublished manuscripts out of the public body.")}><textarea className={collabInput} rows={7} required minLength={30} maxLength={6000} value={input.details.description} onChange={(event) => detail("description", event.target.value)} /></CollabField>
+      <CollabField label={bt("공고 제목", "Post title")} hint={bt(`분야·작업량·일정을 알 수 있는 제목이 좋아요. (${titleLen}/100자 · 최소 5자)`, `Mention the role, workload, and schedule. (${titleLen}/100 chars · min 5)`)}><input className={collabInput} value={input.title} onChange={(event) => setInput({ ...input, title: event.target.value })} required minLength={5} maxLength={100} placeholder={bt("주 1회 연재 웹툰의 채색 보조 작업자를 찾아요", "Looking for a colorist for a weekly webtoon")} /></CollabField>
+      <CollabField label={bt("작품과 작업 소개", "Project and work description")} hint={bt(`${descriptionLen < 30 ? `최소 30자 (${30 - descriptionLen}자 더 입력)` : "최소 30자 충족"} · ${input.details.description.length.toLocaleString()}/6,000자 · 연락처와 미공개 원고는 공개 본문에 넣지 마세요.`, `${descriptionLen < 30 ? `Min 30 chars (${30 - descriptionLen} more needed)` : "Min 30 chars met"} · ${input.details.description.length.toLocaleString()}/6,000 chars · keep contacts and unpublished manuscripts out of the public body.`)}><textarea className={collabInput} rows={7} required minLength={30} maxLength={6000} value={input.details.description} onChange={(event) => detail("description", event.target.value)} /></CollabField>
       <SiteDisclosure title={bt("더 적기", "Add more")} badge={2} defaultOpen={Boolean(input.details.genre || input.details.tools.join(""))}>
-        <div className="grid gap-5 sm:grid-cols-2"><CollabField label={bt("장르·분위기", "Genre · mood")}><input className={collabInput} maxLength={80} value={input.details.genre} onChange={(event) => detail("genre", event.target.value)} placeholder={bt("로맨스 판타지, 학원 액션 등", "Romance fantasy, school action, …")} /></CollabField><CollabField label={bt("사용 도구", "Tools")} hint={bt("쉼표로 구분 · 최대 8개", "Comma-separated · up to 8")}><input className={collabInput} maxLength={250} value={input.details.tools.join(",")} onChange={(event) => detail("tools", event.target.value.split(","))} placeholder="ToonStudio, Clip Studio, Blender" /></CollabField></div>
+        <div className="grid gap-5 sm:grid-cols-2"><CollabField label={bt("장르·분위기", "Genre · mood")}><input className={collabInput} maxLength={80} value={input.details.genre} onChange={(event) => detail("genre", event.target.value)} placeholder={bt("로맨스 판타지, 학원 액션 등", "Romance fantasy, school action, …")} /></CollabField><CollabField label={bt("사용 도구", "Tools")} hint={bt(`쉼표로 구분 · ${toolCount}/8개`, `Comma-separated · ${toolCount}/8`)}><input className={collabInput} maxLength={250} value={input.details.tools.join(",")} onChange={(event) => detail("tools", event.target.value.split(","))} placeholder="ToonStudio, Clip Studio, Blender" /></CollabField></div>
       </SiteDisclosure>
     </> },
     { id: "pay", label: bt("보수", "Pay"), content: <>
       <div className="grid gap-5 sm:grid-cols-2"><CollabField label={bt("보수 방식", "Pay model")}><select className={collabInput} value={input.payType} onChange={(event) => { const payType = event.target.value as CollaborationInput["payType"]; setInput((current) => ({ ...current, payType, details: { ...current.details, budgetMin: ["volunteer", "revenue_share"].includes(payType) ? null : current.details.budgetMin, budgetMax: ["volunteer", "revenue_share"].includes(payType) ? null : current.details.budgetMax } })); }}>{Object.entries(COLLABORATION_PAY).filter(([key]) => input.type === "team" || ["paid", "negotiable"].includes(key)).map(([key, label]) => <option key={key} value={key}>{optLabel(label)}</option>)}</select></CollabField><CollabField label={bt("보수 산정 단위", "Rate unit")}><select className={collabInput} value={input.details.budgetUnit} onChange={(event) => detail("budgetUnit", event.target.value as CollaborationDetails["budgetUnit"])}>{Object.entries(COLLABORATION_UNITS).map(([key, label]) => <option key={key} value={key}>{bt(`${optLabel(label)}당`, `per ${optLabel(label)}`)}</option>)}</select></CollabField></div>
       <div className="grid gap-5 sm:grid-cols-2"><CollabField label={bt("최소 보수 (원)", "Minimum pay (KRW)")}><input className={collabInput} type="number" min={1} max={1000000000} step={1} disabled={noAmount} required={input.payType === "paid"} value={input.details.budgetMin ?? ""} onChange={(event) => detail("budgetMin", event.target.value === "" ? null : Number(event.target.value))} /></CollabField><CollabField label={bt("최대 보수 (원, 선택)", "Maximum pay (KRW, optional)")}><input className={collabInput} type="number" min={input.details.budgetMin || 1} max={1000000000} step={1} disabled={noAmount} value={input.details.budgetMax ?? ""} onChange={(event) => detail("budgetMax", event.target.value === "" ? null : Number(event.target.value))} /></CollabField></div>
+      {noAmount && <p className="text-xs leading-5 text-fg-3 [word-break:keep-all]">{bt("수익 배분·자율 무보수 협업은 금액 입력이 비활성화돼요. 아래 보수·지급 조건에 배분 비율이나 협업 방식을 적어 주세요.", "Amount fields are disabled for revenue share and unpaid collabs. Describe the split or terms below.")}</p>}
       <CollabField label={bt("보수·지급 조건", "Pay · payment terms")} hint={bt("지급일, 정산 방식, 테스트 비용 등을 적어 주세요. 수익 배분·무보수는 조건을 명확히 밝혀 주세요.", "Payment date, settlement method, test fees, etc. State terms clearly for revenue share or unpaid work.")}><textarea className={collabInput} rows={3} required minLength={5} maxLength={1000} value={input.details.compensation} onChange={(event) => detail("compensation", event.target.value)} /></CollabField>
     </> },
     { id: "schedule", label: bt("일정", "Schedule"), content: <>
       <div className="grid gap-5 sm:grid-cols-2"><CollabField label={bt("작업 방식", "Work mode")}><select className={collabInput} value={input.workMode} onChange={(event) => setInput({ ...input, workMode: event.target.value as CollaborationInput["workMode"] })}>{Object.entries(COLLABORATION_MODES).map(([key, label]) => <option key={key} value={key}>{optLabel(label)}</option>)}</select></CollabField><CollabField label={bt("모집 마감일", "Application deadline")} hint={bt("한국 시간 해당 날짜 23:59까지 · 비워두면 상시 접수", "Until 23:59 KST on that day · leave empty for always open")}><input type="date" className={collabInput} value={input.details.deadline} onChange={(event) => detail("deadline", event.target.value)} /></CollabField></div>
-      <CollabField label={bt("작업 지역", "Work location")} hint={bt("대면·혼합 작업은 필수 · 상세 주소 대신 시·구 수준만 입력하세요.", "Required for on-site/hybrid · city/district level, not street address.")}><input className={collabInput} maxLength={80} required={input.workMode !== "remote"} value={input.details.location} onChange={(event) => detail("location", event.target.value)} /></CollabField>
+      <CollabField label={input.workMode === "remote" ? bt("작업 지역 (선택)", "Work location (optional)") : bt("작업 지역 (필수)", "Work location (required)")} hint={bt("대면·혼합 작업은 필수 · 상세 주소 대신 시·구 수준만 입력하세요.", "Required for on-site/hybrid · city/district level, not street address.")}><input className={collabInput} maxLength={80} required={input.workMode !== "remote"} value={input.details.location} onChange={(event) => detail("location", event.target.value)} /></CollabField>
       <CollabField label={bt("작업 분량·납품물·일정", "Scope · deliverables · schedule")}><textarea className={collabInput} rows={4} minLength={5} maxLength={1000} required value={input.details.deliverables} onChange={(event) => detail("deliverables", event.target.value)} /></CollabField>
     </> },
     { id: "terms", label: bt("약속", "Promises"), content: <>
       <CollabField label={bt("저작권·크레딧·수정 범위", "Rights · credits · revision scope")}><textarea className={collabInput} rows={4} minLength={5} maxLength={1000} required value={input.details.terms} onChange={(event) => detail("terms", event.target.value)} /></CollabField>
       <CollabField label={bt("공개 포트폴리오 주소 (선택)", "Public portfolio URL (optional)")} hint={bt("갤러리 작품 또는 외부 포트폴리오의 http/https 주소", "http/https address of your gallery work or external portfolio")}><input className={collabInput} type="url" maxLength={500} value={input.details.portfolioUrl} onChange={(event) => detail("portfolioUrl", event.target.value)} placeholder="https://" /></CollabField>
-      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-7 text-fg-2"><input className="mt-1.5 size-5 shrink-0" type="checkbox" required checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>{bt("공개할 내용과 보수·권리 조건을 확인했어요. 개인정보·타인의 미공개 자료를 게시하지 않으며, 실제 계약과 대금 지급은 당사자끼리 별도로 합의해요.", "I've reviewed the content and pay/rights terms. I won't post personal data or others' unpublished materials; the actual contract and payment are agreed separately between the parties.")}</span></label>
+      <label className="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-7 text-fg-2 [word-break:keep-all]"><input className="mt-1.5 size-5 shrink-0" type="checkbox" required checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} /><span>{bt("공개할 내용과 보수·권리 조건을 확인했어요. 개인정보·타인의 미공개 자료를 게시하지 않으며, 실제 계약과 대금 지급은 당사자끼리 별도로 합의해요.", "I've reviewed the content and pay/rights terms. I won't post personal data or others' unpublished materials; the actual contract and payment are agreed separately between the parties.")}</span></label>
     </> },
   ];
   return <>
@@ -342,12 +355,14 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
       views={<TaskScreenNavigation label={bt("공고 작성 화면", "Gig authoring screen")} items={[{ id: "write", label: bt("공고 작성", "Write post") }, { id: "preview", label: bt("게시 전 미리보기", "Preview before publishing") }]} activeScreen={activeScreen} defaultScreen="write" />}
       moreLabel={bt("더보기", "More")}
       more={id ? [{ label: bt("공고로 돌아가기", "Back to the post"), icon: ArrowLeft, to: `/collaborate/${id}` }] : []} />
+    <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("collab-recruit-draft", lang)} testId="collab-recruit-visual-hero">
+      <p className="m-0 [word-break:keep-all]">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p>
+    </AtelierPageVisualHero>
     <PageExtra>
-    <p className="m-0">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p>
     <SurfaceTelemetryAudioHud
       testId="collab-editor-telemetry-hud"
       audioButtonTestId="collab-editor-audio-btn"
-      locale={bt("ko", "en") === "en" ? "en" : "ko"}
+      locale={lang}
       className="mb-4"
       title={bt("공고 초안 필수 항목 달성도", "Gig draft readiness split")}
       summaryBadge={bt(`${[input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length}/5 완료`, `${[input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length}/5 ready`)}
@@ -362,7 +377,7 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
     {conflict && <CollaborationConflictPanel inputWarning busy={conflictBusy} onReload={() => { setConflictBusy(true); onReloadLatest(); }} onKeepEditing={() => setConflict(false)} />}
     <form hidden={activeScreen !== "write"} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <fieldset disabled={busy} className="min-w-0"><legend className="sr-only">{bt("공고 작성", "Write post")}</legend>
-        {!id && start.templateSkipped && <p role="status" className="mb-4 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-6 text-fg-2">{bt("이 기기에 쓰던 초안이 있어 초안을 먼저 열었어요. 예시로 바꾸려면 아래 버튼을 눌러 주세요.", "You had a draft on this device, so we opened it first. Pick an example below to replace it.")}</p>}
+        {!id && start.templateSkipped && <p role="status" className="mb-4 rounded-xl border border-warn/35 bg-warn/10 px-3 py-2 text-xs leading-6 text-fg-2 [word-break:keep-all]">{bt("이 기기에 쓰던 초안이 있어 초안을 먼저 열었어요. 예시로 바꾸려면 아래 버튼을 눌러 주세요.", "You had a draft on this device, so we opened it first. Pick an example below to replace it.")}</p>}
         <WriteSteps
           steps={steps}
           corner={<SiteContextualSubNav pathnameOverride="/collaborate" />}
@@ -373,7 +388,7 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
           submitLabel={busy ? bt("저장 중…", "Saving…") : id ? bt("수정 내용 저장", "Save changes") : bt("공고 공개 등록", "Publish post")}
           submitIcon={CheckCircle2}
           submitDisabled={busy}
-          status={<p role="status">{id ? bt("수정한 내용은 저장 버튼을 눌러야 반영돼요.", "You must press save for edits to apply.") : draftStatus || bt("초안 임시저장 준비 중", "Preparing draft autosave")}</p>}
+          status={<div className="flex flex-wrap items-center justify-between gap-2"><p role="status" className="[word-break:keep-all]">{id ? bt("수정한 내용은 저장 버튼을 눌러야 반영돼요.", "You must press save for edits to apply.") : draftStatus || bt("초안 임시저장 준비 중", "Preparing draft autosave")}</p>{!id && <button type="button" className={collabButton} disabled={busy} onClick={clearDraft}>{bt("초안 비우기", "Clear draft")}</button>}</div>}
         />
       </fieldset>
       <SiteDisclosure title={bt("예시·내보내기", "Examples & export")} icon={FileText} className="mt-6" defaultOpen={!id && start.templateSkipped}>
@@ -382,10 +397,11 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
           <button type="button" className={collabButton} onClick={() => template("ink")}>{bt("선화 보조 의뢰", "Line-art help example")}</button>
           <button type="button" className={collabButton} onClick={() => template("background")}>{bt("배경 작업 의뢰", "Background example")}</button>
           <button type="button" className={collabButton} onClick={() => template("team")}>{bt("팀원 모집", "Team hiring example")}</button>
-          <button type="button" data-testid="collab-editor-copy-template-link" className={collabButton} onClick={() => { void handleCopyStarterLink(); }}>{copiedStarterLink ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}{copiedStarterLink ? bt("시작 조건 링크 복사됨", "Starter link copied") : bt("시작 조건 링크 복사", "Copy starter link")}</button>
+          <button type="button" data-testid="collab-editor-copy-template-link" className={collabButton} onClick={() => { void handleCopyStarterLink(); }}>{copiedStarterLink === "copied" ? <Check size={15} aria-hidden="true" /> : <Link2 size={15} aria-hidden="true" />}{copiedStarterLink === "copied" ? bt("시작 조건 링크 복사됨", "Starter link copied") : copiedStarterLink === "failed" ? bt("링크 복사 실패 · 다시 시도", "Copy failed · Retry") : bt("시작 조건 링크 복사", "Copy starter link")}</button>
           </>}
           <button type="button" data-testid="collab-editor-export-csv" disabled={busy} className={collabButton} onClick={() => downloadCollaborationDraftCsv(input, `toonstudio-collab-draft-${id || "new"}`)}><FileSpreadsheet size={16} aria-hidden="true" />{bt("초안 사양서 CSV", "Export draft CSV")}</button>
         </div>
+        {copiedStarterLink === "failed" && <p role="status" className="mt-2 text-xs text-bad [word-break:keep-all]">{bt("클립보드에 복사하지 못했어요. 브라우저 권한을 확인하거나 다시 눌러 주세요.", "Couldn't copy to clipboard. Check browser permissions or try again.")}</p>}
       </SiteDisclosure>
     </form>
     <div hidden={activeScreen !== "preview"} className="max-w-2xl">

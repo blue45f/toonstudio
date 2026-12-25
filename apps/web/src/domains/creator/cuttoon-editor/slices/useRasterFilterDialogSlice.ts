@@ -80,7 +80,7 @@ export function useRasterFilterDialogSlice({
   documentAndLayerToolsSlice, forwardSlots
 }: RasterFilterDialogSliceDeps) {
   const {
-    t, setError, uiDensityMode, setStudioUiDensity, collaborationDocumentLocked, collaborationAccessRef,
+    t, setError, setStatusNotice, uiDensityMode, setStudioUiDensity, collaborationDocumentLocked, collaborationAccessRef,
     sharedDocumentRef, captureStudioMutationTicket, canApplyStudioMutation, pagesHistoryRef, pagesHiRef, pages,
     currentPageIdRef, masterRenderElsRef, masterEditModeRef, activePage, activeSurfaceReviewLocked,
     collaborationLockMessage
@@ -426,12 +426,19 @@ export function useRasterFilterDialogSlice({
 
   async function openStudioFilter(kind: StudioFilterKind, initialDraft?: StudioFilterDraft): Promise<boolean> {
     if (studioFilterPreparationBusy) {
-      announceDrawingShortcut("현재 페이지 필터 미리보기를 준비하고 있어요");
+      const busyNotice = t("studio.hostStatus.filterPreviewBusy", "현재 페이지 필터 미리보기를 준비하고 있어요.");
+      setStatusNotice(busyNotice);
+      announceDrawingShortcut(busyNotice);
       return false;
     }
     if (selected?.type === "image" && selected.adjustmentLayer) {
       openSelectedLayerAdjustments();
-      announceDrawingShortcut("보정 레이어의 필터 관리에서 효과를 추가하거나 편집하세요.");
+      const adjustmentNotice = t(
+        "studio.hostStatus.adjustmentLayerFilterRedirect",
+        "보정 레이어를 선택 중이라 보정 패널을 열었어요. 래스터 레이어를 선택하면 필터를 적용할 수 있어요.",
+      );
+      setStatusNotice(adjustmentNotice);
+      announceDrawingShortcut(adjustmentNotice);
       return false;
     }
     // Keyboard commands can bypass menu intent; fetch the dialog alongside raster preparation.
@@ -560,9 +567,7 @@ export function useRasterFilterDialogSlice({
   forwardSlots.ensurePixelToolTarget = ensurePixelToolTarget;
   forwardSlots.executeQuickAction = executeQuickAction;
   forwardSlots.openPixelSelectionTransform = openPixelSelectionTransform;
-  forwardSlots.openStudioFilter = async (kind, initialDraft) => {
-    await openStudioFilter(kind, initialDraft);
-  };
+  forwardSlots.openStudioFilter = (kind, initialDraft) => openStudioFilter(kind, initialDraft);
   forwardSlots.toggleDodgeBurnTool = toggleDodgeBurnTool;
   forwardSlots.toggleLiquifyTool = toggleLiquifyTool;
   forwardSlots.toggleSmudgeTool = toggleSmudgeTool;

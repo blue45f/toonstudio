@@ -165,7 +165,7 @@ export function createDefaultWasm64StageCapabilityLoaders(): readonly Wasm64Capa
     makeLoaderSpec("wasm64-grid-brush-parallax-telemetry", "ink", "원근 격자 스냅·적응형 펜터치 커널", 0.4, 38_000, () => import("../grid-brush-parallax-telemetry")),
     makeLoaderSpec("wasm64-supergap-drawing-3d", "flat-color", "선화 틈새 폐합·자동 밑색 채움", 0.45, 54_000, () => import("../camera-pnp-relight-sfx")),
     makeLoaderSpec("wasm64-wave19-atelier-perfection", "shade", "사면체 3D 색보정·분광 명암 셰이더", 0.4, 46_000, () => import("../prism-optics-tetrahedral-lut")),
-    makeLoaderSpec("wasm64-3d-nextgen-render", "3d-stage", "차세대 3D 무대·인체 조명 렌더러", 0.55, 64_000, () => import("../procedural-pbr-frustum-culler")),
+    makeLoaderSpec("wasm64-3d-nextgen-render", "3d-stage", "고성능 3D 무대·인체 조명 렌더러", 0.55, 64_000, () => import("../procedural-pbr-frustum-culler")),
     makeLoaderSpec("wasm64-multiwindow-msdf-vrs-cad", "lettering", "다중 윤곽 MSDF 식자·효과음 조판기", 0.35, 40_000, () => import("../multiwindow-msdf-vrs-cad")),
     makeLoaderSpec("wasm64-supergap-motion-audio", "audio-motion", "모션툰 메쉬 리깅·공간음향 믹서", 0.5, 58_000, () => import("../dialogue-reflow-retention")),
     makeLoaderSpec("wasm64-wave20-grand-finale", "publish-qa", "옴니채널 출고 무결성·인쇄 검수 게이트", 0.4, 44_000, () => import("../hand-grasp-ik-sfx-provenance")),

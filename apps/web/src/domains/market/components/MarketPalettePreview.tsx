@@ -1,24 +1,36 @@
-import { Check, Copy, Download, Palette } from "lucide-react";
+import { Check, Copy, Download, Paintbrush, Palette } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { useInRouterContext } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import Link from "@/shared/navigation/router-link";
 
 interface MarketPalettePreviewProps {
   readonly colors: readonly string[];
   readonly paletteName?: string;
+  readonly buildStudioColorHref?: (hex: string) => string;
   className?: string;
 }
 
 export function MarketPalettePreview({
   colors,
   paletteName = "팔레트",
+  buildStudioColorHref,
   className,
 }: MarketPalettePreviewProps) {
+  const inRouter = useInRouterContext();
   const headingId = `market-palette-heading-${useId().replace(/[^a-zA-Z0-9_-]/gu, "")}`;
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [copiedColor, setCopiedColor] = useState<string | null>(null);
   const [copyError, setCopyError] = useState<string | null>(null);
   const copyTimerRef = useRef<number | undefined>(undefined);
   const revokeTimersRef = useRef<Set<number>>(new Set());
+  const activeColor = selectedColor && colors.includes(selectedColor)
+    ? selectedColor
+    : (colors[0] ?? null);
+  const studioColorHref = buildStudioColorHref && activeColor
+    ? buildStudioColorHref(activeColor)
+    : null;
 
   useEffect(() => {
     const revokeTimers = revokeTimersRef.current;
@@ -119,14 +131,21 @@ export function MarketPalettePreview({
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {colors.map((color, index) => {
             const isCopied = copiedColor === color;
+            const isActive = activeColor === color;
 
             return (
               <li key={`${color}-${index}`}>
                 <button
                   type="button"
-                  onClick={() => void handleCopyColor(color)}
+                  aria-pressed={isActive}
+                  onClick={() => {
+                    setSelectedColor(color);
+                    void handleCopyColor(color);
+                  }}
                   aria-label={`${color} 색상 복사`}
-                  className="group relative flex min-h-11 w-full flex-col overflow-hidden rounded-lg border border-line text-left transition-transform duration-150 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transform-none motion-reduce:transition-none"
+                  className={`group relative flex min-h-11 w-full flex-col overflow-hidden rounded-lg border text-left transition-transform duration-150 hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent motion-reduce:transform-none motion-reduce:transition-none ${
+                    isActive ? "border-accent ring-2 ring-accent/35" : "border-line"
+                  }`}
                 >
                   <div
                     className="relative flex aspect-[4/3] w-full items-center justify-center p-2 transition-opacity group-hover:opacity-95 motion-reduce:transition-none"
@@ -158,15 +177,54 @@ export function MarketPalettePreview({
       </div>
 
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-3 border-t border-line bg-panel/30 px-4 py-2 text-xs text-fg-3">
-        <span>색상 타일을 선택하면 HEX 코드를 클립보드에 복사해요.</span>
-        {copiedColor ? (
-          <span className="inline-flex items-center gap-1 font-semibold text-good" aria-live="polite">
-            <Check className="h-3 w-3" aria-hidden="true" /> {copiedColor} 복사 완료
-          </span>
-        ) : copyError ? (
-          <span className="inline-flex items-center gap-1 font-semibold text-bad" role="alert">
-            {copyError} 복사 실패 · 브라우저 권한을 확인해 주세요
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span>색상 타일을 선택하면 HEX 코드를 클립보드에 복사해요.</span>
+          {copiedColor ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-good" aria-live="polite">
+              <Check className="h-3 w-3" aria-hidden="true" /> {copiedColor} 복사 완료
+            </span>
+          ) : copyError ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-bad" role="alert">
+              {copyError} 복사 실패 · 브라우저 권한을 확인해 주세요
+            </span>
+          ) : null}
+        </div>
+        {studioColorHref && activeColor ? (
+          inRouter ? (
+            <Link
+              href={studioColorHref}
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "min-h-11 shrink-0 gap-1.5 px-3 text-xs [word-break:keep-all]",
+              })}
+            >
+              <span
+                className="size-3 shrink-0 rounded-full border border-line"
+                style={{ backgroundColor: activeColor }}
+                aria-hidden="true"
+              />
+              <Paintbrush className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>이 색으로 Studio에서 그리기</span>
+            </Link>
+          ) : (
+            <a
+              href={studioColorHref}
+              className={buttonClass({
+                variant: "outline",
+                size: "sm",
+                className: "min-h-11 shrink-0 gap-1.5 px-3 text-xs [word-break:keep-all]",
+              })}
+            >
+              <span
+                className="size-3 shrink-0 rounded-full border border-line"
+                style={{ backgroundColor: activeColor }}
+                aria-hidden="true"
+              />
+              <Paintbrush className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>이 색으로 Studio에서 그리기</span>
+            </a>
+          )
         ) : null}
       </div>
     </div>

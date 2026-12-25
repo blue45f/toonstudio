@@ -5,19 +5,23 @@
  */
 
 import { Map as MapIcon, X } from "lucide-react";
-import { memo, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 
 import { usePlazaCopy } from "../plaza-copy";
-import { PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT, zoneOfRole } from "../plaza-guild-icons";
+import { isSlotFull } from "../plaza-fit";
+import { PLAZA_GUILD_ICONS, PLAZA_ZONE_ORDER, PLAZA_ZONE_PIGMENT, zoneOfRole } from "../plaza-guild-icons";
 import { PLAZA_ZONE_ROOM_ART } from "../plaza-room-art-catalog";
-import type { PlazaPerson, PlazaPost, PlazaZoneId } from "../plaza-types";
+import type { PlazaPerson, PlazaPost, PlazaVisualMode, PlazaZoneId } from "../plaza-types";
 
 export interface PlazaInteractiveMinimapProps {
   readonly portrait: boolean;
   readonly activeZone: PlazaZoneId | null;
+  readonly visualMode?: PlazaVisualMode;
   readonly people: readonly PlazaPerson[];
   readonly posts: readonly PlazaPost[];
   readonly onWalkToZone: (zone: PlazaZoneId) => void;
+  readonly open?: boolean;
+  readonly onOpenChange?: (open: boolean) => void;
 }
 
 const FOCUS =
@@ -26,15 +30,74 @@ const FOCUS =
 export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
   portrait,
   activeZone,
+  visualMode = "studio",
   people,
   posts,
   onWalkToZone,
+  open: controlledOpen,
+  onOpenChange,
 }: PlazaInteractiveMinimapProps) {
   const { pc, zoneLabel } = usePlazaCopy();
+  const isBlueprint = visualMode === "blueprint";
   const [openDesktop, setOpenDesktop] = useState(false);
   const [openMobile, setOpenMobile] = useState(false);
-  const open = portrait ? openMobile : openDesktop;
-  const setOpen = portrait ? setOpenMobile : setOpenDesktop;
+  const isControlled = controlledOpen !== undefined;
+  const open = isControlled ? controlledOpen : portrait ? openMobile : openDesktop;
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const closedToggleRef = useRef<HTMLButtonElement>(null);
+  const openToggleRef = useRef<HTMLButtonElement>(null);
+  const prevOpenRef = useRef(open);
+  const restoreFocusRef = useRef(false);
+
+  const setOpen = useCallback(
+    (next: boolean, restoreFocus = false) => {
+      if (!next && restoreFocus) {
+        restoreFocusRef.current = true;
+      }
+      if (!isControlled) {
+        if (portrait) setOpenMobile(next);
+        else setOpenDesktop(next);
+      }
+      onOpenChange?.(next);
+    },
+    [isControlled, portrait, onOpenChange],
+  );
+
+  useEffect(() => {
+    const wasOpen = prevOpenRef.current;
+    prevOpenRef.current = open;
+    if (!wasOpen && open) {
+      openToggleRef.current?.focus({ preventScroll: true });
+    } else if (wasOpen && !open && restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      closedToggleRef.current?.focus({ preventScroll: true });
+    }
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing) return;
+      event.stopPropagation();
+      setOpen(false, true);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target && rootRef.current?.contains(target)) return;
+      const hadFocusInside = Boolean(rootRef.current?.contains(document.activeElement));
+      const clickedInteractive = Boolean(
+        target?.closest("button, a, input, select, textarea, [data-testid='plaza-spatial-floor-canvas']"),
+      );
+      setOpen(false, hadFocusInside && !clickedInteractive);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [open, setOpen]);
 
   const peopleByZone = new Map<PlazaZoneId, number>();
   for (const person of people) {
@@ -42,14 +105,17 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
   }
   const postsByZone = new Map<PlazaZoneId, number>();
   for (const post of posts) {
-    const firstSlot = post.slots[0];
-    if (!firstSlot) continue;
-    const zone = zoneOfRole(firstSlot.roleCode);
-    postsByZone.set(zone, (postsByZone.get(zone) ?? 0) + 1);
+    for (const slot of post.slots) {
+      if (isSlotFull(slot)) continue;
+      const zone = zoneOfRole(slot.roleCode);
+      const remaining = Math.max(1, slot.requiredCount - slot.filledIds.length);
+      postsByZone.set(zone, (postsByZone.get(zone) ?? 0) + remaining);
+    }
   }
 
   return (
     <div
+      ref={rootRef}
       data-testid="plaza-interactive-minimap"
       data-plaza-minimap-open={open ? "true" : "false"}
       className={
@@ -62,6 +128,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
     >
       {!open ? (
         <button
+          ref={closedToggleRef}
           type="button"
           data-testid="plaza-minimap-toggle"
           aria-expanded={false}
@@ -84,17 +151,18 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
               <span>{pc("minimap.title")}</span>
             </span>
             <button
+              ref={openToggleRef}
               type="button"
               data-testid="plaza-minimap-toggle"
               aria-expanded={true}
               aria-label={pc("minimap.close")}
-              onClick={() => setOpen(false)}
+              onClick={() => setOpen(false, true)}
               className={`inline-flex size-11 items-center justify-center rounded-lg text-fg-2 transition-colors duration-150 hover:bg-card hover:text-fg motion-reduce:transition-none ${FOCUS}`}
             >
               <X aria-hidden="true" size={15} strokeWidth={1.6} />
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div data-plaza-minimap-grid={portrait ? "2x3" : "3x2"} className={`grid gap-1.5 ${portrait ? "grid-cols-2" : "grid-cols-3"}`}>
             {PLAZA_ZONE_ORDER.map((zoneId, index) => {
               const isCurrent = activeZone === zoneId;
               const pCount = peopleByZone.get(zoneId) ?? 0;
@@ -102,6 +170,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
               const label = zoneLabel(zoneId);
               const pigment = PLAZA_ZONE_PIGMENT[zoneId];
               const roomArt = PLAZA_ZONE_ROOM_ART[zoneId];
+              const ZoneIcon = PLAZA_GUILD_ICONS[zoneId];
               return (
                 <button
                   key={zoneId}
@@ -112,7 +181,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
                   title={label}
                   onClick={() => {
                     onWalkToZone(zoneId);
-                    if (portrait) setOpen(false);
+                    if (portrait) setOpen(false, true);
                   }}
                   className={`relative flex min-h-11 min-w-11 flex-col items-stretch gap-1 overflow-hidden rounded-lg border p-1 text-left transition-colors duration-150 motion-reduce:transition-none ${FOCUS} ${
                     isCurrent
@@ -120,32 +189,62 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
                       : "border-line bg-canvas text-fg-2 hover:border-line-strong hover:bg-card hover:text-fg"
                   }`}
                 >
-                  <span
-                    aria-hidden="true"
-                    data-plaza-minimap-art={zoneId}
-                    className="relative block h-8 w-full overflow-hidden rounded border border-line bg-card bg-cover bg-center [forced-colors:hidden]"
-                    style={{ backgroundImage: `url('${roomArt.src}')` }}
-                  >
+                  {isBlueprint ? (
                     <span
-                      className="absolute inset-x-0 top-0 h-1"
-                      style={{ backgroundColor: pigment }}
-                    />
-                  </span>
+                      aria-hidden="true"
+                      data-plaza-minimap-blueprint={zoneId}
+                      className="relative flex h-8 w-full items-center justify-center overflow-hidden rounded border border-dashed border-line-strong bg-canvas text-fg-2"
+                    >
+                      <span
+                        className="absolute inset-x-0 top-0 h-1"
+                        style={{ backgroundColor: pigment }}
+                      />
+                      <ZoneIcon size={15} strokeWidth={1.5} aria-hidden="true" />
+                    </span>
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      data-plaza-minimap-art={zoneId}
+                      className="relative block h-8 w-full overflow-hidden rounded border border-line bg-card bg-cover bg-center [forced-colors:hidden]"
+                      style={{ backgroundImage: `url('${roomArt.src}')` }}
+                    >
+                      <span
+                        className="absolute inset-x-0 top-0 h-1"
+                        style={{ backgroundColor: pigment }}
+                      />
+                    </span>
+                  )}
                   <span aria-hidden="true" className="flex items-center justify-between gap-1 px-0.5">
                     <span className="truncate text-[11px] font-semibold leading-tight text-fg">
                       {index + 1}. {label}
                     </span>
-                    <span className="flex shrink-0 items-center gap-0.5 tabular-nums">
-                      {isCurrent ? (
-                        <span
-                          title={pc("minimap.you")}
-                          className="size-1.5 rounded-full bg-accent"
-                        />
-                      ) : null}
-                      {pCount > 0 ? <span className="size-1.5 rounded-full bg-good" /> : null}
-                      {oCount > 0 ? <span className="size-1.5 rounded-full bg-warn" /> : null}
-                    </span>
+                    {isCurrent ? (
+                      <span
+                        title={pc("minimap.you")}
+                        className="size-1.5 shrink-0 rounded-full bg-accent"
+                      />
+                    ) : null}
                   </span>
+                  {pCount > 0 || oCount > 0 ? (
+                    <span
+                      aria-hidden="true"
+                      data-plaza-minimap-counts={zoneId}
+                      className="flex items-center gap-1.5 px-0.5 text-[10px] font-medium leading-none text-fg-2 tabular-nums"
+                    >
+                      {pCount > 0 ? (
+                        <span className="inline-flex items-center gap-0.5" data-plaza-minimap-people-count={pCount}>
+                          <span className="size-1.5 shrink-0 rounded-full bg-good" />
+                          <span>{pCount}</span>
+                        </span>
+                      ) : null}
+                      {oCount > 0 ? (
+                        <span className="inline-flex items-center gap-0.5" data-plaza-minimap-openings-count={oCount}>
+                          <span className="size-1.5 shrink-0 rounded-full bg-warn" />
+                          <span>{oCount}</span>
+                        </span>
+                      ) : null}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}

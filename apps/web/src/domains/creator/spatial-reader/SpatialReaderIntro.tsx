@@ -1,4 +1,4 @@
-import { Box, Compass, FileJson, Glasses, House, ImagePlus, ShieldCheck, Sparkles, type LucideIcon } from "lucide-react";
+import { Box, Compass, FileJson, Glasses, House, ImagePlus, ShieldCheck, Wand2, type LucideIcon } from "lucide-react";
 import { useState, type DragEvent } from "react";
 
 import { ShowcaseStepStrip, type ShowcaseStep } from "../publishing/ShowcaseStates";
@@ -121,7 +121,7 @@ export function SpatialReaderIntro({
         action={{ label: bt("샘플 작품으로 체험하기", "Try the sample work"), icon: Compass, onSelect: onOpenSample, disabled: busy }}
         moreLabel={bt("더보기", "More")}
         more={[
-          { id: "generate", label: bt("생성형 스튜디오", "Generative studio"), icon: Sparkles, to: "/studio/generate" },
+          { id: "generate", label: bt("생성형 스튜디오", "Generative studio"), icon: Wand2, to: "/studio/generate" },
           { id: "studio", label: bt("스튜디오 홈", "Studio home"), icon: House, to: "/studio" },
         ]}
       />

@@ -474,19 +474,25 @@ describe("스테이지 확장·배경 이펙트·상호작용 고도화", () => 
     vi.stubGlobal("localStorage", {
       getItem: (key: string) => store.get(key) ?? null,
       setItem: (key: string, value: string) => void store.set(key, value),
+      removeItem: (key: string) => void store.delete(key),
     });
     try {
-      expect(readOffice2dClaimedSeatId()).toBe(OFFICE2D_DEFAULT_CLAIMED_SEAT_ID);
+      expect(OFFICE2D_DEFAULT_CLAIMED_SEAT_ID).toBeNull();
+      expect(readOffice2dClaimedSeatId()).toBeNull();
+      expect(new Office2dStageExtensions().claimedSeatId).toBeNull();
       const seat = scene.seats[3]!;
       expect(writeOffice2dClaimedSeatId(`  ${seat.id}  `)).toBe(seat.id);
       expect(readOffice2dClaimedSeatId()).toBe(seat.id);
-      expect(writeOffice2dClaimedSeatId("   ")).toBe(OFFICE2D_DEFAULT_CLAIMED_SEAT_ID);
+      expect(writeOffice2dClaimedSeatId("   ")).toBeNull();
+      expect(readOffice2dClaimedSeatId()).toBeNull();
       expect(readOffice2dSoundMuted()).toBe(false);
       writeOffice2dSoundMuted(true);
       expect(readOffice2dSoundMuted()).toBe(true);
 
       const ctx = createFakeCanvas2d();
       const walker = createOffice2dActor({ id: "self", kind: "self", character: "artist", accent: "#fff", name: "작가", x: seat.anchor.x + 300, y: seat.anchor.y, now: 0 });
+      paintOffice2dDoorwayAndSeatPreview(ctx, scene, walker, new Set(), 1, "ko", null);
+      expect(ctx.texts).not.toContain("★ 내 지정석");
       paintOffice2dDoorwayAndSeatPreview(ctx, scene, walker, new Set(), 1, "ko", seat.id);
       expect(ctx.texts).toContain("★ 내 지정석");
       paintOffice2dDoorwayAndSeatPreview(ctx, scene, walker, new Set(), 1, "en", "missing-seat");

@@ -133,6 +133,19 @@ describe("StudioVirtualSpaceEntryLobby", () => {
     expect(screen.getByText(/내 작품을 열거나 새 작품을 만들고/u)).toBeTruthy();
     expect(screen.queryByText("동료가 수락하면 함께 작업")).toBeNull();
   });
+
+  it("office2d 입장 로비는 개인 공간에서 아트 스타일 설정을 숨기고 팀 공간에서는 연결 고급 설정만 노출한다", () => {
+    const view = render(<MemoryRouter><StudioVirtualSpaceEntryLobby stageKind="office2d" personal avatarIndex={0} nickname="작가" returning={false}
+      projectName="나의 아틀리에" onAvatarIndex={vi.fn()} onNickname={vi.fn()} onEnter={vi.fn()} /></MemoryRouter>);
+    expect(screen.queryByText("아트 스타일 설정")).toBeNull();
+    expect(screen.queryByText("연결 고급 설정")).toBeNull();
+
+    view.rerender(<MemoryRouter><StudioVirtualSpaceEntryLobby stageKind="office2d" avatarIndex={0} nickname="작가" returning={false}
+      projectName="Project Aurora" onAvatarIndex={vi.fn()} onNickname={vi.fn()} onEnter={vi.fn()} /></MemoryRouter>);
+    expect(screen.queryByText("아트 스타일·연결 고급 설정")).toBeNull();
+    fireEvent.click(screen.getByText("연결 고급 설정"));
+    expect(screen.queryByRole("group", { name: "아트 스타일" })).toBeNull();
+  });
   it("게스트 모드는 닉네임만으로 입장하고 캐릭터 선택을 숨긴다", () => {
     const enter = vi.fn();
     const chooseNickname = vi.fn();

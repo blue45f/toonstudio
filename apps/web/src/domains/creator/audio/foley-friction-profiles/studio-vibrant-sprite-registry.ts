@@ -151,7 +151,7 @@ const RAW_SPRITE_TUPLES = [
   ["emblem-pricing", "emblem", "gold", "요금제·멤버십 엠블럼", "요금", "magnetic-detent", ["pricing", "plan", "billing"]],
   ["emblem-guide-map", "emblem", "mint", "전체 메뉴·안내 지도 엠블럼", "안내", "page-turn", ["guide-map", "sitemap", "guide"]],
   ["emblem-benchmark", "emblem", "cobalt", "경쟁사 비교 벤치마크 엠블럼", "비교", "panel-snap", ["benchmark", "compare"]],
-  ["emblem-tech-lab", "emblem", "violet", "차세대 기술 쇼케이스 엠블럼", "기술", "bubble-pop", ["tech-lab", "tech", "showcase"]],
+  ["emblem-tech-lab", "emblem", "violet", "핵심 기술 쇼케이스 엠블럼", "기술", "bubble-pop", ["tech-lab", "tech", "showcase"]],
   // 6 Hardware Devices
   ["device-watch", "device", "coral", "스마트워치 크라운 컴패니언", "워치", "magnetic-detent", ["watch", "smartwatch", "wearable"]],
   ["device-tv", "device", "cobalt", "스마트 TV 10피트 시어터", "TV", "panel-snap", ["tv", "smart-tv", "theater"]],

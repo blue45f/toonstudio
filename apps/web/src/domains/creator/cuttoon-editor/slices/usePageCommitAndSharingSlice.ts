@@ -24,7 +24,8 @@ import { isEffectivelyLocked } from "../../layer/layers";
 import {
   beginStudioMarketplaceDeepLinkOperation, consumeStudioMarketplaceInstallLocation,
   createStudioMarketplaceDeepLinkLifecycleState, executeStudioMarketplaceDeepLinkOperation,
-  isStudioMarketplaceDeepLinkOperationCurrent, releaseStudioMarketplaceDeepLinkLifecycleSoon,
+  isStudioMarketplaceDeepLinkOperationCurrent, readStudioMarketplaceInstallColor,
+  readStudioMarketplaceInstallEntry, releaseStudioMarketplaceDeepLinkLifecycleSoon,
   retainStudioMarketplaceDeepLinkLifecycle
 } from "../../assets/marketplace-deep-link";
 import { filterSfxPresets } from "../../project/page-editor-runtime-contracts";
@@ -136,7 +137,7 @@ export function usePageCommitAndSharingSlice({
     setSelectedId, selectedId, setMarqueeIds, marqueeIds, groupResizeRef, currentCanvasResizeSelectionIds
   } = workspacePersistenceSlice;
   const {
-    setTutorialHubOpen, setTutorialInitialId, announceDrawingShortcut, restoreDrawMode, setColor
+    setTutorialHubOpen, setTutorialInitialId, announceDrawingShortcut, restoreDrawMode, setColor, rememberColor
   } = filterBrushStateSlice;
   const {
     studioOptionalAssets, assets, assetsLoading, assetsLoaded, setAssetsLoaded, assetsRef, replaceStudioAssets,
@@ -430,6 +431,8 @@ export function usePageCommitAndSharingSlice({
   });
   const openAssetMarketDeepLink = useEffectEvent(async () => {
     const installResourceId = params.get("installMarketResource");
+    const installEntryId = readStudioMarketplaceInstallEntry(params);
+    const installColorHex = readStudioMarketplaceInstallColor(params);
     if (params.get("assetMarket") === "community" || installResourceId) {
       setMenu((current) => current ?? "asset");
       setAssetTab("community");
@@ -455,90 +458,55 @@ export function usePageCommitAndSharingSlice({
       const outcome = await executeStudioMarketplaceDeepLinkOperation(
         installResourceId,
         {
+          entryId: installEntryId,
           consumeInstallQuery: () => {
-            const consumedLocation = consumeStudioMarketplaceInstallLocation(location);
-            navigate(
-              {
-                pathname: consumedLocation.pathname,
-                search: consumedLocation.search,
-                hash: consumedLocation.hash,
-              },
-              { replace: true, state: consumedLocation.state },
-            );
+            const consumed = consumeStudioMarketplaceInstallLocation(location);
+            navigate({ pathname: consumed.pathname, search: consumed.search, hash: consumed.hash }, { replace: true, state: consumed.state });
           },
           isCurrent: isCurrentOperation,
           reportProgress: (progress) => {
             if (isCurrentOperation()) setStatusNotice(progress.message);
           },
           loadDependencies: async () => {
-            const [
-              { getCreatorMarketplaceResource },
-              {
-                projectCreatorMarketplaceRecordToStudioPack,
-                projectCreatorMarketplaceRecordToAssets,
-              },
-              { installStudioCreatorPackProduct },
-              { browserStudioCreatorPackStorage },
-              { openStudioMarketplaceCatalog },
-              { createStudioMarketplaceImageRecord },
-              { getProductStudioMarketplaceRuntimeCompatibility },
-              { synchronizeStudioCommunityMarketplaceInstalledPack },
-            ] = await Promise.all([
-              import("@/platform/creator-marketplace-client"),
-              import("../../workspace/community-marketplace"),
-              import("../../workspace/creator-pack-product-runtime"),
-              import("../../studio-creator-pack-runtime"),
-              import("../../assets/marketplace-catalog-open"),
-              import("../../assets/marketplace-assets"),
-              import("../../assets/marketplace-runtime-compatibility"),
-              import("../../workspace/community-marketplace-cloud-sync"),
-            ]);
-            const storage = browserStudioCreatorPackStorage();
-            const compatibilityContext =
-              await getProductStudioMarketplaceRuntimeCompatibility();
+            const entitlementRuntime = await import("../../assets/marketplace-deep-link-operation");
+            const {
+              getCreatorMarketplaceResource, projectCreatorMarketplaceRecordToStudioPack,
+              projectCreatorMarketplaceRecordToAssets, installStudioCreatorPackProduct,
+              openStudioMarketplaceCatalog, createStudioMarketplaceImageRecord,
+              synchronizeStudioCommunityMarketplaceInstalledPack, storage, compatibilityContext,
+            } = await entitlementRuntime.loadStudioMarketplaceDeepLinkRuntime();
+            const isPasteScopeCurrent = () => isStudioPasteScopeCurrent({
+              mutationAllowed: canApplyStudioMutation(mutationTicket),
+              reviewLocked: activeSurfaceReviewLockedRef.current,
+              targetPageId,
+              currentPageId: currentPageIdRef.current,
+              targetMasterEditMode,
+              currentMasterEditMode: masterEditModeRef.current,
+            });
             return {
-              loadResource: async (id) => {
-                try { return await getCreatorMarketplaceResource(id); } catch (caught: unknown) {
-                  if (caught instanceof Error && (caught.name === "NotFoundError" || caught.message === "not-found")) throw caught;
-                  const { loadOfficialStarterMarketplaceRecordFallback } = await import("../../assets/marketplace-deep-link-auto-apply");
-                  const starter = await loadOfficialStarterMarketplaceRecordFallback(id);
-                  if (starter) return starter;
-                  throw caught;
-                }
-              },
-              projectPack: (record) =>
-                projectCreatorMarketplaceRecordToStudioPack(
-                  record,
-                  compatibilityContext,
-                ),
+              loadResource: (id) => entitlementRuntime.loadStudioMarketplaceDeepLinkResource(id, getCreatorMarketplaceResource),
+              verifyEntitlement: (record) => entitlementRuntime.verifyStudioMarketplaceDeepLinkEntitlement(record, {
+                hasAuthenticatedSession: studioHasAuthenticatedSession,
+              }),
+              projectPack: (record) => projectCreatorMarketplaceRecordToStudioPack(record, compatibilityContext),
               installPack: (pack, guard) => installStudioCreatorPackProduct(pack, {
                 storage,
                 isInstallCurrent: guard.isCurrent,
               }),
               synchronizeInstalledPack: async (record, pack, guard) => {
                 if (!studioHasAuthenticatedSession) {
-                  return {
-                    status: "skipped" as const,
-                    message: "로그인하지 않아 계정 라이브러리에는 기록하지 않았어요.",
-                  };
+                  return { status: "skipped" as const, message: "로그인하지 않아 계정 라이브러리에는 기록하지 않았어요." };
                 }
                 guard.assertCurrent();
                 try {
-                  const synchronized =
-                    await synchronizeStudioCommunityMarketplaceInstalledPack(
-                      record,
-                      pack,
-                    );
+                  const synchronized = await synchronizeStudioCommunityMarketplaceInstalledPack(record, pack);
                   guard.assertCurrent();
                   setStudioMarketplaceCloudSyncRetry(null);
                   const syncedUserId = getAuthUserId();
                   if (typeof window !== "undefined" && syncedUserId) {
                     window.dispatchEvent(new CustomEvent("toonspectrum:market:library-changed", { detail: { userId: syncedUserId } }));
                   }
-                  return {
-                    status: "synchronized" as const,
-                    message: synchronized.message,
-                  };
+                  return { status: "synchronized" as const, message: synchronized.message };
                 } catch (caught: unknown) {
                   guard.assertCurrent();
                   const issue = caught instanceof Error && caught.message.trim()
@@ -548,37 +516,30 @@ export function usePageCommitAndSharingSlice({
                   throw caught;
                 }
               },
-              openBundledPackCatalog: (pack) => openStudioMarketplaceCatalog(pack, {
-                isCurrent: isCurrentOperation,
-                canMutate: () => isStudioPasteScopeCurrent({
-                  mutationAllowed: canApplyStudioMutation(mutationTicket),
-                  reviewLocked: activeSurfaceReviewLockedRef.current,
-                  targetPageId, currentPageId: currentPageIdRef.current,
-                  targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
-                }),
-                openTemplate: (id) => { setMenu("scene"); setSceneSimilarAnchorId(id); },
-                openBackground3d: openBackground3dFromMenu,
-                setInitialScene: setBg3dInitialScene,
-              }),
-              projectAssets: (record) =>
-                projectCreatorMarketplaceRecordToAssets(
-                  record,
-                  compatibilityContext,
-                ),
+              openBundledPackCatalog: (pack, _record, entryId) => openStudioMarketplaceCatalog(
+                pack,
+                {
+                  isCurrent: isCurrentOperation,
+                  canMutate: isPasteScopeCurrent,
+                  openTemplate: (id) => { setMenu("scene"); setSceneSimilarAnchorId(id); },
+                  openBackground3d: () => { setMenu(null); openBackground3dFromMenu(); },
+                  setInitialScene: setBg3dInitialScene,
+                },
+                entryId,
+              ),
+              projectAssets: (record) => projectCreatorMarketplaceRecordToAssets(record, compatibilityContext),
               insertAsset: async (projectedAsset) => {
                 const isInsertCurrent = () => isCurrentOperation() && isStudioPasteScopeCurrent({
                   mutationAllowed: canApplyStudioMutation(mutationTicket),
                   reviewLocked: activeSurfaceReviewLockedRef.current,
-                  targetPageId,
-                  currentPageId: currentPageIdRef.current,
-                  targetMasterEditMode,
-                  currentMasterEditMode: masterEditModeRef.current,
+                  targetPageId, currentPageId: currentPageIdRef.current,
+                  targetMasterEditMode, currentMasterEditMode: masterEditModeRef.current,
                 });
                 if (!isInsertCurrent()) return false;
                 const asset = await createStudioMarketplaceImageRecord(projectedAsset);
                 if (!isInsertCurrent()) return false;
                 const inserted = insertStudioAssetWithBundleCredit(asset, addRenderedImage);
-                if (inserted) setMenu(null);
+                if (inserted) setMenu((current) => (current === "asset" ? null : current));
                 return inserted;
               },
             };
@@ -586,34 +547,26 @@ export function usePageCommitAndSharingSlice({
         },
       );
 
-      if (!isCurrentOperation() || outcome.status === "stale") return;
-      if (outcome.status === "success") {
-        let finalMessage = outcome.message;
-        if (outcome.receipt?.kind === "package-installed") {
-          const [{ getCreatorMarketplaceResource }, { projectCreatorMarketplaceRecordToStudioPack }, { getProductStudioMarketplaceRuntimeCompatibility }, { applyInstalledStudioCreatorPackNow, loadOfficialStarterMarketplaceRecordFallback }] = await Promise.all([
-            import("@/platform/creator-marketplace-client"),
-            import("../../workspace/community-marketplace"),
-            import("../../assets/marketplace-runtime-compatibility"),
-            import("../../assets/marketplace-deep-link-auto-apply"),
-          ]);
-          const rec = await getCreatorMarketplaceResource(outcome.receipt.resourceId).catch(() => loadOfficialStarterMarketplaceRecordFallback(outcome.receipt!.resourceId));
-          const compat = rec ? await getProductStudioMarketplaceRuntimeCompatibility() : null;
-          const proj = rec && compat ? projectCreatorMarketplaceRecordToStudioPack(rec, compat) : null;
-          if (proj?.status === "installable" && isCurrentOperation()) {
-            const applied = await applyInstalledStudioCreatorPackNow(proj.pack, {
-              applySavedBrush: (saved) => forwardSlots.applySavedBrush(saved),
-              applyColor: (hex) => { setColor(hex); openInspectorRoute({ primary: "properties" }, isMobile ? "draw" : null); },
-              openStudioFilter: (kind, draft) => forwardSlots.openStudioFilter(kind, draft),
-            });
-            if (applied.status === "applied") { finalMessage = applied.message; announceDrawingShortcut(applied.message); }
-          }
-        }
-        setError(null);
-        setStatusNotice(finalMessage);
-      } else {
-        setStatusNotice(null);
-        setError(outcome.message);
-      }
+      const { settleStudioMarketplaceDeepLinkOutcome } = await import("../../assets/marketplace-deep-link-operation");
+      await settleStudioMarketplaceDeepLinkOutcome(outcome, {
+        entryId: installEntryId,
+        colorHex: installColorHex,
+        isCurrent: isCurrentOperation,
+        actions: {
+          applySavedBrush: (saved) => forwardSlots.applySavedBrush(saved),
+          applyColor: (hex) => {
+            activatePrimaryCanvasTool("draw", "pen");
+            setColor(hex);
+            rememberColor(hex);
+            openInspectorRoute({ primary: "properties" }, isMobile ? "draw" : null);
+          },
+          openStudioFilter: (kind, draft) => forwardSlots.openStudioFilter(kind, draft),
+        },
+        closeAssetMenuIfOpen: () => setMenu((current) => (current === "asset" ? null : current)),
+        setError,
+        setStatusNotice,
+        announceDrawingShortcut,
+      });
     } catch (caught) {
       if (!isCurrentOperation()) return;
       setStatusNotice(null);
@@ -626,14 +579,16 @@ export function usePageCommitAndSharingSlice({
   const handledDeepLinkKeyRef = useRef<string | null>(null);
   const deepLinkAssetMarket = params.get("assetMarket") ?? "";
   const deepLinkInstallId = params.get("installMarketResource") ?? "";
+  const deepLinkInstallEntry = readStudioMarketplaceInstallEntry(params) ?? "";
+  const deepLinkInstallColor = readStudioMarketplaceInstallColor(params) ?? "";
   useEffect(() => {
     if (!studioAuthReady || !uiBooleanPreferencesReady || !workHydrated || !autosaveChecked || autosaveCheckedDocumentKey !== autosaveKey || (hasAutosave && !autosaveRestoreBlockedReason && autosaveDocumentLeadership?.role !== "follower")) return;
     if (!deepLinkAssetMarket && !deepLinkInstallId) return;
-    const key = `${studioAuthUserId ?? "guest"}:${studioRoute.documentId ?? ""}:${deepLinkAssetMarket}:${deepLinkInstallId}`;
+    const key = `${studioAuthUserId ?? "guest"}:${studioRoute.documentId ?? ""}:${deepLinkAssetMarket}:${deepLinkInstallId}:${deepLinkInstallEntry}:${deepLinkInstallColor}`;
     if (handledDeepLinkKeyRef.current === key) return;
     handledDeepLinkKeyRef.current = key;
     void openAssetMarketDeepLink();
-  }, [studioAuthReady, studioAuthUserId, uiBooleanPreferencesReady, workHydrated, autosaveChecked, autosaveCheckedDocumentKey, autosaveKey, hasAutosave, autosaveRestoreBlockedReason, autosaveDocumentLeadership, deepLinkAssetMarket, deepLinkInstallId, studioRoute.documentId]);
+  }, [studioAuthReady, studioAuthUserId, uiBooleanPreferencesReady, workHydrated, autosaveChecked, autosaveCheckedDocumentKey, autosaveKey, hasAutosave, autosaveRestoreBlockedReason, autosaveDocumentLeadership, deepLinkAssetMarket, deepLinkInstallId, deepLinkInstallEntry, deepLinkInstallColor, studioRoute.documentId]);
 
   // 빈 문서는 그리기로 열린다(감사 §2.1). 기존 문서는 문서별 마지막 도구를 복원하고 새 문서는 이전 프로젝트 도구를 누출하지 않는다.
   const initialToolDecision = useStudioDocumentScopedInitialToolSync({

@@ -69,4 +69,49 @@ describe("exact CC0 model scene preparation", () => {
     await expect(prepareStudioMarketplaceCc0ModelScene(ref, { isCurrent: () => true })).rejects.toThrow(/무결성/u);
     expect(mocks.compensate).toHaveBeenCalledExactlyOnceWith(mismatch);
   });
+  it("loads any verified manifest CC0 3D model outside the 50-item subset", async () => {
+    const manifestSha = "a".repeat(64);
+    const manifestBytes = 2048;
+    const manifestId = "kenney-furniture-extra-lamp-999";
+    vi.mocked(fetch).mockResolvedValueOnce(response(manifestBytes));
+    mocks.importModels.mockResolvedValueOnce({
+      records: [{ id: "m-extra", contentHash: `sha256:${manifestSha}`, byteSize: manifestBytes }],
+    });
+    mocks.attachment.mockReturnValueOnce({
+      id: "manifest-att", name: "extra.glb", mime: "model/gltf-binary", byteSize: manifestBytes,
+      hash: `sha256:${manifestSha}`, source: "local-library",
+      rights: { status: "public-domain", commercialUse: true, attributionRequired: false, licenseName: "CC0 1.0" },
+    });
+    const scene = await prepareStudioMarketplaceCc0ModelScene(
+      manifestId,
+      { isCurrent: () => true },
+      {
+        id: manifestId,
+        title: "추가 스탠드 조명",
+        glbUrl: "/assets/studio/cc0-20260906/assets/furniture/lamp-extra.glb",
+        license: "CC0 1.0",
+        author: "Kenney",
+        bytes: manifestBytes,
+        sha256: manifestSha,
+      },
+    );
+    expect(fetch).toHaveBeenCalledWith(
+      "/assets/studio/cc0-20260906/assets/furniture/lamp-extra.glb",
+      expect.objectContaining({ credentials: "same-origin", redirect: "error" }),
+    );
+    expect(scene.nodes[0]).toMatchObject({ kind: "model", name: "추가 스탠드 조명", attachmentId: "manifest-att" });
+  });
+  it.each([
+    ["path traversal", "/assets/studio/cc0-20260906/assets/../secret.glb"],
+    ["external origin", "https://evil.example/model.glb"],
+    ["wrong extension", "/assets/studio/cc0-20260906/assets/furniture/chair.png"],
+  ])("rejects unsafe manifest descriptor URL (%s) before fetching", async (_label, badUrl) => {
+    await expect(prepareStudioMarketplaceCc0ModelScene(
+      "kenney-extra-chair",
+      { isCurrent: () => true },
+      { id: "kenney-extra-chair", title: "Bad", glbUrl: badUrl },
+    )).rejects.toThrow();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mocks.importModels).not.toHaveBeenCalled();
+  });
 });

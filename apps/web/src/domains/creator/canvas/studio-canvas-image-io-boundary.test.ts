@@ -186,8 +186,10 @@ describe("Studio canvas image I/O module boundary", () => {
     expect(rasterEditHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(7);
     expect(liquifyLive.source).toContain("createWork: createStudioPixelEditCanvas,");
     const layerOperations = moduleShape("../layer/studio-layer-operations.ts");
-    expect(callCount(layerOperations.sourceFile, "loadStudioPixelEditImage")).toBe(1);
-    expect(layerOperations.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
+    // 의도적 변경(2026-12-24): 확장 블렌드 병합도 아래로 병합과 같은 굽기(layer/studio-layer-merge-bake)를 쓴다. 캔버스는 굽는 쪽이
+    // 만들고, 여기서는 그림을 읽고 쓰는 함수만 넘긴다.
+    expect(layerOperations.source).toContain("loadImage: loadStudioPixelEditImage, encodePng: encodeStudioPixelEditResultPng,");
+    expect(layerOperations.source).not.toContain("createStudioPixelEditCanvas");
     expect(page.source).not.toContain('from "../workspace/gif-element"');
     expect(page.source).not.toContain('from "../studio-upload-image-safety"');
   });

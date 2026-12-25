@@ -1,3 +1,5 @@
+import { STUDIO_BLEND_MODE_IDS, type StudioBlendModeId } from "@toonstudio/contracts/studio-blend-mode";
+
 import {
   STUDIO_ADJUSTMENT_ENGINE_IDS,
   STUDIO_ADJUSTMENT_STACK_MAX_SERIALIZED_BYTES,
@@ -41,23 +43,8 @@ export type StudioAdjustmentLayerRenderKind =
 
 export type StudioAdjustmentLayerScope = "composite-below" | "clip-previous";
 
-export type StudioAdjustmentLayerBlendMode =
-  | "normal"
-  | "multiply"
-  | "screen"
-  | "overlay"
-  | "soft-light"
-  | "hard-light"
-  | "darken"
-  | "lighten"
-  | "color-dodge"
-  | "color-burn"
-  | "difference"
-  | "exclusion"
-  | "hue"
-  | "saturation"
-  | "color"
-  | "luminosity";
+/** 레이어에 걸 수 있는 모드는 모두 받는다. 보통만 이름이 다르다. */
+export type StudioAdjustmentLayerBlendMode = "normal" | Exclude<StudioBlendModeId, "source-over">;
 
 export interface StudioAdjustmentLayerGroup {
   readonly id: string;
@@ -180,24 +167,7 @@ const SCOPES = new Set<StudioAdjustmentLayerScope>([
   "composite-below",
   "clip-previous",
 ]);
-const BLEND_MODES = new Set<StudioAdjustmentLayerBlendMode>([
-  "normal",
-  "multiply",
-  "screen",
-  "overlay",
-  "soft-light",
-  "hard-light",
-  "darken",
-  "lighten",
-  "color-dodge",
-  "color-burn",
-  "difference",
-  "exclusion",
-  "hue",
-  "saturation",
-  "color",
-  "luminosity",
-]);
+const BLEND_MODES: ReadonlySet<string> = new Set(["normal", ...STUDIO_BLEND_MODE_IDS.filter((mode) => mode !== "source-over")]);
 const ENGINE_IDS = new Set<string>(STUDIO_ADJUSTMENT_ENGINE_IDS);
 const TEXT_ENCODER = new TextEncoder();
 
@@ -491,9 +461,7 @@ function normalizeLayer(value: unknown, path: string): StudioAdjustmentLayer {
   )) {
     fail("INVALID_DOCUMENT", "Unknown adjustment scope.", `${path}.scope`);
   }
-  if (typeof layer.blendMode !== "string" || !BLEND_MODES.has(
-    layer.blendMode as StudioAdjustmentLayerBlendMode,
-  )) {
+  if (typeof layer.blendMode !== "string" || !BLEND_MODES.has(layer.blendMode)) {
     fail("INVALID_DOCUMENT", "Unknown adjustment blend mode.", `${path}.blendMode`);
   }
   return Object.freeze({

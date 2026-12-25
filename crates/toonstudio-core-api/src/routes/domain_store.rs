@@ -33,6 +33,8 @@ use super::{
     studio_ai_extended::StudioAiLedger,
     studio_ecosystem::StudioEcosystemLedger,
     studio_project_graph::StudioProjectGraphLedger,
+    studio_project_graph_captures::StudioProjectGraphCapturesLedger,
+    studio_scenario_node::ScenarioNodeLedger,
     supporter_payment::Payments,
     team_billing::Subscriptions,
     CoreState,
@@ -178,6 +180,8 @@ pub(super) struct Journal {
     production_collaboration: Mutex<i64>,
     studio_ai_ledger: Mutex<i64>,
     studio_project_graph: Mutex<i64>,
+    studio_project_graph_captures: Mutex<i64>,
+    studio_scenario_node: Mutex<i64>,
 }
 impl Journal {
     pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
@@ -232,6 +236,8 @@ impl Journal {
             production_collaboration: Mutex::new(0),
             studio_ai_ledger: Mutex::new(0),
             studio_project_graph: Mutex::new(0),
+            studio_project_graph_captures: Mutex::new(0),
+            studio_scenario_node: Mutex::new(0),
         })
     }
     fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
@@ -449,6 +455,19 @@ impl Journal {
             store,
             &state.studio_project_graph,
             &mut *self.studio_project_graph.lock().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.studio_project_graph_captures,
+            &mut *self
+                .studio_project_graph_captures
+                .lock()
+                .map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.studio_scenario_node,
+            &mut *self.studio_scenario_node.lock().map_err(|_| StoreError)?,
         )
     }
     fn refresh<T: DomainState>(
@@ -483,6 +502,8 @@ impl Journal {
                     | Mutex::<ProductionCollaborationLedger>::NAME
                     | Mutex::<StudioAiLedger>::NAME
                     | Mutex::<StudioProjectGraphLedger>::NAME
+                    | Mutex::<StudioProjectGraphCapturesLedger>::NAME
+                    | Mutex::<ScenarioNodeLedger>::NAME
             ) {
                 unseal(T::NAME, &s.payload, &self.key)?
             } else {
@@ -543,6 +564,8 @@ impl Journal {
             Mutex::<ProductionCollaborationLedger>::NAME => &self.production_collaboration,
             Mutex::<StudioAiLedger>::NAME => &self.studio_ai_ledger,
             Mutex::<StudioProjectGraphLedger>::NAME => &self.studio_project_graph,
+            Mutex::<StudioProjectGraphCapturesLedger>::NAME => &self.studio_project_graph_captures,
+            Mutex::<ScenarioNodeLedger>::NAME => &self.studio_scenario_node,
             _ => return Err(unavailable(StoreError)),
         };
         let mut revision = lock.lock().map_err(|_| unavailable(StoreError))?;
@@ -576,6 +599,8 @@ impl Journal {
                     | Mutex::<ProductionCollaborationLedger>::NAME
                     | Mutex::<StudioAiLedger>::NAME
                     | Mutex::<StudioProjectGraphLedger>::NAME
+                    | Mutex::<StudioProjectGraphCapturesLedger>::NAME
+                    | Mutex::<ScenarioNodeLedger>::NAME
             ) {
                 seal(T::NAME, &after, &self.key)?
             } else {

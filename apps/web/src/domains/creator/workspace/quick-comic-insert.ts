@@ -5,7 +5,14 @@
  */
 
 import { CANVAS_W } from "../studio-assets";
-import { composeDialogueIntoFrames, composeSceneIntoFrame } from "./quick-comic-compose";
+import {
+  boundsOverlap,
+  composeDialogueIntoFrames,
+  composeSceneIntoFrame,
+  seedCenterInFrame,
+  seedsFitInsideFrame,
+  unionSeedBounds,
+} from "./quick-comic-compose";
 import {
   applyIncrementalDecor,
   collectStudioDecorRefs,
@@ -16,13 +23,21 @@ import {
   type DecorRef,
   type StudioDecorElement,
 } from "./quick-comic-incremental";
-import { SCENE_TEMPLATES } from "./scene-templates";
+import { SCENE_TEMPLATES, type SceneSeed, type SceneSeedFrame } from "./scene-templates";
 import { rectContainsPoint, type Rect } from "../selection/selection";
 
 import type { PanelLayoutFrame } from "../canvas/panel-layouts";
 
+export interface StyledPanelLayoutFrame extends PanelLayoutFrame {
+  bg?: string;
+  bgColor?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  dashStyle?: "solid" | "dashed";
+}
+
 export interface StudioCanvasSnapshot {
-  frames: readonly PanelLayoutFrame[];
+  frames: readonly StyledPanelLayoutFrame[];
   decor: readonly StudioDecorElement[];
 }
 
@@ -53,13 +68,25 @@ function findSceneTemplate(id: string) {
   return SCENE_TEMPLATES.find((t) => t.id === id) ?? null;
 }
 
-/** Height of the first frame created by a scene template, or the safe virtual-frame fallback. */
+/** Count of frame seeds authored in a scene template. */
+export function sceneTemplateFrameCount(templateId: string): number {
+  const scene = findSceneTemplate(templateId);
+  if (!scene) return 0;
+  return scene.build(0, 0).filter((seed) => seed.type === "frame").length;
+}
+
+/** Total height of a scene template composition, or the safe virtual-frame fallback. */
 export function sceneTemplateInsertHeight(templateId: string): number {
   const scene = findSceneTemplate(templateId);
-  const frame = scene?.build(0, 0).find((seed) => seed.type === "frame");
-  return frame?.height && Number.isFinite(frame.height)
-    ? Math.max(1, frame.height)
-    : OFF_FRAME_HEIGHT;
+  if (!scene) return OFF_FRAME_HEIGHT;
+  const raw = scene.build(0, 0);
+  const rawFrames = raw.filter((seed): seed is SceneSeedFrame => seed.type === "frame");
+  if (rawFrames.length === 0) return OFF_FRAME_HEIGHT;
+  const bounds = unionSeedBounds(raw);
+  if (!bounds || !Number.isFinite(bounds.h) || bounds.h <= 0) {
+    return Math.max(1, rawFrames[0]!.height);
+  }
+  return Math.max(1, Math.ceil(bounds.y + bounds.h));
 }
 
 function frameToRect(frame: PanelLayoutFrame): Rect {
@@ -89,21 +116,42 @@ export function pickTargetPanelFrame(
 }
 
 function virtualInsertFrame(originY: number, canvasWidth = CANVAS_W): PanelLayoutFrame {
+  const safeCanvasWidth = Math.max(1, Math.floor(canvasWidth));
+  const margin = Math.min(OFF_FRAME_MARGIN, Math.max(0, Math.floor((safeCanvasWidth - 1) / 2)));
   return {
-    x: OFF_FRAME_MARGIN,
+    x: margin,
     y: Math.max(OFF_FRAME_MARGIN, Math.round(originY)),
-    width: canvasWidth - OFF_FRAME_MARGIN * 2,
+    width: Math.max(1, safeCanvasWidth - margin * 2),
     height: OFF_FRAME_HEIGHT,
   };
 }
 
 function virtualDialogueFrame(startY: number, canvasWidth = CANVAS_W): PanelLayoutFrame {
+  const safeCanvasWidth = Math.max(1, Math.floor(canvasWidth));
+  const margin = Math.min(OFF_FRAME_MARGIN, Math.max(0, Math.floor((safeCanvasWidth - 1) / 2)));
   return {
-    x: OFF_FRAME_MARGIN,
+    x: margin,
     y: Math.max(OFF_FRAME_MARGIN, Math.round(startY)),
-    width: canvasWidth - OFF_FRAME_MARGIN * 2,
+    width: Math.max(1, safeCanvasWidth - margin * 2),
     height: OFF_DIALOGUE_FRAME_HEIGHT,
   };
+}
+
+function clampFrameToCanvasWidth(
+  frame: StyledPanelLayoutFrame,
+  canvasWidth: number,
+): StyledPanelLayoutFrame {
+  if (!Number.isFinite(canvasWidth) || canvasWidth <= 0 || canvasWidth >= CANVAS_W) {
+    return frame;
+  }
+  const safeCanvasWidth = Math.max(1, Math.floor(canvasWidth));
+  const scaleX = safeCanvasWidth / CANVAS_W;
+  const scaledLeft = Math.round(frame.x * scaleX);
+  const scaledRight = Math.round((frame.x + frame.width) * scaleX);
+  const x = Math.max(0, Math.min(safeCanvasWidth - 1, scaledLeft));
+  const right = Math.min(safeCanvasWidth, Math.max(x + 1, scaledRight));
+  const width = Math.max(1, Math.min(safeCanvasWidth - x, right - x));
+  return { ...frame, x, width };
 }
 
 function sceneIncomingForFrame(
@@ -157,6 +205,63 @@ function assertSnapshotComposable(
   return true;
 }
 
+function frameFromSceneSeed(seed: SceneSeedFrame): StyledPanelLayoutFrame {
+  return {
+    x: seed.x,
+    y: seed.y,
+    width: seed.width,
+    height: seed.height,
+    ...(seed.bg !== undefined ? { bg: seed.bg } : {}),
+    ...(seed.bgColor !== undefined ? { bgColor: seed.bgColor } : {}),
+    ...(seed.stroke !== undefined ? { stroke: seed.stroke } : {}),
+    ...(seed.strokeWidth !== undefined ? { strokeWidth: seed.strokeWidth } : {}),
+    ...(seed.dashStyle !== undefined ? { dashStyle: seed.dashStyle } : {}),
+  };
+}
+
+function assignDecorToCreatedFrames(
+  rawDecor: readonly SceneSeed[],
+  createdFrames: readonly StyledPanelLayoutFrame[]
+): { byFrame: SceneSeed[][]; orphans: SceneSeed[] } {
+  const byFrame: SceneSeed[][] = createdFrames.map(() => []);
+  const orphans: SceneSeed[] = [];
+  for (const seed of rawDecor) {
+    let bestIndex = -1;
+    let bestArea = Infinity;
+    for (let i = 0; i < createdFrames.length; i++) {
+      const candidate = createdFrames[i]!;
+      if (!seedCenterInFrame(seed, candidate)) continue;
+      const area = candidate.width * candidate.height;
+      if (area < bestArea) {
+        bestArea = area;
+        bestIndex = i;
+      }
+    }
+    if (bestIndex >= 0) byFrame[bestIndex]!.push(seed);
+    else orphans.push(seed);
+  }
+  return { byFrame, orphans };
+}
+
+function overlapsAnyFrame(
+  candidates: readonly PanelLayoutFrame[],
+  existing: readonly PanelLayoutFrame[]
+): boolean {
+  for (const a of candidates) {
+    for (const b of existing) {
+      if (
+        boundsOverlap(
+          { x: a.x, y: a.y, w: a.width, h: a.height },
+          { x: b.x, y: b.y, w: b.width, h: b.height }
+        )
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function mutateScene(
   snapshot: StudioCanvasSnapshot,
   templateId: string,
@@ -169,40 +274,118 @@ function mutateScene(
   const scene = findSceneTemplate(templateId);
   if (!scene) return { ok: false };
 
-  let frames = snapshot.frames;
+  let frames: readonly StyledPanelLayoutFrame[] = snapshot.frames;
   let decor = snapshot.decor;
-  let checkVirtual: PanelLayoutFrame | null = null;
+  const virtualChecks: PanelLayoutFrame[] = [];
 
-  let frame = targetFrame ?? null;
-  if (!frame && frames.length > 0 && !createFrameAtOrigin) {
-    frame = [...frames].sort((a, b) => a.y - b.y || a.x - b.x)[0]!;
+  const rawZero = scene.build(0, 0);
+  const rawZeroFrames = rawZero.filter((s): s is SceneSeedFrame => s.type === "frame");
+  const isMultiFrameTemplate = rawZeroFrames.length > 1;
+
+  let singleTargetFrame = isMultiFrameTemplate ? null : (targetFrame ?? null);
+  if (!singleTargetFrame && !isMultiFrameTemplate && frames.length > 0 && !createFrameAtOrigin) {
+    singleTargetFrame = [...frames].sort((a, b) => a.y - b.y || a.x - b.x)[0]!;
   }
 
-  if (!frame) {
-    const raw = scene.build(0, Math.max(OFF_FRAME_MARGIN, Math.round(originY)));
-    const frameSeed = raw.find((s) => s.type === "frame");
-    frame = frameSeed
-      ? {
-          x: frameSeed.x,
-          y: frameSeed.y,
-          width: frameSeed.width,
-          height: frameSeed.height,
-        }
-      : virtualInsertFrame(originY, canvasWidth);
-    checkVirtual = frame;
-    if (frameSeed || createFrameAtOrigin) frames = [...frames, frame];
+  // 기존 단일 컷에 단일/무프레임 장면을 맞춰 넣는 경로
+  if (singleTargetFrame) {
+    const existing = collectStudioDecorRefs(singleTargetFrame, decor);
+    const incoming = sceneIncomingForFrame(templateId, singleTargetFrame, false);
+    const placed = incrementalPatchFromPlace(singleTargetFrame, existing, incoming);
+    if (!placed) return { ok: false };
+
+    decor = applyIncrementalDecor(decor, decorPatchFromResult(placed), createId);
+    if (!assertSnapshotComposable(frames, decor)) return { ok: false };
+    return { ok: true, snapshot: { frames, decor } };
   }
 
-  const existing = collectStudioDecorRefs(frame, decor);
-  const incoming = sceneIncomingForFrame(templateId, frame, false);
-  const placed = incrementalPatchFromPlace(frame, existing, incoming);
-  if (!placed) return { ok: false };
+  // 새 컷(단일 또는 다중 컷)을 캔버스에 생성하는 경로
+  const ox = canvasWidth > CANVAS_W ? Math.round((canvasWidth - CANVAS_W) / 2) : 0;
+  let safeOriginY = Math.max(OFF_FRAME_MARGIN, Math.round(originY));
 
-  decor = applyIncrementalDecor(decor, decorPatchFromResult(placed), createId);
-  if (snapshot.frames.length === 0 && checkVirtual && !frames.includes(checkVirtual)) {
-    frames = [checkVirtual];
+  if (rawZeroFrames.length === 0) {
+    let frame = virtualInsertFrame(safeOriginY, canvasWidth);
+    if (createFrameAtOrigin && frames.length > 0 && overlapsAnyFrame([frame], frames)) {
+      const existingBottom = frames.reduce((bottom, f) => Math.max(bottom, f.y + f.height), 0);
+      safeOriginY = Math.max(OFF_FRAME_MARGIN, Math.ceil(existingBottom + 40));
+      frame = virtualInsertFrame(safeOriginY, canvasWidth);
+    }
+    virtualChecks.push(frame);
+    if (createFrameAtOrigin || snapshot.frames.length === 0) {
+      frames = [...frames, frame];
+    }
+    const existing = collectStudioDecorRefs(frame, decor);
+    const incoming = sceneIncomingForFrame(templateId, frame, false);
+    const placed = incrementalPatchFromPlace(frame, existing, incoming);
+    if (!placed) return { ok: false };
+
+    decor = applyIncrementalDecor(decor, decorPatchFromResult(placed), createId);
+    if (!assertSnapshotComposable(frames, decor, virtualChecks)) return { ok: false };
+    return { ok: true, snapshot: { frames, decor } };
   }
-  if (!assertSnapshotComposable(frames, decor)) return { ok: false };
+
+  // 새 컷(다중 컷 또는 createFrameAtOrigin 단일 컷)이 기존 컷과 겹치면 기존 컷 아래 여백으로 이동해 겹침을 방지한다.
+  if ((isMultiFrameTemplate || createFrameAtOrigin) && frames.length > 0) {
+    const previewFrames = scene
+      .build(ox, safeOriginY)
+      .filter((s): s is SceneSeedFrame => s.type === "frame")
+      .map((seed) => clampFrameToCanvasWidth(frameFromSceneSeed(seed), canvasWidth));
+    if (overlapsAnyFrame(previewFrames, frames)) {
+      const existingBottom = frames.reduce((bottom, f) => Math.max(bottom, f.y + f.height), 0);
+      safeOriginY = Math.max(OFF_FRAME_MARGIN, Math.ceil(existingBottom + 40));
+    }
+  }
+
+  const raw = scene.build(ox, safeOriginY);
+  const authoredFrames = raw
+    .filter((s): s is SceneSeedFrame => s.type === "frame")
+    .map(frameFromSceneSeed);
+  const rawDecor = raw.filter((s) => s.type !== "frame");
+  const { byFrame, orphans } = assignDecorToCreatedFrames(rawDecor, authoredFrames);
+  const createdFrames = authoredFrames.map((frame) => clampFrameToCanvasWidth(frame, canvasWidth));
+
+  for (let i = 0; i < createdFrames.length; i++) {
+    const createdFrame = createdFrames[i]!;
+    const frameDecor = byFrame[i]!;
+    if (frameDecor.length === 0) continue;
+    const fitted = seedsFitInsideFrame(frameDecor, createdFrame, 4)
+      ? frameDecor
+      : composeSceneIntoFrame(frameDecor, createdFrame);
+    const existing = collectStudioDecorRefs(createdFrame, decor);
+    const placed = incrementalPatchFromPlace(createdFrame, existing, sceneIncomingRefs(fitted));
+    if (!placed) return { ok: false };
+    decor = applyIncrementalDecor(decor, decorPatchFromResult(placed), createId);
+  }
+
+  if (orphans.length > 0) {
+    const orphanBox = unionSeedBounds(orphans);
+    if (!orphanBox) return { ok: false };
+    const orphanPad = 20;
+    const orphanX = Math.max(0, Math.min(OFF_FRAME_MARGIN, Math.floor(orphanBox.x - orphanPad)));
+    const orphanY = Math.max(0, Math.floor(orphanBox.y - orphanPad));
+    const orphanRight = Math.max(canvasWidth - OFF_FRAME_MARGIN, Math.ceil(orphanBox.x + orphanBox.w + orphanPad));
+    const orphanVirtualFrame: PanelLayoutFrame = {
+      x: orphanX,
+      y: orphanY,
+      width: Math.max(1, orphanRight - orphanX),
+      height: Math.max(1, Math.ceil(orphanBox.y + orphanBox.h + orphanPad) - orphanY),
+    };
+    virtualChecks.push(orphanVirtualFrame);
+    const existingOrphans = collectStudioDecorRefs(orphanVirtualFrame, decor).filter(
+      (ref) => !createdFrames.some((created) => seedCenterInFrame(ref.seed, created))
+    );
+    const placedOrphans = incrementalPlaceInFrame(
+      orphanVirtualFrame,
+      existingOrphans,
+      sceneIncomingRefs(orphans),
+      { padding: 0 }
+    );
+    if (!placedOrphans.composable) return { ok: false };
+    decor = applyIncrementalDecor(decor, decorPatchFromResult(placedOrphans), createId);
+  }
+
+  frames = [...frames, ...createdFrames];
+  if (!assertSnapshotComposable(frames, decor, virtualChecks)) return { ok: false };
 
   return { ok: true, snapshot: { frames, decor } };
 }

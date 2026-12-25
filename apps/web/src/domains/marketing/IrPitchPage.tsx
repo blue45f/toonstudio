@@ -15,10 +15,10 @@ import {
 import { buildIrPitchSummaryCsv, downloadIrPitchCsv, parseIrPresentSceneParam } from "./ir-pitch-csv";
 import { productTourChapterHref } from "./product-tour-content";
 import {
-  ASKS, BUSINESS_MODEL, CAPABILITIES, FLOW_STEPS, FOUNDER_CAREER, GTM_STEPS,
-  IR_DECK_PDF, IR_DECK_PPTX, IR_DECK_SLIDE_COUNT, IR_DECK_UPDATED_AT,
-  IR_FILM_POSTER, IR_FILM_SRC, LANDSCAPE, MARKET_DRAWING_TOOLS, MARKET_GAP,
-  MARKET_LEAD, PROBLEMS, VALIDATION_GOALS, WHY_WEBTOON,
+  ASKS, BUSINESS_MODEL, CAPABILITIES, DIFFERENTIATION_POINTS, DIFFERENTIATION_SLIDE_POINTS,
+  FLOW_STEPS, FOUNDER_CAREER, GTM_STEPS, IR_DECK_PDF, IR_DECK_PPTX, IR_DECK_SLIDE_COUNT,
+  IR_DECK_UPDATED_AT, IR_FILM_POSTER, IR_FILM_SRC, IR_PRESENT_SCENE_TITLES, LANDSCAPE,
+  MARKET_DRAWING_TOOLS, MARKET_GAP, MARKET_LEAD, PROBLEMS, VALIDATION_GOALS, WHY_WEBTOON,
 } from "./ir-pitch-data";
 
 import Link from "@/shared/navigation/router-link";
@@ -151,21 +151,13 @@ export function IrPitchPage() {
     };
   }, [presenting, scene]);
 
-  const sceneTitle = (index: number): string => [
-    bi("표지", "Cover"),
-    bi("IR 영상", "IR film"),
-    bi("문제", "Problem"),
-    bi("경쟁 지형", "Landscape"),
-    bi("솔루션", "Solution"),
-    bi("차별화", "Differentiation"),
-    bi("제품 역량", "Product"),
-    bi("시장", "Market"),
-    bi("비즈니스 모델·검증", "Model & validation"),
-    bi("예비 창업 도전자·Ask", "Aspiring founder & ask"),
-  ][index] ?? "";
+  const sceneTitle = (index: number): string => {
+    const entry = IR_PRESENT_SCENE_TITLES[index];
+    return entry ? bi(entry.ko, entry.en) : "";
+  };
 
-  const bigTitle = "text-balance font-display text-4xl font-bold leading-tight tracking-tight text-fg sm:text-5xl lg:text-6xl";
-  const sceneShell = "mx-auto grid w-full max-w-6xl content-center gap-8 px-6 py-16 sm:px-10";
+  const bigTitle = "text-balance break-keep font-display text-4xl font-bold leading-tight tracking-tight text-fg sm:text-5xl lg:text-6xl";
+  const sceneShell = "mx-auto grid w-full max-w-6xl content-center gap-8 break-keep px-6 py-16 sm:px-10";
 
   const scenes = [
     (
@@ -238,12 +230,7 @@ export function IrPitchPage() {
         <p className="eyebrow text-accent">DIFFERENTIATION</p>
         <h2 className={bigTitle}>{bi("네 가지 차별화", "Four points of difference")}</h2>
         <ul className="grid gap-3 md:grid-cols-2">
-          {[
-            { ko: "아직 비어 있는 자리 — 브라우저 로컬 WebGPU·Wasm64(1 GiB 3D) + 전 공정 통합", en: "A position still open — browser-local WebGPU/Wasm64 (1 GiB 3D) + full workflow" },
-            { ko: "WebGPU 7밴드 KM 분광 안료(₩0 자체 IP) · 클린룸 자체 제작 엔진 8종", en: "WebGPU 7-band KM spectral pigment (KRW 0 IP) · 8 cleanroom engines" },
-            { ko: "베타 인프라 월 ₩0 (Cloudflare Static·R2 + 서울 onpod) · 상용 라이선스 590 통과 (2026-11-22 실측)", en: "KRW 0/mo beta infra (Cloudflare Static/R2 + Seoul onpod) · 590 license checks passed (measured 2026-11-22)" },
-            { ko: "PostgreSQL 17 스키마 0133 (2026-11-22 실측) · 크로스-LLM 배포 매니페스트 · 웹툰식 분업 내장", en: "PostgreSQL 17 schema 0133 (measured 2026-11-22) · cross-LLM deploy manifest · webtoon workflow built in" },
-          ].map((item) => (
+          {DIFFERENTIATION_SLIDE_POINTS.map((item) => (
             <li key={item.en} className="rounded-2xl border border-line/70 bg-card/65 p-6 font-display text-xl font-bold leading-snug text-fg">{bi(item.ko, item.en)}</li>
           ))}
         </ul>
@@ -425,17 +412,6 @@ export function IrPitchPage() {
           eyebrow={eyebrow("LANDSCAPE")}
           title={bi("좋은 도구들은 이미 있습니다. 다만, 나뉘어 있습니다.", "Good tools already exist — they are just split apart.")}
         />
-        <ul className="mt-5 grid gap-2">
-          {LANDSCAPE.map((row) => {
-            const copy = bi(row.ko, row.en);
-            return (
-              <li key={row.en.category} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-2xl border border-line/70 bg-card/65 px-5 py-3.5">
-                <span className="w-28 shrink-0 font-display text-sm font-bold text-fg">{copy.category}</span>
-                <span className="break-keep text-sm text-fg-2">{copy.tools}</span>
-              </li>
-            );
-          })}
-        </ul>
         <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">
           {bi(
             "가장 가까운 경쟁자는 협업 플랫폼 크레코(CRECO)예요. 대형 제작사들이 베타로 써 보며 다져진 곳이라, 완성된 결과물의 버전·피드백·권한을 관리하는 데 강합니다. ToonStudio는 그보다 한 단계 앞을 봅니다. 드로잉·3D·콘티·AI 도구 자체가 안에 들어 있어서, 만드는 과정이 곧 관리 기록이 되는 통합 제작 OS예요.",
@@ -447,6 +423,19 @@ export function IrPitchPage() {
             {bi("제작 도구 비교 자료 보기 (/compare/studio)", "View studio tool comparison references (/compare/studio)")}<ArrowRight size={14} aria-hidden="true" />
           </Link>
         </div>
+        <SiteDisclosure title={bi("제작 현장 5대 도구 분류", "Five tool categories in webtoon production")} badge={<span className="text-sm tabular-nums text-fg-2">{LANDSCAPE.length}</span>} className="mt-5">
+          <ul className="grid gap-2">
+            {LANDSCAPE.map((row) => {
+              const copy = bi(row.ko, row.en);
+              return (
+                <li key={row.en.category} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-2xl border border-line/70 bg-card/65 px-5 py-3.5">
+                  <span className="w-28 shrink-0 font-display text-sm font-bold text-fg">{copy.category}</span>
+                  <span className="break-keep text-sm text-fg-2">{copy.tools}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </SiteDisclosure>
       </IrBriefSection>
 
       <IrBriefSection id="flow">
@@ -475,24 +464,7 @@ export function IrPitchPage() {
           title={bi("네 가지 차별화", "Four points of difference")}
         />
         <ul className="mt-5 grid gap-3 md:grid-cols-2">
-          {[
-            {
-              ko: { title: "아직 비어 있는 자리", body: "전문 도구는 데스크톱 앱에 있고, 협업 도구는 결과물을 관리하는 허브에 머물러 있어요. 브라우저에서 전문 드로잉부터 전 공정을 하나로 합친 자리는 아직 비어 있습니다." },
-              en: { title: "A position still open", body: "Pro tools live in desktop apps, and collaboration tools stop at managing outputs. Nobody has yet put pro drawing and the whole process together in a browser." },
-            },
-            {
-              ko: { title: "필압·질감 브러시 · WebGPU 스트로크 렌더링", body: "브러시의 필압·크기·질감을 조절하고 GPU 렌더링을 활용하는 제작 환경을 개발하고 있어요. 선택 가능한 브러시와 품질 검증 범위는 현재 제품에서 확인할 수 있습니다." },
-              en: { title: "Pressure and texture brushes · WebGPU stroke rendering", body: "We are developing a production environment with adjustable brush pressure, size and texture, and GPU rendering. Check the current product for available brushes and their validation status." },
-            },
-            {
-              ko: { title: "지망생 이상 전문 창작자부터 팀까지, 한곳에서 협업", body: "지금은 지망생 이상 전문 작가와 소규모 팀이 실제로 연재하는 흐름에 맞춰 설계하고 검증하고 있어요. 대규모 스튜디오로 넓히는 건 같은 구조를 키우는 일이라, 지원 설계와 로드맵 단계로 구분해 둡니다." },
-              en: { title: "Collaboration in one place, from aspiring professionals to teams", body: "Right now we design and validate around how aspiring professionals and small teams actually publish. Growing to large studios means scaling the same structure — we keep that clearly marked as support design and roadmap." },
-            },
-            {
-              ko: { title: "회차-공정-담당-승인, 웹툰식 분업 그대로", body: "웹툰 팀이 일하는 방식 그대로, 회차·공정·담당자·승인을 제품 구조에 넣었어요. 팀이 커져도 흐름이 흐트러지지 않습니다." },
-              en: { title: "Division of labor, the webtoon way", body: "Episodes, processes, owners and approvals are built into the product, exactly the way webtoon teams already work — so the flow holds as the team grows." },
-            },
-          ].map((item) => {
+          {DIFFERENTIATION_POINTS.map((item) => {
             const copy = bi(item.ko, item.en);
             return (
               <li key={item.en.title} className="relative overflow-hidden rounded-2xl border border-line bg-card p-5">
@@ -526,11 +498,9 @@ export function IrPitchPage() {
                     <Icon size={18} className="shrink-0 text-accent" aria-hidden="true" />{copy.title}
                   </h3>
                   <p className="break-keep text-sm leading-6 text-fg-2">{copy.body}</p>
-                  <ul className="flex flex-wrap gap-1.5" aria-label={bi("핵심 수치와 기술", "Key figures and technologies")}>
-                    {capability.stats.map((stat) => (
-                      <li key={stat.en} className="rounded-full bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent">{bi(stat.ko, stat.en)}</li>
-                    ))}
-                  </ul>
+                  <p className="break-keep text-xs font-semibold leading-5 text-accent">
+                    {capability.stats.map((stat) => bi(stat.ko, stat.en)).join(" · ")}
+                  </p>
                   <Link href={capability.href} className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-accent hover:text-accent-2">
                     {copy.cta}<ArrowRight size={14} aria-hidden="true" />
                   </Link>
@@ -544,9 +514,9 @@ export function IrPitchPage() {
             );
           })}
         </ul>
-        <div className="mt-6">
+        <SiteDisclosure title={bi("핵심 엔진 구현 기록 (현재 구현 · 운영 성과 별도)", "Core engine build records (distinct from business traction)")} badge={<span className="text-sm tabular-nums text-fg-2">{WAVE_IMPLEMENTATION_MILESTONES.length}</span>} className="mt-6">
           {renderWaveMilestones(bi("핵심 엔진 최신 구현 마일스톤 (현재 구현 · 운영 성과 별도)", "Core engine current implementation milestones (distinct from business traction)"))}
-        </div>
+        </SiteDisclosure>
       </IrBriefSection>
 
       <IrBriefSection id="market">
@@ -562,31 +532,37 @@ export function IrPitchPage() {
           </div>
         </div>
         <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">{bi(MARKET_LEAD.ko, MARKET_LEAD.en)}</p>
-        <div className="mt-4 rounded-2xl border border-line/70 bg-card/65 p-4">
-          <p className="font-bold text-fg">{bi("이름난 전문 드로잉 툴의 원산지", "Origins of the best-known professional drawing tools")}</p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {MARKET_DRAWING_TOOLS.map((tool) => {
-              const copy = bi(tool.ko, tool.en);
-              return (
-                <li key={copy.tool} className="inline-flex items-center gap-2 rounded-full border border-line/70 px-3 py-1.5 text-sm">
-                  <span className="break-keep font-semibold text-fg">{copy.tool}</span>
-                  <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
-                  <span className="break-keep text-fg-2">{copy.origin}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-        <p className="mt-4 max-w-3xl break-keep text-sm leading-7 text-fg-2">{bi(MARKET_GAP.ko, MARKET_GAP.en)}</p>
-        <h3 className="mt-5 font-display text-base font-bold text-fg">{bi("왜 웹툰인가", "Why webtoons")}</h3>
-        <ul className="mt-2 grid gap-2">
-          {WHY_WEBTOON.map((reason) => (
-            <li key={reason.en} className="flex gap-2.5 break-keep text-sm leading-7 text-fg-2"><Check size={16} className="mt-1.5 shrink-0 text-accent" aria-hidden="true" /><span>{bi(reason.ko, reason.en)}</span></li>
-          ))}
-        </ul>
-        <p className="mt-2 text-xs leading-5 text-fg-3">
-          {bi("출처: 문화체육관광부·한국콘텐츠진흥원 「2025 웹툰 산업 실태조사」 · 글로벌 시장 규모는 복수 시장조사 기관 추정치 · 클립스튜디오 수치는 셀시스 공식 발표(2025년 4월)", "Sources: MCST · KOCCA, 2025 Webtoon Industry Survey · global market size estimated by multiple research firms · Clip Studio figures from Celsys' official announcement (April 2025)")}
-        </p>
+        <SiteDisclosure title={bi("외산 툴 원산지 · 왜 웹툰인가 · 출처", "Foreign tool origins, why webtoons & sources")} className="mt-5">
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-line/70 bg-card/65 p-4">
+              <p className="font-bold text-fg">{bi("이름난 전문 드로잉 툴의 원산지", "Origins of the best-known professional drawing tools")}</p>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {MARKET_DRAWING_TOOLS.map((tool) => {
+                  const copy = bi(tool.ko, tool.en);
+                  return (
+                    <li key={copy.tool} className="inline-flex items-center gap-2 rounded-full border border-line/70 px-3 py-1.5 text-sm">
+                      <span className="break-keep font-semibold text-fg">{copy.tool}</span>
+                      <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+                      <span className="break-keep text-fg-2">{copy.origin}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <p className="max-w-3xl break-keep text-sm leading-7 text-fg-2">{bi(MARKET_GAP.ko, MARKET_GAP.en)}</p>
+            <div>
+              <h3 className="font-display text-base font-bold text-fg">{bi("왜 웹툰인가", "Why webtoons")}</h3>
+              <ul className="mt-2 grid gap-2">
+                {WHY_WEBTOON.map((reason) => (
+                  <li key={reason.en} className="flex gap-2.5 break-keep text-sm leading-7 text-fg-2"><Check size={16} className="mt-1.5 shrink-0 text-accent" aria-hidden="true" /><span>{bi(reason.ko, reason.en)}</span></li>
+                ))}
+              </ul>
+            </div>
+            <p className="text-xs leading-5 text-fg-3">
+              {bi("출처: 문화체육관광부·한국콘텐츠진흥원 「2025 웹툰 산업 실태조사」 · 글로벌 시장 규모는 복수 시장조사 기관 추정치 · 클립스튜디오 수치는 셀시스 공식 발표(2025년 4월)", "Sources: MCST · KOCCA, 2025 Webtoon Industry Survey · global market size estimated by multiple research firms · Clip Studio figures from Celsys' official announcement (April 2025)")}
+            </p>
+          </div>
+        </SiteDisclosure>
       </IrBriefSection>
 
       <IrBriefSection id="model">
@@ -628,34 +604,36 @@ export function IrPitchPage() {
             </p>
           </div>
         </div>
-        <div className="mt-3 rounded-2xl border border-line/70 bg-card/65 p-5 sm:p-6">
-          <h3 className="font-display text-base font-bold text-fg">{bi("성장 전략 — 사람을 모으는 순서", "Go-to-market — the order we grow in")}</h3>
-          <ol className="mt-4 grid gap-4 md:grid-cols-3">
-            {GTM_STEPS.map((step, index) => {
-              const copy = bi(step.ko, step.en);
-              return (
-                <li key={copy.title} className="flex gap-3">
-                  <span className="font-display text-2xl font-bold tracking-tight text-accent">{index + 1}</span>
-                  <span>
-                    <span className="block break-keep text-sm font-bold text-fg">{copy.title}</span>
-                    <span className="mt-1 block break-keep text-sm leading-6 text-fg-2">{copy.body}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
-            {bi("기본 제작·협업 기능은 무료로 시작하고, AI는 제공된 크레딧 범위에서 사용합니다. 요금은 사업계획서 기준입니다. 개인 월 9,900원(20GB), 팀 5석 월 29,000원(80GB)·15석 월 79,000원(250GB), 제작사는 2년차부터 월 990,000원이며, 부가세는 별도이고 과금은 2027년 6월부터입니다.", "Basic creation and collaboration start free, and AI runs within the provided credits. Pricing follows the business plan: individual KRW 9,900 a month (20 GB), team 5 seats KRW 29,000 a month (80 GB) and 15 seats KRW 79,000 a month (250 GB), studio KRW 990,000 a month from year 2, VAT excluded, billing from June 2027.")}
-          </p>
-          <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
-            <span className="font-bold text-fg">{bi("장기 비전 — 웹툰 포털로 진화", "Long-term vision — evolving into a webtoon portal")}</span>
-            <br />
-            {bi("멀리 보면 제작 도구를 넘어 웹툰 포털로 진화하는 그림을 그리고 있어요. 네이버·카카오·리디 같은 기존 사업자와의 업무협의를 추진해, 포털과 통합 랭킹, 자체 연재 플랫폼, 교육 정보와 커뮤니티를 한곳에 모으는 계획입니다. 다만 지금 단계의 집중은 제작과 협업 도구 자체에 있어요 — 제휴는 성사된 일이 아니라 추진 계획 단계입니다.", "Further out, we picture ToonStudio growing past a production tool into a webtoon portal: pursuing business talks with established players such as Naver, Kakao and Ridi to bring a portal, unified rankings, our own serialisation platform, education content and community together in one place. For now, though, the focus stays on the production and collaboration tool itself — partnerships are a plan to pursue, not a done deal.")}
-          </p>
-        </div>
-        <div className="mt-5">
-          <IrInteractiveMoatShowcase mode="economics" surface="site" lang={activeLang} />
-        </div>
+        <SiteDisclosure title={bi("성장 전략 · 요금 상세 · 단위경제성 시뮬레이터", "Go-to-market, pricing details & unit economics simulator")} className="mt-4">
+          <div className="space-y-5">
+            <div className="rounded-2xl border border-line/70 bg-card/65 p-5 sm:p-6">
+              <h3 className="font-display text-base font-bold text-fg">{bi("성장 전략 — 사람을 모으는 순서", "Go-to-market — the order we grow in")}</h3>
+              <ol className="mt-4 grid gap-4 md:grid-cols-3">
+                {GTM_STEPS.map((step, index) => {
+                  const copy = bi(step.ko, step.en);
+                  return (
+                    <li key={copy.title} className="flex gap-3">
+                      <span className="font-display text-2xl font-bold tracking-tight text-accent">{index + 1}</span>
+                      <span>
+                        <span className="block break-keep text-sm font-bold text-fg">{copy.title}</span>
+                        <span className="mt-1 block break-keep text-sm leading-6 text-fg-2">{copy.body}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
+                {bi("기본 제작·협업 기능은 무료로 시작하고, AI는 제공된 크레딧 범위에서 사용합니다. 요금은 사업계획서 기준입니다. 개인 월 9,900원(20GB), 팀 5석 월 29,000원(80GB)·15석 월 79,000원(250GB), 제작사는 2년차부터 월 990,000원이며, 부가세는 별도이고 과금은 2027년 6월부터입니다.", "Basic creation and collaboration start free, and AI runs within the provided credits. Pricing follows the business plan: individual KRW 9,900 a month (20 GB), team 5 seats KRW 29,000 a month (80 GB) and 15 seats KRW 79,000 a month (250 GB), studio KRW 990,000 a month from year 2, VAT excluded, billing from June 2027.")}
+              </p>
+              <p className="mt-4 break-keep border-t border-line/60 pt-4 text-sm leading-6 text-fg-2">
+                <span className="font-bold text-fg">{bi("장기 비전 — 웹툰 포털로 진화", "Long-term vision — evolving into a webtoon portal")}</span>
+                <br />
+                {bi("멀리 보면 제작 도구를 넘어 웹툰 포털로 진화하는 그림을 그리고 있어요. 네이버·카카오·리디 같은 기존 사업자와의 업무협의를 추진해, 포털과 통합 랭킹, 자체 연재 플랫폼, 교육 정보와 커뮤니티를 한곳에 모으는 계획입니다. 다만 지금 단계의 집중은 제작과 협업 도구 자체에 있어요 — 제휴는 성사된 일이 아니라 추진 계획 단계입니다.", "Further out, we picture ToonStudio growing past a production tool into a webtoon portal: pursuing business talks with established players such as Naver, Kakao and Ridi to bring a portal, unified rankings, our own serialisation platform, education content and community together in one place. For now, though, the focus stays on the production and collaboration tool itself — partnerships are a plan to pursue, not a done deal.")}
+              </p>
+            </div>
+            <IrInteractiveMoatShowcase mode="economics" surface="site" lang={activeLang} />
+          </div>
+        </SiteDisclosure>
       </IrBriefSection>
 
       <IrBriefSection id="founder">
@@ -669,11 +647,6 @@ export function IrPitchPage() {
             <p className="mt-2 break-keep text-sm leading-6 text-fg-2">
               {bi("18년차 개발자예요. 제품 설계부터 프론트엔드, 인프라, AI 연결, 테스트 자동화까지 혼자 다 만들고, 프로토타입을 지금의 베타 서비스까지 키워 왔어요. 채용 예정 역할은 영업·마케팅, 고객지원, 엔지니어, 도메인 리드이며, 이름과 시기는 미확정입니다.", "A developer of 18 years. He builds everything himself — product design, front-end, infrastructure, AI wiring, test automation — and has grown the prototype into today's beta service. Planned hires are sales & marketing, customer support, engineering and a domain lead; names and timing are undecided.")}
             </p>
-            <ul className="mt-4 grid gap-2.5 border-t border-line/60 pt-4">
-              {FOUNDER_CAREER.map((career) => (
-                <li key={career.en} className="break-keep text-sm leading-6 text-fg-2">{bi(career.ko, career.en)}</li>
-              ))}
-            </ul>
             <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-semibold text-fg-2">
               <span>toonstudio.cloud</span>
               <a href="mailto:blue45f@gmail.com" className="inline-flex min-h-11 items-center gap-1.5 text-accent hover:text-accent-2">
@@ -696,17 +669,28 @@ export function IrPitchPage() {
             </p>
           </div>
         </div>
-        <div className="mt-5 grid gap-4">
-          <IrSoloLicenseIntegrityCard surface="site" lang={activeLang} />
-          <div className="rounded-2xl border border-line/70 bg-card/65 p-5" data-testid="ir-security-governance-update">
-            <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-fg">
-              <ShieldCheck size={16} className="shrink-0 text-accent" aria-hidden="true" />
-              {bi("2026-11-25 보안·공급망 정비 기록 (최종 검증 필요)", "2026-11-25 Security source changes (final verification pending)")}
-            </p>
-            <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">
-              {bi("워크플로 권한·의존성 고정·SECURITY.md·rustix 관련 소스 정비 기록입니다. 취약점 수·권한 적용 범위는 최종 SHA에서 다시 확인해야 합니다. 운영 보안 감사 완료를 뜻하지 않습니다.", "Source changes cover workflow permissions, dependency pinning, SECURITY.md and rustix patches. Vulnerability counts and permission coverage require verification on the final SHA; a production security audit is not established.")}
-            </p>
-          </div>
+        <div className="mt-5 grid gap-3">
+          <SiteDisclosure title={bi("주요 경력 5건", "Five career highlights")} badge={<span className="text-sm tabular-nums text-fg-2">{FOUNDER_CAREER.length}</span>}>
+            <ul className="grid gap-2.5">
+              {FOUNDER_CAREER.map((career) => (
+                <li key={career.en} className="break-keep text-sm leading-6 text-fg-2">{bi(career.ko, career.en)}</li>
+              ))}
+            </ul>
+          </SiteDisclosure>
+          <SiteDisclosure title={bi("상용 라이선스 무결성 · 보안 정비 기록", "Commercial license integrity & security records")}>
+            <div className="grid gap-4">
+              <IrSoloLicenseIntegrityCard surface="site" lang={activeLang} />
+              <div className="rounded-2xl border border-line/70 bg-card/65 p-5" data-testid="ir-security-governance-update">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-fg">
+                  <ShieldCheck size={16} className="shrink-0 text-accent" aria-hidden="true" />
+                  {bi("2026-11-25 보안·공급망 정비 기록 (최종 검증 필요)", "2026-11-25 Security source changes (final verification pending)")}
+                </p>
+                <p className="mt-1.5 break-keep text-xs leading-6 text-fg-2">
+                  {bi("워크플로 권한·의존성 고정·SECURITY.md·rustix 관련 소스 정비 기록입니다. 취약점 수·권한 적용 범위는 최종 SHA에서 다시 확인해야 합니다. 운영 보안 감사 완료를 뜻하지 않습니다.", "Source changes cover workflow permissions, dependency pinning, SECURITY.md and rustix patches. Vulnerability counts and permission coverage require verification on the final SHA; a production security audit is not established.")}
+                </p>
+              </div>
+            </div>
+          </SiteDisclosure>
         </div>
       </IrBriefSection>
 
@@ -746,7 +730,7 @@ export function IrPitchPage() {
 
       {presenting
         ? createPortal(
-            <div ref={overlayRef} tabIndex={-1} style={{ zIndex: 1000 }} className="fixed inset-0 z-50 flex flex-col bg-canvas" role="dialog" aria-modal="true" aria-label={bi("IR 발표 모드", "IR presentation mode")}>
+            <div ref={overlayRef} tabIndex={-1} style={{ zIndex: 1000 }} className="fixed inset-0 z-50 flex flex-col bg-canvas break-keep" role="dialog" aria-modal="true" aria-label={bi("IR 발표 모드", "IR presentation mode")}>
               <div className="flex items-center justify-between gap-3 px-5 py-3 sm:px-8">
                 <p className="text-sm font-bold text-fg-2">
                   {sceneTitle(scene)} <span className="text-fg-3">· {scene + 1} / {SCENE_COUNT}</span>
@@ -763,7 +747,7 @@ export function IrPitchPage() {
               <div className="h-1 shrink-0 bg-line/50" aria-hidden="true">
                 <div className="h-full w-full origin-left bg-accent transition-transform duration-200 motion-reduce:transition-none" style={{ transform: `scaleX(${(scene + 1) / SCENE_COUNT})` }} />
               </div>
-              <div className="relative flex-1 overflow-y-auto">
+              <div className="relative flex-1 overflow-y-auto overscroll-contain">
                 {scenes[scene]}
                 <button type="button" onClick={() => goTo(scene - 1)} disabled={scene === 0} aria-label={bi("이전 씬", "Previous scene")} className="absolute left-3 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-full border border-line/70 bg-card/70 text-fg-2 transition-opacity hover:text-fg disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                   <ChevronLeft size={20} aria-hidden="true" />

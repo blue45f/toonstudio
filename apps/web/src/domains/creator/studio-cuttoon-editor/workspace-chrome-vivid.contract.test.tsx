@@ -57,16 +57,14 @@ describe("에디터 44px 상단 크롬 및 프로덕션 허브 비비드 계약"
     expect(css).toContain("inset 0 -2px 0 var(--stage-ink)");
   });
 
-  it("StudioDrawingAppBar.tsx가 790줄 이하를 유지하고 backdrop-blur-xl마다 -webkit-backdrop-filter를 페어링한다", () => {
+  it("StudioDrawingAppBar.tsx가 790줄 이하를 유지하고 글래스모피즘 backdrop-blur 없이 선명한 불투명 패널을 사용한다", () => {
     const src = readRepoFile(
       "apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.tsx",
     );
 
     expect(src.split("\n").length).toBeLessThanOrEqual(790);
-    const blurCount = (src.match(/\bbackdrop-blur-xl\b/gu) ?? []).length;
-    const webkitCount = (src.match(/\[-webkit-backdrop-filter:blur\(24px\)\]/gu) ?? []).length;
-    expect(blurCount).toBeGreaterThanOrEqual(2);
-    expect(webkitCount).toBe(blurCount);
+    expect(src).not.toMatch(/\bbackdrop-blur\b|backdrop-filter\s*:\s*blur\(/u);
+    expect(src).toContain("bg-panel");
   });
 
   it("StudioWorkModeBar가 7개 탭에 5대 정본 안료와 1.5px 스펙트럼 헤어라인을 매핑한다", () => {

@@ -86,8 +86,8 @@ export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFi
     const needsLines = [...block.matchAll(/^ {4}needs: (.+)$/gmu)].map((match) => match[1].trim());
     assert.deepEqual(
       needsLines,
-      ["[typecheck-web-shard, typecheck-coverage]"],
-      "typecheck must start independently via parallel typecheck-web-shard and typecheck-coverage",
+      ["[typecheck-coverage]"],
+      "typecheck must follow independently executed mandatory typecheck-coverage",
     );
     return block;
   }

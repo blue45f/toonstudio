@@ -437,9 +437,11 @@ export const TOON_HQ_WALL_DECOR: readonly ToonHqWallDecor[] = Object.freeze([
   { id: "hq-lettering-neon", sprite: "poster", wallRoomId: "hq-lettering-desk", x: 1010, width: 54 },
   { id: "hq-review-poster", sprite: "poster", wallRoomId: "hq-review-room", x: 1840, width: 52 },
   { id: "hq-war-clock", sprite: "wall-clock", wallRoomId: "hq-war-room", x: 2340 - 40, width: 32 },
-  { id: "hq-lobby-poster-west", sprite: "poster", wallRoomId: "hq-lobby", x: 150, width: 56 },
-  { id: "hq-lobby-tv", sprite: "wall-tv", wallRoomId: "hq-lobby", x: 435, width: 64 },
-  { id: "hq-lobby-poster-east", sprite: "poster", wallRoomId: "hq-lobby", x: 520, width: 56 },
+  { id: "hq-lobby-window-0", sprite: "window", wallRoomId: "hq-lobby", x: 94, width: 74 },
+  { id: "hq-lobby-poster-west", sprite: "poster", wallRoomId: "hq-lobby", x: 262, width: 44 },
+  { id: "hq-lobby-tv", sprite: "wall-tv", wallRoomId: "hq-lobby", x: 422, width: 60 },
+  { id: "hq-lobby-poster-east", sprite: "poster", wallRoomId: "hq-lobby", x: 490, width: 52 },
+  { id: "hq-lobby-window-1", sprite: "window", wallRoomId: "hq-lobby", x: 572, width: 76 },
   { id: "hq-lounge-neon", sprite: "wall-clock", wallRoomId: "hq-lounge", x: 1120, width: 34 },
   { id: "hq-meeting-tv", sprite: "wall-tv", wallRoomId: "hq-meeting-room", x: 1660, width: 72 },
   { id: "hq-meeting-clock", sprite: "wall-clock", wallRoomId: "hq-meeting-room", x: 1860, width: 32 },
@@ -449,10 +451,10 @@ export const TOON_HQ_WALL_DECOR: readonly ToonHqWallDecor[] = Object.freeze([
 
 /** 스칠 때 동선을 막지 않고 부드럽게 비켜 준 뒤 제자리로 복귀하는 작업실 가구·카트 소품(장난감 짐볼·날아다니는 휴지통 제외). */
 export const TOON_HQ_PHYSICS_PROPS: readonly ToonHqPhysicsProp[] = Object.freeze([
-  { id: "hq-lounge-beanbag-1", sprite: "beanbag", x: 870, y: 1440, width: 58, shape: { type: "circle", radius: 25 }, mass: 22, restitution: 0.04, damping: 14, returnHome: true, rolls: false },
-  { id: "hq-lounge-beanbag-2", sprite: "beanbag", x: 990, y: 1505, width: 58, shape: { type: "circle", radius: 25 }, mass: 22, restitution: 0.04, damping: 14, returnHome: true, rolls: false },
-  { id: "hq-ink-cart", sprite: "supply-cart", x: 984, y: 330, width: 56, shape: { type: "box", halfWidth: 24, halfHeight: 14 }, mass: 18, restitution: 0.04, damping: 12, returnHome: true, rolls: false },
-  { id: "hq-color-cart", sprite: "supply-cart", x: 1585, y: 330, width: 56, shape: { type: "box", halfWidth: 24, halfHeight: 14 }, mass: 18, restitution: 0.04, damping: 12, returnHome: true, rolls: false },
+  { id: "hq-lounge-beanbag-1", sprite: "beanbag", x: 870, y: 1440, width: 58, shape: { type: "circle", radius: 25 }, mass: 14, restitution: 0.04, damping: 6.5, returnHome: true, rolls: false },
+  { id: "hq-lounge-beanbag-2", sprite: "beanbag", x: 990, y: 1505, width: 58, shape: { type: "circle", radius: 25 }, mass: 14, restitution: 0.04, damping: 6.5, returnHome: true, rolls: false },
+  { id: "hq-ink-cart", sprite: "supply-cart", x: 984, y: 296, width: 56, shape: { type: "box", halfWidth: 24, halfHeight: 14 }, mass: 16, restitution: 0.04, damping: 5.5, returnHome: true, rolls: false },
+  { id: "hq-color-cart", sprite: "supply-cart", x: 1585, y: 330, width: 56, shape: { type: "box", halfWidth: 24, halfHeight: 14 }, mass: 16, restitution: 0.04, damping: 5.5, returnHome: true, rolls: false },
 ]);
 
 export const TOON_HQ_NPCS: readonly ToonHqNpc[] = Object.freeze([

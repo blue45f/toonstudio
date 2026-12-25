@@ -622,7 +622,7 @@ export function createStudioSupergapRuntimeHub(options: StudioSupergapRuntimeHub
 
     async executeSubsystemAction(subsystemId, payload) {
       const entry = builtinEntries.get(subsystemId as BuiltinSupergapSubsystemId) ?? extensionEntries.get(subsystemId);
-      if (!entry) throw new Error(`등록되지 않은 초격차 런타임 서브시스템이에요: ${subsystemId}`);
+      if (!entry) throw new Error(`등록되지 않은 핵심 런타임 서브시스템이에요: ${subsystemId}`);
       return executeSingleEntry(entry, payload, true);
     },
 

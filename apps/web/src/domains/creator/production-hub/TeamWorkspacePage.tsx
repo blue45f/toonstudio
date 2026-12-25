@@ -1,6 +1,6 @@
 import "../studio-shell/creator-workflow-surfaces.css";
 import type { EffectiveOperationPolicy } from "@toonstudio/contracts/operation-policy";
-import { BookOpen, Building2, Download, Link2, LogIn, Ticket, UsersRound } from "lucide-react";
+import { BookOpen, Building2, ChevronDown, Download, Link2, LogIn, Ticket, UsersRound } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
@@ -124,17 +124,18 @@ const ASSIGNABLE_ROLE_LABELS: Record<StudioTeamAssignableRole, BilingualCopy> = 
   commenter: { ko: "검토자", en: "Reviewer" },
   viewer: { ko: "열람자", en: "Viewer" },
 };
-function TierEnforcementNote({ tier }: { tier: WorkspaceRoleTier }) {
+const focusOutlineClass = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+function TierEnforcementNote({ tier, className = "mt-2" }: { tier: WorkspaceRoleTier; className?: string }) {
   const bt = useBilingual("TeamWorkspacePage");
-  return <p className="mt-2 text-xs leading-6 text-fg-3">
+  return <p className={`${className} text-xs leading-6 text-fg-3 [word-break:keep-all]`}>
     {tier.workspaceEnforced
       ? formatI18nTemplate(bt("{v0} 역할은 워크스페이스 서버에서 적용돼요.", "The selected role ({v0}) is enforced by the workspace server."), { v0: bt(tier.label.ko, tier.label.en) })
       : formatI18nTemplate(bt("{v0} 역할은 워크스페이스 서버에 '{v1}' 역할로 등록돼요. 워크스페이스에서는 서버가 세부 역할을 구분하지 않아요. 작품 권한도 함께 초대하면 세부 역할이 작품마다 서버에서 적용돼요.", "The selected role ({v0}) registers as “{v1}” on the workspace server (not server-enforced at the workspace level). Inviting with project permissions enforces the granular role per project on the server."), { v0: bt(tier.label.ko, tier.label.en), v1: bt(ROLE_LABELS[tier.serverRole].ko, ROLE_LABELS[tier.serverRole].en) })}
   </p>;
 }
-const fieldClass = "min-h-11 rounded-lg border border-line bg-canvas px-3 text-fg";
+const fieldClass = `min-h-11 rounded-lg border border-line bg-canvas px-3 text-fg ${focusOutlineClass}`;
 function Card({ title, id, children }: { title: string; id?: string; children: ReactNode }) {
-  return <section id={id} className="creator-workflow-panel scroll-mt-6 rounded-2xl border border-line bg-card p-5"><h2 className="mb-4 text-lg font-bold">{title}</h2>{children}</section>;
+  return <section id={id} className="creator-workflow-panel scroll-mt-6 rounded-2xl border border-line bg-card p-5"><h2 className="mb-4 text-lg font-bold [word-break:keep-all]">{title}</h2>{children}</section>;
 }
 function WorkspaceListSkeletonCard() {
   return <div aria-hidden="true" data-testid="workspace-list-skeleton-card" className="flex items-center gap-3 rounded-xl border border-line p-4 motion-reduce:animate-none">
@@ -197,7 +198,10 @@ function SignedOutTeamIntro() {
 function TeamRoleGuideDisclosure() {
   const bt = useBilingual("TeamWorkspacePage");
   return <details className="group rounded-2xl border border-line bg-panel">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center px-5 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">{bt("역할과 초대 방법 알아보기", "Learn about roles and invites")}</summary>
+      <summary className={`flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-5 text-sm font-bold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden ${focusOutlineClass}`}>
+        <span>{bt("역할과 초대 방법 알아보기", "Learn about roles and invites")}</span>
+        <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+      </summary>
       <div className="border-t border-line p-5"><TeamAccessGuide /></div>
     </details>;
 }
@@ -417,9 +421,9 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
     {!workspaceId && !loading && items.length > 0 && <TeamPeopleOverviewStrip items={items} />}
     {!workspaceId && <Card title={bt("내 워크스페이스", "My workspaces")}><div className="grid gap-3 sm:grid-cols-2">
       {loading && items.length === 0 && <><WorkspaceListSkeletonCard /><WorkspaceListSkeletonCard /></>}
-      {items.map((item) => <Link key={item.id} className="flex min-h-11 items-center gap-3 rounded-xl border border-line p-4 hover:bg-raised" to={`/team/people/${item.id}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`} state={onboardingRouteState}>
+      {items.map((item) => <Link key={item.id} className={`flex min-h-11 items-center gap-3 rounded-xl border border-line p-4 hover:bg-raised ${focusOutlineClass}`} to={`/team/people/${item.id}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`} state={onboardingRouteState}>
         <ProductionAvatar name={item.name} size="lg" />
-        <span className="min-w-0"><strong className="block truncate">{item.name}</strong><span className="mt-1 block text-sm">{bt(ROLE_LABELS[item.role].ko, ROLE_LABELS[item.role].en)} · {formatI18nTemplate(bt("접근 가능한 작품 {v0}개 · 구성원 {v1}명", "{v0} accessible projects · {v1} member(s)"), { v0: item.projectCount, v1: item.memberCount })}</span></span></Link>)}
+        <span className="min-w-0"><strong className="block truncate">{item.name}</strong><span className="mt-1 block text-sm tabular-nums [word-break:keep-all]">{bt(ROLE_LABELS[item.role].ko, ROLE_LABELS[item.role].en)} · {formatI18nTemplate(bt("접근 가능한 작품 {v0}개 · 구성원 {v1}명", "{v0} accessible projects · {v1} member(s)"), { v0: item.projectCount, v1: item.memberCount })}</span></span></Link>)}
       {!loading && items.length === 0 && <div data-testid="team-people-empty" className="flex flex-wrap items-center gap-4 sm:col-span-2">
         <div className="min-w-0">
           <p>{bt("아직 참여한 팀이 없어요. 새 팀을 만들거나 초대를 수락해 주세요.", "No teams yet. Create one or accept an invite.")}</p>
@@ -434,20 +438,22 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
         <button disabled={busy || !name.trim() || !operationPolicy?.features["team-workspace"].enabled} className={`${buttonClass({ className: "min-h-11" })} self-end`} type="submit">{bt("워크스페이스 만들기", "Create workspace")}</button></form></Card>}
     {!workspaceId && <TeamRoleGuideDisclosure />}
     {loading && workspaceId && !detail && <WorkspaceDetailSkeleton />}
-    {detail && <><Card title={detail.workspace.name}><p className="text-sm text-fg-2">{bt("현재 역할:", "Current role:")} {bt(ROLE_LABELS[detail.workspace.role].ko, ROLE_LABELS[detail.workspace.role].en)}</p>
-      <ul aria-label={bt("팀 요약", "Team summary")} className="mt-3 flex flex-wrap gap-2 text-sm">
-        <li className="rounded-full border border-line bg-raised px-3 py-1">{formatI18nTemplate(bt("구성원 {v0}명", "{v0} member(s)"), { v0: detail.workspace.memberCount })}</li>
-        <li className="rounded-full border border-line bg-raised px-3 py-1">{formatI18nTemplate(bt("대기 초대 {v0}건", "{v0} pending invites"), { v0: String(detail.workspace.pendingInvites) })}</li>
-        <li className="rounded-full border border-line bg-raised px-3 py-1">{formatI18nTemplate(bt("연결 작품 {v0}개", "{v0} linked projects"), { v0: detail.workspace.projectCount })}</li>
-      </ul>
+    {detail && <><Card title={detail.workspace.name}><p className="text-sm text-fg-2 [word-break:keep-all]">{bt("현재 역할:", "Current role:")} <strong className="font-semibold text-fg">{bt(ROLE_LABELS[detail.workspace.role].ko, ROLE_LABELS[detail.workspace.role].en)}</strong></p>
       <nav aria-label={bt("사람·권한 바로가기", "People & access shortcuts")} className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
-        {detail.workspace.role !== "guest" && <a className="inline-flex min-h-11 items-center underline" href="#team-people-members">{bt("구성원 보기", "View members")}</a>}
-        {manager && <a className="inline-flex min-h-11 items-center underline" href="#team-invite">{bt("사람 초대하기", "Invite people")}</a>}
-        {manager && <Link className="inline-flex min-h-11 items-center underline" to={`/team/people/${detail.workspace.id}/usage`}>{bt("사용량 확인", "View usage")}</Link>}
+        {detail.workspace.role !== "guest" && <a className={`inline-flex min-h-11 items-center rounded underline [word-break:keep-all] ${focusOutlineClass}`} href="#team-people-members">{bt("구성원 보기", "View members")}</a>}
+        {manager && <a className={`inline-flex min-h-11 items-center rounded underline [word-break:keep-all] ${focusOutlineClass}`} href="#team-invite">{bt("사람 초대하기", "Invite people")}</a>}
+        {manager && <Link className={`inline-flex min-h-11 items-center rounded underline [word-break:keep-all] ${focusOutlineClass}`} to={`/team/people/${detail.workspace.id}/usage`}>{bt("사용량 확인", "View usage")}</Link>}
       </nav>
-      {manager && <form className="mt-4 flex flex-wrap gap-3" onSubmit={(event) => { event.preventDefault(); void run(() => command({ type: "rename", name })); }}>
-        <label className="flex flex-col gap-2">{bt("팀 이름", "Team name")}<input required maxLength={20} value={name} onChange={(event) => setName(event.target.value)} className={fieldClass} /></label>
-        <button type="submit" disabled={busy || !name.trim()} className={`${buttonClass({ variant: "outline", className: "min-h-11" })} self-end`}>{bt("이름 저장", "Save name")}</button></form>}</Card>
+      {manager && <details className="group mt-4 rounded-xl border border-line bg-panel/60">
+        <summary className={`flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 text-sm font-semibold text-fg transition-colors hover:bg-raised [word-break:keep-all] [&::-webkit-details-marker]:hidden ${focusOutlineClass}`}>
+          <span>{bt("팀 이름 바꾸기", "Rename team")}</span>
+          <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+        </summary>
+        <form className="flex flex-wrap gap-3 border-t border-line p-3.5" onSubmit={(event) => { event.preventDefault(); void run(() => command({ type: "rename", name })); }}>
+          <label className="flex flex-col gap-2 text-sm font-semibold [word-break:keep-all]">{bt("팀 이름", "Team name")}<input required maxLength={20} value={name} onChange={(event) => setName(event.target.value)} className={fieldClass} /></label>
+          <button type="submit" disabled={busy || !name.trim()} className={`${buttonClass({ variant: "outline", className: "min-h-11" })} self-end`}>{bt("이름 저장", "Save name")}</button>
+        </form>
+      </details>}</Card>
     {manager && onboarding && <Card title={formatI18nTemplate(bt("{v0} 님 프로젝트 합류", "{v0} — project join"), { v0: onboarding.name })}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="flex flex-col gap-2 text-sm font-semibold">{bt("초대 이메일", "Invite email")}<input type="email" className={fieldClass} value={email} maxLength={320} placeholder={bt("지원자 이메일", "Applicant email")} onChange={(event) => setEmail(event.target.value)} /></label>
@@ -486,7 +492,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
             type="button"
             aria-pressed={memberRoleFilter === roleOption.id}
             onClick={() => selectMemberRoleFilter(roleOption.id)}
-            className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors ${
+            className={`min-h-11 rounded-full border px-3.5 text-xs font-semibold transition-colors [word-break:keep-all] ${focusOutlineClass} ${
               memberRoleFilter === roleOption.id ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
             }`}
           >
@@ -499,16 +505,16 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
       {manager && member.role !== "owner" && (detail.workspace.role === "owner" || member.role !== "admin") && <>
         <select aria-label={formatI18nTemplate(bt("{v0} 역할", "{v0} — role"), { v0: member.displayName })} disabled={busy} value={member.role} className={fieldClass} onChange={(event) => { const role = roleValue(event.target.value); void run(() => command({ type: "change-member-role", userId: member.userId, role })); }}>
           {detail.workspace.role === "owner" && <option value="admin">{bt(ROLE_LABELS.admin.ko, ROLE_LABELS.admin.en)}</option>}<option value="member">{bt(ROLE_LABELS.member.ko, ROLE_LABELS.member.en)}</option><option value="guest">{bt(ROLE_LABELS.guest.ko, ROLE_LABELS.guest.en)}</option></select>
-        <button type="button" disabled={busy} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} onClick={() => { if (window.confirm(bt("팀에서 제외할까요? 따로 준 작품 권한은 작품 설정에서 관리해 주세요.", "Removes them from the team. Project permissions granted separately are managed in project settings."))) void run(() => command({ type: "remove-member", userId: member.userId })); }}>{bt("팀에서 제외", "Remove from team")}</button>
-        {detail.workspace.role === "owner" && <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => { if (window.confirm(formatI18nTemplate(bt("{v0}에게 팀 소유권을 이전할까요? 작품 소유권은 바뀌지 않아요.", "Transfer team ownership to {v0}? Project ownership stays unchanged."), { v0: member.displayName }))) void run(() => command({ type: "transfer-owner", userId: member.userId })); }}>{bt("소유권 이전", "Transfer ownership")}</button>}
+        <button type="button" disabled={busy} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })} onClick={() => { if (window.confirm(bt("팀에서 제외할까요? 따로 준 작품 권한은 작품 설정에서 관리해 주세요.", "Removes them from the team. Project permissions granted separately are managed in project settings."))) void run(() => command({ type: "remove-member", userId: member.userId })); }}>{bt("팀에서 제외", "Remove from team")}</button>
+        {detail.workspace.role === "owner" && <button type="button" disabled={busy} className={`inline-flex min-h-11 items-center rounded px-2 underline [word-break:keep-all] ${focusOutlineClass}`} onClick={() => { if (window.confirm(formatI18nTemplate(bt("{v0}에게 팀 소유권을 이전할까요? 작품 소유권은 바뀌지 않아요.", "Transfer team ownership to {v0}? Project ownership stays unchanged."), { v0: member.displayName }))) void run(() => command({ type: "transfer-owner", userId: member.userId })); }}>{bt("소유권 이전", "Transfer ownership")}</button>}
       </>}</li>)}</ul>
-      {visibleMembers.length === 0 && <p className="rounded-lg border border-dashed border-line p-4 text-sm text-fg-2">{bt("선택한 역할에 해당하는 구성원이 없어요.", "No members match the selected role.")}</p>}
+      {visibleMembers.length === 0 && <p className="rounded-lg border border-dashed border-line p-4 text-sm text-fg-2 [word-break:keep-all]">{bt("선택한 역할에 해당하는 구성원이 없어요.", "No members match the selected role.")}</p>}
       <ProductionHubDisclosure label={bt("역할 구분 안내", "How roles are enforced")}>
         <p>{bt("여기 보이는 역할은 워크스페이스 서버가 적용하는 네 단계로, 소유자, 관리자, 구성원, 게스트가 있어요. 편집자, 검수자, 뷰어 같은 세부 역할은 워크스페이스 서버에 없어서 작품별 권한에서 서버가 적용해요.", "Shown roles are the four tiers the workspace server enforces (owner, admin, member, guest). Granular roles (editor, reviewer, viewer) aren't in the workspace server contract — they're enforced per project.")}</p>
       </ProductionHubDisclosure></Card>}
     {detail.workspace.role !== "guest" && <MemberWorkAccessPanel members={detail.members} projects={detail.projects} workspaceRoleLabels={ROLE_LABELS} />}
     {manager && <Card id="team-invite" title={bt("구성원 초대", "Invite members")}><div className="mb-4 rounded-xl border border-line bg-raised p-3">
-      <div className="flex gap-2 overflow-x-auto pb-1">{PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" aria-pressed={invitePreset.id === preset.id} className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold ${invitePreset.id === preset.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`} onClick={() => { const next = new URLSearchParams(searchParams); next.set("rolePreset", preset.id); setSearchParams(next, { replace: true }); const tier = tierFromPreset(preset); setInviteTierId(tier.id); setInviteProjectRole(tier.projectRole); }}>{bt(preset.label, PRESET_LABELS_EN[preset.id])}</button>)}</div>
+      <div className="flex gap-2 overflow-x-auto pb-1">{PRODUCTION_ROLE_PRESETS.map((preset) => <button key={preset.id} type="button" aria-pressed={invitePreset.id === preset.id} className={`min-h-11 shrink-0 rounded-lg border px-3 text-xs font-bold [word-break:keep-all] ${focusOutlineClass} ${invitePreset.id === preset.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2"}`} onClick={() => { const next = new URLSearchParams(searchParams); next.set("rolePreset", preset.id); setSearchParams(next, { replace: true }); const tier = tierFromPreset(preset); setInviteTierId(tier.id); setInviteProjectRole(tier.projectRole); }}>{bt(preset.label, PRESET_LABELS_EN[preset.id])}</button>)}</div>
       <ProductionHubDisclosure className="mt-2" label={bt("프리셋 허용·차단 범위", "Preset permissions & scope")} count={4}>
         <p className="font-semibold text-fg">{bt("초대 프리셋: 초대할 사람의 권한 묶음을 고르세요. 초대하기 전에 실제 워크스페이스 역할과 할 수 있는 일을 확인할 수 있어요.", "Invite preset · pick a permission bundle for the invitee. Check the actual workspace role and allowed actions before inviting.")}</p>
         <p>{bt("허용:", "Allowed:")} {invitePreset.allowedActions.join(" · ")}</p>
@@ -528,27 +534,29 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
           setNotice(bt("팀 초대와 작품 권한 초대를 함께 만들었어요. 작품의 세부 역할은 작품 서버에서 적용돼요.", "Created both the team invite and the project-permission invite. The granular project role is enforced by the project server."));
         }
       }); }}>
-      <label className="flex flex-col gap-2">{bt("초대받을 이메일", "Invitee email")}<input type="email" required maxLength={320} className={fieldClass} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
-      <label className="flex flex-col gap-2">{bt("초대 역할", "Invite role")}<select className={fieldClass} value={inviteTierId} onChange={(event) => { const tier = workspaceRoleTier(event.target.value); setInviteTierId(tier.id); setInviteProjectRole(tier.projectRole); }}>
+      <label className="flex flex-col gap-2 [word-break:keep-all]">{bt("초대받을 이메일", "Invitee email")}<input type="email" required maxLength={320} className={fieldClass} value={email} onChange={(event) => setEmail(event.target.value)} /></label>
+      <label className="flex flex-col gap-2 [word-break:keep-all]">{bt("초대 역할", "Invite role")}<select className={fieldClass} value={inviteTierId} onChange={(event) => { const tier = workspaceRoleTier(event.target.value); setInviteTierId(tier.id); setInviteProjectRole(tier.projectRole); }}>
         {WORKSPACE_ROLE_TIERS.filter((tier) => detail.workspace.role === "owner" || tier.id !== "admin").map((tier) => <option key={tier.id} value={tier.id}>{bt(tier.label.ko, tier.label.en)}</option>)}
       </select></label>
-      <TierEnforcementNote tier={inviteTier} />
-      <label className="flex flex-col gap-2">{bt("작품 권한 함께 부여(선택)", "Grant project permission too (optional)")}<select className={fieldClass} value={inviteProjectWorkId} onChange={(event) => setInviteProjectWorkId(event.target.value)}>
+      <label className="flex flex-col gap-2 [word-break:keep-all]">{bt("작품 권한 함께 부여(선택)", "Grant project permission too (optional)")}<select className={fieldClass} value={inviteProjectWorkId} onChange={(event) => setInviteProjectWorkId(event.target.value)}>
         <option value="">{bt("부여하지 않음", "Don't grant")}</option>{detail.projects.map((project) => <option key={project.id} value={project.workId}>{project.title}</option>)}
       </select></label>
-      {inviteProjectWorkId && <label className="flex flex-col gap-2">{bt("작품 역할(작품 서버에서 적용)", "Project role (server-enforced)")}<select className={fieldClass} value={inviteProjectRole} onChange={(event) => setInviteProjectRole(event.target.value as StudioTeamAssignableRole)}>
+      {inviteProjectWorkId && <label className="flex flex-col gap-2 [word-break:keep-all]">{bt("작품 역할(작품 서버에서 적용)", "Project role (server-enforced)")}<select className={fieldClass} value={inviteProjectRole} onChange={(event) => setInviteProjectRole(event.target.value as StudioTeamAssignableRole)}>
         {(Object.keys(ASSIGNABLE_ROLE_LABELS) as StudioTeamAssignableRole[]).map((role) => <option key={role} value={role}>{bt(ASSIGNABLE_ROLE_LABELS[role].ko, ASSIGNABLE_ROLE_LABELS[role].en)}</option>)}
       </select></label>}
-      <label className="flex flex-col gap-2">{bt("수락 후 입장 안내", "Landing after accept")}<select className={fieldClass} value={inviteEntryKind}
+      <label className="flex flex-col gap-2 [word-break:keep-all]">{bt("수락 후 입장 안내", "Landing after accept")}<select className={fieldClass} value={inviteEntryKind}
         onChange={(event) => setInviteEntryKind(event.target.value === "project-space" || event.target.value === "interview-waiting" ? event.target.value : "team-lobby")}>
         <option value="team-lobby">{bt("팀 로비", "Team lobby")}</option><option value="project-space">{bt("프로젝트 협업 공간", "Project space")}</option><option value="interview-waiting">{bt("면접·협업 대기실", "Interview waiting room")}</option>
       </select></label>
-      {inviteEntryKind === "project-space" && <label className="flex flex-col gap-2">{bt("입장할 프로젝트", "Project to join")}<select required className={fieldClass} value={inviteProjectId} onChange={(event) => setInviteProjectId(event.target.value)}>
+      {inviteEntryKind === "project-space" && <label className="flex flex-col gap-2 [word-break:keep-all]">{bt("입장할 프로젝트", "Project to join")}<select required className={fieldClass} value={inviteProjectId} onChange={(event) => setInviteProjectId(event.target.value)}>
         <option value="">{bt("프로젝트 선택", "Select a project")}</option>{detail.projects.map((project) => <option key={project.id} value={project.workId}>{project.title}</option>)}
       </select></label>}
-      <button type="submit" disabled={busy || !email.trim() || (inviteEntryKind === "project-space" && !inviteProjectId)} className={buttonClass({ className: "min-h-11" })}>{bt("초대 링크 만들기", "Create invite link")}</button></form>
-      <ul className="mt-4 space-y-2">{detail.invites.map((invitation) => <li key={invitation.id} className="flex flex-wrap items-center gap-3"><ProductionAvatar name={invitation.email} size="sm" /><span>{invitation.email} · {bt(ROLE_LABELS[invitation.role].ko, ROLE_LABELS[invitation.role].en)} · {bt("만료", "Expires")} {new Date(invitation.expiresAt).toLocaleDateString(getCurrentUiLocale())}</span>
-        <button type="button" disabled={busy} className="inline-flex min-h-11 items-center px-2 underline" onClick={() => { if (window.confirm(formatI18nTemplate(bt("{v0} 님의 초대를 취소할까요? 발급된 링크는 쓸 수 없게 돼요. 다시 초대하면 새 링크가 발급돼요.", "Cancel the invite for {v0}? The issued link will stop working. Re-inviting creates a new link."), { v0: invitation.email }))) void run(() => command({ type: "revoke-invite", invitationId: invitation.id })); }}>{bt("초대 취소", "Cancel invite")}</button></li>)}</ul>
+      <button type="submit" disabled={busy || !email.trim() || (inviteEntryKind === "project-space" && !inviteProjectId)} className={buttonClass({ className: "min-h-11 [word-break:keep-all]" })}>{bt("초대 링크 만들기", "Create invite link")}</button></form>
+      <div className="mt-3 rounded-xl border border-line bg-panel px-3.5 py-2.5">
+        <TierEnforcementNote tier={inviteTier} className="mt-0" />
+      </div>
+      <ul className="mt-4 space-y-2">{detail.invites.map((invitation) => <li key={invitation.id} className="flex flex-wrap items-center gap-3"><ProductionAvatar name={invitation.email} size="sm" /><span className="tabular-nums [word-break:keep-all]">{invitation.email} · {bt(ROLE_LABELS[invitation.role].ko, ROLE_LABELS[invitation.role].en)} · {bt("만료", "Expires")} {new Date(invitation.expiresAt).toLocaleDateString(getCurrentUiLocale())}</span>
+        <button type="button" disabled={busy} className={`inline-flex min-h-11 items-center rounded px-2 underline [word-break:keep-all] ${focusOutlineClass}`} onClick={() => { if (window.confirm(formatI18nTemplate(bt("{v0} 님의 초대를 취소할까요? 발급된 링크는 쓸 수 없게 돼요. 다시 초대하면 새 링크가 발급돼요.", "Cancel the invite for {v0}? The issued link will stop working. Re-inviting creates a new link."), { v0: invitation.email }))) void run(() => command({ type: "revoke-invite", invitationId: invitation.id })); }}>{bt("초대 취소", "Cancel invite")}</button></li>)}</ul>
       {detail.invites.length === 0 && <p data-testid="team-invites-empty" className="mt-4 text-sm text-fg-2">{bt("아직 대기 중인 초대가 없어요. 위에서 초대 링크를 만들면 여기에 표시돼요.", "No pending invites yet. Invites you create above will appear here.")}</p>}
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
         <Link className="inline-flex min-h-11 items-center font-semibold underline" to="/team/people/join">{bt("합류 시트 열기", "Open the join sheet")}</Link>

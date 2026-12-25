@@ -1,5 +1,5 @@
 /**
- * SIGGRAPH 2025/2026 `neural.slang` 패러다임 기반 웹툰 촉각 브러시·재질 인라인 뉴럴 셰이더 컴파일러 및 CPU 참조 실행기.
+ * SIGGRAPH 2025/2026 `neural.slang` 구조 기반 웹툰 촉각 브러시·재질 인라인 뉴럴 셰이더 컴파일러 및 CPU 참조 실행기.
  *
  * 초소형 2계층 인라인 MLP(FP16/INT8 양자화 가중치)를 유효한 Slang 셰이더 소스(`SLANG_INLINE_TACTILE_BRUSH_SHADER`)와
  * WebGPU WGSL 컴퓨트 셰이더 소스로 결정론적 트랜스파일하고, 패킹된 GPU 가중치 버퍼의 비트-정확 디코딩 경로와

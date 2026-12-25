@@ -1,5 +1,5 @@
 import {
-  Clapperboard, FileText, GraduationCap, Inbox, LayoutGrid, Plug, SlidersHorizontal, Smartphone, Store, UsersRound,
+  Clapperboard, FileText, GraduationCap, Inbox, LayoutGrid, SlidersHorizontal, Store, UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -138,20 +138,6 @@ const HEADER_EXTRA_CHILDREN = {
     label: { ko: "클래스룸", en: "Classroom" },
     description: { ko: "단계별 강좌로 창작 실력 키우기", en: "Level up with step-by-step courses" },
   },
-  learnIntegrations: {
-    id: "header-learn-integrations",
-    href: "/integrations",
-    icon: Plug,
-    label: { ko: "외부 도구 연결", en: "Connect other tools" },
-    description: { ko: "AI 도우미·명령줄·내 PC의 AI와 원고 주고받기", en: "Work with AI assistants, the command line and on-device AI" },
-  },
-  learnDevices: {
-    id: "header-learn-devices",
-    href: "/devices",
-    icon: Smartphone,
-    label: { ko: "보조 기기 연결", en: "Companion devices" },
-    description: { ko: "발판 페달·게임패드·MIDI로 편집기 조작하기", en: "Control the editor with a pedal, gamepad or MIDI" },
-  },
 } as const satisfies Record<string, HeaderNavigationChild>;
 
 const GROUP_TEXT = {
@@ -179,19 +165,14 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
           childFromNavItem(NAV_ITEMS.production, { exact: undefined }),
           HEADER_EXTRA_CHILDREN.teamPeople,
           childFromNavItem(NAV_ITEMS.publish),
-          childFromNavItem(NAV_ITEMS.publishFile),
-          childFromNavItem(NAV_ITEMS.virtualStudio),
-          childFromNavItem(NAV_ITEMS.studioAssets),
-          childFromNavItem(NAV_ITEMS.growthLab),
         ],
       },
       {
         id: "make",
         label: GROUP_TEXT.make,
         children: [
-          ...childrenFromNavGroup("create", ["make", "comic", "easy-comic", "storyworld"]),
-          ...childrenFromNavGroup("stage3d", ["bg3d", "shaper", "poser"]),
-          childFromNavItem(NAV_ITEMS.motionWebtoon),
+          ...childrenFromNavGroup("create", ["comic"]),
+          ...childrenFromNavGroup("stage3d", ["bg3d", "shaper"]),
         ],
       },
     ],
@@ -261,8 +242,6 @@ export const HEADER_PRIMARY_NAVIGATION: readonly HeaderPrimaryNavigationItem[] =
           HEADER_EXTRA_CHILDREN.learnManual,
           HEADER_EXTRA_CHILDREN.learnClassroom,
           childFromNavItem(NAV_ITEMS.technology),
-          HEADER_EXTRA_CHILDREN.learnIntegrations,
-          HEADER_EXTRA_CHILDREN.learnDevices,
           childFromNavItem(NAV_ITEMS.help),
         ],
       },
@@ -275,13 +254,13 @@ export function headerNavigationChildren(item: HeaderPrimaryNavigationItem): rea
 }
 
 const STUDIO_PREFIXES = [
-  "/studio", "/production", "/team", "/publish", "/publishing", "/creator", "/automation",
+  "/studio", "/create", "/production", "/team", "/publish", "/publishing", "/creator", "/automation",
   "/creator-support", "/cuts/studio", "/make", "/brush-lab", "/shaper", "/music",
 ] as const;
 const MARKET_PREFIXES = ["/market", "/asset-points", "/research", "/insights"] as const;
 const LEARN_PREFIXES = ["/learn", "/help", "/guide", "/studio/manual", "/about/technology", "/developers", "/integrations", "/devices", "/watch"] as const;
 const COMMUNITY_PREFIXES = [
-  "/community", "/collaborate", "/reviews", "/showcase", "/create", "/pencafe",
+  "/community", "/collaborate", "/reviews", "/showcase", "/pencafe",
   "/events", "/newsletter", "/character-chat", "/support-creators", "/opportunities",
 ] as const;
 const MY_PURPOSE_PREFIXES = ["/my", "/me", "/library", "/notifications", "/messages", "/settings", "/memberships"] as const;
@@ -305,7 +284,7 @@ export function headerSectionForPath(rawPathname: string): HeaderSectionId | nul
   const pathname = canonicalSitePath(rawPathname);
   if (pathMatchesAny(pathname, LEARN_PREFIXES)) return "learn";
   if (pathMatchesAny(pathname, MARKET_PREFIXES)) return "market";
-  if (pathname === "/create" || VIRTUAL_STUDIO_PATTERN.test(pathname) || pathMatchesAny(pathname, STUDIO_PREFIXES)) return "studio";
+  if (VIRTUAL_STUDIO_PATTERN.test(pathname) || pathMatchesAny(pathname, STUDIO_PREFIXES)) return "studio";
   if (pathMatchesAny(pathname, COMMUNITY_PREFIXES)) return "community";
   if (isDiscoverPurposeRoute(pathname) || matchesPrefix(pathname, "/cuts")) return "explore";
   return null;

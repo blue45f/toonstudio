@@ -25,21 +25,54 @@ const BTN = `inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 r
 export function PlazaFortuneModalCard({ open, fortuneIndex, onRedraw, onShareToChat, onClose }: PlazaFortuneModalCardProps) {
   const { pc } = usePlazaCopy();
   const closeRef = useRef<HTMLButtonElement>(null);
+  const sharedToChatRef = useRef(false);
+  const explicitCloseRef = useRef(false);
+  const rafIdRef = useRef<number | null>(null);
+
+  const focusTalkDraft = () => {
+    const target =
+      document.getElementById("plaza-talk-draft") ??
+      document.querySelector<HTMLElement>("[data-plaza-tabpanel='talk'] [data-plaza-talk-input]");
+    if (target instanceof HTMLElement) {
+      target.focus({ preventScroll: true });
+      return true;
+    }
+    return false;
+  };
 
   useEffect(() => {
     if (!open) return undefined;
+    sharedToChatRef.current = false;
+    explicitCloseRef.current = false;
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     closeRef.current?.focus({ preventScroll: true });
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.isComposing) {
         event.stopPropagation();
+        explicitCloseRef.current = true;
         onClose();
       }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      if (opener?.isConnected && !opener.closest("[role='menu']")) opener.focus({ preventScroll: true });
+      if (rafIdRef.current !== null) {
+        window.cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = null;
+      }
+      if (sharedToChatRef.current) {
+        sharedToChatRef.current = false;
+        if (!focusTalkDraft()) {
+          rafIdRef.current = window.requestAnimationFrame(() => {
+            rafIdRef.current = null;
+            focusTalkDraft();
+          });
+        }
+        return;
+      }
+      if (explicitCloseRef.current && opener?.isConnected && !opener.closest("[role='menu']")) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, [open, onClose]);
 
@@ -77,7 +110,16 @@ export function PlazaFortuneModalCard({ open, fortuneIndex, onRedraw, onShareToC
             </p>
           </div>
         </div>
-        <button ref={closeRef} type="button" aria-label={pc("tip.close")} onClick={onClose} className={`inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--site-control-radius,0.625rem)] text-fg-2 hover:text-fg ${FOCUS}`}>
+        <button
+          ref={closeRef}
+          type="button"
+          aria-label={pc("tip.close")}
+          onClick={() => {
+            explicitCloseRef.current = true;
+            onClose();
+          }}
+          className={`inline-flex size-11 shrink-0 items-center justify-center rounded-[var(--site-control-radius,0.625rem)] text-fg-2 hover:text-fg ${FOCUS}`}
+        >
           <X className="size-4" strokeWidth={1.5} aria-hidden="true" />
         </button>
       </div>
@@ -88,7 +130,14 @@ export function PlazaFortuneModalCard({ open, fortuneIndex, onRedraw, onShareToC
         <button type="button" onClick={onRedraw} className={BTN}>
           {pc("tip.next")}
         </button>
-        <button type="button" onClick={onShareToChat} className={BTN}>
+        <button
+          type="button"
+          onClick={() => {
+            sharedToChatRef.current = true;
+            onShareToChat();
+          }}
+          className={BTN}
+        >
           {pc("tip.toChat")}
         </button>
       </div>

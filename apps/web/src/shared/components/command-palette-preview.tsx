@@ -12,7 +12,7 @@ import { SpectrumNavIcon, type SpectrumNavDomain } from "./icons/SpectrumNavIcon
 import { RatingInline } from "./ui/stars";
 import { CompetitorAliasChip } from "./command-palette-competitor-ui";
 
-import type { PaletteSelectedItem } from "./command-palette-types";
+import type { PaletteCommand, PaletteSelectedItem, PaletteStudioTool } from "./command-palette-types";
 
 import { genreEn, PLATFORM_EN, PRICING_SHORT_EN, STATUS_EN, TYPE_EN } from "@/shared/lib/catalog-names-en";
 import { statsAreEstimated } from "@/shared/lib/estimate";
@@ -21,6 +21,21 @@ import { PLATFORMS, PRICING_LABEL } from "@/shared/lib/platforms";
 import { STATUS_LABEL, TYPE_LABEL } from "@/shared/lib/taxonomy";
 import { cn } from "@/shared/lib/utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+const COMMAND_CATEGORY_LABELS: Readonly<Record<PaletteCommand["category"], { ko: string; en: string }>> = {
+  audio: { ko: "소리·음악", en: "Audio" },
+  system: { ko: "시스템", en: "System" },
+  navigation: { ko: "이동", en: "Navigation" },
+  studio: { ko: "스튜디오", en: "Studio" },
+  history: { ko: "기록", en: "History" },
+};
+
+const STUDIO_TOOL_CATEGORY_LABELS: Readonly<Record<PaletteStudioTool["category"], { ko: string; en: string }>> = {
+  draw: { ko: "그리기 도구", en: "Drawing tool" },
+  edit: { ko: "편집 도구", en: "Editing tool" },
+  canvas: { ko: "캔버스 도구", en: "Canvas tool" },
+  panel: { ko: "작업 패널", en: "Workspace panel" },
+};
 
 function paletteCommandDomain(category: string): SpectrumNavDomain {
   if (category === "studio") return "draw";
@@ -50,7 +65,7 @@ export function CommandPalettePreview({
   const bi = useBilingual("command-palette-preview");
   if (!selectedItem) {
     return (
-      <div className="flex h-full flex-col justify-between p-6 text-fg-3">
+      <div className="flex h-full flex-col justify-between p-6 text-fg-3 [word-break:keep-all]">
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-xs font-medium text-accent">
             <SpectrumNavIcon id="explore" fallbackIcon={Compass} size={15} strokeWidth={1.7} bare />
@@ -61,7 +76,7 @@ export function CommandPalettePreview({
           </p>
 
           <div className="mt-6 space-y-2.5 border-t border-line pt-4 text-sm">
-            <div className="font-semibold text-fg">{bi("접두사 빠른 필터", "Quick filters")}</div>
+            <div className="font-semibold text-fg">{bi("기호로 빠르게 찾기", "Quick filters")}</div>
             <div className="grid grid-cols-2 gap-2 text-fg-2">
               <div className="flex items-center gap-1.5">
                 <kbd className="rounded border border-line-strong bg-raised px-1.5 py-0.5 font-mono text-xs text-accent">&gt;</kbd>
@@ -102,7 +117,7 @@ export function CommandPalettePreview({
     const isNovel = t.type === "webnovel";
 
     return (
-      <div className="flex h-full flex-col justify-between overflow-y-auto p-5 text-fg">
+      <div className="flex h-full flex-col justify-between p-5 text-fg [word-break:keep-all]">
         <div className="space-y-4">
           <div className="flex items-start gap-4">
             <MiniPoster
@@ -221,8 +236,10 @@ export function CommandPalettePreview({
     const Icon = cmd.icon;
     const state = cmd.getState?.();
 
+    const categoryLabel = COMMAND_CATEGORY_LABELS[cmd.category];
+
     return (
-      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
+      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg [word-break:keep-all]">
         <div className="space-y-4">
           <div className="flex items-start gap-3">
             <SpectrumNavIcon
@@ -237,7 +254,7 @@ export function CommandPalettePreview({
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
-                  {cmd.category.toUpperCase()}
+                  {bi(categoryLabel.ko, categoryLabel.en)}
                 </span>
                 {state && (
                   <span
@@ -281,8 +298,10 @@ export function CommandPalettePreview({
     const tool = selectedItem.tool;
     const Icon = tool.icon;
 
+    const toolCategoryLabel = STUDIO_TOOL_CATEGORY_LABELS[tool.category];
+
     return (
-      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
+      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg [word-break:keep-all]">
         <div className="space-y-4">
           <div className="flex items-start gap-3">
             <SpectrumNavIcon
@@ -306,7 +325,7 @@ export function CommandPalettePreview({
                 ) : null}
               </div>
               <h3 className="mt-1 text-base font-semibold leading-snug text-fg break-keep [overflow-wrap:anywhere]">{tool.name}</h3>
-              <p className="text-xs text-fg-3">{tool.category}</p>
+              <p className="text-xs text-fg-3">{bi(toolCategoryLabel.ko, toolCategoryLabel.en)}</p>
             </div>
           </div>
 
@@ -357,7 +376,7 @@ export function CommandPalettePreview({
     const Icon = page.icon;
 
     return (
-      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
+      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg [word-break:keep-all]">
         <div className="space-y-4">
           <div className="flex items-start gap-3">
             <SpectrumNavIcon
@@ -409,7 +428,7 @@ export function CommandPalettePreview({
   // 5. Recent Query
   if (selectedItem.type === "recent-query") {
     return (
-      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg">
+      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg [word-break:keep-all]">
         <div className="space-y-3">
           <div className="flex items-center gap-2 text-xs font-medium text-accent">
             <History size={14} aria-hidden="true" />

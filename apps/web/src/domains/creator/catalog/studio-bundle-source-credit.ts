@@ -1,8 +1,10 @@
 import { requireStudioBundleSourceCredit, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
 
+import { createStudioCommunityAssetCredit, type StudioCommunityAssetCredit } from "../workspace/community-asset-license";
 import type { StudioAsset, StudioAssetRightsMetadata } from "../assets/asset-library";
 import type { StudioBundleAsset } from "../workspace/bundle-asset-delivery";
 import type { El, FrameEl, ImageEl } from "../studio-element-model";
+import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 
 export { parseStudioBundleSourceCredit, requireStudioBundleSourceCredit, studioBundleCreditMatchesSource, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
 
@@ -35,13 +37,92 @@ export function studioBundleSourceCreditProperties(input: { readonly bundleSourc
   return { bundleSourceCredit: credit };
 }
 
-type AddImage = (src: string, width: number, height: number, provenance?: undefined, animated?: boolean, patch?: Pick<ImageEl, "bundleSourceCredit"> & { name?: string }) => boolean;
+export type StudioAssetInsertMetadataPatch =
+  Pick<ImageEl, "bundleSourceCredit" | "communityAssetCredit" | "aiProvenance"> & { name?: string };
 
-/** 일반 로컬·CC0·AI 삽입은 기존 세 인자 계약을 그대로 유지한다. */
+type AddImage = (
+  src: string,
+  width: number,
+  height: number,
+  provenance?: undefined,
+  animated?: boolean,
+  patch?: StudioAssetInsertMetadataPatch,
+) => boolean;
+
+function deriveRightsMetadataPatch(input: {
+  readonly id?: string;
+  readonly createdAt?: number;
+  readonly rights?: StudioAssetRightsMetadata;
+}): Pick<ImageEl, "communityAssetCredit" | "aiProvenance"> {
+  const rights = input.rights;
+  if (!rights) return {};
+  const patch: {
+    communityAssetCredit?: StudioCommunityAssetCredit;
+    aiProvenance?: StudioPublishAiProvenance;
+  } = {};
+  if (rights.sourceKind === "ai-generated") {
+    const parts = rights.attributionText.split("·").map((segment) => segment.trim()).filter(Boolean);
+    patch.aiProvenance = {
+      ...(rights.sourceId ? { assetId: rights.sourceId } : {}),
+      action: "generated",
+      ...(parts[1] ? { provider: parts[1] } : {}),
+      ...(parts[2] ? { model: parts[2] } : {}),
+      ...(typeof input.createdAt === "number" && Number.isFinite(input.createdAt)
+        ? { createdAt: new Date(input.createdAt).toISOString() }
+        : {}),
+    };
+  }
+  if (rights.rightsConfirmed && typeof rights.licenseId === "string" && rights.licenseId.trim()) {
+    const normalizedLicense = rights.licenseId.trim().toLowerCase();
+    const mappedLicense = normalizedLicense === "toonstudio-first-party-generated"
+      ? "toonstudio-standard"
+      : normalizedLicense;
+    const authorFromAttribution = rights.attributionText.split(/[—·]/u)[0]?.trim() || "";
+    const credit = createStudioCommunityAssetCredit({
+      assetId: rights.sourceId ?? input.id ?? "studio-asset",
+      authorName: authorFromAttribution || "ToonStudio",
+      license: mappedLicense,
+      licenseLabel: rights.licenseLabel,
+      licenseUrl: rights.licenseUrl ?? undefined,
+      attributionText: rights.attributionText,
+      containsAi: rights.sourceKind === "ai-generated",
+    });
+    if (credit) patch.communityAssetCredit = credit;
+  }
+  return patch;
+}
+
+/** 번들 출처가 없어도 소재 이름과 확인된 권리·AI 출처 메타데이터를 캔버스 이미지 요소로 보존한다. */
+export function studioAssetInsertMetadataPatch(input: {
+  readonly id?: string;
+  readonly name?: unknown;
+  readonly createdAt?: number;
+  readonly contentHash?: unknown;
+  readonly bundleSourceCredit?: unknown;
+  readonly rights?: StudioAssetRightsMetadata;
+  readonly communityAssetCredit?: StudioCommunityAssetCredit;
+  readonly aiProvenance?: StudioPublishAiProvenance;
+}): StudioAssetInsertMetadataPatch {
+  const trimmedName = typeof input.name === "string" ? input.name.trim() : "";
+  if (input.bundleSourceCredit !== undefined) {
+    const properties = studioBundleSourceCreditProperties(input);
+    return { ...(trimmedName ? { name: trimmedName } : {}), ...properties };
+  }
+  const derived = deriveRightsMetadataPatch(input);
+  const communityAssetCredit = input.communityAssetCredit ?? derived.communityAssetCredit;
+  const aiProvenance = input.aiProvenance ?? derived.aiProvenance;
+  return {
+    ...(trimmedName ? { name: trimmedName } : {}),
+    ...(communityAssetCredit ? { communityAssetCredit } : {}),
+    ...(aiProvenance ? { aiProvenance } : {}),
+  };
+}
+
+/** 번들 출처·권리·이름 메타데이터를 함께 보존해 캔버스에 이미지를 삽입한다. */
 export function insertStudioAssetWithBundleCredit(asset: StudioAsset, addImage: AddImage): boolean {
-  if (asset.bundleSourceCredit === undefined) return addImage(asset.dataUrl, asset.width, asset.height);
-  const properties = studioBundleSourceCreditProperties(asset);
-  return addImage(asset.dataUrl, asset.width, asset.height, undefined, false, { name: asset.name, ...properties });
+  const patch = studioAssetInsertMetadataPatch(asset);
+  if (Object.keys(patch).length === 0) return addImage(asset.dataUrl, asset.width, asset.height);
+  return addImage(asset.dataUrl, asset.width, asset.height, undefined, false, patch);
 }
 
 export function canonicalizeStudioBundleCreditElement(value: unknown): unknown {

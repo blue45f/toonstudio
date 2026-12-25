@@ -5,6 +5,7 @@
 
 import {
   boundsOverlap,
+  isBackgroundDecorSeed,
   placeDecorInFrame,
   seedBounds,
   seedCenterInFrame,
@@ -123,7 +124,10 @@ export type StudioDecorElement =
       rotation: number;
       tail?: "left" | "right" | "none";
       tailDirection?: "bottom" | "top" | "left" | "right";
+      font?: string;
+      fontSize?: number;
       align?: "left" | "center" | "right";
+      fontStyle?: "normal" | "bold" | "italic" | "bold italic";
     }
   | {
       id: string;
@@ -189,7 +193,10 @@ export function studioElToDecorRef(
       rotation: el.rotation,
       tail: el.tail,
       tailDirection: el.tailDirection,
+      ...(el.font !== undefined ? { font: el.font } : {}),
+      ...(el.fontSize !== undefined ? { fontSize: el.fontSize } : {}),
       align: el.align,
+      ...(el.fontStyle !== undefined ? { fontStyle: el.fontStyle } : {}),
     };
   } else if (el.type === "text") {
     seed = {
@@ -286,7 +293,10 @@ function patchDecorElement(el: StudioDecorElement, seed: DecorSeed): StudioDecor
       rotation: seed.rotation,
       tail: seed.tail,
       tailDirection: seed.tailDirection,
+      ...("font" in seed && seed.font !== undefined ? { font: seed.font } : {}),
+      ...("fontSize" in seed && seed.fontSize !== undefined ? { fontSize: seed.fontSize } : {}),
       align: seed.align,
+      ...("fontStyle" in seed && seed.fontStyle !== undefined ? { fontStyle: seed.fontStyle } : {}),
     };
   }
   if (el.type === "text" && seed.type === "text") {
@@ -340,7 +350,10 @@ function decorSeedToStudioElement(seed: DecorSeed, id: string): StudioDecorEleme
       rotation: seed.rotation,
       tail: seed.tail,
       tailDirection: seed.tailDirection,
+      ...("font" in seed && seed.font !== undefined ? { font: seed.font } : {}),
+      ...("fontSize" in seed && seed.fontSize !== undefined ? { fontSize: seed.fontSize } : {}),
       align: seed.align,
+      ...("fontStyle" in seed && seed.fontStyle !== undefined ? { fontStyle: seed.fontStyle } : {}),
     };
   }
   if (seed.type === "text") {
@@ -414,12 +427,14 @@ export function applyIncrementalDecor(
   return [...kept, ...added];
 }
 
-/** 프레임 내 최종 장식이 쌍별로 겹치지 않는지(증분 commit 후 불변식). */
+/** 프레임 내 최종 전경 장식이 쌍별로 겹치지 않는지(증분 commit 후 불변식, 배경 효과선 제외). */
 export function frameDecorHasNoPairwiseOverlap(
   frame: PanelLayoutFrame,
   seeds: readonly DecorSeed[]
 ): boolean {
-  const inFrame = seeds.filter((s) => s.type !== "frame" && seedCenterInFrame(s, frame));
+  const inFrame = seeds.filter(
+    (s) => s.type !== "frame" && !isBackgroundDecorSeed(s) && seedCenterInFrame(s, frame)
+  );
   for (let i = 0; i < inFrame.length; i++) {
     for (let j = i + 1; j < inFrame.length; j++) {
       if (boundsOverlap(seedBounds(inFrame[i]!), seedBounds(inFrame[j]!))) return false;

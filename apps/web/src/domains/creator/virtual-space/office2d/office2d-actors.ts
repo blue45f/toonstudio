@@ -492,30 +492,33 @@ const MOOD_BADGE_META: Readonly<Record<Office2dActorMood, { readonly glyph: stri
   smile: { glyph: "", bg: "" },
 });
 
-/** 보행·대기 중 배우 머리 곁에 절제된 표정/상태 배지를 띄워 생동감을 높인다. */
+/** 보행·대기 중 배우 머리 곁에 절제된 표정/상태 배지를 띄워 생동감을 높인다(이름표·말풍선과 겹치지 않게 오프셋). */
 export function paintOffice2dActorMoodBadge(
   ctx: Pick<CanvasRenderingContext2D, "save" | "restore" | "beginPath" | "arc" | "fill" | "fillText" | "fillStyle" | "font" | "textAlign" | "textBaseline" | "globalAlpha">,
-  actor: Pick<Office2dActor, "mood" | "emote" | "seat">,
+  actor: Pick<Office2dActor, "mood" | "emote" | "seat"> & Partial<Pick<Office2dActor, "kind" | "bubble" | "typing" | "highlighted">>,
   x: number,
   y: number,
   time: number,
   reducedMotion: boolean,
 ): void {
-  if (!actor.mood || actor.emote || actor.mood === "smile") return;
+  if (!actor.mood || actor.emote || actor.mood === "smile" || actor.bubble || actor.typing) return;
+  if (actor.kind === "npc" && !actor.highlighted && actor.mood !== "wave" && actor.mood !== "wink") return;
   const meta = MOOD_BADGE_META[actor.mood];
   if (!meta.glyph) return;
-  const floatY = reducedMotion ? 0 : Math.sin(time * 3.4) * 1.8;
+  const floatY = reducedMotion ? 0 : Math.sin(time * 3.0) * 1.4;
+  const badgeX = x + 20;
+  const badgeY = y - (actor.seat ? 44 : 52) + floatY;
   ctx.save();
-  ctx.globalAlpha = 0.94;
+  ctx.globalAlpha = actor.kind === "npc" ? 0.78 : 0.86;
   ctx.fillStyle = meta.bg;
   ctx.beginPath();
-  ctx.arc(x + 15, y - 54 + floatY, 9, 0, Math.PI * 2);
+  ctx.arc(badgeX, badgeY, 7.5, 0, Math.PI * 2);
   ctx.fill();
-  ctx.font = "11px sans-serif";
+  ctx.font = "9.5px sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#ffffff";
-  ctx.fillText(meta.glyph, x + 15, y - 53.5 + floatY);
+  ctx.fillText(meta.glyph, badgeX, badgeY + 0.5);
   ctx.restore();
 }
 

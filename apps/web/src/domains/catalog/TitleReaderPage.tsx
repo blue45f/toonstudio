@@ -333,12 +333,12 @@ function ReaderShell({
             to={exitPath}
             state={returnState}
             aria-label={exitLabel}
-            className={cn("reader-icon-btn shrink-0 rounded-full", returnEpisode === null
+            className={cn("reader-icon-btn shrink-0 rounded-full [word-break:keep-all]", returnEpisode === null
               ? "grid size-12 place-items-center"
               : "inline-flex min-h-12 items-center gap-0.5 px-2.5 text-xs font-semibold")}
           >
             <ChevronLeft size={20} className="shrink-0" aria-hidden />
-            {returnEpisode !== null && <span className="max-w-[7rem] truncate min-[360px]:max-w-[9rem]">{exitLabel}</span>}
+            {returnEpisode !== null && <span className="max-w-[7rem] truncate [word-break:keep-all] min-[360px]:max-w-[9rem]">{exitLabel}</span>}
           </RouterLink>
           <span className="min-w-0 flex-1" />
           <button
@@ -354,22 +354,30 @@ function ReaderShell({
           </button>
         </div>
 
-        {/* 더보기: 감상 뒤 할 일, 보기 설정, 안내를 한곳에 둔다. 원고가 없으므로 자동 스크롤은 제공하지 않는다. */}
-        <div hidden={!settingsOpen} className={cn("reader-divider reader-more-panel mx-auto border-t px-4 py-3", WIDTH_CLASSES[comfort.width])}>
-          <nav aria-label={bi("작품으로", "Back to the title")} className="reader-more-links">
-            <RouterLink to={listPath} state={returnState}>{bi("회차 목록", "Episode list")}</RouterLink>
-            <RouterLink to={detailPath}>{bi("작품 상세로", "Title details")}</RouterLink>
-          </nav>
-          <TitleReaderFocusRhythmBar slug={title.slug} episode={episode} focusCalm={focusCalm} onToggleFocusCalm={toggleFocusCalm} />
-          <TitleReaderReaBridgeCard title={title} episode={episode} reopen={Boolean(restoreDiary)} onOpenDiary={openDiary} />
-          <TitleReaderImmersiveCreationBar refWork={title.slug} genre={title.genres[0]} />
+        {/* 더보기: 이동 · 보기 설정 · 감상 이어가기 · 안내를 구분선과 그룹 제목으로 정돈한다. 원고가 없으므로 자동 스크롤은 제공하지 않는다. */}
+        <div hidden={!settingsOpen} className={cn("reader-divider reader-more-panel mx-auto space-y-4 border-t px-4 py-4 [word-break:keep-all]", WIDTH_CLASSES[comfort.width])}>
+          <div>
+            <p className="reader-ink-muted mb-2 text-xs font-semibold [word-break:keep-all]">
+              {bi("작품으로 이동", "Navigate title")}
+            </p>
+            <nav aria-label={bi("작품으로", "Back to the title")} className="reader-more-links">
+              <RouterLink to={listPath} state={returnState} className="[word-break:keep-all]">{bi("회차 목록", "Episode list")}</RouterLink>
+              <RouterLink to={detailPath} className="[word-break:keep-all]">{bi("작품 상세로", "Title details")}</RouterLink>
+            </nav>
+          </div>
+
+          <div className="reader-divider border-t pt-3">
+            <p className="reader-ink-muted mb-2 text-xs font-semibold [word-break:keep-all]">
+              {bi("보기 · 공유 설정", "Display & sharing")}
+            </p>
+            <TitleReaderFocusRhythmBar slug={title.slug} episode={episode} focusCalm={focusCalm} onToggleFocusCalm={toggleFocusCalm} />
             <section
               aria-label={bi("뷰어 환경 설정", "Reader comfort settings")}
-              className="reader-more-settings text-xs"
+              className="reader-more-settings text-xs [word-break:keep-all]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-2.5">
                 <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bi("배경 톤", "Background tone")}>
-                  <span className="reader-ink-muted mr-1 font-semibold">{bi("배경 톤", "Tone")}</span>
+                  <span className="reader-ink-muted mr-1 font-semibold [word-break:keep-all]">{bi("배경 톤", "Tone")}</span>
                   {([
                     { id: "dark", label: bi("다크 기본", "Dark") },
                     { id: "oled", label: bi("순수 블랙", "OLED Black") },
@@ -389,7 +397,7 @@ function ReaderShell({
                   ))}
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={bi("원고 폭", "Canvas width")}>
-                  <span className="reader-ink-muted mr-1 font-semibold">{bi("원고 폭", "Width")}</span>
+                  <span className="reader-ink-muted mr-1 font-semibold [word-break:keep-all]">{bi("원고 폭", "Width")}</span>
                   {([
                     { id: "narrow", label: bi("좁게 580px", "Narrow") },
                     { id: "standard", label: bi("표준 720px", "Standard") },
@@ -435,7 +443,19 @@ function ReaderShell({
                 </div>
               </div>
             </section>
-          <ReaderPlatformNote linked={platformLink !== null} />
+          </div>
+
+          <div className="reader-divider border-t pt-3">
+            <p className="reader-ink-muted mb-2 text-xs font-semibold [word-break:keep-all]">
+              {bi("감상 이어가기", "Keep exploring")}
+            </p>
+            <TitleReaderReaBridgeCard title={title} episode={episode} reopen={Boolean(restoreDiary)} onOpenDiary={openDiary} />
+            <TitleReaderImmersiveCreationBar refWork={title.slug} genre={title.genres[0]} />
+          </div>
+
+          <div className="reader-divider border-t pt-1">
+            <ReaderPlatformNote linked={platformLink !== null} />
+          </div>
         </div>
       </header>
 
@@ -478,11 +498,11 @@ function ReaderShell({
         {episodeDrawerOpen && (
           <section
             aria-label={bi("회차 빠른 이동 목록", "Quick episode drawer")}
-            className={cn("reader-divider mx-auto border-b px-4 py-3", WIDTH_CLASSES[comfort.width])}
+            className={cn("reader-divider mx-auto border-b px-4 py-3 [word-break:keep-all]", WIDTH_CLASSES[comfort.width])}
           >
             <div className="reader-ink-muted mb-2 flex items-center justify-between text-xs">
-              <span className="font-semibold">{bi("회차 빠른 이동", "Quick episode jump")}</span>
-              <RouterLink to={listPath} state={returnState} className="reader-icon-btn inline-flex min-h-12 items-center rounded-lg px-2 font-semibold underline-offset-4 hover:underline">
+              <span className="font-semibold [word-break:keep-all]">{bi("회차 빠른 이동", "Quick episode jump")}</span>
+              <RouterLink to={listPath} state={returnState} className="reader-icon-btn inline-flex min-h-12 items-center rounded-lg px-2 font-semibold underline-offset-4 hover:underline [word-break:keep-all]">
                 {bi("전체 회차 상세 보기", "Full episode list")}
               </RouterLink>
             </div>
@@ -496,7 +516,7 @@ function ReaderShell({
                     state={originState}
                     aria-current={isCurrent ? "page" : undefined}
                     data-active={isCurrent ? "true" : "false"}
-                    className="reader-chip inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-semibold"
+                    className="reader-chip inline-flex min-h-12 min-w-12 shrink-0 items-center justify-center rounded-full border px-3 text-xs font-semibold tabular-nums [word-break:keep-all]"
                   >
                     {formatI18nTemplate(bi("{v0}화", "Ep.{v0}"), { v0: String(epNum) })}
                   </RouterLink>
@@ -574,7 +594,7 @@ function ReaderMessageShell({
         {detailPath && (
           <Link
             href={detailPath}
-            className="reader-outline-btn mt-5 inline-flex min-h-12 items-center rounded-full border px-5 text-sm font-semibold"
+            className="reader-outline-btn mt-5 inline-flex min-h-12 items-center rounded-full border px-5 text-sm font-semibold [word-break:keep-all]"
           >
             {bi("작품 상세로", "Title details")}
           </Link>

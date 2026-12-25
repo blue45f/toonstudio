@@ -23,9 +23,7 @@ pub const PATHTRACE_BVH_TRAVERSAL_COST: f64 = 1.2;
 struct TriPrecomp {
     bmin: Vec4f,
     bmax: Vec4f,
-    cx: f32,
-    cy: f32,
-    cz: f32,
+    c: [f32; 3],
     tri_id: u32,
 }
 
@@ -60,7 +58,7 @@ impl NodeBounds4 {
 
     #[inline(always)]
     fn add(&mut self, td: &TriPrecomp) {
-        let c = Vec4f::new(td.cx, td.cy, td.cz, 0.0);
+        let c = Vec4f::new(td.c[0], td.c[1], td.c[2], 0.0);
         self.bmin = self.bmin.pmin(td.bmin);
         self.bmax = self.bmax.pmax(td.bmax);
         self.cmin = self.cmin.pmin(c);
@@ -98,21 +96,15 @@ fn surface_area(lo: [f32; 3], hi: [f32; 3]) -> f64 {
 }
 
 /// `(c - c_min) * scale >= 0`인 비음수 입력에서 `floor`와 `as usize` 절삭은 비트 동등하다.
-#[inline(always)]
 fn bin_of(c: f64, c_min: f64, scale: f64) -> usize {
     let v = (c - c_min) * scale;
     if v <= 0.0 || v.is_nan() { 0 } else if v >= 11.0 { 11 } else { (v as usize).min(PATHTRACE_BVH_BINS - 1) }
 }
 
-#[inline(always)]
-fn tri_centroid_axis(td: &TriPrecomp, axis: usize) -> f32 {
-    match axis { 0 => td.cx, 1 => td.cy, _ => td.cz }
-}
-
 fn heapsort_tris(slice: &mut [TriPrecomp], axis: usize) {
     heapsort_by(slice, |a, b| {
-        tri_centroid_axis(a, axis)
-            .total_cmp(&tri_centroid_axis(b, axis))
+        a.c[axis]
+            .total_cmp(&b.c[axis])
             .then_with(|| a.tri_id.cmp(&b.tri_id))
     });
 }
@@ -167,7 +159,7 @@ pub fn build_pathtrace_sah_bvh(
         let td = TriPrecomp {
             bmin: Vec4f::new(bx0, by0, bz0, 0.0),
             bmax: Vec4f::new(bx1, by1, bz1, 0.0),
-            cx, cy, cz,
+            c: [cx, cy, cz],
             tri_id: t as u32,
         };
         root_bounds.add(&td);
@@ -231,52 +223,27 @@ pub fn build_pathtrace_sah_bvh(
         let scale_y = if act_y { (PATHTRACE_BVH_BINS as f64) / ext_y } else { 0.0 };
         let scale_z = if act_z { (PATHTRACE_BVH_BINS as f64) / ext_z } else { 0.0 };
 
-        if act_x || act_y || act_z {
-            if act_x { bin_box[0] = [empty_bin; PATHTRACE_BVH_BINS]; bin_cnt[0] = [0; PATHTRACE_BVH_BINS]; }
-            if act_y { bin_box[1] = [empty_bin; PATHTRACE_BVH_BINS]; bin_cnt[1] = [0; PATHTRACE_BVH_BINS]; }
-            if act_z { bin_box[2] = [empty_bin; PATHTRACE_BVH_BINS]; bin_cnt[2] = [0; PATHTRACE_BVH_BINS]; }
+        let active = [act_x, act_y, act_z];
+        let scales = [scale_x, scale_y, scale_z];
 
-            if act_x && act_y && act_z {
-                for td in &tri_data[start..end] {
-                    let bx = bin_of(f64::from(td.cx), cx0, scale_x);
-                    let by = bin_of(f64::from(td.cy), cy0, scale_y);
-                    let bz = bin_of(f64::from(td.cz), cz0, scale_z);
-                    let (bmin, bmax) = (td.bmin, td.bmax);
-                    bin_cnt[0][bx] += 1;
-                    bin_box[0][bx].bmin = bin_box[0][bx].bmin.pmin(bmin);
-                    bin_box[0][bx].bmax = bin_box[0][bx].bmax.pmax(bmax);
-                    bin_cnt[1][by] += 1;
-                    bin_box[1][by].bmin = bin_box[1][by].bmin.pmin(bmin);
-                    bin_box[1][by].bmax = bin_box[1][by].bmax.pmax(bmax);
-                    bin_cnt[2][bz] += 1;
-                    bin_box[2][bz].bmin = bin_box[2][bz].bmin.pmin(bmin);
-                    bin_box[2][bz].bmax = bin_box[2][bz].bmax.pmax(bmax);
+        if act_x || act_y || act_z {
+            for axis in 0..3 {
+                if active[axis] {
+                    bin_box[axis] = [empty_bin; PATHTRACE_BVH_BINS];
+                    bin_cnt[axis] = [0; PATHTRACE_BVH_BINS];
                 }
-            } else {
-                for td in &tri_data[start..end] {
-                    let (bmin, bmax) = (td.bmin, td.bmax);
-                    if act_x {
-                        let bi = bin_of(f64::from(td.cx), cx0, scale_x);
-                        bin_cnt[0][bi] += 1;
-                        bin_box[0][bi].bmin = bin_box[0][bi].bmin.pmin(bmin);
-                        bin_box[0][bi].bmax = bin_box[0][bi].bmax.pmax(bmax);
-                    }
-                    if act_y {
-                        let bi = bin_of(f64::from(td.cy), cy0, scale_y);
-                        bin_cnt[1][bi] += 1;
-                        bin_box[1][bi].bmin = bin_box[1][bi].bmin.pmin(bmin);
-                        bin_box[1][bi].bmax = bin_box[1][bi].bmax.pmax(bmax);
-                    }
-                    if act_z {
-                        let bi = bin_of(f64::from(td.cz), cz0, scale_z);
-                        bin_cnt[2][bi] += 1;
-                        bin_box[2][bi].bmin = bin_box[2][bi].bmin.pmin(bmin);
-                        bin_box[2][bi].bmax = bin_box[2][bi].bmax.pmax(bmax);
-                    }
+            }
+            for td in &tri_data[start..end] {
+                let (bmin, bmax) = (td.bmin, td.bmax);
+                for axis in 0..3 {
+                    if !active[axis] { continue; }
+                    let bi = bin_of(f64::from(td.c[axis]), c_mins[axis], scales[axis]);
+                    bin_cnt[axis][bi] += 1;
+                    bin_box[axis][bi].bmin = bin_box[axis][bi].bmin.pmin(bmin);
+                    bin_box[axis][bi].bmax = bin_box[axis][bi].bmax.pmax(bmax);
                 }
             }
 
-            let active = [act_x, act_y, act_z];
             for axis in 0..3 {
                 if !active[axis] { continue; }
                 let (boxes, cnts) = (&bin_box[axis], &bin_cnt[axis]);
@@ -325,14 +292,14 @@ pub fn build_pathtrace_sah_bvh(
         if best_axis >= 0 {
             let ax = best_axis as usize;
             let cm = c_mins[ax];
-            let scale = [scale_x, scale_y, scale_z][ax];
+            let scale = scales[ax];
             let mut lb = NodeBounds4::empty();
             let mut rb = NodeBounds4::empty();
             let slice = &mut tri_data[start..end];
             let (mut i, mut j) = (0usize, slice.len() - 1);
             while i <= j {
                 let td = slice[i];
-                if bin_of(f64::from(tri_centroid_axis(&td, ax)), cm, scale) <= best_bin {
+                if bin_of(f64::from(td.c[ax]), cm, scale) <= best_bin {
                     lb.add(&td);
                     i += 1;
                 } else {

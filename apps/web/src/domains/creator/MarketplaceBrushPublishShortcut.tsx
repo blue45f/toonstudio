@@ -4,10 +4,16 @@ import { useState, type ReactElement } from "react";
 import { findStoredBrushSnapshotForMarketplace } from "./assets/marketplace-brush-publish-snapshot";
 
 import {
+  CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY,
   createCreatorMarketplaceDraftFromBrushStudio,
+  loadCreatorMarketplaceAuthoringDraft,
+  normalizeCreatorMarketplaceAuthoringDraft,
   saveCreatorMarketplaceAuthoringDraft,
+  serializeCreatorMarketplaceAuthoringDraft,
   stageCreatorMarketplaceAuthoringHandoff,
+  type CreatorMarketplaceAuthoringDraft,
 } from "@/shared/lib/creator-marketplace-authoring-workshop";
+import { sanitizeReturnTo } from "@/shared/navigation/return-context";
 
 export const MARKETPLACE_BRUSH_SNAPSHOT_REQUEST_EVENT =
   "toonspectrum:brush-studio-market-snapshot-request";
@@ -16,6 +22,112 @@ export const MARKETPLACE_BRUSH_SNAPSHOT_RESPONSE_EVENT =
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function readSourceEngineNodes(
+  existing: CreatorMarketplaceAuthoringDraft,
+  fresh: CreatorMarketplaceAuthoringDraft,
+  sourceSnapshot: unknown,
+): {
+  readonly engineNodes: CreatorMarketplaceAuthoringDraft["brush"]["engineNodes"];
+  readonly originalEnginePrograms: CreatorMarketplaceAuthoringDraft["brush"]["originalEnginePrograms"];
+} {
+  if (fresh.brush.originalEnginePrograms.length > 0) {
+    return {
+      engineNodes: fresh.brush.engineNodes,
+      originalEnginePrograms: fresh.brush.originalEnginePrograms,
+    };
+  }
+  if (
+    isRecord(sourceSnapshot)
+    && Array.isArray(sourceSnapshot.engineNodes)
+    && sourceSnapshot.engineNodes.length > 0
+  ) {
+    const normalized = normalizeCreatorMarketplaceAuthoringDraft({
+      ...existing,
+      brush: {
+        ...existing.brush,
+        engineNodes: sourceSnapshot.engineNodes,
+      },
+    });
+    if (normalized.brush.engineNodes.length > 0) {
+      return {
+        engineNodes: normalized.brush.engineNodes,
+        originalEnginePrograms: existing.brush.originalEnginePrograms,
+      };
+    }
+  }
+  return {
+    engineNodes: existing.brush.engineNodes.length > 0
+      ? existing.brush.engineNodes
+      : fresh.brush.engineNodes,
+    originalEnginePrograms: existing.brush.originalEnginePrograms,
+  };
+}
+
+function mergeBrushSnapshotIntoExistingDraft(
+  existing: CreatorMarketplaceAuthoringDraft,
+  fresh: CreatorMarketplaceAuthoringDraft,
+  sourceSnapshot: unknown,
+): CreatorMarketplaceAuthoringDraft {
+  const { engineNodes, originalEnginePrograms } = readSourceEngineNodes(
+    existing,
+    fresh,
+    sourceSnapshot,
+  );
+  const deterministicSeed =
+    typeof existing.brush.deterministicSeed === "number"
+    && Number.isFinite(existing.brush.deterministicSeed)
+      ? existing.brush.deterministicSeed
+      : fresh.brush.deterministicSeed;
+  return {
+    ...existing,
+    updatedAt: fresh.updatedAt,
+    kind: "brush",
+    title: existing.title.trim() ? existing.title : fresh.title,
+    description: existing.description.trim() ? existing.description : fresh.description,
+    tags: existing.tags.length > 0 ? existing.tags : fresh.tags,
+    source: {
+      ...existing.source,
+      mode: existing.source.mode === "marketplace-update" ? "marketplace-update" : "brush-studio",
+      name: fresh.source.name || existing.source.name,
+      studioSnapshot: sourceSnapshot,
+    },
+    brush: {
+      ...existing.brush,
+      engineNodes,
+      originalEnginePrograms,
+      originalSnapshot: sourceSnapshot,
+      deterministicSeed,
+    },
+  };
+}
+
+function buildPublishReturnHref(resumeToken: string): string {
+  const currentParams = new URLSearchParams(window.location.search);
+  const incomingReturnTo = sanitizeReturnTo(currentParams.get("returnTo"));
+  if (incomingReturnTo) {
+    const target = new URL(incomingReturnTo, "https://toonstudio.local");
+    if (target.pathname === "/market/publish") {
+      target.searchParams.delete("returnTo");
+      target.searchParams.set("source", "brush-studio");
+      target.searchParams.set("resume", resumeToken);
+      return `${target.pathname}${target.search}`;
+    }
+  }
+  const cleanSelfParams = new URLSearchParams(window.location.search);
+  cleanSelfParams.delete("returnTo");
+  const selfSearch = cleanSelfParams.toString();
+  const cleanSelfPath = `${window.location.pathname}${selfSearch ? `?${selfSearch}` : ""}`;
+  const safeSelfReturn = sanitizeReturnTo(cleanSelfPath);
+  const target = new URL("/market/publish", "https://toonstudio.local");
+  target.searchParams.set("section", "workshop");
+  target.searchParams.set("source", "brush-studio");
+  target.searchParams.set("resume", resumeToken);
+  if (safeSelfReturn) {
+    target.searchParams.set("returnTo", safeSelfReturn);
+  }
+  return `${target.pathname}${target.search}`;
 }
 
 function findStoredBrushSnapshot(): unknown {
@@ -78,16 +190,31 @@ export function MarketplaceBrushPublishShortcut({
       const live = snapshotProvider ? await snapshotProvider() : await requestLiveSnapshot();
       const source = live ?? snapshot ?? findStoredBrushSnapshot() ?? {
         name: "Brush Studio brush",
-        enginePrograms: [],
       };
-      const draft = createCreatorMarketplaceDraftFromBrushStudio(source);
-      saveCreatorMarketplaceAuthoringDraft(draft);
-      stageCreatorMarketplaceAuthoringHandoff(draft);
-      const target = new URL("/market/publish", window.location.origin);
-      target.searchParams.set("source", "brush-studio");
-      target.searchParams.set("resume", draft.resumeToken);
-      target.searchParams.set("returnTo", `${window.location.pathname}${window.location.search}`);
-      window.location.assign(`${target.pathname}${target.search}`);
+      const freshDraft = createCreatorMarketplaceDraftFromBrushStudio(source);
+      const marketAuthoring = new URLSearchParams(window.location.search)
+        .get("marketAuthoring")
+        ?.trim() ?? "";
+      const existingDraft = loadCreatorMarketplaceAuthoringDraft();
+      const shouldMergeIntoExisting = Boolean(
+        marketAuthoring
+        && existingDraft
+        && existingDraft.kind === "brush"
+        && (existingDraft.resumeToken === marketAuthoring || existingDraft.id === marketAuthoring),
+      );
+      const draft = shouldMergeIntoExisting && existingDraft
+        ? mergeBrushSnapshotIntoExistingDraft(existingDraft, freshDraft, source)
+        : freshDraft;
+      if (shouldMergeIntoExisting || !existingDraft) {
+        saveCreatorMarketplaceAuthoringDraft(draft);
+        stageCreatorMarketplaceAuthoringHandoff(draft);
+      } else {
+        window.sessionStorage.setItem(
+          CREATOR_MARKETPLACE_AUTHORING_HANDOFF_KEY,
+          serializeCreatorMarketplaceAuthoringDraft(draft),
+        );
+      }
+      window.location.assign(buildPublishReturnHref(draft.resumeToken));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : r3c07StatusText("studio.panelStatus.r3c07.marketplaceBrushShortcut.draftFailed", "마켓 게시 초안을 만들지 못했어요."));
       setBusy(false);

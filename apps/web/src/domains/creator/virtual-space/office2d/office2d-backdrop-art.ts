@@ -10,7 +10,9 @@ import {
   type Illustrated2dWorkstationPlacement,
 } from "../studio-virtual-space-illustrated-2d-runtime";
 import {
+  isStudioSpaceThemeKey,
   STUDIO_CURATED_SPACE_THEME_KEYS,
+  studioSpaceTheme,
   type StudioSpaceThemeKey,
 } from "../studio-virtual-space-theme";
 import { studioSpaceThemeArtworkUrl } from "../studio-virtual-space-theme-artwork";
@@ -21,7 +23,7 @@ import { CAMPUS_MURAL_SLOTS, CAMPUS_SPACE_ART_V16_SLOTS, paintCampusFloorMedalli
 import { office2dRoundRect, type Office2dCanvas2D } from "./office2d-procedural-art";
 import type { Office2dDrawable } from "./office2d-renderer";
 import type { Office2dScene, Office2dSceneObject, Office2dWall } from "./office2d-scene";
-import { office2dThemeRoomAccent } from "./office2d-theme-tint";
+import { office2dThemeRoomAccent, office2dThemeSignPalette } from "./office2d-theme-tint";
 
 const HQ_ROOM_BY_ID: ReadonlyMap<string, ToonHqRoom> = new Map(
   TOON_HQ_ROOMS.map((room) => [room.id, room] as const),
@@ -182,8 +184,6 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
   },
 });
 
-
-
 /** 벽화와 방 연출을 그리는 본사·캠퍼스 원화와 핵심 테마 파노라마를 지연 적재한다. */
 export function office2dBackdropAssetUrls(kind: Office2dScene["kind"]): readonly string[] {
   const urls = new Set<string>();
@@ -194,7 +194,7 @@ export function office2dBackdropAssetUrls(kind: Office2dScene["kind"]): readonly
     for (const url of Object.values(CAMPUS_SPACE_ART_V16_SLOTS)) urls.add(url);
     return [...urls];
   }
-  if (kind !== "toon-hq") return [];
+  if (kind !== "toon-hq") return [...urls];
   for (const spec of Object.values(OFFICE2D_ROOM_ART_SPECS)) {
     urls.add(spec.backdropUrl);
     if (spec.propUrl) urls.add(spec.propUrl);
@@ -270,60 +270,123 @@ export function paintOffice2dRoomFloorBackdrops(
     ctx.globalAlpha = 0.28;
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(insetX + 4, insetY + 4 + arm);
-    ctx.lineTo(insetX + 4, insetY + 4);
-    ctx.lineTo(insetX + 4 + arm, insetY + 4);
-    ctx.moveTo(insetX + insetW - 4 - arm, insetY + 4);
-    ctx.lineTo(insetX + insetW - 4, insetY + 4);
-    ctx.lineTo(insetX + insetW - 4, insetY + 4 + arm);
-    ctx.moveTo(insetX + 4, insetY + insetH - 4 - arm);
-    ctx.lineTo(insetX + 4, insetY + insetH - 4);
-    ctx.lineTo(insetX + 4 + arm, insetY + insetH - 4);
-    ctx.moveTo(insetX + insetW - 4 - arm, insetY + insetH - 4);
-    ctx.lineTo(insetX + insetW - 4, insetY + insetH - 4);
-    ctx.lineTo(insetX + insetW - 4, insetY + insetH - 4 - arm);
+    for (const [cx, cy, dx, dy] of [
+      [insetX + 4, insetY + 4, arm, arm],
+      [insetX + insetW - 4, insetY + 4, -arm, arm],
+      [insetX + 4, insetY + insetH - 4, arm, -arm],
+      [insetX + insetW - 4, insetY + insetH - 4, -arm, -arm],
+    ] as const) {
+      ctx.moveTo(cx, cy + dy);
+      ctx.lineTo(cx, cy);
+      ctx.lineTo(cx + dx, cy);
+    }
     ctx.stroke();
     ctx.restore();
   }
 }
 
-const THEME_WINDOW_MURAL_ROOMS = new Set(["hq-lobby", "hq-lounge", "hq-ink-bay", "hq-meeting-room", "skyport", "creator-plaza"]);
+const THEME_WINDOW_MURAL_ROOMS = new Set([
+  ...Object.keys(OFFICE2D_ROOM_ART_SPECS),
+  ...Object.keys(CAMPUS_MURAL_SLOTS),
+]);
 
-/**
- * 북쪽 벽에 고해상도 스튜디오 콘셉트 아트 윈도우(액자형 파노라마 뮤럴)를 그린다.
- */
+const NIGHT_SKY_TARGET: readonly [number, number, number] = [12, 19, 40];
+
+function attenuateSkyHex(color: string, daylight: number): string {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/iu.exec(color);
+  if (!match) return color;
+  const factor = Math.max(0.18, Math.min(1, Number.isFinite(daylight) ? daylight : 1));
+  const channels = [
+    Number.parseInt(match[1] ?? "0", 16),
+    Number.parseInt(match[2] ?? "0", 16),
+    Number.parseInt(match[3] ?? "0", 16),
+  ].map((channel, index) => Math.round((NIGHT_SKY_TARGET[index] ?? 16) + (channel - (NIGHT_SKY_TARGET[index] ?? 16)) * factor));
+  return `#${channels.map((channel) => Math.max(0, Math.min(255, channel)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** 뮤럴 이미지가 아직 로드되지 않았거나 없을 때 북쪽 창문 내부에 칠할 테마별 하늘 그라데이션 색상을 계산한다. */
+export function office2dWindowSkyGradientColors(spaceTheme?: StudioSpaceThemeKey | null, daylight = 1): readonly [string, string, string] {
+  const resolvedTheme = spaceTheme && isStudioSpaceThemeKey(spaceTheme) ? spaceTheme : "modern-office";
+  const [top, middle, bottom] = studioSpaceTheme(resolvedTheme).backgroundGradient;
+  return [attenuateSkyHex(top, daylight), attenuateSkyHex(middle, daylight), attenuateSkyHex(bottom, daylight)];
+}
+
+function resolveNorthWallMuralSlot(wall: Office2dWall): { readonly x: number; readonly width: number } | null {
+  const leftEdge = wall.x + 14;
+  const rightEdge = wall.x + wall.width - 14;
+  const maxW = Math.min(136, wall.width * 0.26);
+  const blocked: [number, number][] = wall.decor.map((d) => [d.x - d.width / 2 - 8, d.x + d.width / 2 + 8]);
+  if (wall.signX !== undefined) blocked.push([wall.signX - 62, wall.signX + 62]);
+  blocked.sort((a, b) => a[0] - b[0]);
+  let cursor = leftEdge;
+  let best: { x: number; width: number } | null = null;
+  const consider = (start: number, end: number) => {
+    const span = end - start;
+    if (span < 56) return;
+    const width = Math.min(maxW, span);
+    const x = start + (span - width) / 2;
+    if (!best || width > best.width || (width === best.width && x > best.x)) best = { x, width };
+  };
+  for (const [bStart, bEnd] of blocked) {
+    if (bStart > cursor) consider(cursor, Math.min(bStart, rightEdge));
+    if (bEnd > cursor) cursor = bEnd;
+  }
+  if (rightEdge > cursor) consider(cursor, rightEdge);
+  return best;
+}
+
+/** 북쪽 벽에 고해상도 스튜디오 콘셉트 아트 윈도우(액자형 파노라마 뮤럴)를 그린다. */
 export function paintOffice2dNorthWallArtMural(
-  ctx: Office2dCanvas2D,
-  wall: Office2dWall,
-  getImage: (url: string) => Office2dDrawable | null,
-  time: number,
-  reducedMotion: boolean,
-  spaceTheme?: StudioSpaceThemeKey | null,
+  ctx: Office2dCanvas2D, wall: Office2dWall, getImage: (url: string) => Office2dDrawable | null,
+  time: number, reducedMotion: boolean, spaceTheme?: StudioSpaceThemeKey | null, daylight = 1,
 ): void {
   const campusSpec = CAMPUS_MURAL_SLOTS[wall.roomId];
   const spec = OFFICE2D_ROOM_ART_SPECS[wall.roomId] ?? (campusSpec ? { backdropUrl: campusSpec.url, accent: campusSpec.accent } : undefined);
   if (!spec || wall.width < 220) return;
-  const themedUrl =
-    spaceTheme && spaceTheme !== "modern-office" && THEME_WINDOW_MURAL_ROOMS.has(wall.roomId)
-      ? studioSpaceThemeArtworkUrl(spaceTheme)
-      : null;
-  const img = (themedUrl ? getImage(themedUrl) : null) ?? getImage(spec.backdropUrl);
-  if (!img) return;
-  const muralW = Math.min(136, wall.width * 0.26);
+  const slot = resolveNorthWallMuralSlot(wall);
+  if (!slot) return;
+  const themedUrl = spaceTheme && spaceTheme !== "modern-office" && THEME_WINDOW_MURAL_ROOMS.has(wall.roomId) ? studioSpaceThemeArtworkUrl(spaceTheme) : null;
+  const img = getImage(spec.backdropUrl) ?? (themedUrl ? getImage(themedUrl) : null);
+  const muralW = slot.width;
   const muralH = Math.min(52, wall.height - 26);
-  const mx = wall.x + wall.width - muralW - 22;
+  const mx = slot.x;
   const my = wall.y + 14;
-  if (wall.signX !== undefined && Math.abs(mx + muralW / 2 - wall.signX) < muralW * 0.85) return;
-
   const accent = office2dThemeRoomAccent(spaceTheme, spec.accent);
+  const [skyTop, skyMiddle, skyBottom] = office2dWindowSkyGradientColors(spaceTheme, daylight);
   ctx.save();
   ctx.fillStyle = "#181512";
   office2dRoundRect(ctx, mx - 3, my - 3, muralW + 6, muralH + 6, 8);
   ctx.fill();
   office2dRoundRect(ctx, mx, my, muralW, muralH, 6);
   ctx.clip();
-  ctx.globalAlpha = 0.92;
-  ctx.drawImage(img, mx, my, muralW, muralH);
+  const skyGrad = ctx.createLinearGradient(0, my, 0, my + muralH);
+  skyGrad.addColorStop(0, skyTop);
+  skyGrad.addColorStop(0.55, skyMiddle);
+  skyGrad.addColorStop(1, skyBottom);
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(mx, my, muralW, muralH);
+  if (img) {
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(img, mx, my, muralW, muralH);
+    if (spaceTheme && spaceTheme !== "modern-office") {
+      ctx.fillStyle = skyMiddle;
+      ctx.globalAlpha = 0.24;
+      ctx.fillRect(mx, my, muralW, muralH);
+    }
+    const clampedDay = Number.isFinite(daylight) ? Math.max(0, Math.min(1, daylight)) : 1;
+    if (clampedDay < 0.92) {
+      ctx.fillStyle = "#0c1328";
+      ctx.globalAlpha = Math.min(0.62, (1 - clampedDay) * 0.68);
+      ctx.fillRect(mx, my, muralW, muralH);
+    }
+  } else {
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(mx + muralW / 2, my);
+    ctx.lineTo(mx + muralW / 2, my + muralH);
+    ctx.stroke();
+  }
   ctx.restore();
 
   const glow = reducedMotion ? 0.42 : 0.36 + Math.sin(time * 1.8 + wall.x * 0.01) * 0.1;
@@ -341,15 +404,14 @@ export function paintOffice2dNorthWallArtMural(
  * (바닥 한가운데 네온 링·타로 원·이퀄라이저·코너 홀로그램 스탬프 등 장식 슬롭을 배제하고 작업실 가독성을 유지한다.)
  */
 export function paintOffice2dRoomAmbientEffects(
-  ctx: Office2dCanvas2D,
-  scene: Office2dScene,
+  ctx: Office2dCanvas2D, scene: Office2dScene,
   visible: { readonly minX: number; readonly minY: number; readonly maxX: number; readonly maxY: number },
-  _time: number,
-  _reducedMotion: boolean,
-  _getImage: (url: string) => Office2dDrawable | null,
-  spaceTheme?: StudioSpaceThemeKey | null,
+  _time: number, _reducedMotion: boolean, _getImage: (url: string) => Office2dDrawable | null,
+  spaceTheme?: StudioSpaceThemeKey | null, daylight = 1,
 ): void {
   if (scene.kind !== "toon-hq") return;
+  const clampedDaylight = Number.isFinite(daylight) ? Math.max(0, Math.min(1, daylight)) : 1;
+  const isNight = clampedDaylight < 0.35;
   for (const room of TOON_HQ_ROOMS) {
     if (room.x > visible.maxX || room.x + room.width < visible.minX || room.y > visible.maxY || room.y + room.height < visible.minY) {
       continue;
@@ -360,8 +422,13 @@ export function paintOffice2dRoomAmbientEffects(
     const accent = office2dThemeRoomAccent(spaceTheme, spec.accent);
     ctx.save();
     const beamGrad = ctx.createLinearGradient(room.x + 28, room.y + 72, room.x + 124, room.y + 212);
-    beamGrad.addColorStop(0, `${accent}18`);
-    beamGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    if (isNight) {
+      beamGrad.addColorStop(0, "rgba(148, 184, 240, 0.12)");
+      beamGrad.addColorStop(1, "rgba(148, 184, 240, 0)");
+    } else {
+      beamGrad.addColorStop(0, `${accent}18`);
+      beamGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    }
     ctx.fillStyle = beamGrad;
     ctx.beginPath();
     ctx.moveTo(room.x + 24, room.y + 74);
@@ -620,6 +687,7 @@ export function paintOffice2dDoorwayAndSeatPreview(
   time: number,
   language: "ko" | "en",
   claimedSeatId: string | null = null,
+  spaceTheme?: StudioSpaceThemeKey | null,
 ): void {
   if (!self) return;
   ctx.save();
@@ -627,55 +695,64 @@ export function paintOffice2dDoorwayAndSeatPreview(
   if (claimedSeatId) {
     const claimedSeat = scene.seats.find((s) => s.id === claimedSeatId);
     if (claimedSeat) {
+      const signPalette = office2dThemeSignPalette(spaceTheme);
       const pulse = 0.55 + Math.sin(time * 3.2) * 0.25;
-      ctx.strokeStyle = `rgba(192, 132, 252, ${pulse})`;
+      ctx.save();
+      ctx.globalAlpha = pulse;
+      ctx.strokeStyle = signPalette.border;
       ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.ellipse(claimedSeat.anchor.x, claimedSeat.anchor.y + 4, 21, 10, 0, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
 
       const tag = language === "en" ? "★ MY DESK" : "★ 내 지정석";
       ctx.font = "800 9.5px Pretendard, 'Noto Sans KR', sans-serif";
       const tw = ctx.measureText(tag).width + 12;
-      ctx.fillStyle = "rgba(88, 28, 135, 0.9)";
+      ctx.fillStyle = signPalette.bg;
       office2dRoundRect(ctx, claimedSeat.anchor.x - tw / 2, claimedSeat.anchor.y - 26, tw, 15, 7);
       ctx.fill();
-      ctx.fillStyle = "#f5d0fe";
+      ctx.strokeStyle = signPalette.border;
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
+      ctx.fillStyle = signPalette.text;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(tag, claimedSeat.anchor.x, claimedSeat.anchor.y - 18.5);
     }
   }
-  // 1) 비공개/정숙 방 출입구 근접 시 노크·개방 음향 파동 링 표시
-  for (const room of TOON_HQ_ROOMS) {
-    if (room.privacy === "public") continue;
-    for (const side of ["north", "south"] as const) {
-      const doorX = room.doors[side];
-      if (doorX === undefined) continue;
-      const doorY = side === "north" ? room.y : room.y + room.height;
-      const dist = Math.hypot(self.x - doorX, self.y - doorY);
-      if (dist > 110) continue;
-      const wave = (time * 1.4) % 1;
-      const accent = room.privacy === "private" ? "245, 158, 11" : "52, 211, 153";
-      ctx.strokeStyle = `rgba(${accent}, ${(1 - wave) * 0.65})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(doorX, doorY, 18 + wave * 28, 8 + wave * 12, 0, 0, Math.PI * 2);
-      ctx.stroke();
+  // 1) 비공개/정숙 방 출입구 근접 시 노크·개방 음향 파동 링 표시 (본사 전용)
+  if (scene.kind === "toon-hq") {
+    for (const room of TOON_HQ_ROOMS) {
+      if (room.privacy === "public") continue;
+      for (const side of ["north", "south"] as const) {
+        const doorX = room.doors[side];
+        if (doorX === undefined) continue;
+        const doorY = side === "north" ? room.y : room.y + room.height;
+        const dist = Math.hypot(self.x - doorX, self.y - doorY);
+        if (dist > 110) continue;
+        const wave = (time * 1.4) % 1;
+        const accent = room.privacy === "private" ? "245, 158, 11" : "52, 211, 153";
+        ctx.strokeStyle = `rgba(${accent}, ${(1 - wave) * 0.65})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(doorX, doorY, 18 + wave * 28, 8 + wave * 12, 0, 0, Math.PI * 2);
+        ctx.stroke();
 
-      const pillText =
-        room.privacy === "private"
-          ? language === "en" ? "🔔 Knock / Enter Room" : "🔔 노크 · 회의실 입장"
-          : language === "en" ? "🔇 Quiet Zone · Auto Mute" : "🔇 정숙 구역 · 자동 음소거";
-      ctx.font = "700 10px Pretendard, 'Noto Sans KR', sans-serif";
-      const tw = ctx.measureText(pillText).width + 14;
-      ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
-      office2dRoundRect(ctx, doorX - tw / 2, doorY - 26, tw, 18, 9);
-      ctx.fill();
-      ctx.fillStyle = "#f8fafc";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(pillText, doorX, doorY - 17);
+        const pillText =
+          room.privacy === "private"
+            ? language === "en" ? "🔔 Knock / Enter Room" : "🔔 노크 · 회의실 입장"
+            : language === "en" ? "🔇 Quiet Zone · Auto Mute" : "🔇 정숙 구역 · 자동 음소거";
+        ctx.font = "700 10px Pretendard, 'Noto Sans KR', sans-serif";
+        const tw = ctx.measureText(pillText).width + 14;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+        office2dRoundRect(ctx, doorX - tw / 2, doorY - 26, tw, 18, 9);
+        ctx.fill();
+        ctx.fillStyle = "#f8fafc";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(pillText, doorX, doorY - 17);
+      }
     }
   }
 

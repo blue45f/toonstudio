@@ -11,4 +11,4 @@ export const HUB_CHIP_STATIC = "inline-flex min-h-8 max-w-full items-center roun
 
 export const HUB_PRIMARY_BUTTON = "fx-press inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-accent bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
-export const HUB_SKELETON = "animate-pulse rounded bg-raised motion-reduce:animate-none";
+export const HUB_SKELETON = "animate-breathe-soft rounded bg-raised motion-reduce:animate-none";

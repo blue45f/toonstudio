@@ -114,8 +114,8 @@ describe("MarketNavHeader", () => {
         </Routes>
       </MemoryRouter>,
     );
-    fireEvent.click(screen.getByRole("button", { name: `${record.name} 비교 목록에 추가` }));
-    expect(screen.getByRole("button", { name: `${record.name} 비교 목록에서 제거` })
+    fireEvent.click(screen.getByRole("button", { name: `비교하기 · ${record.name} 비교 목록에 추가` }));
+    expect(screen.getByRole("button", { name: `비교 중 · ${record.name} 비교 목록에서 제거` })
       .getAttribute("aria-pressed")).toBe("true");
     const { items } = openMarketSwitch();
     const compare = items.find((item) => item.textContent === "비교 1");

@@ -9,6 +9,8 @@
  * 레이어(`StudioBg3dLtRasterLayer`)와 동일한 규약이라 두 파이프라인 사이에 변환이 없다.
  */
 
+import { tryWasmVrmApplyTexturePaintOps } from "../wasm64/scene3d-accelerator/scene3d-wasm64-vrm-paint-hlr-ops";
+
 import {
   isStudioVrmTextureSize,
   type StudioVrmTextureRect,
@@ -413,6 +415,16 @@ export function applyStudioVrmTexturePaintOp(
   options: StudioVrmTexturePaintApplyOptions = {},
 ): number {
   if (!isStudioVrmTextureBuffer(target, size)) return 0;
+  const wrapU = axisWrap(options, "u");
+  const wrapV = axisWrap(options, "v");
+  const originalPixels =
+    op.blend === "erase"
+      ? safeOriginalPixels(target, size, options.originalPixels)
+      : null;
+  const wasmTouched = tryWasmVrmApplyTexturePaintOps(
+    target, size.width, size.height, [op], wrapU, wrapV, originalPixels,
+  );
+  if (wasmTouched !== null) return wasmTouched;
   const bounds = paintOpBounds(op);
   if (!bounds) return 0;
   const opacity = clamp01(op.opacity);
@@ -420,12 +432,6 @@ export function applyStudioVrmTexturePaintOp(
   const color = parseStudioVrmTextureColor(op.color);
   if (!color && op.blend !== "erase") return 0;
 
-  const wrapU = axisWrap(options, "u");
-  const wrapV = axisWrap(options, "v");
-  const originalPixels =
-    op.blend === "erase"
-      ? safeOriginalPixels(target, size, options.originalPixels)
-      : null;
   const sourceRed = (color?.r ?? 0) / 255;
   const sourceGreen = (color?.g ?? 0) / 255;
   const sourceBlue = (color?.b ?? 0) / 255;
@@ -500,6 +506,15 @@ export function applyStudioVrmTexturePaintOps(
   ops: readonly StudioVrmTexturePaintOp[],
   options: StudioVrmTexturePaintApplyOptions = {},
 ): number {
+  if (!isStudioVrmTextureBuffer(target, size)) return 0;
+  if (ops.length === 0) return 0;
+  const wrapU = axisWrap(options, "u");
+  const wrapV = axisWrap(options, "v");
+  const originalPixels = safeOriginalPixels(target, size, options.originalPixels);
+  const wasmTouched = tryWasmVrmApplyTexturePaintOps(
+    target, size.width, size.height, ops, wrapU, wrapV, originalPixels,
+  );
+  if (wasmTouched !== null) return wasmTouched;
   let touched = 0;
   for (const op of ops) {
     touched += applyStudioVrmTexturePaintOp(target, size, op, options);

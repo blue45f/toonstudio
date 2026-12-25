@@ -188,7 +188,7 @@ export interface StudioShortcutHandlerContext {
   readonly openPixelSelectionTransform: () => void;
   readonly openStudioQuickActionsAtCanvasPointer: () => void;
   readonly openSelectedLayerCrop: () => void;
-  readonly openStudioFilter: (kind: StudioFilterKind) => Promise<void>;
+  readonly openStudioFilter: (kind: StudioFilterKind) => Promise<boolean | void>;
   readonly panelSplitActive: boolean;
   readonly pasteStudioElementsFromClipboard: (
     placement: "cascade" | "in-place"

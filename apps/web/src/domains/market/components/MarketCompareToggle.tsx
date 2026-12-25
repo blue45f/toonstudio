@@ -39,7 +39,7 @@ export function MarketCompareToggle({
       type="button"
       onClick={handleClick}
       disabled={blocked}
-      aria-label={`${record.name} ${label}`}
+      aria-label={compact ? `${record.name} ${label}` : `${selected ? "비교 중" : "비교하기"} · ${record.name} ${label}`}
       aria-pressed={selected}
       title={label}
       className={
@@ -53,7 +53,7 @@ export function MarketCompareToggle({
               variant: "outline",
               size: "sm",
               className: cn(
-                "gap-1.5 rounded-[8px]",
+                "min-h-11 gap-1.5 rounded-[8px]",
                 selected && "border-accent/45 bg-accent/10 text-accent",
                 className,
               ),

@@ -250,7 +250,7 @@ export function SupporterCheckoutPanel() {
             {error}
           </p>
         ) : (
-          <div role="status" className="mt-4 h-11 w-full max-w-xs animate-pulse rounded-xl bg-raised motion-reduce:animate-none">
+          <div role="status" className="skeleton mt-4 h-11 w-full max-w-xs rounded-xl">
             <span className="sr-only">{t("supportUs.checkout.loading")}</span>
           </div>
         )

@@ -60,6 +60,7 @@ const SLEEP_ANGULAR_SPEED = 0.08;
 const SLEEP_DELAY_SECONDS = 0.6;
 const WAKE_SPEED = 6;
 const HOME_IDLE_SECONDS = 3.0;
+const HOME_STUCK_RECOVERY_SECONDS = 2.5;
 const HOME_SPRING_STIFFNESS = 14.0;
 const HOME_SPRING_DAMPING = 7.2;
 const HOME_MAX_RETURN_SPEED = 110;
@@ -116,6 +117,7 @@ export class Office2dPhysicsWorld {
   private readonly movingBodies = new Set<Office2dBody>();
   private readonly sensors = new Set<Office2dBody>();
   private readonly joints = new Map<string, Office2dSpringJoint>();
+  private readonly returnHomeProgress = new Map<string, { bestDist: number; stallSeconds: number }>();
   private surfaceRegions: readonly Office2dSurfaceRegion[] = [];
   private readonly staticHash: Office2dSpatialHash;
   private readonly movingHash: Office2dSpatialHash;
@@ -183,6 +185,7 @@ export class Office2dPhysicsWorld {
     this.bodyMap.delete(id);
     this.movingBodies.delete(body);
     this.sensors.delete(body);
+    this.returnHomeProgress.delete(id);
     const index = this.ordered.indexOf(body);
     if (index >= 0) this.ordered.splice(index, 1);
     if (body.kind === "static") this.staticDirty = true;
@@ -227,6 +230,7 @@ export class Office2dPhysicsWorld {
       body.impactSquash = Math.min(0.22, body.impactSquash + speedDelta / 900);
     }
     body.idleTime = 0;
+    this.returnHomeProgress.delete(id);
     body.wake();
   }
 
@@ -251,6 +255,7 @@ export class Office2dPhysicsWorld {
     body.vx = 0;
     body.vy = 0;
     body.angularVelocity = 0;
+    this.returnHomeProgress.delete(id);
     body.wake();
     if (body.kind === "static") this.staticDirty = true;
   }
@@ -411,6 +416,32 @@ export class Office2dPhysicsWorld {
     }
   }
 
+  private isHomeOccupied(body: Office2dBody): boolean {
+    const propRadius = body.shape.type === "circle"
+      ? body.shape.radius
+      : Math.max(body.shape.halfWidth, body.shape.halfHeight);
+    for (const other of this.movingBodies) {
+      if (
+        other === body
+        || other.sensor
+        || (other.category !== OFFICE2D_CATEGORY.actor && other.category !== OFFICE2D_CATEGORY.prop)
+        || !office2dLayersCollide(body, other)
+      ) {
+        continue;
+      }
+      const otherRadius = other.shape.type === "circle"
+        ? other.shape.radius
+        : Math.max(other.shape.halfWidth, other.shape.halfHeight);
+      const clearance = other.category === OFFICE2D_CATEGORY.actor
+        ? propRadius + Math.max(28, otherRadius + 12)
+        : propRadius + otherRadius + 4;
+      const dx = other.x - body.homeX;
+      const dy = other.y - body.homeY;
+      if (dx * dx + dy * dy <= clearance * clearance) return true;
+    }
+    return false;
+  }
+
   private subStep(h: number, remainingSteps: number, impacts: Map<string, Office2dContactEvent>, capturePrevious: boolean): void {
     this.rebuildStaticHash();
     this.applySpringJoints(h);
@@ -442,12 +473,13 @@ export class Office2dPhysicsWorld {
         if (!body.returnHome) continue;
         body.idleTime += h;
         if (body.idleTime <= HOME_IDLE_SECONDS || Math.hypot(body.homeX - body.x, body.homeY - body.y) <= 0.75) continue;
+        if (this.isHomeOccupied(body)) continue;
         body.wake();
       }
       body.idleTime += h;
 
-      // 1) 훅의 법칙(Hooke's law) 임계 감쇠 스프링 제자리 복원력: F = -k·Δx - c·v
-      if (body.returnHome && body.idleTime > HOME_IDLE_SECONDS) {
+      // 1) 훅의 법칙(Hooke's law) 임계 감쇠 스프링 제자리 복원력: F = -k·Δx - c·v (원래 자리에 사람·다른 소품이 있으면 비킬 때까지 보류)
+      if (body.returnHome && body.idleTime > HOME_IDLE_SECONDS && !this.isHomeOccupied(body)) {
         const hx = body.homeX - body.x;
         const hy = body.homeY - body.y;
         const distance = Math.hypot(hx, hy);
@@ -512,9 +544,37 @@ export class Office2dPhysicsWorld {
       if (body.kind !== "dynamic") continue;
       this.keepInsideWorld(body);
       if (body.sleeping) continue;
+      const homeDistance = body.returnHome ? Math.hypot(body.homeX - body.x, body.homeY - body.y) : 0;
+      const returningHome = body.returnHome && body.idleTime > HOME_IDLE_SECONDS && homeDistance > 0.75;
+      const homeOccupied = returningHome && this.isHomeOccupied(body);
+      if (returningHome && !homeOccupied) {
+        const progress = this.returnHomeProgress.get(body.id);
+        if (!progress) {
+          this.returnHomeProgress.set(body.id, { bestDist: homeDistance, stallSeconds: 0 });
+        } else if (homeDistance < progress.bestDist - 0.5) {
+          progress.bestDist = homeDistance;
+          progress.stallSeconds = 0;
+        } else {
+          progress.stallSeconds += h;
+          if (progress.stallSeconds >= HOME_STUCK_RECOVERY_SECONDS) {
+            this.returnHomeProgress.delete(body.id);
+            body.x = body.previousX = body.homeX;
+            body.y = body.previousY = body.homeY;
+            body.angle = body.previousAngle = 0;
+            body.vx = 0;
+            body.vy = 0;
+            body.angularVelocity = 0;
+            body.sleepTime = SLEEP_DELAY_SECONDS;
+            body.sleeping = true;
+            continue;
+          }
+        }
+      } else {
+        this.returnHomeProgress.delete(body.id);
+      }
       if (body.speed < SLEEP_SPEED && Math.abs(body.angularVelocity) < SLEEP_ANGULAR_SPEED) {
         body.sleepTime += h;
-        const homeSettled = !body.returnHome || Math.hypot(body.homeX - body.x, body.homeY - body.y) <= 0.75 || body.idleTime <= HOME_IDLE_SECONDS;
+        const homeSettled = !returningHome || homeOccupied;
         if (body.sleepTime >= SLEEP_DELAY_SECONDS && homeSettled) {
           body.sleeping = true;
           body.vx = 0;

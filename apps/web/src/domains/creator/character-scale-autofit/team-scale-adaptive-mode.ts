@@ -79,7 +79,7 @@ export const STUDIO_TEAM_SCALE_PRESETS: Readonly<Record<TeamScaleTierId, StudioT
     memberRangeLabelKo: "1명",
     minMembers: 1,
     maxMembers: 1,
-    taglineKo: "결재·배정 UI 완전 숨김 · 캔버스 90% 극대화 · AI 멀티 어시스턴트 전면 배치",
+    taglineKo: "결재·배정 UI 완전 숨김 · 캔버스 90% 확보 · AI 멀티 어시스턴트 전면 배치",
     canvasViewportTargetPct: 90,
     uiVisibility: {
       approvalWorkflow: false,

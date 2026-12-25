@@ -288,7 +288,7 @@ const LOCATION_L_TIERS = [0.3, 0.46] as const;
 
 /**
  * 주인공(첫 번째 인물)의 시그니처 색은 고정한 채, 겹치는 조연·상대역·배경 스워치를
- * OKLCH 황금각(`137.5°`) 및 명도 계층 분리로 재배치해 인물-배경 식별성을 극대화한다.
+ * OKLCH 황금각(`137.5°`) 및 명도 계층 분리로 재배치해 인물-배경 식별성을 높인다.
  */
 export function harmonizeCastColorSeparation(doc: PlotrDocumentState): {
   readonly nextDocument: PlotrDocumentState;

@@ -11,6 +11,9 @@ import {
   createStudioMarketplaceDeepLinkLifecycleState,
   executeStudioMarketplaceDeepLinkOperation,
   isStudioMarketplaceDeepLinkOperationCurrent,
+  normalizeStudioMarketplaceInstallColor,
+  readStudioMarketplaceInstallColor,
+  readStudioMarketplaceInstallEntry,
   readStudioMarketplaceReturnHref,
   releaseStudioMarketplaceDeepLinkLifecycleSoon,
   retainStudioMarketplaceDeepLinkLifecycle,
@@ -602,10 +605,20 @@ describe("Studio marketplace deep link", () => {
   it("consumes only the one-shot install query", () => {
     expect(
       consumeStudioMarketplaceInstallSearch(
-        "?installMarketResource=resource-1&assetMarket=community&room=live-1",
+        "?installMarketResource=resource-1&installMarketEntry=entry-2&installMarketColor=%2358c8d8&assetMarket=community&room=live-1",
       ),
     ).toBe("?assetMarket=community&room=live-1");
     expect(consumeStudioMarketplaceInstallSearch("?installMarketResource=resource-1")).toBe("");
+    expect(
+      consumeStudioMarketplaceInstallSearch("?installMarketResource=r1&installMarketEntry=e1&installMarketColor=%23abc"),
+    ).toBe("");
+
+    expect(readStudioMarketplaceInstallEntry("?installMarketEntry=ts-brush-2")).toBe("ts-brush-2");
+    expect(readStudioMarketplaceInstallEntry("?installMarketEntry=%20%20")).toBeUndefined();
+    expect(readStudioMarketplaceInstallColor("?installMarketColor=%2358C8D8")).toBe("#58c8d8");
+    expect(readStudioMarketplaceInstallColor("?installMarketColor=%23f0a")).toBe("#ff00aa");
+    expect(readStudioMarketplaceInstallColor("?installMarketColor=not-hex")).toBeUndefined();
+    expect(normalizeStudioMarketplaceInstallColor("#AbC")).toBe("#aabbcc");
 
     const routeState = { returnTo: "/market/resource/resource-1" };
     expect(consumeStudioMarketplaceInstallLocation({
@@ -787,5 +800,77 @@ describe("asynchronous marketplace image insertion", () => {
     expect(bootGate).toContain("autosaveCheckedDocumentKey !== autosaveKey");
     expect(bootGate).toContain("hasAutosave && !autosaveRestoreBlockedReason");
     expect(bootGate).toContain("${studioAuthUserId ?? \"guest\"}");
+  });
+
+  it("selects the requested entryId for multi-entry 2D assets and bundled packs and returns record", async () => {
+    const multiAssetRecord = {
+      id: "asset-pack-1",
+      kind: "asset",
+      name: "골목 소품 팩",
+      isOwner: false,
+      entries: [
+        { id: "entry-1", kind: "asset", name: "벤치", delivery: { mode: "builtin-ref", runtimeRef: "studio-asset:bench-id" } },
+        { id: "entry-2", kind: "asset", name: "가로등", delivery: { mode: "builtin-ref", runtimeRef: "studio-asset:lamp-id" } },
+      ],
+    } as unknown as CreatorMarketplaceResourceRecord;
+    const deps = dependencies({
+      kind: "asset",
+      load: multiAssetRecord,
+      assets: [
+        { id: "bench-id", name: "벤치" } as unknown as string,
+        { id: "lamp-id", name: "가로등" } as unknown as string,
+      ],
+    });
+    const assetResult = await applyStudioMarketplaceDeepLink("asset-pack-1", deps, {
+      entryId: "entry-2",
+    });
+    expect(assetResult.status).toBe("success");
+    expect(assetResult.record).toBe(multiAssetRecord);
+    expect(deps.insertAsset).toHaveBeenCalledWith({ id: "lamp-id", name: "가로등" });
+
+    const bundledDeps = dependencies({ kind: "template", installStatus: "bundled" });
+    const bundledResult = await applyStudioMarketplaceDeepLink("tpl-pack-1", bundledDeps, {
+      entryId: "ts-template-daily-talk",
+    });
+    expect(bundledResult.status).toBe("success");
+    expect(bundledResult.record).toBeDefined();
+    expect(bundledDeps.openBundledPackCatalog).toHaveBeenCalledWith(
+      "pack-1",
+      expect.objectContaining({ kind: "template" }),
+      "ts-template-daily-talk",
+    );
+  });
+
+  it("blocks paid unowned resources before install or insertion when entitlement fails or is absent", async () => {
+    const paidRecord = {
+      id: "paid-brush-1",
+      kind: "brush",
+      name: "프리미엄 잉크 브러시",
+      isOwner: false,
+      catalog: { priceKrw: 4900 },
+    } as unknown as CreatorMarketplaceResourceRecord;
+    const depsNoVerifier = dependencies({ kind: "brush", load: paidRecord });
+    const blockedDefault = await applyStudioMarketplaceDeepLink("paid-brush-1", depsNoVerifier);
+    expect(blockedDefault.status).toBe("error");
+    expect(blockedDefault.message).toContain("/market/resource/paid-brush-1");
+    expect(depsNoVerifier.installPack).not.toHaveBeenCalled();
+
+    const deniedDeps = {
+      ...dependencies({ kind: "brush", load: paidRecord }),
+      verifyEntitlement: vi.fn(async () => ({
+        allowed: false as const,
+        message: "유료 리소스예요. 마켓 상세에서 구매해 주세요.",
+      })),
+    };
+    const blockedByVerifier = await applyStudioMarketplaceDeepLink("paid-brush-1", deniedDeps);
+    expect(blockedByVerifier.status).toBe("error");
+    expect(blockedByVerifier.message).toContain("유료 리소스");
+    expect(deniedDeps.installPack).not.toHaveBeenCalled();
+
+    const ownerPaidRecord = { ...paidRecord, isOwner: true } as CreatorMarketplaceResourceRecord;
+    const ownerDeps = dependencies({ kind: "brush", load: ownerPaidRecord });
+    const ownerResult = await applyStudioMarketplaceDeepLink("paid-brush-1", ownerDeps);
+    expect(ownerResult.status).toBe("success");
+    expect(ownerDeps.installPack).toHaveBeenCalledOnce();
   });
 });

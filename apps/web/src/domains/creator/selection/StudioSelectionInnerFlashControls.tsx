@@ -3,7 +3,7 @@
  * 그리기 단추·안내·모양 번호는 늘 보이고 슬라이더는 접힌 "설정" 아래에 둔다. 설정은 이 상자가 떠 있는 동안만
  * 기억한다(다시 열면 기본값과 모양 1번). 선택이나 그림이 바뀌면 진행 중인 그리기를 취소한다.
  */
-import { ChevronDown, Dices, LoaderCircle, RotateCcw, Sparkles } from "lucide-react";
+import { ChevronDown, Dices, LoaderCircle, RotateCcw, SunMedium } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_SELECTION_INNER_FLASH_I18N_KO } from "./studio-selection-inner-flash-i18n";
@@ -179,7 +179,7 @@ export function StudioSelectionInnerFlashControls({
       >
         {running
           ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
-          : <Sparkles className="size-3.5" aria-hidden="true" />}
+          : <SunMedium className="size-3.5" aria-hidden="true" />}
         <span className="size-3 rounded-sm border border-line" style={{ backgroundColor: color }} aria-hidden="true" />
         {text("studio.selectionInnerFlash.draw")}
       </button>

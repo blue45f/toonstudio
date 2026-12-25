@@ -419,7 +419,7 @@ export async function runAiSfxEnvelopeWarpAssist(
     vDistort: -8,
     fillHex: primaryItem.recommendedColor,
     strokeHex: primaryItem.strokeColor,
-    placementReasonKo: `'${primaryItem.text}'(${primaryItem.meaning}) 어휘에 쌍삼차 Catmull-Rom 볼록(bulge) 왜곡을 적용해 타격 궤적의 공간팽창감을 극대화했습니다.`,
+    placementReasonKo: `'${primaryItem.text}'(${primaryItem.meaning}) 어휘에 쌍삼차 Catmull-Rom 볼록(bulge) 왜곡을 적용해 타격 궤적의 공간팽창감을 키웠습니다.`,
   };
 
   const envelope = await executeEngineFusionAssist({

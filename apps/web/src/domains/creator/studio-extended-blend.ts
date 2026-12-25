@@ -1,9 +1,9 @@
 /**
  * Studio Extended Blend — 확장 블렌드 순수 베이크 엔진.
  *
- * Konva/Canvas 의 globalCompositeOperation 16종에는 없는 포토샵·CSP 전용 블렌드 모드
- * (선형 닷지/선형 번/비비드·선형·핀 라이트/하드 믹스/어두운·밝은 색상/빼기/나누기)를
- * "아래 레이어와 병합" 베이크로 제공한다. 마커를 뺀 나머지는 레이어의 합성 모드로도 쓸 수 있고
+ * Konva/Canvas 의 globalCompositeOperation 16종에는 없는 블렌드 모드
+ * (선형 닷지/선형 번/비비드·선형·핀 라이트/하드 믹스/어두운·밝은 색상/빼기/나누기/반전)를
+ * "아래 레이어와 병합" 베이크로 제공한다. 마커와 반전을 뺀 나머지는 레이어의 합성 모드로도 쓸 수 있고
  * 화면은 `canvas/studio-blend-planes.ts` 가 같은 식으로 그린다. 병합한 그림이 화면과 같아야
  * 하므로 식이나 끝값을 바꿀 때는 두 곳을 함께 바꾼다.
  *
@@ -29,6 +29,8 @@
  * (studio-layer-merge-bake.ts)과 동일한 방식으로 담당한다.
  */
 
+import { STUDIO_LAYER_BLEND_MODE_OPTIONS } from "./studio-blend-preview";
+
 import type { StudioImageDataLike } from "./filter/filters";
 
 // ---------------------------------------------------------------------------
@@ -46,17 +48,18 @@ export type StudioExtendedBlendModeId =
   | "lighter-color"
   | "subtract"
   | "divide"
+  | "invert"
   | "marker";
 
-/** 병합하지 않고 레이어에 걸어 둘 수 있는 모드. 마커는 두 레이어의 알파를 함께 봐야 해서 병합할 때만 쓴다. */
-export type StudioExtendedLayerBlendModeId = Exclude<StudioExtendedBlendModeId, "marker">;
+/**
+ * 병합하지 않고 레이어에 걸어 둘 수 있는 모드. 마커는 두 레이어의 알파를 함께 봐야 해서 병합할 때만 쓰고,
+ * 반전은 캔버스가 아직 그리지 못한다.
+ */
+export type StudioExtendedLayerBlendModeId = Exclude<StudioExtendedBlendModeId, "marker" | "invert">;
 
-/** 모드 선택 칩 목록 — 패널에서 id/라벨/설명으로 사용(HEAL_CLONE_MODES 와 동일 관례). */
-export const EXTENDED_BLEND_MODES: {
-  id: StudioExtendedBlendModeId;
-  label: string;
-  tip: string;
-}[] = [
+type ExtendedBlendMode = { id: StudioExtendedBlendModeId; label: string; tip: string };
+
+const CATALOGUE: readonly ExtendedBlendMode[] = [
   {
     id: "linear-dodge",
     label: "선형 닷지(더하기)",
@@ -70,7 +73,7 @@ export const EXTENDED_BLEND_MODES: {
   {
     id: "vivid-light",
     label: "비비드 라이트",
-    tip: "어두운 곳은 더 진하게, 밝은 곳은 더 환하게 대비를 극대화해요.",
+    tip: "어두운 곳은 더 진하게, 밝은 곳은 더 환하게 대비를 강하게 끌어올려요.",
   },
   {
     id: "linear-light",
@@ -108,11 +111,20 @@ export const EXTENDED_BLEND_MODES: {
     tip: "위 색과 비슷한 색조·조명 끼를 중화해 바탕을 환하게 빼내요.",
   },
   {
+    id: "invert",
+    label: "반전",
+    tip: "아래에 보이는 색을 뒤집어요. 밝은 곳과 어두운 곳을 함께 지나는 효과선에 좋아요. 이 레이어의 색은 쓰지 않아요.",
+  },
+  {
     id: "marker",
     label: "마커",
     tip: "색은 보통처럼 섞이지만 불투명도는 더 진한 쪽을 넘지 않아요.",
   },
 ];
+
+/** 모드 선택 칩 목록 — 패널에서 id/라벨/설명으로 사용(HEAL_CLONE_MODES 와 동일 관례). 레이어 목록에 보이는 모드와 마커만 담는다. */
+export const EXTENDED_BLEND_MODES: ExtendedBlendMode[] = CATALOGUE.filter(({ id }) =>
+  id === "marker" || STUDIO_LAYER_BLEND_MODE_OPTIONS.some((option) => option.id === id));
 
 export const EXTENDED_BLEND_MODE_DEFAULT: StudioExtendedBlendModeId = "linear-dodge";
 
@@ -123,16 +135,16 @@ export const EXTENDED_BLEND_OPACITY_DEFAULT = 1;
 export function isStudioExtendedBlendModeId(
   value: string
 ): value is StudioExtendedBlendModeId {
-  return EXTENDED_BLEND_MODES.some((mode) => mode.id === value);
+  return CATALOGUE.some((mode) => mode.id === value);
 }
 
 export function isStudioExtendedLayerBlendModeId(value: string): value is StudioExtendedLayerBlendModeId {
-  return value !== "marker" && isStudioExtendedBlendModeId(value);
+  return value !== "marker" && value !== "invert" && isStudioExtendedBlendModeId(value);
 }
 
 /** 히스토리 라벨·상태 문구용 한글 라벨 조회(모르는 id 는 그대로 반환). */
 export function extendedBlendModeLabel(id: string): string {
-  return EXTENDED_BLEND_MODES.find((mode) => mode.id === id)?.label ?? id;
+  return CATALOGUE.find((mode) => mode.id === id)?.label ?? id;
 }
 
 // ---------------------------------------------------------------------------
@@ -178,6 +190,8 @@ function blendChannelUnit(
       if (cb <= 0) return 0;
       if (cs <= 0) return 1;
       return Math.min(1, cb / cs);
+    case "invert":
+      return 1 - cb;
     case "marker":
       return cs;
   }

@@ -52,6 +52,16 @@ describe("useMarketplaceBrushStudioImportEffect", () => {
       );
     });
     expect(handlers.onEngineProgramsChange).toHaveBeenNthCalledWith(2, null);
-    expect(handlers.onOpen).toHaveBeenCalledTimes(2);
+
+    // 배열 enginePrograms([])는 잘못된 레거시 형태이므로 무시한다.
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent(MARKETPLACE_BRUSH_STUDIO_IMPORT_EVENT, {
+          detail: { snapshot: { enginePrograms: [] } },
+        }),
+      );
+    });
+    expect(handlers.onEngineProgramsChange).toHaveBeenCalledTimes(2);
+    expect(handlers.onOpen).toHaveBeenCalledTimes(3);
   });
 });

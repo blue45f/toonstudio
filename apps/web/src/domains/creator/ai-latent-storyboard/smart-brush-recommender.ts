@@ -461,7 +461,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 32,
     baseStabilizationPct: 16,
     baseOpacityPct: 90,
-    pairing: makePairing("gpen-nib", "sumi-ink-brush", "manga-kent", 0.28, 0.64, "lively-asmr", "먹붓 분사 질감과 켄트지 마찰로 액션 타격 비말·파편 효과를 극대화해요."),
+    pairing: makePairing("gpen-nib", "sumi-ink-brush", "manga-kent", 0.28, 0.64, "lively-asmr", "먹붓 분사 질감과 켄트지 마찰로 액션 타격 비말·파편 효과를 살려요."),
     strengthSummaryKo: "고속 스트로크에 반응해 빗방울, 먹물 튐, 타격 파편을 뿌리는 입자 브러시",
   }),
   Object.freeze<ToonStudioBrushProfile>({

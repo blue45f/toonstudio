@@ -4,7 +4,6 @@ import { startWebCodecsVideoExport, type WebCodecsVideoExportDeps } from "../exp
 import { defaultVideoEncoderProbe, selectStudioVideoCodec } from "../timeline/webcodecs-capability";
 import { planResampledTimeline } from "../studio-webcodecs-timeline";
 import { comicChapterPages, inspectComicChapter } from "./comic-chapter-export";
-import { drawComicPanel } from "./comic-chapter-render";
 
 const size = { width: 720, height: 1280 };
 const fps = 2;
@@ -36,6 +35,8 @@ export async function exportComicChapterVideo(
     }, defaultVideoEncoderProbe()), cancelled]);
     signal.throwIfAborted();
     if (!codec || typeof VideoFrame === "undefined") throw new DOMException("WebM", "NotSupportedError");
+    const { drawComicPanel } = await Promise.race([import("./comic-chapter-render"), cancelled]);
+    signal.throwIfAborted();
     const surface = document.createElement("canvas");
     canvas = surface;
     Object.assign(surface, size);

@@ -3,7 +3,7 @@
  * 한눈에 두고, 캐릭터 외형 맞춤·세부 효과·AI 프롬프트 묶음은 접힘 영역으로 정리한다.
  */
 
-import { ChevronDown, Copy, Image as ImageIcon, ListChecks, MessageCircle, Music2, Palette, SlidersHorizontal, Smile, Sparkles, Wand2, X } from "lucide-react";
+import { ChevronDown, Copy, Image as ImageIcon, ListChecks, MessageCircle, Music2, Palette, SlidersHorizontal, Smile, SunMedium, Wand2, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
@@ -48,7 +48,7 @@ const TOOL_TABS = [
   { id: "talk", labelKo: "대사", icon: MessageCircle },
   { id: "cast", labelKo: "인물", icon: Smile },
   { id: "place", labelKo: "배경", icon: ImageIcon },
-  { id: "effect", labelKo: "효과", icon: Sparkles },
+  { id: "effect", labelKo: "효과", icon: SunMedium },
   { id: "check", labelKo: "점검", icon: ListChecks },
 ] as const;
 type ToolTabId = (typeof TOOL_TABS)[number]["id"];

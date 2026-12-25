@@ -1,11 +1,11 @@
 import {
   Backpack, CarFront, Circle, CircleDot, Crown, Dumbbell, Flame, FlaskConical, Flower2,
   Globe2, Heart, KeyRound, Lamp, Megaphone, Moon, Orbit, RefreshCw, Scale, Star,
-  Sun, TowerControl, WandSparkles, type LucideIcon,
+  Sun, TowerControl, Wand2, type LucideIcon,
 } from "lucide-react";
 
 const MOTIFS: readonly LucideIcon[] = [
-  Backpack, WandSparkles, Moon, Flower2, Crown, KeyRound, Heart, CarFront, Dumbbell, Lamp,
+  Backpack, Wand2, Moon, Flower2, Crown, KeyRound, Heart, CarFront, Dumbbell, Lamp,
   CircleDot, Scale, RefreshCw, Orbit, FlaskConical, Flame, TowerControl, Star, Circle, Sun,
   Megaphone, Globe2,
 ];

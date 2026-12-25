@@ -43,6 +43,22 @@ describe("onpod 추가형 마이그레이션 정적 검증 및 원장/락 안전
     }
   });
 
+  test("아직 미적용된 0170은 정본 제약 이름과 유효성 확인을 같은 트랜잭션에 보존한다", () => {
+    const migration = loadReviewedMigrationManifest().find((entry) => entry.id === "0170_creator_marketplace_toonstudio_standard_license");
+    assert.ok(migration);
+    assert.equal(verifyAdditiveOnpodMigrationSql(migration.id, migration.contents).additive, true);
+    const sql = migration.contents;
+    const begin = sql.indexOf("BEGIN;");
+    const end = sql.lastIndexOf("COMMIT;");
+    for (const name of ["creator_marketplace_resource_license_check", "creator_marketplace_resource_report_evidence_check"]) {
+      const drop = sql.indexOf(`DROP CONSTRAINT IF EXISTS "${name}"`);
+      const add = sql.indexOf(`ADD CONSTRAINT "${name}"`);
+      const validate = sql.indexOf(`VALIDATE CONSTRAINT "${name}"`);
+      assert.ok(begin >= 0 && drop > begin && add > drop && validate > add && end > validate);
+    }
+    assert.doesNotMatch(stripSqlCommentsAndLiterals(sql), /\bRENAME\b|\b(?:INSERT|UPDATE|DELETE)\b/iu);
+  });
+
   test("주석과 문자열 리터럴 안의 롤백 예시는 무시하되 실행 SQL의 파괴적 DDL은 모두 차단한다", () => {
     const safeWithRollbackComment = `
       -- 롤백: DROP TABLE "example_table"; TRUNCATE TABLE "example_table";

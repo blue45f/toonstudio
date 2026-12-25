@@ -10,17 +10,10 @@ import {
   type ReactElement,
 } from "react";
 
+import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { CreatorMarketplaceReportAction } from "@/domains/market/public/creator-marketplace-report-action";
-import {
-  deleteCreatorMarketplaceResource,
-  getCreatorMarketplaceResource,
-  listCreatorMarketplaceCloudLibrary,
-  listCreatorMarketplaceOwnedHeads,
-  listCreatorMarketplaceResources,
-  publishCreatorMarketplaceResource,
-  setCreatorMarketplaceCloudLibraryArchived,
-} from "@/platform/creator-marketplace-client";
+import { deleteCreatorMarketplaceResource, getCreatorMarketplaceResource, listCreatorMarketplaceCloudLibrary, listCreatorMarketplaceOwnedHeads, listCreatorMarketplaceResources, publishCreatorMarketplaceResource, setCreatorMarketplaceCloudLibraryArchived } from "@/platform/creator-marketplace-client";
 import { NotFoundError } from "@/platform/use-api-resource";
 import { creatorMarketplaceStudioPackId } from "@/shared/lib/creator-marketplace-package-identity";
 import {
@@ -28,13 +21,7 @@ import {
   type CreatorMarketplaceCloudLibraryItem,
   type CreatorMarketplaceCloudLibraryView,
 } from "@/shared/lib/creator-marketplace-cloud-library-contract";
-import {
-  type CreatorMarketplaceOwnedRelease,
-  type CreatorMarketplaceResourceKind,
-  type CreatorMarketplaceResourceLicense,
-  type CreatorMarketplaceResourceRecord,
-  type CreatorMarketplaceResourceRelistReceipt,
-} from "@/shared/lib/creator-marketplace-resource-contract";
+import { type CreatorMarketplaceOwnedRelease, type CreatorMarketplaceResourceKind, type CreatorMarketplaceResourceLicense, type CreatorMarketplaceResourceRecord, type CreatorMarketplaceResourceRelistReceipt } from "@/shared/lib/creator-marketplace-resource-contract";
 import { isCreatorMarketplaceSemver } from "@/shared/lib/creator-marketplace-semver";
 import { cx } from "@/shared/lib/cx";
 import { useT } from "@/shared/lib/i18n";
@@ -58,7 +45,8 @@ import { loadStudioCloudLibraryEntries } from "./community-marketplace/cloud-lib
 import { StudioCloudLibraryUnavailableCard } from "./community-marketplace/CloudLibraryUnavailableCard";
 import { CommunityRecordApplyAction } from "./community-marketplace/CommunityRecordApplyAction";
 import { CommunityRecordCardView } from "./community-marketplace/CommunityRecordCardView";
-import { errorText, FOCUS, hasExactCreatorMarketplacePublicEvidence, localizeText, marketplaceImageAssetName, nextMarketplaceTabView, tText, type StudioCloudLibraryEntry } from "./community-marketplace/marketplace-constants";
+import { resolveCommunityRecordPricing, useStudioCommerceConfig, verifyCommunityRecordActionQuote, type StudioCommerceConfig } from "./community-marketplace/paid-resource-gate";
+import { dispatchStudioMarketLibraryChanged, errorText, evictCachedMarketResource, FOCUS, hasExactCreatorMarketplacePublicEvidence, localizeText, marketplaceImageAssetName, nextMarketplaceTabView, tText, type StudioCloudLibraryEntry } from "./community-marketplace/marketplace-constants";
 import { useMarketplaceBrowseController } from "./community-marketplace/marketplace-listing-loader";
 import { MarketplacePanelBrowseView } from "./community-marketplace/MarketplacePanelBrowseView";
 import { runAssetInsertAction, runCloudConfirmationRetry, runInstallPackAction, useRecordFocusRestoreEffects } from "./community-marketplace/record-install-controller";
@@ -134,6 +122,7 @@ function unavailableCloudEntryReason(entry: StudioCloudLibraryEntry): string {
 function CommunityRecordCard({
   record,
   cloudLibraryItem,
+  commerceConfig,
   compatibilityContext,
   onUseAsset,
   ownedRelease,
@@ -149,6 +138,7 @@ function CommunityRecordCard({
 }: {
   readonly record: CreatorMarketplaceResourceRecord;
   readonly cloudLibraryItem?: CreatorMarketplaceCloudLibraryItem;
+  readonly commerceConfig?: StudioCommerceConfig | null;
   readonly compatibilityContext: StudioMarketplaceRuntimeCompatibilityContext | null;
   readonly onUseAsset?: (asset: StudioAsset) => boolean;
   readonly ownedRelease?: CreatorMarketplaceOwnedRelease;
@@ -247,6 +237,7 @@ function CommunityRecordCard({
     record.resourceVersion, record.minimumStudioVersion, record.manifestHash, record.manifestByteSize,
     creatorMarketplaceStudioPackId(record),
   ].join("\u0000");
+  const pricing = resolveCommunityRecordPricing(record, { ownedRelease, cloudLibraryItem, commerceConfig });
   const installActionLabel = bundled
     ? localizeText(t, "Studio 내장됨", "studio.community.install.builtIn")
     : installed
@@ -257,7 +248,9 @@ function CommunityRecordCard({
           ? localizeText(t, "설치 복구", "studio.community.install.repair")
           : installBlocked
             ? localizeText(t, "호환성 확인 필요", "studio.community.install.compatibilityCheck")
-            : localizeText(t, "무료 설치", "studio.community.install.free");
+            : pricing.isPaid
+              ? localizeText(t, "설치", "studio.community.install.paid")
+              : localizeText(t, "무료 설치", "studio.community.install.free");
 
   useEffect(() => () => {
     cloudOperationGenerationRef.current += 1;
@@ -283,12 +276,13 @@ function CommunityRecordCard({
       current = await getCreatorMarketplaceResource(record.id, controller.signal);
     } catch (caught: unknown) {
       if (controller.signal.aborted || publicActionGenerationRef.current !== generation) return null;
-      if (!(caught instanceof NotFoundError)) {
-        const { loadOfficialStarterMarketplaceRecordFallback } = await import("./assets/marketplace-deep-link-auto-apply");
-        const starter = await loadOfficialStarterMarketplaceRecordFallback(record.id);
-        if (starter && hasExactCreatorMarketplacePublicEvidence(record, starter)) return starter;
+      const { loadOfficialStarterMarketplaceRecordFallback } = await import("./assets/marketplace-deep-link-auto-apply");
+      const starter = await loadOfficialStarterMarketplaceRecordFallback(record.id);
+      if (starter && hasExactCreatorMarketplacePublicEvidence(record, starter)) {
+        current = starter;
+      } else {
+        throw publicRevalidationError(record, action, caught);
       }
-      throw publicRevalidationError(record, action, caught);
     }
     if (controller.signal.aborted || publicActionGenerationRef.current !== generation) return null;
     if (!hasExactCreatorMarketplacePublicEvidence(record, current)) {
@@ -297,6 +291,9 @@ function CommunityRecordCard({
         { name: record.name, action: publicRevalidationActionLabel(action) },
         "{name}의 현재 공개 릴리스 증거가 이 카드와 달라 {action} 중단했어요. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요."));
     }
+    const entitlement = await verifyCommunityRecordActionQuote(current, { commerceConfig, ownedRelease, signal: controller.signal });
+    if (controller.signal.aborted || publicActionGenerationRef.current !== generation) return null;
+    if (!entitlement.allowed) throw new PublicRevalidationError(entitlement.message);
     return current;
   }
 
@@ -333,7 +330,7 @@ function CommunityRecordCard({
   });
 
   const handleInstall = () => runInstallPackAction({
-    canRun: projection.status === "installable" && !installPending && !cloudSyncPending && !publicActionControllerRef.current,
+    canRun: !pricing.requiresPurchase && projection.status === "installable" && !installPending && !cloudSyncPending && !publicActionControllerRef.current,
     installed, cloudAuthenticated, recordName: record.name,
     installActionButtonRef, installFocusRestoreRef, cloudOperationGenerationRef,
     publicActionGenerationRef, publicActionControllerRef, setPublicActionPending,
@@ -358,7 +355,7 @@ function CommunityRecordCard({
   });
 
   const handleUseAsset = () => runAssetInsertAction({
-    selectedAsset, onUseAsset, publicActionPending, publicActionControllerRef,
+    selectedAsset: pricing.requiresPurchase ? null : selectedAsset, onUseAsset, publicActionPending, publicActionControllerRef,
     assetFocusRestoreRef, assetActionButtonRef, publicActionGenerationRef,
     setPublicActionPending,
     revalidateExactPublicRecord: (controller, generation) => revalidateExactPublicRecord(
@@ -382,6 +379,7 @@ function CommunityRecordCard({
       reportAction={<CreatorMarketplaceReportAction record={record} compact className="mt-2" />}
       cloudLibraryItem={cloudLibraryItem}
       ownedRelease={ownedRelease}
+      commerceConfig={commerceConfig}
       onDelist={onDelist}
       onRelisted={onRelisted}
       cloudMembershipPending={cloudMembershipPending}
@@ -616,6 +614,7 @@ export function StudioCommunityMarketplacePanel({
   const [compatibilityReloadToken, setCompatibilityReloadToken] = useState(0);
   const [reloadToken, setReloadToken] = useState(0);
   const [refreshToken, setRefreshToken] = useState(0);
+  const commerceConfig = useStudioCommerceConfig(open);
   const marketplaceTabRefs = useRef<Partial<Record<StudioCommunityMarketplaceView, HTMLButtonElement | null>>>({});
   const t = useT();
   const reportRecordStatus = useCallback((message: string, statusError: boolean) => {
@@ -678,6 +677,7 @@ export function StudioCommunityMarketplacePanel({
     setStatus(null);
     try {
       await deleteCreatorMarketplaceResource(record.id);
+      evictCachedMarketResource(record.id);
       setOwnedReleaseById((current) => ({ ...current, [record.id]: { ...release, delistedAt: new Date().toISOString() } }));
       setStatus({ message: frozenStatus2Text("studio.frozenStatus2.community.delisted", { name: record.name }, "\"{name}\"을(를) 마켓 목록에서 내렸어요. 카드와 비공개 릴리스 이력은 내 공유 목록에 유지돼요."), error: false });
       return true;
@@ -709,7 +709,10 @@ export function StudioCommunityMarketplacePanel({
       if (receipt.changed && libraryFocusRestoreRef.current) {
         libraryFocusRestoreRef.current = { ...libraryFocusRestoreRef.current, itemId: item.id, target: receipt.membership };
       }
-      if (receipt.changed) setReloadToken((value) => value + 1);
+      if (receipt.changed) {
+        dispatchStudioMarketLibraryChanged(getAuthUserId());
+        setReloadToken((value) => value + 1);
+      }
     } catch (caught: unknown) {
       if (controller.signal.aborted) return;
       setStatus({ message: errorText(caught, frozenStatus2Text("studio.frozenStatus2.community.membershipChangeFailed", "계정 라이브러리 보관 상태를 변경하지 못했어요.")), error: true });
@@ -722,6 +725,7 @@ export function StudioCommunityMarketplacePanel({
   }
 
   function applyRelistReceipt(release: CreatorMarketplaceOwnedRelease, receipt: CreatorMarketplaceResourceRelistReceipt): void {
+    evictCachedMarketResource(release.resource.id);
     setOwnedReleaseById((current) => ({ ...current, [release.resource.id]: { ...release, delistedAt: receipt.delistedAt } }));
     setStatus({ message: receipt.changed ? frozenStatus2Text("studio.frozenStatus2.community.relisted", { name: release.resource.name }, "\"{name}\"을(를) 다시 공개했어요.") : frozenStatus2Text("studio.frozenStatus2.community.alreadyPublic", { name: release.resource.name }, "\"{name}\"은(는) 이미 공개 중이에요."), error: false });
   }
@@ -775,12 +779,12 @@ export function StudioCommunityMarketplacePanel({
                 onSelectKind={setKind} onReload={() => setReloadToken((value) => value + 1)}
                 onRetryCompatibility={() => setCompatibilityReloadToken((value) => value + 1)} onLoadMore={() => { void loadMore(); }}
                 renderLibraryEntry={(entry) => entry.record ? (
-                  <CommunityRecordCard key={entry.item.id} record={entry.record} cloudLibraryItem={entry.item} compatibilityContext={compatibilityContext} onUseAsset={onUseAsset} refreshToken={refreshToken} onStatus={reportRecordStatus} onInstallStateChanged={refreshInstallStates} onCloudChanged={() => setReloadToken((value) => value + 1)} cloudMembershipPending={libraryMutationId === entry.item.id} cloudMembershipButtonRef={(button) => setLibraryMembershipButtonRef(entry.item.id, button)} onCloudMembershipChange={(item, trigger) => { void changeCloudLibraryMembership(item, trigger); }} />
+                  <CommunityRecordCard key={entry.item.id} record={entry.record} cloudLibraryItem={entry.item} commerceConfig={commerceConfig} compatibilityContext={compatibilityContext} onUseAsset={onUseAsset} refreshToken={refreshToken} onStatus={reportRecordStatus} onInstallStateChanged={refreshInstallStates} onCloudChanged={() => setReloadToken((value) => value + 1)} cloudMembershipPending={libraryMutationId === entry.item.id} cloudMembershipButtonRef={(button) => setLibraryMembershipButtonRef(entry.item.id, button)} onCloudMembershipChange={(item, trigger) => { void changeCloudLibraryMembership(item, trigger); }} />
                 ) : (
                   <StudioCloudLibraryUnavailableCard key={entry.item.id} entry={entry} reason={unavailableCloudEntryReason(entry)} membershipPending={libraryMutationId === entry.item.id} membershipButtonRef={(button) => setLibraryMembershipButtonRef(entry.item.id, button)} onMembershipChange={(item, trigger) => { void changeCloudLibraryMembership(item, trigger); }} />
                 )}
                 renderRecord={(record) => (
-                  <CommunityRecordCard key={record.id} record={record} compatibilityContext={compatibilityContext} onUseAsset={onUseAsset} ownedRelease={ownedReleaseById[record.id]} onDelist={ownedReleaseById[record.id] ? delistOwnedRelease : undefined} onRelisted={ownedReleaseById[record.id] ? applyRelistReceipt : undefined} refreshToken={refreshToken} onStatus={reportRecordStatus} onInstallStateChanged={refreshInstallStates} />
+                  <CommunityRecordCard key={record.id} record={record} commerceConfig={commerceConfig} compatibilityContext={compatibilityContext} onUseAsset={onUseAsset} ownedRelease={ownedReleaseById[record.id]} onDelist={ownedReleaseById[record.id] ? delistOwnedRelease : undefined} onRelisted={ownedReleaseById[record.id] ? applyRelistReceipt : undefined} refreshToken={refreshToken} onStatus={reportRecordStatus} onInstallStateChanged={refreshInstallStates} />
                 )}
               />
             )}

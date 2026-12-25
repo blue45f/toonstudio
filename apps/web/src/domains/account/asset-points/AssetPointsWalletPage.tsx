@@ -21,8 +21,10 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import { requestAuthModalOpen } from "@/domains/auth/public/session/auth-modal-intent";
 import { StatePicture } from "@/domains/auth/public/StatePicture";
+import { ATELIER_CLARITY_PAGE_HEROES_24 } from "@/shared/audio/atelier-clarity-media-packs";
 import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -147,8 +149,8 @@ export function AssetPointsWalletPage() {
             action={{ label: t("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "asset-points-wallet", mode: "login" }) }} />
           <StatePicture className="mt-8" art="key" title={t("로그인하면 모은 조개가 보여요", "Sign in to see your shells")} />
           <AtelierPageVisualHero
-            imageSrc="/brand/atelier-page-heroes/hero-asset-points.webp"
-            imageAlt={t("따뜻한 조개 토큰과 브러시 소재가 놓인 아틀리에 지갑 일러스트", "Illustration of an atelier wallet desk with shell tokens and brush assets")}
+            imageSrc={ATELIER_CLARITY_PAGE_HEROES_24["points-ledger-clarity"].src}
+            imageAlt={t(ATELIER_CLARITY_PAGE_HEROES_24["points-ledger-clarity"].altKo, ATELIER_CLARITY_PAGE_HEROES_24["points-ledger-clarity"].altEn)}
             eyebrow={t("조개 지갑", "Shells wallet")}
             title={t("쌓은 조개로 소재 교환", "Trade earned shells for assets")}
             subtitle={t("로그인하면 오늘의 보너스부터 쌓여 마켓 브러시·배경과 바꿀 수 있어요.", "Sign in to earn today's bonus and swap shells for market brushes and backgrounds.")}
@@ -212,8 +214,8 @@ export function AssetPointsWalletPage() {
 
         <div className="mt-5">
           <AtelierPageVisualHero
-            imageSrc="/brand/atelier-page-heroes/hero-asset-points.webp"
-            imageAlt={t("따뜻한 조개 토큰과 브러시 소재가 놓인 아틀리에 지갑 일러스트", "Illustration of an atelier wallet desk with shell tokens and brush assets")}
+            imageSrc={ATELIER_CLARITY_PAGE_HEROES_24["points-ledger-clarity"].src}
+            imageAlt={t(ATELIER_CLARITY_PAGE_HEROES_24["points-ledger-clarity"].altKo, ATELIER_CLARITY_PAGE_HEROES_24["points-ledger-clarity"].altEn)}
             eyebrow={t("조개 지갑", "Shells wallet")}
             title={t("쌓은 조개로 소재 교환", "Trade earned shells for assets")}
             subtitle={t("잔액과 만료 일정을 확인하고 마켓 브러시·배경으로 바꿔요.", "Check your balance and expiry, then swap for market brushes and backgrounds.")}
@@ -248,13 +250,15 @@ export function AssetPointsWalletPage() {
           </div>
         ) : null}
 
-        <WalletPointsFlowVisualHud
-          balance={summary.balance}
-          lifetimeEarned={summary.lifetimeEarned}
-          lifetimeSpent={summary.lifetimeSpent}
-          expiringSoon={summary.expiringSoonPoints}
-          ownedCount={ownedSpends.length}
-        />
+        <PageExtra>
+          <WalletPointsFlowVisualHud
+            balance={summary.balance}
+            lifetimeEarned={summary.lifetimeEarned}
+            lifetimeSpent={summary.lifetimeSpent}
+            expiringSoon={summary.expiringSoonPoints}
+            ownedCount={ownedSpends.length}
+          />
+        </PageExtra>
 
         <section className="mt-6 grid gap-4 lg:grid-cols-3">
           <article className="rounded-3xl border border-line bg-panel p-6">

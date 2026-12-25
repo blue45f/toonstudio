@@ -4,7 +4,7 @@ import {
   TIME_LABELS_KO,
   type ScenarioNodeGraphDocument,
 } from "@toonstudio/contracts/scenario-node-pipeline";
-import { Camera, Clapperboard, Image, MessageSquare, Send, Sparkles, Users } from "lucide-react";
+import { Camera, Clapperboard, Image, MessageSquare, Send, Users, Wand2 } from "lucide-react";
 import type { JSX } from "react";
 import { useId, useState } from "react";
 
@@ -117,7 +117,7 @@ export function ScenarioNodeCanvasView({
             <button key={preset.instruction} type="button" data-testid={`scenario-chat-preset-${index + 1}`}
               onClick={() => setChatText(preset.instruction)} title={preset.instruction}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-panel px-3 py-2 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
-              <Sparkles size={14} aria-hidden="true" />{bt(preset.ko, preset.en)}
+              <Wand2 size={14} aria-hidden="true" />{bt(preset.ko, preset.en)}
             </button>
           ))}
         </div>

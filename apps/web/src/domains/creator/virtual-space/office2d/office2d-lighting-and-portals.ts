@@ -134,27 +134,32 @@ export function paintOffice2dLighting(
 ): void {
   const profile = office2dThemeLightingProfile(spaceTheme);
   const clockNight = Math.max(0, Math.min(1, 1 - daylight));
-  const night = Math.max(clockNight, profile.minNightFactor);
+  const explicitDay = dayPhase === "day";
+  const effectiveMinNight = explicitDay ? 0 : profile.minNightFactor;
+  const night = Math.max(clockNight, effectiveMinNight);
   const viewW = visible.maxX - visible.minX;
   const viewH = visible.maxY - visible.minY;
+  const isCelestial = spaceTheme === "celestial-observatory";
   if (dayPhase === "dusk") {
-    ctx.fillStyle = "rgba(196, 104, 46, 0.14)";
+    ctx.fillStyle = isCelestial ? "rgba(186, 112, 92, 0.11)" : "rgba(196, 108, 52, 0.14)";
     ctx.fillRect(visible.minX, visible.minY, viewW, viewH);
   } else if (dayPhase === "dawn") {
-    ctx.fillStyle = "rgba(88, 108, 162, 0.12)";
+    ctx.fillStyle = "rgba(208, 152, 126, 0.11)";
     ctx.fillRect(visible.minX, visible.minY, viewW, viewH);
-  }
-  if (night > 0.02) {
-    const shadeAlpha = clockNight > 0.02 ? 0.38 * night : Math.min(0.2, 0.42 * profile.minNightFactor);
+  } else if (night > 0.02) {
+    const rawShade = clockNight > 0.02 ? 0.26 * night : 0.32 * effectiveMinNight;
+    const shadeAlpha = Math.min(0.22, rawShade);
     ctx.fillStyle = `rgba(${profile.nightTintRgb}, ${shadeAlpha})`;
     ctx.fillRect(visible.minX, visible.minY, viewW, viewH);
   }
-  const windowRgb = dayPhase === "dusk"
-    ? "255, 184, 108"
-    : dayPhase === "dawn"
-      ? "255, 214, 188"
-      : profile.windowRgb;
-  const windowBoost = dayPhase === "dusk" ? 1.55 : dayPhase === "dawn" ? 1.3 : 1;
+  const windowRgb = dayPhase === "night"
+    ? "148, 184, 240"
+    : dayPhase === "dusk"
+      ? (isCelestial ? "192, 178, 244" : "255, 184, 108")
+      : dayPhase === "dawn"
+        ? "255, 214, 188"
+        : profile.windowRgb;
+  const windowBoost = dayPhase === "dusk" ? 1.55 : dayPhase === "dawn" ? 1.3 : dayPhase === "night" ? 1.15 : 1;
   ctx.globalCompositeOperation = "lighter";
   for (const light of scene.lights) {
     if (

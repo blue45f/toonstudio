@@ -117,6 +117,45 @@ describe("Studio Creator Pack runtime", () => {
     expect(listStudioCreatorFilterPresets(target)).toHaveLength(3);
   });
 
+  it("installs a brush pack whose snapshot omits optional enginePrograms and additive brushDynamics keys", () => {
+    const source = STUDIO_CREATOR_PACK_CATALOG.find(
+      (candidate) => candidate.metadata.kind === "brush",
+    )!;
+    const entry = source.entries[0]!;
+    if (entry.delivery.mode !== "portable-json") throw new Error("expected portable brush entry");
+    const rawSnapshot = {
+      ...(entry.delivery.definition.snapshot as Record<string, unknown>),
+    };
+    Reflect.deleteProperty(rawSnapshot, "enginePrograms");
+    const rawDynamics = { ...(rawSnapshot.brushDynamics as Record<string, unknown>) };
+    Reflect.deleteProperty(rawDynamics, "colorDynamics");
+    Reflect.deleteProperty(rawDynamics, "grain");
+    Reflect.deleteProperty(rawDynamics, "tipLayers");
+    rawSnapshot.brushDynamics = rawDynamics;
+
+    const legacyEntry: StudioCreatorPackDefinition["entries"][number] = {
+      id: entry.id,
+      kind: "brush",
+      name: entry.name,
+      delivery: {
+        mode: "portable-json",
+        definition: { snapshot: rawSnapshot },
+      },
+    };
+    const legacyCompatiblePack: StudioCreatorPackDefinition = {
+      ...source,
+      metadata: { ...source.metadata, id: "compat-brush-omitted-optional-keys" },
+      entries: [legacyEntry],
+      runtimeDescriptor: { ...source.runtimeDescriptor, budget: { entries: 1 } },
+    };
+
+    const validation = validateStudioCreatorPack(legacyCompatiblePack);
+    expect(validation).toMatchObject({ valid: true, issues: [] });
+    const target = storage();
+    expect(installStudioCreatorPack(legacyCompatiblePack, target, 1_000).status).toBe("installed");
+    expect(listBrushes(target)).toHaveLength(1);
+  });
+
   it("uninstalls only deterministic pack entries and preserves user-created resources", () => {
     const target = storage();
     const portablePacks = STUDIO_CREATOR_PACK_CATALOG.filter(
@@ -313,14 +352,51 @@ describe("Studio Creator Pack runtime", () => {
     });
   });
 
-  it("rejects unknown and multi-entry builtin references before opening UI", () => {
+  it("resolves multi-entry bundled packs by requested entryId and defaults to the first entry", () => {
     const templatePack = STUDIO_CREATOR_PACK_CATALOG.find(
       (candidate) => candidate.metadata.kind === "template",
     )!;
-    expect(resolveStudioCreatorBundledCatalogTarget(templatePack)).toMatchObject({
-      status: "unsupported",
-      reason: expect.stringContaining("하나"),
+    expect(templatePack.entries.length).toBeGreaterThan(1);
+    expect(resolveStudioCreatorBundledCatalogTarget(templatePack)).toEqual({
+      status: "supported",
+      target: {
+        kind: "scene-template-catalog",
+        templateId: "confession",
+      },
     });
+    expect(
+      resolveStudioCreatorBundledCatalogTarget(templatePack, "ts-template-action-chase"),
+    ).toEqual({
+      status: "supported",
+      target: {
+        kind: "scene-template-catalog",
+        templateId: "action-chase",
+      },
+    });
+    expect(
+      resolveStudioCreatorBundledCatalogTarget(templatePack, "ts-template-daily-talk"),
+    ).toEqual({
+      status: "supported",
+      target: {
+        kind: "scene-template-catalog",
+        templateId: "daily-talk",
+      },
+    });
+    expect(
+      resolveStudioCreatorBundledCatalogTarget(templatePack, "unknown-entry"),
+    ).toEqual({
+      status: "supported",
+      target: {
+        kind: "scene-template-catalog",
+        templateId: "confession",
+      },
+    });
+  });
+
+  it("rejects unknown and non-bundled references before opening UI", () => {
+    const templatePack = STUDIO_CREATOR_PACK_CATALOG.find(
+      (candidate) => candidate.metadata.kind === "template",
+    )!;
 
     const singleEntry = templatePack.entries[0]!;
     const unknown = {

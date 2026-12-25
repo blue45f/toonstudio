@@ -84,11 +84,18 @@ async function restorePageScroll(page: Page, original: Readonly<{ x: number; y: 
   }
 }
 
+/** Route fallback 자체에도 스크린리더용 h1이 있다. 실제 페이지가 준비되기 전에
+ * 그 제목이나 임시 문서 크기를 정상 화면으로 판정하지 않는다. */
+export async function waitForResolvedRouteContent(page: Page): Promise<void> {
+  await page.locator("[data-route-loading-fallback]").waitFor({ state: "detached", timeout: 15_000 });
+}
+
 /** 실제 화면 크기를 유지하며 겹치는 타일로 기록한다. 문서가 줄거나 촬영 중 화면이 밀리면 다시 기록한다. */
 export async function capturePageEvidence(page: Page, testInfo: TestInfo, name: string): Promise<void> {
   const original = await page.evaluate(() => ({ x: scrollX, y: scrollY }));
   const discardedAttempts: DiscardedAttempt[] = [];
   try {
+    await waitForResolvedRouteContent(page);
     await page.evaluate(async () => { await document.fonts.ready; });
     for (let attempt = 0; attempt <= MAX_CAPTURE_RESTARTS; attempt += 1) {
       // 무한 피드는 이번 시도의 시작 경계까지만 기록한다. 재시작할 때 경계를 새로 정한다.

@@ -167,4 +167,141 @@ describe("MarketplaceAuthoringWorkshop", () => {
     expect(diagnostics.textContent).toContain("오류 · 제작 원본");
     expect(diagnostics.textContent).not.toContain("error · source");
   });
+
+  it("populates default recipeIds and licenses on 3D and material tabs and publishes valid manifests", () => {
+    const onApplyToServerPublish = vi.fn();
+    render(<MarketplaceAuthoringWorkshop onApplyToServerPublish={onApplyToServerPublish} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "3D 소재" }));
+    fireEvent.change(screen.getByTestId("market-authoring-title"), {
+      target: { value: "거리 가로등 3D" },
+    });
+    fireEvent.click(screen.getByRole("tab", { name: /엔진·구성/u }));
+    expect((screen.getByLabelText("연결 Studio 레시피 ID") as HTMLInputElement).value).toBe("polyhaven-street-lamp-02");
+
+    fireEvent.click(screen.getByRole("tab", { name: /미리보기/u }));
+    const matrix = screen.getByTestId("market-asset-quality-matrix");
+    fireEvent.click(within(matrix).getByRole("button", { name: /단위·실제 스케일/u }));
+    fireEvent.click(within(matrix).getByRole("button", { name: /재질·텍스처/u }));
+    fireEvent.click(within(matrix).getByRole("button", { name: /LOD·폴리곤/u }));
+
+    fireEvent.click(screen.getByRole("tab", { name: /권리/u }));
+    expect((screen.getByLabelText("라이선스") as HTMLSelectElement).value).toBe("cc0-1.0");
+    const confirmations = screen.getAllByRole("checkbox");
+    for (const checkbox of confirmations.slice(-2)) fireEvent.click(checkbox);
+
+    fireEvent.click(screen.getByTestId("market-authoring-apply"));
+    expect(onApplyToServerPublish).toHaveBeenCalledTimes(1);
+    const [manifestJson] = onApplyToServerPublish.mock.calls[0] as [string, string];
+    const parsed = parseAuthoritativeMarketManifest(manifestJson);
+    expect(parsed.state).toBe("valid");
+    if (parsed.state === "valid") {
+      expect(parsed.manifest.kind).toBe("3d-asset");
+      expect(parsed.manifest.license).toBe("cc0-1.0");
+    }
+
+    fireEvent.click(screen.getByRole("button", { name: "복합 소재" }));
+    fireEvent.click(screen.getByRole("tab", { name: /엔진·구성/u }));
+    expect((screen.getByLabelText("연결 Studio 레시피 ID") as HTMLInputElement).value).toBe("original-adjustable-desk-lamp");
+  });
+
+  it("prevents recipeId cross-contamination and auto-CC0 lock-in across kind switches", () => {
+    render(<MarketplaceAuthoringWorkshop />);
+
+    // brush -> 3d -> brush must revert auto-applied cc0-1.0 back to free (redistribution: false)
+    fireEvent.click(screen.getByRole("button", { name: "3D 소재" }));
+    fireEvent.click(screen.getByRole("tab", { name: /권리/u }));
+    expect((screen.getByLabelText("라이선스") as HTMLSelectElement).value).toBe("cc0-1.0");
+
+    fireEvent.click(screen.getByRole("button", { name: "브러시" }));
+    fireEvent.click(screen.getByRole("tab", { name: /권리/u }));
+    expect((screen.getByLabelText("라이선스") as HTMLSelectElement).value).toBe("free");
+    expect((screen.getByLabelText("재배포 허용") as HTMLInputElement).checked).toBe(false);
+
+    // 3d -> brush -> material must not retain polyhaven-street-lamp-02
+    fireEvent.click(screen.getByRole("button", { name: "3D 소재" }));
+    fireEvent.click(screen.getByRole("button", { name: "브러시" }));
+    fireEvent.click(screen.getByRole("button", { name: "복합 소재" }));
+    fireEvent.click(screen.getByRole("tab", { name: /엔진·구성/u }));
+    expect((screen.getByLabelText("연결 Studio 레시피 ID") as HTMLInputElement).value).toBe("original-adjustable-desk-lamp");
+
+    // pose -> brush -> 3d must restore polyhaven-street-lamp-02
+    fireEvent.click(screen.getByRole("button", { name: "포즈" }));
+    fireEvent.click(screen.getByRole("button", { name: "브러시" }));
+    fireEvent.click(screen.getByRole("button", { name: "3D 소재" }));
+    fireEvent.click(screen.getByRole("tab", { name: /엔진·구성/u }));
+    expect((screen.getByLabelText("연결 Studio 레시피 ID") as HTMLInputElement).value).toBe("polyhaven-street-lamp-02");
+  });
+
+  it("exposes all canonical license options, auto-syncs permissions, and provides WCAG labels", () => {
+    render(<MarketplaceAuthoringWorkshop />);
+
+    expect(screen.getByLabelText("원본 소재 또는 초안 파일 불러오기")).toBe(
+      screen.getByTestId("market-authoring-source-file"),
+    );
+
+    fireEvent.click(screen.getByRole("tab", { name: /엔진·구성/u }));
+    fireEvent.click(screen.getByRole("button", { name: "세부 설정" }));
+    expect(screen.getAllByLabelText("입력 채널").length).toBeGreaterThan(0);
+    expect(screen.getAllByLabelText("매핑 대상").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("tab", { name: /권리/u }));
+    const licenseSelect = screen.getByLabelText("라이선스") as HTMLSelectElement;
+    const optionValues = Array.from(licenseSelect.options).map((option) => option.value);
+    expect(optionValues).toEqual([
+      "free",
+      "commercial",
+      "toonstudio-standard",
+      "cc0-1.0",
+      "cc-by-4.0",
+      "cc-by-nc-4.0",
+      "personal",
+      "custom",
+    ]);
+
+    fireEvent.change(licenseSelect, { target: { value: "cc-by-nc-4.0" } });
+    expect((screen.getByLabelText("상업적 사용 허용") as HTMLInputElement).checked).toBe(false);
+    expect((screen.getByLabelText("재배포 허용") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByLabelText("출처·저작자 표기")).toBeTruthy();
+
+    fireEvent.change(licenseSelect, { target: { value: "cc-by-4.0" } });
+    expect((screen.getByLabelText("상업적 사용 허용") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("재배포 허용") as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByLabelText("출처·저작자 표기")).toBeTruthy();
+
+    fireEvent.change(licenseSelect, { target: { value: "toonstudio-standard" } });
+    expect((screen.getByLabelText("상업적 사용 허용") as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByLabelText("재배포 허용") as HTMLInputElement).checked).toBe(false);
+    expect(screen.queryByLabelText("출처·저작자 표기")).toBeNull();
+  });
+
+  it("includes intent=edit-market-brush when launching Brush Studio from the workshop", () => {
+    const assign = vi.fn();
+    const originalLocation = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: {
+        ...originalLocation,
+        pathname: "/market/publish",
+        search: "?tab=workshop",
+        assign,
+      },
+    });
+    try {
+      render(<MarketplaceAuthoringWorkshop />);
+      fireEvent.click(screen.getByRole("button", { name: /Brush Studio 열기/u }));
+      expect(assign).toHaveBeenCalledTimes(1);
+      const url = new URL(assign.mock.calls[0]?.[0] as string, "https://example.test");
+      expect(url.pathname).toBe("/studio");
+      expect(url.searchParams.get("workspace")).toBe("brush-studio");
+      expect(url.searchParams.get("marketAuthoring")).toBeTruthy();
+      expect(url.searchParams.get("returnTo")).toBe("/market/publish?tab=workshop");
+      expect(url.searchParams.get("intent")).toBe("edit-market-brush");
+    } finally {
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: originalLocation,
+      });
+    }
+  });
 });

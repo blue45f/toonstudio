@@ -244,6 +244,7 @@ apps/web/src/domains/creator/ai/coloring-without-model.test.tsx
 apps/web/src/domains/creator/ai/studio-ai-client-generative-off.test.ts
 apps/web/src/domains/creator/ai/studio-ai-client.test.ts
 apps/web/src/domains/creator/ai/studio-ai-codec-lazy-boundary.test.ts
+apps/web/src/domains/creator/ai/studio-auto-actions.test.ts
 apps/web/src/domains/creator/ai/studio-comfy-safezone-provenance.test.tsx
 apps/web/src/domains/creator/ai/studio-conti-layered-roundtrip.ui.test.tsx
 apps/web/src/domains/creator/ai/studio-lora-job-manager.test.ts
@@ -586,6 +587,7 @@ apps/web/src/domains/creator/brush/StudioBrushLibrarySheet.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.lifecycle.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushOriginalSourceActions.test.tsx
 apps/web/src/domains/creator/brush/StudioBrushTray.test.tsx
+apps/web/src/domains/creator/brush/StudioBrushUnifiedMediaControls.test.tsx
 apps/web/src/domains/creator/brush/StudioLegacyPigmentStrokeMigration.test.tsx
 apps/web/src/domains/creator/brush/StudioMaterialBrushShape.legacy.test.tsx
 apps/web/src/domains/creator/brush/StudioNativeBrushDocumentInspector.test.tsx
@@ -626,8 +628,10 @@ apps/web/src/domains/creator/brush/stroke-sandbox/pigment/paint-pigment-provider
 apps/web/src/domains/creator/brush/stroke-sandbox/pigment/pigment-material-integration.test.ts
 apps/web/src/domains/creator/brush/studio-brush-archive-integrity.test.ts
 apps/web/src/domains/creator/brush/studio-brush-backend-quality-policy.test.ts
+apps/web/src/domains/creator/brush/studio-brush-blend-stroke.test.tsx
 apps/web/src/domains/creator/brush/studio-brush-browser-evidence.test.ts
 apps/web/src/domains/creator/brush/studio-brush-catalog-contract.test.ts
+apps/web/src/domains/creator/brush/studio-brush-composite-settings.test.ts
 apps/web/src/domains/creator/brush/studio-brush-composition-runtime-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-brush-composition-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-brush-library.test.ts
@@ -649,8 +653,11 @@ apps/web/src/domains/creator/brush/studio-brush-semantic-quality.test.ts
 apps/web/src/domains/creator/brush/studio-color-range-worker-runtime.test.ts
 apps/web/src/domains/creator/brush/studio-color-range.test.ts
 apps/web/src/domains/creator/brush/studio-draw-object-transform*.test.ts
+apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan-boundary.test.ts
+apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
+apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
 apps/web/src/domains/creator/brush/studio-material-brush-streaming.test.ts
 apps/web/src/domains/creator/brush/studio-material-product-integration.test.ts
@@ -671,6 +678,7 @@ apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-host.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-live-loading.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-live.test.ts
 apps/web/src/domains/creator/brush/wet-paper/studio-wet-paper-host.test.ts
+apps/web/src/domains/creator/canvas/StudioAutoActionsPanel.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStatusRail.test.tsx
 apps/web/src/domains/creator/canvas/StudioCanvasStickyBanners.view-workspace.test.tsx
 apps/web/src/domains/creator/canvas/StudioLayerColorGroup.test.tsx
@@ -678,6 +686,7 @@ apps/web/src/domains/creator/canvas/StudioLiveAdjustmentGroup.test.tsx
 apps/web/src/domains/creator/canvas/StudioRecoveryNotice.test.tsx
 apps/web/src/domains/creator/canvas/canvas-surroundings-english.test.tsx
 apps/web/src/domains/creator/canvas/focus-lines-reach.test.tsx
+apps/web/src/domains/creator/canvas/studio-canvas-image-io-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-notice-placement.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-merge-command.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-merge.test.ts
@@ -811,6 +820,7 @@ apps/web/src/domains/creator/export/studio-save-publication-boundary.test.ts
 apps/web/src/domains/creator/export/studio-svg-panel-clip.test.ts
 apps/web/src/domains/creator/fill/fill-layer-cover.test.ts
 apps/web/src/domains/creator/fill/fill-panel-english.test.tsx
+apps/web/src/domains/creator/filter/adjustment-layer-blend.test.ts
 apps/web/src/domains/creator/filter/useStudioAdjustmentLayerCommands.test.tsx
 apps/web/src/domains/creator/forensic-watermark-blur/illustration-watermark-velocity.test.tsx
 apps/web/src/domains/creator/generative/CreativeRegionEditor.test.tsx
@@ -1127,6 +1137,9 @@ apps/web/src/domains/creator/render/studio-raster-picture-store.test.ts
 apps/web/src/domains/creator/render/studio-raster-presentation-cache.test.ts
 apps/web/src/domains/creator/render/studio-raster-source-lease.test.ts
 apps/web/src/domains/creator/render/studio-raster-thumbnail-source.test.ts
+apps/web/src/domains/creator/render/studio-skia-document-export-blend.pixel.test.ts
+apps/web/src/domains/creator/render/studio-skia-document-export.test.ts
+apps/web/src/domains/creator/render/studio-skia-document-plan.test.ts
 apps/web/src/domains/creator/render/studio-thumbnail-clip.test.tsx
 apps/web/src/domains/creator/render/studio-thumbnail-drawing.test.ts
 apps/web/src/domains/creator/render/studio-thumbnail-erasure.test.tsx
@@ -1153,6 +1166,7 @@ apps/web/src/domains/creator/scene-3d/StudioWebtoonPoseGridLabels.test.tsx
 apps/web/src/domains/creator/scene-3d/core-runtime/bg3d-six-pass
 apps/web/src/domains/creator/scene-3d/core-runtime/integration/scene3d-inplace-controller.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/specialists/specialist-orchestration.test.ts
+apps/web/src/domains/creator/scene-3d/core-runtime/studio-adjustment-layer-plan.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-layers.test.ts
 apps/web/src/domains/creator/scene-3d/core-runtime/studio-scene3d-cut-organization.test.ts
 apps/web/src/domains/creator/scene-3d/story-scene-cues.test.ts
@@ -1205,6 +1219,7 @@ apps/web/src/domains/creator/storage/studio-asset-cas-runtime.test.ts
 apps/web/src/domains/creator/storage/studio-json-segments.test.ts
 apps/web/src/domains/creator/storage/studio-key-value-outline.test.ts
 apps/web/src/domains/creator/storage/studio-local-conditional-writes.test.ts
+apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
@@ -1226,11 +1241,14 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-command-journal.test.t
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-creative-lineart-append.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-bg3d-insert-cut.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-admission.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-cuttoon-stage-pointers-lift-tail.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-drawing-jewel-ux.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-extended-blend.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-frame-gutter-contents.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-image-trace-browser-budget.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-host.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-local-database-worker-protocol.test.ts
+apps/web/src/domains/creator/studio-cuttoon-editor/studio-macro-recorder.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-pending-stroke-pointer-lifecycle.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-touch-gesture-policy.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-waiting-stroke-order.test.ts
@@ -1373,6 +1391,7 @@ apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx
 apps/web/src/domains/creator/work-session/studio-session-evidence-client.test.ts
 apps/web/src/domains/creator/work-session/use-session-evidence.test.tsx
+apps/web/src/domains/creator/workspace/BlendIsolationGroup.test.tsx
 apps/web/src/domains/creator/workspace/CreateWorkPage.reader-focus.test.ts
 apps/web/src/domains/creator/workspace/ShowcasePage.test.tsx
 apps/web/src/domains/creator/workspace/StudioBetaNoticeGate.warmup.test.tsx
@@ -1740,6 +1759,7 @@ packages/contracts/src/production/studio-revision-coverage.test.ts
 packages/contracts/src/production/studio-revision.test.ts
 packages/contracts/src/production/task-output.test.ts
 packages/contracts/src/search-normalization.test.ts
+packages/contracts/src/studio-blend-mode.test.ts
 packages/contracts/src/studio-legacy-pigment-archive.test.ts
 packages/contracts/src/studio-linked-3d-correction.test.ts
 packages/contracts/src/studio-public-draft-projection.test.ts
@@ -1924,9 +1944,11 @@ tests/generative-ai-request-coverage.test.ts
 tests/integration/api-web/api/modules/creator-marketplace/creator-marketplace-social-boundary.test.ts
 tests/integration/api-web/api/modules/creator/creator-publication-collaboration.repository.test.ts
 tests/integration/api-web/api/modules/creator/studio-crdt-bg3d-native-history.test.ts
+tests/integration/api-web/api/modules/creator/studio-crdt-layer-blend-modes.test.ts
 tests/integration/api-web/api/modules/creator/studio-crdt-root-schema-boundary.test.ts
 tests/integration/api-web/api/modules/creator/studio-legacy-pigment-archive-wire.test.ts
 tests/integration/api-web/api/modules/creator/studio-legacy-pigment-archive.service.test.ts
+tests/integration/api-web/api/modules/creator/studio-live-gesture-preview.test.ts
 tests/integration/api-web/api/modules/creator/studio-live-lock.repository.test.ts
 tests/integration/api-web/api/modules/creator/studio-live.gateway.test.ts
 tests/integration/api-web/api/modules/creator/studio-live.protocol.test.ts

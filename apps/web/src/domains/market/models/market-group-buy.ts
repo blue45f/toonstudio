@@ -29,14 +29,17 @@ import {
   readCurrentOwnerAssetPointEvents,
   useAssetPointsStore,
 } from "@/domains/account/public/asset-points";
+import { useApp } from "@/shared/lib/store";
 
 import {
+  getMarketSaleRecords,
   recordMarketSale,
   type MarketSaleRecord,
 } from "./market-sales-ledger";
 import {
   getSellerListingById,
   isSellerListingPurchasable,
+  onSellerListingsDeactivated,
   type SellerListing,
 } from "./market-seller-listings";
 
@@ -161,6 +164,115 @@ export function getGroupBuyCampaignsBySeller(sellerId: string): GroupBuyCampaign
   return getGroupBuyCampaigns().filter((campaign) => campaign.sellerId === sellerId);
 }
 
+/**
+ * 달성 확정된 공동구매 참여자의 현재 세션 지갑에 리스팅 소유(`listing.id`)를 기록한다.
+ * 예약 시점에 이미 전액 차감했으므로 0P 소유 이벤트만 남겨 직접 구매(`purchaseSellerListing`)의
+ * 이중 결제를 막고 잔액은 바꾸지 않는다.
+ */
+function recordSucceededGroupBuyListingOwnership(
+  campaign: GroupBuyCampaign,
+  listingTitle: string,
+  currentOwnerId: string | null,
+  now: Date,
+): boolean {
+  if (!currentOwnerId || campaign.status !== "succeeded") return false;
+  if (useApp.getState().userId !== currentOwnerId) return false;
+  if (!campaign.participations.some((entry) => entry.buyerId === currentOwnerId)) {
+    return false;
+  }
+  if (ownedResourceIds(readCurrentOwnerAssetPointEvents()).has(campaign.listingId)) {
+    return false;
+  }
+  const recorded = useAssetPointsStore.getState().spendForResource({
+    resourceId: campaign.listingId,
+    resourceName: `${listingTitle} (공동구매 확정)`,
+    pointPrice: 0,
+    now,
+  });
+  return recorded.ok;
+}
+
+/**
+ * 구매자가 특정 리스팅을 소유 중인지 판정한다.
+ * 직접 구매(현재 세션 지갑 원장·판매 원장)와 달성 확정된 공동구매 참여를 모두 확인한다.
+ */
+export function isListingOwnedByBuyer(
+  listingId: string,
+  buyerId: string | null,
+  campaigns: readonly GroupBuyCampaign[] = getGroupBuyCampaigns(),
+): boolean {
+  if (!buyerId) return false;
+  if (
+    campaigns.some(
+      (campaign) =>
+        campaign.status === "succeeded"
+        && campaign.listingId === listingId
+        && campaign.participations.some((entry) => entry.buyerId === buyerId),
+    )
+  ) {
+    return true;
+  }
+  if (
+    useApp.getState().userId === buyerId
+    && ownedResourceIds(readCurrentOwnerAssetPointEvents()).has(listingId)
+  ) {
+    return true;
+  }
+  return getMarketSaleRecords().some(
+    (sale) => sale.listingId === listingId && sale.buyerId === buyerId,
+  );
+}
+
+/**
+ * 구매자가 소유 중인 리스팅 ID 집합을 반환한다(직접 구매 + 달성 확정 공동구매).
+ */
+export function ownedListingIdsForBuyer(
+  buyerId: string | null,
+  campaigns: readonly GroupBuyCampaign[] = getGroupBuyCampaigns(),
+): ReadonlySet<string> {
+  if (!buyerId) return new Set<string>();
+  const owned = new Set<string>();
+  if (useApp.getState().userId === buyerId) {
+    for (const id of ownedResourceIds(readCurrentOwnerAssetPointEvents())) {
+      owned.add(id);
+    }
+  }
+  for (const campaign of campaigns) {
+    if (
+      campaign.status === "succeeded"
+      && campaign.participations.some((entry) => entry.buyerId === buyerId)
+    ) {
+      owned.add(campaign.listingId);
+    }
+  }
+  for (const sale of getMarketSaleRecords()) {
+    if (sale.buyerId === buyerId) {
+      owned.add(sale.listingId);
+    }
+  }
+  return owned;
+}
+
+/**
+ * 현재 로그인 계정이 이전에 참여한 달성 확정 공동구매의 리스팅 소유권을 지갑 원장에 동기화한다.
+ * 다른 참여자가 마감 목표를 채워 확정된 캠페인에서도 직접 재구매를 원천 차단한다.
+ */
+export function syncSucceededGroupBuyOwnership(
+  buyerId: string | null,
+  now: Date = new Date(),
+): number {
+  if (!buyerId || useApp.getState().userId !== buyerId) return 0;
+  let synced = 0;
+  for (const campaign of getGroupBuyCampaigns()) {
+    if (campaign.status !== "succeeded") continue;
+    const title = getSellerListingById(campaign.listingId)?.title ?? "공동구매 소재";
+    if (recordSucceededGroupBuyListingOwnership(campaign, title, buyerId, now)) {
+      synced += 1;
+    }
+  }
+  return synced;
+}
+
 export function getOpenGroupBuyCampaigns(): GroupBuyCampaign[] {
   return getGroupBuyCampaigns().filter((campaign) => campaign.status === "open");
 }
@@ -277,8 +389,7 @@ export function joinGroupBuyCampaign(input: {
   if (campaign.participations.some((entry) => entry.buyerId === input.buyerId)) {
     return { ok: false, reason: "already-joined" };
   }
-  const events = readCurrentOwnerAssetPointEvents();
-  if (ownedResourceIds(events).has(listing.id)) {
+  if (isListingOwnedByBuyer(listing.id, input.buyerId)) {
     return { ok: false, reason: "already-owned" };
   }
   const spend = useAssetPointsStore.getState().spendForResource({
@@ -333,6 +444,12 @@ function confirmGroupBuyCampaign(
     participations,
   };
   replaceCampaign(confirmed);
+  recordSucceededGroupBuyListingOwnership(
+    confirmed,
+    listing.title,
+    useApp.getState().userId ?? null,
+    now,
+  );
   return confirmed;
 }
 
@@ -389,6 +506,10 @@ export function settleExpiredGroupBuyCampaign(
   if (campaign.status === "failed" || campaign.status === "cancelled") {
     return { ok: true, campaign: applyGroupBuyRefunds(campaign, currentOwnerId, now) };
   }
+  if (campaign.status === "succeeded" && currentOwnerId) {
+    const title = getSellerListingById(campaign.listingId)?.title ?? "공동구매 소재";
+    recordSucceededGroupBuyListingOwnership(campaign, title, currentOwnerId, now);
+  }
   return { ok: true, campaign };
 }
 
@@ -422,6 +543,52 @@ export function cancelGroupBuyCampaign(input: {
     campaign: applyGroupBuyRefunds(cancelled, input.currentOwnerId ?? null, now),
   };
 }
+
+/**
+ * 대상 리스팅 목록에 걸린 진행 중(open) 공동구매를 모두 취소·환불 처리한다.
+ * 리스팅 삭제·판매 중단 시 구매자 예약 포인트가 고아 상태로 묶이는 것을 막는다.
+ */
+export function cancelOpenGroupBuyCampaignsForListings(input: {
+  readonly sellerId: string;
+  readonly listingIds: readonly string[];
+  readonly currentOwnerId?: string | null;
+  readonly now?: Date;
+}): number {
+  const idSet = new Set(input.listingIds);
+  if (idSet.size === 0) return 0;
+  const now = input.now ?? new Date();
+  const currentOwnerId =
+    input.currentOwnerId !== undefined
+      ? input.currentOwnerId
+      : (useApp.getState().userId ?? null);
+  let cancelledCount = 0;
+  for (const campaign of getGroupBuyCampaigns()) {
+    if (
+      campaign.status !== "open"
+      || campaign.sellerId !== input.sellerId
+      || !idSet.has(campaign.listingId)
+    ) {
+      continue;
+    }
+    const result = cancelGroupBuyCampaign({
+      campaignId: campaign.id,
+      sellerId: input.sellerId,
+      currentOwnerId,
+      now,
+    });
+    if (result.ok) cancelledCount += 1;
+  }
+  return cancelledCount;
+}
+
+onSellerListingsDeactivated(({ sellerId, listingIds, now }) => {
+  cancelOpenGroupBuyCampaignsForListings({
+    sellerId,
+    listingIds,
+    currentOwnerId: useApp.getState().userId ?? null,
+    now,
+  });
+});
 
 /** 환불이 아직 지갑에 적용되지 않은 참여 수. 표면에서 "환불 대기"로 정직하게 표시한다. */
 export function countPendingGroupBuyRefunds(campaign: GroupBuyCampaign): number {

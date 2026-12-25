@@ -3,8 +3,16 @@ import { ArrowRight, BookOpen, Check, History, ListOrdered, MessagesSquare, Play
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import {
+  NOTEBOOKLM_ATLAS_SLIDES_4,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { LearnFilterMenu } from "../LearnFilterMenu";
@@ -50,6 +58,8 @@ export function DirectionMiniature({ mode }: { mode: DirectionMode }) {
 
 export function DirectionLearningPage() {
   const t = useBilingual("learn.direction.home");
+  const ko = useI18n((state) => state.lang.toLowerCase().startsWith("ko"));
+  const dirHero = resolveAtelierUltraHeroLocale("panel-direction-study", ko ? "ko" : "en");
   const store = useLearningProgress();
   const [params, setParams] = useSearchParams();
   const query = (params.get("q") ?? "").slice(0, 120);
@@ -86,6 +96,20 @@ export function DirectionLearningPage() {
         {DIRECTION_LESSONS.map((lesson) => <span key={lesson.id} data-done={store.progress.lessons[lesson.id]?.completed ? "" : undefined} />)}
       </span>
     </LearnSceneHead>
+
+    <AtelierPageVisualHero
+      {...dirHero}
+      testId="direction-learning-visual-hero"
+      actions={
+        <AtelierDockedMediaDeck
+          ko={ko}
+          heroPreview={{ src: dirHero.imageSrc, alt: dirHero.imageAlt }}
+          overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[3]}
+          visualCard={NOTEBOOKLM_ATLAS_SLIDES_4[3]}
+          testIdPrefix="direction-media"
+        />
+      }
+    />
 
     <PageExtra>
       <p>{t("한 장면을 움직여 보고, 내 컷에 적용하세요.", "Move one scene, then apply what you see to your own panels.")} {nextLesson?.title}</p>

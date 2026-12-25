@@ -113,11 +113,17 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
       );
     }
 
-    // 5. 공용 셸·오버레이 WebKit backdrop-filter 페어링 및 장식 pulse 축소
+    // 5. 공용 셸·오버레이 불투명 표면 전환(backdrop-blur 제거) 및 장식 pulse 축소
     const opaqueSurfaces = [
       "apps/web/src/shared/components/bookmark-button.tsx",
       "apps/web/src/shared/components/toast-host.tsx",
       "apps/web/src/app/errors/error-boundary.tsx",
+      "apps/web/src/shared/components/compare-view-picker.tsx",
+      "apps/web/src/shared/components/share-dialog.tsx",
+      "apps/web/src/shared/components/adaptation-graph.tsx",
+      "apps/web/src/shared/components/title-external.tsx",
+      "apps/web/src/app/errors/browser-compat/browser-compat-modal-content.tsx",
+      "apps/web/src/domains/collaboration/hiring/CreatorCareerGalleryPage.tsx",
     ];
     for (const path of opaqueSurfaces) {
       expect(readRepo(path), path).not.toMatch(/backdrop-(?:blur|filter)/u);
@@ -128,18 +134,6 @@ describe("가이드 UX 직관성·사용성·조작성·복잡도 진단 카드"
     expect(palette).toContain("command-palette-scrim");
     expect(palette).toContain("bg-panel");
     expect(palette + paletteMotion).not.toMatch(/backdrop-(?:blur|filter)/u);
-    const backdropFiles = [
-      "apps/web/src/shared/components/compare-view-picker.tsx",
-      "apps/web/src/shared/components/share-dialog.tsx",
-      "apps/web/src/shared/components/adaptation-graph.tsx",
-      "apps/web/src/shared/components/title-external.tsx",
-      "apps/web/src/app/errors/browser-compat/browser-compat-modal-content.tsx",
-      "apps/web/src/domains/collaboration/hiring/CreatorCareerGalleryPage.tsx",
-    ];
-    for (const relPath of backdropFiles) {
-      const content = readRepo(relPath);
-      expect(content, `${relPath} webkit pairing`).toContain("-webkit-backdrop-filter");
-    }
     expect(plazaLayerSrc).not.toMatch(/\banimate-pulse\b/u);
     expect(readRepo("apps/web/src/shared/components/infinite-scroll-footer.tsx")).not.toMatch(
       /\banimate-pulse\b/u,

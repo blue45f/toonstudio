@@ -1,10 +1,15 @@
-import { Download, GraduationCap, Play } from "lucide-react";
+import { Download, Film, GraduationCap, Headphones, Play } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { useAccountGate } from "@/domains/auth/public/account-gate";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { computeBalance, useCurrentOwnerAssetPointEvents } from "@/domains/account/public/asset-points";
+import {
+  ATELIER_CLARITY_PAGE_HEROES_24,
+  NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4,
+  NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4,
+} from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -47,6 +52,13 @@ const LEVEL_LABELS: Readonly<Record<LearningLevel, readonly [ko: string, en: str
   growing: ["기초", "Basics"],
   advanced: ["완성", "Advanced"],
 };
+
+const CLASSES_HERO = ATELIER_CLARITY_PAGE_HEROES_24["atelier-live-classes"];
+const CLASSES_AUDIO_GUIDE = NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4[3];
+const CLASSES_VIDEO_OVERVIEW = NOTEBOOKLM_CLARITY_VIDEO_OVERVIEWS_4[3];
+const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function browserStorage(): Storage | null {
   return typeof window === "undefined" ? null : window.localStorage;
@@ -278,6 +290,8 @@ export function LearningClassesPage() {
   const pointEvents = useCurrentOwnerAssetPointEvents();
   const balance = computeBalance(pointEvents, new Date());
   const [warning, setWarning] = useState("");
+  const [guideAudioOpen, setGuideAudioOpen] = useState(false);
+  const [overviewVideoOpen, setOverviewVideoOpen] = useState(false);
 
   useEffect(() => { document.title = "클래스 · 툰스튜디오 아카데미"; }, []);
 
@@ -374,8 +388,8 @@ export function LearningClassesPage() {
 
       <AtelierPageVisualHero
           testId="learning-classes-visual-hero"
-          imageSrc="/brand/atelier-page-heroes/hero-learn-classes.webp"
-          imageAlt={bt("주차별 웹툰 수업과 실습을 정리한 클래스 안내 일러스트", "Illustration of weekly webtoon lessons and practice")}
+          imageSrc={CLASSES_HERO.src}
+          imageAlt={bt(CLASSES_HERO.altKo, CLASSES_HERO.altEn)}
           eyebrow={bt("아카데미 클래스", "Academy classes")}
           title={bt("작품 완성까지 잇는 클래스", "Classes that take you to a finished work")}
           subtitle={bt("주차별 강좌와 실습을 무료·포인트로 수강해요.", "Weekly lessons and practice, free or with points.")}
@@ -385,7 +399,7 @@ export function LearningClassesPage() {
             { label: bt("내 수강", "Enrolled"), value: bt(`${enrolledCount}건`, `${enrolledCount}`) },
           ]}
           disclosureLabel={bt("포인트는 활동으로 모아요 · 수강·기관 안내", "Points come from activity · enrollment and school info")}
-          disclosureCount={3}
+          disclosureCount={5}
         >
           <p className="m-0">
             {bt("주차별 강좌와 실습 미션을 묶은 과정이며, 무료 또는 활동 포인트로 등록해요(현금 결제 없음·개별 강좌 상시 무료). 등록 없이도 강좌와 실습 미션은 그대로 이용할 수 있어요.", "Each class bundles weekly lessons and practice missions. Enroll for free or with activity points (no cash payments, and single lessons are always free). You can use the lessons and missions without enrolling.")}
@@ -397,6 +411,40 @@ export function LearningClassesPage() {
             {bt("개인 수강 과정이에요. 교육기관용 설계 도구는", "These classes are for individual learners. Planning tools for schools are in the")}{" "}
             <Link className="inline-flex min-h-11 items-center underline underline-offset-4" to="/learn/classroom">{bt("클래스룸(교육기관)", "Classroom (for schools)")}</Link>{bt("에서 열 수 있어요.", ".")}
           </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              aria-pressed={guideAudioOpen}
+              onClick={() => setGuideAudioOpen((open) => !open)}
+              className={`${HERO_MEDIA_BTN_CLASS} ${guideAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+            >
+              <Headphones size={14} aria-hidden="true" />
+              <span>{bt(CLASSES_AUDIO_GUIDE.titleKo, CLASSES_AUDIO_GUIDE.titleEn)}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={overviewVideoOpen}
+              onClick={() => setOverviewVideoOpen((open) => !open)}
+              className={`${HERO_MEDIA_BTN_CLASS} ${overviewVideoOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+            >
+              <Film size={14} aria-hidden="true" />
+              <span>{bt(`${CLASSES_VIDEO_OVERVIEW.titleKo} (${CLASSES_VIDEO_OVERVIEW.durationLabel})`, `${CLASSES_VIDEO_OVERVIEW.titleEn} (${CLASSES_VIDEO_OVERVIEW.durationLabel})`)}</span>
+            </button>
+          </div>
+          {guideAudioOpen ? (
+            <div className="rounded-xl border border-line bg-card p-2.5">
+              <audio controls preload="none" src={CLASSES_AUDIO_GUIDE.src} aria-label={bt(CLASSES_AUDIO_GUIDE.titleKo, CLASSES_AUDIO_GUIDE.titleEn)} className="w-full">
+                <track kind="captions" src={CLASSES_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={bt("한국어 자막", "Korean captions")} default />
+              </audio>
+            </div>
+          ) : null}
+          {overviewVideoOpen ? (
+            <div className="rounded-xl border border-line bg-card p-2.5">
+              <video controls playsInline preload="none" poster={CLASSES_VIDEO_OVERVIEW.posterSrc} src={CLASSES_VIDEO_OVERVIEW.videoSrc} aria-label={bt(CLASSES_VIDEO_OVERVIEW.titleKo, CLASSES_VIDEO_OVERVIEW.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
+                <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={isKo ? "ko" : "en"} label={bt("자막", "Captions")} />
+              </video>
+            </div>
+          ) : null}
       </AtelierPageVisualHero>
 
       <SurfaceTelemetryAudioHud

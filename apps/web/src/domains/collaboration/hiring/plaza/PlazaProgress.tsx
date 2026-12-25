@@ -95,30 +95,70 @@ export function PlazaProgress({ post, slot, assignee, actor, primaryId, onCurren
           </span>
         ) : null}
       </h3>
-      <ol className="flex flex-col">
-        {PROGRESS_STEPS.map((step) => {
+      <ol className="flex flex-col gap-1">
+        {PROGRESS_STEPS.map((step, index) => {
           const done = record.done.includes(step);
           const open = step === current;
+          const isLast = index === PROGRESS_STEPS.length - 1;
           const state: PlazaCopyKey = open ? "prog.now" : done ? "prog.done" : "prog.next";
           const summary = done && !open ? summaryOf(step, record, isKo) : "";
           return (
-            <li key={step} aria-current={open ? "step" : undefined} data-plaza-step={step} data-plaza-step-state={open ? "now" : done ? "done" : "next"} className="border-b border-line last:border-b-0">
-              <div className="flex min-h-11 items-center gap-3">
+            <li
+              key={step}
+              aria-current={open ? "step" : undefined}
+              data-plaza-step={step}
+              data-plaza-step-state={open ? "now" : done ? "done" : "next"}
+              className={`relative rounded-lg transition-colors duration-150 motion-reduce:transition-none ${
+                open ? "border-l-2 border-accent bg-canvas/70 pl-2.5 pr-1" : "pl-2.5 pr-1"
+              }`}
+            >
+              {!isLast ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-[1.3125rem] top-9 bottom-0 w-px"
+                  style={{ backgroundColor: done ? "var(--color-good)" : "var(--color-line)" }}
+                />
+              ) : null}
+              <div className="flex min-h-11 items-center gap-2">
                 <button
                   type="button"
                   aria-expanded={open}
                   onClick={() => reopen(step)}
                   className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
                 >
-                  <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center">
+                  <span aria-hidden="true" className="relative z-[1] flex size-6 shrink-0 items-center justify-center">
                     {done && !open ? (
-                      <Check className="size-4 text-fg" strokeWidth={1.5} />
+                      <span
+                        className="flex size-6 items-center justify-center rounded-full border"
+                        style={{
+                          borderColor: "var(--color-good)",
+                          backgroundColor: "color-mix(in srgb, var(--color-good) 16%, var(--color-panel))",
+                          color: "var(--color-good)",
+                        }}
+                      >
+                        <Check className="size-3.5" strokeWidth={2} />
+                      </span>
                     ) : (
-                      <span className={`flex size-6 items-center justify-center rounded-full text-xs tabular-nums ${open ? "border border-fg text-fg" : "border border-dashed border-line-strong text-fg-3"}`}>{step}</span>
+                      <span
+                        className={`flex size-6 items-center justify-center rounded-full text-xs tabular-nums ${
+                          open
+                            ? "border border-accent bg-accent-soft font-semibold text-fg"
+                            : "border border-dashed border-line-strong bg-panel text-fg-3"
+                        }`}
+                      >
+                        {step}
+                      </span>
                     )}
                   </span>
-                  <span className={`min-w-0 text-sm [word-break:keep-all] ${open ? "font-medium text-fg" : "text-fg-2"}`}>{pc(STEP_KEY[step])}</span>
-                  <span className="text-xs text-fg-3">{pc(state)}</span>
+                  <span className={`min-w-0 text-sm [word-break:keep-all] ${open ? "font-semibold text-fg" : "text-fg-2"}`}>{pc(STEP_KEY[step])}</span>
+                  <span
+                    className={`shrink-0 text-xs ${
+                      done && !open ? "font-medium" : open ? "font-medium text-accent" : "text-fg-3"
+                    }`}
+                    style={done && !open ? { color: "var(--color-good)" } : undefined}
+                  >
+                    {pc(state)}
+                  </span>
                   {summary ? <span className="min-w-0 truncate text-xs text-fg-3 tabular-nums">{summary}</span> : null}
                 </button>
                 {done && !open ? (
@@ -127,7 +167,7 @@ export function PlazaProgress({ post, slot, assignee, actor, primaryId, onCurren
                   </button>
                 ) : null}
               </div>
-              {open ? <div className="pb-4 sm:pl-9">{renderStep(step, stepProps)}</div> : null}
+              {open ? <div className="pb-4 pl-2 sm:pl-9">{renderStep(step, stepProps)}</div> : null}
             </li>
           );
         })}

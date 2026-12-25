@@ -49,7 +49,7 @@ export function AiStudioConditionList({
               <Icon size={16} aria-hidden="true" />
             </span>
             <div className="min-w-0">
-              <dt className="text-xs font-bold uppercase tracking-[0.12em] text-fg-3">{bt(label.ko, label.en)}</dt>
+              <dt className="text-xs font-bold uppercase tracking-[0.08em] text-fg-3">{bt(label.ko, label.en)}</dt>
               <dd className="mt-1 text-sm font-semibold leading-5 text-fg">{bt(condition.value.ko, condition.value.en)}</dd>
             </div>
           </div>

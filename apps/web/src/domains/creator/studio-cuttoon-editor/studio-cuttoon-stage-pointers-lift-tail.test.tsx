@@ -3,6 +3,8 @@
 /** 실제 펜 대기·움직임·떼기 경로를 거친 획에 펜 떼기 꼬리가 붙는지, 붙지 말아야 할 때 그대로인지 본다. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 import { createDefaultPerspectiveGuide } from "../drawing/studio-perspective-guide-authoring";
 import { StudioCrdtDocument } from "../live/studio-crdt-document";
 import { StudioCrdtLiveStrokePublisher } from "../live/studio-crdt-live-stroke-publisher";
@@ -171,6 +173,30 @@ describe("펜 떼기 꼬리 · 실제 포인터 경로", () => {
 
   it("확대해서 그리면 문서에서는 짧고 화면에서는 같은 길이다", () => {
     expect(endX(flick({ ...TAIL, effScale: 2 }))).toBeCloseTo(196 + 65 / 2, 6);
+  });
+
+  it.each([
+    ["ko", "스마트 도형 · 선"],
+    ["en", "Smart shape · Line"],
+  ] as const)("스마트 도형으로 바뀐 실제 떼기 경로는 %s 알림을 한 번 내고 같은 도형을 확정한다", (lang, expected) => {
+    const previous = useI18n.getState().lang;
+    useI18n.getState().setLang(lang);
+    try {
+      const points = [100, 60, 112, 60, 124, 60, 136, 60, 148, 60, 160, 60, 172, 60, 184, 60, 196, 60];
+      const announceDrawingShortcut = vi.fn();
+      const h = flickLive({
+        quickShapeActive: true,
+        snapshotQuickShapeTracking: () => ({
+          anchor: { x: 196, y: 60 }, sourcePoints: points, stableSourceLength: points.length,
+          elapsed: 0, locked: false, converted: false,
+        }),
+        announceDrawingShortcut,
+      });
+      expect(lastDraw(h)).toMatchObject({ kind: "line", points: [100, 60, 196, 60] });
+      expect(announceDrawingShortcut).toHaveBeenCalledExactlyOnceWith(expected);
+    } finally {
+      useI18n.getState().setLang(previous);
+    }
   });
 
   it("스마트 도형을 켠 획과 Shift 직선은 그린 자리에서 끝난다", () => {

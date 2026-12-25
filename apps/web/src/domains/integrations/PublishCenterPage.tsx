@@ -1,11 +1,16 @@
-import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronDown, Circle, Download, FileCheck2, ListChecks, Rss } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, ChevronDown, Circle, Download, FileCheck2, Headphones, ListChecks, Rss } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { getApiErrorMessage } from "@/platform/api";
 import { useI18n } from "@/shared/lib/i18n";
 import { useApp } from "@/shared/lib/store";
+import {
+  ATELIER_CLARITY_PAGE_HEROES_24,
+  NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4,
+} from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { Container } from "@/shared/components/container";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { PublishSurfaceGuide } from "@/shared/components/publish-surface-guide";
@@ -31,6 +36,8 @@ import "./publish-center.css";
 
 type PreparationStep = "project" | "details" | "files";
 const STEPS: readonly PreparationStep[] = ["project", "details", "files"];
+const PUBLISH_AUDIO_GUIDE = NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4[2];
+const HERO_MEDIA_BTN_CLASS = "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const fieldClass = "mt-2 min-h-12 w-full scroll-mb-40 scroll-mt-24 rounded-xl border border-line bg-canvas px-3 py-2.5 text-base text-fg focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-60";
 const quietButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-semibold text-fg disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-accent";
 const primaryButton = "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-base font-bold text-on-accent disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-cool sm:flex-none";
@@ -80,6 +87,7 @@ function PublishCenterSession() {
   const [message, setMessage] = useState<string | null>(null);
   const [validationField, setValidationField] = useState<string | null>(null);
   const [optionalOpen, setOptionalOpen] = useState(false);
+  const [guideAudioOpen, setGuideAudioOpen] = useState(false);
   const [projectChoicesOpen, setProjectChoicesOpen] = useState(!initialProjectId || !userId);
   const [focusNonce, setFocusNonce] = useState(0);
   const pendingFocus = useRef<{ readonly id: string; readonly search: string } | null>(null);
@@ -231,7 +239,7 @@ function PublishCenterSession() {
 
     <div data-route-ready="publish-center">
       <AtelierPageVisualHero
-        imageSrc="/brand/atelier-page-heroes/hero-publish-center.webp"
+        imageSrc={ATELIER_CLARITY_PAGE_HEROES_24["multi-channel-publish"].src}
         imageAlt={ko ? "햇빛이 비치는 창가 작업대에 리본으로 묶은 원고와 봉인 도장이 놓인 출고 준비 일러스트" : "Illustration of ribbon-tied manuscript bundles, wax seals, and comic pages on a sunlit window desk"}
         eyebrow={ko ? "게시 준비" : "Publish prep"}
         title={ko ? "연재처 전달용 JSON 준비" : "JSON handoff for release channels"}
@@ -252,6 +260,34 @@ function PublishCenterSession() {
         <p className="m-0">
           {ko ? "작품을 먼저 고르면 게시 정보 입력과 파일 준비를 이어갈 수 있어요." : "Choose a production project first to enter details and prepare files."}
         </p>
+        <div className="grid gap-2 pt-1">
+          <button
+            type="button"
+            aria-pressed={guideAudioOpen}
+            onClick={() => setGuideAudioOpen((open) => !open)}
+            className={`${HERO_MEDIA_BTN_CLASS} ${guideAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+          >
+            <Headphones size={14} aria-hidden="true" />
+            <span>{ko ? PUBLISH_AUDIO_GUIDE.titleKo : PUBLISH_AUDIO_GUIDE.titleEn}</span>
+          </button>
+          {guideAudioOpen ? (
+            <audio
+              controls
+              preload="none"
+              src={PUBLISH_AUDIO_GUIDE.src}
+              aria-label={ko ? PUBLISH_AUDIO_GUIDE.titleKo : PUBLISH_AUDIO_GUIDE.titleEn}
+              className="w-full"
+            >
+              <track
+                kind="captions"
+                src={PUBLISH_AUDIO_GUIDE.captionsSrc}
+                srcLang="ko"
+                label={ko ? "한국어 자막" : "Korean captions"}
+                default
+              />
+            </audio>
+          ) : null}
+        </div>
       </AtelierPageVisualHero>
     </div>
 
@@ -357,10 +393,12 @@ function PublishCenterSession() {
               { id: "channels", shortKo: "채널", shortEn: "Channels", done: channels.length > 0 },
             ]}
           />
-          <dl className="mt-3 hidden space-y-2.5 border-b border-line pb-3 text-sm lg:block">
-            <div><dt className="text-fg-2">{ko ? "제작 프로젝트" : "Production project"}</dt><dd className="mt-0.5 break-words font-bold text-fg">{projectTitle || (ko ? "작품 선택 필요" : "Choose a work")}</dd></div>
-            <div><dt className="text-fg-2">{ko ? "파일 형식" : "File format"}</dt><dd className="mt-0.5 text-fg">JSON · {ko ? "게시 정보" : "publication information"}</dd></div>
-          </dl>
+          <PageExtra>
+            <dl className="m-0 grid gap-2.5 text-sm">
+              <div><dt className="text-fg-2">{ko ? "제작 프로젝트" : "Production project"}</dt><dd className="mt-0.5 break-words font-bold text-fg">{projectTitle || (ko ? "작품 선택 필요" : "Choose a work")}</dd></div>
+              <div><dt className="text-fg-2">{ko ? "파일 형식" : "File format"}</dt><dd className="mt-0.5 text-fg">JSON · {ko ? "게시 정보" : "publication information"}</dd></div>
+            </dl>
+          </PageExtra>
           <ul className="mt-3 space-y-2 text-xs sm:text-sm" aria-label={ko ? "필수 준비 체크리스트" : "Required readiness checklist"}>
             {readinessItems.map((item) => (
               <li key={item.id} data-testid={`publish-readiness-item-${item.id}`} data-ready={item.done ? "true" : "false"} className="flex items-center gap-2 break-keep text-fg-2">

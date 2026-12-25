@@ -155,25 +155,20 @@ describe("verify-brand-footage", () => {
     }
   });
 
-  it("제작 과정의 작화 탭은 녹화가 없으면 실제 원고 그림을, 있으면 해당 녹화의 포스터를 보여 준다", () => {
+  it("제작 과정의 작화 단계는 존재하는 장면 그림만 보여 주고, 녹화 연결은 실제 녹화 폴더와 일치한다", () => {
     const clip = workflowStageClip("art")?.clip;
     const recorded = existsSync(join(footageRoot, "editor-pen-stroke"));
     expect(clip?.id).toBe(recorded ? "editor-pen-stroke" : undefined);
     const { container } = render(createElement(MemoryRouter, {
       initialEntries: ["/about/workflow?stage=art"],
     }, createElement(WebtoonWorkflowPage)));
-    const panel = container.querySelector("#workflow-stage-panel-art");
-    expect(panel).not.toBeNull();
-    const src = panel.querySelector("img")?.getAttribute("src");
-    if (recorded) {
-      const posters = Object.values(clip.variants).flatMap(({ d, m }) => [d.poster, m.poster]);
-      expect(posters).toContain(src);
-    } else {
-      expect(panel.querySelector("video, .footage")).toBeNull();
-      expect(panel.innerHTML).not.toContain("/brand/footage/");
-      expect(src).toBe("/brand/manuscript-cards/create-wide.svg");
-      expect(readFileSync(join(publicRoot, src), "utf8")).toContain('viewBox="0 0 960 720"');
-    }
-    expect(existsSync(join(publicRoot, src))).toBe(true);
+    // 단계별 탭 대신 한 컷을 완성해 가는 그림 하나를 쓴다. 주소의 단계가 그림의 단계가 된다.
+    const stage = container.querySelector("[data-stage-cut]");
+    expect(stage?.getAttribute("data-stage-cut")).toBe("art");
+    expect(stage.querySelector("video, .footage")).toBeNull();
+    expect(stage.innerHTML).not.toContain("/brand/footage/");
+    const sources = [...stage.querySelectorAll("img")].map((image) => image.getAttribute("src"));
+    expect(sources.length).toBeGreaterThan(0);
+    for (const src of sources) expect(existsSync(join(publicRoot, src)), src).toBe(true);
   });
 });

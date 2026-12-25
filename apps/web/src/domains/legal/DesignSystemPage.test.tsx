@@ -10,12 +10,13 @@ afterEach(() => {
 });
 
 describe("DesignSystemPage accessibility (GAP-R6-05)", () => {
-  it("라이브 펄스 배지에 motion-reduce:animate-none을 부여하고 44px(min-h-11) 컨트롤 높이를 보장한다", () => {
+  it("라이브 브리딩 배지에 motion-reduce:animate-none을 부여하고 44px(min-h-11) 컨트롤 높이를 보장한다", () => {
     const { container } = render(<DesignSystemPage />);
 
-    const pulseDot = container.querySelector(".animate-pulse-soft");
-    expect(pulseDot).toBeTruthy();
-    expect(pulseDot?.className).toContain("motion-reduce:animate-none");
+    const breatheDot = container.querySelector(".animate-breathe-soft");
+    expect(breatheDot).toBeTruthy();
+    expect(breatheDot?.className).toContain("motion-reduce:animate-none");
+    expect(container.textContent).toContain("breathe-soft · 라이브");
 
     const selectTrigger = screen.getByRole("combobox", { name: "플랫폼" });
     expect(selectTrigger.className).toContain("min-h-11");

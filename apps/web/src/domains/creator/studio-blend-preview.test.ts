@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
+
 import { isStudioBlendPlaneMode } from "./canvas/studio-blend-planes";
 import {
+  STUDIO_BLEND_MODE_GROUPS,
   STUDIO_LAYER_BLEND_MODE_OPTIONS,
   applyStudioBlendPreview,
   studioLayerBlendModeLabel,
@@ -16,41 +19,26 @@ function element(id: string, blendMode?: string): El {
 }
 
 describe("STUDIO_LAYER_BLEND_MODE_OPTIONS", () => {
-  it("기존 인스펙터 select의 17개 모드를 같은 순서로 담고, 화면이 직접 섞는 10개를 뒤에 잇는다", () => {
-    expect(STUDIO_LAYER_BLEND_MODE_OPTIONS.map((option) => option.id)).toEqual([
-      "source-over",
-      "multiply",
-      "screen",
-      "overlay",
-      "darken",
-      "lighten",
-      "color-dodge",
-      "lighter",
-      "color-burn",
-      "hard-light",
-      "soft-light",
-      "difference",
-      "exclusion",
-      "hue",
-      "saturation",
-      "color",
-      "luminosity",
-      "linear-dodge",
-      "linear-burn",
-      "vivid-light",
-      "linear-light",
-      "pin-light",
-      "hard-mix",
-      "darker-color",
-      "lighter-color",
-      "subtract",
-      "divide",
-    ]);
-    const ids = STUDIO_LAYER_BLEND_MODE_OPTIONS.map((option) => option.id);
-    expect(new Set(ids).size).toBe(ids.length);
+  it("함께 쓰는 목록을 같은 순서로 담고, 캔버스가 아직 그리지 못하는 반전만 뺀다", () => {
+    expect(STUDIO_LAYER_BLEND_MODE_OPTIONS.map((option) => option.id)).toEqual(STUDIO_BLEND_MODE_IDS.filter((id) => id !== "invert"));
     for (const option of STUDIO_LAYER_BLEND_MODE_OPTIONS) {
       expect(option.label.length).toBeGreaterThan(0);
     }
+  });
+
+  it("보이는 모드는 모두 화면이 그린다. 앞의 17개는 캔버스가, 나머지는 화면이 직접 섞는다", () => {
+    expect(STUDIO_LAYER_BLEND_MODE_OPTIONS.map(({ id }) => isStudioBlendPlaneMode(id))).toEqual(STUDIO_LAYER_BLEND_MODE_OPTIONS.map((_, index) => index >= 17));
+  });
+
+  it("모드마다 용도 묶음과 한 줄 설명이 있고, 묶음은 두 언어로 이름이 있다", () => {
+    const groups = new Set(STUDIO_BLEND_MODE_GROUPS.map(({ id }) => id));
+    for (const { id, group, tip } of STUDIO_LAYER_BLEND_MODE_OPTIONS) {
+      expect(group && groups.has(group), id).toBe(true);
+      expect(tip, id).toMatch(/요\.$/u);
+    }
+    expect(STUDIO_BLEND_MODE_GROUPS.map(({ label, labelEn }) => [label, labelEn])).toEqual([
+      ["기본", "Basic"], ["어둡게·그림자", "Darken"], ["밝게·빛·발광", "Lighten"], ["대비·분위기", "Contrast"], ["색감만 바꾸기", "Color only"],
+    ]);
   });
 
   it("화면이 직접 섞는 모드도 결과가 어두워지는지, 밝아지는지, 대비가 세지는지에 따라 묶는다", () => {
@@ -67,6 +55,8 @@ describe("STUDIO_LAYER_BLEND_MODE_OPTIONS", () => {
     expect(studioLayerBlendModeLabel("lighter")).toBe("더하기(발광) (Add (Glow))");
     expect(studioLayerBlendModeLabel("luminosity")).toBe("광도 (Luminosity)");
     expect(studioLayerBlendModeLabel("unknown-mode")).toBe("unknown-mode");
+    // 목록에 없어도 이미 저장된 반전은 이름으로 보인다.
+    expect(studioLayerBlendModeLabel("invert")).toBe("반전 (Invert)");
   });
 
   it("확장 블렌드 병합 패널과 같은 모드는 이름과 설명도 같다. 병합 패널에만 있는 것은 마커다", () => {

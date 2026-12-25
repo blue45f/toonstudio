@@ -2,7 +2,6 @@ import {
   assertStudioAutosaveReaderSupported, StudioAutosaveUnsupportedVersionError,
   readStudioAutosave,
   studioAutosaveHasContent,
-  studioLifecycleAutosaveSidecarKey,
   type StudioAutosavePayload,
   type StudioAutosaveStorage,
 } from "../studio-autosave";
@@ -12,16 +11,11 @@ import type {
   StudioAutosaveDocumentRole,
 } from "./autosave-document-leader";
 import { requestStudioAutosaveDocumentLeadership } from "./autosave-document-leadership-lease";
-import {
-  selectStudioOpfsFileSystem,
-  type StudioOpfsStorageManagerLike,
-} from "../studio-opfs-filesystem";
+import { selectStudioOpfsFileSystem } from "../studio-opfs-filesystem";
 import {
   createStudioOpfsRecoveryJournal,
   createStudioOpfsRecoveryJournalAdapter,
   type StudioOpfsRecoveryEntry,
-  type StudioOpfsRecoveryJournalIdentity,
-  type StudioOpfsRecoveryScan,
   type StudioOpfsRecoveryWriterLease,
 } from "./opfs-recovery-journal";
 import { sha256HexInBackground } from "../studio-sha256";
@@ -40,65 +34,41 @@ import {
   StudioAutosaveDurabilityError,
   StudioAutosaveOpfsError,
 } from "./autosave-opfs-error";
+import {
+  AUTOSAVE_PAGE_ID,
+  STUDIO_AUTOSAVE_OPFS_ENGINE_VERSION,
+  browserRecoveryCandidate,
+  collectEntryBytes,
+  discardAutosaveBrowserCompatibility,
+  isAbortError,
+  isSameEntry,
+  journalIdentity,
+  latestDocumentEntry,
+  throwIfSignalAborted,
+  timestamp,
+  type StudioAutosaveBrowserScope,
+  type StudioAutosaveDurableAuthority,
+  type StudioAutosaveOpfsJournalPort,
+  type StudioAutosaveOpfsReadResult,
+  type StudioAutosaveOpfsSessionOptions,
+  type StudioAutosavePersistenceReceipt,
+  type StudioAutosaveReconciliation,
+  type StudioAutosaveRecoveryAuthority,
+  type StudioAutosaveRecoveryCandidate,
+} from "./autosave-opfs-reconciliation";
 
-export const STUDIO_AUTOSAVE_OPFS_ENGINE_VERSION = "studio-autosave-v2" as const;
-
-const AUTOSAVE_PAGE_ID = "document";
-const AUTOSAVE_ROOT_NAME = "toonstudio-studio-autosave-v3";
-const MAX_AUTOSAVE_JOURNAL_BYTES = 1024 * 1024 * 1024;
-const WRITER_RENEW_WINDOW_MS = 5_000;
-const TEXT_DECODER = new TextDecoder("utf-8", { fatal: true });
-
-export type StudioAutosaveOpfsReadResult =
-  | Readonly<{
-      state: "snapshot";
-      savedAt: string;
-      payload: StudioAutosavePayload;
-      sequence: number;
-      revision: number;
-    }>
-  | Readonly<{
-      state: "cleared";
-      savedAt: string;
-      sequence: number;
-      revision: number;
-    }>
-  | null;
-
-export type StudioAutosaveDurableAuthority =
-  | "opfs-journal"
-  | "sqlite-fallback";
-
-export type StudioAutosaveRecoveryAuthority =
-  | StudioAutosaveDurableAuthority
-  | "browser-storage-compatibility";
-
+export { STUDIO_AUTOSAVE_OPFS_ENGINE_VERSION };
+export type {
+  StudioAutosaveDurableAuthority,
+  StudioAutosaveOpfsJournalPort,
+  StudioAutosaveOpfsReadResult,
+  StudioAutosaveOpfsSessionOptions,
+  StudioAutosavePersistenceReceipt,
+  StudioAutosaveReconciliation,
+  StudioAutosaveRecoveryAuthority,
+  StudioAutosaveRecoveryCandidate,
+};
 export type StudioAutosavePersistenceAuthority = StudioAutosaveDurableAuthority;
-
-export type StudioAutosavePersistenceReceipt = Readonly<{
-  authority: StudioAutosavePersistenceAuthority;
-  savedAt: string;
-  sequence: number | null;
-  revision: number | null;
-}>;
-
-export type StudioAutosaveRecoveryCandidate = Readonly<{
-  key: string;
-  authority: StudioAutosaveRecoveryAuthority;
-  savedAt: string;
-  sequence: number | null;
-  revision: number | null;
-  payload: StudioAutosavePayload;
-}>;
-
-export type StudioAutosaveReconciliation = Readonly<{
-  candidate: StudioAutosaveRecoveryCandidate | null;
-  emptyReadIncomplete?: boolean;
-  compatibilityCandidate: StudioAutosaveRecoveryCandidate | null;
-  authority: StudioAutosaveRecoveryAuthority | null;
-  durability: "durable" | "compatibility-only" | "none";
-  migratedToOpfs: boolean;
-}>;
 
 export {
   studioAutosaveDocumentBusy,
@@ -108,131 +78,10 @@ export {
   type StudioAutosaveOpfsErrorCode,
 } from "./autosave-opfs-error";
 
-export interface StudioAutosaveOpfsJournalPort {
-  scan(options?: { readonly signal?: AbortSignal }): Promise<StudioOpfsRecoveryScan>;
-  readPayload(
-    entry: StudioOpfsRecoveryEntry,
-    options?: { readonly signal?: AbortSignal },
-  ): AsyncIterable<Uint8Array>;
-  acquireWriter(input: {
-    readonly ownerId: string;
-    readonly signal?: AbortSignal;
-  }): Promise<StudioOpfsRecoveryWriterLease>;
-  renewWriter(
-    writer: StudioOpfsRecoveryWriterLease,
-    options?: { readonly signal?: AbortSignal },
-  ): Promise<StudioOpfsRecoveryWriterLease>;
-  releaseWriter(
-    writer: StudioOpfsRecoveryWriterLease,
-    options?: { readonly signal?: AbortSignal },
-  ): Promise<void>;
-  appendCheckpoint(
-    writer: StudioOpfsRecoveryWriterLease,
-    input: {
-      readonly id: string;
-      readonly pageId: string;
-      readonly revision: number;
-      readonly payload: Uint8Array;
-      readonly byteLength: number;
-      readonly createdAt: number;
-      readonly compactThroughSequence: number;
-    },
-    options?: { readonly signal?: AbortSignal },
-  ): Promise<StudioOpfsRecoveryEntry>;
-  evictObsolete(
-    writer: StudioOpfsRecoveryWriterLease,
-    options?: { readonly signal?: AbortSignal },
-  ): Promise<unknown>;
-}
-
-export interface StudioAutosaveOpfsSessionOptions {
-  readonly autosaveKey: string;
-  readonly journal: StudioAutosaveOpfsJournalPort;
-  readonly ownerId: string;
-  readonly now?: () => number;
-  /** An acquired tab-lifetime document lock protects idle periods between journal writes. */
-  readonly documentLease?: Pick<StudioAutosaveDocumentLease, "role" | "basis">;
-}
-
-interface StudioAutosaveBrowserScope {
-  readonly navigator?: {
-    readonly storage?: Partial<StudioOpfsStorageManagerLike>;
-    readonly locks?: {
-      request<T>(
-        name: string,
-        options: {
-          readonly mode: "exclusive";
-          /** Web Locks `ifAvailable`. Used by document-open leader arbitration. */
-          readonly ifAvailable?: boolean;
-          readonly signal?: AbortSignal;
-        },
-        callback: (lock?: unknown) => T | PromiseLike<T>,
-      ): Promise<T>;
-    };
-  };
-  readonly localStorage?: Storage;
-  readonly crypto?: {
-    readonly randomUUID?: () => string;
-  };
-}
-
-async function collectEntryBytes(
-  journal: StudioAutosaveOpfsJournalPort,
-  entry: StudioOpfsRecoveryEntry,
-  signal?: AbortSignal,
-): Promise<Uint8Array> {
-  if (
-    !Number.isSafeInteger(entry.byteLength)
-    || entry.byteLength <= 0
-    || entry.byteLength > MAX_AUTOSAVE_BYTES
-  ) {
-    throw new StudioAutosaveOpfsError("entryTooLarge");
-  }
-  const output = new Uint8Array(entry.byteLength);
-  let offset = 0;
-  for await (const chunk of journal.readPayload(entry, { signal })) {
-    if (!(chunk instanceof Uint8Array) || offset + chunk.byteLength > output.byteLength) {
-      throw new StudioAutosaveOpfsError("entryChunkBoundary");
-    }
-    output.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  if (offset !== output.byteLength) {
-    throw new StudioAutosaveOpfsError("entryPartial");
-  }
-  return output;
-}
-
-function timestamp(value: string): number {
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function journalIdentity(autosaveKey: string): StudioOpfsRecoveryJournalIdentity {
-  return Object.freeze({
-    documentId: `autosave-${autosaveKeyDigest(autosaveKey).slice(0, 48)}`,
-    documentVersion: 2,
-    engineVersion: STUDIO_AUTOSAVE_OPFS_ENGINE_VERSION,
-  });
-}
-
-/** 저널에서 찾은 두 항목이 같은 기록인지. 설명자 CRC 에는 본문 조각마다의 CRC 가 들어 있다. */
-function isSameEntry(left: StudioOpfsRecoveryEntry, right: StudioOpfsRecoveryEntry | null): boolean {
-  return right !== null
-    && left.id === right.id
-    && left.sequence === right.sequence
-    && left.descriptorPath === right.descriptorPath
-    && left.descriptorCrc32 === right.descriptorCrc32;
-}
-
-function latestDocumentEntry(scan: StudioOpfsRecoveryScan): StudioOpfsRecoveryEntry | null {
-  let latest: StudioOpfsRecoveryEntry | null = null;
-  for (const entry of scan.entries) {
-    if (entry.pageId !== AUTOSAVE_PAGE_ID) continue;
-    if (latest === null || entry.sequence > latest.sequence) latest = entry;
-  }
-  return latest;
-}
+const AUTOSAVE_ROOT_NAME = "toonstudio-studio-autosave-v3";
+const MAX_AUTOSAVE_JOURNAL_BYTES = 1024 * 1024 * 1024;
+const WRITER_RENEW_WINDOW_MS = 5_000;
+const TEXT_DECODER = new TextDecoder("utf-8", { fatal: true });
 
 export class StudioAutosaveOpfsSession {
   readonly #autosaveKey: string;
@@ -546,45 +395,6 @@ export function withStudioAutosaveDocumentLeadership(
   lease: Pick<StudioAutosaveDocumentLease, "role"> | null,
 ): StudioAutosaveSqlitePort | null {
   return lease?.role === "follower" ? null : sqlite;
-}
-
-function browserRecoveryCandidate(
-  candidate: Readonly<{ key: string; payload: StudioAutosavePayload }> | null,
-): StudioAutosaveRecoveryCandidate | null {
-  return candidate
-    ? Object.freeze({
-        key: candidate.key,
-        authority: "browser-storage-compatibility" as const,
-        savedAt: candidate.payload.savedAt,
-        sequence: null,
-        revision: null,
-        payload: candidate.payload,
-      })
-    : null;
-}
-
-function discardAutosaveBrowserCompatibility(
-  storage: StudioAutosaveStorage,
-  key: string,
-): void {
-  try {
-    assertStudioAutosaveReaderSupported(storage.getItem(key)); assertStudioAutosaveReaderSupported(storage.getItem(studioLifecycleAutosaveSidecarKey(key)));
-    storage.removeItem(key);
-    storage.removeItem(studioLifecycleAutosaveSidecarKey(key));
-  } catch {
-    // Browser KV is compatibility/discard-only; cleanup denial never changes durable authority.
-  }
-}
-
-function isAbortError(cause: unknown): boolean {
-  if (!cause || typeof cause !== "object") return false;
-  return (cause as { name?: unknown }).name === "AbortError" || (cause as { code?: unknown }).code === "ABORTED";
-}
-
-function throwIfSignalAborted(signal?: AbortSignal): void {
-  if (!signal?.aborted) return;
-  if (isAbortError(signal.reason)) throw signal.reason;
-  throw new DOMException("Studio autosave operation was aborted.", "AbortError");
 }
 
 export async function persistStudioAutosaveWithOpfsPrimary(input: {

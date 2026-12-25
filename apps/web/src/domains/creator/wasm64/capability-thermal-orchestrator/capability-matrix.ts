@@ -85,7 +85,7 @@ export const SUPER_GAP_35_CAPABILITY_REGISTRY: readonly SuperGapCapabilityDescri
   cap(2, "A", "curved-msdf-sfx", "가변 폰트 곡선 경로 3중 윤곽 MSDF 효과음", "wasm64-supergap-drawing-3d", "layoutCurvedVariableSfx"),
   cap(3, "A", "vector-gap-close-autoflat", "선화 틈새 자동 폐합 및 무토큰 오토플랫 밑색", "wasm64-supergap-drawing-3d", "closeLineArtGapsAndAutoFlat"),
   cap(4, "A", "tremor-fft-calibrator", "개인화 손떨림 FFT 칼만/One-Euro 자동 보정기", "wasm64-supergap-drawing-3d", "calibrateArtistTremorFilter"),
-  // Pillar B: 차세대 3D · 웹캠 · 3DGS · PnP · 스미어 · 레이어 분할
+  // Pillar B: 고성능 3D · 웹캠 · 3DGS · PnP · 스미어 · 레이어 분할
   cap(5, "B", "webcam-vrm-pose-solver", "웹캠→VRM 52 ARKit 표정·상체 포즈 미러링", "wasm64-supergap-drawing-3d", "WebcamVrmExpressionPoseSolver"),
   cap(6, "B", "sh-3dgs-relight-weather", "3DGS 구면조화 시간대 리라이팅 및 날씨 패스", "wasm64-supergap-drawing-3d", "relight3dgsSceneSh"),
   cap(7, "B", "camera-pnp-vanishing-solver", "2D 소실선 러프→3D 카메라 PnP 투시 솔버", "wasm64-supergap-drawing-3d", "solveCameraFromVanishingGuides"),

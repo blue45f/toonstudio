@@ -1,4 +1,4 @@
-import { Cpu, HardDrive, Layers, PenTool, Sparkles } from "lucide-react";
+import { Cpu, HardDrive, Layers, Palette, PenTool } from "lucide-react";
 import type { ReactElement } from "react";
 
 import type { BrushRuntimeCertification, BrushRuntimePhase } from "./brush-studio-runtime-types";
@@ -27,7 +27,7 @@ const BRUSH_CAPABILITY_MATRIX_ICONS = [
   { key: "layers", label: "타일", Icon: Layers },
   { key: "memory", label: "격리", Icon: HardDrive },
   { key: "input", label: "펜 입력", Icon: PenTool },
-  { key: "quality", label: "질감", Icon: Sparkles },
+  { key: "quality", label: "질감", Icon: Palette },
 ] as const;
 
 export function BrushCapabilityMatrixStrip(): ReactElement {

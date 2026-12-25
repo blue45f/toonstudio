@@ -253,16 +253,27 @@ function winningBubbleSource(sources: ReadonlySet<DecorSource>): DecorSource | n
   return null;
 }
 
+/** 배경 효과선(집중선·속도선)은 전경 대사·효과음과 충돌하지 않는 배경 장식이다. */
+export function isBackgroundDecorSeed(seed: DecorSeed): boolean {
+  return seed.type === "focusLines" || seed.type === "speedLines";
+}
+
+function moveSeedX(seed: DecorSeed, x: number): DecorSeed {
+  return { ...seed, x };
+}
+
 function moveSeedY(seed: DecorSeed, y: number): DecorSeed {
   return { ...seed, y };
 }
 
-/** 프레임 안 장식끼리 bbox가 겹치는지(쌍별 검사). */
+/** 프레임 안 전경 장식끼리 bbox가 겹치는지(쌍별 검사, 배경 효과선 제외). */
 export function decorCollidesInFrame(
   frame: PanelLayoutFrame,
   seeds: readonly DecorSeed[]
 ): boolean {
-  const inFrame = seeds.filter((s) => s.type !== "frame" && seedCenterInFrame(s, frame));
+  const inFrame = seeds.filter(
+    (s) => s.type !== "frame" && !isBackgroundDecorSeed(s) && seedCenterInFrame(s, frame)
+  );
   for (let i = 0; i < inFrame.length; i++) {
     for (let j = i + 1; j < inFrame.length; j++) {
       if (boundsOverlap(seedBounds(inFrame[i]!), seedBounds(inFrame[j]!))) return true;
@@ -297,7 +308,9 @@ export function placeDecorInFrame(
   for (let iter = 0; iter < maxIter; iter++) {
     let hit: [number, number] | null = null;
     for (let i = 0; i < working.length; i++) {
+      if (isBackgroundDecorSeed(working[i]!.seed)) continue;
       for (let j = i + 1; j < working.length; j++) {
+        if (isBackgroundDecorSeed(working[j]!.seed)) continue;
         if (boundsOverlap(seedBounds(working[i]!.seed), seedBounds(working[j]!.seed))) {
           hit = [i, j];
           break;
@@ -325,14 +338,34 @@ export function placeDecorInFrame(
     }
 
     if (move.seed.type === "text") {
-      const newY =
-        mb.y < sb.y
-          ? Math.max(frame.y + padding, sb.y - mb.h - gap)
-          : sb.y + sb.h + gap;
-      if (newY + mb.h > frame.y + frame.height - padding || newY < frame.y + padding) {
+      const preferredY = mb.y < sb.y ? sb.y - mb.h - gap : sb.y + sb.h + gap;
+      const alternateY = mb.y < sb.y ? sb.y + sb.h + gap : sb.y - mb.h - gap;
+      const candidates: DecorSeed[] = [];
+      for (const candidateY of [preferredY, alternateY]) {
+        if (candidateY >= frame.y + padding && candidateY + mb.h <= frame.y + frame.height - padding) {
+          candidates.push(moveSeedY(move.seed, candidateY));
+        }
+      }
+      for (const candidateX of [sb.x - mb.w - gap, sb.x + sb.w + gap]) {
+        if (candidateX >= frame.x + padding && candidateX + mb.w <= frame.x + frame.width - padding) {
+          candidates.push(moveSeedX(move.seed, candidateX));
+        }
+      }
+      const otherForeground = working
+        .filter((_, idx) => idx !== moveIdx)
+        .map((t) => t.seed)
+        .filter((s) => !isBackgroundDecorSeed(s));
+      const best = candidates
+        .map((candidate) => {
+          const cb = seedBounds(candidate);
+          const overlapCount = otherForeground.filter((other) => boundsOverlap(cb, seedBounds(other))).length;
+          return { candidate, overlapCount };
+        })
+        .sort((a, b) => a.overlapCount - b.overlapCount)[0];
+      if (!best) {
         return { placed: working.map((t) => t.seed), composable: false };
       }
-      move.seed = moveSeedY(move.seed, newY);
+      move.seed = best.candidate;
       continue;
     }
 

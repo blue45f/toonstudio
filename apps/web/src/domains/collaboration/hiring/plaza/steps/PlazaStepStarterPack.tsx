@@ -156,7 +156,7 @@ export function PlazaStepStarterPack({ post, primaryId, progress }: PlazaStepPro
                 <input
                   type="color"
                   aria-label={L(`칩 ${index + 1} 색`, `Chip ${index + 1} color`)}
-                  className="h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-line bg-canvas p-1"
+                  className="h-11 w-11 shrink-0 cursor-pointer rounded-lg border border-line bg-canvas p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
                   value={chip.hex}
                   onChange={(e) => setKit({ chips: kit.chips.map((c, i) => (i === index ? { ...c, hex: e.target.value } : c)) })}
                 />

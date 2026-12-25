@@ -9,7 +9,7 @@ use crate::vrm_garment_conform::{
     build_vrm_undermesh_trim_mask_u8, conform_vrm_garment_to_body_f32,
     resolve_vrm_garment_skin_pushout_f32, VrmBodyZoneFitProfile, VrmGarmentPushoutOptions,
 };
-use crate::wasm_ffi::{check_alias, cmul, reg_r, reg_w, ro, run_ffi, rw};
+use crate::wasm_ffi::{check_regions, cmul_u32, reg_r, reg_w, ro, run_ffi, rw};
 use crate::{map_kernel_error, FFI_ERR_INVALID_PARAMETER};
 
 /// 4구간(어깨·가슴·허리·골반) 가우시안 체형 비율 의상 정점 컨폼 FFI.
@@ -27,11 +27,11 @@ pub unsafe extern "C" fn wasm_scene3d_conform_vrm_garment_to_body_f32(
     out_positions_ptr: *mut f32,
 ) -> i32 {
     run_ffi(|| {
-        let pos_len = cmul(garment_vertex_count as usize, 3)?;
-        check_alias(&[
-            reg_r(garment_positions_ptr, pos_len)?,
-            reg_r(profile_f64_ptr, 6)?,
-            reg_w(out_positions_ptr, pos_len)?,
+        let pos_len = cmul_u32(garment_vertex_count, 3)?;
+        check_regions(&[
+            reg_r(garment_positions_ptr, pos_len),
+            reg_r(profile_f64_ptr, 6),
+            reg_w(out_positions_ptr, pos_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (garment_pos, p, out_pos) = unsafe {
@@ -79,15 +79,15 @@ pub unsafe extern "C" fn wasm_scene3d_resolve_vrm_garment_skin_pushout_f32(
         if !min_clearance_mm.is_finite() || !collision_search_radius_m.is_finite() {
             return Err(FFI_ERR_INVALID_PARAMETER);
         }
-        let g_len = cmul(garment_vertex_count as usize, 3)?;
-        let b_len = cmul(body_vertex_count as usize, 3)?;
+        let g_len = cmul_u32(garment_vertex_count, 3)?;
+        let b_len = cmul_u32(body_vertex_count, 3)?;
         let sum_len = if out_summary_f64_ptr.is_null() { 0 } else { 3 };
-        check_alias(&[
-            reg_r(garment_positions_ptr, g_len)?,
-            reg_r(body_positions_ptr, b_len)?,
-            reg_r(body_normals_ptr, b_len)?,
-            reg_w(out_positions_ptr, g_len)?,
-            reg_w(out_summary_f64_ptr, sum_len)?,
+        check_regions(&[
+            reg_r(garment_positions_ptr, g_len),
+            reg_r(body_positions_ptr, b_len),
+            reg_r(body_normals_ptr, b_len),
+            reg_w(out_positions_ptr, g_len),
+            reg_w(out_summary_f64_ptr, sum_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (garment_pos, body_pos, body_nrm, out_pos, summary_out) = unsafe {
@@ -141,13 +141,13 @@ pub unsafe extern "C" fn wasm_scene3d_build_vrm_undermesh_trim_mask_u8(
             return Err(FFI_ERR_INVALID_PARAMETER);
         }
         let b_cnt = body_vertex_count as usize;
-        let b_len = cmul(b_cnt, 3)?;
-        let g_len = cmul(garment_vertex_count as usize, 3)?;
-        check_alias(&[
-            reg_r(body_positions_ptr, b_len)?,
-            reg_r(body_normals_ptr, b_len)?,
-            reg_r(garment_positions_ptr, g_len)?,
-            reg_w(out_hidden_flags_ptr, b_cnt)?,
+        let b_len = cmul_u32(body_vertex_count, 3)?;
+        let g_len = cmul_u32(garment_vertex_count, 3)?;
+        check_regions(&[
+            reg_r(body_positions_ptr, b_len),
+            reg_r(body_normals_ptr, b_len),
+            reg_r(garment_positions_ptr, g_len),
+            reg_w(out_hidden_flags_ptr, b_cnt),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (body_pos, body_nrm, garment_pos, out_flags) = unsafe {

@@ -30,6 +30,8 @@ const EXACT_SENSITIVE_REQUEST_HEADERS = Object.freeze(new Set([
   "x-id-token",
   "cf-access-jwt-assertion",
   "x-toonstudio-origin-secret",
+  "x-studio-3d-provider-key",
+  "x-motion-api-key",
 ]));
 
 const SENSITIVE_REQUEST_HEADER_PREFIXES = Object.freeze([
@@ -67,6 +69,7 @@ const SENSITIVE_CORE_PREFIXES = Object.freeze([
   "/api/me",
   "/api/account",
   "/api/users",
+  "/api/organizations",
   "/api/projects",
   "/api/health/ready",
   "/api/health/capabilities",
@@ -164,6 +167,12 @@ export const PUBLIC_READ_ROUTE_POLICIES = Object.freeze([
   routePolicy("fortune-horoscope", "exact", "/api/fortune/horoscope", 60, 1800, 300, 86400),
   routePolicy("legal-policies", "prefix", "/api/legal/policies", 300, 1800, 300, 86400),
   routePolicy("studio-ai-status", "exact", "/api/studio-ai/status", 15, 120, 30, 3600),
+  routePolicy("studio-ai-3d-presets", "exact", "/api/studio-ai/3d/smart-broker/presets", 300, 3600, 1800, 86400),
+  routePolicy("studio-ai-motion-capabilities", "exact", "/api/studio-ai/motion/capabilities", 300, 3600, 1800, 86400),
+  routePolicy("studio-ai-3d-status", "exact", "/api/studio-ai/3d/status", 60, 900, 300, 86400),
+  routePolicy("studio-ai-inference-status", "exact", "/api/studio-ai/inference/status", 60, 1800, 300, 86400),
+  routePolicy("studio-ai-media-status", "exact", "/api/studio-ai/media/status", 60, 1800, 300, 86400),
+  routePolicy("studio-ai-scheduler-status", "exact", "/api/studio/ai/scheduler-status", 15, 120, 30, 3600),
   routePolicy("studio-music-status", "exact", "/api/studio-music/status", 15, 120, 30, 3600),
   routePolicy("research-status", "exact", "/api/research/status", 15, 120, 30, 3600),
   routePolicy("community-boards", "exact", "/api/community/boards", 120, 1800, 600, 86400),

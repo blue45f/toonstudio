@@ -84,16 +84,30 @@ for (const { name, background, media } of displays) {
     await page.addInitScript(() => {
       localStorage.setItem("toonstudio-lang", JSON.stringify({ state: { lang: "ko" }, version: 0 }));
     });
+    const dashboardReply = Promise.withResolvers<void>();
     await page.route(isApi, async (route) => {
       const path = new URL(route.request().url()).pathname;
       const user = { id: "ux-admin-fixture", name: "검증용 관리자", email: "ux-admin@example.test", image: null, role: "admin" };
       const session = path === "/api/auth/session";
       const me = path === "/api/admin/me";
+      if (path === "/api/admin/dashboard") await dashboardReply.promise;
       await route.fulfill({ status: session || me ? 200 : 503, json: session ? { authenticated: true, user } : me ? user : { error: "의도적인 조회 장애 fixture" } });
     });
     await page.goto(overviewPath, { waitUntil: "domcontentloaded" });
     const shell = page.locator('[data-admin-shell="true"]');
-    await expect(shell).toBeVisible();
+    const dashboard = shell.getByRole("region", { name: "대시보드", exact: true });
+    // The shell mounts before the lazy route and its request settle. Exercise the
+    // dashboard spinner deliberately, then assert the actual fixture error UI.
+    // Sampling while the route skeleton is still mounted misses its painted text.
+    try {
+      await expect(shell).toBeVisible();
+      await expect(dashboard.getByRole("status", { name: "불러오는 중", exact: true })).toBeVisible();
+    } finally {
+      dashboardReply.resolve();
+    }
+    const notice = dashboard.locator('[data-admin-notice="true"]');
+    await expect(notice.getByRole("heading", { name: /지표를 불러오지 못했어요/ })).toBeVisible();
+    await expect(notice.getByRole("button")).toBeEnabled();
     if (background) {
       const painted = await readPaintedColors(page);
       expect(painted.background).toBe(background);

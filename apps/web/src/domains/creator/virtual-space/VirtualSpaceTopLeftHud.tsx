@@ -50,8 +50,6 @@ export interface VirtualSpaceTopLeftHudProps {
   readonly zoneWorkItems: readonly SpaceZoneWorkItem[];
   readonly zeroWalkShortcuts: readonly ZeroWalkShortcutItem[];
   readonly homeHeader?: ReactNode;
-  readonly startGuideOpen: boolean;
-  readonly officeStartNode: ReactNode;
   readonly overlays: ReturnType<typeof useVirtualSpaceOverlays>;
   readonly silentZone: ReturnType<typeof useVirtualSpaceSocialAndMedia>["silentZone"];
   readonly onExitSpace: () => void;
@@ -90,8 +88,6 @@ export function VirtualSpaceTopLeftHud({
   zoneWorkItems,
   zeroWalkShortcuts,
   homeHeader,
-  startGuideOpen,
-  officeStartNode,
   overlays,
   silentZone,
   onExitSpace,
@@ -131,9 +127,9 @@ export function VirtualSpaceTopLeftHud({
                 ) : null}
                 <details
                   data-testid="space-drawer-lounge-disclosure"
-                  className="rounded-xl border border-line bg-card px-2.5 py-2"
+                  className="rounded-xl border border-line bg-card px-2.5 py-2 [word-break:keep-all]"
                 >
-                  <summary className="cursor-pointer select-none text-xs font-semibold text-fg">
+                  <summary className="flex min-h-11 cursor-pointer select-none items-center text-xs font-semibold text-fg">
                     {bt("공간 음향 · 집중 라디오 미리보기", "Spatial ambience & focus radio")}
                   </summary>
                   <div className="mt-2">
@@ -172,7 +168,6 @@ export function VirtualSpaceTopLeftHud({
             onZeroWalkShortcut={onZeroWalkShortcut}
           />
           {homeHeader}
-          {worldReady && startGuideOpen ? officeStartNode : null}
           {worldReady && overlays.tourOpen ? (
             <StudioVirtualSpaceMiniTour
               progress={overlays.tourProgress}

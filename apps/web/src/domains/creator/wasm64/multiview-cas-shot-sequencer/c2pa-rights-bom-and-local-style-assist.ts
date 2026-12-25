@@ -552,7 +552,7 @@ export const WEBTOON_STYLE_LEXICON: readonly WebtoonStyleArchetype[] = [
       { role: "accent", labelKo: "별빛 샴페인 실버", oklch: [0.91, 0.06, 95] },
       { role: "shadow", labelKo: "자정 성좌 섀도우", oklch: [0.14, 0.04, 275] },
     ],
-    composition: { framingKo: "광활한 천체 와이드 숏", cameraAngleKo: "하늘을 올려다보는 하이 틸트", focalLengthMm: 24, layoutPrincipleKo: "인물 하단 1/5 배치로 우주 스케일 극대화" },
+    composition: { framingKo: "광활한 천체 와이드 숏", cameraAngleKo: "하늘을 올려다보는 하이 틸트", focalLengthMm: 24, layoutPrincipleKo: "인물 하단 1/5 배치로 우주 스케일 강조" },
     recommendedBrushes: ["starlight-scatter-fine", "nebula-soft-cloud", "delicate-hair-liner"],
   },
 ];

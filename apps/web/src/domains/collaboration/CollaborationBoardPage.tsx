@@ -265,7 +265,7 @@ export function CollaborationBoardPage() {
       open={openSuites[suite.id]}
       onToggle={(event) => handleToggleSuite(suite.id, event.currentTarget.open)}
     >
-      <summary data-testid={`collab-suite-jump-${suite.id}`} className="text-left [word-break:keep-all]">
+      <summary data-testid={`collab-suite-jump-${suite.id}`} className="min-h-11 text-left [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className="text-sm font-semibold text-fg">{bt(suite.labelKo, suite.labelEn)}</span>
           <span className="text-xs font-normal text-fg-3">{bt(suite.summaryKo, suite.summaryEn)}</span>
@@ -295,7 +295,7 @@ export function CollaborationBoardPage() {
       data-testid={`collab-suite-jump-${suite.id}`}
       aria-current={isPlazaView ? "true" : undefined}
       onClick={handleOpenPlazaView}
-      className="collab-suite-link text-left [word-break:keep-all]"
+      className="collab-suite-link min-h-11 text-left [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
         <span className="text-sm font-semibold text-fg">{bt(suite.labelKo, suite.labelEn)}</span>
@@ -325,7 +325,7 @@ export function CollaborationBoardPage() {
         { label: bt("창작 쇼케이스", "Creator showcase"), icon: ArrowRight, to: "/showcase" },
       ]}
     />
-    {isPlazaView ? <p className="mb-0 mt-3 text-sm text-fg-2">{bt("대화는 광장 전체 또는 공고에 공개돼요.", "Messages are visible to the whole plaza or the listing.")}</p> : null}
+    {isPlazaView ? <p className="mb-0 mt-3 text-sm text-fg-2 [word-break:keep-all]">{bt("대화는 광장 전체 또는 공고에 공개돼요.", "Messages are visible to the whole plaza or the listing.")}</p> : null}
     <CollaborationVisualHeroStrip variant={isPlazaView ? "plaza" : "board"} activeFilterCount={activeFilterCount} />
     <section id="collaboration-results" className="mt-6 scroll-mt-24" aria-label={isPlazaView ? bt("구인·의뢰 보기", "Gigs views") : bt("공고 검색과 필터", "Post search and filters")}>
       <div id={VIEW_SWITCH_ID} style={VIEW_SWITCH_STYLE} className={`border-b border-transparent ${VIEW_SWITCH_SCROLL_MARGIN}`}>
@@ -338,7 +338,7 @@ export function CollaborationBoardPage() {
           <form role="search" className="mt-3 flex gap-2" onSubmit={(event) => { event.preventDefault(); change("q", String(new FormData(event.currentTarget).get("q") || "").trim()); }}>
             <div className="relative min-w-0 flex-1"><Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" /><input key={params.get("q") || ""} name="q" type="search" aria-label={bt("공고 검색어", "Post search keyword")} maxLength={100} defaultValue={params.get("q") || ""} placeholder={bt("제목·작업 소개 검색", "Search titles and descriptions")} className={cn(collabInput, "peer mt-0 pl-9 pr-11")} />
               <button className="absolute right-0 top-0 grid size-11 place-items-center rounded-xl text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent peer-placeholder-shown:hidden" type="submit" aria-label={bt("검색", "Search")}><ArrowRight size={17} aria-hidden="true" /></button></div>
-            {filterInMenu ? null : <button ref={filterButtonRef} type="button" aria-expanded={filtersOpen} aria-controls={FILTER_SHEET_ID} data-testid="collab-filter-toggle" onClick={() => setFiltersOpen((open) => !open)} className={cn(collabButton, "shrink-0 px-3", filtersOpen || activeFilterCount > 0 ? "border-accent" : "")}>
+            {filterInMenu ? null : <button ref={filterButtonRef} type="button" aria-expanded={filtersOpen} aria-controls={FILTER_SHEET_ID} data-testid="collab-filter-toggle" onClick={() => setFiltersOpen((open) => !open)} className={cn(collabButton, "min-h-11 shrink-0 px-3", filtersOpen || activeFilterCount > 0 ? "border-accent" : "")}>
               <SlidersHorizontal size={17} aria-hidden="true" className={activeFilterCount > 0 ? "text-accent" : undefined} />
               <span>{bt("필터", "Filters")}</span>
               {activeFilterCount > 0 ? <span className="tabular-nums text-accent"><span className="sr-only">{bt("적용 ", "applied ")}</span>{activeFilterCount}</span> : null}
@@ -365,7 +365,7 @@ export function CollaborationBoardPage() {
                 ["payType", "보수 방식", COLLABORATION_PAY], ["workMode", "작업 방식", COLLABORATION_MODES], ["status", "모집 상태", COLLABORATION_STATUS],
               ] as const).map(([key, label, options]) => <label key={key} className="text-xs font-medium text-fg-2">{bt(label, EN_LABELS[label] ?? label)}<select aria-label={bt(label, EN_LABELS[label] ?? label)} className={collabInput} value={params.get(key) || (key === "status" && view === "all" ? "open" : "all")} onChange={(event) => change(key, event.target.value)}><option value="all">{bt("전체", "All")}</option>{Object.entries(options).map(([value, text]) => <option key={value} value={value}>{bt(String(text), EN_LABELS[String(text)] ?? String(text))}</option>)}</select></label>)}</div>
               <div className="mt-3 flex justify-end gap-2">
-                <button type="button" onClick={() => setParams(clearCollaborationQuickMatchParams(params))} className="min-h-11 px-2 text-sm text-fg-2 underline underline-offset-4 hover:text-fg">{bt("필터 초기화", "Reset filters")}</button>
+                <button type="button" onClick={() => setParams(clearCollaborationQuickMatchParams(params))} className="min-h-11 rounded-lg px-2 text-sm text-fg-2 underline underline-offset-4 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("필터 초기화", "Reset filters")}</button>
               </div>
             </div>
           ) : null}
@@ -401,7 +401,7 @@ export function CollaborationBoardPage() {
     <section aria-labelledby="collaboration-advanced-suites-title" data-testid="collaboration-advanced-suites-hub" className="collab-suite-hub mt-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="collaboration-advanced-suites-title" className="text-lg font-semibold text-fg [word-break:keep-all]">{bt("협업 도구", "Collaboration tools")}</h2>
-        {isPlazaView ? null : <a href={`#${LIST_ID}`} className="collab-qm-jump-btn [word-break:keep-all]"><ArrowUp size={14} aria-hidden="true" /><span>{bt("공고 목록으로", "Back to posts")}</span></a>}
+        {isPlazaView ? null : <a href={`#${LIST_ID}`} className="collab-qm-jump-btn min-h-11 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><ArrowUp size={14} aria-hidden="true" /><span>{bt("공고 목록으로", "Back to posts")}</span></a>}
       </div>
       <div className="mt-4 space-y-4">
         {COLLABORATION_ADVANCED_SUITES.map((suite) => suite.id === "recruitment-plaza" ? renderPlazaSuiteRow(suite) : renderSuiteDisclosure(suite))}
@@ -542,16 +542,16 @@ function CollaborationResults({
           : bt(`불러온 공고 ${data.items.length}개 · 최신 등록순`, `${data.items.length} loaded posts · newest first`)}</p>
         {data.items.length > 0 && (
           <div role="group" aria-label={bt("공고 표시 방식", "Post layout")}>
-            <button type="button" aria-pressed={!compare} onClick={() => onCompare(false)}>
+            <button type="button" aria-pressed={!compare} onClick={() => onCompare(false)} className="min-h-11 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <LayoutList size={16} aria-hidden="true" />{bt("요약 보기", "Summaries")}
             </button>
-            <button type="button" aria-pressed={compare} onClick={() => onCompare(true)}>
+            <button type="button" aria-pressed={compare} onClick={() => onCompare(true)} className="min-h-11 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               <Table2 size={16} aria-hidden="true" />{bt("조건 비교", "Compare terms")}
             </button>
           </div>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          {activeCursor ? <button type="button" onClick={onResetCursor} className="inline-flex min-h-11 items-center text-xs font-semibold text-fg-2 underline underline-offset-4 hover:text-fg">{bt("처음 목록으로", "Back to first page")}</button> : null}
+          {activeCursor ? <button type="button" onClick={onResetCursor} className="inline-flex min-h-11 items-center rounded-lg px-1 text-xs font-semibold text-fg-2 underline underline-offset-4 hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("처음 목록으로", "Back to first page")}</button> : null}
           {data.canModerate && <Link href="/collaborate/moderation" className="inline-flex min-h-11 items-center text-accent underline">{bt("신고 검토", "Review reports")}</Link>}
         </div>
       </div>
@@ -575,7 +575,7 @@ function CollaborationResults({
               <tr>
                 <th scope="col">{bt("공고 · 작성자", "Post and author")}</th>
                 <th scope="col" aria-sort={byDeadline ? "ascending" : "none"}>
-                  <button type="button" aria-pressed={byDeadline} onClick={() => setSoonest(!soonest)}>
+                  <button type="button" aria-pressed={byDeadline} onClick={() => setSoonest(!soonest)} className="min-h-11 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                     {bt("마감일순", "By deadline")}
                     <ChevronDown size={15} aria-hidden="true" />
                   </button>
@@ -604,7 +604,7 @@ function CollaborationResults({
         text={bt("조건에 맞는 공고가 아직 없어요.", "No posts match these filters yet.")}
         action={{ label: bt("필터 초기화", "Reset filters"), to: "/collaborate" }}
       ><TemplateLinks /></SceneEmpty>}
-      {data.hasMore && data.nextCursor && <div className="mt-6 text-center"><button type="button" disabled={loadingMore} className={collabButton} onClick={() => { appendNextRef.current = true; onNext(data.nextCursor ?? ""); }}>{loadingMore ? bt("불러오는 중…", "Loading…") : bt("다음 공고 보기", "Show more posts")}<ArrowRight size={16} aria-hidden="true" /></button></div>}
+      {data.hasMore && data.nextCursor && <div className="mt-6 text-center"><button type="button" disabled={loadingMore} className={cn(collabButton, "min-h-11")} onClick={() => { appendNextRef.current = true; onNext(data.nextCursor ?? ""); }}>{loadingMore ? bt("불러오는 중…", "Loading…") : bt("다음 공고 보기", "Show more posts")}<ArrowRight size={16} aria-hidden="true" /></button></div>}
     </>}
   </section>;
 }

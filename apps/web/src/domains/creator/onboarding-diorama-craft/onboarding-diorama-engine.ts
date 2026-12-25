@@ -332,7 +332,7 @@ const BRUSH_CATALOG: Readonly<Record<CreatorMediumChoice, Omit<MatchedBrushSpec,
 });
 
 const PAPER_CATALOG: Readonly<Record<MatchedPaperSpec["id"], MatchedPaperSpec>> = Object.freeze({
-  "manga-kent": { id: "manga-kent", labelKo: "만화 켄트지", labelEn: "Manga Kent Sheet", imageSrc: "/assets/atelier/papers/manga-kent.webp", grainStrengthPct: 14, feelNoteKo: "잉크 번짐을 억제해 G펜·마커 선명도를 극대화하는 매끈한 원고지", feelNoteEn: "Smooth low-tooth sheet keeping G-Pen and marker edges razor sharp" },
+  "manga-kent": { id: "manga-kent", labelKo: "만화 켄트지", labelEn: "Manga Kent Sheet", imageSrc: "/assets/atelier/papers/manga-kent.webp", grainStrengthPct: 14, feelNoteKo: "잉크 번짐을 억제해 G펜·마커 선명도를 살리는 매끈한 원고지", feelNoteEn: "Smooth low-tooth sheet keeping G-Pen and marker edges razor sharp" },
   "cold-press-watercolor": { id: "cold-press-watercolor", labelKo: "수채 황목지", labelEn: "Cold-Press Cotton Paper", imageSrc: "/assets/atelier/papers/cold-press-watercolor.webp", grainStrengthPct: 58, feelNoteKo: "적당한 요철 골에 물감과 흑연이 자연스럽게 고이는 감성 수채지", feelNoteEn: "Balanced cotton tooth catching washes and pencil grain" },
   "linen-canvas": { id: "linen-canvas", labelKo: "벨기에 린넨 캔버스", labelEn: "Belgian Linen Canvas", imageSrc: "/assets/atelier/papers/linen-canvas.webp", grainStrengthPct: 72, feelNoteKo: "직조 결이 임파스토 붓질과 극적 명암에 회화적 깊이를 더하는 캔버스", feelNoteEn: "Woven linen grain giving painterly depth to impasto lighting" },
   "korean-hanji": { id: "korean-hanji", labelKo: "전통 한지", labelEn: "Korean Hanji Paper", imageSrc: "/assets/atelier/papers/korean-hanji.webp", grainStrengthPct: 46, feelNoteKo: "따뜻한 섬유 결과 은은한 번짐으로 서정적 여백을 살리는 한지", feelNoteEn: "Organic warm mulberry fibers for poetic tone and soft edges" },

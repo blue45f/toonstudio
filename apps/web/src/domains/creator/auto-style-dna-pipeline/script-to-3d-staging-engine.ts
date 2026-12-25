@@ -333,7 +333,7 @@ function buildCameraBlueprint(parsed: ParsedScriptScene, characters: readonly Ch
 
   if (parsed.emotion === "action") {
     focalMm = 26; shotScale = "wide"; cameraPos = [-0.8, 1.05, 4.4]; pitchDeg = 8; dutchRollDeg = 6; fStop = 4.0;
-    noteKo = "26mm 광각 로우앵글 + 미세 더치 틸트 · 공간감과 역동성 극대화";
+    noteKo = "26mm 광각 로우앵글 + 미세 더치 틸트 · 공간감과 역동성 강조";
     noteEn = "26mm wide low-angle with subtle Dutch roll for kinetic impact";
   } else if (parsed.emotion === "romance") {
     focalMm = parsed.characterCount <= 2 ? 80 : 65; shotScale = "medium-close"; cameraPos = [0.45, 1.52, 2.9]; pitchDeg = 0; fStop = 1.8;

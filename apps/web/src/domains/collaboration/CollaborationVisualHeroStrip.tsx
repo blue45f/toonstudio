@@ -61,7 +61,7 @@ const COLLAB_AUDIO_GUIDES: readonly {
 ];
 
 const AUDIO_BTN_BASE =
-  "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
+  "inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]";
 
 export function CollaborationVisualHeroStrip({
   variant = "board",

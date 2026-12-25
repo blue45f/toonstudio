@@ -53,9 +53,9 @@ describe("recovered marketplace integrity", () => {
   it("connects the detail comparison action to the real persistent shortlist", () => {
     const record = CREATOR_MARKETPLACE_STARTER_RECORDS[0]!;
     detail(record);
-    const button = screen.getByRole("button", { name: `${record.name} 비교 목록에 추가` });
+    const button = screen.getByRole("button", { name: `비교하기 · ${record.name} 비교 목록에 추가` });
     fireEvent.click(button);
-    expect(screen.getByRole("button", { name: `${record.name} 비교 목록에서 제거` }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: `비교 중 · ${record.name} 비교 목록에서 제거` }).getAttribute("aria-pressed")).toBe("true");
     // 비로그인(게스트) 상태라 비교 목록은 게스트 파티션 키에 저장된다(소유자 스코프).
     expect(localStorage.getItem(compareStorageKey("guest"))).toContain(record.id);
   });

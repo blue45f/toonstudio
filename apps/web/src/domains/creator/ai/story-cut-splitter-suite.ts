@@ -406,7 +406,7 @@ export function generateTgPlotSuggestionAndQuestions(
     plotSuggestion,
     followUpQuestions: [
       `${shortChar}의 내면 독백과 감정선이 돋보이도록 다음 ${modeNoun} 대사를 확장해 줄래?`,
-      `적대자와의 대립 구도가 극대화되도록 반전 클리프행어를 추가해 줄래?`,
+      `적대자와의 대립 구도가 또렷해지도록 반전 클리프행어를 추가해 줄래?`,
       `배경 묘사와 시간대(조명·날씨) 연출 지문을 더 구체적으로 보강해 줄래?`,
     ],
     creditCost: CREATOR_PLUS_CREDIT_COSTS.TG_PROMPT,

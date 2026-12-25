@@ -6,7 +6,7 @@
   "sources": [
     {
       "path": "apps/web/src/domains/marketing/ir-pitch-data.ts",
-      "sha256": "6a38e8c4a25c89fdca1edb3d1adea5bdbd0996e4ddbf4377d8f899b53d50c9d2"
+      "sha256": "8a5f528a7c9e01dfaafc28ff707265d6f9489f1a3ab95a00da3d16fb52a37deb"
     },
     {
       "path": "apps/web/src/domains/marketing/ir-present-scene-data.ts",
@@ -34,7 +34,7 @@
     },
     {
       "path": "tools/media/ir-present/narration.ko.json",
-      "sha256": "12bfa91a41a4c4baa979e4e07a222e1209e38d157627a38aa87fe605543a45f9"
+      "sha256": "843a754f4e2fbefbc3d4ade6d90de6b9da1b61076535171f47928b1905b00b5c"
     },
     {
       "path": "apps/web/public/brand/product-tour/03-draw.png",

@@ -9,8 +9,8 @@ use std::sync::{Mutex, MutexGuard, RwLock};
 use super::commerce_market_contract::{
     admin_cancel_order, admin_get_settings, admin_list_orders, admin_patch_settings,
     admin_set_market_price, confirm_payment_json, market_order_created_json, market_quote_json,
-    project_order_public_entry, public_config_response, resolve_optional_market_info,
-    resolve_runtime_policy_with_overrides,
+    project_credit_orders, project_order_public_entry, public_config_response,
+    resolve_optional_market_info, resolve_runtime_policy_with_overrides,
 };
 use super::CoreState;
 use crate::config::ServerConfig;
@@ -154,6 +154,13 @@ impl CommerceState {
         None
     }
 
+    pub fn configured_default_market_price_krw(&self) -> Option<u64> {
+        self.inner
+            .read()
+            .ok()
+            .and_then(|guard| guard.settings.as_ref().and_then(|s| s.default_market_price_krw))
+    }
+
     pub fn has_entitlement_any(&self, user_id: &str, candidate_keys: &[&str]) -> bool {
         let Ok(guard) = self.inner.read() else {
             return false;
@@ -282,7 +289,7 @@ fn handle_internal(
         (HttpMethod::Get | HttpMethod::Head, "/api/commerce/config") => {
             Ok(Some(public_config_response(req, ctx, storage, config, state)))
         }
-        (HttpMethod::Get, "/api/commerce/orders") => list_my_orders(ctx, state).map(Some),
+        (HttpMethod::Get, "/api/commerce/orders") => list_my_orders(core, ctx, state).map(Some),
         (HttpMethod::Post, "/api/commerce/confirm") => {
             confirm_payment(core, config, storage, req, ctx, state).map(Some)
         }
@@ -296,7 +303,7 @@ fn handle_internal(
             admin_patch_settings(req, ctx, config, storage, state).map(Some)
         }
         (HttpMethod::Get, "/api/admin/commerce/orders") => {
-            admin_list_orders(req, ctx, storage, state).map(Some)
+            admin_list_orders(core, req, ctx, storage, state).map(Some)
         }
         _ => dispatch_dynamic(core, config, req, ctx, storage, state),
     }
@@ -375,25 +382,34 @@ fn resolve_quote_locked(
     (true, pol.default_market_price_krw, owned, None)
 }
 
-fn list_my_orders(ctx: &RequestContext, state: &CommerceState) -> Result<HttpResponse, ApiError> {
+fn list_my_orders(
+    core: Option<&CoreState>,
+    ctx: &RequestContext,
+    state: &CommerceState,
+) -> Result<HttpResponse, ApiError> {
     let uid = require_user(ctx)?;
-    let guard = state
-        .inner
-        .read()
-        .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
-    let mut orders: Vec<&CommerceOrderRecord> =
-        guard.orders.values().filter(|o| o.user_id == uid).collect();
-    orders.sort_by(|a, b| b.created_at.cmp(&a.created_at));
-    let items: Vec<Value> = orders
-        .iter()
-        .map(|o| project_order_public_entry(o))
-        .collect();
-    let entitlements: Vec<&CommerceEntitlementRecord> = guard
-        .entitlements
-        .iter()
-        .filter(|((owner, _), _)| owner == uid)
-        .map(|(_, rec)| rec)
-        .collect();
+    let (mut orders, entitlements) = {
+        let guard = state
+            .inner
+            .read()
+            .map_err(|_| ApiError::new(500, json!({ "error": "Commerce state poisoned" })))?;
+        let orders: Vec<CommerceOrderRecord> = guard
+            .orders
+            .values()
+            .filter(|o| o.user_id == uid)
+            .cloned()
+            .collect();
+        let entitlements: Vec<CommerceEntitlementRecord> = guard
+            .entitlements
+            .iter()
+            .filter(|((owner, _), _)| owner == uid)
+            .map(|(_, rec)| rec.clone())
+            .collect();
+        (orders, entitlements)
+    };
+    orders.extend(project_credit_orders(core, Some(uid))?);
+    orders.sort_by(|a, b| b.created_at.cmp(&a.created_at).then_with(|| b.id.cmp(&a.id)));
+    let items: Vec<Value> = orders.iter().map(project_order_public_entry).collect();
     Ok(no_store_json(
         200,
         &json!({ "items": items, "orders": orders, "entitlements": entitlements }),

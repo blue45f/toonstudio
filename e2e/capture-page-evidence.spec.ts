@@ -52,6 +52,26 @@ async function expectCompleteCoverage(info: TestInfo, coverage: Coverage): Promi
   expect(covered).toBeGreaterThanOrEqual(coverage.height);
 }
 
+test("라우트 대기 h1을 실제 콘텐츠로 간주하지 않고 전환된 전체 문서를 기록한다", async ({ page }, info) => {
+  await installDocument(page, 1200);
+  await page.evaluate(() => {
+    const sheet = document.getElementById("sheet")!;
+    sheet.setAttribute("data-route-loading-fallback", "");
+    // 임시 제목과 높이가 먼저 안정되는 상황을 만들고 실제 라우트가 늦게 도착하게 한다.
+    setTimeout(() => {
+      sheet.removeAttribute("data-route-loading-fallback");
+      sheet.style.height = "2700px";
+      document.getElementById("heading")!.textContent = "실제 콘텐츠";
+    }, 1200);
+  });
+  await expect(page.locator("[data-route-loading-fallback] h1")).toBeVisible();
+  await capturePageEvidence(page, info, "resolved-route");
+  await expect(page.getByRole("heading", { name: "실제 콘텐츠" })).toBeVisible();
+  const coverage = getCoverage(info, "resolved-route");
+  expect(coverage.height).toBe(2700);
+  await expectCompleteCoverage(info, coverage);
+});
+
 test("body에서 문서 끝을 1px 크게 읽어도 실제 스크롤 영역의 마지막 행까지 기록한다", async ({ page }, info) => {
   await installDocument(page, 2100);
   await page.evaluate(() => {

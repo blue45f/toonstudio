@@ -2,7 +2,7 @@
  * 모션 웹툰 회차 마스터 타임라인 스트립 · 일괄 연출 프리셋 · 출고 프리플라이트 QA · 대사 오디오 명료도 보정 · 5-Lens 역전송 바.
  */
 
-import { ArrowUpRight, CheckCircle2, Download, RotateCcw, ShieldCheck, Sparkles, Volume2, Wand2 } from "lucide-react";
+import { ArrowUpRight, CheckCircle2, Download, Film, RotateCcw, ShieldCheck, Volume2, Wand2 } from "lucide-react";
 import type { JSX } from "react";
 import { useMemo, useState } from "react";
 
@@ -306,7 +306,7 @@ export function MotionWebtoonEpisodeMasterQaBar(
             onClick={() => handleApplyBatchPreset(preset)}
             className="mw-btn min-h-11! inline-flex items-center gap-1 px-2.5 text-xs font-semibold text-fg-2"
           >
-            <Sparkles size={12} aria-hidden="true" />
+            <Film size={12} aria-hidden="true" />
             <span>{t(preset.ko, preset.en)}</span>
           </button>
         ))}

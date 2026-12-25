@@ -67,7 +67,7 @@ export const REBELLE_PAPER_PRESETS: Readonly<
   "cold-press": Object.freeze({
     id: "cold-press",
     label: "황목 수채화지 (Cold-Press)",
-    description: "깊은 요철과 둥근 코튼 골짜기가 안료 입자 침강을 극대화하는 수채 전용지",
+    description: "깊은 요철과 둥근 코튼 골짜기가 안료 입자 침강을 도드라지게 하는 수채 전용지",
     reliefStrength: 3.1,
     granulationAffinity: 0.92,
     baseToneRgb: Object.freeze([0.975, 0.962, 0.935] as const),

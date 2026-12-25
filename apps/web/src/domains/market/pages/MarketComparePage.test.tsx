@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MarketComparePage } from "./MarketComparePage";
@@ -215,6 +215,31 @@ describe("MarketComparePage", () => {
 
     fireEvent.click(screen.getByTestId("market-quick-preview-footer-close"));
     expect(dialog.hasAttribute("open")).toBe(false);
+  });
+
+  it("상세 링크가 현재 비교 쿼리(ids·diff·row)를 포함한 returnTo 복귀 문맥을 state로 전달하고 resolveMarketReturn이 보존한다", async () => {
+    const { resolveMarketReturn } = await import("../models/market-result-navigation");
+    const first = comparison.items[0]!;
+    function DetailDestinationProbe() {
+      const loc = useLocation();
+      return <output data-testid="compare-detail-return">{loc.pathname} · {resolveMarketReturn(loc.state)}</output>;
+    }
+    render(
+      <MemoryRouter initialEntries={["/market/compare?diff=1&row=license"]}>
+        <Routes>
+          <Route path="/market/compare" element={<MarketComparePage />} />
+          <Route path="/market/resource/:id" element={<DetailDestinationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+    const card = screen.getByRole("heading", { name: first.name }).closest("li")!;
+    fireEvent.click(within(card).getByRole("link", { name: "상세" }));
+    expect(screen.getByTestId("compare-detail-return").textContent)
+      .toBe(`/market/resource/${encodeURIComponent(first.id)} · /market/compare?diff=1&row=license`);
+    expect(resolveMarketReturn({ marketReturnTo: "/market/compare?ids=a,b&diff=1&row=license" }))
+      .toBe("/market/compare?ids=a%2Cb&diff=1&row=license");
+    expect(resolveMarketReturn({ marketReturnTo: "/market/wishlist?collection=col1&q=펜" }))
+      .toBe("/market/wishlist?collection=col1&q=%ED%8E%9C");
   });
 });
 

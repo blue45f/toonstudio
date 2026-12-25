@@ -465,3 +465,109 @@ fn library_cursor_filters_and_ai_recommendation_strict_validation() {
     assert_eq!(bad_reason.status, 502);
     assert_eq!(bad_reason.body["code"], "MARKET_AI_INVALID_RESPONSE");
 }
+
+#[test]
+fn ai_recommendations_sanitizes_bracket_and_scheme_tags_and_normalizes_uppercase_publisher() {
+    let (state, ledger, rt) = setup_env();
+    let pub_id = "11111111-1111-4111-8111-111111111111";
+    let buyer_id = "22222222-2222-4222-8222-222222222222";
+
+    let mut manifest = asset_manifest("pub/bracket-tags", "www.펜선 [브러시] data:ink", "1.0.0");
+    manifest["tags"] = json!(["[선화]", "data:ink", "https:test"]);
+    let published = publish_one(&state, &ledger, &rt, pub_id, manifest);
+    let published_id = published["id"].as_str().expect("id").to_string();
+
+    let rec_res = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Post,
+            "/api/creator/marketplace/resources/recommendations",
+            vec![("idempotency-key", &random_uuid_v4())],
+            Some(json!({
+                "brief": "선화 펜선 브러시 추천",
+                "filters": { "publisher": pub_id.to_ascii_uppercase() },
+                "dataClass": "public",
+                "transmissionConfirmed": true,
+            })),
+        ),
+        &user_ctx(buyer_id),
+    )
+    .expect("recommendations 200 OK")
+    .expect("matched");
+    assert_eq!(rec_res.status, 200);
+    let body = body_json(&rec_res);
+    let items = body["items"].as_array().expect("items");
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["id"], json!(published_id));
+    let reason = items[0]["reason"].as_str().expect("reason");
+    assert!(super::recommendations::is_safe_ai_reason(reason));
+}
+
+#[test]
+fn list_public_normalizes_uppercase_publisher_and_equates_standard_licenses() {
+    let (state, ledger, rt) = setup_env();
+    let pub_id = "11111111-1111-4111-8111-111111111111";
+
+    let mut studio_std = asset_manifest("pub/std-studio", "스튜디오 표준 소재", "1.0.0");
+    studio_std["license"] = json!("toonstudio-standard");
+    studio_std["attributionText"] = json!("");
+    let r_studio = publish_one(&state, &ledger, &rt, pub_id, studio_std);
+
+    let mut spectrum_std = asset_manifest("pub/std-spectrum", "스펙트럼 표준 소재", "1.0.0");
+    spectrum_std["license"] = json!("toonspectrum-standard");
+    spectrum_std["attributionText"] = json!("");
+    let r_spectrum = publish_one(&state, &ledger, &rt, pub_id, spectrum_std);
+
+    let mut cc0 = asset_manifest("pub/std-cc0", "CC0 소재", "1.0.0");
+    cc0["license"] = json!("cc0-1.0");
+    cc0["attributionText"] = json!("");
+    let r_cc0 = publish_one(&state, &ledger, &rt, pub_id, cc0);
+
+    // 대문자 publisher UUID 정규화
+    let upper_pub = pub_id.to_ascii_uppercase();
+    let pub_res = handle(
+        &state,
+        &ledger,
+        &rt,
+        &make_req(
+            HttpMethod::Get,
+            &format!("/api/creator/marketplace/resources?publisher={upper_pub}"),
+            vec![],
+            None,
+        ),
+        &anon_ctx(),
+    )
+    .expect("uppercase publisher filter")
+    .expect("matched");
+    assert_eq!(body_json(&pub_res)["items"].as_array().expect("arr").len(), 3);
+
+    // toonstudio-standard / toonspectrum-standard 양방향 동치 필터링
+    for license in ["toonstudio-standard", "toonspectrum-standard"] {
+        let lic_res = handle(
+            &state,
+            &ledger,
+            &rt,
+            &make_req(
+                HttpMethod::Get,
+                &format!("/api/creator/marketplace/resources?license={license}"),
+                vec![],
+                None,
+            ),
+            &anon_ctx(),
+        )
+        .expect("standard license filter")
+        .expect("matched");
+        let ids: Vec<String> = body_json(&lic_res)["items"]
+            .as_array()
+            .expect("items")
+            .iter()
+            .map(|item| item["id"].as_str().expect("id").to_string())
+            .collect();
+        assert_eq!(ids.len(), 2);
+        assert!(ids.contains(&r_studio["id"].as_str().unwrap().to_string()));
+        assert!(ids.contains(&r_spectrum["id"].as_str().unwrap().to_string()));
+        assert!(!ids.contains(&r_cc0["id"].as_str().unwrap().to_string()));
+    }
+}

@@ -48,6 +48,9 @@ export interface UseStudioBrushBaselineControllerOptions {
   readonly materializeCatalogSelection: (
     catalogId: string,
   ) => Promise<StudioBrushCatalogSelection | null>;
+  readonly resolveSavedBrush?: (
+    catalogId: string,
+  ) => Promise<StudioSavedBrush | null>;
   readonly applyRestoreTransaction: (
     transaction: StudioBrushDefaultRestoreTransaction,
     direction: StudioBrushDefaultRestoreDirection,
@@ -99,6 +102,15 @@ function brushSnapshotFingerprint(s: StudioBrushSnapshot): string {
   ].join("|");
 }
 
+function findMatchingSavedBrush(
+  savedBrushes: readonly StudioSavedBrush[],
+  catalogId: string,
+): StudioSavedBrush | null {
+  return savedBrushes.find(
+    (brush) => brush.id === catalogId || brush.sourcePresetId === catalogId,
+  ) ?? null;
+}
+
 export function useStudioBrushBaselineController(
   options: UseStudioBrushBaselineControllerOptions,
   runtime: StudioBrushBaselineControllerRuntime =
@@ -107,6 +119,8 @@ export function useStudioBrushBaselineController(
   const [selectedSavedBrushId, setSelectedSavedBrushId] = useState<string | null>(
     null,
   );
+  const [resolvedFallbackSavedBrush, setResolvedFallbackSavedBrush] =
+    useState<StudioSavedBrush | null>(null);
   const [activeBaseline, setActiveBaseline] =
     useState<StudioBrushBaseline | null>(null);
   const [inspection, setInspection] =
@@ -116,23 +130,31 @@ export function useStudioBrushBaselineController(
     useState<StudioBrushDefaultRestoreRecord | null>(null);
   const baselineRequestRef = useRef(0);
   const inspectionRequestRef = useRef(0);
+  const pendingSavedCatalogIdRef = useRef<string | null>(null);
   const latestOptionsRef = useRef(options);
   const runtimeRef = useRef(runtime);
   latestOptionsRef.current = options;
   runtimeRef.current = runtime;
 
-  const activeSavedBrush =
+  const savedBrushInList =
     selectedSavedBrushId === null
       ? null
       : options.savedBrushes.find(
           (brush) => brush.id === selectedSavedBrushId,
         ) ?? null;
+  const activeSavedBrush =
+    savedBrushInList
+    ?? (resolvedFallbackSavedBrush?.id === selectedSavedBrushId
+      ? resolvedFallbackSavedBrush
+      : null);
   const activeSavedBrushId = activeSavedBrush?.id ?? null;
 
   function invalidate(): void {
     baselineRequestRef.current += 1;
     inspectionRequestRef.current += 1;
+    pendingSavedCatalogIdRef.current = null;
     setSelectedSavedBrushId(null);
+    setResolvedFallbackSavedBrush(null);
     setLastRestore(null);
     setActiveBaseline(null);
     setInspection(null);
@@ -142,9 +164,11 @@ export function useStudioBrushBaselineController(
   function select(selection: StudioBrushBaselineSelection): void {
     const requestId = baselineRequestRef.current + 1;
     baselineRequestRef.current = requestId;
+    pendingSavedCatalogIdRef.current = null;
     setSelectedSavedBrushId(
       selection.kind === "saved" ? selection.brush.id : null,
     );
+    setResolvedFallbackSavedBrush(null);
     setLastRestore(null);
     setRestoreLoading(true);
     void runtimeRef.current
@@ -166,16 +190,54 @@ export function useStudioBrushBaselineController(
   function selectCatalog(catalogId: string): void {
     const requestId = baselineRequestRef.current + 1;
     baselineRequestRef.current = requestId;
+    pendingSavedCatalogIdRef.current = null;
     setSelectedSavedBrushId(null);
+    setResolvedFallbackSavedBrush(null);
     setLastRestore(null);
     setRestoreLoading(true);
     void Promise.all([
       runtimeRef.current.loadContract(),
       latestOptionsRef.current.materializeCatalogSelection(catalogId),
     ])
-      .then(([contract, selection]) => {
+      .then(async ([contract, selection]) => {
         if (baselineRequestRef.current !== requestId) return;
         if (!selection) {
+          const matchedInList = findMatchingSavedBrush(
+            latestOptionsRef.current.savedBrushes,
+            catalogId,
+          );
+          if (matchedInList) {
+            setSelectedSavedBrushId(matchedInList.id);
+            setActiveBaseline(
+              contract.createStudioBrushBaseline({
+                kind: "saved",
+                brush: matchedInList,
+              }),
+            );
+            setInspection(null);
+            setRestoreLoading(false);
+            return;
+          }
+          pendingSavedCatalogIdRef.current = catalogId;
+          const resolver = latestOptionsRef.current.resolveSavedBrush;
+          if (resolver) {
+            const resolved = await resolver(catalogId).catch(() => null);
+            if (baselineRequestRef.current !== requestId) return;
+            if (resolved) {
+              pendingSavedCatalogIdRef.current = null;
+              setResolvedFallbackSavedBrush(resolved);
+              setSelectedSavedBrushId(resolved.id);
+              setActiveBaseline(
+                contract.createStudioBrushBaseline({
+                  kind: "saved",
+                  brush: resolved,
+                }),
+              );
+              setInspection(null);
+              setRestoreLoading(false);
+              return;
+            }
+          }
           setActiveBaseline(null);
           setInspection(null);
           setRestoreLoading(false);
@@ -200,6 +262,20 @@ export function useStudioBrushBaselineController(
   }, []);
 
   useEffect(() => {
+    if (resolvedFallbackSavedBrush && savedBrushInList?.id === resolvedFallbackSavedBrush.id) {
+      setResolvedFallbackSavedBrush(null);
+    }
+  }, [resolvedFallbackSavedBrush, savedBrushInList]);
+
+  useEffect(() => {
+    const pendingId = pendingSavedCatalogIdRef.current;
+    if (!pendingId) return;
+    const matched = findMatchingSavedBrush(options.savedBrushes, pendingId);
+    if (!matched) return;
+    select({ kind: "saved", brush: matched });
+  }, [options.savedBrushes]);
+
+  useEffect(() => {
     return () => {
       baselineRequestRef.current += 1;
       inspectionRequestRef.current += 1;
@@ -214,6 +290,7 @@ export function useStudioBrushBaselineController(
   useEffect(() => {
     const baseline = activeBaseline;
     if (baseline?.identity.kind !== "saved") return;
+    if (resolvedFallbackSavedBrush && !savedBrushInList) return;
     const requestId = baselineRequestRef.current;
     void runtimeRef.current
       .loadContract()
@@ -233,7 +310,7 @@ export function useStudioBrushBaselineController(
       .catch(() => {
         // A failed optional contract chunk must not erase a valid in-memory baseline.
       });
-  }, [activeBaseline, options.savedBrushes]);
+  }, [activeBaseline, options.savedBrushes, resolvedFallbackSavedBrush, savedBrushInList]);
 
   const snapshotFingerprint = brushSnapshotFingerprint(options.currentSnapshot);
 

@@ -329,4 +329,28 @@ describe("studio filter union wave", () => {
     }
     expect(STUDIO_FILTER_UNION_WAVE_EDGE_POLICY).toBe("clamp-to-edge");
   });
+
+  it("renders clearly visible warm golden-amber light rays on a blank white page while keeping alpha untouched", () => {
+    const width = 32;
+    const height = 24;
+    const blankWhite: StudioImageDataLike = {
+      width,
+      height,
+      data: new Uint8ClampedArray(width * height * 4).fill(255),
+    };
+    const before = new Uint8ClampedArray(blankWhite.data);
+    expect(applyStudioFilterUnionWave(blankWhite, defaultEffect("god-rays"))).toBe(true);
+    expect(blankWhite.data).not.toEqual(before);
+
+    let warmPixels = 0;
+    for (let offset = 0; offset < blankWhite.data.length; offset += 4) {
+      const r = blankWhite.data[offset]!;
+      const g = blankWhite.data[offset + 1]!;
+      const b = blankWhite.data[offset + 2]!;
+      const a = blankWhite.data[offset + 3]!;
+      expect(a).toBe(255);
+      if (r >= g && g > b && 255 - b >= 6) warmPixels += 1;
+    }
+    expect(warmPixels).toBeGreaterThan((width * height) / 2);
+  });
 });

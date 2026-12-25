@@ -86,7 +86,7 @@ function normalizeSubdivisionOptions(options?: AdaptiveSubdivisionOptions) {
   };
 }
 
-/** 줌 배율을 1/4옥타브 로그 LOD 버킷으로 양자화해 미세 줌 변동이나 팬 이동 시 캐시 재사용을 극대화한다. */
+/** 줌 배율을 1/4옥타브 로그 LOD 버킷으로 양자화해 미세 줌 변동이나 팬 이동 시 캐시 재사용률을 높인다. */
 export function quantizeZoomLodBucket(zoom: number): { readonly bucket: number; readonly effectiveZoom: number } {
   const safeZoom = clamp(Number.isFinite(zoom) && zoom > 0 ? zoom : 1, 0.0625, 64);
   const bucket = Math.round(Math.log2(safeZoom) * 4);

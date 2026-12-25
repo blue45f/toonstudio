@@ -41,6 +41,13 @@ import {
   type CreatorMarketplaceResourceRecord,
   type CreatorMarketplaceResourceSort,
 } from "@/shared/lib/creator-marketplace-resource-contract";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
@@ -84,6 +91,8 @@ export function MarketCreatorStorefrontPage({
 }: MarketCreatorStorefrontPageProps = {}) {
   const t = useBilingual("MarketCreatorStorefrontPage");
   const isKo = normalizeLocaleCode(useI18n((state) => state.lang)) === "ko";
+  const locale: "ko" | "en" = isKo ? "ko" : "en";
+  const storefrontHero = resolveAtelierUltraHeroLocale("market-creator-booth", locale);
   const { publisherId: rawPublisherId } = useParams<{ publisherId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const parsedPublisher = useMemo(() => {
@@ -99,8 +108,12 @@ export function MarketCreatorStorefrontPage({
     return parsed.success ? parsed.data : undefined;
   }, [rawKind]);
 
-  const [searchDraft, setSearchDraft] = useState(() => searchParams.get("q") ?? "");
-  const activeSearch = searchParams.get("q")?.trim() || undefined;
+  const urlSearch = searchParams.get("q") ?? "";
+  const [searchDraft, setSearchDraft] = useState(urlSearch);
+  useEffect(() => {
+    setSearchDraft(urlSearch);
+  }, [urlSearch]);
+  const activeSearch = urlSearch.trim() || undefined;
   const noAiOnly = searchParams.get("containsAi") === "false";
   const commercialOnly = searchParams.get("commercial") === "true";
   const activeSort: StorefrontSortMode =
@@ -112,7 +125,11 @@ export function MarketCreatorStorefrontPage({
           ? "relevance"
           : "newest";
   const serverSort: CreatorMarketplaceResourceSort =
-    activeSort === "relevance" && activeSearch ? "relevance" : "newest";
+    activeSort === "relevance" && activeSearch
+      ? "relevance"
+      : activeSort === "name"
+        ? "nameAsc"
+        : "newest";
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -144,9 +161,6 @@ export function MarketCreatorStorefrontPage({
   const displayedItems = useMemo(() => {
     if (activeSort === "updated") {
       return [...page.items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    }
-    if (activeSort === "name") {
-      return [...page.items].sort((a, b) => a.name.localeCompare(b.name, "ko"));
     }
     return page.items;
   }, [activeSort, page.items]);
@@ -385,6 +399,19 @@ export function MarketCreatorStorefrontPage({
         </button>
       </header>
 
+      <AtelierPageVisualHero
+        {...storefrontHero}
+        testId="market-creator-storefront-visual-hero"
+        actions={
+          <AtelierDockedMediaDeck
+            ko={isKo}
+            reel={FLOW_ATELIER_SHOWCASE_REELS_10[0]}
+            visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[0]}
+            testIdPrefix="market-storefront-media"
+          />
+        }
+      />
+
       {numbersOpen ? (
         <section className="market-store__numbers" aria-label={t("이 상점의 숫자", "Store numbers")}>
           <p>{t("공개된 소재 정보에서 센 값이에요.", "Counted from published resource data.")}</p>
@@ -528,7 +555,26 @@ export function MarketCreatorStorefrontPage({
         </MarketCoverGrid>
       )}
 
-      {page.hasMore && !page.stale ? (
+      {page.loadMoreError && !page.stale ? (
+        <div
+          role="alert"
+          className="mt-4 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-warn/40 bg-warn/10 px-4 py-3 text-xs text-fg [word-break:keep-all]"
+        >
+          <span>{page.loadMoreError}</span>
+          <button
+            type="button"
+            onClick={page.loadMore}
+            disabled={page.loadingMore}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+          >
+            <RefreshCw
+              className={cn("size-3.5", page.loadingMore && "animate-spin motion-reduce:animate-none")}
+              aria-hidden="true"
+            />
+            {t("다시 불러오기", "Try loading again")}
+          </button>
+        </div>
+      ) : page.hasMore && !page.stale ? (
         <div className="flex justify-center">
           <button
             type="button"

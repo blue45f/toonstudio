@@ -428,7 +428,7 @@ export function createPptxPresetDeck(presetId: PptxDeckPresetId): PptxDeckInput 
     slides: [
       {
         id: "psst-1",
-        title: "ToonStudio — 차세대 웹툰 제작·발표 통합 워크벤치",
+        title: "ToonStudio — 웹툰 제작·발표 통합 워크벤치",
         subtitle: "Problem · Solution · Scale-up · Team (PSST IR 피치 템플릿)",
         bullets: [
           "작화·콘티·3D 배경·식자·발표 덱을 하나의 로컬 우선 환경에 통합",

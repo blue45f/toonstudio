@@ -7,13 +7,6 @@ import { getAuthSession, getLastUnauthorizedDropHadSession } from "../domains/au
 import { registerUnauthorizedSessionProbe } from "../platform/api-error";
 import { installGenerativeAiRequestGate } from "../shared/ai/generative-ai-request-gate";
 import { installStaticCatalog } from "../shared/catalog/catalog-static";
-import { getExperimentalFeatureSettingsSnapshot } from "../shared/lib/experimental-feature-settings";
-import {
-  CATALOG_PRERENDER_URLS,
-  installSpeculationRules,
-  runWhenDocumentActivated,
-  STUDIO_PREFETCH_URLS,
-} from "../shared/lib/speculation-rules";
 import { initializeCreatorContinuity } from "../shared/lib/creator-continuity-store";
 import { initializePwaInstallCapture } from "../shared/lib/pwa-install-store";
 import { watchPublicOpening } from "../shared/lib/public-opening-guard";
@@ -67,23 +60,20 @@ function loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery(): void {
 }
 
 // 프리렌더(Speculation Rules) 활성화 시점까지 앱 부팅을 지연한다.
+function runWhenDocumentActivated(task: () => void, doc: Document = document): void {
+  if ((doc as Document & { readonly prerendering?: boolean }).prerendering !== true) {
+    task();
+    return;
+  }
+  doc.addEventListener("prerenderingchange", () => task(), { once: true });
+}
+
 function bootApplication(): void {
   installGenerativeAiRequestGate();
   installStaticCatalog();
   loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery();
   initializePwaInstallCapture();
   initializeCreatorContinuity();
-  {
-    const pathname = globalThis.location.pathname;
-    const onStudioDocument = pathname === "/studio" || pathname.startsWith("/studio/");
-    if (!onStudioDocument) {
-      installSpeculationRules({
-        urls: STUDIO_PREFETCH_URLS,
-        prerenderUrls: CATALOG_PRERENDER_URLS,
-        isEnabled: () => getExperimentalFeatureSettingsSnapshot().studioPrerender,
-      });
-    }
-  }
   // 작품 표지와 본문에 명조가 필요한 화면에서만 첫 글꼴을 준비한다.
   ensureSerifWebFontForRoute(globalThis.location.pathname);
 

@@ -69,6 +69,8 @@ describe("StudioOffice2dPipelineRail", () => {
       const ariaLabel = button.getAttribute("aria-label") ?? "";
       expect(ariaLabel, testId).toContain(visible);
     }
+    expect(screen.queryByTestId("office2d-toggle-pro-hud-btn")).toBeNull();
+    expect(screen.queryByText("실무 2D")).toBeNull();
   });
 
   it("기본은 접힌 상태로 지금 공정과 내 자리만 보이고, 펼치면 일곱 단계가 나온다", () => {

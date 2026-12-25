@@ -32,6 +32,7 @@ import type { StudioBuildPlacementPanelBinding } from "./studio-virtual-space-bu
 import { StudioVirtualSpaceTileEffectEditor } from "./StudioVirtualSpaceTileEffectEditor";
 import type { StudioTileEffectDefinition } from "./studio-virtual-space-tile-effects";
 import { DEFAULT_STUDIO_VIRTUAL_ART_STYLE, type StudioVirtualArtStyleKey } from "./studio-virtual-space-art-style";
+import type { StudioVirtualStageKind } from "./office2d/studio-virtual-space-stage-mode";
 import { studioSpaceTheme, type StudioSpaceThemeKey } from "./studio-virtual-space-theme";
 import { StudioVirtualSpaceThemePicker } from "./StudioVirtualSpaceThemePicker";
 import { StudioVirtualExperienceArtPreview } from "./StudioVirtualExperienceArtPreview";
@@ -134,10 +135,11 @@ const DECOR_LABELS = {
 } as const;
 
 export function StudioVirtualSpaceCustomizationPanel({
-  nickname, character, decorations, selfPoint, onNickname, onCharacter, onDecorations, onSelectDistrict, world, artStyle = DEFAULT_STUDIO_VIRTUAL_ART_STYLE,
+  stageKind, nickname, character, decorations, selfPoint, onNickname, onCharacter, onDecorations, onSelectDistrict, world, artStyle = DEFAULT_STUDIO_VIRTUAL_ART_STYLE,
   spaceTheme, onSpaceThemeChange, tileEffects, onTileEffectsChange, placedFixtureRequests, onPlacedFixtureRequests, directPlacement, onTriggerEmote,
   sceneSnapshotBinding, fallbackHour, decorationSyncEnabled = false, decorationSyncStatus, onRecoverDecorations,
 }: {
+  readonly stageKind?: StudioVirtualStageKind;
   readonly artStyle?: StudioVirtualArtStyleKey;
   readonly spaceTheme?: StudioSpaceThemeKey;
   readonly onSpaceThemeChange?: (theme: StudioSpaceThemeKey) => void;
@@ -168,6 +170,7 @@ export function StudioVirtualSpaceCustomizationPanel({
   readonly fallbackHour?: number;
 }) {
   const bt = useBilingual("StudioVirtualSpaceCustomizationPanel");
+  const isOffice2d = stageKind === "office2d";
   const [nicknameDraft, setNicknameDraft] = useState(nickname);
   useEffect(() => setNicknameDraft(nickname), [nickname]);
   const normalizedNickname = normalizeStudioVirtualSpaceNickname(nicknameDraft);
@@ -248,9 +251,24 @@ export function StudioVirtualSpaceCustomizationPanel({
       : { ok: true, state: studioVirtualDecorationPreset(presetKey) });
     setNotice(bt(`${activeTheme.labelKo} 테마에 맞춰 캐릭터 치장과 사무실 오브젝트를 조화롭게 배치했어요.`, `Applied ${activeTheme.labelEn} harmony for your character and studio layout.`));
   };
-  return <section className="vs2-panel studio-vspace-customization" data-space-interactive="true">
+  const decorationSyncNotice = <>
+    {decorationSyncStatus === "conflict" && <div>
+      <p role="status">{bt("다른 기기에서 배치를 바꿨어요. 현재 보이는 배치는 이 기기의 편집본이에요.", "Another device changed the layout. You are viewing this device’s draft.")}</p>
+      <button type="button" onClick={() => onRecoverDecorations?.("server")}>{bt("서버 배치 사용", "Use server layout")}</button>
+      <button type="button" onClick={() => onRecoverDecorations?.("device")}>{bt("이 기기 배치로 저장", "Save this device’s layout")}</button>
+    </div>}
+    {decorationSyncStatus === "device-error" && <div role="status">
+      <p>{bt("현재 배치를 이 기기에 저장하지 못했어요.", "The current layout could not be saved on this device.")}</p>
+      <button type="button" className="min-h-11" onClick={() => onRecoverDecorations?.("retry")}>{bt("기기 저장 다시 시도", "Retry device save")}</button>
+    </div>}
+    {decorationSyncStatus === "local" && <div>
+      <p role="status">{bt("서버 저장 대기 중이에요. 연결이 돌아오면 다시 저장해요.", "Waiting to save. The layout will sync when the connection returns.")}</p>
+      <button type="button" onClick={() => onRecoverDecorations?.("retry")}>{bt("서버 저장 다시 시도", "Retry server save")}</button>
+    </div>}
+  </>;
+  return <section className="vs2-panel studio-vspace-customization [word-break:keep-all]" data-space-interactive="true">
     <header>
-      <div><p>WORKSTYLE & SPACE</p><h2>{bt("캐릭터·업무 공간 설정", "Character & workspace setup")}</h2></div>
+      <div><h2>{bt("캐릭터·업무 공간 설정", "Character & workspace setup")}</h2></div>
       <Compass size={19} aria-hidden />
     </header>
     <fieldset className="studio-vspace-customization-identity">
@@ -344,8 +362,10 @@ export function StudioVirtualSpaceCustomizationPanel({
       </div>
     </fieldset>
     <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]">
-      <summary className="cursor-pointer select-none text-xs font-semibold text-fg">
-        {bt("추가 액세서리 · 오라 · 배경 구역", "More accessories, aura & background district")}
+      <summary className="flex min-h-11 cursor-pointer select-none items-center text-xs font-semibold text-fg">
+        {isOffice2d
+          ? bt("추가 액세서리", "More accessories")
+          : bt("추가 액세서리 · 오라 · 배경 구역", "More accessories, aura & background district")}
       </summary>
       <div className="mt-2.5 space-y-2.5">
         <fieldset>
@@ -358,7 +378,7 @@ export function StudioVirtualSpaceCustomizationPanel({
             ))}
           </div>
         </fieldset>
-        <fieldset>
+        {!isOffice2d ? <fieldset>
           <legend>{bt("오라·이동 이펙트", "Aura & movement effect")}</legend>
           <div className="studio-vspace-customization-options">
             {STUDIO_VIRTUAL_AURA_KEYS.map((key) => <button key={key} type="button"
@@ -372,26 +392,14 @@ export function StudioVirtualSpaceCustomizationPanel({
               {bt(TRAIL_LABELS[key][0], TRAIL_LABELS[key][1])}
             </button>)}
           </div>
-        </fieldset>
-        <fieldset>
+        </fieldset> : null}
+        {!isOffice2d ? <fieldset>
           <legend>{bt("배경 장소", "Background district")}</legend>
           <p>{bt("장소마다 식생, 조명, 환경음, 랜드마크 연출이 달라져요.", "Each district changes foliage, lighting, ambience and landmark presentation.")}</p>
           <p>{decorationSyncEnabled
             ? bt("이 장소의 배경과 가구 배치는 내 계정에 저장해요. 시간대와 날씨는 이 브라우저의 모든 장소에 적용돼요.", "Your account saves this district and furniture layout. Time and weather apply to every place in this browser.")
             : bt("이 브라우저에 장소별 배경과 가구 배치를 저장해요. 시간대와 날씨는 모든 장소에 적용돼요.", "This browser saves the district and furniture for each place. Time and weather apply to all places.")}</p>
-          {decorationSyncStatus === "conflict" && <div>
-            <p role="status">{bt("다른 기기에서 배치를 바꿨어요. 현재 보이는 배치는 이 기기의 편집본이에요.", "Another device changed the layout. You are viewing this device’s draft.")}</p>
-            <button type="button" onClick={() => onRecoverDecorations?.("server")}>{bt("서버 배치 사용", "Use server layout")}</button>
-            <button type="button" onClick={() => onRecoverDecorations?.("device")}>{bt("이 기기 배치로 저장", "Save this device’s layout")}</button>
-          </div>}
-          {decorationSyncStatus === "device-error" && <div role="status">
-            <p>{bt("현재 배치를 이 기기에 저장하지 못했어요.", "The current layout could not be saved on this device.")}</p>
-            <button type="button" className="min-h-11" onClick={() => onRecoverDecorations?.("retry")}>{bt("기기 저장 다시 시도", "Retry device save")}</button>
-          </div>}
-          {decorationSyncStatus === "local" && <div>
-            <p role="status">{bt("서버 저장 대기 중이에요. 연결이 돌아오면 다시 저장해요.", "Waiting to save. The layout will sync when the connection returns.")}</p>
-            <button type="button" onClick={() => onRecoverDecorations?.("retry")}>{bt("서버 저장 다시 시도", "Retry server save")}</button>
-          </div>}
+          {decorationSyncNotice}
           <div className="studio-vspace-customization-districts">
             {STUDIO_TOWN_DISTRICT_IDS.map((district, index) => {
               const presentation = studioTownDistrictPresentation(district);
@@ -410,8 +418,8 @@ export function StudioVirtualSpaceCustomizationPanel({
               </button>;
             })}
           </div>
-        </fieldset>
-        <fieldset>
+        </fieldset> : null}
+        {!isOffice2d ? <fieldset>
           <legend>{bt("배경 밀도", "Background density")}</legend>
           <div className="studio-vspace-customization-options">
             {(["minimal", "decorated", "festival"] as const).map((mode) => <button key={mode} type="button"
@@ -420,9 +428,10 @@ export function StudioVirtualSpaceCustomizationPanel({
               {bt(PRESENTATION_LABELS[mode][0], PRESENTATION_LABELS[mode][1])}
             </button>)}
           </div>
-        </fieldset>
+        </fieldset> : null}
       </div>
     </details>
+    {isOffice2d ? decorationSyncNotice : null}
     <fieldset>
       <legend>{bt("공간 프리셋", "Space preset")}</legend>
       <p>{bt("기능과 충돌 영역은 유지하고 안전한 내장 오브젝트만 배치해요.", "Keep tools and collision rules while placing safe bundled objects only.")}</p>
@@ -435,58 +444,87 @@ export function StudioVirtualSpaceCustomizationPanel({
       </div>
     </fieldset>
     {sceneSnapshotBinding ? (
-      <StudioVirtualSpaceSceneSnapshotSection
-        binding={{
-          ...sceneSnapshotBinding,
-          onRestore: (id) => {
-            pendingSnapshotBeforeRef.current = decorations;
-            sceneSnapshotBinding.onRestore(id);
-          },
-        }}
-        {...(fallbackHour !== undefined ? { fallbackHour } : {})}
-      />
+      <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]" data-testid="space-custom-snapshots-disclosure">
+        <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold text-fg">
+          <span>{bt("작업실 장면 스냅샷", "Studio scene snapshots")}</span>
+          {sceneSnapshotBinding.snapshots.length > 0 ? (
+            <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-fg-2 tabular-nums">
+              {sceneSnapshotBinding.snapshots.length}
+            </span>
+          ) : null}
+        </summary>
+        <div className="mt-2.5">
+          <StudioVirtualSpaceSceneSnapshotSection
+            binding={{
+              ...sceneSnapshotBinding,
+              onRestore: (id) => {
+                pendingSnapshotBeforeRef.current = decorations;
+                sceneSnapshotBinding.onRestore(id);
+              },
+            }}
+            {...(fallbackHour !== undefined ? { fallbackHour } : {})}
+          />
+        </div>
+      </details>
     ) : null}
-    <StudioVirtualSpaceCustomFurniturePicker
-      decorations={decorations}
-      selfPoint={selfPoint}
-      {...(world ? { world } : {})}
-      onDecorations={(next) => commit({ ok: true, state: next })}
-    />
-    <fieldset>
-      <legend>{bt("내 주변에 배치", "Place near me")}</legend>
-      <div className="studio-vspace-customization-catalog">
-        {STUDIO_VIRTUAL_DECOR_TYPES.filter((type) => type !== "custom").map((type) => {
-          const frame = STUDIO_VIRTUAL_DECOR_FRAME[type];
-          return <button key={type} type="button" disabled={decorations.placements.length >= 36}
-            onClick={() => commit(world ? addStudioVirtualDecorationSafely(decorations, type, selfPoint, world)
-              : { ok: true, state: addStudioVirtualDecoration(decorations, type, selfPoint) })}>
-            <StudioVirtualExperienceArtPreview kind="furniture" artStyle={artStyle} frame={frame} className="studio-vspace-customization-decor-preview" />
-            <span>{bt(DECOR_LABELS[type][0], DECOR_LABELS[type][1])}</span>
-          </button>;
-        })}
+    <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]" data-testid="space-custom-furniture-disclosure">
+      <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold text-fg">
+        <span>{bt("내 가구 이미지 올리기", "Upload custom furniture")}</span>
+      </summary>
+      <div className="mt-2.5">
+        <StudioVirtualSpaceCustomFurniturePicker
+          decorations={decorations}
+          selfPoint={selfPoint}
+          {...(world ? { world } : {})}
+          onDecorations={(next) => commit({ ok: true, state: next })}
+        />
       </div>
-      <p>{bt(`${decorations.placements.length} / 36개 배치됨`, `${decorations.placements.length} / 36 placed`)}</p>
-    </fieldset>
-    <div className="studio-decoration-history" role="group" aria-label={bt("가구 배치 기록", "Furniture layout history")}>
-      <button type="button" disabled={!history.past.length} onClick={() => restore("undo")}>{bt("배치 실행 취소", "Undo layout")}</button>
-      <button type="button" disabled={!history.future.length} onClick={() => restore("redo")}>{bt("배치 다시 실행", "Redo layout")}</button>
-    </div>
-    {notice ? <p className="studio-decoration-notice" role="status">{notice}</p> : null}
-    {world ? <StudioVirtualSpaceDecorationEditor artStyle={artStyle} world={world} decorations={decorations} selfPoint={selfPoint} onChange={commit} /> : null}
-    {world && placedFixtureRequests && onPlacedFixtureRequests ? <StudioVirtualSpacePlacedFixturePanel world={world} decorations={decorations} selfPoint={selfPoint} requests={placedFixtureRequests} onRequestsChange={onPlacedFixtureRequests} directPlacement={directPlacement} /> : null}
-    {world && tileEffects && onTileEffectsChange ? <fieldset>
-      <legend>{bt("타일 이펙트", "Tile effects")}</legend>
-      <p>{bt("포털·지정 영역·인월드 앱 같은 타일 단위 효과를 배치해요. 배치는 이 브라우저에 저장되고, 타일을 밟으면 바로 실행돼요.", "Place tile-level effects like portals, zones and in-world apps. Layouts save in this browser and trigger as soon as a tile is stepped on.")}</p>
-      <StudioVirtualSpaceTileEffectEditor effects={tileEffects} onChange={onTileEffectsChange} />
-    </fieldset> : null}
-    {!world && decorations.placements.length > 0 ? <details>
-      <summary>{bt("배치한 오브젝트 관리", "Manage placed objects")}</summary>
-      <div className="studio-vspace-customization-placed">
-        {decorations.placements.map((item) => <button key={item.id} type="button"
-          onClick={() => commit({ ok: true, state: removeStudioVirtualDecoration(decorations, item.id) })}>
-          <span>{bt(DECOR_LABELS[item.type][0], DECOR_LABELS[item.type][1])}</span><Trash2 size={14} aria-hidden />
-        </button>)}
+    </details>
+    <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]" data-testid="space-custom-placement-disclosure">
+      <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold text-fg">
+        <span>{bt("가구 배치 · 위치 편집", "Place & edit furniture")}</span>
+        <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-fg-2 tabular-nums">
+          {decorations.placements.length} / 36
+        </span>
+      </summary>
+      <div className="mt-2.5 space-y-2.5">
+        <fieldset>
+          <legend>{bt("내 주변에 배치", "Place near me")}</legend>
+          <div className="studio-vspace-customization-catalog">
+            {STUDIO_VIRTUAL_DECOR_TYPES.filter((type) => type !== "custom").map((type) => {
+              const frame = STUDIO_VIRTUAL_DECOR_FRAME[type];
+              return <button key={type} type="button" disabled={decorations.placements.length >= 36}
+                onClick={() => commit(world ? addStudioVirtualDecorationSafely(decorations, type, selfPoint, world)
+                  : { ok: true, state: addStudioVirtualDecoration(decorations, type, selfPoint) })}>
+                <StudioVirtualExperienceArtPreview kind="furniture" artStyle={artStyle} frame={frame} className="studio-vspace-customization-decor-preview" />
+                <span>{bt(DECOR_LABELS[type][0], DECOR_LABELS[type][1])}</span>
+              </button>;
+            })}
+          </div>
+          <p>{bt(`${decorations.placements.length} / 36개 배치됨`, `${decorations.placements.length} / 36 placed`)}</p>
+        </fieldset>
+        <div className="studio-decoration-history" role="group" aria-label={bt("가구 배치 기록", "Furniture layout history")}>
+          <button type="button" className="min-h-11" disabled={!history.past.length} onClick={() => restore("undo")}>{bt("배치 실행 취소", "Undo layout")}</button>
+          <button type="button" className="min-h-11" disabled={!history.future.length} onClick={() => restore("redo")}>{bt("배치 다시 실행", "Redo layout")}</button>
+        </div>
+        {notice ? <p className="studio-decoration-notice" role="status">{notice}</p> : null}
+        {world ? <StudioVirtualSpaceDecorationEditor artStyle={artStyle} world={world} decorations={decorations} selfPoint={selfPoint} onChange={commit} /> : null}
+        {!isOffice2d && world && placedFixtureRequests && onPlacedFixtureRequests ? <StudioVirtualSpacePlacedFixturePanel world={world} decorations={decorations} selfPoint={selfPoint} requests={placedFixtureRequests} onRequestsChange={onPlacedFixtureRequests} directPlacement={directPlacement} /> : null}
+        {!isOffice2d && world && tileEffects && onTileEffectsChange ? <fieldset>
+          <legend>{bt("타일 이펙트", "Tile effects")}</legend>
+          <p>{bt("포털·지정 영역·인월드 앱 같은 타일 단위 효과를 배치해요. 배치는 이 브라우저에 저장되고, 타일을 밟으면 바로 실행돼요.", "Place tile-level effects like portals, zones and in-world apps. Layouts save in this browser and trigger as soon as a tile is stepped on.")}</p>
+          <StudioVirtualSpaceTileEffectEditor effects={tileEffects} onChange={onTileEffectsChange} />
+        </fieldset> : null}
+        {!world && decorations.placements.length > 0 ? <details>
+          <summary className="flex min-h-11 cursor-pointer select-none items-center">{bt("배치한 오브젝트 관리", "Manage placed objects")}</summary>
+          <div className="studio-vspace-customization-placed">
+            {decorations.placements.map((item) => <button key={item.id} type="button" className="min-h-11"
+              onClick={() => commit({ ok: true, state: removeStudioVirtualDecoration(decorations, item.id) })}>
+              <span>{bt(DECOR_LABELS[item.type][0], DECOR_LABELS[item.type][1])}</span><Trash2 size={14} aria-hidden />
+            </button>)}
+          </div>
+        </details> : null}
       </div>
-    </details> : null}
+    </details>
   </section>;
 }

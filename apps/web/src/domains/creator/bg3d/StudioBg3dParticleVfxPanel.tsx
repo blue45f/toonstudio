@@ -1,4 +1,4 @@
-import { Sparkles, Wind, Flame, CloudRain, Snowflake, Zap, Sun } from "lucide-react";
+import { Star, Wind, Flame, CloudRain, Snowflake, Zap, Sun } from "lucide-react";
 import { useState } from "react";
 
 import {
@@ -21,13 +21,13 @@ export function StudioBg3dParticleVfxPanel({
 
   const presetsList: Array<{
     id: ParticleVfxPresetKind;
-    icon: typeof Sparkles;
+    icon: typeof Star;
     label: string;
     sublabel: string;
     color: string;
   }> = [
     { id: "sakura-petals", icon: Wind, label: "벚꽃 잎날림", sublabel: "로맨스/청춘물", color: "#ffb7c5" },
-    { id: "magic-stardust", icon: Sparkles, label: "마법 스타더스트", sublabel: "판타지/각성", color: "#70d6ff" },
+    { id: "magic-stardust", icon: Star, label: "마법 스타더스트", sublabel: "판타지/각성", color: "#70d6ff" },
     { id: "rain-splashes", icon: CloudRain, label: "비와 물보라", sublabel: "우천/클라이맥스", color: "#60a5fa" },
     { id: "snow-blizzard", icon: Snowflake, label: "눈보라", sublabel: "겨울/서스펜스", color: "#e2e8f0" },
     { id: "fire-embers", icon: Flame, label: "불꽃 파편", sublabel: "전투/화재씬", color: "#f97316" },

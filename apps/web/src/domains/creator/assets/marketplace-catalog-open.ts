@@ -1,5 +1,6 @@
 import { findCreatorMarketplaceProceduralRecipe } from "@toonstudio/contracts/creator-marketplace-procedural-recipes";
 
+import { STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID } from "../bg3d/studio-bg3d-procedural-starter-pack";
 import { resolveOfficialStarter3dRecipeFromPack } from "../bg3d/studio-marketplace-official-3d-reference";
 import { resolveStudioCreatorBundledCatalogTarget } from "../studio-creator-pack-runtime";
 import type { StudioCreatorPackDefinition } from "../workspace/creator-pack-catalog";
@@ -13,11 +14,22 @@ interface CatalogActions {
   openBackground3d: () => void;
   setInitialScene: (scene: StudioBg3dSceneDocument) => void;
 }
+
+type BundledCatalogTargetResolver = (
+  pack: StudioCreatorPackDefinition,
+  entryId?: string,
+) => ReturnType<typeof resolveStudioCreatorBundledCatalogTarget>;
+
 /** Keep delivery and cancellation outside the editor's render closure. */
 export async function openStudioMarketplaceCatalog(
-  pack: StudioCreatorPackDefinition, actions: CatalogActions,
+  pack: StudioCreatorPackDefinition,
+  actions: CatalogActions,
+  entryId?: string,
 ): Promise<StudioMarketplaceBundledCatalogOpenResult> {
-  const resolution = resolveStudioCreatorBundledCatalogTarget(pack);
+  const resolveTarget = resolveStudioCreatorBundledCatalogTarget as BundledCatalogTargetResolver;
+  const resolution = entryId !== undefined
+    ? resolveTarget(pack, entryId)
+    : resolveTarget(pack);
   if (resolution.status === "unsupported") return { status: "unsupported", message: resolution.reason };
   if (!actions.isCurrent() || !actions.canMutate()) return { status: "unsupported", message: "작업 대상이 바뀌어 소재 열기를 취소했어요." };
   if (resolution.target.kind === "scene-template-catalog") {
@@ -51,12 +63,17 @@ export async function openStudioMarketplaceCatalog(
     const modelName = scene.nodes.find((node) => node.kind === "model")?.name ?? "선택한";
     return { status: "opened", message: `${modelName} 모델을 3D 편집기에 불러왔어요. 렌더링을 확인하고 컷에 삽입하세요.` };
   }
+  const normalizedRef = resolution.target.runtimeRef.replace(/^studio-bg3d-preset:/u, "");
+  const isProceduralStarter = normalizedRef === STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID;
   const recipe = findCreatorMarketplaceProceduralRecipe(resolution.target.runtimeRef)
     ?? resolveOfficialStarter3dRecipeFromPack(pack, resolution.target.runtimeRef);
-  if (recipe) {
+  if (recipe || isProceduralStarter) {
     const { prepareStudioMarketplaceProceduralScene } = await import("../bg3d/studio-marketplace-procedural-scene");
+    const runtimeRef = recipe
+      ? ("recipeId" in recipe ? recipe.recipeId : recipe.runtimeRef)
+      : STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID;
     const scene = prepareStudioMarketplaceProceduralScene(
-      "recipeId" in recipe ? recipe.recipeId : recipe.runtimeRef,
+      runtimeRef,
       {
         isCurrent: () => actions.isCurrent() && actions.canMutate(),
       },
@@ -66,7 +83,8 @@ export async function openStudioMarketplaceCatalog(
     }
     actions.openBackground3d();
     actions.setInitialScene(scene);
-    return { status: "opened", message: `${recipe.name} 장면을 3D 편집기에 준비했어요. 구도를 확인하고 컷에 삽입하세요.` };
+    const label = recipe?.name ?? pack.metadata?.name ?? "절차형 3D 스타터";
+    return { status: "opened", message: `${label} 장면을 3D 편집기에 준비했어요. 구도를 확인하고 컷에 삽입하세요.` };
   }
   actions.openBackground3d();
   return { status: "opened", message: "배경 3D 도형·절차형 카탈로그를 열었어요. 원하는 항목을 직접 선택해 장면에 추가하세요." };

@@ -33,10 +33,8 @@ import {
   type StudioCreatorPackInstallResult,
   type StudioCreatorPackInstallState,
 } from "./studio-creator-pack-runtime";
-import { inspectLocalRenderCacheReadiness } from "./local-render-cache";
 import { filterStudioMarketplacePackages } from "./assets/marketplace-packages";
 import type { StudioMarketplacePackApplyOptions } from "./assets/marketplace-deep-link-auto-apply";
-import { StudioAssetMarketPlanSection } from "./assets/StudioAssetMarketPlanSection";
 import { useStudioMarketplaceApply } from "./assets/StudioMarketplaceApplyContext";
 
 import { cx } from "@/shared/lib/cx";
@@ -56,7 +54,7 @@ function extractEntryPaletteColors(
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-panel";
-const KIND_OPTIONS: readonly {
+const ALL_KIND_OPTIONS: readonly {
   id: StudioCreatorPackKind | "all";
   label: string;
   icon: typeof Brush;
@@ -69,6 +67,12 @@ const KIND_OPTIONS: readonly {
   { id: "3d-preset", label: "3D 프리셋", icon: Box },
   { id: "3d-asset", label: "3D 소재", icon: Box },
 ];
+
+const KIND_OPTIONS = ALL_KIND_OPTIONS.filter(
+  (option) =>
+    option.id === "all"
+    || STUDIO_CREATOR_PACK_CATALOG.some((pack) => pack.metadata.kind === option.id),
+);
 
 const KIND_LABEL: Record<StudioCreatorPackKind, string> = {
   brush: "브러시",
@@ -255,7 +259,7 @@ function PackCard({
       </div>
       {applyContext && (bundled || installed) ? (
         <div className="mt-1.5 space-y-1.5">
-          {installed && isDirectKind && pack.entries.length > 1 ? (
+          {((installed && isDirectKind) || bundled) && pack.entries.length > 1 ? (
             <select
               value={selectedEntry?.id ?? ""}
               disabled={applying || pending}
@@ -302,9 +306,16 @@ function PackCard({
             onClick={() => {
               if (bundled) {
                 setApplying(true);
-                void applyContext
-                  .openBundledPack(pack)
+                const openPromise = selectedEntry
+                  ? applyContext.openBundledPack(pack, selectedEntry.id)
+                  : applyContext.openBundledPack(pack);
+                void openPromise
                   .then((r) => ({ status: r.status === "opened" ? "installed" as const : "invalid" as const, installedCount: 1, message: `${pack.metadata.name} · ${r.message}` }))
+                  .catch((caught: unknown) => ({
+                    status: "invalid" as const,
+                    installedCount: 0,
+                    message: `${pack.metadata.name} · ${caught instanceof Error && caught.message.trim() ? caught.message : r3c07StatusText("studio.panelStatus.r3c07.creatorPack.applyFailed", "바로 적용하지 못했어요.")}`,
+                  }))
                   .then(onApplyStatus)
                   .finally(() => setApplying(false));
                 return;
@@ -331,7 +342,6 @@ export function StudioCreatorPackMarketplacePanel({
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StudioCreatorPackInstallResult | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
-  const localInfra = open ? inspectLocalRenderCacheReadiness() : null;
   const visible = filterStudioMarketplacePackages(
     STUDIO_CREATOR_PACK_CATALOG.map((pack) => pack.metadata),
     {
@@ -382,25 +392,10 @@ export function StudioCreatorPackMarketplacePanel({
           <div className="border-t border-line p-2.5">
             <div className="flex items-start gap-2 rounded-lg border border-good/25 bg-good/5 p-2.5">
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
-              <p className="text-xs leading-relaxed text-fg-2">
-                작은 JSON은 기존 Studio 라이브러리에 실제 설치돼요. 템플릿과 3D는 검증된 내장 ID와 성능 예산만 참조하고, 결제나 가짜 클라우드 설치는 하지 않아요.
+              <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                브러시·필터·팔레트는 이 기기의 Studio 도구 라이브러리에 실제 설치되고, 장면 템플릿과 3D 블록아웃은 작업 화면에서 즉시 열 수 있어요.
               </p>
             </div>
-            {localInfra ? (
-              <div
-                data-studio-local-render-cache-status="ready"
-                className="mt-2 rounded-lg border border-line bg-card px-2.5 py-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]"
-              >
-                <p className="font-semibold text-fg">
-                  로컬 실행 인프라 준비 완료 (클라우드 렌더 ₩{localInfra.zeroCloudCostKrw})
-                </p>
-                <p className="mt-0.5 tabular-nums text-fg-3">
-                  워커 풀 {localInfra.autoWorkerCount}스레드 · 예산 {localInfra.renderMemoryBudgetMb}MiB · 캐시 RAM{" "}
-                  {localInfra.l1CacheBudgetMb}MiB → OPFS {localInfra.l2CacheBudgetMb}MiB → R2 해시 · dHash 경고 ≤{" "}
-                  {localInfra.dHashWarningThreshold} · 펀딩 BEP 오차 {localInfra.sampleReconciliationErrorKrw}원
-                </p>
-              </div>
-            ) : null}
             <div className="relative mt-2">
               <Search size={13} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" aria-hidden />
               <input
@@ -451,7 +446,7 @@ export function StudioCreatorPackMarketplacePanel({
             <div className="mt-2 grid gap-2">
               {visible.map((pack) => (
                 <PackCard
-                  key={`${pack.metadata.id}:${refreshToken}`}
+                  key={pack.metadata.id}
                   pack={pack}
                   refreshToken={refreshToken}
                   onApplyStatus={setStatus}
@@ -483,7 +478,6 @@ export function StudioCreatorPackMarketplacePanel({
           </div>
         ) : null}
       </details>
-      <StudioAssetMarketPlanSection />
     </section>
   );
 }

@@ -66,7 +66,7 @@ export const GPEN_STYLE_PRESETS: Readonly<Record<GpenStyleId, CreatorGpenProfile
     id: "expressive-brush",
     labelKo: "강약 붓펜",
     labelEn: "Expressive Brush",
-    descriptionKo: "중앙 배부름과 어두운 면 먹선 강약을 극대화해 액션·감정 컷에 어울리는 붓펜",
+    descriptionKo: "중앙 배부름과 어두운 면 먹선 강약을 살려 액션·감정 컷에 어울리는 붓펜",
     descriptionEn: "High-contrast brush pen with strong belly swell, sweeping flicks, and bold shadow weight.",
     baseWidthPx: 3.4,
     entryTaper: 0.86,

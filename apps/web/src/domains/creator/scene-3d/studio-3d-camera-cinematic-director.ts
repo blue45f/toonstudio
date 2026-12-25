@@ -134,7 +134,7 @@ export const WEBTOON_SHOT_ANGLE_PRESETS: readonly {
   {
     kind: "low-angle-heroic",
     label: "로우 앵글 앙각 (Heroic Low Angle)",
-    description: "아래에서 올려다보며 압도적인 위압감과 주인공의 승리감을 강조",
+    description: "아래에서 올려다보며 묵직한 위압감과 주인공의 승리감을 강조",
     defaultFov: 28,
     defaultDutchRoll: 0,
     relativeOffset: [0, 0.3, 2.5],

@@ -1066,6 +1066,12 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
     ["/api/legal/policies/privacy-policy", 300, 1800, 300, 86400, "legal-policies"],
     ["/api/legal/policies/terms-of-service", 300, 1800, 300, 86400, "legal-policies"],
     ["/api/studio-ai/status", 15, 120, 30, 3600, "studio-ai-status"],
+    ["/api/studio-ai/3d/smart-broker/presets", 300, 3600, 1800, 86400, "studio-ai-3d-presets"],
+    ["/api/studio-ai/motion/capabilities", 300, 3600, 1800, 86400, "studio-ai-motion-capabilities"],
+    ["/api/studio-ai/3d/status", 60, 900, 300, 86400, "studio-ai-3d-status"],
+    ["/api/studio-ai/inference/status", 60, 1800, 300, 86400, "studio-ai-inference-status"],
+    ["/api/studio-ai/media/status", 60, 1800, 300, 86400, "studio-ai-media-status"],
+    ["/api/studio/ai/scheduler-status", 15, 120, 30, 3600, "studio-ai-scheduler-status"],
     ["/api/studio-music/status", 15, 120, 30, 3600, "studio-music-status"],
     ["/api/research/status", 15, 120, 30, 3600, "research-status"],
     ["/api/community/boards", 120, 1800, 600, 86400, "community-boards"],
@@ -1189,6 +1195,8 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
         new Request(`${BASE}${path}`, { headers: { Cookie: "sid=member-1" } }),
         new Request(`${BASE}${path}`, { headers: { Cookie: "" } }),
         new Request(`${BASE}${path}`, { headers: { "X-Session-Token": "tok-1" } }),
+        new Request(`${BASE}${path}`, { headers: { "X-Studio-3D-Provider-Key": "byok-3d-secret" } }),
+        new Request(`${BASE}${path}`, { headers: { "X-Motion-Api-Key": "byok-motion-secret" } }),
         new Request(`${BASE}${path}`, { method: "POST", body: "{}" }),
         new Request(`${BASE}${path}`, { method: "PUT", body: "{}" }),
         new Request(`${BASE}${path}`, { method: "DELETE" }),
@@ -1277,10 +1285,85 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
     }
 
     // AI 추론 형제 경로는 edge-ai-assist로 격리되며 절대 캐시되지 않는다.
-    const aiChat = classifyApiLane(new Request(`${BASE}/api/studio-ai/chat`, { method: "POST" }));
-    assert.equal(aiChat.lane, API_LANES.EDGE_AI_ASSIST);
-    assert.equal(aiChat.cacheable, false);
-    assert.equal(aiChat.cacheControl, CORE_BYPASS_CACHE_CONTROL);
+    for (const nonCacheableAiReq of [
+      new Request(`${BASE}/api/studio-ai/chat`, { method: "POST" }),
+      new Request(`${BASE}/api/studio-ai/motion/catalog/balance`),
+      new Request(`${BASE}/api/studio-ai/3d/jobs`),
+      new Request(`${BASE}/api/studio-ai/3d/artifacts`),
+    ]) {
+      const aiRes = classifyApiLane(nonCacheableAiReq);
+      assert.equal(aiRes.lane, API_LANES.EDGE_AI_ASSIST, nonCacheableAiReq.url);
+      assert.equal(aiRes.cacheable, false, nonCacheableAiReq.url);
+      assert.equal(aiRes.cacheControl, CORE_BYPASS_CACHE_CONTROL, nonCacheableAiReq.url);
+      assert.equal(buildEdgeSingleflightKey(nonCacheableAiReq), null, nonCacheableAiReq.url);
+    }
+
+    // /api/organizations 하위 경로는 sensitive-core-route로 fail-closed 격리된다.
+    for (const orgPath of ["/api/organizations", "/api/organizations/org-1/members"]) {
+      const orgReq = new Request(`${BASE}${orgPath}`);
+      const orgRes = classifyApiLane(orgReq);
+      assert.equal(orgRes.lane, API_LANES.CORE_STATEFUL_ONPOD, orgPath);
+      assert.equal(orgRes.cacheable, false, orgPath);
+      assert.equal(orgRes.reason, "sensitive-core-route", orgPath);
+      assert.equal(orgRes.cacheControl, CORE_BYPASS_CACHE_CONTROL, orgPath);
+      assert.equal(buildEdgeSingleflightKey(orgReq), null, orgPath);
+    }
+  });
+
+  it("BYOK 키 헤더(X-Studio-3D-Provider-Key, X-Motion-Api-Key) Vary는 익명 공개 캐시를 허용하되 키 포함 요청은 fail-closed BYPASS한다", async () => {
+    const cases = [
+      {
+        path: "/api/studio-ai/3d/status",
+        byokHeader: "X-Studio-3D-Provider-Key",
+        vary: "Authorization, Cookie, X-User-Id, X-Studio-3D-Provider-Key",
+      },
+      {
+        path: "/api/studio-ai/motion/capabilities",
+        byokHeader: "X-Motion-Api-Key",
+        vary: "Authorization, Cookie, X-User-Id, X-Motion-Api-Key",
+      },
+    ];
+
+    for (const { path, byokHeader, vary } of cases) {
+      const cache = createMemoryEdgeCache();
+      const coalescer = createEdgeApiCacheCoalescer({ cache });
+      let originCalls = 0;
+      const originFetch = async (req) => {
+        originCalls += 1;
+        const hasKey = req.headers.has(byokHeader);
+        return new Response(JSON.stringify({ keyed: hasKey, call: originCalls }), {
+          status: 200,
+          headers: {
+            "content-type": "application/json",
+            "cache-control": "public, max-age=60, s-maxage=300",
+            vary,
+          },
+        });
+      };
+
+      const anonMiss = await coalescer.handle(new Request(`${BASE}${path}`), originFetch);
+      assert.equal(anonMiss.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.MISS, path);
+      assert.deepEqual(await anonMiss.json(), { keyed: false, call: 1 }, path);
+
+      const anonHit = await coalescer.handle(new Request(`${BASE}${path}`), originFetch);
+      assert.equal(anonHit.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.HIT, path);
+      assert.equal(originCalls, 1, `${path}: anonymous HIT must not call origin`);
+
+      const keyed = await coalescer.handle(
+        new Request(`${BASE}${path}`, { headers: { [byokHeader]: "secret-user-key" } }),
+        originFetch,
+      );
+      assert.equal(keyed.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.BYPASS, `${path} (${byokHeader})`);
+      assert.equal(keyed.headers.get("cache-control"), CORE_BYPASS_CACHE_CONTROL, `${path} (${byokHeader})`);
+      assert.deepEqual(await keyed.json(), { keyed: true, call: 2 }, path);
+      assert.equal(originCalls, 2, path);
+
+      // 키 포함 요청 이후에도 익명 공유 캐시는 오염되지 않고 HIT을 유지한다.
+      const anonHitAfter = await coalescer.handle(new Request(`${BASE}${path}`), originFetch);
+      assert.equal(anonHitAfter.headers.get(EDGE_CACHE_HEADER), EDGE_CACHE_STATUS.HIT, path);
+      assert.deepEqual(await anonHitAfter.json(), { keyed: false, call: 1 }, path);
+      assert.equal(originCalls, 2, path);
+    }
   });
 
   it("커뮤니티 ?mine=true 질의는 인증 헤더 없이도 personal-query-param 사유로 캐시를 우회한다", async () => {

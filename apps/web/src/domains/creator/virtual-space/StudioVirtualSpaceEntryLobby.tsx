@@ -109,6 +109,8 @@ export function StudioVirtualSpaceEntryLobby({
   const bt = useBilingual("StudioVirtualSpaceEntryLobby");
   const onboarding = variant === "character-onboarding";
   const resolvedStageKind = stageKind === "legacy" ? "legacy" : stageKind === undefined ? undefined : "office2d";
+  const showArtStyleSettings = resolvedStageKind !== "office2d";
+  const showAdvancedSection = !onboarding && !guestMode && (showArtStyleSettings || !personal);
   const resumeAvailable = Boolean(resumePlace && onResume) && !onboarding && !guestMode;
   const sourceCharacter = guestMode ? STUDIO_CHARACTER_SKINS[0] : STUDIO_CHARACTER_SKINS[avatarIndex];
   const characterSelected = guestMode || (Number.isInteger(avatarIndex) && Boolean(sourceCharacter));
@@ -159,7 +161,9 @@ export function StudioVirtualSpaceEntryLobby({
         ? bt("닉네임과 캐릭터는 이 브라우저에 저장되며 홈에서 다시 바꿀 수 있어요.", "Your nickname and character are saved in this browser and can be changed from home.")
         : guestMode
           ? bt("게스트 세션은 24시간 동안 유효해요.", "Your guest session is valid for 24 hours.")
-          : bt("닉네임, 캐릭터, 아트 스타일 선택은 이 브라우저에 저장돼요.", "Nickname, character and art-style choices are saved in this browser.")
+          : showArtStyleSettings
+            ? bt("닉네임, 캐릭터, 아트 스타일 선택은 이 브라우저에 저장돼요.", "Nickname, character and art-style choices are saved in this browser.")
+            : bt("닉네임과 캐릭터 선택은 이 브라우저에 저장돼요.", "Nickname and character choices are saved in this browser.")
       : bt("공간 아바타를 직접 선택하면 다음 단계로 이동할 수 있어요.", "Choose a space avatar to continue.");
   const focusEntryCode = () => {
     document.getElementById(STUDIO_ENTRY_CODE_PANEL_ID)?.querySelector("input")?.focus();
@@ -315,11 +319,13 @@ export function StudioVirtualSpaceEntryLobby({
         {/* 입장 액션 바로 아래에 출처·라이선스 표면을 두어 작은 화면에서도 선택하고 입장 버튼이 가려지지 않게 한다. */}
         {!guestMode ? <StudioLpcCreditsNotice /> : null}
 
-        {!onboarding && !guestMode ? <details className="space-lobby__advanced" open={advancedOpen}
+        {showAdvancedSection ? <details className="space-lobby__advanced" open={advancedOpen}
           onToggle={(event) => setAdvancedOpen(event.currentTarget.open)}>
-          <summary>{personal ? bt("아트 스타일 설정", "Art style settings") : bt("아트 스타일·연결 고급 설정", "Advanced art and connection settings")}</summary>
+          <summary>{showArtStyleSettings
+            ? (personal ? bt("아트 스타일 설정", "Art style settings") : bt("아트 스타일·연결 고급 설정", "Advanced art and connection settings"))
+            : bt("연결 고급 설정", "Connection settings")}</summary>
           {advancedOpen ? <div className="space-lobby__advanced-body">
-            <fieldset className="studio-vspace-art-style-picker space-lobby__art-styles">
+            {showArtStyleSettings ? <fieldset className="studio-vspace-art-style-picker space-lobby__art-styles">
               <legend>{bt("아트 스타일", "Art direction")}</legend>
               <p>{bt(
                 "건물, 가구, 바닥의 작화를 선택해요. 공간 아바타는 직접 고른 모습을 유지해요.",
@@ -333,7 +339,7 @@ export function StudioVirtualSpaceEntryLobby({
                   <small>{bt(style.labelKo, style.labelEn)}</small>
                 </button>)}
               </div>
-            </fieldset>
+            </fieldset> : null}
             {!personal ? <Suspense fallback={<p role="status">{bt("연결 설정 불러오는 중…", "Loading connection settings…")}</p>}><StudioVirtualSpaceRtcPanel entryOnly /></Suspense> : null}
           </div> : null}
         </details> : null}

@@ -130,6 +130,8 @@ CC0 MyPaint 브러시 라이브러리(2026-10-29, 현재 구현)는 다음 문�
 10. [`features/retouch-brush-live-display.md`](features/retouch-brush-live-display.md) — 문지르기·닷지/번·혼색·리퀴파이가 긋는 동안 보이는 방법, 뗀 획을 모두 저장하는 차례, 펜 필압, 손가락·펜·손바닥 규칙, 측정값과 한계(현재 구현)
 11. [`features/smudge-color-drag.md`](features/smudge-color-drag.md) — 문지르기가 지나온 자리의 색을 끌어오는 계산, 가는 선이 빗살처럼 복사되지 않게 한 방법, 물감 방식, 측정값과 한계(현재 구현)
 12. [`features/retouch-brush-shape.md`](features/retouch-brush-shape.md) — 문지르기·닷지/번·혼색이 그리기 브러시의 붓끝과 종이 결을 빌려 쓰는 방법, 붓끝을 만들고 쓸고 가는 계산, 기억하는 법, 측정값과 한계(현재 구현)
+13. [`reports/drawing-app-public-doc-coverage-2026-12-24.md`](reports/drawing-app-public-doc-coverage-2026-12-24.md) — Krita·GIMP·Painter·Rebelle·Infinite Painter 등 첫 대조에 없던 열일곱 프로그램의 공개 문서 816개 항목 대조, 새로 찾은 빈자리 35개와 먼저 만들 것(역사 자료)
+14. [`features/blend-modes.md`](features/blend-modes.md) — 레이어·폴더·브러시·보정 레이어의 혼합 모드 27가지를 고르는 곳, 화면·합치기·자동 액션·내보내기에서 화면과 같은 것과 바꿔 옮기는 것, 섞는 계산, 측정값과 한계(긋는 동안의 획과 반전은 아직)(현재 구현)
 
 참조 사이트(플로터·1toon) 분석과 도입 결정(2026-10-16, 역사 자료)은 다음 문서를 추가로 본다.
 

@@ -11,12 +11,13 @@ import { STUDIO_SPACE_MODULES } from "./studio-virtual-space-room-catalog";
 
 afterEach(() => cleanup());
 
-function mount(projectAvailable: boolean) {
+function mount(projectAvailable: boolean, canCreateTemplates?: boolean) {
   const onPanel = vi.fn();
   const onZone = vi.fn();
   const onTemplate = vi.fn();
   render(<MemoryRouter><StudioVirtualSpaceRoomCatalog
     projectAvailable={projectAvailable}
+    canCreateTemplates={canCreateTemplates}
     onPanel={onPanel}
     onZone={onZone}
     onTemplate={onTemplate}
@@ -62,6 +63,32 @@ describe("StudioVirtualSpaceRoomCatalog", () => {
   it("does not advertise template creation in a personal space", () => {
     mount(false);
     expect(screen.queryByRole("button", { name: /콘티룸 만들기/u })).toBeNull();
+  });
+
+  it("disables template cards with an honest hint when project editing is unavailable", () => {
+    const { onTemplate } = mount(false);
+    fireEvent.click(screen.getByRole("button", { name: "템플릿" }));
+    const button = screen.getByRole("button", { name: /콘티룸 만들기/u });
+    expect(button.hasAttribute("disabled")).toBe(true);
+    expect(button.textContent).toContain("팀 프로젝트 공간에서 편집");
+    fireEvent.click(button);
+    expect(onTemplate).not.toHaveBeenCalled();
+  });
+
+  it("keeps team collaboration rooms open while disabling templates for team members without space edit permission", () => {
+    const { onPanel, onTemplate } = mount(true, false);
+    const huddle = screen.getByRole("button", { name: /빠른 P2P 허들/u });
+    expect(huddle.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: /P2P 화이트보드/u }));
+    expect(onPanel).toHaveBeenCalledWith("board");
+
+    expect(screen.queryByRole("button", { name: /콘티룸 만들기/u })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "템플릿" }));
+    const templateButton = screen.getByRole("button", { name: /콘티룸 만들기/u });
+    expect(templateButton.hasAttribute("disabled")).toBe(true);
+    expect(templateButton.textContent).toContain("공간 편집 권한 필요");
+    fireEvent.click(templateButton);
+    expect(onTemplate).not.toHaveBeenCalled();
   });
 
   it("각 공간 모듈에 실제 환경 미리보기와 진행자 이미지를 표시한다", () => {

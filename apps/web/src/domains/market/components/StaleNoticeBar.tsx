@@ -30,7 +30,7 @@ export function StaleNoticeBar({ savedAt, message, onRetry, className }: StaleNo
       <button
         type="button"
         onClick={onRetry}
-        className="inline-flex min-h-6 shrink-0 items-center gap-1 rounded border border-line bg-panel px-2 py-1 font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 pointer-coarse:min-h-11 pointer-coarse:px-3"
+        className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded border border-line bg-panel px-3 py-1 font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
       >
         <RefreshCw className="h-3 w-3" aria-hidden="true" />
         {t("market.state.retry", "다시 시도")}

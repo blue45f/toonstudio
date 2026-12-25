@@ -297,7 +297,7 @@ export function TitleDetailPage() {
 
   return (
     <PageEntrance variant="pop">
-    <Container size="wide" className="relative py-4 lg:py-6">
+    <Container size="wide" className="relative py-4 [word-break:keep-all] lg:py-6">
       <TitleDetailBreadcrumb title={title.title} />
       <TitleDetailHero title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} showAvailability={showAvailability} firstEpisodeHref={firstEpisodeHref} trustSeal={trustSeal} />
       <PersonalContentPreferenceNotice title={title} />
@@ -348,22 +348,37 @@ export function TitleDetailPage() {
             className={hasAvailability ? "mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]" : "mt-5"}
           >
             {hasAvailability ? (
-              <div className="rounded-2xl border border-line bg-card p-4">
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <MapPin size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
-                    <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">{bi("어디서 봐", "Where to read")}</h2>
+              <div className="flex flex-col justify-between gap-3 rounded-2xl border border-line bg-card p-4 [word-break:keep-all]">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <MapPin size={15} strokeWidth={1.6} className="shrink-0 text-accent" aria-hidden="true" />
+                      <h2 className="text-sm font-semibold text-fg">{bi("어디서 봐", "Where to read")}</h2>
+                    </div>
+                    <span className="text-xs font-medium tabular-nums text-fg-3">
+                      {formatI18nTemplate(String(bi("{v0}개 공식 플랫폼", "{v0} official platforms")), { v0: String(title.availability.length) })}
+                    </span>
                   </div>
-                  <span className="text-xs font-medium tabular-nums text-fg-3">
-                    {formatI18nTemplate(String(bi("{v0}개 공식 플랫폼", "{v0} official platforms")), { v0: String(title.availability.length) })}
-                  </span>
+                  <p className="text-xs leading-5 text-fg-2">
+                    {formatI18nTemplate(
+                      String(bi("공식 감상처 {v0}곳의 무료·기다무·유료 조건을 한눈에 비교할 수 있어요.", "Compare free, wait-free, and paid options across {v0} official platforms.")),
+                      { v0: String(title.availability.length) },
+                    )}
+                  </p>
                 </div>
-                <AvailabilityRouter availability={title.availability} />
+                <button
+                  type="button"
+                  onClick={() => openDetailsByAnchor("title-availability")}
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 self-start rounded-xl border border-line-strong bg-panel px-4 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <span>{bi("감상처·가격 비교 열기", "Open platform & price comparison")}</span>
+                  <ArrowRight size={14} strokeWidth={1.6} aria-hidden="true" />
+                </button>
               </div>
             ) : null}
             <div className={hasAvailability ? "flex flex-col justify-between gap-3 rounded-2xl border border-line bg-panel p-4" : "flex flex-col justify-between gap-3 rounded-2xl border border-line bg-panel p-4 sm:flex-row sm:items-center"}>
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-accent">{bi("연출 레퍼런스 → 바로 창작", "Reference to creation")}</p>
+                <p className="text-xs font-semibold text-accent">{bi("연출 참고 → 바로 그리기", "Reference to drawing")}</p>
                 <p className="text-sm font-semibold text-fg [word-break:keep-all]">{remixBlueprint.templateNameKo}</p>
                 <p className="text-xs leading-5 text-fg-2 [word-break:keep-all]">
                   {remixBlueprint.panels.map((p) => `${p.index}. ${p.roleKo}`).join(" → ")}
@@ -506,55 +521,20 @@ export function TitleDetailPage() {
                 </p>
                 <p data-testid="catalog-provenance-meta" className="mt-2 text-xs leading-relaxed text-fg-3">
                   {snapshotDateLabel(data.generatedAt ?? "")
-                    ? `${snapshotDateLabel(data.generatedAt ?? "")} ${bi("기준 공개 카탈로그 스냅샷", "public catalog snapshot")}`
-                    : bi("공개 카탈로그 스냅샷 기준", "Based on public catalog snapshot")}
+                    ? `${snapshotDateLabel(data.generatedAt ?? "")} ${bi("기준 공개 작품 목록", "public title catalog")}`
+                    : bi("공개 작품 목록 기준", "Based on public title catalog")}
                   {estimated ? bi(" · 추정 지표 포함", " · includes estimated metrics") : ""}
                   {title.availability.some((a) => !a.url) ? bi(" · 일부 원출처 링크 준비 중", " · some source links pending") : ""}
                 </p>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
-                <div className="space-y-3 rounded-2xl border border-line bg-card p-4">
-                  <PriceCompare availability={title.availability} />
-                  <PriceTransitionTimeline
-                    events={pricingTransitionEvents}
-                    alertEnabled={isPriceAlertEnabled}
-                    onEnableAlert={() => toggleSubscription(title.id)}
-                  />
-                </div>
-                <section aria-labelledby="title-metrics-summary" className="rounded-2xl border border-line bg-card p-5">
-                  <h3 id="title-metrics-summary" className="text-sm font-semibold text-fg [word-break:keep-all]">{bi("지표 요약", "Metrics summary")}</h3>
-                  <dl className="mt-3.5 flex flex-col gap-2.5 text-sm">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-fg-3">{bi("평점", "Rating")}</dt>
-                      <dd className="numeral font-semibold text-fg">
-                        {reviewAvg.toFixed(1)}
-                        <span className="ml-1.5 text-xs font-normal text-fg-3">
-                          {formatI18nTemplate(String(bi("{v0}개의 평가", "{v0} ratings")), { v0: String(formatCount(reviewCount)) })}
-                        </span>
-                      </dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-fg-3">{bi("완독률", "Completion rate")}</dt>
-                      <dd className="numeral font-semibold text-fg">{Math.round(title.stats.completionRate)}%</dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-fg-3">{bi("몰입 지수", "Binge index")}</dt>
-                      <dd className="numeral font-semibold text-fg">{Math.round(title.stats.bingeIndex)}</dd>
-                    </div>
-                    <div className="flex items-baseline justify-between gap-3">
-                      <dt className="text-fg-3">{bi("관심", "Bookmarks")}</dt>
-                      <dd className="numeral font-semibold text-fg">{fmtStat(title.stats.bookmarks)}</dd>
-                    </div>
-                  </dl>
-                  <a
-                    href="#metrics"
-                    onClick={() => openDetailsByAnchor("metrics")}
-                    className="mt-4 inline-flex min-h-12 items-center text-xs font-semibold text-accent transition-colors hover:text-accent-2"
-                  >
-                    {bi("지표 자세히 보기", "View detailed metrics")}
-                  </a>
-                </section>
+              <div className="space-y-3 rounded-2xl border border-line bg-card p-4">
+                <PriceCompare availability={title.availability} />
+                <PriceTransitionTimeline
+                  events={pricingTransitionEvents}
+                  alertEnabled={isPriceAlertEnabled}
+                  onEnableAlert={() => toggleSubscription(title.id)}
+                />
               </div>
             </div>
           </SiteTabPanel>
@@ -614,38 +594,17 @@ export function TitleDetailPage() {
 
           <SiteTabPanel idPrefix="title-secondary" id="create" active={secondaryTab === "create"} mounted>
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3.5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-panel text-fg-2">
-                    <PenLine size={16} strokeWidth={1.5} aria-hidden="true" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-fg [word-break:keep-all]">{remixBlueprint.templateNameKo}</p>
-                    <p className="text-xs text-fg-2 [word-break:keep-all]">
-                      {remixBlueprint.panels.map((p) => `${p.index}. ${p.roleKo}`).join(" → ")}
-                    </p>
-                  </div>
-                </div>
-                <Link
-                  href={remixBlueprint.studioLaunchHref}
-                  className="ink-arrow inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong bg-panel px-3.5 py-2 text-xs font-medium text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none"
-                >
-                  {bi("3컷 템플릿으로 시작", "Start 3-cut template")}
-                  <ArrowRight size={14} strokeWidth={1.5} aria-hidden="true" />
-                </Link>
-              </div>
-
               <TitleDetailCreationBridgeCard slug={title.slug} titleName={title.title} embedded />
 
               <nav aria-label={bi("관련 활동 바로가기", "Related activity shortcuts")} className="flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card px-4 py-3 text-xs">
                 <Link href="/cuts" className="inline-flex min-h-11 items-center rounded-lg border border-accent/40 bg-accent-soft px-3.5 font-semibold text-accent transition-colors duration-150 hover:border-accent motion-reduce:transition-none">
-                  {bi("숏폼 컷츠 보기", "Watch short-form cuts")}
+                  {bi("컷츠 보기", "Watch cuts")}
                 </Link>
                 <Link href="/compare" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3.5 font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none">
-                  {bi("작품 스펙 비교", "Compare title specs")}
+                  {bi("다른 작품과 비교", "Compare with other stories")}
                 </Link>
                 <Link href="/showcase/promo" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-panel px-3.5 font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none">
-                  {bi("트레일러 제작", "Create trailer")}
+                  {bi("예고편 만들기", "Make a trailer")}
                 </Link>
               </nav>
             </div>
@@ -711,7 +670,10 @@ export function TitleDetailPage() {
               <TitleFanWorks titleId={title.id} />
 
               <div id="title-character-talk" className="scroll-mt-24">
-                <Section title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "등장인물과 직접 대화해요")} desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작가가 승인한 설정 그대로 캐릭터와 이야기하는 캐릭터 토크예요. 작가가 챗을 연 작품이면 바로 대화를 시작할 수 있어요.")}>
+                <Section
+                  title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "등장인물과 직접 대화해요")}
+                  desc={bi("작가가 승인한 설정 그대로 캐릭터와 이야기하는 캐릭터 토크예요. 작가가 대화를 연 작품이면 바로 대화를 시작할 수 있어요.", "Chat with characters using creator-approved settings. Start right away on stories where the creator opened character talk.")}
+                >
                   <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel p-5">
                     <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-card text-fg-2">
                       <MessageSquareText size={18} strokeWidth={1.5} aria-hidden="true" />
@@ -737,7 +699,10 @@ export function TitleDetailPage() {
                   </Section>
                 )}
                 {similar.length > 0 && (
-                  <Section title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "이 작품과 비슷한")} desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "장르·태그·어댑테이션 관계로 찾은 추천")}>
+                  <Section
+                    title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "이 작품과 비슷한")}
+                    desc={bi("장르·태그와 원작 관계를 바탕으로 찾은 추천", "Recommendations based on genres, tags, and original work relationships")}
+                  >
                     <div data-ink-stagger="panel"><Rail>{similar.map((item, idx) => <TitleCard key={item.id} title={item} index={idx} />)}</Rail></div>
                   </Section>
                 )}

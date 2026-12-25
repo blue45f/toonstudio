@@ -12,13 +12,15 @@ import { PlazaDayBand } from "./PlazaDayBand";
 import { PlazaFitMeter } from "./PlazaFitMeter";
 import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
 import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
-import { PLAZA_CAST_WORK_URL } from "./avatar/plaza-cast-sprites";
+import { PlazaCastPortrait } from "./avatar/PlazaCastPortrait";
 import { resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
-import { availabilityCopyKey, reasonCopyKey, usePlazaCopy, worstCopyKey } from "./plaza-copy";
+import { availabilityCopyKey, legendCopyKey, reasonCopyKey, usePlazaCopy, worstCopyKey } from "./plaza-copy";
+import { PLAZA_ZONE_PIGMENT } from "./plaza-guild-icons";
 import { pickRowReasons, showsTrust } from "./plaza-people-model";
 import type {
   FitAxis,
   InviteGate,
+  PlazaAvailability,
   PlazaEmoteId,
   PlazaFit,
   PlazaPerson,
@@ -47,7 +49,19 @@ export interface PlazaCandidateRowProps {
 }
 
 const BTN =
-  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line-strong px-3 text-sm text-fg [word-break:keep-all] hover:border-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-line-strong px-3 text-sm text-fg [word-break:keep-all] transition-colors duration-150 hover:border-fg motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+const AVAILABILITY_DOT: Readonly<Record<PlazaAvailability, string>> = {
+  now: "var(--color-good)",
+  "with-notice": "var(--color-accent)",
+  "on-deadline": "var(--color-warn)",
+};
+
+const AVAILABILITY_BADGE: Readonly<Record<PlazaAvailability, string>> = {
+  now: "border-[color-mix(in_srgb,var(--color-good)_40%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-good)_10%,var(--color-panel))] text-fg",
+  "with-notice": "border-[color-mix(in_srgb,var(--color-accent)_40%,var(--color-line))] bg-[color-mix(in_srgb,var(--color-accent)_10%,var(--color-panel))] text-fg",
+  "on-deadline": "border-line bg-panel text-fg-2",
+};
 
 export function PlazaCandidateRow({
   person,
@@ -57,7 +71,7 @@ export function PlazaCandidateRow({
   target,
   expanded,
   primaryId,
-  visualMode = "blueprint",
+  visualMode = "studio",
   bubbleText = null,
   emoteId = null,
   onToggle,
@@ -83,51 +97,84 @@ export function PlazaCandidateRow({
     : null;
   const trust = showsTrust(person) ? person.trust : undefined;
   const reasons = fit ? pickRowReasons(fit, axes) : [];
+  const topTools = person.tools.slice(0, 2);
+  const gridCols = isStudio ? "grid-cols-[2.5rem_minmax(0,1fr)]" : "grid-cols-[1.75rem_minmax(0,1fr)]";
 
   return (
     <li
       data-plaza-person-row={person.id}
       data-provenance={person.provenance}
       data-expanded={expanded ? "true" : "false"}
-      className={`border-b border-line last:border-b-0 ${isExample ? "border-dashed" : ""}`}
+      className={`relative border-b border-line pl-2.5 last:border-b-0 ${isExample ? "border-dashed" : ""}`}
     >
-      <div className="flex min-h-16 flex-col gap-1 py-2">
+      <span
+        aria-hidden="true"
+        data-plaza-zone-pigment={person.zone}
+        className="absolute inset-y-2 left-0 w-1 rounded-full"
+        style={{ backgroundColor: PLAZA_ZONE_PIGMENT[person.zone] }}
+      />
+      <div className={`grid min-h-16 ${gridCols} gap-x-3 gap-y-1.5 py-2.5`}>
         <button
           type="button"
           aria-expanded={expanded}
           aria-controls={detailsId}
           onClick={() => onToggle(person.id)}
-          className="flex min-h-11 w-full min-w-0 items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className={`col-span-2 grid min-h-11 w-full min-w-0 ${isStudio ? "grid-cols-[2.5rem_minmax(0,1fr)_auto]" : "grid-cols-[1.75rem_minmax(0,1fr)_auto]"} items-start gap-x-3 rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
         >
-          {isStudio ? (
-            <PlazaAvatarFigure
-              archetypeId={archetypeId}
-              availability={person.availability}
-              freshness={person.freshness}
-              facing={person.facing ?? "down"}
-              emoteId={emoteId ?? person.emoteId ?? null}
-              kind={isExample ? "example" : "person"}
-              size={38}
-            />
-          ) : (
-            <PlazaPersonGlyph
-              roleCode={person.roleCode}
-              availability={person.availability}
-              kind={isExample ? "example" : "person"}
-              freshness={person.freshness}
-              size={28}
-            />
-          )}
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="flex items-center gap-2">
+          <span className="flex items-center justify-center pt-0.5">
+            {isStudio ? (
+              <PlazaAvatarFigure
+                archetypeId={archetypeId}
+                availability={person.availability}
+                freshness={person.freshness}
+                facing={person.facing ?? "down"}
+                emoteId={emoteId ?? person.emoteId ?? null}
+                kind={isExample ? "example" : "person"}
+                size={38}
+              />
+            ) : (
+              <PlazaPersonGlyph
+                roleCode={person.roleCode}
+                availability={person.availability}
+                kind={isExample ? "example" : "person"}
+                freshness={person.freshness}
+                size={28}
+              />
+            )}
+          </span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex flex-wrap items-center gap-1.5">
               <span className="truncate text-sm font-semibold text-fg" data-user-content={isExample ? undefined : ""}>
                 {person.name}
+              </span>
+              <span
+                data-plaza-availability-badge={person.availability}
+                className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none [word-break:keep-all] ${AVAILABILITY_BADGE[person.availability]}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className="size-1.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: AVAILABILITY_DOT[person.availability] }}
+                />
+                {pc(legendCopyKey(person.availability))}
               </span>
               {isExample ? <span className="shrink-0 text-xs text-fg-3">{pc("ex.tag")}</span> : null}
             </span>
             <span className="text-xs text-fg-2 [word-break:keep-all]">
               {roleLabel(person.roleCode)} · {status}
             </span>
+            {topTools.length > 0 ? (
+              <span className="mt-0.5 flex flex-wrap items-center gap-1" data-plaza-row-tools="">
+                {topTools.map((tool) => (
+                  <span
+                    key={tool}
+                    className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-fg-2"
+                  >
+                    {toolLabel(tool)}
+                  </span>
+                ))}
+              </span>
+            ) : null}
             {person.headline ? (
               <span className="mt-0.5 truncate text-xs text-fg-3" data-user-content={isExample ? undefined : ""}>
                 {person.headline}
@@ -149,27 +196,24 @@ export function PlazaCandidateRow({
             size={16}
             strokeWidth={1.5}
             aria-hidden="true"
-            className={`ml-auto shrink-0 text-fg-3 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
+            className={`mt-1 shrink-0 text-fg-3 motion-safe:transition-transform ${expanded ? "rotate-180" : ""}`}
           />
         </button>
-        <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 pl-10">
+        <div className="col-start-2 flex min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-1">
           {person.cutRateKrw !== undefined ? (
             <span className="text-sm text-fg-2 tabular-nums">{pc("card.rate", { amount: krw(person.cutRateKrw) })}</span>
           ) : null}
           <PlazaAssignControl personId={person.id} gate={gate} target={target} primaryId={primaryId} onAssign={onAssign} />
         </div>
-      </div>
-
-      <div id={detailsId} hidden={!expanded} className="flex flex-col gap-3 pb-3 pl-10">
-        {expanded ? (
-          <>
-            {isStudio ? (
-              <div className="flex items-center gap-2.5 rounded-lg border border-line bg-canvas p-2">
-                <span
-                  aria-hidden="true"
-                  className="size-12 shrink-0 rounded-md border border-line bg-panel bg-contain bg-bottom bg-no-repeat [forced-colors:hidden]"
-                  style={{ backgroundImage: `url('${PLAZA_CAST_WORK_URL[archetypeId]}')` }}
-                />
+        <div id={detailsId} hidden={!expanded} className="col-start-2 flex flex-col gap-3 pb-1 pt-1">
+          {expanded ? (
+            <>
+              <div className="flex items-center gap-2.5 rounded-xl border border-line bg-canvas p-2.5">
+                {isStudio ? (
+                  <PlazaCastPortrait archetypeId={archetypeId} pose="work" size={48} />
+                ) : (
+                  <PlazaPersonGlyph roleCode={person.roleCode} availability={person.availability} size={28} />
+                )}
                 {person.tools.length > 0 ? (
                   <div className="flex flex-wrap items-center gap-1" data-plaza-candidate-tools="">
                     {person.tools.map((tool) => (
@@ -187,38 +231,38 @@ export function PlazaCandidateRow({
                   </span>
                 )}
               </div>
-            ) : null}
-            {person.utcOffsetHours !== undefined ? <PlazaDayBand utcOffsetHours={person.utcOffsetHours} example={isExample} /> : null}
-            {trust ? (
-              <div data-plaza-trust="" className="flex flex-col gap-0.5">
-                <p className="text-sm text-fg tabular-nums">
-                  {trust.handoffs < 10
-                    ? pc("trust.few", { k: trust.handoffs, j: Math.round((trust.onTimePct / 100) * trust.handoffs) })
-                    : pc("trust.many", { p: Math.round(trust.onTimePct), q: Math.round(trust.cleanPassPct), k: trust.handoffs })}
-                </p>
-                <p className="text-xs text-fg-3 [word-break:keep-all]">{pc("trust.source")}</p>
+              {person.utcOffsetHours !== undefined ? <PlazaDayBand utcOffsetHours={person.utcOffsetHours} example={isExample} /> : null}
+              {trust ? (
+                <div data-plaza-trust="" className="flex flex-col gap-0.5">
+                  <p className="text-sm text-fg tabular-nums">
+                    {trust.handoffs < 10
+                      ? pc("trust.few", { k: trust.handoffs, j: Math.round((trust.onTimePct / 100) * trust.handoffs) })
+                      : pc("trust.many", { p: Math.round(trust.onTimePct), q: Math.round(trust.cleanPassPct), k: trust.handoffs })}
+                  </p>
+                  <p className="text-xs text-fg-3 [word-break:keep-all]">{pc("trust.source")}</p>
+                </div>
+              ) : null}
+              {reasons.length > 0 ? (
+                <ul className="flex flex-col gap-0.5" data-plaza-reasons="">
+                  {reasons.map((reason) => (
+                    <li key={reason.code} className="text-sm text-fg-2 tabular-nums [word-break:keep-all]">
+                      {pc(reasonCopyKey(reason.code), reason.amount === undefined ? undefined : { d: krw(reason.amount) })}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {isExample ? <p className="text-xs text-fg-3 [word-break:keep-all]">{pc("card.exampleNote")}</p> : null}
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => onTalk(person.id)} className={BTN}>
+                  {pc("card.talk")}
+                </button>
+                <button type="button" onClick={() => onShowOnFloor(person.id)} className={`${BTN} border-line text-fg-2`}>
+                  {pc("people.showOnFloor")}
+                </button>
               </div>
-            ) : null}
-            {reasons.length > 0 ? (
-              <ul className="flex flex-col gap-0.5" data-plaza-reasons="">
-                {reasons.map((reason) => (
-                  <li key={reason.code} className="text-sm text-fg-2 tabular-nums [word-break:keep-all]">
-                    {pc(reasonCopyKey(reason.code), reason.amount === undefined ? undefined : { d: krw(reason.amount) })}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {isExample ? <p className="text-xs text-fg-3 [word-break:keep-all]">{pc("card.exampleNote")}</p> : null}
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => onTalk(person.id)} className={BTN}>
-                {pc("card.talk")}
-              </button>
-              <button type="button" onClick={() => onShowOnFloor(person.id)} className={`${BTN} border-line text-fg-2`}>
-                {pc("people.showOnFloor")}
-              </button>
-            </div>
-          </>
-        ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
     </li>
   );

@@ -6,6 +6,8 @@
 
 import { memo } from "react";
 
+import "../plaza-stage-motion.css";
+
 import type {
   Freshness,
   PlazaAvatarArchetypeId,
@@ -25,8 +27,6 @@ export interface PlazaAvatarFigureProps {
   readonly moving?: boolean;
   readonly pose?: "idle" | "work";
   readonly emoteId?: PlazaEmoteId | null;
-  /** 받기만 한다. 예전 분수대 꾸밈 효과는 없앴다(셸이 아직 넘기는 값). */
-  readonly auraActive?: boolean;
   readonly kind?: "person" | "example" | "me";
   readonly size?: number;
 }
@@ -154,6 +154,7 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
   const flipX = facing === "left" ? -1 : 1;
   const isBack = facing === "up";
   const isSide = facing === "left" || facing === "right";
+  const walkingNorth = moving && isBack;
   const strideLift = moving ? -2.4 : 0;
   const isMe = kind === "me";
   const isExample = kind === "example";
@@ -165,7 +166,16 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
   const ringDash = isExample ? "3 2.5" : recent ? RECENT_RING_DASH : undefined;
   const figureState = isMe ? "me" : (availability ?? "unknown");
   const spriteUrl = pose === "work" ? PLAZA_CAST_WORK_URL[archetypeId] : PLAZA_CAST_IDLE_URL[archetypeId];
-  const spriteTransform = [flipX < 0 ? "scaleX(-1)" : "", moving ? "translateY(-2px)" : ""].filter(Boolean).join(" ") || undefined;
+  const spriteTransform =
+    [flipX < 0 ? "scaleX(-1)" : "", walkingNorth ? "scale(0.95) translateY(-3px)" : moving ? "translateY(-2px)" : ""]
+      .filter(Boolean)
+      .join(" ") || undefined;
+  const baseShadowFilter = isMe
+    ? "drop-shadow(0 2px 3px color-mix(in oklch, var(--color-fg) 30%, transparent))"
+    : "drop-shadow(0 1px 2px color-mix(in oklch, var(--color-fg) 22%, transparent))";
+  const spriteFilter = walkingNorth ? `${baseShadowFilter} brightness(0.94)` : baseShadowFilter;
+  const spriteOpacity = (deadline ? 0.62 : 1) * (recent ? 0.7 : 1);
+  const fallbackFigureOpacity = (deadline ? 0.5 : 1) * (recent ? 0.7 : 1);
 
   return (
     <span
@@ -173,9 +183,11 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
       data-plaza-avatar-figure={archetypeId}
       data-plaza-avatar-kind={kind}
       data-plaza-figure-state={figureState}
+      data-plaza-freshness={freshness}
       data-facing={facing}
+      data-moving={moving ? "true" : undefined}
       className="pointer-events-none relative inline-flex shrink-0 items-center justify-center select-none"
-      style={{ width: `${size}px`, height: `${size}px`, opacity: recent ? 0.7 : 1 }}
+      style={{ width: `${size}px`, height: `${size}px` }}
     >
       {/* 바닥 접지·L9 상태 고리·고대비 폴백 SVG */}
       <svg width={size} height={size} viewBox="0 0 64 64" focusable="false" className="absolute inset-0">
@@ -206,10 +218,23 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
             <ellipse cx={32} cy={56} rx={23} ry={7} fill="none" strokeWidth={1} strokeDasharray="4 3" style={{ stroke: isMe ? "var(--color-accent)" : "var(--color-line-strong)" }} />
             <circle cx={19} cy={55} r={2.6} style={{ fill: "var(--color-line-strong)" }} />
             <circle cx={45} cy={56} r={2.2} style={{ fill: "var(--color-line-strong)" }} />
+            {walkingNorth ? (
+              <g data-plaza-north-stride="true">
+                <path
+                  d="M 27.5 60.5 L 32 57 L 36.5 60.5"
+                  fill="none"
+                  strokeWidth={1.6}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ stroke: isMe ? "var(--color-accent)" : "var(--color-line-strong)" }}
+                />
+                <circle cx={32} cy={62.5} r={1.6} style={{ fill: "var(--color-line-strong)" }} />
+              </g>
+            ) : null}
           </g>
         ) : null}
 
-        <g className="hidden [forced-colors:inline]" opacity={deadline ? 0.5 : 1}>
+        <g className="hidden [forced-colors:inline]" opacity={fallbackFigureOpacity}>
           {/* 전신 웹툰 크리에이터 아바타 */}
           <g transform={`translate(32, ${32 + strideLift}) scale(${flipX}, 1)`}>
             {/* 코트·작업복 뒷자락 */}
@@ -351,15 +376,13 @@ export const PlazaAvatarFigure = memo(function PlazaAvatarFigure({
       <span
         aria-hidden="true"
         data-plaza-cast-sprite={archetypeId}
-        data-plaza-cast-pose={pose}
+        data-plaza-cast-pose={walkingNorth ? "walk-up" : pose}
         className="pointer-events-none absolute inset-x-[4%] bottom-[13%] top-[2%] bg-contain bg-bottom bg-no-repeat transition-transform duration-150 motion-reduce:transform-none motion-reduce:transition-none [forced-colors:hidden]"
         style={{
           backgroundImage: `url('${spriteUrl}')`,
-          opacity: deadline ? 0.62 : 1,
+          opacity: spriteOpacity,
           transform: spriteTransform,
-          filter: isMe
-            ? "drop-shadow(0 2px 3px color-mix(in oklch, var(--color-fg) 30%, transparent))"
-            : "drop-shadow(0 1px 2px color-mix(in oklch, var(--color-fg) 22%, transparent))",
+          filter: spriteFilter,
         }}
       />
 

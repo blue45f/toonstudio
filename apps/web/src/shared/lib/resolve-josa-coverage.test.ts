@@ -63,6 +63,8 @@ const COPY_TABLES: Readonly<Record<string, string>> = {
   "domains/creator/studio-media-poser-status-i18n.ts": "domains/creator/status-i18n/studio-media-poser-status-i18n-core.ts",
   "domains/creator/studio-panel-primary-status-i18n.ts": "domains/creator/status-i18n/studio-panel-primary-status-i18n-core.ts",
   "domains/creator/studio-panel-status-i18n.ts": CORE_TRANSLATOR,
+  "domains/creator/vrm/studio-vrm-wardrobe-i18n.ts": CORE_TRANSLATOR,
+  "domains/creator/workspace/destructive-command-i18n.ts": CORE_TRANSLATOR,
   "domains/creator/vrm/StudioVrmPropPanel.tsx": "domains/creator/vrm/studio-vrm-hair-clip-copy.ts",
 };
 
@@ -118,7 +120,7 @@ function unresolvedJosa(file: string, source: string): Finding[] {
           file,
           line: tree.getLineAndCharacterOfPosition(at).line + 1,
           copy: source.slice(Math.max(start, at - 24), at + match[0].length + 12).replace(/\s+/gu, " "),
-          placeholder: ts.isStringLiteralLike(node) && /\}[\s"'”’»)]*$/u.test(source.slice(start, at).replaceAll("\\", "")),
+          placeholder: (ts.isStringLiteralLike(node) || ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) && /\{[\p{L}\p{N}_]+\}[\s"'”’»)]*$/u.test(source.slice(start, at).replaceAll("\\", "")),
         });
       }
     }
@@ -164,9 +166,10 @@ describe("두 벌 조사가 화면까지 가지 않게 막기", () => {
       "const h = say(\"{name}을(를) 옮겼어요\", \"Moved {name}\", { name });",
       'const i = resolveJosa`${name}을(를) 옮겼어요`;',
       'const j = resolveJosa`${"이름이(가)"}`;',
+      'const k = `{name}이(가) 없어요. ${note}`;',
     ].join("\n");
     expect(unresolvedJosa("sample.tsx", source).map(({ line, placeholder }) => [line, placeholder]))
-      .toEqual([[1, false], [3, false], [4, false], [7, true], [11, false]]);
+      .toEqual([[1, false], [3, false], [4, false], [7, true], [11, false], [12, true]]);
   });
 
   it("웹 소스의 두 벌 조사는 모두 resolveJosa를 거친다", () => {

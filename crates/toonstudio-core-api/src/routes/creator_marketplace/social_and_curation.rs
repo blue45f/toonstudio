@@ -8,6 +8,9 @@ use serde_json::Value;
 
 pub use super::review_curation::{handle_get_review_curation, handle_set_review_curation};
 use super::resources_catalog::resolve_public_visible_resource;
+use super::review_attachment_storage::{
+    cleanup_retired_attachments, sweep_expired_drafts_in_ledger, RetiredAttachment,
+};
 use super::review_attachments::{bind_attachments_in_ledger, retire_review_attachments};
 use super::social_projection::{
     assert_review_eligible, build_social_page_json, negotiate_representation, set_vary_accept,
@@ -302,10 +305,11 @@ pub fn handle_upsert_review(
                     .as_str()
                     .filter(|s| is_valid_uuid(s))
                     .ok_or_else(|| ApiError::bad_request("첨부 식별자는 UUID여야 해요."))?;
-                if !seen.insert(id.to_ascii_lowercase()) {
+                let normalized = id.to_ascii_lowercase();
+                if !seen.insert(normalized.clone()) {
                     return Err(ApiError::bad_request("같은 사진은 한 번만 첨부할 수 있어요."));
                 }
-                ids.push(id.to_string());
+                ids.push(normalized);
             }
             Some(ids)
         }
@@ -313,7 +317,7 @@ pub fn handle_upsert_review(
     };
     let now_ms = unix_timestamp_ms();
     let mut attached_runtime_ids = Vec::new();
-    let mut detached_runtime_ids = Vec::new();
+    let mut retired_attachments: Vec<RetiredAttachment> = Vec::new();
 
     let val = run_ledger(state, ledger, false, |d| {
         let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
@@ -339,8 +343,9 @@ pub fn handle_upsert_review(
             let (bound, detached) =
                 bind_attachments_in_ledger(d, &tid, &actor.id, &review_id, att_ids, now_ms)?;
             attached_runtime_ids = bound;
-            detached_runtime_ids = detached;
+            retired_attachments = detached;
         }
+        retired_attachments.extend(sweep_expired_drafts_in_ledger(d, now_ms));
 
         if let Some(existing) = d.reviews.get_mut(&review_id) {
             existing.rating = rating;
@@ -387,9 +392,7 @@ pub fn handle_upsert_review(
     for id in attached_runtime_ids {
         runtime.mark_attached(&id);
     }
-    for old_id in detached_runtime_ids {
-        runtime.remove_bytes(&old_id);
-    }
+    cleanup_retired_attachments(state, runtime, &retired_attachments);
     Ok(private_no_store_json(200, &val))
 }
 
@@ -402,7 +405,7 @@ pub fn handle_delete_review(
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_active_actor(state, ctx)?;
     let now_ms = unix_timestamp_ms();
-    let mut retired_runtime_ids = Vec::new();
+    let mut retired_attachments: Vec<RetiredAttachment> = Vec::new();
     let val = run_ledger(state, ledger, false, |d| {
         let (res_ref, _) = resolve_public_visible_resource(state, d, resource_id)?
             .ok_or_else(|| ApiError::not_found("공유 리소스를 찾을 수 없어요."))?;
@@ -417,7 +420,8 @@ pub fn handle_delete_review(
         d.review_helpful.remove(&review_id);
         d.review_curations.remove(&review_id);
         d.reviews.remove(&review_id);
-        retired_runtime_ids = retire_review_attachments(d, &review_id, now_ms);
+        retired_attachments = retire_review_attachments(d, &review_id, now_ms);
+        retired_attachments.extend(sweep_expired_drafts_in_ledger(d, now_ms));
         build_social_page_json(
             state,
             d,
@@ -428,9 +432,7 @@ pub fn handle_delete_review(
             SocialRepresentation::default(),
         )
     })?;
-    for id in retired_runtime_ids {
-        runtime.remove_bytes(&id);
-    }
+    cleanup_retired_attachments(state, runtime, &retired_attachments);
     Ok(private_no_store_json(200, &val))
 }
 

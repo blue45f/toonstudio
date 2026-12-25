@@ -58,7 +58,7 @@ export function useFanCafePostSubmission(options: SubmissionOptions) {
       if (!created || typeof created !== "object" || typeof created.id !== "string" || !Array.isArray(created.tags)) {
         throw new Error("팬카페 글 응답이 유효하지 않아요.");
       }
-      celebrate(sourceEl, { chars: ["🎉", "✨", "💬"], count: 18 });
+      celebrate(sourceEl, { chars: ["🎉", "🖋️", "💬"], count: 18 });
       options.onCreated?.(created, draft);
       if (options.canApplyList()) {
         if (!options.matchesFilter(created)) {

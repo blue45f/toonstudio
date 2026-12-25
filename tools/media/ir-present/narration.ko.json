@@ -124,7 +124,7 @@
     {
       "scene": 23,
       "title": "1인 창업자 · Ask",
-      "markupSha256": "8047b58f99ff12fdd965ca8ff39e9eda2c0ece90010aa995b702951ae91dbb42"
+      "markupSha256": "46ef8d25c483f5904e37623e078b8d186facccac0d3440809db1e708aeb69066"
     },
     {
       "scene": 24,
@@ -151,7 +151,7 @@
     },
     {
       "path": "apps/web/src/domains/marketing/ir-pitch-data.ts",
-      "sha256": "6a38e8c4a25c89fdca1edb3d1adea5bdbd0996e4ddbf4377d8f899b53d50c9d2"
+      "sha256": "8a5f528a7c9e01dfaafc28ff707265d6f9489f1a3ab95a00da3d16fb52a37deb"
     },
     {
       "path": "apps/web/src/domains/marketing/product-tour-content.ts",
@@ -162,7 +162,7 @@
       "sha256": "a52a3ac18c5b6af7a5f76099a071a57188eec5d9577c2420c945ffdafc4db980"
     }
   ],
-  "sourceSha256": "e3e6b0f60cf9a42c818b9f72ece1404b35747f04be7e46d5ff569da4a76e636a",
+  "sourceSha256": "57b2b7743a8c85bdfc5fc595c8450486b5a506d3ab9124b53a0152a986555644",
   "scenes": [
     {
       "scene": 1,

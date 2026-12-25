@@ -59,6 +59,43 @@ import { CafeModerationVisualHud } from "./CafeModerationVisualHud";
 
 const ROWS_SHOWN = 5;
 
+const MODERATION_ACTION_LABELS: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
+  ROLE_UPDATE: { ko: "역할 변경", en: "Role updated" },
+  POST_REMOVE: { ko: "게시글 삭제", en: "Post removed" },
+  REPLY_REMOVE: { ko: "댓글 삭제", en: "Reply removed" },
+  MEMBER_BAN: { ko: "회원 차단", en: "Member banned" },
+  MEMBER_UNBAN: { ko: "차단 해제", en: "Member unbanned" },
+  INVITE_CREATE: { ko: "초대 링크 생성", en: "Invite created" },
+  INVITE_REVOKE: { ko: "초대 링크 폐기", en: "Invite revoked" },
+  SETTINGS_UPDATE: { ko: "설정 변경", en: "Settings updated" },
+  OWNERSHIP_TRANSFER: { ko: "소유권 이전", en: "Ownership transferred" },
+  JOIN_APPROVE: { ko: "가입 승인", en: "Join approved" },
+  JOIN_REJECT: { ko: "가입 거절", en: "Join rejected" },
+  CAFE_ARCHIVE: { ko: "커뮤니티 보관", en: "Community archived" },
+  "member-role-updated": { ko: "역할 변경", en: "Role updated" },
+  "post-removed": { ko: "게시글 삭제", en: "Post removed" },
+  "reply-removed": { ko: "댓글 삭제", en: "Reply removed" },
+  "member-banned": { ko: "회원 차단", en: "Member banned" },
+  "member-unbanned": { ko: "차단 해제", en: "Member unbanned" },
+  "invite-created": { ko: "초대 링크 생성", en: "Invite created" },
+  "invite-revoked": { ko: "초대 링크 폐기", en: "Invite revoked" },
+  "settings-updated": { ko: "설정 변경", en: "Settings updated" },
+  "ownership-transferred": { ko: "소유권 이전", en: "Ownership transferred" },
+  "join-request-approved": { ko: "가입 승인", en: "Join approved" },
+  "join-request-rejected": { ko: "가입 거절", en: "Join rejected" },
+  "community-created": { ko: "커뮤니티 개설", en: "Community created" },
+  "community-archived": { ko: "커뮤니티 보관", en: "Community archived" },
+  "member-joined": { ko: "회원 가입", en: "Member joined" },
+  "member-joined-by-invite": { ko: "초대로 가입", en: "Joined by invite" },
+  "member-left": { ko: "회원 탈퇴", en: "Member left" },
+};
+
+function formatModerationActionLabel(action: string, isEnglish: boolean): string {
+  const entry = MODERATION_ACTION_LABELS[action] ?? MODERATION_ACTION_LABELS[action.toUpperCase()];
+  if (entry) return isEnglish ? entry.en : entry.ko;
+  return action;
+}
+
 function ShowMore({ label, onClick }: { readonly label: string; readonly onClick: () => void }) {
   return <button type="button" onClick={onClick} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-line text-sm font-semibold text-fg-2 hover:text-fg sm:w-auto sm:px-5"><ChevronDown size={16} aria-hidden />{label}</button>;
 }
@@ -202,10 +239,11 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
   const filteredLogs = useMemo(() => {
     const q = logSearch.trim().toLowerCase();
     if (!q) return logs;
-    return logs.filter((log) =>
-      `${log.action} ${log.actorName} ${log.targetUserId ?? ""}`.toLowerCase().includes(q),
-    );
-  }, [logSearch, logs]);
+    return logs.filter((log) => {
+      const label = formatModerationActionLabel(log.action, isEnglish);
+      return `${log.action} ${label} ${log.actorName} ${log.targetUserId ?? ""}`.toLowerCase().includes(q);
+    });
+  }, [isEnglish, logSearch, logs]);
 
   function handleExportLogsCsv() {
     if (filteredLogs.length === 0) return;
@@ -485,13 +523,24 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
                     <label className="text-xs text-fg-3">{t(COPY.formVisibility)}<select value={visibility} onChange={(event) => setVisibility(event.target.value as CommunityCafeVisibility)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg">{Object.keys(CAFE_VISIBILITY_LABEL_KEYS).map((value) => <option key={value} value={value}>{t(CAFE_VISIBILITY_LABEL_KEYS[value as CommunityCafeVisibility])}</option>)}</select></label>
                     <label className="text-xs text-fg-3">{t(COPY.formJoinPolicy)}<select value={joinPolicy} onChange={(event) => setJoinPolicy(event.target.value as CommunityCafeJoinPolicy)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg">{Object.keys(CAFE_JOIN_POLICY_LABEL_KEYS).map((value) => <option key={value} value={value}>{t(CAFE_JOIN_POLICY_LABEL_KEYS[value as CommunityCafeJoinPolicy])}</option>)}</select></label>
                     <label className="text-xs text-fg-3 sm:col-span-2">{t(COPY.formPostingPolicy)}<select value={postingPolicy} onChange={(event) => setPostingPolicy(event.target.value as CommunityCafePostingPolicy)} className="mt-1 min-h-11 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-fg">{Object.keys(CAFE_POSTING_POLICY_LABEL_KEYS).map((value) => <option key={value} value={value}>{t(CAFE_POSTING_POLICY_LABEL_KEYS[value as CommunityCafePostingPolicy])}</option>)}</select></label>
-                    <details className="rounded-xl border border-line bg-canvas/45 px-3 py-2 sm:col-span-2">
+                    <details className="rounded-xl border border-line bg-canvas/45 px-3 py-2 sm:col-span-2 [word-break:keep-all]">
                       <summary className="flex min-h-11 cursor-pointer items-center justify-between text-xs font-medium text-fg-2">
                         <span>{t(COPY.formRules)} <span className="text-fg-3/70">{t(COPY.formRulesHint)}</span></span>
                       </summary>
+                      <p className="mt-1 mb-0 text-xs leading-5 text-fg-3 [word-break:keep-all]">
+                        {isEnglish
+                          ? "Write one rule per line as Title|Description. Example: No spoilers|Tag latest episode posts."
+                          : "한 줄에 하나씩 '제목|설명' 형식으로 적어 주세요. 예: 스포일러 주의|최신 화 내용은 제목에 [스포]를 붙여 주세요."}
+                      </p>
                       <label className="mt-2 block text-xs text-fg-3">
                         <span className="sr-only">{t(COPY.formRules)} {t(COPY.formRulesHint)}</span>
-                        <textarea value={rules} onChange={(event) => setRules(event.target.value)} rows={4} className="mt-1 w-full resize-none rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg" />
+                        <textarea
+                          value={rules}
+                          onChange={(event) => setRules(event.target.value)}
+                          rows={4}
+                          placeholder={isEnglish ? "Respect members|Keep feedback constructive.\nNo spoilers|Tag latest episode posts." : "서로 존중하기|비난 대신 작품을 응원해 주세요.\n스포일러 주의|최신 화 내용은 [스포] 표기"}
+                          className="mt-1 w-full resize-none rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-fg"
+                        />
                       </label>
                     </details>
                   </div>
@@ -517,9 +566,15 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
           <section id="cafe-manage-members" hidden={section?.id !== "cafe-manage-members"} aria-labelledby="cafe-manage-members-title" className="scroll-mt-24">
             <h2 id="cafe-manage-members-title" className="sr-only">{canManage ? t(COPY.navMembersRoles) : t(COPY.navMembers)}</h2>
             {members.length > 0 && (
-              <details className="group">
-                <summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent"><Search size={16} aria-hidden />{t(COPY.memberSearchPlaceholder)}</summary>
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <details className="group rounded-xl border border-line bg-canvas/45 px-3 py-1">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg-2 [word-break:keep-all] [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Search size={15} aria-hidden className="text-accent" />
+                    {isEnglish ? "Member search · Role filter" : "멤버 검색 · 역할 필터"}
+                  </span>
+                  <ChevronDown size={15} aria-hidden className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 pt-2">
                   <label className="relative min-w-0 flex-1 sm:max-w-xs">
                     <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
                     <input
@@ -626,7 +681,7 @@ function CafeManagement({ slug, userId }: { slug: string; userId: string | null 
                 />
               </label>
             )}
-            <div className="mt-3 space-y-2">{logs.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.logsNone)}</p> : filteredLogs.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.logsFilteredNone)}</p> : shownLogs.map((log) => <div key={log.id} data-testid={`cafe-manage-log-${log.id}`} className="border-b border-line/70 py-2"><div className="flex flex-wrap justify-between gap-2"><span className="text-xs font-semibold text-fg">{log.action}</span><time className="text-xs text-fg-3 tabular-nums">{formatCafeDate(log.createdAt)}</time></div><span className="mt-1 block text-xs text-fg-3">{log.actorName}{log.targetUserId ? ` → ${log.targetUserId}` : ""}</span></div>)}</div>
+            <div className="mt-3 space-y-2">{logs.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.logsNone)}</p> : filteredLogs.length === 0 ? <p className="m-0 text-xs text-fg-3">{t(COPY.logsFilteredNone)}</p> : shownLogs.map((log) => <div key={log.id} data-testid={`cafe-manage-log-${log.id}`} className="border-b border-line/70 py-2"><div className="flex flex-wrap items-center justify-between gap-2"><span title={log.action} className="inline-flex items-center rounded-md border border-line bg-raised px-2 py-0.5 text-xs font-semibold text-fg [word-break:keep-all]">{formatModerationActionLabel(log.action, isEnglish)}</span><time className="text-xs text-fg-3 tabular-nums">{formatCafeDate(log.createdAt)}</time></div><span className="mt-1 block text-xs text-fg-3">{log.actorName}{log.targetUserId ? ` → ${log.targetUserId}` : ""}</span></div>)}</div>
             {shownLogs.length < filteredLogs.length ? <ShowMore label={moreLabel(filteredLogs.length - shownLogs.length)} onClick={() => setAllLogs(true)} /> : null}
           </section>
 

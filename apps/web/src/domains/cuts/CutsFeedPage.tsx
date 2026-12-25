@@ -8,12 +8,18 @@
  */
 
 import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior";
-import { BookOpen, Clapperboard, Coins, Eye, Film, FolderOpen, Heart, Lightbulb, Megaphone, MonitorPlay, Settings2, Share2, Shuffle, SmilePlus, X } from "lucide-react";
+import { BookOpen, Clapperboard, Coins, Eye, Film, FolderOpen, Headphones, Heart, Lightbulb, Megaphone, MonitorPlay, Settings2, Share2, Shuffle, SmilePlus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import Link from "@/shared/navigation/router-link";
 import { SiteContextualSubNav } from "@/shared/components/site-contextual-subnav";
+import {
+  NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4,
+  resolveAtelierClarityHeroLocale,
+} from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtrasDock } from "@/shared/components/scene/PageExtras";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { MoreMenu, type MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
@@ -47,6 +53,9 @@ const NEIGHBOR_ICONS: Readonly<Record<string, MoreItem["icon"]>> = {
 
 /** 조회수로 인정하는 최소 시청 시간 (ms). */
 const VIEW_MIN_WATCH_MS = 1500;
+const CUTS_AUDIO_GUIDE = NOTEBOOKLM_CLARITY_AUDIO_GUIDES_4[2];
+const CUTS_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** 클립의 작품·대본 성격에 따라 4종 감정 템포 프리셋을 결정해 플레이어에 실제 연결한다. */
 function resolveClipRhythmPreset(clip: CutsClip): CutsRhythmPresetId {
@@ -234,6 +243,9 @@ function CutsFeedItem({
 
 export function CutsFeedPage() {
   const t = useBilingual("cuts");
+  const lang: "ko" | "en" = t("ko", "en") === "en" ? "en" : "ko";
+  const heroCopy = resolveAtelierClarityHeroLocale("cuts-vertical-stage", lang);
+  const [guideAudioOpen, setGuideAudioOpen] = useState(false);
   const clips = useCutsStore((state) => state.clips);
   const ensureSamples = useCutsStore((state) => state.ensureSamples);
   const recordView = useCutsStore((state) => state.recordView);
@@ -499,7 +511,7 @@ export function CutsFeedPage() {
 
   return (
     <div className="cuts-feed-shell" data-spectrum-domain="draw">
-      <header className="cuts-feed__header">
+      <header className="cuts-feed__header [&>.page-extras__panel]:absolute [&>.page-extras__panel]:inset-x-3 [&>.page-extras__panel]:top-full [&>.page-extras__panel]:z-30 [&>.page-extras__panel]:max-h-[60svh] [&>.page-extras__panel]:overflow-y-auto [&>.page-extras__panel]:border [&>.page-extras__panel]:border-line">
         <h1 className="cuts-feed__title">{t("컷츠", "Cuts")}</h1>
         {narrow ? null : <SiteContextualSubNav pathnameOverride="/cuts" />}
         {feedCategory !== "all" ? (
@@ -507,13 +519,28 @@ export function CutsFeedPage() {
             {feedFilters.find((item) => item.id === feedCategory)?.label}<X size={16} aria-hidden="true" />
           </button>
         ) : null}
-        <div ref={feedMenuRef} className="cuts-feed__header-actions">
+        <div ref={feedMenuRef} className="cuts-feed__header-actions pe-12">
           <MoreMenu
             label={t("더보기", "More")}
             items={headItems}
           />
         </div>
+        <PageExtrasDock rank="head" />
       </header>
+      <AtelierPageVisualHero {...heroCopy} testId="cuts-vertical-visual-hero" disclosureCount={2}>
+        <img src={heroCopy.imageSrc} alt={heroCopy.imageAlt} loading="lazy" decoding="async" width={960} height={540} className="aspect-video w-full rounded-xl border border-line object-cover" />
+        <div className="grid gap-2">
+          <button type="button" aria-pressed={guideAudioOpen} onClick={() => setGuideAudioOpen((open) => !open)} className={`${CUTS_MEDIA_BTN_CLASS} ${guideAudioOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}>
+            <Headphones size={14} aria-hidden="true" />
+            <span>{lang === "ko" ? CUTS_AUDIO_GUIDE.titleKo : CUTS_AUDIO_GUIDE.titleEn}</span>
+          </button>
+          {guideAudioOpen ? (
+            <audio controls preload="none" src={CUTS_AUDIO_GUIDE.src} aria-label={lang === "ko" ? CUTS_AUDIO_GUIDE.titleKo : CUTS_AUDIO_GUIDE.titleEn} className="w-full">
+              <track kind="captions" src={CUTS_AUDIO_GUIDE.captionsSrc} srcLang="ko" label={t("한국어 자막", "Korean captions")} default />
+            </audio>
+          ) : null}
+        </div>
+      </AtelierPageVisualHero>
       {openPanel ? (
         <div ref={panelRef} tabIndex={-1} role="group" aria-label={openPanel === "suggest" ? t("다음 연출 고르기", "Suggest next cut") : t("재생·음성 옵션", "Playback & voice")} className="cuts-feed__toolbar-strip">
           <button type="button" className="cuts-feed__panel-close" onClick={closePanel} aria-label={t("닫기", "Close")}>

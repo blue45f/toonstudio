@@ -268,12 +268,19 @@ export function MarketResourceCard({
         <span className="market-card__marks">
           <Link
             {...marketDetailLink(record.id, returnTo, true)}
-            aria-label={bi(`${record.name} 이용 조건`, `Usage terms for ${record.name}`)}
+            aria-label={bi(
+              `${record.name} ${license.label} 이용 조건`,
+              `${record.name} ${license.label} usage terms`,
+            )}
             title={license.label}
             className="market-card__mark market-card__mark--terms"
           >
-            <span aria-hidden="true" className={cn("market-card__dot", licenseDot)} />
-            <span data-market-license-badge="true" className="sr-only">{license.label}</span>
+            <span className="market-card__terms-pill text-xs [word-break:keep-all]">
+              <span aria-hidden="true" className={cn("market-card__dot shrink-0", licenseDot)} />
+              <span data-market-license-badge="true" className="market-card__license-label">
+                {license.label}
+              </span>
+            </span>
           </Link>
           {!record.containsAi ? (
             <span data-market-no-ai-disclosed="true" className="market-card__mark" title="No-AI">

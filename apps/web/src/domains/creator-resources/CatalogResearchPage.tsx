@@ -55,7 +55,7 @@ function safeGenreColor(name: string, lightness = 0.72): string {
 }
 const count = (value: number): string => value.toLocaleString("ko-KR");
 const collected = (value: string | null): string => value ? new Date(value).toLocaleString(dateLocale(), { timeZone: "Asia/Seoul" }) : tx("기록 없음");
-const BOX = "rounded-2xl border border-line bg-panel p-5 sm:p-6";
+const BOX = "rounded-2xl border border-line bg-panel p-5 sm:p-6 [word-break:keep-all]";
 function Distribution({ title, rows, total, onSelect, platform = false, spectrum = false }: { title: string; rows: ResearchCount[]; total: number; onSelect: (value: string) => void; platform?: boolean; spectrum?: boolean }) {
   const top = rows.slice(0, 8);
   return <section className={BOX} aria-label={title}><h2 className="text-lg font-bold">{title}</h2>
@@ -187,17 +187,17 @@ export function CatalogResearchPage() {
       disclosureLabel={tx("리서치 안내 · 데이터 출처")}
       disclosureCount={snapshot ? 2 : 1}
     >
-      <section aria-label={tx("리서치 표면 안내")} className="space-y-2">
-        <p className="text-sm leading-7 text-fg-2"><strong className="text-fg">{tx("여기는 작품 리서치 랩")}</strong>{tx(" — 수록 작품 메타데이터로 장르·소재 분포를 보고 최대 4편까지 비교하는 곳이에요. 장면에 쓸 자료 자체를 출처와 함께 찾고 저장하는 일은 리서치 데스크에서 해요.")}</p>
+      <section aria-label={tx("리서치 표면 안내")} className="space-y-2 [word-break:keep-all]">
+        <p className="text-sm leading-6 text-fg-2">
+          <strong className="text-fg">{tx("여기는 작품 리서치 랩")}</strong>
+          {bt(" — 수록 작품 메타데이터로 장르·소재 분포를 보고 최대 4편을 비교해요. 장면 참고 자료는 리서치 데스크에서 찾아요.", " — explore genre and theme distributions and compare up to 4 titles. Find scene references on the research desk.")}
+        </p>
         <Link to="/research" className={RESOURCE_BUTTON}>{tx("자료를 찾는 리서치 데스크로 가기")}</Link>
       </section>
       {snapshot ? (
-        <section aria-label={tx("리서치 데이터 출처")} className="space-y-2 border-t border-line/70 pt-3">
-          <p className="eyebrow text-accent">{tx("수록 작품 표본 · 실시간 순위 아님")}</p>
-          <p className="text-sm leading-7 text-fg-2">{tx("원본 전체 수집 기록")}: <strong className="text-fg">{formatI18nTemplate(tx("{v0} (한국 시간)"), { v0: collected(snapshot.collectedAt) })}</strong>. {formatI18nTemplate(tx("일부 KMAS 정보 보강: {v0}."), { v0: collected(snapshot.enrichedAt) })}</p>
-          <p className="text-sm leading-7 text-fg-2">{tx("이 화면은 카탈로그 수록 표본이에요. 오늘의 인기, 시장점유율, 매출 또는 흥행 예측이 아니에요. 플랫폼의 현재 정보는 작품 상세에서 원문을 확인하세요.")}</p>
+        <section aria-label={tx("리서치 데이터 출처")} className="space-y-2 border-t border-line/70 pt-3 [word-break:keep-all]">
+          <p className="text-sm leading-6 text-fg-2">{tx("원본 전체 수집 기록")}: <strong className="text-fg">{formatI18nTemplate(tx("{v0} (한국 시간)"), { v0: collected(snapshot.collectedAt) })}</strong> · {formatI18nTemplate(tx("일부 KMAS 정보 보강: {v0}."), { v0: collected(snapshot.enrichedAt) })}</p>
           <p className="text-xs leading-6 text-fg-3">{formatI18nTemplate(tx("색인 {v0} · 수록 {v1}편 · 중복·형식 오류로 제외 {v2}건 · {v3}"), { v0: snapshot.sourceHash, v1: count(works.length), v2: count(snapshot.excludedCount), v3: state.data?.mode === "saved" ? tx("연결 실패로 이전에 저장한 색인을 표시해요.") : tx("배포된 정적 색인을 읽었어요.") })}</p>
-          <p className="text-xs leading-6 text-fg-3">{tx(state.data?.offlineReady ? "이 기기에 저장된 색인은 연결 실패 시 다시 활용해요. 사이트 자체를 처음 여는 오프라인 접속까지 보장하지는 않아요." : "이 환경에서는 색인 오프라인 보관을 확인하지 못했어요.")}</p>
           <button type="button" onClick={retry} disabled={state.loading} className={`${RESOURCE_BUTTON} mt-1`}>{tx("배포 색인 다시 확인")}</button>
         </section>
       ) : null}
@@ -322,7 +322,7 @@ export function CatalogResearchPage() {
       </section>
       )}
       {notebookView && <CatalogResearchNotebook works={selected} snapshot={snapshot} onRestore={setSelection} />}
-      <details className={BOX}><summary className="flex min-h-11 cursor-pointer items-center text-lg font-bold">{tx("집계 방법·데이터 이용 원칙")}</summary><div className="mt-4 space-y-3 text-sm leading-7 text-fg-2"><p>{tx("단위는 중복 ID를 제거한 수록 작품 1편이에요. 장르·태그·플랫폼은 한 작품 안에서 중복을 제거하고, 현재 검색 결과 전체를 분모로 집계해요. 미상 값은 새로 추정하지 않아요.")}</p><p>{tx("기록 연도는 원본 메타데이터의 값이며 실제 첫 연재일로 검증한 값이 아니에요. 서로 다른 플랫폼에 실린 작품이나 판본은 별개 ID일 수 있어요. 현재 서비스 중인지, 이용 조건이 바뀌었는지는 원문에서 확인하세요.")}</p><p>{tx("이 기능은 기존 수집 스냅샷의 메타데이터만 가공해요. 외부 사이트에 새 수집 요청을 보내지 않고, 표지·본문·평점·조회수·추정 트렌드 점수를 이 색인에 포함하지 않아요. 출처 링크는 작품 내용의 복제·학습·상업 이용 허락이 아니에요.")}</p><div className="flex flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/about/data">{tx("데이터 출처")}</Link><Link className={RESOURCE_BUTTON} to="/about/crawler">{tx("수집 정책")}</Link><Link className={RESOURCE_BUTTON} to="/insights/resources">{tx("공개 API 안내")}</Link></div></div></details>
+      <details className={BOX}><summary className="flex min-h-11 cursor-pointer items-center text-lg font-bold">{tx("집계 방법·데이터 이용 원칙")}</summary><div className="mt-3 space-y-2.5 text-sm leading-6 text-fg-2 [word-break:keep-all]"><ul className="list-disc space-y-1.5 pl-5"><li>{bt("중복 ID를 제거한 수록 작품 1편 단위로 집계하며, 장르·태그·플랫폼은 현재 검색 결과 전체를 분모로 계산해요.", "Counts one unit per deduplicated title; genres, tags, and platforms are measured against all current results.")}</li><li>{bt("수록 표본 스냅샷 메타데이터만 활용해요. 실시간 인기·매출·평점 예측이 아니며, 최신 조건은 작품 원문에서 확인하세요.", "Uses collected catalog metadata only — not live rankings, sales, or ratings. Check the original title page for current terms.")}</li><li>{bt("표지·본문은 포함하지 않으며, 출처 링크는 작품 복제·학습·상업 이용 허락을 뜻하지 않아요.", "Covers and story text are excluded, and source links do not grant permission to copy, train on, or sell a work.")}</li></ul><div className="flex flex-wrap gap-2 pt-1"><Link className={RESOURCE_BUTTON} to="/about/data">{tx("데이터 출처")}</Link><Link className={RESOURCE_BUTTON} to="/about/crawler">{tx("수집 정책")}</Link><Link className={RESOURCE_BUTTON} to="/insights/resources">{tx("공개 API 안내")}</Link></div></div></details>
     </>}
   </ResourceLayout>;
 }

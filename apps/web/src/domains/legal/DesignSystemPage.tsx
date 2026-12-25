@@ -1,4 +1,4 @@
-import { Command, Compass, Download, Link2, MapPin, Moon, Search, Sun } from "lucide-react";
+import { Command, Compass, Download, Film, Link2, MapPin, Moon, Music2, Search, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import {
@@ -13,6 +13,11 @@ import { DocumentToneSurface } from "./document-tone-surface";
 import { useLegalHashDisclosure } from "./use-legal-hash-disclosure";
 import { copyPageAddress } from "./copy-page-address";
 
+import {
+  ATELIER_CLARITY_PAGE_HEROES_24,
+  FLOW_CLARITY_BGM_7,
+  FLOW_SIMPLICITY_VIDEO_CLIPS_10,
+} from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { CountUp } from "@/shared/components/count-up";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -104,6 +109,12 @@ const TYPE_SCALE = [
 
 const DEMO_GENRES = ["로맨스", "판타지", "액션", "스릴러", "일상"];
 const DEMO_DIST: [number, number, number, number, number] = [12, 9, 22, 64, 140];
+const DESIGN_HERO = ATELIER_CLARITY_PAGE_HEROES_24["living-atelier-tokens"];
+const DESIGN_TILE_CLIP = FLOW_SIMPLICITY_VIDEO_CLIPS_10[9];
+const DESIGN_EVENING_BGM = FLOW_CLARITY_BGM_7[6];
+const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function StateRow({ caption, children }: { caption: string; children: React.ReactNode }) {
   return (
@@ -127,6 +138,8 @@ export function DesignSystemPage() {
   const [tab, setTab] = useState("all");
   const [platform, setPlatform] = useState("all");
   const [tag, setTag] = useState(true);
+  const [designClipOpen, setDesignClipOpen] = useState(false);
+  const [designBgmOpen, setDesignBgmOpen] = useState(false);
 
   useEffect(() => {
     document.title = bi("디자인 시스템 · 툰스튜디오", "Design system · ToonStudio");
@@ -199,8 +212,8 @@ export function DesignSystemPage() {
         />
 
           <AtelierPageVisualHero
-            imageSrc="/brand/atelier-page-heroes/hero-design-system.webp"
-            imageAlt={bi("OKLCH 색상 스와치와 활자 견본이 놓인 디자인 시스템 작업대 일러스트", "Illustration of a design system studio desk with OKLCH swatches and type specimens")}
+            imageSrc={DESIGN_HERO.src}
+            imageAlt={bi(DESIGN_HERO.altKo, DESIGN_HERO.altEn)}
             eyebrow={bi("디자인 시스템 · OKLCH", "DESIGN SYSTEM · OKLCH")}
             title={bi("실제 토큰과 컴포넌트를 한눈에 봅니다", "Live tokens and components at a glance")}
             subtitle={bi("현재 테마의 계산된 CSS 변수를 그대로 표시합니다.", "Displays computed CSS variables directly from the active theme.")}
@@ -210,7 +223,7 @@ export function DesignSystemPage() {
               { label: bi("테마", "Theme"), value: isDark ? bi("야간", "Dark") : bi("주간", "Light") },
             ]}
             disclosureLabel={bi("설계 원칙과 출처 안내", "Principles and source guide")}
-            disclosureCount={3}
+            disclosureCount={5}
           >
             <p className="text-pretty leading-relaxed text-fg-2">
               {bi(
@@ -230,6 +243,46 @@ export function DesignSystemPage() {
                 "This page treats src/styles/globals.css and DESIGN.md as its single source of truth. Design changes start in tokens.",
               )}
             </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <button
+                type="button"
+                aria-pressed={designClipOpen}
+                onClick={() => setDesignClipOpen((open) => !open)}
+                className={`${HERO_MEDIA_BTN_CLASS} ${designClipOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+              >
+                <Film size={14} aria-hidden="true" />
+                <span>{bi(`${DESIGN_TILE_CLIP.titleKo} (${DESIGN_TILE_CLIP.durationLabel})`, `${DESIGN_TILE_CLIP.titleEn} (${DESIGN_TILE_CLIP.durationLabel})`)}</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={designBgmOpen}
+                onClick={() => setDesignBgmOpen((open) => !open)}
+                className={`${HERO_MEDIA_BTN_CLASS} ${designBgmOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+              >
+                <Music2 size={14} aria-hidden="true" />
+                <span>{bi(`${DESIGN_EVENING_BGM.titleKo} (${DESIGN_EVENING_BGM.durationLabel})`, `${DESIGN_EVENING_BGM.titleEn} (${DESIGN_EVENING_BGM.durationLabel})`)}</span>
+              </button>
+            </div>
+            {designClipOpen ? (
+              <div className="rounded-xl border border-line bg-card p-2.5">
+                <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                  {bi(DESIGN_TILE_CLIP.titleKo, DESIGN_TILE_CLIP.titleEn)} · {bi(DESIGN_TILE_CLIP.badgeKo, DESIGN_TILE_CLIP.badgeEn)}
+                </p>
+                <video controls muted playsInline preload="none" poster={DESIGN_TILE_CLIP.posterSrc} src={DESIGN_TILE_CLIP.videoSrc} aria-label={bi(DESIGN_TILE_CLIP.titleKo, DESIGN_TILE_CLIP.titleEn)} className="aspect-video w-full rounded-lg bg-panel object-cover">
+                  <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={bi("ko", "en")} label={bi("자막", "Captions")} />
+                </video>
+              </div>
+            ) : null}
+            {designBgmOpen ? (
+              <div className="rounded-xl border border-line bg-card p-2.5">
+                <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                  {bi(DESIGN_EVENING_BGM.titleKo, DESIGN_EVENING_BGM.titleEn)} · {bi(DESIGN_EVENING_BGM.moodKo, DESIGN_EVENING_BGM.moodEn)}
+                </p>
+                <audio controls preload="none" src={DESIGN_EVENING_BGM.src} aria-label={bi(DESIGN_EVENING_BGM.titleKo, DESIGN_EVENING_BGM.titleEn)} className="w-full">
+                  <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={bi("ko", "en")} label={bi("자막", "Captions")} />
+                </audio>
+              </div>
+            ) : null}
           </AtelierPageVisualHero>
 
         {/* 지금 테마의 실제 색을 그대로 늘어놓은 띠. 이름과 값은 아래 접기에 있다. */}
@@ -459,9 +512,9 @@ export function DesignSystemPage() {
                 </div>
 
                 <div className="flex flex-col gap-3 rounded-2xl border border-line bg-card/40 p-5">
-                  <p className="eyebrow text-fg-3">pulse-soft · 라이브</p>
+                  <p className="eyebrow text-fg-3">breathe-soft · 라이브</p>
                   <div className="flex items-center gap-2 text-sm text-fg">
-                    <span className="size-2.5 animate-pulse-soft motion-reduce:animate-none rounded-full bg-accent" aria-hidden />
+                    <span className="size-2.5 animate-breathe-soft motion-reduce:animate-none rounded-full bg-accent" aria-hidden />
                     연재중 · LIVE
                   </div>
                   <p className="mt-auto eyebrow text-fg-3">count-up · 수치</p>

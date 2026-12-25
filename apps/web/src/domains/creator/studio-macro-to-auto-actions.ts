@@ -3,8 +3,9 @@
  * Kept separate from studio-macro-recorder so Studio static chunk does not pull zod/auto-actions.
  */
 
+import { isStudioBlendModeId } from "@toonstudio/contracts/studio-blend-mode";
+
 import {
-  STUDIO_AUTO_ACTION_BLEND_MODES,
   STUDIO_AUTO_ACTION_LIMITS,
   normalizeStudioAutoActionSet,
   type StudioAutoActionCommand,
@@ -32,10 +33,9 @@ function macroCommandToAutoAction(
     case "set-locked":
       return { id, enabled: true, type: "element.set-locked", locked: command.locked };
     case "set-blend-mode": {
-      const blendMode = (STUDIO_AUTO_ACTION_BLEND_MODES as readonly string[]).includes(command.blendMode)
-        ? (command.blendMode as (typeof STUDIO_AUTO_ACTION_BLEND_MODES)[number])
-        : "source-over";
-      return { id, enabled: true, type: "element.set-blend-mode", blendMode };
+      const { blendMode } = command;
+      // 모르는 모드는 보통으로 바꾸지 않고 명령을 뺀다. 바꾸면 자동 액션이 다른 레이어의 모드를 지운다.
+      return isStudioBlendModeId(blendMode) ? { id, enabled: true, type: "element.set-blend-mode", blendMode } : null;
     }
     case "lettering-font-size":
       return { id, enabled: true, type: "lettering.set-size", fontSize: command.fontSize };

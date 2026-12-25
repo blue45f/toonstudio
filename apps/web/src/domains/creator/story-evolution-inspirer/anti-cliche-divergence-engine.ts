@@ -142,7 +142,7 @@ export const WEBTOON_CLICHE_PATTERNS: readonly WebtoonClichePattern[] = [
     primaryGenres: ["modern-fantasy", "murim", "romance-fantasy"],
     keywords: ["회귀", "과거", "10년 전", "미래 지식", "먼치킨", "최강", "다시", "전생", "만렙", "독점"],
     protagonistSignals: ["냉철", "압도적", "효율", "천재", "무패", "복수심"],
-    typicalBeatKo: "죽기 직전 과거로 돌아간 주인공이 미래 정보와 압도적 무력으로 모든 기연을 독식한다.",
+    typicalBeatKo: "죽기 직전 과거로 돌아간 주인공이 미래 정보와 막강한 무력으로 모든 기연을 독식한다.",
     visualMood: {
       lineContrastKo: "날카로운 고대비 펜선 · 굵은 외곽 먹선", lineContrastScore: 88,
       colorTemperatureKo: "차가운 청회·코발트 그림자", colorTempKelvin: 7800,
@@ -200,7 +200,7 @@ export const WEBTOON_CLICHE_PATTERNS: readonly WebtoonClichePattern[] = [
     primaryGenres: ["modern-fantasy", "romance-fantasy", "action-school"],
     keywords: ["아카데미", "입학", "천재", "낙제생", "서열", "마법학교", "학생회", "실기시험", "숨김", "교수"],
     protagonistSignals: ["숨긴 실력", "천재", "게으름", "분석형", "아웃사이더"],
-    typicalBeatKo: "하위 반에 배정된 주인공이 실기 시험에서 숨겨 둔 압도적 재능을 드러내며 교내 서열을 뒤집는다.",
+    typicalBeatKo: "하위 반에 배정된 주인공이 실기 시험에서 숨겨 둔 출중한 재능을 드러내며 교내 서열을 뒤집는다.",
     visualMood: {
       lineContrastKo: "균일한 클린 셀애니 라인", lineContrastScore: 68,
       colorTemperatureKo: "선명한 스카이 블루 · 석양 골드 대비", colorTempKelvin: 5600,
@@ -357,7 +357,7 @@ export const WEBTOON_CLICHE_PATTERNS: readonly WebtoonClichePattern[] = [
       inversionLoglineTemplateKo: "격리 구역 밖의 감염자들이 전기를 복구하고 농사를 짓기 시작하자, 마지막 비감염자 아파트 주민들이 역으로 '초대받지 못한 난민'이 된다.",
       openingCutTemplateKo: "1화 첫 컷: 바리케이드 너머로 침입한 줄 알았던 감염자가 현관 앞에 깔끔히 포장된 항생제와 '소음 민원 안내문'을 두고 돌아서는 컷.",
       pivotGenreKo: "사회 풍자 휴먼 드라마 × 따뜻한 햇빛 목탄화",
-      pivotVisualShiftKo: "어두운 잿빛 공포 톤을 뒤집어, 정돈된 오후 햇살과 푸른 텃밭을 배경으로 묘한 위화감을 극대화한다.",
+      pivotVisualShiftKo: "어두운 잿빛 공포 톤을 뒤집어, 정돈된 오후 햇살과 푸른 텃밭을 배경으로 묘한 위화감을 도드라지게 한다.",
       studioRecipe: {
         brushPresetKo: "소프트 목탄 + 린넨 캔버스 오버레이",
         filterMoodKo: "오후 4시 웜 선라이트 + 부드러운 그림자 리프트",

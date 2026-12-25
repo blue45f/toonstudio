@@ -34,49 +34,40 @@
  *    면적이 수치 하한 미만인 링은 결과에서 버려진다.
  */
 
+import type {
+  AtomicEdge,
+  BoundaryHalf,
+  ClassifiedRing,
+  MutablePoint,
+  NormalizedRing,
+  RawSegment,
+  SplitPoint,
+  StudioPathfinderBooleanMode,
+  StudioPathfinderBooleanResult,
+  StudioPathfinderJoinStyle,
+  StudioPathfinderOffsetOptions,
+  StudioPathfinderPoint,
+  StudioPathfinderPolygon,
+  StudioPathfinderRegion,
+  UndirectedEdge,
+  UnitSegment,
+} from "./drawing/studio-pathfinder-vector-types";
+
+export type {
+  StudioPathfinderBooleanMode,
+  StudioPathfinderBooleanResult,
+  StudioPathfinderJoinStyle,
+  StudioPathfinderOffsetOptions,
+  StudioPathfinderPoint,
+  StudioPathfinderPolygon,
+  StudioPathfinderRegion,
+} from "./drawing/studio-pathfinder-vector-types";
+
 export const STUDIO_PATHFINDER_VECTOR_ENGINE_VERSION = "studio-pathfinder-vector-engine-v3" as const;
-
-export type StudioPathfinderBooleanMode = "union" | "intersect" | "difference" | "exclusion";
-
-/** 오프셋 코너 조인 방식 — SVG stroke-linejoin 과 같은 어휘를 쓴다. */
-export type StudioPathfinderJoinStyle = "miter" | "bevel" | "round";
-
-export interface StudioPathfinderOffsetOptions {
-  /** 바깥 코너 조인. 기본 "miter". */
-  readonly join?: StudioPathfinderJoinStyle;
-  /** miter 길이/|반경| 이 이 값을 넘으면 bevel 로 폴백. 기본 4, 하한 1. */
-  readonly miterLimit?: number;
-  /** round 아크의 최대 간격 각(라디안). 기본 π/12(15°), 상한 π/2. */
-  readonly roundStepAngle?: number;
-}
-
-export interface StudioPathfinderPoint {
-  readonly x: number;
-  readonly y: number;
-}
-
-export interface StudioPathfinderPolygon {
-  readonly points: readonly StudioPathfinderPoint[];
-}
-
-/** 불리언 결과 영역 1개 — 외곽 링(양의 면적)과 그 안의 구멍 링들(음의 면적). */
-export interface StudioPathfinderRegion {
-  readonly outer: StudioPathfinderPolygon;
-  readonly holes: readonly StudioPathfinderPolygon[];
-}
-
-export interface StudioPathfinderBooleanResult {
-  readonly regions: readonly StudioPathfinderRegion[];
-}
 
 // ---------------------------------------------------------------------------
 // 기본 기하 유틸 (이 모듈 내부 전용)
 // ---------------------------------------------------------------------------
-
-interface MutablePoint {
-  x: number;
-  y: number;
-}
 
 function cross(ax: number, ay: number, bx: number, by: number): number {
   return ax * by - ay * bx;
@@ -112,11 +103,6 @@ function pointInRing(point: MutablePoint, ring: readonly MutablePoint[]): boolea
 // ---------------------------------------------------------------------------
 // 입력 정규화
 // ---------------------------------------------------------------------------
-
-interface NormalizedRing {
-  readonly points: MutablePoint[];
-  readonly signedArea: number;
-}
 
 /**
  * 링을 정규화한다: 유한하지 않은 좌표는 조용히 버리지 않고 예외로 알린다
@@ -165,20 +151,6 @@ function ringToRegion(ring: NormalizedRing): StudioPathfinderRegion {
 // ---------------------------------------------------------------------------
 // 변 분할 — 두 링의 모든 교차점에서 변을 쪼갠다
 // ---------------------------------------------------------------------------
-
-interface RawSegment {
-  readonly ax: number;
-  readonly ay: number;
-  readonly bx: number;
-  readonly by: number;
-  readonly poly: 0 | 1;
-}
-
-interface SplitPoint {
-  t: number;
-  x: number;
-  y: number;
-}
 
 /** 끝점 스냅 허용치(매개변수 t 기준). 이 범위 안의 교차는 기존 정점으로 본다. */
 const SNAP_T = 1e-9;
@@ -293,27 +265,6 @@ class PointRegistry {
 // ---------------------------------------------------------------------------
 // 아레인지먼트 — 원자 변·반쪽변 분류·경계 스티칭
 // ---------------------------------------------------------------------------
-
-interface AtomicEdge {
-  readonly from: number;
-  readonly to: number;
-  readonly poly: 0 | 1;
-}
-
-interface UndirectedEdge {
-  readonly lo: number;
-  readonly hi: number;
-  /** A 링의 순회 방향: 1 = lo→hi, -1 = hi→lo, 0 = 없음, 2 = 양방향(퇴화) */
-  aDir: number;
-  bDir: number;
-}
-
-interface BoundaryHalf {
-  readonly from: number;
-  readonly to: number;
-  readonly angle: number;
-  used: boolean;
-}
 
 function applyBooleanMode(mode: StudioPathfinderBooleanMode, inA: boolean, inB: boolean): boolean {
   switch (mode) {
@@ -518,10 +469,6 @@ function computeBoolean(
   }
 
   // 6) 면적 부호로 외곽/구멍을 나누고 구멍을 가장 작은 포함 외곽에 붙인다.
-  interface ClassifiedRing {
-    points: MutablePoint[];
-    area: number;
-  }
   const outers: ClassifiedRing[] = [];
   const holes: ClassifiedRing[] = [];
   for (const points of rings) {
@@ -569,13 +516,6 @@ function computeBoolean(
 // ---------------------------------------------------------------------------
 // 공개 엔진
 // ---------------------------------------------------------------------------
-
-interface UnitSegment {
-  readonly dx: number;
-  readonly dy: number;
-  readonly nx: number;
-  readonly ny: number;
-}
 
 /**
  * 꺾인 정점에서 한쪽(부호 있는 반경 sr) 오프셋 윤곽점들을 만든다.

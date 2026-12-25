@@ -2,6 +2,7 @@
 
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { createGroupBuyCampaign, getGroupBuyCampaignById } from "./market-group-buy";
 import {
   createSellerListing,
   getListingsBySeller,
@@ -74,5 +75,29 @@ describe("seller listing bulk operations", () => {
     expect(updateSellerListingsStatus("seller-1", [], "suspended")).toBe(0);
     expect(removeSellerListings("seller-1", [])).toBe(0);
     expect(getListingsBySeller("seller-1")).toHaveLength(1);
+  });
+
+  it("cancels open group buys when removing or suspending seller listings", () => {
+    const a = seedListing("seller-1", "공동구매 브러시 A");
+    const b = seedListing("seller-1", "공동구매 브러시 B");
+    const campA = createGroupBuyCampaign({
+      listingId: a,
+      sellerId: "seller-1",
+      targetCount: 2,
+      deadlineAt: new Date(Date.now() + 24 * 3_600_000),
+    });
+    const campB = createGroupBuyCampaign({
+      listingId: b,
+      sellerId: "seller-1",
+      targetCount: 2,
+      deadlineAt: new Date(Date.now() + 24 * 3_600_000),
+    });
+    if (!campA.ok || !campB.ok) throw new Error("campaign seed failed");
+
+    expect(removeSellerListings("seller-1", [a])).toBe(1);
+    expect(getGroupBuyCampaignById(campA.campaign.id)?.status).toBe("cancelled");
+
+    expect(updateSellerListingsStatus("seller-1", [b], "suspended")).toBe(1);
+    expect(getGroupBuyCampaignById(campB.campaign.id)?.status).toBe("cancelled");
   });
 });

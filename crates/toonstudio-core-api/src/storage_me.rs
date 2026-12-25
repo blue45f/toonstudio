@@ -299,6 +299,58 @@ pub(crate) fn toggle_me_review_like(
     }
 }
 
+pub(crate) fn list_me_reviews_for_title(
+    inner: &RwLock<StoreInner>,
+    title_id: &str,
+) -> Vec<(MeReviewRecord, Vec<String>)> {
+    if title_id.trim().starts_with(MARKET_THREAD_PREFIX) {
+        return Vec::new();
+    }
+    let Ok(g) = inner.read() else {
+        return Vec::new();
+    };
+    let reviews: Vec<MeReviewRecord> = g
+        .me_reviews
+        .values()
+        .filter(|rv| {
+            rv.title_id == title_id
+                && !rv.hidden
+                && !rv.title_id.trim().starts_with(MARKET_THREAD_PREFIX)
+        })
+        .cloned()
+        .collect();
+    if reviews.is_empty() {
+        return Vec::new();
+    }
+    let mut likers_by_review: HashMap<String, Vec<String>> = reviews
+        .iter()
+        .map(|rv| (rv.id.clone(), Vec::new()))
+        .collect();
+    for (liker_id, review_id) in g.me_review_likes.keys() {
+        if let Some(likers) = likers_by_review.get_mut(review_id.as_str()) {
+            likers.push(liker_id.clone());
+        }
+    }
+    reviews
+        .into_iter()
+        .map(|rv| {
+            let likers = likers_by_review.remove(rv.id.as_str()).unwrap_or_default();
+            (rv, likers)
+        })
+        .collect()
+}
+
+pub(crate) fn list_public_me_review_ids(inner: &RwLock<StoreInner>) -> Vec<String> {
+    let Ok(g) = inner.read() else {
+        return Vec::new();
+    };
+    g.me_reviews
+        .values()
+        .filter(|rv| !rv.hidden && !rv.title_id.trim().starts_with(MARKET_THREAD_PREFIX))
+        .map(|rv| rv.id.clone())
+        .collect()
+}
+
 pub(crate) fn upsert_me_rating(
     inner: &RwLock<StoreInner>,
     uid: &str,

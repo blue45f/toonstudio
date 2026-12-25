@@ -117,8 +117,8 @@ export const STUDIO_V6_BRUSH_CATALOG_ITEMS: readonly StudioBrushCatalogItem[] =
         hint: seed.description,
         searchAliases: Object.freeze(Array.from(new Set([
           seed.group,
-          "차세대",
-          "차세대 브러시",
+          "신형",
+          "신형 브러시",
           "V6",
           "material engine",
           "무폴백",

@@ -21,6 +21,11 @@ export interface PlazaTalkDraft {
   readonly nonce: number;
 }
 
+export interface PlazaTalkScopeRequest {
+  readonly scope: "all" | "post";
+  readonly nonce: number;
+}
+
 export type PlazaWalkTarget =
   | { readonly personId: string }
   | { readonly postId: string }
@@ -46,6 +51,7 @@ export interface PlazaStoreState {
   readonly composeZone: PlazaZoneId | null;
   readonly sheet: PlazaSheet | null;
   readonly talkDraft: PlazaTalkDraft | null;
+  readonly talkScopeRequest: PlazaTalkScopeRequest | null;
   readonly talkHasText: boolean;
   readonly walkRequest: PlazaWalkRequest | null;
   readonly announcement: { readonly text: string; readonly nonce: number } | null;
@@ -75,6 +81,8 @@ export interface PlazaStoreActions {
   /** 대화 탭으로 옮기고 초안을 건넨다(보내지 않는다). */
   readonly setTalkDraft: (draft: Omit<PlazaTalkDraft, "nonce">) => void;
   readonly clearTalkDraft: () => void;
+  readonly requestTalkScope: (scope: "all" | "post") => void;
+  readonly clearTalkScopeRequest: () => void;
   readonly setTalkHasText: (hasText: boolean) => void;
   readonly requestWalkTo: (target: PlazaWalkTarget) => void;
   /** 셸의 aria-live 영역 하나가 읽는다. */
@@ -97,6 +105,7 @@ const INITIAL_STATE: PlazaStoreState = {
   composeZone: null,
   sheet: null,
   talkDraft: null,
+  talkScopeRequest: null,
   talkHasText: false,
   walkRequest: null,
   announcement: null,
@@ -134,6 +143,9 @@ export const usePlazaStore = create<PlazaStore>()((set, get) => ({
   setTalkDraft: (draft) =>
     set((state) => ({ paneTab: "talk", nonce: state.nonce + 1, talkDraft: { ...draft, nonce: state.nonce + 1 } })),
   clearTalkDraft: () => set({ talkDraft: null }),
+  requestTalkScope: (scope) =>
+    set((state) => ({ nonce: state.nonce + 1, talkScopeRequest: { scope, nonce: state.nonce + 1 } })),
+  clearTalkScopeRequest: () => set({ talkScopeRequest: null }),
   setTalkHasText: (hasText) => set({ talkHasText: hasText }),
   requestWalkTo: (target) =>
     set((state) => ({

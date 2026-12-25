@@ -194,7 +194,7 @@ export const PAPER_PRESETS: Readonly<Record<PaperPresetId, PaperPresetSpec>> = {
   },
   "rough-cotton": {
     id: "rough-cotton", labelKo: "황목 코튼지", labelEn: "Rough Cotton",
-    summaryKo: "깊은 요철 봉우리로 건식 긁힘과 물감 고임 극대화", summaryEn: "Deep cotton craters with bold peaks for dry-brush & pooling",
+    summaryKo: "깊은 요철 봉우리로 건식 긁힘과 물감 고임 강조", summaryEn: "Deep cotton craters with bold peaks for dry-brush & pooling",
     macroBasePeriod: 8, macroWeight: 0.68, microBasePeriod: 32, microWeight: 0.32,
     fiberDirX: 1, fiberDirY: 1, fiberStretch: 1.4, weaveWeight: 0, weavePeriod: 16,
     contrastGain: 1.52, absorbency: 0.94, basePaperRgb: [246, 241, 231],

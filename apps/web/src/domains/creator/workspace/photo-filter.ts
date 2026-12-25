@@ -182,7 +182,7 @@ export const PHOTO_FILTER_PRESETS: PhotoFilterPreset[] = [
   {
     id: "cyberpunk",
     label: "사이버펑크",
-    tip: "자줏빛과 네온의 조화로 미래지향적 도시 분위기를 극대화해요.",
+    tip: "자줏빛과 네온의 조화로 미래지향적 도시 분위기를 살려요.",
     value: normalizePhotoFilter({ color: "#e040fb", density: 42 }),
   },
   {

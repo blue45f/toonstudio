@@ -7,18 +7,30 @@ const names = DRAWING_ROOTS;
 const skiaKey = "../../packages/studio-engine-skia/src/index.ts";
 const loader = "../../packages/studio-engine-skia/src/document-loader.ts";
 const kit = "../../node_modules/canvaskit-wasm/bin/canvaskit";
+const inkMesh = "../../packages/studio-brush-platform/src/ink-mesh/ink_mesh";
 const manifest: StudioViteManifest = {
   ...Object.fromEntries(names.map((name) => [name, { name, file: `assets/${name}-hash.js`, imports: ["shared"] }])),
   [skiaKey]: { name: "src", file: "assets/skia.js", dynamicImports: [loader, kit + ".js", kit + ".wasm?url"] },
+  "_worker_assets/local-database.worker-hash.js": {
+    file: "assets/local-database.worker-hash.js",
+    dynamicImports: ["_worker_assets/local-database-hash.js"],
+  },
+  "_worker_assets/local-database-hash.js": {
+    file: "assets/local-database-hash.js", dynamicImports: ["_worker_assets/sqlite-wrapper-hash.js"],
+  },
+  "_worker_assets/sqlite-wrapper-hash.js": { file: "assets/sqlite-wrapper-hash.js" },
+  "_worker_assets/paint.worker-hash.js": { file: "assets/paint.worker-hash.js" },
   unrelated: { name: "src", file: "assets/unrelated-engine.js" },
   [loader]: { file: "assets/document-loader.js" },
   [kit + ".js"]: { file: "assets/kit.js" },
   [kit + ".wasm?url"]: { file: "assets/kit-url.js" },
   [kit + ".wasm"]: { file: "assets/kit.wasm" },
+  [inkMesh + ".mjs"]: { file: "assets/ink_mesh-hash.mjs" },
+  [inkMesh + ".wasm"]: { file: "assets/ink_mesh-hash.wasm" },
   shared: { file: "assets/shared-hash.js", css: ["assets/shared-hash.css"], dynamicImports: ["heavy"] },
   heavy: { file: "assets/unrelated-heavy.js" },
 };
-const files = ["local-database.worker-hash.js", "sqlite3-hash.wasm", "sqlite3-opfs-async-proxy-hash.js", "unrelated-heavy.wasm"];
+const files = ["local-database.worker-hash.js", "sqlite3-hash.wasm", "sqlite3-opfs-async-proxy-hash.js", "paint.worker-hash.js", "codec.worker-hash.js", "inference.worker-hash.js", "unrelated-heavy.wasm", "ink_mesh-hash.mjs", "ink_mesh-hash.wasm"];
 describe("explicit offline drawing pack", () => {
   it("includes the complete static drawing and storage closure without unrelated lazy tools", () => {
     const urls = collectStudioOfflineDrawingUrls(manifest, files);
@@ -36,8 +48,37 @@ describe("explicit offline drawing pack", () => {
     expect(urls).not.toContain("/assets/unrelated-engine.js");
     expect(urls).toContain("/assets/local-database.worker-hash.js");
     expect(urls).toContain("/assets/sqlite3-hash.wasm");
+    expect(urls).toEqual(expect.arrayContaining([
+      "/assets/StudioImageLayerExportSection-hash.js", "/assets/RuntimeRecoveryPanel-hash.js",
+      "/assets/worker-engine-client-hash.js", "/assets/paint.worker-hash.js",
+      "/assets/draw-studio-page-picture-hash.js", "/assets/studio-checkpoints-hash.js",
+      "/assets/local-database-hash.js", "/assets/sqlite-wrapper-hash.js",
+    ]));
+    expect(urls).not.toContain("/assets/codec.worker-hash.js");
+    expect(urls).not.toContain("/assets/inference.worker-hash.js");
     expect(urls.some((url) => url.includes("unrelated-heavy"))).toBe(false);
     expect(new Set(urls).size).toBe(urls.length);
+  });
+  it("첫 PNG의 글꼴 준비가 지연 import여도 정적 폐포와 함께 오프라인에 준비한다", () => {
+    const urls = collectStudioOfflineDrawingUrls({
+      ...manifest,
+      "capture-readiness": { name: "capture-readiness", file: "assets/capture-readiness-hash.js", dynamicImports: ["studio-document-fonts"] },
+      "studio-document-fonts": { name: "studio-document-fonts", file: "assets/studio-document-fonts-hash.js", imports: ["customFonts"] },
+      customFonts: { file: "assets/document-font-support.js" },
+    }, files);
+    expect(urls).toEqual(expect.arrayContaining([
+      "/assets/capture-readiness-hash.js", "/assets/studio-document-fonts-hash.js", "/assets/document-font-support.js",
+    ]));
+  });
+  it("prepares the explicit runtime-imported Ink mesh module and binary together, not other optional engines", () => {
+    const urls = collectStudioOfflineDrawingUrls(manifest, files);
+    expect(urls).toEqual(expect.arrayContaining(["/assets/ink_mesh-hash.mjs", "/assets/ink_mesh-hash.wasm"]));
+    expect(urls).not.toContain("/assets/unrelated-heavy.wasm");
+    for (const suffix of [".mjs", ".wasm"]) {
+      const missing = Object.fromEntries(Object.entries(manifest).filter(([key]) => key !== inkMesh + suffix));
+      expect(() => collectStudioOfflineDrawingUrls(missing, files)).toThrow(/Ink mesh/u);
+      expect(() => collectStudioOfflineDrawingUrls(manifest, files.filter((file) => file !== "ink_mesh-hash" + suffix))).toThrow(/Ink mesh/u);
+    }
   });
   it("데스크톱에서 준비해도 좁은 화면에서 쓸 모바일 도크와 하위 모듈을 포함한다", () => {
     const urls = collectStudioOfflineDrawingUrls({
@@ -97,5 +138,11 @@ describe("explicit offline drawing pack", () => {
   });
   it("requires the native storage worker and WASM", () => {
     expect(() => collectStudioOfflineDrawingUrls(manifest, [])).toThrow(/storage worker/u);
+    expect(() => collectStudioOfflineDrawingUrls({
+      ...manifest,
+      "_worker_assets/paint.worker-hash.js": {
+        file: "assets/paint.worker-hash.js", dynamicImports: ["_worker_assets/missing-worker.js"],
+      },
+    }, files)).toThrow(/worker dependency missing/u);
   });
 });

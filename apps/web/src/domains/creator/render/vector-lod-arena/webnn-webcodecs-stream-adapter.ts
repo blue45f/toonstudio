@@ -1,6 +1,6 @@
 /**
  * WebNN(`navigator.ml`) 로컬 NPU/GPU 추론 스케줄러 · WebCodecs(`VideoEncoder` / `MediaStreamTrackProcessor`)
- * 저지연 무손실 캔버스 미러링 프로파일러 · OPFS+WebRTC P2P 동기화 판별기 · 통합 차세대 역량 프로브.
+ * 저지연 무손실 캔버스 미러링 프로파일러 · OPFS+WebRTC P2P 동기화 판별기 · 통합 역량 프로브.
  *
  * Compute Pressure 동적 LOD 및 셰이더 벡터 잉크 GPU 리본 커널은 `vector-ink-lod-kernel.ts`에 분리하고
  * 동일 모듈에서도 재노출해 단일 어댑터 진입점을 유지한다.
@@ -537,7 +537,7 @@ export function evaluateOpfsWebRtcP2pSync(
   });
 }
 
-/** 현재 기기의 차세대 크롬 성능 7대 축을 SSR 안전하게 일괄 프로브한다. */
+/** 현재 기기의 모던 크롬 성능 7대 축을 SSR 안전하게 일괄 프로브한다. */
 export function probeNextGenPerfCapabilities(
   overrides: NextGenCapabilityProbeOverrides = {},
 ): NextGenPerfCapabilitySnapshot {

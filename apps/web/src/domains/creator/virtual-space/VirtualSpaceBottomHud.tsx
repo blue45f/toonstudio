@@ -271,8 +271,8 @@ export function VirtualSpaceBottomHud({
           workLauncher={workLauncher}
           panelId={SIDE_PANEL_ID}
           dockRef={desktopDockRef}
-          proximityRange={socialAndMedia.proximityScope.proximityRange}
-          onProximityRange={socialAndMedia.proximityScope.setProximityRange}
+          proximityRange={personal ? undefined : socialAndMedia.proximityScope.proximityRange}
+          onProximityRange={personal ? undefined : socialAndMedia.proximityScope.setProximityRange}
           statusExpiryMinutes={socialAndMedia.proximityScope.statusExpiryMinutes}
           onStatusExpiry={socialAndMedia.proximityScope.setStatusExpiryMinutes}
           onPopover={overlays.setDockPopover}

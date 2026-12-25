@@ -6,6 +6,11 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+use core::arch::wasm32::{f64x2, f64x2_abs, f64x2_extract_lane, f64x2_lt, f64x2_mul, f64x2_pmax, f64x2_pmin, f64x2_splat, f64x2_sub, i32x4, i32x4_abs, i32x4_all_true, i32x4_bitmask, i32x4_extract_lane, i32x4_ge, i32x4_gt, i32x4_ne, i32x4_splat, i32x4_sub, u8x16, u8x16_bitmask, u8x16_eq, u8x16_splat, v128_and};
+#[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
+use core::arch::wasm64::{f64x2, f64x2_abs, f64x2_extract_lane, f64x2_lt, f64x2_mul, f64x2_pmax, f64x2_pmin, f64x2_splat, f64x2_sub, i32x4, i32x4_abs, i32x4_all_true, i32x4_bitmask, i32x4_extract_lane, i32x4_ge, i32x4_gt, i32x4_ne, i32x4_splat, i32x4_sub, u8x16, u8x16_bitmask, u8x16_eq, u8x16_splat, v128_and};
+
 use crate::scalar_clamp_sort::clamp_f64;
 use crate::{clamp01_f64, floor_f64, pow_unit_f64, round_js_f64, sqrt_f64, Scene3dKernelError};
 
@@ -412,6 +417,203 @@ pub fn find_lift3d_symmetry_axis_and_apply_f64(
     Ok(sym)
 }
 
+#[inline]
+fn compare_card_owner_strips(left: &[i32], right: &[i32], crossings: &mut u32, gaps: &mut u32, max_gap: &mut u32) {
+    #[cfg(all(target_family = "wasm", target_feature = "simd128"))]
+    let (a_rem, b_rem) = {
+        let (zero, one) = (i32x4_splat(0), i32x4_splat(1));
+        let ((ac_all, a_tail), (bc_all, b_tail)) = (left.as_chunks::<4>(), right.as_chunks::<4>());
+        for (ac, bc) in ac_all.iter().zip(bc_all.iter()) {
+            let (va, vb) = (i32x4(ac[0], ac[1], ac[2], ac[3]), i32x4(bc[0], bc[1], bc[2], bc[3]));
+            let cross = v128_and(v128_and(i32x4_ge(va, zero), i32x4_ge(vb, zero)), i32x4_ne(va, vb));
+            let cm = i32x4_bitmask(cross) as u32;
+            if cm == 0 { continue; }
+            *crossings += cm.count_ones();
+            let dist = i32x4_abs(i32x4_sub(va, vb));
+            let mut gm = i32x4_bitmask(v128_and(cross, i32x4_gt(dist, one))) as u32;
+            if gm != 0 {
+                *gaps += gm.count_ones();
+                let ds = [
+                    i32x4_extract_lane::<0>(dist) as u32, i32x4_extract_lane::<1>(dist) as u32,
+                    i32x4_extract_lane::<2>(dist) as u32, i32x4_extract_lane::<3>(dist) as u32,
+                ];
+                while gm != 0 {
+                    let lane = gm.trailing_zeros() as usize;
+                    if ds[lane] > *max_gap { *max_gap = ds[lane]; }
+                    gm &= gm - 1;
+                }
+            }
+        }
+        (a_tail, b_tail)
+    };
+    #[cfg(not(all(target_family = "wasm", target_feature = "simd128")))]
+    let (a_rem, b_rem) = (left, right);
+
+    for (&ha, &hb) in a_rem.iter().zip(b_rem.iter()) {
+        if ha >= 0 && hb >= 0 && ha != hb {
+            *crossings += 1;
+            let dist = ha.abs_diff(hb);
+            if dist >= 2 {
+                *gaps += 1;
+                if dist > *max_gap { *max_gap = dist; }
+            }
+        }
+    }
+}
+
+/// 시차 카드 배열(`card_count * width * height`)의 인접 카드 경계·깊이 틈(`[crossings, gaps, max_gap]`)을 계산한다.
+pub fn count_lift3d_card_depth_gaps(cards: &[u8], card_count: usize, width: usize, height: usize) -> Result<[u32; 3], Scene3dKernelError> {
+    let face_count = validate_dims(width, height)?;
+    if face_count > i32::MAX as usize || card_count > i32::MAX as usize {
+        return Err(Scene3dKernelError::InvalidDimensions);
+    }
+    let total_len = card_count.checked_mul(face_count).ok_or(Scene3dKernelError::InvalidDimensions)?;
+    if cards.len() != total_len { return Err(Scene3dKernelError::BufferLengthMismatch); }
+    if card_count <= 1 { return Ok([0, 0, 0]); }
+
+    let mut owner = Vec::new();
+    owner.try_reserve_exact(face_count).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    owner.resize(face_count, -1i32);
+
+    // Pass 1: 소유자 맵 구축 (WASM SIMD128: u8x16_eq + bitmask로 빈 16셀 런 1분기 스킵)
+    for card_idx in 0..card_count {
+        let present = &cards[card_idx * face_count..(card_idx + 1) * face_count];
+        let cid = card_idx as i32;
+        #[cfg(all(target_family = "wasm", target_feature = "simd128"))]
+        {
+            let ones = u8x16_splat(1);
+            let (chunks, tail) = present.as_chunks::<16>();
+            for (ci, c) in chunks.iter().enumerate() {
+                let v = u8x16(c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], c[8], c[9], c[10], c[11], c[12], c[13], c[14], c[15]);
+                let mut mask = u8x16_bitmask(u8x16_eq(v, ones)) as u32;
+                if mask == 0 { continue; }
+                let base = ci * 16;
+                if mask == 0xFFFF { owner[base..base + 16].fill(cid); } else {
+                    while mask != 0 {
+                        owner[base + mask.trailing_zeros() as usize] = cid;
+                        mask &= mask - 1;
+                    }
+                }
+            }
+            let tb = chunks.len() * 16;
+            for (off, &cell) in tail.iter().enumerate() { if cell == 1 { owner[tb + off] = cid; } }
+        }
+        #[cfg(not(all(target_family = "wasm", target_feature = "simd128")))]
+        for (slot, &cell) in owner.iter_mut().zip(present.iter()) { if cell == 1 { *slot = cid; } }
+    }
+
+    // Pass 2: 오른쪽·아래 인접 경계 비교
+    let (mut crossings, mut gaps, mut max_gap) = (0u32, 0u32, 0u32);
+    for y in 0..height {
+        let row = &owner[y * width..(y + 1) * width];
+        if width > 1 { compare_card_owner_strips(&row[..width - 1], &row[1..width], &mut crossings, &mut gaps, &mut max_gap); }
+        if y + 1 < height {
+            compare_card_owner_strips(row, &owner[(y + 1) * width..(y + 2) * width], &mut crossings, &mut gaps, &mut max_gap);
+        }
+    }
+    Ok([crossings, gaps, max_gap])
+}
+
+/// 인터리브 `f64` 정점 좌표를 `target_height` 기준 균일 스케일·XZ 중심·`y = 0` 접지 정규화한다(0-ULP JS 동등, 0-mutation 검증).
+pub fn normalize_lift3d_positions_f64(
+    in_positions: &[f64],
+    target_height: f64,
+    out_positions: &mut [f64],
+    out_bounds: &mut [f64],
+) -> Result<usize, Scene3dKernelError> {
+    if !target_height.is_finite() || target_height <= 0.0 { return Err(Scene3dKernelError::InvalidParameter); }
+    if in_positions.is_empty() || !in_positions.len().is_multiple_of(3) { return Err(Scene3dKernelError::InvalidDimensions); }
+    if out_positions.len() != in_positions.len() || out_bounds.len() != 6 { return Err(Scene3dKernelError::BufferLengthMismatch); }
+    let vertex_count = in_positions.len() / 3;
+
+    // Pass 1: AABB + 전 좌표 유한성 검증 (출력 버퍼 쓰기 전)
+    #[cfg(all(target_family = "wasm", target_feature = "simd128"))]
+    let (min_x, min_y, min_z, max_x, max_y, max_z) = {
+        let (v_inf, v_ninf) = (f64x2_splat(f64::INFINITY), f64x2_splat(f64::NEG_INFINITY));
+        let (mut vmin_x, mut vmin_y, mut vmin_z) = (v_inf, v_inf, v_inf);
+        let (mut vmax_x, mut vmax_y, mut vmax_z) = (v_ninf, v_ninf, v_ninf);
+        let mut finite_acc = i32x4_splat(-1);
+        let (pairs, tail) = in_positions.as_chunks::<6>();
+        for p in pairs {
+            let (vx, vy, vz) = (f64x2(p[0], p[3]), f64x2(p[1], p[4]), f64x2(p[2], p[5]));
+            finite_acc = v128_and(finite_acc, v128_and(f64x2_lt(f64x2_abs(vx), v_inf), v128_and(f64x2_lt(f64x2_abs(vy), v_inf), f64x2_lt(f64x2_abs(vz), v_inf))));
+            vmin_x = f64x2_pmin(vmin_x, vx); vmax_x = f64x2_pmax(vmax_x, vx);
+            vmin_y = f64x2_pmin(vmin_y, vy); vmax_y = f64x2_pmax(vmax_y, vy);
+            vmin_z = f64x2_pmin(vmin_z, vz); vmax_z = f64x2_pmax(vmax_z, vz);
+        }
+        if !i32x4_all_true(finite_acc) { return Err(Scene3dKernelError::InvalidParameter); }
+        // 두 레인이 +0.0/-0.0으로 갈릴 때만 최초 0의 부호 비트를 복원해 순차 스칼라/JS와 0-ULP 비트를 일치시킨다.
+        let first_zero = |axis: usize| -> f64 {
+            in_positions.as_chunks::<3>().0.iter().map(|v| v[axis]).find(|&c| c == 0.0).unwrap_or(0.0)
+        };
+        let rmin = |v, axis: usize| {
+            let (a, b) = (f64x2_extract_lane::<0>(v), f64x2_extract_lane::<1>(v));
+            if a == 0.0 && b == 0.0 && a.to_bits() != b.to_bits() { first_zero(axis) } else if b < a { b } else { a }
+        };
+        let rmax = |v, axis: usize| {
+            let (a, b) = (f64x2_extract_lane::<0>(v), f64x2_extract_lane::<1>(v));
+            if a == 0.0 && b == 0.0 && a.to_bits() != b.to_bits() { first_zero(axis) } else if a < b { b } else { a }
+        };
+        let (mut mx, mut my, mut mz) = (rmin(vmin_x, 0), rmin(vmin_y, 1), rmin(vmin_z, 2));
+        let (mut xx, mut xy, mut xz) = (rmax(vmax_x, 0), rmax(vmax_y, 1), rmax(vmax_z, 2));
+        if tail.len() == 3 {
+            let (x, y, z) = (tail[0], tail[1], tail[2]);
+            if !x.is_finite() || !y.is_finite() || !z.is_finite() { return Err(Scene3dKernelError::InvalidParameter); }
+            (mx, my, mz) = (if x < mx { x } else { mx }, if y < my { y } else { my }, if z < mz { z } else { mz });
+            (xx, xy, xz) = (if x > xx { x } else { xx }, if y > xy { y } else { xy }, if z > xz { z } else { xz });
+        }
+        (mx, my, mz, xx, xy, xz)
+    };
+    #[cfg(not(all(target_family = "wasm", target_feature = "simd128")))]
+    let (min_x, min_y, min_z, max_x, max_y, max_z) = {
+        let (mut mx, mut my, mut mz) = (f64::INFINITY, f64::INFINITY, f64::INFINITY);
+        let (mut xx, mut xy, mut xz) = (f64::NEG_INFINITY, f64::NEG_INFINITY, f64::NEG_INFINITY);
+        for &[x, y, z] in in_positions.as_chunks::<3>().0 {
+            if !x.is_finite() || !y.is_finite() || !z.is_finite() { return Err(Scene3dKernelError::InvalidParameter); }
+            (mx, my, mz) = (if x < mx { x } else { mx }, if y < my { y } else { my }, if z < mz { z } else { mz });
+            (xx, xy, xz) = (if x > xx { x } else { xx }, if y > xy { y } else { xy }, if z > xz { z } else { xz });
+        }
+        (mx, my, mz, xx, xy, xz)
+    };
+
+    let extent_y = max_y - min_y;
+    let scale = if extent_y > 1e-9 { target_height / extent_y } else { 1.0 };
+    let (offset_x, offset_z) = ((min_x + max_x) / 2.0, (min_z + max_z) / 2.0);
+    let (min_x_out, max_x_out, max_y_out) = ((min_x - offset_x) * scale, (max_x - offset_x) * scale, extent_y * scale);
+    let (min_z_out, max_z_out) = ((min_z - offset_z) * scale, (max_z - offset_z) * scale);
+    if ![extent_y, offset_x, offset_z, scale, min_x_out, max_x_out, max_y_out, min_z_out, max_z_out].iter().all(|v| v.is_finite()) {
+        return Err(Scene3dKernelError::InvalidParameter);
+    }
+
+    // Pass 2: 정확한 `(p - off) * scale` IEEE-754 순서 변환
+    #[cfg(all(target_family = "wasm", target_feature = "simd128"))]
+    {
+        let (v_scale, off0, off1, off2) = (f64x2_splat(scale), f64x2(offset_x, min_y), f64x2(offset_z, offset_x), f64x2(min_y, offset_z));
+        let ((in_pairs, in_tail), (out_pairs, out_tail)) = (in_positions.as_chunks::<6>(), out_positions.as_chunks_mut::<6>());
+        for (ip, op) in in_pairs.iter().zip(out_pairs.iter_mut()) {
+            let r0 = f64x2_mul(f64x2_sub(f64x2(ip[0], ip[1]), off0), v_scale);
+            let r1 = f64x2_mul(f64x2_sub(f64x2(ip[2], ip[3]), off1), v_scale);
+            let r2 = f64x2_mul(f64x2_sub(f64x2(ip[4], ip[5]), off2), v_scale);
+            *op = [
+                f64x2_extract_lane::<0>(r0), f64x2_extract_lane::<1>(r0), f64x2_extract_lane::<0>(r1),
+                f64x2_extract_lane::<1>(r1), f64x2_extract_lane::<0>(r2), f64x2_extract_lane::<1>(r2),
+            ];
+        }
+        if in_tail.len() == 3 {
+            out_tail[0] = (in_tail[0] - offset_x) * scale;
+            out_tail[1] = (in_tail[1] - min_y) * scale;
+            out_tail[2] = (in_tail[2] - offset_z) * scale;
+        }
+    }
+    #[cfg(not(all(target_family = "wasm", target_feature = "simd128")))]
+    for (&[x, y, z], ov) in in_positions.as_chunks::<3>().0.iter().zip(out_positions.as_chunks_mut::<3>().0.iter_mut()) {
+        *ov = [(x - offset_x) * scale, (y - min_y) * scale, (z - offset_z) * scale];
+    }
+
+    out_bounds.copy_from_slice(&[min_x_out, 0.0, min_z_out, max_x_out, max_y_out, max_z_out]);
+    Ok(vertex_count)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -495,5 +697,60 @@ mod tests {
         let mut heights = vec![0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
         let applied = apply_lift3d_symmetry_heights_f64(&sym_cells, 7, 1, None, &mut heights, 3.0, 1.0).unwrap();
         assert!(applied && heights[0] == 0.5 && heights[6] == 0.5 && heights[3] == 1.0);
+    }
+
+    #[test]
+    fn card_depth_gaps_handles_empty_single_adjacent_and_multi_card_jumps() {
+        assert_eq!(count_lift3d_card_depth_gaps(&[], 0, 3, 2).unwrap(), [0, 0, 0]);
+        assert_eq!(count_lift3d_card_depth_gaps(&[1, 1, 1, 1], 1, 2, 2).unwrap(), [0, 0, 0]);
+        assert_eq!(count_lift3d_card_depth_gaps(&[1, 0, 0, 1], 2, 2, 1).unwrap(), [1, 0, 0]);
+        let mut cards = vec![0u8; 5 * 6];
+        for (card, face) in [(0usize, 0usize), (3, 1), (4, 2), (1, 3), (0, 5)] { cards[card * 6 + face] = 1; }
+        assert_eq!(count_lift3d_card_depth_gaps(&cards, 5, 3, 2).unwrap(), [4, 2, 4]);
+        assert_eq!(count_lift3d_card_depth_gaps(&[], 0, 0, 2), Err(Scene3dKernelError::InvalidDimensions));
+        assert_eq!(count_lift3d_card_depth_gaps(&[], 0, 65_536, 32_768), Err(Scene3dKernelError::InvalidDimensions));
+        assert_eq!(count_lift3d_card_depth_gaps(&[], 0, 1, (i32::MAX as usize) + 1), Err(Scene3dKernelError::InvalidDimensions));
+        assert_eq!(count_lift3d_card_depth_gaps(&[1, 0], 2, 2, 1), Err(Scene3dKernelError::BufferLengthMismatch));
+    }
+
+    #[test]
+    fn normalize_positions_preserves_signed_zero_bits_across_mixed_parity_lanes() {
+        let pos_first = [0.0, 1.0, -0.0, -0.0, 0.0, 0.0, 0.0, -0.0, -0.0, -0.0, 1.0, 0.0];
+        let (mut out, mut bnd) = ([0.0; 12], [0.0; 6]);
+        assert_eq!(normalize_lift3d_positions_f64(&pos_first, 2.0, &mut out, &mut bnd).unwrap(), 4);
+        assert_eq!(out[4].to_bits(), 0.0_f64.to_bits());
+        assert_eq!(out[7].to_bits(), (-0.0_f64).to_bits());
+        assert_eq!(bnd[1].to_bits(), 0.0_f64.to_bits());
+        assert_eq!(bnd[4].to_bits(), 2.0_f64.to_bits());
+
+        let neg_first = [-0.0, 1.0, 0.0, 0.0, -0.0, -0.0, -0.0, 0.0, 0.0, 0.0, 1.0, -0.0];
+        assert_eq!(normalize_lift3d_positions_f64(&neg_first, 2.0, &mut out, &mut bnd).unwrap(), 4);
+        assert_eq!(out[4].to_bits(), 0.0_f64.to_bits());
+        assert_eq!(out[7].to_bits(), 0.0_f64.to_bits());
+    }
+
+    #[test]
+    fn normalize_positions_matches_js_and_rejects_invalid_without_mutation() {
+        let (mut out, mut bnd) = ([-9.0; 6], [-9.0; 6]);
+        assert_eq!(normalize_lift3d_positions_f64(&[10.0, 4.0, 0.0, 14.0, 8.0, 2.0], 2.0, &mut out, &mut bnd).unwrap(), 2);
+        assert_eq!((out, bnd), ([-1.0, 0.0, -0.5, 1.0, 2.0, 0.5], [-1.0, 0.0, -0.5, 1.0, 2.0, 0.5]));
+        let flat = [3.0, 5.0, -2.0, 7.0, 5.0 + 5e-10, 2.0];
+        assert_eq!(normalize_lift3d_positions_f64(&flat, 4.0, &mut out, &mut bnd).unwrap(), 2);
+        assert_eq!((out[0], out[3], bnd[4]), (-2.0, 2.0, flat[4] - flat[1]));
+        let mut one = [0.0; 3];
+        assert_eq!(normalize_lift3d_positions_f64(&[10.0, 4.0, 2.0], 2.0, &mut one, &mut bnd).unwrap(), 1);
+        assert_eq!((one, bnd), ([0.0; 3], [0.0; 6]));
+
+        let sentinel = [42.0; 6];
+        let (mut g_out, mut g_bnd) = (sentinel, sentinel);
+        for (bad, h) in [
+            ([1.0, f64::NAN, 0.0, 2.0, 3.0, 0.0], 2.0), ([1.0, 0.0, f64::INFINITY, 2.0, 3.0, 0.0], 2.0),
+            ([1.0, 0.0, 0.0, 2.0, 3.0, 0.0], 0.0), ([1.0, 0.0, 0.0, 2.0, 3.0, 0.0], f64::NAN),
+            ([-1e308, 0.0, 0.0, 1e308, 1.0, 0.0], 100.0),
+        ] {
+            assert_eq!(normalize_lift3d_positions_f64(&bad, h, &mut g_out, &mut g_bnd), Err(Scene3dKernelError::InvalidParameter));
+            assert_eq!((g_out, g_bnd), (sentinel, sentinel));
+        }
+        assert_eq!(normalize_lift3d_positions_f64(&[], 2.0, &mut [], &mut g_bnd), Err(Scene3dKernelError::InvalidDimensions));
     }
 }

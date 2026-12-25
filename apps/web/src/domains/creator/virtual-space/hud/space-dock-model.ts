@@ -69,7 +69,7 @@ export function spaceStatusOptionById(id: SpaceStatusId): SpaceStatusOption {
 }
 
 /**
- * 근접 음성 범위 3종(Gather Quiet 대응). 반경 수치는 space-proximity-media의 모드 표가 정본이고,
+ * 근접 음성 범위 3종. 반경 수치는 space-proximity-media의 모드 표가 정본이고,
  * 여기서는 상태 메뉴에 보일 이름·설명만 둔다. 좁게·끄기를 고르면 이름표 상태 점이 빨간색으로 바뀐다.
  */
 export interface SpaceProximityRangeOption {
@@ -91,7 +91,7 @@ export function spaceProximityRangeOption(mode: SpaceProximityRangeMode): SpaceP
 }
 
 /**
- * 상태 자동 해제 시간(분, Gather SetStatusV2.statusExpiresAt 대응).
+ * 상태 자동 해제 시간(분).
  * null이면 직접 바꿀 때까지 유지하고, 30·60이면 지정 시간 뒤 '대화 가능(available)'으로 자동 복귀한다.
  */
 export type SpaceStatusExpiryMinutes = null | 30 | 60;
@@ -109,7 +109,7 @@ export const SPACE_STATUS_EXPIRY_OPTIONS: readonly SpaceStatusExpiryOption[] = [
 ];
 
 /**
- * 상태 말풍선 긴급도 배지(oVice Set Customize Status · speechBubble.options 대응).
+ * 상태 긴급도 배지.
  * 일반(normal)·주의(warning)·긴급(urgent) 3단계를 지원한다.
  */
 export type SpaceStatusUrgency = "normal" | "warning" | "urgent";
@@ -149,7 +149,37 @@ export function writeSpaceStatusUrgency(urgency: SpaceStatusUrgency): void {
 }
 
 /**
- * 동행 펫(WorkAdventure LocalUserStore.companion / api/companion/list 대응).
+ * 팀 공간 따라가기 요청 수신 환경설정.
+ */
+export interface SpaceProximityPreferences {
+  readonly ignoreFollowRequests: boolean;
+}
+
+export const SPACE_PROXIMITY_PREFS_STORAGE_KEY = "toonspectrum:virtual-space-proximity-prefs:v1";
+
+export function readSpaceProximityPreferences(): SpaceProximityPreferences {
+  try {
+    const raw = globalThis.localStorage?.getItem(SPACE_PROXIMITY_PREFS_STORAGE_KEY);
+    if (!raw) return { ignoreFollowRequests: false };
+    const parsed = JSON.parse(raw) as Partial<SpaceProximityPreferences> | null;
+    return {
+      ignoreFollowRequests: Boolean(parsed?.ignoreFollowRequests),
+    };
+  } catch {
+    return { ignoreFollowRequests: false };
+  }
+}
+
+export function writeSpaceProximityPreferences(next: SpaceProximityPreferences): void {
+  try {
+    globalThis.localStorage?.setItem(SPACE_PROXIMITY_PREFS_STORAGE_KEY, JSON.stringify({
+      ignoreFollowRequests: Boolean(next.ignoreFollowRequests),
+    }));
+  } catch { /* 저장소 비활성 환경에서는 메모리 상태만 유지한다 */ }
+}
+
+/**
+ * 아바타 부가 표시 타입(내 카드 등 기존 소비자 호환을 위해 유지).
  */
 export type SpaceCompanionId = "none" | "cat" | "dog" | "owl" | "fox" | "robot";
 
@@ -160,89 +190,12 @@ export interface SpaceCompanionOption {
   readonly labelEn: string;
 }
 
-export const SPACE_COMPANION_OPTIONS: readonly SpaceCompanionOption[] = [
-  { id: "none", emoji: "", labelKo: "동행 없음", labelEn: "No companion" },
-  { id: "cat", emoji: "🐱", labelKo: "치즈냥", labelEn: "Cheese Cat" },
-  { id: "dog", emoji: "🐶", labelKo: "시바견", labelEn: "Shiba Dog" },
-  { id: "owl", emoji: "🦉", labelKo: "야근 부엉이", labelEn: "Night Owl" },
-  { id: "fox", emoji: "🦊", labelKo: "스토리 여우", labelEn: "Story Fox" },
-  { id: "robot", emoji: "🤖", labelKo: "어시스턴트 봇", labelEn: "Assistant Bot" },
-];
+const NONE_COMPANION_OPTION: SpaceCompanionOption = { id: "none", emoji: "", labelKo: "동행 없음", labelEn: "No companion" };
 
-export const SPACE_COMPANION_STORAGE_KEY = "toonspectrum:virtual-space-companion:v1";
-
-export function spaceCompanionOptionById(id: SpaceCompanionId): SpaceCompanionOption {
-  return SPACE_COMPANION_OPTIONS.find((item) => item.id === id) ?? SPACE_COMPANION_OPTIONS[0]!;
+export function spaceCompanionOptionById(_id: SpaceCompanionId): SpaceCompanionOption {
+  return NONE_COMPANION_OPTION;
 }
 
-export function readSpaceCompanionId(): SpaceCompanionId {
-  try {
-    const raw = globalThis.localStorage?.getItem(SPACE_COMPANION_STORAGE_KEY);
-    return SPACE_COMPANION_OPTIONS.some((item) => item.id === raw) ? (raw as SpaceCompanionId) : "none";
-  } catch {
-    return "none";
-  }
-}
-
-export function writeSpaceCompanionId(id: SpaceCompanionId): void {
-  try {
-    globalThis.localStorage?.setItem(SPACE_COMPANION_STORAGE_KEY, id);
-  } catch { /* 저장소 비활성 환경에서는 메모리 상태만 유지한다 */ }
-}
-
-/**
- * 근접 버블 진입 효과음 및 따라가기 요청 자동 거절(WorkAdventure LocalUserStore.bubbleSound / ignoreFollowRequests 대응).
- */
-export type SpaceBubbleSoundMode = "ding" | "wobble" | "off";
-
-export interface SpaceBubbleSoundOption {
-  readonly id: SpaceBubbleSoundMode;
-  readonly labelKo: string;
-  readonly labelEn: string;
-}
-
-export const SPACE_BUBBLE_SOUND_OPTIONS: readonly SpaceBubbleSoundOption[] = [
-  { id: "ding", labelKo: "맑은 벨 (Ding)", labelEn: "Ding chime" },
-  { id: "wobble", labelKo: "물방울 (Wobble)", labelEn: "Wobble sound" },
-  { id: "off", labelKo: "효과음 끄기", labelEn: "Sound off" },
-];
-
-export interface SpaceProximityPreferences {
-  readonly ignoreFollowRequests: boolean;
-  readonly bubbleSound: SpaceBubbleSoundMode;
-  readonly krispNoiseSuppression?: boolean;
-  readonly wherebyFloatingPip?: boolean;
-}
-
-export const SPACE_PROXIMITY_PREFS_STORAGE_KEY = "toonspectrum:virtual-space-proximity-prefs:v1";
-
-export function readSpaceProximityPreferences(): SpaceProximityPreferences {
-  try {
-    const raw = globalThis.localStorage?.getItem(SPACE_PROXIMITY_PREFS_STORAGE_KEY);
-    if (!raw) return { ignoreFollowRequests: false, bubbleSound: "ding", krispNoiseSuppression: true, wherebyFloatingPip: false };
-    const parsed = JSON.parse(raw) as Partial<SpaceProximityPreferences> | null;
-    const bubbleSound: SpaceBubbleSoundMode =
-      parsed?.bubbleSound === "wobble" || parsed?.bubbleSound === "off" ? parsed.bubbleSound : "ding";
-    return {
-      ignoreFollowRequests: Boolean(parsed?.ignoreFollowRequests),
-      bubbleSound,
-      krispNoiseSuppression: parsed?.krispNoiseSuppression ?? true,
-      wherebyFloatingPip: Boolean(parsed?.wherebyFloatingPip),
-    };
-  } catch {
-    return { ignoreFollowRequests: false, bubbleSound: "ding", krispNoiseSuppression: true, wherebyFloatingPip: false };
-  }
-}
-
-export function writeSpaceProximityPreferences(next: SpaceProximityPreferences): void {
-  try {
-    globalThis.localStorage?.setItem(SPACE_PROXIMITY_PREFS_STORAGE_KEY, JSON.stringify(next));
-  } catch { /* 저장소 비활성 환경에서는 메모리 상태만 유지한다 */ }
-}
-
-/**
- * 아바타 상태 모자(Teemyco Status Hat 대응).
- */
 export type SpaceStatusHatId = "none" | "focus-cap" | "question-hat" | "pair-crown" | "coffee-mug" | "on-air-mic";
 
 export interface SpaceStatusHatOption {
@@ -252,40 +205,13 @@ export interface SpaceStatusHatOption {
   readonly labelEn: string;
 }
 
-export const SPACE_STATUS_HAT_OPTIONS: readonly SpaceStatusHatOption[] = [
-  { id: "none", emoji: "", labelKo: "모자 없음", labelEn: "No hat" },
-  { id: "focus-cap", emoji: "🧢", labelKo: "집중 캡", labelEn: "Focus Cap" },
-  { id: "question-hat", emoji: "👒", labelKo: "질문 환영", labelEn: "Open for Questions" },
-  { id: "pair-crown", emoji: "👑", labelKo: "페어 작화", labelEn: "Pair Drawing" },
-  { id: "coffee-mug", emoji: "☕", labelKo: "커피 타임", labelEn: "Coffee Break" },
-  { id: "on-air-mic", emoji: "🎙️", labelKo: "녹음·방송 중", labelEn: "On-Air Recording" },
-];
+const NONE_STATUS_HAT_OPTION: SpaceStatusHatOption = { id: "none", emoji: "", labelKo: "모자 없음", labelEn: "No hat" };
 
-export const SPACE_STATUS_HAT_STORAGE_KEY = "toonspectrum:virtual-space-status-hat:v1";
-
-export function spaceStatusHatOptionById(id: SpaceStatusHatId): SpaceStatusHatOption {
-  return SPACE_STATUS_HAT_OPTIONS.find((item) => item.id === id) ?? SPACE_STATUS_HAT_OPTIONS[0]!;
+export function spaceStatusHatOptionById(_id: SpaceStatusHatId): SpaceStatusHatOption {
+  return NONE_STATUS_HAT_OPTION;
 }
 
-export function readSpaceStatusHatId(): SpaceStatusHatId {
-  try {
-    const raw = globalThis.localStorage?.getItem(SPACE_STATUS_HAT_STORAGE_KEY);
-    return SPACE_STATUS_HAT_OPTIONS.some((item) => item.id === raw) ? (raw as SpaceStatusHatId) : "none";
-  } catch {
-    return "none";
-  }
-}
-
-export function writeSpaceStatusHatId(id: SpaceStatusHatId): void {
-  try {
-    globalThis.localStorage?.setItem(SPACE_STATUS_HAT_STORAGE_KEY, id);
-  } catch { /* 저장소 비활성 환경에서는 메모리 상태만 유지한다 */ }
-}
-
-/**
- * 실행 중인 창작 앱 표시(Tandem / Cosmos Video True Status 대응).
- */
-export type SpaceActiveDccId = "none" | "clip-studio" | "blender-3d" | "photoshop" | "storyboard";
+export type SpaceActiveDccId = "none" | "line-art" | "scene-3d" | "color-grade" | "storyboard";
 
 export interface SpaceActiveDccOption {
   readonly id: SpaceActiveDccId;
@@ -294,33 +220,10 @@ export interface SpaceActiveDccOption {
   readonly labelEn: string;
 }
 
-export const SPACE_ACTIVE_DCC_OPTIONS: readonly SpaceActiveDccOption[] = [
-  { id: "none", badge: "", labelKo: "작업 툴 숨김", labelEn: "Hide active app" },
-  { id: "clip-studio", badge: "🎨", labelKo: "클립스튜디오 EX", labelEn: "Clip Studio Paint" },
-  { id: "blender-3d", badge: "🧊", labelKo: "블렌더·스케치업 3D", labelEn: "Blender & SketchUp" },
-  { id: "photoshop", badge: "🎞️", labelKo: "포토샵·후보정", labelEn: "Photoshop & LUT" },
-  { id: "storyboard", badge: "📝", labelKo: "콘티·대본", labelEn: "Storyboard & Script" },
-];
+const NONE_ACTIVE_DCC_OPTION: SpaceActiveDccOption = { id: "none", badge: "", labelKo: "작업 툴 숨김", labelEn: "Hide active app" };
 
-export const SPACE_ACTIVE_DCC_STORAGE_KEY = "toonspectrum:virtual-space-active-dcc:v1";
-
-export function spaceActiveDccOptionById(id: SpaceActiveDccId): SpaceActiveDccOption {
-  return SPACE_ACTIVE_DCC_OPTIONS.find((item) => item.id === id) ?? SPACE_ACTIVE_DCC_OPTIONS[0]!;
-}
-
-export function readSpaceActiveDccId(): SpaceActiveDccId {
-  try {
-    const raw = globalThis.localStorage?.getItem(SPACE_ACTIVE_DCC_STORAGE_KEY);
-    return SPACE_ACTIVE_DCC_OPTIONS.some((item) => item.id === raw) ? (raw as SpaceActiveDccId) : "none";
-  } catch {
-    return "none";
-  }
-}
-
-export function writeSpaceActiveDccId(id: SpaceActiveDccId): void {
-  try {
-    globalThis.localStorage?.setItem(SPACE_ACTIVE_DCC_STORAGE_KEY, id);
-  } catch { /* 저장소 비활성 환경에서는 메모리 상태만 유지한다 */ }
+export function spaceActiveDccOptionById(_id: SpaceActiveDccId): SpaceActiveDccOption {
+  return NONE_ACTIVE_DCC_OPTION;
 }
 
 export const SPACE_STATUS_EXTRAS_CHANGE_EVENT = "toonstudio:space-status-extras-change";
@@ -335,9 +238,9 @@ export interface SpaceStatusExtrasSnapshot {
 function readSpaceStatusExtrasSnapshot(): SpaceStatusExtrasSnapshot {
   return {
     statusUrgency: readSpaceStatusUrgency(),
-    companionId: readSpaceCompanionId(),
-    statusHatId: readSpaceStatusHatId(),
-    activeDccId: readSpaceActiveDccId(),
+    companionId: "none",
+    statusHatId: "none",
+    activeDccId: "none",
   };
 }
 

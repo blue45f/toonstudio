@@ -427,10 +427,23 @@ export function computeOffice2dCornerSlideVelocity(
   if (physics.canOccupyCircle(x + nx * lookAhead, y + ny * lookAhead, radius)) {
     return { vx: desiredVx, vy: desiredVy };
   }
-  // 수직(좌·우)으로 10px, 18px 오프셋을 탐색해 한쪽만 열려 있으면 그쪽으로 부드럽게 미끄러진다.
+  // 대각선 입력은 X축·Y축 단독 통과 가능 여부를 먼저 확인해 열린 벽면을 따라 매끄럽게 미끄러진다.
+  if (Math.abs(nx) > 0.25 && Math.abs(ny) > 0.25) {
+    const sx = Math.sign(desiredVx);
+    const sy = Math.sign(desiredVy);
+    const xOpen = physics.canOccupyCircle(x + sx * lookAhead, y, radius);
+    const yOpen = physics.canOccupyCircle(x, y + sy * lookAhead, radius);
+    if (xOpen && !yOpen) {
+      return { vx: sx * speed * 0.92, vy: desiredVy * 0.35 };
+    }
+    if (yOpen && !xOpen) {
+      return { vx: desiredVx * 0.35, vy: sy * speed * 0.92 };
+    }
+  }
+  // 직진 또는 양축 막힘 상태에서는 수직(좌·우) 8·16·24px 오프셋을 탐색해 열린 문틀 쪽으로 부드럽게 유도한다.
   const perpX = -ny;
   const perpY = nx;
-  for (const offset of [10, 18]) {
+  for (const offset of [8, 16, 24]) {
     const posOpen = physics.canOccupyCircle(x + nx * lookAhead + perpX * offset, y + ny * lookAhead + perpY * offset, radius);
     const negOpen = physics.canOccupyCircle(x + nx * lookAhead - perpX * offset, y + ny * lookAhead - perpY * offset, radius);
     if (posOpen && !negOpen) {

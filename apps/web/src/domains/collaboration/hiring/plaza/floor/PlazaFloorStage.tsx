@@ -6,7 +6,7 @@
  */
 
 import { LocateFixed, Maximize2 } from "lucide-react";
-import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 
 import { PlazaFortuneModalCard } from "../avatar/PlazaFortuneModalCard";
 import type { PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
@@ -56,6 +56,7 @@ export interface PlazaFloorStageProps {
   readonly onComposeInZone: (zone: PlazaZoneId) => void;
   readonly onPresenceInZone: (zone: PlazaZoneId) => void;
   readonly onExampleOn: () => void;
+  readonly onFloorCardOpen?: () => void;
   readonly streamEvents: PlazaData["streamEvents"];
   readonly liveStage?: PlazaLiveStageState;
   /** 시험 전용. */
@@ -72,7 +73,32 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   const helpId = useId();
   const { engine, snapshot, reducedMotion } = usePlazaFloorEngine(rootRef, props.startZone, props.engineOptions);
   const walkRequest = usePlazaStore((s) => s.walkRequest);
-  const { fitFor, inviteGate, onTalk, onNearbyChange, selectedSlotId, selectedPostId, liveStage } = props;
+  const { fitFor, inviteGate, onTalk, onNearbyChange, onFloorCardOpen, selectedSlotId, selectedPostId, liveStage } = props;
+  const visualMode = liveStage?.visualMode ?? "studio";
+
+  // 모바일 하단 띠 충돌 방지: 바닥 근접 카드와 작업 요청 팁 카드는 상호 배타적으로 열린다.
+  const cardOpen = snapshot.cardFor !== null;
+  const fortuneOpen = Boolean(liveStage?.fortuneOpen);
+  const prevCardOpenRef = useRef(false);
+  const prevFortuneOpenRef = useRef(false);
+  const handleCloseFortune = useEffectEvent(() => {
+    if (onFloorCardOpen) onFloorCardOpen();
+    else liveStage?.closeFortune();
+  });
+  useEffect(() => {
+    const justOpened = cardOpen && !prevCardOpenRef.current;
+    prevCardOpenRef.current = cardOpen;
+    if (justOpened && fortuneOpen) {
+      handleCloseFortune();
+    }
+  }, [cardOpen, fortuneOpen]);
+  useEffect(() => {
+    const justOpened = fortuneOpen && !prevFortuneOpenRef.current;
+    prevFortuneOpenRef.current = fortuneOpen;
+    if (justOpened && engine.getSnapshot().cardFor !== null) {
+      engine.closeCard();
+    }
+  }, [fortuneOpen, engine]);
 
   // 다중 탭 실시간 보행 좌표 브로드캐스트 리스너 연결
   useEffect(() => {
@@ -196,6 +222,52 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   const showEmpty = Boolean(world) && serverEmpty && !props.exampleMode && KNOWN_LIVENESS.has(props.liveness);
   const portrait = snapshot.layout === "portrait";
   const showLabels = !(portrait && snapshot.mode === "fit");
+  const [minimapOpenDesktop, setMinimapOpenDesktop] = useState(false);
+  const [minimapOpenMobile, setMinimapOpenMobile] = useState(false);
+  const minimapOpen = portrait ? minimapOpenMobile : minimapOpenDesktop;
+  const setMinimapOpen = portrait ? setMinimapOpenMobile : setMinimapOpenDesktop;
+  const focusFloorKeyboard = useCallback(() => {
+    keyboardRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const handleStageKeyDown = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    input.onStageKeyDown(event);
+  });
+  const handleStageKeyUp = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    input.onStageKeyUp(event);
+  });
+  const handleStageFocusOut = useEffectEvent((event: FocusEvent) => {
+    const root = rootRef.current;
+    const next = event.relatedTarget;
+    if (!root || !(next instanceof Node) || !root.contains(next)) {
+      input.onBlur();
+      return;
+    }
+    if (
+      next !== keyboardRef.current &&
+      next instanceof HTMLElement &&
+      next.closest(
+        "[data-plaza-card], [data-testid='plaza-interactive-minimap'], [data-testid='plaza-fortune-card'], input, textarea, select, [contenteditable='true']",
+      )
+    ) {
+      input.onBlur();
+    }
+  });
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => handleStageKeyDown(event);
+    const onKeyUp = (event: globalThis.KeyboardEvent) => handleStageKeyUp(event);
+    const onFocusOut = (event: FocusEvent) => handleStageFocusOut(event);
+    root.addEventListener("keydown", onKeyDown);
+    root.addEventListener("keyup", onKeyUp);
+    root.addEventListener("focusout", onFocusOut);
+    return () => {
+      root.removeEventListener("keydown", onKeyDown);
+      root.removeEventListener("keyup", onKeyUp);
+      root.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
   return (
     <>
       <div
@@ -203,7 +275,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
         data-testid="plaza-spatial-floor-canvas"
         data-plaza-layout={snapshot.layout ?? "none"}
         data-plaza-view={snapshot.mode}
-        data-plaza-visual={liveStage?.visualMode ?? "blueprint"}
+        data-plaza-visual={visualMode}
         role="application"
         aria-roledescription={pc("stage.role")}
         aria-label={pc("stage.aria")}
@@ -274,6 +346,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             primaryId={props.primaryId}
             selectedPostId={selectedPostId}
             selectedSlotId={selectedSlotId}
+            minimapOpen={minimapOpen}
             fitFor={fitFor}
             inviteGate={inviteGate}
             onTalk={onTalk}
@@ -281,6 +354,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             onComposeInZone={props.onComposeInZone}
             onPresenceInZone={props.onPresenceInZone}
             onFilterPeopleByZone={props.onFilterPeopleByZone}
+            onCloseFocusFloor={focusFloorKeyboard}
           />
         ) : null}
         {liveStage ? (
@@ -292,13 +366,24 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             onClose={liveStage.closeFortune}
           />
         ) : null}
-        {showEmpty ? <PlazaFloorEmpty x={snapshot.stageW / 2} y={snapshot.stageH / 2 - 32} onExampleOn={props.onExampleOn} /> : null}
+        {showEmpty ? (
+          <PlazaFloorEmpty
+            x={snapshot.stageW / 2}
+            y={snapshot.stageH / 2 - 32}
+            portrait={portrait}
+            stageH={snapshot.stageH}
+            onExampleOn={props.onExampleOn}
+          />
+        ) : null}
         {world ? (
           <PlazaInteractiveMinimap
             portrait={portrait}
             activeZone={snapshot.zoneId}
+            visualMode={visualMode}
             people={people}
             posts={posts}
+            open={minimapOpen}
+            onOpenChange={setMinimapOpen}
             onWalkToZone={(zone) => engine.walkToZone(zone)}
           />
         ) : null}

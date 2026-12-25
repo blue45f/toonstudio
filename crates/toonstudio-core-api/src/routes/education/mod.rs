@@ -17,8 +17,8 @@ mod model;
 mod policy;
 mod portfolio_archive;
 mod portfolio_zip;
-mod rsa_bigint;
-mod rsa_rs256;
+pub(crate) mod rsa_bigint;
+pub(crate) mod rsa_rs256;
 mod views;
 
 #[cfg(test)]

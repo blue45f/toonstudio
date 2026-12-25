@@ -8,7 +8,7 @@ export const WEBTOON_CVD_AUDIT_PAIRS: readonly ColorPairAuditInput[] = [
 ];
 
 export const EPISODE_EMOTION_ARC_PRESETS: readonly EmotionArcPreset[] = [
-  { id: "noir-thriller", labelKo: "느와르 · 스릴러 추격", labelEn: "Noir Thriller Chase", summaryKo: "냉철한 청회색 기조에서 3막 진홍 보색 충돌로 긴장 극대화", summaryEn: "Cool slate intro spiking into crimson climax", baseHueDeg: 235, harmonyRule: "complementary", baseLightness: 0.56, baseChroma: 0.14, tensionCurve: [0.24, 0.58, 0.96, 0.32] },
+  { id: "noir-thriller", labelKo: "느와르 · 스릴러 추격", labelEn: "Noir Thriller Chase", summaryKo: "냉철한 청회색 기조에서 3막 진홍 보색 충돌로 긴장 고조", summaryEn: "Cool slate intro spiking into crimson climax", baseHueDeg: 235, harmonyRule: "complementary", baseLightness: 0.56, baseChroma: 0.14, tensionCurve: [0.24, 0.58, 0.96, 0.32] },
   { id: "campus-romance", labelKo: "청춘 로맨스 · 고백 회차", labelEn: "Campus Romance Confession", summaryKo: "따뜻한 산호 기조가 3막 분할보색 노을 대비로 고조", summaryEn: "Warm coral intro blooming into sunset climax", baseHueDeg: 28, harmonyRule: "split-complementary", baseLightness: 0.66, baseChroma: 0.13, tensionCurve: [0.2, 0.52, 0.88, 0.26] },
   { id: "action-awakening", labelKo: "판타지 액션 · 각성전", labelEn: "Fantasy Action Awakening", summaryKo: "삼원색 120° 축으로 주인공·적·스킬 이펙트를 4막 내내 분리", summaryEn: "120° triadic separation across hero, foe, and FX", baseHueDeg: 255, harmonyRule: "triadic", baseLightness: 0.6, baseChroma: 0.16, tensionCurve: [0.24, 0.62, 0.98, 0.3] },
   { id: "healing-slice", labelKo: "일상 힐링 · 오후 산책", labelEn: "Healing Slice-of-Life", summaryKo: "유사색 30° 스펙트럼의 저채도 안온함과 3막 감동 포인트", summaryEn: "Gentle analogous 30° flow with warm Act 3 highlight", baseHueDeg: 145, harmonyRule: "analogous", baseLightness: 0.67, baseChroma: 0.11, tensionCurve: [0.18, 0.4, 0.72, 0.2] },

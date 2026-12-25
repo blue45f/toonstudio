@@ -16,7 +16,8 @@ vi.mock("../live/use-studio-live-transport-auth", () => ({ useStudioLiveTranspor
 vi.mock("./world-publication/use-studio-world-publication", () => ({ useStudioWorldPublication: () => ({ snapshot: {} }) }));
 vi.mock("./studio-virtual-space-access-client", () => ({ verifyStudioSpaceEntryCode: vi.fn(), verifyStudioSpatialInvite: vi.fn() }));
 vi.mock("./StudioVirtualSpaceEntryLobby", () => ({
-  StudioVirtualSpaceEntryLobby: ({ nickname, onNickname, onEnter, accessBlocked, accessNotice }: ComponentProps<typeof StudioVirtualSpaceEntryLobby>) => <>
+  StudioVirtualSpaceEntryLobby: ({ nickname, projectName, onNickname, onEnter, accessBlocked, accessNotice }: ComponentProps<typeof StudioVirtualSpaceEntryLobby>) => <>
+    <p data-testid="lobby-project-name">{projectName}</p>
     <input aria-label="닉네임" value={nickname} onChange={event => onNickname(event.target.value)} />
     <button disabled={accessBlocked} onClick={onEnter}>입장</button>
     {accessNotice && <p role="status">{accessNotice.ko}</p>}
@@ -90,5 +91,17 @@ describe("가상공간 게스트 재입장", () => {
     fireEvent.click(screen.getByRole("button", { name: "입장" }));
     expect((await screen.findByRole("heading")).textContent).toContain(previous.nickname);
     expect(readStudioGuestSession()).toEqual(previous);
+  });
+
+  it("입장 로비에 원시 UUID나 내부 슬러그를 projectName으로 노출하지 않고 팀 작업실 기본명을 보여 준다", () => {
+    const rawUuid = "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d";
+    render(
+      <MemoryRouter initialEntries={[`/studio/p/${rawUuid}/space?lobby=1`]}>
+        <StudioVirtualSpacePage projectIdOverride={rawUuid} Experience={GuestExperience} />
+      </MemoryRouter>,
+    );
+    const label = screen.getByTestId("lobby-project-name").textContent;
+    expect(label).toBe("팀 작업실");
+    expect(label).not.toContain(rawUuid);
   });
 });

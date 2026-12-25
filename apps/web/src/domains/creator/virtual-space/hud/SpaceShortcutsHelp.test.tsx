@@ -23,12 +23,17 @@ describe("가상 공간의 조작 도움말", () => {
   });
 
   it.each([
-    ["ko", "걷기 (방향키도 가능)", "가까운 대상과 상호작용"],
-    ["en", "Walk (arrow keys too)", "Interact with what is nearby"],
-  ] as const)("%s 화면에서 걷기와 상호작용을 화면 언어로 알려 준다", (lang, walk, interact) => {
+    ["ko", "걷기 (방향키도 가능)", "가까운 대상과 상호작용", "점프", "공간 메뉴 열기", "홈 시점으로 되돌리기"],
+    ["en", "Walk (arrow keys too)", "Interact with what is nearby", "Jump", "Open space menu", "Reset to home view"],
+  ] as const)("%s 화면에서 실제 동작하는 단축키만 표시하고 동작하지 않는 Space+끌기 안내를 제거한다", (lang, walk, interact, jump, menu, home) => {
     act(() => useI18n.setState({ lang }));
     render(<SpaceShortcutsHelp open sheet={false} onClose={vi.fn()} onReplayTour={vi.fn()} />);
     expect(screen.getByText(walk)).toBeTruthy();
     expect(screen.getByText(interact)).toBeTruthy();
+    expect(screen.getByText(jump)).toBeTruthy();
+    expect(screen.getByText(menu)).toBeTruthy();
+    expect(screen.getByText(home)).toBeTruthy();
+    expect(screen.queryByText(/Space\+끌기|Space\+drag/u)).toBeNull();
+    expect(screen.queryByText(/Space\+방향키|Space\+arrows/u)).toBeNull();
   });
 });

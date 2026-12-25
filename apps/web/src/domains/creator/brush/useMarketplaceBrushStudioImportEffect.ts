@@ -52,7 +52,11 @@ export function useMarketplaceBrushStudioImportEffect({
       if (typeof snap.tipRoundness === "number" && Number.isFinite(snap.tipRoundness)) onTipRoundnessChange(snap.tipRoundness);
       if (snap.enginePrograms === null) {
         onEngineProgramsChange?.(null);
-      } else if (snap.enginePrograms && typeof snap.enginePrograms === "object") {
+      } else if (
+        snap.enginePrograms
+        && typeof snap.enginePrograms === "object"
+        && !Array.isArray(snap.enginePrograms)
+      ) {
         onEngineProgramsChange?.(snap.enginePrograms as StudioBrushEngineProgramSet);
       }
       broadcastStudioExclusiveSurfaceOpen("brush-studio");

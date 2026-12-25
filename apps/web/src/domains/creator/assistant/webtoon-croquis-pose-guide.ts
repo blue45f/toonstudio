@@ -272,7 +272,7 @@ export const COMIC_POSE_LIBRARY: readonly ComicPosePromptItem[] = [
     title: "공중 왕좌에 비스듬히 앉은 군주",
     category: "fantasy",
     lineOfActionCurve: "S-curve",
-    description: "중력이 약한 공간에서 한쪽 다리를 늘어뜨리고 팔걸이에 기대 압도적 여유를 보임",
+    description: "중력이 약한 공간에서 한쪽 다리를 늘어뜨리고 팔걸이에 기대 느긋한 여유를 보임",
     keyAnatomyFocus: "골반 지지점, 늘어진 다리의 원근, 무거운 망토와 장식의 수직감",
     recommendedIntervalSec: 180,
   },
@@ -309,7 +309,7 @@ export const PERSPECTIVE_GUIDES: Record<PerspectiveGuidePreset, PerspectiveGuide
     horizonRatioY: 0.5,
     tiltAngleDeg: -12,
     vanishingPointCount: 2,
-    tip: "카메라를 10~15도 기울여 안정감을 깨고 액션의 격렬함이나 심리적 혼란을 극대화해요.",
+    tip: "카메라를 10~15도 기울여 안정감을 깨고 액션의 격렬함이나 심리적 혼란을 강조해요.",
   },
 };
 

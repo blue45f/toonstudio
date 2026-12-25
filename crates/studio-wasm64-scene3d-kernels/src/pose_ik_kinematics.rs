@@ -9,7 +9,10 @@
 #![forbid(unsafe_code)]
 
 use crate::scalar_clamp_sort::clamp_f64;
-use crate::simd_math::{acos_f64, atan2_f64, hypot_f64, sqrt_f64};
+use crate::simd_math::{
+    acos_f64, atan2_f64, hypot_f64, quat_from_unit_vectors_f64, quat_mul_f64, quat_norm_f64,
+    quat_rotate_f64, sqrt_f64, vec3_len_f64, vec3_normalize_f64,
+};
 use crate::{sin_cos_f64, Scene3dKernelError};
 
 /// 사지 입력 stride (16 × f32):
@@ -42,7 +45,6 @@ pub const GAZE_IN_STRIDE: usize = 6;
 ///   spine_quat(4), neck_quat(4), head_quat(4), eyes_quat(4)]`.
 pub const GAZE_OUT_STRIDE: usize = 27;
 
-const ZERO_EPS: f64 = 1e-12;
 const DEG_TO_RAD: f64 = core::f64::consts::PI / 180.0;
 const RAD_TO_DEG: f64 = 180.0 / core::f64::consts::PI;
 
@@ -65,80 +67,12 @@ fn v3_cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     ]
 }
 
-#[inline]
-fn v3_len(v: [f64; 3]) -> f64 {
-    sqrt_f64(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
-}
-
-#[inline]
-fn v3_norm(v: [f64; 3], fallback: [f64; 3]) -> [f64; 3] {
-    let len = v3_len(v);
-    if len > ZERO_EPS {
-        let inv = 1.0 / len;
-        [v[0] * inv, v[1] * inv, v[2] * inv]
-    } else {
-        fallback
-    }
-}
-
-#[inline]
-fn quat_norm(q: [f64; 4]) -> [f64; 4] {
-    let len = sqrt_f64(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
-    if len > ZERO_EPS {
-        let inv = 1.0 / len;
-        [q[0] * inv, q[1] * inv, q[2] * inv, q[3] * inv]
-    } else {
-        [0.0, 0.0, 0.0, 1.0]
-    }
-}
-
-#[inline]
-fn quat_mul(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
-    [
-        a[0] * b[3] + a[3] * b[0] + a[1] * b[2] - a[2] * b[1],
-        a[1] * b[3] + a[3] * b[1] + a[2] * b[0] - a[0] * b[2],
-        a[2] * b[3] + a[3] * b[2] + a[0] * b[1] - a[1] * b[0],
-        a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
-    ]
-}
-
-#[inline]
-fn quat_rotate(q: [f64; 4], v: [f64; 3]) -> [f64; 3] {
-    let tx = 2.0 * (q[1] * v[2] - q[2] * v[1]);
-    let ty = 2.0 * (q[2] * v[0] - q[0] * v[2]);
-    let tz = 2.0 * (q[0] * v[1] - q[1] * v[0]);
-    [
-        v[0] + q[3] * tx + q[1] * tz - q[2] * ty,
-        v[1] + q[3] * ty + q[2] * tx - q[0] * tz,
-        v[2] + q[3] * tz + q[0] * ty - q[1] * tx,
-    ]
-}
-
-#[inline]
-fn quat_from_unit_vectors(from: [f64; 3], to: [f64; 3]) -> [f64; 4] {
-    let f = v3_norm(from, [0.0, -1.0, 0.0]);
-    let t = v3_norm(to, [0.0, -1.0, 0.0]);
-    let mut r = v3_dot(f, t) + 1.0;
-    let (x, y, z) = if r < ZERO_EPS {
-        r = 0.0;
-        if f[0].abs() > f[2].abs() {
-            (-f[1], f[0], 0.0)
-        } else {
-            (0.0, -f[2], f[1])
-        }
-    } else {
-        let c = v3_cross(f, t);
-        (c[0], c[1], c[2])
-    };
-    quat_norm([x, y, z, r])
-}
-
 /// 본 방향(`bone_dir`, 기본 `-Y` 축 매핑)과 폴 법선(`pole_dir`, `+Z` 정렬)으로부터
 /// 트위스트가 안정된 단위 사원수를 생성한다.
 #[inline]
 fn quat_from_bone_and_pole(bone_dir: [f64; 3], pole_dir: [f64; 3]) -> [f64; 4] {
-    let swing = quat_from_unit_vectors([0.0, -1.0, 0.0], bone_dir);
-    let local_z = quat_rotate(swing, [0.0, 0.0, 1.0]);
+    let swing = quat_from_unit_vectors_f64([0.0, -1.0, 0.0], bone_dir, [0.0, -1.0, 0.0]);
+    let local_z = quat_rotate_f64(swing, [0.0, 0.0, 1.0]);
     let proj_cur = v3_sub(local_z, [
         bone_dir[0] * v3_dot(local_z, bone_dir),
         bone_dir[1] * v3_dot(local_z, bone_dir),
@@ -149,8 +83,8 @@ fn quat_from_bone_and_pole(bone_dir: [f64; 3], pole_dir: [f64; 3]) -> [f64; 4] {
         bone_dir[1] * v3_dot(pole_dir, bone_dir),
         bone_dir[2] * v3_dot(pole_dir, bone_dir),
     ]);
-    let cur_len = v3_len(proj_cur);
-    let tgt_len = v3_len(proj_tgt);
+    let cur_len = vec3_len_f64(proj_cur);
+    let tgt_len = vec3_len_f64(proj_tgt);
     if cur_len <= 1e-6 || tgt_len <= 1e-6 {
         return swing;
     }
@@ -161,7 +95,7 @@ fn quat_from_bone_and_pole(bone_dir: [f64; 3], pole_dir: [f64; 3]) -> [f64; 4] {
     let half = atan2_f64(sin_a, cos_a) * 0.5;
     let (sh, ch) = sin_cos_f64(half);
     let twist = [bone_dir[0] * sh, bone_dir[1] * sh, bone_dir[2] * sh, ch];
-    quat_norm(quat_mul(twist, swing))
+    quat_norm_f64(quat_mul_f64(twist, swing))
 }
 
 #[inline]
@@ -169,7 +103,7 @@ fn quat_from_yaw_pitch_deg(yaw_deg: f64, pitch_deg: f64) -> [f64; 4] {
     let (sy, cy) = sin_cos_f64(yaw_deg * DEG_TO_RAD * 0.5);
     let (sp, cp) = sin_cos_f64(pitch_deg * DEG_TO_RAD * 0.5);
     // YXZ (yaw around Y, then pitch around X)
-    quat_norm([cy * sp, sy * cp, -sy * sp, cy * cp])
+    quat_norm_f64([cy * sp, sy * cp, -sy * sp, cy * cp])
 }
 
 /// 1) 다중 사지(팔·다리·발 접지) 배치 해석적 2-본 IK 솔버 (폴 롤 모드 `0/1/2` + 단위 사원수 출력).
@@ -231,7 +165,7 @@ pub fn solve_batch_two_bone_ik_f32(
         };
 
         let delta = v3_sub(target, root);
-        let dist = v3_len(delta);
+        let dist = vec3_len_f64(delta);
         if dist <= total_len + 1e-5 && dist >= min_reach - 1e-5 {
             status |= IK_STATUS_REACHABLE;
         }
@@ -239,7 +173,7 @@ pub fn solve_batch_two_bone_ik_f32(
             status |= IK_STATUS_SOFT_CLAMPED;
         }
         let clamped_dist = clamp_f64(dist, min_reach, max_reach);
-        let dir = v3_norm(delta, [0.0, -1.0, 0.0]);
+        let dir = vec3_normalize_f64(delta, [0.0, -1.0, 0.0]);
 
         let cos_root = clamp_f64(
             (upper_len * upper_len + clamped_dist * clamped_dist - lower_len * lower_len)
@@ -263,7 +197,7 @@ pub fn solve_batch_two_bone_ik_f32(
             to_pole[1] - dir[1] * proj,
             to_pole[2] - dir[2] * proj,
         ];
-        if v3_len(bend_normal) < 1e-5 {
+        if vec3_len_f64(bend_normal) < 1e-5 {
             let up = if dir[1].abs() < 0.9 {
                 [0.0, 1.0, 0.0]
             } else {
@@ -271,10 +205,10 @@ pub fn solve_batch_two_bone_ik_f32(
             };
             bend_normal = v3_cross(dir, up);
         }
-        let base_bend = v3_norm(bend_normal, [0.0, 0.0, 1.0]);
+        let base_bend = vec3_normalize_f64(bend_normal, [0.0, 0.0, 1.0]);
         // 폴 롤 모드: 0 = 0°, 1 = +90° (dir 축 회전), 2 = +180° 반전
         let bend_dir = match pole_roll_mode {
-            1 => v3_norm(v3_cross(dir, base_bend), base_bend),
+            1 => vec3_normalize_f64(v3_cross(dir, base_bend), base_bend),
             2 => [-base_bend[0], -base_bend[1], -base_bend[2]],
             _ => base_bend,
         };
@@ -289,10 +223,10 @@ pub fn solve_batch_two_bone_ik_f32(
             root[1] + dir[1] * clamped_dist,
             root[2] + dir[2] * clamped_dist,
         ];
-        let target_error = v3_len(v3_sub(end, target));
+        let target_error = vec3_len_f64(v3_sub(end, target));
 
-        let upper_dir = v3_norm(v3_sub(mid, root), dir);
-        let lower_dir = v3_norm(v3_sub(end, mid), dir);
+        let upper_dir = vec3_normalize_f64(v3_sub(mid, root), dir);
+        let lower_dir = vec3_normalize_f64(v3_sub(end, mid), dir);
         let upper_q = quat_from_bone_and_pole(upper_dir, bend_dir);
         let lower_q = quat_from_bone_and_pole(lower_dir, bend_dir);
 
@@ -322,23 +256,23 @@ pub fn solve_batch_two_bone_ik_f32(
 
 #[inline]
 fn solve_weighted_twist_slerp(q: [f64; 4], weight: f64) -> [f64; 4] {
-    let mut u = quat_norm(q);
+    let mut u = quat_norm_f64(q);
     if u[3] < 0.0 {
         u = [-u[0], -u[1], -u[2], -u[3]];
     }
     let t = clamp_f64(weight, 0.0, 1.0);
     if (t - 0.5).abs() <= 1e-6 {
         // `solveHalfAngleTwistSlerp` 정본 공식과 비트 동등
-        return quat_norm([u[0] * 0.5, u[1] * 0.5, u[2] * 0.5, 0.5 + u[3] * 0.5]);
+        return quat_norm_f64([u[0] * 0.5, u[1] * 0.5, u[2] * 0.5, 0.5 + u[3] * 0.5]);
     }
     let theta = acos_f64(u[3]);
     let sin_theta = sqrt_f64((1.0 - u[3] * u[3]).max(0.0));
     if sin_theta <= 1e-6 {
-        return quat_norm([u[0] * t, u[1] * t, u[2] * t, (1.0 - t) + u[3] * t]);
+        return quat_norm_f64([u[0] * t, u[1] * t, u[2] * t, (1.0 - t) + u[3] * t]);
     }
     let (sin_wt, cos_wt) = sin_cos_f64(theta * t);
     let scale = sin_wt / sin_theta;
-    quat_norm([u[0] * scale, u[1] * scale, u[2] * scale, cos_wt])
+    quat_norm_f64([u[0] * scale, u[1] * scale, u[2] * scale, cos_wt])
 }
 
 /// 2) 반각/가중 Quaternion Slerp 트위스트 분배 및 4분절 시선(LookAt) 일괄 회전 계산.

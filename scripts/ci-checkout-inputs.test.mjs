@@ -49,6 +49,8 @@ test("CC0 인계는 작은 타입 묶음을 실제 하위 명령에 전달하고
   assert.equal(job["continue-on-error"], undefined);
   assert.equal(verify["continue-on-error"], undefined);
   assert.equal(verify.env?.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, "3145728");
+  assert.equal(verify.env?.TOONSTUDIO_TYPECHECK_ENGINE, "tsgo");
+  assert.equal(verify.env?.TOONSTUDIO_TSGO_PINNED_STABLE, "1");
   assert.match(verify.run, /^set -euo pipefail\n/u);
   assert.match(verify.run, /node scripts\/verify-market-cc0\.mjs 2>&1 \| tee artifacts\/market-cc0\/verification\.log/u);
   assert.doesNotMatch(verify.run, /\|\|\s*true|set\s+\+e|--skip/u);
@@ -88,6 +90,8 @@ test("CC0 인계는 작은 타입 묶음을 실제 하위 명령에 전달하고
     assert.equal(call.command, index === 1 ? "/node" : "pnpm");
     assert.equal(call.env.GITHUB_TOKEN, index === 1 ? "receipt-only" : undefined);
     assert.equal(call.env.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, "3145728");
+    assert.equal(call.env.TOONSTUDIO_TYPECHECK_ENGINE, "tsgo");
+    assert.equal(call.env.TOONSTUDIO_TSGO_PINNED_STABLE, "1");
   }
   for (let failed = 0; failed < 4; failed += 1) assert.equal(run(failed).length, failed + 1);
 });
@@ -96,10 +100,21 @@ test("수동 후보 편집 하네스도 전체 타입 검사를 3MiB 묶음과 1
   const workflow = parse(suiteSource("ci"));
   const job = workflow.jobs.static;
   const manual = job.steps.find((step) => step.name === "수동 후보의 전체 하네스 검증");
-  const required = workflow.jobs.typecheck.steps.find((step) => step.name === "Typecheck application, API and realtime worker");
+  const core = workflow.jobs.typecheck;
+  const required = core.steps.find((step) => step.name === "Typecheck application, API and realtime worker");
   assert(manual && required, "실제 수동 하네스와 필수 타입 검사 단계가 모두 있어야 합니다.");
   assert.equal(manual.env?.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, "3145728");
-  assert.equal(manual.env.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, required.env.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES);
+  const coreEnv = { ...workflow.env, ...core.env, ...required.env };
+  assert.equal(coreEnv.TOONSTUDIO_TYPECHECK_ENGINE, "tsgo");
+  assert.equal(coreEnv.TOONSTUDIO_TSGO_PINNED_STABLE, "1");
+  assert.equal(coreEnv.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES, undefined,
+    "정본 전체 native 검사는 수동 하네스용 JS 샤드 예산에 의존하지 않습니다.");
+  assert.deepEqual(core.needs, ["typecheck-coverage"]);
+  assert.equal(core["timeout-minutes"], 30);
+  assert.equal(core["continue-on-error"], undefined);
+  assert.equal(required["continue-on-error"], undefined);
+  assert.equal(required.if, undefined);
+  assert.equal(required.run, "set -euo pipefail\npnpm run typecheck\npnpm run typecheck:cloudflare-realtime\n");
   assert.equal(job["timeout-minutes"], "${{ github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main' && matrix.shard == 'studio-editing' && 120 || 25 }}");
   assert.equal(manual.if, "github.event_name == 'workflow_dispatch' && matrix.shard == 'studio-editing'");
   assert.equal(job["continue-on-error"], undefined);
@@ -114,6 +129,12 @@ test("수동 후보 편집 하네스도 전체 타입 검사를 3MiB 묶음과 1
   const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
   const args = pkg.scripts["typecheck:web"].split(/\s+/u).slice(2);
   const ordinary = parseArguments(args, {}), inherited = parseArguments(args, manual.env);
+  const canonical = parseArguments(args, coreEnv);
+  assert.equal(canonical.engine, "tsgo");
+  assert.equal(canonical.project, ordinary.project);
+  assert.equal(canonical.changedOnly, false);
+  assert.equal(canonical.runnerShard, null);
+  assert.equal(canonical.mergeRunnerShards, null);
   assert.equal(ordinary.maxBytes, 12582912);
   assert.equal(inherited.maxBytes, 3145728, "step env가 기존 12MiB CLI 값보다 우선해야 합니다.");
   assert.equal(inherited.heapMb, ordinary.heapMb);

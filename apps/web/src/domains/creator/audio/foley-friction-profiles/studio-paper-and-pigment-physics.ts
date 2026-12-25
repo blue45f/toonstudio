@@ -60,7 +60,7 @@ export const PAPER_TOOTH_PROFILES: Readonly<Record<StudioPaperTextureId, StudioP
     "rough-cotton": Object.freeze({
       id: "rough-cotton",
       labelKo: "황목 코튼 300g",
-      descriptionKo: "깊은 종이 골이 연필·목탄·갈필 질감을 극대화하는 황목 코튼지",
+      descriptionKo: "깊은 종이 골이 연필·목탄·갈필 질감을 살리는 황목 코튼지",
       grainFrequencyHz: 520,
       toothDepth01: 0.88,
       frictionCoeff: 0.86,

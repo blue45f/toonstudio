@@ -695,7 +695,7 @@ export function buildLocalScrollPaceSilentBeatRhythmReport(
   const partner = cleanSingleLineText(input.partnerName ?? "하윤", 30) || "하윤";
   return {
     silentBeatGutterHeightPx: 1380,
-    gradientFadeTransitionKo: `${protagonist}의 떨리는 눈동자 익스트림 클로즈업 직후 #090D16 → #000000 1,380px 무대사 수직 암전 여백을 배치해 ${partner}의 대사 전 정적 호흡 극대화`,
+    gradientFadeTransitionKo: `${protagonist}의 떨리는 눈동자 익스트림 클로즈업 직후 #090D16 → #000000 1,380px 무대사 수직 암전 여백을 배치해 ${partner}의 대사 전 정적 호흡 강조`,
     eyeContactHoldDurationSec: 2.8,
     readySilentBeatGuardLine: `[무대사 여운 리듬 고정] 시선 교환 클로즈업 후 1,380px 암전 페이드 여백 배치(체류 호흡 2.8초 유도)`,
   };

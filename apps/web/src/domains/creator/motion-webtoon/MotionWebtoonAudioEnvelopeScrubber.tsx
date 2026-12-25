@@ -7,7 +7,7 @@
  * - 대사(`dialogues`) 진입 시각(`startOffsetSeconds`) 핀 수평 드래그 정렬
  */
 
-import { MessageSquare, Play, Plus, Sparkles, Square, X } from "lucide-react";
+import { MessageSquare, Play, Plus, Square, Volume2, X } from "lucide-react";
 import type { JSX, KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -415,7 +415,7 @@ export function MotionWebtoonAudioEnvelopeScrubber(
               className="absolute z-10 flex min-h-11! min-w-11! -translate-x-1/2 -translate-y-1/2 cursor-ew-resize items-center justify-center bg-transparent p-0"
             >
               <span className="inline-flex items-center gap-0.5 rounded border border-warn bg-panel px-1 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-warn">
-                <Sparkles size={10} aria-hidden="true" />
+                <Volume2 size={10} aria-hidden="true" />
                 {cue.atSeconds.toFixed(1)}s
               </span>
             </button>

@@ -15,7 +15,7 @@ import { usePlazaCopy } from "../plaza-copy";
 import { usePlazaStore } from "../plaza-store";
 import type { PlazaAvatarArchetypeId, PlazaEmoteId, PlazaLightingId, PlazaStageThemeId, PlazaVisualMode } from "../plaza-types";
 
-import { PLAZA_EMOTE_SPECS, PLAZA_STAGE_THEMES, getArchetypeSpec } from "./plaza-avatar-catalog";
+import { PLAZA_EMOTE_SPECS, getArchetypeSpec, getStageThemeSpec } from "./plaza-avatar-catalog";
 import { PLAZA_CAST_IDLE_URL } from "./plaza-cast-sprites";
 import { openPlazaTalkInput, usePlazaStageStore } from "./plaza-stage-store";
 
@@ -43,6 +43,18 @@ export interface PlazaStageHudProps {
   /** 외침 문장을 대화 입력창에 넣는다(보내지 않는다). */
   readonly onSendQuickBubble: (text: string) => void;
 }
+
+const STAGE_THEME_ORDER: readonly PlazaStageThemeId[] = [
+  "creator-plaza",
+  "hanok-atelier",
+  "sunset-rooftop",
+  "seoul-editorial",
+  "romance-conservatory",
+  "cyber-neon",
+];
+const ORDERED_STAGE_THEMES = STAGE_THEME_ORDER.map((id) => getStageThemeSpec(id));
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const LIGHTING_OPTIONS = [
   { id: "daylight" as const, copyKey: "lighting.daylight" as const, Icon: Sun },
@@ -105,16 +117,44 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
   useEffect(() => {
     if (!open) return undefined;
     const trigger = open === "settings" ? settingsTriggerRef.current : reactTriggerRef.current;
-    panelRef.current?.querySelector<HTMLElement>("button, select, input")?.focus({ preventScroll: true });
+    panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR)?.focus({ preventScroll: true });
     const onDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(null);
+      const target = event.target as Node | null;
+      if (
+        target &&
+        !panelRef.current?.contains(target) &&
+        !settingsTriggerRef.current?.contains(target) &&
+        !reactTriggerRef.current?.contains(target)
+      ) {
+        setOpen(null);
+      }
     };
-    // Escape는 팝오버 안에 초점이 있을 때만 닫고 여는 단추로 초점을 돌린다.
+    // Escape는 팝오버 안에 초점이 있을 때만 닫고 여는 단추로 초점을 돌린다. Tab/Shift+Tab은 팝오버 내부에 있을 때만 순환한다.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.isComposing || !panelRef.current?.contains(document.activeElement)) return;
-      event.stopPropagation();
-      setOpen(null);
-      trigger?.focus({ preventScroll: true });
+      if (event.key === "Escape") {
+        if (event.isComposing || !panelRef.current?.contains(document.activeElement)) return;
+        event.stopPropagation();
+        setOpen(null);
+        trigger?.focus({ preventScroll: true });
+        return;
+      }
+      if (event.key === "Tab" && panelRef.current) {
+        const active = document.activeElement;
+        if (!active || !panelRef.current.contains(active)) return;
+        const focusables = [...panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)];
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (event.shiftKey) {
+          if (active === first) {
+            event.preventDefault();
+            last.focus({ preventScroll: true });
+          }
+        } else if (active === last) {
+          event.preventDefault();
+          first.focus({ preventScroll: true });
+        }
+      }
     };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
@@ -134,6 +174,29 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
   const archetypeLabel = pc(getArchetypeSpec(props.archetypeId).copyKey);
   const panelId = `${baseId}-panel`;
   const studio = props.visualMode === "studio";
+  const renderToast = (embedded: boolean) =>
+    props.stageToast ? (
+      <div
+        role="alert"
+        data-testid="plaza-stage-toast"
+        data-plaza-toast-placement={embedded ? "popover" : "floating"}
+        className={
+          embedded
+            ? "flex items-center justify-between gap-2 rounded-lg border border-line bg-canvas py-0.5 pl-3 pr-0.5 text-xs text-fg"
+            : "absolute bottom-full right-0 z-[25] mb-1.5 flex w-[min(20rem,calc(100vw-2rem))] items-center justify-between gap-2 rounded-xl border border-line bg-raised py-0.5 pl-3 pr-0.5 text-xs text-fg shadow-[var(--elevation-2)]"
+        }
+      >
+        <span className="min-w-0 flex-1">{props.stageToast}</span>
+        {noticeKind === "appearance" ? (
+          <button type="button" onClick={() => usePlazaStageStore.getState().retryAppearance()} className={`inline-flex min-h-11 shrink-0 items-center ${RADIUS} px-2 text-xs font-medium text-fg underline-offset-4 hover:underline ${FOCUS}`}>
+            {pc("hud.retry")}
+          </button>
+        ) : null}
+        <button type="button" aria-label={pc("hud.dismiss")} onClick={() => usePlazaStageStore.getState().clearNotice()} className={`inline-flex size-11 shrink-0 items-center justify-center ${RADIUS} text-fg-2 hover:text-fg ${FOCUS}`}>
+          <X aria-hidden="true" size={14} strokeWidth={1.5} />
+        </button>
+      </div>
+    ) : null;
 
   return (
     <div ref={rootRef} data-testid="plaza-stage-hud" className="relative flex flex-col items-end gap-1.5 text-fg [word-break:keep-all]">
@@ -185,6 +248,7 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
               <X aria-hidden="true" size={16} strokeWidth={1.5} />
             </button>
           </div>
+          {renderToast(true)}
           {open === "settings" ? (
             <>
               <Field label={pc("hud.view")}>
@@ -214,7 +278,7 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
                       onChange={(event) => props.onChangeTheme(event.target.value as PlazaStageThemeId)}
                       className={`min-h-11 w-full ${RADIUS} border border-line bg-canvas px-2.5 text-sm text-fg ${FOCUS}`}
                     >
-                      {PLAZA_STAGE_THEMES.map((theme) => (
+                      {ORDERED_STAGE_THEMES.map((theme) => (
                         <option key={theme.id} value={theme.id}>
                           {pc(theme.copyKey)}
                         </option>
@@ -333,19 +397,7 @@ export function PlazaStageHud(props: PlazaStageHudProps) {
         </div>
       ) : null}
 
-      {props.stageToast ? (
-        <div role="alert" data-testid="plaza-stage-toast" className="flex max-w-[min(20rem,calc(100vw-2rem))] items-center gap-1 rounded-xl border border-line bg-raised py-0.5 pl-3 pr-0.5 text-xs text-fg shadow-[var(--elevation-2)]">
-          <span className="min-w-0 flex-1">{props.stageToast}</span>
-          {noticeKind === "appearance" ? (
-            <button type="button" onClick={() => usePlazaStageStore.getState().retryAppearance()} className={`inline-flex min-h-11 items-center ${RADIUS} px-2 text-xs font-medium text-fg underline-offset-4 hover:underline ${FOCUS}`}>
-              {pc("hud.retry")}
-            </button>
-          ) : null}
-          <button type="button" aria-label={pc("hud.dismiss")} onClick={() => usePlazaStageStore.getState().clearNotice()} className={`inline-flex size-11 items-center justify-center ${RADIUS} text-fg-2 hover:text-fg ${FOCUS}`}>
-            <X aria-hidden="true" size={14} strokeWidth={1.5} />
-          </button>
-        </div>
-      ) : null}
+      {open ? null : renderToast(false)}
     </div>
   );
 }

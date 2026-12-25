@@ -22,6 +22,13 @@ import {
   IrVerifiedSnapshotStrip,
 } from "./IrQaAndLicenseSection";
 
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  NOTEBOOKLM_ATLAS_INFOGRAPHICS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/section";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -83,6 +90,8 @@ function readRevenueGoals(table: PlanTable | undefined): readonly RevenueGoal[] 
 export function BusinessPlanPage() {
   const pageRef = useRef<HTMLDivElement>(null);
   const activeLang: "ko" | "en" = useI18n((state) => state.lang) === "ko" ? "ko" : "en";
+  const ko = activeLang === "ko";
+  const planHero = resolveAtelierUltraHeroLocale("atelier-business-blueprint", activeLang);
   useDocumentTitle(bi("툰스튜디오 사업계획서 · 웹툰 제작 협업 업무툴", "ToonStudio business plan · webtoon production collaboration tool"));
   useMetaDescription(
     bi(
@@ -193,9 +202,39 @@ export function BusinessPlanPage() {
             }))}
           />}
         />
+        <AtelierPageVisualHero
+          {...planHero}
+          testId="business-plan-visual-hero"
+          actions={
+            <AtelierDockedMediaDeck
+              ko={ko}
+              heroPreview={{ src: planHero.imageSrc, alt: planHero.imageAlt }}
+              reel={FLOW_ATELIER_SHOWCASE_REELS_10[4]}
+              visualCard={NOTEBOOKLM_ATLAS_INFOGRAPHICS_4[1]}
+              testIdPrefix="business-plan-media"
+            />
+          }
+        />
         <PageExtra>
           <p>{bi("기획·콘티부터 검수·연재 협업, 출고까지 한 파일·한 화면에서 잇는 방향을, 문제 인식부터 성장전략과 향후 발전방안까지 문항 순서대로 정리했다. 작성자 김희준(1인 예비창업자, 팀 없음), 멘토기관 한국핀테크지원센터.", "The submitted business plan (Korean original) for connecting planning, storyboards, art, backgrounds, colour, review and serialisation in one file and screen. Author: Heejun Kim, solo pre-founder with no team. The plan body below is the Korean submission text.")}</p>
           <p>{bi("이 페이지의 PSST 원본에서 A4(본문 12pt · 표 10pt) PDF·DOCX를 바로 만듭니다.", "PDF and DOCX files are built from this page as A4 documents (12pt body, 10pt tables).")}</p>
+          <PeerBenchmarkVisualBriefHud
+            locale={activeLang}
+            testId="business-plan-psst-visual-hud"
+            buttonTestId="business-plan-psst-audio-btn"
+            className="ir-print-hide mt-2"
+            title={
+              bi(
+                `PSST 표시 문항 ${visibleSections.length}/${BUSINESS_PLAN_SECTIONS.length} · 실측 표·마일스톤 분포`,
+                `PSST sections ${visibleSections.length}/${BUSINESS_PLAN_SECTIONS.length} · Tables & milestones`,
+              )
+            }
+            segments={[
+              { id: "sections", label: bi("표시 문항", "Shown sections"), count: visibleSections.length, tone: "accent" },
+              { id: "tables", label: bi("근거 표", "Data tables"), count: visibleSections.reduce((sum, s) => sum + s.tables.length, 0), tone: "good" },
+              { id: "milestones", label: bi("구현 마일스톤", "Engine milestones"), count: WAVE_IMPLEMENTATION_MILESTONES.length, tone: "warn" },
+            ]}
+          />
         </PageExtra>
         {downloadStatus !== null && (
           <p role="status" className="ir-print-hide mt-3 text-sm font-medium text-fg-2">{downloadStatus}</p>
@@ -219,24 +258,6 @@ export function BusinessPlanPage() {
             </ul>
           </figure>
         )}
-
-        <PeerBenchmarkVisualBriefHud
-          locale={activeLang}
-          testId="business-plan-psst-visual-hud"
-          buttonTestId="business-plan-psst-audio-btn"
-          className="ir-print-hide mt-4"
-          title={
-            bi(
-              `PSST 표시 문항 ${visibleSections.length}/${BUSINESS_PLAN_SECTIONS.length} · 실측 표·마일스톤 분포`,
-              `PSST sections ${visibleSections.length}/${BUSINESS_PLAN_SECTIONS.length} · Tables & milestones`,
-            )
-          }
-          segments={[
-            { id: "sections", label: bi("표시 문항", "Shown sections"), count: visibleSections.length, tone: "accent" },
-            { id: "tables", label: bi("근거 표", "Data tables"), count: visibleSections.reduce((sum, s) => sum + s.tables.length, 0), tone: "good" },
-            { id: "milestones", label: bi("구현 마일스톤", "Engine milestones"), count: WAVE_IMPLEMENTATION_MILESTONES.length, tone: "warn" },
-          ]}
-        />
 
         <div className="mt-6 grid gap-2">
           {visibleSections.map((section) => (

@@ -25,7 +25,6 @@ import { waitForStudioLateArt } from "../render/studio-late-art";
 import { holdStudioScreenPictures } from "../render/studio-screen-picture-pool";
 
 import { waitForStudioCaptureImages, type StudioCaptureMissingImages } from "./capture-missing-images";
-import { loadStudioElementFonts } from "./studio-document-fonts";
 
 import type { StudioLinked3dPassCasAuthority } from "./linked-3d-pass-transaction";
 import type { StudioFontUser } from "./studio-font-uses";
@@ -277,7 +276,8 @@ async function defaultWaitForFonts(elements: readonly unknown[], limitMs: number
   if (!fonts) return;
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([
-    loadStudioElementFonts(elements.filter(isRecord) as unknown as readonly StudioFontUser[]).then(() => fonts.ready),
+    import("./studio-document-fonts").then(({ loadStudioElementFonts }) =>
+      loadStudioElementFonts(elements.filter(isRecord) as unknown as readonly StudioFontUser[])).then(() => fonts.ready),
     new Promise((resolve) => { timer = setTimeout(resolve, limitMs); }),
   ]);
   clearTimeout(timer);

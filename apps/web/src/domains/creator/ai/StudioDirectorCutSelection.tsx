@@ -28,7 +28,7 @@ export function StudioDirectorGenerationAction({ generation, selected, blocked, 
   const bt = useBilingual("studio.director.cutSelection");
   const { indexes, requestedCount, variants, withinLimit, maxRequests } = generation;
   const withoutPrompt = selected - indexes.length;
-  return <>{!imageConfigured && <StudioDirectorImageVault />}<div className="sticky bottom-2 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line-strong bg-raised/95 p-2 shadow-xl backdrop-blur">
+  return <>{!imageConfigured && <StudioDirectorImageVault />}<div className="sticky bottom-2 mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-line-strong bg-raised p-2 shadow-xl">
     <strong className="px-2 text-xs">{bt(`${selected}컷 선택됨`, `${selected} cuts selected`)}</strong>
     <span className="text-xs text-fg-3">{bt(`컷당 후보 ${variants}개 · 총 ${requestedCount}개`, `${variants} candidates per cut · ${requestedCount} total`)}</span>
     {withoutPrompt > 0 && <span role="status" className="text-xs text-fg-2">{bt(`그림 설명이 없는 ${withoutPrompt}컷은 제외해요.`, `${withoutPrompt} cuts without an image prompt will be skipped.`)}</span>}

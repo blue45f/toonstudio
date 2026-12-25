@@ -310,6 +310,9 @@ describe("StudioAssetToolPopoverWorkspace", () => {
         source.value.dataUrl,
         source.value.width,
         source.value.height,
+        undefined,
+        false,
+        { name: source.value.name },
       ),
     );
   });

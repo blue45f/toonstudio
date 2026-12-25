@@ -79,6 +79,7 @@ async function recording({ preAborted = false, stopThrows = false, failFinalProg
   };
   const scheduledGains = [];
   const mocks = {
+    "./promo-frame-export": { exportPromoFrames: () => { throw new Error("WebCodecs must not be used without the actual capability"); } },
     "./promo-recording-audio": { schedulePromoRecordingGains: (...args) => scheduledGains.push(args) },
     "../animatic/studio-animatic-recorded-webm": { finalizeStudioAnimaticRecordedWebm: async (blob) => blob },
     "./promo-canvas": { drawPromoFrame: () => {}, loadPromoImages: async () => new Map(), releasePromoTextCache: () => {} },
@@ -132,6 +133,7 @@ async function recording({ preAborted = false, stopThrows = false, failFinalProg
       tick(15_000);
       tick(15_020);
       tick(15_040);
+      tick(15_220);
     },
     stopEvent() { recorder.onstop?.(); },
     hide() { document.hidden = true; listeners.get("visibilitychange")?.(); },
@@ -210,7 +212,7 @@ test("default recording uses opaque canvas and lower-latency VP8", async () => {
   const { blob } = await context.result();
   assert.equal(blob.type, "video/webm;codecs=vp8,opus");
   assert.equal(context.contextOptions[0].alpha, false);
-  assert.equal(context.frameRequests(), 2);
+  assert.equal(context.frameRequests(), 4);
   context.cleaned();
 });
 test("the final canvas frame gets a paint opportunity before native stop", async () => {
@@ -220,6 +222,8 @@ test("the final canvas frame gets a paint opportunity before native stop", async
   context.tick(15_020);
   assert.equal(context.recorder.state, "recording");
   context.tick(15_040);
+  assert.equal(context.recorder.state, "recording", "two paints alone must not truncate queued encoding");
+  context.tick(15_220);
   assert.equal(context.recorder.state, "inactive");
   context.stopEvent();
   assert.ok((await context.result()).blob.size > 0);
@@ -249,10 +253,12 @@ test("audio ends at the timeline boundary while the browser flushes the final vi
   context.tick(15_000);
   assert.equal(context.audioStoppedAt(), 15_000, "video flushing must not append an extra quarter-second of audio");
   assert.equal(context.recorder.state, "recording", "preserve the final video paint/encoder opportunity");
-  // 끝 프레임은 페인트 두 번 뒤에 트랙에서 빠진다. 한 번의 페인트로는 아직 멈추지 않는다.
+  // 오디오 시점은 유지하면서 여러 실제 페인트와 최소 인코더 배출 시간을 확보한다.
   context.tick(15_020);
   assert.equal(context.recorder.state, "recording", "one paint must not stop the recorder before the final frame is captured");
   context.tick(15_040);
+  assert.equal(context.recorder.state, "recording", "two paints alone must not truncate queued encoding");
+  context.tick(15_220);
   assert.equal(context.recorder.state, "inactive");
   context.stopEvent();
   assert.ok((await context.result()).blob.size > 0);
@@ -267,6 +273,16 @@ test("cancellation during the browser final-frame timer releases audio and clear
   assert.equal(context.audioStoppedAt(), 15_000);
 });
 
+test("missing final paint fails instead of downloading incomplete media", async () => {
+  const context = await recording({ browserWindow: true, withAudio: true });
+  context.data();
+  context.tick(15_000);
+  context.runTimers(18_000);
+  context.stopEvent();
+  await rejectsRecording(context, /마지막 프레임/u);
+  assert.equal(context.audioStoppedAt(), 15_000);
+});
+
 test("every newly rendered timeline frame is requested once, including detached canvases", async () => {
   const context = await recording();
   assert.equal(context.frameRequests(), 1, "the first frame must be explicitly requested");
@@ -278,7 +294,7 @@ test("every newly rendered timeline frame is requested once, including detached 
   assert.equal(context.frameRequests(), 3);
   context.end(); context.stopEvent();
   assert.ok((await context.result()).blob.size > 0);
-  assert.equal(context.frameRequests(), 4);
+  assert.equal(context.frameRequests(), 6);
   context.cleaned();
 });
 
@@ -293,6 +309,6 @@ test("every newly rendered timeline frame is requested once, including detached 
   assert.equal(context.frameRequests(), 3);
   context.end(); context.stopEvent();
   assert.ok((await context.result()).blob.size > 0);
-  assert.equal(context.frameRequests(), 4);
+  assert.equal(context.frameRequests(), 6);
   context.cleaned();
 });

@@ -62,6 +62,16 @@ describe("PlazaCandidateRow — 미터와 한 마디", () => {
     expect(container.textContent).not.toMatch(/undefined|NaN|점/);
   });
 
+  it("기본 스튜디오 보기에서 분야 색 띠·상위 도구 2칩·상태 표지를 보이고, 펼침에서 캐스트 초상을 그린다", () => {
+    const person = makePerson({ tools: ["clip-studio-ex", "photoshop", "blender"] });
+    const { container } = renderRow(person, { expanded: true });
+    expect(container.querySelector("[data-plaza-zone-pigment='character-art']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-availability-badge='now']")).not.toBeNull();
+    expect(container.querySelectorAll("[data-plaza-row-tools] > span")).toHaveLength(2);
+    expect(container.querySelector("[data-plaza-cast-portrait='line-artist']")).not.toBeNull();
+    expect(container.textContent).not.toMatch(/undefined|NaN|점/);
+  });
+
   it("다 맞으면 한 마디가 없고, 금액이 없으면 금액 줄도 없다", () => {
     const { container } = renderRow(makePerson({ cutRateKrw: undefined }));
     expect(container.textContent).not.toContain("예산 +");

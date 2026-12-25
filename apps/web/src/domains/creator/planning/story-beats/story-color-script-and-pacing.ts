@@ -41,7 +41,7 @@ export const STORY_PACING_RHYTHM_PRESETS: readonly StoryPacingRhythmPreset[] = O
   {
     id: "escalating",
     labelKo: "점층 상승 클라이맥스",
-    descriptionKo: "컷이 진행될수록 긴장도를 단조 상승시켜 후반 몰입감을 극대화해요.",
+    descriptionKo: "컷이 진행될수록 긴장도를 단조 상승시켜 후반 몰입감을 끌어올려요.",
   },
   {
     id: "cliffhanger",

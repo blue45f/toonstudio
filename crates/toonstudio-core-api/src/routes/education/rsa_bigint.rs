@@ -5,20 +5,20 @@ use std::cmp::Ordering;
 
 /// 리틀엔디안 64비트 림 기반 무부호 큰 정수(순수 안전 산술).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct BigUint {
+pub(crate) struct BigUint {
     limbs: Vec<u64>,
 }
 
 impl BigUint {
-    pub(super) fn zero() -> Self {
+    pub(crate) fn zero() -> Self {
         Self { limbs: Vec::new() }
     }
 
-    pub(super) fn one() -> Self {
+    pub(crate) fn one() -> Self {
         Self { limbs: vec![1] }
     }
 
-    pub(super) fn from_u64(v: u64) -> Self {
+    pub(crate) fn from_u64(v: u64) -> Self {
         if v == 0 {
             Self::zero()
         } else {
@@ -33,7 +33,7 @@ impl BigUint {
         Self { limbs }
     }
 
-    pub(super) fn from_be_bytes(bytes: &[u8]) -> Self {
+    pub(crate) fn from_be_bytes(bytes: &[u8]) -> Self {
         let first_nz = bytes.iter().position(|&b| b != 0).unwrap_or(bytes.len());
         let trimmed = &bytes[first_nz..];
         if trimmed.is_empty() {
@@ -52,7 +52,7 @@ impl BigUint {
         Self::from_limbs(limbs)
     }
 
-    pub(super) fn to_be_bytes_min(&self) -> Vec<u8> {
+    pub(crate) fn to_be_bytes_min(&self) -> Vec<u8> {
         if self.limbs.is_empty() {
             return vec![0];
         }
@@ -66,7 +66,7 @@ impl BigUint {
         out
     }
 
-    pub(super) fn to_be_bytes_padded(&self, len: usize) -> Result<Vec<u8>, String> {
+    pub(crate) fn to_be_bytes_padded(&self, len: usize) -> Result<Vec<u8>, String> {
         if self.is_zero() {
             return Ok(vec![0_u8; len]);
         }
@@ -79,15 +79,15 @@ impl BigUint {
         Ok(out)
     }
 
-    pub(super) fn is_zero(&self) -> bool {
+    pub(crate) fn is_zero(&self) -> bool {
         self.limbs.is_empty()
     }
 
-    pub(super) fn is_odd(&self) -> bool {
+    pub(crate) fn is_odd(&self) -> bool {
         self.limbs.first().is_some_and(|&w| (w & 1) == 1)
     }
 
-    pub(super) fn bit_len(&self) -> usize {
+    pub(crate) fn bit_len(&self) -> usize {
         let Some(&top) = self.limbs.last() else {
             return 0;
         };
@@ -102,7 +102,7 @@ impl BigUint {
             .is_some_and(|&w| ((w >> offset) & 1) == 1)
     }
 
-    pub(super) fn add(&self, rhs: &Self) -> Self {
+    pub(crate) fn add(&self, rhs: &Self) -> Self {
         let n = self.limbs.len().max(rhs.limbs.len());
         let mut out = Vec::with_capacity(n + 1);
         let mut carry = 0_u128;
@@ -119,7 +119,7 @@ impl BigUint {
         Self::from_limbs(out)
     }
 
-    pub(super) fn sub(&self, rhs: &Self) -> Self {
+    pub(crate) fn sub(&self, rhs: &Self) -> Self {
         let mut out = self.clone();
         out.sub_assign(rhs);
         out
@@ -163,7 +163,7 @@ impl BigUint {
         Self::from_limbs(out)
     }
 
-    pub(super) fn mul(&self, rhs: &Self) -> Self {
+    pub(crate) fn mul(&self, rhs: &Self) -> Self {
         if self.is_zero() || rhs.is_zero() {
             return Self::zero();
         }
@@ -181,7 +181,7 @@ impl BigUint {
         Self::from_limbs(out)
     }
 
-    pub(super) fn div_rem(&self, divisor: &Self) -> (Self, Self) {
+    pub(crate) fn div_rem(&self, divisor: &Self) -> (Self, Self) {
         assert!(!divisor.is_zero(), "division by zero");
         if self < divisor {
             return (Self::zero(), self.clone());
@@ -204,12 +204,12 @@ impl BigUint {
         (Self::from_limbs(q), r)
     }
 
-    pub(super) fn rem(&self, modulus: &Self) -> Self {
+    pub(crate) fn rem(&self, modulus: &Self) -> Self {
         self.div_rem(modulus).1
     }
 
     /// 홀수 모듈러스에 대한 CIOS Montgomery 모듈러 거듭제곱(`base^exp mod modulus`).
-    pub(super) fn pow_mod(&self, exp: &Self, modulus: &Self) -> Self {
+    pub(crate) fn pow_mod(&self, exp: &Self, modulus: &Self) -> Self {
         assert!(modulus.is_odd() && modulus.bit_len() >= 2);
         if exp.is_zero() {
             return Self::one();
@@ -282,7 +282,7 @@ impl BigUint {
     }
 
     #[cfg(test)]
-    pub(super) fn mod_inv(&self, modulus: &Self) -> Self {
+    pub(crate) fn mod_inv(&self, modulus: &Self) -> Self {
         let mut r0 = modulus.clone();
         let mut r1 = self.rem(modulus);
         let mut t0 = Self::zero();

@@ -63,19 +63,21 @@ describe("studio drawing main-thread harden boundary", () => {
     expect(filterMask).not.toContain('.toDataURL("image/png")');
   });
 
-  it("extended blend merge uses async PNG encode", () => {
-    // 확장 블렌드 병합은 layer/studio-layer-operations 로 추출됐다 — 추출 파일에서 본문을 스캔한다.
+  it("layer merges, extended blend included, use async PNG encode", () => {
+    // 병합 명령은 layer/studio-layer-operations 로 추출됐다 — 추출 파일에서 본문을 스캔한다.
     const layerOperationsSource = readFileSync(
       resolve(process.cwd(), "apps/web/src/domains/creator/layer/studio-layer-operations.ts"),
       "utf8",
     );
     expect(pageSource).toContain("applyExtendedBlendMergeDown");
-    const start = layerOperationsSource.indexOf("async function applyExtendedBlendMergeDown()");
+    const start = layerOperationsSource.indexOf("async function commitLayerMergePlan(");
     const end = layerOperationsSource.indexOf("function handleLayerNavigatorAction(", start);
     expect(start).toBeGreaterThanOrEqual(0);
     expect(end).toBeGreaterThan(start);
     const body = layerOperationsSource.slice(start, end);
-    expect(body).toContain("encodeStudioPixelEditResultPng");
+    // 의도적 변경(2026-12-24): 확장 블렌드 병합도 아래로 병합과 같은 굽기를 쓴다.
+    expect(body).toContain("await commitLayerMergePlan(result, { mode: extendedBlendMode, opacity: extendedBlendOpacity })");
+    expect(body).toContain("encodePng: encodeStudioPixelEditResultPng");
     expect(body).not.toContain('.toDataURL("image/png")');
   });
 });

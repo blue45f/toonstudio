@@ -2,8 +2,16 @@ import { Download, Eye, FlaskConical, FlipHorizontal2, ImagePlus, Layers3, PenTo
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  GEMINI_ULTRA_STUDIO_VIGNETTES_16,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { MotionReveal } from "@/shared/motion-assets";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
@@ -70,6 +78,14 @@ const STEPS: readonly {
 
 export function TracePracticePage() {
   const t = useBilingual("domains.learn.TracePracticePage");
+  const locale: "ko" | "en" = useI18n((state) => state.lang.toLowerCase().startsWith("ko")) ? "ko" : "en";
+  const traceHeroBase = resolveAtelierUltraHeroLocale("trace-practice-sheet", locale);
+  const traceHero = {
+    ...traceHeroBase,
+    chips: traceHeroBase.chips.map((chip, idx) =>
+      idx === 2 && locale === "ko" ? { ...chip, value: "원본 이용권 점검" } : chip,
+    ),
+  };
   const [searchParams, setSearchParams] = useSearchParams();
   const [focusId, setFocusId] = useState<TraceFocusId>(() =>
     parseTraceFocusParam(searchParams.get("focus")),
@@ -123,6 +139,19 @@ export function TracePracticePage() {
         { id: "trace-recipes", label: t("다른 실습 보기", "Other practice"), icon: FlaskConical, to: "/learn/recipes" },
         { id: "trace-csv", label: t("따라 그리기 가이드 CSV", "Export trace guide CSV"), icon: Download, onSelect: handleExportTraceCsv },
       ]}
+    />
+    <AtelierPageVisualHero
+      {...traceHero}
+      testId="trace-practice-visual-hero"
+      actions={
+        <AtelierDockedMediaDeck
+          ko={locale !== "en"}
+          heroPreview={{ src: traceHero.imageSrc, alt: traceHero.imageAlt }}
+          reel={FLOW_ATELIER_SHOWCASE_REELS_10[8]}
+          visualCard={GEMINI_ULTRA_STUDIO_VIGNETTES_16[7]}
+          testIdPrefix="trace-media"
+        />
+      }
     />
     <PageExtra>
       <p className="text-sm leading-7 text-fg-2">

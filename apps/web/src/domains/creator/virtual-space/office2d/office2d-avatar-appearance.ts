@@ -18,7 +18,11 @@ export type Office2dAvatarAccessory =
   | StudioVirtualAvatarAccessory
   | "crown"
   | "cat-ears"
-  | "halo";
+  | "halo"
+  | "coffee-cup"
+  | "pen-wing"
+  | "deadline-fire"
+  | "angel-wings";
 
 export function mapOffice2dCustomizationAccessory(
   accessoryKey: string | null | undefined,
@@ -50,18 +54,19 @@ export function mapOffice2dCustomizationAccessory(
     case "cap":
       return "cap";
     case "beanie":
-    case "coffee-cup":
       return "beanie";
+    case "coffee-cup":
+      return "coffee-cup";
     case "star":
       return "star";
     case "sprout":
       return "leaf";
     case "pen-wing":
-      return "bow";
+      return "pen-wing";
     case "deadline-fire":
-      return "headband";
+      return "deadline-fire";
     case "angel-wings":
-      return "backpack";
+      return "angel-wings";
     default:
       return "none";
   }
@@ -99,13 +104,26 @@ function resolveOffice2dAvatarProfile(preferCustomization = false): StudioVirtua
   const base = readStudioVirtualAvatarProfile();
   const customization = readStudioVirtualCharacterCustomization();
   const mapped = mapOffice2dCustomizationAccessory(customization.accessoryKey);
-  if (!preferCustomization && base && (base.accessory !== "none" || Boolean(base.spriteSheet))) return base;
-  if (mapped === "none") return base;
+  const hasCustomNameplate = customization.nameplateKey !== "violet";
+  const nameplateAccent = hasCustomNameplate
+    ? NAMEPLATE_ACCENT_COLORS[customization.nameplateKey]
+    : undefined;
+
+  if (!preferCustomization && base && (base.accessory !== "none" || Boolean(base.spriteSheet))) {
+    return nameplateAccent ? { ...base, accent: nameplateAccent } : base;
+  }
+  if (mapped === "none" && !hasCustomNameplate) {
+    return base;
+  }
   const fallback = base ?? studioVirtualAvatarProfile("local");
+  const accessory: StudioVirtualAvatarAccessory =
+    mapped !== "none"
+      ? (mapped as StudioVirtualAvatarAccessory)
+      : (base?.accessory ?? "none");
   return {
     ...fallback,
-    accent: preferCustomization ? (NAMEPLATE_ACCENT_COLORS[customization.nameplateKey] ?? fallback.accent) : fallback.accent,
-    accessory: mapped as StudioVirtualAvatarAccessory,
+    accent: nameplateAccent ?? fallback.accent,
+    accessory,
     ...(base?.spriteSheet ? { spriteSheet: base.spriteSheet } : {}),
   };
 }
@@ -283,6 +301,95 @@ export function paintOffice2dAvatarAccessory(
     case "scarf":
       box(43, 82, 43, 13, 6);
       box(side ? 73 : 67, 91, 12, 30, 4);
+      break;
+    case "coffee-cup": {
+      const cupX = side ? 86 : 90;
+      const cupY = 112;
+      ctx.strokeStyle = "#302b39";
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(cupX + 16, cupY + 9, 5, -Math.PI / 2, Math.PI / 2);
+      ctx.stroke();
+      ctx.fillStyle = "#faf6ef";
+      box(cupX, cupY, 16, 18, 4);
+      ctx.fillStyle = "#6b442a";
+      ctx.fillRect(cupX + 2, cupY + 2, 12, 4);
+      ctx.strokeStyle = "rgba(255, 250, 240, 0.8)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cupX + 6, cupY - 3);
+      ctx.quadraticCurveTo(cupX + 4, cupY - 8, cupX + 7, cupY - 12);
+      ctx.moveTo(cupX + 11, cupY - 2);
+      ctx.quadraticCurveTo(cupX + 13, cupY - 7, cupX + 10, cupY - 11);
+      ctx.stroke();
+      break;
+    }
+    case "pen-wing": {
+      ctx.fillStyle = "#f8fafc";
+      ctx.beginPath();
+      ctx.moveTo(86, 24);
+      ctx.quadraticCurveTo(96, 10, 110, 14);
+      ctx.quadraticCurveTo(103, 27, 88, 28);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.moveTo(77, 16);
+      ctx.lineTo(89, 25);
+      ctx.lineTo(82, 33);
+      ctx.lineTo(74, 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      break;
+    }
+    case "deadline-fire":
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.moveTo(52, 18);
+      ctx.quadraticCurveTo(50, 3, 64, -4);
+      ctx.quadraticCurveTo(78, 3, 76, 18);
+      ctx.quadraticCurveTo(64, 23, 52, 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fde047";
+      ctx.beginPath();
+      ctx.moveTo(58, 16);
+      ctx.quadraticCurveTo(60, 7, 64, 4);
+      ctx.quadraticCurveTo(68, 7, 70, 16);
+      ctx.closePath();
+      ctx.fill();
+      break;
+    case "angel-wings":
+      ctx.fillStyle = "#f8fafc";
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 2.2;
+      if (side) {
+        ctx.beginPath();
+        ctx.moveTo(46, 94);
+        ctx.quadraticCurveTo(14, 78, 22, 118);
+        ctx.quadraticCurveTo(36, 126, 48, 108);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(42, 92);
+        ctx.quadraticCurveTo(12, 74, 18, 116);
+        ctx.quadraticCurveTo(32, 124, 44, 108);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(86, 92);
+        ctx.quadraticCurveTo(116, 74, 110, 116);
+        ctx.quadraticCurveTo(96, 124, 84, 108);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
       break;
   }
   ctx.restore();

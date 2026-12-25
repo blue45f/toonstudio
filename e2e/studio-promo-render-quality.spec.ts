@@ -1,8 +1,11 @@
 import { expect, test } from "@playwright/test";
 
+import { openPromoSteps } from "./helpers/studio-promo-steps";
+
 test("cached video text matches direct canvas rendering, survives seeking, and bounds memory", async ({ page }, testInfo) => {
   await page.route("**/api/studio-ai/status", (route) => route.fulfill({ json: { configured: false } }));
   await page.goto("/tools/browser-harnesses/promo-e2e.html");
+  await openPromoSteps(page, "plan");
   await expect(page.locator("#promo-work-title")).toBeEnabled();
   const result = await page.evaluate(async () => {
     const modelPath = "/src/domains/creator/promo/promo-model.ts";
@@ -57,6 +60,30 @@ test("cached video text matches direct canvas rendering, survives seeking, and b
         }
       }
     }
+    let staticEndingCases = 0;
+    const endingTarget = document.createElement("canvas");
+    const endingCtx = endingTarget.getContext("2d", { alpha: false, willReadFrequently: true })!;
+    for (const ratio of ["9:16", "16:9", "1:1"] as const) {
+      const size = model.promoSize(ratio, 360);
+      endingTarget.width = size.width; endingTarget.height = size.height;
+      for (const style of ["cinematic", "romance"] as const) {
+        const variant = { ...project, ratio, style };
+        const total = model.promoFrameCount(variant);
+        const start = Array.from({ length: total }, (_, frame) => frame).find((frame) => renderer.promoFrameIsStaticEnding(variant, frame));
+        if (start === undefined || start <= 0 || renderer.promoFrameIsStaticEnding(variant, start - 1)) throw new Error("Invalid static ending boundary");
+        renderer.drawPromoFrame(endingCtx, variant, images, start, size.width, size.height);
+        const initial = endingCtx.getImageData(0, 0, size.width, size.height).data;
+        for (const frame of [start + 1, total - 15, total - 1]) {
+          renderer.drawPromoFrame(endingCtx, variant, images, frame, size.width, size.height);
+          const actual = endingCtx.getImageData(0, 0, size.width, size.height).data;
+          let max = 0, sum = 0;
+          actual.forEach((value, index) => { const diff = Math.abs(value - initial[index]!); max = Math.max(max, diff); sum += diff; });
+          if (max !== 0) throw new Error(`Static ending contains animation: ${ratio}/${style}/${start}->${frame}, max=${max}, MAE=${sum / actual.length}`);
+          staticEndingCases++;
+        }
+      }
+    }
+    renderer.releasePromoTextCache(endingCtx);
     const rasterTarget = document.createElement("canvas");
     rasterTarget.width = 360; rasterTarget.height = 640;
     const rasterCached = wrap(rasterTarget.getContext("2d")!, true);
@@ -71,7 +98,7 @@ test("cached video text matches direct canvas rendering, survives seeking, and b
     renderer.releasePromoTextCache(cached);
     renderer.drawPromoFrame(cached, project, images, 90, target.width, target.height);
     const remeasuredAfterRelease = measurements - measurementsBeforeRelease;
-    return { firstMeasurements, repeatedMeasurements, maxMeanError, cases,
+    return { firstMeasurements, repeatedMeasurements, maxMeanError, cases, staticEndingCases,
       alive: alive.length, allocatedPixels, evicted: tiles.length - alive.length, released,
       remeasuredAfterRelease };
   });
@@ -79,6 +106,7 @@ test("cached video text matches direct canvas rendering, survives seeking, and b
   expect(result.firstMeasurements).toBeGreaterThan(0);
   expect(result.repeatedMeasurements).toBe(0);
   expect(result.cases).toBe(45);
+  expect(result.staticEndingCases).toBe(18);
   // Allow subpixel alpha roundoff, not missing/clipped text or changed typography.
   expect(result.maxMeanError).toBeLessThan(0.3);
   expect(result.alive).toBeLessThanOrEqual(16);

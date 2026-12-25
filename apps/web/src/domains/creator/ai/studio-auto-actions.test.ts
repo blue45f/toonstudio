@@ -1,3 +1,4 @@
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -287,6 +288,40 @@ describe("Auto Actions atomic immutable execution", () => {
     expect(p1[0]).toMatchObject({ locked: true });
     expect(p2[0]).toMatchObject({ locked: true });
     expect(p3[0]).toMatchObject({ hidden: true });
+  });
+
+  it("캔버스가 지원하는 혼합 모드를 그대로 적용하고, 모르는 모드는 거부한다", async () => {
+    const blend = (blendMode: string) => actionSet([{ id: "blend", type: "element.set-blend-mode", blendMode, filter: { elementTypes: ["image"] } }]);
+    for (const blendMode of STUDIO_BLEND_MODE_IDS.filter((mode) => mode !== "invert")) {
+      const result = await executeStudioAutoAction({
+        actionSet: importStudioAutoActionSetJson(exportStudioAutoActionSetJson(blend(blendMode))), pages: pagesFixture(), scope: { kind: "all" },
+      });
+      expect(result.pages[1]!.elements[1]).toMatchObject({ id: "i2", blendMode });
+    }
+    for (const blendMode of ["marker", "destination-out", "normal", ""]) {
+      expect(() => normalizeStudioAutoActionSet(blend(blendMode)), blendMode).toThrow(StudioAutoActionValidationError);
+      // 받는 모드의 id를 늘어놓지 않는다. 캔버스가 아직 그리지 못하는 모드까지 골라도 되는 것처럼 보인다.
+      expect(() => normalizeStudioAutoActionSet(blend(blendMode)), blendMode)
+        .toThrow(/^commands\.0\.blendMode: 지원하지 않는 혼합 모드예요\. 파일을 확인한 뒤 다시 열어 주세요\.$/u);
+    }
+  });
+
+  it("keeps a reserved invert action in the file without authoring unsupported canvas pixels", async () => {
+    const action = actionSet([
+      { id: "opacity", type: "element.set-opacity", opacity: 0.5 },
+      { id: "invert", type: "element.set-blend-mode", blendMode: "invert" },
+    ]);
+    const imported = importStudioAutoActionSetJson(exportStudioAutoActionSetJson(action));
+    expect(imported.commands[1]).toMatchObject({ blendMode: "invert" });
+    const pages = pagesFixture();
+    const before = JSON.stringify(pages);
+    await expect(executeStudioAutoAction({ actionSet: imported, pages, scope: { kind: "all" } })).rejects.toThrow(/반전/);
+    expect(JSON.stringify(pages)).toBe(before);
+    const disabled = { ...imported, commands: imported.commands.map((command) => command.id === "invert" ? { ...command, enabled: false } : command) };
+    const result = await executeStudioAutoAction({ actionSet: disabled, pages, scope: { kind: "all" } });
+    expect(result.status).toBe("succeeded");
+    expect(result.pages[0]!.elements[0]).toMatchObject({ opacity: 0.5 });
+    expect(result.pages[0]!.elements[0]).not.toMatchObject({ blendMode: "invert" });
   });
 
   it("페이지 배경과 색보정 preset을 적용하면서 page/grade unknown 필드를 보존한다", async () => {

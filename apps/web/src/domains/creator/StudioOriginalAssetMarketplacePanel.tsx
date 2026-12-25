@@ -82,8 +82,6 @@ const ACCESS_FILTERS: readonly {
 }[] = [
   { id: "all", label: "전체" },
   { id: "free", label: "무료" },
-  { id: "paid", label: "유료" },
-  { id: "subscription", label: "구독" },
 ];
 
 type LibraryView = "catalog" | "library" | "updates";
@@ -530,7 +528,7 @@ export function StudioOriginalAssetMarketplacePanel({
         }}
         className="group/market"
       >
-        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 py-2 [&::-webkit-details-marker]:hidden">
+        <summary className={cx("flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-lg px-3 py-2 [&::-webkit-details-marker]:hidden", CONTROL_FOCUS)}>
           <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-accent/25 bg-accent-soft text-accent">
             <PackageOpen size={17} aria-hidden />
           </span>
@@ -562,9 +560,6 @@ export function StudioOriginalAssetMarketplacePanel({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <h3 className="text-xs font-bold text-fg">로컬 원본 카탈로그</h3>
-              <span className="rounded-full border border-line bg-card px-2 py-0.5 text-xs font-semibold text-fg-3">
-                LOCAL PHASE 1
-              </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
               고를 수 있는 원본 SVG는 외부 마켓 상품을 복제하지 않은 ToonStudio 자체 소재예요. 결제나 클라우드 동기화 없이 이 기기에서 바로 배치해요.
@@ -690,7 +685,7 @@ export function StudioOriginalAssetMarketplacePanel({
             </select>
           </label>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            유료와 구독 필터는 공통 마켓 모델과 배지 규칙만 준비돼 있어요. 지금 번들에는 결제 상품이 없고 결제 기능도 꺼져 있어요.
+            지금 번들의 모든 원본 SVG는 결제 없이 무료(CC0)로 바로 사용할 수 있어요.
           </p>
         </div>
 
@@ -769,7 +764,7 @@ export function StudioOriginalAssetMarketplacePanel({
               open={selectedPackageId === pkg.id}
               className="group/package mb-2 rounded-lg border border-line bg-card last:mb-0"
             >
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2.5 py-2 [&::-webkit-details-marker]:hidden">
+              <summary className={cx("flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 py-2 [&::-webkit-details-marker]:hidden", CONTROL_FOCUS)}>
                 <span className="grid size-8 shrink-0 place-items-center rounded-md bg-raised text-accent">
                   <PackageOpen size={14} aria-hidden />
                 </span>
@@ -886,7 +881,7 @@ export function StudioOriginalAssetMarketplacePanel({
         )}
 
         <details className="group/rights mt-3 rounded-lg border border-warn/25 bg-warn/5">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-2.5 text-xs font-bold text-warn [&::-webkit-details-marker]:hidden">
+          <summary className={cx("flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2.5 text-xs font-bold text-warn [&::-webkit-details-marker]:hidden", CONTROL_FOCUS)}>
             <ShieldCheck size={14} aria-hidden />
             업로드·공유 권리 체크
             <ChevronDown size={13} className="ml-auto transition-transform group-open/rights:rotate-180" aria-hidden />

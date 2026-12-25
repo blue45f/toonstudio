@@ -16,6 +16,12 @@ import {
   type StudioWorldInteractionDefinition,
   type StudioWorldPortalDefinition,
 } from "../studio-virtual-space-world-manifest";
+import {
+  readStudioWebtoonWorkStatus,
+  STUDIO_WEBTOON_WORK_STATUS_EVENT,
+  STUDIO_WEBTOON_WORK_STATUS_STORAGE_KEY,
+  type StudioWebtoonWorkStatusId,
+} from "../studio-virtual-space-work-status";
 import type { Office2dActor } from "./office2d-actors";
 import type { Office2dFootstepFx } from "./office2d-footstep-fx";
 import type { Office2dNpcState } from "./office2d-npc";
@@ -30,6 +36,42 @@ import type {
 import type { Office2dStageExtensions } from "./office2d-stage-extensions";
 
 const LOCAL_STATE_INTERVAL_MS = 80;
+const PENDING_SEAT_REACH_PX = 22;
+const PENDING_PROP_KICK_REACH_PX = 82;
+const PENDING_NPC_REACH_PX = 70;
+const PENDING_NPC_MAX_RETRIES = 1;
+
+export type Office2dPendingAction = {
+  readonly kind: "interaction" | "npc" | "prop-kick";
+  readonly id: string;
+  readonly retries?: number;
+};
+
+/** 60Hz 루프의 동기 localStorage 조회를 없애기 위해 커스텀 이벤트·storage 리스너로 업무 상태를 캐시한다. */
+export function createOffice2dWorkStatusCache(): {
+  readonly get: () => StudioWebtoonWorkStatusId | null;
+  readonly dispose: () => void;
+} {
+  let current = readStudioWebtoonWorkStatus();
+  if (typeof window === "undefined") {
+    return { get: () => current, dispose: () => undefined };
+  }
+  const refresh = () => {
+    current = readStudioWebtoonWorkStatus();
+  };
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === STUDIO_WEBTOON_WORK_STATUS_STORAGE_KEY) refresh();
+  };
+  window.addEventListener(STUDIO_WEBTOON_WORK_STATUS_EVENT, refresh);
+  window.addEventListener("storage", onStorage);
+  return {
+    get: () => current,
+    dispose: () => {
+      window.removeEventListener(STUDIO_WEBTOON_WORK_STATUS_EVENT, refresh);
+      window.removeEventListener("storage", onStorage);
+    },
+  };
+}
 
 export interface Office2dSignalTrackerState {
   lastInteractionId: string | null | undefined;
@@ -51,10 +93,10 @@ export function dispatchOffice2dSpatialMenuAction(params: {
   readonly getDestination: () => StudioVirtualSpacePoint | null;
   readonly approach: (
     target: StudioVirtualSpacePoint,
-    pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null,
+    pending: Office2dPendingAction | null,
     sprintDash: boolean,
   ) => StudioVirtualSpaceWalkResult;
-  readonly kickNearbyProp: () => boolean;
+  readonly kickNearbyProp: (targetPropId?: string) => boolean;
 }): void {
   const {
     actionId,
@@ -73,7 +115,7 @@ export function dispatchOffice2dSpatialMenuAction(params: {
 
   const walkAndEmit = (
     pt: StudioVirtualSpacePoint,
-    pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null,
+    pending: Office2dPendingAction | null,
     sprintDash: boolean,
   ) => {
     const res = approach(pt, pending, sprintDash);
@@ -135,11 +177,17 @@ export function dispatchOffice2dSpatialMenuAction(params: {
       }
       break;
     }
-    case "prop-kick":
-      if (!kickNearbyProp()) {
-        walkAndEmit({ x: snapshot.target.x, y: snapshot.target.y }, null, false);
+    case "prop-kick": {
+      const targetPropId = snapshot.target.kind === "prop" ? snapshot.target.id : undefined;
+      if (!kickNearbyProp(targetPropId)) {
+        walkAndEmit(
+          { x: snapshot.target.x, y: snapshot.target.y },
+          targetPropId ? { kind: "prop-kick", id: targetPropId } : null,
+          false,
+        );
       }
       break;
+    }
     default:
       break;
   }
@@ -167,11 +215,17 @@ export function emitOffice2dRuntimeSignals(params: {
   readonly particles: Office2dParticles;
   readonly footstepFx: Office2dFootstepFx;
   readonly tracker: Office2dSignalTrackerState;
-  readonly pending: { readonly kind: "interaction" | "npc"; readonly id: string } | null;
+  readonly pending: Office2dPendingAction | null;
   readonly pathLength: number;
   readonly destination: StudioVirtualSpacePoint | null;
   readonly clearPendingAndPath: () => void;
+  readonly repathToNpc?: (
+    target: StudioVirtualSpacePoint,
+    pending: Office2dPendingAction,
+  ) => StudioVirtualSpaceWalkResult;
   readonly showEmote: (actor: Office2dActor, kind: string, nowMs: number) => void;
+  readonly getPropPosition?: (propId: string) => StudioVirtualSpacePoint | null;
+  readonly kickNearbyProp?: (targetPropId?: string) => boolean;
 }): void {
   const {
     directional,
@@ -199,7 +253,10 @@ export function emitOffice2dRuntimeSignals(params: {
     pathLength,
     destination,
     clearPendingAndPath,
+    repathToNpc,
     showEmote,
+    getPropPosition,
+    kickNearbyProp,
   } = params;
 
   const zone = zoneTracker.next(self);
@@ -268,19 +325,47 @@ export function emitOffice2dRuntimeSignals(params: {
       const seat = target ? scene.seats.find((candidate) => candidate.id === `${target.id}-seat`) : undefined;
       const reached = target
         ? seat
-          ? Math.hypot(seat.anchor.x - self.x, seat.anchor.y - self.y) <= 16 || pathLength === 0
+          ? Math.hypot(seat.anchor.x - self.x, seat.anchor.y - self.y) <= PENDING_SEAT_REACH_PX
           : Math.hypot(target.point.x - self.x, target.point.y - self.y) <= target.radius + 12
         : false;
       if (target && reached) {
         clearPendingAndPath();
         triggerStationEffects(target);
         callbacks.onInteract(target);
+      } else if (!target || pathLength === 0) {
+        clearPendingAndPath();
+      }
+    } else if (pending.kind === "prop-kick") {
+      const propPoint = getPropPosition?.(pending.id) ?? null;
+      const dist = propPoint ? Math.hypot(propPoint.x - self.x, propPoint.y - self.y) : Number.POSITIVE_INFINITY;
+      if (dist <= PENDING_PROP_KICK_REACH_PX) {
+        clearPendingAndPath();
+        kickNearbyProp?.(pending.id);
+      } else if (pathLength === 0) {
+        clearPendingAndPath();
       }
     } else {
-      const npc = limited.find((item) => item.id === pending.id);
-      if (npc?.interaction && npc.distance <= 70) {
+      const npcEntry = npcs.find(({ state }) => state.definition.id === pending.id);
+      if (!npcEntry) {
         clearPendingAndPath();
-        callbacks.onNpcInteract?.(npc.interaction, npc.npc);
+      } else {
+        const dist = Math.hypot(npcEntry.state.x - self.x, npcEntry.state.y - self.y);
+        const interaction = studioNpcInteraction(manifest, npcEntry.state.definition);
+        if (interaction && dist <= PENDING_NPC_REACH_PX) {
+          clearPendingAndPath();
+          callbacks.onNpcInteract?.(interaction, npcEntry.state.definition);
+        } else if (pathLength === 0) {
+          const retries = pending.retries ?? 0;
+          if (interaction && retries < PENDING_NPC_MAX_RETRIES && repathToNpc) {
+            const res = repathToNpc(
+              { x: npcEntry.state.x, y: npcEntry.state.y + 30 },
+              { kind: "npc", id: pending.id, retries: retries + 1 },
+            );
+            if (res !== "walking") clearPendingAndPath();
+          } else {
+            clearPendingAndPath();
+          }
+        }
       }
     }
   }

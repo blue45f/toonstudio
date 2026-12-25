@@ -12,7 +12,7 @@ export const COMMERCE_PAYMENT_METHODS = Object.freeze([
 
 export type CommercePaymentMethod = (typeof COMMERCE_PAYMENT_METHODS)[number];
 export type CommerceOperationMode = "free" | "paid";
-export type CommerceProvider = "toss" | "mock";
+export type CommerceProvider = "toss" | "mock" | "studio_credit";
 export type CommerceProviderMode = "test" | "live" | "mock";
 export type CommerceProductType = "market-resource";
 
@@ -82,7 +82,9 @@ export interface CommerceOrderPublicEntry {
   status: CommerceOrderStatus;
   method: string;
   receiptUrl: string;
+  createdAt?: string;
   approvedAt: string | null;
+  paidAt?: string | null;
   canceledAt: string | null;
 }
 

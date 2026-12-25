@@ -453,7 +453,7 @@ describe("StudioSupergapRuntimeHub 통합 실행 및 확장성", () => {
       loopbackConfig: { fetchImpl: unreachableFetch },
     });
     await expect(hub.executeSubsystemAction("non-existent-wave")).rejects.toThrow(
-      "등록되지 않은 초격차 런타임 서브시스템",
+      "등록되지 않은 핵심 런타임 서브시스템",
     );
   });
 

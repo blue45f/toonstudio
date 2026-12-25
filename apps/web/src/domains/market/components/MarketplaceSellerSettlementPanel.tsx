@@ -209,7 +209,7 @@ export function MarketplaceSellerSettlementPanel({
       <div className="mt-5">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-bold text-fg">{bt("월별 정산 내역", "Monthly settlements")}</h3>
-          <button type="button" onClick={() => void refresh()} disabled={loading} className={buttonClass({ variant: "outline", size: "sm" })}>
+          <button type="button" onClick={() => void refresh()} disabled={loading} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
             {bt("새로고침", "Refresh")}
           </button>
         </div>
@@ -256,7 +256,7 @@ export function MarketplaceSellerSettlementPanel({
                       type="button"
                       disabled={busyId === row.id}
                       onClick={() => void request(row.id)}
-                      className={buttonClass({ size: "sm" })}
+                      className={buttonClass({ size: "sm", className: "min-h-11" })}
                     >
                       {bt("정산 요청", "Request settlement")}
                     </button>
@@ -266,7 +266,7 @@ export function MarketplaceSellerSettlementPanel({
                       type="button"
                       disabled={busyId === row.id}
                       onClick={() => void cancelRequest(row.id)}
-                      className={buttonClass({ variant: "outline", size: "sm" })}
+                      className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
                     >
                       {bt("요청 취소", "Cancel request")}
                     </button>

@@ -624,7 +624,7 @@ describe("접근성 · 진행 안내", () => {
     const { container } = renderPanel();
     submit("골목 야경");
     await screen.findAllByText("공식 제공처에서 자료를 확인하고 있어요…");
-    const skeletons = container.querySelectorAll(".animate-pulse");
+    const skeletons = container.querySelectorAll(".animate-breathe-soft");
     expect(skeletons.length).toBeGreaterThan(0);
     for (const node of skeletons) expect(node.className).toContain("motion-reduce:animate-none");
   });

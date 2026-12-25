@@ -38,6 +38,24 @@ const STUDIO_TINY_EDITOR_LEAVES: readonly string[] = [
   "studio-low-latency-canvas.ts",
 ];
 
+// 실제 정적 진입점 소유 집합이 같은 셸 모듈만 묶는다. 서로 다른 lazy 화면을
+// 가져오지 않으면서 오프라인 팩과 온라인 셸의 요청 수도 함께 줄인다.
+const APP_NAVIGATION_SHELL_MODULES = [
+  "/apps/web/src/shared/components/scene/SceneAction.tsx",
+  "/apps/web/src/shared/components/icons/SpectrumNavIcon.tsx",
+  "/apps/web/src/domains/auth/components/auth-menu-trigger.tsx",
+  "/packages/contracts/src/avatar.ts",
+  "/apps/web/src/shared/components/spatial-campus/campus-context.ts",
+  "/apps/web/src/shared/components/page-intro/page-intro-utils.ts",
+  "/apps/web/src/shared/components/workspace/page-role-journey-shell-lite.ts",
+  "/apps/web/src/shared/components/site-header-mobile-tabs.ts",
+  "/apps/web/src/shared/components/site-series-path.ts",
+  "/apps/web/src/domains/creator/production-workflow/studio-production-scope.ts",
+  "/apps/web/src/shared/components/toonstudio-mark.tsx",
+  "/apps/web/src/shared/components/workspace/workspace-navigation-model.ts",
+  "/apps/web/src/shared/components/workspace/workspace-task-route.ts",
+] as const;
+
 export function createStudioManualChunks(predicates: {
   isInitialIconModule: StudioChunkPredicate;
   isStudioCoreIconModule: StudioChunkPredicate;
@@ -45,6 +63,27 @@ export function createStudioManualChunks(predicates: {
 }) {
   const { isInitialIconModule, isStudioCoreIconModule } = predicates;
   return (id: string): string | undefined => {
+    if (APP_NAVIGATION_SHELL_MODULES.some((path) => id.endsWith(path))) {
+      return "app-navigation-shell";
+    }
+    if (id.endsWith("/src/app/errors/LostArt.tsx") || id.endsWith("/src/shared/rest-status-i18n-core.ts")) {
+      // 정적 소유 집합이 같은 작은 오류 안내 장면·문구 코어만 한 요청으로 묶는다.
+      return "app-route-recovery";
+    }
+    if (
+      id.endsWith("/src/domains/creator/workspace/offscreen-raster-worker-client.ts")
+      || id.endsWith("/src/domains/creator/workspace/offscreen-raster-worker-protocol.ts")
+    ) {
+      // 동일한 정적 진입점의 무의존 프로토콜과 클라이언트 한 쌍이다.
+      return "studio-offscreen-raster-worker-client";
+    }
+    if (
+      id.endsWith("/src/domains/creator/live/live-transform-preview-eligibility.ts")
+      || id.endsWith("/src/domains/creator/workspace/single-object-drag-layer.ts")
+    ) {
+      // 동일 진입점이 사용하는 드래그 미리보기 판단과 무의존 레이어 복구 모델.
+      return "studio-live-transform-preview-model";
+    }
     if (id.endsWith("/src/domains/creator/assets/marketplace-cc0-catalog.generated.ts")) {
       // The curated Marketplace catalogue is a dependency-free ~300 KiB data leaf. Keep it
       // isolated so routes that never resolve built-in CC0 records do not share its payload.
@@ -191,6 +230,7 @@ export function createStudioManualChunks(predicates: {
       || id.endsWith("/src/domains/creator/ai/similar-style.ts")
       || id.endsWith("/src/domains/creator/studio-story-beats.ts")
       || id.endsWith("/src/domains/creator/studio-element-model.ts")
+      || id.endsWith("/src/domains/creator/brush/studio-brush-catalog-identity.ts")
       || id.endsWith("/src/domains/creator/render/studio-raster-image-presentation.ts")
       || id.endsWith("/src/domains/creator/contracts/studio-adjustment-engine-ids.ts")
       || id.endsWith("/src/domains/creator/live/live-adjustment-status.ts")
@@ -247,6 +287,12 @@ export function createStudioManualChunks(predicates: {
       // Already-synchronous dependency-free document metadata and discovery functions.
       // Keep these separate from renderer/Worker/stateful authority chunks.
       return "studio-document-metadata-contracts";
+    }
+    if (["studio-brush-input-color-dynamics", "studio-brush-scatter-count", "studio-brush-picture-codec"]
+      .some((name) => id.endsWith(`/src/domains/creator/brush/${name}.ts`))) {
+      // 독립적인 획 데이터 수치·디코딩 잎만 묶는다. 세 모듈은 이미 편집기/브러시 진입
+      // 폐포에 포함되고 소유 진입점이 거의 같다. 카탈로그·렌더러·Worker는 합치지 않는다.
+      return "studio-brush-stroke-data-contracts";
     }
     if (
       id.endsWith("/src/domains/creator/brush/material-pressure-model.ts")

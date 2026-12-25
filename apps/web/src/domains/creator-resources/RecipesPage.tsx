@@ -9,6 +9,13 @@ import { downloadText, useCreatorWorkspace } from "./workspace";
 
 import type { Recipe } from "./recipes";
 
+import {
+  NOTEBOOKLM_ATLAS_COMICS_4,
+  NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { Container } from "@/shared/components/container";
 import { CampusObjectSource } from "@/shared/components/spatial-campus/CampusObjectSource";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -17,6 +24,7 @@ import { SceneHead } from "@/shared/components/scene/SceneHead";
 import type { SceneId } from "@/shared/components/scene/scene-media";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { copyText } from "@/shared/lib/copy-text";
+import { useI18n } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { toast } from "@/shared/lib/toast-store";
 
@@ -175,6 +183,8 @@ function RecipeIndex({ current, onSelect }: { current: Recipe; onSelect: (id: st
 
 export function RecipesPage() {
   const bt = useBilingual("RecipesPage");
+  const ko = useI18n((state) => state.lang.toLowerCase().startsWith("ko"));
+  const recipesHero = resolveAtelierUltraHeroLocale("atelier-craft-recipes", ko ? "ko" : "en");
   const [params, setParams] = useSearchParams();
   const store = useCreatorWorkspace();
   const checks = store.workspace.checks;
@@ -226,6 +236,19 @@ export function RecipesPage() {
             {" · "}{RECIPE_MICRO_GOALS[recipe.id] ?? recipe.intro}
           </p>
         </PageExtra>
+        <AtelierPageVisualHero
+          {...recipesHero}
+          testId="recipes-visual-hero"
+          actions={
+            <AtelierDockedMediaDeck
+              ko={ko}
+              heroPreview={{ src: recipesHero.imageSrc, alt: recipesHero.imageAlt }}
+              overviewVideo={NOTEBOOKLM_ATLAS_VIDEO_OVERVIEWS_4[3]}
+              visualCard={NOTEBOOKLM_ATLAS_COMICS_4[3]}
+              testIdPrefix="recipes-media"
+            />
+          }
+        />
         <RecipeIndex current={recipe} onSelect={selectLesson} />
         <RecipeLesson key={recipe.id} recipe={recipe} amount={amount} checkedSet={checkedSet} store={store} onAmountChange={updateAmount} />
       </div>

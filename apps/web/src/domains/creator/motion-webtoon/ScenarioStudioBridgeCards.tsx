@@ -1,4 +1,4 @@
-import { Sparkles, Upload } from "lucide-react";
+import { Upload, Wand2 } from "lucide-react";
 import type { JSX } from "react";
 
 import { balloonSafeZoneShortBadgeKo } from "../ai/studio-comfy-balloon-safezone-mask";
@@ -38,7 +38,7 @@ export function ScenarioStudioBridgeCards(
           onClick={props.onApplyHybridBundle}
           className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <Sparkles size={14} aria-hidden="true" />
+          <Wand2 size={14} aria-hidden="true" />
           선화+얼굴 복합(Hybrid) 전환 · 2장 동시 서버 반영
         </button>
       ) : null}

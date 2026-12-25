@@ -22,7 +22,14 @@ const mocks = vi.hoisted(() => ({
   refund: vi.fn(),
   outcome: vi.fn(),
   verify: vi.fn(),
+  getMembershipOverview: vi.fn(),
+  payWithCredits: vi.fn(),
   owned: new Set<string>(),
+}));
+
+vi.mock("@/platform/membership-wallet-client", () => ({
+  getMembershipOverview: mocks.getMembershipOverview,
+  payMarketplaceWithCredits: mocks.payWithCredits,
 }));
 
 vi.mock("@/domains/auth/public/session/auth-session-state", () => ({
@@ -46,11 +53,21 @@ vi.mock("@/domains/account/public/asset-points", () => ({
   useAssetPointsStore: { getState: () => ({ spendForResourceWithRefund: mocks.spend }) },
 }));
 vi.mock("./MarketPointPurchaseOption", () => ({
-  MarketPointPurchaseOption: ({ agreed, submitting, onPurchase, onVerifyAcquisition }: {
-    agreed: boolean; submitting: boolean; onPurchase: () => void; onVerifyAcquisition: () => void;
-  }) => mocks.owned.has(record.id)
+  MarketPointPurchaseOption: ({
+    agreed,
+    submitting,
+    serverCreditCharged,
+    onPurchase,
+    onVerifyAcquisition,
+  }: {
+    agreed: boolean;
+    submitting: boolean;
+    serverCreditCharged?: boolean;
+    onPurchase: () => void;
+    onVerifyAcquisition: () => void;
+  }) => serverCreditCharged
     ? <button type="button" disabled={submitting} onClick={onVerifyAcquisition}>내 소재 보관 확인</button>
-    : <button type="button" disabled={!agreed || submitting} onClick={onPurchase}>포인트 구매</button>,
+    : <button type="button" disabled={!agreed || submitting} onClick={onPurchase}>크레딧 구매</button>,
 }));
 vi.mock("../hooks/use-market-library", () => ({
   useMarketLibrary: () => ({ acquireResource: mocks.acquire, acquireResourceWithOutcome: mocks.outcome, verifyResourceAcquisition: mocks.verify }),
@@ -117,7 +134,7 @@ function setup() {
 async function submit(points = false) {
   await screen.findByText("현재 가격 확인됨");
   fireEvent.click(screen.getByRole("checkbox"));
-  const button = screen.getByRole("button", { name: points ? "포인트 구매" : /^(내 소재에 추가|결제하고 내 소재에 추가)$/ });
+  const button = screen.getByRole("button", { name: points ? "크레딧 구매" : /^(내 소재에 추가|결제하고 내 소재에 추가)$/ });
   await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(button);
   await waitFor(() => expect(mocks.getQuote).toHaveBeenCalledTimes(2));
@@ -136,6 +153,19 @@ beforeEach(() => {
   mocks.acquire.mockResolvedValue(true);
   mocks.refund.mockReturnValue(true);
   mocks.spend.mockReturnValue({ ok: true, eventId: "spend-a", refund: mocks.refund });
+  mocks.getMembershipOverview.mockResolvedValue({});
+  mocks.payWithCredits.mockResolvedValue({
+    buyerPaymentId: "pay-scope-1",
+    buyerId: "account-a",
+    sellerId: "publisher",
+    releaseId: record.id,
+    priceCredits: 1,
+    sellerCredits: 1,
+    platformFeeCredits: 0,
+    entitled: true,
+    productId: record.id,
+    krwAmount: 30,
+  });
   mocks.resolve.mockImplementation(async (current: CreatorMarketplaceResourceRecord) => ({
     record: current, requestedReleaseId: current.id, targetReleaseId: current.id,
     redirectedToCurrentHead: false, target: { logicalPackId: "community:pack-a" },
@@ -208,101 +238,101 @@ describe("마켓 획득 요청의 계정과 화면 수명", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("가격을 기다리는 중 계정이 바뀌면 포인트를 차감하지 않는다", async () => {
+  it("가격을 기다리는 중 계정이 바뀌면 서버 크레딧을 결제하지 않는다", async () => {
     const pending = deferred<MarketplaceCommerceQuote>();
     mocks.getQuote.mockResolvedValueOnce(quote(true)).mockReturnValueOnce(pending.promise);
     setup(); await submit(true);
     mocks.owner = "account-b"; mocks.walletOwner = "account-b"; mocks.revision += 1;
     await act(async () => { pending.resolve(quote(true)); await pending.promise; });
+    expect(mocks.payWithCredits).not.toHaveBeenCalled();
     expect(mocks.spend).not.toHaveBeenCalled();
     expect(mocks.acquire).not.toHaveBeenCalled();
   });
 
-  it("로그인 계정과 지갑 계정이 다르면 차감을 시작하지 않는다", async () => {
+  it("로그인 계정과 지갑 계정이 다르면 크레딧 결제를 시작하지 않는다", async () => {
     mocks.getQuote.mockResolvedValue(quote(true));
     setup(); await screen.findByText("현재 가격 확인됨");
     fireEvent.click(screen.getByRole("checkbox"));
     mocks.walletOwner = "account-b";
-    fireEvent.click(screen.getByRole("button", { name: "포인트 구매" }));
+    fireEvent.click(screen.getByRole("button", { name: "크레딧 구매" }));
     expect(mocks.resolve).not.toHaveBeenCalled();
+    expect(mocks.payWithCredits).not.toHaveBeenCalled();
     expect(mocks.spend).not.toHaveBeenCalled();
   });
 
-  it("계정 교체 뒤 보관 실패는 발행한 차감 영수증으로만 복원하고 새 화면을 보존한다", async () => {
+  it("계정 교체 뒤 이전 계정의 보관 실패가 새 계정의 화면을 오염시키지 않으며 로컬 포인트를 이중 차감하지 않는다", async () => {
     const acquired = deferred<boolean>();
     mocks.getQuote.mockResolvedValue(quote(true));
     mocks.acquire.mockReturnValueOnce(acquired.promise);
     const view = setup(); await submit(true);
-    await waitFor(() => expect(mocks.spend).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.payWithCredits).toHaveBeenCalledTimes(1));
+    expect(mocks.spend).not.toHaveBeenCalled();
     mocks.owner = "account-b"; mocks.walletOwner = "account-b"; mocks.revision += 1;
     view.rerender(<MarketAcquisitionModal {...view.props} />);
     await act(async () => { acquired.resolve(false); await acquired.promise; });
-    expect(mocks.refund).toHaveBeenCalledTimes(1);
-    expect(mocks.refund).toHaveBeenCalledWith();
+    expect(mocks.spend).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(view.onAcquiredSuccess).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
   });
 
-  it("닫힌 모달의 성공한 보관은 환불하거나 새 화면으로 이동하지 않는다", async () => {
+  it("닫힌 모달의 성공한 보관은 새 화면으로 이동하지 않고 로컬 포인트를 건드리지 않는다", async () => {
     const acquired = deferred<boolean>();
     mocks.getQuote.mockResolvedValue(quote(true));
     mocks.acquire.mockReturnValueOnce(acquired.promise);
     const view = setup(); await submit(true);
-    await waitFor(() => expect(mocks.spend).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.payWithCredits).toHaveBeenCalledTimes(1));
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     await act(async () => { acquired.resolve(true); await acquired.promise; });
-    expect(mocks.refund).not.toHaveBeenCalled();
+    expect(mocks.spend).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
     expect(view.onAcquiredSuccess).not.toHaveBeenCalled();
   });
 
-  it("포인트 복원 확인에 실패하면 환불됐다고 안내하지 않는다", async () => {
+  it("서버 크레딧 결제 후 보관이 거절되면 환불됐다고 안내하지 않고 동기화 확인을 안내한다", async () => {
     mocks.getQuote.mockResolvedValue(quote(true));
-    mocks.acquire.mockResolvedValue(false); mocks.refund.mockReturnValue(false);
+    mocks.acquire.mockResolvedValue(false);
     setup(); await submit(true);
-    await screen.findByText(/소재 보관과 포인트 복원을 확인하지 못했어요/);
+    await screen.findByText(/크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요/);
     expect(screen.queryByText(/차감한 포인트를 되돌렸어요/)).toBeNull();
+    expect(mocks.spend).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it("접수 결과 미확인은 환불하지 않고 재차감·재접수 없이 보관 조회로 복구한다", async () => {
+  it("접수 결과 미확인은 재결제·재접수 없이 보관 조회로 복구한다", async () => {
     mocks.getQuote.mockResolvedValue(quote(true));
     mocks.outcome.mockResolvedValue({ state: "unknown" });
     const view = setup();
     await submit(true);
-    await screen.findByText(/소재 보관 결과를 아직 확인하지 못했어요/);
-    expect(mocks.refund).not.toHaveBeenCalled();
-    mocks.owned.add(record.id);
-    view.rerender(<MarketAcquisitionModal {...view.props} />);
+    await screen.findByText(/크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요/);
     expect((screen.getByRole("button", { name: "결제하고 내 소재에 추가" }) as HTMLButtonElement).disabled).toBe(true);
     mocks.verify.mockResolvedValue({ state: "confirmed", current: true });
     fireEvent.click(screen.getByRole("button", { name: "내 소재 보관 확인" }));
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith(view.props.studioHandoff.href));
-    expect(mocks.spend).toHaveBeenCalledTimes(1);
+    expect(mocks.payWithCredits).toHaveBeenCalledTimes(1);
+    expect(mocks.spend).not.toHaveBeenCalled();
     expect(mocks.outcome).toHaveBeenCalledTimes(1);
     expect(mocks.verify).toHaveBeenCalledWith(record);
-    expect(mocks.refund).not.toHaveBeenCalled();
   });
 
-  it("접수 호출 자체가 예외를 던져도 실패로 단정하여 포인트를 환불하지 않는다", async () => {
+  it("접수 호출 자체가 예외를 던져도 동기화 확인 안내를 유지한다", async () => {
     mocks.getQuote.mockResolvedValue(quote(true));
     mocks.outcome.mockRejectedValue(new Error("network disconnected"));
     setup();
     await submit(true);
-    await screen.findByText(/소재 보관 결과를 아직 확인하지 못했어요/);
-    expect(mocks.refund).not.toHaveBeenCalled();
+    await screen.findByText(/크레딧 결제는 완료됐지만 내 소재 보관 확정이 아직 끝나지 않았어요/);
+    expect(mocks.spend).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 
-  it("서버 성공이지만 폐기된 요청은 환불하거나 현재 화면을 이동시키지 않는다", async () => {
+  it("서버 성공이지만 폐기된 요청은 현재 화면을 이동시키지 않는다", async () => {
     mocks.getQuote.mockResolvedValue(quote(true));
     mocks.outcome.mockResolvedValue({ state: "confirmed", current: false });
     setup();
     await submit(true);
     await waitFor(() => expect(mocks.outcome).toHaveBeenCalledTimes(1));
-    expect(mocks.refund).not.toHaveBeenCalled();
+    expect(mocks.spend).not.toHaveBeenCalled();
     expect(mocks.navigate).not.toHaveBeenCalled();
   });
 

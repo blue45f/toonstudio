@@ -239,7 +239,7 @@ test("buildScopedTsconfig는 임시 디렉터리에서 실행해도 원본 프�
 test("API↔웹 통합 변경 범위는 Nest 데코레이터 규약을 보존하되 웹 단독 설정은 바꾸지 않는다", (t) => {
   const projectDir = mkdtempSync(join(tmpdir(), "toonstudio-api-web-scope-"));
   const scratchDir = mkdtempSync(join(tmpdir(), "toonstudio-api-web-scratch-"));
-  t.after(() => {
+  (t.onTestFinished ?? t.after.bind(t))(() => {
     rmSync(projectDir, { recursive: true, force: true });
     rmSync(scratchDir, { recursive: true, force: true });
   });

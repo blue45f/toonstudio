@@ -41,8 +41,6 @@ import {
   Shapes,
   Shirt,
   Smile,
-  Sparkle,
-  Sparkles,
   Spline,
   Star,
   Triangle,
@@ -50,7 +48,6 @@ import {
   UserRound,
   VenetianMask,
   Wand,
-  WandSparkles,
 } from "lucide-react";
 
 import { STUDIO_3D_TOOL_ICONS } from "../../scene-3d/viewport-ui/studio-3d-tool-icon-registry";
@@ -363,8 +360,8 @@ export const CHARACTER_SHAPER_ICON_REGISTRY: Readonly<Record<string, LucideIcon>
   shapes: Shapes,
   shirt: Shirt,
   smile: Smile,
-  sparkle: Sparkle,
-  sparkles: Sparkles,
+  sparkle: Star,
+  sparkles: Star,
   spline: Spline,
   star: Star,
   triangle: Triangle,
@@ -372,7 +369,7 @@ export const CHARACTER_SHAPER_ICON_REGISTRY: Readonly<Record<string, LucideIcon>
   userround: UserRound,
   venetianmask: VenetianMask,
   wand: Wand,
-  wandsparkles: WandSparkles,
+  wandsparkles: Wand,
   studio3dfaceshape: STUDIO_3D_TOOL_ICONS["face-shape"],
   studio3deyes: STUDIO_3D_TOOL_ICONS.eyes,
   studio3dirises: STUDIO_3D_TOOL_ICONS.irises,

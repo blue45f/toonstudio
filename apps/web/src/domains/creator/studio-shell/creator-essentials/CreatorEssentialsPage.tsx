@@ -36,7 +36,9 @@ function parseDimensionFilter(raw: string | null): EssentialsDimensionFilter {
 }
 
 const ModelPreview = lazy(() => import("./CreatorEssentialModelPreview"));
-const BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50";
+const PRIMARY_BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-accent bg-accent px-3.5 text-xs font-semibold text-on-accent transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50 [word-break:keep-all]";
+const BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50 [word-break:keep-all]";
+const GHOST_BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-transparent bg-transparent px-2.5 text-xs font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-wait disabled:opacity-50 [word-break:keep-all]";
 
 export default function CreatorEssentialsPage() {
   useBilingualI18nRevision();
@@ -116,26 +118,38 @@ export default function CreatorEssentialsPage() {
       if (!controller.signal.aborted) setBusyId(null);
     }
   }
-  return <Container size="wide" className="py-7 sm:py-10" data-testid="creator-essentials">
-    <header className="rounded-3xl border border-line bg-panel p-5 sm:p-8">
-      <p className="text-xs font-bold tracking-wide text-accent">CREATOR ESSENTIALS · CC0</p>
-      <h1 className="mt-3 text-3xl font-bold tracking-tight text-fg sm:text-4xl">{bi("바로 꺼내 쓰는 무료 제작 소재", "Free construction assets, ready to use")}</h1>
-      <p className="mt-3 max-w-3xl text-sm leading-7 text-fg-2">{formatI18nTemplate(String(bi("{value0}개의 원본 SVG·GLB. 말풍선과 효과, 2D 포즈 시트, 3D 데생 인형·소품을 저장해 내 편집기에서 활용하세요. 회원가입이나 유료 생성 API가 필요하지 않아요.", "{value0} original SVG and GLB assets: balloons, effects, 2D pose sheets, 3D mannequins and props. Download for your editor, without an account or paid generation API.")), { value0: CREATOR_ESSENTIALS.length })}</p>
-      <p className="mt-2 text-xs leading-6 text-fg-3">{bi("인형은 이름이 붙은 부품으로 구성한 데생 참고 모델이에요. 자동 2D→3D 복원, 스킨·본 리깅 또는 애니메이션이 포함되지 않아요. 다운로드만으로 현재 원고가 변경되지는 않아요.", "Mannequins are named-part drawing references, not automated 2D-to-3D reconstruction, skinned rigs or animations. Downloads never replace your current document.")}</p>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <a href="/creator-essentials/LICENSE.txt" download className={BUTTON}>{bi("소재 이용 조건 저장", "Download asset license")}</a>
-        <button
-          type="button"
-          data-testid="essentials-copy-link"
-          onClick={() => void copyFilteredUrl()}
-          className={BUTTON}
-        >
-          {linkCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
-          {linkCopied ? bi("링크 복사됨", "Link copied") : bi("현재 목록 주소 복사", "Copy filtered link")}
-        </button>
+  return <Container size="wide" className="py-5 sm:py-7 [word-break:keep-all]" data-testid="creator-essentials">
+    <header className="rounded-3xl border border-line bg-panel p-4 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold text-accent">{bi("무료 제작 소재 · 상업 이용 가능(CC0)", "Free creator assets · Commercial use OK (CC0)")}</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-fg sm:text-3xl">{bi("바로 꺼내 쓰는 무료 제작 소재", "Free construction assets, ready to use")}</h1>
+          <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">{formatI18nTemplate(String(bi("{value0}개의 원본 SVG·GLB. 말풍선과 효과, 2D 포즈 시트, 3D 데생 인형·소품을 저장해 내 편집기에서 활용하세요. 회원가입이나 유료 생성 API가 필요하지 않아요.", "{value0} original SVG and GLB assets: balloons, effects, 2D pose sheets, 3D mannequins and props. Download for your editor, without an account or paid generation API.")), { value0: CREATOR_ESSENTIALS.length })}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <a href="/creator-essentials/LICENSE.txt" download className={BUTTON}>{bi("소재 이용 조건 저장", "Download asset license")}</a>
+          <button
+            type="button"
+            data-testid="essentials-copy-link"
+            onClick={() => void copyFilteredUrl()}
+            className={BUTTON}
+          >
+            {linkCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
+            {linkCopied ? bi("링크 복사됨", "Link copied") : bi("현재 목록 주소 복사", "Copy filtered link")}
+          </button>
+        </div>
       </div>
+      <details className="mt-3 border-t border-line/70 pt-2">
+        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-xs font-semibold text-fg-2 transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span>{bi("불러오기 · 3D 인형 안내", "Import & 3D mannequin guide")}</span>
+        </summary>
+        <div className="space-y-1.5 pb-1 text-xs leading-6 text-fg-3">
+          <p>{bi("인형은 이름이 붙은 부품으로 구성한 데생 참고 모델이에요. 자동 2D→3D 복원, 스킨·본 리깅 또는 애니메이션이 포함되지 않아요. 다운로드만으로 현재 원고가 변경되지는 않아요.", "Mannequins are named-part drawing references, not automated 2D-to-3D reconstruction, skinned rigs or animations. Downloads never replace your current document.")}</p>
+          <p>{bi("2D: SVG 원본 또는 PNG를 저장한 뒤 캔버스의 이미지 가져오기를 사용하세요. 3D: GLB를 저장한 뒤 3D 배경 편집기에서 모델을 가져오세요. 길이 단위는 m이고, 위쪽은 Y예요.", "2D: download SVG or PNG and use image import in the canvas. 3D: download GLB and import it in the 3D background editor. Units: meters; Y up.")}</p>
+        </div>
+      </details>
     </header>
-    <section className="mt-6 space-y-3" aria-label={bi("소재 찾기", "Find assets")}>
+    <section className="mt-5 space-y-3" aria-label={bi("소재 찾기", "Find assets")}>
       <div className="flex flex-col gap-3 sm:flex-row">
         <label className="min-w-0 flex-1 text-sm text-fg-2">{bi("소재 검색", "Search assets")}
           <QueryInput type="search" maxLength={160} value={query} onChange={(event) => change("q", event.target.value)} placeholder={bi("말풍선, 걷기, 책상…", "Balloon, walking, desk…")} className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-3 text-sm text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
@@ -151,8 +165,8 @@ export default function CreatorEssentialsPage() {
         <div role="group" aria-label={bi("규격 구분", "Format dimension")} className="flex flex-wrap gap-1.5">
           {([
             ["all", bi("전체 규격", "All formats")],
-            ["2d", bi("2D 벡터·시트 (SVG/PNG)", "2D Vector & Sheets")],
-            ["3d", bi("3D 인형·소품 (GLB)", "3D Mannequins & Props")],
+            ["2d", bi("2D 그림·포즈", "2D Art & Poses")],
+            ["3d", bi("3D 인형·소품", "3D Mannequins & Props")],
           ] as const).map(([key, label]) => (
             <button
               key={key}
@@ -160,7 +174,7 @@ export default function CreatorEssentialsPage() {
               data-testid={`essentials-dim-${key}`}
               aria-pressed={dim === key}
               onClick={() => change("dim", key)}
-              className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors ${
+              className={`min-h-11 rounded-full border px-3 text-xs font-semibold transition-colors [word-break:keep-all] ${
                 dim === key
                   ? "border-accent bg-accent text-on-accent"
                   : "border-line bg-card text-fg-2 hover:border-accent/45"
@@ -175,7 +189,6 @@ export default function CreatorEssentialsPage() {
           {query || kind !== "all" || dim !== "all" ? <button type="button" onClick={clear} className={BUTTON}>{bi("검색·필터 초기화", "Clear search and filters")}</button> : null}
         </div>
       </div>
-      <p className="text-xs leading-6 text-fg-3">{bi("2D: SVG 원본 또는 PNG를 저장한 뒤 캔버스의 이미지 가져오기를 사용하세요. 3D: GLB를 저장한 뒤 3D 배경 편집기에서 모델을 가져오세요. 길이 단위는 m이고, 위쪽은 Y예요.", "2D: download SVG or PNG and use image import in the canvas. 3D: download GLB and import it in the 3D background editor. Units: meters; Y up.")}</p>
       {notice ? <p role="status" className="rounded-xl border border-line p-3 text-sm text-fg-2">{notice}</p> : null}
       {error ? <p role="alert" className="rounded-xl border border-line p-3 text-sm text-bad">{error}</p> : null}
     </section>
@@ -189,14 +202,14 @@ export default function CreatorEssentialsPage() {
         <h2 className="mt-1 text-base font-bold text-fg">{bi((asset.label).ko, (asset.label).en)}</h2>
         <p className="mt-1 text-xs text-fg-3">{essentialsFormat(asset)} · {essentialsByteLabel(asset.bytes)} · CC0</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" disabled={busyId !== null} className={BUTTON} onClick={() => void download(asset)} aria-label={`${bi((asset.label).ko, (asset.label).en)} ${essentialsFormat(asset)} ${bi("저장", "download")}`}>{busyId === asset.id ? (bi("처리 중…", "Working…")) : `${essentialsFormat(asset)} ${bi("저장", "download")}`}</button>
+          <button type="button" disabled={busyId !== null} className={PRIMARY_BUTTON} onClick={() => void download(asset)} aria-label={`${bi((asset.label).ko, (asset.label).en)} ${essentialsFormat(asset)} ${bi("저장", "download")}`}>{busyId === asset.id ? (bi("처리 중…", "Working…")) : `${essentialsFormat(asset)} ${bi("저장", "download")}`}</button>
           {!asset.kind.endsWith("3d") ? <button type="button" disabled={busyId !== null} className={BUTTON} onClick={() => void download(asset, true)} aria-label={`${bi((asset.label).ko, (asset.label).en)} PNG ${bi("저장", "download")}`}>PNG {bi("저장", "download")}</button> : <button type="button" className={BUTTON} aria-expanded={previewId === asset.id} onClick={() => setPreviewId(previewId === asset.id ? null : asset.id)}>{previewId === asset.id ? (bi("미리보기 닫기", "Close preview")) : (bi("3D 미리보기", "3D preview"))}</button>}
           <Link href={essentialsEditorHref(asset)} className={BUTTON}>{bi("가져올 편집기 열기", "Open import editor")}</Link>
           <button
             type="button"
             data-testid={`essentials-copy-credit-${asset.id}`}
             onClick={() => void copyCreditSnippet(asset)}
-            className={BUTTON}
+            className={GHOST_BUTTON}
           >
             {copiedCreditId === asset.id ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
             {copiedCreditId === asset.id ? bi("표기 복사됨", "Credit copied") : bi("CC0 표기 복사", "Copy CC0 note")}

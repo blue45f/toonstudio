@@ -7,7 +7,10 @@
 import type { StudioBuildPlacedFixture } from "../studio-virtual-space-build-mode-vitality";
 import type { StudioVirtualDecorationState } from "../studio-virtual-space-customization";
 import { studioVirtualAvatarProfile, type StudioVirtualAvatarProfile, type StudioVirtualSpacePoint } from "../studio-virtual-space-model";
-import type { StudioVirtualDayPhasePreference } from "../studio-virtual-space-environment-preference";
+import type {
+  StudioVirtualDayPhasePreference,
+  StudioVirtualWeather,
+} from "../studio-virtual-space-environment-preference";
 import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
 import type { StudioTileEffectDefinition } from "../studio-virtual-space-tile-effects";
 import { isStudioCrewKey } from "../studio-virtual-space-crew-characters";
@@ -24,7 +27,7 @@ import {
   paintOffice2dActorMoodBadge,
   type Office2dActor,
 } from "./office2d-actors";
-import { OFFICE2D_ACTOR_HEIGHT, OFFICE2D_FOOT_RATIO, office2dActorFoot, office2dActorRestTransform } from "./office2d-actor-geometry";
+import { OFFICE2D_ACTOR_HEIGHT, OFFICE2D_FOOT_RATIO, office2dActorRestTransform } from "./office2d-actor-geometry";
 import { paintOffice2dAvatarAccessory, type Office2dAvatarAccessory } from "./office2d-avatar-appearance";
 import { office2dAtlasDrawFrame, office2dAtlasImageMatches } from "./office2d-atlas-frames";
 import { Office2dActorSmoothingCache, resolveOffice2dEmoteTransform } from "./office2d-emote-motion";
@@ -76,6 +79,7 @@ import {
   office2dThemeFloorAccentColor,
   office2dThemeFloorColor,
   office2dThemeLowWallPalette,
+  office2dThemeRoomAccent,
   office2dThemeWallTone,
 } from "./office2d-theme-tint";
 import {
@@ -146,6 +150,7 @@ export interface Office2dRenderFrame {
   readonly atmosphere?: string | undefined;
   readonly spaceTheme?: StudioSpaceThemeKey | null | undefined;
   readonly dayPhase?: StudioVirtualDayPhasePreference | null | undefined;
+  readonly weather?: StudioVirtualWeather | undefined;
   readonly tileEffects?: readonly StudioTileEffectDefinition[] | undefined;
   readonly placedFixtures?: readonly StudioBuildPlacedFixture[] | undefined;
   readonly decorations?: StudioVirtualDecorationState | undefined;
@@ -221,32 +226,33 @@ export class Office2dRenderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = 1;
     ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = office2dOutsideColor(frame.spaceTheme);
+    ctx.fillStyle = office2dOutsideColor(frame.spaceTheme, frame.daylight);
     ctx.fillRect(0, 0, viewport.width * pixelRatio, viewport.height * pixelRatio);
     const scale = camera.zoom * pixelRatio;
     ctx.setTransform(scale, 0, 0, scale, (viewport.width / 2 - camera.x * camera.zoom) * pixelRatio, (viewport.height / 2 - camera.y * camera.zoom) * pixelRatio);
     ctx.imageSmoothingEnabled = true;
     const visible = camera.visibleRect(96);
     const selfActor = frame.actors.find((actor) => actor.id === frame.selfId) ?? null;
+    const selfAvatarProfile = selfActor ? (this.host.selfAvatarProfile?.() ?? null) : null;
     const schematic = this.scene.kind === "toon-hq" && (frame.schematicMode ?? frame.extensions?.schematicMode);
     const routeOpts = { sprinting: frame.pathSprintActive === true, language: frame.language };
     this.actorSmoothing.beginFrame(frame.time, frame.now, frame.reducedMotion);
     const overlay = planOffice2dOverlay(ctx, frame);
     this.drawFloor(ctx, visible, scale, viewport, pixelRatio, camera, frame.language, frame.spaceTheme);
-    paintOffice2dRoomAmbientEffects(ctx, this.scene, visible, frame.time, frame.reducedMotion, (url) => this.host.image(url), frame.spaceTheme);
+    this.drawPlacedFloorRugs(ctx, frame, visible);
+    paintOffice2dRoomAmbientEffects(ctx, this.scene, visible, frame.time, frame.reducedMotion, (url) => this.host.image(url), frame.spaceTheme, frame.daylight);
     frame.extensions?.drawFloorTileEffects(ctx, frame.tileEffects, visible, frame.time, frame.reducedMotion);
     paintOffice2dPortals(ctx, this.scene, frame.time, frame.reducedMotion);
     if (!schematic && frame.destination && selfActor) {
       paintOffice2dRouteGuide(ctx, selfActor, frame.waypoints ?? [], frame.destination, visible, camera.zoom, frame.time, frame.reducedMotion, routeOpts);
     }
     this.drawShadows(ctx, frame, visible);
-    this.drawSorted(ctx, frame, visible, overlay.boxes);
+    this.drawSorted(ctx, frame, visible, overlay.boxes, selfAvatarProfile);
     this.actorSmoothing.endFrame();
-    frame.extensions?.drawPlacedFixturesAndDecor(ctx, frame.placedFixtures, frame.decorations, visible, frame.language,
-      (sprite, x, y, width, tone) => this.drawObjectSprite(ctx, sprite, undefined, x, y, width, undefined, tone, false));
     this.drawGuides(ctx, frame, selfActor);
-    if (!frame.reducedMotion) frame.particles.draw(ctx);
+    if (!frame.reducedMotion) frame.particles.draw(ctx, { excludeWeather: true });
     paintOffice2dLighting(ctx, this.scene, frame.daylight, frame.time, frame.reducedMotion, visible, frame.spaceTheme, frame.dayPhase);
+    if (!frame.reducedMotion) frame.particles.drawWeather(ctx);
     paintOffice2dPrivateRoomFocus(ctx, this.scene, selfActor, visible, frame.reducedMotion);
     if (schematic) {
       paintOffice2dSchematicOverlay(ctx, this.scene, frame.actors, frame.selfId, frame.language, frame.extensions?.claimedSeatId ?? null);
@@ -259,7 +265,7 @@ export class Office2dRenderer {
       ctx.fillRect(0, 0, viewport.width, viewport.height);
       ctx.globalAlpha = 1;
     }
-    this.drawOverlay(ctx, frame, overlay);
+    this.drawOverlay(ctx, frame, overlay, selfAvatarProfile?.accent ?? null);
   }
 
   private drawFloor(ctx: Office2dCanvas2D, visible: ReturnType<Office2dCamera["visibleRect"]>, scale: number, viewport: { readonly width: number; readonly height: number }, pixelRatio: number, camera: Office2dCamera, language: "ko" | "en" = "ko", spaceTheme?: StudioSpaceThemeKey | null): void {
@@ -313,24 +319,28 @@ export class Office2dRenderer {
     language: "ko" | "en" = "ko",
     spaceTheme?: StudioSpaceThemeKey | null,
   ): void {
-    ctx.fillStyle = office2dOutsideColor(spaceTheme);
-    ctx.fillRect(originX, originY, CHUNK, CHUNK);
+    const fillRight = Math.min(this.scene.width, originX + CHUNK);
+    const fillBottom = Math.min(this.scene.height, originY + CHUNK);
+    if (fillRight > originX && fillBottom > originY) {
+      ctx.fillStyle = office2dOutsideColor(spaceTheme, 1);
+      ctx.fillRect(originX, originY, fillRight - originX, fillBottom - originY);
+    }
     const intersects = (rect: { x: number; y: number; width: number; height: number }) =>
       rect.x < originX + CHUNK && rect.x + rect.width > originX && rect.y < originY + CHUNK && rect.y + rect.height > originY;
     const background = this.scene.backgroundUrl ? this.host.image(this.scene.backgroundUrl) : null;
     if (background) {
       ctx.drawImage(background, 0, 0, this.scene.width, this.scene.height);
-      if (spaceTheme && spaceTheme !== "modern-office") {
-        for (const floor of this.scene.floors) if (intersects(floor)) {
-          const tint = office2dThemeFloorColor(spaceTheme, floor.floor);
-          if (!tint) continue;
+      if (spaceTheme && spaceTheme !== "modern-office" && fillRight > originX && fillBottom > originY) {
+        const floorTint = office2dThemeFloorColor(spaceTheme, this.scene.floors[0]?.floor ?? "generic");
+        if (floorTint) {
           ctx.save();
-          ctx.beginPath();
-          ctx.rect(floor.x, floor.y, floor.width, floor.height);
-          ctx.clip();
-          ctx.globalAlpha = 0.34;
-          ctx.fillStyle = tint;
-          ctx.fillRect(floor.x, floor.y, floor.width, floor.height);
+          const grad = ctx.createLinearGradient(0, 0, 0, this.scene.height);
+          grad.addColorStop(0, office2dThemeWallTone(spaceTheme, floorTint));
+          grad.addColorStop(0.35, floorTint);
+          grad.addColorStop(1, floorTint);
+          ctx.globalAlpha = 0.24;
+          ctx.fillStyle = grad;
+          ctx.fillRect(originX, originY, fillRight - originX, fillBottom - originY);
           ctx.restore();
         }
       }
@@ -342,15 +352,61 @@ export class Office2dRenderer {
     paintOffice2dRoomFloorBackdrops(ctx, this.scene, originX, originY, CHUNK, (url) => this.host.image(url), spaceTheme);
     for (const object of this.scene.objects) {
       if (object.layer !== "floor") continue;
-      this.drawObjectSprite(ctx, object.sprite, object.imageUrl, object.x, object.y, object.width, object.height, object.tone, object.flip);
+      const drawnHeight = this.drawObjectSprite(ctx, object.sprite, object.imageUrl, object.x, object.y, object.width, object.height, object.tone, object.flip);
+      if (spaceTheme && spaceTheme !== "modern-office" && (object.sprite === "rug-rect" || object.sprite === "rug-round")) {
+        this.drawRugThemeTint(ctx, object.sprite, object.x, object.y, object.width, drawnHeight, object.tone, spaceTheme);
+      }
     }
-    paintOffice2dFloorDetails(ctx, this.scene, originX, originY, CHUNK, language);
+    paintOffice2dFloorDetails(ctx, this.scene, originX, originY, CHUNK, language, spaceTheme);
     const wallCaps = office2dThemeLowWallPalette(spaceTheme);
     for (const wall of this.scene.walls) {
       if (!intersects({ x: wall.x - 20, y: wall.y - 20, width: wall.width + 40, height: wall.height + 60 })) continue;
       paintOffice2dWallShade(ctx, wall);
       if (wall.side !== "north") paintOffice2dLowWall(ctx, wall, wallCaps);
     }
+  }
+
+  private drawPlacedFloorRugs(
+    ctx: Office2dCanvas2D,
+    frame: Office2dRenderFrame,
+    visible: ReturnType<Office2dCamera["visibleRect"]>,
+  ): void {
+    const placements = frame.decorations?.placements;
+    if (!placements || placements.length === 0) return;
+    const tone = OFFICE2D_SPRITE_SPECS["rug-round"].tone;
+    for (const item of placements) {
+      if (item.type !== "rug") continue;
+      if (item.x < visible.minX - 80 || item.x > visible.maxX + 80 || item.y < visible.minY - 80 || item.y > visible.maxY + 80) continue;
+      const width = Math.round(52 * Math.max(0.7, Math.min(1.5, item.scale || 1)));
+      const drawnHeight = this.drawObjectSprite(ctx, "rug-round", undefined, item.x, item.y, width, undefined, tone, false);
+      if (frame.spaceTheme && frame.spaceTheme !== "modern-office") {
+        this.drawRugThemeTint(ctx, "rug-round", item.x, item.y, width, drawnHeight, tone, frame.spaceTheme);
+      }
+    }
+  }
+
+  private drawRugThemeTint(
+    ctx: Office2dCanvas2D,
+    sprite: "rug-rect" | "rug-round",
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    baseTone: string,
+    spaceTheme: StudioSpaceThemeKey,
+  ): void {
+    ctx.save();
+    ctx.globalAlpha = 0.24;
+    ctx.fillStyle = office2dThemeRoomAccent(spaceTheme, baseTone);
+    if (sprite === "rug-round") {
+      ctx.beginPath();
+      ctx.ellipse(x, y - height / 2, width * 0.46, height * 0.44, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      office2dRoundRect(ctx, x - width / 2 + 4, y - height + 4, Math.max(0, width - 8), Math.max(0, height - 8), 8);
+      ctx.fill();
+    }
+    ctx.restore();
   }
 
   private spriteSize(sprite: Office2dSpriteKey | null, imageUrl: string | undefined, width: number, height?: number): { readonly image: Office2dDrawable | null; readonly height: number } {
@@ -406,7 +462,6 @@ export class Office2dRenderer {
       const ratio = OFFICE2D_SPRITE_SPECS[object.sprite].shadow;
       if (ratio > 0) paintOffice2dShadow(ctx, object.x, object.y - 2, (object.width * ratio) / 2, 9, 0.22);
     }
-    for (const prop of frame.props) if (inside(prop, visible)) paintOffice2dShadow(ctx, prop.x, prop.y + prop.radius * 0.55, prop.radius * 1.05, prop.radius * 0.36, 0.26);
     for (const actor of frame.actors) {
       if (!inside(actor, visible) || actor.seat) continue;
       const smooth = this.actorSmoothing.resolveActor(actor, actor.id === frame.selfId);
@@ -424,7 +479,13 @@ export class Office2dRenderer {
     }
   }
 
-  private drawSorted(ctx: Office2dCanvas2D, frame: Office2dRenderFrame, visible: ReturnType<Office2dCamera["visibleRect"]>, labelBoxes: readonly Office2dLabelBox[]): void {
+  private drawSorted(
+    ctx: Office2dCanvas2D,
+    frame: Office2dRenderFrame,
+    visible: ReturnType<Office2dCamera["visibleRect"]>,
+    labelBoxes: readonly Office2dLabelBox[],
+    selfAvatarProfile: StudioVirtualAvatarProfile | null,
+  ): void {
     const entries: SortEntry[] = [];
     for (const wall of this.scene.walls) {
       if (wall.side !== "north" || wall.x > visible.maxX || wall.x + wall.width < visible.minX || wall.y > visible.maxY || wall.y + wall.height < visible.minY) continue;
@@ -441,6 +502,32 @@ export class Office2dRenderer {
         paintOffice2dObjectLiveOverlay(ctx, object, drawnHeight, frame, occupiedSeats);
         ctx.globalAlpha = 1;
       } });
+    }
+    if (frame.extensions) {
+      const ext = frame.extensions;
+      const drawSprite = (sprite: Office2dSpriteKey, x: number, y: number, width: number, tone: string) =>
+        this.drawObjectSprite(ctx, sprite, undefined, x, y, width, undefined, tone, false);
+      if (frame.decorations?.placements) {
+        const decorations = frame.decorations;
+        for (const item of decorations.placements) {
+          if (item.type === "rug") continue;
+          if (item.x < visible.minX - 80 || item.x > visible.maxX + 80 || item.y < visible.minY - 80 || item.y > visible.maxY + 80) continue;
+          entries.push({
+            y: item.y,
+            draw: () => ext.drawPlacedFixturesAndDecor(ctx, undefined, { ...decorations, placements: [item] }, visible, frame.language, drawSprite),
+          });
+        }
+      }
+      if (frame.placedFixtures) {
+        for (const fixture of frame.placedFixtures) {
+          const { x, y } = fixture.point;
+          if (x < visible.minX - 80 || x > visible.maxX + 80 || y < visible.minY - 80 || y > visible.maxY + 80) continue;
+          entries.push({
+            y,
+            draw: () => ext.drawPlacedFixturesAndDecor(ctx, [fixture], undefined, visible, frame.language, drawSprite),
+          });
+        }
+      }
     }
     for (const seat of this.scene.seats) {
       if (!seat.chair || !inside(seat.anchor, visible)) continue;
@@ -460,7 +547,7 @@ export class Office2dRenderer {
     for (const actor of frame.actors) {
       if (!inside(actor, visible, 120)) continue;
       const sortY = actor.seat ? actor.seat.anchor.y : actor.y;
-      entries.push({ y: sortY, draw: () => this.drawActor(ctx, actor, frame) });
+      entries.push({ y: sortY, draw: () => this.drawActor(ctx, actor, frame, selfAvatarProfile) });
     }
     entries.sort((left, right) => left.y - right.y);
     for (const entry of entries) entry.draw();
@@ -470,7 +557,7 @@ export class Office2dRenderer {
     const language = frame.language;
     const wallCaps = office2dThemeLowWallPalette(frame.spaceTheme);
     paintOffice2dNorthWall(ctx, { ...wall, tone: office2dThemeWallTone(frame.spaceTheme, wall.tone) }, wallCaps);
-    paintOffice2dNorthWallArtMural(ctx, wall, (url) => this.host.image(url), frame.time, frame.reducedMotion, frame.spaceTheme);
+    paintOffice2dNorthWallArtMural(ctx, wall, (url) => this.host.image(url), frame.time, frame.reducedMotion, frame.spaceTheme, frame.daylight);
     const faceTop = wall.y + 12;
     const faceBottom = wall.y + wall.height - 8;
     for (const decor of wall.decor) {
@@ -492,15 +579,20 @@ export class Office2dRenderer {
       const topLeft = frame.camera.worldToScreen({ x: wall.signX - signWidth / 2, y: faceTop + 6 });
       const signBox = { x: topLeft.x, y: topLeft.y, width: signWidth * frame.camera.zoom, height: 24 * frame.camera.zoom };
       ctx.globalAlpha = office2dSignAlpha(signBox, labelBoxes);
-      paintOffice2dWallSign(ctx, wall.signX, faceTop + 6, text);
+      paintOffice2dWallSign(ctx, wall.signX, faceTop + 6, text, frame.spaceTheme);
       ctx.globalAlpha = 1;
     }
   }
 
-  private drawActor(ctx: Office2dCanvas2D, actor: Office2dActor, frame: Office2dRenderFrame): void {
+  private drawActor(
+    ctx: Office2dCanvas2D,
+    actor: Office2dActor,
+    frame: Office2dRenderFrame,
+    selfAvatarProfile: StudioVirtualAvatarProfile | null,
+  ): void {
     const opacity = office2dActorOpacity(actor, frame.now) * (actor.id === frame.selfId && frame.ghost ? 0.5 : 1);
     if (opacity <= 0.01) return;
-    const avatarProfile = actor.id === frame.selfId ? this.host.selfAvatarProfile?.() : null;
+    const avatarProfile = actor.id === frame.selfId ? selfAvatarProfile : null;
     const smooth = this.actorSmoothing.resolveActor(actor, actor.id === frame.selfId);
     const seated = actor.seat !== null;
     const rest = office2dActorRestTransform(actor);
@@ -532,13 +624,12 @@ export class Office2dRenderer {
     const standBeside = seated && !usingCustomSprite && !workImage && isStudioCrewKey(actor.character);
     const bob = office2dActorBob(actor, frame.time, frame.reducedMotion || lying);
     const gait = office2dActorGaitKinematics(actor, frame.time, frame.reducedMotion || lying);
-    const foot = seated ? office2dActorFoot(actor) : { x: smooth.x, y: smooth.y };
-    const footX = foot.x + (standBeside ? STAND_BESIDE_SEAT_X : 0) + emoteTransform.offsetX + rest.offsetX;
-    const footY = (seated ? foot.y + (standBeside ? STAND_BESIDE_SEAT_Y : 0) : smooth.y + 3) + rest.offsetY;
+    const footX = smooth.x + (standBeside ? STAND_BESIDE_SEAT_X : 0) + emoteTransform.offsetX + rest.offsetX;
+    const footY = (seated ? smooth.y + (standBeside ? STAND_BESIDE_SEAT_Y : 0) : smooth.y + 3) + rest.offsetY;
     const height = ACTOR_HEIGHT;
     const width = ACTOR_HEIGHT * (OFFICE2D_CHARACTER_CELL.width / OFFICE2D_CHARACTER_CELL.height);
     ctx.globalAlpha = opacity;
-    paintOffice2dActorSpatialAura(ctx, actor, frame, frame.actors);
+    paintOffice2dActorSpatialAura(ctx, actor, frame, frame.actors, this.scene);
     if (actor.id === frame.selfId && !seated) {
       const ringScale = bob.shadowScale * gait.shadowBreathScale;
       ctx.strokeStyle = avatarProfile?.accent ?? actor.accent;
@@ -653,7 +744,7 @@ export class Office2dRenderer {
 
   private drawGuides(ctx: Office2dCanvas2D, frame: Office2dRenderFrame, self: Office2dActor | null): void {
     const occupiedSeats = new Set(frame.actors.flatMap((actor) => (actor.seat ? [actor.seat.id] : [])));
-    paintOffice2dDoorwayAndSeatPreview(ctx, this.scene, self, occupiedSeats, frame.reducedMotion ? 0 : frame.time, frame.language, frame.extensions?.claimedSeatId ?? null);
+    paintOffice2dDoorwayAndSeatPreview(ctx, this.scene, self, occupiedSeats, frame.reducedMotion ? 0 : frame.time, frame.language, frame.extensions?.claimedSeatId ?? null, frame.spaceTheme);
     const activeObject =
       (frame.nearbyInteractionId ? this.interactionObjects.get(frame.nearbyInteractionId) : null) ??
       (self ? findOffice2dActionableObjectAhead(this.scene.objects, self) : null);
@@ -681,7 +772,7 @@ export class Office2dRenderer {
     }
   }
 
-  private drawOverlay(ctx: Office2dCanvas2D, frame: Office2dRenderFrame, overlay: Office2dOverlayPlan): void {
+  private drawOverlay(ctx: Office2dCanvas2D, frame: Office2dRenderFrame, overlay: Office2dOverlayPlan, selfAccent: string | null): void {
     if (frame.nearbyInteractionId) {
       const object = this.interactionObjects.get(frame.nearbyInteractionId);
       if (object) {
@@ -690,7 +781,7 @@ export class Office2dRenderer {
         drawOffice2dKeycap(ctx, point.x, point.y, "E");
       }
     }
-    drawOffice2dOverlay(ctx, overlay, frame);
+    drawOffice2dOverlay(ctx, overlay, { ...frame, selfAccent });
     if (frame.hoveredTarget && (frame.viewVeil === undefined || frame.viewVeil < 0.25)) {
       paintOffice2dHoverHintPill(ctx, frame.camera, frame.language, frame.hoveredTarget);
     }

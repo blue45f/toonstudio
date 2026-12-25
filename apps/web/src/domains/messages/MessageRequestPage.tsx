@@ -20,11 +20,14 @@ import {
   type MessagingContextType,
   type MessagingRequestCategory,
 } from "@/platform/messaging-client";
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { Container } from "@/shared/components/section";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import "./message-status-i18n";
@@ -108,6 +111,7 @@ function buildStarterTemplates(
 function MessageRequestForm() {
   useDocumentTitle("새 메시지 요청 · ToonStudio");
   const t = useT();
+  const lang = useI18n((state) => state.lang) === "en" ? "en" : "ko";
   const bt = useBilingual("domains.messages.MessageRequestPage");
   const session = useSession();
   const senderId = session.status === "authenticated" ? session.data.user.id ?? null : null;
@@ -278,18 +282,26 @@ function MessageRequestForm() {
         <ArrowLeft size={15} /> 프로필로 돌아가기
       </Link>
 
+      <div className="mt-4">
+        <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("message-request-letter", lang)} testId="message-request-visual-hero" />
+      </div>
+
       <section aria-label="메시지 요청 작성" className="mt-4 overflow-hidden rounded-3xl border border-line bg-card shadow-sm">
         <header className="border-b border-line bg-ledger px-5 py-6 sm:px-8 sm:py-8">
           <p className="eyebrow text-accent">메시지 요청</p>
           <h1 className="mt-2 text-2xl font-bold">{recipientName} 님에게 메시지 요청</h1>
-          <p className="mt-2 text-sm leading-relaxed text-fg-2">
-            상대가 수락하기 전에는 이 첫 메시지 한 건만 전달돼요.
-          </p>
+          <PageExtra>
+            <p className="m-0 text-sm leading-relaxed text-fg-2">
+              상대가 수락하기 전에는 이 첫 메시지 한 건만 전달돼요.
+            </p>
+          </PageExtra>
           {marketDraft ? (
             <div className="mt-4 rounded-xl border border-line bg-card/80 px-4 py-3 text-sm [word-break:keep-all]">
               <p className="text-fg-2">{bt("문의할 마켓 소재", "Marketplace material for this inquiry")}</p>
               <Link href={marketDraft.href} className="mt-1 inline-flex min-h-11 min-w-0 max-w-full items-center break-words font-semibold text-accent underline-offset-2 hover:underline [overflow-wrap:anywhere]">{marketDraft.resourceName}</Link>
-              <p className="mt-1 text-xs leading-5 text-fg-2">{bt("초안을 검토한 뒤 요청 보내기를 눌러 주세요. 수신 설정이나 차단 관계에 따라 전송이 제한될 수 있어요.", "Review the draft before sending. Recipient preferences or blocks may prevent delivery.")}</p>
+              <PageExtra>
+                <p className="m-0 text-xs leading-5 text-fg-2">{bt("초안을 검토한 뒤 요청 보내기를 눌러 주세요. 수신 설정이나 차단 관계에 따라 전송이 제한될 수 있어요.", "Review the draft before sending. Recipient preferences or blocks may prevent delivery.")}</p>
+              </PageExtra>
             </div>
           ) : linkedContextLabel && (
             <div className="mt-4 rounded-xl border border-line bg-card/80 px-4 py-3 text-sm">
@@ -410,12 +422,14 @@ function MessageRequestForm() {
             </div>
           )}
 
-          <section aria-label="안전 안내" className="rounded-2xl border border-line bg-panel px-4 py-3">
-            <div className="flex items-center gap-2.5 text-xs text-fg-2">
-              <ShieldCheck size={18} className="shrink-0 text-accent" aria-hidden="true" />
-              <p><strong className="text-fg">안전한 첫 연락:</strong> 수락 전 단건 전달만 허용되며 반복 전송은 자동 제한돼요.</p>
-            </div>
-          </section>
+          <PageExtra>
+            <section aria-label="안전 안내" className="rounded-2xl border border-line bg-panel px-4 py-3">
+              <div className="flex items-center gap-2.5 text-xs text-fg-2">
+                <ShieldCheck size={18} className="shrink-0 text-accent" aria-hidden="true" />
+                <p className="m-0"><strong className="text-fg">안전한 첫 연락:</strong> 수락 전 단건 전달만 허용되며 반복 전송은 자동 제한돼요.</p>
+              </div>
+            </section>
+          </PageExtra>
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Link href={`/u/${encodeURIComponent(recipientId)}`} className={buttonClass({ size: "md", variant: "outline", className: "min-h-11" })}>취소</Link>

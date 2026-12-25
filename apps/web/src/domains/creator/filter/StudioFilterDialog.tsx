@@ -390,7 +390,7 @@ const STUDIO_SHORTCUT_BOUNDARY_SELECTOR =
 
 /** 스크림 자체의 페인트 — 위치는 밴드마다 인라인 style이 정한다. */
 const STUDIO_FILTER_SCRIM_PAINT =
-  "absolute bg-[oklch(0.08_0.01_70/0.78)] backdrop-blur-sm";
+  "absolute bg-[oklch(0.08_0.01_70/0.86)]";
 
 interface StudioFilterPreviewCutout {
   height: number;

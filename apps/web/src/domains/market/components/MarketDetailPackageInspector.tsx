@@ -1,5 +1,6 @@
-import { Check, Copy, Cpu, FileCheck2, FileJson, Search } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Cpu, FileCheck2, FileJson, Search } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useInRouterContext } from "react-router-dom";
 
 import { DELIVERY_LABELS, ENGINE_LABELS, formatMarketByteSize } from "../models/market-kind";
 import { MarketWebtoonSpecInspector } from "../models/market-webtoon-spec-inspector";
@@ -8,12 +9,14 @@ import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-mark
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import Link from "@/shared/navigation/router-link";
 
 const specInspector = new MarketWebtoonSpecInspector();
 
 interface MarketDetailPackageInspectorProps {
   readonly record: CreatorMarketplaceResourceRecord;
   readonly onDownloadMetadata: () => void;
+  readonly buildEntryStudioHref?: (entryId: string) => string;
 }
 
 /**
@@ -23,8 +26,11 @@ interface MarketDetailPackageInspectorProps {
 export function MarketDetailPackageInspector({
   record,
   onDownloadMetadata,
+  buildEntryStudioHref,
 }: MarketDetailPackageInspectorProps) {
+  const inRouter = useInRouterContext();
   const t = useBilingual("MarketDetailPackageInspector");
+  const showPerEntryApply = Boolean(buildEntryStudioHref && record.entries.length > 1);
   const [entryFilter, setEntryFilter] = useState("");
   const [deliveryModeFilter, setDeliveryModeFilter] = useState<"all" | "portable-json" | "procedural-recipe" | "builtin-ref">("all");
   const [copiedHashId, setCopiedHashId] = useState<string | null>(null);
@@ -146,9 +152,46 @@ export function MarketDetailPackageInspector({
       ) : null}
 
       <ul aria-label={t("구성 항목", "Included items")} className="divide-y divide-line rounded-xl border border-line bg-card">
-        {filteredEntries.map((entry) => (
-          <li key={entry.id} className="px-4 py-3 text-sm font-medium text-fg break-words">{entry.name}</li>
-        ))}
+        {filteredEntries.map((entry) => {
+          const applyHref = showPerEntryApply && buildEntryStudioHref
+            ? buildEntryStudioHref(entry.id)
+            : null;
+          const applyLabel = t("이 항목 적용", "Apply this item");
+          const applyClassName = buttonClass({
+            variant: "outline",
+            size: "sm",
+            className: "min-h-11 shrink-0 gap-1 px-3 text-xs [word-break:keep-all]",
+          });
+          return (
+            <li
+              key={entry.id}
+              className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-fg break-words"
+            >
+              <span className="min-w-0 break-words">{entry.name}</span>
+              {applyHref ? (
+                inRouter ? (
+                  <Link
+                    href={applyHref}
+                    aria-label={`${entry.name} · ${applyLabel}`}
+                    className={applyClassName}
+                  >
+                    <span>{applyLabel}</span>
+                    <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+                  </Link>
+                ) : (
+                  <a
+                    href={applyHref}
+                    aria-label={`${entry.name} · ${applyLabel}`}
+                    className={applyClassName}
+                  >
+                    <span>{applyLabel}</span>
+                    <ArrowUpRight className="size-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                )
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
       {filteredEntries.length === 0 ? (
         <p role="status" className="text-sm text-fg-2">
@@ -185,7 +228,7 @@ export function MarketDetailPackageInspector({
             <button
               type="button"
               onClick={() => void copyHash("manifest", record.manifestHash)}
-              aria-label={t("패키지 manifest SHA-256 해시 복사", "Copy manifest SHA-256 hash")}
+              aria-label={`SHA-256 ${record.manifestHash.slice(0, 8)}… · ${t("패키지 manifest SHA-256 해시 복사", "Copy manifest SHA-256 hash")}`}
               className="inline-flex min-h-12 min-w-12 items-center gap-1 rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs text-fg-2 transition-colors hover:border-accent/40 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {copiedHashId === "manifest" ? (
@@ -258,7 +301,7 @@ export function MarketDetailPackageInspector({
                   <button
                     type="button"
                     onClick={() => void copyHash(entry.id, entry.delivery.sha256)}
-                    aria-label={`${entry.name} ${t("SHA-256 해시 복사", "Copy SHA-256 hash")}`}
+                    aria-label={`${entry.delivery.sha256.slice(0, 6)} · ${entry.name} ${t("SHA-256 해시 복사", "Copy SHA-256 hash")}`}
                     className="inline-flex min-h-12 min-w-12 items-center gap-1 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs text-fg-3 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     {copiedHashId === entry.id ? (

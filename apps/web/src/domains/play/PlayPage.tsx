@@ -2,7 +2,7 @@ import { PlayComicGuide } from "./PlayComicGuide";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { comicCast } from "@/shared/components/comic/comic-cast";
 import type { ComicCastId } from "@/shared/components/comic/comic-cast";
-import { ArrowLeft, ArrowRight, BookOpen, Camera, Check, Clock3, Download, Heart, Info, Link2, PenTool, Search, Shuffle, Smile, Trophy, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Camera, Check, Clock3, Download, Film, Heart, Info, Link2, Music2, PenTool, Search, Shuffle, Smile, Trophy, X } from "lucide-react";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -15,7 +15,13 @@ import { PlayGameBoundary } from "./lab/PlayGameBoundary";
 import { recordVisit, usePlayJournal } from "./lab/play-storage";
 import "./play-lab.css";
 
+import {
+  ATELIER_CLARITY_PAGE_HEROES_24,
+  FLOW_CLARITY_BGM_7,
+  FLOW_SIMPLICITY_VIDEO_CLIPS_10,
+} from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { Container } from "@/shared/components/section";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
@@ -29,9 +35,18 @@ import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const FILTERS = [["all", "전체"], ["draw", "드로잉"], ["story", "스토리"], ["sense", "색감"], ["arcade", "아케이드"], ["favorites", "즐겨찾기"]] as const;
+const PLAY_REEL_CLIP = FLOW_SIMPLICITY_VIDEO_CLIPS_10[2];
+const PLAY_BGM_TRACK = FLOW_CLARITY_BGM_7[2];
+const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
+const PLAY_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
 export function PlayPage() {
   const [params, setParams] = useSearchParams();
   const bt = useBilingual("PlayPage");
+  const lang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
+  const [heroVideoOpen, setHeroVideoOpen] = useState(false);
+  const [heroBgmOpen, setHeroBgmOpen] = useState(false);
   const cast = comicCast(params.get("cast")).id;
   const changeCast = (id: ComicCastId) => { const next = new URLSearchParams(params); next.set("cast", id); setParams(next, { replace: true }); };
   const activeId = params.get("game") ?? undefined; const active = findGame(activeId);
@@ -182,7 +197,7 @@ export function PlayPage() {
     </SceneHead>
     <AtelierPageVisualHero
       testId="hero-play"
-      imageSrc="/brand/atelier-page-heroes/hero-play.webp"
+      imageSrc={ATELIER_CLARITY_PAGE_HEROES_24["interactive-play-arcade"].src}
       imageAlt="로그인 없이 브라우저에서 바로 즐기는 창작 놀이터 일러스트"
       eyebrow="창작 놀이터"
       title="가볍게 여는 창작 놀이터"
@@ -193,11 +208,56 @@ export function PlayPage() {
         { label: "즐겨찾기", value: `${favoriteCount}개` },
       ]}
       disclosureLabel="이용 안내 · 작업 연결"
-      disclosureCount={3}
+      disclosureCount={5}
     >
       <p className="m-0">로그인 없이 · 이 브라우저에서 바로 실행해요.</p>
       <p className="m-0">창작 근육을 깨우는 작은 실험부터, 가볍게 즐기는 웹툰 게임까지 한곳에 모았어요.</p>
       <p className="m-0">스케치는 PNG·SVG, 팔레트는 CSS, 콘티는 수정 가능한 파일로 저장하고 전문 스튜디오로 이어가요.</p>
+      <div className="flex flex-wrap gap-2 pt-1">
+        <button
+          type="button"
+          aria-pressed={heroVideoOpen}
+          onClick={() => setHeroVideoOpen((open) => !open)}
+          className={`${PLAY_MEDIA_BTN_CLASS} ${heroVideoOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+        >
+          <Film size={14} aria-hidden="true" />
+          <span>{bt(`${PLAY_REEL_CLIP.titleKo} (${PLAY_REEL_CLIP.durationLabel})`, `${PLAY_REEL_CLIP.titleEn} (${PLAY_REEL_CLIP.durationLabel})`)}</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={heroBgmOpen}
+          onClick={() => setHeroBgmOpen((open) => !open)}
+          className={`${PLAY_MEDIA_BTN_CLASS} ${heroBgmOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+        >
+          <Music2 size={14} aria-hidden="true" />
+          <span>{bt(`${PLAY_BGM_TRACK.titleKo} (${PLAY_BGM_TRACK.durationLabel})`, `${PLAY_BGM_TRACK.titleEn} (${PLAY_BGM_TRACK.durationLabel})`)}</span>
+        </button>
+      </div>
+      {heroVideoOpen ? (
+        <video
+          controls
+          muted
+          playsInline
+          preload="none"
+          poster={PLAY_REEL_CLIP.posterSrc}
+          src={PLAY_REEL_CLIP.videoSrc}
+          aria-label={bt(PLAY_REEL_CLIP.titleKo, PLAY_REEL_CLIP.titleEn)}
+          className="aspect-video w-full rounded-xl border border-line bg-panel object-cover"
+        >
+          <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={lang} label={bt("자막", "Captions")} />
+        </video>
+      ) : null}
+      {heroBgmOpen ? (
+        <audio
+          controls
+          preload="none"
+          src={PLAY_BGM_TRACK.src}
+          aria-label={bt(PLAY_BGM_TRACK.titleKo, PLAY_BGM_TRACK.titleEn)}
+          className="w-full"
+        >
+          <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={lang} label={bt("자막", "Captions")} />
+        </audio>
+      ) : null}
     </AtelierPageVisualHero>
     {journal.recent.some((id) => findGame(id)) && <nav className="play-recent" aria-label="최근 즐긴 콘텐츠"><span>다시 이어서</span><div role="group" aria-label="최근 즐긴 콘텐츠 바로가기" className="flex flex-wrap items-center gap-2">{journal.recent.filter((id) => findGame(id)).slice(0, 4).map((id) => <button type="button" key={id} className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium leading-snug break-keep [overflow-wrap:anywhere] text-fg transition-colors hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" style={{ minHeight: "44px" }} onClick={() => openGame(id)}><span className="break-keep [overflow-wrap:anywhere]">{findGame(id)!.label}</span><ArrowRight size={13} aria-hidden /></button>)}</div></nav>}
     <section id="play-library" className="play-library" aria-labelledby="play-library-heading">
@@ -256,19 +316,21 @@ export function PlayPage() {
           ) : null}
         </label>
       </div>
-      <SurfaceTelemetryAudioHud
-        testId="play-library-telemetry-hud"
-        title="창작 놀이터 분야 분포"
-        summaryBadge={`표시 ${filtered.length}종 · 오늘 완료 ${todayResults.length}건`}
-        locale="ko"
-        className="my-3"
-        segments={[
-          { id: "draw", label: "드로잉", value: drawGameCount, unit: "종", tone: "accent" },
-          { id: "story", label: "스토리", value: storyGameCount, unit: "종", tone: "cool" },
-          { id: "sense", label: "색감", value: senseGameCount, unit: "종", tone: "good" },
-          { id: "arcade", label: "아케이드", value: arcadeGameCount, unit: "종", tone: "warn" },
-        ]}
-      />
+      <PageExtra>
+        <SurfaceTelemetryAudioHud
+          testId="play-library-telemetry-hud"
+          title="창작 놀이터 분야 분포"
+          summaryBadge={`표시 ${filtered.length}종 · 오늘 완료 ${todayResults.length}건`}
+          locale="ko"
+          className="my-3"
+          segments={[
+            { id: "draw", label: "드로잉", value: drawGameCount, unit: "종", tone: "accent" },
+            { id: "story", label: "스토리", value: storyGameCount, unit: "종", tone: "cool" },
+            { id: "sense", label: "색감", value: senseGameCount, unit: "종", tone: "good" },
+            { id: "arcade", label: "아케이드", value: arcadeGameCount, unit: "종", tone: "warn" },
+          ]}
+        />
+      </PageExtra>
       {warning && <p className="play-warning" role="status">{warning}</p>}
       <span className="sr-only" role="status">{filtered.length}개 콘텐츠</span>
       <ul className="play-card-grid">{filtered.map((game, index) => <li key={game.id} {...introItemProps(index)}><article className="play-content-card">

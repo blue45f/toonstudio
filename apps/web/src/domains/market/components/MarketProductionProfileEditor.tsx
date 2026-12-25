@@ -199,27 +199,25 @@ export function MarketProductionProfileEditor({
         </label>
       </div>
 
-      <div className="mt-4 flex min-h-11 items-start gap-3 rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-fg-2">
+      <label
+        htmlFor={attributionId}
+        className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 rounded-xl border border-line bg-card px-3 py-2.5 text-xs text-fg-2"
+      >
         <input
           id={attributionId}
           type="checkbox"
           checked={profile.attributionSupported}
           onChange={(event) => onChange({ attributionSupported: event.target.checked })}
           aria-describedby={attributionHelpId}
-          className="mt-0.5 size-11 shrink-0 accent-accent"
+          className="mt-0.5 size-4 shrink-0 cursor-pointer accent-accent"
         />
-        <div>
-          <label
-            htmlFor={attributionId}
-            className="block cursor-pointer font-semibold text-fg"
-          >
-            작품 크레딧에 저작자 표시를 보존할 수 있음
-          </label>
-          <p id={attributionHelpId} className="mt-0.5 leading-relaxed text-fg-3">
+        <span className="flex-1 font-semibold text-fg">
+          작품 크레딧에 저작자 표시를 보존할 수 있음
+          <span id={attributionHelpId} className="mt-0.5 block font-normal leading-relaxed text-fg-3">
             CC BY 계열처럼 표시가 필수인 리소스는 이 항목이 꺼져 있으면 차단해요.
-          </p>
-        </div>
-      </div>
+          </span>
+        </span>
+      </label>
 
       <p
         role="status"

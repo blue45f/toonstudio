@@ -879,7 +879,7 @@ describe("StudioFilterDialog", () => {
     const scrim = backdrop();
     expect(scrim.dataset.studioFilterPreviewCutout).toBe("true");
     const bands = [...scrim.querySelectorAll("span")].filter((band) =>
-      band.className.includes("backdrop-blur-sm"),
+      band.className.includes("bg-[oklch(0.08_0.01_70/0.86)]"),
     );
     expect(bands).toHaveLength(4);
     // inset 축약 여부와 무관하게 캔버스 사각형(300,200 ~ 1200,700)을 비워 둔다.
@@ -914,7 +914,7 @@ describe("StudioFilterDialog", () => {
     const scrim = backdrop();
     expect(scrim.dataset.studioFilterPreviewCutout).toBeUndefined();
     const bands = [...scrim.querySelectorAll("span")].filter((band) =>
-      band.className.includes("backdrop-blur-sm"),
+      band.className.includes("bg-[oklch(0.08_0.01_70/0.86)]"),
     );
     expect(bands).toHaveLength(1);
     expect(bands[0]?.className).toContain("inset-0");

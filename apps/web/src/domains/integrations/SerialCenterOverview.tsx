@@ -92,7 +92,7 @@ export function SerialCenterOverview({
     <section className={selectionMode ? "py-3" : "rounded-3xl border border-line bg-card p-5 sm:p-6"} aria-label={selectionMode ? (ko ? "제작 프로젝트 선택" : "Choose a production project") : (ko ? "내 작품 연재 현황" : "My works' serialization status")}>
       {!selectionMode ? <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-accent">
             {ko ? "연재 현황" : "Serialization status"}
           </p>
           <h2 className="mt-1.5 text-xl font-bold tracking-tight text-fg">

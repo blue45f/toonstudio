@@ -47,6 +47,16 @@ import { getRememberFlag, setRememberFlag, clearAllRememberedFilters } from "@/s
 
 const ChromeWasm64PerformancePanel = lazy(() => import("@/domains/creator/public/chrome-wasm64-performance-panel").then((m) => m.loadChromeWasm64PerformancePanel()));
 
+const RELATED_SETTINGS_GROUPS: Readonly<Record<string, string>> = {
+  "/membership": "account",
+  "/membership/usage": "account",
+  "/settings/ai": "connections",
+  "/settings/api-keys": "connections",
+  "/settings/integrations": "connections",
+  "/settings/notifications": "workspace",
+  "/settings/role": "workspace",
+};
+
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("SettingsPage", ko, en);
 
@@ -277,11 +287,16 @@ export function SettingsPage() {
   };
 
   const more: MoreItem[] = [
-    { label: bi("설정 찾기", "Find a setting"), icon: Search, onSelect: () => setFinderOpen(true) },
-    { label: showAll ? bi("탭으로 보기", "Switch to tabs") : bi("전체 보기", "View all"), icon: LayoutGrid, active: showAll, onSelect: () => setShowAll((prev) => !prev) },
-    { label: linkCopied ? bi("복사됨", "Copied") : bi("주소 복사", "Copy link"), icon: linkCopied ? Check : Link2, onSelect: () => { void copyCurrentSectionLink(); } },
-    { label: bi("프로필", "Profile"), to: "/me?tab=profile" },
-    ...RELATED_SETTINGS.map((item) => ({ label: bi(...item.label), icon: item.icon, to: item.href })),
+    { label: bi("설정 찾기", "Find a setting"), icon: Search, group: "view", onSelect: () => setFinderOpen(true) },
+    { label: showAll ? bi("탭으로 보기", "Switch to tabs") : bi("전체 보기", "View all"), icon: LayoutGrid, group: "view", active: showAll, onSelect: () => setShowAll((prev) => !prev) },
+    { label: linkCopied ? bi("복사됨", "Copied") : bi("주소 복사", "Copy link"), icon: linkCopied ? Check : Link2, group: "view", onSelect: () => { void copyCurrentSectionLink(); } },
+    { label: bi("프로필", "Profile"), group: "account", to: "/me?tab=profile" },
+    ...RELATED_SETTINGS.map((item) => ({
+      label: bi(...item.label),
+      icon: item.icon,
+      group: RELATED_SETTINGS_GROUPS[item.href] ?? "workspace",
+      to: item.href,
+    })),
   ];
 
   const settingsHero = useMemo(
@@ -290,7 +305,7 @@ export function SettingsPage() {
   );
 
   return (
-    <Container size="default" className="settings-workspace py-3 sm:py-6">
+    <Container size="default" className="settings-workspace py-3 sm:py-6 [word-break:keep-all]">
       <SceneHead
         scene="adjust"
         size="strip"
@@ -301,7 +316,7 @@ export function SettingsPage() {
         className="settings-scene"
       />
       {copyState === "failed" ? (
-        <p role="status" className="settings-copy-error">
+        <p role="status" className="settings-copy-error [word-break:keep-all]">
           {bi("복사하지 못했어요. 주소창에서 복사해 주세요.", "Copy failed. Copy it from the address bar.")}
         </p>
       ) : null}
@@ -317,21 +332,7 @@ export function SettingsPage() {
         <AtelierPageVisualHero
           {...settingsHero}
           testId="account-settings-atelier-hero"
-          disclosureCount={2}
-        >
-          <p className="m-0">
-            {bi(
-              "화면·음향·언어·로컬 서재·계정 탭으로 나뉘며, 자주 바꾸지 않는 고급 항목은 접어 두었어요.",
-              "Preferences are grouped across Display, Sound, Language, Local Library, and Account tabs with advanced options folded.",
-            )}
-          </p>
-          <p className="m-0">
-            {bi(
-              "상단 더보기 메뉴의 ‘설정 찾기’로 원하는 항목에 바로 이동할 수 있어요.",
-              "Open Find a setting from the top More menu to jump directly to any control.",
-            )}
-          </p>
-        </AtelierPageVisualHero>
+        />
       </div>
       <div className="settings-page-body">
       <SettingsTileTabs
@@ -447,12 +448,12 @@ export function SettingsPage() {
           />
         )}
         {regionStatus === "error" && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad/30 bg-bad/5 px-4 py-3" role="alert">
-            <p className="text-sm text-bad">{regionMessage}</p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-bad/30 bg-bad/5 px-4 py-3 [word-break:keep-all]" role="alert">
+            <p className="text-sm text-bad [word-break:keep-all]">{regionMessage}</p>
             <button
               type="button"
               onClick={retryRegionSync}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-semibold text-fg-2 transition-colors hover:bg-raised [word-break:keep-all]"
             >
               <RefreshCw size={14} aria-hidden />
               {bi("다시 시도", "Retry")}
@@ -462,7 +463,7 @@ export function SettingsPage() {
       </div>
 
       <div id="settings-filters" className="mt-6 scroll-mt-28">
-        <h2 className="mb-2 text-sm font-semibold text-fg-2">{t("settings.section.filters")}</h2>
+        <h2 className="mb-2 text-sm font-semibold text-fg-2 [word-break:keep-all]">{t("settings.section.filters")}</h2>
         <section className="rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.filters")}>
           <Row
             icon={SlidersHorizontal}
@@ -482,7 +483,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all]"
             >
               {filtersCleared ? <Check size={14} className="text-good" /> : <Trash2 size={14} />}
               {filtersCleared ? t("settings.data.clear") : t("settings.filters.clearNow")}
@@ -547,7 +548,7 @@ export function SettingsPage() {
             desc={recentCount > 0 ? `${t("settings.data.now")} ${formatCount(recentCount, lang)}` : undefined}
           >
             {recentCleared ? (
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-good">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-good [word-break:keep-all]">
                 <Check size={14} /> {t("settings.data.clear")}
               </span>
             ) : (
@@ -559,7 +560,7 @@ export function SettingsPage() {
                   setRecentCleared(true);
                   flashSaved();
                 }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent [word-break:keep-all]"
               >
                 <Clock size={14} /> {t("settings.data.recent")}
               </button>
@@ -571,7 +572,7 @@ export function SettingsPage() {
             desc={recentSearchCount > 0 ? `${t("settings.data.now")} ${formatCount(recentSearchCount, lang)}` : undefined}
           >
             {searchesCleared ? (
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-good">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-good [word-break:keep-all]">
                 <Check size={14} /> {t("settings.data.clear")}
               </span>
             ) : (
@@ -583,7 +584,7 @@ export function SettingsPage() {
                   setSearchesCleared(true);
                   flashSaved();
                 }}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent [word-break:keep-all]"
               >
                 <SearchX size={14} /> {t("settings.data.search")}
               </button>
@@ -595,7 +596,7 @@ export function SettingsPage() {
             desc={t("settings.data.resetDesc")}
           >
             {dataReset ? (
-              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-good">
+              <span className="inline-flex items-center gap-1.5 text-sm font-medium text-good [word-break:keep-all]">
                 <Check size={14} /> {t("settings.data.cleared")}
               </span>
             ) : confirmReset ? (
@@ -603,14 +604,14 @@ export function SettingsPage() {
                 <button
                   type="button"
                   onClick={doReset}
-                  className="inline-flex min-h-11 items-center rounded-lg bg-bad px-3 py-1.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90"
+                  className="inline-flex min-h-11 items-center rounded-lg bg-bad px-3 py-1.5 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 [word-break:keep-all]"
                 >
                   {t("settings.data.confirmDelete")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmReset(false)}
-                  className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 hover:bg-raised"
+                  className="inline-flex min-h-11 items-center rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 hover:bg-raised [word-break:keep-all]"
                 >
                   {t("settings.data.cancel")}
                 </button>
@@ -619,7 +620,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setConfirmReset(true)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-bad/50 px-3 py-1.5 text-sm font-medium text-bad transition-colors hover:bg-bad/10"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-bad/50 px-3 py-1.5 text-sm font-medium text-bad transition-colors hover:bg-bad/10 [word-break:keep-all]"
               >
                 <Trash2 size={14} /> {t("settings.data.confirmReset")}
               </button>
@@ -648,7 +649,7 @@ export function SettingsPage() {
           >
             <Link
               to="/me"
-              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg"
+              className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all]"
             >
               {t("settings.account.toProfile")} <ChevronRight size={14} />
             </Link>
@@ -665,7 +666,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={openAgeGate}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-panel hover:text-fg"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-raised px-3 py-1.5 text-sm font-medium text-fg-2 transition-colors hover:bg-panel hover:text-fg [word-break:keep-all]"
               >
                 {bi("19세 이상 차단 안내", "19+ restriction guide")}
               </button>

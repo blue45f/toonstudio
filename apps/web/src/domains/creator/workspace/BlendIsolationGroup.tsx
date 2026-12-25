@@ -44,6 +44,19 @@ function shadowedCacheBounds(node: Konva.Group): { x: number; y: number; width: 
   return { x, y, width: Math.ceil(body.x + body.width + reach) - x, height: Math.ceil(body.y + body.height + reach) - y };
 }
 
+/**
+ * 묶음이 칠할 자리. 알 수 없으면 크기가 0이다.
+ *
+ * 붓은 캔버스에 직접 그려 제 크기를 알리지 않는다. 그런데 선택 도구에서는 클릭을 받을 빈 모양이 획에 붙어, 원점 둘레의 작은 칸을 대신 알린다. 그 칸만 떠서 캐시하면
+ * 획이 화면에서도 내보낸 파일에서도 사라진다. 그래서 크기를 아는 모양이 하나도 없는 묶음은 캐시하지 않는다.
+ */
+function paintRect(node: Konva.Group) {
+  const rect = node.getClientRect({ skipTransform: true });
+  const isUnknown = node.find((child: Konva.Node) => child.nodeType === "Shape")
+    .every((shape) => shape.getClassName() === "Shape" && !shape.width() && !shape.height());
+  return isUnknown ? { ...rect, width: 0, height: 0 } : rect;
+}
+
 export function BlendIsolationGroup({
   cacheKey,
   composite,
@@ -76,10 +89,12 @@ export function BlendIsolationGroup({
       // 크기가 생긴 뒤(지연 재캐시)에만 캐시한다. 캐시 실패 시에는 캐시 없이 그리는데,
       // 그러면 블렌드가 스탬프마다 적용되는 예전 동작으로 돌아간다 — 획이 사라지는 것보다는
       // 낫지만 정확하지 않으므로, 아래 지연 재시도가 늦게 도착한 이미지까지 따라잡는다.
-      const shadowed = shadowedCacheBounds(node), rect = shadowed ?? node.getClientRect({ skipTransform: true });
+      const rect = paintRect(node);
+      const shadowed = rect.width > 0 && rect.height > 0 ? shadowedCacheBounds(node) : null;
+      const cacheRect = shadowed ?? rect;
       if (rect.width > 0 && rect.height > 0) {
         try {
-          if (currentClip) node.cache({ ...studioFrameClipCacheBounds(rect, currentClip), pixelRatio: cachePixelRatio });
+          if (currentClip) node.cache({ ...studioFrameClipCacheBounds(cacheRect, currentClip), pixelRatio: cachePixelRatio });
           else if (shadowed) node.cache({ ...shadowed, pixelRatio: cachePixelRatio });
           else node.cache({ pixelRatio: cachePixelRatio });
         } catch {
@@ -90,7 +105,7 @@ export function BlendIsolationGroup({
       node.getLayer()?.batchDraw();
       const isCached = node.isCached();
       settling.remember(isCached);
-      diagnostics.finish(rect, isCached, failed);
+      diagnostics.finish(cacheRect, isCached, failed);
       return isCached;
     };
     // owner callback 자체는 조상 refresh를 재귀 호출하지 않는다. 로컬 변경만 바깥으로 전파한다.
@@ -102,7 +117,7 @@ export function BlendIsolationGroup({
     const unregister = registerStudioRasterPresentationCache(node, recache);
     const unregisterCapture = registerStudioRasterCapturePreparation(node, (requestedDensity) => {
       if (!node.isCached()) {
-        const rect = node.getClientRect({ skipTransform: true });
+        const rect = paintRect(node);
         // 0 rect로 보고돼 원래 bitmap이 없던 경로는 유지한다. 양수 rect의 cache 실패는 숨기지 않는다.
         if (rect.width === 0 || rect.height === 0) return () => undefined;
         throw new Error("합성 그룹의 화면 캐시가 준비되지 않아 출력하지 않았어요.");

@@ -27807,7 +27807,7 @@
                   "brushId": "web-dash-stitch",
                   "strokeWidth": 24,
                   "brushOpacity": 0.95,
-                  "color": "#f8fafc",
+                  "color": "#475569",
                   "stabilizer": 5,
                   "stabilizerMode": "adaptive",
                   "postCorrection": 0,
@@ -27835,8 +27835,8 @@
                       "curve": 1
                     },
                     "tip": {
-                      "shape": "round",
-                      "softness": 0.35,
+                      "shape": "hard",
+                      "softness": 0.06,
                       "alphaMapBase64": null,
                       "alphaMapSize": 128
                     },
@@ -27919,7 +27919,7 @@
                       "jitter": null
                     },
                     "roundness": {
-                      "base": 1,
+                      "base": 0.55,
                       "min": 0.08,
                       "max": 1,
                       "mappings": [],
@@ -27931,14 +27931,14 @@
                 }
               }
             },
-            "byteSize": 1758,
-            "sha256": "64985a36205b4de9dc89d20da9c4650df3e0aa0eb04b8c3afe957cd732ed85a3"
+            "byteSize": 1760,
+            "sha256": "69fa874c2490625cc747b742b8632b683c3334abbf304be2728f263a7eca32aa"
           }
         }
       ]
     },
-    "manifestHash": "f3307e0a14680782c9eeb62412a7639d6d467965709dc41a3da9d542340b606d",
-    "manifestByteSize": 2680,
+    "manifestHash": "da97ea019a020f7a23161a27feb6b60b7ae0a17ab18523b18382d5e616705d00",
+    "manifestByteSize": 2682,
     "createdAtMs": 1788220800000,
     "updatedAtMs": 1788220800000,
     "delistedAtMs": null
@@ -28043,8 +28043,8 @@
                       "curve": 1
                     },
                     "tip": {
-                      "shape": "round",
-                      "softness": 0.35,
+                      "shape": "hard",
+                      "softness": 0.1,
                       "alphaMapBase64": null,
                       "alphaMapSize": 128
                     },
@@ -28058,7 +28058,7 @@
                     },
                     "grain": {
                       "space": "canvas-fixed",
-                      "amount": 0,
+                      "amount": 0.04,
                       "scale": 8,
                       "contrast": 0.35,
                       "seed": 1
@@ -28127,7 +28127,7 @@
                       "jitter": null
                     },
                     "roundness": {
-                      "base": 1,
+                      "base": 0.35,
                       "min": 0.08,
                       "max": 1,
                       "mappings": [],
@@ -28139,14 +28139,14 @@
                 }
               }
             },
-            "byteSize": 1757,
-            "sha256": "afff0a148ac6a588d83925d4a00aabf1e688ec985440651c01271cf25632efdf"
+            "byteSize": 1761,
+            "sha256": "79b71839ecfa3365d1251d899cf9c90849ec02724cceb522a08fcd1f07072fe8"
           }
         }
       ]
     },
-    "manifestHash": "f0e3a091c194f13c157e6c3139bf8aadddac9d6f452de7344b10fecb20f498f1",
-    "manifestByteSize": 2669,
+    "manifestHash": "8d6871a75431db5085dfb5546141843059fc3361c1a7aa933f5258707950d1d7",
+    "manifestByteSize": 2673,
     "createdAtMs": 1788220800000,
     "updatedAtMs": 1788220800000,
     "delistedAtMs": null

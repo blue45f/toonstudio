@@ -239,7 +239,7 @@ export const ACOUSTIC_ZONE_PROFILES: Readonly<Record<AcousticZoneId, AcousticZon
   "soundproof-huddle": {
     id: "soundproof-huddle",
     nameKo: "방음 허들 부스",
-    subtitleKo: "다공성 흡음재·이중 유리로 명료도를 극대화한 소형 부스",
+    subtitleKo: "다공성 흡음재·이중 유리로 명료도를 끌어올린 소형 부스",
     volumeM3: 42,
     surfaceAreaM2: 74,
     averageAbsorptionCoeff: 0.44,

@@ -16,10 +16,11 @@ import {
   stageCreatorMarketplaceAuthoringHandoff,
   type CreatorMarketplaceAuthoringDraft,
 } from "@/shared/lib/creator-marketplace-authoring-workshop";
-import type {
-  CreatorMarketplaceResourceLicense,
-  CreatorMarketplaceResourceManifest,
-  CreatorMarketplaceResourceRecord,
+import {
+  CREATOR_MARKETPLACE_RESOURCE_RELEASE_NOTES_MAX_CHARACTERS,
+  type CreatorMarketplaceResourceLicense,
+  type CreatorMarketplaceResourceManifest,
+  type CreatorMarketplaceResourceRecord,
 } from "@/shared/lib/creator-marketplace-resource-contract";
 import {
   createMarketplaceAuthoringDraftFromPublishedRecord,
@@ -139,16 +140,18 @@ function MarketEditResourceModalContent({
 
     setSubmitting(true);
     try {
-      const mergedDescription = releaseNotes.trim()
-        ? `${description.trim()}\n\n[v${targetVersion} 변경사항] ${releaseNotes.trim()}`.trim().slice(0, 1000)
-        : description.trim();
+      const trimmedDescription = description.trim();
+      const trimmedReleaseNotes = releaseNotes
+        .trim()
+        .slice(0, CREATOR_MARKETPLACE_RESOURCE_RELEASE_NOTES_MAX_CHARACTERS);
 
       if (isServerRelease) {
         const manifest: CreatorMarketplaceResourceManifest = {
           schemaVersion: 1,
           packageId: record.packageId,
           name: name.trim(),
-          description: mergedDescription,
+          description: trimmedDescription,
+          ...(trimmedReleaseNotes ? { releaseNotes: trimmedReleaseNotes } : {}),
           kind: record.kind,
           resourceVersion: targetVersion,
           minimumStudioVersion: record.minimumStudioVersion,
@@ -170,9 +173,14 @@ function MarketEditResourceModalContent({
         return;
       }
 
+      const mergedDescription = trimmedReleaseNotes
+        ? `${trimmedDescription}\n\n[v${targetVersion} 변경사항] ${trimmedReleaseNotes}`.trim().slice(0, 1000)
+        : trimmedDescription;
+
       const updates: Partial<CreatorMarketplaceResourceRecord> = {
         name: name.trim(),
         description: mergedDescription,
+        ...(trimmedReleaseNotes ? { releaseNotes: trimmedReleaseNotes } : {}),
         tags: parsedTags,
         license,
         ...(requiresAttribution ? { attributionText: attributionText.trim() } : {}),
@@ -372,6 +380,7 @@ function MarketEditResourceModalContent({
                     rows={2}
                     value={releaseNotes}
                     onChange={(e) => setReleaseNotes(e.target.value)}
+                    maxLength={CREATOR_MARKETPLACE_RESOURCE_RELEASE_NOTES_MAX_CHARACTERS}
                     placeholder={t(
                       "예: 필압 보정 곡선 최적화 및 3D 뷰포트 은선 렌더링 성능 향상",
                       "e.g. Optimized pressure curve and improved 3D hidden-line performance",

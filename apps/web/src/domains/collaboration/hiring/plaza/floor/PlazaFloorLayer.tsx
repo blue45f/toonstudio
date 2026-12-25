@@ -5,6 +5,8 @@
 
 import { useCallback, useMemo } from "react";
 
+import "../plaza-stage-motion.css";
+
 import { PlazaVirtualWorldLayer } from "../avatar/PlazaVirtualWorldLayer";
 import { normalizeSpeakerKey } from "../avatar/plaza-avatar-catalog";
 import { SELF_SPEAKER_KEY } from "../avatar/use-plaza-live-stage";
@@ -79,7 +81,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
     [posts],
   );
 
-  const visualMode = liveStage?.visualMode ?? "blueprint";
+  const visualMode = liveStage?.visualMode ?? "studio";
   const themeId = liveStage?.themeId ?? "creator-plaza";
   const lightingId = liveStage?.lightingId ?? "daylight";
   const isStudio = visualMode === "studio";
@@ -144,7 +146,7 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
             {isStudio ? (
               <span
                 className={`inline-flex max-w-full items-center gap-1.5 rounded-lg border px-2 py-1 transition-colors duration-150 motion-reduce:transition-none ${
-                  active ? "border-accent bg-raised text-fg" : "border-line-strong bg-card/95 text-fg"
+                  active ? "border-accent bg-raised text-fg" : "border-line-strong bg-card text-fg"
                 }`}
               >
                 <span aria-hidden="true" className="h-3.5 w-1 shrink-0 rounded-full" style={{ backgroundColor: pigment }} />
@@ -287,8 +289,10 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
         aria-hidden="true"
         data-plaza-walk-marker="true"
         data-visible="false"
-        className="pointer-events-none absolute left-0 top-0 size-3.5 rounded-full border border-fg-3 opacity-0 data-[visible=true]:opacity-100"
-      />
+        className="pointer-events-none absolute left-0 top-0 flex size-[18px] items-center justify-center rounded-full border-2 border-accent bg-accent/15 opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100 motion-reduce:transition-none"
+      >
+        <span className="size-2 rounded-full border border-accent bg-card/80" />
+      </span>
 
       <MeToken
         meRef={meRef}

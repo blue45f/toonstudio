@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! 창작자 마켓플레이스 커머스 권한·가격 조회 및 공개/소유 리소스 투영 헬퍼.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use serde_json::{json, Map, Value};
 
@@ -12,7 +12,7 @@ use super::types::{
     DEFAULT_PAID_MARKET_PRICE_KRW, MAX_CATALOG_PRICE_KRW,
 };
 use crate::crypto::format_iso8601_utc;
-use crate::routes::commerce::CommerceInner;
+use crate::routes::commerce::{CommerceInner, MarketPriceRule};
 use crate::routes::domain_store::run_ledger;
 use crate::routes::domain_users::Profiles;
 use crate::routes::CoreState;
@@ -33,12 +33,110 @@ impl CatalogPricePolicy {
     }
 }
 
+fn default_market_price_from_inner(authority: &CommerceInner, fallback: u64) -> u64 {
+    authority
+        .settings
+        .as_ref()
+        .and_then(|s| s.default_market_price_krw)
+        .map(|price| price.min(MAX_CATALOG_PRICE_KRW))
+        .unwrap_or(fallback)
+}
+
+fn lookup_market_price_in_map(
+    market_prices: &HashMap<String, MarketPriceRule>,
+    candidate_keys: &[&str],
+) -> Option<(bool, u64)> {
+    candidate_keys.iter().find_map(|key| {
+        market_prices
+            .get(*key)
+            .or_else(|| market_prices.get(&key.to_ascii_lowercase()))
+            .map(|rule| (rule.purchasable, rule.price_krw))
+    })
+}
+
+pub(super) struct AuthoritativeCatalogPricing {
+    pub(super) policy: CatalogPricePolicy,
+    market_prices: HashMap<String, MarketPriceRule>,
+}
+
+impl AuthoritativeCatalogPricing {
+    pub(super) fn load(state: &CoreState) -> Result<Self, ApiError> {
+        let cfg = state.storage.get_app_config();
+        if !(cfg.monetization_enabled && cfg.billing_mode != "free") {
+            return Ok(Self {
+                policy: CatalogPricePolicy {
+                    operation_mode: "free",
+                    default_market_price_krw: 0,
+                },
+                market_prices: HashMap::new(),
+            });
+        }
+        with_commerce_authority(state, |authority| Self {
+            policy: CatalogPricePolicy {
+                operation_mode: "paid",
+                default_market_price_krw: default_market_price_from_inner(
+                    authority,
+                    DEFAULT_PAID_MARKET_PRICE_KRW,
+                ),
+            },
+            market_prices: authority.market_prices.clone(),
+        })
+    }
+
+    pub(super) fn is_paid(&self) -> bool {
+        self.policy.operation_mode == "paid"
+    }
+
+    pub(super) fn price_krw(
+        &self,
+        publisher_id: &str,
+        package_id: &str,
+        resource_id: &str,
+    ) -> u64 {
+        if !self.is_paid() {
+            return 0;
+        }
+        let (product_id, colon_key, resource_id_lower) =
+            build_commerce_candidate_keys(publisher_id, package_id, resource_id);
+        let candidate_keys = [
+            product_id.as_str(),
+            colon_key.as_str(),
+            resource_id_lower.as_str(),
+            resource_id,
+        ];
+        if let Some((purchasable, price)) =
+            lookup_market_price_in_map(&self.market_prices, &candidate_keys)
+        {
+            return if purchasable {
+                price.min(MAX_CATALOG_PRICE_KRW)
+            } else {
+                0
+            };
+        }
+        self.policy.default_market_price_krw
+    }
+
+    pub(super) fn paid_catalog_summary(
+        &self,
+        publisher_id: &str,
+        package_id: &str,
+        resource_id: &str,
+    ) -> Option<Value> {
+        self.is_paid()
+            .then(|| json!({ "priceKrw": self.price_krw(publisher_id, package_id, resource_id) }))
+    }
+}
+
 pub fn resolve_catalog_price_policy(state: &CoreState) -> CatalogPricePolicy {
     let cfg = state.storage.get_app_config();
     if cfg.monetization_enabled && cfg.billing_mode != "free" {
+        let default_price = with_commerce_authority(state, |authority| {
+            default_market_price_from_inner(authority, DEFAULT_PAID_MARKET_PRICE_KRW)
+        })
+        .unwrap_or(DEFAULT_PAID_MARKET_PRICE_KRW);
         CatalogPricePolicy {
             operation_mode: "paid",
-            default_market_price_krw: DEFAULT_PAID_MARKET_PRICE_KRW,
+            default_market_price_krw: default_price,
         }
     } else {
         CatalogPricePolicy {
@@ -63,6 +161,7 @@ fn build_commerce_candidate_keys(
     (product_id, colon_key, resource_id_lower)
 }
 
+#[cfg(test)]
 pub fn resolve_resource_price_krw(
     state: &CoreState,
     policy: &CatalogPricePolicy,
@@ -81,14 +180,20 @@ pub fn resolve_resource_price_krw(
         resource_id_lower.as_str(),
         resource_id,
     ];
-    if let Some((purchasable, price)) = state.commerce.lookup_market_price(&candidate_keys) {
-        return if purchasable {
-            price.min(MAX_CATALOG_PRICE_KRW)
+    with_commerce_authority(state, |authority| {
+        if let Some((purchasable, price)) =
+            lookup_market_price_in_map(&authority.market_prices, &candidate_keys)
+        {
+            if purchasable {
+                price.min(MAX_CATALOG_PRICE_KRW)
+            } else {
+                0
+            }
         } else {
-            0
-        };
-    }
-    policy.default_market_price_krw
+            default_market_price_from_inner(authority, policy.default_market_price_krw)
+        }
+    })
+    .unwrap_or(policy.default_market_price_krw)
 }
 
 fn has_membership_marketplace_entitlement(
@@ -173,12 +278,18 @@ pub(super) fn authoritative_market_access(
         } else if let Some(rule) = rule {
             (rule.purchasable, rule.price_krw.min(MAX_CATALOG_PRICE_KRW))
         } else {
+            let authoritative_default_price = authority
+                .settings
+                .as_ref()
+                .and_then(|s| s.default_market_price_krw)
+                .map(|price| price.min(MAX_CATALOG_PRICE_KRW))
+                .unwrap_or(policy.default_market_price_krw);
             (
                 true,
                 if untrusted_free {
                     DEFAULT_PAID_MARKET_PRICE_KRW
                 } else {
-                    policy.default_market_price_krw
+                    authoritative_default_price
                 },
             )
         };
@@ -412,6 +523,31 @@ pub fn resolve_marketplace_checkout_target(
     }
 }
 
+pub fn resolve_marketplace_order_metadata(
+    state: &CoreState,
+    release_ids: &[String],
+) -> Result<HashMap<String, (String, String)>, ApiError> {
+    if release_ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let mut resolved = HashMap::new();
+    let _ = run_ledger(state, &state.creator_marketplace, true, |d| {
+        for rid in release_ids {
+            if let Some(rec) = effective_resource(d, rid) {
+                resolved.insert(
+                    rid.clone(),
+                    (
+                        catalog_product_id(&rec.publisher_id, &rec.package_id),
+                        rec.name.clone(),
+                    ),
+                );
+            }
+        }
+        Ok(Value::Null)
+    })?;
+    Ok(resolved)
+}
+
 pub fn load_verified_purchasers(
     state: &CoreState,
     publisher_id: &str,
@@ -519,5 +655,22 @@ pub fn catalog_summary_json(sort: &str, value: u64) -> Value {
         "helpfulCount" => json!({ "helpfulCount": value }),
         "reviewCount" => json!({ "reviewCount": value }),
         _ => json!({ "priceKrw": value }),
+    }
+}
+
+pub(super) fn catalog_summary_with_paid_price(
+    sort: &str,
+    sort_value: Option<u64>,
+    paid_price_krw: Option<u64>,
+) -> Option<Value> {
+    match (sort_value, paid_price_krw) {
+        (Some(value), Some(price_krw)) => match sort {
+            "helpfulCount" => Some(json!({ "helpfulCount": value, "priceKrw": price_krw })),
+            "reviewCount" => Some(json!({ "reviewCount": value, "priceKrw": price_krw })),
+            _ => Some(json!({ "priceKrw": value })),
+        },
+        (Some(value), None) => Some(catalog_summary_json(sort, value)),
+        (None, Some(price_krw)) => Some(json!({ "priceKrw": price_krw })),
+        (None, None) => None,
     }
 }

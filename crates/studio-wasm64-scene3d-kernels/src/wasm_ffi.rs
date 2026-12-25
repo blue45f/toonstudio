@@ -4,8 +4,8 @@
 //! null·정렬·길이 오버플로·선형 메모리 경계·쓰기 비중첩을 검증한 뒤에만 슬라이스로 변환한다.
 
 use studio_wasm_ffi_core::{
-    alloc_linear_buffer, count_to_i32, free_linear_buffer, regions_alias_free, ExclusiveCell,
-    FfiGuardError, FfiRegion, FrameSlabArena,
+    alloc_linear_buffer, count_to_i32, ffi_range_valid, free_linear_buffer, ranges_overlap,
+    ExclusiveCell, FrameSlabArena,
 };
 
 use crate::bvh_cull_indirect::{
@@ -39,78 +39,111 @@ const SLAB_MAX_BYTES: usize = 32 * 1024 * 1024;
 static SLAB: ExclusiveCell<FrameSlabArena> =
     ExclusiveCell::new(FrameSlabArena::new(SLAB_INITIAL_BYTES, SLAB_MAX_BYTES));
 
-#[inline]
-const fn map_guard_error(err: FfiGuardError) -> i32 {
-    match err {
-        FfiGuardError::NullPointer | FfiGuardError::Misaligned | FfiGuardError::Overlap => {
-            FFI_ERR_NULL_OR_ALIAS
-        }
-        FfiGuardError::LengthOverflow | FfiGuardError::OutOfLinearMemory => FFI_ERR_OUT_OF_BOUNDS,
-    }
+const MAX_FFI_REGIONS: usize = 24;
+
+/// 모노모피즘 sret 프레임을 제거하는 초경량 POD FFI 버퍼 기술자.
+#[derive(Clone, Copy)]
+pub(crate) struct RawReg {
+    pub(crate) ptr: usize,
+    pub(crate) len: usize,
+    pub(crate) shift: u8,
+    pub(crate) writable: bool,
 }
 
 #[inline]
 pub(crate) fn run_ffi(f: impl FnOnce() -> Result<i32, i32>) -> i32 {
-    match f() {
-        Ok(v) | Err(v) => v,
+    match f() { Ok(v) | Err(v) => v }
+}
+
+#[inline(always)]
+const fn shift_of<T>() -> u8 {
+    assert!(
+        core::mem::size_of::<T>() == core::mem::align_of::<T>()
+            && core::mem::align_of::<T>().is_power_of_two()
+            && core::mem::align_of::<T>() <= 8
+    );
+    core::mem::align_of::<T>().trailing_zeros() as u8
+}
+
+#[inline(always)]
+pub(crate) fn reg_r<T>(ptr: *const T, len: usize) -> RawReg {
+    RawReg { ptr: ptr as usize, len, shift: shift_of::<T>(), writable: false }
+}
+
+#[inline(always)]
+pub(crate) fn reg_w<T>(ptr: *mut T, len: usize) -> RawReg {
+    RawReg { ptr: ptr as usize, len, shift: shift_of::<T>(), writable: true }
+}
+
+/// 모든 FFI 영역의 null·정렬·길이 오버플로·선형 메모리 경계·쓰기 비중첩을 단일 비인라인 함수로 검증한다.
+#[inline(never)]
+pub(crate) fn check_regions(regs: &[RawReg]) -> Result<(), i32> {
+    if regs.len() > MAX_FFI_REGIONS { return Err(FFI_ERR_INVALID_PARAMETER); }
+    let mut checked = [(0usize, 0usize, false); MAX_FFI_REGIONS];
+    let mut n = 0usize;
+    for r in regs {
+        if r.len == 0 { continue; }
+        let shift = usize::from(r.shift);
+        if r.ptr == 0 || (r.ptr & ((1usize << shift) - 1)) != 0 {
+            return Err(FFI_ERR_NULL_OR_ALIAS);
+        }
+        if r.len > ((isize::MAX as usize) >> shift) { return Err(FFI_ERR_OUT_OF_BOUNDS); }
+        let bytes = r.len << shift;
+        if !ffi_range_valid(r.ptr, bytes) { return Err(FFI_ERR_OUT_OF_BOUNDS); }
+        checked[n] = (r.ptr, bytes, r.writable);
+        n += 1;
     }
+    for i in 0..n {
+        let (a_addr, a_bytes, a_w) = checked[i];
+        for &(b_addr, b_bytes, b_w) in &checked[i + 1..n] {
+            if (a_w || b_w) && ranges_overlap(a_addr, a_bytes, b_addr, b_bytes) {
+                return Err(FFI_ERR_NULL_OR_ALIAS);
+            }
+        }
+    }
+    Ok(())
 }
 
+/// `u32 × u32` 곱셈(`wasm64` 무실패·`u128` 오버플로 프레임 제거, `wasm32` 32비트 범위 검사).
 #[inline]
-pub(crate) fn reg_r<T>(ptr: *const T, len: usize) -> Result<FfiRegion, i32> {
-    FfiRegion::readable(ptr, len).map_err(map_guard_error)
+pub(crate) fn cmul_u32(a: u32, b: u32) -> Result<usize, i32> {
+    let prod = u64::from(a) * u64::from(b);
+    #[cfg(target_pointer_width = "64")]
+    { Ok(prod as usize) }
+    #[cfg(not(target_pointer_width = "64"))]
+    { usize::try_from(prod).map_err(|_| FFI_ERR_INVALID_DIMENSIONS) }
 }
 
+/// 작은 양의 컴파일타임 상수 배수 곱셈(`usize::MAX / k` 단일 비교로 `u128` 곱셈 회피).
 #[inline]
-pub(crate) fn reg_w<T>(ptr: *mut T, len: usize) -> Result<FfiRegion, i32> {
-    FfiRegion::writable(ptr, len).map_err(map_guard_error)
+pub(crate) fn cmul_const(a: usize, k: usize) -> Result<usize, i32> {
+    if a > usize::MAX / k { Err(FFI_ERR_INVALID_DIMENSIONS) } else { Ok(a * k) }
 }
 
-pub(crate) fn check_alias(regions: &[FfiRegion]) -> Result<(), i32> {
-    if regions_alias_free(regions) { Ok(()) } else { Err(FFI_ERR_NULL_OR_ALIAS) }
-}
-
-#[inline]
+/// 범용 `usize × usize` 오버플로 검사 곱셈(단일 비인라인 본문 공유).
+#[inline(never)]
 pub(crate) fn cmul(a: usize, b: usize) -> Result<usize, i32> {
     a.checked_mul(b).ok_or(FFI_ERR_INVALID_DIMENSIONS)
 }
 
 #[inline]
 pub(crate) unsafe fn ro<'a, T>(ptr: *const T, len: usize) -> &'a [T] {
-    if len == 0 {
-        return &[];
-    }
-    // SAFETY: 호출자가 `reg_r`과 `check_alias`로 null·정렬·길이·선형 메모리 경계·비중첩 검증을 마쳤다.
-    unsafe { core::slice::from_raw_parts(ptr, len) }
+    if len == 0 { &[] } else { unsafe { core::slice::from_raw_parts(ptr, len) } }
 }
 
 #[inline]
 pub(crate) unsafe fn rw<'a, T>(ptr: *mut T, len: usize) -> &'a mut [T] {
-    if len == 0 {
-        return &mut [];
-    }
-    // SAFETY: 호출자가 `reg_w`와 `check_alias`로 null·정렬·길이·선형 메모리 경계·비중첩 검증을 마쳤다.
-    unsafe { core::slice::from_raw_parts_mut(ptr, len) }
+    if len == 0 { &mut [] } else { unsafe { core::slice::from_raw_parts_mut(ptr, len) } }
 }
 
 #[inline]
 pub(crate) unsafe fn opt_ro<'a, T>(ptr: *const T, len: usize) -> Option<&'a [T]> {
-    if ptr.is_null() || len == 0 {
-        None
-    } else {
-        // SAFETY: 호출자가 `reg_r`과 `check_alias` 검증을 마쳤다.
-        Some(unsafe { core::slice::from_raw_parts(ptr, len) })
-    }
+    if ptr.is_null() || len == 0 { None } else { Some(unsafe { core::slice::from_raw_parts(ptr, len) }) }
 }
 
 #[inline]
 pub(crate) unsafe fn opt_rw<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T]> {
-    if ptr.is_null() || len == 0 {
-        None
-    } else {
-        // SAFETY: 호출자가 `reg_w`와 `check_alias` 검증을 마쳤다.
-        Some(unsafe { core::slice::from_raw_parts_mut(ptr, len) })
-    }
+    if ptr.is_null() || len == 0 { None } else { Some(unsafe { core::slice::from_raw_parts_mut(ptr, len) }) }
 }
 
 /// 3D 커널 ABI 버전(`1`)을 반환한다.
@@ -180,14 +213,14 @@ pub unsafe extern "C" fn wasm_scene3d_skp_dedup_oriented_triangles(
     max_triangles: u32, out_indices_ptr: *mut u32, out_meta_ptr: *mut u32,
 ) -> i32 {
     run_ffi(|| {
-        let pos_len = cmul(vertex_count as usize, 3)?;
-        let uv_len = cmul(vertex_count as usize, 2)?;
+        let pos_len = cmul_u32(vertex_count, 3)?;
+        let uv_len = cmul_u32(vertex_count, 2)?;
         let i_cnt = index_count as usize;
         let meta_len = if out_meta_ptr.is_null() { 0 } else { 3 };
-        check_alias(&[
-            reg_r(positions_ptr, pos_len)?, reg_r(normals_ptr, pos_len)?,
-            reg_r(uvs_ptr, uv_len)?, reg_r(indices_ptr, i_cnt)?,
-            reg_w(out_indices_ptr, i_cnt)?, reg_w(out_meta_ptr, meta_len)?,
+        check_regions(&[
+            reg_r(positions_ptr, pos_len), reg_r(normals_ptr, pos_len),
+            reg_r(uvs_ptr, uv_len), reg_r(indices_ptr, i_cnt),
+            reg_w(out_indices_ptr, i_cnt), reg_w(out_meta_ptr, meta_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (positions, normals, uvs, indices, out_indices, out_meta) = unsafe {
@@ -220,14 +253,14 @@ pub unsafe extern "C" fn wasm_scene3d_sculpt_deform_symmetric_f32(
     run_ffi(|| {
         let sculpt_mode = SculptDeformMode::from_u32(mode).ok_or(FFI_ERR_INVALID_PARAMETER)?;
         let v_cnt = vertex_count as usize;
-        let pos_len = cmul(v_cnt, 3)?;
+        let pos_len = cmul_u32(vertex_count, 3)?;
         let norm_len = if normals_ptr.is_null() { 0 } else { pos_len };
         let off_len = if csr_offsets_ptr.is_null() { 0 } else { v_cnt.saturating_add(1) };
         let nbr_len = if csr_neighbors_ptr.is_null() { 0 } else { csr_neighbor_count as usize };
-        check_alias(&[
-            reg_w(positions_ptr, pos_len)?, reg_r(normals_ptr, norm_len)?,
-            reg_r(csr_offsets_ptr, off_len)?, reg_r(csr_neighbors_ptr, nbr_len)?,
-            reg_r(params_ptr, 11)?,
+        check_regions(&[
+            reg_w(positions_ptr, pos_len), reg_r(normals_ptr, norm_len),
+            reg_r(csr_offsets_ptr, off_len), reg_r(csr_neighbors_ptr, nbr_len),
+            reg_r(params_ptr, 11),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (positions, normals, offsets, neighbors, p) = unsafe {
@@ -255,11 +288,11 @@ pub unsafe extern "C" fn wasm_scene3d_recompute_area_weighted_normals_f32(
     indices_ptr: *const u32, index_count: u32, out_normals_ptr: *mut f32,
 ) -> i32 {
     run_ffi(|| {
-        let pos_len = cmul(vertex_count as usize, 3)?;
+        let pos_len = cmul_u32(vertex_count, 3)?;
         let i_cnt = index_count as usize;
-        check_alias(&[
-            reg_r(positions_ptr, pos_len)?, reg_r(indices_ptr, i_cnt)?,
-            reg_w(out_normals_ptr, pos_len)?,
+        check_regions(&[
+            reg_r(positions_ptr, pos_len), reg_r(indices_ptr, i_cnt),
+            reg_w(out_normals_ptr, pos_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (positions, indices, out_normals) = unsafe {
@@ -283,12 +316,12 @@ pub unsafe extern "C" fn wasm_scene3d_weld_quantized_vertices_f32(
     run_ffi(|| {
         let v_cnt = vertex_count as usize;
         let i_cnt = index_count as usize;
-        let pos_len = cmul(v_cnt, 3)?;
+        let pos_len = cmul_u32(vertex_count, 3)?;
         let remap_len = if out_remap_ptr.is_null() { 0 } else { v_cnt };
-        check_alias(&[
-            reg_r(positions_ptr, pos_len)?, reg_r(indices_ptr, i_cnt)?,
-            reg_w(out_positions_ptr, pos_len)?, reg_w(out_indices_ptr, i_cnt)?,
-            reg_w(out_remap_ptr, remap_len)?,
+        check_regions(&[
+            reg_r(positions_ptr, pos_len), reg_r(indices_ptr, i_cnt),
+            reg_w(out_positions_ptr, pos_len), reg_w(out_indices_ptr, i_cnt),
+            reg_w(out_remap_ptr, remap_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (positions, indices, out_pos, out_idx, out_remap) = unsafe {
@@ -312,15 +345,15 @@ pub unsafe extern "C" fn wasm_scene3d_decode_three_rgba_depth_and_luma(
     flip_flags: u32, out_depth_ptr: *mut f32, out_luma_ptr: *mut f32,
 ) -> i32 {
     run_ffi(|| {
-        let pixels = cmul(width as usize, height as usize)?;
-        let rgba_bytes = cmul(pixels, 4)?;
+        let pixels = cmul_u32(width, height)?;
+        let rgba_bytes = cmul_const(pixels, 4)?;
         let d_in = if depth_rgba_ptr.is_null() { 0 } else { rgba_bytes };
         let c_in = if color_rgba_ptr.is_null() { 0 } else { rgba_bytes };
         let d_out = if out_depth_ptr.is_null() { 0 } else { pixels };
         let l_out = if out_luma_ptr.is_null() { 0 } else { pixels };
-        check_alias(&[
-            reg_r(depth_rgba_ptr, d_in)?, reg_r(color_rgba_ptr, c_in)?,
-            reg_w(out_depth_ptr, d_out)?, reg_w(out_luma_ptr, l_out)?,
+        check_regions(&[
+            reg_r(depth_rgba_ptr, d_in), reg_r(color_rgba_ptr, c_in),
+            reg_w(out_depth_ptr, d_out), reg_w(out_luma_ptr, l_out),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (depth_rgba, color_rgba, out_depth, out_luma) = unsafe {
@@ -344,12 +377,12 @@ pub unsafe extern "C" fn wasm_scene3d_extract_gbuffer_live_ink_u8(
     luma_ptr: *const f32, params_ptr: *const f32, flags: u32, out_ink_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let pixels = cmul(width as usize, height as usize)?;
-        let rgba_bytes = cmul(pixels, 4)?;
+        let pixels = cmul_u32(width, height)?;
+        let rgba_bytes = cmul_const(pixels, 4)?;
         let luma_len = if luma_ptr.is_null() { 0 } else { pixels };
-        check_alias(&[
-            reg_r(depth_ptr, pixels)?, reg_r(normal_rgba_ptr, rgba_bytes)?,
-            reg_r(luma_ptr, luma_len)?, reg_r(params_ptr, 7)?, reg_w(out_ink_ptr, pixels)?,
+        check_regions(&[
+            reg_r(depth_ptr, pixels), reg_r(normal_rgba_ptr, rgba_bytes),
+            reg_r(luma_ptr, luma_len), reg_r(params_ptr, 7), reg_w(out_ink_ptr, pixels),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (depth, normal_rgba, luma, p, out_ink) = unsafe {
@@ -380,11 +413,11 @@ pub unsafe extern "C" fn wasm_scene3d_render_cel_and_screentone_rgba(
     run_ffi(|| {
         let tone_mode = LtToneMode::from_u32(mode).ok_or(FFI_ERR_INVALID_PARAMETER)?;
         let pat = LtScreentonePattern::from_u32(pattern).ok_or(FFI_ERR_INVALID_PARAMETER)?;
-        let pixels = cmul(width as usize, height as usize)?;
-        let rgba_bytes = cmul(pixels, 4)?;
-        check_alias(&[
-            reg_r(color_rgba_ptr, rgba_bytes)?, reg_r(luma_ptr, pixels)?,
-            reg_r(params_ptr, 5)?, reg_w(out_rgba_ptr, rgba_bytes)?,
+        let pixels = cmul_u32(width, height)?;
+        let rgba_bytes = cmul_const(pixels, 4)?;
+        check_regions(&[
+            reg_r(color_rgba_ptr, rgba_bytes), reg_r(luma_ptr, pixels),
+            reg_r(params_ptr, 5), reg_w(out_rgba_ptr, rgba_bytes),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (color_rgba, luma, p, out_rgba) = unsafe {
@@ -415,22 +448,22 @@ pub unsafe extern "C" fn wasm_scene3d_cull_frustum_cutaway_and_pack_indirect(
 ) -> i32 {
     run_ffi(|| {
         let n = object_count as usize;
-        let bn_len = cmul(n, CULL_BOUNDS_NORMAL_STRIDE)?;
-        let rg_len = cmul(n, CULL_ROLE_GROUP_STRIDE)?;
-        let ind_len = cmul(n, INDIRECT_DRAW_U32_STRIDE)?;
+        let bn_len = cmul_u32(object_count, CULL_BOUNDS_NORMAL_STRIDE as u32)?;
+        let rg_len = cmul_u32(object_count, CULL_ROLE_GROUP_STRIDE as u32)?;
+        let ind_len = cmul_u32(object_count, INDIRECT_DRAW_U32_STRIDE as u32)?;
         let spans_len = if out_group_spans_ptr.is_null() {
             0
         } else {
-            cmul(max_group_spans as usize, GROUP_SPAN_U32_STRIDE)?
+            cmul_u32(max_group_spans, GROUP_SPAN_U32_STRIDE as u32)?
         };
         let stats_len = if out_stats_ptr.is_null() { 0 } else { 3 };
-        check_alias(&[
-            reg_r(view_proj_ptr, 16)?, reg_r(cam_lod_ptr, 10)?,
-            reg_r(bounds_and_normals_ptr, bn_len)?, reg_r(roles_and_groups_ptr, rg_len)?,
-            reg_r(draw_templates_ptr, ind_len)?, reg_w(out_visibility_ptr, n)?,
-            reg_w(out_opacity_ptr, n)?, reg_w(out_lod_ptr, n)?,
-            reg_w(out_indirect_ptr, ind_len)?, reg_w(out_group_spans_ptr, spans_len)?,
-            reg_w(out_stats_ptr, stats_len)?,
+        check_regions(&[
+            reg_r(view_proj_ptr, 16), reg_r(cam_lod_ptr, 10),
+            reg_r(bounds_and_normals_ptr, bn_len), reg_r(roles_and_groups_ptr, rg_len),
+            reg_r(draw_templates_ptr, ind_len), reg_w(out_visibility_ptr, n),
+            reg_w(out_opacity_ptr, n), reg_w(out_lod_ptr, n),
+            reg_w(out_indirect_ptr, ind_len), reg_w(out_group_spans_ptr, spans_len),
+            reg_w(out_stats_ptr, stats_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (vp_s, cl_s, bn_s, rg_s, dt_s, vis_s, op_s, lod_s, ind_s, sp_s, st_s) = unsafe {
@@ -470,13 +503,13 @@ pub unsafe extern "C" fn wasm_scene3d_build_flat_bvh_3d(
     run_ffi(|| {
         let p_cnt = prim_count as usize;
         if p_cnt == 0 { return Ok(0); }
-        let aabb_len = cmul(p_cnt, 6)?;
-        let max_nodes = cmul(p_cnt, 2)?.checked_sub(1).ok_or(FFI_ERR_INVALID_DIMENSIONS)?;
-        let nb_len = cmul(max_nodes, BVH_NODE_BOUNDS_STRIDE)?;
-        let nm_len = cmul(max_nodes, BVH_NODE_META_STRIDE)?;
-        check_alias(&[
-            reg_r(prim_aabbs_ptr, aabb_len)?, reg_w(out_nodes_bounds_ptr, nb_len)?,
-            reg_w(out_nodes_meta_ptr, nm_len)?, reg_w(out_prim_indices_ptr, p_cnt)?,
+        let aabb_len = cmul_u32(prim_count, 6)?;
+        let max_nodes = cmul_u32(prim_count, 2)?.checked_sub(1).ok_or(FFI_ERR_INVALID_DIMENSIONS)?;
+        let nb_len = cmul_const(max_nodes, BVH_NODE_BOUNDS_STRIDE)?;
+        let nm_len = cmul_const(max_nodes, BVH_NODE_META_STRIDE)?;
+        check_regions(&[
+            reg_r(prim_aabbs_ptr, aabb_len), reg_w(out_nodes_bounds_ptr, nb_len),
+            reg_w(out_nodes_meta_ptr, nm_len), reg_w(out_prim_indices_ptr, p_cnt),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (aabbs, nb, nm, pi) = unsafe {
@@ -500,14 +533,14 @@ pub unsafe extern "C" fn wasm_scene3d_raycast_flat_bvh_3d(
 ) -> i32 {
     run_ffi(|| {
         let n_cnt = node_count as usize;
-        let nb_len = cmul(n_cnt, BVH_NODE_BOUNDS_STRIDE)?;
-        let nm_len = cmul(n_cnt, BVH_NODE_META_STRIDE)?;
+        let nb_len = cmul_u32(node_count, BVH_NODE_BOUNDS_STRIDE as u32)?;
+        let nm_len = cmul_u32(node_count, BVH_NODE_META_STRIDE as u32)?;
         let p_cnt = prim_count as usize;
         let h_cap = max_hits as usize;
-        check_alias(&[
-            reg_r(nodes_bounds_ptr, nb_len)?, reg_r(nodes_meta_ptr, nm_len)?,
-            reg_r(prim_indices_ptr, p_cnt)?, reg_r(ray_params_ptr, 8)?,
-            reg_w(out_hit_prims_ptr, h_cap)?,
+        check_regions(&[
+            reg_r(nodes_bounds_ptr, nb_len), reg_r(nodes_meta_ptr, nm_len),
+            reg_r(prim_indices_ptr, p_cnt), reg_r(ray_params_ptr, 8),
+            reg_w(out_hit_prims_ptr, h_cap),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (nb, nm, pi, ray, hits) = unsafe {
@@ -535,17 +568,17 @@ pub unsafe extern "C" fn wasm_scene3d_build_and_raycast_flat_bvh_3d(
     run_ffi(|| {
         let p_cnt = prim_count as usize;
         if p_cnt == 0 { return Ok(0); }
-        let aabb_len = cmul(p_cnt, 6)?;
-        let max_nodes = cmul(p_cnt, 2)?.checked_sub(1).ok_or(FFI_ERR_INVALID_DIMENSIONS)?;
-        let nb_len = cmul(max_nodes, BVH_NODE_BOUNDS_STRIDE)?;
-        let nm_len = cmul(max_nodes, BVH_NODE_META_STRIDE)?;
+        let aabb_len = cmul_u32(prim_count, 6)?;
+        let max_nodes = cmul_u32(prim_count, 2)?.checked_sub(1).ok_or(FFI_ERR_INVALID_DIMENSIONS)?;
+        let nb_len = cmul_const(max_nodes, BVH_NODE_BOUNDS_STRIDE)?;
+        let nm_len = cmul_const(max_nodes, BVH_NODE_META_STRIDE)?;
         let h_cap = max_hits as usize;
         let nc_len = if out_node_count_ptr.is_null() { 0 } else { 1 };
-        check_alias(&[
-            reg_r(prim_aabbs_ptr, aabb_len)?, reg_r(ray_params_ptr, 8)?,
-            reg_w(out_nodes_bounds_ptr, nb_len)?, reg_w(out_nodes_meta_ptr, nm_len)?,
-            reg_w(out_prim_indices_ptr, p_cnt)?, reg_w(out_hit_prims_ptr, h_cap)?,
-            reg_w(out_node_count_ptr, nc_len)?,
+        check_regions(&[
+            reg_r(prim_aabbs_ptr, aabb_len), reg_r(ray_params_ptr, 8),
+            reg_w(out_nodes_bounds_ptr, nb_len), reg_w(out_nodes_meta_ptr, nm_len),
+            reg_w(out_prim_indices_ptr, p_cnt), reg_w(out_hit_prims_ptr, h_cap),
+            reg_w(out_node_count_ptr, nc_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (aabbs, ray, nb, nm, pi, hits, nc) = unsafe {
@@ -577,18 +610,18 @@ pub unsafe extern "C" fn wasm_scene3d_settle_vrm_springbone_chains_f32(
     out_world_quats_ptr: *mut f32, out_summary_ptr: *mut f32,
 ) -> i32 {
     run_ffi(|| {
-        let cm_len = cmul(chain_count as usize, SPRING_CHAIN_META_STRIDE)?;
-        let cr_len = cmul(chain_count as usize, SPRING_CHAIN_ROOT_STRIDE)?;
-        let jp_len = cmul(joint_count as usize, SPRING_JOINT_PARAM_STRIDE)?;
-        let js_len = cmul(joint_count as usize, SPRING_JOINT_STATE_STRIDE)?;
-        let col_len = cmul(collider_count as usize, SPRING_COLLIDER_STRIDE)?;
-        let q_len = if out_world_quats_ptr.is_null() { 0 } else { cmul(joint_count as usize, 4)? };
+        let cm_len = cmul_u32(chain_count, SPRING_CHAIN_META_STRIDE as u32)?;
+        let cr_len = cmul_u32(chain_count, SPRING_CHAIN_ROOT_STRIDE as u32)?;
+        let jp_len = cmul_u32(joint_count, SPRING_JOINT_PARAM_STRIDE as u32)?;
+        let js_len = cmul_u32(joint_count, SPRING_JOINT_STATE_STRIDE as u32)?;
+        let col_len = cmul_u32(collider_count, SPRING_COLLIDER_STRIDE as u32)?;
+        let q_len = if out_world_quats_ptr.is_null() { 0 } else { cmul_u32(joint_count, 4)? };
         let sum_len = if out_summary_ptr.is_null() { 0 } else { 2 };
-        check_alias(&[
-            reg_r(chain_meta_ptr, cm_len)?, reg_r(chain_roots_ptr, cr_len)?,
-            reg_r(joint_params_ptr, jp_len)?, reg_w(joint_state_ptr, js_len)?,
-            reg_r(colliders_ptr, col_len)?, reg_r(sim_params_ptr, 9)?,
-            reg_w(out_world_quats_ptr, q_len)?, reg_w(out_summary_ptr, sum_len)?,
+        check_regions(&[
+            reg_r(chain_meta_ptr, cm_len), reg_r(chain_roots_ptr, cr_len),
+            reg_r(joint_params_ptr, jp_len), reg_w(joint_state_ptr, js_len),
+            reg_r(colliders_ptr, col_len), reg_r(sim_params_ptr, 9),
+            reg_w(out_world_quats_ptr, q_len), reg_w(out_summary_ptr, sum_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (cm, cr, jp, js, cols, sp, quats, summary_out) = unsafe {
@@ -627,10 +660,10 @@ pub unsafe extern "C" fn wasm_scene3d_accumulate_sparse_morph_targets_simd(
     run_ffi(|| {
         let c_cnt = coord_count as usize;
         let t_cnt = target_count as usize;
-        let delta_len = cmul(c_cnt, t_cnt)?;
-        check_alias(&[
-            reg_r(base_positions_ptr, c_cnt)?, reg_r(target_deltas_ptr, delta_len)?,
-            reg_r(weights_ptr, t_cnt)?, reg_w(out_positions_ptr, c_cnt)?,
+        let delta_len = cmul_u32(coord_count, target_count)?;
+        check_regions(&[
+            reg_r(base_positions_ptr, c_cnt), reg_r(target_deltas_ptr, delta_len),
+            reg_r(weights_ptr, t_cnt), reg_w(out_positions_ptr, c_cnt),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (base, deltas, weights, out) = unsafe {
@@ -657,11 +690,11 @@ pub unsafe extern "C" fn wasm_scene3d_plan_vram_residency_actions(
     run_ffi(|| {
         let n = texture_count as usize;
         let totals_len = if out_totals_ptr.is_null() { 0 } else { 3 };
-        check_alias(&[
-            reg_r(tex_bytes_ptr, n)?, reg_r(distances_m_ptr, n)?,
-            reg_r(visible_flags_ptr, n)?, reg_r(last_used_ticks_ptr, n)?,
-            reg_r(pinned_flags_ptr, n)?, reg_w(out_actions_ptr, n)?,
-            reg_w(out_saved_bytes_ptr, n)?, reg_w(out_totals_ptr, totals_len)?,
+        check_regions(&[
+            reg_r(tex_bytes_ptr, n), reg_r(distances_m_ptr, n),
+            reg_r(visible_flags_ptr, n), reg_r(last_used_ticks_ptr, n),
+            reg_r(pinned_flags_ptr, n), reg_w(out_actions_ptr, n),
+            reg_w(out_saved_bytes_ptr, n), reg_w(out_totals_ptr, totals_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (tb, dist, vis, ticks, pin, acts, saved, totals) = unsafe {
@@ -694,9 +727,9 @@ pub unsafe extern "C" fn wasm_scene3d_stitch_halo_tile_rgba(
     dst_x: u32, dst_y: u32,
 ) -> i32 {
     run_ffi(|| {
-        let tile_bytes = cmul(cmul(tile_w as usize, tile_h as usize)?, 4)?;
-        let full_bytes = cmul(cmul(full_w as usize, full_h as usize)?, 4)?;
-        check_alias(&[reg_r(tile_rgba_ptr, tile_bytes)?, reg_w(dst_rgba_ptr, full_bytes)?])?;
+        let tile_bytes = cmul_const(cmul_u32(tile_w, tile_h)?, 4)?;
+        let full_bytes = cmul_const(cmul_u32(full_w, full_h)?, 4)?;
+        check_regions(&[reg_r(tile_rgba_ptr, tile_bytes), reg_w(dst_rgba_ptr, full_bytes)])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (tile, dst) = unsafe { (ro(tile_rgba_ptr, tile_bytes), rw(dst_rgba_ptr, full_bytes)) };
         stitch_halo_tile_rgba(

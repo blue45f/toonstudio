@@ -1,5 +1,5 @@
 /**
- * Wave 61A — AtelierInk 차세대 브러시 시각 질감 대혁신 엔진 (ToonCore · SpectrumCompute).
+ * Wave 61A — AtelierInk 브러시 시각 질감 엔진 (ToonCore · SpectrumCompute).
  * 4대 결함(원형 도장 끊김·평면 오버레이 종이결·탁한 sRGB 혼색·플랫 채색) 정량 해결 및 WGSL 정적 계약.
  * 원시 hex/rgb/hsl 0건, 바이올렛 휴(270~320°) 0%, 스토리지·BigInt·private Map store 0건.
  */

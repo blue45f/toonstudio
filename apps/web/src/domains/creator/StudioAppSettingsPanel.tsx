@@ -64,14 +64,14 @@ import {
 import { activateStudioModalSheet } from "./workspace/useStudioModalSheet";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useT } from "@/shared/lib/i18n";
+import { useI18n, useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 export type StudioAppSettingsPanelProps = StudioAppSettingsEditorProps;
 
 type Notice = { readonly tone: "success" | "error"; readonly message: string } | null;
 
-function Card({
+function SectionBlock({
   title,
   description,
   children,
@@ -81,7 +81,7 @@ function Card({
   children: ReactNode;
 }): ReactElement {
   return (
-    <section className="rounded-2xl border border-line bg-card/35 p-3.5">
+    <section className="border-t border-line pt-4">
       <h3 className="text-xs font-semibold text-fg">{title}</h3>
       {description ? (
         <p className="mt-1 text-xs leading-relaxed text-fg-3">{description}</p>
@@ -128,6 +128,7 @@ export function StudioAppSettingsPanel({
   onRetryPersistence,
 }: StudioAppSettingsPanelProps): ReactElement | null {
   const t = useT();
+  const isKo = useI18n((state) => state.lang).toLowerCase().startsWith("ko");
   const titleId = useId();
   const importInputId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -282,7 +283,7 @@ export function StudioAppSettingsPanel({
         aria-labelledby={titleId}
         data-studio-shortcut-boundary="true"
         tabIndex={-1}
-        className="flex max-h-[min(94dvh,52rem)] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-line bg-panel shadow-2xl sm:rounded-2xl"
+        className="flex max-h-[min(94dvh,52rem)] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl border border-line bg-panel shadow-2xl [word-break:keep-all] sm:rounded-2xl"
       >
         <header className="border-b border-line bg-panel/95 px-4 py-3">
           <div className="flex items-start justify-between gap-3">
@@ -317,7 +318,7 @@ export function StudioAppSettingsPanel({
               type="button"
               className={cn(
                 buttonClass({ size: "sm", variant: "quiet" }),
-                "min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                "min-h-10 min-w-10 max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
               )}
               onClick={onClose}
               aria-label={t("studio.settings.panelCloseAria")}
@@ -397,10 +398,10 @@ export function StudioAppSettingsPanel({
           ) : null}
         </header>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
-          <section className="rounded-2xl border border-accent/20 bg-accent-soft/45 p-4">
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-4">
+          <section className="space-y-3">
             <div className="flex items-start gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-panel text-accent shadow-sm">
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
                 <Compass className="size-4" aria-hidden />
               </span>
               <div>
@@ -412,12 +413,12 @@ export function StudioAppSettingsPanel({
                 </p>
               </div>
             </div>
-            <div className="mt-3 grid gap-2 md:grid-cols-2 xl:grid-cols-5">
+            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">
               {STUDIO_APP_SETTINGS_PROFILES.map((profile) => (
                 <button
                   key={profile.id}
                   type="button"
-                  className="group min-h-32 rounded-2xl border border-line bg-card/55 p-3 text-left transition hover:border-accent/40 hover:bg-accent-soft/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  className="group min-h-32 rounded-2xl border border-line bg-card/65 p-3 text-left transition-colors hover:border-accent/40 hover:bg-accent-soft/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                   onClick={() => applyProfile(profile.id)}
                 >
                   <span className="flex items-center justify-between gap-2">
@@ -425,7 +426,7 @@ export function StudioAppSettingsPanel({
                       {t(studioAppSettingsCenterProfileCopyKey(profile.id, "label"))}
                     </span>
                     <ChevronRight
-                      className="size-3.5 text-fg-3 transition group-hover:translate-x-0.5 group-hover:text-accent"
+                      className="size-3.5 text-fg-3 transition-transform group-hover:translate-x-0.5 group-hover:text-accent"
                       aria-hidden
                     />
                   </span>
@@ -442,7 +443,7 @@ export function StudioAppSettingsPanel({
 
           <StudioErgonomicsSettingsSection reduceMotion={settings.other.reduceMotion} />
 
-          <Card
+          <SectionBlock
             title={t("studio.settings.center.detailsTitle")}
             description={t("studio.settings.center.detailsDescription")}
           >
@@ -451,7 +452,7 @@ export function StudioAppSettingsPanel({
                 const changes = countStudioAppSettingsTabDifferences(settings, tab);
                 const tabLabel = studioAppSettingsTabLabel(tab, t);
                 return (
-                  <article key={tab} className="rounded-xl border border-line bg-panel p-2.5">
+                  <article key={tab} className="rounded-xl border border-line bg-card/55 p-2.5">
                     <button
                       type="button"
                       className="flex min-h-11 w-full items-center gap-2 rounded-lg px-1 text-left hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
@@ -471,7 +472,7 @@ export function StudioAppSettingsPanel({
                       type="button"
                       className={cn(
                         buttonClass({ size: "sm", variant: "quiet" }),
-                        "mt-1 min-h-11 w-full justify-center text-xs sm:min-h-8 pointer-coarse:min-h-11",
+                        "mt-1 min-h-10 w-full justify-center text-xs max-lg:min-h-11 pointer-coarse:min-h-11",
                       )}
                       disabled={changes === 0}
                       onClick={() => {
@@ -489,87 +490,111 @@ export function StudioAppSettingsPanel({
                 );
               })}
             </div>
-          </Card>
+          </SectionBlock>
 
-          <div className="grid gap-3 lg:grid-cols-2">
-            <Card
-              title={t("studio.settings.center.diagnosticsTitle")}
-              description={t("studio.settings.center.diagnosticsDescription")}
-            >
-              <dl className="grid grid-cols-2 gap-2 text-xs">
-                {diagnosticRows.map(([label, value]) => (
-                  <div key={label} className="rounded-xl border border-line bg-panel p-2.5">
-                    <dt className="text-fg-3">{label}</dt>
-                    <dd className="mt-1 font-semibold text-fg">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </Card>
+          <details className="group border-t border-line pt-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-xs font-semibold text-fg transition-colors hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <span>{isKo ? "환경 진단 · 설정 백업 및 초기화" : "Environment diagnostics · Backup & reset"}</span>
+              <ChevronRight className="size-3.5 shrink-0 text-fg-3 transition-transform group-open:rotate-90" aria-hidden />
+            </summary>
+            <div className="mt-3 grid gap-5 lg:grid-cols-2">
+              <section className="space-y-2.5">
+                <div>
+                  <h3 className="text-xs font-semibold text-fg">
+                    {t("studio.settings.center.diagnosticsTitle")}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
+                    {t("studio.settings.center.diagnosticsDescription")}
+                  </p>
+                </div>
+                <dl className="grid grid-cols-2 gap-2 text-xs">
+                  {diagnosticRows.map(([label, value]) => (
+                    <div key={label} className="rounded-lg bg-card/60 p-2.5">
+                      <dt className="text-fg-3">{label}</dt>
+                      <dd className="mt-1 font-semibold text-fg">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
 
-            <Card
-              title={t("studio.settings.center.transferTitle")}
-              description={t("studio.settings.center.transferDescription")}
-            >
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={cn(
-                    buttonClass({ size: "sm", variant: "outline" }),
-                    "min-h-11 pointer-coarse:min-h-11",
-                  )}
-                  onClick={() => createSettingsDownload(serializeStudioAppSettings(settings))}
-                >
-                  <Download className="size-3.5" aria-hidden />
-                  {t("studio.settings.center.export")}
-                </button>
-                <button
-                  type="button"
-                  className={cn(
-                    buttonClass({ size: "sm", variant: "outline" }),
-                    "min-h-11 pointer-coarse:min-h-11",
-                  )}
-                  onClick={() => importInputRef.current?.click()}
-                >
-                  <FileUp className="size-3.5" aria-hidden />
-                  {t("studio.settings.center.import")}
-                </button>
-                <input
-                  ref={importInputRef}
-                  id={importInputId}
-                  type="file"
-                  accept="application/json,.json"
-                  className="sr-only"
-                  onChange={(event) => void handleImport(event)}
-                />
-              </div>
-              <div className="mt-4 rounded-xl border border-bad/30 bg-bad/5 p-3">
-                <p className="text-xs font-semibold text-fg">
-                  {t("studio.settings.center.resetTitle")}
-                </p>
-                <p className="mt-1 text-xs text-fg-3">
-                  {t("studio.settings.center.resetDescription")}
-                </p>
-                <button
-                  type="button"
-                  className={cn(
-                    buttonClass({ size: "sm", variant: "quiet" }),
-                    "mt-2 min-h-11 text-bad pointer-coarse:min-h-11",
-                  )}
-                  onClick={() => {
-                    void runStudioDestructiveAction({
-                      request: studioResetApplicationSettingsRequest(),
-                      execute: onResetAll,
-                    });
-                  }}
-                >
-                  <RotateCcw className="size-3.5" aria-hidden />
-                  {t("studio.settings.center.resetAll")}
-                </button>
-              </div>
-            </Card>
-          </div>
+              <section className="space-y-3">
+                <div>
+                  <h3 className="text-xs font-semibold text-fg">
+                    {t("studio.settings.center.transferTitle")}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-fg-3">
+                    {t("studio.settings.center.transferDescription")}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className={cn(
+                      buttonClass({ size: "sm", variant: "outline" }),
+                      "min-h-10 max-lg:min-h-11 pointer-coarse:min-h-11",
+                    )}
+                    onClick={() => createSettingsDownload(serializeStudioAppSettings(settings))}
+                  >
+                    <Download className="size-3.5" aria-hidden />
+                    {t("studio.settings.center.export")}
+                  </button>
+                  <button
+                    type="button"
+                    className={cn(
+                      buttonClass({ size: "sm", variant: "outline" }),
+                      "min-h-10 max-lg:min-h-11 pointer-coarse:min-h-11",
+                    )}
+                    onClick={() => importInputRef.current?.click()}
+                  >
+                    <FileUp className="size-3.5" aria-hidden />
+                    {t("studio.settings.center.import")}
+                  </button>
+                  <input
+                    ref={importInputRef}
+                    id={importInputId}
+                    type="file"
+                    accept="application/json,.json"
+                    className="sr-only"
+                    onChange={(event) => void handleImport(event)}
+                  />
+                </div>
+                <div className="rounded-xl border border-bad/30 bg-bad/5 p-3">
+                  <p className="text-xs font-semibold text-fg">
+                    {t("studio.settings.center.resetTitle")}
+                  </p>
+                  <p className="mt-1 text-xs text-fg-3">
+                    {t("studio.settings.center.resetDescription")}
+                  </p>
+                  <button
+                    type="button"
+                    className={cn(
+                      buttonClass({ size: "sm", variant: "quiet" }),
+                      "mt-2 min-h-10 text-bad max-lg:min-h-11 pointer-coarse:min-h-11",
+                    )}
+                    onClick={() => {
+                      void runStudioDestructiveAction({
+                        request: studioResetApplicationSettingsRequest(),
+                        execute: onResetAll,
+                      });
+                    }}
+                  >
+                    <RotateCcw className="size-3.5" aria-hidden />
+                    {t("studio.settings.center.resetAll")}
+                  </button>
+                </div>
+              </section>
+            </div>
+          </details>
 
-          <StudioNextGenPerfTelemetryCard reduceMotion={settings.other.reduceMotion} />
+          <details className="group border-t border-line pt-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 text-xs font-semibold text-fg transition-colors hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+              <span>{isKo ? "고급 성능·메모리 진단" : "Advanced performance & memory diagnostics"}</span>
+              <ChevronRight className="size-3.5 shrink-0 text-fg-3 transition-transform group-open:rotate-90" aria-hidden />
+            </summary>
+            <div className="mt-3">
+              <StudioNextGenPerfTelemetryCard reduceMotion={settings.other.reduceMotion} />
+            </div>
+          </details>
         </div>
 
         <footer className="flex items-center gap-2 border-t border-line px-4 py-3">
@@ -583,7 +608,7 @@ export function StudioAppSettingsPanel({
                 {onRetryPersistence ? (
                   <button
                     type="button"
-                    className="min-h-11 rounded-lg px-2 font-semibold underline decoration-warning/50 underline-offset-2 hover:bg-warning/10 sm:min-h-9 pointer-coarse:min-h-11"
+                    className="min-h-10 rounded-lg px-2 font-semibold underline decoration-warning/50 underline-offset-2 hover:bg-warning/10 max-lg:min-h-11 pointer-coarse:min-h-11"
                     onClick={onRetryPersistence}
                   >
                     {t("studio.settings.other.persistenceRetry")}
@@ -608,7 +633,7 @@ export function StudioAppSettingsPanel({
             type="button"
             className={cn(
               buttonClass({ size: "sm", variant: "outline" }),
-              "min-h-11 sm:min-h-8 pointer-coarse:min-h-11",
+              "min-h-10 max-lg:min-h-11 pointer-coarse:min-h-11",
             )}
             onClick={onClose}
           >

@@ -20,6 +20,21 @@ import { MarketFitScenePreview } from "./MarketFitScenePreview";
 
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
+const commerce = vi.hoisted(() => ({
+  loading: false,
+  isPaidMode: false,
+  defaultPriceKrw: null as number | null,
+}));
+
+vi.mock("../hooks/use-commerce-config", () => ({
+  useCommerceConfig: () => ({
+    config: commerce.defaultPriceKrw === null ? null : { defaultMarketPriceKrw: commerce.defaultPriceKrw },
+    isPaidMode: commerce.isPaidMode,
+    loading: commerce.loading,
+    failed: false,
+  }),
+}));
+
 vi.mock("../hooks/use-market-library", () => ({
   useMarketLibrary: vi.fn(() => ({
     isAcquired: () => false,
@@ -107,6 +122,13 @@ function filterRecord(): CreatorMarketplaceResourceRecord {
 
 afterEach(() => {
   cleanup();
+  commerce.loading = false;
+  commerce.isPaidMode = false;
+  commerce.defaultPriceKrw = null;
+  mockedUseMarketLibrary.mockReturnValue({
+    isAcquired: () => false,
+    acquireResourceWithOutcome: vi.fn(async () => ({ state: "confirmed", current: true })),
+  } as unknown as ReturnType<typeof useMarketLibrary>);
 });
 
 describe("MarketFitScenePreview", () => {
@@ -150,10 +172,15 @@ describe("MarketFitScenePreview", () => {
     const evaluation = evaluateMarketProductionFit(record, completeProfile);
     render(<MarketFitScenePreview record={record} evaluation={evaluation} />);
 
-    fireEvent.change(screen.getByLabelText(/소재 투명도/), { target: { value: "30" } });
+    const opacitySlider = screen.getByLabelText(/소재 투명도/);
+    const scaleSlider = screen.getByLabelText(/레이어 크기/);
+    expect(opacitySlider.className).toContain("h-11");
+    expect(scaleSlider.className).toContain("h-11");
+
+    fireEvent.change(opacitySlider, { target: { value: "30" } });
     expect(screen.getByTestId("fit-scene-cover-layer").style.opacity).toBe("0.3");
 
-    fireEvent.change(screen.getByLabelText(/레이어 크기/), { target: { value: "50" } });
+    fireEvent.change(scaleSlider, { target: { value: "50" } });
     const coverBox = screen.getByTestId("fit-scene-cover-layer").firstElementChild;
     expect((coverBox as HTMLElement | null)?.style.width).toBe("50%");
   });
@@ -200,13 +227,89 @@ describe("MarketFitScenePreview", () => {
     expect(screen.getByTestId("fit-scene-save-library-cta").tagName).toBe("BUTTON");
   });
 
-  it("gates paid unacquired resources to detail/acquisition instead of direct Studio install", () => {
+  it("gates paid unacquired resources to detail/checkout and hides save-to-library", () => {
     const paidRecord = { ...paletteRecord(), catalog: { priceKrw: 3900 } };
     const evaluation = evaluateMarketProductionFit(paidRecord, completeProfile);
     render(<MarketFitScenePreview record={paidRecord} evaluation={evaluation} />);
     const cta = screen.getByTestId("fit-scene-apply-studio-cta");
     expect(cta.getAttribute("href")).toBe(`/market/resource/${paidRecord.id}`);
     expect(cta.textContent).toContain("상세에서 구매·적용");
+    expect(screen.getByTestId("fit-scene-checkout-cta").getAttribute("href")).toBe(
+      `/market/checkout/${paidRecord.id}`,
+    );
+    expect(screen.queryByTestId("fit-scene-save-library-cta")).toBeNull();
+
+    // Paid unacquired palette swatches must not expose direct Studio handoff links.
+    fireEvent.click(screen.getByRole("button", { name: "색상 체험" }));
+    expect(screen.queryByRole("link", { name: /Studio에서 적용/u })).toBeNull();
+  });
+
+  it("fails closed while price is pending and exposes no live Studio link or save button", () => {
+    commerce.loading = true;
+    const record = paletteRecord();
+    const evaluation = evaluateMarketProductionFit(record, completeProfile);
+    render(<MarketFitScenePreview record={record} evaluation={evaluation} />);
+
+    const cta = screen.getByTestId("fit-scene-apply-studio-cta");
+    expect(cta.tagName).toBe("BUTTON");
+    expect(cta).toHaveProperty("disabled", true);
+    expect(cta.textContent).toContain("가격 확인 중…");
+    expect(cta.getAttribute("href")).toBeNull();
+    expect(screen.queryByTestId("fit-scene-save-library-cta")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "색상 체험" }));
+    expect(screen.queryByRole("link", { name: /Studio에서 적용/u })).toBeNull();
+  });
+
+  it("wires selected multi-entry id, swatch Studio handoff, real stage cover, and canonical /market/fit returnPath", () => {
+    const multiPalette: CreatorMarketplaceResourceRecord = {
+      ...paletteRecord(),
+      entries: [
+        paletteRecord().entries[0]!,
+        {
+          id: "palette/dawn-mist",
+          kind: "palette",
+          name: "새벽 안개",
+          delivery: {
+            mode: "portable-json",
+            mediaType: "application/vnd.toonstudio.palette+json",
+            payload: {
+              schemaVersion: 1,
+              resourceKind: "palette",
+              runtime: "studio-palette-v1",
+              definition: { colors: ["#334455", "#ddeeff"] },
+            },
+            byteSize: 80,
+            sha256: "d".repeat(64),
+          },
+        },
+      ],
+    };
+    const evaluation = evaluateMarketProductionFit(multiPalette, completeProfile);
+    render(
+      <MarketFitScenePreview
+        record={multiPalette}
+        evaluation={evaluation}
+        returnPath="/market/fit"
+      />,
+    );
+
+    // Stage cover renders real MarketResourceCover (not null) in Cover view.
+    expect(screen.getByTestId("fit-scene-stage-cover").querySelector("[data-market-kind-band='palette']")).not.toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "색상 체험" }));
+    fireEvent.click(screen.getByRole("button", { name: "새벽 안개" }));
+
+    const applyHref = screen.getByTestId("fit-scene-apply-studio-cta").getAttribute("href") ?? "";
+    expect(applyHref).toContain(`installMarketEntry=${encodeURIComponent("palette/dawn-mist")}`);
+    expect(applyHref).toContain(encodeURIComponent(`/market/fit?slug=${multiPalette.id}`));
+
+    const swatchLinks = screen.getAllByRole("link", { name: /Studio/u });
+    expect(swatchLinks.some((link) => {
+      const href = link.getAttribute("href") ?? "";
+      return href.includes(`installMarketEntry=${encodeURIComponent("palette/dawn-mist")}`)
+        && href.includes(`installMarketColor=${encodeURIComponent("#334455")}`);
+    })).toBe(true);
   });
 
   it("routes guests to sign-in instead of pretending to save to library", () => {

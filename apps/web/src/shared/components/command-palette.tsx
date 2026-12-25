@@ -324,12 +324,12 @@ export function CommandPalette({
       e.preventDefault();
       return;
     }
-    const button = e.target instanceof HTMLElement ? e.target.closest<HTMLButtonElement>("button") : null;
-    if (button && e.currentTarget.contains(button)) {
-      // cmdk의 Enter 실행은 결과 선택에만 쓴다. 독립 버튼은 자신의 동작을 한 번 실행한다.
+    const control = e.target instanceof HTMLElement ? e.target.closest<HTMLElement>("button, summary") : null;
+    if (control && e.currentTarget.contains(control)) {
+      // cmdk의 Enter 실행은 결과 선택에만 쓴다. 독립 버튼·접기 제목은 자신의 동작을 한 번 실행한다.
       if (e.key === "Enter" && !e.defaultPrevented) {
         e.preventDefault();
-        button.click();
+        control.click();
       } else if (["ArrowUp", "ArrowDown", "Home", "End"].includes(e.key)) {
         e.preventDefault();
       }
@@ -371,16 +371,23 @@ export function CommandPalette({
     ? rankPalettePages(pages, effectiveQuery)
     : [];
 
+  const isInitialAllView = !effectiveQuery && activeMode === "all";
   const fuzzySettled = effectiveQuery.length > 0 && effectiveQuery === debouncedTrimmedQ.replace(/^[>@/#?]/, "").trim();
   const visibleCommands = fuzzySettled
     ? [...rankedCommands.map((r) => r.item), ...fuzzyExtras.commands]
-    : rankedCommands.map((r) => r.item);
+    : isInitialAllView
+      ? rankedCommands.slice(0, 6).map((r) => r.item)
+      : rankedCommands.map((r) => r.item);
   const visibleStudioTools = fuzzySettled
     ? [...rankedStudioTools.map((r) => r.item), ...fuzzyExtras.tools]
-    : rankedStudioTools.map((r) => r.item);
+    : isInitialAllView
+      ? []
+      : rankedStudioTools.map((r) => r.item);
   const visiblePages = fuzzySettled
     ? [...rankedPages.map((r) => r.item), ...fuzzyExtras.pages]
-    : rankedPages.map((r) => r.item);
+    : isInitialAllView
+      ? rankedPages.slice(0, 6).map((r) => r.item)
+      : rankedPages.map((r) => r.item);
   // 이 탭은 스튜디오 캔버스 단축키만 보여 준다. 페이지 이동과 명령에는 받아 주는 키가 없다.
   const visibleShortcutItems = useMemo(() => {
     if (activeMode !== "shortcuts") return [];
@@ -553,7 +560,7 @@ export function CommandPalette({
         onValueChange={setActiveValue}
         label={t("command.palette.label")}
         onKeyDown={handleKeyDown}
-        className="pf-popup-open command-palette-surface relative flex max-h-[calc(100dvh-1.5rem)] min-w-0 w-full max-w-4xl flex-col overflow-hidden border border-line-strong bg-panel sm:max-h-[calc(100dvh-12dvh)]"
+        className="pf-popup-open command-palette-surface relative flex max-h-[calc(100dvh-1.5rem)] min-w-0 w-full max-w-4xl flex-col overflow-hidden border border-line-strong bg-panel [word-break:keep-all] sm:max-h-[calc(100dvh-12dvh)]"
       >
         <div className="command-palette-search-row flex shrink-0 items-center gap-2 border-b border-line px-3 py-2 sm:px-4">
           <Search size={18} className="text-accent shrink-0" aria-hidden="true" />

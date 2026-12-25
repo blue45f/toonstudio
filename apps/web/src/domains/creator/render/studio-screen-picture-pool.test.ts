@@ -15,6 +15,8 @@ interface FakeBitmap { readonly width: number; readonly height: number; readonly
 const decodes: Decode[] = [];
 /** 푼 그림 모두. */
 const bitmaps: FakeBitmap[] = [];
+let peakLivePixels = 0;
+const livePixels = () => bitmaps.filter(({ isClosed }) => !isClosed).reduce((total, bitmap) => total + bitmap.width * bitmap.height, 0);
 let pool: Pool;
 
 /** 푸는 일을 하나씩 손으로 끝내는 `createImageBitmap`. */
@@ -27,6 +29,7 @@ function fakeCreateImageBitmap(_blob: Blob, x: number, y: number, width: number,
       finish: async () => {
         const bitmap: FakeBitmap = { width: size[0], height: size[1], isClosed: false, close: () => { bitmap.isClosed = true; } };
         bitmaps.push(bitmap);
+        peakLivePixels = Math.max(peakLivePixels, livePixels());
         await settled(() => { resolve(bitmap); });
         return bitmap;
       },
@@ -55,6 +58,7 @@ beforeEach(async () => {
   vi.resetModules();
   decodes.length = 0;
   bitmaps.length = 0;
+  peakLivePixels = 0;
   vi.stubGlobal("createImageBitmap", vi.fn(fakeCreateImageBitmap));
   pool = await import("./studio-screen-picture-pool");
 });
@@ -830,6 +834,85 @@ describe("자세한 그림", () => {
     await flushMicrotasks();
     while (done < decodes.length) await decodes[done++]!.finish();
     expect(bitmaps.every(({ isClosed }) => isClosed)).toBe(true);
+  });
+
+  it("작은 기기의 새 바탕 배정 전에 기존 자세한 그림의 교체 피크를 줄인다", async () => {
+    vi.stubGlobal("navigator", { deviceMemory: 4, maxTouchPoints: 5 });
+    const items = Array.from({ length: 4 }, () => picture(4096, 4096, 480_000));
+    await ready(...items);
+    for (const item of items) pool.noteStudioPictureNeed(item, { area: { x: 0, y: 0, width: 4096, height: 4096 }, share: 1 });
+    vi.advanceTimersByTime(1000);
+    await flushMicrotasks();
+    while (done < decodes.length) await decodes[done++]!.finish();
+    const previous = items.map(detailOf);
+    peakLivePixels = livePixels();
+    const later = picture(4096, 4096, 16_777_216);
+    pool.addStudioScreenPicture(later);
+    await flushMicrotasks();
+    while (done < decodes.length) {
+      expect(items.every(item => pool.isStudioScreenPictureReady(item))).toBe(true);
+      expect(items.every(item => detailOf(item) !== null && !closed(detailOf(item)))).toBe(true);
+      await decodes[done++]!.finish();
+    }
+    pool.noteStudioPictureNeed(later, null);
+    vi.advanceTimersByTime(1000);
+    await flushMicrotasks();
+    while (done < decodes.length) await decodes[done++]!.finish();
+    expect(peakLivePixels).toBeLessThanOrEqual(83_886_080 * 1.02); // ≤320 MiB plus rounding, prior ~366 MiB
+    expect(livePixels()).toBe(67_111_976); // 기존 정착 해상도와 동일
+    expect(decodes).toHaveLength(13);
+    expect(items.map(item => [detailOf(item)!.bitmap.width, detailOf(item)!.bitmap.height])).toEqual(Array.from({ length: 4 }, () => [3479, 3479]));
+    expect(previous.every(closed)).toBe(true);
+    expect([...items, later].every(pool.isStudioScreenPictureReady)).toBe(true);
+    expect(items.every(item => detailOf(item) !== null && detailOf(item)!.share > baseOf(item)!.share)).toBe(true);
+  });
+
+  it("예약 축소가 실패해도 이전 자세한 그림으로 보이고 새 바탕을 계속 만든다", async () => {
+    vi.stubGlobal("navigator", { deviceMemory: 4, maxTouchPoints: 5 });
+    const items = Array.from({ length: 4 }, () => picture(4096, 4096, 480_000));
+    await ready(...items);
+    const full = { area: { x: 0, y: 0, width: 4096, height: 4096 }, share: 1 };
+    for (const item of items) pool.noteStudioPictureNeed(item, full);
+    vi.advanceTimersByTime(1000);
+    await flushMicrotasks();
+    while (done < decodes.length) await decodes[done++]!.finish();
+    const before = items.map(detailOf);
+    const later = picture(4096, 4096, 16_777_216);
+    pool.addStudioScreenPicture(later);
+    await flushMicrotasks();
+    await decodes[done++]!.fail();
+    expect(before.every(sheet => !closed(sheet))).toBe(true);
+    while (done < decodes.length) await decodes[done++]!.finish();
+    expect(pool.isStudioScreenPictureReady(later)).toBe(true);
+    expect(items.every(item => pool.isStudioScreenPictureReady(item) && detailOf(item) !== null && !closed(detailOf(item)))).toBe(true);
+    vi.advanceTimersByTime(1000);
+    await flushMicrotasks();
+    while (done < decodes.length) await decodes[done++]!.finish();
+    const settled = decodes.length;
+    vi.advanceTimersByTime(1000);
+    await flushMicrotasks();
+    expect(decodes).toHaveLength(settled);
+  });
+
+  it("작은 기기의 새 디코딩 예약 공간이 부족하면 떠난 그림부터 먼저 닫는다", async () => {
+    vi.stubGlobal("navigator", { deviceMemory: 4, maxTouchPoints: 5 });
+    const items = Array.from({ length: 4 }, () => picture(4096, 4096, 480_000));
+    const removes = await ready(...items);
+    const full = { area: { x: 0, y: 0, width: 4096, height: 4096 }, share: 1 };
+    for (const item of items) pool.noteStudioPictureNeed(item, full);
+    vi.advanceTimersByTime(1000);
+    await flushMicrotasks();
+    while (done < decodes.length) await decodes[done++]!.finish();
+    const kept = detailOf(items[0]!);
+    removes[0]!();
+    expect(closed(kept)).toBe(false);
+    const newcomer = picture(4096, 4096, 16_777_216);
+    pool.addStudioScreenPicture(newcomer);
+    await flushMicrotasks();
+    expect(closed(kept)).toBe(true);
+    expect(items.slice(1).every(item => pool.isStudioScreenPictureReady(item))).toBe(true);
+    while (done < decodes.length) await decodes[done++]!.finish();
+    expect(pool.isStudioScreenPictureReady(newcomer)).toBe(true);
   });
 
   it("바탕보다 조금 나을 뿐이면 만들지 않는다", async () => {

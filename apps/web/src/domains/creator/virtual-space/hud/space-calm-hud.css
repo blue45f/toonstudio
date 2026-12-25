@@ -1,11 +1,20 @@
 /* 첫 화면 아틀리에 플로팅 도크: 공간이 화면을 채우고, 하단 알약 도크에서 핵심 액션에 즉시 닿는다 */
+.space-calm-dock-wrap {
+  position: relative;
+  width: max-content;
+  max-width: min(calc(100vw - 16px), calc(100cqi - 8px));
+  margin-inline: auto;
+  pointer-events: auto;
+}
+
 .space-calm-dock {
+  box-sizing: border-box;
   position: relative;
   display: flex;
   align-items: center;
   gap: 4px;
   width: max-content;
-  max-width: calc(100vw - 16px);
+  max-width: 100%;
   margin-inline: auto;
   padding: 5px;
   overflow-x: auto;
@@ -41,6 +50,12 @@
   padding-inline: 8px;
 }
 
+@media (max-width: 1023.98px) {
+  .space-calm-dock-wrap {
+    margin-bottom: calc(var(--space-gutter, 10px) + var(--space-safe-bottom, 0px));
+  }
+}
+
 @media (max-width: 480px) {
   .space-calm-dock {
     gap: 2px;
@@ -74,15 +89,24 @@
 }
 
 .space-calm-dock__gestures {
+  box-sizing: border-box;
   position: absolute;
   bottom: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: min(calc(100vw - 16px), calc(100cqi - 8px));
+  overflow-x: auto;
+  scrollbar-width: none;
   padding: 6px;
   border: 1px solid var(--space-border);
   border-radius: 16px;
   background: var(--space-surface-solid, var(--color-card));
   box-shadow: var(--space-shadow);
+}
+
+.space-calm-dock__gestures::-webkit-scrollbar {
+  display: none;
 }
 
 [data-space-hud="calm"] .studio-office2d-pipeline {

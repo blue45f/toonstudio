@@ -47,6 +47,8 @@ const ANONYMOUS_PUBLIC_OPT_IN_VARY_TOKENS = Object.freeze(new Set([
   "cookie",
   "authorization",
   "x-user-id",
+  "x-studio-3d-provider-key",
+  "x-motion-api-key",
 ]));
 const ORIGIN_CONDITION_HEADERS = Object.freeze([
   "if-match", "if-none-match", "if-modified-since", "if-unmodified-since", "if-range", "range",

@@ -21,16 +21,7 @@ use crate::security_middleware::{
     apply_cors_headers, format_exception_response, ApiError, RequestContext,
 };
 
-const STRANGLER_PREFIXES: &[(&str, &str)] = &[
-    ("/socket.io", "studio-live"),
-    ("/api/cover", "catalog-cover"),
-    ("/api/studio-ai", "studio-ai"),
-    ("/api/studio/ai", "studio-ai"),
-    ("/api/studio-project-graph", "studio-project-graph"),
-    ("/api/organizations", "organizations"),
-    ("/api/creator/dashboard", "creator"),
-    ("/api/creator/keepalive-check", "creator"),
-];
+const STRANGLER_PREFIXES: &[(&str, &str)] = &[("/socket.io", "studio-live")];
 
 // These native domains are still upstream-owned in hybrid Postgres mode.
 // Match before the broad /api/admin and /api/creator legacy prefixes.
@@ -122,18 +113,14 @@ const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
     ("/api/creator", "creator"),
     ("/api/config", "catalog-config"),
     ("/api/studio-project-library", "studio-project-library"),
+    ("/api/studio-project-graph", "studio-project-graph"),
+    ("/api/studio-ai", "studio-ai"),
+    ("/api/studio/ai", "studio-ai"),
     ("/api/analytics/traffic", "traffic-analytics"),
     ("/api/me", "me"),
     ("/api/feedback", "feedback"),
     ("/api/business", "business-inquiry"),
 ];
-
-fn is_unmigrated_oauth_root_subpath(path: &str) -> bool {
-    let Some(provider) = path.strip_prefix("/api/auth/oauth/") else {
-        return false;
-    };
-    !provider.is_empty() && !provider.contains('/') && provider != "exchange"
-}
 
 fn matches_prefix(path: &str, prefix: &str) -> bool {
     path == prefix
@@ -222,13 +209,10 @@ pub fn identify_remaining_module_with_mode(
         }
     }
     if is_org_sso(path) {
-        return Some("organization-sso");
+        return (!rust_db_authoritative).then_some("organization-sso");
     }
     if is_title_reviews_subpath(path) {
-        return Some("catalog-reviews");
-    }
-    if is_unmigrated_oauth_root_subpath(path) {
-        return Some("auth-oauth");
+        return (!rust_db_authoritative).then_some("catalog-reviews");
     }
     if let Some((_, module)) = STRANGLER_PREFIXES
         .iter()

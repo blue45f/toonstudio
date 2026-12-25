@@ -189,8 +189,45 @@ describe("MarketEditResourceModal", () => {
     const submittedManifest = mocks.publish.mock.calls[0]?.[0] as Record<string, unknown>;
     expect(submittedManifest.license).toBe("toonstudio-standard");
     expect(submittedManifest.resourceVersion).toBe("1.0.1");
+    expect(submittedManifest.releaseNotes).toBeUndefined();
     expect(onSaved).toHaveBeenCalledWith(publishedRecord);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("서버 새 버전 배포 시 변경 사항을 description에 이어 붙이지 않고 전용 releaseNotes 필드에 담는다", async () => {
+    const record = makeRecord({
+      description: "원래 상세 설명",
+      resourceVersion: "1.0.0",
+      license: "toonstudio-standard",
+    });
+    const publishedRecord: CreatorMarketplaceResourceRecord = {
+      ...record,
+      resourceVersion: "1.0.1",
+      releaseNotes: "필압 곡선과 끝단 보정을 다듬었어요.",
+    };
+    mocks.publish.mockResolvedValue(publishedRecord);
+
+    render(
+      <MemoryRouter initialEntries={["/market/resource/11111111-1111-4111-8111-111111111111"]}>
+        <MarketEditResourceModal
+          open
+          mode="server"
+          record={record}
+          onClose={vi.fn()}
+          onSaved={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByLabelText("변경 사항 (업데이트 메모)"), {
+      target: { value: "  필압 곡선과 끝단 보정을 다듬었어요.  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "새 버전 서버 게시" }));
+
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalledTimes(1));
+    const submittedManifest = mocks.publish.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(submittedManifest.description).toBe("원래 상세 설명");
+    expect(submittedManifest.releaseNotes).toBe("필압 곡선과 끝단 보정을 다듬었어요.");
   });
 
   it("로컬 편집 모드에서 자연스러운 한국어 레이블과 44px 터치 영역을 제공한다", () => {

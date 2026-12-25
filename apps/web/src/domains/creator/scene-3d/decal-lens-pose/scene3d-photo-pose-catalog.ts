@@ -64,7 +64,7 @@ export const ENVIRONMENT_PRESET_SPECS: Record<
   },
   "rainy-night": {
     labelKo: "비 오는 밤 (Rainy Night)",
-    moodSummaryKo: "차가운 청남색 야경 빗줄기와 젖은 노면 반사로 스릴러·감정선을 극대화해요.",
+    moodSummaryKo: "차가운 청남색 야경 빗줄기와 젖은 노면 반사로 스릴러·감정선을 강조해요.",
     skyColorOklch: "oklch(0.24 0.05 256)",
     keyLightOklch: "oklch(0.68 0.09 235)",
     ambientFillOklch: "oklch(0.34 0.06 248)",

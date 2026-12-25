@@ -9,11 +9,14 @@ import { campusDistrict } from "@/shared/lib/spatial-campus/campus-model";
 
 import { MarketCloudLibraryPage } from "./MarketCloudLibraryPage";
 import { MARKET_LIBRARY_EVENT } from "../hooks/use-market-library";
+import { hasNewerCatalogRelease } from "../models/market-cloud-library-csv";
+import { writeAuthoritativeCachedMarketResource } from "../models/market-resource-cache";
 
 import type { CreatorMarketplaceCloudLibraryItem, CreatorMarketplaceCloudLibraryPage } from "@/shared/lib/creator-marketplace-cloud-library-contract";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 
 import { useToastStore } from "@/shared/lib/toast-store";
+import { CREATOR_MARKETPLACE_STARTER_RECORDS } from "@/shared/lib/creator-marketplace-starter-catalog";
 import {
   CREATOR_MARKETPLACE_INSTALL_RECEIPT_STORAGE_KEY,
   writeCreatorMarketplaceInstallReceipt,
@@ -397,7 +400,46 @@ describe("계정 라이브러리에서 원래 원고로 복귀", () => {
     expect(target.pathname).toBe("/studio/p/project-a/d/document-b");
     expect(target.searchParams.get("pageId")).toBe("page-c");
     expect(target.searchParams.get("installMarketResource")).toBe("123e4567-e89b-42d3-a456-426614174002");
-    expect(target.searchParams.get("marketReturn")).toContain("/market/resource/");
+    expect(target.searchParams.get("marketReturn")).toBe("/market/library");
+  });
+
+  it("confirmed-current-head 항목은 새 릴리스로 오판하지 않고, 캐시된 리소스로 실제 표지를 복원한다", async () => {
+    const confirmedCurrent: CreatorMarketplaceCloudLibraryItem = {
+      ...item("최신 설치 완료 팔레트"),
+      kind: "palette",
+      updateState: "account-confirmed-current-head",
+      catalog: {
+        state: "available",
+        head: {
+          id: "123e4567-e89b-42d3-a456-426614174099",
+          name: "최신 설치 완료 팔레트",
+          kind: "palette",
+          resourceVersion: "2.0.0",
+          minimumStudioVersion: "0.1.0",
+          releaseOrdinal: 2,
+          manifestHash: "2".repeat(64),
+        },
+      },
+    };
+    expect(hasNewerCatalogRelease(confirmedCurrent)).toBe(false);
+
+    const paletteStarter = CREATOR_MARKETPLACE_STARTER_RECORDS.find((r) => r.kind === "palette")!;
+    writeAuthoritativeCachedMarketResource({
+      ...paletteStarter,
+      id: "123e4567-e89b-42d3-a456-426614174099",
+      name: "최신 설치 완료 팔레트",
+    });
+
+    api.list.mockResolvedValue(page([confirmedCurrent]));
+    render(view());
+
+    const heading = await screen.findByRole("heading", { name: "최신 설치 완료 팔레트" });
+    const cardEl = heading.closest("li")!;
+    // Hydrated palette cover renders actual color bars instead of generic kind-cover fallback.
+    expect(cardEl.querySelector("[data-market-kind-cover]")).toBeNull();
+    expect(cardEl.querySelectorAll('[style*="background-color"]').length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: /새 릴리스 있는 소재만/u }).textContent).toContain("0");
+    localStorage.clear();
   });
   it("로그아웃 상태에서도 일반 가입·로그인과 기본 소재가 모두 연결된다", () => {
     api.session.mockReturnValue({ data: null, ready: true, status: "unauthenticated" });

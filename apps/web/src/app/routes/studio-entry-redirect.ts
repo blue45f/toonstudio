@@ -16,6 +16,8 @@ const LEGACY_STUDIO_EDITOR_QUERY_KEYS = new Set([
   "marketResource",
   "assetKind",
   "installMarketResource",
+  "installMarketEntry",
+  "installMarketColor",
   "communityView",
   "uiMode",
 ]);

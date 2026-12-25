@@ -170,6 +170,23 @@ export function MarketHomePage() {
     setBeginnerGoalId(nextStarterGoal?.id ?? null);
   }, [filterQuery, search]);
 
+  const syncFilterUrl = (
+    nextPreset: MarketEcosystemPresetId,
+    nextRights: MarketRightsFilterId,
+  ) => {
+    const params = new URLSearchParams(search);
+    if (nextPreset === "all") params.delete("preset");
+    else params.set("preset", nextPreset);
+    if (nextRights === "all") params.delete("rights");
+    else params.set("rights", nextRights);
+    lastFilterQueryRef.current = JSON.stringify([params.get("preset"), params.get("rights")]);
+    const qs = params.toString();
+    navigate(`${location.pathname}${qs ? `?${qs}` : ""}${location.hash}`, {
+      replace: true,
+      state: location.state as unknown,
+    });
+  };
+
   const latestQuery = useMemo(() => {
     if (section !== "buy") {
       return { limit: CREATOR_MARKETPLACE_RESOURCE_MAX_PAGE_SIZE, sort: "newest" as const };
@@ -179,7 +196,10 @@ export function MarketHomePage() {
       sort: "newest" as const,
       ...(activePresetId === "brush-2d" ? { kind: "brush" as const } : {}),
       ...(activePresetId === "bg-3d" ? { kind: "3d-asset" as const } : {}),
-      ...(quickFilterId === "commercial" ? { commercial: true } : {}),
+      ...(activePresetId === "char-pose-3d" ? { kind: "3d-preset" as const } : {}),
+      ...(quickFilterId === "commercial" || quickFilterId === "free-cc0" || quickFilterId === "team-ready"
+        ? { commercial: true }
+        : {}),
       ...(quickFilterId === "no-ai" ? { containsAi: false } : {}),
     };
   }, [activePresetId, quickFilterId, section]);
@@ -226,10 +246,12 @@ export function MarketHomePage() {
   const displayedExploreMaterials3D = materials3D.slice(0, 4);
 
   const handleSelectBeginnerGoal = (goal: MarketBeginnerGoal) => {
+    const nextRights = normalizeRightsFilter(goal.quickFilterId);
     setBeginnerGoalId(goal.id);
     setActivePresetId(goal.presetId);
-    setQuickFilterId(normalizeRightsFilter(goal.quickFilterId));
+    setQuickFilterId(nextRights);
     saveMarketBeginnerGoal(goal.id);
+    syncFilterUrl(goal.presetId, nextRights);
   };
 
   const handleClearBeginnerGoal = () => {
@@ -237,6 +259,7 @@ export function MarketHomePage() {
     setActivePresetId("all");
     setQuickFilterId("all");
     saveMarketBeginnerGoal(null);
+    syncFilterUrl("all", "all");
   };
 
   const handleClearAll = () => {
@@ -251,11 +274,9 @@ export function MarketHomePage() {
         : latest.items.filter((item) => {
             if (activePresetId === "brush-2d") return item.kind === "brush";
             if (activePresetId === "bg-3d") return item.kind === "3d-asset";
-            if (activePresetId === "char-pose-3d") {
-              return item.kind === "3d-preset" || item.kind === "template";
-            }
+            if (activePresetId === "char-pose-3d") return item.kind === "3d-preset";
             if (activePresetId === "tone-sfx") {
-              return item.kind === "palette" || item.kind === "filter" || item.kind === "asset";
+              return item.kind === "palette" || item.kind === "filter";
             }
             return true;
           });
@@ -341,12 +362,13 @@ export function MarketHomePage() {
     const params = new URLSearchParams();
     if (activePresetId === "brush-2d") params.set("kind", "brush");
     else if (activePresetId === "bg-3d") params.set("kind", "3d-asset");
-    else if (activePresetId === "char-pose-3d") params.set("family", "3d");
+    else if (activePresetId === "char-pose-3d") params.set("kind", "3d-preset");
     else if (activePresetId === "tone-sfx") params.set("family", "look");
-    if (quickFilterId === "commercial") params.set("commercial", "true");
-    else if (quickFilterId === "no-ai") params.set("containsAi", "false");
-    else if (quickFilterId === "free-cc0") params.set("license", "cc0-1.0");
-    else if (quickFilterId === "team-ready") params.set("license", "cc-by-4.0");
+    if (quickFilterId === "commercial" || quickFilterId === "free-cc0" || quickFilterId === "team-ready") {
+      params.set("commercial", "true");
+    } else if (quickFilterId === "no-ai") {
+      params.set("containsAi", "false");
+    }
     const qs = params.toString();
     return qs ? `/market/browse?${qs}` : "/market/browse";
   }, [activePresetId, quickFilterId]);
@@ -387,15 +409,18 @@ export function MarketHomePage() {
                 onRights={(next) => {
                   setQuickFilterId(next);
                   setBeginnerGoalId(null);
+                  syncFilterUrl(activePresetId, next);
                 }}
                 presetId={activePresetId}
                 onPreset={(next) => {
                   setActivePresetId(next);
                   setBeginnerGoalId(null);
+                  syncFilterUrl(next, quickFilterId);
                 }}
                 onClearPreset={() => {
                   setActivePresetId("all");
                   setBeginnerGoalId(null);
+                  syncFilterUrl("all", quickFilterId);
                 }}
                 goalId={beginnerGoalId}
                 onGoal={handleSelectBeginnerGoal}

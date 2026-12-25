@@ -131,7 +131,7 @@ const LENS_PRESET_BLUEPRINTS: readonly LensPresetBlueprint[] = [
     labelKo: "200mm 초망원",
     categoryKo: "초망원",
     perspectiveFeelKo: "배경 구조물을 벽처럼 밀착시키는 극대 압축",
-    typicalUseKo: "거대 구조물 대비·긴장감 극대화·원거리 저격 시선",
+    typicalUseKo: "거대 구조물 대비·긴장감 강조·원거리 저격 시선",
     recommendedFNumber: 2.8,
   },
 ];

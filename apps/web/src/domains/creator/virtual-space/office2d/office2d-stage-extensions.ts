@@ -39,9 +39,21 @@ import type { Office2dScene } from "./office2d-scene";
 import { OFFICE2D_SPRITE_SPECS, type Office2dSpriteKey } from "./office2d-sprite-catalog";
 
 const DEFAULT_OUTSIDE_COLOR = "#2b2420";
+const NIGHT_OUTSIDE_RGB = [17, 22, 42] as const;
 const FAR_DISTANCE_START_PX = 320;
 const FAR_DISTANCE_FULL_PX = 960;
 const FAR_DISTANCE_MAX_MULTIPLIER = 1.45;
+export const OFFICE2D_PROP_KICK_REACH_PX = 82;
+
+function parseHexRgb(hex: string): readonly [number, number, number] | null {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/iu.exec(hex);
+  if (!match) return null;
+  return [
+    Number.parseInt(match[1] ?? "0", 16),
+    Number.parseInt(match[2] ?? "0", 16),
+    Number.parseInt(match[3] ?? "0", 16),
+  ];
+}
 
 /**
  * 클릭·미니맵 이동 시 남은 경로 거리가 멀면 보행 속도를 최대 1.45배까지 부드럽게 높이고,
@@ -53,10 +65,25 @@ export function office2dPathSpeedMultiplier(remainingDistancePx: number, sprint:
   return 1 + t * (FAR_DISTANCE_MAX_MULTIPLIER - 1);
 }
 
-/** 공간 테마(spaceTheme)에 맞는 캔버스 바깥 여백 색을 돌려준다(화면 전체 오버레이는 만들지 않는다). */
-export function office2dOutsideColor(spaceTheme?: StudioSpaceThemeKey | null): string {
-  if (!spaceTheme || !isStudioSpaceThemeKey(spaceTheme)) return DEFAULT_OUTSIDE_COLOR;
-  return studioSpaceTheme(spaceTheme).backgroundGradient[0] ?? DEFAULT_OUTSIDE_COLOR;
+/** 공간 분위기(집중·균형·활기)에 따라 NPC·상주 동료의 이동·호흡 페이싱 배율을 돌려준다. */
+export function office2dAtmospherePacing(atmosphere?: string | null): number {
+  if (atmosphere === "focus") return 0.5;
+  if (atmosphere === "lively") return 1.2;
+  return 1;
+}
+
+/** 공간 테마(spaceTheme)와 주광 계수(daylight)에 맞는 캔버스 바깥 여백 색을 돌려준다(화면 전체 오버레이는 만들지 않는다). */
+export function office2dOutsideColor(spaceTheme?: StudioSpaceThemeKey | null, daylight = 1): string {
+  const base = !spaceTheme || !isStudioSpaceThemeKey(spaceTheme)
+    ? DEFAULT_OUTSIDE_COLOR
+    : studioSpaceTheme(spaceTheme).backgroundGradient[0] ?? DEFAULT_OUTSIDE_COLOR;
+  const clampedDaylight = Number.isFinite(daylight) ? Math.max(0, Math.min(1, daylight)) : 1;
+  if (clampedDaylight >= 0.99) return base;
+  const rgb = parseHexRgb(base);
+  if (!rgb) return base;
+  const nightBlend = Math.max(0, Math.min(0.92, (1 - clampedDaylight) * 1.05));
+  const mixed = rgb.map((channel, index) => Math.round(channel + (NIGHT_OUTSIDE_RGB[index]! - channel) * nightBlend));
+  return `#${mixed.map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** 0(밤)~1(낮). 주야 사이클이 켜져 있으면 가상 시계를, 아니면 기기 시계를 쓴다. 밤에도 실내 조명 덕에 0.3 이상을 유지한다. */
@@ -82,20 +109,29 @@ export function kickOffice2dNearbyProp(
   particles: Office2dParticles,
   reducedMotion: boolean,
   soundMuted = false,
+  targetPropId?: string,
 ): boolean {
-  let closestId: string | null = null;
-  let closestDist = 64;
-  for (const prop of scene.physicsProps) {
-    const body = physics.getBody(`prop:${prop.id}`);
-    if (!body) continue;
-    const dist = Math.hypot(body.x - self.x, body.y - self.y);
-    if (dist < closestDist) {
-      closestDist = dist;
-      closestId = body.id;
+  let chosenId: string | null = null;
+  if (targetPropId) {
+    const prefixedId = targetPropId.startsWith("prop:") ? targetPropId : `prop:${targetPropId}`;
+    const candidate = physics.getBody(prefixedId) ?? physics.getBody(targetPropId);
+    if (!candidate) return false;
+    if (Math.hypot(candidate.x - self.x, candidate.y - self.y) > OFFICE2D_PROP_KICK_REACH_PX) return false;
+    chosenId = candidate.id;
+  } else {
+    let closestDist = OFFICE2D_PROP_KICK_REACH_PX;
+    for (const prop of scene.physicsProps) {
+      const body = physics.getBody(`prop:${prop.id}`);
+      if (!body) continue;
+      const dist = Math.hypot(body.x - self.x, body.y - self.y);
+      if (dist <= closestDist) {
+        closestDist = dist;
+        chosenId = body.id;
+      }
     }
   }
-  if (!closestId) return false;
-  const body = physics.getBody(closestId);
+  if (!chosenId) return false;
+  const body = physics.getBody(chosenId);
   if (!body) return false;
   const dx = body.x - self.x;
   const dy = body.y - self.y;
@@ -104,7 +140,7 @@ export function kickOffice2dNearbyProp(
   const ny = dy / dist;
   const baseMass = body.invMass > 0 ? 1 / body.invMass : 10;
   const impulseMag = Math.min(860, Math.max(260, baseMass * 38));
-  physics.applyImpulse(closestId, nx * impulseMag, ny * impulseMag, { rx: -ny * 5, ry: nx * 5 }, baseMass * 2.2);
+  physics.applyImpulse(chosenId, nx * impulseMag, ny * impulseMag, { rx: -ny * 5, ry: nx * 5 }, baseMass * 2.2);
   self.squash = -0.045;
   if (!reducedMotion) {
     particles.emit("dust", body.x - nx * 8, body.y - ny * 8, 5, 0.9);
@@ -155,7 +191,7 @@ export class Office2dStageExtensions {
   private readonly bursts: Office2dComicBurst[] = [];
   private burstSeq = 0;
   public schematicMode = false;
-  public claimedSeatId: string = readOffice2dClaimedSeatId();
+  public claimedSeatId: string | null = readOffice2dClaimedSeatId();
   private lastTriggeredTileEffectId: string | null = null;
   private lastFloorPropId: string | null = null;
   private lastYogaPose: "yoga-tree" | "yoga-warrior" = "yoga-warrior";
@@ -528,24 +564,25 @@ function tileEffectColor(kind: StudioTileEffectDefinition["kind"]): { readonly f
 }
 
 export const OFFICE2D_CLAIMED_SEAT_STORAGE_KEY = "toonstudio:office2d:my-seat-v1";
-export const OFFICE2D_DEFAULT_CLAIMED_SEAT_ID = "hq-ink-desk-a-1-seat";
+export const OFFICE2D_DEFAULT_CLAIMED_SEAT_ID: string | null = null;
 export const OFFICE2D_SOUND_MUTED_STORAGE_KEY = "toonstudio:office2d:sound-muted-v1";
 
-/** SoWork SetMyWorkSpotModal(ev_be107c29) + WA personalArea 기반 내 지정석 ID 조회. */
-export function readOffice2dClaimedSeatId(): string {
+/** SoWork SetMyWorkSpotModal(ev_be107c29) + WA personalArea 기반 내 지정석 ID 조회. 미지정 시 null. */
+export function readOffice2dClaimedSeatId(): string | null {
   try {
     const raw = globalThis.localStorage?.getItem(OFFICE2D_CLAIMED_SEAT_STORAGE_KEY)?.trim();
-    return raw && raw.length > 0 ? raw : OFFICE2D_DEFAULT_CLAIMED_SEAT_ID;
+    return raw && raw.length > 0 ? raw : null;
   } catch {
-    return OFFICE2D_DEFAULT_CLAIMED_SEAT_ID;
+    return null;
   }
 }
 
-/** 내 지정석 ID를 로컬 스토리지에 영속화한다. */
-export function writeOffice2dClaimedSeatId(seatId: string): string {
-  const next = seatId.trim() || OFFICE2D_DEFAULT_CLAIMED_SEAT_ID;
+/** 내 지정석 ID를 로컬 스토리지에 영속화한다. 빈 값·null이면 지정석을 해제한다. */
+export function writeOffice2dClaimedSeatId(seatId: string | null): string | null {
+  const next = seatId?.trim() || null;
   try {
-    globalThis.localStorage?.setItem(OFFICE2D_CLAIMED_SEAT_STORAGE_KEY, next);
+    if (next) globalThis.localStorage?.setItem(OFFICE2D_CLAIMED_SEAT_STORAGE_KEY, next);
+    else globalThis.localStorage?.removeItem?.(OFFICE2D_CLAIMED_SEAT_STORAGE_KEY);
   } catch {
     // 스토리지 접근 불가 환경 무시
   }

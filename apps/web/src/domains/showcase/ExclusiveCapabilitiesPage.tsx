@@ -28,6 +28,13 @@ import { ExclusiveStatusMark } from "./ExclusiveStatusMark";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { BenchmarkSwitch, copyPageAddress } from "@/domains/marketing/public/benchmark-navigation";
 import { OrgScale3dEcosystemSection } from "@/domains/marketing/public/org-scale-3d-ecosystem";
+import {
+  FLOW_ATELIER_SHOWCASE_REELS_10,
+  NOTEBOOKLM_ATLAS_COMICS_4,
+  resolveAtelierUltraHeroLocale,
+} from "@/shared/audio/atelier-ultra-media-packs";
+import { AtelierDockedMediaDeck } from "@/shared/components/AtelierDockedMediaDeck";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageShell } from "@/shared/components/layout/PageShell";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
@@ -156,6 +163,7 @@ export function ExclusiveCapabilitiesPage({ localeOverride }: ExclusiveCapabilit
   const [searchParams, setSearchParams] = useSearchParams();
   const storeLang = useI18n((state) => state.lang);
   const locale: CopyLanguage = localeOverride ?? (storeLang === "en" ? "en" : "ko");
+  const exclusiveHero = resolveAtelierUltraHeroLocale("atelier-signature-craft", locale);
   const copy = COPY[locale];
   useDocumentTitle(copy.docTitle);
   useMetaDescription(copy.metaDescription);
@@ -208,6 +216,19 @@ export function ExclusiveCapabilitiesPage({ localeOverride }: ExclusiveCapabilit
             { id: "devices", label: copy.links.devices, to: "/devices" },
             { id: "studio", label: copy.links.studio, to: "/studio/new" },
           ]}
+        />
+        <AtelierPageVisualHero
+          {...exclusiveHero}
+          testId="exclusive-capabilities-visual-hero"
+          actions={
+            <AtelierDockedMediaDeck
+              ko={locale !== "en"}
+              heroPreview={{ src: exclusiveHero.imageSrc, alt: exclusiveHero.imageAlt }}
+              reel={FLOW_ATELIER_SHOWCASE_REELS_10[3]}
+              visualCard={NOTEBOOKLM_ATLAS_COMICS_4[1]}
+              testIdPrefix="exclusive-media"
+            />
+          }
         />
         <PageExtra>
           <div className="grid gap-4 text-sm leading-6 text-fg-2">

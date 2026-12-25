@@ -17,7 +17,7 @@ export const { useText: useWardrobeText } = defineStudioVrmTexts("studio.vrmWard
   fitAdjusted: "{item}에 {gap}mm의 안전 여유를 자동 적용했어요.",
   fitPoseAdjusted: "{item}에 현재 포즈용 {gap}mm 동작 여유를 자동 적용했어요.",
   fitLayer: "{inner}과(와) {outer} 사이 여유가 {gap}mm 부족해요. 겉 의상을 자동 맞춤으로 바꿔 주세요.",
-  fitLayerPose: `{inner}과(와) {outer} 사이 여유가 {gap}mm 부족해요. ${LAYER_POSE_NOTE_KO} 겉 의상을 자동 맞춤으로 바꿔 주세요.`,
+  fitLayerPose: "{inner}과(와) {outer} 사이 여유가 {gap}mm 부족해요. " + LAYER_POSE_NOTE_KO + " 겉 의상을 자동 맞춤으로 바꿔 주세요.",
   applySuggested: "권장 여유값 적용",
   sets: "원클릭 코디 세트",
   takeOff: "해제",

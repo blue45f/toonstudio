@@ -7,7 +7,8 @@ import { AUTH_MODAL_REQUEST_EVENT } from "@/shared/lib/auth-modal-intent";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { PlazaPresenceSheet } from "./PlazaPresenceSheet";
-import type { PlazaActor, PlazaSelf, PlazaSelfInput } from "./plaza-types";
+import { PLAZA_CAST_IDLE_URL } from "./avatar/plaza-cast-sprites";
+import type { PlazaActor, PlazaAvatarArchetypeId, PlazaSelf, PlazaSelfInput } from "./plaza-types";
 
 afterEach(() => {
   cleanup();
@@ -20,10 +21,14 @@ const ACTOR: PlazaActor = { userId: "user-abcdef", displayName: null };
 function Harness({
   actor = ACTOR,
   self = EMPTY_SELF,
+  archetypeId,
+  onChangeArchetype,
   onSubmit = vi.fn(() => Promise.resolve()),
 }: {
   readonly actor?: PlazaActor;
   readonly self?: PlazaSelf;
+  readonly archetypeId?: PlazaAvatarArchetypeId | null;
+  readonly onChangeArchetype?: (id: PlazaAvatarArchetypeId) => void;
   readonly onSubmit?: (input: PlazaSelfInput) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -40,6 +45,8 @@ function Harness({
         liveness="live"
         primaryId="presence-submit"
         initialZone="coloring-vfx"
+        archetypeId={archetypeId}
+        onChangeArchetype={onChangeArchetype}
         onSubmit={onSubmit}
         onLeave={vi.fn()}
       />
@@ -73,10 +80,15 @@ describe("PlazaPresenceSheet", () => {
     await waitFor(() => expect(document.activeElement).toBe(opener), { timeout: 5000 });
   });
 
-  it("범례(모양 셋 + 낱말)와 공개 범위 두 줄이 있고, 칸 카드의 분야가 펼쳐져 있다", () => {
-    const { container } = render(<Harness />);
+  it("범례(모양 셋 + 낱말)와 공개 범위 두 줄이 있고, 칸 카드의 분야가 펼쳐져 있으며 document.body 포털에 2.5D 미리보기를 그린다", () => {
+    render(<Harness />);
     openSheet();
-    const legend = container.querySelector("[data-plaza-legend]");
+    const sheet = screen.getByTestId("plaza-presence-sheet");
+    expect(sheet.parentElement).toBe(document.body);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelector("[data-plaza-self-preview] [data-plaza-cast-portrait]")).not.toBeNull();
+    expect(dialog.querySelector("[data-plaza-preview-room='coloring-vfx']")).not.toBeNull();
+    const legend = dialog.querySelector("[data-plaza-legend]");
     expect(legend?.querySelectorAll("[data-plaza-glyph]")).toHaveLength(3);
     expect(legend?.textContent).toContain("지금 가능");
     expect(legend?.textContent).toContain("일정 맞춰");
@@ -84,7 +96,7 @@ describe("PlazaPresenceSheet", () => {
     expect(screen.getByText("다른 사람에게는 걷는 위치가 아니라 내 분야 칸의 자리가 보여요.")).toBeTruthy();
     expect(screen.getByText("광장을 떠나도 최대 30분 동안 보일 수 있어요.")).toBeTruthy();
     expect(screen.getByRole("radiogroup", { name: "채색·효과" })).toBeTruthy();
-    expect(container.querySelectorAll("[data-plaza-primary='true']")).toHaveLength(1);
+    expect(dialog.querySelectorAll("[data-plaza-primary='true']")).toHaveLength(1);
   });
 
   it("도구는 5개까지 — 6번째는 막고 문구를 보인다", () => {
@@ -152,12 +164,44 @@ describe("PlazaPresenceSheet", () => {
 
   it("영어 모드에는 사용자 콘텐츠 밖 한글이 없다", () => {
     useI18n.setState({ lang: "en" });
-    render(<Harness />);
+    render(<Harness onChangeArchetype={vi.fn()} />);
     openSheet();
     const clone = screen.getByRole("dialog").cloneNode(true) as HTMLElement;
     clone.querySelectorAll("[data-user-content]").forEach((n) => n.remove());
     expect(/[가-힣]/.test(clone.textContent ?? "")).toBe(false);
     const labels = [...screen.getByRole("dialog").querySelectorAll("[aria-label]")].map((n) => n.getAttribute("aria-label") ?? "");
     expect(labels.some((l) => /[가-힣]/.test(l))).toBe(false);
+  });
+
+  it("캐릭터 선택 버튼은 32px 캐스트 스프라이트 썸네일을 쓰고, 직접 누르기 전까지 직군 전환에 따라 기본 캐릭터가 자동 매핑된다", () => {
+    const onChangeArchetype = vi.fn();
+    render(<Harness archetypeId="line-artist" onChangeArchetype={onChangeArchetype} />);
+    openSheet();
+    const dialog = screen.getByRole("dialog");
+
+    // 8종 버튼 모두 PlazaAvatarFigure 대신 size-8 캐스트 스프라이트 썸네일을 렌더링한다.
+    const sprites = [...dialog.querySelectorAll<HTMLElement>("[data-plaza-presence-sprite]")];
+    expect(sprites).toHaveLength(8);
+    expect(dialog.querySelector("[data-plaza-avatar-figure]")).toBeNull();
+    for (const sprite of sprites) {
+      const id = sprite.getAttribute("data-plaza-presence-sprite") as PlazaAvatarArchetypeId;
+      expect(sprite.className).toContain("size-8");
+      expect(sprite.className).toContain("[forced-colors:hidden]");
+      expect(sprite.style.backgroundImage).toContain(PLAZA_CAST_IDLE_URL[id]);
+    }
+
+    // 직군을 채색·효과 계열(initialZone)에서 고르면 직접 잠그기 전이므로 colorist로 자동 매핑된다.
+    fireEvent.click(screen.getAllByRole("radio")[0]);
+    expect(dialog.querySelector("[data-plaza-self-preview] [data-plaza-cast-portrait]")?.getAttribute("data-plaza-cast-portrait")).toBe("colorist");
+
+    // 직접 치즈냥 동반자를 누르면 customArchetype이 잠겨 이후 직군을 바꿔도 유지된다.
+    const catBtn = dialog.querySelector<HTMLButtonElement>("[data-plaza-presence-archetype='cat-mascot']");
+    expect(catBtn).not.toBeNull();
+    fireEvent.click(catBtn!);
+    expect(catBtn?.getAttribute("aria-pressed")).toBe("true");
+    expect(dialog.querySelector("[data-plaza-self-preview] [data-plaza-cast-portrait]")?.getAttribute("data-plaza-cast-portrait")).toBe("cat-mascot");
+
+    fireEvent.click(screen.getAllByRole("radio")[1]);
+    expect(dialog.querySelector("[data-plaza-self-preview] [data-plaza-cast-portrait]")?.getAttribute("data-plaza-cast-portrait")).toBe("cat-mascot");
   });
 });

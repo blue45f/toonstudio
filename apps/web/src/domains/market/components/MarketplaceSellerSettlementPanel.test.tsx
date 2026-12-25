@@ -150,6 +150,8 @@ describe("MarketplaceSellerSettlementPanel", () => {
     });
     const buttons = screen.getAllByRole("button", { name: "정산 요청" });
     expect(buttons).toHaveLength(1);
+    expect(buttons[0]!.className).toContain("min-h-11");
+    expect(screen.getByRole("button", { name: "새로고침" }).className).toContain("min-h-11");
 
     fireEvent.click(buttons[0]!);
     await waitFor(() => {
@@ -158,6 +160,16 @@ describe("MarketplaceSellerSettlementPanel", () => {
     await waitFor(() => {
       expect(screen.getByText(/정산을 요청했어요/)).toBeTruthy();
     });
+  });
+
+  it("정산 요청 상태의 요청 취소 버튼도 44px 터치 영역(min-h-11)을 충족한다", async () => {
+    fetchMyMarketplaceSettlements.mockResolvedValue({
+      items: [{ ...SETTLEMENTS[0], status: "requested", statusLabel: "정산 요청됨" }],
+    });
+    render(<MarketplaceSellerSettlementPanel />);
+
+    const cancelButton = await screen.findByRole("button", { name: "요청 취소" });
+    expect(cancelButton.className).toContain("min-h-11");
   });
 
   it("정산 내역이 없으면 빈 상태를 보여준다", async () => {

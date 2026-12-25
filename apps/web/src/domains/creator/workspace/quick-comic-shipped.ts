@@ -9,11 +9,14 @@ import { collectStudioDecorRefs } from "./quick-comic-incremental";
 import {
   mutateComipoSnapshot,
   pickTargetPanelFrame,
+  sceneTemplateFrameCount,
   sceneTemplateInsertHeight,
   type ComipoInsertAction,
   type MutateComipoResult,
   type StudioCanvasSnapshot,
+  type StyledPanelLayoutFrame,
 } from "./quick-comic-insert";
+import { STUDIO_PROJECT_MAX_CANVAS_HEIGHT } from "../project/project-file";
 import { composeDialogueInPolygon } from "../render/studio-quick-comic-polygon-dialogue";
 import { viewportSpawnCenter, type Rect } from "../selection/selection";
 
@@ -100,12 +103,25 @@ export function buildSceneInsertActionFromPageState(
   const [cx, cy] = studioSpawnCenter(state);
   const selectedFrame = selectedFrameBbox(state.selected);
   const target = selectedFrame ?? pickTargetPanelFrame(snapshot.frames, cx, cy);
+  const isMultiFrameTemplate = sceneTemplateFrameCount(templateId) > 1;
 
-  if (target && snapshot.frames.length > 0) {
+  if (!isMultiFrameTemplate && target && snapshot.frames.length > 0) {
     return { kind: "scene", templateId, targetFrame: target };
   }
   const sceneHeight = sceneTemplateInsertHeight(templateId);
   const margin = 24;
+  if (isMultiFrameTemplate && snapshot.frames.length > 0) {
+    const contentBottom = snapshot.frames.reduce(
+      (bottom, frame) => Math.max(bottom, frame.y + frame.height),
+      0
+    );
+    return {
+      kind: "scene",
+      templateId,
+      originY: Math.max(margin, Math.ceil(contentBottom + 40)),
+      createFrameAtOrigin: true,
+    };
+  }
   const maxOriginY = Math.max(margin, state.canvasH - sceneHeight - margin);
   return {
     kind: "scene",
@@ -117,7 +133,7 @@ export function buildSceneInsertActionFromPageState(
 
 export type CommitMutationPatch = {
   kept: StudioElementLike[];
-  addedFrames: PanelLayoutFrame[];
+  addedFrames: StyledPanelLayoutFrame[];
   decor: StudioDecorElement[];
 };
 
@@ -154,9 +170,20 @@ export function planCommitFromMutation(
 }
 
 export function frameElFromPanel(
-  frame: PanelLayoutFrame,
+  frame: StyledPanelLayoutFrame,
   id: string
-): StudioElementLike & { type: "frame"; x: number; y: number; width: number; height: number } {
+): StudioElementLike & {
+  type: "frame";
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  bg?: string;
+  bgColor?: string;
+  stroke?: string;
+  strokeWidth?: number;
+  dashStyle?: "solid" | "dashed";
+} {
   return {
     id,
     type: "frame",
@@ -164,6 +191,11 @@ export function frameElFromPanel(
     y: frame.y,
     width: frame.width,
     height: frame.height,
+    ...(frame.bg !== undefined ? { bg: frame.bg } : {}),
+    ...(frame.bgColor !== undefined ? { bgColor: frame.bgColor } : {}),
+    ...(frame.stroke !== undefined ? { stroke: frame.stroke } : {}),
+    ...(frame.strokeWidth !== undefined ? { strokeWidth: frame.strokeWidth } : {}),
+    ...(frame.dashStyle !== undefined ? { dashStyle: frame.dashStyle } : {}),
   };
 }
 
@@ -175,22 +207,47 @@ export function applyCommitPatch(
   return [...patch.kept, ...newFrames, ...patch.decor];
 }
 
+function requiredCanvasHeightForElements(
+  elements: readonly StudioElementLike[],
+  currentCanvasH: number
+): number {
+  let maxBottom = 0;
+  for (const el of elements) {
+    if (el.y == null || !Number.isFinite(el.y)) continue;
+    const fontSize = (el as { fontSize?: unknown }).fontSize;
+    const h = el.height != null && Number.isFinite(el.height)
+      ? el.height
+      : typeof fontSize === "number" && Number.isFinite(fontSize)
+        ? fontSize * 1.4
+        : 0;
+    maxBottom = Math.max(maxBottom, el.y + h);
+  }
+  return Math.max(currentCanvasH, Math.ceil(maxBottom + 24));
+}
+
 export type ShippedInsertResult =
   | { ok: false }
-  | { ok: true; elements: StudioElementLike[]; snapshot: StudioCanvasSnapshot };
+  | { ok: true; elements: StudioElementLike[]; snapshot: StudioCanvasSnapshot; canvasH: number };
 
 function runInsertMutation(
   elements: readonly StudioElementLike[],
   result: MutateComipoResult,
   createId: () => string,
-  fallbackSnapshot: StudioCanvasSnapshot
+  fallbackSnapshot: StudioCanvasSnapshot,
+  currentCanvasH: number
 ): ShippedInsertResult {
   const patch = planCommitFromMutation(elements, result);
   if (!patch) return { ok: false };
+  const nextElements = applyCommitPatch(patch, createId);
+  const nextCanvasH = requiredCanvasHeightForElements(nextElements, currentCanvasH);
+  if (!Number.isFinite(nextCanvasH) || nextCanvasH > STUDIO_PROJECT_MAX_CANVAS_HEIGHT) {
+    return { ok: false };
+  }
   return {
     ok: true,
-    elements: applyCommitPatch(patch, createId),
+    elements: nextElements,
     snapshot: result.ok ? result.snapshot : fallbackSnapshot,
+    canvasH: nextCanvasH,
   };
 }
 
@@ -204,7 +261,7 @@ export function runStudioPageAddSceneTemplate(
   const action = buildSceneInsertActionFromPageState(snapshot, state, templateId);
   const canvasW = state.canvasW ?? CANVAS_W;
   const result = mutateComipoSnapshot(snapshot, action, createId, canvasW);
-  return runInsertMutation(state.elements, result, createId, snapshot);
+  return runInsertMutation(state.elements, result, createId, snapshot, state.canvasH);
 }
 
 /** StudioPage.addDialogueBubbles 본문(React side-effect 제외). */
@@ -232,7 +289,17 @@ export function runStudioPageAddDialogueBubbles(
       const bubbles = composeDialogueInPolygon(dialogueScript, { ...targetFrame, points: frame.points }, canvasW, occupied);
       if (!bubbles) return { ok: false };
       const added = bubbles.map(bubble => ({ ...bubble, id: createId(), frameClipId: targetFrameId }));
-      return { ok: true, elements: [...state.elements, ...added], snapshot: { frames: snapshot.frames, decor: [...snapshot.decor, ...added] } };
+      const nextElements = [...state.elements, ...added];
+      const nextCanvasH = requiredCanvasHeightForElements(nextElements, state.canvasH);
+      if (!Number.isFinite(nextCanvasH) || nextCanvasH > STUDIO_PROJECT_MAX_CANVAS_HEIGHT) {
+        return { ok: false };
+      }
+      return {
+        ok: true,
+        elements: nextElements,
+        snapshot: { frames: snapshot.frames, decor: [...snapshot.decor, ...added] },
+        canvasH: nextCanvasH,
+      };
     }
   }
   const result = mutateComipoSnapshot(
@@ -241,5 +308,5 @@ export function runStudioPageAddDialogueBubbles(
     createId,
     canvasW
   );
-  return runInsertMutation(state.elements, result, createId, snapshot);
+  return runInsertMutation(state.elements, result, createId, snapshot, state.canvasH);
 }

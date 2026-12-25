@@ -1,5 +1,10 @@
-import type { StudioSpaceThemeKey } from "../studio-virtual-space-theme";
-import { isStudioSpaceThemeKey, studioSpaceTheme } from "../studio-virtual-space-theme";
+import {
+  isStudioSpaceThemeKey,
+  resolveCuratedStudioSpaceTheme,
+  studioSpaceTheme,
+  type StudioCuratedSpaceThemeKey,
+  type StudioSpaceThemeKey,
+} from "../studio-virtual-space-theme";
 import type { Office2dFloorKind } from "./office2d-scene";
 
 /**
@@ -149,4 +154,88 @@ export function office2dThemeLightingProfile(theme: StudioSpaceThemeKey | null |
     windowRgb: "252, 248, 236",
     lampBoost: 1.08,
   });
+}
+
+export interface Office2dRunnerPalette {
+  readonly fill: string;
+  readonly border: string;
+  readonly doormatOuter: string;
+  readonly doormatInner: string;
+}
+
+const THEME_RUNNER_PALETTES: Readonly<Record<StudioCuratedSpaceThemeKey, Office2dRunnerPalette>> = Object.freeze({
+  "modern-office": Object.freeze({
+    fill: "rgba(182, 148, 104, 0.14)",
+    border: "rgba(166, 130, 86, 0.34)",
+    doormatOuter: "#3b2f26",
+    doormatInner: "#4e3e33",
+  }),
+  "webtoon-atelier": Object.freeze({
+    fill: "rgba(110, 128, 162, 0.14)",
+    border: "rgba(91, 110, 152, 0.34)",
+    doormatOuter: "#263042",
+    doormatInner: "#344159",
+  }),
+  "cozy-wood": Object.freeze({
+    fill: "rgba(154, 107, 66, 0.18)",
+    border: "rgba(185, 138, 46, 0.40)",
+    doormatOuter: "#422c1d",
+    doormatInner: "#5b3d28",
+  }),
+  "garden-terrace": Object.freeze({
+    fill: "rgba(116, 154, 112, 0.16)",
+    border: "rgba(86, 132, 92, 0.38)",
+    doormatOuter: "#2f4236",
+    doormatInner: "#3f5748",
+  }),
+  "celestial-observatory": Object.freeze({
+    fill: "rgba(94, 118, 178, 0.18)",
+    border: "rgba(216, 180, 92, 0.42)",
+    doormatOuter: "#1d2542",
+    doormatInner: "#2a355c",
+  }),
+});
+
+/** 복도 러너 카펫과 문턱 도어매트 색상을 선택된 공간 테마에 맞춰 돌려준다. */
+export function office2dThemeRunnerPalette(theme: StudioSpaceThemeKey | null | undefined): Office2dRunnerPalette {
+  return THEME_RUNNER_PALETTES[resolveCuratedStudioSpaceTheme(theme)];
+}
+
+export interface Office2dSignPalette {
+  readonly bg: string;
+  readonly border: string;
+  readonly text: string;
+}
+
+const THEME_SIGN_PALETTES: Readonly<Record<StudioCuratedSpaceThemeKey, Office2dSignPalette>> = Object.freeze({
+  "modern-office": Object.freeze({
+    bg: "#3b2f27",
+    border: "#d9b98c",
+    text: "#f8ecd6",
+  }),
+  "webtoon-atelier": Object.freeze({
+    bg: "#252f42",
+    border: "#c8d4e8",
+    text: "#f7f4ec",
+  }),
+  "cozy-wood": Object.freeze({
+    bg: "#4a3120",
+    border: "#d8aa64",
+    text: "#fdf1dc",
+  }),
+  "garden-terrace": Object.freeze({
+    bg: "#263c30",
+    border: "#9ac29d",
+    text: "#eef7ee",
+  }),
+  "celestial-observatory": Object.freeze({
+    bg: "#1b2442",
+    border: "#e0bd66",
+    text: "#eef3ff",
+  }),
+});
+
+/** 북쪽 벽 방 명판의 바탕·테두리·글자 색을 선택된 공간 테마에 맞춰 돌려준다. */
+export function office2dThemeSignPalette(theme: StudioSpaceThemeKey | null | undefined): Office2dSignPalette {
+  return THEME_SIGN_PALETTES[resolveCuratedStudioSpaceTheme(theme)];
 }

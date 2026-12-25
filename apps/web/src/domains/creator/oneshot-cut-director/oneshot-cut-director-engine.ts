@@ -294,7 +294,7 @@ export const ONESHOT_EMOTION_SPECS: readonly OneshotEmotionSpec[] = [
     handGripId: "grimoire-command", balloonShape: "engraved-crest-oval", sfxTextKo: "쿠오오—!", sfxTextEn: "FWOOOSH!", sfxAngleDeg: -8,
     scrollPacing: "grand-reveal", baseCutHeightPx: 1840, baseTopGutterPx: 236, baseBottomGutterPx: 318,
     gutterTone: { l: 0.19, c: 0.036, h: 172 },
-    scrollCueKo: "긴 종스크롤 전개와 하단 대형 여백으로 각성 클리프행어 압도감 극대화", scrollCueEn: "Tall reveal panel + deep exit gutter lands the cliffhanger",
+    scrollCueKo: "긴 종스크롤 전개와 하단 대형 여백으로 각성 클리프행어 몰입감 강조", scrollCueEn: "Tall reveal panel + deep exit gutter lands the cliffhanger",
   },
 ];
 

@@ -50,30 +50,25 @@ describe("StudioVirtualSpaceAmbientAudio proximity section", () => {
     expect(screen.getByRole("button", { name: "속삭임 반경 표시" }).getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("reveals the distance-to-gain debug readout with curve parameters", () => {
-    renderPanel();
+  it("곡선 디버그 버튼을 노출하지 않고, 개인 공간(personal)에서는 근접 음성 구역을 숨긴다", () => {
+    const { rerender } = render(
+      <StudioVirtualSpaceAmbientAudio scope={null} ready={false} focused={false} away={false} personal={false} />,
+    );
+    expect(screen.queryByRole("button", { name: "곡선 디버그" })).toBeNull();
     expect(document.querySelector("[data-proximity-debug=\"true\"]")).toBeNull();
-    const debug = screen.getByRole("button", { name: "곡선 디버그" });
-    expect(debug.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("studio-vspace-proximity-audio-section")).toBeTruthy();
 
-    fireEvent.click(debug);
-    expect(debug.getAttribute("aria-pressed")).toBe("true");
-    const panel = document.querySelector("[data-proximity-debug=\"true\"]");
-    expect(panel).not.toBeNull();
-    expect(panel?.getAttribute("data-proximity-preset")).toBe("whisper");
-    expect(panel?.getAttribute("data-proximity-curve")).toBe("exponential");
-    expect(panel?.getAttribute("data-proximity-near")).toBe("90");
-    expect(panel?.getAttribute("data-proximity-far")).toBe("220");
-    expect(screen.getByText(/거리 → 음량: 0px → 100%/)).toBeTruthy();
-    expect(screen.getByText(/220px → 0%/)).toBeTruthy();
-
-    fireEvent.click(debug);
-    expect(document.querySelector("[data-proximity-debug=\"true\"]")).toBeNull();
+    rerender(
+      <StudioVirtualSpaceAmbientAudio scope={null} ready={false} focused={false} away={false} personal />,
+    );
+    expect(screen.queryByTestId("studio-vspace-proximity-audio-section")).toBeNull();
+    expect(screen.queryByText("근접 음성")).toBeNull();
   });
 
-  it("auditions WebAudio footstep surfaces and interaction SFX cues with acoustic recipe readout", () => {
+  it("auditions WebAudio footstep surfaces and interaction SFX cues inside a collapsible disclosure", () => {
     renderPanel();
-    expect(screen.getByTestId("studio-vspace-sfx-audition-pad")).toBeTruthy();
+    const pad = screen.getByTestId("studio-vspace-sfx-audition-pad");
+    expect(pad.tagName).toBe("DETAILS");
     const woodFootstepBtn = screen.getByTestId("studio-vspace-audition-footstep-wood");
     fireEvent.click(woodFootstepBtn);
     const statusAfterFootstep = screen.getByTestId("studio-vspace-sfx-audition-status");

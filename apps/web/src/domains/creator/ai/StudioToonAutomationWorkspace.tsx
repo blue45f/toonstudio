@@ -428,7 +428,7 @@ export function StudioToonAutomationWorkspace({
             <Clapperboard size={20} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">
+            <p className="text-xs font-bold uppercase tracking-[0.08em] text-accent">
               Toon Automation
             </p>
             <h2 className="text-lg font-bold tracking-tight">웹툰·30초 애니메이션 통합 제작</h2>

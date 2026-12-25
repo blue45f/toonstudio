@@ -98,6 +98,7 @@ fn clamp_coord(v: isize, max_index: isize) -> usize {
 }
 
 /// 분리 클램프 박스 블러 (`studio-bg3d-lt-raster-math.ts::boxBlur` 0-ULP 동등).
+#[inline(never)]
 pub fn box_blur_f32(field: &[f32], width: usize, height: usize, radius: usize) -> Vec<f32> {
     if radius < 1 || width == 0 || height == 0 { return field.to_vec(); }
     let pixels = width * height;
@@ -138,6 +139,7 @@ pub fn box_blur_f32(field: &[f32], width: usize, height: usize, radius: usize) -
 }
 
 /// 알파 가중 박스 블러 (`studio-bg3d-lt-raster-math.ts::alphaWeightedBoxBlur` 0-ULP 동등).
+#[inline(never)]
 pub fn alpha_weighted_box_blur_f32(
     field: &[f32],
     rgba: &[u8],
@@ -189,6 +191,7 @@ pub fn alpha_weighted_box_blur_f32(
 }
 
 /// 4섹터 Sobel 기울기 비최대 억제 능선 추출 (`studio-bg3d-lt-line-ridge.ts` 동등).
+#[inline(never)]
 pub fn extract_lt_ridge_field(
     width: usize,
     height: usize,
@@ -251,6 +254,7 @@ pub fn extract_lt_ridge_field(
 }
 
 /// 가려진 선 제거: 먼 면(차폐 측) 능선을 8이웃 중 가장 가까운 픽셀로 이동한다.
+#[inline(never)]
 pub fn relocate_lt_occluded_ridges(
     width: usize,
     height: usize,
@@ -309,6 +313,7 @@ fn alpha_gradient(rgba: &[u8], r0: usize, r1: usize, r2: usize, x: usize, xm: us
     if h == 0 && v == 0 { 0.0 } else { hypot_div4_clamp(f64::from(h) / 255.0, f64::from(v) / 255.0) }
 }
 
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn stroke_uniform_or_scaled(
     source: &[u8], width: usize, height: usize, pixels_width: f64, width_scale: f64,
@@ -322,6 +327,7 @@ fn stroke_uniform_or_scaled(
     }
 }
 
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn render_texture_line_stage(
     width: usize, height: usize, rgba: &[u8], luminance: &[f32], main_thin: &[u8],
@@ -407,6 +413,29 @@ pub fn render_lt_fused_line_responses(
     let suppression_active = cfg.has(LT_FUSED_FLAG_INTERIOR_SUPPRESSION) && p[8] > 0.0;
     let render_texture = cfg.has(LT_FUSED_FLAG_TEXTURE_LINE_ENABLED) && p[6] > 0.0 && out_texture.is_some();
     let width_scale = if p[9] > 0.0 { cfg.full_height as f64 / p[9] } else { 1.0 };
+    let active_depth = if depth_en || has_distance_width || suppression_active { depth } else { None };
+    let ortho_offset = (cfg.has(LT_FUSED_FLAG_HAS_DEPTH_PROJECTION) && cfg.has(LT_FUSED_FLAG_ORTHO_PROJECTION))
+        .then(|| p[10] / (p[11] - p[10]));
+    // 스크래치 Vec 할당 전에 깊이/오르토/크리즈/선폭 입력을 선검증해 drop-glue 분기를 줄인다.
+    if let Some(off) = ortho_offset {
+        if !off.is_finite() || off < 0.0 {
+            return Err(Scene3dKernelError::InvalidParameter);
+        }
+    }
+    if let Some(d) = active_depth {
+        if !d.iter().all(|&s| s.is_finite() && (0.0..=1.0).contains(&s)) {
+            return Err(Scene3dKernelError::InvalidParameter);
+        }
+    }
+    if depth_en && !outline_only && normal_rgba.is_some() && depth.is_some()
+        && (!p[7].is_finite() || !(0.0..=180.0).contains(&p[7]))
+    {
+        return Err(Scene3dKernelError::InvalidParameter);
+    }
+    if width_scale == 1.0 && (!p[0].is_finite() || !(0.25..=16.0).contains(&p[0])) {
+        return Err(Scene3dKernelError::InvalidParameter);
+    }
+
     let all_opaque = !masked && (3..rgba_bytes).step_by(4).all(|i| rgba[i] == 255);
 
     let smoothing_radius = round_js_f64(p[5] * 2.0).max(0.0) as usize;
@@ -422,9 +451,6 @@ pub fn render_lt_fused_line_responses(
     let (threshold, softness) = ((0.16 - p[2] * 0.12) * scale_factor, 0.22 - p[2] * 0.1);
     let depth_threshold = threshold * 0.5;
 
-    let active_depth = if depth_en || has_distance_width || suppression_active { depth } else { None };
-    let ortho_offset = (cfg.has(LT_FUSED_FLAG_HAS_DEPTH_PROJECTION) && cfg.has(LT_FUSED_FLAG_ORTHO_PROJECTION))
-        .then(|| p[10] / (p[11] - p[10]));
     let include_creases = depth_en && !outline_only && normal_rgba.is_none();
 
     let (mut depth_contour, mut depth_crease, mut depth_occluded) = (None, None, None);

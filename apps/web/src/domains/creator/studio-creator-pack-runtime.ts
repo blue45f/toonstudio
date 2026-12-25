@@ -272,18 +272,24 @@ function contractIssues(
 function validateBrushDefinition(definition: Record<string, unknown>): string[] {
   if (!exactKeys(definition, ["snapshot"])) return ["브러시 definition 필드가 올바르지 않아요."];
   const snapshot = record(definition.snapshot);
-  if (
-    !snapshot
-    || !exactKeys(snapshot, REQUIRED_SNAPSHOT_KEYS, SNAPSHOT_KEYS)
-  ) {
+  if (!snapshot || !exactKeys(snapshot, REQUIRED_SNAPSHOT_KEYS, SNAPSHOT_KEYS)) {
     return ["브러시 snapshot 필드가 빠졌거나 알 수 없는 필드가 있어요."];
   }
   const normalized = sanitizeBrushSnapshot(snapshot);
-  if (
-    normalized.adjustedFields.length > 0
-    || canonicalizeCreatorMarketplaceJson(snapshot)
-      !== canonicalizeCreatorMarketplaceJson(normalized.snapshot)
-  ) {
+  const rawDynamics = record(snapshot.brushDynamics);
+  const comparable = {
+    ...snapshot,
+    ...(!("enginePrograms" in snapshot) && normalized.snapshot.enginePrograms === null ? { enginePrograms: null } : {}),
+    ...(rawDynamics ? {
+      brushDynamics: {
+        ...rawDynamics,
+        ...(rawDynamics.colorDynamics === undefined ? { colorDynamics: normalized.snapshot.brushDynamics.colorDynamics } : {}),
+        ...(rawDynamics.grain === undefined ? { grain: normalized.snapshot.brushDynamics.grain } : {}),
+        ...(rawDynamics.tipLayers === undefined ? { tipLayers: normalized.snapshot.brushDynamics.tipLayers } : {}),
+      },
+    } : {}),
+  };
+  if (normalized.adjustedFields.length > 0 || canonicalizeCreatorMarketplaceJson(comparable) !== canonicalizeCreatorMarketplaceJson(normalized.snapshot)) {
     return ["브러시 값이 Studio 런타임 범위를 벗어났어요."];
   }
   return [];
@@ -405,13 +411,10 @@ export function validateStudioCreatorPack(
   return { valid: issues.length === 0, issues, byteSize };
 }
 
-/**
- * Resolves only a validated, single-entry builtin reference into a non-mutating catalog target.
- * Multi-entry packs stay unsupported because one market click cannot truthfully identify which
- * referenced template the user intended to inspect.
- */
+/** Resolves a validated builtin reference (matching `entryId` or the first entry) into a catalog target. */
 export function resolveStudioCreatorBundledCatalogTarget(
   pack: StudioCreatorPackDefinition,
+  entryId?: string,
 ): StudioCreatorBundledCatalogResolution {
   const validation = validateStudioCreatorPack(pack);
   if (!validation.valid) {
@@ -420,14 +423,10 @@ export function resolveStudioCreatorBundledCatalogTarget(
       reason: validation.issues[0] ?? "내장 리소스 참조를 검증하지 못했어요.",
     };
   }
-  if (pack.entries.length !== 1) {
-    return {
-      status: "unsupported",
-      reason: "내장 참조가 하나인 팩만 Studio 카탈로그에서 바로 열 수 있어요.",
-    };
-  }
-
-  const [entry] = pack.entries;
+  const normalizedEntryId = entryId?.trim();
+  const entry = normalizedEntryId
+    ? (pack.entries.find((candidate) => candidate.id === normalizedEntryId) ?? pack.entries[0])
+    : pack.entries[0];
   if (!entry || entry.delivery.mode !== "builtin-ref") {
     return {
       status: "unsupported",

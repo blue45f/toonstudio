@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 
 import { MarketplaceAssetQualityMatrix } from "./MarketplaceAssetQualityMatrix";
+import { MarketplaceAuthoringRightsPanel } from "./MarketplaceAuthoringRightsPanel";
 
 import {
   CREATOR_MARKETPLACE_AUTHORING_KINDS,
@@ -14,6 +15,8 @@ import {
   createCreatorMarketplaceBrushEngineNode,
   createCreatorMarketplaceDraftFromBrushStudio,
   creatorMarketplaceBrushCombinationCount,
+  defaultTechnicalForAuthoringKind,
+  isDefaultAuthoringTechnicalRecipeId,
   loadCreatorMarketplaceAuthoringDraft,
   normalizeCreatorMarketplaceAuthoringDraft,
   saveCreatorMarketplaceAuthoringDraft,
@@ -71,18 +74,6 @@ const ENGINE_LABELS: Readonly<Record<CreatorMarketplaceBrushEngineKind, string>>
   "texture-relief": "질감·릴리프",
   glow: "글로우",
   "post-process": "후처리",
-};
-
-const RIGHTS_LABELS: Readonly<
-  Record<
-    "commercialUse" | "redistribution" | "aiTrainingAllowed" | "containsThirdPartyContent",
-    string
-  >
-> = {
-  commercialUse: "상업적 사용 허용",
-  redistribution: "재배포 허용",
-  aiTrainingAllowed: "AI 학습 허용",
-  containsThirdPartyContent: "제3자 콘텐츠 포함",
 };
 
 const DIAGNOSTIC_SEVERITY_LABELS: Readonly<
@@ -330,8 +321,42 @@ export function MarketplaceAuthoringWorkshop({
     setDraft((current) => normalizeCreatorMarketplaceAuthoringDraft(updater(current)));
   }, []);
 
-  const setKind = (kind: CreatorMarketplaceAuthoringKind): void => {
-    updateDraft((current) => ({ ...current, kind, updatedAt: new Date().toISOString() }));
+  const autoCc0AppliedRef = useRef(
+    normalized.kind === "3d"
+    && normalized.release.mode === "new"
+    && normalized.rights.license === "cc0-1.0",
+  );
+
+  const setKind = (nextKind: CreatorMarketplaceAuthoringKind): void => {
+    updateDraft((current) => {
+      const nextDefault = defaultTechnicalForAuthoringKind(nextKind).recipeId;
+      const currentRecipe = typeof current.technical.recipeId === "string"
+        ? current.technical.recipeId.trim()
+        : "";
+      let technical = current.technical;
+      if (current.release.mode === "new") {
+        if (typeof nextDefault === "string") {
+          if (!currentRecipe || isDefaultAuthoringTechnicalRecipeId(currentRecipe)) {
+            technical = { ...current.technical, recipeId: nextDefault };
+          }
+        } else if (isDefaultAuthoringTechnicalRecipeId(currentRecipe)) {
+          const rest = { ...current.technical };
+          delete rest.recipeId;
+          technical = rest;
+        }
+      }
+      let rights = current.rights;
+      if (current.release.mode === "new") {
+        if (nextKind === "3d" && current.rights.license === "free") {
+          autoCc0AppliedRef.current = true;
+          rights = { ...current.rights, license: "cc0-1.0", commercialUse: true, redistribution: true };
+        } else if (current.kind === "3d" && nextKind !== "3d" && autoCc0AppliedRef.current && current.rights.license === "cc0-1.0") {
+          autoCc0AppliedRef.current = false;
+          rights = { ...current.rights, license: "free", commercialUse: true, redistribution: false };
+        }
+      }
+      return { ...current, kind: nextKind, technical, rights, updatedAt: new Date().toISOString() };
+    });
     setStep("source");
   };
 
@@ -394,7 +419,7 @@ export function MarketplaceAuthoringWorkshop({
     stageCreatorMarketplaceAuthoringHandoff(prepared);
     const returnTo = `${window.location.pathname}${window.location.search}`;
     window.location.assign(
-      `/studio?workspace=brush-studio&marketAuthoring=${encodeURIComponent(prepared.resumeToken)}&returnTo=${encodeURIComponent(returnTo)}`,
+      `/studio?workspace=brush-studio&marketAuthoring=${encodeURIComponent(prepared.resumeToken)}&returnTo=${encodeURIComponent(returnTo)}&intent=edit-market-brush`,
     );
   };
 
@@ -465,7 +490,7 @@ export function MarketplaceAuthoringWorkshop({
               type="button"
               aria-pressed={normalized.kind === kind}
               onClick={() => setKind(kind)}
-              className={`min-h-10 rounded-full border px-4 text-sm font-medium transition-colors motion-reduce:transition-none ${
+              className={`min-h-11 rounded-full border px-4 text-sm font-medium transition-colors motion-reduce:transition-none ${
                 normalized.kind === kind
                   ? "border-accent bg-accent text-on-accent"
                   : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg"
@@ -545,6 +570,7 @@ export function MarketplaceAuthoringWorkshop({
               ref={fileRef}
               type="file"
               className="sr-only"
+              aria-label="원본 소재 또는 초안 파일 불러오기"
               data-testid="market-authoring-source-file"
               accept=".json,.toonmarket,.brush,.brushset,.sut,.abr,.png,.jpg,.jpeg,.webp,.svg,.glb,.gltf,.obj,.fbx,.zip"
               onChange={(event) => {
@@ -621,7 +647,7 @@ export function MarketplaceAuthoringWorkshop({
                       ...current,
                       tags: current.tags.filter((value) => value !== tag),
                     }))}
-                    className="rounded-full border border-line bg-card px-3 py-1 text-xs text-fg-2"
+                    className="min-h-11 rounded-full border border-line bg-card px-3 py-1 text-xs text-fg-2"
                     aria-label={`${tag} 태그 삭제`}
                   >
                     #{tag} ×
@@ -676,7 +702,7 @@ export function MarketplaceAuthoringWorkshop({
                   {normalized.brush.engineNodes.map((node, index) => (
                     <article key={node.id} className="rounded-xl border border-line bg-card">
                       <div className="flex flex-wrap items-center gap-2 p-3 sm:p-4">
-                        <label className="flex min-h-10 items-center gap-2 px-1 text-sm font-semibold text-fg">
+                        <label className="flex min-h-11 items-center gap-2 px-1 text-sm font-semibold text-fg">
                           <input
                             type="checkbox"
                             checked={node.enabled}
@@ -719,7 +745,7 @@ export function MarketplaceAuthoringWorkshop({
                               ),
                             },
                           }))}
-                          className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg"
+                          className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg"
                         >
                           {CREATOR_MARKETPLACE_BRUSH_BLEND_OPERATORS.map((operator) => (
                             <option key={operator} value={operator}>{operator}</option>
@@ -742,7 +768,7 @@ export function MarketplaceAuthoringWorkshop({
                               ),
                             },
                           }))}
-                          className="min-h-10 rounded-lg border border-line bg-card px-2 text-xs text-fg"
+                          className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg"
                         >
                           {(["portable", "canvas2d", "webgl2", "webgpu", "wasm"] as const)
                             .map((backend) => (
@@ -760,7 +786,7 @@ export function MarketplaceAuthoringWorkshop({
                                 engineNodes: moveItem(current.brush.engineNodes, index, -1),
                               },
                             }))}
-                            className="size-10 rounded-lg border border-line text-fg-2 disabled:opacity-30"
+                            className="size-11 rounded-lg border border-line text-fg-2 disabled:opacity-30"
                             aria-label="위로 이동"
                           >↑</button>
                           <button
@@ -773,7 +799,7 @@ export function MarketplaceAuthoringWorkshop({
                                 engineNodes: moveItem(current.brush.engineNodes, index, 1),
                               },
                             }))}
-                            className="size-10 rounded-lg border border-line text-fg-2 disabled:opacity-30"
+                            className="size-11 rounded-lg border border-line text-fg-2 disabled:opacity-30"
                             aria-label="아래로 이동"
                           >↓</button>
                           <button
@@ -781,7 +807,7 @@ export function MarketplaceAuthoringWorkshop({
                             onClick={() => setExpandedEngine(
                               expandedEngine === node.id ? null : node.id,
                             )}
-                            className="min-h-10 rounded-lg border border-line px-3 text-xs font-semibold text-fg"
+                            className="min-h-11 rounded-lg border border-line px-3 text-xs font-semibold text-fg"
                           >
                             {expandedEngine === node.id ? "접기" : "세부 설정"}
                           </button>
@@ -797,7 +823,7 @@ export function MarketplaceAuthoringWorkshop({
                                 ),
                               },
                             }))}
-                            className="size-10 rounded-lg border border-line text-bad disabled:opacity-30"
+                            className="size-11 rounded-lg border border-line text-bad disabled:opacity-30"
                             aria-label="엔진 삭제"
                           >×</button>
                         </div>
@@ -840,6 +866,7 @@ export function MarketplaceAuthoringWorkshop({
                                     aria-label="매핑 활성화"
                                   />
                                   <select
+                                    aria-label="입력 채널"
                                     value={mapping.channel}
                                     onChange={(event) => updateDraft((current) => ({
                                       ...current,
@@ -862,13 +889,14 @@ export function MarketplaceAuthoringWorkshop({
                                         ),
                                       },
                                     }))}
-                                    className="min-h-9 rounded-md border border-line bg-card px-2 text-xs text-fg"
+                                    className="min-h-11 rounded-md border border-line bg-card px-2 text-xs text-fg"
                                   >
                                     {CREATOR_MARKETPLACE_BRUSH_CHANNELS.map((channel) => (
                                       <option key={channel} value={channel}>{channel}</option>
                                     ))}
                                   </select>
                                   <select
+                                    aria-label="매핑 대상"
                                     value={mapping.target}
                                     onChange={(event) => updateDraft((current) => ({
                                       ...current,
@@ -891,7 +919,7 @@ export function MarketplaceAuthoringWorkshop({
                                         ),
                                       },
                                     }))}
-                                    className="min-h-9 rounded-md border border-line bg-card px-2 text-xs text-fg"
+                                    className="min-h-11 rounded-md border border-line bg-card px-2 text-xs text-fg"
                                   >
                                     {CREATOR_MARKETPLACE_BRUSH_TARGETS.map((target) => (
                                       <option key={target} value={target}>{target}</option>
@@ -1044,7 +1072,7 @@ export function MarketplaceAuthoringWorkshop({
                           ...current,
                           media: current.media.filter((item) => item.id !== media.id),
                         }))}
-                        className="text-xs text-bad"
+                        className="min-h-11 min-w-11 rounded-lg px-2 text-xs text-bad"
                       >삭제</button>
                     </div>
                     <p className="mt-2 text-xs text-fg-2">{media.alt}</p>
@@ -1136,7 +1164,7 @@ export function MarketplaceAuthoringWorkshop({
                       ...current,
                       bundle: current.bundle.filter((entry) => entry.id !== item.id),
                     }))}
-                    className="min-h-10 rounded-lg border border-line px-3 text-xs text-bad"
+                    className="min-h-11 rounded-lg border border-line px-3 text-xs text-bad"
                   >삭제</button>
                 </div>
               ))}
@@ -1225,77 +1253,13 @@ export function MarketplaceAuthoringWorkshop({
         )}
 
         {step === "rights" && (
-          <div id="market-authoring-panel-rights" role="tabpanel" className="space-y-6">
-            <SectionTitle
-              title="라이선스와 권리 확인"
-              description="구매·설치 전에 사용 범위를 구조화하고, 검수 시 원본 권리를 확인해요."
-            />
-            <div className="grid gap-4 lg:grid-cols-2">
-              <Field label="라이선스">
-                <select
-                  value={normalized.rights.license}
-                  onChange={(event) => updateDraft((current) => ({
-                    ...current,
-                    rights: { ...current.rights, license: event.target.value },
-                  }))}
-                  className={INPUT_CLASS}
-                >
-                  <option value="free">무료 사용</option>
-                  <option value="personal">개인 사용</option>
-                  <option value="commercial">상업 사용</option>
-                  <option value="custom">사용자 정의</option>
-                </select>
-              </Field>
-              <div className="grid grid-cols-2 gap-2">
-                {(["commercialUse", "redistribution", "aiTrainingAllowed", "containsThirdPartyContent"] as const)
-                  .map((key) => (
-                    <ToggleCard
-                      key={key}
-                      label={RIGHTS_LABELS[key]}
-                      checked={normalized.rights[key]}
-                      onChange={(checked) => updateDraft((current) => ({
-                        ...current,
-                        rights: { ...current.rights, [key]: checked },
-                      }))}
-                    />
-                  ))}
-              </div>
-            </div>
-            {normalized.rights.containsThirdPartyContent && (
-              <Field label="제3자 콘텐츠 출처·허가">
-                <textarea
-                  rows={4}
-                  value={normalized.rights.thirdPartyAttribution}
-                  onChange={(event) => updateDraft((current) => ({
-                    ...current,
-                    rights: {
-                      ...current.rights,
-                      thirdPartyAttribution: event.target.value,
-                    },
-                  }))}
-                  className={`${INPUT_CLASS} resize-y`}
-                />
-              </Field>
-            )}
-            <div className="space-y-2 rounded-xl border border-line bg-raised/30 p-4">
-              <CheckRow
-                label="이 소재를 게시할 권리를 보유하고 있어요."
-                checked={normalized.rights.originalWorkAttested}
-                onChange={(checked) => updateDraft((current) => ({
-                  ...current,
-                  rights: { ...current.rights, originalWorkAttested: checked },
-                }))}
-              />
-              <CheckRow
-                label="미리보기 이미지·영상의 게시 권리를 보유하고 있어요."
-                checked={normalized.rights.previewRightsAttested}
-                onChange={(checked) => updateDraft((current) => ({
-                  ...current,
-                  rights: { ...current.rights, previewRightsAttested: checked },
-                }))}
-              />
-            </div>
-          </div>
+          <MarketplaceAuthoringRightsPanel
+            rights={normalized.rights}
+            onChange={(updater) => {
+              autoCc0AppliedRef.current = false;
+              updateDraft((current) => ({ ...current, rights: updater(current.rights) }));
+            }}
+          />
         )}
 
         {step === "release" && (
@@ -1502,15 +1466,6 @@ function ToggleCard({ label, checked, onChange }: { label: string; checked: bool
   );
 }
 
-function CheckRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }): ReactElement {
-  return (
-    <label className="flex min-h-11 items-center gap-3 text-sm text-fg">
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} />
-      <span>{label}</span>
-    </label>
-  );
-}
-
 function EmptyState({ text }: { text: string }): ReactElement {
   return (
     <div className="rounded-xl border border-dashed border-line bg-raised/20 p-8 text-center text-sm text-fg-2">
@@ -1533,12 +1488,12 @@ function KindSpecificEditor({
   > = {
     tone: ["repeatMode", "dpi", "lineFrequency", "angle", "seamless"],
     palette: ["colorSpace", "swatchCount", "contrastChecked", "printSafe"],
-    pose: ["rig", "boneStandard", "cameraPreset", "mirrored"],
-    "3d": ["format", "polygonCount", "textureResolution", "unit", "rigged", "lodCount"],
-    background: ["width", "height", "dpi", "perspective", "layered"],
-    bubble: ["tailVariants", "textInsets", "verticalText", "autoFit"],
+    pose: ["recipeId", "rig", "boneStandard", "cameraPreset", "mirrored"],
+    "3d": ["recipeId", "format", "polygonCount", "textureResolution", "unit", "rigged", "lodCount"],
+    background: ["recipeId", "width", "height", "dpi", "perspective", "layered"],
+    bubble: ["recipeId", "tailVariants", "textInsets", "verticalText", "autoFit"],
     template: ["pageCount", "canvasPreset", "requiredFonts", "guideSet"],
-    material: ["contents", "installationTarget", "authoringApp", "portable"],
+    material: ["recipeId", "contents", "installationTarget", "authoringApp", "portable"],
   };
   const fields = fieldsByKind[
     draft.kind as Exclude<CreatorMarketplaceAuthoringKind, "brush">
@@ -1546,7 +1501,7 @@ function KindSpecificEditor({
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {fields.map((field) => (
-        <Field key={field} label={field}>
+        <Field key={field} label={field === "recipeId" ? "연결 Studio 레시피 ID" : field}>
           <input
             value={String(draft.technical[field] ?? "")}
             onChange={(event) => updateDraft((current) => ({

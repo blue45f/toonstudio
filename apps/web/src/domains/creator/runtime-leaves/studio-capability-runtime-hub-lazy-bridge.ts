@@ -1,5 +1,5 @@
 /**
- * `/studio` 초격차 런타임 엔진 허브의 0 KiB 진입 지연 활성화 브리지.
+ * `/studio` 런타임 엔진 허브의 0 KiB 진입 지연 활성화 브리지.
  *
  * - 외부 Wave 모듈이나 UI 드로어를 일절 정적 import하지 않아 `check:studio-eager-graph` 진입 비용이 0에 가깝다.
  * - `StudioLiveFoleyFeelControls`의 원클릭 칩과 `StudioSupergapRuntimeHubLazyHost`를 느슨하게 연결한다.

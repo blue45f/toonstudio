@@ -1,3 +1,4 @@
+import { STUDIO_BLEND_MODE_IDS } from "@toonstudio/contracts/studio-blend-mode";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -36,6 +37,23 @@ describe("studio macro recorder", () => {
       "page.set-background",
       "page.apply-grade-preset",
     ]);
+  });
+
+  it("keeps every layer blend mode, and leaves out a mode it does not know instead of making it normal", () => {
+    const convert = (...blendModes: readonly string[]) => {
+      let session = startStudioMacroRecording(createStudioMacroSession("혼합 모드"), 5);
+      // 같은 명령이 잇달아 오면 마지막 것만 남으므로, 사이에 다른 명령을 끼운다.
+      for (const blendMode of blendModes) {
+        session = recordStudioMacroCommand(session, { type: "set-blend-mode", blendMode });
+        session = recordStudioMacroCommand(session, { type: "set-opacity", opacity: 0.5 });
+      }
+      return studioMacroSessionToAutoActionSet(stopStudioMacroRecording(session)).commands;
+    };
+    for (const blendMode of STUDIO_BLEND_MODE_IDS) {
+      expect(convert(blendMode)[0]).toEqual({ id: "macro-1", enabled: true, type: "element.set-blend-mode", blendMode });
+    }
+    expect(convert("multiply", "marker", "no-such-mode", "divide").map((command) => ("blendMode" in command ? command.blendMode : command.id)))
+      .toEqual(["multiply", "macro-2", "macro-4", "macro-6", "divide", "macro-8"]);
   });
 
   it("coalesces consecutive same-type setters to the last value", () => {

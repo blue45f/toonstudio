@@ -44,9 +44,19 @@ test("recruitment filters, detail and creator link", async ({ page }) => {
   await fixtures(page); await page.goto("/collaborate");
   await expect(page.getByRole("heading", { name: "선화 보조 작업자를 구합니다" })).toBeVisible();
   const search = page.getByRole("region", { name: "공고 검색과 필터" });
-  const toggle = search.getByRole("button", { name: /^필터/u, expanded: false });
-  await toggle.click();
-  const roles = search.getByRole("group", { name: "작업 분야로 거르기" });
+  // Phone layout puts the filters in the Browse menu; wider layouts retain the direct button.
+  const narrow = await page.evaluate(() => matchMedia("(max-width: 47.99rem)").matches);
+  const directToggle = search.getByRole("button", { name: /^필터/u, expanded: false });
+  const toggle = narrow ? search.getByRole("button", { name: /공고 보기/u }) : directToggle;
+  if (narrow) {
+    await expect(search.getByTestId("collab-filter-toggle")).toHaveCount(0);
+    await toggle.click();
+    await page.getByRole("dialog", { name: "공고 보기" }).getByRole("button", { name: "필터", exact: true }).click();
+  } else await toggle.click();
+  const sheet = search.getByTestId("collab-filter-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toBeFocused();
+  const roles = sheet.getByRole("group", { name: "작업 분야로 거르기" });
   const background = roles.getByRole("button", { name: "3D·배경", exact: true });
   await background.click();
   await expect(background).toHaveAttribute("aria-pressed", "true");
@@ -58,6 +68,8 @@ test("recruitment filters, detail and creator link", async ({ page }) => {
   await expect(ink).toHaveAttribute("aria-pressed", "true");
   await expect(page).toHaveURL((url) => url.searchParams.get("role") === "ink");
   await ink.press("Escape");
+  await expect(sheet).toBeHidden();
+  // The desktop locator is re-resolved once the direct toggle is collapsed again.
   await expect(toggle).toBeFocused();
   await expect(page.getByRole("heading", { name: post.title, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "조건 비교", exact: true }).click();

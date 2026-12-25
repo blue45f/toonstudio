@@ -8,15 +8,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useI18n } from "@/shared/lib/i18n";
 
-import { floorWorld } from "../floor/plaza-floor-world";
+import { PlazaFloorEngine, TOKEN_FRONT_PX } from "../floor/PlazaFloorEngine";
+import { MeToken, NoteToken, PersonToken } from "../floor/PlazaFloorToken";
+import { floorWorld, zoneCenter, zoneRect } from "../floor/plaza-floor-world";
+import { fakePerson } from "../plaza-shell.test-fixtures";
 import { resetPlazaStore, usePlazaStore } from "../plaza-store";
-import type { PlazaActor } from "../plaza-types";
+import type { PlazaActor, PlazaStageThemeId } from "../plaza-types";
 
 import { PlazaAvatarFigure } from "./PlazaAvatarFigure";
 import { PlazaFortuneModalCard } from "./PlazaFortuneModalCard";
 import { PlazaLandmarkMenuItems } from "./PlazaLandmarkMenuItems";
 import { PlazaStageHud } from "./PlazaStageHud";
 import { PlazaVirtualWorldLayer } from "./PlazaVirtualWorldLayer";
+import { LANDMARK_BOX_PX, PLAZA_STAGE_THEMES } from "./plaza-avatar-catalog";
+import { PLAZA_EMOTE_MOTIFS, resetPlazaSoundEngine } from "./plaza-sound";
 import { resetPlazaStageStore, usePlazaStageStore } from "./plaza-stage-store";
 import { SELF_SPEAKER_KEY, usePlazaLiveStage } from "./use-plaza-live-stage";
 
@@ -80,6 +85,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  resetPlazaSoundEngine();
   useI18n.setState({ lang: "ko" });
 });
 
@@ -109,12 +115,18 @@ describe("무대 조작은 팝오버 두 개로 모인다", () => {
     expect(screen.queryByRole("dialog", { name: "무대 설정" })).toBeNull();
   });
 
-  it("Escape는 팝오버를 닫고 여는 단추로 초점을 돌린다", () => {
+  it("Escape는 팝오버를 닫고 여는 단추로 초점을 돌리며 Tab/Shift+Tab은 팝오버 내부를 순환한다", () => {
     render(<LiveStageProbe />);
     const trigger = screen.getByRole("button", { name: "반응" });
     fireEvent.click(trigger);
     const panel = screen.getByRole("dialog", { name: "반응" });
-    expect(panel.contains(document.activeElement)).toBe(true);
+    const focusables = [...panel.querySelectorAll<HTMLElement>("button:not([disabled]), select:not([disabled]), input:not([disabled])")];
+    expect(focusables.length).toBeGreaterThan(2);
+    expect(document.activeElement).toBe(focusables[0]);
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(focusables[focusables.length - 1]);
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(focusables[0]);
     fireEvent.keyDown(document.activeElement ?? panel, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "반응" })).toBeNull();
     expect(document.activeElement).toBe(trigger);
@@ -156,10 +168,20 @@ describe("무대 조작은 팝오버 두 개로 모인다", () => {
     expect(screen.getByTestId("probe-bubble").textContent).toBe("");
   });
 
-  it("손님에게는 반응이 이 화면에만 보인다고 말한다", () => {
+  it("손님에게는 반응이 이 화면에만 보인다고 말하고, 열린 팝오버 안에서는 상태 토스트가 가려지지 않는다", () => {
     render(<LiveStageProbe actor={{ userId: null, displayName: null }} />);
+    act(() => {
+      usePlazaStageStore.getState().showNotice({ kind: "reaction", text: "잠시 뒤에 다시 눌러 주세요." });
+    });
+    const floatingToast = screen.getByTestId("plaza-stage-toast");
+    expect(floatingToast.getAttribute("data-plaza-toast-placement")).toBe("floating");
+
     fireEvent.click(screen.getByRole("button", { name: "반응" }));
+    const panel = screen.getByRole("dialog", { name: "반응" });
     expect(screen.getByTestId("plaza-react-scope").textContent).toContain("이 화면에만");
+    const embeddedToast = within(panel).getByTestId("plaza-stage-toast");
+    expect(embeddedToast.getAttribute("data-plaza-toast-placement")).toBe("popover");
+    expect(embeddedToast.textContent).toContain("잠시 뒤에 다시 눌러 주세요.");
   });
 
   it("영어 모드에서 두 팝오버 모두 한글·금지어가 없고 제목 태그·주 단추 표지를 쓰지 않는다", () => {
@@ -268,10 +290,16 @@ describe("캐릭터 발밑 고리는 표지 모양으로 상태를 가른다(L9)
     }
   });
 
-  it("무대 알림(반응·간판 실패)은 그 자리에 보이고 [알림 닫기]로 지운다", () => {
+  it("무대 알림(반응·간판 실패)은 바닥 띠를 밀어내지 않고 위로 떠서 보이고 [알림 닫기]로 지운다", () => {
     render(<LiveStageProbe />);
     act(() => usePlazaStageStore.getState().showNotice({ kind: "reaction", text: "반응을 광장에 보내지 못했어요" }));
-    expect(screen.getByRole("alert").textContent).toContain("반응을 광장에 보내지 못했어요");
+    const toast = screen.getByTestId("plaza-stage-toast");
+    expect(toast.getAttribute("role")).toBe("alert");
+    expect(toast.textContent).toContain("반응을 광장에 보내지 못했어요");
+    expect(toast.className).toContain("absolute");
+    expect(toast.className).toContain("bottom-full");
+    expect(toast.className).toContain("right-0");
+    expect(toast.className).toContain("z-[25]");
     fireEvent.click(screen.getByRole("button", { name: "알림 닫기" }));
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -287,11 +315,291 @@ describe("캐릭터 발밑 고리는 표지 모양으로 상태를 가른다(L9)
     expect(screen.getByTestId("probe-lighting").textContent).toBe("golden");
   });
 
-  it("전신 아바타는 img 태그 없이 CSS 스프라이트(idle/work)와 L9 고리를 함께 렌더링한다", () => {
-    const { container } = render(<PlazaAvatarFigure archetypeId="colorist" pose="work" availability="now" />);
+  it("전신 아바타는 img 태그 없이 각 직군 고유 CSS 스프라이트를 북쪽 보행에도 유지하고 L9 고리와 recent 투명도를 함께 적용한다", () => {
+    const { container, rerender } = render(<PlazaAvatarFigure archetypeId="colorist" pose="work" availability="now" />);
     expect(container.querySelector("img")).toBeNull();
     const sprite = container.querySelector("[data-plaza-cast-sprite='colorist']") as HTMLElement | null;
     expect(sprite?.getAttribute("data-plaza-cast-pose")).toBe("work");
     expect(sprite?.style.backgroundImage).toContain("colorist-work.webp");
+
+    rerender(<PlazaAvatarFigure archetypeId="colorist" facing="up" moving availability="now" freshness="recent" />);
+    expect(container.querySelector("img")).toBeNull();
+    const outer = container.querySelector("[data-plaza-avatar-figure='colorist']") as HTMLElement;
+    expect(outer.style.opacity).toBe("");
+    const northSprite = container.querySelector("[data-plaza-cast-sprite='colorist']") as HTMLElement;
+    expect(northSprite.getAttribute("data-plaza-cast-pose")).toBe("walk-up");
+    expect(northSprite.style.backgroundImage).toContain("colorist-idle.webp");
+    expect(northSprite.style.backgroundImage).not.toContain("creator-walk-up.webp");
+    expect(northSprite.style.transform).toContain("scale(0.95)");
+    expect(northSprite.style.transform).toContain("translateY(-3px)");
+    expect(northSprite.style.filter).toContain("brightness(0.94)");
+    expect(northSprite.style.opacity).toBe("0.7");
+    expect(container.querySelector("[data-plaza-dust='true'] [data-plaza-north-stride='true']")).not.toBeNull();
+    const coloristRings = [...outer.querySelectorAll("[data-plaza-figure-ring]")];
+    expect(coloristRings).toHaveLength(1);
+    expect(coloristRings[0].getAttribute("stroke-width")).toBe("1.5");
+    expect((coloristRings[0] as SVGElement).style.stroke).toBe("var(--color-line-strong)");
+    expect(outer.querySelector("[data-plaza-figure-marker='now']")).not.toBeNull();
+
+    rerender(<PlazaAvatarFigure archetypeId="cat-mascot" facing="up" moving availability="on-deadline" />);
+    expect(container.querySelector("img")).toBeNull();
+    const catOuter = container.querySelector("[data-plaza-avatar-figure='cat-mascot']") as HTMLElement;
+    const catSprite = container.querySelector("[data-plaza-cast-sprite='cat-mascot']") as HTMLElement;
+    expect(catSprite.getAttribute("data-plaza-cast-pose")).toBe("walk-up");
+    expect(catSprite.style.backgroundImage).toContain("studio-cat-mascot-idle.webp");
+    expect(catSprite.style.backgroundImage).not.toContain("creator-walk-up.webp");
+    expect(catSprite.style.transform).toContain("scale(0.95)");
+    expect(catSprite.style.filter).toContain("brightness(0.94)");
+    const catRings = [...catOuter.querySelectorAll("[data-plaza-figure-ring]")];
+    expect(catRings).toHaveLength(2);
+    for (const ring of catRings) {
+      expect(ring.getAttribute("stroke-width")).toBe("1.5");
+      expect((ring as SVGElement).style.stroke).toBe("var(--color-line-strong)");
+    }
+  });
+
+  it("가상 세계 층은 6대 테마 고유 중정 원화·분위기 SVG·접지 매트·등불 헤일로·불투명 배지를 img 없이 렌더링한다", () => {
+    const { container, rerender } = render(
+      <PlazaVirtualWorldLayer
+        world={floorWorld("landscape")}
+        scale={0.73}
+        activeZone="character-art"
+        visualMode="studio"
+        themeId="cyber-neon"
+        lightingId="night"
+        seats={[{ id: "p1", x: 240, y: 200, zone: "character-art" }]}
+        peers={[{ tabId: "tab-b", x: 300, y: 300, facing: "down", updatedAtMs: Date.now() }]}
+        onInteractLandmark={vi.fn()}
+      />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    const backdrop = container.querySelector("[data-plaza-studio-backdrop='cyber-neon'] > div") as HTMLElement;
+    expect(backdrop.style.backgroundImage).toContain("plaza-sky-atrium.webp");
+    expect(backdrop.className).toContain("opacity-[0.58]");
+    expect(container.querySelector("[data-plaza-theme-atmosphere='cyber-neon']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-theme-detail='sky-atrium-brass']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-lighting-overlay='night']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-lantern-halos='night']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-medallion-lantern='true']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-active-threshold='character-art']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-desk-lamp='p1']")).not.toBeNull();
+    const studioDesk = container.querySelector("[data-plaza-seat-desk='p1']") as SVGGElement;
+    expect(studioDesk.getAttribute("data-plaza-desk-style")).toBe("studio");
+    const matEllipse = studioDesk.querySelector("ellipse");
+    expect(matEllipse).not.toBeNull();
+    expect(matEllipse?.getAttribute("cy")).toBe("208");
+    const otherTabPill = container.querySelector("[data-plaza-other-tab='tab-b'] span:last-child") as HTMLElement;
+    expect(otherTabPill.className).toContain("bg-canvas");
+    expect(otherTabPill.className).toContain("border-line-strong");
+
+    // 명소 캡션·아이콘 호버 링·박스 크기 검증
+    expect(LANDMARK_BOX_PX.landscape).toEqual({ w: 92, h: 68 });
+    const firstLandmark = container.querySelector<HTMLElement>("[data-plaza-landmark]")!;
+    expect(firstLandmark.style.width).toBe("92px");
+    expect(firstLandmark.style.height).toBe("68px");
+    const caption = firstLandmark.querySelectorAll("span")[firstLandmark.querySelectorAll("span").length - 1];
+    expect(caption.className).toContain("shrink-0");
+    expect(caption.className).toContain("max-w-[92px]");
+    expect(firstLandmark.querySelector("span")?.className).toContain("group-hover:ring-2");
+
+    rerender(
+      <PlazaVirtualWorldLayer
+        world={floorWorld("landscape")}
+        scale={0.73}
+        activeZone="character-art"
+        visualMode="studio"
+        themeId="romance-conservatory"
+        lightingId="golden"
+        seats={[{ id: "p1", x: 240, y: 200, zone: "character-art" }]}
+        peers={[]}
+        onInteractLandmark={vi.fn()}
+      />,
+    );
+    const conservatoryBackdrop = container.querySelector("[data-plaza-studio-backdrop='romance-conservatory'] > div") as HTMLElement;
+    expect(conservatoryBackdrop.style.backgroundImage).toContain("plaza-romance-conservatory.webp");
+    expect(container.querySelector("[data-plaza-theme-detail='conservatory-botanical']")).not.toBeNull();
+    expect(container.querySelector("[data-plaza-lantern-halos='golden']")).not.toBeNull();
+
+    rerender(
+      <PlazaVirtualWorldLayer
+        world={floorWorld("landscape")}
+        scale={0.73}
+        activeZone={null}
+        visualMode="studio"
+        themeId="seoul-editorial"
+        lightingId="daylight"
+        seats={[]}
+        peers={[]}
+        onInteractLandmark={vi.fn()}
+      />,
+    );
+    const editorialBackdrop = container.querySelector("[data-plaza-studio-backdrop='seoul-editorial'] > div") as HTMLElement;
+    expect(editorialBackdrop.style.backgroundImage).toContain("plaza-seoul-editorial.webp");
+    expect(container.querySelector("[data-plaza-theme-detail='editorial-drafting']")).not.toBeNull();
+
+    // 6대 테마 전체가 각각 고유 분위기 SVG 레이어를 img 없이 렌더링한다.
+    const details = new Set<string>();
+    for (const theme of PLAZA_STAGE_THEMES) {
+      rerender(
+        <PlazaVirtualWorldLayer
+          world={floorWorld("landscape")}
+          scale={0.73}
+          activeZone={null}
+          visualMode="studio"
+          themeId={theme.id as PlazaStageThemeId}
+          lightingId="daylight"
+          seats={[]}
+          peers={[]}
+          onInteractLandmark={vi.fn()}
+        />,
+      );
+      expect(container.querySelector("img")).toBeNull();
+      const detail = container.querySelector("[data-plaza-theme-detail]")?.getAttribute("data-plaza-theme-detail");
+      expect(detail).toBeTruthy();
+      if (detail) details.add(detail);
+    }
+    expect(details.size).toBe(6);
+  });
+
+  it("토큰 간격·말풍선 꼬리·스튜디오 노치 숨김·빈 쪽지 + 단서를 정확히 렌더링한다", () => {
+    const { container, rerender } = render(
+      <div>
+        <MeToken meRef={vi.fn()} label="나" roleCode="001.003" visualMode="studio" bubbleText="안녕!" />
+        <PersonToken
+          person={fakePerson({ id: "p-1", name: "서윤" })}
+          x={120}
+          y={120}
+          label="서윤"
+          ariaLabel="서윤"
+          showLabel
+          match={null}
+          visualMode="studio"
+          bubbleText="선화 작업 중"
+          onPick={vi.fn()}
+          tokenRef={vi.fn()}
+        />
+        <NoteToken
+          kind="placeholder"
+          x={200}
+          y={60}
+          figure=""
+          urgent={false}
+          sync="synced"
+          provenance="server"
+          selected={false}
+          visualMode="studio"
+          ariaLabel="새 모집"
+          onPick={vi.fn()}
+          noteKey="ph-1"
+        />
+      </div>,
+    );
+    expect(container.querySelector("[data-plaza-me-notch]")).toBeNull();
+    const meBubble = container.querySelector<HTMLElement>("[data-plaza-speech-bubble='me']")!;
+    expect(meBubble.className).toContain("mb-3");
+    expect(meBubble.querySelector("[data-plaza-speech-tail='true']")).not.toBeNull();
+    const mePill = container.querySelector("[data-plaza-me='true'] > span:last-child") as HTMLElement;
+    expect(mePill.className).toContain("mt-2.5");
+
+    const personBtn = container.querySelector<HTMLElement>("[data-plaza-token='person']")!;
+    expect(personBtn.className).toContain("hover:z-[7]");
+    const personBubble = container.querySelector<HTMLElement>("[data-plaza-speech-bubble='person']")!;
+    expect(personBubble.className).toContain("mb-1.5");
+    expect(personBubble.querySelector("[data-plaza-speech-tail='true']")).not.toBeNull();
+
+    const placeholder = container.querySelector<HTMLElement>("[data-plaza-token='note-placeholder']")!;
+    expect(placeholder.className).toContain("transition-[transform,translate]");
+    expect(placeholder.className).not.toContain("transition-all");
+    expect(placeholder.querySelector("[data-plaza-note-plus='true']")?.textContent).toBe("+");
+
+    rerender(<MeToken meRef={vi.fn()} label="나" roleCode="001.003" visualMode="blueprint" />);
+    expect(container.querySelector("[data-plaza-me-notch='true']")).not.toBeNull();
+    const blueprintPill = container.querySelector("[data-plaza-me='true'] > span:last-child") as HTMLElement;
+    expect(blueprintPill.className).toContain("mt-0.5");
+  });
+
+  it("walkToZone은 구역 중앙에 이미 사람이 앉아 있으면 겹치지 않도록 구역 안 안전 위치로 비켜 선다", () => {
+    const engine = new PlazaFloorEngine({ raf: () => 1, cancelRaf: () => undefined, now: () => 0 });
+    engine.setReducedMotion(true);
+    engine.setSize(1200, 800);
+    const world = floorWorld("landscape");
+    const center = zoneCenter(world, "character-art");
+    const rect = zoneRect(world, "character-art");
+    const scale = engine.getSnapshot().scale;
+
+    engine.setPeople([{ id: "occupied-1", x: center.x, y: center.y }]);
+    engine.walkToZone("character-art");
+    const dest = engine.meWorld();
+    const dist = Math.hypot(dest.x - center.x, dest.y - center.y);
+    expect(dist).toBeGreaterThanOrEqual(TOKEN_FRONT_PX / scale - 0.5);
+    expect(dest.x).toBeGreaterThanOrEqual(rect.x);
+    expect(dest.x).toBeLessThanOrEqual(rect.x + rect.w);
+    expect(dest.y).toBeGreaterThanOrEqual(rect.y);
+    expect(dest.y).toBeLessThanOrEqual(rect.y + rect.h);
+    engine.destroy();
+  });
+
+  it("오디오 엔진은 6개 반응마다 고유한 2음 펜타토닉 모티프를 가지며 8ms 어택 램프와 단일 AudioContext를 사용한다", () => {
+    const motifKeys = new Set(Object.values(PLAZA_EMOTE_MOTIFS).map(([a, b]) => `${a}-${b}`));
+    expect(motifKeys.size).toBe(6);
+
+    const linearRamp = vi.fn();
+    const createOsc = vi.fn(() => ({
+      type: "sine",
+      frequency: { setValueAtTime: vi.fn() },
+      connect: vi.fn(),
+      start: vi.fn(),
+      stop: vi.fn(),
+    }));
+    const createGain = vi.fn(() => ({
+      gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: linearRamp, exponentialRampToValueAtTime: vi.fn() },
+      connect: vi.fn(),
+    }));
+    let ctxCount = 0;
+    class MockAudioContext {
+      state = "running";
+      currentTime = 1;
+      destination = {};
+      constructor() {
+        ctxCount += 1;
+      }
+      createOscillator = createOsc;
+      createGain = createGain;
+      close = vi.fn(() => Promise.resolve());
+    }
+    vi.stubGlobal("AudioContext", MockAudioContext);
+    try {
+      render(<LiveStageProbe />);
+      // 기본 꺼짐 상태에서는 AudioContext를 만들지 않는다.
+      fireEvent.click(screen.getByRole("button", { name: "반응" }));
+      fireEvent.click(screen.getByTestId("plaza-emote-btn-ink-slash"));
+      expect(ctxCount).toBe(0);
+
+      // 효과음을 켜면 확인 차임 2음을 재생하고 단일 AudioContext를 재사용한다.
+      fireEvent.click(screen.getByRole("button", { name: "무대 설정" }));
+      const panel = screen.getByRole("dialog", { name: "무대 설정" });
+      fireEvent.click(within(panel).getByRole("button", { name: "꺼짐" }));
+      expect(ctxCount).toBe(1);
+      expect(createOsc).toHaveBeenCalledTimes(2);
+      expect(linearRamp).toHaveBeenCalledWith(expect.any(Number), expect.closeTo(1.008, 4));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("요청 팁 카드에서 [대화 입력창에 넣기]를 누르면 #plaza-talk-draft로 초점을 이동한다", () => {
+    const onDraft = vi.fn();
+    render(
+      <div>
+        <input id="plaza-talk-draft" type="text" aria-label="대화 초안" />
+        <LiveStageProbe onDraft={onDraft} />
+      </div>,
+    );
+    const opener = screen.getByText("capsule");
+    opener.focus();
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByRole("button", { name: "대화 입력창에 넣기" }));
+    expect(onDraft).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(document.getElementById("plaza-talk-draft"));
   });
 });

@@ -246,6 +246,31 @@ describe("detached Skia document export", () => {
     expect(paperPass.mock.calls.length > 0).toBe(paper === "last");
   });
 
+  it.each([
+    { name: "보통 그림", blendMode: undefined, folder: null, paper: "first" },
+    { name: "섞이는 그림", blendMode: "multiply", folder: null, paper: "last" },
+    { name: "보통 폴더 안의 섞이는 그림", blendMode: "multiply", folder: {}, paper: "first" },
+  ])("$name: 종이와 섞일 수 있을 때만 화면처럼 종이를 나중에 깐다", async ({ blendMode, folder, paper }) => {
+    const deps = dependencies();
+    const paperPass = vi.fn();
+    const context = { save: vi.fn(), restore: vi.fn(), globalCompositeOperation: "source-over", fillStyle: "",
+      fillRect(...rect: number[]) { paperPass(this.globalCompositeOperation, this.fillStyle, rect); } };
+    Object.defineProperty(deps.output, "getContext", { value: () => context });
+    const image = { id: "shade", type: "image", src: "data:image/png;base64,AA==", x: 0, y: 0, width: 40, height: 40, rotation: 0, blendMode, groupId: folder ? "sheet" : undefined } as El;
+    const result = await captureStudioSkiaDocumentForExport({
+      page: page({
+        bg: "#f2e6c8", elements: [frame("panel", 120), image],
+        groups: folder ? [{ id: "sheet", name: "폴더", compositePath: [{ id: "folder", ...folder }] }] : [],
+      }),
+      exportScale: 1, transparent: false,
+    }, deps.value);
+    expect(result).toMatchObject({ status: "captured", ownedDocumentIds: ["panel", "shade"] });
+    const isFirst = deps.harness.presented?.items.some(({ id }) => id === "__toonspectrum_skia_export_background__");
+    expect(isFirst).toBe(paper === "first");
+    // 지운 것이 없으면 컷의 색지는 화면에도 따로 깔리지 않는다. 반투명한 컷이 두 번 칠해지면 안 된다.
+    expect(paperPass.mock.calls).toEqual(paper === "last" ? [["destination-over", "#f2e6c8", [0, 0, 720, 300]]] : []);
+  });
+
   it("아래에 클리핑한 폴더가 있는 페이지는 맡지 않고, 그 폴더를 숨기면 맡는다", async () => {
     const capture = (hidden: boolean) => captureStudioSkiaDocumentForExport({
       page: page({

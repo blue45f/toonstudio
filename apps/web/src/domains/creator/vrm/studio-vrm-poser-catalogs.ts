@@ -3,7 +3,7 @@
  * Data only — no closures, no DOM, no Three.js runtime. Split out of
  * `StudioVrmPoser.tsx` verbatim so the editor shell stays readable.
  */
-import { Clapperboard, Paintbrush, PersonStanding, Shirt, Sliders, Smile, Sparkles, Swords, Upload, UserRound } from "lucide-react";
+import { Clapperboard, Paintbrush, PersonStanding, Shirt, Sliders, Smile, Swords, Upload, UserRound, Wand2 } from "lucide-react";
 
 import { POSER_FINGER_BONES } from "../studio-pose-presets";
 
@@ -264,7 +264,7 @@ export const CHARACTER_PANEL_SECTIONS: Array<{
   icon: typeof UserRound;
 }> = [
   { id: "library", label: "모델", icon: Upload },
-  { id: "forge", label: "조형", icon: Sparkles },
+  { id: "forge", label: "조형", icon: Wand2 },
   { id: "appearance", label: "체형·색", icon: Sliders },
   { id: "wardrobe", label: "의상", icon: Shirt },
   { id: "surface", label: "표면", icon: Paintbrush },

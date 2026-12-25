@@ -70,8 +70,9 @@ const QUALITY_PROFILE_LABELS_EN: Record<keyof typeof QUALITY_PROFILES, string> =
   detail: "Detailed",
 };
 
-const BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-raised px-4 py-2 text-sm font-semibold ring-1 ring-fg/15 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40";
-const FIELD = "mt-1 block min-h-11 w-full rounded-lg bg-bg px-3 py-2 text-sm text-fg ring-1 ring-fg/20";
+const BUTTON = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-raised px-4 py-2 text-sm font-semibold hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
+const FIELD = "mt-1 block min-h-11 w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+const SUMMARY = "flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const PRIMARY = "inline-flex min-h-12 items-center justify-center gap-1.5 rounded-lg bg-accent px-6 text-base font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40";
 function PreviewPng({ bytes, label }: { bytes: Uint8Array; label: string }) {
   const [url, setUrl] = useState<string>();
@@ -182,11 +183,15 @@ export function StudioCharacterConversionPage() {
   };
   const step = ready ? 2 : (kind === "shape" ? files.front : model) ? 1 : 0;
   const steps = [bt("고르기", "Pick"), bt("준비", "Prepare"), bt("저장", "Save")];
+  const fineSummary = kind === "shape"
+    ? `${bt(QUALITY_PROFILES[settings.quality].label, QUALITY_PROFILE_LABELS_EN[settings.quality])} · ${engine === "triposr" ? "TripoSR" : "TRELLIS"}`
+    : `${bt(QUALITY_PROFILES[settings.quality].label, QUALITY_PROFILE_LABELS_EN[settings.quality])} · ${bt(CONVERSION_STYLES[settings.style].label, CONVERSION_STYLE_LABELS_EN[settings.style])}`;
+  const hasAdvancedConfig = Boolean(settings.prompt.trim() || settings.negative.trim() || settings.controlNet.trim());
   const switchKind = (next: ConversionDirection) => {
     if (busy || next === kind) return;
     setKind(next); syncUrlParams({ kind: next }); reset();
   };
-  return <section aria-label={bt("캐릭터 2D ↔ 3D", "Character 2D ↔ 3D")} className="studio-character-conversion min-h-dvh bg-bg text-fg">
+  return <section aria-label={bt("캐릭터 2D ↔ 3D", "Character 2D ↔ 3D")} className="studio-character-conversion min-h-dvh bg-bg text-fg [word-break:keep-all]">
     <Container size="wide" className="space-y-5 pb-10 pt-3 sm:pt-6">
       <SceneHead
         scene="puppets"
@@ -233,7 +238,10 @@ export function StudioCharacterConversionPage() {
                 onFile={(file) => { setModel(file); reset(); }} />
             }
             <details className="border-y border-line">
-              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bt("세부 조절", "Fine controls")}</summary>
+              <summary className={SUMMARY}>
+                <span>{bt("세부 조절", "Fine controls")}</span>
+                <span className="rounded-md bg-raised px-2 py-0.5 text-xs font-semibold tabular-nums text-fg-3">{fineSummary}</span>
+              </summary>
               <div className="space-y-4 pb-4">
               {kind === "shape" ? <>
               <label className="block text-sm">{bt("AI 종류", "AI engine")}<select className={FIELD} value={engine} onChange={(event) => { const nextEng = event.target.value as ShapeEngine; setEngine(nextEng); syncUrlParams({ engine: nextEng }); reset(); }}><option value="triposr">{bt("TripoSR · 정면 1장 · MIT", "TripoSR · front view only · MIT")}</option><option value="trellis">{bt("TRELLIS · 1~4장 · MIT · CUDA 필요", "TRELLIS · 1–4 views · MIT · CUDA required")}</option></select></label>
@@ -241,28 +249,31 @@ export function StudioCharacterConversionPage() {
               </> : <>
               <CharacterCameraOrbitCompass yaw={camera.yaw} pitch={camera.pitch} fourViews={fourViews} />
               <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={fourViews} onChange={(event) => { setFourViews(event.target.checked); reset(); }} />{bt("정면·좌·후면·우 4방향 만들기", "Build front, left, back, and right views")}</label>
-              <label className="block text-sm">{bt("기준 회전", "Base rotation")} {camera.yaw}°<input className="mt-2 min-h-11 w-full" type="range" min={-180} max={180} step={5} value={camera.yaw} onChange={(event) => { setCamera({ ...camera, yaw: Number(event.target.value) }); reset(); }} /></label>
-              <label className="block text-sm">{bt("카메라 높이", "Camera height")} {camera.pitch}°<input className="mt-2 min-h-11 w-full" type="range" min={-60} max={60} step={5} value={camera.pitch} onChange={(event) => { setCamera({ ...camera, pitch: Number(event.target.value) }); reset(); }} /></label>
+              <label className="block text-sm tabular-nums">{bt("기준 회전", "Base rotation")} {camera.yaw}°<input className="mt-2 min-h-11 w-full" type="range" min={-180} max={180} step={5} value={camera.yaw} onChange={(event) => { setCamera({ ...camera, yaw: Number(event.target.value) }); reset(); }} /></label>
+              <label className="block text-sm tabular-nums">{bt("카메라 높이", "Camera height")} {camera.pitch}°<input className="mt-2 min-h-11 w-full" type="range" min={-60} max={60} step={5} value={camera.pitch} onChange={(event) => { setCamera({ ...camera, pitch: Number(event.target.value) }); reset(); }} /></label>
               <label className="block text-sm">{bt("첫 애니메이션 시점 (초, 0은 기본 포즈)", "First animation frame (seconds, 0 = default pose)")}<input className={FIELD} type="number" min={0} max={60} step={0.1} value={camera.animationTime} onChange={(event) => { setCamera({ ...camera, animationTime: Number(event.target.value) }); reset(); }} /></label>
               </>}
             <label className="block text-sm">{bt("품질", "Quality")}<select className={FIELD} value={settings.quality} onChange={(event) => updateSettings({ quality: event.target.value as ConversionSettings["quality"] })}>{Object.entries(QUALITY_PROFILES).map(([key, value]) => <option key={key} value={key}>{bt(value.label, QUALITY_PROFILE_LABELS_EN[key as keyof typeof QUALITY_PROFILE_LABELS_EN])} · {value.size}px</option>)}</select></label>
             <label className="block text-sm">{bt("같은 결과 번호", "Fixed seed")}<input className={FIELD} type="number" min={0} max={2147483647} step={1} value={settings.seed} onChange={(event) => updateSettings({ seed: Number(event.target.value) })} /></label>
             {kind === "image" ? <>
               <label className="block text-sm">{bt("AI 그림 스타일", "AI illustration style")}<select className={FIELD} value={settings.style} onChange={(event) => updateSettings({ style: event.target.value as ConversionSettings["style"] })}>{Object.entries(CONVERSION_STYLES).map(([key, value]) => <option key={key} value={key}>{bt(value.label, CONVERSION_STYLE_LABELS_EN[key as keyof typeof CONVERSION_STYLE_LABELS_EN])}</option>)}</select></label>
-              <label className="block text-sm">{bt("바꾸는 정도", "Reinterpretation strength")} {settings.strength.toFixed(2)}<input type="range" min={0.15} max={0.75} step={0.05} className="mt-2 min-h-11 w-full" value={settings.strength} onChange={(event) => updateSettings({ strength: Number(event.target.value) })} /></label>
-              <details className="rounded-xl bg-bg/60 px-3 py-2 ring-1 ring-fg/10">
-                <summary className="min-h-11 cursor-pointer py-2 text-xs font-semibold text-fg-2">{bt("추가 지시 · 설치한 모델", "Advanced prompts & local checkpoint")}</summary>
-                <div className="space-y-3 pb-2 pt-1">
-                  <label className="block text-sm">{bt("추가 지시", "Extra instructions")}<textarea className={FIELD} rows={3} maxLength={1200} value={settings.prompt} onChange={(event) => updateSettings({ prompt: event.target.value })} /></label>
-                  <label className="block text-sm">{bt("제외할 요소", "Elements to exclude")}<textarea className={FIELD} rows={2} maxLength={800} value={settings.negative} onChange={(event) => updateSettings({ negative: event.target.value })} /></label>
-                  <label className="block text-sm">{bt("설치된 SDXL 체크포인트", "Installed SDXL checkpoint")}<input className={FIELD} value={settings.checkpoint} onChange={(event) => updateSettings({ checkpoint: event.target.value })} spellCheck={false} /></label>
-                  <label className="block text-sm">{bt("SDXL용 depth ControlNet 파일 (선택)", "Depth ControlNet file for SDXL (optional)")}<input className={FIELD} value={settings.controlNet} onChange={(event) => updateSettings({ controlNet: event.target.value })} placeholder={bt("설치한 .safetensors 파일 이름", "Installed .safetensors file name")} spellCheck={false} /></label>
-                  {settings.controlNet ? <label className="block text-sm">{bt("깊이 제어", "Depth control")} {settings.controlStrength.toFixed(1)}<input className="mt-2 min-h-11 w-full" type="range" min={0} max={1.5} step={0.1} value={settings.controlStrength} onChange={(event) => updateSettings({ controlStrength: Number(event.target.value) })} /></label> : null}
-                </div>
-              </details>
+              <label className="block text-sm tabular-nums">{bt("바꾸는 정도", "Reinterpretation strength")} {settings.strength.toFixed(2)}<input type="range" min={0.15} max={0.75} step={0.05} className="mt-2 min-h-11 w-full" value={settings.strength} onChange={(event) => updateSettings({ strength: Number(event.target.value) })} /></label>
             </> : null}
               </div>
             </details>
+            {kind === "image" ? <details className="border-b border-line">
+              <summary className={SUMMARY}>
+                <span>{bt("로컬 AI 고급 설정 · 모델 경로", "Local AI advanced settings · model paths")}</span>
+                {hasAdvancedConfig ? <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">{bt("지정됨", "Custom")}</span> : null}
+              </summary>
+              <div className="space-y-3 pb-4 pt-1">
+                <label className="block text-sm">{bt("추가 지시", "Extra instructions")}<textarea className={FIELD} rows={3} maxLength={1200} value={settings.prompt} onChange={(event) => updateSettings({ prompt: event.target.value })} /></label>
+                <label className="block text-sm">{bt("제외할 요소", "Elements to exclude")}<textarea className={FIELD} rows={2} maxLength={800} value={settings.negative} onChange={(event) => updateSettings({ negative: event.target.value })} /></label>
+                <label className="block text-sm">{bt("로컬 그림 모델 파일 (SDXL)", "Local illustration model file (SDXL)")}<input className={FIELD} value={settings.checkpoint} onChange={(event) => updateSettings({ checkpoint: event.target.value })} spellCheck={false} /></label>
+                <label className="block text-sm">{bt("깊이 가이드 모델 파일 (선택)", "Depth guide model file (optional)")}<input className={FIELD} value={settings.controlNet} onChange={(event) => updateSettings({ controlNet: event.target.value })} placeholder={bt("설치한 .safetensors 파일 이름", "Installed .safetensors file name")} spellCheck={false} /></label>
+                {settings.controlNet ? <label className="block text-sm tabular-nums">{bt("깊이 제어", "Depth control")} {settings.controlStrength.toFixed(1)}<input className="mt-2 min-h-11 w-full" type="range" min={0} max={1.5} step={0.1} value={settings.controlStrength} onChange={(event) => updateSettings({ controlStrength: Number(event.target.value) })} /></label> : null}
+              </div>
+            </details> : null}
           </fieldset>
           <div className="flex flex-wrap items-center gap-3">
             <button type="button" className={ready ? BUTTON : PRIMARY} disabled={busy} onClick={() => { void perform(prepare); }}>{kind === "shape" ? bt("원화 준비", "Prepare artwork") : bt("그림으로 뽑기", "Render to art")}</button>
@@ -272,18 +283,18 @@ export function StudioCharacterConversionPage() {
           <p role="status" aria-live="polite" className="m-0 text-sm text-fg-2">{status}</p>
           {error ? <p role="alert" className="m-0 border-l-4 border-bad pl-3 text-sm">{error}</p> : null}
           <details className="border-y border-line" aria-labelledby="character-local-ai-guide">
-            <summary id="character-local-ai-guide" className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2">{bt("키트 쓰는 법", "How to use the kit")}</summary>
+            <summary id="character-local-ai-guide" className={SUMMARY}>{bt("키트 쓰는 법", "How to use the kit")}</summary>
             <p className="mt-1 text-sm leading-relaxed text-fg-2">{bt("원화·모델은 서버로 업로드되지 않아요. 키트 압축 해제 후 사전 검사를 먼저 실행하세요.", "Artwork and models never leave your device. Run pre-checks first after unzipping the kit.")}</p>
             <pre className="mb-4 mt-2 overflow-x-auto rounded-lg bg-bg p-3 text-xs"><code>python3 run-character-ai.py . --check</code></pre>
           </details>
         </div>
         <div className="space-y-4">
           {kind === "shape" && images.length > 0 ? <section><h3 className="mb-4 font-semibold">{bt("비율과 여백을 보존한 입력", "Aspect-ratio-safe inputs")}</h3>
-            <div className="grid grid-cols-2 gap-4">{images.map((image) => <figure key={image.view}><PreviewPng bytes={image.png} label={bt(`${VIEW_LABELS[image.view]} AI 입력 원화`, `${VIEW_LABELS_EN[image.view]} AI input artwork`)} /><figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">{bt(VIEW_LABELS[image.view], VIEW_LABELS_EN[image.view])} · {image.width}px<button type="button" className={BUTTON} onClick={() => downloadConversion(image.png, `character-${image.view}.png`, "image/png")}>{bt("PNG 저장", "Save PNG")}</button></figcaption></figure>)}</div>
+            <div className="grid grid-cols-2 gap-4">{images.map((image) => <figure key={image.view}><PreviewPng bytes={image.png} label={bt(`${VIEW_LABELS[image.view]} AI 입력 원화`, `${VIEW_LABELS_EN[image.view]} AI input artwork`)} /><figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm tabular-nums">{bt(VIEW_LABELS[image.view], VIEW_LABELS_EN[image.view])} · {image.width}px<button type="button" className={BUTTON} onClick={() => downloadConversion(image.png, `character-${image.view}.png`, "image/png")}>{bt("PNG 저장", "Save PNG")}</button></figcaption></figure>)}</div>
             {Array.from(new Set(images.flatMap((image) => image.notices))).map((notice) => <p key={notice} className="mt-3 text-xs leading-relaxed text-fg-3">{notice}</p>)}
           </section> : null}
-          {kind === "image" && renders.length > 0 ? <section><h3 className="font-semibold">{bt("브라우저 렌더 · AI 생성 결과 아님", "Browser render — not AI output")}</h3>
-            <div role="group" aria-label={bt("그림 종류", "Render passes")} className="my-4 flex flex-wrap gap-2">{(Object.keys(PASS_LABELS) as RenderPass[]).map((value) => <button key={value} type="button" className={BUTTON} aria-pressed={pass === value} onClick={() => setPass(value)}><CharacterPassVisualDot pass={value} />{bt(PASS_LABELS[value], PASS_LABELS_EN[value])}</button>)}</div>
+          {kind === "image" && renders.length > 0 ? <section><h3 className="font-semibold">{bt("브라우저 미리보기 · 로컬 AI 실행 전", "Browser preview · before running local AI")}</h3>
+            <div role="group" aria-label={bt("그림 종류", "Render passes")} className="my-4 flex flex-wrap gap-2">{(Object.keys(PASS_LABELS) as RenderPass[]).map((value) => <button key={value} type="button" className={cn(BUTTON, pass === value && "border-accent bg-accent-soft text-accent")} aria-pressed={pass === value} onClick={() => setPass(value)}><CharacterPassVisualDot pass={value} />{bt(PASS_LABELS[value], PASS_LABELS_EN[value])}</button>)}</div>
             <div className="grid gap-4 sm:grid-cols-2">{renders.map((render) => <figure key={render.view}><PreviewPng bytes={render.passes[pass]} label={bt(`${VIEW_LABELS[render.view]} ${PASS_LABELS[pass]}`, `${VIEW_LABELS_EN[render.view]} ${PASS_LABELS_EN[pass]}`)} /><figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm">{bt(VIEW_LABELS[render.view], VIEW_LABELS_EN[render.view])}<button type="button" className={BUTTON} onClick={() => downloadConversion(render.passes[pass], `character-${render.view}-${pass}.png`, "image/png")}>{bt("PNG 저장", "Save PNG")}</button></figcaption></figure>)}</div>
           </section> : null}
           {ready ? null : <SceneEmpty scene="model" text={bt("만든 그림이 여기에 나와요", "Your images appear here")} className="hidden lg:flex" />}

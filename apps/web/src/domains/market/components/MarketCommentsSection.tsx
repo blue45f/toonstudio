@@ -228,7 +228,7 @@ export function MarketCommentsSection({
           className={buttonClass({
             variant: "ghost",
             size: "sm",
-            className: "gap-1.5",
+            className: "min-h-11 gap-1.5",
           })}
         >
           <RefreshCw
@@ -263,7 +263,7 @@ export function MarketCommentsSection({
               className={buttonClass({
                 variant: "solid",
                 size: "sm",
-                className: "gap-1.5 disabled:opacity-40",
+                className: "min-h-11 gap-1.5 disabled:opacity-40",
               })}
             >
               {pendingAction === "comment:create" ? (
@@ -287,7 +287,11 @@ export function MarketCommentsSection({
           <button
             type="button"
             onClick={() => void refresh()}
-            className="ml-auto font-semibold text-accent hover:underline"
+            className={buttonClass({
+              variant: "ghost",
+              size: "sm",
+              className: "ml-auto min-h-11 px-3 text-xs font-semibold text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70",
+            })}
           >
             {t("market.state.retry", "다시 시도")}
           </button>
@@ -308,7 +312,7 @@ export function MarketCommentsSection({
                 aria-pressed={answerFilter === option.id}
                 onClick={() => setAnswerFilter(option.id)}
                 className={cn(
-                  "min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors",
+                  "min-h-11 rounded-lg border px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none",
                   answerFilter === option.id
                     ? "border-accent bg-accent/15 text-accent"
                     : "border-line bg-panel text-fg-2 hover:text-fg",
@@ -329,7 +333,7 @@ export function MarketCommentsSection({
               onChange={(event) => setSearchQuery(event.target.value)}
               aria-label="질문·답글 검색"
               placeholder="질문·답글 키워드 검색…"
-              className="h-8 w-full rounded-lg border border-line bg-panel pl-8 pr-2.5 text-xs text-fg focus:border-accent focus:outline-none"
+              className="min-h-11 w-full rounded-lg border border-line bg-panel pl-8 pr-2.5 text-base text-fg focus:border-accent focus:outline-none sm:text-xs"
             />
           </div>
         </div>
@@ -392,9 +396,9 @@ export function MarketCommentsSection({
                     onClick={() => void deleteComment(comment.id).catch(() => undefined)}
                     disabled={Boolean(pendingAction)}
                     aria-label="댓글 삭제"
-                    className="rounded p-1 text-fg-3 transition-colors hover:bg-warn/10 hover:text-warn disabled:opacity-40"
+                    className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-warn/10 hover:text-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-40 motion-reduce:transition-none"
                   >
-                    <Trash2 className="size-3.5" aria-hidden="true" />
+                    <Trash2 className="size-4" aria-hidden="true" />
                   </button>
                 ) : null}
               </div>
@@ -407,7 +411,7 @@ export function MarketCommentsSection({
               </p>
 
               {!comment.deleted ? (
-                <div className="mt-3 flex items-center gap-3 border-t border-line/40 pt-2">
+                <div className="mt-3 flex flex-wrap items-center gap-1 border-t border-line/40 pt-1.5">
                   <button
                     type="button"
                     onClick={() => void toggleCommentLike(comment.id).catch(() => undefined)}
@@ -415,10 +419,10 @@ export function MarketCommentsSection({
                     aria-pressed={comment.likedByViewer}
                     title={authenticated ? undefined : "로그인 후 좋아요를 누를 수 있어요."}
                     className={cn(
-                      "inline-flex items-center gap-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                      "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
                       comment.likedByViewer
-                        ? "text-warn"
-                        : "text-fg-3 hover:text-warn",
+                        ? "text-warn hover:bg-warn/10"
+                        : "text-fg-3 hover:bg-raised hover:text-warn",
                     )}
                   >
                     <Heart
@@ -437,7 +441,7 @@ export function MarketCommentsSection({
                       setReplyInput("");
                     }}
                     disabled={!authenticated || Boolean(pendingAction)}
-                    className="text-xs font-medium text-fg-3 transition-colors hover:text-accent disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex min-h-11 items-center rounded-lg px-2.5 text-xs font-medium text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
                   >
                     답글 달기
                   </button>
@@ -465,9 +469,9 @@ export function MarketCommentsSection({
                             onClick={() => void deleteComment(reply.id).catch(() => undefined)}
                             disabled={Boolean(pendingAction)}
                             aria-label="답글 삭제"
-                            className="rounded p-1 text-fg-3 transition-colors hover:bg-warn/10 hover:text-warn disabled:opacity-40"
+                            className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-colors hover:bg-warn/10 hover:text-warn focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:opacity-40 motion-reduce:transition-none"
                           >
-                            <Trash2 className="size-3" aria-hidden="true" />
+                            <Trash2 className="size-3.5" aria-hidden="true" />
                           </button>
                         ) : null}
                       </div>
@@ -484,13 +488,15 @@ export function MarketCommentsSection({
                           disabled={!authenticated || Boolean(pendingAction)}
                           aria-pressed={reply.likedByViewer}
                           className={cn(
-                            "mt-2 ml-4 inline-flex items-center gap-1 text-xs font-medium transition-colors disabled:opacity-50",
-                            reply.likedByViewer ? "text-warn" : "text-fg-3 hover:text-warn",
+                            "mt-1 ml-1.5 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
+                            reply.likedByViewer
+                              ? "text-warn hover:bg-warn/10"
+                              : "text-fg-3 hover:bg-raised hover:text-warn",
                           )}
                         >
                           <Heart
                             className={cn(
-                              "size-3",
+                              "size-3.5",
                               reply.likedByViewer && "fill-warn text-warn",
                             )}
                             aria-hidden="true"
@@ -521,7 +527,7 @@ export function MarketCommentsSection({
                     <button
                       type="button"
                       onClick={() => setReplyingTo(null)}
-                      className={buttonClass({ variant: "ghost", size: "sm" })}
+                      className={buttonClass({ variant: "ghost", size: "sm", className: "min-h-11" })}
                     >
                       취소
                     </button>
@@ -532,7 +538,7 @@ export function MarketCommentsSection({
                       className={buttonClass({
                         variant: "solid",
                         size: "sm",
-                        className: "gap-1.5 disabled:opacity-40",
+                        className: "min-h-11 gap-1.5 disabled:opacity-40",
                       })}
                     >
                       <Send className="size-3" aria-hidden="true" />

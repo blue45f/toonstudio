@@ -100,6 +100,8 @@ const SAFE_PROJECT_ID = /^[A-Za-z0-9][A-Za-z0-9_.~-]{0,127}$/u;
 export interface MarketStudioHandoffOptions {
   readonly activeProjectId?: string | null;
   readonly returnTo?: string | null;
+  readonly entryId?: string | null;
+  readonly colorHex?: string | null;
 }
 
 function marketResourceReturnHref(resourceId: string): string {
@@ -109,6 +111,28 @@ function marketResourceReturnHref(resourceId: string): string {
 function normalizedProjectId(value?: string | null): string | null {
   const trimmed = value?.trim();
   return trimmed && SAFE_PROJECT_ID.test(trimmed) ? trimmed : null;
+}
+
+function normalizedEntryId(value?: string | null): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed || trimmed.length > 160) return null;
+  for (const ch of trimmed) {
+    const codePoint = ch.codePointAt(0);
+    if (codePoint !== undefined && (codePoint <= 0x1f || codePoint === 0x7f)) return null;
+  }
+  return trimmed;
+}
+
+function normalizedColorHex(value?: string | null): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  const raw = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
+  if (/^[0-9a-f]{6}$/iu.test(raw)) return `#${raw.toLowerCase()}`;
+  if (/^[0-9a-f]{3}$/iu.test(raw)) {
+    const lower = raw.toLowerCase();
+    return `#${lower[0]}${lower[0]}${lower[1]}${lower[1]}${lower[2]}${lower[2]}`;
+  }
+  return null;
 }
 
 export function marketProjectAssetShelfHref(
@@ -151,6 +175,14 @@ export function marketStudioResourceHref(
     url.searchParams.set("project", projectId);
   }
   url.searchParams.set("installMarketResource", resourceId);
+  const entryId = normalizedEntryId(options?.entryId);
+  if (entryId) {
+    url.searchParams.set("installMarketEntry", entryId);
+  }
+  const colorHex = normalizedColorHex(options?.colorHex);
+  if (colorHex) {
+    url.searchParams.set("installMarketColor", colorHex);
+  }
   url.searchParams.set("assetMarket", "community");
   const returnTo = options?.returnTo?.trim() || marketResourceReturnHref(resourceId);
   url.searchParams.set(MARKET_STUDIO_RETURN_QUERY, returnTo);

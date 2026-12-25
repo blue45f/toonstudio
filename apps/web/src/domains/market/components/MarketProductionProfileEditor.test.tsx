@@ -56,5 +56,10 @@ describe("MarketProductionProfileEditor", () => {
       .toBe("true");
     expect(screen.getByText(/SemVer/)).toBeTruthy();
     expect(screen.getByText(/이 탭을 닫으면 조건이 초기화될 수 있어요/)).toBeTruthy();
+
+    const checkbox = screen.getByRole("checkbox", { name: /저작자 표시를 보존/u });
+    expect(checkbox.className).toContain("size-4");
+    expect(checkbox.className).not.toContain("size-11");
+    expect(checkbox.closest("label")?.className).toContain("min-h-11");
   });
 });

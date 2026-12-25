@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Layers, LayoutGrid, Map as MapIcon, Pin, Volume2, VolumeX } from "lucide-react";
+import { ChevronDown, ChevronUp, Layers, Map as MapIcon, Pin, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -13,24 +13,20 @@ export function StudioOffice2dPipelineRail({
   roomPeerCounts,
   schematicMode = false,
   soundMuted = false,
-  proHudOpen = false,
   onToggleSchematic,
   onOpenWorkstation,
   onMyDeskAction,
   onToggleSound,
-  onToggleProHud,
 }: {
   readonly currentRoomId: string | null;
   readonly bridge: StudioVirtualSpaceEngineBridge;
   readonly roomPeerCounts?: Readonly<Record<string, number>> | undefined;
   readonly schematicMode?: boolean;
   readonly soundMuted?: boolean;
-  readonly proHudOpen?: boolean;
   readonly onToggleSchematic?: () => void;
   readonly onOpenWorkstation?: () => void;
   readonly onMyDeskAction?: () => void;
   readonly onToggleSound?: () => void;
-  readonly onToggleProHud?: () => void;
 }) {
   const bt = useBilingual("StudioOffice2dPipelineRail");
   const listRef = useRef<HTMLOListElement | null>(null);
@@ -213,22 +209,6 @@ export function StudioOffice2dPipelineRail({
             >
               {soundMuted ? <VolumeX size={14} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
               <span className="studio-office2d-pipeline__label">{bt(soundMuted ? "음소거" : "공간음", soundMuted ? "Muted" : "Audio")}</span>
-            </button>
-          </li>
-        ) : null}
-        {onToggleProHud ? (
-          <li className="studio-office2d-pipeline__item studio-office2d-pipeline__item--tool">
-            <button
-              type="button"
-              data-testid="office2d-toggle-pro-hud-btn"
-              className="studio-office2d-pipeline__step studio-office2d-pipeline__step--action"
-              aria-pressed={proHudOpen}
-              aria-label={bt("실무 2D · 2D 실무 협업·아바타·음향 허브 열기", "2D Hub · Toggle 2D collaboration, avatar and audio hub")}
-              title={bt("2D 실무 협업 보드 · 방음 회의실 · 아바타 꾸미기", "2D Collaboration Hub · Soundproof Room · Avatar Studio")}
-              onClick={onToggleProHud}
-            >
-              <LayoutGrid size={14} aria-hidden="true" />
-              <span className="studio-office2d-pipeline__label">{bt("실무 2D", "2D Hub")}</span>
             </button>
           </li>
         ) : null}

@@ -19,11 +19,14 @@ export const CreatorMarketplaceReviewAttachmentContentUrlSchema = z.string().reg
 export const CreatorMarketplaceReviewAttachmentSchema = z.object({
   id: z.string().uuid(),
   contentUrl: CreatorMarketplaceReviewAttachmentContentUrlSchema,
-  contentType: z.literal("image/png"),
-  width: z.number().int().min(1).max(CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_OUTPUT_DIMENSION),
-  height: z.number().int().min(1).max(CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_OUTPUT_DIMENSION),
-  byteLength: z.number().int().min(1).max(CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_OUTPUT_BYTES),
-}).strict();
+  contentType: z.enum(CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_INPUT_TYPES),
+  width: z.number().int().min(1).max(CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_INPUT_DIMENSION),
+  height: z.number().int().min(1).max(CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_INPUT_DIMENSION),
+  byteLength: z.number().int().min(1).max(CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_UPLOAD_BYTES),
+}).strict().refine(
+  ({ width, height }) => width * height <= CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_INPUT_PIXELS,
+  { message: "리뷰 사진 총 픽셀 수가 제한(4,194,304px)을 넘어요." },
+);
 
 export const CreatorMarketplaceReviewAttachmentIdsSchema = z.array(z.string().uuid())
   .max(CREATOR_MARKETPLACE_REVIEW_ATTACHMENT_MAX_COUNT)

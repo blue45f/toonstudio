@@ -253,7 +253,8 @@ describe("MarketHomePage", () => {
     expect(screen.getByRole("status").textContent).toContain("저장된 사본을 보여드리고 있어요");
     expect(screen.getByRole("status").textContent).toContain("현재 공개 상태는 확인되지 않았어요");
     const retry = screen.getByRole("button", { name: "다시 시도" });
-    expect(retry.className).toContain("pointer-coarse:min-h-11");
+    expect(retry.className).toContain("min-h-11");
+    expect(retry.className).not.toContain("min-h-6");
     fireEvent.click(retry);
     expect(reload).toHaveBeenCalledOnce();
   });
@@ -316,10 +317,12 @@ it.each(["buy", "explore", "sell", "guide"] as const)("명시적 ?section=%s 목
     .toEqual([section]);
   expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   if (section === "buy") {
-    expect(screen.queryByRole("link", { name: "소재 찾기로" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "마켓 · 소재 찾기로 이동" })).toBeNull();
     return;
   }
-  expect(screen.getByRole("link", { name: "소재 찾기로" }).getAttribute("href")).toBe("/market");
+  const backLink = screen.getByRole("link", { name: "마켓 · 소재 찾기로 이동" });
+  expect(backLink.getAttribute("href")).toBe("/market");
+  expect(backLink.getAttribute("aria-label")).toContain(backLink.textContent ?? "");
   const others = openSheet("다른 화면").getAllByRole("button").map((button) => button.textContent)
     // 소개·소리·숫자는 다른 화면이 아니라 이 화면의 소개 판을 연다.
     .filter((label) => label !== "소개·소리·숫자");
@@ -359,11 +362,12 @@ it("목적 이동과 뒤로가기는 URL·기존 쿼리·고른 종류를 보존
   useResources.mockReturnValue(marketPage({ items: [{ ...cachedRecord, kind: "brush" }] }));
   render(<MemoryRouter initialEntries={["/market?context=kept"]}><HistoryControls /><MarketHomePage /></MemoryRouter>);
   await choose("브러시");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept&preset=brush-2d");
   fireEvent.click(openSheet("더보기").getByRole("button", { name: "이용 안내" }));
-  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept&section=guide");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept&preset=brush-2d&section=guide");
   expect(screen.queryByRole("heading", { name: "최근" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "이전 화면으로" }));
-  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept");
+  expect(screen.getByLabelText("현재 주소").textContent).toBe("/market?context=kept&preset=brush-2d");
   expect(marks()).toEqual(["브러시 해제"]);
   expect(screen.getByTestId("resource-cached-resource")).toBeTruthy();
 });
@@ -533,4 +537,22 @@ it("기업·IP 제휴 보드는 첫 화면 밖, 이용 안내의 접힌 <details
   const disclosure = screen.getByTestId("market-b2b-ip-disclosure") as HTMLDetailsElement;
   expect(disclosure.open).toBe(false);
   expect(disclosure.querySelector("summary")?.textContent).toBe("기업·IP 제휴");
+});
+
+it("홈 필터는 서버 쿼리와 전체 목록 계속 보기 링크를 홈의 실제 종류·권리 기준과 일치시킨다", async () => {
+  useResources.mockReturnValue(
+    marketPage({
+      hasMore: true,
+      items: [
+        { ...cachedRecord, id: "pose-1", kind: "3d-preset", license: "cc-by-4.0", containsAi: false },
+        { ...cachedRecord, id: "pal-1", kind: "palette", license: "cc0-1.0", containsAi: false },
+      ],
+    }),
+  );
+  render(<MemoryRouter initialEntries={["/market?preset=char-pose-3d&rights=team-ready"]}><MarketHomePage /></MemoryRouter>);
+  expect(useResources).toHaveBeenLastCalledWith(
+    expect.objectContaining({ kind: "3d-preset", commercial: true }),
+  );
+  expect(screen.getByRole("link", { name: "전체 목록에서 계속 보기" }).getAttribute("href"))
+    .toBe("/market/browse?kind=3d-preset&commercial=true");
 });

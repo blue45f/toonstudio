@@ -114,7 +114,7 @@ export const ROUGH_SKETCH_STROKE_TEMPLATES: readonly RoughSketchStrokeTemplate[]
   {
     id: "rooftop-standoff",
     label: "로우 호라이즌 영웅 각성 스케치",
-    summary: "낮은 지평선과 수직 상승 동선으로 압도적인 존재감을 연출하는 스크롤 컷 콘티",
+    summary: "낮은 지평선과 수직 상승 동선으로 묵직한 존재감을 연출하는 스크롤 컷 콘티",
     linkedPresetId: "low-horizon-hero",
     strokes: [
       {

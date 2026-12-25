@@ -32,14 +32,18 @@ describe("StudioCreatorPackMarketplacePanel", () => {
     expect(html).toContain("v1.0.0");
   });
 
-  it("offers a real transactional uninstall path for installed portable packs", () => {
+  it("offers a real transactional uninstall path and stable keys without remounting PackCard", () => {
     expect(panelSource).toContain("uninstallStudioCreatorPackProduct(pack, { storage })");
     expect(panelSource).toContain("installStudioCreatorPackProduct(pack, { storage })");
     expect(panelSource).toContain("무제한 · 로컬 SQL");
     expect(panelSource).toContain('"기기에서 제거"');
     expect(panelSource).toContain("status.status === \"conflict\"");
-    expect(panelSource).toContain("key={`${pack.metadata.id}:${refreshToken}`}");
+    expect(panelSource).toContain("key={pack.metadata.id}");
+    expect(panelSource).not.toContain("key={`${pack.metadata.id}:${refreshToken}`}");
     expect(panelSource).toContain('|| pack.metadata.kind === "palette"');
+    expect(panelSource).toContain("((installed && isDirectKind) || bundled) && pack.entries.length > 1");
+    expect(panelSource).toContain("applyContext.openBundledPack(pack, selectedEntry.id)");
+    expect(panelSource).toContain(".catch((caught: unknown) =>");
   });
 
   it("labels the palette pack as the same local SQL authority used by the palette panel", () => {
@@ -53,13 +57,14 @@ describe("StudioCreatorPackMarketplacePanel", () => {
     expect(paletteCard).not.toContain("기기 로컬");
   });
 
-  it("renders local worker pool, hybrid cache, dHash, and funding BEP readiness only when expanded", () => {
-    const collapsedHtml = renderToStaticMarkup(<StudioCreatorPackMarketplacePanel />);
-    expect(collapsedHtml).not.toContain("data-studio-local-render-cache-status=");
-
+  it("omits stale market-plan stub, internal debug telemetry, and empty 3D asset tab", () => {
     const openHtml = renderToStaticMarkup(<StudioCreatorPackMarketplacePanel initialOpen />);
-    expect(openHtml).toContain('data-studio-local-render-cache-status="ready"');
-    expect(openHtml).toContain("로컬 실행 인프라 준비 완료 (클라우드 렌더 ₩0)");
-    expect(openHtml).toContain("펀딩 BEP 오차 0원");
+    expect(openHtml).not.toContain("소재 마켓 준비");
+    expect(openHtml).not.toContain("data-studio-local-render-cache-status=");
+    expect(openHtml).not.toContain("펀딩 BEP 오차 0원");
+    expect(openHtml).not.toContain("dHash 경고");
+    expect(openHtml).not.toContain("가짜 클라우드 설치");
+    expect(openHtml).not.toContain(">3D 소재</button>");
+    expect(panelSource).not.toContain("StudioAssetMarketPlanSection");
   });
 });

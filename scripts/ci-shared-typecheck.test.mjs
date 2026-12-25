@@ -17,10 +17,9 @@ test("CI는 실제 Core 성공 뒤 영수증을 만들고 두 도메인은 전�
   const ci = workflow("ci");
   const coverageStart = ci.indexOf("\n  typecheck-coverage:");
   const start = ci.indexOf("\n  typecheck:"), end = ci.indexOf("\n  static:", start);
-  const webShard = ci.slice(ci.indexOf("\n  typecheck-web-shard:"), coverageStart);
   const coverage = ci.slice(coverageStart, start);
   const core = ci.slice(start, end);
-  assert.match(core, /^ {4}needs: \[typecheck-web-shard, typecheck-coverage\]$/mu);
+  assert.match(core, /^ {4}needs: \[typecheck-coverage\]$/mu);
   const publisher = core.indexOf("node scripts/ci-shared-typecheck.mjs publish");
   for (const command of CANONICAL_COMMANDS) {
     const inCoreBeforePublish = core.indexOf(command) >= 0 && core.indexOf(command) < publisher;
@@ -31,7 +30,7 @@ test("CI는 실제 Core 성공 뒤 영수증을 만들고 두 도메인은 전�
   assert(core.includes("path: ${{ runner.temp }}/core-typecheck/receipt.json"));
   assert(core.includes("if-no-files-found: error"));
   assert(core.includes("retention-days: 1"));
-  for (const block of [webShard, coverage, core]) {
+  for (const block of [coverage, core]) {
     assert.doesNotMatch(block, /continue-on-error/);
   }
   for (const name of ["studio-finishing-quality", "feedback-community-validation"]) {
@@ -79,7 +78,6 @@ test("finishing 두 job은 Core 예산의 타입 성공을 요구하고 browser 
     assert(types.includes("set -euo pipefail\n          " + command + " 2>&1 | tee"));
     assert.doesNotMatch(types, /continue-on-error|^\s*if:|\|\| true/mu);
     assert(ci.includes("NODE_OPTIONS: " + CANONICAL_SETTINGS.nodeOptions));
-    assert(ci.includes("TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: '3145728'"));
   }
   const finishing = job("finishing-quality");
   const build = finishing.split(/(?=^ {6}- )/mu).find((step) => step.includes("pnpm run build:bundle"));
@@ -98,7 +96,7 @@ test("finishing 두 job은 Core 예산의 타입 성공을 요구하고 browser 
   assert.match(scripts.postbuild, /verify-static-illustration\.mjs dist\/index\.html/u);
 });
 
-test("공유 영수증이 없으면 세 작업 모두 Core와 같은 실측 힙과 샤드 예산을 워커에 전달한다", () => {
+test("공유 영수증이 없으면 세 작업 모두 기존 standalone 실측 힙과 샤드 예산을 전달한다", () => {
   // 의존성 설치 전 검사이므로 각 타입 검사 단계의 숫자 설정만 읽는다.
   const settings = (step) => Object.fromEntries(
     [...step.matchAll(/^ {10}(TOONSTUDIO_TYPECHECK_[A-Z_]+): '(\d+)'$/gmu)].map(([, key, value]) => [key, value]),
@@ -106,17 +104,15 @@ test("공유 영수증이 없으면 세 작업 모두 Core와 같은 실측 힙�
   const steps = (name) => suiteSource(name)
     .split(/(?=^ {6}- )/mu);
   const core = steps("ci").find((step) => step.includes("id: application-typecheck\n"));
-  const webShardStep = steps("ci").find((step) => step.includes("name: Run web typecheck shard\n"));
-  assert.ok(core && webShardStep);
+  assert.ok(core);
   const receiptEnv = { CI: CANONICAL_SETTINGS.ci, NODE_OPTIONS: CANONICAL_SETTINGS.nodeOptions };
-  const coreSettings = settings(core);
-  assert.deepEqual(settings(webShardStep), coreSettings, "병렬 web 샤드도 Core와 동일한 메모리·샤드 예산을 전달해야 합니다.");
-  assert.deepEqual(coreSettings, {
+  assert.deepEqual(settings(core), {});
+  const fallbackSettings = {
     TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: "12800",
     TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: String(12 * MIB),
     TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES: String(3 * MIB),
     TOONSTUDIO_TYPECHECK_MAX_ACTIVE_FILES: "180",
-  });
+  };
   for (const [name, expected] of [["studio-finishing-quality", 2], ["feedback-community-validation", 1]]) {
     const fallbacks = steps(name).filter((step) => step.includes("node scripts/ci-shared-typecheck.mjs reuse-or-run"));
     assert.equal(fallbacks.length, expected, name);
@@ -127,7 +123,7 @@ test("공유 영수증이 없으면 세 작업 모두 Core와 같은 실측 힙�
         spawn: (_command, _args, options) => { forwarded = options.env; return { status: 0 }; },
       });
       assert.equal(status, 0);
-      assert.deepEqual(forwarded, { ...receiptEnv, ...coreSettings }, name);
+      assert.deepEqual(forwarded, { ...receiptEnv, ...fallbackSettings }, name);
       const budget = (availableMb) => resolveRuntimeExecutionBudget({
         heapMb: 8192, maxBytes: Number(forwarded.TOONSTUDIO_TYPECHECK_MAX_SOURCE_BYTES),
         explicitMaxBytes: true, workerConcurrency: 2,
@@ -243,6 +239,7 @@ test("발행 경로·정본 컨텍스트를 확인하고 기존 파일과 심볼
   const repository = "blue45f/toonstudio", sha = "a".repeat(40), ref = "refs/heads/main";
   const env = {
     GITHUB_ACTIONS: "true", GITHUB_JOB: "typecheck", CI: "1", NODE_OPTIONS: CANONICAL_SETTINGS.nodeOptions,
+    TOONSTUDIO_TYPECHECK_ENGINE: "tsgo", TOONSTUDIO_TSGO_PINNED_STABLE: "1",
     GITHUB_REPOSITORY: repository, GITHUB_SHA: sha, GITHUB_REF: ref, GITHUB_EVENT_NAME: "push",
     GITHUB_RUN_ID: "12", GITHUB_RUN_ATTEMPT: "2", RUNNER_TEMP: directory,
     GITHUB_WORKFLOW_REF: repository + "/.github/workflows/ci.yml@" + ref,
@@ -256,9 +253,23 @@ test("발행 경로·정본 컨텍스트를 확인하고 기존 파일과 심볼
   try {
     assert.throws(() => publishReceipt({ output: join(directory, "other.json"), env, collect }), /임시 디렉터리/);
     assert.throws(() => publishReceipt({ output, env: { ...env, GITHUB_JOB: "lint" }, collect }), /정본 검사 컨텍스트/);
-    publishReceipt({ output, env, collect });
+    const root = directory;
+    const report = join(root, "node_modules/.cache/typecheck-shards/report.json");
+    mkdirSync(join(root, "node_modules/.cache/typecheck-shards"), { recursive: true });
+    mkdirSync(join(root, "tools/typescript-native"), { recursive: true });
+    writeFileSync(join(root, "tools/typescript-native/package.json"), JSON.stringify({ devDependencies: { typescript: "7.1.2" } }));
+    assert.throws(() => publishReceipt({ output, root, env, collect }), /ENOENT/);
+    const valid = { schemaVersion: 1, engine: "tsgo", compiler: { kind: "native-stable", version: "7.1.2" },
+      scope: "full", project: join(root, "tsconfig.json"), complete: true, diagnostics: [] };
+    for (const invalid of [{ scope: "changed" }, { compiler: { kind: "native-stable", version: "7.0.0" } },
+      { diagnostics: [{ message: "error" }] }, { complete: false }, { engine: "tsc" }, { project: "other.json" }]) {
+      writeFileSync(report, JSON.stringify({ ...valid, ...invalid }));
+      assert.throws(() => publishReceipt({ output, root, env, collect }), /정본 전체 native/);
+    }
+    writeFileSync(report, JSON.stringify(valid));
+    publishReceipt({ output, root, env, collect });
     assert.equal(JSON.parse(readFileSync(output, "utf8")).producer.runAttempt, 2);
-    assert.throws(() => publishReceipt({ output, env, collect }), /EEXIST/);
+    assert.throws(() => publishReceipt({ output, root, env, collect }), /EEXIST/);
     rmSync(join(directory, "core-typecheck"), { recursive: true });
     const elsewhere = join(directory, "other");
     mkdirSync(elsewhere);

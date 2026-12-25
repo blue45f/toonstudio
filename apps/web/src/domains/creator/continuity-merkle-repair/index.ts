@@ -1,5 +1,5 @@
 /**
- * ToonStudio 차세대 실전 제작 팩 (`studio-nextgen-production-pack`) 지연 로드 전용 공개 배럴.
+ * ToonStudio 실전 제작 팩 (`studio-nextgen-production-pack`) 지연 로드 전용 공개 배럴.
  *
  * - `wal-timelapse-human-authorship-packager`: OPFS WAL(Wave 158) 타임랩스 + C2PA 호환 로컬 창작 증명
  * - `cross-episode-continuity-guardian-bridge`: 다회차 캐릭터 앵커·연표·색온도 교차 감사(Wave 123/139/102)
@@ -170,7 +170,7 @@ function buildCompactPrintSafeRgba(width: number, height: number): Uint8ClampedA
 }
 
 /**
- * 차세대 제작 팩 4대 서브시스템의 통합 자가 점검을 결정적으로 실행한다.
+ * 제작 팩 4대 서브시스템의 통합 자가 점검을 결정적으로 실행한다.
  * (지연 로드 호출 전용 — 초기 앱 진입 그래프에는 포함하지 않는다.)
  */
 export function runNextgenProductionPackSelfCheck(): NextgenProductionPackSelfCheckResult {
@@ -391,6 +391,6 @@ export function runNextgenProductionPackSelfCheck(): NextgenProductionPackSelfCh
     totalCount: checks.length,
     checks,
     selfCheckSha256Hex,
-    summaryKo: `차세대 제작 팩 자가 점검 ${healthy ? "전체 통과" : "일부 실패"} (${String(passedCount)}/${String(checks.length)}).`,
+    summaryKo: `신형 제작 팩 자가 점검 ${healthy ? "전체 통과" : "일부 실패"} (${String(passedCount)}/${String(checks.length)}).`,
   };
 }

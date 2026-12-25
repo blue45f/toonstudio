@@ -66,6 +66,12 @@ pub struct HttpRequest {
 }
 
 impl HttpRequest {
+    pub fn has_header(&self, name: &str) -> bool {
+        self.headers
+            .iter()
+            .any(|(k, _)| k.eq_ignore_ascii_case(name))
+    }
+
     pub fn single_header(&self, name: &str) -> Option<&str> {
         let target = name.to_ascii_lowercase();
         let mut found: Option<&str> = None;

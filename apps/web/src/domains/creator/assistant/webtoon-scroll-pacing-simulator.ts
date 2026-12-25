@@ -299,7 +299,7 @@ export class WebtoonScrollPacingSimulator {
         beatType: "suspense-cliffhanger",
         label: "클리프행어/서스펜스 비트",
         guidance:
-          "공식 장면 전환 구간보다 긴 여백으로, 스크롤을 멈추고 긴장감이나 정적의 여운을 극대화해요.",
+          "공식 장면 전환 구간보다 긴 여백으로, 스크롤을 멈추고 긴장감이나 정적의 여운을 깊게 남겨요.",
       };
     }
     return {

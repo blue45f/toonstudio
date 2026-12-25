@@ -55,10 +55,13 @@ export interface MarketOwnedReleaseRowProps {
   readonly historyOpen: boolean;
   readonly historyLoading: boolean;
   readonly historyItems: readonly CreatorMarketplaceOwnedRelease[];
+  readonly historyHasMore?: boolean;
+  readonly historyLoadingMore?: boolean;
   readonly onToggleSelected: (id: string) => void;
   readonly onOpenPreview: (record: CreatorMarketplaceResourceRecord) => void;
   readonly onOpenReleaseModal: (record: CreatorMarketplaceResourceRecord) => void;
   readonly onToggleHistory: (packageId: string) => void;
+  readonly onLoadMoreHistory?: (packageId: string) => void;
   readonly onToggleListing: (item: CreatorMarketplaceOwnedRelease) => void;
 }
 
@@ -73,10 +76,13 @@ export function MarketOwnedReleaseRow({
   historyOpen,
   historyLoading,
   historyItems,
+  historyHasMore = false,
+  historyLoadingMore = false,
   onToggleSelected,
   onOpenPreview,
   onOpenReleaseModal,
   onToggleHistory,
+  onLoadMoreHistory,
   onToggleListing,
 }: MarketOwnedReleaseRowProps) {
   const t = useBilingual("MarketOwnedResourcesPage");
@@ -194,21 +200,40 @@ export function MarketOwnedReleaseRow({
           {historyLoading ? (
             <LoadingState variant="rows" rowCount={2} label={t("버전 이력을 불러오는 중…", "Loading release history…")} />
           ) : (
-            <ul className="space-y-1.5">
-              {historyItems.map((rel) => (
-                <li key={rel.resource.id} className="flex flex-wrap items-center justify-between gap-2 text-fg-2">
-                  <span className="font-mono font-bold text-fg">
-                    #{rel.releaseOrdinal} · v{rel.resource.resourceVersion}
-                  </span>
-                  <span className="truncate text-fg-3">{rel.resource.name}</span>
-                  <span className="text-xs text-fg-3">
-                    {rel.delistedAt ? t("비공개", "Unlisted") : t("기록 유지", "Recorded")} · {rel.resource.createdAt.slice(0, 10)}
-                  </span>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="space-y-1.5">
+                {historyItems.map((rel) => (
+                  <li key={rel.resource.id} className="flex flex-wrap items-center justify-between gap-2 text-fg-2">
+                    <span className="font-mono font-bold text-fg">
+                      #{rel.releaseOrdinal} · v{rel.resource.resourceVersion}
+                    </span>
+                    <span className="truncate text-fg-3">{rel.resource.name}</span>
+                    <span className="text-xs text-fg-3">
+                      {rel.delistedAt ? t("비공개", "Unlisted") : t("기록 유지", "Recorded")} · {rel.resource.createdAt.slice(0, 10)}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {historyHasMore && onLoadMoreHistory ? (
+                <button
+                  type="button"
+                  disabled={historyLoadingMore}
+                  onClick={() => onLoadMoreHistory(record.packageId)}
+                  className={buttonClass({ variant: "outline", size: "sm", className: "mt-2.5 min-h-11 gap-1.5 [word-break:keep-all]" })}
+                >
+                  {historyLoadingMore ? (
+                    <LoaderCircle className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+                  ) : null}
+                  {historyLoadingMore
+                    ? t("이전 버전 불러오는 중…", "Loading older versions…")
+                    : t("이전 버전 더 보기", "Load older versions")}
+                </button>
+              ) : null}
+            </>
           )}
-          <MarketplaceAuthoringInstallAction record={record} className="mt-3" />
+          {publiclyAvailable ? (
+            <MarketplaceAuthoringInstallAction record={record} className="mt-3" />
+          ) : null}
         </div>
       ) : null}
     </li>

@@ -1,4 +1,4 @@
-import { Check, Headphones, Link2, SlidersHorizontal, Sparkles } from "lucide-react";
+import { Check, Headphones, Link2, Music2, SlidersHorizontal } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -8,7 +8,7 @@ import type { MusicOstStep, MusicOstStepId } from "./music-ost-flow";
 
 const STEP_COPY: Readonly<Record<MusicOstStepId, { readonly icon: LucideIcon; readonly ko: string; readonly en: string }>> = {
   brief: { icon: SlidersHorizontal, ko: "정하기", en: "Choose" },
-  create: { icon: Sparkles, ko: "만들기", en: "Create" },
+  create: { icon: Music2, ko: "만들기", en: "Create" },
   listen: { icon: Headphones, ko: "듣기", en: "Listen" },
   connect: { icon: Link2, ko: "연결", en: "Link" },
 };
