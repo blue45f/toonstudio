@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
-import { isStudioRoutePathname, shouldPreserveStudioRouteLifecycle } from "@/domains/creator/project/workspace-route";
+import { isStudioRoutePathname, shouldPreserveStudioRouteLifecycle } from "./routes/studio-route-predicates";
 import { createNavigationMemory } from "@/shared/lib/navigation-memory";
 import { safeDecodeRouteText } from "@/shared/lib/safe-route-text";
 

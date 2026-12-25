@@ -465,7 +465,7 @@ fn post_strokes(
                 .map_err(|e| internal_wal_err(&e.to_string()))?;
         }
         let target_scoped = StudioStrokeTsh1Service::scoped_domain_key(&room_id, &default_domain);
-        let ordered_cnt = wal.scan_active_domain_strokes(&target_scoped).len();
+        let ordered_cnt = wal.active_domain_stroke_count(&target_scoped);
         (samples, wal.committed_records(), ordered_cnt)
     };
 
@@ -659,7 +659,7 @@ fn delete_stroke_tombstone(
         }
         (
             wal.committed_records(),
-            wal.scan_active_domain_strokes(&scoped_domain).len(),
+            wal.active_domain_stroke_count(&scoped_domain),
         )
     };
 

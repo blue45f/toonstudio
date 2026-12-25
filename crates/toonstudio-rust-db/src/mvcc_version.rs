@@ -103,20 +103,22 @@ pub fn decode_mvcc_versions(raw: &[u8]) -> Result<Vec<MvccVersionEntry>, ToonDbE
     Ok(out)
 }
 
-pub fn is_mvcc_version_visible<F>(
-    ver: &MvccVersionEntry,
+#[inline]
+fn is_mvcc_header_visible<F>(
+    xmin: TxnId,
+    xmax: Option<TxnId>,
     snapshot: &MvccSnapshot,
     commit_ts_of: &F,
 ) -> bool
 where
     F: Fn(TxnId) -> Option<u64>,
 {
-    let xmin_visible = if ver.xmin == snapshot.txn_id {
+    let xmin_visible = if xmin == snapshot.txn_id {
         true
-    } else if snapshot.active_txns.contains(&ver.xmin) {
+    } else if snapshot.active_txns.contains(&xmin) {
         false
     } else {
-        match commit_ts_of(ver.xmin) {
+        match commit_ts_of(xmin) {
             Some(ts) => ts <= snapshot.read_ts,
             None => false,
         }
@@ -124,7 +126,7 @@ where
     if !xmin_visible {
         return false;
     }
-    let Some(xmax) = ver.xmax else {
+    let Some(xmax) = xmax else {
         return true;
     };
     if xmax == snapshot.txn_id {
@@ -137,6 +139,17 @@ where
         Some(ts) => ts > snapshot.read_ts,
         None => true,
     }
+}
+
+pub fn is_mvcc_version_visible<F>(
+    ver: &MvccVersionEntry,
+    snapshot: &MvccSnapshot,
+    commit_ts_of: &F,
+) -> bool
+where
+    F: Fn(TxnId) -> Option<u64>,
+{
+    is_mvcc_header_visible(ver.xmin, ver.xmax, snapshot, commit_ts_of)
 }
 
 pub fn select_visible_version<'a, F>(
@@ -153,6 +166,78 @@ where
         }
     }
     None
+}
+
+/// 인코딩된 MVCC 버전 버퍼에서 힙 할당·행 복제 없이 스냅샷에 가시적인 최신 행 슬라이스만 직접 반환한다.
+pub fn select_visible_row_slice<'a, F>(
+    raw: &'a [u8],
+    snapshot: &MvccSnapshot,
+    commit_ts_of: &F,
+) -> Result<Option<&'a [u8]>, ToonDbError>
+where
+    F: Fn(TxnId) -> Option<u64>,
+{
+    if raw.len() < 2 {
+        return Err(ToonDbError::Corrupted {
+            context: "MVCC 버전 리스트 헤더 손상".into(),
+        });
+    }
+    let count = u16::from_le_bytes([raw[0], raw[1]]) as usize;
+    let mut cursor = 2usize;
+    let mut latest_visible: Option<(bool, &'a [u8])> = None;
+    for _ in 0..count {
+        if cursor + 22 > raw.len() {
+            return Err(ToonDbError::Corrupted {
+                context: "MVCC 버전 엔트리 헤더 잘림".into(),
+            });
+        }
+        let xmin = u64::from_le_bytes([
+            raw[cursor],
+            raw[cursor + 1],
+            raw[cursor + 2],
+            raw[cursor + 3],
+            raw[cursor + 4],
+            raw[cursor + 5],
+            raw[cursor + 6],
+            raw[cursor + 7],
+        ]);
+        let has_xmax = raw[cursor + 8] != 0;
+        let xmax = if has_xmax {
+            Some(u64::from_le_bytes([
+                raw[cursor + 9],
+                raw[cursor + 10],
+                raw[cursor + 11],
+                raw[cursor + 12],
+                raw[cursor + 13],
+                raw[cursor + 14],
+                raw[cursor + 15],
+                raw[cursor + 16],
+            ]))
+        } else {
+            None
+        };
+        let deleted = raw[cursor + 17] != 0;
+        let len = u32::from_le_bytes([
+            raw[cursor + 18],
+            raw[cursor + 19],
+            raw[cursor + 20],
+            raw[cursor + 21],
+        ]) as usize;
+        cursor += 22;
+        if cursor + len > raw.len() {
+            return Err(ToonDbError::Corrupted {
+                context: "MVCC 행 데이터 잘림".into(),
+            });
+        }
+        if is_mvcc_header_visible(xmin, xmax, snapshot, commit_ts_of) {
+            latest_visible = Some((deleted, &raw[cursor..cursor + len]));
+        }
+        cursor += len;
+    }
+    match latest_visible {
+        Some((false, slice)) => Ok(Some(slice)),
+        Some((true, _)) | None => Ok(None),
+    }
 }
 
 #[cfg(test)]
@@ -198,5 +283,17 @@ mod tests {
             select_visible_version(&versions, &snap_after_t3, &|t| commits.get(&t).copied())
                 .unwrap();
         assert_eq!(got_new.row_bytes, b"updated");
+
+        let encoded = encode_mvcc_versions(&versions).unwrap();
+        assert_eq!(
+            select_visible_row_slice(&encoded, &snap_before_t3, &|t| commits.get(&t).copied())
+                .unwrap(),
+            Some(b"initial".as_slice())
+        );
+        assert_eq!(
+            select_visible_row_slice(&encoded, &snap_after_t3, &|t| commits.get(&t).copied())
+                .unwrap(),
+            Some(b"updated".as_slice())
+        );
     }
 }

@@ -2,10 +2,8 @@ import {
   resolveStudioRouteRegistration,
   type StudioRouteId,
 } from "@/domains/creator/workspace/route-registry";
-import {
-  resolveStudioRoute,
-  type StudioRouteResolution,
-} from "@/domains/creator/studio-router/studio-route-manifest";
+import type { StudioRouteResolution } from "@/domains/creator/studio-router/studio-route-manifest";
+import { resolveStudioRouteStageMeta, type StudioRouteStageMeta } from "./studio-route-predicates";
 import { canonicalSitePath } from "@/shared/lib/site-route-authority";
 
 export const SITE_DESIGN_DOMAINS = [
@@ -98,11 +96,15 @@ function design(
   return { domain, ...DOMAIN_DESIGN[domain], artPlacement, matchedBy };
 }
 
-function runtimeDesign(resolution: StudioRouteResolution | null): RouteStageDesign | null {
+function runtimeDesign(
+  resolution: StudioRouteResolution | StudioRouteStageMeta | null,
+): RouteStageDesign | null {
   if (!resolution || resolution.kind === "invalid") return null;
   switch (resolution.kind) {
     case "editor": {
-      const surface = resolution.workspaceRoute.surface;
+      const surface = "workspaceRoute" in resolution
+        ? resolution.workspaceRoute.surface
+        : resolution.workspaceSurface;
       const domain = surface === "character" || surface === "poser" ? "characters"
         : surface === "bg3d" || surface === "dcc" ? "backgrounds"
           : surface === "brushes" ? "assets" : "editor";
@@ -126,7 +128,7 @@ function runtimeDesign(resolution: StudioRouteResolution | null): RouteStageDesi
  */
 export function resolveRouteStageDesign(
   input: string,
-  studioResolution?: StudioRouteResolution | null,
+  studioResolution?: StudioRouteResolution | StudioRouteStageMeta | null,
 ): RouteStageDesign {
   const pathname = canonicalSitePath(input);
   if (pathname === "/") return design("home", "site-family");
@@ -139,7 +141,7 @@ export function resolveRouteStageDesign(
   }
   if (isStudio) {
     const search = input.includes("?") ? `?${input.split("?").slice(1).join("?").split("#", 1)[0]}` : "";
-    const resolution = studioResolution === undefined ? resolveStudioRoute({ pathname, search }) : studioResolution;
+    const resolution = studioResolution === undefined ? resolveStudioRouteStageMeta({ pathname, search }) : studioResolution;
     const resolved = runtimeDesign(resolution);
     if (resolved) return resolved;
     if (registration) return design(STUDIO_DOMAINS[registration.id], "studio-registry", "none");

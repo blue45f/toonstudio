@@ -255,9 +255,9 @@ export const GLOBAL_MASTER_PRESETS_PART_3: readonly GlobalMasterBrushPreset[] = 
   {
     id: "gm-fx-starlight-sparkle-bokeh",
     nameKo: "별빛 스파클 보케",
-    nameEn: "Starlight Sparkle Bokeh",
+    nameEn: "Starlight Bokeh",
     category: "light-fx-glitter",
-    competitorEquivalents: ["Procreate Glimmer Bokeh", "CSP Sparkle Star Asset", "ibisPaint Glitter Star"],
+    competitorEquivalents: ["Procreate Glimmer Bokeh", "CSP Starlight Asset", "ibisPaint Glitter Star"],
     competitorSources: ["Procreate", "CSP", "ibisPaint"],
     freeByDefault: true,
     tipProfile: { shape: "sparkle-bokeh", aspectRatio: 1.0, angleDeg: 0, hardness: 0.76, bristleCount: 1, bristleJitter: 0.14, followDirection: false, ribbonWidthFactor: 1.2 },

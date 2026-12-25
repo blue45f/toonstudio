@@ -26,25 +26,6 @@ fn main() {
     };
 
     let bind_addr = format!("{}:{}", config.host, config.port);
-    let listener = match TcpListener::bind(&bind_addr) {
-        Ok(l) => l,
-        Err(err) => {
-            eprintln!(
-                "{}",
-                json!({
-                    "level": "error",
-                    "event": "bind_failed",
-                    "addr": bind_addr,
-                    "message": err.to_string(),
-                })
-            );
-            std::process::exit(1);
-        }
-    };
-    let local_addr = listener
-        .local_addr()
-        .map(|a| a.to_string())
-        .unwrap_or(bind_addr);
     let edge_auth = config.edge_origin_auth_status();
     let env_name = config.node_env.clone();
     let role = config.runtime_role.as_str();
@@ -79,6 +60,25 @@ fn main() {
             std::process::exit(1);
         }
     };
+    let listener = match TcpListener::bind(&bind_addr) {
+        Ok(l) => l,
+        Err(err) => {
+            eprintln!(
+                "{}",
+                json!({
+                    "level": "error",
+                    "event": "bind_failed",
+                    "addr": bind_addr,
+                    "message": err.to_string(),
+                })
+            );
+            std::process::exit(1);
+        }
+    };
+    let local_addr = listener
+        .local_addr()
+        .map(|a| a.to_string())
+        .unwrap_or(bind_addr);
     println!(
         "{}",
         json!({

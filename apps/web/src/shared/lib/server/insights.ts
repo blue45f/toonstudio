@@ -1,1 +1,1 @@
-export * from "@toonstudio/contracts/catalog/insights";
+export { getInsightsData } from "@toonstudio/contracts/catalog/insights";

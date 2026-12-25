@@ -74,6 +74,7 @@ const MAX_STREAM_FRAME_BYTES = 32 * 1024 * 1024;
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
+const EMPTY_BYTES = new Uint8Array(0);
 
 function defaultCreateTransport(
   url: string,
@@ -465,16 +466,21 @@ export class StudioWebTransportSocket
     readable: ReadableStream<Uint8Array>,
   ): Promise<void> {
     const reader = readable.getReader();
-    let buffer = new Uint8Array(0);
+    let buffer: Uint8Array = EMPTY_BYTES;
     try {
       for (;;) {
         const { done, value } = await reader.read();
         if (done) return;
         if (this.state !== READY_STATE_OPEN) return;
-        const merged = new Uint8Array(buffer.byteLength + value.byteLength);
-        merged.set(buffer, 0);
-        merged.set(value, buffer.byteLength);
-        buffer = merged;
+        if (value.byteLength === 0) continue;
+        if (buffer.byteLength === 0) {
+          buffer = value;
+        } else {
+          const merged = new Uint8Array(buffer.byteLength + value.byteLength);
+          merged.set(buffer, 0);
+          merged.set(value, buffer.byteLength);
+          buffer = merged;
+        }
         while (buffer.byteLength >= 4) {
           if (this.state !== READY_STATE_OPEN) return;
           const length = new DataView(
@@ -485,7 +491,7 @@ export class StudioWebTransportSocket
           if (length > MAX_STREAM_FRAME_BYTES) return;
           if (buffer.byteLength < 4 + length) break;
           const payload = buffer.subarray(4, 4 + length);
-          buffer = buffer.subarray(4 + length);
+          buffer = buffer.byteLength === 4 + length ? EMPTY_BYTES : buffer.subarray(4 + length);
           this.dispatch("message", {
             type: "message",
             data: textDecoder.decode(payload),

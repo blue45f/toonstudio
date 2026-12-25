@@ -162,10 +162,10 @@ describe("Tier-A SIMD128 VRM 체형·법선 3종 커널(#58 살갗바닥 · #59 
     kernel32.dispose();
   });
 
-  it("실물 wasm64/wasm32 바이너리가 신규 3종 심볼 포함 전체 60개 export를 제공한다", () => {
+  it("실물 wasm64/wasm32 바이너리가 신규 3종 심볼 포함 전체 63개 export를 제공한다", () => {
     for (const kernel of [kernel64, kernel32]) {
       const ex = kernel.getRawAccess().exports;
-      expect(Object.keys(ex).length).toBe(60);
+      expect(Object.keys(ex).length).toBe(63);
       expect(typeof ex[SCENE3D_VRM_SKIN_FLOOR_PROJECT_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_VRM_BODY_SHAPE_MORPHS_EXPORT_NAME]).toBe("function");
       expect(typeof ex[SCENE3D_VRM_WELDED_SMOOTH_NORMALS_EXPORT_NAME]).toBe("function");

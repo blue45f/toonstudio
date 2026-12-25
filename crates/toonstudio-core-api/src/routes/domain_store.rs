@@ -13,6 +13,7 @@ use super::{
     creator_ecosystem::Ecosystem,
     creator_intelligence::CreatorIntelligenceLedger,
     creator_marketplace::CreatorMarketplaceLedger,
+    creator_studio_ext::CreatorStudioExtLedger,
     creator_studio_store::CreatorStudioState,
     creator_support::Support,
     customer_support::CustomerSupportLedger,
@@ -34,6 +35,7 @@ use super::{
     studio_ecosystem::StudioEcosystemLedger,
     studio_project_graph::StudioProjectGraphLedger,
     studio_project_graph_captures::StudioProjectGraphCapturesLedger,
+    studio_project_persistence::StudioProjectPersistenceLedger,
     studio_scenario_node::ScenarioNodeLedger,
     supporter_payment::Payments,
     team_billing::Subscriptions,
@@ -45,7 +47,7 @@ use crate::pg_write::PgWritePool;
 use crate::security_middleware::{database_unavailable_503, ApiError};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
-use std::sync::Mutex;
+use std::sync::{Mutex, RwLock};
 
 #[derive(Debug)]
 pub struct StoreError;
@@ -144,44 +146,46 @@ fn unseal(domain: &str, value: &Value, key: &[u8; 32]) -> Result<Value, StoreErr
 pub(super) struct Journal {
     pg: Option<PgWritePool>,
     key: [u8; 32],
-    auth: Mutex<i64>,
-    commerce: Mutex<i64>,
-    promotions: Mutex<i64>,
-    ecosystem: Mutex<i64>,
-    governance: Mutex<i64>,
-    support: Mutex<i64>,
-    access: Mutex<i64>,
-    decoration: Mutex<i64>,
-    subscriptions: Mutex<i64>,
-    settlements: Mutex<i64>,
-    incidents: Mutex<i64>,
-    payments: Mutex<i64>,
-    plan: Mutex<i64>,
-    quality: Mutex<i64>,
-    submissions: Mutex<i64>,
-    creator: Mutex<i64>,
-    hiring_workspace: Mutex<i64>,
-    production_changes: Mutex<i64>,
-    admin_workspace: Mutex<i64>,
-    personal_cloud: Mutex<i64>,
-    fortune_snapshot: Mutex<i64>,
-    membership_operations: Mutex<i64>,
-    corporate_b2b: Mutex<i64>,
-    customer_support: Mutex<i64>,
-    messaging: Mutex<i64>,
-    education: Mutex<i64>,
-    membership_wallet: Mutex<i64>,
-    integration_platform: Mutex<i64>,
-    creator_intelligence: Mutex<i64>,
-    studio_ecosystem: Mutex<i64>,
-    community: Mutex<i64>,
-    admin_console: Mutex<i64>,
-    creator_marketplace: Mutex<i64>,
-    production_collaboration: Mutex<i64>,
-    studio_ai_ledger: Mutex<i64>,
-    studio_project_graph: Mutex<i64>,
-    studio_project_graph_captures: Mutex<i64>,
-    studio_scenario_node: Mutex<i64>,
+    auth: RwLock<i64>,
+    commerce: RwLock<i64>,
+    promotions: RwLock<i64>,
+    ecosystem: RwLock<i64>,
+    governance: RwLock<i64>,
+    support: RwLock<i64>,
+    access: RwLock<i64>,
+    decoration: RwLock<i64>,
+    subscriptions: RwLock<i64>,
+    settlements: RwLock<i64>,
+    incidents: RwLock<i64>,
+    payments: RwLock<i64>,
+    plan: RwLock<i64>,
+    quality: RwLock<i64>,
+    submissions: RwLock<i64>,
+    creator: RwLock<i64>,
+    hiring_workspace: RwLock<i64>,
+    production_changes: RwLock<i64>,
+    admin_workspace: RwLock<i64>,
+    personal_cloud: RwLock<i64>,
+    fortune_snapshot: RwLock<i64>,
+    membership_operations: RwLock<i64>,
+    corporate_b2b: RwLock<i64>,
+    customer_support: RwLock<i64>,
+    messaging: RwLock<i64>,
+    education: RwLock<i64>,
+    membership_wallet: RwLock<i64>,
+    integration_platform: RwLock<i64>,
+    creator_intelligence: RwLock<i64>,
+    studio_ecosystem: RwLock<i64>,
+    community: RwLock<i64>,
+    admin_console: RwLock<i64>,
+    creator_marketplace: RwLock<i64>,
+    production_collaboration: RwLock<i64>,
+    studio_ai_ledger: RwLock<i64>,
+    studio_project_graph: RwLock<i64>,
+    studio_project_graph_captures: RwLock<i64>,
+    studio_project_persistence: RwLock<i64>,
+    creator_studio_ext: RwLock<i64>,
+    studio_scenario_node: RwLock<i64>,
 }
 impl Journal {
     pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
@@ -200,44 +204,46 @@ impl Journal {
                 config.auth_session_secret.as_bytes(),
                 b"toonstudio:domain:auth:v1",
             ),
-            auth: Mutex::new(0),
-            commerce: Mutex::new(0),
-            promotions: Mutex::new(0),
-            ecosystem: Mutex::new(0),
-            governance: Mutex::new(0),
-            support: Mutex::new(0),
-            access: Mutex::new(0),
-            decoration: Mutex::new(0),
-            subscriptions: Mutex::new(0),
-            settlements: Mutex::new(0),
-            incidents: Mutex::new(0),
-            payments: Mutex::new(0),
-            plan: Mutex::new(0),
-            quality: Mutex::new(0),
-            submissions: Mutex::new(0),
-            creator: Mutex::new(0),
-            hiring_workspace: Mutex::new(0),
-            production_changes: Mutex::new(0),
-            admin_workspace: Mutex::new(0),
-            personal_cloud: Mutex::new(0),
-            fortune_snapshot: Mutex::new(0),
-            membership_operations: Mutex::new(0),
-            corporate_b2b: Mutex::new(0),
-            customer_support: Mutex::new(0),
-            messaging: Mutex::new(0),
-            education: Mutex::new(0),
-            membership_wallet: Mutex::new(0),
-            integration_platform: Mutex::new(0),
-            creator_intelligence: Mutex::new(0),
-            studio_ecosystem: Mutex::new(0),
-            community: Mutex::new(0),
-            admin_console: Mutex::new(0),
-            creator_marketplace: Mutex::new(0),
-            production_collaboration: Mutex::new(0),
-            studio_ai_ledger: Mutex::new(0),
-            studio_project_graph: Mutex::new(0),
-            studio_project_graph_captures: Mutex::new(0),
-            studio_scenario_node: Mutex::new(0),
+            auth: RwLock::new(0),
+            commerce: RwLock::new(0),
+            promotions: RwLock::new(0),
+            ecosystem: RwLock::new(0),
+            governance: RwLock::new(0),
+            support: RwLock::new(0),
+            access: RwLock::new(0),
+            decoration: RwLock::new(0),
+            subscriptions: RwLock::new(0),
+            settlements: RwLock::new(0),
+            incidents: RwLock::new(0),
+            payments: RwLock::new(0),
+            plan: RwLock::new(0),
+            quality: RwLock::new(0),
+            submissions: RwLock::new(0),
+            creator: RwLock::new(0),
+            hiring_workspace: RwLock::new(0),
+            production_changes: RwLock::new(0),
+            admin_workspace: RwLock::new(0),
+            personal_cloud: RwLock::new(0),
+            fortune_snapshot: RwLock::new(0),
+            membership_operations: RwLock::new(0),
+            corporate_b2b: RwLock::new(0),
+            customer_support: RwLock::new(0),
+            messaging: RwLock::new(0),
+            education: RwLock::new(0),
+            membership_wallet: RwLock::new(0),
+            integration_platform: RwLock::new(0),
+            creator_intelligence: RwLock::new(0),
+            studio_ecosystem: RwLock::new(0),
+            community: RwLock::new(0),
+            admin_console: RwLock::new(0),
+            creator_marketplace: RwLock::new(0),
+            production_collaboration: RwLock::new(0),
+            studio_ai_ledger: RwLock::new(0),
+            studio_project_graph: RwLock::new(0),
+            studio_project_graph_captures: RwLock::new(0),
+            studio_project_persistence: RwLock::new(0),
+            creator_studio_ext: RwLock::new(0),
+            studio_scenario_node: RwLock::new(0),
         })
     }
     fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
@@ -247,7 +253,12 @@ impl Journal {
             state.storage.domain_store()
         }
     }
-    pub(super) fn has_store(&self, state: &CoreState) -> bool { self.store(state).is_some() }
+    pub(super) fn has_pg(&self) -> bool {
+        self.pg.is_some()
+    }
+    pub(super) fn has_store(&self, state: &CoreState) -> bool {
+        self.store(state).is_some()
+    }
     // 외부 원장의 읽기 전용 사본을 다시 읽는다. 권한 판정 결과는 캐시하지 않는다.
     pub(super) fn projection<T: DeserializeOwned + Default>(
         &self,
@@ -276,198 +287,212 @@ impl Journal {
         self.refresh(
             store,
             state.auth_extended.as_ref(),
-            &mut *self.auth.lock().map_err(|_| StoreError)?,
+            &mut *self.auth.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             state.commerce.as_ref(),
-            &mut *self.commerce.lock().map_err(|_| StoreError)?,
+            &mut *self.commerce.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.promotions,
-            &mut *self.promotions.lock().map_err(|_| StoreError)?,
+            &mut *self.promotions.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.ecosystem,
-            &mut *self.ecosystem.lock().map_err(|_| StoreError)?,
+            &mut *self.ecosystem.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.governance,
-            &mut *self.governance.lock().map_err(|_| StoreError)?,
+            &mut *self.governance.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.access,
-            &mut *self.access.lock().map_err(|_| StoreError)?,
+            &mut *self.access.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.decoration,
-            &mut *self.decoration.lock().map_err(|_| StoreError)?,
+            &mut *self.decoration.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.subscriptions,
-            &mut *self.subscriptions.lock().map_err(|_| StoreError)?,
+            &mut *self.subscriptions.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.settlements,
-            &mut *self.settlements.lock().map_err(|_| StoreError)?,
+            &mut *self.settlements.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.incidents,
-            &mut *self.incidents.lock().map_err(|_| StoreError)?,
+            &mut *self.incidents.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.payments,
-            &mut *self.payments.lock().map_err(|_| StoreError)?,
+            &mut *self.payments.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.support,
-            &mut *self.support.lock().map_err(|_| StoreError)?,
+            &mut *self.support.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.boards.plan,
-            &mut *self.plan.lock().map_err(|_| StoreError)?,
+            &mut *self.plan.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.boards.quality,
-            &mut *self.quality.lock().map_err(|_| StoreError)?,
+            &mut *self.quality.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.boards.submissions,
-            &mut *self.submissions.lock().map_err(|_| StoreError)?,
+            &mut *self.submissions.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             state.creator_studio.as_ref(),
-            &mut *self.creator.lock().map_err(|_| StoreError)?,
+            &mut *self.creator.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.hiring_workspace,
-            &mut *self.hiring_workspace.lock().map_err(|_| StoreError)?,
+            &mut *self.hiring_workspace.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.production_changes,
-            &mut *self.production_changes.lock().map_err(|_| StoreError)?,
+            &mut *self.production_changes.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.admin_workspace,
-            &mut *self.admin_workspace.lock().map_err(|_| StoreError)?,
+            &mut *self.admin_workspace.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.personal_cloud,
-            &mut *self.personal_cloud.lock().map_err(|_| StoreError)?,
+            &mut *self.personal_cloud.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.fortune_snapshot,
-            &mut *self.fortune_snapshot.lock().map_err(|_| StoreError)?,
+            &mut *self.fortune_snapshot.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.membership_operations,
-            &mut *self.membership_operations.lock().map_err(|_| StoreError)?,
+            &mut *self.membership_operations.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.corporate_b2b,
-            &mut *self.corporate_b2b.lock().map_err(|_| StoreError)?,
+            &mut *self.corporate_b2b.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.customer_support,
-            &mut *self.customer_support.lock().map_err(|_| StoreError)?,
+            &mut *self.customer_support.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.messaging,
-            &mut *self.messaging.lock().map_err(|_| StoreError)?,
+            &mut *self.messaging.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.education,
-            &mut *self.education.lock().map_err(|_| StoreError)?,
+            &mut *self.education.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.membership_wallet,
-            &mut *self.membership_wallet.lock().map_err(|_| StoreError)?,
+            &mut *self.membership_wallet.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.integration_platform,
-            &mut *self.integration_platform.lock().map_err(|_| StoreError)?,
+            &mut *self.integration_platform.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.creator_intelligence,
-            &mut *self.creator_intelligence.lock().map_err(|_| StoreError)?,
+            &mut *self.creator_intelligence.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.studio_ecosystem,
-            &mut *self.studio_ecosystem.lock().map_err(|_| StoreError)?,
+            &mut *self.studio_ecosystem.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.community,
-            &mut *self.community.lock().map_err(|_| StoreError)?,
+            &mut *self.community.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.admin_console,
-            &mut *self.admin_console.lock().map_err(|_| StoreError)?,
+            &mut *self.admin_console.write().map_err(|_| StoreError)?,
         )?;
+        state.sync_admin_session_atomics_locked();
         self.refresh(
             store,
             &state.creator_marketplace,
-            &mut *self.creator_marketplace.lock().map_err(|_| StoreError)?,
+            &mut *self.creator_marketplace.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.production_collaboration,
             &mut *self
                 .production_collaboration
-                .lock()
+                .write()
                 .map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.studio_ai_ledger,
-            &mut *self.studio_ai_ledger.lock().map_err(|_| StoreError)?,
+            &mut *self.studio_ai_ledger.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.studio_project_graph,
-            &mut *self.studio_project_graph.lock().map_err(|_| StoreError)?,
+            &mut *self.studio_project_graph.write().map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
             &state.studio_project_graph_captures,
             &mut *self
                 .studio_project_graph_captures
-                .lock()
+                .write()
                 .map_err(|_| StoreError)?,
         )?;
         self.refresh(
             store,
+            &state.studio_project_persistence,
+            &mut *self
+                .studio_project_persistence
+                .write()
+                .map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
+            &state.creator_studio_ext,
+            &mut *self.creator_studio_ext.write().map_err(|_| StoreError)?,
+        )?;
+        self.refresh(
+            store,
             &state.studio_scenario_node,
-            &mut *self.studio_scenario_node.lock().map_err(|_| StoreError)?,
+            &mut *self.studio_scenario_node.write().map_err(|_| StoreError)?,
         )
     }
     fn refresh<T: DomainState>(
@@ -503,6 +528,8 @@ impl Journal {
                     | Mutex::<StudioAiLedger>::NAME
                     | Mutex::<StudioProjectGraphLedger>::NAME
                     | Mutex::<StudioProjectGraphCapturesLedger>::NAME
+                    | Mutex::<StudioProjectPersistenceLedger>::NAME
+                    | Mutex::<CreatorStudioExtLedger>::NAME
                     | Mutex::<ScenarioNodeLedger>::NAME
             ) {
                 unseal(T::NAME, &s.payload, &self.key)?
@@ -524,7 +551,11 @@ impl Journal {
         op: impl FnOnce() -> Result<R, ApiError>,
     ) -> Result<R, ApiError> {
         let Some(store) = self.store(state) else {
-            return op();
+            let result = op();
+            if !read_only && T::NAME == Mutex::<AdminConsoleLedger>::NAME {
+                state.sync_admin_session_atomics_locked();
+            }
+            return result;
         };
         let unavailable = |_: StoreError| database_unavailable_503(T::NAME);
         let lock = match T::NAME {
@@ -565,13 +596,23 @@ impl Journal {
             Mutex::<StudioAiLedger>::NAME => &self.studio_ai_ledger,
             Mutex::<StudioProjectGraphLedger>::NAME => &self.studio_project_graph,
             Mutex::<StudioProjectGraphCapturesLedger>::NAME => &self.studio_project_graph_captures,
+            Mutex::<StudioProjectPersistenceLedger>::NAME => &self.studio_project_persistence,
+            Mutex::<CreatorStudioExtLedger>::NAME => &self.creator_studio_ext,
             Mutex::<ScenarioNodeLedger>::NAME => &self.studio_scenario_node,
             _ => return Err(unavailable(StoreError)),
         };
-        let mut revision = lock.lock().map_err(|_| unavailable(StoreError))?;
+        // Shared read lock allows concurrent readers while blocking tentative/rolled-back writes.
+        if read_only && self.pg.is_none() {
+            let _read_guard = lock.read().map_err(|_| unavailable(StoreError))?;
+            return op();
+        }
+        let mut revision = lock.write().map_err(|_| unavailable(StoreError))?;
         if self.pg.is_some() {
             self.refresh(store, domain, &mut revision)
                 .map_err(unavailable)?;
+            if T::NAME == Mutex::<AdminConsoleLedger>::NAME {
+                state.sync_admin_session_atomics_locked();
+            }
         }
         if read_only {
             return op();
@@ -600,6 +641,8 @@ impl Journal {
                     | Mutex::<StudioAiLedger>::NAME
                     | Mutex::<StudioProjectGraphLedger>::NAME
                     | Mutex::<StudioProjectGraphCapturesLedger>::NAME
+                    | Mutex::<StudioProjectPersistenceLedger>::NAME
+                    | Mutex::<CreatorStudioExtLedger>::NAME
                     | Mutex::<ScenarioNodeLedger>::NAME
             ) {
                 seal(T::NAME, &after, &self.key)?
@@ -616,12 +659,18 @@ impl Journal {
             *revision = next;
             Ok(())
         };
-        if result.is_err() {
+        let outcome = if result.is_err() {
             domain.restore(before).map_err(unavailable)?;
+            result
         } else if let Err(e) = commit() {
             domain.restore(before).map_err(unavailable)?;
-            return Err(unavailable(e));
+            Err(unavailable(e))
+        } else {
+            result
+        };
+        if T::NAME == Mutex::<AdminConsoleLedger>::NAME {
+            state.sync_admin_session_atomics_locked();
         }
-        result
+        outcome
     }
 }

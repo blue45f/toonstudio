@@ -52,4 +52,6 @@ export const PINNED_LAZY_FILES = Object.freeze([
   `${WEB_SRC}/domains/creator/studio-panel-extended-status-i18n.ts`,
   `${WEB_SRC}/domains/creator/studio-vrm-panel-status-i18n.ts`,
   `${WEB_SRC}/domains/creator/ai/studio-ai-error-i18n-t4t5.ts`,
+  `${WEB_SRC}/domains/creator/status-i18n/studio-runtime-ops-status-i18n.ts`,
+  `${WEB_SRC}/domains/creator/status-i18n/studio-viewport-chrome-status-i18n.ts`,
 ].map((file) => ({ file, reason: "status-dictionary-body" })));

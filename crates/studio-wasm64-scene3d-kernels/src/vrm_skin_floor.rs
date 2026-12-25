@@ -10,7 +10,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::mesh_sculpt_and_skp::hash_cell;
+use crate::scalar_clamp_sort::{copy_slice_prefix, Int3WeldMap};
 use crate::simd_math::{hypot3_f64, sqrt_f64};
 use crate::xpbd_cloth_capsules::all_finite_f64;
 use crate::{floor_f64, Scene3dKernelError};
@@ -28,7 +28,10 @@ const SAFE_CELL_BOUND: f64 = 4_503_599_627_370_494.0;
 
 #[inline(always)]
 fn dot_pair_f64x2(ab: [f64; 3], ac: [f64; 3], p: [f64; 3]) -> (f64, f64) {
-    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
     {
         let vx = f64x2_mul(f64x2(ab[0], ac[0]), f64x2_splat(p[0]));
         let vy = f64x2_mul(f64x2(ab[1], ac[1]), f64x2_splat(p[1]));
@@ -36,7 +39,10 @@ fn dot_pair_f64x2(ab: [f64; 3], ac: [f64; 3], p: [f64; 3]) -> (f64, f64) {
         let sum = f64x2_add(f64x2_add(vx, vy), vz);
         (f64x2_extract_lane::<0>(sum), f64x2_extract_lane::<1>(sum))
     }
-    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
     {
         (
             (ab[0] * p[0] + ab[1] * p[1]) + ab[2] * p[2],
@@ -88,7 +94,15 @@ fn closest_barycentric(px: f64, py: f64, pz: f64, c: &[f64]) -> (f64, f64, f64) 
 }
 
 #[inline]
-fn blend_tri_attr(arr: &[f64], i0: usize, i1: usize, i2: usize, u: f64, v: f64, w: f64) -> [f64; 3] {
+fn blend_tri_attr(
+    arr: &[f64],
+    i0: usize,
+    i1: usize,
+    i2: usize,
+    u: f64,
+    v: f64,
+    w: f64,
+) -> [f64; 3] {
     [
         (u * arr[i0] + v * arr[i1]) + w * arr[i2],
         (u * arr[i0 + 1] + v * arr[i1 + 1]) + w * arr[i2 + 1],
@@ -99,58 +113,10 @@ fn blend_tri_attr(arr: &[f64], i0: usize, i1: usize, i2: usize, u: f64, v: f64, 
 #[inline]
 fn cell_index_checked(val: f64, radius: f64) -> Option<i64> {
     let q = floor_f64(val / radius);
-    if !q.is_finite() || q.abs() > SAFE_CELL_BOUND { None } else { Some(q as i64) }
-}
-
-#[inline(never)]
-fn count_cell(
-    table: &mut Vec<u32>,
-    cell_keys: &mut Vec<[i64; 3]>,
-    cell_counts: &mut Vec<u32>,
-    key: [i64; 3],
-) {
-    if cell_keys.len() * 2 >= table.len() {
-        let new_cap = (table.len() * 2).max(64);
-        let mask = new_cap - 1;
-        let mut rebuilt = vec![u32::MAX; new_cap];
-        for (cid, &k) in cell_keys.iter().enumerate() {
-            let mut slot = hash_cell(k[0], k[1], k[2]) & mask;
-            while rebuilt[slot] != u32::MAX {
-                slot = (slot + 1) & mask;
-            }
-            rebuilt[slot] = cid as u32;
-        }
-        *table = rebuilt;
-    }
-    let mask = table.len() - 1;
-    let mut slot = hash_cell(key[0], key[1], key[2]) & mask;
-    loop {
-        let entry = table[slot];
-        if entry == u32::MAX {
-            table[slot] = cell_keys.len() as u32;
-            cell_keys.push(key);
-            cell_counts.push(1);
-            return;
-        }
-        let cid = entry as usize;
-        if cell_keys[cid] == key {
-            cell_counts[cid] += 1;
-            return;
-        }
-        slot = (slot + 1) & mask;
-    }
-}
-
-#[inline]
-fn lookup_cell(table: &[u32], cell_keys: &[[i64; 3]], key: [i64; 3]) -> Option<usize> {
-    let mask = table.len() - 1;
-    let mut slot = hash_cell(key[0], key[1], key[2]) & mask;
-    loop {
-        let entry = table[slot];
-        if entry == u32::MAX { return None; }
-        let cid = entry as usize;
-        if cell_keys[cid] == key { return Some(cid); }
-        slot = (slot + 1) & mask;
+    if !q.is_finite() || q.abs() > SAFE_CELL_BOUND {
+        None
+    } else {
+        Some(q as i64)
     }
 }
 
@@ -188,7 +154,10 @@ pub fn vrm_skin_floor_project_f64(
     let body_v_count = body_pos.len() / 3;
     let tri_count = body_indices.len() / 3;
     let query_count = query_pts.len() / 3;
-    if body_indices.iter().any(|&idx| (idx as usize) >= body_v_count) {
+    if body_indices
+        .iter()
+        .any(|&idx| (idx as usize) >= body_v_count)
+    {
         return Err(Scene3dKernelError::OutOfBounds);
     }
     if query_count == 0 {
@@ -202,7 +171,7 @@ pub fn vrm_skin_floor_project_f64(
     // Pass 0: 삼각형 정점·경계구·격자 범위 사전 계산 및 총 삽입량 예산 검증(출력 변경 전 fail-closed)
     let mut corners = vec![0.0_f64; tri_count * 9];
     let mut spheres = vec![0.0_f64; tri_count * 4];
-    let mut tri_bounds = vec![[0i64; 3]; tri_count * 2];
+    let mut tri_bounds = vec![0i64; tri_count * 6];
     let mut grid_min = [i64::MAX; 3];
     let mut grid_max = [i64::MIN; 3];
     let mut total_insertions = 0usize;
@@ -211,7 +180,10 @@ pub fn vrm_skin_floor_project_f64(
         let c = &mut corners[t * 9..t * 9 + 9];
         for corner in 0..3 {
             let v_off = body_indices[t * 3 + corner] as usize * 3;
-            c[corner * 3..corner * 3 + 3].copy_from_slice(&body_pos[v_off..v_off + 3]);
+            copy_slice_prefix(
+                &mut c[corner * 3..corner * 3 + 3],
+                &body_pos[v_off..v_off + 3],
+            );
         }
         let s = &mut spheres[t * 4..t * 4 + 4];
         for axis in 0..3 {
@@ -219,8 +191,14 @@ pub fn vrm_skin_floor_project_f64(
         }
         let mut reach = 0.0_f64;
         for corner in 0..3 {
-            let d = hypot3_f64(c[corner * 3] - s[0], c[corner * 3 + 1] - s[1], c[corner * 3 + 2] - s[2]);
-            if d > reach { reach = d; }
+            let d = hypot3_f64(
+                c[corner * 3] - s[0],
+                c[corner * 3 + 1] - s[1],
+                c[corner * 3 + 2] - s[2],
+            );
+            if d > reach {
+                reach = d;
+            }
         }
         s[3] = reach;
 
@@ -234,8 +212,12 @@ pub fn vrm_skin_floor_project_f64(
                 .ok_or(Scene3dKernelError::BudgetExceeded)?;
             lo_v[axis] = lo;
             hi_v[axis] = hi;
-            if lo < grid_min[axis] { grid_min[axis] = lo; }
-            if hi > grid_max[axis] { grid_max[axis] = hi; }
+            if lo < grid_min[axis] {
+                grid_min[axis] = lo;
+            }
+            if hi > grid_max[axis] {
+                grid_max[axis] = hi;
+            }
             let axis_span = (hi - lo) as u64 + 1;
             if axis_span > VRM_SKIN_FLOOR_MAX_CELL_INSERTIONS as u64 {
                 return Err(Scene3dKernelError::BudgetExceeded);
@@ -249,27 +231,35 @@ pub fn vrm_skin_floor_project_f64(
             .checked_add(span)
             .filter(|&tot| tot <= VRM_SKIN_FLOOR_MAX_CELL_INSERTIONS)
             .ok_or(Scene3dKernelError::BudgetExceeded)?;
-        tri_bounds[t * 2] = lo_v;
-        tri_bounds[t * 2 + 1] = hi_v;
+        let tb = t * 6;
+        tri_bounds[tb] = lo_v[0];
+        tri_bounds[tb + 1] = lo_v[1];
+        tri_bounds[tb + 2] = lo_v[2];
+        tri_bounds[tb + 3] = hi_v[0];
+        tri_bounds[tb + 4] = hi_v[1];
+        tri_bounds[tb + 5] = hi_v[2];
     }
 
     // Pass 1: 고유 격자 셀 등록 및 셀당 삼각형 개수 집계
-    let mut table = vec![u32::MAX; (tri_count * 2).next_power_of_two().max(64)];
-    let mut cell_keys: Vec<[i64; 3]> = Vec::with_capacity(tri_count);
+    let mut cell_map = Int3WeldMap::with_capacity(tri_count.max(32));
     let mut cell_counts: Vec<u32> = Vec::with_capacity(tri_count);
-    for pair in tri_bounds.as_chunks::<2>().0 {
-        let (lo_v, hi_v) = (pair[0], pair[1]);
-        for x in lo_v[0]..=hi_v[0] {
-            for y in lo_v[1]..=hi_v[1] {
-                for z in lo_v[2]..=hi_v[2] {
-                    count_cell(&mut table, &mut cell_keys, &mut cell_counts, [x, y, z]);
+    for b in tri_bounds.as_chunks::<6>().0 {
+        for x in b[0]..=b[3] {
+            for y in b[1]..=b[4] {
+                for z in b[2]..=b[5] {
+                    let (cid, is_new) = cell_map.get_or_insert_seq([x, y, z]);
+                    if is_new {
+                        cell_counts.push(1);
+                    } else {
+                        cell_counts[cid as usize] += 1;
+                    }
                 }
             }
         }
     }
 
     // Pass 2: 오름차순 `0..tri_count` CSR 배열 구축 (`cell_counts`를 커서로 재활용)
-    let cell_count = cell_keys.len();
+    let cell_count = cell_map.len();
     let mut cell_offsets = vec![0u32; cell_count + 1];
     let mut running = 0u32;
     for i in 0..cell_count {
@@ -280,12 +270,13 @@ pub fn vrm_skin_floor_project_f64(
     cell_counts.fill(0);
 
     let mut csr_tris = vec![0u32; total_insertions];
-    for (t, pair) in tri_bounds.as_chunks::<2>().0.iter().enumerate() {
-        let (lo_v, hi_v, t32) = (pair[0], pair[1], t as u32);
-        for x in lo_v[0]..=hi_v[0] {
-            for y in lo_v[1]..=hi_v[1] {
-                for z in lo_v[2]..=hi_v[2] {
-                    if let Some(cid) = lookup_cell(&table, &cell_keys, [x, y, z]) {
+    for (t, b) in tri_bounds.as_chunks::<6>().0.iter().enumerate() {
+        let t32 = t as u32;
+        for x in b[0]..=b[3] {
+            for y in b[1]..=b[4] {
+                for z in b[2]..=b[5] {
+                    if let Some(cid) = cell_map.get([x, y, z]) {
+                        let cid = cid as usize;
                         let dst = (cell_offsets[cid] + cell_counts[cid]) as usize;
                         csr_tris[dst] = t32;
                         cell_counts[cid] += 1;
@@ -298,17 +289,34 @@ pub fn vrm_skin_floor_project_f64(
     out_extras.fill(0.0);
     let mut seen = vec![0u32; tri_count];
     let radius_sq = radius * radius;
-    let g_lo = [(grid_min[0] - 1) as f64, (grid_min[1] - 1) as f64, (grid_min[2] - 1) as f64];
-    let g_hi = [(grid_max[0] + 1) as f64, (grid_max[1] + 1) as f64, (grid_max[2] + 1) as f64];
+    let g_lo = [
+        (grid_min[0] - 1) as f64,
+        (grid_min[1] - 1) as f64,
+        (grid_min[2] - 1) as f64,
+    ];
+    let g_hi = [
+        (grid_max[0] + 1) as f64,
+        (grid_max[1] + 1) as f64,
+        (grid_max[2] + 1) as f64,
+    ];
 
     for q in 0..query_count {
         let q_off = q * 3;
         let (px, py, pz) = (query_pts[q_off], query_pts[q_off + 1], query_pts[q_off + 2]);
-        let (cx_f, cy_f, cz_f) = (floor_f64(px / radius), floor_f64(py / radius), floor_f64(pz / radius));
-        if !cx_f.is_finite() || !cy_f.is_finite() || !cz_f.is_finite()
-            || cx_f < g_lo[0] || cx_f > g_hi[0]
-            || cy_f < g_lo[1] || cy_f > g_hi[1]
-            || cz_f < g_lo[2] || cz_f > g_hi[2]
+        let (cx_f, cy_f, cz_f) = (
+            floor_f64(px / radius),
+            floor_f64(py / radius),
+            floor_f64(pz / radius),
+        );
+        if !cx_f.is_finite()
+            || !cy_f.is_finite()
+            || !cz_f.is_finite()
+            || cx_f < g_lo[0]
+            || cx_f > g_hi[0]
+            || cy_f < g_lo[1]
+            || cy_f > g_hi[1]
+            || cz_f < g_lo[2]
+            || cz_f > g_hi[2]
         {
             continue;
         }
@@ -321,15 +329,24 @@ pub fn vrm_skin_floor_project_f64(
         for x in (cx - 1)..=(cx + 1) {
             for y in (cy - 1)..=(cy + 1) {
                 for z in (cz - 1)..=(cz + 1) {
-                    let Some(cid) = lookup_cell(&table, &cell_keys, [x, y, z]) else { continue };
-                    for &tri_u32 in &csr_tris[cell_offsets[cid] as usize..cell_offsets[cid + 1] as usize] {
+                    let Some(cid) = cell_map.get([x, y, z]) else {
+                        continue;
+                    };
+                    let cid = cid as usize;
+                    for &tri_u32 in
+                        &csr_tris[cell_offsets[cid] as usize..cell_offsets[cid + 1] as usize]
+                    {
                         let tri = tri_u32 as usize;
-                        if seen[tri] == stamp { continue; }
+                        if seen[tri] == stamp {
+                            continue;
+                        }
                         seen[tri] = stamp;
                         let s = &spheres[tri * 4..tri * 4 + 4];
                         let (sx, sy, sz) = (px - s[0], py - s[1], pz - s[2]);
                         let gap = sqrt_f64((sx * sx + sy * sy) + sz * sz) - s[3];
-                        if gap > 0.0 && gap * gap >= best_sq { continue; }
+                        if gap > 0.0 && gap * gap >= best_sq {
+                            continue;
+                        }
                         let c = &corners[tri * 9..tri * 9 + 9];
                         let (u, v, w) = closest_barycentric(px, py, pz, c);
                         let at = blend_tri_attr(c, 0, 3, 6, u, v, w);
@@ -347,20 +364,25 @@ pub fn vrm_skin_floor_project_f64(
             }
         }
 
-        if found < 0 { continue; }
+        if found < 0 {
+            continue;
+        }
         let tri = found as usize;
         let i0 = body_indices[tri * 3] as usize * 3;
         let i1 = body_indices[tri * 3 + 1] as usize * 3;
         let i2 = body_indices[tri * 3 + 2] as usize * 3;
         let n = blend_tri_attr(body_nrm, i0, i1, i2, fu, fv, fw);
         let length = hypot3_f64(n[0], n[1], n[2]);
-        if length <= 1e-9 || !length.is_finite() { continue; }
+        if length <= 1e-9 || !length.is_finite() {
+            continue;
+        }
         let at = blend_tri_attr(&corners[tri * 9..tri * 9 + 9], 0, 3, 6, fu, fv, fw);
         if (((px - at[0]) * n[0] + (py - at[1]) * n[1]) + (pz - at[2]) * n[2]) / length < -1e-4 {
             continue;
         }
         let d = blend_tri_attr(body_disp, i0, i1, i2, fu, fv, fw);
-        let deficit = (((d[0] - query_moves[q_off]) * n[0] + (d[1] - query_moves[q_off + 1]) * n[1])
+        let deficit = (((d[0] - query_moves[q_off]) * n[0]
+            + (d[1] - query_moves[q_off + 1]) * n[1])
             + (d[2] - query_moves[q_off + 2]) * n[2])
             / length;
         if deficit > 0.0 {
@@ -383,18 +405,34 @@ mod tests {
         let body_nrm = [0.0_f64, 0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0];
         let body_disp = [0.0_f64, 0.0, 0.04, 0.0, 0.0, 0.04, 0.0, 0.0, 0.04];
         let body_idx = [0u32, 1, 2];
-        let q_pts = [0.25_f64, 0.25, 0.01, 0.25, 0.25, -0.01, 0.25, 0.25, 0.5, 0.25, 0.25, 0.01];
-        let q_mov = [0.0_f64, 0.0, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.06];
+        let q_pts = [
+            0.25_f64, 0.25, 0.01, 0.25, 0.25, -0.01, 0.25, 0.25, 0.5, 0.25, 0.25, 0.01,
+        ];
+        let q_mov = [
+            0.0_f64, 0.0, 0.01, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.06,
+        ];
         let mut out = [77.0_f64; 12];
 
         assert_eq!(
-            vrm_skin_floor_project_f64(&body_pos, &body_nrm, &body_disp, &body_idx, &q_pts, &q_mov, f64::NAN, &mut out),
+            vrm_skin_floor_project_f64(
+                &body_pos,
+                &body_nrm,
+                &body_disp,
+                &body_idx,
+                &q_pts,
+                &q_mov,
+                f64::NAN,
+                &mut out
+            ),
             Err(Scene3dKernelError::InvalidParameter),
         );
         assert!(out.iter().all(|&v| v == 77.0));
 
         assert_eq!(
-            vrm_skin_floor_project_f64(&body_pos, &body_nrm, &body_disp, &body_idx, &q_pts, &q_mov, 0.05, &mut out).unwrap(),
+            vrm_skin_floor_project_f64(
+                &body_pos, &body_nrm, &body_disp, &body_idx, &q_pts, &q_mov, 0.05, &mut out
+            )
+            .unwrap(),
             4,
         );
         assert!((out[2] - 0.03).abs() < 1e-15);
@@ -402,14 +440,19 @@ mod tests {
 
         out.fill(9.0);
         assert_eq!(
-            vrm_skin_floor_project_f64(&body_pos, &body_nrm, &body_disp, &body_idx, &q_pts, &q_mov, 0.0, &mut out).unwrap(),
+            vrm_skin_floor_project_f64(
+                &body_pos, &body_nrm, &body_disp, &body_idx, &q_pts, &q_mov, 0.0, &mut out
+            )
+            .unwrap(),
             4,
         );
         assert!(out.iter().all(|&v| v == 0.0));
 
         out.fill(42.0);
         assert_eq!(
-            vrm_skin_floor_project_f64(&body_pos, &body_nrm, &body_disp, &body_idx, &q_pts, &q_mov, 1e-6, &mut out),
+            vrm_skin_floor_project_f64(
+                &body_pos, &body_nrm, &body_disp, &body_idx, &q_pts, &q_mov, 1e-6, &mut out
+            ),
             Err(Scene3dKernelError::BudgetExceeded),
         );
         assert!(out.iter().all(|&v| v == 42.0));

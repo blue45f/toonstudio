@@ -41,18 +41,19 @@ pub(crate) fn lambda_l1_simd_f32(values: &[f32]) -> f32 {
     total as f32
 }
 
-#[inline]
+#[inline(never)]
 fn maximum_distance_error_f32(pos_v: &[[f32; 3]], pairs: &[u32], rest_lengths: &[f32]) -> f32 {
     let mut maximum = 0.0_f64;
     let (pair_chunks, _) = pairs.as_chunks::<2>();
-    for (pair, &rest_f) in pair_chunks.iter().zip(rest_lengths.iter()) {
+    for i in 0..pair_chunks.len() {
+        let pair = pair_chunks[i];
         let (pa, pb) = (pos_v[pair[0] as usize], pos_v[pair[1] as usize]);
         let dist = hypot3_f64(
             f64::from(pb[0]) - f64::from(pa[0]),
             f64::from(pb[1]) - f64::from(pa[1]),
             f64::from(pb[2]) - f64::from(pa[2]),
         );
-        let err = (dist - f64::from(rest_f)).abs();
+        let err = (dist - f64::from(rest_lengths[i])).abs();
         if err > maximum {
             maximum = err;
         }
@@ -93,26 +94,28 @@ fn maximum_capsule_penetration_f32(
     cap_chunks: &[[f64; XPBD_SAMPLED_CAPSULE_F64_STRIDE]],
 ) -> Result<f32, Scene3dKernelError> {
     let mut pre_caps = Vec::new();
-    pre_caps.try_reserve_exact(cap_chunks.len()).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    pre_caps
+        .try_reserve_exact(cap_chunks.len())
+        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
     for cap in cap_chunks {
         pre_caps.push(precompute_capsule_segments(cap));
     }
     let mut maximum = 0.0_f64;
-    for (((pos, &inv_m), &rad_f), &kin) in pos_v
-        .iter()
-        .zip(inverse_masses.iter())
-        .zip(particle_radii.iter())
-        .zip(kinematic_mask.iter())
-    {
-        if kin != 0 || inv_m == 0.0 {
+    for p in 0..pos_v.len() {
+        if kinematic_mask[p] != 0 || inverse_masses[p] == 0.0 {
             continue;
         }
+        let pos = pos_v[p];
         let pt = [f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])];
-        let p_rad = f64::from(rad_f);
+        let p_rad = f64::from(particle_radii[p]);
         for pre in &pre_caps {
             let (best_dist, _, _) = capsule_best_distance(pt, pre);
             let min_dist = pre.radius + p_rad;
-            let pen = if best_dist > XPBD_MIN_DISTANCE_F64 { min_dist - best_dist } else { min_dist };
+            let pen = if best_dist > XPBD_MIN_DISTANCE_F64 {
+                min_dist - best_dist
+            } else {
+                min_dist
+            };
             if pen > maximum {
                 maximum = pen;
             }
@@ -122,6 +125,7 @@ fn maximum_capsule_penetration_f32(
 }
 
 /// 4) 순차 Gauss-Seidel XPBD 자가충돌 쌍 부등식 거리 투영 (`cloth-xpbd-kernel.ts:solveSelfCollisionPairs` 동등).
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 pub fn xpbd_solve_self_collision_f32(
     positions: &mut [f32],
@@ -140,7 +144,10 @@ pub fn xpbd_solve_self_collision_f32(
     let (p_cnt, pair_cnt) = (positions.len() / 3, lambdas.len());
     if inverse_masses.len() != p_cnt
         || kinematic_mask.len() != p_cnt
-        || pairs.len() != pair_cnt.checked_mul(2).ok_or(Scene3dKernelError::InvalidDimensions)?
+        || pairs.len()
+            != pair_cnt
+                .checked_mul(2)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?
     {
         return Err(Scene3dKernelError::BufferLengthMismatch);
     }
@@ -200,8 +207,16 @@ pub fn xpbd_solve_self_collision_f32(
             } else {
                 stable_pair_normal(a, b)
             };
-            let weight_a = if kinematic_mask[ai] == 0 { f64::from(inverse_masses[ai]) } else { 0.0 };
-            let weight_b = if kinematic_mask[bi] == 0 { f64::from(inverse_masses[bi]) } else { 0.0 };
+            let weight_a = if kinematic_mask[ai] == 0 {
+                f64::from(inverse_masses[ai])
+            } else {
+                0.0
+            };
+            let weight_b = if kinematic_mask[bi] == 0 {
+                f64::from(inverse_masses[bi])
+            } else {
+                0.0
+            };
             let weight_sum = weight_a + weight_b;
             if weight_sum == 0.0 {
                 continue;
@@ -286,6 +301,7 @@ fn derive_pin_velocity_f32(
 }
 
 /// 5) 후처리 속도 도출(`(pos - oldPos) / dt`) · 접촉 법선 클램프 및 접선 마찰 감쇠 · 10종 진단 메트릭 일괄 계산.
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 pub fn xpbd_finalize_velocity_friction_and_metrics_f32(
     positions: &[f32],
@@ -312,7 +328,9 @@ pub fn xpbd_finalize_velocity_friction_and_metrics_f32(
     if !positions.len().is_multiple_of(3)
         || old_positions.len() != positions.len()
         || velocities.len() != positions.len()
-        || !capsules_f64.len().is_multiple_of(XPBD_SAMPLED_CAPSULE_F64_STRIDE)
+        || !capsules_f64
+            .len()
+            .is_multiple_of(XPBD_SAMPLED_CAPSULE_F64_STRIDE)
         || out_metrics_f32.len() != XPBD_FINALIZE_METRICS_F32_LEN
     {
         return Err(Scene3dKernelError::BufferLengthMismatch);
@@ -322,16 +340,30 @@ pub fn xpbd_finalize_velocity_friction_and_metrics_f32(
         .checked_add(dist_counts[1])
         .and_then(|v| v.checked_add(dist_counts[2]))
         .ok_or(Scene3dKernelError::InvalidDimensions)?;
-    let (self_cnt, cap_cnt) = (self_lambdas.len(), capsules_f64.len() / XPBD_SAMPLED_CAPSULE_F64_STRIDE);
-    let cap_lam_len = p_cnt.checked_mul(cap_cnt).ok_or(Scene3dKernelError::InvalidDimensions)?;
+    let (self_cnt, cap_cnt) = (
+        self_lambdas.len(),
+        capsules_f64.len() / XPBD_SAMPLED_CAPSULE_F64_STRIDE,
+    );
+    let cap_lam_len = p_cnt
+        .checked_mul(cap_cnt)
+        .ok_or(Scene3dKernelError::InvalidDimensions)?;
 
     if inverse_masses.len() != p_cnt
         || kinematic_mask.len() != p_cnt
-        || pin_frames_f64.len() != pin_cnt.checked_mul(XPBD_PIN_FRAME_F64_STRIDE).ok_or(Scene3dKernelError::InvalidDimensions)?
-        || dist_pairs.len() != total_dist.checked_mul(2).ok_or(Scene3dKernelError::InvalidDimensions)?
+        || pin_frames_f64.len()
+            != pin_cnt
+                .checked_mul(XPBD_PIN_FRAME_F64_STRIDE)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?
+        || dist_pairs.len()
+            != total_dist
+                .checked_mul(2)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?
         || dist_rest_lengths.len() != total_dist
         || dist_lambdas.len() != total_dist
-        || self_pairs.len() != self_cnt.checked_mul(2).ok_or(Scene3dKernelError::InvalidDimensions)?
+        || self_pairs.len()
+            != self_cnt
+                .checked_mul(2)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?
         || capsule_lambdas.len() != cap_lam_len
     {
         return Err(Scene3dKernelError::BufferLengthMismatch);
@@ -348,13 +380,16 @@ pub fn xpbd_finalize_velocity_friction_and_metrics_f32(
     }
     match (selected_capsule_idx, selected_contact_f32) {
         (Some(sel_idx), Some(sel_f32)) => {
-            let sel_len = p_cnt.checked_mul(XPBD_SELECTED_CONTACT_F32_STRIDE).ok_or(Scene3dKernelError::InvalidDimensions)?;
+            let sel_len = p_cnt
+                .checked_mul(XPBD_SELECTED_CONTACT_F32_STRIDE)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?;
             if sel_idx.len() != p_cnt || sel_f32.len() != sel_len {
                 return Err(Scene3dKernelError::BufferLengthMismatch);
             }
             let (sel_chunks, _) = sel_f32.as_chunks::<XPBD_SELECTED_CONTACT_F32_STRIDE>();
-            for (&idx, c) in sel_idx.iter().zip(sel_chunks.iter()) {
-                if idx >= 0 && (!all_finite_f32(&c[1..8]) || c[4] < 0.0 || c[4] > 1.0) {
+            for p in 0..p_cnt {
+                let c = &sel_chunks[p];
+                if sel_idx[p] >= 0 && (!all_finite_f32(&c[1..8]) || c[4] < 0.0 || c[4] > 1.0) {
                     return Err(Scene3dKernelError::InvalidParameter);
                 }
             }
@@ -363,11 +398,16 @@ pub fn xpbd_finalize_velocity_friction_and_metrics_f32(
         _ => return Err(Scene3dKernelError::BufferLengthMismatch),
     }
 
-    if !dt.is_finite() || dt <= 0.0
-        || !all_finite_f32(positions) || !all_finite_f32(old_positions)
-        || !all_nonneg_finite_f32(inverse_masses) || !all_finite_f64(pin_frames_f64)
-        || !all_nonneg_finite_f32(dist_rest_lengths) || !all_finite_f32(dist_lambdas)
-        || !all_finite_f32(self_lambdas) || !all_finite_f64(capsules_f64)
+    if !dt.is_finite()
+        || dt <= 0.0
+        || !all_finite_f32(positions)
+        || !all_finite_f32(old_positions)
+        || !all_nonneg_finite_f32(inverse_masses)
+        || !all_finite_f64(pin_frames_f64)
+        || !all_nonneg_finite_f32(dist_rest_lengths)
+        || !all_finite_f32(dist_lambdas)
+        || !all_finite_f32(self_lambdas)
+        || !all_finite_f64(capsules_f64)
         || !all_finite_f32(capsule_lambdas)
     {
         return Err(Scene3dKernelError::InvalidParameter);
@@ -378,16 +418,19 @@ pub fn xpbd_finalize_velocity_friction_and_metrics_f32(
             return Err(Scene3dKernelError::InvalidParameter);
         }
     }
-    for &idx in pin_indices.iter().chain(dist_pairs.iter()).chain(self_pairs.iter()) {
-        if (idx as usize) >= p_cnt {
-            return Err(Scene3dKernelError::OutOfBounds);
+    for s in [pin_indices, dist_pairs, self_pairs] {
+        for &idx in s {
+            if (idx as usize) >= p_cnt {
+                return Err(Scene3dKernelError::OutOfBounds);
+            }
         }
     }
 
     let (pos_v, _) = positions.as_chunks::<3>();
     let (old_v, _) = old_positions.as_chunks::<3>();
     let (vel_v, _) = velocities.as_chunks_mut::<3>();
-    let sel_chunks = selected_contact_f32.map(|s| s.as_chunks::<XPBD_SELECTED_CONTACT_F32_STRIDE>().0);
+    let sel_chunks =
+        selected_contact_f32.map(|s| s.as_chunks::<XPBD_SELECTED_CONTACT_F32_STRIDE>().0);
     let (pin_chunks, _) = pin_frames_f64.as_chunks::<XPBD_PIN_FRAME_F64_STRIDE>();
 
     let max_cap_pen = if cap_cnt > 0 {
@@ -412,10 +455,10 @@ pub fn xpbd_finalize_velocity_friction_and_metrics_f32(
             .and_then(|(sel_idx, sel_rows)| (sel_idx[p] >= 0).then_some(&sel_rows[p]));
         let _ = derive_dynamic_particle_velocity_f32(pos_v[p], old_v[p], dt, contact)?;
     }
-    for (&pin_p, frame) in pin_indices.iter().zip(pin_chunks.iter()) {
-        let pi = pin_p as usize;
+    for i in 0..pin_indices.len() {
+        let pi = pin_indices[i] as usize;
         if inverse_masses[pi] != 0.0 && kinematic_mask[pi] != 0 {
-            let _ = derive_pin_velocity_f32(frame, dt)?;
+            let _ = derive_pin_velocity_f32(&pin_chunks[i], dt)?;
         }
     }
 
@@ -433,17 +476,29 @@ pub fn xpbd_finalize_velocity_friction_and_metrics_f32(
         vel_v[p] = derive_dynamic_particle_velocity_f32(pos_v[p], old_v[p], dt, contact)?;
     }
 
-    for (&pin_p, frame) in pin_indices.iter().zip(pin_chunks.iter()) {
-        let pi = pin_p as usize;
+    for i in 0..pin_indices.len() {
+        let pi = pin_indices[i] as usize;
         if inverse_masses[pi] != 0.0 && kinematic_mask[pi] != 0 {
-            vel_v[pi] = derive_pin_velocity_f32(frame, dt)?;
+            vel_v[pi] = derive_pin_velocity_f32(&pin_chunks[i], dt)?;
         }
     }
 
     let (s_end, b_end, m_end) = (dist_counts[0], dist_counts[0] + dist_counts[1], total_dist);
-    out_metrics_f32[0] = maximum_distance_error_f32(pos_v, &dist_pairs[0..s_end * 2], &dist_rest_lengths[0..s_end]);
-    out_metrics_f32[1] = maximum_distance_error_f32(pos_v, &dist_pairs[s_end * 2..b_end * 2], &dist_rest_lengths[s_end..b_end]);
-    out_metrics_f32[2] = maximum_distance_error_f32(pos_v, &dist_pairs[b_end * 2..m_end * 2], &dist_rest_lengths[b_end..m_end]);
+    out_metrics_f32[0] = maximum_distance_error_f32(
+        pos_v,
+        &dist_pairs[0..s_end * 2],
+        &dist_rest_lengths[0..s_end],
+    );
+    out_metrics_f32[1] = maximum_distance_error_f32(
+        pos_v,
+        &dist_pairs[s_end * 2..b_end * 2],
+        &dist_rest_lengths[s_end..b_end],
+    );
+    out_metrics_f32[2] = maximum_distance_error_f32(
+        pos_v,
+        &dist_pairs[b_end * 2..m_end * 2],
+        &dist_rest_lengths[b_end..m_end],
+    );
     out_metrics_f32[3] = max_cap_pen;
     out_metrics_f32[4] = if self_cnt > 0 {
         maximum_self_collision_penetration_f32(pos_v, particle_radii.unwrap_or(&[]), self_pairs)
@@ -466,20 +521,79 @@ mod tests {
     #[test]
     fn self_collision_separates_overlapping_pairs_and_fails_closed() {
         let (mut pos, inv_m, radii, kin, pairs, mut lam) = (
-            [0.0_f32, 0.0, 0.0, 0.05, 0.0, 0.0], [1.0_f32, 1.0], [0.1_f32, 0.1], [0u8, 0], [0u32, 1], [0.0_f32],
+            [0.0_f32, 0.0, 0.0, 0.05, 0.0, 0.0],
+            [1.0_f32, 1.0],
+            [0.1_f32, 0.1],
+            [0u8, 0],
+            [0u32, 1],
+            [0.0_f32],
         );
-        assert_eq!(xpbd_solve_self_collision_f32(&mut pos, &inv_m, Some(&radii), 0.0, &kin, &pairs, 0.0, &mut lam, 2).unwrap(), 1);
-        let dist = hypot3_f64(f64::from(pos[3] - pos[0]), f64::from(pos[4] - pos[1]), f64::from(pos[5] - pos[2]));
+        assert_eq!(
+            xpbd_solve_self_collision_f32(
+                &mut pos,
+                &inv_m,
+                Some(&radii),
+                0.0,
+                &kin,
+                &pairs,
+                0.0,
+                &mut lam,
+                2
+            )
+            .unwrap(),
+            1
+        );
+        let dist = hypot3_f64(
+            f64::from(pos[3] - pos[0]),
+            f64::from(pos[4] - pos[1]),
+            f64::from(pos[5] - pos[2]),
+        );
         assert!((dist - 0.2).abs() < 1e-5 && lam[0] > 0.0);
 
         let (mut pos_u, mut lam_u) = ([0.0_f32; 6], [0.0_f32]);
-        assert_eq!(xpbd_solve_self_collision_f32(&mut pos_u, &inv_m, None, 0.12, &kin, &pairs, 0.0, &mut lam_u, 1).unwrap(), 1);
-        let dist_u = hypot3_f64(f64::from(pos_u[3] - pos_u[0]), f64::from(pos_u[4] - pos_u[1]), f64::from(pos_u[5] - pos_u[2]));
+        assert_eq!(
+            xpbd_solve_self_collision_f32(
+                &mut pos_u, &inv_m, None, 0.12, &kin, &pairs, 0.0, &mut lam_u, 1
+            )
+            .unwrap(),
+            1
+        );
+        let dist_u = hypot3_f64(
+            f64::from(pos_u[3] - pos_u[0]),
+            f64::from(pos_u[4] - pos_u[1]),
+            f64::from(pos_u[5] - pos_u[2]),
+        );
         assert!((dist_u - 0.12).abs() < 1e-5);
 
         let snap = pos;
-        assert_eq!(xpbd_solve_self_collision_f32(&mut pos, &inv_m, Some(&radii), 0.0, &kin, &[0, 9], 0.0, &mut lam, 1), Err(Scene3dKernelError::OutOfBounds));
-        assert_eq!(xpbd_solve_self_collision_f32(&mut pos, &inv_m, Some(&radii), 0.0, &kin, &pairs, f64::NAN, &mut lam, 1), Err(Scene3dKernelError::InvalidParameter));
+        assert_eq!(
+            xpbd_solve_self_collision_f32(
+                &mut pos,
+                &inv_m,
+                Some(&radii),
+                0.0,
+                &kin,
+                &[0, 9],
+                0.0,
+                &mut lam,
+                1
+            ),
+            Err(Scene3dKernelError::OutOfBounds)
+        );
+        assert_eq!(
+            xpbd_solve_self_collision_f32(
+                &mut pos,
+                &inv_m,
+                Some(&radii),
+                0.0,
+                &kin,
+                &pairs,
+                f64::NAN,
+                &mut lam,
+                1
+            ),
+            Err(Scene3dKernelError::InvalidParameter)
+        );
         assert_eq!(pos, snap);
     }
 
@@ -492,20 +606,47 @@ mod tests {
         let (pin_idx, pin_frames) = ([1u32], [1.0_f64, 1.0, 0.0, 1.25, 1.5, 0.0]);
         let (sel_idx, sel_f32) = (
             [-1i32, -1, 0],
-            [0.0_f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.01, 1.0, 0.0, 0.0, 1.0, 0.0, 1.2, 0.0],
+            [
+                0.0_f32, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+                0.01, 1.0, 0.0, 0.0, 1.0, 0.0, 1.2, 0.0,
+            ],
         );
-        let (mut vel, dist_pairs, dist_rest, dist_lam) = ([9.0_f32; 9], [0u32, 2, 1, 2], [0.2_f32, 1.0], [-0.5_f32, 0.25]);
+        let (mut vel, dist_pairs, dist_rest, dist_lam) = (
+            [9.0_f32; 9],
+            [0u32, 2, 1, 2],
+            [0.2_f32, 1.0],
+            [-0.5_f32, 0.25],
+        );
         let (self_pairs, self_lam, cap_lam) = ([0u32, 2], [0.125_f32], [0.0_f32, 0.0, 0.75]);
-        let caps = [0.0_f64, -0.01, -1.0, 0.0, -0.01, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 1.0, 0.2, 1.0, 0.0];
+        let caps = [
+            0.0_f64, -0.01, -1.0, 0.0, -0.01, 1.0, 0.0, 0.0, -1.0, 0.0, 0.0, 1.0, 0.2, 1.0, 0.0,
+        ];
         let mut metrics = [0.0_f32; XPBD_FINALIZE_METRICS_F32_LEN];
 
         assert_eq!(
             xpbd_finalize_velocity_friction_and_metrics_f32(
-                &pos, &old_pos, &inv_m, Some(&radii), &kin, &pin_idx, &pin_frames,
-                Some(&sel_idx), Some(&sel_f32), dt, &mut vel,
-                &dist_pairs, &dist_rest, &dist_lam, [1, 1, 0],
-                &self_pairs, &self_lam, &caps, &cap_lam, &mut metrics,
-            ).unwrap(),
+                &pos,
+                &old_pos,
+                &inv_m,
+                Some(&radii),
+                &kin,
+                &pin_idx,
+                &pin_frames,
+                Some(&sel_idx),
+                Some(&sel_f32),
+                dt,
+                &mut vel,
+                &dist_pairs,
+                &dist_rest,
+                &dist_lam,
+                [1, 1, 0],
+                &self_pairs,
+                &self_lam,
+                &caps,
+                &cap_lam,
+                &mut metrics,
+            )
+            .unwrap(),
             3,
         );
         assert_eq!(&vel[0..3], &[0.0, 0.0, 0.0]);
@@ -516,10 +657,26 @@ mod tests {
         assert!(metrics[0] > 0.04 && metrics[3] < 1e-6 && metrics[4] == 0.0);
         assert_eq!(
             xpbd_finalize_velocity_friction_and_metrics_f32(
-                &pos, &old_pos, &inv_m, Some(&radii), &kin, &pin_idx, &pin_frames,
-                Some(&sel_idx), Some(&sel_f32), 0.0, &mut vel,
-                &dist_pairs, &dist_rest, &dist_lam, [1, 1, 0],
-                &self_pairs, &self_lam, &caps, &cap_lam, &mut metrics,
+                &pos,
+                &old_pos,
+                &inv_m,
+                Some(&radii),
+                &kin,
+                &pin_idx,
+                &pin_frames,
+                Some(&sel_idx),
+                Some(&sel_f32),
+                0.0,
+                &mut vel,
+                &dist_pairs,
+                &dist_rest,
+                &dist_lam,
+                [1, 1, 0],
+                &self_pairs,
+                &self_lam,
+                &caps,
+                &cap_lam,
+                &mut metrics,
             ),
             Err(Scene3dKernelError::InvalidParameter),
         );
@@ -539,10 +696,26 @@ mod tests {
 
         assert_eq!(
             xpbd_finalize_velocity_friction_and_metrics_f32(
-                &pos, &old_pos, &inv_m, None, &kin, &[], &[],
-                None, None, dt, &mut vel,
-                &[], &[], &[], [0, 0, 0],
-                &[], &[], &[], &[], &mut metrics,
+                &pos,
+                &old_pos,
+                &inv_m,
+                None,
+                &kin,
+                &[],
+                &[],
+                None,
+                None,
+                dt,
+                &mut vel,
+                &[],
+                &[],
+                &[],
+                [0, 0, 0],
+                &[],
+                &[],
+                &[],
+                &[],
+                &mut metrics,
             ),
             Err(Scene3dKernelError::InvalidParameter),
         );
@@ -558,10 +731,26 @@ mod tests {
         let pin_frames = [-1e38_f64, 0.0, 0.0, 1e38_f64, 0.0, 0.0];
         assert_eq!(
             xpbd_finalize_velocity_friction_and_metrics_f32(
-                &pos_pin, &old_pin, &inv_m, None, &kin_pin, &pin_idx, &pin_frames,
-                None, None, dt, &mut vel,
-                &[], &[], &[], [0, 0, 0],
-                &[], &[], &[], &[], &mut metrics,
+                &pos_pin,
+                &old_pin,
+                &inv_m,
+                None,
+                &kin_pin,
+                &pin_idx,
+                &pin_frames,
+                None,
+                None,
+                dt,
+                &mut vel,
+                &[],
+                &[],
+                &[],
+                [0, 0, 0],
+                &[],
+                &[],
+                &[],
+                &[],
+                &mut metrics,
             ),
             Err(Scene3dKernelError::InvalidParameter),
         );

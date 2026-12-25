@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! Wave B/C 미이관 경로용 Strangler Fig HTTP/WebSocket 프록시 및 명시적 `501 NOT_MIGRATED_YET` 응답기.
 
 use crate::http_types::write_pair;
@@ -21,11 +22,14 @@ use crate::security_middleware::{
     apply_cors_headers, format_exception_response, ApiError, RequestContext,
 };
 
-const STRANGLER_PREFIXES: &[(&str, &str)] = &[("/socket.io", "studio-live")];
+const STRANGLER_PREFIXES: &[(&str, &str)] = &[];
 
 // These native domains are still upstream-owned in hybrid Postgres mode.
 // Match before the broad /api/admin and /api/creator legacy prefixes.
 const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
+    ("/socket.io", "studio-live"),
+    ("/api/studio/projects", "studio-project-persistence"),
+    ("/api/studio/shared-projects", "studio-project-persistence"),
     (
         "/api/admin/chunked-uploads/purge-expired",
         "studio-chunked-upload",

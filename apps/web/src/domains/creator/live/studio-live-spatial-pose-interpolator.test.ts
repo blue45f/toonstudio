@@ -302,4 +302,71 @@ describe("StudioSpatialPoseInterpolator", () => {
       expect(tag).toBeLessThanOrEqual(65_535);
     }
   });
+
+  it("vrm-joint-pose를 수용해 동일 아바타·본 태그는 120Hz 보간하고, 태그(scalarParam) 변경 시 교차 블렌딩 없이 즉시 스냅한다", () => {
+    const interp = new StudioSpatialPoseInterpolator();
+    const boneATag = (12 << 6) | 7;
+    const boneBTag = (12 << 6) | 8; // delta = 1 (cutScalarDelta = 1500보다 훨씬 작음)
+
+    const startQ = axisAngleQuat(0, 1, 0, 0, false);
+    const nextQ = axisAngleQuat(0, 1, 0, 20, false);
+    const boneBQ = axisAngleQuat(1, 0, 0, 45, false);
+
+    expect(
+      interp.pushSample(
+        makePose({
+          kind: "vrm-joint-pose",
+          sequence: 1,
+          position: { x: 0, y: 1, z: 0 },
+          quaternion: startQ,
+          scalarParam: boneATag,
+        }),
+        1_000,
+      ),
+    ).toBe("snapped");
+    expect(interp.getCurrentPose()?.kind).toBe("vrm-joint-pose");
+    expect(interp.getCurrentPose()?.scalarParam).toBe(boneATag);
+
+    // 같은 아바타·본 태그의 연속 업데이트는 부드럽게 보간
+    expect(
+      interp.pushSample(
+        makePose({
+          kind: "vrm-joint-pose",
+          sequence: 2,
+          position: { x: 0.05, y: 1, z: 0 },
+          quaternion: nextQ,
+          scalarParam: boneATag,
+        }),
+        1_008,
+      ),
+    ).toBe("interpolating");
+    const mid = interp.step(1_016)!;
+    expect(mid.kind).toBe("vrm-joint-pose");
+    expect(mid.scalarParam).toBe(boneATag);
+    expect(mid.position.x).toBeGreaterThan(0);
+    expect(mid.position.x).toBeLessThan(0.05);
+
+    // 다른 본 태그(delta=1)로 바뀌면 교차 블렌딩 없이 즉시 스냅
+    expect(
+      interp.pushSample(
+        makePose({
+          kind: "vrm-joint-pose",
+          sequence: 3,
+          position: { x: 0.2, y: 1.1, z: -0.1 },
+          quaternion: boneBQ,
+          scalarParam: boneBTag,
+        }),
+        1_024,
+      ),
+    ).toBe("snapped");
+    expect(interp.isSettled()).toBe(true);
+    const snapped = interp.getCurrentPose()!;
+    expect(snapped.kind).toBe("vrm-joint-pose");
+    expect(snapped.scalarParam).toBe(boneBTag);
+    expect(snapped.position).toEqual({ x: 0.2, y: 1.1, z: -0.1 });
+    expect(snapped.quaternion.x).toBeCloseTo(boneBQ.x, 6);
+    expect(snapped.quaternion.y).toBeCloseTo(boneBQ.y, 6);
+    expect(snapped.quaternion.z).toBeCloseTo(boneBQ.z, 6);
+    expect(snapped.quaternion.w).toBeCloseTo(boneBQ.w, 6);
+  });
 });

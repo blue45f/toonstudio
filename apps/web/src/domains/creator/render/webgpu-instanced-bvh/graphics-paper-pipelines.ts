@@ -1,5 +1,5 @@
-import { WASM32_SAFE_ARENA_CEILING_BYTES, type GraphicsPaperPipelineId, type GraphicsPaperPipelineSpec, type PipelineMemoryFootprintEstimate } from "./instanced-bvh-spatial-engine";
-import { checkedInteger } from "./spatial-input-contract";
+import type { GraphicsPaperPipelineId, GraphicsPaperPipelineSpec, PipelineMemoryFootprintEstimate } from "./instanced-bvh-spatial-engine";
+import { WASM32_SAFE_ARENA_CEILING_BYTES, checkedInteger } from "./spatial-input-contract";
 
 /** 논문·프로젝트 문서를 참고한 설계 명세·바이트 산식이다. GPU·Rust·WASM64 구현 또는 실측 결과는 아니다. */
 

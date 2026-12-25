@@ -265,4 +265,55 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
     const sibling = await request(`${prefix}x`, { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } });
     expect(sibling.headers.get("cross-origin-opener-policy")).toBeNull();
   });
+
+  it("SPA 폴백 문서에 결정적 약한 ETag를 부여하고 If-None-Match 일치 시 shell.text()를 읽지 않고 304를 반환한다", async () => {
+    const htmlWithHead = "<!doctype html><html><head><title>툰스튜디오</title></head><body></body></html>";
+    const textSpy = vi.fn(async () => htmlWithHead);
+    const makeShell = () => {
+      const res = new Response(htmlWithHead, {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8", etag: '"shell-abc"' },
+      });
+      res.text = textSpy;
+      return res;
+    };
+    const assets = {
+      fetch: vi.fn(async (req: Request) => {
+        if (new URL(req.url).pathname === "/") return makeShell();
+        return new Response(null, { status: 404 });
+      }),
+    };
+
+    const first = await serveStaticNavigation(
+      new Request(`${ORIGIN}/recommend`, { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } }),
+      new URL(`${ORIGIN}/recommend`),
+      assets,
+    );
+    expect(first.status).toBe(200);
+    const etagRecommend = first.headers.get("etag");
+    expect(etagRecommend).toMatch(/^W\/"shell-abc-[0-9a-f]{8}"$/u);
+    expect(textSpy).toHaveBeenCalledTimes(1);
+
+    // Different canonical path produces a distinct weak ETag.
+    const explore = await serveStaticNavigation(
+      new Request(`${ORIGIN}/explore`, { headers: { "sec-fetch-mode": "navigate", accept: "text/html" } }),
+      new URL(`${ORIGIN}/explore`),
+      assets,
+    );
+    expect(explore.headers.get("etag")).not.toBe(etagRecommend);
+    expect(textSpy).toHaveBeenCalledTimes(2);
+
+    // Conditional match short-circuits BEFORE shell.text().
+    const notModified = await serveStaticNavigation(
+      new Request(`${ORIGIN}/recommend/`, {
+        headers: { "sec-fetch-mode": "navigate", accept: "text/html", "if-none-match": etagRecommend! },
+      }),
+      new URL(`${ORIGIN}/recommend/`),
+      assets,
+    );
+    expect(notModified.status).toBe(304);
+    expect(notModified.body).toBeNull();
+    expect(notModified.headers.get("etag")).toBe(etagRecommend);
+    expect(textSpy).toHaveBeenCalledTimes(2);
+  });
 });

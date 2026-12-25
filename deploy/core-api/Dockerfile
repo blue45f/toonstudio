@@ -69,6 +69,7 @@ RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
       /build/crates/*/src \
       /build/crates/*/examples
 
+COPY apps/api/data /build/catalog-data
 COPY crates /build/crates
 RUN --mount=type=cache,id=core-api-cargo-reg,target=/usr/local/cargo/registry \
     find /build/crates -name '*.rs' -exec touch {} + \
@@ -87,16 +88,20 @@ RUN apt-get update \
   && mkdir -p /app/data \
   && chown -R app:app /app/data
 WORKDIR /app
-ENV CORE_API_RUNTIME_MODE=rust-standalone \
+ENV NODE_ENV=production \
+    CORE_API_RUNTIME_MODE=rust-standalone \
     CORE_API_SHUTDOWN_ON_STDIN_EOF=1 \
     MALLOC_ARENA_MAX=2 \
     SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
+    WEBDEX_CATALOG_FILE=/app/catalog-data/catalog.json.gz \
+    WEBDEX_EPISODES_FILE=/app/catalog-data/title-episodes.json \
     PORT=3000 \
     CORE_API_HOST=0.0.0.0
 
 COPY --from=rust-builder --chmod=0755 \
   /usr/local/bin/toonstudio-core-api-server \
   /usr/local/bin/toonstudio-core-api-server
+COPY --from=rust-builder --chown=app:app /build/catalog-data /app/catalog-data
 COPY --chown=app:app deploy/trust /app/deploy/trust
 COPY --chown=app:app --chmod=0755 deploy/core-api/entrypoint.sh /app/deploy/core-api/entrypoint.sh
 COPY --chown=app:app RELEASE_SHA /app/RELEASE_SHA

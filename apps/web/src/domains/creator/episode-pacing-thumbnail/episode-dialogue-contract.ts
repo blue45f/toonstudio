@@ -1,7 +1,9 @@
-import {
-  BALLOON_MAX_CHARS, CUT_BALLOON_WARNING_MIN,
-  type DialogueBalloonInput, type DialogueSplitSuggestion, type EpisodeCutInput,
+import type {
+  DialogueBalloonInput, DialogueSplitSuggestion, EpisodeCutInput,
 } from "./episode-pacing-thumbnail-engine";
+
+export const BALLOON_MAX_CHARS = 42;
+export const CUT_BALLOON_WARNING_MIN = 4;
 
 export const MAX_EPISODE_CUTS = 128;
 export const MAX_CUT_BALLOONS = 32;

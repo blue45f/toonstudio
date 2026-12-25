@@ -43,6 +43,7 @@ import {
   readString,
   yArray,
 } from "./studio-crdt-document-helpers";
+import { validateJsonObject } from "./studio-crdt-json-value";
 import {
   OPTIONAL_STRING_PAYLOAD_KEYS,
   SAMPLE_ARRAY_KEYS,
@@ -323,7 +324,7 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
     hasCanonicalRendererSignificantR8Grain(payload.brushDynamics);
   for (const key of JSON_PAYLOAD_KEYS) {
     const value = payload[key];
-    if (value !== undefined) cloneJsonObject(value);
+    if (value !== undefined) validateJsonObject(value);
   }
   if (
     payload.brushDynamics?.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4

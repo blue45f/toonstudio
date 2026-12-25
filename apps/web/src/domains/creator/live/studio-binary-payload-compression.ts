@@ -30,6 +30,11 @@ export const DEFAULT_MIN_SAVINGS_RATIO = 0.05;
 export const DEFAULT_MAX_DECOMPRESSED_BYTES = 16 * 1024 * 1024;
 
 const STREAM_WRITE_CHUNK_BYTES = 65_536;
+const HAS_SHARED_ARRAY_BUFFER = typeof SharedArrayBuffer === "function";
+
+function isSharedArrayBuffer(buffer: ArrayBufferLike): boolean {
+  return HAS_SHARED_ARRAY_BUFFER && buffer instanceof SharedArrayBuffer;
+}
 
 export function isNativeDeflateRawSupported(): boolean {
   return (
@@ -40,7 +45,7 @@ export function isNativeDeflateRawSupported(): boolean {
 
 function concatChunks(chunks: readonly Uint8Array[], totalBytes: number): Uint8Array {
   if (totalBytes === 0 || chunks.length === 0) return new Uint8Array(0);
-  if (chunks.length === 1) return chunks[0]!;
+  if (chunks.length === 1) return normalizeChunkView(chunks[0]!);
   const merged = new Uint8Array(totalBytes);
   let offset = 0;
   for (const chunk of chunks) {
@@ -83,9 +88,13 @@ async function runTransformStreamBounded(
         if (abortedByReader) break;
         const end = Math.min(input.byteLength, offset + STREAM_WRITE_CHUNK_BYTES);
         const slice = input.subarray(offset, end);
-        const owned = new Uint8Array(slice.byteLength);
-        owned.set(slice);
-        await writer.write(owned);
+        if (isSharedArrayBuffer(slice.buffer)) {
+          const owned = new Uint8Array(slice.byteLength);
+          owned.set(slice);
+          await writer.write(owned);
+        } else {
+          await writer.write(slice as Uint8Array<ArrayBuffer>);
+        }
       }
       if (!abortedByReader) {
         await writer.close();
@@ -117,7 +126,7 @@ async function runTransformStreamBounded(
           `compressed-payload-exceeds-limit: ${String(totalBytes)} > ${String(maxOutputBytes)}`,
         );
       }
-      chunks.push(normalizeChunkView(chunk));
+      chunks.push(chunk);
     }
   } catch (err) {
     abortedByReader = true;

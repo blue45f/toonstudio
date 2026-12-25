@@ -4,8 +4,6 @@
 //! 모든 포인터는 `RawReg` + `check_regions`로 null·정렬·길이 오버플로·선형 메모리 경계·쓰기 비중첩을
 //! 검증한 뒤에만 슬라이스로 변환한다.
 
-use studio_wasm_ffi_core::count_to_i32;
-
 use crate::vrm_body_shape_morphs::{
     vrm_body_shape_morphs_f64, VRM_BODY_SHAPE_LAYOUT_F64_LEN, VRM_BODY_SHAPE_LAYOUT_META_LEN,
     VRM_BODY_SHAPE_MAX_KEYS,
@@ -13,9 +11,9 @@ use crate::vrm_body_shape_morphs::{
 use crate::vrm_skin_floor::vrm_skin_floor_project_f64;
 use crate::vrm_welded_normals::vrm_welded_smooth_normals_f64;
 use crate::wasm_ffi::{
-    check_regions, cmul_const, cmul_u32, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw,
+    check_regions, cmul_const, cmul_u32, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
 };
-use crate::{map_kernel_error, FFI_ERR_INVALID_PARAMETER};
+use crate::FFI_ERR_INVALID_PARAMETER;
 
 /// Export #58: VRM 체형 살갗 바닥 최근접 삼각형 투영(`f64x2` SIMD128) FFI.
 ///
@@ -62,8 +60,7 @@ pub unsafe extern "C" fn wasm_scene3d_vrm_skin_floor_project_f64(
             )
         };
         vrm_skin_floor_project_f64(b_pos, b_nrm, b_disp, b_idx, q_pts, q_mov, radius, out_ex)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+            .ffi_count()
     })
 }
 
@@ -102,7 +99,11 @@ pub unsafe extern "C" fn wasm_scene3d_vrm_body_shape_morphs_f64(
         let skin_len = cmul_u32(vertex_count, stride)?;
         let w_cnt = wanted_count as usize;
         let out_pos_len = cmul_const(pos_len, w_cnt)?;
-        let out_nrm_len = if out_nrm_deltas_ptr.is_null() { 0 } else { out_pos_len };
+        let out_nrm_len = if out_nrm_deltas_ptr.is_null() {
+            0
+        } else {
+            out_pos_len
+        };
         check_regions(&[
             reg_r(positions_ptr, pos_len),
             reg_r(normals_ptr, nrm_len),
@@ -133,11 +134,20 @@ pub unsafe extern "C" fn wasm_scene3d_vrm_body_shape_morphs_f64(
             )
         };
         vrm_body_shape_morphs_f64(
-            pos, nrm, s_idx, s_w, stride as usize, j_reg, l_f64, l_meta, w_keys, o_pos, o_nrm,
+            pos,
+            nrm,
+            s_idx,
+            s_w,
+            stride as usize,
+            j_reg,
+            l_f64,
+            l_meta,
+            w_keys,
+            o_pos,
+            o_nrm,
             o_touch,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -165,11 +175,13 @@ pub unsafe extern "C" fn wasm_scene3d_vrm_welded_smooth_normals_f64(
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (pos, idx, out_n) = unsafe {
-            (ro(positions_ptr, pos_len), ro(indices_ptr, idx_len), rw(out_normals_ptr, pos_len))
+            (
+                ro(positions_ptr, pos_len),
+                ro(indices_ptr, idx_len),
+                rw(out_normals_ptr, pos_len),
+            )
         };
-        vrm_welded_smooth_normals_f64(pos, idx, quantize_scale, min_length, out_n)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+        vrm_welded_smooth_normals_f64(pos, idx, quantize_scale, min_length, out_n).ffi_count()
     })
 }
 
@@ -191,23 +203,50 @@ mod tests {
         unsafe {
             assert_eq!(
                 wasm_scene3d_vrm_skin_floor_project_f64(
-                    b_pos.as_ptr(), b_nrm.as_ptr(), b_disp.as_ptr(), 3, b_idx.as_ptr(), 1,
-                    q_pts.as_ptr(), q_mov.as_ptr(), 1, 0.05, q_mov.as_mut_ptr(),
+                    b_pos.as_ptr(),
+                    b_nrm.as_ptr(),
+                    b_disp.as_ptr(),
+                    3,
+                    b_idx.as_ptr(),
+                    1,
+                    q_pts.as_ptr(),
+                    q_mov.as_ptr(),
+                    1,
+                    0.05,
+                    q_mov.as_mut_ptr(),
                 ),
                 FFI_ERR_NULL_OR_ALIAS,
             );
             assert_eq!(
                 wasm_scene3d_vrm_skin_floor_project_f64(
-                    b_pos.as_ptr(), b_nrm.as_ptr(), b_disp.as_ptr(), 3, b_idx.as_ptr(), 1,
-                    q_pts.as_ptr(), q_mov.as_ptr(), 1, 1e-6, out_ex.as_mut_ptr(),
+                    b_pos.as_ptr(),
+                    b_nrm.as_ptr(),
+                    b_disp.as_ptr(),
+                    3,
+                    b_idx.as_ptr(),
+                    1,
+                    q_pts.as_ptr(),
+                    q_mov.as_ptr(),
+                    1,
+                    1e-6,
+                    out_ex.as_mut_ptr(),
                 ),
                 FFI_ERR_BUDGET_EXCEEDED,
             );
             assert_eq!(out_ex, [99.0; 3]);
             assert_eq!(
                 wasm_scene3d_vrm_skin_floor_project_f64(
-                    b_pos.as_ptr(), b_nrm.as_ptr(), b_disp.as_ptr(), 3, b_idx.as_ptr(), 1,
-                    q_pts.as_ptr(), q_mov.as_ptr(), 1, 0.05, out_ex.as_mut_ptr(),
+                    b_pos.as_ptr(),
+                    b_nrm.as_ptr(),
+                    b_disp.as_ptr(),
+                    3,
+                    b_idx.as_ptr(),
+                    1,
+                    q_pts.as_ptr(),
+                    q_mov.as_ptr(),
+                    1,
+                    0.05,
+                    out_ex.as_mut_ptr(),
                 ),
                 1,
             );
@@ -216,8 +255,13 @@ mod tests {
             // Export #59
             let mut l_f64 = [0.0_f64; VRM_BODY_SHAPE_LAYOUT_F64_LEN];
             let mut l_meta = [0u8; VRM_BODY_SHAPE_LAYOUT_META_LEN];
-            l_f64[3] = 1.0; l_f64[7] = 1.0; l_f64[11] = 1.0;
-            l_f64[12] = 0.4; l_f64[13] = 0.05; l_f64[14] = 0.1; l_f64[15] = 0.2;
+            l_f64[3] = 1.0;
+            l_f64[7] = 1.0;
+            l_f64[11] = 1.0;
+            l_f64[12] = 0.4;
+            l_f64[13] = 0.05;
+            l_f64[14] = 0.1;
+            l_f64[15] = 0.2;
             l_meta[1] = 0x1f;
             let pos = [0.1_f64, 0.0, 0.0];
             let nrm = [1.0_f64, 0.0, 0.0];
@@ -230,18 +274,42 @@ mod tests {
             let mut ot = [7u8; 1];
             assert_eq!(
                 wasm_scene3d_vrm_body_shape_morphs_f64(
-                    pos.as_ptr(), nrm.as_ptr(), 1, s_idx.as_ptr(), s_w.as_ptr(), 1,
-                    j_reg.as_ptr(), 1, l_f64.as_ptr(), l_meta.as_ptr(), keys.as_ptr(), 1,
-                    op.as_mut_ptr(), core::ptr::null_mut(), ot.as_mut_ptr(),
+                    pos.as_ptr(),
+                    nrm.as_ptr(),
+                    1,
+                    s_idx.as_ptr(),
+                    s_w.as_ptr(),
+                    1,
+                    j_reg.as_ptr(),
+                    1,
+                    l_f64.as_ptr(),
+                    l_meta.as_ptr(),
+                    keys.as_ptr(),
+                    1,
+                    op.as_mut_ptr(),
+                    core::ptr::null_mut(),
+                    ot.as_mut_ptr(),
                 ),
                 FFI_ERR_INVALID_PARAMETER,
             );
             assert_eq!(op, [8.0; 3]);
             assert_eq!(
                 wasm_scene3d_vrm_body_shape_morphs_f64(
-                    pos.as_ptr(), nrm.as_ptr(), 1, s_idx.as_ptr(), s_w.as_ptr(), 1,
-                    j_reg.as_ptr(), 1, l_f64.as_ptr(), l_meta.as_ptr(), keys.as_ptr(), 1,
-                    op.as_mut_ptr(), on.as_mut_ptr(), ot.as_mut_ptr(),
+                    pos.as_ptr(),
+                    nrm.as_ptr(),
+                    1,
+                    s_idx.as_ptr(),
+                    s_w.as_ptr(),
+                    1,
+                    j_reg.as_ptr(),
+                    1,
+                    l_f64.as_ptr(),
+                    l_meta.as_ptr(),
+                    keys.as_ptr(),
+                    1,
+                    op.as_mut_ptr(),
+                    on.as_mut_ptr(),
+                    ot.as_mut_ptr(),
                 ),
                 1,
             );
@@ -254,14 +322,26 @@ mod tests {
             let mut w_out = [5.0_f64; 9];
             assert_eq!(
                 wasm_scene3d_vrm_welded_smooth_normals_f64(
-                    w_pos.as_ptr(), 3, bad_idx.as_ptr(), 3, 100_000.0, 1e-12, w_out.as_mut_ptr(),
+                    w_pos.as_ptr(),
+                    3,
+                    bad_idx.as_ptr(),
+                    3,
+                    100_000.0,
+                    1e-12,
+                    w_out.as_mut_ptr(),
                 ),
                 FFI_ERR_OUT_OF_BOUNDS,
             );
             assert!(w_out.iter().all(|&v| v == 5.0));
             assert_eq!(
                 wasm_scene3d_vrm_welded_smooth_normals_f64(
-                    w_pos.as_ptr(), 3, w_idx.as_ptr(), 3, 100_000.0, 1e-12, w_out.as_mut_ptr(),
+                    w_pos.as_ptr(),
+                    3,
+                    w_idx.as_ptr(),
+                    3,
+                    100_000.0,
+                    1e-12,
+                    w_out.as_mut_ptr(),
                 ),
                 3,
             );

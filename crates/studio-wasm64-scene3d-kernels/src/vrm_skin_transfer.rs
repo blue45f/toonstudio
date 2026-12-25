@@ -37,7 +37,10 @@ fn scan_squared_distances_f64x2(
     z: f64,
     squared: &mut [f64],
 ) -> f64 {
-    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
     {
         let vx = f64x2_splat(x);
         let vy = f64x2_splat(y);
@@ -47,36 +50,45 @@ fn scan_squared_distances_f64x2(
         let (by_c, by_r) = by.as_chunks::<2>();
         let (bz_c, bz_r) = bz.as_chunks::<2>();
         let (sq_c, sq_r) = squared.as_chunks_mut::<2>();
-        for (((px, py), pz), sq) in bx_c.iter().zip(by_c).zip(bz_c).zip(sq_c) {
+        for i in 0..bx_c.len() {
+            let (px, py, pz) = (bx_c[i], by_c[i], bz_c[i]);
             let dx = f64x2_sub(f64x2(px[0], px[1]), vx);
             let dy = f64x2_sub(f64x2(py[0], py[1]), vy);
             let dz = f64x2_sub(f64x2(pz[0], pz[1]), vz);
-            let d = f64x2_add(f64x2_add(f64x2_mul(dx, dx), f64x2_mul(dy, dy)), f64x2_mul(dz, dz));
-            sq[0] = f64x2_extract_lane::<0>(d);
-            sq[1] = f64x2_extract_lane::<1>(d);
+            let d = f64x2_add(
+                f64x2_add(f64x2_mul(dx, dx), f64x2_mul(dy, dy)),
+                f64x2_mul(dz, dz),
+            );
+            sq_c[i][0] = f64x2_extract_lane::<0>(d);
+            sq_c[i][1] = f64x2_extract_lane::<1>(d);
             vmin = f64x2_pmin(vmin, d);
         }
         let m0 = f64x2_extract_lane::<0>(vmin);
         let m1 = f64x2_extract_lane::<1>(vmin);
         let mut nearest_sq = if m1 < m0 { m1 } else { m0 };
-        if let (((Some(&px), Some(&py)), Some(&pz)), Some(sq)) =
-            (((bx_r.first(), by_r.first()), bz_r.first()), sq_r.first_mut())
-        {
-            let (dx, dy, dz) = (px - x, py - y, pz - z);
+        if !bx_r.is_empty() {
+            let (dx, dy, dz) = (bx_r[0] - x, by_r[0] - y, bz_r[0] - z);
             let d = (dx * dx + dy * dy) + dz * dz;
-            *sq = d;
-            if d < nearest_sq { nearest_sq = d; }
+            sq_r[0] = d;
+            if d < nearest_sq {
+                nearest_sq = d;
+            }
         }
         nearest_sq
     }
-    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
     {
         let mut nearest_sq = f64::INFINITY;
-        for (((&px, &py), &pz), sq) in bx.iter().zip(by).zip(bz).zip(squared.iter_mut()) {
-            let (dx, dy, dz) = (px - x, py - y, pz - z);
+        for i in 0..bx.len() {
+            let (dx, dy, dz) = (bx[i] - x, by[i] - y, bz[i] - z);
             let d = (dx * dx + dy * dy) + dz * dz;
-            *sq = d;
-            if d < nearest_sq { nearest_sq = d; }
+            squared[i] = d;
+            if d < nearest_sq {
+                nearest_sq = d;
+            }
         }
         nearest_sq
     }
@@ -102,7 +114,9 @@ pub fn vrm_transfer_skin_weights_f64(
     }
     let body_count = body_pos.len() / 3;
     let target_count = target_pts.len() / 3;
-    let body_slot_len = body_count.checked_mul(4).ok_or(Scene3dKernelError::InvalidDimensions)?;
+    let body_slot_len = body_count
+        .checked_mul(4)
+        .ok_or(Scene3dKernelError::InvalidDimensions)?;
     let out_slot_len = target_count
         .checked_mul(VRM_SKIN_TRANSFER_INFLUENCES)
         .ok_or(Scene3dKernelError::InvalidDimensions)?;
@@ -129,7 +143,11 @@ pub fn vrm_transfer_skin_weights_f64(
     }
 
     let width = if band > 0.0 { band } else { 0.0 };
-    let reach_denom = if has_reach { (reach_zero - reach_full).max(1e-9) } else { 1.0 };
+    let reach_denom = if has_reach {
+        (reach_zero - reach_full).max(1e-9)
+    } else {
+        1.0
+    };
 
     // SoA 패킹으로 `f64x2` 거리 스캔 시 연속 로드 보장
     let mut bx = Vec::with_capacity(body_count);
@@ -145,7 +163,11 @@ pub fn vrm_transfer_skin_weights_f64(
 
     for target in 0..target_count {
         let t_off = target * 3;
-        let (x, y, z) = (target_pts[t_off], target_pts[t_off + 1], target_pts[t_off + 2]);
+        let (x, y, z) = (
+            target_pts[t_off],
+            target_pts[t_off + 1],
+            target_pts[t_off + 2],
+        );
         let nearest_sq = scan_squared_distances_f64x2(&bx, &by, &bz, x, y, z, &mut squared);
         let nearest = sqrt_f64(nearest_sq);
         let limit = (nearest + width) * (nearest + width);
@@ -239,14 +261,12 @@ mod tests {
 
     #[test]
     fn transfers_weights_with_band_reach_tie_break_and_zero_mutation_on_error() {
-        let body_pos = [
-            0.0_f64, 0.0, 0.0,
-            0.05, 0.0, 0.0,
-            1.0, 0.0, 0.0,
-        ];
+        let body_pos = [0.0_f64, 0.0, 0.0, 0.05, 0.0, 0.0, 1.0, 0.0, 0.0];
         // 정점 0과 1에 동일 가중치로 joint 9와 joint 3을 배치해 동률 오름차순 타이브레이크 검증
         let body_joints = [9u16, 3, 0, 0, 5, 3, 0, 0, 7, 0, 0, 0];
-        let body_weights = [0.5_f32, 0.5, 0.0, 0.0, 0.25, 0.75, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0];
+        let body_weights = [
+            0.5_f32, 0.5, 0.0, 0.0, 0.25, 0.75, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0,
+        ];
         let target_pts = [0.0_f64, 0.0, 0.0, 0.0, 0.5, 0.0];
         let mut out_j = [99u16; 16];
         let mut out_w = [99.0_f32; 16];
@@ -254,8 +274,16 @@ mod tests {
         // 비유한 입력은 출력 버퍼를 전혀 변경하지 않는다.
         assert_eq!(
             vrm_transfer_skin_weights_f64(
-                &body_pos, &body_joints, &body_weights, &target_pts, f64::NAN,
-                0.0, 1.0, false, &mut out_j, &mut out_w,
+                &body_pos,
+                &body_joints,
+                &body_weights,
+                &target_pts,
+                f64::NAN,
+                0.0,
+                1.0,
+                false,
+                &mut out_j,
+                &mut out_w,
             ),
             Err(Scene3dKernelError::InvalidParameter)
         );
@@ -263,18 +291,36 @@ mod tests {
 
         // band=0, reach 없음: 첫 타깃은 정점 0만 정확 일치(joint 3 먼저, joint 9 다음)
         let n = vrm_transfer_skin_weights_f64(
-            &body_pos, &body_joints, &body_weights, &target_pts, 0.0,
-            0.0, 0.0, false, &mut out_j, &mut out_w,
-        ).unwrap();
+            &body_pos,
+            &body_joints,
+            &body_weights,
+            &target_pts,
+            0.0,
+            0.0,
+            0.0,
+            false,
+            &mut out_j,
+            &mut out_w,
+        )
+        .unwrap();
         assert_eq!(n, 2);
         assert_eq!(&out_j[0..4], &[3, 9, 0, 0]);
         assert_eq!(&out_w[0..4], &[0.5, 0.5, 0.0, 0.0]);
 
         // reach=[0.1, 0.5]: 두 번째 타깃(거리 0.5)은 keep=0으로 0 출력
         vrm_transfer_skin_weights_f64(
-            &body_pos, &body_joints, &body_weights, &target_pts, 0.1,
-            0.1, 0.5, true, &mut out_j, &mut out_w,
-        ).unwrap();
+            &body_pos,
+            &body_joints,
+            &body_weights,
+            &target_pts,
+            0.1,
+            0.1,
+            0.5,
+            true,
+            &mut out_j,
+            &mut out_w,
+        )
+        .unwrap();
         assert_eq!(out_j[0], 3);
         assert!(out_w[0] > out_w[1] && (out_w[0] + out_w[1] + out_w[2] - 1.0).abs() < 1e-6);
         assert_eq!(&out_j[8..16], &[0u16; 8]);

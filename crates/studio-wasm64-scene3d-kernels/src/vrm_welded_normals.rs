@@ -8,17 +8,20 @@
 #![forbid(unsafe_code)]
 
 use alloc::vec;
-use alloc::vec::Vec;
 
-use crate::mesh_sculpt_and_skp::hash_cell;
+use crate::scalar_clamp_sort::Int3WeldMap;
 use crate::simd_math::hypot3_f64;
 use crate::xpbd_cloth_capsules::all_finite_f64;
 use crate::{floor_f64, Scene3dKernelError};
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-use core::arch::wasm32::{f64x2, f64x2_add, f64x2_div, f64x2_extract_lane, f64x2_mul, f64x2_splat, f64x2_sub};
+use core::arch::wasm32::{
+    f64x2, f64x2_add, f64x2_div, f64x2_extract_lane, f64x2_mul, f64x2_splat, f64x2_sub,
+};
 #[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
-use core::arch::wasm64::{f64x2, f64x2_add, f64x2_div, f64x2_extract_lane, f64x2_mul, f64x2_splat, f64x2_sub};
+use core::arch::wasm64::{
+    f64x2, f64x2_add, f64x2_div, f64x2_extract_lane, f64x2_mul, f64x2_splat, f64x2_sub,
+};
 
 const TWO_POW_52: f64 = 4_503_599_627_370_496.0;
 
@@ -125,15 +128,11 @@ pub fn vrm_welded_smooth_normals_f64(
         return Ok(0);
     }
 
-    // 무문자열 2의 거듭제곱 정수 `(i64, i64, i64)` 용접 해시 테이블(출력 변경 전 양자화 범위 검증 포함)
-    let bucket_count = (vertex_count * 2).next_power_of_two().max(8);
-    let mask = bucket_count - 1;
-    let mut heads = vec![u32::MAX; bucket_count];
-    let mut next_links: Vec<u32> = Vec::with_capacity(vertex_count);
-    let mut weld_keys: Vec<[i64; 3]> = Vec::with_capacity(vertex_count);
+    // 무문자열 공유 정수 `(i64, i64, i64)` 용접 해시 테이블(출력 변경 전 양자화 범위 검증 포함)
+    let mut weld_map = Int3WeldMap::with_capacity(vertex_count);
     let mut weld_of = vec![0u32; vertex_count];
 
-    for (v, weld_slot) in weld_of.iter_mut().enumerate().take(vertex_count) {
+    for (v, dst) in weld_of.iter_mut().enumerate() {
         let base = v * 3;
         let qx = round_js_exact_i64(positions[base] * quantize_scale)
             .ok_or(Scene3dKernelError::InvalidParameter)?;
@@ -141,30 +140,10 @@ pub fn vrm_welded_smooth_normals_f64(
             .ok_or(Scene3dKernelError::InvalidParameter)?;
         let qz = round_js_exact_i64(positions[base + 2] * quantize_scale)
             .ok_or(Scene3dKernelError::InvalidParameter)?;
-        let key = [qx, qy, qz];
-        let bucket = hash_cell(qx, qy, qz) & mask;
-        let mut found = u32::MAX;
-        let mut cursor = heads[bucket];
-        while cursor != u32::MAX {
-            let wid = cursor as usize;
-            if weld_keys[wid] == key {
-                found = cursor;
-                break;
-            }
-            cursor = next_links[wid];
-        }
-        if found != u32::MAX {
-            *weld_slot = found;
-        } else {
-            let new_weld = weld_keys.len() as u32;
-            weld_keys.push(key);
-            next_links.push(heads[bucket]);
-            heads[bucket] = new_weld;
-            *weld_slot = new_weld;
-        }
+        *dst = weld_map.get_or_insert_seq([qx, qy, qz]).0;
     }
 
-    let weld_count = weld_keys.len();
+    let weld_count = weld_map.len();
     let mut weld_normals = vec![0.0_f64; weld_count * 3];
 
     let tri_count = indices.len() / 3;
@@ -173,8 +152,16 @@ pub fn vrm_welded_smooth_normals_f64(
         let b = indices[t * 3 + 1] as usize;
         let c = indices[t * 3 + 2] as usize;
         let (ax, ay, az) = (positions[a * 3], positions[a * 3 + 1], positions[a * 3 + 2]);
-        let (ux, uy, uz) = (positions[b * 3] - ax, positions[b * 3 + 1] - ay, positions[b * 3 + 2] - az);
-        let (vx, vy, vz) = (positions[c * 3] - ax, positions[c * 3 + 1] - ay, positions[c * 3 + 2] - az);
+        let (ux, uy, uz) = (
+            positions[b * 3] - ax,
+            positions[b * 3 + 1] - ay,
+            positions[b * 3 + 2] - az,
+        );
+        let (vx, vy, vz) = (
+            positions[c * 3] - ax,
+            positions[c * 3 + 1] - ay,
+            positions[c * 3 + 2] - az,
+        );
         let (nx, ny) = cross_xy_f64x2(ux, uy, uz, vx, vy, vz);
         let nz = ux * vy - uy * vx;
 
@@ -188,7 +175,11 @@ pub fn vrm_welded_smooth_normals_f64(
     // 고유 용접당 1회 정규화 후 각 정점에 분산 복사
     for w in 0..weld_count {
         let off = w * 3;
-        let (nx, ny, nz) = (weld_normals[off], weld_normals[off + 1], weld_normals[off + 2]);
+        let (nx, ny, nz) = (
+            weld_normals[off],
+            weld_normals[off + 1],
+            weld_normals[off + 2],
+        );
         let len = hypot3_f64(nx, ny, nz);
         if len < min_length || !len.is_finite() || len == 0.0 {
             weld_normals[off] = 0.0;
@@ -233,13 +224,8 @@ mod tests {
     fn welds_uv_seam_averages_face_normals_and_rejects_invalid_with_zero_mutation() {
         // v0과 v3은 -0.0 / +0.0 동일 위치(이음매 용접), 두 수직면 합산
         let positions = [
-            0.0_f64, 0.0, 0.0,
-            1.0, 0.0, 0.0,
-            0.0, 1.0, 0.0,
-            -0.0, 0.0, -0.0,
-            0.0, 1.0, 0.0,
-            0.0, 0.0, -1.0,
-            5.0, 5.0, 5.0, // 고립 정점 -> [0, 1, 0]
+            0.0_f64, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, -0.0, 0.0, -0.0, 0.0, 1.0, 0.0, 0.0,
+            0.0, -1.0, 5.0, 5.0, 5.0, // 고립 정점 -> [0, 1, 0]
         ];
         let indices = [0u32, 1, 2, 3, 4, 5];
         let mut out = [99.0_f64; 21];
@@ -252,7 +238,8 @@ mod tests {
         assert!(out.iter().all(|&v| v == 99.0));
 
         assert_eq!(
-            vrm_welded_smooth_normals_f64(&positions, &indices, 100_000.0, 1e-12, &mut out).unwrap(),
+            vrm_welded_smooth_normals_f64(&positions, &indices, 100_000.0, 1e-12, &mut out)
+                .unwrap(),
             7,
         );
         // v0과 v3은 동일 용접 법선 ([-1, 0, 1] 정규화)

@@ -296,4 +296,97 @@ describe("R2 모델 캐시의 배포 신원", () => {
     expect(harness.get).toHaveBeenCalledOnce();
     expect(harness.get).toHaveBeenCalledWith(path.slice(1), undefined);
   });
+
+  it("/brand/* 래스터 이미지는 caches.default를 사용하고 RELEASE_SHA가 있으면 배포별로 분리하며 HEAD 적중을 본문 없이 반환한다", async () => {
+    const cache = createMemoryEdgeCache();
+    let body = "brand-v1";
+    const get = vi.fn(async () => r2Object(body));
+    const head = vi.fn(async () => null);
+    const gateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>(), cache });
+    const baseEnv: CloudflareStaticEnv = {
+      ASSETS: { fetch: vi.fn(async () => new Response("static")) },
+      LARGE_ASSETS: { get, head },
+      CORE_API_ORIGIN: "https://core.example.test",
+    };
+
+    const shaA = "a".repeat(40);
+    const shaB = "b".repeat(40);
+    const first = await gateway(
+      new Request("https://www.toonstudio.cloud/brand/hero.webp"),
+      { ...baseEnv, RELEASE_SHA: shaA },
+    );
+    expect(first.status).toBe(200);
+    expect(await first.text()).toBe("brand-v1");
+    expect(first.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+
+    // Same release GET hits edge cache without calling R2.
+    body = "brand-mutated";
+    const second = await gateway(
+      new Request("https://www.toonstudio.cloud/brand/hero.webp"),
+      { ...baseEnv, RELEASE_SHA: shaA },
+    );
+    expect(second.status).toBe(200);
+    expect(second.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(second.headers.get("x-toonstudio-large-asset-source")).toBe("edge-cache");
+    expect(await second.text()).toBe("brand-v1");
+
+    // HEAD hits cached GET directly with null body and zero R2 head/get calls.
+    const headHit = await gateway(
+      new Request("https://www.toonstudio.cloud/brand/hero.webp", { method: "HEAD" }),
+      { ...baseEnv, RELEASE_SHA: shaA },
+    );
+    expect(headHit.status).toBe(200);
+    expect(headHit.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(headHit.headers.get("x-toonstudio-large-asset-source")).toBe("edge-cache");
+    expect(headHit.body).toBeNull();
+    expect(await headHit.text()).toBe("");
+    expect(head).not.toHaveBeenCalled();
+
+    // New release SHA busts /brand/* edge cache cleanly.
+    const nextRelease = await gateway(
+      new Request("https://www.toonstudio.cloud/brand/hero.webp"),
+      { ...baseEnv, RELEASE_SHA: shaB },
+    );
+    expect(nextRelease.status).toBe(200);
+    expect(await nextRelease.text()).toBe("brand-mutated");
+    expect(get).toHaveBeenCalledTimes(2);
+
+    // Without a valid RELEASE_SHA, mutable /brand/* fails closed (does not populate unscoped edge cache).
+    const unversioned = await gateway(
+      new Request("https://www.toonstudio.cloud/brand/hero.webp"),
+      baseEnv,
+    );
+    expect(unversioned.status).toBe(200);
+    expect(unversioned.headers.get("x-toonstudio-large-asset-source")).toBe("r2");
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
+  it("동시 R2 캐시 미스를 인-아이솔레이트 Singleflight로 합쳐 1회만 읽는다", async () => {
+    const cache = createMemoryEdgeCache();
+    let releaseGet: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => { releaseGet = resolve; });
+    const get = vi.fn(async () => {
+      await gate;
+      return r2Object("coalesced-brand-bytes");
+    });
+    const gateway = createCloudflareStaticGateway({ fetch: vi.fn<typeof fetch>(), cache });
+    const env: CloudflareStaticEnv = {
+      ASSETS: { fetch: vi.fn(async () => new Response("static")) },
+      LARGE_ASSETS: { get, head: vi.fn(async () => null) },
+      CORE_API_ORIGIN: "https://core.example.test",
+      RELEASE_SHA: "c".repeat(40),
+    };
+
+    const req1 = gateway(new Request("https://www.toonstudio.cloud/brand/coalesce-card.webp"), env);
+    const req2 = gateway(new Request("https://www.toonstudio.cloud/brand/coalesce-card.webp"), env);
+    const req3 = gateway(new Request("https://www.toonstudio.cloud/brand/coalesce-card.webp"), env);
+    releaseGet();
+
+    const responses = await Promise.all([req1, req2, req3]);
+    expect(get).toHaveBeenCalledTimes(1);
+    for (const response of responses) {
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("coalesced-brand-bytes");
+    }
+  });
 });

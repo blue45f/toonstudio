@@ -133,7 +133,7 @@
 .mw-tr-fade { background: #000; animation: mw-tr-fade 0.6s ease-out forwards; }
 .mw-tr-wipe-left { background: #000; animation: mw-tr-wipe-left 0.5s ease-out forwards; }
 .mw-tr-wipe-right { background: #000; animation: mw-tr-wipe-right 0.5s ease-out forwards; }
-.mw-tr-blur { -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); animation: mw-tr-blur 0.6s ease-out forwards; }
+.mw-tr-blur { background: rgb(255 255 255 / 0.28); filter: blur(12px); opacity: 0; animation: mw-tr-blur 0.6s ease-out forwards; }
 .mw-tr-flash { background: #fff; animation: mw-tr-flash 0.4s ease-out forwards; }
 
 @keyframes mw-tr-fade {
@@ -149,8 +149,8 @@
   to { transform: translateX(100%); }
 }
 @keyframes mw-tr-blur {
-  0% { -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
-  100% { -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); }
+  0% { opacity: 0.85; filter: blur(12px); }
+  100% { opacity: 0; filter: blur(0); }
 }
 @keyframes mw-tr-flash {
   0% { opacity: 0.9; }

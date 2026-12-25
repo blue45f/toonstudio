@@ -2,18 +2,18 @@
 
 use super::{
     admin_boards, admin_console, admin_production_changes, admin_workspace, auth, auth_extended,
-    auth_extended_oauth, auth_extended_sso, business_inquiry, catalog, catalog_cover, catalog_kmas_book, collab_hiring,
-    community, community_participation,
-    corporate_b2b, creator_analytics, creator_ecosystem, creator_intelligence, creator_marketplace,
-    creator_resources, creator_studio, creator_support, customer_support, education, feedback,
-    fortune, health, incidents, integration_platform, ip_governance, learning, legal, me,
-    membership_operations, membership_wallet, messaging, oauth_unlink_webhooks, operation_policy,
-    personal_cloud, production_collaboration, promotion, research, settlement, shared_rate_limit,
-    space_access,
-    space_booking, space_decoration, strangler_proxy, studio_ai, studio_ai_extended,
-    studio_ecosystem, studio_music, studio_project_graph, studio_project_graph_captures,
-    studio_projects, studio_realtime_ticket, studio_scenario_node, studio_strokes_tsh1,
-    studio_team_trash, studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
+    auth_extended_oauth, auth_extended_sso, business_inquiry, catalog, catalog_cover,
+    catalog_kmas_book, collab_hiring, community, community_participation, corporate_b2b,
+    creator_analytics, creator_ecosystem, creator_intelligence, creator_marketplace,
+    creator_resources, creator_studio, creator_studio_ext, creator_support, customer_support,
+    education, feedback, fortune, health, incidents, integration_platform, ip_governance, learning,
+    legal, me, membership_operations, membership_wallet, messaging, oauth_unlink_webhooks,
+    operation_policy, personal_cloud, production_collaboration, promotion, research, settlement,
+    shared_rate_limit, space_access, space_booking, space_decoration, strangler_proxy, studio_ai,
+    studio_ai_extended, studio_ecosystem, studio_music, studio_project_graph,
+    studio_project_graph_captures, studio_project_persistence, studio_projects,
+    studio_realtime_ticket, studio_scenario_node, studio_strokes_tsh1, studio_team_trash,
+    studio_uploads, supporter_payment, team_billing, traffic_og, CoreState,
 };
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::pg_read_queries::PgAuthUser;
@@ -54,24 +54,26 @@ fn resolve_live_auth_ctx<'a>(
     owned.as_ref().unwrap_or(ctx)
 }
 
+#[inline]
+fn starts_with_ignore_ascii_case(s: &str, prefix: &str) -> bool {
+    s.len() >= prefix.len() && s.as_bytes()[..prefix.len()].eq_ignore_ascii_case(prefix.as_bytes())
+}
+
 pub(crate) fn has_sensitive_auth_headers(req: &HttpRequest) -> bool {
     req.headers.iter().any(|(k, _)| {
-        let lower = k.to_ascii_lowercase();
-        matches!(
-            lower.as_str(),
-            "authorization"
-                | "proxy-authorization"
-                | "cookie"
-                | "proxy-cookie"
-                | "x-user-id"
-                | "x-api-key"
-                | "x-id-token"
-                | "cf-access-jwt-assertion"
-        ) || lower.starts_with("x-user-")
-            || lower.starts_with("x-admin-")
-            || lower.starts_with("x-csrf-")
-            || lower.starts_with("x-session-")
-            || lower.starts_with("x-auth-")
+        k.eq_ignore_ascii_case("authorization")
+            || k.eq_ignore_ascii_case("proxy-authorization")
+            || k.eq_ignore_ascii_case("cookie")
+            || k.eq_ignore_ascii_case("proxy-cookie")
+            || k.eq_ignore_ascii_case("x-user-id")
+            || k.eq_ignore_ascii_case("x-api-key")
+            || k.eq_ignore_ascii_case("x-id-token")
+            || k.eq_ignore_ascii_case("cf-access-jwt-assertion")
+            || starts_with_ignore_ascii_case(k, "x-user-")
+            || starts_with_ignore_ascii_case(k, "x-admin-")
+            || starts_with_ignore_ascii_case(k, "x-csrf-")
+            || starts_with_ignore_ascii_case(k, "x-session-")
+            || starts_with_ignore_ascii_case(k, "x-auth-")
     })
 }
 
@@ -157,9 +159,7 @@ fn will_definitely_handle_natively_in_mixed_mode(
     if studio_ai::matches_route(req, rust_db_auth) {
         return true;
     }
-    if crate::realtime::is_native_realtime_path(path, &state.config)
-        && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
-    {
+    if crate::realtime::is_native_realtime_path(path, &state.config) {
         return true;
     }
     if !rust_db_auth
@@ -218,6 +218,8 @@ fn will_definitely_handle_natively_in_mixed_mode(
             || studio_scenario_node::matches_path(path)
             || studio_project_graph::matches_path(path)
             || studio_project_graph_captures::matches_path(path)
+            || studio_project_persistence::matches_path(path)
+            || creator_studio_ext::matches_path(path)
             || strangler_proxy::is_org_sso(path);
     }
     false
@@ -251,8 +253,7 @@ pub(super) fn route_request(
         ) {
             return Ok(limited);
         }
-        if let Some(res) =
-            route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth)?
+        if let Some(res) = route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth)?
         {
             return Ok(res);
         }
@@ -484,11 +485,12 @@ fn route_native_request(
             }
         }
         if oauth_unlink_webhooks::matches_path(path) {
-            if let Some(res) = state
-                .journal
-                .run(state, state.auth_extended.as_ref(), false, || {
-                    oauth_unlink_webhooks::handle(req, state)
-                })?
+            if let Some(res) =
+                state
+                    .journal
+                    .run(state, state.auth_extended.as_ref(), false, || {
+                        oauth_unlink_webhooks::handle(req, state)
+                    })?
             {
                 return Ok(Some(res));
             }
@@ -531,8 +533,7 @@ fn route_native_request(
             }
         }
         if membership_wallet::matches_path(path) {
-            if let Some(res) =
-                membership_wallet::handle(state, &state.membership_wallet, req, ctx)?
+            if let Some(res) = membership_wallet::handle(state, &state.membership_wallet, req, ctx)?
             {
                 return Ok(Some(res));
             }
@@ -596,6 +597,16 @@ fn route_native_request(
                 return Ok(Some(res));
             }
         }
+        if studio_project_persistence::matches_path(path) {
+            if let Some(res) = studio_project_persistence::handle(
+                state,
+                &state.studio_project_persistence,
+                req,
+                ctx,
+            )? {
+                return Ok(Some(res));
+            }
+        }
         if let Some(res) = studio_projects::handle(req, ctx, db)? {
             return Ok(Some(res));
         }
@@ -643,6 +654,13 @@ fn route_native_request(
                 req.method.is_read_only(),
                 || super::commerce::handle_with_core(state, req, ctx),
             )? {
+                return Ok(Some(res));
+            }
+        }
+        if creator_studio_ext::matches_path(path) {
+            if let Some(res) =
+                creator_studio_ext::handle(state, &state.creator_studio_ext, req, ctx)?
+            {
                 return Ok(Some(res));
             }
         }
@@ -700,17 +718,14 @@ fn route_native_request(
             }
         }
         if studio_ai_extended::matches_standalone_path(path) {
-            if let Some(res) =
-                studio_ai_extended::handle(state, &state.studio_ai_ledger, req, ctx)?
+            if let Some(res) = studio_ai_extended::handle(state, &state.studio_ai_ledger, req, ctx)?
             {
                 return Ok(Some(res));
             }
         }
     }
 
-    if crate::realtime::is_native_realtime_path(&req.normalized_lower_path, &state.config)
-        && (req.query.contains_key("EIO") || req.query_first("transport") == Some("polling"))
-    {
+    if crate::realtime::is_native_realtime_path(&req.normalized_lower_path, &state.config) {
         return Ok(Some(crate::realtime::handle_polling_request(
             &state.realtime_hub,
             req,

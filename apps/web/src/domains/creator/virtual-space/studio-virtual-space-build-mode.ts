@@ -89,7 +89,7 @@ const FURNITURE_ICONS: Readonly<Record<string, string>> = {
 };
 
 const LIGHT_ICONS: Readonly<Record<string, string>> = {
-  "floor-lamp": "💡", "desk-lamp": "🔦", "ceiling-light": "🔆", spotlight: "🎯", "string-lights": "✨", "neon-sign": "🌃",
+  "floor-lamp": "💡", "desk-lamp": "🔦", "ceiling-light": "🔆", spotlight: "🎯", "string-lights": "🌟", "neon-sign": "🌃",
 };
 
 /** 통합 빌드 카탈로그. */

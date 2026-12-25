@@ -13,7 +13,7 @@ import { useI18n, useT } from "@/shared/lib/i18n";
 import { decodePathSegment } from "@/shared/lib/decode-path-segment";
 import { resolveSiteRouteAuthority } from "@/shared/lib/site-route-authority";
 import { canonicalSitePath } from "@/shared/lib/site-route-metadata";
-import { isStudioRoutePathname } from "@/domains/creator/project/workspace-route";
+import { isStudioRoutePathname } from "./studio-route-predicates";
 import { PRODUCT_IDENTITY, resolveProductLocale } from "@/shared/lib/product-identity";
 import type { ProductLocale } from "@/shared/lib/product-identity";
 

@@ -21,6 +21,7 @@ import {
   type StudioVrmJointRotation,
 } from "./studio-vrm-joint-limits";
 import { limitStudioVrmBakedRotation } from "./studio-vrm-pose-bake";
+import { tryWasmVrmGuardGarmentCapsuleClipping } from "../wasm64/scene3d-accelerator/scene3d-wasm64-guard-section-pbd-blur-ops";
 
 import type { PoseBoneMap } from "./studio-vrm-poser-utils";
 import type { VRM, VRMHumanBoneName } from "@pixiv/three-vrm";
@@ -601,53 +602,59 @@ export function detectAndGuardGarmentCapsuleClipping(
 
   if (bodyCapsules.length === 0 || out.length < 3) {
     return Object.freeze({
-      positions: out,
-      penetratedVertexCount: 0,
-      pushedVertexCount: 0,
-      remainingPenetrationCount: 0,
-      maxPenetrationDepthM: 0,
-      appliedPushOutOffsetM: pushOutOffsetM,
-      hasClipping: false,
-      warnings: Object.freeze([]),
+      positions: out, penetratedVertexCount: 0, pushedVertexCount: 0, remainingPenetrationCount: 0,
+      maxPenetrationDepthM: 0, appliedPushOutOffsetM: pushOutOffsetM, hasClipping: false, warnings: Object.freeze([]),
+    });
+  }
+
+  const formatWarning = (
+    capsuleId: string, bone: string, affectedVertexCount: number, maxPenetrationM: number, maxPushM: number,
+  ): VrmGarmentCapsuleCollisionWarning => {
+    const pushMm = formatMm(pushOutOffsetM);
+    const depthText = maxPenetrationM > 1e-7 ? `최대 ${formatMm(maxPenetrationM)} 관통` : `최소 여유 간격(${pushMm}) 미달`;
+    return Object.freeze({
+      garmentId, capsuleId, bone, affectedVertexCount, maxPenetrationDepthM: maxPenetrationM,
+      appliedPushOutM: Math.max(pushOutOffsetM, maxPushM), severity: maxPenetrationM >= 0.005 ? "critical" : "warning",
+      message: `${garmentId} 의상이 ${bone} 신체 캡슐과 충돌(${depthText}, ${affectedVertexCount}정점)하여 표면 바깥 ${pushMm} 자동 Push-Out을 적용했어요.`,
+    });
+  };
+
+  const wasmRes = tryWasmVrmGuardGarmentCapsuleClipping(garmentPositions, bodyCapsules, pushOutOffsetM, maxIterations, garmentNormals);
+  if (wasmRes) {
+    return Object.freeze({
+      positions: wasmRes.positions, penetratedVertexCount: wasmRes.penetratedVertexCount, pushedVertexCount: wasmRes.pushedVertexCount,
+      remainingPenetrationCount: wasmRes.remainingPenetrationCount, maxPenetrationDepthM: wasmRes.maxPenetrationDepthM,
+      appliedPushOutOffsetM: pushOutOffsetM, hasClipping: wasmRes.penetratedVertexCount > 0 || wasmRes.pushedVertexCount > 0,
+      warnings: Object.freeze(wasmRes.capsuleStats.map((s) => formatWarning(s.capsuleId, s.bone, s.affectedVertexCount, s.maxPenetrationM, s.maxPushM))),
     });
   }
 
   const vertexCount = Math.floor(out.length / 3);
   const penetratedVertices = new Set<number>();
   const pushedVertices = new Set<number>();
-  const capsuleStats = new Map<
-    string,
-    { bone: string; vertices: Set<number>; maxPenetrationM: number; maxPushM: number }
-  >();
+  const capsuleStats = new Map<string, { bone: string; vertices: Set<number>; maxPenetrationM: number; maxPushM: number }>();
   let maxPenetrationDepthM = 0;
 
   for (let iter = 0; iter < maxIterations; iter += 1) {
     let anyMoved = false;
     for (let v = 0; v < vertexCount; v += 1) {
       const i3 = v * 3;
-      const fallbackNormal: VrmVec3 | undefined =
-        garmentNormals && i3 + 2 < garmentNormals.length
-          ? [garmentNormals[i3]!, garmentNormals[i3 + 1]!, garmentNormals[i3 + 2]!]
-          : undefined;
+      const fallbackNormal: VrmVec3 | undefined = garmentNormals && i3 + 2 < garmentNormals.length
+        ? [garmentNormals[i3]!, garmentNormals[i3 + 1]!, garmentNormals[i3 + 2]!] : undefined;
 
       for (const capsule of bodyCapsules) {
         if (!Number.isFinite(capsule.radius) || capsule.radius <= 0) continue;
-        const point: VrmVec3 = [out[i3]!, out[i3 + 1]!, out[i3 + 2]!];
-        const query = pointToCapsuleSurfaceDistance(point, capsule, fallbackNormal);
+        const query = pointToCapsuleSurfaceDistance([out[i3]!, out[i3 + 1]!, out[i3 + 2]!], capsule, fallbackNormal);
         const requiredRadius = capsule.radius + pushOutOffsetM;
         if (query.axisDistance >= requiredRadius - 1e-7) continue;
 
         const penetrationDepth = Math.max(0, capsule.radius - query.axisDistance);
         const pushDistance = requiredRadius - query.axisDistance;
-
         if (penetrationDepth > 1e-7) {
           penetratedVertices.add(v);
-          if (penetrationDepth > maxPenetrationDepthM) {
-            maxPenetrationDepthM = penetrationDepth;
-          }
+          if (penetrationDepth > maxPenetrationDepthM) maxPenetrationDepthM = penetrationDepth;
         }
         pushedVertices.add(v);
-
         out[i3] = query.closestOnAxis[0] + query.normal[0] * requiredRadius;
         out[i3 + 1] = query.closestOnAxis[1] + query.normal[1] * requiredRadius;
         out[i3 + 2] = query.closestOnAxis[2] + query.normal[2] * requiredRadius;
@@ -655,12 +662,7 @@ export function detectAndGuardGarmentCapsuleClipping(
 
         let stat = capsuleStats.get(capsule.id);
         if (!stat) {
-          stat = {
-            bone: capsule.bone,
-            vertices: new Set<number>(),
-            maxPenetrationM: 0,
-            maxPushM: 0,
-          };
+          stat = { bone: capsule.bone, vertices: new Set<number>(), maxPenetrationM: 0, maxPushM: 0 };
           capsuleStats.set(capsule.id, stat);
         }
         stat.vertices.add(v);
@@ -677,8 +679,7 @@ export function detectAndGuardGarmentCapsuleClipping(
     const point: VrmVec3 = [out[i3]!, out[i3 + 1]!, out[i3 + 2]!];
     for (const capsule of bodyCapsules) {
       if (!Number.isFinite(capsule.radius) || capsule.radius <= 0) continue;
-      const query = pointToCapsuleSurfaceDistance(point, capsule);
-      if (query.signedDistanceToSurface < -1e-4) {
+      if (pointToCapsuleSurfaceDistance(point, capsule).signedDistanceToSurface < -1e-4) {
         remainingPenetrationCount += 1;
         break;
       }
@@ -687,32 +688,13 @@ export function detectAndGuardGarmentCapsuleClipping(
 
   const warnings: VrmGarmentCapsuleCollisionWarning[] = [];
   for (const [capsuleId, stat] of capsuleStats) {
-    const severity = stat.maxPenetrationM >= 0.005 ? "critical" : "warning";
-    const pushMm = formatMm(pushOutOffsetM);
-    const depthText = stat.maxPenetrationM > 1e-7
-      ? `최대 ${formatMm(stat.maxPenetrationM)} 관통`
-      : `최소 여유 간격(${pushMm}) 미달`;
-    warnings.push(Object.freeze({
-      garmentId,
-      capsuleId,
-      bone: stat.bone,
-      affectedVertexCount: stat.vertices.size,
-      maxPenetrationDepthM: stat.maxPenetrationM,
-      appliedPushOutM: Math.max(pushOutOffsetM, stat.maxPushM),
-      severity,
-      message: `${garmentId} 의상이 ${stat.bone} 신체 캡슐과 충돌(${depthText}, ${stat.vertices.size}정점)하여 표면 바깥 ${pushMm} 자동 Push-Out을 적용했어요.`,
-    }));
+    warnings.push(formatWarning(capsuleId, stat.bone, stat.vertices.size, stat.maxPenetrationM, stat.maxPushM));
   }
 
   return Object.freeze({
-    positions: out,
-    penetratedVertexCount: penetratedVertices.size,
-    pushedVertexCount: pushedVertices.size,
-    remainingPenetrationCount,
-    maxPenetrationDepthM,
-    appliedPushOutOffsetM: pushOutOffsetM,
-    hasClipping: penetratedVertices.size > 0 || pushedVertices.size > 0,
-    warnings: Object.freeze(warnings),
+    positions: out, penetratedVertexCount: penetratedVertices.size, pushedVertexCount: pushedVertices.size,
+    remainingPenetrationCount, maxPenetrationDepthM, appliedPushOutOffsetM: pushOutOffsetM,
+    hasClipping: penetratedVertices.size > 0 || pushedVertices.size > 0, warnings: Object.freeze(warnings),
   });
 }
 

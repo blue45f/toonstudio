@@ -5,12 +5,11 @@
 //!   **0-ULP** 결정론 및 비트 동등 `receiptSha256`을 유지한다.
 //! - 모든 입력·스칼라·인덱스 검증을 출력 변형 전에 끝내고, 작업 버퍼에서 계산한 뒤 마지막에만
 //!   원자적으로 커밋해 오류 시 출력 슬라이스를 전혀 건드리지 않는다(Fail-Closed).
-
 #![forbid(unsafe_code)]
 
 use alloc::vec::Vec;
 
-use crate::scalar_clamp_sort::heapsort_by;
+use crate::scalar_clamp_sort::{copy_slice_prefix, heapsort_u64, Int3WeldMap};
 use crate::xpbd_cloth_capsules::{
     all_finite_f32, all_finite_f64, all_nonneg_finite_f32, xpbd_solve_distance_constraints_f32,
     xpbd_solve_sampled_capsules_f32, XPBD_SAMPLED_CAPSULE_F64_STRIDE,
@@ -45,19 +44,6 @@ pub const XPBD_BUDGET_STATUS_PAIRS_EXCEEDED: u32 = 2;
 /// `floor(pos / cell_size)`가 IEEE-754 `f64` 정확 정수 및 `i64 ± 1` 안전 범위 안에 드는 상한 (`2^52 - 1`).
 const MAX_CELL_COORD_F64: f64 = 4_503_599_627_370_495.0;
 
-#[derive(Clone, Copy)]
-struct CellSlot {
-    kx: i64,
-    ky: i64,
-    kz: i64,
-    head: i32,
-    tail: i32,
-}
-
-impl CellSlot {
-    const EMPTY: Self = Self { kx: 0, ky: 0, kz: 0, head: -1, tail: -1 };
-}
-
 struct BroadphaseInternal {
     pairs: Vec<u64>,
     candidate_checks: u64,
@@ -66,59 +52,16 @@ struct BroadphaseInternal {
 }
 
 #[inline]
-fn broadphase_abort(candidate_checks: u64, broadphase_work: u64, status: u32) -> BroadphaseInternal {
-    BroadphaseInternal { pairs: Vec::new(), candidate_checks, broadphase_work, status }
-}
-
-#[inline]
-fn hash_cell(kx: i64, ky: i64, kz: i64) -> usize {
-    let mut h = (kx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15)
-        ^ (ky as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9)
-        ^ (kz as u64).wrapping_mul(0x94D0_49BB_1331_11EB);
-    h ^= h >> 30;
-    h = h.wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    h ^= h >> 27;
-    h = h.wrapping_mul(0x94D0_49BB_1331_11EB);
-    (h ^ (h >> 31)) as usize
-}
-
-fn insert_cell(
-    table: &mut [CellSlot],
-    next_in_cell: &mut [i32],
-    mask: usize,
-    kx: i64,
-    ky: i64,
-    kz: i64,
-    particle: i32,
-) {
-    let mut slot = hash_cell(kx, ky, kz) & mask;
-    loop {
-        let entry = &mut table[slot];
-        if entry.head < 0 {
-            *entry = CellSlot { kx, ky, kz, head: particle, tail: particle };
-            return;
-        }
-        if entry.kx == kx && entry.ky == ky && entry.kz == kz {
-            next_in_cell[entry.tail as usize] = particle;
-            entry.tail = particle;
-            return;
-        }
-        slot = (slot + 1) & mask;
-    }
-}
-
-#[inline]
-fn lookup_cell(table: &[CellSlot], mask: usize, kx: i64, ky: i64, kz: i64) -> i32 {
-    let mut slot = hash_cell(kx, ky, kz) & mask;
-    loop {
-        let entry = &table[slot];
-        if entry.head < 0 {
-            return -1;
-        }
-        if entry.kx == kx && entry.ky == ky && entry.kz == kz {
-            return entry.head;
-        }
-        slot = (slot + 1) & mask;
+fn broadphase_abort(
+    candidate_checks: u64,
+    broadphase_work: u64,
+    status: u32,
+) -> BroadphaseInternal {
+    BroadphaseInternal {
+        pairs: Vec::new(),
+        candidate_checks,
+        broadphase_work,
+        status,
     }
 }
 
@@ -135,14 +78,16 @@ fn saturating_u64_to_u32(v: u64) -> u32 {
 
 fn try_alloc_vec_filled<T: Copy>(len: usize, value: T) -> Result<Vec<T>, Scene3dKernelError> {
     let mut out = Vec::new();
-    out.try_reserve_exact(len).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    out.try_reserve_exact(len)
+        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
     out.resize(len, value);
     Ok(out)
 }
 
 fn try_clone_vec<T: Copy>(src: &[T]) -> Result<Vec<T>, Scene3dKernelError> {
     let mut out = Vec::new();
-    out.try_reserve_exact(src.len()).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    out.try_reserve_exact(src.len())
+        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
     out.extend_from_slice(src);
     Ok(out)
 }
@@ -183,7 +128,9 @@ fn build_self_collision_pairs_inner(
 
     let excl_cnt = exclusion_pairs.len() / 2;
     let mut excl_packed = Vec::new();
-    excl_packed.try_reserve_exact(excl_cnt).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    excl_packed
+        .try_reserve_exact(excl_cnt)
+        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
     let (mut excl_sorted, mut prev_excl) = (true, 0_u64);
     let (excl_chunks, _) = exclusion_pairs.as_chunks::<2>();
     for (idx, pair) in excl_chunks.iter().enumerate() {
@@ -198,68 +145,112 @@ fn build_self_collision_pairs_inner(
         excl_packed.push(key);
     }
     if !excl_sorted {
-        heapsort_by(&mut excl_packed, u64::cmp);
+        heapsort_u64(&mut excl_packed);
     }
 
-    let (avail, solver_iters, max_pairs) =
-        (u64::from(available_work_units), u64::from(solver_iterations), max_self_collision_pairs as usize);
-    let (mut candidate_checks, mut broadphase_work, mut reserved_solver) = (0_u64, excl_cnt as u64, 0_u64);
+    let (avail, solver_iters, max_pairs) = (
+        u64::from(available_work_units),
+        u64::from(solver_iterations),
+        max_self_collision_pairs as usize,
+    );
+    let (mut candidate_checks, mut broadphase_work, mut reserved_solver) =
+        (0_u64, excl_cnt as u64, 0_u64);
     if broadphase_work > avail {
-        return Ok(broadphase_abort(0, broadphase_work, XPBD_BUDGET_STATUS_WORK_EXCEEDED));
+        return Ok(broadphase_abort(
+            0,
+            broadphase_work,
+            XPBD_BUDGET_STATUS_WORK_EXCEEDED,
+        ));
     }
     if p_cnt == 0 {
         return Ok(broadphase_abort(0, broadphase_work, XPBD_BUDGET_STATUS_OK));
     }
 
-    let table_cap = p_cnt
-        .checked_mul(2)
-        .and_then(|v| v.max(16).checked_next_power_of_two())
-        .ok_or(Scene3dKernelError::InvalidDimensions)?;
-    let mask = table_cap - 1;
-    let mut table = try_alloc_vec_filled(table_cap, CellSlot::EMPTY)?;
+    let mut cell_map = Int3WeldMap::try_with_capacity(p_cnt)?;
+    let mut cell_head: Vec<i32> = Vec::new();
+    let mut cell_tail: Vec<i32> = Vec::new();
     let mut next_in_cell = try_alloc_vec_filled(p_cnt, -1_i32)?;
     let mut cell_coords = Vec::new();
-    cell_coords.try_reserve_exact(p_cnt).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    cell_coords
+        .try_reserve_exact(
+            p_cnt
+                .checked_mul(3)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?,
+        )
+        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
 
     let (pos_v, _) = positions.as_chunks::<3>();
     for (p, pos) in pos_v.iter().enumerate() {
         let ix = floor_f64(f64::from(pos[0]) / cell_size) as i64;
         let iy = floor_f64(f64::from(pos[1]) / cell_size) as i64;
         let iz = floor_f64(f64::from(pos[2]) / cell_size) as i64;
-        cell_coords.push([ix, iy, iz]);
+        cell_coords.push(ix);
+        cell_coords.push(iy);
+        cell_coords.push(iz);
         broadphase_work += 1;
         if broadphase_work + reserved_solver > avail {
-            return Ok(broadphase_abort(candidate_checks, broadphase_work, XPBD_BUDGET_STATUS_WORK_EXCEEDED));
+            return Ok(broadphase_abort(
+                candidate_checks,
+                broadphase_work,
+                XPBD_BUDGET_STATUS_WORK_EXCEEDED,
+            ));
         }
-        insert_cell(&mut table, &mut next_in_cell, mask, ix, iy, iz, p as i32);
+        let (cid, is_new) = cell_map.get_or_insert_seq([ix, iy, iz]);
+        if is_new {
+            cell_head.push(p as i32);
+            cell_tail.push(p as i32);
+        } else {
+            let c = cid as usize;
+            next_in_cell[cell_tail[c] as usize] = p as i32;
+            cell_tail[c] = p as i32;
+        }
     }
 
     let mut found_pairs: Vec<u64> = Vec::new();
     for a in 0..p_cnt {
-        let [cx, cy, cz] = cell_coords[a];
+        let (cx, cy, cz) = (
+            cell_coords[a * 3],
+            cell_coords[a * 3 + 1],
+            cell_coords[a * 3 + 2],
+        );
         let (pa, rad_a) = (pos_v[a], f64::from(particle_radii[a]));
         for dz in -1_i64..=1 {
             for dy in -1_i64..=1 {
                 for dx in -1_i64..=1 {
                     broadphase_work += 1;
                     if broadphase_work + reserved_solver > avail {
-                        return Ok(broadphase_abort(candidate_checks, broadphase_work, XPBD_BUDGET_STATUS_WORK_EXCEEDED));
+                        return Ok(broadphase_abort(
+                            candidate_checks,
+                            broadphase_work,
+                            XPBD_BUDGET_STATUS_WORK_EXCEEDED,
+                        ));
                     }
-                    let mut cur = lookup_cell(&table, mask, cx + dx, cy + dy, cz + dz);
+                    let mut cur = match cell_map.get([cx + dx, cy + dy, cz + dz]) {
+                        Some(cid) => cell_head[cid as usize],
+                        None => -1,
+                    };
                     while cur >= 0 {
                         let b = cur as usize;
                         cur = next_in_cell[b];
                         candidate_checks += 1;
                         broadphase_work += 1;
                         if broadphase_work + reserved_solver > avail {
-                            return Ok(broadphase_abort(candidate_checks, broadphase_work, XPBD_BUDGET_STATUS_WORK_EXCEEDED));
+                            return Ok(broadphase_abort(
+                                candidate_checks,
+                                broadphase_work,
+                                XPBD_BUDGET_STATUS_WORK_EXCEEDED,
+                            ));
                         }
                         if b <= a {
                             continue;
                         }
                         broadphase_work += 1;
                         if broadphase_work + reserved_solver > avail {
-                            return Ok(broadphase_abort(candidate_checks, broadphase_work, XPBD_BUDGET_STATUS_WORK_EXCEEDED));
+                            return Ok(broadphase_abort(
+                                candidate_checks,
+                                broadphase_work,
+                                XPBD_BUDGET_STATUS_WORK_EXCEEDED,
+                            ));
                         }
                         let key = (u64::from(a as u32) << 32) | u64::from(b as u32);
                         if !excl_packed.is_empty() && excl_packed.binary_search(&key).is_ok() {
@@ -275,12 +266,22 @@ fn build_self_collision_pairs_inner(
                         }
                         reserved_solver = reserved_solver.saturating_add(solver_iters);
                         if broadphase_work + reserved_solver > avail {
-                            return Ok(broadphase_abort(candidate_checks, broadphase_work, XPBD_BUDGET_STATUS_WORK_EXCEEDED));
+                            return Ok(broadphase_abort(
+                                candidate_checks,
+                                broadphase_work,
+                                XPBD_BUDGET_STATUS_WORK_EXCEEDED,
+                            ));
                         }
                         if found_pairs.len() >= max_pairs {
-                            return Ok(broadphase_abort(candidate_checks, broadphase_work, XPBD_BUDGET_STATUS_PAIRS_EXCEEDED));
+                            return Ok(broadphase_abort(
+                                candidate_checks,
+                                broadphase_work,
+                                XPBD_BUDGET_STATUS_PAIRS_EXCEEDED,
+                            ));
                         }
-                        found_pairs.try_reserve(1).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+                        found_pairs
+                            .try_reserve(1)
+                            .map_err(|_| Scene3dKernelError::AllocationFailed)?;
                         found_pairs.push(key);
                     }
                 }
@@ -297,9 +298,13 @@ fn build_self_collision_pairs_inner(
     };
     broadphase_work = broadphase_work.saturating_add(ordering_work);
     if broadphase_work + reserved_solver > avail {
-        return Ok(broadphase_abort(candidate_checks, broadphase_work, XPBD_BUDGET_STATUS_WORK_EXCEEDED));
+        return Ok(broadphase_abort(
+            candidate_checks,
+            broadphase_work,
+            XPBD_BUDGET_STATUS_WORK_EXCEEDED,
+        ));
     }
-    heapsort_by(&mut found_pairs, u64::cmp);
+    heapsort_u64(&mut found_pairs);
     Ok(BroadphaseInternal {
         pairs: found_pairs,
         candidate_checks,
@@ -325,8 +330,13 @@ pub fn xpbd_build_self_collision_pairs_f32(
         return Err(Scene3dKernelError::BufferLengthMismatch);
     }
     let res = build_self_collision_pairs_inner(
-        positions, particle_radii, exclusion_pairs, cell_size,
-        available_work_units, solver_iterations, max_self_collision_pairs,
+        positions,
+        particle_radii,
+        exclusion_pairs,
+        cell_size,
+        available_work_units,
+        solver_iterations,
+        max_self_collision_pairs,
     )?;
     if res.status == XPBD_BUDGET_STATUS_OK {
         if res.pairs.len() > out_pairs.len() / 2 {
@@ -337,7 +347,11 @@ pub fn xpbd_build_self_collision_pairs_f32(
             out_pairs[i * 2 + 1] = key as u32;
         }
     }
-    let written = if res.status == XPBD_BUDGET_STATUS_OK { res.pairs.len() } else { 0 };
+    let written = if res.status == XPBD_BUDGET_STATUS_OK {
+        res.pairs.len()
+    } else {
+        0
+    };
     out_stats[0] = written.min(u32::MAX as usize) as u32;
     out_stats[1] = saturating_u64_to_u32(res.candidate_checks);
     out_stats[2] = saturating_u64_to_u32(res.broadphase_work);
@@ -345,6 +359,7 @@ pub fn xpbd_build_self_collision_pairs_f32(
     Ok(written)
 }
 
+#[inline(never)]
 fn restore_fixed_and_kinematic_positions(
     work_pos: &mut [f32],
     rest_positions: &[f32],
@@ -354,15 +369,152 @@ fn restore_fixed_and_kinematic_positions(
 ) {
     let (pos_v, _) = work_pos.as_chunks_mut::<3>();
     let (rest_v, _) = rest_positions.as_chunks::<3>();
-    for ((pos, &rest), &fixed) in pos_v.iter_mut().zip(rest_v.iter()).zip(fixed_mask.iter()) {
-        if fixed != 0 {
-            *pos = rest;
+    for p in 0..fixed_mask.len() {
+        if fixed_mask[p] != 0 {
+            pos_v[p] = rest_v[p];
         }
     }
     let (pin_chunks, _) = pin_frames_f64.as_chunks::<XPBD_PIN_FRAME_F64_STRIDE>();
-    for (&pi, frame) in pin_indices.iter().zip(pin_chunks.iter()) {
-        pos_v[pi as usize] = [frame[3] as f32, frame[4] as f32, frame[5] as f32];
+    for i in 0..pin_indices.len() {
+        let frame = &pin_chunks[i];
+        pos_v[pin_indices[i] as usize] = [frame[3] as f32, frame[4] as f32, frame[5] as f32];
     }
+}
+
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn run_xpbd_substep_iterations_and_finalize(
+    work_pos: &mut [f32],
+    positions: &[f32],
+    rest_positions: &[f32],
+    work_vel: &mut [f32],
+    inverse_masses: &[f32],
+    particle_radii: &[f32],
+    fixed_mask: &[u8],
+    kinematic_mask: &[u8],
+    pin_indices: &[u32],
+    pin_frames_f64: &[f64],
+    dist_pairs: &[u32],
+    dist_rest_lengths: &[f32],
+    dist_counts: [usize; 3],
+    seam_compliances: &[f32],
+    capsules_f64: &[f64],
+    self_pairs: &[u32],
+    dist_lambdas: &mut [f32],
+    self_lambdas: &mut [f32],
+    cap_lambdas: &mut [f32],
+    cap_contact_mask: &mut [u8],
+    sel_idx: &mut [i32],
+    sel_f32: &mut [f32],
+    params_f64: &[f64],
+    iterations: u32,
+    metrics_tmp: &mut [f32; XPBD_FINALIZE_METRICS_F32_LEN],
+) -> Result<(), Scene3dKernelError> {
+    let (s_cnt, b_cnt, m_cnt) = (dist_counts[0], dist_counts[1], dist_counts[2]);
+    let (s_end, b_end, m_end) = (s_cnt, s_cnt + b_cnt, s_cnt + b_cnt + m_cnt);
+    let (cap_cnt, self_pair_cnt) = (
+        capsules_f64.len() / XPBD_SAMPLED_CAPSULE_F64_STRIDE,
+        self_pairs.len() / 2,
+    );
+    for _ in 0..iterations {
+        if s_cnt > 0 {
+            xpbd_solve_distance_constraints_f32(
+                work_pos,
+                inverse_masses,
+                kinematic_mask,
+                &dist_pairs[0..s_end * 2],
+                &dist_rest_lengths[0..s_end],
+                None,
+                params_f64[5],
+                &mut dist_lambdas[0..s_end],
+                1,
+            )?;
+        }
+        if b_cnt > 0 {
+            xpbd_solve_distance_constraints_f32(
+                work_pos,
+                inverse_masses,
+                kinematic_mask,
+                &dist_pairs[s_end * 2..b_end * 2],
+                &dist_rest_lengths[s_end..b_end],
+                None,
+                params_f64[6],
+                &mut dist_lambdas[s_end..b_end],
+                1,
+            )?;
+        }
+        if m_cnt > 0 {
+            xpbd_solve_distance_constraints_f32(
+                work_pos,
+                inverse_masses,
+                kinematic_mask,
+                &dist_pairs[b_end * 2..m_end * 2],
+                &dist_rest_lengths[b_end..m_end],
+                Some(seam_compliances),
+                0.0,
+                &mut dist_lambdas[b_end..m_end],
+                1,
+            )?;
+        }
+        if cap_cnt > 0 {
+            xpbd_solve_sampled_capsules_f32(
+                work_pos,
+                inverse_masses,
+                particle_radii,
+                kinematic_mask,
+                capsules_f64,
+                cap_lambdas,
+                cap_contact_mask,
+                sel_idx,
+                sel_f32,
+            )?;
+        }
+        if self_pair_cnt > 0 {
+            xpbd_solve_self_collision_f32(
+                work_pos,
+                inverse_masses,
+                Some(particle_radii),
+                0.0,
+                kinematic_mask,
+                self_pairs,
+                params_f64[7],
+                self_lambdas,
+                1,
+            )?;
+        }
+        restore_fixed_and_kinematic_positions(
+            work_pos,
+            rest_positions,
+            fixed_mask,
+            pin_indices,
+            pin_frames_f64,
+        );
+    }
+    let sel_idx_opt = (cap_cnt > 0).then_some(&*sel_idx);
+    let sel_f32_opt = (cap_cnt > 0).then_some(&*sel_f32);
+    xpbd_finalize_velocity_friction_and_metrics_f32(
+        work_pos,
+        positions,
+        inverse_masses,
+        Some(particle_radii),
+        kinematic_mask,
+        pin_indices,
+        pin_frames_f64,
+        sel_idx_opt,
+        sel_f32_opt,
+        params_f64[0],
+        work_vel,
+        dist_pairs,
+        dist_rest_lengths,
+        dist_lambdas,
+        dist_counts,
+        self_pairs,
+        self_lambdas,
+        capsules_f64,
+        cap_lambdas,
+        metrics_tmp,
+    )?;
+    Ok(())
 }
 
 /// Export #51 안전 커널: 단일 호출 융합 XPBD 서브스텝 (예측 → 고정/핀 복원 → 선택적 자가충돌 브로드페이즈
@@ -397,7 +549,9 @@ pub fn xpbd_step_substep_f32(
     if !positions.len().is_multiple_of(3)
         || velocities.len() != positions.len()
         || rest_positions.len() != positions.len()
-        || !capsules_f64.len().is_multiple_of(XPBD_SAMPLED_CAPSULE_F64_STRIDE)
+        || !capsules_f64
+            .len()
+            .is_multiple_of(XPBD_SAMPLED_CAPSULE_F64_STRIDE)
         || !exclusion_pairs.len().is_multiple_of(2)
         || params_f64.len() != XPBD_SUBSTEP_PARAMS_F64_LEN
         || out_metrics_f32.len() != XPBD_FINALIZE_METRICS_F32_LEN
@@ -414,12 +568,21 @@ pub fn xpbd_step_substep_f32(
         .checked_add(b_cnt)
         .and_then(|v| v.checked_add(m_cnt))
         .ok_or(Scene3dKernelError::InvalidDimensions)?;
-    let (pin_cnt, cap_cnt) = (pin_indices.len(), capsules_f64.len() / XPBD_SAMPLED_CAPSULE_F64_STRIDE);
+    let (pin_cnt, cap_cnt) = (
+        pin_indices.len(),
+        capsules_f64.len() / XPBD_SAMPLED_CAPSULE_F64_STRIDE,
+    );
     if inverse_masses.len() != p_cnt
         || particle_radii.len() != p_cnt
         || fixed_mask.len() != p_cnt
-        || pin_frames_f64.len() != pin_cnt.checked_mul(XPBD_PIN_FRAME_F64_STRIDE).ok_or(Scene3dKernelError::InvalidDimensions)?
-        || dist_pairs.len() != total_dist.checked_mul(2).ok_or(Scene3dKernelError::InvalidDimensions)?
+        || pin_frames_f64.len()
+            != pin_cnt
+                .checked_mul(XPBD_PIN_FRAME_F64_STRIDE)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?
+        || dist_pairs.len()
+            != total_dist
+                .checked_mul(2)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?
         || dist_rest_lengths.len() != total_dist
         || seam_compliances.len() != m_cnt
     {
@@ -432,19 +595,31 @@ pub fn xpbd_step_substep_f32(
     let (structural_compliance, bend_compliance, self_compliance, cell_size) =
         (params_f64[5], params_f64[6], params_f64[7], params_f64[8]);
     if !all_finite_f64(params_f64)
-        || step_seconds <= 0.0 || damping < 0.0
-        || structural_compliance < 0.0 || bend_compliance < 0.0 || self_compliance < 0.0
-        || (self_enabled && cell_size <= 0.0) || (!self_enabled && cell_size < 0.0)
-        || !all_finite_f32(positions) || !all_finite_f32(velocities) || !all_finite_f32(rest_positions)
-        || !all_nonneg_finite_f32(inverse_masses) || !all_nonneg_finite_f32(particle_radii)
-        || !all_nonneg_finite_f32(dist_rest_lengths) || !all_nonneg_finite_f32(seam_compliances)
-        || !all_finite_f64(pin_frames_f64) || !all_finite_f64(capsules_f64)
+        || step_seconds <= 0.0
+        || damping < 0.0
+        || structural_compliance < 0.0
+        || bend_compliance < 0.0
+        || self_compliance < 0.0
+        || (self_enabled && cell_size <= 0.0)
+        || (!self_enabled && cell_size < 0.0)
+        || !all_finite_f32(positions)
+        || !all_finite_f32(velocities)
+        || !all_finite_f32(rest_positions)
+        || !all_nonneg_finite_f32(inverse_masses)
+        || !all_nonneg_finite_f32(particle_radii)
+        || !all_nonneg_finite_f32(dist_rest_lengths)
+        || !all_nonneg_finite_f32(seam_compliances)
+        || !all_finite_f64(pin_frames_f64)
+        || !all_finite_f64(capsules_f64)
     {
         return Err(Scene3dKernelError::InvalidParameter);
     }
     let (pin_chunks, _) = pin_frames_f64.as_chunks::<XPBD_PIN_FRAME_F64_STRIDE>();
     for frame in pin_chunks {
-        if !(frame[3] as f32).is_finite() || !(frame[4] as f32).is_finite() || !(frame[5] as f32).is_finite() {
+        if !(frame[3] as f32).is_finite()
+            || !(frame[4] as f32).is_finite()
+            || !(frame[5] as f32).is_finite()
+        {
             return Err(Scene3dKernelError::InvalidParameter);
         }
     }
@@ -454,9 +629,11 @@ pub fn xpbd_step_substep_f32(
             return Err(Scene3dKernelError::InvalidParameter);
         }
     }
-    for &idx in pin_indices.iter().chain(dist_pairs.iter()).chain(exclusion_pairs.iter()) {
-        if (idx as usize) >= p_cnt {
-            return Err(Scene3dKernelError::OutOfBounds);
+    for s in [pin_indices, dist_pairs, exclusion_pairs] {
+        for &idx in s {
+            if (idx as usize) >= p_cnt {
+                return Err(Scene3dKernelError::OutOfBounds);
+            }
         }
     }
 
@@ -481,8 +658,12 @@ pub fn xpbd_step_substep_f32(
             let px = (f64::from(pos_v[p][0]) + f64::from(vx) * step_seconds) as f32;
             let py = (f64::from(pos_v[p][1]) + f64::from(vy) * step_seconds) as f32;
             let pz = (f64::from(pos_v[p][2]) + f64::from(vz) * step_seconds) as f32;
-            if !vx.is_finite() || !vy.is_finite() || !vz.is_finite()
-                || !px.is_finite() || !py.is_finite() || !pz.is_finite()
+            if !vx.is_finite()
+                || !vy.is_finite()
+                || !vz.is_finite()
+                || !px.is_finite()
+                || !py.is_finite()
+                || !pz.is_finite()
             {
                 return Err(Scene3dKernelError::InvalidParameter);
             }
@@ -492,24 +673,47 @@ pub fn xpbd_step_substep_f32(
     }
 
     // Step 2: 고정·키네마틱 핀 위치 복원
-    restore_fixed_and_kinematic_positions(&mut work_pos, rest_positions, fixed_mask, pin_indices, pin_frames_f64);
+    restore_fixed_and_kinematic_positions(
+        &mut work_pos,
+        rest_positions,
+        fixed_mask,
+        pin_indices,
+        pin_frames_f64,
+    );
 
     // Step 2.5: 선택적 자가충돌 공간 해시 브로드페이즈
     let (self_pairs, candidate_checks, broadphase_work) = if self_enabled {
         let bp = build_self_collision_pairs_inner(
-            &work_pos, particle_radii, exclusion_pairs, cell_size,
-            available_work_units, iterations, max_self_collision_pairs,
+            &work_pos,
+            particle_radii,
+            exclusion_pairs,
+            cell_size,
+            available_work_units,
+            iterations,
+            max_self_collision_pairs,
         )?;
         if bp.status != XPBD_BUDGET_STATUS_OK {
-            out_counts_u32.copy_from_slice(&[
-                0, 0, saturating_u64_to_u32(bp.candidate_checks),
-                saturating_u64_to_u32(bp.broadphase_work), bp.status,
-            ]);
+            copy_slice_prefix(
+                out_counts_u32,
+                &[
+                    0,
+                    0,
+                    saturating_u64_to_u32(bp.candidate_checks),
+                    saturating_u64_to_u32(bp.broadphase_work),
+                    bp.status,
+                ],
+            );
             return Ok(0);
         }
-        let pair_u32_len = bp.pairs.len().checked_mul(2).ok_or(Scene3dKernelError::InvalidDimensions)?;
+        let pair_u32_len = bp
+            .pairs
+            .len()
+            .checked_mul(2)
+            .ok_or(Scene3dKernelError::InvalidDimensions)?;
         let mut unpacked = Vec::new();
-        unpacked.try_reserve_exact(pair_u32_len).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+        unpacked
+            .try_reserve_exact(pair_u32_len)
+            .map_err(|_| Scene3dKernelError::AllocationFailed)?;
         for &key in &bp.pairs {
             unpacked.push((key >> 32) as u32);
             unpacked.push(key as u32);
@@ -523,63 +727,50 @@ pub fn xpbd_step_substep_f32(
     // Step 3: `0..iterations` 메모리 내 제약 반복 해결 (FFI 왕복 0회)
     let mut dist_lambdas = try_alloc_vec_filled(total_dist, 0.0_f32)?;
     let mut self_lambdas = try_alloc_vec_filled(self_pair_cnt, 0.0_f32)?;
-    let cap_lam_len = p_cnt.checked_mul(cap_cnt).ok_or(Scene3dKernelError::InvalidDimensions)?;
+    let cap_lam_len = p_cnt
+        .checked_mul(cap_cnt)
+        .ok_or(Scene3dKernelError::InvalidDimensions)?;
     let mut cap_lambdas = try_alloc_vec_filled(cap_lam_len, 0.0_f32)?;
     let mut cap_contact_mask = try_alloc_vec_filled(cap_lam_len, 0_u8)?;
     let (mut sel_idx, mut sel_f32) = if cap_cnt > 0 {
-        let sel_len = p_cnt.checked_mul(XPBD_SELECTED_CONTACT_F32_STRIDE).ok_or(Scene3dKernelError::InvalidDimensions)?;
-        (try_alloc_vec_filled(p_cnt, -1_i32)?, try_alloc_vec_filled(sel_len, 0.0_f32)?)
+        let sel_len = p_cnt
+            .checked_mul(XPBD_SELECTED_CONTACT_F32_STRIDE)
+            .ok_or(Scene3dKernelError::InvalidDimensions)?;
+        (
+            try_alloc_vec_filled(p_cnt, -1_i32)?,
+            try_alloc_vec_filled(sel_len, 0.0_f32)?,
+        )
     } else {
         (Vec::new(), Vec::new())
     };
 
-    let (s_end, b_end, m_end) = (s_cnt, s_cnt + b_cnt, total_dist);
-    for _ in 0..iterations {
-        if s_cnt > 0 {
-            xpbd_solve_distance_constraints_f32(
-                &mut work_pos, inverse_masses, &kinematic_mask,
-                &dist_pairs[0..s_end * 2], &dist_rest_lengths[0..s_end],
-                None, structural_compliance, &mut dist_lambdas[0..s_end], 1,
-            )?;
-        }
-        if b_cnt > 0 {
-            xpbd_solve_distance_constraints_f32(
-                &mut work_pos, inverse_masses, &kinematic_mask,
-                &dist_pairs[s_end * 2..b_end * 2], &dist_rest_lengths[s_end..b_end],
-                None, bend_compliance, &mut dist_lambdas[s_end..b_end], 1,
-            )?;
-        }
-        if m_cnt > 0 {
-            xpbd_solve_distance_constraints_f32(
-                &mut work_pos, inverse_masses, &kinematic_mask,
-                &dist_pairs[b_end * 2..m_end * 2], &dist_rest_lengths[b_end..m_end],
-                Some(seam_compliances), 0.0, &mut dist_lambdas[b_end..m_end], 1,
-            )?;
-        }
-        if cap_cnt > 0 {
-            xpbd_solve_sampled_capsules_f32(
-                &mut work_pos, inverse_masses, particle_radii, &kinematic_mask,
-                capsules_f64, &mut cap_lambdas, &mut cap_contact_mask, &mut sel_idx, &mut sel_f32,
-            )?;
-        }
-        if self_pair_cnt > 0 {
-            xpbd_solve_self_collision_f32(
-                &mut work_pos, inverse_masses, Some(particle_radii), 0.0,
-                &kinematic_mask, &self_pairs, self_compliance, &mut self_lambdas, 1,
-            )?;
-        }
-        restore_fixed_and_kinematic_positions(&mut work_pos, rest_positions, fixed_mask, pin_indices, pin_frames_f64);
-    }
-
-    // Step 4: 후처리 속도/마찰 및 10종 진단 메트릭 일괄 계산
     let mut metrics_tmp = [0.0_f32; XPBD_FINALIZE_METRICS_F32_LEN];
-    let sel_idx_opt = (cap_cnt > 0).then_some(sel_idx.as_slice());
-    let sel_f32_opt = (cap_cnt > 0).then_some(sel_f32.as_slice());
-    xpbd_finalize_velocity_friction_and_metrics_f32(
-        &work_pos, positions, inverse_masses, Some(particle_radii), &kinematic_mask,
-        pin_indices, pin_frames_f64, sel_idx_opt, sel_f32_opt, step_seconds, &mut work_vel,
-        dist_pairs, dist_rest_lengths, &dist_lambdas, dist_counts,
-        &self_pairs, &self_lambdas, capsules_f64, &cap_lambdas, &mut metrics_tmp,
+    run_xpbd_substep_iterations_and_finalize(
+        &mut work_pos,
+        positions,
+        rest_positions,
+        &mut work_vel,
+        inverse_masses,
+        particle_radii,
+        fixed_mask,
+        &kinematic_mask,
+        pin_indices,
+        pin_frames_f64,
+        dist_pairs,
+        dist_rest_lengths,
+        dist_counts,
+        seam_compliances,
+        capsules_f64,
+        &self_pairs,
+        &mut dist_lambdas,
+        &mut self_lambdas,
+        &mut cap_lambdas,
+        &mut cap_contact_mask,
+        &mut sel_idx,
+        &mut sel_f32,
+        params_f64,
+        iterations,
+        &mut metrics_tmp,
     )?;
 
     let mut capsule_contacts: usize = 0;
@@ -588,108 +779,22 @@ pub fn xpbd_step_substep_f32(
     }
 
     // Step 5: 전체 성공 시에만 호출자 슬라이스에 원자적 커밋
-    positions.copy_from_slice(&work_pos);
-    velocities.copy_from_slice(&work_vel);
-    out_metrics_f32.copy_from_slice(&metrics_tmp);
-    out_counts_u32.copy_from_slice(&[
-        capsule_contacts.min(u32::MAX as usize) as u32,
-        self_pair_cnt.min(u32::MAX as usize) as u32,
-        saturating_u64_to_u32(candidate_checks),
-        saturating_u64_to_u32(broadphase_work),
-        XPBD_BUDGET_STATUS_OK,
-    ]);
+    copy_slice_prefix(positions, &work_pos);
+    copy_slice_prefix(velocities, &work_vel);
+    copy_slice_prefix(out_metrics_f32, &metrics_tmp);
+    copy_slice_prefix(
+        out_counts_u32,
+        &[
+            capsule_contacts.min(u32::MAX as usize) as u32,
+            self_pair_cnt.min(u32::MAX as usize) as u32,
+            saturating_u64_to_u32(candidate_checks),
+            saturating_u64_to_u32(broadphase_work),
+            XPBD_BUDGET_STATUS_OK,
+        ],
+    );
     Ok(p_cnt)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::xpbd_cloth_capsules::XPBD_FIXED_DT_F64;
-
-    #[test]
-    fn broadphase_matches_exact_ordering_exclusions_budgets_and_rejects_bad_inputs() {
-        let pos = [
-            0.0_f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0,
-            0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0,
-        ];
-        let radii = [0.1_f32; 6];
-        let excl = [0u32, 1, 1, 2, 0, 2, 3, 4, 4, 5, 3, 5];
-        let (mut out_pairs, mut out_stats) = ([99u32; 32], [77u32; XPBD_SELF_COLLISION_STATS_U32_LEN]);
-
-        let cnt = xpbd_build_self_collision_pairs_f32(
-            &pos, &radii, &excl, 0.2, 100_000, 8, 1024, &mut out_pairs, &mut out_stats,
-        ).unwrap();
-        assert_eq!(cnt, 3);
-        assert_eq!(&out_pairs[0..6], &[0, 3, 1, 4, 2, 5]);
-        assert_eq!((out_stats[0], out_stats[3]), (3, XPBD_BUDGET_STATUS_OK));
-        assert!(out_stats[1] > 0 && out_stats[2] > out_stats[1]);
-
-        let pairs_snap = out_pairs;
-        assert_eq!(
-            xpbd_build_self_collision_pairs_f32(&pos, &radii, &excl, 0.2, 100_000, 8, 2, &mut out_pairs, &mut out_stats).unwrap(),
-            0,
-        );
-        assert_eq!(out_stats[3], XPBD_BUDGET_STATUS_PAIRS_EXCEEDED);
-        assert_eq!(out_pairs, pairs_snap);
-
-        assert_eq!(
-            xpbd_build_self_collision_pairs_f32(&pos, &radii, &excl, 0.2, 5, 8, 1024, &mut out_pairs, &mut out_stats).unwrap(),
-            0,
-        );
-        assert_eq!(out_stats[3], XPBD_BUDGET_STATUS_WORK_EXCEEDED);
-
-        let stats_snap = out_stats;
-        assert_eq!(
-            xpbd_build_self_collision_pairs_f32(&pos, &radii, &excl, -0.1, 1000, 8, 64, &mut out_pairs, &mut out_stats),
-            Err(Scene3dKernelError::InvalidParameter),
-        );
-        assert_eq!(
-            xpbd_build_self_collision_pairs_f32(&[1e30_f32, 0.0, 0.0, 0.0, 0.0, 0.0], &[0.1, 0.1], &[], 1e-6, 1000, 8, 64, &mut out_pairs, &mut out_stats),
-            Err(Scene3dKernelError::InvalidParameter),
-        );
-        assert_eq!(
-            xpbd_build_self_collision_pairs_f32(&pos, &radii, &[0, 99], 0.2, 1000, 8, 64, &mut out_pairs, &mut out_stats),
-            Err(Scene3dKernelError::OutOfBounds),
-        );
-        assert_eq!(out_stats, stats_snap);
-    }
-
-    #[test]
-    fn fused_substep_solves_full_pipeline_and_fails_closed_without_mutation() {
-        let rest = [
-            0.0_f32, 0.2, 0.0, 0.2, 0.2, 0.0, 0.0, 0.0, 0.0, 0.2, 0.0, 0.0,
-            0.01, 0.2, 0.01, 0.21, 0.2, 0.01,
-        ];
-        let (mut pos, mut vel) = (rest, [0.0_f32; 18]);
-        let (inv_m, radii, fixed) = ([0.0_f32, 1.0, 1.0, 1.0, 1.0, 1.0], [0.06_f32; 6], [1u8, 0, 0, 0, 0, 0]);
-        let (pins, pin_frames) = ([4u32], [0.01_f64, 0.2, 0.01, 0.02, 0.21, 0.01]);
-        let (dist_pairs, dist_rest, seam_comp) = ([0u32, 1, 0, 2, 1, 3, 2, 3, 1, 5], [0.2_f32, 0.2, 0.2, 0.2, 0.05], [0.0001_f32]);
-        let caps = [0.1_f64, -0.1, -0.05, 0.1, 0.3, -0.05, 0.12, -0.09, 0.01, 0.12, 0.31, 0.01, 0.07, 0.5, 0.00001];
-        let excl = [0u32, 1, 0, 2, 1, 3, 2, 3, 1, 5];
-        let params = [XPBD_FIXED_DT_F64, 0.995_842_007_782_000_2, 0.0, -9.81, 0.0, 0.0, 0.00001, 0.0, 0.12];
-        let (mut metrics, mut counts) = ([0.0_f32; XPBD_FINALIZE_METRICS_F32_LEN], [0u32; XPBD_SUBSTEP_COUNTS_U32_LEN]);
-
-        let rc = xpbd_step_substep_f32(
-            &mut pos, &mut vel, &rest, &inv_m, &radii, &fixed, &pins, &pin_frames,
-            &dist_pairs, &dist_rest, [4, 0, 1], &seam_comp, &caps, &excl, &params,
-            6, XPBD_SUBSTEP_FLAG_SELF_COLLISION, 500_000, 1024, &mut metrics, &mut counts,
-        ).unwrap();
-        assert_eq!(rc, 6);
-        assert_eq!((&pos[0..3], &vel[0..3]), (&[0.0, 0.2, 0.0][..], &[0.0, 0.0, 0.0][..]));
-        assert!((pos[12] - 0.02).abs() < 1e-6 && (vel[12] - 1.2).abs() < 1e-4);
-        assert!(counts[0] > 0 && counts[1] > 0 && counts[4] == XPBD_BUDGET_STATUS_OK);
-
-        let snap = (pos, vel, metrics, counts);
-        let mut bad_params = params;
-        bad_params[1] = f64::NAN;
-        assert_eq!(
-            xpbd_step_substep_f32(
-                &mut pos, &mut vel, &rest, &inv_m, &radii, &fixed, &pins, &pin_frames,
-                &dist_pairs, &dist_rest, [4, 0, 1], &seam_comp, &caps, &excl, &bad_params,
-                6, XPBD_SUBSTEP_FLAG_SELF_COLLISION, 500_000, 1024, &mut metrics, &mut counts,
-            ),
-            Err(Scene3dKernelError::InvalidParameter),
-        );
-        assert_eq!((pos, vel, metrics, counts), snap);
-    }
-}
+#[path = "xpbd_substep_and_broadphase_tests.rs"]
+mod tests;

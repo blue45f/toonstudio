@@ -108,6 +108,7 @@ function extractFrozenCalls(source: string): Array<[string, string]> {
 }
 
 const MODULE_FILE = "status-i18n/studio-runtime-ops-status-i18n.ts";
+const CORE_FILE = "status-i18n/studio-runtime-ops-status-i18n-core.ts";
 const PREFIX = "studio.frozenStatus6.";
 // 사전 검사와 배치 확정 단계로 옮긴 키도 소비·폴백 검증에 포함한다. 기존 파일 줄 수 기준은 유지한다.
 const EXTRACTED_CONSUMERS = [
@@ -200,7 +201,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "vrm/studio-vrm-surface-paint-tool.ts": 0
 };
 
-const blocks = parseRegisterModule(readSource(MODULE_FILE));
+const blocks = parseRegisterModule(`${readSource(MODULE_FILE)}\n${readSource(CORE_FILE)}`);
 const ALL_KEYS = Object.keys(blocks.ko).sort();
 
 describe("frozen non-tsx status i18n r7frz6", () => {

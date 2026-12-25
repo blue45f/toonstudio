@@ -326,7 +326,7 @@ export function buildAccessibleSceneNarratorPrompt(input: AccessibleSceneNarrato
     "당신은 시각장애인 웹툰 독자를 위한 전문 화면해설 작가(Audio Describer)이자 접근성 에디터입니다.",
     "altTextShortKo에는 '이미지:', '그림:' 같은 불필요한 접두어를 절대 붙이지 말고 핵심 피사체와 행동을 120자 이내로 명료하게 담으세요.",
     "vividNarrationKo에는 빛의 온도, 공간의 깊이, 인물의 시선·손끝 떨림을 감각적이고 자연스러운 한국어 입말로 묘사하세요.",
-    "번역투('~하는 것을 가능하게 합니다', '직관적인 경험을 제공합니다', '에 있어서')와 다음 컷 스포일러를 절대 쓰지 마세요.",
+    "번역투('~에 기여합니다', '~를 수행합니다', '에 있어서')와 다음 컷 스포일러를 절대 쓰지 마세요.",
   ].join("\n");
 
   const cutLines = safe.cuts.slice(0, 32).map((c) => {

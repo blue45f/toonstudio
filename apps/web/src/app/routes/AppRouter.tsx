@@ -1,5 +1,5 @@
 import { legacyStudioEditorHref, readInitialDocumentPathname } from "./studio-entry-redirect";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { matchRoutes, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { appRoutes } from "./groups/app-routes";
@@ -17,7 +17,7 @@ import { isStudioOfflineRuntimePath } from "@/domains/creator/offline/studio-off
 import {
   isStudioWorkspaceLocation,
   isStudioWorkspaceRoutePathname,
-} from "@/domains/creator/project/workspace-route";
+} from "./studio-route-predicates";
 
 const StudioOfflineRuntime = lazy(
   () => import("@/domains/creator/offline/StudioOfflineRuntime").then((module) => ({
@@ -64,7 +64,7 @@ export function AppRouter() {
   const { pathname, search, hash, state } = useLocation();
   const routeTitle = useRouteTitle(pathname, search);
   useRouteSeoPolicy(pathname);
-  const notFound = matchRoutes(appRoutes, pathname)?.at(-1)?.route.id === "not-found"; // 깊은 404 판별용
+  const notFound = useMemo(() => matchRoutes(appRoutes, pathname)?.at(-1)?.route.id === "not-found", [pathname]); // 깊은 404 판별용
 
   const legacyEditorHref = legacyStudioEditorHref(pathname, search, hash);
   if (legacyEditorHref) return <Navigate replace state={state} to={legacyEditorHref} />;

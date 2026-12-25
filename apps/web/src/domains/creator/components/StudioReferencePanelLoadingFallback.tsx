@@ -1,4 +1,4 @@
-import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
+import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n-core";
 
 export function StudioReferencePanelLoadingFallback() {
   return (

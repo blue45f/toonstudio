@@ -1,8 +1,103 @@
 //! 순수 Rust 3D 메시 무결성 검증·복구 및 바닥 접지(Y=0) 정규화 유틸리티.
 
-use alloc::collections::BTreeMap;
 use alloc::vec;
 use alloc::vec::Vec;
+
+#[derive(Clone, Copy)]
+struct EdgeSlot {
+    key: u64,
+    fwd: u32,
+    rev: u32,
+}
+
+struct FlatEdgeMap {
+    slots: Vec<EdgeSlot>,
+    len: usize,
+}
+
+impl FlatEdgeMap {
+    fn with_expected_edges(expected: usize) -> Self {
+        let cap = expected.saturating_mul(2).max(16).next_power_of_two();
+        Self {
+            slots: vec![
+                EdgeSlot {
+                    key: 0,
+                    fwd: 0,
+                    rev: 0,
+                };
+                cap
+            ],
+            len: 0,
+        }
+    }
+
+    #[inline]
+    fn hash_key(mut x: u64) -> usize {
+        x ^= x >> 30;
+        x = x.wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        x ^= x >> 27;
+        x = x.wrapping_mul(0x94d0_49bb_1331_11eb);
+        x ^= x >> 31;
+        x as usize
+    }
+
+    fn grow(&mut self) {
+        let new_cap = (self.slots.len() * 2).max(16);
+        let mask = new_cap - 1;
+        let mut next = vec![
+            EdgeSlot {
+                key: 0,
+                fwd: 0,
+                rev: 0,
+            };
+            new_cap
+        ];
+        for slot in &self.slots {
+            if slot.key == 0 {
+                continue;
+            }
+            let mut idx = Self::hash_key(slot.key) & mask;
+            while next[idx].key != 0 {
+                idx = (idx + 1) & mask;
+            }
+            next[idx] = *slot;
+        }
+        self.slots = next;
+    }
+
+    #[inline]
+    fn record(&mut self, lo: u32, hi: u32, is_forward: bool) {
+        if self.len * 2 >= self.slots.len() {
+            self.grow();
+        }
+        // Valid non-degenerate triangles satisfy lo < hi => hi >= 1 => key != 0.
+        let key = (u64::from(lo) << 32) | u64::from(hi);
+        let mask = self.slots.len() - 1;
+        let mut idx = Self::hash_key(key) & mask;
+        loop {
+            let slot = &mut self.slots[idx];
+            if slot.key == key {
+                if is_forward {
+                    slot.fwd += 1;
+                } else {
+                    slot.rev += 1;
+                }
+                return;
+            }
+            if slot.key == 0 {
+                slot.key = key;
+                if is_forward {
+                    slot.fwd = 1;
+                } else {
+                    slot.rev = 1;
+                }
+                self.len += 1;
+                return;
+            }
+            idx = (idx + 1) & mask;
+        }
+    }
+}
 
 pub type Vec3 = [f32; 3];
 
@@ -235,8 +330,8 @@ pub fn inspect_mesh_integrity(
     let area_threshold_4x = (min_triangle_area_sq.max(0.0)) * 4.0;
 
     let mut used_vertices = vec![false; vertex_count];
-    // key: (min_v, max_v) -> (total_uses, forward_uses, reverse_uses)
-    let mut edge_counts: BTreeMap<(u32, u32), (u32, u32, u32)> = BTreeMap::new();
+    // key: (min_v, max_v) -> (fwd, rev); total = fwd + rev
+    let mut edge_counts = FlatEdgeMap::with_expected_edges(triangle_count.saturating_mul(2));
 
     let mut valid_triangle_count = 0usize;
     let mut degenerate_triangle_count = 0usize;
@@ -277,25 +372,23 @@ pub fn inspect_mesh_integrity(
 
         for (u, v) in [(tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])] {
             let (lo, hi, is_forward) = if u < v { (u, v, true) } else { (v, u, false) };
-            let entry = edge_counts.entry((lo, hi)).or_insert((0, 0, 0));
-            entry.0 += 1;
-            if is_forward {
-                entry.1 += 1;
-            } else {
-                entry.2 += 1;
-            }
+            edge_counts.record(lo, hi, is_forward);
         }
     }
 
     let mut non_manifold_edge_count = 0usize;
     let mut boundary_edge_count = 0usize;
     let mut winding_conflict_edge_count = 0usize;
-    for &(total, fwd, rev) in edge_counts.values() {
+    for slot in &edge_counts.slots {
+        if slot.key == 0 {
+            continue;
+        }
+        let total = slot.fwd + slot.rev;
         if total == 1 {
             boundary_edge_count += 1;
         } else if total > 2 {
             non_manifold_edge_count += 1;
-        } else if total == 2 && (fwd == 2 || rev == 2) {
+        } else if total == 2 && (slot.fwd == 2 || slot.rev == 2) {
             winding_conflict_edge_count += 1;
         }
     }
@@ -453,5 +546,51 @@ pub fn repair_mesh_and_ground(
         indices: final_indices,
         before,
         after,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn flat_edge_map_scales_across_large_grid_and_detects_non_manifold_and_winding() {
+        // 32x32 grid = 2048 triangles -> triggers FlatEdgeMap growth and heavy probing
+        let side = 33usize;
+        let mut positions = Vec::with_capacity(side * side);
+        for z in 0..side {
+            for x in 0..side {
+                positions.push([x as f32, 0.0, z as f32]);
+            }
+        }
+        let mut indices = Vec::with_capacity(32 * 32 * 6);
+        for z in 0..32 {
+            for x in 0..32 {
+                let i0 = (z * side + x) as u32;
+                let i1 = i0 + 1;
+                let i2 = ((z + 1) * side + x) as u32;
+                let i3 = i2 + 1;
+                indices.extend_from_slice(&[i0, i2, i1, i1, i2, i3]);
+            }
+        }
+        let report = inspect_mesh_integrity(&positions, &indices, DEFAULT_MIN_TRIANGLE_AREA_SQ);
+        assert_eq!(report.valid_triangle_count, 2048);
+        assert_eq!(report.non_manifold_edge_count, 0);
+        assert_eq!(report.winding_conflict_edge_count, 0);
+        assert_eq!(report.boundary_edge_count, 32 * 4);
+        assert_eq!(report.loose_vertex_count, 0);
+
+        // Add a third face sharing edge (0, 1) -> non-manifold, and flip one face -> winding conflict
+        let mut bad_indices = indices.clone();
+        bad_indices.extend_from_slice(&[0, 1, 35]); // edge (0,1) already used once, wait: add twice to reach 3
+        bad_indices.extend_from_slice(&[0, 1, 36]);
+        // Flip winding on interior triangle sharing (1, side+1)
+        bad_indices[6] = 1;
+        bad_indices[7] = 2;
+        bad_indices[8] = side as u32 + 1;
+        let bad = inspect_mesh_integrity(&positions, &bad_indices, DEFAULT_MIN_TRIANGLE_AREA_SQ);
+        assert!(bad.non_manifold_edge_count >= 1);
+        assert!(bad.winding_conflict_edge_count >= 1);
+        assert!(!bad.is_watertight_manifold);
     }
 }

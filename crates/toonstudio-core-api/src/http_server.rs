@@ -4,16 +4,14 @@ use crate::http_types::write_pair;
 use bytes::{Bytes, BytesMut};
 use serde_json::json;
 use std::collections::VecDeque;
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Read};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use crate::http_types::{
-    parse_request_target, reason_phrase, HttpMethod, HttpRequest, HttpResponse, ResponseBody,
-};
+use crate::http_types::{parse_request_target, HttpMethod, HttpRequest, HttpResponse};
 use crate::routes::{dispatch_from_peer, strangler_proxy, CoreState};
 use crate::security_middleware::{
     apply_cors_headers, body_limit_for_path, check_edge_origin_auth, check_runtime_role_guard,
@@ -179,6 +177,7 @@ fn spawn_workers(
         let ws = Arc::clone(active_ws);
         if let Ok(handle) = thread::Builder::new()
             .name(format!("core-api-worker-{idx}"))
+            .stack_size(1024 * 1024)
             .spawn(move || worker_loop(p, s, st, ws))
         {
             threads.push(handle);
@@ -383,9 +382,8 @@ fn build_parse_error(
         headers: headers.to_vec(),
         body: Bytes::new(),
     };
-    let request_id = resolve_request_id(&dummy);
     let ctx = RequestContext {
-        request_id,
+        request_id: resolve_request_id(&dummy),
         auth_user: None,
         auth_source: None,
     };
@@ -411,11 +409,7 @@ fn read_bounded_line(
     loop {
         let buf = reader.fill_buf()?;
         if buf.is_empty() {
-            return if raw.is_empty() {
-                Ok(None)
-            } else {
-                Ok(Some(String::from_utf8_lossy(&raw).into_owned()))
-            };
+            return Ok((!raw.is_empty()).then(|| String::from_utf8_lossy(&raw).into_owned()));
         }
         if let Some(pos) = memchr::memchr(b'\n', buf) {
             let take = pos + 1;
@@ -454,6 +448,12 @@ fn read_bounded_line(
 }
 
 fn wait_for_request_bytes(reader: &mut BufReader<TcpStream>, stop: &AtomicBool) -> bool {
+    if stop.load(Ordering::SeqCst) {
+        return false;
+    }
+    if !reader.buffer().is_empty() {
+        return true;
+    }
     let poll = Duration::from_millis(200);
     let _ = reader.get_ref().set_read_timeout(Some(poll));
     let mut waited = Duration::ZERO;
@@ -654,8 +654,23 @@ fn read_body_exact(reader: &mut BufReader<TcpStream>, len: usize) -> Result<Byte
     if len == 0 {
         return Ok(Bytes::new());
     }
-    let mut buf = BytesMut::zeroed(len);
-    reader.read_exact(&mut buf).map_err(|_| ())?;
+    let mut buf = BytesMut::with_capacity(len.min(65_536));
+    let mut remaining = len;
+    while remaining > 0 {
+        let step = remaining.min(65_536);
+        let start = buf.len();
+        buf.resize(start + step, 0);
+        let mut filled = 0;
+        while filled < step {
+            match reader.read(&mut buf[start + filled..start + step]) {
+                Ok(0) => return Err(()),
+                Ok(n) => filled += n,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) => return Err(()),
+            }
+        }
+        remaining -= step;
+    }
     Ok(buf.freeze())
 }
 
@@ -704,88 +719,4 @@ fn read_body_chunked(reader: &mut BufReader<TcpStream>, limit: usize) -> Result<
     }
 }
 
-fn write_http_response(
-    writer: &mut TcpStream,
-    is_head: bool,
-    mut res: HttpResponse,
-    keep_alive: bool,
-) -> std::io::Result<bool> {
-    let mut ibuf = itoa::Buffer::new();
-    let status_str = ibuf.format(res.status);
-    let reason = reason_phrase(res.status);
-    let mut head = String::with_capacity(512);
-    head.push_str("HTTP/1.1 ");
-    head.push_str(status_str);
-    head.push(' ');
-    head.push_str(reason);
-    head.push_str("\r\n");
-
-    for (k, v) in &res.headers {
-        if k.eq_ignore_ascii_case("content-length")
-            || k.eq_ignore_ascii_case("connection")
-            || k.eq_ignore_ascii_case("transfer-encoding")
-        {
-            continue;
-        }
-        head.push_str(k);
-        head.push_str(": ");
-        head.push_str(v);
-        head.push_str("\r\n");
-    }
-    head.push_str(if keep_alive {
-        "Connection: keep-alive\r\n"
-    } else {
-        "Connection: close\r\n"
-    });
-
-    match std::mem::replace(&mut res.body, ResponseBody::Bytes(Bytes::new())) {
-        ResponseBody::Bytes(body) => {
-            if res.status != 204 && res.status != 304 && !(100..200).contains(&res.status) {
-                let mut lbuf = itoa::Buffer::new();
-                head.push_str("Content-Length: ");
-                head.push_str(lbuf.format(body.len()));
-                head.push_str("\r\n");
-            }
-            head.push_str("\r\n");
-            let payload = if is_head || res.status == 204 {
-                &[][..]
-            } else {
-                &body
-            };
-            write_pair(writer, head.as_bytes(), payload)?;
-            writer.flush()?;
-        }
-        ResponseBody::SseFrames(frames) => {
-            head.push_str("Transfer-Encoding: chunked\r\n\r\n");
-            writer.write_all(head.as_bytes())?;
-            writer.flush()?;
-            if !is_head {
-                for frame in frames {
-                    write_chunk(writer, frame.as_bytes())?;
-                }
-                writer.write_all(b"0\r\n\r\n")?;
-                writer.flush()?;
-            }
-        }
-        ResponseBody::SseChannel(rx, _guard) => {
-            head.push_str("Transfer-Encoding: chunked\r\n\r\n");
-            writer.write_all(head.as_bytes())?;
-            writer.flush()?;
-            if !is_head {
-                crate::http_types::stream_sse_channel(writer, rx)?;
-            }
-        }
-    }
-    Ok(keep_alive)
-}
-
-fn write_chunk(writer: &mut TcpStream, data: &[u8]) -> std::io::Result<()> {
-    if data.is_empty() {
-        return Ok(());
-    }
-    let header = format!("{:x}\r\n", data.len());
-    writer.write_all(header.as_bytes())?;
-    writer.write_all(data)?;
-    writer.write_all(b"\r\n")?;
-    writer.flush()
-}
+use crate::http_server_write::write_http_response;

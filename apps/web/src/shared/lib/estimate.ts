@@ -1,1 +1,1 @@
-export * from "@toonstudio/contracts/estimate";
+export { statsAreEstimated } from "@toonstudio/contracts/estimate";

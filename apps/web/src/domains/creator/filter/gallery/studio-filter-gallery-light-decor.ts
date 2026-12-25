@@ -208,7 +208,7 @@ const sparkle: StudioFilterGalleryEffectDef = {
   category: "light",
   label: "반짝임",
   description: "가장 밝은 지점들에서 별 모양 빛살이 뻗어 나오는 반짝임을 더해요.",
-  references: ["GIMP · 반짝임(Sparkle)", "드로잉 앱 공통 · 반짝이 효과"],
+  references: ["GIMP · 반짝임(Glint)", "드로잉 앱 공통 · 반짝이 효과"],
   params: [SPARKLE_THRESHOLD.spec, SPARKLE_LENGTH.spec, SPARKLE_POINTS.spec, SPARKLE_ANGLE.spec, SPARKLE_INTENSITY.spec],
   cost: 0.9,
   apply(image, params, context) {

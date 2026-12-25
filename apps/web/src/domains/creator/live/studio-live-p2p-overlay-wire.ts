@@ -16,6 +16,8 @@ export const STUDIO_LIVE_P2P_CAPS_WIRE = "studio-live-p2p-caps";
 const STUDIO_LIVE_P2P_MAX_ADVERTISED_LANES = 8;
 const STUDIO_LIVE_P2P_MAX_ADVERTISED_PEER_CAPABILITIES = 32;
 const STUDIO_LIVE_P2P_MAX_LANE_NAME_LENGTH = 64;
+const P2P_WIRE_TEXT_ENCODER = new TextEncoder();
+const P2P_WIRE_TEXT_DECODER = new TextDecoder();
 
 export function firstNonNullCrdtSyncResponse(
   primary: Promise<StudioCrdtSyncResponse | null>,
@@ -82,7 +84,7 @@ export function encodeStudioLiveP2pInkFrame(wire: StudioLiveInkWireMessage): Arr
       message.kind === "ink:chunk" || message.kind === "ink:prediction"
         ? message.payload
         : null;
-    const headerBytes = new TextEncoder().encode(
+    const headerBytes = P2P_WIRE_TEXT_ENCODER.encode(
       JSON.stringify({
         ...wire,
         message: payload ? { ...message, payload: undefined } : message,
@@ -106,7 +108,7 @@ export function decodeStudioLiveP2pInkFrame(data: ArrayBuffer): Record<string, u
   let header: unknown;
   try {
     header = JSON.parse(
-      new TextDecoder().decode(new Uint8Array(data, 4, headerLength)),
+      P2P_WIRE_TEXT_DECODER.decode(new Uint8Array(data, 4, headerLength)),
     ) as unknown;
   } catch {
     return null;

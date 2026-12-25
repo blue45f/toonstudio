@@ -14,7 +14,7 @@ use crate::lift3d_mask_and_grid::{
 use crate::lt_six_pass_compositor::assemble_six_pass_lt_layers;
 use crate::pathtrace_sah_bvh::build_pathtrace_sah_bvh;
 use crate::wasm_ffi::{
-    check_regions, cmul, cmul_const, cmul_u32, opt_rw, reg_r, reg_w, ro, run_ffi, rw,
+    check_regions, cmul, cmul_const, cmul_u32, opt_rw, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
 };
 use crate::{map_kernel_error, FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER};
 
@@ -39,7 +39,11 @@ pub unsafe extern "C" fn wasm_scene3d_build_pathtrace_sah_bvh(
         let idx_len = index_count as usize;
         let tri_u32 = index_count / 3;
         let tri_count = tri_u32 as usize;
-        let max_nodes = if tri_count == 0 { 1 } else { cmul_u32(tri_u32, 2)? };
+        let max_nodes = if tri_count == 0 {
+            1
+        } else {
+            cmul_u32(tri_u32, 2)?
+        };
         let nb_len = cmul_const(max_nodes, 6)?;
         let nm_len = cmul_const(max_nodes, 2)?;
         check_regions(&[
@@ -61,8 +65,8 @@ pub unsafe extern "C" fn wasm_scene3d_build_pathtrace_sah_bvh(
                 rw(out_summary_u32_ptr, 2),
             )
         };
-        let (node_count, max_depth) = build_pathtrace_sah_bvh(positions, indices, nb, nm, ti)
-            .map_err(map_kernel_error)?;
+        let (node_count, max_depth) =
+            build_pathtrace_sah_bvh(positions, indices, nb, nm, ti).map_err(map_kernel_error)?;
         summary[0] = node_count as u32;
         summary[1] = max_depth;
         Ok(count_to_i32(node_count))
@@ -105,10 +109,16 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_resample_box_grid(
             )
         };
         resample_lift3d_box_grid(
-            src, src_w as usize, src_h as usize, dst_w as usize, dst_h as usize, oc, oa, ol,
+            src,
+            src_w as usize,
+            src_h as usize,
+            dst_w as usize,
+            dst_h as usize,
+            oc,
+            oa,
+            ol,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -154,8 +164,7 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_refine_mask_and_quads(
             )
         };
         refine_lift3d_mask_and_quads(cells_in, w, h, flags, out_cells, out_bounds, out_quads)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+            .ffi_count()
     })
 }
 
@@ -202,10 +211,19 @@ pub unsafe extern "C" fn wasm_scene3d_assemble_six_pass_lt_layers(
             )
         };
         assemble_six_pass_lt_layers(
-            flat, shadow, depth, near, far, fog_near, fog_far, tint_rgb_u32, out_c, out_s, out_d,
+            flat,
+            shadow,
+            depth,
+            near,
+            far,
+            fog_near,
+            fog_far,
+            tint_rgb_u32,
+            out_c,
+            out_s,
+            out_d,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -237,7 +255,7 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_count_card_depth_gaps(
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료(`card_count == 0`이면 `total_len == 0`으로 빈 슬라이스).
         let (cards, summary) = unsafe { (ro(cards_u8_ptr, total_len), rw(out_summary_u32_ptr, 3)) };
         let out = count_lift3d_card_depth_gaps(cards, c, w, h).map_err(map_kernel_error)?;
-        summary.copy_from_slice(&out);
+        crate::scalar_clamp_sort::copy_slice_prefix(summary, &out);
         Ok(count_to_i32(out[1] as usize))
     })
 }
@@ -275,9 +293,7 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_normalize_positions_f64(
                 rw(out_bounds_f64_ptr, 6),
             )
         };
-        normalize_lift3d_positions_f64(in_pos, target_height, out_pos, out_bounds)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+        normalize_lift3d_positions_f64(in_pos, target_height, out_pos, out_bounds).ffi_count()
     })
 }
 
@@ -291,7 +307,13 @@ mod tests {
         let mut summary = [99u32; 3];
         // card_count == 0 + null cards_u8_ptr 허용
         let rc0 = unsafe {
-            wasm_scene3d_lift3d_count_card_depth_gaps(core::ptr::null(), 0, 4, 3, summary.as_mut_ptr())
+            wasm_scene3d_lift3d_count_card_depth_gaps(
+                core::ptr::null(),
+                0,
+                4,
+                3,
+                summary.as_mut_ptr(),
+            )
         };
         assert_eq!(rc0, 0);
         assert_eq!(summary, [0, 0, 0]);
@@ -306,23 +328,63 @@ mod tests {
         // 오류 경로 (0-mutation 검증)
         let saved = summary;
         assert_eq!(
-            unsafe { wasm_scene3d_lift3d_count_card_depth_gaps(cards.as_ptr(), 3, 0, 1, summary.as_mut_ptr()) },
+            unsafe {
+                wasm_scene3d_lift3d_count_card_depth_gaps(
+                    cards.as_ptr(),
+                    3,
+                    0,
+                    1,
+                    summary.as_mut_ptr(),
+                )
+            },
             FFI_ERR_INVALID_DIMENSIONS
         );
         assert_eq!(
-            unsafe { wasm_scene3d_lift3d_count_card_depth_gaps(cards.as_ptr(), (i32::MAX as u32) + 1, 1, 1, summary.as_mut_ptr()) },
+            unsafe {
+                wasm_scene3d_lift3d_count_card_depth_gaps(
+                    cards.as_ptr(),
+                    (i32::MAX as u32) + 1,
+                    1,
+                    1,
+                    summary.as_mut_ptr(),
+                )
+            },
             FFI_ERR_INVALID_DIMENSIONS
         );
         assert_eq!(
-            unsafe { wasm_scene3d_lift3d_count_card_depth_gaps(core::ptr::null(), 1, 2, 1, summary.as_mut_ptr()) },
+            unsafe {
+                wasm_scene3d_lift3d_count_card_depth_gaps(
+                    core::ptr::null(),
+                    1,
+                    2,
+                    1,
+                    summary.as_mut_ptr(),
+                )
+            },
             FFI_ERR_NULL_OR_ALIAS
         );
         assert_eq!(
-            unsafe { wasm_scene3d_lift3d_count_card_depth_gaps(cards.as_ptr(), 3, 2, 1, core::ptr::null_mut()) },
+            unsafe {
+                wasm_scene3d_lift3d_count_card_depth_gaps(
+                    cards.as_ptr(),
+                    3,
+                    2,
+                    1,
+                    core::ptr::null_mut(),
+                )
+            },
             FFI_ERR_NULL_OR_ALIAS
         );
         assert_eq!(
-            unsafe { wasm_scene3d_lift3d_count_card_depth_gaps(summary.as_ptr().cast::<u8>(), 1, 2, 1, summary.as_mut_ptr()) },
+            unsafe {
+                wasm_scene3d_lift3d_count_card_depth_gaps(
+                    summary.as_ptr().cast::<u8>(),
+                    1,
+                    2,
+                    1,
+                    summary.as_mut_ptr(),
+                )
+            },
             FFI_ERR_NULL_OR_ALIAS
         );
         assert_eq!(summary, saved);
@@ -334,7 +396,13 @@ mod tests {
         let mut out = [7.0f64; 6];
         let mut bnd = [7.0f64; 6];
         let rc = unsafe {
-            wasm_scene3d_lift3d_normalize_positions_f64(inp.as_ptr(), 2, 2.0, out.as_mut_ptr(), bnd.as_mut_ptr())
+            wasm_scene3d_lift3d_normalize_positions_f64(
+                inp.as_ptr(),
+                2,
+                2.0,
+                out.as_mut_ptr(),
+                bnd.as_mut_ptr(),
+            )
         };
         assert_eq!(rc, 2);
         assert_eq!(out, [-1.0, 0.0, -0.5, 1.0, 2.0, 0.5]);
@@ -346,20 +414,52 @@ mod tests {
         out = sentinel_out;
         bnd = sentinel_bnd;
         assert_eq!(
-            unsafe { wasm_scene3d_lift3d_normalize_positions_f64(alias_buf.as_ptr(), 2, 2.0, alias_buf.as_mut_ptr(), bnd.as_mut_ptr()) },
+            unsafe {
+                wasm_scene3d_lift3d_normalize_positions_f64(
+                    alias_buf.as_ptr(),
+                    2,
+                    2.0,
+                    alias_buf.as_mut_ptr(),
+                    bnd.as_mut_ptr(),
+                )
+            },
             FFI_ERR_NULL_OR_ALIAS
         );
         assert_eq!(
-            unsafe { wasm_scene3d_lift3d_normalize_positions_f64(inp.as_ptr(), 0, 2.0, out.as_mut_ptr(), bnd.as_mut_ptr()) },
+            unsafe {
+                wasm_scene3d_lift3d_normalize_positions_f64(
+                    inp.as_ptr(),
+                    0,
+                    2.0,
+                    out.as_mut_ptr(),
+                    bnd.as_mut_ptr(),
+                )
+            },
             FFI_ERR_INVALID_DIMENSIONS
         );
         assert_eq!(
-            unsafe { wasm_scene3d_lift3d_normalize_positions_f64(inp.as_ptr(), 2, -1.0, out.as_mut_ptr(), bnd.as_mut_ptr()) },
+            unsafe {
+                wasm_scene3d_lift3d_normalize_positions_f64(
+                    inp.as_ptr(),
+                    2,
+                    -1.0,
+                    out.as_mut_ptr(),
+                    bnd.as_mut_ptr(),
+                )
+            },
             FFI_ERR_INVALID_PARAMETER
         );
         let nan_in = [10.0f64, f64::NAN, 0.0, 14.0, 8.0, 2.0];
         assert_eq!(
-            unsafe { wasm_scene3d_lift3d_normalize_positions_f64(nan_in.as_ptr(), 2, 2.0, out.as_mut_ptr(), bnd.as_mut_ptr()) },
+            unsafe {
+                wasm_scene3d_lift3d_normalize_positions_f64(
+                    nan_in.as_ptr(),
+                    2,
+                    2.0,
+                    out.as_mut_ptr(),
+                    bnd.as_mut_ptr(),
+                )
+            },
             FFI_ERR_INVALID_PARAMETER
         );
         assert_eq!(out, sentinel_out);

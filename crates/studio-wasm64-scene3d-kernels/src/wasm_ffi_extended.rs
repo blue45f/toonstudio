@@ -34,10 +34,10 @@ use crate::skp_topology_and_hybrid_sculpt::{
     merge_skp_indexed_primitives, HybridSculptBrushKind, HybridSculptParams,
     HYBRID_SCULPT_FLAG_HAS_DIRECTION, SCULPT_CSR_FLAG_DEDUP_SORTED,
 };
-use crate::wasm_ffi::{check_regions, cmul_const, cmul_u32, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw};
-use crate::{
-    map_kernel_error, FFI_ERR_INVALID_PARAMETER, SCENE3D_KERNELS_EXT_CAPABILITIES,
+use crate::wasm_ffi::{
+    check_regions, cmul_const, cmul_u32, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
 };
+use crate::{map_kernel_error, FFI_ERR_INVALID_PARAMETER, SCENE3D_KERNELS_EXT_CAPABILITIES};
 
 /// 확장 3D 커널 기능 비트마스크(`0x1F`)를 반환한다.
 #[no_mangle]
@@ -96,8 +96,7 @@ pub unsafe extern "C" fn wasm_scene3d_extract_lt_depth_edge_channels(
             out_cr,
             out_occ,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -147,8 +146,7 @@ pub unsafe extern "C" fn wasm_scene3d_extract_lt_normal_edges(
             f64::from(crease_angle_degrees),
             out_edges,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -168,9 +166,7 @@ pub unsafe extern "C" fn wasm_scene3d_build_lt_outline_proximity(
         check_regions(&[reg_r(evidence_ptr, px), reg_w(out_proximity_ptr, px)])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (evidence, out_prox) = unsafe { (ro(evidence_ptr, px), rw(out_proximity_ptr, px)) };
-        build_lt_outline_proximity(evidence, width as usize, height as usize, out_prox)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+        build_lt_outline_proximity(evidence, width as usize, height as usize, out_prox).ffi_count()
     })
 }
 
@@ -215,8 +211,7 @@ pub unsafe extern "C" fn wasm_scene3d_stroke_lt_line_response(
             midpoints,
             out_stroked,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -239,10 +234,7 @@ pub unsafe extern "C" fn wasm_scene3d_normalize_webgpu_rgba_readback(
         let px = cmul_u32(width, height)?;
         let out_bytes = cmul_const(px, 4)?;
         let src_len = src_byte_len as usize;
-        check_regions(&[
-            reg_r(src_rgba_ptr, src_len),
-            reg_w(out_rgba_ptr, out_bytes),
-        ])?;
+        check_regions(&[reg_r(src_rgba_ptr, src_len), reg_w(out_rgba_ptr, out_bytes)])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (src, dst) = unsafe { (ro(src_rgba_ptr, src_len), rw(out_rgba_ptr, out_bytes)) };
         let flip_y = (flags & READBACK_FLAG_FLIP_Y) != 0;
@@ -256,8 +248,7 @@ pub unsafe extern "C" fn wasm_scene3d_normalize_webgpu_rgba_readback(
             zero_rgb,
             dst,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -294,12 +285,8 @@ pub unsafe extern "C" fn wasm_scene3d_analyze_skp_mesh_topology(
                 rw(out_bounds_ptr, 6),
             )
         };
-        let s = analyze_skp_mesh_topology(
-            positions,
-            indices,
-            orientation_triangle_budget as usize,
-        )
-        .map_err(map_kernel_error)?;
+        let s = analyze_skp_mesh_topology(positions, indices, orientation_triangle_budget as usize)
+            .map_err(map_kernel_error)?;
         out_counts[0] = s.vertex_count;
         out_counts[1] = s.triangle_count;
         out_counts[2] = s.degenerate_triangles;
@@ -376,10 +363,9 @@ pub unsafe extern "C" fn wasm_scene3d_merge_skp_indexed_primitives(
                 rw(out_meta_ptr, meta_len),
             )
         };
-        let (verts, idxs) = merge_skp_indexed_primitives(
-            pvc, pic, ip, inrm, iuv, ii, op, onrm, ouv, oi,
-        )
-        .map_err(map_kernel_error)?;
+        let (verts, idxs) =
+            merge_skp_indexed_primitives(pvc, pic, ip, inrm, iuv, ii, op, onrm, ouv, oi)
+                .map_err(map_kernel_error)?;
         if meta.len() == 2 {
             meta[0] = verts as u32;
             meta[1] = idxs as u32;
@@ -421,9 +407,7 @@ pub unsafe extern "C" fn wasm_scene3d_build_sculpt_csr_adjacency(
             )
         };
         let dedup_sorted = (flags & SCULPT_CSR_FLAG_DEDUP_SORTED) != 0;
-        build_sculpt_csr_adjacency(indices, v_cnt, dedup_sorted, out_off, out_nbr)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+        build_sculpt_csr_adjacency(indices, v_cnt, dedup_sorted, out_off, out_nbr).ffi_count()
     })
 }
 
@@ -449,15 +433,26 @@ pub unsafe extern "C" fn wasm_scene3d_hybrid_sculpt_deform_f32(
     params_ptr: *const f32,
 ) -> i32 {
     run_ffi(|| {
-        let brush =
-            HybridSculptBrushKind::from_u32(brush_kind).ok_or(FFI_ERR_INVALID_PARAMETER)?;
+        let brush = HybridSculptBrushKind::from_u32(brush_kind).ok_or(FFI_ERR_INVALID_PARAMETER)?;
         let v_cnt = vertex_count as usize;
         let pos_len = cmul_u32(vertex_count, 3)?;
-        let idx_len = if indices_ptr.is_null() { 0 } else { index_count as usize };
+        let idx_len = if indices_ptr.is_null() {
+            0
+        } else {
+            index_count as usize
+        };
         let nrm_len = if normals_ptr.is_null() { 0 } else { pos_len };
         let msk_len = if mask_ptr.is_null() { 0 } else { v_cnt };
-        let off_len = if csr_offsets_ptr.is_null() { 0 } else { v_cnt.saturating_add(1) };
-        let nbr_len = if csr_neighbors_ptr.is_null() { 0 } else { csr_neighbor_count as usize };
+        let off_len = if csr_offsets_ptr.is_null() {
+            0
+        } else {
+            v_cnt.saturating_add(1)
+        };
+        let nbr_len = if csr_neighbors_ptr.is_null() {
+            0
+        } else {
+            csr_neighbor_count as usize
+        };
         check_regions(&[
             reg_w(positions_ptr, pos_len),
             reg_r(indices_ptr, idx_len),
@@ -492,9 +487,7 @@ pub unsafe extern "C" fn wasm_scene3d_hybrid_sculpt_deform_f32(
             radius: p[6],
             strength: p[7],
         };
-        hybrid_sculpt_deform_f32(pos, idx, nrm, msk, off, nbr, &cfg)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+        hybrid_sculpt_deform_f32(pos, idx, nrm, msk, off, nbr, &cfg).ffi_count()
     })
 }
 
@@ -514,9 +507,7 @@ pub unsafe extern "C" fn wasm_scene3d_solve_batch_two_bone_ik_f32(
         check_regions(&[reg_r(limbs_in_ptr, in_len), reg_w(limbs_out_ptr, out_len)])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (inp, out) = unsafe { (ro(limbs_in_ptr, in_len), rw(limbs_out_ptr, out_len)) };
-        solve_batch_two_bone_ik_f32(inp, out)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+        solve_batch_two_bone_ik_f32(inp, out).ffi_count()
     })
 }
 
@@ -569,9 +560,7 @@ pub unsafe extern "C" fn wasm_scene3d_distribute_quat_twist_and_gaze_f32(
                 opt_rw(out_gaze_ptr, g_out_len),
             )
         };
-        distribute_quat_twist_and_gaze_f32(t_in, t_out, g_in, g_out)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+        distribute_quat_twist_and_gaze_f32(t_in, t_out, g_in, g_out).ffi_count()
     })
 }
 
@@ -600,7 +589,11 @@ pub unsafe extern "C" fn studio_scene3d_lt_fused_line_responses(
         let px = cmul_u32(width, height)?;
         let rgba_len = cmul_const(px, 4)?;
         let depth_len = if depth_ptr.is_null() { 0 } else { px };
-        let normal_len = if normal_rgba_ptr.is_null() { 0 } else { rgba_len };
+        let normal_len = if normal_rgba_ptr.is_null() {
+            0
+        } else {
+            rgba_len
+        };
         let ow_len = if outline_widths_ptr.is_null() { 0 } else { px };
         let tex_len = if out_texture_ptr.is_null() { 0 } else { px };
         check_regions(&[
@@ -645,8 +638,7 @@ pub unsafe extern "C" fn studio_scene3d_lt_fused_line_responses(
             out_main,
             out_tex,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -676,21 +668,28 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_build_depth_and_symmetry(
         if !run_depth && !run_find && !run_apply {
             return Err(FFI_ERR_INVALID_PARAMETER);
         }
-        let profile = Lift3dDepthProfile::from_u32(profile_code).ok_or(FFI_ERR_INVALID_PARAMETER)?;
+        let profile =
+            Lift3dDepthProfile::from_u32(profile_code).ok_or(FFI_ERR_INVALID_PARAMETER)?;
         let px = cmul_u32(width, height)?;
         let lum_len = if luminance_ptr.is_null() { 0 } else { px };
         let in_h_len = if in_heights_ptr.is_null() { 0 } else { px };
         let out_h_len = if run_depth || run_apply { px } else { 0 };
         check_regions(&[
-            reg_r(cells_ptr, px), reg_r(luminance_ptr, lum_len), reg_r(in_heights_ptr, in_h_len),
-            reg_r(params_f64_ptr, LIFT3D_PARAMS_LEN), reg_w(out_heights_ptr, out_h_len),
+            reg_r(cells_ptr, px),
+            reg_r(luminance_ptr, lum_len),
+            reg_r(in_heights_ptr, in_h_len),
+            reg_r(params_f64_ptr, LIFT3D_PARAMS_LEN),
+            reg_w(out_heights_ptr, out_h_len),
             reg_w(out_summary_ptr, LIFT3D_SUMMARY_LEN),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (cells, lum, in_h, params, mut out_h, out_sum) = unsafe {
             (
-                ro(cells_ptr, px), opt_ro(luminance_ptr, lum_len), opt_ro(in_heights_ptr, in_h_len),
-                ro(params_f64_ptr, LIFT3D_PARAMS_LEN), opt_rw(out_heights_ptr, out_h_len),
+                ro(cells_ptr, px),
+                opt_ro(luminance_ptr, lum_len),
+                opt_ro(in_heights_ptr, in_h_len),
+                ro(params_f64_ptr, LIFT3D_PARAMS_LEN),
+                opt_rw(out_heights_ptr, out_h_len),
                 rw(out_summary_ptr, LIFT3D_SUMMARY_LEN),
             )
         };
@@ -698,27 +697,50 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_build_depth_and_symmetry(
         let (w, h) = (width as usize, height as usize);
         if run_depth {
             let cfg = Lift3dDepthConfig {
-                profile, relief_gamma: params[0], invert_relief: (flags & LIFT3D_FLAG_INVERT_RELIEF) != 0,
-                edge_taper: params[1], smoothing, pin_rim: (flags & LIFT3D_FLAG_PIN_RIM) != 0,
+                profile,
+                relief_gamma: params[0],
+                invert_relief: (flags & LIFT3D_FLAG_INVERT_RELIEF) != 0,
+                edge_taper: params[1],
+                smoothing,
+                pin_rim: (flags & LIFT3D_FLAG_PIN_RIM) != 0,
             };
             let dst = out_h.as_deref_mut().ok_or(FFI_ERR_INVALID_PARAMETER)?;
-            out_sum[0] = build_lift3d_depth_field_f64(cells, lum, w, h, &cfg, dst).map_err(map_kernel_error)?;
+            out_sum[0] = build_lift3d_depth_field_f64(cells, lum, w, h, &cfg, dst)
+                .map_err(map_kernel_error)?;
         }
-        let thresh = if params[4] > 0.0 && params[4].is_finite() { params[4] } else { LIFT3D_DEFAULT_CONFIDENT_SCORE };
+        let thresh = if params[4] > 0.0 && params[4].is_finite() {
+            params[4]
+        } else {
+            LIFT3D_DEFAULT_CONFIDENT_SCORE
+        };
         let src = if run_depth { None } else { in_h };
         if run_find {
-            let dst = if run_apply { out_h.as_deref_mut() } else { None };
+            let dst = if run_apply {
+                out_h.as_deref_mut()
+            } else {
+                None
+            };
             let sym = find_lift3d_symmetry_axis_and_apply_f64(
-                cells, w, h, src, dst, params[2], thresh, (flags & LIFT3D_FLAG_REQUIRE_CONFIDENT) != 0,
-            ).map_err(map_kernel_error)?;
-            out_sum[1] = sym.axis_x; out_sum[2] = sym.score;
+                cells,
+                w,
+                h,
+                src,
+                dst,
+                params[2],
+                thresh,
+                (flags & LIFT3D_FLAG_REQUIRE_CONFIDENT) != 0,
+            )
+            .map_err(map_kernel_error)?;
+            out_sum[1] = sym.axis_x;
+            out_sum[2] = sym.score;
             out_sum[3] = f64::from(u8::from(sym.confident));
             out_sum[4] = f64::from(u8::from(sym.found));
             out_sum[5] = f64::from(u8::from(sym.applied));
         } else if run_apply {
             let dst = out_h.ok_or(FFI_ERR_INVALID_PARAMETER)?;
-            let applied = apply_lift3d_symmetry_heights_f64(cells, w, h, src, dst, params[3], params[2])
-                .map_err(map_kernel_error)?;
+            let applied =
+                apply_lift3d_symmetry_heights_f64(cells, w, h, src, dst, params[3], params[2])
+                    .map_err(map_kernel_error)?;
             out_sum[1] = params[3];
             out_sum[5] = f64::from(u8::from(applied));
         }

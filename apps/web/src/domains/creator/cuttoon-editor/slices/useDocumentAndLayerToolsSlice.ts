@@ -11,9 +11,9 @@ import { selectionShapeForIds } from "../../workspace/group-selection";
 import { uid } from "../../workspace/studio-id";
 import { resolveStudioToolbarGroup } from "../../studio-menu-session-model";
 import { loadStudioCaptureReadinessRuntime } from "../../studio-page-lazy-ui";
+import { loadStudioPageSavePipelineRuntime } from "../studio-page-save-pipeline-loader";
 import { pageDisplayName } from "../../studio-page-meta";
 import { countStudioPublicationDrafts, exportWithStudioDraftChoice, assertStudioDraftExportScope, withStudioDraftProjectionChoice, type StudioDraftExportScope } from "../../export/studio-draft-export";
-import { runStudioPageSavePipeline } from "../../studio-page-save-pipeline";
 import {
   type SelectionFrame, type SelectionToolKind, beginPolyLassoSession, beginSelectionDrag,
   canvasPointToNormalized, commitSelectionDrag, emptyPixelSelection, isSelectionUsable, planSelectionAdjust,
@@ -300,6 +300,14 @@ export function useDocumentAndLayerToolsSlice({
     } catch (error) { setError(error instanceof Error ? error.message : String(error)); return; }
     const readersSee = status === "published" ? "publish"
       : sharedDocument?.document.status === "published" || loadedWork?.status === "published" ? "live" : null;
+    let runStudioPageSavePipeline: Awaited<ReturnType<typeof loadStudioPageSavePipelineRuntime>>["runStudioPageSavePipeline"];
+    try {
+      const mod = await loadStudioPageSavePipelineRuntime();
+      if (!editorMountedRef.current || currentStudioDocumentScopeRef.current.authScopeKey !== studioAuthUserId
+        || currentStudioDocumentScopeRef.current.workId !== workId) return;
+      assertStudioDraftExportScope();
+      runStudioPageSavePipeline = mod.runStudioPageSavePipeline;
+    } catch (error) { setError(error instanceof Error ? error.message : String(error)); return; }
     const run = (draftScope?: StudioDraftExportScope) => runStudioPageSavePipeline(status, {
       draftScope,
       ...(readersSee ? { askAboutDrafts: async (saved: readonly PageState[], save: (scope: StudioDraftExportScope) => Promise<void>) => {

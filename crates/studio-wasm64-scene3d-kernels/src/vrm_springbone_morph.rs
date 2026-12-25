@@ -7,8 +7,8 @@
 
 use crate::scalar_clamp_sort::clamp_f64;
 use crate::simd_math::{
-    add_scaled_f32_simd, quat_from_unit_vectors_f64, quat_mul_f64, quat_rotate_f64,
-    vec3_len_4_f32, vec3_len_f64, vec3_normalize_f64,
+    add_scaled_f32_simd, quat_from_unit_vectors_f64, quat_mul_f64, quat_rotate_f64, vec3_len_4_f32,
+    vec3_len_f64, vec3_normalize_f64,
 };
 use crate::{floor_f64, Scene3dKernelError};
 
@@ -81,7 +81,12 @@ fn spring_value_noise(seed: i32, t: f64) -> f64 {
 }
 
 #[inline]
-fn wind_at(config: &SpringBoneSettleConfig, step_index: u32, chain_idx: usize, joint_idx: usize) -> [f64; 3] {
+fn wind_at(
+    config: &SpringBoneSettleConfig,
+    step_index: u32,
+    chain_idx: usize,
+    joint_idx: usize,
+) -> [f64; 3] {
     if !config.wind_strength.is_finite() || config.wind_strength <= 0.0 {
         return [0.0; 3];
     }
@@ -98,7 +103,8 @@ fn wind_at(config: &SpringBoneSettleConfig, step_index: u32, chain_idx: usize, j
         + f64::from(step_index) * config.wind_phase_step
         + (chain_idx as f64) * 0.61
         + (joint_idx as f64) * 0.37;
-    let s = config.wind_strength * (1.0 + turb * (spring_value_noise(config.wind_seed, t) * 2.0 - 1.0));
+    let s =
+        config.wind_strength * (1.0 + turb * (spring_value_noise(config.wind_seed, t) * 2.0 - 1.0));
     [dir[0] * s, dir[1] * s, dir[2] * s]
 }
 
@@ -281,7 +287,10 @@ pub fn settle_vrm_springbone_chains_f32(
     for ci in 0..chain_count {
         let j_off = chain_meta[ci * 2] as usize;
         let j_cnt = chain_meta[ci * 2 + 1] as usize;
-        if j_off.checked_add(j_cnt).is_none_or(|end| end > total_joints) {
+        if j_off
+            .checked_add(j_cnt)
+            .is_none_or(|end| end > total_joints)
+        {
             return Err(Scene3dKernelError::OutOfBounds);
         }
     }
@@ -345,7 +354,8 @@ pub fn settle_vrm_springbone_chains_f32(
                 );
                 let hit_radius = f64::from(joint_params[p_off + 10]).max(0.0);
 
-                let rest_world = vec3_normalize_f64(quat_rotate_f64(accum, rest_dir), [0.0, -1.0, 0.0]);
+                let rest_world =
+                    vec3_normalize_f64(quat_rotate_f64(accum, rest_dir), [0.0, -1.0, 0.0]);
                 let cur = [
                     f64::from(joint_state[s_off]),
                     f64::from(joint_state[s_off + 1]),
@@ -461,7 +471,7 @@ pub fn accumulate_sparse_morph_targets_simd(
         return Err(Scene3dKernelError::InvalidParameter);
     }
 
-    out_positions.copy_from_slice(base_positions);
+    crate::scalar_clamp_sort::copy_slice_prefix(out_positions, base_positions);
     let mut active_targets = 0usize;
 
     for (t, &w) in weights.iter().enumerate() {

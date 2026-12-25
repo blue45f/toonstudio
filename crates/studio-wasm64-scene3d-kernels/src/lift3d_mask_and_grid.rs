@@ -7,6 +7,7 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use crate::scalar_clamp_sort::copy_slice_prefix;
 use crate::Scene3dKernelError;
 
 pub const LIFT3D_MASK_FLAG_FLOOD_BACKGROUND: u32 = 1 << 0;
@@ -16,8 +17,11 @@ pub const LIFT3D_MASK_FLAG_BUILD_QUADS: u32 = 1 << 3;
 
 #[inline]
 fn check_grid_dims(w: usize, h: usize) -> Result<usize, Scene3dKernelError> {
-    if w == 0 || h == 0 { return Err(Scene3dKernelError::InvalidDimensions); }
-    w.checked_mul(h).ok_or(Scene3dKernelError::InvalidDimensions)
+    if w == 0 || h == 0 {
+        return Err(Scene3dKernelError::InvalidDimensions);
+    }
+    w.checked_mul(h)
+        .ok_or(Scene3dKernelError::InvalidDimensions)
 }
 
 /// 원본 RGBA를 알파 가중 박스 필터로 작업 격자에 내려받는다.
@@ -34,9 +38,17 @@ pub fn resample_lift3d_box_grid(
 ) -> Result<usize, Scene3dKernelError> {
     let src_px = check_grid_dims(src_w, src_h)?;
     let dst_px = check_grid_dims(dst_w, dst_h)?;
-    let src_bytes = src_px.checked_mul(4).ok_or(Scene3dKernelError::InvalidDimensions)?;
-    let color_len = dst_px.checked_mul(3).ok_or(Scene3dKernelError::InvalidDimensions)?;
-    if src_rgba.len() != src_bytes || out_color.len() != color_len || out_alpha.len() != dst_px || out_luminance.len() != dst_px {
+    let src_bytes = src_px
+        .checked_mul(4)
+        .ok_or(Scene3dKernelError::InvalidDimensions)?;
+    let color_len = dst_px
+        .checked_mul(3)
+        .ok_or(Scene3dKernelError::InvalidDimensions)?;
+    if src_rgba.len() != src_bytes
+        || out_color.len() != color_len
+        || out_alpha.len() != dst_px
+        || out_luminance.len() != dst_px
+    {
         return Err(Scene3dKernelError::BufferLengthMismatch);
     }
 
@@ -46,7 +58,9 @@ pub fn resample_lift3d_box_grid(
     for gx in 0..dst_w {
         let g = gx as u64;
         let x0 = (((g * sw64) / dw64) as usize).min(src_w - 1);
-        let x1 = ((((g + 1) * sw64) / dw64).max((x0 + 1) as u64) as usize).min(src_w).max(x0 + 1);
+        let x1 = ((((g + 1) * sw64) / dw64).max((x0 + 1) as u64) as usize)
+            .min(src_w)
+            .max(x0 + 1);
         x_bounds.push((x0, x1));
     }
 
@@ -54,7 +68,9 @@ pub fn resample_lift3d_box_grid(
     for gy in 0..dst_h {
         let g = gy as u64;
         let y0 = (((g * sh64) / dh64) as usize).min(src_h - 1);
-        let y1 = ((((g + 1) * sh64) / dh64).max((y0 + 1) as u64) as usize).min(src_h).max(y0 + 1);
+        let y1 = ((((g + 1) * sh64) / dh64).max((y0 + 1) as u64) as usize)
+            .min(src_h)
+            .max(y0 + 1);
         let y_count = (y1 - y0) as u64;
         for &(x0, x1) in &x_bounds {
             let samples = y_count * ((x1 - x0) as u64);
@@ -73,14 +89,24 @@ pub fn resample_lift3d_box_grid(
                     p += 4;
                 }
             }
-            let mean_alpha = if samples == 0 { 0.0 } else { (sum_a as f64) / ((samples * 255) as f64) };
+            let mean_alpha = if samples == 0 {
+                0.0
+            } else {
+                (sum_a as f64) / ((samples * 255) as f64)
+            };
             let (r, g, b) = if sum_a > 0 {
                 let denom = (sum_a * 255) as f64;
-                ((sum_r as f64) / denom, (sum_g as f64) / denom, (sum_b as f64) / denom)
+                (
+                    (sum_r as f64) / denom,
+                    (sum_g as f64) / denom,
+                    (sum_b as f64) / denom,
+                )
             } else {
                 (0.5, 0.5, 0.5)
             };
-            out_color[co] = r; out_color[co + 1] = g; out_color[co + 2] = b;
+            out_color[co] = r;
+            out_color[co + 1] = g;
+            out_color[co + 2] = b;
             out_alpha[idx] = mean_alpha;
             out_luminance[idx] = 0.2126 * r + 0.7152 * g + 0.0722 * b;
             idx += 1;
@@ -101,16 +127,32 @@ fn push_flood(i: usize, cand: &[u8], outside: &mut [u8], stack: &mut Vec<usize>)
 fn flood_background_into(cand: &[u8], w: usize, h: usize, dst: &mut [u8]) {
     let mut outside = vec![0u8; w * h];
     let mut stack = Vec::new();
-    for x in 0..w { push_flood(x, cand, &mut outside, &mut stack); push_flood((h - 1) * w + x, cand, &mut outside, &mut stack); }
-    for y in 0..h { push_flood(y * w, cand, &mut outside, &mut stack); push_flood(y * w + w - 1, cand, &mut outside, &mut stack); }
+    for x in 0..w {
+        push_flood(x, cand, &mut outside, &mut stack);
+        push_flood((h - 1) * w + x, cand, &mut outside, &mut stack);
+    }
+    for y in 0..h {
+        push_flood(y * w, cand, &mut outside, &mut stack);
+        push_flood(y * w + w - 1, cand, &mut outside, &mut stack);
+    }
     while let Some(i) = stack.pop() {
         let (x, y) = (i % w, i / w);
-        if x > 0 { push_flood(i - 1, cand, &mut outside, &mut stack); }
-        if x + 1 < w { push_flood(i + 1, cand, &mut outside, &mut stack); }
-        if y > 0 { push_flood(i - w, cand, &mut outside, &mut stack); }
-        if y + 1 < h { push_flood(i + w, cand, &mut outside, &mut stack); }
+        if x > 0 {
+            push_flood(i - 1, cand, &mut outside, &mut stack);
+        }
+        if x + 1 < w {
+            push_flood(i + 1, cand, &mut outside, &mut stack);
+        }
+        if y > 0 {
+            push_flood(i - w, cand, &mut outside, &mut stack);
+        }
+        if y + 1 < h {
+            push_flood(i + w, cand, &mut outside, &mut stack);
+        }
     }
-    for (o, &out) in dst.iter_mut().zip(outside.iter()) { *o = u8::from(out != 1); }
+    for i in 0..dst.len() {
+        dst[i] = u8::from(outside[i] != 1);
+    }
 }
 
 fn erode4(src: &[u8], w: usize, h: usize, dst: &mut [u8]) {
@@ -119,9 +161,13 @@ fn erode4(src: &[u8], w: usize, h: usize, dst: &mut [u8]) {
         let row = y * w;
         for x in 0..w {
             let i = row + x;
-            if src[i] == 0 { continue; }
-            if (x == 0 || src[i - 1] != 0) && (x + 1 == w || src[i + 1] != 0)
-                && (y == 0 || src[i - w] != 0) && (y + 1 == h || src[i + w] != 0)
+            if src[i] == 0 {
+                continue;
+            }
+            if (x == 0 || src[i - 1] != 0)
+                && (x + 1 == w || src[i + 1] != 0)
+                && (y == 0 || src[i - w] != 0)
+                && (y + 1 == h || src[i + w] != 0)
             {
                 dst[i] = 1;
             }
@@ -130,16 +176,26 @@ fn erode4(src: &[u8], w: usize, h: usize, dst: &mut [u8]) {
 }
 
 fn dilate4(src: &[u8], w: usize, h: usize, dst: &mut [u8]) {
-    dst.copy_from_slice(src);
+    copy_slice_prefix(dst, src);
     for y in 0..h {
         let row = y * w;
         for x in 0..w {
             let i = row + x;
-            if src[i] == 0 { continue; }
-            if x > 0 { dst[i - 1] = 1; }
-            if x + 1 < w { dst[i + 1] = 1; }
-            if y > 0 { dst[i - w] = 1; }
-            if y + 1 < h { dst[i + w] = 1; }
+            if src[i] == 0 {
+                continue;
+            }
+            if x > 0 {
+                dst[i - 1] = 1;
+            }
+            if x + 1 < w {
+                dst[i + 1] = 1;
+            }
+            if y > 0 {
+                dst[i - w] = 1;
+            }
+            if y + 1 < h {
+                dst[i + w] = 1;
+            }
         }
     }
 }
@@ -150,7 +206,9 @@ fn keep_largest_part(cells: &mut [u8], w: usize, h: usize) -> usize {
     let mut sizes: Vec<usize> = Vec::new();
     let mut stack: Vec<usize> = Vec::new();
     for seed in 0..n {
-        if cells[seed] == 0 || label[seed] != -1 { continue; }
+        if cells[seed] == 0 || label[seed] != -1 {
+            continue;
+        }
         let id = sizes.len() as i32;
         let mut size = 0usize;
         label[seed] = id;
@@ -158,40 +216,75 @@ fn keep_largest_part(cells: &mut [u8], w: usize, h: usize) -> usize {
         while let Some(i) = stack.pop() {
             size += 1;
             let (x, y) = (i % w, i / w);
-            if x > 0 && cells[i - 1] == 1 && label[i - 1] == -1 { label[i - 1] = id; stack.push(i - 1); }
-            if x + 1 < w && cells[i + 1] == 1 && label[i + 1] == -1 { label[i + 1] = id; stack.push(i + 1); }
-            if y > 0 && cells[i - w] == 1 && label[i - w] == -1 { label[i - w] = id; stack.push(i - w); }
-            if y + 1 < h && cells[i + w] == 1 && label[i + w] == -1 { label[i + w] = id; stack.push(i + w); }
+            if x > 0 && cells[i - 1] == 1 && label[i - 1] == -1 {
+                label[i - 1] = id;
+                stack.push(i - 1);
+            }
+            if x + 1 < w && cells[i + 1] == 1 && label[i + 1] == -1 {
+                label[i + 1] = id;
+                stack.push(i + 1);
+            }
+            if y > 0 && cells[i - w] == 1 && label[i - w] == -1 {
+                label[i - w] = id;
+                stack.push(i - w);
+            }
+            if y + 1 < h && cells[i + w] == 1 && label[i + w] == -1 {
+                label[i + w] = id;
+                stack.push(i + w);
+            }
         }
         sizes.push(size);
     }
     let (mut total, mut best) = (0usize, 0usize);
     for (id, &sz) in sizes.iter().enumerate() {
         total += sz;
-        if sz > sizes[best] { best = id; }
+        if sz > sizes[best] {
+            best = id;
+        }
     }
-    if sizes.len() <= 1 { return total; }
+    if sizes.len() <= 1 {
+        return total;
+    }
     let best_id = best as i32;
-    for (c, &l) in cells.iter_mut().zip(label.iter()) { *c = u8::from(l == best_id); }
+    for i in 0..cells.len() {
+        cells[i] = u8::from(label[i] == best_id);
+    }
     total
 }
 
 fn build_quads_and_remove_pinches(cells: &[u8], w: usize, h: usize, quads: &mut [u8]) -> usize {
-    if w < 2 || h < 2 { return 0; }
+    if w < 2 || h < 2 {
+        return 0;
+    }
     let (qw, qh) = (w - 1, h - 1);
     for j in 0..qh {
         let (r0, r1, qr) = (j * w, (j + 1) * w, j * qw);
         for i in 0..qw {
-            quads[qr + i] = u8::from(cells[r0 + i] == 1 && cells[r0 + i + 1] == 1 && cells[r1 + i + 1] == 1 && cells[r1 + i] == 1);
+            quads[qr + i] = u8::from(
+                cells[r0 + i] == 1
+                    && cells[r0 + i + 1] == 1
+                    && cells[r1 + i + 1] == 1
+                    && cells[r1 + i] == 1,
+            );
         }
     }
     let mut dropped = 0usize;
     for y in 1..qh {
         let (prev, cur) = ((y - 1) * qw, y * qw);
         for x in 1..qw {
-            let (nw, ne, sw, se) = (quads[prev + x - 1], quads[prev + x], quads[cur + x - 1], quads[cur + x]);
-            if nw == 1 && se == 1 && ne == 0 && sw == 0 { quads[cur + x] = 0; dropped += 1; }
-            else if ne == 1 && sw == 1 && nw == 0 && se == 0 { quads[cur + x - 1] = 0; dropped += 1; }
+            let (nw, ne, sw, se) = (
+                quads[prev + x - 1],
+                quads[prev + x],
+                quads[cur + x - 1],
+                quads[cur + x],
+            );
+            if nw == 1 && se == 1 && ne == 0 && sw == 0 {
+                quads[cur + x] = 0;
+                dropped += 1;
+            } else if ne == 1 && sw == 1 && nw == 0 && se == 0 {
+                quads[cur + x - 1] = 0;
+                dropped += 1;
+            }
         }
     }
     dropped
@@ -210,9 +303,13 @@ pub fn refine_lift3d_mask_and_quads(
     out_quads: Option<&mut [u8]>,
 ) -> Result<usize, Scene3dKernelError> {
     let n = check_grid_dims(w, h)?;
-    if cells_in.len() != n || out_cells.len() != n { return Err(Scene3dKernelError::BufferLengthMismatch); }
+    if cells_in.len() != n || out_cells.len() != n {
+        return Err(Scene3dKernelError::BufferLengthMismatch);
+    }
     if let Some(ref b) = out_bounds_u32 {
-        if b.len() < 6 { return Err(Scene3dKernelError::BufferLengthMismatch); }
+        if b.len() < 6 {
+            return Err(Scene3dKernelError::BufferLengthMismatch);
+        }
     }
     let build_quads = (flags & LIFT3D_MASK_FLAG_BUILD_QUADS) != 0;
     if build_quads {
@@ -226,7 +323,7 @@ pub fn refine_lift3d_mask_and_quads(
     if (flags & LIFT3D_MASK_FLAG_FLOOD_BACKGROUND) != 0 {
         flood_background_into(cells_in, w, h, out_cells);
     } else {
-        out_cells.copy_from_slice(cells_in);
+        copy_slice_prefix(out_cells, cells_in);
     }
     if (flags & LIFT3D_MASK_FLAG_DESPECKLE) != 0 {
         let mut tmp = vec![0u8; n];
@@ -236,20 +333,35 @@ pub fn refine_lift3d_mask_and_quads(
         erode4(&tmp, w, h, out_cells);
     }
     let has_keep = (flags & LIFT3D_MASK_FLAG_KEEP_LARGEST) != 0;
-    let total_before = if has_keep { keep_largest_part(out_cells, w, h) } else { 0 };
+    let total_before = if has_keep {
+        keep_largest_part(out_cells, w, h)
+    } else {
+        0
+    };
 
     if let Some(bounds) = out_bounds_u32 {
-        let (mut min_x, mut min_y, mut max_x, mut max_y, mut filled) = (w, h, 0usize, 0usize, 0usize);
+        let (mut min_x, mut min_y, mut max_x, mut max_y, mut filled) =
+            (w, h, 0usize, 0usize, 0usize);
         for y in 0..h {
             let row = y * w;
             for x in 0..w {
                 let v = out_cells[row + x];
-                if v == 0 { continue; }
+                if v == 0 {
+                    continue;
+                }
                 filled += v as usize;
-                if x < min_x { min_x = x; }
-                if x > max_x { max_x = x; }
-                if y < min_y { min_y = y; }
-                if y > max_y { max_y = y; }
+                if x < min_x {
+                    min_x = x;
+                }
+                if x > max_x {
+                    max_x = x;
+                }
+                if y < min_y {
+                    min_y = y;
+                }
+                if y > max_y {
+                    max_y = y;
+                }
             }
         }
         bounds[0] = min_x as u32;

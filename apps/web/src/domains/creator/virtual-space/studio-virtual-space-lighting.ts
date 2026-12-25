@@ -52,7 +52,7 @@ export const STUDIO_LIGHT_FIXTURE_KINDS: readonly StudioLightFixtureKindMeta[] =
   kindMeta({ kind: "desk-lamp", labelKo: "책상 스탠드", labelEn: "Desk lamp", icon: "💡", defaultRadius: 120, warmByDefault: true }),
   kindMeta({ kind: "ceiling-light", labelKo: "천장등", labelEn: "Ceiling light", icon: "🔆", defaultRadius: 260, warmByDefault: false }),
   kindMeta({ kind: "spotlight", labelKo: "스포트라이트", labelEn: "Spotlight", icon: "🔦", defaultRadius: 150, warmByDefault: false }),
-  kindMeta({ kind: "string-lights", labelKo: "스트링 라이트", labelEn: "String lights", icon: "✨", defaultRadius: 170, warmByDefault: true }),
+  kindMeta({ kind: "string-lights", labelKo: "스트링 라이트", labelEn: "String lights", icon: "🌟", defaultRadius: 170, warmByDefault: true }),
   kindMeta({ kind: "neon-sign", labelKo: "네온사인", labelEn: "Neon sign", icon: "🌈", defaultRadius: 140, warmByDefault: false }),
 ]);
 

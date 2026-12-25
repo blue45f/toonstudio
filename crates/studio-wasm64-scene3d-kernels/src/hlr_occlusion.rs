@@ -33,13 +33,21 @@ const MAX_GRID_ENTRIES: usize = 16_000_000;
 #[inline]
 fn f32_down(v: f64) -> f32 {
     let f = v as f32;
-    if f.is_finite() && f64::from(f) > v { f.next_down() } else { f }
+    if f.is_finite() && f64::from(f) > v {
+        f.next_down()
+    } else {
+        f
+    }
 }
 
 #[inline]
 fn f32_up(v: f64) -> f32 {
     let f = v as f32;
-    if f.is_finite() && f64::from(f) < v { f.next_up() } else { f }
+    if f.is_finite() && f64::from(f) < v {
+        f.next_up()
+    } else {
+        f
+    }
 }
 
 /// 4개 삼각형의 보수 `f32` AABB가 쿼리 화면점 `(sx, sy)` 바깥인지 `f32x4` SIMD128로 4-wide 판정한다.
@@ -56,23 +64,45 @@ fn aabb_outside_mask_4(
     min_y: &[f32; 4],
     max_y: &[f32; 4],
 ) -> u32 {
-    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
     {
         let out_x = v128_or(
-            f32x4_lt(f32x4_splat(sx_hi), f32x4(min_x[0], min_x[1], min_x[2], min_x[3])),
-            f32x4_gt(f32x4_splat(sx_lo), f32x4(max_x[0], max_x[1], max_x[2], max_x[3])),
+            f32x4_lt(
+                f32x4_splat(sx_hi),
+                f32x4(min_x[0], min_x[1], min_x[2], min_x[3]),
+            ),
+            f32x4_gt(
+                f32x4_splat(sx_lo),
+                f32x4(max_x[0], max_x[1], max_x[2], max_x[3]),
+            ),
         );
         let out_y = v128_or(
-            f32x4_lt(f32x4_splat(sy_hi), f32x4(min_y[0], min_y[1], min_y[2], min_y[3])),
-            f32x4_gt(f32x4_splat(sy_lo), f32x4(max_y[0], max_y[1], max_y[2], max_y[3])),
+            f32x4_lt(
+                f32x4_splat(sy_hi),
+                f32x4(min_y[0], min_y[1], min_y[2], min_y[3]),
+            ),
+            f32x4_gt(
+                f32x4_splat(sy_lo),
+                f32x4(max_y[0], max_y[1], max_y[2], max_y[3]),
+            ),
         );
         u32::from(i32x4_bitmask(v128_or(out_x, out_y)))
     }
-    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
     {
         let mut mask = 0u32;
         for lane in 0..4 {
-            if sx_hi < min_x[lane] || sx_lo > max_x[lane] || sy_hi < min_y[lane] || sy_lo > max_y[lane] {
+            if sx_hi < min_x[lane]
+                || sx_lo > max_x[lane]
+                || sy_hi < min_y[lane]
+                || sy_lo > max_y[lane]
+            {
                 mask |= 1u32 << lane;
             }
         }
@@ -80,8 +110,8 @@ fn aabb_outside_mask_4(
     }
 }
 
-#[inline]
-fn transform_to_clip(vp: &[f64], x: f64, y: f64, z: f64) -> [f64; 4] {
+#[inline(never)]
+fn transform_to_clip(vp: &[f64; 16], x: f64, y: f64, z: f64) -> [f64; 4] {
     [
         vp[0] * x + vp[4] * y + vp[8] * z + vp[12],
         vp[1] * x + vp[5] * y + vp[9] * z + vp[13],
@@ -90,7 +120,7 @@ fn transform_to_clip(vp: &[f64], x: f64, y: f64, z: f64) -> [f64; 4] {
     ]
 }
 
-#[inline]
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 fn clip_segment_to_frustum(
     ax: f64,
@@ -99,12 +129,16 @@ fn clip_segment_to_frustum(
     bx: f64,
     by: f64,
     bz: f64,
-    vp: &[f64],
+    vp: &[f64; 16],
     zero_to_one: bool,
 ) -> Option<(f64, f64)> {
     let [cax, cay, caz, caw] = transform_to_clip(vp, ax, ay, az);
     let [cbx, cby, cbz, cbw] = transform_to_clip(vp, bx, by, bz);
-    let near = if zero_to_one { (caz, cbz) } else { (caw + caz, cbw + cbz) };
+    let near = if zero_to_one {
+        (caz, cbz)
+    } else {
+        (caw + caz, cbw + cbz)
+    };
     let planes = [
         (caw - 1e-5, cbw - 1e-5),
         (caw + cax, cbw + cbx),
@@ -128,7 +162,9 @@ fn clip_segment_to_frustum(
         }
         let t = da / denom;
         if da < 0.0 {
-            if t > t0 { t0 = t; }
+            if t > t0 {
+                t0 = t;
+            }
         } else if t < t1 {
             t1 = t;
         }
@@ -139,13 +175,13 @@ fn clip_segment_to_frustum(
     Some((clamp01_f64(t0), clamp01_f64(t1)))
 }
 
-#[inline]
+#[inline(never)]
 fn project_world_point(
     x: f64,
     y: f64,
     z: f64,
-    vp: &[f64],
-    view_m: &[f64],
+    vp: &[f64; 16],
+    view_m: &[f64; 16],
     vw: f64,
     vh: f64,
 ) -> Option<(f64, f64, f64)> {
@@ -157,7 +193,11 @@ fn project_world_point(
     let ndc_x = cx * inv_w;
     let ndc_y = cy * inv_w;
     let view_z = view_m[2] * x + view_m[6] * y + view_m[10] * z + view_m[14];
-    Some(((ndc_x * 0.5 + 0.5) * vw, (0.5 - ndc_y * 0.5) * vh, (-view_z).max(0.0)))
+    Some((
+        (ndc_x * 0.5 + 0.5) * vw,
+        (0.5 - ndc_y * 0.5) * vh,
+        (-view_z).max(0.0),
+    ))
 }
 
 #[inline(always)]
@@ -186,7 +226,7 @@ fn ray_triangle_hits(
     let inv_det = 1.0 / det;
     let (tx, ty, tz) = (ox - v0x, oy - v0y, oz - v0z);
     let u = (tx * px + ty * py + tz * pz) * inv_det;
-    if !(-1e-5..=1.0 + 1e-5).contains(&u) {
+    if u < -1e-5 || u > 1.0 + 1e-5 {
         return false;
     }
     let qx = ty * e1z - tz * e1y;
@@ -203,10 +243,9 @@ fn ray_triangle_hits(
 struct CsrOcclusionGrid {
     offsets: [u32; OCCLUSION_GRID_CELLS + 1],
     tri_ids: Vec<u32>,
-    min_x: Vec<f32>,
-    max_x: Vec<f32>,
-    min_y: Vec<f32>,
-    max_y: Vec<f32>,
+    /// 4채널 SoA 평탄 버퍼: `[0..total]=min_x, [total..2*total]=max_x, [2*total..3*total]=min_y, [3*total..]=max_y`.
+    bounds: Vec<f32>,
+    total: usize,
 }
 
 impl CsrOcclusionGrid {
@@ -235,7 +274,9 @@ impl CsrOcclusionGrid {
                 continue;
             }
             let added = (x1 - x0 + 1) * (y1 - y0 + 1);
-            total = total.checked_add(added).ok_or(Scene3dKernelError::BudgetExceeded)?;
+            total = total
+                .checked_add(added)
+                .ok_or(Scene3dKernelError::BudgetExceeded)?;
             if total > MAX_GRID_ENTRIES {
                 return Err(Scene3dKernelError::BudgetExceeded);
             }
@@ -256,12 +297,9 @@ impl CsrOcclusionGrid {
         offsets[OCCLUSION_GRID_CELLS] = acc;
 
         let mut cursor = [0u32; OCCLUSION_GRID_CELLS];
-        cursor.copy_from_slice(&offsets[..OCCLUSION_GRID_CELLS]);
+        crate::scalar_clamp_sort::copy_slice_prefix(&mut cursor, &offsets);
         let mut tri_ids = vec![0u32; total];
-        let mut min_x = vec![0.0_f32; total];
-        let mut max_x = vec![0.0_f32; total];
-        let mut min_y = vec![0.0_f32; total];
-        let mut max_y = vec![0.0_f32; total];
+        let mut bounds = vec![0.0_f32; total * 4];
 
         for (tid, &can_occ) in tri_can_occlude.iter().enumerate() {
             if can_occ == 0 {
@@ -281,8 +319,12 @@ impl CsrOcclusionGrid {
             if x1 < x0 || y1 < y0 {
                 continue;
             }
-            let (fmin_x, fmax_x, fmin_y, fmax_y) =
-                (f32_down(smin_x), f32_up(smax_x), f32_down(smin_y), f32_up(smax_y));
+            let (fmin_x, fmax_x, fmin_y, fmax_y) = (
+                f32_down(smin_x),
+                f32_up(smax_x),
+                f32_down(smin_y),
+                f32_up(smax_y),
+            );
             for cy in y0..=y1 {
                 let row = cy * OCCLUSION_GRID_RES;
                 for cx in x0..=x1 {
@@ -290,15 +332,20 @@ impl CsrOcclusionGrid {
                     let dst = cursor[cell] as usize;
                     cursor[cell] += 1;
                     tri_ids[dst] = tid as u32;
-                    min_x[dst] = fmin_x;
-                    max_x[dst] = fmax_x;
-                    min_y[dst] = fmin_y;
-                    max_y[dst] = fmax_y;
+                    bounds[dst] = fmin_x;
+                    bounds[total + dst] = fmax_x;
+                    bounds[total * 2 + dst] = fmin_y;
+                    bounds[total * 3 + dst] = fmax_y;
                 }
             }
         }
 
-        Ok(Self { offsets, tri_ids, min_x, max_x, min_y, max_y })
+        Ok(Self {
+            offsets,
+            tri_ids,
+            bounds,
+            total,
+        })
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -320,8 +367,16 @@ impl CsrOcclusionGrid {
         depth_bias: f64,
     ) -> bool {
         let max_cell = (OCCLUSION_GRID_RES - 1) as f64;
-        let gx = clamp_f64(floor_f64((screen_x / vw_safe) * (OCCLUSION_GRID_RES as f64)), 0.0, max_cell) as usize;
-        let gy = clamp_f64(floor_f64((screen_y / vh_safe) * (OCCLUSION_GRID_RES as f64)), 0.0, max_cell) as usize;
+        let gx = clamp_f64(
+            floor_f64((screen_x / vw_safe) * (OCCLUSION_GRID_RES as f64)),
+            0.0,
+            max_cell,
+        ) as usize;
+        let gy = clamp_f64(
+            floor_f64((screen_y / vh_safe) * (OCCLUSION_GRID_RES as f64)),
+            0.0,
+            max_cell,
+        ) as usize;
         let cell = gy * OCCLUSION_GRID_RES + gx;
         let start = self.offsets[cell] as usize;
         let end = self.offsets[cell + 1] as usize;
@@ -355,30 +410,49 @@ impl CsrOcclusionGrid {
             return true;
         }
 
-        let (sx_lo, sx_hi, sy_lo, sy_hi) =
-            (f32_down(screen_x), f32_up(screen_x), f32_down(screen_y), f32_up(screen_y));
+        let (sx_lo, sx_hi, sy_lo, sy_hi) = (
+            f32_down(screen_x),
+            f32_up(screen_x),
+            f32_down(screen_y),
+            f32_up(screen_y),
+        );
 
         let test_one = |tid: u32| -> bool {
-            if owners.contains(&tid) {
-                return false;
+            for &o in owners {
+                if o == tid {
+                    return false;
+                }
             }
             let t_idx = tid as usize;
             let ab = &tri_screen_aabb[t_idx];
             if screen_x < ab[0] || screen_x > ab[1] || screen_y < ab[2] || screen_y > ab[3] {
                 return false;
             }
-            ray_triangle_hits(ox, oy, oz, dx, dy, dz, &tri_verts[t_idx], 1e-5, max_hit_dist)
+            ray_triangle_hits(
+                ox,
+                oy,
+                oz,
+                dx,
+                dy,
+                dz,
+                &tri_verts[t_idx],
+                1e-5,
+                max_hit_dist,
+            )
         };
 
-        let (mx0_c, _) = self.min_x[start..end].as_chunks::<4>();
-        let (mx1_c, _) = self.max_x[start..end].as_chunks::<4>();
-        let (my0_c, _) = self.min_y[start..end].as_chunks::<4>();
-        let (my1_c, _) = self.max_y[start..end].as_chunks::<4>();
+        let tot = self.total;
+        let (mx0_c, _) = self.bounds[start..end].as_chunks::<4>();
+        let (mx1_c, _) = self.bounds[tot + start..tot + end].as_chunks::<4>();
+        let (my0_c, _) = self.bounds[tot * 2 + start..tot * 2 + end].as_chunks::<4>();
+        let (my1_c, _) = self.bounds[tot * 3 + start..tot * 3 + end].as_chunks::<4>();
         let (tid_c, tid_r) = self.tri_ids[start..end].as_chunks::<4>();
-        for ((((mx0, mx1), my0), my1), tids) in mx0_c.iter().zip(mx1_c).zip(my0_c).zip(my1_c).zip(tid_c) {
-            let out_mask = aabb_outside_mask_4(sx_lo, sx_hi, sy_lo, sy_hi, mx0, mx1, my0, my1);
+        for i in 0..tid_c.len() {
+            let out_mask = aabb_outside_mask_4(
+                sx_lo, sx_hi, sy_lo, sy_hi, &mx0_c[i], &mx1_c[i], &my0_c[i], &my1_c[i],
+            );
             if out_mask != 0xF {
-                for (lane, &tid) in tids.iter().enumerate() {
+                for (lane, &tid) in tid_c[i].iter().enumerate() {
                     if (out_mask & (1u32 << lane)) == 0 && test_one(tid) {
                         return false;
                     }
@@ -410,8 +484,14 @@ pub fn hlr_extract_visible_segments_f64(
     out_stats: &mut [u32],
 ) -> Result<usize, Scene3dKernelError> {
     let tri_count = tri_can_occlude.len();
-    if tri_verts.len() != tri_count.checked_mul(9).ok_or(Scene3dKernelError::InvalidDimensions)?
-        || tri_screen_aabb.len() != tri_count.checked_mul(4).ok_or(Scene3dKernelError::InvalidDimensions)?
+    if tri_verts.len()
+        != tri_count
+            .checked_mul(9)
+            .ok_or(Scene3dKernelError::InvalidDimensions)?
+        || tri_screen_aabb.len()
+            != tri_count
+                .checked_mul(4)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?
         || !edges.len().is_multiple_of(6)
         || cam_params.len() != HLR_CAM_PARAMS_LEN
         || out_stats.len() != 2
@@ -443,8 +523,7 @@ pub fn hlr_extract_visible_segments_f64(
     if vw <= 0.0 || vh <= 0.0 || sample_step_px <= 0.0 || depth_bias < 0.0 || min_seg_px < 0.0 {
         return Err(Scene3dKernelError::InvalidParameter);
     }
-    if edge_owner_offsets[0] != 0
-        || (edge_owner_offsets[edge_count] as usize) != edge_owners.len()
+    if edge_owner_offsets[0] != 0 || (edge_owner_offsets[edge_count] as usize) != edge_owners.len()
     {
         return Err(Scene3dKernelError::InvalidParameter);
     }
@@ -460,8 +539,12 @@ pub fn hlr_extract_visible_segments_f64(
         return Ok(0);
     }
 
-    let vp = &cam_params[0..16];
-    let view_m = &cam_params[16..32];
+    let vp: &[f64; 16] = cam_params[0..16]
+        .try_into()
+        .map_err(|_| Scene3dKernelError::BufferLengthMismatch)?;
+    let view_m: &[f64; 16] = cam_params[16..32]
+        .try_into()
+        .map_err(|_| Scene3dKernelError::BufferLengthMismatch)?;
     let cam_pos = [cam_params[32], cam_params[33], cam_params[34]];
     let cam_fwd = [cam_params[35], cam_params[36], cam_params[37]];
     let is_ortho = cam_params[38] >= 0.5;
@@ -470,30 +553,49 @@ pub fn hlr_extract_visible_segments_f64(
     let (vw_safe, vh_safe) = (vw.max(1.0), vh.max(1.0));
 
     let grid = if hlr_enabled && tri_count > 0 {
-        Some(CsrOcclusionGrid::build(tri_screen_aabb, tri_can_occlude, vw, vh)?)
+        Some(CsrOcclusionGrid::build(
+            tri_screen_aabb,
+            tri_can_occlude,
+            vw,
+            vh,
+        )?)
     } else {
         None
     };
     let tri_verts_9 = tri_verts.as_chunks::<9>().0;
     let tri_aabb_4 = tri_screen_aabb.as_chunks::<4>().0;
 
-    let mut seg_buf: Vec<[f64; HLR_OUT_SEGMENT_STRIDE]> = Vec::new();
+    let mut seg_buf: Vec<f64> = Vec::new();
     let mut edge_idx_buf: Vec<u32> = Vec::new();
     let mut occluded_count = 0u32;
 
     for e_idx in 0..edge_count {
         let eb = e_idx * 6;
         let (ax, ay, az, bx, by, bz) = (
-            edges[eb], edges[eb + 1], edges[eb + 2], edges[eb + 3], edges[eb + 4], edges[eb + 5],
+            edges[eb],
+            edges[eb + 1],
+            edges[eb + 2],
+            edges[eb + 3],
+            edges[eb + 4],
+            edges[eb + 5],
         );
-        let Some((t0, t1)) = clip_segment_to_frustum(ax, ay, az, bx, by, bz, vp, zero_to_one) else {
+        let Some((t0, t1)) = clip_segment_to_frustum(ax, ay, az, bx, by, bz, vp, zero_to_one)
+        else {
             continue;
         };
         if t1 - t0 < 1e-6 {
             continue;
         }
-        let (p0x, p0y, p0z) = (ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0);
-        let (p1x, p1y, p1z) = (ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1);
+        let (p0x, p0y, p0z) = (
+            ax + (bx - ax) * t0,
+            ay + (by - ay) * t0,
+            az + (bz - az) * t0,
+        );
+        let (p1x, p1y, p1z) = (
+            ax + (bx - ax) * t1,
+            ay + (by - ay) * t1,
+            az + (bz - az) * t1,
+        );
 
         let Some((sp0x, sp0y, _)) = project_world_point(p0x, p0y, p0z, vp, view_m, vw, vh) else {
             continue;
@@ -513,19 +615,23 @@ pub fn hlr_extract_visible_segments_f64(
             let wx1 = p0x + (p1x - p0x) * u_end;
             let wy1 = p0y + (p1y - p0y) * u_end;
             let wz1 = p0z + (p1z - p0z) * u_end;
-            let Some((q0x, q0y, q0d)) = project_world_point(wx0, wy0, wz0, vp, view_m, vw, vh) else {
+            let Some((q0x, q0y, q0d)) = project_world_point(wx0, wy0, wz0, vp, view_m, vw, vh)
+            else {
                 return Ok(false);
             };
-            let Some((q1x, q1y, q1d)) = project_world_point(wx1, wy1, wz1, vp, view_m, vw, vh) else {
+            let Some((q1x, q1y, q1d)) = project_world_point(wx1, wy1, wz1, vp, view_m, vw, vh)
+            else {
                 return Ok(false);
             };
             if hypot_f64(q1x - q0x, q1y - q0y) < min_seg_px {
                 return Ok(false);
             }
-            if seg_buf.len() >= max_segments {
+            if edge_idx_buf.len() >= max_segments {
                 return Err(Scene3dKernelError::BudgetExceeded);
             }
-            seg_buf.push([wx0, wy0, wz0, wx1, wy1, wz1, q0x, q0y, q0d, q1x, q1y, q1d]);
+            for val in [wx0, wy0, wz0, wx1, wy1, wz1, q0x, q0y, q0d, q1x, q1y, q1d] {
+                seg_buf.push(val);
+            }
             edge_idx_buf.push(e_idx as u32);
             Ok(true)
         };
@@ -551,8 +657,20 @@ pub fn hlr_extract_visible_segments_f64(
             };
             match grid.as_ref() {
                 Some(g) => g.is_world_point_visible(
-                    wx, wy, wz, sx, sy, owners, tri_verts_9, tri_aabb_4,
-                    cam_pos, cam_fwd, is_ortho, vw_safe, vh_safe, depth_bias,
+                    wx,
+                    wy,
+                    wz,
+                    sx,
+                    sy,
+                    owners,
+                    tri_verts_9,
+                    tri_aabb_4,
+                    cam_pos,
+                    cam_fwd,
+                    is_ortho,
+                    vw_safe,
+                    vh_safe,
+                    depth_bias,
                 ),
                 None => true,
             }
@@ -562,7 +680,11 @@ pub fn hlr_extract_visible_segments_f64(
             let (mut vis, mut occ) = (u_vis, u_occ);
             for _ in 0..HLR_BINARY_SEARCH_ITERS {
                 let mid = (vis + occ) * 0.5;
-                if test_at(mid) { vis = mid; } else { occ = mid; }
+                if test_at(mid) {
+                    vis = mid;
+                } else {
+                    occ = mid;
+                }
             }
             vis
         };
@@ -570,16 +692,20 @@ pub fn hlr_extract_visible_segments_f64(
         let steps = clamp_f64(ceil_f64(screen_len / sample_step_px), 4.0, 64.0) as usize;
         let steps_f = steps as f64;
         let mut vis_flags = [false; 65];
-        for (k, slot) in vis_flags.iter_mut().take(steps + 1).enumerate() {
+        for (k, slot) in vis_flags[..=steps].iter_mut().enumerate() {
             *slot = test_at((k as f64) / steps_f);
         }
 
         let mut emitted_any = false;
         let mut run_start_u: Option<f64> = None;
-        for (k, &cur_vis) in vis_flags.iter().take(steps + 1).enumerate() {
+        for (k, &cur_vis) in vis_flags[..=steps].iter().enumerate() {
             let u = (k as f64) / steps_f;
             if cur_vis && run_start_u.is_none() {
-                run_start_u = Some(if k == 0 { 0.0 } else { refine(u, ((k - 1) as f64) / steps_f) });
+                run_start_u = Some(if k == 0 {
+                    0.0
+                } else {
+                    refine(u, ((k - 1) as f64) / steps_f)
+                });
             } else if !cur_vis {
                 if let Some(start_u) = run_start_u.take() {
                     if emit_sub(start_u, refine(((k - 1) as f64) / steps_f, u))? {
@@ -598,74 +724,14 @@ pub fn hlr_extract_visible_segments_f64(
         }
     }
 
-    let emitted = seg_buf.len();
-    for (i, seg) in seg_buf.iter().enumerate() {
-        out_segments[i * HLR_OUT_SEGMENT_STRIDE..(i + 1) * HLR_OUT_SEGMENT_STRIDE]
-            .copy_from_slice(seg);
-        out_edge_indices[i] = edge_idx_buf[i];
-    }
+    let emitted = edge_idx_buf.len();
+    crate::scalar_clamp_sort::copy_slice_prefix(out_segments, &seg_buf);
+    crate::scalar_clamp_sort::copy_slice_prefix(out_edge_indices, &edge_idx_buf);
     out_stats[0] = emitted as u32;
     out_stats[1] = occluded_count;
     Ok(emitted)
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn identity_ortho_cam_params(hlr: bool) -> [f64; HLR_CAM_PARAMS_LEN] {
-        let mut p = [0.0_f64; HLR_CAM_PARAMS_LEN];
-        // viewProj = identity (ortho NDC [-1,1]^3), viewMatrix = identity (camera looks down -Z)
-        p[0] = 1.0; p[5] = 1.0; p[10] = -1.0; p[15] = 1.0;
-        p[16] = 1.0; p[21] = 1.0; p[26] = 1.0; p[31] = 1.0;
-        p[32] = 0.0; p[33] = 0.0; p[34] = 5.0; // cam pos
-        p[35] = 0.0; p[36] = 0.0; p[37] = -1.0; // cam fwd
-        p[38] = 1.0; // isOrthographic
-        p[39] = 0.0; // neg-one-to-one
-        p[40] = 200.0; p[41] = 200.0;
-        p[42] = if hlr { 1.0 } else { 0.0 };
-        p[43] = 4.0; p[44] = 1e-3; p[45] = 1.0;
-        p
-    }
-
-    #[test]
-    fn splits_partially_occluded_edge_and_enforces_budget_zero_mutation() {
-        // 앞면 사각형(x in [-0.5, 0.0], z = 0.5)이 뒤쪽 수평 엣지(x in [-0.8, 0.8], z = -0.2)를 부분 가림
-        let tri_verts = [
-            -0.5, -0.5, 0.5, 0.0, -0.5, 0.5, 0.0, 0.5, 0.5,
-            -0.5, -0.5, 0.5, 0.0, 0.5, 0.5, -0.5, 0.5, 0.5,
-        ];
-        let tri_aabb = [48.0, 102.0, 48.0, 152.0, 48.0, 102.0, 48.0, 152.0];
-        let tri_occ = [1u8, 1];
-        let edges = [-0.8, 0.0, -0.2, 0.8, 0.0, -0.2];
-        let owners: [u32; 0] = [];
-        let offsets = [0u32, 0];
-        let cam = identity_ortho_cam_params(true);
-
-        // 용량 1 초과 시 BudgetExceeded 및 출력 무변경 검증
-        let mut out_seg_small = [77.0_f64; 12];
-        let mut out_idx_small = [77u32; 1];
-        let mut out_stats = [77u32; 2];
-        assert_eq!(
-            hlr_extract_visible_segments_f64(
-                &tri_verts, &tri_aabb, &tri_occ, &edges, &owners, &offsets, &cam,
-                &mut out_seg_small, &mut out_idx_small, &mut out_stats,
-            ),
-            Err(Scene3dKernelError::BudgetExceeded)
-        );
-        assert_eq!(out_seg_small[0], 77.0);
-        assert_eq!(out_stats, [77, 77]);
-
-        // 용량 4: 좌측(-0.8..-0.5)과 우측(0.0..0.8) 2개 가시 선분 산출
-        let mut out_seg = [0.0_f64; 4 * 12];
-        let mut out_idx = [0u32; 4];
-        let emitted = hlr_extract_visible_segments_f64(
-            &tri_verts, &tri_aabb, &tri_occ, &edges, &owners, &offsets, &cam,
-            &mut out_seg, &mut out_idx, &mut out_stats,
-        )
-        .unwrap();
-        assert_eq!(emitted, 2);
-        assert_eq!(out_stats, [2, 0]);
-        assert!(out_seg[3] < -0.45 && out_seg[12] > -0.05);
-    }
-}
+#[path = "hlr_occlusion_tests.rs"]
+mod tests;

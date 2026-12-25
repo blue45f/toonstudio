@@ -350,7 +350,7 @@ export function buildInitialCuts(
       scene: "Accepting the new reality leaves readers eager for the next episode.",
       dialogue: "Fine! Since we're already here, let's see this through!",
       narration: fEn.endLine,
-      sfx: "Sparkle",
+      sfx: "Twinkle",
       stage3dHint: "Warm key light + clean closing composition",
       remixRevision: 0,
     },

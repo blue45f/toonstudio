@@ -286,6 +286,9 @@ export function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
 
   // 14. VRM 살갗 바닥 투영(#58) · 체형 12키 모프(#59) · 용접 스무스 법선(#60) 스모크
   verifyVrmBodyShapeAndNormalsSmoke(exportsObj, h);
+
+  // 15. VRM 의상 캡슐 가드(#61) · 3D 단면 평면 클리핑/교차(#62) · 선택적 가우시안 양방향 필터(#63) 스모크
+  verifyGuardSectionAndSelectiveBlurSmoke(exportsObj, h);
 }
 
 function verifyXpbdClothSmoke(exportsObj, h) {
@@ -599,5 +602,89 @@ function verifyVrmBodyShapeAndNormalsSmoke(exportsObj, h) {
     )) < 0);
   } finally {
     h.free(wpPtr, 12 * 8, 16); h.free(wiPtr, 16, 16); h.free(woPtr, 12 * 8, 16);
+  }
+}
+
+function verifyGuardSectionAndSelectiveBlurSmoke(exportsObj, h) {
+  // #61: VRM 의상 캡슐 관통 탐지 · 2mm Push-Out (중심축 법선 폴백 + 별칭/NaN 0-mutation 거부)
+  const gpPtr = h.alloc(12 * 4, 16), gnPtr = h.alloc(12 * 4, 16), gcPtr = h.alloc(7 * 8, 16);
+  const gOutPtr = h.alloc(12 * 4, 16), gCntPtr = h.alloc(16, 16), gOrdPtr = h.alloc(16, 16);
+  const gMetPtr = h.alloc(2 * 8, 16), gSumPtr = h.alloc(16, 16), gMaxPtr = h.alloc(16, 16);
+  try {
+    new Float32Array(exportsObj.memory.buffer, h.off(gpPtr), 12).set([
+      0.1, 1.2, 0, 0.1205, 1.2, 0, 0.15, 1.2, 0, 0, 1.2, 0,
+    ]);
+    new Float32Array(exportsObj.memory.buffer, h.off(gnPtr), 12).set([
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1,
+    ]);
+    new Float64Array(exportsObj.memory.buffer, h.off(gcPtr), 7).set([0, 1.0, 0, 0, 1.4, 0, 0.12]);
+    assert.equal(Number(exportsObj.wasm_scene3d_vrm_guard_garment_capsule_clipping_f32(
+      gpPtr, 4, gnPtr, 4, gcPtr, 1, 0.002, 3, gOutPtr, gCntPtr, gOrdPtr, gMetPtr, gSumPtr, gMaxPtr,
+    )), 4);
+    assert.deepEqual(Array.from(new Uint32Array(exportsObj.memory.buffer, h.off(gSumPtr), 3)), [2, 3, 0]);
+    assert.equal(new Uint32Array(exportsObj.memory.buffer, h.off(gCntPtr), 1)[0], 3);
+    assert.equal(new Uint32Array(exportsObj.memory.buffer, h.off(gOrdPtr), 1)[0], 1);
+    const gOut = new Float32Array(exportsObj.memory.buffer, h.off(gOutPtr), 12);
+    assert.ok(Math.abs(gOut[0] - 0.122) < 1e-5 && Math.abs(gOut[11] - 0.122) < 1e-5);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_guard_garment_capsule_clipping_f32(
+      gpPtr, 4, gnPtr, 4, gcPtr, 1, 0.002, 3, gpPtr, gCntPtr, gOrdPtr, gMetPtr, gSumPtr, gMaxPtr,
+    )) < 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_guard_garment_capsule_clipping_f32(
+      gpPtr, 4, gnPtr, 4, gcPtr, 1, Number.NaN, 3, gOutPtr, gCntPtr, gOrdPtr, gMetPtr, gSumPtr, gMaxPtr,
+    )) < 0);
+  } finally {
+    h.free(gpPtr, 12 * 4, 16); h.free(gnPtr, 12 * 4, 16); h.free(gcPtr, 7 * 8, 16);
+    h.free(gOutPtr, 12 * 4, 16); h.free(gCntPtr, 16, 16); h.free(gOrdPtr, 16, 16);
+    h.free(gMetPtr, 2 * 8, 16); h.free(gSumPtr, 16, 16); h.free(gMaxPtr, 16, 16);
+  }
+
+  // #62: 3D 배경 단면 평면 AABB 엡실론 · 교차선 · Sutherland-Hodgman 클리핑 (예산/월드한계 거부)
+  const sTriPtr = h.alloc(9 * 8, 16), sPlnPtr = h.alloc(12 * 8, 16), sSegPtr = h.alloc(4 * 8, 16);
+  const sCopPtr = h.alloc(16, 16), sKeptPtr = h.alloc(18 * 4, 16), sStPtr = h.alloc(16, 16), sEpsPtr = h.alloc(16, 16);
+  try {
+    new Float64Array(exportsObj.memory.buffer, h.off(sTriPtr), 9).set([0, 0, 0, 2, 0, 0, 0, 2, 0]);
+    new Float64Array(exportsObj.memory.buffer, h.off(sPlnPtr), 12).set([0, 1, 0, 0, -1, 0, 1, 0, 0, 0, 0, -1]);
+    assert.equal(Number(exportsObj.wasm_scene3d_section_plane_clip_and_intersect_f64(
+      sTriPtr, 1, sPlnPtr, 10_000, 0, 7, 1, sSegPtr, sCopPtr, sKeptPtr, sStPtr, sEpsPtr,
+    )), 1);
+    assert.deepEqual(Array.from(new Uint32Array(exportsObj.memory.buffer, h.off(sStPtr), 2)), [1, 2]);
+    assert.ok(new Float64Array(exportsObj.memory.buffer, h.off(sEpsPtr), 1)[0] > 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_section_plane_clip_and_intersect_f64(
+      sTriPtr, 1, sPlnPtr, 10_000, 0, 7, 0, h.nullPtr, h.nullPtr, sKeptPtr, sStPtr, sEpsPtr,
+    )) < 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_section_plane_clip_and_intersect_f64(
+      sTriPtr, 1, sPlnPtr, 1.5, 0, 1, 0, h.nullPtr, h.nullPtr, h.nullPtr, sStPtr, sEpsPtr,
+    )) < 0);
+  } finally {
+    h.free(sTriPtr, 9 * 8, 16); h.free(sPlnPtr, 12 * 8, 16); h.free(sSegPtr, 4 * 8, 16);
+    h.free(sCopPtr, 16, 16); h.free(sKeptPtr, 18 * 4, 16); h.free(sStPtr, 16, 16); h.free(sEpsPtr, 16, 16);
+  }
+
+  // #63: 선화 보존 선택적 가우시안 양방향 RGBA 필터 (알파 보존 + 별칭/반경 오류 거부)
+  const bSrcPtr = h.alloc(16, 16), bOutPtr = h.alloc(16, 16), bSLutPtr = h.alloc(9 * 4, 16);
+  const bRLutPtr = h.alloc(256 * 4, 16), bMetaPtr = h.alloc(5 * 4, 16);
+  try {
+    new Uint8Array(exportsObj.memory.buffer, h.off(bSrcPtr), 16).set([
+      200, 100, 50, 255, 220, 110, 60, 128,
+      200, 100, 50, 255, 220, 110, 60, 255,
+    ]);
+    new Float32Array(exportsObj.memory.buffer, h.off(bSLutPtr), 9).fill(1);
+    new Float32Array(exportsObj.memory.buffer, h.off(bRLutPtr), 256).fill(1);
+    assert.equal(Number(exportsObj.wasm_scene3d_selective_gaussian_bilateral_rgba(
+      bSrcPtr, 2, 2, 1, bSLutPtr, bRLutPtr, bOutPtr, bMetaPtr,
+    )), 4);
+    const bOut = new Uint8Array(exportsObj.memory.buffer, h.off(bOutPtr), 16);
+    assert.equal(bOut[3], 255);
+    assert.equal(bOut[7], 128);
+    assert.ok(new Uint32Array(exportsObj.memory.buffer, h.off(bMetaPtr), 5)[0] > 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_selective_gaussian_bilateral_rgba(
+      bSrcPtr, 2, 2, 1, bSLutPtr, bRLutPtr, bSrcPtr, bMetaPtr,
+    )) < 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_selective_gaussian_bilateral_rgba(
+      bSrcPtr, 2, 2, 11, bSLutPtr, bRLutPtr, bOutPtr, bMetaPtr,
+    )) < 0);
+  } finally {
+    h.free(bSrcPtr, 16, 16); h.free(bOutPtr, 16, 16); h.free(bSLutPtr, 9 * 4, 16);
+    h.free(bRLutPtr, 256 * 4, 16); h.free(bMetaPtr, 5 * 4, 16);
   }
 }

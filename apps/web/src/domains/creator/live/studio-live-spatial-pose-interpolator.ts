@@ -47,7 +47,10 @@ const posFinite = (v: number | undefined, fallback: number) =>
 const nonNegFinite = (v: number | undefined, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : fallback;
 const isValidPoseKind = (kind: unknown): kind is StudioSpatialPoseKind =>
-  kind === "camera-orbit" || kind === "gizmo-transform" || kind === "light-rig";
+  kind === "camera-orbit"
+  || kind === "gizmo-transform"
+  || kind === "light-rig"
+  || kind === "vrm-joint-pose";
 
 /** 엔티티 키를 결정론적 비영 16비트 FNV-1a 태그(`1..=65535`, `0 -> 1`)로 변환한다. */
 export function computeStudioSpatialEntityTag16(entityKey: string): number {
@@ -163,7 +166,11 @@ export class StudioSpatialPoseInterpolator {
     const nextActor = pose.actorId >>> 0;
     const nextSeq = pose.sequence >>> 0;
 
-    let shouldSnap = !this.hasPose || nextActor !== this.actorId || pose.kind !== this.kind;
+    let shouldSnap =
+      !this.hasPose
+      || nextActor !== this.actorId
+      || pose.kind !== this.kind
+      || (pose.kind === "vrm-joint-pose" && scalar !== this.tgtScalar);
     if (!shouldSnap) {
       const dx = px - this.tgtX, dy = py - this.tgtY, dz = pz - this.tgtZ;
       const qDotAbs = Math.abs(

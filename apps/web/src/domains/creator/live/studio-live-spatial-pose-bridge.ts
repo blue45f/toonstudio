@@ -108,8 +108,11 @@ interface RegisteredVrmJointPoseListener {
 const webTransportSinks: StudioSpatialPoseWebTransportSink[] = [];
 const tscrPublishers: RegisteredTscrPublisher[] = [];
 const remoteListeners = new Set<StudioRemoteSpatialPoseListener>();
+let remoteListenersSnapshot: readonly StudioRemoteSpatialPoseListener[] = [];
 const remoteVrmJointListeners = new Set<RegisteredVrmJointPoseListener>();
+let remoteVrmJointListenersSnapshot: readonly RegisteredVrmJointPoseListener[] = [];
 const cameraFollowListeners = new Set<() => void>();
+let cameraFollowListenersSnapshot: readonly (() => void)[] = [];
 
 function normalizeOptionalActorId(actorId: number | undefined): number | null {
   if (
@@ -275,10 +278,11 @@ export function hasActiveStudioSpatialPoseTransport(): boolean {
 }
 
 function notifyCameraFollowListeners(): void {
-  if (cameraFollowListeners.size === 0) return;
-  for (const listener of [...cameraFollowListeners]) {
+  const snapshot = cameraFollowListenersSnapshot;
+  if (snapshot.length === 0) return;
+  for (let i = 0; i < snapshot.length; i += 1) {
     try {
-      listener();
+      snapshot[i]!();
     } catch {
       // 개별 리스너 예외가 다른 시점 따라가기 구독자 통지를 중단하지 않는다.
     }
@@ -298,8 +302,11 @@ export function setStudioSpatialCameraFollowEnabled(enabled: boolean): void {
 
 export function subscribeStudioSpatialCameraFollow(listener: () => void): () => void {
   cameraFollowListeners.add(listener);
+  cameraFollowListenersSnapshot = [...cameraFollowListeners];
   return () => {
-    cameraFollowListeners.delete(listener);
+    if (cameraFollowListeners.delete(listener)) {
+      cameraFollowListenersSnapshot = [...cameraFollowListeners];
+    }
   };
 }
 
@@ -465,16 +472,17 @@ export function publishVrmJointPose(
 }
 
 export function dispatchRemoteStudioSpatialPose(pose: StudioSpatialPoseDatagram): void {
-  if (remoteListeners.size > 0) {
-    for (const listener of [...remoteListeners]) {
-      try {
-        listener(pose);
-      } catch {
-        // 개별 리스너 예외가 다른 원격 포즈 구독자를 중단하지 않는다.
-      }
+  const listeners = remoteListenersSnapshot;
+  const vrmListeners = pose.kind === "vrm-joint-pose" ? remoteVrmJointListenersSnapshot : null;
+  if (listeners.length === 0 && (vrmListeners === null || vrmListeners.length === 0)) return;
+  for (let i = 0; i < listeners.length; i += 1) {
+    try {
+      listeners[i]!(pose);
+    } catch {
+      // 개별 리스너 예외가 다른 원격 포즈 구독자를 중단하지 않는다.
     }
   }
-  if (pose.kind === "vrm-joint-pose" && remoteVrmJointListeners.size > 0) {
+  if (vrmListeners !== null && vrmListeners.length > 0) {
     const senderPeerId = pose.actorId >>> 0;
     if (isLocalStudioSpatialPoseActor(senderPeerId)) return;
     const { avatarTag, humanoidBoneIndex } = unpackVrmJointPoseScalarParam(pose.scalarParam);
@@ -487,7 +495,8 @@ export function dispatchRemoteStudioSpatialPose(pose: StudioSpatialPoseDatagram)
       quaternion: pose.quaternion,
       scalarParam: pose.scalarParam,
     };
-    for (const entry of [...remoteVrmJointListeners]) {
+    for (let i = 0; i < vrmListeners.length; i += 1) {
+      const entry = vrmListeners[i]!;
       if (entry.localPeerId !== null && entry.localPeerId === senderPeerId) continue;
       try {
         entry.listener(event);
@@ -502,8 +511,11 @@ export function subscribeRemoteStudioSpatialPose(
   listener: StudioRemoteSpatialPoseListener,
 ): () => void {
   remoteListeners.add(listener);
+  remoteListenersSnapshot = [...remoteListeners];
   return () => {
-    remoteListeners.delete(listener);
+    if (remoteListeners.delete(listener)) {
+      remoteListenersSnapshot = [...remoteListeners];
+    }
   };
 }
 
@@ -520,8 +532,11 @@ export function subscribeRemoteVrmJointPose(
     localPeerId: normalizeOptionalActorId(options?.localPeerId),
   };
   remoteVrmJointListeners.add(entry);
+  remoteVrmJointListenersSnapshot = [...remoteVrmJointListeners];
   return () => {
-    remoteVrmJointListeners.delete(entry);
+    if (remoteVrmJointListeners.delete(entry)) {
+      remoteVrmJointListenersSnapshot = [...remoteVrmJointListeners];
+    }
   };
 }
 
@@ -529,15 +544,18 @@ export function resetStudioSpatialPoseBridgeForTests(): void {
   webTransportSinks.length = 0;
   tscrPublishers.length = 0;
   remoteListeners.clear();
+  remoteListenersSnapshot = [];
   remoteVrmJointListeners.clear();
+  remoteVrmJointListenersSnapshot = [];
   cameraFollowEnabled = false;
   webTransportSequence = 0;
   resetAllPublishStates();
-  const listeners = [...cameraFollowListeners];
+  const listeners = cameraFollowListenersSnapshot;
   cameraFollowListeners.clear();
-  for (const listener of listeners) {
+  cameraFollowListenersSnapshot = [];
+  for (let i = 0; i < listeners.length; i += 1) {
     try {
-      listener();
+      listeners[i]!();
     } catch {
       // 테스트 리셋 중 개별 리스너 예외를 격리한다.
     }

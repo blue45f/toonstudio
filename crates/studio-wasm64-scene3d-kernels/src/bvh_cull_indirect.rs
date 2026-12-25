@@ -6,10 +6,9 @@
 
 #![forbid(unsafe_code)]
 
-use alloc::vec;
 use alloc::vec::Vec;
 
-use crate::scalar_clamp_sort::{clamp_isize, heapsort_by};
+use crate::scalar_clamp_sort::{clamp_isize, heapsort_u32_by};
 use crate::simd_math::frustum_cull_and_dist_sq_4;
 use crate::{clamp01_f32, sqrt_f32, Scene3dKernelError};
 
@@ -150,7 +149,10 @@ pub fn cull_frustum_cutaway_and_pack_indirect(
         return Err(Scene3dKernelError::BufferLengthMismatch);
     }
     if !params.cutaway_opacity.is_finite()
-        || !params.lod_distances_m.iter().all(|d| d.is_finite() && *d >= 0.0)
+        || !params
+            .lod_distances_m
+            .iter()
+            .all(|d| d.is_finite() && *d >= 0.0)
     {
         return Err(Scene3dKernelError::InvalidParameter);
     }
@@ -169,8 +171,8 @@ pub fn cull_frustum_cutaway_and_pack_indirect(
     let lod1_sq = params.lod_distances_m[1] * params.lod_distances_m[1];
     let lod2_sq = params.lod_distances_m[2] * params.lod_distances_m[2];
 
-    // (material_group_id, lod_tier, object_index)
-    let mut visible_entries: Vec<(u32, u8, usize)> = Vec::with_capacity(object_count);
+    // 가시 오브젝트 인덱스 목록 (정렬 시 `roles_and_groups`·`out_lod` 참조)
+    let mut visible_entries: Vec<u32> = Vec::with_capacity(object_count);
     let mut cutaway_count = 0usize;
 
     let mut classify_object = |i: usize, inside_frustum: bool, dist_sq: f32| {
@@ -194,7 +196,6 @@ pub fn cull_frustum_cutaway_and_pack_indirect(
         let cy = (bounds_and_normals[b + 1] + bounds_and_normals[b + 4]) * 0.5;
         let cz = (bounds_and_normals[b + 2] + bounds_and_normals[b + 5]) * 0.5;
         let role = roles_and_groups[i * CULL_ROLE_GROUP_STRIDE];
-        let group_id = roles_and_groups[i * CULL_ROLE_GROUP_STRIDE + 1];
 
         let mut is_cutaway = false;
         if auto_cutaway {
@@ -226,7 +227,7 @@ pub fn cull_frustum_cutaway_and_pack_indirect(
             out_visibility[i] = VIS_OPAQUE;
             out_opacity[i] = 1.0;
         }
-        visible_entries.push((group_id, lod, i));
+        visible_entries.push(i as u32);
     };
 
     // 4-인스턴스 동시 f32x4 SIMD128 절두체 판정 + 거리 제곱 계산
@@ -256,22 +257,42 @@ pub fn cull_frustum_cutaway_and_pack_indirect(
     }
     for i in (simd_groups * 4)..object_count {
         let b = i * CULL_BOUNDS_NORMAL_STRIDE;
-        let min = [bounds_and_normals[b], bounds_and_normals[b + 1], bounds_and_normals[b + 2]];
-        let max = [bounds_and_normals[b + 3], bounds_and_normals[b + 4], bounds_and_normals[b + 5]];
+        let min = [
+            bounds_and_normals[b],
+            bounds_and_normals[b + 1],
+            bounds_and_normals[b + 2],
+        ];
+        let max = [
+            bounds_and_normals[b + 3],
+            bounds_and_normals[b + 4],
+            bounds_and_normals[b + 5],
+        ];
         let dx = (min[0] + max[0]) * 0.5 - cam[0];
         let dy = (min[1] + max[1]) * 0.5 - cam[1];
         let dz = (min[2] + max[2]) * 0.5 - cam[2];
-        classify_object(i, aabb_in_frustum(&planes, min, max), dx * dx + dy * dy + dz * dz);
+        classify_object(
+            i,
+            aabb_in_frustum(&planes, min, max),
+            dx * dx + dy * dy + dz * dz,
+        );
     }
 
     // 재질 그룹 오름차순 → LOD 오름차순 → 원본 인덱스 순으로 안정 패킹
-    heapsort_by(&mut visible_entries, |a, b| a.cmp(b));
+    heapsort_u32_by(&mut visible_entries, &|a, b| {
+        let (ai, bi) = (a as usize, b as usize);
+        roles_and_groups[ai * CULL_ROLE_GROUP_STRIDE + 1]
+            .cmp(&roles_and_groups[bi * CULL_ROLE_GROUP_STRIDE + 1])
+            .then_with(|| out_lod[ai].cmp(&out_lod[bi]))
+            .then_with(|| a.cmp(&b))
+    });
 
     let mut group_count = 0usize;
     let mut prev_group: Option<u32> = None;
     let mut group_start = 0usize;
 
-    for (draw_idx, &(group_id, _lod, obj_idx)) in visible_entries.iter().enumerate() {
+    for (draw_idx, &obj_u32) in visible_entries.iter().enumerate() {
+        let obj_idx = obj_u32 as usize;
+        let group_id = roles_and_groups[obj_idx * CULL_ROLE_GROUP_STRIDE + 1];
         let src = obj_idx * INDIRECT_DRAW_U32_STRIDE;
         let dst = draw_idx * INDIRECT_DRAW_U32_STRIDE;
         let instance_count = draw_templates[src + 1].max(1);
@@ -389,6 +410,7 @@ fn prim_centroid(aabb: Aabb3) -> [f32; 3] {
 }
 
 /// 3D AABB 배열로 8-Bin SAH Flat-BVH를 구축한다. 반환값은 생성된 총 노드 수.
+#[inline(never)]
 pub fn build_flat_bvh_3d(
     prim_aabbs: &[f32],
     out_nodes_bounds: &mut [f32],
@@ -413,24 +435,34 @@ pub fn build_flat_bvh_3d(
         return Err(Scene3dKernelError::BufferLengthMismatch);
     }
 
-    let mut centroids: Vec<[f32; 3]> = Vec::with_capacity(prim_count);
-    for (i, slot) in out_prim_indices.iter_mut().enumerate().take(prim_count) {
-        *slot = i as u32;
-        centroids.push(prim_centroid(read_prim_aabb(prim_aabbs, i)));
+    let mut centroids: Vec<f32> = Vec::with_capacity(prim_count * 3);
+    for (i, dst) in out_prim_indices[..prim_count].iter_mut().enumerate() {
+        *dst = i as u32;
+        let c = prim_centroid(read_prim_aabb(prim_aabbs, i));
+        centroids.push(c[0]);
+        centroids.push(c[1]);
+        centroids.push(c[2]);
     }
 
     let mut node_count = 1usize;
-    // (node_idx, start_prim, end_prim)
-    let mut stack: Vec<(usize, usize, usize)> = vec![(0, 0, prim_count)];
+    // 평탄 스택 [node_idx, start_prim, end_prim, ...]로 Vec<(usize,usize,usize)> 모노모피즘을 제거한다.
+    let mut stack: Vec<u32> = Vec::with_capacity(96);
+    stack.push(0);
+    stack.push(0);
+    stack.push(prim_count as u32);
 
-    while let Some((node_idx, start, end)) = stack.pop() {
+    while stack.len() >= 3 {
+        let end = stack.pop().unwrap_or(0) as usize;
+        let start = stack.pop().unwrap_or(0) as usize;
+        let node_idx = stack.pop().unwrap_or(0) as usize;
         let count = end - start;
         let mut node_bounds = Aabb3::empty();
         let mut cent_bounds = Aabb3::empty();
         for &p_u32 in &out_prim_indices[start..end] {
             let p = p_u32 as usize;
+            let cb = p * 3;
             node_bounds.grow_aabb(read_prim_aabb(prim_aabbs, p));
-            cent_bounds.grow_point(centroids[p]);
+            cent_bounds.grow_point([centroids[cb], centroids[cb + 1], centroids[cb + 2]]);
         }
 
         let b_off = node_idx * BVH_NODE_BOUNDS_STRIDE;
@@ -467,7 +499,7 @@ pub fn build_flat_bvh_3d(
             for &p_u32 in &out_prim_indices[start..end] {
                 let p = p_u32 as usize;
                 let b = clamp_isize(
-                    ((centroids[p][axis] - c_min) * scale) as isize,
+                    ((centroids[p * 3 + axis] - c_min) * scale) as isize,
                     0,
                     (BVH_SAH_BINS - 1) as isize,
                 ) as usize;
@@ -504,8 +536,7 @@ pub fn build_flat_bvh_3d(
                     if cost < best_cost {
                         best_cost = cost;
                         best_axis = axis;
-                        best_split_pos =
-                            c_min + extent * ((i + 1) as f32 / BVH_SAH_BINS as f32);
+                        best_split_pos = c_min + extent * ((i + 1) as f32 / BVH_SAH_BINS as f32);
                     }
                 }
             }
@@ -516,7 +547,7 @@ pub fn build_flat_bvh_3d(
             let mut j = end;
             while i < j {
                 let p = out_prim_indices[i] as usize;
-                if centroids[p][best_axis] < best_split_pos {
+                if centroids[p * 3 + best_axis] < best_split_pos {
                     i += 1;
                 } else {
                     j -= 1;
@@ -537,8 +568,12 @@ pub fn build_flat_bvh_3d(
         node_count += 2;
         out_nodes_meta[m_off] = left_idx as u32;
         out_nodes_meta[m_off + 1] = right_idx as u32;
-        stack.push((right_idx, mid, end));
-        stack.push((left_idx, start, mid));
+        stack.push(right_idx as u32);
+        stack.push(mid as u32);
+        stack.push(end as u32);
+        stack.push(left_idx as u32);
+        stack.push(start as u32);
+        stack.push(mid as u32);
     }
 
     Ok(node_count)
@@ -586,6 +621,7 @@ fn ray_aabb_hit_t(
 }
 
 /// 구축된 Flat-BVH에 대해 광선 교차 후보 프리미티브 인덱스를 무할당 반환한다.
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 pub fn raycast_flat_bvh_3d(
     nodes_bounds: &[f32],

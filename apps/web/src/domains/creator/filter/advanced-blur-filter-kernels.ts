@@ -7,6 +7,8 @@
  * RGB sampling is alpha-weighted to avoid pulling hidden color out of transparent neighbors.
  */
 
+import { tryWasmSelectiveGaussianBilateralRgba } from "../wasm64/scene3d-accelerator/scene3d-wasm64-guard-section-pbd-blur-ops";
+
 export interface StudioAdvancedBlurRgbaImage {
   readonly width: number;
   readonly height: number;
@@ -995,13 +997,20 @@ export function applyStudioAdvancedBlurFilter(
   const prepared = prepareRequest(request, budget);
   if ("status" in prepared) return prepared;
 
-  // Deliberately the first image-sized allocation after all validation and budget checks.
-  const output = prepared.source.data.slice();
-  let changedPixelCount = 0;
-  let minimumX = prepared.source.width;
-  let minimumY = prepared.source.height;
-  let maximumX = -1;
-  let maximumY = -1;
+  const buildAppliedResult = (
+    output: Uint8ClampedArray,
+    changedPixelCount: number,
+    changedBounds: StudioAdvancedBlurChangedBounds | null,
+  ): StudioAdvancedBlurResult => ({
+    status: "applied",
+    kernel: prepared.kernel,
+    image: { width: prepared.source.width, height: prepared.source.height, data: output },
+    alphaSemantics: "preserve-source-alpha",
+    alphaPreserved: true,
+    inputsMutated: false,
+    work: prepared.work,
+    transaction: createTransactionReceipt({ prepared, output, changedPixelCount, changedBounds }),
+  });
 
   // Pre-compute LUTs for selective-gaussian-blur to eliminate per-pixel Math.exp calls.
   // Spatial LUT: (2R+1)×(2R+1) entries, computed once. Range LUT: 256 integer luma differences.
@@ -1013,25 +1022,31 @@ export function applyStudioAdvancedBlurFilter(
     const spatialLut = new Float32Array(diameter * diameter);
     for (let oy = -radius; oy <= radius; oy += 1) {
       for (let ox = -radius; ox <= radius; ox += 1) {
-        spatialLut[(oy + radius) * diameter + ox + radius] =
-          Math.exp(-(ox * ox + oy * oy) / spatialDenominator);
+        spatialLut[(oy + radius) * diameter + ox + radius] = Math.exp(-(ox * ox + oy * oy) / spatialDenominator);
       }
     }
     const rangeSigma = Math.max(0.5, opts.edgeThreshold * opts.edgeSoftness);
     const rangeLut = new Float32Array(256);
     for (let d = 0; d < 256; d += 1) {
-      if (d <= opts.edgeThreshold) {
-        rangeLut[d] = 1;
-      } else if (opts.edgeSoftness === 0) {
-        rangeLut[d] = 0;
-      } else {
-        const excess = d - opts.edgeThreshold;
-        rangeLut[d] = Math.exp(-0.5 * (excess / rangeSigma) ** 2);
-      }
+      if (d <= opts.edgeThreshold) rangeLut[d] = 1;
+      else if (opts.edgeSoftness === 0) rangeLut[d] = 0;
+      else rangeLut[d] = Math.exp(-0.5 * ((d - opts.edgeThreshold) / rangeSigma) ** 2);
     }
+    const wasmResult = tryWasmSelectiveGaussianBilateralRgba(
+      prepared.source.data, prepared.source.width, prepared.source.height, radius, spatialLut, rangeLut,
+    );
+    if (wasmResult) return buildAppliedResult(wasmResult.output, wasmResult.changedPixelCount, wasmResult.changedBounds);
     prepared.spatialLut = spatialLut;
     prepared.rangeLut = rangeLut;
   }
+
+  // Deliberately the first image-sized allocation after all validation and budget checks.
+  const output = prepared.source.data.slice();
+  let changedPixelCount = 0;
+  let minimumX = prepared.source.width;
+  let minimumY = prepared.source.height;
+  let maximumX = -1;
+  let maximumY = -1;
 
   for (let y = 0; y < prepared.source.height; y += 1) {
     for (let x = 0; x < prepared.source.width; x += 1) {
@@ -1040,11 +1055,7 @@ export function applyStudioAdvancedBlurFilter(
       const red = clampByte(filtered[0]);
       const green = clampByte(filtered[1]);
       const blue = clampByte(filtered[2]);
-      if (
-        red !== output[offset]
-        || green !== output[offset + 1]
-        || blue !== output[offset + 2]
-      ) {
+      if (red !== output[offset] || green !== output[offset + 1] || blue !== output[offset + 2]) {
         output[offset] = red;
         output[offset + 1] = green;
         output[offset + 2] = blue;
@@ -1060,31 +1071,8 @@ export function applyStudioAdvancedBlurFilter(
 
   const changedBounds = changedPixelCount === 0
     ? null
-    : {
-      x: minimumX,
-      y: minimumY,
-      width: maximumX - minimumX + 1,
-      height: maximumY - minimumY + 1,
-    };
-  return {
-    status: "applied",
-    kernel: prepared.kernel,
-    image: {
-      width: prepared.source.width,
-      height: prepared.source.height,
-      data: output,
-    },
-    alphaSemantics: "preserve-source-alpha",
-    alphaPreserved: true,
-    inputsMutated: false,
-    work: prepared.work,
-    transaction: createTransactionReceipt({
-      prepared,
-      output,
-      changedPixelCount,
-      changedBounds,
-    }),
-  };
+    : { x: minimumX, y: minimumY, width: maximumX - minimumX + 1, height: maximumY - minimumY + 1 };
+  return buildAppliedResult(output, changedPixelCount, changedBounds);
 }
 
 export function applyStudioLensBlur(

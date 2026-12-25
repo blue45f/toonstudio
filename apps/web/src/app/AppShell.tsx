@@ -22,7 +22,7 @@ import {
   writeActiveProjectContext,
 } from "@/domains/creator/studio-shell/active-project-context";
 import { noteDocumentRoute } from "@/domains/creator/public/manuscript-return";
-import { isStudioWorkspaceRoutePathname } from "@/domains/creator/project/workspace-route";
+import { isStudioWorkspaceRoutePathname } from "./routes/studio-route-predicates";
 import { isAmbientRouteAllowed } from "@/shared/ambient/ambient-routes";
 import { CommandPaletteHost } from "@/shared/components/command-palette-host";
 import { isPublicCreativeRoute, supportsPwaInstallPrompts } from "@/shared/components/site-public-routes";

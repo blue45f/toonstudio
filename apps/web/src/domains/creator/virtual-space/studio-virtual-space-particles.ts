@@ -86,7 +86,7 @@ const KIND_PHYSICS: Readonly<Record<StudioParticleKind, KindPhysics>> = Object.f
 export function studioParticleKindLabel(kind: StudioParticleKind): { readonly ko: string; readonly en: string } {
   switch (kind) {
     case "dust": return { ko: "먼지", en: "Dust" };
-    case "sparkle": return { ko: "반짝임", en: "Sparkle" };
+    case "sparkle": return { ko: "반짝임", en: "Glint" };
     case "raindrop": return { ko: "빗방울", en: "Raindrop" };
     case "snowflake": return { ko: "눈송이", en: "Snowflake" };
     case "leaf": return { ko: "나뭇잎", en: "Leaf" };

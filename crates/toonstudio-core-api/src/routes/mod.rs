@@ -39,6 +39,7 @@ pub mod creator_resources_media_ext;
 pub mod creator_resources_providers;
 pub mod creator_resources_visual_ext;
 pub mod creator_studio;
+pub mod creator_studio_ext;
 pub mod creator_studio_publishing;
 pub mod creator_studio_social;
 pub mod creator_studio_store;
@@ -85,17 +86,20 @@ pub mod studio_ecosystem;
 pub mod studio_music;
 pub mod studio_project_graph;
 pub mod studio_project_graph_captures;
+pub mod studio_project_persistence;
 pub mod studio_projects;
-pub mod studio_scenario_node;
 mod studio_realtime_ticket;
-pub mod studio_strokes_tsh1;
+pub mod studio_scenario_node;
 pub(crate) mod studio_stroke_access;
+pub mod studio_strokes_tsh1;
 mod studio_team_trash;
 pub mod studio_uploads;
 pub mod supporter_payment;
 mod team_billing;
 pub mod traffic_og;
 
+use bytes::Bytes;
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::Arc;
 use studio_realtime_data_plane::RealtimeDataPlaneState;
 
@@ -103,9 +107,12 @@ use crate::catalog_episodes::TitleEpisodesStore;
 use crate::catalog_store::CatalogStore;
 use crate::config::ServerConfig;
 use crate::crypto::unix_timestamp_ms;
-use crate::http_types::{HttpRequest, HttpResponse};
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse, ResponseBody};
 use crate::outbound_http::{OutboundHttpClient, SystemOutboundHttpClient};
 use crate::pg_read::PgReadPool;
+use crate::routes::production_collaboration::gzip_response::{
+    accepts_gzip, gzip_compress, MIN_GZIP_BYTES,
+};
 use crate::routes::studio_ai::StudioAiRuntime;
 use crate::rust_db_adapter::RustDbStorage;
 use crate::security_middleware::{
@@ -153,6 +160,8 @@ pub struct CoreState {
     pub(crate) community: std::sync::Mutex<community::CommunityLedger>,
     pub(crate) community_attachments: community::CommunityAttachmentRuntime,
     pub(crate) admin_console: std::sync::Mutex<admin_console::AdminConsoleLedger>,
+    pub(crate) admin_session_epoch: AtomicU64,
+    pub(crate) admin_revoked_user_count: AtomicUsize,
     pub(crate) creator_marketplace: std::sync::Mutex<creator_marketplace::CreatorMarketplaceLedger>,
     pub(crate) creator_marketplace_attachments:
         creator_marketplace::CreatorMarketplaceAttachmentRuntime,
@@ -162,9 +171,13 @@ pub struct CoreState {
     pub(crate) studio_ai_ledger: std::sync::Mutex<studio_ai_extended::StudioAiLedger>,
     pub(crate) motion_artifacts: studio_ai_extended::MotionArtifactRuntime,
     pub(crate) three_d_artifacts: studio_ai_extended::ThreeDArtifactRuntime,
-    pub(crate) studio_project_graph: std::sync::Mutex<studio_project_graph::StudioProjectGraphLedger>,
+    pub(crate) studio_project_graph:
+        std::sync::Mutex<studio_project_graph::StudioProjectGraphLedger>,
     pub(crate) studio_project_graph_captures:
         std::sync::Mutex<studio_project_graph_captures::StudioProjectGraphCapturesLedger>,
+    pub(crate) studio_project_persistence:
+        std::sync::Mutex<studio_project_persistence::StudioProjectPersistenceLedger>,
+    pub(crate) creator_studio_ext: std::sync::Mutex<creator_studio_ext::CreatorStudioExtLedger>,
     pub(crate) studio_scenario_node: std::sync::Mutex<studio_scenario_node::ScenarioNodeLedger>,
     pub(crate) kmas_merge: catalog_kmas_book::KmasMergeRuntime,
     pub config: ServerConfig,
@@ -277,6 +290,8 @@ impl CoreState {
             community: Default::default(),
             community_attachments: Default::default(),
             admin_console: Default::default(),
+            admin_session_epoch: AtomicU64::new(0),
+            admin_revoked_user_count: AtomicUsize::new(0),
             creator_marketplace: Default::default(),
             creator_marketplace_attachments: Default::default(),
             production_collaboration: Default::default(),
@@ -286,6 +301,8 @@ impl CoreState {
             three_d_artifacts: Default::default(),
             studio_project_graph: Default::default(),
             studio_project_graph_captures: Default::default(),
+            studio_project_persistence: Default::default(),
+            creator_studio_ext: Default::default(),
             studio_scenario_node: Default::default(),
             kmas_merge: Default::default(),
             config,
@@ -339,6 +356,20 @@ impl CoreState {
         self.studio_ecosystem_runtime.shutdown();
     }
 
+    pub(crate) fn sync_admin_session_atomics_locked(&self) {
+        if let Ok(guard) = self.admin_console.lock() {
+            let revoked = guard
+                .user_overlays
+                .values()
+                .filter(|o| o.status.as_deref().is_some_and(|s| s != "active"))
+                .count();
+            self.admin_session_epoch
+                .store(guard.system_session_epoch, Ordering::Release);
+            self.admin_revoked_user_count
+                .store(revoked, Ordering::Release);
+        }
+    }
+
     /// `LEGACY_API_UPSTREAM_URL`이 설정된 하이브리드 Cutover 컨테이너에서는
     /// `DATABASE_URL`이 활성화된 경우 항상 Postgres(`toonstudio-db`)를 정본으로 취급해 split-brain을 차단한다.
     pub fn rust_db_authoritative(&self) -> bool {
@@ -358,6 +389,10 @@ fn is_session_allowed_by_admin_console(
     state: &CoreState,
     session: &crate::aes_gcm::VerifiedSession,
 ) -> bool {
+    if !state.journal.has_pg() && state.admin_revoked_user_count.load(Ordering::Acquire) == 0 {
+        let epoch = state.admin_session_epoch.load(Ordering::Acquire);
+        return epoch == 0 || session.session_version > epoch;
+    }
     domain_store::run_ledger(state, &state.admin_console, true, |guard| {
         Ok(serde_json::Value::Bool(
             admin_console::is_session_valid_for_epoch(
@@ -370,6 +405,97 @@ fn is_session_allowed_by_admin_console(
     .ok()
     .and_then(|v| v.as_bool())
     .unwrap_or(false)
+}
+
+fn is_compressible_content_type(res: &HttpResponse) -> bool {
+    let Some((_, raw_ct)) = res
+        .headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
+    else {
+        return false;
+    };
+    let media = raw_ct.split(';').next().unwrap_or("").trim();
+    if media.eq_ignore_ascii_case("application/json") || media.eq_ignore_ascii_case("image/svg+xml")
+    {
+        return true;
+    }
+    media.len() > 5
+        && media.as_bytes()[..5].eq_ignore_ascii_case(b"text/")
+        && !media.eq_ignore_ascii_case("text/event-stream")
+}
+
+fn append_vary_accept_encoding(res: &mut HttpResponse) {
+    if let Some((_, existing)) = res
+        .headers
+        .iter_mut()
+        .find(|(k, _)| k.eq_ignore_ascii_case("vary"))
+    {
+        if existing
+            .split(',')
+            .any(|p| p.trim().eq_ignore_ascii_case("accept-encoding"))
+        {
+            return;
+        }
+        if existing.trim().is_empty() {
+            *existing = "Accept-Encoding".to_string();
+        } else {
+            existing.push_str(", Accept-Encoding");
+        }
+    } else {
+        res.set_header("Vary", "Accept-Encoding");
+    }
+}
+
+fn weaken_strong_etag(res: &mut HttpResponse) {
+    if let Some((_, val)) = res
+        .headers
+        .iter_mut()
+        .find(|(k, _)| k.eq_ignore_ascii_case("etag"))
+    {
+        let trimmed = val.trim();
+        if trimmed.starts_with('"') {
+            *val = format!("W/{trimmed}");
+        }
+    }
+}
+
+fn maybe_gzip_response(req: &HttpRequest, res: &mut HttpResponse) {
+    if !matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        || res.status == 204
+        || res.status == 304
+        || (100..200).contains(&res.status)
+    {
+        return;
+    }
+    if res
+        .headers
+        .iter()
+        .any(|(k, _)| k.eq_ignore_ascii_case("content-encoding"))
+        || !is_compressible_content_type(res)
+    {
+        return;
+    }
+    let raw_len = match res.body {
+        ResponseBody::Bytes(ref body) => body.len(),
+        _ => return,
+    };
+    if raw_len < MIN_GZIP_BYTES {
+        return;
+    }
+    append_vary_accept_encoding(res);
+    if !accepts_gzip(req) {
+        return;
+    }
+    let gz = match res.body {
+        ResponseBody::Bytes(ref body) => gzip_compress(body),
+        _ => return,
+    };
+    if gz.len() < raw_len {
+        res.body = ResponseBody::Bytes(Bytes::from(gz));
+        res.set_header("Content-Encoding", "gzip");
+        weaken_strong_etag(res);
+    }
 }
 
 pub fn dispatch_request(req: &HttpRequest, state: &CoreState) -> HttpResponse {
@@ -433,6 +559,7 @@ pub(crate) fn dispatch_from_peer(
 
     match native_dispatch::route_request(req, &ctx, resolved.pg_user.as_ref(), peer, state) {
         Ok(mut res) => {
+            maybe_gzip_response(req, &mut res);
             apply_security_headers(&mut res, &state.config, &ctx.request_id);
             apply_cors_headers(req, &mut res, &state.config);
             res
@@ -503,5 +630,129 @@ pub fn dispatch_websocket_upgrade(
             stop,
             active_ws,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::aes_gcm::VerifiedSession;
+    use crate::config::ServerConfig;
+    use crate::gzip_inflate::inflate_gzip;
+    use std::collections::HashMap;
+
+    #[test]
+    fn maybe_gzip_response_compresses_large_get_json_and_preserves_head_and_encoded() {
+        let big = serde_json::to_vec(&serde_json::json!({
+            "items": (0..60).map(|i| format!("웹툰 데이터 압축 테스트 항목 번호 {i}")).collect::<Vec<_>>()
+        }))
+        .unwrap();
+        let make_req = |method: HttpMethod, headers: Vec<(String, String)>| HttpRequest {
+            method,
+            raw_target: "/api/test".into(),
+            path: "/api/test".into(),
+            normalized_lower_path: "/api/test".into(),
+            raw_query: String::new(),
+            query: HashMap::new(),
+            headers,
+            body: Bytes::new(),
+        };
+
+        let mut res = HttpResponse::text(200, "application/json; charset=utf-8", big.clone());
+        res.set_header("ETag", "\"strong-123\"");
+        maybe_gzip_response(
+            &make_req(
+                HttpMethod::Get,
+                vec![("accept-encoding".into(), "gzip".into())],
+            ),
+            &mut res,
+        );
+        assert!(res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("content-encoding") && v == "gzip"));
+        assert!(res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("etag") && v == "W/\"strong-123\""));
+        assert!(res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("vary") && v.contains("Accept-Encoding")));
+        let ResponseBody::Bytes(ref gz) = res.body else {
+            panic!("expected bytes body");
+        };
+        assert!(gz.len() < big.len());
+        assert_eq!(inflate_gzip(gz).unwrap(), big);
+
+        // HEAD도 GET과 동일한 압축/Vary/약한 ETag 메타데이터를 유지(본문은 HTTP 직렬화 시 제거)
+        let mut head_res = HttpResponse::text(200, "application/json; charset=utf-8", big.clone());
+        head_res.set_header("ETag", "\"strong-123\"");
+        maybe_gzip_response(
+            &make_req(
+                HttpMethod::Head,
+                vec![("accept-encoding".into(), "gzip".into())],
+            ),
+            &mut head_res,
+        );
+        assert!(head_res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("content-encoding") && v == "gzip"));
+        assert!(head_res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("vary") && v.contains("Accept-Encoding")));
+        assert!(head_res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("etag") && v == "W/\"strong-123\""));
+    }
+
+    #[test]
+    fn admin_session_atomics_allow_lock_free_fast_path_and_enforce_global_and_user_revokes() {
+        let state = CoreState::with_storage(
+            ServerConfig::from_env_map(|_| None).unwrap(),
+            Arc::new(InMemoryStorage::new()),
+            "in-memory-test",
+        );
+        let sess_v1 = VerifiedSession {
+            user_id: "u-1".into(),
+            session_version: 1,
+            expires_at_ms: u64::MAX,
+        };
+        let sess_v2 = VerifiedSession {
+            user_id: "u-1".into(),
+            session_version: 2,
+            expires_at_ms: u64::MAX,
+        };
+        assert!(is_session_allowed_by_admin_console(&state, &sess_v1));
+
+        // 전역 에포크 증가 시 락프리 경로가 즉시 v1 차단 + v2 허용
+        domain_store::run_ledger(&state, &state.admin_console, false, |guard| {
+            guard.system_session_epoch = 1;
+            Ok(serde_json::Value::Null)
+        })
+        .unwrap();
+        assert_eq!(state.admin_session_epoch.load(Ordering::Acquire), 1);
+        assert_eq!(state.admin_revoked_user_count.load(Ordering::Acquire), 0);
+        assert!(!is_session_allowed_by_admin_console(&state, &sess_v1));
+        assert!(is_session_allowed_by_admin_console(&state, &sess_v2));
+
+        // 특정 사용자 정지 시 슬로우 경로로 전환해 즉시 차단
+        domain_store::run_ledger(&state, &state.admin_console, false, |guard| {
+            guard.user_overlays.insert(
+                "u-1".into(),
+                admin_console::UserAdminOverlay {
+                    user_id: "u-1".into(),
+                    status: Some("suspended".into()),
+                    ..Default::default()
+                },
+            );
+            Ok(serde_json::Value::Null)
+        })
+        .unwrap();
+        assert_eq!(state.admin_revoked_user_count.load(Ordering::Acquire), 1);
+        assert!(!is_session_allowed_by_admin_console(&state, &sess_v2));
     }
 }

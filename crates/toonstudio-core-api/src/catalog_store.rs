@@ -1,12 +1,19 @@
 //! 지연 적재형 카탈로그 저장소 (`CatalogStore`) — 유휴 RSS `<40MB` 유지를 위해 첫 조회 시 1회 적재.
 
+use bytes::Bytes;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::RwLock;
+use std::sync::{Mutex, RwLock};
 
+use crate::catalog_episodes::apply_catalog_public_cache_headers;
+use crate::crypto::sha256_hex;
 use crate::gzip_inflate::inflate_gzip;
+use crate::http_types::{HttpMethod, HttpRequest, HttpResponse, ResponseBody};
+use crate::routes::production_collaboration::gzip_response::{
+    accepts_gzip, gzip_compress, MIN_GZIP_BYTES,
+};
 
 pub const GENRES: [&str; 18] = [
     "로맨스",
@@ -123,6 +130,111 @@ struct CatalogWrapper {
     #[serde(default)]
     source_version: Option<String>,
 }
+#[derive(Debug, Clone)]
+pub struct CachedCatalogPayload {
+    pub json: Bytes,
+    pub gzip: Bytes,
+    pub etag: String,
+}
+
+impl CachedCatalogPayload {
+    pub fn from_json_bytes(json_bytes: Vec<u8>) -> Self {
+        let digest = sha256_hex(&json_bytes);
+        let etag = format!("W/\"{}\"", &digest[..24]);
+        let gzip = if json_bytes.len() >= MIN_GZIP_BYTES {
+            let gz = gzip_compress(&json_bytes);
+            if gz.len() < json_bytes.len() {
+                Bytes::from(gz)
+            } else {
+                Bytes::new()
+            }
+        } else {
+            Bytes::new()
+        };
+        Self {
+            json: Bytes::from(json_bytes),
+            gzip,
+            etag,
+        }
+    }
+}
+
+pub fn etag_matches(if_none_match: &str, etag: &str) -> bool {
+    let target = etag.trim().strip_prefix("W/").unwrap_or(etag.trim());
+    if_none_match.split(',').any(|part| {
+        let p = part.trim();
+        p == "*" || p.strip_prefix("W/").unwrap_or(p) == target
+    })
+}
+
+pub fn serve_cached_catalog_payload(
+    req: &HttpRequest,
+    payload: &CachedCatalogPayload,
+    has_titles: bool,
+) -> HttpResponse {
+    if req
+        .single_header("if-none-match")
+        .is_some_and(|inm| etag_matches(inm, &payload.etag))
+    {
+        let mut res = HttpResponse::empty(304);
+        res.set_header("ETag", &payload.etag);
+        apply_catalog_public_cache_headers(req, &mut res, has_titles);
+        return res;
+    }
+    let use_gzip = matches!(req.method, HttpMethod::Get | HttpMethod::Head)
+        && !payload.gzip.is_empty()
+        && accepts_gzip(req);
+    let mut headers = Vec::with_capacity(if use_gzip { 3 } else { 2 });
+    headers.push((
+        "Content-Type".into(),
+        "application/json; charset=utf-8".into(),
+    ));
+    if use_gzip {
+        headers.push(("Content-Encoding".into(), "gzip".into()));
+    }
+    headers.push(("ETag".into(), payload.etag.clone()));
+    let mut res = HttpResponse {
+        status: 200,
+        headers,
+        body: ResponseBody::Bytes(if use_gzip {
+            payload.gzip.clone()
+        } else {
+            payload.json.clone()
+        }),
+    };
+    apply_catalog_public_cache_headers(req, &mut res, has_titles);
+    res
+}
+
+pub fn title_score(t: &CatalogTitle, sort: &str) -> f64 {
+    match sort {
+        "rating" => {
+            let c = t.stats.rating_count.max(0.0);
+            let r = t.stats.rating_avg;
+            (c / (c + 50.0)) * r + (50.0 / (c + 50.0)) * 3.8
+        }
+        "trending" => t.stats.trending_score,
+        "bookmarks" => t.stats.bookmarks,
+        "completion" => t.stats.completion_rate,
+        "newest" => f64::from(t.release_year),
+        _ => t.stats.views,
+    }
+}
+
+pub fn sort_titles_vec(items: &mut [&CatalogTitle], sort: &str) {
+    if sort == "title" {
+        items.sort_by(|a, b| a.title.cmp(&b.title));
+        return;
+    }
+    items.sort_by(|a, b| {
+        title_score(b, sort)
+            .partial_cmp(&title_score(a, sort))
+            .unwrap_or(std::cmp::Ordering::Equal)
+    });
+}
+
+pub type HomeCacheKey = (usize, u64, &'static str);
+
 #[derive(Debug, Default)]
 pub struct CatalogSnapshot {
     pub loaded: bool,
@@ -131,6 +243,31 @@ pub struct CatalogSnapshot {
     pub titles: Vec<CatalogTitle>,
     pub by_id: HashMap<String, usize>,
     pub active_tags: Vec<(String, usize)>,
+    pub by_popular: Vec<usize>,
+    pub by_rating: Vec<usize>,
+    pub by_trending: Vec<usize>,
+    pub by_newest: Vec<usize>,
+    pub by_title: Vec<usize>,
+    pub static_platform_coverage: Value,
+    pub available_platforms: Vec<String>,
+    pub search_haystack_lower: Vec<String>,
+    pub cached_home: Mutex<Option<(HomeCacheKey, CachedCatalogPayload)>>,
+    pub cached_explore_default: Mutex<Option<CachedCatalogPayload>>,
+    pub cached_ranking_default: Mutex<Option<CachedCatalogPayload>>,
+    pub cached_tags: Mutex<Option<CachedCatalogPayload>>,
+}
+
+impl CatalogSnapshot {
+    pub fn sorted_indices(&self, sort: &str) -> Option<&[usize]> {
+        match sort {
+            "rating" => Some(&self.by_rating),
+            "trending" => Some(&self.by_trending),
+            "newest" => Some(&self.by_newest),
+            "title" => Some(&self.by_title),
+            "bookmarks" | "completion" => None,
+            _ => Some(&self.by_popular),
+        }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -195,6 +332,9 @@ fn build_snapshot(
 ) -> CatalogSnapshot {
     let mut by_id = HashMap::with_capacity(titles.len() * 2);
     let mut tag_counts: HashMap<String, usize> = HashMap::new();
+    let mut plat_counts: HashMap<String, usize> = HashMap::new();
+    let mut available_set: BTreeSet<String> = BTreeSet::new();
+    let mut search_haystack_lower = Vec::with_capacity(titles.len());
     for (idx, t) in titles.iter().enumerate() {
         by_id.insert(t.id.clone(), idx);
         if t.slug != t.id {
@@ -203,9 +343,49 @@ fn build_snapshot(
         for tag in &t.tags {
             *tag_counts.entry(tag.clone()).or_insert(0) += 1;
         }
+        let mut seen_plat = BTreeSet::new();
+        for av in &t.availability {
+            if seen_plat.insert(av.platform_id.as_str()) {
+                *plat_counts.entry(av.platform_id.clone()).or_insert(0) += 1;
+                available_set.insert(av.platform_id.clone());
+            }
+        }
+        let mut hay = String::with_capacity(t.title.len() + t.author.len() + 32);
+        hay.push_str(&t.title.to_ascii_lowercase());
+        hay.push('\x1f');
+        hay.push_str(&t.author.to_ascii_lowercase());
+        for g in &t.genres {
+            hay.push('\x1f');
+            hay.push_str(&g.to_ascii_lowercase());
+        }
+        for tag in &t.tags {
+            hay.push('\x1f');
+            hay.push_str(&tag.to_ascii_lowercase());
+        }
+        search_haystack_lower.push(hay);
     }
     let mut active_tags: Vec<(String, usize)> = tag_counts.into_iter().collect();
     active_tags.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+
+    let sort_indices = |sort_key: &str| -> Vec<usize> {
+        let mut idxs: Vec<usize> = (0..titles.len()).collect();
+        if sort_key == "title" {
+            idxs.sort_by(|&a, &b| titles[a].title.cmp(&titles[b].title));
+        } else {
+            idxs.sort_by(|&a, &b| {
+                title_score(&titles[b], sort_key)
+                    .partial_cmp(&title_score(&titles[a], sort_key))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+        }
+        idxs
+    };
+    let by_popular = sort_indices("popular");
+    let by_rating = sort_indices("rating");
+    let by_trending = sort_indices("trending");
+    let by_newest = sort_indices("newest");
+    let by_title = sort_indices("title");
+
     CatalogSnapshot {
         loaded: true,
         source,
@@ -213,6 +393,18 @@ fn build_snapshot(
         titles,
         by_id,
         active_tags,
+        by_popular,
+        by_rating,
+        by_trending,
+        by_newest,
+        by_title,
+        static_platform_coverage: json!(plat_counts),
+        available_platforms: available_set.into_iter().collect(),
+        search_haystack_lower,
+        cached_home: Mutex::new(None),
+        cached_explore_default: Mutex::new(None),
+        cached_ranking_default: Mutex::new(None),
+        cached_tags: Mutex::new(None),
     }
 }
 
@@ -272,4 +464,122 @@ pub fn platform_coverage(titles: &[&CatalogTitle]) -> Value {
         }
     }
     json!(counts)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_title(id: &str, title: &str, views: f64, rating: f64, year: u32) -> CatalogTitle {
+        CatalogTitle {
+            id: id.into(),
+            slug: id.into(),
+            work_type: "webtoon".into(),
+            title: title.into(),
+            author: "작가A".into(),
+            artist: None,
+            genres: vec!["로맨스".into()],
+            tags: vec!["회귀".into(), "사이다".into()],
+            synopsis: "줄거리".into(),
+            cover: None,
+            cover_image: None,
+            status: "ongoing".into(),
+            age_rating: "all".into(),
+            release_year: year,
+            update_days: vec!["월".into()],
+            availability: vec![AvailabilityEntry {
+                platform_id: "naver".into(),
+                pricing: "wait-free".into(),
+                is_original: Some(true),
+                url: None,
+            }],
+            stats: TitleStats {
+                views,
+                rating_avg: rating,
+                rating_count: 200.0,
+                trending_score: views * 0.5,
+                ..TitleStats::default()
+            },
+            featured: true,
+            adapted_from: None,
+            total_episodes: None,
+        }
+    }
+
+    #[test]
+    fn snapshot_preindexes_orders_coverage_and_serves_cached_gzip_and_304() {
+        let store = CatalogStore::new();
+        store.seed_for_test(vec![
+            sample_title("t1", "Beta", 100.0, 4.9, 2023),
+            sample_title("t2", "Alpha", 500.0, 4.1, 2025),
+            sample_title("t3", "Gamma", 250.0, 4.6, 2024),
+        ]);
+        store.snapshot_read(None, |snap| {
+            assert_eq!(snap.by_popular, vec![1, 2, 0]);
+            assert_eq!(snap.by_rating, vec![0, 2, 1]);
+            assert_eq!(snap.by_newest, vec![1, 2, 0]);
+            assert_eq!(snap.by_title, vec![1, 0, 2]);
+            assert_eq!(snap.available_platforms, vec!["naver".to_string()]);
+            assert_eq!(snap.static_platform_coverage["naver"], json!(3));
+            assert!(snap.search_haystack_lower[1].contains("alpha"));
+        });
+
+        let raw = serde_json::to_vec(&json!({
+            "items": (0..40).map(|i| json!({"id": format!("t-{i}"), "title": "웹툰 캐시 페이로드 테스트"})).collect::<Vec<_>>()
+        }))
+        .unwrap();
+        let cached = CachedCatalogPayload::from_json_bytes(raw.clone());
+        assert!(!cached.gzip.is_empty());
+        assert!(cached.gzip.len() < cached.json.len());
+        assert_eq!(inflate_gzip(&cached.gzip).unwrap(), raw);
+        assert!(cached.etag.starts_with("W/\""));
+        assert!(etag_matches(&cached.etag, &cached.etag));
+        assert!(etag_matches(
+            cached.etag.strip_prefix("W/").unwrap(),
+            &cached.etag
+        ));
+        assert!(etag_matches("*", &cached.etag));
+
+        let make_req = |headers: Vec<(String, String)>| HttpRequest {
+            method: HttpMethod::Get,
+            raw_target: "/api/home".into(),
+            path: "/api/home".into(),
+            normalized_lower_path: "/api/home".into(),
+            raw_query: String::new(),
+            query: HashMap::new(),
+            headers,
+            body: Bytes::new(),
+        };
+        let gz_res = serve_cached_catalog_payload(
+            &make_req(vec![("accept-encoding".into(), "gzip".into())]),
+            &cached,
+            true,
+        );
+        assert_eq!(gz_res.status, 200);
+        assert!(gz_res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("content-encoding") && v == "gzip"));
+
+        let mut head_req = make_req(vec![("accept-encoding".into(), "gzip".into())]);
+        head_req.method = HttpMethod::Head;
+        let head_res = serve_cached_catalog_payload(&head_req, &cached, true);
+        assert_eq!(head_res.status, 200);
+        assert!(head_res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("content-encoding") && v == "gzip"));
+        assert!(head_res
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("etag") && v == &cached.etag));
+
+        let not_mod = serve_cached_catalog_payload(
+            &make_req(vec![("if-none-match".into(), cached.etag.clone())]),
+            &cached,
+            true,
+        );
+        assert_eq!(not_mod.status, 304);
+        assert!(matches!(not_mod.body, ResponseBody::Bytes(ref b) if b.is_empty()));
+    }
 }

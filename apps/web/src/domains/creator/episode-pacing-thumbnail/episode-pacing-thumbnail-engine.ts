@@ -1,9 +1,15 @@
-import { assertEpisodeCuts, countDialogueChars, suggestBalloonTextSplit, uniqueEpisodeId } from "./episode-dialogue-contract";
+import {
+  BALLOON_MAX_CHARS, CUT_BALLOON_WARNING_MIN,
+  assertEpisodeCuts, countDialogueChars, suggestBalloonTextSplit, uniqueEpisodeId,
+} from "./episode-dialogue-contract";
 import { assertDiagnosticSnapshot, assertOklchColor, assertThumbnailInputs, requireFinitePacing } from "./thumbnail-input-contract";
 
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
-export { countDialogueChars, suggestBalloonTextSplit, applySplitSuggestionToCuts } from "./episode-dialogue-contract";
+export {
+  BALLOON_MAX_CHARS, CUT_BALLOON_WARNING_MIN,
+  countDialogueChars, suggestBalloonTextSplit, applySplitSuggestionToCuts,
+} from "./episode-dialogue-contract";
 
 /**
  * Wave 44F — 독자 이탈 휴리스틱 · 대사 벽 감지 · 썸네일 A/B 주목도 진단 엔진.
@@ -16,8 +22,6 @@ export { countDialogueChars, suggestBalloonTextSplit, applySplitSuggestionToCuts
 
 export type HeuristicDataSourceKind = "heuristic-estimate";
 export const HEURISTIC_DATA_SOURCE_KIND: HeuristicDataSourceKind = "heuristic-estimate";
-export const BALLOON_MAX_CHARS = 42;
-export const CUT_BALLOON_WARNING_MIN = 4;
 export const OPENING_HOOK_CUT_COUNT = 3;
 export const MIN_THUMBNAIL_TITLE_PX = 10;
 export const HEURISTIC_DISCLAIMER_KO = "모든 점수는 실측 독자 로그가 아닌 규칙 기반 휴리스틱 추정치예요. 플랫폼 크기·대비 근사·배지 배치는 예시이며 현행 공식 규격을 확인하지 않아요.";

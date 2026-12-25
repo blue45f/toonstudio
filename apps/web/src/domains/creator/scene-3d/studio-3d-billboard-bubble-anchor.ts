@@ -96,9 +96,9 @@ export const EMOTE_KIND_UI: Readonly<Record<EmoteKind, EmoteKindUi>> = Object.fr
   }),
   sparkle: Object.freeze({
     labelKo: "반짝임",
-    labelEn: "Sparkle",
+    labelEn: "Glint",
     tooltipKo: "설렘이나 아름다움을 강조해요.",
-    tooltipEn: "Sparkle — excitement or beauty.",
+    tooltipEn: "Glint — excitement or beauty.",
   }),
   "dark-lines": Object.freeze({
     labelKo: "어두운 선",

@@ -1,4 +1,4 @@
-import { studioRouteOwnsDocumentTitle } from "@/domains/creator/studio-router/studio-route-manifest";
+import { studioRouteOwnsDocumentTitle } from "./studio-route-predicates";
 
 export interface AppRouteTitleLocation {
   readonly pathname: string;

@@ -36,7 +36,7 @@ import { EpisodeStageHandoffSection } from "./EpisodeStageHandoffSection";
 import { ProductionFold } from "./ProductionFold";
 import { buildCompareSeedPoolFromProcesses } from "./compare-review-seed-pool";
 import type { ComparePinGateSummary, ComparePoolItem } from "./compare-review-model";
-import { ManuscriptPinFeedbackBridge } from "./ManuscriptPinFeedback";
+import { ManuscriptPinFeedbackBridge } from "./ManuscriptPinFeedbackBridge";
 import { usePinTaskWorkspaceSync } from "./use-pin-task-workspace-sync";
 import { ProcessCompareViewer } from "./ProcessCompareViewer";
 import type { ProductionManuscriptProcess } from "./production-manuscript-model";

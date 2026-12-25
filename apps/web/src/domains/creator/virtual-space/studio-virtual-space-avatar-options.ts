@@ -166,7 +166,7 @@ export type StudioAvatarExpression = "bright" | "calm" | "sparkle" | "smile";
 export const STUDIO_AVATAR_EXPRESSION_OPTIONS: readonly StudioAvatarKeyOption<StudioAvatarExpression>[] = [
   { key: "bright", labelKo: "밝음", labelEn: "Bright" },
   { key: "calm", labelKo: "차분", labelEn: "Calm" },
-  { key: "sparkle", labelKo: "반짝", labelEn: "Sparkle" },
+  { key: "sparkle", labelKo: "반짝", labelEn: "Starlight" },
   { key: "smile", labelKo: "미소", labelEn: "Smile" },
 ];
 

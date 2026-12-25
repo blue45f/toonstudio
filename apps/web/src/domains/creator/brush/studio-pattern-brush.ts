@@ -6,7 +6,7 @@
  *   `BrushUsePatternImage`, `BrushPatternImageArray`, `BrushPatternOrderType`, `BrushPatternOrderType2`,
  *   `BrushPatternReverseHorizontal`, `BrushPatternReverseVertical`, `BrushRibbon`,
  *   `BrushChangePatternColor`, `BrushBlendPatternByDarken`;
- *   서브툴 트리 `Decoration > Effect / Background / Clothing` (Lace, Simple frill, Chain, Petal, Sparkle, Leaves).
+ *   서브툴 트리 `Decoration > Effect / Background / Clothing` (Lace, Simple frill, Chain, Petal, Starburst, Leaves).
  *
  * 제3자 에셋 복제 없이 순수 절차적(Procedural) 클린룸 도형 모티프 6종과 최대 8개 팁 시퀀스,
  * 호 길이 접선 정렬 스탬프 및 연속 사변형 스트립(Ribbon) 메쉬 생성기, 휘도 보존 재채색을 구현한다.

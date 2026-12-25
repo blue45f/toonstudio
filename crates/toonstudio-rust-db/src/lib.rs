@@ -5,6 +5,7 @@
 //! SQLite/libSQL 방언 실행기, Core 13개 테이블 부트스트랩, R2 불변 스냅샷 아카이브,
 //! 그리고 `studio_unified_fabric` Outbox + `studio_llm_hybrid_store` HNSW/BM25/BranchMemory 브리지를 통합한다.
 
+mod btree_page_codec;
 pub mod btree_table_engine;
 pub mod catalog_codec;
 pub mod catalog_schema;
@@ -13,17 +14,19 @@ pub mod checksum_crypto;
 pub mod crash_device;
 pub mod decimal;
 pub mod fk_constraint;
-pub mod hlc_stroke_store;
 pub mod foreign_key_enforce;
+pub mod hlc_stroke_store;
 pub mod hybrid_rag_bridge;
 pub mod index_planner;
 pub mod jsonb_codec;
 pub mod jsonb_parse;
 pub mod key_codec;
+pub mod mvcc_timeline;
 pub mod mvcc_txn;
 pub mod mvcc_version;
 pub mod object_snapshot_sync;
 pub mod pager_buffer;
+pub mod pager_page_device;
 #[cfg(feature = "pg-migrate")]
 pub mod parity_verifier;
 #[cfg(feature = "pg-migrate")]

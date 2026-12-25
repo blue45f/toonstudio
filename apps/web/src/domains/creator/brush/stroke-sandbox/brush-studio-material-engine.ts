@@ -21,30 +21,23 @@ import { createBrushStudioV6TopologyStroke } from "./brush-studio-topology-engin
 import { brushStudioV6TopologyActiveTuning, brushStudioV6TopologyStep, paintBrushStudioV6TopologyPrimitive } from "./brush-studio-topology-material";
 import { BrushStudioV6LegacyPigmentMigrationRequiredError, requiresLegacyMixboxStrokeMigration } from "./brush-studio-legacy-pigment";
 import {
-  normalizeStudioBrushMaterialProgramContract,
-  type StudioBrushMaterialRuntimeContract,
-} from "../../../../shared/lib/studio-brush-material-program-contract";
+  normalizeBrushStudioV6MaterialConfig,
+  type BrushStudioV6MaterialConfig,
+  type BrushStudioV6MaterialProgram,
+} from "../brush-studio-material-config";
 import {
   brushStudioV6PigmentProviderForNode,
   createBrushStudioV6PigmentPalette,
   mixBrushStudioV6PigmentColors,
 } from "./brush-studio-pigment-provider";
-import type { BrushStudioV6InputPolicy, BrushStudioV6Program, BrushStudioV6Tuning } from "./brush-studio-engine";
+import type { BrushStudioV6InputPolicy, BrushStudioV6Tuning } from "./brush-studio-engine";
 import type { BrushStudioV7CurveControlSample } from "./brush-studio-advanced-physics";
 
-/** Portable contact solver. It neither loads graph providers nor reads the canvas. */
-type BrushStudioV6MaterialProgramCore = Pick<BrushStudioV6Program, "seed" | "slots" | "tuning" | "input">;
-
-export type BrushStudioV6MaterialProgram = BrushStudioV6MaterialProgramCore & {
-  /** Omitted means a newly authored in-memory program; persisted receipts always specify a version. */
-  readonly version?: 1 | 2;
-  readonly runtime?: StudioBrushMaterialRuntimeContract;
+export {
+  normalizeBrushStudioV6MaterialConfig,
+  type BrushStudioV6MaterialConfig,
+  type BrushStudioV6MaterialProgram,
 };
-
-export type BrushStudioV6MaterialConfig = BrushStudioV6MaterialProgramCore & (
-  | { readonly version: 1; readonly runtime?: never }
-  | { readonly version: 2; readonly runtime: StudioBrushMaterialRuntimeContract }
-);
 export const BRUSH_STUDIO_V6_MATERIAL_ENGINE = Object.freeze({
   id: "cpu-contact-v2",
   backend: "cpu",
@@ -55,11 +48,6 @@ export const BRUSH_STUDIO_V6_MATERIAL_ENGINE = Object.freeze({
   contact: "distance-sampled grain, dual tips, persistent reservoirs, bristles, particles and patterns",
   wet: "deterministic porous deposition approximation; no canvas readback",
 });
-
-/** Validate persisted contacts through the schema also used by the collaboration server. */
-export function normalizeBrushStudioV6MaterialConfig(raw: unknown): BrushStudioV6MaterialConfig | null {
-  return normalizeStudioBrushMaterialProgramContract(raw) as unknown as BrushStudioV6MaterialConfig | null;
-}
 
 function usesEnhancedMaterialAdapters(program: BrushStudioV6MaterialProgram): boolean { return program.version !== 1; }
 

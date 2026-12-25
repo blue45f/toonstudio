@@ -6,9 +6,10 @@
 #![forbid(unsafe_code)]
 
 use alloc::vec;
-use alloc::vec::Vec;
 
-use crate::scalar_clamp_sort::{clamp_f32, clamp_f64};
+use crate::scalar_clamp_sort::{
+    build_axis_mirror_signs, clamp_f32, clamp_f64, copy_slice_prefix, Int3WeldMap,
+};
 use crate::simd_math::{sculpt_dist_sq_4, sculpt_falloff_from_dist_sq_4, vec3_len_4_f32};
 use crate::{sqrt_f32, Scene3dKernelError};
 
@@ -93,13 +94,7 @@ fn triangle_has_area(positions: &[f32], a: usize, b: usize, c: usize) -> bool {
 }
 
 #[inline]
-fn same_corner(
-    positions: &[f32],
-    normals: &[f32],
-    uvs: &[f32],
-    a: usize,
-    b: usize,
-) -> bool {
+fn same_corner(positions: &[f32], normals: &[f32], uvs: &[f32], a: usize, b: usize) -> bool {
     for axis in 0..3 {
         let i = a * 3 + axis;
         let j = b * 3 + axis;
@@ -181,7 +176,7 @@ pub fn skp_dedup_oriented_triangles(
         });
     }
     if tri_count < 2 {
-        out_indices[..indices.len()].copy_from_slice(indices);
+        copy_slice_prefix(out_indices, indices);
         return Ok(SkpDedupSummary {
             kept_index_count: indices.len(),
             removed_triangles: 0,
@@ -235,7 +230,7 @@ pub fn skp_dedup_oriented_triangles(
     }
 
     if removed_triangles == 0 {
-        out_indices[..indices.len()].copy_from_slice(indices);
+        copy_slice_prefix(out_indices, indices);
         return Ok(SkpDedupSummary {
             kept_index_count: indices.len(),
             removed_triangles: 0,
@@ -281,67 +276,42 @@ struct MirrorPass {
 }
 
 fn build_symmetry_passes(params: &SculptDeformParams) -> ([MirrorPass; 8], usize) {
-    let dummy = MirrorPass {
+    let base_normal = normalize3_or(params.brush_normal, [0.0, 1.0, 0.0]);
+    let mut active_mask = 0u32;
+    for (axis, &bn) in base_normal.iter().enumerate() {
+        if (params.symmetry_mask & (1 << axis)) != 0
+            && (params.center[axis].abs() > 5e-7
+                || params.delta[axis].abs() > 5e-7
+                || bn.abs() > 5e-7)
+        {
+            active_mask |= 1 << axis;
+        }
+    }
+    let (signs, count) = build_axis_mirror_signs(active_mask, true);
+    let mut passes = [MirrorPass {
         center: [0.0; 3],
         delta: [0.0; 3],
         normal: [0.0, 1.0, 0.0],
-    };
-    let mut passes = [dummy; 8];
-    let mut count = 0usize;
-    let sx_list: &[f32] = if (params.symmetry_mask & 1) != 0 {
-        &[1.0, -1.0]
-    } else {
-        &[1.0]
-    };
-    let sy_list: &[f32] = if (params.symmetry_mask & 2) != 0 {
-        &[1.0, -1.0]
-    } else {
-        &[1.0]
-    };
-    let sz_list: &[f32] = if (params.symmetry_mask & 4) != 0 {
-        &[1.0, -1.0]
-    } else {
-        &[1.0]
-    };
-    let base_normal = normalize3_or(params.brush_normal, [0.0, 1.0, 0.0]);
-
-    for &sx in sx_list {
-        for &sy in sy_list {
-            for &sz in sz_list {
-                let candidate = MirrorPass {
-                    center: [
-                        params.center[0] * sx,
-                        params.center[1] * sy,
-                        params.center[2] * sz,
-                    ],
-                    delta: [
-                        params.delta[0] * sx,
-                        params.delta[1] * sy,
-                        params.delta[2] * sz,
-                    ],
-                    normal: [
-                        base_normal[0] * sx,
-                        base_normal[1] * sy,
-                        base_normal[2] * sz,
-                    ],
-                };
-                let duplicate = passes[..count].iter().any(|existing| {
-                    (existing.center[0] - candidate.center[0]).abs() <= 1e-6
-                        && (existing.center[1] - candidate.center[1]).abs() <= 1e-6
-                        && (existing.center[2] - candidate.center[2]).abs() <= 1e-6
-                        && (existing.delta[0] - candidate.delta[0]).abs() <= 1e-6
-                        && (existing.delta[1] - candidate.delta[1]).abs() <= 1e-6
-                        && (existing.delta[2] - candidate.delta[2]).abs() <= 1e-6
-                        && (existing.normal[0] - candidate.normal[0]).abs() <= 1e-6
-                        && (existing.normal[1] - candidate.normal[1]).abs() <= 1e-6
-                        && (existing.normal[2] - candidate.normal[2]).abs() <= 1e-6
-                });
-                if !duplicate && count < 8 {
-                    passes[count] = candidate;
-                    count += 1;
-                }
-            }
-        }
+    }; 8];
+    for i in 0..count {
+        let s = signs[i];
+        passes[i] = MirrorPass {
+            center: [
+                params.center[0] * s[0],
+                params.center[1] * s[1],
+                params.center[2] * s[2],
+            ],
+            delta: [
+                params.delta[0] * s[0],
+                params.delta[1] * s[1],
+                params.delta[2] * s[2],
+            ],
+            normal: [
+                base_normal[0] * s[0],
+                base_normal[1] * s[1],
+                base_normal[2] * s[2],
+            ],
+        };
     }
     (passes, count)
 }
@@ -401,9 +371,24 @@ pub fn sculpt_deform_symmetric_f32(
             if v + 4 <= vertex_count {
                 let b0 = v * 3;
                 let d2 = sculpt_dist_sq_4(
-                    [positions[b0], positions[b0 + 3], positions[b0 + 6], positions[b0 + 9]],
-                    [positions[b0 + 1], positions[b0 + 4], positions[b0 + 7], positions[b0 + 10]],
-                    [positions[b0 + 2], positions[b0 + 5], positions[b0 + 8], positions[b0 + 11]],
+                    [
+                        positions[b0],
+                        positions[b0 + 3],
+                        positions[b0 + 6],
+                        positions[b0 + 9],
+                    ],
+                    [
+                        positions[b0 + 1],
+                        positions[b0 + 4],
+                        positions[b0 + 7],
+                        positions[b0 + 10],
+                    ],
+                    [
+                        positions[b0 + 2],
+                        positions[b0 + 5],
+                        positions[b0 + 8],
+                        positions[b0 + 11],
+                    ],
                     pass.center,
                 );
                 if d2[0] >= radius_sq
@@ -579,9 +564,24 @@ pub fn recompute_area_weighted_normals_f32(
     for b in 0..simd_blocks {
         let o = b * 12;
         let lens = vec3_len_4_f32(
-            [out_normals[o], out_normals[o + 3], out_normals[o + 6], out_normals[o + 9]],
-            [out_normals[o + 1], out_normals[o + 4], out_normals[o + 7], out_normals[o + 10]],
-            [out_normals[o + 2], out_normals[o + 5], out_normals[o + 8], out_normals[o + 11]],
+            [
+                out_normals[o],
+                out_normals[o + 3],
+                out_normals[o + 6],
+                out_normals[o + 9],
+            ],
+            [
+                out_normals[o + 1],
+                out_normals[o + 4],
+                out_normals[o + 7],
+                out_normals[o + 10],
+            ],
+            [
+                out_normals[o + 2],
+                out_normals[o + 5],
+                out_normals[o + 8],
+                out_normals[o + 11],
+            ],
         );
         for (lane, &len) in lens.iter().enumerate() {
             let k = o + lane * 3;
@@ -612,17 +612,11 @@ fn quantize_coord(v: f32, inv_eps: f64) -> i64 {
     if !scaled.is_finite() {
         return 0;
     }
-    clamp_f64(crate::round_js_f64(scaled), i64::MIN as f64 / 2.0, i64::MAX as f64 / 2.0) as i64
-}
-
-#[inline]
-pub(crate) fn hash_cell(qx: i64, qy: i64, qz: i64) -> usize {
-    let mut h = (qx as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    h ^= (qy as u64).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    h ^= (qz as u64).wrapping_mul(0x94D0_49BB_1331_11EB);
-    h ^= h >> 30;
-    h = h.wrapping_mul(0xBF58_476D_1CE4_E5B9);
-    (h ^ (h >> 27)) as usize
+    clamp_f64(
+        crate::round_js_f64(scaled),
+        i64::MIN as f64 / 2.0,
+        i64::MAX as f64 / 2.0,
+    ) as i64
 }
 
 /// 양자화 격자(`epsilon`)로 근접 정점을 용접하고 새 인덱스·리맵 테이블을 생성한다.
@@ -659,15 +653,10 @@ pub fn weld_quantized_vertices_f32(
     }
 
     let inv_eps = 1.0 / f64::from(epsilon);
-    let bucket_count = (vertex_count * 2).next_power_of_two().max(8);
-    let bucket_mask = bucket_count - 1;
-    let mut heads = vec![u32::MAX; bucket_count];
-    let mut next_links: Vec<u32> = Vec::with_capacity(vertex_count);
-    let mut cell_keys: Vec<[i64; 3]> = Vec::with_capacity(vertex_count);
+    let mut weld_map = Int3WeldMap::with_capacity(vertex_count);
     let mut remap = vec![0u32; vertex_count];
-    let mut unique_count = 0usize;
 
-    for (v, remap_slot) in remap.iter_mut().enumerate().take(vertex_count) {
+    for (v, dst_remap) in remap.iter_mut().enumerate() {
         let base = v * 3;
         let x = positions[base];
         let y = positions[base + 1];
@@ -677,38 +666,21 @@ pub fn weld_quantized_vertices_f32(
             quantize_coord(y, inv_eps),
             quantize_coord(z, inv_eps),
         ];
-        let bucket = hash_cell(key[0], key[1], key[2]) & bucket_mask;
-        let mut found = u32::MAX;
-        let mut cursor = heads[bucket];
-        while cursor != u32::MAX {
-            let ui = cursor as usize;
-            if cell_keys[ui] == key {
-                found = cursor;
-                break;
-            }
-            cursor = next_links[ui];
-        }
-        if found != u32::MAX {
-            *remap_slot = found;
-        } else {
-            let new_idx = unique_count as u32;
-            let dst = unique_count * 3;
+        let (wid, inserted) = weld_map.get_or_insert_seq(key);
+        if inserted {
+            let dst = (wid as usize) * 3;
             out_positions[dst] = x;
             out_positions[dst + 1] = y;
             out_positions[dst + 2] = z;
-            cell_keys.push(key);
-            next_links.push(heads[bucket]);
-            heads[bucket] = new_idx;
-            *remap_slot = new_idx;
-            unique_count += 1;
         }
+        *dst_remap = wid;
     }
 
-    for (dst, &src) in out_indices.iter_mut().zip(indices.iter()) {
-        *dst = remap[src as usize];
+    for i in 0..indices.len() {
+        out_indices[i] = remap[indices[i] as usize];
     }
     if let Some(ref mut remap_out) = out_remap {
-        remap_out.copy_from_slice(&remap);
+        copy_slice_prefix(remap_out, &remap);
     }
-    Ok(unique_count)
+    Ok(weld_map.len())
 }
