@@ -14,15 +14,7 @@ export const CREATOR_MARKETPLACE_AUTHORING_EVENT =
   "toonspectrum:creator-marketplace-authoring-change";
 
 export const CREATOR_MARKETPLACE_AUTHORING_KINDS = [
-  "brush",
-  "tone",
-  "palette",
-  "pose",
-  "3d",
-  "background",
-  "bubble",
-  "template",
-  "material",
+  "brush", "tone", "palette", "pose", "3d", "background", "bubble", "template", "material",
 ] as const;
 export type CreatorMarketplaceAuthoringKind =
   (typeof CREATOR_MARKETPLACE_AUTHORING_KINDS)[number];
@@ -64,53 +56,22 @@ export type CreatorMarketplaceBrushEngineKind =
   (typeof CREATOR_MARKETPLACE_BRUSH_ENGINES)[number];
 
 export const CREATOR_MARKETPLACE_BRUSH_CHANNELS = [
-  "pressure",
-  "velocity",
-  "direction",
-  "tilt-x",
-  "tilt-y",
-  "tilt-magnitude",
-  "twist",
-  "distance",
-  "time",
-  "random",
+  "pressure", "velocity", "direction", "tilt-x", "tilt-y",
+  "tilt-magnitude", "twist", "distance", "time", "random",
 ] as const;
 export type CreatorMarketplaceBrushInputChannel =
   (typeof CREATOR_MARKETPLACE_BRUSH_CHANNELS)[number];
 
 export const CREATOR_MARKETPLACE_BRUSH_TARGETS = [
-  "size",
-  "opacity",
-  "flow",
-  "spacing",
-  "angle",
-  "scatter",
-  "roundness",
-  "hardness",
-  "color-hue",
-  "color-saturation",
-  "color-lightness",
-  "wetness",
-  "mix",
-  "relief",
-  "particle-count",
+  "size", "opacity", "flow", "spacing", "angle", "scatter", "roundness", "hardness",
+  "color-hue", "color-saturation", "color-lightness", "wetness", "mix", "relief", "particle-count",
 ] as const;
 export type CreatorMarketplaceBrushTarget =
   (typeof CREATOR_MARKETPLACE_BRUSH_TARGETS)[number];
 
 export const CREATOR_MARKETPLACE_BRUSH_BLEND_OPERATORS = [
-  "normal",
-  "multiply",
-  "screen",
-  "overlay",
-  "add",
-  "subtract",
-  "darken",
-  "lighten",
-  "max-alpha",
-  "min-alpha",
-  "mask",
-  "interleave",
+  "normal", "multiply", "screen", "overlay", "add", "subtract",
+  "darken", "lighten", "max-alpha", "min-alpha", "mask", "interleave",
 ] as const;
 export type CreatorMarketplaceBrushBlendOperator =
   (typeof CREATOR_MARKETPLACE_BRUSH_BLEND_OPERATORS)[number];
@@ -338,10 +299,41 @@ export function createCreatorMarketplaceBrushEngineNode(
   };
 }
 
+const DEFAULT_RECIPE_ID_BY_KIND: Readonly<Partial<Record<CreatorMarketplaceAuthoringKind, string>>> = {
+  material: "original-adjustable-desk-lamp",
+  background: "original-sunlit-classroom",
+  bubble: "original-cafe-tray-set",
+  pose: "toonstudio-bg3d-procedural-starter-v1",
+  "3d": "polyhaven-street-lamp-02",
+};
+
+const DEFAULT_RECIPE_ID_SET = new Set<string>(Object.values(DEFAULT_RECIPE_ID_BY_KIND));
+
+export function isDefaultAuthoringTechnicalRecipeId(value: unknown): boolean {
+  return typeof value === "string" && DEFAULT_RECIPE_ID_SET.has(value.trim());
+}
+
+export function defaultTechnicalForAuthoringKind(
+  kind: CreatorMarketplaceAuthoringKind,
+): Readonly<Record<string, string | number | boolean | readonly string[]>> {
+  const recipeId = DEFAULT_RECIPE_ID_BY_KIND[kind];
+  return recipeId ? { recipeId } : {};
+}
+
 export function createCreatorMarketplaceAuthoringDraft(
   kind: CreatorMarketplaceAuthoringKind = "brush",
 ): CreatorMarketplaceAuthoringDraft {
   const timestamp = nowIso();
+  const rights: CreatorMarketplaceAuthoringRights = {
+    license: kind === "3d" ? "cc0-1.0" : "free",
+    commercialUse: true,
+    redistribution: kind === "3d",
+    aiTrainingAllowed: false,
+    containsThirdPartyContent: false,
+    thirdPartyAttribution: "",
+    originalWorkAttested: false,
+    previewRightsAttested: false,
+  };
   return {
     schemaVersion: CREATOR_MARKETPLACE_AUTHORING_SCHEMA_VERSION,
     id: makeId("draft"),
@@ -361,38 +353,16 @@ export function createCreatorMarketplaceAuthoringDraft(
       presetFamily: "custom",
       intendedUse: ["inking"],
     },
-    technical: {},
+    technical: defaultTechnicalForAuthoringKind(kind),
     compatibility: {
-      canvas2d: true,
-      webgl2: true,
-      webgpu: false,
-      wasm: false,
-      touch: true,
-      stylus: true,
-      mouse: true,
-      minAppVersion: "1.0.0",
-      testedBrowsers: ["Chrome", "Edge"],
-      notes: "",
+      canvas2d: true, webgl2: true, webgpu: false, wasm: false,
+      touch: true, stylus: true, mouse: true,
+      minAppVersion: "1.0.0", testedBrowsers: ["Chrome", "Edge"], notes: "",
     },
     media: [],
     bundle: [],
-    release: {
-      mode: "new",
-      version: "1.0.0",
-      changelog: "첫 공개 버전",
-      migrationNotes: "",
-      breaking: false,
-    },
-    rights: {
-      license: "free",
-      commercialUse: true,
-      redistribution: false,
-      aiTrainingAllowed: false,
-      containsThirdPartyContent: false,
-      thirdPartyAttribution: "",
-      originalWorkAttested: false,
-      previewRightsAttested: false,
-    },
+    release: { mode: "new", version: "1.0.0", changelog: "첫 공개 버전", migrationNotes: "", breaking: false },
+    rights,
     reviewNotes: "",
     completedSteps: [],
   };
@@ -594,7 +564,7 @@ export function normalizeCreatorMarketplaceAuthoringDraft(
         : fallback.brush.intendedUse,
     },
     technical: isRecord(input.technical)
-      ? input.technical as CreatorMarketplaceAuthoringDraft["technical"] : {},
+      ? input.technical as CreatorMarketplaceAuthoringDraft["technical"] : fallback.technical,
     compatibility: {
       canvas2d: bool(compatibility.canvas2d, fallback.compatibility.canvas2d),
       webgl2: bool(compatibility.webgl2, fallback.compatibility.webgl2),
@@ -638,7 +608,7 @@ export function normalizeCreatorMarketplaceAuthoringDraft(
       breaking: bool(release.breaking, false),
     },
     rights: {
-      license: text(rights.license, fallback.rights.license),
+      license: text(rights.license).trim() || fallback.rights.license,
       commercialUse: bool(rights.commercialUse, fallback.rights.commercialUse),
       redistribution: bool(rights.redistribution, fallback.rights.redistribution),
       aiTrainingAllowed: bool(rights.aiTrainingAllowed, fallback.rights.aiTrainingAllowed),
@@ -708,7 +678,12 @@ export function validateCreatorMarketplaceAuthoringDraft(
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(draft.release.version)) add("semver", "error", "release", "버전이 SemVer 형식이 아니에요.", "예: 1.2.0 또는 2.0.0-beta.1");
   if (!draft.rights.originalWorkAttested) add("rights-original", "error", "rights", "원본 제작 권리 확인이 필요해요.", "권리 확인 항목에 동의하세요.");
   if (!draft.rights.previewRightsAttested) add("rights-preview", "error", "rights", "미리보기 미디어 권리 확인이 필요해요.", "미디어 권리 항목에 동의하세요.");
-  if (draft.rights.containsThirdPartyContent && !draft.rights.thirdPartyAttribution.trim()) add("third-party-attribution", "error", "rights", "제3자 콘텐츠 출처가 비어 있어요.", "출처와 허가 범위를 기록하세요.");
+  const isCcBy = draft.rights.license === "cc-by-4.0" || draft.rights.license === "cc-by-nc-4.0";
+  const isCc = draft.rights.license === "cc0-1.0" || isCcBy;
+  const requiresCommercial = draft.rights.license === "free" || draft.rights.license === "commercial" || draft.rights.license === "toonstudio-standard" || draft.rights.license === "cc0-1.0" || draft.rights.license === "cc-by-4.0";
+  if ((draft.rights.containsThirdPartyContent || isCcBy) && !draft.rights.thirdPartyAttribution.trim()) add("third-party-attribution", "error", "rights", "출처·저작자 표기가 비어 있어요.", "원저작자 이름 또는 출처·허가 범위를 기록하세요.");
+  if (requiresCommercial && !draft.rights.commercialUse) add("rights-commercial", "error", "rights", "선택한 사용권은 상업적 사용 허용이 필요해요.", "권리 탭에서 상업적 사용 허용을 켜거나 비상업 사용권을 선택하세요.");
+  if (isCc && !draft.rights.redistribution) add("rights-redistribution", "error", "rights", "CC 사용권은 재배포 허용이 필요해요.", "권리 탭에서 재배포 허용을 켜거나 ToonStudio 표준 사용권을 선택하세요.");
   if (!draft.compatibility.mouse && !draft.compatibility.touch && !draft.compatibility.stylus) add("input-device", "error", "compatibility", "지원 입력 장치가 없어요.", "마우스·터치·펜 중 하나를 선택하세요.");
   return diagnostics;
 }

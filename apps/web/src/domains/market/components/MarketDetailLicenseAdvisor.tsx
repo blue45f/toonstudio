@@ -300,7 +300,7 @@ export function MarketDetailLicenseAdvisor({
                 aria-label={t("작업 범위 유형", "Usage tier")}
                 value={selectedTier}
                 onChange={(event) => setSelectedTier(event.target.value as WebtoonLicenseTier)}
-                className="h-7 rounded border border-line bg-card px-2 text-xs text-fg"
+                className="min-h-11 rounded border border-line bg-card px-2.5 text-base text-fg sm:text-xs"
               >
                 <option value="solo-creator">{t("1인 작가 기준", "Solo creator (1)")}</option>
                 <option value="studio-team">{t("팀 작업 (최대 5인)", "Studio team (≤5)")}</option>
@@ -321,7 +321,7 @@ export function MarketDetailLicenseAdvisor({
                   setTeamSeats(Math.max(1, Number.parseInt(event.target.value || "1", 10) || 1))
                 }
                 aria-label={t("동시 작업 인원", "Active team members")}
-                className="h-7 w-14 rounded border border-line bg-card px-1.5 text-center font-mono text-xs text-fg"
+                className="min-h-11 w-16 rounded border border-line bg-card px-2 text-center font-mono text-base text-fg sm:text-xs"
               />
             </label>
             <label className="inline-flex items-center gap-1.5 text-xs text-fg-2">

@@ -5,6 +5,8 @@ const RESULT_KEYS = {
     "q", "kind", "tag", "license", "publisher", "sort", "containsAi", "commercial", "engine",
     "origin", "exclude", "hideAcquired", "layout", "displaySort",
   ],
+  "/market/wishlist": ["collection", "q"],
+  "/market/compare": ["ids", "diff", "row"],
 } as const;
 
 export interface MarketResultOrigin {
@@ -23,11 +25,18 @@ export function marketResultHref(origin: MarketResultOrigin): string {
   return query ? `${origin.pathname}?${query}` : origin.pathname;
 }
 
-/** 이동 기록도 외부에서 주입될 수 있으므로 두 목록 경로와 공개 필터만 복원한다. */
+/** 이동 기록도 외부에서 주입될 수 있으므로 허용된 마켓 목록 경로와 공개 필터만 복원한다. */
 export function resolveMarketReturn(state: unknown): string {
   if (state && typeof state === "object" && "marketReturnTo" in state && typeof state.marketReturnTo === "string") {
     const [pathname, search = ""] = state.marketReturnTo.split("?");
-    if (pathname === "/market" || pathname === "/market/browse") return marketResultHref({ pathname, search });
+    if (
+      pathname === "/market"
+      || pathname === "/market/browse"
+      || pathname === "/market/wishlist"
+      || pathname === "/market/compare"
+    ) {
+      return marketResultHref({ pathname, search });
+    }
   }
   return "/market/browse";
 }

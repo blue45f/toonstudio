@@ -72,7 +72,7 @@ function formatDate(value: string): string {
 
 function Stars({ value, size = "size-3.5" }: { value: number; size?: string }) {
   return (
-    <span className="flex" aria-label={`${value}점`}>
+    <span role="img" className="flex" aria-label={`${value}점`}>
       {Array.from({ length: 5 }, (_, index) => (
         <Star
           key={index}
@@ -350,7 +350,7 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
                 key={star}
                 type="button"
                 aria-pressed={active}
-                aria-label={`${star}점 리뷰 필터 (${count}개)`}
+                aria-label={`${star}점 ${count}개 · 리뷰 필터`}
                 disabled={photoOnly}
                 onClick={() => setStarFilter((prev) => (prev === star ? null : star))}
                 className={cn(
@@ -360,11 +360,11 @@ function MarketReviewsContent({ resourceId }: MarketReviewsSectionProps) {
                     : "hover:bg-raised/70",
                 )}
               >
-                <span className={cn("w-6", active ? "text-accent" : "text-fg-3")}>{star}★</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-raised">
+                <span className={cn("w-6", active ? "text-accent" : "text-fg-3")}>{star}점</span>{" "}
+                <div className="h-2 flex-1 overflow-hidden rounded-full bg-raised" aria-hidden="true">
                   <div className="h-full rounded-full bg-accent" style={{ width: `${width}%` }} />
-                </div>
-                <span className="numeral tnum w-8 text-right text-fg-3">{count}</span>
+                </div>{" "}
+                <span className="numeral tnum w-10 text-right text-fg-3">{count}개</span>
               </button>
             );
           })}
