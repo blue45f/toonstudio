@@ -234,8 +234,35 @@ function flushWhenDue(): void {
   });
 }
 
+type PictureWork = { readonly picture: Picture; readonly work: DetailRequest | "base" };
+
+/** 작은 기기에서는 새 바탕의 자리를 미리 분배해, 더 작게 만들 그림을 먼저 교체한다. 기존 그림은 교체가 끝날 때까지 그대로 표시한다. */
+function reserveBaseGrowth(shown: readonly Picture[], picture: Picture, next: StudioPictureNeed): PictureWork | null {
+  const growth = requestedPixels(next) - (picture.base ? pixelsOf(picture.base) : 0);
+  if (!isSmallDevice() || growth <= 0) return null;
+  if (sum(shown, plannedPixels) + growth > maxPixels() * ROUNDING) {
+    const lacking = shown.flatMap(item => {
+      const need = needOf(item);
+      return need ? [{ picture: item, need }] : [];
+    });
+    const basePixels = sum(shown, item => item.base ? pixelsOf(item.base) : 0) + growth;
+    const spare = detailSpare(lacking, Math.max(0, maxPixels() - basePixels));
+    for (const { picture: item, need } of lacking) {
+      if (!item.base || !item.detail || !item.request) continue;
+      const work = desiredDetailRequest(item, need, spare);
+      // 바탕으로만 되돌리거나 새 자세한 그림을 만드는 일은 종전 정착 절차에서만 한다.
+      if (work.share > item.base.share * STUDIO_PICTURE_SLACK && requestedPixels(work) < requestedPixels(item.request)) item.request = work;
+    }
+  }
+  // 예약된 축소를 모두 끝낸 뒤 바탕을 추가한다. 실패한 청은 made로 표시되므로 되풀이하지 않는다.
+  const shrinking = shown.flatMap(item => item.detail && item.request && item.making === null && item.request !== item.made && requestedPixels(item.request) < pixelsOf(item.detail)
+    ? [{ picture: item, work: item.request }] : []);
+  shrinking.sort((a, b) => requestedPixels(a.work) - requestedPixels(b.work));
+  return shrinking[0] ?? null;
+}
+
 /** 다음에 풀 것. 바탕이 먼저이고, 자세한 그림은 위에 놓인 것부터다. 글자와 선이 대개 위에 있어 흐린 것이 먼저 눈에 띈다. */
-function nextWork(): { readonly picture: Picture; readonly work: DetailRequest | "base" } | null {
+function nextWork(): PictureWork | null {
   if (!isActive) return null;
   const shown = shownPictures();
   const plan = planBases();
@@ -245,7 +272,7 @@ function nextWork(): { readonly picture: Picture; readonly work: DetailRequest |
     if (picture.making !== null || picture.isFailed) continue;
     const { base } = picture;
     if (base === null || (isOver && base.share > plan(picture).share * STUDIO_PICTURE_SLACK) || (isBaseShort(picture, base) && plan(picture).share > base.share * STUDIO_PICTURE_SLACK)) {
-      return { picture, work: "base" };
+      return reserveBaseGrowth(shown, picture, plan(picture)) ?? { picture, work: "base" };
     }
   }
   for (const picture of [...shown].reverse()) {
@@ -298,6 +325,8 @@ function pump(): void {
   while (running < maxParallel()) {
     const next = nextWork();
     if (next === null) return;
+    // 보이지 않는 따뜻한 캐시 때문에 디코딩 순간 메모리가 넘지 않도록 먼저 자리를 비운다.
+    if (isSmallDevice()) freeKept(Math.max(0, maxPixels() - requestedPixels(next.work === "base" ? planBases()(next.picture) : next.work)));
     running += 1;
     void make(next.picture, next.work).then(() => {
       running -= 1;
@@ -357,6 +386,17 @@ function grow({ x, y, width, height }: StudioPictureArea, margin: number, pictur
   };
 }
 
+function detailSpare(lacking: readonly { readonly picture: Picture; readonly need: StudioPictureNeed }[], room: number): number {
+  return Math.sqrt(room / Math.max(1, sum(lacking, ({ picture, need }) => {
+    const { width, height } = grow(need.area, MIN_MARGIN, picture);
+    return width * height * need.share ** 2;
+  })));
+}
+
+function desiredDetailRequest(picture: Picture, need: StudioPictureNeed, spare: number): DetailRequest {
+  return { area: grow(need.area, Math.min(MAX_MARGIN, MIN_MARGIN * Math.max(1, spare)), picture), share: need.share * Math.min(1, spare), wantedShare: need.share };
+}
+
 /** 화면이 멎으면 보이는 곳을 자세히 만들고, 확대를 풀어 필요 없어진 것은 놓는다. */
 function settle(): void {
   settleTimer = undefined;
@@ -371,20 +411,17 @@ function settle(): void {
   const slack = isMoving ? MOVING_SLACK : STUDIO_PICTURE_SLACK;
   const room = Math.max(0, maxPixels() - sum(shown, ({ base }) => (base ? pixelsOf(base) : 0)));
   const overBudget = sum(shown, plannedPixels) > maxPixels() * ROUNDING;
-  const spare = Math.sqrt(room / Math.max(1, sum(lacking, ({ picture, need }) => {
-    const { width, height } = grow(need.area, MIN_MARGIN, picture);
-    return width * height * need.share ** 2;
-  })));
+  const spare = detailSpare(lacking, room);
   for (const { picture, need } of lacking) {
-    const share = need.share * Math.min(1, spare);
+    const work = desiredDetailRequest(picture, need, spare);
+    const { share, area } = work;
     const made = picture.request?.share ?? 0;
-    const area = grow(need.area, Math.min(MAX_MARGIN, MIN_MARGIN * Math.max(1, spare)), picture);
     // 평소에는 조금 더 자세한 그림을 그대로 쓰되, 실제로 자리가 모자라면 그 여유를 허용하지 않는다.
     const mustShrink = overBudget && requestedPixels({ area, share }) < requestedPixels(picture.request);
     if (!mustShrink && isMet(picture, need, slack) && share <= made * slack && (spare >= 1 || made <= share * slack)) continue;
     // 바탕이 아직 없거나, 자리가 모자라 바탕보다 나을 것이 별로 없다.
     if (picture.base === null || share <= picture.base.share * STUDIO_PICTURE_SLACK) { dropDetail(picture); continue; }
-    picture.request = { area, share, wantedShare: need.share };
+    picture.request = work;
   }
   pump();
   if (isMoving) settleSoon();
