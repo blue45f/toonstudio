@@ -128,7 +128,7 @@ export const PHOTOSHOP_WEB_FILTER_CATEGORY_LABELS: Readonly<
   grain: "필름 그레인 (Grain)",
   noise: "노이즈 (Noise)",
   lightLeak: "라이트 리크 (Light Leak)",
-  sparkles: "스파클 플레어 (Sparkles)",
+  sparkles: "스파클 플레어 (Starflare)",
   tileGrid: "타일 그리드 (Tile Grid)",
   linearRepeater: "리니어 리피터 (Linear Repeater)",
   radialWaves: "방사형 파동 (Radial Waves)",

@@ -615,7 +615,7 @@ export const CSP_ALL_36_BRUSH_CATALOG: readonly CspProBrushSpec[] = Object.freez
     tags: ["데코레이션", "벚꽃", "장미", "꽃잎", "산포", "sakura-petals"],
   }),
   defineBrush({
-    id: "csp-sparkle-starlight", category: "decoration", nameKo: "웹툰 반짝이·별빛", nameEn: "Webtoon Sparkle Starlight",
+    id: "csp-sparkle-starlight", category: "decoration", nameKo: "웹툰 반짝이·별빛", nameEn: "Webtoon Starlight Glint",
     summaryKo: "4각·8각 광선 플레어와 미세 성운 가루를 한 번에 흩뿌리는 웹툰 하이라이트 브러시",
     paperGrain: "none", textureKernel: "decor-sparkle",
     defaultSizePx: 46, spacingRatio: 0.38, hardness01: 0.92, opacity01: 0.98,

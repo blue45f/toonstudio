@@ -32,7 +32,7 @@ export const STUDIO_STAGE_COMIC_EMOTION_SYMBOLS: readonly ComicEmotionSymbolSpec
   { id: "none", labelKo: "기호 없음", labelEn: "None", headOffsetMeters: [0, 0], recommendedExpressionId: "neutral" },
   { id: "sweat-drop", labelKo: "당황 땀방울", labelEn: "Sweat Drop", headOffsetMeters: [0.16, 0.12], recommendedExpressionId: "sorrow" },
   { id: "shock-burst", labelKo: "충격 섬광", labelEn: "Shock Flash", headOffsetMeters: [0, 0.26], recommendedExpressionId: "surprised" },
-  { id: "sparkle-bloom", labelKo: "호감 반짝임", labelEn: "Sparkle", headOffsetMeters: [-0.18, 0.16], recommendedExpressionId: "joy" },
+  { id: "sparkle-bloom", labelKo: "호감 반짝임", labelEn: "Starlight", headOffsetMeters: [-0.18, 0.16], recommendedExpressionId: "joy" },
   { id: "anger-vein", labelKo: "분노 스파크", labelEn: "Anger Spark", headOffsetMeters: [0.15, 0.18], recommendedExpressionId: "angry" },
   { id: "gloom-lines", labelKo: "침묵 다크라인", labelEn: "Gloom Lines", headOffsetMeters: [0.18, 0.08], recommendedExpressionId: "sorrow" },
   { id: "question-mark", labelKo: "의문 물음표", labelEn: "Question", headOffsetMeters: [0.18, 0.24], recommendedExpressionId: "neutral" },

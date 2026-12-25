@@ -1,1 +1,1 @@
-export * from "@toonstudio/contracts/catalog/calendar";
+export { getCalendarData } from "@toonstudio/contracts/catalog/calendar";

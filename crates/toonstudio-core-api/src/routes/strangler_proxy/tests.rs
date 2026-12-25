@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use super::super::strangler_proxy_upstream::UpstreamHost;
 use super::*;
 use std::io::Cursor;
@@ -124,7 +126,10 @@ fn sanitize_proxy_target_allows_urls_in_query_and_blocks_traversal() {
 
 #[test]
 fn title_reviews_and_module_prefixes_fail_closed() {
-    assert_eq!(identify_remaining_module("/api/titles/title-01/reviews"), None);
+    assert_eq!(
+        identify_remaining_module("/api/titles/title-01/reviews"),
+        None
+    );
     assert_eq!(
         identify_remaining_module_with_mode("/api/titles/title-01/reviews", false),
         Some("catalog-reviews")
@@ -136,7 +141,10 @@ fn title_reviews_and_module_prefixes_fail_closed() {
         None
     );
     assert_eq!(
-        identify_remaining_module_with_mode("/api/production/organizations/id/sso/providers", false),
+        identify_remaining_module_with_mode(
+            "/api/production/organizations/id/sso/providers",
+            false
+        ),
         Some("organization-sso")
     );
     assert_eq!(identify_remaining_module("/api/auth/oauth/google"), None);
@@ -145,9 +153,26 @@ fn title_reviews_and_module_prefixes_fail_closed() {
         Some("auth-oauth")
     );
     assert_eq!(identify_remaining_module("/api/unknown-module"), None);
+    assert_eq!(identify_remaining_module("/socket.io/"), None);
     assert_eq!(
-        identify_remaining_module("/socket.io/"),
+        identify_remaining_module_with_mode("/socket.io/", false),
         Some("studio-live")
+    );
+    assert_eq!(
+        identify_remaining_module("/api/studio/projects/p1/scene-cards"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/studio/projects/p1/scene-cards", false),
+        Some("studio-project-persistence")
+    );
+    assert_eq!(
+        identify_remaining_module("/api/studio/shared-projects"),
+        None
+    );
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/studio/shared-projects", false),
+        Some("studio-project-persistence")
     );
     assert_eq!(
         identify_remaining_module("/api/collaborations/hiring"),
@@ -182,10 +207,7 @@ fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
         );
     }
     assert_eq!(identify_remaining_module("/api/cover"), None);
-    assert_eq!(
-        identify_remaining_module("/api/kmas/book-webtoons"),
-        None
-    );
+    assert_eq!(identify_remaining_module("/api/kmas/book-webtoons"), None);
     assert_eq!(
         identify_remaining_module_with_mode("/api/kmas/book-webtoons", false),
         Some("catalog-kmas")
@@ -417,5 +439,43 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
             None,
             "{empty_org_path}"
         );
+    }
+}
+
+#[test]
+fn hybrid_mode_without_upstream_returns_501_not_migrated_yet() {
+    let cfg = ServerConfig::from_env_map(|_| None).unwrap();
+    assert!(cfg.legacy_api_upstream_url.is_none());
+    let ctx = RequestContext {
+        request_id: "req_hybrid_test".into(),
+        auth_user: None,
+        auth_source: None,
+    };
+    for (target, expected_module) in [
+        ("/socket.io/", "studio-live"),
+        (
+            "/api/studio/projects/p1/scene-cards",
+            "studio-project-persistence",
+        ),
+        ("/api/studio/shared-projects", "studio-project-persistence"),
+    ] {
+        let (path, normalized_lower_path, raw_query, query) =
+            crate::http_types::parse_request_target(target);
+        let req = HttpRequest {
+            method: HttpMethod::Get,
+            raw_target: target.into(),
+            path,
+            normalized_lower_path,
+            raw_query,
+            query,
+            headers: vec![],
+            body: Bytes::new(),
+        };
+        let err = handle_with_mode(&req, &ctx, &cfg, false)
+            .err()
+            .expect("hybrid mode without upstream must return 501");
+        assert_eq!(err.status, 501, "{target}");
+        assert_eq!(err.body["code"], json!("NOT_MIGRATED_YET"), "{target}");
+        assert_eq!(err.body["module"], json!(expected_module), "{target}");
     }
 }

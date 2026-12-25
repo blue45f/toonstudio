@@ -1,6 +1,7 @@
 import { MAX_SCENE_ARENA_BYTES, MAX_SCENE_OBJECTS, assertBvhOptions, assertBvhScene, assertInstanceIndices, assertInstanceOutput, assertSceneArena, assertSceneBounds, assertSceneObject, assertTraversalBuffers, checkedFloat32, checkedInteger, sceneIntersects, sceneWorldBounds } from "./spatial-input-contract";
 
 export { GRAPHICS_PAPER_PIPELINE_SPECS, estimatePipelineMemoryFootprint, getGraphicsPaperPipelineSpec } from "./graphics-paper-pipelines";
+export { WASM32_SAFE_ARENA_CEILING_BYTES } from "./spatial-input-contract";
 
 /**
  * CPU Flat-BVH 공간 검색·인스턴스 패킹과 WGSL 연동 계약 예제. 실제 GPU·Rust·WASM64 실행은 미연결이다.
@@ -19,8 +20,6 @@ export const FLAT_BVH_NODE_TOTAL_BYTES = 32 as const;
 export const FLAT_BVH_NO_PARENT = 0xffffffff as const;
 export const DRAW_INDEXED_INDIRECT_U32_COUNT = 5 as const;
 export const DRAW_INDIRECT_U32_COUNT = 4 as const;
-/** WASM32 실용 아레나 상한(2 GiB); 초과 시 WASM64 `memory64` 아레나 권고. */
-export const WASM32_SAFE_ARENA_CEILING_BYTES = 2 * 1024 * 1024 * 1024;
 
 export const SCENE_OBJECT_KIND_SPEECH_BUBBLE = 0 as const;
 export const SCENE_OBJECT_KIND_PANEL_FRAME = 1 as const;

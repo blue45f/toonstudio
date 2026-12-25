@@ -70,6 +70,48 @@ function publish(next: CreatorContinuityState): CreatorContinuityState {
   return next;
 }
 
+function didParseNormalizeRawContinuity(
+  raw: string,
+  parsed: CreatorContinuityState,
+): boolean {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    return true;
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return true;
+  const record = value as Record<string, unknown>;
+  if (Object.keys(record).length !== 3) return true;
+  if (record.version !== parsed.version) return true;
+  if (!Array.isArray(record.recent) || record.recent.length !== parsed.recent.length) {
+    return true;
+  }
+  for (let i = 0; i < parsed.recent.length; i += 1) {
+    const rawItem = record.recent[i];
+    const parsedItem = parsed.recent[i]!;
+    if (!rawItem || typeof rawItem !== "object" || Array.isArray(rawItem)) return true;
+    const item = rawItem as Record<string, unknown>;
+    if (
+      Object.keys(item).length !== 3
+      || item.id !== parsedItem.id
+      || item.href !== parsedItem.href
+      || item.visitedAt !== parsedItem.visitedAt
+    ) {
+      return true;
+    }
+  }
+  if (parsed.plan === null) return record.plan !== null;
+  if (!record.plan || typeof record.plan !== "object" || Array.isArray(record.plan)) return true;
+  const rawPlan = record.plan as Record<string, unknown>;
+  return (
+    Object.keys(rawPlan).length !== 3
+    || rawPlan.goal !== parsed.plan.goal
+    || rawPlan.pace !== parsed.plan.pace
+    || rawPlan.updatedAt !== parsed.plan.updatedAt
+  );
+}
+
 export function initializeCreatorContinuity(
   storage: CreatorContinuityStorage | null = browserStorage(),
 ): void {
@@ -79,10 +121,16 @@ export function initializeCreatorContinuity(
   if (activeStorage) {
     try {
       const raw = activeStorage.getItem(CREATOR_CONTINUITY_STORAGE_KEY);
-      currentSnapshot = parseCreatorContinuity(raw);
-      const normalized = serializeCreatorContinuity(currentSnapshot);
-      if (raw !== null && raw !== normalized) {
-        activeStorage.setItem(CREATOR_CONTINUITY_STORAGE_KEY, normalized);
+      if (raw === null) {
+        currentSnapshot = EMPTY_CREATOR_CONTINUITY;
+      } else {
+        currentSnapshot = parseCreatorContinuity(raw);
+        if (didParseNormalizeRawContinuity(raw, currentSnapshot)) {
+          const normalized = serializeCreatorContinuity(currentSnapshot);
+          if (raw !== normalized) {
+            activeStorage.setItem(CREATOR_CONTINUITY_STORAGE_KEY, normalized);
+          }
+        }
       }
     } catch {
       currentSnapshot = EMPTY_CREATOR_CONTINUITY;

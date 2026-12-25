@@ -12,15 +12,15 @@ use crate::scalar_clamp_sort::clamp_f64;
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 use core::arch::wasm32::{
-    f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul,
-    f32x4_pmax, f32x4_pmin, f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div,
+    f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul, f32x4_pmax,
+    f32x4_pmin, f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div,
     f64x2_extract_lane, f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt, v128,
 };
 
 #[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
 use core::arch::wasm64::{
-    f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul,
-    f32x4_pmax, f32x4_pmin, f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div,
+    f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul, f32x4_pmax,
+    f32x4_pmin, f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div,
     f64x2_extract_lane, f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt, v128,
 };
 
@@ -111,7 +111,7 @@ pub fn ceil_f64(x: f64) -> f64 {
 }
 
 /// 오버플로 안전 `hypot(a, b)` (`f64`).
-#[inline]
+#[inline(never)]
 pub fn hypot_f64(a: f64, b: f64) -> f64 {
     let ax = a.abs();
     let by = b.abs();
@@ -124,7 +124,7 @@ pub fn hypot_f64(a: f64, b: f64) -> f64 {
 }
 
 /// 3D 유클리드 노름 `hypot(x, y, z)` (`f64`) — V8 `Math.hypot` Kahan 보정 합산 0-ULP 동등.
-#[inline]
+#[inline(never)]
 pub fn hypot3_f64(x: f64, y: f64, z: f64) -> f64 {
     let ax = x.abs();
     let ay = y.abs();
@@ -151,7 +151,7 @@ pub fn hypot3_f64(x: f64, y: f64, z: f64) -> f64 {
 }
 
 /// `#![no_std]` 고정밀 `atan(x)` (범위 축소 + 17차 다항식, 오차 `< 1e-14`).
-#[inline]
+#[inline(never)]
 pub fn atan_f64(x: f64) -> f64 {
     const FRAC_PI_2: f64 = core::f64::consts::FRAC_PI_2;
     const FRAC_PI_6: f64 = core::f64::consts::FRAC_PI_6;
@@ -187,8 +187,7 @@ pub fn atan_f64(x: f64) -> f64 {
                     + a2 * (-1.0 / 7.0
                         + a2 * (1.0 / 9.0
                             + a2 * (-1.0 / 11.0
-                                + a2 * (1.0 / 13.0
-                                    + a2 * (-1.0 / 15.0 + a2 * (1.0 / 17.0)))))))));
+                                + a2 * (1.0 / 13.0 + a2 * (-1.0 / 15.0 + a2 * (1.0 / 17.0)))))))));
     let mut res = if shifted { FRAC_PI_6 + poly } else { poly };
     if invert {
         res = FRAC_PI_2 - res;
@@ -201,7 +200,7 @@ pub fn atan_f64(x: f64) -> f64 {
 }
 
 /// `#![no_std]` 고정밀 `atan2(y, x)`.
-#[inline]
+#[inline(never)]
 pub fn atan2_f64(y: f64, x: f64) -> f64 {
     const PI: f64 = core::f64::consts::PI;
     const FRAC_PI_2: f64 = core::f64::consts::FRAC_PI_2;
@@ -223,7 +222,7 @@ pub fn atan2_f64(y: f64, x: f64) -> f64 {
 }
 
 /// `#![no_std]` 고정밀 `acos(x)` (`[-1, 1]` 클램프, 극값 부근 오차 `< 1e-14`).
-#[inline]
+#[inline(never)]
 pub fn acos_f64(x: f64) -> f64 {
     if !x.is_finite() {
         return 0.0;
@@ -235,13 +234,31 @@ pub fn acos_f64(x: f64) -> f64 {
 /// 4레인 `f32` 제곱근 (`f32x4.sqrt`).
 #[inline]
 pub fn sqrt_f32x4(v: [f32; 4]) -> [f32; 4] {
-    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
     {
         let r = f32x4_sqrt(f32x4_max(f32x4(v[0], v[1], v[2], v[3]), f32x4_splat(0.0)));
-        [f32x4_extract_lane::<0>(r), f32x4_extract_lane::<1>(r), f32x4_extract_lane::<2>(r), f32x4_extract_lane::<3>(r)]
+        [
+            f32x4_extract_lane::<0>(r),
+            f32x4_extract_lane::<1>(r),
+            f32x4_extract_lane::<2>(r),
+            f32x4_extract_lane::<3>(r),
+        ]
     }
-    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
-    { [sqrt_f32(v[0]), sqrt_f32(v[1]), sqrt_f32(v[2]), sqrt_f32(v[3])] }
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
+    {
+        [
+            sqrt_f32(v[0]),
+            sqrt_f32(v[1]),
+            sqrt_f32(v[2]),
+            sqrt_f32(v[3]),
+        ]
+    }
 }
 
 /// 4픽셀 Three `RGBADepthPacking` 언팩 (`16B RGBA -> 4 x f32 [0, 1]`, `f64x2` 0-ULP 동등).
@@ -387,10 +404,22 @@ pub fn frustum_cull_and_dist_sq_4(
         let v_max_z = f32x4(max_z[0], max_z[1], max_z[2], max_z[3]);
 
         let half = f32x4_splat(0.5);
-        let dx = f32x4_sub(f32x4_mul(f32x4_add(v_min_x, v_max_x), half), f32x4_splat(cam[0]));
-        let dy = f32x4_sub(f32x4_mul(f32x4_add(v_min_y, v_max_y), half), f32x4_splat(cam[1]));
-        let dz = f32x4_sub(f32x4_mul(f32x4_add(v_min_z, v_max_z), half), f32x4_splat(cam[2]));
-        let d2 = f32x4_add(f32x4_add(f32x4_mul(dx, dx), f32x4_mul(dy, dy)), f32x4_mul(dz, dz));
+        let dx = f32x4_sub(
+            f32x4_mul(f32x4_add(v_min_x, v_max_x), half),
+            f32x4_splat(cam[0]),
+        );
+        let dy = f32x4_sub(
+            f32x4_mul(f32x4_add(v_min_y, v_max_y), half),
+            f32x4_splat(cam[1]),
+        );
+        let dz = f32x4_sub(
+            f32x4_mul(f32x4_add(v_min_z, v_max_z), half),
+            f32x4_splat(cam[2]),
+        );
+        let d2 = f32x4_add(
+            f32x4_add(f32x4_mul(dx, dx), f32x4_mul(dy, dy)),
+            f32x4_mul(dz, dz),
+        );
 
         let mut min_plane_dist = f32x4_splat(f32::INFINITY);
         for p in planes {
@@ -434,9 +463,21 @@ pub fn frustum_cull_and_dist_sq_4(
             let dz = (min_z[lane] + max_z[lane]) * 0.5 - cam[2];
             dist_sq[lane] = dx * dx + dy * dy + dz * dz;
             for p in planes {
-                let px = if p[0] >= 0.0 { max_x[lane] } else { min_x[lane] };
-                let py = if p[1] >= 0.0 { max_y[lane] } else { min_y[lane] };
-                let pz = if p[2] >= 0.0 { max_z[lane] } else { min_z[lane] };
+                let px = if p[0] >= 0.0 {
+                    max_x[lane]
+                } else {
+                    min_x[lane]
+                };
+                let py = if p[1] >= 0.0 {
+                    max_y[lane]
+                } else {
+                    min_y[lane]
+                };
+                let pz = if p[2] >= 0.0 {
+                    max_z[lane]
+                } else {
+                    min_z[lane]
+                };
                 if p[0] * px + p[1] * py + p[2] * pz + p[3] < 0.0 {
                     inside[lane] = false;
                     break;
@@ -450,15 +491,29 @@ pub fn frustum_cull_and_dist_sq_4(
 /// 4정점과 브러시 중심 간 거리 제곱만 `f32x4`로 초고속 계산한다(반경 밖 조기 탈락용, `sqrt` 생략).
 #[inline]
 pub fn sculpt_dist_sq_4(px: [f32; 4], py: [f32; 4], pz: [f32; 4], center: [f32; 3]) -> [f32; 4] {
-    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
     {
         let dx = f32x4_sub(f32x4(px[0], px[1], px[2], px[3]), f32x4_splat(center[0]));
         let dy = f32x4_sub(f32x4(py[0], py[1], py[2], py[3]), f32x4_splat(center[1]));
         let dz = f32x4_sub(f32x4(pz[0], pz[1], pz[2], pz[3]), f32x4_splat(center[2]));
-        let d2 = f32x4_add(f32x4_add(f32x4_mul(dx, dx), f32x4_mul(dy, dy)), f32x4_mul(dz, dz));
-        [f32x4_extract_lane::<0>(d2), f32x4_extract_lane::<1>(d2), f32x4_extract_lane::<2>(d2), f32x4_extract_lane::<3>(d2)]
+        let d2 = f32x4_add(
+            f32x4_add(f32x4_mul(dx, dx), f32x4_mul(dy, dy)),
+            f32x4_mul(dz, dz),
+        );
+        [
+            f32x4_extract_lane::<0>(d2),
+            f32x4_extract_lane::<1>(d2),
+            f32x4_extract_lane::<2>(d2),
+            f32x4_extract_lane::<3>(d2),
+        ]
     }
-    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
     {
         let mut d2 = [0.0f32; 4];
         for i in 0..4 {
@@ -472,18 +527,42 @@ pub fn sculpt_dist_sq_4(px: [f32; 4], py: [f32; 4], pz: [f32; 4], center: [f32; 
 /// 4정점 거리 제곱 배열에서 Hermite 감쇠(`t^2 * (3 - 2t)`)를 `f32x4.sqrt`로 동시 계산한다.
 #[inline]
 pub fn sculpt_falloff_from_dist_sq_4(d2: [f32; 4], inv_radius: f32) -> [f32; 4] {
-    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
     {
-        let dist = f32x4_sqrt(f32x4_max(f32x4(d2[0], d2[1], d2[2], d2[3]), f32x4_splat(0.0)));
-        let t = f32x4_min(f32x4_max(f32x4_sub(f32x4_splat(1.0), f32x4_mul(dist, f32x4_splat(inv_radius))), f32x4_splat(0.0)), f32x4_splat(1.0));
-        let falloff = f32x4_mul(f32x4_mul(t, t), f32x4_sub(f32x4_splat(3.0), f32x4_mul(f32x4_splat(2.0), t)));
-        [f32x4_extract_lane::<0>(falloff), f32x4_extract_lane::<1>(falloff), f32x4_extract_lane::<2>(falloff), f32x4_extract_lane::<3>(falloff)]
+        let dist = f32x4_sqrt(f32x4_max(
+            f32x4(d2[0], d2[1], d2[2], d2[3]),
+            f32x4_splat(0.0),
+        ));
+        let t = f32x4_min(
+            f32x4_max(
+                f32x4_sub(f32x4_splat(1.0), f32x4_mul(dist, f32x4_splat(inv_radius))),
+                f32x4_splat(0.0),
+            ),
+            f32x4_splat(1.0),
+        );
+        let falloff = f32x4_mul(
+            f32x4_mul(t, t),
+            f32x4_sub(f32x4_splat(3.0), f32x4_mul(f32x4_splat(2.0), t)),
+        );
+        [
+            f32x4_extract_lane::<0>(falloff),
+            f32x4_extract_lane::<1>(falloff),
+            f32x4_extract_lane::<2>(falloff),
+            f32x4_extract_lane::<3>(falloff),
+        ]
     }
-    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
     {
         let mut fall = [0.0f32; 4];
         for i in 0..4 {
-            let t = crate::scalar_clamp_sort::clamp_f32(1.0 - sqrt_f32(d2[i]) * inv_radius, 0.0, 1.0);
+            let t =
+                crate::scalar_clamp_sort::clamp_f32(1.0 - sqrt_f32(d2[i]) * inv_radius, 0.0, 1.0);
             fall[i] = t * t * (3.0 - 2.0 * t);
         }
         fall
@@ -506,16 +585,30 @@ pub fn sculpt_dist_sq_and_falloff_4(
 /// 4개 3D 벡터의 길이(`sqrt(x^2 + y^2 + z^2)`)를 `f32x4` SIMD128로 동시 계산한다.
 #[inline]
 pub fn vec3_len_4_f32(x: [f32; 4], y: [f32; 4], z: [f32; 4]) -> [f32; 4] {
-    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
     {
         let vx = f32x4(x[0], x[1], x[2], x[3]);
         let vy = f32x4(y[0], y[1], y[2], y[3]);
         let vz = f32x4(z[0], z[1], z[2], z[3]);
-        let sq = f32x4_add(f32x4_add(f32x4_mul(vx, vx), f32x4_mul(vy, vy)), f32x4_mul(vz, vz));
+        let sq = f32x4_add(
+            f32x4_add(f32x4_mul(vx, vx), f32x4_mul(vy, vy)),
+            f32x4_mul(vz, vz),
+        );
         let len = f32x4_sqrt(f32x4_max(sq, f32x4_splat(0.0)));
-        [f32x4_extract_lane::<0>(len), f32x4_extract_lane::<1>(len), f32x4_extract_lane::<2>(len), f32x4_extract_lane::<3>(len)]
+        [
+            f32x4_extract_lane::<0>(len),
+            f32x4_extract_lane::<1>(len),
+            f32x4_extract_lane::<2>(len),
+            f32x4_extract_lane::<3>(len),
+        ]
     }
-    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
     {
         [
             sqrt_f32(x[0] * x[0] + y[0] * y[0] + z[0] * z[0]),
@@ -529,201 +622,74 @@ pub fn vec3_len_4_f32(x: [f32; 4], y: [f32; 4], z: [f32; 4]) -> [f32; 4] {
 /// 4개 값의 절댓값(`f32x4.abs`)을 반환한다.
 #[inline]
 pub fn abs_f32x4(v: [f32; 4]) -> [f32; 4] {
-    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
-    {
-        let r = f32x4_abs(f32x4(v[0], v[1], v[2], v[3]));
-        [f32x4_extract_lane::<0>(r), f32x4_extract_lane::<1>(r), f32x4_extract_lane::<2>(r), f32x4_extract_lane::<3>(r)]
-    }
-    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
-    { [v[0].abs(), v[1].abs(), v[2].abs(), v[3].abs()] }
-}
-
-/// `out[i] += delta[i] * weight`를 `f32x4` SIMD128 4레인 단위로 누적한다.
-#[inline]
-pub fn add_scaled_f32_simd(out: &mut [f32], delta: &[f32], weight: f32) {
     #[cfg(all(
         any(target_arch = "wasm32", target_arch = "wasm64"),
         target_feature = "simd128"
     ))]
     {
-        let wv = f32x4_splat(weight);
-        let (out_chunks, out_rem) = out.as_chunks_mut::<4>();
-        let (delta_chunks, delta_rem) = delta.as_chunks::<4>();
-        for (o, d) in out_chunks.iter_mut().zip(delta_chunks.iter()) {
-            let vo = f32x4(o[0], o[1], o[2], o[3]);
-            let vd = f32x4(d[0], d[1], d[2], d[3]);
-            let res = f32x4_add(vo, f32x4_mul(vd, wv));
-            o[0] = f32x4_extract_lane::<0>(res);
-            o[1] = f32x4_extract_lane::<1>(res);
-            o[2] = f32x4_extract_lane::<2>(res);
-            o[3] = f32x4_extract_lane::<3>(res);
-        }
-        for (o, &d) in out_rem.iter_mut().zip(delta_rem.iter()) {
-            *o += d * weight;
-        }
+        let r = f32x4_abs(f32x4(v[0], v[1], v[2], v[3]));
+        [
+            f32x4_extract_lane::<0>(r),
+            f32x4_extract_lane::<1>(r),
+            f32x4_extract_lane::<2>(r),
+            f32x4_extract_lane::<3>(r),
+        ]
     }
     #[cfg(not(all(
         any(target_arch = "wasm32", target_arch = "wasm64"),
         target_feature = "simd128"
     )))]
     {
-        let (out_chunks, out_rem) = out.as_chunks_mut::<4>();
-        let (delta_chunks, delta_rem) = delta.as_chunks::<4>();
-        for (o, d) in out_chunks.iter_mut().zip(delta_chunks.iter()) {
-            o[0] += d[0] * weight;
-            o[1] += d[1] * weight;
-            o[2] += d[2] * weight;
-            o[3] += d[3] * weight;
+        [v[0].abs(), v[1].abs(), v[2].abs(), v[3].abs()]
+    }
+}
+
+/// `out[i] += delta[i] * weight`를 `f32x4` SIMD128 4레인 단위로 누적한다.
+#[inline(never)]
+pub fn add_scaled_f32_simd(out: &mut [f32], delta: &[f32], weight: f32) {
+    let n = out.len().min(delta.len());
+    let (out_chunks, out_rem) = out[..n].as_chunks_mut::<4>();
+    let (delta_chunks, delta_rem) = delta[..n].as_chunks::<4>();
+    #[cfg(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    ))]
+    {
+        let wv = f32x4_splat(weight);
+        for i in 0..out_chunks.len() {
+            let o = &mut out_chunks[i];
+            let d = &delta_chunks[i];
+            let res = f32x4_add(
+                f32x4(o[0], o[1], o[2], o[3]),
+                f32x4_mul(f32x4(d[0], d[1], d[2], d[3]), wv),
+            );
+            o[0] = f32x4_extract_lane::<0>(res);
+            o[1] = f32x4_extract_lane::<1>(res);
+            o[2] = f32x4_extract_lane::<2>(res);
+            o[3] = f32x4_extract_lane::<3>(res);
         }
-        for (o, &d) in out_rem.iter_mut().zip(delta_rem.iter()) {
-            *o += d * weight;
+    }
+    #[cfg(not(all(
+        any(target_arch = "wasm32", target_arch = "wasm64"),
+        target_feature = "simd128"
+    )))]
+    for i in 0..out_chunks.len() {
+        for lane in 0..4 {
+            out_chunks[i][lane] += delta_chunks[i][lane] * weight;
         }
+    }
+    for i in 0..out_rem.len() {
+        out_rem[i] += delta_rem[i] * weight;
     }
 }
 
 /// 4레인 `f32` AABB 벡터 (`wasm32`/`wasm64` + `simd128`에서는 네이티브 `v128` 레지스터).
 ///
-/// `pmin(cur, val)` = `if val < cur { val } else { cur }`, `pmax(cur, val)` = `if val > cur { val } else { cur }`로
-/// IEEE-754 `-0.0`·`NaN` 순서까지 스칼라 비교와 100% 비트 동등하다.
-#[derive(Clone, Copy)]
-#[repr(transparent)]
-pub(crate) struct Vec4f(
-    #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
-    v128,
-    #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
-    [f32; 4],
-);
-
-impl Vec4f {
-    #[inline(always)]
-    pub(crate) fn new(x: f32, y: f32, z: f32, w: f32) -> Self {
-        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
-        { Self(f32x4(x, y, z, w)) }
-        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
-        { Self([x, y, z, w]) }
-    }
-
-    #[inline(always)]
-    pub(crate) fn splat(v: f32) -> Self {
-        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
-        { Self(f32x4_splat(v)) }
-        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
-        { Self([v; 4]) }
-    }
-
-    /// 레인별 `if val < self { val } else { self }` (`f32x4.pmin` 하드웨어 단일 명령).
-    #[inline(always)]
-    pub(crate) fn pmin(self, val: Self) -> Self {
-        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
-        { Self(f32x4_pmin(self.0, val.0)) }
-        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
-        {
-            Self([
-                if val.0[0] < self.0[0] { val.0[0] } else { self.0[0] },
-                if val.0[1] < self.0[1] { val.0[1] } else { self.0[1] },
-                if val.0[2] < self.0[2] { val.0[2] } else { self.0[2] },
-                if val.0[3] < self.0[3] { val.0[3] } else { self.0[3] },
-            ])
-        }
-    }
-
-    /// 레인별 `if val > self { val } else { self }` (`f32x4.pmax` 하드웨어 단일 명령).
-    #[inline(always)]
-    pub(crate) fn pmax(self, val: Self) -> Self {
-        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
-        { Self(f32x4_pmax(self.0, val.0)) }
-        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
-        {
-            Self([
-                if val.0[0] > self.0[0] { val.0[0] } else { self.0[0] },
-                if val.0[1] > self.0[1] { val.0[1] } else { self.0[1] },
-                if val.0[2] > self.0[2] { val.0[2] } else { self.0[2] },
-                if val.0[3] > self.0[3] { val.0[3] } else { self.0[3] },
-            ])
-        }
-    }
-
-    #[inline(always)]
-    pub(crate) fn to_xyz(self) -> [f32; 3] {
-        #[cfg(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128"))]
-        {
-            [
-                f32x4_extract_lane::<0>(self.0),
-                f32x4_extract_lane::<1>(self.0),
-                f32x4_extract_lane::<2>(self.0),
-            ]
-        }
-        #[cfg(not(all(any(target_arch = "wasm32", target_arch = "wasm64"), target_feature = "simd128")))]
-        { [self.0[0], self.0[1], self.0[2]] }
-    }
-}
-
-/// 0 나눗셈 방지 공용 임계값 (`vrm_springbone_morph` · `pose_ik_kinematics` 동등).
-const QUAT_VEC_ZERO_EPS: f64 = 1e-12;
-
-/// 3D `f64` 벡터 길이(`sqrt(x^2 + y^2 + z^2)`).
-#[inline]
-pub(crate) fn vec3_len_f64(v: [f64; 3]) -> f64 {
-    sqrt_f64(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
-}
-
-/// 3D `f64` 벡터 정규화(`len <= 1e-12`이면 `fallback`).
-pub(crate) fn vec3_normalize_f64(v: [f64; 3], fallback: [f64; 3]) -> [f64; 3] {
-    let len = vec3_len_f64(v);
-    if len > QUAT_VEC_ZERO_EPS { let inv = 1.0 / len; [v[0] * inv, v[1] * inv, v[2] * inv] } else { fallback }
-}
-
-/// 단위 사원수 정규화(`len <= 1e-12`이면 항등 `[0, 0, 0, 1]`).
-pub(crate) fn quat_norm_f64(q: [f64; 4]) -> [f64; 4] {
-    let len = sqrt_f64(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
-    if len > QUAT_VEC_ZERO_EPS { let inv = 1.0 / len; [q[0] * inv, q[1] * inv, q[2] * inv, q[3] * inv] } else { [0.0, 0.0, 0.0, 1.0] }
-}
-
-/// 사원수 곱 `a * b` (`[x, y, z, w]`).
-pub(crate) fn quat_mul_f64(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
-    [
-        a[0] * b[3] + a[3] * b[0] + a[1] * b[2] - a[2] * b[1],
-        a[1] * b[3] + a[3] * b[1] + a[2] * b[0] - a[0] * b[2],
-        a[2] * b[3] + a[3] * b[2] + a[0] * b[1] - a[1] * b[0],
-        a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
-    ]
-}
-
-/// 사원수 `q`로 3D 벡터 `v`를 회전한다.
-pub(crate) fn quat_rotate_f64(q: [f64; 4], v: [f64; 3]) -> [f64; 3] {
-    let tx = 2.0 * (q[1] * v[2] - q[2] * v[1]);
-    let ty = 2.0 * (q[2] * v[0] - q[0] * v[2]);
-    let tz = 2.0 * (q[0] * v[1] - q[1] * v[0]);
-    [v[0] + q[3] * tx + q[1] * tz - q[2] * ty, v[1] + q[3] * ty + q[2] * tx - q[0] * tz, v[2] + q[3] * tz + q[0] * ty - q[1] * tx]
-}
-
-/// 두 단위 벡터 `from -> to` 회전 사원수 (`three.js Quaternion.setFromUnitVectors` 비트 동등).
-pub(crate) fn quat_from_unit_vectors_f64(from: [f64; 3], to: [f64; 3], fallback: [f64; 3]) -> [f64; 4] {
-    let f = vec3_normalize_f64(from, fallback);
-    let t = vec3_normalize_f64(to, fallback);
-    let mut r = f[0] * t[0] + f[1] * t[1] + f[2] * t[2] + 1.0;
-    let (x, y, z) = if r < QUAT_VEC_ZERO_EPS {
-        r = 0.0;
-        if f[0].abs() > f[2].abs() { (-f[1], f[0], 0.0) } else { (0.0, -f[2], f[1]) }
-    } else {
-        (f[1] * t[2] - f[2] * t[1], f[2] * t[0] - f[0] * t[2], f[0] * t[1] - f[1] * t[0])
-    };
-    quat_norm_f64([x, y, z, r])
-}
+pub(crate) use crate::simd_vec4_quat::{
+    quat_from_unit_vectors_f64, quat_mul_f64, quat_norm_f64, quat_rotate_f64, vec3_len_f64,
+    vec3_normalize_f64, Vec4f,
+};
 
 #[cfg(test)]
-mod hypot3_tests {
-    use super::hypot3_f64;
-
-    #[test]
-    fn hypot3_matches_v8_kahan_bits_and_edge_cases() {
-        assert_eq!(hypot3_f64(0.0, -0.0, 0.0).to_bits(), 0.0_f64.to_bits());
-        assert!(hypot3_f64(f64::INFINITY, f64::NAN, 0.0).is_infinite());
-        assert!(hypot3_f64(f64::NAN, 1.0, 2.0).is_nan());
-        assert_eq!(hypot3_f64(1.0, 0.707_106_781_186_547_5, 0.707_106_781_186_547_5).to_bits(), core::f64::consts::SQRT_2.to_bits() - 1);
-        assert_eq!(hypot3_f64(3.516_792_459_068_073, 1.325_309_310_649_827, 2.838_537_743_743_169).to_bits(), 4.709_731_467_048_599_f64.to_bits());
-        assert_eq!(hypot3_f64(2.838_537_743_743_169, 3.516_792_459_068_073, 1.325_309_310_649_827).to_bits(), 4.709_731_467_048_598_f64.to_bits());
-        assert_eq!(hypot3_f64(1e200, 1e200, 1e200).to_bits(), 1.732_050_807_568_877_3e200_f64.to_bits());
-        assert_eq!(hypot3_f64(1e-200, 1e-200, 1e-200).to_bits(), 1.732_050_807_568_877_2e-200_f64.to_bits());
-    }
-}
+#[path = "simd_math_tests.rs"]
+mod hypot3_tests;

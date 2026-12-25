@@ -2,19 +2,23 @@
 //! `catalog` 모듈 핸들러 (`/api/config`, `/api/titles`, `/api/search`, `/api/home`, `/api/explore`, `/api/tags`, `/api/authors`, `/api/random`, `/api/calendar`, `/api/insights`, `/api/ranking`).
 
 use serde_json::{json, Value};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::BTreeSet;
 
 use super::catalog_discovery::{
-    get_author_detail, get_authors, get_calendar, get_insights, get_random, get_ranking, get_tags,
+    build_home_json_bytes, get_author_detail, get_authors, get_calendar, get_insights, get_random,
+    get_ranking, get_tags, TagCount,
 };
 use super::catalog_reviews::{collect_standalone_title_reviews, count_standalone_public_reviews};
 use super::catalog_stateless::{self, KmasCacheState};
+use super::native_dispatch::has_sensitive_auth_headers;
 use super::CoreState;
 use crate::catalog_episodes::{
     apply_catalog_public_cache_headers, attach_title_episodes, TitleEpisodesStore,
 };
+pub(super) use crate::catalog_store::title_score;
 use crate::catalog_store::{
-    platform_coverage, CatalogSnapshot, CatalogStore, CatalogTitle, GENRES, WEEK_DAYS,
+    platform_coverage, serve_cached_catalog_payload, sort_titles_vec, CachedCatalogPayload,
+    CatalogSnapshot, CatalogStore, CatalogTitle, GENRES,
 };
 use crate::config::ServerConfig;
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
@@ -74,10 +78,18 @@ pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpRe
             res.set_header("Cache-Control", "no-store");
             Ok(Some(res))
         }
-        (HttpMethod::Get | HttpMethod::Head, "/api/titles") => list_titles(req, file, catalog).map(Some),
+        (HttpMethod::Get | HttpMethod::Head, "/api/titles") => {
+            list_titles(req, file, catalog).map(Some)
+        }
         (HttpMethod::Get | HttpMethod::Head, p) if p.starts_with("/api/titles/") => {
-            if let Some(id) = p.strip_prefix("/api/titles/").and_then(|s| s.strip_suffix("/reviews")) {
-                if id.is_empty() || id.contains('/') || (pg_read.is_none() && !rust_db_authoritative) {
+            if let Some(id) = p
+                .strip_prefix("/api/titles/")
+                .and_then(|s| s.strip_suffix("/reviews"))
+            {
+                if id.is_empty()
+                    || id.contains('/')
+                    || (pg_read.is_none() && !rust_db_authoritative)
+                {
                     return Ok(None);
                 }
                 return get_title_reviews(id, viewer_id, pg_read, deps.state).map(Some);
@@ -89,14 +101,25 @@ pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpRe
             if id.is_empty() || id.contains('/') {
                 return Ok(None);
             }
-            get_title_detail(req, id, viewer_id, file, catalog, episodes, pg_read, deps.state).map(Some)
+            get_title_detail(
+                req, id, viewer_id, file, catalog, episodes, pg_read, deps.state,
+            )
+            .map(Some)
         }
-        (HttpMethod::Get | HttpMethod::Head, "/api/search") => search_get(req, file, catalog).map(Some),
+        (HttpMethod::Get | HttpMethod::Head, "/api/search") => {
+            search_get(req, file, catalog).map(Some)
+        }
         (HttpMethod::Post, "/api/search") => search_post(req, file, catalog).map(Some),
-        (HttpMethod::Get | HttpMethod::Head, "/api/home") => Ok(Some(get_home(req, file, catalog, pg_read, deps.state))),
-        (HttpMethod::Get | HttpMethod::Head, "/api/explore") => Ok(Some(get_explore(req, file, catalog))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/home") => {
+            Ok(Some(get_home(req, file, catalog, pg_read, deps.state)))
+        }
+        (HttpMethod::Get | HttpMethod::Head, "/api/explore") => {
+            Ok(Some(get_explore(req, file, catalog)))
+        }
         (HttpMethod::Get | HttpMethod::Head, "/api/tags") => Ok(Some(get_tags(req, file, catalog))),
-        (HttpMethod::Get | HttpMethod::Head, "/api/authors") => Ok(Some(get_authors(req, file, catalog))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/authors") => {
+            Ok(Some(get_authors(req, file, catalog)))
+        }
         (HttpMethod::Get | HttpMethod::Head, p) if p.starts_with("/api/authors/") => {
             let raw = p.strip_prefix("/api/authors/").unwrap_or("");
             if raw.is_empty() {
@@ -105,9 +128,15 @@ pub fn handle(req: &HttpRequest, deps: &CatalogDeps<'_>) -> Result<Option<HttpRe
             get_author_detail(req, raw, file, catalog).map(Some)
         }
         (HttpMethod::Get, "/api/random") => Ok(Some(get_random(req, file, catalog))),
-        (HttpMethod::Get | HttpMethod::Head, "/api/calendar") => Ok(Some(get_calendar(req, file, catalog))),
-        (HttpMethod::Get | HttpMethod::Head, "/api/insights") => Ok(Some(get_insights(req, file, catalog))),
-        (HttpMethod::Get | HttpMethod::Head, "/api/ranking") => Ok(Some(get_ranking(req, file, catalog))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/calendar") => {
+            Ok(Some(get_calendar(req, file, catalog)))
+        }
+        (HttpMethod::Get | HttpMethod::Head, "/api/insights") => {
+            Ok(Some(get_insights(req, file, catalog)))
+        }
+        (HttpMethod::Get | HttpMethod::Head, "/api/ranking") => {
+            Ok(Some(get_ranking(req, file, catalog)))
+        }
         _ => Ok(None),
     }
 }
@@ -124,32 +153,19 @@ fn private_title_res(body: &Value) -> HttpResponse {
     res
 }
 
-pub(super) fn title_score(t: &CatalogTitle, sort: &str) -> f64 {
-    match sort {
-        "rating" => {
-            let c = t.stats.rating_count.max(0.0);
-            let r = t.stats.rating_avg;
-            (c / (c + 50.0)) * r + (50.0 / (c + 50.0)) * 3.8
-        }
-        "trending" => t.stats.trending_score,
-        "bookmarks" => t.stats.bookmarks,
-        "completion" => t.stats.completion_rate,
-        "newest" => f64::from(t.release_year),
-        _ => t.stats.views,
+fn contains_ascii_icase(haystack: &str, needle_lower: &str) -> bool {
+    if needle_lower.is_empty() {
+        return true;
     }
+    let hb = haystack.as_bytes();
+    let nb = needle_lower.as_bytes();
+    if nb.len() > hb.len() {
+        return false;
+    }
+    hb.windows(nb.len())
+        .any(|w| w.iter().zip(nb).all(|(&a, &b)| a.to_ascii_lowercase() == b))
 }
 
-pub(super) fn sort_titles_vec(items: &mut Vec<&CatalogTitle>, sort: &str) {
-    if sort == "title" {
-        items.sort_by(|a, b| a.title.cmp(&b.title));
-        return;
-    }
-    items.sort_by(|a, b| {
-        title_score(b, sort)
-            .partial_cmp(&title_score(a, sort))
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-}
 fn list_titles(
     req: &HttpRequest,
     file: Option<&str>,
@@ -177,29 +193,47 @@ fn list_titles(
         .map(str::to_string)
         .collect();
 
-    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
+    #[derive(serde::Serialize)]
+    struct ListTitlesResponse<'a> {
+        items: &'a [&'a CatalogTitle],
+        meta: Value,
+    }
+
+    let (has_titles, payload) = catalog.snapshot_read(file, |snap| {
         let mut items: Vec<&CatalogTitle> = if !ids.is_empty() {
             let mut seen = BTreeSet::new();
             ids.iter()
                 .filter_map(|id| snap.by_id.get(id).and_then(|&idx| snap.titles.get(idx)))
-                .filter(|t| seen.insert(t.id.clone()))
+                .filter(|t| seen.insert(t.id.as_str()))
+                .take(limit)
                 .collect()
         } else if let Some(query) = q {
             let ql = query.to_ascii_lowercase();
-            let mut matched: Vec<&CatalogTitle> = snap
-                .titles
+            let matches_q = |t: &CatalogTitle| {
+                contains_ascii_icase(&t.title, &ql)
+                    || contains_ascii_icase(&t.author, &ql)
+                    || t.tags.iter().any(|tag| contains_ascii_icase(tag, &ql))
+            };
+            if let Some(order) = snap.sorted_indices(sort) {
+                order
+                    .iter()
+                    .map(|&idx| &snap.titles[idx])
+                    .filter(|t| matches_q(t))
+                    .take(limit)
+                    .collect()
+            } else {
+                let mut matched: Vec<&CatalogTitle> =
+                    snap.titles.iter().filter(|t| matches_q(t)).collect();
+                sort_titles_vec(&mut matched, sort);
+                matched.truncate(limit);
+                matched
+            }
+        } else if let Some(order) = snap.sorted_indices(sort) {
+            order
                 .iter()
-                .filter(|t| {
-                    t.title.to_ascii_lowercase().contains(&ql)
-                        || t.author.to_ascii_lowercase().contains(&ql)
-                        || t.tags
-                            .iter()
-                            .any(|tag| tag.to_ascii_lowercase().contains(&ql))
-                })
-                .collect();
-            sort_titles_vec(&mut matched, sort);
-            matched.truncate(limit);
-            matched
+                .take(limit)
+                .map(|&idx| &snap.titles[idx])
+                .collect()
         } else {
             let mut all: Vec<&CatalogTitle> = snap.titles.iter().collect();
             sort_titles_vec(&mut all, sort);
@@ -209,17 +243,18 @@ fn list_titles(
         if !ids.is_empty() && items.len() > limit {
             items.truncate(limit);
         }
-        let body = json!({
-            "items": items,
-            "meta": {
+        let body = ListTitlesResponse {
+            items: &items,
+            meta: json!({
                 "total": items.len(), "query": q, "ids": ids, "sort": sort,
                 "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
                 "source": "server-catalog",
-            }
-        });
-        (!snap.titles.is_empty(), body)
+            }),
+        };
+        let bytes = serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec());
+        (!snap.titles.is_empty(), bytes)
     });
-    let mut res = HttpResponse::json(200, &body);
+    let mut res = HttpResponse::text(200, "application/json; charset=utf-8", payload);
     apply_catalog_public_cache_headers(req, &mut res, has_titles);
     Ok(res)
 }
@@ -268,14 +303,34 @@ fn get_title_detail(
         similar_scored.sort_by(|a, b| {
             b.1.partial_cmp(&a.1)
                 .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| b.0.stats.rating_avg.partial_cmp(&a.0.stats.rating_avg).unwrap_or(std::cmp::Ordering::Equal))
+                .then_with(|| {
+                    b.0.stats
+                        .rating_avg
+                        .partial_cmp(&a.0.stats.rating_avg)
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
         });
-        let similar: Vec<CatalogTitle> = similar_scored.into_iter().take(8).map(|(c, _)| c.clone()).collect();
+        let similar: Vec<CatalogTitle> = similar_scored
+            .into_iter()
+            .take(8)
+            .map(|(c, _)| c.clone())
+            .collect();
         let has_family = !adaptations.is_empty();
         let mut title = title_ref.clone();
         let episodes = attach_title_episodes(episodes_store, None, &mut title);
-        let original = if original_ref.id == title.id { title.clone() } else { original_ref.clone() };
-        Some(TitleDetailSnapshot { title, similar, original, adaptations, has_family, episodes })
+        let original = if original_ref.id == title.id {
+            title.clone()
+        } else {
+            original_ref.clone()
+        };
+        Some(TitleDetailSnapshot {
+            title,
+            similar,
+            original,
+            adaptations,
+            has_family,
+            episodes,
+        })
     });
     let Some(data) = snap_data else {
         return Err(ApiError::not_found("not_found"));
@@ -328,9 +383,15 @@ fn get_title_detail(
     Ok(res)
 }
 
-fn get_title_reviews(id: &str, viewer_id: Option<&str>, pg_read: Option<&PgReadPool>, state: &CoreState) -> Result<HttpResponse, ApiError> {
+fn get_title_reviews(
+    id: &str,
+    viewer_id: Option<&str>,
+    pg_read: Option<&PgReadPool>,
+    state: &CoreState,
+) -> Result<HttpResponse, ApiError> {
     let rows = match pg_read {
-        Some(pg) => fetch_title_reviews(pg, id, viewer_id).map_err(|_| database_unavailable_503("catalog.reviews"))?,
+        Some(pg) => fetch_title_reviews(pg, id, viewer_id)
+            .map_err(|_| database_unavailable_503("catalog.reviews"))?,
         None => collect_standalone_title_reviews(state, id, viewer_id)?,
     };
     let payload = Value::Array(rows.iter().map(PgReviewRow::to_title_review_json).collect());
@@ -364,75 +425,79 @@ fn split_csv(val: Option<&str>) -> Vec<String> {
         .collect()
 }
 
+fn title_matches_filter(
+    snap: &CatalogSnapshot,
+    idx: usize,
+    p: &SearchFilterParams,
+    ql: Option<&str>,
+) -> bool {
+    let t = &snap.titles[idx];
+    if let Some(ids) = &p.ids {
+        if !ids.iter().any(|id| id == &t.id || id == &t.slug) {
+            return false;
+        }
+    }
+    if let Some(q_lower) = ql {
+        if !snap.search_haystack_lower[idx].contains(q_lower) {
+            return false;
+        }
+    }
+    if !p.types.is_empty() && !p.types.contains(&t.work_type) {
+        return false;
+    }
+    if !p.genres.is_empty() && !t.genres.iter().any(|g| p.genres.contains(g)) {
+        return false;
+    }
+    if !p.tags.is_empty() && !t.tags.iter().any(|tag| p.tags.contains(tag)) {
+        return false;
+    }
+    if !p.status.is_empty() && !p.status.contains(&t.status) {
+        return false;
+    }
+    if !p.ages.is_empty() && !p.ages.contains(&t.age_rating) {
+        return false;
+    }
+    if !p.platforms.is_empty()
+        && !t
+            .availability
+            .iter()
+            .any(|a| p.platforms.contains(&a.platform_id))
+    {
+        return false;
+    }
+    if p.min_rating.is_some_and(|mr| t.stats.rating_avg < mr)
+        || p.year_min.is_some_and(|ym| t.release_year < ym)
+        || p.year_max.is_some_and(|yx| t.release_year > yx)
+    {
+        return false;
+    }
+    if p.free_only
+        && !t
+            .availability
+            .iter()
+            .any(|a| a.pricing == "free" || a.pricing == "wait-free")
+    {
+        return false;
+    }
+    if p.adapted_only && t.adapted_from.is_none() {
+        return false;
+    }
+    true
+}
+
 fn filter_catalog<'a>(snap: &'a CatalogSnapshot, p: &SearchFilterParams) -> Vec<&'a CatalogTitle> {
-    let mut matches: Vec<&CatalogTitle> = snap
-        .titles
-        .iter()
-        .filter(|t| {
-            if let Some(ids) = &p.ids {
-                if !ids.iter().any(|id| id == &t.id || id == &t.slug) {
-                    return false;
-                }
-            }
-            if let Some(q) = &p.q {
-                let ql = q.to_ascii_lowercase();
-                let hit = t.title.to_ascii_lowercase().contains(&ql)
-                    || t.author.to_ascii_lowercase().contains(&ql)
-                    || t.genres
-                        .iter()
-                        .any(|g| g.to_ascii_lowercase().contains(&ql))
-                    || t.tags
-                        .iter()
-                        .any(|tag| tag.to_ascii_lowercase().contains(&ql));
-                if !hit {
-                    return false;
-                }
-            }
-            if !p.types.is_empty() && !p.types.contains(&t.work_type) {
-                return false;
-            }
-            if !p.genres.is_empty() && !t.genres.iter().any(|g| p.genres.contains(g)) {
-                return false;
-            }
-            if !p.tags.is_empty() && !t.tags.iter().any(|tag| p.tags.contains(tag)) {
-                return false;
-            }
-            if !p.status.is_empty() && !p.status.contains(&t.status) {
-                return false;
-            }
-            if !p.ages.is_empty() && !p.ages.contains(&t.age_rating) {
-                return false;
-            }
-            if !p.platforms.is_empty()
-                && !t
-                    .availability
-                    .iter()
-                    .any(|a| p.platforms.contains(&a.platform_id))
-            {
-                return false;
-            }
-            if p.min_rating.is_some_and(|mr| t.stats.rating_avg < mr) {
-                return false;
-            }
-            if p.year_min.is_some_and(|ym| t.release_year < ym) {
-                return false;
-            }
-            if p.year_max.is_some_and(|yx| t.release_year > yx) {
-                return false;
-            }
-            if p.free_only
-                && !t
-                    .availability
-                    .iter()
-                    .any(|a| a.pricing == "free" || a.pricing == "wait-free")
-            {
-                return false;
-            }
-            if p.adapted_only && t.adapted_from.is_none() {
-                return false;
-            }
-            true
-        })
+    let ql = p.q.as_deref().map(str::to_ascii_lowercase);
+    if let Some(order) = snap.sorted_indices(&p.sort) {
+        return order
+            .iter()
+            .copied()
+            .filter(|&idx| title_matches_filter(snap, idx, p, ql.as_deref()))
+            .map(|idx| &snap.titles[idx])
+            .collect();
+    }
+    let mut matches: Vec<&CatalogTitle> = (0..snap.titles.len())
+        .filter(|&idx| title_matches_filter(snap, idx, p, ql.as_deref()))
+        .map(|idx| &snap.titles[idx])
         .collect();
     sort_titles_vec(&mut matches, &p.sort);
     matches
@@ -481,8 +546,8 @@ fn search_get(
     catalog: &CatalogStore,
 ) -> Result<HttpResponse, ApiError> {
     let params = params_from_map(&|k| req.query_first(k).map(str::to_string))?;
-    let (has_titles, body) = execute_search(params, file, catalog);
-    let mut res = HttpResponse::json(200, &body);
+    let (has_titles, payload) = execute_search(params, file, catalog);
+    let mut res = HttpResponse::text(200, "application/json; charset=utf-8", payload);
     apply_catalog_public_cache_headers(req, &mut res, has_titles);
     Ok(res)
 }
@@ -506,15 +571,30 @@ fn search_post(
         ),
         _ => None,
     })?;
-    let (_, res_body) = execute_search(params, file, catalog);
-    Ok(no_store_res(&res_body))
+    let (_, payload) = execute_search(params, file, catalog);
+    let mut res = HttpResponse::text(200, "application/json; charset=utf-8", payload);
+    res.set_header("Cache-Control", "no-store, max-age=0");
+    Ok(res)
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SearchResponse<'a> {
+    items: &'a [&'a CatalogTitle],
+    total: usize,
+    pagination: Value,
+    type_count_scope: &'static str,
+    type_count: Value,
+    catalog: Value,
+    top_tags: Vec<&'a str>,
+    generated_at: String,
 }
 
 fn execute_search(
     p: SearchFilterParams,
     file: Option<&str>,
     catalog: &CatalogStore,
-) -> (bool, Value) {
+) -> (bool, Vec<u8>) {
     catalog.snapshot_read(file, |snap| {
         let matched = filter_catalog(snap, &p);
         let total = matched.len();
@@ -525,34 +605,34 @@ fn execute_search(
         let has_more = p.page < total_pages;
         let webtoon_count = matched.iter().filter(|t| t.work_type == "webtoon").count();
         let webnovel_count = matched.iter().filter(|t| t.work_type == "webnovel").count();
-        let all_refs: Vec<&CatalogTitle> = snap.titles.iter().collect();
-        let top_tags: Vec<&str> = snap
-            .active_tags
-            .iter()
-            .take(18)
-            .map(|(t, _)| t.as_str())
-            .collect();
-        let body = json!({
-            "items": page_items,
-            "total": total,
-            "pagination": {
+        let filtered_cov = if total == snap.titles.len() {
+            snap.static_platform_coverage.clone()
+        } else {
+            platform_coverage(&matched)
+        };
+        let body = SearchResponse {
+            items: page_items,
+            total,
+            pagination: json!({
                 "page": p.page, "pageSize": p.page_size, "total": total,
                 "totalPages": total_pages, "hasMore": has_more,
                 "nextPage": if has_more { json!(p.page + 1) } else { Value::Null },
-            },
-            "typeCountScope": "all",
-            "typeCount": { "all": total, "webtoon": webtoon_count, "webnovel": webnovel_count },
-            "catalog": {
+            }),
+            type_count_scope: "all",
+            type_count: json!({ "all": total, "webtoon": webtoon_count, "webnovel": webnovel_count }),
+            catalog: json!({
                 "source": snap.source, "titleCount": snap.titles.len(), "sourceVersion": snap.source_version,
-                "platformCoverage": platform_coverage(&all_refs),
-                "filteredPlatformCoverage": platform_coverage(&matched),
-            },
-            "topTags": top_tags,
-            "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-        });
-        (!snap.titles.is_empty(), body)
+                "platformCoverage": &snap.static_platform_coverage,
+                "filteredPlatformCoverage": filtered_cov,
+            }),
+            top_tags: snap.active_tags.iter().take(18).map(|(t, _)| t.as_str()).collect(),
+            generated_at: format_iso8601_utc(unix_timestamp_ms()),
+        };
+        let bytes = serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec());
+        (!snap.titles.is_empty(), bytes)
     })
 }
+
 fn get_home(
     req: &HttpRequest,
     file: Option<&str>,
@@ -560,113 +640,44 @@ fn get_home(
     pg_read: Option<&PgReadPool>,
     state: &CoreState,
 ) -> HttpResponse {
-    let (has_titles, mut body) = catalog.snapshot_read(file, |snap| {
-        let featured: Vec<&CatalogTitle> = snap.titles.iter().filter(|t| t.featured).collect();
-        let spotlight = featured
-            .iter()
-            .max_by(|a, b| {
-                a.stats
-                    .views
-                    .partial_cmp(&b.stats.views)
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            })
-            .copied();
-        let mut top_rated: Vec<&CatalogTitle> = snap.titles.iter().collect();
-        sort_titles_vec(&mut top_rated, "rating");
-        top_rated.truncate(12);
-        let mut wait_free: Vec<&CatalogTitle> = snap
-            .titles
-            .iter()
-            .filter(|t| {
-                t.availability
-                    .iter()
-                    .any(|a| a.pricing == "free" || a.pricing == "wait-free")
-            })
-            .collect();
-        sort_titles_vec(&mut wait_free, "popular");
-        wait_free.truncate(12);
-        let mut newest: Vec<&CatalogTitle> = snap.titles.iter().collect();
-        sort_titles_vec(&mut newest, "newest");
-        newest.truncate(12);
-        let mut adaptations_by_original: HashMap<&str, Vec<&CatalogTitle>> = HashMap::new();
-        for cand in &snap.titles {
-            if let Some(orig_id) = cand.adapted_from.as_deref() {
-                adaptations_by_original.entry(orig_id).or_default().push(cand);
-            }
-        }
-        let mut family_pairs: Vec<(f64, Value)> = snap
-            .titles
-            .iter()
-            .filter(|t| t.work_type == "webnovel")
-            .filter_map(|novel| {
-                let adaptations = adaptations_by_original.get(novel.id.as_str())?;
-                if adaptations.is_empty() {
-                    None
-                } else {
-                    Some((
-                        novel.stats.views,
-                        json!({ "original": novel, "adaptations": adaptations }),
-                    ))
-                }
-            })
-            .collect();
-        family_pairs.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-        family_pairs.truncate(3);
-        let families: Vec<Value> = family_pairs.into_iter().map(|(_, v)| v).collect();
-        let tags: Vec<Value> = snap
-            .active_tags
-            .iter()
-            .take(14)
-            .map(|(t, c)| json!({ "tag": t, "count": c }))
-            .collect();
-        let kst_day_idx = (((unix_timestamp_ms() / 1000 + 9 * 3600) / 86_400 + 3) % 7) as usize;
-        let today_day = WEEK_DAYS[kst_day_idx];
-        let mut today_releases: Vec<&CatalogTitle> = snap
-            .titles
-            .iter()
-            .filter(|t| {
-                t.work_type == "webtoon"
-                    && t.status == "ongoing"
-                    && t.update_days.iter().any(|d| d == today_day)
-            })
-            .collect();
-        sort_titles_vec(&mut today_releases, "popular");
-        today_releases.truncate(12);
-        let has_titles = !snap.titles.is_empty();
-        let val = json!({
-            "featured": featured,
-            "spotlight": spotlight,
-            "topRated": top_rated,
-            "waitFree": wait_free,
-            "newest": newest,
-            "families": families,
-            "tags": tags,
-            "todayDay": today_day,
-            "todayReleases": today_releases,
-            "genres": GENRES,
-            "stats": { "titles": snap.titles.len(), "platforms": 20, "genres": GENRES.len(), "reviews": 0 },
-            "reviewsStatus": "available",
-            "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-        });
-        (has_titles, val)
-    });
-
     let (reviews_count, reviews_status) = match pg_read {
         Some(pg) => match fetch_public_review_count(pg) {
             Ok(count) => (count, "available"),
-            Err(_) => (0, "unavailable"),
+            Err(_) => (0_u64, "unavailable"),
         },
         None => (count_standalone_public_reviews(state), "available"),
     };
-    if let Some(obj) = body.as_object_mut() {
-        obj.insert("reviewsStatus".to_string(), json!(reviews_status));
-        if let Some(stats_obj) = obj.get_mut("stats").and_then(Value::as_object_mut) {
-            stats_obj.insert("reviews".to_string(), json!(reviews_count));
+    let kst_day_idx = (((unix_timestamp_ms() / 1000 + 9 * 3600) / 86_400 + 3) % 7) as usize;
+    let cache_eligible = !has_sensitive_auth_headers(req) && req.query.is_empty();
+    let cache_key = (kst_day_idx, reviews_count, reviews_status);
+
+    catalog.snapshot_read(file, |snap| {
+        let has_titles = !snap.titles.is_empty();
+        if cache_eligible {
+            if let Ok(guard) = snap.cached_home.lock() {
+                if let Some((ref k, ref payload)) = *guard {
+                    if *k == cache_key {
+                        return serve_cached_catalog_payload(req, payload, has_titles);
+                    }
+                }
+            }
+            let payload = CachedCatalogPayload::from_json_bytes(build_home_json_bytes(
+                snap,
+                kst_day_idx,
+                reviews_count,
+                reviews_status,
+            ));
+            let res = serve_cached_catalog_payload(req, &payload, has_titles);
+            if let Ok(mut guard) = snap.cached_home.lock() {
+                *guard = Some((cache_key, payload));
+            }
+            return res;
         }
-    }
-    let mut res = HttpResponse::json(200, &body);
-    apply_catalog_public_cache_headers(req, &mut res, has_titles);
-    res
+        let bytes = build_home_json_bytes(snap, kst_day_idx, reviews_count, reviews_status);
+        let mut res = HttpResponse::text(200, "application/json; charset=utf-8", bytes);
+        apply_catalog_public_cache_headers(req, &mut res, has_titles);
+        res
+    })
 }
 
 #[derive(serde::Serialize)]
@@ -678,14 +689,55 @@ struct ExploreResponse<'a> {
     has_more: bool,
     show_count: usize,
     page_size: usize,
-    tags: Vec<Value>,
+    tags: Vec<TagCount<'a>>,
     genres: &'a [&'a str],
     catalog: Value,
     generated_at: String,
     source: &'static str,
 }
 
+fn build_explore_bytes(
+    snap: &CatalogSnapshot,
+    params: &SearchFilterParams,
+    show: usize,
+) -> Vec<u8> {
+    let results = filter_catalog(snap, params);
+    let shown = &results[..show.min(results.len())];
+    let filtered_cov = if results.len() == snap.titles.len() {
+        snap.static_platform_coverage.clone()
+    } else {
+        platform_coverage(&results)
+    };
+    let tags: Vec<TagCount<'_>> = snap
+        .active_tags
+        .iter()
+        .take(18)
+        .map(|(t, c)| TagCount {
+            tag: t.as_str(),
+            count: *c,
+        })
+        .collect();
+    let body = ExploreResponse {
+        filters: json!({ "sort": &params.sort }),
+        results: &results,
+        shown,
+        has_more: results.len() > shown.len(),
+        show_count: shown.len(),
+        page_size: 40,
+        tags,
+        genres: &GENRES,
+        catalog: json!({
+            "platformCoverage": &snap.static_platform_coverage,
+            "filteredPlatformCoverage": filtered_cov,
+        }),
+        generated_at: format_iso8601_utc(unix_timestamp_ms()),
+        source: "server-catalog",
+    };
+    serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec())
+}
+
 fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) -> HttpResponse {
+    let cache_eligible = !has_sensitive_auth_headers(req) && req.query.is_empty();
     let sort = req.query_first("sort").unwrap_or("popular").to_string();
     let show = req
         .query_first("show")
@@ -697,7 +749,7 @@ fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) ->
         page: 1,
         page_size: show,
         ids: None,
-        sort: sort.clone(),
+        sort,
         types: split_csv(req.query_first("types").or_else(|| req.query_first("type"))),
         genres: split_csv(
             req.query_first("genres")
@@ -720,36 +772,24 @@ fn get_explore(req: &HttpRequest, file: Option<&str>, catalog: &CatalogStore) ->
         adapted_only: req.query_first("adaptedOnly") == Some("true"),
     };
     catalog.snapshot_read(file, |snap| {
-        let results = filter_catalog(snap, &params);
-        let shown_count = show.min(results.len());
-        let shown = &results[..shown_count];
-        let all_refs: Vec<&CatalogTitle> = snap.titles.iter().collect();
-        let tags: Vec<Value> = snap
-            .active_tags
-            .iter()
-            .take(18)
-            .map(|(t, c)| json!({ "tag": t, "count": c }))
-            .collect();
-        // Encode borrowed titles directly instead of duplicating the catalog
-        // in a temporary serde_json::Value tree for every explore request.
-        let body = ExploreResponse {
-            filters: json!({ "sort": sort }),
-            results: &results,
-            shown,
-            has_more: results.len() > shown.len(),
-            show_count: shown.len(),
-            page_size: 40,
-            tags,
-            genres: &GENRES,
-            catalog: json!({
-                "platformCoverage": platform_coverage(&all_refs),
-                "filteredPlatformCoverage": platform_coverage(&results),
-            }),
-            generated_at: format_iso8601_utc(unix_timestamp_ms()),
-            source: "server-catalog",
-        };
-        let mut response = HttpResponse::serializable_json(200, &body);
-        apply_catalog_public_cache_headers(req, &mut response, !snap.titles.is_empty());
+        let has_titles = !snap.titles.is_empty();
+        if cache_eligible {
+            if let Ok(guard) = snap.cached_explore_default.lock() {
+                if let Some(ref payload) = *guard {
+                    return serve_cached_catalog_payload(req, payload, has_titles);
+                }
+            }
+            let payload =
+                CachedCatalogPayload::from_json_bytes(build_explore_bytes(snap, &params, show));
+            let res = serve_cached_catalog_payload(req, &payload, has_titles);
+            if let Ok(mut guard) = snap.cached_explore_default.lock() {
+                *guard = Some(payload);
+            }
+            return res;
+        }
+        let bytes = build_explore_bytes(snap, &params, show);
+        let mut response = HttpResponse::text(200, "application/json; charset=utf-8", bytes);
+        apply_catalog_public_cache_headers(req, &mut response, has_titles);
         response
     })
 }

@@ -8,7 +8,7 @@ import { elementLabel } from "../../workspace/element-label";
 import { STUDIO_GPU_LIVE_INK_PROVIDER_LABEL } from "../../workspace/rejected-stroke-recovery-host";
 import type { CanvasImagePlacement } from "../../studio-image-placement";
 import {
-  createStudioLayerLiftSessionLazy, resolveStudioLayerLiftDisabledReason
+  createStudioLayerLiftSessionLazy, useStudioLayerLiftDisabledReason
 } from "../../layer/studio-layer-lift-session-lazy";
 import type { StudioLayerNavigatorItem } from "../../layer/studio-layer-navigator";
 import { normalizeStudioLayerColor, normalizeStudioLayerRole } from "../../layer/studio-layer-role-color";
@@ -522,7 +522,7 @@ export function useCompanionLayerSelectionSlice({
       (reference) => studioWorkAssetHydrator.get(reference)
     )
     : null;
-  const studioLayerLiftDisabledReason = resolveStudioLayerLiftDisabledReason({
+  const studioLayerLiftDisabledReasonInput = {
     elements,
     groups,
     selectedIds: selected?.type === "image" ? [selected.id] : [],
@@ -535,7 +535,10 @@ export function useCompanionLayerSelectionSlice({
     timelinePlaying,
     timelapseCapturing,
     saving,
-  });
+  };
+  const studioLayerLiftDisabledReason = useStudioLayerLiftDisabledReason(
+    studioLayerLiftDisabledReasonInput,
+  );
   // 레이어 분리 세션(분석·보정·적용)은 layer/studio-layer-lift-session.ts 로 추출됐다. 팩토리는
   // 훅이 아니라 react-compiler 컴파일 경계 밖이며, 이 렌더의 값·ref·헬퍼를 그대로 주입해
   // 추출 전과 동일한 클로저를 만든다. `commit` 은 아래에서 늦게 선언되므로 thunk 로 넘긴다.
@@ -569,7 +572,7 @@ export function useCompanionLayerSelectionSlice({
     studioLayerLiftRunIdRef,
     studioLayerLiftUiRef,
     studioWorkAssetHydrator,
-  });
+  }, studioLayerLiftDisabledReasonInput);
   // 요소 객체가 커밋을 넘어 reference-stable(불변 업데이트)인 점을 이용해 아이템 객체도
   // 요소별로 재사용한다 — 레이어 내비게이터 행 memo가 "새 획 1개 추가" 커밋에서 기존 행을
   // 전부 다시 그리지 않게 하는 열쇠(입력이 같으면 같은 참조를 돌려준다).

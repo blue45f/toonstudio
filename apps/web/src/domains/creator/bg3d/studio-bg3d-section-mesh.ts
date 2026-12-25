@@ -3,6 +3,11 @@ import type { StudioBg3dSectionPlane, StudioBg3dSectionVector } from "../contrac
 import { STUDIO_BG3D_SECTION_WORLD_LIMIT } from "../contracts/studio-bg3d-section-planes";
 import { createStudioBg3dSectionLoops, triangulateStudioBg3dSectionLoops, StudioBg3dSectionGeometryError,
   STUDIO_BG3D_SECTION_SEGMENT_LIMIT, STUDIO_BG3D_SECTION_TRIANGLE_LIMIT, type SectionPoint, type SectionSegment } from "./studio-bg3d-section-contours";
+import {
+  SECTION_FLAG_COMPUTE_EPSILON,
+  SECTION_FLAG_INTERSECT,
+  tryWasmSectionPlaneClipAndIntersect,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-guard-section-pbd-blur-ops";
 
 /** 한 메시/인스턴스의 현재 포즈를 월드 좌표로 펼친 삼각형이다. 서로 다른 솔리드를 구멍으로 합치지 않는다. */
 export interface StudioBg3dSectionSource { readonly triangles: Float64Array; readonly name: string }
@@ -50,6 +55,27 @@ export function clipStudioBg3dSectionPolygon(polygon: readonly Vec[], plane: Stu
 
 export function intersectStudioBg3dSectionSource(source: StudioBg3dSectionSource, plane: StudioBg3dSectionPlane, epsilon: number, budget: { segments: number }): SectionSegment[] {
   const { u, v } = studioBg3dSectionBasis(plane.normal);
+  const remaining = STUDIO_BG3D_SECTION_SEGMENT_LIMIT - budget.segments;
+  if (remaining >= 0) {
+    const wasm = tryWasmSectionPlaneClipAndIntersect(
+      source.triangles,
+      { origin: plane.origin, normal: plane.normal, u, v },
+      STUDIO_BG3D_SECTION_WORLD_LIMIT,
+      epsilon,
+      SECTION_FLAG_INTERSECT,
+      remaining,
+    );
+    if (wasm) {
+      if (wasm.status === "segment-limit-error") {
+        budget.segments = STUDIO_BG3D_SECTION_SEGMENT_LIMIT + 1;
+        throw new StudioBg3dSectionGeometryError("장면 전체의 단면 교차선이 12,000개를 넘어 채움을 중단했어요.");
+      }
+      if (wasm.status === "ok") {
+        budget.segments += wasm.segments.length;
+        return wasm.segments;
+      }
+    }
+  }
   const project = (p: Vec): SectionPoint => { const relative = sub(p, plane.origin); return [dot(relative, u), dot(relative, v)]; };
   const segments: SectionSegment[] = [], vertices = source.triangles;
   const read = (offset: number): Vec => [vertices[offset], vertices[offset + 1], vertices[offset + 2]];
@@ -76,6 +102,20 @@ export function intersectStudioBg3dSectionSource(source: StudioBg3dSectionSource
   return segments;
 }
 export function studioBg3dSectionSourceEpsilon(source: StudioBg3dSectionSource): number {
+  const wasm = tryWasmSectionPlaneClipAndIntersect(
+    source.triangles,
+    null,
+    STUDIO_BG3D_SECTION_WORLD_LIMIT,
+    0,
+    SECTION_FLAG_COMPUTE_EPSILON,
+    0,
+  );
+  if (wasm) {
+    if (wasm.status === "world-limit-error") {
+      throw new StudioBg3dSectionGeometryError("메시의 월드 좌표가 유효하지 않거나 단면 계산 범위를 벗어났어요.");
+    }
+    if (wasm.status === "ok") return wasm.epsilon;
+  }
   const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < source.triangles.length; i += 1) {
     const value = source.triangles[i];

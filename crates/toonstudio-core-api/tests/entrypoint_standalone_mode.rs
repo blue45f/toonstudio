@@ -468,10 +468,13 @@ fn dockerfile_defines_node_free_rust_standalone_runtime_before_final_runtime() {
         .collect::<Vec<_>>()
         .join(" ");
     for required_env in [
+        "NODE_ENV=production",
         "CORE_API_RUNTIME_MODE=rust-standalone",
         "CORE_API_SHUTDOWN_ON_STDIN_EOF=1",
         "MALLOC_ARENA_MAX=2",
         "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt",
+        "WEBDEX_CATALOG_FILE=/app/catalog-data/catalog.json.gz",
+        "WEBDEX_EPISODES_FILE=/app/catalog-data/title-episodes.json",
         "PORT=3000",
         "CORE_API_HOST=0.0.0.0",
     ] {
@@ -533,6 +536,7 @@ fn dockerfile_defines_node_free_rust_standalone_runtime_before_final_runtime() {
         .join("\n");
     for required_copy in [
         "/usr/local/bin/toonstudio-core-api-server",
+        "/app/catalog-data",
         "deploy/trust",
         "deploy/core-api/entrypoint.sh",
         "RELEASE_SHA",
@@ -589,7 +593,10 @@ fn rust_standalone_boots_real_server_under_node_free_minimal_path_and_exits_clea
         .env("TMPDIR", &tmp_dir)
         .env("APP_ROOT", &app_root)
         .env("CORE_API_RUNTIME_MODE", "rust-standalone")
-        .env("CORE_API_BIN", env!("CARGO_BIN_EXE_toonstudio-core-api-server"))
+        .env(
+            "CORE_API_BIN",
+            env!("CARGO_BIN_EXE_toonstudio-core-api-server"),
+        )
         .env("CORE_API_HOST", "127.0.0.1")
         .env("PORT", port.to_string())
         .env("TOONSTUDIO_RUST_DB_PATH", &db_path)
@@ -619,7 +626,10 @@ fn rust_standalone_boots_real_server_under_node_free_minimal_path_and_exits_clea
 
     let (status_code, body) = health_response.unwrap_or_else(|| {
         let _ = guard.as_mut().kill();
-        let output = guard.take().wait_with_output().expect("collect timeout output");
+        let output = guard
+            .take()
+            .wait_with_output()
+            .expect("collect timeout output");
         panic!(
             "timed out waiting for /api/health/live on 127.0.0.1:{port}\nstdout={}\nstderr={}",
             String::from_utf8_lossy(&output.stdout),
@@ -655,9 +665,17 @@ fn rust_standalone_boots_real_server_under_node_free_minimal_path_and_exits_clea
         }
         thread::sleep(Duration::from_millis(25));
     }
-    if guard.as_mut().try_wait().expect("final shutdown poll").is_none() {
+    if guard
+        .as_mut()
+        .try_wait()
+        .expect("final shutdown poll")
+        .is_none()
+    {
         let _ = guard.as_mut().kill();
-        let output = guard.take().wait_with_output().expect("collect hung output");
+        let output = guard
+            .take()
+            .wait_with_output()
+            .expect("collect hung output");
         panic!(
             "entrypoint.sh did not exit within 10s after SIGTERM\nstdout={}\nstderr={}",
             String::from_utf8_lossy(&output.stdout),
@@ -665,7 +683,10 @@ fn rust_standalone_boots_real_server_under_node_free_minimal_path_and_exits_clea
         );
     }
 
-    let output = guard.take().wait_with_output().expect("wait for entrypoint.sh");
+    let output = guard
+        .take()
+        .wait_with_output()
+        .expect("wait for entrypoint.sh");
     assert_eq!(
         output.status.code(),
         Some(0),

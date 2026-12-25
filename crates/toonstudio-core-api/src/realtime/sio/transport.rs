@@ -302,6 +302,22 @@ fn dispatch_sio_text_payload(
 }
 
 pub fn handle_eio_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> HttpResponse {
+    if req.query_first("transport") != Some("polling") {
+        let mut res = HttpResponse::json(
+            400,
+            &serde_json::json!({ "code": 0, "message": "Transport unknown" }),
+        );
+        res.set_header("Cache-Control", "no-store, max-age=0");
+        return res;
+    }
+    if req.query_first("EIO").is_some_and(|v| v != "4") {
+        let mut res = HttpResponse::json(
+            400,
+            &serde_json::json!({ "code": 5, "message": "Unsupported protocol version" }),
+        );
+        res.set_header("Cache-Control", "no-store, max-age=0");
+        return res;
+    }
     let sid = req
         .query_first("sid")
         .map(str::trim)
@@ -467,5 +483,58 @@ mod tests {
         let mut too_long = valid.to_vec();
         too_long.push(0);
         assert!(!is_valid_tssp_spatial_pose(&too_long));
+    }
+
+    fn polling_req(target: &str) -> HttpRequest {
+        let (path, normalized_lower_path, raw_query, query) =
+            crate::http_types::parse_request_target(target);
+        HttpRequest {
+            method: HttpMethod::Get,
+            raw_target: target.to_string(),
+            path,
+            normalized_lower_path,
+            raw_query,
+            query,
+            headers: vec![],
+            body: bytes::Bytes::new(),
+        }
+    }
+
+    #[test]
+    fn eio_polling_rejects_unknown_transport_and_unsupported_protocol_before_session() {
+        let hub = Arc::new(RealtimeHub::new());
+        let bare = handle_eio_polling_request(&hub, &polling_req("/socket.io/"));
+        assert_eq!(bare.status, 400);
+        assert!(bare
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("cache-control") && v == "no-store, max-age=0"));
+        let ResponseBody::Bytes(ref bare_bytes) = bare.body else {
+            panic!("expected bytes");
+        };
+        let bare_json: serde_json::Value = serde_json::from_slice(bare_bytes).unwrap();
+        assert_eq!(bare_json["code"], serde_json::json!(0));
+        assert_eq!(bare_json["message"], serde_json::json!("Transport unknown"));
+
+        let bad_eio =
+            handle_eio_polling_request(&hub, &polling_req("/socket.io/?EIO=3&transport=polling"));
+        assert_eq!(bad_eio.status, 400);
+        assert!(bad_eio
+            .headers
+            .iter()
+            .any(|(k, v)| k.eq_ignore_ascii_case("cache-control") && v == "no-store, max-age=0"));
+        let ResponseBody::Bytes(ref eio_bytes) = bad_eio.body else {
+            panic!("expected bytes");
+        };
+        let eio_json: serde_json::Value = serde_json::from_slice(eio_bytes).unwrap();
+        assert_eq!(eio_json["code"], serde_json::json!(5));
+        assert_eq!(
+            eio_json["message"],
+            serde_json::json!("Unsupported protocol version")
+        );
+
+        let ok =
+            handle_eio_polling_request(&hub, &polling_req("/socket.io/?EIO=4&transport=polling"));
+        assert_eq!(ok.status, 200);
     }
 }

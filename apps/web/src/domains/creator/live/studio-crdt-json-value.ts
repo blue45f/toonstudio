@@ -47,6 +47,50 @@ function cloneJson(
   return result;
 }
 
+function validateJson(
+  value: StudioCrdtJsonValue,
+  state: { entries: number },
+  depth = 0,
+): void {
+  if (depth > MAX_JSON_DEPTH || ++state.entries > MAX_JSON_ENTRIES) {
+    throw new Error("장면 확장 데이터가 허용 범위를 벗어났어요.");
+  }
+  if (value === null || typeof value === "boolean") return;
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new Error("장면 확장 데이터에 유한하지 않은 수가 있어요.");
+    return;
+  }
+  if (typeof value === "string") {
+    if (value.length > MAX_JSON_STRING_LENGTH) throw new Error("장면 확장 문자열이 너무 길어요.");
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; i += 1) {
+      validateJson(value[i]!, state, depth + 1);
+    }
+    return;
+  }
+  if (typeof value !== "object") throw new Error("장면 확장 데이터는 JSON 형식이어야 해요.");
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new Error("장면 확장 데이터는 일반 JSON 객체여야 해요.");
+  }
+  for (const key in value) {
+    if (!Object.hasOwn(value, key)) continue;
+    if (!key || key.length > 512 || key.includes("\0")) {
+      throw new Error("장면 확장 데이터 키가 올바르지 않아요.");
+    }
+    validateJson(value[key]!, state, depth + 1);
+  }
+}
+
+export function validateJsonObject(value: StudioCrdtJsonObject): void {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("장면 확장 데이터는 JSON 객체여야 해요.");
+  }
+  validateJson(value, { entries: 0 });
+}
+
 export function cloneJsonObject(value: StudioCrdtJsonObject): StudioCrdtJsonObject {
   const cloned = cloneJson(value, { entries: 0 });
   if (!cloned || typeof cloned !== "object" || Array.isArray(cloned)) {
@@ -107,9 +151,13 @@ export function isSameStudioCrdtJson(left: unknown, right: unknown): boolean {
   }
   const leftRecord = left as Record<string, unknown>;
   const rightRecord = right as Record<string, unknown>;
-  const leftKeys = Object.keys(leftRecord).sort();
-  const rightKeys = Object.keys(rightRecord).sort();
-  return leftKeys.length === rightKeys.length &&
-    leftKeys.every((key, index) => key === rightKeys[index] &&
-      isSameStudioCrdtJson(leftRecord[key], rightRecord[key]));
+  const leftKeys = Object.keys(leftRecord);
+  const rightKeys = Object.keys(rightRecord);
+  if (leftKeys.length !== rightKeys.length) return false;
+  for (let i = 0; i < leftKeys.length; i += 1) {
+    const key = leftKeys[i]!;
+    if (!Object.hasOwn(rightRecord, key)) return false;
+    if (!isSameStudioCrdtJson(leftRecord[key], rightRecord[key])) return false;
+  }
+  return true;
 }

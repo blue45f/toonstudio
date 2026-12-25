@@ -1,242 +1,19 @@
 #![forbid(unsafe_code)]
 //! 4KiB 페이지 기반 B+Tree 엔진, 오버플로 체인, ACID 트랜잭션, MVCC 스냅샷 격리(`xmin`/`xmax`).
 
+use crate::btree_page_codec::{
+    decode_node, find_child_in_internal_buf, find_entry_in_leaf_buf, read_u16_le, read_u32_le,
+    DecodedNode, InternalPage, LeafEntry, LeafPage, BTREE_MAGIC, NODE_INTERNAL, NODE_LEAF,
+    NODE_PAYLOAD_CAP,
+};
 use crate::pager_buffer::PagerBufferPool;
 use crate::storage_traits::{BTreeCursor, PageDevice, PageId, ToonDbError, PAGE_SIZE};
 
-const BTREE_MAGIC: u16 = 0x4254;
-const NODE_LEAF: u8 = 1;
-const NODE_INTERNAL: u8 = 2;
-const NODE_HEADER_SIZE: usize = 24;
-const NODE_PAYLOAD_CAP: usize = PAGE_SIZE - NODE_HEADER_SIZE;
 const OVERFLOW_MAGIC: u32 = 0x4F56_464C;
 const OVERFLOW_HEADER_SIZE: usize = 12;
 const OVERFLOW_CHUNK_CAP: usize = PAGE_SIZE - OVERFLOW_HEADER_SIZE;
 const MAX_KEY_BYTES: usize = 512;
 const MAX_INLINE_ENTRY_BYTES: usize = 900;
-
-/// B+Tree 리프 페이지 엔트리 (오버플로 페이지 체인 지원).
-#[derive(Debug, Clone, PartialEq, Eq)]
-struct LeafEntry {
-    key: Vec<u8>,
-    inline_val: Vec<u8>,
-    overflow_head: PageId,
-    total_val_len: u32,
-}
-
-impl LeafEntry {
-    fn encoded_len(&self) -> usize {
-        12 + self.key.len() + self.inline_val.len()
-    }
-}
-
-#[derive(Debug, Clone)]
-struct LeafPage {
-    parent: PageId,
-    next_leaf: PageId,
-    prev_leaf: PageId,
-    entries: Vec<LeafEntry>,
-}
-
-#[derive(Debug, Clone)]
-struct InternalPage {
-    parent: PageId,
-    keys: Vec<Vec<u8>>,
-    children: Vec<PageId>,
-}
-
-enum DecodedNode {
-    Leaf(LeafPage),
-    Internal(InternalPage),
-}
-impl LeafPage {
-    fn decode(buf: &[u8; PAGE_SIZE]) -> Result<Self, ToonDbError> {
-        let count = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]) as usize;
-        let max_entries = (PAGE_SIZE - NODE_HEADER_SIZE) / 12;
-        if count > max_entries {
-            return Err(ToonDbError::Corrupted {
-                context: format!(
-                    "B+Tree 리프 항목 수가 페이지 상한({max_entries})을 초과했습니다: {count}"
-                ),
-            });
-        }
-        let parent = u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]);
-        let next_leaf = u32::from_le_bytes([buf[12], buf[13], buf[14], buf[15]]);
-        let prev_leaf = u32::from_le_bytes([buf[16], buf[17], buf[18], buf[19]]);
-        let mut cursor = NODE_HEADER_SIZE;
-        let mut entries = Vec::with_capacity(count);
-        for _ in 0..count {
-            if cursor + 12 > PAGE_SIZE {
-                return Err(ToonDbError::Corrupted {
-                    context: "B+Tree 리프 셀 헤더가 페이지를 초과했습니다".into(),
-                });
-            }
-            let key_len = u16::from_le_bytes([buf[cursor], buf[cursor + 1]]) as usize;
-            let total_val_len = u32::from_le_bytes([
-                buf[cursor + 2],
-                buf[cursor + 3],
-                buf[cursor + 4],
-                buf[cursor + 5],
-            ]);
-            let inline_len = u16::from_le_bytes([buf[cursor + 6], buf[cursor + 7]]) as usize;
-            let overflow_head = u32::from_le_bytes([
-                buf[cursor + 8],
-                buf[cursor + 9],
-                buf[cursor + 10],
-                buf[cursor + 11],
-            ]);
-            cursor += 12;
-            if cursor + key_len + inline_len > PAGE_SIZE {
-                return Err(ToonDbError::Corrupted {
-                    context: "B+Tree 리프 셀 본문이 페이지를 초과했습니다".into(),
-                });
-            }
-            let key = buf[cursor..cursor + key_len].to_vec();
-            cursor += key_len;
-            let inline_val = buf[cursor..cursor + inline_len].to_vec();
-            cursor += inline_len;
-            entries.push(LeafEntry {
-                key,
-                inline_val,
-                overflow_head,
-                total_val_len,
-            });
-        }
-        Ok(Self {
-            parent,
-            next_leaf,
-            prev_leaf,
-            entries,
-        })
-    }
-}
-impl LeafPage {
-    fn encode(&self) -> Result<[u8; PAGE_SIZE], ToonDbError> {
-        let mut buf = [0u8; PAGE_SIZE];
-        buf[0..2].copy_from_slice(&BTREE_MAGIC.to_le_bytes());
-        buf[2] = NODE_LEAF;
-        buf[4..8].copy_from_slice(&(self.entries.len() as u32).to_le_bytes());
-        buf[8..12].copy_from_slice(&self.parent.to_le_bytes());
-        buf[12..16].copy_from_slice(&self.next_leaf.to_le_bytes());
-        buf[16..20].copy_from_slice(&self.prev_leaf.to_le_bytes());
-        let mut cursor = NODE_HEADER_SIZE;
-        for entry in &self.entries {
-            let need = entry.encoded_len();
-            if cursor + need > PAGE_SIZE {
-                return Err(ToonDbError::Corrupted {
-                    context: "리프 페이지 인코딩 용량 초과".into(),
-                });
-            }
-            buf[cursor..cursor + 2].copy_from_slice(&(entry.key.len() as u16).to_le_bytes());
-            buf[cursor + 2..cursor + 6].copy_from_slice(&entry.total_val_len.to_le_bytes());
-            buf[cursor + 6..cursor + 8]
-                .copy_from_slice(&(entry.inline_val.len() as u16).to_le_bytes());
-            buf[cursor + 8..cursor + 12].copy_from_slice(&entry.overflow_head.to_le_bytes());
-            cursor += 12;
-            buf[cursor..cursor + entry.key.len()].copy_from_slice(&entry.key);
-            cursor += entry.key.len();
-            buf[cursor..cursor + entry.inline_val.len()].copy_from_slice(&entry.inline_val);
-            cursor += entry.inline_val.len();
-        }
-        Ok(buf)
-    }
-
-    fn payload_bytes(&self) -> usize {
-        self.entries.iter().map(LeafEntry::encoded_len).sum()
-    }
-}
-impl InternalPage {
-    fn decode(buf: &[u8; PAGE_SIZE]) -> Result<Self, ToonDbError> {
-        let count = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]) as usize;
-        let max_entries = (PAGE_SIZE - NODE_HEADER_SIZE) / 6;
-        if count > max_entries {
-            return Err(ToonDbError::Corrupted {
-                context: format!(
-                    "B+Tree 내부 항목 수가 페이지 상한({max_entries})을 초과했습니다: {count}"
-                ),
-            });
-        }
-        let parent = u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]);
-        let rightmost = u32::from_le_bytes([buf[20], buf[21], buf[22], buf[23]]);
-        let mut cursor = NODE_HEADER_SIZE;
-        let mut keys = Vec::with_capacity(count);
-        let mut children = Vec::with_capacity(count + 1);
-        for _ in 0..count {
-            if cursor + 6 > PAGE_SIZE {
-                return Err(ToonDbError::Corrupted {
-                    context: "B+Tree 내부 노드 헤더 초과".into(),
-                });
-            }
-            let child = u32::from_le_bytes([
-                buf[cursor],
-                buf[cursor + 1],
-                buf[cursor + 2],
-                buf[cursor + 3],
-            ]);
-            let key_len = u16::from_le_bytes([buf[cursor + 4], buf[cursor + 5]]) as usize;
-            cursor += 6;
-            if cursor + key_len > PAGE_SIZE {
-                return Err(ToonDbError::Corrupted {
-                    context: "B+Tree 내부 키 본문 초과".into(),
-                });
-            }
-            children.push(child);
-            keys.push(buf[cursor..cursor + key_len].to_vec());
-            cursor += key_len;
-        }
-        children.push(rightmost);
-        Ok(Self {
-            parent,
-            keys,
-            children,
-        })
-    }
-
-    fn encode(&self) -> Result<[u8; PAGE_SIZE], ToonDbError> {
-        let mut buf = [0u8; PAGE_SIZE];
-        buf[0..2].copy_from_slice(&BTREE_MAGIC.to_le_bytes());
-        buf[2] = NODE_INTERNAL;
-        buf[4..8].copy_from_slice(&(self.keys.len() as u32).to_le_bytes());
-        buf[8..12].copy_from_slice(&self.parent.to_le_bytes());
-        let rightmost = *self.children.last().unwrap_or(&0);
-        buf[20..24].copy_from_slice(&rightmost.to_le_bytes());
-        let mut cursor = NODE_HEADER_SIZE;
-        for (idx, key) in self.keys.iter().enumerate() {
-            let need = 6 + key.len();
-            if cursor + need > PAGE_SIZE {
-                return Err(ToonDbError::Corrupted {
-                    context: "내부 노드 인코딩 용량 초과".into(),
-                });
-            }
-            let child = self.children[idx];
-            buf[cursor..cursor + 4].copy_from_slice(&child.to_le_bytes());
-            buf[cursor + 4..cursor + 6].copy_from_slice(&(key.len() as u16).to_le_bytes());
-            cursor += 6;
-            buf[cursor..cursor + key.len()].copy_from_slice(key);
-            cursor += key.len();
-        }
-        Ok(buf)
-    }
-
-    fn payload_bytes(&self) -> usize {
-        self.keys.iter().map(|k| 6 + k.len()).sum()
-    }
-}
-fn decode_node(buf: &[u8; PAGE_SIZE]) -> Result<DecodedNode, ToonDbError> {
-    let magic = u16::from_le_bytes([buf[0], buf[1]]);
-    if magic != BTREE_MAGIC {
-        return Err(ToonDbError::Corrupted {
-            context: format!("B+Tree 페이지 매직 불일치: 0x{magic:04x}"),
-        });
-    }
-    match buf[2] {
-        NODE_LEAF => Ok(DecodedNode::Leaf(LeafPage::decode(buf)?)),
-        NODE_INTERNAL => Ok(DecodedNode::Internal(InternalPage::decode(buf)?)),
-        other => Err(ToonDbError::Corrupted {
-            context: format!("알 수 없는 B+Tree 노드 타입: {other}"),
-        }),
-    }
-}
 
 fn write_overflow_chain<D: PageDevice>(
     pager: &mut PagerBufferPool<D>,
@@ -278,27 +55,27 @@ fn read_overflow_chain<D: PageDevice>(
                 context: "오버플로 체인 순환 참조".into(),
             });
         }
-        let buf = pager.read_page(head)?;
-        let magic = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
-        if magic != OVERFLOW_MAGIC {
-            return Err(ToonDbError::Corrupted {
-                context: format!("오버플로 페이지 매직 오류: page_id={head}"),
-            });
-        }
-        let next_page = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]);
-        let chunk_len = u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]) as usize;
-        if chunk_len > OVERFLOW_CHUNK_CAP {
-            return Err(ToonDbError::Corrupted {
-                context: "오버플로 청크 길이 초과".into(),
-            });
-        }
-        if out.len().saturating_add(chunk_len) > MAX_OVERFLOW_VALUE_BYTES {
-            return Err(ToonDbError::Corrupted {
-                context: "누적 오버플로 체인 길이가 최대 허용치를 초과했습니다".into(),
-            });
-        }
-        out.extend_from_slice(&buf[OVERFLOW_HEADER_SIZE..OVERFLOW_HEADER_SIZE + chunk_len]);
-        head = next_page;
+        head = pager.with_page(head, |buf| {
+            if read_u32_le(buf, 0) != OVERFLOW_MAGIC {
+                return Err(ToonDbError::Corrupted {
+                    context: format!("오버플로 페이지 매직 오류: page_id={head}"),
+                });
+            }
+            let next_page = read_u32_le(buf, 4);
+            let chunk_len = read_u32_le(buf, 8) as usize;
+            if chunk_len > OVERFLOW_CHUNK_CAP {
+                return Err(ToonDbError::Corrupted {
+                    context: "오버플로 청크 길이 초과".into(),
+                });
+            }
+            if out.len().saturating_add(chunk_len) > MAX_OVERFLOW_VALUE_BYTES {
+                return Err(ToonDbError::Corrupted {
+                    context: "누적 오버플로 체인 길이가 최대 허용치를 초과했습니다".into(),
+                });
+            }
+            out.extend_from_slice(&buf[OVERFLOW_HEADER_SIZE..OVERFLOW_HEADER_SIZE + chunk_len]);
+            Ok(next_page)
+        })?;
     }
     Ok(out)
 }
@@ -314,8 +91,7 @@ fn free_overflow_chain<D: PageDevice>(
                 context: "오버플로 해제 체인 순환 참조".into(),
             });
         }
-        let buf = pager.read_page(head)?;
-        let next_page = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]);
+        let next_page = pager.with_page(head, |buf| Ok(read_u32_le(buf, 4)))?;
         pager.free_page(head)?;
         head = next_page;
     }
@@ -395,11 +171,27 @@ impl PagedBTree {
             return Ok(None);
         }
         let leaf_page_id = Self::find_leaf_page(pager, root, key)?;
-        let buf = pager.read_page(leaf_page_id)?;
-        let leaf = LeafPage::decode(&buf)?;
-        match leaf.entries.binary_search_by(|e| e.key.as_slice().cmp(key)) {
-            Ok(idx) => Ok(Some(read_leaf_value(pager, &leaf.entries[idx])?)),
-            Err(_) => Ok(None),
+        enum LookupHit {
+            Miss,
+            Inline(Vec<u8>),
+            Overflow(PageId, usize),
+        }
+        let hit = pager.with_page(leaf_page_id, |buf| {
+            match find_entry_in_leaf_buf(buf, key)? {
+                None => Ok(LookupHit::Miss),
+                Some(entry) if entry.overflow_head == 0 => {
+                    Ok(LookupHit::Inline(entry.inline_val.to_vec()))
+                }
+                Some(entry) => Ok(LookupHit::Overflow(
+                    entry.overflow_head,
+                    entry.total_val_len as usize,
+                )),
+            }
+        })?;
+        match hit {
+            LookupHit::Miss => Ok(None),
+            LookupHit::Inline(val) => Ok(Some(val)),
+            LookupHit::Overflow(head, len) => Ok(Some(read_overflow_chain(pager, head, len)?)),
         }
     }
 
@@ -409,13 +201,24 @@ impl PagedBTree {
         key: &[u8],
     ) -> Result<PageId, ToonDbError> {
         for _ in 0..64 {
-            let buf = pager.read_page(curr)?;
-            match decode_node(&buf)? {
-                DecodedNode::Leaf(_) => return Ok(curr),
-                DecodedNode::Internal(node) => {
-                    let child_idx = node.keys.partition_point(|sep| sep.as_slice() <= key);
-                    curr = node.children[child_idx];
+            let next = pager.with_page(curr, |buf| {
+                let magic = read_u16_le(buf, 0);
+                if magic != BTREE_MAGIC {
+                    return Err(ToonDbError::Corrupted {
+                        context: format!("B+Tree 페이지 매직 불일치: 0x{magic:04x}"),
+                    });
                 }
+                match buf[2] {
+                    NODE_LEAF => Ok(None),
+                    NODE_INTERNAL => Ok(Some(find_child_in_internal_buf(buf, key)?)),
+                    other => Err(ToonDbError::Corrupted {
+                        context: format!("알 수 없는 B+Tree 노드 타입: {other}"),
+                    }),
+                }
+            })?;
+            match next {
+                None => return Ok(curr),
+                Some(child) => curr = child,
             }
         }
         Err(ToonDbError::Corrupted {
@@ -678,13 +481,12 @@ impl PageBTreeCursor {
                     context: "리프 링크 순회 중 순환 참조 감지".into(),
                 });
             }
-            let buf = pager.read_page(leaf_id)?;
-            let leaf = LeafPage::decode(&buf)?;
+            let leaf = pager.with_page(leaf_id, LeafPage::decode)?;
+            let start_idx = leaf
+                .entries
+                .partition_point(|e| e.key.as_slice() < start_key);
             let mut stop = false;
-            for entry in &leaf.entries {
-                if entry.key.as_slice() < start_key {
-                    continue;
-                }
+            for entry in &leaf.entries[start_idx..] {
                 if prefix_filter.is_some_and(|p| !entry.key.starts_with(p))
                     || end_exclusive.is_some_and(|end| entry.key.as_slice() >= end)
                 {

@@ -62,7 +62,7 @@ const ACCESSORY_LABELS = {
 } as const;
 const AURA_LABELS = {
   none: ["없음", "None"],
-  sparkle: ["스타라이트", "Sparkle"],
+  sparkle: ["스타라이트", "Starlight"],
   focus: ["집중 딥워크", "Focus aura"],
   neon: ["사이버 네온", "Neon"],
   aurora: ["오로라 파동", "Aurora"],

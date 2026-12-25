@@ -6,7 +6,7 @@ import { StudioSurfaceErrorBoundary } from "./workspace/StudioSurfaceErrorBounda
 import { StudioFxPanelDialog } from "./components/StudioFxPanelDialog";
 import { createEmptyStudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import { selectWheelColors } from "./color/color-wheel";
-import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n";
+import { frozenStatus5Text } from "./status-i18n/studio-viewport-chrome-status-i18n-core";
 import {
   StudioAiProvenancePanel,
   StudioAutoActionsPanel,

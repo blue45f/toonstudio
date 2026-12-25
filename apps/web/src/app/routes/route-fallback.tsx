@@ -5,8 +5,7 @@ import { useLocation } from "react-router-dom";
 import { LostScene } from "@/app/errors/LostScene";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { RouteSilhouetteSkeleton, type RouteSilhouetteFamily } from "@/shared/components/route-silhouette";
-import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
-import { isStudioRoutePathname } from "@/domains/creator/project/workspace-route";
+import { isStudioRoutePathname, resolveStudioRouteStageMeta } from "./studio-route-predicates";
 import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 import { resolveSiteRouteExperience } from "@/shared/lib/site-route-experience";
@@ -24,7 +23,7 @@ function routeSilhouetteFamily(pathname: string): RouteSilhouetteFamily | null {
   if (SILHOUETTE_EXACT[path]) return SILHOUETTE_EXACT[path];
   if (path === "/studio/space" || /^\/studio\/p\/[^/]+\/space(?:\/.*)?$/u.test(path)) return "virtual-space";
   if (path === "/community" || path.startsWith("/community/")) return "community";
-  if (isStudioRoutePathname(path) && resolveStudioRoute({ pathname: path, search: "" }).kind === "editor") return "editor";
+  if (isStudioRoutePathname(path) && resolveStudioRouteStageMeta({ pathname: path, search: "" }).kind === "editor") return "editor";
   if (path === "/learn" || path.startsWith("/learn/")) return "learn";
   if (path === "/fortune" || path.startsWith("/fortune/")) return "fortune";
   return null;

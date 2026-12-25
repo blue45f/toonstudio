@@ -14,7 +14,7 @@ import { StudioRouterDocumentNavigationBoundary } from "./StudioRouterDocumentNa
 import { installStudioDocumentNavigationBridge } from "./studio-document-navigation";
 
 import { AuthMenuShell } from "@/domains/auth/components/auth-menu-shell";
-import { isStudioRoutePathname } from "@/domains/creator/project/workspace-route";
+import { isStudioRoutePathname } from "./routes/studio-route-predicates";
 import { AppearanceBridge } from "@/shared/components/appearance/AppearanceBridge";
 import { SiteHeader } from "@/shared/components/site-header";
 import { isPublicCreativeRoute } from "@/shared/components/site-public-routes";
@@ -162,6 +162,12 @@ function AppRuntime() {
   useEffect(() => {
     if (inStudio) setStudioVisited(true);
   }, [inStudio]);
+  // 격리 크롬(/studio·/admin·리더) 직접 진입 시 사운드트랙 청크를 부트 경로에서 생략한다.
+  // 공개 화면에 한 번 진입한 뒤에는 기존처럼 마운트를 유지하며 suspended로만 제어한다.
+  const [musicPlayerMounted, setMusicPlayerMounted] = useState(() => !isolatedChrome);
+  useEffect(() => {
+    if (!isolatedChrome) setMusicPlayerMounted(true);
+  }, [isolatedChrome]);
 
   // Catalog refresh is unrelated to manuscript creation, review or local recovery.
   useKmasEntryMerge(!adminChrome && /^\/(?:discover|search|ranking|title|genre|tag|platforms|recommendations)(?:\/|$)/u.test(pathname));
@@ -187,7 +193,7 @@ function AppRuntime() {
       <StudioDocumentNavigationBridge />
       <StudioRouteImmersiveBridge />
       <SerifWebFontBridge />
-      <Suspense fallback={null}><SiteBackgroundMusicPlayer suspended={isolatedChrome} /></Suspense>
+      {musicPlayerMounted ? <Suspense fallback={null}><SiteBackgroundMusicPlayer suspended={isolatedChrome} /></Suspense> : null}
       {isStudioRoutePathname(pathname) || pathname === "/create" ? (
         <Suspense fallback={null}><StudioBetaNoticeGate pathname={pathname} /></Suspense>
       ) : null}

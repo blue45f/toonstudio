@@ -127,7 +127,7 @@ export const COMIC_EMOTION_SYMBOLS: readonly ComicEmotionSymbolSpec[] = Object.f
     id: "sparkle-glint",
     category: "romance",
     labelKo: "반짝임 성광",
-    labelEn: "Sparkle Glint",
+    labelEn: "Starlight Glint",
     usageKo: "설렘 · 동경 · 미모 강조",
     usageEn: "Charm, admiration, or glowing reveal",
     defaultAnchor: "cheek-side",

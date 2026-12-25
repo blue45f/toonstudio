@@ -110,9 +110,10 @@ fn traffic_analytics_og_and_strangler_proxy() {
     assert_eq!(native_org_sso.status, 403);
     let unknown_oauth_root = client.send("GET", "/api/auth/oauth/google", &[], &[]);
     assert_eq!(unknown_oauth_root.status, 404);
-    let not_migrated_socket = client.send("GET", "/socket.io/", &[], &[]);
-    assert_eq!(not_migrated_socket.status, 501);
-    assert_eq!(not_migrated_socket.json()["code"], json!("NOT_MIGRATED_YET"));
+    let bare_socket = client.send("GET", "/socket.io/", &[], &[]);
+    assert_eq!(bare_socket.status, 400);
+    assert_eq!(bare_socket.json()["code"], json!(0));
+    assert_eq!(bare_socket.json()["message"], json!("Transport unknown"));
     drop(client);
     handle.shutdown();
 
@@ -184,9 +185,10 @@ fn developer_manifest_serves_natively_in_standalone_and_keeps_unmigrated_routes_
         &[],
     );
     assert_eq!(native_sso.status, 403);
-    let legacy_socket = client.send("GET", "/socket.io/", &[], &[]);
-    assert_eq!(legacy_socket.status, 501);
-    assert_eq!(legacy_socket.json()["code"], "NOT_MIGRATED_YET");
+    let bare_socket = client.send("GET", "/socket.io/", &[], &[]);
+    assert_eq!(bare_socket.status, 400);
+    assert_eq!(bare_socket.json()["code"], json!(0));
+    assert_eq!(bare_socket.json()["message"], json!("Transport unknown"));
     handle.shutdown();
 }
 

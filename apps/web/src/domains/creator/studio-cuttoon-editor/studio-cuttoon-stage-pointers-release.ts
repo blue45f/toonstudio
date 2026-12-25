@@ -18,7 +18,7 @@ import { planStudioPointerReleaseLiftTail } from "../canvas/studio-pointer-relea
 import type { StudioStagePointerBatchMapper } from "../canvas/studio-stage-pointer-coordinate";
 import { flushStudioStrokeStabilizerEndpoint } from "../brush/studio-stroke-stabilizer";
 import { flushStudioThinLineInkInput } from "../workspace/thin-line-ink-input";
-import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n-core";
 import type { DrawEl } from "../studio-element-model";
 import type { StudioStageLike } from "../canvas/studio-stage-handle-types";
 import {

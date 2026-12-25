@@ -4,6 +4,8 @@ import type { CullUniformsInput, PackedCullUniforms, RenderViewportUniformsInput
 /** 현재 CPU 예제의 할당 한도이며 실제 장치·WASM 메모리 한도 실측은 아니다. */
 export const MAX_SCENE_OBJECTS = 1_000_000;
 export const MAX_SCENE_ARENA_BYTES = 64 * 1024 * 1024;
+/** WASM32 실용 아레나 상한(2 GiB); 초과 시 WASM64 `memory64` 아레나 권고. */
+export const WASM32_SAFE_ARENA_CEILING_BYTES = 2 * 1024 * 1024 * 1024;
 const COLUMNS = ["minX", "minY", "maxX", "maxY", "rotationRad", "zOrder", "curveBias", "objectId", "kindCode", "colorPackedRgba8", "textureMaterialId", "flags"] as const;
 export function checkedInteger(value: number, max: number, min = 0): number {
   if (!Number.isSafeInteger(value) || value < min || value > max) throw new RangeError("씬 정수 입력이 지원 범위를 벗어났어요.");

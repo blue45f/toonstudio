@@ -165,49 +165,37 @@ pub fn decode_three_rgba_depth_and_luma(
         if let (Some(src), Some(dst)) = (depth_rgba, out_depth.as_deref_mut()) {
             let src_row = &src[depth_row * 4..(depth_row + width) * 4];
             let dst_row = &mut dst[target_row..target_row + width];
-            let simd_blocks = width / 4;
-            for b in 0..simd_blocks {
-                let s_off = b * 16;
-                let mut block = [0u8; 16];
-                block.copy_from_slice(&src_row[s_off..s_off + 16]);
-                let vals = decode_three_rgba_depth_4px(&block);
-                let d_off = b * 4;
-                dst_row[d_off] = vals[0];
-                dst_row[d_off + 1] = vals[1];
-                dst_row[d_off + 2] = vals[2];
-                dst_row[d_off + 3] = vals[3];
+            let (src_chunks, src_rem) = src_row.as_chunks::<16>();
+            let (dst_chunks, dst_rem) = dst_row.as_chunks_mut::<4>();
+            for i in 0..src_chunks.len() {
+                dst_chunks[i] = decode_three_rgba_depth_4px(&src_chunks[i]);
             }
-            for (x, dst_px) in dst_row.iter_mut().enumerate().skip(simd_blocks * 4) {
-                let off = x * 4;
-                let value = f64::from(src_row[off]) * THREE_RGBA_DEPTH_RED
-                    + f64::from(src_row[off + 1]) * THREE_RGBA_DEPTH_GREEN
-                    + f64::from(src_row[off + 2]) * THREE_RGBA_DEPTH_BLUE
-                    + f64::from(src_row[off + 3]) * THREE_RGBA_DEPTH_ALPHA;
-                *dst_px = clamp01_f64(value) as f32;
+            let src_rem4 = src_rem.as_chunks::<4>().0;
+            for i in 0..dst_rem.len() {
+                let px = src_rem4[i];
+                let value = f64::from(px[0]) * THREE_RGBA_DEPTH_RED
+                    + f64::from(px[1]) * THREE_RGBA_DEPTH_GREEN
+                    + f64::from(px[2]) * THREE_RGBA_DEPTH_BLUE
+                    + f64::from(px[3]) * THREE_RGBA_DEPTH_ALPHA;
+                dst_rem[i] = clamp01_f64(value) as f32;
             }
         }
         if let (Some(src), Some(dst)) = (color_rgba, out_luma.as_deref_mut()) {
             let src_row = &src[color_row * 4..(color_row + width) * 4];
             let dst_row = &mut dst[target_row..target_row + width];
-            let simd_blocks = width / 4;
-            for b in 0..simd_blocks {
-                let s_off = b * 16;
-                let mut block = [0u8; 16];
-                block.copy_from_slice(&src_row[s_off..s_off + 16]);
-                let vals = decode_rec709_luma_4px(&block);
-                let d_off = b * 4;
-                dst_row[d_off] = vals[0];
-                dst_row[d_off + 1] = vals[1];
-                dst_row[d_off + 2] = vals[2];
-                dst_row[d_off + 3] = vals[3];
+            let (src_chunks, src_rem) = src_row.as_chunks::<16>();
+            let (dst_chunks, dst_rem) = dst_row.as_chunks_mut::<4>();
+            for i in 0..src_chunks.len() {
+                dst_chunks[i] = decode_rec709_luma_4px(&src_chunks[i]);
             }
-            for (x, dst_px) in dst_row.iter_mut().enumerate().skip(simd_blocks * 4) {
-                let off = x * 4;
-                let lum = (f64::from(src_row[off]) * 0.2126
-                    + f64::from(src_row[off + 1]) * 0.7152
-                    + f64::from(src_row[off + 2]) * 0.0722)
+            let src_rem4 = src_rem.as_chunks::<4>().0;
+            for i in 0..dst_rem.len() {
+                let px = src_rem4[i];
+                let lum = (f64::from(px[0]) * 0.2126
+                    + f64::from(px[1]) * 0.7152
+                    + f64::from(px[2]) * 0.0722)
                     / 255.0;
-                *dst_px = clamp01_f64(lum) as f32;
+                dst_rem[i] = clamp01_f64(lum) as f32;
             }
         }
     }
@@ -260,9 +248,7 @@ pub fn extract_gbuffer_live_ink_u8(
     let rgba_bytes = pixel_count
         .checked_mul(4)
         .ok_or(Scene3dKernelError::InvalidDimensions)?;
-    if depth.len() != pixel_count
-        || normal_rgba.len() != rgba_bytes
-        || out_ink.len() != pixel_count
+    if depth.len() != pixel_count || normal_rgba.len() != rgba_bytes || out_ink.len() != pixel_count
     {
         return Err(Scene3dKernelError::BufferLengthMismatch);
     }
@@ -340,8 +326,7 @@ pub fn extract_gbuffer_live_ink_u8(
 
                 if let Some(lum) = luma {
                     if luma_weight > 0.0 {
-                        let gx = -f64::from(lum[idx - width - 1])
-                            + f64::from(lum[idx - width + 1])
+                        let gx = -f64::from(lum[idx - width - 1]) + f64::from(lum[idx - width + 1])
                             - 2.0 * f64::from(lum[idx - 1])
                             + 2.0 * f64::from(lum[idx + 1])
                             - f64::from(lum[idx + width - 1])
@@ -500,8 +485,7 @@ fn fractional_f64(value: f64) -> f64 {
 
 #[inline]
 fn noise_rank(cell_x: i32, cell_y: i32) -> f64 {
-    let mut hash =
-        cell_x.wrapping_mul(374_761_393) ^ cell_y.wrapping_mul(668_265_263);
+    let mut hash = cell_x.wrapping_mul(374_761_393) ^ cell_y.wrapping_mul(668_265_263);
     hash = (hash ^ ((hash as u32) >> 13) as i32).wrapping_mul(1_274_126_177);
     let unsigned = ((hash as u32) ^ ((hash as u32) >> 16)) as f64;
     unsigned / 4_294_967_296.0
@@ -567,13 +551,11 @@ pub fn render_cel_and_screentone_rgba(
     let rgba_bytes = pixel_count
         .checked_mul(4)
         .ok_or(Scene3dKernelError::InvalidDimensions)?;
-    if color_rgba.len() != rgba_bytes
-        || luma.len() != pixel_count
-        || out_rgba.len() != rgba_bytes
-    {
+    if color_rgba.len() != rgba_bytes || luma.len() != pixel_count || out_rgba.len() != rgba_bytes {
         return Err(Scene3dKernelError::BufferLengthMismatch);
     }
-    if !(2..=8).contains(&config.levels)
+    if config.levels < 2
+        || config.levels > 8
         || !config.opacity.is_finite()
         || config.opacity < 0.0
         || config.opacity > 1.0
@@ -677,8 +659,7 @@ pub fn render_cel_and_screentone_rgba(
                         wave_amount,
                     );
                     let ink = clamp01_f64((coverage - rank) / aa_width + 0.5);
-                    let alpha =
-                        round_clamp_u8_f64(f64::from(src_a) * opacity * ink_strength * ink);
+                    let alpha = round_clamp_u8_f64(f64::from(src_a) * opacity * ink_strength * ink);
                     if alpha == 0 {
                         continue;
                     }

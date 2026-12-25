@@ -56,7 +56,7 @@ import type { PageState } from "../project/page-state";
 import type { StudioMergeUpperBlend } from "./studio-layer-merge-bake";
 import type { StudioLayerNavigatorAction } from "./StudioLayerNavigator";
 import type { SetStateAction } from "react";
-import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n-core";
 
 /**
  * Editor surface the layer commands operate on. Values are captured per render (the

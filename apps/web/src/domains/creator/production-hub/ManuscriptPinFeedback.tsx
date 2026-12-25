@@ -737,15 +737,6 @@ export function ManuscriptPinFeedback({
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* StudioCommentsPanel 브리지                                          */
-/* ------------------------------------------------------------------ */
-
-export {
-  ManuscriptPinFeedbackBridge,
-  type ManuscriptPinFeedbackBridgeProps,
-} from "./ManuscriptPinFeedbackBridge";
-
 export type {
   ManuscriptPinAssigneeOption,
   ManuscriptPinFeedbackPin,

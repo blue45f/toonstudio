@@ -1,4 +1,4 @@
-import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n-core";
 import { loadStudioPageVectorOps } from "./studio-page-vector-ops-loader";
 
 import type {

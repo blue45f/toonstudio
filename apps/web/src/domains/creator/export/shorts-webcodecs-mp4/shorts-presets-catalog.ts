@@ -111,7 +111,7 @@ export const SHORTS_EMOTION_PROFILES: Readonly<Record<ShortsCutEmotion, ShortsEm
       sfxPulseHz: 1046.5,
       sfxStyle: "sparkle",
       sfxLabelKo: "반짝임 아르페지오",
-      sfxLabelEn: "Sparkle Arpeggio",
+      sfxLabelEn: "Shimmer Arpeggio",
       bgmGain: 0.19,
       sfxGain: 0.26,
     },

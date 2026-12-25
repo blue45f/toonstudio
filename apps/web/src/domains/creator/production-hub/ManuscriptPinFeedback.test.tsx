@@ -5,9 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   ManuscriptPinFeedback,
-  ManuscriptPinFeedbackBridge,
   type ManuscriptPinFeedbackPin,
 } from "./ManuscriptPinFeedback";
+import { ManuscriptPinFeedbackBridge } from "./ManuscriptPinFeedbackBridge";
 import {
   createEmptyStudioCommentsDocument,
   type StudioCommentsDocument,

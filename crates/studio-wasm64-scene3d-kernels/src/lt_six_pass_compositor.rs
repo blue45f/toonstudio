@@ -16,10 +16,16 @@ use core::arch::wasm64::{f32x4, f32x4_ge, f32x4_le, f32x4_splat, i32x4_all_true,
 
 #[inline]
 fn round_js_fog_u8(v: f64) -> u8 {
-    if v <= 0.0 { return 0; }
+    if v <= 0.0 {
+        return 0;
+    }
     let f = floor_f64(v);
     let r = if v - f >= 0.5 { f + 1.0 } else { f };
-    if r >= 255.0 { 255 } else { r as u8 }
+    if r >= 255.0 {
+        255
+    } else {
+        r as u8
+    }
 }
 
 #[inline]
@@ -92,7 +98,9 @@ pub fn assemble_six_pass_lt_layers(
         return Err(Scene3dKernelError::InvalidParameter);
     }
     let pixels = linear_depth.len();
-    let rgba_len = pixels.checked_mul(4).ok_or(Scene3dKernelError::InvalidDimensions)?;
+    let rgba_len = pixels
+        .checked_mul(4)
+        .ok_or(Scene3dKernelError::InvalidDimensions)?;
     if flat_color.len() != rgba_len
         || shadow_in.len() != rgba_len
         || out_color.len() != rgba_len
@@ -120,25 +128,95 @@ pub fn assemble_six_pass_lt_layers(
     {
         let (v0, v1) = (f32x4_splat(0.0), f32x4_splat(1.0));
         while p + 4 <= pixels {
-            let (d0, d1, d2, d3) = (linear_depth[p], linear_depth[p + 1], linear_depth[p + 2], linear_depth[p + 3]);
+            let (d0, d1, d2, d3) = (
+                linear_depth[p],
+                linear_depth[p + 1],
+                linear_depth[p + 2],
+                linear_depth[p + 3],
+            );
             let vd = f32x4(d0, d1, d2, d3);
             if !i32x4_all_true(v128_and(f32x4_ge(vd, v0), f32x4_le(vd, v1))) {
                 return Err(Scene3dKernelError::OutOfBounds);
             }
-            write_px(&fc[p], &sc[p], d0, near, depth_range, fog_near, fog_far, inv_fog_range, tint, &mut oc[p], &mut os[p], &mut od[p]);
-            write_px(&fc[p + 1], &sc[p + 1], d1, near, depth_range, fog_near, fog_far, inv_fog_range, tint, &mut oc[p + 1], &mut os[p + 1], &mut od[p + 1]);
-            write_px(&fc[p + 2], &sc[p + 2], d2, near, depth_range, fog_near, fog_far, inv_fog_range, tint, &mut oc[p + 2], &mut os[p + 2], &mut od[p + 2]);
-            write_px(&fc[p + 3], &sc[p + 3], d3, near, depth_range, fog_near, fog_far, inv_fog_range, tint, &mut oc[p + 3], &mut os[p + 3], &mut od[p + 3]);
+            write_px(
+                &fc[p],
+                &sc[p],
+                d0,
+                near,
+                depth_range,
+                fog_near,
+                fog_far,
+                inv_fog_range,
+                tint,
+                &mut oc[p],
+                &mut os[p],
+                &mut od[p],
+            );
+            write_px(
+                &fc[p + 1],
+                &sc[p + 1],
+                d1,
+                near,
+                depth_range,
+                fog_near,
+                fog_far,
+                inv_fog_range,
+                tint,
+                &mut oc[p + 1],
+                &mut os[p + 1],
+                &mut od[p + 1],
+            );
+            write_px(
+                &fc[p + 2],
+                &sc[p + 2],
+                d2,
+                near,
+                depth_range,
+                fog_near,
+                fog_far,
+                inv_fog_range,
+                tint,
+                &mut oc[p + 2],
+                &mut os[p + 2],
+                &mut od[p + 2],
+            );
+            write_px(
+                &fc[p + 3],
+                &sc[p + 3],
+                d3,
+                near,
+                depth_range,
+                fog_near,
+                fog_far,
+                inv_fog_range,
+                tint,
+                &mut oc[p + 3],
+                &mut os[p + 3],
+                &mut od[p + 3],
+            );
             p += 4;
         }
     }
 
     while p < pixels {
         let d = linear_depth[p];
-        if !d.is_finite() || !(0.0..=1.0).contains(&d) {
+        if !d.is_finite() || d < 0.0 || d > 1.0 {
             return Err(Scene3dKernelError::OutOfBounds);
         }
-        write_px(&fc[p], &sc[p], d, near, depth_range, fog_near, fog_far, inv_fog_range, tint, &mut oc[p], &mut os[p], &mut od[p]);
+        write_px(
+            &fc[p],
+            &sc[p],
+            d,
+            near,
+            depth_range,
+            fog_near,
+            fog_far,
+            inv_fog_range,
+            tint,
+            &mut oc[p],
+            &mut os[p],
+            &mut od[p],
+        );
         p += 1;
     }
     Ok(pixels)

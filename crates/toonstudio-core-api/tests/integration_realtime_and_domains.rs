@@ -179,14 +179,18 @@ fn auth_extended_sso_oauth_password_reset_resend_and_account_merge() {
         deleted_at: None,
     };
     app.state().storage.create_user(source_user).unwrap();
-    app.state()
-        .auth_extended
-        .seed_oauth_exchange_code("tok-merge-source-1", "usr_oauth_merge_source", 60_000);
+    app.state().auth_extended.seed_oauth_exchange_code(
+        "tok-merge-source-1",
+        "usr_oauth_merge_source",
+        60_000,
+    );
     let g_login = client.send(
         "POST",
         "/api/auth/oauth/exchange",
         &hdrs,
-        json!({ "token": "tok-merge-source-1" }).to_string().as_bytes(),
+        json!({ "token": "tok-merge-source-1" })
+            .to_string()
+            .as_bytes(),
     );
     assert_eq!(g_login.status, 200);
     let cookie_b = g_login.session_cookie_pair().unwrap();
@@ -290,7 +294,10 @@ fn auth_extended_sso_oauth_password_reset_resend_and_account_merge() {
         &[],
     );
     assert_eq!(disc.status, 200);
-    assert_eq!(disc.json()["providers"][0]["providerId"], json!("provider-1"));
+    assert_eq!(
+        disc.json()["providers"][0]["providerId"],
+        json!("provider-1")
+    );
 
     let start = client.send("GET", "/api/auth/sso/provider-1/start", &[], &[]);
     assert_eq!(start.status, 302);
@@ -759,10 +766,10 @@ fn creator_studio_works_revisions_teams_assets_series_challenges_and_fallbacks()
             .status,
         404
     );
-    assert_eq!(
-        client.send("GET", "/socket.io/", &[], &[]).json()["code"],
-        json!("NOT_MIGRATED_YET")
-    );
+    let bare_socket = client.send("GET", "/socket.io/", &[], &[]);
+    assert_eq!(bare_socket.status, 400);
+    assert_eq!(bare_socket.json()["code"], json!(0));
+    assert_eq!(bare_socket.json()["message"], json!("Transport unknown"));
 
     handle.shutdown();
 }

@@ -4,16 +4,16 @@
 //! 모든 포인터는 `reg_r`·`reg_w`·`check_alias`로 null·정렬·길이 오버플로·선형 메모리 경계·쓰기 비중첩을
 //! 검증한 뒤에만 슬라이스로 변환한다.
 
-use studio_wasm_ffi_core::count_to_i32;
-
-use crate::wasm_ffi::{check_regions, cmul_const, cmul_u32, reg_r, reg_w, ro, run_ffi, rw};
+use crate::wasm_ffi::{
+    check_regions, cmul_const, cmul_u32, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
+};
 use crate::xpbd_cloth_capsules::XPBD_SAMPLED_CAPSULE_F64_STRIDE;
 use crate::xpbd_self_and_finalize::{XPBD_FINALIZE_METRICS_F32_LEN, XPBD_PIN_FRAME_F64_STRIDE};
 use crate::xpbd_substep_and_broadphase::{
-    xpbd_build_self_collision_pairs_f32, xpbd_step_substep_f32,
-    XPBD_SELF_COLLISION_STATS_U32_LEN, XPBD_SUBSTEP_COUNTS_U32_LEN, XPBD_SUBSTEP_PARAMS_F64_LEN,
+    xpbd_build_self_collision_pairs_f32, xpbd_step_substep_f32, XPBD_SELF_COLLISION_STATS_U32_LEN,
+    XPBD_SUBSTEP_COUNTS_U32_LEN, XPBD_SUBSTEP_PARAMS_F64_LEN,
 };
-use crate::{map_kernel_error, FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER};
+use crate::{FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER};
 
 /// Export #51: 단일 호출 융합 XPBD 의상 서브스텝 FFI.
 ///
@@ -158,8 +158,7 @@ pub unsafe extern "C" fn wasm_scene3d_xpbd_step_substep_f32(
             out_metrics,
             out_counts,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -222,8 +221,7 @@ pub unsafe extern "C" fn wasm_scene3d_xpbd_build_self_collision_pairs_f32(
             out_pairs,
             out_stats,
         )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        .ffi_count()
     })
 }
 
@@ -239,8 +237,8 @@ mod tests {
     #[test]
     fn ffi_exports_validate_alias_nan_oob_cell_size_and_happy_paths() {
         let pos = [
-            0.0_f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0,
-            0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0,
+            0.0_f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0,
+            1.0, 0.0,
         ];
         let radii = [0.1_f32; 6];
         let excl = [0u32, 1, 1, 2, 0, 2, 3, 4, 4, 5, 3, 5];
@@ -251,22 +249,52 @@ mod tests {
         unsafe {
             assert_eq!(
                 wasm_scene3d_xpbd_build_self_collision_pairs_f32(
-                    pos.as_ptr(), 6, radii.as_ptr(), excl.as_ptr(), 6, -0.2,
-                    100_000, 8, 64, out_pairs.as_mut_ptr(), 8, out_stats.as_mut_ptr(),
+                    pos.as_ptr(),
+                    6,
+                    radii.as_ptr(),
+                    excl.as_ptr(),
+                    6,
+                    -0.2,
+                    100_000,
+                    8,
+                    64,
+                    out_pairs.as_mut_ptr(),
+                    8,
+                    out_stats.as_mut_ptr(),
                 ),
                 FFI_ERR_INVALID_PARAMETER,
             );
             assert_eq!(
                 wasm_scene3d_xpbd_build_self_collision_pairs_f32(
-                    pos.as_ptr(), 6, radii.as_ptr(), excl.as_ptr(), 6, 0.2,
-                    100_000, 8, 64, out_pairs.as_mut_ptr(), 8, out_pairs.as_mut_ptr(),
+                    pos.as_ptr(),
+                    6,
+                    radii.as_ptr(),
+                    excl.as_ptr(),
+                    6,
+                    0.2,
+                    100_000,
+                    8,
+                    64,
+                    out_pairs.as_mut_ptr(),
+                    8,
+                    out_pairs.as_mut_ptr(),
                 ),
                 FFI_ERR_NULL_OR_ALIAS,
             );
             assert_eq!(
                 wasm_scene3d_xpbd_build_self_collision_pairs_f32(
-                    pos.as_ptr(), 6, radii.as_ptr(), [0u32, 99].as_ptr(), 1, 0.2,
-                    100_000, 8, 64, out_pairs.as_mut_ptr(), 8, out_stats.as_mut_ptr(),
+                    pos.as_ptr(),
+                    6,
+                    radii.as_ptr(),
+                    [0u32, 99].as_ptr(),
+                    1,
+                    0.2,
+                    100_000,
+                    8,
+                    64,
+                    out_pairs.as_mut_ptr(),
+                    8,
+                    out_stats.as_mut_ptr(),
                 ),
                 FFI_ERR_OUT_OF_BOUNDS,
             );
@@ -275,8 +303,18 @@ mod tests {
 
             assert_eq!(
                 wasm_scene3d_xpbd_build_self_collision_pairs_f32(
-                    pos.as_ptr(), 6, radii.as_ptr(), excl.as_ptr(), 6, 0.2,
-                    100_000, 8, 64, out_pairs.as_mut_ptr(), 8, out_stats.as_mut_ptr(),
+                    pos.as_ptr(),
+                    6,
+                    radii.as_ptr(),
+                    excl.as_ptr(),
+                    6,
+                    0.2,
+                    100_000,
+                    8,
+                    64,
+                    out_pairs.as_mut_ptr(),
+                    8,
+                    out_stats.as_mut_ptr(),
                 ),
                 3,
             );
@@ -291,18 +329,47 @@ mod tests {
             let fixed = [1u8, 0, 0, 0, 0, 0];
             let dist_counts = [6u32, 0, 0];
             let dist_rest = [1.0_f32; 6];
-            let params = [XPBD_FIXED_DT_F64, 0.995, 0.0, -9.81, 0.0, 0.0, 0.0, 0.0, 0.2];
+            let params = [
+                XPBD_FIXED_DT_F64,
+                0.995,
+                0.0,
+                -9.81,
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.2,
+            ];
             let mut metrics = [55.0_f32; XPBD_FINALIZE_METRICS_F32_LEN];
             let mut counts = [44u32; XPBD_SUBSTEP_COUNTS_U32_LEN];
 
             assert_eq!(
                 wasm_scene3d_xpbd_step_substep_f32(
-                    s_pos.as_mut_ptr(), s_pos.as_mut_ptr(), pos.as_ptr(), 6, inv_m.as_ptr(),
-                    radii.as_ptr(), fixed.as_ptr(), core::ptr::null(), core::ptr::null(), 0,
-                    excl.as_ptr(), dist_rest.as_ptr(), dist_counts.as_ptr(), core::ptr::null(),
-                    core::ptr::null(), 0, excl.as_ptr(), 6, params.as_ptr(), 4,
-                    XPBD_SUBSTEP_FLAG_SELF_COLLISION, 500_000, 64,
-                    metrics.as_mut_ptr(), counts.as_mut_ptr(),
+                    s_pos.as_mut_ptr(),
+                    s_pos.as_mut_ptr(),
+                    pos.as_ptr(),
+                    6,
+                    inv_m.as_ptr(),
+                    radii.as_ptr(),
+                    fixed.as_ptr(),
+                    core::ptr::null(),
+                    core::ptr::null(),
+                    0,
+                    excl.as_ptr(),
+                    dist_rest.as_ptr(),
+                    dist_counts.as_ptr(),
+                    core::ptr::null(),
+                    core::ptr::null(),
+                    0,
+                    excl.as_ptr(),
+                    6,
+                    params.as_ptr(),
+                    4,
+                    XPBD_SUBSTEP_FLAG_SELF_COLLISION,
+                    500_000,
+                    64,
+                    metrics.as_mut_ptr(),
+                    counts.as_mut_ptr(),
                 ),
                 FFI_ERR_NULL_OR_ALIAS,
             );
@@ -310,12 +377,31 @@ mod tests {
             bad_p[0] = f64::NAN;
             assert_eq!(
                 wasm_scene3d_xpbd_step_substep_f32(
-                    s_pos.as_mut_ptr(), s_vel.as_mut_ptr(), pos.as_ptr(), 6, inv_m.as_ptr(),
-                    radii.as_ptr(), fixed.as_ptr(), core::ptr::null(), core::ptr::null(), 0,
-                    excl.as_ptr(), dist_rest.as_ptr(), dist_counts.as_ptr(), core::ptr::null(),
-                    core::ptr::null(), 0, excl.as_ptr(), 6, bad_p.as_ptr(), 4,
-                    XPBD_SUBSTEP_FLAG_SELF_COLLISION, 500_000, 64,
-                    metrics.as_mut_ptr(), counts.as_mut_ptr(),
+                    s_pos.as_mut_ptr(),
+                    s_vel.as_mut_ptr(),
+                    pos.as_ptr(),
+                    6,
+                    inv_m.as_ptr(),
+                    radii.as_ptr(),
+                    fixed.as_ptr(),
+                    core::ptr::null(),
+                    core::ptr::null(),
+                    0,
+                    excl.as_ptr(),
+                    dist_rest.as_ptr(),
+                    dist_counts.as_ptr(),
+                    core::ptr::null(),
+                    core::ptr::null(),
+                    0,
+                    excl.as_ptr(),
+                    6,
+                    bad_p.as_ptr(),
+                    4,
+                    XPBD_SUBSTEP_FLAG_SELF_COLLISION,
+                    500_000,
+                    64,
+                    metrics.as_mut_ptr(),
+                    counts.as_mut_ptr(),
                 ),
                 FFI_ERR_INVALID_PARAMETER,
             );
@@ -325,12 +411,31 @@ mod tests {
 
             assert_eq!(
                 wasm_scene3d_xpbd_step_substep_f32(
-                    s_pos.as_mut_ptr(), s_vel.as_mut_ptr(), pos.as_ptr(), 6, inv_m.as_ptr(),
-                    radii.as_ptr(), fixed.as_ptr(), core::ptr::null(), core::ptr::null(), 0,
-                    excl.as_ptr(), dist_rest.as_ptr(), dist_counts.as_ptr(), core::ptr::null(),
-                    core::ptr::null(), 0, excl.as_ptr(), 6, params.as_ptr(), 4,
-                    XPBD_SUBSTEP_FLAG_SELF_COLLISION, 500_000, 64,
-                    metrics.as_mut_ptr(), counts.as_mut_ptr(),
+                    s_pos.as_mut_ptr(),
+                    s_vel.as_mut_ptr(),
+                    pos.as_ptr(),
+                    6,
+                    inv_m.as_ptr(),
+                    radii.as_ptr(),
+                    fixed.as_ptr(),
+                    core::ptr::null(),
+                    core::ptr::null(),
+                    0,
+                    excl.as_ptr(),
+                    dist_rest.as_ptr(),
+                    dist_counts.as_ptr(),
+                    core::ptr::null(),
+                    core::ptr::null(),
+                    0,
+                    excl.as_ptr(),
+                    6,
+                    params.as_ptr(),
+                    4,
+                    XPBD_SUBSTEP_FLAG_SELF_COLLISION,
+                    500_000,
+                    64,
+                    metrics.as_mut_ptr(),
+                    counts.as_mut_ptr(),
                 ),
                 6,
             );

@@ -6,11 +6,11 @@
 //! - 비정상 종료(torn tail write) 시 마지막 불완전 레코드를 디스크와 메모리에서 자동 절단해 결정론적으로 복구한다.
 //! - `(material_domain_id, fencing_epoch, creation_hlc, actor_id, stroke_id)` 복합 키 순서로 O(log N + K) 범위 스캔을 제공한다.
 
-use std::collections::BTreeMap;
-use std::fs::{self, OpenOptions};
+use std::collections::{BTreeMap, HashMap};
+use std::fs::{self, File, OpenOptions};
 use std::io::Write;
 use std::ops::Bound;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::checksum_crypto::crc32_ieee;
 
@@ -27,7 +27,11 @@ pub enum HlcStrokeStoreError {
     DomainOrStrokeIdTooLong,
     InvalidUtf8Identifier,
     TruncatedRecordBody,
-    CorruptRecordCrc { offset: usize, expected: u32, actual: u32 },
+    CorruptRecordCrc {
+        offset: usize,
+        expected: u32,
+        actual: u32,
+    },
     IoError(String),
 }
 
@@ -81,13 +85,17 @@ pub struct StoredHlcStrokeRecord {
 }
 
 /// 순수 Rust 인메모리 B-Tree 인덱스 + `TSHS` CRC-32 바이너리 WAL 스트로크 원장.
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct HlcStrokeWalStore {
     wal_bytes: Vec<u8>,
     ordered_index: BTreeMap<MaterialDomainOrderKey, StoredHlcStrokeRecord>,
     by_stroke_id: BTreeMap<String, MaterialDomainOrderKey>,
+    active_by_domain: HashMap<String, usize>,
+    active_total: usize,
     committed_records: u64,
     flushed_byte_offset: usize,
+    append_file: Option<File>,
+    append_path: Option<PathBuf>,
 }
 
 impl Default for HlcStrokeWalStore {
@@ -106,18 +114,26 @@ impl HlcStrokeWalStore {
             wal_bytes,
             ordered_index: BTreeMap::new(),
             by_stroke_id: BTreeMap::new(),
+            active_by_domain: HashMap::new(),
+            active_total: 0,
             committed_records: 0,
             flushed_byte_offset: 0,
+            append_file: None,
+            append_path: None,
         }
     }
 
     pub fn verify_tsh1_frame(frame: &[u8]) -> Result<(u16, u64, u32, u32), HlcStrokeStoreError> {
         if frame.len() < 28 || frame[0..4] != TSH1_MAGIC {
-            return Err(HlcStrokeStoreError::InvalidTsh1Frame("TSH1 매직 또는 길이 오류"));
+            return Err(HlcStrokeStoreError::InvalidTsh1Frame(
+                "TSH1 매직 또는 길이 오류",
+            ));
         }
         let ver = u16::from_le_bytes([frame[4], frame[5]]);
         if ver != 1 {
-            return Err(HlcStrokeStoreError::InvalidTsh1Frame("지원하지 않는 TSH1 버전"));
+            return Err(HlcStrokeStoreError::InvalidTsh1Frame(
+                "지원하지 않는 TSH1 버전",
+            ));
         }
         let flags = u16::from_le_bytes([frame[6], frame[7]]);
         let hlc = u64::from_le_bytes([
@@ -133,7 +149,9 @@ impl HlcStrokeWalStore {
             frame[body_end + 3],
         ]);
         if crc32_ieee(&frame[..body_end]) != expected_crc {
-            return Err(HlcStrokeStoreError::InvalidTsh1Frame("TSH1 내부 CRC-32 불일치"));
+            return Err(HlcStrokeStoreError::InvalidTsh1Frame(
+                "TSH1 내부 CRC-32 불일치",
+            ));
         }
         Ok((flags, hlc, actor_id, samples))
     }
@@ -246,7 +264,8 @@ impl HlcStrokeWalStore {
         self.wal_bytes
             .extend_from_slice(&(body_len as u32).to_le_bytes());
         let crc_start = self.wal_bytes.len();
-        self.wal_bytes.push(if tsh1_frame.is_some() { 1 } else { 0 });
+        self.wal_bytes
+            .push(if tsh1_frame.is_some() { 1 } else { 0 });
         self.wal_bytes.push(0);
         self.wal_bytes
             .extend_from_slice(&fencing_epoch.to_le_bytes());
@@ -280,6 +299,25 @@ impl HlcStrokeWalStore {
         Ok(())
     }
 
+    fn inc_active_count(&mut self, domain: &str) {
+        self.active_total += 1;
+        if let Some(cnt) = self.active_by_domain.get_mut(domain) {
+            *cnt += 1;
+        } else {
+            self.active_by_domain.insert(domain.to_string(), 1);
+        }
+    }
+
+    fn dec_active_count(&mut self, domain: &str) {
+        self.active_total = self.active_total.saturating_sub(1);
+        if let Some(cnt) = self.active_by_domain.get_mut(domain) {
+            *cnt = cnt.saturating_sub(1);
+            if *cnt == 0 {
+                self.active_by_domain.remove(domain);
+            }
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn apply_in_memory_record(
         &mut self,
@@ -303,7 +341,13 @@ impl HlcStrokeWalStore {
                     self.ordered_index.insert(prev.key.clone(), prev);
                     return;
                 }
+                if prev.tsh1_frame.is_some() {
+                    self.dec_active_count(&prev.key.material_domain_id);
+                }
             }
+        }
+        if tsh1_frame.is_some() {
+            self.inc_active_count(&material_domain_id);
         }
         let key = MaterialDomainOrderKey {
             material_domain_id,
@@ -426,27 +470,80 @@ impl HlcStrokeWalStore {
         if path.exists() {
             let raw = fs::read(path).map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
             if !raw.is_empty() {
-                let (store, truncated) = Self::recover_from_wal_bytes(&raw)?;
+                let (mut store, truncated) = Self::recover_from_wal_bytes(&raw)?;
+                let valid_len = store.wal_bytes.len();
                 if truncated > 0 {
                     let file = OpenOptions::new()
                         .write(true)
                         .open(path)
                         .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
-                    file.set_len(store.wal_bytes.len() as u64)
+                    file.set_len(valid_len as u64)
                         .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
                     file.sync_all()
                         .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
                 }
+                let append_file = OpenOptions::new()
+                    .create(true)
+                    .append(true)
+                    .open(path)
+                    .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+                store.wal_bytes.clear();
+                store.wal_bytes.shrink_to(4096);
+                store.flushed_byte_offset = valid_len;
+                store.append_file = Some(append_file);
+                store.append_path = Some(path.to_path_buf());
                 return Ok((store, truncated));
             }
         }
         let mut fresh = Self::new();
-        fresh.flush_to_file(path)?;
+        {
+            let mut init_file = OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .open(path)
+                .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+            init_file
+                .write_all(&fresh.wal_bytes)
+                .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+            init_file
+                .sync_data()
+                .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+        }
+        let append_file = OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+        fresh.flushed_byte_offset = fresh.wal_bytes.len();
+        fresh.wal_bytes.clear();
+        fresh.append_file = Some(append_file);
+        fresh.append_path = Some(path.to_path_buf());
         Ok((fresh, 0))
     }
 
     /// 마지막 디스크 플러시 이후 새로 추가된 WAL 증분 바이트만 단일 `write_all` + `sync_data`로 영속화한다.
     pub fn flush_to_file(&mut self, path: &Path) -> Result<usize, HlcStrokeStoreError> {
+        if self.append_file.is_some() {
+            if self.append_path.as_deref() != Some(path) {
+                return Err(HlcStrokeStoreError::IoError(
+                    "file-backed HlcStrokeWalStore flush path mismatch".into(),
+                ));
+            }
+            if let Some(ref mut file) = self.append_file {
+                if self.wal_bytes.is_empty() {
+                    return Ok(0);
+                }
+                file.write_all(&self.wal_bytes)
+                    .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+                file.sync_data()
+                    .map_err(|e| HlcStrokeStoreError::IoError(e.to_string()))?;
+                let written = self.wal_bytes.len();
+                self.flushed_byte_offset = self.flushed_byte_offset.saturating_add(written);
+                self.wal_bytes.clear();
+                return Ok(written);
+            }
+        }
         if self.flushed_byte_offset >= self.wal_bytes.len() && path.exists() {
             return Ok(0);
         }
@@ -518,11 +615,15 @@ impl HlcStrokeWalStore {
         self.committed_records
     }
 
+    pub fn active_domain_stroke_count(&self, scoped_domain: &str) -> usize {
+        self.active_by_domain
+            .get(scoped_domain)
+            .copied()
+            .unwrap_or(0)
+    }
+
     pub fn active_stroke_count(&self) -> usize {
-        self.ordered_index
-            .values()
-            .filter(|rec| rec.tsh1_frame.is_some())
-            .count()
+        self.active_total
     }
 }
 

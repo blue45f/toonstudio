@@ -18,14 +18,9 @@
  * `frozenStatus5Text` 헬퍼를 함께 둔다 (studio-library-export-status-i18n 선례).
  */
 
-import {
-  FALLBACK_CHAIN,
-  getLang,
-  registerI18nLocaleEntries,
-  resolveTranslationForDisplay,
-} from "@/shared/lib/i18n";
-import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
+import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
+export { frozenStatus5Text } from "./studio-viewport-chrome-status-i18n-core";
 
 // ── StudioCharacterBiblePanel
 registerI18nLocaleEntries("ko", {
@@ -97,18 +92,6 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.brushStudio.restoreLoadFailed": "Could not load the default profile. Please try again shortly.",
   "studio.frozenStatus5.brushStudio.engineToolsLoading": "Loading engine test tools…",
   "studio.frozenStatus5.brushStudio.restoringDefaults": "Loading defaults",
-});
-
-// ── StudioLazyPanelStack
-registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.lazy.referenceLoadingLabel": "레퍼런스 캔버스 불러오는 중",
-  "studio.frozenStatus5.lazy.referenceLoadingText": "자유 보드와 저장된 배치를 준비하고 있어요…",
-  "studio.frozenStatus5.lazy.loading": "불러오는 중…",
-});
-registerI18nLocaleEntries("en", {
-  "studio.frozenStatus5.lazy.referenceLoadingLabel": "Loading reference canvas",
-  "studio.frozenStatus5.lazy.referenceLoadingText": "Preparing the free board and saved layout…",
-  "studio.frozenStatus5.lazy.loading": "Loading…",
 });
 
 // ── StudioVrmPoserViewport
@@ -405,20 +388,6 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.contextHelp.noRecipes": "No matching solution recipes",
 });
 
-// ── StudioCuttoonEditorChrome
-registerI18nLocaleEntries("ko", {
-  "studio.frozenStatus5.cuttoon.accountChecking": "계정 설치 확인 중…",
-  "studio.frozenStatus5.cuttoon.sharedDocOpenFailed": "공동 문서를 열지 못했어요",
-  "studio.frozenStatus5.cuttoon.sharedDocCheckingPermission": "공동 문서 권한을 확인하고 있어요",
-  "studio.frozenStatus5.cuttoon.syncingOperations": "동시 편집 연산 동기화 중",
-});
-registerI18nLocaleEntries("en", {
-  "studio.frozenStatus5.cuttoon.accountChecking": "Checking account installation…",
-  "studio.frozenStatus5.cuttoon.sharedDocOpenFailed": "Could not open the shared document",
-  "studio.frozenStatus5.cuttoon.sharedDocCheckingPermission": "Checking shared document permissions",
-  "studio.frozenStatus5.cuttoon.syncingOperations": "Syncing simultaneous editing operations",
-});
-
 // ── StudioQuickComicWizard
 registerI18nLocaleEntries("ko", {
   "studio.frozenStatus5.quickComic.readabilityOk": "추가로 확인할 가독성 문제가 없어요.",
@@ -538,23 +507,3 @@ registerI18nLocaleEntries("en", {
   "studio.frozenStatus5.bg3dAssistant.assetsEmpty": "No ready assets to show.",
   "studio.frozenStatus5.bg3dAssistant.proLabLoading": "Loading the 3D Pro Lab…",
 });
-
-export function frozenStatus5Text(key: string, koFallback: string): string;
-export function frozenStatus5Text(
-  key: string,
-  params: Readonly<Record<string, string | number>>,
-  koFallback: string,
-): string;
-export function frozenStatus5Text(
-  key: string,
-  paramsOrFallback: Readonly<Record<string, string | number>> | string,
-  koFallback?: string,
-): string {
-  const params = typeof paramsOrFallback === "string" ? undefined : paramsOrFallback;
-  const fallback = typeof paramsOrFallback === "string" ? paramsOrFallback : koFallback ?? "";
-  const text = resolveTranslationForDisplay(getLang(), key, FALLBACK_CHAIN, fallback);
-  if (!params) return text;
-  return formatJosaTemplate(text, /\{([A-Za-z0-9_]+)\}/gu, (token) =>
-    Object.hasOwn(params, token) ? params[token] : undefined,
-  );
-}

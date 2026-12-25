@@ -1,11 +1,45 @@
 import {
   getStaticPolicyDocument,
   isPolicySlug,
+  type PolicySlug,
 } from "@toonstudio/contracts/legal-policy";
+
+import { matchesIfNoneMatch } from "./large-static-assets";
 
 export interface EdgePolicyHelpers {
   readonly withSecurityHeaders: (response: Response) => Response;
   readonly jsonError: (status: number, code: string) => Response;
+}
+
+interface MemoizedPolicyEntry {
+  readonly etag: string;
+  body?: string;
+}
+
+const POLICY_RESPONSE_CACHE = new Map<PolicySlug, MemoizedPolicyEntry>();
+const FNV1A_OFFSET_BASIS = 0x811c9dc5;
+const FNV1A_PRIME = 0x01000193;
+
+function fnv1aHex(value: string): string {
+  let hash = FNV1A_OFFSET_BASIS;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = Math.imul(hash ^ value.charCodeAt(i), FNV1A_PRIME);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function getMemoizedPolicyEntry(slug: PolicySlug, needBody: boolean): MemoizedPolicyEntry {
+  let entry = POLICY_RESPONSE_CACHE.get(slug);
+  if (!entry) {
+    const doc = getStaticPolicyDocument(slug);
+    const hashToken = doc.contentHash || fnv1aHex(`${slug}:${doc.versionLabel}`);
+    entry = { etag: `W/"policy-${slug}-${hashToken}"` };
+    POLICY_RESPONSE_CACHE.set(slug, entry);
+  }
+  if (needBody && entry.body === undefined) {
+    entry.body = JSON.stringify(getStaticPolicyDocument(slug));
+  }
+  return entry;
 }
 
 export function handleEdgePolicyOrAnalyticsPrefetch(
@@ -33,14 +67,33 @@ export function handleEdgePolicyOrAnalyticsPrefetch(
           })
         : missing;
     }
-    const body = JSON.stringify(getStaticPolicyDocument(slug));
-    return withSecurityHeaders(new Response(method === "HEAD" ? null : body, {
+
+    const meta = getMemoizedPolicyEntry(slug, false);
+    const headers: Record<string, string> = {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "public, max-age=300, s-maxage=86400",
+      etag: meta.etag,
+      "x-toonstudio-policy-source": "first-party-release",
+    };
+
+    if (matchesIfNoneMatch(request, meta.etag)) {
+      return withSecurityHeaders(new Response(null, {
+        status: 304,
+        headers,
+      }));
+    }
+
+    if (method === "HEAD") {
+      return withSecurityHeaders(new Response(null, {
+        status: 200,
+        headers,
+      }));
+    }
+
+    const entry = getMemoizedPolicyEntry(slug, true);
+    return withSecurityHeaders(new Response(entry.body, {
       status: 200,
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "cache-control": "public, max-age=300, s-maxage=86400",
-        "x-toonstudio-policy-source": "first-party-release",
-      },
+      headers,
     }));
   }
 

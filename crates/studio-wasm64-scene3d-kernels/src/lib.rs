@@ -14,23 +14,32 @@ extern crate alloc;
 #[cfg(target_family = "wasm")]
 mod allocator;
 
+pub mod bg3d_section_plane_ops;
 pub mod bvh_cull_indirect;
 pub mod hlr_occlusion;
+pub mod hybrid_sculpt_deform;
 pub mod lift3d_depth_and_symmetry;
 pub mod lift3d_mask_and_grid;
+pub mod lift3d_symmetry_and_normalize;
 pub mod live_ink_lt;
 pub mod lt_canonical_stages;
 pub mod lt_fused_pipeline;
+pub mod lt_fused_render;
 pub mod lt_six_pass_compositor;
+pub mod lt_stroke_splat;
 pub mod mesh_sculpt_and_skp;
 pub mod pathtrace_sah_bvh;
 pub mod pose_ik_kinematics;
 pub(crate) mod scalar_clamp_sort;
+pub mod selective_gaussian_bilateral;
 pub mod simd_math;
+pub mod simd_vec4_quat;
 pub mod skp_topology_and_hybrid_sculpt;
 pub mod tile_vram_budget;
 pub mod vrm_body_shape_morphs;
+pub mod vrm_garment_capsule_guard;
 pub mod vrm_garment_conform;
+pub mod vrm_garment_spatial_hash;
 pub mod vrm_skin_floor;
 pub mod vrm_skin_transfer;
 pub mod vrm_springbone_morph;
@@ -43,6 +52,10 @@ pub mod xpbd_substep_and_broadphase;
 /// FFI 경계 모듈 (선형 메모리 포인터 검증·슬라이스 변환 전용 최소 `unsafe` 격리).
 #[allow(unsafe_code)]
 pub mod wasm_ffi;
+#[allow(unsafe_code)]
+pub mod wasm_ffi_cull_bvh_vrm;
+#[allow(unsafe_code)]
+pub mod wasm_ffi_mesh_ink;
 
 /// 확장 3D 커널 FFI 경계 모듈 (정본 LT 5종·SKP 토폴로지/병합·Hybrid 8브러시·배치 IK/시선).
 #[allow(unsafe_code)]
@@ -71,6 +84,10 @@ pub mod wasm_ffi_vrm_paint_hlr;
 /// VRM 살갗 바닥 투영·체형 모프 12키·용접 스무스 법선 FFI 경계 모듈.
 #[allow(unsafe_code)]
 pub mod wasm_ffi_vrm_body_shape;
+
+/// VRM 의상 캡슐 가드·단면 평면 클리핑/교차·선택적 가우시안 FFI 경계 모듈.
+#[allow(unsafe_code)]
+pub mod wasm_ffi_guard_section_blur;
 
 #[cfg(test)]
 mod tests;
@@ -189,18 +206,25 @@ pub(crate) fn clamp01_f32(v: f32) -> f32 {
     }
 }
 
-#[inline]
+#[inline(never)]
 pub(crate) fn round_clamp_u8_f64(v: f64) -> u8 {
     if !v.is_finite() || v <= 0.0 {
         0
     } else if v >= 255.0 {
         255
     } else {
-        round_js_f64(v) as u8
+        let f = floor_f64(v);
+        let r = if v - f >= 0.5 { f + 1.0 } else { f };
+        if r >= 255.0 {
+            255
+        } else {
+            r as u8
+        }
     }
 }
 
 /// `#![no_std]` 고정밀 `(sin(x), cos(x))` (`f64` 범위 축소 + 13차 다항식, 오차 `< 1e-13`).
+#[inline(never)]
 pub(crate) fn sin_cos_f64(x: f64) -> (f64, f64) {
     if !x.is_finite() {
         return (0.0, 1.0);
@@ -256,6 +280,7 @@ pub(crate) fn sin_cos_f64(x: f64) -> (f64, f64) {
 }
 
 /// `#![no_std]` 결정론적 `ln(x)` (`x > 0.0`).
+#[inline(never)]
 pub(crate) fn ln_f64(x: f64) -> f64 {
     const LN2: f64 = core::f64::consts::LN_2;
     const SQRT2: f64 = core::f64::consts::SQRT_2;
@@ -281,34 +306,53 @@ pub(crate) fn ln_f64(x: f64) -> f64 {
     poly + f64::from(exp) * LN2
 }
 
-/// `#![no_std]` 결정론적 `exp(x)` (스크린톤 감마·보간용).
+/// `#![no_std]` 결정론적 `exp(x)` (Cody-Waite 범위 축소 + 12차 테일러, 상대 오차 `< 1e-14`).
+#[inline(never)]
 pub(crate) fn exp_f64(x: f64) -> f64 {
-    const LN2: f64 = core::f64::consts::LN_2;
+    const INV_LN2: f64 = core::f64::consts::LOG2_E;
+    const LN2_HI: f64 = f64::from_bits(0x3fe6_2e42_fee0_0000);
+    const LN2_LO: f64 = 1.908_214_929_270_587_7e-10;
     if !x.is_finite() {
-        return if x.is_sign_positive() {
+        return if x.is_sign_positive() && !x.is_nan() {
             f64::INFINITY
         } else {
             0.0
         };
     }
-    if x < -708.0 {
+    if x <= -708.0 {
         return 0.0;
     }
     if x > 709.0 {
         return f64::INFINITY;
     }
-    let k = round_js_f64(x / LN2) as i32;
-    let r = x - f64::from(k) * LN2;
-    let p = 1.0
-        + r * (1.0
-            + r * (0.5
-                + r * (1.0 / 6.0
-                    + r * (1.0 / 24.0
-                        + r * (1.0 / 120.0
-                            + r * (1.0 / 720.0
-                                + r * (1.0 / 5040.0
-                                    + r * (1.0 / 40_320.0
-                                        + r * (1.0 / 362_880.0 + r * (1.0 / 3_628_800.0))))))))));
+    if x == 0.0 {
+        return 1.0;
+    }
+    let k = round_js_f64(x * INV_LN2) as i32;
+    let kf = f64::from(k);
+    let r = (x - kf * LN2_HI) - kf * LN2_LO;
+    // 12차 테일러를 Horner 루프로 계산해 rustfmt가 깊은 중첩 식에서 멈추지 않게 한다.
+    const TAYLOR: [f64; 13] = [
+        1.0,
+        1.0,
+        1.0 / 2.0,
+        1.0 / 6.0,
+        1.0 / 24.0,
+        1.0 / 120.0,
+        1.0 / 720.0,
+        1.0 / 5_040.0,
+        1.0 / 40_320.0,
+        1.0 / 362_880.0,
+        1.0 / 3_628_800.0,
+        1.0 / 39_916_800.0,
+        1.0 / 479_001_600.0,
+    ];
+    let mut p = 0.0;
+    let mut i = TAYLOR.len();
+    while i > 0 {
+        i -= 1;
+        p = TAYLOR[i] + r * p;
+    }
     let scale_exp = scalar_clamp_sort::clamp_i32(k + 1023, 1, 2046) as u64;
     p * f64::from_bits(scale_exp << 52)
 }

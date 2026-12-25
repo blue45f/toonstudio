@@ -1,4 +1,4 @@
-import { isStudioWorkspaceRoutePathname } from "@/domains/creator/project/workspace-route";
+import { isStudioWorkspaceRoutePathname } from "./studio-route-predicates";
 
 /**
  * Routes that own their own mobile chrome (toolbars, sheets and keyboard avoidance).

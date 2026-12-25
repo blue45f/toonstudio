@@ -20,15 +20,22 @@ pub enum HttpMethod {
 
 impl HttpMethod {
     pub fn parse(raw: &str) -> Self {
-        match raw.to_ascii_uppercase().as_str() {
-            "GET" => Self::Get,
-            "HEAD" => Self::Head,
-            "POST" => Self::Post,
-            "PUT" => Self::Put,
-            "PATCH" => Self::Patch,
-            "DELETE" => Self::Delete,
-            "OPTIONS" => Self::Options,
-            other => Self::Other(other.to_string()),
+        if raw.eq_ignore_ascii_case("GET") {
+            Self::Get
+        } else if raw.eq_ignore_ascii_case("POST") {
+            Self::Post
+        } else if raw.eq_ignore_ascii_case("HEAD") {
+            Self::Head
+        } else if raw.eq_ignore_ascii_case("PUT") {
+            Self::Put
+        } else if raw.eq_ignore_ascii_case("PATCH") {
+            Self::Patch
+        } else if raw.eq_ignore_ascii_case("DELETE") {
+            Self::Delete
+        } else if raw.eq_ignore_ascii_case("OPTIONS") {
+            Self::Options
+        } else {
+            Self::Other(raw.to_ascii_uppercase())
         }
     }
 
@@ -73,10 +80,9 @@ impl HttpRequest {
     }
 
     pub fn single_header(&self, name: &str) -> Option<&str> {
-        let target = name.to_ascii_lowercase();
         let mut found: Option<&str> = None;
         for (k, v) in &self.headers {
-            if k == &target {
+            if k.eq_ignore_ascii_case(name) {
                 if found.is_some() {
                     return None;
                 }
@@ -90,7 +96,7 @@ impl HttpRequest {
         let vals: Vec<&str> = self
             .headers
             .iter()
-            .filter(|(k, _)| k == "cookie")
+            .filter(|(k, _)| k.eq_ignore_ascii_case("cookie"))
             .map(|(_, v)| v.as_str())
             .collect();
         if vals.is_empty() {
@@ -231,12 +237,14 @@ pub fn reason_phrase(status: u16) -> &'static str {
         204 => "No Content",
         302 => "Found",
         303 => "See Other",
+        304 => "Not Modified",
         400 => "Bad Request",
         401 => "Unauthorized",
         403 => "Forbidden",
         404 => "Not Found",
         409 => "Conflict",
         413 => "Payload Too Large",
+        426 => "Upgrade Required",
         428 => "Precondition Required",
         429 => "Too Many Requests",
         500 => "Internal Server Error",
@@ -457,7 +465,10 @@ pub(crate) fn stream_sse_channel(
                         Ok(0) => true,
                         Ok(_) => false,
                         Err(e)
-                            if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) =>
+                            if matches!(
+                                e.kind(),
+                                ErrorKind::WouldBlock | ErrorKind::Interrupted
+                            ) =>
                         {
                             false
                         }

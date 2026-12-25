@@ -9,7 +9,7 @@ use crate::vrm_garment_conform::{
     build_vrm_undermesh_trim_mask_u8, conform_vrm_garment_to_body_f32,
     resolve_vrm_garment_skin_pushout_f32, VrmBodyZoneFitProfile, VrmGarmentPushoutOptions,
 };
-use crate::wasm_ffi::{check_regions, cmul_u32, reg_r, reg_w, ro, run_ffi, rw};
+use crate::wasm_ffi::{check_regions, cmul_u32, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt};
 use crate::{map_kernel_error, FFI_ERR_INVALID_PARAMETER};
 
 /// 4구간(어깨·가슴·허리·골반) 가우시안 체형 비율 의상 정점 컨폼 FFI.
@@ -49,9 +49,7 @@ pub unsafe extern "C" fn wasm_scene3d_conform_vrm_garment_to_body_f32(
             hip_width_scale: p[4],
             reference_height_m: p[5],
         };
-        conform_vrm_garment_to_body_f32(garment_pos, &profile, out_pos)
-            .map(count_to_i32)
-            .map_err(map_kernel_error)
+        conform_vrm_garment_to_body_f32(garment_pos, &profile, out_pos).ffi_count()
     })
 }
 
@@ -104,14 +102,9 @@ pub unsafe extern "C" fn wasm_scene3d_resolve_vrm_garment_skin_pushout_f32(
             pushout_iterations,
             collision_search_radius_m,
         };
-        let summary = resolve_vrm_garment_skin_pushout_f32(
-            garment_pos,
-            body_pos,
-            body_nrm,
-            &opts,
-            out_pos,
-        )
-        .map_err(map_kernel_error)?;
+        let summary =
+            resolve_vrm_garment_skin_pushout_f32(garment_pos, body_pos, body_nrm, &opts, out_pos)
+                .map_err(map_kernel_error)?;
         if summary_out.len() == 3 {
             summary_out[0] = f64::from(summary.initial_penetration_count);
             summary_out[1] = f64::from(summary.remaining_penetration_count);
@@ -158,15 +151,8 @@ pub unsafe extern "C" fn wasm_scene3d_build_vrm_undermesh_trim_mask_u8(
                 rw(out_hidden_flags_ptr, b_cnt),
             )
         };
-        build_vrm_undermesh_trim_mask_u8(
-            body_pos,
-            body_nrm,
-            garment_pos,
-            cover_radius_m,
-            out_flags,
-        )
-        .map(count_to_i32)
-        .map_err(map_kernel_error)
+        build_vrm_undermesh_trim_mask_u8(body_pos, body_nrm, garment_pos, cover_radius_m, out_flags)
+            .ffi_count()
     })
 }
 
@@ -189,19 +175,28 @@ mod tests {
         unsafe {
             assert_eq!(
                 wasm_scene3d_conform_vrm_garment_to_body_f32(
-                    garment.as_ptr(), 2, profile.as_ptr(), garment.as_mut_ptr(),
+                    garment.as_ptr(),
+                    2,
+                    profile.as_ptr(),
+                    garment.as_mut_ptr(),
                 ),
                 FFI_ERR_NULL_OR_ALIAS,
             );
             assert_eq!(
                 wasm_scene3d_conform_vrm_garment_to_body_f32(
-                    garment.as_ptr(), 2, core::ptr::null(), out.as_mut_ptr(),
+                    garment.as_ptr(),
+                    2,
+                    core::ptr::null(),
+                    out.as_mut_ptr(),
                 ),
                 FFI_ERR_NULL_OR_ALIAS,
             );
             assert_eq!(
                 wasm_scene3d_conform_vrm_garment_to_body_f32(
-                    garment.as_ptr(), 2, profile.as_ptr(), out.as_mut_ptr(),
+                    garment.as_ptr(),
+                    2,
+                    profile.as_ptr(),
+                    out.as_mut_ptr(),
                 ),
                 2,
             );
@@ -209,22 +204,46 @@ mod tests {
 
             assert_eq!(
                 wasm_scene3d_resolve_vrm_garment_skin_pushout_f32(
-                    garment.as_ptr(), 2, body_pos.as_ptr(), body_nrm.as_ptr(), 2,
-                    f64::NAN, 2, 0.12, out.as_mut_ptr(), summary.as_mut_ptr(),
+                    garment.as_ptr(),
+                    2,
+                    body_pos.as_ptr(),
+                    body_nrm.as_ptr(),
+                    2,
+                    f64::NAN,
+                    2,
+                    0.12,
+                    out.as_mut_ptr(),
+                    summary.as_mut_ptr(),
                 ),
                 FFI_ERR_INVALID_PARAMETER,
             );
             assert_eq!(
                 wasm_scene3d_resolve_vrm_garment_skin_pushout_f32(
-                    garment.as_ptr(), 2, body_pos.as_ptr(), body_nrm.as_ptr(), 2,
-                    3.5, 2, 0.12, garment.as_mut_ptr(), summary.as_mut_ptr(),
+                    garment.as_ptr(),
+                    2,
+                    body_pos.as_ptr(),
+                    body_nrm.as_ptr(),
+                    2,
+                    3.5,
+                    2,
+                    0.12,
+                    garment.as_mut_ptr(),
+                    summary.as_mut_ptr(),
                 ),
                 FFI_ERR_NULL_OR_ALIAS,
             );
             assert_eq!(
                 wasm_scene3d_resolve_vrm_garment_skin_pushout_f32(
-                    garment.as_ptr(), 2, body_pos.as_ptr(), body_nrm.as_ptr(), 2,
-                    3.5, 2, 0.12, out.as_mut_ptr(), summary.as_mut_ptr(),
+                    garment.as_ptr(),
+                    2,
+                    body_pos.as_ptr(),
+                    body_nrm.as_ptr(),
+                    2,
+                    3.5,
+                    2,
+                    0.12,
+                    out.as_mut_ptr(),
+                    summary.as_mut_ptr(),
                 ),
                 2,
             );
@@ -234,15 +253,25 @@ mod tests {
 
             assert_eq!(
                 wasm_scene3d_build_vrm_undermesh_trim_mask_u8(
-                    body_pos.as_ptr(), body_nrm.as_ptr(), 2, garment.as_ptr(), 2,
-                    f64::INFINITY, flags.as_mut_ptr(),
+                    body_pos.as_ptr(),
+                    body_nrm.as_ptr(),
+                    2,
+                    garment.as_ptr(),
+                    2,
+                    f64::INFINITY,
+                    flags.as_mut_ptr(),
                 ),
                 FFI_ERR_INVALID_PARAMETER,
             );
             assert_eq!(
                 wasm_scene3d_build_vrm_undermesh_trim_mask_u8(
-                    body_pos.as_ptr(), body_nrm.as_ptr(), 2, garment.as_ptr(), 2,
-                    0.08, flags.as_mut_ptr(),
+                    body_pos.as_ptr(),
+                    body_nrm.as_ptr(),
+                    2,
+                    garment.as_ptr(),
+                    2,
+                    0.08,
+                    flags.as_mut_ptr(),
                 ),
                 1,
             );

@@ -51,7 +51,7 @@ import {
   type R2BucketBinding,
 } from "./large-static-assets";
 import { createNeisCreatorResourceEdge } from "./neis-creator-resource-edge";
-import { createOgCrawlerShield } from "./og-crawler-cache";
+import { createOgCrawlerShield, type OgCrawlerSnapshot } from "./og-crawler-cache";
 import { isCrawlerRequest, withCrawlerVary } from "./og-crawler-response";
 import { isOgPagePath, mapDynamicPath } from "./og-share-routes";
 import {
@@ -462,7 +462,7 @@ export function createCloudflareStaticGateway(
   const circuitBreaker = createPublicReadCircuitBreaker({ now: runtime.now });
   const reportError = createEdgeErrorDiagnostics();
   const edgeCacheStore = resolveEdgeCacheStore(runtime.cache);
-  const ogInFlight = new Map<string, Promise<Response>>();
+  const ogInFlight = new Map<string, Promise<OgCrawlerSnapshot>>();
   const fetchWithCrawlerShield = createOgCrawlerShield({
     edgeCacheStore,
     ogInFlight,

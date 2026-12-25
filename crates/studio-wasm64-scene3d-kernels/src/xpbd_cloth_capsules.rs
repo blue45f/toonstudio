@@ -63,7 +63,14 @@ fn closest_point_on_segment(
     } else {
         0.0
     };
-    ([head[0] + sx * proj, head[1] + sy * proj, head[2] + sz * proj], proj)
+    (
+        [
+            head[0] + sx * proj,
+            head[1] + sy * proj,
+            head[2] + sz * proj,
+        ],
+        proj,
+    )
 }
 
 #[inline(never)]
@@ -82,6 +89,7 @@ pub(crate) fn all_finite_f64(values: &[f64]) -> bool {
 }
 
 /// 1) 순차 Gauss-Seidel XPBD 거리 제약 해결 (`cloth-xpbd-kernel.ts:solveDistanceConstraints` 동등).
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 pub fn xpbd_solve_distance_constraints_f32(
     positions: &mut [f32],
@@ -101,7 +109,10 @@ pub fn xpbd_solve_distance_constraints_f32(
     let c_cnt = rest_lengths.len();
     if inverse_masses.len() != p_cnt
         || kinematic_mask.len() != p_cnt
-        || pairs.len() != c_cnt.checked_mul(2).ok_or(Scene3dKernelError::InvalidDimensions)?
+        || pairs.len()
+            != c_cnt
+                .checked_mul(2)
+                .ok_or(Scene3dKernelError::InvalidDimensions)?
         || lambdas.len() != c_cnt
     {
         return Err(Scene3dKernelError::BufferLengthMismatch);
@@ -136,12 +147,9 @@ pub fn xpbd_solve_distance_constraints_f32(
     let (pos_v, _) = positions.as_chunks_mut::<3>();
     let (pair_chunks, _) = pairs.as_chunks::<2>();
     for _ in 0..iterations {
-        for (c, ((pair, &rest_f), lam_slot)) in pair_chunks
-            .iter()
-            .zip(rest_lengths.iter())
-            .zip(lambdas.iter_mut())
-            .enumerate()
-        {
+        for c in 0..c_cnt {
+            let pair = pair_chunks[c];
+            let rest_f = rest_lengths[c];
             let (a, b) = (pair[0], pair[1]);
             let (ai, bi) = (a as usize, b as usize);
             let (Some(&pa_f), Some(&pb_f)) = (pos_v.get(ai), pos_v.get(bi)) else {
@@ -175,10 +183,10 @@ pub fn xpbd_solve_distance_constraints_f32(
                 None => uniform_compliance,
             };
             let alpha_tilde = compliance * XPBD_INV_DT_SQ_F64;
-            let prev_lambda = f64::from(*lam_slot);
+            let prev_lambda = f64::from(lambdas[c]);
             let delta_lambda = (-(distance - f64::from(rest_f)) - alpha_tilde * prev_lambda)
                 / (weight_sum + alpha_tilde);
-            *lam_slot = (prev_lambda + delta_lambda) as f32;
+            lambdas[c] = (prev_lambda + delta_lambda) as f32;
             if weight_a > 0.0 {
                 if let Some(pa) = pos_v.get_mut(ai) {
                     pa[0] = (f64::from(pa[0]) - weight_a * normal[0] * delta_lambda) as f32;
@@ -233,7 +241,12 @@ pub(crate) fn precompute_capsule_segments(
         seg[k] = s;
         len_sq[k] = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
     }
-    PrecomputedCapsuleSegments { head, seg, len_sq, radius: cap[12] }
+    PrecomputedCapsuleSegments {
+        head,
+        seg,
+        len_sq,
+        radius: cap[12],
+    }
 }
 
 #[inline]
@@ -252,7 +265,11 @@ pub(crate) fn capsule_best_distance(
         } else {
             0.0
         };
-        let d = [p[0] - (h[0] + s[0] * proj), p[1] - (h[1] + s[1] * proj), p[2] - (h[2] + s[2] * proj)];
+        let d = [
+            p[0] - (h[0] + s[0] * proj),
+            p[1] - (h[1] + s[1] * proj),
+            p[2] - (h[2] + s[2] * proj),
+        ];
         let dist = hypot3_f64(d[0], d[1], d[2]);
         if dist < best_dist {
             best_dist = dist;
@@ -266,13 +283,17 @@ pub(crate) fn capsule_best_distance(
 #[inline]
 fn capsule_velocity_at_proj(cap: &[f64; XPBD_SAMPLED_CAPSULE_F64_STRIDE], proj: f64) -> [f64; 3] {
     [
-        ((cap[6] + (cap[9] - cap[6]) * proj) - (cap[0] + (cap[3] - cap[0]) * proj)) / XPBD_FIXED_DT_F64,
-        ((cap[7] + (cap[10] - cap[7]) * proj) - (cap[1] + (cap[4] - cap[1]) * proj)) / XPBD_FIXED_DT_F64,
-        ((cap[8] + (cap[11] - cap[8]) * proj) - (cap[2] + (cap[5] - cap[2]) * proj)) / XPBD_FIXED_DT_F64,
+        ((cap[6] + (cap[9] - cap[6]) * proj) - (cap[0] + (cap[3] - cap[0]) * proj))
+            / XPBD_FIXED_DT_F64,
+        ((cap[7] + (cap[10] - cap[7]) * proj) - (cap[1] + (cap[4] - cap[1]) * proj))
+            / XPBD_FIXED_DT_F64,
+        ((cap[8] + (cap[11] - cap[8]) * proj) - (cap[2] + (cap[5] - cap[2]) * proj))
+            / XPBD_FIXED_DT_F64,
     ]
 }
 
 /// 2) 3점 샘플링(`0, 0.5, 1`) 스웹 캡슐 충돌 해결 (`cloth-xpbd-kernel.ts:solveCapsules` 동등).
+#[inline(never)]
 #[allow(clippy::too_many_arguments)]
 pub fn xpbd_solve_sampled_capsules_f32(
     positions: &mut [f32],
@@ -286,13 +307,17 @@ pub fn xpbd_solve_sampled_capsules_f32(
     selected_contact_f32: &mut [f32],
 ) -> Result<usize, Scene3dKernelError> {
     if !positions.len().is_multiple_of(3)
-        || !capsules_f64.len().is_multiple_of(XPBD_SAMPLED_CAPSULE_F64_STRIDE)
+        || !capsules_f64
+            .len()
+            .is_multiple_of(XPBD_SAMPLED_CAPSULE_F64_STRIDE)
     {
         return Err(Scene3dKernelError::BufferLengthMismatch);
     }
     let p_cnt = positions.len() / 3;
     let c_cnt = capsules_f64.len() / XPBD_SAMPLED_CAPSULE_F64_STRIDE;
-    let lam_len = p_cnt.checked_mul(c_cnt).ok_or(Scene3dKernelError::InvalidDimensions)?;
+    let lam_len = p_cnt
+        .checked_mul(c_cnt)
+        .ok_or(Scene3dKernelError::InvalidDimensions)?;
     let sel_f32_len = p_cnt
         .checked_mul(XPBD_SELECTED_CONTACT_F32_STRIDE)
         .ok_or(Scene3dKernelError::InvalidDimensions)?;
@@ -321,8 +346,8 @@ pub fn xpbd_solve_sampled_capsules_f32(
         }
     }
     let (sel_chunks, _) = selected_contact_f32.as_chunks_mut::<XPBD_SELECTED_CONTACT_F32_STRIDE>();
-    for (&sel_idx, sel_f32) in selected_capsule_idx.iter().zip(sel_chunks.iter()) {
-        if sel_idx >= 0 && !sel_f32[0].is_finite() {
+    for p in 0..p_cnt {
+        if selected_capsule_idx[p] >= 0 && !sel_chunks[p][0].is_finite() {
             return Err(Scene3dKernelError::InvalidParameter);
         }
     }
@@ -331,34 +356,33 @@ pub fn xpbd_solve_sampled_capsules_f32(
     }
 
     let mut pre_caps = Vec::new();
-    pre_caps.try_reserve_exact(c_cnt).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    pre_caps
+        .try_reserve_exact(c_cnt)
+        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
     for cap in cap_chunks {
         pre_caps.push(precompute_capsule_segments(cap));
     }
 
     let (pos_v, _) = positions.as_chunks_mut::<3>();
-    for (p, (((((pos, &inv_m), &rad_f), &kin), (lam_row, mask_row)), (sel_idx, sel_out))) in pos_v
-        .iter_mut()
-        .zip(inverse_masses.iter())
-        .zip(particle_radii.iter())
-        .zip(kinematic_mask.iter())
-        .zip(lambdas.chunks_exact_mut(c_cnt).zip(contact_mask.chunks_exact_mut(c_cnt)))
-        .zip(selected_capsule_idx.iter_mut().zip(sel_chunks.iter_mut()))
-        .enumerate()
-    {
-        let weight = if kin == 0 { f64::from(inv_m) } else { 0.0 };
+    for p in 0..p_cnt {
+        let weight = if kinematic_mask[p] == 0 {
+            f64::from(inverse_masses[p])
+        } else {
+            0.0
+        };
         if weight == 0.0 {
             continue;
         }
-        let p_rad = f64::from(rad_f);
-        for (ci, (((cap, pre), lam_slot), mask_slot)) in cap_chunks
-            .iter()
-            .zip(pre_caps.iter())
-            .zip(lam_row.iter_mut())
-            .zip(mask_row.iter_mut())
-            .enumerate()
-        {
-            let pt = [f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])];
+        let p_rad = f64::from(particle_radii[p]);
+        let row_base = p * c_cnt;
+        for ci in 0..c_cnt {
+            let cap = &cap_chunks[ci];
+            let pre = &pre_caps[ci];
+            let pt = [
+                f64::from(pos_v[p][0]),
+                f64::from(pos_v[p][1]),
+                f64::from(pos_v[p][2]),
+            ];
             let (best_dist, best_d, best_proj) = capsule_best_distance(pt, pre);
             let min_dist = pre.radius + p_rad;
             let penetration = if best_dist > XPBD_MIN_DISTANCE_F64 {
@@ -366,12 +390,16 @@ pub fn xpbd_solve_sampled_capsules_f32(
             } else {
                 min_dist
             };
-            let prev_lambda = f64::from(*lam_slot);
+            let prev_lambda = f64::from(lambdas[row_base + ci]);
             if penetration <= 0.0 && prev_lambda == 0.0 {
                 continue;
             }
             let normal = if best_dist > XPBD_MIN_DISTANCE_F64 {
-                [best_d[0] / best_dist, best_d[1] / best_dist, best_d[2] / best_dist]
+                [
+                    best_d[0] / best_dist,
+                    best_d[1] / best_dist,
+                    best_d[2] / best_dist,
+                ]
             } else {
                 stable_pair_normal(p as u32, (ci as u32).wrapping_add(1_000_000))
             };
@@ -380,22 +408,22 @@ pub fn xpbd_solve_sampled_capsules_f32(
             let raw_next = prev_lambda + unclamped;
             let next_lambda = if raw_next > 0.0 { raw_next } else { 0.0 };
             let delta_lambda = next_lambda - prev_lambda;
-            *lam_slot = next_lambda as f32;
-            pos[0] = (pt[0] + weight * normal[0] * delta_lambda) as f32;
-            pos[1] = (pt[1] + weight * normal[1] * delta_lambda) as f32;
-            pos[2] = (pt[2] + weight * normal[2] * delta_lambda) as f32;
+            lambdas[row_base + ci] = next_lambda as f32;
+            pos_v[p][0] = (pt[0] + weight * normal[0] * delta_lambda) as f32;
+            pos_v[p][1] = (pt[1] + weight * normal[1] * delta_lambda) as f32;
+            pos_v[p][2] = (pt[2] + weight * normal[2] * delta_lambda) as f32;
             if penetration > 0.0 {
-                *mask_slot = 1;
-                let prev_idx = *sel_idx;
-                let prev_pen = f64::from(sel_out[0]);
+                contact_mask[row_base + ci] = 1;
+                let prev_idx = selected_capsule_idx[p];
+                let prev_pen = f64::from(sel_chunks[p][0]);
                 let ci_i32 = ci as i32;
                 if prev_idx < 0
                     || penetration > prev_pen
                     || (penetration == prev_pen && ci_i32 < prev_idx)
                 {
                     let vel = capsule_velocity_at_proj(cap, best_proj);
-                    *sel_idx = ci_i32;
-                    *sel_out = [
+                    selected_capsule_idx[p] = ci_i32;
+                    sel_chunks[p] = [
                         penetration as f32,
                         normal[0] as f32,
                         normal[1] as f32,
@@ -426,7 +454,9 @@ pub fn xpbd_project_body_capsule_contacts_f32(
     out_per_capsule_pen_f32: &mut [f32],
 ) -> Result<XpbdBodyCapsuleProjectionSummary, Scene3dKernelError> {
     if !positions.len().is_multiple_of(3)
-        || !capsules_f64.len().is_multiple_of(XPBD_BODY_CAPSULE_F64_STRIDE)
+        || !capsules_f64
+            .len()
+            .is_multiple_of(XPBD_BODY_CAPSULE_F64_STRIDE)
     {
         return Err(Scene3dKernelError::BufferLengthMismatch);
     }
@@ -454,25 +484,37 @@ pub fn xpbd_project_body_capsule_contacts_f32(
 
     out_per_capsule_pen_f32.fill(0.0);
     if p_cnt == 0 {
-        return Ok(XpbdBodyCapsuleProjectionSummary { max_displacement_m: 0.0, max_penetration_m: 0.0 });
+        return Ok(XpbdBodyCapsuleProjectionSummary {
+            max_displacement_m: 0.0,
+            max_penetration_m: 0.0,
+        });
     }
 
     let mut original = Vec::new();
-    original.try_reserve_exact(positions.len()).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    original
+        .try_reserve_exact(positions.len())
+        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
     original.extend_from_slice(positions);
 
     let (pos_v, _) = positions.as_chunks_mut::<3>();
     for _ in 0..passes {
-        for ((pos, &pinned), &rad_f) in pos_v.iter_mut().zip(pinned_mask.iter()).zip(particle_radii.iter()) {
-            if pinned != 0 {
+        for p in 0..p_cnt {
+            if pinned_mask[p] != 0 {
                 continue;
             }
-            let p_rad = f64::from(rad_f);
+            let p_rad = f64::from(particle_radii[p]);
             for cap in cap_chunks {
-                let pt = [f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])];
+                let pt = [
+                    f64::from(pos_v[p][0]),
+                    f64::from(pos_v[p][1]),
+                    f64::from(pos_v[p][2]),
+                ];
                 let target = cap[6] + p_rad;
                 let (closest, _) = closest_point_on_segment(
-                    pt, [cap[0], cap[1], cap[2]], [cap[3], cap[4], cap[5]], GARMENT_MIN_VECTOR_LEN_SQ_F64,
+                    pt,
+                    [cap[0], cap[1], cap[2]],
+                    [cap[3], cap[4], cap[5]],
+                    GARMENT_MIN_VECTOR_LEN_SQ_F64,
                 );
                 let (dx, dy, dz) = (pt[0] - closest[0], pt[1] - closest[1], pt[2] - closest[2]);
                 let dist = hypot3_f64(dx, dy, dz);
@@ -484,59 +526,72 @@ pub fn xpbd_project_body_capsule_contacts_f32(
                 } else {
                     fallback_dir
                 };
-                pos[0] = (closest[0] + dir[0] * target) as f32;
-                pos[1] = (closest[1] + dir[1] * target) as f32;
-                pos[2] = (closest[2] + dir[2] * target) as f32;
+                pos_v[p][0] = (closest[0] + dir[0] * target) as f32;
+                pos_v[p][1] = (closest[1] + dir[1] * target) as f32;
+                pos_v[p][2] = (closest[2] + dir[2] * target) as f32;
             }
         }
     }
 
     let mut per_capsule_max = Vec::new();
-    per_capsule_max.try_reserve_exact(c_cnt).map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    per_capsule_max
+        .try_reserve_exact(c_cnt)
+        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
     per_capsule_max.resize(c_cnt, 0.0_f64);
     let (mut max_displacement_m, mut max_penetration_m) = (0.0_f64, 0.0_f64);
     let (orig_v, _) = original.as_chunks::<3>();
 
-    for (((pos, orig), &pinned), &rad_f) in pos_v
-        .iter()
-        .zip(orig_v.iter())
-        .zip(pinned_mask.iter())
-        .zip(particle_radii.iter())
-    {
-        if pinned != 0 {
+    for p in 0..p_cnt {
+        if pinned_mask[p] != 0 {
             continue;
         }
-        let pt = [f64::from(pos[0]), f64::from(pos[1]), f64::from(pos[2])];
+        let pt = [
+            f64::from(pos_v[p][0]),
+            f64::from(pos_v[p][1]),
+            f64::from(pos_v[p][2]),
+        ];
         let disp = hypot3_f64(
-            pt[0] - f64::from(orig[0]),
-            pt[1] - f64::from(orig[1]),
-            pt[2] - f64::from(orig[2]),
+            pt[0] - f64::from(orig_v[p][0]),
+            pt[1] - f64::from(orig_v[p][1]),
+            pt[2] - f64::from(orig_v[p][2]),
         );
         if disp > max_displacement_m {
             max_displacement_m = disp;
         }
-        let p_rad = f64::from(rad_f);
-        for (cap, slot) in cap_chunks.iter().zip(per_capsule_max.iter_mut()) {
+        let p_rad = f64::from(particle_radii[p]);
+        for ci in 0..c_cnt {
+            let cap = &cap_chunks[ci];
             let (closest, _) = closest_point_on_segment(
-                pt, [cap[0], cap[1], cap[2]], [cap[3], cap[4], cap[5]], GARMENT_MIN_VECTOR_LEN_SQ_F64,
+                pt,
+                [cap[0], cap[1], cap[2]],
+                [cap[3], cap[4], cap[5]],
+                GARMENT_MIN_VECTOR_LEN_SQ_F64,
             );
             let dist = hypot3_f64(pt[0] - closest[0], pt[1] - closest[1], pt[2] - closest[2]);
             let pen = cap[6] + p_rad - dist;
             if pen > max_penetration_m {
                 max_penetration_m = pen;
             }
-            if pen > *slot {
-                *slot = pen;
+            if pen > per_capsule_max[ci] {
+                per_capsule_max[ci] = pen;
             }
         }
     }
 
-    for (dst, &val) in out_per_capsule_pen_f32.iter_mut().zip(per_capsule_max.iter()) {
-        *dst = (if val > 0.0 { val } else { 0.0 }) as f32;
+    for ci in 0..c_cnt {
+        out_per_capsule_pen_f32[ci] = (if per_capsule_max[ci] > 0.0 {
+            per_capsule_max[ci]
+        } else {
+            0.0
+        }) as f32;
     }
     Ok(XpbdBodyCapsuleProjectionSummary {
         max_displacement_m,
-        max_penetration_m: if max_penetration_m > 0.0 { max_penetration_m } else { 0.0 },
+        max_penetration_m: if max_penetration_m > 0.0 {
+            max_penetration_m
+        } else {
+            0.0
+        },
     })
 }
 
@@ -547,7 +602,10 @@ mod tests {
     #[test]
     fn inv_dt_sq_and_stable_normal_match_reference() {
         let dt = 1.0_f64 / 120.0_f64;
-        assert_eq!(XPBD_INV_DT_SQ_F64.to_bits(), (1.0_f64 / (dt * dt)).to_bits());
+        assert_eq!(
+            XPBD_INV_DT_SQ_F64.to_bits(),
+            (1.0_f64 / (dt * dt)).to_bits()
+        );
         assert_eq!(XPBD_FIXED_DT_F64.to_bits(), 0x3f81_1111_1111_1111);
         let n = stable_pair_normal(0, 1);
         assert_eq!(n, stable_pair_normal(0, 1));
@@ -558,43 +616,146 @@ mod tests {
     fn distance_constraints_converge_and_reject_oob_and_nan() {
         let (inv_m, kin, pairs, rest) = ([0.0_f32, 1.0], [0u8, 0], [0u32, 1], [1.0_f32]);
         let (mut pos, mut lam) = ([0.0_f32, 0.0, 0.0, 2.0, 0.0, 0.0], [0.0_f32]);
-        assert_eq!(xpbd_solve_distance_constraints_f32(&mut pos, &inv_m, &kin, &pairs, &rest, None, 0.0, &mut lam, 4).unwrap(), 1);
+        assert_eq!(
+            xpbd_solve_distance_constraints_f32(
+                &mut pos, &inv_m, &kin, &pairs, &rest, None, 0.0, &mut lam, 4
+            )
+            .unwrap(),
+            1
+        );
         assert!((pos[3] - 1.0).abs() < 1e-6 && pos[0] == 0.0 && lam[0] < 0.0);
 
-        let (mut pos2, mut lam2, comps) = ([0.0_f32, 0.0, 0.0, 2.0, 0.0, 0.0], [0.0_f32], [0.001_f32]);
-        assert_eq!(xpbd_solve_distance_constraints_f32(&mut pos2, &inv_m, &kin, &pairs, &rest, Some(&comps), 0.0, &mut lam2, 1).unwrap(), 1);
+        let (mut pos2, mut lam2, comps) =
+            ([0.0_f32, 0.0, 0.0, 2.0, 0.0, 0.0], [0.0_f32], [0.001_f32]);
+        assert_eq!(
+            xpbd_solve_distance_constraints_f32(
+                &mut pos2,
+                &inv_m,
+                &kin,
+                &pairs,
+                &rest,
+                Some(&comps),
+                0.0,
+                &mut lam2,
+                1
+            )
+            .unwrap(),
+            1
+        );
         assert!(pos2[3] > 1.0 && pos2[3] < 2.0);
 
         let snap = pos2;
-        assert_eq!(xpbd_solve_distance_constraints_f32(&mut pos2, &inv_m, &kin, &[0, 9], &rest, None, 0.0, &mut lam2, 1), Err(Scene3dKernelError::OutOfBounds));
+        assert_eq!(
+            xpbd_solve_distance_constraints_f32(
+                &mut pos2,
+                &inv_m,
+                &kin,
+                &[0, 9],
+                &rest,
+                None,
+                0.0,
+                &mut lam2,
+                1
+            ),
+            Err(Scene3dKernelError::OutOfBounds)
+        );
         assert_eq!(pos2, snap);
-        assert_eq!(xpbd_solve_distance_constraints_f32(&mut pos2, &inv_m, &kin, &pairs, &rest, None, f64::NAN, &mut lam2, 1), Err(Scene3dKernelError::InvalidParameter));
+        assert_eq!(
+            xpbd_solve_distance_constraints_f32(
+                &mut pos2,
+                &inv_m,
+                &kin,
+                &pairs,
+                &rest,
+                None,
+                f64::NAN,
+                &mut lam2,
+                1
+            ),
+            Err(Scene3dKernelError::InvalidParameter)
+        );
     }
 
     #[test]
     fn sampled_capsules_resolve_penetration_and_record_selected_contact() {
         let mut pos = [0.05_f32, 0.0, 0.0, 0.5, 0.0, 0.0];
         let (inv_m, radii, kin) = ([1.0_f32, 1.0], [0.05_f32, 0.05], [0u8, 0]);
-        let caps = [0.0_f64, -0.5, 0.0, 0.0, 0.5, 0.0, 0.02, -0.5, 0.0, 0.02, 0.5, 0.0, 0.2, 0.5, 0.0];
-        let (mut lam, mut mask, mut sel_idx, mut sel_f32) = ([0.0_f32; 2], [0u8; 2], [-1i32; 2], [0.0_f32; 16]);
-        assert_eq!(xpbd_solve_sampled_capsules_f32(&mut pos, &inv_m, &radii, &kin, &caps, &mut lam, &mut mask, &mut sel_idx, &mut sel_f32).unwrap(), 2);
+        let caps = [
+            0.0_f64, -0.5, 0.0, 0.0, 0.5, 0.0, 0.02, -0.5, 0.0, 0.02, 0.5, 0.0, 0.2, 0.5, 0.0,
+        ];
+        let (mut lam, mut mask, mut sel_idx, mut sel_f32) =
+            ([0.0_f32; 2], [0u8; 2], [-1i32; 2], [0.0_f32; 16]);
+        assert_eq!(
+            xpbd_solve_sampled_capsules_f32(
+                &mut pos,
+                &inv_m,
+                &radii,
+                &kin,
+                &caps,
+                &mut lam,
+                &mut mask,
+                &mut sel_idx,
+                &mut sel_f32
+            )
+            .unwrap(),
+            2
+        );
         assert!(pos[0] >= 0.249 && mask == [1, 0] && sel_idx == [0, -1]);
         assert!((sel_f32[4] - 0.5).abs() < 1e-6 && (sel_f32[5] - 2.4).abs() < 1e-4);
 
         let mut bad_caps = caps;
         bad_caps[12] = f64::NAN;
-        assert_eq!(xpbd_solve_sampled_capsules_f32(&mut pos, &inv_m, &radii, &kin, &bad_caps, &mut lam, &mut mask, &mut sel_idx, &mut sel_f32), Err(Scene3dKernelError::InvalidParameter));
+        assert_eq!(
+            xpbd_solve_sampled_capsules_f32(
+                &mut pos,
+                &inv_m,
+                &radii,
+                &kin,
+                &bad_caps,
+                &mut lam,
+                &mut mask,
+                &mut sel_idx,
+                &mut sel_f32
+            ),
+            Err(Scene3dKernelError::InvalidParameter)
+        );
     }
 
     #[test]
     fn body_capsule_projection_eliminates_penetration_and_respects_pins() {
         let mut pos = [0.0_f32, 0.0, 0.0, 0.02, 0.0, 0.0];
-        let (pinned, radii, caps) = ([1u8, 0], [0.01_f32, 0.01], [0.0_f64, -0.5, 0.0, 0.0, 0.5, 0.0, 0.1]);
+        let (pinned, radii, caps) = (
+            [1u8, 0],
+            [0.01_f32, 0.01],
+            [0.0_f64, -0.5, 0.0, 0.0, 0.5, 0.0, 0.1],
+        );
         let mut per_cap = [0.0_f32; 1];
-        let summary = xpbd_project_body_capsule_contacts_f32(&mut pos, &pinned, &radii, &caps, [1.0, 0.0, 0.0], 8, &mut per_cap).unwrap();
+        let summary = xpbd_project_body_capsule_contacts_f32(
+            &mut pos,
+            &pinned,
+            &radii,
+            &caps,
+            [1.0, 0.0, 0.0],
+            8,
+            &mut per_cap,
+        )
+        .unwrap();
         assert_eq!(&pos[0..3], &[0.0, 0.0, 0.0]);
-        assert!((pos[3] - 0.11).abs() < 1e-6 && summary.max_penetration_m <= 1e-6 && per_cap[0] <= 1e-6);
+        assert!(
+            (pos[3] - 0.11).abs() < 1e-6 && summary.max_penetration_m <= 1e-6 && per_cap[0] <= 1e-6
+        );
         assert!((summary.max_displacement_m - 0.09).abs() < 1e-5);
-        assert_eq!(xpbd_project_body_capsule_contacts_f32(&mut pos, &pinned, &radii, &caps, [f64::NAN, 0.0, 0.0], 8, &mut per_cap), Err(Scene3dKernelError::InvalidParameter));
+        assert_eq!(
+            xpbd_project_body_capsule_contacts_f32(
+                &mut pos,
+                &pinned,
+                &radii,
+                &caps,
+                [f64::NAN, 0.0, 0.0],
+                8,
+                &mut per_cap
+            ),
+            Err(Scene3dKernelError::InvalidParameter)
+        );
     }
 }

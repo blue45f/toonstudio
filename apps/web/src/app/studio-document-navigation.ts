@@ -1,4 +1,4 @@
-import { isStudioRoutePathname } from "@/domains/creator/project/workspace-route";
+import { isStudioRoutePathname } from "./routes/studio-route-predicates";
 
 export interface StudioDocumentNavigationIntent {
   readonly currentHref: string;

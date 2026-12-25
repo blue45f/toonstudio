@@ -141,7 +141,7 @@ describe("검색 색인용 문서와 상태 코드", () => {
     expect(browser.headers.get("Vary")).toBe("Accept-Encoding, User-Agent");
   });
 
-  it("HEAD 요청은 Cache.put을 호출하지 않고 색인 제외 헤더를 보존한다", async () => {
+  it("HEAD 요청은 캐시 미스 시 Cache.put을 호출하지 않고 색인 제외 헤더를 보존한다", async () => {
     const cache = { match: vi.fn(async () => undefined), put: vi.fn(async () => undefined) };
     const upstream = vi.fn<typeof fetch>(async () => new Response(null, {
       headers: { "X-Robots-Tag": "noindex,nofollow,noarchive" },
@@ -153,7 +153,7 @@ describe("검색 색인용 문서와 상태 코드", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toBe("");
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex,nofollow,noarchive");
-    expect(cache.match).not.toHaveBeenCalled();
+    expect(cache.match).toHaveBeenCalledOnce();
     expect(cache.put).not.toHaveBeenCalled();
   });
 
@@ -192,7 +192,8 @@ describe("검색 색인용 문서와 상태 코드", () => {
       expect(canonicals(html)).toEqual([`${ORIGIN}${expected}`]);
       expect(html).toContain(`<meta property="og:url" content="${ORIGIN}${expected}" />`);
       expect(html.indexOf('rel="canonical"')).toBeLessThan(html.indexOf("</head>"));
-      expect(response.headers.get("etag")).toBeNull();
+      expect(response.headers.get("etag")).toMatch(/^W\/"root-shell-[0-9a-f]{8}"$/u);
+      expect(response.headers.get("etag")).not.toBe('"root-shell"');
     });
 
     it.each(["/studio/character", "/create?topic=career", "/search?q=test", "/settings"])(
@@ -204,11 +205,22 @@ describe("검색 색인용 문서와 상태 코드", () => {
       },
     );
 
-    it("HEAD는 본문 없이 같은 머리글을 돌려준다", async () => {
-      const response = await openDocument("/recommend", { method: "HEAD" });
-      expect(response.status).toBe(200);
-      expect(await response.text()).toBe("");
-      expect(response.headers.get("etag")).toBeNull();
+    it("HEAD는 본문 없이 같은 약한 ETag와 머리글을 돌려주고 If-None-Match 적중 시 304를 반환한다", async () => {
+      const getRes = await openDocument("/recommend");
+      const weakEtag = getRes.headers.get("etag");
+      expect(weakEtag).toMatch(/^W\/"root-shell-[0-9a-f]{8}"$/u);
+
+      const headRes = await openDocument("/recommend", { method: "HEAD" });
+      expect(headRes.status).toBe(200);
+      expect(await headRes.text()).toBe("");
+      expect(headRes.headers.get("etag")).toBe(weakEtag);
+
+      const notModified = await openDocument("/recommend", {
+        headers: { "User-Agent": "Googlebot/2.1", accept: "text/html", "if-none-match": weakEtag! },
+      });
+      expect(notModified.status).toBe(304);
+      expect(notModified.body).toBeNull();
+      expect(notModified.headers.get("etag")).toBe(weakEtag);
     });
 
     it("경로에 섞인 따옴표와 태그 문자를 속성 밖으로 내보내지 않는다", () => {

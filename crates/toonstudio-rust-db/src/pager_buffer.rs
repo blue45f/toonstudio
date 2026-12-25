@@ -3,11 +3,26 @@
 
 use crate::checksum_crypto::crc32_ieee;
 use crate::storage_traits::{Lsn, PageDevice, PageId, ToonDbError, PAGE_SIZE};
-use std::collections::{HashMap, HashSet};
-use std::fs::{File, OpenOptions};
-use std::io::{Read, Seek, SeekFrom, Write};
-use std::path::Path;
-use std::sync::Mutex;
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+#[inline]
+fn read_u32_le(buf: &[u8], off: usize) -> u32 {
+    u32::from_le_bytes([buf[off], buf[off + 1], buf[off + 2], buf[off + 3]])
+}
+
+#[inline]
+fn read_u64_le(buf: &[u8], off: usize) -> u64 {
+    u64::from_le_bytes([
+        buf[off],
+        buf[off + 1],
+        buf[off + 2],
+        buf[off + 3],
+        buf[off + 4],
+        buf[off + 5],
+        buf[off + 6],
+        buf[off + 7],
+    ])
+}
 
 pub const DB_HEADER_MAGIC: &[u8; 8] = b"TSDB_HDR";
 pub const FREELIST_TRUNK_MAGIC: u32 = 0x4652_4C54;
@@ -71,7 +86,7 @@ impl DbFileHeader {
                 context: "유효하지 않은 데이터베이스 헤더 매직".into(),
             });
         }
-        let expected_crc = u32::from_le_bytes([buf[48], buf[49], buf[50], buf[51]]);
+        let expected_crc = read_u32_le(buf, 48);
         let actual_crc = crc32_ieee(&buf[0..48]);
         if expected_crc != actual_crc {
             return Err(ToonDbError::ChecksumMismatch {
@@ -79,7 +94,7 @@ impl DbFileHeader {
                 actual: actual_crc,
             });
         }
-        let page_size = u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]);
+        let page_size = read_u32_le(buf, 8);
         if page_size as usize != PAGE_SIZE {
             return Err(ToonDbError::Corrupted {
                 context: format!("지원하지 않는 페이지 크기: {page_size}"),
@@ -87,7 +102,7 @@ impl DbFileHeader {
         }
         let has_ext = buf[52..88].iter().any(|&b| b != 0);
         let (timeline_id, checkpoint_seq, checkpoint_lsn) = if has_ext {
-            let ext_expected = u32::from_le_bytes([buf[84], buf[85], buf[86], buf[87]]);
+            let ext_expected = read_u32_le(buf, 84);
             let ext_actual = crc32_ieee(&buf[52..84]);
             if ext_expected != ext_actual {
                 return Err(ToonDbError::ChecksumMismatch {
@@ -97,218 +112,22 @@ impl DbFileHeader {
             }
             let mut tid = [0u8; 16];
             tid.copy_from_slice(&buf[52..68]);
-            (
-                tid,
-                u64::from_le_bytes([
-                    buf[68], buf[69], buf[70], buf[71], buf[72], buf[73], buf[74], buf[75],
-                ]),
-                u64::from_le_bytes([
-                    buf[76], buf[77], buf[78], buf[79], buf[80], buf[81], buf[82], buf[83],
-                ]),
-            )
+            (tid, read_u64_le(buf, 68), read_u64_le(buf, 76))
         } else {
             ([0u8; 16], 0, 0)
         };
         Ok(Self {
             page_size,
-            page_count: u32::from_le_bytes([buf[12], buf[13], buf[14], buf[15]]),
-            free_list_head: u32::from_le_bytes([buf[16], buf[17], buf[18], buf[19]]),
-            catalog_root_page: u32::from_le_bytes([buf[20], buf[21], buf[22], buf[23]]),
-            next_txn_id: u64::from_le_bytes([
-                buf[24], buf[25], buf[26], buf[27], buf[28], buf[29], buf[30], buf[31],
-            ]),
-            last_commit_ts: u64::from_le_bytes([
-                buf[32], buf[33], buf[34], buf[35], buf[36], buf[37], buf[38], buf[39],
-            ]),
-            last_clock_ms: u64::from_le_bytes([
-                buf[40], buf[41], buf[42], buf[43], buf[44], buf[45], buf[46], buf[47],
-            ]),
+            page_count: read_u32_le(buf, 12),
+            free_list_head: read_u32_le(buf, 16),
+            catalog_root_page: read_u32_le(buf, 20),
+            next_txn_id: read_u64_le(buf, 24),
+            last_commit_ts: read_u64_le(buf, 32),
+            last_clock_ms: read_u64_le(buf, 40),
             timeline_id,
             checkpoint_seq,
             checkpoint_lsn,
         })
-    }
-}
-/// 인메모리 4KiB 블록 디바이스.
-#[derive(Debug, Clone)]
-pub struct InMemoryPageDevice {
-    pages: Vec<[u8; PAGE_SIZE]>,
-    sync_count: u64,
-}
-
-impl InMemoryPageDevice {
-    pub fn new() -> Self {
-        let header = DbFileHeader::default().encode_page();
-        Self {
-            pages: vec![header],
-            sync_count: 0,
-        }
-    }
-
-    pub fn sync_count(&self) -> u64 {
-        self.sync_count
-    }
-
-    pub fn raw_pages(&self) -> &[[u8; PAGE_SIZE]] {
-        &self.pages
-    }
-}
-
-impl Default for InMemoryPageDevice {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-impl PageDevice for InMemoryPageDevice {
-    fn page_count(&self) -> Result<u32, ToonDbError> {
-        Ok(self.pages.len() as u32)
-    }
-
-    fn read_page(&self, page_id: PageId, buf: &mut [u8; PAGE_SIZE]) -> Result<(), ToonDbError> {
-        let idx = page_id as usize;
-        let page = self.pages.get(idx).ok_or(ToonDbError::PageOutOfBounds {
-            page_id,
-            page_count: self.pages.len() as u32,
-        })?;
-        buf.copy_from_slice(page);
-        Ok(())
-    }
-
-    fn write_page(&mut self, page_id: PageId, buf: &[u8; PAGE_SIZE]) -> Result<(), ToonDbError> {
-        let idx = page_id as usize;
-        if idx >= self.pages.len() {
-            return Err(ToonDbError::PageOutOfBounds {
-                page_id,
-                page_count: self.pages.len() as u32,
-            });
-        }
-        self.pages[idx].copy_from_slice(buf);
-        Ok(())
-    }
-
-    fn allocate_page(&mut self) -> Result<PageId, ToonDbError> {
-        let id = self.pages.len() as PageId;
-        self.pages.push([0u8; PAGE_SIZE]);
-        Ok(id)
-    }
-
-    fn truncate_pages(&mut self, new_page_count: u32) -> Result<(), ToonDbError> {
-        self.pages
-            .resize(new_page_count.max(1) as usize, [0u8; PAGE_SIZE]);
-        Ok(())
-    }
-
-    fn sync(&mut self) -> Result<(), ToonDbError> {
-        self.sync_count += 1;
-        Ok(())
-    }
-}
-/// 파일 기반 4KiB 블록 디바이스 (`std::fs::File` + `sync_data`).
-pub struct FilePageDevice {
-    file: Mutex<File>,
-    page_count: u32,
-}
-
-impl FilePageDevice {
-    pub fn open(path: impl AsRef<Path>) -> Result<Self, ToonDbError> {
-        let mut file = OpenOptions::new()
-            .read(true)
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(path)?;
-        let len = file.metadata()?.len();
-        if len == 0 {
-            let header = DbFileHeader::default().encode_page();
-            file.write_all(&header)?;
-            file.sync_data()?;
-            return Ok(Self {
-                file: Mutex::new(file),
-                page_count: 1,
-            });
-        }
-        if len % (PAGE_SIZE as u64) != 0 {
-            return Err(ToonDbError::Corrupted {
-                context: format!("파일 크기({len})가 4096바이트의 배수가 아닙니다"),
-            });
-        }
-        let page_count = (len / (PAGE_SIZE as u64)) as u32;
-        Ok(Self {
-            file: Mutex::new(file),
-            page_count: page_count.max(1),
-        })
-    }
-}
-impl PageDevice for FilePageDevice {
-    fn page_count(&self) -> Result<u32, ToonDbError> {
-        Ok(self.page_count)
-    }
-
-    fn read_page(&self, page_id: PageId, buf: &mut [u8; PAGE_SIZE]) -> Result<(), ToonDbError> {
-        if page_id >= self.page_count {
-            return Err(ToonDbError::PageOutOfBounds {
-                page_id,
-                page_count: self.page_count,
-            });
-        }
-        let mut guard = self
-            .file
-            .lock()
-            .map_err(|_| ToonDbError::Io("파일 디바이스 잠금이 손상되었습니다".into()))?;
-        guard.seek(SeekFrom::Start(u64::from(page_id) * PAGE_SIZE as u64))?;
-        guard.read_exact(buf)?;
-        Ok(())
-    }
-
-    fn write_page(&mut self, page_id: PageId, buf: &[u8; PAGE_SIZE]) -> Result<(), ToonDbError> {
-        if page_id >= self.page_count {
-            return Err(ToonDbError::PageOutOfBounds {
-                page_id,
-                page_count: self.page_count,
-            });
-        }
-        let mut guard = self
-            .file
-            .lock()
-            .map_err(|_| ToonDbError::Io("파일 디바이스 잠금이 손상되었습니다".into()))?;
-        guard.seek(SeekFrom::Start(u64::from(page_id) * PAGE_SIZE as u64))?;
-        guard.write_all(buf)?;
-        Ok(())
-    }
-
-    fn allocate_page(&mut self) -> Result<PageId, ToonDbError> {
-        let id = self.page_count;
-        let zeros = [0u8; PAGE_SIZE];
-        {
-            let mut guard = self
-                .file
-                .lock()
-                .map_err(|_| ToonDbError::Io("파일 디바이스 잠금이 손상되었습니다".into()))?;
-            guard.seek(SeekFrom::Start(u64::from(id) * PAGE_SIZE as u64))?;
-            guard.write_all(&zeros)?;
-        }
-        self.page_count += 1;
-        Ok(id)
-    }
-
-    fn truncate_pages(&mut self, new_page_count: u32) -> Result<(), ToonDbError> {
-        let target = new_page_count.max(1);
-        let guard = self
-            .file
-            .lock()
-            .map_err(|_| ToonDbError::Io("파일 디바이스 잠금이 손상되었습니다".into()))?;
-        guard.set_len(u64::from(target) * PAGE_SIZE as u64)?;
-        self.page_count = target;
-        Ok(())
-    }
-
-    fn sync(&mut self) -> Result<(), ToonDbError> {
-        let guard = self
-            .file
-            .lock()
-            .map_err(|_| ToonDbError::Io("파일 디바이스 잠금이 손상되었습니다".into()))?;
-        guard.sync_data()?;
-        Ok(())
     }
 }
 /// 고정 크기 4KiB 페이지 프레임 풀 통계.
@@ -324,42 +143,36 @@ pub struct PagerStats {
     pub flushes: u64,
 }
 
-#[derive(Debug, Clone)]
-struct BufferFrame {
+#[derive(Debug, Clone, Copy, Default)]
+struct FrameMeta {
     page_id: Option<PageId>,
-    data: [u8; PAGE_SIZE],
     dirty: bool,
     pin_count: u32,
     referenced: bool,
 }
 
-impl BufferFrame {
-    fn empty() -> Self {
-        Self {
-            page_id: None,
-            data: [0u8; PAGE_SIZE],
-            dirty: false,
-            pin_count: 0,
-            referenced: false,
-        }
-    }
-}
+type SavedUndoPage = Option<(bool, Box<[u8; PAGE_SIZE]>)>;
+
 #[derive(Debug, Clone)]
 struct PagerUndoLog {
     prev_header: DbFileHeader,
     prev_freelist: Vec<PageId>,
     prev_device_page_count: u32,
-    saved_pages: HashMap<PageId, Option<(bool, [u8; PAGE_SIZE])>>,
+    saved_pages: HashMap<PageId, SavedUndoPage>,
 }
 
-/// 4KiB 고정 페이지 버퍼 풀 + Clock 교체 + 프리리스트 할당자.
+/// 4KiB 고정 페이지 버퍼 풀 + 지연 프레임 할당 + O(1) 프리 스택 + O(D) 더티 셋.
 #[derive(Debug)]
 pub struct PagerBufferPool<D: PageDevice> {
     device: D,
-    frames: Vec<BufferFrame>,
+    frames_meta: Vec<FrameMeta>,
+    frames_data: Vec<Option<Box<[u8; PAGE_SIZE]>>>,
+    free_frames: Vec<usize>,
+    dirty_frames: BTreeMap<PageId, usize>,
     page_table: HashMap<PageId, usize>,
     clock_hand: usize,
     free_list_cache: Vec<PageId>,
+    free_list_set: HashSet<PageId>,
     header: DbFileHeader,
     stats: PagerStats,
     commit_undo: Option<PagerUndoLog>,
@@ -373,10 +186,14 @@ impl<D: PageDevice> PagerBufferPool<D> {
         let header = DbFileHeader::decode_page(&page0)?;
         let mut pool = Self {
             device,
-            frames: vec![BufferFrame::empty(); cap],
-            page_table: HashMap::with_capacity(cap),
+            frames_meta: vec![FrameMeta::default(); cap],
+            frames_data: (0..cap).map(|_| None).collect(),
+            free_frames: (0..cap).rev().collect(),
+            dirty_frames: BTreeMap::new(),
+            page_table: HashMap::with_capacity(cap.min(256)),
             clock_hand: 0,
             free_list_cache: Vec::new(),
+            free_list_set: HashSet::new(),
             header,
             stats: PagerStats {
                 capacity_frames: cap,
@@ -395,46 +212,50 @@ impl<D: PageDevice> PagerBufferPool<D> {
 
     pub fn set_header(&mut self, header: DbFileHeader) -> Result<(), ToonDbError> {
         self.header = header;
-        let encoded = self.header.encode_page();
-        self.write_page(0, &encoded)
+        self.write_page(0, &self.header.encode_page())
     }
 
     pub fn stats(&self) -> PagerStats {
-        let mut s = self.stats;
-        s.cached_pages = self.page_table.len();
-        s.dirty_pages = self
-            .frames
-            .iter()
-            .filter(|f| f.page_id.is_some() && f.dirty)
-            .count();
-        s.free_pages_cached = self.free_list_cache.len();
-        s
+        PagerStats {
+            cached_pages: self.page_table.len(),
+            dirty_pages: self.dirty_frames.len(),
+            free_pages_cached: self.free_list_cache.len(),
+            ..self.stats
+        }
     }
 
+    pub fn allocated_frame_buffers(&self) -> usize {
+        self.frames_data.iter().filter(|d| d.is_some()).count()
+    }
     pub fn device(&self) -> &D {
         &self.device
     }
-
     pub fn device_mut(&mut self) -> &mut D {
         &mut self.device
     }
-
     pub fn dirty_page_ids(&self) -> Vec<PageId> {
-        let mut ids: Vec<PageId> = self
-            .frames
-            .iter()
-            .filter(|f| f.dirty)
-            .filter_map(|f| f.page_id)
-            .collect();
-        ids.sort_unstable();
-        ids
+        self.dirty_frames.keys().copied().collect()
+    }
+
+    pub fn with_page<R>(
+        &mut self,
+        page_id: PageId,
+        f: impl FnOnce(&[u8; PAGE_SIZE]) -> Result<R, ToonDbError>,
+    ) -> Result<R, ToonDbError> {
+        let frame_idx = self.fetch_frame(page_id)?;
+        let res = match self.frames_data[frame_idx].as_deref() {
+            Some(buf) => f(buf),
+            None => Err(ToonDbError::Corrupted {
+                context: format!("버퍼 프레임 데이터 누락: frame={frame_idx}, page_id={page_id}"),
+            }),
+        };
+        self.frames_meta[frame_idx].pin_count =
+            self.frames_meta[frame_idx].pin_count.saturating_sub(1);
+        res
     }
 
     pub fn read_page(&mut self, page_id: PageId) -> Result<[u8; PAGE_SIZE], ToonDbError> {
-        let frame_idx = self.fetch_frame(page_id)?;
-        let data = self.frames[frame_idx].data;
-        self.frames[frame_idx].pin_count = self.frames[frame_idx].pin_count.saturating_sub(1);
-        Ok(data)
+        self.with_page(page_id, |buf| Ok(*buf))
     }
 
     pub fn write_page(
@@ -443,18 +264,20 @@ impl<D: PageDevice> PagerBufferPool<D> {
         data: &[u8; PAGE_SIZE],
     ) -> Result<(), ToonDbError> {
         let frame_idx = self.fetch_frame(page_id)?;
-        let prev_dirty = self.frames[frame_idx].dirty;
-        let prev_data = self.frames[frame_idx].data;
-        self.record_undo_for_page(page_id, prev_dirty, prev_data);
-        self.frames[frame_idx].data.copy_from_slice(data);
-        self.frames[frame_idx].dirty = true;
-        self.frames[frame_idx].referenced = true;
-        self.frames[frame_idx].pin_count = self.frames[frame_idx].pin_count.saturating_sub(1);
+        self.record_undo_from_frame(page_id, frame_idx);
+        let slot = self.frames_data[frame_idx].get_or_insert_with(|| Box::new([0u8; PAGE_SIZE]));
+        slot.copy_from_slice(data);
+        self.frames_meta[frame_idx].dirty = true;
+        self.dirty_frames.insert(page_id, frame_idx);
+        self.frames_meta[frame_idx].referenced = true;
+        self.frames_meta[frame_idx].pin_count =
+            self.frames_meta[frame_idx].pin_count.saturating_sub(1);
         Ok(())
     }
 
     pub fn allocate_page(&mut self) -> Result<PageId, ToonDbError> {
         let page_id = if let Some(reused) = self.free_list_cache.pop() {
+            self.free_list_set.remove(&reused);
             reused
         } else {
             let allocated = self.device.allocate_page()?;
@@ -472,7 +295,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
                 "헤더 페이지(0)는 해제할 수 없습니다".into(),
             ));
         }
-        if !self.free_list_cache.contains(&page_id) {
+        if self.free_list_set.insert(page_id) {
             self.free_list_cache.push(page_id);
         }
         Ok(())
@@ -482,39 +305,36 @@ impl<D: PageDevice> PagerBufferPool<D> {
     }
 
     pub fn unpin_page(&mut self, frame_idx: usize, is_dirty: bool) -> Result<(), ToonDbError> {
-        let frame_cap = self.frames.len() as u32;
-        let Some(frame) = self.frames.get(frame_idx) else {
+        let frame_cap = self.frames_meta.len() as u32;
+        let Some(meta) = self.frames_meta.get(frame_idx).copied() else {
             return Err(ToonDbError::PageOutOfBounds {
                 page_id: frame_idx as u32,
                 page_count: frame_cap,
             });
         };
         if is_dirty {
-            if let Some(pid) = frame.page_id {
-                let (prev_dirty, prev_data) = (frame.dirty, frame.data);
-                self.record_undo_for_page(pid, prev_dirty, prev_data);
+            if let Some(pid) = meta.page_id {
+                self.record_undo_from_frame(pid, frame_idx);
+                self.dirty_frames.insert(pid, frame_idx);
             }
+            self.frames_meta[frame_idx].dirty = true;
         }
-        let frame_mut = &mut self.frames[frame_idx];
-        if is_dirty {
-            frame_mut.dirty = true;
-        }
-        frame_mut.pin_count = frame_mut.pin_count.saturating_sub(1);
+        self.frames_meta[frame_idx].pin_count =
+            self.frames_meta[frame_idx].pin_count.saturating_sub(1);
         Ok(())
     }
 
     pub fn frame_bytes(&self, frame_idx: usize) -> Option<&[u8; PAGE_SIZE]> {
-        self.frames.get(frame_idx).map(|f| &f.data)
+        self.frames_data.get(frame_idx).and_then(|d| d.as_deref())
     }
 
     pub fn frame_bytes_mut(&mut self, frame_idx: usize) -> Option<&mut [u8; PAGE_SIZE]> {
-        if let Some(frame) = self.frames.get(frame_idx) {
-            if let Some(pid) = frame.page_id {
-                let (prev_dirty, prev_data) = (frame.dirty, frame.data);
-                self.record_undo_for_page(pid, prev_dirty, prev_data);
-            }
+        if let Some(pid) = self.frames_meta.get(frame_idx).and_then(|m| m.page_id) {
+            self.record_undo_from_frame(pid, frame_idx);
         }
-        self.frames.get_mut(frame_idx).map(|f| &mut f.data)
+        self.frames_data
+            .get_mut(frame_idx)
+            .and_then(|d| d.as_deref_mut())
     }
 
     pub fn apply_recovered_page(
@@ -527,8 +347,10 @@ impl<D: PageDevice> PagerBufferPool<D> {
         }
         self.device.write_page(page_id, data)?;
         if let Some(&idx) = self.page_table.get(&page_id) {
-            self.frames[idx].data.copy_from_slice(data);
-            self.frames[idx].dirty = false;
+            let slot = self.frames_data[idx].get_or_insert_with(|| Box::new([0u8; PAGE_SIZE]));
+            slot.copy_from_slice(data);
+            self.frames_meta[idx].dirty = false;
+            self.dirty_frames.remove(&page_id);
         }
         Ok(())
     }
@@ -542,16 +364,18 @@ impl<D: PageDevice> PagerBufferPool<D> {
         let page0 = self.read_page(0)?;
         self.header = DbFileHeader::decode_page(&page0)?;
         self.free_list_cache.clear();
+        self.free_list_set.clear();
         self.load_freelist_from_disk()?;
         Ok(())
     }
 
     pub fn reset_cache_and_reload(&mut self) -> Result<(), ToonDbError> {
-        self.frames
-            .resize(self.stats.capacity_frames, BufferFrame::empty());
-        for frame in &mut self.frames {
-            *frame = BufferFrame::empty();
-        }
+        let cap = self.stats.capacity_frames;
+        self.frames_meta.clear();
+        self.frames_meta.resize(cap, FrameMeta::default());
+        self.frames_data = (0..cap).map(|_| None).collect();
+        self.free_frames = (0..cap).rev().collect();
+        self.dirty_frames.clear();
         self.page_table.clear();
         self.clock_hand = 0;
         self.commit_undo = None;
@@ -578,27 +402,36 @@ impl<D: PageDevice> PagerBufferPool<D> {
         };
         self.header = undo.prev_header;
         self.free_list_cache = undo.prev_freelist;
+        self.free_list_set = self.free_list_cache.iter().copied().collect();
         for (pid, entry) in undo.saved_pages {
             match entry {
                 None => {
                     if let Some(idx) = self.page_table.remove(&pid) {
-                        self.frames[idx] = BufferFrame::empty();
+                        self.dirty_frames.remove(&pid);
+                        self.frames_meta[idx] = FrameMeta::default();
+                        self.free_frames.push(idx);
                     }
                 }
                 Some((was_dirty, old_data)) => {
                     if let Some(&idx) = self.page_table.get(&pid) {
-                        self.frames[idx].data = old_data;
-                        self.frames[idx].dirty = was_dirty;
+                        self.frames_data[idx] = Some(old_data);
+                        self.frames_meta[idx].dirty = was_dirty;
+                        if was_dirty {
+                            self.dirty_frames.insert(pid, idx);
+                        } else {
+                            self.dirty_frames.remove(&pid);
+                        }
                     } else if was_dirty {
                         let idx = self.select_victim_frame()?;
-                        self.frames[idx] = BufferFrame {
+                        self.frames_data[idx] = Some(old_data);
+                        self.frames_meta[idx] = FrameMeta {
                             page_id: Some(pid),
-                            data: old_data,
                             dirty: true,
                             pin_count: 0,
                             referenced: true,
                         };
                         self.page_table.insert(pid, idx);
+                        self.dirty_frames.insert(pid, idx);
                     }
                 }
             }
@@ -607,38 +440,44 @@ impl<D: PageDevice> PagerBufferPool<D> {
         Ok(())
     }
 
-    fn record_undo_for_page(
-        &mut self,
-        page_id: PageId,
-        prev_dirty: bool,
-        prev_data: [u8; PAGE_SIZE],
-    ) {
-        if let Some(ref mut undo) = self.commit_undo {
-            undo.saved_pages.entry(page_id).or_insert_with(|| {
-                if page_id >= undo.prev_device_page_count {
-                    None
-                } else {
-                    Some((prev_dirty, prev_data))
-                }
-            });
+    fn record_undo_from_frame(&mut self, page_id: PageId, frame_idx: usize) {
+        let Some(ref mut undo) = self.commit_undo else {
+            return;
+        };
+        if undo.saved_pages.contains_key(&page_id) {
+            return;
         }
+        let val = if page_id >= undo.prev_device_page_count {
+            None
+        } else {
+            let prev_dirty = self.frames_meta[frame_idx].dirty;
+            let prev_data = self.frames_data[frame_idx]
+                .as_deref()
+                .map(|b| Box::new(*b))
+                .unwrap_or_else(|| Box::new([0u8; PAGE_SIZE]));
+            Some((prev_dirty, prev_data))
+        };
+        undo.saved_pages.insert(page_id, val);
     }
 }
 impl<D: PageDevice> PagerBufferPool<D> {
     fn fetch_frame(&mut self, page_id: PageId) -> Result<usize, ToonDbError> {
         if let Some(&frame_idx) = self.page_table.get(&page_id) {
             self.stats.cache_hits += 1;
-            self.frames[frame_idx].pin_count += 1;
-            self.frames[frame_idx].referenced = true;
+            self.frames_meta[frame_idx].pin_count += 1;
+            self.frames_meta[frame_idx].referenced = true;
             return Ok(frame_idx);
         }
         self.stats.cache_misses += 1;
         let victim_idx = self.select_victim_frame()?;
-        let mut page_buf = [0u8; PAGE_SIZE];
-        self.device.read_page(page_id, &mut page_buf)?;
-        self.frames[victim_idx] = BufferFrame {
+        let slot = self.frames_data[victim_idx].get_or_insert_with(|| Box::new([0u8; PAGE_SIZE]));
+        if let Err(err) = self.device.read_page(page_id, slot) {
+            self.frames_meta[victim_idx] = FrameMeta::default();
+            self.free_frames.push(victim_idx);
+            return Err(err);
+        }
+        self.frames_meta[victim_idx] = FrameMeta {
             page_id: Some(page_id),
-            data: page_buf,
             dirty: false,
             pin_count: 1,
             referenced: true,
@@ -648,71 +487,79 @@ impl<D: PageDevice> PagerBufferPool<D> {
     }
 
     fn select_victim_frame(&mut self) -> Result<usize, ToonDbError> {
-        let len = self.frames.len();
-        if let Some(empty_idx) = self.frames.iter().position(|f| f.page_id.is_none()) {
+        if let Some(empty_idx) = self.free_frames.pop() {
             return Ok(empty_idx);
         }
+        let len = self.frames_meta.len();
         for _ in 0..(len * 2) {
             let idx = self.clock_hand;
             self.clock_hand = (self.clock_hand + 1) % len;
-            if self.frames[idx].pin_count > 0 || self.frames[idx].dirty {
+            let meta = &mut self.frames_meta[idx];
+            if meta.pin_count > 0 || meta.dirty {
                 continue;
             }
-            if self.frames[idx].referenced {
-                self.frames[idx].referenced = false;
+            if meta.referenced {
+                meta.referenced = false;
                 continue;
             }
             self.evict_frame_at(idx)?;
             return Ok(idx);
         }
-        if self.frames.iter().any(|f| f.dirty) {
-            self.frames.push(BufferFrame::empty());
+        if !self.dirty_frames.is_empty() {
+            self.frames_meta.push(FrameMeta::default());
+            self.frames_data.push(None);
             return Ok(len);
         }
         Err(ToonDbError::PagePoolExhausted)
     }
 
     fn evict_frame_at(&mut self, idx: usize) -> Result<(), ToonDbError> {
-        if self.frames[idx].dirty || self.frames[idx].pin_count > 0 {
+        if self.frames_meta[idx].dirty || self.frames_meta[idx].pin_count > 0 {
             return Err(ToonDbError::PagePoolExhausted);
         }
-        if let Some(old_id) = self.frames[idx].page_id {
+        if let Some(old_id) = self.frames_meta[idx].page_id {
             self.page_table.remove(&old_id);
+            self.dirty_frames.remove(&old_id);
             self.stats.evictions += 1;
         }
-        self.frames[idx] = BufferFrame::empty();
+        self.frames_meta[idx] = FrameMeta::default();
         Ok(())
     }
 
     pub fn dirty_pages_snapshot(&self) -> Vec<(PageId, [u8; PAGE_SIZE])> {
-        let mut out: Vec<(PageId, [u8; PAGE_SIZE])> = self
-            .frames
-            .iter()
-            .filter(|f| f.dirty)
-            .filter_map(|f| f.page_id.map(|id| (id, f.data)))
-            .collect();
-        out.sort_by_key(|(id, _)| *id);
+        let mut out = Vec::with_capacity(self.dirty_frames.len());
+        for (&page_id, &idx) in &self.dirty_frames {
+            if let Some(buf) = self.frames_data[idx].as_deref() {
+                out.push((page_id, *buf));
+            }
+        }
         out
     }
 
     pub fn flush_all(&mut self) -> Result<usize, ToonDbError> {
         self.persist_freelist_to_disk()?;
+        let dirty_list: Vec<(PageId, usize)> =
+            self.dirty_frames.iter().map(|(&p, &i)| (p, i)).collect();
         let mut flushed = 0usize;
-        for frame in &mut self.frames {
-            if let Some(page_id) = frame.page_id {
-                if frame.dirty {
-                    self.device.write_page(page_id, &frame.data)?;
-                    frame.dirty = false;
-                    flushed += 1;
-                }
+        for (page_id, idx) in dirty_list {
+            if let Some(buf) = self.frames_data[idx].as_deref() {
+                self.device.write_page(page_id, buf)?;
             }
+            self.frames_meta[idx].dirty = false;
+            self.dirty_frames.remove(&page_id);
+            flushed += 1;
         }
         self.device.sync()?;
         self.stats.flushes += flushed as u64;
         let cap = self.stats.capacity_frames;
-        if self.frames.len() > cap && self.frames.iter().all(|f| f.pin_count == 0 && !f.dirty) {
-            self.frames.truncate(cap);
+        if self.frames_meta.len() > cap
+            && self.dirty_frames.is_empty()
+            && self.frames_meta.iter().all(|f| f.pin_count == 0)
+        {
+            self.frames_meta.truncate(cap);
+            self.frames_data.truncate(cap);
             self.page_table.retain(|_, &mut idx| idx < cap);
+            self.free_frames.retain(|&idx| idx < cap);
             self.clock_hand = 0;
         }
         Ok(flushed)
@@ -758,29 +605,38 @@ impl<D: PageDevice> PagerBufferPool<D> {
                     context: "프리리스트 순환 참조가 감지되었습니다".into(),
                 });
             }
-            let buf = self.read_page(cursor)?;
-            let magic = u32::from_le_bytes([buf[0], buf[1], buf[2], buf[3]]);
-            if magic != FREELIST_TRUNK_MAGIC {
-                return Err(ToonDbError::Corrupted {
-                    context: format!("프리리스트 트렁크 매직 불일치: page_id={cursor}"),
-                });
+            let (next_trunk, ids) = self.with_page(cursor, |buf| {
+                if read_u32_le(buf, 0) != FREELIST_TRUNK_MAGIC {
+                    return Err(ToonDbError::Corrupted {
+                        context: format!("프리리스트 트렁크 매직 불일치: page_id={cursor}"),
+                    });
+                }
+                let next_trunk = read_u32_le(buf, 4);
+                let count = read_u32_le(buf, 8) as usize;
+                if count > MAX_FREELIST_IDS_PER_TRUNK {
+                    return Err(ToonDbError::Corrupted {
+                        context: format!("프리리스트 항목 수 초과: {count}"),
+                    });
+                }
+                let mut ids = Vec::with_capacity(count);
+                for i in 0..count {
+                    ids.push(read_u32_le(buf, 12 + i * 4));
+                }
+                Ok((next_trunk, ids))
+            })?;
+            for id in ids {
+                if self.free_list_set.insert(id) {
+                    self.free_list_cache.push(id);
+                }
             }
-            let next_trunk = u32::from_le_bytes([buf[4], buf[5], buf[6], buf[7]]);
-            let count = u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]) as usize;
-            if count > MAX_FREELIST_IDS_PER_TRUNK {
-                return Err(ToonDbError::Corrupted {
-                    context: format!("프리리스트 항목 수 초과: {count}"),
-                });
+            if self.free_list_set.insert(cursor) {
+                self.free_list_cache.push(cursor);
             }
-            for i in 0..count {
-                let off = 12 + i * 4;
-                let id = u32::from_le_bytes([buf[off], buf[off + 1], buf[off + 2], buf[off + 3]]);
-                self.free_list_cache.push(id);
-            }
-            self.free_list_cache.push(cursor);
             cursor = next_trunk;
         }
         self.header.free_list_head = 0;
         Ok(())
     }
 }
+
+pub use crate::pager_page_device::{FilePageDevice, InMemoryPageDevice};

@@ -62,7 +62,7 @@ interface ParticleMeta {
 
 const META: Readonly<Record<StudioParticleSpriteKind, ParticleMeta>> = Object.freeze({
   dust:      { ko: "먼지", en: "Dust", cell: 24, frames: 4 },
-  sparkle:   { ko: "반짝임", en: "Sparkle", cell: 24, frames: 4 },
+  sparkle:   { ko: "반짝임", en: "Glint", cell: 24, frames: 4 },
   raindrop:  { ko: "빗방울", en: "Raindrop", cell: 16, frames: 2 },
   snowflake: { ko: "눈송이", en: "Snowflake", cell: 20, frames: 2 },
   leaf:      { ko: "나뭇잎", en: "Leaf", cell: 20, frames: 3 },

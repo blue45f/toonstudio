@@ -1,4 +1,5 @@
 import { resolveDocumentCanonicalUrl, withDocumentCanonical } from "./document-canonical";
+import { matchesIfNoneMatch, type AssetsBinding } from "./large-static-assets";
 import {
   CROSS_ORIGIN_ISOLATION_HEADERS,
   isCrossOriginIsolatedRoute,
@@ -7,8 +8,6 @@ import {
   readEarlyHintTarget,
   resolveRouteEarlyHintLinks,
 } from "./route-early-hints";
-
-import type { AssetsBinding } from "./large-static-assets";
 
 const FILE_NAMESPACE = /^\/(?:assets|brand|data|fonts|icons|speculation-rules\.json|vrm|wasm)(?:\/|$)/iu;
 const FILE_SUFFIX = /\.[^/]+\/?$/u;
@@ -157,6 +156,28 @@ function isDocumentNavigation(request: Request, path: string): boolean {
   return WILDCARD_OR_HTML_ACCEPT.test(accept ?? "*/*");
 }
 
+const FNV1A_OFFSET_BASIS = 0x811c9dc5;
+const FNV1A_PRIME = 0x01000193;
+
+function fnv1aHex(value: string): string {
+  let hash = FNV1A_OFFSET_BASIS;
+  for (let i = 0; i < value.length; i += 1) {
+    hash = Math.imul(hash ^ value.charCodeAt(i), FNV1A_PRIME);
+  }
+  return (hash >>> 0).toString(16).padStart(8, "0");
+}
+
+function buildCanonicalShellWeakEtag(
+  shellEtag: string | null,
+  canonicalUrl: string,
+): string | null {
+  const trimmed = shellEtag?.trim();
+  if (!trimmed) return null;
+  const normalized = trimmed.replace(/^W\//u, "").replace(/^"+|"+$/gu, "");
+  if (!normalized) return null;
+  return `W/"${normalized}-${fnv1aHex(canonicalUrl)}"`;
+}
+
 export async function serveStaticNavigation(
   request: Request,
   url: URL,
@@ -187,11 +208,32 @@ export async function serveStaticNavigation(
       headers.set("cache-control", "no-cache");
       headers.append("vary", "Accept, Sec-Fetch-Mode, Sec-Fetch-Dest");
       const canonicalUrl = resolveDocumentCanonicalUrl(url.pathname);
-      if (canonicalUrl === null) return new Response(shell.body, { status: shell.status, headers });
-      // 본문이 경로마다 달라지므로 루트 문서의 검증자와 길이를 물려주지 않는다.
-      headers.delete("etag");
+      if (canonicalUrl === null) {
+        const shellEtag = headers.get("etag");
+        if (shellEtag && matchesIfNoneMatch(request, shellEtag)) {
+          await shell.body?.cancel().catch(() => undefined);
+          headers.delete("content-length");
+          return new Response(null, { status: 304, headers });
+        }
+        return new Response(shell.body, { status: shell.status, headers });
+      }
+      // 본문이 경로마다 달라지므로 루트 ETag에 canonical URL 해시를 결합한 결정적 약한 ETag를 부여한다.
+      const weakEtag = buildCanonicalShellWeakEtag(shell.headers.get("etag"), canonicalUrl);
       headers.delete("content-length");
-      const body = request.method === "HEAD" ? null : withDocumentCanonical(await shell.text(), canonicalUrl);
+      if (weakEtag) {
+        headers.set("etag", weakEtag);
+        if (matchesIfNoneMatch(request, weakEtag)) {
+          await shell.body?.cancel().catch(() => undefined);
+          return new Response(null, { status: 304, headers });
+        }
+      } else {
+        headers.delete("etag");
+      }
+      if (request.method === "HEAD") {
+        await shell.body?.cancel().catch(() => undefined);
+        return new Response(null, { status: shell.status, headers });
+      }
+      const body = withDocumentCanonical(await shell.text(), canonicalUrl);
       return new Response(body, { status: shell.status, headers });
     }
   }

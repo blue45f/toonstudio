@@ -139,7 +139,7 @@ const EYE_SHAPES: readonly {
   readonly featured?: boolean;
 }[] = [
   { name: "original", label: "원본 눈", labelEn: "Original", hint: "모델 고유의 눈 그대로", tags: ["daily"], keywords: ["기본", "원본", "default", "original"], size: 0, spacing: 0, tilt: 0, lid: "round" },
-  { name: "romance-sparkle", label: "순정 반짝", labelEn: "Sparkle", hint: "크고 촉촉한 순정만화 눈", tags: ["romance", "school"], keywords: ["순정", "반짝", "큰 눈", "sparkle", "shoujo", "big"], size: 0.55, spacing: 0.05, tilt: 0.1, lid: "round", featured: true },
+  { name: "romance-sparkle", label: "순정 반짝", labelEn: "Starlight", hint: "크고 촉촉한 순정만화 눈", tags: ["romance", "school"], keywords: ["순정", "반짝", "큰 눈", "sparkle", "shoujo", "big"], size: 0.55, spacing: 0.05, tilt: 0.1, lid: "round", featured: true },
   { name: "cat", label: "고양이 눈", labelEn: "Cat eye", hint: "눈꼬리가 올라간 고양이상", tags: ["romance", "noir"], keywords: ["고양이", "눈꼬리", "cat", "upturned"], size: 0.1, spacing: 0, tilt: 0.6, lid: "cat", featured: true },
   { name: "half-moon", label: "반달 눈", labelEn: "Half moon", hint: "웃는 듯한 반달 눈매", tags: ["daily", "comedy"], keywords: ["반달", "눈웃음", "half moon", "smiling"], size: -0.15, spacing: 0.05, tilt: 0.15, lid: "half-moon" },
   { name: "shonen", label: "소년만화 눈", labelEn: "Shonen", hint: "또렷하고 힘 있는 소년만화 눈", tags: ["action", "school"], keywords: ["소년", "또렷", "shonen", "bold"], size: 0.3, spacing: -0.1, tilt: 0.35, lid: "sharp", featured: true },

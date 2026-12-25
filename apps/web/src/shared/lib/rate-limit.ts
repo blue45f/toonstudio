@@ -1,1 +1,1 @@
-export * from "@toonstudio/contracts/rate-limit";
+export { clientIp, rateLimit } from "@toonstudio/contracts/rate-limit";

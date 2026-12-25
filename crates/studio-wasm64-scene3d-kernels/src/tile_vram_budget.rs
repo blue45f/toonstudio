@@ -6,7 +6,7 @@
 
 use alloc::vec::Vec;
 
-use crate::scalar_clamp_sort::heapsort_by;
+use crate::scalar_clamp_sort::{copy_slice_range, heapsort_u32_by};
 use crate::Scene3dKernelError;
 
 /// VRAM 레지던시 액션 코드.
@@ -56,18 +56,27 @@ const fn retained_bytes_for_action(bytes: u32, action: u8) -> u32 {
 
 #[inline(never)]
 fn sort_vram_candidates(
-    indices: &mut [usize],
+    indices: &mut [u32],
     distances_m: &[f32],
     last_used_ticks: &[u32],
     tex_bytes: &[u32],
     current_tick: u32,
     age_first: bool,
 ) {
-    heapsort_by(indices, |&a, &b| {
+    heapsort_u32_by(indices, &|a_u32, b_u32| {
+        let (a, b) = (a_u32 as usize, b_u32 as usize);
         let age_a = current_tick.saturating_sub(last_used_ticks[a]);
         let age_b = current_tick.saturating_sub(last_used_ticks[b]);
-        let da = if distances_m[a].is_finite() { distances_m[a] } else { 0.0 };
-        let db = if distances_m[b].is_finite() { distances_m[b] } else { 0.0 };
+        let da = if distances_m[a].is_finite() {
+            distances_m[a]
+        } else {
+            0.0
+        };
+        let db = if distances_m[b].is_finite() {
+            distances_m[b]
+        } else {
+            0.0
+        };
         let primary = if age_first {
             age_b.cmp(&age_a).then_with(|| db.total_cmp(&da))
         } else {
@@ -122,16 +131,17 @@ pub fn plan_vram_residency_actions(
     }
 
     let mut resident = initial_bytes;
-    let mut invisible_candidates: Vec<usize> = Vec::new();
-    let mut far_visible: Vec<usize> = Vec::new();
-    let mut near_visible: Vec<usize> = Vec::new();
+    let mut invisible_candidates: Vec<u32> = Vec::new();
+    let mut far_visible: Vec<u32> = Vec::new();
+    let mut near_visible: Vec<u32> = Vec::new();
 
     for i in 0..n {
         if pinned_flags[i] != 0 || tex_bytes[i] == 0 {
             continue;
         }
+        let idx_u32 = i as u32;
         if visible_flags[i] == 0 {
-            invisible_candidates.push(i);
+            invisible_candidates.push(idx_u32);
         } else {
             let d = if distances_m[i].is_finite() {
                 distances_m[i].max(0.0)
@@ -139,19 +149,41 @@ pub fn plan_vram_residency_actions(
                 0.0
             };
             if d >= FAR_MIP_DISTANCE_M {
-                far_visible.push(i);
+                far_visible.push(idx_u32);
             } else {
-                near_visible.push(i);
+                near_visible.push(idx_u32);
             }
         }
     }
 
     // 비가시: 오래 미사용 → 원거리 → 대용량 순, 가시: 원거리 → 오래 미사용 → 대용량 순
-    sort_vram_candidates(&mut invisible_candidates, distances_m, last_used_ticks, tex_bytes, current_tick, true);
-    sort_vram_candidates(&mut far_visible, distances_m, last_used_ticks, tex_bytes, current_tick, false);
-    sort_vram_candidates(&mut near_visible, distances_m, last_used_ticks, tex_bytes, current_tick, false);
+    sort_vram_candidates(
+        &mut invisible_candidates,
+        distances_m,
+        last_used_ticks,
+        tex_bytes,
+        current_tick,
+        true,
+    );
+    sort_vram_candidates(
+        &mut far_visible,
+        distances_m,
+        last_used_ticks,
+        tex_bytes,
+        current_tick,
+        false,
+    );
+    sort_vram_candidates(
+        &mut near_visible,
+        distances_m,
+        last_used_ticks,
+        tex_bytes,
+        current_tick,
+        false,
+    );
 
-    let mut apply_action = |idx: usize, new_action: u8, cur_resident: &mut u64| {
+    let mut apply_action = |idx_u32: u32, new_action: u8, cur_resident: &mut u64| {
+        let idx = idx_u32 as usize;
         let cur_retained = retained_bytes_for_action(tex_bytes[idx], out_actions[idx]);
         let next_retained = retained_bytes_for_action(tex_bytes[idx], new_action);
         if next_retained < cur_retained {
@@ -193,11 +225,13 @@ pub fn plan_vram_residency_actions(
         }
         apply_action(idx, VRAM_ACTION_COMPRESS_BC1, &mut resident);
     }
-    for &idx in far_visible.iter().chain(near_visible.iter()) {
-        if resident <= budget_bytes {
-            break;
+    for list in [&far_visible, &near_visible] {
+        for &idx in list {
+            if resident <= budget_bytes {
+                break;
+            }
+            apply_action(idx, VRAM_ACTION_EVICT, &mut resident);
         }
-        apply_action(idx, VRAM_ACTION_EVICT, &mut resident);
     }
 
     let mut action_counts = [0u32; 4];
@@ -269,8 +303,7 @@ pub fn stitch_halo_tile_rgba(
     for row in 0..copy_h {
         let src_start = (crop_y + row) * src_stride + src_x_off;
         let dst_start = (dst_y + row) * dst_stride + dst_x_off;
-        dst_rgba[dst_start..dst_start + row_bytes]
-            .copy_from_slice(&tile_rgba[src_start..src_start + row_bytes]);
+        copy_slice_range(dst_rgba, dst_start, tile_rgba, src_start, row_bytes);
     }
 
     Ok(copy_w * copy_h)

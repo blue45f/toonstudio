@@ -62,6 +62,19 @@ pub fn is_native_ws_upgrade_request(req: &HttpRequest, config: &ServerConfig) ->
 }
 
 pub fn handle_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> HttpResponse {
+    if req.normalized_lower_path == STUDIO_STROKES_WS_PATH {
+        let mut res = HttpResponse::json(
+            426,
+            &json!({
+                "statusCode": 426,
+                "error": "Upgrade Required",
+                "message": "WebSocket upgrade is required for stroke stream",
+            }),
+        );
+        res.set_header("Upgrade", "websocket");
+        res.set_header("Cache-Control", "no-store, max-age=0");
+        return res;
+    }
     handle_eio_polling_request(hub, req)
 }
 

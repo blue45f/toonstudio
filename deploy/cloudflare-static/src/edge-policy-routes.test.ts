@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   handleEdgePolicyOrAnalyticsPrefetch,
@@ -90,5 +90,45 @@ describe("edge-policy-routes", () => {
     );
     expect(prefetchRes?.status).toBe(204);
     expect(prefetchRes?.headers.get("x-toonstudio-analytics-skipped")).toBe("prefetch");
+  });
+
+  it("memoizes policy serialization, returns deterministic ETag and 304 on If-None-Match, and serves HEAD without serializing", async () => {
+    const termsUrl = new URL("https://www.toonstudio.cloud/api/legal/policies/terms-of-service");
+    const stringifySpy = vi.spyOn(JSON, "stringify");
+    try {
+      // Cold HEAD does not serialize JSON body.
+      const headRes = handleEdgePolicyOrAnalyticsPrefetch(
+        new Request(termsUrl, { method: "HEAD" }),
+        termsUrl,
+        helpers,
+      );
+      expect(headRes?.status).toBe(200);
+      expect(headRes?.body).toBeNull();
+      const etag = headRes?.headers.get("etag");
+      expect(etag).toMatch(/^W\/"policy-terms-of-service-.+"$/u);
+      expect(stringifySpy).not.toHaveBeenCalled();
+
+      // Conditional GET matching ETag returns 304 without serializing JSON body.
+      const condRes = handleEdgePolicyOrAnalyticsPrefetch(
+        new Request(termsUrl, { headers: { "if-none-match": etag! } }),
+        termsUrl,
+        helpers,
+      );
+      expect(condRes?.status).toBe(304);
+      expect(condRes?.body).toBeNull();
+      expect(condRes?.headers.get("etag")).toBe(etag);
+      expect(stringifySpy).not.toHaveBeenCalled();
+
+      // Repeated GETs serialize once and serve the memoized JSON payload.
+      const firstGet = handleEdgePolicyOrAnalyticsPrefetch(new Request(termsUrl), termsUrl, helpers);
+      const secondGet = handleEdgePolicyOrAnalyticsPrefetch(new Request(termsUrl), termsUrl, helpers);
+      expect(firstGet?.status).toBe(200);
+      expect(secondGet?.status).toBe(200);
+      expect(firstGet?.headers.get("etag")).toBe(etag);
+      expect(await firstGet?.text()).toBe(await secondGet?.text());
+      expect(stringifySpy).toHaveBeenCalledTimes(1);
+    } finally {
+      stringifySpy.mockRestore();
+    }
   });
 });

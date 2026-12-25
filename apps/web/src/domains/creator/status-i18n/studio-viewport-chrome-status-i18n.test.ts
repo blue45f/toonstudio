@@ -111,6 +111,7 @@ function extractFrozenCalls(source: string): Array<[string, string]> {
 }
 
 const MODULE_FILE = "studio-viewport-chrome-status-i18n.ts";
+const CORE_FILE = "studio-viewport-chrome-status-i18n-core.ts";
 const PREFIX = "studio.frozenStatus5.";
 const CONSUMERS = [
   "../character-platform/StudioCharacterBiblePanel.tsx",
@@ -237,7 +238,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "../bg3d/StudioBg3dSceneAssistantWorkspace.tsx": 0,
 };
 
-const blocks = parseRegisterModule(readSource(MODULE_FILE));
+const blocks = parseRegisterModule(`${readSource(MODULE_FILE)}\n${readSource(CORE_FILE)}`);
 const ALL_KEYS = Object.keys(blocks.ko).sort();
 
 describe("frozen panel status i18n r6frz5", () => {

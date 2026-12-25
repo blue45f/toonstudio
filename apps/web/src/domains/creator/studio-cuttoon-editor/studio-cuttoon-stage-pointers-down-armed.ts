@@ -193,7 +193,7 @@ import {
   snapPointToObjectGuides,
   type GuideBox,
 } from "../workspace/smart-guides";
-import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
+import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n-core";
 import {
   shouldSynchronizeStudioStagePointerPosition,
   snapshotStudioStagePointerBatchMapper,

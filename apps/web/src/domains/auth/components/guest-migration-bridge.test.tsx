@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GuestMigrationBridge } from "./guest-migration-bridge";
@@ -43,7 +43,7 @@ function signedInAs(userId: string): SessionContextValue {
 }
 
 describe("guest-migration-bridge", () => {
-  it("migrates guest data to the new account and ends the guest session", () => {
+  it("migrates guest data to the new account and ends the guest session", async () => {
     const guest = startGuestSession();
     window.localStorage.setItem(guestDataKey(guest.id, "draft-1"), '{"title":"t"}');
 
@@ -53,9 +53,11 @@ describe("guest-migration-bridge", () => {
       </SessionContext.Provider>,
     );
 
-    expect(
-      window.localStorage.getItem(`${USER_DATA_PREFIX}user-42:draft-1`),
-    ).toBe('{"title":"t"}');
+    await waitFor(() => {
+      expect(
+        window.localStorage.getItem(`${USER_DATA_PREFIX}user-42:draft-1`),
+      ).toBe('{"title":"t"}');
+    });
     expect(
       window.localStorage.getItem(`${GUEST_DATA_PREFIX}${guest.id}:draft-1`),
     ).toBeNull();
@@ -88,7 +90,7 @@ describe("guest-migration-bridge", () => {
     ).toBe("x");
   });
 
-  it("keeps the guest session and data when migration fails, so it can retry", () => {
+  it("keeps the guest session and data when migration fails, so it can retry", async () => {
     const guest = startGuestSession();
     window.localStorage.setItem(guestDataKey(guest.id, "draft-1"), "x");
     useToastStore.setState({ toasts: [] });
@@ -105,14 +107,16 @@ describe("guest-migration-bridge", () => {
     );
 
     // 실패했는데 게스트 세션까지 끝내면 남은 데이터가 고아가 된다.
+    await waitFor(() => {
+      expect(useToastStore.getState().toasts.at(-1)?.message).toContain("옮기지 못했어요");
+    });
     expect(getGuestIdentity()?.id).toBe(guest.id);
     expect(
       window.localStorage.getItem(`${GUEST_DATA_PREFIX}${guest.id}:draft-1`),
     ).toBe("x");
-    expect(useToastStore.getState().toasts.at(-1)?.message).toContain("옮기지 못했어요");
   });
 
-  it("migrates only once even if the session value re-renders", () => {
+  it("migrates only once even if the session value re-renders", async () => {
     const guest = startGuestSession();
     window.localStorage.setItem(guestDataKey(guest.id, "draft-1"), "x");
 
@@ -127,9 +131,11 @@ describe("guest-migration-bridge", () => {
       </SessionContext.Provider>,
     );
 
-    expect(
-      window.localStorage.getItem(`${USER_DATA_PREFIX}user-42:draft-1`),
-    ).toBe("x");
+    await waitFor(() => {
+      expect(
+        window.localStorage.getItem(`${USER_DATA_PREFIX}user-42:draft-1`),
+      ).toBe("x");
+    });
     expect(getGuestIdentity()).toBeNull();
   });
 });

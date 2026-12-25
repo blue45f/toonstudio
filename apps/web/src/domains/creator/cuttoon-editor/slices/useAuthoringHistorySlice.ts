@@ -20,6 +20,7 @@ import { studioLiveRetainedMediaOverlaySupportsElement } from "../../live/studio
 import {
   preloadStudioCaptureReadinessRuntime, preloadStudioSavePayloadRuntime
 } from "../../studio-page-lazy-ui";
+import { preloadStudioPageSavePipelineRuntime } from "../studio-page-save-pipeline-loader";
 import type { StudioCutSplitRequest } from "../../canvas/studio-cut-split";
 import type { StudioMenu } from "../../workspace/editor-tool-model";
 import type { StudioStockPhoto } from "../../workspace/stock-image-client";
@@ -260,6 +261,7 @@ export function useAuthoringHistorySlice({
   function openWorkMetadataStep(status: "published" | "draft") {
     preloadStudioCaptureReadinessRuntime();
     preloadStudioSavePayloadRuntime();
+    preloadStudioPageSavePipelineRuntime();
     runStudioOpenWorkMetadataStep({
       status, isMobile, mobileSheetAutofocusTargetRef, propsSheetRef, titleInputRef,
       setPendingSaveIntent, setMenu, openInspectorRoute, dismissQuickStart,

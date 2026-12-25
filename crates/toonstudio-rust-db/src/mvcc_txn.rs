@@ -5,7 +5,7 @@ use crate::btree_table_engine::{PageBTreeCursor, PagedBTree};
 use crate::catalog_codec::{TableIndexSchema, TableSchema};
 use crate::index_planner::ScanBounds;
 use crate::mvcc_version::{
-    decode_mvcc_versions, encode_mvcc_versions, select_visible_version, MvccSnapshot,
+    decode_mvcc_versions, encode_mvcc_versions, select_visible_row_slice, MvccSnapshot,
     MvccVersionEntry,
 };
 use crate::pager_buffer::PagerBufferPool;
@@ -168,7 +168,21 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
             return Err(ToonDbError::NoActiveTransaction);
         }
         self.wal.append_rollback(txn_id)?;
+        self.gc_commit_timestamps();
         Ok(())
+    }
+
+    fn gc_commit_timestamps(&mut self) {
+        if self.active_txns.is_empty() {
+            self.base_committed_txn_ceiling = self.base_committed_txn_ceiling.max(self.next_txn_id);
+            self.commit_timestamps.clear();
+        } else if let Some(&min_active) = self.active_txns.keys().next() {
+            if min_active > self.base_committed_txn_ceiling {
+                self.base_committed_txn_ceiling = min_active;
+            }
+            let ceil = self.base_committed_txn_ceiling;
+            self.commit_timestamps.retain(|&id, _| id >= ceil);
+        }
     }
 
     fn resolve_commit_ts(&self, txn_id: TxnId) -> Option<u64> {
@@ -295,11 +309,13 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
                 .active_txns
                 .get(&tid)
                 .ok_or(ToonDbError::NoActiveTransaction)?;
-            if let Some(staged) = active
-                .staged_rows
-                .get(&(tbl_lower.clone(), pk_bytes.to_vec()))
-            {
-                return Ok(staged.clone());
+            if !active.staged_rows.is_empty() {
+                if let Some(staged) = active
+                    .staged_rows
+                    .get(&(tbl_lower.clone(), pk_bytes.to_vec()))
+                {
+                    return Ok(staged.clone());
+                }
             }
             active.snapshot.clone()
         } else {
@@ -319,17 +335,16 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         let Some(raw) = PagedBTree::get(&mut self.pager, root_page, &key)? else {
             return Ok(None);
         };
-        let versions = decode_mvcc_versions(&raw)?;
         let commit_ts = &self.commit_timestamps;
         let base_ceil = self.base_committed_txn_ceiling;
-        let visible = select_visible_version(&versions, &snapshot, &|id| {
+        let visible = select_visible_row_slice(&raw, &snapshot, &|id| {
             commit_ts
                 .get(&id)
                 .copied()
                 .or(if id < base_ceil { Some(0) } else { None })
-        });
+        })?;
         match visible {
-            Some(ver) => Ok(Some(decode_row(&ver.row_bytes)?)),
+            Some(row_slice) => Ok(Some(decode_row(row_slice)?)),
             None => Ok(None),
         }
     }
@@ -362,31 +377,51 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
                 Vec::new(),
             )
         };
+        let root_page = self
+            .schemas
+            .get(&tbl_lower)
+            .map(|s| s.root_page)
+            .unwrap_or(0);
+        let commit_ts = &self.commit_timestamps;
+        let base_ceil = self.base_committed_txn_ceiling;
+        let resolve = |id: TxnId| -> Option<u64> {
+            commit_ts
+                .get(&id)
+                .copied()
+                .or(if id < base_ceil { Some(0) } else { None })
+        };
+        if staged_for_tbl.is_empty() {
+            if root_page == 0 {
+                return Ok(Vec::new());
+            }
+            let mut rows = Vec::new();
+            let mut cursor = PageBTreeCursor::open_prefix(&mut self.pager, root_page, b"r\x00")?;
+            if cursor.seek_first()? {
+                loop {
+                    if let Some((raw_k, raw_v)) = cursor.current() {
+                        if let Some(slice) = select_visible_row_slice(raw_v, &snapshot, &resolve)? {
+                            rows.push((raw_k[2..].to_vec(), decode_row(slice)?));
+                        }
+                    }
+                    if !cursor.next()? {
+                        break;
+                    }
+                }
+            }
+            return Ok(rows);
+        }
         let mut merged: BTreeMap<Vec<u8>, Vec<DbValue>> = BTreeMap::new();
-        if let Some(root_page) = self.schemas.get(&tbl_lower).map(|s| s.root_page) {
-            if root_page != 0 {
-                let mut cursor =
-                    PageBTreeCursor::open_prefix(&mut self.pager, root_page, b"r\x00")?;
-                if cursor.seek_first()? {
-                    let commit_ts = &self.commit_timestamps;
-                    let base_ceil = self.base_committed_txn_ceiling;
-                    loop {
-                        if let Some((raw_k, raw_v)) = cursor.current() {
-                            let pk = raw_k[2..].to_vec();
-                            let versions = decode_mvcc_versions(raw_v)?;
-                            if let Some(ver) = select_visible_version(&versions, &snapshot, &|id| {
-                                commit_ts.get(&id).copied().or(if id < base_ceil {
-                                    Some(0)
-                                } else {
-                                    None
-                                })
-                            }) {
-                                merged.insert(pk, decode_row(&ver.row_bytes)?);
-                            }
+        if root_page != 0 {
+            let mut cursor = PageBTreeCursor::open_prefix(&mut self.pager, root_page, b"r\x00")?;
+            if cursor.seek_first()? {
+                loop {
+                    if let Some((raw_k, raw_v)) = cursor.current() {
+                        if let Some(slice) = select_visible_row_slice(raw_v, &snapshot, &resolve)? {
+                            merged.insert(raw_k[2..].to_vec(), decode_row(slice)?);
                         }
-                        if !cursor.next()? {
-                            break;
-                        }
+                    }
+                    if !cursor.next()? {
+                        break;
                     }
                 }
             }
@@ -471,6 +506,39 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         Ok(rows)
     }
 }
+fn append_mvcc_version_bytes(
+    versions: &mut Vec<MvccVersionEntry>,
+    txn_id: TxnId,
+    row_opt: Option<Vec<DbValue>>,
+    has_concurrent_readers: bool,
+) -> Result<Vec<u8>, ToonDbError> {
+    if let Some(last) = versions.last_mut() {
+        if last.xmax.is_none() {
+            last.xmax = Some(txn_id);
+        }
+    }
+    let new_entry = match row_opt {
+        Some(row) => MvccVersionEntry {
+            xmin: txn_id,
+            xmax: None,
+            deleted: false,
+            row_bytes: encode_row(&row)?,
+        },
+        None => MvccVersionEntry {
+            xmin: txn_id,
+            xmax: None,
+            deleted: true,
+            row_bytes: Vec::new(),
+        },
+    };
+    versions.push(new_entry);
+    if versions.len() > 8 && !has_concurrent_readers {
+        let keep_from = versions.len().saturating_sub(4);
+        versions.drain(0..keep_from);
+    }
+    encode_mvcc_versions(versions)
+}
+
 impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
     pub fn commit_txn(&mut self, txn_id: TxnId) -> Result<u64, ToonDbError> {
         let active = self
@@ -510,10 +578,11 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         self.last_commit_ts += 1;
         let commit_ts = self.last_commit_ts;
         match self.apply_commit_and_wal(txn_id, active) {
-            Ok(working_schemas) => {
+            Ok(changed_schemas) => {
                 self.pager.finish_commit_undo();
-                self.schemas = working_schemas;
+                self.schemas.extend(changed_schemas);
                 self.commit_timestamps.insert(txn_id, commit_ts);
+                self.gc_commit_timestamps();
                 Ok(commit_ts)
             }
             Err(err) => {
@@ -521,6 +590,7 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
                 self.last_commit_ts = prev_commit_ts;
                 self.catalog_root = prev_catalog_root;
                 let _ = self.pager.rollback_commit_undo();
+                self.gc_commit_timestamps();
                 Err(err)
             }
         }
@@ -531,8 +601,8 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         txn_id: TxnId,
         active: ActiveTxn,
     ) -> Result<BTreeMap<String, TableSchema>, ToonDbError> {
-        let mut working_schemas = self.schemas.clone();
-        let mut touched_tables: BTreeSet<String> = BTreeSet::new();
+        let mut changed_schemas: BTreeMap<String, TableSchema> = BTreeMap::new();
+        let mut persist_schemas: BTreeSet<String> = BTreeSet::new();
         let active_clock_ms = active.begin_ts_ms;
         let has_concurrent_readers = !self.active_txns.is_empty();
 
@@ -540,12 +610,11 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
             if schema.root_page == 0 {
                 schema.root_page = PagedBTree::create_empty(&mut self.pager)?;
             }
-            working_schemas.insert(tbl_lower.clone(), schema);
-            touched_tables.insert(tbl_lower);
+            changed_schemas.insert(tbl_lower.clone(), schema);
+            persist_schemas.insert(tbl_lower);
         }
 
         type TableStagedRow = (Vec<u8>, Option<Vec<DbValue>>);
-
         struct PreparedCommitRow {
             pk_bytes: Vec<u8>,
             old_row: Option<Vec<DbValue>>,
@@ -562,9 +631,48 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         }
 
         for (tbl_lower, tbl_rows) in rows_by_table {
-            let schema = working_schemas
-                .get_mut(&tbl_lower)
-                .ok_or_else(|| ToonDbError::UnknownTable(tbl_lower.clone()))?;
+            let fast_no_index = !changed_schemas.contains_key(&tbl_lower)
+                && self
+                    .schemas
+                    .get(&tbl_lower)
+                    .is_some_and(|s| s.root_page != 0 && s.indexes.is_empty());
+            if fast_no_index {
+                let orig_root = self.schemas[&tbl_lower].root_page;
+                let mut cur_root = orig_root;
+                for (pk_bytes, row_opt) in tbl_rows {
+                    let key = make_row_key(&pk_bytes);
+                    let mut versions =
+                        if let Some(raw) = PagedBTree::get(&mut self.pager, cur_root, &key)? {
+                            decode_mvcc_versions(&raw)?
+                        } else {
+                            Vec::new()
+                        };
+                    let encoded = append_mvcc_version_bytes(
+                        &mut versions,
+                        txn_id,
+                        row_opt,
+                        has_concurrent_readers,
+                    )?;
+                    cur_root = PagedBTree::put(&mut self.pager, cur_root, key, &encoded)?;
+                }
+                if cur_root != orig_root {
+                    let mut updated = self.schemas[&tbl_lower].clone();
+                    updated.root_page = cur_root;
+                    changed_schemas.insert(tbl_lower.clone(), updated);
+                    persist_schemas.insert(tbl_lower);
+                }
+                continue;
+            }
+
+            let was_staged = changed_schemas.contains_key(&tbl_lower);
+            let mut schema = match changed_schemas.remove(&tbl_lower) {
+                Some(s) => s,
+                None => self
+                    .schemas
+                    .get(&tbl_lower)
+                    .cloned()
+                    .ok_or_else(|| ToonDbError::UnknownTable(tbl_lower.clone()))?,
+            };
             if schema.root_page == 0 {
                 schema.root_page = PagedBTree::create_empty(&mut self.pager)?;
             }
@@ -593,7 +701,7 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
                 .iter()
                 .map(|r| (r.pk_bytes.clone(), r.old_row.clone(), r.new_row.clone()))
                 .collect();
-            verify_commit_unique_indexes(&mut self.pager, schema, &changes)?;
+            verify_commit_unique_indexes(&mut self.pager, &schema, &changes)?;
 
             for PreparedCommitRow {
                 pk_bytes,
@@ -602,47 +710,32 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
                 ..
             } in prepared
             {
-                if let Some(last) = versions.last_mut() {
-                    if last.xmax.is_none() {
-                        last.xmax = Some(txn_id);
-                    }
-                }
-                let new_entry = match row_opt {
-                    Some(row) => MvccVersionEntry {
-                        xmin: txn_id,
-                        xmax: None,
-                        deleted: false,
-                        row_bytes: encode_row(&row)?,
-                    },
-                    None => MvccVersionEntry {
-                        xmin: txn_id,
-                        xmax: None,
-                        deleted: true,
-                        row_bytes: Vec::new(),
-                    },
-                };
-                versions.push(new_entry);
-                if versions.len() > 8 && !has_concurrent_readers {
-                    let keep_from = versions.len().saturating_sub(4);
-                    versions.drain(0..keep_from);
-                }
-                let encoded = encode_mvcc_versions(&versions)?;
+                let encoded = append_mvcc_version_bytes(
+                    &mut versions,
+                    txn_id,
+                    row_opt,
+                    has_concurrent_readers,
+                )?;
                 let key = make_row_key(&pk_bytes);
                 schema.root_page =
                     PagedBTree::put(&mut self.pager, schema.root_page, key, &encoded)?;
             }
             apply_table_index_changes(
                 &mut self.pager,
-                schema,
+                &mut schema,
                 &changes,
                 txn_id,
                 has_concurrent_readers,
             )?;
-            touched_tables.insert(tbl_lower);
+            backfill_pending_indexes(&mut self.pager, &mut schema)?;
+            if was_staged || self.schemas.get(&tbl_lower) != Some(&schema) {
+                changed_schemas.insert(tbl_lower.clone(), schema);
+                persist_schemas.insert(tbl_lower);
+            }
         }
 
-        for tbl_lower in touched_tables {
-            if let Some(schema) = working_schemas.get_mut(&tbl_lower) {
+        for tbl_lower in persist_schemas {
+            if let Some(schema) = changed_schemas.get_mut(&tbl_lower) {
                 backfill_pending_indexes(&mut self.pager, schema)?;
                 let mut key = b"schema/".to_vec();
                 key.extend_from_slice(tbl_lower.as_bytes());
@@ -669,7 +762,7 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         self.wal.append_commit(txn_id)?;
         self.wal.group_commit_sync()?;
 
-        Ok(working_schemas)
+        Ok(changed_schemas)
     }
 
     pub fn checkpoint(&mut self) -> Result<(u64, usize), ToonDbError> {
@@ -687,22 +780,4 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
     }
 }
 
-pub fn generate_timeline_id() -> [u8; 16] {
-    use std::collections::hash_map::RandomState;
-    use std::hash::{BuildHasher, Hasher};
-    use std::sync::atomic::{AtomicU64, Ordering};
-
-    static SEQ: AtomicU64 = AtomicU64::new(1);
-    let n = SEQ.fetch_add(1, Ordering::Relaxed);
-    let mut h1 = RandomState::new().build_hasher();
-    h1.write_u64(n);
-    h1.write_u64(crate::txn_clock::current_wall_epoch_ms());
-    let a = h1.finish().to_le_bytes();
-    let mut h2 = RandomState::new().build_hasher();
-    h2.write_u64(n.wrapping_mul(0x9E37_79B9_7F4A_7C15));
-    let b = h2.finish().to_le_bytes();
-    let mut out = [0u8; 16];
-    out[..8].copy_from_slice(&a);
-    out[8..].copy_from_slice(&b);
-    out
-}
+pub use crate::mvcc_timeline::generate_timeline_id;

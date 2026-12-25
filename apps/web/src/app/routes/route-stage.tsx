@@ -8,12 +8,12 @@ import { inspectRouteContent, routeStageTimeoutMs, type RouteContentSource, type
 import { resolveRouteStageDesign } from "./route-stage-design";
 
 import { allowStudioProgrammaticReload } from "@/shared/lib/programmatic-reload";
-import { resolveStudioRoute } from "@/domains/creator/studio-router/studio-route-manifest";
 import { resolvePageIntroMotif } from "@/shared/ambient/page-intro-motif";
 import {
   isStudioRoutePathname,
+  resolveStudioRouteStageMeta,
   studioRouteStageKey,
-} from "@/domains/creator/project/workspace-route";
+} from "./studio-route-predicates";
 import {
   formatI18nTemplate,
   translateBilingualValueForActiveLocale,
@@ -52,7 +52,7 @@ export function RouteStage({ pathname, search, accessibleTitle, children }: Rout
   const location = { pathname, search };
   const routeMetadata = resolveSiteRouteMetadata(`${pathname}${search}`);
   const studioResolution = isStudioRoutePathname(pathname)
-    ? resolveStudioRoute(location)
+    ? resolveStudioRouteStageMeta(location)
     : null;
   const routeDesign = resolveRouteStageDesign(`${pathname}${search}`, studioResolution);
   const instantEditorEntry = studioResolution?.kind === "editor"

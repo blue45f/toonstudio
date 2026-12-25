@@ -24,7 +24,7 @@ export const SFX_ONOPATOPOEIA_PRESETS: readonly SfxPreset[] = Object.freeze([
   { id: "sfx-boom", text: "쾅!!", label: "강한 폭발/충돌", category: "impact", defaultStyle: "manga-impact", defaultColor: "#ef4444", defaultEmissive: "#f87171" },
   { id: "sfx-slash", text: "슉-!", label: "검격/바람 가르기", category: "action", defaultStyle: "action-slash", defaultColor: "#06b6d4", defaultEmissive: "#67e8f9" },
   { id: "sfx-spark", text: "파지지직", label: "전격/마력 방출", category: "magic", defaultStyle: "electric-zap", defaultColor: "#eab308", defaultEmissive: "#fde047" },
-  { id: "sfx-glitter", text: "샤라랑✨", label: "광채/설렘 연출", category: "magic", defaultStyle: "magic-radiance", defaultColor: "#ec4899", defaultEmissive: "#f472b6" },
+  { id: "sfx-glitter", text: "샤라랑★", label: "광채/설렘 연출", category: "magic", defaultStyle: "magic-radiance", defaultColor: "#ec4899", defaultEmissive: "#f472b6" },
   { id: "sfx-heart", text: "두근…", label: "심장 박동/긴장", category: "emotion", defaultStyle: "comic-pop", defaultColor: "#f43f5e", defaultEmissive: "#fb7185" },
   { id: "sfx-heavy", text: "쿵-!!", label: "거대 발걸음/착지", category: "impact", defaultStyle: "manga-impact", defaultColor: "#8b5cf6", defaultEmissive: "#a78bfa" },
 ]);

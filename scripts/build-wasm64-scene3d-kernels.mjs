@@ -96,6 +96,9 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_vrm_skin_floor_project_f64",
   "wasm_scene3d_vrm_body_shape_morphs_f64",
   "wasm_scene3d_vrm_welded_smooth_normals_f64",
+  "wasm_scene3d_vrm_guard_garment_capsule_clipping_f32",
+  "wasm_scene3d_section_plane_clip_and_intersect_f64",
+  "wasm_scene3d_selective_gaussian_bilateral_rgba",
 ]);
 
 function readVarUint32(bytes, offset) {
@@ -237,7 +240,12 @@ function maybeRunWasmOpt({ input, output, enableMemory64 }) {
     copyFileSync(input, output);
     return { optimizedByWasmOpt: false };
   }
-  const args = ["-Oz", "--converge", "--strip-debug", "--strip-producers", "--enable-bulk-memory", "--enable-nontrapping-float-to-int", "--enable-sign-ext", "--enable-simd"];
+  const args = [
+    "-Oz", "--converge", "--strip-debug", "--strip-producers", "--strip-target-features",
+    "--low-memory-unused", "--coalesce-locals-learning",
+    "--reorder-locals", "--reorder-functions", "--reorder-globals",
+    "--enable-bulk-memory", "--enable-nontrapping-float-to-int", "--enable-sign-ext", "--enable-simd",
+  ];
   if (enableMemory64) args.push("--enable-memory64");
   args.push(input, "-o", output);
   const result = spawnSync(wasmOpt, args, { cwd: REPO_ROOT, stdio: "inherit" });

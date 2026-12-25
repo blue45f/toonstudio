@@ -1,8 +1,14 @@
 /** 기존 순수 메시 API도 실제 장면과 같은 폐곡선·구멍 삼각화 검사를 사용한다. */
 import type { Bg3dWallCutawayEvaluation } from "./studio-bg3d-wall-cutaway-runtime";
-import { createStudioBg3dSectionPlane } from "../contracts/studio-bg3d-section-planes";
+import { createStudioBg3dSectionPlane, STUDIO_BG3D_SECTION_WORLD_LIMIT } from "../contracts/studio-bg3d-section-planes";
 import { clipStudioBg3dSectionPolygon, intersectStudioBg3dSectionSource, studioBg3dSectionBasis, studioBg3dSectionSourceEpsilon } from "./studio-bg3d-section-mesh";
-import { createStudioBg3dSectionLoops, triangulateStudioBg3dSectionLoops, StudioBg3dSectionGeometryError, STUDIO_BG3D_SECTION_TRIANGLE_LIMIT, type SectionPoint } from "./studio-bg3d-section-contours";
+import { createStudioBg3dSectionLoops, triangulateStudioBg3dSectionLoops, StudioBg3dSectionGeometryError, STUDIO_BG3D_SECTION_SEGMENT_LIMIT, STUDIO_BG3D_SECTION_TRIANGLE_LIMIT, type SectionPoint } from "./studio-bg3d-section-contours";
+import {
+  SECTION_FLAG_CLIP_KEPT,
+  SECTION_FLAG_COMPUTE_EPSILON,
+  SECTION_FLAG_INTERSECT,
+  tryWasmSectionPlaneClipAndIntersect,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-guard-section-pbd-blur-ops";
 
 export type Vec2Tuple = readonly [number, number];
 export type Vec3Tuple = readonly [number, number, number];
@@ -53,21 +59,49 @@ export function clipMeshBySectionPlane(mesh: SectionableSolidMesh, spec: Bg3dSec
     const index = mesh.indices[i]; if (index >= mesh.positions.length / 3) throw new StudioBg3dSectionGeometryError("단면 메시의 정점 인덱스가 올바르지 않아요.");
     triangles.set(mesh.positions.subarray(index * 3, index * 3 + 3), i * 3);
   }
-  const source = { triangles, name: spec.labelKo }, epsilon = studioBg3dSectionSourceEpsilon(source), kept: number[] = [];
-  for (let i = 0; i < triangles.length; i += 9) {
-    const triangle = [0, 3, 6].map((j): Vec3Tuple => [triangles[i + j], triangles[i + j + 1], triangles[i + j + 2]]);
-    const polygon = plane.enabled ? clipStudioBg3dSectionPolygon(triangle, plane) : triangle;
-    for (let j = 1; j + 1 < polygon.length; j += 1) kept.push(...polygon[0], ...polygon[j], ...polygon[j + 1]);
-  }
-  let loops: SectionPoint[][] = [], cap = { points: [] as SectionPoint[], indices: [] as number[], area: 0 }, warning: string | undefined;
-  if (plane.enabled) {
-    const segments = intersectStudioBg3dSectionSource(source, plane, epsilon, { segments: 0 });
-    try { loops = createStudioBg3dSectionLoops(segments, epsilon); cap = triangulateStudioBg3dSectionLoops(loops, epsilon); }
-    catch (cause) { if (!(cause instanceof StudioBg3dSectionGeometryError)) throw cause; loops = []; warning = cause.message; }
-  }
   const { u, v } = studioBg3dSectionBasis(plane.normal);
+  const source = { triangles, name: spec.labelKo };
+  let keptPositions: Float32Array;
+  let keptTriangleCount: number;
+  let loops: SectionPoint[][] = [], cap = { points: [] as SectionPoint[], indices: [] as number[], area: 0 }, warning: string | undefined;
+  const fusedWasm = plane.enabled
+    ? tryWasmSectionPlaneClipAndIntersect(
+      triangles,
+      { origin: plane.origin, normal: plane.normal, u, v },
+      STUDIO_BG3D_SECTION_WORLD_LIMIT,
+      0,
+      SECTION_FLAG_COMPUTE_EPSILON | SECTION_FLAG_INTERSECT | SECTION_FLAG_CLIP_KEPT,
+      STUDIO_BG3D_SECTION_SEGMENT_LIMIT,
+    )
+    : null;
+  if (fusedWasm) {
+    if (fusedWasm.status === "world-limit-error") {
+      throw new StudioBg3dSectionGeometryError("메시의 월드 좌표가 유효하지 않거나 단면 계산 범위를 벗어났어요.");
+    }
+    if (fusedWasm.status === "segment-limit-error") {
+      throw new StudioBg3dSectionGeometryError("장면 전체의 단면 교차선이 12,000개를 넘어 채움을 중단했어요.");
+    }
+    keptPositions = fusedWasm.keptPositions;
+    keptTriangleCount = fusedWasm.keptTriangleCount;
+    try { loops = createStudioBg3dSectionLoops(fusedWasm.segments, fusedWasm.epsilon); cap = triangulateStudioBg3dSectionLoops(loops, fusedWasm.epsilon); }
+    catch (cause) { if (!(cause instanceof StudioBg3dSectionGeometryError)) throw cause; loops = []; warning = cause.message; }
+  } else {
+    const epsilon = studioBg3dSectionSourceEpsilon(source), kept: number[] = [];
+    for (let i = 0; i < triangles.length; i += 9) {
+      const triangle = [0, 3, 6].map((j): Vec3Tuple => [triangles[i + j], triangles[i + j + 1], triangles[i + j + 2]]);
+      const polygon = plane.enabled ? clipStudioBg3dSectionPolygon(triangle, plane) : triangle;
+      for (let j = 1; j + 1 < polygon.length; j += 1) kept.push(...polygon[0], ...polygon[j], ...polygon[j + 1]);
+    }
+    keptPositions = new Float32Array(kept);
+    keptTriangleCount = kept.length / 9;
+    if (plane.enabled) {
+      const segments = intersectStudioBg3dSectionSource(source, plane, epsilon, { segments: 0 });
+      try { loops = createStudioBg3dSectionLoops(segments, epsilon); cap = triangulateStudioBg3dSectionLoops(loops, epsilon); }
+      catch (cause) { if (!(cause instanceof StudioBg3dSectionGeometryError)) throw cause; loops = []; warning = cause.message; }
+    }
+  }
   const world = (p: SectionPoint): Vec3Tuple => [plane.origin[0] + u[0] * p[0] + v[0] * p[1], plane.origin[1] + u[1] * p[0] + v[1] * p[1], plane.origin[2] + u[2] * p[0] + v[2] * p[1]];
-  return { planeId: spec.id, keptPositions: new Float32Array(kept), keptIndices: Uint32Array.from({ length: kept.length / 3 }, (_, i) => i), keptTriangleCount: kept.length / 9,
+  return { planeId: spec.id, keptPositions, keptIndices: Uint32Array.from({ length: keptPositions.length / 3 }, (_, i) => i), keptTriangleCount,
     capPositions: new Float32Array(cap.points.flatMap((p) => [...world(p)])), capNormals: new Float32Array(cap.points.flatMap(() => plane.normal.map((n) => -n))),
     capIndices: new Uint32Array(cap.indices), capTriangleCount: cap.indices.length / 3, capAreaM2: cap.area, capContourLoops: loops.map((loop) => loop.map(world)),
     hatchLines: spec.enabled && spec.capStyle === "architectural-hatch" && loops.length ? hatchLines(loops, spec.hatchSpacingM, spec.hatchAngleDeg).map((line) => ({ startWorld: world(line.a), endWorld: world(line.b) })) : [],
