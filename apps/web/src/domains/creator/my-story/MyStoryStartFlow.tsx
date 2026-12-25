@@ -10,7 +10,6 @@ import { MyStoryPickStage } from "./MyStoryPickStage";
 import { MyStoryPrivacyNotice } from "./MyStoryPrivacyNotice";
 import { MyStoryReviewStage } from "./MyStoryReviewStage";
 import type { MyStoryTextCompleter } from "./my-story-ai";
-import { completeMyStoryText } from "./my-story-ai-client";
 import { buildMyStoryDraft } from "./my-story-draft";
 import {
   MyStoryHandoffError,
@@ -34,6 +33,12 @@ import {
   type MyStorySessionStorage,
 } from "./my-story-session-store";
 import { myStoryTemplateById } from "./my-story-templates";
+
+const completeMyStoryText: MyStoryTextCompleter = async (request, signal) => {
+  const client = await import("./my-story-ai-client");
+  signal?.throwIfAborted();
+  return client.completeMyStoryText(request, signal);
+};
 
 export type MyStoryFlowStorage = MyStorySessionStorage & MyStoryHandoffStorage;
 

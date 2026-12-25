@@ -160,9 +160,14 @@ describe("실제 chat 서비스의 요청별 크레딧 상한", () => {
     expect(usage.finalize).toHaveBeenCalledWith(expect.objectContaining({ usage: { totalTokens: 0 } }));
   });
 
-  it("미지정 기존 호출에는 새 billing 필드를 강제하지 않는다", async () => {
-    const { service } = fixture();
+  it("상한 미지정 기존 호출도 실제 예약·차감 영수증을 반환한다", async () => {
+    const { service, wallet, provider } = fixture();
     const { maxCredits: _maximum, ...legacy } = request;
-    expect(await service.complete("owner-a", legacy, operationId)).not.toHaveProperty("billing");
+    const result = await service.complete("owner-a", legacy, operationId);
+    expect(result.billing).toEqual({ version: 1, maxCredits: 4, reservedCredits: 4, chargedCredits: 4, status: "captured" });
+    expect(wallet.reserveStudioCredits).toHaveBeenCalledOnce();
+    expect(vi.mocked(wallet.reserveStudioCredits).mock.calls[0]?.[0]).not.toHaveProperty("maxCredits");
+    expect(wallet.captureCreditReservation).toHaveBeenCalledOnce();
+    expect(provider).toHaveBeenCalledOnce();
   });
 });

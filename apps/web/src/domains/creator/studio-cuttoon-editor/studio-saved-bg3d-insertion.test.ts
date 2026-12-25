@@ -94,7 +94,7 @@ describe("inserting a saved 3D material", () => {
     expect(f.addImage).not.toHaveBeenCalled();
     expect(f.closeMenu).not.toHaveBeenCalled();
     expect(await f.insert(asset, { closeMenu: true })).toBe(true);
-    expect(f.addImage).toHaveBeenCalledExactlyOnceWith(asset.dataUrl, asset.width, asset.height);
+    expect(f.addImage).toHaveBeenCalledExactlyOnceWith(asset.dataUrl, asset.width, asset.height, undefined, false, { name: asset.name });
     expect(f.closeMenu).toHaveBeenCalledOnce();
   });
 

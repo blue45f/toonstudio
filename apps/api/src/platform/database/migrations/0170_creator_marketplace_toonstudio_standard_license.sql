@@ -4,17 +4,20 @@
 -- `toonspectrum-standard`, `cc0-1.0`, `cc-by-4.0`, and `cc-by-nc-4.0`, but the
 -- PostgreSQL CHECK constraints still only accepted the original four values.
 -- This additive, idempotent migration widens the allowed license set without
--- tightening any existing invariant or modifying existing rows.
+-- tightening any existing invariant or modifying existing rows. PostgreSQL keeps
+-- the ALTER TABLE lock until COMMIT: replacement and validation are atomic, so
+-- concurrent writers never see a missing check. A failure rolls back the old
+-- constraints unchanged. Keep canonical names without RENAME.
 
 BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '90s';
 
 ALTER TABLE public."creator_marketplace_resource"
-  DROP CONSTRAINT IF EXISTS "creator_marketplace_resource_license_check_expanded";
+  DROP CONSTRAINT IF EXISTS "creator_marketplace_resource_license_check";
 
 ALTER TABLE public."creator_marketplace_resource"
-  ADD CONSTRAINT "creator_marketplace_resource_license_check_expanded"
+  ADD CONSTRAINT "creator_marketplace_resource_license_check"
   CHECK ("license" IN (
     'toonstudio-standard',
     'toonspectrum-standard',
@@ -24,20 +27,13 @@ ALTER TABLE public."creator_marketplace_resource"
   )) NOT VALID;
 
 ALTER TABLE public."creator_marketplace_resource"
-  VALIDATE CONSTRAINT "creator_marketplace_resource_license_check_expanded";
-
-ALTER TABLE public."creator_marketplace_resource"
-  DROP CONSTRAINT IF EXISTS "creator_marketplace_resource_license_check";
-
-ALTER TABLE public."creator_marketplace_resource"
-  RENAME CONSTRAINT "creator_marketplace_resource_license_check_expanded"
-  TO "creator_marketplace_resource_license_check";
+  VALIDATE CONSTRAINT "creator_marketplace_resource_license_check";
 
 ALTER TABLE public."creator_marketplace_resource_report"
-  DROP CONSTRAINT IF EXISTS "creator_marketplace_resource_report_evidence_check_expanded";
+  DROP CONSTRAINT IF EXISTS "creator_marketplace_resource_report_evidence_check";
 
 ALTER TABLE public."creator_marketplace_resource_report"
-  ADD CONSTRAINT "creator_marketplace_resource_report_evidence_check_expanded"
+  ADD CONSTRAINT "creator_marketplace_resource_report_evidence_check"
   CHECK ((
     jsonb_typeof("evidence") = 'object'
     AND "evidence"->>'resourceId' = "resourceSnapshotId"
@@ -90,13 +86,6 @@ ALTER TABLE public."creator_marketplace_resource_report"
   ) IS TRUE) NOT VALID;
 
 ALTER TABLE public."creator_marketplace_resource_report"
-  VALIDATE CONSTRAINT "creator_marketplace_resource_report_evidence_check_expanded";
-
-ALTER TABLE public."creator_marketplace_resource_report"
-  DROP CONSTRAINT IF EXISTS "creator_marketplace_resource_report_evidence_check";
-
-ALTER TABLE public."creator_marketplace_resource_report"
-  RENAME CONSTRAINT "creator_marketplace_resource_report_evidence_check_expanded"
-  TO "creator_marketplace_resource_report_evidence_check";
+  VALIDATE CONSTRAINT "creator_marketplace_resource_report_evidence_check";
 
 COMMIT;
