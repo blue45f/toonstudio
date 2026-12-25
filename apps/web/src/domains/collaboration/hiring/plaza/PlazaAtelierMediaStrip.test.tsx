@@ -41,6 +41,33 @@ describe("PlazaAtelierMediaStrip & PlazaInteractiveMinimap", () => {
     expect(video?.getAttribute("preload")).toBe("none");
   });
 
+  it("무대의 현재 구역(stageZoneId)에 따라 룸 원화를 자동 연동하고, 전체 광장 복귀 뒤 다른 구역에 들어가면 다시 갱신한다", () => {
+    const onJumpZone = vi.fn();
+    const { rerender } = render(<PlazaAtelierMediaStrip stageZoneId="bg3d-rigging" onJumpZone={onJumpZone} />);
+
+    const img = screen.getByTestId("plaza-atelier-showcase-img") as HTMLImageElement;
+    expect(img.getAttribute("src")).toBe("/brand/atelier-plaza-rooms/room-bg3d-rigging.webp");
+    expect(img.getAttribute("data-showcase-zone")).toBe("bg3d-rigging");
+
+    // 같은 구역에 서 있더라도 [광장 전체 풍경] 복귀 버튼은 전체 파노라마로 되돌린다
+    fireEvent.click(screen.getByTestId("plaza-showcase-reset-btn"));
+    expect(img.getAttribute("src")).toBe("/brand/atelier-plaza-stage/hero-plaza-atelier-wide.webp");
+    expect(img.getAttribute("data-showcase-zone")).toBe("plaza");
+
+    // 다른 방으로 걸어 들어가면 새 구역의 룸 원화로 자동 전환된다
+    rerender(<PlazaAtelierMediaStrip stageZoneId="story-directing" onJumpZone={onJumpZone} />);
+    expect(img.getAttribute("src")).toBe("/brand/atelier-plaza-rooms/room-story-directing.webp");
+    expect(img.getAttribute("data-showcase-zone")).toBe("story-directing");
+
+    // 칩을 두 번 누르면 수동 고정 → 전체 광장 보기로 토글된다
+    fireEvent.click(screen.getByTestId("plaza-quick-zone-coloring-vfx"));
+    expect(onJumpZone).toHaveBeenCalledWith("coloring-vfx");
+    expect(img.getAttribute("data-showcase-zone")).toBe("coloring-vfx");
+    fireEvent.click(screen.getByTestId("plaza-quick-zone-coloring-vfx"));
+    expect(img.getAttribute("data-showcase-zone")).toBe("plaza");
+    expect(onJumpZone).toHaveBeenCalledTimes(1);
+  });
+
   it("6구역 레이더 미니맵의 구역을 클릭하면 해당 구역 ID로 이동 콜백을 호출하고 img 태그 없이 2.5D 룸 미니어처를 표시한다", () => {
     const onWalkToZone = vi.fn();
     const { container } = render(

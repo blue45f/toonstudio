@@ -5,7 +5,7 @@
  */
 
 import { ChevronDown } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { PlazaAssignControl } from "./PlazaAssignControl";
 import { PlazaDayBand } from "./PlazaDayBand";
@@ -85,8 +85,13 @@ export function PlazaCandidateRow({
   const isExample = person.provenance === "example";
   const isStudio = visualMode === "studio";
   const archetypeId = resolveArchetypeForRole(person.roleCode, person.avatarArchetype);
-  const [mountedAtMs] = useState(() => Date.now());
-  const minutesAgo = Math.max(1, Math.round(((nowMs ?? mountedAtMs) - person.updatedAtMs) / 60_000));
+  const [clockMs, setClockMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (nowMs !== undefined || person.freshness !== "recent") return undefined;
+    const timer = window.setInterval(() => setClockMs(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [nowMs, person.freshness]);
+  const minutesAgo = Math.max(1, Math.round(((nowMs ?? clockMs) - person.updatedAtMs) / 60_000));
   const status =
     person.freshness === "recent"
       ? `${pc(availabilityCopyKey(person.availability))} · ${pc("av.recent", { n: minutesAgo })}`

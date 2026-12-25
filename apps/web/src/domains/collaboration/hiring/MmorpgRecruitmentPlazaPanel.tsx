@@ -20,10 +20,11 @@ import { usePlazaLiveStage } from "./plaza/avatar/use-plaza-live-stage";
 import { PlazaFloorStage } from "./plaza/floor/PlazaFloorStage";
 import { availabilityCopyKey, usePlazaCopy } from "./plaza/plaza-copy";
 import { evaluatePlazaFit, matchingPersonIds, plazaAssignGate, visibleAxes } from "./plaza/plaza-fit";
+import { PLAZA_ZONE_ORDER, zoneOfRole } from "./plaza/plaza-guild-icons";
 import { pickPlazaPrimary } from "./plaza/plaza-primary-action";
 import { buildPlazaTalkDraft, injectedPeople, injectedPosts, readPlazaZoneFromLocation } from "./plaza/plaza-shell-helpers";
 import { resetPlazaStore, usePlazaStore } from "./plaza/plaza-store";
-import type { InviteGate, PlazaFit, ProgressStep } from "./plaza/plaza-types";
+import type { InviteGate, PlazaFit, PlazaZoneId, ProgressStep } from "./plaza/plaza-types";
 import { usePlazaBoardBridge } from "./plaza/use-plaza-board-bridge";
 import { usePlazaData } from "./plaza/use-plaza-data";
 
@@ -64,7 +65,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
   const StreamBridge = (data as { readonly StreamBridge?: () => null }).StreamBridge;
   const copy = usePlazaCopy();
   const { pc, roleShort, zoneLabel } = copy;
-  const ui = usePlazaStore(useShallow((s) => ({ paneTab: s.paneTab, postView: s.postView, selectedPostId: s.selectedPostId, selectedSlotId: s.selectedSlotId, assignConfirmOpen: s.assignConfirmFor !== null, sheet: s.sheet, composeZone: s.composeZone, talkHasText: s.talkHasText, exampleMode: s.exampleMode, announcement: s.announcement, walkNonce: s.walkRequest?.nonce ?? 0 })));
+  const ui = usePlazaStore(useShallow((s) => ({ paneTab: s.paneTab, postView: s.postView, selectedPostId: s.selectedPostId, selectedSlotId: s.selectedSlotId, assignConfirmOpen: s.assignConfirmFor !== null, sheet: s.sheet, composeZone: s.composeZone, talkHasText: s.talkHasText, exampleMode: s.exampleMode, announcement: s.announcement, nearbyId: s.nearby?.id ?? null, peopleZone: s.peopleZone, walkRequest: s.walkRequest, walkNonce: s.walkRequest?.nonce ?? 0 })));
   const act = usePlazaStore(useShallow((s) => ({ setPaneTab: s.setPaneTab, openPostDetail: s.openPostDetail, openComposer: s.openComposer, filterPeopleByZone: s.filterPeopleByZone, setNearby: s.setNearby, closeAssignConfirm: s.closeAssignConfirm, openSheet: s.openSheet, closeSheet: s.closeSheet, setTalkDraft: s.setTalkDraft, announce: s.announce, setExampleMode: s.setExampleMode })));
   const sectionRef = useRef<HTMLElement>(null);
   const [injectedAt] = useState(() => Date.now());
@@ -79,6 +80,56 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
   const serverPosts = posts.filter((post) => post.provenance === "server").length;
   const selectedPost = posts.find((post) => post.postId === ui.selectedPostId) ?? null;
   const selectedSlot = selectedPost?.slots.find((slot) => slot.slotId === ui.selectedSlotId) ?? null;
+
+  const [stageZoneId, setStageZoneId] = useState<PlazaZoneId | null>(startZone);
+  const nearbyZone = useMemo<PlazaZoneId | null>(() => {
+    if (!ui.nearbyId) return null;
+    return people.find((person) => person.id === ui.nearbyId)?.zone ?? null;
+  }, [ui.nearbyId, people]);
+  const announcedZone = useMemo<PlazaZoneId | null>(() => {
+    const text = ui.announcement?.text;
+    if (!text) return null;
+    return PLAZA_ZONE_ORDER.find((zoneId) => pc("sr.zone", { zone: zoneLabel(zoneId) }) === text) ?? null;
+  }, [ui.announcement?.text, pc, zoneLabel]);
+  const walkZone = useMemo<PlazaZoneId | null>(() => {
+    const req = ui.walkRequest;
+    if (!req) return null;
+    if (req.kind === "zone") {
+      return (PLAZA_ZONE_ORDER as readonly string[]).includes(req.id) ? (req.id as PlazaZoneId) : null;
+    }
+    if (req.kind === "person") {
+      return people.find((person) => person.id === req.id)?.zone ?? null;
+    }
+    const post = posts.find((item) => item.postId === req.id);
+    return post?.slots[0] ? zoneOfRole(post.slots[0].roleCode) : null;
+  }, [ui.walkRequest, people, posts]);
+  const stageZoneSeenRef = useRef({
+    nearbyZone: null as PlazaZoneId | null,
+    announcementNonce: 0,
+    walkNonce: 0,
+    peopleZone: startZone,
+  });
+  useEffect(() => {
+    const seen = stageZoneSeenRef.current;
+    if (nearbyZone !== seen.nearbyZone) {
+      seen.nearbyZone = nearbyZone;
+      if (nearbyZone) setStageZoneId(nearbyZone);
+    }
+    const announcementNonce = ui.announcement?.nonce ?? 0;
+    if (announcementNonce !== seen.announcementNonce) {
+      seen.announcementNonce = announcementNonce;
+      if (announcedZone) setStageZoneId(announcedZone);
+    }
+    const walkNonce = ui.walkRequest?.nonce ?? 0;
+    if (walkNonce !== seen.walkNonce) {
+      seen.walkNonce = walkNonce;
+      if (walkZone) setStageZoneId(walkZone);
+    }
+    if (ui.peopleZone !== seen.peopleZone) {
+      seen.peopleZone = ui.peopleZone;
+      if (ui.peopleZone) setStageZoneId(ui.peopleZone);
+    }
+  }, [nearbyZone, announcedZone, ui.announcement?.nonce, walkZone, ui.walkRequest?.nonce, ui.peopleZone]);
 
   const fits = useMemo(() => {
     const map = new Map<string, PlazaFit>();
@@ -326,6 +377,7 @@ export function MmorpgRecruitmentPlazaPanel({ initialParties = NO_PARTIES, initi
         </PlazaContextPane>
       </div>
       <PlazaAtelierMediaStrip
+        stageZoneId={stageZoneId}
         onJumpZone={(zoneId) => {
           usePlazaStore.getState().requestWalkTo({ zoneId });
         }}
