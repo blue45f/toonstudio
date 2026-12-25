@@ -154,6 +154,7 @@ fn title_reviews_and_module_prefixes_fail_closed() {
 fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
     for removed in [
         "/api/go/ridi",
+        "/api/cover",
         "/api/recommend",
         "/api/creator-resources/providers",
         "/api/learning/youtube/search",
@@ -166,10 +167,7 @@ fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
             "{removed} must not fall through to strangler proxy"
         );
     }
-    assert_eq!(
-        identify_remaining_module("/api/cover"),
-        Some("catalog-cover")
-    );
+    assert_eq!(identify_remaining_module("/api/cover"), None);
     assert_eq!(
         identify_remaining_module("/api/kmas/book-webtoons"),
         None
@@ -206,18 +204,17 @@ fn migrated_stateless_prefixes_are_absent_and_partial_prefixes_remain() {
         identify_remaining_module("/api/studio-ai/scenario-node/projects"),
         None
     );
-    assert_eq!(
-        identify_remaining_module("/api/studio-ai/motion/artifacts/123"),
-        Some("studio-ai")
-    );
-    assert_eq!(
-        identify_remaining_module("/api/studio-ai/3d/jobs"),
-        Some("studio-ai")
-    );
-    assert_eq!(
-        identify_remaining_module("/api/studio-ai/3d/artifacts/rev-1"),
-        Some("studio-ai")
-    );
+    for graduated_studio_ai in [
+        "/api/studio-ai/motion/artifacts/123",
+        "/api/studio-ai/3d/jobs",
+        "/api/studio-ai/3d/artifacts/rev-1",
+    ] {
+        assert_eq!(identify_remaining_module(graduated_studio_ai), None);
+        assert_eq!(
+            identify_remaining_module_with_mode(graduated_studio_ai, false),
+            Some("studio-ai")
+        );
+    }
     assert_eq!(
         identify_remaining_module("/api/studio-project-graph/acoustic"),
         None
@@ -398,12 +395,12 @@ fn native_ledgers_never_fall_through_to_broad_admin_proxy() {
     ] {
         assert_eq!(
             identify_remaining_module(empty_org_path),
-            Some("organizations"),
+            None,
             "{empty_org_path}"
         );
         assert_eq!(
             identify_remaining_module_with_mode(empty_org_path, false),
-            Some("organizations"),
+            None,
             "{empty_org_path}"
         );
     }

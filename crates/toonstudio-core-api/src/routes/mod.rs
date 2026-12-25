@@ -158,6 +158,8 @@ pub struct CoreState {
         std::sync::Mutex<production_collaboration::ProductionCollaborationLedger>,
     pub(crate) production_presence: production_collaboration::PresenceRuntime,
     pub(crate) studio_ai_ledger: std::sync::Mutex<studio_ai_extended::StudioAiLedger>,
+    pub(crate) motion_artifacts: studio_ai_extended::MotionArtifactRuntime,
+    pub(crate) three_d_artifacts: studio_ai_extended::ThreeDArtifactRuntime,
     pub(crate) studio_project_graph: std::sync::Mutex<studio_project_graph::StudioProjectGraphLedger>,
     pub(crate) studio_project_graph_captures:
         std::sync::Mutex<studio_project_graph_captures::StudioProjectGraphCapturesLedger>,
@@ -278,6 +280,8 @@ impl CoreState {
             production_collaboration: Default::default(),
             production_presence: Default::default(),
             studio_ai_ledger: Default::default(),
+            motion_artifacts: Default::default(),
+            three_d_artifacts: Default::default(),
             studio_project_graph: Default::default(),
             studio_project_graph_captures: Default::default(),
             studio_scenario_node: Default::default(),

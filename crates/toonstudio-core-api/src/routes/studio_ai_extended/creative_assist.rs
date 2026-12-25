@@ -161,7 +161,11 @@ pub(super) fn handle_public_stateless(req: &HttpRequest) -> Option<HttpResponse>
     }
 }
 
-fn handle_scheduler_status(state: &CoreState) -> HttpResponse {
+fn handle_scheduler_status(
+    state: &CoreState,
+    req: &HttpRequest,
+    ctx: Option<&RequestContext>,
+) -> HttpResponse {
     let now_ms = unix_timestamp_ms();
     let gw_providers = state.ai.gateway.as_deref().map(|g| g.providers.as_slice()).unwrap_or(&[]);
     let (mut scores, mut healthy_cloud) = (Vec::new(), 0_usize);
@@ -181,11 +185,22 @@ fn handle_scheduler_status(state: &CoreState) -> HttpResponse {
         "ewmaLatencyMs": 12, "healthScore": 1.0, "circuitState": "closed", "consecutiveFailures": 0,
         "cooldownUntilUtc": Value::Null, "eligible": true, "skipReason": Value::Null, "totalDispatches": 0,
     }));
-    json_no_store(200, &json!({
+    let mut res = HttpResponse::json(200, &json!({
         "costGuaranteedZeroUsd": 0, "paidBillingBlocked": true, "evaluatedAtUtc": format_iso8601_utc(now_ms),
         "healthyCloudCount": healthy_cloud, "circuitOpenCount": 0, "totalDispatches": 0,
         "scores": scores, "cache": { "entries": 0, "hits": 0, "misses": 0, "hitRate": 0 },
-    }))
+    }));
+    let is_public = ctx.is_none_or(|c| c.auth_user.is_none()) && !has_sensitive_auth_headers(req);
+    res.set_header(
+        "Cache-Control",
+        if is_public {
+            "public, max-age=15, s-maxage=30, stale-while-revalidate=120, stale-if-error=3600"
+        } else {
+            PRIVATE_NO_STORE
+        },
+    );
+    res.set_header("Vary", VARY_AUTH_HEADERS);
+    res
 }
 
 fn handle_lora_quota_status(
@@ -617,7 +632,7 @@ pub(super) fn handle(
     match (&req.method, req.normalized_lower_path.trim_end_matches('/')) {
         (HttpMethod::Get | HttpMethod::Head, "/api/studio-ai/openai-assist/status") => Ok(Some(build_openai_assist_status_response(req, Some(ctx)))),
         (HttpMethod::Get | HttpMethod::Head, "/api/studio/ai/modes") => Ok(Some(build_modes_response(req, Some(ctx)))),
-        (HttpMethod::Get | HttpMethod::Head, "/api/studio/ai/scheduler-status") => Ok(Some(handle_scheduler_status(state))),
+        (HttpMethod::Get | HttpMethod::Head, "/api/studio/ai/scheduler-status") => Ok(Some(handle_scheduler_status(state, req, Some(ctx)))),
         (HttpMethod::Get | HttpMethod::Head, "/api/studio/ai/lora-quota-status") => handle_lora_quota_status(state, ledger, ctx).map(Some),
         (HttpMethod::Post, "/api/studio/ai/lora-eligibility") => handle_lora_eligibility(state, ledger, req, ctx).map(Some),
         (HttpMethod::Post, "/api/studio-ai/openai-assist/approved-dialogue-review") => handle_approved_dialogue_review(state, ledger, req, ctx).map(Some),

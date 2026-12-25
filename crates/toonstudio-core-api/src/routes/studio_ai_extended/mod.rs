@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! 스튜디오 AI 확장 도메인 순수 Rust 핸들러 (추론 비활성 계약, 월간 활동 크레딧, 캐스케이드, 보조, 코믹 디렉터, 모션 BYOK, 3D 브로커, 4단계 작화).
 
 mod cascade_and_cost;
@@ -7,14 +8,30 @@ mod inference_disabled;
 mod layered_stage;
 mod monthly_credits;
 mod motion_byok;
+mod motion_byok_artifacts;
 mod motion_byok_contracts;
 mod motion_byok_media;
 mod three_d_broker;
 mod three_d_broker_catalog;
+mod three_d_input;
+mod three_d_jobs;
+mod three_d_jobs_ledger;
+mod three_d_providers;
+mod three_d_providers_http;
+mod three_d_providers_rodin_varco;
+mod three_d_providers_tripo;
 mod three_d_rights_bom;
+mod three_d_storage;
+
+pub use motion_byok_artifacts::MotionArtifactRuntime;
+pub use three_d_storage::ThreeDArtifactRuntime;
 
 #[cfg(test)]
+mod tests_audit_regressions;
+#[cfg(test)]
 mod tests_extended;
+#[cfg(test)]
+mod tests_final_three;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -82,6 +99,8 @@ pub struct StudioAiLedger {
     pub comic_director: comic_director::ComicDirectorLedger,
     #[serde(default)]
     pub layered_stage: layered_stage::LayeredStageLedger,
+    #[serde(default)]
+    pub three_d_jobs: three_d_jobs::ThreeDJobsLedger,
 }
 
 impl Ledger for StudioAiLedger {
@@ -94,17 +113,20 @@ impl Ledger for StudioAiLedger {
             && self.lora_guard.valid()
             && self.comic_director.valid()
             && self.layered_stage.valid()
+            && self.three_d_jobs.valid()
     }
 }
 
 pub fn matches_public_stateless_route(req: &HttpRequest) -> bool {
-    creative_assist::matches_public_stateless_route(req)
+    inference_disabled::matches_public_stateless_route(req)
+        || creative_assist::matches_public_stateless_route(req)
         || motion_byok::matches_public_stateless_route(req)
         || three_d_broker::matches_public_stateless_route(req)
 }
 
 pub fn handle_public_stateless(req: &HttpRequest) -> Option<HttpResponse> {
-    creative_assist::handle_public_stateless(req)
+    inference_disabled::handle_public_stateless(req)
+        .or_else(|| creative_assist::handle_public_stateless(req))
         .or_else(|| motion_byok::handle_public_stateless(req))
         .or_else(|| three_d_broker::handle_public_stateless(req))
 }
@@ -126,7 +148,7 @@ pub fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if let Some(res) = inference_disabled::handle(req) {
+    if let Some(res) = inference_disabled::handle(req, Some(ctx)) {
         return Ok(Some(res));
     }
     if let Some(res) = monthly_credits::handle(state, ledger, req, ctx)? {
@@ -144,7 +166,7 @@ pub fn handle(
     if let Some(res) = motion_byok::handle(state, req, ctx)? {
         return Ok(Some(res));
     }
-    if let Some(res) = three_d_broker::handle(state, req, ctx)? {
+    if let Some(res) = three_d_broker::handle(state, ledger, req, ctx)? {
         return Ok(Some(res));
     }
     if let Some(res) = layered_stage::handle(state, ledger, req, ctx)? {

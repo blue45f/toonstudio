@@ -96,7 +96,9 @@ fn traffic_analytics_og_and_strangler_proxy() {
         Some("render-core:site")
     );
 
-    let not_migrated = client.send("GET", "/api/creator/dashboard", &[], &[]);
+    let unknown_creator = client.send("GET", "/api/creator/dashboard", &[], &[]);
+    assert_eq!(unknown_creator.status, 404);
+    let not_migrated = client.send("GET", "/api/auth/oauth/google", &[], &[]);
     assert_eq!(not_migrated.status, 501);
     assert_eq!(not_migrated.json()["code"], json!("NOT_MIGRATED_YET"));
     drop(client);
@@ -159,7 +161,9 @@ fn developer_manifest_serves_natively_in_standalone_and_keeps_unmigrated_routes_
     assert_eq!(lti_jwks.status, 503, "expected native LTI key-unset 503");
     let prod = client.send("GET", "/api/production/projects", &[], &[]);
     assert_eq!(prod.status, 403, "expected native production auth gate 403");
-    let legacy_partial = client.send("GET", "/api/creator/dashboard", &[], &[]);
+    let unknown_creator = client.send("GET", "/api/creator/dashboard", &[], &[]);
+    assert_eq!(unknown_creator.status, 404);
+    let legacy_partial = client.send("GET", "/api/auth/oauth/google", &[], &[]);
     assert_eq!(legacy_partial.status, 501);
     assert_eq!(legacy_partial.json()["code"], "NOT_MIGRATED_YET");
     handle.shutdown();

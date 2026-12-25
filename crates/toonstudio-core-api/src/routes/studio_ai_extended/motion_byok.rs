@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-//! PixVerse BYOK 모션 제작 5개 라우트 (`/api/studio-ai/motion/*`, `artifacts/*` 제외).
+//! PixVerse BYOK 모션 제작 6개 라우트(`/api/studio-ai/motion/*`, `artifacts/*` 포함).
 //! 운영 환경키를 절대 읽지 않고 로그인 사용자의 `x-motion-api-key`만 사용한다.
 
 use bytes::Bytes;
@@ -33,7 +33,7 @@ const DEFINITE_REJECTION_CODES: &[i64] = &[
 ];
 
 #[derive(Debug)]
-struct ProviderFailure {
+pub(super) struct ProviderFailure {
     audio_verification_failed: bool,
     provider_rejected: bool,
     http_status: u16,
@@ -41,9 +41,28 @@ struct ProviderFailure {
     provider_code: Option<i64>,
 }
 
+const PUBLIC_MOTION_CAPABILITIES_CACHE: &str =
+    "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600, stale-if-error=86400";
+const PRIVATE_NO_STORE: &str = "private, no-store, max-age=0";
+const VARY_MOTION_HEADERS: &str = "Authorization, Cookie, X-User-Id, X-Motion-Api-Key";
+
+fn build_capabilities_response(req: &HttpRequest, ctx: Option<&RequestContext>) -> HttpResponse {
+    let mut res = HttpResponse::json(200, &capabilities_json());
+    let is_public = ctx.is_none_or(|c| c.auth_user.is_none())
+        && !has_sensitive_auth_headers(req)
+        && !req.has_header("x-motion-api-key");
+    res.set_header(
+        "Cache-Control",
+        if is_public { PUBLIC_MOTION_CAPABILITIES_CACHE } else { PRIVATE_NO_STORE },
+    );
+    res.set_header("Vary", VARY_MOTION_HEADERS);
+    res
+}
+
 pub(super) fn matches_public_stateless_route(req: &HttpRequest) -> bool {
     matches!(req.method, HttpMethod::Get | HttpMethod::Head)
         && !has_sensitive_auth_headers(req)
+        && !req.has_header("x-motion-api-key")
         && req.normalized_lower_path.trim_end_matches('/') == "/api/studio-ai/motion/capabilities"
 }
 
@@ -51,7 +70,7 @@ pub(super) fn handle_public_stateless(req: &HttpRequest) -> Option<HttpResponse>
     if !matches_public_stateless_route(req) {
         return None;
     }
-    Some(json_no_store(200, &capabilities_json()))
+    Some(build_capabilities_response(req, None))
 }
 
 pub(super) fn matches_path(path: &str) -> bool {
@@ -63,6 +82,7 @@ pub(super) fn matches_path(path: &str) -> bool {
         "/api/studio-ai/motion/tasks/",
         "/api/studio-ai/motion/catalog/",
         "/api/studio-ai/motion/uploads/",
+        "/api/studio-ai/motion/artifacts/",
     ] {
         if let Some(rest) = p.strip_prefix(prefix) {
             return !rest.is_empty() && !rest.contains('/');
@@ -103,7 +123,7 @@ pub(super) fn handle(
 ) -> Result<Option<HttpResponse>, ApiError> {
     let lower = req.normalized_lower_path.trim_end_matches('/');
     if lower == "/api/studio-ai/motion/capabilities" && matches!(req.method, HttpMethod::Get | HttpMethod::Head) {
-        return Ok(Some(json_no_store(200, &capabilities_json())));
+        return Ok(Some(build_capabilities_response(req, Some(ctx))));
     }
     if lower == "/api/studio-ai/motion/requests" && req.method == HttpMethod::Post {
         return handle_submit(state, req, ctx).map(Some);
@@ -132,22 +152,29 @@ pub(super) fn handle(
         ) {
             return handle_upload(state, req, ctx, kind).map(Some);
         }
+        if let Some(id) = extract_tail_segment(
+            &req.normalized_lower_path,
+            &req.path,
+            &["api", "studio-ai", "motion", "artifacts"],
+        ) {
+            return super::motion_byok_artifacts::handle_artifact(state, req, ctx, id).map(Some);
+        }
     }
     Ok(None)
 }
 
-fn bad_req_code(code: &str, message: &str) -> ApiError {
+pub(super) fn bad_req_code(code: &str, message: &str) -> ApiError {
     ApiError::new(
         400,
         json!({ "statusCode": 400, "error": "Bad Request", "code": code, "message": message }),
     )
 }
 
-fn require_credentials<'a>(
+pub(super) fn require_credentials<'a>(
     state: &CoreState,
     req: &'a HttpRequest,
-    ctx: &RequestContext,
-) -> Result<Result<&'a str, HttpResponse>, ApiError> {
+    ctx: &'a RequestContext,
+) -> Result<Result<(&'a str, &'a str), HttpResponse>, ApiError> {
     let uid = require_session_user_id(ctx, Some("AUTH_REQUIRED"), "미디어 제작을 사용하려면 로그인해 주세요.")?;
     if uid.len() > 256 {
         return Err(ApiError::unauthorized(Some("AUTH_REQUIRED"), "미디어 제작을 사용하려면 로그인해 주세요."));
@@ -161,12 +188,12 @@ fn require_credentials<'a>(
     if key.len() < 8 || key.len() > 512 || !key.bytes().all(|b| (0x21..=0x7e).contains(&b)) {
         return Err(bad_req_code("MOTION_KEY_REQUIRED", "본인의 미디어 API 키를 입력해 주세요."));
     }
-    Ok(Ok(key))
+    Ok(Ok((uid, key)))
 }
 
 /// 공급자 오류를 컨트롤러 계약대로 변환한다.
 /// 502 응답은 `format_exception_response`가 `deliveryUnknown`/`providerCode`를 제거하지 않도록 직접 반환한다.
-fn provider_failure_response(err: ProviderFailure) -> HttpResponse {
+pub(super) fn provider_failure_response(err: ProviderFailure) -> HttpResponse {
     if err.audio_verification_failed {
         let mut body = Map::new();
         body.insert("statusCode".into(), json!(400));
@@ -209,7 +236,7 @@ fn provider_failure_response(err: ProviderFailure) -> HttpResponse {
     json_no_store(status, &Value::Object(body))
 }
 
-fn provider_request(
+pub(super) fn provider_request(
     state: &CoreState,
     api_key: &str,
     method: &str,
@@ -343,7 +370,7 @@ fn verify_audio(
 }
 
 fn handle_submit(state: &CoreState, req: &HttpRequest, ctx: &RequestContext) -> Result<HttpResponse, ApiError> {
-    let key = match require_credentials(state, req, ctx)? {
+    let (_, key) = match require_credentials(state, req, ctx)? {
         Ok(k) => k,
         Err(csrf) => return Ok(csrf),
     };
@@ -464,7 +491,7 @@ fn handle_task_status(
     ctx: &RequestContext,
     raw_id: &str,
 ) -> Result<HttpResponse, ApiError> {
-    let key = match require_credentials(state, req, ctx)? {
+    let (_, key) = match require_credentials(state, req, ctx)? {
         Ok(k) => k,
         Err(csrf) => return Ok(csrf),
     };
@@ -524,7 +551,7 @@ fn handle_catalog(
     ctx: &RequestContext,
     kind: &str,
 ) -> Result<HttpResponse, ApiError> {
-    let key = match require_credentials(state, req, ctx)? {
+    let (_, key) = match require_credentials(state, req, ctx)? {
         Ok(k) => k,
         Err(csrf) => return Ok(csrf),
     };
@@ -605,7 +632,7 @@ fn handle_upload(
     ctx: &RequestContext,
     kind: &str,
 ) -> Result<HttpResponse, ApiError> {
-    let key = match require_credentials(state, req, ctx)? {
+    let (_, key) = match require_credentials(state, req, ctx)? {
         Ok(k) => k,
         Err(csrf) => return Ok(csrf),
     };
@@ -657,7 +684,7 @@ fn unknown_submit_err() -> ProviderFailure {
     }
 }
 
-fn invalid_get_err() -> ProviderFailure {
+pub(super) fn invalid_get_err() -> ProviderFailure {
     ProviderFailure {
         audio_verification_failed: false,
         provider_rejected: false,

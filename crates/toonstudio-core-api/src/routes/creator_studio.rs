@@ -27,9 +27,6 @@ fn is_excluded_creator_subpath(path: &str) -> bool {
         || path.starts_with("/api/creator/analytics/")
         || path == "/api/creator/marketplace"
         || path.starts_with("/api/creator/marketplace/")
-        || path == "/api/creator/dashboard"
-        || path.starts_with("/api/creator/dashboard/")
-        || path == "/api/creator/keepalive-check"
 }
 
 pub fn handle(
@@ -618,4 +615,29 @@ fn extract_tags(val: Option<&Value>) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_excluded_creator_subpath;
+
+    #[test]
+    fn excludes_only_dedicated_creator_domains_not_legacy_test_probes() {
+        for dedicated in [
+            "/api/creator/trash",
+            "/api/creator/trash/items",
+            "/api/creator/uploads",
+            "/api/creator/analytics",
+            "/api/creator/marketplace/assets",
+        ] {
+            assert!(is_excluded_creator_subpath(dedicated));
+        }
+        for removed in [
+            "/api/creator/dashboard",
+            "/api/creator/dashboard/summary",
+            "/api/creator/keepalive-check",
+        ] {
+            assert!(!is_excluded_creator_subpath(removed));
+        }
+    }
 }

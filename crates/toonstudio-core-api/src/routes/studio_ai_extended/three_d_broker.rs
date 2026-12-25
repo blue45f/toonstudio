@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
-//! 3D 상태·스마트 브로커·교차 MCP 플래너·Rights BOM 증적 6개 라우트 (`/api/studio-ai/3d/*`).
-//! `/api/studio-ai/3d/jobs*` 및 `/api/studio-ai/3d/artifacts/*`는 명시적으로 제외한다.
+//! 3D 상태·스마트 브로커·교차 MCP 플래너·Rights BOM 증적·3D 생성 작업·아티팩트 12개 라우트(`/api/studio-ai/3d/*`).
 
 use serde_json::{json, Map, Value};
+use std::sync::Mutex;
 
 use super::super::native_dispatch::has_sensitive_auth_headers;
 use super::super::CoreState;
@@ -12,20 +12,35 @@ use super::three_d_broker_catalog::{
     DEFAULT_SINGLE_USER_MONOPOLY_CAP_RATIO, MESHY_3D_PROVIDER_ID, SMART_3D_BROKER_SCHEMA_VERSION,
     TRIPO_3D_PROVIDER_ID,
 };
+use super::three_d_jobs::{
+    handle_advance_job, handle_cancel_job, handle_create_job, handle_get_artifact, handle_get_job,
+    handle_list_jobs,
+};
 use super::three_d_rights_bom::{handle_rights_bom_attest, handle_rights_bom_verify};
-use super::{json_no_store, parse_json_object, require_session_user_id};
+use super::{json_no_store, parse_json_object, require_session_user_id, StudioAiLedger};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::security_middleware::{check_csrf_protection, ApiError, AuthSource, RequestContext};
 
 const MAX_INLINE_INPUT_BYTES: u64 = 10_485_760;
 
+const PUBLIC_3D_PRESETS_CACHE: &str =
+    "public, max-age=300, s-maxage=1800, stale-while-revalidate=3600, stale-if-error=86400";
+const PUBLIC_3D_STATUS_CACHE: &str =
+    "public, max-age=60, s-maxage=300, stale-while-revalidate=900, stale-if-error=86400";
+const PRIVATE_NO_STORE: &str = "private, no-store, max-age=0";
+const VARY_AUTH_HEADERS: &str = "Authorization, Cookie, X-User-Id";
+const VARY_3D_STATUS_HEADERS: &str = "Authorization, Cookie, X-User-Id, X-Studio-3D-Provider-Key";
+
 pub(super) fn matches_public_stateless_route(req: &HttpRequest) -> bool {
-    matches!(req.method, HttpMethod::Get | HttpMethod::Head)
-        && !has_sensitive_auth_headers(req)
-        && matches!(
-            req.normalized_lower_path.trim_end_matches('/'),
-            "/api/studio-ai/3d/status" | "/api/studio-ai/3d/smart-broker/presets"
-        )
+    if !matches!(req.method, HttpMethod::Get | HttpMethod::Head) || has_sensitive_auth_headers(req)
+    {
+        return false;
+    }
+    match req.normalized_lower_path.trim_end_matches('/') {
+        "/api/studio-ai/3d/smart-broker/presets" => true,
+        "/api/studio-ai/3d/status" => !req.has_header("x-studio-3d-provider-key"),
+        _ => false,
+    }
 }
 
 pub(super) fn handle_public_stateless(req: &HttpRequest) -> Option<HttpResponse> {
@@ -33,58 +48,130 @@ pub(super) fn handle_public_stateless(req: &HttpRequest) -> Option<HttpResponse>
         return None;
     }
     match req.normalized_lower_path.trim_end_matches('/') {
-        "/api/studio-ai/3d/status" => Some(build_status_response(req)),
-        "/api/studio-ai/3d/smart-broker/presets" => Some(json_no_store(200, &presets_catalog_json())),
+        "/api/studio-ai/3d/status" => Some(build_status_response(req, None)),
+        "/api/studio-ai/3d/smart-broker/presets" => Some(build_presets_response(req, None)),
         _ => None,
     }
 }
 
 pub(super) fn matches_path(path: &str) -> bool {
-    matches!(
-        path.trim_end_matches('/'),
+    let p = path.trim_end_matches('/');
+    if matches!(
+        p,
         "/api/studio-ai/3d/status"
             | "/api/studio-ai/3d/smart-broker/presets"
             | "/api/studio-ai/3d/smart-broker/plan-route"
             | "/api/studio-ai/3d/smart-broker/plan-cross-mcp"
             | "/api/studio-ai/3d/rights-bom/attest"
             | "/api/studio-ai/3d/rights-bom/verify"
-    )
+            | "/api/studio-ai/3d/jobs"
+    ) {
+        return true;
+    }
+    if let Some(rest) = p.strip_prefix("/api/studio-ai/3d/jobs/") {
+        if rest.is_empty() {
+            return false;
+        }
+        let mut parts = rest.split('/');
+        let first = parts.next().unwrap_or("");
+        if first.is_empty() {
+            return false;
+        }
+        return matches!(
+            (parts.next(), parts.next()),
+            (None, _) | (Some("advance" | "cancel"), None)
+        );
+    }
+    if let Some(rest) = p.strip_prefix("/api/studio-ai/3d/artifacts/") {
+        return !rest.is_empty() && !rest.contains('/');
+    }
+    false
+}
+
+fn split_raw_segments<'a>(lower: &'a str, raw: &'a str) -> Vec<(&'a str, &'a str)> {
+    let l_segs: Vec<&str> = lower.trim_end_matches('/').strip_prefix('/').unwrap_or("").split('/').collect();
+    let r_segs: Vec<&str> = raw.trim_end_matches('/').strip_prefix('/').unwrap_or("").split('/').collect();
+    if l_segs.len() == r_segs.len() {
+        l_segs.into_iter().zip(r_segs).collect()
+    } else {
+        l_segs.into_iter().map(|s| (s, s)).collect()
+    }
 }
 
 pub(super) fn handle(
     state: &CoreState,
+    ledger: &Mutex<StudioAiLedger>,
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
     let path = req.normalized_lower_path.trim_end_matches('/');
     match (req.method.clone(), path) {
         (HttpMethod::Get | HttpMethod::Head, "/api/studio-ai/3d/status") => {
-            Ok(Some(build_status_response(req)))
+            return Ok(Some(build_status_response(req, Some(ctx))));
         }
         (HttpMethod::Get | HttpMethod::Head, "/api/studio-ai/3d/smart-broker/presets") => {
-            Ok(Some(json_no_store(200, &presets_catalog_json())))
+            return Ok(Some(build_presets_response(req, Some(ctx))));
         }
         (HttpMethod::Post, "/api/studio-ai/3d/smart-broker/plan-route") => {
-            handle_plan_route(state, req, ctx).map(Some)
+            return handle_plan_route(state, req, ctx).map(Some);
         }
         (HttpMethod::Post, "/api/studio-ai/3d/smart-broker/plan-cross-mcp") => {
-            handle_plan_cross_mcp(state, req, ctx).map(Some)
+            return handle_plan_cross_mcp(state, req, ctx).map(Some);
         }
         (HttpMethod::Post, "/api/studio-ai/3d/rights-bom/attest") => {
-            handle_rights_bom_attest(state, req, ctx).map(Some)
+            return handle_rights_bom_attest(state, ledger, req, ctx).map(Some);
         }
         (HttpMethod::Post, "/api/studio-ai/3d/rights-bom/verify") => {
-            handle_rights_bom_verify(state, req, ctx).map(Some)
+            return handle_rights_bom_verify(state, req, ctx).map(Some);
         }
+        (HttpMethod::Get, "/api/studio-ai/3d/jobs") => {
+            return handle_list_jobs(state, ledger, req, ctx).map(Some);
+        }
+        (HttpMethod::Post, "/api/studio-ai/3d/jobs") => {
+            return handle_create_job(state, ledger, req, ctx).map(Some);
+        }
+        _ => {}
+    }
+
+    let segs = split_raw_segments(&req.normalized_lower_path, &req.path);
+    match (req.method.clone(), segs.as_slice()) {
+        (
+            HttpMethod::Get,
+            [("api", _), ("studio-ai", _), ("3d", _), ("jobs", _), (job_l, job_r)],
+        ) if !job_l.is_empty() => handle_get_job(state, ledger, req, ctx, job_r).map(Some),
+        (
+            HttpMethod::Post,
+            [("api", _), ("studio-ai", _), ("3d", _), ("jobs", _), (job_l, job_r), ("advance", _)],
+        ) if !job_l.is_empty() => handle_advance_job(state, ledger, req, ctx, job_r).map(Some),
+        (
+            HttpMethod::Post,
+            [("api", _), ("studio-ai", _), ("3d", _), ("jobs", _), (job_l, job_r), ("cancel", _)],
+        ) if !job_l.is_empty() => handle_cancel_job(state, ledger, req, ctx, job_r).map(Some),
+        (
+            HttpMethod::Get,
+            [("api", _), ("studio-ai", _), ("3d", _), ("artifacts", _), (rev_l, rev_r)],
+        ) if !rev_l.is_empty() => handle_get_artifact(state, ledger, req, ctx, rev_r).map(Some),
         _ => Ok(None),
     }
 }
 
-fn build_status_response(req: &HttpRequest) -> HttpResponse {
+fn build_presets_response(req: &HttpRequest, ctx: Option<&RequestContext>) -> HttpResponse {
+    let mut res = HttpResponse::json(200, &presets_catalog_json());
+    let is_public = ctx.is_none_or(|c| c.auth_user.is_none()) && !has_sensitive_auth_headers(req);
+    res.set_header(
+        "Cache-Control",
+        if is_public { PUBLIC_3D_PRESETS_CACHE } else { PRIVATE_NO_STORE },
+    );
+    res.set_header("Vary", VARY_AUTH_HEADERS);
+    res
+}
+
+fn build_status_response(req: &HttpRequest, ctx: Option<&RequestContext>) -> HttpResponse {
+    let has_key_header = req.has_header("x-studio-3d-provider-key");
     let configured = req
         .single_header("x-studio-3d-provider-key")
         .is_some_and(|v| !v.trim().is_empty());
-    json_no_store(
+    let mut res = HttpResponse::json(
         200,
         &json!({
             "configured": configured,
@@ -100,7 +187,17 @@ fn build_status_response(req: &HttpRequest) -> HttpResponse {
             "requiresUserProviderKey": true,
             "settingsHref": "/settings/ai",
         }),
-    )
+    );
+    let is_public = !has_key_header
+        && !configured
+        && ctx.is_none_or(|c| c.auth_user.is_none())
+        && !has_sensitive_auth_headers(req);
+    res.set_header(
+        "Cache-Control",
+        if is_public { PUBLIC_3D_STATUS_CACHE } else { PRIVATE_NO_STORE },
+    );
+    res.set_header("Vary", VARY_3D_STATUS_HEADERS);
+    res
 }
 
 pub(super) fn require_auth_and_csrf<'a>(

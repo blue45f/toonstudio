@@ -21,16 +21,7 @@ use crate::security_middleware::{
     apply_cors_headers, format_exception_response, ApiError, RequestContext,
 };
 
-const STRANGLER_PREFIXES: &[(&str, &str)] = &[
-    ("/socket.io", "studio-live"),
-    ("/api/cover", "catalog-cover"),
-    ("/api/studio-ai/motion/artifacts", "studio-ai"),
-    ("/api/studio-ai/3d/jobs", "studio-ai"),
-    ("/api/studio-ai/3d/artifacts", "studio-ai"),
-    ("/api/organizations", "organizations"),
-    ("/api/creator/dashboard", "creator"),
-    ("/api/creator/keepalive-check", "creator"),
-];
+const STRANGLER_PREFIXES: &[(&str, &str)] = &[("/socket.io", "studio-live")];
 
 // These native domains are still upstream-owned in hybrid Postgres mode.
 // Match before the broad /api/admin and /api/creator legacy prefixes.

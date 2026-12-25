@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! `catalog` 무상태 엔드포인트 (`/api/go/:platformId`, `/api/recommend`, `/api/kmas/references`, `/api/cover`).
 
 use serde::Deserialize;
@@ -177,31 +178,43 @@ pub(super) fn split_https_allowlisted<'a>(
     raw: &str,
     allowed_origins: &[&'a str],
 ) -> Option<(&'a str, String)> {
+    split_https_allowlisted_inner(raw, allowed_origins, false)
+}
+
+fn split_https_allowlisted_inner<'a>(
+    raw: &str,
+    allowed_origins: &[&'a str],
+    keep_fragment: bool,
+) -> Option<(&'a str, String)> {
     if raw.len() > 8192 || raw.chars().any(char::is_control) {
         return None;
     }
-    let after_scheme = raw.strip_prefix("https://")?;
-    let split_idx = after_scheme
-        .find(['/', '?', '#'])
-        .unwrap_or(after_scheme.len());
-    let authority = &after_scheme[..split_idx];
-    if authority.is_empty() || authority.contains('@') || authority.contains(':') {
+    let parsed = url::Url::parse(raw).ok()?;
+    if parsed.scheme() != "https"
+        || !parsed.username().is_empty()
+        || parsed.password().is_some()
+        || parsed.port().is_some()
+    {
         return None;
     }
-    let candidate_origin = format!("https://{}", authority.to_ascii_lowercase());
+    let host_str = parsed.host_str()?;
+    let candidate_origin = format!("https://{}", host_str.to_ascii_lowercase());
     let matched_origin = allowed_origins
         .iter()
         .copied()
         .find(|allowed| *allowed == candidate_origin)?;
-    let tail = &after_scheme[split_idx..];
-    let normalized_tail = if tail.is_empty() {
-        "/".to_string()
-    } else if tail.starts_with(['?', '#']) {
-        format!("/{tail}")
-    } else {
-        tail.to_string()
+    let query_part = match parsed.query() {
+        Some(q) if !q.is_empty() => format!("?{q}"),
+        _ => String::new(),
     };
-    Some((matched_origin, format!("{matched_origin}{normalized_tail}")))
+    let frag_part = match parsed.fragment() {
+        Some(f) if keep_fragment && !f.is_empty() => format!("#{f}"),
+        _ => String::new(),
+    };
+    Some((
+        matched_origin,
+        format!("{matched_origin}{}{}{}", parsed.path(), query_part, frag_part),
+    ))
 }
 
 fn handle_affiliate_redirect(platform_id: &str, req: &HttpRequest) -> HttpResponse {
@@ -211,7 +224,7 @@ fn handle_affiliate_redirect(platform_id: &str, req: &HttpRequest) -> HttpRespon
     let Some((_, origins)) = PLATFORM_ORIGINS.iter().find(|(id, _)| *id == platform_id) else {
         return text_res(400, "unsupported destination url");
     };
-    let Some((_, sanitized)) = split_https_allowlisted(to_url, origins) else {
+    let Some((_, sanitized)) = split_https_allowlisted_inner(to_url, origins, true) else {
         return text_res(400, "unsupported destination url");
     };
     let final_url = build_affiliate_url(platform_id, &sanitized);
@@ -632,5 +645,32 @@ mod tests {
         assert_eq!(v["tasteRecs"][0]["title"]["id"], "t2");
         assert_eq!(v["profile"]["ratedCount"], 1);
         assert_eq!(v["similar"][0]["id"], "t2");
+    }
+
+    #[test]
+    fn split_https_allowlisted_handles_default_port_uppercase_scheme_and_strips_fragment() {
+        let (orig, url) = split_https_allowlisted(
+            "https://www.kmas.or.kr:443/common/file/atchmnflDownload.ajax?fileImageId=58ff2761#ignored",
+            COVER_ORIGINS,
+        )
+        .expect("explicit :443 should normalize");
+        assert_eq!(orig, "https://www.kmas.or.kr");
+        assert_eq!(
+            url,
+            "https://www.kmas.or.kr/common/file/atchmnflDownload.ajax?fileImageId=58ff2761"
+        );
+
+        let (orig2, url2) = split_https_allowlisted(
+            "HTTPS://IMAGE-COMIC.PSTATIC.NET//evil.test/a.png?size=200#frag",
+            COVER_ORIGINS,
+        )
+        .expect("uppercase scheme/host should normalize");
+        assert_eq!(orig2, "https://image-comic.pstatic.net");
+        assert_eq!(url2, "https://image-comic.pstatic.net//evil.test/a.png?size=200");
+
+        assert!(split_https_allowlisted("https://www.kmas.or.kr:8443/a.png", COVER_ORIGINS).is_none());
+        assert!(split_https_allowlisted("https://user@image-comic.pstatic.net/a.png", COVER_ORIGINS).is_none());
+        assert!(split_https_allowlisted("https://:pass@image-comic.pstatic.net/a.png", COVER_ORIGINS).is_none());
+        assert!(split_https_allowlisted("http://image-comic.pstatic.net/a.png", COVER_ORIGINS).is_none());
     }
 }

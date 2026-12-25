@@ -72,13 +72,35 @@ fn state_with(responder: impl Fn(&OutboundRequest) -> Result<OutboundResponse, O
 
 #[test]
 fn motion_byok_capabilities_auth_order_error_mapping_and_adts() {
-    assert!(!matches_standalone_path("/api/studio-ai/motion/artifacts/123"));
+    assert!(matches_standalone_path("/api/studio-ai/motion/artifacts/123"));
     assert!(matches_standalone_path("/api/studio-ai/motion/capabilities"));
     let cap_req = req(HttpMethod::Get, "/api/studio-ai/motion/capabilities", vec![], None);
     assert!(matches_public_stateless_route(&cap_req));
     let cap = handle_public_stateless(&cap_req).unwrap();
     assert_eq!(cap.status, 200);
-    assert_eq!(header_val(&cap, "cache-control"), Some("no-store, max-age=0"));
+    assert_eq!(
+        header_val(&cap, "cache-control"),
+        Some("public, max-age=300, s-maxage=1800, stale-while-revalidate=3600, stale-if-error=86400")
+    );
+    assert_eq!(
+        header_val(&cap, "vary"),
+        Some("Authorization, Cookie, X-User-Id, X-Motion-Api-Key")
+    );
+    let keyed_cap_req = req(
+        HttpMethod::Get,
+        "/api/studio-ai/motion/capabilities",
+        vec![("x-motion-api-key", "valid_key_12345")],
+        None,
+    );
+    assert!(!matches_public_stateless_route(&keyed_cap_req));
+    let (st_cap, _) = state_with(|_| Err(OutboundError::Network));
+    let keyed_cap = motion_byok::handle(&st_cap, &keyed_cap_req, &ctx(None, None))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        header_val(&keyed_cap, "cache-control"),
+        Some("private, no-store, max-age=0")
+    );
     assert_eq!(body_json(&cap)["operations"].as_object().unwrap().len(), 20);
     assert_eq!(body_json(&cap)["userFunded"], true);
     assert_eq!(body_json(&cap)["operatorFunded"], false);
@@ -157,27 +179,42 @@ fn motion_byok_capabilities_auth_order_error_mapping_and_adts() {
 
 #[test]
 fn three_d_broker_status_presets_routing_cross_mcp_and_rights_bom() {
-    assert!(!matches_standalone_path("/api/studio-ai/3d/jobs"));
-    assert!(!matches_standalone_path("/api/studio-ai/3d/jobs/j1/cancel"));
-    assert!(!matches_standalone_path("/api/studio-ai/3d/artifacts/rev1"));
+    assert!(matches_standalone_path("/api/studio-ai/3d/jobs"));
+    assert!(matches_standalone_path("/api/studio-ai/3d/jobs/j1/cancel"));
+    assert!(matches_standalone_path("/api/studio-ai/3d/artifacts/rev1"));
     assert!(matches_standalone_path("/api/studio-ai/3d/status"));
 
     let st_req = req(HttpMethod::Get, "/api/studio-ai/3d/status", vec![], None);
     assert!(matches_public_stateless_route(&st_req));
-    assert_eq!(body_json(&handle_public_stateless(&st_req).unwrap())["configured"], false);
+    let st_pub = handle_public_stateless(&st_req).unwrap();
+    assert_eq!(body_json(&st_pub)["configured"], false);
+    assert_eq!(
+        header_val(&st_pub, "cache-control"),
+        Some("public, max-age=60, s-maxage=300, stale-while-revalidate=900, stale-if-error=86400")
+    );
+    assert_eq!(
+        header_val(&st_pub, "vary"),
+        Some("Authorization, Cookie, X-User-Id, X-Studio-3D-Provider-Key")
+    );
     let st_key = req(HttpMethod::Get, "/api/studio-ai/3d/status", vec![("x-studio-3d-provider-key", "msy_key")], None);
-    assert_eq!(body_json(&handle_public_stateless(&st_key).unwrap())["configured"], true);
+    assert!(!matches_public_stateless_route(&st_key));
+    let (st, _) = state_with(|_| Err(OutboundError::Network));
+    let st_key_res = three_d_broker::handle(&st, &st.studio_ai_ledger, &st_key, &ctx(None, None)).unwrap().unwrap();
+    assert_eq!(body_json(&st_key_res)["configured"], true);
+    assert_eq!(header_val(&st_key_res, "cache-control"), Some("private, no-store, max-age=0"));
     let pr = handle_public_stateless(&req(HttpMethod::Get, "/api/studio-ai/3d/smart-broker/presets", vec![], None)).unwrap();
+    assert_eq!(
+        header_val(&pr, "cache-control"),
+        Some("public, max-age=300, s-maxage=1800, stale-while-revalidate=3600, stale-if-error=86400")
+    );
     assert_eq!(body_json(&pr)["intents"].as_array().unwrap().len(), 7);
     assert_eq!(body_json(&pr)["crossMcpPipelineIds"].as_array().unwrap().len(), 5);
-
-    let (st, _) = state_with(|_| Err(OutboundError::Network));
     let route_body = json!({
         "intent": "quad-hero-architecture", "r2SemanticCacheHit": false,
         "monthlyBaseCreditsRemaining": 100, "monthlyPoolTotalCredits": 1000, "userMonthlyConsumedCredits": 40,
         "providers": { "meshy": { "available": true }, "tripo": { "available": true }, "localParametric": { "available": true } }
     });
-    let r = three_d_broker::handle(&st, &req(HttpMethod::Post, "/api/studio-ai/3d/smart-broker/plan-route", vec![], Some(route_body)), &ctx(Some("u1"), None)).unwrap().unwrap();
+    let r = three_d_broker::handle(&st, &st.studio_ai_ledger, &req(HttpMethod::Post, "/api/studio-ai/3d/smart-broker/plan-route", vec![], Some(route_body)), &ctx(Some("u1"), None)).unwrap().unwrap();
     assert_eq!(body_json(&r)["target"], "local-parametric");
     assert_eq!(body_json(&r)["monopolyCapTriggered"], true);
 
@@ -186,7 +223,7 @@ fn three_d_broker_status_presets_routing_cross_mcp_and_rights_bom() {
         "monthlyBaseCreditsRemaining": 100, "monthlyPoolTotalCredits": 1000, "userMonthlyConsumedCredits": 0,
         "providers": { "meshy": { "available": true, "creditsExhausted": false }, "tripo": { "available": true, "creditsExhausted": true }, "localParametric": { "available": false } }
     });
-    let cm = three_d_broker::handle(&st, &req(HttpMethod::Post, "/api/studio-ai/3d/smart-broker/plan-cross-mcp", vec![], Some(cm_body)), &ctx(Some("u1"), None)).unwrap().unwrap();
+    let cm = three_d_broker::handle(&st, &st.studio_ai_ledger, &req(HttpMethod::Post, "/api/studio-ai/3d/smart-broker/plan-cross-mcp", vec![], Some(cm_body)), &ctx(Some("u1"), None)).unwrap().unwrap();
     assert_eq!(body_json(&cm)["status"], "planned");
     assert_eq!(body_json(&cm)["serverCreditsCharged"], 5);
 
@@ -195,19 +232,19 @@ fn three_d_broker_status_presets_routing_cross_mcp_and_rights_bom() {
         "assetId": "a1", "providerId": "meshy-3d", "licenseTier": "paid-api-commercial",
         "sourceArtworkSha256": hash, "outputGlbSha256": hash, "no3dAiTrainingClause": true
     });
-    assert_eq!(three_d_broker::handle(&st, &req(HttpMethod::Post, "/api/studio-ai/3d/rights-bom/attest", vec![], Some(forged)), &ctx(Some("u1"), None)).err().unwrap().status, 400);
+    assert_eq!(three_d_broker::handle(&st, &st.studio_ai_ledger, &req(HttpMethod::Post, "/api/studio-ai/3d/rights-bom/attest", vec![], Some(forged)), &ctx(Some("u1"), None)).err().unwrap().status, 400);
 
     let ok_att = json!({
         "assetId": "chair-1", "providerId": "local-parametric", "licenseTier": "paid-api-commercial",
         "sourceArtworkSha256": hash, "outputGlbSha256": hash, "no3dAiTrainingClause": true
     });
-    let att_res = three_d_broker::handle(&st, &req(HttpMethod::Post, "/api/studio-ai/3d/rights-bom/attest", vec![], Some(ok_att)), &ctx(Some("u1"), None)).unwrap().unwrap();
+    let att_res = three_d_broker::handle(&st, &st.studio_ai_ledger, &req(HttpMethod::Post, "/api/studio-ai/3d/rights-bom/attest", vec![], Some(ok_att)), &ctx(Some("u1"), None)).unwrap().unwrap();
     let mut att_val = body_json(&att_res);
     assert_eq!(att_val["clearanceStatus"], "cleared");
-    let ver_ok = three_d_broker::handle(&st, &req(HttpMethod::Post, "/api/studio-ai/3d/rights-bom/verify", vec![], Some(att_val.clone())), &ctx(Some("u1"), None)).unwrap().unwrap();
+    let ver_ok = three_d_broker::handle(&st, &st.studio_ai_ledger, &req(HttpMethod::Post, "/api/studio-ai/3d/rights-bom/verify", vec![], Some(att_val.clone())), &ctx(Some("u1"), None)).unwrap().unwrap();
     assert_eq!(body_json(&ver_ok)["valid"], true);
     att_val["assetId"] = json!("tampered");
-    let ver_bad = three_d_broker::handle(&st, &req(HttpMethod::Post, "/api/studio-ai/3d/rights-bom/verify", vec![], Some(att_val)), &ctx(Some("u1"), None)).unwrap().unwrap();
+    let ver_bad = three_d_broker::handle(&st, &st.studio_ai_ledger, &req(HttpMethod::Post, "/api/studio-ai/3d/rights-bom/verify", vec![], Some(att_val)), &ctx(Some("u1"), None)).unwrap().unwrap();
     assert_eq!(body_json(&ver_bad)["valid"], false);
 }
 

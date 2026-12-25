@@ -121,7 +121,7 @@ impl StorageProvider {
                 .clamp(100, 120_000),
             max_asset_bytes: env("MAXIMUM_ASSET_BYTES")
                 .and_then(|v| v.parse::<u64>().ok())
-                .unwrap_or(64 * 1024 * 1024),
+                .unwrap_or(100 * 1024 * 1024),
         };
         prov.bucket_for(required_purpose).ok()?;
         Some(prov)
@@ -254,6 +254,11 @@ impl StorageProvider {
                     &hash,
                     unix_timestamp_ms(),
                 );
+                let put_timeout_ms = if bytes.len() > 16 * 1024 * 1024 {
+                    (*timeout_ms).clamp(15_000, 60_000)
+                } else {
+                    (*timeout_ms).min(15_000)
+                };
                 let res = state
                     .outbound
                     .execute(&OutboundRequest {
@@ -261,7 +266,7 @@ impl StorageProvider {
                         url: url.to_string(),
                         headers,
                         body: Some(bytes.to_vec().into()),
-                        timeout_ms: (*timeout_ms).min(15_000),
+                        timeout_ms: put_timeout_ms,
                         max_response_bytes: 16 * 1024,
                     })
                     .map_err(|_| capture_storage_unavailable())?;
@@ -321,6 +326,11 @@ impl StorageProvider {
                 headers.push(("Cache-Control".into(), SUPABASE_CACHE_CONTROL.into()));
                 headers.push(("x-upsert".into(), "false".into()));
                 headers.push(("x-metadata".into(), base64_encode(meta.as_bytes())));
+                let post_timeout_ms = if bytes.len() > 16 * 1024 * 1024 {
+                    (*timeout_ms).clamp(15_000, 60_000)
+                } else {
+                    (*timeout_ms).min(15_000)
+                };
                 let res = state
                     .outbound
                     .execute(&OutboundRequest {
@@ -328,7 +338,7 @@ impl StorageProvider {
                         url: format!("{origin}/storage/v1/object/{bucket}/{object_path}"),
                         headers,
                         body: Some(bytes.to_vec().into()),
-                        timeout_ms: (*timeout_ms).min(15_000),
+                        timeout_ms: post_timeout_ms,
                         max_response_bytes: 64 * 1024,
                     })
                     .map_err(|_| capture_storage_unavailable())?;
@@ -697,7 +707,9 @@ impl CaptureStorageBackend {
         if ref_hex != expected_sha256 || ref_len != expected_len {
             return Err(capture_storage_unavailable());
         }
-        let (signed_url, expires_at_ms) = self.signed_read_url_v2(state, reference, 30)?;
+        let large_object = max_bytes > 16 * 1024 * 1024;
+        let ttl_secs: u64 = if large_object { 60 } else { 30 };
+        let (signed_url, expires_at_ms) = self.signed_read_url_v2(state, reference, ttl_secs)?;
         let now_ms = unix_timestamp_ms();
         let parsed = Url::parse(&signed_url).map_err(|_| capture_storage_unavailable())?;
         if parsed.scheme() != "https"
@@ -706,10 +718,15 @@ impl CaptureStorageBackend {
             || parsed.fragment().is_some()
             || signed_url.len() > 8_192
             || expires_at_ms <= now_ms
-            || expires_at_ms > now_ms.saturating_add(30_000)
+            || expires_at_ms > now_ms.saturating_add(ttl_secs * 1_000)
         {
             return Err(capture_storage_unavailable());
         }
+        let get_timeout_ms = if large_object {
+            provider.timeout_ms().clamp(15_000, 60_000)
+        } else {
+            provider.timeout_ms().min(15_000)
+        };
         let res = state
             .outbound
             .execute(&OutboundRequest {
@@ -717,7 +734,7 @@ impl CaptureStorageBackend {
                 url: signed_url,
                 headers: vec![("Cache-Control".into(), "no-store".into())],
                 body: None,
-                timeout_ms: provider.timeout_ms().min(15_000),
+                timeout_ms: get_timeout_ms,
                 max_response_bytes: expected_len.min(max_bytes),
             })
             .map_err(|_| capture_storage_unavailable())?;

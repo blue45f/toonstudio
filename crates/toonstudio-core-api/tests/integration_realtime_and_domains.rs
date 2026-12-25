@@ -648,8 +648,8 @@ fn creator_studio_works_revisions_teams_assets_series_challenges_and_fallbacks()
     assert_eq!(
         client
             .send("GET", "/api/creator/dashboard", &[], &[])
-            .json()["code"],
-        json!("NOT_MIGRATED_YET")
+            .status,
+        404
     );
     assert_eq!(
         client
