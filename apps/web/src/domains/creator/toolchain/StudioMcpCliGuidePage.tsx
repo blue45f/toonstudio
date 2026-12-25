@@ -225,6 +225,7 @@ export function StudioMcpCliGuidePage() {
   );
   const [toolQuery, setToolQuery] = useState(() => searchParams.get("q") ?? "");
   const [snippetCopy, setSnippetCopy] = useState<{ id: string; ok: boolean } | null>(null);
+  const [snippetCodeOpen, setSnippetCodeOpen] = useState(false);
   const [setupOpen, setSetupOpen] = useState(() => searchParams.has("client"));
   // "연결하기"와 같은 곳을 여는 접기라서 한 번 연 뒤에만 자리를 차지한다.
   const [setupShown, setSetupShown] = useState(setupOpen);
@@ -278,7 +279,7 @@ export function StudioMcpCliGuidePage() {
   return (
     <Container
       size="wide"
-      className="space-y-6 break-keep py-4 [overflow-wrap:break-word] sm:space-y-8 sm:py-8"
+      className="space-y-6 py-4 [word-break:keep-all] [overflow-wrap:break-word] sm:space-y-8 sm:py-8"
     >
       <ToolchainPageHeader
         mode="mcp"
@@ -364,13 +365,18 @@ export function StudioMcpCliGuidePage() {
             </div>
             <ul className="space-y-1.5 leading-[1.6] text-fg-2">
               <li>
-                · <strong className="font-medium text-fg">최소 권한 원칙</strong>: 외부 에이전트 드로잉은{" "}
-                <code className="font-mono text-xs text-fg">mcp:execute_draw</code> 권한이 부여된 역할에서만 허용되며, 역할 변경은{" "}
-                <code className="font-mono text-xs text-fg">rbac:manage_roles</code> 권한 검증과 감사 로그 기록을 거쳐요.
+                · <strong className="font-medium text-fg">{bt("최소 권한 원칙", "Least privilege")}</strong>:{" "}
+                {bt("외부 에이전트 드로잉은 ", "External agent drawing requires ")}
+                <code className="font-mono text-xs text-fg">mcp:execute_draw</code>
+                {bt(" 권한이 부여된 역할에서만 허용되며, 역할 변경은 ", " and role changes require ")}
+                <code className="font-mono text-xs text-fg">rbac:manage_roles</code>
+                {bt(" 권한 검증과 감사 로그 기록을 거쳐요.", " verification with audit logging.")}
               </li>
               <li>
-                · <strong className="font-medium text-fg">원본 비파괴 격리</strong>: MCP/CLI 세션 상태는 지정된 로컬{" "}
-                <code className="font-mono text-xs text-fg">--state-file</code>에 분리 저장되어 브라우저 OPFS 원고 원본을 덮어쓰지 않아요.
+                · <strong className="font-medium text-fg">{bt("원본 비파괴 격리", "Non-destructive isolation")}</strong>:{" "}
+                {bt("MCP/CLI 세션 상태는 지정된 로컬 ", "MCP/CLI session state stays isolated in your local ")}
+                <code className="font-mono text-xs text-fg">--state-file</code>
+                {bt("에 분리 저장되어 브라우저 OPFS 원고 원본을 덮어쓰지 않아요.", " so browser OPFS manuscripts are never overwritten.")}
               </li>
             </ul>
           </section>
@@ -418,7 +424,7 @@ export function StudioMcpCliGuidePage() {
                     setSnippetCopy(null);
                     syncMcpUrl({ client: item.id });
                   }}
-                  className={`min-h-11 shrink-0 snap-start rounded-lg px-3 text-xs transition-colors duration-150 ${
+                  className={`min-h-11 shrink-0 cursor-pointer snap-start rounded-lg px-3 text-xs transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                     selected
                       ? "bg-accent-soft font-medium text-accent ring-1 ring-inset ring-accent"
                       : "bg-raised/70 text-fg-2 hover:bg-raised hover:text-fg"
@@ -439,7 +445,7 @@ export function StudioMcpCliGuidePage() {
               onClick={() => {
                 void handleCopy(currentSnippet.id, currentSnippet.code);
               }}
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90"
+              className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {snippetCopied ? (
                 <Check className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
@@ -454,12 +460,24 @@ export function StudioMcpCliGuidePage() {
               {bt("복사하지 못했어요. 아래 설정을 선택해 직접 복사해 주세요.", "Could not copy. Select and copy the setup text below.")}
             </p>
           ) : null}
-          <details open={snippetCopyFailed || undefined}>
-            <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-fg-2">{bt("설정 내용", "View setup")}</summary>
-            <pre className="max-h-64 max-w-full select-text overflow-auto rounded-lg bg-canvas/75 p-3 font-mono text-xs leading-[1.6] text-fg [word-break:normal]">
+          <div>
+            <button
+              type="button"
+              aria-expanded={snippetCodeOpen || snippetCopyFailed}
+              aria-controls="mcp-client-snippet-code"
+              onClick={() => setSnippetCodeOpen((prev) => !prev)}
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-1 text-sm font-semibold text-fg-2 transition-colors duration-150 hover:text-fg motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {bt("설정 내용", "View setup")}
+            </button>
+            <pre
+              id="mcp-client-snippet-code"
+              hidden={!(snippetCodeOpen || snippetCopyFailed)}
+              className="max-h-64 max-w-full select-text overflow-auto rounded-lg bg-canvas/75 p-3 font-mono text-xs leading-[1.6] text-fg [word-break:normal]"
+            >
               <code>{currentSnippet.code}</code>
             </pre>
-          </details>
+          </div>
         </div>
       </section>
         </SiteDisclosure> : null}
@@ -473,7 +491,12 @@ export function StudioMcpCliGuidePage() {
                 <h2 id="mcp-tool-reference-title" className="text-base font-medium leading-[1.35] tracking-[-0.015em] text-fg sm:text-lg">
                   {bt("제공 MCP 툴 전체 레퍼런스 (49종)", "Complete MCP tool reference (49 tools)")}
                 </h2>
-                <span className="text-xs tabular-nums text-fg-3">JSON-RPC 2.0 · stdio · CLI 호환 · AI 14모드 · Resources 4 · Prompts 4</span>
+                <span className="text-xs tabular-nums text-fg-3">
+                  {bt(
+                    "JSON-RPC 2.0 · stdio · CLI 호환 · AI 14모드 · Resources 4 · Prompts 4",
+                    "JSON-RPC 2.0 · stdio · CLI compatible · 14 AI modes · 4 Resources · 4 Prompts",
+                  )}
+                </span>
               </div>
               <label className="relative flex min-w-56 items-center">
                 <Search size={15} className="pointer-events-none absolute left-3 text-fg-3" aria-hidden="true" />
@@ -498,7 +521,7 @@ export function StudioMcpCliGuidePage() {
                   <article key={group.domainKo} className="flex flex-col gap-2.5 rounded-xl border border-line bg-panel p-4">
                     <header className="flex items-center justify-between gap-2 border-b border-line pb-2">
                       <h3 className="text-sm font-medium text-fg">{group.domainKo}</h3>
-                      <span className="rounded-md bg-card px-2 py-0.5 text-xs tabular-nums text-fg-3">{group.tools.length}개</span>
+                      <span className="rounded-md bg-card px-2 py-0.5 text-xs tabular-nums text-fg-3">{bt(`${group.tools.length}개`, `${group.tools.length}`)}</span>
                     </header>
                     <ul className="space-y-2 text-xs">
                       {group.tools.map((tool) => (
@@ -520,7 +543,7 @@ export function StudioMcpCliGuidePage() {
                     setToolQuery("");
                     syncMcpUrl({ q: "" });
                   }}
-                  className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 font-semibold text-fg"
+                  className="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-line bg-card px-3 font-semibold text-fg transition-colors duration-150 hover:bg-raised motion-reduce:transition-none"
                 >
                   {bt("전체 49종 다시 보기", "Show all 49 tools")}
                 </button>

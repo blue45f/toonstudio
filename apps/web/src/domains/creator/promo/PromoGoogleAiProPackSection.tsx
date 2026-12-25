@@ -66,6 +66,9 @@ export function PromoGoogleAiProPackSection({
   } | null>(null);
   const [copiedPayload, setCopiedPayload] = useState<string | null>(null);
   const [activePromoCueId, setActivePromoCueId] = useState<string | null>(null);
+  const [showEstimateRules, setShowEstimateRules] = useState(false);
+  const [showReferencePrompts, setShowReferencePrompts] = useState(false);
+  const [showMusicPrompt, setShowMusicPrompt] = useState(false);
   const [localNotice, setLocalNotice] = useState("");
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -116,7 +119,7 @@ export function PromoGoogleAiProPackSection({
 
   return (
     <details className="promo-shot-direction" data-testid="flow-ai-pro-ecosystem-disclosure">
-      <summary className="flex min-h-11 items-center gap-2 py-2.5 leading-6 font-semibold [word-break:keep-all]">
+      <summary className="flex min-h-11 cursor-pointer items-center gap-2 py-2.5 leading-6 font-semibold [word-break:keep-all]">
         <Layers size={15} className="shrink-0 text-accent" aria-hidden="true" />
         <span>{bt("예고편 예산 짜기 · 영상, 이미지, 음악", "Plan trailer resources · video, images and music")}</span>
       </summary>
@@ -135,7 +138,7 @@ export function PromoGoogleAiProPackSection({
             <p className="m-0 font-semibold text-fg">
               {bt("영상·이미지·음악 지갑을 분리해 계획해요.", "Plan video, image, and music wallets separately.")}
             </p>
-            <ol className="m-0 flex list-none flex-wrap gap-1.5 p-0 text-[11px] font-semibold text-fg-2 tabular-nums">
+            <ol className="m-0 flex list-none flex-wrap gap-1.5 p-0 text-xs font-semibold text-fg-2 tabular-nums">
               <li className="rounded-md border border-line bg-card px-2 py-1">{bt("1. 잔액 입력", "1. Enter balances")}</li>
               <li className="rounded-md border border-line bg-card px-2 py-1">{bt("2. 명령 복사", "2. Copy commands")}</li>
               <li className="rounded-md border border-line bg-card px-2 py-1">{bt("3. 음원·영상 합류", "3. Import media")}</li>
@@ -233,15 +236,26 @@ export function PromoGoogleAiProPackSection({
               {copiedPayload === budgetText ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
               {bt("제작 계획 복사", "Copy production plan")}
             </button>
-            <details className="rounded-lg border border-line bg-panel/50 px-3 py-0.5">
-              <summary className="flex min-h-11 cursor-pointer items-center text-fg-2 [word-break:keep-all]">
-                {bt("예상 기준 안내", "Estimate rules")}
-              </summary>
-              <p className="m-0 pb-2 text-fg-2 [word-break:keep-all]">
+            <div className="rounded-lg border border-line bg-panel/50 px-3 py-0.5">
+              <button
+                type="button"
+                aria-expanded={showEstimateRules}
+                aria-controls={`${id}-estimate-rules`}
+                onClick={() => setShowEstimateRules((prev) => !prev)}
+                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-fg-2 [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span>{bt("예상 기준 안내", "Estimate rules")}</span>
+                <span aria-hidden="true" className="shrink-0 text-fg-3">{showEstimateRules ? "−" : "+"}</span>
+              </button>
+              <p
+                id={`${id}-estimate-rules`}
+                hidden={!showEstimateRules}
+                className={showEstimateRules ? "m-0 pb-2 text-fg-2 [word-break:keep-all]" : "hidden"}
+              >
                 {bt("8초·표준·출력 1개 예상치예요. 실행·결제는 하지 않아요.",
                   "8s, standard-priority, single-output estimate. No generation or billing.")}
               </p>
-            </details>
+            </div>
           </div>
         </div>
 
@@ -250,12 +264,13 @@ export function PromoGoogleAiProPackSection({
             {bt("Flow 참고 자료 · /image · /animate", "Flow references · /image · /animate")}
           </h3>
           <div className="grid gap-2" data-testid="flow-direct-commands-section">
-            <label htmlFor={`${id}-safe-zone`} className="promo-toggle min-h-11 cursor-pointer text-xs font-semibold text-fg [word-break:keep-all]">
+            <label htmlFor={`${id}-safe-zone`} className="promo-toggle inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg [word-break:keep-all]">
               <input
                 id={`${id}-safe-zone`}
                 type="checkbox"
                 checked={includeCenter9x16SafeZone}
                 disabled={disabled}
+                className="size-4 shrink-0 cursor-pointer accent-accent"
                 onChange={(event) => {
                   setSafeZoneSelection({ ratio: project.ratio, value: event.target.checked });
                 }}
@@ -313,11 +328,22 @@ export function PromoGoogleAiProPackSection({
                 <Download size={14} aria-hidden="true" />{bt("참고 자료 JSON 저장", "Save reference JSON")}
               </button>
             </div>
-            <details className="rounded-lg border border-line bg-panel/50 px-3 py-0.5">
-              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-fg-2 [word-break:keep-all]">
-                {bt("참고 프롬프트 3종 · 실행 체크리스트 보기", "View 3 reference prompts & checklist")}
-              </summary>
-              <div className="grid gap-2 pb-2.5">
+            <div className="rounded-lg border border-line bg-panel/50 px-3 py-0.5">
+              <button
+                type="button"
+                aria-expanded={showReferencePrompts}
+                aria-controls={`${id}-reference-prompts`}
+                onClick={() => setShowReferencePrompts((prev) => !prev)}
+                className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span>{bt("참고 프롬프트 3종 · 실행 체크리스트 보기", "View 3 reference prompts & checklist")}</span>
+                <span aria-hidden="true" className="shrink-0 text-fg-3">{showReferencePrompts ? "−" : "+"}</span>
+              </button>
+              <div
+                id={`${id}-reference-prompts`}
+                hidden={!showReferencePrompts}
+                className={showReferencePrompts ? "grid gap-2 pb-2.5" : "hidden"}
+              >
                 <p className="m-0 leading-relaxed text-fg-2 [word-break:keep-all]" data-testid="flow-direct-command-reminder">
                   {bt(references.directCommands.checklistReminderKo, references.directCommands.checklistReminderEn)}
                 </p>
@@ -326,12 +352,12 @@ export function PromoGoogleAiProPackSection({
                     <li key={slot.kind} className="rounded-lg border border-line bg-card p-2.5 leading-relaxed">
                       <strong className="block font-semibold text-fg [word-break:keep-all]">{bt(slot.labelKo, slot.labelEn)}</strong>
                       <p className="mt-0.5 mb-1 text-fg-2 [word-break:keep-all]">{bt(slot.usageHintKo, slot.usageHintEn)}</p>
-                      <p className="m-0 font-mono text-[11px] text-fg [overflow-wrap:anywhere]">{slot.prompt}</p>
+                      <p className="m-0 font-mono text-xs text-fg [overflow-wrap:anywhere]">{slot.prompt}</p>
                     </li>
                   ))}
                 </ol>
               </div>
-            </details>
+            </div>
           </div>
         </div>
 
@@ -346,7 +372,7 @@ export function PromoGoogleAiProPackSection({
             {musicPack.arcSegments.map((segment) => (
               <div key={segment.stage} className="rounded-lg border border-line bg-card p-2.5 tabular-nums">
                 <strong className="block text-fg">{bt(segment.labelKo, segment.labelEn)} · {segment.startSec.toFixed(1)}–{segment.endSec.toFixed(1)}s</strong>
-                <p className="mt-1 mb-0 text-[11px] leading-snug text-fg-2 [word-break:keep-all]">{bt(segment.cueKo, segment.cueEn)}</p>
+                <p className="mt-1 mb-0 text-xs leading-snug text-fg-2 [word-break:keep-all]">{bt(segment.cueKo, segment.cueEn)}</p>
               </div>
             ))}
           </div>
@@ -390,20 +416,31 @@ export function PromoGoogleAiProPackSection({
               </>
             ) : null}
           </div>
-          <details className="rounded-lg border border-line bg-panel/50 px-3 py-0.5">
-            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-fg-2 [word-break:keep-all]">
-              {bt("BGM 프롬프트 원문 보기", "View soundtrack prompt")}
-            </summary>
-            <pre className="mt-0 mb-2.5 overflow-x-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-[11px] leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]">
+          <div className="rounded-lg border border-line bg-panel/50 px-3 py-0.5">
+            <button
+              type="button"
+              aria-expanded={showMusicPrompt}
+              aria-controls={`${id}-music-prompt`}
+              onClick={() => setShowMusicPrompt((prev) => !prev)}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <span>{bt("BGM 프롬프트 원문 보기", "View soundtrack prompt")}</span>
+              <span aria-hidden="true" className="shrink-0 text-fg-3">{showMusicPrompt ? "−" : "+"}</span>
+            </button>
+            <pre
+              id={`${id}-music-prompt`}
+              hidden={!showMusicPrompt}
+              className={showMusicPrompt ? "mt-0 mb-2.5 overflow-x-auto rounded-lg border border-line bg-canvas p-2.5 font-mono text-xs leading-relaxed text-fg whitespace-pre-wrap [overflow-wrap:anywhere]" : "hidden"}
+            >
               <code>{musicPack.musicPrompt}</code>
             </pre>
-          </details>
+          </div>
           <div className="grid gap-2 border-t border-line pt-3" data-testid="flow-promo-bgm-preview-strip">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h4 className="m-0 text-xs font-bold text-fg [word-break:keep-all]">
                 {bt("트레일러 BGM 빠른 미리듣기 (Lyria 4 · -14 LUFS)", "Quick trailer BGM preview (Lyria 4 · -14 LUFS)")}
               </h4>
-              <span className="text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+              <span className="text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                 {bt(`${promoMusicCues.length}곡 · 누를 때만 로드`, `${promoMusicCues.length} cues · loads on click`)}
               </span>
             </div>
@@ -419,7 +456,7 @@ export function PromoGoogleAiProPackSection({
                         <strong className="block text-xs font-semibold text-fg [word-break:keep-all]">
                           {cueLabel}
                         </strong>
-                        <span className="block text-[11px] text-fg-2 tabular-nums [word-break:keep-all]">
+                        <span className="block text-xs text-fg-2 tabular-nums [word-break:keep-all]">
                           {cueGenre} · {cue.bpm} BPM · {cue.durationSec}s
                         </span>
                       </div>
@@ -460,7 +497,7 @@ export function PromoGoogleAiProPackSection({
                         src={cue.src}
                         aria-label={bt(`${cue.labelKo} 오디오 미리듣기`, `${cue.labelEn} audio preview`)}
                         data-testid={`flow-promo-bgm-audio-${cue.id}`}
-                        className="mt-2 block h-10 w-full"
+                        className="mt-2 block min-h-11 w-full"
                       >
                         <track
                           kind="captions"
@@ -524,7 +561,7 @@ export function PromoGoogleAiProPackSection({
                   decoding="async"
                   className="aspect-video w-full rounded-lg object-cover outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
                 />
-                <figcaption className="text-[11px] font-medium text-fg-2 [word-break:keep-all]">{bt(scene.ko, scene.en)}</figcaption>
+                <figcaption className="text-xs font-medium text-fg-2 [word-break:keep-all]">{bt(scene.ko, scene.en)}</figcaption>
               </figure>
             ))}
           </div>

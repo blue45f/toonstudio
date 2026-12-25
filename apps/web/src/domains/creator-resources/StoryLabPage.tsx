@@ -336,7 +336,7 @@ export function StoryLabPage() {
                 <Headphones size={14} aria-hidden="true" className="shrink-0 text-accent" />
                 <span>{bt(STORY_BGM.titleKo, STORY_BGM.titleEn)}</span>
               </span>
-              <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">{STORY_BGM.durationLabel}</span>
+              <span className="shrink-0 font-mono text-xs text-fg-3 tabular-nums">{STORY_BGM.durationLabel}</span>
             </div>
             <button
               type="button"
@@ -366,7 +366,7 @@ export function StoryLabPage() {
                 <Film size={14} aria-hidden="true" className="shrink-0 text-accent" />
                 <span>{bt(STORY_REEL.titleKo, STORY_REEL.titleEn)}</span>
               </span>
-              <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">{STORY_REEL.durationLabel}</span>
+              <span className="shrink-0 font-mono text-xs text-fg-3 tabular-nums">{STORY_REEL.durationLabel}</span>
             </div>
             <button
               type="button"
@@ -405,7 +405,7 @@ export function StoryLabPage() {
                 <Film size={14} aria-hidden="true" className="shrink-0 text-accent" />
                 <span>{bt(STORY_OVERVIEW_VIDEO.titleKo, STORY_OVERVIEW_VIDEO.titleEn)}</span>
               </span>
-              <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">{STORY_OVERVIEW_VIDEO.durationLabel}</span>
+              <span className="shrink-0 font-mono text-xs text-fg-3 tabular-nums">{STORY_OVERVIEW_VIDEO.durationLabel}</span>
             </div>
             <button
               type="button"
@@ -461,7 +461,7 @@ export function StoryLabPage() {
       }}
       className="border-b border-line"
     >
-      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2.5 text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2.5 text-sm font-bold text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
         <span className="inline-flex items-center gap-1.5">
           <Compass size={15} aria-hidden="true" className="shrink-0 text-accent" />
           <span>{bt("한 줄로 초안 채우기", "Draft from one line")}</span>
@@ -584,11 +584,12 @@ export function StoryLabPage() {
         <p role="status" className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{notice}</p>
         {draftError && <p role="alert" className="rounded-lg border border-bad/40 bg-bad/10 px-3 py-2 text-sm font-medium leading-6 text-bad [word-break:keep-all]">{draftError}</p>}
         <PageExtra>
-          <details className="rounded-xl border border-line px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("저장·복구 안내", "Saving and recovery")}</summary><p className="pb-3 text-xs leading-6 text-fg-2 [word-break:keep-all]">{tx("임시 초안은 이 탭의 세션 저장소에 보관해요. 새로고침·페이지 이동 후 복구할 수 있지만, 탭 종료·브라우저 정책·저장소 삭제 후 복구는 보장하지 않아요. 중요 작업은 파일로 내보내세요.")}</p></details>
+          <details className="rounded-xl border border-line px-3"><summary className="flex min-h-11 cursor-pointer items-center py-3 text-sm font-semibold [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("저장·복구 안내", "Saving and recovery")}</summary><p className="pb-3 text-xs leading-6 text-fg-2 [word-break:keep-all]">{tx("임시 초안은 이 탭의 세션 저장소에 보관해요. 새로고침·페이지 이동 후 복구할 수 있지만, 탭 종료·브라우저 정책·저장소 삭제 후 복구는 보장하지 않아요. 중요 작업은 파일로 내보내세요.")}</p></details>
         </PageExtra>
       </form>
-      <details open={desktopPreview || previewExpanded || conflicts.length > 0} onToggle={(event) => { if (!desktopPreview && !conflicts.length) setPreviewExpanded(event.currentTarget.open); }} className="min-w-0 self-start rounded-2xl border border-line bg-panel p-4 sm:p-5">
-        <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">{bt("입력 내용 미리보기", "Preview your story")}</summary>
+      <div className="min-w-0 self-start space-y-4">
+      <details open={desktopPreview || previewExpanded || conflicts.length > 0} onToggle={(event) => { if (!desktopPreview && !conflicts.length) setPreviewExpanded(event.currentTarget.open); }} className="min-w-0 rounded-2xl border border-line bg-panel p-4 sm:p-5">
+        <summary className="flex min-h-11 cursor-pointer items-center py-3 text-sm font-semibold [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">{bt("입력 내용 미리보기", "Preview your story")}</summary>
         <section className="space-y-5" aria-labelledby="story-preview-title">
         <div className="flex items-center gap-3">
           <ScenePanel scene="story" ratio="photo" playback="still" decorative className="w-24 shrink-0 overflow-hidden rounded-xl" />
@@ -620,7 +621,7 @@ export function StoryLabPage() {
           </div>)}
         </section>}
         {/* 넘길 것도 다듬을 것도 한 칸이라도 적은 뒤에 생긴다. */}
-        {completedCount > 0 ? <><div className="flex flex-wrap gap-2" data-testid="story-lab-handoff-actions">
+        {completedCount > 0 ? <div className="flex flex-wrap gap-2" data-testid="story-lab-handoff-actions">
           <Link
             href={(() => {
               const params = new URLSearchParams({ lane: "storyboard", handoff: "story-lab" });
@@ -653,19 +654,22 @@ export function StoryLabPage() {
                 cutCountOption: 3,
               });
             }}
-            className={cn(RESOURCE_BUTTON, "border-accent/50 bg-accent-soft/50 text-accent")}
+            className={cn(RESOURCE_BUTTON, "border-accent/50 bg-accent-soft/50 text-accent [word-break:keep-all]")}
           >
             {bt("콘티 스튜디오로 넘기기", "Open storyboard studio")} →
           </Link>
-        </div>
-        <SiteDisclosure title={bt("더 다듬기", "Refine further")} badge={3} bodyClassName="grid gap-5">
-        <h3 className="font-bold">{tx("첫 화를 점검하는 세 가지 질문")}</h3>
-        <p className="leading-8 text-fg-2 [word-break:keep-all]">{tx("주인공이 지금 무엇을 원하나요?")}<br />{tx("그 선택에 어떤 대가가 따르나요?")}<br />{tx("마지막 장면 뒤에 독자가 궁금해할 것은 무엇인가요?")}</p>
-        <StoryLabPlotCoachCard story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onFillSuggestedBeat={(field, value) => { setInputError(null); remember(editStoryDraft(draft, workspace.story, field, value)); }} />
-        <StoryLabFiveLensRemixer story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onApplyFields={(updates, mode) => { setInputError(null); let next = draft; for (const [field, val] of Object.entries(updates) as [StoryField, string][]) { if (!val || (mode === "empty-only" && story[field]?.trim())) continue; next = editStoryDraft(next, workspace.story, field, val); } if (next) remember(next); }} />
-        </SiteDisclosure></> : null}
+        </div> : null}
       </section>
       </details>
+      {completedCount > 0 ? (
+        <SiteDisclosure title={bt("더 다듬기", "Refine further")} badge={3} bodyClassName="grid gap-5">
+          <h3 className="font-bold">{tx("첫 화를 점검하는 세 가지 질문")}</h3>
+          <p className="leading-8 text-fg-2 [word-break:keep-all]">{tx("주인공이 지금 무엇을 원하나요?")}<br />{tx("그 선택에 어떤 대가가 따르나요?")}<br />{tx("마지막 장면 뒤에 독자가 궁금해할 것은 무엇인가요?")}</p>
+          <StoryLabPlotCoachCard story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onFillSuggestedBeat={(field, value) => { setInputError(null); remember(editStoryDraft(draft, workspace.story, field, value)); }} />
+          <StoryLabFiveLensRemixer story={story} locale={blueprintLocale} disabled={!ready || !draftReady || saving || corruptDraft} onApplyFields={(updates, mode) => { setInputError(null); let next = draft; for (const [field, val] of Object.entries(updates) as [StoryField, string][]) { if (!val || (mode === "empty-only" && story[field]?.trim())) continue; next = editStoryDraft(next, workspace.story, field, val); } if (next) remember(next); }} />
+        </SiteDisclosure>
+      ) : null}
+      </div>
     </div>
     {/* 화면 아래에 붙이면 입력 칸을 덮는다. 폭과 상관없이 입력 칸 뒤에 둔다. */}
     <div data-story-worksheet-actions="true" className="static grid grid-cols-3 gap-2 rounded-xl border border-line bg-panel p-2 sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:p-3">
@@ -689,7 +693,7 @@ export function StoryLabPage() {
       </div>
     </details>
     <details className="mt-6 rounded-2xl border border-line bg-panel/70 p-4">
-      <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+      <summary className="flex min-h-11 cursor-pointer items-center py-2 text-sm font-semibold text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         {bt("다음 작업·제작 도구", "Next steps and creation tools")}
       </summary>
       <section aria-label={bt("관련 제작 도구", "Related creation tools")} data-testid="story-lab-rea-pipeline" className="mt-4">

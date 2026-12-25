@@ -457,11 +457,11 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
   const showsOffer = Boolean(record && quote && !loading && !completed);
 
   return (
-    <Container size="wide" className="market-pay py-2 sm:py-5">
+    <Container size="wide" className="market-pay py-2 [word-break:keep-all] sm:py-5">
       <nav className="market-detail-head__bar" aria-label={t("마켓", "Market")}>
         <Link
           href={id ? "/market/resource/" + encodeURIComponent(id) : "/market/browse"}
-          className="market-detail-head__back"
+          className="market-detail-head__back min-h-11 [word-break:keep-all]"
           aria-label={t("리소스 상세로 돌아가기", "Back to resource details")}
         >
           <ArrowLeft size={20} aria-hidden="true" />
@@ -557,7 +557,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
               </div>
               <div className="market-pay__sheet">
               <div aria-hidden="true" className="market-pay__cover"><MarketResourceCover record={record} /></div>
-              <div className="market-pay__line">
+              <div className="market-pay__line [word-break:keep-all]">
                 <h1>{record.name}</h1>
                 <strong className="tabular-nums"><span className="sr-only">{t("이용 비용", "Price")} </span><span>{quote.checkoutRequired ? formatKrw(quote.amount) : t("무료", "Free")}</span></strong>
               </div>
@@ -565,12 +565,12 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
               {quote.checkoutRequired ? (
                 <>
                   {!authenticated ? (
-                    <div className="grid gap-2 text-sm text-fg-2">
+                    <div className="grid gap-2 text-sm text-fg-2 [word-break:keep-all]">
                       {t("로그인하면 결제와 구매 권한이 내 계정에 남아요.", "Sign in to link the payment and purchase rights to your account.")}
                       <button
                         type="button"
                         onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-checkout", mode: "login" })}
-                        className={buttonClass({ variant: "solid", size: "md", className: "min-h-12 w-full" })}
+                        className={buttonClass({ variant: "solid", size: "md", className: "min-h-12 w-full [word-break:keep-all]" })}
                       >
                         {t("로그인", "Sign in")}
                       </button>
@@ -582,7 +582,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                           type="checkbox"
                           checked={accepted}
                           onChange={(event) => setAccepted(event.target.checked)}
-                          className="mt-0.5 size-4 shrink-0 rounded border-line text-accent focus:ring-accent"
+                          className="mt-0.5 size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
                         />
                         <span className="leading-relaxed">
                           {t("표시된 가격, 환불·이용 정책과 리소스 라이선스를 확인했으며 구매에 동의해요.", "I have reviewed the displayed price, refund/usage policy, and resource license, and I agree to purchase.")}
@@ -610,7 +610,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                               className={buttonClass({
                                 variant: "solid",
                                 size: "md",
-                                className: "min-h-11 w-full gap-2 disabled:opacity-40",
+                                className: "min-h-11 w-full gap-2 tabular-nums disabled:opacity-40 [word-break:keep-all]",
                               })}
                             >
                               <CreditCard className="size-4" aria-hidden="true" />
@@ -624,7 +624,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                               className={buttonClass({
                                 variant: "solid",
                                 size: "md",
-                                className: "min-h-11 w-full",
+                                className: "min-h-11 w-full [word-break:keep-all]",
                               })}
                             >
                               {working ? t("승인 중…", "Approving…") : t("개발용 모의 결제 승인", "Approve development mock payment")}
@@ -637,7 +637,7 @@ function MarketCheckoutResourcePage({ id, ownerId }: { readonly id: string; read
                               className={buttonClass({
                                 variant: "solid",
                                 size: "md",
-                                className: "min-h-11 w-full gap-2 disabled:opacity-40",
+                                className: "min-h-11 w-full gap-2 tabular-nums disabled:opacity-40 [word-break:keep-all]",
                               })}
                             >
                               <CreditCard className="size-4" aria-hidden="true" />

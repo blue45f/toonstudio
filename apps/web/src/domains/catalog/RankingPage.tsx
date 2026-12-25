@@ -216,7 +216,7 @@ export function RankingTopThreeSpotlight({
                 <h3 className="mt-2 line-clamp-2 text-pretty text-base font-semibold leading-snug text-fg transition-colors duration-150 group-hover:text-accent [word-break:keep-all]">
                   {entry.title.title}
                 </h3>
-                <p className="mt-0.5 truncate text-xs text-fg-2">{entry.title.author}</p>
+                <p className="mt-0.5 truncate text-xs text-fg-2 [word-break:keep-all]">{entry.title.author}</p>
                 <div className="mt-auto pt-3">
                   <span className="mb-2 flex items-center">
                     <span className="ranking-score-track" aria-hidden="true">
@@ -426,10 +426,10 @@ export function RankingPage() {
                       className="grid gap-1.5 rounded-xl border border-accent/40 bg-panel p-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-semibold text-fg">
+                        <span className="font-semibold text-fg [word-break:keep-all]">
                           {bt(RANKING_AUDIO_GUIDE.titleKo, RANKING_AUDIO_GUIDE.titleEn)}
                         </span>
-                        <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-[11px] text-accent">
+                        <span className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-xs tabular-nums text-accent">
                           {bt(RANKING_AUDIO_GUIDE.badgeKo, RANKING_AUDIO_GUIDE.badgeEn)}
                         </span>
                       </div>
@@ -504,7 +504,7 @@ export function RankingPage() {
             <span className="inline-flex min-w-0 flex-wrap items-center gap-2 [word-break:keep-all]">
               <Calculator size={16} className="shrink-0 text-accent" aria-hidden="true" />
               <span>{bt("순위는 어떻게 계산하나요?", "How is the ranking calculated?")}</span>
-              <span className="text-xs font-normal text-fg-3">
+              <span className="text-xs font-normal tabular-nums text-fg-3">
                 {formatI18nTemplate(
                   bt("{v0}가지 관점의 산식과 집계 기준", "{v0} perspectives & weighing criteria"),
                   { v0: RANK_AXES.length },

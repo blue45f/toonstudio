@@ -231,13 +231,13 @@ export function CreatorCareerGalleryPage() {
   };
 
   return (
-    <Container size="wide" className="career-exhibit space-y-5 py-6">
+    <Container size="wide" className="career-exhibit space-y-5 py-6 [word-break:keep-all]">
       <SceneHead scene="history" title={gt("작가 찾기", "Find artists")} titleId="career-gallery-title"
         action={{ label: gt("제안", "Offer"), to: "/collaborate/new" }}
         more={[{ label: gt("구인·의뢰", "Gigs"), to: "/collaborate" }]} moreLabel={gt("더보기", "More")} />
       <CareerGalleryHero items={items ? visibleItems : null} failed={error !== ""} />
       <details className="rounded-xl border border-line bg-panel px-4 py-2.5">
-        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2 marker:text-accent">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-bold text-fg-2 [word-break:keep-all] marker:text-accent">
           {translateCurrentStaticSourceText("domains.collaboration.hiring.CreatorCareerPanel", "ko", "면책 안내")}
         </summary>
         <p className="mt-2 pb-1 text-xs leading-6 text-fg-3">
@@ -263,7 +263,7 @@ export function CreatorCareerGalleryPage() {
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           {CAREER_BGM ? (
             <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
-              <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+              <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
                 <span className="inline-flex items-center gap-1 font-semibold text-accent">
                   <Headphones size={13} aria-hidden="true" />
                   {bt(CAREER_BGM.moodKo, CAREER_BGM.moodEn)}
@@ -294,7 +294,7 @@ export function CreatorCareerGalleryPage() {
           ) : null}
           {CAREER_AUDIO_GUIDE ? (
             <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
-              <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+              <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
                 <span className="inline-flex items-center gap-1 font-semibold text-accent">
                   <Headphones size={13} aria-hidden="true" />
                   {bt(CAREER_AUDIO_GUIDE.badgeKo, CAREER_AUDIO_GUIDE.badgeEn)}
@@ -326,7 +326,7 @@ export function CreatorCareerGalleryPage() {
           ) : null}
           {CAREER_REEL ? (
             <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
-              <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+              <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
                 <span className="inline-flex items-center gap-1 font-semibold text-accent">
                   <PlayCircle size={13} aria-hidden="true" />
                   {bt(CAREER_REEL.badgeKo, CAREER_REEL.badgeEn)}
@@ -451,15 +451,16 @@ export function CreatorCareerGalleryPage() {
             </div>
           </div>
           <div className="career-result-tools">
-            <label>
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg [word-break:keep-all]">
               <input
                 type="checkbox"
                 checked={ongoing}
                 onChange={(event) => syncGalleryFilterParams({ ongoing: event.currentTarget.checked })}
+                className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
               />
-              {bt("진행 중인 작업만", "Ongoing projects only")}
+              <span>{bt("진행 중인 작업만", "Ongoing projects only")}</span>
             </label>
-            <p role="status">{bt(`공개 작업 ${visibleItems.length}개`, `${visibleItems.length} public projects`)}</p>
+            <p role="status" className="tabular-nums">{bt(`공개 작업 ${visibleItems.length}개`, `${visibleItems.length} public projects`)}</p>
             <button
               type="button"
               data-testid="career-gallery-export-csv"
@@ -547,7 +548,7 @@ export function CreatorCareerGalleryPage() {
         </>
       )}
       <details className="career-proof-details">
-        <summary>{bt("작업 기여도 확인 방법 살펴보기", "Explore ways to check credits")}</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center [word-break:keep-all]">{bt("작업 기여도 확인 방법 살펴보기", "Explore ways to check credits")}</summary>
         <p>{bt("아래 선택은 확인 방법을 설명하는 예시예요. 실제 기록은 각 작품의 상대방 확인 표시를 참고하세요.", "These options illustrate review methods. Check each work for a confirmation from a collaborator.")}</p>
         <section
           data-testid="career-gallery-proof-bar"
@@ -559,7 +560,7 @@ export function CreatorCareerGalleryPage() {
         >
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-[11px] font-bold tracking-wider text-accent uppercase">
+              <p className="text-xs font-bold tracking-wider text-accent uppercase">
                 {bt(
                   "포트폴리오 크레딧 · 레이어 이력 검증",
                   "PORTFOLIO CREDIT & LAYER PROVENANCE INSPECTOR",
@@ -573,7 +574,7 @@ export function CreatorCareerGalleryPage() {
               </h2>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-line bg-card px-3 py-1 text-[11px] font-semibold text-fg-2">
+              <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-fg-2">
                 {bt("컷 기여도 · C2PA · 레이어 해시 · 표준계약", "Cut Credit · C2PA · Layer Hash · Contract")}
               </span>
             </div>

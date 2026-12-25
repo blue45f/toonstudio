@@ -179,7 +179,7 @@ export function SitemapDirectoryPage() {
   ];
 
   return (
-    <div className="legal-scene sitemap-all">
+    <div className="legal-scene sitemap-all [word-break:keep-all]">
       <SceneHead
         scene="townmap"
         size="strip"
@@ -206,7 +206,7 @@ export function SitemapDirectoryPage() {
       <SiteDirectoryPersonalized entries={SITEMAP_DIRECTORY_ENTRIES} locale={locale} />
 
       <details className="legal-fold">
-        <summary>{copy.statsLabel}<span className="legal-fold__count">{SITEMAP_DIRECTORY_ENTRIES.length}</span></summary>
+        <summary className="min-h-11 [word-break:keep-all]">{copy.statsLabel}<span className="legal-fold__count tabular-nums">{SITEMAP_DIRECTORY_ENTRIES.length}</span></summary>
         <div className="legal-doc-fold__body">
       <section aria-label={copy.statsLabel} className="grid gap-4 sm:grid-cols-[168px_minmax(0,1fr)] sm:items-center">
         <img
@@ -219,31 +219,29 @@ export function SitemapDirectoryPage() {
         <dl className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
           <div className="min-w-0">
             <dt className="break-words text-xs font-semibold text-fg-3">{copy.statsDestinations}</dt>
-            <dd className="numeral mt-1 text-2xl font-bold text-fg">{SITEMAP_DIRECTORY_ENTRIES.length}</dd>
+            <dd className="numeral mt-1 text-2xl font-bold tabular-nums text-fg">{SITEMAP_DIRECTORY_ENTRIES.length}</dd>
           </div>
           <div className="min-w-0">
             <dt className="break-words text-xs font-semibold text-fg-3">{copy.core}</dt>
-            <dd className="numeral mt-1 text-2xl font-bold text-fg">{SITEMAP_CORE_DESTINATION_GROUPS.length}</dd>
+            <dd className="numeral mt-1 text-2xl font-bold tabular-nums text-fg">{SITEMAP_CORE_DESTINATION_GROUPS.length}</dd>
           </div>
           <div className="min-w-0">
             <dt className="break-words text-xs font-semibold text-fg-3">{copy.statsExtended}</dt>
-            <dd className="numeral mt-1 text-2xl font-bold text-fg">{SITEMAP_EXTENDED_DESTINATION_GROUPS.length}</dd>
+            <dd className="numeral mt-1 text-2xl font-bold tabular-nums text-fg">{SITEMAP_EXTENDED_DESTINATION_GROUPS.length}</dd>
           </div>
         </dl>
       </section>
         </div>
       </details>
 
-      <details className="legal-fold">
-        <summary>{bi("허브와 제작 동선", "Hubs and production flow")}<span className="legal-fold__count">{CONTEXTUAL_SUBNAV_GROUPS.length}</span></summary>
-        <div className="legal-doc-fold__body">
       <section
         aria-labelledby="sitemap-rea-hub-title"
         data-testid="sitemap-rea-hub-architecture"
-              >
+        className="rounded-2xl border border-line bg-panel/40 p-4 [word-break:keep-all] sm:p-5"
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-medium text-fg-3">
+            <p className="text-xs font-medium tabular-nums text-fg-3">
               {bi(`서비스 동선 구조 · ${COMPETITOR_PLATFORM_REA_LEDGER.length}개 플랫폼 비교 설계`, `Service flow map · ${COMPETITOR_PLATFORM_REA_LEDGER.length} platforms studied`)}
             </p>
             <h2 id="sitemap-rea-hub-title" className="mt-1 break-words text-lg font-semibold text-fg sm:text-xl">
@@ -262,7 +260,7 @@ export function SitemapDirectoryPage() {
             className={buttonClass({
               variant: "outline",
               size: "md",
-              className: "ink-arrow h-auto min-h-11 min-w-11 shrink-0 gap-1.5 rounded-lg px-4 py-2 text-xs font-medium focus-visible:ring-2 focus-visible:ring-accent/70",
+              className: "ink-arrow h-auto min-h-11 min-w-11 shrink-0 gap-1.5 rounded-lg px-4 py-2 text-xs font-medium [word-break:keep-all] focus-visible:ring-2 focus-visible:ring-accent/70",
             })}
           >
             <span>{bi("영상 홍보관 열기", "Open Promo Hub")}</span>
@@ -282,7 +280,7 @@ export function SitemapDirectoryPage() {
                 data-testid={`sitemap-hub-group-${hub.id}`}
                 className="group rounded-xl border border-line bg-card/70 open:bg-card"
               >
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2.5 rounded-xl px-3.5 py-3 outline-none transition-colors hover:bg-raised/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2.5 rounded-xl px-3.5 py-3 outline-none [word-break:keep-all] transition-colors hover:bg-raised/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
                   <SpectrumNavIcon id={hub.id} fallbackIcon={HubIcon} size={17} strokeWidth={1.75} badge />
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5 break-words font-display text-xs font-medium tabular-nums text-fg-3">
@@ -296,7 +294,7 @@ export function SitemapDirectoryPage() {
                     </strong>
                   </span>
                   <span className="flex shrink-0 items-center gap-2">
-                    <span className="font-display text-xs font-medium tabular-nums text-fg-3 group-open:text-accent">
+                    <span className="rounded-full border border-line bg-panel px-2 py-0.5 font-display text-xs font-semibold tabular-nums text-fg-3 group-open:border-accent/30 group-open:text-accent">
                       {hub.items.length}
                     </span>
                     <span aria-hidden="true" className="text-base text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-45 group-open:text-accent">
@@ -311,7 +309,7 @@ export function SitemapDirectoryPage() {
                         <Link
                           href={item.href}
                           data-testid={`sitemap-hub-chip-${hub.id}-${item.id}`}
-                          className="inline-flex min-h-11 min-w-11 max-w-full items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
+                          className="inline-flex min-h-11 min-w-11 max-w-full items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors hover:border-line-strong hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
                         >
                           <span className="min-w-0 break-words">{locale === "en" ? item.enLabel : item.koLabel}</span>
                         </Link>
@@ -328,7 +326,7 @@ export function SitemapDirectoryPage() {
           data-testid="sitemap-pipeline-group"
           className="group mt-4 rounded-xl border border-line bg-card/70 open:bg-card"
         >
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 outline-none transition-colors hover:bg-raised/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 outline-none [word-break:keep-all] transition-colors hover:bg-raised/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 flex-1">
               <span className="block break-words text-xs font-medium text-fg-3">
                 {bi("제작 5단계와 홍보 동선", "Five production stages and promotion")}
@@ -338,7 +336,7 @@ export function SitemapDirectoryPage() {
               </strong>
             </span>
             <span className="flex shrink-0 items-center gap-2">
-              <span className="font-display text-xs font-medium tabular-nums text-fg-3 group-open:text-accent">
+              <span className="rounded-full border border-line bg-panel px-2 py-0.5 font-display text-xs font-semibold tabular-nums text-fg-3 group-open:border-accent/30 group-open:text-accent">
                 {CREATOR_STUDIO_PIPELINE_STEPS.length}
               </span>
               <span aria-hidden="true" className="text-base text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-45 group-open:text-accent">
@@ -356,7 +354,7 @@ export function SitemapDirectoryPage() {
                   <Link
                     href={step.toonstudioHref}
                     data-testid={`sitemap-pipeline-step-${step.stepNumber}`}
-                    className="ink-frame flex h-full min-h-11 min-w-11 flex-col justify-between gap-1.5 rounded-lg border border-line bg-panel p-3 text-xs transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
+                    className="ink-frame flex h-full min-h-11 min-w-11 flex-col justify-between gap-1.5 rounded-lg border border-line bg-panel p-3 text-xs [word-break:keep-all] transition-colors hover:border-line-strong hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
                   >
                     <span className="font-display text-xs font-medium tabular-nums text-accent">
                       0{step.stepNumber}
@@ -374,11 +372,9 @@ export function SitemapDirectoryPage() {
           </div>
         </details>
       </section>
-        </div>
-      </details>
 
       <details className="legal-fold" open={activeTier !== "all" ? true : undefined}>
-        <summary>{copy.levels}<span className="legal-fold__count">3</span></summary>
+        <summary className="min-h-11 [word-break:keep-all]">{copy.levels}<span className="legal-fold__count tabular-nums">3</span></summary>
         <div className="legal-doc-fold__body">
       <section aria-labelledby="sitemap-levels-title">
         <div className="max-w-3xl">
@@ -429,10 +425,7 @@ export function SitemapDirectoryPage() {
         </div>
       </details>
 
-      <details className="legal-fold">
-        <summary>{copy.core}<span className="legal-fold__count">{SITEMAP_CORE_DESTINATION_GROUPS.length}</span></summary>
-        <div className="legal-doc-fold__body">
-      <section aria-labelledby="sitemap-core-title">
+      <section aria-labelledby="sitemap-core-title" className="rounded-2xl border border-line bg-panel/40 p-4 [word-break:keep-all] sm:p-5">
         <div className="grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <p className="font-display text-xs font-medium tabular-nums text-fg-3">{bi("02 · 핵심 목적지", "02 · Core destinations")}</p>
@@ -459,7 +452,7 @@ export function SitemapDirectoryPage() {
                 open={groupIndex === 0}
                 className="group rounded-2xl border border-line bg-panel open:bg-panel"
               >
-                <summary className="flex min-h-20 cursor-pointer list-none items-start gap-3 rounded-2xl px-4 py-4 outline-none transition-colors hover:bg-card/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 sm:px-5 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-start gap-3 rounded-2xl px-4 py-4 outline-none [word-break:keep-all] transition-colors hover:bg-card/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 sm:px-5 [&::-webkit-details-marker]:hidden">
                   <SpectrumNavIcon id={group.id} fallbackIcon={GroupIcon} size={18} strokeWidth={1.65} badge />
                   <span className="min-w-0 flex-1">
                     <span className="mb-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-fg-3">
@@ -477,7 +470,7 @@ export function SitemapDirectoryPage() {
                       {siteNavigationText(group.description, locale)}
                     </span>
                   </span>
-                  <span className="shrink-0 font-display text-xs font-medium tabular-nums text-fg-3 group-open:text-accent">
+                  <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-0.5 font-display text-xs font-semibold tabular-nums text-fg-3 group-open:border-accent/30 group-open:text-accent">
                     {group.items.length}
                   </span>
                   <span aria-hidden="true" className="text-lg text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-45 group-open:text-accent">＋</span>
@@ -513,14 +506,12 @@ export function SitemapDirectoryPage() {
           })}
         </div>
       </section>
-        </div>
-      </details>
 
       <details className="legal-fold">
-        <summary>{copy.personal}<span className="legal-fold__count">{PERSONAL_DESTINATIONS.length}</span></summary>
+        <summary className="min-h-11 [word-break:keep-all]">{copy.personal}<span className="legal-fold__count tabular-nums">{PERSONAL_DESTINATIONS.length}</span></summary>
         <div className="legal-doc-fold__body">
       <section
-                aria-labelledby="sitemap-personal-title"
+        aria-labelledby="sitemap-personal-title"
       >
         <div className="mb-4 flex items-center gap-3 px-1 sm:px-2">
           <SpectrumNavIcon id="personal" fallbackIcon={UserRound} size={18} strokeWidth={1.65} badge />
@@ -551,10 +542,16 @@ export function SitemapDirectoryPage() {
         </div>
       </details>
 
-      <details className="legal-fold">
-        <summary id="sitemap-extended-title">{copy.extended}<span className="legal-fold__count">{SITEMAP_DIRECTORY_ENTRIES.length}</span></summary>
-        <div className="legal-doc-fold__body">
-        <p className="m-0 text-sm leading-6 text-fg-2">{copy.extendedDescription}</p>
+      <section aria-labelledby="sitemap-extended-title" className="rounded-2xl border border-line bg-panel/40 p-4 [word-break:keep-all] sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 id="sitemap-extended-title" className="m-0 text-xl font-semibold text-fg sm:text-2xl">{copy.extended}</h2>
+            <p className="mt-1.5 mb-0 text-sm leading-6 text-fg-2">{copy.extendedDescription}</p>
+          </div>
+          <span className="rounded-full border border-line bg-card px-3 py-1 font-display text-xs font-bold tabular-nums text-fg-2">
+            {SITEMAP_DIRECTORY_ENTRIES.length}
+          </span>
+        </div>
         <div className="mt-6 grid gap-3 lg:grid-cols-2">
           {SITEMAP_EXTENDED_DESTINATION_GROUPS.map((group) => {
             const GroupIcon = group.icon;
@@ -567,7 +564,7 @@ export function SitemapDirectoryPage() {
                 key={group.id}
                 className="group rounded-3xl border border-line/70 bg-panel/35 open:bg-panel/55"
               >
-                <summary className="flex min-h-20 cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-4 outline-none marker:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 sm:px-5 [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-4 outline-none [word-break:keep-all] marker:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/70 sm:px-5 [&::-webkit-details-marker]:hidden">
                   <SpectrumNavIcon id={group.id} href={group.items[0]?.href} fallbackIcon={GroupIcon} size={18} strokeWidth={1.65} badge scale="lg" />
                   <span className="min-w-0 flex-1">
                     <strong id={titleId} className="block break-words font-display text-base font-bold text-fg">
@@ -577,7 +574,7 @@ export function SitemapDirectoryPage() {
                       {siteNavigationText(group.description, locale)}
                     </span>
                   </span>
-                  <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold text-fg-3 group-open:border-accent/30 group-open:text-accent">
+                  <span className="shrink-0 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-bold tabular-nums text-fg-3 group-open:border-accent/30 group-open:text-accent">
                     {group.items.length}
                   </span>
                   <span aria-hidden="true" className="text-lg text-fg-3 transition-transform motion-reduce:transition-none group-open:rotate-45 group-open:text-accent">＋</span>
@@ -588,7 +585,7 @@ export function SitemapDirectoryPage() {
                       <li key={item.href} className="min-w-0">
                         <Link
                           href={item.href}
-                          className="group/link flex min-h-11 min-h-[4.25rem] items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-raised/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
+                          className="group/link flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-raised/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent focus-visible:ring-2 focus-visible:ring-accent/70"
                         >
                           <span aria-hidden="true" className="h-px w-2.5 shrink-0 rounded-full bg-line-strong transition-[background-color,border-color,color,transform,opacity] motion-reduce:transition-none group-hover/link:w-4 group-hover/link:bg-accent" />
                           <span className="min-w-0 flex-1">
@@ -609,8 +606,7 @@ export function SitemapDirectoryPage() {
             );
           })}
         </div>
-        </div>
-      </details>
+      </section>
 
       <nav className="sitemap-help" aria-label={t("footer.link.support")}>
         <CircleHelp size={18} aria-hidden="true" />

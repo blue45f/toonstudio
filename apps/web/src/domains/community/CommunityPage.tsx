@@ -129,7 +129,7 @@ function CommunityDisclosure({ title, children }: { title: string; children: Rea
   }, []);
   return (
     <details className="community-layout-disclosure" ref={detailsRef}>
-      <summary>{title}</summary>
+      <summary className="min-h-11 [word-break:keep-all]">{title}</summary>
       <div className="community-layout-disclosure-body">{children}</div>
     </details>
   );
@@ -241,7 +241,7 @@ export function CommunityPage() {
   return (
     <PageEntrance variant="rise">
       <div data-spectrum-domain="collab">
-        <Container size="wide" className="community-layout py-4 sm:py-6 lg:py-8">
+        <Container size="wide" className="community-layout py-4 [word-break:keep-all] sm:py-6 lg:py-8">
           <SceneHead scene="together" size="strip" title={t(COPY.heroTitle)}
             action={{ to: "/community/cafes", icon: PenLine, label: t(COPY.writeCta) }}
             more={moreItems} moreLabel={t(COPY.moreMenu)} />
@@ -308,7 +308,7 @@ export function CommunityPage() {
                   <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                     {COMMUNITY_BGM ? (
                       <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+                        <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
                           <span className="inline-flex items-center gap-1 font-semibold text-accent">
                             <Headphones size={13} aria-hidden="true" />
                             {t(COMMUNITY_HERO_COPY.bgmMood)}
@@ -320,7 +320,7 @@ export function CommunityPage() {
                           type="button"
                           aria-pressed={activeHeroMedia === "bgm"}
                           onClick={() => setActiveHeroMedia((prev) => (prev === "bgm" ? null : "bgm"))}
-                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg [word-break:keep-all] transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           {activeHeroMedia === "bgm" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
                           <span>{activeHeroMedia === "bgm" ? t(COMMUNITY_HERO_COPY.close) : t(COMMUNITY_HERO_COPY.listen)}</span>
@@ -339,7 +339,7 @@ export function CommunityPage() {
                     ) : null}
                     {COMMUNITY_AUDIO_GUIDE ? (
                       <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+                        <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
                           <span className="inline-flex items-center gap-1 font-semibold text-accent">
                             <Headphones size={13} aria-hidden="true" />
                             {t(COMMUNITY_HERO_COPY.guideBadge)}
@@ -351,7 +351,7 @@ export function CommunityPage() {
                           type="button"
                           aria-pressed={activeHeroMedia === "guide"}
                           onClick={() => setActiveHeroMedia((prev) => (prev === "guide" ? null : "guide"))}
-                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg [word-break:keep-all] transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           {activeHeroMedia === "guide" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
                           <span>{activeHeroMedia === "guide" ? t(COMMUNITY_HERO_COPY.close) : t(COMMUNITY_HERO_COPY.listen)}</span>
@@ -371,7 +371,7 @@ export function CommunityPage() {
                     ) : null}
                     {COMMUNITY_REEL ? (
                       <article className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-2.5">
-                        <div className="flex items-center justify-between gap-2 text-[11px] text-fg-2">
+                        <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
                           <span className="inline-flex items-center gap-1 font-semibold text-accent">
                             <PlayCircle size={13} aria-hidden="true" />
                             {t(COMMUNITY_HERO_COPY.reelBadge)}
@@ -383,7 +383,7 @@ export function CommunityPage() {
                           type="button"
                           aria-pressed={activeHeroMedia === "reel"}
                           onClick={() => setActiveHeroMedia((prev) => (prev === "reel" ? null : "reel"))}
-                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          className="mt-auto inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg [word-break:keep-all] transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           {activeHeroMedia === "reel" ? <X size={13} aria-hidden="true" /> : <Play size={13} aria-hidden="true" />}
                           <span>{activeHeroMedia === "reel" ? t(COMMUNITY_HERO_COPY.close) : t(COMMUNITY_HERO_COPY.watch)}</span>
@@ -430,6 +430,7 @@ export function CommunityPage() {
                       aria-pressed={stageIndex === index}
                       aria-controls={`community-stage-${tier.id}`}
                       onClick={() => setStageIndex(index)}
+                      className="min-h-11 [word-break:keep-all]"
                     >
                       {t(LEAGUE_TIER_COPY_KEYS[tier.id].badge)}
                     </button>
@@ -461,7 +462,7 @@ export function CommunityPage() {
                         <div>
                           <h3>{t(labels.label)}</h3>
                           <p>{t(labels.meter)}</p>
-                          <Link className="ink-arrow" href={tier.route}>
+                          <Link className="ink-arrow min-h-11 [word-break:keep-all]" href={tier.route}>
                             {t(labels.cta)}
                             <ArrowRight size={16} aria-hidden="true" />
                           </Link>
@@ -515,7 +516,7 @@ export function CommunityPage() {
                       <Link
                         key={item.href}
                         href={item.href}
-                        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-accent/45 hover:text-fg motion-reduce:transition-none"
+                        className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:border-accent/45 hover:text-fg motion-reduce:transition-none"
                       >
                         {t(item.label)}
                       </Link>

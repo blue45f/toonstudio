@@ -158,10 +158,10 @@ export function WebtoonCareerPage() {
         disclosureLabel={bt("직무 탐색 기준 · 오디오 브리핑", "How to explore roles · audio briefing")}
         disclosureCount={3}
       >
-        <p id="career-use-title" className="m-0 font-semibold text-fg">
+        <p id="career-use-title" className="m-0 font-semibold text-fg [word-break:keep-all]">
           {bt("직무명보다 내가 반복해서 잘하고 싶은 일을 먼저 찾으세요. 포트폴리오는 결과물의 양보다 맡은 문제·판단·수정 과정을 설명할 수 있는지가 중요해요.", "Look for work you want to do well again and again before a job title. In a portfolio, explaining the problem, your decisions and your revisions matters more than volume.")}
         </p>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-3 md:grid-cols-3 [word-break:keep-all]">
           <article className="rounded-xl border border-line bg-card p-3.5">
             <strong className="text-fg">{bt("1. 업무 확인", "1. Check the work")}</strong>
             <p className="mt-1.5 mb-0 text-xs leading-5 text-fg-2">{bt("글·연출·그림·운영 중 에너지를 오래 쓸 수 있는 일을 골라요.", "Pick the work that keeps your energy up: writing, direction, art or operations.")}</p>
@@ -179,17 +179,17 @@ export function WebtoonCareerPage() {
           {CAREER_AUDIO_GUIDE ? (
             <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-fg [word-break:keep-all]">
                   <Headphones size={14} aria-hidden="true" className="shrink-0 text-accent" />
                   <span>{bt(CAREER_AUDIO_GUIDE.titleKo, CAREER_AUDIO_GUIDE.titleEn)}</span>
                 </span>
-                <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">2:00</span>
+                <span className="shrink-0 font-mono text-xs text-fg-3 tabular-nums">2:00</span>
               </div>
               <button
                 type="button"
                 aria-pressed={showGuideAudio}
                 onClick={() => setShowGuideAudio((prev) => !prev)}
-                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
               >
                 {showGuideAudio ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
                 <span>{showGuideAudio ? bt("브리핑 닫기", "Close briefing") : bt("커리어 브리핑 듣기", "Play career briefing")}</span>
@@ -204,17 +204,17 @@ export function WebtoonCareerPage() {
           {CAREER_BGM ? (
             <div className="grid gap-2 rounded-xl border border-line bg-card p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-fg [word-break:keep-all]">
                   <Headphones size={14} aria-hidden="true" className="shrink-0 text-accent" />
                   <span>{bt(CAREER_BGM.titleKo, CAREER_BGM.titleEn)}</span>
                 </span>
-                <span className="shrink-0 font-mono text-[11px] text-fg-3 tabular-nums">{CAREER_BGM.durationLabel}</span>
+                <span className="shrink-0 font-mono text-xs text-fg-3 tabular-nums">{CAREER_BGM.durationLabel}</span>
               </div>
               <button
                 type="button"
                 aria-pressed={showBgmAudio}
                 onClick={() => setShowBgmAudio((prev) => !prev)}
-                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-lg border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
               >
                 {showBgmAudio ? <X size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
                 <span>{showBgmAudio ? bt("BGM 닫기", "Close BGM") : bt("작업 BGM 듣기", "Play work BGM")}</span>
@@ -238,7 +238,7 @@ export function WebtoonCareerPage() {
               decoding="async"
               className="aspect-video w-full rounded-lg object-cover"
             />
-            <figcaption className="text-[11px] text-fg-3">{bt(CAREER_INFOGRAPHIC.titleKo, CAREER_INFOGRAPHIC.titleEn)}</figcaption>
+            <figcaption className="text-xs text-fg-3 [word-break:keep-all]">{bt(CAREER_INFOGRAPHIC.titleKo, CAREER_INFOGRAPHIC.titleEn)}</figcaption>
           </figure>
         ) : null}
       </AtelierPageVisualHero>
@@ -251,7 +251,7 @@ export function WebtoonCareerPage() {
             onChange={selectGoalFilter}
             options={[{ id: "all", label: bt("전체", "All") }, ...ROLE_GOALS.map((goal) => ({ id: goal, label: goalLabel(goal), scene: GOAL_SCENES[goal] }))]}
           />
-          <label className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm text-fg-3">
+          <label className="flex min-h-11 flex-1 items-center gap-2 rounded-xl border border-line bg-panel px-3 text-sm text-fg-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent">
             <Search className="size-4 shrink-0" aria-hidden="true" />
             <span className="sr-only">{bt("직무·역량 검색", "Search roles and skills")}</span>
             <input
@@ -260,7 +260,7 @@ export function WebtoonCareerPage() {
               value={query}
               onChange={(event) => updateQuery(event.currentTarget.value)}
               placeholder={bt("직무, 업무, 역량 검색", "Search roles")}
-              className="min-h-11 bg-transparent text-sm text-fg outline-none"
+              className="min-h-11 w-full min-w-0 bg-transparent text-sm text-fg outline-none"
             />
           </label>
         </div>
@@ -283,35 +283,35 @@ export function WebtoonCareerPage() {
           {visibleRoles.map((role) => (
             <article key={role.id} aria-labelledby={`career-${role.id}`}>
               <details className="group rounded-2xl border border-line bg-panel" open={query.trim().length > 0}>
-                <summary className="flex cursor-pointer list-none items-center gap-4 rounded-2xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center gap-4 rounded-2xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
                   <img src={careerRoleArt(role.id)} alt="" width={480} height={480} loading="lazy" decoding="async" className="size-20 shrink-0 rounded-xl object-cover" />
-                  <h3 id={`career-${role.id}`} className="min-w-0 flex-1 break-keep text-lg font-bold">{bt(role.title, ROLE_TITLES_EN[role.id] ?? role.title)}</h3>
-                  <span className="shrink-0 text-sm font-semibold text-accent">{goalLabel(role.educationGoal)}</span>
+                  <h3 id={`career-${role.id}`} className="min-w-0 flex-1 text-lg font-bold [word-break:keep-all]">{bt(role.title, ROLE_TITLES_EN[role.id] ?? role.title)}</h3>
+                  <span className="shrink-0 text-sm font-semibold text-accent [word-break:keep-all]">{goalLabel(role.educationGoal)}</span>
                   <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-accent transition-transform group-open:rotate-180 motion-reduce:transition-none" />
                 </summary>
-                <div className="border-t border-line p-4 sm:p-6">
-                  <p className="leading-7 text-fg-2">{role.summary}</p>
+                <div className="border-t border-line p-4 sm:p-6 [word-break:keep-all]">
+                  <p className="leading-7 text-fg-2 [word-break:keep-all]">{role.summary}</p>
                   <div className="mt-5 grid gap-5 sm:grid-cols-2">
                     {([[bt("주요 업무", "Main tasks"), role.responsibilities], [bt("필요 역량", "Skills"), role.skills], [bt("포트폴리오에서 보여줄 것", "Show in your portfolio"), role.portfolioEvidence]] as const).map(([heading, items]) => (
                       <div key={heading}>
-                        <h4 className="font-bold">{heading}</h4>
+                        <h4 className="font-bold [word-break:keep-all]">{heading}</h4>
                         <ul className="mt-2 space-y-1.5 text-sm leading-6 text-fg-2">
                           {items.map((item) => <li key={item}>• {item}</li>)}
                         </ul>
                       </div>
                     ))}
                     <div>
-                      <h4 className="font-bold">{bt("연결되는 제작 단계", "Related production steps")}</h4>
+                      <h4 className="font-bold [word-break:keep-all]">{bt("연결되는 제작 단계", "Related production steps")}</h4>
                       <div className="mt-2 flex flex-wrap gap-2">
                         {role.processStepIds.map((stepId) => (
-                          <Link key={stepId} className="inline-flex min-h-11 items-center rounded-full border border-line bg-raised px-3.5 text-xs font-semibold hover:border-accent hover:text-accent" to={`/learn/process#step-${stepId}`}>
+                          <Link key={stepId} className="inline-flex min-h-11 items-center rounded-full border border-line bg-raised px-3.5 text-xs font-semibold hover:border-accent hover:text-accent [word-break:keep-all]" to={`/learn/process#step-${stepId}`}>
                             {processStepTitle(stepId)}
                           </Link>
                         ))}
                       </div>
                     </div>
                   </div>
-                  <Link className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl border border-accent px-4 py-2 text-sm font-bold text-accent hover:bg-accent-soft" to={`/learn/education?goal=${role.educationGoal}`}>
+                  <Link className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl border border-accent px-4 py-2 text-sm font-bold text-accent hover:bg-accent-soft [word-break:keep-all]" to={`/learn/education?goal=${role.educationGoal}`}>
                     {bt(`${EDUCATION_GOAL_LABELS[role.educationGoal]} 관련 교육 찾기 →`, `Find ${EDUCATION_GOAL_LABELS_EN[role.educationGoal].toLowerCase()} courses →`)}
                   </Link>
                 </div>
@@ -320,16 +320,16 @@ export function WebtoonCareerPage() {
           ))}
         </div>
         {visibleRoles.length === 0 && (
-          <p className="mt-6 rounded-2xl border border-dashed border-line p-6 text-center text-sm text-fg-2">
+          <p className="mt-6 rounded-2xl border border-dashed border-line p-6 text-center text-sm text-fg-2 [word-break:keep-all]">
             {bt("선택한 조건에 일치하는 직무가 없어요. 검색어나 목표 필터를 넓혀 보세요.", "No roles match. Try a broader search or another goal.")}
           </p>
         )}
       </section>
 
-      <details className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
-        <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
-          <h2 id="career-collaboration-title" className="text-base font-bold sm:text-lg">{bt("글·그림 작가가 다를 때 합의할 것", "What writers and artists should agree on")}</h2>
-          <span className="shrink-0 text-xs font-semibold text-fg-3">4</span>
+      <details className="rounded-3xl border border-line bg-panel p-5 sm:p-6 [word-break:keep-all]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <h2 id="career-collaboration-title" className="text-base font-bold sm:text-lg [word-break:keep-all]">{bt("글·그림 작가가 다를 때 합의할 것", "What writers and artists should agree on")}</h2>
+          <span className="shrink-0 text-xs font-semibold tabular-nums text-fg-3">4</span>
         </summary>
         <div className="mt-5 grid gap-4 border-t border-line/70 pt-5 md:grid-cols-2 lg:grid-cols-4">
           {[

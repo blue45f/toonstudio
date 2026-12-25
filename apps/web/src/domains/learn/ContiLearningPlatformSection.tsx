@@ -220,21 +220,21 @@ export function KaistoryLearningPlatformSection() {
 
   return (
     <section
-      className="mt-8 rounded-2xl border border-line bg-panel p-4 sm:p-6"
+      className="mt-8 rounded-2xl border border-line bg-panel p-4 sm:p-6 [word-break:keep-all]"
       aria-labelledby="kaistory-learning-platform-heading"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-medium text-accent">
+          <p className="text-xs font-medium text-accent [word-break:keep-all]">
             교과 연계 만화·문제 워크벤치
           </p>
           <h2
             id="kaistory-learning-platform-heading"
-            className="mt-1 text-xl font-semibold tracking-tight text-fg sm:text-2xl"
+            className="mt-1 text-xl font-semibold tracking-tight text-fg sm:text-2xl [word-break:keep-all]"
           >
             KAION 6단계 교육과정·문제은행 & KAITOON 만화+교육 학습관
           </h2>
-          <p className="mt-1 text-xs leading-5 text-fg-2">
+          <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
             초등 3-4·초등 5-6·중학·고등 수학·과학(물리·화학·생물·지구과학) 6단계 커리큘럼 설계부터
             KaTeX 수식 학습카드, AI 서술형 채점, 반복 오답노트, 포인트 1주일 열람권까지 통합 제공해요.
           </p>
@@ -249,7 +249,7 @@ export function KaistoryLearningPlatformSection() {
       {statusMessage ? (
         <p
           role="status"
-          className="mt-3 flex items-center gap-2 rounded-xl border border-good/35 bg-good/10 px-3 py-2 text-xs font-semibold text-fg"
+          className="mt-3 flex items-center gap-2 rounded-xl border border-good/35 bg-good/10 px-3 py-2 text-xs font-semibold text-fg [word-break:keep-all]"
         >
           <CheckCircle2 size={14} className="text-good" aria-hidden="true" />
           {statusMessage}
@@ -269,7 +269,7 @@ export function KaistoryLearningPlatformSection() {
           aria-controls="kaistory-learn-panel-kaion"
           onClick={() => setActiveTab("kaion")}
           className={cn(
-            "flex flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none",
+            "flex min-h-11 flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
             activeTab === "kaion"
               ? "border-accent bg-accent-soft/45 shadow-sm"
               : "border-line bg-panel/60 text-fg-2 hover:text-fg",
@@ -292,7 +292,7 @@ export function KaistoryLearningPlatformSection() {
           aria-controls="kaistory-learn-panel-kaitoon"
           onClick={() => setActiveTab("kaitoon")}
           className={cn(
-            "flex flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none",
+            "flex min-h-11 flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
             activeTab === "kaitoon"
               ? "border-accent bg-accent-soft/45 shadow-sm"
               : "border-line bg-panel/60 text-fg-2 hover:text-fg",
@@ -315,7 +315,7 @@ export function KaistoryLearningPlatformSection() {
           aria-controls="kaistory-learn-panel-stem"
           onClick={() => setActiveTab("stem_hub")}
           className={cn(
-            "flex flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none",
+            "flex min-h-11 flex-col items-start rounded-2xl border p-3 text-left transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]",
             activeTab === "stem_hub"
               ? "border-accent bg-accent-soft/45 shadow-sm"
               : "border-line bg-panel/60 text-fg-2 hover:text-fg",
@@ -354,7 +354,7 @@ export function KaistoryLearningPlatformSection() {
                   aria-label="세부개념 선택"
                   value={selectedConceptId}
                   onChange={(e) => setSelectedConceptId(e.target.value)}
-                  className="mt-1 min-h-9 w-full rounded-xl border border-line bg-card px-2.5 text-xs text-fg"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-2.5 text-xs text-fg"
                 >
                   {KAION_DEFAULT_CURRICULUM_NODES.filter((n) => n.level === "concept").map(
                     (node) => (
@@ -372,7 +372,7 @@ export function KaistoryLearningPlatformSection() {
                   aria-label="삭제 검증 대상"
                   value={deleteTargetId}
                   onChange={(e) => setDeleteTargetId(e.target.value)}
-                  className="mt-1 min-h-9 w-full rounded-xl border border-line bg-card px-2.5 text-xs text-fg"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-2.5 text-xs text-fg"
                 >
                   {KAION_DEFAULT_CURRICULUM_NODES.map((node) => (
                     <option key={node.id} value={node.id}>
@@ -412,7 +412,7 @@ export function KaistoryLearningPlatformSection() {
                   aria-label="목표 난이도"
                   value={targetDifficulty}
                   onChange={(e) => setTargetDifficulty(e.target.value as KaionQuestionDifficulty)}
-                  className="mt-1 min-h-9 w-full rounded-xl border border-line bg-card px-2 text-xs text-fg"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-2 text-xs text-fg"
                 >
                   {(
                     Object.entries(KAION_DIFFICULTY_LABELS) as [
@@ -432,7 +432,7 @@ export function KaistoryLearningPlatformSection() {
                   aria-label="문항 유형"
                   value={targetQuestionType}
                   onChange={(e) => setTargetQuestionType(e.target.value as KaionQuestionType)}
-                  className="mt-1 min-h-9 w-full rounded-xl border border-line bg-card px-2 text-xs text-fg"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-2 text-xs text-fg"
                 >
                   {(
                     Object.entries(KAION_QUESTION_TYPE_LABELS) as [KaionQuestionType, string][]
@@ -449,7 +449,7 @@ export function KaistoryLearningPlatformSection() {
                   aria-label="수능 기출 과목"
                   value={suneungSubject}
                   onChange={(e) => setSuneungSubject(e.target.value)}
-                  className="mt-1 min-h-9 w-full rounded-xl border border-line bg-card px-2 text-xs text-fg"
+                  className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-2 text-xs text-fg"
                 >
                   <option value="물리학I">물리학I</option>
                   <option value="공통수학">공통수학</option>
@@ -463,7 +463,7 @@ export function KaistoryLearningPlatformSection() {
             </pre>
 
             <div className="rounded-xl border border-line bg-card p-3 text-xs text-fg-2">
-              <p className="font-bold text-fg">
+              <p className="font-bold tabular-nums text-fg">
                 연관 추천 문항 ({relatedQuestions.length}개 / 최대 10개) & {suneungTrend.examYearRange}{" "}
                 소재 추천
               </p>
@@ -493,7 +493,7 @@ export function KaistoryLearningPlatformSection() {
                 aria-label="연습 문항 선택"
                 value={selectedQuestionId}
                 onChange={(e) => setSelectedQuestionId(e.target.value)}
-                className="mt-1 min-h-9 w-full rounded-xl border border-line bg-card px-2.5 text-xs text-fg"
+                className="mt-1 min-h-11 w-full rounded-xl border border-line bg-card px-2.5 text-xs text-fg"
               >
                 {KAION_DEFAULT_QUESTIONS.map((q) => (
                   <option key={q.id} value={q.id}>
@@ -524,24 +524,24 @@ export function KaistoryLearningPlatformSection() {
                 value={submittedAnswer}
                 onChange={(e) => setSubmittedAnswer(e.target.value)}
                 placeholder="정답 번호 또는 서술형 답안을 입력하세요"
-                className="min-h-9 flex-1 rounded-xl border border-line bg-card px-2.5 text-xs text-fg"
+                className="min-h-11 flex-1 rounded-xl border border-line bg-card px-2.5 text-xs text-fg"
               />
               <button
                 type="button"
                 onClick={handleGradeAnswer}
-                className="min-h-9 rounded-xl bg-accent px-3.5 text-xs font-bold text-on-accent"
+                className="min-h-11 rounded-xl bg-accent px-3.5 text-xs font-bold text-on-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 답안 제출 및 채점
               </button>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <select
                   aria-label="오류 신고 유형"
                   value={issueCategory}
                   onChange={(e) => setIssueCategory(e.target.value as KaitoonIssueCategory)}
-                  className="min-h-8 rounded-lg border border-line bg-card px-2 text-xs text-fg"
+                  className="min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg"
                 >
                   {(
                     Object.entries(KAITOON_ISSUE_CATEGORY_LABELS) as [
@@ -557,7 +557,7 @@ export function KaistoryLearningPlatformSection() {
                 <button
                   type="button"
                   onClick={handleReportIssue}
-                  className="inline-flex min-h-8 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:text-fg"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <Flag size={12} aria-hidden="true" /> 문항 오류 신고
                 </button>
@@ -566,7 +566,7 @@ export function KaistoryLearningPlatformSection() {
               <button
                 type="button"
                 onClick={handleUnlockEpisode}
-                className="min-h-8 rounded-lg border border-accent/50 bg-accent-soft/40 px-2.5 text-xs font-bold text-fg"
+                className="min-h-11 rounded-lg border border-accent/50 bg-accent-soft/40 px-3 text-xs font-bold tabular-nums text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 100P로 유료 에피소드 1주일 열람
               </button>
@@ -586,7 +586,7 @@ export function KaistoryLearningPlatformSection() {
               {wrongNotes.map((entry) => (
                 <div
                   key={entry.questionId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-card px-3 py-2 text-xs tabular-nums"
                 >
                   <span>
                     <strong>[{entry.subjectName}]</strong> {entry.conceptName} (오답 {entry.wrongCount}
@@ -605,7 +605,7 @@ export function KaistoryLearningPlatformSection() {
 
             <div className="rounded-xl border border-line bg-card p-3 text-xs">
               <p className="font-bold text-fg">과목별 성취도 등급</p>
-              <ul className="mt-1.5 space-y-1 text-fg-2">
+              <ul className="mt-1.5 space-y-1 tabular-nums text-fg-2">
                 {masteryStats.map((stat) => (
                   <li key={stat.subjectName}>
                     <strong>{stat.subjectName}</strong>: 정답률 {stat.accuracyPercent}% (
@@ -628,10 +628,10 @@ export function KaistoryLearningPlatformSection() {
           className="mt-4 space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-sm font-bold text-fg">
+            <h3 className="text-sm font-bold tabular-nums text-fg">
               KAITOON 연계 외부 수학·과학(STEM) 실험·백과 15선 ({filteredStemSites.length}개 표시)
             </h3>
-            <div className="flex flex-wrap gap-1" role="group" aria-label="STEM 과목 필터">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="STEM 과목 필터">
               {["전체", "수학", "물리", "화학", "생물", "지구과학"].map((subj) => (
                 <button
                   key={subj}
@@ -639,7 +639,7 @@ export function KaistoryLearningPlatformSection() {
                   aria-pressed={selectedStemSubject === subj}
                   onClick={() => setSelectedStemSubject(subj)}
                   className={cn(
-                    "min-h-8 rounded-lg border px-2.5 text-xs font-bold",
+                    "min-h-11 min-w-11 rounded-lg border px-3 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     selectedStemSubject === subj
                       ? "border-accent bg-accent text-on-accent"
                       : "border-line bg-panel text-fg-2",
@@ -666,7 +666,7 @@ export function KaistoryLearningPlatformSection() {
                   href={site.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 font-bold text-accent hover:underline"
+                  className="mt-2 inline-flex min-h-11 items-center gap-1 font-bold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   리소스 열기 <ExternalLink size={12} aria-hidden="true" />
                 </a>

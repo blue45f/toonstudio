@@ -189,7 +189,7 @@ export function WorkspaceCafeHubPanel({
               type="button"
               aria-pressed={activeScope === scope}
               onClick={() => handleScopeChange(scope)}
-              className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 text-xs transition-colors duration-150 sm:min-h-8 ${
+              className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 text-xs [word-break:keep-all] transition-colors duration-150 ${
                 activeScope === scope
                   ? "border-accent bg-accent-soft font-medium text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg"
@@ -224,7 +224,7 @@ export function WorkspaceCafeHubPanel({
               aria-label="게시판 채널"
               value={channel}
               onChange={(e) => setChannel(e.target.value as CafeBoardChannel)}
-              className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg sm:min-h-9"
+              className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg"
             >
               {activeCafe.channels.map((ch) => (
                 <option key={ch} value={ch}>
@@ -237,7 +237,7 @@ export function WorkspaceCafeHubPanel({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="게시글 제목을 입력하세요"
-              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 text-xs text-fg sm:min-h-9"
+              className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 text-xs text-fg"
             />
           </div>
           <textarea
@@ -253,7 +253,7 @@ export function WorkspaceCafeHubPanel({
               {attachments.map((att) => (
                 <div
                   key={att.id}
-                  className="flex min-h-10 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 text-xs sm:min-h-8"
+                  className="flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 text-xs"
                 >
                   <span className="max-w-32 truncate">{att.fileName}</span>
                   <button
@@ -266,7 +266,7 @@ export function WorkspaceCafeHubPanel({
                         ),
                       )
                     }
-                    className={`grid min-h-8 min-w-8 place-items-center ${att.spoilerBlur ? "text-warn" : "text-fg-3"}`}
+                    className={`grid min-h-11 min-w-11 place-items-center ${att.spoilerBlur ? "text-warn" : "text-fg-3"}`}
                   >
                     <EyeOff className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
                   </button>
@@ -274,7 +274,7 @@ export function WorkspaceCafeHubPanel({
                     type="button"
                     aria-label={`${att.fileName} 삭제`}
                     onClick={() => setAttachments((prev) => prev.filter((item) => item.id !== att.id))}
-                    className="grid min-h-8 min-w-8 place-items-center text-fg-3 hover:text-bad"
+                    className="grid min-h-11 min-w-11 place-items-center text-fg-3 hover:text-bad"
                   >
                     <X className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
                   </button>
@@ -290,7 +290,7 @@ export function WorkspaceCafeHubPanel({
           )}
 
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <label className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs tabular-nums text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-9 sm:w-auto">
+            <label className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs tabular-nums text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:bg-raised sm:w-auto">
               <ImagePlus className="size-3.5 shrink-0 text-fg-2" strokeWidth={1.5} aria-hidden="true" />
               <span>이미지 첨부 ({attachments.length}/8)</span>
               <input
@@ -302,7 +302,7 @@ export function WorkspaceCafeHubPanel({
             </label>
             <button
               type="submit"
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 sm:min-h-9 sm:w-auto"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-on-accent [word-break:keep-all] transition-opacity duration-150 hover:opacity-90 sm:w-auto"
             >
               <Send className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
               게시하기
@@ -319,7 +319,7 @@ export function WorkspaceCafeHubPanel({
           <button
             type="button"
             onClick={() => setChannelFilter("all")}
-            className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 text-xs transition-colors duration-150 sm:min-h-8 ${
+            className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 text-xs [word-break:keep-all] transition-colors duration-150 ${
               channelFilter === "all"
                 ? "border-accent bg-accent-soft font-medium text-accent"
                 : "border-line bg-card text-fg-2 hover:text-fg"
@@ -332,7 +332,7 @@ export function WorkspaceCafeHubPanel({
               key={ch}
               type="button"
               onClick={() => setChannelFilter(ch)}
-              className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 text-xs transition-colors duration-150 sm:min-h-8 ${
+              className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 text-xs [word-break:keep-all] transition-colors duration-150 ${
                 channelFilter === ch
                   ? "border-accent bg-accent-soft font-medium text-accent"
                   : "border-line bg-card text-fg-2 hover:text-fg"
@@ -413,12 +413,12 @@ export function WorkspaceCafeHubPanel({
                         setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
                       }
                       placeholder="댓글 피드백 남기기"
-                      className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 text-xs text-fg sm:min-h-8"
+                      className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-panel px-3 text-xs text-fg"
                     />
                     <button
                       type="button"
                       onClick={() => handleAddComment(post.id)}
-                      className="min-h-11 shrink-0 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-8"
+                      className="min-h-11 shrink-0 rounded-lg border border-line bg-panel px-3 text-xs font-medium text-fg-2 [word-break:keep-all] transition-colors duration-150 hover:bg-raised"
                     >
                       댓글
                     </button>
@@ -443,7 +443,7 @@ export function WorkspaceCafeHubPanel({
                     lightboxTriggerRef.current.focus({ preventScroll: true });
                   }
                 }}
-                className="max-h-[90dvh] w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-panel p-4"
+                className="max-h-[90dvh] w-full max-w-3xl overflow-hidden rounded-xl border border-line bg-panel p-4 [word-break:keep-all]"
               >
                 <Dialog.Title className="sr-only">{lightboxImage.fileName} 이미지 미리보기</Dialog.Title>
                 <div className="mb-2 flex items-center justify-between gap-4 text-xs">
@@ -451,7 +451,7 @@ export function WorkspaceCafeHubPanel({
                   <Dialog.Close asChild>
                     <button
                       type="button"
-                      className="inline-flex min-h-[var(--site-control-size)] items-center gap-1 rounded-lg border border-line px-3 text-fg-2 hover:bg-raised"
+                      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line px-3 text-fg-2 hover:bg-raised"
                     >
                       <X className="size-3.5" strokeWidth={1.5} aria-hidden="true" />
                       닫기

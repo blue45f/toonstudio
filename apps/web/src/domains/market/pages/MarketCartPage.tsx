@@ -33,6 +33,7 @@ import { Container } from "@/shared/components/section";
 import { normalizeLocaleCode, useI18n } from "@/shared/lib/i18n";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
 const CART_PAGE_SIZE = 12;
@@ -270,7 +271,18 @@ function CartContents({ cart }: { readonly cart: ReturnType<typeof useMarketCart
       {cart.storageError ? <p role="alert" className="mt-4 rounded-xl border border-bad/30 bg-panel p-3 text-sm text-fg [word-break:keep-all]">{cart.storageError}</p> : null}
       {batchNotice ? <p role="status" className="mt-4 rounded-xl border border-good/30 bg-panel p-3 text-sm text-fg [word-break:keep-all]">{batchNotice}</p> : null}
       {empty ? (
-        <StatePicture className="mt-8" art="basket" title={bt("담아 둔 소재가 없어요", "Your cart is empty")} />
+        <StatePicture className="mt-8" art="basket" title={bt("담아 둔 소재가 없어요", "Your cart is empty")}>
+          <p className="m-0 text-sm leading-6 text-fg-2 [word-break:keep-all]">
+            {bt("필요한 브러시, 3D 배경, 톤 소재를 마켓에서 골라 담아 보세요.", "Browse brushes, 3D backgrounds, and tones in the market to add them here.")}
+          </p>
+          <Link
+            href="/market/browse"
+            className={buttonClass({ variant: "solid", size: "md", className: "mt-1 min-h-11 gap-1.5 [word-break:keep-all]" })}
+          >
+            <Search className="size-4 shrink-0" aria-hidden="true" />
+            {bt("마켓 소재 둘러보기", "Browse market materials")}
+          </Link>
+        </StatePicture>
       ) : (
         <>
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-3.5 [word-break:keep-all]">
@@ -278,8 +290,8 @@ function CartContents({ cart }: { readonly cart: ReturnType<typeof useMarketCart
               {quoteSummary.verifiedCount > 0 ? (
                 <p className="m-0 tabular-nums">
                   {bt("확인된 예상 금액", "Verified estimate")}{" "}
-                  <strong className="text-base font-bold text-fg">{formatKrw(quoteSummary.estimatedAmount)}</strong>
-                  <span className="ml-2 text-xs text-fg-3">
+                  <strong className="text-base font-bold tabular-nums text-fg">{formatKrw(quoteSummary.estimatedAmount)}</strong>
+                  <span className="ml-2 text-xs tabular-nums text-fg-3">
                     {bt(`(${quoteSummary.verifiedCount}/${cart.cartCount}개 확인됨)`, `(${quoteSummary.verifiedCount}/${cart.cartCount} checked)`)}
                   </span>
                 </p>
@@ -325,14 +337,14 @@ function CartContents({ cart }: { readonly cart: ReturnType<typeof useMarketCart
 
           {cart.ownerKey !== "guest" && quoteSummary.freeItems.length > 0 ? (
             <div className="mt-3 flex flex-col gap-3 rounded-xl border border-good/30 bg-panel p-3.5 [word-break:keep-all] sm:flex-row sm:items-center sm:justify-between">
-              <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2 sm:text-sm">
+              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-xs text-fg-2 [word-break:keep-all] sm:text-sm">
                 <input
                   type="checkbox"
                   checked={freeConsent}
                   onChange={(event) => setFreeConsent(event.target.checked)}
-                  className="size-4 shrink-0 rounded border-line text-accent focus:ring-accent"
+                  className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
                 />
-                <span>
+                <span className="tabular-nums">
                   {bt(
                     `추가 결제가 없는 소재 ${quoteSummary.freeItems.length}개의 라이선스·출처 조건을 확인했어요.`,
                     `I reviewed the license terms for ${quoteSummary.freeItems.length} free material(s).`,
@@ -343,7 +355,7 @@ function CartContents({ cart }: { readonly cart: ReturnType<typeof useMarketCart
                 type="button"
                 disabled={!freeConsent || batchAcquiring}
                 onClick={() => void handleBatchFreeAcquire()}
-                className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 shrink-0 gap-1.5 disabled:opacity-40 [word-break:keep-all]" })}
+                className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 shrink-0 gap-1.5 tabular-nums disabled:opacity-40 [word-break:keep-all]" })}
               >
                 {batchAcquiring
                   ? <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />

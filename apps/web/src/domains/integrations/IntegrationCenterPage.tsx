@@ -185,7 +185,7 @@ export function IntegrationCenterPage() {
   };
 
   return (
-    <Container size="standard" className="integration-desk">
+    <Container size="standard" className="integration-desk [word-break:keep-all]">
       <IntegrationSceneHead
         scene="plug"
         title={text("title")}
@@ -212,12 +212,12 @@ export function IntegrationCenterPage() {
               {(["total", "ready", "manual", "pending"] as const).map((key) => (
                 <div key={key}>
                   <dt>{text(key === "total" ? "all" : key)}</dt>
-                  <dd>{counters[key]}</dd>
+                  <dd className="tabular-nums">{counters[key]}</dd>
                 </div>
               ))}
             </dl>
           ) : (
-            <button type="button" className="integration-desk-button" onClick={() => setSummaryRequested(true)}>
+            <button type="button" className="integration-desk-button min-h-11" onClick={() => setSummaryRequested(true)}>
               <RefreshCw size={16} aria-hidden /> {text("checkStatus")}
             </button>
           )
@@ -254,8 +254,8 @@ export function IntegrationCenterPage() {
                         className="aspect-[4/3] w-full object-cover"
                       />
                     </div>
-                    <div className="grid gap-1">
-                      <span className="inline-flex w-fit rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent">
+                    <div className="grid gap-1 [word-break:keep-all]">
+                      <span className="inline-flex w-fit rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
                         {ko ? WEBHOOK_CONSOLE_ART.tagKo : WEBHOOK_CONSOLE_ART.tagEn}
                       </span>
                       <strong className="text-xs font-semibold text-fg">
@@ -344,7 +344,7 @@ export function IntegrationCenterPage() {
                 setCategory(next);
                 syncFilterUrl({ category: next });
               }}
-              className="integration-desk-select"
+              className="integration-desk-select min-h-11"
               aria-label={text("category")}
             >
               <option value={ALL}>{text("allCategories")}</option>
@@ -359,7 +359,7 @@ export function IntegrationCenterPage() {
                 setStatus(next);
                 syncFilterUrl({ status: next });
               }}
-              className="integration-desk-select"
+              className="integration-desk-select min-h-11"
               aria-label={text("status")}
             >
               <option value={ALL}>{text("allStates")}</option>
@@ -377,7 +377,7 @@ export function IntegrationCenterPage() {
                 setExecOnly(next);
                 syncFilterUrl({ execOnly: next });
               }}
-              className="integration-desk-button"
+              className="integration-desk-button min-h-11"
             >
               <Zap size={13} aria-hidden />
               {text("execution")}
@@ -402,7 +402,7 @@ export function IntegrationCenterPage() {
             <button
               type="button"
               onClick={resetAllFilters}
-              className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-accent px-5 text-sm font-bold text-on-accent"
+              className="mt-5 inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-accent px-5 text-sm font-bold text-on-accent"
             >
               {text("reset")}
             </button>
@@ -456,9 +456,9 @@ export function IntegrationCenterPage() {
         </div>
       </SiteDisclosure>
       <nav aria-label={text("others")} className="integration-desk-related">
-        <Link to="/automation">{text("automate")}</Link>
-        <Link to="/publish">{text("publish")}</Link>
-        <Link to="/developers">{text("developer")}</Link>
+        <Link to="/automation" className="min-h-11">{text("automate")}</Link>
+        <Link to="/publish" className="min-h-11">{text("publish")}</Link>
+        <Link to="/developers" className="min-h-11">{text("developer")}</Link>
       </nav>
     </Container>
   );

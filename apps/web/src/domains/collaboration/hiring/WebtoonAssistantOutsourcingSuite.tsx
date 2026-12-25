@@ -269,7 +269,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="outsourcing-board-category-select"
               value={boardCategory}
               onChange={(e) => setBoardCategory(e.target.value as OutsourcingBoardCategory)}
-              className="rounded border border-line bg-panel px-2 py-1.5"
+              className="min-h-11 rounded border border-line bg-panel px-2.5 py-1.5"
             >
               {Object.entries(OUTSOURCING_BOARD_CATEGORIES).map(([key, meta]) => (
                 <option key={key} value={key}>
@@ -286,7 +286,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="outsourcing-part-code-select"
               value={partCode}
               onChange={(e) => setPartCode(e.target.value as WebtoonSpecializationCode)}
-              className="rounded border border-line bg-panel px-2 py-1.5"
+              className="min-h-11 rounded border border-line bg-panel px-2.5 py-1.5"
             >
               {WEBTOON_SPECIALIZATION_PARTS.map((part) => (
                 <option key={part.code} value={part.code}>
@@ -303,7 +303,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="outsourcing-genre-select"
               value={genre}
               onChange={(e) => setGenre(e.target.value as WebtoonGenreTag)}
-              className="rounded border border-line bg-panel px-2 py-1.5"
+              className="min-h-11 rounded border border-line bg-panel px-2.5 py-1.5"
             >
               {Object.entries(WEBTOON_GENRE_LABELS).map(([key, label]) => (
                 <option key={key} value={key}>
@@ -319,7 +319,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               aria-label="작품 제목 공개 범위"
               value={workTitleVisibility}
               onChange={(e) => setWorkTitleVisibility(e.target.value as WorkTitleVisibility)}
-              className="rounded border border-line bg-panel px-2 py-1.5"
+              className="min-h-11 rounded border border-line bg-panel px-2.5 py-1.5"
             >
               <option value="confidential-prelaunch">런칭 전 비공개 (장르·화풍만 공개)</option>
               <option value="nda-on-contract">대외비 (샘플 테스트/계약 시 공개)</option>
@@ -347,7 +347,7 @@ export function WebtoonAssistantOutsourcingSuite() {
 
         {/* 지원 메일/지원서 제목 규격 자동 생성기 */}
         <div className="flex flex-wrap items-center gap-3 pt-1">
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 items-center gap-1.5">
             <span>지원 말머리 접두사:</span>
             <input
               type="text"
@@ -355,11 +355,11 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="applicant-subject-prefix-input"
               value={applicantSubjectPrefix}
               onChange={(e) => setApplicantSubjectPrefix(e.target.value)}
-              className="w-32 rounded border border-line bg-panel px-2 py-1"
+              className="min-h-11 w-32 rounded border border-line bg-panel px-2.5 py-1"
             />
           </label>
           <div className="inline-flex flex-col gap-0.5">
-            <label className="inline-flex items-center gap-1.5">
+            <label className="inline-flex min-h-11 items-center gap-1.5">
               <span>지원자 활동필명:</span>
               <input
                 type="text"
@@ -374,7 +374,7 @@ export function WebtoonAssistantOutsourcingSuite() {
                 onInput={(e) => {
                   if (penNameInteractedInvalid) syncPenNameValidity(e, false);
                 }}
-                className="w-32 rounded border border-line bg-panel px-2 py-1"
+                className="min-h-11 w-32 rounded border border-line bg-panel px-2.5 py-1"
               />
             </label>
             {penNameInteractedInvalid && (
@@ -388,18 +388,19 @@ export function WebtoonAssistantOutsourcingSuite() {
               </span>
             )}
           </div>
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 [word-break:keep-all]">
             <input
               type="checkbox"
               data-testid="outsourcing-adult-content-toggle"
               checked={isAdultContent}
               onChange={(e) => setIsAdultContent(e.target.checked)}
+              className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
             />
             <span>성인물(19금) 작품 여부</span>
           </label>
           <span
             data-testid="generated-subject-line-preview"
-            className="rounded bg-raised px-2.5 py-1 font-mono font-semibold"
+            className="rounded bg-raised px-2.5 py-1.5 font-mono font-semibold"
           >
             지원 제목 규격: {subjectLinePreview}
           </span>
@@ -418,7 +419,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="outsourcing-rate-model-select"
               value={rateModel}
               onChange={(e) => setRateModel(e.target.value as OutsourcingRateModel)}
-              className="rounded border border-line bg-panel px-2 py-1"
+              className="min-h-11 rounded border border-line bg-panel px-2 py-1"
             >
               <option value="per-episode-with-overtime">회당 기본가 + 초과 컷 할증</option>
               <option value="per-cut">순수 컷당 단가</option>
@@ -434,7 +435,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="base-episode-rate-input"
               value={baseEpisodeRateKrw}
               onChange={(e) => setBaseEpisodeRateKrw(Number(e.target.value) || 0)}
-              className="rounded border border-line bg-panel px-2 py-1"
+              className="min-h-11 rounded border border-line bg-panel px-2 py-1 tabular-nums"
             />
           </label>
 
@@ -446,7 +447,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="base-cut-threshold-input"
               value={baseCutThreshold}
               onChange={(e) => setBaseCutThreshold(Number(e.target.value) || 1)}
-              className="rounded border border-line bg-panel px-2 py-1"
+              className="min-h-11 rounded border border-line bg-panel px-2 py-1 tabular-nums"
             />
           </label>
 
@@ -458,7 +459,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="overtime-cut-rate-input"
               value={overtimeCutRateKrw}
               onChange={(e) => setOvertimeCutRateKrw(Number(e.target.value) || 0)}
-              className="rounded border border-line bg-panel px-2 py-1"
+              className="min-h-11 rounded border border-line bg-panel px-2 py-1 tabular-nums"
             />
           </label>
 
@@ -470,7 +471,7 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="actual-cut-count-input"
               value={actualCutCount}
               onChange={(e) => setActualCutCount(Number(e.target.value) || 0)}
-              className="rounded border border-line bg-panel px-2 py-1"
+              className="min-h-11 rounded border border-line bg-panel px-2 py-1 tabular-nums"
             />
           </label>
 
@@ -482,27 +483,29 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="sample-test-fee-input"
               value={sampleTestFeeKrw}
               onChange={(e) => setSampleTestFeeKrw(Number(e.target.value) || 0)}
-              className="rounded border border-line bg-panel px-2 py-1"
+              className="min-h-11 rounded border border-line bg-panel px-2 py-1 tabular-nums"
             />
           </label>
         </div>
 
         <div className="flex flex-wrap items-center gap-4">
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 [word-break:keep-all]">
             <input
               type="checkbox"
               data-testid="include-paid-sample-test-toggle"
               checked={includePaidSampleTest}
               onChange={(e) => setIncludePaidSampleTest(e.target.checked)}
+              className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
             />
             <span>유급 샘플 테스트비 정산 포함</span>
           </label>
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 [word-break:keep-all]">
             <input
               type="checkbox"
               data-testid="withholding-tax-toggle"
               checked={applyWithholdingTax3_3}
               onChange={(e) => setApplyWithholdingTax3_3(e.target.checked)}
+              className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
             />
             <span>3.3% 사업소득 원천징수 공제 계산</span>
           </label>
@@ -510,7 +513,7 @@ export function WebtoonAssistantOutsourcingSuite() {
 
         <div
           data-testid="episode-settlement-summary-banner"
-          className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 font-semibold text-fg"
+          className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-2 font-semibold tabular-nums text-fg"
         >
           {settlement.summaryKo}
         </div>
@@ -534,24 +537,26 @@ export function WebtoonAssistantOutsourcingSuite() {
         </div>
 
         <div className="flex flex-wrap gap-3">
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 [word-break:keep-all]">
             <input
               type="checkbox"
               data-testid="check-written-contract"
               checked={writtenContractConfirmed}
               onChange={(e) => setWrittenContractConfirmed(e.target.checked)}
+              className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
             />
             <span>서면 표준계약서 체결</span>
           </label>
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 [word-break:keep-all]">
             <input
               type="checkbox"
               checked={businessOrWithholdingDeclared}
               onChange={(e) => setBusinessOrWithholdingDeclared(e.target.checked)}
+              className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
             />
             <span>사업자등록 여부 명시</span>
           </label>
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 [word-break:keep-all]">
             <input
               type="checkbox"
               data-testid="check-paid-sample-test"
@@ -560,18 +565,20 @@ export function WebtoonAssistantOutsourcingSuite() {
                 setIsSampleTestPaid(e.target.checked);
                 setRequiresSampleTest(true);
               }}
+              className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
             />
             <span>유급 샘플 테스트 보장</span>
           </label>
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 [word-break:keep-all]">
             <input
               type="checkbox"
               checked={overtimeCutRateSpecified}
               onChange={(e) => setOvertimeCutRateSpecified(e.target.checked)}
+              className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
             />
             <span>초과 컷당 할증 단가 명시</span>
           </label>
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 items-center gap-1.5 [word-break:keep-all]">
             <span>무상 리테이크 상한(회):</span>
             <input
               type="number"
@@ -579,14 +586,15 @@ export function WebtoonAssistantOutsourcingSuite() {
               data-testid="max-free-retake-input"
               value={maxFreeRetakeCount}
               onChange={(e) => setMaxFreeRetakeCount(Number(e.target.value) || 0)}
-              className="w-14 rounded border border-line bg-panel px-1.5 py-0.5"
+              className="min-h-11 w-16 rounded border border-line bg-panel px-2 py-0.5 tabular-nums"
             />
           </label>
-          <label className="inline-flex items-center gap-1.5">
+          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 [word-break:keep-all]">
             <input
               type="checkbox"
               checked={creditAndPortfolioPolicyClear}
               onChange={(e) => setCreditAndPortfolioPolicyClear(e.target.checked)}
+              className="size-4 shrink-0 rounded border-line accent-accent focus:ring-accent"
             />
             <span>크레딧·포트폴리오 공개 기준 명시</span>
           </label>

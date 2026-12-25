@@ -141,7 +141,7 @@ export const WEBTOON_CLICHE_PATTERNS: readonly WebtoonClichePattern[] = [
     nameKo: "회귀 먼치킨",
     primaryGenres: ["modern-fantasy", "murim", "romance-fantasy"],
     keywords: ["회귀", "과거", "10년 전", "미래 지식", "먼치킨", "최강", "다시", "전생", "만렙", "독점"],
-    protagonistSignals: ["냉철", "압도적", "효율", "천재", "무패", "복수심"],
+    protagonistSignals: ["냉철", "완전무결", "효율", "천재", "무패", "복수심"],
     typicalBeatKo: "죽기 직전 과거로 돌아간 주인공이 미래 정보와 막강한 무력으로 모든 기연을 독식한다.",
     visualMood: {
       lineContrastKo: "날카로운 고대비 펜선 · 굵은 외곽 먹선", lineContrastScore: 88,
