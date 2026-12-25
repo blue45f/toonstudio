@@ -1,5 +1,5 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision, formatI18nTemplate, getActiveI18nLocale } from "@/shared/lib/i18n-bilingual-copy";
-import { AlertTriangle, ExternalLink, PackageSearch, Search } from "lucide-react";
+import { AlertTriangle, ExternalLink, PackageSearch, Search, X } from "lucide-react";
 import { useState } from "react";
 
 import { EngineeringFold } from "./EngineeringFold";
@@ -65,11 +65,23 @@ function LibraryName({ library, className }: { readonly library: (typeof LIBRARI
   );
 }
 
-export function EngineeringLicenseInventory() {
+export interface EngineeringLicenseInventoryProps {
+  readonly externalQuery?: string;
+  readonly onClearExternalQuery?: () => void;
+}
+
+export function EngineeringLicenseInventory({
+  externalQuery = "",
+  onClearExternalQuery,
+}: EngineeringLicenseInventoryProps = {}) {
   useBilingualI18nRevision();
 
   const [query, setQuery] = useState("");
-  const normalizedQuery = query.trim().toLocaleLowerCase(getActiveI18nLocale());
+  const trimmedLocal = query.trim();
+  const trimmedExternal = externalQuery.trim();
+  const usingExternalQuery = !trimmedLocal && Boolean(trimmedExternal);
+  const effectiveQuery = trimmedLocal || trimmedExternal;
+  const normalizedQuery = effectiveQuery.toLocaleLowerCase(getActiveI18nLocale());
   const visibleLibraries = normalizedQuery
     ? LIBRARIES.filter((library) =>
         [library.name, library.license, library.role.ko, library.role.en]
@@ -80,10 +92,18 @@ export function EngineeringLicenseInventory() {
   const flagged = LIBRARIES.filter((library) => library.flag);
 
   return (
-    <EngineeringFold id="license-inventory" titleId="library-inventory-title" title={bi("설치한 라이브러리", "Installed libraries")} badge={LIBRARIES.length} icon={PackageSearch} className="[word-break:keep-all]">
+    <EngineeringFold
+      id="license-inventory"
+      titleId="library-inventory-title"
+      title={bi("설치한 라이브러리", "Installed libraries")}
+      badge={normalizedQuery ? `${visibleLibraries.length}/${LIBRARIES.length}` : LIBRARIES.length}
+      icon={PackageSearch}
+      open={Boolean(trimmedExternal)}
+      className="[word-break:keep-all]"
+    >
       <p className="text-sm leading-7 text-fg-2">
         {bi(
-          `${ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT} 직접 의존성 스냅샷에 2026-11-05 wasm-vips 제거를 반영한 ${LIBRARIES.length}개 목록입니다. 나머지 버전·라이선스를 모두 현행 기준으로 재검토한 목록은 아닙니다. 현재 전체 인벤토리는 배포 빌드가 생성하는 THIRD_PARTY_NOTICES와 라이선스 audit를 확인합니다.`,
+          `${ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT} 직접 의존성 스냅샷에 2026-11-05 wasm-vips 제거를 반영한 ${LIBRARIES.length}개 목록입니다. 나머지 버전·라이선스를 모두 현행 기준으로 재검토한 목록은 아닙니다. 현재 전체 목록은 배포 빌드가 생성하는 THIRD_PARTY_NOTICES와 라이선스 자동 검사(audit) 결과를 확인합니다.`,
           `This ${LIBRARIES.length}-entry list is the ${ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT} direct-dependency snapshot with the 2026-11-05 removal of wasm-vips applied. All other versions and licenses have not been freshly re-reviewed here. Use the build-generated THIRD_PARTY_NOTICES and license audit for the current full inventory.`,
         )}
       </p>
@@ -129,10 +149,27 @@ export function EngineeringLicenseInventory() {
             value={query}
             onChange={(event) => setQuery(event.currentTarget.value)}
             placeholder={bi("예: three, MPL, CRDT", "e.g. three, MPL, CRDT")}
-            className="min-h-11 w-full rounded-2xl border border-line bg-card py-2 pl-10 pr-4 text-sm text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="min-h-11 w-full rounded-2xl border border-line bg-card py-2 pl-10 pr-4 text-base text-fg outline-none transition-colors placeholder:text-fg-3 focus:border-accent focus-visible:ring-2 focus-visible:ring-accent/40 sm:text-sm"
           />
         </div>
-        <p className="mt-2 text-xs text-fg-3" role="status">
+        {usingExternalQuery ? (
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            <span className="inline-flex items-center rounded-full border border-accent/40 bg-accent-soft px-2.5 py-1 font-semibold text-accent">
+              {formatI18nTemplate(String(bi("상단 필터 적용 중: {value0}", "Top filter active: {value0}")), { value0: trimmedExternal })}
+            </span>
+            {onClearExternalQuery ? (
+              <button
+                type="button"
+                onClick={onClearExternalQuery}
+                className="inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:border-accent/50 hover:text-fg"
+              >
+                <span>{bi("상단 필터 해제", "Clear top filter")}</span>
+                <X size={13} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        <p className="mt-2 text-xs text-fg-3 tabular-nums" role="status">
           {formatI18nTemplate(String(bi("{value0}개 / 전체 {value1}개 라이브러리", "{value0} of {value1} libraries")), { value0: visibleLibraries.length, value1: LIBRARIES.length })}
         </p>
       </div>
@@ -177,7 +214,10 @@ export function EngineeringLicenseInventory() {
           <p className="text-sm font-bold text-fg">{bi("검색과 일치하는 라이브러리가 없습니다.", "No library matches the search.")}</p>
           <button
             type="button"
-            onClick={() => setQuery("")}
+            onClick={() => {
+              setQuery("");
+              if (usingExternalQuery) onClearExternalQuery?.();
+            }}
             className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {bi("검색 초기화", "Reset search")}

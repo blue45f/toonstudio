@@ -74,7 +74,7 @@ const INVITABLE_ROLES: readonly InvitableOrganizationRole[] = ["admin", "manager
 const fieldClass = "min-h-11 rounded-lg border border-line bg-canvas px-3 text-fg";
 
 function Card({ title, children, hidden = false }: { title: string; children: ReactNode; hidden?: boolean }) {
-  return <section hidden={hidden} className="creator-workflow-panel rounded-2xl border border-line bg-card p-5"><h2 className="mb-4 text-lg font-bold">{title}</h2>{children}</section>;
+  return <section hidden={hidden} className="creator-workflow-panel rounded-2xl border border-line bg-card p-5"><h2 className="mb-4 text-lg font-bold [word-break:keep-all]">{title}</h2>{children}</section>;
 }
 
 function kindValue(value: string): OrganizationKind {
@@ -119,6 +119,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<InvitableOrganizationRole>("member");
   const [inviteToken, setInviteToken] = useState("");
+  const [copiedInviteToken, setCopiedInviteToken] = useState<"idle" | "copied" | "failed">("idle");
   const [acceptToken, setAcceptToken] = useState("");
   const [preview, setPreview] = useState<OrganizationInvitePreview | null>(null);
   const selectedIdRef = useRef<string | null>(null);
@@ -142,6 +143,11 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
     const url = `${window.location.origin}/team/organization${query ? `?${query}` : ""}`;
     const ok = await copyText(url);
     setCopiedOrgUrl(ok ? "copied" : "failed");
+  };
+
+  const handleCopyInviteToken = async () => {
+    if (!inviteToken) return;
+    setCopiedInviteToken((await copyText(inviteToken)) ? "copied" : "failed");
   };
 
   const handleExportOrganizationCsv = () => {
@@ -185,6 +191,8 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
     selectOrganization(id);
     setEditing(false);
     setPreview(null);
+    setInviteToken("");
+    setCopiedInviteToken("idle");
     setLoading(true);
     try {
       const nextDetail = await getOrganization(id);
@@ -266,7 +274,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
     if (!profile) return;
     const email = inviteEmail.trim();
     if (!email || busy) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setCopiedInviteToken("idle");
     void (async () => {
       try {
         const result = await commandOrganization(profile.id, profile.revision, { type: "invite", email, role: inviteRole });
@@ -407,7 +415,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
             })}
           />
         </SceneHead>
-        {copiedOrgUrl === "idle" ? null : <p role="status" className="text-sm text-fg-2">{copiedOrgUrl === "copied" ? bt("조직 화면 링크 복사됨", "Copied link") : bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar")}</p>}
+        {copiedOrgUrl === "idle" ? null : <p role="status" className="text-sm text-fg-2 [word-break:keep-all]">{copiedOrgUrl === "copied" ? bt("조직 화면 링크 복사됨", "Copied link") : bt("복사하지 못했어요. 주소창에서 직접 복사해 주세요", "Copy failed. Copy it from the address bar")}</p>}
         <AtelierPageVisualHero
           imageSrc="/brand/atelier-page-heroes/hero-organization-home.webp"
           imageAlt={bt("위층 제도실과 아래층 서재 회의실이 한 지붕 아래 놓인 2층 한옥풍 스튜디오 단면 수채화 일러스트", "Cutaway watercolor of a two-story hanok-inspired studio linking an upper drawing floor with a lower library meeting room")}
@@ -418,32 +426,32 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
           disclosureLabel={bt("조직 범위·권한 안내", "Organization scope & permissions")}
           disclosureCount={1}
         >
-          <p>
+          <p className="[word-break:keep-all]">
             {bt("회사나 스튜디오 단위로 팀과 작품 현황을 모아 봐요. 조직은 기존 팀(워크스페이스)을 묶기만 하고, 팀과 작품 권한은 바꾸지 않아요.",
               "See your teams and projects rolled up at company or studio level. An organization only links existing teams (workspaces) — team and project permission contracts stay exactly as they are.")}
           </p>
         </AtelierPageVisualHero>
 
         {error && (
-          <div role="alert" className="rounded-xl border border-bad p-4">
+          <div role="alert" className="rounded-xl border border-bad p-4 [word-break:keep-all]">
             {error}
             <button type="button" className="ml-3 inline-flex min-h-11 items-center rounded-lg px-2.5 underline hover:bg-raised" onClick={() => setRefresh((value) => value + 1)}>{bt("다시 시도", "Retry")}</button>
           </div>
         )}
-        {notice && <p role="status">{notice}</p>}
+        {notice && <p role="status" className="rounded-xl border border-good/40 bg-good/10 px-4 py-3 text-sm font-semibold text-fg [word-break:keep-all]">{notice}</p>}
 
         {!userId ? (
           <>
             <StatePicture className="mt-8" art="key" title={bt("로그인하면 팀을 조직으로 묶을 수 있어요", "Sign in to group your teams")} />
             <PageExtra>
-              <p className="m-0 text-sm leading-6 text-fg-2">{bt("조직은 회사나 스튜디오별로 팀을 묶어요. 먼저 팀을 만든 뒤 이 화면에서 조직에 연결하세요.", "An organization groups things at company or studio level. Create a team first, then link it here.")}</p>
+              <p className="m-0 text-sm leading-6 text-fg-2 [word-break:keep-all]">{bt("조직은 회사나 스튜디오별로 팀을 묶어요. 먼저 팀을 만든 뒤 이 화면에서 조직에 연결하세요.", "An organization groups things at company or studio level. Create a team first, then link it here.")}</p>
             </PageExtra>
           </>
         ) : (
           <>
             <div hidden={activeScreen !== "settings"}>
               <ProductionHubDisclosure className="mt-0" label={bt("저장 위치·원고 권한 분리 안내", "Storage & manuscript access note")}>
-                <p>
+                <p className="[word-break:keep-all]">
                   {bt("조직 프로필, 연결, 구성원, 공지는 서버에 저장돼서 로그인한 기기 어디서나 똑같이 보여요. 조직 역할 권한은 서버가 직접 확인해요. 조직에 소속돼도 원고 접근 권한은 생기지 않아요. 작품 권한은 지금처럼 작품마다 따로 줘요.",
                     "The organization profile, links, members, and notices live on the server, so they look the same on every signed-in device. Organization roles are enforced by the server. Belonging to an organization never grants manuscript access — project permissions are still granted per project, as today.")}
                 </p>
@@ -508,8 +516,9 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
 
             {detail && canRollup && (
               <Card hidden={activeScreen !== "teams"} title={bt("팀 연결", "Link teams")}>
+                {!canLinks && <p className="mb-3 text-xs leading-6 text-fg-3 [word-break:keep-all]">{bt("팀 연결·해제는 조직 소유자와 운영 관리자만 바꿀 수 있어요.", "Only organization owners and admins can link or unlink teams.")}</p>}
                 {workspaces.length === 0 && !loading && (
-                  <p className="text-sm leading-6 text-fg-2">{bt("아직 참여한 팀이 없어요. 팀을 만들거나 초대를 수락하면 여기서 조직에 연결할 수 있어요.", "No teams yet. Create a team or accept an invite, then link it to this organization here.")} <Link className="inline-flex min-h-11 items-center underline" to="/team/people">{bt("팀 관리로 이동", "Go to team management")}</Link></p>
+                  <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">{bt("아직 참여한 팀이 없어요. 팀을 만들거나 초대를 수락하면 여기서 조직에 연결할 수 있어요.", "No teams yet. Create a team or accept an invite, then link it to this organization here.")} <Link className="inline-flex min-h-11 items-center underline" to="/team/people">{bt("팀 관리로 이동", "Go to team management")}</Link></p>
                 )}
                 <ul className="space-y-3">
                   {workspaces.map((workspace) => {
@@ -541,6 +550,14 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               </Card>
             )}
 
+            {detail && myRole === "guest" && !["teams", "invite", "settings"].includes(activeScreen) && (
+              <Card title={bt("접근 권한 안내", "Access notice")}>
+                <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">
+                  {bt("게스트 역할은 조직 프로필과 초대 수락만 볼 수 있어요. 이 메뉴를 쓰려면 조직 관리자에게 역할 변경을 요청해 주세요.", "Guests can view the organization profile and accept invites only. Ask an organization admin to upgrade your role to use this tab.")}
+                </p>
+              </Card>
+            )}
+
             {detail && myRole && myRole !== "guest" && activeScreen === "worldview" && (
               <Card title={bt("조직 세계관·공유 소재", "Organization worldview & shared assets")}>
                 <OrgWorldviewPanel organizationId={detail.organization.id} myRole={myRole} />
@@ -548,7 +565,7 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
             )}
 
             {detail && myRole && myRole !== "guest" && activeScreen === "sso" && (
-              <Card title={bt("회사 계정 로그인(SSO)", "Company account login (SSO)")}>
+              <Card title={bt("회사 계정으로 한 번에 로그인", "Sign in with your company account")}>
                 <OrganizationSsoPanel organizationId={detail.organization.id} myRole={myRole} />
               </Card>
             )}
@@ -660,9 +677,19 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
                     </form>
                     {inviteToken && (
                       <div className="mt-3 rounded-lg border border-line p-3">
-                        <p className="text-sm font-semibold">{bt("초대 토큰 (한 번만 보여요)", "Invite token (shown once)")}</p>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-sm font-semibold [word-break:keep-all]">{bt("초대 토큰 (한 번만 보여요)", "Invite token (shown once)")}</p>
+                          <button type="button" className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })} onClick={() => void handleCopyInviteToken()}>
+                            {copiedInviteToken === "copied" ? bt("토큰 복사됨", "Token copied") : bt("토큰 복사", "Copy token")}
+                          </button>
+                        </div>
                         <code className="mt-1 block break-all text-sm">{inviteToken}</code>
-                        <p className="mt-1 text-xs leading-6 text-fg-3">{bt("초대할 분에게 이 토큰을 직접 전해 주세요. 받은 분이 이 화면 아래 '초대 수락'에 토큰을 붙여 넣으면 합류해요. 토큰은 7일 동안 쓸 수 있어요.", "Share this token with the invitee directly. They paste it into “Accept an invite” below to join. The token is valid for 7 days.")}</p>
+                        {copiedInviteToken !== "idle" && (
+                          <p role="status" className="mt-1.5 text-xs font-medium text-fg-2 [word-break:keep-all]">
+                            {copiedInviteToken === "copied" ? bt("초대 토큰을 클립보드에 복사했어요.", "Invite token copied to clipboard.") : bt("복사하지 못했어요. 위 토큰을 직접 선택해 복사해 주세요.", "Copy failed. Select and copy the token above.")}
+                          </p>
+                        )}
+                        <p className="mt-1 text-xs leading-6 text-fg-3 [word-break:keep-all]">{bt("초대할 분에게 이 토큰을 직접 전해 주세요. 받은 분이 이 화면 아래 '초대 수락'에 토큰을 붙여 넣으면 합류해요. 토큰은 7일 동안 쓸 수 있어요.", "Share this token with the invitee directly. They paste it into “Accept an invite” below to join. The token is valid for 7 days.")}</p>
                       </div>
                     )}
                     {detail.invites.length > 0 && (
@@ -688,7 +715,15 @@ function OrganizationConsole({ userId }: { userId: string | null }) {
               <form className="flex flex-col gap-3" onSubmit={submitPreview}>
                 <label className="flex flex-col gap-2 text-sm font-semibold">{bt("초대 토큰", "Invite token")}
                   <input required autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={43} className={fieldClass} value={acceptToken} onChange={(event) => { setAcceptToken(event.target.value); setPreview(null); }} placeholder={bt("전달받은 토큰을 붙여 넣으세요", "Paste the token you received")} /></label>
-                <button type="submit" disabled={acceptToken.trim().length !== 43 || busy} className={`${buttonClass({ variant: "outline", className: "min-h-11" })} self-start`}>{bt("초대 확인", "Check invite")}</button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="submit" disabled={acceptToken.trim().length !== 43 || busy} className={buttonClass({ variant: "outline", className: "min-h-11" })}>{bt("초대 확인", "Check invite")}</button>
+                  {acceptToken.length > 0 && (
+                    <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => { setAcceptToken(""); setPreview(null); }}>{bt("입력 지우기", "Clear")}</button>
+                  )}
+                </div>
+                <p className="text-xs leading-5 text-fg-3 tabular-nums [word-break:keep-all]">
+                  {formatI18nTemplate(bt("43자 초대 토큰을 정확히 입력하면 ‘초대 확인’이 활성화돼요. ({v0}/43)", "Enter the full 43-character invite token to enable Check invite. ({v0}/43)"), { v0: String(acceptToken.trim().length) })}
+                </p>
               </form>
               {preview && (
                 <div className="mt-4 rounded-lg border border-line p-3 text-sm leading-6">

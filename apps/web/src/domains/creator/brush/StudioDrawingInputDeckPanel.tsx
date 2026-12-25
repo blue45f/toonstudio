@@ -118,6 +118,12 @@ function profileModeLabel(mode: StudioDrawingInputSnapshot["stabilizerMode"]): s
   return "표준";
 }
 
+function pressureCurveLabel(curve: StudioDrawingInputSnapshot["pressureCurveId"]): string {
+  if (curve === "soft") return "부드러운 필압";
+  if (curve === "firm") return "단단한 필압";
+  return "표준 필압";
+}
+
 function isCanvasTelemetryTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
   return Boolean(target.closest('[data-studio-canvas-viewport="true"]'));
@@ -342,7 +348,7 @@ export function StudioDrawingInputDeckPanel({
       id="studio-drawing-input-deck"
       aria-labelledby="studio-drawing-input-deck-title"
       data-studio-drawing-input-deck-panel="true"
-      className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] z-[73] flex max-h-[min(42rem,calc(100dvh-9rem))] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-card/[0.97] shadow-[0_24px_70px_oklch(0.06_0.01_70/0.48)]"
+      className="fixed bottom-[calc(8rem+env(safe-area-inset-bottom))] z-[73] flex max-h-[min(42rem,calc(100dvh-9rem))] w-[min(25rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-line-strong bg-card/[0.97] shadow-[0_24px_70px_oklch(0.06_0.01_70/0.48)] [word-break:keep-all]"
       style={{ right }}
     >
       <header className="flex shrink-0 items-start gap-2.5 border-b border-line/70 px-3 py-3">
@@ -366,7 +372,7 @@ export function StudioDrawingInputDeckPanel({
           aria-label="펜 입력 센터 닫기"
           onClick={onClose}
           className={cn(
-            "grid size-9 shrink-0 place-items-center rounded-lg border border-line text-fg-3 hover:bg-raised hover:text-fg",
+            "grid size-11 shrink-0 place-items-center rounded-lg border border-line text-fg-3 hover:bg-raised hover:text-fg",
             STUDIO_EASE,
             STUDIO_FOCUS_RING
           )}
@@ -376,233 +382,7 @@ export function StudioDrawingInputDeckPanel({
       </header>
 
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3 overscroll-contain">
-        <section
-          aria-labelledby="studio-drawing-input-health-heading"
-          className="rounded-xl border border-line/70 bg-card/45 p-2.5"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h3
-                id="studio-drawing-input-health-heading"
-                className="flex items-center gap-1.5 text-xs font-extrabold text-fg-2"
-              >
-                <Gauge size={14} aria-hidden="true" />
-                실시간 입력 품질
-              </h3>
-              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-                패널을 연 채 캔버스에 그리면 압력·기울기·회전·표본 빈도를 확인해요.
-              </p>
-            </div>
-            <span className="flex shrink-0 gap-1">
-              <button
-                type="button"
-                onClick={copyTelemetryReport}
-                disabled={!telemetry}
-                className={cn(
-                  "min-h-8 rounded-lg border border-line px-2 text-xs font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
-                  STUDIO_EASE,
-                  STUDIO_FOCUS_RING
-                )}
-              >
-                진단 복사
-              </button>
-              <button
-                type="button"
-                onClick={clearTelemetry}
-                disabled={!telemetry}
-                className={cn(
-                  "min-h-8 rounded-lg border border-line px-2 text-xs font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
-                  STUDIO_EASE,
-                  STUDIO_FOCUS_RING
-                )}
-              >
-                지우기
-              </button>
-            </span>
-          </div>
-
-          <div className="mt-2 flex items-start gap-2">
-            <span
-              className={cn(
-                "inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-xs font-bold",
-                qualityMeta.className
-              )}
-            >
-              {telemetry?.quality === "limited" ? t("studio.brushCanvasStatus.brush.checkingInput", "입력 확인 중") : qualityMeta.label}
-            </span>
-            <p className="min-w-0 text-xs leading-relaxed text-fg-3">
-              {qualityMeta.detail}
-            </p>
-          </div>
-
-          <div className="mt-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-            <div className="rounded-lg border border-line/60 bg-card/70 px-2 py-1.5">
-              <span className="block text-xs font-semibold text-fg-3">
-                입력
-              </span>
-              <strong className="mt-0.5 block text-xs text-fg">
-                {latest ? POINTER_LABELS[latest.pointerType] : "—"}
-              </strong>
-            </div>
-            <div className="rounded-lg border border-line/60 bg-card/70 px-2 py-1.5">
-              <span className="block text-xs font-semibold text-fg-3">
-                유효 표본
-              </span>
-              <strong className="mt-0.5 block text-xs tabular-nums text-fg">
-                {numeric(telemetry?.sampleRateHz ?? null, "Hz")}
-              </strong>
-            </div>
-            <div className="rounded-lg border border-line/60 bg-card/70 px-2 py-1.5">
-              <span className="block text-xs font-semibold text-fg-3">
-                현재 필압
-              </span>
-              <strong className="mt-0.5 block text-xs tabular-nums text-fg">
-                {percent(latest?.pressure ?? null)}
-              </strong>
-            </div>
-            <div className="rounded-lg border border-line/60 bg-card/70 px-2 py-1.5">
-              <span className="block text-xs font-semibold text-fg-3">
-                필압 범위
-              </span>
-              <strong className="mt-0.5 block text-xs tabular-nums text-fg">
-                {percent(telemetry?.pressureRange ?? null)}
-              </strong>
-            </div>
-          </div>
-
-          <div className="mt-2 grid grid-cols-[minmax(0,1fr)_5.25rem] gap-2 rounded-lg border border-line/55 bg-card/50 p-2">
-            <div className="min-w-0 space-y-1.5">
-              <div>
-                <div className="mb-0.5 flex items-center justify-between text-xs font-semibold text-fg-3">
-                  <span>필압</span>
-                  <span className="tabular-nums">
-                    {percent(latest?.pressure ?? null)}
-                  </span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-raised">
-                  <div
-                    className="h-full rounded-full bg-accent transition-[width] duration-75 motion-reduce:transition-none"
-                    style={{ width: `${Math.round((latest?.pressure ?? 0) * 100)}%` }}
-                  />
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-1 text-xs font-semibold text-fg-3">
-                <span className="rounded bg-card px-1.5 py-1">
-                  기울기 {latest ? `${Math.round(latest.tiltMagnitude)}°` : "—"}
-                </span>
-                <span className="rounded bg-card px-1.5 py-1">
-                  회전 {latest ? `${Math.round(latest.twist)}°` : "—"}
-                </span>
-                <span className="rounded bg-card px-1.5 py-1">
-                  고도 {latest?.altitudeAngle == null
-                    ? "—"
-                    : `${Math.round(latest.altitudeAngle)}°`}
-                </span>
-                <span className="rounded bg-card px-1.5 py-1">
-                  방위 {latest?.azimuthAngle == null
-                    ? "—"
-                    : `${Math.round(latest.azimuthAngle)}°`}
-                </span>
-                <span className="rounded bg-card px-1.5 py-1">
-                  측압 {latest ? signedPercent(latest.tangentialPressure) : "—"}
-                </span>
-                <span className="rounded bg-card px-1.5 py-1">
-                  접촉 {latest ? `${latest.contactWidth}×${latest.contactHeight}` : "—"}
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center justify-center gap-2 border-l border-line/50 pl-2">
-              <span className="relative grid size-10 place-items-center rounded-full border border-line bg-card">
-                <span
-                  aria-hidden="true"
-                  className="absolute h-px w-7 origin-center bg-accent transition-transform duration-75 motion-reduce:transition-none"
-                  style={{
-                    transform: `rotate(${tiltDirection}deg) scaleX(${latest && latest.tiltMagnitude > 0 ? 1 : 0.2})`,
-                  }}
-                />
-                <span className="size-1.5 rounded-full bg-fg" aria-hidden="true" />
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-2 flex flex-wrap gap-1" aria-label="입력 기능 감지 결과">
-            <span
-              className={cn(
-                "rounded-full border px-2 py-1 text-xs font-bold",
-                telemetry?.coalescedSupported
-                  ? "border-good/35 bg-good/10 text-good"
-                  : "border-line bg-card text-fg-3"
-              )}
-            >
-              Coalesced {telemetry?.coalescedSupported ? "감지" : "미감지"}
-            </span>
-            <span
-              className={cn(
-                "rounded-full border px-2 py-1 text-xs font-bold",
-                telemetry?.predictedSupported
-                  ? "border-good/35 bg-good/10 text-good"
-                  : "border-line bg-card text-fg-3"
-              )}
-            >
-              Predicted {telemetry?.predictedSupported ? "감지" : "미감지"}
-            </span>
-            <span
-              className={cn(
-                "rounded-full border px-2 py-1 text-xs font-bold",
-                telemetry?.tiltObserved
-                  ? "border-accent/35 bg-accent-soft text-accent"
-                  : "border-line bg-card text-fg-3"
-              )}
-            >
-              Tilt {telemetry?.tiltObserved ? "입력됨" : "대기"}
-            </span>
-            <span
-              className={cn(
-                "rounded-full border px-2 py-1 text-xs font-bold",
-                telemetry?.twistObserved
-                  ? "border-accent/35 bg-accent-soft text-accent"
-                  : "border-line bg-card text-fg-3"
-              )}
-            >
-              Twist {telemetry?.twistObserved ? "입력됨" : "대기"}
-            </span>
-            <span
-              className={cn(
-                "rounded-full border px-2 py-1 text-xs font-bold",
-                telemetry?.tangentialPressureObserved
-                  ? "border-accent/35 bg-accent-soft text-accent"
-                  : "border-line bg-card text-fg-3"
-              )}
-            >
-              Barrel {telemetry?.tangentialPressureObserved ? "입력됨" : "대기"}
-            </span>
-            <span
-              className={cn(
-                "rounded-full border px-2 py-1 text-xs font-bold",
-                telemetry?.hoverObserved
-                  ? "border-accent/35 bg-accent-soft text-accent"
-                  : "border-line bg-card text-fg-3"
-              )}
-            >
-              Hover {telemetry?.hoverObserved ? "입력됨" : "대기"}
-            </span>
-          </div>
-
-          <p className="mt-2 text-xs leading-relaxed text-fg-3">
-            채널 {telemetry ? CHANNEL_LABELS[telemetry.preferredChannel] : "—"}
-            {telemetry
-              ? ` · 최근 프레임 ${telemetry.recentFrameCount} · 하드웨어 표본 ${telemetry.recentSampleCount}`
-              : ""}
-            {latest?.predictedCount
-              ? ` · 예측 표본 ${latest.predictedCount}개는 진단에만 표시하고 현재값 권위에는 쓰지 않음`
-              : ""}
-          </p>
-        </section>
-
-        <section
-          aria-labelledby="studio-drawing-input-profiles-heading"
-          className="rounded-xl border border-line/70 bg-card/45 p-2.5"
-        >
+        <section aria-labelledby="studio-drawing-input-profiles-heading">
           <div className="flex items-start justify-between gap-2">
             <div>
               <h3
@@ -616,7 +396,7 @@ export function StudioDrawingInputDeckPanel({
                 보정 모드·강도·후처리·필압 응답을 한 번에 바꿔요.
               </p>
             </div>
-            <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-xs font-bold text-accent">
+            <span className="shrink-0 rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-xs font-bold text-accent">
               {telemetry ? "장치 권장" : "기본 권장"} ·{" "}
               {STUDIO_DRAWING_INPUT_PROFILES.find(
                 (entry) => entry.id === recommendedProfileId
@@ -667,10 +447,10 @@ export function StudioDrawingInputDeckPanel({
                   <span className="mt-1 block text-xs leading-relaxed text-fg-3">
                     {profile.description}
                   </span>
-                  <span className="mt-1.5 block text-xs font-semibold text-fg-2">
+                  <span className="mt-1.5 block text-xs font-semibold tabular-nums text-fg-2">
                     {profileModeLabel(profile.stabilizerMode)} {profile.stabilizer}
                     {" · "}후처리 {profile.postCorrection}
-                    {" · "}{profile.pressureCurveId}
+                    {" · "}{pressureCurveLabel(profile.pressureCurveId)}
                   </span>
                   <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">
                     {profile.useCase}
@@ -689,7 +469,7 @@ export function StudioDrawingInputDeckPanel({
               onClick={restorePreviousSnapshot}
               disabled={!previousSnapshot}
               className={cn(
-                "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-line px-2 text-xs font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+                "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-line px-3 text-xs font-bold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
                 STUDIO_EASE,
                 STUDIO_FOCUS_RING
               )}
@@ -699,6 +479,171 @@ export function StudioDrawingInputDeckPanel({
             </button>
           </div>
         </section>
+
+        <details
+          aria-labelledby="studio-drawing-input-health-heading"
+          className="border-t border-line/70 pt-2.5"
+        >
+          <summary
+            id="studio-drawing-input-health-heading"
+            className={cn(
+              "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg text-left [&::-webkit-details-marker]:hidden",
+              STUDIO_EASE,
+              STUDIO_FOCUS_RING
+            )}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-1.5 text-xs font-extrabold text-fg-2">
+                <Gauge size={14} aria-hidden="true" />
+                장치 신호 상세 진단
+              </span>
+              <span className="mt-0.5 block truncate text-xs tabular-nums text-fg-3">
+                {latest ? POINTER_LABELS[latest.pointerType] : "입력 대기"}
+                {" · "}
+                {numeric(telemetry?.sampleRateHz ?? null, "Hz")}
+                {" · 필압 "}
+                {percent(latest?.pressure ?? null)}
+              </span>
+            </span>
+            <span
+              className={cn(
+                "inline-flex min-h-7 shrink-0 items-center rounded-full border px-2 text-xs font-bold",
+                qualityMeta.className
+              )}
+            >
+              {telemetry?.quality === "limited" ? t("studio.brushCanvasStatus.brush.checkingInput", "입력 확인 중") : qualityMeta.label}
+            </span>
+          </summary>
+
+          <div className="mt-2.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
+                {qualityMeta.detail}
+              </p>
+              <span className="flex shrink-0 gap-1.5">
+                <button
+                  type="button"
+                  onClick={copyTelemetryReport}
+                  disabled={!telemetry}
+                  className={cn(
+                    "min-h-11 rounded-lg border border-line px-3 text-xs font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+                    STUDIO_EASE,
+                    STUDIO_FOCUS_RING
+                  )}
+                >
+                  진단 복사
+                </button>
+                <button
+                  type="button"
+                  onClick={clearTelemetry}
+                  disabled={!telemetry}
+                  className={cn(
+                    "min-h-11 rounded-lg border border-line px-3 text-xs font-semibold text-fg-3 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40",
+                    STUDIO_EASE,
+                    STUDIO_FOCUS_RING
+                  )}
+                >
+                  지우기
+                </button>
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+              <div className="rounded-lg bg-raised/55 px-2 py-1.5">
+                <span className="block text-xs font-semibold text-fg-3">입력</span>
+                <strong className="mt-0.5 block text-xs text-fg">
+                  {latest ? POINTER_LABELS[latest.pointerType] : "—"}
+                </strong>
+              </div>
+              <div className="rounded-lg bg-raised/55 px-2 py-1.5">
+                <span className="block text-xs font-semibold text-fg-3">유효 표본</span>
+                <strong className="mt-0.5 block text-xs tabular-nums text-fg">
+                  {numeric(telemetry?.sampleRateHz ?? null, "Hz")}
+                </strong>
+              </div>
+              <div className="rounded-lg bg-raised/55 px-2 py-1.5">
+                <span className="block text-xs font-semibold text-fg-3">현재 필압</span>
+                <strong className="mt-0.5 block text-xs tabular-nums text-fg">
+                  {percent(latest?.pressure ?? null)}
+                </strong>
+              </div>
+              <div className="rounded-lg bg-raised/55 px-2 py-1.5">
+                <span className="block text-xs font-semibold text-fg-3">필압 범위</span>
+                <strong className="mt-0.5 block text-xs tabular-nums text-fg">
+                  {percent(telemetry?.pressureRange ?? null)}
+                </strong>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-[minmax(0,1fr)_5.25rem] gap-2 rounded-lg bg-raised/45 p-2">
+              <div className="min-w-0 space-y-1.5">
+                <div>
+                  <div className="mb-0.5 flex items-center justify-between text-xs font-semibold text-fg-3">
+                    <span>필압</span>
+                    <span className="tabular-nums">{percent(latest?.pressure ?? null)}</span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-raised">
+                    <div
+                      className="h-full rounded-full bg-accent transition-[width] duration-75 motion-reduce:transition-none"
+                      style={{ width: `${Math.round((latest?.pressure ?? 0) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1 text-xs font-semibold tabular-nums text-fg-3">
+                  <span className="rounded bg-card px-1.5 py-1">기울기 {latest ? `${Math.round(latest.tiltMagnitude)}°` : "—"}</span>
+                  <span className="rounded bg-card px-1.5 py-1">회전 {latest ? `${Math.round(latest.twist)}°` : "—"}</span>
+                  <span className="rounded bg-card px-1.5 py-1">고도 {latest?.altitudeAngle == null ? "—" : `${Math.round(latest.altitudeAngle)}°`}</span>
+                  <span className="rounded bg-card px-1.5 py-1">방위 {latest?.azimuthAngle == null ? "—" : `${Math.round(latest.azimuthAngle)}°`}</span>
+                  <span className="rounded bg-card px-1.5 py-1">측압 {latest ? signedPercent(latest.tangentialPressure) : "—"}</span>
+                  <span className="rounded bg-card px-1.5 py-1">접촉 {latest ? `${latest.contactWidth}×${latest.contactHeight}` : "—"}</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-center gap-2 border-l border-line/50 pl-2">
+                <span className="relative grid size-10 place-items-center rounded-full border border-line bg-card">
+                  <span
+                    aria-hidden="true"
+                    className="absolute h-px w-7 origin-center bg-accent transition-transform duration-75 motion-reduce:transition-none"
+                    style={{
+                      transform: `rotate(${tiltDirection}deg) scaleX(${latest && latest.tiltMagnitude > 0 ? 1 : 0.2})`,
+                    }}
+                  />
+                  <span className="size-1.5 rounded-full bg-fg" aria-hidden="true" />
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1" aria-label="입력 기능 감지 결과">
+              <span className={cn("rounded-full border px-2 py-1 text-xs font-bold", telemetry?.coalescedSupported ? "border-good/35 bg-good/10 text-good" : "border-line bg-card text-fg-3")}>
+                Coalesced {telemetry?.coalescedSupported ? "감지" : "미감지"}
+              </span>
+              <span className={cn("rounded-full border px-2 py-1 text-xs font-bold", telemetry?.predictedSupported ? "border-good/35 bg-good/10 text-good" : "border-line bg-card text-fg-3")}>
+                Predicted {telemetry?.predictedSupported ? "감지" : "미감지"}
+              </span>
+              <span className={cn("rounded-full border px-2 py-1 text-xs font-bold", telemetry?.tiltObserved ? "border-accent/35 bg-accent-soft text-accent" : "border-line bg-card text-fg-3")}>
+                Tilt {telemetry?.tiltObserved ? "입력됨" : "대기"}
+              </span>
+              <span className={cn("rounded-full border px-2 py-1 text-xs font-bold", telemetry?.twistObserved ? "border-accent/35 bg-accent-soft text-accent" : "border-line bg-card text-fg-3")}>
+                Twist {telemetry?.twistObserved ? "입력됨" : "대기"}
+              </span>
+              <span className={cn("rounded-full border px-2 py-1 text-xs font-bold", telemetry?.tangentialPressureObserved ? "border-accent/35 bg-accent-soft text-accent" : "border-line bg-card text-fg-3")}>
+                Barrel {telemetry?.tangentialPressureObserved ? "입력됨" : "대기"}
+              </span>
+              <span className={cn("rounded-full border px-2 py-1 text-xs font-bold", telemetry?.hoverObserved ? "border-accent/35 bg-accent-soft text-accent" : "border-line bg-card text-fg-3")}>
+                Hover {telemetry?.hoverObserved ? "입력됨" : "대기"}
+              </span>
+            </div>
+
+            <p className="text-xs leading-relaxed tabular-nums text-fg-3">
+              채널 {telemetry ? CHANNEL_LABELS[telemetry.preferredChannel] : "—"}
+              {telemetry
+                ? ` · 최근 프레임 ${telemetry.recentFrameCount} · 하드웨어 표본 ${telemetry.recentSampleCount}`
+                : ""}
+              {latest?.predictedCount
+                ? ` · 예측 표본 ${latest.predictedCount}개는 진단에만 표시하고 현재값 권위에는 쓰지 않음`
+                : ""}
+            </p>
+          </div>
+        </details>
       </div>
 
       <footer className="flex shrink-0 items-center justify-between gap-2 border-t border-line/70 bg-card/60 px-3 py-2.5">
@@ -717,7 +662,7 @@ export function StudioDrawingInputDeckPanel({
             queueMicrotask(onOpenBrushStudio);
           }}
           className={cn(
-            "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-xs font-extrabold text-accent hover:border-accent/60",
+            "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg border border-accent/40 bg-accent-soft px-3 text-xs font-extrabold text-accent hover:border-accent/60",
             STUDIO_EASE,
             STUDIO_FOCUS_RING
           )}

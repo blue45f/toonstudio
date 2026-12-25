@@ -65,7 +65,7 @@ export function CommandPaletteBeginnerQuickStart({
             key={item.toolId}
             type="button"
             onClick={() => onRunTool(item.toolId)}
-            className={`min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg break-keep transition-[transform,border-color,background-color] duration-150 hover:border-accent/60 hover:bg-raised active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+            className={`min-h-11 min-w-11 items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg [word-break:keep-all] transition-[transform,border-color,background-color] duration-150 hover:border-accent/60 hover:bg-raised active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
               index < 3 ? "inline-flex" : "hidden sm:inline-flex"
             }`}
           >
@@ -107,8 +107,8 @@ export function CommandPaletteCommandsGroup({
     <Command.Group
       forceMount
       heading={
-        <div className="px-2 py-1 text-xs font-medium text-fg-3 break-keep">
-          {bi("시스템·명령어", "System and commands")}
+        <div className="px-2 py-1 text-xs font-medium text-fg-3 [word-break:keep-all]">
+          {bi("빠른 명령", "Quick commands")}
         </div>
       }
     >

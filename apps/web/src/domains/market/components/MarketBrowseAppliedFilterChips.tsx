@@ -21,6 +21,18 @@ export interface MarketBrowseAppliedFilterChipsProps {
   readonly onResetFilters: () => void;
 }
 
+const ENGINE_CHIP_LABELS: Readonly<Record<string, readonly [ko: string, en: string]>> = {
+  canvas2d: ["2D 캔버스", "2D Canvas"],
+  webgl2: ["WebGL 2", "WebGL 2"],
+  webgpu: ["WebGPU", "WebGPU"],
+  three: ["3D 뷰어 (Three.js)", "3D Viewer (Three.js)"],
+};
+
+const ORIGIN_CHIP_LABELS: Readonly<Record<string, readonly [ko: string, en: string]>> = {
+  original: ["직접 제작", "Original"],
+  permissive: ["공개 라이선스", "Permissive license"],
+};
+
 export function MarketBrowseAppliedFilterChips({
   activeKind,
   activeLicense,
@@ -31,10 +43,14 @@ export function MarketBrowseAppliedFilterChips({
   onResetFilters,
 }: MarketBrowseAppliedFilterChipsProps) {
   const t = useBilingual("MarketBrowsePage");
+  const enginePair = query.engine ? ENGINE_CHIP_LABELS[query.engine] : undefined;
+  const engineLabel = enginePair ? t(enginePair[0], enginePair[1]) : query.engine;
+  const originPair = query.origin ? ORIGIN_CHIP_LABELS[query.origin] : undefined;
+  const originLabel = originPair ? t(originPair[0], originPair[1]) : query.origin;
   return (
     <div role="group" className="market-applied-filters mt-3 flex flex-wrap items-center gap-1.5 text-xs" aria-label={t("적용된 조건", "Applied filters")}>
       {activeKind ? (
-        <button type="button" aria-label={t(`종류: ${marketKindMeta(activeKind).label} 필터 제거`, `Remove kind filter: ${marketKindMeta(activeKind).label}`)} onClick={() => onPatchParams({ kind: null })} className="inline-flex min-h-11 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">
+        <button type="button" aria-label={t(`종류: ${marketKindMeta(activeKind).label} 필터 제거`, `Remove kind filter: ${marketKindMeta(activeKind).label}`)} onClick={() => onPatchParams({ kind: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">
           {marketKindMeta(activeKind).label}<X className="size-3" aria-hidden="true" />
         </button>
       ) : null}
@@ -84,13 +100,13 @@ export function MarketBrowseAppliedFilterChips({
         </button>
       ))}
       {query.engine ? (
-        <button type="button" aria-label={t(`렌더러: ${query.engine} 필터 제거`, `Remove engine filter: ${query.engine}`)} onClick={() => onPatchParams({ engine: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">
-          {t("렌더러", "Engine")}: {query.engine} <X className="size-3" aria-hidden="true" />
+        <button type="button" aria-label={t(`렌더러: ${engineLabel} 필터 제거`, `Remove engine filter: ${engineLabel}`)} onClick={() => onPatchParams({ engine: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">
+          {t("렌더러", "Engine")}: {engineLabel} <X className="size-3" aria-hidden="true" />
         </button>
       ) : null}
       {query.origin ? (
-        <button type="button" aria-label={t(`출처: ${query.origin} 필터 제거`, `Remove origin filter: ${query.origin}`)} onClick={() => onPatchParams({ origin: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">
-          {t("출처", "Origin")}: {query.origin} <X className="size-3" aria-hidden="true" />
+        <button type="button" aria-label={t(`출처: ${originLabel} 필터 제거`, `Remove origin filter: ${originLabel}`)} onClick={() => onPatchParams({ origin: null })} className="inline-flex min-h-12 items-center gap-1 rounded-lg bg-raised px-2.5 text-fg-2 hover:text-fg">
+          {t("출처", "Origin")}: {originLabel} <X className="size-3" aria-hidden="true" />
         </button>
       ) : null}
       {query.publisher ? (

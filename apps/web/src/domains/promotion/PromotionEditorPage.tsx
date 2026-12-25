@@ -77,7 +77,11 @@ export function PromotionEditorPage() {
         {...(hydrated ? { action: { label: bt("로그인", "Sign in"), icon: LogIn, onSelect: () => requestAuthModalOpen({ reason: "protected-action", source: "promotion-editor", mode: "login" }) } } : {})}
         moreLabel={bt("더보기", "More")}
         more={[{ label: bt("홍보 커뮤니티", "Promotion community"), icon: ArrowLeft, to: "/community/promote" }]} />
-      {hydrated ? null : <p role="status" className="sr-only">{bt("로그인 상태 확인 중", "Checking sign-in status")}</p>}
+      {hydrated ? (
+        <p className="pc-notice [word-break:keep-all]">
+          {bt("로그인하면 작품 표지와 소개, 연재 링크를 등록해 홍보 보드에 올릴 수 있어요.", "Sign in to add your cover, summary, and reading links to the promotion board.")}
+        </p>
+      ) : <p role="status" className="sr-only">{bt("로그인 상태 확인 중", "Checking sign-in status")}</p>}
     </div>
   );
   return <PromotionEditor key={`${userId}:${id ?? "new"}`} id={id} userId={userId} />;
@@ -95,6 +99,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
     return kindPreset ? { ...base, kind: kindPreset } : base;
   });
   const [tags, setTags] = useState(() => recovery?.status === "restored" ? recovery.value.tags : "");
+  const [restoredBanner, setRestoredBanner] = useState(() => recovery?.status === "restored");
   const [draftStatus, setDraftStatus] = useState(() => bt("이 탭에 초안을 자동 임시 저장해요. 탭을 닫으면 없어질 수 있어요.", "Drafts auto-save in this tab. They may be lost if you close the tab."));
   const published = useRef(false);
   const [version, setVersion] = useState<number | null>(null), [loading, setLoading] = useState(!!id);
@@ -108,6 +113,15 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
   const handleExportReadinessCsv = () => {
     const csv = buildPromotionDraftChecklistCsv(draft, tags);
     downloadPromotionEditorCsv("toonstudio-promotion-draft-check.csv", csv);
+  };
+  const handleClearDraft = () => {
+    if (!window.confirm(bt("임시 저장한 초안을 비우고 처음부터 다시 작성할까요?", "Clear the saved draft and start fresh?"))) return;
+    clearPromotionDraft(userId);
+    setDraft(initialPromotionDraft());
+    setTags("");
+    setError("");
+    setRestoredBanner(false);
+    setDraftStatus(bt("임시 저장한 초안을 비웠어요.", "Saved draft cleared."));
   };
 
   useEffect(() => {
@@ -195,7 +209,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               </label>
                 <label>{bt("장르", "Genre")}
                   <select className="min-h-11" value={draft.genre} onChange={(event) => field("genre", event.target.value as Draft["genre"])}>
-                    {PROMOTION_GENRES.map((genre) => <option key={genre}>{bt(genre, GENRE_EN[genre] ?? genre)}</option>)}
+                    {PROMOTION_GENRES.map((genre) => <option key={genre} value={genre}>{bt(genre, GENRE_EN[genre] ?? genre)}</option>)}
                   </select>
                 </label>
     </> },
@@ -208,7 +222,13 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               <label>{bt("작품·작업 소개", "About the work & process")}
                 <textarea required minLength={20} maxLength={4000} rows={9} value={draft.description} onChange={(event) => field("description", event.target.value)} placeholder={bt("줄거리, 작품의 매력, 연재 일정, 함께 이야기하고 싶은 부분을 적어 주세요. 피드백 요청은 궁금한 점을 구체적으로 적어 주세요.", "Story, highlights, schedule, and what you'd like to talk about. For feedback requests, be specific about your questions.")} />
               </label>
-              <p className="pc-caption">{formatNumber(draft.description.length)} / 4,000{bt("자 · 연락처·비공개 원고·스포일러 공개에 주의해 주세요.", " characters · avoid contact info, unpublished manuscripts, and spoilers.")}</p>
+              <p className="pc-caption [word-break:keep-all]">
+                {formatNumber(draft.description.length)} / 4,000{bt("자 · ", " chars · ")}
+                {draft.description.trim().length < 20
+                  ? bt(`최소 20자 필요 (${20 - draft.description.trim().length}자 더 입력)`, `Min 20 chars (${20 - draft.description.trim().length} more needed)`)
+                  : bt("최소 20자 충족", "Min 20 chars met")}
+                {bt(" · 연락처·비공개 원고·스포일러 공개에 주의해 주세요.", " · avoid contact info, unpublished manuscripts, and spoilers.")}
+              </p>
                 <label>{bt("소개 유형", "Introduction type")}
                   <select className="min-h-11" value={draft.kind} onChange={(event) => field("kind", event.target.value as Draft["kind"])}>
                     {Object.entries(PROMOTION_KINDS).map(([value, label]) => <option key={value} value={value}>{bt(label, KIND_EN[value as keyof typeof PROMOTION_KINDS] ?? label)}</option>)}
@@ -224,14 +244,14 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               <label>{bt("작품 보러 가기 주소", "Where to read")}
                 <input className="min-h-11" type="url" maxLength={1000} value={draft.readingUrl} onChange={(event) => field("readingUrl", event.target.value)} placeholder={bt("공개 연재 작품 주소 (https://...)", "Public reading URL (https://...)")} />
               </label>
-              <label>{bt("홍보 영상 주소", "Promo video URL")}
+              <label>{draft.kind === "trailer" ? bt("홍보 영상 주소 (필수)", "Promo video URL (required)") : bt("홍보 영상 주소", "Promo video URL")}
                 <input className="min-h-11" type="url" required={draft.kind === "trailer"} maxLength={1000} value={draft.videoUrl} onChange={(event) => field("videoUrl", event.target.value)} placeholder={bt("YouTube·Shorts 또는 공개 Vimeo 영상 링크", "YouTube · Shorts or public Vimeo link")} />
               </label>
-              <p className="pc-caption [word-break:keep-all]">{bt("영상은 URL 링크로만 연결되며 YouTube·Vimeo의 외부 재생 허용 여부를 확인해 주세요.", "Videos connect by URL only; check public embed permissions on YouTube or Vimeo.")}</p>
+              <p className="pc-caption [word-break:keep-all]">{draft.kind === "trailer" ? bt("홍보 영상 유형은 영상 주소가 필수예요. ", "A video URL is required for promo videos. ") : ""}{bt("영상은 URL 링크로만 연결되며 YouTube·Vimeo의 외부 재생 허용 여부를 확인해 주세요.", "Videos connect by URL only; check public embed permissions on YouTube or Vimeo.")}</p>
               <PromotionVideo url={draft.videoUrl} title={draft.seriesTitle || bt("미리보기", "Preview")} />
     </> },
     { id: "publish", label: bt("공개", "Publish"), content: <>
-              <label className="pc-check min-h-11">
+              <label className="pc-check min-h-11 [word-break:keep-all]">
                 <input type="checkbox" checked={draft.rightsConfirmed} onChange={(event) => field("rightsConfirmed", event.target.checked)} required />
                 <span>{bt("작품·표지·영상·사용 음원의 게시 권한이 있으며, 공개 가능한 콘텐츠임을 확인했어요.", "I confirm I hold publishing rights for the work, cover, video, and audio, and that the content is safe to publish.")}</span>
               </label>
@@ -244,7 +264,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
               </label>
               </SiteDisclosure>
               <SiteDisclosure title={bt("공개 전 점검", "Before you publish")}>
-                <p className="pc-caption">{bt("권리를 보유한 작품만 게시 가능하며 24시간 5건·계정당 최대 100건까지 등록돼요.", "Publish only works you hold rights to (up to 5 per 24h, 100 per account).")}</p>
+                <p className="pc-caption [word-break:keep-all]">{bt("권리를 보유한 작품만 게시 가능하며 24시간 5건·계정당 최대 100건까지 등록돼요.", "Publish only works you hold rights to (up to 5 per 24h, 100 per account).")}</p>
                 <PromotionReadiness draft={draft} tags={tags} />
               </SiteDisclosure>
     </> },
@@ -274,7 +294,7 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
         ]}
       />
       </PageExtra>
-      {error && <p className="pc-error" role="alert">{error}</p>}
+      {error && <p className="pc-error [word-break:keep-all]" role="alert">{error}</p>}
       {loading && <LoadingState variant="skeleton" label={bt("기존 내용을 불러오고 있어요.", "Loading the existing content…")} />}
       {!loading && (!id || version !== null) && (
         <div className="pc-editor-task-layout">
@@ -288,12 +308,18 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
                 <img src={draft.cover || genreArt(draft.genre)} alt="" decoding="async" />
                 <figcaption><span>{draft.seriesTitle.trim() || bt("작품명", "Work title")}</span><span>{draft.title.trim() || bt(draft.genre, GENRE_EN[draft.genre] ?? draft.genre)}</span></figcaption>
               </figure>}
-              submitLabel={sending ? bt("저장 중…", "Saving…") : id ? bt("변경 사항 저장", "Save changes") : bt("작품 소개 공개하기", "Publish introduction")}
+              submitLabel={sending ? bt("저장 중…", "Saving…") : coverBusy ? bt("표지 준비 중…", "Preparing cover…") : id ? bt("변경 사항 저장", "Save changes") : bt("작품 소개 공개하기", "Publish introduction")}
               submitIcon={Save}
               submitDisabled={sending || coverBusy}
-              status={id ? null : <div role="group" aria-label={bt("홍보 초안 저장 안내", "Draft saving notice")}>
-          {recovery?.status === "restored" && <p>{bt("이 탭에 임시 저장한 초안을 불러왔어요. 게시 권한은 공개 전에 다시 확인해 주세요.", "Restored your auto-saved draft from this tab. Re-check publishing rights before posting.")}</p>}
-          <p role="status">{draftStatus}</p>
+              status={<div role="group" aria-label={bt("홍보 초안 저장 안내", "Draft saving notice")} className="[word-break:keep-all]">
+                {coverBusy && <p role="status">{bt("표지 이미지를 최적화하는 중이에요. 준비가 끝나면 공개 버튼이 활성화돼요.", "Optimizing the cover image. Publishing unlocks once ready.")}</p>}
+                {!id && restoredBanner && (
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <p>{bt("이 탭에 임시 저장한 초안을 불러왔어요. 게시 권한은 공개 전에 다시 확인해 주세요.", "Restored your auto-saved draft from this tab. Re-check publishing rights before posting.")}</p>
+                    <button type="button" className="pc-button min-h-11" onClick={handleClearDraft}>{bt("초안 비우기", "Clear draft")}</button>
+                  </div>
+                )}
+                {!id && <p role="status">{draftStatus}</p>}
               </div>}
             />
           </fieldset>
@@ -301,32 +327,10 @@ function PromotionEditor({ id, userId }: { id?: string; userId: string }) {
         <aside hidden={activeScreen !== "preview"} className="pc-preview pc-preview-task" aria-labelledby="pc-preview-title">
           <h2 id="pc-preview-title" className="[word-break:keep-all]">{bt("홍보 보드 미리보기", "Promotion board preview")}</h2>
           <p className="pc-caption [word-break:keep-all]">{bt("입력하는 내용이 홍보 보드에 게시될 카드에 바로 반영돼요. 눌러도 이동하지 않는 미리보기 전용 표시예요.", "Your input appears right away on the card as it will be posted on the promotion board. This preview does not navigate when clicked.")}</p>
-          <div className="mb-3 rounded-xl border border-line bg-card p-2.5">
-            <p className="mb-1.5 text-[11px] font-semibold text-fg-2 [word-break:keep-all]">
-              {bt("카드 상단 미니 배지 구성", "Card top mini badge preview")}
-            </p>
-            <svg viewBox="0 0 280 40" className="h-auto w-full text-fg-2" aria-hidden="true">
-              <g className="text-accent">
-                <rect x="2" y="4" width="84" height="32" rx="16" fill="currentColor" fillOpacity="0.14" stroke="currentColor" strokeWidth="1.2" />
-                <circle cx="18" cy="20" r="4" fill="currentColor" />
-                <rect x="28" y="16" width="46" height="8" rx="4" fill="currentColor" fillOpacity="0.7" />
-              </g>
-              <g className={draft.videoUrl.trim() ? "text-accent" : "text-fg-2"}>
-                <rect x="94" y="4" width="78" height="32" rx="16" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.2" />
-                <polygon points="108,14 108,26 119,20" fill="currentColor" />
-                <rect x="125" y="16" width="36" height="8" rx="4" fill="currentColor" fillOpacity={draft.videoUrl.trim() ? 0.75 : 0.35} />
-              </g>
-              <g className={draft.cover ? "text-accent" : "text-fg-2"}>
-                <rect x="180" y="4" width="96" height="32" rx="16" fill="currentColor" fillOpacity="0.1" stroke="currentColor" strokeOpacity="0.4" strokeWidth="1.2" />
-                <circle cx="196" cy="20" r="4.5" fill="currentColor" fillOpacity={draft.cover ? 0.85 : 0.35} />
-                <rect x="207" y="16" width="56" height="8" rx="4" fill="currentColor" fillOpacity={draft.cover ? 0.65 : 0.3} />
-              </g>
-            </svg>
-          </div>
           {hasPreviewContent ? (
             <PromotionCard post={previewPost} interactive={false} />
           ) : (
-            <div className="pc-preview-empty">
+            <div className="pc-preview-empty [word-break:keep-all]">
               <p>{bt("아직 입력된 내용이 없어요.", "Nothing entered yet.")}</p>
               <ul>
                 <li>{bt("작품명·장르 → 표지가 없을 때 보이는 타이포그래피 커버", "Work title & genre → the typographic cover shown when there is no cover image")}</li>

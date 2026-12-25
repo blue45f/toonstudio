@@ -1,4 +1,4 @@
-import { BookMarked, Check, Download, LibraryBig, Plus, Search, Trash2 } from "lucide-react";
+import { BookMarked, Check, ChevronDown, Download, LibraryBig, Plus, Search, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -69,49 +69,36 @@ interface HoldingsResult {
   fetchedAt?: string;
 }
 
-const INPUT = "min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-fg";
+const INPUT = "min-h-11 w-full rounded-xl border border-line bg-canvas px-3 text-base text-fg sm:text-sm";
 const BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-line px-4 text-sm font-bold hover:bg-raised disabled:opacity-50";
 
-const OWNERSHIP_KO: Record<CollectionOwnershipStatus, string> = {
-  owned: "소장",
-  wanted: "구매 예정",
-  borrowed: "빌림",
-  lent: "빌려줌",
-  sold: "판매",
-  lost: "분실",
+const OWNERSHIP_LABELS: Record<CollectionOwnershipStatus, readonly [ko: string, en: string]> = {
+  owned: ["소장", "Owned"],
+  wanted: ["구매 예정", "Want to buy"],
+  borrowed: ["빌림", "Borrowed"],
+  lent: ["빌려줌", "Lent out"],
+  sold: ["판매", "Sold"],
+  lost: ["분실", "Lost"],
 };
-const OWNERSHIP_EN: Record<CollectionOwnershipStatus, string> = {
-  owned: "Owned",
-  wanted: "Want to buy",
-  borrowed: "Borrowed",
-  lent: "Lent out",
-  sold: "Sold",
-  lost: "Lost",
+const READ_LABELS: Record<CollectionReadStatus, readonly [ko: string, en: string]> = {
+  unread: ["안 읽음", "Unread"],
+  reading: ["읽는 중", "Reading"],
+  read: ["읽음", "Read"],
 };
-const READ_KO: Record<CollectionReadStatus, string> = {
-  unread: "미독",
-  reading: "읽는 중",
-  read: "읽음",
+const EDITION_LABELS: Record<CollectionEditionType, readonly [ko: string, en: string]> = {
+  standard: ["일반판", "Standard"],
+  limited: ["한정판", "Limited"],
+  first: ["초판", "First edition"],
+  signed: ["사인본", "Signed"],
+  digital: ["전자책", "E-book"],
 };
-const READ_EN: Record<CollectionReadStatus, string> = {
-  unread: "Unread",
-  reading: "Reading",
-  read: "Read",
-};
-const EDITION_KO: Record<CollectionEditionType, string> = {
-  standard: "일반판",
-  limited: "한정판",
-  first: "초판",
-  signed: "사인본",
-  digital: "전자책",
-};
-const EDITION_EN: Record<CollectionEditionType, string> = {
-  standard: "Standard",
-  limited: "Limited",
-  first: "First edition",
-  signed: "Signed",
-  digital: "E-book",
-};
+const LIBRARY_REGIONS: readonly (readonly [code: string, ko: string, en: string])[] = [
+  ["11", "서울", "Seoul"], ["21", "부산", "Busan"], ["22", "대구", "Daegu"], ["23", "인천", "Incheon"],
+  ["24", "광주", "Gwangju"], ["25", "대전", "Daejeon"], ["26", "울산", "Ulsan"], ["29", "세종", "Sejong"],
+  ["31", "경기", "Gyeonggi"], ["32", "강원", "Gangwon"], ["33", "충북", "Chungbuk"], ["34", "충남", "Chungnam"],
+  ["35", "전북", "Jeonbuk"], ["36", "전남", "Jeonnam"], ["37", "경북", "Gyeongbuk"], ["38", "경남", "Gyeongnam"],
+  ["39", "제주", "Jeju"],
+];
 
 function parseProviderParam(raw: string | null): BookProvider {
   return raw === "openlibrary" || raw === "googlebooks" || raw === "openbd" ? raw : "kakao";
@@ -131,19 +118,9 @@ function escapeCsvVal(raw: string): string {
 }
 
 function serializeBookshelfBomCsv(items: readonly CollectionItem[]): string {
-  const header = ["ISBN13", "Title", "Creator", "Publisher", "Volume", "Ownership", "ReadStatus", "Edition", "Notes"].join(",");
+  const header = "ISBN13,Title,Creator,Publisher,Volume,Ownership,ReadStatus,Edition,Notes";
   const rows = items.map((item) =>
-    [
-      item.isbn13,
-      item.title,
-      item.creator,
-      item.publisher,
-      item.volumeLabel,
-      item.ownershipStatus,
-      item.readStatus,
-      item.editionType,
-      item.notes,
-    ]
+    [item.isbn13, item.title, item.creator, item.publisher, item.volumeLabel, item.ownershipStatus, item.readStatus, item.editionType, item.notes]
       .map(escapeCsvVal)
       .join(","),
   );
@@ -480,11 +457,12 @@ export function ComicLibraryPage() {
             <option value="kakao">{bt("카카오 도서 · 국내", "Kakao Books · Korea")}</option>
             <option value="openlibrary">{bt("Open Library · 글로벌", "Open Library · global")}</option>
             <option value="googlebooks">Google Books</option>
-            <option value="openbd">{bt("openBD · 일본 ISBN", "openBD · Japan ISBN")}</option>
+            <option value="openbd">{bt("일본 도서(openBD)", "Japan books (openBD)")}</option>
           </select>
           <input
             className={INPUT}
             type="search"
+            aria-label={bt("도서 검색어", "Book search query")}
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter") void searchBooks(); }}
@@ -558,23 +536,7 @@ export function ComicLibraryPage() {
                 onChange={(event) => setRegion(event.target.value)}
               >
                 <option value="">{bt("전체 지역", "All regions")}</option>
-                <option value="11">{bt("서울", "Seoul")}</option>
-                <option value="21">{bt("부산", "Busan")}</option>
-                <option value="22">{bt("대구", "Daegu")}</option>
-                <option value="23">{bt("인천", "Incheon")}</option>
-                <option value="24">{bt("광주", "Gwangju")}</option>
-                <option value="25">{bt("대전", "Daejeon")}</option>
-                <option value="26">{bt("울산", "Ulsan")}</option>
-                <option value="29">{bt("세종", "Sejong")}</option>
-                <option value="31">{bt("경기", "Gyeonggi")}</option>
-                <option value="32">{bt("강원", "Gangwon")}</option>
-                <option value="33">{bt("충북", "Chungbuk")}</option>
-                <option value="34">{bt("충남", "Chungnam")}</option>
-                <option value="35">{bt("전북", "Jeonbuk")}</option>
-                <option value="36">{bt("전남", "Jeonnam")}</option>
-                <option value="37">{bt("경북", "Gyeongbuk")}</option>
-                <option value="38">{bt("경남", "Gyeongnam")}</option>
-                <option value="39">{bt("제주", "Jeju")}</option>
+                {LIBRARY_REGIONS.map(([code, ko, en]) => <option key={code} value={code}>{bt(ko, en)}</option>)}
               </select>
             </label>
           </div>
@@ -605,7 +567,7 @@ export function ComicLibraryPage() {
               {(
                 [
                   ["all", bt("전체 읽음", "All reading")],
-                  ["unread", bt("미독", "Unread")],
+                  ["unread", bt("안 읽음", "Unread")],
                   ["reading", bt("읽는 중", "Reading")],
                   ["read", bt("읽음", "Read")],
                 ] as const
@@ -668,8 +630,8 @@ export function ComicLibraryPage() {
                   <TypographicCover title={item.title} seed={item.id} eyebrow={item.publisher || undefined} className="aspect-[3/4] w-full" />
                 )}
                 <div className="absolute inset-x-1.5 bottom-1.5 flex flex-wrap gap-1">
-                  <span className="rounded-full bg-scrim/70 px-2 py-0.5 text-xs font-bold text-on-scrim">{bt(OWNERSHIP_KO[item.ownershipStatus], OWNERSHIP_EN[item.ownershipStatus])}</span>
-                  <span className="rounded-full bg-scrim/70 px-2 py-0.5 text-xs font-bold text-on-scrim">{bt(READ_KO[item.readStatus], READ_EN[item.readStatus])}</span>
+                  <span className="rounded-full bg-scrim/70 px-2 py-0.5 text-xs font-bold text-on-scrim">{bt(...OWNERSHIP_LABELS[item.ownershipStatus])}</span>
+                  <span className="rounded-full bg-scrim/70 px-2 py-0.5 text-xs font-bold text-on-scrim">{bt(...READ_LABELS[item.readStatus])}</span>
                 </div>
               </div>
               <div>
@@ -679,32 +641,55 @@ export function ComicLibraryPage() {
                     <p className="mt-1 text-xs text-fg-3">{item.creator || bt("저자 미입력", "No author")} · {item.publisher || bt("출판사 미입력", "No publisher")}</p>
                     {item.isbn13 ? <p className="mt-1 text-xs text-fg-3">ISBN-13 {item.isbn13}</p> : null}
                   </div>
-                  <button type="button" className={BUTTON} disabled={busy === item.id} onClick={() => void removeItem(item)} aria-label={bt("책장에서 제거", "Remove from bookshelf")}>
+                  <button type="button" className={BUTTON} disabled={busy === item.id} onClick={() => void removeItem(item)} aria-label={bt(`${item.title} 책장에서 제거`, `Remove ${item.title} from bookshelf`)}>
                     <Trash2 size={15} aria-hidden="true" />
                   </button>
                 </div>
-                <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
                   <select className={INPUT} value={item.ownershipStatus} aria-label={bt("소장 상태", "Ownership status")} onChange={(event) => updateLocal(item.id, { ownershipStatus: event.target.value as CollectionOwnershipStatus })}>
-                    {Object.entries(OWNERSHIP_KO).map(([value, label]) => <option key={value} value={value}>{bt(label, OWNERSHIP_EN[value as CollectionOwnershipStatus])}</option>)}
+                    {(Object.entries(OWNERSHIP_LABELS) as [CollectionOwnershipStatus, readonly [string, string]][]).map(([value, pair]) => <option key={value} value={value}>{bt(pair[0], pair[1])}</option>)}
                   </select>
                   <select className={INPUT} value={item.readStatus} aria-label={bt("읽음 상태", "Reading status")} onChange={(event) => updateLocal(item.id, { readStatus: event.target.value as CollectionReadStatus })}>
-                    {Object.entries(READ_KO).map(([value, label]) => <option key={value} value={value}>{bt(label, READ_EN[value as CollectionReadStatus])}</option>)}
+                    {(Object.entries(READ_LABELS) as [CollectionReadStatus, readonly [string, string]][]).map(([value, pair]) => <option key={value} value={value}>{bt(pair[0], pair[1])}</option>)}
                   </select>
-                  <select className={INPUT} value={item.editionType} aria-label={bt("판본", "Edition")} onChange={(event) => updateLocal(item.id, { editionType: event.target.value as CollectionEditionType })}>
-                    {Object.entries(EDITION_KO).map(([value, label]) => <option key={value} value={value}>{bt(label, EDITION_EN[value as CollectionEditionType])}</option>)}
-                  </select>
-                  <input className={INPUT} value={item.volumeLabel} onChange={(event) => updateLocal(item.id, { volumeLabel: event.target.value })} placeholder={bt("권차 예: 12권", "Volume, e.g. 12")} />
-                  <input className={INPUT} value={item.lentTo} onChange={(event) => updateLocal(item.id, { lentTo: event.target.value })} placeholder={bt("빌려준 사람 (선택)", "Lent to (optional)")} />
-                  <input className={`${INPUT} sm:col-span-2 lg:col-span-3`} value={item.notes} onChange={(event) => updateLocal(item.id, { notes: event.target.value })} placeholder={bt("메모", "Notes")} />
+                  {item.ownershipStatus === "lent" ? (
+                    <input className={`${INPUT} sm:col-span-2`} value={item.lentTo} aria-label={bt("빌려준 사람", "Lent to")} onChange={(event) => updateLocal(item.id, { lentTo: event.target.value })} placeholder={bt("빌려준 사람 (선택)", "Lent to (optional)")} />
+                  ) : null}
                 </div>
+                <details className="group mt-2 rounded-xl border border-line bg-canvas/50 px-3 py-1">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden">
+                    <span>{bt("판본·권차·메모 편집", "Edit edition, volume & notes")}</span>
+                    <span className="inline-flex min-w-0 items-center gap-1.5 text-fg-3 font-normal">
+                      <span className="truncate rounded-full border border-line bg-card px-2 py-0.5 text-xs">
+                        {[bt(...EDITION_LABELS[item.editionType]), item.volumeLabel.trim(), item.notes.trim() ? bt("메모 있음", "Notes") : ""].filter(Boolean).join(" · ")}
+                      </span>
+                      <ChevronDown size={14} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                    </span>
+                  </summary>
+                  <div className="grid gap-2 border-t border-line/70 py-3 sm:grid-cols-2">
+                    <select className={INPUT} value={item.editionType} aria-label={bt("판본", "Edition")} onChange={(event) => updateLocal(item.id, { editionType: event.target.value as CollectionEditionType })}>
+                      {(Object.entries(EDITION_LABELS) as [CollectionEditionType, readonly [string, string]][]).map(([value, pair]) => <option key={value} value={value}>{bt(pair[0], pair[1])}</option>)}
+                    </select>
+                    <input className={INPUT} value={item.volumeLabel} aria-label={bt("권차", "Volume")} onChange={(event) => updateLocal(item.id, { volumeLabel: event.target.value })} placeholder={bt("권차 예: 12권", "Volume, e.g. 12")} />
+                    <input className={`${INPUT} sm:col-span-2`} value={item.notes} aria-label={bt("메모", "Notes")} onChange={(event) => updateLocal(item.id, { notes: event.target.value })} placeholder={bt("메모", "Notes")} />
+                  </div>
+                </details>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" className={BUTTON} disabled={busy === item.id} onClick={() => void saveItem(item)}>{bt("상태 저장", "Save status")}</button>
                   <button type="button" className={BUTTON} disabled={!item.isbn13 || busy === `holding:${item.id}`} onClick={() => void findHoldings(item)}>{bt("소장 도서관 찾기", "Find holding libraries")}</button>
-                  {item.sourceUrl ? <a className={BUTTON} href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{bt("서지 원문", "Bibliographic source")}</a> : null}
+                  {item.sourceUrl ? <a className={BUTTON} href={item.sourceUrl} target="_blank" rel="noopener noreferrer">{bt("도서 정보 원문", "Book source")}</a> : null}
                 </div>
               </div>
             </article>
           ))}
+          {items.length > 0 && filteredShelfItems.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line bg-canvas/60 px-6 py-10 text-center">
+              <p className="m-0 text-sm font-bold text-fg">{bt("선택한 조건에 맞는 책이 없어요", "No books match the selected filters")}</p>
+              <button type="button" className={BUTTON} onClick={() => syncShelfParams({ shelfRead: "all", shelfOwn: "all" })}>
+                {bt("필터 초기화", "Reset filters")}
+              </button>
+            </div>
+          ) : null}
           {userId && !items.length ? (
             <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-line bg-canvas/60 px-6 py-12 text-center">
               <EmptyShelfArt />
@@ -732,9 +717,9 @@ export function ComicLibraryPage() {
               <article key={library.libraryCode} className="rounded-xl border border-line p-4">
                 <h3 className="font-bold">{library.name}</h3>
                 <p className="mt-1 text-xs leading-5 text-fg-3">{library.address}</p>
-                <div className="mt-3 flex flex-wrap gap-3 text-xs">
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
                   {library.telephone ? <span>{library.telephone}</span> : null}
-                  {library.homepage?.startsWith("http") ? <a href={library.homepage} target="_blank" rel="noopener noreferrer" className="font-bold text-accent">{bt("도서관 홈페이지", "Library website")}</a> : null}
+                  {library.homepage?.startsWith("http") ? <a href={library.homepage} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-accent">{bt("도서관 홈페이지", "Library website")}</a> : null}
                 </div>
               </article>
             ))}

@@ -176,19 +176,19 @@ describe("단일 창작 헤더", () => {
     expect(within(navigation).getAllByRole("link").map((link) => link.getAttribute("href")))
       .toEqual([
         "/studio",
-        "/production#review-inbox", "/production", "/team/people", "/studio/publish", "/publish", "/studio/space", "/studio/assets", "/studio/growth",
-        "/create", "/studio/comic", "/studio/easy-comic", "/studio/storyworld", "/studio/bg3d", "/studio/assets/characters/new", "/studio/poser", "/studio/motion-webtoon",
+        "/production#review-inbox", "/production", "/team/people", "/studio/publish",
+        "/studio/comic", "/studio/bg3d", "/studio/assets/characters/new",
         "/market", "/market/browse", "/market/fit", "/research", "/insights",
         "/discover", "/explore", "/ranking", "/calendar", "/recommend", "/cuts",
         "/community", "/collaborate", "/reviews", "/showcase", "/opportunities",
-        "/learn", "/studio/manual", "/learn/classroom", "/about/technology", "/integrations", "/devices", "/help",
+        "/learn", "/studio/manual", "/learn/classroom", "/about/technology", "/help",
       ]);
     expect(within(navigation).getByRole("link", { name: "내 작업" }).getAttribute("href")).toBe("/studio");
     expect(within(navigation).getByRole("link", { name: "소재 마켓" }).getAttribute("href")).toBe("/market");
     expect(within(navigation).getByRole("link", { name: "커뮤니티" }).getAttribute("href")).toBe("/community");
     const together = within(navigation).getByRole("list", { name: "팀 협업 · 승인" });
     expect(Array.from(together.querySelectorAll("a")).map((link) => link.getAttribute("href")))
-      .toEqual(["/production#review-inbox", "/production", "/team/people", "/studio/publish", "/publish", "/studio/space", "/studio/assets", "/studio/growth"]);
+      .toEqual(["/production#review-inbox", "/production", "/team/people", "/studio/publish"]);
     // 가벼운 즐길 거리(운세)는 주 메뉴가 아니라 전체 메뉴·푸터에서 찾는다.
     expect(within(navigation).queryByRole("link", { name: "운세" })).toBeNull();
     const createLink = within(header).getByRole("link", { name: "작품 시작하기" });
@@ -291,7 +291,7 @@ describe("단일 창작 헤더", () => {
     expect(learn.getAttribute("aria-haspopup")).toBe("true");
     const learnMenu = learn.parentElement?.querySelector("ul");
     expect(Array.from(learnMenu?.querySelectorAll("a") ?? []).map((link) => link.getAttribute("href")))
-      .toEqual(["/studio/manual", "/learn/classroom", "/about/technology", "/integrations", "/devices", "/help"]);
+      .toEqual(["/studio/manual", "/learn/classroom", "/about/technology", "/help"]);
   });
 
   it("Tab으로 초점만 옮겨서는 하위 메뉴가 열리지 않는다(↓·Enter·포인터로만 연다)", () => {

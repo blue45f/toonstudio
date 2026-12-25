@@ -197,8 +197,7 @@ export function StudioShellFloatingLayoutManager() {
   }, [arranging, bt, closeManager, open]);
 
   const actionClass = cn(
-    "inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-line px-3",
-    "pointer-coarse:min-h-11",
+    "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line px-3",
     "text-xs font-bold text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg",
     STUDIO_FOCUS_RING,
   );
@@ -206,7 +205,7 @@ export function StudioShellFloatingLayoutManager() {
   const resetAll = (): void => {
     shell.resetAllSurfaces();
     requestStudioFloatingSurfaceLayoutReset();
-    setNotice(bt("떠 있는 UI와 열린 패널의 위치·크기·잠금을 기본값으로 되돌렸어요.", "Reset the position, size and lock of floating items and open panels."));
+    setNotice(bt("화면 도구와 열린 패널의 위치·크기·잠금을 기본값으로 되돌렸어요.", "Reset the position, size and lock of screen tools and open panels."));
   };
 
 
@@ -215,10 +214,10 @@ export function StudioShellFloatingLayoutManager() {
       ref={panelRef}
       role={desktop ? undefined : "dialog"}
       aria-modal={desktop ? undefined : "false"}
-      aria-label={desktop ? undefined : bt("보기 및 플로팅 UI 설정", "View and floating UI settings")}
+      aria-label={desktop ? undefined : bt("보기 및 화면 도구 설정", "View and screen tool settings")}
       data-studio-shell-view-options-content="true"
       className={cn(
-        "flex min-h-0 flex-col overflow-hidden",
+        "flex min-h-0 flex-col overflow-hidden [word-break:keep-all]",
         desktop
           ? "h-full"
           : "mb-2 max-h-[min(68dvh,40rem)] w-[min(28rem,calc(100vw-1.5rem))] rounded-2xl border border-line bg-panel shadow-[var(--elevation-2)] sm:max-h-[min(78dvh,46rem)]",
@@ -229,7 +228,7 @@ export function StudioShellFloatingLayoutManager() {
                 <MonitorCog size={18} aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="text-sm font-bold">{drawing ? bt("화면과 작업 환경", "Display and workspace") : desktop ? bt("플로팅 UI 작업공간", "Floating UI workspace") : bt("보기 · 플로팅 UI", "View · floating UI")}</h2>
+                <h2 className="text-sm font-bold">{drawing ? bt("화면과 작업 환경", "Display and workspace") : desktop ? bt("화면 도구 작업공간", "Screen tool workspace") : bt("보기 · 화면 도구", "View · screen tools")}</h2>
                 <p className="mt-1 text-xs leading-5 text-fg-3">
                   {bt("보일 것을 고르고, 배치 편집에서 직접 옮겨요.", "Choose what shows, then move it in arrange mode.")}
                 </p>
@@ -238,7 +237,7 @@ export function StudioShellFloatingLayoutManager() {
                 <button
                   type="button"
                   aria-label={bt("보기 설정 닫기", "Close view settings")}
-                  className={cn(actionClass, "size-10 shrink-0 px-0 pointer-coarse:size-11")}
+                  className={cn(actionClass, "size-11 shrink-0 px-0")}
                   onClick={() => {
                     closeManager();
                   }}
@@ -253,7 +252,7 @@ export function StudioShellFloatingLayoutManager() {
                 <button
                   type="button"
                   data-studio-device-guide-open="true"
-                  className={cn(actionClass, "min-h-11 w-full justify-start")}
+                  className={cn(actionClass, "w-full justify-start")}
                   onClick={(event) => requestStudioMobileDeviceGuide(deviceGuideSurface, event.currentTarget)}
                 >
                   <MonitorSmartphone size={15} aria-hidden />
@@ -278,7 +277,7 @@ export function StudioShellFloatingLayoutManager() {
                     </div>
                     <button
                       type="button"
-                      className={cn(actionClass, "min-h-8 shrink-0 px-2")}
+                      className={cn(actionClass, "shrink-0 px-2.5")}
                       onClick={() => {
                         shell.exitFocusMode();
                         setNotice(bt("집중 보기 전 구성으로 되돌렸어요.", "Restored the setup from before focus view."));
@@ -289,6 +288,56 @@ export function StudioShellFloatingLayoutManager() {
                   </div>
                 </section>
               ) : null}
+
+              <section aria-labelledby="studio-shell-floating-presets-heading">
+                <h3 id="studio-shell-floating-presets-heading" className="text-xs font-bold">
+                  {bt("빠른 보기", "Quick views")}
+                </h3>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      aria-pressed={preset.id === "canvas-focus"
+                        ? shell.focusModeActive
+                        : undefined}
+                      className={cn(
+                        actionClass,
+                        "h-auto min-h-12 flex-col items-start px-3 py-2 text-left",
+                        preset.id === "canvas-focus"
+                          && shell.focusModeActive
+                          && "border-accent bg-accent-soft text-accent",
+                      )}
+                      onClick={() => {
+                        if (preset.id === "canvas-focus") {
+                          if (shell.focusModeActive) {
+                            shell.exitFocusMode();
+                            setNotice(bt("집중 보기 전 구성으로 되돌렸어요.", "Restored the setup from before focus view."));
+                          } else {
+                            setStudioWorkspaceArranging(false);
+                            shell.enterFocusMode();
+                            setNotice(bt("지금 설정을 보관하고 캔버스 집중 보기를 켰어요.", "Kept your setup and turned on canvas focus."));
+                          }
+                          return;
+                        }
+                        shell.applyPreset(preset.id);
+                        setNotice(bt(`${preset.label[0]} 보기로 바꿨어요.`, `Switched to ${preset.label[1]} view.`));
+                      }}
+                    >
+                      <span className="text-xs text-fg">
+                        {preset.id === "canvas-focus" && shell.focusModeActive
+                          ? bt("집중 보기 해제", "Exit focus view")
+                          : bt(...preset.label)}
+                      </span>
+                      <span className="text-xs font-medium text-fg-3">
+                        {preset.id === "canvas-focus" && shell.focusModeActive
+                          ? bt("전 설정으로 복원", "Restore previous setup")
+                          : bt(...preset.description)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
 
               <section aria-labelledby="studio-shell-floating-visibility-heading">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -303,23 +352,23 @@ export function StudioShellFloatingLayoutManager() {
                       )}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-1 sm:justify-end">
+                  <div className="flex flex-wrap gap-1.5 sm:justify-end">
                     <button
                       type="button"
-                      className={cn(actionClass, "min-h-8 px-2")}
+                      className={cn(actionClass, "px-2.5")}
                       onClick={() => {
                         shell.showAll();
-                        setNotice(bt("떠 있는 UI를 모두 표시했어요.", "Showing all floating items."));
+                        setNotice(bt("화면 도구를 모두 표시했어요.", "Showing all screen tools."));
                       }}
                     >
                       <Eye size={13} aria-hidden />{bt("모두 표시", "Show all")}
                     </button>
                     <button
                       type="button"
-                      className={cn(actionClass, "min-h-8 px-2")}
+                      className={cn(actionClass, "px-2.5")}
                       onClick={() => {
                         shell.hideAll();
-                        setNotice(bt("떠 있는 UI를 숨겼어요. 이 단추는 남아 있어요.", "Hid floating items. This button stays so you can bring them back."));
+                        setNotice(bt("화면 도구를 숨겼어요. 이 단추는 남아 있어요.", "Hid screen tools. This button stays so you can bring them back."));
                       }}
                     >
                       <EyeOff size={13} aria-hidden />{bt("모두 숨김", "Hide all")}
@@ -390,7 +439,7 @@ export function StudioShellFloatingLayoutManager() {
                           <button
                             type="button"
                             aria-label={bt(`${definition.label} 위치를 기본값으로 복원`, `Reset ${label} position`)}
-                            className={cn(actionClass, "min-h-8 shrink-0 px-2")}
+                            className={cn(actionClass, "shrink-0 px-2.5")}
                             onClick={() => {
                               for (const id of surfaceIds) {
                                 shell.resetSurface(id);
@@ -407,99 +456,61 @@ export function StudioShellFloatingLayoutManager() {
                 </div>
               </section>
 
-              <section aria-labelledby="studio-shell-floating-presets-heading">
-                <h3 id="studio-shell-floating-presets-heading" className="text-xs font-bold">
-                  {bt("빠른 보기", "Quick views")}
-                </h3>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {PRESETS.map((preset) => (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      aria-pressed={preset.id === "canvas-focus"
-                        ? shell.focusModeActive
-                        : undefined}
-                      className={cn(
-                        actionClass,
-                        "h-auto min-h-12 flex-col items-start px-3 py-2 text-left",
-                        preset.id === "canvas-focus"
-                          && shell.focusModeActive
-                          && "border-accent bg-accent-soft text-accent",
-                      )}
-                      onClick={() => {
-                        if (preset.id === "canvas-focus") {
-                          if (shell.focusModeActive) {
-                            shell.exitFocusMode();
-                            setNotice(bt("집중 보기 전 구성으로 되돌렸어요.", "Restored the setup from before focus view."));
-                          } else {
-                            setStudioWorkspaceArranging(false);
-                            shell.enterFocusMode();
-                            setNotice(bt("지금 설정을 보관하고 캔버스 집중 보기를 켰어요.", "Kept your setup and turned on canvas focus."));
-                          }
-                          return;
-                        }
-                        shell.applyPreset(preset.id);
-                        setNotice(bt(`${preset.label[0]} 보기로 바꿨어요.`, `Switched to ${preset.label[1]} view.`));
-                      }}
-                    >
-                      <span className="text-xs text-fg">
-                        {preset.id === "canvas-focus" && shell.focusModeActive
-                          ? bt("집중 보기 해제", "Exit focus view")
-                          : bt(...preset.label)}
-                      </span>
-                      <span className="text-xs font-medium text-fg-3">
-                        {preset.id === "canvas-focus" && shell.focusModeActive
-                          ? bt("전 설정으로 복원", "Restore previous setup")
-                          : bt(...preset.description)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-
               <section aria-labelledby="studio-shell-floating-auto-hide-heading">
                 <h3 id="studio-shell-floating-auto-hide-heading" className="text-xs font-bold">
                   {bt("그리는 동안", "While drawing")}
                 </h3>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={shell.autoHideWhileDrawing}
+                <div
                   className={cn(
                     "mt-2 flex w-full items-start gap-3 rounded-xl border p-3 text-left",
                     shell.autoHideWhileDrawing
                       ? "border-accent/60 bg-accent-soft/35"
                       : "border-line bg-card",
-                    STUDIO_FOCUS_RING,
                   )}
-                  onClick={() => {
-                    shell.setAutoHideWhileDrawing(!shell.autoHideWhileDrawing);
-                    setNotice(shell.autoHideWhileDrawing
-                      ? bt("그리는 동안 자동 숨김을 껐어요.", "Turned off auto-hide while drawing.")
-                      : bt("펜으로 그리는 동안 떠 있는 UI를 숨겨요.", "Floating items hide while you draw with a pen."));
-                  }}
                 >
                   <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-raised text-accent">
                     <PenTool size={16} aria-hidden />
                   </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-bold text-fg">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-fg">
                       {bt("펜으로 그리는 동안 자동 숨김", "Auto-hide while drawing with a pen")}
-                    </span>
-                    <span className="mt-1 block text-xs leading-5 text-fg-3">
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-fg-3">
                       {bt("획이 끝나면 돌아와요. 저장 오류·오프라인·통화 조작은 계속 보여요.", "Returns when the stroke ends. Save errors, offline and call controls stay visible.")}
-                    </span>
-                  </span>
-                  <span className="shrink-0 rounded-md bg-raised px-2 py-1 text-xs font-bold text-fg-2">
-                    {shell.autoHideWhileDrawing ? bt("켬", "On") : bt("끔", "Off")}
-                  </span>
-                </button>
+                    </p>
+                  </div>
+                  <Switch
+                    checked={shell.autoHideWhileDrawing}
+                    aria-label={bt("펜으로 그리는 동안 자동 숨김", "Auto-hide while drawing with a pen")}
+                    onCheckedChange={(next) => {
+                      shell.setAutoHideWhileDrawing(next);
+                      setNotice(next
+                        ? bt("펜으로 그리는 동안 화면 도구를 숨겨요.", "Screen tools hide while you draw with a pen.")
+                        : bt("그리는 동안 자동 숨김을 껐어요.", "Turned off auto-hide while drawing."));
+                    }}
+                  />
+                </div>
               </section>
 
-              <section aria-labelledby="studio-shell-floating-arrangement-heading">
-                <h3 id="studio-shell-floating-arrangement-heading" className="text-xs font-bold">
-                  {bt("배치", "Arrange")}
-                </h3>
+              <details className="border-t border-line pt-2">
+                <summary
+                  id="studio-shell-floating-arrangement-heading"
+                  className={cn(
+                    "flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg text-xs font-bold text-fg",
+                    STUDIO_FOCUS_RING,
+                  )}
+                >
+                  <span>{bt("배치", "Arrange")}</span>
+                  {arranging ? (
+                    <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-bold text-accent">
+                      {bt("배치 편집 중", "Arranging")}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-normal text-fg-3">
+                      {bt("정렬 · 위치 복원", "Align & reset")}
+                    </span>
+                  )}
+                </summary>
                 <p className="mt-1 text-xs leading-5 text-fg-3">
                   {bt("열린 패널·플랫폼 규격을 끌어 옮기고 크기를 바꿔요.", "Drag open panels and platform specs to move and resize them.")}
                 </p>
@@ -548,7 +559,7 @@ export function StudioShellFloatingLayoutManager() {
                     <RotateCcw size={15} aria-hidden />{bt("전체 위치 복원", "Reset all positions")}
                   </button>
                 </div>
-              </section>
+              </details>
 
             </div>
 
@@ -590,7 +601,7 @@ export function StudioShellFloatingLayoutManager() {
       {open && desktop ? (
         <StudioDesktopFloatingSurface
           surfaceId="shell-floating-layout-manager"
-          label={drawing ? bt("화면과 작업 환경", "Display and workspace") : bt("보기 · 플로팅 UI", "View · floating UI")}
+          label={drawing ? bt("화면과 작업 환경", "Display and workspace") : bt("보기 · 화면 도구", "View · screen tools")}
           defaultLayout={STUDIO_FLOATING_MENU_LAYOUTS.viewOptions}
           onClose={closeManager}
           minWidth={440}
@@ -632,7 +643,7 @@ export function StudioShellFloatingLayoutManager() {
           aria-keyshortcuts="Control+Shift+L Meta+Shift+L"
           className={cn(
             // 떠 있는 면: 불투명 면·선 하나·그림자 하나, 반경 8px(알약 아님).
-            "flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-4",
+            "flex min-h-11 items-center gap-2 rounded-lg border border-line bg-panel px-4 [word-break:keep-all]",
             "text-xs font-bold text-fg shadow-[var(--elevation-2)] hover:bg-raised",
             (arranging || shell.focusModeActive) && "border-accent bg-accent-soft text-accent",
             STUDIO_FOCUS_RING,
@@ -647,7 +658,7 @@ export function StudioShellFloatingLayoutManager() {
           {arranging ? bt("배치 편집 중", "Arranging") : shell.focusModeActive ? bt("집중 보기", "Focus view") : bt("보기 설정", "View settings")}
           <span
             className="rounded-md bg-raised px-1.5 py-0.5 text-xs tabular-nums text-fg-3"
-            aria-label={bt(`현재 플로팅 UI ${visibleCount}개 표시`, `${visibleCount} floating items shown`)}
+            aria-label={bt(`현재 화면 도구 ${visibleCount}개 표시`, `${visibleCount} screen tools shown`)}
           >
             {bt(`${visibleCount}개`, `${visibleCount}`)}
           </span>
