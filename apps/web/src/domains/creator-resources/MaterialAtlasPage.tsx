@@ -4,6 +4,8 @@ import { preferredScrollBehavior } from "@/shared/lib/preferred-scroll-behavior"
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { SCENE_NARROW } from "@/shared/components/scene/scene-breakpoint";
@@ -288,6 +290,11 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
     </PictureGrid>
   );
   return <ResourceLayout title={pickLang("무료 소재", "Free assets")} intro="Poly Haven·ambientCG 공개 CC0 소재(재질·3D 소품·HDRI)를 한글로 찾고 장면별 출처 명세서로 정리하세요.">
+    <AtelierPageVisualHero
+      {...resolveAtelierClarityHeroLocale("material-swatch-atlas", isKo ? "ko" : "en")}
+      imageAlt=""
+      testId="material-atlas-visual-hero"
+    />
     <PageExtra><MaterialAdvantageBanner assetCount={catalog.assets.length} providerCount={Object.keys(MATERIAL_PROVIDERS).length} /></PageExtra>
     <PageExtra><MaterialAtlasVisualStrip assetCount={catalog.assets.length} selectedCount={selected.length} /></PageExtra>
     <PageExtra>
@@ -480,7 +487,7 @@ function MaterialAtlasWorkspace({ catalog }: { catalog: MaterialCatalog }) {
         </p>
       </section>
     </details>
-    <AtelierScreentoneSwatchStrip />
+    <PageExtra><AtelierScreentoneSwatchStrip /></PageExtra>
     <details className="rounded-2xl border border-line bg-panel p-4">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-bold text-fg">
         <span>{pickLang("제공처와 이용 범위", "Providers & terms")}</span>

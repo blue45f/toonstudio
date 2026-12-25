@@ -25,6 +25,8 @@ import { isNotFoundError } from "@/platform/api-error";
 import { collaborationClient } from "@/platform/collaboration-client";
 import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation";
 import { useTaskScreen } from "@/shared/components/use-task-screen";
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
@@ -88,6 +90,7 @@ function downloadCollaborationDraftCsv(input: CollaborationInput, fileStem: stri
 
 export function CollaborationEditorPage() {
   const bt = useBilingual(SCOPE);
+  const lang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
   const { id } = useParams();
   const userId = useApp((state) => state.userId);
   useDocumentTitle(bt(id ? "구인·의뢰 공고 수정" : "구인·의뢰 공고 등록", id ? "Edit gig post" : "Post a gig"));
@@ -98,7 +101,9 @@ export function CollaborationEditorPage() {
         action={{ label: bt("로그인", "Log in"), icon: LogIn, to: "/me" }}
         moreLabel={bt("더보기", "More")}
         more={id ? [{ label: bt("공고로 돌아가기", "Back to the post"), icon: ArrowLeft, to: `/collaborate/${id}` }] : undefined} />
-      <PageExtra><p className="m-0">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p></PageExtra>
+      <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("collab-recruit-draft", lang)} testId="collab-recruit-visual-hero">
+        <p className="m-0">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p>
+      </AtelierPageVisualHero>
       {id ? null : <div className="mt-5"><GuestTemplatePreview /></div>}
     </>}
   </Container>;
@@ -224,7 +229,6 @@ function CollaborationLivePreview({ input, userId, postId, status, hidden, versi
   return <aside className="min-w-0 lg:sticky lg:top-[var(--site-header-sticky-offset,5rem)]">
     <section aria-labelledby="collaboration-live-preview-title" className="rounded-2xl border border-dashed border-line-strong p-4 sm:p-5">
       <h2 id="collaboration-live-preview-title" className="text-sm font-bold text-fg">{bt("공고 미리 보기", "Post preview")}</h2>
-      <p className="mt-2 text-xs leading-6 text-fg-3">{bt("게시판 목록에 실제로 표시되는 카드예요. 입력하면 바로 반영되고, 작성자 이름은 게시할 때 내 이름으로 들어가요.", "This is the actual card shown in the board list. It updates as you type, and your name is filled in when you publish.")}</p>
       <div className="mt-4" onClickCapture={(event) => event.preventDefault()}>
         <CollaborationCard post={post} onSave={() => undefined} busy />
       </div>
@@ -233,6 +237,7 @@ function CollaborationLivePreview({ input, userId, postId, status, hidden, versi
 }
 function CollaborationEditorForm({ id, userId, initial, version, postStatus, postHidden, onReloadLatest }: { id?: string; userId: string; initial: CollaborationInput; version: number; postStatus: CollaborationStatus; postHidden: boolean; onReloadLatest: () => void }) {
   const bt = useBilingual(SCOPE);
+  const lang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
   const { activeScreen } = useTaskScreen({ ids: ["write", "preview"] as const, defaultScreen: "write" });
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -342,12 +347,14 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
       views={<TaskScreenNavigation label={bt("공고 작성 화면", "Gig authoring screen")} items={[{ id: "write", label: bt("공고 작성", "Write post") }, { id: "preview", label: bt("게시 전 미리보기", "Preview before publishing") }]} activeScreen={activeScreen} defaultScreen="write" />}
       moreLabel={bt("더보기", "More")}
       more={id ? [{ label: bt("공고로 돌아가기", "Back to the post"), icon: ArrowLeft, to: `/collaborate/${id}` }] : []} />
+    <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("collab-recruit-draft", lang)} testId="collab-recruit-visual-hero">
+      <p className="m-0">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p>
+    </AtelierPageVisualHero>
     <PageExtra>
-    <p className="m-0">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p>
     <SurfaceTelemetryAudioHud
       testId="collab-editor-telemetry-hud"
       audioButtonTestId="collab-editor-audio-btn"
-      locale={bt("ko", "en") === "en" ? "en" : "ko"}
+      locale={lang}
       className="mb-4"
       title={bt("공고 초안 필수 항목 달성도", "Gig draft readiness split")}
       summaryBadge={bt(`${[input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length}/5 완료`, `${[input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length}/5 ready`)}

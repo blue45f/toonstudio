@@ -1,10 +1,13 @@
 import { QueryInput } from "@/shared/components/QueryInput";
-import { Box, ChevronDown, Download, GraduationCap, Palette, PanelsTopLeft, PenTool, SlidersHorizontal } from "lucide-react";
+import { Box, ChevronDown, Download, GraduationCap, Music2, Palette, PanelsTopLeft, PenTool, SlidersHorizontal } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
-import { ATELIER_DOMAIN_PAGE_HEROES_24 } from "@/shared/audio/atelier-saturation-media-packs";
+import {
+  ATELIER_CLARITY_PAGE_HEROES_24,
+  FLOW_CLARITY_BGM_7,
+} from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
@@ -54,7 +57,11 @@ const PRACTICE_TRACKS = [
 }[];
 
 const FILTER_KEYS = ["track", "q", "role", "step", "source", "format", "level", "practice"] as const;
-const RESOURCES_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["learning-resources"];
+const RESOURCES_HERO = ATELIER_CLARITY_PAGE_HEROES_24["atelier-study-kits"];
+const RESOURCES_BGM = FLOW_CLARITY_BGM_7[3];
+const EMPTY_CAPTIONS_VTT = "data:text/vtt;charset=utf-8,WEBVTT";
+const HERO_MEDIA_BTN_CLASS =
+  "inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const LEVEL_LABELS: Readonly<Record<LearningLevel, readonly [ko: string, en: string]>> = {
   starter: ["입문", "Starter"],
@@ -116,8 +123,8 @@ function ResourceCard({ resource }: { readonly resource: LearningResource }) {
           {resource.steps.map((step) => <span key={step}>{bt(PRODUCTION_STEP_LABELS[step], PRODUCTION_STEP_LABELS_EN[step])}</span>)}
         </div>
         <p className="academy-resource-provider">{resource.provider} · {resource.rights === "internal" ? bt("자체 콘텐츠", "Original lessons") : bt("외부 사이트 링크", "External link")}</p>
+        {resource.note && <p className="academy-resource-note">{resource.note}</p>}
       </details>
-      {resource.note && <p className="academy-resource-note">{resource.note}</p>}
       <div className="academy-resource-actions">
         <ResourceAction resource={resource} />
         {resource.practicePath && (
@@ -153,6 +160,7 @@ export function LearningResourcesPage() {
   const [youtubeQuery, setYoutubeQuery] = useState("");
   const [youtubeState, setYoutubeState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [youtubeResult, setYoutubeResult] = useState<YouTubeLearningSearchResponse | null>(null);
+  const [bgmOpen, setBgmOpen] = useState(false);
 
   useEffect(() => { document.title = "강좌·자료 라이브러리 · 툰스튜디오"; }, []);
 
@@ -261,7 +269,7 @@ export function LearningResourcesPage() {
             value: bt(chip.valueKo, chip.valueEn),
           }))}
           disclosureLabel={bt("자료 선별 기준 · 출처 안내", "Resource curation & source policy")}
-          disclosureCount={2}
+          disclosureCount={3}
         >
           <p className="m-0">
             {bt(
@@ -275,6 +283,27 @@ export function LearningResourcesPage() {
               "Enable the practice filter to isolate hands-on Studio exercises and export the filtered list as CSV.",
             )}
           </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              aria-pressed={bgmOpen}
+              onClick={() => setBgmOpen((open) => !open)}
+              className={`${HERO_MEDIA_BTN_CLASS} ${bgmOpen ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent"}`}
+            >
+              <Music2 size={14} aria-hidden="true" />
+              <span>{bt(`${RESOURCES_BGM.titleKo} (${RESOURCES_BGM.durationLabel})`, `${RESOURCES_BGM.titleEn} (${RESOURCES_BGM.durationLabel})`)}</span>
+            </button>
+          </div>
+          {bgmOpen ? (
+            <div className="rounded-xl border border-line bg-card p-2.5">
+              <p className="m-0 mb-1.5 text-xs font-semibold text-fg">
+                {bt(RESOURCES_BGM.titleKo, RESOURCES_BGM.titleEn)} · {bt(RESOURCES_BGM.moodKo, RESOURCES_BGM.moodEn)}
+              </p>
+              <audio controls preload="none" src={RESOURCES_BGM.src} aria-label={bt(RESOURCES_BGM.titleKo, RESOURCES_BGM.titleEn)} className="w-full">
+                <track kind="captions" src={EMPTY_CAPTIONS_VTT} srcLang={isKo ? "ko" : "en"} label={bt("자막", "Captions")} />
+              </audio>
+            </div>
+          ) : null}
       </AtelierPageVisualHero>
 
       <section className="academy-resource-discovery" aria-labelledby="resource-library-title">

@@ -19,6 +19,8 @@ import type { CreatorResource, ResourceSearchResult } from "@/shared/lib/creator
 import { attributionMarkdown, deadlineCalendar, deadlineLabel, parseSearchResult, RESOURCE_LABELS } from "@/shared/lib/creator-resources";
 import { apiFetch, apiPath } from "@/platform/api";
 
+import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
+import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -55,7 +57,7 @@ function GoogleFontPreview({ family }: { family: string }) {
   }, [safeFamily]);
   return <div className="flex h-full flex-col justify-center bg-raised px-5 py-6" aria-label={`${family} 글꼴 미리보기`}>
     <p className="break-words text-2xl leading-relaxed text-fg" style={{ fontFamily: `"${safeFamily}", sans-serif` }}>가나다라마바사 ABC 123</p>
-    <p className="mt-2 text-xs text-fg-3">실제 브라우저 렌더링 · 문구와 글리프 지원은 상세 페이지 확인</p>
+    <PageExtra><p className="mt-2 text-xs text-fg-3">실제 브라우저 렌더링 · 문구와 글리프 지원은 상세 페이지 확인</p></PageExtra>
   </div>;
 }
 
@@ -255,6 +257,7 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
   stageCopy?: SourceStageCopy;
 }) {
   const bt = useBilingual("ResourceSearchPage");
+  const heroLang: "ko" | "en" = bt("ko", "en") === "en" ? "en" : "ko";
   const config = RESOURCE_SEARCH_CONFIG[provider];
   const [params] = useSearchParams();
   const location = useLocation();
@@ -377,6 +380,11 @@ export function ResourceSearchPage({ provider, preSearchGuide, cardDecoration, h
     </form>
     {translationEnabled && query && <TranslatedQueryNotice state={translated} />}
     </ResourceSearchHeader>}>
+    <AtelierPageVisualHero
+      {...resolveAtelierClarityHeroLocale("open-resource-finder", heroLang)}
+      imageAlt=""
+      testId="resource-search-visual-hero"
+    />
     {provider === "metweather" && <WeatherLightBoard />}
     <section aria-labelledby="resource-results-heading">
     <h2 id="resource-results-heading" className="sr-only">검색 결과</h2>
