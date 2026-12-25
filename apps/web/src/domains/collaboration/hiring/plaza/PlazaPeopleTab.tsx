@@ -4,7 +4,7 @@
  * 머리: 기준 줄("{직군} 자리 기준 · 맞는 순서") + 분야 거르기 칩 + 모양 범례. 서버 사람이 위, 예시는 아래.
  */
 
-import { X } from "lucide-react";
+import { MapPin, X } from "lucide-react";
 import { createElement } from "react";
 
 import { PlazaCandidateRow } from "./PlazaCandidateRow";
@@ -148,11 +148,30 @@ export function PlazaPeopleTab({
           })}
         </div>
         {peopleZone ? (
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-line px-2 py-1 text-sm text-fg" data-plaza-people-zone={peopleZone}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 py-1 text-sm text-fg"
+              data-plaza-people-zone={peopleZone}
+            >
               {createElement(PLAZA_GUILD_ICONS[peopleZone], { size: 14, strokeWidth: 1.5, "aria-hidden": true })}
-              {zoneLabel(peopleZone)}
+              <span>{zoneLabel(peopleZone)}</span>
+              <span
+                data-plaza-people-zone-count={inZone.length}
+                className="rounded-md bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-2 tabular-nums"
+              >
+                {bt(`${inZone.length}명`, `${inZone.length} ${inZone.length === 1 ? "person" : "people"}`)}
+              </span>
             </span>
+            <button
+              type="button"
+              data-testid="plaza-people-zone-walk"
+              aria-label={pc("minimap.jump", { zone: zoneLabel(peopleZone) })}
+              onClick={() => requestWalkTo({ zoneId: peopleZone })}
+              className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-lg border border-line bg-canvas px-2.5 text-xs font-medium text-fg-2 transition-colors duration-150 hover:border-line-strong hover:text-fg motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
+            >
+              <MapPin size={14} strokeWidth={1.6} aria-hidden="true" className="shrink-0" />
+              <span>{pc("ticker.go")}</span>
+            </button>
             <button
               type="button"
               aria-label={pc("people.clearZone")}

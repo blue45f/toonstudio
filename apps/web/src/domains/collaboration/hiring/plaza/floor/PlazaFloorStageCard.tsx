@@ -1,6 +1,6 @@
 /**
  * 무대 위 근접 카드 배치기: 엔진 스냅숏의 `cardFor`(사람 또는 칸)를 가로형 떠 있는 카드 또는 세로형 하단 띠로 그린다.
- * 실제 카드 높이(`offsetHeight`, 초기 폴백 264px)와 하단 미니맵·HUD 회피 영역을 반영해 잘림·겹침을 막는다.
+ * 실제 카드 높이(`offsetHeight`, 초기 폴백 264px)와 우하단 미니맵(닫힘/열림) 회피 영역을 반영해 잘림·겹침을 막는다.
  */
 
 import { useLayoutEffect, useState } from "react";
@@ -19,10 +19,10 @@ import { FLOOR_SIGN_BAND, floorWorld } from "./plaza-floor-world";
 
 const FALLBACK_CARD_H = 264;
 const TOKEN_RADIUS_PX = 24;
-const MINIMAP_AVOID_W = 164;
-const MINIMAP_AVOID_H = 116;
-const HUD_AVOID_W = 210;
-const HUD_AVOID_H = 56;
+const MINIMAP_CLOSED_AVOID_W = 54;
+const MINIMAP_CLOSED_AVOID_H = 54;
+const MINIMAP_OPEN_AVOID_W = 324;
+const MINIMAP_OPEN_AVOID_H = 236;
 
 export interface PlazaFloorStageCardProps {
   readonly engine: PlazaFloorEngine;
@@ -34,6 +34,7 @@ export interface PlazaFloorStageCardProps {
   readonly primaryId: PlazaPrimaryId | null;
   readonly selectedPostId: string | null;
   readonly selectedSlotId: string | null;
+  readonly minimapOpen?: boolean;
   readonly liveStage?: PlazaLiveStageState;
   readonly fitFor: (personId: string) => PlazaFit | undefined;
   readonly inviteGate: (personId: string) => InviteGate;
@@ -42,6 +43,7 @@ export interface PlazaFloorStageCardProps {
   readonly onComposeInZone: (zone: PlazaZoneId) => void;
   readonly onPresenceInZone: (zone: PlazaZoneId) => void;
   readonly onFilterPeopleByZone: (zone: PlazaZoneId) => void;
+  readonly onCloseFocusFloor?: () => void;
 }
 
 export function PlazaFloorStageCard(props: PlazaFloorStageCardProps) {
@@ -77,19 +79,15 @@ export function PlazaFloorStageCard(props: PlazaFloorStageCardProps) {
 
   const animate = !reducedMotion && snapshot.cardOpenedBy !== null;
   const stage = { w: snapshot.stageW, h: snapshot.stageH };
+  const minimapW = props.minimapOpen ? MINIMAP_OPEN_AVOID_W : MINIMAP_CLOSED_AVOID_W;
+  const minimapH = props.minimapOpen ? MINIMAP_OPEN_AVOID_H : MINIMAP_CLOSED_AVOID_H;
   const avoidBoxes: readonly CardBox[] = variant === "float"
     ? [
         {
-          x: Math.max(CARD_INSET_PX, stage.w - MINIMAP_AVOID_W - CARD_INSET_PX),
-          y: Math.max(CARD_INSET_PX, stage.h - MINIMAP_AVOID_H - CARD_INSET_PX),
-          w: MINIMAP_AVOID_W,
-          h: MINIMAP_AVOID_H,
-        },
-        {
-          x: CARD_INSET_PX,
-          y: Math.max(CARD_INSET_PX, stage.h - HUD_AVOID_H - CARD_INSET_PX),
-          w: HUD_AVOID_W,
-          h: HUD_AVOID_H,
+          x: Math.max(CARD_INSET_PX, stage.w - minimapW - CARD_INSET_PX),
+          y: Math.max(CARD_INSET_PX, stage.h - minimapH - CARD_INSET_PX),
+          w: minimapW,
+          h: minimapH,
         },
       ]
     : [];
@@ -97,6 +95,7 @@ export function PlazaFloorStageCard(props: PlazaFloorStageCardProps) {
   const closeAll = () => {
     usePlazaStore.getState().closeAssignConfirm();
     engine.closeCard();
+    props.onCloseFocusFloor?.();
   };
 
   if (target.kind === "person") {

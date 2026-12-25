@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import { plazaText } from "../plaza-copy";
-import { fakePerson, fakePlazaData } from "../plaza-shell.test-fixtures";
+import { fakePerson, fakePlazaData, fakePost } from "../plaza-shell.test-fixtures";
 import { resetPlazaStore, usePlazaStore } from "../plaza-store";
 import type { PlazaFit } from "../plaza-types";
 
@@ -508,5 +508,136 @@ describe("광장 바닥의 요청과 조작", () => {
 
     expect(walk).not.toHaveBeenCalled();
     expect(steer).not.toHaveBeenCalled();
+  });
+
+  it("미니맵은 세로 2열·가로 3열 격자, 모든 빈 자리 합산, 숫자 표시, Escape·바깥 클릭 닫기와 초점 복귀를 지킨다", () => {
+    const multiSlotPost = fakePost({
+      postId: "post-multi",
+      slots: [
+        { slotId: "s-full", roleCode: "001.003", requiredCount: 1, filledIds: ["u-filled"], budgetPerCutKrw: 18000, urgent: false },
+        { slotId: "s-color", roleCode: "001.005", requiredCount: 2, filledIds: [], budgetPerCutKrw: 18000, urgent: false },
+        { slotId: "s-bg3d", roleCode: "001.008", requiredCount: 3, filledIds: ["u-one"], budgetPerCutKrw: 20000, urgent: true },
+      ],
+    });
+    const people = [
+      fakePerson({ id: "p-color-1", zone: "coloring-vfx", roleCode: "001.005" }),
+      fakePerson({ id: "p-color-2", zone: "coloring-vfx", roleCode: "001.005" }),
+    ];
+
+    const { container, rerender } = render(
+      <PlazaInteractiveMinimap
+        portrait={false}
+        activeZone="coloring-vfx"
+        visualMode="studio"
+        people={people}
+        posts={[multiSlotPost]}
+        onWalkToZone={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("h1, h2, h3, [data-plaza-primary='true']")).toBeNull();
+    expect(container.querySelector("[data-plaza-minimap-grid='3x2']")?.className).toContain("grid-cols-3");
+
+    // 꽉 찬 1번 슬롯(character-art)은 빼고, 2·3번 빈자리(coloring-vfx=2, bg3d-rigging=2)를 모두 합산한다.
+    const charBtn = screen.getByTestId("plaza-minimap-zone-character-art");
+    expect(charBtn.querySelector("[data-plaza-minimap-openings-count]")).toBeNull();
+
+    const colorBtn = screen.getByTestId("plaza-minimap-zone-coloring-vfx");
+    expect(colorBtn.querySelector("[data-plaza-minimap-counts='coloring-vfx']")?.className).toContain("tabular-nums");
+    expect(colorBtn.querySelector("[data-plaza-minimap-people-count='2']")?.textContent).toBe("2");
+    expect(colorBtn.querySelector("[data-plaza-minimap-openings-count='2']")?.textContent).toBe("2");
+
+    const bgBtn = screen.getByTestId("plaza-minimap-zone-bg3d-rigging");
+    expect(bgBtn.querySelector("[data-plaza-minimap-openings-count='2']")?.textContent).toBe("2");
+
+    // Escape로 닫으면 minimap toggle 버튼으로 초점이 돌아간다.
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.getByTestId("plaza-interactive-minimap").getAttribute("data-plaza-minimap-open")).toBe("false");
+    expect(document.activeElement).toBe(screen.getByTestId("plaza-minimap-toggle"));
+
+    // 다시 열고 바깥 pointerdown으로 닫으면 초점이 토글로 돌아간다.
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
+    expect(screen.getByTestId("plaza-interactive-minimap").getAttribute("data-plaza-minimap-open")).toBe("true");
+    fireEvent.pointerDown(document.body);
+    expect(screen.getByTestId("plaza-interactive-minimap").getAttribute("data-plaza-minimap-open")).toBe("false");
+    expect(document.activeElement).toBe(screen.getByTestId("plaza-minimap-toggle"));
+
+    // 세로형(portrait)에서는 2열(grid-cols-2) 격자로 그린다.
+    rerender(
+      <PlazaInteractiveMinimap
+        portrait={true}
+        activeZone="coloring-vfx"
+        visualMode="studio"
+        people={people}
+        posts={[multiSlotPost]}
+        onWalkToZone={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
+    expect(container.querySelector("[data-plaza-minimap-grid='2x3']")?.className).toContain("grid-cols-2");
+  });
+
+  it("열린 미니맵(324×236)과 5·6번 구역 떠 있는 카드가 절대 겹치지 않는다", () => {
+    snapshot = {
+      ...snapshot,
+      layout: "landscape",
+      mode: "fit",
+      stageW: 840,
+      stageH: 520,
+      scale: 0.65,
+      offsetX: 0,
+      offsetY: 0,
+      cardFor: { kind: "zone", id: "production-ip" },
+      cardOpenedBy: "pointer",
+    };
+    const { container } = render(<PlazaFloorStage {...stageProps()} />);
+
+    // 미니맵을 열면 PlazaFloorStage가 minimapOpen 상태를 카드 배치기에 넘긴다.
+    fireEvent.click(screen.getByTestId("plaza-minimap-toggle"));
+    expect(screen.getByTestId("plaza-interactive-minimap").getAttribute("data-plaza-minimap-open")).toBe("true");
+
+    const cardFrame = container.querySelector<HTMLElement>("[data-plaza-card='float']")?.parentElement;
+    expect(cardFrame).not.toBeNull();
+    const match = cardFrame?.style.transform.match(/translate3d\(([-\d.]+)px,\s*([-\d.]+)px/);
+    expect(match).not.toBeNull();
+    const cardX = Number(match?.[1] ?? 0);
+    const cardY = Number(match?.[2] ?? 0);
+    const cardBox = { x: cardX, y: cardY, w: 252, h: 264 };
+    const openMinimapBox = { x: 840 - 324 - 8, y: 520 - 236 - 8, w: 324, h: 236 };
+    const overlapsOpenMinimap =
+      cardBox.x < openMinimapBox.x + openMinimapBox.w &&
+      openMinimapBox.x < cardBox.x + cardBox.w &&
+      cardBox.y < openMinimapBox.y + openMinimapBox.h &&
+      openMinimapBox.y < cardBox.y + cardBox.h;
+    expect(overlapsOpenMinimap).toBe(false);
+  });
+
+  it("근접 카드를 × 또는 Escape로 닫으면 바닥 키보드 버튼으로 초점이 돌아온다", () => {
+    const closeCard = vi.spyOn(engine, "closeCard");
+    snapshot = {
+      ...snapshot,
+      layout: "landscape",
+      mode: "fit",
+      stageW: 840,
+      stageH: 520,
+      scale: 0.65,
+      cardFor: { kind: "person", id: "p1" },
+      cardOpenedBy: "pointer",
+    };
+    render(<PlazaFloorStage {...stageProps()} />);
+    const keyboard = screen.getByRole("button", { name: plazaText("ko", "stage.aria") });
+
+    const closeBtn = screen.getByTestId("plaza-proximity-card-close");
+    closeBtn.focus();
+    fireEvent.click(closeBtn);
+    expect(closeCard).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(keyboard);
+
+    closeBtn.focus();
+    fireEvent.keyDown(closeBtn, { key: "Escape" });
+    expect(closeCard).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(keyboard);
   });
 });

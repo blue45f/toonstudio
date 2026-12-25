@@ -45,16 +45,16 @@ export interface PlazaVirtualWorldLayerProps {
 /** 테마별 2.5D 아틀리에 원화 배경 매핑(CSS background-image 전용 · `PLAZA_STAGE_THEMES` 순수 패턴 카탈로그와 분리). */
 const STAGE_THEME_BACKDROP_URLS: Readonly<Record<PlazaStageThemeId, string>> = Object.freeze({
   "creator-plaza": "/brand/atelier-plaza-stage/plaza-courtyard-day.webp",
-  "seoul-editorial": "/assets/virtual-studio/studio-art-v11/themes/seoul-editorial-hq.webp",
-  "cyber-neon": "/assets/virtual-studio/studio-art-v16/spaces/space-skyport-atrium.webp",
+  "seoul-editorial": "/brand/atelier-plaza-stage/plaza-seoul-editorial.webp",
+  "cyber-neon": "/brand/atelier-plaza-stage/plaza-sky-atrium.webp",
   "hanok-atelier": "/brand/atelier-plaza-stage/plaza-hanok-garden.webp",
-  "romance-conservatory": "/assets/virtual-studio/studio-art-v12/themes/romance-palace-conservatory.webp",
+  "romance-conservatory": "/brand/atelier-plaza-stage/plaza-romance-conservatory.webp",
   "sunset-rooftop": "/brand/atelier-plaza-stage/plaza-sunset-terrace.webp",
 });
 
 const FOCUS = "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]";
-const ICON_BOX = "relative inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[var(--site-control-radius,0.625rem)] border border-line-strong bg-canvas text-fg-2 transition-colors duration-150 group-hover:border-accent group-hover:bg-card group-hover:text-fg motion-reduce:transition-none";
-const CAPTION = "max-w-20 truncate rounded-md border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-semibold leading-3.5 text-fg group-hover:text-accent";
+const ICON_BOX = "relative inline-flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-[var(--site-control-radius,0.625rem)] border border-line-strong bg-canvas text-fg-2 transition-colors duration-150 group-hover:border-accent group-hover:bg-card group-hover:text-fg group-hover:ring-2 group-hover:ring-accent/30 motion-reduce:transition-none";
+const CAPTION = "shrink-0 max-w-[92px] truncate rounded-md border border-line-strong bg-raised px-2 py-0.5 text-[11px] font-semibold leading-4 text-fg transition-colors duration-150 group-hover:border-accent group-hover:bg-accent-soft group-hover:text-fg motion-reduce:transition-none";
 
 const LIGHTING_MURAL_FILTER: Readonly<Record<PlazaLightingId, string>> = Object.freeze({
   daylight: "brightness(1.02) saturate(1.04)",
@@ -170,8 +170,8 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
   const lightingOverlay = LIGHTING_OVERLAY_GRADIENT[lightingId];
   const roomEdgeScrim =
     lightingId === "night"
-      ? "linear-gradient(180deg, color-mix(in oklch, var(--color-cool) 24%, var(--color-scrim) 36%) 0%, transparent 30%, transparent 72%, color-mix(in oklch, var(--color-cool) 18%, var(--color-scrim) 44%) 100%)"
-      : "linear-gradient(180deg, color-mix(in oklch, var(--color-canvas) 66%, transparent) 0%, transparent 28%, transparent 74%, color-mix(in oklch, var(--color-canvas) 54%, transparent) 100%)";
+      ? "radial-gradient(ellipse at center, transparent 52%, color-mix(in oklch, var(--color-cool) 20%, var(--color-scrim) 44%) 100%), linear-gradient(180deg, color-mix(in oklch, var(--color-cool) 24%, var(--color-scrim) 36%) 0%, transparent 30%, transparent 72%, color-mix(in oklch, var(--color-cool) 18%, var(--color-scrim) 44%) 100%)"
+      : "radial-gradient(ellipse at center, transparent 54%, color-mix(in oklch, var(--color-canvas) 56%, var(--color-warn) 10%) 100%), linear-gradient(180deg, color-mix(in oklch, var(--color-canvas) 62%, transparent) 0%, transparent 28%, transparent 74%, color-mix(in oklch, var(--color-canvas) 52%, transparent) 100%)";
 
   return (
     <>
@@ -184,7 +184,7 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
           className="pointer-events-none absolute inset-0 overflow-hidden"
         >
           <div
-            className="absolute inset-0 bg-cover bg-center opacity-[0.42] [forced-colors:hidden]"
+            className="absolute inset-0 bg-cover bg-center opacity-[0.58] [forced-colors:hidden]"
             style={{ backgroundImage: `url('${backdropUrl}')`, filter: LIGHTING_MURAL_FILTER[lightingId] }}
           />
           {world.zones.map((zone) => {
@@ -195,7 +195,7 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
                 key={`room-mural-${zone.id}`}
                 data-plaza-room-mural={zone.id}
                 className={`absolute overflow-hidden rounded-[10px] bg-cover bg-center transition-opacity duration-200 motion-reduce:transition-none [forced-colors:hidden] ${
-                  active ? "opacity-[0.94]" : "opacity-[0.82]"
+                  active ? "opacity-[0.90]" : "opacity-[0.72]"
                 }`}
                 style={{
                   left: Math.round(zone.rect.x * scale) + 2,
@@ -231,8 +231,10 @@ export const PlazaVirtualWorldLayer = memo(function PlazaVirtualWorldLayer({
         scale={scale}
         activeZone={activeZone}
         visualMode={visualMode}
+        themeId={theme.id}
         lightingId={lightingId}
         seats={seats}
+        landmarkPoints={landmarks}
       />
 
       {landmarks.map((landmark) => {

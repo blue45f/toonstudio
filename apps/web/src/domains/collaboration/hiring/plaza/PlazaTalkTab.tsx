@@ -4,7 +4,7 @@
  */
 
 import { Clock, MapPin, MoreHorizontal } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import { DeviceTest } from "../CreatorMeetingDeviceTest";
 import { PLAZA_LANGUAGE_OPTIONS, getPlazaLanguageOption, translatePlazaChatSnippet } from "../plaza-global-sourcing-bridge";
@@ -135,16 +135,27 @@ export function PlazaTalkTab({ posts, selectedPostId, actor, liveness, streamEve
   const exampleMode = usePlazaStore((state) => state.exampleMode);
   const requestWalkTo = usePlazaStore((state) => state.requestWalkTo);
   const setTalkDraft = usePlazaStore((state) => state.setTalkDraft);
+  const talkScopeRequest = usePlazaStore((state) => state.talkScopeRequest);
+  const clearTalkScopeRequest = usePlazaStore((state) => state.clearTalkScopeRequest);
   const baseId = useId();
   const selectedPost = posts.find((post) => post.postId === selectedPostId);
   const postScopeOk = selectedPost !== undefined && selectedPost.provenance === "server" && selectedPost.sync === "synced";
 
-  const [scopeFor, setScopeFor] = useState<{ postId: string | null; scope: "post" | "all" }>({ postId: selectedPostId, scope: "post" });
+  const [scopeFor, setScopeFor] = useState<{ postId: string | null; scope: "post" | "all" }>(() => ({
+    postId: selectedPostId,
+    scope: talkScopeRequest ? talkScopeRequest.scope : "post",
+  }));
   let scopeState = scopeFor;
   if (scopeFor.postId !== selectedPostId) {
-    scopeState = { postId: selectedPostId, scope: "post" };
+    scopeState = { postId: selectedPostId, scope: talkScopeRequest ? talkScopeRequest.scope : "post" };
     setScopeFor(scopeState);
   }
+  useEffect(() => {
+    if (!talkScopeRequest) return;
+    if (usePlazaStore.getState().talkScopeRequest !== talkScopeRequest) return;
+    setScopeFor({ postId: selectedPostId, scope: talkScopeRequest.scope });
+    clearTalkScopeRequest();
+  }, [talkScopeRequest, selectedPostId, clearTalkScopeRequest]);
   const scope: "post" | "all" = postScopeOk && scopeState.scope === "post" ? "post" : "all";
   const partyId = scope === "post" && selectedPost ? selectedPost.postId : null;
 

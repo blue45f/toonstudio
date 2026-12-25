@@ -4,7 +4,7 @@
  * 캐릭터 보기에서 쓰는 캐릭터·머리 위 간판도 여기 한 곳에서 고른다(무대 설정에는 지금 값만 보인다).
  */
 
-import { Minus, Plus, X } from "lucide-react";
+import { Minus, Plus, UserRound, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
@@ -13,9 +13,9 @@ import { requestAuthModalOpen } from "@/shared/lib/auth-modal-intent";
 
 import { PlazaPersonGlyph } from "./PlazaPersonGlyph";
 import { PlazaRolePicker } from "./PlazaRolePicker";
-import { PlazaAvatarFigure } from "./avatar/PlazaAvatarFigure";
 import { PlazaCastPortrait } from "./avatar/PlazaCastPortrait";
 import { PLAZA_AVATAR_ARCHETYPES, resolveArchetypeForRole } from "./avatar/plaza-avatar-catalog";
+import { PLAZA_CAST_IDLE_URL } from "./avatar/plaza-cast-sprites";
 import { stagePendingSelfAppearance } from "./avatar/use-plaza-live-stage";
 import { TOOL_ORDER, availabilityCopyKey, legendCopyKey, usePlazaCopy } from "./plaza-copy";
 import { PLAZA_ZONE_PIGMENT, zoneOfRole } from "./plaza-guild-icons";
@@ -92,16 +92,21 @@ function PresenceDialog({
   const opener = useRef<HTMLElement | null>(null);
   const mountedRef = useRef(true);
   const [roleCode, setRoleCode] = useState<ExtendedWebtoonRoleCode | null>(self.roleCode);
+  const [roleTouched, setRoleTouched] = useState(false);
   const [availability, setAvailability] = useState<PlazaAvailability>(self.availability ?? "now");
   const [tools, setTools] = useState<readonly WebtoonProductionTool[]>(self.tools.slice(0, PLAZA_SELF_MAX_TOOLS));
   const [rate, setRate] = useState<number>(self.cutRateKrw !== undefined && self.cutRateKrw > 0 ? self.cutRateKrw : DEFAULT_RATE);
-  const [customArchetype, setCustomArchetype] = useState<PlazaAvatarArchetypeId | null>(archetypeId ?? null);
+  const [customArchetype, setCustomArchetype] = useState<PlazaAvatarArchetypeId | null>(null);
   const [signDraft, setSignDraft] = useState<string>(headline);
   const [problem, setProblem] = useState<Problem>(null);
   const [busy, setBusy] = useState(false);
   const isGuest = !actor.userId;
   const hasStudioCustomizer = Boolean(onChangeArchetype);
-  const selectedArchetype = customArchetype ?? resolveArchetypeForRole(roleCode, archetypeId ?? undefined);
+  const selectedArchetype =
+    customArchetype ??
+    (roleTouched
+      ? resolveArchetypeForRole(roleCode)
+      : resolveArchetypeForRole(roleCode, archetypeId ?? undefined));
   const name = actor.displayName || (actor.userId ? pc("self.fallbackName", { id: actor.userId.slice(0, 4) }) : "");
 
   useEffect(() => {
@@ -165,8 +170,9 @@ function PresenceDialog({
     setProblem(null);
     setBusy(true);
     const trimmedHeadline = signDraft.trim().slice(0, 48);
+    const effectiveCustom = customArchetype ?? (roleTouched && archetypeId != null ? resolveArchetypeForRole(roleCode) : null);
     let failed = false;
-    stagePendingSelfAppearance(customArchetype, trimmedHeadline);
+    stagePendingSelfAppearance(effectiveCustom, trimmedHeadline);
     try {
       await onSubmit({ roleCode, availability, tools, cutRateKrw: Math.round(rate) });
     } catch {
@@ -179,7 +185,7 @@ function PresenceDialog({
     if (failed) {
       setProblem("fail");
     } else {
-      if (customArchetype !== null) onChangeArchetype?.(customArchetype);
+      if (effectiveCustom !== null) onChangeArchetype?.(effectiveCustom);
       if (trimmedHeadline !== headline.trim().slice(0, 48)) onApplyHeadline?.(trimmedHeadline);
       onClose();
     }
@@ -293,11 +299,23 @@ function PresenceDialog({
                         <button
                           key={arch.id}
                           type="button"
+                          data-plaza-presence-archetype={arch.id}
                           aria-pressed={active}
                           onClick={() => setCustomArchetype(arch.id)}
-                          className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 text-xs transition-colors duration-150 motion-reduce:transition-none ${FOCUS_RING} ${active ? "border-accent bg-accent-soft font-semibold text-fg" : "border-line text-fg-2 hover:border-line-strong hover:text-fg"}`}
+                          className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-2 py-1.5 text-left text-xs transition-colors duration-150 motion-reduce:transition-none ${FOCUS_RING} ${active ? "border-accent bg-accent-soft font-semibold text-fg" : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg"}`}
                         >
-                          <PlazaAvatarFigure archetypeId={arch.id} size={24} />
+                          <span
+                            aria-hidden="true"
+                            data-plaza-presence-sprite={arch.id}
+                            className="size-8 shrink-0 rounded-md border border-line bg-panel bg-contain bg-bottom bg-no-repeat [forced-colors:hidden]"
+                            style={{ backgroundImage: `url('${PLAZA_CAST_IDLE_URL[arch.id]}')` }}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="hidden size-8 shrink-0 items-center justify-center rounded-md border border-line bg-panel text-fg-2 [forced-colors:inline-flex]"
+                          >
+                            <UserRound size={15} strokeWidth={1.6} />
+                          </span>
                           <span className="truncate">{pc(arch.copyKey)}</span>
                         </button>
                       );
@@ -323,7 +341,16 @@ function PresenceDialog({
 
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-sm font-semibold text-fg">{pc("compose.role")}</legend>
-              <PlazaRolePicker value={roleCode} onChange={setRoleCode} initialZone={initialZone} compact idPrefix="plaza-self" />
+              <PlazaRolePicker
+                value={roleCode}
+                onChange={(next) => {
+                  setRoleCode(next);
+                  setRoleTouched(true);
+                }}
+                initialZone={initialZone}
+                compact
+                idPrefix="plaza-self"
+              />
             </fieldset>
 
             <fieldset className="flex flex-col gap-2">

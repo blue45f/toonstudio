@@ -5,6 +5,8 @@
 
 import { useCallback, useMemo } from "react";
 
+import "../plaza-stage-motion.css";
+
 import { PlazaVirtualWorldLayer } from "../avatar/PlazaVirtualWorldLayer";
 import { normalizeSpeakerKey } from "../avatar/plaza-avatar-catalog";
 import { SELF_SPEAKER_KEY } from "../avatar/use-plaza-live-stage";
@@ -287,8 +289,10 @@ export function PlazaFloorLayer(props: PlazaFloorLayerProps) {
         aria-hidden="true"
         data-plaza-walk-marker="true"
         data-visible="false"
-        className="pointer-events-none absolute left-0 top-0 size-3.5 rounded-full border border-fg-3 opacity-0 data-[visible=true]:opacity-100"
-      />
+        className="pointer-events-none absolute left-0 top-0 flex size-[18px] items-center justify-center rounded-full border-2 border-accent bg-accent/15 opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100 motion-reduce:transition-none"
+      >
+        <span className="size-2 rounded-full border border-accent bg-card/80" />
+      </span>
 
       <MeToken
         meRef={meRef}

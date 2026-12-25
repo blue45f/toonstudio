@@ -7,8 +7,9 @@
 import { memo, useId } from "react";
 
 import { PLAZA_ZONE_PIGMENT } from "../plaza-guild-icons";
-import type { PlazaLightingId, PlazaVisualMode, PlazaZoneId } from "../plaza-types";
+import type { PlazaLightingId, PlazaStageThemeId, PlazaVisualMode, PlazaZoneId } from "../plaza-types";
 
+import { PlazaThemeAtmosphereSvg } from "./PlazaThemeAtmosphereSvg";
 import { PlazaZoneInteriorArtSvg } from "./PlazaZoneInteriorArtSvg";
 import { FLOOR_GUTTER, FLOOR_OUTER, defaultStart } from "./plaza-floor-world";
 import type { FloorWorld } from "./plaza-floor-world";
@@ -20,13 +21,21 @@ export interface PlazaArchitectureSeatPoint {
   readonly zone: PlazaZoneId;
 }
 
+export interface PlazaArchitectureLandmarkPoint {
+  readonly id: string;
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface PlazaZoneArchitectureSvgProps {
   readonly world: FloorWorld;
   readonly scale: number;
   readonly activeZone: PlazaZoneId | null;
   readonly visualMode?: PlazaVisualMode;
+  readonly themeId?: PlazaStageThemeId;
   readonly lightingId: PlazaLightingId;
   readonly seats?: readonly PlazaArchitectureSeatPoint[];
+  readonly landmarkPoints?: readonly PlazaArchitectureLandmarkPoint[];
 }
 
 export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
@@ -34,8 +43,10 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
   scale,
   activeZone,
   visualMode = "studio",
+  themeId = "creator-plaza",
   lightingId,
   seats = [],
+  landmarkPoints = [],
 }: PlazaZoneArchitectureSvgProps) {
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const isBlueprint = visualMode === "blueprint";
@@ -90,16 +101,12 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
   ];
   const horizontalTickCount = Math.floor((world.width - FLOOR_OUTER * 2) / 68);
   const verticalTickCount = Math.floor((world.height - FLOOR_OUTER * 2) / 68);
-  const planters: readonly [number, number][] = [
-    ...corridorYs.flatMap((cy): readonly [number, number][] => [
-      [FLOOR_OUTER + 14, cy],
-      [world.width - FLOOR_OUTER - 14, cy],
-    ]),
-    ...corridorXs.flatMap((cx): readonly [number, number][] => [
-      [cx, FLOOR_OUTER + 14],
-      [cx, world.height - FLOOR_OUTER - 14],
-    ]),
-  ];
+  const lanternPoints: readonly PlazaArchitectureLandmarkPoint[] =
+    landmarkPoints.length > 0
+      ? landmarkPoints
+      : corridorXs.flatMap((cx, xi) =>
+          corridorYs.map((cy, yi) => ({ id: `jx-${xi}-${yi}`, x: cx, y: cy })),
+        );
   const beamColor =
     lightingId === "golden"
       ? "var(--color-warn)"
@@ -222,14 +229,18 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
             />
           )),
         )}
-        {/* 산책로 양 끝 원목 조경 화분 */}
-        {planters.map(([tx, ty]) => (
-          <g key={`tree-${tx}-${ty}`}>
-            <circle cx={tx} cy={ty} r={8.5} style={{ fill: "var(--color-pigment-market)", opacity: 0.72, stroke: "var(--color-line-strong)", strokeWidth: 0.9 }} />
-            <circle cx={tx - 2} cy={ty - 2} r={4} style={{ fill: "var(--color-good)", opacity: 0.75 }} />
-          </g>
-        ))}
       </g>
+
+      {/* 테마별 중정 보도 장식·식재·메달리온 외곽 링·부유 분위기 */}
+      <PlazaThemeAtmosphereSvg
+        world={world}
+        themeId={themeId}
+        lightingId={lightingId}
+        center={center}
+        corridorXs={corridorXs}
+        corridorYs={corridorYs}
+        uid={uid}
+      />
 
       {/* 6개 직군 파빌리온 내부 건축·가구·조명 */}
       {world.zones.map((zone) => {
@@ -287,27 +298,50 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
         />
       </g>
 
-      {/* 착석한 크리에이터 뒤쪽 부드러운 드로잉 워크스테이션(발밑 L9 고리 구역과 비충돌) */}
+      {/* 노을·밤 조명에서 중앙 메달리온과 산책로 명소 주변에 깔리는 온광 등불 헤일로 */}
+      {lightingId === "night" || lightingId === "golden" ? (
+        <g data-plaza-lantern-halos={lightingId}>
+          <circle
+            data-plaza-medallion-lantern="true"
+            cx={center.x}
+            cy={center.y}
+            r={lightingId === "night" ? 86 : 68}
+            fill={`url(#${lampGradId})`}
+          />
+          {lanternPoints.map((pt) => (
+            <circle
+              key={`lantern-${pt.id}`}
+              data-plaza-corridor-lantern={pt.id}
+              cx={pt.x}
+              cy={pt.y}
+              r={lightingId === "night" ? 54 : 42}
+              fill={`url(#${lampGradId})`}
+            />
+          ))}
+        </g>
+      ) : null}
+
+      {/* 착석한 크리에이터 발밑 접지 스튜디오 플로어 매트(머리 뒤 박스 제거 · L9 고리 가독성 보존) */}
       {seats.map((seat) => {
         const pigment = PLAZA_ZONE_PIGMENT[seat.zone];
         return (
-          <g key={`desk-${seat.id}`} data-plaza-seat-desk={seat.id} data-plaza-desk-style="studio" opacity={0.36}>
-            <rect
-              x={seat.x - 22}
-              y={seat.y - 26}
-              width={44}
-              height={13}
-              rx={4}
-              strokeWidth={0.9}
+          <g key={`desk-${seat.id}`} data-plaza-seat-desk={seat.id} data-plaza-desk-style="studio" opacity={0.48}>
+            <ellipse
+              cx={seat.x}
+              cy={seat.y + 8}
+              rx={28}
+              ry={11}
+              strokeWidth={1}
               style={{ fill: "var(--color-card)", stroke: "var(--color-line-strong)" }}
             />
-            <rect
-              x={seat.x - 11}
-              y={seat.y - 23}
-              width={22}
-              height={7}
-              rx={2}
-              style={{ fill: pigment, opacity: 0.45 }}
+            <ellipse
+              cx={seat.x}
+              cy={seat.y + 8}
+              rx={22}
+              ry={7.5}
+              strokeWidth={0.9}
+              strokeDasharray="3 2.5"
+              style={{ fill: pigment, fillOpacity: 0.22, stroke: pigment, strokeOpacity: 0.62 }}
             />
           </g>
         );
@@ -336,7 +370,7 @@ export const PlazaZoneArchitectureSvg = memo(function PlazaZoneArchitectureSvg({
               key={`lamp-${seat.id}`}
               data-plaza-desk-lamp={seat.id}
               cx={seat.x}
-              cy={seat.y - 18}
+              cy={seat.y + 4}
               r={46}
               fill={`url(#${lampGradId})`}
             />

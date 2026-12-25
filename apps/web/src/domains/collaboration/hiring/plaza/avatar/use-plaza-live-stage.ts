@@ -40,6 +40,12 @@ import {
   resolveArchetypeForRole,
   type PlazaOtherTab,
 } from "./plaza-avatar-catalog";
+import {
+  playPlazaEmoteSound,
+  playPlazaLandmarkSound,
+  playPlazaSoundOnChime,
+  playPlazaZoneArrivalSound,
+} from "./plaza-sound";
 import { resetPlazaStageStore, revealPlazaPane, runPlazaLandmark, usePlazaStageStore } from "./plaza-stage-store";
 import { useOtherTabMarkers } from "./use-plaza-other-tabs";
 
@@ -130,43 +136,6 @@ export function recordSelfPublishedAppearance(
   headline: string,
 ): void {
   lastSelfPublishedAppearanceKey = `${userId}|${avatarArchetype}|${headline}`;
-}
-
-let lastChimeAtMs = 0;
-
-async function releaseAudio(ctx: AudioContext): Promise<void> {
-  try {
-    if (ctx.state !== "closed") await ctx.close();
-  } catch {
-    // 이미 닫혔거나 브라우저가 닫기를 막은 경우. 사용자 동작과 무관한 정리라 알릴 것이 없다.
-  }
-}
-
-/** 사용자가 효과음을 직접 켰을 때만 짧은 화음을 낸다. */
-function playGentleChime(enabled: boolean, baseHz: number): void {
-  if (!enabled || typeof window === "undefined") return;
-  const nowMs = Date.now();
-  if (nowMs - lastChimeAtMs < 80) return;
-  lastChimeAtMs = nowMs;
-  const AudioCtx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (typeof AudioCtx !== "function") return;
-  try {
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(baseHz, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(baseHz * 1.25, ctx.currentTime + 0.14);
-    gain.gain.setValueAtTime(0.035, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.18);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.19);
-    window.setTimeout(() => void releaseAudio(ctx), 260);
-  } catch {
-    // 오디오가 막힌 환경에서는 소리 없이 넘어간다(효과음은 꾸밈이다).
-  }
 }
 
 export interface SpeechBubbleEntry {
@@ -275,6 +244,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
   const seenEventIdsRef = useRef<Set<string> | null>(null);
   const publishedRef = useRef<string | null>(null);
   const mountedRef = useRef(true);
+  const prevZoneRef = useRef<PlazaZoneId | null | undefined>(undefined);
   const { otherTabs, broadcastSelfMove } = useOtherTabMarkers();
 
   const resolvedArchetype = useMemo(() => resolveArchetypeForRole(self.roleCode, prefs.archetypeId ?? undefined), [self.roleCode, prefs.archetypeId]);
@@ -298,6 +268,19 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
   useEffect(() => {
     usePlazaStageStore.getState().setGuest(!actor.userId);
   }, [actor.userId]);
+
+  useEffect(() => {
+    if (prevZoneRef.current === undefined) {
+      prevZoneRef.current = activeZone;
+      return;
+    }
+    if (activeZone !== prevZoneRef.current) {
+      prevZoneRef.current = activeZone;
+      if (activeZone !== null) {
+        playPlazaZoneArrivalSound(prefsRef.current.soundEnabled);
+      }
+    }
+  }, [activeZone]);
 
   const updatePrefs = useCallback((patch: Partial<StoredStagePrefs>) => {
     const next = { ...prefsRef.current, ...patch };
@@ -423,7 +406,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
   const triggerEmote = useCallback(
     (emoteId: PlazaEmoteId) => {
       recordEmote([SELF_SPEAKER_KEY, actor.userId ?? "", normalizeSpeakerKey(selfDisplayName)], emoteId);
-      playGentleChime(prefs.soundEnabled, 523.25);
+      playPlazaEmoteSound(prefsRef.current.soundEnabled, emoteId);
       const store = usePlazaStageStore.getState();
       // 손님은 반응 팝오버에 "이 화면에만 보여요"가 늘 적혀 있으므로 따로 알리지 않는다.
       if (!actor.userId) return;
@@ -440,7 +423,7 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
         },
       );
     },
-    [actor.userId, selfDisplayName, activeZone, liveness, prefs.soundEnabled, recordEmote, pc],
+    [actor.userId, selfDisplayName, activeZone, liveness, recordEmote, pc],
   );
 
   const draftShout = useCallback(
@@ -461,13 +444,10 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
     [actor.userId, draftToTalk],
   );
 
-  const interactLandmark = useCallback(
-    (id: PlazaLandmarkId, origin?: Element | null) => {
-      runPlazaLandmark(id, origin ?? null);
-      if (id === "fortune-capsule") playGentleChime(prefs.soundEnabled, 783.99);
-    },
-    [prefs.soundEnabled],
-  );
+  const interactLandmark = useCallback((id: PlazaLandmarkId, origin?: Element | null) => {
+    runPlazaLandmark(id, origin ?? null);
+    playPlazaLandmarkSound(prefsRef.current.soundEnabled, id);
+  }, []);
 
   const shareFortuneToChat = useCallback(() => {
     const store = usePlazaStageStore.getState();
@@ -480,8 +460,8 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
 
   const redrawFortune = useCallback(() => {
     usePlazaStageStore.getState().nextTip();
-    playGentleChime(prefs.soundEnabled, 783.99);
-  }, [prefs.soundEnabled]);
+    playPlazaLandmarkSound(prefsRef.current.soundEnabled, "fortune-capsule");
+  }, []);
 
   const closeFortune = useCallback(() => usePlazaStageStore.getState().closeTip(), []);
   const dismissTicker = useCallback(() => setLatestTicker(null), []);
@@ -514,7 +494,11 @@ export function usePlazaLiveStage(options: UsePlazaLiveStageOptions): PlazaLiveS
       updatePrefs({ headline: headline.trim().slice(0, 48) });
       setAppearanceDirty((n) => n + 1);
     },
-    toggleSound: () => updatePrefs({ soundEnabled: !prefsRef.current.soundEnabled }),
+    toggleSound: () => {
+      const next = !prefsRef.current.soundEnabled;
+      updatePrefs({ soundEnabled: next });
+      if (next) playPlazaSoundOnChime(true);
+    },
     triggerEmote,
     draftShout,
     sendQuickBubble: draftShout,

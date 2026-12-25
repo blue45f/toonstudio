@@ -6,7 +6,7 @@
  */
 
 import { LocateFixed, Maximize2 } from "lucide-react";
-import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 
 import { PlazaFortuneModalCard } from "../avatar/PlazaFortuneModalCard";
 import type { PlazaLiveStageState } from "../avatar/use-plaza-live-stage";
@@ -222,6 +222,52 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
   const showEmpty = Boolean(world) && serverEmpty && !props.exampleMode && KNOWN_LIVENESS.has(props.liveness);
   const portrait = snapshot.layout === "portrait";
   const showLabels = !(portrait && snapshot.mode === "fit");
+  const [minimapOpenDesktop, setMinimapOpenDesktop] = useState(false);
+  const [minimapOpenMobile, setMinimapOpenMobile] = useState(false);
+  const minimapOpen = portrait ? minimapOpenMobile : minimapOpenDesktop;
+  const setMinimapOpen = portrait ? setMinimapOpenMobile : setMinimapOpenDesktop;
+  const focusFloorKeyboard = useCallback(() => {
+    keyboardRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  const handleStageKeyDown = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    input.onStageKeyDown(event);
+  });
+  const handleStageKeyUp = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    input.onStageKeyUp(event);
+  });
+  const handleStageFocusOut = useEffectEvent((event: FocusEvent) => {
+    const root = rootRef.current;
+    const next = event.relatedTarget;
+    if (!root || !(next instanceof Node) || !root.contains(next)) {
+      input.onBlur();
+      return;
+    }
+    if (
+      next !== keyboardRef.current &&
+      next instanceof HTMLElement &&
+      next.closest(
+        "[data-plaza-card], [data-testid='plaza-interactive-minimap'], [data-testid='plaza-fortune-card'], input, textarea, select, [contenteditable='true']",
+      )
+    ) {
+      input.onBlur();
+    }
+  });
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return undefined;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => handleStageKeyDown(event);
+    const onKeyUp = (event: globalThis.KeyboardEvent) => handleStageKeyUp(event);
+    const onFocusOut = (event: FocusEvent) => handleStageFocusOut(event);
+    root.addEventListener("keydown", onKeyDown);
+    root.addEventListener("keyup", onKeyUp);
+    root.addEventListener("focusout", onFocusOut);
+    return () => {
+      root.removeEventListener("keydown", onKeyDown);
+      root.removeEventListener("keyup", onKeyUp);
+      root.removeEventListener("focusout", onFocusOut);
+    };
+  }, []);
   return (
     <>
       <div
@@ -300,6 +346,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             primaryId={props.primaryId}
             selectedPostId={selectedPostId}
             selectedSlotId={selectedSlotId}
+            minimapOpen={minimapOpen}
             fitFor={fitFor}
             inviteGate={inviteGate}
             onTalk={onTalk}
@@ -307,6 +354,7 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             onComposeInZone={props.onComposeInZone}
             onPresenceInZone={props.onPresenceInZone}
             onFilterPeopleByZone={props.onFilterPeopleByZone}
+            onCloseFocusFloor={focusFloorKeyboard}
           />
         ) : null}
         {liveStage ? (
@@ -334,6 +382,8 @@ export function PlazaFloorStage(props: PlazaFloorStageProps) {
             visualMode={visualMode}
             people={people}
             posts={posts}
+            open={minimapOpen}
+            onOpenChange={setMinimapOpen}
             onWalkToZone={(zone) => engine.walkToZone(zone)}
           />
         ) : null}

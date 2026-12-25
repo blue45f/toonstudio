@@ -11,7 +11,7 @@ import { NO_KEYS, isIdle, restingMotion, stepMotion, stopMotion, walkTo } from "
 import type { MotionInput, MotionKeys, MotionOptions, MotionState } from "./plaza-floor-motion";
 import { ALERT_PX, INITIAL_PROXIMITY, TALK_ENTER_PX, closeCard, peopleWithin, pinCard, proximityPending, sameCard, stepProximity } from "./plaza-floor-proximity";
 import type { CardOpener, FloorCardTarget, ProximityPerson, ProximityState } from "./plaza-floor-proximity";
-import { FLOOR_EDGE, floorScale, floorWorld, pickLayout, readSavedPosition, startPoint, writeSavedPosition, zoneAt, zoneCenter } from "./plaza-floor-world";
+import { FLOOR_EDGE, floorScale, floorWorld, pickLayout, readSavedPosition, seatArea, startPoint, writeSavedPosition, zoneAt, zoneCenter, zoneRect } from "./plaza-floor-world";
 import type { FloorLayout, FloorPoint, FloorViewMode, FloorWorld } from "./plaza-floor-world";
 
 export interface FloorEngineOptions {
@@ -227,7 +227,8 @@ export class PlazaFloorEngine {
   }
 
   walkToZone(zone: PlazaZoneId): void {
-    if (this.world) this.walkToWorld(zoneCenter(this.world, zone), false);
+    if (!this.world) return;
+    this.walkToWorld(this.resolveZoneDestination(this.world, zone), false);
   }
 
   /** 토큰을 누르면 그 자리에서 바로 카드, 동시에 토큰 앞까지 걷기 시작. */
@@ -429,10 +430,62 @@ export class PlazaFloorEngine {
     this.alertIds = next;
   }
 
+  private resolveZoneDestination(world: FloorWorld, zone: PlazaZoneId): FloorPoint {
+    const center = zoneCenter(world, zone);
+    const scale = this.scale > 0 ? this.scale : 1;
+    const clearance = TOKEN_FRONT_PX / scale;
+    const minDistanceToPeople = (pt: FloorPoint): number => {
+      let minDist = Infinity;
+      for (const person of this.people) {
+        const d = Math.hypot(person.x - pt.x, person.y - pt.y);
+        if (d < minDist) minDist = d;
+      }
+      return minDist;
+    };
+    if (minDistanceToPeople(center) >= clearance) return center;
+
+    const area = seatArea(zoneRect(world, zone));
+    const minX = Math.max(FLOOR_EDGE, area.x);
+    const maxX = Math.min(world.width - FLOOR_EDGE, area.x + area.w);
+    const minY = Math.max(FLOOR_EDGE, area.y);
+    const maxY = Math.min(world.height - FLOOR_EDGE, area.y + area.h);
+    const clampInZone = (x: number, y: number): FloorPoint => ({
+      x: Math.min(maxX, Math.max(minX, x)),
+      y: Math.min(maxY, Math.max(minY, y)),
+    });
+
+    const directions: readonly (readonly [number, number])[] = [
+      [0, 1],
+      [1, 0],
+      [-1, 0],
+      [0.85, 0.75],
+      [-0.85, 0.75],
+      [0, -1],
+      [0.85, -0.75],
+      [-0.85, -0.75],
+    ];
+    let bestPoint = center;
+    let bestDist = minDistanceToPeople(center);
+
+    for (const mult of [1.15, 1.55]) {
+      const step = clearance * mult;
+      for (const [dx, dy] of directions) {
+        const candidate = clampInZone(center.x + dx * step, center.y + dy * step);
+        const d = minDistanceToPeople(candidate);
+        if (d >= clearance) return candidate;
+        if (d > bestDist) {
+          bestDist = d;
+          bestPoint = candidate;
+        }
+      }
+    }
+    return bestPoint;
+  }
+
   private placeMarker(p: FloorPoint | null): void {
     const el = this.markerEl;
     if (!el) return;
-    if (p) el.style.transform = `translate3d(${p.x * this.scale - 7}px, ${p.y * this.scale - 7}px, 0)`;
+    if (p) el.style.transform = `translate3d(${p.x * this.scale - 9}px, ${p.y * this.scale - 9}px, 0)`;
     el.dataset.visible = p ? "true" : "false";
   }
 
@@ -447,11 +500,14 @@ export class PlazaFloorEngine {
     const flag = moving ? "true" : "false";
     if (me.dataset.moving !== flag) me.dataset.moving = flag;
     if (me.dataset.facing !== this.facing) me.dataset.facing = this.facing;
-    if (moving && this.notchEl) {
-      const angle = Math.round((Math.atan2(this.motion.vy, this.motion.vx) * 180) / Math.PI);
-      if (angle !== this.heading && (this.motion.vx !== 0 || this.motion.vy !== 0)) {
-        this.heading = angle;
-        this.notchEl.style.transform = `rotate(${angle}deg)`;
+    if (moving) {
+      const notch = this.notchEl?.isConnected ? this.notchEl : (this.notchEl = me.querySelector<HTMLElement>("[data-plaza-me-notch]"));
+      if (notch) {
+        const angle = Math.round((Math.atan2(this.motion.vy, this.motion.vx) * 180) / Math.PI);
+        if (angle !== this.heading && (this.motion.vx !== 0 || this.motion.vy !== 0)) {
+          this.heading = angle;
+          notch.style.transform = `rotate(${angle}deg)`;
+        }
       }
     }
   }
