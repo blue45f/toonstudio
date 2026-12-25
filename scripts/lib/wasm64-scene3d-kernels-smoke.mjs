@@ -280,6 +280,9 @@ export function verifyScene3dKernelsSmoke(exportsObj, expectMemory64) {
 
   // 12. Lift3D 시차 카드 깊이 틈(#53) + 인터리브 f64 정점 정규화(#54) 스모크
   verifyLift3dGapAndNormalizeSmoke(exportsObj, h);
+
+  // 13. VRM 스킨 가중치 전이(#55) · 텍스처 페인트 배치(#56) · 벡터 선화 HLR(#57) 스모크
+  verifyVrmPaintAndHlrSmoke(exportsObj, h);
 }
 
 function verifyXpbdClothSmoke(exportsObj, h) {
@@ -414,5 +417,95 @@ function verifyLift3dGapAndNormalizeSmoke(exportsObj, h) {
     h.free(posInPtr, 3 * 3 * 8, 16);
     h.free(posOutPtr, 3 * 3 * 8, 16);
     h.free(bndOutPtr, 6 * 8, 16);
+  }
+}
+
+function verifyVrmPaintAndHlrSmoke(exportsObj, h) {
+  // #55: VRM 스킨 가중치 전이 (band + reach + 동률 타이브레이크 + 음수 가드)
+  const bpPtr = h.alloc(3 * 3 * 8, 16), bjPtr = h.alloc(3 * 4 * 2, 16), bwPtr = h.alloc(3 * 4 * 4, 16);
+  const tpPtr = h.alloc(2 * 3 * 8, 16), ojPtr = h.alloc(2 * 8 * 2, 16), owPtr = h.alloc(2 * 8 * 4, 16);
+  try {
+    new Float64Array(exportsObj.memory.buffer, h.off(bpPtr), 9).set([0, 0, 0, 0.05, 0, 0, 1, 0, 0]);
+    new Uint16Array(exportsObj.memory.buffer, h.off(bjPtr), 12).set([9, 3, 0, 0, 5, 3, 0, 0, 7, 0, 0, 0]);
+    new Float32Array(exportsObj.memory.buffer, h.off(bwPtr), 12).set([0.5, 0.5, 0, 0, 0.25, 0.75, 0, 0, 1, 0, 0, 0]);
+    new Float64Array(exportsObj.memory.buffer, h.off(tpPtr), 6).set([0, 0, 0, 0, 0.5, 0]);
+    assert.equal(Number(exportsObj.wasm_scene3d_vrm_transfer_skin_weights_f64(
+      bpPtr, bjPtr, bwPtr, 3, tpPtr, 2, 0.0, 0.0, 0.0, 0, ojPtr, owPtr,
+    )), 2);
+    assert.deepEqual(Array.from(new Uint16Array(exportsObj.memory.buffer, h.off(ojPtr), 4)), [3, 9, 0, 0]);
+    assert.deepEqual(Array.from(new Float32Array(exportsObj.memory.buffer, h.off(owPtr), 4)), [0.5, 0.5, 0, 0]);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_transfer_skin_weights_f64(
+      bpPtr, bjPtr, bwPtr, 3, tpPtr, 2, Number.NaN, 0.0, 1.0, 0, ojPtr, owPtr,
+    )) < 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_transfer_skin_weights_f64(
+      bpPtr, bjPtr, bwPtr, 3, h.nullPtr, 2, 0.05, 0.0, 1.0, 0, ojPtr, owPtr,
+    )) < 0);
+  } finally {
+    h.free(bpPtr, 3 * 3 * 8, 16); h.free(bjPtr, 3 * 4 * 2, 16); h.free(bwPtr, 3 * 4 * 4, 16);
+    h.free(tpPtr, 2 * 3 * 8, 16); h.free(ojPtr, 2 * 8 * 2, 16); h.free(owPtr, 2 * 8 * 4, 16);
+  }
+
+  // #56: VRM 텍스처 페인트 배치 (normal + original erase restore + wrap + 별칭/NaN 가드)
+  const rgbaBytes = 16 * 16 * 4;
+  const tgtPtr = h.alloc(rgbaBytes, 16), origPtr = h.alloc(rgbaBytes, 16);
+  const opsF64Ptr = h.alloc(2 * 8 * 8, 16), opsBldPtr = h.alloc(16, 16);
+  try {
+    const orig = new Uint8Array(exportsObj.memory.buffer, h.off(origPtr), rgbaBytes);
+    for (let i = 0; i < rgbaBytes; i += 4) { orig[i] = 20; orig[i + 1] = 100; orig[i + 2] = 180; orig[i + 3] = 255; }
+    new Uint8Array(exportsObj.memory.buffer, h.off(tgtPtr), rgbaBytes).set(orig);
+    new Float64Array(exportsObj.memory.buffer, h.off(opsF64Ptr), 16).set([
+      8, 8, 3, 1, 1, 1, 0, 0,
+      8, 8, 3, 1, 0.25, 0, 0, 0,
+    ]);
+    new Uint8Array(exportsObj.memory.buffer, h.off(opsBldPtr), 2).set([0, 4]);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_apply_texture_paint_ops_rgba(
+      tgtPtr, origPtr, 16, 16, 0, 0, opsF64Ptr, opsBldPtr, 2,
+    )) > 0);
+    const cOff = (8 * 16 + 8) * 4;
+    assert.deepEqual(Array.from(new Uint8Array(exportsObj.memory.buffer, h.off(tgtPtr) + cOff, 4)), [196, 25, 45, 255]);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_apply_texture_paint_ops_rgba(
+      tgtPtr, tgtPtr, 16, 16, 0, 0, opsF64Ptr, opsBldPtr, 2,
+    )) < 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_vrm_apply_texture_paint_ops_rgba(
+      tgtPtr, h.nullPtr, 0, 16, 0, 0, opsF64Ptr, opsBldPtr, 2,
+    )) < 0);
+  } finally {
+    h.free(tgtPtr, rgbaBytes, 16); h.free(origPtr, rgbaBytes, 16);
+    h.free(opsF64Ptr, 2 * 8 * 8, 16); h.free(opsBldPtr, 16, 16);
+  }
+
+  // #57: 3D 벡터 선화 HLR 부분 가림 분할 + 용량 초과/null 가드
+  const tvPtr = h.alloc(2 * 9 * 8, 16), taPtr = h.alloc(2 * 4 * 8, 16), toPtr = h.alloc(16, 16);
+  const edPtr = h.alloc(6 * 8, 16), eoOffPtr = h.alloc(16, 16), camPtr = h.alloc(46 * 8, 16);
+  const osegPtr = h.alloc(4 * 12 * 8, 16), oidxPtr = h.alloc(16, 16), ostatPtr = h.alloc(16, 16);
+  try {
+    new Float64Array(exportsObj.memory.buffer, h.off(tvPtr), 18).set([
+      -0.5, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, 0.5,
+      -0.5, -0.5, 0.5, 0, 0.5, 0.5, -0.5, 0.5, 0.5,
+    ]);
+    new Float64Array(exportsObj.memory.buffer, h.off(taPtr), 8).set([48, 102, 48, 152, 48, 102, 48, 152]);
+    new Uint8Array(exportsObj.memory.buffer, h.off(toPtr), 2).set([1, 1]);
+    new Float64Array(exportsObj.memory.buffer, h.off(edPtr), 6).set([-0.8, 0, -0.2, 0.8, 0, -0.2]);
+    new Uint32Array(exportsObj.memory.buffer, h.off(eoOffPtr), 2).set([0, 0]);
+    const cam = new Float64Array(exportsObj.memory.buffer, h.off(camPtr), 46);
+    cam.fill(0);
+    cam[0] = 1; cam[5] = 1; cam[10] = -1; cam[15] = 1;
+    cam[16] = 1; cam[21] = 1; cam[26] = 1; cam[31] = 1;
+    cam[34] = 5; cam[37] = -1; cam[38] = 1; cam[40] = 200; cam[41] = 200;
+    cam[42] = 1; cam[43] = 4; cam[44] = 1e-3; cam[45] = 1;
+    assert.equal(Number(exportsObj.wasm_scene3d_hlr_extract_visible_segments_f64(
+      tvPtr, taPtr, toPtr, 2, edPtr, h.nullPtr, eoOffPtr, 1, camPtr, osegPtr, oidxPtr, 4, ostatPtr,
+    )), 2);
+    assert.deepEqual(Array.from(new Uint32Array(exportsObj.memory.buffer, h.off(ostatPtr), 2)), [2, 0]);
+    assert.ok(Number(exportsObj.wasm_scene3d_hlr_extract_visible_segments_f64(
+      tvPtr, taPtr, toPtr, 2, edPtr, h.nullPtr, eoOffPtr, 1, camPtr, osegPtr, oidxPtr, 1, ostatPtr,
+    )) < 0);
+    assert.ok(Number(exportsObj.wasm_scene3d_hlr_extract_visible_segments_f64(
+      tvPtr, taPtr, toPtr, 2, edPtr, h.nullPtr, h.nullPtr, 1, camPtr, osegPtr, oidxPtr, 4, ostatPtr,
+    )) < 0);
+  } finally {
+    h.free(tvPtr, 2 * 9 * 8, 16); h.free(taPtr, 2 * 4 * 8, 16); h.free(toPtr, 16, 16);
+    h.free(edPtr, 6 * 8, 16); h.free(eoOffPtr, 16, 16); h.free(camPtr, 46 * 8, 16);
+    h.free(osegPtr, 4 * 12 * 8, 16); h.free(oidxPtr, 16, 16); h.free(ostatPtr, 16, 16);
   }
 }

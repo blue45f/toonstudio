@@ -14,6 +14,8 @@
  * 장을 받는다. 머리카락은 살갗에서 멀어질수록 덜 따르게 `reach` 로 가중치 합을 줄인다.
  */
 
+import { tryWasmVrmTransferSkinWeights } from "../wasm64/scene3d-accelerator/scene3d-wasm64-vrm-paint-hlr-ops";
+
 type Vec3 = readonly [number, number, number];
 
 const ZERO_MOVE: Vec3 = [0, 0, 0];
@@ -52,6 +54,8 @@ export function createStudioVrmSkinWeightTransfer(
   const slots = STUDIO_VRM_SKIN_TRANSFER_INFLUENCES;
 
   const transfer: StudioVrmSkinWeightTransfer["transfer"] = (points, reach) => {
+    const accelerated = tryWasmVrmTransferSkinWeights(source, joints, weights, count, points, width, reach);
+    if (accelerated) return accelerated;
     const total = Math.floor(points.length / 3);
     const outJoints = new Uint16Array(total * slots);
     const outWeights = new Float32Array(total * slots);

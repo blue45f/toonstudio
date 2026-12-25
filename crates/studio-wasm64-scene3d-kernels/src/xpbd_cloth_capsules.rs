@@ -66,17 +66,17 @@ fn closest_point_on_segment(
     ([head[0] + sx * proj, head[1] + sy * proj, head[2] + sz * proj], proj)
 }
 
-#[inline]
+#[inline(never)]
 pub(crate) fn all_finite_f32(values: &[f32]) -> bool {
     values.iter().all(|v| v.is_finite())
 }
 
-#[inline]
+#[inline(never)]
 pub(crate) fn all_nonneg_finite_f32(values: &[f32]) -> bool {
     values.iter().all(|&v| v.is_finite() && v >= 0.0)
 }
 
-#[inline]
+#[inline(never)]
 pub(crate) fn all_finite_f64(values: &[f64]) -> bool {
     values.iter().all(|v| v.is_finite())
 }

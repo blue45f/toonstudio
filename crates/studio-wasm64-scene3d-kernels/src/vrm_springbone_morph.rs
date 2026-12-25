@@ -6,8 +6,11 @@
 #![forbid(unsafe_code)]
 
 use crate::scalar_clamp_sort::clamp_f64;
-use crate::simd_math::{add_scaled_f32_simd, vec3_len_4_f32};
-use crate::{floor_f64, sqrt_f64, Scene3dKernelError};
+use crate::simd_math::{
+    add_scaled_f32_simd, quat_from_unit_vectors_f64, quat_mul_f64, quat_rotate_f64,
+    vec3_len_4_f32, vec3_len_f64, vec3_normalize_f64,
+};
+use crate::{floor_f64, Scene3dKernelError};
 
 /// 0 나눗셈 방지 임계값 (`studio-vrm-springbone-core.ts` 일치).
 pub const SPRING_ZERO_EPSILON: f64 = 1e-12;
@@ -48,70 +51,8 @@ pub struct SpringBoneSettleSummary {
 }
 
 #[inline]
-fn vec3_len(v: [f64; 3]) -> f64 {
-    sqrt_f64(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])
-}
-
-#[inline]
-fn vec3_normalize(v: [f64; 3], fallback: [f64; 3]) -> [f64; 3] {
-    let len = vec3_len(v);
-    if len > SPRING_ZERO_EPSILON {
-        let inv = 1.0 / len;
-        [v[0] * inv, v[1] * inv, v[2] * inv]
-    } else {
-        fallback
-    }
-}
-
-#[inline]
-fn quat_rotate(q: [f64; 4], v: [f64; 3]) -> [f64; 3] {
-    let tx = 2.0 * (q[1] * v[2] - q[2] * v[1]);
-    let ty = 2.0 * (q[2] * v[0] - q[0] * v[2]);
-    let tz = 2.0 * (q[0] * v[1] - q[1] * v[0]);
-    [
-        v[0] + q[3] * tx + q[1] * tz - q[2] * ty,
-        v[1] + q[3] * ty + q[2] * tx - q[0] * tz,
-        v[2] + q[3] * tz + q[0] * ty - q[1] * tx,
-    ]
-}
-
-#[inline]
-fn quat_multiply(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
-    [
-        a[0] * b[3] + a[3] * b[0] + a[1] * b[2] - a[2] * b[1],
-        a[1] * b[3] + a[3] * b[1] + a[2] * b[0] - a[0] * b[2],
-        a[2] * b[3] + a[3] * b[2] + a[0] * b[1] - a[1] * b[0],
-        a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
-    ]
-}
-
-/// `three.js Quaternion.setFromUnitVectors` 및 `springQuatFromUnitVectors` 동일 구현.
-#[inline]
 fn quat_from_unit_vectors(from: [f64; 3], to: [f64; 3]) -> [f64; 4] {
-    let f = vec3_normalize(from, [0.0, 1.0, 0.0]);
-    let t = vec3_normalize(to, [0.0, 1.0, 0.0]);
-    let mut r = f[0] * t[0] + f[1] * t[1] + f[2] * t[2] + 1.0;
-    let (x, y, z) = if r < SPRING_ZERO_EPSILON {
-        r = 0.0;
-        if f[0].abs() > f[2].abs() {
-            (-f[1], f[0], 0.0)
-        } else {
-            (0.0, -f[2], f[1])
-        }
-    } else {
-        (
-            f[1] * t[2] - f[2] * t[1],
-            f[2] * t[0] - f[0] * t[2],
-            f[0] * t[1] - f[1] * t[0],
-        )
-    };
-    let len = sqrt_f64(x * x + y * y + z * z + r * r);
-    if len > SPRING_ZERO_EPSILON {
-        let inv = 1.0 / len;
-        [x * inv, y * inv, z * inv, r * inv]
-    } else {
-        [0.0, 0.0, 0.0, 1.0]
-    }
+    quat_from_unit_vectors_f64(from, to, [0.0, 1.0, 0.0])
 }
 
 /// 32비트 결정론 해시 (`studio-vrm-springbone-core.ts::springHash01` 비트 일치).
@@ -144,7 +85,7 @@ fn wind_at(config: &SpringBoneSettleConfig, step_index: u32, chain_idx: usize, j
     if !config.wind_strength.is_finite() || config.wind_strength <= 0.0 {
         return [0.0; 3];
     }
-    let dir = vec3_normalize(config.wind_dir, [1.0, 0.0, 0.0]);
+    let dir = vec3_normalize_f64(config.wind_dir, [1.0, 0.0, 0.0]);
     let turb = clamp_f64(config.wind_turbulence, 0.0, 1.0);
     if turb == 0.0 {
         return [
@@ -166,7 +107,7 @@ fn constrain_tail_length(head: [f64; 3], length: f64, tail: &mut [f64; 3], fallb
     let dx = tail[0] - head[0];
     let dy = tail[1] - head[1];
     let dz = tail[2] - head[2];
-    let len = vec3_len([dx, dy, dz]);
+    let len = vec3_len_f64([dx, dy, dz]);
     if len > SPRING_ZERO_EPSILON {
         let s = length / len;
         tail[0] = head[0] + dx * s;
@@ -212,7 +153,7 @@ fn evaluate_collider(collider: &[f32], tail: [f64; 3], hit_radius: f64) -> (f64,
         }
     }
 
-    let len = vec3_len([ox, oy, oz]);
+    let len = vec3_len_f64([ox, oy, oz]);
     let distance = if inside {
         radius - hit_radius - len
     } else {
@@ -382,7 +323,7 @@ pub fn settle_vrm_springbone_chains_f32(
                 let p_off = g_idx * SPRING_JOINT_PARAM_STRIDE;
                 let s_off = g_idx * SPRING_JOINT_STATE_STRIDE;
 
-                let rest_dir = vec3_normalize(
+                let rest_dir = vec3_normalize_f64(
                     [
                         f64::from(joint_params[p_off]),
                         f64::from(joint_params[p_off + 1]),
@@ -394,7 +335,7 @@ pub fn settle_vrm_springbone_chains_f32(
                 let stiffness = f64::from(joint_params[p_off + 4]);
                 let drag = clamp_f64(f64::from(joint_params[p_off + 5]), 0.0, 1.0);
                 let grav_power = f64::from(joint_params[p_off + 6]);
-                let grav_dir = vec3_normalize(
+                let grav_dir = vec3_normalize_f64(
                     [
                         f64::from(joint_params[p_off + 7]),
                         f64::from(joint_params[p_off + 8]),
@@ -404,7 +345,7 @@ pub fn settle_vrm_springbone_chains_f32(
                 );
                 let hit_radius = f64::from(joint_params[p_off + 10]).max(0.0);
 
-                let rest_world = vec3_normalize(quat_rotate(accum, rest_dir), [0.0, -1.0, 0.0]);
+                let rest_world = vec3_normalize_f64(quat_rotate_f64(accum, rest_dir), [0.0, -1.0, 0.0]);
                 let cur = [
                     f64::from(joint_state[s_off]),
                     f64::from(joint_state[s_off + 1]),
@@ -449,7 +390,7 @@ pub fn settle_vrm_springbone_chains_f32(
                     rest_world,
                 );
 
-                let delta = vec3_len([next[0] - cur[0], next[1] - cur[1], next[2] - cur[2]]);
+                let delta = vec3_len_f64([next[0] - cur[0], next[1] - cur[1], next[2] - cur[2]]);
                 if delta > max_delta {
                     max_delta = delta;
                 }
@@ -461,12 +402,12 @@ pub fn settle_vrm_springbone_chains_f32(
                 joint_state[s_off + 4] = cur[1] as f32;
                 joint_state[s_off + 5] = cur[2] as f32;
 
-                let actual_dir = vec3_normalize(
+                let actual_dir = vec3_normalize_f64(
                     [next[0] - head[0], next[1] - head[1], next[2] - head[2]],
                     rest_world,
                 );
                 let delta_q = quat_from_unit_vectors(rest_world, actual_dir);
-                accum = quat_multiply(delta_q, accum);
+                accum = quat_mul_f64(delta_q, accum);
 
                 if let Some(quats) = out_world_quats.as_deref_mut() {
                     let q_off = g_idx * 4;

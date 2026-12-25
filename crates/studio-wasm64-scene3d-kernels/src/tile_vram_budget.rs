@@ -54,6 +54,31 @@ const fn retained_bytes_for_action(bytes: u32, action: u8) -> u32 {
     }
 }
 
+#[inline(never)]
+fn sort_vram_candidates(
+    indices: &mut [usize],
+    distances_m: &[f32],
+    last_used_ticks: &[u32],
+    tex_bytes: &[u32],
+    current_tick: u32,
+    age_first: bool,
+) {
+    heapsort_by(indices, |&a, &b| {
+        let age_a = current_tick.saturating_sub(last_used_ticks[a]);
+        let age_b = current_tick.saturating_sub(last_used_ticks[b]);
+        let da = if distances_m[a].is_finite() { distances_m[a] } else { 0.0 };
+        let db = if distances_m[b].is_finite() { distances_m[b] } else { 0.0 };
+        let primary = if age_first {
+            age_b.cmp(&age_a).then_with(|| db.total_cmp(&da))
+        } else {
+            db.total_cmp(&da).then_with(|| age_b.cmp(&age_a))
+        };
+        primary
+            .then_with(|| tex_bytes[b].cmp(&tex_bytes[a]))
+            .then_with(|| a.cmp(&b))
+    });
+}
+
 /// 텍스처별 `(bytes, distance_m, visible_flag, last_used_tick, pinned_flag)`와 `budget_bytes`로
 /// `0=KeepFull, 1=CompressBc1, 2=DownsampleMip, 3=Evict` 액션과 절감 바이트를 결정론적으로 산출한다.
 #[allow(clippy::too_many_arguments)]
@@ -121,49 +146,10 @@ pub fn plan_vram_residency_actions(
         }
     }
 
-    // 비가시 텍스처: 오래 미사용 → 원거리 → 대용량 순
-    heapsort_by(&mut invisible_candidates, |&a, &b| {
-        let age_a = current_tick.saturating_sub(last_used_ticks[a]);
-        let age_b = current_tick.saturating_sub(last_used_ticks[b]);
-        let da = if distances_m[a].is_finite() {
-            distances_m[a]
-        } else {
-            0.0
-        };
-        let db = if distances_m[b].is_finite() {
-            distances_m[b]
-        } else {
-            0.0
-        };
-        age_b
-            .cmp(&age_a)
-            .then_with(|| db.total_cmp(&da))
-            .then_with(|| tex_bytes[b].cmp(&tex_bytes[a]))
-            .then_with(|| a.cmp(&b))
-    });
-
-    let sort_visible_farthest = |indices: &mut Vec<usize>| {
-        heapsort_by(indices, |&a, &b| {
-            let da = if distances_m[a].is_finite() {
-                distances_m[a]
-            } else {
-                0.0
-            };
-            let db = if distances_m[b].is_finite() {
-                distances_m[b]
-            } else {
-                0.0
-            };
-            let age_a = current_tick.saturating_sub(last_used_ticks[a]);
-            let age_b = current_tick.saturating_sub(last_used_ticks[b]);
-            db.total_cmp(&da)
-                .then_with(|| age_b.cmp(&age_a))
-                .then_with(|| tex_bytes[b].cmp(&tex_bytes[a]))
-                .then_with(|| a.cmp(&b))
-        });
-    };
-    sort_visible_farthest(&mut far_visible);
-    sort_visible_farthest(&mut near_visible);
+    // 비가시: 오래 미사용 → 원거리 → 대용량 순, 가시: 원거리 → 오래 미사용 → 대용량 순
+    sort_vram_candidates(&mut invisible_candidates, distances_m, last_used_ticks, tex_bytes, current_tick, true);
+    sort_vram_candidates(&mut far_visible, distances_m, last_used_ticks, tex_bytes, current_tick, false);
+    sort_vram_candidates(&mut near_visible, distances_m, last_used_ticks, tex_bytes, current_tick, false);
 
     let mut apply_action = |idx: usize, new_action: u8, cur_resident: &mut u64| {
         let cur_retained = retained_bytes_for_action(tex_bytes[idx], out_actions[idx]);

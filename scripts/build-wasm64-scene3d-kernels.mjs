@@ -90,6 +90,9 @@ export const REQUIRED_WASM_EXPORTS = Object.freeze([
   "wasm_scene3d_xpbd_build_self_collision_pairs_f32",
   "wasm_scene3d_lift3d_count_card_depth_gaps",
   "wasm_scene3d_lift3d_normalize_positions_f64",
+  "wasm_scene3d_vrm_transfer_skin_weights_f64",
+  "wasm_scene3d_vrm_apply_texture_paint_ops_rgba",
+  "wasm_scene3d_hlr_extract_visible_segments_f64",
 ]);
 
 function readVarUint32(bytes, offset) {

@@ -6,7 +6,7 @@
 
 use studio_wasm_ffi_core::count_to_i32;
 
-use crate::wasm_ffi::{check_alias, cmul, reg_r, reg_w, ro, run_ffi, rw};
+use crate::wasm_ffi::{check_regions, cmul_const, cmul_u32, reg_r, reg_w, ro, run_ffi, rw};
 use crate::xpbd_cloth_capsules::XPBD_SAMPLED_CAPSULE_F64_STRIDE;
 use crate::xpbd_self_and_finalize::{XPBD_FINALIZE_METRICS_F32_LEN, XPBD_PIN_FRAME_F64_STRIDE};
 use crate::xpbd_substep_and_broadphase::{
@@ -56,17 +56,16 @@ pub unsafe extern "C" fn wasm_scene3d_xpbd_step_substep_f32(
     run_ffi(|| {
         let p_cnt = particle_count as usize;
         let pin_cnt = pin_count as usize;
-        let cap_cnt = capsule_count as usize;
-        let excl_cnt = exclusion_pair_count as usize;
-        let pos_len = cmul(p_cnt, 3)?;
-        let pin_frame_len = cmul(pin_cnt, XPBD_PIN_FRAME_F64_STRIDE)?;
-        let cap_len = cmul(cap_cnt, XPBD_SAMPLED_CAPSULE_F64_STRIDE)?;
-        let excl_len = cmul(excl_cnt, 2)?;
+        let pos_len = cmul_u32(particle_count, 3)?;
+        let pin_frame_len = cmul_u32(pin_count, XPBD_PIN_FRAME_F64_STRIDE as u32)?;
+        let cap_len = cmul_u32(capsule_count, XPBD_SAMPLED_CAPSULE_F64_STRIDE as u32)?;
+        let excl_len = cmul_u32(exclusion_pair_count, 2)?;
 
         let dist_counts_len = if dist_counts_ptr.is_null() { 0 } else { 3 };
-        let dist_counts_reg = reg_r(dist_counts_ptr, dist_counts_len)?;
+        let dist_counts_reg = reg_r(dist_counts_ptr, dist_counts_len);
         let dist_counts = if dist_counts_len == 3 {
-            // SAFETY: `reg_r(dist_counts_ptr, 3)`로 비-null·정렬·선형 메모리 경계를 검증했다.
+            check_regions(&[dist_counts_reg])?;
+            // SAFETY: `check_regions(&[dist_counts_reg])`로 비-null·정렬·선형 메모리 경계를 검증했다.
             let c = unsafe { ro(dist_counts_ptr, 3) };
             [c[0] as usize, c[1] as usize, c[2] as usize]
         } else {
@@ -76,27 +75,27 @@ pub unsafe extern "C" fn wasm_scene3d_xpbd_step_substep_f32(
             .checked_add(dist_counts[1])
             .and_then(|v| v.checked_add(dist_counts[2]))
             .ok_or(FFI_ERR_INVALID_DIMENSIONS)?;
-        let dist_pair_len = cmul(total_dist, 2)?;
+        let dist_pair_len = cmul_const(total_dist, 2)?;
         let seam_cnt = dist_counts[2];
 
-        check_alias(&[
-            reg_w(positions_ptr, pos_len)?,
-            reg_w(velocities_ptr, pos_len)?,
-            reg_r(rest_positions_ptr, pos_len)?,
-            reg_r(inverse_masses_ptr, p_cnt)?,
-            reg_r(particle_radii_ptr, p_cnt)?,
-            reg_r(fixed_mask_ptr, p_cnt)?,
-            reg_r(pin_indices_ptr, pin_cnt)?,
-            reg_r(pin_frames_f64_ptr, pin_frame_len)?,
-            reg_r(dist_pairs_ptr, dist_pair_len)?,
-            reg_r(dist_rest_lengths_ptr, total_dist)?,
+        check_regions(&[
+            reg_w(positions_ptr, pos_len),
+            reg_w(velocities_ptr, pos_len),
+            reg_r(rest_positions_ptr, pos_len),
+            reg_r(inverse_masses_ptr, p_cnt),
+            reg_r(particle_radii_ptr, p_cnt),
+            reg_r(fixed_mask_ptr, p_cnt),
+            reg_r(pin_indices_ptr, pin_cnt),
+            reg_r(pin_frames_f64_ptr, pin_frame_len),
+            reg_r(dist_pairs_ptr, dist_pair_len),
+            reg_r(dist_rest_lengths_ptr, total_dist),
             dist_counts_reg,
-            reg_r(seam_compliances_ptr, seam_cnt)?,
-            reg_r(capsules_f64_ptr, cap_len)?,
-            reg_r(exclusion_pairs_ptr, excl_len)?,
-            reg_r(params_f64_ptr, XPBD_SUBSTEP_PARAMS_F64_LEN)?,
-            reg_w(out_metrics_f32_ptr, XPBD_FINALIZE_METRICS_F32_LEN)?,
-            reg_w(out_counts_u32_ptr, XPBD_SUBSTEP_COUNTS_U32_LEN)?,
+            reg_r(seam_compliances_ptr, seam_cnt),
+            reg_r(capsules_f64_ptr, cap_len),
+            reg_r(exclusion_pairs_ptr, excl_len),
+            reg_r(params_f64_ptr, XPBD_SUBSTEP_PARAMS_F64_LEN),
+            reg_w(out_metrics_f32_ptr, XPBD_FINALIZE_METRICS_F32_LEN),
+            reg_w(out_counts_u32_ptr, XPBD_SUBSTEP_COUNTS_U32_LEN),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (
@@ -192,15 +191,15 @@ pub unsafe extern "C" fn wasm_scene3d_xpbd_build_self_collision_pairs_f32(
             return Err(FFI_ERR_INVALID_PARAMETER);
         }
         let p_cnt = particle_count as usize;
-        let pos_len = cmul(p_cnt, 3)?;
-        let excl_len = cmul(exclusion_pair_count as usize, 2)?;
-        let out_pairs_len = cmul(out_pair_capacity as usize, 2)?;
-        check_alias(&[
-            reg_r(positions_ptr, pos_len)?,
-            reg_r(particle_radii_ptr, p_cnt)?,
-            reg_r(exclusion_pairs_ptr, excl_len)?,
-            reg_w(out_pairs_ptr, out_pairs_len)?,
-            reg_w(out_stats_ptr, XPBD_SELF_COLLISION_STATS_U32_LEN)?,
+        let pos_len = cmul_u32(particle_count, 3)?;
+        let excl_len = cmul_u32(exclusion_pair_count, 2)?;
+        let out_pairs_len = cmul_u32(out_pair_capacity, 2)?;
+        check_regions(&[
+            reg_r(positions_ptr, pos_len),
+            reg_r(particle_radii_ptr, p_cnt),
+            reg_r(exclusion_pairs_ptr, excl_len),
+            reg_w(out_pairs_ptr, out_pairs_len),
+            reg_w(out_stats_ptr, XPBD_SELF_COLLISION_STATS_U32_LEN),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (positions, radii, exclusions, out_pairs, out_stats) = unsafe {

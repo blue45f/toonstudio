@@ -69,7 +69,7 @@ pub(crate) const fn clamp_isize(val: isize, lo: isize, hi: isize) -> isize {
     }
 }
 
-#[inline]
+#[inline(never)]
 fn sift_down<T, F: FnMut(&T, &T) -> Ordering>(
     slice: &mut [T],
     mut root: usize,

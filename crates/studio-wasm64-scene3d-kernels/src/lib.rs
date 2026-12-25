@@ -15,6 +15,7 @@ extern crate alloc;
 mod allocator;
 
 pub mod bvh_cull_indirect;
+pub mod hlr_occlusion;
 pub mod lift3d_depth_and_symmetry;
 pub mod lift3d_mask_and_grid;
 pub mod live_ink_lt;
@@ -29,7 +30,9 @@ pub mod simd_math;
 pub mod skp_topology_and_hybrid_sculpt;
 pub mod tile_vram_budget;
 pub mod vrm_garment_conform;
+pub mod vrm_skin_transfer;
 pub mod vrm_springbone_morph;
+pub mod vrm_texture_paint;
 pub mod xpbd_cloth_capsules;
 pub mod xpbd_self_and_finalize;
 pub mod xpbd_substep_and_broadphase;
@@ -57,6 +60,10 @@ pub mod wasm_ffi_xpbd_cloth;
 /// XPBD 의상 단일 호출 융합 서브스텝·정수 공간 해시 자가충돌 브로드페이즈 FFI 경계 모듈.
 #[allow(unsafe_code)]
 pub mod wasm_ffi_xpbd_substep;
+
+/// VRM 스킨 가중치 전이·텍스처 페인트 배치·3D 벡터 선화 HLR FFI 경계 모듈.
+#[allow(unsafe_code)]
+pub mod wasm_ffi_vrm_paint_hlr;
 
 #[cfg(test)]
 mod tests;

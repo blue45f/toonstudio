@@ -13,7 +13,9 @@ use crate::lift3d_mask_and_grid::{
 };
 use crate::lt_six_pass_compositor::assemble_six_pass_lt_layers;
 use crate::pathtrace_sah_bvh::build_pathtrace_sah_bvh;
-use crate::wasm_ffi::{check_alias, cmul, opt_rw, reg_r, reg_w, ro, run_ffi, rw};
+use crate::wasm_ffi::{
+    check_regions, cmul, cmul_const, cmul_u32, opt_rw, reg_r, reg_w, ro, run_ffi, rw,
+};
 use crate::{map_kernel_error, FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER};
 
 /// 결정적 12-bin Binned-SAH BVH 빌드 FFI (`out_summary_u32_ptr`: `[node_count, max_depth]`).
@@ -33,19 +35,20 @@ pub unsafe extern "C" fn wasm_scene3d_build_pathtrace_sah_bvh(
     out_summary_u32_ptr: *mut u32,
 ) -> i32 {
     run_ffi(|| {
-        let pos_len = cmul(vertex_count as usize, 3)?;
+        let pos_len = cmul_u32(vertex_count, 3)?;
         let idx_len = index_count as usize;
-        let tri_count = idx_len / 3;
-        let max_nodes = if tri_count == 0 { 1 } else { cmul(tri_count, 2)? };
-        let nb_len = cmul(max_nodes, 6)?;
-        let nm_len = cmul(max_nodes, 2)?;
-        check_alias(&[
-            reg_r(positions_ptr, pos_len)?,
-            reg_r(indices_ptr, idx_len)?,
-            reg_w(out_node_bounds_ptr, nb_len)?,
-            reg_w(out_node_meta_ptr, nm_len)?,
-            reg_w(out_tri_index_ptr, tri_count)?,
-            reg_w(out_summary_u32_ptr, 2)?,
+        let tri_u32 = index_count / 3;
+        let tri_count = tri_u32 as usize;
+        let max_nodes = if tri_count == 0 { 1 } else { cmul_u32(tri_u32, 2)? };
+        let nb_len = cmul_const(max_nodes, 6)?;
+        let nm_len = cmul_const(max_nodes, 2)?;
+        check_regions(&[
+            reg_r(positions_ptr, pos_len),
+            reg_r(indices_ptr, idx_len),
+            reg_w(out_node_bounds_ptr, nb_len),
+            reg_w(out_node_meta_ptr, nm_len),
+            reg_w(out_tri_index_ptr, tri_count),
+            reg_w(out_summary_u32_ptr, 2),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (positions, indices, nb, nm, ti, summary) = unsafe {
@@ -83,14 +86,14 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_resample_box_grid(
     out_luminance_ptr: *mut f64,
 ) -> i32 {
     run_ffi(|| {
-        let src_bytes = cmul(cmul(src_w as usize, src_h as usize)?, 4)?;
-        let dst_px = cmul(dst_w as usize, dst_h as usize)?;
-        let color_len = cmul(dst_px, 3)?;
-        check_alias(&[
-            reg_r(src_rgba_ptr, src_bytes)?,
-            reg_w(out_color_ptr, color_len)?,
-            reg_w(out_alpha_ptr, dst_px)?,
-            reg_w(out_luminance_ptr, dst_px)?,
+        let src_bytes = cmul_const(cmul_u32(src_w, src_h)?, 4)?;
+        let dst_px = cmul_u32(dst_w, dst_h)?;
+        let color_len = cmul_const(dst_px, 3)?;
+        check_regions(&[
+            reg_r(src_rgba_ptr, src_bytes),
+            reg_w(out_color_ptr, color_len),
+            reg_w(out_alpha_ptr, dst_px),
+            reg_w(out_luminance_ptr, dst_px),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (src, oc, oa, ol) = unsafe {
@@ -127,19 +130,19 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_refine_mask_and_quads(
     run_ffi(|| {
         let w = width as usize;
         let h = height as usize;
-        let px = cmul(w, h)?;
+        let px = cmul_u32(width, height)?;
         let bounds_len = if out_bounds_u32_ptr.is_null() { 0 } else { 6 };
         let build_quads = (flags & LIFT3D_MASK_FLAG_BUILD_QUADS) != 0;
         let quads_len = if build_quads && !out_quads_ptr.is_null() {
-            cmul(w.saturating_sub(1), h.saturating_sub(1))?
+            cmul_u32(width.saturating_sub(1), height.saturating_sub(1))?
         } else {
             0
         };
-        check_alias(&[
-            reg_r(cells_in_ptr, px)?,
-            reg_w(out_cells_ptr, px)?,
-            reg_w(out_bounds_u32_ptr, bounds_len)?,
-            reg_w(out_quads_ptr, quads_len)?,
+        check_regions(&[
+            reg_r(cells_in_ptr, px),
+            reg_w(out_cells_ptr, px),
+            reg_w(out_bounds_u32_ptr, bounds_len),
+            reg_w(out_quads_ptr, quads_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (cells_in, out_cells, out_bounds, out_quads) = unsafe {
@@ -178,14 +181,14 @@ pub unsafe extern "C" fn wasm_scene3d_assemble_six_pass_lt_layers(
 ) -> i32 {
     run_ffi(|| {
         let px = pixel_count as usize;
-        let rgba_len = cmul(px, 4)?;
-        check_alias(&[
-            reg_r(flat_color_rgba_ptr, rgba_len)?,
-            reg_r(shadow_rgba_ptr, rgba_len)?,
-            reg_r(linear_depth_ptr, px)?,
-            reg_w(out_color_rgba_ptr, rgba_len)?,
-            reg_w(out_shadow_rgba_ptr, rgba_len)?,
-            reg_w(out_depth_rgba_ptr, rgba_len)?,
+        let rgba_len = cmul_u32(pixel_count, 4)?;
+        check_regions(&[
+            reg_r(flat_color_rgba_ptr, rgba_len),
+            reg_r(shadow_rgba_ptr, rgba_len),
+            reg_r(linear_depth_ptr, px),
+            reg_w(out_color_rgba_ptr, rgba_len),
+            reg_w(out_shadow_rgba_ptr, rgba_len),
+            reg_w(out_depth_rgba_ptr, rgba_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (flat, shadow, depth, out_c, out_s, out_d) = unsafe {
@@ -225,11 +228,11 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_count_card_depth_gaps(
         let w = width as usize;
         let h = height as usize;
         let c = card_count as usize;
-        let face_count = cmul(w, h)?;
+        let face_count = cmul_u32(width, height)?;
         let total_len = cmul(c, face_count)?;
-        check_alias(&[
-            reg_r(cards_u8_ptr, total_len)?,
-            reg_w(out_summary_u32_ptr, 3)?,
+        check_regions(&[
+            reg_r(cards_u8_ptr, total_len),
+            reg_w(out_summary_u32_ptr, 3),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료(`card_count == 0`이면 `total_len == 0`으로 빈 슬라이스).
         let (cards, summary) = unsafe { (ro(cards_u8_ptr, total_len), rw(out_summary_u32_ptr, 3)) };
@@ -258,11 +261,11 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_normalize_positions_f64(
         if !target_height.is_finite() || target_height <= 0.0 {
             return Err(FFI_ERR_INVALID_PARAMETER);
         }
-        let coord_len = cmul(vertex_count as usize, 3)?;
-        check_alias(&[
-            reg_r(in_positions_ptr, coord_len)?,
-            reg_w(out_positions_ptr, coord_len)?,
-            reg_w(out_bounds_f64_ptr, 6)?,
+        let coord_len = cmul_u32(vertex_count, 3)?;
+        check_regions(&[
+            reg_r(in_positions_ptr, coord_len),
+            reg_w(out_positions_ptr, coord_len),
+            reg_w(out_bounds_f64_ptr, 6),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (in_pos, out_pos, out_bounds) = unsafe {

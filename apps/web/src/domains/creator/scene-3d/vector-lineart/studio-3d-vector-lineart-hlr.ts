@@ -5,6 +5,8 @@
  * 부분 가림 엣지의 정확한 차폐 경계를 서브픽셀 정밀도로 산출한다.
  */
 
+import { tryWasmHlrExtractVisibleSegments } from "../../wasm64/scene3d-accelerator/scene3d-wasm64-vrm-paint-hlr-ops";
+
 import {
   clamp,
   clipSegmentToFrustum,
@@ -185,6 +187,10 @@ export function extractVisibleSegments(
   ndcDepthRange: NdcDepthRange,
   opts: HlrVisibilityOptions,
 ): { readonly segments: readonly VisibleEdgeSegment[]; readonly occludedCount: number } {
+  const accelerated = tryWasmHlrExtractVisibleSegments(
+    edges, triangles, camera, camBasis, viewProj, ndcDepthRange, opts,
+  );
+  if (accelerated) return accelerated;
   const segments: VisibleEdgeSegment[] = [];
   let occludedCount = 0;
 

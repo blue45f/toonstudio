@@ -34,7 +34,7 @@ use crate::skp_topology_and_hybrid_sculpt::{
     merge_skp_indexed_primitives, HybridSculptBrushKind, HybridSculptParams,
     HYBRID_SCULPT_FLAG_HAS_DIRECTION, SCULPT_CSR_FLAG_DEDUP_SORTED,
 };
-use crate::wasm_ffi::{check_alias, cmul, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw};
+use crate::wasm_ffi::{check_regions, cmul_const, cmul_u32, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw};
 use crate::{
     map_kernel_error, FFI_ERR_INVALID_PARAMETER, SCENE3D_KERNELS_EXT_CAPABILITIES,
 };
@@ -62,14 +62,14 @@ pub unsafe extern "C" fn wasm_scene3d_extract_lt_depth_edge_channels(
     out_occluded_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let px = cmul(width as usize, height as usize)?;
+        let px = cmul_u32(width, height)?;
         let cr_len = if out_crease_ptr.is_null() { 0 } else { px };
         let occ_len = if out_occluded_ptr.is_null() { 0 } else { px };
-        check_alias(&[
-            reg_r(depth_ptr, px)?,
-            reg_w(out_contour_ptr, px)?,
-            reg_w(out_crease_ptr, cr_len)?,
-            reg_w(out_occluded_ptr, occ_len)?,
+        check_regions(&[
+            reg_r(depth_ptr, px),
+            reg_w(out_contour_ptr, px),
+            reg_w(out_crease_ptr, cr_len),
+            reg_w(out_occluded_ptr, occ_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (depth, out_c, out_cr, out_occ) = unsafe {
@@ -118,12 +118,12 @@ pub unsafe extern "C" fn wasm_scene3d_extract_lt_normal_edges(
     out_edges_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let px = cmul(width as usize, height as usize)?;
-        let rgba_len = cmul(px, 4)?;
-        check_alias(&[
-            reg_r(normal_rgba_ptr, rgba_len)?,
-            reg_r(depth_ptr, px)?,
-            reg_w(out_edges_ptr, px)?,
+        let px = cmul_u32(width, height)?;
+        let rgba_len = cmul_const(px, 4)?;
+        check_regions(&[
+            reg_r(normal_rgba_ptr, rgba_len),
+            reg_r(depth_ptr, px),
+            reg_w(out_edges_ptr, px),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (normal_rgba, depth, out_edges) = unsafe {
@@ -164,8 +164,8 @@ pub unsafe extern "C" fn wasm_scene3d_build_lt_outline_proximity(
     out_proximity_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let px = cmul(width as usize, height as usize)?;
-        check_alias(&[reg_r(evidence_ptr, px)?, reg_w(out_proximity_ptr, px)?])?;
+        let px = cmul_u32(width, height)?;
+        check_regions(&[reg_r(evidence_ptr, px), reg_w(out_proximity_ptr, px)])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (evidence, out_prox) = unsafe { (ro(evidence_ptr, px), rw(out_proximity_ptr, px)) };
         build_lt_outline_proximity(evidence, width as usize, height as usize, out_prox)
@@ -190,12 +190,12 @@ pub unsafe extern "C" fn wasm_scene3d_stroke_lt_line_response(
     out_stroked_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let px = cmul(width as usize, height as usize)?;
+        let px = cmul_u32(width, height)?;
         let vw_len = if variable_widths_ptr.is_null() { 0 } else { px };
-        check_alias(&[
-            reg_r(response_ptr, px)?,
-            reg_r(variable_widths_ptr, vw_len)?,
-            reg_w(out_stroked_ptr, px)?,
+        check_regions(&[
+            reg_r(response_ptr, px),
+            reg_r(variable_widths_ptr, vw_len),
+            reg_w(out_stroked_ptr, px),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (response, var_widths, out_stroked) = unsafe {
@@ -236,12 +236,12 @@ pub unsafe extern "C" fn wasm_scene3d_normalize_webgpu_rgba_readback(
     out_rgba_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let px = cmul(width as usize, height as usize)?;
-        let out_bytes = cmul(px, 4)?;
+        let px = cmul_u32(width, height)?;
+        let out_bytes = cmul_const(px, 4)?;
         let src_len = src_byte_len as usize;
-        check_alias(&[
-            reg_r(src_rgba_ptr, src_len)?,
-            reg_w(out_rgba_ptr, out_bytes)?,
+        check_regions(&[
+            reg_r(src_rgba_ptr, src_len),
+            reg_w(out_rgba_ptr, out_bytes),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (src, dst) = unsafe { (ro(src_rgba_ptr, src_len), rw(out_rgba_ptr, out_bytes)) };
@@ -277,13 +277,13 @@ pub unsafe extern "C" fn wasm_scene3d_analyze_skp_mesh_topology(
     out_bounds_ptr: *mut f32,
 ) -> i32 {
     run_ffi(|| {
-        let pos_len = cmul(vertex_count as usize, 3)?;
+        let pos_len = cmul_u32(vertex_count, 3)?;
         let idx_len = index_count as usize;
-        check_alias(&[
-            reg_r(positions_ptr, pos_len)?,
-            reg_r(indices_ptr, idx_len)?,
-            reg_w(out_counts_ptr, 9)?,
-            reg_w(out_bounds_ptr, 6)?,
+        check_regions(&[
+            reg_r(positions_ptr, pos_len),
+            reg_r(indices_ptr, idx_len),
+            reg_w(out_counts_ptr, 9),
+            reg_w(out_bounds_ptr, 6),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (positions, indices, out_counts, out_bounds) = unsafe {
@@ -343,22 +343,22 @@ pub unsafe extern "C" fn wasm_scene3d_merge_skp_indexed_primitives(
 ) -> i32 {
     run_ffi(|| {
         let p_cnt = prim_count as usize;
-        let pos_len = cmul(total_vertices as usize, 3)?;
-        let uv_len = cmul(total_vertices as usize, 2)?;
+        let pos_len = cmul_u32(total_vertices, 3)?;
+        let uv_len = cmul_u32(total_vertices, 2)?;
         let idx_len = total_indices as usize;
         let meta_len = if out_meta_ptr.is_null() { 0 } else { 2 };
-        check_alias(&[
-            reg_r(prim_vertex_counts_ptr, p_cnt)?,
-            reg_r(prim_index_counts_ptr, p_cnt)?,
-            reg_r(in_positions_ptr, pos_len)?,
-            reg_r(in_normals_ptr, pos_len)?,
-            reg_r(in_uvs_ptr, uv_len)?,
-            reg_r(in_indices_ptr, idx_len)?,
-            reg_w(out_positions_ptr, pos_len)?,
-            reg_w(out_normals_ptr, pos_len)?,
-            reg_w(out_uvs_ptr, uv_len)?,
-            reg_w(out_indices_ptr, idx_len)?,
-            reg_w(out_meta_ptr, meta_len)?,
+        check_regions(&[
+            reg_r(prim_vertex_counts_ptr, p_cnt),
+            reg_r(prim_index_counts_ptr, p_cnt),
+            reg_r(in_positions_ptr, pos_len),
+            reg_r(in_normals_ptr, pos_len),
+            reg_r(in_uvs_ptr, uv_len),
+            reg_r(in_indices_ptr, idx_len),
+            reg_w(out_positions_ptr, pos_len),
+            reg_w(out_normals_ptr, pos_len),
+            reg_w(out_uvs_ptr, uv_len),
+            reg_w(out_indices_ptr, idx_len),
+            reg_w(out_meta_ptr, meta_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (pvc, pic, ip, inrm, iuv, ii, op, onrm, ouv, oi, meta) = unsafe {
@@ -407,10 +407,10 @@ pub unsafe extern "C" fn wasm_scene3d_build_sculpt_csr_adjacency(
         let v_cnt = vertex_count as usize;
         let off_len = v_cnt.checked_add(1).ok_or(FFI_ERR_INVALID_PARAMETER)?;
         let max_nbr = max_neighbors as usize;
-        check_alias(&[
-            reg_r(indices_ptr, i_cnt)?,
-            reg_w(out_offsets_ptr, off_len)?,
-            reg_w(out_neighbors_ptr, max_nbr)?,
+        check_regions(&[
+            reg_r(indices_ptr, i_cnt),
+            reg_w(out_offsets_ptr, off_len),
+            reg_w(out_neighbors_ptr, max_nbr),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (indices, out_off, out_nbr) = unsafe {
@@ -452,20 +452,20 @@ pub unsafe extern "C" fn wasm_scene3d_hybrid_sculpt_deform_f32(
         let brush =
             HybridSculptBrushKind::from_u32(brush_kind).ok_or(FFI_ERR_INVALID_PARAMETER)?;
         let v_cnt = vertex_count as usize;
-        let pos_len = cmul(v_cnt, 3)?;
+        let pos_len = cmul_u32(vertex_count, 3)?;
         let idx_len = if indices_ptr.is_null() { 0 } else { index_count as usize };
         let nrm_len = if normals_ptr.is_null() { 0 } else { pos_len };
         let msk_len = if mask_ptr.is_null() { 0 } else { v_cnt };
         let off_len = if csr_offsets_ptr.is_null() { 0 } else { v_cnt.saturating_add(1) };
         let nbr_len = if csr_neighbors_ptr.is_null() { 0 } else { csr_neighbor_count as usize };
-        check_alias(&[
-            reg_w(positions_ptr, pos_len)?,
-            reg_r(indices_ptr, idx_len)?,
-            reg_r(normals_ptr, nrm_len)?,
-            reg_r(mask_ptr, msk_len)?,
-            reg_r(csr_offsets_ptr, off_len)?,
-            reg_r(csr_neighbors_ptr, nbr_len)?,
-            reg_r(params_ptr, 8)?,
+        check_regions(&[
+            reg_w(positions_ptr, pos_len),
+            reg_r(indices_ptr, idx_len),
+            reg_r(normals_ptr, nrm_len),
+            reg_r(mask_ptr, msk_len),
+            reg_r(csr_offsets_ptr, off_len),
+            reg_r(csr_neighbors_ptr, nbr_len),
+            reg_r(params_ptr, 8),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (pos, idx, nrm, msk, off, nbr, p) = unsafe {
@@ -509,10 +509,9 @@ pub unsafe extern "C" fn wasm_scene3d_solve_batch_two_bone_ik_f32(
     limbs_out_ptr: *mut f32,
 ) -> i32 {
     run_ffi(|| {
-        let n = limb_count as usize;
-        let in_len = cmul(n, IK_LIMB_IN_STRIDE)?;
-        let out_len = cmul(n, IK_LIMB_OUT_STRIDE)?;
-        check_alias(&[reg_r(limbs_in_ptr, in_len)?, reg_w(limbs_out_ptr, out_len)?])?;
+        let in_len = cmul_u32(limb_count, IK_LIMB_IN_STRIDE as u32)?;
+        let out_len = cmul_u32(limb_count, IK_LIMB_OUT_STRIDE as u32)?;
+        check_regions(&[reg_r(limbs_in_ptr, in_len), reg_w(limbs_out_ptr, out_len)])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (inp, out) = unsafe { (ro(limbs_in_ptr, in_len), rw(limbs_out_ptr, out_len)) };
         solve_batch_two_bone_ik_f32(inp, out)
@@ -538,28 +537,28 @@ pub unsafe extern "C" fn wasm_scene3d_distribute_quat_twist_and_gaze_f32(
         let t_in_len = if twist_in_ptr.is_null() {
             0
         } else {
-            cmul(twist_count as usize, TWIST_IN_STRIDE)?
+            cmul_u32(twist_count, TWIST_IN_STRIDE as u32)?
         };
         let t_out_len = if out_twist_ptr.is_null() {
             0
         } else {
-            cmul(twist_count as usize, TWIST_OUT_STRIDE)?
+            cmul_u32(twist_count, TWIST_OUT_STRIDE as u32)?
         };
         let g_in_len = if gaze_in_ptr.is_null() {
             0
         } else {
-            cmul(gaze_count as usize, GAZE_IN_STRIDE)?
+            cmul_u32(gaze_count, GAZE_IN_STRIDE as u32)?
         };
         let g_out_len = if out_gaze_ptr.is_null() {
             0
         } else {
-            cmul(gaze_count as usize, GAZE_OUT_STRIDE)?
+            cmul_u32(gaze_count, GAZE_OUT_STRIDE as u32)?
         };
-        check_alias(&[
-            reg_r(twist_in_ptr, t_in_len)?,
-            reg_w(out_twist_ptr, t_out_len)?,
-            reg_r(gaze_in_ptr, g_in_len)?,
-            reg_w(out_gaze_ptr, g_out_len)?,
+        check_regions(&[
+            reg_r(twist_in_ptr, t_in_len),
+            reg_w(out_twist_ptr, t_out_len),
+            reg_r(gaze_in_ptr, g_in_len),
+            reg_w(out_gaze_ptr, g_out_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (t_in, t_out, g_in, g_out) = unsafe {
@@ -598,21 +597,21 @@ pub unsafe extern "C" fn studio_scene3d_lt_fused_line_responses(
     out_texture_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let px = cmul(width as usize, height as usize)?;
-        let rgba_len = cmul(px, 4)?;
+        let px = cmul_u32(width, height)?;
+        let rgba_len = cmul_const(px, 4)?;
         let depth_len = if depth_ptr.is_null() { 0 } else { px };
         let normal_len = if normal_rgba_ptr.is_null() { 0 } else { rgba_len };
         let ow_len = if outline_widths_ptr.is_null() { 0 } else { px };
         let tex_len = if out_texture_ptr.is_null() { 0 } else { px };
-        check_alias(&[
-            reg_r(rgba_ptr, rgba_len)?,
-            reg_r(luminance_ptr, px)?,
-            reg_r(depth_ptr, depth_len)?,
-            reg_r(normal_rgba_ptr, normal_len)?,
-            reg_r(outline_widths_ptr, ow_len)?,
-            reg_r(params_f64_ptr, LT_FUSED_PARAMS_LEN)?,
-            reg_w(out_main_ptr, px)?,
-            reg_w(out_texture_ptr, tex_len)?,
+        check_regions(&[
+            reg_r(rgba_ptr, rgba_len),
+            reg_r(luminance_ptr, px),
+            reg_r(depth_ptr, depth_len),
+            reg_r(normal_rgba_ptr, normal_len),
+            reg_r(outline_widths_ptr, ow_len),
+            reg_r(params_f64_ptr, LT_FUSED_PARAMS_LEN),
+            reg_w(out_main_ptr, px),
+            reg_w(out_texture_ptr, tex_len),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (rgba, lum, depth, normal_rgba, outline_widths, params, out_main, out_tex) = unsafe {
@@ -678,14 +677,14 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_build_depth_and_symmetry(
             return Err(FFI_ERR_INVALID_PARAMETER);
         }
         let profile = Lift3dDepthProfile::from_u32(profile_code).ok_or(FFI_ERR_INVALID_PARAMETER)?;
-        let px = cmul(width as usize, height as usize)?;
+        let px = cmul_u32(width, height)?;
         let lum_len = if luminance_ptr.is_null() { 0 } else { px };
         let in_h_len = if in_heights_ptr.is_null() { 0 } else { px };
         let out_h_len = if run_depth || run_apply { px } else { 0 };
-        check_alias(&[
-            reg_r(cells_ptr, px)?, reg_r(luminance_ptr, lum_len)?, reg_r(in_heights_ptr, in_h_len)?,
-            reg_r(params_f64_ptr, LIFT3D_PARAMS_LEN)?, reg_w(out_heights_ptr, out_h_len)?,
-            reg_w(out_summary_ptr, LIFT3D_SUMMARY_LEN)?,
+        check_regions(&[
+            reg_r(cells_ptr, px), reg_r(luminance_ptr, lum_len), reg_r(in_heights_ptr, in_h_len),
+            reg_r(params_f64_ptr, LIFT3D_PARAMS_LEN), reg_w(out_heights_ptr, out_h_len),
+            reg_w(out_summary_ptr, LIFT3D_SUMMARY_LEN),
         ])?;
         // SAFETY: 전 영역 검증 및 비중첩 확인 완료.
         let (cells, lum, in_h, params, mut out_h, out_sum) = unsafe {
