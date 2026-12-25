@@ -51,6 +51,12 @@ const PUBLIC_READ_EXACT_PATHS = new Set([
   "/api/studio-ai/openai-assist/status",
   "/api/studio/ai/free-quota-status",
   "/api/studio-ai/status",
+  "/api/studio-ai/3d/smart-broker/presets",
+  "/api/studio-ai/motion/capabilities",
+  "/api/studio-ai/3d/status",
+  "/api/studio-ai/inference/status",
+  "/api/studio-ai/media/status",
+  "/api/studio/ai/scheduler-status",
   "/api/studio-music/status",
   "/api/research/status",
   "/api/community/boards",
@@ -69,6 +75,7 @@ const PUBLIC_READ_EXACT_PATHS = new Set([
 
 const SENSITIVE_PUBLIC_READ_EXCLUSIONS = [
   "/api/admin",
+  "/api/organizations",
   "/api/personal-cloud",
   "/api/membership/operations",
   "/api/studio-realtime",

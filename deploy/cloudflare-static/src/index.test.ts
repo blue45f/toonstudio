@@ -3205,6 +3205,8 @@ describe("엣지 동적 이미지 포맷 협상(AVIF/WebP) 및 원본 폴백 통
       "x-api-key": "sk-secret-key",
       "x-id-token": "id-token-jwt",
       "cf-access-jwt-assertion": "cf-access-jwt",
+      "x-studio-3d-provider-key": "byok-3d-secret",
+      "x-motion-api-key": "byok-motion-secret",
       "x-auth-token": "auth-tok",
       "x-auth-signature": "sig-123",
       "x-session-token": "sess-123",

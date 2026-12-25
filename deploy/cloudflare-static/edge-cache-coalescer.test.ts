@@ -106,4 +106,48 @@ describe("엣지 캐시의 조건부 응답 경계", () => {
     expect(await cached.text()).toBe("cached representation");
     expect(originFetch).toHaveBeenCalledTimes(2);
   });
+
+  it.each([
+    [
+      "https://www.toonstudio.cloud/api/studio-ai/3d/status",
+      "X-Studio-3D-Provider-Key",
+      "Authorization, Cookie, X-User-Id, X-Studio-3D-Provider-Key",
+    ],
+    [
+      "https://www.toonstudio.cloud/api/studio-ai/motion/capabilities",
+      "X-Motion-Api-Key",
+      "Authorization, Cookie, X-User-Id, X-Motion-Api-Key",
+    ],
+  ])("익명 public opt-in 응답의 BYOK Vary(%s / %s)는 공유 캐시를 허용하고 키 헤더 요청은 BYPASS한다", async (endpoint, byokHeader, varyHeader) => {
+    const cache = createMemoryEdgeCache();
+    const shield = createEdgeApiCacheCoalescer({ cache });
+    const originFetch = vi.fn(async (request: Request) => new Response(
+      JSON.stringify({ keyed: request.headers.has(byokHeader) }),
+      {
+        status: 200,
+        headers: {
+          "content-type": "application/json",
+          "cache-control": "public, max-age=60, s-maxage=300",
+          vary: varyHeader,
+        },
+      },
+    ));
+
+    const first = await shield.handle(new Request(endpoint), originFetch);
+    expect(first.headers.get(EDGE_CACHE_HEADER)).toBe("MISS");
+    expect(await first.json()).toEqual({ keyed: false });
+
+    const second = await shield.handle(new Request(endpoint), originFetch);
+    expect(second.headers.get(EDGE_CACHE_HEADER)).toBe("HIT");
+    expect(originFetch).toHaveBeenCalledTimes(1);
+
+    const keyed = await shield.handle(
+      new Request(endpoint, { headers: { [byokHeader]: "byok-secret" } }),
+      originFetch,
+    );
+    expect(keyed.headers.get(EDGE_CACHE_HEADER)).toBe("BYPASS");
+    expect(keyed.headers.get("cache-control")).toBe(CORE_BYPASS_CACHE_CONTROL);
+    expect(await keyed.json()).toEqual({ keyed: true });
+    expect(originFetch).toHaveBeenCalledTimes(2);
+  });
 });

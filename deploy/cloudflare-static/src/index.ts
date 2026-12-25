@@ -336,6 +336,8 @@ function removePublicReadCredentials(headers: Headers): void {
   headers.delete("x-api-key");
   headers.delete("x-id-token");
   headers.delete("cf-access-jwt-assertion");
+  headers.delete("x-studio-3d-provider-key");
+  headers.delete("x-motion-api-key");
   for (const name of [...headers.keys()]) {
     const lower = name.toLowerCase();
     if (
