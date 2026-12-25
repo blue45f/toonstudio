@@ -186,25 +186,28 @@ export async function recordPromoVideo(project: PromoProject, { signal, onProgre
             // Stop audio at the timeline boundary. Only video needs this extra
             // paint/encoder flush; keeping audio alive would append a silent tail.
             stream?.getAudioTracks?.().forEach((track) => track.stop());
-            if (typeof window === "undefined") {
-              raf = requestAnimationFrame(() => {
-                if (finished) return;
-                raf = requestAnimationFrame(() => finish());
-              });
-            } else {
-              // 고정 250ms 대기는 메인 스레드가 밀리는 환경에서 끝 프레임의 페인트보다 먼저 끝나,
-              // 마지막 프레임이 빠진 채 영상이 잘렸다(CI에서 14초대 종료). 페인트 두 번을 기다려
-              // 끝 프레임이 트랙에 실린 뒤 멈춘다. 페인트가 오지 않는 환경을 위해 상한 시간도 둔다.
-              raf = requestAnimationFrame(() => {
-                if (finished) return;
-                raf = requestAnimationFrame(() => {
-                  if (!finished) finish();
-                });
-              });
-              finishTimer = setTimeout(() => {
-                if (!finished) finish();
-              }, 3_000);
-            }
+            // 두 번의 rAF만으로는 바쁜 인코더가 마지막 캡처를 받기 전에 stop될 수 있다.
+            // 마지막 그림을 그대로 다시 그려 여러 페인트에 전달하고, 200ms 동안 인코더가
+            // 트랙을 비울 기회를 준다. 오디오는 위에서 이미 멈췄고 WebM 끝 검증은 유지한다.
+            const drainStartedAt = performance.now();
+            let drainPaints = 0;
+            const drain = () => {
+              if (finished) return;
+              if (drainPaints >= 2 && performance.now() - drainStartedAt >= 200) {
+                finish();
+                return;
+              }
+              try {
+                drawPromoFrame(ctx, project, images, total - 1, size.width, size.height);
+                videoTrack.requestFrame?.();
+                drainPaints += 1;
+                raf = requestAnimationFrame(drain);
+              } catch { finish(new Error("영상의 마지막 프레임을 처리하지 못했어요.")); }
+            };
+            raf = requestAnimationFrame(drain);
+            finishTimer = setTimeout(() => {
+              if (!finished) finish(new Error("영상의 마지막 프레임을 안전하게 저장하지 못했어요. 다시 시도해 주세요."));
+            }, 3_000);
             return;
           }
           raf = requestAnimationFrame(tick);
