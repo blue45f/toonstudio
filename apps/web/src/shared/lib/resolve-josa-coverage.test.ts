@@ -64,6 +64,8 @@ const COPY_TABLES: Readonly<Record<string, string>> = {
   "domains/creator/studio-panel-primary-status-i18n.ts": "domains/creator/status-i18n/studio-panel-primary-status-i18n-core.ts",
   "domains/creator/studio-panel-status-i18n.ts": CORE_TRANSLATOR,
   "domains/creator/vrm/StudioVrmPropPanel.tsx": "domains/creator/vrm/studio-vrm-hair-clip-copy.ts",
+  "domains/creator/vrm/studio-vrm-wardrobe-i18n.ts": CORE_TRANSLATOR,
+  "domains/creator/workspace/destructive-command-i18n.ts": CORE_TRANSLATOR,
 };
 
 /** 일부러 두 벌을 남긴 곳. 까닭과 함께 적고, 적힌 개수보다 늘지 못한다. */
