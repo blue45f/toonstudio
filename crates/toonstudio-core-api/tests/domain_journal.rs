@@ -5,7 +5,7 @@ use common::{base_config, signup_and_login, KeepAliveClient};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::{fs, sync::Arc};
-use toonstudio_core_api::crypto::{hash_password, random_uuid_v4};
+use toonstudio_core_api::crypto::{hash_password, hex_encode, random_bytes, random_uuid_v4};
 use toonstudio_core_api::rust_db_adapter::RustDbStorage;
 use toonstudio_core_api::storage::CoreStorage;
 use toonstudio_core_api::storage_types::{AppConfigRecord, UserRecord};
@@ -38,6 +38,7 @@ fn extended_auth_order_and_creator_data_survive_wal_reopen() {
         let handle = app.spawn_ephemeral().unwrap();
         let mut client = KeepAliveClient::connect(handle.addr());
         let (cookie, _) = signup_and_login(&mut client, email);
+        let admin_pw = hex_encode(&random_bytes(16).unwrap());
         db.create_user(UserRecord {
             id: "journal-adm".into(),
             email: "journal-admin@example.com".into(),
@@ -45,7 +46,7 @@ fn extended_auth_order_and_creator_data_survive_wal_reopen() {
             image: None,
             avatar: "#1f4435".into(),
             role: "admin".into(),
-            password_hash: Some(hash_password("toonstudio-passphrase-12345").unwrap()),
+            password_hash: Some(hash_password(&admin_pw).unwrap()),
             email_verified_at: Some("2026-12-01T00:00:00Z".into()),
             status: "active".into(),
             session_version: 1,
@@ -61,7 +62,7 @@ fn extended_auth_order_and_creator_data_survive_wal_reopen() {
             "POST",
             "/api/auth/login",
             &headers,
-            json!({"email":"journal-admin@example.com","password":"toonstudio-passphrase-12345"})
+            json!({"email":"journal-admin@example.com","password":admin_pw})
                 .to_string()
                 .as_bytes(),
         );

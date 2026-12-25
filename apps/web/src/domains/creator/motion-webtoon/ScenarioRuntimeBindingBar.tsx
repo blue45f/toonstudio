@@ -100,9 +100,9 @@ export function ScenarioRuntimeBindingBar(
     <details
       open
       data-testid="scenario-runtime-binding-bar"
-      className="rounded-2xl bg-panel p-4 break-keep"
+      className="rounded-2xl bg-panel p-4 [word-break:keep-all]"
     >
-      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 text-sm font-bold text-fg">
+      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 rounded-xl text-sm font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         <span className="inline-flex items-center gap-2">
           <Plug size={16} className="text-accent" aria-hidden="true" />
           개인 추론 서버 (ComfyUI 커스텀 노드 템플릿 · LLM 본문 · T2V 영상)
@@ -119,7 +119,7 @@ export function ScenarioRuntimeBindingBar(
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-fg-2">
             워크스테이션 ComfyUI(ControlNet Lineart · IPAdapter FaceID · WanVideo
-            I2V)나 사내 GPU 추론 URL을 바인딩하면 실모델 렌더링 결과를 콘티와
+            I2V)나 사내 GPU 추론 URL을 연결하면 실모델 렌더링 결과를 콘티와
             타임라인에 바로 반영해요.
           </p>
           <div className="flex flex-wrap items-center gap-2">
@@ -162,7 +162,7 @@ export function ScenarioRuntimeBindingBar(
               </button>
             </div>
 
-            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
               ComfyUI 서버 주소
               <input
                 data-testid="runtime-comfyui-url-input"
@@ -176,7 +176,7 @@ export function ScenarioRuntimeBindingBar(
               />
             </label>
 
-            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
               커스텀 노드 워크플로 템플릿
               <select
                 data-testid="runtime-comfyui-template-select"
@@ -196,12 +196,12 @@ export function ScenarioRuntimeBindingBar(
               </select>
             </label>
 
-            <p className="text-[11px] text-fg-3">{activeTemplateSpec.summaryKo}</p>
+            <p className="text-xs text-fg-3">{activeTemplateSpec.summaryKo}</p>
 
             {readiness ? (
               <p
                 data-testid="runtime-comfyui-template-readiness"
-                className={`text-[11px] font-semibold ${
+                className={`text-xs font-semibold tabular-nums ${
                   readiness.ready ? "text-good" : "text-warn"
                 }`}
               >
@@ -223,7 +223,7 @@ export function ScenarioRuntimeBindingBar(
             />
 
             {isWanVideo ? (
-              <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
                 WanVideo UNET 모델
                 {wanUnetModels.length > 0 ? (
                   <select
@@ -254,7 +254,7 @@ export function ScenarioRuntimeBindingBar(
                 )}
               </label>
             ) : (
-              <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
                 체크포인트 모델
                 {comfyModels.length > 0 ? (
                   <select
@@ -286,7 +286,7 @@ export function ScenarioRuntimeBindingBar(
             )}
 
             {needsControlNet ? (
-              <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
                 ControlNet Lineart 모델
                 {controlNetModels.length > 0 ? (
                   <select
@@ -332,7 +332,7 @@ export function ScenarioRuntimeBindingBar(
 
             {needsControlNet || isWanVideo ? (
               <div className="space-y-1.5">
-                <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+                <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
                   {isWanVideo
                     ? "시작 콘티 이미지 파일명 (input)"
                     : "스케치 가이드 파일명 (input)"}
@@ -388,7 +388,7 @@ export function ScenarioRuntimeBindingBar(
                         data-testid="runtime-comfyui-promote-cut-btn"
                         disabled={isBusy}
                         onClick={props.onPromoteRenderedCutToComfyInput}
-                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-card px-2.5 py-1.5 text-xs font-bold text-accent ring-1 ring-inset ring-line hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
+                        className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-card px-2.5 py-1.5 text-xs font-bold tabular-nums text-accent ring-1 ring-inset ring-line hover:opacity-90 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
                       >
                         <Upload size={13} aria-hidden="true" />
                         씬 #{props.selectedSceneNumber} 렌더 콘티 업로드
@@ -401,7 +401,7 @@ export function ScenarioRuntimeBindingBar(
 
             {needsFaceRef ? (
               <div className="space-y-1.5">
-                <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+                <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
                   캐릭터 얼굴 기준 시트 파일명 (input)
                   <input
                     data-testid="runtime-comfyui-face-input"
@@ -451,7 +451,7 @@ export function ScenarioRuntimeBindingBar(
 
             <p
               data-testid="runtime-comfyui-probe-msg"
-              className={`text-[11px] font-semibold tabular-nums ${probeBadgeClass(
+              className={`text-xs font-semibold tabular-nums ${probeBadgeClass(
                 props.probes.comfyui.status
               )}`}
             >
@@ -464,7 +464,7 @@ export function ScenarioRuntimeBindingBar(
                 data-testid="runtime-exec-comfyui-btn"
                 disabled={isBusy}
                 onClick={props.onRunLiveComfyCut}
-                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold tabular-nums text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Film size={13} aria-hidden="true" />
                 {isWanVideo
@@ -478,7 +478,7 @@ export function ScenarioRuntimeBindingBar(
                   disabled={isBusy}
                   onClick={props.onExportActiveComfyTemplateJson}
                   aria-label="선택한 ComfyUI 템플릿 JSON 내보내기"
-                  className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-card px-2.5 py-2 text-xs font-bold text-fg hover:text-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl bg-card px-2.5 py-2 text-xs font-bold text-fg hover:text-accent focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-45"
                 >
                   <Download size={13} aria-hidden="true" />
                   JSON
@@ -491,7 +491,7 @@ export function ScenarioRuntimeBindingBar(
                 data-testid="runtime-exec-batch-comfyui-btn"
                 disabled={isBusy}
                 onClick={props.onRunBatchComfyScenes}
-                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-card px-3 py-2 text-xs font-bold text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-accent/50 bg-card px-3 py-2 text-xs font-bold tabular-nums text-accent hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Film size={13} aria-hidden="true" />
                 {props.unrenderedSceneCount && props.unrenderedSceneCount > 0
@@ -503,7 +503,7 @@ export function ScenarioRuntimeBindingBar(
               <p
                 role="status"
                 data-testid="runtime-batch-comfy-progress"
-                className="font-mono text-[11px] font-semibold tabular-nums text-accent"
+                className="font-mono text-xs font-semibold tabular-nums text-accent"
               >
                 {props.batchProgressLabelKo}
               </p>
@@ -527,7 +527,7 @@ export function ScenarioRuntimeBindingBar(
                 연결 점검
               </button>
             </div>
-            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
               OpenAI 호환 서버 주소
               <input
                 data-testid="runtime-llm-url-input"
@@ -540,7 +540,7 @@ export function ScenarioRuntimeBindingBar(
                 className="min-h-11 min-w-0 w-full rounded-xl bg-card px-3 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
               />
             </label>
-            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
               모델 식별자
               {llmModels.length > 0 ? (
                 <select
@@ -570,7 +570,7 @@ export function ScenarioRuntimeBindingBar(
             </label>
             <p
               data-testid="runtime-llm-probe-msg"
-              className={`text-[11px] font-semibold tabular-nums ${probeBadgeClass(
+              className={`text-xs font-semibold tabular-nums ${probeBadgeClass(
                 props.probes.llm.status
               )}`}
             >
@@ -581,7 +581,7 @@ export function ScenarioRuntimeBindingBar(
               data-testid="runtime-exec-llm-btn"
               disabled={isBusy}
               onClick={props.onRunLiveLlmBeats}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold tabular-nums text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Check size={13} aria-hidden="true" />
               실제 LLM으로 씬 #{props.selectedSceneNumber} 비트 생성
@@ -605,7 +605,7 @@ export function ScenarioRuntimeBindingBar(
                 연결 점검
               </button>
             </div>
-            <label className="grid min-w-0 grid-cols-1 gap-1 text-[11px] font-semibold text-fg-2">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-xs font-semibold text-fg-2">
               외부 T2V 서버 주소
               <input
                 data-testid="runtime-t2v-url-input"
@@ -618,14 +618,14 @@ export function ScenarioRuntimeBindingBar(
                 className="min-h-11 min-w-0 w-full rounded-xl bg-card px-3 py-1.5 text-xs text-fg outline-none ring-1 ring-inset ring-line focus:ring-2 focus:ring-accent"
               />
             </label>
-            <p className="rounded-xl bg-card px-3 py-2.5 text-[11px] text-fg-2">
+            <p className="rounded-xl bg-card px-3 py-2.5 text-xs text-fg-2">
               선택한 샷의 프롬프트를 /videos/generations에 전송해 MP4·WebM을
               받아요. ComfyUI WanVideo를 쓰려면 왼쪽 템플릿에서 WanVideo I2V를
               선택하세요.
             </p>
             <p
               data-testid="runtime-t2v-probe-msg"
-              className={`text-[11px] font-semibold tabular-nums ${probeBadgeClass(
+              className={`text-xs font-semibold tabular-nums ${probeBadgeClass(
                 props.probes.t2v.status
               )}`}
             >
@@ -636,7 +636,7 @@ export function ScenarioRuntimeBindingBar(
               data-testid="runtime-exec-t2v-btn"
               disabled={isBusy}
               onClick={props.onRunLiveT2vShot}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-xs font-bold tabular-nums text-on-accent hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
             >
               <Video size={13} aria-hidden="true" />씬 #
               {props.selectedSceneNumber} 디렉터 샷 영상 실렌더링

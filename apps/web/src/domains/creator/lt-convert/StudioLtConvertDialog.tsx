@@ -364,7 +364,7 @@ export function StudioLtConvertDialog({
             aria-label={t("studio.ltConvert.close", "닫기")}
             onClick={onCancel}
             className={cn(
-              "grid size-9 shrink-0 place-items-center rounded-xl border border-line/70 bg-panel text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
+              "grid size-11 shrink-0 place-items-center rounded-xl border border-line/70 bg-panel text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
               STUDIO_FOCUS_RING,
             )}
           >
@@ -372,7 +372,7 @@ export function StudioLtConvertDialog({
           </button>
         </header>
 
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto px-4 py-4 md:grid-cols-[minmax(0,1fr)_16rem]">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto overscroll-contain px-4 py-4 md:grid-cols-[minmax(0,1fr)_16rem]">
           <div className="min-w-0">
             <div
               role="group"
@@ -401,7 +401,7 @@ export function StudioLtConvertDialog({
                   {tabLabel[previewTab]}
                 </button>
               ))}
-              <span className="ml-auto text-xs text-fg-3">
+              <span className="ml-auto text-xs tabular-nums text-fg-3">
                 {source.status === "ready" && source.imageData
                   ? `${source.label} · ${source.imageData.width}×${source.imageData.height}`
                   : source.label}
@@ -423,7 +423,7 @@ export function StudioLtConvertDialog({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     className={cn(
-                      "mt-3 inline-flex items-center gap-1.5 rounded-xl border border-line/70 bg-panel px-3 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
+                      "mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line/70 bg-panel px-3 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
                       STUDIO_FOCUS_RING,
                     )}
                   >
@@ -446,7 +446,7 @@ export function StudioLtConvertDialog({
             >
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-fg">실시간 3층 분리 예상도</span>
-                <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+                <span className="font-mono text-xs text-fg-3 tabular-nums">
                   선 {lineThickness}px · 임계 {lineThresholdPercent}% · 먹베타 {extractBlackFill ? "ON" : "OFF"} · {screentone ? "도트" : "계조"} {toneDensity}단
                 </span>
               </div>
@@ -458,7 +458,7 @@ export function StudioLtConvertDialog({
                 toneDensity={toneDensity}
                 screentone={screentone}
               />
-              <div className="grid grid-cols-4 gap-1 text-center text-[11px] font-medium text-fg-3">
+              <div className="grid grid-cols-4 gap-1 text-center text-xs font-medium text-fg-3">
                 <span>1. 외곽선</span>
                 <span className={extractBlackFill ? "text-fg" : "opacity-60"}>2. 먹베타</span>
                 <span className="text-cool">3. {screentone ? "스크린톤" : "계조 톤"}</span>
@@ -525,7 +525,7 @@ export function StudioLtConvertDialog({
                 checked={screentone}
                 disabled={slidersDisabled}
                 onChange={(event) => setScreentone(event.currentTarget.checked)}
-                className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
+                className={cn("size-4 shrink-0 accent-accent", STUDIO_FOCUS_RING)}
               />
               {t("studio.ltConvert.screentone", "도트 스크린톤")}
             </label>
@@ -535,7 +535,7 @@ export function StudioLtConvertDialog({
                 checked={edgeThinning}
                 disabled={slidersDisabled}
                 onChange={(event) => setEdgeThinning(event.currentTarget.checked)}
-                className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
+                className={cn("size-4 shrink-0 accent-accent", STUDIO_FOCUS_RING)}
               />
               {t("studio.ltConvert.edgeThinning", "선 세선화 (NMS)")}
             </label>
@@ -545,7 +545,7 @@ export function StudioLtConvertDialog({
                 checked={extractBlackFill}
                 disabled={slidersDisabled}
                 onChange={(event) => setExtractBlackFill(event.currentTarget.checked)}
-                className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
+                className={cn("size-4 shrink-0 accent-accent", STUDIO_FOCUS_RING)}
               />
               {t("studio.ltConvert.extractBlackFill", "먹베타 추출")}
             </label>
@@ -568,7 +568,7 @@ export function StudioLtConvertDialog({
                 checked={enableDepthAttenuation}
                 disabled={slidersDisabled}
                 onChange={(event) => setEnableDepthAttenuation(event.currentTarget.checked)}
-                className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
+                className={cn("size-4 shrink-0 accent-accent", STUDIO_FOCUS_RING)}
               />
               {t("studio.ltConvert.depthAttenuation", "Z-Depth 깊이 감쇠 (1.8 / 1.1 / 0.5px)")}
             </label>
@@ -597,7 +597,7 @@ export function StudioLtConvertDialog({
                 checked={separateAlphaCutoutMask}
                 disabled={slidersDisabled}
                 onChange={(event) => setSeparateAlphaCutoutMask(event.currentTarget.checked)}
-                className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)}
+                className={cn("size-4 shrink-0 accent-accent", STUDIO_FOCUS_RING)}
               />
               {t("studio.ltConvert.alphaCutoutMask", "유리·철망 알파 컷아웃 마스크 패스 분리")}
             </label>
@@ -631,7 +631,7 @@ export function StudioLtConvertDialog({
               type="button"
               onClick={onCancel}
               className={cn(
-                "rounded-xl border border-line/70 bg-panel px-4 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
+                "min-h-11 rounded-xl border border-line/70 bg-panel px-4 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent motion-reduce:transition-none",
                 STUDIO_FOCUS_RING,
               )}
             >
@@ -645,7 +645,7 @@ export function StudioLtConvertDialog({
                   void handleApplyVectorLine();
                 }}
                 className={cn(
-                  "rounded-xl border border-line/70 bg-panel px-4 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
+                  "min-h-11 rounded-xl border border-line/70 bg-panel px-4 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-accent-soft hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
                   STUDIO_FOCUS_RING,
                 )}
               >
@@ -653,7 +653,7 @@ export function StudioLtConvertDialog({
               </button>
             ) : null}
             {onDownload ? (["line", "tone"] as const).map((kind) => <button key={kind} type="button"
-              disabled={!outcome.result} className="min-h-11 rounded-lg border border-line px-3 text-xs"
+              disabled={!outcome.result} className={cn("min-h-11 rounded-lg border border-line px-3 text-xs", STUDIO_FOCUS_RING)}
               onClick={() => { if (outcome.result) onDownload(outcome.result, kind); }}>
               {kind === "line" ? t("studio.ltConvert.downloadLine", "선화 PNG 저장") : t("studio.ltConvert.downloadTone", "톤 PNG 저장")}
             </button>) : null}
@@ -666,7 +666,7 @@ export function StudioLtConvertDialog({
                 if (outcome.result) onApply(outcome.result);
               }}
               className={cn(
-                "rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent transition-colors duration-150 hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
+                "min-h-11 rounded-xl bg-accent px-4 py-2 text-xs font-bold text-on-accent transition-colors duration-150 hover:bg-accent-2 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none",
                 STUDIO_FOCUS_RING,
               )}
             >

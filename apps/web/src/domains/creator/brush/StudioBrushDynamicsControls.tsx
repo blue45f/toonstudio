@@ -1,6 +1,6 @@
 import { Activity, ChevronDown, Shuffle, Compass, Waves } from "lucide-react";
 
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import {
   findStudioBrushDynamicsMapping,
@@ -35,7 +35,7 @@ import type {
   StudioBrushDynamicsSource,
 } from "./studio-brush-dynamics";
 
-import { SwitchIndicator } from "@/shared/components/ui/switch";
+import { Switch } from "@/shared/components/ui/switch";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -207,6 +207,7 @@ function SourceControl({
   sourceHint: string;
 }) {
   const random = isRandomSource(source);
+  const [detailOpen, setDetailOpen] = useState(true);
   const mapping = random
     ? null
     : findStudioBrushDynamicsMapping(settings, property, source);
@@ -244,20 +245,17 @@ function SourceControl({
         active ? "border-accent/45 bg-accent-soft/20" : "border-line bg-card/35"
       )}
     >
-      <button
-        type="button"
-        role="switch"
-        aria-checked={active}
-        aria-label={`${controlLabel} ${active ? "끄기" : "켜기"}`}
-        onClick={toggle}
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-1.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-      >
-        <span className="min-w-0">
-          <span className="block text-xs font-bold text-fg-2">{sourceLabel}</span>
-          <span className="block truncate text-xs text-fg-3">{sourceHint}</span>
-        </span>
-        <SwitchIndicator checked={active} />
-      </button>
+      <div className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-1.5 text-left">
+        <div className="min-w-0">
+          <span className="block text-xs font-bold text-fg-2 [word-break:keep-all]">{sourceLabel}</span>
+          <span className="block truncate text-xs text-fg-3 [word-break:keep-all]">{sourceHint}</span>
+        </div>
+        <Switch
+          checked={active}
+          aria-label={`${controlLabel} ${active ? "끄기" : "켜기"}`}
+          onCheckedChange={() => toggle()}
+        />
+      </div>
 
       {active && random && jitter ? (
         <CompactRange
@@ -279,8 +277,13 @@ function SourceControl({
       ) : null}
 
       {active && !random && mapping ? (
-        <details className="group mt-1 rounded-lg border border-line/70 bg-canvas/35">
-          <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 px-2.5 text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+        <div className="mt-1 rounded-lg border border-line/70 bg-canvas/35">
+          <button
+            type="button"
+            aria-expanded={detailOpen}
+            onClick={() => setDetailOpen((open) => !open)}
+            className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 text-left text-xs font-semibold text-fg-2 [word-break:keep-all] hover:bg-raised/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
             <span>세부 반응</span>
             <span className="flex items-center gap-1 tabular-nums text-fg-3">
               {formatMappingValue(property, mapping, mapping.from)}
@@ -288,94 +291,98 @@ function SourceControl({
               {formatMappingValue(property, mapping, mapping.to)}
               <ChevronDown
                 size={13}
-                className="transition-transform group-open:rotate-180"
+                className={cn("transition-transform motion-reduce:transition-none", detailOpen && "rotate-180")}
                 aria-hidden
               />
             </span>
-          </summary>
-          <div className="grid gap-1.5 border-t border-line/70 p-2 sm:grid-cols-2">
-            <CompactRange
-              label={`${controlLabel} 시작값`}
-              value={mapping.from}
-              {...mappingRange(property, mapping)}
-              display={formatMappingValue(property, mapping, mapping.from)}
-              onChange={(from) => onSettingsChange(updateStudioBrushDynamicsMapping(
-                settings,
-                property,
-                source,
-                { from },
-                defaultMapping(property, source)
-              ))}
-            />
-            <CompactRange
-              label={`${controlLabel} 끝값`}
-              value={mapping.to}
-              {...mappingRange(property, mapping)}
-              display={formatMappingValue(property, mapping, mapping.to)}
-              onChange={(to) => onSettingsChange(updateStudioBrushDynamicsMapping(
-                settings,
-                property,
-                source,
-                { to },
-                defaultMapping(property, source)
-              ))}
-            />
-            <CompactRange
-              label={`${controlLabel} 영향도`}
-              value={mapping.amount}
-              min={0}
-              max={1}
-              step={0.01}
-              display={`${Math.round(mapping.amount * 100)}%`}
-              onChange={(amount) => onSettingsChange(updateStudioBrushDynamicsMapping(
-                settings,
-                property,
-                source,
-                { amount },
-                defaultMapping(property, source)
-              ))}
-            />
-            <CompactRange
-              label={`${controlLabel} 반응 곡선`}
-              value={mapping.curve}
-              min={0.05}
-              max={4}
-              step={0.05}
-              display={`${mapping.curve.toFixed(2)}×`}
-              onChange={(curve) => onSettingsChange(updateStudioBrushDynamicsMapping(
-                settings,
-                property,
-                source,
-                { curve },
-                defaultMapping(property, source)
-              ))}
-            />
-            <button
-              type="button"
-              role="switch"
-              aria-checked={mapping.invert}
-              aria-label={`${controlLabel} 방향 반전`}
-              onClick={() => onSettingsChange(updateStudioBrushDynamicsMapping(
-                settings,
-                property,
-                source,
-                { invert: !mapping.invert },
-                defaultMapping(property, source)
-              ))}
-              className={cn(
-                "flex min-h-11 items-center justify-between rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent sm:col-span-2",
-                mapping.invert
-                  ? "border-accent/45 bg-accent-soft/30 text-fg"
-                  : "border-line bg-card/55 text-fg-2"
-              )}
-            >
-              입력 방향 반전
-              <span className="text-xs font-normal text-fg-3">
-                {mapping.invert ? "높은 입력 → 시작값" : "높은 입력 → 끝값"}
-              </span>
-            </button>
-          </div>
-        </details>
+          </button>
+          {detailOpen ? (
+            <div className="grid gap-1.5 border-t border-line/70 p-2 sm:grid-cols-2">
+              <CompactRange
+                label={`${controlLabel} 시작값`}
+                value={mapping.from}
+                {...mappingRange(property, mapping)}
+                display={formatMappingValue(property, mapping, mapping.from)}
+                onChange={(from) => onSettingsChange(updateStudioBrushDynamicsMapping(
+                  settings,
+                  property,
+                  source,
+                  { from },
+                  defaultMapping(property, source)
+                ))}
+              />
+              <CompactRange
+                label={`${controlLabel} 끝값`}
+                value={mapping.to}
+                {...mappingRange(property, mapping)}
+                display={formatMappingValue(property, mapping, mapping.to)}
+                onChange={(to) => onSettingsChange(updateStudioBrushDynamicsMapping(
+                  settings,
+                  property,
+                  source,
+                  { to },
+                  defaultMapping(property, source)
+                ))}
+              />
+              <CompactRange
+                label={`${controlLabel} 영향도`}
+                value={mapping.amount}
+                min={0}
+                max={1}
+                step={0.01}
+                display={`${Math.round(mapping.amount * 100)}%`}
+                onChange={(amount) => onSettingsChange(updateStudioBrushDynamicsMapping(
+                  settings,
+                  property,
+                  source,
+                  { amount },
+                  defaultMapping(property, source)
+                ))}
+              />
+              <CompactRange
+                label={`${controlLabel} 반응 곡선`}
+                value={mapping.curve}
+                min={0.05}
+                max={4}
+                step={0.05}
+                display={`${mapping.curve.toFixed(2)}×`}
+                onChange={(curve) => onSettingsChange(updateStudioBrushDynamicsMapping(
+                  settings,
+                  property,
+                  source,
+                  { curve },
+                  defaultMapping(property, source)
+                ))}
+              />
+              <div
+                className={cn(
+                  "flex min-h-11 items-center justify-between gap-2 rounded-lg border px-2.5 text-xs font-semibold transition-colors sm:col-span-2",
+                  mapping.invert
+                    ? "border-accent/45 bg-accent-soft/30 text-fg"
+                    : "border-line bg-card/55 text-fg-2"
+                )}
+              >
+                <div className="min-w-0">
+                  <span className="block [word-break:keep-all]">입력 방향 반전</span>
+                  <span className="block text-xs font-normal text-fg-3 [word-break:keep-all]">
+                    {mapping.invert ? "높은 입력 → 시작값" : "높은 입력 → 끝값"}
+                  </span>
+                </div>
+                <Switch
+                  checked={mapping.invert}
+                  aria-label={`${controlLabel} 방향 반전`}
+                  onCheckedChange={(invert) => onSettingsChange(updateStudioBrushDynamicsMapping(
+                    settings,
+                    property,
+                    source,
+                    { invert },
+                    defaultMapping(property, source)
+                  ))}
+                />
+              </div>
+            </div>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );
@@ -394,75 +401,77 @@ export function StudioBrushDynamicsInputMatrix({
     ? { ...source, label: t(source.i18n.label, source.label), hint: t(source.i18n.hint, source.hint) }
     : source));
   return (
-    <details className="group rounded-xl border border-line bg-card/45">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
-          <Activity size={15} aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold text-fg">입력원별 반응</span>
-          <span className="block text-xs leading-relaxed text-fg-3">
-            굵기·농도·간격마다 필압, 속도, 기울기, 랜덤을 따로 연결
+    <div className="space-y-2">
+      <details className="group rounded-xl border border-line bg-card/45">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+            <Activity size={15} aria-hidden />
           </span>
-        </span>
-        <ChevronDown
-          size={16}
-          className="shrink-0 text-fg-3 transition-transform group-open:rotate-180"
-          aria-hidden
-        />
-      </summary>
-      <div className="space-y-2 border-t border-line p-2.5">
-        <p className="rounded-lg bg-canvas/45 px-2.5 py-2 text-xs leading-relaxed text-fg-3">
-          켠 입력은 위에서 아래 순서로 누적돼요. 랜덤은 같은 획을 다시 열거나 협업으로
-          재생해도 동일하게 복원돼요.
-        </p>
-        {/* 필압 평활과 획 안정화 필터 */}
-        <StudioBrushStrokeInputFilterControls settings={settings} onSettingsChange={onSettingsChange} />
-        {OUTPUTS.map((output) => {
-          const activeSources = sources.filter((source) => (
-            inputIsActive(settings, output.id, source.id)
-          ));
-          return (
-            <details
-              key={output.id}
-              className="group/output rounded-xl border border-line bg-canvas/35"
-            >
-              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-                <DynamicsOutputMiniGlyph id={output.id} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold text-fg-2">{output.label}</span>
-                  <span className="block truncate text-xs text-fg-3">{output.description}</span>
-                </span>
-                <span className="max-w-[48%] truncate rounded-full border border-line bg-card px-2 py-0.5 text-xs text-fg-3">
-                  {activeSources.length > 0
-                    ? activeSources.map((source) => source.label).join(" · ")
-                    : "고정값"}
-                </span>
-                <ChevronDown
-                  size={14}
-                  className="shrink-0 text-fg-3 transition-transform group-open/output:rotate-180"
-                  aria-hidden
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-bold text-fg [word-break:keep-all]">입력원별 반응</span>
+            <span className="block text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+              굵기·농도·간격마다 필압, 속도, 기울기, 랜덤을 따로 연결
+            </span>
+          </span>
+          <ChevronDown
+            size={16}
+            className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            aria-hidden
+          />
+        </summary>
+        <div className="space-y-2 border-t border-line p-2.5">
+          <p className="rounded-lg bg-canvas/45 px-2.5 py-2 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+            켠 입력은 위에서 아래 순서로 누적돼요. 랜덤은 같은 획을 다시 열거나 협업으로
+            재생해도 동일하게 복원돼요.
+          </p>
+          {/* 필압 평활과 획 안정화 필터 */}
+          <StudioBrushStrokeInputFilterControls settings={settings} onSettingsChange={onSettingsChange} />
+        </div>
+      </details>
+      {OUTPUTS.map((output) => {
+        const activeSources = sources.filter((source) => (
+          inputIsActive(settings, output.id, source.id)
+        ));
+        return (
+          <details
+            key={output.id}
+            className="group/output rounded-xl border border-line bg-canvas/35"
+          >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+              <DynamicsOutputMiniGlyph id={output.id} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-bold text-fg-2 [word-break:keep-all]">{output.label}</span>
+                <span className="block truncate text-xs text-fg-3 [word-break:keep-all]">{output.description}</span>
+              </span>
+              <span className="max-w-[48%] truncate rounded-full border border-line bg-card px-2 py-0.5 text-xs text-fg-3">
+                {activeSources.length > 0
+                  ? activeSources.map((source) => source.label).join(" · ")
+                  : "고정값"}
+              </span>
+              <ChevronDown
+                size={14}
+                className="shrink-0 text-fg-3 transition-transform group-open/output:rotate-180 motion-reduce:transition-none"
+                aria-hidden
+              />
+            </summary>
+            <div className="grid gap-1.5 border-t border-line p-2 sm:grid-cols-2">
+              {sources.map((source) => (
+                <SourceControl
+                  key={source.id}
+                  settings={settings}
+                  property={output.id}
+                  propertyLabel={output.label}
+                  source={source.id}
+                  sourceLabel={source.label}
+                  sourceHint={source.hint}
+                  onSettingsChange={onSettingsChange}
                 />
-              </summary>
-              <div className="grid gap-1.5 border-t border-line p-2 sm:grid-cols-2">
-                {sources.map((source) => (
-                  <SourceControl
-                    key={source.id}
-                    settings={settings}
-                    property={output.id}
-                    propertyLabel={output.label}
-                    source={source.id}
-                    sourceLabel={source.label}
-                    sourceHint={source.hint}
-                    onSettingsChange={onSettingsChange}
-                  />
-                ))}
-              </div>
-            </details>
-          );
-        })}
-      </div>
-    </details>
+              ))}
+            </div>
+          </details>
+        );
+      })}
+    </div>
   );
 }
 
@@ -613,55 +622,52 @@ export function StudioBrushColorDynamicsControls({
     colorDynamics.strokeSecondaryJitter !== undefined;
 
   return (
-    <details
-      className="group rounded-xl border border-line bg-card/45"
-      data-testid="studio-brush-color-dynamics-controls"
-    >
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
-        <Compass size={15} className="shrink-0 text-accent" aria-hidden />
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold text-fg-2">
-            색상 흔들림(지터)
+    <div className="space-y-2" data-testid="studio-brush-color-dynamics-controls">
+      <details className="group rounded-xl border border-line bg-card/45">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <Compass size={15} className="shrink-0 text-accent" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs font-bold text-fg-2 [word-break:keep-all]">
+              색상 흔들림(지터)
+            </span>
+            <span className="block text-xs text-fg-3 [word-break:keep-all]">
+              펜을 찍거나 그을 때마다 색조·채도·밝기가 자연스럽게 살짝 달라져요
+            </span>
           </span>
-          <span className="block text-xs text-fg-3">
-            펜을 찍거나 그을 때마다 색조·채도·밝기가 자연스럽게 살짝 달라져요
+          <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-3">
+            {isJitterActive ? "활성" : "꺼짐"}
           </span>
-        </span>
-        <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs tabular-nums text-fg-3">
-          {isJitterActive ? "활성" : "꺼짐"}
-        </span>
-        <ChevronDown
-          size={14}
-          className="shrink-0 text-fg-3 transition-transform group-open:rotate-180"
-          aria-hidden
-        />
-      </summary>
-      <div className="grid gap-1.5 border-t border-line p-2 sm:grid-cols-2">
-        <CompactRange label="색조 지터 (Hue Jitter)" value={colorDynamics.hueJitter} min={0} max={180} step={1} display={`${Math.round(colorDynamics.hueJitter)}°`} onChange={(hueJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { hueJitter }))} />
-        <CompactRange label="채도 지터 (Saturation Jitter)" value={colorDynamics.saturationJitter} min={0} max={1} step={0.01} display={`${Math.round(colorDynamics.saturationJitter * 100)}%`} onChange={(saturationJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { saturationJitter }))} />
-        <CompactRange label={t("studio.brushColorJitter.lightness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.lightness"])} value={lightness} min={0} max={1} step={0.01} display={`${Math.round(lightness * 100)}%`} onChange={(next) => setValueRange(next, darkness)} />
-        <CompactRange label={t("studio.brushColorJitter.darkness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.darkness"])} value={darkness} min={0} max={1} step={0.01} display={`${Math.round(darkness * 100)}%`} onChange={(next) => setValueRange(lightness, next)} />
-        <CompactRange label="전경/배경색 혼합 지터" value={colorDynamics.foregroundBackgroundJitter} min={0} max={1} step={0.01} display={`${Math.round(colorDynamics.foregroundBackgroundJitter * 100)}%`} onChange={(foregroundBackgroundJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { foregroundBackgroundJitter }))} />
-        <CompactRange label={t("studio.brushColorJitter.strokeSecondary", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.strokeSecondary"])} value={colorDynamics.strokeSecondaryJitter ?? 0} min={0} max={1} step={0.01} display={`${Math.round((colorDynamics.strokeSecondaryJitter ?? 0) * 100)}%`} onChange={(strokeSecondaryJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { strokeSecondaryJitter }))} />
-      </div>
-      <div className="grid gap-2 border-t border-line/70 p-2">
-        <Suspense fallback={null}>
-          <StudioBrushInputColorSection settings={settings} onSettingsChange={onSettingsChange} />
-          <StudioBrushAdvancedCspSection
-            value={settings.cspBrushExtensions}
-            onChange={(cspBrushExtensions) => {
-              const next = { ...settings };
-              if (cspBrushExtensions === undefined) {
-                delete next.cspBrushExtensions;
-              } else {
-                next.cspBrushExtensions = cspBrushExtensions;
-              }
-              onSettingsChange(next);
-            }}
+          <ChevronDown
+            size={14}
+            className="shrink-0 text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+            aria-hidden
           />
-        </Suspense>
-      </div>
-    </details>
+        </summary>
+        <div className="grid gap-1.5 border-t border-line p-2 sm:grid-cols-2">
+          <CompactRange label="색조 지터 (Hue Jitter)" value={colorDynamics.hueJitter} min={0} max={180} step={1} display={`${Math.round(colorDynamics.hueJitter)}°`} onChange={(hueJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { hueJitter }))} />
+          <CompactRange label="채도 지터 (Saturation Jitter)" value={colorDynamics.saturationJitter} min={0} max={1} step={0.01} display={`${Math.round(colorDynamics.saturationJitter * 100)}%`} onChange={(saturationJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { saturationJitter }))} />
+          <CompactRange label={t("studio.brushColorJitter.lightness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.lightness"])} value={lightness} min={0} max={1} step={0.01} display={`${Math.round(lightness * 100)}%`} onChange={(next) => setValueRange(next, darkness)} />
+          <CompactRange label={t("studio.brushColorJitter.darkness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.darkness"])} value={darkness} min={0} max={1} step={0.01} display={`${Math.round(darkness * 100)}%`} onChange={(next) => setValueRange(lightness, next)} />
+          <CompactRange label="전경/배경색 혼합 지터" value={colorDynamics.foregroundBackgroundJitter} min={0} max={1} step={0.01} display={`${Math.round(colorDynamics.foregroundBackgroundJitter * 100)}%`} onChange={(foregroundBackgroundJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { foregroundBackgroundJitter }))} />
+          <CompactRange label={t("studio.brushColorJitter.strokeSecondary", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.strokeSecondary"])} value={colorDynamics.strokeSecondaryJitter ?? 0} min={0} max={1} step={0.01} display={`${Math.round((colorDynamics.strokeSecondaryJitter ?? 0) * 100)}%`} onChange={(strokeSecondaryJitter) => onSettingsChange(updateStudioBrushDynamicsColorDynamics(settings, { strokeSecondaryJitter }))} />
+        </div>
+      </details>
+      <Suspense fallback={null}>
+        <StudioBrushInputColorSection settings={settings} onSettingsChange={onSettingsChange} />
+        <StudioBrushAdvancedCspSection
+          value={settings.cspBrushExtensions}
+          onChange={(cspBrushExtensions) => {
+            const next = { ...settings };
+            if (cspBrushExtensions === undefined) {
+              delete next.cspBrushExtensions;
+            } else {
+              next.cspBrushExtensions = cspBrushExtensions;
+            }
+            onSettingsChange(next);
+          }}
+        />
+      </Suspense>
+    </div>
   );
 }
 

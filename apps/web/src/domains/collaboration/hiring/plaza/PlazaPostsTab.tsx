@@ -42,6 +42,13 @@ function postPrimaryZone(post: PlazaPost): PlazaZoneId {
   return post.slots[0] ? zoneOfRole(post.slots[0].roleCode) : "production-ip";
 }
 
+/** 바닥 좌표는 대표 분야에 두되, 모집 검색에는 모든 직군의 분야를 포함한다. */
+function postRecruitmentZones(post: PlazaPost): ReadonlySet<PlazaZoneId> {
+  const zones = new Set(post.slots.map((slot) => zoneOfRole(slot.roleCode)));
+  if (zones.size === 0) zones.add(postPrimaryZone(post));
+  return zones;
+}
+
 function PostRow(props: {
   readonly post: PlazaPost;
   readonly actor: PlazaActor;
@@ -194,8 +201,9 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
   const baseVisible = view.postFilter === "mine" ? posts.filter((post) => post.mine) : posts;
   const zoneCounts = new Map<PlazaZoneId, number>();
   for (const post of baseVisible) {
-    const zone = postPrimaryZone(post);
-    zoneCounts.set(zone, (zoneCounts.get(zone) ?? 0) + 1);
+    for (const zone of postRecruitmentZones(post)) {
+      zoneCounts.set(zone, (zoneCounts.get(zone) ?? 0) + 1);
+    }
   }
   const presentZones = PLAZA_ZONE_ORDER.filter((zoneId) => (zoneCounts.get(zoneId) ?? 0) > 0);
   const effectiveZoneFilter =
@@ -205,7 +213,7 @@ export function PlazaPostsTab(props: PlazaPostsTabProps) {
   if (zoneFilter !== null && effectiveZoneFilter === null) {
     setZoneFilter(null);
   }
-  const visible = effectiveZoneFilter ? baseVisible.filter((post) => postPrimaryZone(post) === effectiveZoneFilter) : baseVisible;
+  const visible = effectiveZoneFilter ? baseVisible.filter((post) => postRecruitmentZones(post).has(effectiveZoneFilter)) : baseVisible;
   const showEmptyCopy = visible.length === 0 && liveness !== "loading" && liveness !== "down";
   const showQuickCompose = visible.length === 0;
   const open = plazaPrimaryProps(props.primaryId, "post-open");

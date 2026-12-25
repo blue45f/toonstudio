@@ -42,12 +42,12 @@ export interface ScenarioRuntimeYieldTelemetryPanelProps {
 }
 
 const ACTION_BTN =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs font-semibold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:bg-raised enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50";
 
-function formatDurationKo(durationMs: number): string {
+function formatDuration(durationMs: number, unitSec: string): string {
   if (durationMs <= 0) return "0ms";
   if (durationMs < 1000) return `${durationMs}ms`;
-  return `${(durationMs / 1000).toFixed(1)}초`;
+  return `${(durationMs / 1000).toFixed(1)}${unitSec}`;
 }
 
 function downloadUtf8Csv(fileName: string, csvText: string): void {
@@ -158,11 +158,18 @@ export function ScenarioRuntimeYieldTelemetryPanel({
     ],
   );
 
+  const secUnit = bt("초", "s");
+  const secondaryWarningCount =
+    confounderReport.evidenceRows.filter((row) => row.hasConfounderWarning).length
+    + continuity.diagnostics.filter((diag) => diag.severity === "warn").length;
+  const secondaryCheckCount =
+    confounderReport.evidenceRows.length + continuity.diagnostics.length;
+
   return (
     <section
       aria-label={bt(
-        "추론 수율 계측 및 연속성 점검",
-        "Inference yield telemetry and continuity diagnostics",
+        "실행 수율·연속성 점검",
+        "Execution yield telemetry and continuity diagnostics",
       )}
       data-testid="scenario-runtime-yield-panel"
       className="space-y-3 rounded-2xl border border-line bg-panel p-3.5 text-xs [word-break:keep-all]"
@@ -173,13 +180,13 @@ export function ScenarioRuntimeYieldTelemetryPanel({
           <Activity size={15} className="shrink-0 text-accent" aria-hidden="true" />
           <h3 className="font-bold text-fg">
             {bt(
-              "추론 수율 · 색온도 연속성 · 3단계 복합 잠금 점검",
+              "실행 수율 · 색온도 연속성 · 3단계 준비 점검",
               "Execution yield, color continuity and 3-step hybrid lock",
             )}
           </h3>
         </div>
-        <span className="font-mono text-[11px] tabular-nums text-fg-2">
-          {bt("누적 기록", "Logged runs")} {summary.totalEvents}건 ·{" "}
+        <span className="font-mono text-xs tabular-nums text-fg-2">
+          {bt(`누적 기록 ${summary.totalEvents}건`, `Logged runs ${summary.totalEvents}`)} ·{" "}
           {bt("복합 준비", "Hybrid ready")} {readiness.completedSteps}/{readiness.totalSteps}
         </span>
       </div>
@@ -200,7 +207,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
                 : "border-line bg-card/65 text-fg-2",
             )}
           >
-            <div className="flex items-center justify-between gap-1.5 font-semibold">
+            <div className="flex items-center justify-between gap-1.5 font-semibold tabular-nums">
               <span>
                 {step.stepCode} · {step.titleKo}
               </span>
@@ -210,7 +217,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
                 className={step.ready ? "text-good" : "text-fg-2/45"}
               />
             </div>
-            <p className="mt-0.5 text-[11px] leading-4 text-fg-2">
+            <p className="mt-0.5 text-xs leading-5 text-fg-2">
               {step.detailKo}
             </p>
           </div>
@@ -219,8 +226,8 @@ export function ScenarioRuntimeYieldTelemetryPanel({
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-5">
         <div className="rounded-xl border border-line bg-card px-3 py-2">
-          <dt className="text-[11px] text-fg-2">
-            {bt("ComfyUI 1-Pass 채택률", "ComfyUI 1-pass rate")}
+          <dt className="text-xs text-fg-2">
+            {bt("첫 시도 채택률 (ComfyUI)", "ComfyUI 1-pass rate")}
           </dt>
           <dd
             data-testid="yield-kpi-onepass-rate"
@@ -231,40 +238,43 @@ export function ScenarioRuntimeYieldTelemetryPanel({
           </dd>
         </div>
         <div className="rounded-xl border border-line bg-card px-3 py-2">
-          <dt className="text-[11px] text-fg-2">
-            {bt("평균 렌더 지연", "Avg render latency")}
+          <dt className="text-xs text-fg-2">
+            {bt("평균 렌더 시간", "Avg render latency")}
           </dt>
           <dd
             data-testid="yield-kpi-avg-latency"
             className="mt-0.5 font-mono text-sm font-bold tabular-nums text-fg"
           >
-            {formatDurationKo(summary.averageComfyDurationMs)}
+            {formatDuration(summary.averageComfyDurationMs, secUnit)}
           </dd>
         </div>
         <div className="rounded-xl border border-line bg-card px-3 py-2">
-          <dt className="text-[11px] text-fg-2">
+          <dt className="text-xs text-fg-2">
             {bt("말풍선 안전영역 적용", "Balloon safe-zone runs")}
           </dt>
           <dd
             data-testid="yield-kpi-safezone-count"
             className="mt-0.5 font-mono text-sm font-bold tabular-nums text-fg"
           >
-            {summary.balloonSafeZoneRuns}회
+            {bt(`${summary.balloonSafeZoneRuns}회`, `${summary.balloonSafeZoneRuns} runs`)}
           </dd>
         </div>
         <div className="rounded-xl border border-line bg-card px-3 py-2">
-          <dt className="text-[11px] text-fg-2">
-            {bt("2D 역전송 리터치", "2D stage retouches")}
+          <dt className="text-xs text-fg-2">
+            {bt("2D 보정 전송", "2D stage retouches")}
           </dt>
           <dd
             data-testid="yield-kpi-roundtrip-count"
             className="mt-0.5 font-mono text-sm font-bold tabular-nums text-fg"
           >
-            {summary.layeredRoundtripCount}회 ({summary.layeredRoundtripRatioPercent}%)
+            {bt(
+              `${summary.layeredRoundtripCount}회 (${summary.layeredRoundtripRatioPercent}%)`,
+              `${summary.layeredRoundtripCount} (${summary.layeredRoundtripRatioPercent}%)`,
+            )}
           </dd>
           <dd
             data-testid="yield-kpi-roundtrip-breakdown"
-            className="mt-0.5 font-mono text-[11px] tabular-nums text-fg-2"
+            className="mt-0.5 font-mono text-xs tabular-nums text-fg-2"
           >
             {bt(
               `선화 ${retouchBreakdown.structuralLineartReworkCount} · 채색 ${retouchBreakdown.coloringPolishCount}`,
@@ -273,181 +283,221 @@ export function ScenarioRuntimeYieldTelemetryPanel({
           </dd>
         </div>
         <div className="col-span-2 rounded-xl border border-line bg-card px-3 py-2 sm:col-span-1">
-          <dt className="text-[11px] text-fg-2">
+          <dt className="text-xs text-fg-2">
             {bt("씬 색온도·구도 연속성", "Scene continuity score")}
           </dt>
           <dd
             data-testid="yield-kpi-continuity-score"
             className="mt-0.5 font-mono text-sm font-bold tabular-nums text-fg"
           >
-            {continuity.continuityScore}점
+            {bt(`${continuity.continuityScore}점`, `${continuity.continuityScore} pts`)}
           </dd>
         </div>
       </dl>
 
-      <div
-        data-testid="scenario-retake-confounder-card"
-        className="space-y-1.5 rounded-xl border border-line bg-card p-2.5"
+      <details
+        data-testid="scenario-secondary-telemetry-details"
+        className="group rounded-xl border border-line bg-card"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
-            <SlidersHorizontal size={13} className="shrink-0 text-accent" aria-hidden="true" />
-            {bt(
-              "디렉터 리테이크 수율 · 모션 교란 변수 분리 진단",
-              "Director retake yield & motion confounder isolation",
-            )}
-          </span>
-          <span
-            data-testid="retake-overhead-badge"
-            className="font-mono text-[11px] tabular-nums text-fg-2"
-          >
-            {bt(
-              `총 ${confounderReport.totalShots}샷 · 추가 리테이크 ${confounderReport.extraRetakeCount}회 (${confounderReport.retakeOverheadPercent}%)`,
-              `${confounderReport.totalShots} shots · ${confounderReport.extraRetakeCount} extra retakes (${confounderReport.retakeOverheadPercent}%)`,
-            )}
-          </span>
-        </div>
-        <p
-          data-testid="retake-confounder-headline"
-          className="text-[11px] font-semibold text-fg-2"
-        >
-          {confounderReport.headlinePrescriptionKo}
-        </p>
-        <div className="grid gap-1.5 sm:grid-cols-3">
-          {confounderReport.evidenceRows.map((row) => (
-            <div
-              key={row.templateId}
-              data-testid={`retake-confounder-row-${row.templateId}`}
-              className={cn(
-                "rounded-lg border px-2.5 py-1.5 text-[11px]",
-                row.hasConfounderWarning
-                  ? "border-warn/50 bg-panel"
-                  : "border-line bg-panel/60",
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-1.5">
+            <SlidersHorizontal size={14} className="shrink-0 text-accent" aria-hidden="true" />
+            <span>
+              {bt(
+                "재촬영 원인 · 씬 색온도 연속성 상세 진단",
+                "Retake causes & scene color continuity diagnostics",
               )}
-            >
-              <div className="flex items-center justify-between gap-1 font-semibold text-fg">
-                <span>{row.templateLabelKo}</span>
-                <span className="font-mono text-[11px] tabular-nums text-accent">
-                  {row.observedValueKo}
-                </span>
-              </div>
-              <p className="mt-0.5 text-[11px] text-fg-2">{row.confounderGuardKo}</p>
-              <p className="mt-0.5 text-[11px] text-fg-3">{row.prescriptionKo}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div
-        data-testid="scenario-continuity-diagnostics"
-        className="space-y-1.5 rounded-xl border border-line bg-card p-2.5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Thermometer size={13} className="shrink-0 text-accent" aria-hidden="true" />
-            <span className="font-semibold text-fg">
-              {bt("씬별 목표 색온도 흐름", "Target Kelvin timeline")}
             </span>
-            {continuity.kelvinTimeline.map((point) => (
-              <span
-                key={point.sceneNumber}
-                className="rounded-md border border-line bg-panel px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-fg-2"
-              >
-                #{point.sceneNumber} {point.timeLabelKo} {point.kelvin}K
+          </span>
+          <span className="inline-flex flex-wrap items-center gap-1.5 tabular-nums">
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold",
+                secondaryWarningCount > 0 ? "bg-warn/12 text-warn" : "bg-panel text-fg-2",
+              )}
+            >
+              {secondaryWarningCount > 0
+                ? bt(
+                  `주의 ${secondaryWarningCount}건 · 진단 ${secondaryCheckCount}건`,
+                  `${secondaryWarningCount} warnings · ${secondaryCheckCount} checks`,
+                )
+                : bt(`진단 ${secondaryCheckCount}건`, `${secondaryCheckCount} checks`)}
+            </span>
+            <span className="text-xs font-semibold text-accent group-open:hidden">
+              {bt("펼치기", "Expand")}
+            </span>
+            <span className="hidden text-xs font-semibold text-accent group-open:inline">
+              {bt("접기", "Collapse")}
+            </span>
+          </span>
+        </summary>
+
+        <div className="space-y-3 border-t border-line p-3">
+          <div
+            data-testid="scenario-retake-confounder-card"
+            className="space-y-2 rounded-xl border border-line bg-panel/60 p-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
+                <SlidersHorizontal size={13} className="shrink-0 text-accent" aria-hidden="true" />
+                {bt(
+                  "재촬영 비율 · 모션 원인 분리 진단",
+                  "Director retake yield & motion confounder isolation",
+                )}
               </span>
-            ))}
+              <span
+                data-testid="retake-overhead-badge"
+                className="font-mono text-xs tabular-nums text-fg-2"
+              >
+                {bt(
+                  `총 ${confounderReport.totalShots}샷 · 추가 리테이크 ${confounderReport.extraRetakeCount}회 (${confounderReport.retakeOverheadPercent}%)`,
+                  `${confounderReport.totalShots} shots · ${confounderReport.extraRetakeCount} extra retakes (${confounderReport.retakeOverheadPercent}%)`,
+                )}
+              </span>
+            </div>
+            <p
+              data-testid="retake-confounder-headline"
+              className="text-xs font-semibold text-fg-2"
+            >
+              {confounderReport.headlinePrescriptionKo}
+            </p>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {confounderReport.evidenceRows.map((row) => (
+                <div
+                  key={row.templateId}
+                  data-testid={`retake-confounder-row-${row.templateId}`}
+                  className={cn(
+                    "rounded-lg border px-2.5 py-2 text-xs",
+                    row.hasConfounderWarning
+                      ? "border-warn/50 bg-card"
+                      : "border-line bg-card/75",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-1 font-semibold text-fg">
+                    <span>{row.templateLabelKo}</span>
+                    <span className="font-mono text-xs tabular-nums text-accent">
+                      {row.observedValueKo}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs leading-5 text-fg-2">{row.confounderGuardKo}</p>
+                  <p className="mt-0.5 text-xs leading-5 text-fg-3">{row.prescriptionKo}</p>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              data-testid="runtime-yield-send-fresh-ideas-btn"
-              onClick={() => {
-                const { analysis } = stageRuntimeTelemetryFeedbackToFreshIdeas({
-                  graph,
-                  events,
-                });
-                setFeedbackNotice(analysis.prescriptionHeadlineKo);
-              }}
-              className={cn(ACTION_BTN, "border-accent/50 text-accent")}
-            >
-              <Lightbulb size={13} aria-hidden="true" />
-              {bt(
-                "수율·연속성 교정 시드를 Fresh Ideas로 전송",
-                "Send yield & continuity fix to Fresh Ideas",
-              )}
-            </button>
-            <button
-              type="button"
-              data-testid="runtime-yield-stage-corrective-seed-btn"
-              disabled={!ready || changing}
-              onClick={() => {
-                void changeRecords(async (current) => {
-                const { prescription, handoffPacket } =
-                  await stageScenarioYieldPrescriptionToFreshIdeas({
-                    graph,
-                    events,
-                    actorId,
-                    stageToScenarioNodeQueue: true,
-                    current,
-                  });
-                if (!current()) return;
-                setFeedbackNotice(
-                  `${handoffPacket.prescriptionKo} (${prescription.correctiveStoryboardPacket.cuts.length}컷 교정 콘티 시드를 상단 노드 그래프 수신함에 올렸어요.)`,
-                );
-                });
-              }}
-              className={ACTION_BTN}
-            >
-              <Lightbulb size={13} aria-hidden="true" />
-              {bt(
-                "교정 3컷 콘티 시드 즉시 생성",
-                "Stage corrective 3-cut storyboard seed",
-              )}
-            </button>
+
+          <div
+            data-testid="scenario-continuity-diagnostics"
+            className="space-y-2 rounded-xl border border-line bg-panel/60 p-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Thermometer size={13} className="shrink-0 text-accent" aria-hidden="true" />
+                <span className="font-semibold text-fg">
+                  {bt("씬별 목표 색온도 흐름", "Target Kelvin timeline")}
+                </span>
+                {continuity.kelvinTimeline.map((point) => (
+                  <span
+                    key={point.sceneNumber}
+                    className="rounded-md border border-line bg-card px-2 py-0.5 font-mono text-xs tabular-nums text-fg-2"
+                  >
+                    #{point.sceneNumber} {point.timeLabelKo} {point.kelvin}K
+                  </span>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  data-testid="runtime-yield-send-fresh-ideas-btn"
+                  onClick={() => {
+                    const { analysis } = stageRuntimeTelemetryFeedbackToFreshIdeas({
+                      graph,
+                      events,
+                    });
+                    setFeedbackNotice(analysis.prescriptionHeadlineKo);
+                  }}
+                  className={cn(ACTION_BTN, "border-accent/50 text-accent")}
+                >
+                  <Lightbulb size={13} aria-hidden="true" />
+                  {bt(
+                    "연속성 보정안을 Fresh Ideas로 보내기",
+                    "Send yield & continuity fix to Fresh Ideas",
+                  )}
+                </button>
+                <button
+                  type="button"
+                  data-testid="runtime-yield-stage-corrective-seed-btn"
+                  disabled={!ready || changing}
+                  onClick={() => {
+                    void changeRecords(async (current) => {
+                      const { prescription, handoffPacket } =
+                        await stageScenarioYieldPrescriptionToFreshIdeas({
+                          graph,
+                          events,
+                          actorId,
+                          stageToScenarioNodeQueue: true,
+                          current,
+                        });
+                      if (!current()) return;
+                      setFeedbackNotice(
+                        `${handoffPacket.prescriptionKo} (${prescription.correctiveStoryboardPacket.cuts.length}컷 교정 콘티 시드를 상단 노드 그래프 수신함에 올렸어요.)`,
+                      );
+                    });
+                  }}
+                  className={ACTION_BTN}
+                >
+                  <Lightbulb size={13} aria-hidden="true" />
+                  {bt(
+                    "보정 3컷 콘티 초안 만들기",
+                    "Stage corrective 3-cut storyboard seed",
+                  )}
+                </button>
+              </div>
+            </div>
+            {continuity.diagnostics.map((diag) => (
+              <p
+                key={diag.id}
+                className={cn(
+                  "text-xs leading-5",
+                  diag.severity === "warn" ? "font-semibold text-bad" : "text-good",
+                )}
+              >
+                {diag.titleKo} · <span className="font-normal text-fg-2">{diag.detailKo}</span>
+              </p>
+            ))}
+            {feedbackNotice ? (
+              <p
+                role="status"
+                data-testid="runtime-yield-feedback-status"
+                className="text-xs font-semibold text-accent"
+              >
+                {feedbackNotice}
+              </p>
+            ) : null}
           </div>
         </div>
-        {continuity.diagnostics.map((diag) => (
-          <p
-            key={diag.id}
-            className={cn(
-              "text-[11px] leading-4",
-              diag.severity === "warn" ? "font-semibold text-bad" : "text-good",
-            )}
-          >
-            {diag.titleKo} · <span className="font-normal text-fg-2">{diag.detailKo}</span>
-          </p>
-        ))}
-        {feedbackNotice ? (
-          <p
-            role="status"
-            data-testid="runtime-yield-feedback-status"
-            className="text-[11px] font-semibold text-accent"
-          >
-            {feedbackNotice}
-          </p>
-        ) : null}
-      </div>
+      </details>
 
       <StudioDetailSection
         title={bt(
-          "템플릿별 상세 수율 표 및 UTF-8 CSV 내보내기",
+          "템플릿별 실행 통계 · CSV 내보내기",
           "Per-template yield breakdown and UTF-8 CSV export",
         )}
-        summary={`${summary.comfyRuns}건`}
+        summary={bt(`${summary.comfyRuns}건`, `${summary.comfyRuns} runs`)}
       >
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto overscroll-contain">
           <table
             data-testid="scenario-template-yield-table"
-            className="w-full min-w-[34rem] border-collapse text-left text-[11px] tabular-nums"
+            className="w-full min-w-[34rem] border-collapse text-left text-xs tabular-nums"
           >
             <thead>
               <tr className="border-b border-line text-fg-2">
-                <th className="py-1.5 pr-2 font-semibold">{bt("워크플로 템플릿", "Template")}</th>
+                <th className="py-1.5 pr-2 font-semibold">{bt("작업 템플릿", "Template")}</th>
                 <th className="px-2 py-1.5 font-semibold">{bt("실행", "Runs")}</th>
-                <th className="px-2 py-1.5 font-semibold">{bt("1-Pass 채택", "1-pass")}</th>
+                <th className="px-2 py-1.5 font-semibold">{bt("첫 시도 채택", "1-pass")}</th>
                 <th className="px-2 py-1.5 font-semibold">{bt("평균 시간", "Avg latency")}</th>
                 <th className="px-2 py-1.5 font-semibold">{bt("안전영역", "Safe-zone")}</th>
-                <th className="pl-2 py-1.5 font-semibold">{bt("2D 역전송", "2D retouch")}</th>
+                <th className="pl-2 py-1.5 font-semibold">{bt("2D 보정", "2D retouch")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -459,7 +509,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
                     {row.adoptions} ({row.onePassRatePercent}%)
                   </td>
                   <td className="px-2 py-1.5 font-mono">
-                    {formatDurationKo(row.averageDurationMs)}
+                    {formatDuration(row.averageDurationMs, secUnit)}
                   </td>
                   <td className="px-2 py-1.5 font-mono">{row.safeZoneMaskRuns}</td>
                   <td className="pl-2 py-1.5 font-mono">{row.roundtripRetouches}</td>
@@ -470,7 +520,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <p className="text-[11px] text-fg-2">
+          <p className="text-xs text-fg-2">
             {bt(
               "원고 대사·프롬프트·인증 토큰은 CSV에 포함하지 않고 수율·지연 수치만 기록해요.",
               "Manuscript prose, prompts and tokens are excluded from telemetry and CSV exports.",
@@ -490,7 +540,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
               className={ACTION_BTN}
             >
               <Download size={14} aria-hidden="true" />
-              {bt("UTF-8 CSV 내보내기", "Export UTF-8 CSV")}
+              {bt("CSV 내보내기", "Export UTF-8 CSV")}
             </button>
             <button
               type="button"
@@ -500,7 +550,7 @@ export function ScenarioRuntimeYieldTelemetryPanel({
               className={ACTION_BTN}
             >
               <RotateCcw size={14} aria-hidden="true" />
-              {bt("계측 초기화", "Reset telemetry")}
+              {bt("기록 비우기", "Reset telemetry")}
             </button>
             <button type="button" className={ACTION_BTN} disabled={!ready || changing || !actorId} onClick={() => {
               void changeRecords(async (current) => {

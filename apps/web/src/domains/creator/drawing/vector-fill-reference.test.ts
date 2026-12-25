@@ -636,6 +636,46 @@ describe("renderStudioVectorReference generic seam", () => {
     expect(captured).toContain("#f3e9d2");
     expect(captured).toContain('<rect width="320" height="240"');
   });
+
+  it("inserts fontFaces immediately after the opening svg tag without altering later tags", async () => {
+    const base = await prepareStudioVectorReferenceExport({
+      width: 320,
+      height: 240,
+      elements: [draw("line")],
+      fingerprintNamespace: "font-faces-v1",
+    }, { workerFactory: null });
+    const fontFaces = '<style>@font-face{font-family:"TestFont"}</style>';
+    let withFonts = "";
+    await renderPreparedStudioVectorReference({ ...base, fontFaces }, {
+      rasterExecutionBackend: "custom",
+      rasterize: rasterizer((svg) => {
+        withFonts = svg;
+      }),
+    });
+    const openEnd = base.result.svg.indexOf(">");
+    expect(openEnd).toBeGreaterThan(0);
+    expect(withFonts).toBe(
+      `${base.result.svg.slice(0, openEnd + 1)}${fontFaces}${base.result.svg.slice(openEnd + 1)}`,
+    );
+
+    let withoutFonts = "";
+    await renderPreparedStudioVectorReference({ ...base, fontFaces: undefined }, {
+      rasterExecutionBackend: "custom",
+      rasterize: rasterizer((svg) => {
+        withoutFonts = svg;
+      }),
+    });
+    expect(withoutFonts).toBe(base.result.svg);
+
+    let withEmptyFonts = "";
+    await renderPreparedStudioVectorReference({ ...base, fontFaces: "" }, {
+      rasterExecutionBackend: "custom",
+      rasterize: rasterizer((svg) => {
+        withEmptyFonts = svg;
+      }),
+    });
+    expect(withEmptyFonts).toBe(base.result.svg);
+  });
 });
 
 describe("materializeStudioAdvancedFillVectorTarget", () => {
