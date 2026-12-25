@@ -27,6 +27,18 @@ function skiaDrawingEntries(manifest: StudioViteManifest): string[] {
   return [SKIA_ENTRY, DOCUMENT_LOADER, script, wasm, wasm.slice(0, -4)];
 }
 
+/** Ink mesh uses a runtime URL import and explicit locateFile, not manifest import edges. */
+export function resolveInkMeshDrawingUrls(manifest: StudioViteManifest): string[] {
+  const base = "../../packages/studio-brush-platform/src/ink-mesh/ink_mesh";
+  return ["mjs", "wasm"].map((extension) => {
+    const file = manifest[`${base}.${extension}`]?.file;
+    if (!file || !/^assets\/ink_mesh-[\w-]+\.(?:mjs|wasm)$/u.test(file) || !file.endsWith(`.${extension}`)) {
+      throw new Error(`Offline Ink mesh ${extension} asset missing`);
+    }
+    return `/${file}`;
+  });
+}
+
 /** 선택한 워커의 내부 지연 청크까지 준비한다. 앱의 다른 lazy 엔진과는 별개다. */
 function drawingWorkerClosure(manifest: StudioViteManifest, workerName: string): string[] {
   const roots = Object.keys(manifest).filter((key) => key.startsWith(`_worker_assets/${workerName}.worker-`));
@@ -69,5 +81,9 @@ export function collectStudioOfflineDrawingUrls(manifest: StudioViteManifest, em
   if (![...urls].some((url) => /local-database\.worker-/u.test(url))
     || ![...urls].some((url) => /sqlite3-[\w-]+\.wasm$/u.test(url))) throw new Error("Offline storage worker/WASM missing");
   if (![...urls].some((url) => /paint\.worker-[\w-]+\.js$/u.test(url))) throw new Error("Offline paint worker missing");
+  for (const url of resolveInkMeshDrawingUrls(manifest)) {
+    if (!emittedFiles.includes(url.slice("/assets/".length))) throw new Error(`Offline Ink mesh emitted asset missing: ${url}`);
+    urls.add(url);
+  }
   return [...urls].sort((left, right) => left.localeCompare(right));
 }
