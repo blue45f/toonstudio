@@ -19,7 +19,7 @@ import {
   readCatalogueMediaPipeVersion,
   serializeStudioVrmAvatarReferenceCatalogue,
   studioVrmAvatarReferenceEmbeddingSha256,
-} from "./generate-studio-vrm-avatar-reference-catalogue";
+} from "./generate-studio-vrm-avatar-reference-catalogue.mts";
 
 function sha256(value: Uint8Array | string): string {
   return createHash("sha256").update(value).digest("hex");
