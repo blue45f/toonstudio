@@ -51,13 +51,13 @@ function formatMegabytes(bytes: number): string {
 
 /** 패키지 메타데이터에서 확인한 공식 링크가 있으면 이름을 외부 링크로 그린다. */
 function LibraryName({ library, className }: { readonly library: (typeof LIBRARIES)[number]; readonly className: string }) {
-  if (!library.url) return <span className={className}>{library.name}</span>;
+  if (!library.url) return <span className={`${className} [word-break:keep-all]`}>{library.name}</span>;
   return (
     <a
       href={library.url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`${className} inline-flex items-center gap-1.5 underline-offset-4 hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
+      className={`${className} inline-flex min-h-11 items-center gap-1.5 underline-offset-4 [word-break:keep-all] hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`}
     >
       {library.name}
       <ExternalLink size={12} aria-hidden="true" className="shrink-0 text-fg-3" />
@@ -80,7 +80,7 @@ export function EngineeringLicenseInventory() {
   const flagged = LIBRARIES.filter((library) => library.flag);
 
   return (
-    <EngineeringFold id="license-inventory" titleId="library-inventory-title" title={bi("설치한 라이브러리", "Installed libraries")} badge={LIBRARIES.length} icon={PackageSearch}>
+    <EngineeringFold id="license-inventory" titleId="library-inventory-title" title={bi("설치한 라이브러리", "Installed libraries")} badge={LIBRARIES.length} icon={PackageSearch} className="[word-break:keep-all]">
       <p className="text-sm leading-7 text-fg-2">
         {bi(
           `${ENGINEERING_LIBRARY_LICENSE_REVIEWED_AT} 직접 의존성 스냅샷에 2026-11-05 wasm-vips 제거를 반영한 ${LIBRARIES.length}개 목록입니다. 나머지 버전·라이선스를 모두 현행 기준으로 재검토한 목록은 아닙니다. 현재 전체 인벤토리는 배포 빌드가 생성하는 THIRD_PARTY_NOTICES와 라이선스 audit를 확인합니다.`,

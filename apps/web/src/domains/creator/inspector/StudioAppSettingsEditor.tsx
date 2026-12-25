@@ -66,8 +66,11 @@ export type StudioAppSettingsPanelProps = {
   onRetryPersistence?: () => void;
 };
 
+const SETTINGS_CHIP_CLASS =
+  "min-h-9 max-lg:min-h-11 pointer-coarse:min-h-11 px-2.5 [word-break:keep-all]";
+
 function SectionLabel({ children }: { children: string }): ReactElement {
-  return <p className="text-xs font-semibold uppercase tracking-wider text-fg-3">{children}</p>;
+  return <p className="text-xs font-semibold text-fg-3 [word-break:keep-all]">{children}</p>;
 }
 
 function Row({
@@ -81,7 +84,7 @@ function Row({
 }): ReactElement {
   return (
     <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-      <div className="min-w-0">
+      <div className="min-w-0 [word-break:keep-all]">
         <p className="text-xs font-medium text-fg">{label}</p>
         {hint ? <p className="text-xs leading-snug text-fg-3">{hint}</p> : null}
       </div>
@@ -100,9 +103,14 @@ function SelectChipGroup<T extends string>({
   onChange: (v: T) => void;
 }): ReactElement {
   return (
-    <span className="flex flex-wrap gap-1">
+    <span className="flex flex-wrap gap-1.5">
       {options.map((opt) => (
-        <StudioToggleChip key={opt.id} active={value === opt.id} onClick={() => onChange(opt.id)}>
+        <StudioToggleChip
+          key={opt.id}
+          active={value === opt.id}
+          onClick={() => onChange(opt.id)}
+          className={SETTINGS_CHIP_CLASS}
+        >
           {opt.label}
         </StudioToggleChip>
       ))}
@@ -222,7 +230,7 @@ export function StudioAppSettingsPanel({
             type="button"
             className={cn(
               buttonClass({ size: "sm", variant: "quiet" }),
-              "min-h-11 min-w-11 sm:min-h-8 sm:min-w-8 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+              "min-h-9 min-w-9 max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
             )}
             onClick={onClose}
             aria-label={t("studio.settings.panelCloseAria")}
@@ -242,7 +250,7 @@ export function StudioAppSettingsPanel({
                 type="button"
                 onClick={() => setTab(id)}
                 className={cn(
-                  "min-h-11 min-w-11 shrink-0 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition sm:min-h-8 sm:min-w-0 sm:py-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:py-2",
+                  "min-h-9 min-w-11 shrink-0 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors [word-break:keep-all] max-lg:min-h-11 sm:min-w-0 sm:py-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 pointer-coarse:py-2",
                   tab === id
                     ? "bg-accent-soft text-accent ring-1 ring-accent/20"
                     : "text-fg-2 hover:bg-raised hover:text-fg"
@@ -255,7 +263,7 @@ export function StudioAppSettingsPanel({
           </nav>
 
           {/* 탭마다 새로 만든다. 그대로 두면 앞 탭에서 내려 둔 자리부터 보인다. */}
-          <div key={tab} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+          <div key={tab} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
             {tab === "general" ? (
               <>
                 <SectionLabel>{t("studio.settings.section.layout")}</SectionLabel>
@@ -314,6 +322,7 @@ export function StudioAppSettingsPanel({
                 >
                   <StudioToggleChip
                     active={settings.general.showStrokeGuide}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({
                         general: {
@@ -331,6 +340,7 @@ export function StudioAppSettingsPanel({
                 <Row label={t("studio.settings.general.clearLayerConfirmLabel")}>
                   <StudioToggleChip
                     active={settings.general.confirmBeforeClearLayer}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({
                         general: {
@@ -388,6 +398,7 @@ export function StudioAppSettingsPanel({
                 <Row label={t("studio.settings.mouse.reverseLabel")}>
                   <StudioToggleChip
                     active={settings.mouse.reverseWheel}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({ mouse: { ...settings.mouse, reverseWheel: !settings.mouse.reverseWheel } })
                     }
@@ -480,6 +491,7 @@ export function StudioAppSettingsPanel({
                 >
                   <StudioToggleChip
                     active={settings.touch.palmRejection}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({
                       touch: { ...settings.touch, palmRejection: !settings.touch.palmRejection },
@@ -508,7 +520,7 @@ export function StudioAppSettingsPanel({
                           },
                         })
                       }
-                      className="min-h-11 w-28 accent-accent sm:min-h-8 pointer-coarse:min-h-11"
+                      className="min-h-9 w-28 accent-accent max-lg:min-h-11 pointer-coarse:min-h-11"
                       aria-label={t("studio.settings.touch.toolTipHoldAria")}
                     />
                     <output className="min-w-12 tabular-nums text-fg-3">
@@ -534,6 +546,7 @@ export function StudioAppSettingsPanel({
                 >
                   <StudioToggleChip
                     active={settings.grids.showCanvasRulers}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({
                         grids: {
@@ -552,6 +565,7 @@ export function StudioAppSettingsPanel({
                 >
                   <StudioToggleChip
                     active={settings.grids.showPixelGrid}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({
                         grids: { ...settings.grids, showPixelGrid: !settings.grids.showPixelGrid },
@@ -569,7 +583,7 @@ export function StudioAppSettingsPanel({
                         grids: { ...settings.grids, pixelGridSize: Number(e.target.value) },
                       })
                     }
-                    className="min-h-11 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg sm:min-h-8 pointer-coarse:min-h-11"
+                    className="min-h-9 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg max-lg:min-h-11 pointer-coarse:min-h-11"
                   >
                     {STUDIO_PIXEL_GRID_SIZE_OPTIONS.map((sz) => (
                       <option key={sz} value={sz}>
@@ -584,6 +598,7 @@ export function StudioAppSettingsPanel({
                 >
                   <StudioToggleChip
                     active={settings.grids.snapToPixelGrid}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({
                         grids: {
@@ -602,6 +617,7 @@ export function StudioAppSettingsPanel({
                 >
                   <StudioToggleChip
                     active={settings.grids.showAlignmentGuides}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({
                         grids: {
@@ -617,6 +633,7 @@ export function StudioAppSettingsPanel({
                 <Row label={t("studio.settings.grids.isometricLabel")}>
                   <StudioToggleChip
                     active={settings.grids.showIsometricOnDraw}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({
                         grids: {
@@ -650,6 +667,7 @@ export function StudioAppSettingsPanel({
                 >
                   <StudioToggleChip
                     active={settings.other.reduceMotion}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() =>
                       patch({
                         other: { ...settings.other, reduceMotion: !settings.other.reduceMotion },
@@ -665,6 +683,7 @@ export function StudioAppSettingsPanel({
                 >
                   <StudioToggleChip
                     active={settings.other.holdToolKeys}
+                    className={SETTINGS_CHIP_CLASS}
                     onClick={() => patch({ other: { ...settings.other, holdToolKeys: !settings.other.holdToolKeys } })}
                   >
                     {settings.other.holdToolKeys ? t("studio.settings.state.on") : t("studio.settings.state.off")}
@@ -681,7 +700,7 @@ export function StudioAppSettingsPanel({
                     type="button"
                     className={cn(
                       buttonClass({ size: "sm", variant: "quiet" }),
-                      "mt-2 min-h-11 text-bad sm:min-h-8 pointer-coarse:min-h-11"
+                      "mt-2 min-h-9 text-bad max-lg:min-h-11 pointer-coarse:min-h-11"
                     )}
                     onClick={() => {
                       void runStudioDestructiveAction({
@@ -711,7 +730,7 @@ export function StudioAppSettingsPanel({
                 {onRetryPersistence ? (
                   <button
                     type="button"
-                    className="min-h-11 rounded-lg px-2 font-semibold underline decoration-warning/50 underline-offset-2 hover:bg-warning/10 sm:min-h-9 pointer-coarse:min-h-11"
+                    className="min-h-9 rounded-lg px-2 font-semibold underline decoration-warning/50 underline-offset-2 hover:bg-warning/10 max-lg:min-h-11 pointer-coarse:min-h-11"
                     aria-label={t("studio.settings.other.persistenceRetry")}
                     onClick={onRetryPersistence}
                   >
@@ -736,7 +755,7 @@ export function StudioAppSettingsPanel({
             type="button"
             className={cn(
               buttonClass({ size: "sm", variant: "outline" }),
-              "min-h-11 sm:min-h-8 pointer-coarse:min-h-11"
+              "min-h-9 max-lg:min-h-11 pointer-coarse:min-h-11"
             )}
             onClick={onClose}
           >

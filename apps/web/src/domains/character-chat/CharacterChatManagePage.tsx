@@ -122,7 +122,7 @@ function ProfileCard({
             </span>
             {profile.isDemo ? (
               <span className="rounded-full bg-fg-3/10 px-2 py-0.5 text-xs font-bold text-fg-3">
-                {t("파일럿 데모", "Pilot demo")}
+                {t("체험 예시", "Sample")}
               </span>
             ) : null}
           </p>
@@ -524,10 +524,25 @@ export function CharacterChatManagePage() {
               </Field>
             </div>
             <div className="sm:col-span-2">
-              <SiteDisclosure title={t("더 적기", "Add more")} badge={10} defaultOpen={editingId !== null} bodyClassName="grid gap-4 sm:grid-cols-2">
+              <Field
+                label={draft.chatEnabled ? t("세계관·배경 *", "World & background *") : t("세계관·배경 (공개 시 필수)", "World & background (required to open)")}
+                hint={t("챗을 공개하려면 필요해요. 캐릭터가 아는 세계의 범위를 정해요.", "Required to open the chat. Defines what the character knows.")}
+              >
+                <textarea
+                  value={draft.worldview}
+                  onChange={(event) => setDraft({ ...draft, worldview: event.target.value })}
+                  rows={3}
+                  maxLength={1500}
+                  required={draft.chatEnabled}
+                  className={inputClass}
+                />
+              </Field>
+            </div>
+            <div className="sm:col-span-2">
+              <SiteDisclosure title={t("더 적기", "Add more")} badge={9} defaultOpen={editingId !== null} bodyClassName="grid gap-4 sm:grid-cols-2">
             <Field
-              label={t("작품 슬러그", "Work slug")}
-              hint={t("작품 페이지 주소의 slug와 같으면 작품 페이지에서 바로 연결돼요.", "Match the work page URL slug to link from the work page.")}
+              label={t("작품 주소 이름", "Work URL name")}
+              hint={t("작품 페이지 주소 끝부분과 같으면 작품 페이지에서 바로 연결돼요.", "Match the end of the work page URL to link from the work page.")}
             >
               <input
                 value={draft.workSlug}
@@ -550,20 +565,6 @@ export function CharacterChatManagePage() {
                   value={draft.description}
                   onChange={(event) => setDraft({ ...draft, description: event.target.value })}
                   maxLength={160}
-                  className={inputClass}
-                />
-              </Field>
-            </div>
-            <div className="sm:col-span-2">
-              <Field
-                label={t("세계관·배경", "World & background")}
-                hint={t("챗을 공개하려면 필요해요. 캐릭터가 아는 세계의 범위를 정해요.", "Required to open the chat. Defines what the character knows.")}
-              >
-                <textarea
-                  value={draft.worldview}
-                  onChange={(event) => setDraft({ ...draft, worldview: event.target.value })}
-                  rows={4}
-                  maxLength={1500}
                   className={inputClass}
                 />
               </Field>
@@ -613,7 +614,7 @@ export function CharacterChatManagePage() {
                 />
               </Field>
             </div>
-            <Field label={t("캐릭터 이미지 URL", "Character image URL")} hint={t("http(s) 또는 사이트 내 경로만.", "http(s) or site-relative paths only.")}>
+            <Field label={t("캐릭터 이미지 주소", "Character image URL")} hint={t("웹 주소 또는 사이트 이미지 경로를 입력하세요.", "Enter a web URL or site image path.")}>
               <input
                 value={draft.avatarUrl}
                 onChange={(event) => setDraft({ ...draft, avatarUrl: event.target.value })}
@@ -621,7 +622,7 @@ export function CharacterChatManagePage() {
                 className={inputClass}
               />
             </Field>
-            <Field label={t("캐논 시트 ID (선택)", "Canon sheet ID (optional)")} hint={t("스튜디오 캐릭터 캐논과 연결할 때만 적어요.", "Only when linking a Studio character canon sheet.")}>
+            <Field label={t("스튜디오 캐릭터 시트 연결 (선택)", "Link Studio character sheet (optional)")} hint={t("스튜디오 캐릭터 설정 시트와 연결할 때만 적어요.", "Only when linking a Studio character sheet.")}>
               <input
                 value={draft.canonSheetId}
                 onChange={(event) => setDraft({ ...draft, canonSheetId: event.target.value })}
@@ -672,7 +673,7 @@ export function CharacterChatManagePage() {
           segments={[
             { id: "open", label: t("공개 캐논", "Open canon"), value: [...myProfiles, ...demoProfiles].filter((p) => p.chatEnabled).length, tone: "good" },
             { id: "closed", label: t("비공개 초안", "Private drafts"), value: [...myProfiles, ...demoProfiles].filter((p) => !p.chatEnabled).length, tone: "muted" },
-            { id: "demo", label: t("파일럿 샘플", "Pilot samples"), value: demoProfiles.length, tone: "cool" },
+            { id: "demo", label: t("체험 예시", "Samples"), value: demoProfiles.length, tone: "cool" },
           ]}
         />
         </PageExtra>
@@ -745,11 +746,11 @@ export function CharacterChatManagePage() {
       </section>
 
       {demoProfiles.length > 0 ? (
-        <SiteDisclosure className="mt-8" title={t("파일럿 데모 캐릭터", "Pilot demo characters")} badge={demoProfiles.length} defaultOpen={hasManageFilters}>
-          <p className="mb-3 text-sm leading-relaxed text-fg-2">
+        <SiteDisclosure className="mt-8" title={t("체험 예시 캐릭터", "Sample characters")} badge={demoProfiles.length} defaultOpen={hasManageFilters}>
+          <p className="mb-3 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
             {t(
-              "파일럿 확인용으로 넣어 둔 가상의 캐릭터예요. 감을 잡는 데 쓰고, 지워도 돼요.",
-              "Fictional characters included to try the pilot. Get a feel, then delete them if you like.",
+              "체험용으로 넣어 둔 가상의 캐릭터예요. 감을 잡는 데 쓰고, 지워도 돼요.",
+              "Fictional sample characters to try things out. Get a feel, then delete them if you like.",
             )}
           </p>
           <ul className="flex flex-col gap-3">{visibleDemoProfiles.map(renderCard)}</ul>

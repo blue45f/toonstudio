@@ -2,6 +2,7 @@ import {
   ArrowUpRight,
   ArrowLeft,
   ArrowRight,
+  ChevronDown,
   ExternalLink,
   Heart,
   Layers,
@@ -81,9 +82,9 @@ function QuickPreviewStudioLink({
         href={`/market/resource/${encodeURIComponent(record.id)}`}
         onClick={onClick}
         className={buttonClass({
-          variant: "outline",
+          variant: "solid",
           size: "sm",
-          className: "min-h-11 min-w-11 gap-1.5 px-3.5 [word-break:keep-all]",
+          className: "min-h-11 min-w-11 w-full gap-1.5 bg-accent px-4 font-bold text-on-accent hover:bg-accent-2 sm:w-auto [word-break:keep-all]",
         })}
       >
         {paidLabel}
@@ -97,9 +98,9 @@ function QuickPreviewStudioLink({
       href={handoff.href}
       onClick={onClick}
       className={buttonClass({
-        variant: "outline",
+        variant: "solid",
         size: "sm",
-        className: "min-h-11 min-w-11 gap-1.5 px-3.5 [word-break:keep-all]",
+        className: "min-h-11 min-w-11 w-full gap-1.5 bg-accent px-4 font-bold text-on-accent hover:bg-accent-2 sm:w-auto [word-break:keep-all]",
       })}
     >
       {label}
@@ -441,8 +442,7 @@ export function MarketQuickPreviewDialog({
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold text-accent">
-                    {t(kind.label, kind.english)} · v{record.resourceVersion} ·{" "}
-                    {formatMarketByteSize(record.manifestByteSize)}
+                    {t(kind.label, kind.english)}
                   </p>
                   <h2
                     id="market-quick-preview-title"
@@ -500,18 +500,6 @@ export function MarketQuickPreviewDialog({
                   <Layers className="size-3.5 text-accent" aria-hidden="true" />
                   {t(`구성 항목 ${record.entries.length}개`, `${record.entries.length} entries`)}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-md bg-raised px-2 py-1 text-xs font-medium text-fg-2">
-                  <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
-                  Studio ≥ v{record.minimumStudioVersion}
-                </span>
-                {record.compatibility.engines.map((engine) => (
-                  <span
-                    key={engine}
-                    className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 [word-break:keep-all]"
-                  >
-                    {ENGINE_LABELS[engine] ?? engine}
-                  </span>
-                ))}
               </div>
 
               <div className="grid gap-2.5 sm:grid-cols-2">
@@ -533,11 +521,8 @@ export function MarketQuickPreviewDialog({
                   </span>
                   <ul className="mt-1 space-y-1 text-fg-2">
                     {record.entries.slice(0, 3).map((entry) => (
-                      <li key={entry.id} className="flex items-center justify-between gap-2">
-                        <span className="truncate font-medium text-fg">{entry.name}</span>
-                        <span className="shrink-0 text-xs text-fg-3 [word-break:keep-all]">
-                          {DELIVERY_LABELS[entry.delivery.mode] ?? entry.delivery.mode}
-                        </span>
+                      <li key={entry.id} className="truncate font-medium text-fg">
+                        {entry.name}
                       </li>
                     ))}
                     {record.entries.length > 3 ? (
@@ -551,6 +536,42 @@ export function MarketQuickPreviewDialog({
                   </ul>
                 </div>
               </div>
+
+              <details className="group rounded-xl border border-line bg-card/60 px-3 py-1 [word-break:keep-all]">
+                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-accent">
+                  <span>{t("호환·파일 상세", "Compatibility & file details")}</span>
+                  <ChevronDown className="size-4 shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+                </summary>
+                <div className="space-y-2.5 border-t border-line/70 py-3 text-xs text-fg-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-raised px-2 py-1 font-medium text-fg-2 tabular-nums">
+                      v{record.resourceVersion} · {formatMarketByteSize(record.manifestByteSize)}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-raised px-2 py-1 font-medium text-fg-2">
+                      <ShieldCheck className="size-3.5 text-accent" aria-hidden="true" />
+                      Studio ≥ v{record.minimumStudioVersion}
+                    </span>
+                    {record.compatibility.engines.map((engine) => (
+                      <span
+                        key={engine}
+                        className="rounded-md border border-line bg-panel px-2 py-0.5 font-semibold text-fg-2 [word-break:keep-all]"
+                      >
+                        {ENGINE_LABELS[engine] ?? engine}
+                      </span>
+                    ))}
+                  </div>
+                  <ul className="space-y-1">
+                    {record.entries.slice(0, 3).map((entry) => (
+                      <li key={entry.id} className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-fg">{entry.name}</span>
+                        <span className="shrink-0 text-fg-3 [word-break:keep-all]">
+                          {DELIVERY_LABELS[entry.delivery.mode] ?? entry.delivery.mode}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </details>
 
               {record.tags.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
@@ -567,35 +588,7 @@ export function MarketQuickPreviewDialog({
                 </div>
               ) : null}
 
-              <div className="flex flex-col gap-2.5 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={closeSafely}
-                    data-testid="market-quick-preview-footer-close"
-                    className={buttonClass({
-                      variant: "outline",
-                      size: "sm",
-                      className: "min-h-11 min-w-11 gap-1.5 px-3.5",
-                    })}
-                  >
-                    <X className="size-3.5" aria-hidden="true" />
-                    {t("닫기", "Close")}
-                  </button>
-                  <Link
-                    href={`/market/fit-lab?slug=${encodeURIComponent(fitLabSlug)}`}
-                    onClick={closeSafely}
-                    className={buttonClass({
-                      variant: "outline",
-                      size: "sm",
-                      className: "min-h-11 min-w-11 gap-1.5 px-3.5",
-                    })}
-                  >
-                    <Compass className="size-3.5 text-accent" aria-hidden="true" />
-                    {t("원고 위 시험 (Fit Lab)", "Test on manuscript (Fit Lab)")}
-                  </Link>
-                </div>
-
+              <div className="flex flex-col gap-3 border-t border-line pt-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <QuickPreviewStudioLink
                     record={record}
@@ -604,11 +597,42 @@ export function MarketQuickPreviewDialog({
                     paidLabel={t("구매·이용 조건 보기", "View purchase & terms")}
                     onClick={closeSafely}
                   />
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={closeSafely}
+                      data-testid="market-quick-preview-footer-close"
+                      className={buttonClass({
+                        variant: "outline",
+                        size: "sm",
+                        className: "min-h-11 min-w-11 gap-1.5 px-3.5",
+                      })}
+                    >
+                      <X className="size-3.5" aria-hidden="true" />
+                      {t("닫기", "Close")}
+                    </button>
+                    <Link
+                      href={`/market/fit-lab?slug=${encodeURIComponent(fitLabSlug)}`}
+                      onClick={closeSafely}
+                      className={buttonClass({
+                        variant: "outline",
+                        size: "sm",
+                        className: "min-h-11 min-w-11 gap-1.5 px-3.5",
+                      })}
+                    >
+                      <Compass className="size-3.5 text-accent" aria-hidden="true" />
+                      {t("원고 위 시험 (Fit Lab)", "Test on manuscript (Fit Lab)")}
+                    </Link>
+                  </div>
+
                   <Link
                     {...marketDetailLink(record.id, returnTo)}
                     onClick={closeSafely}
                     className={buttonClass({
-                      variant: "solid",
+                      variant: "outline",
                       size: "sm",
                       className: "min-h-11 min-w-11 gap-1.5 px-3.5",
                     })}

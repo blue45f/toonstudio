@@ -95,6 +95,9 @@ export function TypingIndicator({
 
 const QUICK_EMOJIS = ["👍", "❤️", "😂", "😮", "👏"] as const;
 
+const INTERACTIVE_MOTION =
+  "transition-[background-color,border-color,color,transform] duration-150 motion-safe:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
 export function ReactionBar({
   reactions,
   myUserId,
@@ -122,8 +125,8 @@ export function ReactionBar({
           aria-label={`${emoji} ${count}개${reactedByMe ? `, ${tx("내 리액션")}` : ""}`}
           className={
             reactedByMe
-              ? "inline-flex min-h-8 items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-contrast shadow-md transition-transform hover:scale-105 active:scale-95"
-              : "inline-flex min-h-8 items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors transition-transform hover:scale-105 hover:border-accent active:scale-95"
+              ? `inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-contrast shadow-md hover:bg-accent/90 ${INTERACTIVE_MOTION}`
+              : `inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1 rounded-full border border-line bg-card px-3 py-1 text-xs font-medium text-fg-2 hover:border-accent hover:bg-raised ${INTERACTIVE_MOTION}`
           }
         >
           <span aria-hidden="true">{emoji}</span>
@@ -136,13 +139,13 @@ export function ReactionBar({
           onClick={onQuickAdd}
           aria-label={tx("리액션 추가")}
           title={tx("리액션 추가")}
-          className="inline-flex min-h-8 size-8 items-center justify-center rounded-full border border-dashed border-line text-fg-3 transition-colors hover:border-accent hover:text-accent"
+          className={`inline-flex size-9 pointer-coarse:size-11 items-center justify-center rounded-full border border-dashed border-line text-fg-3 hover:border-accent hover:bg-raised hover:text-accent ${INTERACTIVE_MOTION}`}
         >
           <span aria-hidden="true" className="text-sm leading-none">+</span>
         </button>
       )}
       {summary.length === 0 && !onQuickAdd && (
-        <span className="text-xs text-fg-4">{tx("아직 리액션이 없어요")}</span>
+        <span className="text-xs text-fg-4 [word-break:keep-all]">{tx("아직 리액션이 없어요")}</span>
       )}
     </div>
   );
@@ -163,7 +166,7 @@ export function QuickReactionPicker({
           type="button"
           onClick={() => onPick(emoji)}
           aria-label={`${emoji} ${tx("리액션")}`}
-          className="grid min-h-11 min-w-11 place-items-center rounded-xl text-xl transition-transform hover:scale-125 active:scale-95"
+          className={`grid min-h-11 min-w-11 place-items-center rounded-xl text-xl hover:bg-raised ${INTERACTIVE_MOTION}`}
         >
           <span aria-hidden="true">{emoji}</span>
         </button>
@@ -196,7 +199,7 @@ export function MentionText({
           key={i}
           type="button"
           onClick={() => onMentionClick(m.name)}
-          className="rounded bg-accent-soft px-0.5 font-semibold text-accent underline decoration-accent/50 underline-offset-2"
+          className={`inline-flex min-h-9 pointer-coarse:min-h-11 items-center rounded bg-accent-soft px-1.5 font-semibold text-accent underline decoration-accent/50 underline-offset-2 hover:bg-accent-soft/80 ${INTERACTIVE_MOTION}`}
         >
           {label}
         </button>
@@ -238,8 +241,8 @@ export function ThreadStatusChip({
     </>
   );
   const className = resolved
-    ? "inline-flex items-center gap-1.5 rounded-full bg-good-soft px-2.5 py-1 text-xs font-semibold text-good"
-    : "inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warn";
+    ? "inline-flex items-center gap-1.5 rounded-full bg-good-soft px-2.5 py-1 text-xs font-semibold text-good [word-break:keep-all]"
+    : "inline-flex items-center gap-1.5 rounded-full bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warn [word-break:keep-all]";
 
   if (!onToggle) {
     return (
@@ -255,7 +258,7 @@ export function ThreadStatusChip({
       aria-pressed={resolved}
       aria-label={resolved ? tx("다시 열기") : tx("해결하기")}
       title={resolved ? tx("다시 열기") : tx("해결하기")}
-      className={`${className} min-h-8 transition-transform hover:scale-105 active:scale-95`}
+      className={`${className} min-h-9 pointer-coarse:min-h-11 hover:opacity-90 ${INTERACTIVE_MOTION}`}
     >
       {inner}
       {!resolved && <CircleDashed className="size-3.5 opacity-60" aria-hidden="true" />}
@@ -368,9 +371,16 @@ function auditActionLabel(
   }
 }
 
-function formatAuditTimestamp(timestamp: number): string {
+function formatAuditTimestamp(timestamp: number, locale: string): string {
   if (!Number.isFinite(timestamp)) return "";
-  return new Date(timestamp).toISOString().replace("T", " ").slice(0, 16);
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(timestamp));
 }
 
 export function CommentResolutionAuditLog({
@@ -379,9 +389,10 @@ export function CommentResolutionAuditLog({
   entries: readonly CommentResolutionAuditEntry[];
 }): ReactElement {
   const tx = useTx();
+  const locale = getCurrentUiLocale();
   if (entries.length === 0) {
     return (
-      <p className="text-xs text-fg-4" role="status">
+      <p className="text-xs text-fg-4 [word-break:keep-all]" role="status">
         {tx("아직 해결 이력이 없습니다")}
       </p>
     );
@@ -401,15 +412,15 @@ export function CommentResolutionAuditLog({
           <span
             className={
               entry.nextResolved
-                ? "rounded bg-good-soft px-1.5 py-0.5 font-semibold text-good"
-                : "rounded bg-warning-soft px-1.5 py-0.5 font-semibold text-warn"
+                ? "rounded bg-good-soft px-1.5 py-0.5 font-semibold text-good [word-break:keep-all]"
+                : "rounded bg-warning-soft px-1.5 py-0.5 font-semibold text-warn [word-break:keep-all]"
             }
           >
             {auditActionLabel(entry.action, tx)}
           </span>
           <span className="font-medium text-fg-1">{entry.actorName}</span>
-          <span className="tabular-nums text-fg-4">{formatAuditTimestamp(entry.timestamp)}</span>
-          {entry.note && <span className="text-fg-3">· {entry.note}</span>}
+          <span className="tabular-nums text-fg-4">{formatAuditTimestamp(entry.timestamp, locale)}</span>
+          {entry.note && <span className="text-fg-3 [word-break:keep-all]">· {entry.note}</span>}
         </li>
       ))}
     </ol>
@@ -459,7 +470,7 @@ export function RedpenOverlayControlBar({
       <div
         className="flex flex-wrap items-center gap-1.5"
         role="group"
-        aria-label={tx("빨간펜 오버레이 제어")}
+        aria-label={tx("빨간펜 표시·완료 도구")}
       >
         <button
           type="button"
@@ -469,8 +480,8 @@ export function RedpenOverlayControlBar({
           aria-label={overlay.visible ? tx("빨간펜 숨기기") : tx("빨간펜 보기")}
           className={
             overlay.visible
-              ? "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-bad/40 bg-bad-soft px-2.5 py-1 text-xs font-semibold text-bad transition-colors hover:bg-bad-soft/80"
-              : "inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-bad"
+              ? `inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-bad/40 bg-bad-soft px-2.5 py-1 text-xs font-semibold text-bad hover:bg-bad-soft/80 [word-break:keep-all] ${INTERACTIVE_MOTION}`
+              : `inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 hover:border-bad [word-break:keep-all] ${INTERACTIVE_MOTION}`
           }
         >
           {overlay.visible ? (
@@ -488,7 +499,7 @@ export function RedpenOverlayControlBar({
             data-testid="redpen-undo-stroke-btn"
             onClick={onUndoLastStroke}
             aria-label={tx("마지막 빨간펜 획 취소")}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-fg-3"
+            className={`inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 hover:border-fg-3 [word-break:keep-all] ${INTERACTIVE_MOTION}`}
           >
             <Undo2 className="size-3.5" aria-hidden="true" />
             <span>{tx("획 취소")}</span>
@@ -500,7 +511,7 @@ export function RedpenOverlayControlBar({
             type="button"
             onClick={onAcceptAndResolve}
             aria-label={tx("빨간펜 수락 후 1클릭 체크완료")}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-good/40 bg-good-soft px-2.5 py-1 text-xs font-semibold text-good transition-colors hover:bg-good-soft/80"
+            className={`inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-3 py-1 text-xs font-bold text-on-accent shadow-sm hover:bg-accent/90 [word-break:keep-all] ${INTERACTIVE_MOTION}`}
           >
             <CheckCheck className="size-3.5" aria-hidden="true" />
             <span>{tx("수락 · 체크완료")}</span>
@@ -512,7 +523,7 @@ export function RedpenOverlayControlBar({
             type="button"
             onClick={onReopen}
             aria-label={tx("코멘트 다시 열기")}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-warn/40 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warn transition-colors hover:bg-warning-soft/80"
+            className={`inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-warn/40 bg-warning-soft px-2.5 py-1 text-xs font-semibold text-warn hover:bg-warning-soft/80 [word-break:keep-all] ${INTERACTIVE_MOTION}`}
           >
             <RotateCcw className="size-3.5" aria-hidden="true" />
             <span>{tx("다시 열기")}</span>
@@ -523,10 +534,10 @@ export function RedpenOverlayControlBar({
           type="button"
           onClick={() => setAuditOpen((open) => !open)}
           aria-expanded={auditOpen}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-fg-3"
+          className={`inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 hover:border-fg-3 [word-break:keep-all] ${INTERACTIVE_MOTION}`}
         >
           <History className="size-3.5" aria-hidden="true" />
-          <span>
+          <span className="tabular-nums">
             {tx("이력 {n}건").replace("{n}", String(overlay.auditLog.length))}
           </span>
         </button>
@@ -535,7 +546,7 @@ export function RedpenOverlayControlBar({
           type="button"
           data-testid="redpen-copy-audit-btn"
           onClick={() => { void handleCopyAudit(); }}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 transition-colors hover:border-fg-3"
+          className={`inline-flex min-h-9 pointer-coarse:min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-medium text-fg-2 hover:border-fg-3 [word-break:keep-all] ${INTERACTIVE_MOTION}`}
         >
           <ClipboardCopy className="size-3.5" aria-hidden="true" />
           <span>{copiedAudit ? tx("복사됨") : tx("요약 복사")}</span>

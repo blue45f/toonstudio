@@ -121,6 +121,9 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
   const visibleSharedPoses = sharedPoses.slice(0, sharedPoseVisibleCount);
   const hiddenSharedPoseCount = sharedPoses.length - visibleSharedPoses.length;
 
+  const focusOutline =
+    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
   return (
               <>
               <details
@@ -128,10 +131,10 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 className="group rounded-xl border border-line bg-card/45 p-3"
                 onToggle={(event) => setSharedPoseLibraryOpen(event.currentTarget.open)}
               >
-                <summary className="mb-2 flex cursor-pointer list-none items-center gap-1.5 text-sm font-bold text-fg [&::-webkit-details-marker]:hidden">
+                <summary className={cx("mb-2 flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-bold text-fg pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden", focusOutline)}>
                   <Compass size={15} className="text-accent" aria-hidden />
                   {sharedText("title")}
-                  <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
+                  <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
                 </summary>
                 <div className="mb-2 flex justify-end">
                   <button
@@ -147,13 +150,13 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       ))
                     }
                     onClick={() => void handleSharePoseToServer()}
-                    className="inline-flex items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/40 px-2 py-1 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45"
+                    className={cx("inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/40 px-2.5 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
                   >
-                    {isSharingPose ? <Loader2 className="animate-spin motion-reduce:animate-none" size={11} /> : <Upload size={11} />}
+                    {isSharingPose ? <Loader2 className="animate-spin motion-reduce:animate-none" size={12} aria-hidden /> : <Upload size={12} aria-hidden />}
                     {sharedText(isSharingPose ? "cancelShare" : "share")}
                   </button>
                 </div>
-                <p className="mb-3 text-xs leading-relaxed text-fg-3">
+                <p className="mb-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                   {sharedText("guide")}
                 </p>
 
@@ -162,7 +165,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     <p>{frozenStatus4Text("studio.frozenStatus4.vrmB.sharedServerFailed", "공유 포즈 서버에 연결하지 못했어요. 로컬 포즈 편집은 계속 사용할 수 있어요.")}</p>
                     <button
                       type="button"
-                      className="mt-2 inline-flex items-center rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg hover:bg-raised"
+                      className={cx("mt-2 inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg hover:bg-raised [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
                       onClick={() => setSharedPoseReloadToken((token: number) => token + 1)}
                     >
                       {sharedText("retry")}
@@ -197,14 +200,14 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                               onClick={() => handleSelectSharedPose(asset)}
                             >
                             <div className="min-w-0">
-                              <span className="block text-xs font-bold truncate pr-4 text-fg" title={asset.name.replace("[3D_POSE] ", "")}>
+                              <span className="block truncate pr-9 text-xs font-bold text-fg pointer-coarse:pr-11" title={asset.name.replace("[3D_POSE] ", "")}>
                                 {asset.name.replace("[3D_POSE] ", "")}
                               </span>
                               <span className="block text-xs text-fg-3 truncate">
                                 {sharedText("author", { name: asset.author?.name || sharedText("anonymous") })}
                               </span>
                             </div>
-                            <span className="mt-1 block text-xs text-fg-3 font-semibold">
+                            <span className="mt-1 block text-xs font-semibold tabular-nums text-fg-3">
                               {sharedText("downloads", { count: asset.downloads })}
                             </span>
                               {sharedPoseSelectionAssetId === asset.id ? (
@@ -215,11 +218,11 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                             <button
                               type="button"
                               onClick={(e) => handleDeleteSharedPose(asset, e)}
-                              className="absolute right-2 top-2 grid size-5 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-bad"
+                              className={cx("absolute right-1 top-1 grid size-9 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-bad pointer-coarse:size-11", focusOutline)}
                               aria-label={sharedText("delete")}
                               title={sharedText("deleteHint")}
                             >
-                              <Trash2 size={11} />
+                              <Trash2 size={13} aria-hidden />
                           </button>
                         )}
                       </div>
@@ -230,7 +233,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 {hiddenSharedPoseCount > 0 ? (
                   <button
                     type="button"
-                    className="mt-1 inline-flex w-full items-center justify-center rounded-lg border border-line bg-card px-2 py-1.5 text-xs font-bold text-fg-2 hover:bg-raised"
+                    className={cx("mt-1.5 inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
                     onClick={() =>
                       setSharedPoseVisibleCount(
                         (count) => count + SHARED_POSE_VISIBLE_PAGE_SIZE,
@@ -243,7 +246,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 {sharedPoseHasMore && sharedPoseNextOffset !== null ? (
                   <button
                     type="button"
-                    className="mt-1 inline-flex w-full items-center justify-center rounded-lg border border-accent/40 bg-accent-soft/30 px-2 py-1.5 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45"
+                    className={cx("mt-1.5 inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-accent/40 bg-accent-soft/30 px-2.5 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
                     disabled={sharedPosesStatus === "loading"}
                     onClick={() => void loadMoreSharedPoses()}
                   >
@@ -266,11 +269,9 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 hidden={hideOnCharacterSection("wardrobe")}
                 className="rounded-xl border border-line bg-card/45 p-3"
               >
-                <h3 className="mb-1 flex items-center gap-1.5 text-xs font-bold text-fg">
+                <h3 className="mb-1 flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
                   <Shirt size={14} className="text-accent" aria-hidden />
                   {text("title")}
-                  <span className="rounded-full bg-accent/15 px-1.5 py-0.5 text-xs font-bold text-accent">Body Fit v2</span>
-                  <span className="rounded-full bg-good/12 px-1.5 py-0.5 text-xs font-bold text-good">Skin v1</span>
                 </h3>
                 <p className="mb-2.5 text-xs leading-relaxed text-fg-3">
                   {text("guide")}
@@ -307,7 +308,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       <button
                         type="button"
                         disabled={wardrobeInteractionLocked}
-                        className="mt-2 min-h-9 w-full rounded-lg border border-warn/40 bg-card px-2 text-xs font-bold text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
+                        className={cx("mt-2 min-h-9 w-full rounded-lg border border-warn/40 bg-card px-2 text-xs font-bold text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
                         onClick={applyWardrobeFitSuggestions}
                       >
                         {text("applySuggested")}
@@ -326,7 +327,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                         type="button"
                         disabled={!vrm || wardrobeInteractionLocked}
                         onClick={() => equipWardrobeSetById(set.id)}
-                        className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-left text-xs font-medium text-fg transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40"
+                        className={cx("flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-left text-xs font-medium text-fg transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40", focusOutline)}
                       >
                         <StudioVrmWardrobeSetVisual set={set} className="size-7" />
                         <span className="line-clamp-2 break-words">{names(`set.${set.id}`)}</span>
@@ -379,7 +380,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                               type="button"
                               disabled={wardrobeInteractionLocked}
                               onClick={() => equipWardrobeItem(slot, null)}
-                              className="rounded-md px-1.5 py-0.5 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-bad disabled:cursor-not-allowed disabled:opacity-45"
+                              className={cx("inline-flex min-h-9 shrink-0 items-center rounded-md px-2.5 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-bad disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
                             >
                               {text("takeOff")}
                             </button>
@@ -396,9 +397,11 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                                 aria-pressed={active}
                                 title={names(`hint.${item.id}`)}
                                 onClick={() => equipWardrobeItem(slot, active ? null : item.id)}
-                                className={`flex cursor-pointer flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                                  active ? "border-accent bg-accent/15 text-fg" : "border-line bg-card text-fg-2 hover:bg-raised"
-                                }`}
+                                className={cx(
+                                  "flex cursor-pointer flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                                  focusOutline,
+                                  active ? "border-accent bg-accent/15 text-fg" : "border-line bg-card text-fg-2 hover:bg-raised",
+                                )}
                               >
                                 <StudioVrmWardrobeItemVisual item={item} className="size-9" />
                                 <span className="line-clamp-2 w-full break-words text-center">{names(`item.${item.id}`)}</span>
@@ -407,75 +410,99 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                           })}
                         </div>
                         {equip ? (
-                          <div className="mt-2 space-y-2 border-t border-line/40 pt-2">
-                            <div className="grid grid-cols-[auto_1fr] gap-2">
-                              <label className="flex min-h-11 items-center gap-1 text-xs font-semibold text-fg-2">
-                                {text("color")}
-                                <input
-                                  type="color"
-                                  disabled={wardrobeInteractionLocked}
-                                  value={equip.color}
-                                  onChange={(e) => updateWardrobeEquip(slot, { color: e.target.value })}
-                                  className="size-8 cursor-pointer rounded border border-line bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:size-11"
-                                  aria-label={text("slotColor", { slot: names(`slot.${slot}`) })}
+                          <details className="group/slot mt-2 border-t border-line/40 pt-2">
+                            <summary
+                              className={cx(
+                                "flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden",
+                                focusOutline,
+                              )}
+                            >
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <span
+                                  className="size-3 shrink-0 rounded-full border border-line"
+                                  style={{ backgroundColor: equip.color }}
+                                  aria-hidden
                                 />
-                              </label>
-                              <label className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-fg-2">
-                                {text("fabric")}
-                                <select
-                                  disabled={wardrobeInteractionLocked}
-                                  value={equip.fabricId}
-                                  onChange={(event) => updateWardrobeEquip(slot, { fabricId: event.target.value as WardrobeEquip["fabricId"] })}
-                                  className="min-h-9 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-xs text-fg focus:border-accent focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
-                                  aria-label={text("slotFabric", { slot: names(`slot.${slot}`) })}
-                                >
-                                  {WARDROBE_FABRICS.map((fabric) => (
-                                    <option key={fabric.id} value={fabric.id}>{names(`fabric.${fabric.id}`)}</option>
-                                  ))}
-                                </select>
-                              </label>
-                            </div>
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-fg-2">{text("bodyFit")}</span>
-                              <div className="grid grid-cols-2 rounded-lg border border-line bg-card p-0.5" role="group" aria-label={text("slotFitMode", { slot: names(`slot.${slot}`) })}>
-                                {(["auto", "manual"] as const).map((mode) => (
-                                  <button
-                                    key={mode}
-                                    type="button"
+                                <span className="truncate [word-break:keep-all]">
+                                  {text("color")} · {text("fabric")} · {text("bodyFit")}
+                                </span>
+                              </span>
+                              <span className="inline-flex shrink-0 items-center gap-1 tabular-nums text-fg-3">
+                                {names(`fabric.${equip.fabricId}`)} · {Math.round(equip.fit * 100)}%
+                                <ChevronDown size={13} className="transition-transform group-open/slot:rotate-180 motion-reduce:transition-none" aria-hidden />
+                              </span>
+                            </summary>
+                            <div className="mt-2 space-y-2">
+                              <div className="grid grid-cols-[auto_1fr] gap-2">
+                                <label className="flex min-h-11 items-center gap-1 text-xs font-semibold text-fg-2">
+                                  {text("color")}
+                                  <input
+                                    type="color"
                                     disabled={wardrobeInteractionLocked}
-                                    aria-pressed={equip.fitMode === mode}
-                                    onClick={() => updateWardrobeEquip(slot, { fitMode: mode })}
-                                    className={cx(
-                                      "min-h-8 rounded-md px-2 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-10",
-                                      equip.fitMode === mode ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised",
-                                    )}
+                                    value={equip.color}
+                                    onChange={(e) => updateWardrobeEquip(slot, { color: e.target.value })}
+                                    className="size-9 cursor-pointer rounded border border-line bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:size-11"
+                                    aria-label={text("slotColor", { slot: names(`slot.${slot}`) })}
+                                  />
+                                </label>
+                                <label className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-fg-2">
+                                  {text("fabric")}
+                                  <select
+                                    disabled={wardrobeInteractionLocked}
+                                    value={equip.fabricId}
+                                    onChange={(event) => updateWardrobeEquip(slot, { fabricId: event.target.value as WardrobeEquip["fabricId"] })}
+                                    className="min-h-9 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-xs text-fg focus:border-accent focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
+                                    aria-label={text("slotFabric", { slot: names(`slot.${slot}`) })}
                                   >
-                                    {text(mode)}
-                                  </button>
-                                ))}
+                                    {WARDROBE_FABRICS.map((fabric) => (
+                                      <option key={fabric.id} value={fabric.id}>{names(`fabric.${fabric.id}`)}</option>
+                                    ))}
+                                  </select>
+                                </label>
                               </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-fg-2">{text("bodyFit")}</span>
+                                <div className="grid grid-cols-2 rounded-lg border border-line bg-card p-0.5" role="group" aria-label={text("slotFitMode", { slot: names(`slot.${slot}`) })}>
+                                  {(["auto", "manual"] as const).map((mode) => (
+                                    <button
+                                      key={mode}
+                                      type="button"
+                                      disabled={wardrobeInteractionLocked}
+                                      aria-pressed={equip.fitMode === mode}
+                                      onClick={() => updateWardrobeEquip(slot, { fitMode: mode })}
+                                      className={cx(
+                                        "min-h-9 rounded-md px-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11",
+                                        focusOutline,
+                                        equip.fitMode === mode ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised",
+                                      )}
+                                    >
+                                      {text(mode)}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              <label className="flex min-h-9 items-center gap-1.5 text-xs font-semibold text-fg-2 pointer-coarse:min-h-11">
+                                {text("ease")}
+                                <input
+                                  type="range"
+                                  disabled={wardrobeInteractionLocked}
+                                  min={WARDROBE_FIT_MIN}
+                                  max={WARDROBE_FIT_MAX}
+                                  step={0.02}
+                                  value={equip.fit}
+                                  onChange={(e) => updateWardrobeEquip(slot, { fit: Number(e.target.value) })}
+                                  className={cx("h-2 flex-1 accent-accent disabled:cursor-not-allowed disabled:opacity-45", focusOutline)}
+                                  aria-label={text("slotEase", { slot: names(`slot.${slot}`) })}
+                                />
+                                <span className="w-9 text-right tabular-nums text-fg-3">{Math.round(equip.fit * 100)}%</span>
+                              </label>
+                              {slotFit && Math.abs(slotFit.effectiveFit - equip.fit) > 0.001 ? (
+                                <p className="rounded-md bg-accent-soft/45 px-2 py-1 text-xs leading-relaxed text-accent">
+                                  {text("easeShown", { percent: Math.round(slotFit.effectiveFit * 100) })}
+                                </p>
+                              ) : null}
                             </div>
-                            <label className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
-                              {text("ease")}
-                              <input
-                                type="range"
-                                disabled={wardrobeInteractionLocked}
-                                min={WARDROBE_FIT_MIN}
-                                max={WARDROBE_FIT_MAX}
-                                step={0.02}
-                                value={equip.fit}
-                                onChange={(e) => updateWardrobeEquip(slot, { fit: Number(e.target.value) })}
-                                className="h-2 flex-1 accent-accent disabled:cursor-not-allowed disabled:opacity-45"
-                                aria-label={text("slotEase", { slot: names(`slot.${slot}`) })}
-                              />
-                              <span className="w-9 text-right tabular-nums text-fg-3">{Math.round(equip.fit * 100)}%</span>
-                            </label>
-                            {slotFit && Math.abs(slotFit.effectiveFit - equip.fit) > 0.001 ? (
-                              <p className="rounded-md bg-accent-soft/45 px-2 py-1 text-xs leading-relaxed text-accent">
-                                {text("easeShown", { percent: Math.round(slotFit.effectiveFit * 100) })}
-                              </p>
-                            ) : null}
-                          </div>
+                          </details>
                         ) : null}
                       </div>
                     );
@@ -495,7 +522,8 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     disabled={wardrobeInteractionLocked}
                     onClick={toggleWardrobeAutoHide}
                     className={cx(
-                      "min-h-9 shrink-0 rounded-lg border px-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11",
+                      "min-h-9 shrink-0 rounded-lg border px-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11",
+                      focusOutline,
                       wardrobeAutoHide
                         ? "border-accent/55 bg-accent text-on-accent"
                         : "border-line bg-card text-fg-2 hover:bg-raised",
@@ -507,7 +535,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     type="button"
                     disabled={!vrm || Object.keys(wardrobeState).length === 0 || wardrobeInteractionLocked}
                     onClick={clearWardrobe}
-                    className="min-h-9 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
+                    className={cx("min-h-9 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
                   >
                     {text("takeOffAll")}
                   </button>
@@ -539,7 +567,8 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       aria-label={text("mannequin")}
                       disabled={!vrm}
                       className={cx(
-                        "min-h-9 shrink-0 rounded-lg border px-2.5 text-xs font-bold disabled:opacity-45 pointer-coarse:min-h-11",
+                        "min-h-9 shrink-0 rounded-lg border px-2.5 text-xs font-bold disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11",
+                        focusOutline,
                         mannequinMode
                           ? "border-accent/55 bg-accent text-on-accent"
                           : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -562,7 +591,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     <button
                       type="button"
                       disabled={!vrm || isCapturing}
-                      className="mt-2 min-h-9 rounded-lg border border-warning/45 bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45 pointer-coarse:min-h-11"
+                      className={cx("mt-2 min-h-9 rounded-lg border border-warning/45 bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
                       onClick={() => setBodyScale({ height: 1, width: 1 })}
                     >
                       {text("legacyScaleConvert")}
@@ -595,7 +624,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                           // 테마 채색과 함께 대응하는 3D 의상 세트도 실장착한다(색놀이→진짜 옷).
                           equipWardrobeSetById(p.id);
                         }}
-                        className="flex items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-left text-xs font-medium text-fg hover:bg-raised disabled:opacity-40 transition-colors cursor-pointer"
+                        className={cx("flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1.5 text-left text-xs font-medium text-fg transition-colors hover:bg-raised disabled:opacity-40", focusOutline)}
                       >
                         <StudioVrmCostumePresetVisual preset={p} className="size-7" />
                         <span className="line-clamp-2 break-words">{names(`costume.${p.id}`)}</span>
@@ -620,7 +649,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 </div>
                 <button
                   type="button"
-                  className="mt-3 w-full rounded-lg border border-line bg-card py-1.5 text-xs text-fg hover:bg-raised disabled:opacity-45"
+                  className={cx("mt-3 min-h-9 w-full rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
                   disabled={!vrm}
                   onClick={() => {
                     setCustomColors({ ...DEFAULT_VRM_CUSTOM_COLORS });

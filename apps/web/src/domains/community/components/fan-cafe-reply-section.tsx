@@ -202,7 +202,7 @@ function FanPostReplySectionContent({
       replyRefreshControllerRef.current?.abort();
       const created = data as FanCafeReply;
       // 댓글 등록 축하 — 등록 버튼에서 작게 팡(글 등록보다 한 단계 절제).
-      celebrate(sourceEl, { chars: ["🎉", "✨", "💬"], count: 14, spread: 0.9 });
+      celebrate(sourceEl, { chars: ["🎉", "✓", "💬"], count: 14, spread: 0.9 });
       setReplies((current) => insertReplyNode(current, parentId, created));
       onReplyDelta?.(1);
       setReplySyncAt(new Date().toISOString());

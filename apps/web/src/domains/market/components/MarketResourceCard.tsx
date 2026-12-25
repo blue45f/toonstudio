@@ -265,15 +265,16 @@ export function MarketResourceCard({
           </button>
         ) : null}
 
-        <span className="market-card__marks">
+        <span className="market-card__marks max-w-[calc(100%-1.25rem)] flex-wrap items-center">
           <Link
             {...marketDetailLink(record.id, returnTo, true)}
             aria-label={bi(`${record.name} 이용 조건`, `Usage terms for ${record.name}`)}
             title={license.label}
-            className="market-card__mark market-card__mark--terms"
+            style={{ inlineSize: "auto", blockSize: "auto", display: "inline-flex" }}
+            className="market-card__mark market-card__mark--terms max-w-full items-center gap-1 rounded-full border border-line bg-panel/90! px-2 py-0.5 text-[11px] font-semibold leading-tight text-fg! [word-break:keep-all]"
           >
-            <span aria-hidden="true" className={cn("market-card__dot", licenseDot)} />
-            <span data-market-license-badge="true" className="sr-only">{license.label}</span>
+            <span aria-hidden="true" className={cn("market-card__dot shrink-0", licenseDot)} />
+            <span data-market-license-badge="true" className="truncate">{license.label}</span>
           </Link>
           {!record.containsAi ? (
             <span data-market-no-ai-disclosed="true" className="market-card__mark" title="No-AI">

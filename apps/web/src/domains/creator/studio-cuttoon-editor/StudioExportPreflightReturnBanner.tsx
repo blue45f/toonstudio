@@ -205,7 +205,7 @@ function StudioExportPreflightReturnBannerContent({
       role="region"
       aria-label={bt("내보내기 경고 직행 복귀 안내", "Export preflight fix & return bar")}
       data-testid="studio-export-preflight-return-banner"
-      className="mx-2 my-1 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/45 bg-panel px-3 py-2 text-xs text-fg shadow-sm"
+      className="mx-2 my-1 flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/45 bg-panel px-3 py-2 text-xs text-fg shadow-sm [word-break:keep-all]"
     >
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2.5 py-0.5 font-bold text-accent">
@@ -242,11 +242,11 @@ function StudioExportPreflightReturnBannerContent({
           className={buttonClass({
             size: "sm",
             variant: "outline",
-            className: "min-h-9 gap-1 px-2.5 text-xs",
+            className: "min-h-11 gap-1 px-2.5 text-xs [word-break:keep-all]",
           })}
         >
           <Crosshair size={12} aria-hidden="true" />
-          {bt("대상 컷 포커스", "Focus cut")}
+          {bt("대상 컷 보기", "Focus cut")}
         </button>
 
         {!readOnly && hasUnavailableFont ? (
@@ -257,11 +257,11 @@ function StudioExportPreflightReturnBannerContent({
             className={buttonClass({
               size: "sm",
               variant: "outline",
-              className: "min-h-9 gap-1 px-2.5 text-xs",
+              className: "min-h-11 gap-1 px-2.5 text-xs [word-break:keep-all]",
             })}
           >
             <Type size={12} aria-hidden="true" />
-            {bt("안전 서체(Pretendard)로 교체", "Replace with Pretendard")}
+            {bt("기본 글꼴(Pretendard)로 교체", "Replace with Pretendard")}
           </button>
         ) : null}
 
@@ -274,7 +274,7 @@ function StudioExportPreflightReturnBannerContent({
               className={buttonClass({
                 size: "sm",
                 variant: "outline",
-                className: "min-h-9 gap-1 px-2.5 text-xs",
+                className: "min-h-11 gap-1 px-2.5 text-xs [word-break:keep-all]",
               })}
             >
               <ImagePlus size={12} aria-hidden="true" />
@@ -287,7 +287,7 @@ function StudioExportPreflightReturnBannerContent({
               className={buttonClass({
                 size: "sm",
                 variant: "quiet",
-                className: "min-h-9 gap-1 px-2 text-xs",
+                className: "min-h-11 gap-1 px-2 text-xs [word-break:keep-all]",
               })}
             >
               <Trash2 size={12} aria-hidden="true" />
@@ -304,7 +304,7 @@ function StudioExportPreflightReturnBannerContent({
           className={buttonClass({
             size: "sm",
             variant: "solid",
-            className: "min-h-9 gap-1.5 px-3 text-xs",
+            className: "min-h-11 gap-1.5 px-3 text-xs [word-break:keep-all]",
           })}
         >
           <ArrowLeft size={13} aria-hidden="true" />
