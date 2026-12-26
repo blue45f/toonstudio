@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { resolveStudioBg3dDeviceQuality, type StudioBg3dDeviceSignals } from "./studio-bg3d-device-quality";
 import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
-import { stageDisplayDpr } from "./studio-bg3d-stage-display";
+import { stageDisplayDpr, stageUsesSoftwareRenderer } from "./studio-bg3d-stage-display";
 
 function stage(signals: Partial<StudioBg3dDeviceSignals> = {}, recoveryCeiling = false) {
   const sceneBaseDocument = createDefaultStudioBg3dSceneDocument();
@@ -19,6 +19,33 @@ function stage(signals: Partial<StudioBg3dDeviceSignals> = {}, recoveryCeiling =
 }
 
 describe("웹툰 장면의 화면 해상도", () => {
+  it("소프트웨어로 확인된 편집 화면만 추가 확대를 생략하고 장면 출력 배율을 보존한다", () => {
+    const getParameter = vi.fn(() => "ANGLE (Google, Vulkan 1.3 (SwiftShader Device))");
+    const getExtension = vi.fn(() => ({ UNMASKED_RENDERER_WEBGL: 0x9246 as const }));
+    const renderer = { isWebGLRenderer: true, getContext: () => ({ getExtension, getParameter }) };
+    const software = stageUsesSoftwareRenderer(renderer);
+    expect(software).toBe(true);
+    expect(getParameter).toHaveBeenCalledWith(0x9246);
+    for (const devicePixelRatio of [1, 1.25, 1.5, 2]) {
+      const view = stage({ devicePixelRatio });
+      expect(stageDisplayDpr(view, true, software)).toBe(Math.min(1.5, devicePixelRatio));
+      expect(stageDisplayDpr({ ...view, isCapturing: true }, true, software)).toBe(view.deviceQuality.effectiveDpr);
+    }
+    getParameter.mockReturnValue("ANGLE (Apple M2)");
+    expect(stageUsesSoftwareRenderer(renderer)).toBe(false);
+  });
+
+  it("확장을 사용할 수 없는 기기와 WebGPU는 추가 매개변수를 조회하지 않는다", () => {
+    const getParameter = vi.fn(), getExtension = vi.fn(() => null);
+    const getContext = vi.fn(() => ({ getExtension, getParameter }));
+    expect(stageUsesSoftwareRenderer({ isWebGLRenderer: false, getContext })).toBe(false);
+    expect(getContext).not.toHaveBeenCalled();
+    expect(stageUsesSoftwareRenderer({ isWebGLRenderer: true, getContext })).toBe(false);
+    expect(getParameter).not.toHaveBeenCalled();
+    getContext.mockImplementationOnce(() => { throw new Error("lost"); });
+    expect(stageUsesSoftwareRenderer({ isWebGLRenderer: true, getContext })).toBe(false);
+  });
+
   it.each([1, 1.25, 1.5, 2, 3])("기기 배율 %s의 작은 뷰에서 인물 윤곽을 더 촘촘하게 그리고 출력은 바꾸지 않는다", devicePixelRatio => {
     const view = stage({ devicePixelRatio });
     expect(stageDisplayDpr(view, true)).toBe(2);

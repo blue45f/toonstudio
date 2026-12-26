@@ -6,6 +6,7 @@ import { useContext, useEffect, useEffectEvent, useLayoutEffect, useReducer, use
 import { Scene } from "three";
 
 import { canCopyStudioBg3dFrame } from "./studio-bg3d-frame-backpressure";
+import { deferBusyStageDisplay } from "./studio-bg3d-software-frame-queue";
 
 import {
   canCopyStudioBg3dView,
@@ -148,6 +149,11 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
       return;
     }
     const canvas = state.gl.domElement;
+    if (deferBusyStageDisplay(state.gl)) {
+      // 입력·카메라의 종횡비는 즉시 갱신하고 픽셀 복사는 실제 화면을 그리는 프레임에 맡긴다.
+      syncStudioBg3dViewCamera(state.camera, placement);
+      return;
+    }
     if (deferStudioBg3dDisplay(insertion, state.gl)) {
       const previousView = previous?.placement;
       if (!copyFrame && previous && previousView && previous.renderer === state.gl && previous.camera === state.camera

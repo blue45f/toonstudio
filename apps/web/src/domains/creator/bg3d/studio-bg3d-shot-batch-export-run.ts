@@ -81,8 +81,9 @@ import { resolveStudioBg3dShotBatchRecoveryErrorFromCause } from "../status-i18n
 import { StudioBg3dShotBatchPlanError } from "./studio-bg3d-shot-batch-plan-error";
 import { resolveBg3dShotBatchArchiveErrorFromCause } from "../status-i18n/studio-producer-error-i18n-bg3d-shot-batch-archive";
 
-/** Live progress the editor renders while a shot batch renders, packages, and downloads. */
+/** 표시한 구도의 별도 렌더 타깃을 사용할 때만 편집 화면 갱신을 잠시 멈춘다. */
 export interface StudioBg3dShotBatchProgress {
+  readonly markedFraming?: boolean;
   readonly stage: "render" | "contact" | "archive";
   readonly completed: number;
   readonly total: number;
@@ -99,10 +100,7 @@ export interface StudioBg3dShotBatchRecoverySummary {
   readonly degradedReason?: StudioBg3dShotBatchRecoverySession["degradedReason"];
 }
 
-/**
- * Every editor local the batch export orchestration reads, under the exact names the original
- * `StudioBackground3D` body used. Refs stay refs so reads and mutations keep their identity.
- */
+/** 실행 시점의 편집 상태와 복구 저장소를 공유하기 위한 내보내기 컨텍스트. */
 export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatchSceneOwnerPorts {
   readonly captureRef: { readonly current: { readonly adapter: StudioBg3dCaptureAdapter | null; readonly camera?: CaptureState["camera"] } };
   readonly shotBatchRecoveryRef: RefObject<StudioBg3dShotBatchRecoverySession | null>;
@@ -150,11 +148,7 @@ export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatch
 const STUDIO_BG3D_SHOT_CONTACT_SHEET_PASS_PRIORITY: readonly StudioBg3dShotBatchPass[] = [
   "lt-composite", "beauty", "color", "tone", "main-line", "texture-line", "depth",
 ];
-/**
- * Builds the editor's shot batch render → recovery → archive orchestration over one explicit
- * context. Nothing runs until the returned runner is invoked, so the editor keeps the exact
- * "read the live render scope at click time" semantics the inline handler had.
- */
+/** 사용자가 내보내기를 누른 시점에 컷 범위를 확정해 렌더링, 복구, 압축 순서로 진행한다. */
 export function createStudioBg3dShotBatchExportRunner(
   ctx: StudioBg3dShotBatchExportRunContext,
 ): () => Promise<void> {
@@ -246,7 +240,8 @@ export function createStudioBg3dShotBatchExportRunner(
     const ownership = createStudioBg3dShotBatchSceneOwner(ctx, controller, authorizationEpoch);
     if (!ownership) { setError("현재 편집 세션을 확인한 뒤 컷 배치를 다시 실행해 주세요."); return; }
     const setShotBatchProgress = (value: StudioBg3dShotBatchProgress | null) => {
-      if (ownership.isSceneCurrent()) writeShotBatchProgress(value);
+      if (!ownership.isSceneCurrent()) return;
+      writeShotBatchProgress(value && ctx.markedFramingExport ? { ...value, markedFraming: true } : value);
     };
     let ownedBackground: StudioBg3dCaptureBackgroundSnapshot | null = null;
     shotBatchAbortRef.current = controller;

@@ -14,6 +14,7 @@ import {
   type StudioBg3dViewFrameClearRenderer,
 } from "./studio-bg3d-view-frame-clear";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
+import { deferBusyStageDisplay } from "./studio-bg3d-software-frame-queue";
 
 const { useFrameMock, state } = vi.hoisted(() => ({
   useFrameMock: vi.fn(),
@@ -129,6 +130,47 @@ describe("Studio BG3D View framebuffer clear", () => {
     expect(gl.clear).toBe(clear);
   });
 
+  it("같은 캔버스에서 WebGL이 복구되면 새 컨텍스트만 사용하고 중지 시 리스너를 거둔다", async () => {
+    const canvas = document.createElement("canvas");
+    const context = () => ({
+      SYNC_GPU_COMMANDS_COMPLETE: 0x9117, isContextLost: () => false,
+      fenceSync: vi.fn(() => ({})), deleteSync: vi.fn(), flush: vi.fn(),
+    });
+    const initial = context(), restored = context();
+    const gl = {
+      isWebGLRenderer: true, domElement: canvas,
+      getRenderTarget: () => null, getContext: vi.fn(() => initial),
+    };
+    state.gl = gl;
+    const tree = (enabled: boolean) => createElement(StrictMode, null,
+      createElement(StudioBg3dViewFrameClear, { limitSoftwareFrames: enabled }));
+    const mounted = render(tree(true));
+    expect(deferBusyStageDisplay(gl)).toBe(false);
+    await Promise.resolve();
+    expect(deferBusyStageDisplay(gl)).toBe(true);
+    canvas.dispatchEvent(new Event("webglcontextlost"));
+    expect(initial.deleteSync).toHaveBeenCalledOnce();
+    expect(deferBusyStageDisplay(gl)).toBe(false);
+    gl.getContext.mockImplementationOnce(() => { throw new Error("WebGL 복구 중"); });
+    canvas.dispatchEvent(new Event("webglcontextrestored"));
+    expect(deferBusyStageDisplay(gl)).toBe(false);
+    await Promise.resolve();
+    expect(initial.fenceSync).toHaveBeenCalledOnce();
+    gl.getContext.mockReturnValue(restored);
+    canvas.dispatchEvent(new Event("webglcontextrestored"));
+    expect(deferBusyStageDisplay(gl)).toBe(false);
+    await Promise.resolve();
+    expect(initial.fenceSync).toHaveBeenCalledOnce();
+    expect(restored.fenceSync).toHaveBeenCalledOnce();
+    expect(deferBusyStageDisplay(gl)).toBe(true);
+    mounted.rerender(tree(false));
+    expect(restored.deleteSync).toHaveBeenCalledOnce();
+    canvas.dispatchEvent(new Event("webglcontextrestored"));
+    expect(deferBusyStageDisplay(gl)).toBe(false);
+    await Promise.resolve();
+    expect(restored.fenceSync).toHaveBeenCalledOnce();
+  });
+
   it("clears color, depth, and stencil on every requested frame", () => {
     const setScissorTest = vi.fn();
     const clear = vi.fn();
@@ -144,7 +186,8 @@ describe("Studio BG3D View framebuffer clear", () => {
 
   it("runs before Drei View takes over the shared render loop", () => {
     expect(STUDIO_BG3D_VIEW_FRAME_CLEAR_PRIORITY).toBeLessThanOrEqual(0);
-    const clearOwner = viewportSource.indexOf("<StudioBg3dViewFrameClear />");
+    const clearOwner = viewportSource.indexOf("<StudioBg3dViewFrameClear ");
+    expect(viewportSource).toContain('limitSoftwareFrames={softwareRenderer && bg3dFrameLoop === "demand" && !h.isCapturing}');
     const firstView = viewportSource.indexOf("<View track={viewTopRef");
     const mainView = viewportSource.indexOf(
       '<View\n                    key="studio-bg3d-main-view"',

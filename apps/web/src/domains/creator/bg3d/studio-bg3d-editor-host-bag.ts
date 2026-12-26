@@ -1,5 +1,6 @@
 import type { Dispatch, LazyExoticComponent, MutableRefObject, ReactNode, RefObject, SetStateAction } from "react";
 import type { ThreeEvent } from "@react-three/fiber";
+import type { StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
 import type * as THREE from "three";
 
 import type { useStudioBg3dSharedCharacterStatus } from "../scene-3d/useStudioBg3dSharedCharacterStatus";
@@ -150,9 +151,6 @@ export interface StudioBg3dTemplateInstanceSummary {
 }
 export interface StudioBg3dStaticModelBatch {
   readonly key: string; readonly modelId: string; readonly sourceRoot: THREE.Object3D; readonly instances: readonly BgCustomModelInstance[];
-}
-export interface StudioBg3dShotBatchProgressState {
-  readonly stage: "render" | "contact" | "archive"; readonly completed: number; readonly total: number; readonly label: string;
 }
 export interface StudioBg3dShotBatchRecoverySummaryState {
   readonly completedShots: number; readonly totalShots: number; readonly mode: "durable" | "memory";
@@ -305,7 +303,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   shotBatchIncludeLayeredPsd: boolean; setShotBatchIncludeLayeredPsd: StateSetter<boolean>;
   shotBatchIncludeContactSheet: boolean; setShotBatchIncludeContactSheet: StateSetter<boolean>;
   shotBatchExportHeight: "per-shot" | number; setShotBatchExportHeight: StateSetter<"per-shot" | number>;
-  shotBatchProgress: StudioBg3dShotBatchProgressState | null; setShotBatchProgress: StateSetter<StudioBg3dShotBatchProgressState | null>;
+  shotBatchProgress: StudioBg3dShotBatchProgress | null; setShotBatchProgress: StateSetter<StudioBg3dShotBatchProgress | null>;
   shotBatchRecoverySummary: StudioBg3dShotBatchRecoverySummaryState | null; setShotBatchRecoverySummary: StateSetter<StudioBg3dShotBatchRecoverySummaryState | null>;
   isBatchRenderingShots: boolean;
   compositeCategory: BgCompositeCategory | null; setCompositeCategory: StateSetter<BgCompositeCategory | null>;
