@@ -426,7 +426,7 @@ export const StudioLayerNavigatorItemRow = memo(
             data-studio-layer-row-primary="true"
             // 좁은 행에서는 간격·선택 표시·딱지부터 접어 이름 폭(5rem)을 지킨다.
             // 끄는 동안 비켜 주는 4px 때문에 포인터 밑 요소가 바뀌면 놓기가 취소된다. 그동안은 행만 포인터를 받는다.
-            className="in-data-[studio-layer-reorder-motion=on]:pointer-events-none flex min-h-11 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
+            className="in-data-[studio-layer-reorder-motion=on]:pointer-events-none flex min-h-11 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[20rem]/layerrow:flex-wrap transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
           >
             <span
               aria-hidden
@@ -599,8 +599,8 @@ export const StudioLayerNavigatorItemRow = memo(
                 <span aria-hidden>{liveOwnerInitial}</span>
               </span>
             ) : null}
-            {/* 표시·잠금·불투명도·메뉴 4개 기본 행 버튼은 좁은 모바일(320~412px)에서도 절대 넘치지 않도록 1행에 고정한다. */}
-            <span className="flex shrink-0 items-center gap-0.5 @max-[23rem]/layerrow:gap-0">
+            {/* 마우스용 44px 손잡이가 있는 좁은 행만 작업 버튼을 두 번째 줄로 내려 이름과 조작 영역을 모두 보존한다. 모바일은 기존 1행을 유지한다. */}
+            <span className="flex shrink-0 items-center gap-0.5 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[20rem]/layerrow:basis-full [@media(pointer:fine)]:@max-[20rem]/layerrow:justify-end">
               <button
                 type="button"
                 tabIndex={-1}
