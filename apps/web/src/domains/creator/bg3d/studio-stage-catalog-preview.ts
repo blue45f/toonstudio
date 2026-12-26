@@ -1,7 +1,7 @@
 import { STUDIO_STAGE_VRM_CHARACTER_CATALOG } from "./studio-stage-actor-catalog";
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
-import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
+import { STUDIO_STAGE_CATALOG_PROPS, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
@@ -25,8 +25,8 @@ for (const model of [...WEBTOON_STAGE_CAST, ...WEBTOON_STAGE_PROPS]) {
     if (entry.thumbnailUrl) previews.set("sha256:" + entry.sha256, { size: entry.byteLength, url: entry.thumbnailUrl });
   }
 }
-for (const entry of [...STUDIO_STAGE_VERIFIED_PROP_PACK, ...STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK]) {
-  previews.set("sha256:" + entry.sha256, { size: entry.byteLength, url: `${WEBTOON_STAGE_FOLDER}/catalog/${entry.id}.webp` });
+for (const entry of [...STUDIO_STAGE_CATALOG_PROPS, ...STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK]) {
+  previews.set("sha256:" + entry.sha256, { size: entry.byteLength, url: entry.thumbnailUrl ?? `${WEBTOON_STAGE_FOLDER}/catalog/${entry.id}.webp` });
 }
 
 /** 파일명이 같은 외부 모델에 카탈로그 사진을 붙이지 않는다. */

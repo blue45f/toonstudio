@@ -375,6 +375,25 @@ export function StudioSaveSyncStatusCenter({
           </div>
 
           <div data-studio-drawing-save-content={drawing ? "true" : undefined} className={drawing ? "studio-drawing-dialog-content" : undefined}>
+          <p
+            data-testid="studio-save-reassurance-banner"
+            className={
+              status.localDurable
+                ? "mt-2.5 flex items-center gap-1.5 rounded-lg border border-success/25 bg-success/10 px-2.5 py-2 text-xs font-medium leading-snug text-fg [word-break:keep-all]"
+                : "mt-2.5 flex items-center gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-2 text-xs font-medium leading-snug text-fg [word-break:keep-all]"
+            }
+          >
+            {status.localDurable ? (
+              <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden />
+            ) : (
+              <TriangleAlert className="size-3.5 shrink-0 text-danger" aria-hidden />
+            )}
+            <span>
+              {status.localDurable
+                ? bi("창을 닫아도 이 기기에 자동 보관돼요", "Saved automatically on this device even if you close the tab")
+                : bi("이 기기 저장을 확인한 뒤 창을 닫아 주세요", "Check local saving before closing this tab")}
+            </span>
+          </p>
           <div className="mt-3 space-y-2 text-[0.75rem]">{deviceInfo}{!drawing ? <>{serverInfo}{recoveryInfo}</> : null}</div>
 
           <div className="mt-3 flex flex-wrap justify-end gap-2 border-t border-line/50 pt-3">

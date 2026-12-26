@@ -5,14 +5,15 @@
  * 세 가지를 각각 n = 50 / 400 / 3200 및 경계 길이(0·1·2)에서 검증한다.
  *  1. 마스크/히스토리 브러시 궤적: appendBrushPointInPlace ≡ appendBrushPoint (deep-equal)
  *  2. 브라우저 전달 1회당 12배열 복제 → 스트로크당 1회 복제(소유권 토큰): 최종 draft deep-equal
- *  3. appendStylusValue: Array.from + spread → 단일 순회 (같은 값·순서·길이)
+ *  3. appendDraftChannel: Array.from + spread → 단일 순회 (같은 값·순서·길이)
  *
- * 2·3의 내부 함수는 export 되지 않으므로 이 파일의 모델과 **실제 소스 문자열**을 함께 대조한다
- * (레포의 boundary 소스 스캔 관례와 동일 — 모델이 배포 코드와 갈라지면 테스트가 깨진다).
+ * 소유권 토큰은 포인터 소스와 대조하고, 채널 추가는 편집기가 사용하는 함수를 직접 실행한다.
  */
 import { describe, expect, it } from "vitest";
 
 import { readStudioCuttoonStagePointersSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import { appendDraftChannel } from "../studio-cuttoon-editor/studio-cuttoon-freehand-guards";
+import freehandSource from "../studio-cuttoon-editor/studio-cuttoon-freehand-guards.ts?raw";
 import {
   appendBrushPoint,
   appendBrushPointInPlace,
@@ -286,7 +287,7 @@ describe("coalesced batch draft — 소유권 토큰이 출력을 바꾸지 않�
 });
 
 // ---------------------------------------------------------------------------
-// appendStylusValue
+// appendDraftChannel
 // ---------------------------------------------------------------------------
 
 function appendStylusValueBefore(
@@ -299,23 +300,11 @@ function appendStylusValueBefore(
   return [...aligned, value];
 }
 
-function appendStylusValueAfter(
-  values: number[] | undefined,
-  value: number,
-  previousPointCount: number,
-  fallback = 0,
-): number[] {
-  const aligned = new Array<number>(previousPointCount + 1);
-  for (let index = 0; index < previousPointCount; index += 1) aligned[index] = values?.[index] ?? fallback;
-  aligned[previousPointCount] = value;
-  return aligned;
-}
-
-describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () => {
+describe("appendDraftChannel — 단일 순회가 정렬 복사와 동일", () => {
   for (const pointCount of [0, 1, 2, 50, 400, 3200]) {
     it(`정확히 정렬된 채널 (n=${pointCount})`, () => {
       const values = Array.from({ length: pointCount }, (_, index) => index * 0.03125);
-      expect(appendStylusValueAfter(values, 0.75, pointCount)).toEqual(
+      expect(appendDraftChannel(values, 0.75, pointCount, false)).toEqual(
         appendStylusValueBefore(values, 0.75, pointCount),
       );
     });
@@ -323,13 +312,13 @@ describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () =>
     it(`짧은/긴/없는 채널도 동일 (n=${pointCount})`, () => {
       const short = Array.from({ length: Math.max(0, pointCount - 7) }, (_, i) => i * 0.5);
       const long = Array.from({ length: pointCount + 9 }, (_, i) => i * 0.25);
-      expect(appendStylusValueAfter(short, 1, pointCount)).toEqual(
+      expect(appendDraftChannel(short, 1, pointCount, false)).toEqual(
         appendStylusValueBefore(short, 1, pointCount),
       );
-      expect(appendStylusValueAfter(long, 1, pointCount)).toEqual(
+      expect(appendDraftChannel(long, 1, pointCount, false)).toEqual(
         appendStylusValueBefore(long, 1, pointCount),
       );
-      expect(appendStylusValueAfter(undefined, 1, pointCount)).toEqual(
+      expect(appendDraftChannel(undefined, 1, pointCount, false)).toEqual(
         appendStylusValueBefore(undefined, 1, pointCount),
       );
     });
@@ -339,15 +328,25 @@ describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () =>
     const values = new Array<number>(4);
     values[0] = 0;
     values[2] = 0.75;
-    const aligned = appendStylusValueAfter(values, 0.25, 4, 0.5);
+    const aligned = appendDraftChannel(values, 0.25, 4, false, 0.5);
     expect(aligned).toStrictEqual([0, 0.5, 0.75, 0.5, 0.25]);
     expect(aligned).toStrictEqual(appendStylusValueBefore(values, 0.25, 4, 0.5));
     expect(1 in values).toBe(false);
   });
 
-  it("배포 코드가 이 모델과 같은 단일 순회를 쓴다", () => {
-    expect(POINTER_SOURCE.replace(/\s+/gu, " ")).toContain([
-      "function appendDraftChannel(values: number[] | undefined, value: number, prevCount: number, owns: boolean, fallback = 0): number[] {",
+  it("직접 소유한 배열에만 제자리로 추가한다", () => {
+    const values = [0];
+    const copy = appendDraftChannel(values, 0.25, 2, false, 0.5);
+    expect(copy).not.toBe(values);
+    expect(values).toEqual([0]);
+    expect(appendDraftChannel(values, 0.25, 2, true, 0.5)).toBe(values);
+    expect(values).toEqual(copy);
+  });
+
+  it("포인터 처리에서 모든 펜 입력 채널을 단일 순회로 정렬한다", () => {
+    expect(POINTER_SOURCE).toContain('from "./studio-cuttoon-freehand-guards"');
+    expect(POINTER_SOURCE).toContain("buildNextFreehandDrawEl({");
+    expect(freehandSource.replace(/\s+/gu, " ")).toContain([
       "if (owns && values) return appendMutableChannel(values, value, prevCount, fallback);",
       "const aligned = new Array<number>(prevCount + 1);",
       "for (let i = 0; i < prevCount; i += 1) aligned[i] = values?.[i] ?? fallback;",
@@ -355,12 +354,12 @@ describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () =>
       "return aligned;",
       "}",
     ].join(" "));
-    expect(POINTER_SOURCE).toContain(
+    expect(freehandSource).toContain(
       "appendDraftChannel(current.pressures, pressure, previousPointCount, ownsDraftArrays, studioInkFallbackPressure(current.pressureModel))",
     );
     for (const channel of BATCH_CHANNELS) {
-      expect(POINTER_SOURCE).toContain(`appendDraftChannel(current.${channel},`);
+      expect(freehandSource).toContain(`appendDraftChannel(current.${channel},`);
     }
-    expect(POINTER_SOURCE).not.toContain("(_, index) => values?.[index] ?? 0");
+    expect(freehandSource).not.toContain("(_, index) => values?.[index] ?? 0");
   });
 });

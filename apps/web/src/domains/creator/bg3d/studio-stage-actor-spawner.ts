@@ -7,6 +7,8 @@
  * 3. 같은 공간 안의 복수 캐릭터(투샷 대화, 마주 보기 정렬, 신장 미터 스케일링)를 즉시 배치·정렬한다.
  */
 
+import { getStoredBg3dModelV12, type Bg3dVerifiedStoredRecord } from "./studio-bg3d-model-library-loader";
+import { matchesAttributedPropRights, POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import { getLang } from "@/shared/lib/i18n";
 import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
@@ -84,6 +86,7 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
       readonly commercialUse?: boolean;
       readonly attributionRequired?: boolean;
       readonly licenseName?: string;
+      readonly attribution?: string;
       readonly aiGenerated?: "yes" | "no";
       readonly aiTraining?: "allowed" | "prohibited";
     },
@@ -246,6 +249,12 @@ async function stageAssetSha256(buffer: ArrayBuffer): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+// 배포 소품을 사용자 업로드로 다시 저장하지 않는다. 검증한 File 자체에만 원본 연결을 유지한다.
+const stageBundledFiles = new WeakMap<File, Bg3dVerifiedStoredRecord>();
+export function bundledStageRecord(files: readonly File[]) {
+  return files.length === 1 ? stageBundledFiles.get(files[0]) : undefined;
+}
+
 export async function fetchStageActorEntryAsFile(
   entry: StudioStageActorCatalogEntry,
   fetchImpl: typeof fetch = fetch,
@@ -257,6 +266,19 @@ export async function fetchStageActorEntryAsFile(
     throw new Error(`3D 에셋 등록 정보를 확인해 주세요. ${entry.labelKo}`);
   }
   signal?.throwIfAborted();
+  if (entry.rightsLicenseTier === "CC BY 4.0") {
+    const { id, sha256, byteSize, provenance } = POTTERY_WHEEL;
+    if (entry.id !== id || "sha256:" + entry.sha256 !== sha256 || entry.byteLength !== byteSize
+      || entry.attribution !== provenance.attribution) throw new Error("등록 소품의 출처가 일치하지 않아요.");
+    const record = await getStoredBg3dModelV12(id, { signal, executionBackend: "worker" });
+    signal?.throwIfAborted();
+    if (!record || record.contentHash !== sha256 || record.byteSize !== byteSize || !matchesAttributedPropRights(record.rights)) {
+      throw new Error("등록 소품의 파일과 저작자 표시를 확인해 주세요.");
+    }
+    const file = new File([record.blob], record.name + ".glb", { type: record.mime });
+    stageBundledFiles.set(file, record);
+    return file;
+  }
   const requestUrl = studioBg3dModelRequestUrl(entry.assetUrl, entry.sha256);
   const response = signal ? await fetchImpl(requestUrl, { signal }) : await fetchImpl(requestUrl);
   signal?.throwIfAborted();
@@ -368,6 +390,8 @@ export async function importStageActors(
   if (!host.importMarketplaceModelFiles || !first || !licenseName
     || actors.some(({ entry }) => !canSelectStudioStageCatalogEntry(entry))
     || actors.some(({ entry }) => entry.rightsLicenseTier !== licenseName)
+    || (licenseName === "CC BY 4.0" && (!first.entry.attribution?.trim()
+      || actors.some(({ entry }) => entry.attribution !== first.entry.attribution)))
     || new Set(actors.map(({ entry }) => entry.sha256)).size !== actors.length) return false;
   if (actors.some(item => item.surfaceHeightMeters !== undefined && (
     !placementIsCurrent || item.entry.kind !== "stage-prop" || !item.positionOffset || item.gripTarget || first.initialCamera
@@ -475,7 +499,8 @@ export async function importStageActors(
     status: licenseName === "CC0-1.0" ? "public-domain" : "licensed",
     licenseName,
     commercialUse: true,
-    attributionRequired: false,
+    attributionRequired: licenseName === "CC BY 4.0",
+    ...(licenseName === "CC BY 4.0" ? { attribution: first.entry.attribution, aiGenerated: "yes" } as const : {}),
     ...(licenseName === "paid-api-commercial" ? { aiGenerated: "yes", aiTraining: "prohibited" } as const : {}),
   }, session?.signal, furniture ? "floor" : undefined, placements, initialCamera, ...guards);
   if (!imported || (session && !session.isCurrent())) return false;

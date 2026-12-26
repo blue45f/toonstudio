@@ -145,7 +145,8 @@ import {
 
 import type { StudioPaperMediumV1 } from "./brush/studio-paper-media-profile";
 import type { StudioPhysicalMediaProgramPin } from "./brush/studio-physical-media-texture-bridge";
-import { applyStudioTactileReliefToTileContext } from "./brush/studio-tactile-physical-relief-runtime";
+import { applyStudioTactileReliefToTileContext, type StudioTactileReliefMode } from "./brush/studio-tactile-physical-relief-runtime";
+import { resolveCommittedCoverageReliefMode, runtimeCommittedCoverageCacheByteBudget } from "./brush/studio-dynamic-coverage-cache-policy";
 import {
   drawOrientedStampSurface,
   drawTransformedArcEllipseFallback,
@@ -158,6 +159,13 @@ import {
   preloadPhysicalMediaBridgeRuntime,
   resolveRecommendedEnhancementsForBrushId,
 } from "./brush/studio-watercolor-and-bristle-enhancements";
+
+export {
+  resolveStudioDynamicCoverageCommittedCacheByteBudget,
+  STUDIO_DYNAMIC_COVERAGE_COMMITTED_CACHE_BYTE_BUDGET,
+  STUDIO_DYNAMIC_COVERAGE_COMMITTED_CACHE_MOBILE_BYTE_BUDGET,
+  type StudioDynamicCoverageCommittedCacheDeviceProfile,
+} from "./brush/studio-dynamic-coverage-cache-policy";
 
 export const STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE = 256;
 
@@ -198,38 +206,6 @@ export const STUDIO_DYNAMIC_COVERAGE_COMMITTED_TILE_MARK_REFERENCE_BUDGET =
  */
 export const STUDIO_DYNAMIC_COVERAGE_R8_ALPHA_MAP_BYTE_BUDGET =
   16 * 1_024 * 1_024;
-/**
- * Retained dynamic strokes are redrawn whenever Konva repaints their layer. Rebuilding every
- * unchanged stroke into fresh coverage tiles on each cursor frame is both redundant and extremely
- * expensive: one short G-pen stroke previously expanded into ~23k offscreen ellipse calls during
- * the following stroke. Keep a bounded LRU of immutable committed tile rasters instead.
- *
- * The cache is intentionally separate from the per-stroke 64 MiB admission budget. It holds about
- * 480 ordinary 258×258 RGBA tiles on desktop and 180 on mobile/low-memory devices, and is reclaimed
- * eagerly on eviction or Studio document teardown; active drafts never enter it, so pointer input
- * cannot fill the cache with one-frame previews.
- */
-export const STUDIO_DYNAMIC_COVERAGE_COMMITTED_CACHE_BYTE_BUDGET =
-  128 * 1024 * 1024;
-export const STUDIO_DYNAMIC_COVERAGE_COMMITTED_CACHE_MOBILE_BYTE_BUDGET =
-  48 * 1024 * 1024;
-
-export interface StudioDynamicCoverageCommittedCacheDeviceProfile {
-  readonly coarsePointer: boolean;
-  readonly deviceMemoryGb: number | null;
-}
-
-export function resolveStudioDynamicCoverageCommittedCacheByteBudget(
-  profile: StudioDynamicCoverageCommittedCacheDeviceProfile,
-): number {
-  const lowMemory = profile.deviceMemoryGb !== null
-    && Number.isFinite(profile.deviceMemoryGb)
-    && profile.deviceMemoryGb > 0
-    && profile.deviceMemoryGb <= 4;
-  return profile.coarsePointer || lowMemory
-    ? STUDIO_DYNAMIC_COVERAGE_COMMITTED_CACHE_MOBILE_BYTE_BUDGET
-    : STUDIO_DYNAMIC_COVERAGE_COMMITTED_CACHE_BYTE_BUDGET;
-}
 
 export interface StudioDynamicBrushCoverageMark {
   readonly x: number;
@@ -686,6 +662,7 @@ interface CommittedCoverageCacheEntry {
   readonly key: StudioDynamicCoverageCommittedCacheKey;
   readonly marks: readonly StudioDynamicBrushCoverageMark[];
   readonly scale: number;
+  readonly tactileReliefMode: StudioTactileReliefMode;
   readonly plan: TilePlan;
   readonly prepared: readonly PreparedTile[];
   verifiedMarks: WeakSet<readonly StudioDynamicBrushCoverageMark[]> | null;
@@ -702,20 +679,6 @@ const committedCoverageCache = new Map<
 const committedCoverageLru = new Map<CommittedCoverageCacheEntry, true>();
 let committedCoverageCacheBytes = 0;
 
-function runtimeCommittedCoverageCacheByteBudget(): number {
-  const browserNavigator = typeof globalThis.navigator === "undefined"
-    ? null
-    : globalThis.navigator as Navigator & { readonly deviceMemory?: number };
-  const deviceMemory = browserNavigator?.deviceMemory;
-  return resolveStudioDynamicCoverageCommittedCacheByteBudget({
-    coarsePointer:
-      globalThis.matchMedia?.("(pointer: coarse)").matches ?? false,
-    deviceMemoryGb:
-      typeof deviceMemory === "number" && Number.isFinite(deviceMemory)
-        ? deviceMemory
-        : null,
-  });
-}
 
 function clampAlpha(value: number): number {
   if (!Number.isFinite(value) || value <= 0) return 0;
@@ -2274,10 +2237,15 @@ function readCommittedCoverageCache(
   key: StudioDynamicCoverageCommittedCacheKey,
   marks: readonly StudioDynamicBrushCoverageMark[],
   scale: number,
+  tactileReliefMode: StudioTactileReliefMode,
 ): CommittedCoverageCacheEntry | null {
   const variants = committedCoverageCache.get(key);
   const entry = variants?.get(scale);
   if (!entry) return null;
+  if (entry.tactileReliefMode !== tactileReliefMode) {
+    removeCommittedCoverageCacheEntry(entry);
+    return null;
+  }
   if (entry.marks !== marks && !entry.verifiedMarks?.has(marks)) {
     if (!committedCoverageMarksEqual(entry.marks, marks)) {
       removeCommittedCoverageCacheEntry(entry);
@@ -2295,6 +2263,7 @@ function writeCommittedCoverageCache(
   marks: readonly StudioDynamicBrushCoverageMark[],
   plan: TilePlan,
   prepared: readonly PreparedTile[],
+  tactileReliefMode: StudioTactileReliefMode,
 ): CommittedCoverageCacheEntry | null {
   const byteBudget = runtimeCommittedCoverageCacheByteBudget();
   if (plan.allocatedBytes <= 0 || plan.allocatedBytes > byteBudget) return null;
@@ -2303,7 +2272,7 @@ function writeCommittedCoverageCache(
   if (previous) removeCommittedCoverageCacheEntry(previous);
   committedCoverageCache.set(key, variants);
   const entry: CommittedCoverageCacheEntry = {
-    key, marks, scale: plan.scale, plan, prepared, verifiedMarks: null,
+    key, marks, scale: plan.scale, tactileReliefMode, plan, prepared, verifiedMarks: null,
   };
   variants.set(plan.scale, entry);
   committedCoverageLru.set(entry, true);
@@ -2533,12 +2502,13 @@ export function renderStudioDynamicBrushCoverage(
   if (marks.length === 0 || opacity <= 0) return { status: "empty" };
   if (!marks.every(markIsValid)) return { status: "rejected", reason: "invalid-mark" };
   const cacheKey = !options.activeDraft ? options.committedCacheKey : undefined;
+  const tactileReliefMode = cacheKey ? resolveCommittedCoverageReliefMode(options.brushId) : "off";
   const scales = candidateScales(context, options.activeDraft);
   let selectedPlan: TilePlan | null = null;
   let selectedCacheEntry: CommittedCoverageCacheEntry | null = null;
   if (cacheKey) {
     for (const scale of scales) {
-      const cached = readCommittedCoverageCache(cacheKey, marks, scale);
+      const cached = readCommittedCoverageCache(cacheKey, marks, scale, tactileReliefMode);
       if (cached) { selectedCacheEntry = cached; selectedPlan = cached.plan; break; }
     }
   }
@@ -2614,6 +2584,7 @@ export function renderStudioDynamicBrushCoverage(
       marks,
       selectedPlan,
       prepared,
+      tactileReliefMode,
     ) !== null;
   }
   const composite = compositePreparedTileSurfaces(

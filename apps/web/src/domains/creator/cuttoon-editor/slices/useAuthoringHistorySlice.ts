@@ -321,6 +321,20 @@ export function useAuthoringHistorySlice({
       select: (cutId) => applyGroupSelectionState({ activeGroupId: null, selectedId: cutId, marqueeIds: [] }),
     });
   }
+  async function setPageCutCount(request: import("../../canvas/studio-cut-rows").StudioCutCountRequest) {
+    const ticket = captureStudioMutationTicket();
+    const { runStudioCutCount } = await import("../../canvas/studio-cut-count-command");
+    const error = await runStudioCutCount(request, {
+      teamThreads: studioTeamCommentsWorkId ? studioTeamComments.threads : [],
+      isCurrent: () => canApplyStudioMutation(ticket), applyPageMove, announce: announceDrawingShortcut,
+      select: cutId => {
+        applyGroupSelectionState({ activeGroupId: null, selectedId: cutId, marqueeIds: [] });
+        setTool("select");
+      },
+    });
+    if (!error) setError(null);
+    return error;
+  }
   function moveLayer(id: string, dir: "up" | "down") {
     runStudioMoveLayer({ elements, id, dir, commit });
   }
@@ -664,7 +678,7 @@ export function useAuthoringHistorySlice({
     insertStockImage, splitCut, splitFrameSelected, addFocusLines, addSpeedLines, yieldQuickStart, dismissQuickStart,
     openQuickComicWizard, dismissMobileHint, showMobileHint, openQuickStartMenu, openWorkMetadataStep,
     captureDeferredComipoAction, canApplyDeferredComipoAction, startFromExample, applyQuickComicInput,
-    applySceneSnapshot, removeSelected, studioAuthoringCommands, mergeSelectedBubbles, mergeSelectedCuts, copySelectedElements,
+    applySceneSnapshot, removeSelected, studioAuthoringCommands, mergeSelectedBubbles, mergeSelectedCuts, setPageCutCount, copySelectedElements,
     cutSelectedElements, duplicateSelected, pasteStudioElementsFromClipboard, commitShotTag, commitPageMeta,
     metaEditPageId, setMetaEditPageId, flipSelected, nudgeSelected, reorder, alignSelected,
     rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, scopedHistory, undo, redo
