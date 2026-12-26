@@ -19,6 +19,35 @@ function onlyMesh(parent: Group): Mesh {
 }
 
 describe("CharacterGroomThreeRuntime", () => {
+  it.each([false, true])("두상 기준 여부(%s)에 관계없이 가닥의 양쪽 법선이 뿌리부터 끝까지 바깥을 향한다", async (anatomical) => {
+    const head = new Group();
+    const runtime = new CharacterGroomThreeRuntime(head, () => undefined, execute);
+    const source = groom();
+    const groomDocument = anatomical ? editCharacterGroomGroup(source, "groom:group:1", (group) => ({
+      ...group, guides: group.guides.map((guide) => ({ ...guide, coordinateSpace: "anatomical-head" as const })),
+    })) : source;
+    try {
+      await runtime.update(groomDocument, "topology:test", undefined, { anatomicalToRawHead: new Matrix4() });
+      const { geometry } = onlyMesh(head);
+      const position = geometry.getAttribute("position");
+      const normal = geometry.getAttribute("normal");
+      let measured = 0;
+      for (let left = 0; left < position.count; left += 2) {
+        const across = new Vector3().fromBufferAttribute(position, left + 1)
+          .sub(new Vector3().fromBufferAttribute(position, left));
+        if (across.lengthSq() < 1e-10) continue;
+        across.normalize();
+        const first = new Vector3().fromBufferAttribute(normal, left);
+        const second = new Vector3().fromBufferAttribute(normal, left + 1);
+        expect(first.dot(across)).toBeLessThan(-0.37);
+        expect(second.dot(across)).toBeGreaterThan(0.37);
+        expect(first.dot(across) + second.dot(across)).toBeCloseTo(0, 4);
+        measured += 1;
+      }
+      expect(measured).toBeGreaterThan(2);
+    } finally { runtime.dispose(); }
+  });
+
   it("세 가닥 중 색 변경은 0개, 한 점 수정은 1개, 두 가닥 그룹의 프로필 수정은 2개만 Worker에서 계산한다", async () => {
     const run = vi.fn(execute);
     const head = new Group();

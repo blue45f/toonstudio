@@ -44,11 +44,10 @@ export interface CharacterGroomRuntimeResult {
 }
 
 /** 리본 단면 법선을 좌우 가장자리로 완만히 굽혀 납작한 종이띠 대신 둥근 머리카락 다발처럼 음영이 잡히게 한다. */
-function crownGroomRibbonNormals(geometry: BufferGeometry, anatomical: boolean): void {
+function crownGroomRibbonNormals(geometry: BufferGeometry): void {
   const position = geometry.getAttribute("position");
   const normal = geometry.getAttribute("normal");
-  const uv = geometry.getAttribute("uv");
-  if (!position || !normal || !uv || position.count < 2) return;
+  if (!position || !normal || position.count < 2) return;
   const left = new Vector3();
   const right = new Vector3();
   const across = new Vector3();
@@ -63,7 +62,8 @@ function crownGroomRibbonNormals(geometry: BufferGeometry, anatomical: boolean):
       const index = row + offset;
       current.fromBufferAttribute(normal, index);
       if (current.lengthSq() < 1e-10) continue;
-      const sideSign = (anatomical ? uv.getY(index) : uv.getX(index)) < 0.5 ? -1 : 1;
+      // 가이드는 항상 왼쪽·오른쪽 순으로 정점을 만든다. 길이 방향의 UV가 바뀌어도 반사광이 뒤집히지 않는다.
+      const sideSign = offset === 0 ? -1 : 1;
       current.normalize().addScaledVector(across, sideSign * 0.42).normalize();
       normal.setXYZ(index, current.x, current.y, current.z);
     }
@@ -215,7 +215,7 @@ async function buildGroup(
         geometry.setAttribute("uv", new BufferAttribute(new Float32Array(payload.uvs), 2));
         geometry.setIndex(new BufferAttribute(new Uint32Array(payload.indices), 1));
         const anatomical = !surfaceBinding && guide.coordinateSpace === "anatomical-head";
-        crownGroomRibbonNormals(geometry, anatomical);
+        crownGroomRibbonNormals(geometry);
         // 중심선과 함께 리본 폭·법선까지 실제 머리 본의 축으로 변환한다.
         if (anatomical && options.anatomicalToRawHead) {
           geometry.applyMatrix4(options.anatomicalToRawHead);
