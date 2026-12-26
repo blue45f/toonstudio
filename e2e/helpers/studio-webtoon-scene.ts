@@ -19,6 +19,7 @@ export type WebtoonScene = {
     handGrip?: { side: "left" | "right"; before: { jointKey: string; rotationOffset: number[] }[] };
     transform: { position: number[] };
     pose?: { enabled: boolean; joints: unknown[] };
+    morph?: { enabled: boolean; weight: number; targets: { targetKey: string; weightOffset: number }[] };
   }[];
   attachments: { id: string; hash: string; rights: Record<string, unknown> }[];
 };
