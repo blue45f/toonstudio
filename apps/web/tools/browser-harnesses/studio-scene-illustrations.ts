@@ -92,22 +92,25 @@ function characterLighting(scene: THREE.Scene) {
   return key;
 }
 
-async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: StageSpawnSpec, detail?: "pose" | "portrait") {
+async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: StageSpawnSpec) {
   // CLI가 기기별 GLB 검증을 통과한 사본만 한 번씩 제공한다.
   const response = await fetch(entry.assetUrl);
   if (!response.ok) throw new Error(`장면 모델을 읽지 못했어요 (${entry.id}).`);
   const { scene: root } = await loader.parseAsync(await response.arrayBuffer(), "");
-  // 편집기 GLTF 로더와 같은 순서로 손 표면과 허리 접촉 거리를 준비한 뒤 관절을 읽는다.
-  if (detail) prepareStageHandSurface(root, "sha256:" + entry.sha256);
-  if (detail === "portrait") prepareStageFaceOffsets(root, "sha256:" + entry.sha256);
+  const casting = entry.kind === "rigged-character";
+  const contentHash = "sha256:" + entry.sha256;
+  // 장면과 교체용 그림도 편집기와 같은 순서로 손과 얼굴을 보정한 뒤 관절을 읽는다.
+  if (casting) {
+    prepareStageHandSurface(root, contentHash);
+    prepareStageFaceOffsets(root, contentHash);
+  }
   applyStudioBg3dRuntimeAssetQuality(root, {
     castShadow: true, receiveShadow: true,
-    verifiedModel: { id: entry.id, contentHash: "sha256:" + entry.sha256 },
+    verifiedModel: { id: entry.id, contentHash },
   });
   const group = new THREE.Group().add(root);
   scene.add(group);
   const rig = createStudioBg3dThreePoseController(root);
-  const casting = entry.kind === "rigged-character";
   let releaseStand: (() => void) | undefined;
   let releaseNote: (() => void) | undefined;
   return {
@@ -243,7 +246,7 @@ async function renderPortraitGallery(id: string) {
       const scene = new THREE.Scene();
       try {
         characterLighting(scene);
-        const member = await loadMember(scene, loader, actor, "portrait");
+        const member = await loadMember(scene, loader, actor);
         member.place({ entry: actor.entry, poseId: "relaxed-stand", rotationYRadians: 0 });
         member.group.updateMatrixWorld(true);
         const sheet = canvas(PORTRAIT_EDGE * actor.expressions.length, PORTRAIT_EDGE);
@@ -273,7 +276,7 @@ async function renderPoseGallery(id: string) {
       const scene = new THREE.Scene();
       try {
         characterLighting(scene);
-        const member = await loadMember(scene, loader, actor, "pose");
+        const member = await loadMember(scene, loader, actor);
         sheet.clearRect(0, 0, sheet.canvas.width, sheet.canvas.height);
         const shots = preset.poses.map((pose, slot) => {
           member.place({ entry: actor.entry, ...pose });

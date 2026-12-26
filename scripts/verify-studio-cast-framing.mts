@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { LoadingManager, Matrix4, MeshBasicMaterial, PerspectiveCamera, Vector3 } from "three";
+import { LoadingManager, Matrix4, MeshStandardMaterial, PerspectiveCamera, Vector3 } from "three";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 import { createStudioBg3dThreePoseController } from "../apps/web/src/domains/creator/bg3d/studio-background-3d-rig";
@@ -16,6 +16,9 @@ import { disposeObject3DResources } from "../apps/web/src/domains/creator/bg3d/s
 import { placeStudioBg3dImportedModel } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-import-placement";
 import { measureStudioBg3dPlacementAsset } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-model-metric-placement";
 import { fitStudioStageInitialCamera } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-stage-import";
+import { readStageArmContact } from "../apps/web/src/domains/creator/bg3d/studio-stage-arm-contact";
+import { prepareStageFaceOffsets } from "../apps/web/src/domains/creator/bg3d/studio-stage-face-offsets";
+import { prepareStageHandSurface } from "../apps/web/src/domains/creator/bg3d/studio-stage-hand-surface";
 import { WEBTOON_STAGE_FOLDER } from "../apps/web/src/domains/creator/bg3d/studio-stage-illustrated-models";
 import { findStageWebtoonSkin } from "../apps/web/src/domains/creator/bg3d/studio-stage-seat-support";
 import {
@@ -54,10 +57,15 @@ async function openActor(actor: WebtoonStageActor, profile: Profile): Promise<Mo
   // 텍스처와 외부 참조를 읽지 않고 원본의 메시·스킨·바인드 행렬만 디코딩한다.
   const manager = new LoadingManager().setURLModifier(() => { throw new Error("원격 리소스는 허용하지 않습니다."); });
   const loader = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
-  loader.register(() => ({ name: "geometry-only", loadMaterial: () => Promise.resolve(new MeshBasicMaterial()) }));
+  loader.register(() => ({ name: "geometry-only", loadMaterial: () => Promise.resolve(new MeshStandardMaterial()) }));
   const { scene: root } = await loader.parseAsync(Uint8Array.from(bytes).buffer, "");
+  // 편집기의 허리 접촉 위치와 옷에 따른 팔 각도는 검증된 원본에만 등록된다.
+  const contentHash = "sha256:" + entry.sha256;
+  prepareStageHandSurface(root, contentHash);
+  prepareStageFaceOffsets(root, contentHash);
   const skin = findStageWebtoonSkin(root);
   if (!skin) throw new Error("웹툰 인물의 스킨이나 발 관절이 없습니다.");
+  if (!readStageArmContact(skin.body.geometry)) throw new Error("배역의 팔과 몸 사이 간격을 읽지 못했습니다.");
   const rig = createStudioBg3dThreePoseController(root);
   const bounds = measureStudioBg3dPlacementAsset(root);
   const mesh = skin.body, point = new Vector3();
