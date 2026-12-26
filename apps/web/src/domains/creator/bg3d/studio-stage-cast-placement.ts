@@ -1,4 +1,10 @@
-import { Vector3 } from "three";
+import { PerspectiveCamera, Vector3 } from "three";
+import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
+import { applyStudioBg3dViewToThreeCamera, readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
+import { isStageSetLocation } from "./studio-stage-bundle-layout";
+import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
+import { stagePackFile } from "./studio-stage-mcp-asset-packs";
+import { createStageModelResolver } from "./studio-stage-model-identity";
 import { getStageLocationMarks, type StageActorMarks } from "./studio-stage-actor-marks";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { stageFloorAt, stageLocationRooms, type LocationRoom } from "./studio-stage-support-surface";
@@ -25,6 +31,7 @@ export function readStageCastFrame(host: StudioStageSpawnerHostLike) {
   const view = live?.view ?? api?.readView?.() ?? document?.camera;
   return {
     view: view && view.position.every(Number.isFinite) && view.target.every(Number.isFinite) ? view : undefined,
+    viewportAspect: live?.viewportAspect ?? 960 / 612,
     wide: (live?.viewportAspect ?? 0) >= 1 && (document?.output?.exportAspectRatio ?? 1) >= 1,
   };
 }
@@ -61,6 +68,92 @@ function facingPair(left: Point, right: Point): Placement[] {
     { position: left, rotationYRadians: facing(left, right) },
     { position: right, rotationYRadians: facing(right, left) },
   ];
+}
+
+/** 지정석이 없는 장르 공간은 카메라 쪽에서 배우를 받는다. 책상·계단 위를 바닥으로 간주하지 않는다. */
+export function placeBundleCast(
+  host: StudioStageSpawnerHostLike, occupied: readonly Point[], heights: readonly number[],
+): Placement[] | undefined {
+  const live = host.physicsRuntimeSourceRef?.current;
+  const models = host.getCustomModels?.() ?? live?.customModels ?? host.customModels ?? [];
+  if (!models.length || (!host.attachmentByStorageModelIdRef && !host.modelLibrary?.length)) return;
+  const resolve = createStageModelResolver(host);
+  const rooms = new Set<string>();
+  const props = models.filter(model => {
+    if (model.visible === false || host.effectivelyVisibleLayerIds?.has(model.id) === false) return false;
+    const { kind, contentHash } = resolve(model);
+    const entry = contentHash && stagePackFile(contentHash.slice("sha256:".length));
+    if (entry && isStageSetLocation(entry)) rooms.add(model.id);
+    return kind !== "character";
+  });
+  if (!rooms.size) return;
+
+  const { view, viewportAspect } = readStageCastFrame(host);
+  const right = (view && stageScreenRight(view)) ?? { x: 1, z: 0 };
+  const toward = stageTowardCamera(right);
+  const eye = view ? view.position[0] * toward.x + view.position[2] * toward.z : Infinity;
+  const selected = host.selectedIdsRef?.current ?? host.selectedIds;
+  const objects = [];
+  for (const { id } of [...props, ...(live?.primitives ?? [])]) {
+    if (host.effectivelyVisibleLayerIds?.has(id) === false) continue;
+    const root = host.primitiveObjectsRef?.current.get(id);
+    if (host.failedCloneIds?.has(id)) continue;
+    const bounds = readStudioBg3dObjectWorldBounds(root, { visibleOnly: true });
+    if (!bounds) {
+      if (rooms.has(id)) return [];
+      continue;
+    }
+    const { min, max } = bounds;
+    const x = (max[0] + min[0]) / 2, z = (max[2] + min[2]) / 2;
+    const w = (max[0] - min[0]) / 2, d = (max[2] - min[2]) / 2;
+    const across = x * right.x + z * right.z;
+    const center = x * toward.x + z * toward.z;
+    const depth = Math.abs(toward.x) * w + Math.abs(toward.z) * d;
+    // 카메라 뒤, 바닥 아래, 인물보다 높은 천장 장식은 동선을 막지 않는다.
+    if (center - depth >= eye || max[1] <= 0 || min[1] > Math.max(...heights)) continue;
+    const front = center + depth;
+    const half = Math.abs(right.x) * w + Math.abs(right.z) * d;
+    const distance = selected?.has(id) ? -1 : Math.hypot(x - (view?.target[0] ?? 0), z - (view?.target[2] ?? 0));
+    objects.push({ id, across, front, half, distance });
+  }
+  const room = objects.filter(item => rooms.has(item.id)).sort((a, b) => a.distance - b.distance)[0];
+  if (!room) return [];
+  const radius = 0.32;
+  const frame = resolveStudioBg3dCaptureFrame({
+    viewportWidth: 1000 * viewportAspect, viewportHeight: 1000, aspectRatio: live?.document?.output?.exportAspectRatio,
+  });
+  const camera = new PerspectiveCamera(50, viewportAspect);
+  const canProject = view && applyStudioBg3dViewToThreeCamera(camera, null, view);
+  const extent = ([x, , z]: Point, height: number) => {
+    if (!canProject || !frame) return 0;
+    const mark = new Vector3(x, height, z).project(camera);
+    return Math.max(Math.abs(mark.x) * frame.scaleX, Math.abs(mark.y) * frame.scaleY);
+  };
+  let best: { score: number; points: Point[] } | undefined;
+  // 낮은 책상을 가까이 찍은 컷에서는 정면에 서면 신발이 잘릴 수 있어 책상 양옆도 본다.
+  const span = room.half + radius;
+  const slots = heights.length === 2 ? [[-0.56, 0.56], [-0.88, 0.88], [-1.22, 1.22]] : [[0]];
+  for (const pair of slots) for (let i = 0; i <= 16; i++) {
+    const offset = Math.ceil(i / 2) * (i % 2 ? 0.34 : -0.34);
+    const columns = pair.map(slot => room.across + offset + slot);
+    const beside = columns.every(x => Math.abs(x - room.across) >= span - 1e-6);
+    let front = room.front - (beside ? 0.5 : 0);
+    for (const item of objects) {
+      if (columns.some(x => Math.abs(x - item.across) < item.half + radius - 1e-6)) front = Math.max(front, item.front);
+    }
+    const depth = front + radius;
+    if (depth >= eye - radius) continue;
+    const points = columns.map((x): Point => [x * right.x + depth * toward.x, 0, x * right.z + depth * toward.z]);
+    if (!points.every(p => occupied.every(other => enoughSpace(p, other)))) continue;
+    const crop = Math.max(0, ...points.flatMap((p, j) => [extent(p, 0) - 0.96, extent(p, heights[j]) - 0.92]));
+    // 화면에서 머리·발이 잘리는 후보를 뒤로 미룬 뒤 정면에 가깝고 대화 거리가 짧은 자리부터 고른다.
+    const score = depth + Math.abs(offset) + 24 * crop + (beside ? 0.8 : 0) + Math.abs(pair[0]) * 0.65;
+    if (!best || score < best.score) best = { score, points };
+  }
+  if (!best) return [];
+  const [left, rightPoint] = best.points;
+  if (rightPoint) return facingPair(left, rightPoint);
+  return [{ position: left, rotationYRadians: view ? facing(left, view.position) : 0 }];
 }
 
 function reservePositions(marks: StageActorMarks, wide: boolean) {

@@ -10,7 +10,7 @@
 import { getLang } from "@/shared/lib/i18n";
 import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
-import { placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
+import { placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
 import { stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
@@ -422,7 +422,8 @@ export async function importStageActors(
   const duo = actors.length === 2;
   const furniture = actors[0]?.entry.kind === "stage-prop" && licenseName === "CC0-1.0";
   const occupied = onlyProps ? [] : occupiedStagePositions(host);
-  const marks = automatic ? placeStageCast(host, occupied, duo) : undefined;
+  const marks = automatic ? placeStageCast(host, occupied, duo)
+    ?? placeBundleCast(host, occupied, actors.map(({ entry }) => entry.defaultHeightMeters ?? 1.8)) : undefined;
   if (marks && marks.length !== actors.length) return false;
   const center = onlyProps || marks ? 0 : openCastPosition(occupied, duo);
   const locale = getLang();
