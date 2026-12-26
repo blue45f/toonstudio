@@ -4,10 +4,12 @@ import {
   Gauge,
   Layers,
   PenLine,
+  Redo2,
   Save,
   RefreshCw,
   ShieldCheck,
   Trash2,
+  Undo2,
   Upload,
   PersonStanding,
   X,
@@ -51,6 +53,7 @@ import type { ChangeEvent, ReactNode, RefObject } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import {
   VRM_CHARACTER_SUB_ROUTES,
@@ -182,6 +185,8 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   readonly binding: CharacterShaperBinding;
 }) {
   const t = useT();
+  const bt = useBilingual("CharacterPlatformWorkbench");
+  const cancelledInputKey = useRef(false);
   const tabIds = useId();
   const [fileError, setFileError] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -323,6 +328,9 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         if (key !== "z" && key !== "y") return false;
         event.preventDefault();
         event.stopImmediatePropagation();
+        // 획 취소에 쓴 키를 길게 눌러도 전에 그린 획까지 사라지지 않게 한다.
+        if (event.repeat && cancelledInputKey.current) return true;
+        cancelledInputKey.current = workbench.surfaceInk.inProgress;
         if (key === "y" || event.shiftKey) workbench.surfaceInk.redo();
         else workbench.surfaceInk.undo();
         return true;
@@ -629,6 +637,12 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
       <div ref={panelRef} role="dialog" aria-modal={!viewportOverlay} data-character-authoring-workbench="true" data-drawing={drawing ? "true" : undefined} data-groom-preview={compactGroomPreview ? "true" : undefined} data-studio-vrm-child-tool="true" data-studio-vrm-child-history={drawing || tab === "ink" ? "surface-ink" : undefined} aria-labelledby={titleId} aria-describedby={compactGroomPreview ? undefined : descriptionId} tabIndex={-1} className={cn("fixed right-2 z-[95] flex w-[min(31rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.04_0.01_70/0.65)] outline-none", viewportOverlay ? "bottom-2" : "inset-y-2", compactGroomPreview && "max-h-[40dvh]")}>
         <header className={cn("flex shrink-0 items-center gap-3 border-b border-line px-3", compactGroomPreview ? "py-1" : "py-2.5")}>
           {compactGroomPreview ? <h2 id={titleId} className="min-w-0 flex-1 text-sm font-bold text-fg">{t("studio.character.groom.preview", "헤어 미리보기")}</h2> : <div className="min-w-0 flex-1"><p className="text-xs font-bold tracking-wide text-accent">CHARACTER PLATFORM V3 · WEB FIRST</p><h2 id={titleId} className="truncate text-base font-bold text-fg">캐릭터 품질 워크벤치</h2><p data-testid="workbench-vroid-subroute" className="truncate text-xs text-fg-3">{activeSubRoute.koLabel} · <code>{activeSubRoute.vroidRoutePattern}</code></p><p id={descriptionId} className="sr-only">공식 캐릭터, 파츠 프리셋, Pose, 3D 펜선, 렌더 패스, 브라우저 저작 코어를 관리해요.</p></div>}
+          {drawing ? <div className="flex shrink-0 gap-1">
+            <button type="button" className={cn(ICON_BUTTON, "disabled:opacity-40")} disabled={!workbench.surfaceInk.canUndo}
+              aria-label={bt("펜선 실행 취소", "Undo ink")} onClick={workbench.surfaceInk.undo}><Undo2 size={17} aria-hidden /></button>
+            <button type="button" className={cn(ICON_BUTTON, "disabled:opacity-40")} disabled={!workbench.surfaceInk.canRedo}
+              aria-label={bt("펜선 다시 실행", "Redo ink")} onClick={workbench.surfaceInk.redo}><Redo2 size={17} aria-hidden /></button>
+          </div> : null}
           <button type="button" aria-label="캐릭터 품질 워크벤치 닫기" className={ICON_BUTTON} onClick={close}><X size={17} aria-hidden /></button>
         </header>
         {!viewportOverlay ? <nav aria-label="단계별 연관 이동 동선" data-testid="workbench-onward-bridge" className="flex flex-wrap items-center gap-1.5 border-b border-line bg-card/50 px-3 py-1.5 text-xs">

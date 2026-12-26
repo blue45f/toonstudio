@@ -375,6 +375,7 @@ export function useCharacterPlatformWorkbench(
     modelKey: modelId,
     revisionKey: JSON.stringify([documentV3.recipe, documentV3.deformation]),
     authoringDocument: documentV3.surfaceInk,
+    readAuthoringSnapshot: authoring.authority.getSnapshot,
     authoringReady: authoring.hydrated,
     authoringEditable: authoring.snapshot.previewCommandId === null,
     onDocumentChange: (next) => {

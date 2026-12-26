@@ -4,7 +4,7 @@
  * 떼기 없이 끝나는 경우(취소 · 포인터 캡처를 잃음 · 누른 채로 도구를 바꿈 · 둘째 손가락이 닿음 · 그리기 종료 · 모델
  * 바뀜)는 커밋하지 않고, 지우개 미리보기로 숨긴 리본을 모두 되돌린다.
  */
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { characterCameraContacts } from "../sculpt-workspace/character-camera-contacts";
 import { admitCharacterViewportContact, consumeCharacterViewportContact as consume } from "../sculpt-workspace/character-viewport-contacts";
@@ -59,6 +59,8 @@ export interface CharacterSurfaceInkCanvasInputOptions {
   readonly tool: CharacterSurfaceInkTool;
   readonly h: StudioVrmPoserHost;
   readonly modelKey: string;
+  /** 같은 모델의 다른 원고로 전환해도 입력을 시작한 저작 문서만 수정한다. */
+  readonly readAuthoringSnapshot?: () => { readonly document: object };
   readonly documentRef: RefObject<CharacterSurfaceInkDocument>;
   readonly styleRef: RefObject<CharacterSurfaceInkStyle>;
   readonly toolsRef: RefObject<CharacterSurfaceInkCanvasTools>;
@@ -85,6 +87,7 @@ export function useCharacterSurfaceInkCanvasInput({
   tool,
   h,
   modelKey,
+  readAuthoringSnapshot,
   documentRef,
   styleRef,
   toolsRef,
@@ -92,10 +95,11 @@ export function useCharacterSurfaceInkCanvasInput({
   commitDocument,
   notify,
   deactivate,
-}: CharacterSurfaceInkCanvasInputOptions): void {
+}: CharacterSurfaceInkCanvasInputOptions) {
   const eraseCacheRef = useRef<CharacterSurfaceInkEraseCache | null>(null);
-  /** 진행 중인 획 · 지우기가 고른 도구와 다르면 취소한다(포인터 처리기가 달려 있는 동안만 있다). */
-  const abortMismatchRef = useRef<((tool: CharacterSurfaceInkTool) => void) | null>(null);
+  const [inProgress, setInProgress] = useState(false);
+  const cancelRef = useRef<((nextTool?: CharacterSurfaceInkTool) => boolean) | null>(null);
+  const cancelInput = useCallback(() => cancelRef.current?.() ?? false, []);
 
   // 지우개 판정 사본은 모델마다 따로다. 모델이 바뀌거나 화면을 떠나면 버린다.
   useEffect(() => () => {
@@ -103,7 +107,7 @@ export function useCharacterSurfaceInkCanvasInput({
     eraseCacheRef.current = null;
   }, [modelKey]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!active || !editable) return;
     const capture = h.captureRef?.current;
     const canvas = capture?.gl?.domElement;
@@ -118,9 +122,18 @@ export function useCharacterSurfaceInkCanvasInput({
     const surface: CharacterSurfaceInkPenSurface = { canvas, scene, camera, modelRoot, modelKey };
     const invalidate = () => h.texturePaintInvalidateRef?.current?.();
     let current: CanvasGesture | null = null;
+    let waiting: { gesture: CharacterSurfaceInkPenGesture; style: CharacterSurfaceInkStyle }[] = [];
+    const readDocument = () => readAuthoringSnapshot?.().document ?? documentRef.current;
+    let base: object | null = null;
     /** 진행 중인 획 · 지우기의 마지막 포인터 이벤트. */
     let latest: PointerEvent | null = null;
     let disposed = false;
+    const updateProgress = () => {
+      const busy = current !== null || waiting.length > 0;
+      if (!current) latest = null;
+      if (!busy) base = null;
+      setInProgress(busy);
+    };
 
     const release = (pointerId: number) => {
       try { canvas.releasePointerCapture?.(pointerId); } catch { /* 이미 풀린 캡처 */ }
@@ -139,13 +152,13 @@ export function useCharacterSurfaceInkCanvasInput({
       }
     };
 
-    const completePen = (gesture: CharacterSurfaceInkPenGesture, runtime: CharacterSurfaceInkBvhRuntime | null) => {
+    const completePen = (gesture: CharacterSurfaceInkPenGesture, runtime: CharacterSurfaceInkBvhRuntime | null, style = styleRef.current) => {
       commitPen(completeCharacterSurfaceInkPen(gesture, {
         scene,
         modelRoot,
         modelKey,
         vrm: h.vrm,
-        style: styleRef.current,
+        style,
         runtime,
         nextId: () => createCharacterSurfaceInkId("ink"),
       }), gesture.layerId);
@@ -153,15 +166,23 @@ export function useCharacterSurfaceInkCanvasInput({
 
     const finishPen = (gesture: CharacterSurfaceInkPenGesture) => {
       if (gesture.anchors.length < 2) { notify(notices.tooShort()); return; }
-      if (!gesture.symmetry) { completePen(gesture, null); return; }
+      if (!waiting.length && !gesture.symmetry) { completePen(gesture, null); return; }
       const runtime = characterSurfaceInkBvhLoader.peek();
-      if (runtime) { completePen(gesture, runtime); return; }
-      // 대칭을 켤 때 런타임을 미리 불러 두므로 여기까지 오는 일은 드물다. 불러오는 동안 그리기를 끝내거나 장면 · 모델이
-      // 바뀌면 지난 처리기로는 커밋하지 않는다(편집 가능 여부 · 문서가 달라졌을 수 있다) — 획을 버렸다고 알린다.
+      if (!waiting.length && runtime) { completePen(gesture, runtime); return; }
+      // 대칭 계산을 기다리는 동안 다음 획도 순서대로 보관한다. 취소한 마지막 획은 뒤늦게 저장하지 않는다.
+      const batch = waiting;
+      batch.push({ gesture, style: styleRef.current });
       notify(notices.mirrorLoading());
+      if (batch.length > 1) return;
       const settle = (loaded: CharacterSurfaceInkBvhRuntime | null) => {
-        if (disposed) notify(notices.cancelled());
-        else completePen(gesture, loaded);
+        if (disposed || waiting !== batch) return;
+        waiting = [];
+        if (readDocument() === base) {
+          for (const item of batch) completePen(item.gesture, loaded, item.style);
+          // 먼저 뗀 획의 저장으로 바뀐 문서는 이어서 긋는 획의 유효한 시작점이다.
+          base = readDocument();
+        } else notify(notices.cancelled());
+        updateProgress();
       };
       void characterSurfaceInkBvhLoader.load().then(settle, () => settle(null));
     };
@@ -236,6 +257,11 @@ export function useCharacterSurfaceInkCanvasInput({
 
     /** 획 · 지우기를 시작한다. 막힌 레이어거나 캐릭터 밖이면 가로채지 않는다 — 그 접촉은 카메라가 받는다. */
     const start = (event: PointerEvent) => {
+      if (waiting.length && readDocument() !== base) {
+        waiting.length = 0;
+        waiting = [];
+        updateProgress();
+      }
       const tools = toolsRef.current;
       const block = characterSurfaceInkLayerEditBlock(documentRef.current, tools.layerId);
       if (block) {
@@ -246,8 +272,10 @@ export function useCharacterSurfaceInkCanvasInput({
       if (!next) return;
       consume(event);
       canvas.setPointerCapture?.(event.pointerId);
+      base = readDocument();
       current = next;
       latest = event;
+      updateProgress();
       // 펜으로 긋는 동안 배경에 먼저 댄 손바닥이 화면을 돌리지 않게 한다.
       characterCameraContacts(canvas)?.release();
     };
@@ -260,10 +288,12 @@ export function useCharacterSurfaceInkCanvasInput({
         // 캡처는 풀지 않는다 — 첫 손가락도 캔버스에 묶인 채로 카메라가 이어받는다.
         current = null;
         cancelGesture(gesture, gesture.kind === "erase" ? notices.eraseSecondFinger() : notices.secondFinger());
+        updateProgress();
       } else if (gesture && plan === "take-over") {
         current = null;
         release(gesture.gesture.pointerId);
         cancelGesture(gesture);
+        updateProgress();
       }
       if (plan === "start" || plan === "take-over") start(event);
     };
@@ -281,6 +311,7 @@ export function useCharacterSurfaceInkCanvasInput({
         current = null;
         release(event.pointerId);
         notify(notices.topologyChanged());
+        updateProgress();
       }
     };
 
@@ -290,17 +321,26 @@ export function useCharacterSurfaceInkCanvasInput({
       consume(event);
       current = null;
       release(event.pointerId);
-      if (cancelled) cancelGesture(gesture);
+      if (cancelled || readDocument() !== base) cancelGesture(gesture);
       else if (gesture.kind === "erase") finishErase(gesture.gesture, gesture.mode);
       else finishPen(gesture.gesture);
+      updateProgress();
     };
 
-    abortMismatchRef.current = (nextTool) => {
+    cancelRef.current = (nextTool) => {
       const gesture = current;
-      if (!gesture || (gesture.kind === "erase") === (nextTool === "eraser")) return;
-      current = null;
-      release(gesture.gesture.pointerId);
-      cancelGesture(gesture);
+      if (gesture) {
+        if (nextTool && (gesture.kind === "erase") === (nextTool === "eraser")) return false;
+        current = null;
+        release(gesture.gesture.pointerId);
+        cancelGesture(gesture);
+      } else {
+        if (nextTool || !waiting.pop()) return false;
+        if (!waiting.length) waiting = [];
+        notify(notices.cancelled());
+      }
+      updateProgress();
+      return true;
     };
 
     const onPointerUp = (event: PointerEvent) => end(event, false);
@@ -314,7 +354,10 @@ export function useCharacterSurfaceInkCanvasInput({
     canvas.addEventListener("lostpointercapture", onPointerCancel, true);
     return () => {
       disposed = true;
-      abortMismatchRef.current = null;
+      cancelRef.current = null;
+      if (waiting.length) notify(notices.cancelled());
+      waiting.length = 0;
+      setInProgress(false);
       const gesture = current;
       current = null;
       if (gesture) {
@@ -331,9 +374,10 @@ export function useCharacterSurfaceInkCanvasInput({
       canvas.removeEventListener("pointercancel", onPointerCancel, true);
       canvas.removeEventListener("lostpointercapture", onPointerCancel, true);
     };
-  }, [active, commitDocument, deactivate, documentRef, editable, h.captureRef, h.captureSceneGeneration, h.texturePaintInvalidateRef, h.vrm, inkGroupRef, modelKey, notify, styleRef, toolsRef]);
+  }, [active, commitDocument, deactivate, documentRef, editable, h.captureRef, h.captureSceneGeneration, h.texturePaintInvalidateRef, h.vrm, inkGroupRef, modelKey, notify, readAuthoringSnapshot, styleRef, toolsRef]);
 
   // 누른 채로 도구를 바꾸면(B · E 단축키, 다른 손가락으로 누른 도구 단추) 하던 획 · 지우기를 바로 취소한다 — 숨긴 리본이
   // 곧장 다시 보이고, 떼도 커밋하지 않는다. 처리기를 다는 효과보다 뒤에 둬서 같은 커밋에서 다시 단 처리기를 쓴다.
-  useEffect(() => { abortMismatchRef.current?.(tool); }, [tool]);
+  useLayoutEffect(() => { cancelRef.current?.(tool); }, [tool]);
+  return { cancelInput, inProgress };
 }

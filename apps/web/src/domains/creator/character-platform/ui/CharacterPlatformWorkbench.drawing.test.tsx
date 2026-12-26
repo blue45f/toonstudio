@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { PerspectiveCamera, Scene } from "three";
+import { Group, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene } from "three";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -26,7 +26,7 @@ vi.mock("../../vrm/StudioVrmPoserViewport", () => ({ StudioVrmPoserViewport: () 
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
-function renderWorkbench(withParent = false, withShell = false) {
+function renderWorkbench(withParent = false, withShell = false, actor?: Group) {
   const parent = document.createElement("div");
   parent.setAttribute("role", "dialog");
   parent.setAttribute("aria-label", "캐릭터 편집기");
@@ -43,10 +43,18 @@ function renderWorkbench(withParent = false, withShell = false) {
   const abort = vi.fn();
   const doUndo = vi.fn();
   const doRedo = vi.fn();
+  const camera = new PerspectiveCamera(), scene = new Scene();
+  if (actor) {
+    camera.position.z = 2;
+    camera.updateMatrixWorld();
+    scene.add(actor);
+    scene.updateMatrixWorld(true);
+    canvas.getBoundingClientRect = () => new DOMRect(0, 0, 100, 100);
+  }
   const host = {
     activeModelId: "drawing-test", status: "ready",
     libraryItems: [], savedFullStates: {}, fullStateName: "", customColors: {},
-    captureRef: { current: { gl: { domElement: canvas }, scene: new Scene(), camera: new PerspectiveCamera() } },
+    captureRef: { current: { gl: { domElement: canvas }, scene, camera } },
     ...(withParent ? {
       open: true, onClose, dialogRef: { current: parent }, closeButtonRef: { current: parentClose },
       vrm: null, viewportApiRef: { current: null }, captureOperationRef: { current: null },
@@ -55,8 +63,11 @@ function renderWorkbench(withParent = false, withShell = false) {
       broadcastCameraLeaseRef: { current: null }, broadcastMutationLockSnapshotRef: { current: null },
       texturePaintMutationBlockedRef: { current: false }, wardrobeMutationBlockedRef: { current: false },
       sharePoseAbortRef: { current: { abort } }, cancelActiveTexturePaintStroke: cancelStroke,
+      // 펜 입력에 쓰는 평면에는 고정 관절이나 휴머노이드 리그가 없다.
+      persistentIkCaptureIsReady: () => false,
       doUndo, doRedo, vrmPropItems: [], fingerEdits: {},
     } : {}),
+    ...(actor ? { vrm: { scene: actor } } : {}),
   } as unknown as StudioVrmPoserHost;
   function ParentKeyboard() { useStudioVrmPoserBroadcast(host); return null; }
   function Workbench() {
@@ -76,6 +87,50 @@ async function startDrawing() {
 }
 
 describe("CharacterPlatformWorkbench drawing mode", () => {
+  it("Ctrl/⌘+Z와 그리기 막대가 현재 획부터 취소하고 기존 획과 다시 실행 이력을 보존한다", async () => {
+    const actor = new Group(); actor.name = "character";
+    const face = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial()); face.name = "face";
+    actor.add(face);
+    const f = renderWorkbench(true, false, actor);
+    const point = (type: string, x: number) => fireEvent(f.canvas, new PointerEvent(type, {
+      pointerId: 1, pointerType: "pen", isPrimary: true, clientX: x, clientY: 50,
+      button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1,
+      pressure: 0.5, bubbles: true, cancelable: true,
+    }));
+    const begin = () => { point("pointerdown", 40); point("pointermove", 48); };
+    const finish = () => point("pointerup", 48);
+    const undo = () => screen.getByRole("button", { name: "펜선 실행 취소" });
+    const redo = () => screen.getByRole("button", { name: "펜선 다시 실행" });
+    try {
+      await startDrawing();
+      begin(); finish();
+      expect(undo().hasAttribute("disabled")).toBe(false);
+      for (const modifier of [{ ctrlKey: true }, { metaKey: true }]) {
+        begin();
+        f.canvas.focus();
+        fireEvent.keyDown(f.canvas, { key: "z", ...modifier });
+        fireEvent.keyDown(f.canvas, { key: "z", ...modifier, repeat: true });
+        finish();
+        expect(redo().hasAttribute("disabled")).toBe(true);
+      }
+      begin(); fireEvent.click(undo()); finish();
+      fireEvent.click(undo());
+      expect(undo().hasAttribute("disabled")).toBe(true);
+      expect(redo().hasAttribute("disabled")).toBe(false);
+      begin(); fireEvent.click(redo()); finish();
+      expect(redo().hasAttribute("disabled")).toBe(false);
+      fireEvent.click(redo());
+      fireEvent.click(screen.getByRole("button", { name: "그리기 종료" }));
+      expect(screen.getByRole("heading", { name: "3D 펜선 · 1획" })).toBeTruthy();
+      expect(f.doUndo).not.toHaveBeenCalled();
+      expect(f.doRedo).not.toHaveBeenCalled();
+    } finally {
+      f.dispose();
+      face.geometry.dispose();
+      face.material.dispose();
+    }
+  });
+
   it("저작 도구 탭이 키보드 선택과 패널 레이블을 함께 갱신한다", async () => {
     const f = renderWorkbench();
     try {
