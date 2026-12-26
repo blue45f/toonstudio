@@ -1957,6 +1957,7 @@ tests/integration/api-web/api/modules/creator/studio-live-gesture-preview.test.t
 tests/integration/api-web/api/modules/creator/studio-live-lock.repository.test.ts
 tests/integration/api-web/api/modules/creator/studio-live.gateway.test.ts
 tests/integration/api-web/api/modules/creator/studio-live.protocol.test.ts
+tests/integration/desktop-bridge-health-contract.test.ts
 tests/integration/itch-bundle-source-credit.test.ts
 tests/integration/web-api/domains/creator/studio-large-epics-product-wiring.test.ts
 tests/integration/web-api/domains/creator/virtual-space/studio-virtual-space-design-closure.test.ts

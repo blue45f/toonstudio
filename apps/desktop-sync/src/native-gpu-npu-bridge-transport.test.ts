@@ -312,6 +312,27 @@ describe("Wave 71 Desktop Shell ↔ Real Rust GPU/NPU Daemon IPC E2E", () => {
     expect(Number(recoveryHb.summary.errors)).toBeGreaterThanOrEqual(1);
   });
 
+  it("reports an explicitly healthy real native daemon with its negotiated connection metadata", async () => {
+    const srv = trackServer(await startLoopbackGpuNpuBridgeServer({ port: 0, binaryPath: daemonBinaryPath }));
+    const response = await fetch(`${srv.baseUrl}/v1/gpu-npu/health`, {
+      headers: { Authorization: `Bearer ${srv.token}` },
+    });
+    expect(response.status).toBe(200);
+    const health: unknown = await response.json();
+    const plan = srv.client.lastNegotiatedPlan;
+    expect(plan?.backend).toBeTruthy();
+    expect(health).toMatchObject({
+      ok: true,
+      status: "ok",
+      daemonRunning: true,
+      protocolVersion: WAVE65_IPC_PROTOCOL_VERSION,
+      backend: plan?.backend,
+      deviceName: plan?.adapter,
+      zeroCopyEnabled: plan?.zero_copy === "true",
+      heartbeat: { alive: "true" },
+    });
+  });
+
   it("enforces bearer auth, strict loopback Origin checks, JSON endpoints, and raw binary /v1/gpu-npu/ipc round-trip", async () => {
     const srv = trackServer(
       await startLoopbackGpuNpuBridgeServer({
