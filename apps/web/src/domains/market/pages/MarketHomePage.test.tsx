@@ -105,13 +105,27 @@ describe("MarketHomePage", () => {
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "더보기" }));
   });
 
-  it("첫 화면은 제목·돋보기·종류 그림 여섯 장이고, 나머지 길은 거르기와 더보기에 있다", () => {
+  it("첫 화면은 단일 주 CTA·3개 이하 추천 시각 카드·투명 순위 안내를 먼저 보이고, 종류 벽과 보조 필터는 접힌 <details>에 둔다", () => {
     useResources.mockReturnValue(marketPage());
     const { container } = render(<MemoryRouter initialEntries={["/market"]}><MarketHomePage /></MemoryRouter>);
 
     const heading = screen.getByRole("heading", { level: 1 });
     expect(heading.textContent).toBe("소재 마켓");
     const search = screen.getByRole("searchbox", { name: "찾고 싶은 소재" });
+    const primaryCta = screen.getByTestId("market-primary-cta");
+    expect(primaryCta.getAttribute("href")).toBe("/market/browse");
+    expect(screen.getByTestId("market-ranking-transparency-note").textContent).toContain("스폰서 순위 개입 없음");
+
+    const featured = screen.getByTestId("market-featured-cards");
+    expect(featured.querySelectorAll(":scope > li").length).toBeLessThanOrEqual(3);
+    expect(featured.querySelectorAll(":scope > li")).toHaveLength(3);
+
+    const categoriesDisclosure = screen.getByTestId("market-categories-disclosure") as HTMLDetailsElement;
+    expect(categoriesDisclosure.open).toBe(false);
+    const policyDisclosure = screen.getByTestId("market-filters-and-policy-disclosure") as HTMLDetailsElement;
+    expect(policyDisclosure.open).toBe(false);
+    expect(container.querySelector("details details")).toBeNull();
+
     const kinds = within(screen.getByRole("navigation", { name: "소재 종류" })).getAllByRole("link");
     expect(kinds.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
       ["브러시", "/market/browse?kind=brush"],
@@ -131,12 +145,13 @@ describe("MarketHomePage", () => {
       ["/brand/ink-tide/tools/balloon.webp", ""],
       ["/brand/ink-tide/formats/stage.webp", ""],
     ]);
-    // 종류마다 그림 한 장. 이름은 그림 아래 이름표가 읽는다.
     expect(container.querySelectorAll(".market-kind-tiles .picture-tile__art")).toHaveLength(7);
+
     const recent = screen.getByRole("heading", { name: "최근" });
     expect(heading.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(search.compareDocumentPosition(kinds[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(kinds[5]!.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(search.compareDocumentPosition(primaryCta) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(primaryCta.compareDocumentPosition(recent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(recent.compareDocumentPosition(categoriesDisclosure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByRole("link", { name: "모두" }).getAttribute("href")).toBe("/market/browse");
     // 같은 곳으로 가는 두 번째 문·탭 줄·접힌 띠는 첫 화면에 없다.
     expect(screen.queryByRole("navigation", { name: "마켓 작업 선택" })).toBeNull();
@@ -201,7 +216,7 @@ describe("MarketHomePage", () => {
 
     expect(screen.getByRole("status").textContent).toContain("최근 공유된 마켓 리소스");
     expect(container.querySelector("ul[aria-busy='true']")).toBeTruthy();
-    expect(container.querySelectorAll("li[aria-hidden='true']")).toHaveLength(8);
+    expect(container.querySelectorAll("li[aria-hidden='true']")).toHaveLength(3);
   });
 
   it("links the share CTA directly to the open Studio community share view", () => {
@@ -289,14 +304,26 @@ it("사용권 안내는 접어 두되 네 가지 사용권 링크를 그대로 �
   expect(within(guide).getAllByRole("link", { name: /사용권 전문 보기/ })).toHaveLength(4);
 });
 
-it("최근 공유는 휴대폰에서 처음 6개만 보이고 '더 보기'로 나머지를 펼친다", () => {
+it("최근 공유는 첫 화면에 최대 3개만 보이고 나머지는 접힌 단일 깊이 <details>에 수납한다", () => {
   const records = Array.from({ length: 8 }, (_, index) => ({ id: `r${index}`, tags: [`태그${index}`] }) as CreatorMarketplaceResourceRecord);
   useResources.mockReturnValue(marketPage({ items: records }));
-  render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
-  const cards = () => records.map((record) => screen.getByTestId(`resource-${record.id}`).closest("li") as HTMLElement);
-  expect(cards().map((card) => card.className.includes("max-sm:hidden"))).toEqual([false, false, false, false, false, false, true, true]);
-  fireEvent.click(screen.getByRole("button", { name: "최근 공유 2개 더 보기" }));
-  expect(cards().some((card) => card.className.includes("max-sm:hidden"))).toBe(false);
+  const { container } = render(<MemoryRouter><MarketHomePage /></MemoryRouter>);
+  const featured = screen.getByTestId("market-featured-cards");
+  expect(within(featured).getAllByTestId(/^resource-/u).map((node) => node.dataset.testid)).toEqual([
+    "resource-r0",
+    "resource-r1",
+    "resource-r2",
+  ]);
+  const moreDisclosure = screen.getByTestId("market-more-catalog-disclosure") as HTMLDetailsElement;
+  expect(moreDisclosure.open).toBe(false);
+  expect(within(moreDisclosure).getAllByTestId(/^resource-/u).map((node) => node.dataset.testid)).toEqual([
+    "resource-r3",
+    "resource-r4",
+    "resource-r5",
+    "resource-r6",
+    "resource-r7",
+  ]);
+  expect(container.querySelector("details details")).toBeNull();
 });
 
 it("작업군은 모바일에서 옆으로 넘기는 한 줄로 묶이고 제작 순서를 유지한다", () => {

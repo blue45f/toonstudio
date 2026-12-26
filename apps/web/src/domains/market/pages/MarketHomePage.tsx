@@ -29,9 +29,13 @@ import {
   MarketHomeGuideBand,
   MarketHomeSellBand,
 } from "../components/MarketHomeExploreShelves";
+import {
+  MarketHomeDecisionBar,
+  MarketHomeSecondaryDisclosures,
+  MarketHomeStarterCards,
+} from "../components/MarketHomeFeaturedSection";
 import { MarketHomeHead } from "../components/MarketHomeHead";
 import { MarketHomeSectionNavigation } from "../components/MarketHomeSectionNavigation";
-import { MarketKindTiles } from "../components/MarketKindTiles";
 import { MarketMaterialPreview } from "../components/MarketMaterialPreview";
 import { MarketQuickPreviewDialog } from "../components/MarketQuickPreviewDialog";
 import { MarketResourceCard } from "../components/MarketResourceCard";
@@ -63,8 +67,6 @@ import {
   type MarketRightsFilterId,
 } from "./market-home-csv";
 
-import { SiteShowMoreButton } from "@/domains/legal/public/site-rail";
-import { useMobileShowMore } from "@/domains/legal/public/site-show-more";
 import { useServiceCapabilityState } from "@/platform/service-capability-state";
 import {
   ATELIER_DOMAIN_PAGE_HEROES_24,
@@ -98,7 +100,7 @@ import {
 import "./market-home-visual.css";
 import "../components/market-sheets.css";
 
-const MOBILE_RECENT_LIMIT = 6;
+const FEATURED_RECENT_LIMIT = 3;
 const POPULAR_TAG_LIMIT = 8;
 const MARKET_HOME_HERO = ATELIER_DOMAIN_PAGE_HEROES_24["market-home"];
 const MARKET_HOME_BGM = FLOW_ATELIER_BGM_6[1];
@@ -311,7 +313,8 @@ export function MarketHomePage() {
     pathname: "/market",
     search: buildMarketHomeShareSearch(search, activePresetId, quickFilterId),
   });
-  const recentMore = useMobileShowMore(presetFilteredItems.length, MOBILE_RECENT_LIMIT);
+  const featuredItems = presetFilteredItems.slice(0, FEATURED_RECENT_LIMIT);
+  const remainingItems = presetFilteredItems.slice(FEATURED_RECENT_LIMIT);
 
   async function handleCopyHomeShareLink() {
     const nextSearch = buildMarketHomeShareSearch(search, activePresetId, quickFilterId);
@@ -429,8 +432,8 @@ export function MarketHomePage() {
                 more={moreItems}
               />
             </div>
-            <MarketKindTiles rights={quickFilterId} />
-            <div className="mt-4">
+            <MarketHomeDecisionBar browseHref={browseFilteredHref} />
+            <div className="mt-2">
               <AtelierPageVisualHero
                 testId="market-home-visual-hero"
                 imageSrc={MARKET_HOME_HERO.src}
@@ -570,43 +573,44 @@ export function MarketHomePage() {
                     )}
                   </p>
                 ) : null}
-                <ul
-                  key={`${activePresetId}-${quickFilterId}`}
-                  aria-busy={latest.loading || undefined}
-                  data-ink-stagger="panel"
-                  className="market-home-recent__grid"
-                >
-                  {latest.loading && latest.items.length === 0
-                    ? Array.from({ length: 8 }, (_, index) => (
-                        <li key={index} aria-hidden="true">
-                          <div className="skeleton aspect-[4/5] w-full rounded-[10px]" />
-                        </li>
-                      ))
-                    : presetFilteredItems.map((record, index) => (
-                        <li
-                          key={record.id}
-                          {...introItemProps(index)}
-                          style={{ "--ink-radius": "0px" } as CSSProperties}
-                          className={recentMore.hiddenOnMobile(index) ? "max-sm:hidden" : undefined}
-                        >
-                          <MarketResourceCard
-                            record={record}
-                            returnTo={returnTo}
-                            onQuickPreview={setQuickPreviewRecord}
-                            className="h-full"
-                          />
-                        </li>
-                      ))}
-                </ul>
-                <SiteShowMoreButton
-                  className="sm:hidden"
-                  remaining={recentMore.remaining}
-                  onClick={recentMore.expand}
-                  label={t(
-                    `최근 공유 ${recentMore.remaining}개 더 보기`,
-                    `Show ${recentMore.remaining} more`,
-                  )}
-                />
+                {latest.loading && latest.items.length === 0 ? (
+                  <ul
+                    aria-busy="true"
+                    data-testid="market-featured-cards"
+                    className="mt-3 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3"
+                  >
+                    {Array.from({ length: FEATURED_RECENT_LIMIT }, (_, index) => (
+                      <li key={index} aria-hidden="true">
+                        <div className="skeleton aspect-[4/5] w-full rounded-[10px]" />
+                      </li>
+                    ))}
+                  </ul>
+                ) : featuredItems.length > 0 ? (
+                  <ul
+                    key={`${activePresetId}-${quickFilterId}`}
+                    aria-busy={latest.loading || undefined}
+                    data-testid="market-featured-cards"
+                    data-ink-stagger="panel"
+                    className="mt-3 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3"
+                  >
+                    {featuredItems.map((record, index) => (
+                      <li
+                        key={record.id}
+                        {...introItemProps(index)}
+                        style={{ "--ink-radius": "0px" } as CSSProperties}
+                      >
+                        <MarketResourceCard
+                          record={record}
+                          returnTo={returnTo}
+                          onQuickPreview={setQuickPreviewRecord}
+                          className="h-full"
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ) : !latest.loading && latest.items.length === 0 ? (
+                  <MarketHomeStarterCards rights={quickFilterId} />
+                ) : null}
 
                 {!latest.loading && hasLatestItems && presetFilteredItems.length > 0 && latest.hasMore && (activePresetId !== "all" || quickFilterId !== "all") ? (
                   <div className="mt-5 flex justify-center">
@@ -630,13 +634,35 @@ export function MarketHomePage() {
 
                 {!latest.loading && latest.items.length === 0 ? (
                   <div className="market-home-recent__empty" data-testid="market-home-empty">
-                    <ScenePanel scene="window" ratio="wide" decorative />
                     <SceneAction
+                      tone="line"
                       label={t("무료 소재 쓰기", "Use free materials")}
                       to="/studio/assets?view=essentials"
                     />
                   </div>
                 ) : null}
+
+                <MarketHomeSecondaryDisclosures
+                  remainingItems={remainingItems}
+                  returnTo={returnTo}
+                  onQuickPreview={setQuickPreviewRecord}
+                  rights={quickFilterId}
+                  onRights={(next) => {
+                    setQuickFilterId(next);
+                    setBeginnerGoalId(null);
+                    syncFilterUrl(activePresetId, next);
+                  }}
+                  presetId={activePresetId}
+                  onPreset={(next) => {
+                    setActivePresetId(next);
+                    setBeginnerGoalId(null);
+                    syncFilterUrl(next, quickFilterId);
+                  }}
+                  onClearAll={handleClearAll}
+                  exploreHref={sectionHref(search, location.hash, "explore")}
+                  sellHref={sectionHref(search, location.hash, "sell")}
+                  guideHref={sectionHref(search, location.hash, "guide")}
+                />
               </>
             )}
           </Container>

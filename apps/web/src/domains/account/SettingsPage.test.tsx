@@ -332,4 +332,32 @@ describe("설정 검색", () => {
     expect(screen.getByTestId("delete-account").closest("[hidden]")).toBeNull();
     expect(screen.queryByRole("heading", { name: "데이터" })).toBeNull();
   });
+
+  it("첫 화면은 단일 주 CTA·핵심 작업환경 카드·3개 빠른 설정 카드를 유지하고, 보조 설정과 OpenRouter 보호 원칙은 접힌 단일 깊이 <details>에 둔다", () => {
+    const { container } = renderSettings("/settings");
+
+    expect(screen.getByRole("link", { name: "작업실 열기" }).getAttribute("href")).toBe("/studio");
+    expect(screen.getByTestId("settings-core-workspace-card")).toBeTruthy();
+
+    const quickNav = screen.getByTestId("settings-creator-quick-links");
+    const quickLinks = within(quickNav).getAllByRole("link");
+    expect(quickLinks).toHaveLength(3);
+    expect(quickLinks.map((link) => link.getAttribute("href"))).toEqual([
+      "/settings/notifications",
+      "/settings/ai",
+      "/settings/role",
+    ]);
+
+    const ratingDisclosure = screen.getByTestId("settings-rating-scale-disclosure") as HTMLDetailsElement;
+    expect(ratingDisclosure.open).toBe(false);
+    const aiPrivacyDisclosure = screen.getByTestId("settings-ai-privacy-disclosure") as HTMLDetailsElement;
+    expect(aiPrivacyDisclosure.open).toBe(false);
+    expect(aiPrivacyDisclosure.textContent).toContain("OpenRouter");
+    expect(aiPrivacyDisclosure.textContent).toContain("ZDR");
+    expect(aiPrivacyDisclosure.textContent).toContain("allow_fallbacks: false");
+
+    const relatedDisclosure = screen.getByTestId("settings-related-links-disclosure") as HTMLDetailsElement;
+    expect(relatedDisclosure.open).toBe(false);
+    expect(container.querySelector("details details")).toBeNull();
+  });
 });
