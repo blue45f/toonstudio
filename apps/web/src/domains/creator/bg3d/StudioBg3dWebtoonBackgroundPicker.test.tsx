@@ -67,6 +67,58 @@ const focusButton = () => screen.queryByRole("button", { name: STUDIO_BG3D_FOCUS
 const CORNER_OUTSIDE: StudioBg3dWebtoonCameraView = { position: [12, 2, 6], target: [0, 1, 0] };
 
 describe("StudioBg3dWebtoonBackgroundPicker", () => {
+  it("남은 부품 수로 배치 가능 여부를 계산하고 추천 소품을 빼거나 되살려도 원고는 바꾸지 않는다", () => {
+    const { onBuild, onAutoCutawayChange, rerender } = renderPicker({ availableParts: 0 });
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    fireEvent.change(screen.getByTestId("bg3d-varco3d-diorama-select"), { target: { value: "diorama_modern_cafe" } });
+    const place = screen.getByRole("button", { name: "배경과 소품 배치" });
+    const hint = () => screen.getByText(/이 구성을 넣으려면 장면에 부품/u);
+    const missing = () => Number(hint().textContent?.match(/부품 (\d+)개/u)?.[1]);
+    const withProps = missing();
+    expect(place.hasAttribute("disabled")).toBe(true);
+    expect(place.getAttribute("aria-describedby")).toBe(hint().id);
+    expect(hint().getAttribute("role")).toBe("status");
+    fireEvent.click(place);
+    fireEvent.click(screen.getByRole("button", { name: "선택한 소품 모두 빼기" }));
+    const room = missing();
+    expect(room).toBeGreaterThan(0);
+    expect(room).toBeLessThan(withProps);
+    expect(document.querySelector("canvas")).toBeNull();
+    rerender(<StudioBg3dWebtoonBackgroundPicker autoCutaway={false} onBuild={onBuild}
+      onAutoCutawayChange={onAutoCutawayChange} availableParts={room} />);
+    expect(place.hasAttribute("disabled")).toBe(false);
+    expect(place.hasAttribute("aria-describedby")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "추천으로 되돌리기" }));
+    expect(missing()).toBe(withProps - room);
+    expect(place.hasAttribute("disabled")).toBe(true);
+    expect(onBuild).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "선택한 소품 모두 빼기" }));
+    fireEvent.click(place);
+    expect(onBuild).toHaveBeenCalledTimes(1);
+  });
+
+  it("요청할 때만 구조를 열고 미리보기 없이도 추천 조합으로 돌려 놓거나 배치할 수 있다", async () => {
+    const { onBuild } = renderPicker();
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    fireEvent.change(screen.getByTestId("bg3d-varco3d-diorama-select"), { target: { value: "diorama_modern_cafe" } });
+    const table = screen.getByTestId("bg3d-varco3d-prop-prop_cafe_table_set");
+    expect(table.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("canvas")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "구조 미리보기" });
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(await screen.findByText(/미리보기를 열 수 없어요/u)).toBeTruthy();
+    fireEvent.click(table);
+    expect(table.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByRole("button", { name: "추천으로 되돌리기" }));
+    expect(table.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(document.querySelector("canvas")).toBeNull();
+    expect(onBuild).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId("bg3d-varco3d-diorama-build-btn"));
+    expect(onBuild).toHaveBeenCalledOnce();
+  });
+
   it("교실·복도·거리 카드를 카탈로그 설명과 함께 보여 준다", () => {
     renderPicker();
     expect(screen.getByRole("heading", { name: "원클릭 웹툰 배경" })).toBeTruthy();
@@ -314,7 +366,11 @@ describe("StudioBg3dWebtoonBackgroundPicker", () => {
       expect(light.position[1] + light.scale[1] / 2).toBeCloseTo(3);
       expect(light.position[2]).toBe(0);
     }
-    const props = extras.filter((item) => !lights.includes(item));
+    const signs = extras.filter(item => item.tags?.includes("varco3d-diorama-detail"));
+    const plates = signs.filter(item => item.name?.endsWith("교실 표지판"));
+    expect(plates.map(part => part.position[0] - hall.anchorX)).toEqual([-5.25, -1.75, 1.75, 5.25]);
+    for (const plate of plates) expect(plate.position[1] - plate.scale[1] / 2).toBeGreaterThan(2.1);
+    const props = extras.filter(item => !lights.includes(item) && !signs.includes(item));
     const anchors = props.filter((item) => item.tags?.includes("varco3d-prop"));
     expect(anchors.map((item) => item.componentRef?.id)).toEqual(["prop_school_desk_chair", "prop_school_steel_lockers"]);
     for (const item of anchors) expect(item.tags).toContain(item.componentRef?.id);
@@ -343,6 +399,17 @@ describe("StudioBg3dWebtoonBackgroundPicker", () => {
     fireEvent.change(scene, { target: { value: "diorama_school_hallway" } });
     expect(desk.getAttribute("aria-pressed")).toBe("false");
     expect(table.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("카페에는 에스프레소 바를 한 번 놓고 추천한 원탁에 의자 두 개를 붙인다", () => {
+    const { committed } = renderPicker();
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    fireEvent.change(screen.getByTestId("bg3d-varco3d-diorama-select"), { target: { value: "diorama_modern_cafe" } });
+    fireEvent.click(screen.getByTestId("bg3d-varco3d-diorama-build-btn"));
+    const parts = committed[0];
+    expect(parts.some(part => part.tags?.includes("prop-cafe-counter"))).toBe(true);
+    expect(parts.some(part => part.id.startsWith("varco-diorama-focal-counter-"))).toBe(false);
+    expect(parts.filter(part => part.tags?.includes("varco3d-prop") && part.tags.includes("prop_cafe_table_set"))).toHaveLength(1);
   });
 
   it("도형 디오라마 22종과 한국 웹툰 소품 21종을 선택해 3D 장면에 배치한다", () => {
@@ -533,7 +600,7 @@ describe("StudioBg3dWebtoonBackgroundPicker", () => {
     const open = committed[1];
     if (!open) throw new Error("천장을 연 장면이 없습니다.");
     expect(open.some((part) => part.name?.startsWith("천장") || part.id.includes("focal-chandelier"))).toBe(false);
-    expect(open.some((part) => part.id.includes("focal-carpet"))).toBe(true);
+    expect(open.filter((part) => part.name?.endsWith("황실 레드카펫") && part.visible !== false)).toHaveLength(1);
   });
 
   it("기존 인물과 카메라를 둔 채 한 번에 배치하고 다시 열어도 가린 창틀과 노을빛을 유지한다", () => {

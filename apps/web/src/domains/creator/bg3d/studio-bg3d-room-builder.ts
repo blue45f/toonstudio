@@ -528,6 +528,8 @@ export function evaluateStudioBg3dRoomAutoCutaway(
 }
 
 export interface StudioBg3dRoomBuildOptions {
+  /** 배경을 통째로 볼 때는 초점 하나 외에 뒤쪽 소품을 가리는 천장과 가까운 벽도 걷는다. */
+  readonly revealInterior?: boolean;
   /** 주어지면 이 카메라(월드 좌표) 기준으로 자동 단면을 판정해 가려지는 벽을 숨김 상태로 만든다. */
   readonly autoCutawayCamera?: {
     readonly position: RoomVec3;
@@ -571,17 +573,19 @@ export function planStudioBg3dRoomBuild(
         ...local,
         roomWidth: clamped.width,
         roomDepth: clamped.depth,
-        wallHeight: clamped.wallHeight,
+        ...(options.revealInterior ? {} : { wallHeight: clamped.wallHeight }),
       })
     : new Set();
+  const aboveRoom = options.revealInterior && local && [...local.cameraPosition, ...local.focusPoint].every(Number.isFinite)
+    && local.cameraPosition[1] >= clamped.wallHeight && local.focusPoint[1] < clamped.wallHeight;
   const hideCeiling = local !== null && clamped.ceiling !== undefined && clamped.ceiling !== "none" &&
-    evaluateStudioBg3dRoomCeilingCutaway({
+    (aboveRoom || evaluateStudioBg3dRoomCeilingCutaway({
       ...local,
       roomWidth: clamped.width,
       roomDepth: clamped.depth,
       wallThickness: clamped.wallThickness,
       wallHeight: clamped.wallHeight,
-    });
+    }));
   const primitives = buildStudioBg3dRoomParts(clamped).map((part): BgPrimitive => ({
     id: idFactory(),
     kind: part.kind,

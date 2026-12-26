@@ -1,0 +1,47 @@
+const places: Readonly<Record<string, readonly [string, string]>> = {
+  diorama_school_hallway: ["고등학교 복도", "School hallway"],
+  diorama_school_rooftop: ["학교 옥상", "School rooftop"],
+  diorama_subway_car: ["지하철 객차", "Subway car"],
+  diorama_modern_cafe: ["브런치 카페", "Brunch café"],
+  diorama_studio_oneroom: ["원룸 자취방", "Studio apartment"],
+  diorama_residential_alley: ["주택가 골목", "Residential alley"],
+  diorama_joseon_palace_hall: ["조선 궁궐 정전", "Royal throne hall"],
+  diorama_traditional_market: ["전통시장 먹자골목", "Market food stalls"],
+  diorama_hospital_room: ["병원 입원실", "Hospital room"],
+  diorama_open_office: ["개방형 사무실", "Open office"],
+  diorama_pc_bang: ["PC방", "Gaming café"],
+  diorama_school_gymnasium: ["체육관 농구 코트", "Basketball court"],
+  diorama_rofan_imperial_ballroom: ["황궁 대연회장", "Palace ballroom"],
+  diorama_hunter_boss_dungeon: ["보스 던전", "Boss dungeon"],
+  diorama_murim_sect_courtyard: ["무림 문파 연무장", "Training courtyard"],
+  diorama_cyberpunk_neon_alley: ["네온 야시장", "Neon night market"],
+  diorama_webtoon_creator_studio: ["웹툰 작가 작업실", "Webtoon studio"],
+  diorama_chaebol_penthouse: ["펜트하우스", "Penthouse"],
+  diorama_magic_academy_library: ["마법 학교 서고", "Magic library"],
+  diorama_convenience_store_patio: ["편의점 테라스", "Store patio"],
+  diorama_kpop_concert_stage: ["음악 방송 무대", "Concert stage"],
+  diorama_apocalypse_overpass_camp: ["고가도로 생존 캠프", "Survivor camp"],
+  "tripo3d-h31-bg-bus-stop-vending-shelter": ["정류장과 자판기", "Bus stop"],
+  "tripo3d-p2-bg-street-cafe-kit": ["거리 카페", "Street café"],
+  "tripo3d-h31-bg-classroom-furniture-kit": ["고등학교 교실", "High school"],
+  "tripo3d-h31-bg-korean-convenience-store": ["편의점과 파라솔", "Outdoor seating"],
+  "tripo3d-h31-bg-romance-fantasy-palace-courtyard": ["분수 정원", "Fountain garden"],
+  "tripo3d-h31-bg-industrial-rooftop-hvac": ["옥상 물탱크와 실외기", "Rooftop utilities"],
+  "tripo3d-h31-bg-korean-hanok-pavilion-gate": ["한옥 대문", "Hanok gate"],
+  "tripo3d-h31-bg-courtroom-judge-bench": ["법정 재판석", "Judge's bench"],
+  "tripo3d-h31-bg-cyberpunk-arcade-cabinet": ["오락실", "Arcade"],
+  "tripo3d-h31-bg-detective-office-desk": ["탐정 사무실", "Detective's desk"],
+  "tripo3d-h31-bg-fantasy-alchemy-lab": ["연금술 연구실", "Alchemy lab"],
+  "tripo3d-h31-bg-modern-hospital-ward-bed": ["입원실과 침대", "Hospital bed"],
+  "tripo3d-h31-bg-penthouse-rooftop-lounge": ["옥상 라운지", "Rooftop lounge"],
+  "tripo3d-h31-bg-subway-turnstile-platform": ["지하철 개찰구", "Subway gates"],
+  "tripo3d-mcp-bg-korean-alley-stairway": ["골목 계단", "Alley stairway"],
+  "tripo3d-mcp-bg-cafe-counter-cluster": ["카페 카운터", "Café counter"],
+  "tripo3d-mcp-bg-rooftop-neon-signboard": ["네온 간판", "Neon sign"],
+};
+
+/** 작은 화면의 선택 목록에서 바로 읽을 수 있는 이름을 쓴다. */
+export function editableSetLabel(id: string, fallback: string, translate: (ko: string, en: string) => string): string {
+  const pair = places[id];
+  return pair ? translate(...pair) : fallback;
+}

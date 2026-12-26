@@ -12,12 +12,19 @@ import type { BgPrimitive, BgPrimitiveKind } from "../workspace/background-3d-me
 import { uid } from "../workspace/studio-id";
 
 import {
+  fitStudioBg3dCafeBar,
+  STUDIO_BG3D_CAFE_BAR,
+  studioBg3dCafeWindowSeats,
+} from "./studio-bg3d-cafe-interior";
+import {
   clampStudioBg3dRoomSpec,
   type StudioBg3dRoomBuildPlan,
   type StudioBg3dRoomFurnitureItem,
   type StudioBg3dRoomOpening,
   type StudioBg3dRoomSpec,
 } from "./studio-bg3d-room-builder";
+import { palaceThroneParts } from "./studio-bg3d-palace-seat";
+import { dressStudioBg3dSet } from "./studio-bg3d-set-interior-accents";
 import { planStudioBg3dSetRoom, type StudioBg3dSetDirection } from "./studio-bg3d-set-direction";
 
 export const STUDIO_BG3D_WEBTOON_UNIVERSE_IDS = [
@@ -163,6 +170,10 @@ export interface StudioBg3dVarcoHeroPropPart {
   readonly offset: readonly [number, number, number];
   readonly scale: readonly [number, number, number];
   readonly role: "primary" | "accent" | "trim";
+  readonly color?: string;
+  readonly rotation?: readonly [number, number, number];
+  readonly materialOverride?: BgPrimitive["materialOverride"];
+  readonly ceiling?: true;
 }
 
 export interface StudioBg3dVarcoHeroPropSlot {
@@ -317,15 +328,7 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
         labelKo: "황실 벨벳 권좌",
         normalizedAnchorXz: [0, -0.76],
         boundingBoxMeters: [1.4, 2.1, 1.1],
-        parts: [
-          { kind: "box", name: "권좌 단상", offset: [0, 0.18, 0], scale: [2.4, 0.36, 1.8], role: "trim" },
-          { kind: "box", name: "권좌 좌석", offset: [0, 0.65, 0], scale: [1.2, 0.58, 0.95], role: "primary" },
-          { kind: "box", name: "권좌 등받이", offset: [0, 1.45, -0.38], scale: [1.15, 1.4, 0.22], role: "accent" },
-          { kind: "box", name: "황실 레드카펫", offset: [0, 0.03, 2.2], scale: [1.6, 0.04, 4.2], role: "primary" },
-          { kind: "cylinder", name: "황금 캐노피 기둥 좌", offset: [-0.95, 1.35, -0.45], scale: [0.16, 2.4, 0.16], role: "trim" },
-          { kind: "cylinder", name: "황금 캐노피 기둥 우", offset: [0.95, 1.35, -0.45], scale: [0.16, 2.4, 0.16], role: "trim" },
-          { kind: "sphere", name: "황실 크리스탈 샹들리에", offset: [0, 2.95, 1.2], scale: [1.25, 0.72, 1.25], role: "accent" },
-        ],
+        parts: palaceThroneParts(),
       },
       recommendedTripoModelId: "tripo3d-h31-bg-romance-fantasy-palace-courtyard",
       recommendedVarcoDioramaId: "diorama_rofan_imperial_ballroom",
@@ -548,28 +551,13 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
         { wall: "south", type: "window", centerOffset: -0.9, width: 3.0, height: 1.65, sillHeight: 0.55 },
         { wall: "west", type: "window", centerOffset: 0, width: 2.6, height: 1.4, sillHeight: 0.85 },
       ],
-      furniture: [
-        { kind: "table", x: -1.8, z: 0.9, yawDeg: 0 },
-        { kind: "chair", x: -1.8, z: 0.1, yawDeg: 0 },
-        { kind: "chair", x: -1.8, z: 1.7, yawDeg: 180 },
-        { kind: "table", x: 1.6, z: 0.9, yawDeg: 90 },
-        { kind: "chair", x: 0.85, z: 0.9, yawDeg: 90 },
-        { kind: "plant", x: -2.8, z: 2.2, yawDeg: 0 },
-      ],
+      furniture: studioBg3dCafeWindowSeats(7, 5.8, 1.05),
       varcoPropSlot: {
         slotId: "prop-cafe-counter",
         varcoAssetId: "cafe-espresso-bar",
         labelKo: "에스프레소 머신 카운터",
         normalizedAnchorXz: [0, -0.7],
-        boundingBoxMeters: [1.8, 1.15, 0.8],
-        parts: [
-          { kind: "box", name: "원목 바 카운터", offset: [0, 0.48, 0], scale: [1.8, 0.96, 0.8], role: "primary" },
-          { kind: "box", name: "에스프레소 머신", offset: [-0.35, 1.14, -0.05], scale: [0.68, 0.38, 0.48], role: "accent" },
-          { kind: "cylinder", name: "원두 그라인더", offset: [0.42, 1.16, -0.08], scale: [0.22, 0.42, 0.22], role: "trim" },
-          { kind: "box", name: "디저트 유리 쇼케이스", offset: [1.28, 0.62, 0], scale: [0.86, 1.22, 0.76], role: "trim" },
-          { kind: "sphere", name: "펜던트 조명 좌", offset: [-0.45, 2.22, 0], scale: [0.28, 0.28, 0.28], role: "accent" },
-          { kind: "sphere", name: "펜던트 조명 우", offset: [0.45, 2.22, 0], scale: [0.28, 0.28, 0.28], role: "accent" },
-        ],
+        ...STUDIO_BG3D_CAFE_BAR,
       },
       recommendedTripoModelId: "tripo3d-p2-bg-street-cafe-kit",
       recommendedVarcoDioramaId: "diorama_modern_cafe",
@@ -601,11 +589,14 @@ export function buildStudioBg3dWebtoonWorldSpec(
   const depth = universe.baseDepth * sliders.depthScale;
   const wallHeight = universe.baseWallHeight * sliders.ceilingScale;
 
+  const cafe = universe.id === "daily-cafe-street";
   const doorOpenings = universe.openings.filter((o) => o.type === "door");
   const windowOpenings = universe.openings.filter((o) => o.type === "window");
   const keepWindowCount = Math.round(windowOpenings.length * sliders.windowDensity);
   const activeWindows = windowOpenings.slice(0, keepWindowCount).map((win) => ({
     ...win,
+    // 좁은 카페에서도 남쪽 창과 문이 한 벽에 함께 들어가도록 유리 폭을 맞춘다.
+    width: cafe && win.wall === "south" ? win.width * Math.min(1, sliders.widthScale) : win.width,
     centerOffset:
       win.wall === "north" || win.wall === "south"
         ? win.centerOffset * sliders.widthScale
@@ -613,21 +604,25 @@ export function buildStudioBg3dWebtoonWorldSpec(
     height: Math.min(wallHeight - win.sillHeight - 0.25, win.height * sliders.ceilingScale),
   }));
 
-  const keepFurnitureCount = Math.round(universe.furniture.length * sliders.furnitureDensity);
+  // 알현실의 열주는 좌우 한 쌍이 한 칸을 이룬다. 밀도가 낮아져도 통로의 대칭을 유지한다.
+  const unit = universe.id === "romance-fantasy-palace" ? 2 : 1;
+  const keepFurnitureCount = unit * Math.round((universe.furniture.length / unit) * sliders.furnitureDensity);
   const minAisleHalfWidth = (width * sliders.aisleRatio) / 2;
-  const activeFurniture = universe.furniture.slice(0, keepFurnitureCount).map((item) => {
-    const scaledX = item.x * sliders.widthScale;
-    const scaledZ = item.z * sliders.depthScale;
-    const pushedX =
-      Math.abs(scaledX) > 0.01 && Math.abs(scaledX) < minAisleHalfWidth
-        ? Math.sign(scaledX) * minAisleHalfWidth
-        : scaledX;
-    return {
-      ...item,
-      x: pushedX,
-      z: scaledZ,
-    };
-  });
+  const activeFurniture = cafe
+    ? studioBg3dCafeWindowSeats(width, depth, minAisleHalfWidth).slice(0, keepFurnitureCount)
+    : universe.furniture.slice(0, keepFurnitureCount).map((item) => {
+        const scaledX = item.x * sliders.widthScale;
+        const scaledZ = item.z * sliders.depthScale;
+        const pushedX =
+          Math.abs(scaledX) > 0.01 && Math.abs(scaledX) < minAisleHalfWidth
+            ? Math.sign(scaledX) * minAisleHalfWidth
+            : scaledX;
+        return {
+          ...item,
+          x: pushedX,
+          z: scaledZ,
+        };
+      });
 
   return clampStudioBg3dRoomSpec({
     width,
@@ -638,6 +633,7 @@ export function buildStudioBg3dWebtoonWorldSpec(
     wallColor: mood.wallColor,
     openings: [...doorOpenings, ...activeWindows],
     furniture: activeFurniture,
+    ...(cafe ? { ceiling: "flat" as const } : {}),
     trims: {
       baseboard: { enabled: true, heightM: 0.09, depthM: 0.02 },
       crown: { style: wallHeight >= 2.8 ? "stepped" : "flat", heightM: 0.12 },
@@ -693,10 +689,18 @@ export function instantiateStudioBg3dWebtoonWorld(
   const propSlot = universe.varcoPropSlot;
   const propBaseX = anchorX + propSlot.normalizedAnchorXz[0] * (roomSpec.width / 2);
   const propBaseZ = propSlot.normalizedAnchorXz[1] * (roomSpec.depth / 2);
-  const propScale = sliders.propScale;
+  const cafe = universe.id === "daily-cafe-street"
+    ? fitStudioBg3dCafeBar(roomSpec, propBaseZ, sliders.propScale)
+    : undefined;
+  const propScale = cafe?.scale ?? (universe.id === "romance-fantasy-palace"
+    ? Math.min(sliders.propScale, ((roomSpec.depth - roomSpec.wallThickness) / 2 + propBaseZ - 0.18) / 0.55)
+    : sliders.propScale);
+  if (universe.id === "daily-cafe-street" || universe.id === "romance-fantasy-palace") {
+    dressStudioBg3dSet(room, universe.id, idFactory);
+  }
 
   const varcoPropPrimitiveIds: string[] = [];
-  const propPrimitives: BgPrimitive[] = propSlot.parts.map((part) => {
+  const propPrimitives: BgPrimitive[] = (cafe?.parts ?? propSlot.parts).map((part) => {
     const id = idFactory();
     varcoPropPrimitiveIds.push(id);
     const color =
@@ -714,13 +718,15 @@ export function instantiateStudioBg3dWebtoonWorld(
         Number((part.offset[1] * propScale).toFixed(4)),
         Number((propBaseZ + part.offset[2] * propScale).toFixed(4)),
       ],
-      rotation: [0, 0, 0],
+      rotation: part.rotation ? [...part.rotation] : [0, 0, 0],
       scale: [
         Number((part.scale[0] * propScale).toFixed(4)),
         Number((part.scale[1] * propScale).toFixed(4)),
         Number((part.scale[2] * propScale).toFixed(4)),
       ],
-      color,
+      color: part.color ?? color,
+      ...(part.materialOverride ? { materialOverride: { ...part.materialOverride } } : {}),
+      ...(part.ceiling && room.hiddenCeiling ? { visible: false } : {}),
       componentRef: { id: `varco3d:${propSlot.varcoAssetId}`, name: propSlot.labelKo },
       tags: ["varco3d", "varco3d-prop-detail", universe.id, propSlot.slotId],
     };

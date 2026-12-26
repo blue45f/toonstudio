@@ -11,9 +11,13 @@
 // 이 파일은 지연 청크(studio-bg3d-editor-runtime-bindings.ts 의 createLazyComponent)로만 불러온다.
 
 import { Building2, DoorOpen, GraduationCap, Compass } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+import type { StudioBg3dSetSpace } from "./studio-bg3d-workbench-insertion";
+import { assembleStudioBg3dSet, openStudioSetPreview } from "./studio-bg3d-editable-set";
+import { StudioBg3dGeometryPreview } from "./StudioBg3dGeometryPreview";
+import { editableSetLabel } from "./studio-bg3d-editable-set-labels";
 import { StudioBg3dBuildNotice } from "./StudioBg3dBuildNotice";
 import {
   describeStudioBg3dBuildNotice,
@@ -27,7 +31,6 @@ import {
 import { TemplateToggleRow } from "./StudioBg3dTemplateControls";
 import {
   buildStudioBg3dWebtoonBackground,
-  getStudioBg3dWebtoonBackground,
   STUDIO_BG3D_WEBTOON_BACKGROUNDS,
   type StudioBg3dWebtoonBackgroundBuild,
   type StudioBg3dWebtoonBackgroundEntry,
@@ -55,14 +58,10 @@ import { GEN3D_MCP_GENERATED_MODELS } from "../scene-3d/studio-gen3d-customizer-
 import {
   STUDIO_BG3D_REA_COMPETITOR_PROFILES,
   buildTripoBg3dProceduralTwinPrimitives,
-  buildAsset3dDioramaDetailedPrimitives,
-  buildAsset3dPropDetailedPrimitives,
   toBgPrimitives,
 } from "./studio-bg3d-rea-webtoon-background-engine";
 import { StudioBg3dSetStylePicker } from "./StudioBg3dSetStylePicker";
 import {
-  fitStudioBg3dSetDecor,
-  planStudioBg3dSetRoom,
   tintStudioBg3dSetParts,
   type StudioBg3dSetDirection,
 } from "./studio-bg3d-set-direction";
@@ -79,10 +78,12 @@ export interface StudioBg3dWebtoonCameraView {
 export type StudioBg3dWebtoonBuildParts = (
   existingCount: number,
   view: StudioBg3dWebtoonCameraView,
+  space?: StudioBg3dSetSpace,
 ) => BgPrimitive[];
 
 export interface StudioBg3dWebtoonBackgroundPickerProps {
   readonly disabled?: boolean;
+  readonly availableParts?: number;
   readonly autoCutaway: boolean;
   readonly onAutoCutawayChange: (next: boolean) => void;
   /** 호스트의 도형 묶음 추가: 장면에 반영했으면 true(또는 더한 도형 목록), 한도·준비 상태 때문에 못 했으면 false. */
@@ -137,6 +138,7 @@ type PickerNotice =
       readonly hiddenWalls: StudioBg3dHiddenWallSummary;
       readonly wallsRestored: boolean;
       readonly wholeSetSelected?: true;
+      readonly beside?: number;
       readonly anchorX: number;
     };
 
@@ -185,6 +187,7 @@ function kitLabel(name: string) {
 
 export function StudioBg3dWebtoonBackgroundPicker({
   disabled = false,
+  availableParts,
   autoCutaway,
   onAutoCutawayChange,
   onBuild,
@@ -202,7 +205,9 @@ export function StudioBg3dWebtoonBackgroundPicker({
     STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES[0]!.id,
   );
   const [pickedPropIds, setPickedPropIds] = useState<readonly string[] | null>(null);
-  const selectedPropIds = pickedPropIds ?? suggestDioramaProps(selectedDioramaId);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const previewId = useId();
+  const selectedPropIds = useMemo(() => pickedPropIds ?? suggestDioramaProps(selectedDioramaId), [pickedPropIds, selectedDioramaId]);
   const [style, setStyle] = useState(STUDIO_BG3D_REA_COMPETITOR_PROFILES[0]);
   const bg3dTripoModels = GEN3D_MCP_GENERATED_MODELS.filter((m) => m.domain === "bg3d");
   const [selectedTripoBgId, setSelectedTripoBgId] = useState<string>(
@@ -213,13 +218,13 @@ export function StudioBg3dWebtoonBackgroundPicker({
   const [enabledTripoPartIds, setEnabledTripoPartIds] = useState<readonly string[]>(() =>
     activeTripoBgModel.customizableParts.map((p) => p.id),
   );
-  const selectedDioramaPlan = evaluateAsset3dDioramaScenePlacement({
+  const selectedDioramaPlan = useMemo(() => evaluateAsset3dDioramaScenePlacement({
     dioramaId: selectedDioramaId,
     propIds: selectedPropIds,
-  });
+  }), [selectedDioramaId, selectedPropIds]);
 
   const selectedUniverse = getStudioBg3dWebtoonUniverse(universeId);
-  const blendedSliders =
+  const blendedSliders = useMemo(() =>
     blendPercent === 50
       ? selectedUniverse.defaultSliders
       : blendPercent < 50
@@ -232,7 +237,19 @@ export function StudioBg3dWebtoonBackgroundPicker({
             selectedUniverse.defaultSliders,
             EXPANDED_WORLD_SLIDERS,
             (blendPercent - 50) / 50,
-          );
+          ), [blendPercent, selectedUniverse.defaultSliders]);
+  const layout = useMemo(() => {
+    if (!shaperOpen) return null;
+    return assembleStudioBg3dSet({
+      ...(availableParts !== undefined && { space: { freeNodes: availableParts, occupied: [] } }),
+      selection: selectedDioramaPlan, sliders: blendedSliders, moodId, existingCount: 0,
+      direction: { style, autoCutaway: false, view: { position: [10, 10, 19], target: [0, 1, 0] } },
+    });
+  }, [shaperOpen, availableParts, selectedDioramaPlan, blendedSliders, moodId, style]);
+  const preview = useMemo(() => previewOpen && layout
+    ? { parts: tintStudioBg3dSetParts(layout.primitives, style), beside: layout.beside } : null, [previewOpen, layout, style]);
+  const shortage = layout && availableParts !== undefined ? layout.primitives.length - availableParts : 0;
+  const shortageHint = useId();
   const previewWorldSpec = buildStudioBg3dWebtoonWorldSpec(universeId, blendedSliders, moodId);
 
   const build = (id: StudioBg3dWebtoonBackgroundId) => {
@@ -261,14 +278,15 @@ export function StudioBg3dWebtoonBackgroundPicker({
   // 세 가지 배치 경로가 새 도형 한 묶음만 연출하고 같은 Undo 경계를 쓴다.
   const placeSet = (
     label: string,
-    plan: (existingCount: number, direction: StudioBg3dSetDirection) =>
-      { readonly primitives: BgPrimitive[]; readonly anchorX: number } | null,
+    plan: (existingCount: number, direction: StudioBg3dSetDirection, space?: StudioBg3dSetSpace) =>
+      { readonly primitives: BgPrimitive[]; readonly anchorX: number; readonly beside?: number } | null,
   ) => {
-    const built: { primitives: BgPrimitive[]; anchorX: number } = { primitives: [], anchorX: 0 };
-    const accepted = onBuild((existingCount, view) => {
-      const next = plan(existingCount, { style, view, autoCutaway });
+    const built = { primitives: [] as BgPrimitive[], anchorX: 0, beside: 0 };
+    const accepted = onBuild((existingCount, view, space) => {
+      const next = plan(existingCount, { style, view, autoCutaway }, space);
       if (!next) return [];
       built.anchorX = next.anchorX;
+      built.beside = next.beside ?? 0;
       built.primitives = tintStudioBg3dSetParts(next.primitives, style);
       return built.primitives;
     }, { labelKo: `${label} · ${style.set.labelKo}`, selectAll: true, immediateHistory: true });
@@ -277,7 +295,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
         ? {
             kind: "built", label, objectCount: built.primitives.length,
             hiddenWalls: summarizeStudioBg3dHiddenWalls(built.primitives),
-            wallsRestored: false, anchorX: built.anchorX, wholeSetSelected: true,
+            wallsRestored: false, anchorX: built.anchorX, wholeSetSelected: true, beside: built.beside,
           }
         : { kind: "failed" },
     );
@@ -289,48 +307,9 @@ export function StudioBg3dWebtoonBackgroundPicker({
     }));
 
   const buildDioramaAndProps = () => {
-    const { diorama, props, mappedBg3dTemplateId } = selectedDioramaPlan;
-    const mapped = mapDioramaToWorldUniverseAndMood(diorama);
-    const palette = STUDIO_BG3D_MOOD_PALETTES[moodId];
-    placeSet(`${diorama.labelKo} (+소품 ${props.length}종)`, (existingCount, direction) => {
-      const corridor = mappedBg3dTemplateId === "corridor";
-      let primitives: BgPrimitive[];
-      let anchorX: number;
-      if (corridor) {
-        const entry = getStudioBg3dWebtoonBackground("corridor");
-        if (entry?.kind !== "room") return null;
-        const hall = planStudioBg3dSetRoom({
-          ...entry.spec, floorColor: palette.floorColor, wallColor: palette.wallColor,
-        }, existingCount, diorama, direction);
-        primitives = hall.primitives;
-        anchorX = hall.anchorX;
-      } else {
-        const world = instantiateStudioBg3dWebtoonWorld({
-          universeId: mapped.universeId, sliders: blendedSliders, moodId, existingCount, direction,
-        });
-        anchorX = world.anchorX;
-        const details = buildAsset3dDioramaDetailedPrimitives(diorama, { competitorId: style.id });
-        primitives = fitStudioBg3dSetDecor(world, toBgPrimitives(details), existingCount);
-      }
-
-      props.forEach((prop, index) => {
-        // 양쪽 끝의 빈 벽에 붙여 교실 문 4개와 중앙 통로를 비운다.
-        const desk = corridor && prop.id === "prop_school_desk_chair";
-        const locker = corridor && prop.id === "prop_school_steel_lockers";
-        const x = desk ? -6.5 : locker ? 6.45 : (index - (props.length - 1) / 2) * 1.85;
-        const z = desk ? -0.69 : locker ? -0.84 : 0.6;
-        const parts = buildAsset3dPropDetailedPrimitives(prop, [anchorX + x, z], `varco3d_prop_${existingCount}_${index}`);
-        for (const prim of toBgPrimitives(parts)) {
-          primitives.push(prim.tags?.includes("varco3d-prop") ? {
-            ...prim,
-            color: desk || locker ? prim.color : palette.propAccentColor,
-            componentRef: { id: prop.id, name: prop.labelKo },
-            tags: ["varco3d-prop", prop.category, prop.id],
-          } : prim);
-        }
-      });
-      return { primitives, anchorX };
-    });
+    const { diorama, props } = selectedDioramaPlan;
+    placeSet(`${diorama.labelKo} (+소품 ${props.length}종)`, (existingCount, direction, space) =>
+      assembleStudioBg3dSet({ selection: selectedDioramaPlan, sliders: blendedSliders, moodId, existingCount, direction, space }));
   };
 
   const buildTripoBgKitAndWorld = () => placeSet(
@@ -374,7 +353,10 @@ export function StudioBg3dWebtoonBackgroundPicker({
 
   const built = notice?.kind === "built" ? notice : null;
   const message = built
-    ? describeStudioBg3dBuildNotice(built)
+    ? describeStudioBg3dBuildNotice(built) + (built.beside ? bt(
+      ` 자리가 부족한 소품 ${built.beside}종은 오른쪽 바깥에 원래 크기로 뒀어요.`,
+      ` Placed ${built.beside} props to the right of the set at full size.`,
+    ) : "")
     : notice?.kind === "failed"
       ? STUDIO_BG3D_BUILD_FAILED_NOTICE
       : null;
@@ -551,12 +533,43 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 >
                   {STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.map((scene) => (
                     <option key={scene.id} value={scene.id}>
-                      {scene.labelKo}
+                      {editableSetLabel(scene.id, scene.labelKo, bt)}
                     </option>
                   ))}
                 </select>
               </label>
 
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-1 text-xs text-fg-2">
+                <button
+                  type="button" aria-expanded={previewOpen} aria-controls={previewId}
+                  onClick={() => setPreviewOpen(open => !open)}
+                  className="min-h-11 min-w-11 rounded-lg border border-line bg-panel px-2 font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent"
+                >
+                  {previewOpen ? bt("미리보기 접기", "Hide preview") : bt("구조 미리보기", "Preview layout")}
+                </button>
+                <span>{pickedPropIds === null ? bt("추천 소품", "Suggested props") : bt("직접 고른 소품", "Your props")}</span>
+                {pickedPropIds !== null && (
+                  <button
+                    type="button"
+                    className="min-h-11 min-w-11 rounded px-2 font-semibold text-fg underline underline-offset-4 hover:bg-panel"
+                    disabled={disabled}
+                    onClick={() => setPickedPropIds(null)}
+                  >
+                    {bt("추천으로 되돌리기", "Restore suggestions")}
+                  </button>
+                )}
+              </div>
+              <div id={previewId} hidden={!previewOpen} className="space-y-1 text-xs text-fg-2 [word-break:keep-all]">
+                {preview && <>
+                  <StudioBg3dGeometryPreview parts={preview.parts} openInterior={openStudioSetPreview} />
+                  <p>{bt("안쪽이 보이도록 열어 뒀어요. 배치할 때는 장면의 카메라와 벽 설정을 따라요.",
+                    "This cutaway shows the interior. Placement uses the scene camera and wall settings.")}</p>
+                  {preview.beside > 0 && <p role="status" className="font-semibold text-fg">
+                    {bt(`안에 들어가지 않는 소품 ${preview.beside}종은 오른쪽 바깥에 놓여요.`,
+                      `${preview.beside} props that do not fit will sit to the right of the set.`)}
+                  </p>}
+                </>}
+              </div>
               <div
                 className="flex max-h-28 flex-wrap gap-1 overflow-y-auto rounded border border-line/50 bg-panel/60 p-1"
                 role="group"
@@ -590,7 +603,8 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 </span>
                 <button
                   type="button"
-                  disabled={disabled}
+                  disabled={disabled || shortage > 0}
+                  aria-describedby={shortage > 0 ? shortageHint : undefined}
                   data-testid="bg3d-varco3d-diorama-build-btn"
                   onClick={buildDioramaAndProps}
                   className="min-h-11 shrink-0 rounded-md border border-accent bg-accent px-2.5 py-1 text-xs font-bold text-on-accent shadow-sm transition-opacity hover:opacity-95 disabled:opacity-45"
@@ -598,6 +612,23 @@ export function StudioBg3dWebtoonBackgroundPicker({
                   {bt("배경과 소품 배치", "Place set and props")}
                 </button>
               </div>
+              {shortage > 0 && (
+                <div className="grid justify-items-start gap-1 rounded-lg border border-line bg-panel p-2 text-xs leading-relaxed text-fg [word-break:keep-all]">
+                  <p id={shortageHint} role="status">
+                    {bt(`이 구성을 넣으려면 장면에 부품 ${shortage}개를 더 놓을 자리가 필요해요.`,
+                      `This layout needs ${shortage} more slots in the scene.`)}{" "}
+                    {selectedPropIds.length > 0
+                      ? bt("소품을 줄이거나 더 간단한 장소를 선택하세요.", "Remove props or choose a simpler location.")
+                      : bt("더 간단한 장소를 선택하거나 새 장면에서 시작하세요.", "Choose a simpler location or start a new scene.")}
+                  </p>
+                  {selectedPropIds.length > 0 && (
+                    <button type="button" className="min-h-11 rounded border border-line bg-card px-3 font-semibold hover:bg-raised"
+                      disabled={disabled} onClick={() => setPickedPropIds([])}>
+                      {bt("선택한 소품 모두 빼기", "Clear all selected props")}
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
 
             <div
@@ -624,7 +655,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 >
                   {bg3dTripoModels.map((model) => (
                     <option key={model.id} value={model.id}>
-                      {kitLabel(model.nameKo)}
+                      {editableSetLabel(model.id, kitLabel(model.nameKo), bt)}
                     </option>
                   ))}
                 </select>

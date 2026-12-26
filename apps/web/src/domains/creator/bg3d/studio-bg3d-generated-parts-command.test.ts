@@ -71,7 +71,10 @@ describe("공식 도형 묶음 추가 명령의 선택·저장·history 경계",
     const { command, calls, history, read } = fixture([box("existing")]);
     const build = vi.fn(() => [box("a"), box("b")]);
     expect(command(build)).toMatchObject([{ id: "a" }, { id: "b" }]);
-    expect(build).toHaveBeenCalledWith(1, read().document.camera);
+    expect(build).toHaveBeenCalledWith(1, read().document.camera, {
+      freeNodes: read().document.budgets.complexity.maxNodes - 1,
+      occupied: [box("existing")],
+    });
     expect(calls.select).toHaveBeenCalledExactlyOnceWith(new Set(["a"]));
     expect(calls.commitHistory).not.toHaveBeenCalled();
     expect(read().primitives.map(({ id }) => id)).toEqual(["existing", "a", "b"]);

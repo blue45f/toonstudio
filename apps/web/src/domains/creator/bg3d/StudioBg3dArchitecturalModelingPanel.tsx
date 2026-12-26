@@ -1,5 +1,6 @@
 import { Building2, ChevronDown, Download, Plus } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { StudioBg3dGeometryPreview } from "./StudioBg3dGeometryPreview";
 import { useT } from "@/shared/lib/i18n";
 
 import { StudioPrecision3dCraftPanel } from "../precision-3d-craft";
@@ -68,67 +69,6 @@ const INPUT_FIELDS: readonly {
   { key: "y", labelKo: "배치 Y (m)", min: -1000, max: 1000 },
   { key: "z", labelKo: "배치 Z (m)", min: -1000, max: 1000 },
 ];
-
-type Preview = ReturnType<typeof import("./studio-bg3d-architecture-preview").createArchitecturePreview>;
-
-function ArchitecturePreview({ parts }: { readonly parts: readonly BgPrimitive[] }) {
-  const t = useT();
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const preview = useRef<Preview | null>(null);
-  const [phase, setPhase] = useState<"loading" | "ready" | "unavailable">("loading");
-  const [angle, setAngle] = useState(32);
-  const [top, setTop] = useState(false);
-  useEffect(() => {
-    const target = canvas.current;
-    if (!target) return;
-    let active = true;
-    const unavailable = () => { if (active) setPhase("unavailable"); };
-    target.addEventListener("webglcontextlost", unavailable);
-    void import("./studio-bg3d-architecture-preview").then(({ createArchitecturePreview }) => {
-      if (!active) return;
-      preview.current = createArchitecturePreview(target);
-      setPhase("ready");
-    }).catch(unavailable);
-    return () => {
-      active = false;
-      target.removeEventListener("webglcontextlost", unavailable);
-      preview.current?.dispose();
-      preview.current = null;
-    };
-  }, []);
-  useEffect(() => {
-    if (phase !== "ready") return;
-    const frame = requestAnimationFrame(() => {
-      try { preview.current?.draw(parts, angle, top); }
-      catch { setPhase("unavailable"); }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [parts, angle, top, phase]);
-  const title = t("studio.bg3d.architecture.preview", "배치 전 미리보기");
-  return (
-    <div className="space-y-1 text-xs text-fg-2" role="group" aria-label={title}>
-      <div className="flex items-center justify-between gap-1">
-        <span className="font-semibold">{title}</span>
-        {phase === "ready" ? <button type="button" aria-pressed={top} onClick={() => setTop(!top)}
-          className="min-h-11 rounded-lg border border-line px-3 font-semibold hover:bg-raised aria-pressed:border-accent aria-pressed:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-          {t("studio.bg3d.architecture.top", "평면 보기")}
-        </button> : null}
-      </div>
-      <canvas ref={canvas} hidden={phase !== "ready"} role="img" aria-label={title}
-        className="aspect-[5/3] w-full rounded-lg border border-line bg-panel" />
-      {phase === "ready" ? (
-        <label className="flex items-center gap-2">
-          <span className="shrink-0">{t("studio.bg3d.architecture.angle", "시점 회전")}</span>
-          <input type="range" value={angle} min={-180} max={180} aria-valuetext={angle + "°"}
-            onChange={(event) => setAngle(Number(event.target.value))}
-            className="min-h-11 min-w-0 flex-1 accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
-          <span aria-hidden className="w-10 text-right tabular-nums">{angle}°</span>
-        </label>
-      ) : <p>{phase === "loading" ? t("studio.bg3d.architecture.previewLoading", "미리보기를 준비하고 있어요.")
-        : t("studio.bg3d.architecture.unavailable", "미리보기를 열 수 없어요. 치수 입력과 배치는 계속할 수 있어요.")}</p>}
-    </div>
-  );
-}
 
 /** 건축 요소를 치수와 위치에 맞춰 만들고 실제 장면의 편집 명령으로 배치한다. */
 export function StudioBg3dArchitecturalModelingPanel({
@@ -285,7 +225,7 @@ export function StudioBg3dArchitecturalModelingPanel({
           aria-label={t("studio.bg3d.architecture.countLabel", "건축 컴포넌트 분할 수")} value={count}
           onChange={(event) => setCount(Number(event.target.value))} className="min-h-11 w-full accent-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" />
       </label>
-      {result ? <ArchitecturePreview parts={result.primitives} /> : null}
+      {result ? <StudioBg3dGeometryPreview parts={result.primitives} /> : null}
       {!usesCount ? <p hidden id={`${inputId}-count-unused`} className="text-xs text-fg-2">{t("studio.bg3d.architecture.countUnused", "분할 수는 계단 단수와 열주 회랑 경간에만 사용해요. 선택한 건축 요소에는 적용하지 않아요.")}</p> : null}
       {validationError ? <p id={`${inputId}-error`} role="alert" className="text-xs text-danger">{validationError}</p> : null}
       {!onInsertScenePrimitives ? <p className="text-xs text-fg-2">{t("studio.bg3d.architecture.noScene", "3D 배경 편집기에서 장면을 열면 건축 요소를 배치할 수 있어요.")}</p> : null}

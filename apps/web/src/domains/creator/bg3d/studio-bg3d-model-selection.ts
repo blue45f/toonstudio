@@ -55,7 +55,7 @@ function measureSelection(root: Object3D, playing: boolean): Box3 {
 }
 
 /** 관절 인물에는 여덟 모서리만 그린다. 각 선분의 끝은 원래 상자와 같은 로컬 경계이다. */
-function actorCornerMarks() {
+export function studioBg3dSelectionCorners() {
   const positions: number[] = [];
   for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) {
     positions.push(
@@ -81,7 +81,7 @@ export function createStudioBg3dModelSelection(scene: Scene, root: Object3D, id:
   frame.matrixWorldAutoUpdate = false;
   frame.visible = false;
   const actor = Boolean(root.getObjectByProperty("isSkinnedMesh", true));
-  const edges = actor ? actorCornerMarks() : objectEdges();
+  const edges = actor ? studioBg3dSelectionCorners() : objectEdges();
   const clip = new Matrix4(), top = new Vector4(), bottom = new Vector4();
   const material = new LineBasicMaterial({ color: 0x38bdf8, depthTest: false, depthWrite: false, transparent: true, opacity: 0.92 });
   const line = new LineSegments(edges, material);
