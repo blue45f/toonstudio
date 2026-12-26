@@ -1,6 +1,6 @@
 import { restStatusText } from "../rest-status-i18n";
 import { apiFetch } from "@/platform/api";
-import { BookHeart, Star, Compass, BellRing, Trash2 } from "lucide-react";
+import { BookHeart, ChevronDown, Star, Compass, BellRing, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -40,6 +40,7 @@ import { cn } from "@/shared/lib/utils";
 import Link from "@/shared/navigation/router-link";
 
 const LIBRARY_TABS: readonly Tab[] = ["shelf", "rated", "diary", "taste", "collections", "alerts"];
+const INITIAL_SHELF_CARDS_LIMIT = 3;
 
 export function LibraryView({
   initialTab = "shelf",
@@ -213,17 +214,20 @@ export function LibraryView({
       {tab === "shelf" && (
         <div ref={catalogPanel} tabIndex={-1} className="flex flex-col gap-5">
           {recentTitles.length > 0 && (
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col gap-3" data-library-recent-section="true">
               <div className="flex items-baseline gap-2">
-                <h3 className="text-sm font-semibold text-fg">{bt("최근 본 작품", "Recently viewed")}</h3>
-                <span className="text-xs text-fg-3">{bt("방문 순", "By visit")}</span>
+                <h3 className="text-sm font-semibold text-fg [word-break:keep-all]">{bt("최근 본 작품", "Recently viewed")}</h3>
+                <span className="text-xs text-fg-3 [word-break:keep-all]">{bt("방문 순", "By visit")}</span>
               </div>
-              <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {recentTitles.map((t) => (
+              <div
+                data-library-recent-primary-list="true"
+                className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+              >
+                {recentTitles.slice(0, INITIAL_SHELF_CARDS_LIMIT).map((t) => (
                   <Link
                     key={t.id}
                     href={`/title/${t.slug}`}
-                    className="group w-[4.5rem] shrink-0"
+                    className="group min-h-11 w-[4.5rem] shrink-0"
                     title={t.title}
                   >
                     <MiniPoster title={t} className="w-full" />
@@ -233,6 +237,39 @@ export function LibraryView({
                   </Link>
                 ))}
               </div>
+              {recentTitles.length > INITIAL_SHELF_CARDS_LIMIT ? (
+                <details
+                  className="group border-t border-line bg-transparent"
+                  data-library-more-recent="true"
+                >
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+                    <span className="inline-flex items-center gap-2">
+                      <span>{bt("최근 본 작품 더 보기", "More recently viewed")}</span>
+                      <span className="tabular-nums text-fg-3">
+                        {bt(`${recentTitles.length - INITIAL_SHELF_CARDS_LIMIT}편`, `${recentTitles.length - INITIAL_SHELF_CARDS_LIMIT}`)}
+                      </span>
+                    </span>
+                    <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                  </summary>
+                  <div className="pb-1 pt-2">
+                    <div className="flex flex-wrap gap-3">
+                      {recentTitles.slice(INITIAL_SHELF_CARDS_LIMIT).map((t) => (
+                        <Link
+                          key={t.id}
+                          href={`/title/${t.slug}`}
+                          className="group min-h-11 w-[4.5rem] shrink-0"
+                          title={t.title}
+                        >
+                          <MiniPoster title={t} className="w-full" />
+                          <p className="mt-1.5 truncate text-xs text-fg-3 group-hover:text-accent">
+                            {t.title}
+                          </p>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                </details>
+              ) : null}
             </section>
           )}
           <LibraryCatalogNotice missing={counts[readTab] - shelfTitles.length} status={catalogStatus} onRetry={retryCatalog} resolvedFocus={catalogPanel} />
@@ -244,10 +281,38 @@ export function LibraryView({
               cta={{ label: bt("작품 탐색하기", "Explore titles"), href: "/explore", returnFocusKey: `library:shelf:${readTab}:explore` }}
             />
           ) : shelfTitles.length > 0 ? (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-              {shelfTitles.map((t, index) => (
-                <TitleCard key={t.id} title={t} size="sm" index={index} />
-              ))}
+            <div className="flex flex-col gap-4">
+              <div
+                data-library-shelf-primary-grid="true"
+                className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4"
+              >
+                {shelfTitles.slice(0, INITIAL_SHELF_CARDS_LIMIT).map((t, index) => (
+                  <TitleCard key={t.id} title={t} size="sm" index={index} />
+                ))}
+              </div>
+              {shelfTitles.length > INITIAL_SHELF_CARDS_LIMIT ? (
+                <details
+                  className="group border-y border-line bg-transparent"
+                  data-library-more-shelf="true"
+                >
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+                    <span className="inline-flex items-center gap-2">
+                      <span>{bt("나머지 서재 작품 보기", "Show remaining shelf titles")}</span>
+                      <span className="text-xs font-semibold tabular-nums text-fg-2">
+                        {bt(`${shelfTitles.length - INITIAL_SHELF_CARDS_LIMIT}편`, `${shelfTitles.length - INITIAL_SHELF_CARDS_LIMIT}`)}
+                      </span>
+                    </span>
+                    <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+                  </summary>
+                  <div className="pb-4 pt-2">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+                      {shelfTitles.slice(INITIAL_SHELF_CARDS_LIMIT).map((t, index) => (
+                        <TitleCard key={t.id} title={t} size="sm" index={index + INITIAL_SHELF_CARDS_LIMIT} />
+                      ))}
+                    </div>
+                  </div>
+                </details>
+              ) : null}
             </div>
           ) : null}
         </div>

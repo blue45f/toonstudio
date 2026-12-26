@@ -56,8 +56,9 @@ export function StudioCreateQuickLaunchBar({
   height,
   nextStepLabel,
   ready = true,
+  creating = false,
   onStep,
-  onJumpToReview,
+  onImmediateDraw,
 }: {
   readonly step: 1 | 2;
   readonly formatId: StudioProjectFormat | null;
@@ -66,11 +67,13 @@ export function StudioCreateQuickLaunchBar({
   readonly height: number;
   readonly nextStepLabel: string;
   readonly ready?: boolean;
+  readonly creating?: boolean;
   readonly onStep: (step: StudioCreateStep) => void;
-  readonly onJumpToReview?: () => void;
+  readonly onImmediateDraw?: () => void;
 }) {
   const bt = useBilingual("StudioModeProjectCreatePage");
   const pigment = studioFormatPigmentDomain(formatId);
+  const hasImmediateDraw = step === 1 && Boolean(onImmediateDraw);
 
   return (
     <div
@@ -90,16 +93,22 @@ export function StudioCreateQuickLaunchBar({
           <p className="truncate text-xs text-fg-2 [word-break:keep-all]">{nextStepLabel}</p>
         </div>
       </div>
-      <div className="studio-create-quick-launch-actions">
-        {step === 1 && onJumpToReview && ready ? (
+      <div
+        className="studio-create-quick-launch-actions"
+        data-has-immediate-draw={hasImmediateDraw ? "true" : undefined}
+      >
+        {hasImmediateDraw && onImmediateDraw ? (
           <button
             type="button"
-            data-studio-create-fast-review="true"
-            onClick={onJumpToReview}
-            className="studio-create-fast-review-btn"
+            data-primary-decision="start-draw"
+            data-tone="fill"
+            disabled={!ready || creating}
+            aria-busy={creating || undefined}
+            onClick={onImmediateDraw}
+            className="studio-create-immediate-draw-btn min-h-12"
           >
-            <span>{bt("바로 시작 확인", "Skip to review")}</span>
-            <ArrowRight size={14} aria-hidden="true" />
+            <span>{creating ? bt("여는 중…", "Opening…") : bt("바로 그리기", "Start drawing")}</span>
+            <ArrowRight size={16} aria-hidden="true" />
           </button>
         ) : null}
         <StudioCreateStepActions step={step} onStep={onStep} ready={ready} />

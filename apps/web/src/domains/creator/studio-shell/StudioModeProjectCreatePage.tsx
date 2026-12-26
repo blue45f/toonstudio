@@ -479,8 +479,9 @@ export function StudioModeProjectCreatePage() {
                   height={documentHeight}
                   nextStepLabel={nextStepLabel}
                   ready={titleReady && sizeReady}
+                  creating={creating}
                   onStep={stepFlow.goTo}
-                  onJumpToReview={returnToReview}
+                  onImmediateDraw={() => { create({ immediateEditor: true }); }}
                 />
               )}
             />

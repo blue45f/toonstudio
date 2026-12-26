@@ -209,17 +209,17 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
       {summary.isEmpty ? null : summary.continueCandidate ? (
               <div
                 data-testid="library-momentum-continue-card"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-raised/65 px-3.5 py-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card px-4 py-3.5"
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-panel text-accent">
-                    <BookOpen size={16} strokeWidth={1.6} aria-hidden="true" />
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent">
+                    <BookOpen size={18} strokeWidth={1.7} aria-hidden="true" />
                   </span>
                   <div className="min-w-0">
-                    <p className="text-xs font-medium text-fg-3 [word-break:keep-all]">
+                    <p className="text-xs font-semibold text-fg-2 [word-break:keep-all]">
                       {bt("오늘 이어 볼 추천 1편", "Today's continue-reading pick")}
                     </p>
-                    <p className="truncate text-sm font-semibold text-fg [word-break:keep-all]">
+                    <p className="line-clamp-1 text-base font-bold text-fg [word-break:keep-all]">
                       {resolvedCandidate
                         ? resolvedCandidate.title
                         : summary.continueCandidate.readState === "reading"
@@ -231,26 +231,38 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
                   </div>
                 </div>
 
-                {resolvedCandidate ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {resolvedCandidate ? (
+                    <Link
+                      href={`/title/${encodeURIComponent(resolvedCandidate.slug)}`}
+                      data-testid="library-continue-title-link"
+                      data-library-primary-cta="true"
+                      className="catalog-w4-action inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 motion-reduce:transition-none [word-break:keep-all]"
+                    >
+                      {bt("이어 보기", "Continue")}
+                      <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      data-testid="library-continue-shelf-jump"
+                      data-library-primary-cta="true"
+                      onClick={() => handleSelectStatusFilter(summary.continueCandidate!.readState)}
+                      className="catalog-w4-action inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-opacity hover:opacity-90 motion-reduce:transition-none [word-break:keep-all]"
+                    >
+                      {bt("해당 목록 열기", "Open shelf")}
+                      <ArrowRight size={14} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                  )}
                   <Link
-                    href={`/title/${encodeURIComponent(resolvedCandidate.slug)}`}
-                    data-testid="library-continue-title-link"
-                    className="catalog-w4-action inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line-strong bg-panel px-3.5 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent [word-break:keep-all]"
+                    href="/discover"
+                    data-testid="library-continue-discover-secondary"
+                    className="catalog-w4-action inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors hover:border-accent hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
                   >
-                    {bt("이어 보기", "Continue")}
-                    <ArrowRight size={13} strokeWidth={1.6} aria-hidden="true" />
+                    <Compass size={14} strokeWidth={1.6} aria-hidden="true" />
+                    {bt("작품 찾기", "Find stories")}
                   </Link>
-                ) : (
-                  <button
-                    type="button"
-                    data-testid="library-continue-shelf-jump"
-                    onClick={() => handleSelectStatusFilter(summary.continueCandidate!.readState)}
-                    className="catalog-w4-action inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line-strong bg-panel px-3.5 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent [word-break:keep-all]"
-                  >
-                    {bt("해당 목록 열기", "Open shelf")}
-                    <ArrowRight size={13} strokeWidth={1.6} aria-hidden="true" />
-                  </button>
-                )}
+                </div>
               </div>
             ) : (
               <div
@@ -262,7 +274,8 @@ export function LibraryReadingMomentumBar({ titlesById }: LibraryReadingMomentum
                 </span>
                 <Link
                   href="/discover"
-                  className="catalog-w4-action inline-flex min-h-11 items-center gap-1 font-semibold text-accent hover:underline"
+                  data-library-primary-cta="true"
+                  className="catalog-w4-action inline-flex min-h-11 items-center gap-1 rounded-xl bg-accent px-3.5 py-2 font-semibold text-on-accent transition-opacity hover:opacity-90 motion-reduce:transition-none [word-break:keep-all]"
                 >
                   {bt("새 작품 찾기", "Find next story")}
                   <ArrowRight size={13} strokeWidth={1.6} aria-hidden="true" />

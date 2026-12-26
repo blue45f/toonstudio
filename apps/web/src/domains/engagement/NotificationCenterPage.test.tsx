@@ -186,10 +186,27 @@ describe("NotificationCenterPage 직군 알림 설정 연동", () => {
     useEngagement.getState().archiveNotification(item.id);
 
     renderPage();
+    const filterDisclosure = screen.getByTestId("notification-filters-disclosure") as HTMLDetailsElement;
+    expect(filterDisclosure.open).toBe(false);
+    filterDisclosure.open = true;
     fireEvent.keyDown(screen.getByRole("button", { name: /알림 필터$/u }), { key: "Enter" });
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /^보관/ }));
 
     expect(screen.getByText("제작 알림 review")).toBeTruthy();
+  });
+
+  it("모두 읽음 단일 주 CTA와 닫힌 단일 깊이 세부 필터를 제공한다", () => {
+    seedNotifications(2);
+    renderPage();
+
+    const markAllBtn = screen.getByRole("button", { name: "모두 읽음" });
+    expect(markAllBtn).toHaveProperty("disabled", false);
+    const filterDisclosure = screen.getByTestId("notification-filters-disclosure") as HTMLDetailsElement;
+    expect(filterDisclosure.open).toBe(false);
+    expect(filterDisclosure.querySelector("details")).toBeNull();
+
+    fireEvent.click(markAllBtn);
+    expect(screen.getByRole("button", { name: "모두 읽음" })).toHaveProperty("disabled", true);
   });
 
   it("직군 설정이 없으면 제작 알림을 숨기지 않고 안내도 없다", () => {

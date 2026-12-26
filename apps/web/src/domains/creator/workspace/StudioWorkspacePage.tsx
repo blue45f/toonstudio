@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   BookOpen,
+  ChevronDown,
   ClipboardList,
   Compass,
   FolderOpen,
@@ -348,48 +349,78 @@ export function StudioWorkspacePage({ surface = "home" }: { readonly surface?: W
                 allWorksHref="/studio"
                 t={bt}
               />
-
-              <WorkspaceWorkLinks projectId={project?.id} links={links} />
             </div>
           </div>
-          <StudioWorkspaceRecentWorks projects={context.projects} selectedId={project?.id} locale={locale} onSelect={chooseProject} />
-          <section className="workspace-personal-studio-card" aria-labelledby="workspace-personal-studio-title" data-character-ready={selectedCharacter ? "true" : "false"}>
-            <div className="workspace-personal-studio-visual" aria-hidden="true">
-              <img
-                className="workspace-personal-studio-scene"
-                loading="lazy"
-                src="/brand/atelier-editorial/hero-sunlit-atelier.webp"
-                alt=""
-                width={1280}
-                height={715}
-                decoding="async"
-                onError={(event) => { event.currentTarget.style.display = "none"; }}
-              />
-              <span className="workspace-personal-studio-glow" />
-              {selectedCharacter
-                ? <StudioVirtualCharacterPortrait className="workspace-personal-studio-character" skin={selectedCharacter} />
-                : <span className="workspace-personal-studio-placeholder"><UserRound size={48} /></span>}
-              <span className="workspace-personal-studio-state">{selectedCharacter
-                ? bt("입장 준비됨", "Ready to enter")
-                : bt("선택 사항", "Optional")}</span>
-            </div>
-            <div className="workspace-personal-studio-copy">
-              <p className="workspace-eyebrow"><Compass size={14} aria-hidden="true" /> {bt("내 가상 스튜디오", "My virtual studio")}</p>
-              <h2 id="workspace-personal-studio-title">{selectedCharacter
-                ? bt(`${joinKoreanWithAnd(selectedCharacter.labelKo)} 내 공간`, `My space with ${selectedCharacter.labelEn}`)
-                : bt("캐릭터로 작업실 둘러보기", "Explore the studio as a character")}</h2>
-              <p>{selectedCharacter
-                ? bt("작업실에서 내 책상과 자료를 찾아보세요.", "Visit your desk and materials in the virtual studio.")
-                : bt("가상 작업실에서 쓸 모습과 이름을 고를 수 있어요.", "Pick a look and name to use in your virtual studio.")}</p>
-              <div className="workspace-personal-studio-actions">
-                <Link className="workspace-primary" href={personalStudioHref}>{selectedCharacter
-                  ? bt("내 스튜디오 입장", "Enter my studio")
-                  : bt("캐릭터 선택", "Choose character")}<ArrowRight size={18} aria-hidden="true" /></Link>
-                {project ? <Link href={links.space}><MapPin size={17} aria-hidden="true" />{bt("작품 협업 공간", "Work collaboration space")}</Link> : null}
-                {selectedCharacter ? <Link href="/onboarding/character?next=%2Fhome">{bt("캐릭터 변경", "Change character")}</Link> : null}
+          {loading || context.projects.length > 0 ? (
+            <StudioWorkspaceRecentWorks projects={context.projects} selectedId={project?.id} locale={locale} onSelect={chooseProject} />
+          ) : null}
+          <div className="workspace-home-disclosures">
+            <details className="workspace-disclosure group" data-workspace-shortcuts-disclosure="true">
+              <summary className="workspace-disclosure-summary min-h-11 [word-break:keep-all]">
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <span>{bt("작품 단계 · 빠른 바로가기", "Project stages & quick links")}</span>
+                  <span className="text-xs font-semibold tabular-nums text-fg-2">
+                    {project ? bt("5개", "5") : bt("4개", "4")}
+                  </span>
+                </span>
+                <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="workspace-disclosure-body">
+                <WorkspaceWorkLinks projectId={project?.id} links={links} />
               </div>
-            </div>
-          </section>
+            </details>
+            <details className="workspace-disclosure group" data-workspace-virtual-studio-disclosure="true">
+              <summary className="workspace-disclosure-summary min-h-11 [word-break:keep-all]">
+                <span className="inline-flex min-w-0 items-center gap-2">
+                  <Compass size={15} aria-hidden="true" className="shrink-0 text-accent" />
+                  <span>{bt("내 가상 스튜디오 · 캐릭터 공간", "My virtual studio & character space")}</span>
+                  <span className="text-xs font-semibold text-fg-2">
+                    {selectedCharacter ? bt("입장 준비됨", "Ready") : bt("선택 사항", "Optional")}
+                  </span>
+                </span>
+                <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+              </summary>
+              <div className="workspace-disclosure-body">
+                <section className="workspace-personal-studio-card" aria-labelledby="workspace-personal-studio-title" data-character-ready={selectedCharacter ? "true" : "false"}>
+                  <div className="workspace-personal-studio-visual" aria-hidden="true">
+                    <img
+                      className="workspace-personal-studio-scene"
+                      loading="lazy"
+                      src="/brand/atelier-editorial/hero-sunlit-atelier.webp"
+                      alt=""
+                      width={1280}
+                      height={715}
+                      decoding="async"
+                      onError={(event) => { event.currentTarget.style.display = "none"; }}
+                    />
+                    <span className="workspace-personal-studio-glow" />
+                    {selectedCharacter
+                      ? <StudioVirtualCharacterPortrait className="workspace-personal-studio-character" skin={selectedCharacter} />
+                      : <span className="workspace-personal-studio-placeholder"><UserRound size={48} /></span>}
+                    <span className="workspace-personal-studio-state">{selectedCharacter
+                      ? bt("입장 준비됨", "Ready to enter")
+                      : bt("선택 사항", "Optional")}</span>
+                  </div>
+                  <div className="workspace-personal-studio-copy">
+                    <p className="workspace-eyebrow"><Compass size={14} aria-hidden="true" /> {bt("내 가상 스튜디오", "My virtual studio")}</p>
+                    <h2 id="workspace-personal-studio-title">{selectedCharacter
+                      ? bt(`${joinKoreanWithAnd(selectedCharacter.labelKo)} 내 공간`, `My space with ${selectedCharacter.labelEn}`)
+                      : bt("캐릭터로 작업실 둘러보기", "Explore the studio as a character")}</h2>
+                    <p className="line-clamp-2 [word-break:keep-all]">{selectedCharacter
+                      ? bt("작업실에서 내 책상과 자료를 찾아보세요.", "Visit your desk and materials in the virtual studio.")
+                      : bt("가상 작업실에서 쓸 모습과 이름을 고를 수 있어요.", "Pick a look and name to use in your virtual studio.")}</p>
+                    <div className="workspace-personal-studio-actions">
+                      <Link className="workspace-secondary-action min-h-11 gap-1.5 [word-break:keep-all]" href={personalStudioHref}>{selectedCharacter
+                        ? bt("내 스튜디오 입장", "Enter my studio")
+                        : bt("캐릭터 선택", "Choose character")}<ArrowRight size={18} aria-hidden="true" /></Link>
+                      {project ? <Link className="min-h-11" href={links.space}><MapPin size={17} aria-hidden="true" />{bt("작품 협업 공간", "Work collaboration space")}</Link> : null}
+                      {selectedCharacter ? <Link className="min-h-11" href="/onboarding/character?next=%2Fhome">{bt("캐릭터 변경", "Change character")}</Link> : null}
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </details>
+          </div>
         </> : surface === "team" ? <WorkspaceTeamContent links={links} project={project} /> : <WorkspaceExploreContent />}
       </section>
 
