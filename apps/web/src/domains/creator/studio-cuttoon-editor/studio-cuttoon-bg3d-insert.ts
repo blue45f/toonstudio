@@ -17,6 +17,7 @@ import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import { uid } from "../workspace/studio-id";
 import { describeStudioBg3dCutCopy, describeStudioBg3dInsertion, placeStudioBg3dImage, planStudioBg3dInsertion } from "../bg3d/studio-bg3d-cut-placement";
+import { planStudioBg3dCutCopy } from "../bg3d/studio-bg3d-panel-copy";
 import { isEffectivelyLocked } from "../layer/layers";
 import { commitStudioLinked3dPreparedPass, prepareStudioLinked3dLinePass } from "../workspace/linked-3d-pass-transaction";
 import { detachStudioLinked3dCorrections, materializeStudioLinked3dLinePassLocator, removeStudioLinked3dRenderLinks, upsertStudioLinked3dRenderLink } from "../workspace/linked-3d-render-document";
@@ -86,15 +87,13 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     const request = result.cutCopy;
     const canCopy = () => !workId && !bg3dDccSourceRef?.current && cutAccessCurrent()
       && sourceElements === activePage.elements && sourceHeight === activePage.canvasH;
-    let copy: ReturnType<typeof import("../bg3d/studio-bg3d-panel-copy").planStudioBg3dCutCopy> = null;
+    let copy: ReturnType<typeof planStudioBg3dCutCopy> = null;
     if ("cutCopy" in result) {
       if (!request || !canCopy()) {
         setError("다른 컷에 복사할 수 있는 개인 원고인지 확인해 주세요.");
         return false;
       }
-      const { planStudioBg3dCutCopy } = await import("../bg3d/studio-bg3d-panel-copy");
-      copy = canCopy() && bg3dMutationTicketRef?.current === cutTicket
-        ? planStudioBg3dCutCopy(activePage, targetElementId, result) : null;
+      copy = planStudioBg3dCutCopy(activePage, targetElementId, result);
       if (!copy) {
         setError("원본과 빈 컷, 연결된 인물을 확인할 수 없어 원고에 넣지 않았어요.");
         return false;
