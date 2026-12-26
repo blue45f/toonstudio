@@ -1,10 +1,12 @@
 "use no memo";
+import { getLang } from "@/shared/lib/i18n";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { offerStudioBg3dInitialLocation, offerStudioBg3dLocationAlignment, offerStudioBg3dLocationChange } from "./studio-bg3d-location-offer";
 import { firstStudioLocationLight, frameFirstStudioLocation } from "./studio-bg3d-stage-import";
+import { captureStudioBg3dPlacementRequest } from "./studio-bg3d-placement-request";
 import { captureStudioBg3dOpeningProp } from "./studio-bg3d-opening-prop";
 import { suggestStudioBg3dDeskFloorPoint } from "./studio-bg3d-desk-placement";
 import { resolveStudioBg3dLibrarySource, studioBg3dPlacementName } from "./studio-bg3d-import-source-binding";
@@ -190,8 +192,10 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
     ) return false;
     if (!canAdmitSceneNodes(1)) return false;
     setError(null);
+    const current = captureStudioBg3dPlacementRequest(h);
     try {
       const openingProp = captureStudioBg3dOpeningProp(h, modelId);
+      let started = false;
       const result = await studioBg3dModalOperationCoordinator.runSceneMutation(
         session,
         async (lease) => {
@@ -199,7 +203,7 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
           const record = await ensureModelRootCached(
             modelId,
             session,
-            lease.isCurrent,
+            () => lease.isCurrent() && current(),
             lease.signal,
           );
           lease.throwIfRevoked();
@@ -221,9 +225,15 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
         },
         ({ record, asset }: { record: Bg3dVerifiedStoredRecord; asset: StudioBg3dPlacementPreviewAsset }) => {
           if (isMaterialBackendCurrent?.() === false) throw new StudioBg3dStaleModalOperationError();
-          if (surfaceSnapArmedRef.current) cancelSurfaceSnap();
-          placementTokenSequenceRef.current += 1;
+          if (!current()) return;
           const view = viewportApiRef.current?.readView();
+          const floor = suggestStudioBg3dDeskFloorPoint(h, asset, view);
+          if (floor === "unavailable") {
+            setError(getLang() === "ko" ? "인물이 화면에 나타나면 책상을 다시 선택해 주세요."
+              : "Select the desk again once the character appears in the scene.");
+            return;
+          }
+          if (surfaceSnapArmedRef.current) cancelSurfaceSnap();
           const initialTarget = view?.target ?? [0, 0, 0];
           const idle = createStudioBg3dPlacementSession();
           const begun = transitionStudioBg3dPlacementSession(idle, {
@@ -232,12 +242,13 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
             storageId: record.id,
             placementToken: `place-${placementTokenSequenceRef.current}-${Date.now()}`,
             sourceKind: "asset-library",
-            floorPoint: suggestStudioBg3dDeskFloorPoint(h, asset, view) ?? [initialTarget[0], initialTarget[2]],
+            floorPoint: floor ?? [initialTarget[0], initialTarget[2]],
           });
           if (!begun.ok || begun.state.phase !== "preview") {
             throw new Error("placement-session-unavailable");
           }
           publishPlacementSession(begun.state);
+          started = true;
           if (openingProp) openingProps.set(asset, openingProp);
           setPlacementPreviewAsset(asset);
           setSurfaceSnapStatus({
@@ -248,9 +259,9 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
           setRefTick((revision: number) => revision + 1);
         },
       );
-      return result.status === "committed";
+      return started && result.status === "committed";
     } catch (modelFailure) {
-      if (!isModalAssetSessionCurrent(session) || isMaterialBackendCurrent?.() === false) return false;
+      if (!current() || !isModalAssetSessionCurrent(session) || isMaterialBackendCurrent?.() === false) return false;
       setError(modelFailure instanceof StudioBg3dModelMetricPolicyError ? studioBg3dModelMetricPolicyMessage() : modelFailure instanceof StudioBg3dThreeOperationError ? modelFailure.message : modelFailure instanceof StudioBg3dModelPlacementAdmissionError ? modelFailure.message : frozenStatus6Text("studio.frozenStatus6.placement.integrityUnknown", "3D 모델의 원본·경계와 무결성을 확인하지 못해 배치 미리보기를 시작하지 않았어요."));
       return false;
     }

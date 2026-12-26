@@ -6,7 +6,7 @@ import { bindStudioBg3dImageCharacterScale, planStudioBg3dImportBindings, studio
 
 import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
 import { planStageRecast } from "./studio-stage-recast";
-import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, stageOpeningView, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import {
   createStudioBg3dImportedInstances,
@@ -261,7 +261,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         records, nextAttachmentByStorageId, plannedSourceFormats,
       );
       commitWithStageModelBindings(ctx, nextAttachmentByStorageId, nextStorageIdByAttachment, () => {
-        commitStudioBg3dModelImport(ctx, current, placements, params.initialCamera ?? openingView,
+        commitStudioBg3dModelImport(ctx, current, placements, params.initialCamera ?? stageOpeningView(ctx, plannedPlacements, openingView),
           params.replacement ? ctx.physicsRuntimeSourceRef.current : undefined, grip, recast);
       });
       ctx.setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));

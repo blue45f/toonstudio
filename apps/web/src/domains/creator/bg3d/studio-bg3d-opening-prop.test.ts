@@ -5,6 +5,8 @@ import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import { captureStudioBg3dOpeningCamera } from "./studio-bg3d-opening-camera";
+import { stageOpeningView } from "./studio-bg3d-stage-import";
 import { captureStudioBg3dOpeningProp } from "./studio-bg3d-opening-prop";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults, type StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { createStudioBg3dTrackedViewportApi } from "./studio-bg3d-viewport-mutation";
@@ -39,6 +41,33 @@ function fixture(document: StudioBg3dSceneDocument = defaults) {
   const place = (h: Host = host) => opening?.(h, preview, model, root, attachment);
   return { host, model, desk, frame, viewport, capture, opening, place, preview, attachment, root, applyView };
 }
+
+describe("첫 배역과 첫 소품이 공유하는 빈 장면의 구도", () => {
+  it.each(["첫 구도", "기본 구도 복귀", "복원 중", "구도 잠금", "렌즈 조작", "복원 대기"])(
+    "%s 상태를 내려받기 전과 확정 직전에 모두 확인한다", mode => {
+      const { host, viewport, frame } = fixture();
+      const opening = captureStudioBg3dOpeningCamera(host);
+      const navigation = { count: 1, activeShotId: null, restoring: false, mapOpen: false };
+      const changed = {
+        ...host, cameraNavigation: { state: navigation }, cameraFrameLocked: mode === "구도 잠금",
+        pendingInitialCameraRef: { current: mode === "복원 대기" ? defaults.camera : null },
+      };
+      if (mode === "기본 구도 복귀") navigation.count = 2;
+      if (mode === "복원 중") navigation.restoring = true;
+      if (mode === "렌즈 조작") frame.view = { ...defaults.camera, zoom: 1 + 1e-12 };
+      const ctx = { stageCamera: {
+        viewportApiRef: host.viewportApiRef, pendingInitialCameraRef: host.pendingInitialCameraRef,
+        isFresh: () => true, canFrameFirstActor: () => Boolean(opening?.(changed)),
+      } };
+      expect(Boolean(captureStudioBg3dOpeningCamera(changed))).toBe(mode === "첫 구도");
+      const proposed = { position: [0, 1, 4], target: [0, 1, 0], fovDegrees: 32 } as const;
+      const actor = [{ frameFirstActor: true, classification: "character" }] as const;
+      expect(stageOpeningView(ctx, actor, proposed)).toBe(mode === "첫 구도" ? proposed : undefined);
+      viewport.markInteraction();
+      expect(stageOpeningView(ctx, actor, proposed)).toBeUndefined();
+      expect(stageOpeningView(ctx, [{ classification: "prop" }], proposed)).toBe(proposed);
+    });
+});
 
 describe("빈 장면에 직접 놓은 첫 검수 소품", () => {
   it.each([

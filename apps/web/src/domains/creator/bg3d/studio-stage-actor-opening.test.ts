@@ -9,6 +9,8 @@ import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geome
 import {
   createStudioBg3dImportedInstances, planStudioBg3dImportPlacements, studioBg3dPlacementIngress,
 } from "./studio-bg3d-import-placement";
+import { createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession, type StudioBg3dPlacementSessionState } from "./studio-bg3d-placement-session";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { fitStudioStageInitialCamera, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { STUDIO_STAGE_VRM_CHARACTER_CATALOG } from "./studio-stage-actor-catalog";
 import { importStageActors, prepareStageModelFilesWithVrmSupport, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
@@ -49,6 +51,62 @@ describe("빈 장면에 놓은 첫 배역의 구도", () => {
       expect(placement).not.toHaveProperty("source");
       expect(studioBg3dPlacementIngress(placement)).toEqual({ kind: "user-file", modelFileExport: "allowed" });
     }
+  });
+
+  it.each(["책상 요청", "책상 미리보기", "선택 변경"])("배역 다운로드 도중 사용자가 바꾼 상태를 지킨다 (%s)", async action => {
+    const { host, importer } = stage(true);
+    const selectedIdsRef = { current: new Set<string>() };
+    const placementTokenSequenceRef = { current: 0 };
+    const placementSessionRef: { current: StudioBg3dPlacementSessionState } = { current: createStudioBg3dPlacementSession() };
+    const pending = importStageActors({ ...host, selectedIdsRef, placementTokenSequenceRef, placementSessionRef }, [{ entry }], fetchAsset);
+    if (action === "책상 요청") placementTokenSequenceRef.current += 1;
+    if (action === "선택 변경") selectedIdsRef.current.add("desk");
+    if (action === "책상 미리보기") {
+      const preview = transitionStudioBg3dPlacementSession(placementSessionRef.current, {
+        type: "begin", assetId: "desk", storageId: "storage-desk", placementToken: "desk-placement",
+        sourceKind: "asset-library", floorPoint: [1, 2],
+      });
+      if (!preview.ok || preview.state.phase !== "preview") throw new Error("책상 미리보기를 시작하지 못했습니다.");
+      placementSessionRef.current = preview.state;
+    }
+    const before = placementSessionRef.current;
+    await expect(pending).resolves.toBe(false);
+    expect(importer).not.toHaveBeenCalled();
+    expect(placementSessionRef.current).toBe(before);
+  });
+
+  it("배역 파일 검증 뒤에도 선택한 물체가 달라지면 장면에 반영하지 않는다", async () => {
+    const { host, importer } = stage(false);
+    const selectedIdsRef = { current: new Set(["desk"]) };
+    importer.mockImplementationOnce(async (...args) => {
+      const current = args[7];
+      expect(current?.()).toBe(true);
+      selectedIdsRef.current = new Set(["wheel"]);
+      return current?.() ?? true;
+    });
+    await expect(importStageActors({ ...host, selectedIdsRef }, [{ entry }], fetchAsset)).resolves.toBe(false);
+    expect(importer).toHaveBeenCalledOnce();
+    expect(selectedIdsRef.current).toEqual(new Set(["wheel"]));
+  });
+
+  it("첫 배역을 준비하며 직접 바꾼 구도는 유지하고 다른 장면 변경은 감지한다", async () => {
+    const { host, importer } = stage(true);
+    const document = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+    const physicsRuntimeSourceRef = { current: { document, customModels: [], primitives: [] } };
+    const pending = importStageActors({ ...host, physicsRuntimeSourceRef }, [{ entry }], fetchAsset);
+    const moved = { ...document, camera: { ...document.camera, zoom: 1.2 } };
+    physicsRuntimeSourceRef.current = { ...physicsRuntimeSourceRef.current, document: moved };
+    importer.mockImplementationOnce(async (...args) => {
+      const current = args[7];
+      expect(current?.()).toBe(true);
+      physicsRuntimeSourceRef.current = { ...physicsRuntimeSourceRef.current, document: {
+        ...moved, output: { ...moved.output, exportAspectRatio: 9 / 16 },
+      } };
+      expect(current?.()).toBe(false);
+      return false;
+    });
+    await expect(pending).resolves.toBe(false);
+    expect(importer).toHaveBeenCalledOnce();
   });
 
   it("지정한 카메라, 동반자, 두 배역, 기존 배경과 원고 인물에는 단독 구도를 제안하지 않는다", async () => {

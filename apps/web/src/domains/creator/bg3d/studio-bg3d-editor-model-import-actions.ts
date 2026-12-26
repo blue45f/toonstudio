@@ -57,7 +57,7 @@ import {
   deriveStudioBg3dSessionGlbValidationPolicy as deriveStudioBg3dGlbValidationPolicy,
 } from "./studio-bg3d-session-glb-policy";
 import { planStageRecast } from "./studio-stage-recast";
-import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImportedStageGrip, stageOpeningView, type StudioStageImportCameraContext, type StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { forgetStudioModelStorage, sessionUsesStudioModelStorage } from "./studio-bg3d-session-model-storage";
 import type { StudioBg3dHistoryCommandRefs } from "./studio-bg3d-history-command-adapter";
 import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
@@ -548,7 +548,7 @@ export function createStudioBg3dModelImportActions(
             records, nextAttachmentByStorageId, plannedSourceFormats,
           );
           commitWithStageModelBindings(ctx, nextAttachmentByStorageId, nextStorageIdByAttachment, () => {
-            commitStudioBg3dModelImport(ctx, current, placements, initialCamera ?? openingView, replacement ? physicsRuntimeSourceRef.current : undefined, grip, recast);
+            commitStudioBg3dModelImport(ctx, current, placements, initialCamera ?? stageOpeningView(ctx, plannedPlacements, openingView), replacement ? physicsRuntimeSourceRef.current : undefined, grip, recast);
           });
           setModelLibrary(libraryEntries);
           setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));

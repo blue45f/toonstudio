@@ -12,7 +12,7 @@ import { stageTabletop } from "./studio-stage-tabletop";
 export function suggestStudioBg3dDeskFloorPoint(
   h: StudioBg3dEditorHostBag, asset: StudioBg3dPlacementPreviewAsset, view: StudioBg3dCameraSettings | undefined,
 ) {
-  if (!view || h.operation !== "insert" || h.initialScene || h.initialDataUrl || h.openedUnappliedDraft
+  if (h.operation !== "insert" || h.initialScene || h.initialDataUrl || h.openedUnappliedDraft
     || h.sharedCharacters?.length || h.sharedCharacterCaptureElementIds?.length) return;
   const attachment = h.attachmentByStorageModelIdRef.current.get(asset.modelId);
   if (attachment?.source !== "bundled" || !stageTabletop(attachment.hash)) return;
@@ -25,11 +25,12 @@ export function suggestStudioBg3dDeskFloorPoint(
   const actors = live.customModels.filter(model => model.visible !== false && h.effectivelyVisibleLayerIds?.has(model.id) !== false);
   if (!actors.length) return;
   const identify = createStageModelResolver(h);
+  if (actors.some(actor => actor.parentId || actor.linkedSourceId || actor.handGrip || identify(actor).kind !== "character")) return;
+  if (!view) return "unavailable";
   for (const actor of actors) {
     const root = h.primitiveObjectsRef?.current.get(actor.id);
-    if (actor.parentId || actor.linkedSourceId || actor.handGrip || identify(actor).kind !== "character"
-      || h.failedCloneIds?.has(actor.id) || h.readyCloneIds?.has(actor.id) === false
-      || !root || !stageModelTransformCurrent(actor, root)) return;
+    if (h.failedCloneIds?.has(actor.id) || h.readyCloneIds?.has(actor.id) === false
+      || !root || !stageModelTransformCurrent(actor, root)) return "unavailable";
   }
 
   // 고스트는 월드 회전 0에서 시작한다. 이미 비어 있는 카메라 목표점은 그대로 둔다.

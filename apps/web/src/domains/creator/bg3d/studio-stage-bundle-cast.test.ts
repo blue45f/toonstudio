@@ -327,6 +327,23 @@ describe("검수 책상에 배역 한 명 추가", () => {
     expect(blocked.position[2]).toBeGreaterThan(new Box3().setFromObject(other, true).max.z);
   });
 
+  it("카메라 뒤의 책상이 원점을 차지하면 현재 시선 앞에 서고 숨긴 책상은 무시한다", async () => {
+    const { host, model, root } = await deskScene("desktop");
+    const view = {
+      projection: "perspective", position: [0, 1.4, 1], target: [0, 0.83, 4],
+      up: [0, 1, 0], fovDegrees: 43,
+    } as const;
+    const scene = { ...host, viewportApiRef: { current: { readView: () => view } } };
+    const [request] = await importCast(scene, [{ entry: webtoonStageModel("seoyun", "desktop") }]);
+    expect(request.position).toEqual([0, 0, 4]);
+    expect(Math.abs(request.rotationYRadians ?? 0)).toBeCloseTo(Math.PI);
+    expect(request.frameFirstActor).toBeUndefined();
+    expect(placeBundleCast(scene, [[0, 0, 4]], [1.7])).toEqual([]);
+    expect(placeBundleCast({ ...scene, customModels: [{ ...model, visible: false }] }, [], [1.7])).toBeUndefined();
+    root.position.x = 3;
+    expect(placeBundleCast(scene, [], [1.7])).toBeUndefined();
+  });
+
   it("분류가 비어도 원본만 확인하고 숨김·연결·두 명·로딩 실패를 구분한다", async () => {
     const { host, model, asset } = await deskScene("mobile");
     const mark = (extra: StudioStageSpawnerHostLike = {}) => placeBundleCast({ ...host, ...extra }, [], [1.7]);

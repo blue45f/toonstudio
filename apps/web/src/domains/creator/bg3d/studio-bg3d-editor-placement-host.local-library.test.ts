@@ -390,7 +390,7 @@ describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원
     expect(applyView).toHaveBeenCalledOnce();
   });
 
-  it.each(["정면", "측면", "인물 둘", "목표점이 비어 있음", "원고 다시 열기", "직접 이동", "바닥 탭", "표면 탭"])(
+  it.each(["정면", "측면", "인물 둘", "인물 준비 중", "인물 로딩 실패", "선택 변경", "목표점이 비어 있음", "원고 다시 열기", "직접 이동", "바닥 탭", "표면 탭"])(
     "책상 미리보기에서만 인물을 피하고 구도와 직접 지정한 접지점을 유지한다 (%s)", async scenario => {
       const value = await storedTemplateFixture();
       const host = templateHost(value);
@@ -420,12 +420,27 @@ describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원
       Object.assign(host.h, {
         operation: "insert", initialScene: scenario === "원고 다시 열기" ? document : undefined,
         genericModelClassifications: new Map([[value.local.id, "character"]]),
-        readyCloneIds: new Set(groups.keys()), primitiveObjectsRef: { current: groups },
+        readyCloneIds: scenario === "인물 준비 중" ? new Set() : new Set(groups.keys()),
+        failedCloneIds: scenario === "인물 로딩 실패" ? new Set(groups.keys()) : new Set(),
+        primitiveObjectsRef: { current: groups },
         viewportApiRef: { current: { readView: () => view, applyView } },
       });
       try {
         const { preview, placementSessionRef, move, confirm } = preparePlacement(host);
-        expect(await host.h.addCustomModelToScene?.(desk.id), JSON.stringify(host.setError.mock.calls)).toBe(true);
+        const selectedIdsRef = { current: new Set<string>() };
+        host.h.selectedIdsRef = selectedIdsRef;
+        const pending = host.h.addCustomModelToScene?.(desk.id);
+        if (scenario === "선택 변경") selectedIdsRef.current = new Set(groups.keys());
+        if (scenario === "인물 준비 중" || scenario === "인물 로딩 실패" || scenario === "선택 변경") {
+          expect(await pending).toBe(false);
+          expect(preview).not.toHaveBeenCalled();
+          expect(placementSessionRef.current.phase).toBe("idle");
+          expect(host.h.setSelectedIds).not.toHaveBeenCalled();
+          expect(host.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+          expect(host.current.customModels).toEqual(before);
+          return;
+        }
+        expect(await pending, JSON.stringify(host.setError.mock.calls)).toBe(true);
         const session = placementSessionRef.current, asset = preview.mock.calls[0][0];
         if (session.phase !== "preview" || !asset) throw new Error("책상 미리보기가 필요합니다.");
         expect(host.current.customModels).toEqual(before);

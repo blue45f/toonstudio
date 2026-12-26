@@ -90,6 +90,7 @@ export interface StudioStageImportCameraContext {
   readonly viewportApiRef: { readonly current: Pick<BgViewportApi, "readFramingState" | "applyView"> | null };
   readonly pendingInitialCameraRef: StudioBg3dPendingCameraTarget;
   readonly isFresh: () => boolean;
+  readonly canFrameFirstActor?: () => boolean;
   readonly canDressIncomingCast?: (scene: ImportScene) => boolean;
   readonly readHistoryCamera?: () => StudioBg3dCameraSettings | undefined;
   readonly readOpeningCamera?: () => StudioBg3dCameraSettings | undefined;
@@ -99,6 +100,12 @@ type ImportScene = StudioBg3dModelImportActionsContext["physicsRuntimeSourceRef"
 type ImportCommitContext = Pick<StudioBg3dModelImportActionsContext,
   "stageCamera" | "commitImmediateHistoryTransition" | "replaceCanonicalDocumentState" | "setSelectedIds" | "setRefTick"
 > & Partial<Pick<StudioBg3dModelImportActionsContext, "modelRootCacheRef" | "materialBackend">>;
+
+/** 파일을 읽는 동안 구도를 조작했어도 모델 자체는 가져온다. 직접 지정한 카메라는 별도 경로다. */
+export function stageOpeningView(ctx: Pick<ImportCommitContext, "stageCamera">,
+  placements: StudioBg3dImportPlacements, camera: StudioStageInitialCamera | undefined) {
+  return camera && placements[0]?.frameFirstActor && ctx.stageCamera?.canFrameFirstActor?.() === false ? undefined : camera;
+}
 
 const CARD_ASPECT = 960 / 612;
 const DEFAULT_CAMERA = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;

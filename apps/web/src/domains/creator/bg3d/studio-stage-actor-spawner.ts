@@ -45,6 +45,7 @@ import {
 } from "./studio-stage-dialogue-pair";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { Camera, Object3D } from "three";
+import { captureStageActorPlacement, type StudioBg3dPlacementRequestHost } from "./studio-bg3d-placement-request";
 import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
 import type { StudioBg3dCatalogMount } from "./studio-bg3d-model-metric-placement";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
@@ -59,7 +60,7 @@ const GLB_MAGIC = 0x46546c67;
 const GLB_VERSION = 2;
 const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 
-export interface StudioStageSpawnerHostLike extends StageDialogueHost {
+export interface StudioStageSpawnerHostLike extends StageDialogueHost, StudioBg3dPlacementRequestHost {
   readonly setStageCastFrameHint?: (hint: StageCastFrameHint | null) => void;
   readonly viewportApiRef?: { readonly current: Partial<Pick<BgViewportApi, "readView" | "readFramingState">> | null };
   readonly physicsRuntimeSourceRef?: { readonly current?: {
@@ -72,7 +73,6 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
   } };
   readonly sceneRecoveryError?: string | null;
   readonly canRecastStageFamily?: (ids: readonly string[]) => boolean;
-  readonly selectedIdsRef?: { readonly current: ReadonlySet<string> };
   readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };
   readonly captureRef?: { readonly current: { readonly camera: Camera | null } | null };
   readonly getCustomModels?: () => StudioStageSpawnerHostLike["customModels"];
@@ -471,16 +471,15 @@ export async function importStageActors(
   // 묶음 구도와 사용자가 지정한 좌표는 그대로 두고, 인물만 직접 추가할 때 장소에 맞춘다.
   const automatic = !replacement && !proposedCamera && !placementIsCurrent && actors.length <= 2
     && actors.every(item => item.entry.kind !== "stage-prop" && !item.positionOffset);
-  // 다운로드 중 장소를 되돌리거나 옮겼다면 원점에 인물을 추가해 다시 실행 기록을 지우지 않는다.
-  const requestedScene = automatic ? host.physicsRuntimeSourceRef?.current : undefined;
   // 파일을 받기 전의 모달 세션을 고정한다. 같은 호스트가 다른 원고에 재사용될 수 있다.
   const session = host.beginStageImport?.();
   if (host.beginStageImport && !session) return false;
+  const pending = automatic ? captureStageActorPlacement(host) : undefined;
   const files = await Promise.all(actors.map(({ entry }) => fetchStageActorEntryAsFile(entry, fetchImpl, session?.signal)))
     .catch(() => null);
-  if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
+  if (!files || pending?.() === false || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
     || ((pet || first.surfaceHeightMeters !== undefined) && placementIsCurrent && !placementIsCurrent())
-    || (beside && !beside.isCurrent()) || (automatic && host.physicsRuntimeSourceRef?.current !== requestedScene)) return false;
+    || (beside && !beside.isCurrent())) return false;
   const before = liveModels(host) ?? host.customModels ?? [];
   const staged = proposedCamera?.atmosphere && before.length && !replacement
     ? placeStageSetBehindCast(readStageImportLayout(host, "set"), actors) : undefined;
@@ -542,7 +541,7 @@ export async function importStageActors(
       label: entry.kind === "vrm-character" ? resolveBundledVrmDisplayName(entry.id, label, locale) : label,
     };
   });
-  const current = marks && requestedScene ? () => host.physicsRuntimeSourceRef?.current === requestedScene
+  const current = pending ? () => pending(true)
     : beside && placementIsCurrent ? () => beside.isCurrent() && placementIsCurrent()
     : beside?.isCurrent ?? placementIsCurrent;
   const guards: [replacement?: StudioStageReplacement, placementIsCurrent?: () => boolean] = replacement

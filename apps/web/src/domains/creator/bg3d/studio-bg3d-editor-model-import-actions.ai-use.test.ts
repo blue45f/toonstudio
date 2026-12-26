@@ -209,7 +209,7 @@ beforeEach(() => {
 });
 
 describe("검수된 캐릭터 GLB 직접 가져오기", () => {
-  it.each(["첫 배치", "사용자 이동", "구도 잠금", "저장한 컷", "직접 지정한 카메라"])("%s 상태에서 가져오기 한 번으로 인물과 구도를 확정한다", async mode => {
+  it.each(["첫 배치", "사용자 이동", "구도 잠금", "저장한 컷", "기본 구도 복원", "직접 지정한 카메라"])("%s 상태에서 가져오기 한 번으로 인물과 구도를 확정한다", async mode => {
     const h = harness(), primary = file("배역.glb");
     const source = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
     const custom = { ...source.camera, fovDegrees: 41 };
@@ -227,15 +227,16 @@ describe("검수된 캐릭터 GLB 직접 가져오기", () => {
       commitStudioBg3dHistoryTransition(history, { before, after, ...options });
     });
     const applyView = vi.fn(() => true);
-    let view = source.camera, locked = false;
+    let view = source.camera, locked = false, restored = false;
     Object.assign(h.context, { stageCamera: {
       viewportApiRef: { current: { applyView, readFramingState: () => ({ view, viewportAspect: 16 / 9 }) } },
-      pendingInitialCameraRef: { current: null }, isFresh: () => !locked,
+      pendingInitialCameraRef: { current: null }, isFresh: () => !locked, canFrameFirstActor: () => !restored,
     } });
     const item = { format: "glb", primaryPath: primary.name, primary };
     runtime.plan.mockReturnValueOnce(planOf(item));
     const root = new Mesh(new BoxGeometry(0.7, 2, 0.4), new MeshBasicMaterial());
     runtime.admit.mockImplementationOnce(async () => {
+      if (mode === "기본 구도 복원" || mode === "직접 지정한 카메라") restored = true;
       if (mode === "사용자 이동") view = custom;
       if (mode === "구도 잠금") locked = true;
       if (mode === "저장한 컷") Object.assign(scene.document, { shots: [{ id: "portrait", name: "인물", camera: { fovDegrees: 41 } }] });

@@ -125,6 +125,8 @@ export function placeBundleCast(
   const toward = stageTowardCamera(right);
   const eye = view ? view.position[0] * toward.x + view.position[2] * toward.z : Infinity;
   const selected = host.selectedIdsRef?.current ?? host.selectedIds;
+  const { radius, toe } = BUNDLE_CAST_CLEARANCE;
+  let deskAtOrigin = false;
   const objects = [];
   for (const { id } of [...props, ...(live?.primitives ?? [])]) {
     if (host.effectivelyVisibleLayerIds?.has(id) === false) continue;
@@ -146,16 +148,30 @@ export function placeBundleCast(
     const center = x * toward.x + z * toward.z;
     const depth = Math.abs(toward.x) * w + Math.abs(toward.z) * d;
     // 카메라 뒤, 바닥 아래, 인물보다 높은 천장 장식은 동선을 막지 않는다.
-    if (center - depth >= eye || max[1] <= 0 || min[1] > Math.max(...heights)) continue;
+    if (max[1] <= 0 || min[1] > Math.max(...heights)) continue;
+    if (center - depth >= eye) {
+      if (tables.has(id) && Math.abs(x) < w + radius && Math.abs(z) < d + radius) deskAtOrigin = true;
+      continue;
+    }
     const front = center + depth;
     const half = Math.abs(right.x) * w + Math.abs(right.z) * d;
     const distance = selected?.has(id) ? -1 : Math.hypot(x - (view?.target[0] ?? 0), z - (view?.target[2] ?? 0));
     objects.push({ id, across, center, back: center - depth, front, half, distance, x, y: (min[1] + max[1]) / 2, z });
   }
   const room = objects.filter(item => anchors.has(item.id)).sort((a, b) => a.distance - b.distance)[0];
-  // 화면 뒤에 있는 개인 소품만 남았다면 현재 구도의 빈 바닥을 사용한다.
-  if (!room) return rooms.size ? [] : undefined;
-  const { radius, toe } = BUNDLE_CAST_CLEARANCE;
+  if (!room) {
+    if (rooms.size) return [];
+    if (!deskAtOrigin || !view) return;
+    // 화면 뒤의 책상을 따라가지 않는다. 원점이 막혔으면 현재 시선 앞의 빈 바닥에 선다.
+    const [x, , z] = view.target;
+    const across = x * right.x + z * right.z;
+    const depth = x * toward.x + z * toward.z;
+    const position: Point = [x, 0, z];
+    if (depth >= eye - radius || occupied.some(other => !enoughSpace(position, other))
+      || objects.some(item => Math.abs(across - item.across) < item.half + radius
+        && depth > item.back - radius && depth < item.front + radius)) return [];
+    return [{ position, rotationYRadians: facing(position, view.position) }];
+  }
   const frame = resolveStudioBg3dCaptureFrame({
     viewportWidth: 1000 * viewportAspect, viewportHeight: 1000, aspectRatio: live?.document?.output?.exportAspectRatio,
   });
