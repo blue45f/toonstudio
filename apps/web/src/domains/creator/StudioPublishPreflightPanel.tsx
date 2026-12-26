@@ -161,7 +161,9 @@ export function StudioPublishPreflightPanel({
       setUncontrolledTarget(nextTarget);
     }
     onExportTargetChange?.(nextTarget);
-    const nextProfile = publishProfileForExportTarget(nextTarget);
+    const nextProfile = profile !== "generic" && defaultExportTargetForPublishProfile(profile) === nextTarget
+      ? profile
+      : publishProfileForExportTarget(nextTarget);
     if (nextProfile !== profile) {
       onProfileChange(nextProfile);
     }
