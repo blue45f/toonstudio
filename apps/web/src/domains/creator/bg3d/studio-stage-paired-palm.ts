@@ -5,6 +5,7 @@ import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
+import { highFiveClavicleYaw, highFivePalmYaw, highFiveShoulder, loweredHandDirection } from "./studio-stage-high-five-shoulder";
 
 export type StagePalmSide = "left" | "right";
 export interface StagePalmActor {
@@ -154,7 +155,8 @@ function readRig(root: Object3D) {
     skin.getVertexPosition(i, sample).applyMatrix4(skin.matrixWorld).applyQuaternion(faceFront);
     headFront = Math.max(headFront, sample.z);
   }
-  return { left: arm("Left"), right: arm("Right"), head, headFront, yaw, faceFront, restY, sole, apply, vertices, skin, bone };
+  return { left: arm("Left"), right: arm("Right"), head, headFront, yaw, faceFront, restY, sole, apply, vertices, skin, bone,
+    joints: controller.joints };
 }
 
 type Rig = NonNullable<ReturnType<typeof readRig>>;
@@ -165,6 +167,24 @@ export { basis as stageArmBasis, write as writeStageArmOffset, aim as aimStageBo
 export function stagePalmRig(root: Object3D) {
   if (!rigs.has(root)) rigs.set(root, readRig(root));
   return rigs.get(root);
+}
+
+/** 접촉하지 않는 손은 끝마디까지 유지한다. 새 포즈의 가중치가 1이므로 현재 보이는 회전을 옮긴다. */
+function keepPose(rig: Rig, rest: Rig["left"], pose: StudioBg3dPoseLayer | undefined): Changes {
+  if (!pose?.enabled || pose.weight <= 0) return [];
+  const keys = new Set(rest.fingers.flat().map(joint => joint.key));
+  const previous = highFiveShoulder(rig.joints, pose.joints);
+  for (const arm of [rig.left, rig.right]) if (arm.clavicle.key !== previous?.key) keys.add(arm.clavicle.key);
+  return pose.joints.filter(joint => keys.has(joint.jointKey)).map(joint => pose.weight === 1 ? joint : {
+    jointKey: joint.jointKey,
+    rotationOffset: new Quaternion(...joint.rotationOffset).normalize().slerp(identity, 1 - pose.weight).normalize().toArray(),
+  });
+}
+
+function savedClavicle(arm: Rig["left"], kept: Changes) {
+  const { key, world } = arm.clavicle;
+  const saved = kept.find(joint => joint.jointKey === key);
+  return saved && world.clone().multiply(new Quaternion(...saved.rotationOffset)).multiply(world.clone().invert());
 }
 
 function measure({ root, model, hand }: StagePalmActor) {
@@ -178,7 +198,9 @@ function measure({ root, model, hand }: StagePalmActor) {
   const height = y + arm.shoulder.point.y * scale;
   const length = arm.reach * scale;
   const lift = arm.middle.length() * 0.68 * scale;
-  return { rig, model, hand, arm, scale, y, height, length, lift, eyes: y + rig.head.point.y * scale };
+  const rest = rig[hand === "left" ? "right" : "left"];
+  const kept = keepPose(rig, rest, model.pose);
+  return { rig, model, hand, arm, rest, kept, scale, y, height, length, lift, eyes: y + rig.head.point.y * scale };
 }
 type Actor = NonNullable<ReturnType<typeof measure>>;
 
@@ -250,13 +272,15 @@ function palmSurface(actor: Actor, wrist: Vector3, lift: number, cell: number, s
 }
 
 function poseActor(actor: Actor, other: Actor, contactY: number, yaw: number, cell: number, sign: number, closing = 0) {
-  const { rig, arm, scale, hand, height, lift, length, y } = actor;
+  const { rig, arm, rest, kept, scale, hand, height, lift, length, y } = actor;
   // 키가 작은 쪽은 쇄골도 들어 올리고, 큰 쪽은 손목을 살짝 앞으로 숙인다.
   const difference = (height - other.height) / (length + other.length);
   const tilt = closing + Math.max(-0.17, Math.min(0.17, difference * 0.36));
   const rise = Math.max(-0.12, Math.min(0.32, 0.07 - difference * 0.65));
-  const clavicle = new Quaternion().setFromAxisAngle(up, -arm.side * 0.28)
-    .multiply(new Quaternion().setFromAxisAngle(forward, rise * arm.side));
+  // 직접 조절한 쇄골이 있으면 그 위치에서 팔을 푼다. 반전해도 두 쇄골을 서로 덮어쓰지 않는다.
+  const saved = savedClavicle(arm, kept), opposite = savedClavicle(rest, kept);
+  const clavicle = saved ?? (opposite ? identity : new Quaternion().setFromAxisAngle(up, highFiveClavicleYaw(arm.side))
+    .multiply(new Quaternion().setFromAxisAngle(forward, rise * arm.side)));
   const shift = arm.shoulder.point.clone().sub(arm.clavicle.point).applyQuaternion(clavicle)
     .add(arm.clavicle.point).sub(arm.shoulder.point);
   const liftY = lift * Math.cos(tilt);
@@ -271,18 +295,17 @@ function poseActor(actor: Actor, other: Actor, contactY: number, yaw: number, ce
   const pole = arm.shoulder.point.clone().add(new Vector3((0.22 + 2 * outside / length) * arm.side, -1, 0));
   const solution = solveTwoBoneTarget(arm.shoulder.point, arm.elbow.point, arm.wrist.point, wrist, pole);
   if (!solution?.reachable) return null;
-  const joints: Changes = [];
+  const joints = [...kept];
   // 양쪽 엄지가 같은 방향이면 손바닥을 조금 열어 엄지끼리만 닿는 것을 피한다.
   const turn = new Quaternion().setFromAxisAngle(lateral, tilt);
-  if (hand !== other.hand) turn.multiply(new Quaternion().setFromAxisAngle(up, -arm.side * 0.065));
+  if (hand !== other.hand) turn.multiply(new Quaternion().setFromAxisAngle(up, highFivePalmYaw(arm.side)));
   const palm = turn.clone().multiply(basis(up, forward)).multiply(arm.palm);
-  write(joints, arm.clavicle, identity, clavicle);
+  if (!saved && !opposite) write(joints, arm.clavicle, identity, clavicle);
   spread(joints, arm, palm, turn);
   setArm(joints, arm, solution.elbow.clone().sub(arm.shoulder.point), wrist.clone().sub(solution.elbow), palm, clavicle);
-  const rest = rig[hand === "left" ? "right" : "left"];
-  const down = new Vector3(0.09 * rest.side, -1, 0.2);
+  const down = loweredHandDirection(rest.side);
   setArm(joints, rest, new Vector3(0.24 * rest.side, -1, -0.05), down,
-    basis(down, new Vector3(-rest.side, 0, 0)).multiply(rest.palm));
+    basis(down, new Vector3(-rest.side, 0, 0)).multiply(rest.palm), opposite);
   const pitch = Math.atan2(actor.eyes - other.eyes, length + other.length) * 0.7;
   write(joints, rig.head, identity, new Quaternion().setFromAxisAngle(lateral, pitch));
   const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });

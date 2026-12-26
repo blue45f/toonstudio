@@ -1,6 +1,7 @@
 import { reflectStageBody } from "./studio-stage-body-reflection";
 import { buildStageActingHandOverrides, mirrorStageActingHands, stageActingHandChange } from "./studio-stage-acting-hand";
 import { isStagePoseTarget, readStageHeldProps } from "./studio-stage-grip-occupancy";
+import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import {
   buildStageExpressionMorphWeights,
@@ -69,9 +70,10 @@ export function stageBodyPosePatch(
   overrides: readonly { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[],
 ): PoseUpdater {
   const bodyKeys = new Set([...resolveStageHumanoidJointMap(joints).values()].map(joint => joint.key));
-  return current => ({
-    joints: [...current.joints.filter(item => !bodyKeys.has(item.jointKey)), ...overrides],
-  });
+  return current => {
+    const shoulder = highFiveShoulder(joints, current.joints);
+    return { joints: [...current.joints.filter(item => !bodyKeys.has(item.jointKey) && item.jointKey !== shoulder?.key), ...overrides] };
+  };
 }
 
 function withActingHands(pose: readonly StudioBg3dJointPoseOverride[], changes: ReturnType<typeof stageActingHandChange>) {
@@ -120,7 +122,9 @@ export function resolveStageHandSupport(joints: readonly StageJointDescriptorLik
 export function mirrorStageBodyPose(
   joints: readonly StageJointDescriptorLike[], pose: readonly StudioBg3dJointPoseOverride[],
 ) {
-  return reflectStageBody(resolveStageHumanoidJointMap(joints), pose);
+  const reflected = reflectStageBody(resolveStageHumanoidJointMap(joints), pose);
+  const shoulder = highFiveShoulder(joints, pose);
+  return shoulder ? reflected.map(joint => joint.jointKey === shoulder.key ? shoulder.opposite : joint) : reflected;
 }
 
 /** 양손에 소품을 들었더라도 소품을 잠시 푼 상태의 관절만 반전한다. */
