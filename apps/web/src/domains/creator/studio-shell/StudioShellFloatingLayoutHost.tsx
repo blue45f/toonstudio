@@ -1,3 +1,4 @@
+import { StudioCanvasFocusHost } from "./StudioCanvasFocusBar";
 import { StudioShellFloatingLayoutManager } from "./StudioShellFloatingLayoutManager";
 import { StudioShellFloatingLayoutProvider } from "./StudioShellFloatingLayoutProvider";
 
@@ -6,6 +7,7 @@ export function StudioShellFloatingLayoutHost() {
   return (
     <StudioShellFloatingLayoutProvider>
       <StudioShellFloatingLayoutManager />
+      <StudioCanvasFocusHost />
     </StudioShellFloatingLayoutProvider>
   );
 }

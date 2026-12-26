@@ -95,6 +95,8 @@ import { preloadStudioHostPublishContinuityRuntime } from "./cuttoon-edit/studio
 import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { StudioWorkspaceContextControls } from "./workspace-presets/StudioWorkspaceContextControls";
 import { StudioMenubarStatusSlots } from "./studio-shell/StudioMenubarStatusSlots";
+import { StudioCanvasFocusBar } from "./studio-shell/StudioCanvasFocusBar";
+import { setStudioCanvasFocusMode } from "./studio-shell/studio-canvas-focus-mode";
 import type { StudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import { exportScaleLabel } from "./export/export-scale-label";
 import type { ExportFormat } from "./export/studio-export";
@@ -1962,26 +1964,18 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
       ) : null}
     </div>
   ) : null;
-  const commandBar = (
-    <StudioMenubarCommandBar
-        preferences={commandBarPreferences}
-        bindings={commandBarBindings}
-        historyPanelOpen={historyPanelOpen}
-        onToggleHistoryPanel={toggleHistoryPanel}
-        onPreferencesChange={changeCommandBarPreferences}
-        hidden={mobileImmersive && !drawingToolsOnly}
-        trailingSlot={densityControls}
-      />
-  );
-  const workspaceControls = <StudioWorkspaceContextControls
-    currentOwnerScope={currentWorkspaceOwnerScope} menuEpoch={workspaceMenuEpoch} syncNotice={workspaceSyncNotice}
-    creatorRole={activeRole} state={workspaceState} liveLayout={liveWorkspaceLayout}
-    resolveDeviceKind={resolveWorkspaceDeviceKind} appliedDeviceKind={appliedWorkspaceDeviceKind} persistence={workspacePersistence}
-    onStateChange={persistStudioWorkspaceState} onApplyLayout={applyStudioWorkspaceLayout}
-  />;
+  const exportMenuPortal = exportMenuOpen && typeof document !== "undefined" ? createPortal(
+    <Suspense fallback={<div data-studio-export-menu-panel="true" className="fixed inset-x-2 top-12 z-[100] max-h-[calc(100dvh-4rem)] overflow-y-auto rounded-xl border border-line bg-panel p-3 text-xs text-fg-3 shadow-2xl sm:inset-x-auto sm:right-3 sm:w-72">{frozenStatus3Text("studio.frozenStatus3.menubar.exportOpening", "내보내기 옵션을 여는 중...")}</div>}>
+      <StudioExportMenuPanel canvasWidth={canvasW} canvasHeight={canvasH} exportScale={exportScale} exportFormat={exportFormat} exportTransparent={exportTransparent} exportPresetId={exportPresetId} watermark={watermark} isExporting={isExporting} exportTitle={title} pageCount={pageCount} activePageIndex={Math.max(0, pageLabels.indexOf(activePageLabel))} pageLabels={pageLabels} dialoguePages={dialoguePages} sourceWorkId={workId} capturePagesForPreset={handleCapturePagesForPreset} capturePagesForIndices={handleCapturePagesForIndices} exportPresetSlicesFromDocument={handleExportPresetSlices} exportCurrentPageToInkMl={exportCurrentPageToInkMl} exportCurrentPageToWillV1={exportCurrentPageToWillV1} exportCurrentPageToSvg={exportCurrentPageToSvg} exportCurrentPageToVectorPdf={exportCurrentPageToVectorPdf} exportCurrentPageToPsd={exportCurrentPageToPsd} exportCurrentPageToRasterInterchange={exportCurrentPageToRasterInterchange} setExportScale={setExportScale} setExportFormat={setExportFormat} setExportTransparent={setExportTransparent} setExportPresetId={setExportPresetId} setWatermark={setWatermark} onCopyToClipboard={handleCopyToClipboard} onDownloadCurrentPage={handleDownload} onRequestCloseAndReturn={() => setExportMenuOpen(false)} onWorkspaceAbortNotice={setStudioStatusNotice ? (msg) => setStudioStatusNotice(msg) : undefined} />
+    </Suspense>,
+    document.body,
+  ) : null;
+  const commandBar = <StudioMenubarCommandBar preferences={commandBarPreferences} bindings={commandBarBindings} historyPanelOpen={historyPanelOpen} onToggleHistoryPanel={toggleHistoryPanel} onPreferencesChange={changeCommandBarPreferences} hidden={mobileImmersive && !drawingToolsOnly} trailingSlot={densityControls} />;
+  const workspaceControls = <StudioWorkspaceContextControls currentOwnerScope={currentWorkspaceOwnerScope} menuEpoch={workspaceMenuEpoch} syncNotice={workspaceSyncNotice} creatorRole={activeRole} state={workspaceState} liveLayout={liveWorkspaceLayout} resolveDeviceKind={resolveWorkspaceDeviceKind} appliedDeviceKind={appliedWorkspaceDeviceKind} persistence={workspacePersistence} onStateChange={persistStudioWorkspaceState} onApplyLayout={applyStudioWorkspaceLayout} />;
   if (drawingToolsOnly) return <>{projectCenter}{commandBar}
     <div className="flex flex-wrap items-center gap-2 px-2.5 pb-2">{workspaceControls}</div>
   </>;
+  if (uiDensityMode === "focus" && !mobileImmersive) return <>{projectCenter}{exportMenuPortal}<StudioCanvasFocusBar bubbleOpen={menu === "bubble"} undoDisabled={undoDisabled} saveState={saving ? "saving" : "saved"} exporting={isExporting} onPen={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.pen")?.onSelect()} onEraser={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.eraser")?.onSelect()} onBubble={() => setMenu(menu === "bubble" ? null : "bubble")} onUndo={undo} onOpenSaveStatus={() => void handleSave("draft")} onExport={() => { preloadStudioExportMenuPanel(); void ensureWatermarkLoaded().then(() => { setProjectActionsOpen(false); setExportMenuOpen(true); }); }} onShowAllTools={() => { setStudioCanvasFocusMode("full-tools"); setStudioUiDensity?.("simple"); }} /></>;
 
   return (
     <div
@@ -2274,52 +2268,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
                 />
               </button>
             </StudioToolHintTarget>
-            {exportMenuOpen && typeof document !== "undefined"
-              ? createPortal(
-                  <Suspense
-                    fallback={
-                      <div
-                        data-studio-export-menu-panel="true"
-                        className="fixed inset-x-2 top-12 z-[100] max-h-[calc(100dvh-4rem)] overflow-y-auto rounded-xl border border-line bg-panel p-3 text-xs text-fg-3 shadow-2xl sm:inset-x-auto sm:right-3 sm:w-72"
-                      >
-                        {frozenStatus3Text("studio.frozenStatus3.menubar.exportOpening", "내보내기 옵션을 여는 중...")}
-                      </div>
-                    }
-                  >
-                    <StudioExportMenuPanel
-                      canvasWidth={canvasW}
-                      canvasHeight={canvasH}
-                      exportScale={exportScale}
-                      exportFormat={exportFormat}
-                      exportTransparent={exportTransparent}
-                      exportPresetId={exportPresetId}
-                      watermark={watermark}
-                      isExporting={isExporting}
-                      exportTitle={title}
-                      pageCount={pageCount} activePageIndex={Math.max(0, pageLabels.indexOf(activePageLabel))}
-                      pageLabels={pageLabels}
-                      dialoguePages={dialoguePages}
-                      sourceWorkId={workId}
-                      capturePagesForPreset={handleCapturePagesForPreset}
-                      capturePagesForIndices={handleCapturePagesForIndices}
-                      exportPresetSlicesFromDocument={handleExportPresetSlices}
-                      exportCurrentPageToInkMl={exportCurrentPageToInkMl}
-                      exportCurrentPageToWillV1={exportCurrentPageToWillV1}
-                      exportCurrentPageToSvg={exportCurrentPageToSvg}
-                      exportCurrentPageToVectorPdf={exportCurrentPageToVectorPdf}
-                      exportCurrentPageToPsd={exportCurrentPageToPsd}
-                      exportCurrentPageToRasterInterchange={exportCurrentPageToRasterInterchange}
-                      setExportScale={setExportScale}
-                      setExportFormat={setExportFormat}
-                      setExportTransparent={setExportTransparent}
-                      setExportPresetId={setExportPresetId}
-                      setWatermark={setWatermark}
-                      onCopyToClipboard={handleCopyToClipboard} onDownloadCurrentPage={handleDownload} onRequestCloseAndReturn={() => setExportMenuOpen(false)} onWorkspaceAbortNotice={setStudioStatusNotice ? (msg) => setStudioStatusNotice(msg) : undefined}
-                    />
-                  </Suspense>,
-                  document.body
-                )
-              : null}
+            {exportMenuPortal}
           </div>
           {/* 좁은 화면은 아이콘으로 프로젝트 센터를 연다. */}
           <div ref={projectActionsRef} className="relative shrink-0">
@@ -2358,7 +2307,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             {projectCenter}
           </div>
           {!isMobile && !mobileImmersive ? (
-            <StudioMenubarStatusSlots />
+            <StudioMenubarStatusSlots onEnterFocusMode={setStudioUiDensity ? () => setStudioUiDensity("focus") : undefined} />
           ) : null}
           <StudioToolHintTarget
             hint={{
