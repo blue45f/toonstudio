@@ -24,6 +24,7 @@ import {
   CHARACTER_SHAPER_OFFSCREEN_CANCELLED,
   CharacterShaperThumbnailCache,
   acquireCharacterShaperOffscreenRenderer,
+  allowCharacterShaperOffscreenRetry,
   encodeCharacterShaperCanvas,
   enqueueCharacterShaperOffscreenJob,
 } from "./character-sculpt-offscreen-renderer";
@@ -53,6 +54,7 @@ const cache = new CharacterShaperThumbnailCache(CACHE_LIMIT);
 const queued = new Map<string, {
   readonly controller: AbortController;
   readonly result: Promise<string | null>;
+  started: boolean;
   subscribers: number;
 }>();
 
@@ -158,6 +160,8 @@ function renderNow(hair: AvatarForgeHairParams, headInput: StudioVrmHeadFit | nu
   try {
     const camera = frameCamera(head, hairGroup, view);
     target.render(scene, camera);
+    // 그리는 도중 컨텍스트를 잃으면 투명 캔버스도 유효한 이미지로 인코딩될 수 있다.
+    if (target.getContext().isContextLost()) return Promise.resolve(null);
     return encodeCharacterShaperCanvas(target.domElement);
   } finally {
     disposeAvatarForgeObject(hairGroup);
@@ -187,13 +191,21 @@ export function renderCharacterHairThumbnail(
   let pending = queued.get(key);
   if (!pending) {
     const controller = new AbortController();
-    const result = enqueueCharacterShaperOffscreenJob(() => {
-      queued.delete(key);
-      const rendered = renderNow(hair, head, view);
-      cache.set(key, rendered);
-      return rendered;
-    }, { signal: controller.signal }).then((url) => url === CHARACTER_SHAPER_OFFSCREEN_CANCELLED ? null : url);
-    pending = { controller, result, subscribers: 0 };
+    // 한꺼번에 요청된 카드들은 첫 시도를 공유한다. 브라우저가 거절해도 큐 안에서 반복하지 않는다.
+    allowCharacterShaperOffscreenRetry();
+    const result = enqueueCharacterShaperOffscreenJob(async () => {
+      const job = queued.get(key);
+      if (job?.controller !== controller) return null;
+      job.started = true;
+      const url = await renderNow(hair, head, view);
+      // 실패한 사진은 다시 그릴 수 있어야 하며 정상 사진을 캐시에서 밀어내지도 않는다.
+      if (url) cache.set(key, Promise.resolve(url));
+      return url;
+    }, { signal: controller.signal }).then((url) => url === CHARACTER_SHAPER_OFFSCREEN_CANCELLED ? null : url)
+      .finally(() => {
+        if (queued.get(key)?.controller === controller) queued.delete(key);
+      });
+    pending = { controller, result, subscribers: 0, started: false };
     queued.set(key, pending);
   }
   const job = pending;
@@ -202,7 +214,8 @@ export function renderCharacterHairThumbnail(
   // 같은 헤어를 선반과 상세 카드가 함께 기다릴 수 있다. 마지막 카드가 떠날 때만 예약을 취소한다.
   const release = () => {
     job.subscribers--;
-    if (job.subscribers === 0 && queued.get(key) === job) {
+    // 시작한 인코딩은 취소할 수 없다. 다시 연 카드가 같은 결과를 기다릴 수 있게 남긴다.
+    if (job.subscribers === 0 && !job.started && queued.get(key) === job) {
       queued.delete(key);
       job.controller.abort();
     }

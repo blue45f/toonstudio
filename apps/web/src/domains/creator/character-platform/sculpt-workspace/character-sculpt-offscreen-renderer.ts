@@ -30,11 +30,21 @@ let renderer: THREE.WebGLRenderer | null = null;
 let rendererFailed = false;
 let queue: Promise<unknown> = Promise.resolve();
 
+/** 새 요청이 들어오면 직전 생성 실패만 해제한다. 사용 중인 얼굴·헤어 렌더러는 보존한다. */
+export function allowCharacterShaperOffscreenRetry(): void {
+  rendererFailed = false;
+}
+
 /**
  * 공유 렌더러를 돌려주고 캔버스를 `size` 로 맞춘다. WebGL 이 없는 환경이면 null(호출자는 도해를 유지).
  * 톤 매핑 · 색 공간은 작업마다 호출자가 정한다.
  */
 export function acquireCharacterShaperOffscreenRenderer(size: CharacterShaperOffscreenSize): THREE.WebGLRenderer | null {
+  if (renderer?.getContext().isContextLost()) {
+    // 이미 소실된 컨텍스트에는 강제 해제를 다시 요청하지 않는다.
+    renderer.dispose();
+    renderer = null;
+  }
   if (!renderer && !rendererFailed) {
     if (typeof document === "undefined") return null;
     let context: WebGL2RenderingContext | null = null;

@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useRef } from "react";
 import { Mesh, type Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_AVATAR_FORGE_STATE } from "../../vrm/studio-vrm-avatar-forge";
+import { CharacterHairCombinations } from "./CharacterHairCombinations";
+import { CHARACTER_SHAPER_EMPTY_SNAPSHOT } from "./character-binding-defaults";
+import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "./character-sculpt-capability";
+import { createEmptyCharacterRecipe } from "./character-sculpt-recipe";
 import { resolveCharacterHairCardParams, useCharacterHairThumbnail, type CharacterHairPreviewSpec } from "./character-hair-thumbnail-source";
 import { enqueueCharacterShaperOffscreenJob } from "./character-sculpt-offscreen-renderer";
 import { findCharacterSlotEntry } from "./character-sculpt-catalog";
@@ -11,16 +16,17 @@ import { CharacterSlotCard } from "./CharacterSlotCard";
 import { PerformanceGalleryModel } from "./character-performance-gallery";
 import { renderCharacterHairThumbnail } from "./character-sculpt-hair-thumbnail";
 
-const { draw, encode } = vi.hoisted(() => ({
+const { draw, encode, isContextLost } = vi.hoisted(() => ({
   draw: vi.fn(),
-  encode: vi.fn(async () => "data:image/webp,thumbnail"),
+  isContextLost: vi.fn(() => false),
+  encode: vi.fn(async (): Promise<string | null> => "data:image/webp,thumbnail"),
 }));
 vi.mock("./character-sculpt-offscreen-renderer", async (load) => {
   const real = await load<typeof import("./character-sculpt-offscreen-renderer")>();
   return {
     ...real,
     enqueueCharacterShaperOffscreenJob: vi.fn(real.enqueueCharacterShaperOffscreenJob),
-    acquireCharacterShaperOffscreenRenderer: () => ({ render: draw, domElement: {} }),
+    acquireCharacterShaperOffscreenRenderer: () => ({ render: draw, domElement: {}, getContext: () => ({ isContextLost }) }),
     encodeCharacterShaperCanvas: encode,
   };
 });
@@ -74,6 +80,72 @@ afterEach(() => {
 });
 
 describe("헤어 카드의 가시성과 렌더 수명", () => {
+  it("그리는 도중 컨텍스트를 잃은 사진은 저장하지 않고 같은 카드를 재개방할 때 복구한다", async () => {
+    isContextLost.mockReturnValueOnce(true);
+    const card = render(<Card name="카드" style="bun" />);
+    visibility("카드", true);
+    await nextFrame();
+    expect(encode).not.toHaveBeenCalled();
+    expect(screen.getByTestId("카드").textContent).toBe("도해");
+    card.unmount();
+    render(<Card name="재개방" style="bun" />);
+    visibility("재개방", true);
+    await nextFrame();
+    expect(screen.getByTestId("재개방").textContent).toContain("image/webp");
+    expect(draw).toHaveBeenCalledTimes(2);
+  });
+
+  it("한 카드가 실패해도 뒷면과 다른 사진을 유지하고, 버튼으로 실패한 카드만 다시 그린다", async () => {
+    const binding = {
+      commitHairParams: vi.fn(), profile: EMPTY_CHARACTER_CAPABILITY_PROFILE,
+      snapshot: CHARACTER_SHAPER_EMPTY_SNAPSHOT, recipe: createEmptyCharacterRecipe(),
+    };
+    const { container } = render(<CharacterHairCombinations hair={DEFAULT_AVATAR_FORGE_STATE.hair}
+      binding={binding} locked={false} />);
+    const angles = within(screen.getByRole("group", { name: "헤어 카드 시점" }));
+    const back = angles.getByRole("button", { name: "뒷면" });
+    fireEvent.click(back);
+    const [first, second] = Array.from(reports.values());
+    encode.mockResolvedValueOnce(null).mockResolvedValueOnce("data:image/webp,second");
+    act(() => { first(true); second(true); });
+    await nextFrame();
+    await nextFrame();
+    const photos = () => Array.from(container.querySelectorAll('[data-character-hair-render="hair-back"]'),
+      (image) => image.getAttribute("href"));
+    expect(photos()).toEqual(["data:image/webp,second"]);
+    expect(back.getAttribute("aria-pressed")).toBe("true");
+    expect(frames).toHaveLength(0);
+    const retry = screen.getByRole("button", { name: "3D 미리보기 다시 시도" });
+    fireEvent.click(retry);
+    await nextFrame();
+    expect(photos()).toEqual(["data:image/webp,thumbnail", "data:image/webp,second"]);
+    expect(back.getAttribute("aria-pressed")).toBe("true");
+    expect(retry.isConnected).toBe(false);
+    expect(enqueueCharacterShaperOffscreenJob).toHaveBeenCalledTimes(3);
+    expect(binding.commitHairParams).not.toHaveBeenCalled();
+  });
+
+  it("인코딩 중 재개방은 같은 결과를 기다리며 인코딩 예외가 이후의 시도를 막지 않는다", async () => {
+    const params = resolveCharacterHairCardParams(hair("bob"), null, false);
+    const pending = Promise.withResolvers<string>();
+    encode.mockReturnValueOnce(pending.promise);
+    const first = new AbortController();
+    const start = (signal?: AbortSignal) => renderCharacterHairThumbnail(params, null, signal, "hair-profile");
+    const closing = start(first.signal);
+    await nextFrame();
+    first.abort();
+    const reopened = start();
+    const results = Promise.allSettled([closing, reopened]);
+    pending.reject(new Error("잠시 인코딩할 수 없습니다."));
+    expect((await results).map(result => result.status)).toEqual(["rejected", "rejected"]);
+    expect(enqueueCharacterShaperOffscreenJob).toHaveBeenCalledOnce();
+    const retry = start();
+    await nextFrame();
+    await expect(retry).resolves.toBe("data:image/webp,thumbnail");
+    await expect(start()).resolves.toBe("data:image/webp,thumbnail");
+    expect(draw).toHaveBeenCalledTimes(2);
+  });
+
   it("기본 모델 예시를 받는 동안에는 카드별 WebGL 렌더를 예약하지 않는다", async () => {
     let fail: (() => void) | undefined;
     vi.stubGlobal("Image", class {

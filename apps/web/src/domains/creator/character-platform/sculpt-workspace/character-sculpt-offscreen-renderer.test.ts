@@ -4,10 +4,27 @@ import {
   CHARACTER_SHAPER_OFFSCREEN_CANCELLED,
   CharacterShaperThumbnailCache,
   acquireCharacterShaperOffscreenRenderer,
+  allowCharacterShaperOffscreenRetry,
   encodeCharacterShaperCanvas,
   enqueueCharacterShaperOffscreenJob,
   resetCharacterShaperOffscreenRenderer,
 } from "./character-sculpt-offscreen-renderer";
+
+vi.mock("three", () => ({
+  SRGBColorSpace: "srgb",
+  WebGLRenderer: class {
+    readonly domElement: HTMLCanvasElement;
+    readonly getContext: () => WebGL2RenderingContext;
+    constructor({ canvas, context }: { canvas: HTMLCanvasElement; context: WebGL2RenderingContext }) {
+      this.domElement = canvas;
+      this.getContext = () => context;
+    }
+    setPixelRatio = vi.fn();
+    setClearColor = vi.fn();
+    dispose = vi.fn();
+    forceContextLoss = vi.fn();
+  },
+}));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -176,9 +193,36 @@ describe("카드 썸네일 공유 오프스크린 큐(A-07 · G11)", () => {
     expect(createElement).toHaveBeenCalledOnce();
     expect(getContext).toHaveBeenCalledExactlyOnceWith("webgl2", expect.objectContaining({ alpha: true, antialias: true }));
     expect(error).not.toHaveBeenCalled();
-    resetCharacterShaperOffscreenRenderer();
+    allowCharacterShaperOffscreenRetry();
+    allowCharacterShaperOffscreenRetry();
+    expect(acquireCharacterShaperOffscreenRenderer(size)).toBeNull();
     expect(acquireCharacterShaperOffscreenRenderer(size)).toBeNull();
     expect(getContext).toHaveBeenCalledTimes(2);
+    resetCharacterShaperOffscreenRenderer();
+    expect(acquireCharacterShaperOffscreenRenderer(size)).toBeNull();
+    expect(getContext).toHaveBeenCalledTimes(3);
+  });
+
+  it("생성 실패 후 재시도는 정상 컨텍스트를 유지하고 잃어버린 컨텍스트만 교체한다", () => {
+    const size = { width: 192, height: 240 };
+    const isContextLost = vi.fn(() => false);
+    const context = { createVertexArray: vi.fn(), isContextLost };
+    const getContext = vi.fn((): typeof context | null => context).mockReturnValueOnce(null);
+    vi.stubGlobal("document", { createElement: () => ({ getContext }) });
+    expect(acquireCharacterShaperOffscreenRenderer(size)).toBeNull();
+    allowCharacterShaperOffscreenRetry();
+    const recovered = acquireCharacterShaperOffscreenRenderer(size);
+    expect(recovered).toBeTruthy();
+    allowCharacterShaperOffscreenRetry();
+    expect(acquireCharacterShaperOffscreenRenderer(size)).toBe(recovered);
+    expect(recovered?.dispose).not.toHaveBeenCalled();
+    isContextLost.mockReturnValueOnce(true);
+    const replacement = acquireCharacterShaperOffscreenRenderer(size);
+    expect(replacement).toBeTruthy();
+    expect(replacement).not.toBe(recovered);
+    expect(recovered?.dispose).toHaveBeenCalledOnce();
+    expect(recovered?.forceContextLoss).not.toHaveBeenCalled();
+    expect(getContext).toHaveBeenCalledTimes(3);
   });
 
   it("WebGL 이 없는 환경(문서 없음)에서는 렌더러 없이 null 을 돌려준다", () => {
