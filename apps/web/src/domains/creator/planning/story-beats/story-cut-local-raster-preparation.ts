@@ -55,9 +55,11 @@ export function applyPreparedStoryCutEdit(options: {
   const { snapshot, targetIds, lineartOnly, commit, edit, notice, signal, requireSameCutList } = options;
   const ids = new Set(targetIds);
   const targets = snapshot.cuts.filter((cut) => ids.has(cut.id))
-    .map((cut) => ({ id: cut.id, source: storyCutLocalEditSource(cut, lineartOnly) }));
+    .map((cut) => ({ id: cut.id, source: storyCutLocalEditSource(cut, lineartOnly),
+      outputUrl: cut.generatedImage?.dataUrl, outputFingerprint: cut.generatedImage?.inputFingerprint,
+      outputCreatedAt: cut.generatedImage?.createdAtIso }));
   if (targets.length !== targetIds.length || signal?.aborted) return false;
-  const pending = targets.filter((target): target is { id: string; source: string } =>
+  const pending = targets.filter((target): target is typeof target & { source: string } =>
     target.source !== undefined && LOCAL_BROWSER_RASTER.test(target.source));
   // PNG and blank-source edits use the existing synchronous, exact path.
   if (!pending.length) return commit(current => edit(current, new Map()), notice);
@@ -65,8 +67,15 @@ export function applyPreparedStoryCutEdit(options: {
   const live = () => !signal?.aborted && getAuthUserId() === authUserId && getAuthSessionRevision() === revision;
   const sameSources = (current: PlotrDocumentState) => {
     if (current.projectId !== snapshot.projectId || (requireSameCutList && current.cuts.length !== targetIds.length)) return false;
-    const sources = new Map(current.cuts.map(cut => [cut.id, storyCutLocalEditSource(cut, lineartOnly)]));
-    return targets.every(target => sources.has(target.id) && sources.get(target.id) === target.source);
+    const currentCuts = new Map(current.cuts.map(cut => [cut.id, cut]));
+    // 선화가 그대로여도 해독 중 다른 도구가 출력 컷을 교체/복원했으면 최신 편집을 보존한다.
+    return targets.every(target => {
+      const cut = currentCuts.get(target.id);
+      return cut !== undefined && storyCutLocalEditSource(cut, lineartOnly) === target.source
+        && cut.generatedImage?.dataUrl === target.outputUrl
+        && cut.generatedImage?.inputFingerprint === target.outputFingerprint
+        && cut.generatedImage?.createdAtIso === target.outputCreatedAt;
+    });
   };
   const confirmSources = (current: PlotrDocumentState) => {
     if (!sameSources(current)) throw new Error("편집 중 컷 원본이 바뀌었어요. 현재 원본은 변경하지 않았어요.");
