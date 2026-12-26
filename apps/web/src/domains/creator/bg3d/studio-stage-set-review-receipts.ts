@@ -53,7 +53,7 @@ export const STUDIO_STAGE_SET_REVIEW_RECEIPTS = Object.freeze(
     checkedAt: "2026-12-15T06:08:32Z",
     checker: "glbforge · glTF Validator · Studio 가져오기 · Three.js r187 WebGL · 인물 시야 검사",
     executed: true,
-    reportRef: "docs/engineering/studio-3d-set-inspection.md",
+    reportRef: "docs/engineering/studio-3d-set-base-asset-review.receipt.txt",
     reportSha256: "sha256:c327a9fadcc960c564f87a0d1ca8a733596c38be18a8af4a8b8c920199fd3d64",
     checks: Object.freeze({
       integrity: "passed", structure: "passed", runtime: "passed", render: "passed", visual: "passed",
