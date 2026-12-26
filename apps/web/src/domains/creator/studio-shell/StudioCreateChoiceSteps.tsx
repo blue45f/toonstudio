@@ -52,6 +52,12 @@ function ChoiceEmblem({ src, domain, size = "sm" }: { readonly src: string; read
   );
 }
 
+const PRIMARY_FORMAT_IDS: ReadonlySet<StudioProjectFormat> = new Set([
+  "vertical-webtoon",
+  "cuttoon",
+  "page-comic",
+]);
+
 /** 형식 선택 UI만 분리한다. 생성·템플릿·착지 상태의 권위는 부모에 남긴다. */
 export function StudioCreateFormatStep({ format, auxiliary, locale, onFormat, onAuxiliary, primaryAction }: {
   readonly format: StudioProjectFormatProfile; readonly auxiliary: StudioAuxiliaryWorkspaceOption | null;
@@ -60,6 +66,55 @@ export function StudioCreateFormatStep({ format, auxiliary, locale, onFormat, on
   readonly primaryAction: ReactNode;
 }) {
   const bt = useBilingual("StudioModeProjectCreatePage");
+  const primaryFormats = STUDIO_PROJECT_FORMAT_PROFILES.filter((profile) => PRIMARY_FORMAT_IDS.has(profile.id));
+  const secondaryFormats = STUDIO_PROJECT_FORMAT_PROFILES.filter((profile) => !PRIMARY_FORMAT_IDS.has(profile.id));
+  const secondaryFormatSelected = !auxiliary && !PRIMARY_FORMAT_IDS.has(format.id);
+
+  function renderFormatButton(profile: StudioProjectFormatProfile) {
+    const active = !auxiliary && profile.id === format.id;
+    const pigment = studioFormatPigmentDomain(profile.id);
+    return (
+      <button
+        key={profile.id}
+        type="button"
+        aria-pressed={active}
+        data-studio-create-format={profile.id}
+        data-format-pigment={pigment}
+        data-spectrum-domain={pigment}
+        onClick={() => onFormat(profile)}
+        className={cn(
+          "atelier-chromatic-card studio-create-format-card relative min-h-11 min-w-0 rounded-2xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]",
+          active
+            ? "is-active border-accent bg-panel"
+            : "border-line bg-panel hover:border-line-strong hover:bg-raised",
+        )}
+      >
+        <span className="studio-create-format-art relative block" aria-hidden="true">
+          <StudioProjectFormatVisual profile={profile} active={active} className="studio-create-format-preview" />
+        </span>
+        <span className="mt-3 flex items-center gap-2">
+          <img
+            src={FORMAT_EMBLEMS[profile.id]}
+            alt=""
+            width={22}
+            height={22}
+            loading="lazy"
+            decoding="async"
+            aria-hidden="true"
+            className="size-5 shrink-0 object-contain"
+          />
+          <strong className="min-w-0 break-words text-sm text-fg [word-break:keep-all]">{bt(profile.titleKo, profile.titleEn)}</strong>
+        </span>
+        {active ? (
+          <span className="studio-create-format-selected inline-flex items-center gap-1">
+            <Check size={12} aria-hidden="true" />
+            {bt("선택됨", "Selected")}
+          </span>
+        ) : null}
+      </button>
+    );
+  }
+
   return (
           <FormStepSection
             step={1}
@@ -67,51 +122,12 @@ export function StudioCreateFormatStep({ format, auxiliary, locale, onFormat, on
             title={bt("만들 작품 형식을 골라 주세요", "Choose the format to create")}
             className="studio-create-format-section"
           >
-            <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5" data-studio-format-count={STUDIO_PROJECT_FORMAT_PROFILES.length}>
-              {STUDIO_PROJECT_FORMAT_PROFILES.map((profile) => {
-                const active = !auxiliary && profile.id === format.id;
-                const pigment = studioFormatPigmentDomain(profile.id);
-                return (
-                  <button
-                    key={profile.id}
-                    type="button"
-                    aria-pressed={active}
-                    data-studio-create-format={profile.id}
-                    data-format-pigment={pigment}
-                    data-spectrum-domain={pigment}
-                    onClick={() => onFormat(profile)}
-                    className={cn(
-                      "atelier-chromatic-card studio-create-format-card relative min-h-11 min-w-0 rounded-2xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]",
-                      active
-                        ? "is-active border-accent bg-panel"
-                        : "border-line bg-panel hover:border-line-strong hover:bg-raised",
-                    )}
-                  >
-                    <span className="studio-create-format-art relative block" aria-hidden="true">
-                      <StudioProjectFormatVisual profile={profile} active={active} className="studio-create-format-preview" />
-                    </span>
-                    <span className="mt-3 flex items-center gap-2">
-                      <img
-                        src={FORMAT_EMBLEMS[profile.id]}
-                        alt=""
-                        width={22}
-                        height={22}
-                        loading="lazy"
-                        decoding="async"
-                        aria-hidden="true"
-                        className="size-5 shrink-0 object-contain"
-                      />
-                      <strong className="min-w-0 break-words text-sm text-fg [word-break:keep-all]">{bt(profile.titleKo, profile.titleEn)}</strong>
-                    </span>
-                    {active ? (
-                      <span className="studio-create-format-selected inline-flex items-center gap-1">
-                        <Check size={12} aria-hidden="true" />
-                        {bt("선택됨", "Selected")}
-                      </span>
-                    ) : null}
-                  </button>
-                );
-              })}
+            <div
+              className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+              data-studio-format-count={primaryFormats.length}
+              data-first-screen-cards="3"
+            >
+              {primaryFormats.map(renderFormatButton)}
             </div>
 
             <p className="studio-create-format-description" role="status" aria-atomic="true">
@@ -121,41 +137,63 @@ export function StudioCreateFormatStep({ format, auxiliary, locale, onFormat, on
 
             {primaryAction}
 
-            <details className="mt-4 rounded-2xl border border-line bg-panel/35" open={Boolean(auxiliary) || undefined} data-studio-auxiliary-workspaces="true">
-              <summary className="min-h-12 cursor-pointer content-center px-4 text-sm font-bold text-fg-2 [word-break:keep-all]">
-                {bt("작품 프로젝트가 아닌 단일 작업실로 시작", "Start with a standalone workspace")}
-                <span className="ml-2 text-xs font-medium text-fg-2">
-                  {bt("스토리보드·이미지 편집·3D·홍보·발표", "Storyboard, image, 3D, promotion or slides")}
+            <details
+              className="group mt-4 border-t border-line pt-1"
+              open={Boolean(auxiliary) || secondaryFormatSelected || undefined}
+              data-studio-auxiliary-workspaces="true"
+            >
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-1 text-sm font-bold text-fg-2 transition-colors hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">
+                  <span className="text-fg">{bt("직접 고르기", "Choose manually")}</span>
+                  <span className="ml-2 text-xs font-medium text-fg-2">
+                    {bt("모션툰·일러스트 · 단일 작업실", "Motion toon, illustration & standalone workspaces")}
+                  </span>
                 </span>
+                <ChevronDown size={16} aria-hidden="true" className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
               </summary>
-              <div className="grid gap-2.5 border-t border-line p-3 sm:grid-cols-2 lg:grid-cols-5">
-                {STUDIO_AUXILIARY_WORKSPACE_OPTIONS.map((option) => {
-                  const meta = AUXILIARY_META[option.id] ?? { icon: "/brand/toonstudio-premium-icons/create.webp", domain: "draw" as const };
-                  const active = auxiliary?.id === option.id;
-                  return (
-                    <button
-                      key={option.id}
-                      type="button"
-                      aria-pressed={active}
-                      data-studio-auxiliary-kind={option.id}
-                      data-spectrum-domain={meta.domain}
-                      onClick={(event) => {
-                        onAuxiliary(option);
-                        event.currentTarget.closest("section")?.querySelector<HTMLElement>("[data-studio-create-step-next]")?.focus();
-                      }}
-                      className={cn(
-                        "atelier-chromatic-card min-h-24 rounded-xl border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]",
-                        active ? "border-accent bg-card" : "border-line bg-card hover:bg-raised",
-                      )}
-                    >
-                      <ChoiceEmblem src={meta.icon} domain={meta.domain} size="sm" />
-                      <strong className="mt-2.5 block text-xs font-semibold text-fg">{bt(option.titleKo, option.titleEn)}</strong>
-                      <span className="mt-1 line-clamp-2 block text-xs leading-5 text-fg-2">
-                        {bt(option.descriptionKo, option.descriptionEn)}
-                      </span>
-                    </button>
-                  );
-                })}
+              <div className="grid gap-4 border-t border-line py-3">
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+                    {bt("다른 형식", "Other formats")}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5 sm:max-w-lg">
+                    {secondaryFormats.map(renderFormatButton)}
+                  </div>
+                </div>
+                <div className="border-t border-line pt-3">
+                  <p className="mb-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+                    {bt("작품 프로젝트가 아닌 단일 작업실로 시작", "Start with a standalone workspace")}
+                  </p>
+                  <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-5">
+                    {STUDIO_AUXILIARY_WORKSPACE_OPTIONS.map((option) => {
+                      const meta = AUXILIARY_META[option.id] ?? { icon: "/brand/toonstudio-premium-icons/create.webp", domain: "draw" as const };
+                      const active = auxiliary?.id === option.id;
+                      return (
+                        <button
+                          key={option.id}
+                          type="button"
+                          aria-pressed={active}
+                          data-studio-auxiliary-kind={option.id}
+                          data-spectrum-domain={meta.domain}
+                          onClick={(event) => {
+                            onAuxiliary(option);
+                            event.currentTarget.closest("section")?.querySelector<HTMLElement>("[data-studio-create-step-next]")?.focus();
+                          }}
+                          className={cn(
+                            "atelier-chromatic-card min-h-24 rounded-xl border p-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]",
+                            active ? "border-accent bg-card" : "border-line bg-card hover:bg-raised",
+                          )}
+                        >
+                          <ChoiceEmblem src={meta.icon} domain={meta.domain} size="sm" />
+                          <strong className="mt-2.5 block text-xs font-semibold text-fg">{bt(option.titleKo, option.titleEn)}</strong>
+                          <span className="mt-1 line-clamp-2 block text-xs leading-5 text-fg-2">
+                            {bt(option.descriptionKo, option.descriptionEn)}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             </details>
           </FormStepSection>

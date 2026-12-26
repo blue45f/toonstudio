@@ -153,9 +153,11 @@ describe("CharacterShaperLandingPage", () => {
     for (const slot of SLOT_LABELS) {
       expect(screen.getAllByText(slot, { exact: false }).length, slot).toBeGreaterThan(0);
     }
-    // 긴 칩 목록은 접혀 있고 눌러서 연다.
-    expect(features.querySelectorAll("details")).toHaveLength(4);
-    expect([...features.querySelectorAll("details")].every((details) => !details.open)).toBe(true);
+    // 긴 칩 목록은 중첩 <details> 없이 aria-expanded 버튼으로 접혀 있고 눌러서 연다.
+    const toggles = [...features.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")];
+    expect(toggles).toHaveLength(4);
+    expect(toggles.every((button) => button.getAttribute("aria-expanded") === "false")).toBe(true);
+    expect(features.querySelectorAll("details")).toHaveLength(0);
   });
 
   it("walks five numbered steps as a fold-out list with a tip each", () => {
@@ -167,9 +169,16 @@ describe("CharacterShaperLandingPage", () => {
     expect(steps).toHaveLength(5);
     expect(steps[0]?.textContent).toContain("모델 고르기");
     expect(steps[4]?.textContent).toContain("투명 PNG·PSD 출력");
-    // 첫 단계만 열려 있고, 단계마다 설명과 팁을 함께 싣는다.
-    const folds = [...list.querySelectorAll("details")];
-    expect(folds.map((details) => details.open)).toEqual([true, false, false, false, false]);
+    // 첫 단계만 열려 있고, 중첩 <details> 없이 aria-expanded 버튼으로 제어한다.
+    const toggles = [...list.querySelectorAll<HTMLButtonElement>("button[aria-expanded]")];
+    expect(toggles.map((button) => button.getAttribute("aria-expanded"))).toEqual([
+      "true",
+      "false",
+      "false",
+      "false",
+      "false",
+    ]);
+    expect(list.querySelectorAll("details")).toHaveLength(0);
     expect(within(list).getAllByText("팁")).toHaveLength(5);
   });
 
@@ -241,9 +250,13 @@ describe("CharacterShaperLandingPage", () => {
     expect(screen.getAllByText(/권한에 동의한 뒤에만/).length).toBeGreaterThan(0);
 
     const faq = container.querySelector<HTMLElement>("[data-character-shaper-faq]");
-    expect(faq?.querySelectorAll("details")).toHaveLength(4);
+    expect(faq?.querySelectorAll("button[aria-expanded]")).toHaveLength(4);
+    expect(faq?.querySelectorAll("details")).toHaveLength(0);
     const scope = container.querySelector<HTMLElement>("[data-character-shaper-scope]");
-    expect(scope?.querySelectorAll("details")).toHaveLength(6);
+    expect(scope?.querySelectorAll("button[aria-expanded]")).toHaveLength(6);
+    expect(scope?.querySelectorAll("details")).toHaveLength(0);
+    // 바깥 <details> 아래 중첩 <details>는 0건이다.
+    expect(container.querySelectorAll("details details")).toHaveLength(0);
     // 한계는 접어 둬도 제목에 드러난다.
     expect(scope?.textContent).toContain("얼굴 프리셋은 모델에 따라");
     expect(scope?.textContent).toContain("저장 위치 확인");
