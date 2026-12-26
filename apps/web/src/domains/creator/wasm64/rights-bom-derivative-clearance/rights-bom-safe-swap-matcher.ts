@@ -38,6 +38,7 @@ export const DEFAULT_MAX_REPLACEMENT_ALTERNATIVES = 3;
 interface SeatPool {
   limit: number;
   used: number;
+  readonly reservedBySource: Map<string, number>;
 }
 
 /** 같은 어셋의 기존 사용량은 계약 전체 수치다. 중복 관측은 가장 보수적인 수치로 합친다. */
@@ -46,9 +47,10 @@ function collectSeatPools(audit: RightsBomClearanceAuditResult, catalog: readonl
   const record = (id: string, limit: number, used: number) => {
     const prior = pools.get(id);
     const valid = Number.isFinite(limit) && Number.isFinite(used) && limit >= 0 && used >= 0;
+    const reservedBySource = prior?.reservedBySource ?? new Map<string, number>();
     pools.set(id, valid
-      ? { limit: Math.min(prior?.limit ?? limit, limit), used: Math.max(prior?.used ?? used, used) }
-      : { limit: Number.NaN, used: Number.NaN });
+      ? { limit: Math.min(prior?.limit ?? limit, limit), used: Math.max(prior?.used ?? used, used), reservedBySource }
+      : { limit: Number.NaN, used: Number.NaN, reservedBySource });
   };
   for (const item of audit.assetAudits) if (item) record(item.assetId, item.seatLimit, item.activeTeamSeatsUsed);
   for (const item of catalog) if (item) record(item.assetId, item.seatLimit, item.existingSeatsInUse ?? 0);
@@ -98,7 +100,9 @@ function evaluateCandidateEligibility(
   const requiredSeats = blocked.activeTeamSeatsUsed;
   if (!pool || !Number.isFinite(pool.limit) || !Number.isFinite(pool.used)
     || !Number.isFinite(requiredSeats) || requiredSeats < 0) return null;
-  const projectedSeatsUsed = pool.used + requiredSeats;
+  // 동일 원본의 여러 컷 레코드는 계약 전체 사용량을 반복 관측한 것이다.
+  const previousReservation = pool.reservedBySource.get(blocked.assetId) ?? 0;
+  const projectedSeatsUsed = pool.used + Math.max(0, requiredSeats - previousReservation);
   if (!Number.isFinite(projectedSeatsUsed) || projectedSeatsUsed > pool.limit) return null;
 
   const { jaccardSimilarity, sharedTags, unionTagCount } =
@@ -210,7 +214,12 @@ export function recommendSafeAssetReplacements(
       // 적용 단계에서 저작자 표기로 해결할 항목은 좌석을 소비하지 않는다.
       if (!(creditOnlyFixAvailable && allowCreditFix && preferCreditFix)) {
         const pool = pools.get(bestMatch.candidate.assetId);
-        if (pool) pool.used = bestMatch.projectedSeatsUsed;
+        if (pool) {
+          pool.used = bestMatch.projectedSeatsUsed;
+          pool.reservedBySource.set(record.assetId, Math.max(
+            pool.reservedBySource.get(record.assetId) ?? 0, record.activeTeamSeatsUsed,
+          ));
+        }
       }
     } else unmatchedCount += 1;
 

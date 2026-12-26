@@ -449,6 +449,44 @@ describe("Wave 144 — Rights BOM 2차 저작물 상업 라이선스 감사 & �
     expect(outcome.clearedAfterReaudit).toBe(true);
   });
 
+  it.each([[3, 3, 3], [3, 4, 4], [4, 3, 4]])(
+    "reserves duplicate source observations %i + %i as %i seats for the same replacement",
+    (first, second, total) => {
+      const project = makeProject({ assets: [
+        makeAsset({ assetId: "same-source", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: first, usedInCutIds: ["C01"] }),
+        makeAsset({ assetId: "same-source", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: second, usedInCutIds: ["C02"] }),
+        makeAsset({ assetId: "different-source", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 2, usedInCutIds: ["C03"] }),
+      ] });
+      const outcome = applySafeReplacementsAndReaudit(project, [makeCatalogAsset({ assetId: "safe", seatLimit: 5, existingSeatsInUse: 1 })]);
+      expect(outcome.appliedSwaps.map(swap => swap.fromAssetId)).toEqual(["same-source", "same-source"]);
+      expect(outcome.updatedProject.assets.slice(0, 2).map(asset => asset.activeTeamSeatsUsed)).toEqual([total + 1, total + 1]);
+      expect(outcome.updatedProject.assets.map(asset => asset.usedInCutIds)).toEqual([["C01"], ["C02"], ["C03"]]);
+      expect(outcome.unresolvedBlockedAssetIds).toEqual(["different-source"]);
+      expect(outcome.clearedAfterReaudit).toBe(false);
+      const justDuplicate = applySafeReplacementsAndReaudit({ ...project, assets: project.assets.slice(0, 2) }, [
+        makeCatalogAsset({ assetId: "safe", seatLimit: 5, existingSeatsInUse: 1 }),
+      ]);
+      expect(justDuplicate.appliedSwaps).toHaveLength(2);
+      expect(justDuplicate.clearedAfterReaudit).toBe(true);
+    },
+  );
+
+  it("reserves independently when the same source uses different replacements", () => {
+    const project = makeProject({ assets: [
+      makeAsset({ assetId: "same-source", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 3, tags: ["a"] }),
+      makeAsset({ assetId: "same-source", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 3, tags: ["b"] }),
+      makeAsset({ assetId: "other-source", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 1, tags: ["b"] }),
+    ] });
+    const outcome = applySafeReplacementsAndReaudit(project, [
+      makeCatalogAsset({ assetId: "safe-a", seatLimit: 3, tags: ["a"] }),
+      makeCatalogAsset({ assetId: "safe-b", seatLimit: 3, tags: ["b"] }),
+    ]);
+    expect(outcome.appliedSwaps.map(swap => swap.toAssetId)).toEqual(["safe-a", "safe-b"]);
+    expect(outcome.updatedProject.assets.slice(0, 2).map(asset => asset.activeTeamSeatsUsed)).toEqual([3, 3]);
+    expect(outcome.unresolvedBlockedAssetIds).toEqual(["other-source"]);
+    expect(outcome.clearedAfterReaudit).toBe(false);
+  });
+
   it("29. 자카드 동점 시 만료 안정성·무표기·여유 좌석·assetId 순으로 결정론적 우선순위를 정한다", () => {
     const audit = auditEpisodeRightsBomClearance(
       makeProject({ releaseDateIso: "2026-11-28", assets: [makeAsset({ assetId: "blocked-tie", licenseTier: "non-commercial-personal", tags: ["판타지", "성"] })] }),
