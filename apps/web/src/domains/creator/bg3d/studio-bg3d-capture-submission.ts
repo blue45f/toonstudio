@@ -1,5 +1,6 @@
 import { captureStudioBg3dRaster, type StudioBg3dCaptureAdapter, type StudioBg3dCaptureOperationOptions, type StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
 import { acquireStudioBg3dCaptureEnvironmentForAdapter, registerStudioBg3dCaptureEnvironmentAdapter } from "./studio-bg3d-capture-environment-adapter";
+import { softwareManuscriptBands } from "./studio-bg3d-manuscript-bands";
 import { StudioBg3dCaptureEnvironmentError } from "./studio-bg3d-capture-environment-receipt";
 
 /** 제출만 관측한다. 타일의 환경 영수증처럼 호출자가 이미 소유한 권위를 새로 만들지 않는다. */
@@ -23,11 +24,14 @@ export function observeStudioBg3dCaptureSubmission(capture: StudioBg3dCaptureAda
 }
 
 /** 취소 알림과 GPU 제출의 완료를 구별하고 원본 adapter의 환경 권위를 승계한다. */
-export function observeStudioBg3dCaptureSettlement(adapter: StudioBg3dCaptureAdapter): {
+export function observeStudioBg3dCaptureSettlement(
+  adapter: StudioBg3dCaptureAdapter,
+  submit: StudioBg3dCaptureAdapter["capture"] = request => adapter.capture(request),
+): {
   readonly adapter: StudioBg3dCaptureAdapter;
   readonly wait: () => Promise<void>;
 } {
-  const submission = observeStudioBg3dCaptureSubmission(request => adapter.capture(request));
+  const submission = observeStudioBg3dCaptureSubmission(submit);
   const observed: StudioBg3dCaptureAdapter = {
     ...adapter,
     getSourceSize: () => adapter.getSourceSize(),
@@ -45,9 +49,23 @@ export function observeStudioBg3dCaptureSettlement(adapter: StudioBg3dCaptureAda
 export async function captureStudioBg3dRasterSettled(
   adapter: StudioBg3dCaptureAdapter,
   request: StudioBg3dCaptureRequest,
-  options: StudioBg3dCaptureOperationOptions = {},
+  options: StudioBg3dCaptureOperationOptions & { readonly manuscript?: boolean } = {},
 ) {
-  const observed = observeStudioBg3dCaptureSettlement(adapter);
-  try { return await captureStudioBg3dRaster(observed.adapter, request, options); }
-  finally { await observed.wait(); }
+  const software = options.manuscript && adapter.backend === "three-webgl"
+    ? adapter.captureSoftwareManuscript : undefined;
+  const bands = software ? softwareManuscriptBands(request) : 1;
+  let stopped = false;
+  const checkpoint = () => {
+    if (stopped || options.signal?.aborted) throw new StudioBg3dCaptureEnvironmentError("aborted");
+  };
+  const observed = observeStudioBg3dCaptureSettlement(adapter, software && bands > 1
+    ? snapshot => software(snapshot, checkpoint) : undefined);
+  // 1개 구간당 기존 30초, 전체 최대 2분. 환경 로딩과 작은 화면의 대기 시간은 바꾸지 않는다.
+  const budget = bands > 1 && options.timeoutMs !== undefined
+    ? { ...options, rasterTimeoutMs: Math.min(120_000, bands * options.timeoutMs) } : options;
+  try { return await captureStudioBg3dRaster(observed.adapter, request, budget); }
+  finally {
+    stopped = true;
+    await observed.wait();
+  }
 }

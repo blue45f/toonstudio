@@ -96,6 +96,8 @@ export interface StudioBg3dCaptureAdapter {
   readonly sixPassProfile?: typeof STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1;
   /** Explicit same-renderer tile capability; session freezes the current projection. */
   createTiledCapture?(): StudioBg3dTiledCaptureSession;
+  /** 큰 원고를 소프트웨어로 그릴 때만 사용한다. 각 구간 사이에 취소 상태를 확인한다. */
+  captureSoftwareManuscript?(request: StudioBg3dCaptureRequest, checkpoint: () => void): Promise<StudioBg3dCapturedRaster>;
   getSourceSize(): StudioBg3dCaptureSize;
   capture(request: StudioBg3dCaptureRequest): Promise<StudioBg3dCapturedRaster>;
   /** Release cached capture resources; active GPU work retains its lease until settlement. */
@@ -105,6 +107,8 @@ export interface StudioBg3dCaptureAdapter {
 export interface StudioBg3dCaptureOperationOptions {
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
+  /** 환경 준비와 별도로 GPU 출력에 적용할 상한이다. */
+  readonly rasterTimeoutMs?: number;
   /** 캡처 host가 동결한 정본 요청을 실제 적용 세대와 대조한다. */
   readonly expectedEnvironmentFingerprint?: string;
 }
@@ -449,7 +453,7 @@ export async function captureStudioBg3dRaster(
   environmentReceipt?.assertCurrent(options.expectedEnvironmentFingerprint);
   const captured = await waitForStudioBg3dCapturePhase(
     adapter.capture(requestSnapshot),
-    options,
+    options.rasterTimeoutMs === undefined ? options : { ...options, timeoutMs: options.rasterTimeoutMs },
   );
   assertCapturedRaster(captured, requestSnapshot);
   environmentReceipt?.assertCurrent(options.expectedEnvironmentFingerprint);

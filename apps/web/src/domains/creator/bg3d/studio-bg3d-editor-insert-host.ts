@@ -321,7 +321,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         ...(manuscriptCastInk ? { manuscriptCastInk: true } : {}),
         ...(captureAdapter.normalProfile && ltSettingsSnapshot.line.depthEnabled && !ltSettingsSnapshot.line.depthOutlineOnly
           ? { includeNormals: true } : {}),
-      }, { signal: insertController.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint })
+      }, { signal: insertController.signal, timeoutMs: 30_000, expectedEnvironmentFingerprint, manuscript: true })
         .catch((error: unknown) => {
           // 대체 화면은 연결 인물이 그려졌다는 보장이 없어 원고의 인물 레이어를 대체할 수 없다.
           if (linkedColorCapture) {

@@ -224,7 +224,7 @@ describe("MToon 타일 제출의 실제 재질·clock 소유권(CPU, GPU 픽셀 
       : createStudioBg3dThreeWebGpuCaptureAdapter({ renderer: recorder as unknown as WebGPURenderer, scene: f.scene, camera });
     releases.push(() => adapter.dispose?.());
     expect(adapter.implementationRevision).toBe(backend === "webgl"
-      ? "studio-three-webgl-capture-adapter-v11-ldr-manuscript-ink"
+      ? "studio-three-webgl-capture-adapter-v12-ldr-manuscript-ink"
       : "studio-three-webgpu-capture-adapter-v8-manuscript-ink");
     const capturing = adapter.capture({ ...request, width: 2, height: 2 });
     const verification = finish === "reject" || (finish === "dispose" && backend === "webgpu")
