@@ -45,10 +45,10 @@ async function addHair(page: Page, info: TestInfo, activate: Activate) {
   // 그룹에서 폭을 먼저 다듬고 같은 가이드를 정수리 가닥으로 바꾼다.
   await activate(add);
   await editor.getByLabel("그룹 이름", { exact: true }).fill(HAIR);
-  const width = editor.getByRole("spinbutton", { name: "가닥 폭 (m)", exact: true });
-  await width.fill("0.065");
+  const width = editor.getByRole("spinbutton", { name: "가닥 폭 (cm)", exact: true });
+  await width.fill("6.5");
   await width.blur();
-  await expect(width).toHaveValue("0.065");
+  await expect(width).toHaveValue("6.5");
   const crown = button(editor, "정수리");
   await crown.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
   const locks = editor.getByRole("group", { name: "가닥 모양" });
@@ -75,7 +75,7 @@ async function addHair(page: Page, info: TestInfo, activate: Activate) {
   await activate(apply);
   await expect(apply).toBeDisabled();
   await expect(editor.getByLabel("그룹 이름", { exact: true })).toHaveValue(HAIR);
-  await expect(width).toHaveValue("0.065");
+  await expect(width).toHaveValue("6.5");
   await expect(editor.locator("details select option")).toHaveCount(5);
   await closeWorkbench(panel, activate);
 }
@@ -312,7 +312,7 @@ async function drawingSnapshot(page: Page, info: TestInfo, label: string, locati
     model: { source: "bundled" },
     characterDocumentId: expect.stringMatching(/^character:/u),
     characterDrawing: {
-      version: 1, modelKey: character.model.id, tone: { outlineScale: 2.15 },
+      version: 1, modelKey: character.model.id, tone: { outlineScale: 1.65, outlineColorHex: "#09090b" },
       eyeHighlight: {
         enabled: true, linked: true, hideModelHighlight,
         left: { shape: "heart-glint", size: 1.8 }, right: { shape: "heart-glint", size: 1.8 },
@@ -355,10 +355,27 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await test.step("캐릭터 외곽선의 굵기를 바꾸고 컷에 보존", async () => {
           const scale = await outlineControl(page, activate);
           await expect(scale).toHaveValue("1");
-          await scale.press("End");
-          await expect(scale).toHaveValue("2.2");
-          await scale.press("ArrowLeft");
-          await expect(scale).toHaveValue("2.15");
+          const proofer = room.getByTestId("shaper-inspector-material-section");
+          const styles = proofer.getByRole("group", { name: "음영과 선 비교" });
+          await expect(styles.getByRole("button")).toHaveCount(4);
+          const noir = button(styles, "느와르 먹선 음영 스타일 적용");
+          await activate(noir);
+          await expect(noir).toHaveAttribute("aria-pressed", "true");
+          await expect(scale).toHaveValue("1.45");
+          await styles.scrollIntoViewIfNeeded();
+          await page.screenshot({ path: info.outputPath("style-presets.png") });
+          for (let i = 0; i < 4; i++) await scale.press("ArrowRight");
+          await expect(scale).toHaveValue("1.65");
+          await expect(noir).toHaveAttribute("aria-pressed", "false");
+          await activate(button(proofer, "입체 보기"));
+          await expect(scale).toBeDisabled();
+          await activate(button(proofer, "웹툰 음영"));
+          await expect(scale).toBeEnabled();
+          await expect(scale).toHaveValue("1.65");
+          const readout = room.getByTestId("shaper-inspector-material-readout");
+          await expect(readout).toContainText("1.65×");
+          await expect(readout).toContainText("#09090B");
+          await scale.scrollIntoViewIfNeeded();
           await renderedStageSample(room.locator("[data-character-shaper-stage] canvas").first());
           await checkStageAssistantLayout(page, info, "character-tone", "character");
           await page.screenshot({ path: info.outputPath("character-tone.png") });
@@ -445,7 +462,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(edit);
           await expect(button(character(current), "저장하고 장면으로 돌아가기")).toBeEnabled({ timeout: PREPARE });
           const scale = await outlineControl(current, activate);
-          await expect(scale).toHaveValue("2.15");
+          await expect(scale).toHaveValue("1.65");
+          await expect(character(current).getByTestId("shaper-inspector-material-readout")).toContainText("#09090B");
           await current.screenshot({ path: info.outputPath("reopened-tone.png") });
           const { toggle, heart, size, hidden } = await showHighlights(current, activate);
           await expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -459,7 +477,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(hair.getByLabel("그룹 이름", { exact: true })).toHaveValue(HAIR);
           await expect(hair.getByRole("status").filter({ hasText: /1 가이드 · [1-9]\d* 삼각형/u })).toBeVisible({ timeout: PREPARE });
           await expect(hair.locator("details select option")).toHaveCount(5);
-          await expect(hair.getByRole("spinbutton", { name: "가닥 폭 (m)" })).toHaveValue("0.065");
+          await expect(hair.getByRole("spinbutton", { name: "가닥 폭 (cm)" })).toHaveValue("6.5");
           await current.screenshot({ path: info.outputPath("reopened-hair.png") });
           await activate(panel.getByRole("tab", { name: "3D 펜선", exact: true }));
           await expect(panel.getByText("3D 펜선 · 1획", { exact: true })).toBeVisible();
