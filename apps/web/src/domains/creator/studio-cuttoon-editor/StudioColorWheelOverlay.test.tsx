@@ -4,9 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioColorWheelOverlay } from "../color/StudioColorWheelOverlay";
 import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceContext";
+import { useI18n } from "@/shared/lib/i18n-core";
 
 afterEach(() => {
   cleanup();
+  useI18n.getState().setLang("ko");
 });
 
 describe("StudioColorWheelOverlay 좌측 레일 팝오버 & 롱프레스 원형 휠 회귀 검증", () => {
@@ -41,6 +43,33 @@ describe("StudioColorWheelOverlay 좌측 레일 팝오버 & 롱프레스 원형 
 
     fireEvent.keyDown(document, { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("채도와 명도를 각각 네이티브 키보드 범위 입력으로 변경하고 현재 색을 동기화한다", () => {
+    const onSelect = vi.fn();
+    render(<StudioColorWheelOverlay open center={null} colors={["#ff0000"]} onSelect={onSelect} onClose={vi.fn()} />);
+    const saturation = screen.getByRole("slider", { name: "채도" });
+    const brightness = screen.getByRole("slider", { name: "명도" });
+    expect(saturation.getAttribute("type")).toBe("range");
+    expect(brightness.getAttribute("type")).toBe("range");
+    fireEvent.change(saturation, { target: { value: "50" } });
+    expect(onSelect).toHaveBeenLastCalledWith("#ff8080");
+    fireEvent.change(brightness, { target: { value: "50" } });
+    expect(onSelect).toHaveBeenLastCalledWith("#804040");
+    const hex = screen.getByRole("textbox", { name: "16진수 색상 코드" });
+    expect(hex instanceof HTMLInputElement && hex.value).toBe("#804040");
+  });
+
+  it("영어 선택 시 제목, 접근성 이름, 추천 팔레트와 버튼을 번역한다", () => {
+    useI18n.getState().setLang("en");
+    render(<StudioColorWheelOverlay open center={null} colors={["#ff0000"]} onSelect={vi.fn()} onClose={vi.fn()} />);
+    expect(screen.getByRole("dialog", { name: "Choose color" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Brush and fill color" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: "Saturation" })).toBeTruthy();
+    expect(screen.getByRole("slider", { name: "Brightness" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Apply recent color #ff0000" })).toBeTruthy();
+    expect(screen.getByText("Skin tones")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
   });
 
   it("바깥 영역 pointerdown 시 팝오버를 즉시 닫아 colorWheelOpen 고착을 방지한다", () => {
