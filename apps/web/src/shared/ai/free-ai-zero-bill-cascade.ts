@@ -220,6 +220,7 @@ export interface FreeAiSafetyGaugeSummary {
   readonly configuredCloudCount: number;
   readonly badgeTextKo: string;
   readonly detailTextKo: string;
+  readonly detailKind: "local" | "account-check" | "cutoff" | "unavailable" | "active";
 }
 
 export interface FreeAiZeroBillAssistInput {
@@ -357,6 +358,7 @@ export function computeZeroBillSafetyGauge(
       configuredCloudCount: 0,
       badgeTextKo: "창작자 이용료 ₩0 · 무료 경로만 사용",
       detailTextKo: "로컬 코치를 사용할 수 있어요.",
+      detailKind: "local",
     };
   }
 
@@ -367,10 +369,13 @@ export function computeZeroBillSafetyGauge(
   if (activeCloud.length === 0) {
     const cutoffPct = Math.round(snapshot.safetyCutoffRatio * 100);
     let reasonKo = "사용 가능한 무료 클라우드가 없어요.";
+    let detailKind: FreeAiSafetyGaugeSummary["detailKind"] = "unavailable";
     if (configuredCloud.every((item) => item.blockReason === "free_billing_unconfirmed")) {
       reasonKo = "클라우드 계정의 무료 자격과 추가 과금 차단 설정을 확인해야 해요.";
+      detailKind = "account-check";
     } else if (configuredCloud.every((item) => item.blockReason === "safety_cutoff_90pct")) {
       reasonKo = `클라우드 무료 사용량이 안전 한도(${cutoffPct}%)에 도달했어요.`;
+      detailKind = "cutoff";
     }
     return {
       status: "cutoff-local",
@@ -379,6 +384,7 @@ export function computeZeroBillSafetyGauge(
       configuredCloudCount: configuredCloud.length,
       badgeTextKo: "창작자 이용료 ₩0 · 무료 경로만 사용",
       detailTextKo: `${reasonKo} 로컬 코치로 계속 작업할 수 있어요.`,
+      detailKind,
     };
   }
 
@@ -388,6 +394,7 @@ export function computeZeroBillSafetyGauge(
     activeCloudCount: activeCloud.length,
     configuredCloudCount: configuredCloud.length,
     badgeTextKo: "창작자 이용료 ₩0 · 무료 경로만 사용",
+    detailKind: "active",
     detailTextKo: `활성 무료 클라우드 ${activeCloud.length}/${configuredCloud.length}개 · 서버의 일일 할당량 추정치예요. 실제 청구액은 공급자 계정에서 확인하세요.`,
   };
 }
