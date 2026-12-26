@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HandoffProofGuestDiffPanel } from "./HandoffProofGuestDiffPanel";
 
@@ -9,7 +9,7 @@ beforeEach(() => vi.resetAllMocks());
 
 describe("납품 확인서와 외부 검수 결과", () => {
   it("실제 서버 회수가 실패하면 활성 상태와 재시도 수단을 유지한다", async () => {
-    api.createGuestReviewLink.mockResolvedValue({ token: "test-token", status: "active", expiresAt: "2026-12-28T00:00:00Z" });
+    api.createGuestReviewLink.mockResolvedValue({ token: "test-token", status: "active", expiresAt: new Date(Date.now() + 48 * 3600_000).toISOString() });
     api.revokeGuestReviewLink.mockRejectedValueOnce(new Error("network")).mockResolvedValueOnce({ status: "revoked" });
     render(<HandoffProofGuestDiffPanel workTitle="원고 납품" />);
     const workspace = screen.queryByLabelText("작업방 ID");
@@ -23,6 +23,50 @@ describe("납품 확인서와 외부 검수 결과", () => {
     expect(screen.queryByText(/외부 열람 차단 완료/)).toBeNull();
     fireEvent.click(screen.getByTestId("revoke-guest-review-btn"));
     expect(await screen.findByText(/서버 회수 완료/)).toBeTruthy();
+  });
+
+  it("이미 열린 화면에서도 만료 시간을 지나면 회수 성공을 꾸미지 않고 새 토큰을 발급할 수 있다", async () => {
+    vi.useFakeTimers();
+    try {
+      const expiresAt = new Date(Date.now() + 1000).toISOString();
+      api.createGuestReviewLink.mockResolvedValueOnce({ token: "old-token", status: "active", expiresAt })
+        .mockResolvedValueOnce({ token: "new-token", status: "active", expiresAt: new Date(Date.now() + 48 * 3600_000).toISOString() });
+      render(<HandoffProofGuestDiffPanel workTitle="원고 납품" />);
+      const workspace = screen.getByLabelText("작업방 ID") as HTMLInputElement;
+      fireEvent.change(workspace, { target: { value: "workspace-test" } });
+      fireEvent.change(screen.getByLabelText("납품 회차명"), { target: { value: "2화" } });
+      const issue = screen.getByTestId("create-guest-review-btn") as HTMLButtonElement;
+      await act(async () => { fireEvent.click(issue); });
+      expect(issue.disabled).toBe(true);
+      expect(workspace.disabled).toBe(true);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1001); });
+      expect(issue.disabled).toBe(false);
+      expect(workspace.disabled).toBe(false);
+      expect(screen.getByText(/토큰 만료/)).toBeTruthy();
+      expect(screen.queryByText(/서버 회수 완료/)).toBeNull();
+      expect(screen.queryByLabelText("검수 토큰")).toBeNull();
+      expect(api.revokeGuestReviewLink).not.toHaveBeenCalled();
+      await act(async () => { fireEvent.click(issue); });
+      expect((screen.getByLabelText("검수 토큰") as HTMLInputElement).value).toBe("new-token");
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("작품명과 회차명 합계가 160자 계약을 넘으면 발급 전에 길이 안내를 표시한다", async () => {
+    api.createGuestReviewLink.mockResolvedValue({token: "new-token", status: "active", expiresAt: new Date(Date.now() + 48 * 3600_000).toISOString()});
+    render(<HandoffProofGuestDiffPanel workTitle="원고 납품" />);
+    fireEvent.change(screen.getByLabelText("작업방 ID"), { target: { value: "workspace-test" } });
+    fireEvent.change(screen.getByLabelText("납품 작품명"), { target: { value: "가".repeat(100) } });
+    fireEvent.change(screen.getByLabelText("납품 회차명"), { target: { value: "나".repeat(60) } });
+    const issue = screen.getByTestId("create-guest-review-btn") as HTMLButtonElement;
+    expect(issue.disabled).toBe(true);
+    expect(screen.getByText(/합계 160자/)).toBeTruthy();
+    fireEvent.click(issue);
+    expect(api.createGuestReviewLink).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText("납품 작품명"), { target: { value: "가".repeat(97) } });
+    expect(issue.disabled).toBe(false);
+    fireEvent.click(issue);
+    await waitFor(() => expect(api.createGuestReviewLink).toHaveBeenCalledTimes(1));
+    expect(api.createGuestReviewLink.mock.calls[0]?.[0].episodeCutLabel).toHaveLength(160);
   });
 
   it("실제 입력과 명시 확인 없이 권리 확인서를 발급하거나 실패를 성공으로 표시하지 않는다", async () => {

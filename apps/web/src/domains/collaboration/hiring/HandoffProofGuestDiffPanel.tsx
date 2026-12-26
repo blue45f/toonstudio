@@ -1,5 +1,5 @@
 import { Eye, KeyRound, Link2, ShieldCheck } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { studioEcosystemClient } from "@/platform/studio-ecosystem-client";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -47,8 +47,33 @@ export function HandoffProofGuestDiffPanel({
   const [guestToken, setGuestToken] = useState<string | null>(null);
   const [guestExpiry, setGuestExpiry] = useState("");
   const [guestRevoked, setGuestRevoked] = useState(false);
+  const [guestExpired, setGuestExpired] = useState(false);
   const [guestBusy, setGuestBusy] = useState(false);
   const [guestError, setGuestError] = useState("");
+  const guestLabelErrorId = useId();
+  const guestLabel = `${deliveryTitle.trim() || workTitle} · ${episodeLabel.trim()}`;
+  const guestLabelTooLong = guestLabel.length > 160;
+  const guestActive = Boolean(guestToken && !guestRevoked && !guestExpired);
+
+  useEffect(() => {
+    if (!guestToken || guestRevoked || guestExpired) return;
+    const deadline = Date.parse(guestExpiry);
+    if (!Number.isFinite(deadline)) return;
+    const checkExpiry = () => {
+      if (Date.now() >= deadline) {
+        setGuestExpired(true);
+        setGuestError("");
+      }
+    };
+    const timer = globalThis.setTimeout(checkExpiry, Math.max(0, deadline - Date.now()));
+    window.addEventListener("focus", checkExpiry);
+    document.addEventListener("visibilitychange", checkExpiry);
+    return () => {
+      globalThis.clearTimeout(timer);
+      window.removeEventListener("focus", checkExpiry);
+      document.removeEventListener("visibilitychange", checkExpiry);
+    };
+  }, [guestToken, guestExpiry, guestRevoked, guestExpired]);
 
   const [diffSummaryKo, setDiffSummaryKo] = useState("");
   const [byokNoticeKo, setByokNoticeKo] = useState("");
@@ -81,26 +106,27 @@ export function HandoffProofGuestDiffPanel({
   };
 
   const handleCreateGuestLink = async () => {
-    if (guestBusy || !workspaceId.trim() || !episodeLabel.trim() || (guestToken && !guestRevoked)) return;
+    if (guestBusy || !workspaceId.trim() || !episodeLabel.trim() || guestLabelTooLong || guestActive) return;
     setGuestBusy(true);
     setGuestError("");
     try {
       const res = await studioEcosystemClient.createGuestReviewLink({
         workspaceId: workspaceId.trim(),
-        episodeCutLabel: `${deliveryTitle.trim() || workTitle} · ${episodeLabel.trim()}`,
+        episodeCutLabel: guestLabel,
         ttlHours: 48,
       });
-      if (!res.token || res.status !== "active" || !res.expiresAt) throw new Error("검수 토큰 영수증 없음");
+      if (!res.token || res.status !== "active" || !Number.isFinite(Date.parse(res.expiresAt))) throw new Error("검수 토큰 영수증 없음");
       setGuestToken(res.token);
       setGuestExpiry(res.expiresAt);
       setGuestRevoked(false);
+      setGuestExpired(Date.parse(res.expiresAt) <= Date.now());
     } catch {
       setGuestError(bt("검수 링크 발급 응답을 확인하지 못했어요. 발급 여부가 확인되지 않았어요.", "Could not confirm whether a review token was issued."));
     } finally { setGuestBusy(false); }
   };
 
   const handleRevokeGuestLink = async () => {
-    if (!guestToken || guestBusy || guestRevoked) return;
+    if (!guestToken || guestBusy || !guestActive) return;
     setGuestBusy(true);
     setGuestError("");
     try {
@@ -216,18 +242,19 @@ export function HandoffProofGuestDiffPanel({
             <Link2 size={13} className="text-accent" aria-hidden />
             {bt("외부 검수 토큰 발급", "Issue guest review token")}
           </span>
-          <label className="mt-2 block">{bt("실제 작업방 ID", "Actual workspace ID")}<input className={textField} aria-label={bt("작업방 ID", "Workspace ID")} value={workspaceId} maxLength={128} disabled={byokBusy || guestBusy || Boolean(guestToken && !guestRevoked)} onChange={e => { setWorkspaceId(e.target.value); setByokNoticeKo(""); setByokError(""); }} /></label>
+          <label className="mt-2 block">{bt("실제 작업방 ID", "Actual workspace ID")}<input className={textField} aria-label={bt("작업방 ID", "Workspace ID")} value={workspaceId} maxLength={128} disabled={byokBusy || guestBusy || guestActive} onChange={e => { setWorkspaceId(e.target.value); setByokNoticeKo(""); setByokError(""); }} /></label>
           <div className="mt-2 flex gap-1.5">
             <button
               type="button"
               data-testid="create-guest-review-btn"
-              disabled={!workspaceId.trim() || !episodeLabel.trim() || guestBusy || Boolean(guestToken && !guestRevoked)}
+              disabled={!workspaceId.trim() || !episodeLabel.trim() || guestBusy || guestActive || guestLabelTooLong}
+              aria-describedby={guestLabelTooLong ? guestLabelErrorId : undefined}
               onClick={() => void handleCreateGuestLink()}
               className="inline-flex min-h-11 flex-1 disabled:opacity-50 items-center justify-center rounded-md border border-line bg-card px-2 font-medium text-fg transition-colors duration-150 hover:border-accent"
             >
               {bt("검수 링크 발급", "Issue review token")}
             </button>
-            {guestToken && !guestRevoked ? (
+            {guestActive ? (
               <button
                 type="button"
                 data-testid="revoke-guest-review-btn"
@@ -239,15 +266,18 @@ export function HandoffProofGuestDiffPanel({
               </button>
             ) : null}
           </div>
+          {guestLabelTooLong ? <p id={guestLabelErrorId} className="mt-1 text-bad" role="alert">{bt("작품명과 회차명 및 구분자를 합계 160자 이하로 줄여 주세요.", "Shorten the combined work title, episode and separator to at most 160 characters.")} ({guestLabel.length}/160)</p> : null}
           {guestError ? <p className="mt-1 text-bad" role="alert">{guestError}</p> : null}
           {guestToken ? (
             <p className="mt-1.5 text-xs tabular-nums text-fg-2">
               {guestRevoked
                 ? bt("서버 회수 완료", "Revocation confirmed by server")
-                : `${bt("서버 발급 토큰 · 만료 시각", "Server-issued token · Expiry")} ${guestExpiry}`}
+                : guestExpired
+                  ? `${bt("토큰 만료 · 재발급 가능", "Token expired · Reissue available")} (${guestExpiry})`
+                  : `${bt("서버 발급 토큰 · 만료 시각", "Server-issued token · Expiry")} ${guestExpiry}`}
             </p>
           ) : null}
-          {guestToken && !guestRevoked ? <input readOnly aria-label={bt("검수 토큰", "Review token")} className={textField} value={guestToken} /> : null}
+          {guestActive ? <input readOnly aria-label={bt("검수 토큰", "Review token")} className={textField} value={guestToken ?? ""} /> : null}
         </div>
 
         <div className="rounded-md border border-line bg-panel p-2.5">
