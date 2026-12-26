@@ -247,13 +247,13 @@ export function renderStudioServiceWorkerUpdatePrompt(onApply: () => Promise<voi
         .apply { flex: 1; }
       }
     </style>
-    <div class="card" data-state="ready" role="region" aria-labelledby="toonstudio-sw-update-title">
+    <div class="card" part="card" data-state="ready" role="region" aria-labelledby="toonstudio-sw-update-title">
       <span class="status-dot" aria-hidden="true"></span>
-      <span class="copy" role="status" aria-live="polite" aria-atomic="true">
+      <span class="copy" part="copy" role="status" aria-live="polite" aria-atomic="true">
         <strong class="title" id="toonstudio-sw-update-title"></strong>
         <span class="description"></span>
       </span>
-      <span class="actions">
+      <span class="actions" part="actions">
         <button class="apply" type="button"><span class="spinner" aria-hidden="true"></span><span class="apply-label"></span></button>
         <button class="dismiss" type="button"></button>
       </span>

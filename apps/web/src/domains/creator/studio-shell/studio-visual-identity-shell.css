@@ -375,6 +375,59 @@ body:has(
   box-shadow: none !important;
 }
 
+/* 업데이트 안내는 상단 도구 모음 아래에 두고 하단 작업 패널과 집중 캔버스 버튼을 비워 둔다. */
+@media (max-width: 1023px) {
+  :root[data-studio-canvas-focus-mode] {
+    --studio-update-top: calc(env(safe-area-inset-top, 0px) + 72px);
+    --studio-update-height: min(calc(40dvh - var(--studio-update-top)), 10rem);
+  }
+
+  :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(card) {
+    inset-block: var(--studio-update-top) auto;
+    box-sizing: border-box;
+    max-block-size: var(--studio-update-height);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* 작업 패널을 크게 펼쳐도 탭과 닫기 버튼이 안내 아래로 들어가지 않게 한다. */
+  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update) #studio-inspector[data-studio-mobile-sheet="true"] {
+    max-height: calc(100dvh - var(--studio-update-top) - var(--studio-update-height) - 8px) !important;
+  }
+}
+
+/* 가로 화면에서는 버튼 두 개를 본문 옆에 고정하고 긴 상태 안내만 따로 스크롤한다. */
+@media (max-width: 1023px) and (orientation: landscape) {
+  :root[data-studio-canvas-focus-mode] {
+    /* 44px 터치 영역과 상하 여백·고대비 테두리까지 확보한다. */
+    --studio-update-height: clamp(56px, 40dvh - var(--studio-update-top), 76px);
+  }
+
+  :root[data-studio-canvas-focus-mode]:lang(ko) {
+    --studio-update-top: calc(env(safe-area-inset-top, 0px) + 52px);
+  }
+
+  :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(card) {
+    inset-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+    width: auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 4px 10px;
+  }
+
+  :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(actions) {
+    grid-column: auto;
+    width: auto;
+  }
+
+  :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(copy) {
+    max-block-size: calc(var(--studio-update-height) - 12px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    word-break: keep-all;
+  }
+}
+
 /* 집중 캔버스 기본 모드: 단일 44px 상단 바만 남기고 보조 레일·패널·하단 서랍을 숨겨 캔버스 면적 90% 이상을 확보한다. */
 :root[data-studio-canvas-focus-mode="focus"] #studio-app-shell[data-studio-editor="true"] {
   padding-top: 44px;
