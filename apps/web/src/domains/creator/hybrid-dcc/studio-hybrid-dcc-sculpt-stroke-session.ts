@@ -114,10 +114,14 @@ function materializeCurrentMesh(state: StrokeState): { readonly mesh: StudioEdit
     state.materializedRevision = state.sampleCount;
     return { mesh: state.mesh, meshHash: state.meshHash };
   }
-  // 라이브 좌표는 아레나가 들고, 정본 메시는 기존 kernel 직접 순회와 같은 위상·hash로 다시 만든다.
-  // 큐브처럼 첫 dab에서 삼각화되는 원본은 아레나 1회 확정과 샘플별 kernel 순회 hash가 달라진다.
-  let working = state.source.mesh;
-  for (const center of state.samples) {
+  // 라이브 좌표는 아레나가 들고, 정본 메시는 기존 kernel 직접 순회와 같은 위상·hash로 만든다.
+  // 이미 실체화한 revision 이후의 sample만 적용해 드래그 중 전체 획을 다시 계산하지 않는다.
+  const replayFrom = state.materializedRevision > 0 && state.materializedRevision <= state.samples.length
+    ? state.materializedRevision
+    : 0;
+  let working = replayFrom === 0 ? state.source.mesh : state.mesh;
+  for (let index = replayFrom; index < state.samples.length; index += 1) {
+    const center = state.samples[index]!;
     const step = applyStudioSculptStroke(working, { ...state.brush, center }, state.mask ?? null);
     if (!step.ok) throw new Error(step.detail);
     working = step.mesh;
