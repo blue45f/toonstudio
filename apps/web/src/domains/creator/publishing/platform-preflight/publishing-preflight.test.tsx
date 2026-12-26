@@ -616,7 +616,7 @@ describe("6. StudioPublishingPreflightPanel UI 및 ProductionPreflightFold 지�
 
     expect(screen.getByTestId("ppf-smart-slice-rights-section")).toBeTruthy();
     expect(screen.getByTestId("ppf-rights-bom-status").textContent).toContain("차단 2건");
-    expect(screen.getByTestId("ppf-five-preset-status").textContent).toContain("Rights BOM 차단");
+    expect(screen.getByTestId("ppf-five-preset-status").textContent).toContain("소재 사용권 확인 필요");
 
     // 인쇄 PDF (CMYK) 및 SNS 9:16 숏폼 프리셋 전환 확인
     fireEvent.click(screen.getByTestId("ppf-five-preset-print-pdf-cmyk"));
@@ -629,7 +629,7 @@ describe("6. StudioPublishingPreflightPanel UI 및 ProductionPreflightFold 지�
     // Rights BOM CC0 일괄 대체 클릭 시 차단 해제 확인
     fireEvent.click(screen.getByTestId("ppf-rights-apply-cc0"));
     expect(screen.getByTestId("ppf-rights-bom-status").textContent).toContain("전체 통과");
-    expect(screen.getByTestId("ppf-rights-substitution-log").textContent).toContain("CC0 치환 완료");
+    expect(screen.getByTestId("ppf-rights-substitution-log").textContent).toContain("무료(CC0) 대체 적용");
 
     // 1,280px 스마트 컷-세이프 슬라이서 요약 카드 확인
     expect(screen.getByTestId("ppf-smart-slicer-count").textContent).toContain("장 분할");

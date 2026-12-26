@@ -309,7 +309,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
               <FilePlus2 size={16} aria-hidden="true" />
             </button>
           </div>
-          <div className="mt-3 max-h-64 space-y-1 overflow-y-auto xl:max-h-[60vh]">
+          <div className="mt-3 max-h-64 space-y-1 overflow-y-auto xl:max-h-[60dvh]">
             {development.chapters.map((item) => (
               <button key={item.id} type="button" onClick={() => selectChapter(item.id)} className={cn(
                 "min-h-11 w-full rounded-xl border px-3 text-left text-xs font-bold",
