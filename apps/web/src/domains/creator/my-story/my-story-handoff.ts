@@ -38,6 +38,7 @@ import {
   storyDevelopmentStorageKey,
   type StudioStoryDevelopmentDocument,
 } from "../planning/story-adaptation";
+import { INITIAL_SCRIPT_CHAPTER_ID, initialScriptPanels } from "../planning/story-panel-source";
 
 import type { MyStorySession } from "./my-story-interview";
 import {
@@ -161,7 +162,7 @@ export function openMyStoryInStudio(
       logline: draft.logline,
       synopsis: composeMyStorySynopsis(session),
       chapters: [{
-        id: "chapter-1",
+        id: INITIAL_SCRIPT_CHAPTER_ID,
         title: pickMyStoryText(locale, "1화", "Chapter 1"),
         body: composeMyStoryScript(draft, locale),
         status: "draft",
@@ -170,7 +171,7 @@ export function openMyStoryInStudio(
     };
     storage.setItem(storyDevelopmentStorageKey(projectId), JSON.stringify(development));
 
-    const beats = buildMyStoryBeats(draft, locale);
+    const beats = initialScriptPanels(buildMyStoryBeats(draft, locale));
     updateStudioProjectFeatureSuite(
       storage,
       projectId,
