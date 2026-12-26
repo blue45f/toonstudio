@@ -433,6 +433,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-asset.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-glb.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-ai-use.lazy-copy.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-ai-use.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-import-aigc-marker.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-asset-metadata.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-rights-receipt.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-save-interrupt.test.ts
@@ -1957,6 +1958,7 @@ tests/integration/api-web/api/modules/creator/studio-live-gesture-preview.test.t
 tests/integration/api-web/api/modules/creator/studio-live-lock.repository.test.ts
 tests/integration/api-web/api/modules/creator/studio-live.gateway.test.ts
 tests/integration/api-web/api/modules/creator/studio-live.protocol.test.ts
+tests/integration/desktop-bridge-health-contract.test.ts
 tests/integration/itch-bundle-source-credit.test.ts
 tests/integration/web-api/domains/creator/studio-large-epics-product-wiring.test.ts
 tests/integration/web-api/domains/creator/virtual-space/studio-virtual-space-design-closure.test.ts

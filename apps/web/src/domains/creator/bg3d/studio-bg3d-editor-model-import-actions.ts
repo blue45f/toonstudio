@@ -38,7 +38,6 @@ import {
 import {
   combineStudioBg3dImportAiUseStatus,
   describeStudioBg3dImportAiUseNotice,
-  hasStudioBg3dImportAiUse,
   readStudioBg3dImportAiUse,
 } from "./studio-bg3d-import-ai-use";
 import {
@@ -311,18 +310,14 @@ export function createStudioBg3dModelImportActions(
     const saveAndAnnounceImportAiUse = async (): Promise<void> => {
       if (!isImportCurrent()) return;
       let status = skpAiUseStatus;
-      const plainRecords = hasStudioBg3dImportAiUse(importAiUse)
-        ? thumbnailCandidates.filter((_, index) => plannedSkpSourcePaths[index] == null)
-        : [];
+      const plainRecords = thumbnailCandidates.filter((_, index) => plannedSkpSourcePaths[index] == null);
       if (plainRecords.length > 0) {
         try {
-          // 저장 본체는 asset-metadata(zod)를 끌어오므로 AI 답이 있을 때만 불러온다.
-          const { persistStudioBg3dImportedAiUse } = await import("./studio-bg3d-import-asset-metadata");
+          // 검증된 파일의 AI 표시도 읽고, 필요한 소재에만 메타데이터를 저장한다.
+          const { persistStudioBg3dVerifiedImportAiUse } = await import("./studio-bg3d-import-aigc-marker");
           if (!isImportCurrent()) return;
-          status = combineStudioBg3dImportAiUseStatus(
-            status,
-            await persistStudioBg3dImportedAiUse(plainRecords, importAiUse, { signal: importController.signal }),
-          );
+          status = combineStudioBg3dImportAiUseStatus(status,
+            await persistStudioBg3dVerifiedImportAiUse(plainRecords, importAiUse, importController.signal, isImportCurrent));
         } catch {
           status = combineStudioBg3dImportAiUseStatus(status, "failed");
         }

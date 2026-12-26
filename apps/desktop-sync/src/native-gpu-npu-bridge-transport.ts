@@ -716,9 +716,17 @@ async function handleHttpRequest(
     if (req.method === "GET" && pathname === "/v1/gpu-npu/health") {
       const hb = client.isRunning ? await client.heartbeat() : null;
       const plan = client.lastNegotiatedPlan;
-      writeJsonResponse(res, 200, {
-        ok: client.isRunning, protocolVersion: WAVE65_IPC_PROTOCOL_VERSION, daemonRunning: client.isRunning,
+      const daemonRunning = client.isRunning;
+      const healthy = daemonRunning && hb?.kind === "heartbeat" && hb.summary.alive === "true";
+      // HTTP availability is not daemon readiness. Match the web health parser without
+      // labelling a stopped or unconfirmed daemon as an active native connection.
+      writeJsonResponse(res, healthy ? 200 : 503, {
+        ok: healthy, status: healthy ? "ok" : "degraded",
+        protocolVersion: WAVE65_IPC_PROTOCOL_VERSION, daemonRunning,
         vendor: hb?.vendor ?? plan?.vendor ?? "webgpu-fallback", negotiatedPlan: plan, heartbeat: hb?.summary ?? null,
+        backend: plan?.backend, upscaler: plan?.upscaler, lowLatency: plan?.low_latency,
+        npuBackend: plan?.npu, deviceName: plan?.adapter,
+        zeroCopyEnabled: plan?.zero_copy === "true" ? true : plan?.zero_copy === "false" ? false : undefined,
       }, originHeader);
       return;
     }
