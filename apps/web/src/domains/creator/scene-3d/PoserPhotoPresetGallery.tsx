@@ -2,7 +2,7 @@
  * `/studio/poser` 사진형 구도 프리셋 6종 갤러리 + 관절 직접 드래그 안내 + 접힌 세밀 조정 서랍.
  *
  * - 6종 썸네일은 외부 이미지 의존 없이 의미 토큰 기반 인라인 SVG로 그려 라이트·다크·고대비에서 깨지지 않는다.
- * - 카메라 X/Y/Z·관절 각도·화각(FOV)·조명 좌표 슬라이더는 닫힌 단일 깊이 `<details>`("세밀 조정") 안에 수납한다.
+ * - 실제 화각과 프리셋 조정을 제공하며, 절대 각도 입력이 연결되지 않은 항목은 사용 불가로 표시한다.
  */
 
 import { ChevronDown, Hand, RotateCcw, SlidersHorizontal } from "lucide-react";
@@ -47,21 +47,23 @@ interface FineTuneSliderDef {
   readonly max: number;
   readonly step: number;
   readonly unit: string;
+  /** 직접 수치 입력용 런타임 계약이 아직 연결되지 않았다. */
+  readonly unavailable?: true;
 }
 
 const CAMERA_FINE_TUNE_SLIDERS: readonly FineTuneSliderDef[] = [
   { key: "fovDeg", labelKo: "화각 (FOV)", labelEn: "FOV", min: 18, max: 75, step: 1, unit: "°" },
-  { key: "cameraXDeg", labelKo: "카메라 X 각도", labelEn: "Camera X", min: -45, max: 60, step: 1, unit: "°" },
-  { key: "cameraYDeg", labelKo: "카메라 Y 각도", labelEn: "Camera Y", min: -180, max: 180, step: 2, unit: "°" },
-  { key: "cameraZDeg", labelKo: "카메라 Z 기울기", labelEn: "Camera Z", min: -30, max: 30, step: 1, unit: "°" },
+  { key: "cameraXDeg", labelKo: "카메라 각도 프리셋 (근사)", labelEn: "Camera angle preset (approx.)", min: -45, max: 60, step: 1, unit: "°" },
+  { key: "cameraYDeg", labelKo: "카메라 Y 각도", labelEn: "Camera Y", min: -180, max: 180, step: 2, unit: "°", unavailable: true },
+  { key: "cameraZDeg", labelKo: "카메라 Z 기울기", labelEn: "Camera Z", min: -30, max: 30, step: 1, unit: "°", unavailable: true },
 ];
 
 const JOINT_AND_LIGHT_SLIDERS: readonly FineTuneSliderDef[] = [
-  { key: "jointXDeg", labelKo: "관절 X 회전", labelEn: "Joint X", min: -90, max: 90, step: 1, unit: "°" },
-  { key: "jointYDeg", labelKo: "관절 Y 회전", labelEn: "Joint Y", min: -90, max: 90, step: 1, unit: "°" },
-  { key: "jointZDeg", labelKo: "관절 Z 회전", labelEn: "Joint Z", min: -90, max: 90, step: 1, unit: "°" },
-  { key: "lightAzimuthDeg", labelKo: "조명 방위 좌표", labelEn: "Light azimuth", min: -180, max: 180, step: 2, unit: "°" },
-  { key: "lightElevationDeg", labelKo: "조명 고도 좌표", labelEn: "Light elevation", min: 5, max: 85, step: 1, unit: "°" },
+  { key: "jointXDeg", labelKo: "관절 X 회전", labelEn: "Joint X", min: -90, max: 90, step: 1, unit: "°", unavailable: true },
+  { key: "jointYDeg", labelKo: "관절 Y 회전", labelEn: "Joint Y", min: -90, max: 90, step: 1, unit: "°", unavailable: true },
+  { key: "jointZDeg", labelKo: "관절 Z 회전", labelEn: "Joint Z", min: -90, max: 90, step: 1, unit: "°", unavailable: true },
+  { key: "lightAzimuthDeg", labelKo: "조명 방위 프리셋 (근사)", labelEn: "Light azimuth preset (approx.)", min: -180, max: 180, step: 2, unit: "°" },
+  { key: "lightElevationDeg", labelKo: "조명 고도 프리셋 (근사)", labelEn: "Light elevation preset (approx.)", min: 5, max: 85, step: 1, unit: "°" },
 ];
 
 function PoserPhotoPresetThumbnailSvg({
@@ -321,6 +323,14 @@ export function PoserPhotoPresetGallery({
             </button>
           </div>
 
+          <p className="text-xs leading-relaxed text-fg-2">
+            {bt("카메라 각도와 조명 수치는 프리셋을 고르는 근사 기준이에요. 정확한 각도로 이동하는 값은 아니에요.",
+              "Camera angle and light values approximate preset selection; they do not set exact angles.")}
+          </p>
+          <p className="text-xs leading-relaxed text-fg-2">
+            {bt("뷰포트에서 시점을 돌리고, 관절을 선택해 드래그하거나 회전 버튼으로 자세를 조정해 주세요. 직접 각도 수치 입력과 카메라 롤은 아직 지원되지 않아요.",
+              "Orbit the viewport and select a joint to drag it or use the rotation buttons. Absolute angle entry and camera roll are not available yet.")}
+          </p>
           <div className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-line pt-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {CAMERA_FINE_TUNE_SLIDERS.map((slider) => {
               const value = fineTune[slider.key];
@@ -333,22 +343,24 @@ export function PoserPhotoPresetGallery({
                   <span className="flex items-center justify-between gap-2">
                     <span>{label}</span>
                     <strong className="font-mono font-semibold tabular-nums text-fg">
-                      {`${Math.round(value)}${slider.unit}`}
+                      {slider.unavailable ? bt("미지원", "Unavailable") : `${Math.round(value)}${slider.unit}`}
                     </strong>
                   </span>
                   <input
                     type="range"
                     data-testid={`poser-fine-tune-slider-${slider.key}`}
                     aria-label={label}
+                    disabled={slider.unavailable}
+                    aria-valuetext={slider.unavailable ? bt("직접 수치 입력 미지원", "Numeric entry unavailable") : undefined}
                     min={slider.min}
                     max={slider.max}
                     step={slider.step}
                     value={value}
                     onChange={(event) => {
                       const next = Number(event.currentTarget.value);
-                      if (Number.isFinite(next)) onChangeFineTune({ [slider.key]: next });
+                      if (!slider.unavailable && Number.isFinite(next)) onChangeFineTune({ [slider.key]: next });
                     }}
-                    className="min-h-11 w-full accent-[var(--color-accent)]"
+                    className="min-h-11 w-full accent-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </label>
               );
@@ -367,22 +379,24 @@ export function PoserPhotoPresetGallery({
                   <span className="flex items-center justify-between gap-2">
                     <span>{label}</span>
                     <strong className="font-mono font-semibold tabular-nums text-fg">
-                      {`${Math.round(value)}${slider.unit}`}
+                      {slider.unavailable ? bt("미지원", "Unavailable") : `${Math.round(value)}${slider.unit}`}
                     </strong>
                   </span>
                   <input
                     type="range"
                     data-testid={`poser-fine-tune-slider-${slider.key}`}
                     aria-label={label}
+                    disabled={slider.unavailable}
+                    aria-valuetext={slider.unavailable ? bt("직접 수치 입력 미지원", "Numeric entry unavailable") : undefined}
                     min={slider.min}
                     max={slider.max}
                     step={slider.step}
                     value={value}
                     onChange={(event) => {
                       const next = Number(event.currentTarget.value);
-                      if (Number.isFinite(next)) onChangeFineTune({ [slider.key]: next });
+                      if (!slider.unavailable && Number.isFinite(next)) onChangeFineTune({ [slider.key]: next });
                     }}
-                    className="min-h-11 w-full accent-[var(--color-accent)]"
+                    className="min-h-11 w-full accent-[var(--color-accent)] disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </label>
               );

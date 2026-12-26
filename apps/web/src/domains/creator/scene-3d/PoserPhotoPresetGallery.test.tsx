@@ -154,6 +154,26 @@ describe("PoserPhotoPresetGallery", () => {
     expect(onSelectSolver).toHaveBeenCalledWith("clavicle-auto-twist");
   });
 
+  it("미연결 절대 각도는 값 변경을 막고 실제 조작 방법을 안내한다", () => {
+    const onChangeFineTune = vi.fn();
+    render(<PoserPhotoPresetGallery activePresetId={null} fineTune={DEFAULT_POSER_FINE_TUNE_VALUES}
+      activeSolverId="com-gravity-balance" onApplyPreset={vi.fn()} onChangeFineTune={onChangeFineTune}
+      onSelectSolver={vi.fn()} onResetFineTune={vi.fn()} />);
+    for (const key of ["cameraYDeg", "cameraZDeg", "jointXDeg", "jointYDeg", "jointZDeg"]) {
+      const slider = screen.getByTestId(`poser-fine-tune-slider-${key}`) as HTMLInputElement;
+      expect(slider.disabled, key).toBe(true);
+      expect(slider.getAttribute("aria-valuetext"), key).toBe("직접 수치 입력 미지원");
+      expect(slider.closest("label")?.textContent, key).toContain("미지원");
+      fireEvent.change(slider, { target: { value: "20" } });
+    }
+    expect(onChangeFineTune).not.toHaveBeenCalled();
+    for (const key of ["fovDeg", "cameraXDeg", "lightAzimuthDeg", "lightElevationDeg"]) {
+      expect((screen.getByTestId(`poser-fine-tune-slider-${key}`) as HTMLInputElement).disabled, key).toBe(false);
+    }
+    expect(screen.getByText(/뷰포트에서 시점을 돌리고/u)).toBeTruthy();
+    expect(screen.getByText(/프리셋을 고르는 근사 기준/u)).toBeTruthy();
+  });
+
   it("EN 로케일에서 6종 카드·관절 안내·세밀 조정 서랍에 한글이 0자다", () => {
     useI18n.setState({ lang: "en" });
     const { container } = render(
