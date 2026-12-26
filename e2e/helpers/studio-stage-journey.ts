@@ -68,6 +68,12 @@ export function createStudioStageJourney(baseURL: string | undefined, mobile: bo
     diagnostics.push(record);
     await prepareBg3dEditorUiEnvironment(current, origin, record, { localDraftOnly: true });
     await current.goto(url, { waitUntil: "domcontentloaded" });
+    const root = current.locator("html");
+    await expect(root).toHaveAttribute("data-studio-canvas-focus-mode", /^(focus|full-tools)$/u, { timeout: PREPARE });
+    if (await root.getAttribute("data-studio-canvas-focus-mode") === "focus") {
+      await activate(current.locator('[data-studio-canvas-focus-toggle="show-all-tools"]:visible'));
+      await expect(root).toHaveAttribute("data-studio-canvas-focus-mode", "full-tools");
+    }
     await expect(current.locator('[data-studio-canvas-input-state="ready"]').filter({ visible: true }).first())
       .toBeVisible({ timeout: PREPARE });
   };

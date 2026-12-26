@@ -6,6 +6,7 @@ import { unzipSync } from "fflate";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
+import { openDrawingEditor } from "./helpers/studio-ai-drawing-layer-ui";
 import { armHints, drawHint, historyDepth, images, openHints, seedCount, waitApplied, workflowStatus } from "./helpers/studio-auto-color-workflow";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 
@@ -114,9 +115,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         if (/\.onnx$/iu.test(path) || request.method() === "POST" && (/^\/api\/.*(?:generate|relight|depth|comfy)/iu.test(path) || /\/(?:ai|studio-ai)(?:\/|$)/u.test(path))) executionRequests.push(request.url());
       });
       await installGuestOfflineEnvironment(page, { dismissStartDock: true });
-      await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-      await page.locator(mobile ? '[data-studio-clarity-more-trigger="true"]' : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]')
-        .filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+      await openDrawingEditor(page);
       const fixture = await page.evaluate(() => {
         const canvas = document.createElement("canvas"); canvas.width = 64; canvas.height = 64;
         const context = canvas.getContext("2d"); if (!context) throw new Error("선화 준비 표면 없음");
@@ -231,11 +230,6 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         activate(fileMenu.locator('[data-studio-menu-item-id="import-json"]'), mobile),
       ]);
       await projectPicker.setFiles({ name: "reopen-color.json", mimeType: "application/json", buffer: await readFile(info.outputPath("applied-color.json")) });
-      await openStudioLayerNavigator(page, 30_000);
-      for (const restored of [source, color, line]) {
-        await expect(page.locator(`[id=${JSON.stringify("studio-layer-" + String(restored.id))}]`)).toBeVisible({ timeout: 30_000 });
-      }
-      await closeVisibleTools(page, mobile);
       // 가져오기 완료 상태는 프로젝트 센터를 열 때 렌더된다.
       const completedMenu = await openStudioMainMenu(page, "file");
       await activate(completedMenu.locator('[data-studio-menu-item-id="project"]'), mobile);
@@ -246,6 +240,12 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await completion.scrollIntoViewIfNeeded({ timeout: 10_000 });
       await expect(completion).toBeVisible({ timeout: 10_000 });
       await activate(page.getByRole("button", { name: "프로젝트 센터 닫기", exact: true }).filter({ visible: true }).first(), mobile);
+      // 원고 교체가 끝나기 전에 연 모바일 레이어 창은 복원 중에 닫힐 수 있다.
+      await openStudioLayerNavigator(page, 30_000);
+      for (const restored of [source, color, line]) {
+        await expect(page.locator(`[id=${JSON.stringify("studio-layer-" + String(restored.id))}]`)).toBeVisible({ timeout: 30_000 });
+      }
+      await closeVisibleTools(page, mobile);
       const reopened = await projectBackup(page, info, "reopened-color.json", mobile);
       expect(reopened.pagesList).toEqual(applied.pagesList);
       await info.attach("color-family-evidence", { body: JSON.stringify({ manifest, baseFacts, lineFacts }), contentType: "application/json" });
