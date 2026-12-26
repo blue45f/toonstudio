@@ -140,6 +140,8 @@ test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리�
       await expect(viewport).toHaveAttribute(selection, selected);
       expect(await canvas.evaluate((node, before) => node === before, original)).toBe(true);
       await original.dispose();
+      // 자동 회전 도중 벽 뒤로 돌아갔더라도 도우미에서는 회전 전 인물 구도로 돌아온다.
+      await expect.poll(async () => changedArea(zoomed, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
       const stopped = await renderedStageSample(canvas);
       await page.screenshot({ path: info.outputPath("single-view.png") });
       await openStudioBg3dProfessionalMode(dialog, PREPARE);

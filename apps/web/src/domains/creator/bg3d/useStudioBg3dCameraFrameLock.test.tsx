@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.test-fixture";
+import { createStudioBg3dTrackedViewportApi } from "./studio-bg3d-viewport-mutation";
 import {
   canUseStudioBg3dOrbit,
   useStudioBg3dCameraFrameLock,
@@ -10,13 +12,83 @@ import {
 
 afterEach(cleanup);
 
-function useViewport(simplified: boolean, isCapturing = false, isBatchRenderingShots = false) {
+function useViewport(
+  simplified: boolean, isCapturing = false, isBatchRenderingShots = false,
+  preview: Partial<Parameters<typeof useStudioBg3dViewportMode>[1]> = {},
+) {
   const current = useStudioBg3dCameraFrameLock("work:1");
   const [isQuadView, setIsQuadView] = useState(false);
-  const host = { ...current, isQuadView, setIsQuadView, isCapturing, isBatchRenderingShots };
+  const host = { ...preview, ...current, isQuadView, setIsQuadView, isCapturing, isBatchRenderingShots };
   const mode = useStudioBg3dViewportMode(simplified, host);
   return { ...host, ...mode };
 }
+
+function previewRotation() {
+  const { controls, read, apply, dispose } = createCameraNavigationFixture();
+  const applyView = vi.fn(apply);
+  const { api } = createStudioBg3dTrackedViewportApi({
+    applyView, readView: read, readFramingState: () => null,
+    zoomBy: () => false, applyPreset: () => false, focusOn: vi.fn(),
+  });
+  const refs = {
+    viewportApiRef: { current: api }, mainOrbitControlsRef: { current: controls },
+    modalAssetSessionRef: { current: {} }, sceneBaseDocument: { activeShotId: "first" },
+  };
+  const initialProps = { simple: false, busy: false };
+  const frame = renderHook(({ simple, busy }: typeof initialProps) =>
+    useViewport(simple, busy, false, refs), { initialProps });
+  const original = read();
+  act(() => {
+    frame.result.current.setIsQuadView(true);
+    frame.result.current.setTurntableRunning(true);
+  });
+  controls.enableDamping = false;
+  controls.autoRotate = true;
+  controls.update(3);
+  expect(read().position).not.toEqual(original.position);
+  return { frame, refs, controls, read, applyView, original, dispose };
+}
+
+describe("정밀 편집의 회전 미리 보기", () => {
+  it("회전 중 도우미를 열면 촬영을 마치고 단일 화면이 됐을 때 시작 구도를 한 번만 되살린다", () => {
+    const { frame, controls, read, applyView, original, dispose } = previewRotation();
+    try {
+      frame.rerender({ simple: true, busy: true });
+      expect(frame.result.current).toMatchObject({ turntableRunning: false, isQuadView: true });
+      expect(applyView).not.toHaveBeenCalled();
+      frame.rerender({ simple: true, busy: false });
+      expect(frame.result.current.isQuadView).toBe(false);
+      expect(controls.autoRotate).toBe(false);
+      expect(applyView).toHaveBeenCalledWith(original);
+      read().position.forEach((value, i) => expect(value).toBeCloseTo(original.position[i]!, 8));
+      frame.rerender({ simple: false, busy: false });
+      frame.rerender({ simple: true, busy: false });
+      expect(applyView).toHaveBeenCalledTimes(1);
+    } finally { dispose(); }
+  });
+
+  it.each(["정지", "직접 조작", "원고 변경", "다른 컷", "구도 명령"])("%s 후에는 회전 전 시점으로 덮어쓰지 않는다", action => {
+    const { frame, controls, refs, applyView, read, dispose } = previewRotation();
+    try {
+      if (action === "정지") act(() => frame.result.current.setTurntableRunning(false));
+      if (action === "직접 조작") {
+        act(() => controls.dispatchEvent({ type: "start" }));
+        expect(frame.result.current.turntableRunning).toBe(false);
+        expect(controls.autoRotate).toBe(false);
+      }
+      if (action === "원고 변경") refs.modalAssetSessionRef.current = {};
+      if (action === "다른 컷") refs.sceneBaseDocument.activeShotId = "other";
+      if (action === "구도 명령") {
+        expect(refs.viewportApiRef.current.applyView({ ...read(), position: [4, 3, 2] })).toBe(true);
+        applyView.mockClear();
+      }
+      const changed = read();
+      frame.rerender({ simple: true, busy: false });
+      expect(applyView).not.toHaveBeenCalled();
+      expect(read()).toEqual(changed);
+    } finally { dispose(); }
+  });
+});
 
 describe("구도 보호와 안내선", () => {
   it("같은 캔버스에서 정밀 도구를 열면 안내선은 유지하고 카메라는 바로 편집할 수 있다", () => {
