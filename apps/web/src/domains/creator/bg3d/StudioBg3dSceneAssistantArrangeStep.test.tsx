@@ -604,8 +604,8 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
   it("고른 두 사람만 1.3m 간격으로 정렬하고 다른 사람을 피해 배치한 뒤 구도에서도 유지한다", () => {
     const update = vi.fn<(formation: StageFormation) => boolean>(() => true);
     const objects = new Map([a, c].map(model => {
-      const mesh = new Mesh(new BoxGeometry(0.5, 2, 0.5));
-      mesh.position.set(model.position[0], 1, 1);
+      const mesh = new Mesh(new BoxGeometry(0.5, 2, 0.5).translate(0, 1, 0));
+      mesh.position.fromArray(model.position);
       return [model.id, mesh] as const;
     }));
     const h = arrangeHost({
@@ -615,6 +615,12 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
     const { rerender } = render(<DialogueTools h={h} />);
     expect(within(first()).getByRole("option", { selected: true }).textContent).toBe("시온");
     choose(first(), "도윤");
+    // 화면의 발 위치가 원고보다 한 프레임 늦은 동안에는 양쪽 모두 옮기지 않는다.
+    const lead = objects.get(c.id)!.position;
+    lead.y += 0.2;
+    fireEvent.click(align());
+    expect(update).not.toHaveBeenCalled();
+    lead.fromArray(c.position);
     fireEvent.click(align());
     expect(update).toHaveBeenCalledOnce();
     const placements = update.mock.calls[0][0].models;
