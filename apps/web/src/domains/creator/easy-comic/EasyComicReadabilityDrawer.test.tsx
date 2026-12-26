@@ -187,7 +187,9 @@ describe("EasyComicReadabilityDrawer (컷 가독성 사전 점검 서랍)", () =
       />,
     );
 
-    expect(screen.getByTestId("easy-comic-crop-9x16-overlay")).toBeTruthy();
+    const cropOverlay = screen.getByTestId("easy-comic-crop-9x16-overlay");
+    // 420×330 source: retained width is 330 × 9/16 = 185.625px.
+    expect(Number(cropOverlay.querySelector("rect")?.getAttribute("width"))).toBeCloseTo((420 - 330 * 9 / 16) / 2, 5);
     const canvasPin = screen.getByTestId("easy-comic-canvas-pin-local-crop-9x16-bubble");
     expect(canvasPin.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(canvasPin);
@@ -321,13 +323,16 @@ describe("EasyComicReadabilityDrawer (컷 가독성 사전 점검 서랍)", () =
     expect(createObjectUrlSpy).not.toHaveBeenCalled();
   });
 
-  it("래스터 이미지 디코딩이 가능하면 img src 대신 canvas 미리보기로 안전하게 렌더링한다", async () => {
+  it.each([
+    {width: 320, height: 180, x: 34.1796875, y: 0, safeW: 31.640625, safeH: 100},
+    {width: 400, height: 1000, x: 0, y: 14.444444444, safeW: 100, safeH: 71.111111111},
+  ])("래스터 미리보기 $width×$height 는 실제 이미지 위치에 9:16 안내를 렌더링한다", async ({width, height, x, y, safeW, safeH}) => {
     const closeBitmap = vi.fn();
     const drawImage = vi.fn();
     const clearRect = vi.fn();
     vi.stubGlobal(
       "createImageBitmap",
-      vi.fn(async () => ({ width: 320, height: 180, close: closeBitmap }) as unknown as ImageBitmap),
+      vi.fn(async () => ({ width, height, close: closeBitmap }) as unknown as ImageBitmap),
     );
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
       (() => ({ drawImage, clearRect })) as unknown as typeof HTMLCanvasElement.prototype.getContext,
@@ -358,6 +363,13 @@ describe("EasyComicReadabilityDrawer (컷 가독성 사전 점검 서랍)", () =
       expect(screen.getByTestId("easy-comic-readability-upload-preview").querySelector("img")).toBeNull();
       expect(closeBitmap).toHaveBeenCalledTimes(1);
       expect(drawImage).toHaveBeenCalled();
+      fireEvent.click(screen.getByTestId("easy-comic-readability-crop9x16-toggle"));
+      const guide = screen.getByTestId("easy-comic-upload-crop-guide");
+      expect(parseFloat(guide.style.left)).toBeCloseTo(x, 3);
+      expect(parseFloat(guide.style.top)).toBeCloseTo(y, 3);
+      expect(parseFloat(guide.style.width)).toBeCloseTo(safeW, 3);
+      expect(parseFloat(guide.style.height)).toBeCloseTo(safeH, 3);
+      expect(guide.parentElement).toBe(screen.getByRole("img", {name: "업로드한 컷 미리보기 — scene-canvas.png"}).parentElement);
     } finally {
       vi.unstubAllGlobals();
     }

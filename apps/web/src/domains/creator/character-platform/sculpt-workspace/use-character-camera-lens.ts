@@ -8,7 +8,7 @@
  *   따라 옮긴다(`planCharacterLensChange`). 경계를 재지 못하면 궤도 회전 중심을 기준으로 맞춘다.
  * - 끌기처럼 값이 빠르게 바뀌면 마지막 값만 적용한다.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Camera, Object3D } from "three";
 
 import {
@@ -83,17 +83,23 @@ async function measureSubjectBounds(h: StudioVrmPoserHost): Promise<CharacterLen
   }
 }
 
-export function useCharacterCameraLens(h: StudioVrmPoserHost): CharacterCameraLensController {
+function cameraMutationLocked(h: StudioVrmPoserHost): boolean {
+  return Boolean(h.captureOperationRef?.current || h.isCapturing || h.isThumbnailCapturing
+    || h.isSharingPose || h.broadcastPreviewActive || h.vrmCreativeReadOnly);
+}
+
+export function useCharacterCameraLens(h: StudioVrmPoserHost, disabled = false): CharacterCameraLensController {
   const [focalMm, setFocalMm] = useState(CHARACTER_LENS_DEFAULT_MM);
   const [status, setStatus] = useState<CharacterLensApplyStatus | null>(null);
   const hostRef = useRef(h);
+  const disabledRef = useRef(disabled);
   const aliveRef = useRef(true);
   const pendingRef = useRef<LensRequest | null>(null);
   const busyRef = useRef(false);
   const sessionRef = useRef(0);
   const boundsRef = useRef<BoundsCache | null>(null);
 
-  useEffect(() => { hostRef.current = h; });
+  useLayoutEffect(() => { hostRef.current = h; });
   useEffect(() => {
     aliveRef.current = true;
     return () => { aliveRef.current = false; };
@@ -116,6 +122,17 @@ export function useCharacterCameraLens(h: StudioVrmPoserHost): CharacterCameraLe
     setFocalMm((current) => (current === focal ? current : focal));
   }, []);
 
+  useLayoutEffect(() => {
+    if (disabled && !disabledRef.current) {
+      // 저장·캡처가 끝나기 전에 시작한 비동기 측정을 새 세션에 적용하지 않는다.
+      sessionRef.current += 1;
+      pendingRef.current = null;
+      boundsRef.current = null;
+      syncFromCamera();
+    }
+    disabledRef.current = disabled;
+  }, [disabled, syncFromCamera]);
+
   const flush = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -124,6 +141,10 @@ export function useCharacterCameraLens(h: StudioVrmPoserHost): CharacterCameraLe
       for (let request = pendingRef.current; request !== null; request = pendingRef.current) {
         pendingRef.current = null;
         const host = hostRef.current;
+        if (disabledRef.current || cameraMutationLocked(host)) {
+          shouldSync = true;
+          continue;
+        }
         const api = viewportApiOf(host);
         if (!api || !api.readCamera()) {
           const applied = applyCharacterLensFocalToCamera(host.captureRef?.current?.camera, request.focal);
@@ -135,12 +156,16 @@ export function useCharacterCameraLens(h: StudioVrmPoserHost): CharacterCameraLe
         const model = host.vrm;
         const cameraId = host.activeCameraId;
         const resetNonce = host.viewResetNonce;
+        const captureCamera = host.captureRef?.current?.camera;
         const bounds = request.keep ? await boundsFor(host) : null;
         if (!aliveRef.current) return;
         // 경계를 재는 사이 모델·시점이 바뀌면 이전 렌즈 요청은 폐기한다.
         const liveHost = hostRef.current;
         if (viewportApiOf(liveHost) !== api || liveHost.vrm !== model || liveHost.activeCameraId !== cameraId
-          || liveHost.viewResetNonce !== resetNonce || sessionRef.current !== session) {
+          || liveHost.viewResetNonce !== resetNonce || sessionRef.current !== session
+          || liveHost.captureRef?.current?.camera !== captureCamera
+          || disabledRef.current || cameraMutationLocked(liveHost)) {
+          boundsRef.current = null;
           shouldSync = true;
           continue;
         }
@@ -163,6 +188,7 @@ export function useCharacterCameraLens(h: StudioVrmPoserHost): CharacterCameraLe
   }, [boundsFor, syncFromCamera]);
 
   const setFocal = useCallback((nextFocalMm: number, keepSubjectSize: boolean) => {
+    if (disabledRef.current || cameraMutationLocked(hostRef.current)) return;
     const focal = roundCharacterLensFocal(clampCharacterLensFocal(nextFocalMm));
     setFocalMm(focal);
     pendingRef.current = { focal, keep: keepSubjectSize };

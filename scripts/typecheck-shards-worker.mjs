@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { getHeapStatistics } from "node:v8";
 
-import { evaluateWorkerMemoryHeadroom, readHostAvailableMemoryBytes, resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
+import { CoreMinimumHeapUnavailableError, evaluateWorkerMemoryHeadroom, readHostAvailableMemoryBytes, resolveWorkerRecycleThresholds } from "./lib/typecheck-memory-budget.mjs";
 
 const require = createRequire(import.meta.url);
 let cachedTypeScript = null;
@@ -623,19 +623,25 @@ export function createPersistentWorkerPool(
   let refreshAfterClose = false;
   const measureAfterClose = async () => {
     // 워커 종료가 확인된 다음 실제로 다음 작업을 요청할 때만 측정한다.
-    refreshAfterClose = false;
-    let next = refreshBudget();
-    // 큰 워커가 종료된 직후에도 직전 RSS가 잠시 사용량으로 잡힐 수 있다.
-    // 같은 실행기에서 예산이 급락할 때만 짧게 재측정한다. 이전 RSS나 최고값을 더하지 않는다.
-    for (const ms of [100, 400, 1000]) {
-      const before = workerOptions.coreMemory;
-      const after = next.coreMemory;
-      if (before?.capacityMb == null || before.capacityMb !== after?.capacityMb
-        || before.availableMb == null || after.availableMb == null
-        || after.availableMb >= before.availableMb * 0.75) break;
-      await waitForRelease(ms);
-      next = refreshBudget();
+    // 큰 워커가 종료된 직후에는 가용량 급락과 최소 힙 계산 실패가 모두 일시적일 수 있다.
+    // 같은 제한된 재측정 예산을 사용하고 설정 오류는 그대로 실패시킨다.
+    // 이전 RSS나 최고값을 더하지 않으며 마지막 측정도 최소 힙 부족이면 새 워커를 시작하지 않는다.
+    const releaseDelays = [100, 400, 1000];
+    let next;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        next = refreshBudget();
+        const before = workerOptions.coreMemory;
+        const after = next.coreMemory;
+        if (attempt === releaseDelays.length || before?.capacityMb == null || before.capacityMb !== after?.capacityMb
+          || before.availableMb == null || after.availableMb == null
+          || after.availableMb >= before.availableMb * 0.75) break;
+      } catch (error) {
+        if (!(error instanceof CoreMinimumHeapUnavailableError) || attempt === releaseDelays.length) throw error;
+      }
+      await waitForRelease(releaseDelays[attempt]);
     }
+    refreshAfterClose = false;
     const previous = workerOptions.coreMemory;
     workerOptions.coreMemory = next.coreMemory;
     let heapMb = next.coreMemory?.availableMb == null ? Math.min(workerOptions.heapMb, next.heapMb) : next.heapMb;

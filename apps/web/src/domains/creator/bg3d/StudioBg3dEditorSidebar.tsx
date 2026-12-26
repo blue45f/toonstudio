@@ -26,7 +26,8 @@ import { listOfferedStudio3dCommands } from "./studio-bg3d-grade-plates";
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 import { bg3dPanelStatusText } from "../studio-bg3d-panel-status-i18n";
 import { useT } from "@/shared/lib/i18n";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import "./studio-bg3d-template-disclosure-i18n";
 import { hasStudioBg3dTemplateContent } from "./studio-bg3d-measurement-template";
 
 const LazyVerifiedScenesPanel = createSidebarLazy(() =>
@@ -362,11 +363,11 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                     >
                       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
                         <span>{t("studio.bg3d.verified.title", "검증 모델 장면")}</span>
-                        <span className="text-xs text-fg-3">검증된 GLB 장면</span>
+                        <span className="text-xs text-fg-3">{t("studio.bg3d.verified.disclosureHint", "검증된 GLB 장면")}</span>
                       </summary>
                       {sidebarVerifiedScenesOpen ? (
                         <div className="border-t border-line p-2.5">
-                          <SidebarSuspense fallback={<p className="p-2 text-xs text-fg-3">{bg3dPanelStatusText("studio.bg3dPanelStatus.editorSidebar.verifiedScenesLoading", "검증 장면을 불러오는 중이에요…")}</p>}>
+                          <SidebarSuspense fallback={<p className="p-2 text-xs text-fg-3">{t("studio.bg3dPanelStatus.editorSidebar.verifiedScenesLoading", "검증 장면을 불러오는 중이에요…")}</p>}>
                             <LazyVerifiedScenesPanel
                               disabled={isRestoringScene || isUploadingModel || isSavingTemplate || applyingTemplateId !== null}
                               onApply={entry => applyUserTemplate(entry, "verified-scene")}
@@ -383,7 +384,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                     >
                       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
                         <span>{t("studio.bg3d.userTemplateLibrary.title", "내 템플릿")}</span>
-                        <span className="text-xs text-fg-3">{templateLibrary.length}개</span>
+                        <span className="text-xs text-fg-3">{formatI18nTemplate(t(templateLibrary.length === 1 ? "studio.bg3d.userTemplateLibrary.countOne" : "studio.bg3d.userTemplateLibrary.count", "{count}개"), { count: templateLibrary.length })}</span>
                       </summary>
                       {sidebarUserTemplateLibraryOpen ? (
                         <div className="border-t border-line p-2.5">

@@ -16,7 +16,7 @@ import {
   computeSmartBubbleLayout,
   renderComicPanelSvg,
 } from "./easy-comic-director";
-import { CROP_9X16_LEFT_PCT, CROP_9X16_RIGHT_PCT, type EasyComicQaPin } from "./easy-comic-readability-qa";
+import { computeCrop9x16Bounds, type EasyComicQaPin } from "./easy-comic-readability-qa";
 import { getEasyComicVfxPreset } from "./easy-comic-vfx";
 
 export interface EasyComicPanelCanvasProps {
@@ -95,6 +95,7 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
   showCrop9x16Guide,
   onSelectQaPin,
 }: EasyComicPanelTileProps) {
+  const crop = computeCrop9x16Bounds(panelWidth, panelHeight);
   const vfxId = panel.vfxId ?? "none";
   const vfxIntensity = panel.vfxIntensity ?? 65;
   const vfxPreset = getEasyComicVfxPreset(vfxId);
@@ -172,10 +173,15 @@ const EasyComicPanelTile = memo(function EasyComicPanelTile({
             >
               {showCrop9x16Guide ? (
                 <g data-testid="easy-comic-crop-9x16-overlay">
-                  <rect x={0} y={0} width={panelWidth * (CROP_9X16_LEFT_PCT / 100)} height={panelHeight} fill="var(--color-fg)" fillOpacity="0.22" />
-                  <rect x={panelWidth * (CROP_9X16_RIGHT_PCT / 100)} y={0} width={panelWidth * (CROP_9X16_LEFT_PCT / 100)} height={panelHeight} fill="var(--color-fg)" fillOpacity="0.22" />
-                  <line x1={panelWidth * (CROP_9X16_LEFT_PCT / 100)} y1={0} x2={panelWidth * (CROP_9X16_LEFT_PCT / 100)} y2={panelHeight} stroke="var(--color-accent)" strokeWidth="1.8" strokeDasharray="6 4" />
-                  <line x1={panelWidth * (CROP_9X16_RIGHT_PCT / 100)} y1={0} x2={panelWidth * (CROP_9X16_RIGHT_PCT / 100)} y2={panelHeight} stroke="var(--color-accent)" strokeWidth="1.8" strokeDasharray="6 4" />
+                  {crop.x > 0 ? <>
+                    <rect x={0} y={0} width={crop.x} height={panelHeight} fill="var(--color-fg)" fillOpacity="0.22" />
+                    <rect x={crop.x + crop.width} y={0} width={crop.x} height={panelHeight} fill="var(--color-fg)" fillOpacity="0.22" />
+                  </> : null}
+                  {crop.y > 0 ? <>
+                    <rect x={0} y={0} width={panelWidth} height={crop.y} fill="var(--color-fg)" fillOpacity="0.22" />
+                    <rect x={0} y={crop.y + crop.height} width={panelWidth} height={crop.y} fill="var(--color-fg)" fillOpacity="0.22" />
+                  </> : null}
+                  <rect x={crop.x} y={crop.y} width={crop.width} height={crop.height} fill="none" stroke="var(--color-accent)" strokeWidth="1.8" strokeDasharray="6 4" />
                 </g>
               ) : null}
               {bubbleLayout.hasTail ? (

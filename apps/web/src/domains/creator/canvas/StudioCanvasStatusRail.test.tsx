@@ -731,6 +731,15 @@ describe("StudioCanvasStatusRail", () => {
   ] as const)("모바일 알림은 협업 배치($mobileImmersive)와 $mode 도구 아래에 머문다", ({ mode, mobileImmersive }) => {
     viewportState.mobile = true;
     const resizeCallbacks: Array<() => void> = [];
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextFrame = 0;
+    vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { frames.set(++nextFrame, callback); return nextFrame; });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => { frames.delete(id); });
+    const flushFrames = () => {
+      const pending = [...frames.values()];
+      frames.clear();
+      pending.forEach(callback => callback(0));
+    };
     const observe = vi.fn();
     const disconnect = vi.fn();
     vi.stubGlobal("ResizeObserver", class implements ResizeObserver {
@@ -787,7 +796,7 @@ describe("StudioCanvasStatusRail", () => {
     fireEvent.click(screen.getByRole("button", { name: "보기 닫기" }));
     expect(stickyProps.closeViewToolWithFocus).toHaveBeenCalledOnce();
     rerender(viewport(null));
-    act(() => resizeCallbacks.forEach((callback) => callback()));
+    act(() => { resizeCallbacks.forEach((callback) => callback()); flushFrames(); });
     expect(screen.queryByRole("toolbar", { name: `${mode} view controls` })).toBeNull();
     expect(rail?.style.top).toBe("116px");
   });

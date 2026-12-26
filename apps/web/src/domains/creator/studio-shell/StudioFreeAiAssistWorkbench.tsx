@@ -26,7 +26,7 @@ import {
   type FreeAiZeroBillModeId,
 } from "@/shared/ai/free-ai-zero-bill-cascade";
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useApp } from "@/shared/lib/store";
 import { cn } from "@/shared/lib/utils";
 
@@ -38,6 +38,7 @@ import {
   undoWorkbenchProjectApply,
   type WorkbenchProjectApplyUndoToken,
 } from "./studio-ai-story-bible-bridge";
+import { freeAiGaugeDetail, freeAiProviderLabel, freeAiProviderQuotaLabel } from "./studio-free-ai-quota-copy";
 import { StudioExportImageFacts } from "./StudioExportImageFacts";
 
 const WORKBENCH_INPUT_MAX_LENGTH = 6_000;
@@ -280,7 +281,7 @@ export function StudioFreeAiAssistWorkbench({
           <ShieldCheck size={14} className="shrink-0" aria-hidden="true" />
           {bt("창작자 이용료 ₩0 · 무료 경로만 사용", "Creator fee ₩0 · Free processing only")}
         </p>
-        <p className="mt-0.5 text-xs leading-5 text-fg-2">{gauge.detailTextKo}</p>
+        <p className="mt-0.5 text-xs leading-5 text-fg-2">{freeAiGaugeDetail(bt, gauge, quota.safetyCutoffRatio)}</p>
       </div>
 
       <details className="group mt-3 rounded-xl border border-line bg-card">
@@ -310,18 +311,18 @@ export function StudioFreeAiAssistWorkbench({
               aria-hidden="true"
               className={loadingQuota ? "animate-spin motion-reduce:animate-none" : undefined}
             />
-            할당량 새로고침
+            {bt("할당량 새로고침", "Refresh quota")}
           </button>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
-            <span className="font-bold text-fg">서버 일일 할당량 (안전 한도 {Math.round(quota.safetyCutoffRatio * 100)}%)</span>
+            <span className="font-bold text-fg">{formatI18nTemplate(bt("서버 일일 할당량 (안전 한도 {cutoff}%)", "Server daily quota ({cutoff}% safety limit)"), { cutoff: Math.round(quota.safetyCutoffRatio * 100) })}</span>
             <span className="font-semibold text-fg-2">
-              사용률 {gauge.utilizationPct}% · 활성 클라우드 {gauge.activeCloudCount}/{gauge.configuredCloudCount}
+              {formatI18nTemplate(bt("사용률 {usage}% · 활성 클라우드 {active}/{configured}", "Utilization {usage}% · Active cloud {active}/{configured}"), { usage: gauge.utilizationPct, active: gauge.activeCloudCount, configured: gauge.configuredCloudCount })}
             </span>
           </div>
           <div
             className="mt-2 h-2 w-full overflow-hidden rounded-full bg-panel"
             role="progressbar"
-            aria-label="무료 AI 일일 안전 할당량 사용률"
+            aria-label={bt("무료 AI 일일 안전 할당량 사용률", "Free AI daily safe quota utilization")}
             aria-valuenow={gauge.utilizationPct}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -346,18 +347,8 @@ export function StudioFreeAiAssistWorkbench({
                         : "border-line bg-panel text-fg-3",
                 )}
               >
-                <span>{provider.labelKo}</span>
-                <span>
-                  {provider.tier === "local-fallback"
-                    ? "항상 준비"
-                    : provider.blocked
-                      ? provider.blockReason === "free_billing_unconfirmed"
-                        ? "무료 계정 확인 필요"
-                        : provider.blockedUntilUtc ? "UTC 자정까지 차단" : "모델 설정 확인 필요"
-                      : provider.configured
-                        ? `잔여 ${provider.remainingSafeRequests}회`
-                        : "미설정"}
-                </span>
+                <span>{freeAiProviderLabel(bt, provider)}</span>
+                <span>{freeAiProviderQuotaLabel(bt, provider)}</span>
               </span>
             ))}
           </div>

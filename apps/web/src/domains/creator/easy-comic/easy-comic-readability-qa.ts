@@ -2,7 +2,7 @@
  * 쉬운 웹툰 제작실 컷 가독성 사전 점검 엔진.
  *
  * - ₩0 로컬 결정론 점검: 말풍선·얼굴·효과음 가림, 시선 흐름(역행·꼬리 교차),
- *   한국어 문장부호·연속 공백·따옴표 짝 오탈자, 9:16 중앙 크롭 안전선(폭 31.640625%),
+ *   한국어 문장부호·연속 공백·따옴표 짝 오탈자, 실제 컷 비율의 9:16 중앙 크롭 안전선,
  *   모바일 글자 크기·대비를 구조화된 리뷰 핀(`EasyComicQaPin`)과 자동 좌표 보정으로 반환한다.
  * - Gemini 비전 심화 점검: `gemini-native-client`로 엄격한 `responseSchema`를 전송해
  *   활성 컷 또는 업로드한 PNG/WebP/JPEG 컷 이미지를 분석한다(무료 한도·유료 BYOK fail-closed).
@@ -41,6 +41,19 @@ export const MIN_EDGE_CLEARANCE_PX = 12;
 export const CROP_9X16_SAFE_WIDTH_PCT = 31.640625 as const;
 export const CROP_9X16_LEFT_PCT = (100 - CROP_9X16_SAFE_WIDTH_PCT) / 2;
 export const CROP_9X16_RIGHT_PCT = 100 - CROP_9X16_LEFT_PCT;
+
+/** 실제 이미지에서 9:16 중앙 크롭 후 남는 영역. 더 긴 세로 이미지는 위아래를 잘라낸다. */
+export function computeCrop9x16Bounds(width: number, height: number): RectBox {
+  const cropWidth = Math.min(width, height * 9 / 16);
+  const cropHeight = Math.min(height, width * 16 / 9);
+  return { x: (width - cropWidth) / 2, y: (height - cropHeight) / 2, width: cropWidth, height: cropHeight };
+}
+
+function describeCrop9x16(width: number, height: number): string {
+  const bounds = computeCrop9x16Bounds(width, height);
+  return `가로 ${(bounds.width / width * 100).toFixed(2)}% · 세로 ${(bounds.height / height * 100).toFixed(2)}%`;
+}
+
 
 export type EasyComicQaPinCategory = "occlusion" | "eye-flow" | "typo" | "crop-9x16" | "contrast";
 export type EasyComicQaPinSeverity = "error" | "warn" | "info";
@@ -121,7 +134,7 @@ export const GEMINI_VISION_QA_RESPONSE_SCHEMA: GeminiResponseSchema = {
   properties: {
     summaryKo: { type: "STRING", description: "컷 가독성 핵심 요약(한국어 1~2문장)" },
     eyeFlowScore: { type: "INTEGER", minimum: 0, maximum: 100, description: "독자 시선 흐름 점수(0~100)" },
-    crop9x16Safe: { type: "BOOLEAN", description: "중앙 9:16 세로 크롭 안전선(폭 31.6%) 내 주요 요소 보존 여부" },
+    crop9x16Safe: { type: "BOOLEAN", description: "실제 이미지 비율의 중앙 9:16 크롭 영역 내 주요 요소 보존 여부" },
     pins: {
       type: "ARRAY",
       items: {
@@ -326,19 +339,20 @@ export function auditComicPanelReadability(
     flag(12, "contrast-low", "warn", "장면 명암·대비 약함", "보정 필터의 밝기나 대비가 극단적이어서 인물과 대사 경계가 흐려질 수 있어요.", ["local-contrast-low", 50, 50, "contrast", "장면 대비 약함", "밝기 80~125%, 대비 85% 이상으로 조절해 모바일 화면 가독성을 확보해 주세요."]);
   }
 
-  // 9:16 중앙 세로 크롭 안전선(폭 31.640625%) 점검
-  const safeLeftPx = w * (CROP_9X16_LEFT_PCT / 100);
-  const safeRightPx = w * (CROP_9X16_RIGHT_PCT / 100);
-  const bubbleOutside9x16 = m.bubbleBounds.x < safeLeftPx - 2 || m.bubbleBounds.x + m.bubbleBounds.width > safeRightPx + 2;
-  const outsideFaces = faceBoxes.filter((face) => face.bounds.x < safeLeftPx - 2 || face.bounds.x + face.bounds.width > safeRightPx + 2);
+  // 실제 컷의 가로·세로 크기에 맞춘 중앙 9:16 크롭.
+  const cropBounds = computeCrop9x16Bounds(w, h);
+  const insideCrop = (box: RectBox) => box.x >= cropBounds.x - 2 && box.y >= cropBounds.y - 2
+    && box.x + box.width <= cropBounds.x + cropBounds.width + 2
+    && box.y + box.height <= cropBounds.y + cropBounds.height + 2;
+  const bubbleOutside9x16 = !insideCrop(m.bubbleBounds);
+  const outsideFaces = faceBoxes.filter((face) => !insideCrop(face.bounds));
   const crop9x16Safe = !bubbleOutside9x16 && outsideFaces.length === 0;
   if (options.checkCrop9x16 && !crop9x16Safe) {
     eyeFlowScore -= 12;
     const parts: string[] = [];
     if (bubbleOutside9x16) {
       parts.push("말풍선");
-      const edgeX = m.bubbleBounds.x < safeLeftPx ? m.bubbleBounds.x + 12 : m.bubbleBounds.x + m.bubbleBounds.width - 12;
-      addPin("local-crop-9x16-bubble", (edgeX / w) * 100, bubblePos.yPct, "crop-9x16", "error", "9:16 안전선 밖 말풍선", "중앙 9:16 안전선(폭 31.6%) 안으로 말풍선을 모으거나 대사를 짧게 줄여 세로 영상 잘림을 막아 주세요.");
+      addPin("local-crop-9x16-bubble", bubblePos.xPct, bubblePos.yPct, "crop-9x16", "error", "9:16 안전선 밖 말풍선", "중앙 9:16 안전선 안으로 말풍선을 모으거나 대사를 짧게 줄여 세로 영상 잘림을 막아 주세요.");
     }
     if (outsideFaces.length > 0) {
       parts.push(`주요 인물(${outsideFaces.length}명)`);
@@ -347,7 +361,7 @@ export function auditComicPanelReadability(
         addPin(`local-crop-9x16-face-${face.slot}`, pos.xPct, pos.yPct, "crop-9x16", "warn", "9:16 안전선 밖 인물", "인물 얼굴이 9:16 세로 크롭 영역 밖으로 잘려요. 1인 중앙 구도나 클로즈업으로 모아 보세요.");
       }
     }
-    issues.push({ code: "crop-9x16-overflow", severity: bubbleOutside9x16 ? "error" : "warn", titleKo: "9:16 세로 크롭 안전선 이탈", detailKo: `${parts.join("과 ")}이 중앙 31.6% 세로 크롭 구역 밖에 걸쳐 있어요.`, canAutoFix: false });
+    issues.push({ code: "crop-9x16-overflow", severity: bubbleOutside9x16 ? "error" : "warn", titleKo: "9:16 세로 크롭 안전선 이탈", detailKo: `${parts.join("과 ")}이 중앙 ${describeCrop9x16(w, h)} 크롭 구역 밖에 걸쳐 있어요.`, canAutoFix: false });
   }
 
   const autoFixPatch = computeReadabilityAutoFixPatch(panel, formatId);
@@ -382,8 +396,8 @@ function findGeminiConnection(configuration: UserAiConfiguration): { readonly fr
 export function resolveGeminiFreeVisionAvailability(configuration: UserAiConfiguration = getUserAiSnapshot().configuration, now = Date.now()): GeminiFreeKeyResolution {
   const { free, paidOnly } = findGeminiConnection(configuration);
   if (!free) return { available: false, reason: paidOnly ? "paid-blocked" : "no-key", connectionId: paidOnly?.id ?? null, model: GEMINI_VISION_FREE_MODEL, maxOutputTokens: GEMINI_VISION_MAX_OUTPUT_TOKENS, paidOverageBlocked: true, noticeKo: paidOnly ? `유료 청구 키는 자동 차단돼요 · ${NO_GEMINI_KEY_NOTICE_KO}` : NO_GEMINI_KEY_NOTICE_KO, remainingRequests: null };
-  const budget = getFreeAiRuntimeBudgetSnapshot(free, now);
-  if (budget.blockedReason || (budget.remainingRequests !== null && budget.remainingRequests <= 0)) return { available: false, reason: "budget-blocked", connectionId: free.id, model: GEMINI_VISION_FREE_MODEL, maxOutputTokens: GEMINI_VISION_MAX_OUTPUT_TOKENS, paidOverageBlocked: true, noticeKo: "Gemini 무료 일일 안전 한도에 도달해 유료 초과 과금 없이 차단했어요.", remainingRequests: 0 };
+  const budget = getFreeAiRuntimeBudgetSnapshot({ ...free, textModel: GEMINI_VISION_FREE_MODEL }, now);
+  if (budget.blockedReason || (budget.remainingRequests !== null && budget.remainingRequests <= 0) || (budget.remainingReservedTokens !== null && budget.remainingReservedTokens <= 0)) return { available: false, reason: "budget-blocked", connectionId: free.id, model: GEMINI_VISION_FREE_MODEL, maxOutputTokens: GEMINI_VISION_MAX_OUTPUT_TOKENS, paidOverageBlocked: true, noticeKo: "Gemini 무료 일일 안전 한도에 도달해 유료 초과 과금 없이 차단했어요.", remainingRequests: 0 };
   return { available: true, reason: "ready", connectionId: free.id, model: GEMINI_VISION_FREE_MODEL, maxOutputTokens: GEMINI_VISION_MAX_OUTPUT_TOKENS, paidOverageBlocked: true, noticeKo: `본인 Gemini 무료 키 연결됨 · ${GEMINI_VISION_FREE_MODEL} (출력 <= ${GEMINI_VISION_MAX_OUTPUT_TOKENS}토큰 · 유료 초과 차단)`, remainingRequests: budget.remainingRequests };
 }
 
@@ -398,7 +412,7 @@ export function buildGeminiFreeVisionRequest(input: {
     "한국어 모바일 웹툰 컷 가독성을 분석하고 지정된 JSON 스키마(summaryKo, eyeFlowScore, crop9x16Safe, pins)로만 답하세요.",
     `규격: ${input.audit.panelWidth}x${input.audit.panelHeight}, 화자: ${input.panel.bubble.speakerSlot}, 대사(${input.audit.charCount}자/${input.audit.lineCount}줄): "${input.panel.bubble.text}"`,
     `로컬 기하: 얼굴 겹침 ${input.audit.totalFaceOverlapAreaPx}px², 효과음 겹침 ${input.audit.sfxOverlapAreaPx}px², 모바일 글자 ${input.audit.effectiveMobileFontPx}px, 시선 점수 ${input.audit.eyeFlowScore}.`,
-    input.checkCrop9x16 ? "중앙 9:16 세로 크롭 안전선(폭 31.64%) 이탈 여부도 pins와 crop9x16Safe에 꼭 반영하세요." : "가림, 시선 흐름, 한국어 오탈자, 대비 문제를 좌표(xPct, yPct)와 수정안(fixKo)으로 짚어 주세요.",
+    input.checkCrop9x16 ? `중앙 9:16 세로 크롭 안전선(${describeCrop9x16(input.audit.panelWidth, input.audit.panelHeight)}) 이탈 여부도 pins와 crop9x16Safe에 꼭 반영하세요.` : "가림, 시선 흐름, 한국어 오탈자, 대비 문제를 좌표(xPct, yPct)와 수정안(fixKo)으로 짚어 주세요.",
   ].join("\n");
   const parts: readonly GeminiContentPart[] = input.panelImageBase64
     ? [{ text: promptText }, { inlineData: { mimeType: input.imageMimeType ?? "image/png", data: input.panelImageBase64 } }]
@@ -572,7 +586,7 @@ export async function analyzeUploadedCutImageWithGemini(options: {
     "업로드된 한국어 웹툰 컷 이미지를 점검하고 지정된 JSON 스키마(summaryKo, eyeFlowScore, crop9x16Safe, pins)로만 답하세요.",
     "말풍선·인물 가림(occlusion), 시선 흐름(eye-flow), 한국어 대사 오탈자·띄어쓰기(typo), 대비·가독성(contrast)을 좌표(xPct, yPct 0~100)와 수정안(fixKo)으로 짚어 주세요.",
     options.checkCrop9x16
-      ? "특히 9:16 세로 쇼츠 중앙 크롭 안전선(가로 중앙 31.640625%) 밖으로 말풍선이나 핵심 인물이 잘리는지도 pins(crop-9x16)와 crop9x16Safe에 반드시 포함하세요."
+      ? `특히 9:16 세로 쇼츠 중앙 크롭 안전선(${compressed.width && compressed.height ? describeCrop9x16(compressed.width, compressed.height) : "실제 이미지 비율로 계산"}) 밖으로 말풍선이나 핵심 인물이 잘리는지도 pins(crop-9x16)와 crop9x16Safe에 반드시 포함하세요.`
       : "중앙 9:16 세로 크롭 안전성(crop9x16Safe)도 함께 판정해 주세요.",
   ].join("\n");
   const native = await callGeminiNativeGenerateContent({

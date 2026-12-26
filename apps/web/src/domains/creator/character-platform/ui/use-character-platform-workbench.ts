@@ -14,6 +14,7 @@ import {
 } from "../presets/character-part-preset";
 import { characterPresetInkKeysForParts } from "../presets/character-part-preset-bundle";
 import { createCharacterPartPresetStore } from "../presets/character-part-preset-store";
+import { presetNotice, presetNoticeCopy, presetStoreErrorLabel } from "./character-preset-copy";
 import { captureCharacterBundleInk, planCharacterPresetInkCommit } from "./character-preset-ink-actions";
 import { useCharacterSurfaceInkRuntime } from "../surface-ink/use-character-surface-ink-runtime";
 import { useCharacterShaperMaterialSettings } from "../sculpt-workspace/character-sculpt-session-settings";
@@ -501,14 +502,14 @@ export function useCharacterPlatformWorkbench(
         if (result.status === "error") {
           throw new Error(result.message ?? "프리셋을 저장하지 못했어요.");
         }
-        setNotice(`${preset.name} 프리셋을 저장했어요.`);
+        setNotice(presetNotice("{name} 프리셋을 저장했어요.", "Saved preset {name}.", { name: preset.name }));
         return true;
       } catch (error) {
         if (!scope.active) return false;
         setNotice(
           error instanceof Error
-            ? error.message
-            : "프리셋을 저장하지 못했어요. 다시 시도해 주세요.",
+            ? presetStoreErrorLabel(presetNoticeCopy, error.message)
+            : presetNotice("프리셋을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save the preset. Try again."),
         );
         return false;
       }
@@ -537,15 +538,15 @@ export function useCharacterPlatformWorkbench(
       if (result.status === "error") throw new Error(result.message ?? "프리셋을 저장하지 못했어요.");
       const strokes = preset.payload.ink?.strokes.length ?? 0;
       setNotice([
-        `${preset.name} 프리셋을 저장했어요.`,
-        strokes > 0 ? `펜선 ${strokes}획을 담았어요.` : request.includeInk ? "고른 파츠 위에 담을 펜선이 없었어요." : null,
-        captured.skipped > 0 ? `${captured.skipped}획은 표시 중이 아니거나 메시를 찾지 못해 빼었어요.` : null,
+        presetNotice("{name} 프리셋을 저장했어요.", "Saved preset {name}.", { name: preset.name }),
+        strokes > 0 ? presetNotice("펜선 {count}획을 담았어요.", "Included ink strokes ({count}).", { count: strokes }) : request.includeInk ? presetNotice("고른 파츠 위에 담을 펜선이 없었어요.", "There was no ink on the selected parts to include.") : null,
+        captured.skipped > 0 ? presetNotice("{count}획은 표시 중이 아니거나 메시를 찾지 못해 빼었어요.", "Skipped {count} strokes because they were hidden or their meshes could not be found.", { count: captured.skipped }) : null,
         captured.reason,
       ].filter(Boolean).join(" "));
       return true;
     } catch (error) {
       if (!scope.active) return false;
-      setNotice(error instanceof Error ? error.message : "프리셋을 저장하지 못했어요. 다시 시도해 주세요.");
+      setNotice(error instanceof Error ? presetStoreErrorLabel(presetNoticeCopy, error.message) : presetNotice("프리셋을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save the preset. Try again."));
       return false;
     }
   }, [authoring.authority, authorityDocument, document, h.captureRef, h.vrm, options.documentAuthority]);
@@ -561,7 +562,7 @@ export function useCharacterPlatformWorkbench(
         write: (next) => {
           const current = authoring.authority.getSnapshot().document;
           const receipt = authoring.dispatch({
-            commandId: `character.preset-ink/${current.revision}`, label: `프리셋 펜선: ${preset.name}`, source: "user",
+            commandId: `character.preset-ink/${current.revision}`, label: presetNotice("프리셋 펜선: {name}", "Preset ink: {name}", { name: preset.name }), source: "user",
             expectedDocumentId: current.documentId, expectedRevision: current.revision,
             operations: [{ kind: "replace-surface-ink", surfaceInk: next }],
           });
@@ -576,16 +577,16 @@ export function useCharacterPlatformWorkbench(
         summary = plan.summary;
         committed = uiBinding.commitPreset(preset, target, { ink: plan.ink });
       } else if (!characterPartPresetHasRecipe(preset) && characterPartPresetHasInk(preset)) {
-        setNotice("이 프리셋은 펜선만 담고 있어요. 「프리셋 펜선 사용」이나 「둘 다」를 골라 주세요.");
+        setNotice(presetNotice("이 프리셋은 펜선만 담고 있어요. 「프리셋 펜선 사용」이나 「둘 다」를 골라 주세요.", "This preset contains only ink. Choose Use preset ink or Keep both."));
         return false;
       } else {
         committed = uiBinding.commitPreset(preset, target);
       }
       if (!committed.ok) {
-        setNotice(committed.reason ?? "프리셋을 적용하지 못했어요.");
+        setNotice(committed.reason ? presetStoreErrorLabel(presetNoticeCopy, committed.reason) : presetNotice("프리셋을 적용하지 못했어요.", "Could not apply the preset."));
         return false;
       }
-      setNotice([`${preset.name} 프리셋을 적용했어요.`, summary].filter(Boolean).join(" "));
+      setNotice([presetNotice("{name} 프리셋을 적용했어요.", "Applied preset {name}.", { name: preset.name }), summary].filter(Boolean).join(" "));
       return true;
     },
     [uiBinding, options.documentAuthority, authorityDocument, document, authoring, h.captureRef, h.vrm, modelId, surfaceInk.activeLayerId],
@@ -608,14 +609,14 @@ export function useCharacterPlatformWorkbench(
         throw new Error(result.message ?? "프리셋 저장에 실패했어요.");
       }
       const count = values.length;
-      setNotice(`프리셋 ${count}개를 불러왔어요.`);
+      setNotice(presetNotice("프리셋 {count}개를 불러왔어요.", count === 1 ? "Imported {count} preset." : "Imported {count} presets.", { count }));
       return count;
     } catch (error) {
       if (!scope.active) return 0;
       setNotice(
         error instanceof Error
-          ? error.message
-          : "프리셋을 불러오지 못했어요. 다시 시도해 주세요.",
+          ? presetStoreErrorLabel(presetNoticeCopy, error.message)
+          : presetNotice("프리셋을 불러오지 못했어요. 다시 시도해 주세요.", "Could not import presets. Try again."),
       );
       return 0;
     }

@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import {
   StudioBg3dUserTemplateLibraryPanel,
   type StudioBg3dUserTemplateLibraryPanelProps,
 } from "./StudioBg3dUserTemplateLibraryPanel";
+
+import { useI18n } from "@/shared/lib/i18n";
+
+afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
 
 const ENTRY = {
   id: "template-a",
@@ -118,5 +122,25 @@ describe("StudioBg3dUserTemplateLibraryPanel", () => {
     expect(screen.getByRole("status").textContent).toContain(
       "템플릿을 불러오는 중이에요.",
     );
+  });
+});
+
+describe("User template library copy", () => {
+  it("localizes opened panel actions and count and preserves template identity through a locale change", () => {
+    useI18n.getState().setLang("en");
+    const callbacks = renderPanel();
+    expect(screen.getByRole("heading", { name: "My templates" })).toBeTruthy();
+    expect(screen.getByText("1 template")).toBeTruthy();
+    expect(screen.getByText("Commercial use permitted")).toBeTruthy();
+    expect(screen.getByText("저장 템플릿")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Save current scene to My templates" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply 저장 템플릿" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete template 저장 템플릿" }));
+    expect(callbacks.onSave).toHaveBeenCalledOnce();
+    expect(callbacks.onApply).toHaveBeenCalledWith(ENTRY);
+    expect(callbacks.onDelete).toHaveBeenCalledWith("template-a");
+    act(() => useI18n.getState().setLang("ko"));
+    expect(screen.getByRole("heading", { name: "내 템플릿" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "저장 템플릿 적용" })).toBeTruthy();
   });
 });

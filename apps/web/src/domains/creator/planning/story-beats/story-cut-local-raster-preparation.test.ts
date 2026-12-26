@@ -79,6 +79,22 @@ describe("컷 로컬 JPG·WebP 준비와 저장 가드", () => {
     expect(target.options.edit).not.toHaveBeenCalled();
     expect(target.read()).toBe(replacement);
   });
+  it.each(["new", "replace", "remove"] as const)("rejects a changed output image (%s) while the lineart decode is pending", async kind => {
+    const target = transaction();
+    const task = deferred();
+    const prior = { dataUrl: "data:image/png;base64,AAAA", width: 1, height: 1, model: "fixture",
+      prompt: "", createdAtIso: "2026-12-26T00:00:00.000Z", inputFingerprint: "prior" };
+    const snapshot = { ...target.options.snapshot, cuts: [{ ...target.first, generatedImage: kind === "new" ? undefined : prior }] };
+    target.replace(snapshot);
+    const result = applyPreparedStoryCutEdit({ ...target.options, snapshot, decode: () => task.promise });
+    const replacement = { ...snapshot, cuts: [{ ...snapshot.cuts[0]!, generatedImage: kind === "remove"
+      ? undefined : { ...prior, dataUrl: "data:image/png;base64,BBBB", inputFingerprint: "new" } }] };
+    target.replace(replacement);
+    task.resolve(PREPARED);
+    await expect(result).rejects.toThrow(/원본이 바뀌었어요/u);
+    expect(target.options.edit).not.toHaveBeenCalled();
+    expect(target.read()).toBe(replacement);
+  });
   it("never loads remote sources or hands malformed raster data to the browser", async () => {
     const bitmap = vi.fn();
     vi.stubGlobal("createImageBitmap", bitmap);

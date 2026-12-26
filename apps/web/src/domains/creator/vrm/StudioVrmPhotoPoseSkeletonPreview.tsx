@@ -182,19 +182,22 @@ export function SkeletonPreview({
   readonly imageUrl: string;
 }) {
   const text = usePhotoPoseText();
+  let previewUrl: string | undefined;
+  try {
+    const parsed = new URL(imageUrl);
+    if (parsed.protocol === "blob:" && parsed.origin === globalThis.location?.origin) previewUrl = parsed.href;
+  } catch { /* 사진 선택 전에는 빈 골격만 표시한다. */ }
   return (
-    <svg
+    <div
       aria-label={text("skeletonPreview")}
-      className="h-32 w-full rounded-lg border border-line bg-[linear-gradient(180deg,oklch(0.22_0.02_250/0.75),oklch(0.12_0.015_250/0.9))]"
+      className="relative h-32 w-full overflow-hidden rounded-lg border border-line bg-[linear-gradient(180deg,oklch(0.22_0.02_250/0.75),oklch(0.12_0.015_250/0.9))]"
       role="img"
-      viewBox="0 0 100 100"
     >
-      {imageUrl ? (
-        <>
-          <image href={imageUrl} width="100" height="100" preserveAspectRatio="xMidYMid slice" />
-          <rect width="100" height="100" fill="var(--color-reader-canvas)" fillOpacity="0.28" />
-        </>
+      {previewUrl ? (
+        <img src={previewUrl} alt="" aria-hidden className="pointer-events-none absolute left-1/2 top-0 h-full aspect-square -translate-x-1/2 object-cover" />
       ) : null}
+      <svg aria-hidden className="relative block h-full w-full" viewBox="0 0 100 100">
+      {previewUrl ? <rect width="100" height="100" fill="var(--color-reader-canvas)" fillOpacity="0.28" /> : null}
       {SKELETON_CONNECTIONS.map(([fromIndex, toIndex]) => {
         const from = landmarks[fromIndex];
         const to = landmarks[toIndex];
@@ -230,6 +233,7 @@ export function SkeletonPreview({
       {hands.detections.map((detection) => (
         <HandSkeleton key={detection.side} detection={detection} />
       ))}
-    </svg>
+      </svg>
+    </div>
   );
 }

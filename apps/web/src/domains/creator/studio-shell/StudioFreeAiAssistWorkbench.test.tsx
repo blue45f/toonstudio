@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createOfflineZeroBillQuotaSnapshot } from "@/shared/ai/free-ai-zero-bill-cascade";
+import { useI18n } from "@/shared/lib/i18n";
 
 import { StudioFreeAiAssistWorkbench } from "./StudioFreeAiAssistWorkbench";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
 
 describe("다국어 번역 용어집·문화 검수", () => {
   it("대상 언어, 모든 용어의 영어·일본어 번역과 표기 규칙, 문화 검수 의견을 표시하고 복사한다", async () => {
@@ -114,5 +117,75 @@ describe("창작 보조 처리 경로와 세부 정보", () => {
     expect(within(result).getByText(model, { exact: true }).closest("details")).toBe(details);
     fireEvent.click(summary);
     expect(details?.open).toBe(true);
+  });
+});
+
+
+describe("무료 AI 할당량 다국어", () => {
+  it("shows all quota labels and blocked reasons in English, then switches to Korean without re-fetching", async () => {
+    useI18n.getState().setLang("en");
+    const base = createOfflineZeroBillQuotaSnapshot();
+    const cloud = base.providers[0];
+    const providers = [
+      { ...cloud, id: "gemini-free", labelKo: "Gemini 무료 티어", configured: true, blocked: true, blockReason: "free_billing_unconfirmed" },
+      { ...cloud, id: "github-models-free", labelKo: "GitHub Models 무료", configured: true, blocked: true, blockReason: "model_not_allowed" },
+      { ...cloud, id: "groq-free", labelKo: "Groq 무료 플랜", configured: true, blocked: true, blockReason: "safety_cutoff_90pct", blockedUntilUtc: base.nextResetUtcIso },
+      { ...cloud, id: "mistral-free", labelKo: "Mistral 무료 티어", configured: true, remainingSafeRequests: 12, utilizationPct: 44 },
+      { ...cloud, id: "sambanova-free", labelKo: "SambaNova 무료 티어" },
+      base.providers[1],
+    ];
+    const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ ...base, providers }));
+    render(<StudioFreeAiAssistWorkbench fetchImpl={fetchImpl} />);
+    const summary = screen.getByText("Quota and processing");
+    const details = summary.closest("details");
+    if (!details) throw new Error("Missing quota details");
+    fireEvent.click(summary);
+    await within(details).findByText("Gemini free tier");
+    expect(within(details).getByRole("button", { name: "Refresh quota" })).toBeTruthy();
+    expect(within(details).getByText("Server daily quota (90% safety limit)")).toBeTruthy();
+    expect(within(details).getByRole("progressbar", { name: "Free AI daily safe quota utilization" }).getAttribute("aria-valuenow")).toBe("11");
+    for (const label of ["Verify free account", "Check model settings", "Blocked until UTC midnight", "12 requests remaining", "Not configured", "Always ready"]) {
+      expect(within(details).getByText(label)).toBeTruthy();
+    }
+    expect(details.textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByText(/Active free cloud providers 1\/4/)).toBeTruthy();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    act(() => useI18n.getState().setLang("ko"));
+    expect(within(details).getByText("무료 계정 확인 필요")).toBeTruthy();
+    expect(within(details).getByText("모델 설정 확인 필요")).toBeTruthy();
+    expect(within(details).getByText("UTC 자정까지 차단")).toBeTruthy();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the offline quota and preserves an unknown provider label without guessing its identity", async () => {
+    useI18n.getState().setLang("en");
+    const base = createOfflineZeroBillQuotaSnapshot();
+    const provider = { ...base.providers[0], id: "unknown-fixture", labelKo: "External fixture label" };
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ ...base, providers: [provider, base.providers[1]] }));
+    render(<StudioFreeAiAssistWorkbench fetchImpl={fetchImpl} />);
+    expect(screen.getByText("The local coach is available.")).toBeTruthy();
+    fireEvent.click(screen.getByText("Quota and processing"));
+    await waitFor(() => expect((screen.getByRole("button", { name: "Refresh quota" }) as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByText("Browser free-tier safety limit")).toBeTruthy();
+    expect(screen.getByText("Local zero-cost fallback (deterministic coach)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh quota" }));
+    expect(await screen.findByText("External fixture label")).toBeTruthy();
+    expect(fetchImpl.mock.calls.every(([, init]) => init?.method === "GET")).toBe(true);
+  });
+
+  it.each([
+    ["free_billing_unconfirmed", "Verify your cloud account's free-tier eligibility and settings that block extra charges."],
+    ["safety_cutoff_90pct", "Free cloud usage has reached the safety limit (90%)."],
+    ["model_not_allowed", "No free cloud providers are available."],
+  ] as const)("localizes gauge guidance for %s without hiding the local fallback", async (blockReason, message) => {
+    useI18n.getState().setLang("en");
+    const base = createOfflineZeroBillQuotaSnapshot();
+    const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ ...base, providers: [
+      { ...base.providers[0], configured: true, blocked: true, blockReason }, base.providers[1],
+    ] }));
+    render(<StudioFreeAiAssistWorkbench fetchImpl={fetchImpl} />);
+    expect(await screen.findByText(message + " You can continue with the local coach.")).toBeTruthy();
+    expect(fetchImpl.mock.calls.every(([, init]) => init?.method === "GET")).toBe(true);
   });
 });

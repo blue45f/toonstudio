@@ -178,12 +178,30 @@ export function scheduleScrollMipmapResidency(
   const rawUploads: ScheduledTileUpload[] = [];
   const keepProtectedIds = new Set<string>();
   let budgetTruncated = false;
+  const deadlineReached = () => {
+    if (budgetTruncated || clock() - startedAtMs >= frameBudgetMs) {
+      budgetTruncated = true;
+      return true;
+    }
+    return false;
+  };
+  const finishPlan = (
+    uploads: readonly ScheduledTileUpload[] = [],
+    evictions: readonly ScheduledTileEviction[] = [],
+    projectedResidentBytes = initialResidentBytes,
+  ): ScrollResidencySchedulePlan => {
+    const elapsed = Math.max(0, clock() - startedAtMs);
+    return {
+      uploads, evictions, initialResidentBytes, projectedResidentBytes, vramBudgetBytes,
+      lookaheadWindowTopY, lookaheadWindowBottomY, dominantTargetLod,
+      elapsedMs: Math.round(elapsed * 1_000) / 1_000,
+      budgetTruncated: budgetTruncated || elapsed >= frameBudgetMs,
+    };
+  };
+  if (deadlineReached()) return finishPlan();
 
   for (let idx = 0; idx < input.candidates.length; idx += 1) {
-    if ((idx & 15) === 15 && clock() - startedAtMs >= frameBudgetMs) {
-      budgetTruncated = true;
-      break;
-    }
+    if ((idx & 15) === 15 && deadlineReached()) return finishPlan();
 
     const candidate = input.candidates[idx];
     if (!candidate) continue;
@@ -200,8 +218,9 @@ export function scheduleScrollMipmapResidency(
       input.activeCutBoundsY,
     );
 
+    if (!inVisible && !inLookahead && !inActiveCut) continue;
     const distFromViewport = verticalDistanceToInterval(tileTop, tileBottom, visibleTopY, visibleBottomY);
-    if (!inVisible && !inLookahead && !(inActiveCut && distFromViewport <= visibleSpanY * 1.5)) {
+    if (!inVisible && !inLookahead && distFromViewport > visibleSpanY * 1.5) {
       continue;
     }
 
@@ -263,12 +282,15 @@ export function scheduleScrollMipmapResidency(
     });
   }
 
+  if (deadlineReached()) return finishPlan();
   rawUploads.sort((a, b) => b.priorityScore - a.priorityScore);
+  if (deadlineReached()) return finishPlan();
 
-  const upgradingIds = new Set<string>(rawUploads.map((u) => u.tileId));
+  const upgradingIds = new Set<string>(input.residentTiles.length === 0 ? [] : rawUploads.map((u) => u.tileId));
   const evictionPool: ScheduledTileEviction[] = [];
 
   for (const resident of input.residentTiles) {
+    if (deadlineReached()) return finishPlan();
     if (resident.pinned || upgradingIds.has(resident.tileId)) continue;
     const tileTop = resident.y;
     const tileBottom = resident.y + resident.height;
@@ -301,7 +323,9 @@ export function scheduleScrollMipmapResidency(
     });
   }
 
+  if (deadlineReached()) return finishPlan();
   evictionPool.sort((a, b) => b.evictionScore - a.evictionScore);
+  if (deadlineReached()) return finishPlan();
 
   let projectedResidentBytes = initialResidentBytes;
   let evictionCursor = 0;
@@ -309,6 +333,7 @@ export function scheduleScrollMipmapResidency(
 
   const evictUntilWithin = (targetLimitBytes: number): boolean => {
     while (projectedResidentBytes > targetLimitBytes && evictionCursor < evictionPool.length) {
+      if (deadlineReached()) return false;
       const victim = evictionPool[evictionCursor];
       evictionCursor += 1;
       if (!victim) continue;
@@ -324,10 +349,7 @@ export function scheduleScrollMipmapResidency(
   const admittedUploads: ScheduledTileUpload[] = [];
   for (const upload of rawUploads) {
     if (admittedUploads.length >= maxUploads) break;
-    if (clock() - startedAtMs >= frameBudgetMs) {
-      budgetTruncated = true;
-      break;
-    }
+    if (deadlineReached()) break;
 
     if (upload.netDeltaVramBytes <= 0) {
       projectedResidentBytes = Math.max(0, projectedResidentBytes + upload.netDeltaVramBytes);
@@ -339,23 +361,11 @@ export function scheduleScrollMipmapResidency(
     if (maxBeforeUpload < 0) continue;
 
     if (projectedResidentBytes <= maxBeforeUpload || evictUntilWithin(maxBeforeUpload)) {
+      if (deadlineReached()) break;
       projectedResidentBytes += upload.netDeltaVramBytes;
       admittedUploads.push(upload);
     }
   }
 
-  const elapsedMs = Math.max(0, Math.round((clock() - startedAtMs) * 1_000) / 1_000);
-
-  return {
-    uploads: admittedUploads,
-    evictions,
-    initialResidentBytes,
-    projectedResidentBytes,
-    vramBudgetBytes,
-    lookaheadWindowTopY,
-    lookaheadWindowBottomY,
-    dominantTargetLod,
-    elapsedMs,
-    budgetTruncated,
-  };
+  return finishPlan(admittedUploads, evictions, projectedResidentBytes);
 }

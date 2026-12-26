@@ -5,6 +5,9 @@ const relations = [
   { name: "studio_layered_stage_job", mutable: ["payload", "claim_token", "claim_until", "updated_at"] },
   { name: "studio_scenario_project", mutable: ["graph", "graph_hash", "revision", "updated_at"] },
   { name: "studio_scenario_dispatch", mutable: ["state", "prompt_id", "origin", "updated_at"] },
+  { name: "studio_3d_generation_jobs", mutable: ["generation", "state", "updated_at_ms", "record_json"] },
+  { name: "studio_3d_generation_artifacts", mutable: [] },
+  { name: "studio_3d_generation_provider_identities", mutable: ["sealed_identity", "updated_at_ms"], removable: true },
 ];
 
 function runtimeRole(value) {
@@ -31,24 +34,25 @@ BEGIN
   END LOOP;
 END $studio_ai_persistence_acl$;
 GRANT SELECT, INSERT ON TABLE ${tables} TO "${role}";
-${relations.map(({ name, mutable }) => `GRANT UPDATE (${mutable.map((column) => `"${column}"`).join(", ")}) ON TABLE public.${name} TO "${role}";`).join("\n")}
+${relations.filter(({ mutable }) => mutable.length > 0).map(({ name, mutable }) => `GRANT UPDATE (${mutable.map((column) => `"${column}"`).join(", ")}) ON TABLE public.${name} TO "${role}";`).join("\n")}
+${relations.filter(({ removable }) => removable).map(({ name }) => `GRANT DELETE ON TABLE public.${name} TO "${role}";`).join("\n")}
 COMMIT;`;
 }
 
 /** 읽기 전용 판정식. API 계정에는 테이블 소유권과 권한 재위임을 허용하지 않는다. */
 export function buildStudioAiPersistenceRuntimeAclViolationSql(value) {
   const role = `'${runtimeRole(value)}'`;
-  const contracts = relations.map(({ name, mutable }) => `('${name}'::text, ARRAY[${mutable.map((column) => `'${column}'`).join(", ")}]::text[])`).join(",\n      ");
+  const contracts = relations.map(({ name, mutable, removable = false }) => `('${name}'::text, ARRAY[${mutable.map((column) => `'${column}'`).join(", ")}]::text[], ${removable})`).join(",\n      ");
   // PostgreSQL 16의 권한 함수에 MAINTAIN을 넘기지 않도록 검사 목록 자체를 버전별로 만든다.
   return `EXISTS (
-    SELECT 1 FROM (VALUES ${contracts}) AS contract(name, mutable)
+    SELECT 1 FROM (VALUES ${contracts}) AS contract(name, mutable, removable)
     LEFT JOIN pg_class relation ON relation.oid=to_regclass('public.' || contract.name)
     WHERE relation.oid IS NULL OR relation.relowner=(SELECT oid FROM pg_roles WHERE rolname=${role})
       OR EXISTS (
         SELECT 1 FROM unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']
           || CASE WHEN current_setting('server_version_num')::integer >= 170000
             THEN ARRAY['MAINTAIN']::text[] ELSE ARRAY[]::text[] END) AS privilege(name)
-        WHERE has_table_privilege(${role},relation.oid,privilege.name) IS DISTINCT FROM (privilege.name IN ('SELECT','INSERT'))
+        WHERE has_table_privilege(${role},relation.oid,privilege.name) IS DISTINCT FROM (privilege.name IN ('SELECT','INSERT') OR (contract.removable AND privilege.name='DELETE'))
           OR has_table_privilege(${role},relation.oid,privilege.name || ' WITH GRANT OPTION')
           OR has_table_privilege(0::oid,relation.oid,privilege.name)
       )

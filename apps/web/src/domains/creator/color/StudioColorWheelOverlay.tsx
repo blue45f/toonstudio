@@ -270,7 +270,7 @@ export function StudioColorWheelOverlay({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         role="menu"
-        aria-label="최근 사용 색 빠른 선택"
+        aria-label={bt("최근 사용 색 빠른 선택", "Quick recent color selection")}
       >
         <div className="absolute" style={{ left: center.x, top: center.y }}>
           <span className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-fg/40" />
@@ -283,7 +283,7 @@ export function StudioColorWheelOverlay({
                 type="button"
                 role="menuitem"
                 title={c}
-                aria-label={`최근 색 ${c} 선택`}
+                aria-label={bt("최근 색 {color} 선택", "Choose recent color {color}").replace("{color}", c)}
                 onClick={(e) => {
                   if (!isKeyboardActivatedClick(e.detail)) return;
                   onSelect(c);
@@ -311,7 +311,7 @@ export function StudioColorWheelOverlay({
       ref={rootRef}
       role="dialog"
       aria-modal="false"
-      aria-label="색상 선택"
+      aria-label={bt("색상 선택", "Choose color")}
       data-studio-color-popover="true"
       data-studio-shortcut-boundary="true"
       style={{ left: popoverPos.left, top: popoverPos.top, maxHeight: `calc(100dvh - ${Math.max(12, Math.round(popoverPos.top) + 12)}px)` }}
@@ -325,13 +325,15 @@ export function StudioColorWheelOverlay({
             style={{ backgroundColor: activeHex }}
           />
           <div>
-            <h2 className="text-sm font-semibold leading-tight">브러시·채우기 색상</h2>
+            <h2 className="text-sm font-semibold leading-tight">
+              {bt("브러시·채우기 색상", "Brush and fill color")}
+            </h2>
             <p className="font-mono text-xs tabular-nums text-fg-2">{activeHex.toUpperCase()}</p>
           </div>
         </div>
         <button
           type="button"
-          aria-label="색상 선택 닫기"
+          aria-label={bt("색상 선택 닫기", "Close color picker")}
           onClick={onClose}
           className="grid size-11 shrink-0 place-items-center rounded-xl text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-accent"
         >
@@ -342,13 +344,7 @@ export function StudioColorWheelOverlay({
       {/* 채도·명도 2D 필드 */}
       <div
         ref={svAreaRef}
-        role="slider"
-        tabIndex={0}
-        aria-label="채도 및 명도 조절"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(hsv.s * 100)}
-        aria-valuetext={activeHex}
+        aria-hidden="true"
         style={{
           backgroundColor: pureHueHex,
           backgroundImage:
@@ -375,10 +371,37 @@ export function StudioColorWheelOverlay({
         />
       </div>
 
+      <div className="grid grid-cols-2 gap-3">
+        {(["s", "v"] as const).map((axis) => (
+          <label key={axis} className="flex min-w-0 flex-col gap-1 text-xs font-medium text-fg-2">
+            <span className="flex justify-between gap-1">
+              {axis === "s" ? bt("채도", "Saturation") : bt("명도", "Brightness")}
+              <span className="tabular-nums" aria-hidden="true">{Math.round(hsv[axis] * 100)}%</span>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={Math.round(hsv[axis] * 100)}
+              aria-label={axis === "s" ? bt("채도", "Saturation") : bt("명도", "Brightness")}
+              onChange={(e) => {
+                const next = { ...hsv, [axis]: Number(e.currentTarget.value) / 100 };
+                const nextHex = hsvToHex(next.h, next.s, next.v);
+                setHsv(next);
+                setHexDraft(nextHex);
+                onSelect(nextHex);
+              }}
+              className="h-6 w-full min-w-0 cursor-pointer accent-accent focus-visible:outline-2 focus-visible:outline-accent"
+            />
+          </label>
+        ))}
+      </div>
+
       {/* 색상(Hue) 360도 슬라이더 */}
       <label className="flex flex-col gap-1">
         <span className="flex items-center justify-between text-xs font-medium text-fg-2">
-          <span>색상 링</span>
+          <span>{bt("색상 링", "Hue")}</span>
           <span className="tabular-nums">{Math.round(hsv.h)}°</span>
         </span>
         <input
@@ -386,7 +409,7 @@ export function StudioColorWheelOverlay({
           min={0}
           max={360}
           step={1}
-          aria-label="색상 각도 조절"
+          aria-label={bt("색상 각도 조절", "Hue angle")}
           value={Math.round(hsv.h)}
           onChange={(e) => {
             const nextH = Number(e.currentTarget.value);
@@ -406,7 +429,7 @@ export function StudioColorWheelOverlay({
       {/* HEX 직접 입력 + OS 스포이드/컬러피커 */}
       <div className="flex items-center gap-2">
         <label className="relative flex min-h-11 flex-1 items-center">
-          <span className="sr-only">16진수 색상 코드</span>
+          <span className="sr-only">{bt("16진수 색상 코드", "Hex color code")}</span>
           <input
             type="text"
             data-studio-color-hex="true"
@@ -426,7 +449,7 @@ export function StudioColorWheelOverlay({
         </label>
         <input
           type="color"
-          aria-label="시스템 색상 선택기"
+          aria-label={bt("시스템 색상 선택기", "System color picker")}
           value={activeHex}
           onChange={(e) => applyHexLive(e.currentTarget.value)}
           className="size-11 shrink-0 cursor-pointer rounded-xl border border-line bg-card p-1"
@@ -437,14 +460,14 @@ export function StudioColorWheelOverlay({
       <div className="max-h-[min(22rem,48dvh)] space-y-2.5 overflow-y-auto overscroll-contain pr-0.5">
         {colors.length > 0 ? (
           <div>
-            <p className="mb-1 text-xs font-medium text-fg-2">최근 사용 색상</p>
+            <p className="mb-1 text-xs font-medium text-fg-2">{bt("최근 사용 색상", "Recent colors")}</p>
             <div className="flex flex-wrap gap-1.5">
               {colors.slice(0, 8).map((swatch, idx) => (
                 <button
                   key={`recent-${swatch}-${idx}`}
                   type="button"
                   title={swatch}
-                  aria-label={`최근 색상 ${swatch} 적용`}
+                  aria-label={bt("최근 색상 {color} 적용", "Apply recent color {color}").replace("{color}", swatch)}
                   onClick={() => applyHexLive(swatch)}
                   style={{ backgroundColor: swatch }}
                   className="size-8 rounded-lg border border-line-strong transition-transform duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-accent"
@@ -455,7 +478,7 @@ export function StudioColorWheelOverlay({
         ) : null}
         {WEBTOON_SWATCH_SECTIONS.map((section) => (
           <div key={section.title}>
-            <p className="mb-1 text-xs font-medium text-fg-2">{section.title}</p>
+            <p className="mb-1 text-xs font-medium text-fg-2">{bt(section.title, section.titleEn)}</p>
             <div className={section.swatches.length === 8 ? "grid grid-cols-8 gap-1" : "flex flex-wrap gap-1.5"}>
               {section.swatches.map((swatch) => {
                 const selected = normalizeHex6(swatch) === activeHex;
@@ -464,7 +487,7 @@ export function StudioColorWheelOverlay({
                     key={swatch}
                     type="button"
                     title={swatch}
-                    aria-label={`색상 ${swatch} 선택`}
+                    aria-label={bt("색상 {color} 선택", "Choose color {color}").replace("{color}", swatch)}
                     aria-pressed={selected}
                     onClick={() => applyHexLive(swatch)}
                     style={{ backgroundColor: swatch }}
@@ -499,7 +522,7 @@ export function StudioColorWheelOverlay({
           onClick={onClose}
           className="min-h-11 rounded-xl border border-accent bg-accent px-4 text-xs font-semibold text-on-accent transition-colors duration-150 hover:opacity-95 focus-visible:outline-2 focus-visible:outline-accent"
         >
-          선택 완료
+          {bt("선택 완료", "Done")}
         </button>
       </footer>
     </div>

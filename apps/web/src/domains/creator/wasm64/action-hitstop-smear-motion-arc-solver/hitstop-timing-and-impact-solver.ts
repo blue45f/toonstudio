@@ -422,7 +422,8 @@ export function compileActionImpactSequence(
     followThroughFrames;
   const baselineDurationSec = Math.max(1 / fps, baselineTotalFrames / fps);
   const oneSecondBudgetUnits = Math.max(1, baselineDurationSec);
-  const maxSafeFlashes = Math.floor(WCAG_MAX_IMPACT_FLASH_RATE_HZ * oneSecondBudgetUnits);
+  // All flash frames are contiguous, so a whole-timeline average cannot bound a real one-second window.
+  const maxSafeFlashes = WCAG_MAX_IMPACT_FLASH_RATE_HZ;
 
   const derivedRequestedRateHz = requestedFlashCount / oneSecondBudgetUnits;
   const requestedFlashRateHz =
@@ -446,13 +447,7 @@ export function compileActionImpactSequence(
     const countExceeded = requestedFlashCount > maxSafeFlashes;
     if (rateExceeded || countExceeded) {
       wcagFlashClamped = true;
-      const rateBoundedCount = Math.floor(WCAG_MAX_IMPACT_FLASH_RATE_HZ * oneSecondBudgetUnits);
-      appliedFlashCount = Math.max(0, Math.min(requestedFlashCount, maxSafeFlashes, rateBoundedCount));
-      if (requestedFlashCount === 0 && rateExceeded) {
-        appliedFlashCount = 0;
-      } else if (appliedFlashCount === 0 && requestedFlashCount > 0) {
-        appliedFlashCount = Math.min(WCAG_MAX_IMPACT_FLASH_RATE_HZ, maxSafeFlashes);
-      }
+      appliedFlashCount = Math.min(requestedFlashCount, maxSafeFlashes);
       warningsKo.push(
         `요청한 임팩트 플래시 빈도(${requestedFlashRateHz.toFixed(1)}Hz, ${requestedFlashCount}회)가 WCAG 2.3.1 광과민 안전 상한(3.0Hz)을 넘어 1초 구간 ${appliedFlashCount}회(3.0Hz 이하)로 자동 제한했어요.`,
       );
@@ -470,7 +465,7 @@ export function compileActionImpactSequence(
   const actualWindowUnits = Math.max(1, totalFrames / fps);
   const appliedFlashRateHz = prefersReducedMotion
     ? 0
-    : Math.min(WCAG_MAX_IMPACT_FLASH_RATE_HZ, appliedFlashCount / actualWindowUnits);
+    : appliedFlashCount / actualWindowUnits;
 
   const shakeStartFrame = anticipationFrames + strikeFrames;
   const shakeDirection = input.shakeDirectionOverride ?? arc.impactNormal;

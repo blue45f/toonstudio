@@ -134,8 +134,8 @@ export function GeminiCacheBatchWorkbench() {
   const batchOutput = useMemo(() => buildGeminiBatchJsonl(planInput), [planInput]);
   const dryRunPayload = useMemo(() => buildSingleEpisodeDryRunPayload(planInput, 0), [planInput]);
   const keyAccess = useMemo(
-    () => resolveGeminiSingleCheckAccess(userAi.configuration, { allowUserFundedByok }),
-    [userAi.configuration, allowUserFundedByok],
+    () => resolveGeminiSingleCheckAccess(userAi.configuration, { allowUserFundedByok, model }),
+    [userAi.configuration, allowUserFundedByok, model],
   );
 
   const toggleLanguage = (code: GeminiLocalizationLanguage) => {

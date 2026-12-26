@@ -733,7 +733,8 @@ mod tests {
     fn require_sso_blocks_non_owner_and_exempts_owner() {
         let config = ServerConfig::from_env_map(|_| None).expect("dev config");
         let state = CoreState::with_storage(config, Arc::new(InMemoryStorage::new()), "in-memory");
-        let pw = "strong-test-passphrase-12345";
+        let generated_pw = crate::crypto::random_uuid_v4();
+        let pw = generated_pw.as_str();
         for (id, em) in [("u-owner", "owner@acme.test"), ("u-member", "member@acme.test"), ("u-admin", "admin@acme.test"), ("u-out", "out@acme.test")] {
             seed_user(&state, id, em, pw);
         }
@@ -774,7 +775,8 @@ mod tests {
         let config = ServerConfig::from_env_map(|_| None).expect("dev config");
         let db = Arc::new(crate::rust_db_adapter::RustDbStorage::open_in_memory().unwrap());
         let state = CoreState::with_storage(config, db, "rust-db-test");
-        let pw = "strong-test-passphrase-12345";
+        let generated_pw = crate::crypto::random_uuid_v4();
+        let pw = generated_pw.as_str();
         seed_user(&state, "u-member", "member@acme.test", pw);
         {
             let mut orgs = state.production_collaboration.lock().unwrap();

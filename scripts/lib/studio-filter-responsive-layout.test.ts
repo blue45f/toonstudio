@@ -28,7 +28,7 @@ function evaluateBodies(source: string): string[] {
 
 function fakePage() {
   const waitFor = vi.fn();
-  const evaluate = vi.fn(async () => undefined);
+  const evaluate = vi.fn<(fn: (selector: string) => Promise<void>, selector: string) => Promise<void>>().mockResolvedValue(undefined);
   return { page: { locator: () => ({ waitFor }), evaluate } as never, waitFor, evaluate };
 }
 
@@ -53,6 +53,15 @@ describe("필터 게이트는 연결 안내를 보존하고 실제 작업 배치
     expect(workspaceIndex).toBeGreaterThan(statusIndex);
     expect(source).not.toMatch(/\.remove\(|\.removeChild\(/u);
   });
+  it("로컬 원고도 필터 적용과 실행취소에서 같은 문서 좌표를 비교한다", () => {
+    const source = gate();
+    expect(source).toContain("const captureFilterPixels = async () => screenshotClipped(page, await currentDocumentClip());");
+    expect(source).toContain("let after = await captureFilterPixels()");
+    expect(source).toContain("const restored = await captureFilterPixels()");
+    expect(source).toContain("isDeepStrictEqual(document.pagesList, originalPages)");
+    expect(source).toContain("result.undoDiff.changedPixels <= result.undoDiff.totalPixels * 0.002");
+  });
+
   it("원본 픽셀과 반응형 영역은 같은 메뉴 작업 배치를 준비한 뒤 측정한다", () => {
     const source = gate();
     const workspaceIndex = source.indexOf("await prepareFilterMenuWorkspace(page)");
