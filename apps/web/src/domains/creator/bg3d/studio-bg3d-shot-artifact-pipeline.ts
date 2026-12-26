@@ -10,12 +10,17 @@ import { studioBg3dLtInputFromCapture } from "./studio-bg3d-lt-capture-input";
  */
 
 import { createStudioBg3dDepthRasterLayer } from "./studio-bg3d-depth-pass";
+import {
+  isStudioBg3dLtRenderWorkerRequestEnvelope,
+  STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
+} from "./studio-bg3d-lt-render-worker-protocol";
 import { renderStudioBg3dLtLayersPooled } from "./studio-bg3d-lt-worker-pool";
 import { createStudioBg3dNormalRasterLayer } from "./studio-bg3d-normal-pass";
 import {
   STUDIO_BG3D_SHOT_BATCH_MAX_IMAGE_BYTES,
   STUDIO_BG3D_SHOT_BATCH_MAX_TOTAL_BYTES,
 } from "./studio-bg3d-shot-batch";
+import { studioBg3dShotBatchNeedsDepth } from "./studio-bg3d-shot-batch-pass-catalog";
 import { encodeStudioBg3dShotPngInWorker } from "./studio-bg3d-shot-png-worker-client";
 import {
   admitStudioBg3dShotPsdLayers,
@@ -77,6 +82,8 @@ export interface StudioBg3dShotArtifactPipelineDependencies {
     height: number,
     normalRgba: Uint8Array | Uint8ClampedArray,
   ) => StudioBg3dLtRasterLayer;
+  /** 인코더가 호출 즉시 전용 버퍼에 복사하면 4K 원본을 넘기기 전 32MiB를 한 번 더 복사하지 않는다. */
+  readonly pngSnapshotOwner?: "encoder";
   readonly encodePngInWorker: (
     layers: readonly StudioBg3dLtRasterLayer[],
     options: { readonly signal?: AbortSignal; readonly timeoutMs?: number },
@@ -97,6 +104,7 @@ const DEFAULT_DEPENDENCIES: StudioBg3dShotArtifactPipelineDependencies = {
   renderLtInWorker: renderStudioBg3dLtLayersPooled,
   createDepthLayer: createStudioBg3dDepthRasterLayer,
   createNormalLayer: createStudioBg3dNormalRasterLayer,
+  pngSnapshotOwner: "encoder",
   encodePngInWorker: (layers, options) => encodeStudioBg3dShotPngInWorker(layers, { ...options, shareStartupBudget: true }),
   admitPsdLayers: admitStudioBg3dShotPsdLayers,
   buildLayeredPsdInWorker: buildStudioBg3dShotLayeredPsdInWorker,
@@ -121,6 +129,44 @@ export function assertStudioBg3dShotArtifactBudget(
   }
 }
 
+/** 원본 렌더 한 장은 캡처 RGBA를 그대로 쓰므로 분리 레이어가 필요 없는 경우에만 LT를 생략한다. */
+function canEncodeCapturedBeautyOnly(input: StudioBg3dShotArtifactPipelineInput): boolean {
+  const { shot, captured, settings, passes } = input;
+  if (input.includeLayeredPsd || passes.length !== 1 || passes[0] !== "beauty" ||
+    shot.files.some((file) => file.pass !== "beauty") || shot.capture.includeDepth ||
+    Object.keys(captured).some((field) => field !== "width" && field !== "height" && field !== "rgba")) {
+    return false;
+  }
+  const { width, height, rgba } = captured;
+  if (width !== shot.capture.width || height !== shot.capture.height ||
+    !(rgba instanceof Uint8Array || rgba instanceof Uint8ClampedArray) ||
+    rgba.byteLength !== rgba.buffer.byteLength) return false;
+
+  // 전송하거나 복사하지 않고 동일한 워커 계약으로 설정·픽셀 예산·버퍼 소유권을 확인한다.
+  // 부분 뷰, 추가 패스, 유효하지 않은 입력은 기존 LT 경로의 검증과 오류 처리를 따른다.
+  return isStudioBg3dLtRenderWorkerRequestEnvelope({
+    version: STUDIO_BG3D_LT_RENDER_WORKER_PROTOCOL_VERSION,
+    kind: "render",
+    requestId: 1,
+    input: { width, height, rgbaBuffer: rgba.buffer },
+    settings,
+  }) && !studioBg3dShotBatchNeedsDepth(settings.line, passes, settings.tone);
+}
+
+function resolveShotLayers(
+  input: StudioBg3dShotArtifactPipelineInput,
+  dependencies: StudioBg3dShotArtifactPipelineDependencies,
+): Promise<StudioBg3dLtRenderResult> {
+  if (canEncodeCapturedBeautyOnly(input)) {
+    return Promise.resolve({ width: input.captured.width, height: input.captured.height, layers: [] });
+  }
+  const ltRenderInput = studioBg3dLtInputFromCapture(input.captured);
+  return dependencies.renderLtInWorker(
+    ltRenderInput,
+    input.settings,
+    { signal: input.signal },
+  );
+}
 
 /**
  * Produces one shot's artifacts without publishing them. The caller must commit the returned batch
@@ -133,12 +179,7 @@ export async function buildStudioBg3dShotArtifacts(
   assertStudioBg3dShotArtifactActive(input.signal);
   assertStudioBg3dShotArtifactBudget(input.committedArtifactBytes, dependencies.maxTotalBytes);
   assertStudioBg3dCaptureEnvironmentCurrent(input.captured);
-  const ltRenderInput = studioBg3dLtInputFromCapture(input.captured);
-  const rendered = await dependencies.renderLtInWorker(
-    ltRenderInput,
-    input.settings,
-    { signal: input.signal },
-  );
+  const rendered = await resolveShotLayers(input, dependencies);
   assertStudioBg3dShotArtifactActive(input.signal);
   assertStudioBg3dCaptureEnvironmentCurrent(input.captured);
 
@@ -157,6 +198,7 @@ export async function buildStudioBg3dShotArtifacts(
       input.settings,
       dependencies.createDepthLayer,
       dependencies.createNormalLayer,
+      dependencies.pngSnapshotOwner === "encoder" ? "view" : "copy",
     );
     const passLayers = selection.layers;
     if (!passLayers) {

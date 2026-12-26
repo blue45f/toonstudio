@@ -27,6 +27,7 @@ export function selectStudioBg3dShotPassLayers(
     height: number,
     normalRgba: Uint8Array | Uint8ClampedArray,
   ) => StudioBg3dLtRasterLayer,
+  beautyPixels: "copy" | "view" = "copy",
 ): PassLayerSelection {
   const mainLineConfigured =
     settings.line.enabled && settings.line.strength > 0;
@@ -48,7 +49,9 @@ export function selectStudioBg3dShotPassLayers(
           role: "color",
           width: captured.width,
           height: captured.height,
-          data: new Uint8ClampedArray(captured.rgba),
+          data: beautyPixels === "view" && captured.rgba.buffer instanceof ArrayBuffer
+            ? new Uint8ClampedArray(captured.rgba.buffer, captured.rgba.byteOffset, captured.rgba.byteLength)
+            : new Uint8ClampedArray(captured.rgba),
         },
       ],
       skipReason: "disabled",

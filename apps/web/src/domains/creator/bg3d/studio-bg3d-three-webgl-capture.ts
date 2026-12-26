@@ -104,6 +104,8 @@ async function captureStudioBg3dThreeWebglColor(input: {
   const captureSamples = studioBg3dCaptureSamples(renderer);
   const sceneTarget = new THREE.WebGLRenderTarget(request.width, request.height, {
     depthBuffer: true,
+    // 가림 판정에는 깊이가 필요하다. 후처리와 선화용 깊이는 별도로 그려 색상 타깃에서 복사할 필요가 없다.
+    resolveDepthBuffer: false,
     stencilBuffer: false,
     format: THREE.RGBAFormat,
     type: supportsFloatTarget

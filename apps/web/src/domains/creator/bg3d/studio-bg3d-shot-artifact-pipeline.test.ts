@@ -1,9 +1,17 @@
+import { PerspectiveCamera } from "three";
 import { describe, expect, it, vi } from "vitest";
 
+import {
+  STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1,
+  STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1,
+  type StudioBg3dCaptureAdapter,
+} from "./studio-bg3d-capture-adapter";
+import { installCaptureSubmissionEnvironment } from "./studio-bg3d-capture-submission.test-fixture";
+import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
 import { acquireStudioBg3dCaptureEnvironmentReceipt, assertStudioBg3dCaptureEnvironmentCurrent,
   attachStudioBg3dCaptureEnvironmentReceipt, publishStudioBg3dCaptureEnvironment } from "./studio-bg3d-capture-environment-receipt";
 import { StudioBg3dLtRenderWorkerError } from "./studio-bg3d-lt-render-worker-client";
-import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { applyStudioBg3dShot, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT } from "../contracts/studio-bg3d-six-pass-settings";
 import { renderStudioBg3dLtLayers } from "./studio-bg3d-lt-render";
 import {
@@ -12,7 +20,10 @@ import {
   type StudioBg3dShotArtifactPipelineInput,
 } from "./studio-bg3d-shot-artifact-pipeline";
 import { STUDIO_BG3D_SHOT_BATCH_PASSES } from "./studio-bg3d-shot-batch-pass-catalog";
+import { createStudioBg3dShotBatchPlan } from "./studio-bg3d-shot-batch-plan";
+import { shotAspectDocument, shotAspectPlanInput } from "./studio-bg3d-shot-framing.test-fixture";
 import { StudioBg3dShotPngWorkerError } from "./studio-bg3d-shot-png-worker-client";
+import { resolveStudioBg3dBatchTileShape, studioBg3dBatchNeedsTiles, studioBg3dTilePipelineId } from "./studio-bg3d-tiled-batch-policy";
 
 import type {
   StudioBg3dLtRasterLayer,
@@ -124,6 +135,170 @@ async function capturedEnvironment(output: object) {
   return owner;
 }
 
+function beautyOnlyInput(alpha = 1): StudioBg3dShotArtifactPipelineInput {
+  const shot = plannedShot(2, 1);
+  const { shotId, shotName, shotIndex } = shot;
+  const rgba = new Uint8ClampedArray([10, 20, 30, alpha ? 255 : 0, 210, 190, 170, alpha ? 255 : 128]);
+  return pipelineInput({
+    shot: {
+      ...shot,
+      capture: { ...shot.capture, includeDepth: false, background: { color: "#ffffff", alpha } },
+      files: [{ shotId, shotName, shotIndex, key: "shot-1:beauty", pass: "beauty", path: "beauty.png" }],
+    },
+    captured: { width: 2, height: 1, rgba },
+    passes: ["beauty"],
+  });
+}
+
+describe("원본 렌더 PNG 한 장 출력", () => {
+  it("세로와 가로 컷의 고정 계획·프레임 캡처를 거친 RGBA와 환경 영수증을 LT 없이 인계한다", async () => {
+    const scene = shotAspectDocument([9 / 16, 16 / 9]);
+    const input = shotAspectPlanInput(scene);
+    const result = await createStudioBg3dShotBatchPlan(input.shots, input);
+    if (!result.ok) throw new Error("구도별 출력 계획을 만들지 못했어요.");
+    const { captureOwner: owner, passes, shots } = result.plan;
+    const adapter: StudioBg3dCaptureAdapter = {
+      backend: owner.backend, engineId: owner.engineId, engineVersion: owner.engineRevision,
+      implementationRevision: owner.implementationRevision, graphicsApi: owner.graphicsApi,
+      profileId: STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1, normalProfile: STUDIO_BG3D_CAPTURE_NORMAL_PROFILE_V1,
+      getSourceSize: () => ({ width: owner.sourceWidth, height: owner.sourceHeight }),
+      createTiledCapture() { throw new Error("일반 구도 캡처를 기대했어요."); },
+      capture: async ({ width, height }) => ({
+        width, height, rgba: new Uint8Array(width * height * 4 + 8).subarray(8),
+      }),
+    };
+    const environment = installCaptureSubmissionEnvironment(adapter);
+    const deps = dependencies();
+    try {
+      for (const shot of shots) {
+        const applied = applyStudioBg3dShot(scene, shot.shotId);
+        if (!applied) throw new Error("구도를 적용하지 못했어요.");
+        const { line, tone } = applied.output;
+        const options = { shot, passes, includeLayeredPsd: false, committedArtifactBytes: 0, signal: new AbortController().signal };
+        const { captured } = await captureStudioBg3dFramedBatchShot({
+          ...options, adapter, owner, camera: new PerspectiveCamera(50, 16 / 9, 0.1, 100),
+          output: applied.output, maxRenderPixels: owner.maxPixels, expectedEnvironmentFingerprint: environment.fingerprint,
+          runtime: { studioBg3dBatchNeedsTiles, studioBg3dTilePipelineId, resolveStudioBg3dBatchTileShape,
+            buildStudioBg3dTiledShotArtifacts: async () => { throw new Error("일반 구도 캡처를 기대했어요."); } },
+          assertCurrent: vi.fn(), onProgress: vi.fn(),
+        });
+        if (!captured) throw new Error("원본 렌더를 받지 못했어요.");
+        const output = await buildStudioBg3dShotArtifacts({ ...options, captured, settings: { line, tone } }, deps);
+        assertStudioBg3dCaptureEnvironmentCurrent(output, environment.fingerprint);
+        expect(output.images[0]).toMatchObject({ pass: "beauty", width: shot.capture.width, height: shot.capture.height });
+      }
+      expect(deps.renderLtInWorker).not.toHaveBeenCalled();
+      expect(deps.encodePngInWorker).toHaveBeenCalledTimes(2);
+    } finally { environment.dispose(); }
+  });
+
+  it.each([0, 1])("배경 alpha %i에서 혼합 출력의 원본 렌더와 같은 RGBA를 LT 계산 없이 인코딩한다", async (alpha) => {
+    const source = beautyOnlyInput(alpha);
+    const deps = dependencies();
+    const mixed = dependencies({
+      renderLtInWorker: vi.fn(async (input, settings) => renderStudioBg3dLtLayers(input, settings)),
+    });
+    const alone = await buildStudioBg3dShotArtifacts(source, deps);
+    const together = await buildStudioBg3dShotArtifacts({ ...source, passes: ["beauty", "lt-composite"] }, mixed);
+    expect(deps.renderLtInWorker).not.toHaveBeenCalled();
+    expect(mixed.renderLtInWorker).toHaveBeenCalledOnce();
+    expect(deps.encodePngInWorker).toHaveBeenCalledOnce();
+    const encoded = vi.mocked(deps.encodePngInWorker).mock.calls[0];
+    expect(encoded).toEqual(vi.mocked(mixed.encodePngInWorker).mock.calls[0]);
+    expect(encoded?.[0]).toEqual([{ role: "color", width: 2, height: 1, data: source.captured.rgba }]);
+    expect(encoded?.[0][0]?.data.buffer).not.toBe(source.captured.rgba.buffer);
+    expect(alone.images).toEqual([together.images[0]]);
+    expect(alone.artifactBytes).toBe(1);
+    expect(alone.skippedArtifacts).toEqual([]);
+  });
+
+  it("인코더가 즉시 복사할 때 원본 뷰는 지정한 바이트 범위만 가리키고 워커에 보낼 사본은 독립적이다", async () => {
+    const source = beautyOnlyInput();
+    const bytes = Uint8Array.of(11, ...source.captured.rgba, 22);
+    const rgba = bytes.subarray(1, bytes.length - 1);
+    const snapshot = new Uint8ClampedArray(rgba.length);
+    const deps = dependencies({
+      pngSnapshotOwner: "encoder",
+      encodePngInWorker: async ([layer]) => {
+        expect(layer.data.buffer).toBe(bytes.buffer);
+        expect(layer.data.byteOffset).toBe(1);
+        expect(layer.data.byteLength).toBe(rgba.length);
+        snapshot.set(layer.data);
+        return pngBlob(1);
+      },
+    });
+    await buildStudioBg3dShotArtifacts({ ...source, captured: { ...source.captured, rgba } }, deps);
+    expect(bytes).toEqual(Uint8Array.of(11, ...source.captured.rgba, 22));
+    bytes.fill(0);
+    expect(snapshot).toEqual(new Uint8ClampedArray(source.captured.rgba));
+  });
+
+  it("PSD·분리 패스·효과 전 원본·깊이 요청은 기존 LT 검증과 계산을 거친다", async () => {
+    const source = beautyOnlyInput();
+    const { captured, settings, shot } = source;
+    const variants: Partial<StudioBg3dShotArtifactPipelineInput>[] = [
+      { includeLayeredPsd: true },
+      { passes: ["color"] },
+      { shot: { ...shot, files: shot.files.map((file) => ({ ...file, pass: "tone" as const })) } },
+      { shot: { ...shot, capture: { ...shot.capture, includeDepth: true } } },
+      { settings: { ...settings, line: { ...settings.line, depthEnabled: true } } },
+      { settings: { ...settings, sixPassLt: DEFAULT_STUDIO_BG3D_SIX_PASS_LT } },
+      { captured: { ...captured, unprocessedRgba: new Uint8Array(8) } },
+      { captured: { ...captured, depth: new Float32Array(2) } },
+      { captured: { ...captured, flatColorRgba: new Uint8Array(8) } },
+    ];
+    for (const override of variants) {
+      const deps = dependencies();
+      await buildStudioBg3dShotArtifacts({ ...source, ...override }, deps);
+      expect(deps.renderLtInWorker).toHaveBeenCalledOnce();
+    }
+  });
+
+  it("유효하지 않은 선·톤 설정과 RGBA 길이는 실제 워커 입력 검증에서 거부한다", async () => {
+    const source = beautyOnlyInput();
+    const { captured, settings } = source;
+    for (const override of [
+      { settings: { ...settings, line: { ...settings.line, widthPx: Number.NaN } } },
+      { settings: { ...settings, tone: { ...settings.tone, levels: 10 } } },
+      { captured: { ...captured, rgba: new Uint8Array(4) } },
+    ]) {
+      await expect(buildStudioBg3dShotArtifacts({ ...source, ...override })).rejects.toMatchObject({
+        name: "StudioBg3dLtRenderWorkerError",
+        code: "invalid-request",
+      });
+    }
+  });
+
+  it.each(["abort", "dispose"] as const)("PNG 저장 중 %s 시 컷을 확정하지 않는다", async (reason) => {
+    const source = beautyOnlyInput();
+    const owner = await capturedEnvironment(source.captured);
+    const controller = new AbortController();
+    const encoded = deferred<Blob>();
+    const deps = dependencies({ encodePngInWorker: vi.fn(() => encoded.promise) });
+    try {
+      const pending = buildStudioBg3dShotArtifacts({ ...source, signal: controller.signal }, deps);
+      expect(deps.renderLtInWorker).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(deps.encodePngInWorker).toHaveBeenCalledWith(
+        expect.any(Array), { signal: controller.signal, timeoutMs: 20_000 },
+      ));
+      if (reason === "abort") controller.abort();
+      else owner.dispose();
+      encoded.resolve(pngBlob(1));
+      await expect(pending).rejects.toMatchObject(reason === "abort" ? { name: "AbortError" } : { code: "disposed" });
+    } finally { owner.dispose(); }
+  });
+
+  it("누적 크기와 개별 PNG 예산을 모두 지킨다", async () => {
+    for (const limits of [{ maxImageBytes: 1 }, { maxTotalBytes: 3 }]) {
+      const deps = dependencies({ ...limits, encodePngInWorker: vi.fn(async () => pngBlob(2)) });
+      await expect(buildStudioBg3dShotArtifacts({ ...beautyOnlyInput(), committedArtifactBytes: 2 }, deps))
+        .rejects.toThrow(RangeError);
+      expect(deps.renderLtInWorker).not.toHaveBeenCalled();
+      expect(deps.encodePngInWorker).toHaveBeenCalledOnce();
+    }
+  });
+});
+
 describe("컷 인코딩과 환경 영수증의 인계", () => {
   it("배치 6패스의 밑색·그림자·미터 깊이를 LT 처리에 넘겨 실제 여섯 레이어를 만든다", async () => {
     const source = pipelineInput({ passes: ["lt-composite"] });
@@ -170,8 +345,8 @@ describe("컷 인코딩과 환경 영수증의 인계", () => {
     } finally { owner.dispose(); }
   });
 
-  it("완성 artifact에 원본 raster 영수증을 승계하고 이후 검사도 같은 세대를 확인한다", async () => {
-    const source = pipelineInput({ passes: ["beauty"] });
+  it.each(["원본 렌더", "깊이 포함"] as const)("%s 출력에 원본 영수증을 승계하고 이후 검사도 같은 세대를 확인한다", async (mode) => {
+    const source = mode === "원본 렌더" ? beautyOnlyInput() : pipelineInput({ passes: ["beauty"] });
     const owner = await capturedEnvironment(source.captured);
     try {
       const output = await buildStudioBg3dShotArtifacts(source, dependencies());
