@@ -36,6 +36,25 @@ describe("대본과 현재 컷 계획의 분량 조절", () => {
     expect(beats).toEqual(original);
   });
 
+  it("마지막 대사 앞에 연속으로 넣은 반응 컷은 서로 다르게 제안한다", () => {
+    const scene = buildStudioStoryAdaptationPlan("장면 1 — 방파제\n소연이 손전등을 두 번 깜빡인다.\n“이제 보여?”").beats;
+    for (const ko of [true, false]) {
+      const preview = previewStoryPanelCount(scene, 4, ko);
+      if (!preview) throw new Error("반응 컷이 필요합니다.");
+      expect(preview.beats.map(item => item.kind)).toEqual([scene[0]!.kind, "reaction", "reaction", "dialogue"]);
+      expect(preview.beats[1]?.summary).not.toBe(preview.beats[2]?.summary);
+      const again = previewStoryPanelCount(preview.beats, 12, ko);
+      if (!again) throw new Error("한 번 더 늘릴 수 있어야 합니다.");
+      for (const [i, beat] of again.beats.entries()) {
+        if (again.origins[i]?.inserted) {
+          expect(beat.summary).not.toBe(again.beats[i - 1]?.summary);
+          expect(beat.summary).not.toBe(again.beats[i + 1]?.summary);
+        }
+      }
+      expect(previewStoryPanelCount(again.beats, 2, ko)?.beats).toEqual(scene);
+    }
+  });
+
   it("늘렸다 줄이면 임시 연출부터 걷고 직접 고친 컷과 대사는 남긴다", () => {
     const expanded = previewStoryPanelCount(beats, 12, true);
     if (!expanded) throw new Error("컷을 늘릴 수 없습니다.");

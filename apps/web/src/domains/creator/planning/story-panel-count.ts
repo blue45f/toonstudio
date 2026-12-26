@@ -95,8 +95,12 @@ function planInserts(beats: readonly StudioStoryBeat[], target: number, ko: bool
     // 마지막 장면은 원래의 마지막 컷으로 끝낸다.
     const before = index === beats.length - 1 && beforeLast;
     if (!before) original();
+    const following = (before ? beat : beats[index + 1])?.summary;
     for (let i = 0; i < (counts[index] ?? 0); i++) {
-      const cue = cues[(sequence + (beat.dialogue ? 0 : beat.kind === "action" ? 2 : 1)) % cues.length]!;
+      // 마지막 대사 앞에는 앞뒤 컷에 배정한 반응이 나란히 놓일 수 있다.
+      const preceding = next.at(-1)?.summary;
+      const choices = cues.filter(cue => cue !== preceding && cue !== following);
+      const cue = choices[(sequence + (beat.dialogue ? 0 : beat.kind === "action" ? 2 : 1)) % choices.length]!;
       next.push({
         ...beat, id: id(), order: next.length, dialogue: "", kind: "reaction",
         summary: cue, suggestedReaction: cue,
