@@ -156,9 +156,8 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
   await openStudioExportPanel(page);
   const panel = page.locator('[data-studio-export-menu-panel="true"]');
   const resolution = panel.locator('[data-studio-export-resolution="true"]');
-  if (await resolution.getAttribute("open") === null) await resolution.locator("summary").click();
-  await expect(resolution).toHaveAttribute("open", "");
-  await expect(panel.getByRole("button", { name: "2×", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await openFoldsAround(resolution);
+  await expect(resolution.getByRole("button", { name: "2×", exact: true })).toHaveAttribute("aria-pressed", "true");
   const summary = panel.locator('[data-studio-export-output-summary="true"]');
   await expect(summary).toContainText(`PNG · ${width} × ${height} px`);
   await expect(summary.getByText("배경 유지", { exact: true })).toBeVisible();
@@ -812,9 +811,8 @@ async function verifyClipSemanticExportSettings(page: Page, scale: ClipSemanticS
   await print.getByTestId("export-geometry-preset-webtoon72").click();
   if (scale === 2) {
     const resolution = panel.locator('[data-studio-export-resolution="true"]');
-    if (await resolution.getAttribute("open") === null) await resolution.locator("summary").click();
-    await expect(resolution).toHaveAttribute("open", "");
-    const scaleButton = panel.locator('[data-studio-export-basic="true"]').getByRole("button", { name: "2×", exact: true });
+    await openFoldsAround(resolution);
+    const scaleButton = resolution.getByRole("button", { name: "2×", exact: true });
     await scaleButton.click();
     await expect(scaleButton).toHaveAttribute("aria-pressed", "true");
   } else {
