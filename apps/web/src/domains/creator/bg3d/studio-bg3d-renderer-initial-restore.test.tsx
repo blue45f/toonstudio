@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import { useRef, useState } from "react";
+import { Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { createAuthoringPoseVrm } from "../character-platform/runtime/__fixtures__/character-authoring-vrm";
+import { collectCharacterEyeHighlightOverlays } from "../character-platform/runtime/character-eye-highlight-runtime";
+import { DEFAULT_CHARACTER_EYE_HIGHLIGHT, editCharacterEyeHighlight } from "../contracts/character-document/character-eye-highlight";
+import { useStudioBg3dSharedCharacterStatus } from "../scene-3d/useStudioBg3dSharedCharacterStatus";
 import { encodeBg3dSceneWithModelsHash } from "../workspace/background-3d-model";
 import { captureStudioBg3dShot } from "../contracts/studio-bg3d-scene-document-shots";
 import { createStudioShared3dSceneSession, studioShared3dCharacterStageTransformHash } from "../workspace/shared-3d-scene-bridge";
@@ -16,6 +21,13 @@ import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDoc
 import { commitStudioBg3dMeasurementEditorDocument, type StudioBg3dMeasurementEditorHost } from "./studio-bg3d-measurement-editor-host";
 import { setStudioBg3dMeasurementUnit } from "./studio-bg3d-measurement";
 import { readStudioBg3dSceneMeasurements } from "./studio-bg3d-scene-measurements";
+import { StudioBg3dEngineRecoveryActions } from "./StudioBg3dEngineRecoveryActions";
+import { createStudioActorDrawing, studioActorVisibleDrawing } from "./studio-bg3d-actor-drawing";
+import { applyOrDeferStudioBg3dHistoryCamera, rememberStudioBg3dCameraBeforeViewportRemount } from "./studio-bg3d-camera-history-transition";
+import { acquireStudioBg3dSharedCharacterCaptureAuthorityLease, verifyStudioBg3dSharedCharacterCaptureAuthorityLease } from "./studio-bg3d-shared-character-capture-authority";
+import { createStudioBg3dLinkedCharacterCapture } from "./studio-bg3d-shared-stage-projection";
+import { studioBg3dCaptureCharacterAuthorityDraft } from "./useStudioBg3dCutVrmSession";
+import { useStudioBg3dEngineRuntime, type UseStudioBg3dEngineRuntimeOptions } from "./useStudioBg3dEngineRuntime";
 
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { Bg3dModelHashResolution } from "./bg3d-model-library";
@@ -49,7 +61,7 @@ vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
 function historyRefs(): StudioBg3dHistoryCommandRefs {
   return { historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null } };
 }
-interface RestoreProps { readonly renderer: object; readonly session: object; readonly initialScene?: StudioBg3dSceneDocument; readonly initialDataUrl?: string; readonly recoveryCeiling?: boolean; readonly openingScene?: StudioBg3dSceneDocument }
+interface RestoreProps { readonly renderer: object | null; readonly session: object; readonly initialScene?: StudioBg3dSceneDocument; readonly initialDataUrl?: string; readonly recoveryCeiling?: boolean; readonly openingScene?: StudioBg3dSceneDocument }
 
 /** 실제 hook·canonical parser·hydrate·binding·history를 쓰고 저장/renderer admission만 대기시킨다. */
 function useRestoreFixture(props: RestoreProps) {
@@ -60,7 +72,7 @@ function useRestoreFixture(props: RestoreProps) {
   const history = useRef(historyRefs()).current, session = useRef(props.session); session.current = props.session;
   const cache = useRef(new Map<string, StudioBg3dModelRootCacheEntry>()), pending = useRef(new Map<string, unknown>());
   const attachments = useRef(new Map<string, StudioBg3dModelAttachment>()), storageIds = useRef(new Map<string, string>());
-  const restoreAbort = useRef<AbortController | null>(null), cameraPending = useRef<unknown>(null), viewport = useRef({ applyView: () => true, readView: () => base.camera, readFramingState: () => null });
+  const restoreAbort = useRef<AbortController | null>(null), cameraPending = useRef<StudioBg3dSceneDocument["camera"] | null>(null), viewport = useRef({ applyView: () => true, readView: () => base.camera, readFramingState: () => null });
   const adapted = tryAdaptStudioBg3dRuntimeToDocument({ primitives, customModels, baseDocument: base, attachmentByStorageModelId: attachments.current });
   const document = adapted.ok ? adapted.value.document : base;
   const host = useRef<Record<string, unknown>>({ physicsGenerationRef: { current: 0 }, physicsAbortRef: { current: null }, physicsAnimationFrameRef: { current: null },
@@ -110,6 +122,107 @@ beforeEach(() => {
 afterEach(() => { cleanup(); disposeSceneGlbFixtures(); vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe("실제 restore hook의 초기 renderer 교체", () => {
+  it("눈빛을 꾸민 배우를 추가한 뒤 WebGL2로 계속하면 현재 구도와 같은 배우가 원고 삽입까지 유지된다", async () => {
+    const initialScene = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, session = {};
+    const renderers = { webgpu: {}, webgl2: {} }, savePreference = vi.fn(async () => undefined);
+    const options: UseStudioBg3dEngineRuntimeOptions = {
+      enabled: true, deviceProfile: "desktop", antialias: true, createWebGpuRenderer: vi.fn(),
+      loadPreference: async () => "webgpu", savePreference,
+      probe: async () => ({ supported: true, reason: "available", computeSupported: true, timestampQuerySupported: false, limits: {} }),
+      probeWebgl2: () => ({ supported: true, reason: "available" }),
+    };
+    const eyeHighlight = editCharacterEyeHighlight(DEFAULT_CHARACTER_EYE_HIGHLIGHT, {
+      look: { mirror: true }, spot: { shape: "heart-glint", offsetX: 0.2, size: 1.4 },
+    });
+    const stageTransform = { position: [1.2, 0, -2] as const, rotationY: .5 };
+    const cast = createStudioShared3dSceneSession([{
+      elementId: "hero", stageId: "garden", stageTransform,
+      scene: {
+        ...createStudioVrmSceneDocument({ source: "bundled", id: "sample", name: "루미" }),
+        characterDocumentId: "character:artist",
+        characterDrawing: {
+          version: 1, modelKey: "sample", groom: { version: 1, topologyRevision: "sample:eyes", groups: [] },
+          ink: [], materials: [], hairBase: null, originalHair: null, outline: null, eyeHighlight,
+        },
+      },
+    }]);
+    const view = renderHook(({ added }) => {
+      const stage = useStudioBg3dSharedCharacterStatus({
+        open: true, operation: "insert", scopeKey: "page", initialScene, sceneSession: added ? cast : undefined,
+      });
+      const engine = useStudioBg3dEngineRuntime({
+        ...options, observedWebglOnlyFeatures: { vrmCharacters: stage.sharedCharacters.length > 0 },
+      });
+      const renderer = engine.plan.status === "available" ? renderers[engine.plan.backend] : null;
+      const editor = useRestoreFixture({ renderer, session, initialScene });
+      return { editor, engine, stage };
+    }, { initialProps: { added: false } });
+    await waitFor(() => expect(view.result.current.editor.busy).toBe(false));
+    const before = view.result.current.editor;
+    expect(view.result.current.engine.plan).toMatchObject({ backend: "webgpu", status: "available" });
+    const edited = { ...before.base.camera, fovDegrees: 41 };
+    act(() => before.setSceneBaseDocument({ ...before.base, camera: edited }));
+    // 캔버스가 사라질 때 아직 원고에 쓰지 않은 마지막 확대까지 다음 뷰포트로 넘긴다.
+    const live = { ...edited, zoom: 1.6 };
+    before.viewport.current.readView = () => live;
+    rememberStudioBg3dCameraBeforeViewportRemount(before.viewport.current, before.cameraPending);
+    view.rerender({ added: true });
+    const blocked = view.result.current.engine;
+    expect(blocked.plan).toMatchObject({ backend: "webgpu", status: "unavailable", reason: "webgl-only-vrm-character" });
+    expect(blocked.glFactory).toBeNull();
+    expect(savePreference).not.toHaveBeenCalled();
+    const authority = () => {
+      const stage = view.result.current.stage;
+      return { revision: 1, ...studioBg3dCaptureCharacterAuthorityDraft(stage.includeSharedCharactersInCapture,
+        stage.sharedCharacters, stage.sharedCharacterCaptureReadiness, stage.sharedCharacterStatuses) };
+    };
+    expect(acquireStudioBg3dSharedCharacterCaptureAuthorityLease(authority()).ok).toBe(false);
+    const actions = render(<StudioBg3dEngineRecoveryActions preference={blocked.preference}
+      webgl2Supported={blocked.webgl2Probe.supported} onPreferenceChange={blocked.setPreference} />);
+    fireEvent.click(actions.getByRole("button", { name: "WebGL2로 계속" }));
+    await flush();
+    const { engine, editor, stage } = view.result.current;
+    expect(engine.plan).toMatchObject({ backend: "webgl2", status: "available" });
+    expect(savePreference).toHaveBeenCalledWith("webgl2");
+    expect(editor.busy).toBe(false);
+    expect(editor.document.camera).toEqual(edited);
+    const pending = editor.cameraPending.current, applyView = vi.fn(() => true);
+    if (!pending) throw new Error("전환할 카메라가 없어요.");
+    applyOrDeferStudioBg3dHistoryCamera({ applyView }, editor.cameraPending, pending);
+    expect(applyView).toHaveBeenCalledWith(live);
+    expect(editor.cameraPending.current).toBeNull();
+    const [hero] = stage.sharedCharacters;
+    const drawing = studioActorVisibleDrawing(hero?.scene.characterDrawing);
+    if (!hero || !drawing) throw new Error("전환 후 눈 하이라이트가 사라졌어요.");
+    expect(drawing.eyeHighlight).toEqual(eyeHighlight);
+    const vrm = createAuthoringPoseVrm(), geometry = new PlaneGeometry(.02, .02), iris = new MeshBasicMaterial({ name: "EyeIris" });
+    for (const x of [-.032, .032]) {
+      const surface = new Mesh(geometry, iris);
+      surface.position.set(x, 1.5, .09);
+      vrm.scene.add(surface);
+    }
+    const loaded = Promise.withResolvers<void>();
+    const actor = createStudioActorDrawing(vrm, drawing, engine.plan.backend === "webgpu", loaded.resolve);
+    try {
+      expect(actor.check()).toBe("loading");
+      await loaded.promise;
+      expect(actor.check()).toBe("ready");
+      expect(collectCharacterEyeHighlightOverlays(vrm.scene)).toHaveLength(2);
+      act(() => stage.updateSharedCharacterStatus(hero.runtimeKey, "ready"));
+      const result = acquireStudioBg3dSharedCharacterCaptureAuthorityLease(authority());
+      if (!result.ok) throw new Error("배우가 준비된 뒤에도 원고 삽입이 막혔어요.");
+      expect(verifyStudioBg3dSharedCharacterCaptureAuthorityLease(result.lease, authority(), "raster").ok).toBe(true);
+      const receipt = verifyStudioBg3dSharedCharacterCaptureAuthorityLease(result.lease, authority(), "receipt");
+      if (!receipt.ok) throw new Error("삽입 시점의 배우를 확인하지 못했어요.");
+      expect(createStudioBg3dLinkedCharacterCapture(receipt.captureElementIds, view.result.current.stage.sharedCharacters))
+        .toMatchObject({ elementIds: ["hero"], stagePlacements: [{ expectedRuntimeKey: cast.characters[0]?.runtimeKey, transform: stageTransform }] });
+    } finally {
+      actor.dispose();
+      geometry.dispose();
+      iris.dispose();
+    }
+  });
+
   it.each([false, true])("초기 복원과 renderer 재마운트의 모델 admission이 recovery=%s 상한을 유지한다", async recoveryCeiling => {
     const f = await fourNodeFixture(), session = {};
     const props = { renderer: {}, session, initialScene: f.initialScene, recoveryCeiling };
