@@ -26,6 +26,10 @@ export function chapterPanelPosition(
   return next < 0 ? beats.length : next;
 }
 
-export function canLinkPanel(beat: StudioStoryBeat, chapter: StudioStoryChapter): boolean {
-  return !beat.sourceChapterId && (beat.episodeId == null || beat.episodeId === chapter.episodeId);
+/** 대본을 지워도 컷과 시즌 기획은 남는다. 현존하는 회차의 컷은 가져오지 않는다. */
+export function canLinkPanel(
+  beat: StudioStoryBeat, chapter: StudioStoryChapter, chapterTitles: ReadonlyMap<string, string>,
+): boolean {
+  if (beat.sourceChapterId && chapterTitles.has(beat.sourceChapterId)) return false;
+  return beat.episodeId == null || beat.episodeId === chapter.episodeId;
 }

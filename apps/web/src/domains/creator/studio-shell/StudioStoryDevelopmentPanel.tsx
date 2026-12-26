@@ -157,6 +157,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const [notice, setNotice] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"saving" | "saved" | "failed">("saving");
   const [pending, setPending] = useState<ScriptPlanAction | null>(null);
+  const [removing, setRemoving] = useState<StudioStoryChapter | null>(null);
   const [replan, setReplan] = useState<{ before: readonly StudioStoryBeat[]; after: readonly StudioStoryBeat[] } | null>(null);
   const [planRevision, setPlanRevision] = useState(0);
 
@@ -189,7 +190,8 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const preferAppend = unplanned && currentPanelCount > 0;
   const insertAt = currentBeats ? chapterPanelPosition(currentBeats, development.chapters, chapter.id) : currentPanelCount;
   const beforePanel = insertAt < currentPanelCount ? insertAt + 1 : null;
-  const available = currentBeats?.flatMap((beat, index) => canLinkPanel(beat, chapter) ? [index] : []) ?? [];
+  const titles = new Map(development.chapters.map((item, index) => [item.id, item.title.trim() || bt(`${index + 1}화`, `Chapter ${index + 1}`)]));
+  const available = currentBeats?.flatMap((beat, index) => canLinkPanel(beat, chapter, titles) ? [index] : []) ?? [];
   const openScriptCount = () => {
     const input = scriptCountRef.current;
     if (!input) return;
@@ -235,6 +237,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   };
 
   const selectChapter = (id: string) => {
+    setRemoving(null);
     setDrafting(false);
     setAdjusting(false);
     setAnalysisCount(null);
@@ -264,9 +267,15 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     }
   };
   const removeChapter = () => {
-    if (development.chapters.length <= 1 || chapter.status === "locked") return;
+    if (removing !== chapter || development.chapters.length <= 1 || chapter.status === "locked") return;
+    setRemoving(null);
     const remaining = development.chapters.filter((item) => item.id !== chapter.id);
-    patchDevelopment({ chapters: remaining });
+    const document = { ...development, chapters: remaining, updatedAt: new Date().toISOString() };
+    if (saveState !== "saved" || !persist(document)) {
+      setSaveState("failed");
+      return;
+    }
+    setDevelopment(document);
     selectChapter(remaining[0]?.id ?? "");
   };
 
@@ -357,9 +366,25 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
             </select>
             {focused && development.chapters.length === 1 ? <button type="button" onClick={addChapter} className={buttonClass({ variant: "quiet", className: "min-h-11" })}>
               <FilePlus2 size={16} aria-hidden="true" /> {bt("회차 추가", "Add chapter")}
-            </button> : <button type="button" disabled={development.chapters.length <= 1 || chapter.status === "locked"} onClick={removeChapter} className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })} aria-label={bt("회차 삭제", "Delete chapter")}>
+            </button> : <button type="button" disabled={development.chapters.length <= 1 || chapter.status === "locked" || saveState !== "saved"}
+              aria-expanded={removing === chapter} onClick={() => { setPending(null); setRemoving(removing === chapter ? null : chapter); }}
+              className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })} aria-label={bt("회차 삭제", "Delete chapter")}>
               <Trash2 size={16} aria-hidden="true" />
             </button>}
+            {removing === chapter && <div role="group" aria-label={bt("회차 삭제 확인", "Confirm chapter deletion")} data-studio-remove-chapter
+              className="min-w-0 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm leading-6 text-fg [overflow-wrap:anywhere] sm:col-span-3">
+              <p>{bt(`‘${titles.get(chapter.id)}’ 대본을 삭제할까요? 삭제한 대본은 되돌릴 수 없어요.`,
+                `Delete the script for “${titles.get(chapter.id)}”? You cannot undo this.`)}</p>
+              <p>{chapterCount > 0 ? bt(`연결된 ${chapterCount}컷은 컷 계획에 남아요. 원고 그림도 그대로예요.`,
+                `The ${chapterCount} linked panels and your artwork will stay in the project.`)
+                : bt("컷 계획과 원고 그림은 그대로예요.", "Your panel plan and artwork will stay in the project.")}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
+                  onClick={() => setRemoving(null)}>{bt("취소", "Cancel")}</button>
+                <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11 border-danger/50" })}
+                  onClick={removeChapter}>{bt("대본만 삭제", "Delete script only")}</button>
+              </div>
+            </div>}
           </div>
   );
 
@@ -516,7 +541,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     </section>
     {children?.({
       chapter,
-      titles: new Map(development.chapters.map((item, index) => [item.id, item.title.trim() || bt(`${index + 1}화`, `Chapter ${index + 1}`)])),
+      titles,
       addPanel: beat => {
         if (!currentBeats) return false;
         const panel = { ...beat, ...panelSourceForChapter(chapter), order: insertAt };

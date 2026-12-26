@@ -178,6 +178,7 @@ describe("Studio user manual content", () => {
     expect(step("episode-flow", "next-episode", 3)).toContain("이 회차만 다시 나누기");
     expect(step("episode-flow", "next-episode", 5)).toContain("회차 순서대로 추가");
     expect(step("episode-flow", "next-episode", 6)).toContain("컷 연결 취소");
+    expect(step("episode-flow", "next-episode", 7)).toContain("대본만 삭제");
     const cutTools = step("getting-started", "page-cut-count", 0);
     expect(cutTools).toContain("모든 도구 보기");
     expect(cutTools).toContain("컷·말풍선");

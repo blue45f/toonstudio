@@ -440,6 +440,72 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(screen.getByLabelText<HTMLInputElement>("컷에 담을 사건").value).toBe("작성 중인 사건");
   });
 
+  it("대본만 삭제하기 전에 남는 컷 수를 확인하고 재열기 뒤 연결과 취소를 지원한다", async () => {
+    const second = { ...original, title: "2화 · 작은 배", id: "boat", status: "draft" };
+    localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [original, second] }));
+    updateStudioProjectFeatureSuite(localStorage, projectId, current => ({
+      ...current, storyBeats: current.storyBeats.map((beat, index) => index ? { ...beat, sourceChapterId: second.id } : beat),
+    }));
+    const read = () => readStudioProjectFeatureSuite(localStorage, projectId)!.storyBeats;
+    const before = read();
+    const mount = () => render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" focusedStory />);
+    const view = mount();
+    fireEvent.click(await screen.findByRole("button", { name: /^2화 · 작은 배/u }));
+    fireEvent.click(button("회차 삭제"));
+    expect(screen.getByRole("group", { name: "회차 삭제 확인" }).textContent).toContain("2컷");
+    fireEvent.click(button("취소"));
+    expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toEqual([original, second]);
+    fireEvent.click(button("회차 삭제"));
+    fireEvent.click(button("대본만 삭제"));
+    expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toEqual([original]);
+    expect(read()).toEqual(before);
+    view.unmount();
+    mount();
+    fireEvent.click(await screen.findByText("회차에 연결할 수 있는 컷 2개"));
+    expect(screen.getByLabelText<HTMLSelectElement>("시작 컷").value).toBe("1");
+    fireEvent.click(button("이 회차에 2컷 연결"));
+    expect(read()).toEqual(before.map(beat => ({ ...beat, sourceChapterId: original.id })));
+    fireEvent.click(button("컷 연결 취소"));
+    expect(read()).toEqual(before);
+  });
+
+  it("삭제된 대본의 컷에도 시즌 기획을 지키고 현재 회차나 다른 회차의 컷은 가져오지 않는다", async () => {
+    const second = { ...original, title: "2화 · 호수", id: "lake", episodeId: "episode-2", status: "draft" };
+    localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [original, second] }));
+    updateStudioProjectFeatureSuite(localStorage, projectId, current => ({
+      ...current, storyBeats: current.storyBeats.map((beat, index) =>
+        index === 2 ? { ...beat, sourceChapterId: "removed", episodeId: second.episodeId } : beat),
+    }));
+    render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" focusedStory />);
+    const select = await screen.findByRole("button", { name: /^2화 · 호수/u });
+    expect(screen.queryByText(/회차에 연결할 수 있는 컷/u)).toBeNull();
+    fireEvent.click(select);
+    fireEvent.click(screen.getByText("회차에 연결할 수 있는 컷 1개"));
+    fireEvent.click(button("이 회차에 1컷 연결"));
+    expect(readStudioProjectFeatureSuite(localStorage, projectId)!.storyBeats.map(beat => beat.sourceChapterId))
+      .toEqual([original.id, original.id, second.id]);
+    expect(screen.queryByText(/회차에 연결할 수 있는 컷/u)).toBeNull();
+  });
+
+  it("삭제 확인 도중 회차가 바뀌면 취소하고 다른 탭이 먼저 저장한 대본도 지킨다", () => {
+    const second = { ...original, title: "2화 · 강", id: "river", status: "draft" };
+    localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [original, second] }));
+    show();
+    fireEvent.click(screen.getByRole("button", { name: /^2화 · 강/u }));
+    fireEvent.click(button("회차 삭제"));
+    fireEvent.click(screen.getByRole("button", { name: /^1화 · 불빛/u }));
+    expect(screen.queryByRole("group", { name: "회차 삭제 확인" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^2화 · 강/u }));
+    expect(screen.queryByRole("group", { name: "회차 삭제 확인" })).toBeNull();
+    fireEvent.click(button("회차 삭제"));
+    const remote = JSON.stringify({ ...initial, chapters: [original, { ...second, body: "고친 대본" }] });
+    localStorage.setItem(key, remote);
+    fireEvent.click(button("대본만 삭제"));
+    expect(localStorage.getItem(key)).toBe(remote);
+    expect(screen.getByLabelText<HTMLInputElement>("회차 제목").value).toBe(second.title);
+    expect(screen.getByText("이 기기 저장 실패")).toBeDefined();
+  });
+
   it("기존 프로젝트 컷 계획을 한 번에 늘리고 되돌린 뒤 줄여 저장한다", async () => {
     render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" />);
     fireEvent.click(await screen.findByRole("button", { name: "컷 수 조절" }));

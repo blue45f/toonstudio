@@ -414,6 +414,57 @@ for (const viewport of viewports) {
       await expect(current).toHaveValue("2");
     });
 
+    test("2화 대본을 다시 쓸 때 기존 컷을 보존하고 새 2화에 다시 연결한다", async ({ page }, info) => {
+      test.setTimeout(240_000);
+      await page.goto("/studio/p/rewrite-episode/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
+      const editor = page.getByRole("region", { name: "내 대본" });
+      const button = (name: string) => editor.getByRole("button", { name, exact: true });
+      const script = editor.getByRole("textbox", { name: "대본", exact: true });
+      const first = "장면 1 — 등대\n해나가 불을 켠다.";
+      const second = "장면 1 — 선착장\n은색 배가 다가온다.\n“선장님, 이쪽이에요!”";
+      await script.fill(first);
+      await button("회차 추가").click();
+      await script.fill(second);
+      await button("이 회차 컷 나누기").click();
+      await editor.getByRole("spinbutton", { name: "이 대본으로 만들 컷 수" }).fill("2");
+      await button("기존 계획 뒤에 추가").click();
+      await expect(editor.getByText("컷 계획 5컷 준비됨")).toBeVisible();
+      await button("회차 삭제").click();
+      const confirm = editor.getByRole("group", { name: "회차 삭제 확인" });
+      await expect(confirm).toContainText("연결된 2컷");
+      await confirm.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+      await checkPage(page, info, "대본 삭제 전 남는 컷 수 확인", "[data-studio-remove-chapter]");
+      await confirm.getByRole("button", { name: "취소" }).click();
+      await expect(script).toHaveValue(second);
+      await button("회차 삭제").click();
+      await button("대본만 삭제").click();
+      await expect(script).toHaveValue(first);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await button("회차 추가").click();
+      const revised = second + "\n돛을 펼친다.";
+      await script.fill(revised);
+      const link = page.locator("[data-studio-link-panels]");
+      await link.locator("summary").click();
+      await expect(link.getByRole("combobox", { name: "시작 컷" })).toHaveValue("3");
+      await expect(link.getByRole("combobox", { name: "마지막 컷" })).toHaveValue("4");
+      await link.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+      await checkPage(page, info, "새 2화에 남은 컷 다시 연결", "[data-studio-link-panels]");
+      await button("이 회차에 2컷 연결").click();
+      await button("컷 연결 취소").click();
+      await button("이 회차에 2컷 연결").click();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(script).toHaveValue(revised);
+      await expect(editor.getByText("컷 계획 5컷 준비됨")).toBeVisible();
+      await expect(link).toHaveCount(0);
+      await button("컷 수 조절").click();
+      const count = editor.getByRole("spinbutton", { name: "현재 계획의 목표 컷 수" });
+      await expect(count).toHaveValue("2");
+      await editor.getByRole("button", { name: /^1화\s*초안/u }).click();
+      await button("컷 수 조절").click();
+      await expect(count).toHaveValue("3");
+      await expect(script).toHaveValue(first);
+    });
+
     test("두 탭에서 같은 대본을 고치면 경고를 화면 안에 표시하고 양쪽 편집을 보존한다", async ({ page, context }, info) => {
       const url = "/studio/p/episode-concurrent/story?view=script&uiMode=focus";
       const openScript = async (tab: Page) => {
