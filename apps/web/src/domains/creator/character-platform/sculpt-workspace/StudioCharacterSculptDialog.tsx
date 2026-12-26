@@ -490,16 +490,18 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     />
   );
 
-  const latestHistoryLabel = binding.history.recentLabels[0] ?? null;
-  const visibleFeedback = commitNotice?.text ?? (latestHistoryLabel ? `최근 변경: ${latestHistoryLabel}` : null);
+  // 음영과 선 등 직접 조절한 값은 실행 취소 목록의 마지막 작업과 다를 수 있다.
+  const inspecting = layout === "mobile" ? activeMobileTab === "inspector" : ui.inspectorOpen;
+  const recent = inspecting ? null : binding.history.recentLabels[0];
+  const visibleFeedback = commitNotice?.text ?? (recent ? bt("최근 변경", "Last change") + " · " + recent : null);
   const commitNoticeNode = visibleFeedback !== null ? (
     <p role="status" title={visibleFeedback} data-testid="character-shaper-change-feedback" data-character-change-notice={commitNotice ? "now" : "recent"}
       className={cn(
-        "pointer-events-none z-30 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
-        layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : "min-w-0",
+        "min-w-0 truncate rounded-xl border px-3 py-1.5 text-center text-xs font-semibold",
+        layout === "desktop" ? "mx-3 mb-2 mt-1 shrink-0" : layout === "mobile" && inspecting && "mx-2 mb-1 shrink-0",
         commitNotice?.ok === false
-          ? "border-warn/45 bg-panel/95 text-warn"
-          : "border-accent/40 bg-panel/95 text-accent",
+          ? "border-warn/45 bg-panel text-warn"
+          : "border-accent/40 bg-panel text-accent",
       )}
     >
       {visibleFeedback}
@@ -526,14 +528,9 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   </>);
 
   const inspector = (
-    <CharacterShaperInspector
-      h={h}
-      onOpenCast={castEditor?.open}
-      binding={binding}
-      slot={ui.activeSlot}
-      hoveredEntryId={ui.hoveredEntryId}
-      onClose={layout === "mobile" ? () => changeMobileSheet("collapsed") : undefined}
-    />
+    <CharacterShaperInspector h={h} binding={binding} slot={ui.activeSlot} hoveredEntryId={ui.hoveredEntryId}
+      onApplied={text => setCommitNotice({ ok: true, text })} onOpenCast={castEditor?.open}
+      onClose={layout === "mobile" ? () => changeMobileSheet("collapsed") : undefined} />
   );
 
   const drawer = ui.drawer !== null ? (
@@ -674,7 +671,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
                   <CharacterShaperCameraControls h={h} detail={detail} slot={ui.activeSlot} frontLight={frontLight} compact />
                   <CharacterShaperViewportHud h={h} detailId={detail.presetId} binding={binding} onHandNotice={setCommitNotice} onInsertLtLayers={onInsertLtLayers} compact onShowGuide={gestureGuide.show} />
                 </div>
-              ) : <div className="h-full overflow-y-auto overscroll-contain">{inspector}</div>}
+              ) : <>
+                <div key={ui.activeSlot} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{inspector}</div>
+                {commitNoticeNode}
+              </>}
             </div>
           </CharacterShaperMobileSheet>
           </div>
@@ -755,7 +755,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
                 <X size={16} aria-hidden />
               </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{inspector}</div>
+            <div key={ui.activeSlot} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{inspector}</div>
           </aside>
         ) : null}
       </div>

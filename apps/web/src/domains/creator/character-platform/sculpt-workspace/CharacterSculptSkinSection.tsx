@@ -60,13 +60,13 @@ function StyleRange({ label, name = label, value, scale = false, disabled, onCha
 }) {
   const text = scale ? lineWeight(value) : Math.round(value * 100) + "%";
   return (
-    <label className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 text-xs font-semibold text-fg">
+    <label className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 text-sm font-semibold text-fg">
       <span>{label}</span>
       <span className="rounded-md bg-raised px-1.5 py-0.5 tabular-nums">{text}</span>
       <input type="range" aria-label={name} aria-valuetext={text}
         min={scale ? 0.4 : 0} max={scale ? 2.2 : 1} step={scale ? 0.05 : 0.01}
         value={value} disabled={disabled} onChange={event => onChange(event.currentTarget.valueAsNumber)}
-        className={cn("col-span-2 h-11 w-full min-w-0 accent-accent disabled:opacity-45", STUDIO_FOCUS_RING)} />
+        className={cn("col-span-2 h-11 w-full min-w-11 cursor-pointer touch-pan-y rounded-md accent-accent disabled:cursor-not-allowed disabled:opacity-45", STUDIO_FOCUS_RING)} />
     </label>
   );
 }
@@ -159,7 +159,7 @@ export function CharacterShaperSkinSection({
                   aria-label={bt("{name} 음영 스타일 적용", "Apply {name} shading").replace("{name}", name)}
                   onClick={() => patchMaterial(patch)}
                   className={cn(
-                    "relative min-h-11 min-w-0 overflow-hidden rounded-xl border bg-card pb-1.5 text-fg disabled:opacity-45",
+                    "relative min-h-11 min-w-11 overflow-hidden rounded-xl border bg-card pb-1.5 text-fg disabled:opacity-45",
                     active ? "border-accent ring-1 ring-accent" : "border-line hover:border-line-strong hover:bg-raised",
                     STUDIO_FOCUS_RING,
                   )}>
@@ -169,7 +169,7 @@ export function CharacterShaperSkinSection({
                   {active && <span aria-hidden className="absolute right-1 top-1 grid size-5 place-items-center rounded-full bg-accent text-on-accent">
                     <Check size={13} strokeWidth={3} />
                   </span>}
-                  <span className="block px-1 pt-1 font-bold">{name}</span>
+                  <span className="block px-1 pt-1 text-sm font-bold">{name}</span>
                   <span className="mt-0.5 flex items-center justify-center gap-1.5 font-semibold tabular-nums text-fg-2">
                     <span aria-hidden className="grid h-3 w-8 place-items-center rounded bg-on-scrim">
                       <span className="w-6 rounded-full" style={{ backgroundColor: patch.outlineColorHex, height: patch.outlineScale * 3 }} />

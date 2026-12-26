@@ -13,7 +13,7 @@ import {
   CHARACTER_SLOT_KINDS, type CharacterApplyPlan, type CharacterCapabilityProfile, type CharacterHostSnapshot, type CharacterRecipe,
   type CharacterSlotAvailability, type CharacterSlotCatalog, type CharacterSlotEntry, type CharacterSlotMeta,
 } from "./character-sculpt-contract";
-import type { CharacterShaperBinding, CharacterShaperCommitResult } from "./character-sculpt-ui-contract";
+import type { CharacterShaperBinding, CharacterShaperCommitResult, CharacterShaperInspectorProps } from "./character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
 import { getActiveModalStatusSlot } from "@/shared/lib/modal-status-slot";
@@ -55,9 +55,8 @@ vi.mock("./character-sculpt-recipe", () => ({
     ),
 }));
 vi.mock("./CharacterSculptInspector", () => ({
-  CharacterShaperInspector: ({ slot, hoveredEntryId }: { slot: string; hoveredEntryId: string | null }) => (
-    <div data-testid="inspector" data-slot={slot} data-hovered={hoveredEntryId ?? ""} />
-  ),
+  CharacterShaperInspector: ({ slot, hoveredEntryId }: CharacterShaperInspectorProps) =>
+    <div data-testid="inspector" data-slot={slot} data-hovered={hoveredEntryId ?? ""} />,
 }));
 vi.mock("./CharacterSculptReferenceDrawer", () => ({
   CharacterShaperReferenceDrawer: ({ mode, onClose }: { mode: string; onClose: () => void }) => (
@@ -479,10 +478,11 @@ describe("StudioCharacterShaperDialog shell", () => {
 
   it("접힌 모바일 시트의 정밀 조절 탭을 누르면 편집 도구가 열린다", () => {
     renderDialog({ width: 390 });
-    fireEvent.click(screen.getByRole("tab", { name: "정밀 조절" }));
-    expect(document.querySelector('[data-character-shaper-sheet="half"]')).toBeTruthy();
-    expect(screen.getByRole("tab", { name: "정밀 조절" }).getAttribute("aria-selected")).toBe("true");
     const tab = screen.getByRole("tab", { name: "정밀 조절" });
+    fireEvent.click(tab);
+    expect(document.querySelector('[data-character-shaper-sheet="half"]')).toBeTruthy();
+    expect(tab.getAttribute("aria-selected")).toBe("true");
+    expect(screen.queryByTestId("character-shaper-change-feedback")).toBeNull();
     tab.focus();
     fireEvent.keyDown(tab, { key: "ArrowLeft" });
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "프리셋" }));

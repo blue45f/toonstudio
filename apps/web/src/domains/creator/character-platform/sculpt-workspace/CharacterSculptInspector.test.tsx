@@ -252,16 +252,12 @@ function renderInspector(
 ) {
   const binding = options.binding ?? makeBinding();
   const h = options.h ?? makeHost();
+  const onApplied = vi.fn();
   const view = render(
-    <CharacterShaperInspector
-      h={h}
-      binding={binding}
-      slot={slot}
-      hoveredEntryId={options.hoveredEntryId ?? null}
-      onClose={options.onClose}
-    />,
+    <CharacterShaperInspector h={h} binding={binding} slot={slot} hoveredEntryId={options.hoveredEntryId ?? null}
+      onClose={options.onClose} onApplied={onApplied} />,
   );
-  return { ...view, binding, h };
+  return { ...view, binding, h, onApplied };
 }
 
 function commitRange(label: string, value: string) {
@@ -459,6 +455,8 @@ describe("CharacterShaperInspector per slot", () => {
     expect(choices).toHaveLength(4);
     expect(new Set(choices.map(item => item.querySelector("stop")?.getAttribute("offset"))).size).toBe(4);
     const scale = panel.getByRole("slider", { name: "외곽선 굵기 배율" });
+    expect(Array.from(scale.classList)).toEqual(expect.arrayContaining(["h-11", "min-w-11", "touch-pan-y", "focus-visible:outline-2", "focus-visible:outline-offset-2", "focus-visible:outline-accent"]));
+    expect(choices.every(item => item.classList.contains("min-h-11") && item.classList.contains("min-w-11"))).toBe(true);
     expect(["min", "max", "step"].map(attr => scale.getAttribute(attr))).toEqual(["0.4", "2.2", "0.05"]);
     const ink = panel.getByRole("button", { name: "느와르 먹선 음영 스타일 적용" });
     fireEvent.click(ink);
@@ -494,7 +492,7 @@ describe("CharacterShaperInspector per slot", () => {
   });
 
   it("body sends a 2D-pad girth slider to the forge proportions as body shape", () => {
-    const { h } = renderInspector("body");
+    const { h, onApplied } = renderInspector("body");
     const pad = within(screen.getByTestId("studio-body-ratio-matrix-pad"));
     fireEvent.click(pad.getByRole("tab", { name: "하체" }));
     const thigh = pad.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement;
@@ -503,6 +501,9 @@ describe("CharacterShaperInspector per slot", () => {
     const call = (h.handleAvatarForgeChange as ReturnType<typeof vi.fn>).mock.lastCall?.[0];
     expect(call.proportions.bodyShape).toEqual({ thighThickness: 0.4 });
     expect(call.proportions.legLength).toBe(1);
+    expect(onApplied).toHaveBeenCalledTimes(1);
+    expect(onApplied).toHaveBeenCalledWith("체형 매트릭스 적용됨");
+    expect(screen.queryByText(/체형 매트릭스 적용됨/u)).toBeNull();
   });
 
   it("body starts the pad from the persisted girth, keeps it on the next pad edit and follows outside changes", () => {
