@@ -345,7 +345,13 @@ describe("Studio PPT-style group convenience boundary", () => {
     );
     expect(viewportSource).toContain("getSymmetricPoints(liveEl.points, liveEl.symmetry)");
     expect(viewportSource).toContain("studioBrushAliasEffectiveDiameter(");
-    expect(viewportSource).toContain("if (points.length === 2)");
+    expect(viewportSource.replace(/\s+/gu, " ")).toContain(
+      "hitFunc={(context, shape) => { drawStudioElementHitShapePath( context, shape, hitPointVariations, hitKind, hitShapeParams, hitStrokeWidth, );",
+    );
+    const hitPath = readFileSync(new URL("./canvas/studio-draw-hit-shape.ts", import.meta.url), "utf8");
+    const tap = hitPath.match(/if \(points\.length === 2\) \{([^}]+)\}/u)?.[1]?.replace(/\s+/gu, " ");
+    expect(tap).toContain("context.arc( points[0]!, points[1]!, Math.max(0.1, hitStrokeWidth / 4), 0, Math.PI * 2, );");
+    expect(tap).toContain("context.fillStrokeShape(shape);");
     expect(viewportSource).toContain("strokeWidth={hitStrokeWidth}");
     expect(viewportSource).toContain(
       "(liveEl.fill || liveEl.gradient || liveEl.pattern)",
