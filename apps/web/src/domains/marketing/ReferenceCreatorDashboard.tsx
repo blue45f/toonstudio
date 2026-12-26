@@ -15,7 +15,12 @@ export function ReferenceCreatorDashboard() {
   const { motionAllowed } = useAtelierMotion({ honorDefaultCalm: false });
 
   return (
-    <div className="home-story" data-reference-dashboard="true" data-home-editorial="webtoon-story">
+    <div
+      className="home-story"
+      data-reference-dashboard="true"
+      data-home-editorial="webtoon-story"
+      data-first-screen-decision="home"
+    >
       <HomeSceneReelHero />
       <HomeStartBand motionAllowed={motionAllowed} />
       <HomeTryBand motionAllowed={motionAllowed} />

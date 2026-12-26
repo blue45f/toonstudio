@@ -1,13 +1,12 @@
-/* 오늘의 작품 — 표지가 화면을 채우고 옆으로 넘긴다. 크롬은 점 몇 개뿐이다. */
+/* 오늘의 작품 — 최대 3장의 썸네일 우선 카드와 한 줄 캡션으로 첫 화면을 채운다. */
 .discover-reel {
-  --reel-height: max(19rem, calc(100svh - 32rem));
   position: relative;
   min-width: 0;
 }
 .discover-reel__track {
   position: relative;
   display: flex;
-  gap: 0.75rem;
+  gap: 0.875rem;
   margin: 0;
   padding: 0 0 0.25rem;
   list-style: none;
@@ -16,7 +15,6 @@
   scroll-snap-type: x mandatory;
   scroll-padding-inline: 0;
   scrollbar-width: none;
-  border-radius: 1.25rem;
 }
 .discover-reel__track::-webkit-scrollbar {
   display: none;
@@ -27,16 +25,22 @@
 }
 .discover-reel__slide {
   position: relative;
-  flex: 0 0 100%;
-  height: var(--reel-height);
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 min(84%, 19rem);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 0.875rem;
+  background: var(--color-card);
   scroll-snap-align: start;
-  transition: transform 200ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+  transition: transform 200ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)), border-color 160ms ease;
 }
 .discover-reel__link {
   position: absolute;
   inset: 0;
   z-index: 2;
-  border-radius: 1.25rem;
+  border-radius: 0.875rem;
 }
 .discover-reel__slide:has(.discover-reel__link:active) {
   transform: scale(0.985);
@@ -46,42 +50,64 @@
   outline-offset: -3px;
 }
 .discover-reel__poster {
-  height: 100%;
   width: 100%;
-  border-radius: 1.25rem;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
+  background: var(--color-panel);
 }
 .discover-reel .discover-reel__poster > div {
   height: 100%;
   width: 100%;
   aspect-ratio: auto;
 }
+.discover-reel__poster img {
+  object-position: 50% 22%;
+}
+.discover-reel__caption {
+  display: grid;
+  gap: 0.1875rem;
+  min-width: 0;
+  padding: 0.6875rem 0.875rem 0.75rem;
+  border-top: 1px solid var(--color-line);
+  background: var(--color-card);
+}
+.discover-reel__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-fg);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.discover-reel__meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-fg-2);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+}
 .discover-reel__nav {
-  position: absolute;
-  inset-inline: 0;
-  top: 0.875rem;
-  padding-inline: 0.875rem;
+  margin-top: 0.625rem;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 0.75rem;
-  pointer-events: none;
-}
-.discover-reel__nav > * {
-  pointer-events: auto;
 }
 .discover-reel__dots {
   display: inline-flex;
+  align-items: center;
   gap: 0.375rem;
-  padding: 0.375rem 0.625rem;
-  border-radius: 999px;
-  background: oklch(0.16 0.02 70 / 0.55);
 }
 .discover-reel__dots > span {
   width: 0.5rem;
   height: 0.5rem;
   border-radius: 999px;
-  background: oklch(0.97 0.012 85 / 0.5);
+  background: var(--color-line-strong);
   transition: width 200ms var(--ease-out-expo, ease-out), background-color 200ms ease-out;
 }
 .discover-reel__dots > span[data-on="true"] {
@@ -89,7 +115,7 @@
   background: var(--color-accent);
 }
 .discover-reel__step {
-  display: none;
+  display: inline-grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
@@ -105,38 +131,64 @@
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
+.discover-reel__skeleton-grid {
+  display: flex;
+  gap: 0.875rem;
+  overflow: hidden;
+}
+.discover-reel__ghost-card {
+  flex: 0 0 min(84%, 19rem);
+  display: grid;
+  gap: 0.625rem;
+  border: 1px solid var(--color-line);
+  border-radius: 0.875rem;
+  background: var(--color-card);
+  padding-bottom: 0.75rem;
+  overflow: hidden;
+}
 .discover-reel__ghost {
   display: block;
-  height: var(--reel-height);
   width: 100%;
-  border-radius: 1.25rem;
+  aspect-ratio: 4 / 3;
 }
+.discover-reel__ghost-line {
+  display: block;
+  height: 1rem;
+  width: 68%;
+  margin-inline: 0.875rem;
+  border-radius: 0.375rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .discover-reel__slide:hover {
+    border-color: var(--color-line-strong);
+    transform: translateY(-2px);
+  }
+}
+
 @media (min-width: 48rem) {
-  .discover-reel {
-    --reel-height: clamp(20rem, calc(100svh - 32rem), 40rem);
+  .discover-reel__track,
+  .discover-reel__skeleton-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.125rem;
+    overflow: visible;
+    padding-bottom: 0;
   }
   .discover-reel__slide,
-  .discover-reel__ghost {
-    flex: 0 0 auto;
+  .discover-reel__ghost-card {
+    flex: initial;
     width: auto;
-    aspect-ratio: 3 / 4;
+  }
+  .discover-reel__poster,
+  .discover-reel__ghost {
+    aspect-ratio: 5 / 4;
   }
   .discover-reel__nav {
-    position: static;
-    margin-top: 0.75rem;
-    padding-inline: 0;
-    justify-content: flex-end;
-  }
-  .discover-reel__dots {
-    background: transparent;
-  }
-  .discover-reel__dots > span {
-    background: var(--color-line-strong);
-  }
-  .discover-reel__step {
-    display: inline-grid;
+    display: none;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .discover-reel__slide,
   .discover-reel__link,
@@ -146,14 +198,27 @@
   }
 }
 
-/* 쪽 머리에 얹은 검색칸. 폰에서는 검색칸이 다음 줄을 가득 채운다. */
-.discover-hub-page .discover-hub-bar { margin-block-end: 1rem; }
+@media (forced-colors: active) {
+  .discover-reel__slide {
+    border-color: CanvasText;
+    background: Canvas;
+  }
+}
+
+/* 쪽 머리의 장면 띠와 검색 1차 행동. 첫 화면에 검색 1결정과 대표 카드 3장이 모두 들어오게 높이를 조절한다. */
+.discover-hub-page .discover-hub-hero:not([data-searching="true"]) {
+  min-block-size: min(41rem, calc(100svh - var(--site-header-height, 61px) - 5.25rem));
+}
+.discover-hub-page .discover-hub-bar { margin-block-end: 0.875rem; }
+.discover-hub-page .discover-hub-bar[data-size="strip"] .scene-head__scene {
+  block-size: clamp(5.5rem, 13svh, 7rem);
+}
 .discover-hub-page .discover-hub-bar .discover-hub-search-form {
   display: flex;
   flex: 1 0 100%;
   order: 1;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.5rem;
   max-width: none;
   margin: 0;
 }
@@ -189,27 +254,51 @@
   color: var(--color-fg-3);
 }
 .discover-hub-page .discover-hub-bar .discover-hub-submit {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  flex: 0 0 auto;
   min-width: 2.75rem;
-  height: 2.75rem;
   min-height: 2.75rem;
-  padding: 0;
+  padding: 0 1rem;
   border: 0;
   border-radius: 999px !important;
   background: var(--color-accent);
   color: var(--color-on-accent, var(--color-canvas));
-  transition: transform var(--motion-press) var(--ease-out);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+  word-break: keep-all;
+  transition: transform var(--motion-press) var(--ease-out), background-color 150ms ease;
+}
+.discover-hub-page .discover-hub-bar .discover-hub-submit:hover {
+  background: var(--color-accent-2, var(--color-accent));
 }
 .discover-hub-page .discover-hub-bar .discover-hub-submit:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 .discover-hub-page .discover-hub-bar :is(.discover-hub-submit, .discover-hub-search-clear):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 
+/* 접힌 기분·시간 추천 안에서는 중첩 카드 테두리를 걷어 단층 표면을 유지한다. */
+.discover-hub-mood-disclosure .discover-mood-shell {
+  margin-top: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+}
+
 @media (min-width: 48rem) {
-  .discover-hub-page .discover-hub-bar .discover-hub-search-form { flex: 0 1 22rem; order: 0; }
+  .discover-hub-page .discover-hub-hero:not([data-searching="true"]) {
+    min-block-size: clamp(34rem, calc(100svh - var(--site-header-height, 61px) - 3.5rem), 49rem);
+  }
+  .discover-hub-page .discover-hub-bar[data-size="strip"] .scene-head__scene {
+    block-size: clamp(8rem, 16svh, 10rem);
+  }
+  .discover-hub-page .discover-hub-bar .discover-hub-search-form { flex: 0 1 26rem; order: 0; }
 }
