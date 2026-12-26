@@ -87,13 +87,16 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(grid.getByRole("button", { name: /원목 서랍 책상/u }));
         await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
         await expect(dialog.getByRole("button", { name: "3D 모델 배치 취소" })).toBeVisible({ timeout: PREPARE });
-        const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        const viewport = assistant.getByTestId("studio-bg3d-viewport");
+        const canvas = viewport.locator("canvas:visible").first();
         const bounds = await canvas.boundingBox();
         if (!bounds) throw new Error("책상을 배치할 작업 화면이 없어요.");
         const position = { x: Math.round(bounds.width * 0.5), y: Math.round(bounds.height * 0.58) };
-        if (mobile) await canvas.tap({ position });
-        else await canvas.click({ position });
-        await activate(dialog.getByRole("button", { name: "이 위치에 배치", exact: true }));
+        if (mobile) {
+          await viewport.tap({ position });
+          await activate(dialog.getByRole("button", { name: "이 위치에 배치", exact: true }));
+        } else await viewport.click({ position });
+        await expect(viewport).toHaveAttribute("data-studio-bg3d-viewport-selected-ids", /.+/u, { timeout: PREPARE });
         const expand = async () => {
           const toggle = assistant.getByRole("button", { name: "도구 패널 펼치기", exact: true });
           if (await toggle.isVisible()) await activate(toggle);
@@ -139,9 +142,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const table = scene.nodes.find(item => item.id === desk);
         const model = scene.nodes.find(item => item.id !== desk);
         if (!table || !model) throw new Error("원고에 책상과 물레를 함께 저장하지 못했어요.");
-        const position = model.transform.position;
-        expect(position[1] - table.transform.position[1]).toBeCloseTo(0.75, 3);
-        for (const index of [0, 2]) expect(position[index]).toBeCloseTo(table.transform.position[index], 3);
+        const wheelPosition = model.transform.position;
+        expect(wheelPosition[1] - table.transform.position[1]).toBeCloseTo(0.75, 3);
+        for (const index of [0, 2]) expect(wheelPosition[index]).toBeCloseTo(table.transform.position[index], 3);
         const source = scene.attachments.find(item => item.id === model.attachmentId);
         checkCredit(source);
         expect(scene.attachments.find(item => item.id === table.attachmentId)?.rights.attributionRequired).toBe(false);
