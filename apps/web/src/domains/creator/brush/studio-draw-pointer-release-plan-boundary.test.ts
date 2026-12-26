@@ -106,9 +106,14 @@ describe("studio draw pointer-release planning ownership boundary", () => {
       "updateActiveShapeEndpoint(stage, pointerEvent, false)",
       "consumeFreehandPointerBatch(stage, pointerEvent, false",
       'transitionFixedRateStrokeFilter(fixedRateState, { type: "release" })',
-      "appendDrawingCrdtSampleSuffix(drawingRef.current, crdtReleaseSampleStart)",
+      "if (gpuLiveInkPinnedRef.current) gpuUncorrectedReleaseStroke = drawingRef.current",
+      "drawingRef.current = planStudioPointerReleaseLiftTail({",
+      "h.pendingStrokeAdmissionRef.current.update(drawingRef.current)",
+      "return drawingRef.current",
+      "const releaseSource = gpuUncorrectedReleaseStroke ?? drawingRef.current",
+      "appendDrawingCrdtSampleSuffix(releaseSource, crdtReleaseSampleStart)",
       "sealCausalPostCorrectionState(drawingRef.current)",
-      "authoritativeLiveStroke = drawingRef.current",
+      "authoritativeLiveStroke = gpuUncorrectedReleaseStroke ?? (drawingRef.current as DrawEl)",
       "flushDirectLiveDraftNow(authoritativeLiveStroke)",
     ]);
     expect(specialistRelease).toContain("finishStudioLivingInkStroke(livingInkStroke, finished)");
@@ -137,6 +142,17 @@ describe("studio draw pointer-release planning ownership boundary", () => {
       "reauthorLastSettledFromDocumentPoints",
       "liveBrushPressureSamplesFor(releaseAuthoritativeStroke)",
       "endLiveResourceEdit()",
+      "restoreDeferredStrokeCommitTimerAfterRelease()",
+    ]);
+    const timerRestoreStart = page.indexOf("function restoreDeferredStrokeCommitTimerAfterRelease");
+    expect(timerRestoreStart).toBeGreaterThan(-1);
+    expectTokenOrder(page.slice(timerRestoreStart, start), [
+      "strandedBatch && strandedBatch.timer === null",
+      "strandedBatch.timer = globalThis.setTimeout(",
+      "if (!current) return",
+      "if (drawingRef.current)",
+      "current.timer = globalThis.setTimeout(",
+      "flushPendingStrokeCommitsRef.current()",
     ]);
     // Reauthor must feed alias-mapped live pressures, not raw DrawEl.pressures — otherwise
     // fineliner/marker strokes flash a different dab radius at stroke complete.
