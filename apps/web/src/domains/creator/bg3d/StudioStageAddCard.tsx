@@ -1,4 +1,5 @@
 import { Plus, Replace } from "lucide-react";
+import type { ReactElement } from "react";
 
 import { StudioStageIllustration } from "./StudioStageIllustration";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -10,7 +11,7 @@ interface Props {
   readonly testId: string;
   readonly label: string;
   readonly caption: string;
-  readonly thumbnail?: string;
+  readonly thumbnail?: string | ReactElement;
   readonly layers?: readonly string[];
   readonly compact?: boolean;
   readonly horizontal?: boolean;
@@ -40,7 +41,7 @@ export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, 
         "[overflow-wrap:anywhere] [word-break:keep-all]", STUDIO_FOCUS_RING,
       )}
       onClick={onAdd}>
-      {thumbnail && (horizontal
+      {thumbnail && (typeof thumbnail !== "string" ? thumbnail : horizontal
         ? <span className="w-[36%] max-w-40 shrink-0"><StudioStageIllustration source={thumbnail} layers={layers} /></span>
         : <StudioStageIllustration source={thumbnail} layers={layers} compact={compact} />)}
       <span className={cn("flex min-w-0 flex-1 items-center justify-between gap-1", compact ? "min-w-0 items-start justify-center" : "w-full px-2.5 py-2")}>
