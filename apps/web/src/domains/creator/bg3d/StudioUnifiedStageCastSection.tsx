@@ -324,7 +324,7 @@ export function StudioUnifiedStageCastSection({
 
           {onRecast && hash && selectedIds.size === 1 && (
             <div className="mb-3">
-              <StudioStageRecastPicker currentHash={hash} instanceId={selectedCustomModel.id}
+              <StudioStageRecastPicker h={h} currentHash={hash} instanceId={selectedCustomModel.id}
                 profile={chooseStageAssetProfile(h)} disabled={Boolean(moving || h.frozenCut || h.placementActive
                   || h.immersiveSceneActive || h.physicsInteractionLocked || h.isTransforming
                   || h.canRecastStageFamily?.([selectedCustomModel.id]) === false)} onSpawn={onRecast} />

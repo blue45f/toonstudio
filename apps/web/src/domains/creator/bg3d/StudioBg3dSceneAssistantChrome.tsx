@@ -86,7 +86,7 @@ export function SheetHandle({
   readonly onOpenInsertSettings: (() => void) | undefined;
 }) {
   const bt = useBilingual("StudioBg3dSceneAssistantChrome");
-  const sidePanel = useMediaQuery("(pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1023px)");
+  const sidePanel = useMediaQuery("(pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 1023px)");
   const collapse = state === "full" || (sidePanel && state === "half");
   const next = state === "peek" ? "half" : collapse ? "peek" : "full";
   const revealPlacement = placementActive && state !== "peek";

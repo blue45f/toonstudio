@@ -191,7 +191,7 @@
   }
 
   /* 검토 버튼은 캔버스 위에 도구 시트가 겹치는 배치에서만 필요하다. */
-  @media not all and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
+  @media not all and (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
     [data-studio-bg3d-workspace] .scene-assistant__crop-preview-action {
       display: inline-flex;
       justify-self: start;
@@ -400,10 +400,32 @@
     margin: 0;
     font-size: 1rem;
   }
+}
+
+/* 짧은 가로 화면에서는 단계와 하단 버튼 사이에 본문이 남지 않아 도구 열 전체를 스크롤한다. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 1023px) {
   [data-studio-bg3d-workspace] .scene-assistant {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(15rem, 40%);
     grid-template-rows: minmax(0, 1fr);
+  }
+  @media (max-width: 599px) {
+    /* 네 표정의 얼굴과 단계 이름에 자리를 남긴다. */
+    [data-studio-bg3d-workspace] .scene-assistant {
+      grid-template-columns: minmax(0, 1fr) 16.5rem;
+    }
+    [data-studio-bg3d-workspace] .scene-assistant__step-number {
+      display: none;
+    }
+    [data-studio-bg3d-workspace] .scene-assistant__history {
+      top: 0.125rem;
+      max-width: 100%;
+      flex-wrap: wrap;
+      gap: 0;
+    }
+    [data-studio-bg3d-workspace] .scene-assistant__history [data-bg3d-environment-camera-action] {
+      padding-inline: 0.125rem;
+    }
   }
   [data-studio-bg3d-workspace] .scene-assistant[data-sheet-state="peek"] {
     --assistant-overlay-height: 0px;
@@ -450,6 +472,8 @@
   [data-studio-bg3d-workspace] [data-bg3d-simplified] [data-bg3d-viewport-frame] {
     padding: 0.5rem;
   }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) and (min-width: 600px) and (max-width: 1023px) {
   [data-studio-bg3d-workspace] [data-studio-bg3d-workspace-layout="dockable-v2"] {
     grid-template-columns: minmax(0, 1fr) minmax(15rem, 40%);
     grid-template-rows: minmax(0, 1fr);
@@ -498,7 +522,8 @@
 }
 
 /* 세로 화면에서 배치 패널이 인물의 하반신과 이동 손잡이를 덮지 않도록 렌더 영역을 나눈다. */
-@media (max-width: 599px), (max-width: 1023px) and (orientation: portrait) {
+@media (max-width: 559px), (max-width: 599px) and (not ((pointer: coarse) and (max-height: 500px))),
+  (max-width: 1023px) and (orientation: portrait) {
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"] {
     --assistant-mobile-panel-height: min(53%, 26rem);
   }
@@ -575,6 +600,24 @@
   }
   [data-studio-bg3d-workspace] .scene-assistant__footer {
     padding-block: 0.375rem;
+  }
+}
+
+/* 짧은 세로 화면에서도 바로 가기와 하단 버튼 사이로 표정과 이름을 함께 본다. */
+@media (orientation: portrait) and (max-height: 680px) {
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"][data-sheet-state="half"]:has([data-stage-shortcuts]) {
+    --assistant-mobile-panel-height: max(53%, min(16rem, 100% - 9rem));
+  }
+}
+
+/* 얼굴을 확대했을 때는 상태 안내가 입과 턱을 가리지 않게 한다. 배치 결과와 오류는 계속 알린다. */
+@media (orientation: landscape) and (max-height: 500px) {
+  [data-studio-bg3d-workspace] .scene-assistant[data-actor-detail] .scene-assistant__viewport-status:not([data-placement-feedback]) {
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
   }
 }
 

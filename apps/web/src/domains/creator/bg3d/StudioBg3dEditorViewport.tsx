@@ -25,7 +25,7 @@ import { createStudioBg3dMobileViewportControls } from "./studio-bg3d-mobile-vie
 import { StudioBg3dPlacementControls } from "./StudioBg3dPlacementControls";
 import { StudioBg3dSmartPlacementButton } from "./StudioBg3dSmartPlacementButton";
 import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES } from "./studio-bg3d-composition-guide";
-import { stageDisplayDpr, stageUsesSoftwareRenderer } from "./studio-bg3d-stage-display";
+import { canShowStageStillInk, stageDisplayDpr, stageUsesSoftwareRenderer } from "./studio-bg3d-stage-display";
 import { stageCaptureDisplayHold, stageSoftwareFrameOwner } from "./studio-bg3d-render-policy";
 import { StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
@@ -282,6 +282,9 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                   ) : null}
                   <View
                     key="studio-bg3d-main-view"
+                    stillInkCamera={canShowStageStillInk(h) && (simplified || !turntableRunning || turntablePaused)
+                      && sharedCharacters.some(actor => actor.scene.model.source === "bundled")
+                      ? h.cameraNavigation?.controller : undefined}
                     copyFrame={h.framingPreviews?.copyFrame}
                     track={mainViewTrackRef as unknown as React.RefObject<HTMLElement>}
                     visible={!immersiveSceneActive}

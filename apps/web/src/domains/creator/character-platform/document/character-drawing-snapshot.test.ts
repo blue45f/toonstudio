@@ -8,6 +8,7 @@ import {
 } from "../../contracts/studio-vrm-scene-document";
 import { addCharacterGroomGroup, addCharacterGroomGuide } from "../groom/character-groom-edit";
 import { fixtureDocument } from "../project/character-project.test-fixture";
+import { captureCharacterTone, DEFAULT_TOON_MATERIAL_SETTINGS } from "../sculpt-workspace/character-toon-material-uniforms";
 import { attachCharacterDrawing, readCharacterDrawing } from "./character-drawing-snapshot";
 import { createCharacterPlacementSession } from "./character-placement-session";
 
@@ -24,6 +25,26 @@ const doc = {
 };
 
 describe("원고가 소유하는 헤어와 3D 펜선", () => {
+  it("펜선과 가이드가 없어도 원고와 팀 컷이 선택한 톤을 보존하고 기본값은 중복 기록하지 않는다", () => {
+    const plain = { ...author, surfaceInk: { ...author.surfaceInk, layers: [] } };
+    const custom = {
+      outlineScale: 2.2, disableHairInline: false, outlinePressure: false, shadePos: 0,
+      outlineColorHex: "#65430a", rimColorHex: "#e3a421", shadeColorHex: "#bf7755", rLightWidth: 1,
+    };
+    for (const patch of [{}, custom, { ...custom, shaderMode: "modeling" as const, outlineScale: 0 }]) {
+      const tone = captureCharacterTone({ ...DEFAULT_TOON_MATERIAL_SETTINGS, ...patch });
+      expect(tone).toEqual(patch);
+      const linked = attachCharacterDrawing(scene, plain, "character:artist", { ...options, tone }, ko);
+      const raw = serializeStudioVrmSceneDocument(linked);
+      if (!raw) throw new Error("재질만 조절한 컷이 저장되지 않았어요.");
+      const copy = parseStudioVrmSceneDocument(raw);
+      expect(isWorkVrmCutActorScene(copy)).toBe(true);
+      expect(copy?.characterDrawing).toMatchObject({ tone, outline: null, ink: [], groom: { groups: [] } });
+      expect(linked.characterDrawing?.tone).not.toBe(tone);
+      expect(Object.isFrozen(copy?.characterDrawing?.tone)).toBe(true);
+    }
+  });
+
   it("눈 하이라이트만 있는 컷도 두 눈의 모양과 위치, 꺼 둔 상태를 원고·팀 컷에서 보존한다", () => {
     const eye = editCharacterEyeHighlight(DEFAULT_CHARACTER_EYE_HIGHLIGHT, {
       look: { mode: "light", mirror: true, hideModelHighlight: true },
@@ -124,6 +145,12 @@ describe("원고가 소유하는 헤어와 3D 펜선", () => {
     const layer = drawing.ink[0];
     const eyes = DEFAULT_CHARACTER_EYE_HIGHLIGHT;
     for (const changed of [
+      ...[
+        null, [], { outlineScale: 2.21 }, { outlineScale: -1 }, { shadePos: 1.01 }, { shadeWidth: "1" },
+        { rLightPos: -1 }, { rLightWidth: Number.NaN }, { outlinePressure: 0 }, { disableHairInline: "true" },
+        { shaderMode: "custom" }, { shadeColorHex: "#abc" }, { rimColorHex: "#123456FF" },
+        { outlineColorHex: "https://example.test/palette" }, { texture: "external" },
+      ].map(tone => ({ ...drawing, tone })),
       ...[
         null, { ...eyes, mode: "custom" }, { ...eyes, enabled: 1 }, { ...eyes, linked: null },
         { ...eyes, hideModelHighlight: "true" }, { ...eyes, mirror: 1 }, { ...eyes, left: null },

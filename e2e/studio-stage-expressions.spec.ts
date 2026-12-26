@@ -150,6 +150,22 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           && tile.getBoundingClientRect().width >= 4 * 44))).toBe(true);
         await checkStageAssistantLayout(page, info, "expressions");
         await page.screenshot({ path: info.outputPath("expressions.png") });
+        if (mobile) {
+          for (const [w, h] of [[320, 568], [568, 320], [320, 568], [812, 375], [375, 812]]) {
+            await page.setViewportSize({ width: w, height: h });
+            await show(editor);
+            await expect(preset("평온·기본")).toHaveAttribute("aria-pressed", "true");
+            await expect(canvas).toBeInViewport({ ratio: 0.95 });
+            const smile = preset("밝은 미소");
+            await smile.scrollIntoViewIfNeeded();
+            await expect(smile).toBeInViewport({ ratio: 0.95 });
+            await smile.tap({ trial: true });
+            await renderedStageSample(canvas);
+            await checkStageAssistantLayout(page, info, "rotate-" + w);
+            await page.screenshot({ path: info.outputPath("rotate-" + w + ".png") });
+          }
+          await renderedStageSample(canvas);
+        }
         const neutral = await capture("neutral");
         const pick = async (name: string, key: string, before: Buffer) => {
           await activate(preset(name));
@@ -170,8 +186,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(redo);
         await expect(preset("밝은 미소")).toHaveAttribute("aria-pressed", "true");
         const firm = await pick("단호하게", "firm", smile);
-        await pick("시무룩", "sad", firm);
         const { mouth, brow } = await details(editor);
+        await expect(mouth).toHaveValue("-0.32");
+        await expect(mouth).toHaveAttribute("aria-valuetext", "-32%");
+        await pick("시무룩", "sad", firm);
         await expect(mouth).toHaveAttribute("aria-valuetext", "-100%");
         await expect(brow).toHaveAttribute("aria-valuetext", "85%");
         await changeSmile(page, mouth, mobile);
@@ -229,6 +247,26 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(controls.brow).toHaveValue("0.85");
         await checkStageAssistantLayout(fresh, info, "portrait-restored");
         await fresh.screenshot({ path: info.outputPath("portrait-restored.png") });
+        // 눈썹에 맞지 않는 배역을 고르려 해도 숨겨 둔 값이 사라지거나 모델을 다시 받지 않는다.
+        await activate(reopened.getByRole("button", { name: "배역 바로 가기", exact: true }));
+        const search = reopened.getByRole("searchbox", { name: "새 배역 검색" });
+        await search.fill("민준");
+        const clear = reopened.getByRole("button", { name: "눈썹만 초기화", exact: true });
+        await clear.scrollIntoViewIfNeeded();
+        await expect(clear).toBeEnabled();
+        const replace = reopened.getByRole("button", { name: /배역 교체 민준/u });
+        await expect(replace).toHaveCount(0);
+        await checkStageAssistantLayout(fresh, info, "brow-guide");
+        await fresh.screenshot({ path: info.outputPath("brow-guide.png") });
+        await activate(clear);
+        await expect(replace).toBeEnabled();
+        await expect(search).toHaveValue("민준");
+        await expect(controls.mouth).toHaveValue(value);
+        await expect(controls.brow).toHaveValue("0");
+        await activate(reopened.getByRole("button", { name: "장면 실행 취소" }));
+        await expect(controls.mouth).toHaveValue(value);
+        await expect(controls.brow).toHaveValue("0.85");
+        await expect(replace).toHaveCount(0);
         assertClean();
       } finally {
         await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });

@@ -1,15 +1,19 @@
 import { registerStudioBg3dEyeHighlight } from "./studio-bg3d-capture-exclusion";
+import { bindCharacterCutTone } from "../character-platform/sculpt-workspace/character-toon-material-uniforms";
 
 import type { StudioVrmCharacterDrawing } from "../contracts/studio-vrm-character-drawing";
 import type { VRM } from "@pixiv/three-vrm";
 
 type State = "idle" | "loading" | "ready" | "unavailable";
 
-/** 빈 레이어와 꺼 둔 눈 설정은 저장하되 투영 모듈을 불러오지 않는다. */
+function hasVisibleLayers(drawing: StudioVrmCharacterDrawing) {
+  return drawing.eyeHighlight?.enabled || drawing.groom.groups.some(group => group.visible && group.guides.length)
+    || drawing.ink.some(layer => layer.visible && layer.strokes.length);
+}
+
+/** 조절값만 있는 컷도 반영한다. 가이드·펜선·눈이 없으면 투영 모듈을 불러오지 않는다. */
 export function studioActorVisibleDrawing(drawing?: StudioVrmCharacterDrawing) {
-  if (drawing?.eyeHighlight?.enabled || drawing?.groom.groups.some(group => group.visible && group.guides.length)
-    || drawing?.ink.some(layer => layer.visible && layer.strokes.length)) return drawing;
-  return undefined;
+  return drawing && (drawing.tone || hasVisibleLayers(drawing)) ? drawing : undefined;
 }
 
 /** 의상과 얼굴의 변형이 끝난 첫 프레임에만 시작한다. 그림이 없는 컷은 이 모듈 밖에서 바로 통과한다. */
@@ -19,14 +23,28 @@ export function createStudioActorDrawing(
   const controller = new AbortController();
   const { signal } = controller;
   let state: State = "idle";
+  let releaseTone: (() => void) | undefined;
+
+  function release() {
+    releaseTone?.();
+    releaseTone = undefined;
+    controller.abort();
+  }
 
   function invalidateSurface() {
     if (signal.aborted || state === "unavailable") return;
     state = "unavailable";
+    release();
     invalidate();
   }
 
   async function render() {
+    if (!hasVisibleLayers(drawing)) {
+      // 첫 확인 프레임에 바로 준비된다. 원본 VRM 파일이나 새 텍스처를 요청하지 않는다.
+      if (drawing.tone) releaseTone = bindCharacterCutTone(vrm, drawing.tone);
+      state = "ready";
+      return;
+    }
     if (webgpu && drawing.eyeHighlight?.enabled) throw new Error("눈 하이라이트가 있는 배우는 WebGL2에서 표시해 주세요.");
     const [{ projectCharacterDrawing }, node] = await Promise.all([
       import("../character-platform/runtime/character-drawing-projection"),
@@ -39,6 +57,7 @@ export function createStudioActorDrawing(
       registerEyeOverlay: registerStudioBg3dEyeHighlight, invalidate,
     });
     if (signal.aborted || state === "unavailable") return;
+    if (drawing.tone) releaseTone = bindCharacterCutTone(vrm, drawing.tone);
     state = "ready";
     invalidate();
   }
@@ -53,7 +72,7 @@ export function createStudioActorDrawing(
     },
     dispose() {
       state = "unavailable";
-      controller.abort();
+      release();
     },
   };
 }

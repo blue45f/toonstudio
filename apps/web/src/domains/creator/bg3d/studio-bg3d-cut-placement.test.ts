@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dSceneDocument } from "../contracts/studio-bg3d-scene-document";
 import { containingPanel } from "../workspace/element-geometry";
 import { createLayerGroup, type LayerGroup } from "../layer/layers";
 import { describeStudioBg3dInsertion, placeStudioBg3dImage, planStudioBg3dInsertion, type StudioBg3dInsertion } from "./studio-bg3d-cut-placement";
+import { planStudioBg3dLtLayers, type StudioBg3dLtLayerRole } from "./studio-bg3d-lt-layer-plan";
 import { studioBg3dTargetCut } from "./studio-bg3d-target-cut";
 
-import type { El, FrameEl } from "../studio-element-model";
+import type { El, FrameEl, ImageEl } from "../studio-element-model";
 
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -114,4 +116,84 @@ describe("고른 컷에 넣는 3D 배경의 차례", () => {
     useI18n.setState({ lang: "en" });
     expect(describeStudioBg3dInsertion(behind)).toContain("behind its art and balloons");
   });
+});
+
+describe("3D 배경의 작화 레이어를 다시 만들 때의 컷 연결", () => {
+  const source = { width: 1080, height: 1920 };
+  const frames = [cut()];
+  const placed = place(source, plan(frames), frames);
+  const template = place(source, undefined, frames);
+  const group = createLayerGroup("group", "3D 배경");
+  const color: ImageEl = {
+    ...placed, id: "color", groupId: group.id, bg3dLtBundleId: "scene",
+    bg3dLtRole: "color", bg3dLtRenderMode: "separated", bg3dScene: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+  };
+  const update = (members: readonly ImageEl[], roles: StudioBg3dLtLayerRole[], newElementTemplate: ImageEl = template) =>
+    planStudioBg3dLtLayers<El, StudioBg3dSceneDocument>({
+      elements: [...frames, ...members], groups: [group], targetElementId: color.id,
+      allocations: { elementIds: { tone: "tone", "main-line": "line" } },
+      render: {
+        kind: "separated", ...source, bg3dScene: DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+        layers: roles.map(role => ({ role, pngDataUrl: PAGE.src, ...source })),
+      },
+      newElementTemplate,
+    });
+
+  it("세로 배경의 컬러를 톤과 주선으로 바꿔도 새 레이어 둘 다 처음 고른 가로 컷에 남는다", () => {
+    expect(color.frameClipId).toBe("cut");
+    expect(containingPanel({ ...color, frameClipId: undefined }, frames)).toBeNull();
+    const result = update([color], ["tone", "main-line"]);
+    if (!result.ok) throw new Error(result.code);
+    expect(result.createdElementIds).toEqual(["tone", "line"]);
+    expect(result.removedElementIds).toEqual(["color"]);
+    const images = result.nextElements.filter(el => el.type === "image");
+    expect(images.map(image => containingPanel(image, result.nextElements)?.id)).toEqual(["cut", "cut"]);
+    expect(images[1]?.bg3dScene).toBe(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT);
+  });
+
+  it("새 주선은 컷 연결과 자르기 해제만 물려받고 채색 레이어의 이름·불투명도·숨김은 유지한다", () => {
+    const style = { name: "밤 채색", opacity: 0.35, hidden: true };
+    const original = Object.freeze({ ...color, ...style, noClip: true });
+    const result = update([original], ["color", "main-line"]);
+    if (!result.ok) throw new Error(result.code);
+    expect(result.nextElements[1]).toMatchObject({ ...style, id: "color", frameClipId: "cut", noClip: true });
+    const line = result.nextElements[2];
+    expect(line).toMatchObject({ id: "line", frameClipId: "cut", noClip: true });
+    expect(line?.name).not.toBe(style.name);
+    expect(line).not.toHaveProperty("opacity");
+    expect(line).not.toHaveProperty("hidden");
+  });
+
+  it("자동 자르기를 쓰는 묶음에는 새 그림에 남아 있던 다른 컷이나 자르기 해제 설정을 가져오지 않는다", () => {
+    const other = Object.freeze({ ...template, frameClipId: "other", noClip: true });
+    const result = update([{ ...color, frameClipId: undefined }], ["color", "tone"], other);
+    if (!result.ok) throw new Error(result.code);
+    const tone = result.nextElements[2];
+    expect(tone).toMatchObject({ id: "tone" });
+    expect(tone).not.toHaveProperty("frameClipId");
+    expect(tone).not.toHaveProperty("noClip");
+  });
+
+  it("자르기를 켠 레이어와 기본 설정이 섞여도 같은 컷에 주선을 추가한다", () => {
+    const tone: ImageEl = { ...color, id: "tone", bg3dLtRole: "tone" };
+    const result = update([{ ...color, bg3dScene: undefined, noClip: false }, tone], ["color", "tone", "main-line"]);
+    if (!result.ok) throw new Error(result.code);
+    expect(result.nextElements[3]).toMatchObject({ id: "line", frameClipId: "cut", noClip: false });
+    expect(result.nextElements[2]).not.toHaveProperty("noClip");
+  });
+
+  it.each([{ frameClipId: "other" }, { frameClipId: undefined }, { noClip: true }])(
+    "연결이나 자르기가 다른 묶음은 레이어 추가만 막고 기존 설정은 그대로 갱신한다 (%o)",
+    (clip) => {
+      const tone: ImageEl = { ...color, id: "tone", bg3dLtRole: "tone", ...clip };
+      const members = [{ ...color, bg3dScene: undefined }, tone];
+      expect(update(members, ["color", "tone", "main-line"])).toEqual({
+        ok: false, code: "inconsistent-bundle-geometry.placement",
+      });
+      const refreshed = update(members, ["color", "tone"]);
+      if (!refreshed.ok) throw new Error(refreshed.code);
+      expect(refreshed.nextElements[1]?.frameClipId).toBe("cut");
+      expect(refreshed.nextElements[2]).toMatchObject(clip);
+    },
+  );
 });

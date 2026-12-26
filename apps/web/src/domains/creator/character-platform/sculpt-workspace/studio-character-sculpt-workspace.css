@@ -393,8 +393,10 @@ body:has(> [data-character-shaper="true"]:not([hidden])) :is(
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-[data-character-shaper-layout="mobile"] [data-character-sheet-panel] [data-character-shaper-inspector-body] > header {
-  position: static;
+[data-character-shaper-inspector-body] :is(button, input:not([type="hidden"]), select, summary) {
+  min-width: 44px;
+  min-height: 44px;
+  scroll-margin-block: 8px;
 }
 [data-character-shaper-layout="mobile"][data-studio-3d-keyboard-open="true"] [data-character-shaper-camera-bar],
 [data-character-shaper-layout="mobile"][data-studio-3d-keyboard-open="true"] [data-character-shaper-rail] {

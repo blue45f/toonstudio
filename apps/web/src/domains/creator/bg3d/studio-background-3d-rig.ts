@@ -31,6 +31,8 @@ export interface StudioBg3dThreeJointDescriptor {
   readonly lapContact?: readonly [number, number, number];
   /** 팔 길이에 대한 허리 옆 손목의 접촉 거리 비율. */
   readonly waistContact?: number;
+  /** 짝다리 자세에서 옷을 피해 늘어뜨린 팔을 여는 각도(도). */
+  readonly freeArmDegrees?: number;
   /** 손바닥 너비에 대한 엄지와 약지의 접촉 거리 비율. */
   readonly thumbContact?: number;
 }
@@ -167,7 +169,8 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
           parentKey: parentIndex === null ? null : `skin-${skinIndex}:joint-${parentIndex}`,
           ...(restWorldRotation && { restWorldRotation }),
           ...(lapContact && { lapContact }),
-          ...(waistContact && /^mixamorig:?RightHand$/u.test(bone.name) && { waistContact }),
+          ...(waistContact && /^mixamorig:?RightHand$/u.test(bone.name) && { waistContact: waistContact.distance }),
+          ...(waistContact && /^mixamorig:?LeftArm$/u.test(bone.name) && { freeArmDegrees: waistContact.freeArmDegrees }),
           ...(thumbContact && { thumbContact }),
           restPosition: Object.freeze([
             Number.isFinite(modelLocal.x) ? modelLocal.x : 0,

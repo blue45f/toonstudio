@@ -340,6 +340,7 @@ export interface CharacterSlotCardProps {
 }
 
 export interface CharacterShaperInspectorProps {
+  readonly onApplied?: (message: string) => void;
   readonly onOpenCast?: (trigger: HTMLButtonElement) => void;
   readonly h: CharacterOutputHost;
   readonly binding: CharacterShaperBinding;

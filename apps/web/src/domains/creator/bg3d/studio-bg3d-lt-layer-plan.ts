@@ -443,6 +443,26 @@ function sameGeometry(left: CommonGeometry, right: CommonGeometry): boolean {
   );
 }
 
+type ClipSource = StudioBg3dLtImageElementLike & { frameClipId?: string; noClip?: boolean };
+
+/** 새 역할에는 원래 묶음의 컷 연결과 자르기 설정만 옮긴다. 이름·불투명도 등은 역할별로 유지한다. */
+function inheritBundleClip<T extends ClipSource>(template: T, members: readonly ClipSource[]): T | null {
+  const [first] = members;
+  if (!first) return template;
+  if (first.frameClipId !== undefined && !isValidId(first.frameClipId)) return null;
+  for (const { frameClipId, noClip } of members) {
+    if (noClip !== undefined && typeof noClip !== "boolean") return null;
+    if (frameClipId !== first.frameClipId || (noClip ?? false) !== (first.noClip ?? false)) return null;
+  }
+
+  const next = { ...template };
+  if (first.frameClipId === undefined) delete next.frameClipId;
+  else next.frameClipId = first.frameClipId;
+  if (first.noClip === undefined) delete next.noClip;
+  else next.noClip = first.noClip;
+  return next;
+}
+
 function hasOwn(value: object, key: PropertyKey): boolean {
   return Object.prototype.hasOwnProperty.call(value, key);
 }
@@ -672,7 +692,7 @@ export function planStudioBg3dLtLayers<
     return failure("allocation-collision.mutual");
   }
 
-  const template = input.newElementTemplate;
+  let template = input.newElementTemplate;
   if (createdRoles.size > 0) {
     if (!template) {
       return failure("missing-element-template.missingTemplate");
@@ -692,6 +712,9 @@ export function planStudioBg3dLtLayers<
     if (Math.abs(templateGeometry.height - expectedHeight) > 1) {
       return failure("template-aspect-mismatch.aspectMismatch");
     }
+    const clipped = inheritBundleClip(template, bundleElements);
+    if (!clipped) return failure("inconsistent-bundle-geometry.placement");
+    template = clipped;
     if (!commonGeometry) commonGeometry = templateGeometry;
   }
 
