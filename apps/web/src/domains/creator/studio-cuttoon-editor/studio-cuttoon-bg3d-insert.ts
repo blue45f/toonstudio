@@ -76,15 +76,15 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     setStatusNotice(null);
     const sixPass = !!result.bg3dScene.output.sixPassLt;
     const originalTargetId = targetElementId;
-    const cutTicket = bg3dMutationTicketRef.current;
+    const cutTicket = bg3dMutationTicketRef?.current ?? null;
     // 캡처와 CAS 저장은 원고 편집보다 늦게 끝날 수 있다. 계획에 쓴 페이지에서만 결과를 반영한다.
-    const snapshotIsCurrent = () => Boolean(cutTicket && bg3dMutationTicketRef.current === cutTicket && canApplyStudioMutation(cutTicket)
-      && currentPageIdRef.current === activePage.id && host.activeElementsRef.current === sourceElements && host.readCurrentPage() === activePage);
+    const snapshotIsCurrent = () => Boolean(cutTicket && bg3dMutationTicketRef?.current === cutTicket && canApplyStudioMutation?.(cutTicket)
+      && currentPageIdRef?.current === activePage?.id && host.activeElementsRef?.current === sourceElements && host.readCurrentPage?.() === activePage);
     const cutAccessCurrent = () => Boolean(snapshotIsCurrent() && !masterEditMode && !collaborationDocumentLocked && !pageEditLocked
       && (workId ? studioAuthUserId && workId === authorizedWorkAssetScopeId && studioCrdtOperationSyncReady
         : canStoreLocalVrmCut?.() && !scopedWriteRuntime?.authority && !authorizedWorkAssetScopeId));
     const request = result.cutCopy;
-    const canCopy = () => !workId && !bg3dDccSourceRef.current && cutAccessCurrent()
+    const canCopy = () => !workId && !bg3dDccSourceRef?.current && cutAccessCurrent()
       && sourceElements === activePage.elements && sourceHeight === activePage.canvasH;
     let copy: ReturnType<typeof import("../bg3d/studio-bg3d-panel-copy").planStudioBg3dCutCopy> = null;
     if ("cutCopy" in result) {
@@ -93,7 +93,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         return false;
       }
       const { planStudioBg3dCutCopy } = await import("../bg3d/studio-bg3d-panel-copy");
-      copy = canCopy() && bg3dMutationTicketRef.current === cutTicket
+      copy = canCopy() && bg3dMutationTicketRef?.current === cutTicket
         ? planStudioBg3dCutCopy(activePage, targetElementId, result) : null;
       if (!copy) {
         setError("원본과 빈 컷, 연결된 인물을 확인할 수 없어 원고에 넣지 않았어요.");
@@ -132,9 +132,9 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       }
     }
     if (pinnedVrm && workId && !sixPass) {
-      const ticket = bg3dMutationTicketRef.current;
-      const current = () => Boolean(ticket && bg3dMutationTicketRef.current === ticket && canApplyStudioMutation(ticket)
-        && currentPageIdRef.current === activePage.id && studioAuthUserId && authorizedWorkAssetScopeId === workId
+      const ticket = bg3dMutationTicketRef?.current ?? null;
+      const current = () => Boolean(ticket && bg3dMutationTicketRef?.current === ticket && canApplyStudioMutation?.(ticket)
+        && currentPageIdRef?.current === activePage?.id && studioAuthUserId && authorizedWorkAssetScopeId === workId
         && studioCrdtOperationSyncReady && !collaborationDocumentLocked && !pageEditLocked && !masterEditMode);
       if (!current()) { setError("작품 편집 권한과 원고 동기화를 확인한 뒤 팀 컷을 저장하세요."); return false; }
       const previous = targetElementId ? elementById.get(targetElementId) : undefined;
