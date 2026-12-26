@@ -23,7 +23,7 @@ import { tmpdir } from "node:os";
 import { join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { chromium, type Browser, type Page } from "playwright";
+import { chromium, expect, type Browser, type Locator, type Page } from "@playwright/test";
 
 import { resolveInkMeshDrawingUrls } from "../apps/web/src/app/service-worker/studio-service-worker-drawing-plan";
 import {
@@ -31,6 +31,7 @@ import {
   resolveStudioServiceWorkerStaticCriticalUrls,
   type StudioViteManifest,
 } from "../apps/web/src/app/service-worker/studio-service-worker-precache-plan";
+import { openGuestEditor } from "../e2e/helpers/studio-editor-a11y";
 
 import { isPathInsideDirectory } from "./lib/path-containment.mjs";
 import {
@@ -155,6 +156,47 @@ async function waitForController(page: Page, timeoutMs = 60_000): Promise<void> 
     undefined,
     { timeout: timeoutMs },
   );
+}
+
+async function verifyMobileUpdatePrompt(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    await registration.update();
+  });
+  const prompt = page.locator("#toonstudio-sw-update .card");
+  await expect(prompt).toBeVisible({ timeout: 30_000 });
+  const expectPromptAbove = async (target: Locator, label: string) => {
+    const [notice, control] = await Promise.all([prompt.boundingBox(), target.boundingBox()]);
+    if (!notice || !control || notice.y + notice.height > control.y) {
+      throw new Error(`업데이트 안내와 ${label} 영역이 겹치거나 보이지 않습니다.`);
+    }
+  };
+
+  await page.getByRole("button", { name: "레이어 열기", exact: true }).tap();
+  const panel = page.getByRole("dialog", { name: "작업 패널" });
+  await panel.getByRole("tab", { name: "선택 항목", exact: true }).tap();
+  const swatch = panel.getByRole("button", { name: "#71717a 색상 선택", exact: true });
+  await swatch.tap();
+  await expect(swatch).toHaveAttribute("aria-pressed", "true");
+  await expect(panel.getByLabel("사용자 정의 색상 선택")).toHaveValue("#71717a");
+  await expectPromptAbove(panel, "작업 패널");
+
+  const close = panel.getByRole("button", { name: "설정 닫기", exact: true });
+  await panel.locator('[data-studio-sheet-kind="props"]').tap();
+  await expect(panel).toHaveAttribute("data-studio-sheet-snap", "full");
+  await close.tap({ trial: true });
+  await expectPromptAbove(panel, "펼친 작업 패널");
+
+  await close.tap();
+  const focus = page.locator('[data-studio-canvas-focus-toggle="enter-focus-mobile"]');
+  await expect(focus).toBeVisible();
+  await expectPromptAbove(focus, "집중 캔버스 버튼");
+  await focus.tap();
+  await expect(page.locator("html")).toHaveAttribute("data-studio-canvas-focus-mode", "focus");
+  await expect(prompt).toBeVisible();
+  await page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]').tap();
+  await expect(page.locator("html")).toHaveAttribute("data-studio-canvas-focus-mode", "full-tools");
+  await expect(prompt).toBeVisible();
 }
 
 /**
@@ -497,6 +539,20 @@ async function main(): Promise<void> {
       "kill switch unregisters the worker and purges every owned cache",
       recovered,
     );
+
+    enterPhase("8-mobile-update");
+    const mobile = await browser.newPage({
+      baseURL: origin, viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, locale: "ko-KR",
+    });
+    diagnosticPage = mobile;
+    mobile.setDefaultTimeout(30_000);
+    mobile.on("pageerror", (error) => pageErrors.push(String(error)));
+    await openGuestEditor(mobile, { dismissStartDock: true, keepCanvasFocusMode: true });
+    await waitForController(mobile);
+    serveNextSw = true;
+    await verifyMobileUpdatePrompt(mobile);
+    const stillWaiting = await mobile.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
+    check("색상칩 선택과 집중 캔버스 전환 뒤에도 업데이트가 대기 중이다", stillWaiting);
 
     report.pageErrors = pageErrors;
     check("no uncaught page errors", pageErrors.length === 0, pageErrors.slice(0, 3).join(" | "));

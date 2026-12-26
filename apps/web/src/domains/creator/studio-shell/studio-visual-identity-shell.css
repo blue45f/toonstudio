@@ -375,6 +375,27 @@ body:has(
   box-shadow: none !important;
 }
 
+/* 업데이트 안내는 상단 도구 모음 아래에 두고 하단 작업 패널과 집중 캔버스 버튼을 비워 둔다. */
+@media (max-width: 1023px) {
+  :root[data-studio-canvas-focus-mode] {
+    --studio-update-top: calc(env(safe-area-inset-top, 0px) + 72px);
+    --studio-update-bottom: min(40dvh, calc(var(--studio-update-top) + 10rem));
+  }
+
+  :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(card) {
+    inset-block: var(--studio-update-top) auto;
+    box-sizing: border-box;
+    max-block-size: calc(var(--studio-update-bottom) - var(--studio-update-top));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* 작업 패널을 크게 펼쳐도 탭과 닫기 버튼이 안내 아래로 들어가지 않게 한다. */
+  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update) #studio-inspector[data-studio-mobile-sheet="true"][data-studio-sheet-snap="full"] {
+    max-height: calc(100dvh - var(--studio-update-bottom) - 8px) !important;
+  }
+}
+
 /* 집중 캔버스 기본 모드: 단일 44px 상단 바만 남기고 보조 레일·패널·하단 서랍을 숨겨 캔버스 면적 90% 이상을 확보한다. */
 :root[data-studio-canvas-focus-mode="focus"] #studio-app-shell[data-studio-editor="true"] {
   padding-top: 44px;
