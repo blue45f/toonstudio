@@ -47,8 +47,8 @@ describe("StudioTemplateHandoffHost", () => {
       .toMatchObject({
         projectId: "draft-template-1",
         storyBeats: expect.arrayContaining([
-          expect.objectContaining({ kind: "setup" }),
-          expect.objectContaining({ kind: "reveal" }),
+          expect.objectContaining({ kind: "setup", sourceChapterId: "chapter-1" }),
+          expect.objectContaining({ kind: "reveal", sourceChapterId: "chapter-1" }),
         ]),
         design: {
           template: expect.objectContaining({ id: "template:webtoon-four-panel" }),

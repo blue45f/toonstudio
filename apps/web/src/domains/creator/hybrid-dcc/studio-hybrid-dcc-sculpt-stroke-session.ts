@@ -9,6 +9,7 @@ import { STUDIO_MESH_SURFACE_INTERACTIVE_BUDGET } from "../mesh-surface/studio-m
 import { planStudioMeshSurface } from "../mesh-surface/studio-mesh-surface-plan";
 
 import {
+  applyStudioSculptStroke,
   createStudioHybridSculptArenaSession,
   type StudioHybridSculptArenaSession,
   type StudioSculptBrushKind,
@@ -52,6 +53,7 @@ interface StrokeState {
   readonly mask: Float32Array | undefined;
   readonly arenaSession: StudioHybridSculptArenaSession;
   readonly basePositions: Float32Array;
+  readonly samples: StudioMeshVec3[];
   phase: "drawing" | "sealed" | "committing" | "committed" | "cancelled" | "failed";
   mesh: StudioEditableMesh;
   meshHash: string;
@@ -112,17 +114,23 @@ function materializeCurrentMesh(state: StrokeState): { readonly mesh: StudioEdit
     state.materializedRevision = state.sampleCount;
     return { mesh: state.mesh, meshHash: state.meshHash };
   }
-  const committed = state.arenaSession.commitToEditableMesh();
-  if (!committed.ok) throw new Error(committed.detail);
-  if (state.mask && committed.mesh.vertices.length !== state.mask.length) {
+  // 라이브 좌표는 아레나가 들고, 정본 메시는 기존 kernel 직접 순회와 같은 위상·hash로 다시 만든다.
+  // 큐브처럼 첫 dab에서 삼각화되는 원본은 아레나 1회 확정과 샘플별 kernel 순회 hash가 달라진다.
+  let working = state.source.mesh;
+  for (const center of state.samples) {
+    const step = applyStudioSculptStroke(working, { ...state.brush, center }, state.mask ?? null);
+    if (!step.ok) throw new Error(step.detail);
+    working = step.mesh;
+  }
+  if (state.mask && working.vertices.length !== state.mask.length) {
     throw new Error("조형 mask의 원본 정점 대응이 바뀌었어요.");
   }
-  validateStudioSculptStrokeMesh(committed.mesh);
-  const meshHash = hashStudioEditableMesh(committed.mesh);
-  state.mesh = committed.mesh;
+  validateStudioSculptStrokeMesh(working);
+  const meshHash = hashStudioEditableMesh(working);
+  state.mesh = working;
   state.meshHash = meshHash;
   state.materializedRevision = state.sampleCount;
-  return { mesh: committed.mesh, meshHash };
+  return { mesh: working, meshHash };
 }
 
 function validateSource(state: StrokeState): void {
@@ -140,6 +148,7 @@ function discard(state: StrokeState, phase: "cancelled" | "failed" | "committed"
   state.meshHash = state.source.meshHash;
   state.materializedRevision = state.sampleCount;
   state.positionsDirty = false;
+  state.samples.length = 0;
   state.preview = null;
   state.receipt = null;
   state.arenaSession.dispose();
@@ -219,7 +228,7 @@ export function createStudioSculptStrokeSession(
   Object.freeze(session);
   sessions.set(session, {
     source: Object.freeze({ ...source }), brush: snapshotBrush, mask: snapshotMask,
-    arenaSession: arenaRes.session, basePositions, phase: "drawing",
+    arenaSession: arenaRes.session, basePositions, samples: [], phase: "drawing",
     mesh: source.mesh, meshHash: source.meshHash, materializedRevision: 0,
     sampleCount: 0, positionsDirty: false, preview: null, receipt: null,
   });
@@ -245,6 +254,7 @@ export function appendStudioSculptStrokeSample(
     if (!arePositionsFinite(livePositions)) {
       throw new Error("조형 결과 좌표가 Float32 표현 범위를 넘었어요.");
     }
+    state.samples.push({ x: localPoint.x, y: localPoint.y, z: localPoint.z });
     state.sampleCount += 1;
     state.positionsDirty = !arePositionsEqual(livePositions, state.basePositions);
     state.preview = state.positionsDirty ? createLazyPreview(state, state.sampleCount) : null;

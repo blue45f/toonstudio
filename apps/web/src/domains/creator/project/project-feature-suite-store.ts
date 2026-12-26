@@ -1,3 +1,4 @@
+import { initialScriptPanels } from "../planning/story-panel-source";
 import type { StudioStoryBeat } from "../planning/storyboard-planner";
 import type {
   StudioTemplateDefinition,
@@ -73,7 +74,7 @@ export function createDefaultStudioProjectFeatureSuite(
     schemaVersion: 1,
     projectId: id,
     updatedAt: at,
-    storyBeats: [
+    storyBeats: initialScriptPanels([
       {
         id: "beat:opening",
         sceneId: "scene:opening",
@@ -104,7 +105,7 @@ export function createDefaultStudioProjectFeatureSuite(
         characterIds: [characterId],
         locationId: "location:opening",
       },
-    ],
+    ]),
     design: { template: null, values: {} },
   };
 }
