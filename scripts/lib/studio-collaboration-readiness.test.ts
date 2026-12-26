@@ -8,8 +8,9 @@ import {
 
 const readyPhases = new Set(["synced", "read-only-follower", "syncing", "offline-queued"]);
 
-function ownerPage({ fullLayout = false, delayedGuide = false, canStart = true } = {}) {
+function ownerPage({ compact = false, fullLayout = false, delayedGuide = false, canStart = true } = {}) {
   const actions: string[] = [];
+  let opened = false;
   let guide = false;
   let dialog = false;
   const entry = { isVisible: async () => fullLayout, click: async () => { fullLayout = false; actions.push("그리기 화면"); } };
@@ -21,7 +22,7 @@ function ownerPage({ fullLayout = false, delayedGuide = false, canStart = true }
         guide = true;
         throw new errors.TimeoutError("시작 안내가 버튼을 가렸습니다.");
       }
-      expect(fullLayout || guide).toBe(false);
+      expect(fullLayout || guide || (compact && !opened)).toBe(false);
       dialog = true;
       actions.push("공유·초대");
     },
@@ -30,6 +31,13 @@ function ownerPage({ fullLayout = false, delayedGuide = false, canStart = true }
     locator: (selector: string) => {
       if (selector === '[data-studio-clarity-entry="true"]') return entry;
       if (selector === '[data-studio-share-invite-trigger="true"]:visible') return share;
+      if (selector === '[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"]') {
+        return {
+          isVisible: async () => compact,
+          getAttribute: async () => String(opened),
+          click: async () => { opened = !opened; actions.push("자주 쓰는 작업"); },
+        };
+      }
       const welcome = selector === '[data-studio-cinematic-canvas-welcome="true"]';
       const canvas = selector === '[data-studio-canvas-viewport="true"]' || selector === ".konvajs-content";
       const overlay = {
@@ -76,6 +84,12 @@ describe("협업 검증기 소유자 탭", () => {
     const { page, actions } = ownerPage({ fullLayout: true, delayedGuide: true });
     await startStudioCollaborationDrawing(page);
     expect(actions).toEqual(["그리기 화면", "안내 닫기", "공유·초대", "함께 그리기 시작", "창 닫힘 확인"]);
+  });
+
+  it("간단히 화면에서 늦게 나타난 안내를 닫고 이미 연 메뉴를 유지한다", async () => {
+    const { page, actions } = ownerPage({ compact: true, delayedGuide: true });
+    await startStudioCollaborationDrawing(page);
+    expect(actions).toEqual(["자주 쓰는 작업", "안내 닫기", "공유·초대", "함께 그리기 시작", "창 닫힘 확인"]);
   });
 
   it("시작 동작이 없는 원고에서 우회하거나 성공으로 처리하지 않는다", async () => {
