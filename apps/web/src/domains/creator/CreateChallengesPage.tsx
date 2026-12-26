@@ -1,7 +1,7 @@
 // 창작 챌린지 — 진행 중 주제 카드(D-day) + 챌린지별 참여작 그리드 + 참여 3단계 안내.
 import { QueryInput } from "@/shared/components/QueryInput";
 import { CalendarClock, ChevronDown, FileSpreadsheet, LayoutGrid, Lightbulb, PenLine, Search, Share2, Trophy } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import { buildChallengesScheduleCsv } from "./challenges/challenge-schedule-csv";
@@ -52,11 +52,78 @@ import {
 } from "@/platform/creator-client";
 
 const URGENT_DDAY = 3;
-const ONGOING_CARD_LIMIT = 4;
+const FIRST_SCREEN_ONGOING_LIMIT = 3;
 /** 이보다 많을 때만 검색란을 처음부터 보인다. 적을 때는 더보기의 "챌린지 찾기"로 연다. */
 const SEARCH_FROM = 8;
 const CHALLENGE_RAIL_ITEM = "w-[78%] min-[480px]:w-[46%]";
-const CHALLENGE_RAIL_GRID = "sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4";
+const CHALLENGE_RAIL_GRID = "sm:grid-cols-2 lg:grid-cols-3";
+
+function ChallengeDisclosure({
+  title,
+  titleId,
+  badge,
+  testId,
+  initialOpen = false,
+  className,
+  children,
+}: {
+  readonly title: string;
+  readonly titleId?: string;
+  readonly badge?: string | number;
+  readonly testId?: string;
+  readonly initialOpen?: boolean;
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const details = detailsRef.current;
+    if (!details) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape" || !details?.open || event.defaultPrevented || event.isComposing) return;
+      event.preventDefault();
+      event.stopPropagation();
+      details.open = false;
+      details.querySelector("summary")?.focus();
+    }
+    details.addEventListener("keydown", closeOnEscape);
+    return () => details.removeEventListener("keydown", closeOnEscape);
+  }, []);
+  const labelContent = (
+    <>
+      <span>{title}</span>
+      {badge !== undefined ? (
+        <span className="rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+          {badge}
+        </span>
+      ) : null}
+    </>
+  );
+  return (
+    <details
+      ref={detailsRef}
+      data-testid={testId}
+      open={initialOpen || undefined}
+      className={cn("group border-y border-line [word-break:keep-all]", className)}
+    >
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        {titleId ? (
+          <h2 id={titleId} className="m-0 inline-flex items-center gap-2 text-sm font-bold text-fg-2">
+            {labelContent}
+          </h2>
+        ) : (
+          <span className="inline-flex items-center gap-2">{labelContent}</span>
+        )}
+        <ChevronDown
+          size={15}
+          aria-hidden="true"
+          className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="pb-4 pt-2">{children}</div>
+    </details>
+  );
+}
 
 function DdayChip({ endsAt }: { endsAt: string | null }) {
   const bt = useBilingual("CreateChallengesPage");
@@ -141,8 +208,8 @@ function ChallengeCard({
 
 function ChallengeListSkeleton() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4" aria-hidden>
-      {Array.from({ length: ONGOING_CARD_LIMIT }, (_, index) => (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
+      {Array.from({ length: FIRST_SCREEN_ONGOING_LIMIT }, (_, index) => (
         <div key={index}>
           <span className="skeleton block aspect-[4/3] w-full rounded-xl" />
           <span className="skeleton mt-3 block h-5 w-2/3" />
@@ -309,6 +376,9 @@ export function CreateChallengesPage() {
     ?? ongoing[0]
     ?? filteredChallenges[0]
     ?? null;
+  const primaryOngoing = ongoing.slice(0, FIRST_SCREEN_ONGOING_LIMIT);
+  const overflowOngoing = ongoing.slice(FIRST_SCREEN_ONGOING_LIMIT);
+  const overflowHasSelected = Boolean(selected && overflowOngoing.some((item) => item.id === selected.id));
   const openChallenge = selected && selected.state !== "ended" ? selected : null;
   const stagedSparkKeyRef = useRef<string | null>(null);
   const sparkContainerRef = useRef<HTMLDivElement | null>(null);
@@ -474,20 +544,46 @@ export function CreateChallengesPage() {
                   {bt("지금 진행 중인 챌린지가 없어요. 아래 지난 챌린지를 둘러보세요.", "No challenge is running right now. Browse past challenges below.")}
                 </div>
               ) : (
-              <ShowcaseRail
-                label={bt("진행 중인 챌린지", "Ongoing challenges")}
-                items={ongoing}
-                itemKey={(challenge) => challenge.id}
-                itemClassName={CHALLENGE_RAIL_ITEM}
-                gridClassName={CHALLENGE_RAIL_GRID}
-                renderItem={(challenge) => (
-                  <ChallengeCard
-                    challenge={challenge}
-                    active={selected?.id === challenge.id}
-                    onSelect={() => select(challenge)}
+                <>
+                  <ShowcaseRail
+                    label={bt("진행 중인 챌린지", "Ongoing challenges")}
+                    items={primaryOngoing}
+                    itemKey={(challenge) => challenge.id}
+                    itemClassName={CHALLENGE_RAIL_ITEM}
+                    gridClassName={CHALLENGE_RAIL_GRID}
+                    renderItem={(challenge) => (
+                      <ChallengeCard
+                        challenge={challenge}
+                        active={selected?.id === challenge.id}
+                        onSelect={() => select(challenge)}
+                      />
+                    )}
                   />
-                )}
-              />
+                  {overflowOngoing.length > 0 ? (
+                    <ChallengeDisclosure
+                      key={overflowHasSelected ? "ongoing-more-open" : "ongoing-more-closed"}
+                      testId="challenge-ongoing-more-disclosure"
+                      title={bt("진행 중인 챌린지 더 보기", "More ongoing challenges")}
+                      badge={overflowOngoing.length}
+                      initialOpen={overflowHasSelected}
+                    >
+                      <ShowcaseRail
+                        label={bt("진행 중인 챌린지 더 보기", "More ongoing challenges")}
+                        items={overflowOngoing}
+                        itemKey={(challenge) => challenge.id}
+                        itemClassName={CHALLENGE_RAIL_ITEM}
+                        gridClassName={CHALLENGE_RAIL_GRID}
+                        renderItem={(challenge) => (
+                          <ChallengeCard
+                            challenge={challenge}
+                            active={selected?.id === challenge.id}
+                            onSelect={() => select(challenge)}
+                          />
+                        )}
+                      />
+                    </ChallengeDisclosure>
+                  ) : null}
+                </>
               )}
 
               {selected ? (
@@ -518,15 +614,22 @@ export function CreateChallengesPage() {
                     </span>
                   </div>
                   {selected.theme ? (
-                    <p className="m-0 mb-4 max-w-[60ch] text-pretty text-sm text-fg-2 [word-break:keep-all]">{selected.theme}</p>
+                    <p className="m-0 mb-4 max-w-[60ch] line-clamp-2 text-pretty text-sm text-fg-2 [word-break:keep-all]">{selected.theme}</p>
                   ) : null}
                   {selected.state !== "ended" ? (
-                    <div ref={sparkContainerRef}>
-                      <ChallengeSparkRemixBar
-                        challenge={selected}
-                        onSendToFreshIdeas={handleSparkToFreshIdeas}
-                      />
-                    </div>
+                    <ChallengeDisclosure
+                      testId="challenge-spark-disclosure"
+                      title={bt("3·4컷 콘티 아이디어 뽑기", "Spin 3- or 4-cut story spark")}
+                      badge={bt("3·4컷", "3–4 cuts")}
+                      className="mb-5"
+                    >
+                      <div ref={sparkContainerRef}>
+                        <ChallengeSparkRemixBar
+                          challenge={selected}
+                          onSendToFreshIdeas={handleSparkToFreshIdeas}
+                        />
+                      </div>
+                    </ChallengeDisclosure>
                   ) : null}
                   <ChallengeEntries challenge={selected} />
                 </section>
@@ -534,36 +637,29 @@ export function CreateChallengesPage() {
 
               {ended.length > 0 ? (
                 <section className="mt-10" aria-labelledby="challenge-past-title">
-                  <details
-                    open={ongoing.length === 0}
-                    className="group rounded-2xl border border-line bg-panel/40 px-4 py-1"
+                  <ChallengeDisclosure
+                    key={ongoing.length === 0 ? "past-open" : "past-closed"}
+                    testId="challenge-past-disclosure"
+                    title={bt("지난 챌린지", "Past challenges")}
+                    titleId="challenge-past-title"
+                    badge={ended.length}
+                    initialOpen={ongoing.length === 0}
                   >
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                      <h2 id="challenge-past-title" className="inline-flex items-center gap-2 text-sm font-bold text-fg-2">
-                        <span>{bt("지난 챌린지", "Past challenges")}</span>
-                        <span className="rounded-md border border-line bg-card px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
-                          {ended.length}
-                        </span>
-                      </h2>
-                      <ChevronDown size={15} aria-hidden className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
-                    </summary>
-                    <div className="border-t border-line/70 py-4">
-                      <ShowcaseRail
-                        label={bt("지난 챌린지", "Past challenges")}
-                        items={ended}
-                        itemKey={(challenge) => challenge.id}
-                        itemClassName={CHALLENGE_RAIL_ITEM}
-                        gridClassName={CHALLENGE_RAIL_GRID}
-                        renderItem={(challenge) => (
-                          <ChallengeCard
-                            challenge={challenge}
-                            active={selected?.id === challenge.id}
-                            onSelect={() => select(challenge)}
-                          />
-                        )}
-                      />
-                    </div>
-                  </details>
+                    <ShowcaseRail
+                      label={bt("지난 챌린지", "Past challenges")}
+                      items={ended}
+                      itemKey={(challenge) => challenge.id}
+                      itemClassName={CHALLENGE_RAIL_ITEM}
+                      gridClassName={CHALLENGE_RAIL_GRID}
+                      renderItem={(challenge) => (
+                        <ChallengeCard
+                          challenge={challenge}
+                          active={selected?.id === challenge.id}
+                          onSelect={() => select(challenge)}
+                        />
+                      )}
+                    />
+                  </ChallengeDisclosure>
                 </section>
               ) : null}
             </>

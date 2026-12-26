@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useI18n } from "@/shared/lib/i18n";
 
 import { CreateChallengesPage } from "../CreateChallengesPage";
 
@@ -40,12 +42,22 @@ const ONGOING: ChallengeSummary = {
   createdAt: "2026-09-20T00:00:00.000Z",
 };
 
-function renderPage() {
+function renderPage(entry = "/showcase/challenges") {
   return render(
-    <MemoryRouter initialEntries={["/showcase/challenges"]}>
+    <MemoryRouter initialEntries={[entry]}>
       <CreateChallengesPage />
     </MemoryRouter>,
   );
+}
+
+function countVisibleInteractiveControls(root: ParentNode): number {
+  const controls = root.querySelectorAll<HTMLElement>("a[href], button, summary, input, select, textarea");
+  return Array.from(controls).filter((element) => {
+    const closedDetails = element.closest("details:not([open])");
+    if (closedDetails && element.tagName !== "SUMMARY") return false;
+    if (element.closest(".page-extras__panel[data-open='false']")) return false;
+    return true;
+  }).length;
 }
 
 beforeEach(() => {
@@ -58,6 +70,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   window.sessionStorage.clear();
+  act(() => useI18n.setState({ lang: "ko" }));
 });
 
 describe("CreateChallengesPage", () => {
@@ -94,6 +107,9 @@ describe("CreateChallengesPage", () => {
     expect(await screen.findByRole("button", { name: "챌린지 공유: 비 오는 날" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "스튜디오에서 참여하기" })).toBeNull();
     expect(screen.queryByTestId("challenge-spark-remix-bar")).toBeNull();
+    const pastHeading = document.getElementById("challenge-past-title");
+    expect(pastHeading?.tagName).toBe("H2");
+    expect(pastHeading?.parentElement?.tagName).toBe("SUMMARY");
   });
 
   it("진행 중인 챌린지 상세에서 주제→3컷 스파크 리믹서로 3컷 구상을 섞고 스튜디오로 바로 이동할 수 있다", async () => {
@@ -158,6 +174,68 @@ describe("CreateChallengesPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(await screen.findByText("아직 참여작이 없어요.")).toBeTruthy();
     expect(creatorClient.getChallenge).toHaveBeenCalledTimes(2);
+  });
+
+  it("진행 중인 챌린지가 4개 이상이면 첫 화면은 3장·주 CTA 1개·컨트롤 9개 이하만 두고 나머지와 스파크 리믹서는 닫힌 단일 details로 접는다", async () => {
+    const many: ChallengeSummary[] = [1, 2, 3, 4, 5].map((num) => ({
+      ...ONGOING,
+      id: `c${num}`,
+      slug: `challenge-${num}`,
+      title: `주간 주제 ${num}`,
+      theme: `주제 설명 ${num}`,
+    }));
+    creatorClient.listChallenges.mockResolvedValue(many);
+    creatorClient.getChallenge.mockResolvedValue({ ...many[0]!, works: [] });
+
+    const { container } = renderPage();
+    const primaryRail = await screen.findByRole("list", { name: "진행 중인 챌린지" });
+    expect(within(primaryRail).getAllByRole("listitem")).toHaveLength(3);
+
+    const overflowDetails = screen.getByTestId("challenge-ongoing-more-disclosure") as HTMLDetailsElement;
+    expect(overflowDetails.open).toBe(false);
+    expect(overflowDetails.querySelectorAll("details")).toHaveLength(0);
+    expect(overflowDetails.querySelector("summary")?.className).toContain("min-h-11");
+    expect(within(overflowDetails).getAllByRole("listitem")).toHaveLength(2);
+
+    const sparkDetails = screen.getByTestId("challenge-spark-disclosure") as HTMLDetailsElement;
+    expect(sparkDetails.open).toBe(false);
+    expect(sparkDetails.querySelectorAll("details")).toHaveLength(0);
+    expect(sparkDetails.querySelector("summary")?.className).toContain("min-h-11");
+
+    // 주 CTA는 SceneHead의 채운 버튼 1개뿐이며, 스파크 리믹서 안의 17개 컨트롤은 접혀 있다.
+    expect(container.querySelectorAll(".scene-action:not([data-tone='line'])")).toHaveLength(1);
+    expect(countVisibleInteractiveControls(container)).toBeLessThanOrEqual(9);
+
+    // summary 클릭으로 열고 Escape로 닫으면 summary로 초점이 돌아온다.
+    const sparkSummary = sparkDetails.querySelector("summary")!;
+    fireEvent.click(sparkSummary);
+    expect(sparkDetails.open).toBe(true);
+    const shuffleBtn = within(sparkDetails).getByTestId("challenge-spark-shuffle-btn");
+    shuffleBtn.focus();
+    fireEvent.keyDown(shuffleBtn, { key: "Escape" });
+    expect(sparkDetails.open).toBe(false);
+    expect(document.activeElement).toBe(sparkSummary);
+  });
+
+  it("영문 모드에서 추가된 챌린지 접기 라벨에 한글이 남지 않는다", async () => {
+    act(() => useI18n.setState({ lang: "en" }));
+    const many: ChallengeSummary[] = [1, 2, 3, 4].map((num) => ({
+      ...ONGOING,
+      id: `c${num}`,
+      slug: `challenge-${num}`,
+      title: `Weekly Theme ${num}`,
+      theme: `Short prompt ${num}`,
+    }));
+    creatorClient.listChallenges.mockResolvedValue(many);
+    creatorClient.getChallenge.mockResolvedValue({ ...many[0]!, works: [] });
+
+    renderPage();
+    const overflowSummary = (await screen.findByTestId("challenge-ongoing-more-disclosure")).querySelector("summary");
+    const sparkSummary = screen.getByTestId("challenge-spark-disclosure").querySelector("summary");
+    expect(overflowSummary?.textContent).toContain("More ongoing challenges");
+    expect(overflowSummary?.textContent ?? "").not.toMatch(/[가-힣]/u);
+    expect(sparkSummary?.textContent).toContain("Spin 3- or 4-cut story spark");
+    expect(sparkSummary?.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 
   it("챌린지 목록을 불러오지 못하면 다음 행동과 함께 연결 상태를 알린다", async () => {
