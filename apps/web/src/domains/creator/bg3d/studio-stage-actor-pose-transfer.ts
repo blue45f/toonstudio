@@ -126,11 +126,11 @@ export function transferStageActorPose(
     const prefix = side === "left" ? "LeftHand" : "RightHand";
     if (!source.joints.some(joint => offsets.has(joint.key) && nameOf(joint).startsWith(prefix)
       && nameOf(joint) !== prefix)) continue;
-    const hand = stageHandRig(source.joints, side);
+    const hand = stageHandRig(source.joints, side, true);
     if (!hand || !hand.keys.every(key => offsets.has(key))) continue;
     const { values, rotationMode } = readStageHand(hand, original.joints);
     if (!values) continue;
-    const other = stageHandRig(target.joints, side);
+    const other = stageHandRig(target.joints, side, true);
     if (!other || hand.keys.length !== other.keys.length) return null;
     // 원고에서 일치한 손 모양을 양쪽의 기준으로 삼아 엄지의 이동을 수동 회전으로 중복 적용하지 않는다.
     const replacement = other[rotationMode](values);

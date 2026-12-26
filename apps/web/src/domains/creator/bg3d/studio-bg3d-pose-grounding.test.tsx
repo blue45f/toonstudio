@@ -154,7 +154,9 @@ describe("인물의 스킨 정점 기준 접지", () => {
   it("재생·계층·알 수 없는 리그는 좌표를 바꾸지 않고 잠금 모델은 편집을 막는다", () => {
     const f = fixture();
     const update = f.preset("chair-seated");
-    for (const model of [{ ...f.actor, parentId: "group" }, { ...f.actor, animation: DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK }]) {
+    const sameKey = { enabled: true, weight: 1, targets: [{ targetKey: "mesh-0:target-0", weightOffset: 0.6 }] };
+    for (const model of [{ ...f.actor, parentId: "group" }, { ...f.actor, animation: DEFAULT_STUDIO_BG3D_ANIMATION_PLAYBACK },
+      { ...f.actor, morph: sameKey }]) {
       expect(f.apply(model, update).position).toEqual(f.actor.position);
     }
     expect(fixture(new Group()).apply(f.actor, update).position).toEqual(f.actor.position);

@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import { bakeStudioBg3dRigPoseLayer } from "./studio-bg3d-rig-pose-bake";
 import { isStudioBg3dThreeAnalyticIkMatrixSupported } from "./studio-bg3d-three-hierarchy";
+import { readStageThumbContact } from "./studio-stage-thumb-contact";
 import { readStageWaistContact } from "./studio-stage-waist-contact";
 import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 
@@ -30,6 +31,8 @@ export interface StudioBg3dThreeJointDescriptor {
   readonly lapContact?: readonly [number, number, number];
   /** 팔 길이에 대한 허리 옆 손목의 접촉 거리 비율. */
   readonly waistContact?: number;
+  /** 손바닥 너비에 대한 엄지와 약지의 접촉 거리 비율. */
+  readonly thumbContact?: number;
 }
 
 interface StudioBg3dThreeJointBinding {
@@ -111,15 +114,13 @@ function readLapContact(bone: THREE.Bone) {
 }
 
 function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dThreeJointBinding[] {
-  const skeletons: THREE.Skeleton[] = [];
-  const waistBySkin = new Map<THREE.Skeleton, number | undefined>();
+  const skinGeometry = new Map<THREE.Skeleton, THREE.BufferGeometry>();
   root.traverse((object) => {
     const mesh = object as THREE.SkinnedMesh;
     if (!mesh.isSkinnedMesh) return;
     const { skeleton } = mesh;
-    if (!(skeleton instanceof THREE.Skeleton) || waistBySkin.has(skeleton)) return;
-    waistBySkin.set(skeleton, readStageWaistContact(mesh.geometry));
-    skeletons.push(skeleton);
+    if (!(skeleton instanceof THREE.Skeleton) || skinGeometry.has(skeleton)) return;
+    skinGeometry.set(skeleton, mesh.geometry);
   });
   root.updateWorldMatrix(true, true);
   const rootDeterminant = root.matrixWorld.determinant();
@@ -131,11 +132,14 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
   const relativeRotation = new THREE.Quaternion();
   const relativeScale = new THREE.Vector3();
   const canonicalKeyByBone = new Map<THREE.Bone, string>();
-  return skeletons.flatMap((skeleton, skinIndex) => {
+  return Array.from(skinGeometry).flatMap(([skeleton, geometry], skinIndex) => {
     const indexByBone = new Map(skeleton.bones.map((bone, index) => [bone, index] as const));
     const portrait = skeleton.bones.some(bone => bone.name === "TS_PortraitCrown");
-    const waistContact = waistBySkin.get(skeleton);
+    const waistContact = readStageWaistContact(geometry);
+    const thumbs = readStageThumbContact(geometry);
     return skeleton.bones.map((bone, jointIndex) => {
+      const thumb = thumbs && /^mixamorig:?(Left|Right)HandThumb1$/u.exec(bone.name);
+      const thumbContact = thumbs && thumb && thumbs[thumb[1] === "Left" ? 0 : 1];
       const lapContact = portrait ? readLapContact(bone) : undefined;
       const key = `skin-${skinIndex}:joint-${jointIndex}`;
       const canonicalKey = canonicalKeyByBone.get(bone) ?? key;
@@ -164,6 +168,7 @@ function collectStudioBg3dThreeJointBindings(root: THREE.Object3D): StudioBg3dTh
           ...(restWorldRotation && { restWorldRotation }),
           ...(lapContact && { lapContact }),
           ...(waistContact && /^mixamorig:?RightHand$/u.test(bone.name) && { waistContact }),
+          ...(thumbContact && { thumbContact }),
           restPosition: Object.freeze([
             Number.isFinite(modelLocal.x) ? modelLocal.x : 0,
             Number.isFinite(modelLocal.y) ? modelLocal.y : 0,

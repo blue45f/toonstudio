@@ -309,13 +309,16 @@ export function StudioBg3dSceneAssistantWorkspace({
     if (!h.open) return undefined;
     let previous = readAssistantHostSnapshot(h);
     let pose = h.selectedCustomModel?.pose, joints = h.selectedModelJoints;
+    let morph = h.selectedCustomModel?.morph, targets = h.selectedModelMorphTargets;
     const interval = window.setInterval(() => {
       const next = readAssistantHostSnapshot(h);
       // 연속 실행 취소 때도 선택 연기를 갱신하되 전체 관절 배열을 주기마다 직렬화하지 않는다.
-      if (next === previous && pose === h.selectedCustomModel?.pose && joints === h.selectedModelJoints) return;
+      if (next === previous && pose === h.selectedCustomModel?.pose && joints === h.selectedModelJoints
+        && morph === h.selectedCustomModel?.morph && targets === h.selectedModelMorphTargets) return;
       previous = next;
       pose = h.selectedCustomModel?.pose;
       joints = h.selectedModelJoints;
+      morph = h.selectedCustomModel?.morph; targets = h.selectedModelMorphTargets;
       (onHostChange ?? refreshMutableHost)();
     }, 180);
     return () => window.clearInterval(interval);
@@ -531,6 +534,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     stepContent = (
       <SceneAssistantArrangeStep
         h={h} dialoguePair={dialoguePair} detail={actorDetail}
+        onExpressionChange={onHostChange ?? refreshMutableHost}
         floor={previewTarget && !editor.effectiveIsQuadView && editor.mainViewTrackRef ? {
           target: previewTarget, track: editor.mainViewTrackRef,
           onOpen: () => { if (narrow && sheetState === "full") setSheetState("half"); },
@@ -697,12 +701,12 @@ export function StudioBg3dSceneAssistantWorkspace({
         title={STUDIO_BG3D_ASSISTANT_STEPS[studioBg3dAssistantStepIndex(step)]?.label}
         arrange={step === "arrange" && !placementActive}
         detail={detailLabel}
+        steps={<AssistantStepper picking={picking} step={step} onStepChange={changeStep} finishDisabled={placementActive} />}
         onDetail={picking && detailTab === "templates" ? undefined : () => openDetail(detailTab)}
         action={picking ? <GoalToggle buttonRef={goalToggle} goal={goal} open={goalsOpen} onToggle={() => setGoalsOpen(value => !value)} /> : undefined}
         handle={<SheetHandle state={sheetState} onChange={setSheetState} buttonRef={sheetHandleRef} placementActive={placementActive}
           onOpenInsertSettings={step === "finish" && sheetState === "peek" ? openInsertSettings : undefined} />}
       >
-        <AssistantStepper picking={picking} step={step} onStepChange={changeStep} finishDisabled={placementActive} />
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
           <StudioStageSourceRefresh disabled={insertDisabled} onApply={step === "finish" ? undefined : () => h.handleInsert()} />

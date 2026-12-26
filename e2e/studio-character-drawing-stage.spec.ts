@@ -152,6 +152,41 @@ async function expectInk(canvas: Locator, previous = 0) {
   }).toBeGreaterThan(Math.max(2, previous + 1));
 }
 
+async function showHighlights(page: Page, activate: Activate) {
+  const room = character(page);
+  await activate(room.locator('[data-character-category="face"]'));
+  await activate(room.locator('[data-character-subslot-tabs] [data-character-slot="irises"]'));
+  const inspector = room.getByRole("tab", { name: "정밀 조절", exact: true });
+  if (await inspector.getAttribute("aria-selected") !== "true") await activate(inspector);
+  const panel = room.getByTestId("shaper-eyeball-highlight-controls");
+  if (!await panel.isVisible()) await activate(room.getByText("눈 하이라이트", { exact: true }));
+  await expect(panel).toBeVisible();
+  const toggle = panel.getByRole("switch", { name: /하이라이트 그리기/u });
+  const heart = panel.locator('[data-eye-highlight-shape="heart-glint"]');
+  const size = panel.getByRole("textbox", { name: "크기 값 입력", exact: true });
+  const hidden = panel.getByRole("switch", { name: /모델 기본 하이라이트 숨기기/u });
+  return { toggle, heart, size, hidden };
+}
+
+async function addHighlights(page: Page, info: TestInfo, activate: Activate) {
+  const { toggle, heart, size, hidden } = await showHighlights(page, activate);
+  await expect(toggle).toBeEnabled({ timeout: PREPARE });
+  await expect(toggle).toHaveAttribute("aria-checked", "false");
+  await activate(toggle);
+  await activate(heart);
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  await size.fill("1.8");
+  await size.press("Enter");
+  await expect.poll(async () => Number(await size.inputValue())).toBe(1.8);
+  const hideOriginal = await hidden.isEnabled();
+  if (hideOriginal) await activate(hidden);
+  await expect(hidden).toHaveAttribute("aria-checked", String(hideOriginal));
+  await heart.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("heart-glint.png") });
+  await activate(character(page).getByRole("tab", { name: "프리셋", exact: true }));
+  return hideOriginal;
+}
+
 async function drawInk(page: Page, info: TestInfo, mobile: boolean, activate: Activate) {
   const room = character(page);
   await activate(room.locator('[data-character-category="face"]'));
@@ -245,7 +280,7 @@ async function pickActor(assistant: Locator, location: string) {
   await expect(button(assistant.getByTestId("linked-cast-position"), "가로 +10 cm")).toBeEnabled({ timeout: PREPARE });
 }
 
-async function drawingSnapshot(page: Page, info: TestInfo, label: string, location: string) {
+async function drawingSnapshot(page: Page, info: TestInfo, label: string, location: string, hideModelHighlight: boolean) {
   const saved = await readStageSnapshot(page, info, label);
   const { character, background } = saved.snapshot;
   expect(background.nodes).toHaveLength(1);
@@ -255,6 +290,10 @@ async function drawingSnapshot(page: Page, info: TestInfo, label: string, locati
     characterDocumentId: expect.stringMatching(/^character:/u),
     characterDrawing: {
       version: 1, modelKey: character.model.id,
+      eyeHighlight: {
+        enabled: true, linked: true, hideModelHighlight,
+        left: { shape: "heart-glint", size: 1.8 }, right: { shape: "heart-glint", size: 1.8 },
+      },
       groom: { groups: [{ name: HAIR, visible: true, profile: { baseWidth: 0.065 },
         guides: [{ status: "valid", coordinateSpace: "anatomical-head",
           points: Array.from({ length: 5 }, () => expect.objectContaining({ position: expect.any(Array) })) }] }] },
@@ -290,6 +329,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const guide = room.locator("[data-character-gesture-guide]");
         if (await guide.isVisible()) await activate(guide.getByRole("button", { name: "확인" }));
         await test.step("헤어 가이드 한 가닥을 편집하고 실제 메시를 확인해 확정", () => addHair(page, info, activate));
+        const hideOriginal = await test.step("양쪽 눈의 하트 하이라이트를 조절", () => addHighlights(page, info, activate));
         await test.step("확대한 얼굴 표면에 분홍색 펜선을 직접 그리기", () => drawInk(page, info, mobile, activate));
         await test.step("온실과 배우를 한 화면에 놓고 상반신 구도로 촬영", async () => {
           await expect(place).toBeEnabled({ timeout: PREPARE });
@@ -331,7 +371,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         });
 
         const saved = await test.step("백업에서 가닥과 획 및 배경 연결을 확인하고 원고 저장", async () => {
-          const result = await drawingSnapshot(page, info, "placed", location);
+          const result = await drawingSnapshot(page, info, "placed", location, hideOriginal);
           await page.screenshot({ path: info.outputPath("manuscript.png") });
           await saveDraft(page);
           const src = result.sheet.elements.find(item => item.id === result.snapshot.backgroundId)?.src;
@@ -356,7 +396,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await prepare(current, url);
           await waitForStudioPageRestored(current, saved.sheet);
           await closeMobileInspector(current, activate);
-          const restored = await drawingSnapshot(current, info, "restored", location);
+          const restored = await drawingSnapshot(current, info, "restored", location, hideOriginal);
           expect(restored.snapshot).toEqual(saved.snapshot);
           await selectStudioLayerThroughNavigator(current, saved.snapshot.backgroundId);
           await closeMobileInspector(current, activate);
@@ -370,6 +410,12 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(edit).toBeEnabled({ timeout: PREPARE });
           await activate(edit);
           await expect(button(character(current), "저장하고 장면으로 돌아가기")).toBeEnabled({ timeout: PREPARE });
+          const { toggle, heart, size, hidden } = await showHighlights(current, activate);
+          await expect(toggle).toHaveAttribute("aria-checked", "true");
+          await expect(heart).toHaveAttribute("aria-pressed", "true");
+          await expect.poll(async () => Number(await size.inputValue())).toBe(1.8);
+          await expect(hidden).toHaveAttribute("aria-checked", String(hideOriginal));
+          await current.screenshot({ path: info.outputPath("reopened-glint.png") });
           const panel = await openWorkbench(current, activate);
           await activate(panel.getByRole("tab", { name: "헤어 가닥", exact: true }));
           const hair = panel.getByRole("region", { name: "헤어 가이드 편집", exact: true });

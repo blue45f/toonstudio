@@ -1,5 +1,5 @@
 import { useThree } from "@react-three/fiber";
-import { createStudioActorDrawing } from "./studio-bg3d-actor-drawing";
+import { createStudioActorDrawing, studioActorVisibleDrawing } from "./studio-bg3d-actor-drawing";
 import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 import { parseAvatarForgeState } from "../vrm/studio-vrm-avatar-forge";
@@ -197,12 +197,7 @@ function StudioBg3dSharedVrmReadinessGate({
   const attachmentsActivatedRef = useRef(false);
   const webgpu = useThree(state => state.gl && "isWebGPURenderer" in state.gl && state.gl.isWebGPURenderer === true);
   // 이 컴포넌트는 컷의 원본 해시·배치·준비 세대마다 별도 키로 마운트한다.
-  const [drawing] = useState(() => {
-    const saved = source.scene.characterDrawing;
-    if (saved?.groom.groups.some(group => group.visible && group.guides.length)
-      || saved?.ink.some(layer => layer.visible && layer.strokes.length)) return saved;
-    return undefined;
-  });
+  const [drawing] = useState(() => studioActorVisibleDrawing(source.scene.characterDrawing));
   const drawingRef = useRef<ReturnType<typeof createStudioActorDrawing> | null>(null);
   useLayoutEffect(() => {
     if (!drawing) return;
@@ -368,11 +363,11 @@ function StudioBg3dSharedVrmReadinessGate({
       failRuntime("appearance-activation-unavailable", "원고 캐릭터의 적용 상태를 확인하지 못했어요.");
       return;
     }
-    // 펜선과 가닥이 모두 붙기 전에는 준비 완료나 캡처를 허용하지 않는다.
+    // 눈 하이라이트, 펜선과 가닥이 모두 붙기 전에는 준비 완료나 캡처를 허용하지 않는다.
     if (drawing) {
       const status = drawingRef.current?.check();
       if (status === "unavailable") {
-        failRuntime("drawing-unavailable", "이 배우의 3D 펜선과 헤어를 모두 표시하지 못했어요.");
+        failRuntime("drawing-unavailable", "이 배우의 눈 하이라이트, 3D 펜선 또는 헤어를 표시하지 못했어요.");
         return;
       }
       if (status !== "ready") return;

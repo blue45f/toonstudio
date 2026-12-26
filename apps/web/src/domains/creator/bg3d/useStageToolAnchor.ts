@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useId } from "react";
 
-export type StageToolName = "cast" | "pose" | "hands" | "props" | "detail";
+export type StageToolName = "cast" | "pose" | "face" | "hands" | "props" | "detail";
 interface Anchors {
   readonly register: (tool: StageToolName, target: HTMLElement | null) => void;
   readonly showTools: boolean;

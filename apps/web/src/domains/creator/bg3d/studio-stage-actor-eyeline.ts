@@ -3,6 +3,8 @@ import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-applicatio
 import { stageSubjectObject, type StageCameraHost } from "./studio-bg3d-camera-composition";
 import { readStageEyeAnchor } from "./studio-bg3d-portrait-framing";
 import type { StageDialogueActor } from "./studio-stage-dialogue-pair";
+import { createStageModelResolver } from "./studio-stage-model-identity";
+import { readWebtoonEyes } from "./studio-stage-webtoon-eyes";
 
 type Vec3 = StageDialogueActor["position"];
 
@@ -15,13 +17,15 @@ export function readStageActorEyeline(h: StageCameraHost, actor: StageDialogueAc
   if (actor.status !== "ready") return null;
   const root = stageSubjectObject(h, actor);
   let point: Vec3;
+  let webtoon: ReturnType<typeof readWebtoonEyes>;
   const world = new Matrix4();
   if (root) {
     for (let node = root.parent; node; node = node.parent) if (!node.visible) return null;
     if (!root.visible) return null;
     root.updateWorldMatrix(true, false);
     world.copy(root.matrixWorld);
-    const anchor = readStageEyeAnchor(root);
+    if (actor.model) webtoon = readWebtoonEyes(root, createStageModelResolver(h)(actor.model).contentHash);
+    const anchor = webtoon?.point ?? readStageEyeAnchor(root);
     if (anchor) {
       point = anchor;
     } else {
@@ -44,5 +48,5 @@ export function readStageActorEyeline(h: StageCameraHost, actor: StageDialogueAc
   const determinant = world.determinant();
   if (!Number.isFinite(determinant) || determinant === 0 || !point.every(Number.isFinite)) return null;
   const base = new Vector3().setFromMatrixPosition(world).toArray();
-  return { point, base, worldToActor: world.invert() };
+  return { point, base, webtoon, worldToActor: world.invert() };
 }

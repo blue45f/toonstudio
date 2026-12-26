@@ -179,8 +179,8 @@ export function StudioUnifiedStageCastSection({
 
   const handleMirrorSelectedPose = () => {
     const pose = selectedCustomModel?.pose;
-    if (busy || !selectedCustomModel || !pose?.joints.length) return;
-    if (!applyStagePose(h, selectedCustomModel.id, stageMirrorPosePatch(selectedModelJoints))) return unchanged();
+    if (moving || !selectedCustomModel || !pose?.joints.length || !isStagePoseTarget(h, selectedCustomModel)) return;
+    if (!applyStagePose(h, selectedCustomModel.id, stageMirrorPosePatch(selectedModelJoints, h))) return unchanged();
     onNotice?.(bt("선택한 인물의 몸 포즈를 좌우로 반전했어요.", "Mirrored this character’s body pose."));
   };
 
@@ -359,7 +359,7 @@ export function StudioUnifiedStageCastSection({
                   <button
                     type="button"
                     data-testid="unified-cast-mirror-pose-btn"
-                    disabled={!selectedCustomModel.pose?.joints.length}
+                    disabled={moving || !selectedCustomModel.pose?.joints.length}
                     onClick={handleMirrorSelectedPose}
                     className="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-xs font-medium text-fg-2 hover:bg-raised hover:text-fg"
                   >
@@ -523,8 +523,8 @@ export function StudioUnifiedStageCastSection({
                 ) : null}
               </div> : null}
 
-              {canExpress ? <StudioStageFaceControls
-                h={h} busy={busy} targets={selectedModelMorphTargets} onNotice={onNotice}
+              {canExpress ? <StudioStageFaceControls key={"face:" + selectedCustomModel?.id + ":" + selectedCustomModel?.modelId}
+                h={h} hash={hash} busy={moving} targets={selectedModelMorphTargets} onNotice={onNotice}
               /> : null}
 
               <details data-testid="unified-multi-hand-sync-details" className="rounded-lg border border-line bg-card">

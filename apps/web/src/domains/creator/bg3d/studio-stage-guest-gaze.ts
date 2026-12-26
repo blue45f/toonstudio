@@ -6,6 +6,7 @@ import { isFiniteVec3, isWithinWorldBounds } from "./studio-bg3d-inference-math"
 import { normalizeStudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { isStageDialogueActorHash } from "./studio-stage-dialogue-acting";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { stageWebtoonEyeOffset } from "./studio-stage-webtoon-eyes";
 
 interface Subject {
   readonly model: BgCustomModelInstance;
@@ -72,10 +73,12 @@ function readActor({ model, root, joints, contentHash }: Subject) {
     if (!byName.has("TS_Jaw") || left?.parentKey !== head.key || right?.parentKey !== head.key) return null;
     eye.fromArray(left.restPosition).lerp(new Vector3(...right.restPosition), 0.5).sub(new Vector3(...head.restPosition));
   } else {
-    // 눈 본이 없는 웹툰 배역은 머리 회전축과 정수리 사이에서 얼굴 중심을 잡는다.
+    // 실제 홍채 중심을 쓰고, 측정하지 않은 원고 첨부는 기존 정수리 기준을 유지한다.
     const crown = byName.get("TS_HeadCrown") ?? byName.get("TS_PortraitCrown");
     if (crown?.parentKey !== head.key) return null;
-    eye.y = (crown.restPosition[1] - head.restPosition[1]) * 0.4;
+    const measured = stageWebtoonEyeOffset(contentHash);
+    if (measured) eye.copy(measured);
+    else eye.y = (crown.restPosition[1] - head.restPosition[1]) * 0.4;
     if (!(eye.y > 0)) return null;
   }
   if (!eye.toArray().every(Number.isFinite)) return null;

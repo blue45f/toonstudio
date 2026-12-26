@@ -4,10 +4,12 @@ import { MToonMaterial } from "@pixiv/three-vrm";
 import { Group, Mesh, Scene, Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
 import { createCharacterDocumentV2 } from "../document/character-document";
 import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-document";
 import { executeCharacterAuthoringTaskInBrowser } from "../runtime/character-authoring-worker-client";
 import { executeCharacterAuthoringTask } from "../runtime/character-authoring-worker-runtime";
+import { startCharacterPrecisionGesture } from "../ui/character-precision-gesture";
 import { addCharacterGroomGroup, addCharacterGroomGuide } from "./character-groom-edit";
 import { useCharacterGroomRuntime } from "./use-character-groom-runtime";
 
@@ -41,6 +43,48 @@ function fixture(metaVersion: "0" | "1" = "1") {
 }
 
 describe("useCharacterGroomRuntime 준비와 복원", () => {
+  it("표정 연속 조절·확정·실행 취소 중에는 이미 머리에 붙은 가닥과 준비 상태를 유지한다", async () => {
+    const f = fixture();
+    const authority = new CharacterAuthoringAuthority(f.document);
+    const current = () => authority.getSnapshot().previewDocument ?? authority.getSnapshot().document;
+    vi.mocked(executeCharacterAuthoringTaskInBrowser).mockImplementation(async (task) => executeCharacterAuthoringTask(task));
+    const hook = renderHook(({ document }) => useCharacterGroomRuntime({ h: f.h, document, modelKey: "model:test" }),
+      { initialProps: { document: current() } });
+    await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+    const mesh = f.head.children[0]?.children[0];
+    expect(mesh).toBeInstanceOf(Mesh);
+    const expectSameMesh = () => {
+      hook.rerender({ document: current() });
+      expect(hook.result.current.status).toBe("ready");
+      expect(f.head.children[0]?.children[0]).toBe(mesh);
+    };
+    const edit = startCharacterPrecisionGesture<number>(authority, "shaper.precision/1", "표정",
+      (base, weight) => ({ ...base, expression: { ...base.expression, weights: { happy: weight } } }));
+    if (!edit) throw new Error("표정 조절을 시작할 수 없습니다.");
+    for (let i = 1; i <= 12; i += 1) {
+      expect(edit.preview(i / 12)).toBe(true);
+      expectSameMesh();
+    }
+    edit.commit();
+    expectSameMesh();
+    expect(authority.undo()).toBe(true);
+    expectSameMesh();
+    expect(authority.redo()).toBe(true);
+    expectSameMesh();
+    expect(current().expression.weights.happy).toBe(1);
+    const base = current();
+    expect(authority.dispatch({
+      commandId: "outline/skin", source: "user", label: "피부 외곽선", expectedDocumentId: base.documentId,
+      expectedRevision: base.revision, operations: [{ kind: "set-material-overrides", overrides: [{ materialId: "skin", outlineWidth: 0.01 }] }],
+    }).status).toBe("applied");
+    expectSameMesh();
+    expect(executeCharacterAuthoringTaskInBrowser).toHaveBeenCalledTimes(1);
+    const next = { ...current(), look: { ...current().look, colors: { ...current().look.colors, hairBase: "#63321b" } } };
+    hook.rerender({ document: next });
+    await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+    expect(f.head.children[0]?.children[0]).not.toBe(mesh);
+  });
+
   // 두 원본 배포 VRM의 rest 머리 회전과 얼굴 전방으로 구버전 가이드와 신형 가이드를 한 그룹에서 재생한다.
   it.each([
     { name: "루미", meta: "1" as const, rotation: [0.5, 0.5, 0.5, 0.5] as const, front: 1, originalHairColor: "#6d4b3a" },

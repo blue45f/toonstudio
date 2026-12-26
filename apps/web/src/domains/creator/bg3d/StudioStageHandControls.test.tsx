@@ -8,7 +8,10 @@ import { StudioStageHandControls } from "./StudioStageHandControls";
 import { readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document-types";
-import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
+import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
+import { loadStageActor } from "./studio-stage-actor.test-fixture";
+import { readStageHand, stageHandRig, STAGE_OPEN_HAND } from "./studio-stage-hand-values";
+import { STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
   STUDIO_STAGE_HAND_POSE_PRESETS,
@@ -33,7 +36,7 @@ function pose(spec: StageHandFingerPoseSpec) {
 }
 
 function mount(start = initial, descriptors: readonly StageJointDescriptorLike[] = joints,
-  heldHands?: readonly ("left" | "right")[]) {
+  heldHands?: readonly ("left" | "right")[], contentHash?: string) {
   let layer = start;
   const commands: boolean[] = [];
   const onNotice = vi.fn();
@@ -47,6 +50,7 @@ function mount(start = initial, descriptors: readonly StageJointDescriptorLike[]
         ...actor, id: "prop-" + side, parentId: id, handGrip: { side, before: [] },
       }))],
       selectedModelJoints: descriptors,
+      modelLibrary: contentHash ? [{ id: actor.modelId, contentHash }] : [],
       updateCustomModelPose: (target, update) => {
         const plan = planBgCustomModelPoseUpdate([actor], target, update);
         const next = plan?.customModels[0]?.pose;
@@ -74,6 +78,61 @@ const slider = (name: string) => screen.getByRole<HTMLInputElement>("slider", { 
 const adjust = (name: string, value: number) => fireEvent.change(slider(name), { target: { value: String(value) } });
 
 describe("장면 손가락 조절", () => {
+  it("배역 이름이나 손가락 수만으로 브이를 제공하지 않는다", async () => {
+    const { root, entry } = await loadStageActor("seoyun", "mobile");
+    mount(initial, collectStudioBg3dThreeJoints(root));
+    expect(screen.queryByRole("button", { name: "브이" })).toBeNull();
+    expect(button("활짝 펴기")).toBeTruthy();
+    cleanup();
+    mount(initial, joints, undefined, "sha256:" + entry.sha256);
+    expect(screen.queryByRole("button", { name: "브이" })).toBeNull();
+  });
+
+  it.each([false, true])("브이와 펼친 손을 각각 한 번에 적용하고 조절·이전 자세·다시 실행을 구분한다 · 간편 %s", async simple => {
+    const { root, entry } = await loadStageActor("seoyun", "mobile");
+    const descriptors = collectStudioBg3dThreeJoints(root);
+    const left = stageHandRig(descriptors, "left", true), right = stageHandRig(descriptors, "right", true);
+    if (!left || !right) throw new Error("양손 관절이 필요합니다.");
+    const controls = mount({ ...initial, joints: [] }, descriptors, simple ? ["right"] : undefined, "sha256:" + entry.sha256);
+    if (simple) fireEvent.click(button("손 모양 왼손"));
+    fireEvent.click(button("왼손"));
+    fireEvent.click(button("브이"));
+    controls.show();
+    const victory = controls.saved();
+    expect(victory.weight).toBe(initial.weight);
+    expect(readStageHand(left, victory.joints).values).toEqual(STAGE_VICTORY_HAND);
+    expect(readStageHand(right, victory.joints).touched).toBe(false);
+    expect(button("브이").getAttribute("aria-pressed")).toBe("true");
+    expect(button("가리키기").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("false");
+    adjust("손가락 벌림", 42);
+    controls.show();
+    const refined = controls.saved();
+    expect(readStageHand(left, refined.joints).values).toMatchObject({ ...STAGE_VICTORY_HAND, spread01: 0.42 });
+    fireEvent.click(button("활짝 펴기"));
+    controls.show();
+    const open = controls.saved();
+    expect(readStageHand(left, open.joints).values).toEqual(STAGE_OPEN_HAND);
+    expect(controls.commands).toEqual([true, false, true]);
+    controls.show(refined);
+    expect(slider("손가락 벌림").value).toBe("42");
+    controls.show(open);
+    expect(button("활짝 펴기").getAttribute("aria-pressed")).toBe("true");
+    if (simple) {
+      expect(screen.queryByRole("button", { name: "오른손에 복사" })).toBeNull();
+      expect(readStageHand(right, open.joints).touched).toBe(false);
+    } else {
+      fireEvent.click(button("오른손에 복사"));
+      controls.show();
+      expect(readStageHand(right, controls.saved().joints).values).toEqual(STAGE_OPEN_HAND);
+      fireEvent.click(button("검지만 펴기"));
+      controls.show();
+      expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("true");
+      expect(readStageHand(right, controls.saved().joints).values).toEqual(STAGE_OPEN_HAND);
+    }
+  });
+
   it("장면 도우미에서는 펼칠 때만 빈 손을 편집하고 쥔 손으로는 복사하지 않는다", () => {
     const { commands } = mount(initial, joints, ["right"]);
     const toggle = button("손 모양 왼손");

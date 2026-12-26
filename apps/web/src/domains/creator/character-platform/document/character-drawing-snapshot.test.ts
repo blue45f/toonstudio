@@ -2,6 +2,7 @@ import { STUDIO_VRM_DRAWING_MAX_BYTES } from "@toonstudio/contracts/studio-vrm-s
 import { isWorkVrmCutActorScene } from "@toonstudio/contracts/studio-work-vrm-cut-scene-shape";
 import { describe, expect, it, vi } from "vitest";
 
+import { DEFAULT_CHARACTER_EYE_HIGHLIGHT, editCharacterEyeHighlight } from "../../contracts/character-document/character-eye-highlight";
 import {
   createDefaultStudioVrmSceneDocument, parseStudioVrmSceneDocument, serializeStudioVrmSceneDocument,
 } from "../../contracts/studio-vrm-scene-document";
@@ -23,6 +24,43 @@ const doc = {
 };
 
 describe("원고가 소유하는 헤어와 3D 펜선", () => {
+  it("눈 하이라이트만 있는 컷도 두 눈의 모양과 위치, 꺼 둔 상태를 원고·팀 컷에서 보존한다", () => {
+    const eye = editCharacterEyeHighlight(DEFAULT_CHARACTER_EYE_HIGHLIGHT, {
+      look: { mode: "light", mirror: true, hideModelHighlight: true },
+      spot: { shape: "heart-glint", rotation: 34, size: 1.5, opacity: 0.6, offsetY: -0.2 },
+    });
+    for (const eyeHighlight of [DEFAULT_CHARACTER_EYE_HIGHLIGHT, eye, { ...eye, enabled: false }]) {
+      const source = { ...author, look: { ...author.look, eyeHighlight }, surfaceInk: { ...author.surfaceInk, layers: [] } };
+      const scene = draw(source);
+      const raw = serializeStudioVrmSceneDocument(scene);
+      if (!raw) throw new Error("눈 하이라이트가 있는 컷을 직렬화하지 못했어요.");
+      const copy = parseStudioVrmSceneDocument(raw);
+      expect(isWorkVrmCutActorScene(copy)).toBe(true);
+      expect(copy?.characterDrawing).toMatchObject({ eyeHighlight, ink: [], groom: { groups: [] } });
+      expect(scene.characterDrawing?.eyeHighlight?.right).not.toBe(scene.characterDrawing?.eyeHighlight?.left);
+      const opened = createCharacterPlacementSession(author, author, { save: vi.fn() }, false, copy?.characterDrawing);
+      expect(opened.document.look.eyeHighlight).toEqual(eyeHighlight);
+    }
+  });
+
+  it("과거 컷에서 연기만 바꿔도 원본 눈빛을 지우지 않으며 서로 다르게 고친 눈빛은 덮지 않는다", async () => {
+    const eye = DEFAULT_CHARACTER_EYE_HIGHLIGHT;
+    const stored = { ...author, look: { ...author.look, eyeHighlight: eye } };
+    const save = vi.fn(async (document: CharacterDocumentV3) => ({
+      status: "saved" as const, documentId: document.documentId, revision: document.revision, byteLength: 1,
+    }));
+    const past = createCharacterPlacementSession(stored, author, { save }, true, draw(author).characterDrawing);
+    expect(past.document.look.eyeHighlight).toBeUndefined();
+    await past.save({ ...past.document, expression: { ...past.document.expression, weights: { happy: 1 } } });
+    const updated = { ...stored, look: { ...stored.look, eyeHighlight: { ...eye, mode: "world" as const } } };
+    await expect(past.save(updated)).rejects.toThrow(/눈 하이라이트.*덮지 않았어요/u);
+    expect(save).not.toHaveBeenCalled();
+    const current = createCharacterPlacementSession(stored, author, { save }, true, draw(stored).characterDrawing);
+    await current.save(updated);
+    await current.save(current.document);
+    expect(save.mock.calls.map(([document]) => document.look.eyeHighlight)).toEqual([updated.look.eyeHighlight, eye]);
+  });
+
   it("저장·복제·재열기와 팀 원고 전달에서 가이드·가닥 색·개별 스킨 가중치까지 유지한다", () => {
     const linked = draw(doc);
     const raw = serializeStudioVrmSceneDocument(structuredClone(linked));
@@ -84,7 +122,15 @@ describe("원고가 소유하는 헤어와 3D 펜선", () => {
     const drawing = linked.characterDrawing;
     if (!drawing) throw new Error("펜선이 없습니다.");
     const layer = drawing.ink[0];
+    const eyes = DEFAULT_CHARACTER_EYE_HIGHLIGHT;
     for (const changed of [
+      ...[
+        null, { ...eyes, mode: "custom" }, { ...eyes, enabled: 1 }, { ...eyes, linked: null },
+        { ...eyes, hideModelHighlight: "true" }, { ...eyes, mirror: 1 }, { ...eyes, left: null },
+        ...[{ shape: "custom" }, { flip: 1 }, { size: 3.01 }, { opacity: -0.1 },
+          { offsetX: 1.1 }, { offsetY: Number.NaN }, { rotation: -181 }, { src: "https://example.test/eye" }]
+          .map(patch => ({ ...eyes, right: { ...eyes.right, ...patch } })),
+      ].map(eyeHighlight => ({ ...drawing, eyeHighlight })),
       { ...drawing, modelKey: "other" },
       { ...drawing, ink: [layer, layer] },
       { ...drawing, originalHair: { ...options.originalHair, url: "https://example.test/hair" } },

@@ -8,7 +8,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
 import { openStageFilters,
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, waitForStageAssistant, waitForStageInsertion,
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
 
@@ -66,7 +66,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect.poll(() => frames.evaluateAll(pictures => pictures.every(element =>
             element instanceof HTMLImageElement && element.complete && element.naturalWidth === 960 && element.naturalHeight === 162,
           ))).toBe(true);
-          await expect(tools.getByRole("button")).toHaveCount(5);
+          await expect(tools.getByRole("button")).toHaveCount(6);
+          await expect(shortcut("표정")).toBeVisible();
           await activate(shortcut("포즈"));
           await expect(poses).toBeFocused();
           await page.keyboard.press("Escape");
@@ -96,6 +97,27 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(point).toHaveAttribute("aria-pressed", "false");
           await redo(editor);
           await expect(point).toHaveAttribute("aria-pressed", "true");
+          const canvas = editor.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+          const original = await renderedStageSample(canvas);
+          await activate(editor.getByRole("group", { name: "선택 인물 확대" }).getByRole("button", { name: "왼손 크게 보기" }));
+          const pointed = await renderedStageSample(canvas, original);
+          const victory = fingers.getByTestId("unified-hand-preset-victory");
+          const spread = fingers.getByTestId("unified-hand-preset-open-spread");
+          await activate(victory);
+          await expect(victory).toHaveAttribute("aria-pressed", "true");
+          await expect(point).toHaveAttribute("aria-pressed", "false");
+          const peace = await renderedStageSample(canvas);
+          expect(changedArea(pointed, peace)).toBeGreaterThan(0.005);
+          await page.screenshot({ path: info.outputPath("victory.png") });
+          await activate(spread);
+          await expect(spread).toHaveAttribute("aria-pressed", "true");
+          expect(changedArea(peace, await renderedStageSample(canvas))).toBeGreaterThan(0.01);
+          await page.screenshot({ path: info.outputPath("spread.png") });
+          await undo(editor);
+          await expect(victory).toHaveAttribute("aria-pressed", "true");
+          await undo(editor);
+          await expect(point).toHaveAttribute("aria-pressed", "true");
+          await activate(editor.getByRole("button", { name: "확대 전 구도로 돌아가기" }));
           await activate(toggle);
         });
         await test.step("휴대폰과 손동작을 한 번에 추가하고 취소와 복원을 확인", async () => {

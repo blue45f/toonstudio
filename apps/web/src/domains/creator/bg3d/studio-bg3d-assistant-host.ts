@@ -12,6 +12,7 @@ import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-g
 import type { StudioBg3dWebtoonAtmospherePreset, StudioBg3dWebtoonAtmospherePresetId } from "./studio-bg3d-lighting-studio";
 import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapture";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import type { StudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
 
 type AssistantSceneNode = {
@@ -42,6 +43,9 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly genericModelClassifications?: StudioStageSpawnerHostLike["genericModelClassifications"];
   readonly sharedCharacters?: StageCameraHost["sharedCharacters"];
   readonly selectedModelJoints?: StudioStageSpawnerHostLike["selectedModelJoints"];
+  readonly selectedModelMorphTargets?: StudioUnifiedStageHostLike["selectedModelMorphTargets"];
+  readonly updateCustomModelMorph?: StudioUnifiedStageHostLike["updateCustomModelMorph"];
+  readonly finishStageFaceGesture?: StudioUnifiedStageHostLike["finishStageFaceGesture"];
   readonly updateCustomModelPose?: StudioStageSpawnerHostLike["updateCustomModelPose"];
   readonly updateCustomModelTransform?: StudioStageSpawnerHostLike["updateCustomModelTransform"];
   readonly changeSelectedGenericModelClassification?: StudioStageSpawnerHostLike["changeSelectedGenericModelClassification"];

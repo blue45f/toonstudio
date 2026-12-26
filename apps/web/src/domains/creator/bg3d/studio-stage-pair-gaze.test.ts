@@ -47,14 +47,13 @@ async function actor(name: Parameters<typeof loadStageActor>[0], profile: "deskt
 type Actor = Awaited<ReturnType<typeof actor>>;
 
 /** 원고의 관절을 실제 Three 복제본에 입히고 바인드 자세에서 얼굴이 향하던 +Z 방향의 변화를 잰다. */
-function measure({ root, joints }: Actor, model: BgCustomModelInstance) {
+function measure({ root, joints, entry }: Actor, model: BgCustomModelInstance) {
   const copy = clone(root);
   const skin = findStageWebtoonSkin(copy);
   if (!skin) throw new Error("웹툰 스킨이 없습니다.");
   const controller = createStudioBg3dThreePoseController(copy);
   const head = joints.find(joint => joint.name.endsWith("Head"));
-  const crown = joints.find(joint => joint.name.endsWith("Crown"));
-  if (!head || !crown) throw new Error("배역의 머리 관절이 없습니다.");
+  if (!head) throw new Error("배역의 머리 관절이 없습니다.");
   const bone = skin.body.skeleton.bones[head.jointIndex];
   const inverseRest = bone.matrixWorld.clone().invert().multiply(copy.matrixWorld);
   controller.applyFromRestPose(model.pose);
@@ -66,7 +65,10 @@ function measure({ root, joints }: Actor, model: BgCustomModelInstance) {
   group.updateMatrixWorld(true);
   const deformation = bone.matrixWorld.clone().multiply(inverseRest);
   const center = new Vector3(...head.restPosition);
-  center.y += (crown.restPosition[1] - head.restPosition[1]) * 0.4;
+  // 원본 정면의 두 홍채 중심에서 독립적으로 잰 머리 원점과의 거리(m).
+  if (entry.id === "webtoon-taeoh") center.add(new Vector3(0, 0.106, 0.107));
+  else if (entry.id === "webtoon-haeri") center.add(new Vector3(-0.009, 0.0547, 0.0974));
+  else throw new Error("검사할 눈 중심이 없습니다.");
   const body = skin.body.skeleton.bones.filter(item => !/(?:Neck|Head|Crown)$/u.test(item.name));
   const result = {
     center: center.applyMatrix4(deformation),

@@ -7,8 +7,8 @@ import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio
 import { transferStageActorPose } from "./studio-stage-actor-pose-transfer";
 import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { mirrorStageBodyPose } from "./studio-stage-character-controls";
-import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
-import { handContactPressure, illustratedFingerTurns } from "./studio-stage-illustrated-hands";
+import { readStageHand, stageHandRig, STAGE_OPEN_HAND } from "./studio-stage-hand-values";
+import { handContactPressure, illustratedFingerTurns, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import {
   buildStagePoseJointOverrides, stageEulerDegreesToQuaternion, STUDIO_STAGE_ACTING_POSE_PRESETS,
 } from "./studio-stage-pose-presets";
@@ -107,6 +107,24 @@ describe("시안과 은하의 서로 다른 기본 자세 사이에서 배역 �
       expect(transferStageActorPose(before, sian.root, eunha.root)).toEqual(after);
       expect(transferStageActorPose(after, eunha.root, sian.root)).toEqual(before);
     }
+  });
+
+  it("브이와 활짝 편 손의 마디를 새 배역에 맞추고 원고에서 다시 열어도 미세 조절값을 유지한다", () => {
+    const victory = { ...STAGE_VICTORY_HAND, spread01: 0.61, thumbOpposition01: 0.89 };
+    const open = { ...STAGE_OPEN_HAND, curl01: 0.08 };
+    const hands = (actor: Actor) => {
+      const joints = collectStudioBg3dThreeJoints(actor.root);
+      const left = stageHandRig(joints, "left", true), right = stageHandRig(joints, "right", true);
+      if (!left || !right) throw new Error("양손 관절이 없습니다.");
+      return layer([...left.pose(victory), ...right.pose(open)], false, 0.85);
+    };
+    const before = hands(sian);
+    const pose = transferStageActorPose(before, sian.root, eunha.root);
+    if (!pose) throw new Error("교체한 손이 없습니다.");
+    expect(pose).toEqual(hands(eunha));
+    expect(pose.joints).not.toEqual(before.joints);
+    const [saved] = reopenStageActors([{ ...createBgCustomModelInstance(eunha.entry.id, 0), pose }], [eunha.entry]);
+    expect(transferStageActorPose(saved.pose, eunha.root, sian.root)).toEqual(before);
   });
 
   it.each([false, true])("왼손 수치, 오른손 주먹, 꺼 둔 자세와 가중치를 저장하고 다시 연다 · 몸 반전 %s", mirrored => {

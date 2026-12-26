@@ -271,7 +271,11 @@ export class CharacterEyeHighlightRuntime {
   private light: { scene: THREE.Object3D | null; light: THREE.DirectionalLight | null; age: number } = { scene: null, light: null, age: 0 };
   private disposed = false;
 
-  constructor(private readonly source: CharacterEyeHighlightRigSource, private readonly onRebuild?: () => void) {
+  constructor(
+    private readonly source: CharacterEyeHighlightRigSource,
+    private readonly onRebuild?: () => void,
+    private readonly registerOverlay?: (mesh: THREE.Mesh, material: THREE.ShaderMaterial) => void,
+  ) {
     source.scene.updateWorldMatrix(true, true);
     this.rig = analyzeCharacterEyeHighlightRig(source);
   }
@@ -354,11 +358,12 @@ export class CharacterEyeHighlightRuntime {
   private buildOverlays(): void {
     const base = minimumRenderOrder(this.source.scene);
     const ordered = [...this.rig.draws].sort((a, b) => (a.role === b.role ? 0 : a.role === "iris" ? -1 : 1));
-    this.overlays = ordered.map((draw, index) => {
+    ordered.forEach((draw, index) => {
       const material = createOverlayMaterial(this.shared, draw);
       const mesh = createOverlay(draw, material, this.hidden, base - ordered.length - 1 + index, index);
       mesh.onBeforeRender = (renderer, scene, camera) => this.prepare(renderer, scene, camera);
-      return { mesh, material };
+      this.overlays.push({ mesh, material });
+      this.registerOverlay?.(mesh, material);
     });
   }
 

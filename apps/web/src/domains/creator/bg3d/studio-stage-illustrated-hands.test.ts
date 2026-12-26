@@ -6,7 +6,8 @@ import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } fro
 import { applyBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
-import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
+import { readStageHand, stageHandRig, STAGE_OPEN_HAND } from "./studio-stage-hand-values";
+import { STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import { buildStageHandFingerJointOverrides, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 import { buildStagePoseJointOverrides, resolveStageHumanoidJointMap, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { portraitPose } from "./studio-stage-portrait-pose";
@@ -65,6 +66,37 @@ describe.each(["desktop", "mobile"] as const)("일러스트 인물의 양손 · 
       controls.applyFromRestPose({ enabled: true, weight: 1, joints: saved });
       return saved;
     };
+    for (const side of ["left", "right"] as const) {
+      const rig = stageHandRig(joints, side, true);
+      if (!rig) throw new Error("손 관절을 찾지 못했습니다.");
+      const prefix = side === "left" ? "LeftHand" : "RightHand";
+      const finger = (digit: string) => {
+        const [a, b, c, d] = [1, 2, 3, 4].map(part => point(prefix + digit + part));
+        const first = b.clone().sub(a), middle = c.clone().sub(b), last = d.clone().sub(c);
+        return {
+          bend: Math.max(first.angleTo(middle), middle.angleTo(last)) * 180 / Math.PI,
+          direction: d.sub(a).normalize(),
+        };
+      };
+      const open = apply(rig.pose(STAGE_OPEN_HAND));
+      expect(readStageHand(rig, open).values).toEqual(STAGE_OPEN_HAND);
+      const fan = ["Index", "Middle", "Ring", "Pinky"].map(finger);
+      for (const [i, item] of fan.entries()) {
+        expect(item.bend).toBeLessThan(6);
+        if (i) expect(item.direction.angleTo(fan[i - 1].direction)).toBeGreaterThan(0.15);
+      }
+      const victory = apply(rig.pose(STAGE_VICTORY_HAND));
+      expect(readStageHand(rig, victory).values).toEqual(STAGE_VICTORY_HAND);
+      const [index, middle, ring, pinky] = ["Index", "Middle", "Ring", "Pinky"].map(finger);
+      const opening = index.direction.angleTo(middle.direction) * 180 / Math.PI;
+      expect(opening).toBeGreaterThan(22);
+      expect(opening).toBeLessThan(29);
+      expect(index.bend).toBeLessThan(6);
+      expect(middle.bend).toBeLessThan(6);
+      expect(ring.direction.dot(middle.direction)).toBeLessThan(0);
+      expect(pinky.direction.dot(middle.direction)).toBeLessThan(0);
+      expect(stageHandRig(joints, side)?.pose(STAGE_VICTORY_HAND)).toEqual([]);
+    }
     apply(closed);
     const fistTips = readings();
     const pointing = buildStageHandFingerJointOverrides(joints, { ...close, keepIndexExtended: true });

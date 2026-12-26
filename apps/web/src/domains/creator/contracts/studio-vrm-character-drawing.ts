@@ -1,6 +1,7 @@
 import { isStudioVrmCharacterDrawing } from "@toonstudio/contracts/studio-vrm-scene-fields";
 
 import type { CharacterMaterialOverrideV3 } from "./character-document/character-document";
+import type { CharacterEyeHighlightLookV3 } from "./character-document/character-eye-highlight";
 import type { CharacterGroomDocument } from "./character-document/character-groom-schema";
 import type { CharacterSurfaceInkLayer, CharacterSurfaceInkStroke } from "./character-document/character-surface-ink-schema";
 
@@ -33,6 +34,8 @@ export interface StudioVrmCharacterDrawing {
   readonly originalHair: { readonly baseColor: string; readonly rimColor: string } | null;
   readonly materials: readonly CharacterMaterialOverrideV3[];
   readonly outline: string | null;
+  /** 꺼 둔 값도 위치와 모양을 보존한다. 설정이 없으면 원래 눈만 그린다. */
+  readonly eyeHighlight?: CharacterEyeHighlightLookV3;
 }
 
 export function isStudioVrmDrawingSnapshot(value: unknown, model: unknown): value is StudioVrmCharacterDrawing {

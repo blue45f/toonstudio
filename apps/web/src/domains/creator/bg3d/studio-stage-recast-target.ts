@@ -1,4 +1,7 @@
 import type { StageSpawnSpec, StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { readStudioBg3dModelCacheEntry, type StudioBg3dMaterialBackend } from "./studio-bg3d-model-material-variant";
+import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
+import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import type { StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -6,6 +9,22 @@ import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 export interface StageRecast {
   readonly sourceHash: string;
   readonly targetHash: string;
+}
+
+type Model = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale" | "runtimeVariant"> & {
+  readonly record: Pick<StudioBg3dModelRootCacheEntry["record"], "id" | "contentHash" | "byteSize">;
+};
+export interface StageRecastCache {
+  readonly modelRootCacheRef: { readonly current: ReadonlyMap<string, Model> };
+  readonly materialBackend?: StudioBg3dMaterialBackend;
+}
+
+/** 가져오기 예산을 계산할 때도 최종 교체와 같은 원본과 재질 변형만 신뢰한다. */
+export function readStageRecastRoot(ctx: Partial<StageRecastCache>, modelId: string, attachment: StudioBg3dModelAttachment) {
+  const cache = ctx.modelRootCacheRef?.current;
+  const model = cache && readStudioBg3dModelCacheEntry(cache, modelId, ctx.materialBackend);
+  return model && model.record.contentHash === attachment.hash && model.record.byteSize === attachment.byteSize
+    ? model.root : undefined;
 }
 
 /** 같은 배역의 기기별 파일도 같은 인물이다. 파일명이나 분류만 맞는 외부 모델은 받지 않는다. */
