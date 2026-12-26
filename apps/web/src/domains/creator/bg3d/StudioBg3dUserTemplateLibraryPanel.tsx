@@ -1,8 +1,9 @@
 import { Loader2, RefreshCw, Trash2, Upload } from "lucide-react";
 
-import { formatI18nTemplate, translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
 import "../studio-bg3d-panel-status-i18n";
+import "./studio-bg3d-template-disclosure-i18n";
 import { cx } from "@/shared/lib/cx";
 
 import type { Bg3dTemplateLibraryEntry } from "./studio-bg3d-template-library-loader";
@@ -46,6 +47,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
   onRetry,
 }: StudioBg3dUserTemplateLibraryPanelProps) {
   const t = useT();
+  const bt = useBilingual("StudioBg3dUserTemplateLibraryPanel");
   const busy = applyingTemplateId !== null;
 
   return (
@@ -58,14 +60,14 @@ export function StudioBg3dUserTemplateLibraryPanel({
           id="bg3d-user-template-library-title"
           className="flex items-center gap-1.5 text-xs font-bold text-fg"
         >
-          내 템플릿
+          {t("studio.bg3d.userTemplateLibrary.title", "내 템플릿")}
         </h4>
         <span className="rounded-full border border-line bg-card px-2 py-1 text-xs font-semibold text-fg-3">
-          {entries.length}개
+          {formatI18nTemplate(t(entries.length === 1 ? "studio.bg3d.userTemplateLibrary.countOne" : "studio.bg3d.userTemplateLibrary.count", "{count}개"), { count: entries.length })}
         </span>
       </div>
       <p className="mb-3 text-xs leading-relaxed text-fg-3">
-        현재 장면을 이 브라우저의 SQLite/OPFS에 저장하고 다시 불러올 수 있어요.
+        {bt("현재 장면을 이 브라우저의 SQLite/OPFS에 저장하고 다시 불러올 수 있어요.", "Save the current scene in this browser’s SQLite/OPFS storage and reopen it later.")}
       </p>
       <button
         type="button"
@@ -81,7 +83,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
         ) : (
           <Upload size={14} aria-hidden />
         )}
-        현재 장면을 내 템플릿으로 저장
+        {bt("현재 장면을 내 템플릿으로 저장", "Save current scene to My templates")}
       </button>
 
       {status === "idle" || status === "loading" ? (
@@ -134,7 +136,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
             >
               <button
                 type="button"
-                aria-label={`${entry.name} 적용`}
+                aria-label={formatI18nTemplate(bt("{v0} 적용", "Apply {v0}"), { v0: entry.name })}
                 className="grid min-h-[5rem] w-full gap-2 px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={status !== "ready" || applyDisabled || busy}
                 onClick={() => onApply(entry)}
@@ -154,17 +156,17 @@ export function StudioBg3dUserTemplateLibraryPanel({
                         : "bg-raised text-fg-3",
                     )}
                   >
-                    {entry.commercialUse ? "상업 이용 가능" : "상업 이용 확인 필요"}
+                    {entry.commercialUse ? bt("상업 이용 가능", "Commercial use permitted") : bt("상업 이용 확인 필요", "Verify commercial use")}
                   </span>
                 </span>
               </button>
               <button
                 type="button"
                 aria-label={formatI18nTemplate(
-                  translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dUserTemplateLibraryPanel", "ko", "{v0} 템플릿 삭제"),
+                  bt("{v0} 템플릿 삭제", "Delete template {v0}"),
                   { v0: String(entry.name) },
                 )}
-                title={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dUserTemplateLibraryPanel", "ko", "템플릿 삭제")}
+                title={bt("템플릿 삭제", "Delete template")}
                 className="absolute right-1.5 top-1.5 grid size-11 place-items-center rounded-lg border border-line bg-panel/90 text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
                 disabled={status !== "ready" || busy}
                 onClick={(event) => {
