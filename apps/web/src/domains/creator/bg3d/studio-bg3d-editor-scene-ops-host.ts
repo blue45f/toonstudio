@@ -1,9 +1,7 @@
 "use no memo";
 import type { StudioBg3dEditorHostBag, StudioBg3dTemplateSource } from "./studio-bg3d-editor-host-bag";
-import type { StudioBg3dTemplateInstance } from "./studio-bg3d-template-instance"; import type { StudioBg3dTemplateOrganizerCommand } from "./studio-bg3d-template-organizer-runtime";
-// React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
-// 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
-// (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
+import type { StudioBg3dTemplateOrganizerCommand } from "./studio-bg3d-template-organizer-runtime";
+// 렌더마다 같은 호스트 객체에 새 상태를 채운다. 참조를 기준으로 캐시하면 탭 전환이 화면에 반영되지 않는다.
 import { persistTemporaryStudioModels, SESSION_MODEL_STORAGE_NOTICE } from "./studio-bg3d-session-model-storage";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
 import * as R from "./studio-bg3d-editor-runtime-bindings";
@@ -23,6 +21,7 @@ import { hasStageFormationChange, planStageFormationModels } from "./studio-stag
 import type { StudioBg3dSharedPlacementChange } from "./studio-bg3d-shared-stage-editor-session";
 import { commitStudioBg3dHistoryTransition, readStudioBg3dSharedPlacementStep, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory } from "./studio-bg3d-history-command-adapter";
 import {
+  type StudioBg3dTemplateInstance,
   allocateStudioBg3dTemplateInstanceNodeIds,
   collectStudioBg3dTemplateInstances,
   orderStudioBg3dHierarchySelectionRootsFirst,
@@ -34,9 +33,7 @@ import { readStudioBg3dTemplateStaticModelWorldBounds } from "./studio-bg3d-temp
 import { formatNumber } from "@/shared/lib/format";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 import { createStudioBg3dGeneratedPartsCommand } from "./studio-bg3d-generated-parts-command";
-import {
-  hasStudioBg3dTemplateContent, prepareStudioBg3dTemplateSave,
-} from "./studio-bg3d-measurement-template";
+import { hasStudioBg3dTemplateContent, prepareStudioBg3dTemplateSave } from "./studio-bg3d-measurement-template";
 import type { StudioBg3dRuntimeToDocumentResult } from "./studio-bg3d-scene-runtime";
 
 export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
