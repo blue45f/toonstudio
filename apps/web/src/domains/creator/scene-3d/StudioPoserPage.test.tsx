@@ -12,6 +12,7 @@ import { StudioDocumentLayoutContext, type StudioDocumentLayoutRuntime } from ".
 import { createStudioProject } from "../project/project-library-store";
 import { createStudioProjectDocument } from "../project/project-document-store";
 import { StudioPoserPage } from "./StudioPoserPage";
+import { StudioPoserPageTools } from "./StudioPoserPageHeader";
 import type { StudioPoserPageChrome } from "./poser/studio-mannequin-poser-contracts";
 
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
@@ -58,6 +59,7 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     externalSolverRequest?: { readonly solverId: string; readonly nonce: number };
     pageChrome: StudioPoserPageChrome;
   }) => {
+    const [tool, setTool] = useState<string | null>(null);
     applyBodyRef.current = applyBody;
     if (quickActionRef) {
       quickActionRef.current = {
@@ -75,7 +77,7 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     >
       {pageChrome.leading}
       <MoreMenu label="포즈 더보기" items={pageChrome.more} />
-      {pageChrome.tools.map((tool) => <div key={tool.id} data-tool={tool.id}>{tool.lazy ? null : tool.content}</div>)}
+      <StudioPoserPageTools chrome={pageChrome} tool={tool} fallback={null} isKo onChoose={setTool} />
       {/* 실제 패널의 엔진 상태 배지 — 부팅 안내가 준비됨을 읽는 계약이다. */}
       <span data-testid="studio-poser-engine-status" data-engine-state="ready" />
       <button type="button" onClick={onClose}>
@@ -243,6 +245,27 @@ describe("StudioPoserPage (/studio/poser)", () => {
     fireEvent.click(screen.getByRole("button", { name: "캡처 저장" }));
     expect(click).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("location")).toBeNull();
+  });
+
+  it("대사로 추천을 열면 포즈 목록에서 고른 자세를 적용할 수 있다", async () => {
+    renderPage();
+    const region = { name: "표정·포즈 연출 제안" };
+    expect(screen.queryByRole("region", region)).toBeNull();
+    const toggle = (checked: boolean) => {
+      fireEvent.keyDown(screen.getByRole("button", { name: /더 많은 도구/u }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "대사로 추천", checked }));
+    };
+    toggle(false);
+    const panel = within(await screen.findByRole("region", region));
+    fireEvent.change(panel.getByRole("textbox"), { target: { value: "너 때문에 다 망쳤어. 화나 죽겠어!" } });
+    const [pose] = await panel.findAllByRole("button", { name: "이 포즈 적용" });
+    expect(pose.getAttribute("aria-pressed")).toBe("false");
+    applyBody.mockClear();
+    fireEvent.click(pose);
+    expect(applyBody).toHaveBeenCalledWith({}, expect.stringMatching(/./u));
+    expect(pose.getAttribute("aria-pressed")).toBe("true");
+    toggle(true);
+    expect(screen.queryByRole("region", region)).toBeNull();
   });
 
   it("3D 연출 도구는 ⋯에서 열 때 비로소 불러와 한 창에 담는다", async () => {
