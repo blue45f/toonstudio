@@ -45,7 +45,8 @@ describe("Shaper-inspired character workshop product boundary", () => {
     expect(pose).toContain("filterPhotoPoseBones");
     expect(pose).toContain('role="radiogroup" aria-label={text("photoApplyScope")}');
     expect(pose).toContain("<SkeletonPreview");
-    expect(posePreview).toContain("<image href={imageUrl}");
+    expect(posePreview).toContain("<img src={previewUrl}");
+    expect(posePreview).not.toContain("<image href={imageUrl}");
     expect(pose).toContain("replacePreviewUrl(null)");
   });
 

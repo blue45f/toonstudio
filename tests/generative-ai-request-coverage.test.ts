@@ -122,7 +122,7 @@ describe("브라우저가 연결할 수 있는 주소", () => {
   });
 
   it("생성형 AI가 아니라고 적은 주소로 가는 요청은 실제로 막지 않는다", () => {
-    const blocked = [...NOT_GENERATIVE_HOSTS].filter((host) => blocks(`https://${host.replace("*", "a")}/v1/upload`));
+    const blocked = [...NOT_GENERATIVE_HOSTS].filter((host) => blocks(`https://${host.replaceAll("*", "a")}/v1/upload`));
     expect(blocked).toEqual([]);
   });
 });
