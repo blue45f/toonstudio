@@ -795,6 +795,13 @@ test("다섯 shard는 foundation 64개·character 실물 VRM 23개·hero 모델 
     assert.throws(() => assertStaticCheckoutInputContract(altered, repoRoot, job("typecheck")), { code: "ERR_ASSERTION" },
       "Atelier 선언의 누락·중복·다른 shard 소유를 거부해야 합니다.");
   }
+  const expressions = "        /apps/web/public/assets/3d/webtoon-scenes/expressions/*.webp\n";
+  assert.equal(job("static").split(expressions).length, 2);
+  for (const replacement of ["", expressions.repeat(2), expressions.replace("expressions", "unexpected"), expressions.replace("*.webp", "*")]) {
+    const altered = job("static").replace(expressions, replacement);
+    assert.throws(() => assertStaticCheckoutInputContract(altered, repoRoot, job("typecheck")), { code: "ERR_ASSERTION" },
+      "배역 표정 입력의 누락·중복·다른 경로·넓은 패턴을 거부해야 합니다.");
+  }
   const foundationDocuments = [...job("static").matchAll(/\$\{\{ matrix\.shard == 'studio-foundation' && '(\/docs\/[^']+)' \|\| '' \}\}/gu)];
   assert.equal(foundationDocuments.length, 19, "foundation 문서 선언은 정확히 19개여야 합니다.");
 });
