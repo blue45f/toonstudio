@@ -13,6 +13,10 @@ const appRouterSource = readFileSync(
   resolve(process.cwd(), "apps/web/src/app/routes/AppRouter.tsx"),
   "utf8",
 );
+const appRouteTreeSource = readFileSync(
+  resolve(process.cwd(), "apps/web/src/app/routes/app-route-tree.tsx"),
+  "utf8",
+);
 const creatorRoutesSource = readFileSync(
   resolve(process.cwd(), "apps/web/src/app/routes/groups/creator.routes.tsx"),
   "utf8",
@@ -67,7 +71,9 @@ describe("Studio router bundle boundaries", () => {
 
   it("gives AppRouter one domain-owned lazy Studio entry instead of competing flat routes", () => {
     expect(appRouterSource).toContain('import { appRoutes } from "./groups/app-routes"');
-    expect(appRouterSource).toContain("appRoutes.map");
+    expect(appRouterSource).toContain("<AppRouteTree");
+    expect(appRouteTreeSource).toContain('import { appRoutes } from "./groups/app-routes"');
+    expect(appRouteTreeSource).toContain("appRoutes.map");
     expect(creatorRoutePagesSource).toContain(
       'import("@/domains/creator/studio-router/StudioRouter")',
     );

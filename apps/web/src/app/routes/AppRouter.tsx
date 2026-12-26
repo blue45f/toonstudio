@@ -1,29 +1,19 @@
 import { legacyStudioEditorHref, readInitialDocumentPathname } from "./studio-entry-redirect";
-import { lazy, Suspense, useEffect, useMemo } from "react";
-import { matchRoutes, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { Suspense, useEffect, useMemo } from "react";
+import { matchRoutes, Navigate, useLocation } from "react-router-dom";
 
 import { appRoutes } from "./groups/app-routes";
-import { CommandPaletteEventBridge } from "./command-palette-event-bridge";
+import { AppRouteTree } from "./app-route-tree";
 import { RouteFallback } from "./route-fallback";
-import { RouteStage } from "./route-stage";
 import { useRouteTitle } from "./route-titles";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useI18n } from "@/shared/lib/i18n";
-import { ErrorBoundary } from "@/app/errors/error-boundary";
 import { SiteRouteExperienceBoundary } from "@/shared/components/SiteRouteExperienceBoundary";
-import { StudioOfflineRuntimeBoundary } from "@/domains/creator/offline/StudioOfflineRuntimeBoundary";
-import { isStudioOfflineRuntimePath } from "@/domains/creator/offline/studio-offline-runtime-path";
 import {
   isStudioWorkspaceLocation,
   isStudioWorkspaceRoutePathname,
 } from "./studio-route-predicates";
-
-const StudioOfflineRuntime = lazy(
-  () => import("@/domains/creator/offline/StudioOfflineRuntime").then((module) => ({
-    default: module.StudioOfflineRuntime,
-  })),
-);
 
 // This module lives for one browser document. Retain editor delivery mode across SPA transitions,
 // but do not load cross-origin isolation for the lightweight Studio home, assets or learning pages.
@@ -35,29 +25,6 @@ const StudioCrossOriginIsolationGate = lazyRetry(
   })),
   "StudioCrossOriginIsolationGate",
 );
-
-/** Render the registered application routes inside their loading and error boundaries. */
-function AppRouteTree({ pathname, search, title }: Readonly<{ pathname: string; search: string; title: string }>) {
-  return (
-    <RouteStage pathname={pathname} search={search} accessibleTitle={title}>
-      <ErrorBoundary resetKey={`${pathname}${search}`}>
-        {isStudioOfflineRuntimePath(pathname) ? (
-          <StudioOfflineRuntimeBoundary>
-            <Suspense fallback={null}><StudioOfflineRuntime /></Suspense>
-          </StudioOfflineRuntimeBoundary>
-        ) : null}
-        <CommandPaletteEventBridge />
-        <Suspense fallback={<RouteFallback accessibleTitle={title} />}>
-          <Routes>
-            {appRoutes.map(({ element, id, path }) => (
-              <Route key={id} id={id} path={path} element={element} />
-            ))}
-          </Routes>
-        </Suspense>
-      </ErrorBoundary>
-    </RouteStage>
-  );
-}
 
 /** Render application routing with cross-origin isolation limited to editor workspaces. */
 export function AppRouter() {
