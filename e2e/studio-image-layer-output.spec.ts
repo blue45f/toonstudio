@@ -7,7 +7,6 @@ import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } f
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
-import { confirmFixtureEditingRights } from "./helpers/studio-image-copy-rights";
 
 interface ExportDiagnostics {
   readonly console: { type: string; text: string; url: string; args: unknown[] }[];
@@ -79,7 +78,6 @@ async function openImageLayerSection(page: Page): Promise<Locator> {
     if (await ancestor.getAttribute("open") === null) await clickVisible(ancestor.locator(":scope > summary"));
   }
   if (await section.getAttribute("open") === null) await clickVisible(section.locator(":scope > summary"));
-  await confirmFixtureEditingRights(section);
   await expect(section.getByRole("button", { name: "모든 이미지 레이어 PNG ZIP", exact: true })).toBeVisible({ timeout: 10_000 });
   return section;
 }

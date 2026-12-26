@@ -26,24 +26,6 @@ function props() {
 }
 
 describe("실제 출력 메뉴의 이미지 레이어 실행", () => {
-  it("편집용 사본의 권한은 직접 확인한 이미지 묶음에만 적용한다", async () => {
-    const p = props();
-    const context = { ...p.context, canExport: false, canConfirmEditingCopy: true };
-    const view = render(<StudioImageLayerExportSection {...p} context={context} />);
-    const action = () => screen.getByRole("button", { name: "선택 이미지 원본 크기 PNG", hidden: true });
-    expect(action().hasAttribute("disabled")).toBe(true);
-    fireEvent.click(screen.getByLabelText(/편집용으로 저장할 권한/u));
-    expect(action().hasAttribute("disabled")).toBe(false);
-    fireEvent.click(action());
-    await waitFor(() => expect(downloadBlob).toHaveBeenCalledTimes(1));
-    expect(context.canExport).toBe(false);
-    view.rerender(<StudioImageLayerExportSection {...p} context={context} elements={[...elements]} />);
-    expect(action().hasAttribute("disabled")).toBe(true);
-    view.rerender(<StudioImageLayerExportSection {...p} context={{ ...context, canConfirmEditingCopy: false }} />);
-    expect(screen.queryByLabelText(/편집용으로 저장할 권한/u)).toBeNull();
-    expect(action().hasAttribute("disabled")).toBe(true);
-  });
-
   it("선택 원본 PNG 버튼은 선택 ID와 취소 신호를 정본 호스트에 전달한다", async () => {
     const p = props(); render(<StudioImageLayerExportSection {...p} />);
     fireEvent.click(screen.getByRole("button", { name: "선택 이미지 원본 크기 PNG", hidden: true }));

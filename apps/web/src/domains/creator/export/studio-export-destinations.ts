@@ -55,7 +55,6 @@ interface StudioExportDestinationRightsFinding {
 }
 
 interface StudioExportRightsGateState {
-  readonly canConfirmEditingCopy: boolean;
   readonly blocked: boolean;
   readonly blockerCount: number;
   readonly findings: readonly StudioExportDestinationRightsFinding[];
@@ -211,16 +210,6 @@ interface PageLike {
   readonly elements?: unknown;
 }
 
-function isLocalEditingSource(element: El): boolean {
-  const local = (src: string) => /^data:image\/(?:png|jpeg|webp);base64,/u.test(src);
-  if (element.maskSrc && !local(element.maskSrc)) return false;
-  return element.type !== "image" || (
-    local(element.src) && (!element.filterMaskSrc || local(element.filterMaskSrc))
-    && !element.filterMaskSurfaceId && !element.bg3dLtBundleReference
-    && !element.sourceRights && !element.bundleSourceCredit
-  );
-}
-
 function toProjectionPages(
   documentPages?: readonly object[] | null,
   activePage?: object | null,
@@ -267,11 +256,15 @@ function classifyLicenseFailure(licenseCode: string): "non-commercial" | "unveri
   return null;
 }
 
+function isExternalHttpAssetSrc(src: unknown): boolean {
+  return typeof src === "string" && /^(?:https?:)?\/\//iu.test(src.trim());
+}
+
 function collectRightsFindings(input: {
   readonly documentPages?: readonly object[] | null;
   readonly activePage?: object | null;
   readonly rightsAssets?: readonly PreflightAssetLicense[];
-}) {
+}): readonly StudioExportDestinationRightsFinding[] {
   const findings: StudioExportDestinationRightsFinding[] = [];
   const seen = new Set<string>();
   const push = (finding: StudioExportDestinationRightsFinding) => {
@@ -332,12 +325,15 @@ function collectRightsFindings(input: {
 
   // 3. Placed raster / external / AI / 3D assets on document pages (fail-closed)
   const pages = toProjectionPages(input.documentPages, input.activePage);
+  const imageElementsByKey = new Map<string, Extract<El, { type: "image" }>>();
+  for (const page of pages) {
+    for (const element of page.elements) {
+      if (element.type !== "image") continue;
+      imageElementsByKey.set(`${page.id}:${element.id}`, element);
+      if (!imageElementsByKey.has(element.id)) imageElementsByKey.set(element.id, element);
+    }
+  }
   const usages = projectStudioAssetRightsUsages(pages);
-  // 직접 가져온 원본의 편집 권한만 확인할 수 있다. 외부 URL도 local-upload로 분류될 수 있다.
-  const canConfirmEditingCopy = findings.length === 0 && usages.length > 0
-    && usages.every(usage => usage.source?.kind === "local-upload" && usage.licenseId === "unknown"
-      && usage.commercialUse === "unknown")
-    && pages.every(page => page.elements.every(isLocalEditingSource));
   for (let index = 0; index < usages.length; index += 1) {
     const usage = usages[index]!;
     const assetId = typeof usage.assetId === "string" && usage.assetId ? usage.assetId : `placed-asset-${index + 1}`;
@@ -358,6 +354,17 @@ function collectRightsFindings(input: {
         reasonKind: "non-commercial",
       });
     } else if (commercial !== true && commercial !== "allowed") {
+      const elementId = typeof usage.elementId === "string" ? usage.elementId : "";
+      const pageId = typeof usage.pageId === "string" ? usage.pageId : "";
+      const placed = elementId
+        ? (imageElementsByKey.get(`${pageId}:${elementId}`) ?? imageElementsByKey.get(elementId))
+        : undefined;
+      const sourceKind = usage.source?.kind;
+      // 작가가 직접 가져온 로컬 작업 이미지(data:/blob:)와 스튜디오 내부 AI 보정 레이어는
+      // 권리 미확인 외부 URL 소재로 오탐해 로컬 출고·레이어 저장을 막지 않는다.
+      if ((sourceKind === "local-upload" || sourceKind === "ai-generated") && !isExternalHttpAssetSrc(placed?.src)) {
+        continue;
+      }
       push({
         assetId,
         name: licenseLabel || assetId,
@@ -367,7 +374,7 @@ function collectRightsFindings(input: {
     }
   }
 
-  return { findings: Object.freeze(findings), canConfirmEditingCopy };
+  return Object.freeze(findings);
 }
 
 function buildRightsBlockReasons(
@@ -401,11 +408,10 @@ function evaluateStudioExportRightsGate(input: {
   readonly activePage?: object | null;
   readonly rightsAssets?: readonly PreflightAssetLicense[];
 }): StudioExportRightsGateState {
-  const { findings, canConfirmEditingCopy } = collectRightsFindings(input);
+  const findings = collectRightsFindings(input);
   const { reasonKo, reasonEn } = buildRightsBlockReasons(findings);
   return Object.freeze({
     blocked: findings.length > 0,
-    canConfirmEditingCopy,
     blockerCount: findings.length,
     findings,
     reasonKo,

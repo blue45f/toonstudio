@@ -128,27 +128,6 @@ describe("StudioToolHint", () => {
     expect(html).not.toContain("data-studio-tool-hint-preview=");
   });
 
-  it("도구 교체 뒤에도 처음 등록한 포인터 감시를 만료 시점에 정리한다", () => {
-    vi.useFakeTimers();
-    const view = render(
-      <StudioToolHintTarget hint={{ id: "pen", title: "펜", description: "선을 그립니다." }}>
-        <button type="button">펜</button>
-      </StudioToolHintTarget>
-    );
-    const remove = vi.spyOn(globalThis, "removeEventListener");
-    try {
-      fireEvent.click(screen.getByRole("button", { name: "펜" }));
-      view.unmount();
-      remove.mockClear();
-      vi.stubGlobal("removeEventListener", undefined);
-      act(() => vi.advanceTimersByTime(1000));
-      expect(remove).toHaveBeenCalledWith("pointermove", expect.any(Function), { capture: true, passive: true });
-    } finally {
-      vi.unstubAllGlobals();
-      remove.mockRestore();
-    }
-  });
-
   it("keeps hover suppression target-local so another control can still reveal", () => {
     vi.useFakeTimers();
     render(

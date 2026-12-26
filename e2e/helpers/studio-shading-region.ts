@@ -5,7 +5,6 @@ import { expect, type Locator, type Page, type TestInfo } from "@playwright/test
 import { openStudioExportPanel, openStudioLayerNavigator } from "../../scripts/lib/studio-shell-interactions";
 
 import { activate, closeInspector, type WorkflowImage } from "./studio-auto-color-workflow";
-import { confirmFixtureEditingRights } from "./studio-image-copy-rights";
 
 export const SHADING_REGION_WIDTH = 160;
 export const SHADING_REGION_HEIGHT = 120;
@@ -142,7 +141,6 @@ export async function nativePng(page: Page, image: WorkflowImage, info: TestInfo
     if (await ancestor.getAttribute("open") === null) await activate(ancestor.locator(":scope > summary"));
   }
   if (await section.getAttribute("open") === null) await activate(section.locator(":scope > summary"));
-  await confirmFixtureEditingRights(section);
   const button = section.getByRole("button", { name: "선택 이미지 원본 크기 PNG", exact: true });
   await expect(button).toBeEnabled({ timeout: 10_000 });
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), activate(button)]);

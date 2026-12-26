@@ -203,24 +203,6 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     expect(screen.getByRole("button", { name: "WebP로 내려받기" }).hasAttribute("disabled")).toBe(true);
   });
 
-  it.each([
-    [{ src: "data:image/png;base64,AAAA" }, true],
-    [{ src: "https://example.test/asset.png" }, false],
-    [{ src: "data:image/svg+xml;base64,AAAA" }, false],
-    [{ src: "data:image/png;base64,AAAA", maskSrc: "https://example.test/mask.png" }, false],
-    [{ src: "data:image/png;base64,AAAA", filterMaskSrc: "https://example.test/mask.png" }, false],
-  ] as const)("상업 출고를 차단하고 로컬 래스터만 편집 권한을 확인한다 (%j)", (image, eligible) => {
-    const dialoguePages = [{ id: "p1", elements: [
-      { id: "asset", type: "image" as const, ...image, x: 0, y: 0, width: 8, height: 8, rotation: 0 },
-    ] }];
-    const renderAdditionalExports = vi.fn(() => null);
-    render(<StatefulExportPanel dialoguePages={dialoguePages} renderAdditionalExports={renderAdditionalExports} />);
-    expect(screen.getByTestId("studio-export-rights-block")).toBeTruthy();
-    expect(renderAdditionalExports).toHaveBeenLastCalledWith(expect.objectContaining({
-      canExport: false, canConfirmEditingCopy: eligible,
-    }));
-  });
-
   it("출처 미확인 외부 이미지가 원고에 있으면 fail-closed 차단과 권리 점검 이동 링크를 표시한다", () => {
     const onNavigateToPublish = vi.fn();
     render(
@@ -255,6 +237,50 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     fireEvent.click(fixLink);
     expect(onNavigateToPublish).toHaveBeenCalledWith("/studio/work/work-77/publish");
     expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("작가가 가져온 로컬 데이터 이미지와 스튜디오 내부 AI 레이어는 외부 소재 오탐 없이 출고를 유지한다", () => {
+    render(
+      <StatefulExportPanel
+        dialoguePages={[
+          {
+            id: "p1",
+            elements: [
+              {
+                id: "local-upload-1",
+                type: "image",
+                src: "data:image/png;base64,AAAA",
+                x: 0,
+                y: 0,
+                width: 400,
+                height: 400,
+                rotation: 0,
+              } as never,
+              {
+                id: "studio-ai-1",
+                type: "image",
+                src: "data:image/png;base64,BBBB",
+                x: 0,
+                y: 0,
+                width: 400,
+                height: 400,
+                rotation: 0,
+                aiProvenance: {
+                  action: "generated",
+                  provider: "cloudflare",
+                  model: "test-lineart",
+                  transport: "server",
+                  promptVersion: 1,
+                },
+              } as never,
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByTestId("studio-export-rights-block")).toBeNull();
+    expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("상업 승인된 내장 소재와 명시적 미확인 자산 배열을 정확히 판정한다", () => {

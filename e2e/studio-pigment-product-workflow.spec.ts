@@ -155,9 +155,10 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
   const width = png.readUInt32BE(16), height = png.readUInt32BE(20);
   await openStudioExportPanel(page);
   const panel = page.locator('[data-studio-export-menu-panel="true"]');
-  const resolution = panel.locator('[data-studio-export-resolution="true"]');
-  await openFoldsAround(resolution);
-  await expect(resolution.getByRole("button", { name: "2×", exact: true })).toHaveAttribute("aria-pressed", "true");
+  const manualFold = panel.locator('details[data-studio-export-manual="true"], details[data-studio-export-resolution="true"]').first();
+  if (await manualFold.getAttribute("open") === null) await manualFold.locator(":scope > summary").click();
+  await expect(manualFold).toHaveAttribute("open", "");
+  await expect(panel.getByRole("button", { name: "2×", exact: true })).toHaveAttribute("aria-pressed", "true");
   const summary = panel.locator('[data-studio-export-output-summary="true"]');
   await expect(summary).toContainText(`PNG · ${width} × ${height} px`);
   await expect(summary.getByText("배경 유지", { exact: true })).toBeVisible();
@@ -810,9 +811,10 @@ async function verifyClipSemanticExportSettings(page: Page, scale: ClipSemanticS
   // 이전 원고의 인쇄 목표는 기본 화면 preset으로 해제하며 배율은 아래에서 따로 선택한다.
   await print.getByTestId("export-geometry-preset-webtoon72").click();
   if (scale === 2) {
-    const resolution = panel.locator('[data-studio-export-resolution="true"]');
-    await openFoldsAround(resolution);
-    const scaleButton = resolution.getByRole("button", { name: "2×", exact: true });
+    const manualFold = panel.locator('details[data-studio-export-manual="true"], details[data-studio-export-resolution="true"]').first();
+    if (await manualFold.getAttribute("open") === null) await manualFold.locator(":scope > summary").click();
+    await expect(manualFold).toHaveAttribute("open", "");
+    const scaleButton = panel.locator('[data-studio-export-basic="true"]').getByRole("button", { name: "2×", exact: true });
     await scaleButton.click();
     await expect(scaleButton).toHaveAttribute("aria-pressed", "true");
   } else {
