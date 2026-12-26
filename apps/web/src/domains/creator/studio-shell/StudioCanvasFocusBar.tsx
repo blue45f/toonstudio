@@ -349,6 +349,15 @@ export function StudioCanvasFocusHost() {
     readonly count: number;
     readonly kind: StudioSelectionKind;
   }>({ count: 0, kind: "object" });
+  const [saveDotState, setSaveDotState] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    const read = () => setSaveDotState(document.querySelector(".studio-drawing-save-dot")?.getAttribute("data-state") ?? null);
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ["data-state"], childList: true });
+    return () => observer.disconnect();
+  }, []);
 
   useLayoutEffect(() => {
     if (typeof document === "undefined") return undefined;
@@ -502,11 +511,9 @@ export function StudioCanvasFocusHost() {
     onAlign: (_mode: StudioSelectionAlignMode) => undefined,
     getSelectionRect: () => {
       if (typeof document === "undefined") return null;
-      return rectFromElement(
-        document.querySelector(
-          '[data-studio-selection-bounds="true"], [data-studio-selection-command-lane="true"]',
-        ),
-      );
+      return rectFromElement(document.querySelector('[data-studio-selection-bounds="true"]'))
+        ?? rectFromElement(document.querySelector('[data-studio-selection-command-lane="true"]'))
+        ?? rectFromElement(document.querySelector("[data-studio-canvas-viewport]"));
     },
     getCanvasRect: () => {
       if (typeof document === "undefined") return null;
@@ -545,7 +552,11 @@ export function StudioCanvasFocusHost() {
     || reliability.save?.level === "degraded"
     || reliability.storage?.level === "failed"
     || reliability.storage?.level === "degraded";
-  const saveState: StudioCanvasFocusSaveState = hasAttention ? "attention" : "saved";
+  const saveState: StudioCanvasFocusSaveState = hasAttention || saveDotState === "problem" || saveDotState === "pending"
+    ? "attention"
+    : saveDotState === "saving"
+      ? "saving"
+      : "saved";
 
   return (
     <>

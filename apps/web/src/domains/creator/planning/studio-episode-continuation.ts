@@ -33,30 +33,70 @@ export function episodeContinuationSource(
   };
 }
 
+type ScriptScene = { heading: string | null; text: string };
+type PlannedEvent = { text: string; scene: ScriptScene | undefined };
+const sentenceBreak = /\n+|(?<=[.!?。！？]["”’」』]?)\s+/u;
+
+// 핵심 사건이 문장의 일부일 때는 그 문장의 시작 앞에 넣는다.
+function insertBeforeSentence(scene: ScriptScene, at: number, lines: string[]) {
+  const prefix = scene.text.slice(0, at);
+  const start = at - (prefix.split(sentenceBreak).at(-1)?.length ?? 0);
+  scene.text = [prefix.slice(0, start).trimEnd(), ...lines, scene.text.slice(start)].filter(Boolean).join("\n");
+}
+
+function addMissingEvents(scenes: ScriptScene[], events: PlannedEvent[], end: string) {
+  let previous: ScriptScene | undefined;
+  const pending: string[] = [];
+  for (const { text, scene } of events) {
+    if (!scene) {
+      pending.push(text);
+      continue;
+    }
+    if (pending.length) {
+      if (scene.heading?.includes(text)) {
+        const before = scenes[scenes.indexOf(scene) - 1];
+        if (before) before.text += `\n${pending.join("\n")}`;
+        else scenes.unshift({ heading: null, text: pending.join("\n") });
+      } else {
+        insertBeforeSentence(scene, scene.text.indexOf(text), pending);
+      }
+      pending.length = 0;
+    }
+    previous = scene;
+  }
+  if (!pending.length) return;
+
+  // 남은 사건은 마지막으로 찾은 사건에 이어 쓰되, 같은 장면에 마무리가 있으면 그 앞에 둔다.
+  const scene = previous ?? scenes[0];
+  if (end && scene?.text === end) {
+    scenes.splice(scenes.indexOf(scene), 0, { heading: null, text: pending.join("\n") });
+  } else if (end && scene?.text.endsWith(end)) {
+    insertBeforeSentence(scene, scene.text.length - end.length, pending);
+  } else if (previous) {
+    previous.text += `\n${pending.join("\n")}`;
+  } else {
+    scenes.splice(1, 0, { heading: null, text: pending.join("\n") });
+  }
+}
+
 /** 기획에 미리 적어 둔 도입과 사건, 마무리가 본문에 있으면 한 번만 옮긴다. */
 export function scriptFromEpisodePlan(plan: EpisodePlanWithSynopsis, ko: boolean): StoryDraft | null {
   const body = plan.synopsis?.trim() || plan.goal?.trim() || plan.logline.trim();
   const parts = readStudioStorySceneSources(body).scenes.filter(scene => scene.text);
   const end = plan.cliffhanger.trim();
   const start = plan.openingHook.trim();
-  const missing = plan.turningPoints.map(line => line.trim()).filter(line => line && !body.includes(line) && line !== start && line !== end);
+  // 도입·마무리나 다른 사건을 덧붙이기 전에 작가가 쓴 장면에서만 사건을 찾는다.
+  const events = plan.turningPoints.map(line => line.trim()).filter(line => line && line !== start && line !== end)
+    .map(text => ({ text, scene: parts.find(part => part.heading?.includes(text) || part.text.includes(text)) }));
   const paragraph = (text: string) => ({ heading: null, text });
-  if (parts.length === 1 && !parts[0]?.heading && !missing.length) {
-    const lines = parts[0]!.text.split(/\n+|(?<=[.!?。！？])\s+/u).filter(Boolean);
+  const hasMissingEvents = events.some(event => !event.scene);
+  if (parts.length === 1 && !parts[0]?.heading && !hasMissingEvents) {
+    const lines = parts[0]!.text.split(sentenceBreak).filter(Boolean);
     if (lines.length >= 3) parts.splice(0, 1, ...[lines[0]!, lines.slice(1, -1).join("\n"), lines.at(-1)!].map(paragraph));
   }
   if (start && !body.includes(start)) parts.unshift(paragraph(start));
   if (end && !body.includes(end) && end !== start) parts.push(paragraph(end));
-  if (missing.length) {
-    const events = paragraph(missing.join("\n"));
-    const only = parts.length === 1 ? parts[0] : null;
-    if (end && only?.text.endsWith(end)) {
-      // 한 장면에 도입과 마무리를 함께 적었을 때도 문장 중간을 자르지 않는다.
-      const before = only.text.slice(0, -end.length);
-      if (before.endsWith("\n") || /[.!?。！？]\s*$/u.test(before)) only.text = [before.trimEnd(), events.text, end].join("\n");
-      else parts.unshift(events);
-    } else parts.splice(1, 0, events);
-  }
+  if (hasMissingEvents) addMissingEvents(parts, events, end);
   if (!parts.length) return null;
   const labels = ko ? ["도입", "전환", "마무리"] : ["Opening", "Turning point", "Closing"];
   const script = parts.map(({ text, heading }, i) => {

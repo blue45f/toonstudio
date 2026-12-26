@@ -130,7 +130,7 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
 
     fireEvent.click(screen.getByTestId("studio-export-destination-sns"));
     expect(screen.getByTestId("studio-export-destination-sns").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("studio-export-destination-readiness").textContent).toContain("1080×1080 sRGB PNG");
+    expect(screen.getByTestId("studio-export-destination-readiness").textContent).toContain("1080×1620 sRGB PNG");
 
     fireEvent.click(screen.getByTestId("studio-export-destination-print"));
     expect(screen.getByTestId("studio-export-destination-print").getAttribute("aria-pressed")).toBe("true");
@@ -237,6 +237,50 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     fireEvent.click(fixLink);
     expect(onNavigateToPublish).toHaveBeenCalledWith("/studio/work/work-77/publish");
     expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(true);
+  });
+
+  it("작가가 가져온 로컬 데이터 이미지와 스튜디오 내부 AI 레이어는 외부 소재 오탐 없이 출고를 유지한다", () => {
+    render(
+      <StatefulExportPanel
+        dialoguePages={[
+          {
+            id: "p1",
+            elements: [
+              {
+                id: "local-upload-1",
+                type: "image",
+                src: "data:image/png;base64,AAAA",
+                x: 0,
+                y: 0,
+                width: 400,
+                height: 400,
+                rotation: 0,
+              } as never,
+              {
+                id: "studio-ai-1",
+                type: "image",
+                src: "data:image/png;base64,BBBB",
+                x: 0,
+                y: 0,
+                width: 400,
+                height: 400,
+                rotation: 0,
+                aiProvenance: {
+                  action: "generated",
+                  provider: "cloudflare",
+                  model: "test-lineart",
+                  transport: "server",
+                  promptVersion: 1,
+                },
+              } as never,
+            ],
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.queryByTestId("studio-export-rights-block")).toBeNull();
+    expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(false);
   });
 
   it("상업 승인된 내장 소재와 명시적 미확인 자산 배열을 정확히 판정한다", () => {

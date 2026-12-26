@@ -41,7 +41,14 @@ export async function openDrawingEditor(page: Page): Promise<void> {
   await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
   const entry = (page.viewportSize()?.width ?? 1440) < 768 ? '[data-studio-clarity-more-trigger="true"]'
     : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]';
-  await page.locator(entry).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+  const menuEntry = page.locator(entry).filter({ visible: true }).first();
+  const showAllTools = page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]').filter({ visible: true }).first();
+  await showAllTools.or(menuEntry).first().waitFor({ state: "visible", timeout: 120_000 });
+  if (await showAllTools.isVisible()) {
+    await activateDrawingControl(showAllTools);
+  }
+  await menuEntry.waitFor({ state: "visible", timeout: 120_000 });
+  await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
 }
 export async function importDrawingImage(page: Page, src: string, name: string, expectedLayers: number): Promise<void> {
   const layer = await openStudioMainMenu(page, "layer");
@@ -171,6 +178,6 @@ export async function drawingPixelFacts(page: Page, src: string) {
     const digest = await crypto.subtle.digest("SHA-256", Uint8Array.from(pixels).buffer);
     return { width: canvas.width, height: canvas.height, total: canvas.width * canvas.height,
       red, green, blue, opaque, transparent, halfAlpha, nonGray, gray127, white, nonBlackVisible, maxAlpha,
-      corner: [...pixels.slice(0, 4)], pixelSha256: [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("") };
+      corner: Array.from(pixels.subarray(0, 4)), pixelSha256: [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("") };
   }, src);
 }

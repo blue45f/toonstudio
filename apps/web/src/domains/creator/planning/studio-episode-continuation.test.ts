@@ -84,6 +84,73 @@ describe("다음 화 줄거리 기획", () => {
     },
   );
 
+  it.each([" ", "\n", "\n\n"])("줄거리에 일부만 적은 핵심 사건을 원래 순서대로 한 번씩 옮긴다 (구분 %j)", separator => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const openingHook = "해나가 무전기를 꺼낸다.";
+    const turningPoints = ["해나가 주파수를 맞춘다.", "잡음이 사라진다.", "지후가 신호를 보낸다."];
+    const cliffhanger = "낯선 목소리가 들린다.";
+    for (let mask = 0; mask < 2 ** turningPoints.length; mask++) {
+      const included = turningPoints.filter((_, i) => mask & (1 << i));
+      const synopsis = [openingHook, ...included, cliffhanger].join(separator);
+      const script = scriptFromEpisodePlan({ ...plan, synopsis, openingHook, turningPoints, cliffhanger }, true);
+      const text = script?.body.replace(/^장면 [^\n]+\n/gmu, "").replace(/\s+/gu, " ");
+      expect(text, synopsis).toBe([openingHook, ...turningPoints, cliffhanger].join(" "));
+    }
+  });
+
+  it("두 문장으로 적은 사건을 장면으로 나눈 뒤에도 다시 넣지 않는다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const turningPoints = ["해나가 주파수를 맞춘다. 잡음이 사라진다."];
+    const synopsis = "불이 꺼진다. 해나가 주파수를 맞춘다. 잡음이 사라진다. 낯선 목소리가 들린다.";
+    const script = scriptFromEpisodePlan({ ...plan, synopsis, turningPoints }, true);
+    expect(script?.body.replace(/^장면 [^\n]+\n/gmu, "").replace(/\s+/gu, " ")).toBe(synopsis);
+  });
+
+  it("장소를 적은 장면에서는 사건이 포함된 문장을 자르거나 장면 제목을 바꾸지 않는다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const synopsis = "장면 1 — 지하 통제실\n불이 꺼진다. 마침내 잡음이 사라진다.\n\n장면 2 — 옥상\n지후가 안테나를 접는다.";
+    const turningPoints = ["해나가 주파수를 맞춘다.", "잡음이 사라진다.", "낯선 목소리가 들린다."];
+    const script = scriptFromEpisodePlan({ ...plan, synopsis, openingHook: "불이 꺼진다.", turningPoints, cliffhanger: "지후가 안테나를 접는다." }, true);
+    expect(script?.body).toBe("장면 1 — 지하 통제실\n불이 꺼진다.\n해나가 주파수를 맞춘다.\n마침내 잡음이 사라진다.\n낯선 목소리가 들린다.\n\n장면 2 — 옥상\n지후가 안테나를 접는다.");
+  });
+
+  it("도입이나 마무리를 따로 덧붙일 때 그 안의 표현을 줄거리에 있던 사건으로 오해하지 않는다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const openingHook = "녹음 속에서 잡음이 사라진다.";
+    const cliffhanger = "지후의 방에서도 불이 꺼진다.";
+    const turningPoints = ["해나가 주파수를 맞춘다.", "잡음이 사라진다.", "지후가 신호를 보낸다.", "불이 꺼진다."];
+    for (const synopsis of ["", "지후가 신호를 보낸다."]) {
+      const script = scriptFromEpisodePlan({ ...plan, openingHook, synopsis, turningPoints, cliffhanger }, true);
+      expect(script?.body.split("\n").filter(line => line && !line.startsWith("장면 ")))
+        .toEqual([openingHook, ...turningPoints, cliffhanger]);
+    }
+  });
+
+  it("줄거리에 마무리만 적고 그 일부를 사건에도 적었을 때 빠진 사건이 결말을 밀어내지 않는다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const cliffhanger = "마침내 잡음이 사라진다.";
+    const turningPoints = ["잡음이 사라진다.", "해나가 볼륨을 높인다."];
+    const script = scriptFromEpisodePlan({ ...plan, synopsis: cliffhanger, turningPoints, cliffhanger }, true);
+    expect(script?.body.split("\n").filter(line => line && !line.startsWith("장면 ")))
+      .toEqual(["해나가 볼륨을 높인다.", cliffhanger]);
+  });
+
+  it("장면 제목에 쓴 사건은 본문에 반복하지 않고 그 앞뒤의 사건만 보충한다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const synopsis = "장면 1 — 교실\n불이 꺼진다.\n\n장면 2 — 신호의 도착\n수화기가 울린다.";
+    const turningPoints = ["해나가 송신기를 찾는다.", "신호의 도착", "지후가 전화를 받는다."];
+    const script = scriptFromEpisodePlan({ ...plan, synopsis, turningPoints }, true);
+    expect(script?.body.replace(/^장면 \d+ — /gmu, "").replace(/\n+/gu, " "))
+      .toBe("교실 불이 꺼진다. 해나가 송신기를 찾는다. 신호의 도착 수화기가 울린다. 지후가 전화를 받는다.");
+  });
+
+  it("방금 추가한 사건 속 표현과 같은 후속 사건을 빠뜨리지 않는다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const turningPoints = ["복도에서 불이 켜진다.", "해나가 방에 들어선다.", "불이 켜진다."];
+    const script = scriptFromEpisodePlan({ ...plan, synopsis: "해나가 방에 들어선다.", turningPoints }, true);
+    expect(script?.body.split("\n").filter(line => line && !line.startsWith("장면 "))).toEqual(turningPoints);
+  });
+
   it("줄거리 편집으로 넘길 때 제목 줄만 빼고 사건과 대사를 보존한다", () => {
     const body = "장면 1 — 교실\n그가 돌아온다.\n“잠깐!”\n\n장면 2 — 복도\n발자국이 멈춘다.";
     expect(episodeSynopsisDraft({ ...draft, body }).body).toBe("그가 돌아온다.\n“잠깐!”\n\n발자국이 멈춘다.");

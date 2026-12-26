@@ -282,6 +282,25 @@ describe("실제 셸의 프로젝트 메뉴 범위와 명령별 준비", () => {
     expect(state.selectedImage).toBe(true);
   });
 
+  it.each(["compact", "inline"] as const)("집중 캔버스에서 모든 도구를 먼저 연 뒤 %s 메뉴로 원고를 내보낸다", async mode => {
+    const { page, standard } = standardMenuFixture(mode);
+    const tools = document.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger], [data-studio-standard-seven-menu]');
+    if (!tools) throw new Error("메뉴 단추 fixture가 없습니다.");
+    tools.hidden = true;
+    const toggle = document.createElement("button");
+    toggle.dataset.studioCanvasFocusToggle = "show-all-tools";
+    toggle.textContent = "모든 도구 보기";
+    toggle.onclick = () => {
+      toggle.remove();
+      tools.hidden = false;
+    };
+    document.body.append(toggle);
+    const menu = await openStudioMainMenu(page, "file");
+    await menu.locator('[data-studio-menu-item-id="export-json"]').click();
+    expect(standard.items).toEqual(["export-json"]);
+    expect(toggle.isConnected).toBe(false);
+  });
+
   it("머리줄이 먼저 뜨고 메뉴 단추가 늦게 붙어도 기다렸다가 그 단추로 연다", async () => {
     const { page, state } = standardMenuFixture("compact");
     const trigger = document.querySelector<HTMLElement>('[data-studio-clarity-menu-trigger="true"]');

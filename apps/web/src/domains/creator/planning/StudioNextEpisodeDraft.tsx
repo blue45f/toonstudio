@@ -5,7 +5,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { readPlannedScript } from "./studio-episode-continuation";
 import { buildStudioStoryAdaptationPlan } from "./story-adaptation";
 import {
-  draftStoryContinuation, requestStoryContinuation, storyEnding, suggestStoryDirection,
+  draftStoryContinuation, readLastStoryScene, requestStoryContinuation, storyEnding, suggestStoryDirection,
   type StoryContinuationSource, type StoryDirection, type StoryDraft,
 } from "./story-continuation";
 
@@ -36,12 +36,14 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
   const plan = useMemo(() => projectId ? readPlannedScript(projectId, source.number, ko) : null, [projectId, source.number, ko]);
   const [direction, setDirection] = useState<StoryDirection>(() => suggestStoryDirection(source));
   const [idea, setIdea] = useState("");
+  const [lead, setLead] = useState("");
   const [preview, setPreview] = useState<DraftPreview | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   const ending = storyEnding(source);
-  const input = { source, idea, direction, ko };
+  const lastSpeaker = useMemo(() => readLastStoryScene(source.body).speaker, [source.body]);
+  const input = { source, idea, lead, direction, ko };
   const fingerprint = JSON.stringify(input);
   const stale = preview && preview.input !== fingerprint;
   const analysis = preview && buildStudioStoryAdaptationPlan(preview.draft.body);
@@ -130,6 +132,12 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
         </blockquote>}
         <fieldset className="min-w-0 space-y-3" disabled={busy}>
           <label className="block font-semibold">
+            {t("이번 화 중심인물", "Lead character")} <span className="text-xs font-normal text-fg-2">{t("(선택)", "(optional)")}</span>
+            <input className={`${field} min-h-11`} maxLength={80} value={lead}
+              placeholder={lastSpeaker ? t(`비워 두면 ${lastSpeaker}`, `Defaults to ${lastSpeaker}`) : t("예) 소연", "e.g. Soyeon")}
+              onChange={event => { setLead(event.target.value); setError(""); }} />
+          </label>
+          <label className="block font-semibold">
             {t("다음 화에 담을 일", "What happens next")} {ending && <span className="text-xs font-normal text-fg-2">{t("(선택)", "(optional)")}</span>}
             <textarea className={`${field} min-h-24 max-h-56 [field-sizing:content]`} rows={3} maxLength={1200} value={idea}
               placeholder={t("예) 해나가 무전기에서 아버지의 목소리를 듣는다. 한 줄에 사건 하나씩 적어 보세요.", "One event per line, e.g. Hana hears her father’s voice on the radio.")}
@@ -149,7 +157,7 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
             </button>}
         </div>
         {busy ? <p role="status">{t("다음 화 대본을 작성하고 있어요.", "Writing the next episode…")}</p> :
-          <p className="text-xs leading-relaxed text-fg-2">{t("미리보기는 이 기기에서 3장면으로 만들어요. AI로 이어 쓰면 회차 제목과 끝부분, 도입부, 작품 소개와 줄거리, 입력한 사건을 AI 서비스로 보내요. 통합 AI 설정에서 유료 키를 허용했다면 비용이 들 수 있어요.", "Preview builds three scenes on this device. Continue with AI sends the title, ending, opening notes, logline, synopsis and your instructions to your AI service. Charges may apply if you enabled a paid key.")}</p>}
+          <p className="text-xs leading-relaxed text-fg-2">{t("미리보기는 이 기기에서 3장면으로 만들어요. AI로 이어 쓰면 회차 제목과 끝부분, 도입부, 작품 소개와 줄거리, 입력한 중심인물과 사건을 AI 서비스로 보내요. 통합 AI 설정에서 유료 키를 허용했다면 비용이 들 수 있어요.", "Preview builds three scenes on this device. Continue with AI sends the title, ending, opening notes, logline, synopsis, lead character and your instructions to your AI service. Charges may apply if you enabled a paid key.")}</p>}
       </> : <>
         {preview.kind === "device" && <div className="space-y-2">
           {directions}

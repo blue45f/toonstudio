@@ -99,6 +99,29 @@ describe("글 콘티 컷 수 조절", () => {
     expect(result?.cuts.filter(cut => cut.generatedImage)).toHaveLength(5);
   });
 
+  it("효과선이 없는 컷은 함께 줄이되 속도선과 집중선은 반응 컷을 걷어낸 뒤에도 각각 남긴다", () => {
+    const lines = ["none", "speed", "none", "focus"] as const;
+    const illustrated = lines.map((effectLine, i) => ({ ...cuts[i]!, effectLine }));
+    const source = { ...doc, cuts: illustrated };
+    expect(storyCutCountSource(illustrated).min).toBe(2);
+    expect(planStoryCutCount(source, 1, true)).toBeNull();
+    const expanded = planStoryCutCount(source, 8, true);
+    if (!expanded) throw new Error("반응 컷 추가 실패");
+    const saved = validateStoryDocument({ ...source, cuts: expanded.cuts });
+    expect(storyCutCountSource(saved.cuts).min).toBe(2);
+    const shrunk = planStoryCutCount(saved, 2, true);
+    expect(shrunk?.cuts.map(cut => cut.effectLine)).toEqual(["speed", "focus"]);
+    expect(shrunk?.cuts.flatMap(cut => cut.dialogues)).toEqual(illustrated.flatMap(cut => cut.dialogues));
+    expect(shrunk?.cuts.map(cut => cut.actionSummary).join("\n")).toBe(illustrated.map(cut => cut.actionSummary).join("\n"));
+  });
+
+  it("같은 효과선은 한 컷에 담고 장면을 옮기면 새 장면의 첫 효과선을 따른다", () => {
+    const lines = ["focus", "none", "speed", "speed"] as const;
+    const illustrated = lines.map((effectLine, i) => ({ ...cuts[i]!, productionSceneId: i ? "yard" : "room", effectLine }));
+    const plan = planStoryCutCount({ ...doc, cuts: illustrated }, 2, true);
+    expect(plan?.cuts.map(cut => cut.effectLine)).toEqual(["focus", "speed"]);
+  });
+
   it("작화, 참조, 직접 편집한 장면 프롬프트와 장면 경계는 합치지 않는다", () => {
     const isolated = [
       { ...cuts[0]!, generatedImage: storyProductionImage },

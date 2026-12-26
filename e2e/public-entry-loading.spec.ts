@@ -28,7 +28,7 @@ async function preparePage(page: Page, locale: Locale, theme: Theme, motion: Mot
   // 정적 카탈로그와 실패 표지의 실제 대체 UI를 검사한다. 운영 API에 상태를 쓰지 않는다.
   await page.route("**/api/**", async (route) => {
     const pathname = new URL(route.request().url()).pathname;
-    await route.fulfill(/\/auth\/session$/u.test(pathname)
+    await route.fulfill(pathname.endsWith("/auth/session")
       ? { status: 200, json: { authenticated: false, user: null } }
       : { status: 503, json: { message: "공개 진입 접근성 검사의 오프라인 API 응답" } });
   });
@@ -235,12 +235,12 @@ for (const width of [390, 1440]) {
 }
 
 for (const { width, dpr, imageWidth } of [
-  { width: 375, dpr: 1, imageWidth: 480 },
-  { width: 375, dpr: 2, imageWidth: 960 },
+  { width: 375, dpr: 1, imageWidth: 320 },
+  { width: 375, dpr: 2, imageWidth: 640 },
   { width: 375, dpr: 3, imageWidth: 960 },
   { width: 390, dpr: 2, imageWidth: 960 },
-  { width: 1440, dpr: 1, imageWidth: 320 },
-  { width: 1440, dpr: 2, imageWidth: 640 },
+  { width: 1440, dpr: 1, imageWidth: 480 },
+  { width: 1440, dpr: 2, imageWidth: 960 },
 ]) {
   test.describe("대표 표지 선택 " + width + "px DPR " + dpr, () => {
     test.use({ deviceScaleFactor: dpr });

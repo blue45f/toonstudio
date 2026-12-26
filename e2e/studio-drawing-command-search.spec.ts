@@ -1,11 +1,14 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForStudioMenuEntry } from "../scripts/lib/studio-shell-interactions";
+
 test.describe("터치 휴대폰", () => {
   test.use({ isMobile: true, hasTouch: true });
   test("390px 원고에서 분류를 거치지 않고 브러시를 검색해 열고 닫는다", async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/studio/draft/mobile-command-search", { waitUntil: "domcontentloaded" });
     const more = page.locator('[data-studio-clarity-more-trigger="true"]:visible');
+    await waitForStudioMenuEntry(page, more, 90_000);
     await expect(more).toBeVisible({ timeout: 90_000 });
     await more.tap();
     const tools = page.getByRole("dialog", { name: "원고 도구", exact: true });

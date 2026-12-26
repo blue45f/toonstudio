@@ -97,6 +97,23 @@ export async function creditedStageShotFile(format: StageShotFileFormat, images:
   return { name: file.name, blob: new Blob([Uint8Array.from(bytes)], { type: "image/png" }), credit };
 }
 
+/** 묶음 PNG와 콘택트 시트에도 같은 공개 출처를 남긴다. */
+export async function creditedStageShotPng(png: Blob, scene: StudioBg3dSceneDocument): Promise<Blob> {
+  const placedIds = new Set(scene.nodes.flatMap(node => node.kind === "model" ? [node.attachmentId] : []));
+  const models = scene.attachments.filter(item => item.hash === POTTERY_WHEEL.sha256 && placedIds.has(item.id));
+  if (!models.length) return png;
+  const { title, provenance } = POTTERY_WHEEL;
+  if (models.some(model => model.byteSize !== POTTERY_WHEEL.byteSize || !matchesAttributedPropRights(model.rights))) {
+    throw new Error("물레의 원본과 저작자 표시를 확인해 주세요.");
+  }
+  const credit = [
+    `3D model "${title}" by ${provenance.author} (${provenance.provider})`, provenance.sourceUrl,
+    provenance.license, provenance.licenseUrl, "Modified housing, wheelhead, scale, materials and UVs.",
+  ].join(" | ");
+  const bytes = injectPngRightsTextChunk(new Uint8Array(await png.arrayBuffer()), "Description", credit);
+  return new Blob([Uint8Array.from(bytes)], { type: "image/png" });
+}
+
 /** 원고의 컷 목록·활성 컷과 분리한 촬영용 복제본. 원고에 넣을 때와 같은 작화 설정을 적용한다. */
 function currentShot(source: StudioBg3dSceneDocument, operation: "insert" | "update", format: StageShotFileFormat) {
   const { shots: _shots, activeShotId: _active, ...scene } = source;

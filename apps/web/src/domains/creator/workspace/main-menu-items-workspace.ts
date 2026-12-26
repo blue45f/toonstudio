@@ -25,6 +25,7 @@ import {
 import { getLang } from "@/shared/lib/i18n-core";
 
 import { requestStudioAllToolsFromCommand } from "../inspector/toolbar-channel";
+import { setStudioCanvasFocusMode } from "../studio-shell/studio-canvas-focus-mode";
 import { isStudioMobileDeviceGuideViewport, openStudioMobileDeviceGuideFromCommand } from "../studio-shell/mobile-device-guide-channel";
 import { studioMainMenuReason } from "./main-menu-unavailable";
 
@@ -76,6 +77,7 @@ export function buildStudioWindowMenuItems({
       onSelect: () => {
         editor.setStudioUiDensity("focus");
         ui.collapseSidePanels();
+        setStudioCanvasFocusMode("focus");
       },
     },
     {

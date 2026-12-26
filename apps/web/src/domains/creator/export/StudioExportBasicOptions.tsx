@@ -26,13 +26,13 @@ import "./studio-export-visual-controls.css";
 type StudioExportBasicOptionsProps = Pick<StudioExportMenuPanelProps, "canvasWidth" | "canvasHeight" | "exportScale" | "exportFormat" | "exportTransparent" | "watermark" | "isExporting" | "setExportScale" | "setExportFormat" | "setExportTransparent" | "setExportPresetId" | "setWatermark" | "onCopyToClipboard">
   & { busy: boolean; activePage?: StudioExportPreviewPageLike | null; documentPages?: readonly object[] | null; headingId?: string; downloadRef?: RefObject<HTMLButtonElement | null>; quality?: number; children?: ReactNode;
     front?: ReactNode; changedSettings?: readonly boolean[]; moreOpen?: boolean; exportPresetId?: string | null; geometryPresetId?: StudioExportGeometryPresetId | null; geometryDpi?: number; sourceWorkId?: string | null;
-    rightsAssets?: readonly PreflightAssetLicense[]; onApplyGeometryPreset?: (id: StudioExportGeometryPresetId) => void; onNavigateToPublish?: (href: string) => void; onOpenRightsFix?: () => void; onExportPsd?: () => void; onRunWebtoonSlice?: () => void };
+    rightsAssets?: readonly PreflightAssetLicense[]; rightsBlocked?: boolean; onApplyGeometryPreset?: (id: StudioExportGeometryPresetId) => void; onNavigateToPublish?: (href: string) => void; onOpenRightsFix?: () => void; onExportPsd?: () => void; onRunWebtoonSlice?: () => void };
 
 /** 첫 화면: 투고처 원탭 출고 카드 3종 · 내보낼 모습 · 요약 · 접힌 직접 고르기. 내려받기 단추는 시트 바닥 행동 줄에 있다. */
 export function StudioExportBasicOptions({
   canvasWidth, canvasHeight, exportScale, exportFormat, exportTransparent, watermark, isExporting, busy, activePage, documentPages, headingId, downloadRef, quality,
   setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard, children, front, changedSettings = [], moreOpen,
-  exportPresetId = null, geometryPresetId, geometryDpi, sourceWorkId = null, rightsAssets, onApplyGeometryPreset, onNavigateToPublish, onOpenRightsFix, onExportPsd, onRunWebtoonSlice,
+  exportPresetId = null, geometryPresetId, geometryDpi, sourceWorkId = null, rightsAssets, rightsBlocked = false, onApplyGeometryPreset, onNavigateToPublish, onOpenRightsFix, onExportPsd, onRunWebtoonSlice,
 }: StudioExportBasicOptionsProps) {
   const instanceId = useId(), summaryId = `${instanceId}-output`, formatHelpId = `${instanceId}-format-help`, summaryRef = useRef<HTMLElement>(null), sectionRef = useRef<HTMLElement>(null);
   const busyHelpId = `${instanceId}-busy-help`, transparencyHelpId = `${instanceId}-transparency-help`, signatureHelpId = `${instanceId}-signature-help`;
@@ -47,6 +47,7 @@ export function StudioExportBasicOptions({
   const effectiveGeometryPresetId = geometryPresetId !== undefined ? geometryPresetId : localGeometryPresetId;
   const effectiveDpi = geometryDpi ?? localDpi;
   const locked = busy || isExporting;
+  const clipboardLocked = locked || rightsBlocked;
   const outputWidth = Math.max(1, Math.round(canvasWidth * exportScale)), outputHeight = Math.max(1, Math.round(canvasHeight * exportScale));
   const formatHelp = exportMenuText(exportFormat === "png" ? "pngHelp" : exportFormat === "jpg" ? "jpgHelp" : "webpHelp");
   const openExportSection = (sectionId: "print" | "exchange") => {
@@ -99,7 +100,7 @@ export function StudioExportBasicOptions({
       <StudioExportMoreSection defaultOpen={moreOpen} changedCount={[exportTransparent && exportFormat !== "jpg", watermark.enabled, ...changedSettings].filter(Boolean).length}>
       <StudioExportAppearanceOptions {...{ exportFormat, exportTransparent, watermark, locked, busyHelpId, transparencyHelpId, signatureHelpId, setExportTransparent, setWatermark, returnToDownload }} />
       {canCopyImageToClipboard() ? (<>
-        <button type="button" onClick={() => { if (!locked) onCopyToClipboard(); }} disabled={locked} aria-describedby={`${instanceId}-clipboard-help`}
+        <button type="button" onClick={() => { if (!clipboardLocked) onCopyToClipboard(); }} disabled={clipboardLocked} aria-describedby={`${instanceId}-clipboard-help`}
           className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50">
           <Copy size={14} aria-hidden />{exportMenuText("clipboard")}</button>
         <p id={`${instanceId}-clipboard-help`} className="sr-only">{exportMenuText("clipboardPngHelp")}</p>

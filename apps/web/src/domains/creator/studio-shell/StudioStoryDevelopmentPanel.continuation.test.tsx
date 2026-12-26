@@ -142,6 +142,22 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toHaveLength(1);
   });
 
+  it("화자가 없는 대본도 적어 둔 중심인물을 세 방향에 쓰고 다시 설정할 때 그 이름을 남긴다", async () => {
+    show();
+    const region = await open();
+    const lead = () => within(region).getByRole<HTMLInputElement>("textbox", { name: /중심인물/u });
+    fireEvent.change(lead(), { target: { value: "소연" } });
+    fireEvent.click(button("초안 미리보기"));
+    for (const name of ["단서 추적", "마음의 변화", "반전"]) {
+      fireEvent.click(button(name));
+      expect(screen.getByLabelText<HTMLTextAreaElement>("초안 대본").value).toContain("소연은 ");
+    }
+    fireEvent.click(button("초안 모두 버리고 다시 설정"));
+    expect(lead().value).toBe("소연");
+    expect(ai).not.toHaveBeenCalled();
+    expect(script().value).toBe(original.body);
+  });
+
   it("AI에 로그인이 필요해도 적어 둔 사건으로 기기에서 계속 쓴다", async () => {
     ai.mockResolvedValueOnce({ ok: false, code: "login_required", error: "sign in" });
     show();
@@ -179,6 +195,36 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(localStorage.getItem(key)).toBe(damaged);
   });
 
+  it("계획이 없는 회차에서는 그 대본의 목표 컷 수로 이동하고 다른 화의 컷은 건드리지 않는다", async () => {
+    render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" focusedStory />);
+    await screen.findByRole("button", { name: "컷 수 조절" });
+    const read = () => readStudioProjectFeatureSuite(localStorage, projectId)?.storyBeats ?? [];
+    const before = read();
+    await preview();
+    fireEvent.click(button("새 회차로 추가"));
+    expect(screen.queryByRole("button", { name: "컷 수 조절" })).toBeNull();
+    expect(button("작품 전체 컷 수 조절")).toBeDefined();
+    fireEvent.click(button("이 회차 컷 나누기"));
+    const target = screen.getByLabelText("이 대본으로 만들 컷 수");
+    expect(target.closest("details")?.open).toBe(true);
+    expect(document.activeElement).toBe(target);
+    fireEvent.change(target, { target: { value: "9" } });
+    expect(read()).toEqual(before);
+    fireEvent.click(button("기존 계획 뒤에 추가"));
+    const after = read();
+    expect(after.slice(0, before.length)).toEqual(before);
+    expect(after).toHaveLength(before.length + 9);
+    expect(screen.queryByRole("button", { name: "이 회차 컷 나누기" })).toBeNull();
+    fireEvent.click(button("컷 수 조절"));
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "조절할 범위" }).value).toBe("chapter");
+    const current = screen.getByLabelText<HTMLInputElement>("현재 계획의 목표 컷 수");
+    expect(current.value).toBe("9");
+    fireEvent.change(current, { target: { value: "6" } });
+    const changes = within(screen.getByRole("region", { name: "현재 컷 계획 조절" }));
+    expect(changes.getByText(/컷 반응 정리/u)).toBeDefined();
+    expect(read()).toEqual(after);
+  });
+
   it("새 회차를 기존 계획 뒤에 붙인 다음 그 회차만 늘리고 창을 닫았다 열어도 되돌린다", async () => {
     render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" />);
     await screen.findByRole("button", { name: "컷 수 조절" });
@@ -201,6 +247,42 @@ describe("내 대본에서 이어 쓰기", () => {
     fireEvent.click(button("컷 수 조절"));
     fireEvent.click(button("컷 수 조절 취소"));
     expect(read()).toEqual(appended);
+  });
+
+  it("고친 대본은 그 회차만 확인 후 다시 나누고 중복 추가를 막으며 대본을 유지한 채 되돌린다", async () => {
+    render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" focusedStory />);
+    await screen.findByRole("button", { name: "컷 수 조절" });
+    const read = () => readStudioProjectFeatureSuite(localStorage, projectId)?.storyBeats ?? [];
+    const previous = read();
+    await preview();
+    fireEvent.click(button("새 회차로 추가"));
+    fireEvent.click(button("이 회차 컷 나누기"));
+    const target = screen.getByLabelText("이 대본으로 만들 컷 수");
+    fireEvent.change(target, { target: { value: "8" } });
+    fireEvent.click(button("기존 계획 뒤에 추가"));
+    const before = read();
+    expect(screen.queryByText(/새 회차에 초안을 저장했어요/u)).toBeNull();
+    fireEvent.click(button("기존 계획 뒤에 추가"));
+    expect(read()).toEqual(before);
+    expect(button("한 번 더 추가")).toBeDefined();
+    fireEvent.click(button("취소"));
+
+    const revised = "장면 1 — 옥상\n해나가 수신기를 꺼낸다.\n“이제 들려?”";
+    fireEvent.change(script(), { target: { value: revised } });
+    fireEvent.click(button("이 회차만 다시 나누기"));
+    expect(read()).toEqual(before);
+    fireEvent.change(target, { target: { value: "4" } });
+    expect(screen.queryByRole("button", { name: "이 회차만 교체" })).toBeNull();
+    fireEvent.click(button("이 회차만 다시 나누기"));
+    expect(screen.getByRole("group", { name: "컷 계획 교체 확인" }).textContent).toContain("8컷을 4컷으로");
+    fireEvent.click(button("이 회차만 교체"));
+    const after = read();
+    expect(after.slice(0, previous.length)).toEqual(previous);
+    expect(after).toHaveLength(previous.length + 4);
+    expect(after.map(item => item.dialogue)).toContain("이제 들려?");
+    fireEvent.click(button("다시 나누기 취소"));
+    expect(read()).toEqual(before);
+    expect(script().value).toBe(revised);
   });
 
   it("기존 프로젝트 컷 계획을 한 번에 늘리고 되돌린 뒤 줄여 저장한다", async () => {
