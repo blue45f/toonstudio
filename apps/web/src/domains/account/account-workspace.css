@@ -88,7 +88,18 @@
   border-color: var(--folio-action);
   background: var(--account-tint);
 }
-.account-header-actions > a:last-of-type { color: var(--folio-action); border-color: currentColor; }
+.account-header-actions > a[data-account-primary-cta="true"] {
+  color: var(--folio-on-action);
+  border-color: var(--folio-action);
+  background: var(--folio-action);
+}
+.account-header-actions > a[data-account-primary-cta="true"]:hover {
+  color: var(--folio-on-action);
+  border-color: var(--folio-action);
+  background: var(--folio-action);
+  text-decoration: underline;
+  text-underline-offset: .25rem;
+}
 .account-copy-error { flex: 1 1 100%; color: var(--folio-muted); font-size: .85rem; }
 .account-tabs {
   display: grid;
