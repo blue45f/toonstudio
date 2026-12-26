@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { matchesStudioAiReferenceImageSignature } from "./studio-ai-reference-images";
+
 import { STUDIO_3D_INLINE_INPUT_MAX_BYTES, type Studio3dGenerationMode } from "./studio-3d-generation-client";
 import {
   studio3dPhotoPlan, studio3dSupportsMode, type Studio3dPhotoPreset, type Studio3dPhotoSurface,
@@ -17,7 +19,6 @@ async function inspectPhoto(file: File): Promise<PhotoState> {
   if (!file.name.trim() || file.name.length > 180 || /[\\/\0]/u.test(file.name)) return "name";
   const type = file.type;
   if (type !== "image/png" && type !== "image/jpeg" && type !== "image/webp") return "format";
-  const { matchesStudioAiReferenceImageSignature } = await import("./studio-ai-reference-images");
   return await matchesStudioAiReferenceImageSignature(file, type) ? "ready" : "format";
 }
 

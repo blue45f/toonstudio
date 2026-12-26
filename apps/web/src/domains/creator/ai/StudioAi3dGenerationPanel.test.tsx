@@ -10,6 +10,7 @@ import {
   type Studio3dGenerationJob,
 } from "./studio-3d-generation-client";
 import { StudioAi3dGenerationPanel } from "./StudioAi3dGenerationPanel";
+import * as images from "./studio-ai-reference-images";
 import { downloadCreatorBlob } from "../studio-shell/creator-essentials/creator-essentials-download";
 
 vi.mock("../studio-shell/creator-essentials/creator-essentials-download", () => ({ downloadCreatorBlob: vi.fn() }));
@@ -257,7 +258,6 @@ describe("StudioAi3dGenerationPanel", () => {
   });
 
   it("교체한 사진의 늦은 검사 결과를 무시하고 화면에서 뺀 미리보기를 해제한다", async () => {
-    const images = await import("./studio-ai-reference-images");
     let finish: ((matches: boolean) => void) | undefined;
     const signature = vi.spyOn(images, "matchesStudioAiReferenceImageSignature");
     signature.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; })).mockResolvedValueOnce(true);

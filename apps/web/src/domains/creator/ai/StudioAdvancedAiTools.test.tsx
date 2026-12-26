@@ -154,6 +154,31 @@ describe("StudioAdvancedAiTools", () => {
     expect(screen.queryByRole("button", { name: "3D 생성 시작" })).toBeNull();
   });
 
+  it("같은 패널에서 계정이 바뀌면 앞 계정이 열어둔 내역을 닫고 다음 요청을 기다린다", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json([]));
+    vi.stubGlobal("fetch", fetchMock);
+    const view = renderTools("first-artist");
+    fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
+    fireEvent.click(screen.getByRole("button", { name: "내가 완성한 3D 모델 불러오기" }));
+    await screen.findByText("다시 사용할 수 있는 모델이 없어요.");
+    view.rerender(<MemoryRouter><StudioAdvancedAiTools userId="second-artist" /></MemoryRouter>);
+    expect(screen.queryByText("다시 사용할 수 있는 모델이 없어요.")).toBeNull();
+    expect(screen.getByRole("button", { name: "내가 완성한 3D 모델 불러오기" })).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "3D 생성 시작" })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("개인 키가 있어도 로그인 전에는 생성과 작업 기록을 요청하지 않는다", () => {
+    saveUnifiedAiAuxSettings({ ...DEFAULT_UNIFIED_AI_AUX_SETTINGS, varcoApiKey: "model-fixture-only" });
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+    renderTools();
+    fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
+    expect(screen.queryByRole("button", { name: "3D 생성 시작" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "내가 완성한 3D 모델 불러오기" })).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("Meshy 키만 있어도 3D 생성 화면과 연결된 공급자를 표시한다", () => {
     saveUnifiedAiAuxSettings({ ...DEFAULT_UNIFIED_AI_AUX_SETTINGS, meshyApiKey: "fixture-meshy-key" });
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockResolvedValue(Response.json([])));
