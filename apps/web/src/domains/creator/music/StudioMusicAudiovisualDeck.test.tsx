@@ -41,11 +41,11 @@ afterEach(() => {
 });
 
 describe("StudioMusicVisualHero", () => {
-  it("renders AtelierPageVisualHero with hero-studio-music.webp and folded toolkit disclosure", () => {
+  it("renders AtelierPageVisualHero with studio-music-room-hero.webp and folded toolkit disclosure", () => {
     const { container } = render(<StudioMusicVisualHero starterCount={7} />);
     const hero = screen.getByTestId("studio-music-visual-hero");
     const img = hero.querySelector("img");
-    expect(img?.getAttribute("src")).toBe("/brand/ink-tide/scenes/record.webp");
+    expect(img?.getAttribute("src")).toBe("/brand/atelier-page-heroes/studio-music-room-hero.webp");
     expect(hero.querySelector("h1")).toBeNull();
     expect(hero.querySelector("h2")?.textContent).toContain("오리지널 OST");
     const details = container.querySelector("details");

@@ -16,7 +16,7 @@ const expected = new Map([["studio-ai-drawing-layer.spec.ts",8],["studio-auto-co
 const expectedHead = "a".repeat(40);
 const testRunId = "999000111";
 const testRunAttempt = "1";
-const originalGates = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello"];
+const originalGates = ["lint", "typecheck", "typecheck-coverage", "static", "serial", "a11y", "build", "database", "vello"];
 
 function job(source, name) {
   const body = source.split("\n  " + name + ":\n")[1]?.split(/\n {2}[a-z][a-z0-9-]*:\n/u)[0];

@@ -45,6 +45,7 @@ import { useSharedPosesText, useWardrobeText, wardrobeFitText } from "./studio-v
 import { useWardrobeNames } from "./studio-vrm-wardrobe-names-i18n";
 
 import type { StudioVrmPoserHost } from "./StudioVrmPoserHost";
+import { Switch } from "@/shared/components/ui/switch";
 import type { SharedAssetCatalogItem } from "@/platform/creator-client";
 import type {
   VRM,
@@ -131,7 +132,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 className="group rounded-xl border border-line bg-card/45 p-3"
                 onToggle={(event) => setSharedPoseLibraryOpen(event.currentTarget.open)}
               >
-                <summary className={cx("mb-2 flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-bold text-fg pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden", focusOutline)}>
+                <summary className={cx("mb-2 flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg text-sm font-bold text-fg [&::-webkit-details-marker]:hidden", focusOutline)}>
                   <Compass size={15} className="text-accent" aria-hidden />
                   {sharedText("title")}
                   <ChevronDown size={14} className="ml-auto text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
@@ -150,7 +151,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       ))
                     }
                     onClick={() => void handleSharePoseToServer()}
-                    className={cx("inline-flex min-h-9 items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/40 px-2.5 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
+                    className={cx("inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent/30 bg-accent-soft/40 px-2.5 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45 [word-break:keep-all]", focusOutline)}
                   >
                     {isSharingPose ? <Loader2 className="animate-spin motion-reduce:animate-none" size={12} aria-hidden /> : <Upload size={12} aria-hidden />}
                     {sharedText(isSharingPose ? "cancelShare" : "share")}
@@ -165,7 +166,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     <p>{frozenStatus4Text("studio.frozenStatus4.vrmB.sharedServerFailed", "공유 포즈 서버에 연결하지 못했어요. 로컬 포즈 편집은 계속 사용할 수 있어요.")}</p>
                     <button
                       type="button"
-                      className={cx("mt-2 inline-flex min-h-9 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg hover:bg-raised [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
+                      className={cx("mt-2 inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg hover:bg-raised [word-break:keep-all]", focusOutline)}
                       onClick={() => setSharedPoseReloadToken((token: number) => token + 1)}
                     >
                       {sharedText("retry")}
@@ -200,7 +201,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                               onClick={() => handleSelectSharedPose(asset)}
                             >
                             <div className="min-w-0">
-                              <span className="block truncate pr-9 text-xs font-bold text-fg pointer-coarse:pr-11" title={asset.name.replace("[3D_POSE] ", "")}>
+                              <span className="block truncate pr-11 text-xs font-bold text-fg" title={asset.name.replace("[3D_POSE] ", "")}>
                                 {asset.name.replace("[3D_POSE] ", "")}
                               </span>
                               <span className="block text-xs text-fg-3 truncate">
@@ -218,7 +219,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                             <button
                               type="button"
                               onClick={(e) => handleDeleteSharedPose(asset, e)}
-                              className={cx("absolute right-1 top-1 grid size-9 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-bad pointer-coarse:size-11", focusOutline)}
+                              className={cx("absolute right-1 top-1 grid size-11 place-items-center rounded-md text-fg-3 hover:bg-raised hover:text-bad", focusOutline)}
                               aria-label={sharedText("delete")}
                               title={sharedText("deleteHint")}
                             >
@@ -233,7 +234,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 {hiddenSharedPoseCount > 0 ? (
                   <button
                     type="button"
-                    className={cx("mt-1.5 inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
+                    className={cx("mt-1.5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-line bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised [word-break:keep-all]", focusOutline)}
                     onClick={() =>
                       setSharedPoseVisibleCount(
                         (count) => count + SHARED_POSE_VISIBLE_PAGE_SIZE,
@@ -246,7 +247,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 {sharedPoseHasMore && sharedPoseNextOffset !== null ? (
                   <button
                     type="button"
-                    className={cx("mt-1.5 inline-flex min-h-9 w-full items-center justify-center rounded-lg border border-accent/40 bg-accent-soft/30 px-2.5 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
+                    className={cx("mt-1.5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-accent/40 bg-accent-soft/30 px-2.5 text-xs font-bold text-accent hover:bg-accent-soft disabled:opacity-45 [word-break:keep-all]", focusOutline)}
                     disabled={sharedPosesStatus === "loading"}
                     onClick={() => void loadMoreSharedPoses()}
                   >
@@ -308,7 +309,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       <button
                         type="button"
                         disabled={wardrobeInteractionLocked}
-                        className={cx("mt-2 min-h-9 w-full rounded-lg border border-warn/40 bg-card px-2 text-xs font-bold text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
+                        className={cx("mt-2 min-h-11 w-full rounded-lg border border-warn/40 bg-card px-2 text-xs font-bold text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all]", focusOutline)}
                         onClick={applyWardrobeFitSuggestions}
                       >
                         {text("applySuggested")}
@@ -380,7 +381,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                               type="button"
                               disabled={wardrobeInteractionLocked}
                               onClick={() => equipWardrobeItem(slot, null)}
-                              className={cx("inline-flex min-h-9 shrink-0 items-center rounded-md px-2.5 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-bad disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
+                              className={cx("inline-flex min-h-11 shrink-0 items-center rounded-md px-2.5 text-xs font-semibold text-fg-3 hover:bg-raised hover:text-bad disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all]", focusOutline)}
                             >
                               {text("takeOff")}
                             </button>
@@ -398,7 +399,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                                 title={names(`hint.${item.id}`)}
                                 onClick={() => equipWardrobeItem(slot, active ? null : item.id)}
                                 className={cx(
-                                  "flex cursor-pointer flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+                                  "flex min-h-11 cursor-pointer flex-col items-center gap-0.5 rounded-lg border px-1 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
                                   focusOutline,
                                   active ? "border-accent bg-accent/15 text-fg" : "border-line bg-card text-fg-2 hover:bg-raised",
                                 )}
@@ -413,7 +414,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                           <details className="group/slot mt-2 border-t border-line/40 pt-2">
                             <summary
                               className={cx(
-                                "flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden",
+                                "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg [&::-webkit-details-marker]:hidden",
                                 focusOutline,
                               )}
                             >
@@ -441,7 +442,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                                     disabled={wardrobeInteractionLocked}
                                     value={equip.color}
                                     onChange={(e) => updateWardrobeEquip(slot, { color: e.target.value })}
-                                    className="size-9 cursor-pointer rounded border border-line bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:size-11"
+                                    className="size-11 cursor-pointer rounded border border-line bg-transparent p-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                                     aria-label={text("slotColor", { slot: names(`slot.${slot}`) })}
                                   />
                                 </label>
@@ -451,7 +452,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                                     disabled={wardrobeInteractionLocked}
                                     value={equip.fabricId}
                                     onChange={(event) => updateWardrobeEquip(slot, { fabricId: event.target.value as WardrobeEquip["fabricId"] })}
-                                    className="min-h-9 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-xs text-fg focus:border-accent focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
+                                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-line bg-card px-2 text-xs text-fg focus:border-accent focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                                     aria-label={text("slotFabric", { slot: names(`slot.${slot}`) })}
                                   >
                                     {WARDROBE_FABRICS.map((fabric) => (
@@ -471,7 +472,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                                       aria-pressed={equip.fitMode === mode}
                                       onClick={() => updateWardrobeEquip(slot, { fitMode: mode })}
                                       className={cx(
-                                        "min-h-9 rounded-md px-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11",
+                                        "min-h-11 rounded-md px-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all]",
                                         focusOutline,
                                         equip.fitMode === mode ? "bg-accent text-on-accent" : "text-fg-3 hover:bg-raised",
                                       )}
@@ -481,7 +482,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                                   ))}
                                 </div>
                               </div>
-                              <label className="flex min-h-9 items-center gap-1.5 text-xs font-semibold text-fg-2 pointer-coarse:min-h-11">
+                              <label className="flex min-h-11 items-center gap-1.5 text-xs font-semibold text-fg-2">
                                 {text("ease")}
                                 <input
                                   type="range"
@@ -491,7 +492,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                                   step={0.02}
                                   value={equip.fit}
                                   onChange={(e) => updateWardrobeEquip(slot, { fit: Number(e.target.value) })}
-                                  className={cx("h-2 flex-1 accent-accent disabled:cursor-not-allowed disabled:opacity-45", focusOutline)}
+                                  className={cx("min-h-11 flex-1 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-45", focusOutline)}
                                   aria-label={text("slotEase", { slot: names(`slot.${slot}`) })}
                                 />
                                 <span className="w-9 text-right tabular-nums text-fg-3">{Math.round(equip.fit * 100)}%</span>
@@ -514,28 +515,17 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     <p className="text-xs font-semibold text-fg-2">{text("autoHide")}</p>
                     <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{text("autoHideHint")}</p>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={wardrobeAutoHide}
+                  <Switch
+                    checked={wardrobeAutoHide}
                     aria-label={text("autoHideLabel")}
                     disabled={wardrobeInteractionLocked}
-                    onClick={toggleWardrobeAutoHide}
-                    className={cx(
-                      "min-h-9 shrink-0 rounded-lg border px-2.5 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11",
-                      focusOutline,
-                      wardrobeAutoHide
-                        ? "border-accent/55 bg-accent text-on-accent"
-                        : "border-line bg-card text-fg-2 hover:bg-raised",
-                    )}
-                  >
-                    {text(wardrobeAutoHide ? "on" : "off")}
-                  </button>
+                    onCheckedChange={() => toggleWardrobeAutoHide()}
+                  />
                   <button
                     type="button"
                     disabled={!vrm || Object.keys(wardrobeState).length === 0 || wardrobeInteractionLocked}
                     onClick={clearWardrobe}
-                    className={cx("min-h-9 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
+                    className={cx("min-h-11 rounded-lg border border-line bg-card px-2 text-xs text-fg hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 [word-break:keep-all]", focusOutline)}
                   >
                     {text("takeOffAll")}
                   </button>
@@ -560,23 +550,12 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                         {text("mannequinHint")}
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={mannequinMode}
+                    <Switch
+                      checked={mannequinMode}
                       aria-label={text("mannequin")}
                       disabled={!vrm}
-                      className={cx(
-                        "min-h-9 shrink-0 rounded-lg border px-2.5 text-xs font-bold disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11",
-                        focusOutline,
-                        mannequinMode
-                          ? "border-accent/55 bg-accent text-on-accent"
-                          : "border-line bg-card text-fg-2 hover:bg-raised"
-                      )}
-                      onClick={() => setMannequinMode((current: boolean) => !current)}
-                    >
-                      {text(mannequinMode ? "on" : "turnOn")}
-                    </button>
+                      onCheckedChange={() => setMannequinMode((current: boolean) => !current)}
+                    />
                   </div>
                 </div>
                 {bodyScale.height !== 1 || bodyScale.width !== 1 ? (
@@ -591,7 +570,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                     <button
                       type="button"
                       disabled={!vrm || isCapturing}
-                      className={cx("mt-2 min-h-9 rounded-lg border border-warning/45 bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
+                      className={cx("mt-2 min-h-11 rounded-lg border border-warning/45 bg-card px-2.5 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]", focusOutline)}
                       onClick={() => setBodyScale({ height: 1, width: 1 })}
                     >
                       {text("legacyScaleConvert")}
@@ -649,7 +628,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 </div>
                 <button
                   type="button"
-                  className={cx("mt-3 min-h-9 w-full rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-45 [word-break:keep-all] pointer-coarse:min-h-11", focusOutline)}
+                  className={cx("mt-3 min-h-11 w-full rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg hover:bg-raised disabled:opacity-45 [word-break:keep-all]", focusOutline)}
                   disabled={!vrm}
                   onClick={() => {
                     setCustomColors({ ...DEFAULT_VRM_CUSTOM_COLORS });

@@ -124,23 +124,33 @@ export function studioHokusaiSamplesFromDrawElement(
 ): StudioHokusaiLiveSampleLike[] {
   const sampleCount = Math.floor(element.points.length / 2);
   const start = Math.max(0, Math.min(sampleCount, Math.floor(startSampleIndex)));
+  const points = element.points;
+  const pressures = element.pressures;
+  const tiltXs = element.tiltXs;
+  const tiltYs = element.tiltYs;
+  const timeOffsets = element.sampleTimeOffsets;
   const samples: StudioHokusaiLiveSampleLike[] = [];
   for (let index = start; index < sampleCount; index += 1) {
-    const x = element.points[index * 2];
-    const y = element.points[index * 2 + 1];
+    const x = points[index * 2];
+    const y = points[index * 2 + 1];
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    const pressure = element.pressures?.[index];
-    const tiltX = element.tiltXs?.[index];
-    const tiltY = element.tiltYs?.[index];
-    const timeMilliseconds = element.sampleTimeOffsets?.[index];
-    samples.push({
-      x: x as number,
-      y: y as number,
-      ...(Number.isFinite(pressure) ? { pressure } : {}),
-      ...(Number.isFinite(tiltX) ? { tiltX } : {}),
-      ...(Number.isFinite(tiltY) ? { tiltY } : {}),
-      ...(Number.isFinite(timeMilliseconds) ? { timeMilliseconds } : {}),
-    });
+    const sample: {
+      x: number;
+      y: number;
+      pressure?: number;
+      tiltX?: number;
+      tiltY?: number;
+      timeMilliseconds?: number;
+    } = { x: x as number, y: y as number };
+    const pressure = pressures?.[index];
+    if (Number.isFinite(pressure)) sample.pressure = pressure;
+    const tiltX = tiltXs?.[index];
+    if (Number.isFinite(tiltX)) sample.tiltX = tiltX;
+    const tiltY = tiltYs?.[index];
+    if (Number.isFinite(tiltY)) sample.tiltY = tiltY;
+    const timeMilliseconds = timeOffsets?.[index];
+    if (Number.isFinite(timeMilliseconds)) sample.timeMilliseconds = timeMilliseconds;
+    samples.push(sample);
   }
   return samples;
 }
@@ -152,23 +162,36 @@ export function studioLivingInkSamplesFromDrawElement(
 ): StudioLivingInkAuthoritativeSample[] {
   const sampleCount = Math.floor(element.points.length / 2);
   const start = Math.max(0, Math.min(sampleCount, Math.floor(startSampleIndex)));
+  const points = element.points;
+  const pressures = element.pressures;
+  const timeOffsets = element.sampleTimeOffsets;
+  const tiltXs = element.tiltXs;
+  const tiltYs = element.tiltYs;
   const samples: StudioLivingInkAuthoritativeSample[] = [];
   for (let index = start; index < sampleCount; index += 1) {
-    const x = element.points[index * 2];
-    const y = element.points[index * 2 + 1];
+    const x = points[index * 2];
+    const y = points[index * 2 + 1];
     if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
-    const pressure = element.pressures?.[index];
-    const timeMs = element.sampleTimeOffsets?.[index];
-    const tiltX = element.tiltXs?.[index];
-    const tiltY = element.tiltYs?.[index];
-    samples.push(Object.freeze({
+    const pressure = pressures?.[index];
+    const timeMs = timeOffsets?.[index];
+    const sample: {
+      x: number;
+      y: number;
+      pressure: number;
+      timeMs: number;
+      tiltX?: number;
+      tiltY?: number;
+    } = {
       x: (x as number) * fieldScale,
       y: (y as number) * fieldScale,
       pressure: Number.isFinite(pressure) ? Math.max(0, Math.min(1, pressure as number)) : 0.5,
       timeMs: Number.isFinite(timeMs) ? Math.max(0, timeMs as number) : index * 8,
-      ...(Number.isFinite(tiltX) ? { tiltX } : {}),
-      ...(Number.isFinite(tiltY) ? { tiltY } : {}),
-    }));
+    };
+    const tiltX = tiltXs?.[index];
+    if (Number.isFinite(tiltX)) sample.tiltX = tiltX;
+    const tiltY = tiltYs?.[index];
+    if (Number.isFinite(tiltY)) sample.tiltY = tiltY;
+    samples.push(sample);
   }
   return samples;
 }

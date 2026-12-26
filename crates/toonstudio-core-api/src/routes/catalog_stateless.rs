@@ -586,7 +586,7 @@ mod tests {
             .headers
             .iter()
             .find(|(k, _)| k == "Location")
-            .map(|(_, v)| v.as_str())
+            .map(|(_, v)| v.as_ref())
             .unwrap();
         assert_eq!(
             loc,
@@ -606,7 +606,7 @@ mod tests {
             .headers
             .iter()
             .find(|(k, _)| k == "Location")
-            .map(|(_, v)| v.as_str())
+            .map(|(_, v)| v.as_ref())
             .unwrap();
         assert_eq!(loc4, "https://comic.naver.com/webtoon/list?titleId=1");
     }

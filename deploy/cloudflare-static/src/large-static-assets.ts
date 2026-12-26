@@ -427,7 +427,16 @@ export function r2AssetResponseHeaders(
     );
   }
   headers.set("x-toonstudio-large-asset-source", "r2");
-  if (partial && object.range) {
+  const validRange = Boolean(
+    partial
+    && object.range
+    && Number.isSafeInteger(object.range.offset)
+    && Number.isSafeInteger(object.range.length)
+    && object.range.offset >= 0
+    && object.range.length > 0
+    && object.range.offset + object.range.length <= object.size,
+  );
+  if (validRange && object.range) {
     const end = object.range.offset + object.range.length - 1;
     headers.set(
       "content-range",

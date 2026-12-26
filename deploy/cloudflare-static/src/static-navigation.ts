@@ -107,11 +107,15 @@ export function applyRootHintHeaders(
  * 초기 힌트는 빌드 동기화된 루트 공통 힌트 뒤에 경로 전용 힌트(`route-early-hints.ts`)를 덧붙여
  * Cloudflare가 경로마다 다른 `103 Early Hints`를 내보내게 한다.
  */
-export function applyDocumentRouteHeaders(pathname: string, headers: Headers): void {
+export function applyDocumentRouteHeaders(
+  pathname: string,
+  headers: Headers,
+  acceptLanguage?: string | null,
+): void {
   const normalizedPath = normalizeDocumentPath(pathname);
   applyRootHintHeaders(headers, [
     ...resolveConfiguredRootPreloadLinks(),
-    ...resolveRouteEarlyHintLinks(normalizedPath),
+    ...resolveRouteEarlyHintLinks(normalizedPath, undefined, acceptLanguage),
   ]);
   if (isCrossOriginIsolatedRoute(normalizedPath)) {
     for (const [name, value] of Object.entries(CROSS_ORIGIN_ISOLATION_HEADERS)) headers.set(name, value);
@@ -191,7 +195,7 @@ export async function serveStaticNavigation(
     if (response.ok && isHtml && isDocumentPath && (request.method === "GET" || request.method === "HEAD")) {
       const headers = new Headers(response.headers);
       // 프리렌더된 문서도 SPA 셸 폴백과 같은 경로별 힌트·격리·색인 계약을 받는다.
-      applyDocumentRouteHeaders(decodedPath, headers);
+      applyDocumentRouteHeaders(decodedPath, headers, request.headers.get("accept-language"));
       return new Response(response.body, {
         status: response.status,
         statusText: response.statusText,
@@ -204,7 +208,7 @@ export async function serveStaticNavigation(
     const shell = await assets.fetch(new Request(new URL("/", url), { method: request.method }));
     if (shell.ok && /^text\/html(?:\s*;|$)/iu.test(shell.headers.get("content-type") ?? "")) {
       const headers = new Headers(shell.headers);
-      applyDocumentRouteHeaders(decodedPath, headers);
+      applyDocumentRouteHeaders(decodedPath, headers, request.headers.get("accept-language"));
       headers.set("cache-control", "no-cache");
       headers.append("vary", "Accept, Sec-Fetch-Mode, Sec-Fetch-Dest");
       const canonicalUrl = resolveDocumentCanonicalUrl(url.pathname);

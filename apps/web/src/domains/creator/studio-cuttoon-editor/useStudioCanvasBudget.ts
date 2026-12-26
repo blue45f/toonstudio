@@ -38,12 +38,21 @@ export function useStudioCanvasBudget(options: UseStudioCanvasBudgetOptions): {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+    let disposed = false;
     const onResize = () => {
       const next = { width: window.innerWidth || 1440, height: window.innerHeight || 900 };
-      queueRef.current?.schedule(() => setViewport(next));
+      queueRef.current?.schedule(() => {
+        if (disposed) return;
+        setViewport((prev) => (prev.width === next.width && prev.height === next.height ? prev : next));
+      });
     };
     window.addEventListener("resize", onResize, { passive: true });
-    return () => window.removeEventListener("resize", onResize);
+    return () => {
+      disposed = true;
+      window.removeEventListener("resize", onResize);
+      // Flush pending closures as no-ops (disposed=true) so unmounted state/refs aren't retained.
+      queueRef.current?.flushAfterStroke();
+    };
   }, []);
 
   const budget = useMemo(

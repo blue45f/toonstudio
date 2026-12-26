@@ -113,10 +113,7 @@ type StudioBg3dAssetLibraryPanelProps = {
   libraryStatus: "idle" | "loading" | "ready" | "degraded" | "error";
   deletingModelId: string | null;
   isUploading: boolean;
-  importProgress: {
-    readonly completedModels: number;
-    readonly totalModels: number;
-  } | null;
+  importProgress: { readonly completedModels: number; readonly totalModels: number } | null;
   isRestoringScene: boolean;
   deviceProfileLabel: "모바일" | "데스크톱";
   onFileChange: (event: ChangeEvent<HTMLInputElement>, rights: StudioBg3dImportRightsWithAiUse) => void;
@@ -170,11 +167,7 @@ export function StudioBg3dAssetLibraryPanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const lastCardToggleRef = useRef<HTMLButtonElement | null>(null);
-  const downloadOperationRef = useRef<{
-    readonly controller: AbortController;
-    readonly modelId: string;
-    readonly revision: number;
-  } | null>(null);
+  const downloadOperationRef = useRef<{ readonly controller: AbortController; readonly modelId: string; readonly revision: number } | null>(null);
   const downloadRevisionRef = useRef(0);
 
   useEffect(() => () => {
@@ -189,13 +182,7 @@ export function StudioBg3dAssetLibraryPanel({
       if (activeOperation.modelId === entry.id) activeOperation.controller.abort("user-cancelled");
       return;
     }
-    if (
-      entry.source === "sample" ||
-      entry.status !== "verified" ||
-      !entry.canUse ||
-      !entry.contentHash ||
-      entry.byteSize === null
-    ) return;
+    if (entry.source === "sample" || entry.status !== "verified" || !entry.canUse || !entry.contentHash || entry.byteSize === null) return;
 
     const controller = new AbortController();
     const revision = downloadRevisionRef.current + 1;
@@ -398,7 +385,7 @@ export function StudioBg3dAssetLibraryPanel({
                 role="radio"
                 aria-checked={rightsStatus === preset.id}
                 className={cx(
-                  "min-h-11 rounded-lg border px-2 py-1.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-10",
+                  "min-h-11 rounded-lg border px-2 py-1.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   rightsStatus === preset.id
                     ? "border-accent/55 bg-accent-soft text-accent"
                     : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg",
@@ -733,7 +720,7 @@ export function StudioBg3dAssetLibraryPanel({
                       ? `${entry.name} 정규화 GLB 저장 취소`
                       : `${entry.name} 정규화 GLB 저장`}
                     aria-describedby={`bg3d-model-status-${entry.id}`}
-                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8 pointer-coarse:min-h-11"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-xs font-bold text-fg-2 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                     disabled={
                       !canDownloadCanonicalGlb ||
                       isDeleting ||
@@ -755,7 +742,7 @@ export function StudioBg3dAssetLibraryPanel({
                     type="button"
                     aria-label={`${entry.name} 삭제`}
                     title={isRestoringScene ? t("studio.bg3dPanelStatus.assetLibrary.deleteBlockedRestoring", "장면 원본 복원이 끝난 뒤 삭제할 수 있어요.") : undefined}
-                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-xs font-bold text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8 pointer-coarse:min-h-11"
+                    className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-lg border border-line bg-panel px-1.5 text-xs font-bold text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
                     disabled={isDeleting || isExporting || isRestoringScene}
                     onClick={(event) => {
                       event.stopPropagation();

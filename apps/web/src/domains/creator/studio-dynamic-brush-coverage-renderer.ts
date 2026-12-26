@@ -147,8 +147,12 @@ import type { StudioPaperMediumV1 } from "./brush/studio-paper-media-profile";
 import type { StudioPhysicalMediaProgramPin } from "./brush/studio-physical-media-texture-bridge";
 import { applyStudioTactileReliefToTileContext } from "./brush/studio-tactile-physical-relief-runtime";
 import {
+  drawOrientedStampSurface,
+  drawTransformedArcEllipseFallback,
+  type DirectTransformContextLike,
+} from "./brush/studio-dynamic-brush-stamp-draw";
+import {
   applyVividWatercolorEdgeToContext2d,
-  computeSpeedDynamicsSpacingAndAlphaThreshold,
   getPhysicalMediaBridgeRuntime,
   isPhysicalMediaBridgePin,
   preloadPhysicalMediaBridgeRuntime,
@@ -822,13 +826,16 @@ function cachedAlphaMapMarkTexture(
  * Shared mark compositor for live, bounded committed and direct legacy paths. Keeping procedural
  * falloff here prevents pointer-up/replay from changing the airbrush footprint.
  */
+const TILE_BASE_TRANSFORM_SCRATCH = new Float64Array(6);
+
 export function renderStudioDynamicBrushCoverageMark(
   context: StudioDynamicBrushLegacyDestinationContext,
   mark: StudioDynamicBrushCoverageMark,
   alphaMultiplier = 1,
   textureSurfaceFactory: StudioBrushTextureStampSurfaceFactory =
     defaultSurfaceFactory,
-): void {
+  tileBaseTransform: Float64Array | null = null,
+): boolean {
   context.globalAlpha = clampAlpha(mark.alpha * alphaMultiplier);
   if (mark.ribbon) {
     if (
@@ -875,15 +882,10 @@ export function renderStudioDynamicBrushCoverageMark(
           context.fill();
         }
       }
-      return;
+      return false;
     }
     if (context.fillStyle !== mark.color) context.fillStyle = mark.color;
     if (typeof Path2D !== "undefined") {
-      // Carriers hand out deep-frozen ribbons, so the cache cannot live on the ribbon itself:
-      // under ES-module strict mode the property write throws a TypeError and takes the whole
-      // stroke down with it (measured 2026-08-14 as a blank canvas for every unstyled ribbon,
-      // e.g. hard-airbrush and erodible-pencil). A keyed side table caches identically without
-      // touching the frozen object.
       let path = RIBBON_PATH_CACHE.get(mark.ribbon);
       if (!path) {
         path = new Path2D();
@@ -902,7 +904,7 @@ export function renderStudioDynamicBrushCoverageMark(
       }
       try {
         context.fill(path);
-        return;
+        return false;
       } catch {
         // Fallback for mock contexts that do not accept Path2D in fill()
       }
@@ -920,105 +922,37 @@ export function renderStudioDynamicBrushCoverageMark(
       context.closePath();
     }
     context.fill();
-    return;
+    return false;
   }
   if (mark.texture) {
     const alphaMap = mark.texture.alphaMap;
-    const surface = acquireStudioBrushTextureStampSurface(
-      alphaMap,
-      mark.color,
-      textureSurfaceFactory,
-    );
-    if (!surface) {
-      throw new Error("studio-brush-texture-stamp-unavailable");
-    }
-    context.save();
-    context.translate(mark.x, mark.y);
-    context.rotate(mark.angleRadians);
-    if ("imageSmoothingEnabled" in context) context.imageSmoothingEnabled = true;
-    if ("imageSmoothingQuality" in context) context.imageSmoothingQuality = "high";
-    context.drawImage(
-      surface,
-      0,
-      0,
-      alphaMap.size,
-      alphaMap.size,
-      -mark.radiusX,
-      -mark.radiusY,
-      mark.radiusX * 2,
-      mark.radiusY * 2,
-    );
-    context.restore();
-    return;
+    const surface = acquireStudioBrushTextureStampSurface(alphaMap, mark.color, textureSurfaceFactory);
+    if (!surface) throw new Error("studio-brush-texture-stamp-unavailable");
+    return drawOrientedStampSurface(context as DirectTransformContextLike, surface, alphaMap.size, alphaMap.size, mark.x, mark.y, mark.radiusX, mark.radiusY, mark.angleRadians, tileBaseTransform);
   }
   if (!mark.falloff) {
     if (context.fillStyle !== mark.color) context.fillStyle = mark.color;
     if (typeof context.ellipse === "function") {
       context.beginPath();
-      context.ellipse(
-        mark.x,
-        mark.y,
-        mark.radiusX,
-        mark.radiusY,
-        mark.angleRadians,
-        0,
-        TAU
-      );
+      context.ellipse(mark.x, mark.y, mark.radiusX, mark.radiusY, mark.angleRadians, 0, TAU);
       context.fill();
-      return;
+      return false;
     }
     if (mark.angleRadians === 0 && mark.radiusX === mark.radiusY) {
       context.beginPath();
       context.arc(mark.x, mark.y, mark.radiusX, 0, TAU);
       context.fill();
-      return;
+      return false;
     }
-    context.save();
-    context.translate(mark.x, mark.y);
-    context.rotate(mark.angleRadians);
-    context.scale(1, mark.radiusY / mark.radiusX);
-    context.beginPath();
-    context.arc(0, 0, mark.radiusX, 0, TAU);
-    context.fill();
-    context.restore();
-    return;
+    return drawTransformedArcEllipseFallback(context as DirectTransformContextLike, mark.x, mark.y, mark.radiusX, mark.radiusY, mark.angleRadians, tileBaseTransform);
   }
 
   const surface = prepareStudioBrushSoftFalloffTintedStampSurface(
-    mark.falloff.exponent,
-    mark.color,
-    textureSurfaceFactory,
-    STUDIO_BRUSH_SOFT_FALLOFF_STAMP_RESOLUTION,
-    // The mark's versioned tone selects the mask ramp; the stamp cache keys on it, so a pinned
-    // stroke and a legacy stroke of the same exponent never share a surface.
-    mark.falloff.tone,
+    mark.falloff.exponent, mark.color, textureSurfaceFactory, STUDIO_BRUSH_SOFT_FALLOFF_STAMP_RESOLUTION, mark.falloff.tone,
   );
-  if (!surface) {
-    throw new Error("studio-brush-soft-falloff-stamp-unavailable");
-  }
-  const overscan = (
-    STUDIO_BRUSH_SOFT_FALLOFF_STAMP_RESOLUTION
-    + STUDIO_BRUSH_SOFT_FALLOFF_STAMP_GUTTER_PIXELS * 2
-  ) / STUDIO_BRUSH_SOFT_FALLOFF_STAMP_RESOLUTION;
-  const destinationRadiusX = mark.radiusX * overscan;
-  const destinationRadiusY = mark.radiusY * overscan;
-  context.save();
-  context.translate(mark.x, mark.y);
-  context.rotate(mark.angleRadians);
-  if ("imageSmoothingEnabled" in context) context.imageSmoothingEnabled = true;
-  if ("imageSmoothingQuality" in context) context.imageSmoothingQuality = "high";
-  context.drawImage(
-    surface,
-    0,
-    0,
-    surface.width,
-    surface.height,
-    -destinationRadiusX,
-    -destinationRadiusY,
-    destinationRadiusX * 2,
-    destinationRadiusY * 2,
-  );
-  context.restore();
+  if (!surface) throw new Error("studio-brush-soft-falloff-stamp-unavailable");
+  const overscan = (STUDIO_BRUSH_SOFT_FALLOFF_STAMP_RESOLUTION + STUDIO_BRUSH_SOFT_FALLOFF_STAMP_GUTTER_PIXELS * 2) / STUDIO_BRUSH_SOFT_FALLOFF_STAMP_RESOLUTION;
+  return drawOrientedStampSurface(context as DirectTransformContextLike, surface, surface.width, surface.height, mark.x, mark.y, mark.radiusX * overscan, mark.radiusY * overscan, mark.angleRadians, tileBaseTransform);
 }
 
 /**
@@ -1408,6 +1342,14 @@ export function planStudioDynamicBrushCoverageMarks(
   const grainForDab = createStudioBrushDabGrainResolver(dynamics.grain, dynamicSeed);
   let dabGrain = dynamics.grain;
   const physicalMediaActive = isPhysicalMediaBridgePin(input.physicalMediaProgram);
+  const physicalMediaId = physicalMediaActive
+    ? (input.materialIdentity?.brushCatalogId ?? input.materialIdentity?.brushId ?? "pencil-grain")
+    : "";
+  const physicalMediaRuntime = physicalMediaActive ? getPhysicalMediaBridgeRuntime() : null;
+  if (physicalMediaActive && !physicalMediaRuntime) void preloadPhysicalMediaBridgeRuntime();
+  const physicalMediaAlphaThreshold01 = physicalMediaActive && physicalMediaRuntime
+    ? resolveRecommendedEnhancementsForBrushId(physicalMediaId).alphaThreshold01
+    : 0;
   const strokeColorValid = typeof stroke === "string" && stroke.length > 0;
   const hasTipLayers =
     !professionalShelfRibbonAuthority
@@ -1540,15 +1482,15 @@ export function planStudioDynamicBrushCoverageMarks(
       let depositionAlpha = kernelTipMaterial
         ? clampAlpha(linearizeStudioDryMediaKernelDepositionAlpha(kernelTipMaterial, composedDab.opacity * composedDab.flow))
         : rawPressureAlpha;
-      if (physicalMediaActive) {
-        const mediaId = input.materialIdentity?.brushCatalogId ?? input.materialIdentity?.brushId ?? "pencil-grain";
-        const rt = getPhysicalMediaBridgeRuntime();
-        if (rt) {
-          const mod = rt.evaluatePhysicalMediaDabModulation({ brushId: mediaId, dabIndex: composedDab.index ?? 0, worldX: composedDab.x, worldY: composedDab.y, strokeDistancePx: composedDab.distanceFromStrokeStart ?? 0, diameterPx: composedDab.size, pressure: depositionAlpha, seed: dynamicSeed });
-          const ext = resolveRecommendedEnhancementsForBrushId(mediaId);
-          depositionAlpha = clampAlpha(computeSpeedDynamicsSpacingAndAlphaThreshold({ baseSpacingPx: 4, velocityPxPerSec: 240, rawAlpha: depositionAlpha * mod.alphaMultiplier, alphaThreshold01: ext.alphaThreshold01 }).thresholdedAlpha);
+      if (physicalMediaRuntime) {
+        const mod = physicalMediaRuntime.evaluatePhysicalMediaDabModulation({ brushId: physicalMediaId, dabIndex: composedDab.index ?? 0, worldX: composedDab.x, worldY: composedDab.y, strokeDistancePx: composedDab.distanceFromStrokeStart ?? 0, diameterPx: composedDab.size, pressure: depositionAlpha, seed: dynamicSeed });
+        const rawA = clampAlpha(depositionAlpha * mod.alphaMultiplier);
+        if (physicalMediaAlphaThreshold01 > 0) {
+          const e0 = Math.max(0, physicalMediaAlphaThreshold01 - 0.04), e1 = Math.min(1, physicalMediaAlphaThreshold01 + 0.04);
+          const t = e1 > e0 ? clampAlpha((rawA - e0) / (e1 - e0)) : rawA >= physicalMediaAlphaThreshold01 ? 1 : 0;
+          depositionAlpha = clampAlpha(rawA * (t * t * (3 - 2 * t)));
         } else {
-          void preloadPhysicalMediaBridgeRuntime();
+          depositionAlpha = rawA;
         }
       }
       if (depositionAlpha <= 0) return "ok";
@@ -2417,8 +2359,34 @@ function renderTileMarksToSurfaceContext(
   surfaceContext.setTransform(1, 0, 0, 1, 0, 0);
   surfaceContext.clearRect(0, 0, surfacePixels, surfacePixels);
   surfaceContext.globalCompositeOperation = "source-over";
-  surfaceContext.setTransform(plan.scale, 0, 0, plan.scale, bleedPixels - bin.tileX * tilePixels, bleedPixels - bin.tileY * tilePixels);
-  for (const markIndex of bin.markIndexes) renderStudioDynamicBrushCoverageMark(surfaceContext, marks[markIndex]!, 1, factory);
+  const tx = bleedPixels - bin.tileX * tilePixels, ty = bleedPixels - bin.tileY * tilePixels;
+  surfaceContext.setTransform(plan.scale, 0, 0, plan.scale, tx, ty);
+  const canDirectTransform = typeof (surfaceContext as { getTransform?: unknown }).getTransform === "function";
+  let tileBase: Float64Array | null = null;
+  let prevSmooth: boolean | undefined, prevQuality: ImageSmoothingQuality | undefined;
+  let dirtyTransform = false;
+  try {
+    if (canDirectTransform) {
+      TILE_BASE_TRANSFORM_SCRATCH[0] = plan.scale; TILE_BASE_TRANSFORM_SCRATCH[1] = 0;
+      TILE_BASE_TRANSFORM_SCRATCH[2] = 0; TILE_BASE_TRANSFORM_SCRATCH[3] = plan.scale;
+      TILE_BASE_TRANSFORM_SCRATCH[4] = tx; TILE_BASE_TRANSFORM_SCRATCH[5] = ty;
+      tileBase = TILE_BASE_TRANSFORM_SCRATCH;
+      if ("imageSmoothingEnabled" in surfaceContext && surfaceContext.imageSmoothingEnabled !== true) {
+        prevSmooth = surfaceContext.imageSmoothingEnabled; surfaceContext.imageSmoothingEnabled = true;
+      }
+      if ("imageSmoothingQuality" in surfaceContext && surfaceContext.imageSmoothingQuality !== "high") {
+        prevQuality = surfaceContext.imageSmoothingQuality; surfaceContext.imageSmoothingQuality = "high";
+      }
+    }
+    for (const markIndex of bin.markIndexes) {
+      if (tileBase !== null) dirtyTransform = true;
+      if (renderStudioDynamicBrushCoverageMark(surfaceContext, marks[markIndex]!, 1, factory, tileBase)) dirtyTransform = true;
+    }
+  } finally {
+    if (dirtyTransform) surfaceContext.setTransform(plan.scale, 0, 0, plan.scale, tx, ty);
+    if (prevSmooth !== undefined) surfaceContext.imageSmoothingEnabled = prevSmooth;
+    if (prevQuality !== undefined) surfaceContext.imageSmoothingQuality = prevQuality;
+  }
   const { brushId } = options;
   if (!brushId) return;
   const worldOriginX = (bin.tileX * tilePixels - bleedPixels) / plan.scale;

@@ -1,9 +1,10 @@
 #![forbid(unsafe_code)]
 //! Socket.IO v5 네임스페이스·방·잠금·WebRTC 시그널·`TSCR` CRDT 동기화 중앙 허브.
 
+use bytes::Bytes;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use crate::crypto::{random_uuid_v4, unix_timestamp_ms};
 use crate::realtime::crdt_bridge::{decode_tscr_envelope, CrdtRoomState};
@@ -15,6 +16,7 @@ use crate::realtime::signal::relay::{
 use crate::realtime::sio::eio::EioPacket;
 use crate::realtime::sio::packet::{normalize_nsp, resolve_binary_placeholder, SioPacket};
 use crate::realtime::sio::sink::{ClientSink, OutboundFrame};
+use crate::realtime::ws::frame::{encode_server_frame, OpCode};
 use crate::realtime::ws::handshake::base64_std_decode;
 
 #[derive(Clone)]
@@ -586,9 +588,9 @@ impl RealtimeHub {
         let Some(raw_bytes) = extract_crdt_bytes(payload, binaries) else {
             return json!({ "ok": false, "code": "INVALID_CRDT_BINARY" });
         };
-        if decode_tscr_envelope(&raw_bytes).is_err() {
+        let Ok(tscr_env) = decode_tscr_envelope(&raw_bytes) else {
             return json!({ "ok": false, "code": "INVALID_TSCR_ENVELOPE" });
-        }
+        };
         let room_key = room_key_for_work(work_id);
         let (in_room, nsp, sender_sink) = match guard.connections.get(conn_id) {
             Some(c) => (c.rooms.contains(&room_key), c.nsp.clone(), c.sink.clone()),
@@ -601,7 +603,7 @@ impl RealtimeHub {
         let Some(room) = guard.rooms.get_mut(&room_key) else {
             return json!({ "ok": false, "code": "ROOM_NOT_FOUND" });
         };
-        let reply_diff = match room.crdt.record_tscr_update(&raw_bytes, now_ms) {
+        let reply_diff = match room.crdt.record_decoded_tscr_envelope(tscr_env, now_ms) {
             Ok(opt) => opt,
             Err(err) => {
                 return json!({ "ok": false, "code": "CRDT_REJECTED", "message": err.to_string() })
@@ -633,7 +635,7 @@ impl RealtimeHub {
                 }],
             ));
         } else {
-            let relay_header = SioPacket {
+            let relay_header: Arc<str> = Arc::from(SioPacket {
                 kind: crate::realtime::sio::packet::SioPacketKind::BinaryEvent,
                 attachments: 1,
                 nsp: nsp.clone(),
@@ -647,18 +649,21 @@ impl RealtimeHub {
                         "data": { "_placeholder": true, "num": 0 }
                     }
                 ])),
-            }
-            .encode();
+            }.encode());
+            let head_eio = format!("4{relay_header}");
+            let head_ws = Bytes::from(encode_server_frame(OpCode::Text, head_eio.as_bytes()));
+            let bin_ws = Bytes::from(encode_server_frame(OpCode::Binary, &raw_bytes));
+            let shared_bin = Bytes::from(raw_bytes);
             for pid in &members {
-                if pid == conn_id {
-                    continue;
-                }
+                if pid == conn_id { continue; }
                 if let Some(peer) = guard.connections.get(pid) {
                     outgoing.push((
                         peer.sink.clone(),
-                        vec![OutboundFrame::BinaryEventWithAttachment {
-                            header_sio_text: relay_header.clone(),
-                            binary: raw_bytes.clone(),
+                        vec![OutboundFrame::PreencodedBinaryEvent {
+                            head_ws: head_ws.clone(),
+                            bin_ws: bin_ws.clone(),
+                            header_sio_text: Arc::clone(&relay_header),
+                            binary: shared_bin.clone(),
                         }],
                     ));
                 }
@@ -674,15 +679,17 @@ impl RealtimeHub {
         pkt: SioPacket,
         outgoing: &mut Vec<(ClientSink, Vec<OutboundFrame>)>,
     ) {
-        let wire = format!("4{}", pkt.encode());
+        let wire: Arc<str> = Arc::from(format!("4{}", pkt.encode()));
+        let ws_wire = Bytes::from(encode_server_frame(OpCode::Text, wire.as_bytes()));
         for pid in member_ids {
-            if except_conn_id == Some(pid.as_str()) {
-                continue;
-            }
+            if except_conn_id == Some(pid.as_str()) { continue; }
             if let Some(peer) = guard.connections.get(pid) {
                 outgoing.push((
                     peer.sink.clone(),
-                    vec![OutboundFrame::TextPacket(wire.clone())],
+                    vec![OutboundFrame::PreencodedText {
+                        ws_wire: ws_wire.clone(),
+                        sio_text: Arc::clone(&wire),
+                    }],
                 ));
             }
         }

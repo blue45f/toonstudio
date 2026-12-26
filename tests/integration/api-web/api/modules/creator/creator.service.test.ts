@@ -7,6 +7,8 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from "@nestjs/common";
+import { StudioLinked3dPassAssetFenceError } from
+  "@toonstudio/contracts/studio-linked-3d-pass-asset-fence";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 
@@ -37,8 +39,6 @@ import {
   CreatorWorkRevisionConflictError,
   CreatorWorkRevisionNotFoundError,
 } from "../../../../../../apps/api/src/server/creator-work-revisions";
-import { StudioLinked3dPassAssetFenceError } from
-  "../../../../../../apps/web/src/shared/lib/studio-linked-3d-pass-asset-fence";
 
 import type { StudioWorkAssetService } from "../../../../../../apps/api/src/modules/creator/studio-work-asset.service";
 

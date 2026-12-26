@@ -7,7 +7,7 @@ import {
   isCreatorMarketplaceSocialInteractionId,
   isCreatorMarketplaceSocialNamespaceValue,
   isCreatorMarketplaceSocialThreadId,
-} from "./creator-marketplace-social-namespace";
+} from "@toonstudio/contracts/creator-marketplace-social-namespace";
 
 describe("creator marketplace social namespace", () => {
   it("keeps package threads and interaction ids outside ordinary title review ids", () => {

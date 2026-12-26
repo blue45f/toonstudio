@@ -89,20 +89,10 @@ export type StudioWasmConnectedComponentsRunResult =
       readonly cause?: unknown;
     };
 
-function parseKernelOutput(
-  view: Uint8Array,
+function parseKernelOutputFromView(
+  output: DataView,
   dimensions: StudioValidatedMaskDimensions,
 ): StudioBinaryMaskScan | null {
-  let output: DataView;
-  try {
-    output = new DataView(
-      view.buffer,
-      view.byteOffset,
-      STUDIO_WASM_COMPONENT_SCAN_RESULT_BYTES,
-    );
-  } catch {
-    return null;
-  }
   const foregroundPixelCount = output.getBigUint64(0, true);
   const rowRunCount = output.getBigUint64(8, true);
   const found = output.getUint32(32, true);
@@ -162,8 +152,8 @@ export interface StudioWasmResidentMaskScanRequest {
 
 export class StudioWasmConnectedComponentsKernel {
   public readonly runtime: StudioWasmLinearMemoryRuntime;
-
   private readonly scanExport: StudioWasmMaskScanExport;
+  private cachedOutputView: { buffer: ArrayBufferLike; offset: number; view: DataView } | null = null;
 
   public constructor(input: {
     readonly runtime: StudioWasmLinearMemoryRuntime;
@@ -237,18 +227,12 @@ export class StudioWasmConnectedComponentsKernel {
     }
     outputView.view.fill(0);
 
-    const addressType = this.runtime.addressType;
-    const address = (value: bigint): number | bigint =>
-      addressType === "i64" ? value : Number(value);
+    const isI64 = this.runtime.addressType === "i64";
     let status: number;
     try {
-      status = this.scanExport(
-        address(request.residentByteOffset),
-        address(BigInt(dimensions.width)),
-        address(BigInt(dimensions.height)),
-        address(BigInt(dimensions.stride)),
-        address(BigInt(0)),
-      );
+      status = isI64
+        ? this.scanExport(request.residentByteOffset, BigInt(dimensions.width), BigInt(dimensions.height), BigInt(dimensions.stride), BigInt(0))
+        : this.scanExport(Number(request.residentByteOffset), dimensions.width, dimensions.height, dimensions.stride, 0);
     } catch (cause) {
       return { ok: false, reason: "kernel-run-failed", cause };
     }
@@ -259,13 +243,21 @@ export class StudioWasmConnectedComponentsKernel {
       return { ok: false, reason: "stale-generation" };
     }
 
-    const scan = parseKernelOutput(outputView.view, dimensions);
-    if (!scan) {
-      return { ok: false, reason: "malformed-kernel-output" };
+    const view = outputView.view;
+    let outputDataView: DataView;
+    if (this.cachedOutputView && this.cachedOutputView.buffer === view.buffer && this.cachedOutputView.offset === view.byteOffset) {
+      outputDataView = this.cachedOutputView.view;
+    } else {
+      try {
+        outputDataView = new DataView(view.buffer, view.byteOffset, STUDIO_WASM_COMPONENT_SCAN_RESULT_BYTES);
+        this.cachedOutputView = { buffer: view.buffer, offset: view.byteOffset, view: outputDataView };
+      } catch { return { ok: false, reason: "malformed-kernel-output" }; }
     }
+    const scan = parseKernelOutputFromView(outputDataView, dimensions);
+    if (!scan) return { ok: false, reason: "malformed-kernel-output" };
     return {
       ok: true,
-      backend: addressType === "i64" ? "wasm64" : "wasm32",
+      backend: isI64 ? "wasm64" : "wasm32",
       scan,
       spanBytes: dimensions.spanBytes,
       generation: generationBefore,
@@ -326,6 +318,8 @@ export class StudioWasmConnectedComponentsKernel {
   }
 }
 
+const COMPILED_MASK_MODULES = new Map<StudioWasmAddressType, WebAssembly.Module>();
+
 /** Instantiates the matching scan module against the runtime's imported memory. */
 export function createStudioWasmConnectedComponentsKernel(
   runtime: StudioWasmLinearMemoryRuntime,
@@ -333,23 +327,24 @@ export function createStudioWasmConnectedComponentsKernel(
   if (typeof WebAssembly !== "object") {
     return { ok: false, reason: "webassembly-unavailable" };
   }
-  const bytes = buildStudioWasmConnectedComponentsModule(
-    runtime.addressType,
-  );
-  try {
-    if (!WebAssembly.validate(bytes)) {
-      return { ok: false, reason: "module-validation-failed" };
+  let module = COMPILED_MASK_MODULES.get(runtime.addressType);
+  if (!module) {
+    const bytes = buildStudioWasmConnectedComponentsModule(runtime.addressType);
+    try {
+      if (!WebAssembly.validate(bytes)) return { ok: false, reason: "module-validation-failed" };
+    } catch (cause) {
+      return { ok: false, reason: "module-validation-failed", cause };
     }
-  } catch (cause) {
-    return { ok: false, reason: "module-validation-failed", cause };
+    try {
+      module = new WebAssembly.Module(bytes);
+      COMPILED_MASK_MODULES.set(runtime.addressType, module);
+    } catch (cause) {
+      return { ok: false, reason: "module-instantiation-failed", cause };
+    }
   }
-
   let instance: WebAssembly.Instance;
   try {
-    const module = new WebAssembly.Module(bytes);
-    instance = new WebAssembly.Instance(module, {
-      env: { memory: runtime.memory },
-    });
+    instance = new WebAssembly.Instance(module, { env: { memory: runtime.memory } });
   } catch (cause) {
     return { ok: false, reason: "module-instantiation-failed", cause };
   }

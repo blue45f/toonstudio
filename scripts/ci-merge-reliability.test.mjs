@@ -127,10 +127,10 @@ test("lint, typecheck and semantic regression shards are independent installed l
   const typecheckBlock = job("typecheck");
   assert.ok(typecheckBlock.indexOf("pnpm install --frozen-lockfile") >= 0, "typecheck must install");
   assert.ok(typecheckBlock.indexOf("pnpm run typecheck") > typecheckBlock.indexOf("pnpm install --frozen-lockfile"));
-  assert.match(
+  assert.doesNotMatch(
     typecheckBlock,
-    /^ {4}needs: \[typecheck-coverage\]$/m,
-    "typecheck must depend on independent coverage",
+    /^ {4}needs:/m,
+    "typecheck must run independently in parallel with coverage",
   );
   assert.match(job("static"), /fail-fast: false/);
   for (const shard of SHARD_NAMES) assert.match(job("static"), new RegExp(`- ${shard}\\n`));

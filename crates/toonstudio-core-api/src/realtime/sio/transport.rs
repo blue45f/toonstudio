@@ -91,7 +91,8 @@ pub fn run_websocket_session_with_strokes(
     let ws_sink = ClientSink::WebSocket(Arc::clone(&writer_mtx));
     hub.open_eio_session(&eio_sid, ws_sink.clone());
 
-    if let Some((ref room_id, ref actor_id)) = stroke_deps.raw_tscr_room {
+    let cached_raw_tscr_room = stroke_deps.raw_tscr_room.clone();
+    if let Some((ref room_id, ref actor_id)) = cached_raw_tscr_room {
         hub.stroke_stream
             .register_raw_ws_subscriber(&eio_sid, room_id, actor_id, ws_sink);
         if send_ws_text(&writer_mtx, "tscr:receipts-v1").is_err() {
@@ -146,19 +147,17 @@ pub fn run_websocket_session_with_strokes(
                     } else {
                         pending_bin = Some(pending);
                     }
-                } else if let Some((work_id, actor_id)) =
-                    hub.stroke_stream.subscriber_work_and_actor(&eio_sid)
-                {
+                } else if let Some((ref work_id, ref actor_id)) = cached_raw_tscr_room {
                     if bytes.len() >= 4 && &bytes[0..4] == b"TSSP" {
                         if is_valid_tssp_spatial_pose(&bytes) {
                             if let Some(state) = stroke_deps.creator_state {
                                 if crate::routes::studio_stroke_access::require_access(
-                                    state, &actor_id, &work_id, false,
+                                    state, actor_id, work_id, false,
                                 )
                                 .is_ok()
                                 {
                                     hub.stroke_stream.fanout_raw_ws_tscr(
-                                        &work_id,
+                                        work_id,
                                         &bytes,
                                         Some(&eio_sid),
                                         state,
@@ -174,12 +173,12 @@ pub fn run_websocket_session_with_strokes(
                         unwrap_tscr_stroke_wire(&bytes),
                     ) {
                         if crate::routes::studio_stroke_access::require_access(
-                            state, &actor_id, &work_id, true,
+                            state, actor_id, work_id, true,
                         )
                         .is_ok()
                             && svc
                                 .ingest_raw_binary_wire(
-                                    &work_id,
+                                    work_id,
                                     "default-canvas-domain",
                                     &inner_wire,
                                     stroke_deps.realtime_plane,
@@ -187,7 +186,7 @@ pub fn run_websocket_session_with_strokes(
                                 .is_ok()
                         {
                             hub.stroke_stream.fanout_raw_ws_tscr(
-                                &work_id,
+                                work_id,
                                 &bytes,
                                 Some(&eio_sid),
                                 state,
@@ -374,15 +373,17 @@ pub fn handle_eio_polling_request(hub: &Arc<RealtimeHub>, req: &HttpRequest) -> 
 }
 
 fn text_plain_response(status: u16, body: &str) -> HttpResponse {
+    let mut headers = Vec::with_capacity(14);
+    headers.push((
+        std::borrow::Cow::Borrowed("Content-Type"),
+        std::borrow::Cow::Borrowed("text/plain; charset=UTF-8"),
+    ));
     let mut res = HttpResponse {
         status,
-        headers: vec![(
-            "Content-Type".to_string(),
-            "text/plain; charset=UTF-8".to_string(),
-        )],
+        headers,
         body: ResponseBody::Bytes(bytes::Bytes::copy_from_slice(body.as_bytes())),
     };
-    res.set_header("Cache-Control", "no-store, max-age=0");
+    res.set_static_header("Cache-Control", "no-store, max-age=0");
     res
 }
 

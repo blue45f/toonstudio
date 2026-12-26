@@ -126,3 +126,43 @@ test.describe("터치 원고의 사선 컷", () => {
     expect((await archive(page)).payload.data.pagesList).toEqual(updated);
   });
 });
+
+test("좁은 데스크톱 레이어 행에서 44px 조작과 이름이 겹치지 않는다", async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/studio/draft/codex-narrow-layer", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+  const project = await archive(page);
+  project.payload.data.pagesList[0].elements = [{ type: "frame", id: "narrow-test", x: 30, y: 30, width: 600, height: 600, bg: "#fff", bgColor: "#fff", strokeWidth: 1 }];
+  const menu = await openStudioMainMenu(page, "file");
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), menu.locator('[data-studio-menu-item-id="import-json"]').click()]);
+  await chooser.setFiles({ name: "narrow.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(project)) });
+  await openStudioLayerNavigator(page);
+  const row = page.locator("#studio-layer-narrow-test:visible");
+  await expect(row).toBeVisible();
+  // 240px 최소 패널의 내부 여백을 제외한 실제 행 폭을 브라우저에서 직접 재현한다.
+  await row.evaluate((element) => { element.style.width = "216px"; element.style.maxWidth = "216px"; });
+  await expect.poll(async () => Math.round((await row.boundingBox())!.width)).toBe(216);
+  const measurements = await row.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const parts = [...element.querySelectorAll<HTMLElement>('[data-studio-layer-name-cell], [data-studio-layer-drag-handle="item"], [data-studio-layer-row-action="visibility"], [data-studio-layer-row-action="lock"], [data-studio-layer-row-action="menu"]')].map(part => {
+      const r=part.getBoundingClientRect();return { k: part.getAttribute("data-studio-layer-row-action") ?? (part.hasAttribute("data-studio-layer-drag-handle")?"drag":"name"), x:r.x, y:r.y, w:r.width, h:r.height, right:r.right, bottom:r.bottom };
+    });
+    return { row: { x:box.x, right:box.right, y:box.y, bottom:box.bottom, width:box.width }, parts };
+  });
+  console.log(JSON.stringify(measurements));
+  expect(measurements.parts).toHaveLength(5);
+  for (const part of measurements.parts) {
+    expect(part.x).toBeGreaterThanOrEqual(measurements.row.x - 1);
+    expect(part.right).toBeLessThanOrEqual(measurements.row.right + 1);
+    expect(part.w).toBeGreaterThanOrEqual(part.k === "name" ? 80 : 44);
+    if (part.k !== "name") expect(part.h).toBeGreaterThanOrEqual(44);
+  }
+  for (const [i, a] of measurements.parts.entries()) for (const b of measurements.parts.slice(i+1)) {
+    const ox = Math.min(a.right,b.right)-Math.max(a.x,b.x);
+    const oy = Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y);
+    expect(Math.min(ox,oy), `${a.k}/${b.k} overlap`).toBeLessThanOrEqual(1);
+  }
+  await row.locator("[data-studio-layer-name-cell]").click();
+  await expect(row).toHaveAttribute("aria-selected", "true");
+});

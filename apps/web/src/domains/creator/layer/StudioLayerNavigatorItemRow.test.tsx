@@ -581,6 +581,8 @@ describe("StudioLayerNavigatorItemRow", () => {
     const row = screen.getByRole("treeitem");
     expect(row.className).toContain("@container/layerrow");
     expect(row.querySelector('[data-studio-layer-name-cell="true"]')?.className).toContain("min-w-20");
+    expect(row.querySelector('[data-studio-layer-row-primary="true"]')?.className).toContain("[@media(pointer:fine)]:@max-[20rem]/layerrow:flex-wrap");
+    expect(row.querySelector('[data-studio-layer-row-action="visibility"]')?.parentElement?.className).toContain("[@media(pointer:fine)]:@max-[20rem]/layerrow:basis-full");
     expect(row.querySelector('[data-studio-layer-row-action="opacity"]')?.className).toContain("/layerrow:hidden");
     // 표시·잠금·메뉴는 좁아도 접지 않는다.
     for (const action of ["visibility", "lock", "menu"]) {

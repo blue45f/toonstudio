@@ -476,7 +476,7 @@ export function office2dActorOpacity(actor: Pick<Office2dActor, "spawnedAt" | "l
 
 const EMOTE_GLYPHS: Readonly<Record<string, string>> = Object.freeze({
   wave: "👋", heart: "❤️", party: "🎉", "thumbs-up": "👍", laugh: "😂", clap: "👏", wow: "😮", think: "🤔",
-  idea: "💡", dance: "💃", sparkles: "✨", question: "❓", exclaim: "❗", coffee: "☕", music: "🎵", sleep: "💤",
+  idea: "💡", dance: "💃", sparkles: "⭐", question: "❓", exclaim: "❗", coffee: "☕", music: "🎵", sleep: "💤",
   fire: "🔥", check: "✅", eyes: "👀", pray: "🙏", "raise-hand": "✋", cheer: "🙌", cry: "😢", angry: "😤",
   "yoga-tree": "🧘", "yoga-warrior": "🧘", "gymnastics-jump": "🤸", "gymnastics-handstand": "🤸",
   "dance-groove": "🕺", "high-five-wave": "🙌",
@@ -486,7 +486,7 @@ const MOOD_BADGE_META: Readonly<Record<Office2dActorMood, { readonly glyph: stri
   wave: { glyph: "👋", bg: "rgba(31, 68, 53, 0.88)" },
   wink: { glyph: "😉", bg: "rgba(217, 119, 6, 0.88)" },
   focus: { glyph: "✏️", bg: "rgba(37, 99, 235, 0.84)" },
-  sparkle: { glyph: "✨", bg: "rgba(15, 118, 110, 0.88)" },
+  sparkle: { glyph: "⭐", bg: "rgba(15, 118, 110, 0.88)" },
   coffee: { glyph: "☕", bg: "rgba(146, 64, 14, 0.86)" },
   sleepy: { glyph: "💤", bg: "rgba(71, 85, 105, 0.86)" },
   smile: { glyph: "", bg: "" },
@@ -524,5 +524,5 @@ export function paintOffice2dActorMoodBadge(
 
 export function office2dEmoteGlyph(kind: string | null | undefined): string | null {
   if (!kind) return null;
-  return studioSpaceEmoteById(kind)?.glyph ?? EMOTE_GLYPHS[kind] ?? "✨";
+  return studioSpaceEmoteById(kind)?.glyph ?? EMOTE_GLYPHS[kind] ?? "⭐";
 }

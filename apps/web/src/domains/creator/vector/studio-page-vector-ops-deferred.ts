@@ -22,24 +22,22 @@ let loadedVectorOps: StudioPageVectorOpsModule | null = null;
  * 클릭 시점의 실행 번호·원고 세대·페이지·선택. 명령 본문은 클릭한 렌더의 ctx 값(선택 요소·
  * 타임라인 등)을 그대로 쓰므로, 본문을 받는 동안 이 값이 하나라도 바뀌면 그 ctx 로 실행하지 않는다.
  */
-function captureVectorCommandIntent(
-  ctx: StudioPageVectorOpsContext,
-  lane: StudioVectorCommandLane,
-): readonly unknown[] {
-  const ticket = ctx.captureStudioMutationTicket();
-  const elements = ctx.activeElementsRef.current;
-  return [
-    lane.runIdRef.current,
-    ticket.authScopeKey,
-    ticket.workId,
-    ticket.accessGeneration,
-    ticket.documentGeneration,
-    ctx.currentPageIdRef.current,
-    ctx.masterEditModeRef.current,
-    ...ctx.currentCanvasSelectionIds().map(
-      (id) => elements.find((element) => element.id === id) ?? id,
-    ),
-  ];
+function captureVectorCommandIntent(ctx: StudioPageVectorOpsContext, lane: StudioVectorCommandLane): readonly unknown[] {
+  const ticket = ctx.captureStudioMutationTicket(), elements = ctx.activeElementsRef.current, ids = ctx.currentCanvasSelectionIds();
+  const out: unknown[] = [lane.runIdRef.current, ticket.authScopeKey, ticket.workId, ticket.accessGeneration, ticket.documentGeneration, ctx.currentPageIdRef.current, ctx.masterEditModeRef.current];
+  if (ids.length === 1) {
+    const id = ids[0]!; let found: unknown = id;
+    for (let i = 0; i < elements.length; i += 1) if (elements[i]!.id === id) { found = elements[i]; break; }
+    out.push(found);
+  } else if (ids.length > 1) {
+    const wanted = new Set(ids), matched = new Map<string, unknown>();
+    for (let i = 0; i < elements.length; i += 1) {
+      const el = elements[i]!;
+      if (wanted.has(el.id) && !matched.has(el.id)) { matched.set(el.id, el); if (matched.size === wanted.size) break; }
+    }
+    for (let i = 0; i < ids.length; i += 1) out.push(matched.get(ids[i]!) ?? ids[i]!);
+  }
+  return out;
 }
 
 function isSameVectorCommandIntent(

@@ -416,7 +416,11 @@ fn forward_http(
     ));
     Ok(HttpResponse {
         status: head.status,
-        headers: head.headers,
+        headers: head
+            .headers
+            .into_iter()
+            .map(|(k, v)| (k.into(), v.into()))
+            .collect(),
         body: ResponseBody::Bytes(body),
     })
 }
@@ -537,7 +541,11 @@ pub fn handle_websocket_upgrade(
         };
         let res = HttpResponse {
             status: head.status,
-            headers: head.headers,
+            headers: head
+                .headers
+                .into_iter()
+                .map(|(k, v)| (k.into(), v.into()))
+                .collect(),
             body: ResponseBody::Bytes(body),
         };
         write_ws_http_response(&mut client_stream, res);

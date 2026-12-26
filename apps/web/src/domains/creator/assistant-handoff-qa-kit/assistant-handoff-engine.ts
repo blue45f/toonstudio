@@ -631,7 +631,7 @@ export function evaluateHandoffReadiness(input: HandoffReadinessInput): HandoffR
   };
 }
 
-export { estimateAssistantPayout, buildHandoffBriefMarkdown, exportHandoffPackageJson } from "./handoff-output";
+
 
 /** 실무에서 자주 발생하는 레이어 실수(임의 이름·숨김·미잠금 등)가 포함된 공정별 기본 데모 문서를 생성한다. */
 export function createSampleHandoffDocument(

@@ -5,11 +5,13 @@
 //!   Socket.IO v5(`/studio-live`, `studio:strokes:tscr` 바이너리 첨부 이벤트) 피어를 단일 팬아웃 경로로 통합한다.
 //! - 발신자 자신(`except_session_id`)에 대한 에코를 서버 단에서 차단해 대역폭 낭비와 중복 타일 디코딩을 방지한다.
 
+use bytes::Bytes;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 use crate::realtime::crdt_bridge::{unwrap_tscr_stroke_wire, wrap_stroke_wire_in_tscr_envelope};
-use crate::realtime::sio::sink::{ClientSink, OutboundFrame};
+use crate::realtime::sio::sink::ClientSink;
+use crate::realtime::ws::frame::{encode_server_frame, OpCode};
 
 pub const STUDIO_STROKES_WS_PATH: &str = "/api/studio/strokes/ws";
 
@@ -109,6 +111,7 @@ impl TscrStrokeStreamBroker {
     }
 
     /// 지정 `work_id`에 연결된 모든 순수 바이너리 WebSocket 피어(발신 세션 제외)에게 `OpCode::Binary` `TSCR` 프레임을 전송한다.
+    /// `BrokerInner` 락과 `creator_state.inner.read()` 중첩을 제거하고, RFC 6455 프레임을 `Bytes`로 1회만 사전 인코딩한다.
     pub fn fanout_raw_ws_tscr(
         &self,
         work_id: &str,
@@ -116,7 +119,7 @@ impl TscrStrokeStreamBroker {
         except_session_id: Option<&str>,
         creator_state: &crate::routes::creator_studio_store::CreatorStudioState,
     ) -> usize {
-        let targets: Vec<ClientSink> = {
+        let candidates: Vec<(String, String, ClientSink)> = {
             let Ok(guard) = self.inner.lock() else {
                 return 0;
             };
@@ -128,24 +131,35 @@ impl TscrStrokeStreamBroker {
                 .filter(|(sid, _)| except_session_id != Some(sid.as_str()))
                 .filter_map(|(sid, sink)| {
                     let sub = guard.by_session.get(sid)?;
-                    crate::routes::studio_stroke_access::require_access(
-                        creator_state,
-                        &sub.actor_id,
-                        &sub.work_id,
-                        false,
+                    Some((sub.actor_id.clone(), sub.work_id.clone(), sink.clone()))
+                })
+                .collect()
+        };
+        if candidates.is_empty() {
+            return 0;
+        }
+        let targets: Vec<ClientSink> = {
+            let Ok(guard) = creator_state.inner.read() else {
+                return 0;
+            };
+            candidates
+                .into_iter()
+                .filter_map(|(actor_id, work_id, sink)| {
+                    crate::routes::studio_stroke_access::has_access_locked(
+                        &guard, &actor_id, &work_id, false,
                     )
-                    .ok()?;
-                    Some(sink.clone())
+                    .then_some(sink)
                 })
                 .collect()
         };
         if targets.is_empty() {
             return 0;
         }
-        let frame = [OutboundFrame::RawBinary(tscr_bytes.to_vec())];
+        let ws_wire = Bytes::from(encode_server_frame(OpCode::Binary, tscr_bytes));
+        let raw_payload = Bytes::copy_from_slice(tscr_bytes);
         let mut delivered = 0usize;
         for sink in targets {
-            if sink.send_frames(&frame) {
+            if sink.send_preencoded_binary(&ws_wire, &raw_payload) {
                 delivered += 1;
             }
         }
@@ -330,5 +344,111 @@ mod tests {
         assert_eq!(parsed_tomb.stroke_id, "st-live-1");
         assert_eq!(parsed_tomb.material_domain_id, "cut-05:km38-material");
         assert_eq!(parsed_tomb.fencing_epoch, 3);
+    }
+
+    #[test]
+    fn preencoded_broadcast_fans_out_identical_ws_wire_bytes_to_multiple_peers() {
+        use std::io::Read;
+        use std::net::{TcpListener, TcpStream};
+        use std::sync::{Arc, Mutex};
+        use std::time::Duration;
+        use crate::realtime::ws::frame::{encode_server_frame, OpCode};
+
+        let make_ws_pair = || {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            let client = TcpStream::connect(addr).unwrap();
+            let (server, _) = listener.accept().unwrap();
+            client.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            (ClientSink::WebSocket(Arc::new(Mutex::new(server))), client)
+        };
+
+        let config = ServerConfig::from_env_map(|_| None).unwrap();
+        let state = CoreState::new(config);
+        crate::routes::studio_stroke_access::seed_work(
+            &state.creator_studio,
+            "work-fanout-1",
+            "artist-b",
+        );
+
+        let (ws_owner, mut rx_owner) = make_ws_pair();
+        let (ws_b, mut rx_b) = make_ws_pair();
+        let (ws_sender, mut rx_sender) = make_ws_pair();
+        let polling_d = make_polling_sink();
+        let (ws_unauth, mut rx_unauth) = make_ws_pair();
+
+        state.realtime_hub.stroke_stream.register_raw_ws_subscriber(
+            "ws_owner",
+            "work-fanout-1",
+            "demo-artist-01",
+            ws_owner,
+        );
+        state.realtime_hub.stroke_stream.register_raw_ws_subscriber(
+            "ws_b",
+            "work-fanout-1",
+            "artist-b",
+            ws_b,
+        );
+        state.realtime_hub.stroke_stream.register_raw_ws_subscriber(
+            "ws_sender",
+            "work-fanout-1",
+            "demo-artist-01",
+            ws_sender,
+        );
+        state.realtime_hub.stroke_stream.register_raw_ws_subscriber(
+            "ws_d",
+            "work-fanout-1",
+            "artist-b",
+            polling_d.clone(),
+        );
+        state.realtime_hub.stroke_stream.register_raw_ws_subscriber(
+            "ws_u",
+            "work-fanout-1",
+            "stranger",
+            ws_unauth,
+        );
+
+        let f1 = encode_raw_tsh1_frame((13_000_u64 << 16) | 1, 88, 2, 16, &[0x11, 0x22, 0x33]);
+        let tshb = encode_tshb_wire_batch(
+            0,
+            &[TshbBatchEntryInput {
+                material_domain_id: "cut-01:ink",
+                stroke_id: "st-fanout-1",
+                fencing_epoch: 5,
+                tsh1_bytes: &f1,
+            }],
+        )
+        .unwrap();
+        let tscr = wrap_stroke_wire_in_tscr_envelope(&tshb).unwrap();
+        let expected_wire = encode_server_frame(OpCode::Binary, &tscr);
+
+        let sent = state.realtime_hub.stroke_stream.fanout_raw_ws_tscr(
+            "work-fanout-1",
+            &tscr,
+            Some("ws_sender"),
+            &state.creator_studio,
+        );
+        assert_eq!(sent, 3);
+
+        let mut buf_owner = vec![0_u8; expected_wire.len()];
+        let mut buf_b = vec![0_u8; expected_wire.len()];
+        rx_owner.read_exact(&mut buf_owner).unwrap();
+        rx_b.read_exact(&mut buf_b).unwrap();
+        assert_eq!(buf_owner, expected_wire);
+        assert_eq!(buf_b, expected_wire);
+
+        let poll_frames = polling_d.drain_raw_binary_frames().unwrap();
+        assert_eq!(poll_frames.len(), 1);
+        assert_eq!(poll_frames[0], tscr);
+
+        rx_sender
+            .set_read_timeout(Some(Duration::from_millis(80)))
+            .unwrap();
+        rx_unauth
+            .set_read_timeout(Some(Duration::from_millis(80)))
+            .unwrap();
+        let mut ubuf = [0_u8; 8];
+        assert!(rx_sender.read(&mut ubuf).is_err());
+        assert!(rx_unauth.read(&mut ubuf).is_err());
     }
 }

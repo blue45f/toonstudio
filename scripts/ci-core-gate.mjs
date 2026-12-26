@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 export const REQUIRED_CORE_GATES = Object.freeze([
   "lint",
   "typecheck",
+  "typecheck-coverage",
   "static",
   "serial",
   "a11y",

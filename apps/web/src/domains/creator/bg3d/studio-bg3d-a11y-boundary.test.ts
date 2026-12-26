@@ -63,7 +63,8 @@ describe("Studio BG3D accessibility boundary", () => {
     expect(userTemplateLibrarySource).toContain('"{v0} 템플릿 삭제"');
     expect(userTemplateLibrarySource).toContain('{ v0: String(entry.name) }');
     expect(userTemplateLibrarySource).toMatch(/title=\{translateCurrentStaticSourceText\([^\n]*"템플릿 삭제"\)\}/u);
-    expect(userTemplateLibrarySource).toMatch(/템플릿 삭제[\s\S]*?className="[^"]*size-11[^"]*sm:size-7/u);
+    expect(userTemplateLibrarySource).toMatch(/템플릿 삭제[\s\S]*?className="[^"]*size-11/u);
+    expect(userTemplateLibrarySource).not.toMatch(/\bsm:size-7\b/u);
   });
 
   it("never removes a keyboard focus outline without a visible replacement", () => {

@@ -38,6 +38,7 @@ import type { CharacterLensApplyStatus } from "./use-character-camera-lens";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { KeyboardEvent } from "react";
 
+import { Switch } from "@/shared/components/ui/switch";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -79,6 +80,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
   const numberId = useId();
   const ticksId = useId();
   const helpId = useId();
+  const keepLabelId = useId();
   const keepHelpId = useId();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string | null>(null);
@@ -251,7 +253,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
                 <option key={mm} value={Math.round(characterLensSliderPosition(mm))} label={formatCharacterLensFocal(mm)} />
               ))}
             </datalist>
-            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-4 text-[11px] tabular-nums text-fg-3">
+            <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-4 text-xs tabular-nums text-fg-3">
               {CHARACTER_LENS_STANDARD_MM.map((mm) => {
                 const fraction = characterLensSliderPosition(mm) / CHARACTER_LENS_SLIDER_STEPS;
                 return (
@@ -266,7 +268,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
               })}
             </div>
           </div>
-          <p id={helpId} className="text-[11px] text-fg-3">
+          <p id={helpId} className="text-xs text-fg-3">
             {bt(
               "화살표는 1mm, Shift+화살표나 PageUp·PageDown은 다음 표준 초점거리로 움직여요. 35mm 필름 세로 24mm 기준이에요.",
               "Arrows move 1mm; Shift+arrows or PageUp/PageDown jump to the next standard focal length. Based on the 24mm height of 35mm film.",
@@ -282,7 +284,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
                   aria-pressed={active}
                   onClick={() => apply(mm)}
                   className={cn(
-                    "min-h-11 min-w-0 rounded-lg border px-1 text-[11px] font-semibold tabular-nums transition-colors motion-reduce:transition-none",
+                    "min-h-11 min-w-0 rounded-lg border px-1 text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none",
                     STUDIO_FOCUS_RING,
                     active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                   )}
@@ -293,30 +295,31 @@ export function CharacterCameraLensControl({ h, disabled }: {
             })}
           </div>
           <div className="space-y-0.5 border-t border-line/70 pt-2">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={keepSubjectSize}
-              aria-describedby={keepHelpId}
-              data-testid="shaper-camera-lens-keep-size"
-              onClick={() => setKeepSubjectSize(!keepSubjectSize)}
-              className={cn(
-                "inline-flex min-h-11 items-center gap-2 rounded-xl border px-2.5 text-xs font-semibold transition-colors motion-reduce:transition-none",
-                STUDIO_FOCUS_RING,
-                keepSubjectSize ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-              )}
-            >
-              <span aria-hidden className={cn("inline-block size-2.5 rounded-full", keepSubjectSize ? "bg-accent" : "bg-line")} />
-              {bt("피사체 크기 유지", "Keep subject size")}
-            </button>
-            <p id={keepHelpId} className="text-[11px] text-fg-3">
+            <div className="flex min-h-11 items-center justify-between gap-2">
+              <label
+                id={keepLabelId}
+                htmlFor={`${panelId}-keep-size`}
+                className="cursor-pointer text-xs font-semibold text-fg"
+              >
+                {bt("피사체 크기 유지", "Keep subject size")}
+              </label>
+              <Switch
+                id={`${panelId}-keep-size`}
+                checked={keepSubjectSize}
+                aria-labelledby={keepLabelId}
+                aria-describedby={keepHelpId}
+                data-testid="shaper-camera-lens-keep-size"
+                onCheckedChange={setKeepSubjectSize}
+              />
+            </div>
+            <p id={keepHelpId} className="text-xs text-fg-3">
               {bt(
                 "렌즈를 바꿀 때 카메라를 앞뒤로 옮겨 캐릭터의 화면 크기를 지켜요. 광각일수록 원근이 과장되고 망원일수록 눌려 보여요.",
                 "Moves the camera along its view axis so the character keeps its on-screen size. Wide lenses exaggerate perspective; long lenses flatten it.",
               )}
             </p>
           </div>
-          <p role="status" aria-live="polite" className="min-h-4 text-[11px] text-fg-2" data-testid="shaper-camera-lens-status">
+          <p role="status" aria-live="polite" className="min-h-4 text-xs text-fg-2" data-testid="shaper-camera-lens-status">
             {statusText}
           </p>
         </div>

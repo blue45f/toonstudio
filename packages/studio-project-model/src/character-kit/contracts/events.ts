@@ -7,11 +7,11 @@
  * `wardrobe/set`·`accessory/add|remove|set`·`hair-color/set`·`look-preset/apply`. 설계 목록(§2.4)에 없던 `proportion/set`(비례 슬라이더)과
  * `hair-color/set`(헤어 색 흐름)은 레시피 필드를 편집할 경로가 없으면 그 필드가 죽은 값이 되므로 더했다.
  */
-import type { ArtStylePack, LookPatch, Proportion, StyleApplyScope, StyleFigure } from "./art-style";
+import type { ArtStylePack, LookPatch, Proportion, StyleApplyScope, StyleFigure } from "../../character-style/art-style";
+import type { ChannelKey } from "../../character-style/color-channels";
 import type { PoseScope } from "./bones";
 import type { CaptureResult, ThumbnailEntry } from "./capture";
 import type { CharacterLook } from "./character-look-recipe";
-import type { ChannelKey } from "./color-channels";
 import type { AccessoryAnchor, AccessoryInstanceId, AccessoryOffset, HairColor, PartScope, StyleFaceBinding, Surface, WardrobeLayer } from "./customization";
 import type { EngineStatus } from "./engine";
 import type { LabFailure } from "./errors";

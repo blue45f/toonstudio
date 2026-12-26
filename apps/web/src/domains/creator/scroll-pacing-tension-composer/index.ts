@@ -19,8 +19,6 @@ export {
   applyScrollPacingProposal,
   auditScrollTensionCurve,
   createScrollPacingSession,
-  exportScrollPacingJson,
-  exportScrollPacingMarkdown,
   getScrollPacingPreset,
   getShotScaleMeta,
   previewScrollPacingProposal,
@@ -52,6 +50,10 @@ export {
   type ScrollTensionAuditReport,
   type ShotScaleMeta,
 } from "./scroll-pacing-composer-engine";
+export {
+  exportScrollPacingJson,
+  exportScrollPacingMarkdown,
+} from "./pacing-report-export";
 
 export {
   StudioScrollPacingComposerPanel,

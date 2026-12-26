@@ -29,7 +29,39 @@ const MODULE_PATH = realpathSync(fileURLToPath(import.meta.url));
 export const ROOT = resolve(dirname(MODULE_PATH), "..");
 
 export const REQUIRED_ONPOD_CONFIRM = "CONFIRM-ONPOD-TOONSTUDIO-API";
+export const STANDALONE_IMAGE_TAG_SUFFIX = "-rust-standalone";
+const ALLOWED_API_DOCKER_TARGETS = new Set(["runtime", "rust-standalone-runtime"]);
 const IMAGE_REPO = "ghcr.io/blue45f/toonspectrum-core-api";
+
+export function resolveTargetImageTag({
+  releaseSha,
+  imageTag = "",
+  apiDockerTarget = "",
+}) {
+  if (!/^[0-9a-f]{40}$/u.test(releaseSha || "")) {
+    throw new Error("[cloud-deploy:onpod] RELEASE_SHA는 소문자 40자리 16진수 SHA여야 합니다.");
+  }
+  const target = String(apiDockerTarget || "").trim();
+  if (target && !ALLOWED_API_DOCKER_TARGETS.has(target)) {
+    throw new Error(
+      "[cloud-deploy:onpod] API_DOCKER_TARGET은 runtime 또는 rust-standalone-runtime만 허용됩니다.",
+    );
+  }
+  const standardTag = releaseSha;
+  const standaloneTag = `${releaseSha}${STANDALONE_IMAGE_TAG_SUFFIX}`;
+  const expectedFromTarget = target === "rust-standalone-runtime" ? standaloneTag : standardTag;
+  const rawTag = String(imageTag || "").trim();
+  if (!rawTag) return expectedFromTarget;
+  if (rawTag !== standardTag && rawTag !== standaloneTag) {
+    throw new Error(
+      "[cloud-deploy:onpod] IMAGE_TAG는 <40자리-sha> 또는 <40자리-sha>-rust-standalone 형식이며 RELEASE_SHA와 일치해야 합니다.",
+    );
+  }
+  if (target && rawTag !== expectedFromTarget) {
+    throw new Error("[cloud-deploy:onpod] IMAGE_TAG와 API_DOCKER_TARGET 조합이 일치하지 않습니다.");
+  }
+  return rawTag;
+}
 
 function appendStepSummary(lines, env = process.env) {
   const summaryPath = env.GITHUB_STEP_SUMMARY;
@@ -309,12 +341,14 @@ async function main() {
   const releaseSha = (process.env.RELEASE_SHA || "").trim();
   const appName = (process.env.ONPOD_APP_NAME || ONPOD_CANONICAL_APP).trim();
   const originUrl = parseCoreApiOrigin(process.env.CORE_API_ORIGIN || ONPOD_CANONICAL_ORIGIN).origin;
-  const targetImage = `${IMAGE_REPO}:${releaseSha}`;
+  const imageTag = resolveTargetImageTag({
+    releaseSha,
+    imageTag: (process.env.IMAGE_TAG || "").trim(),
+    apiDockerTarget: (process.env.API_DOCKER_TARGET || "").trim(),
+  });
+  const targetImage = `${IMAGE_REPO}:${imageTag}`;
 
   if (options.dryRun) {
-    if (!/^[0-9a-f]{40}$/u.test(releaseSha)) {
-      throw new Error("[cloud-deploy:onpod] RELEASE_SHA는 소문자 40자리 16진수 SHA여야 합니다.");
-    }
     appendStepSummary(
       [
         "### ✅ 서울 onpod Core API 클라우드 드라이런 계획 확인",

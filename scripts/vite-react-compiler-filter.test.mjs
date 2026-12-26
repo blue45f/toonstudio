@@ -133,6 +133,15 @@ test("비-React 순수 TS 모듈은 Babel을 건너뛰고 React 훅 TS와 병렬
       "/workspace/apps/web/src/math.ts",
       { moduleType: "ts" },
     ), undefined);
+    for (const [snippet, fakePath] of [
+      ["export function make() { return document.createElement('canvas'); }", "/workspace/apps/web/src/dom.ts"],
+      ["export const item = { memo: 'note', useDeferredByInput: true };", "/workspace/apps/web/src/opts.ts"],
+      ["export { useAssetPointsStore } from './store';", "/workspace/apps/web/src/reexport.ts"],
+    ]) {
+      assert.equal(await plugin.transform.handler.call(
+        context, snippet, fakePath, { moduleType: "ts" },
+      ), undefined, fakePath);
+    }
     const compiledHook = await plugin.transform.handler.call(
       context,
       "import { useState } from 'react'; export function useCounter() { const [n, setN] = useState(0); return { n, inc: () => setN((v) => v + 1) }; }",

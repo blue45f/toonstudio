@@ -240,6 +240,11 @@ pub fn base_config() -> ServerConfig {
         node_env: "development".into(),
         edge_origin_secret: None,
         auth_session_secret: TEST_SESSION_SECRET.into(),
+        session_crypto: toonstudio_core_api::aes_gcm::DerivedSessionCrypto::from_secret(
+            TEST_SESSION_SECRET,
+        ),
+        rate_limit_env: toonstudio_core_api::config::RateLimitEnvConfig::default(),
+        has_database_url: false,
         runtime_role: ApiRuntimeRole::Full,
         cors_allowed_origins: cors,
         legacy_api_upstream_url: None,

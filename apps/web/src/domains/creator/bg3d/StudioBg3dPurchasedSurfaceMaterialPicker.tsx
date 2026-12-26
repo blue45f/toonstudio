@@ -29,7 +29,7 @@ function PurchasedMaterialPreview({ url, label, disabled }: {
   const copy = useBilingual("studio.bg3d.purchasedMaterialPreview");
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   return (
-    <div className="relative size-11 shrink-0 rounded border border-line/60 bg-panel sm:size-9" aria-busy={status === "loading"}>
+    <div className="relative size-11 shrink-0 rounded border border-line/60 bg-panel" aria-busy={status === "loading"}>
       {status === "failed" ? (
         <button
           type="button"
@@ -94,7 +94,7 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
           aria-controls={`${sectionId}-materials`}
           data-testid="bg3d-purchased-surface-material-toggle"
           onClick={() => setExpanded((current) => !current)}
-          className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 sm:min-h-9"
+          className="min-h-11 rounded-lg border border-line bg-panel px-2.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
         >
           {expanded ? copy("플라스티신 재질 접기", "Collapse Plasticine materials") : copy("플라스티신 재질 열기", "Browse Plasticine materials")}
         </button>
@@ -131,7 +131,7 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
                           const variantId = event.currentTarget.value;
                           setVariantIds((current) => ({ ...current, [material.id]: variantId }));
                         }}
-                        className="min-h-11 w-full min-w-0 rounded border border-line bg-card px-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60 sm:min-h-9"
+                        className="min-h-11 w-full min-w-0 rounded border border-line bg-card px-1.5 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-60"
                       >
                         {material.variants.map((source) => (
                           <option key={source.id} value={source.id}>
@@ -152,7 +152,7 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
                       onSelectMaterial(variant, override);
                     }}
                     className={cx(
-                      "mt-2 min-h-11 w-full rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45 sm:min-h-9",
+                      "mt-2 min-h-11 w-full rounded-lg border px-2 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45",
                       selectedMaterialId === variant.id ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
                     )}
                   >

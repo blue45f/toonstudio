@@ -182,4 +182,34 @@ describe("그릴 때 만드는 자국", () => {
     const { revision: _revision, ...editable } = SOLID;
     expect(mapOf({}, { tip: editable }).revision).toBeUndefined();
   });
+
+  it("겉만 동결된 texture의 중첩 필드가 바뀌면 이전 캐시 키를 재사용하지 않는다", () => {
+    const depthControl = { source: "pressure" as const, strength: 0.25, curve: 1, invert: false };
+    const shallowTexture = Object.freeze({
+      version: 1 as const,
+      mode: "height" as const,
+      depth: 0.6,
+      depthJitter: 0,
+      minimumDepth: 0,
+      brightness: 0,
+      contrast: 0,
+      invert: false,
+      invertForEraser: false,
+      depthControl,
+    });
+    const settings = normalizeStudioBrushGrainSettings({ amount: 0.8, scale: 8, contrast: 0.2, tile: WEAVE });
+    const grain = { ...settings, texture: shallowTexture };
+    const firstRev = deferStudioBrushGrainTileAlphaMap({
+      tip: SOLID, tile: resolveStudioBrushGrainTileTexels(settings.tile!), grain,
+      centerX: 40, centerY: 25, radiusX: 8, radiusY: 8, angleRadians: 0,
+      strokeOriginX: 3, strokeOriginY: 5, strokeSeed: 77, erasing: false,
+    }).revision;
+    depthControl.strength = 0.9;
+    const secondRev = deferStudioBrushGrainTileAlphaMap({
+      tip: SOLID, tile: resolveStudioBrushGrainTileTexels(settings.tile!), grain,
+      centerX: 40, centerY: 25, radiusX: 8, radiusY: 8, angleRadians: 0,
+      strokeOriginX: 3, strokeOriginY: 5, strokeSeed: 77, erasing: false,
+    }).revision;
+    expect(secondRev).not.toBe(firstRev);
+  });
 });

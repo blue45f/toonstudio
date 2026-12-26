@@ -12,7 +12,7 @@ import { Maximize2 } from "lucide-react";
 import { StudioDocumentLayoutContext } from "../studio-router/studio-document-layout-context";
 import { StudioLiveCollaborationProviderLazy as StudioLiveCollaborationProvider } from "../live/StudioLiveCollaborationProviderLazy";
 import { STUDIO_ICON_SIZE, STUDIO_ICON_STROKE, studioChromeIconClass } from "../workspace/chrome-ui";
-import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cancelPendingStudioAllTools } from "../inspector/toolbar-channel";
 import { StudioHelpCenterHost } from "../inspector/StudioHelpCenterHost";
 import { useStudioDrawingPresentation } from "../drawing/drawing-presentation";
@@ -174,29 +174,45 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
   useEffect(() => {
     if (s.workMode === "storyboard") return;
     let cancelled = false;
+    let booted = false;
     let timerId: ReturnType<typeof setTimeout> | null = null;
     let idleId: number | null = null;
     const idleWin = typeof window !== "undefined" ? (window as Window & {
       requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
       cancelIdleCallback?: (id: number) => void;
     }) : null;
+    const clearScheduled = () => {
+      if (idleId !== null && idleWin && typeof idleWin.cancelIdleCallback === "function") {
+        idleWin.cancelIdleCallback(idleId);
+        idleId = null;
+      }
+      if (timerId !== null) {
+        clearTimeout(timerId);
+        timerId = null;
+      }
+      if (typeof window !== "undefined") window.removeEventListener("pointerdown", boot);
+    };
     const boot = () => {
-      if (cancelled) return;
+      if (cancelled || booted) return;
+      booted = true;
+      clearScheduled();
       void import("../wasm64/runtime-bridge/studio-wasm64-studio-bootstrap")
         .then(({ ensureStudioWasm64SuiteBootstrapped }) => {
           if (!cancelled) void ensureStudioWasm64SuiteBootstrapped();
         })
         .catch(() => undefined);
     };
+    if (typeof window !== "undefined") {
+      window.addEventListener("pointerdown", boot, { passive: true, once: true });
+    }
     if (idleWin && typeof idleWin.requestIdleCallback === "function") {
-      idleId = idleWin.requestIdleCallback(boot, { timeout: 600 });
+      idleId = idleWin.requestIdleCallback(boot, { timeout: 4_000 });
     } else {
-      timerId = setTimeout(boot, 0);
+      timerId = setTimeout(boot, 4_000);
     }
     return () => {
       cancelled = true;
-      if (idleId !== null && idleWin && typeof idleWin.cancelIdleCallback === "function") idleWin.cancelIdleCallback(idleId);
-      if (timerId !== null) clearTimeout(timerId);
+      clearScheduled();
     };
   }, [s.workMode]);
   useEffect(() => {
@@ -226,8 +242,68 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
     densityMode: uiDensityMode ?? "simple",
     contextRowRequested: uiDensityMode !== "focus",
   });
-  const legacyPagePigment = hasVisibleLegacyMixboxStrokes(s.elements, s.groups);
-  const legacyMasterPigment = !s.masterEditMode && !s.activePage.hideMaster && hasVisibleLegacyMixboxStrokes(s.master.elements, []);
+  const legacyPagePigment = useMemo(
+    () => hasVisibleLegacyMixboxStrokes(s.elements, s.groups),
+    [s.elements, s.groups],
+  );
+  const masterElements = s.master.elements;
+  const legacyMasterPigment = useMemo(
+    () => !s.masterEditMode && !s.activePage.hideMaster && hasVisibleLegacyMixboxStrokes(masterElements, []),
+    [s.masterEditMode, s.activePage.hideMaster, masterElements],
+  );
+  const colorWorkspaceOwnerKey = useMemo(
+    () => JSON.stringify([s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId]),
+    [s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId],
+  );
+  const colorWorkspaceSelectionKey = useMemo(
+    () => JSON.stringify([s.selectedId, s.marqueeIds, s.tool, s.layerMaskPaintActive]),
+    [s.selectedId, s.marqueeIds, s.tool, s.layerMaskPaintActive],
+  );
+  const colorWorkspaceSessionRef = useRef(s);
+  useLayoutEffect(() => { colorWorkspaceSessionRef.current = s; });
+  const handleColorWorkspacePinnedChange = useCallback((pinned: boolean) => {
+    const cur = colorWorkspaceSessionRef.current;
+    cur.studioLeftToolRailHandlers.commitAppSettings({ ...cur.appSettings, general: { ...cur.appSettings.general, colorPanelPinned: pinned } });
+  }, []);
+  const handleColorWorkspaceRevealDock = useCallback(() => {
+    colorWorkspaceSessionRef.current.setRightPanelOpenWithOverride(true);
+  }, []);
+  const handleColorWorkspaceBeforePopupOpen = useCallback(() => {
+    const cur = colorWorkspaceSessionRef.current;
+    if (cur.isMobile) { cur.setMobileSheet(null); cur.setMenu(null); }
+  }, []);
+  const colorPanelPinned = s.appSettings.general.colorPanelPinned === true;
+  const colorWorkspaceValue = useMemo(() => ({
+    ownerKey: colorWorkspaceOwnerKey,
+    selectionKey: colorWorkspaceSelectionKey,
+    primary: s.color,
+    secondary: s.studioOptionsBarsDrawModel.secondaryColor,
+    elements: s.elements,
+    pinned: colorPanelPinned,
+    isMobile: s.isMobile,
+    onPrimaryChange: s.studioOptionsBarsHandlers.setColor,
+    onSecondaryChange: s.studioOptionsBarsHandlers.setSecondaryColor,
+    onPinnedChange: handleColorWorkspacePinnedChange,
+    onRevealDock: handleColorWorkspaceRevealDock,
+    onBeforePopupOpen: handleColorWorkspaceBeforePopupOpen,
+    onRequestSample: s.studioInspectorAsideHandlers.requestInspectorColorSample,
+    manuscriptColorCheck,
+  }), [
+    colorWorkspaceOwnerKey,
+    colorWorkspaceSelectionKey,
+    s.color,
+    s.studioOptionsBarsDrawModel.secondaryColor,
+    s.elements,
+    colorPanelPinned,
+    s.isMobile,
+    s.studioOptionsBarsHandlers.setColor,
+    s.studioOptionsBarsHandlers.setSecondaryColor,
+    handleColorWorkspacePinnedChange,
+    handleColorWorkspaceRevealDock,
+    handleColorWorkspaceBeforePopupOpen,
+    s.studioInspectorAsideHandlers.requestInspectorColorSample,
+    manuscriptColorCheck,
+  ]);
 
   return (
     <StudioScopedWriteAuthorityContext.Provider value={s.scopedWriteRuntime?.authority ?? null}>
@@ -244,19 +320,7 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       onEditSafetyChange={handleStudioLiveEditSafetyChange}
       onAuthoritativeSaveBarrierChange={handleStudioCrdtAuthoritativeSaveBarrierChange}
     >
-    <StudioColorWorkspaceProvider value={{
-      ownerKey: JSON.stringify([s.studioAuthUserId, s.effectiveWorkId, s.saveIntentScope, s.currentPageId]),
-      selectionKey: JSON.stringify([s.selectedId, s.marqueeIds, s.tool, s.layerMaskPaintActive]),
-      primary: s.color, secondary: s.studioOptionsBarsDrawModel.secondaryColor,
-      elements: s.elements, pinned: s.appSettings.general.colorPanelPinned === true, isMobile: s.isMobile,
-      onPrimaryChange: s.studioOptionsBarsHandlers.setColor,
-      onSecondaryChange: s.studioOptionsBarsHandlers.setSecondaryColor,
-      onPinnedChange: (pinned) => s.studioLeftToolRailHandlers.commitAppSettings({ ...s.appSettings, general: { ...s.appSettings.general, colorPanelPinned: pinned } }),
-      onRevealDock: () => s.setRightPanelOpenWithOverride(true),
-      onBeforePopupOpen: () => { if (s.isMobile) { s.setMobileSheet(null); s.setMenu(null); } },
-      onRequestSample: s.studioInspectorAsideHandlers.requestInspectorColorSample,
-      manuscriptColorCheck,
-    }}>
+    <StudioColorWorkspaceProvider value={colorWorkspaceValue}>
     <StudioToolHintPreferencesProvider
       mode={appSettings.general.toolHintMode}
       touchHoldDelayMs={appSettings.touch.toolHintHoldMs}

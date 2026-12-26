@@ -129,7 +129,7 @@ function StudioBg3dLightColorField({
           onChange={(event) => onChange(event.target.value)}
           onBlur={onCommit}
           onPointerUp={onCommit}
-          className="size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-transparent p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 sm:size-9 pointer-coarse:size-11"
+          className="size-11 shrink-0 cursor-pointer rounded-lg border border-line bg-transparent p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:size-11"
         />
       </span>
     </label>
@@ -171,9 +171,9 @@ function StudioBg3dDirectionalLightEditor({
             <SunMedium size={14} className="shrink-0 text-accent" aria-hidden />
             <span>{label}</span>
             {label === "키 라이트" ? (
-              <span className="rounded bg-accent/10 px-1.5 py-0.5 text-[11px] font-semibold text-accent">주조명</span>
+              <span className="rounded bg-accent/10 px-1.5 py-0.5 text-xs font-semibold text-accent">주조명</span>
             ) : label === "필 라이트" ? (
-              <span className="rounded bg-panel px-1.5 py-0.5 text-[11px] font-semibold text-fg-3">채움광</span>
+              <span className="rounded bg-panel px-1.5 py-0.5 text-xs font-semibold text-fg-3">채움광</span>
             ) : null}
           </h4>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
@@ -492,7 +492,7 @@ export function StudioBg3dLightingStudio({
               {/* 윤곽 역광 */}
               <circle cx="48" cy="7" r="2.6" fill="currentColor" fillOpacity="0.4" />
             </svg>
-            <div className="min-w-0 flex-1 space-y-1 text-[11px] leading-snug text-fg-3">
+            <div className="min-w-0 flex-1 space-y-1 text-xs leading-snug text-fg-3">
               <p className="font-semibold text-fg-2">
                 {copy("3점 조명 + 하늘 반사 한눈에 보기", "3-point & hemisphere light guide")}
               </p>
@@ -504,7 +504,7 @@ export function StudioBg3dLightingStudio({
               </p>
               <div className="pt-0.5">
                 <div className="h-2 w-full rounded-full border border-line/60 bg-gradient-to-r from-warn via-card to-cool" aria-hidden="true" />
-                <div className="mt-0.5 flex justify-between text-[11px] tabular-nums text-fg-3">
+                <div className="mt-0.5 flex justify-between text-xs tabular-nums text-fg-3">
                   <span>{copy("2700K 따뜻한 전구", "2700K Warm")}</span>
                   <span>{copy("5600K 낮 햇빛", "5600K Day")}</span>
                   <span>{copy("8500K 푸른 새벽", "8500K Cool")}</span>

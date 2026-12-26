@@ -149,7 +149,8 @@ test("core retains every mandatory quality lane without a bypass", () => {
     const block = resolveRequiredCoreLane(upstream, job(upstream));
     assert.match(block, /pnpm install --frozen-lockfile/);
   }
-  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-coverage\]$/mu);
+  assert.doesNotMatch(job("typecheck"), /^ {4}needs:/mu);
+  assert.match(job("core"), /^ {4}needs: \[.*\btypecheck-coverage\b.*\]$/mu);
   assert.doesNotMatch(source, /^ {2}typecheck-web-shard:$/mu);
   assert.match(job("typecheck-coverage"), /pnpm run typecheck:admin/u);
   assert.match(job("typecheck-coverage"), /pnpm run check:type-coverage/u);
@@ -506,10 +507,9 @@ test("관리자 전방 migration과 SQL 전용 이력 보호를 리뷰 DB 준비
 
 test("mandatory lanes start independently and dependency-free contracts run first", () => {
   assert.doesNotMatch(source, /^ {2}preflight:\n/m);
-  for (const name of ["lint", "typecheck-coverage", "static", "serial", "build"]) {
+  for (const name of ["lint", "typecheck", "typecheck-coverage", "static", "serial", "build"]) {
     assert.doesNotMatch(job(name), /^ {4}needs:/m, `${name} should start independently`);
   }
-  assert.match(job("typecheck"), /^ {4}needs: \[typecheck-coverage\]$/m);
   const typecheck = job("typecheck");
   const contractTest = typecheck.indexOf("node --test scripts/ci-core-gate.test.mjs");
   const fanoutPolicy = typecheck.indexOf("python3 scripts/verify-pr-workflow-fanout.py");

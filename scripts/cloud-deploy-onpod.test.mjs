@@ -5,7 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "yaml";
 
-import { ROOT, verifyLiveOnpodOrigin, verifyOnpodDeployment } from "./cloud-deploy-onpod.mjs";
+import {
+  ROOT,
+  resolveTargetImageTag,
+  verifyLiveOnpodOrigin,
+  verifyOnpodDeployment,
+} from "./cloud-deploy-onpod.mjs";
 
 const ORIGIN = "https://toonstudio-api.onpod.ai";
 const TARGET_IMAGE = `ghcr.io/blue45f/toonspectrum-core-api:${"a".repeat(40)}`;
@@ -196,5 +201,55 @@ describe("Onpod 사후 검증과 실패 증거 보존", () => {
       "artifacts/cloud-deploy/onpod-rollback.json",
       "artifacts/cloud-deploy/onpod-verification.json",
     ]);
+  });
+
+  test("IMAGE_TAG/API_DOCKER_TARGET은 40자리 SHA 또는 -rust-standalone 조합만 허용하고 워크플로 계약과 일치한다", () => {
+    const sha = "a".repeat(40);
+    assert.equal(resolveTargetImageTag({ releaseSha: sha }), sha);
+    assert.equal(
+      resolveTargetImageTag({ releaseSha: sha, apiDockerTarget: "runtime" }),
+      sha,
+    );
+    assert.equal(
+      resolveTargetImageTag({
+        releaseSha: sha,
+        apiDockerTarget: "rust-standalone-runtime",
+      }),
+      `${sha}-rust-standalone`,
+    );
+    assert.equal(
+      resolveTargetImageTag({
+        releaseSha: sha,
+        imageTag: `${sha}-rust-standalone`,
+        apiDockerTarget: "rust-standalone-runtime",
+      }),
+      `${sha}-rust-standalone`,
+    );
+    assert.throws(() => resolveTargetImageTag({ releaseSha: sha, imageTag: "latest" }), /IMAGE_TAG/u);
+    assert.throws(
+      () => resolveTargetImageTag({ releaseSha: sha, imageTag: `${"b".repeat(40)}-rust-standalone` }),
+      /IMAGE_TAG/u,
+    );
+    assert.throws(
+      () => resolveTargetImageTag({ releaseSha: sha, imageTag: `${sha}-rust-standalone`, apiDockerTarget: "runtime" }),
+      /조합이 일치하지/u,
+    );
+    assert.throws(
+      () => resolveTargetImageTag({ releaseSha: sha, apiDockerTarget: "unknown-target" }),
+      /API_DOCKER_TARGET/u,
+    );
+
+    const workflow = parse(readFileSync(join(ROOT, ".github/workflows/cloud-production-deploy.yml"), "utf8"));
+    const deployJob = workflow.jobs["deploy-onpod-api"];
+    assert.ok(deployJob.env?.API_DOCKER_TARGET?.includes("inputs.api_docker_target"));
+    assert.ok(deployJob.env?.IMAGE_TAG?.includes("-rust-standalone"));
+
+    const gateStep = workflow.jobs["verify-release-gate"].steps.find((s) => s.id === "gate");
+    assert.ok(gateStep.env?.API_DOCKER_TARGET?.includes("inputs.api_docker_target"));
+    assert.ok(gateStep.env?.ONPOD_RUST_DB_CUTOVER_READY?.includes("vars.ONPOD_RUST_DB_CUTOVER_READY"));
+    assert.ok(gateStep.run.includes("effective_deploy_api_onpod=true"));
+
+    const smokeStep = workflow.jobs["release-summary"].steps.find((s) => s.id === "post_smoke");
+    assert.ok(smokeStep.run.includes("%-rust-standalone"));
   });
 });

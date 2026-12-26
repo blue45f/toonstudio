@@ -127,7 +127,7 @@ test("Core는 표준 runner에서 독립 coverage 및 단일 정본 native 전�
   assert.doesNotMatch(coverage, /continue-on-error|\|\|\s*true|set\s+\+e|--passWithNoTests/u);
 
   assert.match(typecheck, /^ {4}runs-on: ubuntu-24\.04$/mu);
-  assert.match(typecheck, /^ {4}needs: \[typecheck-coverage\]$/mu);
+  assert.doesNotMatch(typecheck, /^ {4}needs:/mu);
   assert.match(typecheck, /^ {4}timeout-minutes: 30$/mu);
   assert.match(typecheck, /^ {6}TOONSTUDIO_TYPECHECK_ENGINE: 'tsgo'$/mu);
   assert.match(typecheck, /^ {6}TOONSTUDIO_TSGO_PINNED_STABLE: '1'$/mu);

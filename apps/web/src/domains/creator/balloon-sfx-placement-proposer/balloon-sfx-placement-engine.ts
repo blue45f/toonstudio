@@ -645,4 +645,4 @@ export function revertLayoutProposal(state: PlacementSessionState): PlacementSes
   return { ...state, status: "reverted", current: state.baseline, previewingProposalId: null, appliedProposalId: null, canRevert: false, revision: state.revision + 1 };
 }
 
-export { exportLayoutProposalJson, exportLayoutProposalSvg, buildBalloonOutlinePath } from "./placement-output";
+

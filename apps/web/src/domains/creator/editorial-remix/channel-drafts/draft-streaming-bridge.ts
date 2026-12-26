@@ -47,7 +47,7 @@ export interface FreshIdeasStreamSummary {
   readonly draft: ExpandedChannelDraftV2;
 }
 
-const STREAM_EMOJI_STRIP_RE = /[🔥📖📊✅🎯💡✨🚀🎉]/gu;
+const STREAM_EMOJI_STRIP_RE = /[🔥📖📊✅🎯💡\u2728🚀🎉]/gu;
 
 function sanitizeStreamToken(
   raw: string,

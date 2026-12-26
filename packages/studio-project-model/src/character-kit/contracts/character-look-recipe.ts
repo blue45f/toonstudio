@@ -14,8 +14,9 @@
  */
 import { z } from "zod";
 
-import { CHARACTER_LOOK_FORMAT, characterLookSchemaFor } from "./character-look";
-import { CHANNEL_KEYS, isBaseChannelKey } from "./color-channels";
+import { CHARACTER_LOOK_FORMAT, characterLookSchemaFor } from "../../character-style/character-look";
+import { CHANNEL_KEYS, isBaseChannelKey } from "../../character-style/color-channels";
+
 import { hairColorSchema, isAccessoryInstanceId, partShapeValuesSchema, partScopeSchema, surfaceSchema, wardrobeSchema } from "./customization";
 import { failVisible } from "./errors";
 import { normalizeParamValues } from "./params";
@@ -23,8 +24,8 @@ import { bodyParamsSchema, characterRecipeSchema, describeRecipeIssues, facePara
 import { recipeLookSchema } from "./shading";
 import { APPEARANCE_SLOT_KINDS, CHARACTER_SLOT_KINDS, SLOT_GROUPS, presetSlot } from "./slots";
 
-import type { CharacterLookEnvelope, LookLockGroup, LookScope } from "./character-look";
-import type { ChannelKey } from "./color-channels";
+import type { CharacterLookEnvelope, LookLockGroup, LookScope } from "../../character-style/character-look";
+import type { ChannelKey } from "../../character-style/color-channels";
 import type { PartScope } from "./customization";
 import type { LabFailure } from "./errors";
 import type { CharacterRecipe } from "./recipe";

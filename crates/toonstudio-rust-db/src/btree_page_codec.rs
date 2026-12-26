@@ -153,6 +153,71 @@ pub(crate) fn find_entry_in_leaf_buf<'a>(
     Ok(None)
 }
 
+/// 리프 페이지 버퍼에서 범위 내 셀만 0-복사 슬라이스로 순회한다 (범위 밖 키/값 할당 0회).
+pub(crate) fn visit_leaf_entries_in_buf<'a>(
+    buf: &'a [u8; PAGE_SIZE],
+    start_key: &[u8],
+    end_exclusive: Option<&[u8]>,
+    prefix_filter: Option<&[u8]>,
+    mut visit: impl FnMut(&'a [u8], BorrowedLeafEntry<'a>) -> Result<bool, ToonDbError>,
+) -> Result<(PageId, bool), ToonDbError> {
+    let magic = read_u16_le(buf, 0);
+    if magic != BTREE_MAGIC || buf[2] != NODE_LEAF {
+        return Err(ToonDbError::Corrupted {
+            context: format!("B+Tree 리프 페이지 헤더 오류: 0x{magic:04x}"),
+        });
+    }
+    let count = read_u32_le(buf, 4) as usize;
+    let max_entries = (PAGE_SIZE - NODE_HEADER_SIZE) / 12;
+    if count > max_entries {
+        return Err(ToonDbError::Corrupted {
+            context: format!(
+                "B+Tree 리프 항목 수가 페이지 상한({max_entries})을 초과했습니다: {count}"
+            ),
+        });
+    }
+    let next_leaf = read_u32_le(buf, 12);
+    let mut cursor = NODE_HEADER_SIZE;
+    for _ in 0..count {
+        if cursor + 12 > PAGE_SIZE {
+            return Err(ToonDbError::Corrupted {
+                context: "B+Tree 리프 셀 헤더가 페이지를 초과했습니다".into(),
+            });
+        }
+        let key_len = read_u16_le(buf, cursor) as usize;
+        let total_val_len = read_u32_le(buf, cursor + 2);
+        let inline_len = read_u16_le(buf, cursor + 6) as usize;
+        let overflow_head = read_u32_le(buf, cursor + 8);
+        cursor += 12;
+        if cursor + key_len + inline_len > PAGE_SIZE {
+            return Err(ToonDbError::Corrupted {
+                context: "B+Tree 리프 셀 본문이 페이지를 초과했습니다".into(),
+            });
+        }
+        let entry_key = &buf[cursor..cursor + key_len];
+        cursor += key_len;
+        let inline_val = &buf[cursor..cursor + inline_len];
+        cursor += inline_len;
+        if entry_key < start_key {
+            continue;
+        }
+        if prefix_filter.is_some_and(|p| !entry_key.starts_with(p))
+            || end_exclusive.is_some_and(|end| entry_key >= end)
+        {
+            return Ok((next_leaf, true));
+        }
+        let entry = BorrowedLeafEntry {
+            inline_val,
+            overflow_head,
+            total_val_len,
+        };
+        if !visit(entry_key, entry)? {
+            return Ok((next_leaf, true));
+        }
+    }
+    Ok((next_leaf, false))
+}
+
 impl LeafPage {
     pub(crate) fn decode(buf: &[u8; PAGE_SIZE]) -> Result<Self, ToonDbError> {
         if read_u16_le(buf, 0) != BTREE_MAGIC || buf[2] != NODE_LEAF {

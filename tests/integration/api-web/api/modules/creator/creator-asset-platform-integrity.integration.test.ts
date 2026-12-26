@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
+import { CreatorAssetArtifactSetDescriptorSchema } from "@toonstudio/contracts/creator-asset-platform-contract";
 import { Pool, type PoolClient } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { CreatorAssetArtifactSetDescriptorSchema } from "../../../../../../apps/web/src/shared/lib/creator-asset-platform-contract";
 
 const integrationUrl = process.env.STUDIO_LIVE_POSTGRES_INTEGRATION_URL?.trim();
 if (process.env.CI && !integrationUrl) {
@@ -758,7 +758,7 @@ postgres("Creator Asset platform PostgreSQL integrity", () => {
       const source = kind === "entry" ? selected : await fixture(connection, "sealed", "succeeded", {
         publisherId: kind === "publisher" ? publisher : owner,
         packageId: kind === "package" ? randomUUID() : selected.packageId,
-        entryId: kind === "entry" ? "another-entry" : "entry",
+        entryId: "entry",
       });
       await rejects(connection, `INSERT INTO creator_marketplace_release_artifact_binding
         ("releaseId","entryId","artifactSetId","licenseSnapshotId","publicPreviewArtifactId","bindingHash")

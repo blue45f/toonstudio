@@ -700,14 +700,11 @@ pub(super) fn handle_get_artifact(
     let mut res = HttpResponse {
         status: 200,
         headers: vec![
-            ("Content-Type".to_string(), stored.revision.mime_type),
-            ("Content-Disposition".to_string(), disposition),
-            (
-                "Cache-Control".to_string(),
-                "private, no-store, max-age=0".to_string(),
-            ),
-            ("X-Content-Type-Options".to_string(), "nosniff".to_string()),
-            ("X-Studio-Asset-Revision".to_string(), stored.revision.id),
+            ("Content-Type".into(), stored.revision.mime_type.into()),
+            ("Content-Disposition".into(), disposition.into()),
+            ("Cache-Control".into(), "private, no-store, max-age=0".into()),
+            ("X-Content-Type-Options".into(), "nosniff".into()),
+            ("X-Studio-Asset-Revision".into(), stored.revision.id.into()),
         ],
         body: ResponseBody::Bytes(Bytes::from(bytes)),
     };

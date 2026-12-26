@@ -573,6 +573,7 @@ export function createCloudflareStaticGateway(
 
     const cbConfig = resolveCircuitBreakerConfig(env);
     const publicReadTimeoutMs = resolvePublicReadTimeoutMs(env.PUBLIC_READ_UPSTREAM_TIMEOUT_MS);
+    let prefetchedCircuitSnapshot: Response | null = null;
 
     async function proxyToOrderedOrigins(targetRequest: Request): Promise<Response> {
       const targetUrl = new URL(targetRequest.url);
@@ -588,7 +589,8 @@ export function createCloudflareStaticGateway(
           env.ASSETS,
         );
         if (verifiedSnapshot) {
-          await cancelRetryResponse(verifiedSnapshot);
+          if (prefetchedCircuitSnapshot) await cancelRetryResponse(prefetchedCircuitSnapshot);
+          prefetchedCircuitSnapshot = verifiedSnapshot;
           return new Response(null, {
             status: 503,
             headers: { "x-toonstudio-edge-circuit": "open" },
@@ -686,6 +688,15 @@ export function createCloudflareStaticGateway(
           ? apiCacheCoalescer.handle(request, proxyToOrderedOrigins, ctx)
           : fetchWithCrawlerShield(request, requestUrl, ogCrawlerPath, ctx, proxyToOrderedOrigins)),
         withSecurityHeaders,
+        takePrefetchedSnapshot: (circuitHeader) => {
+          const snapshot = prefetchedCircuitSnapshot;
+          prefetchedCircuitSnapshot = null;
+          if (!snapshot) return null;
+          if (circuitHeader && !snapshot.headers.has("x-toonstudio-edge-circuit")) {
+            snapshot.headers.set("x-toonstudio-edge-circuit", circuitHeader);
+          }
+          return snapshot;
+        },
       });
       if (
         creativeFallbackClone
@@ -710,6 +721,12 @@ export function createCloudflareStaticGateway(
         ? "CORE_API_UNAVAILABLE"
         : "CORE_API_UPSTREAM_FAILED";
       return jsonError(502, code);
+    } finally {
+      if (prefetchedCircuitSnapshot) {
+        const leftover = prefetchedCircuitSnapshot;
+        prefetchedCircuitSnapshot = null;
+        await cancelRetryResponse(leftover);
+      }
     }
   }
   return async (request: Request, env: CloudflareStaticEnv, ctx?: EdgeExecutionContext): Promise<Response> => {

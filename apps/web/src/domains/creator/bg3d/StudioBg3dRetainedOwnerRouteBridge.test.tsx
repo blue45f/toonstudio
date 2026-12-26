@@ -399,4 +399,23 @@ describe("Studio BG3D route-independent WebXR owner", () => {
     expect(harness.controllerCount()).toBe(1);
     expect(harness.unmountCount()).toBe(1);
   });
+
+  it("latches the neutral retained-owner symbol synchronously in useLayoutEffect before dispatching", () => {
+    const latchKey = Symbol.for("toonstudio.bg3dRetainedOwnerNeeded");
+    let latchedDuringEvent = false;
+    const onNeeded = () => {
+      latchedDuringEvent = Boolean((globalThis as Record<symbol, unknown>)[latchKey]);
+    };
+    window.addEventListener("toonstudio:bg3d-retained-owner-needed", onNeeded);
+    try {
+      expect(Boolean((globalThis as Record<symbol, unknown>)[latchKey])).toBe(false);
+      render(<PassiveRouteOwner id="same-commit-latch" />);
+      expect(latchedDuringEvent).toBe(true);
+      expect((globalThis as Record<symbol, unknown>)[latchKey]).toBe(true);
+      resetStudioBg3dRetainedOwnerForTests();
+      expect(Boolean((globalThis as Record<symbol, unknown>)[latchKey])).toBe(false);
+    } finally {
+      window.removeEventListener("toonstudio:bg3d-retained-owner-needed", onNeeded);
+    }
+  });
 });

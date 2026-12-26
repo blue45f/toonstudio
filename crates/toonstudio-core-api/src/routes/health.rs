@@ -213,8 +213,8 @@ fn forward_upstream_capabilities(
             let mut out = HttpResponse {
                 status: r.status,
                 headers: vec![(
-                    "Content-Type".to_string(),
-                    "application/json; charset=utf-8".to_string(),
+                    std::borrow::Cow::Borrowed("Content-Type"),
+                    std::borrow::Cow::Borrowed("application/json; charset=utf-8"),
                 )],
                 body: ResponseBody::Bytes(r.body),
             };

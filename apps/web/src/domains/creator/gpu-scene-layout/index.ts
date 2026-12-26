@@ -11,11 +11,10 @@ import {
   wrapKoreanTextInBalloonShape,
 } from "./smart-guides-and-magic-resize";
 import {
-  BinaryDeltaHistoryRing,
   SOA_NODE_BYTE_STRIDE,
-  captureSoaNodeStates,
-  hitTestPointObb,
 } from "./soa-scene-graph-and-hit-test";
+import { hitTestPointObb } from "./soa-obb-hit-test-and-transform";
+import { BinaryDeltaHistoryRing, captureSoaNodeStates } from "./soa-binary-delta-history";
 import {
   GPU_INSTANCE_BYTE_STRIDE,
   WEBGPU_INSTANCED_SDF_WGSL,
@@ -28,11 +27,6 @@ import {
 
 export {
   BALLOON_SHAPE_TO_CODE,
-  BINARY_DELTA_MAGIC,
-  BINARY_DELTA_VERSION,
-  BinaryDeltaHistoryRing,
-  DELTA_FLOAT_PAYLOAD_SIZE,
-  DELTA_META_PAYLOAD_SIZE,
   MAX_NODE_DIMENSION,
   MAX_SCENE_NODE_KIND_CODE,
   MAX_SOA_SCENE_NODES,
@@ -52,35 +46,43 @@ export {
   SOA_NODE_UINT_LANES,
   SoaSceneGraph,
   VALID_NODE_FLAGS_MASK,
-  applyGroupRigidTransform,
-  captureSoaNodeStates,
   clampFinite,
-  computeFnv1a32,
-  deserializeBinaryDeltaStep,
-  hitTestMarqueeObb,
-  hitTestPointObb,
-  mergeRemoteBinaryDeltaConflictFree,
   normalizeAngleRad,
-  serializeBinaryDeltaStep,
   type BalloonShapeKind,
-  type BinaryDeltaDecodeResult,
-  type BinaryDeltaStep,
-  type ConflictFreeMergeOptions,
-  type ConflictFreeMergeResult,
-  type GroupRigidTransformInput,
-  type GroupRigidTransformResult,
-  type MarqueeRect,
-  type NodeStateCapture,
-  type ObbHitTestOptions,
-  type ObbMarqueeOptions,
-  type ObbPointHitResult,
   type SceneNodeInsertInput,
   type SceneNodeKindName,
   type SceneNodeMetadata,
   type SoaMemoryLayoutContract,
 } from "./soa-scene-graph-and-hit-test";
-
-export type { BinaryDeltaDecodeErrorCode } from "./soa-binary-delta-history";
+export {
+  applyGroupRigidTransform,
+  hitTestMarqueeObb,
+  hitTestPointObb,
+  type GroupRigidTransformInput,
+  type GroupRigidTransformResult,
+  type MarqueeRect,
+  type ObbHitTestOptions,
+  type ObbMarqueeOptions,
+  type ObbPointHitResult,
+} from "./soa-obb-hit-test-and-transform";
+export {
+  BINARY_DELTA_MAGIC,
+  BINARY_DELTA_VERSION,
+  BinaryDeltaHistoryRing,
+  DELTA_FLOAT_PAYLOAD_SIZE,
+  DELTA_META_PAYLOAD_SIZE,
+  captureSoaNodeStates,
+  computeFnv1a32,
+  deserializeBinaryDeltaStep,
+  mergeRemoteBinaryDeltaConflictFree,
+  serializeBinaryDeltaStep,
+  type BinaryDeltaDecodeErrorCode,
+  type BinaryDeltaDecodeResult,
+  type BinaryDeltaStep,
+  type ConflictFreeMergeOptions,
+  type ConflictFreeMergeResult,
+  type NodeStateCapture,
+} from "./soa-binary-delta-history";
 
 export {
   DEFAULT_EQUAL_SPACING_TOLERANCE_PX,

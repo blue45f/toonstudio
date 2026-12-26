@@ -1,6 +1,6 @@
 import { assertCalmContext, assertCalmSession, calmMember, nextCalmHistory, validateCalmFeatures, validateCalmGestures, validateCalmGuards, validateCalmSnapshot, validateCalmSuggestions } from "./calm-input-contract";
 
-export { exportAdaptiveCalmConfigJson } from "./calm-report-export";
+
 
 /**
  * Wave 50B — 문맥 적응형 UI 단순화 · 스마트 스태킹 & 저사양 기기 메모리/발열 가드 엔진.

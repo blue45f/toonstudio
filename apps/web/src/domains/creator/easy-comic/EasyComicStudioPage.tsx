@@ -35,7 +35,8 @@ import {
   type EasyComicPanel,
   type EasyComicProject,
 } from "./easy-comic-catalog";
-import { addComicPanel, applyTranslatedComicDialogue, assembleStoryToComic, buildEasyComicPromptBundle, buildPromoHandoffUrl, buildProStudioHandoffUrl, duplicateComicPanel, exportEasyComicJson, loadSavedEasyComicCast, moveComicPanel, recommendEmotionDirection, removeComicPanel, renderComicStripPngBlob, saveEasyComicCastToCanon, splitComicPanelVertically, switchProjectFormat, updateComicCharacter, type EasyComicTranslatedLine, type EasyComicTranslationReceipt } from "./easy-comic-director";
+import { addComicPanel, assembleStoryToComic, buildEasyComicPromptBundle, buildPromoHandoffUrl, buildProStudioHandoffUrl, duplicateComicPanel, exportEasyComicJson, moveComicPanel, recommendEmotionDirection, removeComicPanel, renderComicStripPngBlob, switchProjectFormat, updateComicCharacter } from "./easy-comic-director";
+import { applyTranslatedComicDialogue, loadSavedEasyComicCast, saveEasyComicCastToCanon, splitComicPanelVertically, type EasyComicTranslatedLine, type EasyComicTranslationReceipt } from "./easy-comic-localization-and-cast-lock";
 import { EasyComicDialogueTranslator } from "./EasyComicDialogueTranslator";
 import { EasyComicInspector } from "./EasyComicInspector";
 import { EasyComicPanelCanvas } from "./EasyComicPanelCanvas";

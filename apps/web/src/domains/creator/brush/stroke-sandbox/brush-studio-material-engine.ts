@@ -255,12 +255,18 @@ export function createBrushStudioV6MaterialStroke(
 ): BrushStudioV6MaterialStroke {
   if (requiresLegacyMixboxStrokeMigration(program)) throw new BrushStudioV6LegacyPigmentMigrationRequiredError();
   const t = program.tuning;
+  const tipProfile = resolveTipProfile(program);
   const {
     pickup, smudgeAdapter, size, mode, step, seed, physics, backrun, sedimentation, splitMerge,
     centripetalAdaptive, centrifugalBristle, subpixelSdfAa, dualMaskBoolean, barrelTwistChisel, nibSplitPooling,
     directionalRelief, bristle, wet, knife, particles,
     chisel, dualTip, motifTip, luminousDeposit, wetSheen, chromaFringe, patternId, nativeVectorPattern, laneCount, maxPatternMarks, palette,
-  } = resolveTipProfile(program);
+  } = tipProfile;
+  const clampedOpacity = unit(t.opacity), flowLog = Math.log1p(-Math.min(0.999, unit(t.flow))), hasFinishNeon = program.slots.finish.includes("finish-neon"), hasEdgeBloom = program.slots.finish.includes("finish-edge-bloom");
+  const hasThinFilm = physics.has("physics-thin-film"), hasReaction = physics.has("physics-reaction"), hasDryContact = physics.has("physics-dry-contact");
+  const advancedSurface = isBrushStudioV7AdvancedSurface(program.slots.surface);
+  const gridPattern = patternId === "pattern-dot-tone" || patternId === "pattern-cross-hatch" || patternId === "pattern-weave" || patternId === "pattern-brick";
+  const bristleLossFactor = 1 - Math.exp(-step * (0.08 + t.friction * 0.2) / size), invLaneSpan = laneCount > 1 ? 2 / (laneCount - 1) : 0;
   const markBudget = Math.round(bounded(options.maxMarksPerPush ?? 8192, 64, 32768));
   const topology = createBrushStudioV6TopologyStroke(program, step);
   const advancedWetMarks = (backrun ? 4 : 0) + (sedimentation ? 5 : 0);
@@ -279,7 +285,6 @@ export function createBrushStudioV6MaterialStroke(
   let initializedBristles = false, initializedWetEdges = false, smudgeMix = 0;
 
   function deposit(point: BrushStudioV6MaterialPoint, direction: number, marks: BrushStudioV6MaterialMark[], densityMultiplier = 1, directional = true, segmentDistPx = step): void {
-    const tipProfile = resolveTipProfile(program);
     const index = dabIndex++;
     const pressure = unit(point.pressure);
     if (pressure === 0 || t.flow <= 0 || t.opacity <= 0) { topology?.reset(); return; }
@@ -287,7 +292,7 @@ export function createBrushStudioV6MaterialStroke(
     const angle = chisel || knife ? (finite(point.twist ?? 0) * Math.PI / 180 + tipProfile.angleRad) : direction;
     const widthPressure = program.slots.carrier === "carrier-perfect-outline" ? pressure * pressure : pressure;
     const radius = size * (0.035 + widthPressure * 0.465) * (1 + tilt * 0.7);
-    const alpha = unit(t.opacity) * -Math.expm1(Math.log1p(-Math.min(0.999, unit(t.flow))) * step * densityMultiplier / Math.max(1, radius * 1.4));
+    const alpha = clampedOpacity * -Math.expm1(flowLog * step * densityMultiplier / Math.max(1, radius * 1.4));
     const random = (lane: number, salt = 0) => noise(index, lane, seed ^ salt);
     let angularDeltaRad = 0;
     if (directional && lastDirectionRad !== null) {
@@ -337,12 +342,12 @@ export function createBrushStudioV6MaterialStroke(
       return;
     }
 
-    if (program.slots.finish.includes("finish-neon") || luminousDeposit) {
+    if (hasFinishNeon || luminousDeposit) {
       const lightScale = luminousDeposit ? 1.18 : 1;
       emit("ink", point.x, point.y, radius * 1.7, radius * 1.7, angle, alpha * 0.09 * lightScale, 1);
       emit("ink", point.x, point.y, radius * 1.3, radius * 1.3, angle, alpha * 0.15 * lightScale, 0.7);
     }
-    if (physics.has("physics-thin-film") && index % 12 === 0) {
+    if (hasThinFilm && index % 12 === 0) {
       const length = radius * unit(t.wetness) * Math.abs(t.gravity) * (1 + 3 * (1 - t.viscosity));
       emit("wet", point.x, point.y + Math.sign(t.gravity) * length, Math.max(0.3, radius * 0.12), length, 0, alpha * 0.5, 0.25);
     }
@@ -366,7 +371,7 @@ export function createBrushStudioV6MaterialStroke(
             emit("pattern", probeX, probeY, length * 0.56, thickness * 0.82, crossTurn, alpha * (0.48 + t.patternDensity * 0.32), 0.52, height * 0.72, "capsule");
           }
         }
-      } else if (["pattern-dot-tone", "pattern-cross-hatch", "pattern-weave", "pattern-brick"].includes(patternId)) {
+      } else if (gridPattern) {
         const cells = Math.min(6, Math.ceil(radius / scale));
         const originX = Math.floor(point.x / scale), originY = Math.floor(point.y / scale);
         for (let row = -cells; row <= cells; row++) for (let column = -cells; column <= cells; column++) {
@@ -392,10 +397,11 @@ export function createBrushStudioV6MaterialStroke(
     }
 
     if (bristle) {
-      const normalX = -Math.sin(direction), normalY = Math.cos(direction);
+      const cosDir = Math.cos(direction), sinDir = Math.sin(direction);
+      const normalX = -sinDir, normalY = cosDir;
       const compliance = Math.max(0.2, size * (0.015 + t.viscosity * 0.11 + t.friction * 0.07));
       for (let lane = 0; lane < laneCount; lane++) {
-        const lanePosition = (lane / (laneCount - 1) - 0.5) * 2;
+        const lanePosition = lane * invLaneSpan - 1;
         const initialLoading = (0.25 + t.reservoir * 0.75) * (0.65 + noise(lane, 0, seed) * 0.35);
         if (!directional) {
           const turn = noise(lane, 79, seed) * TAU, distance = radius * Math.sqrt(noise(lane, 83, seed)) * 0.8;
@@ -409,14 +415,14 @@ export function createBrushStudioV6MaterialStroke(
         const splay = lanePosition * radius * (0.6 + pressure * 0.55) * (bundle?.splayGain ?? 1) + strandSpacing + (fan?.normalOffsetGainPx ?? 0);
         const strandLength = (noise(lane, 67, seed) - 0.5) * size * 0.22;
         const response = 1 - Math.exp(-step / (compliance * (0.6 + noise(lane, 71, seed) * 0.85)));
-        const targetX = point.x + normalX * splay + Math.cos(direction) * strandLength;
-        const targetY = point.y + normalY * splay + Math.sin(direction) * strandLength;
+        const targetX = point.x + normalX * splay + cosDir * strandLength;
+        const targetY = point.y + normalY * splay + sinDir * strandLength;
         if (!initializedBristles) { laneX[lane] = targetX; laneY[lane] = targetY; reservoir[lane] = initialLoading; }
         const previousX = laneX[lane]!, previousY = laneY[lane]!;
         laneX[lane] = previousX + (targetX - previousX) * response;
         laneY[lane] = previousY + (targetY - previousY) * response;
         const loading = reservoir[lane]!;
-        const loss = loading * (1 - Math.exp(-step * (0.08 + t.friction * 0.2) / size));
+        const loss = loading * bristleLossFactor;
         const refill = (1 - loading) * pickup * step / (size * 12);
         reservoir[lane] = unit(loading - loss + refill);
         const paper = sampleBrushStudioV6PaperContact(program.slots.surface, laneX[lane]!, laneY[lane]!, seed);
@@ -447,7 +453,6 @@ export function createBrushStudioV6MaterialStroke(
         const surfaceContact = sampleBrushStudioV7SurfaceContact(program.slots.surface, Math.floor(x / cellSize) * cellSize, Math.floor(y / cellSize) * cellSize, seed);
         const contact = unit((pressure - surfaceContact.tooth * t.surfaceTooth * 0.85) * 2);
         const charcoal = program.slots.pickup !== "pickup-none";
-        const advancedSurface = isBrushStudioV7AdvancedSurface(program.slots.surface);
         const grainAngle = advancedSurface ? angle + Math.sin(surfaceContact.fiberAngle - angle) * surfaceContact.anisotropy * 0.72 : angle;
         const major = advancedSurface ? 1 + surfaceContact.anisotropy * 0.9 : 1;
         const minor = advancedSurface ? 1 - surfaceContact.anisotropy * 0.42 : 1;
@@ -460,15 +465,14 @@ export function createBrushStudioV6MaterialStroke(
       const count = Math.round(bounded(t.particleCount / 90, 1, 36));
       for (let lane = 0; lane < count; lane++) {
         const turn = random(lane) * TAU, distance = radius * Math.sqrt(random(lane, 3)) * (1 + t.patternJitter * 2);
-        const reaction = physics.has("physics-reaction"), gravity = physics.has("physics-thin-film") ? t.gravity * distance * 0.3 : 0;
-        emit("particle", point.x + Math.cos(turn) * distance, point.y + Math.sin(turn) * distance + gravity, reaction ? radius * (0.15 + t.reactionRate * 0.45) : 0.3 + radius * random(lane, 9) * 0.12, reaction ? 0.3 : 0.3 + radius * random(lane, 9) * 0.12, turn, alpha * (0.5 + random(lane, 11)), random(lane, 17), 0, reaction ? "rect" : "ellipse");
+        const gravity = hasThinFilm ? t.gravity * distance * 0.3 : 0;
+        emit("particle", point.x + Math.cos(turn) * distance, point.y + Math.sin(turn) * distance + gravity, hasReaction ? radius * (0.15 + t.reactionRate * 0.45) : 0.3 + radius * random(lane, 9) * 0.12, hasReaction ? 0.3 : 0.3 + radius * random(lane, 9) * 0.12, turn, alpha * (0.5 + random(lane, 11)), random(lane, 17), 0, hasReaction ? "rect" : "ellipse");
       }
       return;
     }
 
     if (knife) {
       const load = Math.exp(-index * step * (1 - t.reservoir) / (size * 35));
-      const advancedSurface = isBrushStudioV7AdvancedSurface(program.slots.surface);
       const surfaceContact = sampleBrushStudioV7SurfaceContact(program.slots.surface, point.x, point.y, seed);
       const ridgeAngle = advancedSurface ? angle + Math.sin(surfaceContact.fiberAngle - angle) * surfaceContact.anisotropy * 0.34 : angle;
       const drag = advancedSurface ? 0.78 + (1 - surfaceContact.tooth) * 0.32 : 1;
@@ -490,7 +494,6 @@ export function createBrushStudioV6MaterialStroke(
     }
 
     if (wet) {
-      const advancedSurface = isBrushStudioV7AdvancedSurface(program.slots.surface);
       const surfaceContact = sampleBrushStudioV7SurfaceContact(program.slots.surface, Math.floor(point.x / 2) * 2, Math.floor(point.y / 2) * 2, seed);
       const absorbency = unit(t.absorbency);
       const effectiveAbsorbency = advancedSurface ? unit(absorbency * (0.58 + surfaceContact.localAbsorbency * 0.72)) : absorbency;
@@ -502,7 +505,7 @@ export function createBrushStudioV6MaterialStroke(
         emit("wet", point.x, point.y, radius * spread, radius * spread, angle, alpha * t.wetness * 0.24, 0.25);
       }
       const tooth = surfaceContact.tooth;
-      const resist = physics.has("physics-dry-contact") ? unit((tooth - t.surfaceTooth * 0.5) * 3) : 1;
+      const resist = hasDryContact ? unit((tooth - t.surfaceTooth * 0.5) * 3) : 1;
       const bodyAngle = advancedSurface ? angle + Math.sin(surfaceContact.fiberAngle - angle) * surfaceContact.anisotropy * 0.48 : angle;
       const bodyAspect = chisel ? 0.38 : advancedSurface ? 1 - surfaceContact.anisotropy * 0.16 : 1;
       emit("wet", point.x, point.y, radius, radius * bodyAspect, bodyAngle, alpha * (0.55 + tooth * t.granulation * 0.5) * resist, t.granulation * tooth * 0.35);
@@ -521,7 +524,7 @@ export function createBrushStudioV6MaterialStroke(
         emit("wet", point.x + normalX * fringe, point.y + normalY * fringe, radius * 1.05, Math.max(0.18, radius * 0.2), direction, alpha * 0.13, 1, 0, "capsule");
         emit("wet", point.x - normalX * fringe, point.y - normalY * fringe, radius, Math.max(0.18, radius * 0.16), direction, alpha * 0.08, 0.42, 0, "capsule");
       }
-      if (program.slots.finish.includes("finish-edge-bloom") && t.edgeDarkening > 0 && directional) {
+      if (hasEdgeBloom && t.edgeDarkening > 0 && directional) {
         const edgeRadius = radius * spread * (0.96 + tooth * 0.06), thickness = Math.max(0.18, radius * (0.025 + t.granulation * 0.025));
         for (let side = 0; side < 2; side++) {
           const sign = side === 0 ? -1 : 1;
@@ -538,7 +541,6 @@ export function createBrushStudioV6MaterialStroke(
     }
 
     const marker = program.slots.deposition === "deposit-marker";
-    const advancedSurface = isBrushStudioV7AdvancedSurface(program.slots.surface);
     if (barrelTwistChisel) lastChiselTwistDeg = sampleBrushStudioV7ChiselTwistDrag({
       previousTwistDeg: lastChiselTwistDeg, targetTwistDeg: finite(point.twist ?? 0),
       friction01: t.friction, travelPx: directional ? step * densityMultiplier : 0, radiusPx: radius,
@@ -677,20 +679,18 @@ export function brushStudioV6MaterialMarksToSvg(
   marks: readonly BrushStudioV6MaterialMark[],
   curves: "legacy-primitives" | "canvas-paths" = "legacy-primitives",
 ): string {
-  const n = (value: number) => Number(value.toFixed(5));
-  return marks.map((mark) => {
-    const transform = `translate(${n(mark.x)} ${n(mark.y)}) rotate(${n(mark.angle * 180 / Math.PI)})`;
-    const style = `transform="${transform}" opacity="${n(mark.opacity)}"`;
-    if (mark.shape === "capsule" && curves === "canvas-paths") {
-      const radius = Math.min(mark.radiusX, mark.radiusY);
-      const x = n(mark.radiusX), y = n(mark.radiusY), r = n(radius), ix = n(mark.radiusX - radius), iy = n(mark.radiusY - radius);
-      const arc = `A${r} ${r} 0 0 1`;
-      return `<path ${style} d="M${-ix} ${-y} H${ix} ${arc} ${x} ${-iy} V${iy} ${arc} ${ix} ${y} H${-ix} ${arc} ${-x} ${iy} V${-iy} ${arc} ${-ix} ${-y} Z" fill="${mark.color}"/>`;
+  const n = (value: number) => Number(value.toFixed(5)), radToDeg = 180 / Math.PI, legacy = curves === "legacy-primitives";
+  let out = "";
+  for (let i = 0; i < marks.length; i += 1) {
+    const mark = marks[i]!, style = `transform="translate(${n(mark.x)} ${n(mark.y)}) rotate(${n(mark.angle * radToDeg)})" opacity="${n(mark.opacity)}"`;
+    if (mark.shape === "capsule" && !legacy) {
+      const r = n(Math.min(mark.radiusX, mark.radiusY)), x = n(mark.radiusX), y = n(mark.radiusY), ix = n(mark.radiusX - Math.min(mark.radiusX, mark.radiusY)), iy = n(mark.radiusY - Math.min(mark.radiusX, mark.radiusY)), arc = `A${r} ${r} 0 0 1`;
+      out += `<path ${style} d="M${-ix} ${-y} H${ix} ${arc} ${x} ${-iy} V${iy} ${arc} ${ix} ${y} H${-ix} ${arc} ${-x} ${iy} V${-iy} ${arc} ${-ix} ${-y} Z" fill="${mark.color}"/>`;
+    } else if (mark.shape === "rect" || mark.shape === "capsule") out += `<rect ${style} x="${n(-mark.radiusX)}" y="${n(-mark.radiusY)}" width="${n(mark.radiusX * 2)}" height="${n(mark.radiusY * 2)}"${mark.shape === "capsule" ? ` rx="${n(Math.min(mark.radiusX, mark.radiusY))}"` : ""} fill="${mark.color}"/>`;
+    else {
+      const paint = mark.shape === "ring" ? `fill="none" stroke="${mark.color}" stroke-width="${n(Math.max(0.3, Math.min(mark.radiusX, mark.radiusY) * 0.2))}"` : `fill="${mark.color}"`;
+      out += legacy ? `<ellipse ${style} rx="${n(mark.radiusX)}" ry="${n(mark.radiusY)}" ${paint}/>` : `<path ${style} d="M${n(mark.radiusX)} 0 A${n(mark.radiusX)} ${n(mark.radiusY)} 0 0 1 ${-n(mark.radiusX)} 0 A${n(mark.radiusX)} ${n(mark.radiusY)} 0 0 1 ${n(mark.radiusX)} 0 Z" ${paint}/>`;
     }
-    if (mark.shape === "rect" || mark.shape === "capsule") return `<rect ${style} x="${n(-mark.radiusX)}" y="${n(-mark.radiusY)}" width="${n(mark.radiusX * 2)}" height="${n(mark.radiusY * 2)}"${mark.shape === "capsule" ? ` rx="${n(Math.min(mark.radiusX, mark.radiusY))}"` : ""} fill="${mark.color}"/>`;
-    const paint = mark.shape === "ring" ? `fill="none" stroke="${mark.color}" stroke-width="${n(Math.max(0.3, Math.min(mark.radiusX, mark.radiusY) * 0.2))}"` : `fill="${mark.color}"`;
-    if (curves === "legacy-primitives") return `<ellipse ${style} rx="${n(mark.radiusX)}" ry="${n(mark.radiusY)}" ${paint}/>`;
-    const rx = n(mark.radiusX), ry = n(mark.radiusY);
-    return `<path ${style} d="M${rx} 0 A${rx} ${ry} 0 0 1 ${-rx} ${0} A${rx} ${ry} 0 0 1 ${rx} 0 Z" ${paint}/>`;
-  }).join("");
+  }
+  return out;
 }

@@ -1,7 +1,7 @@
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { buildStudioLiveAdjustmentRenderTree, studioDrawGroupComposite, studioElementComposite, studioLiveAdjustmentObjectRevision } from "../live/live-adjustment";
 import { resolveStudioCanvasRenderElements } from "../studio-blend-preview";
-import { Fragment, Suspense, useLayoutEffect, type ReactNode } from "react";
+import { Fragment, memo, Suspense, useLayoutEffect, type ReactNode } from "react";
 import { Group, Shape } from "react-konva/lib/ReactKonvaCore";
 
 import { studioFrameClip } from "@toonstudio/studio-project-model/frame-clip";
@@ -39,6 +39,12 @@ import { useStudioObjectSelectShape } from "../selection/studio-object-select-sh
 import { studioCanonicalDryMediaOwnsDocumentElement } from "./studio-canonical-dry-media-authority";
 import { canSelectStudioCanvasElement, isStudioCanvasToolArmed } from "./studio-canvas-element-selection";
 import { useStudioLayerColorView } from "./use-studio-layer-color-view";
+import {
+  drawStudioElementHitShapePath,
+  EMPTY_STUDIO_GROUPS,
+  NOOP_CALLBACK,
+  NOOP_KONVA_SCENE_FUNC,
+} from "./studio-draw-hit-shape";
 
 import type { StudioCanvasViewportDocumentLayerProps, StudioCanvasViewportHandlers, StudioCanvasViewportProps } from "./StudioCanvasViewportTypes";
 import type { StudioPaperSurfaceSettings } from "../brush/studio-paper-granulation-runtime";
@@ -48,7 +54,7 @@ import type Konva from "konva";
 
 export type { StudioCanvasViewportDocumentLayerProps };
 
-export function StudioCanvasViewportDocumentLayer({
+export const StudioCanvasViewportDocumentLayer = memo(function StudioCanvasViewportDocumentLayer({
   activeGroupId,
   activePage,
   activeSurfaceReviewLocked,
@@ -242,7 +248,7 @@ export function StudioCanvasViewportDocumentLayer({
                 // 이동·변형은 여전히 막힘(draggable=false·트랜스포머 미부착). 드로잉 모드(tool!=="select")엔 무영향.
                 // 무장 중 클릭 선택 전환도 잠근다 — 제스처 도중 대상 이미지가 바뀌면 선택 좌표계가 깨진다.
                 const onSelect = isNonInteractiveRender
-                  ? () => {}
+                  ? NOOP_CALLBACK
                   : (evt?: Konva.KonvaEventObject<MouseEvent | TouchEvent>) => {
                       if (!selectionEnabled) {
                         return;
@@ -252,7 +258,7 @@ export function StudioCanvasViewportDocumentLayer({
                       selectElementFromCanvas(el.id, evt);
                     };
                 const setRef = isNonInteractiveRender
-                  ? () => {}
+                  ? NOOP_CALLBACK
                   : (n: Konva.Node | null) => {
                       setElementNodeRef(el.id, n);
                     };
@@ -570,94 +576,16 @@ export function StudioCanvasViewportDocumentLayer({
                           실제 fill이 있을 때만 내부를 잡는다. */}
                       {tool === "select" && !isNonInteractiveRender ? (
                         <Shape
-                          sceneFunc={() => undefined}
+                          sceneFunc={NOOP_KONVA_SCENE_FUNC}
                           hitFunc={(context, shape) => {
-                            for (const points of hitPointVariations) {
-                              if (points.length < 2) continue;
-                              if (points.length === 2) {
-                                // A tap is retained as a visible round/elliptic brush footprint.
-                                // A moveTo-only path has zero hit area, so give it a stroke-backed
-                                // disc whose screen tolerance matches the rest of the draw hit path.
-                                context.beginPath();
-                                context.arc(
-                                  points[0]!,
-                                  points[1]!,
-                                  Math.max(0.1, hitStrokeWidth / 4),
-                                  0,
-                                  Math.PI * 2
-                                );
-                                context.closePath();
-                                context.fillStrokeShape(shape);
-                                continue;
-                              }
-                              let minX = points[0]!;
-                              let minY = points[1]!;
-                              let maxX = minX;
-                              let maxY = minY;
-                              for (let pointIndex = 2; pointIndex < points.length; pointIndex += 2) {
-                                const x = points[pointIndex] ?? maxX;
-                                const y = points[pointIndex + 1] ?? maxY;
-                                minX = Math.min(minX, x);
-                                minY = Math.min(minY, y);
-                                maxX = Math.max(maxX, x);
-                                maxY = Math.max(maxY, y);
-                              }
-                              const width = Math.max(0.1, maxX - minX);
-                              const height = Math.max(0.1, maxY - minY);
-                              context.beginPath();
-                              if (hitKind === "rect") {
-                                context.rect(minX, minY, width, height);
-                                context.closePath();
-                              } else if (hitKind === "ellipse") {
-                                const radiusX = Math.max(0.1, width / 2);
-                                const radiusY = Math.max(0.1, height / 2);
-                                context.save();
-                                context.translate(minX + width / 2, minY + height / 2);
-                                context.scale(1, radiusY / radiusX);
-                                context.arc(0, 0, radiusX, 0, Math.PI * 2);
-                                context.restore();
-                                context.closePath();
-                              } else if (
-                                hitKind === "star" ||
-                                hitKind === "triangle" ||
-                                hitKind === "polygon"
-                              ) {
-                                const centerX = minX + width / 2;
-                                const centerY = minY + height / 2;
-                                const radius = Math.max(0.1, Math.min(width, height) / 2);
-                                const vertices =
-                                  hitKind === "triangle"
-                                    ? 3
-                                    : hitKind === "polygon"
-                                      ? hitShapeParams.polygonSides
-                                      : hitShapeParams.starPoints * 2;
-                                for (let vertex = 0; vertex < vertices; vertex += 1) {
-                                  const angle = -Math.PI / 2 + (vertex * Math.PI * 2) / vertices;
-                                  const vertexRadius =
-                                    hitKind === "star" && vertex % 2 === 1
-                                      ? radius * hitShapeParams.starInnerRatio
-                                      : radius;
-                                  const x = centerX + Math.cos(angle) * vertexRadius;
-                                  const y = centerY + Math.sin(angle) * vertexRadius;
-                                  if (vertex === 0) context.moveTo(x, y);
-                                  else context.lineTo(x, y);
-                                }
-                                context.closePath();
-                              } else {
-                                context.moveTo(points[0]!, points[1]!);
-                                for (
-                                  let pointIndex = 2;
-                                  pointIndex + 1 < points.length;
-                                  pointIndex += 2
-                                ) {
-                                  context.lineTo(
-                                    points[pointIndex]!,
-                                    points[pointIndex + 1]!
-                                  );
-                                }
-                              }
-                              context.fillStrokeShape(shape);
-                            }
+                            drawStudioElementHitShapePath(
+                              context,
+                              shape,
+                              hitPointVariations,
+                              hitKind,
+                              hitShapeParams,
+                              hitStrokeWidth,
+                            );
                           }}
                           fill={
                             hitClosedShape &&
@@ -765,7 +693,7 @@ export function StudioCanvasViewportDocumentLayer({
                 const pageGhost = masterEditMode ? (
                   <Group listening={false} opacity={MASTER_EDIT_GHOST_OPACITY}>
                     {renderBackdropEls(studioWorkAssetRenderProjection.elements
-                      .filter((pel) => !isEffectivelyHidden(pel, activePage.groups ?? [])))}
+                      .filter((pel) => !isEffectivelyHidden(pel, activePage.groups ?? EMPTY_STUDIO_GROUPS)))}
                   </Group>
                 ) : null;
                 // 원고에서 숨긴 것과 이 화면에서만 숨긴 것은 그리지 않는다. 내보내는 동안에는 `useStudioCaptureStage`가 뒤의 것을 비운다.
@@ -808,4 +736,4 @@ export function StudioCanvasViewportDocumentLayer({
                     {pageGhost}
                   </>
                 );
-}
+});

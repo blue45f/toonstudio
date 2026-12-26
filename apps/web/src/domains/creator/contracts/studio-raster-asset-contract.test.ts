@@ -12,7 +12,7 @@ import {
   isStudioRasterAssetReferenceStoredExactly,
   studioRasterAssetContentPath,
   studioRasterAssetReferenceFromManifest,
-} from "./studio-raster-asset-contract";
+} from "@toonstudio/contracts/studio-raster-asset-contract";
 
 const sha256 = "a".repeat(64);
 

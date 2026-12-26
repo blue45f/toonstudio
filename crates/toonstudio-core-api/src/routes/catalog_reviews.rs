@@ -208,7 +208,8 @@ mod tests {
         let req = HttpRequest { method, raw_target: path.into(), path: p, normalized_lower_path: lower, raw_query: rq, query: q, headers, body: Bytes::new() };
         let res = dispatch_request(&req, state);
         let body = match res.body { ResponseBody::Bytes(b) => serde_json::from_slice(&b).unwrap_or(Value::Null), _ => Value::Null };
-        (res.status, res.headers, body)
+        let headers = res.headers.into_iter().map(|(k, v)| (k.into_owned(), v.into_owned())).collect();
+        (res.status, headers, body)
     }
 
     #[test]

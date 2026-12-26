@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { auditPitchBibleReadiness, buildPitchBibleDeck, computeSeasonArcTotals, createPitchBibleStarter, createPitchEstimateRange, exportPitchBibleJson, exportPitchBibleMarkdown } from "./global-ip-pitch-engine";
+import { auditPitchBibleReadiness, buildPitchBibleDeck, computeSeasonArcTotals, createPitchBibleStarter, createPitchEstimateRange } from "./global-ip-pitch-engine";
+import { exportPitchBibleJson, exportPitchBibleMarkdown } from "./pitch-output";
 import { StudioGlobalIpPitchPanel } from "./StudioGlobalIpPitchPanel";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });

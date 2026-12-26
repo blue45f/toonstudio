@@ -297,7 +297,8 @@ describe("studio host status i18n batch2", () => {
       readSource("cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts"),
       readSource("cuttoon-edit/studio-image-ai-executors.ts"),
     ].join("\n");
-    expect(hostSource.includes('import "./studio-host-status-i18n";')).toBe(true);
+    expect(hostSource.includes('import "./studio-host-status-i18n";')).toBe(false);
+    expect(hostSource).toContain('import("./studio-host-status-i18n")');
     expect(hostSource).toContain('await import("./cuttoon-edit/studio-image-ai-executors")');
     for (const key of HOST_STATUS_KEYS) {
       expect(source.includes(`"${key}"`), `unreferenced key: ${key}`).toBe(true);

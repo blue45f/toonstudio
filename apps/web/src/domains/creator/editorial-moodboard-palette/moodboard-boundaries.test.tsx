@@ -2,7 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { auditChromaticBalance, autoRepairPaletteContrast, buildEditorialPosterSvg, buildCspSwatchBytes, computeWcagContrastRatio, exportPaletteCspSwatch, exportPaletteCssVariables, exportPaletteOklchJson } from "./editorial-moodboard-engine";
+import { auditChromaticBalance, autoRepairPaletteContrast, computeWcagContrastRatio } from "./editorial-moodboard-engine";
+import { buildEditorialPosterSvg, buildCspSwatchBytes, exportPaletteCspSwatch, exportPaletteCssVariables, exportPaletteOklchJson } from "./moodboard-output";
 import { StudioEditorialMoodboardPanel } from "./StudioEditorialMoodboardPanel";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });

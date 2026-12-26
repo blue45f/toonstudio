@@ -95,6 +95,9 @@ function targetPrefersReducedMotion(target: HTMLElement): boolean {
   return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 }
 
+const TOOLTIP_LAYER_MOUNTED_EVENT = "toonstudio:tooltip-layer-mounted";
+const TOOLTIP_REPLAY_KEYBOARD_KEY = Symbol.for("toonstudio.tooltipReplayKeyboard");
+
 const EXCLUDED_SURFACE_SELECTOR =
   '[data-app-tooltip-exclude="true"], [data-studio-tool-hint-target="true"], [data-studio-tool-hint="true"], [data-studio-tool-hint-mode="off"], [data-studio-mobile-sheet], [data-mobile-sheet-handle]';
 const KEYBOARD_NAV_KEYS = new Set(["Tab", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"]);
@@ -463,6 +466,11 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       const source = sourceForEventTarget(event.target);
       const activeTarget = activeRef.current?.target ?? null;
       if (source) {
+        const replayedKeyboard = Boolean((event as unknown as Record<symbol, unknown>)[TOOLTIP_REPLAY_KEYBOARD_KEY]);
+        if (replayedKeyboard) {
+          lastInputWasKeyboard = true;
+          lastKeyboardNavAt = Date.now();
+        }
         if (!lastInputWasKeyboard) return;
         if (isCoarseOrMobileViewport() && Date.now() - lastKeyboardNavAt > MOBILE_KEYBOARD_NAV_WINDOW_MS) return;
         if (pointerFocusSuppressedTarget === source.target) return;
@@ -655,6 +663,9 @@ export function AccessibleTooltipLayer(): ReactElement | null {
       attributes: true,
       attributeFilter: ["aria-expanded", "data-app-tooltip-exclude", "data-studio-mobile-sheet", "hidden", "inert"],
     });
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event(TOOLTIP_LAYER_MOUNTED_EVENT));
+    }
 
     return () => {
       document.removeEventListener("pointerover", onPointerOver, passiveCapture);

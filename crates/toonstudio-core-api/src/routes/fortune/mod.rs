@@ -516,7 +516,7 @@ mod tests {
         assert_eq!(handle_horoscope(&state, &ledger, &req(HttpMethod::Get, "/api/fortune/horoscope?sign=aries&period=daily&date=2026-02-30", b""), &env_cfg, now_ms).err().expect("err").status, 400);
         let hist = handle_horoscope(&state, &ledger, &req(HttpMethod::Get, "/api/fortune/horoscope?sign=aries&period=daily&date=2026-09-19", b""), &env_cfg, now_ms).unwrap();
         assert_eq!(json_body(&hist)["reason"], "historical-request");
-        fn cc(res: &HttpResponse) -> Option<&str> { res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_str()) }
+        fn cc(res: &HttpResponse) -> Option<&str> { res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_ref()) }
         assert_eq!(cc(&hist), Some(PUBLIC_FORTUNE_CACHE_CONTROL));
         let ctx = RequestContext { request_id: "r".into(), auth_user: None, auth_source: None };
         let chars = handle(&state, &ledger, &req(HttpMethod::Get, "/api/fortune/characters", b""), &ctx).unwrap().unwrap();

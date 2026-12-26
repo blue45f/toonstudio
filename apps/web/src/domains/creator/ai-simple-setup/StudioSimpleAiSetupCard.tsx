@@ -1,7 +1,9 @@
 import "./ai-simple-setup.css";
 
-import { ChevronDown, Cpu, ExternalLink, KeyRound, ShieldCheck, SlidersHorizontal, Compass } from "lucide-react";
+import { ChevronDown, Compass, Cpu, ExternalLink, KeyRound, ShieldCheck, SlidersHorizontal } from "lucide-react";
 import { useId, useMemo, useState } from "react";
+
+import { Switch } from "@/shared/components/ui/switch";
 
 import {
   AI_TASK_SMART_DEFAULTS,
@@ -74,7 +76,7 @@ function formatTokenCount(tokens: number): string {
  * 초보자용 AI 설정 초단순화 1-화면 카드.
  * - 기본 화면에는 큰 상태 배지, 단일 '자동 최상 품질' 스위치, 무료 토큰 진행 바만 노출한다.
  * - 1·2단계 무료 토큰이 모두 소진되면 즉시 원클릭 API 키 입력 배너(3초 도식 + 검증 + 오프라인 ₩0 전환)를 연다.
- * - 모델·온도·토큰·프롬프트 같은 고급 파라미터는 `<details>` 접힘 안에 숨긴다.
+ * - 모델·온도·토큰·프롬프트 같은 고급 파라미터는 버튼 기반 접힘 영역 안에 숨긴다.
  */
 export function StudioSimpleAiSetupCard({
   initialState,
@@ -87,6 +89,10 @@ export function StudioSimpleAiSetupCard({
   className = "",
 }: StudioSimpleAiSetupCardProps) {
   const inputId = useId();
+  const autoQualityLabelId = `${inputId}-auto-quality-label`;
+  const autoQualitySwitchId = `${inputId}-auto-quality-switch`;
+  const advancedBodyId = `${inputId}-advanced-body`;
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [internalState, setInternalState] = useState<AiWaterfallState>(() =>
     createInitialAiWaterfallState(initialState),
   );
@@ -137,9 +143,9 @@ export function StudioSimpleAiSetupCard({
     onPreferencesChange?.(nextPrefs, nextDecision);
   }
 
-  function handleToggleAutoBestQuality() {
+  function handleToggleAutoBestQuality(checked: boolean) {
     updatePreferences({
-      autoBestQuality: !preferences.autoBestQuality,
+      autoBestQuality: checked,
       preferOfflineZeroCost: false,
     });
   }
@@ -205,7 +211,7 @@ export function StudioSimpleAiSetupCard({
 
   return (
     <section
-      className={`ai-simple-card ${className}`.trim()}
+      className={`ai-simple-card [word-break:keep-all] ${className}`.trim()}
       data-testid="studio-simple-ai-setup-card"
       data-signal-tone={decision.signalTone}
       aria-label="초보자용 AI 설정 초단순화 및 무료 토큰 자동 전환"
@@ -244,25 +250,30 @@ export function StudioSimpleAiSetupCard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              role="switch"
-              aria-checked={preferences.autoBestQuality}
-              data-testid="ai-auto-best-quality-switch"
-              className="ai-simple-switch-btn"
-              onClick={handleToggleAutoBestQuality}
+            <div
+              className={`inline-flex min-h-11 items-center gap-2 rounded-[0.875rem] border pl-3 pr-1 text-[13px] font-extrabold text-fg transition-[background-color,border-color] duration-150 motion-reduce:transition-none [word-break:keep-all] ${
+                preferences.autoBestQuality
+                  ? "border-accent bg-accent-soft/50"
+                  : "border-line-strong bg-card"
+              }`}
             >
-              <Compass className="size-4 text-accent" aria-hidden="true" />
-              <span>자동 최상 품질</span>
-              <span className="ai-simple-switch-track" aria-hidden="true">
-                <span className="ai-simple-switch-thumb" />
-              </span>
-            </button>
+              <Compass className="size-4 shrink-0 text-accent" aria-hidden="true" />
+              <label id={autoQualityLabelId} htmlFor={autoQualitySwitchId} className="cursor-pointer select-none">
+                자동 최상 품질
+              </label>
+              <Switch
+                id={autoQualitySwitchId}
+                data-testid="ai-auto-best-quality-switch"
+                aria-labelledby={autoQualityLabelId}
+                checked={preferences.autoBestQuality}
+                onCheckedChange={handleToggleAutoBestQuality}
+              />
+            </div>
 
             {preferences.preferOfflineZeroCost ? (
               <button
                 type="button"
-                className="ai-simple-action-btn"
+                className="ai-simple-action-btn min-h-11"
                 onClick={handleResumeFreeOrByok}
               >
                 자동 품질 워터폴 복귀
@@ -271,7 +282,7 @@ export function StudioSimpleAiSetupCard({
               <button
                 type="button"
                 data-testid="ai-open-byok-banner-btn"
-                className="ai-simple-action-btn"
+                className="ai-simple-action-btn min-h-11"
                 onClick={() => setManualByokDrawerOpen(true)}
               >
                 <KeyRound className="size-4 text-accent" aria-hidden="true" />
@@ -374,7 +385,7 @@ export function StudioSimpleAiSetupCard({
               {!decision.needsUserKeyPrompt ? (
                 <button
                   type="button"
-                  className="ai-simple-action-btn"
+                  className="ai-simple-action-btn min-h-11"
                   onClick={() => setManualByokDrawerOpen(false)}
                 >
                   배너 닫기
@@ -389,7 +400,7 @@ export function StudioSimpleAiSetupCard({
                   type="button"
                   aria-pressed={selectedProvider === guide.id}
                   data-testid={`ai-byok-provider-${guide.id}`}
-                  className="ai-simple-provider-btn"
+                  className="ai-simple-provider-btn min-h-11"
                   onClick={() => {
                     setSelectedProvider(guide.id);
                     setKeyError(null);
@@ -448,7 +459,7 @@ export function StudioSimpleAiSetupCard({
                 placeholder={activeGuide.keyFormatHintKo}
                 autoComplete="off"
                 spellCheck={false}
-                className="ai-simple-input"
+                className="ai-simple-input min-h-11"
               />
 
               {keyError ? (
@@ -462,7 +473,7 @@ export function StudioSimpleAiSetupCard({
                   type="submit"
                   data-testid="ai-byok-submit-btn"
                   data-variant="primary"
-                  className="ai-simple-action-btn"
+                  className="ai-simple-action-btn min-h-11"
                 >
                   <ShieldCheck className="size-4" aria-hidden="true" />
                   키 검증 후 바로 연결
@@ -471,7 +482,7 @@ export function StudioSimpleAiSetupCard({
                   type="button"
                   data-testid="ai-continue-offline-btn"
                   data-variant="offline"
-                  className="ai-simple-action-btn"
+                  className="ai-simple-action-btn min-h-11"
                   onClick={handleContinueOfflineMode}
                 >
                   <Cpu className="size-4" aria-hidden="true" />
@@ -482,98 +493,115 @@ export function StudioSimpleAiSetupCard({
           </section>
         ) : null}
 
-        <details className="ai-simple-details" data-testid="ai-simple-advanced-details">
-          <summary className="ai-simple-details-summary">
-            <span className="inline-flex items-center gap-2">
-              <SlidersHorizontal className="size-4 text-fg-3" aria-hidden="true" />
+        <section
+          className="ai-simple-details"
+          data-testid="ai-simple-advanced-details"
+          data-open={advancedOpen ? "true" : "false"}
+        >
+          <button
+            type="button"
+            aria-expanded={advancedOpen}
+            aria-controls={advancedOpen ? advancedBodyId : undefined}
+            onClick={() => setAdvancedOpen((prev) => !prev)}
+            className="ai-simple-details-summary min-h-11 w-full text-left"
+          >
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <SlidersHorizontal className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
               <span>고급 설정 · 작업별 모델 · 온도 · 프롬프트 (초보자는 열지 않아도 돼요)</span>
             </span>
-            <ChevronDown className="size-4 text-fg-3" aria-hidden="true" />
-          </summary>
+            <ChevronDown
+              className={`size-4 shrink-0 text-fg-3 transition-transform duration-150 motion-reduce:transition-none ${
+                advancedOpen ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
 
-          <div className="ai-simple-details-body">
-            <div className="space-y-1.5">
-              <span className="block text-xs font-bold text-fg-2">작업 유형 스마트 기본값</span>
-              <div className="ai-simple-provider-row" role="group" aria-label="작업 유형 선택">
-                {TASK_CATEGORIES.map((category) => {
-                  const task = AI_TASK_SMART_DEFAULTS[category];
-                  return (
-                    <button
-                      key={category}
-                      type="button"
-                      aria-pressed={preferences.taskCategory === category}
-                      data-testid={`ai-task-category-${category}`}
-                      className="ai-simple-provider-btn"
-                      onClick={() => updatePreferences({ taskCategory: category })}
-                    >
-                      {task.labelKo}
-                    </button>
-                  );
-                })}
+          {advancedOpen ? (
+            <div id={advancedBodyId} className="ai-simple-details-body">
+              <div className="space-y-1.5">
+                <span className="block text-xs font-bold text-fg-2">작업 유형 스마트 기본값</span>
+                <div className="ai-simple-provider-row" role="group" aria-label="작업 유형 선택">
+                  {TASK_CATEGORIES.map((category) => {
+                    const task = AI_TASK_SMART_DEFAULTS[category];
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        aria-pressed={preferences.taskCategory === category}
+                        data-testid={`ai-task-category-${category}`}
+                        className="ai-simple-provider-btn min-h-11"
+                        onClick={() => updatePreferences({ taskCategory: category })}
+                      >
+                        {task.labelKo}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-fg-3">{AI_TASK_SMART_DEFAULTS[preferences.taskCategory].summaryKo}</p>
               </div>
-              <p className="text-xs text-fg-3">{AI_TASK_SMART_DEFAULTS[preferences.taskCategory].summaryKo}</p>
+
+              <div className="ai-simple-advanced-grid">
+                <label htmlFor={`${inputId}-model-override`} className="space-y-1 text-xs font-bold text-fg-2">
+                  <span>수동 모델 지정 (자동 최상 품질 꺼짐 시 적용)</span>
+                  <input
+                    id={`${inputId}-model-override`}
+                    type="text"
+                    disabled={preferences.autoBestQuality}
+                    value={preferences.preferredModelOverride ?? ""}
+                    onChange={(event) => updatePreferences({ preferredModelOverride: event.target.value || null })}
+                    placeholder={decision.activeTier.modelId}
+                    className="ai-simple-input min-h-11"
+                  />
+                </label>
+
+                <label htmlFor={`${inputId}-temperature`} className="space-y-1 text-xs font-bold text-fg-2">
+                  <span className="ai-simple-num">
+                    창의성 온도 (Temperature): {decision.effectiveTemperature.toFixed(2)}
+                  </span>
+                  <input
+                    id={`${inputId}-temperature`}
+                    type="range"
+                    min={0}
+                    max={1.2}
+                    step={0.05}
+                    disabled={preferences.autoBestQuality}
+                    value={preferences.temperature}
+                    onChange={(event) => updatePreferences({ temperature: clampTemperature(Number(event.target.value)) })}
+                    className="min-h-11 w-full accent-accent"
+                  />
+                </label>
+
+                <label htmlFor={`${inputId}-max-tokens`} className="space-y-1 text-xs font-bold text-fg-2">
+                  <span className="ai-simple-num">최대 응답 길이 (토큰): {decision.effectiveMaxOutputTokens}</span>
+                  <input
+                    id={`${inputId}-max-tokens`}
+                    type="number"
+                    min={128}
+                    max={8192}
+                    step={128}
+                    disabled={preferences.autoBestQuality}
+                    value={preferences.maxOutputTokens}
+                    onChange={(event) => updatePreferences({ maxOutputTokens: clampMaxOutputTokens(Number(event.target.value)) })}
+                    className="ai-simple-input ai-simple-num min-h-11"
+                  />
+                </label>
+
+                <label htmlFor={`${inputId}-prompt-note`} className="space-y-1 text-xs font-bold text-fg-2">
+                  <span>기본 지시 메모 (System Prompt)</span>
+                  <input
+                    id={`${inputId}-prompt-note`}
+                    type="text"
+                    disabled={preferences.autoBestQuality}
+                    value={preferences.systemPromptNote}
+                    onChange={(event) => updatePreferences({ systemPromptNote: event.target.value })}
+                    className="ai-simple-input min-h-11"
+                  />
+                </label>
+              </div>
             </div>
-
-            <div className="ai-simple-advanced-grid">
-              <label htmlFor={`${inputId}-model-override`} className="space-y-1 text-xs font-bold text-fg-2">
-                <span>수동 모델 지정 (자동 최상 품질 꺼짐 시 적용)</span>
-                <input
-                  id={`${inputId}-model-override`}
-                  type="text"
-                  disabled={preferences.autoBestQuality}
-                  value={preferences.preferredModelOverride ?? ""}
-                  onChange={(event) => updatePreferences({ preferredModelOverride: event.target.value || null })}
-                  placeholder={decision.activeTier.modelId}
-                  className="ai-simple-input"
-                />
-              </label>
-
-              <label htmlFor={`${inputId}-temperature`} className="space-y-1 text-xs font-bold text-fg-2">
-                <span className="ai-simple-num">
-                  창의성 온도 (Temperature): {decision.effectiveTemperature.toFixed(2)}
-                </span>
-                <input
-                  id={`${inputId}-temperature`}
-                  type="range"
-                  min={0}
-                  max={1.2}
-                  step={0.05}
-                  disabled={preferences.autoBestQuality}
-                  value={preferences.temperature}
-                  onChange={(event) => updatePreferences({ temperature: clampTemperature(Number(event.target.value)) })}
-                  className="min-h-11 w-full accent-accent"
-                />
-              </label>
-
-              <label htmlFor={`${inputId}-max-tokens`} className="space-y-1 text-xs font-bold text-fg-2">
-                <span className="ai-simple-num">최대 응답 길이 (토큰): {decision.effectiveMaxOutputTokens}</span>
-                <input
-                  id={`${inputId}-max-tokens`}
-                  type="number"
-                  min={128}
-                  max={8192}
-                  step={128}
-                  disabled={preferences.autoBestQuality}
-                  value={preferences.maxOutputTokens}
-                  onChange={(event) => updatePreferences({ maxOutputTokens: clampMaxOutputTokens(Number(event.target.value)) })}
-                  className="ai-simple-input ai-simple-num"
-                />
-              </label>
-
-              <label htmlFor={`${inputId}-prompt-note`} className="space-y-1 text-xs font-bold text-fg-2">
-                <span>기본 지시 메모 (System Prompt)</span>
-                <input
-                  id={`${inputId}-prompt-note`}
-                  type="text"
-                  disabled={preferences.autoBestQuality}
-                  value={preferences.systemPromptNote}
-                  onChange={(event) => updatePreferences({ systemPromptNote: event.target.value })}
-                  className="ai-simple-input"
-                />
-              </label>
-            </div>
-          </div>
-        </details>
+          ) : null}
+        </section>
       </div>
     </section>
   );

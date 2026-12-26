@@ -5,7 +5,7 @@ import {
 import {
   evaluatePromptConsistencyWithFeedback,
   synthesizeBeatNovelProse,
-} from "./scenario-node-pipeline";
+} from "./scenario-node-prose-helpers";
 
 import type {
   CameraFramingRule,

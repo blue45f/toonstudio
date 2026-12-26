@@ -5,12 +5,13 @@ import {
   STUDIO_EDIT_MENU_COMMAND_ORDER,
   STUDIO_EDIT_MENU_COMMANDS,
 } from "../studio-edit-controls";
+import { resolveStudioMainMenuItemIndex } from "./studio-main-menu-hints";
 import {
-  resolveStudioMainMenuItemIndex,
   StudioMainMenu,
   type StudioMainMenuGroup,
 } from "./StudioMainMenu";
 import mainMenuSource from "./StudioMainMenu.tsx?raw";
+import mainMenuHintsSource from "./studio-main-menu-hints.ts?raw";
 
 /** Mirrors production IA labels from StudioPage `studioMainMenuGroups` (structure only). */
 const PRODUCTION_MENU_CATALOG: StudioMainMenuGroup[] = [
@@ -343,9 +344,9 @@ describe("StudioMainMenu", () => {
       ["brush", "draw-workflow"],
       ["help", "settings"],
     ]) {
-      const groupStart = mainMenuSource.indexOf(`  ${group}: {`);
+      const groupStart = mainMenuHintsSource.indexOf(`  ${group}: {`);
       expect(groupStart, `missing ${group} menu hint`).toBeGreaterThanOrEqual(0);
-      expect(mainMenuSource.slice(groupStart, groupStart + 600)).toContain(
+      expect(mainMenuHintsSource.slice(groupStart, groupStart + 600)).toContain(
         `preview: "${preview}"`,
       );
     }

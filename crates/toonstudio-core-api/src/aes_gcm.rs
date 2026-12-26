@@ -1,5 +1,9 @@
 //! 순수 안전 Rust AES-256-GCM 및 세션 토큰(HS256 JWT / v2 레거시 / enc1 쿠키) 모듈.
 
+#[path = "aes_ghash.rs"]
+mod ghash_math;
+
+use ghash_math::{ghash, ghash_with_table, GhashTable};
 use serde::{Deserialize, Serialize};
 
 use crate::crypto::{
@@ -246,41 +250,7 @@ pub fn aes128_cbc_decrypt_pkcs7(
     Some(out)
 }
 
-fn gf_mul(x: u128, y: u128) -> u128 {
-    let mut z = 0_u128;
-    let mut v = y;
-    const R: u128 = 0xe100_0000_0000_0000_0000_0000_0000_0000;
-    for i in 0..128 {
-        if ((x >> (127 - i)) & 1) == 1 {
-            z ^= v;
-        }
-        let lsb = v & 1;
-        v >>= 1;
-        if lsb == 1 {
-            v ^= R;
-        }
-    }
-    z
-}
 
-fn ghash(h: u128, aad: &[u8], cipher: &[u8]) -> [u8; 16] {
-    let mut y = 0_u128;
-    for chunk in aad.chunks(16) {
-        let mut block = [0_u8; 16];
-        block[..chunk.len()].copy_from_slice(chunk);
-        y = gf_mul(y ^ u128::from_be_bytes(block), h);
-    }
-    for chunk in cipher.chunks(16) {
-        let mut block = [0_u8; 16];
-        block[..chunk.len()].copy_from_slice(chunk);
-        y = gf_mul(y ^ u128::from_be_bytes(block), h);
-    }
-    let mut len_block = [0_u8; 16];
-    len_block[..8].copy_from_slice(&((aad.len() as u64) * 8).to_be_bytes());
-    len_block[8..].copy_from_slice(&((cipher.len() as u64) * 8).to_be_bytes());
-    y = gf_mul(y ^ u128::from_be_bytes(len_block), h);
-    y.to_be_bytes()
-}
 fn gctr(round_keys: &[u32; 60], icb: [u8; 16], data: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(data.len());
     let mut counter = icb;
@@ -375,20 +345,53 @@ pub fn aes256_gcm_encrypt(
     }
     (ciphertext, tag)
 }
-pub fn aes256_gcm_decrypt(
+
+/// `[iv(12) | tag(16) | ciphertext]`를 단일 할당 버퍼로 직접 암호화한다.
+pub fn aes256_gcm_encrypt_packed(
     key: &[u8; 32],
     iv: &[u8; 12],
     aad: &[u8],
-    ciphertext: &[u8],
-    tag: &[u8; 16],
-) -> Option<Vec<u8>> {
+    plaintext: &[u8],
+) -> Vec<u8> {
     let rk = expand_key_256(key);
     let h = u128::from_be_bytes(aes256_encrypt_block(&rk, &[0_u8; 16]));
     let mut j0 = [0_u8; 16];
     j0[..12].copy_from_slice(iv);
     j0[15] = 1;
-    let s = ghash(h, aad, ciphertext);
+    let mut icb = j0;
+    icb[15] = 2;
+    let mut out = Vec::with_capacity(28 + plaintext.len());
+    out.extend_from_slice(iv);
+    out.extend_from_slice(&[0_u8; 16]);
+    for chunk in plaintext.chunks(16) {
+        let mask = aes256_encrypt_block(&rk, &icb);
+        for (&d, &m) in chunk.iter().zip(mask.iter()) {
+            out.push(d ^ m);
+        }
+        let c = u32::from_be_bytes([icb[12], icb[13], icb[14], icb[15]]).wrapping_add(1);
+        icb[12..16].copy_from_slice(&c.to_be_bytes());
+    }
+    let s = ghash(h, aad, &out[28..]);
     let tag_mask = aes256_encrypt_block(&rk, &j0);
+    for i in 0..16 {
+        out[12 + i] = s[i] ^ tag_mask[i];
+    }
+    out
+}
+
+fn aes256_gcm_decrypt_expanded(
+    rk: &[u32; 60],
+    tbl: &GhashTable,
+    iv: &[u8; 12],
+    aad: &[u8],
+    ciphertext: &[u8],
+    tag: &[u8; 16],
+) -> Option<Vec<u8>> {
+    let mut j0 = [0_u8; 16];
+    j0[..12].copy_from_slice(iv);
+    j0[15] = 1;
+    let s = ghash_with_table(tbl, aad, ciphertext);
+    let tag_mask = aes256_encrypt_block(rk, &j0);
     let mut expected_tag = [0_u8; 16];
     for i in 0..16 {
         expected_tag[i] = s[i] ^ tag_mask[i];
@@ -398,8 +401,47 @@ pub fn aes256_gcm_decrypt(
     }
     let mut icb = j0;
     icb[15] = 2;
-    Some(gctr(&rk, icb, ciphertext))
+    Some(gctr(rk, icb, ciphertext))
 }
+
+pub fn aes256_gcm_decrypt(
+    key: &[u8; 32],
+    iv: &[u8; 12],
+    aad: &[u8],
+    ciphertext: &[u8],
+    tag: &[u8; 16],
+) -> Option<Vec<u8>> {
+    let rk = expand_key_256(key);
+    let h = u128::from_be_bytes(aes256_encrypt_block(&rk, &[0_u8; 16]));
+    let tbl = GhashTable::new(h);
+    aes256_gcm_decrypt_expanded(&rk, &tbl, iv, aad, ciphertext, tag)
+}
+
+/// 기동 시 1회 유도해 재사용하는 세션 쿠키용 AES-256-GCM 확장 키와 GHASH 테이블.
+#[derive(Clone)]
+pub struct DerivedSessionCrypto {
+    round_keys: [u32; 60],
+    ghash_table: GhashTable,
+}
+
+impl std::fmt::Debug for DerivedSessionCrypto {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[redacted DerivedSessionCrypto]")
+    }
+}
+
+impl DerivedSessionCrypto {
+    pub fn from_secret(secret: &str) -> Self {
+        let key = session_cookie_key(secret);
+        let round_keys = expand_key_256(&key);
+        let h = u128::from_be_bytes(aes256_encrypt_block(&round_keys, &[0_u8; 16]));
+        Self {
+            round_keys,
+            ghash_table: GhashTable::new(h),
+        }
+    }
+}
+
 fn session_cookie_key(secret: &str) -> [u8; 32] {
     hmac_sha256(secret.as_bytes(), b"toonstudio:session-cookie:enc1:auth")
 }
@@ -418,23 +460,33 @@ pub fn encrypt_session_cookie_token(token: &str, secret: &str) -> Option<String>
 }
 
 pub fn decrypt_session_cookie_token(raw: &str, secret: &str) -> Option<String> {
+    let crypto = DerivedSessionCrypto::from_secret(secret);
+    decrypt_session_cookie_token_cached(raw, &crypto)
+}
+
+pub fn decrypt_session_cookie_token_cached(
+    raw: &str,
+    crypto: &DerivedSessionCrypto,
+) -> Option<String> {
     if raw.len() > 4_096 {
         return None;
     }
-    if !raw.starts_with("enc1.") {
+    let Some(rest) = raw.strip_prefix("enc1.") else {
         return Some(raw.to_string());
-    }
-    let parts: Vec<&str> = raw.split('.').collect();
-    if parts.len() != 4 {
+    };
+    let (iv_b64, rest) = rest.split_once('.')?;
+    let (tag_b64, ct_b64) = rest.split_once('.')?;
+    if ct_b64.contains('.') {
         return None;
     }
-    let iv: [u8; 12] = base64url_decode(parts[1])?.try_into().ok()?;
-    let tag: [u8; 16] = base64url_decode(parts[2])?.try_into().ok()?;
-    let cipher = base64url_decode(parts[3])?;
-    if iv.len() != 12 || tag.len() != COOKIE_TAG_BYTES || cipher.is_empty() {
+    let iv: [u8; 12] = base64url_decode(iv_b64)?.try_into().ok()?;
+    let tag: [u8; 16] = base64url_decode(tag_b64)?.try_into().ok()?;
+    let cipher = base64url_decode(ct_b64)?;
+    if tag.len() != COOKIE_TAG_BYTES || cipher.is_empty() {
         return None;
     }
-    let plain = aes256_gcm_decrypt(&session_cookie_key(secret), &iv, &[], &cipher, &tag)?;
+    let plain =
+        aes256_gcm_decrypt_expanded(&crypto.round_keys, &crypto.ghash_table, &iv, &[], &cipher, &tag)?;
     String::from_utf8(plain).ok()
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -490,21 +542,22 @@ pub fn verify_session_token(token: &str, secret: &str, now_ms: u64) -> Option<Ve
 }
 
 fn verify_jwt(token: &str, secret: &str, now_ms: u64) -> Option<VerifiedSession> {
-    let parts: Vec<&str> = token.split('.').collect();
-    if parts.len() != 3 || parts[0].is_empty() || parts[1].is_empty() || parts[2].is_empty() {
+    let (hdr_b64, rest) = token.split_once('.')?;
+    let (body_b64, sig_b64) = rest.split_once('.')?;
+    if sig_b64.contains('.') || hdr_b64.is_empty() || body_b64.is_empty() || sig_b64.is_empty() {
         return None;
     }
-    let signing_input = format!("{}.{}", parts[0], parts[1]);
-    let expected = base64url_encode(&hmac_sha256(secret.as_bytes(), signing_input.as_bytes()));
-    if !constant_time_eq(parts[2].as_bytes(), expected.as_bytes()) {
+    let signing_input = &token.as_bytes()[..hdr_b64.len() + 1 + body_b64.len()];
+    let expected = base64url_encode(&hmac_sha256(secret.as_bytes(), signing_input));
+    if !constant_time_eq(sig_b64.as_bytes(), expected.as_bytes()) {
         return None;
     }
-    let hdr_bytes = base64url_decode(parts[0])?;
+    let hdr_bytes = base64url_decode(hdr_b64)?;
     let hdr: JwtHeader = serde_json::from_slice(&hdr_bytes).ok()?;
     if hdr.alg != "HS256" || hdr.typ != "JWT" {
         return None;
     }
-    let body_bytes = base64url_decode(parts[1])?;
+    let body_bytes = base64url_decode(body_b64)?;
     let claims: JwtClaims = serde_json::from_slice(&body_bytes).ok()?;
     if claims.iss != JWT_ISSUER
         || claims.aud != JWT_AUDIENCE
@@ -624,5 +677,56 @@ mod tests {
         let v2_res = verify_session_token(&v2_tok, secret, now).unwrap();
         assert_eq!(v2_res.user_id, "user-99");
         assert_eq!(v2_res.session_version, 2);
+    }
+
+    #[test]
+    fn shoup_4bit_ghash_matches_reference_and_nist_sp800_38d_tc16() {
+        // Check exact parity with bit-by-bit reference multiplier across edge and pseudo-random inputs.
+        let mut s = 0x9E37_79B9_7F4A_7C15_u128;
+        let mut next = || {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            s.wrapping_mul(0xBF58_476D_1CE4_E5B9)
+        };
+        let edges = [0_u128, 1, u128::MAX, 1 << 127, 0x0f0f_0f0f_f0f0_f0f0_1234_5678_9abc_def0];
+        let hs: Vec<u128> = edges.into_iter().chain((0..32).map(|_| next())).collect();
+        let xs: Vec<u128> = edges.into_iter().chain((0..16).map(|_| next())).collect();
+        for h in hs {
+            let tbl = GhashTable::new(h);
+            for &x in &xs {
+                assert_eq!(
+                    tbl.mul(x),
+                    ghash_math::gf_mul_ref(x, h),
+                    "mismatch for x={x:#x}, h={h:#x}"
+                );
+            }
+        }
+
+        // NIST SP 800-38D Test Case 16 (AES-256-GCM with 60-byte PT and 20-byte AAD).
+        let key: [u8; 32] = decode_test_hex(
+            "feffe9928665731c6d6a8f9467308308feffe9928665731c6d6a8f9467308308",
+        )
+        .try_into()
+        .unwrap();
+        let iv: [u8; 12] = decode_test_hex("cafebabefacedbaddecaf888")
+            .try_into()
+            .unwrap();
+        let aad = decode_test_hex("feedfacedeadbeeffeedfacedeadbeefabaddad2");
+        let pt = decode_test_hex(
+            "d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a72\
+             1c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39",
+        );
+        let expected_ct = "522dc1f099567d07f47f37a32a84427d643a8cdcbfe5c0c97598a2bd2555d1aa\
+                           8cb08e48590dbb3da7b08b1056828838c5f61e6393ba7a0abcc9f662";
+        let expected_tag = "76fc6ece0f4e1768cddf8853bb2d551b";
+        let (ct, tag) = aes256_gcm_encrypt(&key, &iv, &aad, &pt);
+        assert_eq!(hex_encode(&ct), expected_ct);
+        assert_eq!(hex_encode(&tag), expected_tag);
+        let packed = aes256_gcm_encrypt_packed(&key, &iv, &aad, &pt);
+        assert_eq!(&packed[..12], &iv);
+        assert_eq!(&packed[12..28], &tag);
+        assert_eq!(&packed[28..], ct.as_slice());
+        assert_eq!(aes256_gcm_decrypt(&key, &iv, &aad, &ct, &tag).unwrap(), pt);
     }
 }

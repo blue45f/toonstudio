@@ -3,7 +3,7 @@ import { useStudioLayerImageSmoothing } from "./use-studio-layer-image-smoothing
 import { useStudioRasterPictureStoreLifetime } from "../render/useStudioDecodedRasterImage";
 import { createStudioSkiaCameraSource } from "../render/studio-skia-camera-source";
 import { waitForStudioSkiaPresentationFence } from "../render/studio-skia-presentation-fence";
-import { Profiler, Suspense, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type RefObject } from "react";
+import { memo, Profiler, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentProps, type ComponentRef, type RefObject } from "react";
 import { Stage, Layer, Rect, Shape, Group } from "react-konva/lib/ReactKonvaCore";
 
 import { STUDIO_AUTOMATIC_RASTER_PUBLICATION_ENABLED } from "../render/studio-raster-publication-feature";
@@ -39,9 +39,10 @@ import { StudioDrawingPracticeGuide } from "./StudioDrawingPracticeGuide";
 import { StudioPanelPaperBackdrops } from "./StudioPanelPaperBackdrops";
 import { renderStudioCanvasSelectionDecorations, type StudioCanvasSelectionDecorationsContext } from "./StudioCanvasSelectionDecorations";
 import { StudioSkiaDocumentHitLayer } from "./StudioSkiaDocumentHitLayer";
-import { StudioCanvasViewportDocumentLayer, type StudioCanvasViewportDocumentLayerProps } from "./StudioCanvasViewportDocumentLayer";
+import { StudioCanvasViewportDocumentLayer } from "./StudioCanvasViewportDocumentLayer";
 import { StudioCanvasViewportDomOverlays, type StudioCanvasViewportDomOverlaysProps } from "./StudioCanvasViewportDomOverlays";
-import { StudioCanvasViewportToolLayers, type StudioCanvasViewportToolLayersProps } from "./StudioCanvasViewportToolLayers";
+import { StudioCanvasViewportToolLayers } from "./StudioCanvasViewportToolLayers";
+import { buildStudioDocumentLayerProps, buildStudioToolLayerProps } from "./studio-stage-layer-props";
 
 import type { StudioCanvasViewportInteraction } from "./studio-canvas-viewport-interaction";
 import type { StudioCanvasViewportLiveSurfaces } from "./studio-canvas-viewport-live-surfaces";
@@ -50,8 +51,11 @@ import type {
 } from "./StudioCanvasViewportTypes";
 
 import { cn } from "@/shared/lib/utils";
+import type Konva from "konva";
 
-export function StudioCanvasViewportStageHost({
+const ORIGIN_POINT = { x: 0, y: 0 };
+
+export const StudioCanvasViewportStageHost = memo(function StudioCanvasViewportStageHost({
   viewport,
   live,
   interaction,
@@ -158,7 +162,6 @@ export function StudioCanvasViewportStageHost({
   } = live;
   const {
     beginSingleObjectDragLayer,
-    brushCursorStyle,
     cancelSingleObjectDragLayer,
     canvasCursorClassName,
     canvasSelectionEls,
@@ -176,6 +179,83 @@ export function StudioCanvasViewportStageHost({
     selectionRotatable,
     singleDrawFreeScale,
   } = interaction;
+  const stageContextRef = useRef({
+    canvasInteractionBlocked,
+    commentPinArmed,
+    studioLiveRoomRef,
+    clearAdvancedFillTapGesture,
+    hideBrushCursor,
+    hideSmudgeCursor,
+    hideHealCloneCursors,
+    hideHistoryBrushCursor,
+    hideLayerMaskCursor,
+    hideFilterMaskCursor,
+    setTool,
+    selectElementFromCanvas,
+    setContextMenu,
+  });
+  useLayoutEffect(() => {
+    stageContextRef.current = {
+      canvasInteractionBlocked,
+      commentPinArmed,
+      studioLiveRoomRef,
+      clearAdvancedFillTapGesture,
+      hideBrushCursor,
+      hideSmudgeCursor,
+      hideHealCloneCursors,
+      hideHistoryBrushCursor,
+      hideLayerMaskCursor,
+      hideFilterMaskCursor,
+      setTool,
+      selectElementFromCanvas,
+      setContextMenu,
+    };
+  });
+  const handleStagePointerExit = useCallback(() => {
+    const cur = stageContextRef.current;
+    cur.studioLiveRoomRef.current?.clearCursor();
+    cur.clearAdvancedFillTapGesture();
+    cur.hideBrushCursor();
+    cur.hideSmudgeCursor();
+    cur.hideHealCloneCursors();
+    cur.hideHistoryBrushCursor();
+    cur.hideLayerMaskCursor();
+    cur.hideFilterMaskCursor();
+  }, []);
+  const handleStageContextMenu = useCallback((e: Konva.KonvaEventObject<PointerEvent>) => {
+    const cur = stageContextRef.current;
+    e.evt.preventDefault();
+    if (cur.canvasInteractionBlocked || cur.commentPinArmed) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    const pointerPos = stage.getPointerPosition();
+    let clickedElId: string | null = null;
+    if (pointerPos) {
+      const shape = stage.getIntersection(pointerPos);
+      if (shape) {
+        const elId = studioElementIdOf(shape);
+        if (elId) {
+          clickedElId = elId;
+          cur.setTool("select");
+          // 우클릭도 일반 클릭과 같은 그룹 단위 선택 계약을 사용한다. 자식 하나로
+          // selection state를 덮어쓰면 삭제·복제·정렬 메뉴가 그룹을 찢을 수 있다.
+          cur.selectElementFromCanvas(elId);
+        }
+      }
+    }
+    cur.setContextMenu({
+      visible: true,
+      x: e.evt.clientX,
+      y: e.evt.clientY,
+      elId: clickedElId,
+      at: pointerPos,
+    });
+  }, [stageRef]);
+  const bgGradEndPoint = useMemo(() => (bgGrad ? { x: 0, y: canvasH } : undefined), [bgGrad, canvasH]);
+  const bgGradStops = useMemo(
+    () => (bgGrad ? (studioBackgroundGradientColorStops(bgGrad) as (string | number)[]) : undefined),
+    [bgGrad],
+  );
   const liveTransformDraftScope = `${masterEditMode ? "master" : "page"}:${activePage.id}`;
   const [liveTransformDraftStore] = useState(() =>
     createStudioLiveTransformDraftStore()
@@ -229,219 +309,15 @@ export function StudioCanvasViewportStageHost({
   const eraseDraft = tool === "draw" ? (
     <StudioEraseLiveDraft draftStore={viewport.draftPreviewStore} directDraftRef={liveDraftVisualRef} directRef={liveDraftDirectRef} paperSurface={live.paperSurfaceForPreview} />
   ) : null;
-  const documentLayerProps: StudioCanvasViewportDocumentLayerProps = {
-    activeGroupId: viewport.activeGroupId,
-    autoColorScribbleCanvasArmed: viewport.autoColorScribbleCanvasArmed,
-    activePage: viewport.activePage,
-    activeSurfaceReviewLocked: viewport.activeSurfaceReviewLocked,
-    advancedFillArmed: viewport.advancedFillArmed,
-    advancedFillPreview: viewport.advancedFillPreview,
-    animTimeline: viewport.animTimeline,
-    bubbleShapeArmed: viewport.bubbleShapeArmed,
-    canvasPickArmed: viewport.canvasPickArmed, eyedropperActive: viewport.eyedropperActive,
-    bubbleShapeDraft: viewport.bubbleShapeDraft,
-    canvasInteractionBlocked: viewport.canvasInteractionBlocked,
-    commentPinArmed: viewport.commentPinArmed,
-    canonicalDryMediaHiddenElementId: live.canonicalDryMediaHiddenElementId,
-    commitTextTransformEnd: viewport.stableHandlers.commitTextTransformEnd,
-    cropArmed: viewport.cropArmed,
-    dodgeBurnArmed: viewport.dodgeBurnArmed,
-    drawingRef: viewport.drawingRef,
-    effScale: viewport.effScale,
-    endLiveResourceEdit: viewport.stableHandlers.endLiveResourceEdit,
-    eraseDraft, eraseScope,
-    filterMaskPaintArmed: viewport.filterMaskPaintArmed,
-    frameAnimOpen: viewport.frameAnimOpen,
-    frameAnimTargetId: viewport.frameAnimTargetId,
-    groupMovementBlockedIds: interaction.groupMovementBlockedIds,
-    groups: viewport.groups,
-    healCloneArmed: viewport.healCloneArmed,
-    historyBrushArmed: viewport.historyBrushArmed,
-    isCanvasGroupDragActive: viewport.stableHandlers.isCanvasGroupDragActive,
-    isExporting: viewport.isExporting,
-    layerMaskPaintArmed: viewport.layerMaskPaintArmed,
-    liquifyArmed: viewport.liquifyArmed,
-    localHiddenElementIds: viewport.localHiddenElementIds,
-    marqueeIds: viewport.marqueeIds,
-    masterEditMode: viewport.masterEditMode,
-    masterRenderEls: viewport.masterRenderEls,
-    nodeEditArmed: viewport.nodeEditArmed,
-    nodeEditDraft: viewport.nodeEditDraft,
-    nodeInteractionBegin: viewport.stableHandlers.nodeInteractionBegin,
-    onionSkin: viewport.onionSkin,
-    onHokusaiCanonicalImageReady: viewport.stableHandlers.onHokusaiCanonicalImageReady,
-    onLivingInkCanonicalImageReady: viewport.stableHandlers.onLivingInkCanonicalImageReady,
-    pagesHi: viewport.pagesHi,
-    paperSurfaceForPreview: live.paperSurfaceForPreview,
-    panelSplitArmed: viewport.panelSplitArmed,
-    patchEl: interaction.patchEl,
-    patchElementAfterDragRestore: interaction.patchElementAfterDragRestore,
-    pixelToolArmed: viewport.pixelToolArmed,
-    puppetWarpArmed: viewport.puppetWarpArmed,
-    quickMaskArmed: viewport.quickMaskArmed,
-    selectElementFromCanvas: viewport.stableHandlers.selectElementFromCanvas,
-    selectedId: viewport.selectedId,
-    selectionLockState: interaction.selectionLockState,
-    setElementNodeRef: viewport.stableHandlers.setElementNodeRef,
-    smudgeArmed: viewport.smudgeArmed,
-    snapBoundFunc: viewport.stableHandlers.snapBoundFunc,
-    startEditText: viewport.stableHandlers.startEditText,
-    studioFilterPageComposite: viewport.studioFilterPageComposite,
-    studioBlendPreview: viewport.studioBlendPreview,
-    studioFilterPreview: viewport.studioFilterPreview,
-    studioLiveGesturePreviewRenderPlan: live.studioLiveGesturePreviewRenderPlan,
-    studioRasterHiddenOperationIds: viewport.studioRasterHiddenOperationIds,
-    studioWorkAssetRenderPlaceholders: viewport.studioWorkAssetRenderPlaceholders,
-    studioWorkAssetRenderProjection: viewport.studioWorkAssetRenderProjection,
-    timelineOpen: viewport.timelineOpen,
-    timelinePlayhead: viewport.timelinePlayhead,
-    timelinePlaying: viewport.timelinePlaying,
-    timelinePreviewFrame: viewport.timelinePreviewFrame,
-    timelapseCapturing: viewport.timelapseCapturing,
-    tool: viewport.tool,
-    webtoonTheme: viewport.webtoonTheme,
-    wetMixArmed: viewport.wetMixArmed,
-  };
-  const toolLayerProps: StudioCanvasViewportToolLayersProps = {
-    activeSurfaceReviewLocked: viewport.activeSurfaceReviewLocked,
-    advancedRulers: viewport.advancedRulers,
-    appSettings: viewport.appSettings,
-    beginSharedGutterDrag: viewport.stableHandlers.beginSharedGutterDrag,
-    beginVerticalGapDrag: viewport.stableHandlers.beginVerticalGapDrag,
-    brush: viewport.brush,
-    brushCursorRef: viewport.brushCursorRef,
-    brushCursorStyle,
-    stabilizer: viewport.stabilizer,
-    canvasH: viewport.canvasH, canvasW, printFrames: activePage.printFrames,
-    bubbleShapeActiveHandleIndex: viewport.bubbleShapeActiveHandleIndex,
-    bubbleShapeArmed: viewport.bubbleShapeArmed,
-    bubbleShapeHandles: viewport.bubbleShapeHandles,
-    cancelStudioDrawingAssistPreview: viewport.stableHandlers.cancelStudioDrawingAssistPreview,
-    canvasInteractionBlocked: viewport.canvasInteractionBlocked,
-    commitIsometricOrigin: viewport.stableHandlers.commitIsometricOrigin,
-    commitSharedGutterDrag: viewport.stableHandlers.commitSharedGutterDrag,
-    commitVerticalGapDrag: viewport.stableHandlers.commitVerticalGapDrag,
-    cropRect: viewport.cropRect,
-    dodgeBurnArmed: viewport.dodgeBurnArmed,
-    dodgeBurnRadius: viewport.dodgeBurnRadius,
-    draftPreviewDynamicLayerRef: viewport.draftPreviewDynamicLayerRef,
-    draftPreviewNormalLayerRef: viewport.draftPreviewNormalLayerRef,
-    draftPreviewStore: viewport.draftPreviewStore,
-    drawMode: viewport.drawMode,
-    effScale: viewport.effScale,
-    eraserPresetActive: interaction.eraserPresetActive,
-    filterMaskCursorRef: viewport.filterMaskCursorRef,
-    filterMaskDragPreview: viewport.filterMaskDragPreview,
-    filterMaskPaintArmed: viewport.filterMaskPaintArmed,
-    filterMaskPaintMode: viewport.filterMaskPaintMode,
-    filterMaskRadius: viewport.filterMaskRadius,
-    gpuCanvasShadowVisibleRef: viewport.gpuCanvasShadowVisibleRef,
-    gpuLiveInkPinnedRef: viewport.gpuLiveInkPinnedRef,
-    guides: viewport.guides,
-    healCloneArmed: viewport.healCloneArmed,
-    healCloneCursorRef: viewport.healCloneCursorRef,
-    healCloneDragPreview: viewport.healCloneDragPreview,
-    healCloneRadius: viewport.healCloneRadius,
-    healCloneSourceAnchor: viewport.healCloneSourceAnchor,
-    healCloneSourceCursorRef: viewport.healCloneSourceCursorRef,
-    healCloneTool: viewport.healCloneTool,
-    historyBrushArmed: viewport.historyBrushArmed,
-    historyBrushCursorRef: viewport.historyBrushCursorRef,
-    historyBrushDragPreview: viewport.historyBrushDragPreview,
-    historyBrushRadius: viewport.historyBrushRadius,
-    isExporting: viewport.isExporting,
-    isometricAngleDeg: viewport.isometricAngleDeg,
-    isometricCellSize: viewport.isometricCellSize,
-    isometricGridActive: viewport.isometricGridActive,
-    isometricOriginX: viewport.isometricOriginX,
-    isometricOriginY: viewport.isometricOriginY,
-    isPanning: viewport.isPanning,
-    isSpacePressed: viewport.isSpacePressed,
-    layerMaskCursorRef: viewport.layerMaskCursorRef,
-    layerMaskDragPreview: viewport.layerMaskDragPreview,
-    layerMaskPaintArmed: viewport.layerMaskPaintArmed,
-    layerMaskPaintMode: viewport.layerMaskPaintMode,
-    layerMaskRadius: viewport.layerMaskRadius,
-    liquifyArmed: viewport.liquifyArmed,
-    liquifyRadius: viewport.liquifyRadius,
-    liveDraftDirectRef: viewport.liveDraftDirectRef,
-    liveDraftLayerRef: viewport.liveDraftLayerRef,
-    liveDraftVisualRef: viewport.liveDraftVisualRef,
-    liveDynamicBrushOverlayRenderer: viewport.liveDynamicBrushOverlayRenderer,
-    liveInkOverlayRendererRef: viewport.liveInkOverlayRendererRef,
+  const documentLayerProps = buildStudioDocumentLayerProps({ viewport, live, interaction, eraseDraft, eraseScope });
+  const toolLayerProps = buildStudioToolLayerProps({
+    viewport,
+    live,
+    interaction,
+    canvasW,
     liveTransformDraftStore,
     liveTransformDraftScope,
-    liveRetainedMediaOverlayRenderer: viewport.liveRetainedMediaOverlayRenderer,
-    liveStampOverlayRenderer: viewport.liveStampOverlayRenderer,
-    liveWetInkOverlayRenderer: viewport.liveWetInkOverlayRenderer,
-    livingInkOverlayVisibleRef: viewport.livingInkOverlayVisibleRef,
-    lowDensityEraserActive: interaction.lowDensityEraserActive,
-    paperSurfaceForLiveTransform: live.paperSurfaceForPreview,
-    marqueeRectNodeRef: viewport.marqueeRectNodeRef,
-    masterEditMode: viewport.masterEditMode,
-    moveVanishingPointById: viewport.stableHandlers.moveVanishingPointById,
-    nodeEditActiveHandleIndex: viewport.nodeEditActiveHandleIndex,
-    nodeEditArmed: viewport.nodeEditArmed,
-    nodeEditDraft: viewport.nodeEditDraft,
-    nodeEditHandles: viewport.nodeEditHandles,
-    nodeEditTool: viewport.nodeEditTool,
-    paintRetouchStrokeLineRef: viewport.paintRetouchStrokeLineRef,
-    panelGutter: viewport.panelGutter,
-    panelSplitPreview: viewport.panelSplitPreview,
-    patchAdvancedRuler: viewport.stableHandlers.patchAdvancedRuler,
-    perspectiveEyeLevelY: viewport.perspectiveEyeLevelY,
-    perspectiveLockHorizon: viewport.perspectiveLockHorizon,
-    perspectiveRulerActive: viewport.perspectiveRulerActive,
-    drawingPerspectiveGuideSegments: viewport.drawingPerspectiveGuideSegments,
-    drawingPerspectiveGuideVanishingPoints: viewport.drawingPerspectiveGuideVanishingPoints,
-    pixelDragPreview: viewport.pixelDragPreview,
-    pixelOverlayFrame: viewport.pixelOverlayFrame,
-    pixelOverlaySel: viewport.pixelOverlaySel,
-    polyLassoHover: viewport.polyLassoHover,
-    polyLassoSession: viewport.polyLassoSession,
-    previewAdvancedRuler: viewport.stableHandlers.previewAdvancedRuler,
-    previewIsometricOrigin: viewport.stableHandlers.previewIsometricOrigin,
-    previewPerspectiveEyeLevelY: viewport.stableHandlers.previewPerspectiveEyeLevelY,
-    previewSharedGutterDrag: viewport.stableHandlers.previewSharedGutterDrag,
-    previewVerticalGapDrag: viewport.stableHandlers.previewVerticalGapDrag,
-    previewVanishingPointById: viewport.stableHandlers.previewVanishingPointById,
-    puppetWarpArmed: viewport.puppetWarpArmed,
-    puppetWarpBusy: viewport.puppetWarpBusy,
-    puppetWarpPins: viewport.puppetWarpPins,
-    quickMaskArmed: viewport.quickMaskArmed,
-    quickMaskBrushMode: viewport.quickMaskBrushMode,
-    quickMaskDragPreview: viewport.quickMaskDragPreview,
-    quickMaskRadius: viewport.quickMaskRadius,
-    quickMaskTintCanvas: viewport.quickMaskTintCanvas,
-    quickMaskTintColor: viewport.quickMaskTintColor,
-    quickMaskTintOpacity: viewport.quickMaskTintOpacity,
-    saving: viewport.saving,
-    selected: viewport.selected,
-    setPuppetWarpPins: viewport.setPuppetWarpPins,
-    setSymmetryCenterX: viewport.setSymmetryCenterX,
-    setSymmetryCenterY: viewport.setSymmetryCenterY,
-    setUserGuides: viewport.setUserGuides,
-    sharedGutters: viewport.sharedGutters,
-    singleObjectDragLayerRef: interaction.singleObjectDragLayerRef,
-    smartGuides: viewport.smartGuides,
-    smudgeArmed: viewport.smudgeArmed,
-    smudgeCursorRef: viewport.smudgeCursorRef,
-    smudgeRadius: viewport.smudgeRadius,
-    strokeGuideRef: viewport.strokeGuideRef,
-    strokeWidth: viewport.strokeWidth,
-    symmetryCenterX: viewport.symmetryCenterX,
-    symmetryCenterY: viewport.symmetryCenterY,
-    symmetryRadialCount: viewport.symmetryRadialCount,
-    symmetryType: viewport.symmetryType,
-    tipAngle: viewport.tipAngle,
-    tipRoundness: viewport.tipRoundness,
-    tool: viewport.tool,
-    userGuides: viewport.userGuides,
-    vanishingPoints: viewport.vanishingPoints,
-    wetMixArmed: viewport.wetMixArmed,
-    wetMixRadius: viewport.wetMixRadius,
-    setPerspectiveEyeLevelY: viewport.stableHandlers.setPerspectiveEyeLevelY,
-  };
+  });
   const skiaCameraSource = useMemo(() => createStudioSkiaCameraSource(() => stageRef.current), [stageRef]);
   const domOverlayProps: StudioCanvasViewportDomOverlaysProps = {
     skiaCameraSource,
@@ -562,7 +438,7 @@ export function StudioCanvasViewportStageHost({
             data-studio-eraser-latch={studioEraserLatchActive({ drawMode, tool, cursorClassName: canvasCursorClassName }) ? "true" : undefined}
             data-studio-brush-cursor-style={
               tool === "draw" && isStudioBrushCursorMode(drawMode)
-                ? brushCursorStyle
+                ? interaction.brushCursorStyle
                 : undefined
             }
             data-studio-brush-cursor-brush={
@@ -617,70 +493,17 @@ export function StudioCanvasViewportStageHost({
             onPointerMove={onStageMove}
             onPointerUp={onStageUp}
             onPointerCancel={cancelSingleObjectDragLayer}
-            onPointerLeave={() => {
-              studioLiveRoomRef.current?.clearCursor();
-              clearAdvancedFillTapGesture();
-              hideBrushCursor();
-              hideSmudgeCursor();
-              hideHealCloneCursors();
-              hideHistoryBrushCursor();
-              hideLayerMaskCursor();
-              hideFilterMaskCursor();
-            }}
-            onPointerOut={() => {
-              studioLiveRoomRef.current?.clearCursor();
-              clearAdvancedFillTapGesture();
-              hideBrushCursor();
-              hideSmudgeCursor();
-              hideHealCloneCursors();
-              hideHistoryBrushCursor();
-              hideLayerMaskCursor();
-              hideFilterMaskCursor();
-            }}
+            onPointerLeave={handleStagePointerExit}
+            onPointerOut={handleStagePointerExit}
             onClick={narrowCanvasSelectionOnRelease}
             onTap={narrowCanvasSelectionOnRelease}
             onDblClick={enterGroupFromCanvasGesture}
             onDblTap={enterGroupFromCanvasGesture}
-            onMouseLeave={() => {
-              studioLiveRoomRef.current?.clearCursor();
-              clearAdvancedFillTapGesture();
-              hideBrushCursor();
-              hideSmudgeCursor();
-              hideHealCloneCursors();
-              hideHistoryBrushCursor();
-              hideLayerMaskCursor();
-              hideFilterMaskCursor();
-            }}
+            onMouseLeave={handleStagePointerExit}
             onDragStart={beginSingleObjectDragLayer}
             onDragMove={onStageDragMove}
             onDragEnd={finishSingleObjectDragLayer}
-            onContextMenu={(e) => {
-              e.evt.preventDefault();
-              if (canvasInteractionBlocked || commentPinArmed) return;
-              const stage = stageRef.current;
-              if (!stage) return;
-              const pointerPos = stage.getPointerPosition();
-              let clickedElId: string | null = null;
-              if (pointerPos) {
-                const shape = stage.getIntersection(pointerPos);
-                if (shape) {
-                  const elId = studioElementIdOf(shape);
-                  if (elId) {
-                    clickedElId = elId;
-                    setTool("select");
-                    // 우클릭도 일반 클릭과 같은 그룹 단위 선택 계약을 사용한다. 자식 하나로
-                    // selection state를 덮어쓰면 삭제·복제·정렬 메뉴가 그룹을 찢을 수 있다.
-                    selectElementFromCanvas(elId);
-                  }
-                }
-              }
-              setContextMenu({
-                visible: true,
-                x: e.evt.clientX,
-                y: e.evt.clientY,
-                elId: clickedElId, at: pointerPos,
-              });
-            }}
+            onContextMenu={handleStageContextMenu}
           >
             {/* 배경 전용 레이어 — 지우개(destination-out)는 위 콘텐츠 레이어만 지우므로 배경은 보존된다.
                 (다크 테마에서 지운 자리로 페이지가 비쳐 검정으로 보이던 문제 해결) */}
@@ -692,13 +515,9 @@ export function StudioCanvasViewportStageHost({
                 width={canvasW}
                 height={canvasH}
                 fill={bgGrad ? undefined : bg}
-                fillLinearGradientStartPoint={bgGrad ? { x: 0, y: 0 } : undefined}
-                fillLinearGradientEndPoint={bgGrad ? { x: 0, y: canvasH } : undefined}
-                fillLinearGradientColorStops={
-                  bgGrad
-                    ? (studioBackgroundGradientColorStops(bgGrad) as (string | number)[])
-                    : undefined
-                }
+                fillLinearGradientStartPoint={bgGrad ? ORIGIN_POINT : undefined}
+                fillLinearGradientEndPoint={bgGradEndPoint}
+                fillLinearGradientColorStops={bgGradStops}
               />
               <StudioPanelPaperBackdrops
                 elements={elements}
@@ -866,4 +685,4 @@ export function StudioCanvasViewportStageHost({
           </div>
     </>
   );
-}
+});

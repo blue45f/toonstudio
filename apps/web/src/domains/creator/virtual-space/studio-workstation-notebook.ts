@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { StudioAsyncKeyValueStore } from "../workspace/local-database";
 
-export const WORKSTATION_STAMPS = ["✅ 승인 PASS", "🔧 구도 리테이크", "💬 대사·식자 수정", "✨ 역광 이펙트 강화"] as const;
+export const WORKSTATION_STAMPS = ["✅ 승인 PASS", "🔧 구도 리테이크", "💬 대사·식자 수정", "☀️ 역광 이펙트 강화"] as const;
 export const WORKSTATION_STAGES = ["storyboard", "line", "color", "bg3d", "done"] as const;
 const point = z.tuple([z.number().int().min(0).max(560), z.number().int().min(0).max(270)]);
 const id = z.string().min(1).max(128);

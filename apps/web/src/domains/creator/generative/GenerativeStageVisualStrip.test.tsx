@@ -33,7 +33,7 @@ describe("GenerativeStageVisualStrip", () => {
     const { container } = render(<GenerativeStageVisualStrip />);
 
     expect(
-      container.querySelector('img[src="/brand/ink-tide/scenes/layer.webp"]'),
+      container.querySelector('img[src="/brand/atelier-page-heroes/studio-generative-atelier-hero.webp"]'),
     ).toBeTruthy();
     expect(container.querySelector("audio")).toBeNull();
 

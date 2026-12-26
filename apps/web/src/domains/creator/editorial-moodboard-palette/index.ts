@@ -18,16 +18,11 @@ export {
   WCAG_LARGE_MIN_CONTRAST,
   auditChromaticBalance,
   autoRepairPaletteContrast,
-  buildCspSwatchBytes,
-  buildEditorialPosterSvg,
   clampOklch,
   classifyWcagGrade,
   computeApcaContrast,
   computeRelativeLuminance,
   computeWcagContrastRatio,
-  exportPaletteCspSwatch,
-  exportPaletteCssVariables,
-  exportPaletteOklchJson,
   formatOklch,
   formatOklchCompact,
   getEditorialMoodboardPreset,
@@ -65,6 +60,13 @@ export {
   type VioletSlopViolation,
   type WcagContrastGrade,
 } from "./editorial-moodboard-engine";
+export {
+  buildCspSwatchBytes,
+  buildEditorialPosterSvg,
+  exportPaletteCspSwatch,
+  exportPaletteCssVariables,
+  exportPaletteOklchJson,
+} from "./moodboard-output";
 
 export {
   StudioEditorialMoodboardPanel,
