@@ -58,6 +58,23 @@ describe("다음 화 대본 초안", () => {
     expect(translated?.body).toContain("Min Jo looks around again.");
   });
 
+  it("빠른 콘티와 내 이야기 메타 라벨을 화자로 쓰지 않고 앞 대사나 주인공으로 돌아간다", () => {
+    const input = { idea: "무전을 끈다.", ko: true, direction: "clue" as const };
+    const blueprint = {
+      ...source,
+      body: "장면 1 — 선착장\n솔: 이제 어디로 가지?\n- 장면 연출: 등대가 꺼진다.\n- 말풍선 대사: “가자.”\n- 효과음·3D 힌트: (철컥) / 등대",
+    };
+    expect(draftStoryContinuation({ ...input, source: blueprint })?.body).toContain("솔은 고개를 돌려");
+    expect(draftStoryContinuation({ ...input, source: blueprint })?.body).not.toContain("효과음·3D 힌트는");
+    const myStory = { ...source, body: "컷 1 · 만남\n장면: 교실\n빈 칸: 결말\n나레이션: 밤이 깊었다.\n말풍선: “잠깐!”" };
+    expect(draftStoryContinuation({ ...input, source: myStory })?.body).toContain("주인공은 고개를 돌려");
+    expect(draftStoryContinuation({ ...input, source: myStory })?.body).not.toContain("빈 칸은");
+    const english = { ...source, body: "Panel 1 · Meeting\nScene: classroom\nEmpty: ending\nBalloon: “Wait!”" };
+    const translated = draftStoryContinuation({ ...input, source: english, ko: false, idea: "Open the door." });
+    expect(translated?.body).toContain("The lead looks around again.");
+    expect(translated?.body).not.toContain("Empty looks around");
+  });
+
   it("미리 정한 도입을 첫 사건에도 적으면 한 번만 쓴다", () => {
     const nextOpening = "안개가 걷히자 배가 보인다.";
     const draft = draftStoryContinuation({
@@ -67,6 +84,18 @@ describe("다음 화 대본 초안", () => {
     expect(draft?.body.split(nextOpening)).toHaveLength(2);
     expect(draft?.body).toContain("배 위에서 신호를 보낸다.");
     expect(draft?.body.endsWith("해나의 손이 떨린다.")).toBe(true);
+  });
+
+  it("도입이 없을 때 이전 화 마지막 문장으로 시작해도 그 사건을 빼지 않는다", () => {
+    const lastLine = "해나가 젖은 무전기를 주워 든다.";
+    const events = [lastLine, "무전기에서 기적 소리가 난다.", "해나가 떠난 배의 이름을 알아챈다."];
+    const draft = draftStoryContinuation({
+      source: { ...source, body: `장면 1 — 방파제 · 저녁\n${lastLine}` },
+      direction: "clue", ko: true, idea: events.join("\n"),
+    });
+    expect(draft?.body.split(lastLine)).toHaveLength(3);
+    expect(draft?.body.indexOf("무전기에서 기적 소리가 난다.")).toBeGreaterThan(draft?.body.indexOf(lastLine) ?? -1);
+    expect(draft?.body.endsWith("해나가 떠난 배의 이름을 알아챈다.")).toBe(true);
   });
 
   it("콘티 메타데이터와 채택하지 않은 후보를 제외하고, 미리 쓴 다음 도입을 우선한다", () => {
