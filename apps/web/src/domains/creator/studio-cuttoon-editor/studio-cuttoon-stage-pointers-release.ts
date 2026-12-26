@@ -173,6 +173,10 @@ export function bindStudioCuttoonStagePointersRelease(
     }
     if (drawingRef.current && (drawingRef.current.kind ?? "freehand") === "freehand") {
       let crdtReleaseSampleStart = Math.floor(drawingRef.current.points.length / 2);
+      // GPU live journal owns the already submitted sample prefix. Keep that source unchanged
+      // when release correction replaces geometry or pressure; the terminal seal submits the
+      // corrected DrawEl separately and waits for its own exact replacement receipt.
+      let gpuUncorrectedReleaseStroke: DrawEl | null = null;
       const fixedRateState = drawingFixedRateFilterRef.current;
       if (fixedRateState) {
         const released = transitionFixedRateStrokeFilter(fixedRateState, { type: "release" });
@@ -216,17 +220,20 @@ export function bindStudioCuttoonStagePointersRelease(
           coordinateScale: inputSettings?.coordinateScale ?? h.effScale,
         });
         if (tailStabilized.changed) {
+          if (gpuLiveInkPinnedRef.current) gpuUncorrectedReleaseStroke = drawingRef.current;
           drawingRef.current = tailStabilized.stroke;
-          crdtReleaseSampleStart = Math.min(
-            crdtReleaseSampleStart,
-            Math.floor(drawingRef.current.points.length / 2),
-          );
-          if (
-            (tailStabilized.removedTailSampleCount > 0 || tailStabilized.clampedTailEndpoint)
-            && (h.liveDraftDirectRef?.current || h.liveStampDraftDirectRef?.current)
-            && typeof h.exitDirectLiveDraft === "function"
-          ) {
-            h.exitDirectLiveDraft();
+          if (!gpuUncorrectedReleaseStroke) {
+            crdtReleaseSampleStart = Math.min(
+              crdtReleaseSampleStart,
+              Math.floor(drawingRef.current.points.length / 2),
+            );
+            if (
+              (tailStabilized.removedTailSampleCount > 0 || tailStabilized.clampedTailEndpoint)
+              && (h.liveDraftDirectRef?.current || h.liveStampDraftDirectRef?.current)
+              && typeof h.exitDirectLiveDraft === "function"
+            ) {
+              h.exitDirectLiveDraft();
+            }
           }
         }
         // 튐을 걷어 낸 끝에서 이어야 하므로 위 보정 뒤에, 대기열·공동 작업·물리 매체가 획을 받기 전에 붙인다.
@@ -245,13 +252,14 @@ export function bindStudioCuttoonStagePointersRelease(
         return drawingRef.current;
       }
       if (drawingRef.current) {
-        appendDrawingCrdtSampleSuffix(drawingRef.current, crdtReleaseSampleStart);
+        const releaseSource = gpuUncorrectedReleaseStroke ?? drawingRef.current;
+        appendDrawingCrdtSampleSuffix(releaseSource, crdtReleaseSampleStart);
         appendStudioLivingInkAuthoritativeSuffix(
-          drawingRef.current,
+          releaseSource,
           crdtReleaseSampleStart,
         );
         appendStudioHokusaiAuthoritativeSuffix(
-          drawingRef.current,
+          releaseSource,
           crdtReleaseSampleStart,
         );
       }
@@ -266,7 +274,7 @@ export function bindStudioCuttoonStagePointersRelease(
         }
         drawingRef.current = sealCausalPostCorrectionState(drawingRef.current);
       }
-      authoritativeLiveStroke = drawingRef.current as DrawEl;
+      authoritativeLiveStroke = gpuUncorrectedReleaseStroke ?? (drawingRef.current as DrawEl);
       flushDirectLiveDraftNow(authoritativeLiveStroke);
       if (gpuLiveInkPinnedRef.current) {
         drawingCrdtPublisherRef.current.cancel(authoritativeLiveStroke.id);

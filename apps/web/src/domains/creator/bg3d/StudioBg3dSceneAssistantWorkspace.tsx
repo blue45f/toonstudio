@@ -3,7 +3,7 @@
 
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import type { StudioStagePreviewSurface } from "./StudioStageScenePreview"; import { useStagePreviewClosed } from "./use-stage-preview-closed";
-import { ArrowLeft, ArrowRight, Box, CircleUserRound, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, SlidersHorizontal, Undo2, Upload, UserPlus } from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleUserRound, ImagePlus, Loader2, LockKeyhole, LockKeyholeOpen, Redo2, Undo2, Upload, UserPlus } from "lucide-react";
 import { lazy, Suspense, useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
 
 import type { ReactNode } from "react";
@@ -63,6 +63,7 @@ import { StudioBg3dSelectionCamera } from "./StudioBg3dEnvironmentCameraButton";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
+import { StudioStagePrivateAssets } from "./StudioStagePrivateAssets";
 import type { AddStudioStageModels } from "./StudioStageCatalogPlacement";
 import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost, stagePlacementHint } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, GoalToggle, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
@@ -253,20 +254,8 @@ function ChooseStep({
                 </Bg3dCharacterEditorLink>
               </div>
             ) : null}
-            {assets.length > 0 ? (
-              <div className="scene-assistant__asset-grid">
-                {assets.map((asset) => (
-                  <AssetCard key={asset.id} asset={asset} disabled={busy} onAdd={onAssetAdd} />
-                ))}
-              </div>
-            ) : (
-              <div className="scene-assistant__empty-state">
-                <Box size={24} aria-hidden />
-                <strong>{frozenStatus5Text("studio.frozenStatus5.bg3dAssistant.assetsEmpty", "표시할 준비된 소재가 없어요.")}</strong>
-                <span>정밀 편집에서 모델을 가져오거나 전체 라이브러리를 확인할 수 있어요.</span>
-                <button type="button" onClick={onOpenProfessional}><SlidersHorizontal size={15} aria-hidden /> 전체 라이브러리 열기</button>
-              </div>
-            )}
+            <StudioStagePrivateAssets key={goal} assets={assets} goal={goal} busy={busy}
+              onAdd={onAssetAdd} onOpenProfessional={onOpenProfessional} />
           </section>
         ) : null}
       </StudioStageAssistantLibrary>
@@ -523,7 +512,7 @@ export function StudioBg3dSceneAssistantWorkspace({
           !models[0]?.initialCamera, stagePlacementHint(models[0], bt))}
         goal={goal} showGoals={!picking || goalsOpen}
         selectedSceneId={studioBg3dAssistantLocationId(h.primitives ?? [])}
-        assets={goal === "background" ? assistantAssets : assistantAssets.slice(0, 8)}
+        assets={assistantAssets}
         busy={busy}
         replacesScene={replacesScene}
         canSpawnStageCatalog={canSpawnStageCatalog}
