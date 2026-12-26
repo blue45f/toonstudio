@@ -106,9 +106,10 @@ describe("studio draw pointer-release planning ownership boundary", () => {
       "updateActiveShapeEndpoint(stage, pointerEvent, false)",
       "consumeFreehandPointerBatch(stage, pointerEvent, false",
       'transitionFixedRateStrokeFilter(fixedRateState, { type: "release" })',
-      "appendDrawingCrdtSampleSuffix(drawingRef.current, crdtReleaseSampleStart)",
+      "const releaseSource = gpuUncorrectedReleaseStroke ?? drawingRef.current",
+      "appendDrawingCrdtSampleSuffix(releaseSource, crdtReleaseSampleStart)",
       "sealCausalPostCorrectionState(drawingRef.current)",
-      "authoritativeLiveStroke = drawingRef.current",
+      "authoritativeLiveStroke = gpuUncorrectedReleaseStroke ?? (drawingRef.current as DrawEl)",
       "flushDirectLiveDraftNow(authoritativeLiveStroke)",
     ]);
     expect(specialistRelease).toContain("finishStudioLivingInkStroke(livingInkStroke, finished)");

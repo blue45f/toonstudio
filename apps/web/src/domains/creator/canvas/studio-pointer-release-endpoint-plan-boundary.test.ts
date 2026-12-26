@@ -102,10 +102,11 @@ describe("studio pointer-release endpoint planning ownership boundary", () => {
       "drawingStabilizerRef.current = flushed.state",
       "const endpointPlan = planStudioPointerReleaseEndpoint({",
       "if (endpointPlan.appended) drawingRef.current = endpointPlan.stroke",
-      "appendDrawingCrdtSampleSuffix(drawingRef.current, crdtReleaseSampleStart)",
+      "const releaseSource = gpuUncorrectedReleaseStroke ?? drawingRef.current",
+      "appendDrawingCrdtSampleSuffix(releaseSource, crdtReleaseSampleStart)",
       "appendStudioLivingInkAuthoritativeSuffix(",
       "appendStudioHokusaiAuthoritativeSuffix(",
-      "authoritativeLiveStroke = drawingRef.current",
+      "authoritativeLiveStroke = gpuUncorrectedReleaseStroke ?? (drawingRef.current as DrawEl)",
       "flushDirectLiveDraftNow(authoritativeLiveStroke)",
       "drawingCrdtPublisherRef.current.flush(authoritativeLiveStroke.id)",
     ]);
