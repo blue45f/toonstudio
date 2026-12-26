@@ -7,7 +7,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import {
   resolveStageCameraShot, resolveStageCast, resolveStageDialogueSequence,
-  readPortraitReview, type StagePortraitReview, type StageActorShot, type StageCameraHost,
+  readPortraitReview, stageActorsReversed, type StagePortraitReview, type StageActorShot, type StageCameraHost,
 } from "./studio-bg3d-camera-composition";
 import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS } from "./studio-bg3d-scene-document";
 import type { StagePortraitShot } from "./studio-bg3d-portrait-framing";
@@ -90,10 +90,8 @@ export function StudioStageDialogueShots({ h, busy, onApplied, dialoguePair }: P
   const [a, b] = pair;
   if (!a?.position) return null;
   const solo = !b;
-  const view = h.sceneBaseDocument?.camera;
-  const [x, , z] = view?.position ?? [0, 0, 1];
-  const [tx, , tz] = view?.target ?? [0, 0, 0];
-  const reversed = b?.position && (b.position[0] - a.position[0]) * (z - tz) - (b.position[2] - a.position[2]) * (x - tx) < 0;
+  const reversed = b?.position && stageActorsReversed(a.position, b.position,
+    h.viewportApiRef?.current?.readFramingState?.()?.view ?? h.sceneBaseDocument?.camera);
   const [left, right] = reversed ? [b, a] : [a, b];
   const ready = pair.every(member => member.status === "ready");
   const sameName = left?.label === right?.label;
