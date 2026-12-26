@@ -12,6 +12,8 @@ export interface StudioExportPreset {
   readonly maxFileBytes?: number;
   readonly maxTotalBytes?: number;
   readonly formats: readonly StudioExportImageFormat[];
+  readonly recommendedDpi?: number;
+  readonly verticalSlicing?: boolean;
   readonly thumbnail?: Readonly<{ width: number; height: number }>;
   readonly namingPattern: string;
 }
@@ -56,6 +58,8 @@ export const STUDIO_EXPORT_PRESETS: readonly StudioExportPreset[] = Object.freez
     maxHeight: 20_000,
     maxFileBytes: 20 * MB,
     formats: ["jpg", "png", "webp"],
+    recommendedDpi: 72,
+    verticalSlicing: true,
     namingPattern: "{episode}-{index}",
   },
   {
@@ -68,6 +72,8 @@ export const STUDIO_EXPORT_PRESETS: readonly StudioExportPreset[] = Object.freez
     maxFileBytes: 5 * MB,
     maxTotalBytes: 50 * MB,
     formats: ["jpg", "png", "gif"],
+    recommendedDpi: 72,
+    verticalSlicing: true,
     namingPattern: "{episode}-{index}",
   },
   {
@@ -79,6 +85,8 @@ export const STUDIO_EXPORT_PRESETS: readonly StudioExportPreset[] = Object.freez
     exactWidth: 940,
     maxFileBytes: 10 * MB,
     formats: ["jpg", "png", "gif"],
+    recommendedDpi: 72,
+    verticalSlicing: true,
     thumbnail: { width: 300, height: 300 },
     namingPattern: "{episode}-{index}",
   },
@@ -91,6 +99,34 @@ export const STUDIO_EXPORT_PRESETS: readonly StudioExportPreset[] = Object.freez
     maxWidth: 4_000,
     maxFileBytes: 25 * MB,
     formats: ["jpg", "png"],
+    recommendedDpi: 72,
+    namingPattern: "{episode}-{index}",
+  },
+  {
+    id: "sns-card",
+    platform: "sns",
+    labelKo: "SNS 카드",
+    version: "2026.09",
+    verifiedAt: "2026-09-15",
+    exactWidth: 1_080,
+    maxHeight: 1_350,
+    maxFileBytes: 10 * MB,
+    formats: ["png", "jpg"],
+    recommendedDpi: 72,
+    verticalSlicing: false,
+    namingPattern: "{episode}-{index}",
+  },
+  {
+    id: "print-edition",
+    platform: "print",
+    labelKo: "단행본 인쇄",
+    version: "2026.09",
+    verifiedAt: "2026-09-15",
+    maxWidth: 4_096,
+    maxFileBytes: 100 * MB,
+    formats: ["png", "jpg"],
+    recommendedDpi: 300,
+    verticalSlicing: false,
     namingPattern: "{episode}-{index}",
   },
 ]);
