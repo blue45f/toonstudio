@@ -74,7 +74,7 @@ export function CharacterCameraLensControl({ h, disabled }: {
   readonly disabled: boolean;
 }) {
   const bt = useBilingual("CharacterCameraLensControl");
-  const lens = useCharacterCameraLens(h);
+  const lens = useCharacterCameraLens(h, disabled);
   const { keepSubjectSize, setKeepSubjectSize } = useCharacterShaperLensSettings();
   const panelId = useId();
   const numberId = useId();
