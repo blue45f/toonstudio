@@ -111,7 +111,12 @@ for (const viewport of viewports) {
       const edited = (await body.inputValue()).replace("내일 날짜", "십 년 전 날짜");
       await body.fill(edited);
       await draft.getByRole("textbox", { name: "새 회차 제목" }).fill("2화 · 사라진 열차");
-      await draft.getByRole("textbox", { name: "새 회차 제목" }).blur();
+      await draft.getByRole("button", { name: "반전", exact: true }).click();
+      await expect(body).toHaveValue(/순서가 바뀌었잖아/u);
+      await expect(body).toHaveValue(/내일 날짜/u);
+      await draft.getByRole("button", { name: "단서 추적" }).click();
+      await expect(body).toHaveValue(edited);
+      await expect(draft.getByRole("textbox", { name: "새 회차 제목" })).toHaveValue("2화 · 사라진 열차");
       await body.evaluate(el => { el.scrollTop = 0; });
       await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
       await checkPage(page, info, "다음 화 대본 미리보기", '[aria-label="다음 화 초안"]');
@@ -180,6 +185,8 @@ for (const viewport of viewports) {
     test("이야기 짜기에서 수정한 1화와 새 2화를 함께 저장한다", async ({ page }, info) => {
       await page.goto("/studio/p/episode-synopsis/story?view=episodes", { waitUntil: "domcontentloaded" });
       const stage = page.getByRole("region", { name: "이야기 짜기", exact: true });
+      const episodes = stage.getByRole("list", { name: "회차 목록" });
+      await expect(episodes.getByRole("button", { name: "1화", exact: true })).toBeVisible();
       const first = stage.getByRole("form", { name: "1화 줄거리" });
       await first.getByRole("textbox", { name: "이번 화의 목표" }).fill("실종된 친구의 마지막 행선지를 찾는다.");
       const hook = "해나의 무전기에서 친구의 목소리가 들린다.";
@@ -191,9 +198,17 @@ for (const viewport of viewports) {
       const synopsis = draft.getByRole("textbox", { name: "초안 줄거리" });
       await expect(synopsis).toHaveValue(/^해나의 무전기에서/u);
       const saved = await synopsis.inputValue();
+      const nextTitle = await draft.getByRole("textbox", { name: "새 회차 제목" }).inputValue();
+      const selected = await draft.getByRole("button", { pressed: true }).innerText();
+      await draft.getByRole("button", { name: "반전", exact: true }).click();
+      await expect(synopsis).not.toHaveValue(saved);
+      await expect(synopsis).not.toHaveValue(/^장면 1/u);
+      await draft.getByRole("button", { name: selected, exact: true }).click();
+      await expect(synopsis).toHaveValue(saved);
       await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
       await checkPage(page, info, "다음 화 줄거리 미리보기", '[aria-label="다음 화 초안"]');
       await draft.getByRole("button", { name: "현재 화 저장하고 새 회차 추가" }).click();
+      await expect(episodes.getByRole("button", { name: nextTitle, exact: true })).toBeVisible();
       const second = stage.getByRole("form", { name: "2화 줄거리" });
       await expect(second.getByRole("textbox", { name: "줄거리", exact: true })).toHaveValue(saved);
       await expect(second.getByRole("textbox", { name: "마무리 훅" })).toHaveValue("낯선 목소리가 끼어든다.");
@@ -206,6 +221,7 @@ for (const viewport of viewports) {
       await editor.getByRole("button", { name: "이 기획으로 대본 만들기" }).click();
       const imported = editor.getByRole("textbox", { name: "초안 대본" });
       await expect(imported).toHaveValue(/해나는 무전기 주파수를 맞춘다\./u);
+      await expect(editor.getByRole("group", { name: "전개 방향" })).toHaveCount(0);
       const expected = await imported.inputValue();
       expect(expected.split(hook)).toHaveLength(2);
       expect(expected).toContain("낯선 목소리가 끼어든다.");
