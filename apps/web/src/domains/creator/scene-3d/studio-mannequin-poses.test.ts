@@ -203,6 +203,28 @@ describe("주인공과 상대의 손 상태 저장", () => {
     },
   });
 
+  it("주인공의 표정을 두 인물의 손·렌즈와 같은 문서와 공유 링크에서 복원한다", () => {
+    for (const expression of ["smile", "sad", "angry", "surprise"] as const) {
+      const authored = { ...base, hands, partner, rig: { expression, cameraFovDeg: 22 } };
+      const json = serializeStudioMannequinState(authored);
+      const hash = encodeStudioMannequinShareHash(authored);
+      expect(parseStudioMannequinState(json)).toEqual(authored);
+      expect(parseStudioMannequinShareHash(hash)).toEqual(authored);
+      for (const restored of [importStudioMannequinStateWithDiagnostics(json), parseStudioMannequinShareHashWithDiagnostics(hash)]) {
+        expect(restored).toEqual({ ok: true, state: authored, sourceFormat: "state-v3", warnings: [] });
+      }
+      expect(isCanonicalMannequinInput(authored, { ...authored, rig: { expression: "calm", cameraFovDeg: 22 } })).toBe(false);
+    }
+    expect(serializeStudioMannequinState({ ...base, rig: { expression: "calm" } })).toBe(serializeStudioMannequinState(base));
+    const invalid = importStudioMannequinStateWithDiagnostics({
+      ...base, hands, partner, version: STUDIO_MANNEQUIN_STATE_DOC_RIG_VERSION, kind: STUDIO_MANNEQUIN_STATE_DOC_KIND,
+      rig: { expression: "unsupported", cameraFovDeg: 22 },
+    });
+    if (!invalid.ok) throw new Error("지원하지 않는 표정만 기본값으로 복원해야 합니다.");
+    expect(invalid.state).toEqual({ ...base, hands, partner, rig: { cameraFovDeg: 22 } });
+    expect(invalid.warnings.join(" ")).toContain("표정");
+  });
+
   it("1인·2인·리그의 기존 바이트를 유지하고 JSON과 공유 링크에서 두 인형의 손을 구분한다", () => {
     const cases: readonly [number, StudioMannequinPersistentState][] = [
       [1, base],

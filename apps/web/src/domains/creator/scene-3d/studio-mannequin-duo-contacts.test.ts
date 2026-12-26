@@ -6,6 +6,7 @@ import {
   solveStudioMannequinDuoPlacement,
 } from "./studio-mannequin-duo-composition";
 import {
+  STUDIO_MANNEQUIN_ARCHETYPE_PRESETS,
   STUDIO_MANNEQUIN_BODY_PRESETS,
   STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS,
   buildStudioMannequinSpec,
@@ -13,6 +14,9 @@ import {
   type StudioMannequinJointId,
   type StudioMannequinVec3,
 } from "./studio-mannequin-model";
+import { studioMannequinMat3Apply, studioMannequinVecAdd } from "./studio-mannequin-forward-kinematics";
+import { buildStudioMannequinPalmLoft } from "./studio-mannequin-hand-geometry";
+import { buildStudioMannequinLoftGeometry } from "./studio-mannequin-overlays";
 import { createStudioMannequinRestPose, findStudioMannequinPosePreset } from "./studio-mannequin-poses";
 import {
   resolveStudioMannequinLibraryPresetPose,
@@ -58,6 +62,93 @@ function joints(placement: Placement, params: StudioMannequinBodyParams = STUDIO
 const sub = (a: StudioMannequinVec3, b: StudioMannequinVec3): StudioMannequinVec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: StudioMannequinVec3, b: StudioMannequinVec3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const dist = (a: StudioMannequinVec3, b: StudioMannequinVec3): number => Math.hypot(...sub(a, b));
+
+const bodies = { ...STUDIO_MANNEQUIN_BODY_PRESETS, ...STUDIO_MANNEQUIN_ARCHETYPE_PRESETS };
+
+function highFivePair(first: StudioMannequinBodyParams, second: StudioMannequinBodyParams) {
+  const presetId = "couple-high-five";
+  const preset = findStudioMannequinPosePreset(presetId);
+  if (!preset) throw new Error("하이파이브 프리셋이 없습니다.");
+  const leadPose = resolveStudioMannequinLibraryPresetPose(preset, first, createStudioMannequinRestPose());
+  const placement = solveStudioMannequinDuoPlacement({ presetId, leadPose, leadBodyParams: first, partnerBodyParams: second });
+  return { leadPose, placement };
+}
+
+function handSurface(
+  params: StudioMannequinBodyParams, pose: Placement["leadPose"], id: "rightHand" | "leftHand",
+  offset: StudioMannequinVec3 = [0, 0, 0], yaw = 0,
+) {
+  const spec = buildStudioMannequinSpec(params);
+  const frames = computeStudioMannequinJointFrames(spec, pose, offset, yaw);
+  const hand = frames.get(id);
+  const head = frames.get("head");
+  const wrist = spec.primitives.find(part => part.jointId === id && part.materialRole === "joint" && !part.handPart);
+  const palm = spec.primitives.find(part => part.jointId === id && part.handPart === "palm");
+  const forearm = spec.primitives.find(part => part.kind === "capsule"
+    && part.jointId === (id === "rightHand" ? "rightLowerArm" : "leftLowerArm"));
+  if (!hand || !head || wrist?.kind !== "sphere" || palm?.kind !== "sphere" || forearm?.kind !== "capsule") {
+    throw new Error("손의 표면을 구하지 못했습니다.");
+  }
+  const loft = buildStudioMannequinPalmLoft(id, palm.radius / 0.34);
+  const geometry = buildStudioMannequinLoftGeometry(loft);
+  const vertices = geometry.getAttribute("position");
+  const rim = Array.from({ length: loft.radialSegments }, (_, i) => Math.hypot(vertices.getX(i), vertices.getY(i), vertices.getZ(i)));
+  geometry.dispose();
+  // 손바닥의 첫 단면과 아래팔 끝이 모두 관절구 안에 들어가므로 회전해도 틈이 생기지 않는다.
+  expect(Math.max(...rim)).toBeLessThan(wrist.radius);
+  expect(forearm.endRadius).toBeLessThan(wrist.radius);
+  const point = (local: StudioMannequinVec3) => studioMannequinVecAdd(hand.position, studioMannequinMat3Apply(hand.rotation, local));
+  return {
+    wrist: hand.position, radius: wrist.radius,
+    surface: point([0, palm.center[1], Math.max(...loft.sections.map(ring => ring.radiusZ))]),
+    normal: studioMannequinMat3Apply(hand.rotation, [0, 0, 1]),
+    up: studioMannequinMat3Apply(hand.rotation, [0, -1, 0]),
+    gaze: studioMannequinMat3Apply(head.rotation, [0, 0, 1]), head: head.position,
+  };
+}
+
+describe("하이파이브 손바닥과 시선", () => {
+  const { male, female, fantasyGiant, chibi3 } = bodies;
+  const pairs = [
+    ...Object.values(bodies).map(body => ({ label: body.label, a: body.params, b: body.params })),
+    { label: "긴 팔과 짧은 팔", a: male.params, b: female.params },
+    { label: "작은 인형이 주인공인 경우", a: female.params, b: male.params },
+    { label: "작은 손의 SD", a: { ...chibi3.params, handScale: 0.75 }, b: { ...chibi3.params, handScale: 0.75 } },
+  ];
+
+  it.each(pairs)("$label 두 손바닥이 마주 닿고 손목과 발끝은 겹치지 않는다", ({ a, b }) => {
+    const { placement } = highFivePair(a, b);
+    expect(placement.corrections.handContacts.count).toBe(2);
+    expect(placement.corrections.handContacts.leadSide).toBe("right");
+    expect(placement.corrections.handContacts.maxErrorM).toBeLessThan(0.001);
+    for (const elbow of [placement.leadPose.joints.rightLowerArm, placement.partnerPose.joints.leftLowerArm]) {
+      expect(elbow?.[0]).toBeLessThan(-Math.PI / 12);
+      expect(Math.abs(elbow?.[1] ?? Infinity)).toBeLessThan(Math.PI / 3);
+    }
+    const lead = handSurface(a, placement.leadPose, "rightHand");
+    const partner = handSurface(b, placement.partnerPose, "leftHand", placement.partnerOffset, placement.partnerYawRad);
+    expect(dist(lead.wrist, partner.wrist)).toBeGreaterThan(lead.radius + partner.radius);
+    expect(dot(lead.normal, partner.normal)).toBeLessThan(-0.999);
+    expect(dot(sub(partner.surface, lead.surface), lead.normal)).toBeGreaterThan(0);
+    expect(dist(lead.surface, partner.surface)).toBeLessThan(0.005);
+    for (const [self, other] of [[lead, partner], [partner, lead]]) {
+      expect(self.up[1]).toBeGreaterThan(0.8);
+      expect(dot(self.gaze, sub(other.head, self.head)) / dist(self.head, other.head)).toBeGreaterThan(0.999);
+    }
+    const toes = (body: StudioMannequinBodyParams) => 0.95 * 0.77 * body.heightCm / 100 / body.headCount * (body.footScale ?? 1);
+    expect(placement.distanceM).toBeGreaterThan(toes(a) + toes(b));
+  });
+
+  it("양팔이 닿지 않을 때 몸을 움직이거나 손목을 꺾지 않고 한계를 알려준다", () => {
+    const { leadPose, placement } = highFivePair(fantasyGiant.params, chibi3.params);
+    expect(placement.corrections.handContacts.count).toBe(0);
+    expect(placement.corrections.handContacts.leadSide).toBeUndefined();
+    expect(placement.warnings.join(" ")).toContain("손바닥");
+    expect(placement.leadPose.pelvisOffset).toEqual(leadPose.pelvisOffset);
+    expect(placement.leadPose.joints.rightUpperArm).toEqual(leadPose.joints.rightUpperArm);
+    expect(placement.leadPose.joints.rightHand).toEqual(leadPose.joints.rightHand);
+  });
+});
 
 describe("2인 구도 손 접촉(B-02 — 브라우저에서 손이 상대를 뚫던 회귀)", () => {
   it("마주 안기: 주인공 손은 상대 등 뒤, 상대 손은 주인공 등 뒤에 닿는다", () => {

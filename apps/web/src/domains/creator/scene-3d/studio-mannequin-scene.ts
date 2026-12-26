@@ -1,4 +1,4 @@
-import { CAMERA_REFERENCE_HEIGHT_M, resolveStudioMannequinCameraFrame, type StudioMannequinCameraPreset } from "./perspective/studio-mannequin-camera-presets";
+import { cameraPresetDirection, dialogueCameraAngle, resolveStudioMannequinCameraFrame, type StudioMannequinCameraOrbit } from "./perspective/studio-mannequin-camera-presets";
 import { createStudioMannequinPerspectiveController } from "./perspective/studio-mannequin-perspective-controller";
 import type { StudioMannequinPerspectiveSettings } from "./perspective/studio-mannequin-perspective-settings";
 import { captureStudioMannequinSceneImage, captureStudioMannequinScenePixels, type StudioMannequinSceneImageContext } from "./imported-rig/studio-mannequin-scene-image-capture";
@@ -16,11 +16,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import type { CompositionCameraSnapshot } from "../ai/studio-composition-generation-brief";
-import { readStudioMannequinCaptureCamera, studioMannequinBoundsFitCamera } from "./studio-mannequin-capture-camera";
+import { captureMannequinStoryboardCamera, updateMannequinOrthographicFrustum, applyStudioMannequinCameraFrame, readStudioMannequinCaptureCamera, readStudioMannequinFramingBounds, readMannequinStageFigures, fitMannequinView } from "./studio-mannequin-capture-camera";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "../bg3d/studio-bg3d-lt-render";
 import { encodeStudioVrmCapturePngDataUrl } from "../vrm/studio-vrm-raster-capture";
 
-import { fitStudioMannequinCameraToBounds } from "./studio-mannequin-camera-framing";
 import { resolveStudioMannequinSurfaceMode, type StudioMannequinHandState, type StudioMannequinSurfaceMode } from "./studio-mannequin-ecorche-anatomy";
 import { StudioMannequinWebglUnavailableError, probeStudioMannequinWebgl2Support } from "./studio-mannequin-webgl-probe";
 import { attachStudioMannequinCanvasInputListeners } from "./studio-mannequin-webgl-context";
@@ -157,9 +156,11 @@ export interface StudioMannequinSceneHandle {
   getBalanceReport?(): StudioMannequinBalanceReport;
   setQuadView?(enabled: boolean): void;
   getQuadView?(): boolean;
-  setCameraFovDeg?(fovDeg: number): void;
+  setCameraFovDeg?(fovDeg: number, orbit?: StudioMannequinCameraOrbit): void;
   getCameraFovDeg?(): number;
+  captureStoryboardCamera?(): () => void;
   getCameraWorldPosition?(): StudioMannequinVec3;
+  readStageFigures?(): import("./studio-mannequin-stage-handoff").MannequinStageSource | null;
   setPerspectiveExaggeration?(settings: StudioMannequinPerspectiveSettings): void;
   getPerspectiveExaggeration?(): StudioMannequinPerspectiveSettings;
   captureReferenceBundle?(scale: number, kind: StudioMannequinReferenceKind, options?: { signal?: AbortSignal }): Promise<StudioMannequinReferenceBundle>;
@@ -216,15 +217,6 @@ export function resolveStudioMannequinPointerRotation(
 function figureIdOf(object: THREE.Object3D): StudioMannequinFigureId {
   const userData = object.userData as Partial<StudioMannequinBodyMeshUserData>;
   return userData.studioMannequinFigureId === "partner" ? "partner" : "lead";
-}
-
-function cameraPresetDirection(preset: StudioMannequinCameraPreset): StudioMannequinVec3 {
-  const frame = resolveStudioMannequinCameraFrame(CAMERA_REFERENCE_HEIGHT_M, preset);
-  return [
-    frame.position[0] - frame.target[0],
-    frame.position[1] - frame.target[1],
-    frame.position[2] - frame.target[2],
-  ];
 }
 
 export function createStudioMannequinScene(
@@ -471,21 +463,13 @@ export function createStudioMannequinScene(
   const perspectiveExaggeration = createStudioMannequinPerspectiveController({
     getFigures: allFigures, getCamera: () => activeCamera, initial: options.initialPerspectiveExaggeration,
   });
-  let fullBodyFramed = false;
+  // 사용자가 시점을 직접 바꾸면 자동 구도를 해제하고 이동·확대 결과를 유지한다.
+  let autoFrame: "all" | StudioMannequinFigureId | null = null;
+  let followArrangement = true;
   let controls: OrbitControls | null = null;
 
   function updateOrthographicFrustum(): void {
-    const distance = orthographicCamera.position.distanceTo(cameraTarget);
-    const halfHeight = Math.max(
-      0.2,
-      distance * Math.tan(THREE.MathUtils.degToRad(perspectiveCamera.fov / 2)),
-    );
-    const halfWidth = halfHeight * (viewWidth / viewHeight);
-    orthographicCamera.left = -halfWidth;
-    orthographicCamera.right = halfWidth;
-    orthographicCamera.top = halfHeight;
-    orthographicCamera.bottom = -halfHeight;
-    orthographicCamera.updateProjectionMatrix();
+    updateMannequinOrthographicFrustum(orthographicCamera, cameraTarget, perspectiveCamera.fov, viewWidth / viewHeight);
   }
 
   function attachControls(): void {
@@ -494,44 +478,31 @@ export function createStudioMannequinScene(
     controls.target.copy(cameraTarget);
     controls.enableDamping = false;
     controls.minDistance = 0.5;
-    controls.maxDistance = 12;
+    controls.maxDistance = Math.max(12, activeCamera.position.distanceTo(cameraTarget));
     controls.maxPolarAngle = Math.PI * 0.96;
     controls.addEventListener("change", () => {
       if (controls) cameraTarget.copy(controls.target);
-      fullBodyFramed = false;
+      autoFrame = null;
       if (projection === "orthographic") updateOrthographicFrustum();
       invalidate();
     });
     controls.update();
   }
 
-  function frameFigures(direction?: StudioMannequinVec3, onlyIfClipped = false): void {
+  function frameFigures(
+    direction?: StudioMannequinVec3, onlyIfClipped = false,
+    target: "all" | StudioMannequinFigureId = direction ? "all" : autoFrame ?? "all",
+  ): void {
     perspectiveExaggeration.sync();
     scene.updateMatrixWorld(true);
-    const box = new THREE.Box3();
-    for (const figure of allFigures()) {
-      for (const mesh of figure.bodyMeshes()) box.expandByObject(mesh);
-    }
-    if (box.isEmpty() || (onlyIfClipped && studioMannequinBoundsFitCamera(activeCamera, box))) return;
-    const current = activeCamera.position.clone().sub(cameraTarget);
-    const viewDirection: StudioMannequinVec3 = direction
-      ?? (current.lengthSq() > 1e-9 ? [current.x, current.y, current.z] : cameraPresetDirection("home"));
-    const frame = fitStudioMannequinCameraToBounds({
-      bounds: { min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] },
-      viewDirection,
-      fovDeg: perspectiveCamera.fov,
-      aspect: viewWidth / viewHeight,
-      minDistance: controls?.minDistance ?? 0.5,
-    });
-    cameraTarget.copy(toVec3(frame.target));
-    for (const camera of [perspectiveCamera, orthographicCamera]) {
-      camera.position.copy(toVec3(frame.position));
-      camera.lookAt(cameraTarget);
-    }
-    controls?.target.copy(cameraTarget);
-    controls?.update();
+    const portrait = target === "all" ? null : figureById(target);
+    const { box, faceDirection } = readStudioMannequinFramingBounds(allFigures(), portrait);
+    const frame = fitMannequinView(activeCamera, cameraTarget, box, faceDirection ?? direction,
+      onlyIfClipped, perspectiveCamera.fov, viewWidth / viewHeight, controls?.minDistance);
+    if (!frame) return;
+    applyStudioMannequinCameraFrame(frame, perspectiveCamera, orthographicCamera, cameraTarget, controls);
     updateOrthographicFrustum();
-    fullBodyFramed = true;
+    autoFrame = faceDirection ? target : "all";
   }
 
   let pendingFrame = 0;
@@ -541,7 +512,7 @@ export function createStudioMannequinScene(
     if (disposed || contextLost) return;
     perspectiveExaggeration.sync();
     if (options.onCaptureCameraChange) {
-      const snapshot = readStudioMannequinCaptureCamera(activeCamera, fullBodyFramed);
+      const snapshot = readStudioMannequinCaptureCamera(activeCamera, autoFrame === "all");
       const key = JSON.stringify(snapshot);
       if (key !== previousCameraKey) {
         previousCameraKey = key;
@@ -1009,7 +980,7 @@ export function createStudioMannequinScene(
   }
 
   function captureContext(): StudioMannequinSceneImageContext {
-    return { getDisposed: () => disposed || contextLost, clampCaptureDimensions, viewWidth, viewHeight, fullBodyFramed,
+    return { getDisposed: () => disposed || contextLost, clampCaptureDimensions, viewWidth, viewHeight, fullBodyFramed: autoFrame === "all",
       lightingGroup, activeCamera, applySelectionTint, helpers, rangeArcGroup, proOverlays, allFigures, renderer, scene,
       applyHandleVisibility, invalidate, timeoutMs: CAPTURE_PNG_TIMEOUT_MS,
       get selectedJointId() { return selectedJointId; }, set selectedJointId(value) { selectedJointId = value; },
@@ -1056,12 +1027,12 @@ export function createStudioMannequinScene(
       if (activeFigureId === "partner") setActiveFigureInternal("lead", true);
       partner.dispose();
       partner = null;
-      frameFigures();
+      if (autoFrame) frameFigures(followArrangement ? cameraPresetDirection("home") : undefined);
       invalidate();
       return;
     }
     const pose = normalizeStudioMannequinPose(next.pose);
-    const isNew = partner === null;
+    const previousAngle = partner ? dialogueCameraAngle(partner.root.position.toArray()) : null;
     if (!partner) {
       partner = createStudioMannequinSceneFigure({
         id: "partner",
@@ -1077,7 +1048,12 @@ export function createStudioMannequinScene(
     partner.setPlacement(next.offset, next.yawRad);
     applySelectionTint();
     applyHandleVisibility();
-    if (isNew || (fullBodyFramed && !preserveCamera)) frameFigures(undefined, !isNew);
+    if (autoFrame && !preserveCamera) {
+      const angle = dialogueCameraAngle(next.offset);
+      // 같은 배치에서 손가락이나 표정을 다듬을 때 시점이 튀지 않게 한다.
+      if (followArrangement && autoFrame === "all" && previousAngle !== angle) frameFigures(cameraPresetDirection(angle));
+      else frameFigures(undefined, previousAngle !== null && autoFrame === "all");
+    }
     invalidate();
   }
 
@@ -1107,7 +1083,7 @@ export function createStudioMannequinScene(
       if (disposed) return;
       currentPose = normalizeStudioMannequinPose(posePatch);
       applyPoseToGraph(currentPose);
-      if (fullBodyFramed && !edit?.preserveCamera) frameFigures(undefined, true);
+      if (autoFrame && !edit?.preserveCamera) frameFigures(undefined, autoFrame === "all");
       invalidate();
     },
     getPose() {
@@ -1181,6 +1157,7 @@ export function createStudioMannequinScene(
     getLightingSnapshot: () => readStudioMannequinLightingSnapshot(lightingGroup),
     setCameraPreset(preset) {
       if (disposed) return;
+      followArrangement = false;
       frameFigures(cameraPresetDirection(preset));
       invalidate();
     },
@@ -1192,15 +1169,16 @@ export function createStudioMannequinScene(
       activeCamera.position.copy(previousCamera.position);
       activeCamera.lookAt(cameraTarget);
       if (projection === "orthographic") updateOrthographicFrustum();
-      const keepFullBody = fullBodyFramed;
+      const previousFrame = autoFrame;
       attachControls();
-      fullBodyFramed = keepFullBody;
+      autoFrame = previousFrame;
       invalidate();
     },
     getProjection: () => projection,
     resetCamera() {
       if (disposed) return;
-      frameFigures(cameraPresetDirection("home"));
+      followArrangement = true;
+      frameFigures(cameraPresetDirection(partner ? dialogueCameraAngle(partner.root.position.toArray()) : "home"));
       invalidate();
     },
     ...createStudioMannequinCaptureViewport(captureReferenceBundle, (width, height) => {
@@ -1212,7 +1190,7 @@ export function createStudioMannequinScene(
       perspectiveCamera.updateProjectionMatrix();
       updateOrthographicFrustum();
       // 태블릿 세로에서 가로로 전환하면 넓어진 화면에 다시 맞춘다. 손으로 잡은 구도는 유지한다.
-      if (fullBodyFramed) frameFigures();
+      if (autoFrame) frameFigures();
       invalidate();
     }),
     invalidate,
@@ -1232,7 +1210,7 @@ export function createStudioMannequinScene(
     },
     frameAll() {
       if (disposed) return;
-      frameFigures();
+      frameFigures(undefined, false, "all");
       invalidate();
     },
     setSurfaceMode(mode) {
@@ -1285,20 +1263,36 @@ export function createStudioMannequinScene(
     getQuadView() {
       return quadViewEnabled;
     },
-    setCameraFovDeg(fovDeg) {
+    setCameraFovDeg(fovDeg, orbit) {
       if (disposed) return;
       const nextFov = clampStudioMannequinFovDeg(fovDeg);
-      if (Math.abs(perspectiveCamera.fov - nextFov) < 1e-3) return;
+      if (!orbit && Math.abs(perspectiveCamera.fov - nextFov) < 1e-3) return;
       perspectiveCamera.fov = nextFov;
       perspectiveCamera.updateProjectionMatrix();
-      frameFigures();
+      if (orbit) {
+        followArrangement = false;
+        frameFigures(cameraPresetDirection(orbit), false, orbit.focus === "face" ? activeFigureId : "all");
+      } else if (autoFrame) frameFigures();
+      else updateOrthographicFrustum();
       invalidate();
     },
-    getCameraFovDeg() {
-      return perspectiveCamera.fov;
+    captureStoryboardCamera() {
+      const restore = captureMannequinStoryboardCamera(activeCamera, cameraTarget, perspectiveCamera, orthographicCamera);
+      const framing = autoFrame;
+      return () => {
+        if (disposed) return;
+        restore(controls);
+        autoFrame = framing;
+        invalidate();
+      };
     },
-    getCameraWorldPosition() {
-      return [activeCamera.position.x, activeCamera.position.y, activeCamera.position.z];
+    getCameraFovDeg: () => perspectiveCamera.fov,
+    getCameraWorldPosition() { return [activeCamera.position.x, activeCamera.position.y, activeCamera.position.z]; },
+    readStageFigures() {
+      if (disposed || importedModels.getState()) return null;
+      perspectiveExaggeration.sync();
+      return readMannequinStageFigures(allFigures(), materialPalette, activeCamera, controls?.target ?? cameraTarget,
+        perspectiveCamera.fov, autoFrame === "all");
     },
     setPerspectiveExaggeration(next) { if (!disposed) { perspectiveExaggeration.set(next); invalidate(); } },
     getPerspectiveExaggeration: perspectiveExaggeration.get,

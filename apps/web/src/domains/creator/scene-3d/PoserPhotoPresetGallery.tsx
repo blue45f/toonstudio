@@ -52,9 +52,9 @@ interface FineTuneSliderDef {
 }
 
 const CAMERA_FINE_TUNE_SLIDERS: readonly FineTuneSliderDef[] = [
-  { key: "fovDeg", labelKo: "화각 (FOV)", labelEn: "FOV", min: 18, max: 75, step: 1, unit: "°" },
-  { key: "cameraXDeg", labelKo: "카메라 각도 프리셋 (근사)", labelEn: "Camera angle preset (approx.)", min: -45, max: 60, step: 1, unit: "°" },
-  { key: "cameraYDeg", labelKo: "카메라 Y 각도", labelEn: "Camera Y", min: -180, max: 180, step: 2, unit: "°", unavailable: true },
+  { key: "fovDeg", labelKo: "화각 (FOV)", labelEn: "FOV", min: 15, max: 85, step: 1, unit: "°" },
+  { key: "cameraXDeg", labelKo: "카메라 위아래", labelEn: "Camera elevation", min: -82.8, max: 90, step: 0.1, unit: "°" },
+  { key: "cameraYDeg", labelKo: "카메라 좌우", labelEn: "Camera azimuth", min: -180, max: 180, step: 1, unit: "°" },
   { key: "cameraZDeg", labelKo: "카메라 Z 기울기", labelEn: "Camera Z", min: -30, max: 30, step: 1, unit: "°", unavailable: true },
 ];
 
@@ -324,12 +324,12 @@ export function PoserPhotoPresetGallery({
           </div>
 
           <p className="text-xs leading-relaxed text-fg-2">
-            {bt("카메라 각도와 조명 수치는 프리셋을 고르는 근사 기준이에요. 정확한 각도로 이동하는 값은 아니에요.",
-              "Camera angle and light values approximate preset selection; they do not set exact angles.")}
+            {bt("위아래 0°는 눈높이, 좌우 0°는 정면이에요. 조명 수치는 프리셋을 고르는 근사 기준이에요.",
+              "At 0°, the camera is level and faces the front. Light angles select the nearest preset.")}
           </p>
           <p className="text-xs leading-relaxed text-fg-2">
-            {bt("뷰포트에서 시점을 돌리고, 관절을 선택해 드래그하거나 회전 버튼으로 자세를 조정해 주세요. 직접 각도 수치 입력과 카메라 롤은 아직 지원되지 않아요.",
-              "Orbit the viewport and select a joint to drag it or use the rotation buttons. Absolute angle entry and camera roll are not available yet.")}
+            {bt("뷰포트에서 시점을 돌리고, 관절을 선택해 드래그하거나 회전 버튼으로 자세를 조정해 주세요. 관절의 각도 입력과 카메라 기울이기는 아직 지원하지 않아요.",
+              "Orbit the viewport and select a joint to drag it or use the rotation buttons. Numeric joint angles and camera roll are not available yet.")}
           </p>
           <div className="grid grid-cols-1 gap-x-4 gap-y-2 border-t border-line pt-2.5 sm:grid-cols-2 lg:grid-cols-4">
             {CAMERA_FINE_TUNE_SLIDERS.map((slider) => {
@@ -343,7 +343,7 @@ export function PoserPhotoPresetGallery({
                   <span className="flex items-center justify-between gap-2">
                     <span>{label}</span>
                     <strong className="font-mono font-semibold tabular-nums text-fg">
-                      {slider.unavailable ? bt("미지원", "Unavailable") : `${Math.round(value)}${slider.unit}`}
+                      {slider.unavailable ? bt("미지원", "Unavailable") : `${Number(value.toFixed(1))}${slider.unit}`}
                     </strong>
                   </span>
                   <input

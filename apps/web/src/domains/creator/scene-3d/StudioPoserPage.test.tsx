@@ -3,6 +3,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { MeshBasicMaterial } from "three";
 
 import { StrictMode, useState } from "react";
 import { StudioPoserCutHandoffHost } from "../studio-cuttoon-editor/StudioPoserCutHandoffHost";
@@ -13,7 +14,9 @@ import { createStudioProject } from "../project/project-library-store";
 import { createStudioProjectDocument } from "../project/project-document-store";
 import { StudioPoserPage } from "./StudioPoserPage";
 import { StudioPoserPageTools } from "./StudioPoserPageHeader";
-import type { StudioPoserPageChrome } from "./poser/studio-mannequin-poser-contracts";
+import * as stageHandoff from "./studio-mannequin-stage-handoff";
+import type { StudioMannequinCameraReading, StudioMannequinCameraRequest } from "./studio-mannequin-poser-panel-contract";
+import type { Studio3dQuickPoseHandle, StudioPoserPageChrome } from "./poser/studio-mannequin-poser-contracts";
 
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 
@@ -35,6 +38,12 @@ const { applyBody, quickApplyCameraLens, quickApplyLightingTimeOfDay } = vi.hois
   quickApplyLightingTimeOfDay: vi.fn(),
 }));
 
+const { readStageFigures, buildStageModel } = vi.hoisted(() => ({
+  readStageFigures: vi.fn<NonNullable<Studio3dQuickPoseHandle["readStageFigures"]>>(),
+  buildStageModel: vi.fn<typeof import("./studio-mannequin-stage-model").buildMannequinStageModel>(),
+}));
+vi.mock("./studio-mannequin-stage-model", () => ({ buildMannequinStageModel: buildStageModel }));
+
 vi.mock("./StudioMannequinPoserPanel", () => ({
   StudioMannequinPoserPanel: ({
     open,
@@ -44,18 +53,19 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     onInsert,
     initialPosePresetId,
     captureTarget,
-    externalCameraRequest,
+    externalCameraRequest, onCameraChange,
     externalSolverRequest,
     pageChrome,
   }: {
     open: boolean;
     applyBodyRef: { current: typeof applyBody };
-    quickActionRef?: { current: { applyCameraLens: typeof quickApplyCameraLens; applyLightingTimeOfDay: typeof quickApplyLightingTimeOfDay } | null };
+    quickActionRef?: { current: Pick<Studio3dQuickPoseHandle, "applyCameraLens" | "applyLightingTimeOfDay" | "readStageFigures"> | null };
     onClose: () => void;
     onInsert: (result: unknown) => boolean;
     initialPosePresetId?: string;
     captureTarget?: string;
-    externalCameraRequest?: { readonly fovDeg: number; readonly nonce: number };
+    externalCameraRequest?: StudioMannequinCameraRequest;
+    onCameraChange?: (reading: StudioMannequinCameraReading) => void;
     externalSolverRequest?: { readonly solverId: string; readonly nonce: number };
     pageChrome: StudioPoserPageChrome;
   }) => {
@@ -63,6 +73,7 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
     applyBodyRef.current = applyBody;
     if (quickActionRef) {
       quickActionRef.current = {
+        readStageFigures,
         applyCameraLens: quickApplyCameraLens,
         applyLightingTimeOfDay: quickApplyLightingTimeOfDay,
       };
@@ -73,8 +84,12 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
       data-initial-preset={initialPosePresetId ?? ""}
       data-capture-target={captureTarget ?? ""}
       data-camera-fov={String(externalCameraRequest?.fovDeg ?? "")}
+      data-camera-x={externalCameraRequest?.orbit?.cameraXDeg}
+      data-camera-y={externalCameraRequest?.orbit?.cameraYDeg}
+      data-camera-lens={externalCameraRequest?.quickLensId}
       data-solver-id={externalSolverRequest?.solverId ?? ""}
     >
+      <button type="button" data-testid="orbit" onClick={() => onCameraChange?.({ cameraXDeg: -5, cameraYDeg: -70, fovDeg: 53 })}>시점 돌리기</button>
       {pageChrome.leading}
       <MoreMenu label="포즈 더보기" items={pageChrome.more} />
       <StudioPoserPageTools chrome={pageChrome} tool={tool} fallback={null} isKo onChoose={setTool} />
@@ -198,6 +213,51 @@ describe("StudioPoserPage (/studio/poser)", () => {
     expect(screen.getAllByAltText("포즈 레이어")).toHaveLength(1);
     expect(screen.getByAltText("포즈 레이어").getAttribute("src")).toBe("data:image/png;base64,AAAA");
     expect(Object.keys(sessionStorage).some((key) => key.startsWith("toonstudio:poser:cut:"))).toBe(false);
+  });
+
+  it("인형 전송 중 원고를 바꿨다 돌아오면 이전 요청을 버리고 같은 원고로 다시 시도할 수 있다", async () => {
+    createStudioProject(localStorage, { id: "p1", title: "연재", kind: "webtoon" });
+    createStudioProjectDocument(localStorage, "p1", { id: "d1", title: "1화", kind: "webtoon" });
+    createStudioProjectDocument(localStorage, "p1", { id: "d2", title: "2화", kind: "webtoon" });
+    const material = new MeshBasicMaterial();
+    const isCurrent = vi.fn(() => true);
+    const offer = vi.spyOn(stageHandoff, "offerMannequinStage");
+    readStageFigures.mockReturnValue({
+      bodies: [[]], palette: { body: material, joint: material, landmark: material, eye: material },
+      view: { position: [0, 1, 4], target: [0, 1, 0], fovDegrees: 22 }, isCurrent,
+    });
+    const model = { bytes: new ArrayBuffer(8), min: [-1, 0, -1], max: [1, 2, 1] } as const;
+    let finish: () => void = () => { throw new Error("인형 전송을 시작하기 전입니다."); };
+    buildStageModel.mockImplementationOnce(() => new Promise(resolve => {
+      finish = () => resolve(model);
+    })).mockResolvedValueOnce(model);
+    renderPage("/studio/poser?project=p1&document=d1");
+    const send = () => {
+      fireEvent.keyDown(screen.getByRole("button", { name: "포즈 더보기" }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitem", { name: "배경과 함께 보기" }));
+    };
+    try {
+      send();
+      await waitFor(() => expect(buildStageModel).toHaveBeenCalledTimes(1));
+      await openMore("넣을 곳");
+      const choice = screen.getByRole("combobox", { name: "대상 원고 문서" });
+      expect(choice).toHaveProperty("value", "d1");
+      fireEvent.change(choice, { target: { value: "d2" } });
+      fireEvent.change(choice, { target: { value: "d1" } });
+      closeSheet();
+      await act(async () => { finish(); });
+      expect(offer).not.toHaveBeenCalled();
+      expect(screen.getByTestId("poser-panel")).toBeTruthy();
+      send();
+      expect((await screen.findByTestId("location")).textContent).toBe("/studio/p/p1/d/d1");
+      expect(offer).toHaveBeenCalledTimes(1);
+      expect(buildStageModel).toHaveBeenCalledTimes(2);
+    } finally {
+      for (const [request] of offer.mock.calls) stageHandoff.releaseMannequinStage(request);
+      readStageFigures.mockReset();
+      buildStageModel.mockReset();
+      material.dispose();
+    }
   });
 
   it("저장 공간이 부족하면 포저를 유지하고 같은 화면에서 다시 캡처한다", () => {
@@ -376,7 +436,11 @@ describe("StudioPoserPage (/studio/poser)", () => {
     });
     expect(backlitBtn.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("poser-photo-preset-front-neutral").getAttribute("aria-pressed")).toBe("false");
-    expect(quickApplyCameraLens).toHaveBeenCalledWith("tele-85mm");
+    const panel = screen.getByTestId("poser-panel");
+    expect(panel.dataset.cameraLens).toBe("tele-85mm");
+    expect(panel.dataset.cameraX).toBe("-6");
+    expect(panel.dataset.cameraY).toBe("18");
+    expect(quickApplyCameraLens).not.toHaveBeenCalled();
     expect(quickApplyLightingTimeOfDay).toHaveBeenCalledWith("dusk");
     expect(screen.getByTestId("poser-panel").getAttribute("data-camera-fov")).toBe("28");
     expect(screen.getByTestId("poser-hero-lighting-sunset-backlight").getAttribute("aria-pressed")).toBe("true");
@@ -387,9 +451,26 @@ describe("StudioPoserPage (/studio/poser)", () => {
     });
     expect(screen.getByTestId("poser-photo-preset-side-walk").getAttribute("aria-pressed")).toBe("true");
     expect(backlitBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(panel.dataset.cameraX).toBe("2");
+    expect(panel.dataset.cameraY).toBe("86");
+    expect(panel.dataset.cameraFov).toBe("30");
+    expect(screen.getByTestId("poser-rea-lens-tele-85mm-portrait").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.change(screen.getByTestId("poser-fine-tune-slider-fovDeg"), { target: { value: "56" } });
-    expect(screen.getByTestId("poser-panel").getAttribute("data-camera-fov")).toBe("56");
+    expect(panel.dataset.cameraFov).toBe("56");
+    expect(panel.dataset.cameraY).toBeUndefined();
+    fireEvent.click(screen.getByTestId("orbit"));
+    fireEvent.change(screen.getByTestId("poser-fine-tune-slider-cameraXDeg"), { target: { value: "-4" } });
+    expect(panel.dataset.cameraX).toBe("-4");
+    expect(panel.dataset.cameraY).toBe("-70");
+    expect(panel.dataset.cameraFov).toBe("53");
+    fireEvent.change(screen.getByTestId("poser-fine-tune-slider-cameraYDeg"), { target: { value: "85" } });
+    expect(panel.dataset.cameraX).toBe("-4");
+    expect(panel.dataset.cameraY).toBe("85");
+    fireEvent.click(screen.getByTestId("poser-fine-tune-reset"));
+    expect(panel.dataset.cameraX).toBe("0");
+    expect(panel.dataset.cameraY).toBe("0");
+    expect(panel.dataset.cameraFov).toBe("64");
 
     act(() => {
       useI18n.setState({ lang: "en" });

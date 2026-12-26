@@ -81,6 +81,7 @@ export type { StudioBg3dDetailTab, StudioBg3dSceneAssistantHost } from "./studio
 const LazyStudio3dWebtoonProPanel = lazy(() => import("../scene-3d/dcc-rig-interop/Studio3dWebtoonPanel"));
 
 interface StudioBg3dSceneAssistantWorkspaceProps {
+  readonly pendingPose?: boolean;
   readonly detailMemory?: StageActorDetailMemory;
   readonly h: StudioBg3dSceneAssistantHost;
   readonly onOpenProfessional: (tab: StudioBg3dDetailTab) => void;
@@ -269,7 +270,7 @@ function ChooseStep({
   );
 }
 export function StudioBg3dSceneAssistantWorkspace({
-  h, onOpenProfessional, viewport, onHostChange, detailMemory,
+  h, onOpenProfessional, viewport, onHostChange, detailMemory, pendingPose = false,
 }: StudioBg3dSceneAssistantWorkspaceProps) {
   const bt = useBilingual("StudioBg3dSceneAssistantWorkspace");
   const editor = h as unknown as StudioBg3dEditorHostBag;
@@ -277,7 +278,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const framingSelection = useStageFramingSelection(h);
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
-  const incomingModel = useContext(StudioGeneratedModelContext)?.incoming;
+  const incomingModel = Boolean(useContext(StudioGeneratedModelContext)?.incoming) || pendingPose;
   const startWithCast = startsWithLinkedCast(h);
   // 원고에서 넘어온 인물은 복원 직후 촬영 대상에 등록된다. 그 사이에 빈 장면용 전체 목록을 펼치지 않는다.
   const waitingForCast = h.operation === "insert" && Boolean(h.liveSharedSceneSession?.enteringElementId);
@@ -339,8 +340,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     h.isCapturing || h.renderingThumbnail || restoringScene || readinessPhase === "initializing" || h.isUploadingModel
     || h.isBatchRenderingShots || h.applyingTemplateId || h.deletingModelId,
   );
-  const busy = activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
-  const canPreview = !incomingModel && step === "choose" && goal === "background" && !hasScene && !placementActive && !busy && !h.error
+  const busy = incomingModel || activeTaskBusy || readinessPhase === "error" || preparingModel !== null;
+  const canPreview = step === "choose" && goal === "background" && !hasScene && !placementActive && !busy && !h.error
     && !waitingForCast && !h.sharedCharacters?.length && !h.canRedo && Boolean(h.importMarketplaceModelFiles)
     && !h.immersiveSceneActive && readinessPhase === "ready";
   const compact: StudioStagePreviewSurface["compact"] = narrow && sheetState !== "peek"

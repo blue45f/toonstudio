@@ -138,7 +138,7 @@ describe("데생 인형 손가락 고정과 쥐기", () => {
         joints: { rightUpperArm: [-0.3, 0, 0.2], rightHand: [0.1, 0, 0.1] }, pelvisOffset: [0.02, 0.06, 0],
       }),
       hands: resolveStudioMannequinLibraryHandState("hand-peace"),
-      rig: { projection: "orthographic", cameraFovDeg: 53, handContacts: { right: "hip" } },
+      rig: { expression: "smile", projection: "orthographic", cameraFovDeg: 53, handContacts: { right: "hip" } },
       partner: canonicalizeStudioMannequinPartner({
         params: { ...actor.params, heightCm: 153, shoulderWidth: 1.12 },
         pose: normalizeStudioMannequinPose({ joints: { leftUpperArm: [-0.4, 0.1, 0] } }),
@@ -154,6 +154,7 @@ describe("데생 인형 손가락 고정과 쥐기", () => {
     expect(gaze.classList.contains("min-w-11")).toBe(true);
     const before = poses();
     const hands = [leadHands(), partnerHands()];
+    expect(leadHands()?.expression).toBe("smile");
     const camera = [sceneHandle.setCameraPreset, sceneHandle.setProjection, sceneHandle.setCameraFovDeg, sceneHandle.resetCamera];
     const cameraCalls = () => camera.map(fn => fn && vi.mocked(fn).mock.calls.length);
     const expectCameraUnchanged = () => {
@@ -197,6 +198,7 @@ describe("데생 인형 손가락 고정과 쥐기", () => {
     await waitFor(() => {
       expect(sceneMocks.setPartner.mock.calls.length).toBeGreaterThan(beforeImport);
       expect(poses()).toEqual(changed);
+      expect(leadHands()?.expression).toBe("smile");
       expect([leadHands(), partnerHands()]).toEqual(hands);
     });
     expect(screen.getByRole("button", { name: "서로 바라보기" })).toHaveProperty("disabled", false);

@@ -1,6 +1,12 @@
-import { Object3D } from "three";
+import { Object3D, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
+import {
+  applyOrDeferStudioBg3dHistoryCamera,
+  rememberStudioBg3dCameraBeforeViewportRemount,
+} from "./studio-bg3d-camera-history-transition";
+import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import {
@@ -253,20 +259,165 @@ function makeHost() {
   return { ctx, viewport };
 }
 
+function makeHistoryHost() {
+  const host = makeHost();
+  const { ctx } = host;
+  const refs: StudioBg3dHistoryCommandRefs = {
+    historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+  };
+  resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(empty));
+  ctx.commitImmediateHistoryTransition.mockImplementation((primitives, customModels, next, before, options) => {
+    if (!before || !options?.preserveBeforeCamera) throw new Error("삽입 전 구도가 필요합니다.");
+    commitStudioBg3dHistoryTransition(refs, {
+      before, after: createStudioBg3dHistorySnapshot({ primitives, customModels, document: next }),
+      commandId: options.commandId,
+    });
+  });
+  return { ...host, refs };
+}
+
+describe("포즈에서 장면으로 넘긴 인물의 구도", () => {
+  const portrait = 375 / 812;
+  const source = {
+    aspect: portrait, projection: "perspective", zoom: 1.6, nearClip: 0.01, up: [0, 1, 0],
+  } as const;
+  const overhead = {
+    position: [0, 3, 0], target: [0, 0, 0], fovDegrees: 39,
+    sourceFrame: { ...source, projection: "orthographic", orthographicHeight: 2.4, up: [0, 0, -1] },
+  } as const;
+
+  it("세로 포즈를 같은 비율로 가져오면 인물과의 거리와 렌즈를 그대로 쓰고 전달 정보는 원고에 남기지 않는다", () => {
+    const { ctx, viewport } = makeHost();
+    viewport.readFramingState.mockReturnValue({ view: document.camera, viewportAspect: portrait });
+    commitStudioBg3dModelImport(ctx, empty, actors, { ...camera, sourceFrame: source });
+    const expected = { ...document.camera, ...camera, zoom: source.zoom, nearClip: source.nearClip };
+    expect(viewport.applyView).toHaveBeenCalledExactlyOnceWith(expected);
+    expect(ctx.commitImmediateHistoryTransition.mock.calls[0]?.[2].camera).toEqual(expected);
+    expect(ctx.stageCamera.pendingInitialCameraRef.current).toBeNull();
+  });
+
+  it.each([
+    { pose: { ...camera, sourceFrame: source }, aspect: portrait, output: 16 / 9 },
+    { pose: { ...camera, sourceFrame: { ...source, aspect: 16 / 9 } }, aspect: 16 / 9, output: 9 / 16 },
+    { pose: overhead, aspect: portrait, output: 1 },
+    { pose: { ...overhead, position: [0, -3, 0], sourceFrame: {
+      ...overhead.sourceFrame, aspect: 16 / 9, up: [0, 0, 1],
+    } }, aspect: 16 / 9, output: 9 / 16 },
+  ] as const)("화면 $aspect → 컷 $output에서 앞뒤 인물의 투영 위치를 유지한다", ({ pose, aspect, output }) => {
+    const { sourceFrame, ...orientation } = pose;
+    const original = { ...orientation, ...sourceFrame };
+    const next = fitStudioStageInitialCamera(pose, aspect, output);
+    const size = { width: aspect * 1000, height: 1000 };
+    const frame = resolveStudioBg3dCaptureFrame({ viewportWidth: size.width, viewportHeight: size.height, aspectRatio: output });
+    if (!next || !frame) throw new Error("촬영 구도가 필요합니다.");
+    const makeCamera = (ratio: number) => sourceFrame.projection === "orthographic"
+      ? new OrthographicCamera() : new PerspectiveCamera(50, ratio);
+    const from = makeCamera(sourceFrame.aspect);
+    const to = makeCamera(aspect);
+    expect(applyStudioBg3dViewToThreeCamera(from, null, original, { width: sourceFrame.aspect * 1000, height: 1000 })).toBe(true);
+    expect(applyStudioBg3dViewToThreeCamera(to, null, next, size)).toBe(true);
+    for (const point of [new Vector3(-0.2, 0.4, -0.3), new Vector3(0.25, -0.5, 0.1)]) {
+      const a = point.clone().project(from);
+      const b = point.clone().project(to);
+      expect(b.x * frame.scaleX).toBeCloseTo(a.x * Math.min(1, sourceFrame.aspect / output), 10);
+      expect(b.y * frame.scaleY).toBeCloseTo(a.y * Math.min(1, output / sourceFrame.aspect), 10);
+    }
+  });
+
+  it("확대 한도를 넘어도 직교 촬영 높이와 원근 촬영 폭을 유지한다", () => {
+    for (const zoom of [0.05, 200]) {
+      const ortho = fitStudioStageInitialCamera({ ...overhead, sourceFrame: { ...overhead.sourceFrame, zoom } }, portrait);
+      const lens = fitStudioStageInitialCamera({ ...camera, sourceFrame: { ...source, zoom } }, portrait);
+      if (!ortho?.orthographicHeight || !ortho.zoom || !lens?.zoom) throw new Error("확대율이 필요합니다.");
+      expect(ortho.zoom).toBe(zoom < 1 ? 0.1 : 100);
+      expect(ortho.orthographicHeight / ortho.zoom).toBeCloseTo(2.4 / zoom, 10);
+      expect(Math.tan(lens.fovDegrees * Math.PI / 360) / lens.zoom)
+        .toBeCloseTo(Math.tan(camera.fovDegrees * Math.PI / 360) / zoom, 10);
+    }
+  });
+
+  it("잘못된 투영값은 배경 카드의 구도로 대신하지 않는다", () => {
+    for (const sourceFrame of [
+      { ...source, zoom: 0 }, { ...source, aspect: NaN }, { ...source, nearClip: 0 },
+      { ...source, projection: "orthographic" }, { ...source, up: [0, 0, 0] },
+      { ...overhead.sourceFrame, orthographicHeight: Infinity }, { ...source, zoom: 1e-9 },
+    ] as const) {
+      expect(fitStudioStageInitialCamera({ ...camera, sourceFrame }, portrait)).toBeNull();
+    }
+  });
+
+  it("직교 전환은 새 카메라에서 복원하고 원고와 인물 이력을 한 번에 되돌리고 다시 실행한다", () => {
+    const { ctx, viewport, refs } = makeHistoryHost();
+    const pending = ctx.stageCamera.pendingInitialCameraRef;
+    viewport.applyView.mockReturnValue(false);
+    commitStudioBg3dModelImport(ctx, empty, actors, overhead);
+    expect(viewport.applyView).not.toHaveBeenCalled();
+    const after = ctx.commitImmediateHistoryTransition.mock.calls[0]?.[2];
+    if (!after) throw new Error("인물과 구도가 필요합니다.");
+    expect(after.camera).toMatchObject({
+      projection: "orthographic", zoom: 1.6, nearClip: 0.01, up: [0, 0, -1], orthographicHeight: 2.4,
+      position: overhead.position, target: overhead.target, fovDegrees: overhead.fovDegrees,
+    });
+    expect(after.camera).not.toHaveProperty("sourceFrame");
+    const encoded = serializeStudioBg3dSceneDocument(after);
+    if (!encoded) throw new Error("직교 구도가 저장되지 않았습니다.");
+    expect(parseStudioBg3dSceneDocument(encoded)?.camera).toEqual(after.camera);
+    rememberStudioBg3dCameraBeforeViewportRemount({ readView: () => document.camera }, pending);
+    expect(pending.current).toEqual(after.camera);
+    const target = new OrthographicCamera();
+    const ready = {
+      applyView: (view: typeof document.camera) => applyStudioBg3dViewToThreeCamera(target, null, view, { width: 960, height: 612 }),
+    };
+    expect(applyOrDeferStudioBg3dHistoryCamera(ready, pending, after.camera)).toBe("applied");
+    expect(pending.current).toBeNull();
+    expect((target.top - target.bottom) / target.zoom).toBeCloseTo(1.5, 10);
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toMatchObject(empty);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toMatchObject({ customModels: actors, document: after });
+  });
+
+  it("직교에서 원근으로 바꾸며 이전 직교 높이를 넘기지 않고, 아직 뷰포트가 없으면 원래 구도로 예약한다", () => {
+    const { ctx, viewport } = makeHost();
+    const view = fitStudioStageInitialCamera(overhead, portrait);
+    if (!view) throw new Error("직교 구도가 필요합니다.");
+    const pose = { ...camera, sourceFrame: { ...source, aspect: 16 / 9 } };
+    const scene = { ...empty, document: { ...document, camera: view } };
+    const stageCamera = { ...ctx.stageCamera, readOpeningCamera: () => view };
+    viewport.readFramingState.mockReturnValue({ view, viewportAspect: 16 / 9 });
+    commitStudioBg3dModelImport({ ...ctx, stageCamera }, scene, actors, pose);
+    const pending = stageCamera.pendingInitialCameraRef;
+    expect(pending.current).toMatchObject({ ...camera, projection: "perspective", zoom: source.zoom });
+    expect(pending.current).not.toHaveProperty("orthographicHeight");
+    expect(viewport.applyView).not.toHaveBeenCalled();
+    const detached = { ...ctx.stageCamera, viewportApiRef: { current: null }, pendingInitialCameraRef: { current: null } };
+    commitStudioBg3dModelImport({ ...ctx, stageCamera: detached }, empty, actors, pose);
+    expect(detached.pendingInitialCameraRef.current).toEqual(pending.current);
+  });
+
+  it("다운로드 중 렌즈를 만졌거나 다른 구도 복원이 시작되면 새 조작을 우선한다", () => {
+    const { ctx, viewport } = makeHost();
+    const manual = { ...document.camera, zoom: 1 + 1e-12 };
+    viewport.readFramingState.mockReturnValueOnce({ view: manual, viewportAspect: portrait });
+    commitStudioBg3dModelImport(ctx, empty, actors, overhead);
+    expect(ctx.replaceCanonicalDocumentState).toHaveBeenCalledExactlyOnceWith({ customModels: actors });
+    expect(ctx.stageCamera.pendingInitialCameraRef.current).toBeNull();
+    ctx.commitImmediateHistoryTransition.mockImplementationOnce(() => { ctx.stageCamera.pendingInitialCameraRef.current = manual; });
+    commitStudioBg3dModelImport(ctx, empty, actors, overhead);
+    expect(ctx.stageCamera.pendingInitialCameraRef.current).toBe(manual);
+    expect(viewport.applyView).not.toHaveBeenCalled();
+  });
+
+  it("이력 기록에 실패하면 다음 마운트에 인물 없는 카메라를 적용하지 않는다", () => {
+    const { ctx } = makeHost();
+    ctx.commitImmediateHistoryTransition.mockImplementationOnce(() => { throw new Error("이력 기록 실패"); });
+    expect(() => commitStudioBg3dModelImport(ctx, empty, actors, overhead)).toThrow("이력 기록 실패");
+    expect(ctx.stageCamera.pendingInitialCameraRef.current).toBeNull();
+    expect(ctx.replaceCanonicalDocumentState).not.toHaveBeenCalled();
+  });
+});
+
 describe("웹툰 장면의 첫 구도", () => {
   it("삽입한 모델 묶음과 실제 화면에 적용한 구도를 한 번에 되돌리고 다시 적용한다", () => {
-    const { ctx, viewport } = makeHost();
-    const refs: StudioBg3dHistoryCommandRefs = {
-      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
-    };
-    resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(empty));
-    ctx.commitImmediateHistoryTransition.mockImplementation((primitives, customModels, next, before, options) => {
-      if (!before || !options?.preserveBeforeCamera) throw new Error("삽입 전 구도가 필요합니다.");
-      commitStudioBg3dHistoryTransition(refs, {
-        before, after: createStudioBg3dHistorySnapshot({ primitives, customModels, document: next }),
-        commandId: options.commandId,
-      });
-    });
+    const { ctx, viewport, refs } = makeHistoryHost();
     commitStudioBg3dModelImport(ctx, empty, actors, camera);
     expect(viewport.applyView).toHaveBeenCalledExactlyOnceWith(expect.objectContaining(camera));
     expect(ctx.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
@@ -312,6 +463,24 @@ describe("웹툰 장면의 첫 구도", () => {
     expect(ctx.replaceCanonicalDocumentState).toHaveBeenCalledExactlyOnceWith({ customModels: models, document: next });
     expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toMatchObject(scene);
     expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toMatchObject({ customModels: models, document: next });
+  });
+
+  it.each([1, 2])("포즈 인형 %i명만 새로 가져오면 카메라를 유지하고 첫 장소의 하늘을 적용할 수 있다", count => {
+    const { host, scene } = makeIncomingCast(count);
+    const figures = {
+      operation: host.operation, genericModelClassifications: host.genericModelClassifications, historyRef: host.historyRef,
+    };
+    expect(canDressIncomingStageCast(figures, scene)).toBe(true);
+    expect(canDressIncomingStageCast({ ...figures, operation: "update" }, scene)).toBe(false);
+    expect(canDressIncomingStageCast({ ...figures, canRedo: true }, scene)).toBe(false);
+    expect(canDressIncomingStageCast({ ...figures, genericModelClassifications: new Map() }, scene)).toBe(false);
+    expect(canDressIncomingStageCast(figures, { ...scene,
+      customModels: scene.customModels.map(model => ({ ...model, visible: false })),
+    })).toBe(false);
+    expect(canDressIncomingStageCast(figures, { ...scene,
+      document: { ...document, output: { ...document.output, transparentBackground: true } },
+    })).toBe(false);
+    expect(canDressIncomingStageCast(figures, empty)).toBe(false);
   });
 
   it("기존 원고, 다른 출연진, 편집 이력이 남은 장소는 자동으로 꾸미지 않는다", () => {

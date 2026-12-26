@@ -51,7 +51,7 @@ function FigureToggle({
       role="group"
       aria-labelledby={labelId}
       aria-label={labelId ? undefined : t("studio.mannequinDuo.target", "조작할 인형")}
-      className={cn("flex items-center gap-1", compact && "pointer-events-none absolute inset-x-3 top-3 z-10 justify-between lg:justify-start lg:gap-3")}
+      className={cn("flex items-center gap-1", compact && "pointer-events-none absolute left-3 top-3 z-10 max-lg:flex-col max-lg:items-stretch max-lg:gap-2 lg:gap-3")}
     >
       {FIGURES.map((figure) => (
         <button
@@ -72,7 +72,7 @@ function FigureToggle({
   );
 }
 
-/** 좁은 화면에서는 양쪽 모서리에 두어 두 인형의 얼굴과 중앙 드래그 영역을 비운다. */
+/** 좁은 화면에서는 두 배역을 왼쪽 위에 모아 오른쪽 실행 취소와 가운데 드래그 영역을 비운다. */
 export function StudioMannequinDuoFigureSwitch({ duo }: { readonly duo: DuoView }): ReactElement | null {
   if (!duo.partner) return null;
   return <FigureToggle duo={duo} compact />;

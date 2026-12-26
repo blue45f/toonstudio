@@ -125,7 +125,7 @@ function isCanonicalRigState(
   } else if (input.handContacts !== undefined) {
     return false;
   }
-  if (input.contrapposto !== canonical.contrapposto) return false;
+  if (input.expression !== canonical.expression || input.contrapposto !== canonical.contrapposto) return false;
   if (input.quadView !== canonical.quadView) return false;
   if (canonical.cameraFovDeg !== undefined) {
     if (typeof input.cameraFovDeg !== "number" || !sameQuantizedPoseNumber(input.cameraFovDeg, canonical.cameraFovDeg)) {

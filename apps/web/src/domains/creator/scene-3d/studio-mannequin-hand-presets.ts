@@ -98,7 +98,9 @@ export interface StudioMannequinHandPreset {
 const OPEN_SPLAY = { thumb: 13, index: 9, middle: 2, ring: -5, little: -12 };
 const PEACE_SPLAY = { index: 15, middle: -6 };
 const PRESET_SPLAY: Readonly<Record<string, Partial<Record<StudioHandFingerName, number>>>> = {
-  open: OPEN_SPLAY, five: OPEN_SPLAY, wave: OPEN_SPLAY, "high-five": OPEN_SPLAY, stop: OPEN_SPLAY,
+  open: OPEN_SPLAY, five: OPEN_SPLAY, wave: OPEN_SPLAY, stop: OPEN_SPLAY,
+  // 손바닥을 맞댈 때 엄지 끝이 상대 검지를 뚫지 않도록 벌림을 줄인다.
+  "high-five": { ...OPEN_SPLAY, thumb: 4 },
   two: PEACE_SPLAY, peace: PEACE_SPLAY, rock: { index: 8, little: -12 },
   "devil-horns": { index: 8, little: -12 }, claw: OPEN_SPLAY,
   relaxed: { index: 3, little: -5 }, "crossed-fingers": { index: -17, middle: 7 },

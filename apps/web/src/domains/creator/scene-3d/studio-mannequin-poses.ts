@@ -27,6 +27,7 @@ import {
 import { STUDIO_MANNEQUIN_POSE_PRESETS } from "./studio-mannequin-pose-presets";
 
 import type { StudioMannequinHandState } from "./studio-mannequin-ecorche-anatomy";
+import type { QuickExpressionPresetId } from "./studio-3d-tactile-pose-controls";
 import type { StudioMannequinPoseGroundSpec } from "./studio-mannequin-pose-ground-contact";
 
 export { STUDIO_MANNEQUIN_POSE_PRESETS };
@@ -374,6 +375,8 @@ export type StudioMannequinContrappostoSide = "left" | "right";
  * 키 자체를 생략해 기존 v1/v2 문서와 바이트 단위로 100% 호환되게 유지한다.
  */
 export interface StudioMannequinPersistentRigState {
+  /** 주인공 표정. 차분한 기본 표정은 저장할 때 생략한다. */
+  readonly expression?: QuickExpressionPresetId;
   readonly handContacts?: StudioMannequinHandContactMap;
   readonly contrapposto?: StudioMannequinContrappostoSide;
   readonly quadView?: true;
@@ -421,6 +424,10 @@ export function isStudioMannequinPersistedHandContactTargetId(
   );
 }
 
+export function isStudioMannequinExpression(value: unknown): value is QuickExpressionPresetId {
+  return value === "calm" || value === "smile" || value === "angry" || value === "sad" || value === "surprise";
+}
+
 function quantizeRigFovDeg(value: number): number {
   const clamped = Math.min(RIG_FOV_MAX_DEG, Math.max(RIG_FOV_MIN_DEG, value));
   const rounded = Math.round(clamped * 100) / 100;
@@ -436,6 +443,7 @@ export function canonicalizeStudioMannequinRigState(
 ): StudioMannequinPersistentRigState | undefined {
   if (typeof input !== "object" || input === null || Array.isArray(input)) return undefined;
   const source = input as {
+    readonly expression?: unknown;
     readonly handContacts?: unknown;
     readonly contrapposto?: unknown;
     readonly quadView?: unknown;
@@ -466,6 +474,7 @@ export function canonicalizeStudioMannequinRigState(
       ? source.contrapposto
       : undefined;
 
+  const expression = isStudioMannequinExpression(source.expression) && source.expression !== "calm" ? source.expression : undefined;
   const quadView: true | undefined = source.quadView === true ? true : undefined;
 
   let cameraFovDeg: number | undefined;
@@ -482,11 +491,12 @@ export function canonicalizeStudioMannequinRigState(
   const perspective = normalizeStudioMannequinPerspective(source.perspectiveExaggeration);
   const perspectiveExaggeration = perspective.strength > 0 || perspective.profile === "comic" ? perspective : undefined;
 
-  if (!handContacts && !contrapposto && !quadView && cameraFovDeg === undefined && !projection && !perspectiveExaggeration) {
+  if (!expression && !handContacts && !contrapposto && !quadView && cameraFovDeg === undefined && !projection && !perspectiveExaggeration) {
     return undefined;
   }
 
   return {
+    ...(expression ? { expression } : {}),
     ...(handContacts ? { handContacts } : {}),
     ...(contrapposto ? { contrapposto } : {}),
     ...(quadView ? { quadView } : {}),

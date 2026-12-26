@@ -16,6 +16,7 @@ export function useStudioMannequinStateSnapshots(input: {
   readonly markEdited: () => void;
   readonly readRig: () => StudioMannequinPersistentRigState | undefined;
   readonly readHands?: () => StudioMannequinPersistentState["hands"];
+  readonly clearPoseHistory?: () => void;
   readonly resetPartnerHistory?: (partner: StudioMannequinPersistentPartner | null) => void;
 }) {
   const importedModelsRef = useRef<StudioMannequinImportedState | undefined>(undefined);
@@ -38,6 +39,7 @@ export function useStudioMannequinStateSnapshots(input: {
     if (!partner && importedModelsRef.current?.partner) {
       const lead = importedModelsRef.current.lead;
       importedModelsRef.current = lead ? { lead } : undefined;
+      latest.current.clearPoseHistory?.();
     }
     if (userEdit) latest.current.markEdited();
     const state = latest.current.readSnapshot();
@@ -48,6 +50,10 @@ export function useStudioMannequinStateSnapshots(input: {
     if (value && !imported) throw new Error("Invalid imported mannequin metadata.");
     const partnerChanged = JSON.stringify(importedModelsRef.current?.partner ?? null)
       !== JSON.stringify(imported?.partner ?? null);
+    // 모델을 바꾼 뒤에는 이전 관절 경로나 보관함의 다른 모델을 이력에서 다시 연결하지 않는다.
+    if (partnerChanged || JSON.stringify(importedModelsRef.current?.lead) !== JSON.stringify(imported?.lead)) {
+      latest.current.clearPoseHistory?.();
+    }
     importedModelsRef.current = imported ?? undefined;
     if (userEdit) latest.current.markEdited();
     const state = latest.current.readSnapshot();

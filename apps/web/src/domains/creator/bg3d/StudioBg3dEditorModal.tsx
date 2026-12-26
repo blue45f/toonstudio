@@ -16,7 +16,6 @@ import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 
 import type { MouseEventHandler, ReactNode, RefObject } from "react";
 
-import { StudioStageGeneratedModel } from "./StudioStageGeneratedModel";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -34,6 +33,7 @@ import { StudioBg3dHeaderMenu } from "./StudioBg3dHeaderMenu";
 import { StudioStageCameraHistory } from "./StudioStageCameraHistory";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
+import { StudioStageArrivals } from "./StudioStagePoseArrival";
 import { StudioBg3dStoryCamera } from "./StudioBg3dStoryCamera";
 import { StudioBg3dWebglRecoveryNotice } from "./StudioBg3dWebglRecoveryNotice";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
@@ -112,6 +112,8 @@ export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistant
   readonly onInsert?: StudioBackground3DProps["onInsert"];
   readonly outlinerController: StudioBg3dSceneOutlinerController;
   readonly sharedStageSessionScopeKey?: string;
+  readonly modalAssetSessionRef?: StudioBg3dEditorHostBag["modalAssetSessionRef"];
+  readonly recoveryScope?: StudioBackground3DProps["recoveryScope"];
   readonly readinessState?: StudioBg3dReadinessSnapshot;
   readonly resourceRecovery?: StudioBg3dResourceRecoveryPorts;
   readonly outputPreview?: StudioBg3dOutputPreviewPorts;
@@ -360,6 +362,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     else viewportMount.remove();
   }, [viewportMount]);
   useLayoutEffect(() => notifyStudioBg3dViewportLayoutChange(viewportMount), [experienceMode, viewportMount]);
+  const [pendingPose, setPendingPose] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const batchCancel = useRef<HTMLButtonElement>(null);
   const fileAction = isBatchRenderingShots ? shotBatchProgress?.sceneFile : undefined;
@@ -420,6 +423,8 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
       );
 
   const engineReady = h.readinessState?.phase === "ready";
+  const stageImportReady = engineReady && !storyBlocked && !h.cutCopy && !h.frozenCut && !h.isTransforming
+    && !h.isUploadingModel && !h.placementActive && h.placementSession?.phase !== "preview" && !h.immersiveSceneActive;
   // 준비가 끝난 간편 화면에는 엔진 이름을 보이지 않는다. 불러오는 중과 문제가 있을 때, 저화질일 때만 알린다.
   const quietEngine = experienceMode === "simple" && engineReady && !h.resourceRecovery?.lowQualityActive;
   const openTemplates = () => {
@@ -699,11 +704,15 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
           <StageDialoguePairBoundary shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
-          {open && <StudioStageGeneratedModel host={h}
-            ready={engineReady && !storyBlocked && !h.cutCopy && !h.frozenCut && !h.isTransforming
-              && !h.isUploadingModel && !h.placementActive && h.placementSession?.phase !== "preview" && !h.immersiveSceneActive} />}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {open && <StudioStageArrivals host={h} empty={!hasContent} engineReady={engineReady} pendingPose={pendingPose}
+            sessionRef={h.modalAssetSessionRef} onPendingChange={setPendingPose}
+            targetKey={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey,
+              h.operation, h.cutWorkId, h.recoveryScope?.pageId, h.recoveryScope?.elementId, h.cutCopy?.source.bundleId, h.cutCopy?.frameId])}
+            ready={stageImportReady} />}
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
+              pendingPose={pendingPose}
               detailMemory={detailMemory}
               h={h as unknown as StudioBg3dSceneAssistantHost}
               viewport={viewportSlot}
@@ -776,6 +785,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
               }
             />
           )}
+          </div>
           </StageDialoguePairBoundary>
           {viewportMount && createPortal(<StudioBg3dEditorViewport h={h as unknown as StudioBg3dEditorHostBag} simplified={experienceMode === "simple"}
             onOpenProSuite={() => openDetails("view")} />, viewportMount)}
