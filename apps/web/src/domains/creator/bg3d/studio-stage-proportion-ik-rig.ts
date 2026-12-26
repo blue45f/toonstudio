@@ -292,6 +292,9 @@ export interface StageHandPosePreset {
 /** 짝다리로 설 때만 쓰는 기본 손 모양. 조절값으로부터 관절을 만들고 다시 읽을 때 함께 사용한다. */
 export const STAGE_WAIST_HAND = { curl01: 0.23, spread01: -0.3, thumbOpposition01: 0.14 } as const;
 
+/** 팔을 쭉 뻗어 지목할 때는 중지부터 소지까지 살짝 모으고, 검지를 따로 펼 때보다 덜 감는다. */
+export const STAGE_POINTING_HAND = { curl01: 0.86, spread01: -0.04, thumbOpposition01: 0.7, keepIndexExtended: true } as const;
+
 export const STUDIO_STAGE_HAND_POSE_PRESETS: readonly StageHandPosePreset[] = Object.freeze([
   {
     id: "relaxed-natural",

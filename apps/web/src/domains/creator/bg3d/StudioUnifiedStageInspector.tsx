@@ -58,7 +58,7 @@ import {
   type StageSpawnSpec,
 } from "./studio-stage-actor-spawner";
 import { describeStudioBg3dGroundResult } from "./studio-bg3d-ground-command";
-import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
+import { applyStageActingPose, applyStagePose, editableStageCharacter } from "./studio-stage-character-controls";
 import { canEditStageHands, stageArmSide } from "./studio-stage-grip-occupancy";
 import { quaternionToEulerDegrees } from "./studio-bg3d-editor-derivations";
 import {
@@ -329,7 +329,7 @@ export function StudioUnifiedStageInspector({
       );
       return;
     }
-    if (busy || !applyStagePose(h, selectedCustomModel.id, stageBodyPosePatch(selectedModelJoints, overrides))) {
+    if (busy || !applyStageActingPose(h, selectedCustomModel.id, preset, overrides)) {
       setStageNotice(bt("포즈가 바뀌지 않았어요. 현재 값과 잠금을 확인해 주세요.", "Pose unchanged. Check the current value and lock."));
       return;
     }

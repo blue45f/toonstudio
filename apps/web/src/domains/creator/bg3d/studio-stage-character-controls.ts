@@ -1,10 +1,12 @@
 import { reflectStageBody } from "./studio-stage-body-reflection";
-import { createStageModelResolver } from "./studio-stage-model-identity";
+import { stageActingHandChange } from "./studio-stage-acting-hand";
+import { isStagePoseTarget, readStageHeldProps } from "./studio-stage-grip-occupancy";
+import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import {
   buildStageExpressionMorphWeights,
   resolveStageHumanoidJointMap,
   STUDIO_STAGE_EXPRESSION_PRESETS,
-  type StageJointDescriptorLike,
+  type StageJointDescriptorLike, type StudioStageActingPosePreset,
 } from "./studio-stage-pose-presets";
 import { buildStageHandFingerJointOverrides } from "./studio-stage-proportion-ik-rig";
 import type { StageMorphTargetLike, StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -12,7 +14,7 @@ import type { StudioBg3dJointPoseOverride } from "./studio-bg3d-scene-document-t
 
 export type StageCharacterPoseHost = Pick<StudioUnifiedStageHostLike,
   "selectedCustomModel" | "customModels" | "selectedModelJoints" | "updateCustomModelPose" |
-  "genericModelClassifications" | "selectedIds" | "modelLibrary" | "getCustomModels" | "getSelectedCustomModel" |
+  "genericModelClassifications" | "selectedIds" | "selectedIdsRef" | "modelLibrary" | "getCustomModels" | "getSelectedCustomModel" |
   "physicsRuntimeSourceRef" | "attachmentByStorageModelIdRef" | "isCapturing" | "captureInFlightRef" |
   "isRestoringScene" | "isBatchRenderingShots" | "isUploadingModel" | "applyingTemplateId" | "deletingModelId" |
   "physicsInteractionLocked" | "dollyZoom" | "readyCloneIds" | "failedCloneIds"
@@ -67,6 +69,31 @@ export function stageBodyPosePatch(
   const bodyKeys = new Set([...resolveStageHumanoidJointMap(joints).values()].map(joint => joint.key));
   return current => ({
     joints: [...current.joints.filter(item => !bodyKeys.has(item.jointKey)), ...overrides],
+  });
+}
+
+/** 장면 도우미와 정밀 편집에서 손가락까지 같은 실행 취소 단위로 반영한다. */
+export function applyStageActingPose(
+  h: Host, id: string, preset: StudioStageActingPosePreset, overrides: Parameters<typeof stageBodyPosePatch>[1],
+) {
+  const actor = h.selectedCustomModel;
+  const joints = h.selectedModelJoints;
+  if (!actor || actor.id !== id || !joints || !overrides.length || !isStagePoseTarget(h, actor)) return false;
+  const body = stageBodyPosePatch(joints, overrides);
+  // 소품을 다시 쥘 때 포저에는 쥐기 전의 손이 전달된다. 실제 점유 상태는 그 전에 확인한다.
+  if (!actor.pose?.enabled || actor.pose.weight !== 1 || !stageWebtoonActorForHash(createStageModelResolver(h)(actor).contentHash)) {
+    return applyStagePose(h, id, body);
+  }
+  const rightHeld = !!readStageHeldProps(h, id).right;
+  return applyStagePose(h, id, current => {
+    const changes = stageActingHandChange(joints, current.joints, preset.id, rightHeld);
+    if (!changes.length) return body(current);
+    const hand = new Map(changes.map(item => [item.jointKey, item.rotation]));
+    const updated = current.joints.map(item => {
+      const rotationOffset = hand.get(item.jointKey);
+      return rotationOffset ? { ...item, rotationOffset } : item;
+    });
+    return body({ joints: updated });
   });
 }
 

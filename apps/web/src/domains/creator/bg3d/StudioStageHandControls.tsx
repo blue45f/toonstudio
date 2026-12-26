@@ -14,7 +14,7 @@ import { canEditStageHands, type readStageHeldProps } from "./studio-stage-grip-
 import { readStageHand, stageHandRig, type StageHandValues } from "./studio-stage-hand-values";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
-  STUDIO_STAGE_HAND_POSE_PRESETS,
+  STAGE_POINTING_HAND, STUDIO_STAGE_HAND_POSE_PRESETS,
   type HandPosePresetId,
   type StageHandFingerPoseSpec,
 } from "./studio-stage-proportion-ik-rig";
@@ -53,6 +53,7 @@ const tile = cn(button, "flex flex-col items-center justify-center gap-1 py-1.5"
 
 function samePose(hand: HandState, values: StageHandValues) {
   const active = hand.values;
+  if (active === STAGE_POINTING_HAND && values.keepIndexExtended) return true;
   return active && hand.touched && hand.controls.every(key => active[key] === values[key])
     && (!hand.point || !!active.keepIndexExtended === !!values.keepIndexExtended);
 }
