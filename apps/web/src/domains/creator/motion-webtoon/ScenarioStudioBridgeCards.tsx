@@ -29,7 +29,7 @@ export function ScenarioStudioBridgeCards(
   const hasBoth = Boolean(guide && face);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 [word-break:keep-all]">
       {hasBoth && props.onApplyHybridBundle ? (
         <button
           type="button"

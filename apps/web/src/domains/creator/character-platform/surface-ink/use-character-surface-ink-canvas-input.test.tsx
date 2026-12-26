@@ -71,10 +71,11 @@ function fixture({ drawing = true }: { readonly drawing?: boolean } = {}) {
   const touching = new Map<number, boolean>();
   const send = (pointerType: "touch" | "pen", type: PointerPhase, pointerId: number, x: number, y = 50) => {
     if (pointerType === "touch" && type === "pointerdown") touching.set(pointerId, touching.size === 0);
-    canvas.dispatchEvent(new PointerEvent(type, {
+    const event = new PointerEvent(type, {
       pointerId, pointerType, isPrimary: pointerType === "pen" || touching.get(pointerId) === true, clientX: x, clientY: y,
       button: type === "pointermove" ? -1 : 0, buttons: type === "pointerup" ? 0 : 1, pressure: 0.5, bubbles: true, cancelable: true,
-    }));
+    });
+    act(() => { canvas.dispatchEvent(event); });
     if (type === "pointerup") touching.delete(pointerId);
   };
   return {

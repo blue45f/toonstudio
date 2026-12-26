@@ -7,6 +7,7 @@ import { updateStudioBg3dModelMaterial, type StudioBg3dModelMaterialUpdate } fro
 import { planStageDialogueFrame } from "./studio-stage-dialogue-frame";
 import { commitStageHighFive, type StageHighFiveRequest } from "./studio-stage-high-five";
 import { findStageSupportY, isStageSupportModel } from "./studio-stage-support-surface";
+import { stageTabletopContacts } from "./studio-stage-tabletop-selection";
 import type { StudioBg3dGroundResult } from "./studio-bg3d-ground-command";
 import { commitStagePairGaze, type StagePairGazeRequest } from "./studio-stage-pair-gaze";
 import { commitStageHandProp, planStageGripRelease, planStagePoseWithProps, type StageHandPropRequest } from "./studio-stage-hand-prop";
@@ -405,8 +406,11 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     const targets = selectedIdsRef.current;
     if (!targets.size) return { status: "empty" };
     const live = physicsRuntimeSourceRef.current;
+    const tabletopSupports = stageTabletopContacts(h, live.customModels, live.primitives, targets);
+    if (typeof tabletopSupports === "string") return { status: "unavailable" };
     const plan = planStudioBg3dGroundSelection({
       ...groundChecks,
+      tabletopSupports,
       selectedIds: targets,
       primitives: live.primitives,
       customModels: live.customModels,

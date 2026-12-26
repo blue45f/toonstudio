@@ -17,7 +17,7 @@ import type { CharacterGroomRuntimeState } from "../groom/use-character-groom-ru
 vi.mock("@/shared/lib/i18n", () => ({ useT: () => (_key: string, fallback: string) => fallback, registerI18nLocaleEntries: vi.fn() }));
 afterEach(cleanup);
 
-function fixture(options: { readonly supported?: boolean; readonly hydrated?: boolean; readonly anchored?: boolean; readonly anchorAttached?: boolean; readonly notices?: readonly string[]; readonly compact?: boolean } = {}) {
+function fixture(options: { readonly supported?: boolean; readonly hydrated?: boolean; readonly anchored?: boolean; readonly anchorAttached?: boolean; readonly notices?: readonly string[]; readonly measureHead?: boolean; readonly compact?: boolean } = {}) {
   const document = migrateCharacterDocumentV2ToV3(createCharacterDocumentV2({
     documentId: "character:groom-ui",
     model: { assetId: "model:hero", assetVersion: "1", contentSha256: null, mode: "canonical", topologyFamily: "family:test", topologyRevision: "topology:test", rigRevision: "rig:1", morphRevision: "morph:1", rendererRevision: "renderer:1" },
@@ -37,6 +37,10 @@ function fixture(options: { readonly supported?: boolean; readonly hydrated?: bo
   const runtime: CharacterGroomRuntimeState = {
     supported: options.supported !== false, reason: null, status: "ready", error: null,
     guideCount: 0, triangleCount: 0, skippedGuideCount: 0, retry: vi.fn(),
+    readGuideHeadFit: options.measureHead ? () => ({
+      source: "mesh", center: [0, 0.1, 0], eyeCenter: [0, 0.02, 0.09], frontSign: 1,
+      radiusX: 0.10, radiusY: 0.13, radiusZ: 0.11, faceFront: 0.11,
+    }) : undefined,
     attachedGuideIds: options.anchorAttached ? ["groom:guide:1"] : [], notices: options.notices,
   };
   function Harness() {
@@ -69,6 +73,7 @@ describe("CharacterGroomPanel", () => {
   it("가닥 끝의 음수 입력 중 미완성 값은 미리보기를 보존하고 표시 반올림은 원본을 바꾸지 않는다", () => {
     const authority = fixture();
     click("그룹 추가"); click("헤어 미리보기");
+    fireEvent.click(screen.getByText("제어점 좌표"));
     fireEvent.change(screen.getByRole("combobox", { name: "제어점" }), { target: { value: "3" } });
     const x = screen.getByRole<HTMLInputElement>("spinbutton", { name: "X (m)" });
     fireEvent.change(x, { target: { value: "0.0187654321" } });
@@ -110,6 +115,7 @@ describe("CharacterGroomPanel", () => {
     const anchor = authority.getSnapshot().document.groom.groups[0]?.guides[0]?.points[0]?.surfaceAnchor;
     expect(screen.getByText(/머리카락이 머리에 붙었어요/).textContent).toContain("자동 재투영은 지원하지 않아요");
     expect(screen.getByRole("spinbutton", { name: "길이 배율" }).hasAttribute("disabled")).toBe(false);
+    fireEvent.click(screen.getByText("제어점 좌표"));
     expect(screen.getByRole("group", { name: "선택 가이드 곡선" }).hasAttribute("disabled")).toBe(true);
     fireEvent.change(screen.getByRole("spinbutton", { name: "길이 배율" }), { target: { value: "1.6" } });
     click("헤어 미리보기"); click("헤어 적용");
@@ -149,6 +155,7 @@ describe("CharacterGroomPanel", () => {
   it("그룹·가이드 복제·삭제와 제어점 수정을 실제 원본에 적용하고 실행 취소한다", () => {
     const authority = fixture();
     click("그룹 추가"); click("가이드 복제");
+    fireEvent.click(screen.getByText("제어점 좌표"));
     fireEvent.change(screen.getByRole("spinbutton", { name: "X (m)" }), { target: { value: "0.08" } });
     click("헤어 미리보기");
     expect(authority.getSnapshot().previewDocument?.groom.groups[0]?.guides[1]?.points[0]?.position[0]).toBe(0.08);
@@ -188,27 +195,71 @@ describe("CharacterGroomPanel", () => {
   it("유효하지 않은 길이를 오류로 알리고 마지막 유효 가이드와 미리보기를 지킨다", () => {
     const authority = fixture();
     click("그룹 추가"); click("헤어 미리보기");
-    fireEvent.change(screen.getByRole("spinbutton", { name: "길이 배율" }), { target: { value: "0" } });
+    const control = screen.getByRole<HTMLInputElement>("spinbutton", { name: "길이 배율" });
+    fireEvent.change(control, { target: { value: "" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(control.value).toBe("");
+    fireEvent.blur(control);
+    expect(control.value).toBe("1");
+    fireEvent.change(control, { target: { value: "0" } });
     expect(screen.getByRole("alert").textContent).toContain("범위");
     expect(authority.getSnapshot().previewDocument?.groom.groups[0]?.profile.lengthScale).toBe(1);
     expect(ribbon(authority).indices.length).toBeGreaterThan(0);
   });
 
-  it("SHAPER 50:50 하이브리드 스플라인 다이아몬드 단면 인스펙터와 두피 4구역 UV 보정을 표시한다", () => {
-    const authority = fixture();
+  it("정수리의 잔머리는 실제 가닥과 메시를 바꾸고 하나의 이력으로 적용한다", () => {
+    const authority = fixture({ measureHead: true });
     click("그룹 추가");
-    const inspector = screen.getByTestId("shaper-groom-hybrid-inspector");
-    expect(inspector.textContent).toContain("능선 0.8");
-    expect(inspector.textContent).toContain("DynamicBone v=0.018");
-    const zoneSelect = screen.getByLabelText("두피 UV 구역");
-    fireEvent.change(zoneSelect, { target: { value: "2" } });
-    expect(inspector.textContent).toContain("UV (0.500, 0.500)");
-    fireEvent.click(screen.getByTestId("shaper-groom-shortcut-length"));
-    fireEvent.click(screen.getByTestId("shaper-groom-shortcut-curl"));
-    fireEvent.click(screen.getByTestId("shaper-groom-shortcut-width"));
     click("헤어 미리보기");
+    const flat = ribbon(authority);
+    const preview = authority.getSnapshot().previewDocument?.groom;
+    click("정수리");
+    expect(screen.getByRole("button", { name: "정수리" }).getAttribute("aria-pressed")).toBe("true");
+    const crown = ribbon(authority);
+    expect(crown.positions).not.toEqual(flat.positions);
+    expect(crown.uvs).not.toEqual(flat.uvs);
+    expect(authority.getSnapshot().previewDocument?.groom.groups[0]?.guides[0].guideId)
+      .toBe(preview?.groups[0]?.guides[0].guideId);
+    expect(authority.getSnapshot().document.groom.groups).toHaveLength(0);
+    click("길이 +0.2"); click("말림 +0.05"); click("폭 +1cm");
     click("헤어 적용");
-    expect(authority.getSnapshot().document.groom.groups[0]?.profile.lengthScale).toBe(1.2);
-    expect(authority.getSnapshot().document.groom.groups[0]?.profile.curl).toBe(0.05);
+    const applied = authority.getSnapshot().document.groom;
+    expect(applied.groups[0]?.profile.lengthScale).toBe(1.2);
+    expect(applied.groups[0]?.profile.curl).toBe(0.05);
+    expect(applied.groups[0]?.profile.baseWidth).toBeCloseTo(0.055, 6);
+    expect(applied.groups[0]?.guides[0].points).toHaveLength(5);
+    click("저작 실행 취소");
+    expect(authority.getSnapshot().document.groom.groups).toHaveLength(0);
+    click("다시 실행");
+    expect(authority.getSnapshot().document.groom).toEqual(applied);
+  });
+
+  it("앞·옆·뒤 가닥을 골라 실제 두상에 맞추고 휴대폰에서 취소하면 확정한 가닥만 남긴다", () => {
+    const authority = fixture({ compact: true, measureHead: true });
+    click("그룹 추가"); click("오른쪽");
+    expect(screen.queryByRole("button", { name: "그룹 추가" })).toBeNull();
+    const side = authority.getSnapshot().previewDocument?.groom.groups[0]?.guides[0];
+    expect(side?.points.at(-1)?.position[0]).toBeGreaterThan(0.04);
+    click("헤어 적용");
+    const before = authority.getSnapshot().document.groom;
+    for (const name of ["왼쪽", "앞머리", "뒷머리"]) {
+      click(name);
+      const next = authority.getSnapshot().previewDocument?.groom.groups[0]?.guides[0];
+      expect(next?.points).not.toEqual(side?.points);
+      if (name === "왼쪽") expect(next?.points.at(-1)?.position[0]).toBeLessThan(-0.04);
+      if (name === "뒷머리") expect(next?.points.at(-1)?.position[2]).toBeLessThan(-0.10);
+      click("헤어 취소");
+      expect(authority.getSnapshot().document.groom).toEqual(before);
+    }
+  });
+
+  it("두상을 잴 수 없거나 이미 두피에 붙은 가닥에는 위치 변경을 제안하지 않는다", () => {
+    fixture();
+    click("그룹 추가");
+    expect(screen.queryByRole("group", { name: "가닥 모양" })).toBeNull();
+    cleanup();
+    fixture({ measureHead: true, anchored: true, anchorAttached: true });
+    expect(screen.queryByRole("group", { name: "가닥 모양" })).toBeNull();
+    expect(screen.queryByText(/DynamicBone|실시간.*보정/)).toBeNull();
   });
 });

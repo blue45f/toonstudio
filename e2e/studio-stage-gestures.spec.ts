@@ -2,9 +2,11 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
+import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
+
 import { openStageFilters,
   changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample,
-  PREPARE, waitForStageAssistant,
+  PREPARE, renderedStageSample, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
 
 test.use({
@@ -68,6 +70,37 @@ test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리�
       await gesture("pinch", t => [point(0.36 - t * 0.1, 0.48), point(0.64 + t * 0.1, 0.48, 2)]);
       await expect(editor).toHaveAttribute("data-step", "frame");
       await checkStageAssistantLayout(page, info, "zoom");
+
+      // 간편·정밀 왕복 후에도 같은 캔버스와 선택을 유지하고 정밀 전용 카메라 조작만 끝낸다.
+      const original = await canvas.evaluateHandle(node => node);
+      const selection = "data-studio-bg3d-viewport-selected-ids";
+      const selected = await viewport.getAttribute(selection);
+      if (!selected) throw new Error("창가 장면에서 선택한 물체가 없습니다.");
+      await openStudioBg3dProfessionalMode(dialog, PREPARE);
+      const pin = dialog.locator("[data-mobile-pin-control]");
+      if (await pin.isVisible() && await pin.getAttribute("aria-pressed") === "true") await activate(pin);
+      await activate(dialog.getByTestId("bg3d-mobile-viewport-more-btn"));
+      await activate(dialog.getByRole("button", { name: "4분할 뷰", exact: true }));
+      const split = dialog.locator("[data-bg3d-quad-view]");
+      await expect(split).toBeVisible();
+      const play = dialog.getByRole("button", { name: "턴테이블 회전", exact: true });
+      await activate(play);
+      await expect(dialog.getByRole("button", { name: "턴테이블 정지", exact: true })).toHaveAttribute("aria-pressed", "true");
+      const assistant = dialog.getByRole("button", { name: "간편", exact: true });
+      await activate(assistant);
+      await waitForStageAssistant(dialog, activate);
+      await expect(split).toHaveCount(0);
+      await expect(viewport).toHaveAttribute(selection, selected);
+      expect(await canvas.evaluate((node, before) => node === before, original)).toBe(true);
+      await original.dispose();
+      const stopped = await renderedStageSample(canvas);
+      await page.screenshot({ path: info.outputPath("single-view.png") });
+      await openStudioBg3dProfessionalMode(dialog, PREPARE);
+      await expect(play).toHaveAttribute("aria-pressed", "false");
+      await expect(split).toHaveCount(0);
+      await activate(assistant);
+      await waitForStageAssistant(dialog, activate);
+      await expect.poll(async () => changedArea(stopped, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
       assertClean();
     } finally {
       await session.detach();

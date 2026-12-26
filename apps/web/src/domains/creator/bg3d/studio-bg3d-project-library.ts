@@ -35,6 +35,8 @@ import {
   type StudioBg3dModelExportProvenanceReceipt,
 } from "./studio-bg3d-model-export-provenance";
 import { fingerprintStudioBg3dModelSourceRestriction } from "./studio-bg3d-model-source-restriction";
+import { translateBilingualPair } from "@/shared/lib/i18n-bilingual-copy";
+import { getStudioBg3dEnvironmentAssetByHash } from "./studio-bg3d-environment-catalog";
 import { restoreStudioBg3dBackplateArchive } from "./studio-bg3d-backplate-archive";
 
 /**
@@ -56,7 +58,7 @@ const ERROR_MESSAGES: Readonly<Record<StudioBg3dProjectLibraryErrorCode, string>
   "export-model-missing": "프로젝트의 3D 모델을 로컬 검증 라이브러리에서 찾을 수 없어요.",
   "export-model-mismatch": "프로젝트의 3D 모델 정보가 로컬 검증 자산과 일치하지 않아요.",
   "export-model-untrusted": "프로젝트의 3D 모델이 내보내기 안전 검사를 통과하지 못했어요.",
-  "export-model-restricted": "파일 내보내기를 허용하지 않은 모델이 있어 archive를 만들지 않았어요. 서비스 내 장면 편집과 적용은 계속할 수 있어요.",
+  "export-model-restricted": "3D 모델 원본을 포함할 수 없어 프로젝트 ZIP을 만들지 못했어요. 원고는 이 기기에서 계속 편집할 수 있어요.",
   "import-attachment-missing": "프로젝트 archive에 필요한 3D 모델 파일이 없어요.",
   "import-attachment-mismatch": "프로젝트 archive의 3D 모델 정보가 장면 문서와 일치하지 않아요.",
   "import-project-mismatch": "검증한 프로젝트와 복구할 3D 장면 원본이 일치하지 않아요.",
@@ -65,8 +67,16 @@ const ERROR_MESSAGES: Readonly<Record<StudioBg3dProjectLibraryErrorCode, string>
 export class StudioBg3dProjectLibraryError extends Error {
   readonly code: StudioBg3dProjectLibraryErrorCode;
 
-  constructor(code: StudioBg3dProjectLibraryErrorCode) {
-    super(ERROR_MESSAGES[code]);
+  constructor(code: StudioBg3dProjectLibraryErrorCode, hash?: string) {
+    // 파일명이나 저장소 식별자를 노출하지 않고 배포 목록에서 확인한 이름만 안내한다.
+    const asset = code === "export-model-restricted" && hash ? getStudioBg3dEnvironmentAssetByHash(hash) : null;
+    super(code !== "export-model-restricted" ? ERROR_MESSAGES[code] : asset
+      ? translateBilingualPair("StudioBg3dProjectLibrary",
+        "‘{asset}’ 원본을 포함할 수 없어 프로젝트 ZIP을 만들지 못했어요. 원고는 이 기기에서 계속 편집할 수 있어요.",
+        "The project ZIP cannot include the original “{asset}” model. You can keep editing on this device.",
+      ).replace("{asset}", asset.name)
+      : translateBilingualPair("StudioBg3dProjectLibrary", ERROR_MESSAGES[code],
+        "The project ZIP cannot include an original 3D model. You can keep editing on this device."));
     this.name = "StudioBg3dProjectLibraryError";
     this.code = code;
   }
@@ -189,7 +199,7 @@ async function prepareAttachmentsFromPlan(
     try { receipt = await dependencies.resolveProvenance(record); }
     catch { throw new StudioBg3dProjectLibraryError("export-model-untrusted"); }
     try { dependencies.assertFileExportAllowed(receipt); }
-    catch { throw new StudioBg3dProjectLibraryError("export-model-restricted"); }
+    catch { throw new StudioBg3dProjectLibraryError("export-model-restricted", record.contentHash); }
     receipts.push(receipt);
   }
 

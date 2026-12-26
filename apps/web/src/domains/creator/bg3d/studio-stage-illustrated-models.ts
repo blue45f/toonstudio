@@ -331,6 +331,7 @@ export const illustrated = {
 export const WEBTOON_STAGE_FOLDER = "/assets/3d/webtoon-scenes";
 
 /** 촬영 도구에서 같은 구도로 만든 장르 묶음 전용 확대본이다. */
+export const stageLocationPreview = (id: string) => `${WEBTOON_STAGE_FOLDER}/previews/location-${id}.webp`;
 export const stageBundlePreview = (id: string) => `${WEBTOON_STAGE_FOLDER}/previews/bundle-${id}.webp`;
 
 /** 장면 도우미와 장르 묶음이 기기별로 같은 파일과 실측 높이를 쓴다. */

@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 
 import {
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant,
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
 
 const sets = [
@@ -42,10 +42,20 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await page.screenshot({ path: info.outputPath("library.png") });
         await activate(open);
         const search = shelf.getByRole("searchbox", { name: "배경과 소품 검색" });
+        const preview = assistant.locator(mobile ? "[data-stage-compact-preview]" : "[data-stage-scene-preview]");
+        const firstTitle = await preview.locator("strong").innerText();
+        await activate(assistant.getByRole("button", { name: "다음 장면 보기", exact: true }));
+        await expect(preview.locator("strong")).not.toHaveText(firstTitle);
+        await checkStageAssistantLayout(page, info, "choose-another");
+        await page.screenshot({ path: info.outputPath("choose-another.png") });
+        await activate(assistant.getByRole("button", { name: "이전 장면 보기", exact: true }));
+        await expect(preview.locator("strong")).toHaveText(firstTitle);
         await search.fill("야간 수사");
         const card = shelf.getByTestId("unified-genre-bundle-noir-detective-nightshift");
         await expect(card).toBeVisible();
         await expect(card).toHaveAttribute("data-stage-previewing", "true");
+        await expect(assistant.getByRole("button", { name: "다음 장면 보기", exact: true })).toHaveCount(0);
+        expect(await card.evaluate(node => node.clientWidth / (node.parentElement?.clientWidth || Infinity))).toBeGreaterThan(0.85);
         await expect.poll(() => card.locator("img").evaluate(node => node instanceof HTMLImageElement && node.naturalWidth > 0)).toBe(true);
         await search.blur();
         const shot = assistant.locator(mobile ? "[data-stage-compact-preview] picture img" : "[data-stage-scene-preview] picture img");
@@ -63,10 +73,28 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const noCast = await renderedStageSample(canvas);
         await activate(assistant.getByRole("button", { name: /^인물·포즈/u }));
         const library = assistant.getByTestId("webtoon-stage-library");
-        await activate(library.getByTestId("webtoon-stage-add-seoyun"));
+        await openStageFilters(library, activate);
+        const action = library.getByRole("combobox", { name: "배치할 포즈", exact: true });
+        await expect(action).toHaveValue("");
+        await expect(action.locator("option")).toHaveCount(9);
+        await action.selectOption("chair-seated");
+        await expect(library.getByText(/의자는 따로 놓아 주세요/u)).toBeVisible();
+        await action.selectOption("dramatic-point");
+        const person = library.getByTestId("webtoon-stage-add-seoyun");
+        await person.scrollIntoViewIfNeeded();
+        const tile = person.locator('img[src$="/poses/seoyun.webp"]');
+        await expect.poll(() => tile.evaluate((image: HTMLImageElement) =>
+          [image.naturalWidth, image.naturalHeight, image.style.left])).toEqual([960, 162, "-700%"]);
+        await checkStageAssistantLayout(page, info, "cast-pose-picker");
+        await page.screenshot({ path: info.outputPath("cast-pose-picker.png") });
+        // 데스크톱은 원래의 첫 등장 자세도 계속 확인한다.
+        if (!mobile) await action.selectOption("");
+        await activate(person);
         await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
         await expect(entries).toHaveCount(4);
         await expect(assistant.locator("[data-stage-selected-object]")).toContainText("서윤");
+        const pointPose = assistant.getByTestId("unified-pose-preset-dramatic-point");
+        await expect(pointPose).toHaveAttribute("aria-pressed", String(mobile), { timeout: PREPARE });
         const withCast = await renderedStageSample(canvas);
         expect(changedArea(noCast, withCast)).toBeGreaterThan(0.01);
         await checkStageAssistantLayout(page, info, "office-cast");

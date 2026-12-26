@@ -1,6 +1,7 @@
 import { flushSync } from "react-dom";
 import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
 import { markedFramingOverviewLayout } from "./studio-stage-framing-export";
+import { selectStageShotFile, stageShotPsdHeight, type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt } from "./studio-stage-shot-file";
 import { STUDIO_BG3D_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
 import type { CaptureState } from "./StudioBackground3DTypes";
@@ -84,6 +85,7 @@ import { resolveBg3dShotBatchArchiveErrorFromCause } from "../status-i18n/studio
 /** 표시한 구도의 별도 렌더 타깃을 사용할 때만 편집 화면 갱신을 잠시 멈춘다. */
 export interface StudioBg3dShotBatchProgress {
   readonly markedFraming?: boolean;
+  readonly sceneFile?: StageShotFileAction;
   readonly stage: "render" | "contact" | "archive";
   readonly completed: number;
   readonly total: number;
@@ -96,6 +98,7 @@ export interface StudioBg3dShotBatchRecoverySummary {
   readonly totalShots: number;
   readonly mode: "durable" | "memory";
   readonly downloadRequested?: boolean;
+  readonly sceneFile?: StageShotFileReceipt;
   readonly contactSheet?: "included" | StudioBg3dShotBatchContactSheetFallback;
   readonly degradedReason?: StudioBg3dShotBatchRecoverySession["degradedReason"];
 }
@@ -122,6 +125,8 @@ export interface StudioBg3dShotBatchExportRunContext extends StudioBg3dShotBatch
   readonly shotBatchIncludeLayeredPsd: boolean;
   readonly shotBatchSelectedIds: readonly string[];
   readonly markedFramingExport?: boolean;
+  readonly currentSceneFile?: StageShotFileFormat;
+  readonly sceneFileCancelled?: () => boolean;
   readonly setCaptureBackgroundSnapshot: Dispatch<SetStateAction<StudioBg3dCaptureBackgroundSnapshot | null>>;
   readonly setCustomModels: (value: BgCustomModelInstance[]) => void;
   readonly setError: (value: string | null) => void;
@@ -178,7 +183,6 @@ export function createStudioBg3dShotBatchExportRunner(
     shotBatchAbortRef,
     shotBatchAuthorizationEpochRef,
     shotBatchBlockedReason,
-    shotBatchExportHeight,
     shotBatchIncludeContactSheet,
     shotBatchIncludeLayeredPsd,
     shotBatchRecoveryRef,
@@ -257,16 +261,16 @@ export function createStudioBg3dShotBatchExportRunner(
       setIsCapturing(true);
       setError(null);
     });
-    const finishOwnedShotBatch = (message?: string) => {
+    const finishOwnedShotBatch = (message?: string, restoreFailed = false) => {
       ownership.releaseControls((canPublish) => {
         flushSync(() => {
           if (ownedBackground) {
             const capturedBackground = ownedBackground;
             setCaptureBackgroundSnapshot(current => current === capturedBackground ? null : current);
           }
-          if (canPublish) setLineArtPreview(lineArtPreview);
+          if (canPublish || (ctx.currentSceneFile && ownership.isSceneCurrent())) setLineArtPreview(lineArtPreview);
           setIsCapturing(false); writeShotBatchProgress(null);
-          if (canPublish && message) setError(message);
+          if (canPublish && message && (restoreFailed || !ctx.sceneFileCancelled?.())) setError(message);
         });
       });
       if (shotBatchRecoveryScopeRef.current?.controller === controller) {
@@ -390,6 +394,8 @@ export function createStudioBg3dShotBatchExportRunner(
         signals: deviceSignals, recoveryCeiling: ctx.recoveryCeiling,
       });
       const maxPixels = studioBg3dBatchOutputPixelBudget(planningAdapter, captureQuality.maxRenderPixels);
+      const shotBatchExportHeight = ctx.currentSceneFile === "psd"
+        ? stageShotPsdHeight(sourceSize, currentDocument.output.exportAspectRatio, captureQuality.maxRenderPixels) : ctx.shotBatchExportHeight;
       const captureSpecs: StudioBg3dShotBatchCaptureSpecInput[] = shots.map((sourceShot) => {
         const appliedShot = applyStudioBg3dShot(currentDocument, sourceShot.id);
         const applied = appliedShot ? freezeStudioBg3dShotAnimationsForBatch(appliedShot) : null;
@@ -579,7 +585,8 @@ export function createStudioBg3dShotBatchExportRunner(
         const previousViewportApi = renderedViewportApi;
         const projectionChanged = renderedProjection !== applied.camera.projection;
         flushSync(() => {
-          ownership.applyScene(() => {
+          if (ctx.currentSceneFile) ownership.beginViewTransition();
+          else ownership.applyScene(() => {
             setPrimitives(projected.primitives); setCustomModels(projected.customModels); setSceneBaseDocument(applied);
           });
           ownedBackground = backgroundSnapshot; setCaptureBackgroundSnapshot(backgroundSnapshot);
@@ -848,42 +855,36 @@ export function createStudioBg3dShotBatchExportRunner(
       }
 
       await assertRecoveryAccess();
-      setShotBatchProgress({
-        stage: "archive",
-        completed: 0,
-        total: images.length + layeredPsds.length + contactSheets.length + 1,
-        label: "ZIP 패키지 생성",
-      });
-      const archiveOptions: StudioBg3dShotBatchBuildOptions = {
-        signal: controller.signal,
-        manifest: {
-          publicRenderPlan: await projectStudioBg3dShotBatchPlanForPublicArchive(batchPlan, {
-            appProfileId: STUDIO_BG3D_SHOT_BATCH_APP_IMPLEMENTATION_PROFILE_V1,
-            sourceRevision: batchSourceRevision,
-          }),
-          skippedArtifacts,
-          psdFallbacks,
-          ...(contactSheetFallback ? { contactSheetFallback } : {}),
-        },
-        layeredPsds,
-        contactSheets,
-        onProgress: (progress) => setShotBatchProgress({
-          stage: "archive",
-          completed: progress.completedFiles,
-          total: progress.totalFiles,
-          label: "ZIP 패키지 생성",
-        }),
-      };
-      const archive = await buildStudioBg3dShotBatchArchiveInWorker(images, archiveOptions);
+      let file: { blob: Blob; name: string };
+      if (ctx.currentSceneFile) {
+        file = selectStageShotFile(ctx.currentSceneFile, images, layeredPsds);
+      } else {
+        const archiveProgress = (completed: number, total: number) =>
+          setShotBatchProgress({ stage: "archive", completed, total, label: "ZIP 패키지 생성" });
+        archiveProgress(0, images.length + layeredPsds.length + contactSheets.length + 1);
+        const archiveOptions: StudioBg3dShotBatchBuildOptions = {
+          signal: controller.signal,
+          manifest: {
+            publicRenderPlan: await projectStudioBg3dShotBatchPlanForPublicArchive(batchPlan, {
+              appProfileId: STUDIO_BG3D_SHOT_BATCH_APP_IMPLEMENTATION_PROFILE_V1,
+              sourceRevision: batchSourceRevision,
+            }),
+            skippedArtifacts, psdFallbacks, ...(contactSheetFallback ? { contactSheetFallback } : {}),
+          },
+          layeredPsds, contactSheets,
+          onProgress: progress => archiveProgress(progress.completedFiles, progress.totalFiles),
+        };
+        const archive = await buildStudioBg3dShotBatchArchiveInWorker(images, archiveOptions);
+        file = { blob: archive, name: ctx.markedFramingExport
+          ? `toonstudio-framing-${batchPlan.shots.length}.zip` : "toonstudio-3d-shot-passes.zip" };
+      }
       ownership.assertCurrent();
       if (controller.signal.aborted) throw Object.assign(new Error("취소됨"), { name: "AbortError" });
-      const downloadUrl = URL.createObjectURL(archive);
+      const downloadUrl = URL.createObjectURL(file.blob);
       try {
         const anchor = document.createElement("a");
         anchor.href = downloadUrl;
-        anchor.download = ctx.markedFramingExport
-          ? `toonstudio-framing-${batchPlan.shots.length}.zip`
-          : "toonstudio-3d-shot-passes.zip";
+        anchor.download = file.name;
         anchor.rel = "noopener";
         document.body.append(anchor);
         try {
@@ -906,6 +907,10 @@ export function createStudioBg3dShotBatchExportRunner(
             totalShots: batchPlan.shots.length,
             mode: recoverySession.mode,
             downloadRequested: true,
+            // 캡처 크기는 기기 한도와 컷 비율에 따라 달라진다. 실제로 전달한 파일의 크기만 알린다.
+            ...(ctx.currentSceneFile && images[0] ? { sceneFile: {
+              name: file.name, width: images[0].width, height: images[0].height,
+            } } : {}),
             contactSheet: contactSheets.length ? "included" : contactSheetFallback,
             degradedReason: recoverySession.degradedReason,
           });
@@ -942,16 +947,12 @@ export function createStudioBg3dShotBatchExportRunner(
       }
       const completedShots = studioBg3dShotBatchQueueCompletedCount(recoverySession.queue);
       if (ownership.isCurrent()) {
-        setShotBatchRecoverySummary(completedShots > 0
-          ? {
-              completedShots,
-              totalShots: batchPlan.shots.length,
-              mode: recoverySession.mode,
-              degradedReason: recoverySession.degradedReason,
-            }
-          : null);
+        setShotBatchRecoverySummary(completedShots > 0 ? {
+          completedShots, totalShots: batchPlan.shots.length,
+          mode: recoverySession.mode, degradedReason: recoverySession.degradedReason,
+        } : null);
       }
-      if (ownership.isCurrent()) {
+      if (ownership.isCurrent() && !ctx.sceneFileCancelled?.()) {
         const failureMessage = resolveBg3dShotBatchPublicPlanErrorFromCause(cause)
           ?? resolveBg3dShotBatchArchiveErrorFromCause(cause)
           ?? resolveStudioBg3dShotBatchRecoveryErrorFromCause(cause)
@@ -965,9 +966,10 @@ export function createStudioBg3dShotBatchExportRunner(
       const restoreFailed = await ownership.restore({
         view: originalLiveView, waitForPaintFrame: waitForStudioBg3dPaintFrame,
         writeScene: () => {
-          setPrimitives(originalPrimitives);
-          setCustomModels(originalCustomModels);
-          setSceneBaseDocument(originalSceneBaseDocument);
+          if (!ctx.currentSceneFile) {
+            setPrimitives(originalPrimitives); setCustomModels(originalCustomModels);
+            setSceneBaseDocument(originalSceneBaseDocument);
+          }
           ownedBackground = null; setCaptureBackgroundSnapshot(null);
           setLineArtPreview(lineArtPreview);
         },
@@ -984,7 +986,7 @@ export function createStudioBg3dShotBatchExportRunner(
       if (shotBatchRecoveryRef.current === recoverySession) shotBatchRecoveryRef.current = null;
       finishOwnedShotBatch(restoreFailed
         ? frozenStatus6Text("studio.frozenStatus6.shotBatch.cameraRestoreDeferred", "컷 배치 후 원래 카메라 구도를 즉시 복원하지 못했어요. viewport가 준비되면 자동으로 다시 적용해요.")
-        : undefined);
+        : undefined, restoreFailed);
     }
   }
 

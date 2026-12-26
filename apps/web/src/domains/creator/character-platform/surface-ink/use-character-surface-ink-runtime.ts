@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Mesh } from "three";
 
 import {
@@ -36,7 +36,7 @@ import type { CharacterSurfaceInkEraseMode } from "./character-surface-ink-erase
 import type { CharacterSurfaceInkLayerView } from "./character-surface-ink-layers";
 import type { CharacterSurfaceInkOutlineSettings } from "./character-surface-ink-outline-color";
 import type { CharacterInkPressureMode } from "./character-surface-ink-pressure";
-import type { CharacterSurfaceInkCanvasTools, CharacterSurfaceInkTool } from "./use-character-surface-ink-canvas-input";
+import type { CharacterSurfaceInkCanvasInputOptions, CharacterSurfaceInkCanvasTools, CharacterSurfaceInkTool } from "./use-character-surface-ink-canvas-input";
 import type { CharacterSurfaceInkLayerActions } from "./use-character-surface-ink-layer-actions";
 import type {
   CharacterSurfaceInkDocument,
@@ -80,6 +80,7 @@ export interface CharacterSurfaceInkRuntimeState extends CharacterSurfaceInkLaye
   readonly style: CharacterSurfaceInkStyle;
   readonly setStyle: (patch: Partial<CharacterSurfaceInkStyle>) => void;
   readonly strokeCount: number;
+  readonly inProgress: boolean;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   readonly undo: () => void;
@@ -129,6 +130,7 @@ export function useCharacterSurfaceInkRuntime({
   modelKey,
   revisionKey,
   authoringDocument,
+  readAuthoringSnapshot,
   authoringReady = true,
   authoringEditable = true,
   onDocumentChange,
@@ -142,6 +144,7 @@ export function useCharacterSurfaceInkRuntime({
   readonly modelKey: string;
   readonly revisionKey: string;
   readonly authoringDocument?: CharacterSurfaceInkDocument;
+  readonly readAuthoringSnapshot?: CharacterSurfaceInkCanvasInputOptions["readAuthoringSnapshot"];
   readonly authoringReady?: boolean;
   readonly authoringEditable?: boolean;
   readonly onDocumentChange?: (document: CharacterSurfaceInkDocument) => boolean | void;
@@ -181,9 +184,9 @@ export function useCharacterSurfaceInkRuntime({
 
   const ready = controlled ? authoringReady : loadedModelKey === modelKey;
   const editable = ready && (!controlled || authoringEditable);
-  useEffect(() => { documentRef.current = document; }, [document]);
+  useLayoutEffect(() => { documentRef.current = document; }, [document]);
   useEffect(() => { styleRef.current = style; }, [style]);
-  useEffect(() => { onDocumentChangeRef.current = onDocumentChange; }, [onDocumentChange]);
+  useLayoutEffect(() => { onDocumentChangeRef.current = onDocumentChange; }, [onDocumentChange]);
   // 펜선 그룹을 다시 짓는 효과보다 먼저 돈다 — 다시 지을 때 늘 지금 외곽선 설정을 쓴다.
   useEffect(() => { outlineRef.current = outline; }, [outline]);
   useEffect(() => {
@@ -305,12 +308,13 @@ export function useCharacterSurfaceInkRuntime({
   const deactivate = useCallback(() => setActiveState(false), []);
   const invalidate = useCallback(() => h.texturePaintInvalidateRef?.current?.(), [h.texturePaintInvalidateRef]);
 
-  useCharacterSurfaceInkCanvasInput({
+  const { cancelInput, inProgress } = useCharacterSurfaceInkCanvasInput({
     active,
     editable,
     tool,
     h,
     modelKey,
+    readAuthoringSnapshot,
     documentRef,
     styleRef,
     toolsRef,
@@ -332,6 +336,7 @@ export function useCharacterSurfaceInkRuntime({
   });
 
   const undo = useCallback(() => {
+    if (cancelInput()) return;
     if (controlled) { authoringUndo?.(); return; }
     const previous = historyRef.current.past.pop();
     if (!previous) return;
@@ -339,9 +344,10 @@ export function useCharacterSurfaceInkRuntime({
     documentRef.current = previous;
     setDocument(previous);
     setHistoryRevision((value) => value + 1);
-  }, [authoringUndo, controlled]);
+  }, [authoringUndo, cancelInput, controlled]);
 
   const redo = useCallback(() => {
+    if (cancelInput()) return;
     if (controlled) { authoringRedo?.(); return; }
     const next = historyRef.current.future.pop();
     if (!next) return;
@@ -349,7 +355,7 @@ export function useCharacterSurfaceInkRuntime({
     documentRef.current = next;
     setDocument(next);
     setHistoryRevision((value) => value + 1);
-  }, [authoringRedo, controlled]);
+  }, [authoringRedo, cancelInput, controlled]);
 
   const removeStroke = useCallback((strokeId: string) => {
     const current = documentRef.current;
@@ -426,7 +432,8 @@ export function useCharacterSurfaceInkRuntime({
     style,
     setStyle,
     strokeCount,
-    canUndo: controlled ? authoringCanUndo : historyRef.current.past.length > 0 && historyRevision >= 0,
+    inProgress,
+    canUndo: inProgress || (controlled ? authoringCanUndo : historyRef.current.past.length > 0 && historyRevision >= 0),
     canRedo: controlled ? authoringCanRedo : historyRef.current.future.length > 0 && historyRevision >= 0,
     undo,
     redo,

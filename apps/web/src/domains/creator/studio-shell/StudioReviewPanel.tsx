@@ -684,7 +684,7 @@ export function StudioReviewPanel({
               ))}
             </div>
           </div>
-          <div className="mt-3 max-h-[60vh] space-y-3 overflow-y-auto overscroll-contain">
+          <div className="mt-3 max-h-[60dvh] space-y-3 overflow-y-auto overscroll-contain">
             {visibleThreads.length === 0 ? (
               <p className="rounded-xl bg-card/80 p-5 text-center text-xs text-fg-3">
                 {bt("조건에 맞는 검토 내용이 없어요.", "No matching review items.")}

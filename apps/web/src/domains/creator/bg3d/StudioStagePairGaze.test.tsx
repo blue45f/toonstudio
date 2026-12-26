@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStageDialoguePairPicker } from "./StudioStageDialoguePairPicker";
 import { StudioStagePairGaze } from "./StudioStagePairGaze";
+import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import type { StagePairGazeCommand } from "./studio-stage-pair-gaze";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { useStageDialoguePair } from "./useStageDialoguePair";
@@ -64,6 +65,28 @@ describe("두 사람의 시선 편집", () => {
     }
     view.rerender(<Controls h={{ ...pair, frozenCut: true }} />);
     expect(button()).toHaveProperty("disabled", true);
+  });
+
+  it("지후와 카시안은 시선만 맞추거나 말할 사람을 선택할 수 있다", () => {
+    const entries = ["academy-male", "rofan-duke"].map(name => {
+      const entry = findStudioStageActorCatalogEntry("ts-vrm-hero-v1-" + name);
+      if (!entry) throw new Error(name);
+      return entry;
+    });
+    const customModels = entries.map((entry, i) => ({ id: "actor-" + i, name: entry.labelKo, modelId: entry.id }));
+    const modelLibrary = entries.map(entry => ({ id: entry.id, contentHash: "sha256:" + entry.sha256 }));
+    const commitStagePairGaze = vi.fn<StagePairGazeCommand>(() => "applied");
+    render(<Controls h={{ customModels, modelLibrary, commitStagePairGaze }} />);
+    const actors = customModels.map(({ id, modelId }, i) => ({ id, modelId, contentHash: modelLibrary[i].contentHash }));
+    const gaze = button(), speak = screen.getByRole("button", { name: /카시안.*말하기/u });
+    fireEvent.click(gaze);
+    expect(commitStagePairGaze).toHaveBeenLastCalledWith({ mode: "gaze", actors });
+    expect(screen.getByRole("status").textContent).toContain("고개를 서로에게");
+    expect(gaze.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
+    fireEvent.click(speak);
+    expect(commitStagePairGaze).toHaveBeenLastCalledWith({ mode: "dialogue", actors: [actors[1], actors[0]] });
+    expect(screen.getByRole("status").textContent).toContain("손짓과 시선");
+    expect(speak.getAttribute("aria-describedby")).toBe(screen.getByRole("status").id);
   });
 
   it("명령 후 다른 사람의 편집은 안내를 유지하고 당사자의 실행 취소와 관절 편집은 지운다", () => {

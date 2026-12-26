@@ -36,10 +36,14 @@ describe("atelier-clarity-media-packs", () => {
     for (const [key, hero] of entries) {
       expect(hero.key).toBe(key);
       assertPublicAssetExists(hero.src);
+      expect(hero.jewelIconSrc).toMatch(/^\/brand\/toonstudio-premium-icons\/[a-z0-9-]+\.webp$/u);
+      assertPublicAssetExists(hero.jewelIconSrc);
       srcs.add(hero.src);
 
       const ko = resolveAtelierClarityHeroLocale(key as AtelierClarityHeroKey, "ko");
       const en = resolveAtelierClarityHeroLocale(key as AtelierClarityHeroKey, "en");
+      expect(ko.jewelIconSrc).toBe(hero.jewelIconSrc);
+      expect(en.jewelIconSrc).toBe(hero.jewelIconSrc);
       expect(ko.chips).toHaveLength(3);
       expect(en.chips).toHaveLength(3);
 

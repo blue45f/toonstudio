@@ -146,7 +146,7 @@ export function MotionWebtoonVisualHeroStrip({
           "카메라 달리·조명 전환 Veo 모션 스터디 미리보기",
           "Preview camera dolly & lighting Veo motion studies",
         )}
-        disclosureCount={VEO_STUDY_ITEMS.length}
+        disclosureCount={VEO_STUDY_ITEMS.length + 1}
       >
         <div
           data-testid="motion-veo-study-grid"

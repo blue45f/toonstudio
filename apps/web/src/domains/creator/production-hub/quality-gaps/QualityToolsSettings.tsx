@@ -19,6 +19,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 
+import { SwitchIndicator } from "@/shared/components/ui/switch";
 import {
   formatI18nTemplate,
   getCurrentUiLocale,
@@ -127,9 +128,7 @@ function ToggleRow({
       onClick={onToggle}
     >
       <span>{label}</span>
-      <span aria-hidden="true" className="text-xs font-semibold text-fg-2">
-        {checked ? "ON" : "OFF"}
-      </span>
+      <SwitchIndicator checked={checked} />
     </button>
   );
 }
@@ -532,7 +531,7 @@ export function QualityToolsSettings({
             <>
               <p
                 id="quality-tools-pending-counts"
-                className="mt-1 text-xs leading-6 text-fg-2 [word-break:keep-all]"
+                className="mt-1 text-xs leading-6 text-fg-2 tabular-nums [word-break:keep-all]"
               >
                 <span className="block">
                   {formatI18nTemplate(

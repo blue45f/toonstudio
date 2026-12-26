@@ -21,9 +21,9 @@ export interface SceneEmptyProps {
 /** 빈 화면과 오류: 그림 하나, 한 줄, 단추 하나. */
 export function SceneEmpty({ scene, text, action, role = "status", children, className }: SceneEmptyProps) {
   return (
-    <div role={role} data-slot="empty-state" className={cn("mx-auto flex w-full max-w-md flex-col items-center gap-3 py-6 text-center", className)}>
+    <div role={role} data-slot="empty-state" className={cn("mx-auto flex w-full min-w-0 max-w-md flex-col items-center gap-3 px-2 py-6 text-center", className)}>
       <ScenePanel scene={scene} ratio="photo" playback="hover" decorative className="w-full max-w-72 rounded-xl" />
-      <h2 className="m-0 text-base font-semibold text-fg [word-break:keep-all]">{text}</h2>
+      <h2 className="m-0 text-base font-semibold text-fg [word-break:keep-all] [text-wrap:balance]">{text}</h2>
       {children}
       {action ? <SceneAction {...action} tone="line" /> : null}
     </div>

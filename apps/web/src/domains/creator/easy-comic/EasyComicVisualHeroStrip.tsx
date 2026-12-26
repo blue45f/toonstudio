@@ -91,7 +91,7 @@ export function EasyComicVisualHeroStrip({
           "콘티 작업 흐름 · 집중 피아노 사운드 열기",
           "Storyboard Craft Notes & Focus Piano Audio",
         )}
-        disclosureCount={2}
+        disclosureCount={3}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <article className="grid gap-2.5 rounded-xl border border-line bg-card p-3">

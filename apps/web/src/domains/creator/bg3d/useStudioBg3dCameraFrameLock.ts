@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useState } from "react";
 import type { StudioBg3dCompositionGuideMode } from "./studio-bg3d-composition-guide";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import type { StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 
 interface OrbitHost {
@@ -59,13 +60,20 @@ export function useStudioBg3dCameraFrameLock(session: string | null) {
   };
 }
 
-/** 편집기는 같은 캔버스를 유지하므로 정밀 도구로 이동할 때 명시적으로 해제한다. */
-export function useStudioBg3dFrameLockMode(
-  simplified: boolean,
-  locked: boolean,
-  setLocked?: (locked: boolean) => void,
-) {
+type ViewportModeHost = Pick<StudioBg3dEditorHostBag,
+  "cameraFrameLocked" | "setCameraFrameLocked" | "isQuadView" | "setIsQuadView" | "isCapturing" | "isBatchRenderingShots"
+>;
+
+/** 같은 캔버스를 옮길 때 다음 화면에서 조작할 수 없는 보기 상태만 해제한다. */
+export function useStudioBg3dViewportMode(simplified: boolean, host: ViewportModeHost) {
+  const { cameraFrameLocked, setCameraFrameLocked, isQuadView, setIsQuadView, isCapturing, isBatchRenderingShots } = host;
+  const [turntableRunning, setTurntableRunning] = useState(false);
+  // 자동 회전은 일시 정지와 달리 정밀 화면을 다시 열어도 재생하지 않는다.
+  if (simplified && turntableRunning) setTurntableRunning(false);
   useLayoutEffect(() => {
-    if (!simplified && locked) setLocked?.(false);
-  }, [simplified, locked, setLocked]);
+    if (!simplified && cameraFrameLocked) setCameraFrameLocked?.(false);
+    // 촬영 도중에는 주 카메라가 추적하는 영역을 교체하지 않는다.
+    if (simplified && isQuadView && !isCapturing && !isBatchRenderingShots) setIsQuadView(false);
+  }, [simplified, cameraFrameLocked, setCameraFrameLocked, isQuadView, setIsQuadView, isCapturing, isBatchRenderingShots]);
+  return { turntableRunning, setTurntableRunning };
 }

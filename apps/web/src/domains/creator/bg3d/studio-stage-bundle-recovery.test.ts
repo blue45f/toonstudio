@@ -11,6 +11,7 @@ import { recoverStageBundle } from "./studio-stage-bundle-recovery";
 import { captureStageBundleSelection } from "./studio-stage-catalog-selection";
 import { resolveGenreStarterBundleSpawnPlan, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES } from "./studio-stage-mcp-asset-packs";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
+import { stageTabletopContacts } from "./studio-stage-tabletop-selection";
 
 const laptop = "meshy-prop-open-laptop";
 const coffee = "modern-cafe-creator";
@@ -66,6 +67,19 @@ async function fixture(id: string, remove: string[], profile: "desktop" | "mobil
 }
 
 describe("기존 받침에 묶음의 누락품 복원", () => {
+  it.each([
+    ["creator-studio-desk", "korean-school-desk", ["smartphone-tripod", "open-laptop"]],
+    ["rooftop-afterschool-breeze", "rooftop-steel-bench", ["fantasy-lantern"]],
+    ["korean-pocha-night", "korean-pocha-table", ["fantasy-lantern"]],
+    ["seoul-oktap-starlight", "korean-pocha-table", []],
+  ] as const)("%s의 회전·확대한 실제 가구 위 소품만 찾는다", async (id, furniture, expected) => {
+    const { host, models } = await fixture(id, []);
+    const table = "meshy-prop-" + furniture;
+    expect(models.some(model => model.id === table)).toBe(true);
+    const contacts = stageTabletopContacts(host, models.map(model => ({ ...model, locked: false })), [], table);
+    expect(contacts).toEqual(new Map(expected.map(prop => ["meshy-prop-" + prop, table] as const)));
+  });
+
   it.each(["desktop", "mobile"] as const)("%s에서 이동·회전·확대하고 잠근 GLB 상판마다 원래 자리를 되찾는다", async profile => {
     const cache = new Map<string, Group>();
     for (const { id } of STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES) {
@@ -135,8 +149,13 @@ describe("기존 받침에 묶음의 누락품 복원", () => {
     expect(recover()).toBeNull();
   });
 
-  it("작은 상자가 목적지를 차지하면 전체를 보류하고 다른 곳으로 옮긴 뒤에만 추가한다", async () => {
-    const { host, recover, objects, models } = await fixture(coffee, [laptop, "meshy-prop-iced-coffee-cup"]);
+  it.each([
+    [coffee, [laptop, "meshy-prop-iced-coffee-cup"]],
+    ["rainy-school-commute", ["meshy-prop-handheld-smartphone", "meshy-prop-iced-coffee-cup"]],
+    ["academy-hallway-locker-lunch", ["meshy-prop-convenience-bento-tray"]],
+    ["rofan-arcane-archive", ["meshy-prop-fantasy-grimoire", "meshy-prop-atelier-desk-lamp"]],
+  ] as const)("%s에서 한 자리라도 막히면 전체를 보류하고 비운 뒤에만 누락품을 추가한다", async (id, props) => {
+    const { host, recover, objects, models, pending } = await fixture(id, [...props]);
     const origin = recover()?.models[0].positionOffset;
     if (!origin) throw new Error("상판 없음");
     const box = new Mesh(new BoxGeometry(0.05, 0.05, 0.05));
@@ -149,12 +168,15 @@ describe("기존 받침에 묶음의 누락품 복원", () => {
     expect(recover()).toBeNull();
     box.position.x += 4;
     blocker.position = box.position.toArray();
+    const before = structuredClone(models);
     const safe = recover();
-    expect(safe?.models).toHaveLength(2);
+    expect(safe?.models.map(spec => spec.entry.id)).toEqual(props);
+    expect(safe?.isCurrent()).toBe(true);
+    expect(models).toEqual(before);
     box.position.x -= 4;
     expect(safe?.isCurrent()).toBe(false);
     expect(recoverStageBundle({ ...host, effectivelyVisibleLayerIds: new Set() },
-      resolveGenreStarterBundleSpawnPlan(coffee, []), resolveGenreStarterBundleSpawnPlan(coffee, [models[0].id]))).toBeNull();
+      resolveGenreStarterBundleSpawnPlan(id, []), pending)).toBeNull();
   });
 
   it("실제 가져오기는 활성 원고와 위치가 그대로일 때만 높이·좌표를 한 번 전달한다", async () => {

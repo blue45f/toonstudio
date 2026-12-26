@@ -243,16 +243,21 @@ describe("Cloudflare static response rules", () => {
     expect(hashedAssetsRule).toContain("Cache-Control: public, max-age=31536000, immutable");
   });
 
-  it("gives the catalog manifests and wildcard *manifest*.json paths a single revalidating Cache-Control in production rules", () => {
-    const headers = readFileSync("apps/web/public/_headers", "utf8");
-    for (const manifest of [
+  it("에셋 목록은 매번 재검증하고 버전이 붙은 글꼴만 장기 캐시로 덮어쓴다", () => {
+    const rules = readFileSync("apps/web/public/_headers", "utf8").trim().split(/\r?\n\r?\n/u);
+    const overrides = rules.filter((rule) => /^ {2}! /mu.test(rule));
+    const manifests = [
       "/assets/3d/environments/bundle-v1/theme-packs.json",
       "/assets/*/manifest.json",
       "/assets/*-manifest.json",
-    ]) {
-      expect(headers).toContain(`${manifest}\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate\n`);
-    }
-    // 변경 가능한 테마 팩·매니페스트 와일드카드 규칙 3건에 일반 에셋의 immutable을 제거한다.
-    expect(headers.match(/^ {2}! /gmu)).toHaveLength(3);
+    ];
+    const fonts = ["/fonts/pretendard/v1.3.9/*", "/fonts/nanum-myeongjo/v31/*", "/fonts/space-grotesk/v22/*"];
+    // 제거 지시와 대체 헤더를 경로별로 대조해 누락·중복·예상치 못한 규칙도 검사한다.
+    expect(overrides.map((block) => block.replaceAll("\r", "")).sort()).toEqual([
+      ...manifests.map((source) =>
+        `${source}\n  ! Cache-Control\n  Cache-Control: public, max-age=0, must-revalidate\n  CDN-Cache-Control: no-cache`),
+      ...fonts.map((source) =>
+        `${source}\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable`),
+    ].sort());
   });
 });

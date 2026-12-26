@@ -5,11 +5,14 @@ import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { resolveStageCameraSubjects } from "./studio-stage-dialogue-pair";
 import { stageSelectionIssue } from "./studio-stage-selection";
 import { createStageModelResolver } from "./studio-stage-model-identity";
+import { tableFrame } from "./studio-stage-tabletop-frame";
 import { findTabletopSpot, stageTabletop, tabletopChoices, type StageTabletop, type TabletopObstacle } from "./studio-stage-tabletop";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 export type StageTabletopHost = Pick<StudioUnifiedStageHostLike,
   "open" | "isTransforming" | "physicsInteractionLocked" | "isRestoringScene" | "importMarketplaceModelFiles" |
+  "setSelectedIds" | "setSelectedSharedCharacterElementId" | "isCapturing" | "isBatchRenderingShots" |
+  "captureInFlightRef" | "placementActive" | "immersiveSceneActive" |
   "selectedIds" | "selectedIdsRef" | "customModels" | "getCustomModels" | "physicsRuntimeSourceRef" |
   "modelLibrary" | "attachmentByStorageModelIdRef" | "genericModelClassifications" | "readyCloneIds" | "failedCloneIds" |
   "primitives" | "primitiveObjectsRef" | "sharedCharacters" | "sharedCharacterStatuses" | "captureRef" | "frozenCut"
@@ -34,40 +37,6 @@ export function selectedTabletop(h: StageTabletopHost) {
   const { contentHash, locked, kind } = createStageModelResolver(h)(model);
   const surface = contentHash && stageTabletop(contentHash);
   return !locked && kind === "prop" && surface ? { model, contentHash, surface } : null;
-}
-
-/** 실제 상판의 좌표계로 돌려서 측정한다. 월드 경계만 쓰면 45도 돌린 책상이 더 커진다. */
-function tableFrame(root: Object3D, surface: StageTabletop) {
-  root.updateWorldMatrix(true, true);
-  const matrix = root.matrixWorld;
-  const e = matrix.elements;
-  if (!root.visible || !e.every(Number.isFinite) || matrix.determinant() <= 0 || e[5] <= 0
-    || Math.max(Math.abs(e[1]), Math.abs(e[4]), Math.abs(e[6]), Math.abs(e[9])) > 1e-5
-    || Math.abs(e[0] * e[8] + e[2] * e[10]) > 1e-5) return null;
-  const yaw = Math.atan2(-e[2], e[0]);
-  const unrotate = new Matrix4().makeRotationY(-yaw);
-  const bounds = new Box3(), point = new Vector3(), local = new Matrix4();
-  // 등록 루트에는 사용자가 연결한 물체도 들어간다. 원본 상판의 경계에는 포함하지 않는다.
-  const pending = [root];
-  while (pending.length) {
-    const node = pending.pop();
-    if (!node?.visible) continue;
-    const entityId = node.userData.studioBg3dEntityId;
-    if (node !== root && typeof entityId === "string" && entityId !== root.userData.studioBg3dEntityId) continue;
-    pending.push(...node.children);
-    if (!(node instanceof Mesh) || node.userData.studioBg3dSelectionHighlightFor) continue;
-    local.multiplyMatrices(unrotate, node.matrixWorld);
-    const count = node.geometry.getAttribute("position")?.count ?? 0;
-    for (let i = 0; i < count; i++) bounds.expandByPoint(node.getVertexPosition(i, point).applyMatrix4(local));
-  }
-  const scale = bounds.getSize(new Vector3()).divide(new Vector3(...surface.size));
-  const unit = Math.min(scale.x, scale.y, scale.z);
-  if (unit <= 0 || !scale.toArray().every(Number.isFinite)) return null;
-  const origin = bounds.getCenter(new Vector3());
-  origin.y = bounds.min.y + surface.top * scale.y;
-  const project = new Matrix4().makeScale(1 / scale.x, 1 / scale.y, 1 / scale.z)
-    .multiply(new Matrix4().makeTranslation(-origin.x, -origin.y, -origin.z)).multiply(unrotate);
-  return { project, scale, yaw, unit };
 }
 
 // 방 한 채가 한 메시인 경우에는 외벽 경계가 방 안의 모든 상판을 덮는다.

@@ -388,7 +388,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
               />
 
               <section hidden={hideOnTab("face")}>
-                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-fg">
+                <h3 className="mb-2 flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
                   <Compass size={15} className="text-accent" aria-hidden />
                   {text("title")}
                 </h3>
@@ -443,11 +443,11 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
               </section>
 
               <section hidden={hideOnTab("face")} className="rounded-xl border border-line bg-card/45 p-3">
-                <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-fg">
+                <h3 className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all]">
                   <Sliders size={14} className="text-accent" aria-hidden />
                   {text("mixTitle")}
                 </h3>
-                <p className="mb-3 text-xs leading-relaxed text-fg-3">
+                <p className="mb-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                   {text("mixHint")}
                 </p>
 
@@ -462,7 +462,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                       key={cat.id}
                       type="button"
                       className={cx(
-                        "rounded-lg border px-2 py-1 text-xs font-bold transition-colors",
+                        "min-h-11 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors motion-reduce:transition-none [word-break:keep-all]",
                         activeExpressionCategory === cat.id
                           ? "border-accent/60 bg-accent-soft text-accent"
                           : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -502,13 +502,18 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                                   type="button"
                                   disabled={!vrm}
                                   onClick={() => updateExpressionWeight(name, weight > 0 ? 0 : 1)}
-                                  className={cx(
-                                    "h-2 flex-1 rounded-full border transition-colors",
-                                    weight > 0 ? "border-accent bg-accent" : "border-line bg-card"
-                                  )}
+                                  className="flex min-h-11 flex-1 items-center rounded-lg px-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
                                   aria-pressed={weight > 0}
                                   aria-label={text("toggle", { name: label })}
-                                />
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className={cx(
+                                      "block h-2 w-full rounded-full border transition-colors motion-reduce:transition-none",
+                                      weight > 0 ? "border-accent bg-accent" : "border-line bg-card"
+                                    )}
+                                  />
+                                </button>
                               ) : (
                                 <input
                                   type="range"
@@ -522,7 +527,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                                   onChange={(e) => updateExpressionWeight(name, Number(e.target.value))}
                                 />
                               )}
-                              <span className="w-8 text-right numeral">{Math.round(weight * 100)}%</span>
+                              <span className="w-9 text-right numeral tabular-nums">{Math.round(weight * 100)}%</span>
                             </div>
                           );
                         })}
@@ -537,7 +542,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
 
                 <button
                   type="button"
-                  className="mt-3 w-full rounded-lg border border-line bg-card py-1.5 text-xs text-fg hover:bg-raised disabled:opacity-45"
+                  className="mt-3 min-h-11 w-full rounded-lg border border-line bg-card py-1.5 text-xs text-fg hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
                   disabled={!vrm || Object.keys(expressionWeights).length === 0}
                   onClick={() => {
                     setExpressionWeights({});
@@ -637,7 +642,7 @@ export function StudioVrmPoserPanelBodyA({ h }: { h: StudioVrmPoserHost }) {
                   }}
                 />
 
-                <label className="mb-3 flex items-center gap-2 text-xs text-fg-2 cursor-pointer bg-card/30 border border-line/50 p-2 rounded-lg hover:bg-raised/40 transition-colors">
+                <label className="mb-3 flex min-h-11 items-center gap-2 text-xs text-fg-2 cursor-pointer bg-card/30 border border-line/50 p-2 rounded-lg hover:bg-raised/40 transition-colors motion-reduce:transition-none [word-break:keep-all]">
                   <input
                     type="checkbox"
                     checked={preserveExpression}

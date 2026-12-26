@@ -6,6 +6,7 @@ import {
   NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { useI18n } from "@/shared/lib/i18n";
 
 const FOCUS_RING =
@@ -42,7 +43,8 @@ export function McpAutomationVisualStrip() {
   return (
     <AtelierPageVisualHero
       testId="mcp-automation-visual-strip"
-      imageSrc="/brand/atelier-page-heroes/hero-studio-mcp.webp"
+      imageSrc="/brand/atelier-page-heroes/mcp-automation-relay-atelier-hero.webp"
+      jewelIconSrc="/brand/toonstudio-premium-icons/mcp.webp"
       imageAlt={t(
         "MCP 49종 표준 툴과 로컬 CLI 파이프라인이 원고 공정을 자동 연결하는 작업실 원화",
         "Studio workbench illustration showing 49 MCP tools and CLI automating production steps",
@@ -135,7 +137,7 @@ export function McpAutomationVisualStrip() {
         "MCP 자동화 베틀 · 인쇄 프리플라이트 원화 보기",
         "View MCP automation loom & print preflight artwork",
       )}
-      disclosureCount={MCP_CRAFT_ARTWORKS.length}
+      disclosureCount={MCP_CRAFT_ARTWORKS.length + 1}
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {MCP_CRAFT_ARTWORKS.map((art) => {
@@ -167,6 +169,7 @@ export function McpAutomationVisualStrip() {
           );
         })}
       </div>
+      <JewelStudioMediaDock heroId="mcp-automation-relay-atelier" ko={ko} />
     </AtelierPageVisualHero>
   );
 }

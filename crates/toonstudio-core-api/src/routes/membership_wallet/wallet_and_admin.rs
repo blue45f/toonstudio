@@ -251,28 +251,95 @@ fn handle_activity_claim(
     if !is_activity_point_key(activity) {
         return Err(ApiError::bad_request("지원하지 않는 포인트 활동이에요."));
     }
-    let clean_meta = sanitize_activity_claim_metadata(body.get("metadata"));
-    let val = run_ledger(state, ledger, false, |d| {
-        if d.member_levels.get(&actor.id).is_some_and(|l| l.trust_level == "restricted") {
-            return Ok(json!({ "granted": false, "restricted": true, "activity": activity, "points": 0 }));
+    let val = grant_activity_points(state, ledger, now_ms, ActivityGrantInput {
+        user_id: &actor.id,
+        activity,
+        source_ref: bounded_text(body.get("sourceRef"), 180),
+        metadata: sanitize_activity_claim_metadata(body.get("metadata")),
+        client_claim: true,
+    })?;
+    Ok(no_store_json(201, &val))
+}
+
+struct ActivityGrantInput<'a> {
+    user_id: &'a str,
+    activity: &'a str,
+    source_ref: String,
+    metadata: serde_json::Map<String, Value>,
+    client_claim: bool,
+}
+
+/// 운세 컨트롤러에서 결과를 만든 뒤 호출하는 서버 전용 적립 경로.
+/// 외부 activity/계정/적립액을 받지 않고 같은 지갑 원장과 제한 정책만 사용한다.
+pub(in crate::routes) fn grant_fortune_use(
+    state: &CoreState,
+    ctx: &RequestContext,
+    mode: &str,
+    now_ms: u64,
+) -> Result<(), ApiError> {
+    let Some(actor) = state.domain_actor(ctx)? else {
+        return Ok(());
+    };
+    grant_activity_points(
+        state,
+        &state.membership_wallet,
+        now_ms,
+        ActivityGrantInput {
+            user_id: &actor.id,
+            activity: "fortune.used",
+            source_ref: random_uuid_v4(),
+            metadata: serde_json::Map::from_iter([("mode".into(), json!(mode))]),
+            client_claim: false,
+        },
+    )?;
+    Ok(())
+}
+
+fn grant_activity_points(
+    state: &CoreState,
+    ledger: &Mutex<MembershipWalletLedger>,
+    now_ms: u64,
+    input: ActivityGrantInput<'_>,
+) -> Result<Value, ApiError> {
+    let ActivityGrantInput {
+        user_id,
+        activity,
+        source_ref,
+        metadata,
+        client_claim,
+    } = input;
+    run_ledger(state, ledger, false, |d| {
+        if d.member_levels
+            .get(user_id)
+            .is_some_and(|l| l.trust_level == "restricted")
+        {
+            return Ok(
+                json!({ "granted": false, "restricted": true, "activity": activity, "points": 0 }),
+            );
         }
-        let source_ref = bounded_text(body.get("sourceRef"), 180);
         if source_ref.is_empty() {
             return Err(ApiError::bad_request("포인트 적립 근거 식별자가 필요해요."));
         }
         let policy = effective_activity_policy(activity, &d.policy_overrides)
             .ok_or_else(|| ApiError::bad_request("지원하지 않는 포인트 활동이에요."))?;
-        if policy.claim_mode != "client" {
-            return Err(ApiError::forbidden("이 활동은 서버가 확인한 경우에만 포인트를 적립해요."));
+        if client_claim && policy.claim_mode != "client" {
+            return Err(ApiError::forbidden(
+                "이 활동은 서버가 확인한 경우에만 포인트를 적립해요.",
+            ));
         }
         if policy.points == 0 || policy.daily_grant_limit == 0 {
-            return Ok(json!({ "granted": false, "disabled": true, "activity": activity, "points": 0 }));
+            return Ok(
+                json!({ "granted": false, "disabled": true, "activity": activity, "points": 0 }),
+            );
         }
         let source = format!("activity:{activity}");
         let source_key = bounded_str(&format!("{source}:{source_ref}"), 240);
         let (day_key, day_start, day_end) = kst_day_bounds(now_ms);
-        let account_id = d.ensure_account(&actor.id, PUBLIC_WALLET_ASSET, now_ms);
-        if d.lots.iter().any(|l| l.account_id == account_id && l.source_key == source_key) {
+        let account_id = d.ensure_account(user_id, PUBLIC_WALLET_ASSET, now_ms);
+        if d.lots
+            .iter()
+            .any(|l| l.account_id == account_id && l.source_key == source_key)
+        {
             return Ok(json!({
                 "granted": false, "idempotent": true, "activity": activity,
                 "points": 0, "dailyGrantLimit": policy.daily_grant_limit,
@@ -281,7 +348,13 @@ fn handle_activity_claim(
         let today_lots: Vec<&WalletLotRecord> = d
             .lots
             .iter()
-            .filter(|l| l.user_id == actor.id && l.asset == PUBLIC_WALLET_ASSET && l.source == source && l.created_at_ms >= day_start && l.created_at_ms < day_end)
+            .filter(|l| {
+                l.user_id == user_id
+                    && l.asset == PUBLIC_WALLET_ASSET
+                    && l.source == source
+                    && l.created_at_ms >= day_start
+                    && l.created_at_ms < day_end
+            })
             .collect();
         let count = today_lots.len() as u64;
         if count >= policy.daily_grant_limit {
@@ -291,19 +364,21 @@ fn handle_activity_claim(
             }));
         }
         if let Some(latest) = today_lots.iter().map(|l| l.created_at_ms).max() {
-            if policy.cooldown_seconds > 0 && now_ms.saturating_sub(latest) < policy.cooldown_seconds * 1_000 {
+            if policy.cooldown_seconds > 0
+                && now_ms.saturating_sub(latest) < policy.cooldown_seconds * 1_000
+            {
                 return Ok(json!({
                     "granted": false, "cooldown": true, "activity": activity,
                     "points": 0, "cooldownSeconds": policy.cooldown_seconds,
                 }));
             }
         }
-        let mut meta = clean_meta;
+        let mut meta = metadata;
         meta.insert("activity".into(), json!(activity));
         meta.insert("dayKey".into(), json!(day_key));
         let grant = d.grant_lot(
             GrantLotInput {
-                user_id: &actor.id,
+                user_id,
                 asset: PUBLIC_WALLET_ASSET,
                 amount: policy.points,
                 source: &source,
@@ -323,8 +398,7 @@ fn handle_activity_claim(
             "dailyGrantLimit": policy.daily_grant_limit,
             "remainingDailyGrants": policy.daily_grant_limit.saturating_sub(count + u64::from(grant.granted)),
         }))
-    })?;
-    Ok(no_store_json(201, &val))
+    })
 }
 
 fn handle_admin_set_policy(

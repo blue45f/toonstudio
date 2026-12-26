@@ -213,7 +213,7 @@ test("실제 PNG 파일을 생성하고 이미지 서명과 해상도를 검증�
 });
 
 async function openAuthoringTools(root: Locator, page: Page, info: TestInfo): Promise<Locator> {
-  const launcher = root.getByRole("button", { name: "캐릭터 저작 도구", exact: true });
+  const launcher = root.getByRole("button", { name: "캐릭터 세부 편집 열기", exact: true });
   if (!(await launcher.isVisible())) await activate(root.getByRole("button", { name: "편집 도구 펼치기", exact: true }), info);
   await activate(launcher, info);
   const panel = page.locator('[data-character-authoring-workbench="true"]');
@@ -222,9 +222,9 @@ async function openAuthoringTools(root: Locator, page: Page, info: TestInfo): Pr
 }
 
 async function downloadAuthoringDocument(page: Page, panel: Locator, info: TestInfo, name: string) {
-  await activate(panel.getByRole("tab", { name: "웹 코어", exact: true }), info);
+  await activate(panel.getByRole("tab", { name: "환경 검사", exact: true }), info);
   const pending = page.waitForEvent("download");
-  await activate(panel.getByRole("button", { name: "V3 내보내기", exact: true }), info);
+  await activate(panel.getByRole("button", { name: "편집 파일 내보내기", exact: true }), info);
   const download = await pending;
   const path = info.outputPath(name);
   await download.saveAs(path);
@@ -240,7 +240,7 @@ async function downloadAuthoringDocument(page: Page, panel: Locator, info: TestI
 test("실제 헤어 메시 미리보기·확정·V3 저장·재열기를 끝까지 연결한다", async ({ page }, info) => {
   let root = await openCharacter(page);
   let panel = await openAuthoringTools(root, page, info);
-  await activate(panel.getByRole("tab", { name: "헤어 저작", exact: true }), info);
+  await activate(panel.getByRole("tab", { name: "헤어 가닥", exact: true }), info);
   const groom = panel.getByRole("region", { name: "헤어 가이드 편집", exact: true });
   const preview = groom.getByRole("button", { name: "헤어 미리보기", exact: true });
   const apply = groom.getByRole("button", { name: "헤어 적용", exact: true });

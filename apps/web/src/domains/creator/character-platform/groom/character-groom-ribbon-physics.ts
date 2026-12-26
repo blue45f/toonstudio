@@ -325,10 +325,10 @@ export function applyHairWheelProfileStep(
   shortcut: HairWheelShortcutKind,
 ): CharacterGroomProfile {
   if (shortcut === "shift-scroll-up") {
-    return { ...profile, lengthScale: Number(Math.min(3, profile.lengthScale + 0.2).toFixed(3)) };
+    return { ...profile, lengthScale: Number(Math.max(profile.lengthScale, Math.min(4, profile.lengthScale + 0.2)).toFixed(3)) };
   }
   if (shortcut === "shift-scroll-down") {
-    return { ...profile, lengthScale: Number(Math.max(0.2, profile.lengthScale - 0.2).toFixed(3)) };
+    return { ...profile, lengthScale: Number(Math.min(profile.lengthScale, Math.max(0.1, profile.lengthScale - 0.2)).toFixed(3)) };
   }
   if (shortcut === "alt-scroll-up") {
     return { ...profile, curl: Number(Math.min(1, profile.curl + 0.05).toFixed(3)) };
@@ -337,7 +337,7 @@ export function applyHairWheelProfileStep(
     return { ...profile, curl: Number(Math.max(0, profile.curl - 0.05).toFixed(3)) };
   }
   if (shortcut === "width-inc") {
-    return { ...profile, baseWidth: Number(Math.min(0.25, profile.baseWidth + 0.01).toFixed(4)) };
+    return { ...profile, baseWidth: Number(Math.max(profile.baseWidth, Math.min(0.25, profile.baseWidth + 0.01)).toFixed(4)) };
   }
-  return { ...profile, baseWidth: Number(Math.max(0.002, profile.baseWidth - 0.01).toFixed(4)) };
+  return { ...profile, baseWidth: Number(Math.min(profile.baseWidth, Math.max(0.005, profile.baseWidth - 0.01)).toFixed(4)) };
 }

@@ -6,7 +6,9 @@ import { StudioStageAddCard } from "./StudioStageAddCard";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { tabletopChoices, type StageTabletop } from "./studio-stage-tabletop";
 import { planStageTabletop, selectedTabletop, type StageTabletopHost } from "./studio-stage-tabletop-scene";
+import { planTabletopSelection, selectedTabletopSupport } from "./studio-stage-tabletop-selection";
 import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
+import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -17,8 +19,44 @@ interface Props {
 }
 
 export function StudioStageTabletopTools(props: Props) {
-  const selected = selectedTabletop(props.h);
-  return selected && <TabletopChoices key={selected.model.id} {...props} surface={selected.surface} />;
+  const { h, busy } = props;
+  const bt = useBilingual("StudioStageTabletopTools");
+  const [notice, setNotice] = useState<{ ids: Set<string>; text: string } | null>(null);
+  const selected = selectedTabletop(h);
+  const anchor = selectedTabletopSupport(h);
+  const active = h.selectedIdsRef?.current ?? h.selectedIds;
+  const feedback = notice && active?.size === notice.ids.size && [...active].every(id => notice.ids.has(id))
+    ? notice.text : "";
+  const disabled = busy || h.isTransforming || h.physicsInteractionLocked || h.isRestoringScene
+    || h.frozenCut || h.isCapturing || h.isBatchRenderingShots || h.placementActive;
+  const choose = () => {
+    if (!anchor || disabled || !h.setSelectedIds) return;
+    const result = planTabletopSelection(h, anchor);
+    if (typeof result === "string") {
+      const messages = {
+        empty: bt("이 가구 위에 함께 옮길 수 있는 소품이 없어요.", "No movable props were found on this furniture."),
+        ambiguous: bt("받침이 겹쳐 있어요. 소품을 직접 선택해 주세요.", "The supports overlap. Select the props yourself."),
+        unavailable: bt("가구와 소품의 위치를 확인한 뒤 다시 시도해 주세요.", "Check the furniture and props, then try again."),
+      };
+      setNotice({ ids: new Set([anchor.model.id]), text: messages[result] });
+      return;
+    }
+    h.setSelectedSharedCharacterElementId?.(null);
+    h.setSelectedIds(result);
+    setNotice({ ids: result, text: bt(`가구와 소품 ${result.size - 1}개를 함께 선택했어요.`,
+      `Selected the furniture and ${result.size - 1} ${result.size === 2 ? "prop" : "props"}.`) });
+  };
+  if (!selected && !anchor && !feedback) return null;
+  return (
+    <div className="grid min-w-0 gap-2 [word-break:keep-all]">
+      {anchor && <button type="button" data-testid="studio-stage-select-tabletop" disabled={disabled} onClick={choose}
+        className={`min-h-11 min-w-11 rounded-lg border border-line bg-card px-3 py-2 text-xs font-semibold text-fg hover:bg-raised disabled:text-fg-2 ${STUDIO_FOCUS_RING}`}>
+        {bt("상판 소품 함께 선택", "Select tabletop props together")}
+      </button>}
+      <p aria-live="polite" aria-atomic="true" className={feedback ? "text-xs leading-relaxed text-fg" : "sr-only"}>{feedback}</p>
+      {selected && <TabletopChoices key={selected.model.id} {...props} surface={selected.surface} />}
+    </div>
+  );
 }
 
 function TabletopChoices({ h, busy, onAdd, surface }: Props & { readonly surface: StageTabletop }) {

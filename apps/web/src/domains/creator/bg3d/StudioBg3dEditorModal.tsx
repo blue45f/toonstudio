@@ -71,6 +71,7 @@ import {
   type StudioBg3dSceneDocument,
 } from "./studio-bg3d-scene-document";
 import type { StudioBg3dSectionCapSummary } from "./studio-bg3d-section-cap-coordination";
+import type { StageShotFileAction } from "./studio-stage-shot-file";
 import {
   DEFAULT_BG3D_WALL_CUTAWAY_CONFIG,
   type Bg3dWallCutawayConfig,
@@ -80,6 +81,7 @@ import { readStorySceneCues } from "../scene-3d/story-scene-cues";
 import { StoryRenderCapture, captureStoryRender } from "./story-render-input";
 
 interface StudioBg3dShotBatchProgress {
+  readonly sceneFile?: StageShotFileAction;
   readonly stage: "render" | "contact" | "archive";
   readonly completed: number;
   readonly total: number;
@@ -351,6 +353,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
   useLayoutEffect(() => notifyStudioBg3dViewportLayoutChange(viewportMount), [experienceMode, viewportMount]);
   const [guideOpen, setGuideOpen] = useState(false);
   const batchCancel = useRef<HTMLButtonElement>(null);
+  const fileAction = isBatchRenderingShots ? shotBatchProgress?.sceneFile : undefined;
   useLayoutEffect(() => {
     // 도우미와 캔버스는 촬영 중 inert 상태라 헤더에서 중단할 수 있어야 한다.
     if (open && isBatchRenderingShots) batchCancel.current?.focus({ preventScroll: true });
@@ -522,7 +525,22 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
                 <span className="sm:hidden">정밀</span>
               </button>
             </div>}
-            {isBatchRenderingShots ? (
+            {fileAction ? (
+              <>
+                <span data-testid="bg3d-batch-progress" role="status" className="text-xs font-semibold text-fg">
+                  {fileAction.phase === "saving" ? bt("파일 저장 중", "Saving file")
+                    : fileAction.phase === "cancelling" ? bt("저장 취소 중", "Cancelling")
+                    : bt("구도 복원 중", "Restoring view")}
+                </span>
+                <button type="button" ref={batchCancel} data-testid="bg3d-batch-cancel" data-bg3d-initial-focus="true"
+                  aria-label={bt("파일 저장 취소", "Cancel file export")} aria-disabled={fileAction.phase !== "saving"}
+                  className={studioBg3dClassNames(STUDIO_BG3D_CONTROL_BUTTON, "border-line bg-card text-fg hover:bg-raised aria-disabled:text-fg-2")}
+                  onClick={fileAction.phase === "saving" ? fileAction.cancel : undefined}>
+                  <X size={14} aria-hidden className="hidden sm:inline" />
+                  {bt("취소", "Cancel")}
+                </button>
+              </>
+            ) : isBatchRenderingShots ? (
               <>
                 <span data-testid="bg3d-batch-progress" className="text-xs font-semibold tabular-nums text-fg" role="status" aria-live="polite">
                   {shotBatchProgress?.stage === "contact" ? bt("모아보기", "Overview")

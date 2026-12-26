@@ -1,3 +1,7 @@
+import { isStudioVrmCharacterDrawing } from "./studio-vrm-character-drawing";
+
+export { isStudioVrmCharacterDrawing, STUDIO_VRM_DRAWING_MAX_BYTES, STUDIO_VRM_DRAWING_LIMITS } from "./studio-vrm-character-drawing";
+
 type Fields = Record<string, unknown>;
 
 export function hasVrmSceneFields(value: unknown, keys: readonly string[]): value is Fields {
@@ -8,7 +12,7 @@ export function hasVrmSceneFields(value: unknown, keys: readonly string[]): valu
 const root = ["kind", "version", "model", "pose", "expressions", "camera", "appearance", "rig", "props", "sceneProps",
   "lighting", "lightingTone", "physics", "env", "render", "surfacePaint"];
 
-const optionalRoot = ["characterDocumentId", "presetSelection"];
+const optionalRoot = ["characterDocumentId", "presetSelection", "characterDrawing"];
 
 export interface StudioVrmPresetSelection {
   readonly poseId?: string;
@@ -47,6 +51,8 @@ export function hasStudioVrmV6Fields(v: unknown): v is Fields & { rig: Fields; p
   if (typeof v !== "object" || v === null
     || !hasVrmSceneFields(v, root.concat(optionalRoot.filter(key => Object.hasOwn(v, key))))
     || (Object.hasOwn(v, "characterDocumentId") && !isStudioVrmCharacterDocumentId(v.characterDocumentId))
+    || (Object.hasOwn(v, "characterDrawing")
+      && (!Object.hasOwn(v, "characterDocumentId") || !isStudioVrmCharacterDrawing(v.characterDrawing, v.model)))
     || (Object.hasOwn(v, "presetSelection") && !isStudioVrmPresetSelection(v.presetSelection))) return false;
   return v.kind === "studio-vrm-scene" && v.version === 6
     && hasVrmSceneFields(v.rig, ["version", "jointProfile", "fullBodyIk", "footPlant", "floorHeight"])

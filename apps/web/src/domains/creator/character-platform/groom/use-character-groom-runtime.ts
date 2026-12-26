@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Matrix4, Object3D, Scene } from "three";
+import { Object3D, Scene, type Matrix4 } from "three";
 
-import { CharacterGroomThreeRuntime, type CharacterGroomRenderOptions } from "./character-groom-three-runtime";
+import type { CharacterGroomThreeRuntime, CharacterGroomRenderOptions } from "./character-groom-three-runtime";
+import { characterGroomHeadMatrix } from "./character-groom-head-matrix";
 import { measureStudioVrmHeadFit } from "../../vrm/studio-vrm-head-measure";
 import { isStudioVrmCustomPart } from "../../vrm/studio-vrm-authored-attachment";
 
@@ -64,67 +65,80 @@ export function useCharacterGroomRuntime({ h, document, modelKey, originalHairMa
   const invalidateRef = h.texturePaintInvalidateRef;
   useEffect(() => {
     if (!head || !enabled) return;
-    const runtime = new CharacterGroomThreeRuntime(head, () => invalidateRef?.current?.());
-    runtimeRef.current = runtime;
     return () => {
-      runtime.dispose();
-      if (runtimeRef.current === runtime) runtimeRef.current = null;
+      runtimeRef.current?.dispose();
+      runtimeRef.current = null;
     };
   }, [head, enabled, invalidateRef]);
   useEffect(() => {
-    const runtime = runtimeRef.current;
-    if (!runtime || !head || !enabled) return;
+    if (!head || !enabled) return;
     const captureScene: unknown = h.captureRef?.current?.scene;
     const scene = captureScene instanceof Scene ? captureScene : null;
     const modelRoot = h.vrm?.scene;
-    let current = true;
+    // 불러오는 동안 모델을 뗐다 다시 붙이면 마지막 요청만 머리에 메시를 올린다.
+    let generation = 0;
     const clear = () => {
-      runtime.clear();
+      generation++;
+      runtimeRef.current?.clear();
       setRendered({ input, state: { status: "idle", error: null, guideCount: 0, triangleCount: 0, skippedGuideCount: 0 } });
     };
-    const rebuild = () => {
+    const render = async () => {
       if (scene && modelRoot && scene.getObjectById(modelRoot.id) !== modelRoot) {
         clear();
         return;
       }
-      setRendered({ input, state: { status: "building", error: null, guideCount: 0, triangleCount: 0, skippedGuideCount: 0 } });
-      let anatomicalToRawHead: Matrix4 | undefined;
-      if (normalizedHead && readGuideHeadFit && document.groom.groups.some((group) => group.guides.some((guide) => guide.coordinateSpace === "anatomical-head"))) {
-        head.updateWorldMatrix(true, false);
-        normalizedHead.updateWorldMatrix(true, false);
-        anatomicalToRawHead = head.matrixWorld.clone().invert().multiply(normalizedHead.matrixWorld);
-        if (readGuideHeadFit().frontSign < 0) anatomicalToRawHead.multiply(new Matrix4().makeRotationY(Math.PI));
+      const request = ++generation;
+      if (!document.groom.groups.some(group => group.visible && group.guides.length)) {
+        runtimeRef.current?.clear();
+        setRendered({ input, state: {
+          status: "ready", error: null, guideCount: 0, triangleCount: 0, skippedGuideCount: 0, notices: [], attachedGuideIds: [],
+        } });
+        return;
       }
-      void runtime.update(document.groom, document.topology.revision, document.look.colors.hairBase ?? "#32251f", {
-        anatomicalToRawHead, originalHairMaterial: document.look.colors.hairBase ? undefined : originalHairMaterial,
-        ...(scene ? { surface: { scene, modelKey } } : {}), materialOverrides: document.look.materialOverrides,
-        onSurfaceInvalidated: (guideId, notice) => {
-          queueMicrotask(() => {
-            if (!current) return;
-            setRendered((previous) => previous?.input !== input ? previous : {
-              input, state: {
-                ...previous.state, guideCount: Math.max(0, previous.state.guideCount - 1),
-                skippedGuideCount: previous.state.skippedGuideCount + 1,
-                attachedGuideIds: previous.state.attachedGuideIds?.filter((id) => id !== guideId),
-                notices: [...new Set([...(previous.state.notices ?? []), notice])],
-              },
+      setRendered({ input, state: { status: "building", error: null, guideCount: 0, triangleCount: 0, skippedGuideCount: 0 } });
+      try {
+        let runtime = runtimeRef.current;
+        if (!runtime) {
+          const { CharacterGroomThreeRuntime } = await import("./character-groom-three-runtime");
+          if (request !== generation) return;
+          runtime = new CharacterGroomThreeRuntime(head, () => invalidateRef?.current?.());
+          runtimeRef.current = runtime;
+        }
+        let anatomicalToRawHead: Matrix4 | undefined;
+        if (normalizedHead && readGuideHeadFit && document.groom.groups.some((group) => group.guides.some((guide) => guide.coordinateSpace === "anatomical-head"))) {
+          anatomicalToRawHead = characterGroomHeadMatrix(head, normalizedHead, readGuideHeadFit().frontSign);
+        }
+        const result = await runtime.update(document.groom, document.topology.revision, document.look.colors.hairBase ?? "#32251f", {
+          anatomicalToRawHead, originalHairMaterial: document.look.colors.hairBase ? undefined : originalHairMaterial,
+          ...(scene ? { surface: { scene, modelKey } } : {}), materialOverrides: document.look.materialOverrides,
+          onSurfaceInvalidated: (guideId, notice) => {
+            queueMicrotask(() => {
+              if (request !== generation) return;
+              setRendered((previous) => previous?.input !== input ? previous : {
+                input, state: {
+                  ...previous.state, guideCount: Math.max(0, previous.state.guideCount - 1),
+                  skippedGuideCount: previous.state.skippedGuideCount + 1,
+                  attachedGuideIds: previous.state.attachedGuideIds?.filter((id) => id !== guideId),
+                  notices: [...new Set([...(previous.state.notices ?? []), notice])],
+                },
+              });
             });
-          });
-        },
-      }).then((result) => {
-        if (current && result.status === "ready") setRendered({ input, state: { ...result, status: "ready", error: null } });
-      }).catch((error: unknown) => {
-        if (current) setRendered({ input, state: {
+          },
+        });
+        if (request === generation && result.status === "ready") setRendered({ input, state: { ...result, status: "ready", error: null } });
+      } catch (error: unknown) {
+        if (request === generation) setRendered({ input, state: {
           status: "error", error: error instanceof Error ? error.message : "헤어 메시를 생성하지 못했어요.",
           guideCount: 0, triangleCount: 0, skippedGuideCount: 0,
         } });
-      });
+      }
     };
+    const rebuild = () => { void render(); };
     modelRoot?.addEventListener("added", rebuild);
     modelRoot?.addEventListener("removed", clear);
     rebuild();
     return () => {
-      current = false;
+      generation++;
       modelRoot?.removeEventListener("added", rebuild);
       modelRoot?.removeEventListener("removed", clear);
     };

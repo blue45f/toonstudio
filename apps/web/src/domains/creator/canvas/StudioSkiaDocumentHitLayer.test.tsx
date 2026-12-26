@@ -99,11 +99,16 @@ function dispatchDown(event: HitEvent) {
 
 describe("Skia 문서 선택의 도구 권위 경계", () => {
   it("두 렌더러에 현재 입력 차단과 주석 핀 권한을 같은 경로로 전달한다", () => {
-    const source = readFileSync(resolve(process.cwd(), "apps/web/src/domains/creator/canvas/StudioCanvasViewportStageHost.tsx"), "utf8");
-    expect(source).toContain("canvasInteractionBlocked: viewport.canvasInteractionBlocked,");
-    expect(source).toContain("commentPinArmed: viewport.commentPinArmed,");
-    expect(source).toContain("autoColorScribbleCanvasArmed: viewport.autoColorScribbleCanvasArmed,");
-    expect(source).toContain("selectionState={documentLayerProps}");
+    const canvas = resolve(process.cwd(), "apps/web/src/domains/creator/canvas");
+    const stage = readFileSync(resolve(canvas, "StudioCanvasViewportStageHost.tsx"), "utf8");
+    const layers = readFileSync(resolve(canvas, "studio-stage-layer-props.ts"), "utf8");
+    const props = layers.match(/export function buildStudioDocumentLayerProps\([\s\S]*?return \{([^}]*)\}/u)?.[1];
+    for (const key of Object.keys(idleSelection)) {
+      expect(props).toContain(`${key}: viewport.${key},`);
+    }
+    expect(stage).toContain("const documentLayerProps = buildStudioDocumentLayerProps({ viewport,");
+    expect(stage).toContain("<StudioCanvasViewportDocumentLayer {...documentLayerProps} />");
+    expect(stage).toMatch(/<StudioSkiaDocumentHitLayer\b[^>]*\bselectionState=\{documentLayerProps\}/u);
   });
   it.each(Object.keys(idleSelection).filter((key) => key !== "tool"))(
     "%s 동안 요소 선택을 바꾸지 않고 상위 포인터 이벤트를 보존한다",

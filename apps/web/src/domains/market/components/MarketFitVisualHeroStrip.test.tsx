@@ -27,7 +27,7 @@ describe("MarketFitVisualHeroStrip", () => {
     expect(container.querySelector("audio")).toBeNull();
 
     const img = screen.getByTestId("hero-market-fit-lab").querySelector("img");
-    expect(img?.getAttribute("src")).toBe("/brand/ink-tide/scenes/dial.webp");
+    expect(img?.getAttribute("src")).toBe("/brand/atelier-page-heroes/market-fit-workbench-atelier-hero.webp");
 
     const toggle = screen.getByTestId("market-fit-audio-toggle");
     expect(toggle.className).toContain("min-h-11");

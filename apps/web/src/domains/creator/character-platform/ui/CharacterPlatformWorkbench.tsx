@@ -1,13 +1,18 @@
 import {
   Cpu,
   Download,
-  Gauge,
+  ArrowRight,
+  ExternalLink,
+  Scissors,
+  SlidersHorizontal,
   Layers,
   PenLine,
+  Redo2,
   Save,
   RefreshCw,
   ShieldCheck,
   Trash2,
+  Undo2,
   Upload,
   PersonStanding,
   X,
@@ -54,7 +59,6 @@ import { useT } from "@/shared/lib/i18n";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import {
-  VRM_CHARACTER_SUB_ROUTES,
   VRM_LICENSE_PRESETS,
   resolveCreatorPostActionBridgeRoutes,
   summarizeVrmUsageMatrix,
@@ -78,14 +82,28 @@ const ICON_BUTTON = cn(
   STUDIO_FOCUS_RING,
 );
 
-const TABS: readonly { readonly id: WorkbenchTab; readonly label: string; readonly labelEn: string; readonly icon: typeof ShieldCheck }[] = [
-  { id: "quality", label: "품질", labelEn: "Quality", icon: ShieldCheck },
-  { id: "presets", label: "프리셋", labelEn: "Presets", icon: Save },
-  { id: "groom", label: "헤어 저작", labelEn: "Hair authoring", icon: Layers },
-  { id: "pose", label: "포즈", labelEn: "Pose", icon: PersonStanding },
-  { id: "ink", label: "3D 펜선", labelEn: "3D ink", icon: PenLine },
-  { id: "render", label: "렌더", labelEn: "Render", icon: Layers },
-  { id: "runtime", label: "웹 코어", labelEn: "Web core", icon: Cpu },
+const TABS: readonly {
+  readonly id: WorkbenchTab;
+  readonly icon: typeof ShieldCheck;
+  readonly label: string;
+  readonly english: string;
+  readonly hint: string;
+  readonly englishHint: string;
+}[] = [
+  { id: "groom", icon: Scissors, label: "헤어 가닥", english: "Hair",
+    hint: "가닥을 골라 길이와 모양을 다듬으세요.", englishHint: "Shape and style individual locks." },
+  { id: "pose", icon: PersonStanding, label: "포즈", english: "Pose",
+    hint: "움직일 부위와 고정할 관절을 정하세요.", englishHint: "Choose which body parts to move or lock." },
+  { id: "ink", icon: PenLine, label: "3D 펜선", english: "3D ink",
+    hint: "얼굴과 옷 위에 직접 그리세요.", englishHint: "Draw on the face or clothing." },
+  { id: "presets", icon: Save, label: "프리셋", english: "Presets",
+    hint: "마음에 드는 조합을 저장해 다시 쓰세요.", englishHint: "Save combinations to use again." },
+  { id: "render", icon: Layers, label: "렌더", english: "Render",
+    hint: "시선과 구도, PSD 레이어를 확인하세요.", englishHint: "Check gaze, framing and PSD layers." },
+  { id: "quality", icon: ShieldCheck, label: "지원 범위", english: "Features",
+    hint: "이 캐릭터로 쓸 수 있는 기능을 확인하세요.", englishHint: "See what this character supports." },
+  { id: "runtime", icon: Cpu, label: "환경 검사", english: "System",
+    hint: "편집 파일을 관리하고 브라우저를 점검하세요.", englishHint: "Manage files and check browser support." },
 ];
 
 const POSE_REGIONS: readonly { readonly id: CharacterPoseRegion; readonly label: string }[] = [
@@ -184,6 +202,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
 }) {
   const t = useT();
   const bt = useBilingual("CharacterPlatformWorkbench");
+  const cancelledInputKey = useRef(false);
   const tabIds = useId();
   const [fileError, setFileError] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -192,7 +211,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   const titleId = useId();
   const descriptionId = useId();
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<WorkbenchTab>("quality");
+  const [tab, setTab] = useState<WorkbenchTab>("groom");
   const [importTarget, setImportTarget] = useState<ImportTarget>("manifest");
   // G12: 프리셋 적용 팝오버가 열려 있으면 Esc 가 워크벤치보다 팝오버를 먼저 닫는다.
   const presetEscapeRef = useRef<(() => boolean) | null>(null);
@@ -205,7 +224,13 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   const [vrmLicensePresetId, setVrmLicensePresetId] = useState<VrmUsageConditionMatrix["presetId"]>("webtoon-serial-ready");
   const activeVrmLicense = VRM_LICENSE_PRESETS.find((item) => item.presetId === vrmLicensePresetId) ?? VRM_LICENSE_PRESETS[0]!;
   const vrmLicenseBadges = summarizeVrmUsageMatrix(activeVrmLicense);
-  const activeSubRoute = VRM_CHARACTER_SUB_ROUTES.find((route) => route.workbenchTab === tab) ?? VRM_CHARACTER_SUB_ROUTES[0]!;
+  const currentTab = TABS.find((item) => item.id === tab) ?? TABS[0]!;
+  const tabPanelRef = useRef<HTMLDivElement>(null);
+  const selectTab = (id: WorkbenchTab, focus = false) => {
+    if (tab !== id && tabPanelRef.current) tabPanelRef.current.scrollTop = 0;
+    setTab(id);
+    if (focus) document.getElementById(`${tabIds}-${id}`)?.focus({ preventScroll: true });
+  };
   const onwardBridges = resolveCreatorPostActionBridgeRoutes(tab === "presets" ? "preset" : tab === "groom" ? "groom" : tab === "pose" ? "pose" : tab === "ink" ? "ink" : "render");
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
   const [launcherRoot, setLauncherRoot] = useState<HTMLElement | null>(null);
@@ -304,7 +329,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         const panel = panelRef.current;
         if (!panel) return false;
         const controls = Array.from(panel.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])',
         )).filter((element) => element.tabIndex >= 0 && element.getClientRects().length > 0);
         const first = controls[0];
         const last = controls[controls.length - 1];
@@ -325,6 +350,9 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         if (key !== "z" && key !== "y") return false;
         event.preventDefault();
         event.stopImmediatePropagation();
+        // 획 취소에 쓴 키를 길게 눌러도 전에 그린 획까지 사라지지 않게 한다.
+        if (event.repeat && cancelledInputKey.current) return true;
+        cancelledInputKey.current = workbench.surfaceInk.inProgress;
         if (key === "y" || event.shiftKey) workbench.surfaceInk.redo();
         else workbench.surfaceInk.undo();
         return true;
@@ -430,7 +458,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
 
   const qualityPanel = (
     <div className="space-y-3">
-      <Section title={`${workbench.compatibility.label} · ${workbench.modelId}`} description={workbench.compatibility.summary}>
+      <Section title={workbench.compatibility.label} description={workbench.compatibility.summary}>
         <div className="grid grid-cols-3 gap-2 text-center">
           <div className="rounded-xl bg-good/10 p-2"><strong className="block text-base text-good">{workbench.compatibility.supportedCount}</strong><span className="text-xs text-fg-3">지원</span></div>
           <div className="rounded-xl bg-warn/10 p-2"><strong className="block text-base text-warn">{workbench.compatibility.partialCount}</strong><span className="text-xs text-fg-3">일부</span></div>
@@ -448,7 +476,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
           ))}
         </ul>
       </Section>
-      <Section title="Canonical Character" description="검증된 토폴로지, 리그, 시맨틱 파츠, 렌더 패스 계약을 현재 모델에 연결해요.">
+      <Section title={bt("모델 설정 연결", "Model settings")} description={bt("이 캐릭터에 맞는 뼈대와 파츠 설정 파일을 연결할 수 있어요.", "Link a rig and parts file made for this character.")}>
         {workbench.canonicalManifest ? (
           <div className="rounded-xl border border-good/40 bg-good/10 p-2.5 text-xs text-good">
             <strong>{workbench.canonicalManifest.identity.topologyFamily}</strong>
@@ -500,7 +528,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
 
   const inkPanel = (
     <div className="space-y-3">
-      <Section title={`3D 펜선 · ${workbench.surfaceInk.strokeCount}획`} description="UV 픽셀이 아니라 배리센트릭 표면점과 스킨 웨이트를 가진 실제 리본 메시를 생성해요.">
+      <Section title={`3D 펜선 · ${workbench.surfaceInk.strokeCount}획`} description={bt("그린 선은 포즈를 바꿔도 같은 자리에 붙어 있어요.", "Your lines move with the character when the pose changes.")}>
         <button type="button" role="switch" aria-checked={workbench.surfaceInk.active} onClick={() => workbench.surfaceInk.setActive(!workbench.surfaceInk.active)} className={cn(PRIMARY_BUTTON, workbench.surfaceInk.active && "bg-good text-on-accent hover:bg-good")}><PenLine size={14} aria-hidden />{workbench.surfaceInk.active ? "그리기 종료" : "뷰포트에 그리기"}</button>
         <CharacterSurfaceInkToolPanel ink={workbench.surfaceInk} />
         <CharacterSurfaceInkLayerList ink={workbench.surfaceInk} />
@@ -595,21 +623,21 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         </div> : null}
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated || workbench.authoring.persistenceStatus === "saving"} onClick={() => void workbench.authoring.saveNow()}><Save size={14} aria-hidden />지금 저장</button>
-          <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated} onClick={() => requestImport("document-v3")}><Upload size={14} aria-hidden />V3 불러오기</button>
-          <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated} onClick={() => downloadText(workbench.authoring.exportJson(), `${workbench.modelId}-character-v3.json`)}><Download size={14} aria-hidden />V3 내보내기</button>
-          <button type="button" className={BUTTON} disabled={!workbench.authoring.snapshot.canUndo} onClick={workbench.authoring.undo}>V3 실행 취소</button>
-          <button type="button" className={BUTTON} disabled={!workbench.authoring.snapshot.canRedo} onClick={workbench.authoring.redo}>V3 다시 실행</button>
+          <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated} onClick={() => requestImport("document-v3")}><Upload size={14} aria-hidden />편집 파일 불러오기</button>
+          <button type="button" className={BUTTON} disabled={!workbench.authoring.hydrated} onClick={() => downloadText(workbench.authoring.exportJson(), `${workbench.modelId}-character-v3.json`)}><Download size={14} aria-hidden />편집 파일 내보내기</button>
+          <button type="button" className={BUTTON} disabled={!workbench.authoring.snapshot.canUndo} onClick={workbench.authoring.undo}>편집 실행 취소</button>
+          <button type="button" className={BUTTON} disabled={!workbench.authoring.snapshot.canRedo} onClick={workbench.authoring.redo}>편집 다시 실행</button>
         </div>
       </Section>
-      <Section title="브라우저 Worker 실동작 검증" description="문서 플래그가 아니라 실제 module Worker 또는 브라우저 fallback에서 리본 메시를 생성하고 반환 버퍼를 검증해요.">
+      <Section title={bt("3D 그리기 점검", "3D drawing check")} description={bt("브라우저에서 펜선을 만들 수 있는지 시험해요.", "Test whether your browser can draw a 3D stroke.")}>
         <button type="button" className={PRIMARY_BUTTON} disabled={runtimeTestStatus === "running"} onClick={() => void runRuntimeSelfTest()}><Cpu size={14} aria-hidden />{runtimeTestStatus === "running" ? "검증 중" : "3D 코어 검증"}</button>
         {runtimeTestMessage ? <p role="status" className={cn("rounded-lg border p-2 text-xs", runtimeTestStatus === "failed" ? "border-bad/40 bg-bad/10 text-bad" : runtimeTestStatus === "passed" ? "border-good/40 bg-good/10 text-good" : "border-line bg-panel text-fg-3")}>{runtimeTestMessage}</p> : null}
       </Section>
-      <Section title="VRoid Hub · BOOTH 3D 이용권한 매트릭스" description="캐릭터·VRM 소재의 상업 웹툰 연재, 개작, 액션 연출 허용 범위를 즉시 검증해요.">
+      <Section title={bt("소재 이용 조건", "Usage terms")} description={bt("선택한 조건에 따른 예시예요. 작품에 넣기 전 원본 라이선스를 확인하세요.", "These are examples. Check the original license before using the model.")}>
         <div data-testid="workbench-vrm-license-matrix" className="space-y-2">
           <label className="block space-y-1 text-xs font-semibold text-fg-2">
             <span>라이선스 프리셋</span>
-            <select aria-label="VRM 라이선스 프리셋" value={vrmLicensePresetId} onChange={(event) => setVrmLicensePresetId(event.currentTarget.value as VrmUsageConditionMatrix["presetId"])} className={cn("min-h-10 w-full rounded-xl border border-line bg-panel px-2.5 text-xs text-fg", STUDIO_FOCUS_RING)}>
+            <select aria-label="VRM 라이선스 프리셋" value={vrmLicensePresetId} onChange={(event) => setVrmLicensePresetId(event.currentTarget.value as VrmUsageConditionMatrix["presetId"])} className={cn("min-h-11 w-full rounded-xl border border-line bg-panel px-2.5 text-xs text-fg", STUDIO_FOCUS_RING)}>
               {VRM_LICENSE_PRESETS.map((preset) => <option key={preset.presetId} value={preset.presetId}>{preset.koTitle}</option>)}
             </select>
           </label>
@@ -630,31 +658,32 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
       {!viewportOverlay ? <div aria-hidden className="fixed inset-0 z-[94] bg-scrim/25" onPointerDown={close} /> : null}
       <div ref={panelRef} role="dialog" aria-modal={!viewportOverlay} data-character-authoring-workbench="true" data-drawing={drawing ? "true" : undefined} data-groom-preview={compactGroomPreview ? "true" : undefined} data-studio-vrm-child-tool="true" data-studio-vrm-child-history={drawing || tab === "ink" ? "surface-ink" : undefined} aria-labelledby={titleId} aria-describedby={compactGroomPreview ? undefined : descriptionId} tabIndex={-1} className={cn("fixed right-2 z-[95] flex w-[min(31rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border border-line bg-panel shadow-[0_24px_80px_oklch(0.04_0.01_70/0.65)] outline-none", viewportOverlay ? "bottom-2" : "inset-y-2", compactGroomPreview && "max-h-[40dvh]")}>
         <header className={cn("flex shrink-0 items-center gap-3 border-b border-line px-3", compactGroomPreview ? "py-1" : "py-2.5")}>
-          {compactGroomPreview ? <h2 id={titleId} className="min-w-0 flex-1 text-sm font-bold text-fg">{t("studio.character.groom.preview", "헤어 미리보기")}</h2> : <div className="min-w-0 flex-1"><p className="text-xs font-bold tracking-wide text-accent">CHARACTER PLATFORM V3 · WEB FIRST</p><h2 id={titleId} className="truncate text-base font-bold text-fg">캐릭터 품질 워크벤치</h2><p data-testid="workbench-vroid-subroute" className="truncate text-xs text-fg-3">{activeSubRoute.koLabel} · <code>{activeSubRoute.vroidRoutePattern}</code></p><p id={descriptionId} className="sr-only">공식 캐릭터, 파츠 프리셋, Pose, 3D 펜선, 렌더 패스, 브라우저 저작 코어를 관리해요.</p></div>}
-          <button type="button" aria-label="캐릭터 품질 워크벤치 닫기" className={ICON_BUTTON} onClick={close}><X size={17} aria-hidden /></button>
+          {compactGroomPreview ? <h2 id={titleId} className="min-w-0 flex-1 text-sm font-bold text-fg">{t("studio.character.groom.preview", "헤어 미리보기")}</h2> : <div className="min-w-0 flex-1 [word-break:keep-all]">
+            <h2 id={titleId} className="text-base font-bold text-fg">{bt("캐릭터 세부 편집", "Character details")}</h2>
+            <p id={descriptionId} className={drawing ? "sr-only" : "mt-0.5 text-xs leading-relaxed text-fg-2"}>
+              {bt(currentTab.hint, currentTab.englishHint)}
+            </p>
+          </div>}
+          {drawing ? <div className="flex shrink-0 gap-1">
+            <button type="button" className={cn(ICON_BUTTON, "disabled:opacity-40")} disabled={!workbench.surfaceInk.canUndo}
+              aria-label={bt("펜선 실행 취소", "Undo ink")} onClick={workbench.surfaceInk.undo}><Undo2 size={17} aria-hidden /></button>
+            <button type="button" className={cn(ICON_BUTTON, "disabled:opacity-40")} disabled={!workbench.surfaceInk.canRedo}
+              aria-label={bt("펜선 다시 실행", "Redo ink")} onClick={workbench.surfaceInk.redo}><Redo2 size={17} aria-hidden /></button>
+          </div> : null}
+          <button type="button" aria-label={bt("캐릭터 세부 편집 닫기", "Close character details")} className={ICON_BUTTON} onClick={close}><X size={17} aria-hidden /></button>
         </header>
-        {!viewportOverlay ? <nav aria-label="단계별 연관 이동 동선" data-testid="workbench-onward-bridge" className="flex flex-wrap items-center gap-1.5 border-b border-line bg-card/50 px-3 py-1.5 text-xs">
-          <span className="font-bold text-fg-3">다음 동선:</span>
-          {onwardBridges.map((bridge) => (
-            <a key={bridge.id} href={bridge.href} className="inline-flex items-center rounded-full border border-line bg-panel px-2 py-0.5 font-semibold text-fg-2 hover:border-accent/60 hover:text-accent">
-              {bridge.koLabel}
-            </a>
-          ))}
-          <CharacterShaperCameraStyleSelect workbench disabled={Boolean(h.viewportCameraInteractionLocked || h.isCapturing)} />
-          <CharacterShaperGazeSelect h={h} workbench />
-        </nav> : null}
         {drawing ? <div className="flex flex-wrap items-center gap-3 p-3 [word-break:keep-all]">
           <p className="min-w-[12rem] flex-1 text-xs leading-relaxed text-fg-3">{workbench.surfaceInk.tool === "eraser"
             ? t("studio.character.ink.drawingHint.eraser", "지울 펜선 위를 문지르세요. 손을 떼면 한 번에 지워져요.")
             : t("studio.character.ink.drawingHint.pen", "캐릭터 표면에 그리세요. 그리기를 종료하면 펜선 도구로 돌아가요.")}<span role="status" className="block font-semibold text-accent empty:hidden">{workbench.surfaceInk.notice}</span></p>
           <CharacterSurfaceInkToolSwitch ink={workbench.surfaceInk} />
           <button type="button" className={PRIMARY_BUTTON} onClick={() => workbench.surfaceInk.setActive(false)}>그리기 종료</button>
-        </div> : <>{!compactGroomPreview ? <div role="tablist" aria-label={bt("캐릭터 품질 기능", "Character quality tools")} className="grid grid-cols-4 gap-1 border-b border-line px-2 py-2">
+        </div> : <>{!compactGroomPreview ? <div role="tablist" aria-label={bt("캐릭터 편집 도구", "Character tools")} className="grid grid-cols-4 gap-1 border-b border-line px-2 py-2">
           {TABS.map((item) => {
             const Icon = item.icon;
             return <button key={item.id} id={`${tabIds}-${item.id}`} type="button" role="tab"
               aria-controls={`${tabIds}-panel`} tabIndex={tab === item.id ? 0 : -1}
-              aria-selected={tab === item.id} onClick={() => setTab(item.id)}
+              aria-selected={tab === item.id} onClick={() => selectTab(item.id)}
               onKeyDown={(event) => {
                 const index = TABS.findIndex((candidate) => candidate.id === item.id);
                 const nextIndex = event.key === "ArrowRight" ? (index + 1) % TABS.length
@@ -664,13 +693,31 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
                 const next = TABS[nextIndex];
                 if (!next) return;
                 event.preventDefault();
-                setTab(next.id);
-                document.getElementById(`${tabIds}-${next.id}`)?.focus({ preventScroll: true });
-              }} className={cn("flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold", STUDIO_FOCUS_RING, tab === item.id ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised hover:text-fg")}><Icon size={15} aria-hidden /><span className="truncate">{bt(item.label, item.labelEn)}</span></button>;
+                selectTab(next.id, true);
+              }} className={cn("flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold", STUDIO_FOCUS_RING, tab === item.id ? "bg-accent-soft text-fg ring-1 ring-inset ring-accent/50" : "text-fg-2 hover:bg-raised hover:text-fg")}><Icon size={15} aria-hidden /><span className="[word-break:keep-all]">{bt(item.label, item.english)}</span></button>;
           })}
         </div> : null}
-        <div id={`${tabIds}-panel`} role={compactGroomPreview ? undefined : "tabpanel"} aria-labelledby={compactGroomPreview ? undefined : `${tabIds}-${tab}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
+        <div ref={tabPanelRef} id={`${tabIds}-panel`} role={compactGroomPreview ? undefined : "tabpanel"} aria-labelledby={compactGroomPreview ? undefined : `${tabIds}-${tab}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 [word-break:keep-all]">
+          {!viewportOverlay && tab === "render" ? <section aria-label={bt("촬영 설정", "Camera settings")}
+            className="mb-3 flex flex-wrap items-center gap-2 rounded-xl border border-line bg-card p-3">
+            <CharacterShaperCameraStyleSelect workbench disabled={Boolean(h.viewportCameraInteractionLocked || h.isCapturing)} />
+            <CharacterShaperGazeSelect h={h} workbench />
+          </section> : null}
           {tab === "quality" ? qualityPanel : tab === "presets" ? presetsPanel : tab === "groom" ? <CharacterGroomPanel authoring={workbench.authoring} runtime={workbench.groom} previewPrefix={groomPreviewPrefix} compactPreview={compactGroomPreview} /> : tab === "pose" ? posePanel : tab === "ink" ? inkPanel : tab === "render" ? renderPanel : runtimePanel}
+          {!viewportOverlay ? <nav aria-label={bt("이어서 작업하기", "Continue editing")} data-testid="workbench-onward-bridge"
+            className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-3 text-xs">
+            {onwardBridges.map((bridge) => {
+              const next = TABS.find((item) => bridge.id === `to-${item.id}`);
+              if (next) return <button key={bridge.id} type="button" className={BUTTON}
+                onClick={() => selectTab(next.id, true)}>{bt(next.label, next.english)}<ArrowRight size={15} aria-hidden /></button>;
+              const label = bridge.id === "to-market" ? bt("3D 소재", "3D assets")
+                : bridge.id === "to-cuts" ? bt("컷츠 스튜디오", "Cuts Studio")
+                  : bridge.id === "to-showcase" ? bt("창작 갤러리", "Gallery") : bt("원고 스튜디오", "Studio");
+              return <a key={bridge.id} href={bridge.href} target="_blank" rel="noopener noreferrer" className={BUTTON}>
+                {label}<ExternalLink size={14} aria-hidden /><span className="sr-only">{bt("새 탭에서 열기", "Open in a new tab")}</span>
+              </a>;
+            })}
+          </nav> : null}
         </div></>}
         {workbench.renderExtras?.status === "building" ? <p role="status" className="border-t border-line px-3 py-2 text-xs text-fg-3">{t("studio.character.authoring.extrasBuilding", "캐릭터 질감과 윤곽선을 입히는 중이에요.")}</p> : null}
         {workbench.renderExtras?.warnings.length ? <p role="status" className="border-t border-line px-3 py-2 text-xs text-warn">{workbench.renderExtras.warnings.join(" · ")}</p> : null}
@@ -682,7 +729,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         </div> : null}
         {fileError ? <p role="alert" className="border-t border-line px-3 py-2 text-xs text-bad">{fileError}</p> : null}
         {workbench.notice ? <p role="status" className="border-t border-line bg-card px-3 py-2 text-xs font-semibold text-accent">{workbench.notice}</p> : null}
-        {!compactGroomPreview ? <footer data-testid="workbench-shaper-context-statusbar" className="flex min-h-6 flex-wrap items-center gap-2 border-t border-line bg-panel px-3 py-1 text-xs text-fg-2">
+        {!shellCompact ? <footer data-testid="workbench-shaper-context-statusbar" className="flex min-h-6 flex-wrap items-center gap-2 border-t border-line bg-panel px-3 py-1 text-xs text-fg-2">
           {shaperContextStatusGuide.map((item) => (
             <span key={item.keycap} className="inline-flex items-center gap-1">
               <kbd className="rounded border border-line-strong bg-raised px-1 py-0.5 font-mono text-xs font-bold text-accent">{item.keycap}</kbd>
@@ -696,9 +743,9 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   ) : null;
 
   const launcher = (
-      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label={bt("캐릭터 저작 도구", "Character authoring tools")} aria-haspopup="dialog" aria-expanded={open} title={bt("캐릭터 품질 워크벤치", "Character quality workbench")} onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-xs font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg", STUDIO_FOCUS_RING)}>
-        <Gauge size={16} aria-hidden />
-        <span className={launcherRoot ? "sr-only" : undefined}>{bt("저작 도구", "Authoring tools")}</span>
+      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label={bt("캐릭터 세부 편집 열기", "Open character details")} aria-haspopup="dialog" aria-expanded={open} title={bt("캐릭터 세부 편집", "Character details")} onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-xs font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg", STUDIO_FOCUS_RING)}>
+        <SlidersHorizontal size={16} aria-hidden />
+        <span className={launcherRoot ? "sr-only" : undefined}>{bt("세부 편집", "Details")}</span>
       </button>
   );
   return portalRoot ? <>{createPortal(launcher, launcherRoot ?? portalRoot)}{createPortal(panel, portalRoot)}</> : null;

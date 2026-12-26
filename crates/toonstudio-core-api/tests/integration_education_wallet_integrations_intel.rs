@@ -361,6 +361,53 @@ fn education_lifecycle_sealed_restart_and_stored_zip_portfolio() {
 }
 
 #[test]
+fn fortune_reward_survives_native_wal_restart_and_keeps_client_claim_server_only() {
+    let dir = std::env::temp_dir().join(format!("toon-fortune-wallet-{}", random_uuid_v4()));
+    fs::create_dir_all(&dir).expect("mkdir");
+    let db_path = dir.join("fortune-wallet.rdb");
+    let email = "fortune-member@toonstudio.test";
+    {
+        let (handle, mut client) =
+            start_wal_server(&db_path, &[("fortune-member", email, "user")], None);
+        let cookie = login_cookie(&mut client, email);
+        let headers = csrf_hdrs(&cookie);
+        let before = client.send("GET", "/api/membership/overview", &headers, &[]);
+        assert_eq!(before.status, 200);
+        assert_eq!(before.json()["wallet"]["points"]["available"], json!(0));
+        let used = client.send(
+            "POST",
+            "/api/fortune/used",
+            &headers,
+            br#"{"mode":"today"}"#,
+        );
+        assert_eq!(used.status, 200);
+        assert_eq!(used.json(), json!({"ok":true}));
+        let repeat = client.send("POST", "/api/fortune/used", &headers, br#"{"mode":"saju"}"#);
+        assert_eq!(repeat.status, 200);
+        let denied = client.send(
+            "POST",
+            "/api/membership/activity/claim",
+            &headers,
+            br#"{"activity":"fortune.used","sourceRef":"manual"}"#,
+        );
+        assert_eq!(denied.status, 403);
+        let after = client.send("GET", "/api/membership/overview", &headers, &[]);
+        assert_eq!(after.json()["wallet"]["points"]["available"], json!(2));
+        drop(client);
+        handle.shutdown();
+    }
+    let (handle, mut client) = start_wal_server(&db_path, &[], None);
+    let cookie = login_cookie(&mut client, email);
+    let headers = csrf_hdrs(&cookie);
+    let restored = client.send("GET", "/api/membership/overview", &headers, &[]);
+    assert_eq!(restored.status, 200);
+    assert_eq!(restored.json()["wallet"]["points"]["available"], json!(2));
+    drop(client);
+    handle.shutdown();
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn membership_wallet_edge_cache_paid_gate_case_sensitive_policy_and_restart() {
     let dir = std::env::temp_dir().join(format!("toon-p10-wallet-{}", random_uuid_v4()));
     fs::create_dir_all(&dir).expect("mkdir");

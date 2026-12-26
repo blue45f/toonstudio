@@ -40,12 +40,13 @@ test("Character Platform V3 executes its authoring core inside the browser", asy
   await expect(launcher).toBeFocused();
   await page.keyboard.press("Enter");
 
-  const dialog = page.getByRole("dialog", { name: "캐릭터 품질 워크벤치" });
+  const dialog = page.getByRole("dialog", { name: "캐릭터 세부 편집" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText("CHARACTER PLATFORM V3 · WEB FIRST")).toBeVisible();
-  await dialog.getByRole("tab", { name: "웹 코어" }).click();
+  await expect(dialog.getByRole("heading", { name: "캐릭터 세부 편집", exact: true })).toBeVisible();
+  await expect(dialog.getByRole("tab", { name: "헤어 가닥" })).toHaveAttribute("aria-selected", "true");
+  await dialog.getByRole("tab", { name: "환경 검사" }).click();
 
-  const runtime = dialog.getByRole("tabpanel", { name: "웹 코어" });
+  const runtime = dialog.getByRole("tabpanel", { name: "환경 검사" });
   await expect(runtime.getByRole("heading", { name: "브라우저 3D 실행 상태", exact: true })).toBeVisible();
   await expect(runtime.getByRole("heading", { name: /^캐릭터 문서 v3 · 수정 \d+회$/u })).toBeVisible();
   await expect(runtime.getByText("웹 실행", { exact: true })).toBeVisible();

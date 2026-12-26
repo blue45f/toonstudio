@@ -2,6 +2,7 @@ import { Film, Pause, Volume2 } from "lucide-react";
 import { useState } from "react";
 
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -35,7 +36,8 @@ export function StudioTemplatesHeroShowcase({
     <div className="[word-break:keep-all]" data-testid="studio-templates-hero-showcase">
       <AtelierPageVisualHero
         testId="hero-studio-templates"
-        imageSrc="/brand/atelier-page-heroes/hero-studio-templates.webp"
+        imageSrc="/brand/atelier-page-heroes/studio-templates-desk-atelier-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/templates.webp"
         imageAlt={bt(
           "세로 웹툰 원고지와 정사각 컷 레이아웃 카드가 정돈된 아틀리에 책상 일러스트",
           "Atelier desk illustration with vertical webtoon manuscript sheets and square panel layout cards",
@@ -49,7 +51,7 @@ export function StudioTemplatesHeroShowcase({
           { label: bt("권리 상태", "Defaults"), value: bt("안전 기본값", "Safe ready") },
         ]}
         disclosureLabel={bt("템플릿 구성과 빈 캔버스 안내", "Template defaults and blank canvas guide")}
-        disclosureCount={3}
+        disclosureCount={4}
       >
         <p className="m-0">
           {bt(
@@ -69,6 +71,7 @@ export function StudioTemplatesHeroShowcase({
             "Favorites stay in this browser and filter links sync to the URL so you can share the exact view.",
           )}
         </p>
+        <JewelStudioMediaDock heroId="studio-templates-desk-atelier" ko={isKo} />
       </AtelierPageVisualHero>
 
         <PageExtra>

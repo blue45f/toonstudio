@@ -477,8 +477,11 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     const webTests = gitFiles("apps/web").filter((path) => /\.test\.(?:ts|tsx|mts)$/u.test(path)).length;
     expect(factOf(slide, 0, "웹 테스트 파일")).toBe("5,100+");
     expect(webTests).toBeGreaterThanOrEqual(5100);
-    expect(execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", "e2e"], { encoding: "utf8" })
-      .split("\n").filter((path) => /\.spec\.(?:ts|mts)$/u.test(path)).length).toBe(Number(factOf(slide, 1, "E2E 스펙")));
+    const specs = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "--", "e2e"], { encoding: "utf8" })
+      .split("\n").filter((path) => /\.spec\.(?:ts|mts)$/u.test(path)).length;
+    expect(specs).toBe(Number(factOf(slide, 1, "E2E 스펙")));
+    expect(slide.notes.ko).toContain(`E2E 스펙은 ${specs}개`);
+    expect(slide.notes.en).toContain(`${specs} E2E specs`);
     expect(gitFiles(".github/workflows").filter((path) => /\.ya?ml$/u.test(path)).length).toBe(Number(factOf(slide, 2, "워크플로")));
     const ratchetSource = read("config/architecture-boundary-ratchet.json");
     const ratchet = JSON.parse(ratchetSource) as Record<string, number>;
@@ -547,12 +550,14 @@ describe("세미나 발표 원본: 슬라이드의 수치는 소스와 같다", 
     expect(repoPathExists("docs/perf/bundle-gate.md")).toBe(true);
   });
 
-  it("AI 개발 방식: AGENTS.md 9개, 필수 검사 9개, 루프 명령 23개, OpenWiki 주 1회 PR", () => {
+  it("AI 개발 방식: AGENTS.md 9개, 필수 검사 10개, 루프 명령 23개, OpenWiki 주 1회 PR", () => {
     const slide = slideOf("talk-ai-dev");
     const harness = read("scripts/agent-harness.mjs");
     const requiredFiles = /const REQUIRED_FILES = \[([^\]]*)\];/u.exec(harness)?.[1] ?? "";
     expect(requiredFiles.match(/"(?:[^"]*\/)?AGENTS\.md"/gu)).toHaveLength(Number(factOf(slide, 0, "AGENTS.md")));
-    expect(factOf(slide, 1, "필수 검사")).toBe("9");
+    expect(factOf(slide, 1, "필수 검사")).toBe("10");
+    expect(slide.notes.ko).toContain("CI core 필수 10개");
+    expect(slide.notes.en).toContain("10 required CI core checks");
     const commands = readdirSync(".opencode/command").filter((name) => name.startsWith("loop") && name.endsWith(".md"));
     expect(commands).toHaveLength(Number(factOf(slide, 2, "loop 명령")));
     expect(read("opencode.json")).toContain("@bybrawe/opencode-loop");

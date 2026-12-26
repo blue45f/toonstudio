@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useId, useMemo, useState, type ReactElement } from "react";
 
+import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { negotiateExtremeWebGpuProfile } from "../render/webgpu-subgroups";
 
 import {
@@ -425,12 +426,12 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
         <div className="space-y-2 rounded-xl border border-line bg-card p-3 lg:col-span-3">
           <div className="text-xs font-bold text-fg [word-break:keep-all]">{pick("지원 환경 가정", "Assumed environment")}</div>
           <button type="button" role="switch" aria-checked={coopCoepIsolated} data-testid="toggle-coop-coep-sab" onClick={handleToggleSab} className={`${SWITCH_BASE} ${coopCoepIsolated ? "border-good bg-good-soft text-good" : "border-warn bg-warning-soft text-warn"}`}>
-            <span className="text-xs font-semibold">{pick("COOP/COEP SAB 지원 가정", "Assume COOP/COEP SAB")}</span>
-            <span className="font-mono text-xs font-bold">{coopCoepIsolated ? "SAB" : "MsgCh"}</span>
+            <span className="min-w-0 text-xs font-semibold [word-break:keep-all]">{pick("COOP/COEP SAB 지원 가정", "Assume COOP/COEP SAB")}</span>
+            <SwitchIndicator checked={coopCoepIsolated} />
           </button>
           <button type="button" role="switch" aria-checked={chromePreviewEnabled} data-testid="toggle-chrome-preview" onClick={handleToggleChromePreview} className={`${SWITCH_BASE} ${chromePreviewEnabled ? "border-accent bg-accent-soft text-accent" : "border-line bg-raised text-fg-2"}`}>
-            <span className="text-xs font-semibold">{pick("Preview API 지원 가정", "Assume Preview APIs")}</span>
-            <span className="font-mono text-xs font-bold">{chromePreviewEnabled ? "ON" : "OFF"}</span>
+            <span className="min-w-0 text-xs font-semibold [word-break:keep-all]">{pick("Preview API 지원 가정", "Assume Preview APIs")}</span>
+            <SwitchIndicator checked={chromePreviewEnabled} />
           </button>
         </div>
       </div>
@@ -514,7 +515,7 @@ export function StudioMulticoreVelloSchedulerPanel(props: StudioMulticoreVelloSc
             {isEn ? velloComputeGraph.timingSourceLabelEn : velloComputeGraph.timingSourceLabelKo}
           </span>
         </div>
-        <p data-testid="vello-shader-source-example" className="text-xs text-fg-2">
+        <p data-testid="vello-shader-source-example" className="text-xs text-fg-2 [word-break:keep-all] tabular-nums">
           {pick("분광 셰이더 후보 예제", "Spectral shader candidate example")}
           {" · "}
           {gpuSourceExample.shaders.spectralBrushVariant} ({gpuSourceExample.spectralStorageBytesPerPixel} B/px)

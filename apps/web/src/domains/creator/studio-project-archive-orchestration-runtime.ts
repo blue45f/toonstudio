@@ -20,11 +20,9 @@ import { frozenStatus6Text } from "./status-i18n/studio-runtime-ops-status-i18n"
 import { resolveStudioProjectArchiveErrorMessage } from "./status-i18n/studio-producer-error-i18n-project-archive";
 import { resolveStudioVrmPaintLibraryErrorFromCause } from "./status-i18n/studio-producer-error-i18n-vrm-paint";
 
-const STUDIO_PROJECT_ARCHIVE_IMPORT_COPY_SCOPE = "creator.studio.projectArchive";
-
 /** 프로젝트 불러오기 안내 문구를 현재 로케일로 해소한다 (훅 없이 동작하는 오케스트레이션 모듈용). */
 function studioProjectArchiveImportCopy(ko: string, en: string): string {
-  return translateBilingualPair(STUDIO_PROJECT_ARCHIVE_IMPORT_COPY_SCOPE, ko, en);
+  return translateBilingualPair("creator.studio.projectArchive", ko, en);
 }
 
 const MOBILE_PROJECT_ARCHIVE_LIMITS = Object.freeze({
@@ -34,7 +32,8 @@ const MOBILE_PROJECT_ARCHIVE_LIMITS = Object.freeze({
   maxProjectBytes: 8_000_000,
 });
 
-type StudioProjectArchiveStatus = {
+export type StudioProjectArchiveStatus = {
+  readonly failureDuring?: "open" | "export";
   readonly tone: "good" | "warn" | "bad";
   readonly text: string;
 };
@@ -519,7 +518,7 @@ export function createStudioProjectArchiveOrchestration({
       setError(null);
     } catch (cause) {
       const message = resolveStudioVrmPaintLibraryErrorFromCause(cause) ?? resolveStudioProjectArchiveErrorMessage(cause, frozenStatus6Text("studio.frozenStatus6.archiveOrch.createFailed", "프로젝트 archive를 만들지 못했어요."));
-      setProjectArchiveStatus({ tone: "bad", text: message });
+      setProjectArchiveStatus({ tone: "bad", text: message, failureDuring: "export" });
       setError(message);
     } finally {
       archiveExportController?.abort();
@@ -585,7 +584,7 @@ export function createStudioProjectArchiveOrchestration({
       setError(null);
     } catch (error) {
       const message = resolveStudioVrmPaintLibraryErrorFromCause(error) ?? resolveStudioProjectArchiveErrorMessage(error, studioProjectArchiveImportCopy("프로젝트 파일을 읽는 도중 오류가 발생했어요.", "Something went wrong while reading the project file."));
-      setProjectArchiveStatus({ tone: "bad", text: message });
+      setProjectArchiveStatus({ tone: "bad", text: message, failureDuring: "open" });
       setError(message);
     }
   }
@@ -813,7 +812,7 @@ export function createStudioProjectArchiveOrchestration({
       setError(null);
     } catch (cause) {
       const message = resolveStudioVrmPaintLibraryErrorFromCause(cause) ?? resolveStudioProjectArchiveErrorMessage(cause, frozenStatus6Text("studio.frozenStatus6.archiveOrch.readFailed", "프로젝트 archive를 읽지 못했어요."));
-      setProjectArchiveStatus({ tone: "bad", text: message });
+      setProjectArchiveStatus({ tone: "bad", text: message, failureDuring: "open" });
       setError(message);
     } finally {
       setProjectArchiveBusy(false);

@@ -91,7 +91,7 @@ export const StudioFreshIdeasToolbar = memo(function StudioFreshIdeasToolbar({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <BookOpen size={16} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
-          <span className="text-sm font-medium text-fg">Fresh Ideas v3 에디토리얼 리믹스 워크벤치</span>
+          <span className="text-sm font-medium text-fg [word-break:keep-all]">Fresh Ideas v3 에디토리얼 리믹스 워크벤치</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {promotedHybridLens && (
@@ -185,7 +185,7 @@ export const StudioFreshIdeasToolbar = memo(function StudioFreshIdeasToolbar({
               data-testid={`fresh-ideas-mode-${modeId}`}
               onClick={() => onSelectMode(modeId, label)}
               onKeyDown={(event) => handleModeTabKeyDown(event, idx)}
-              className={`min-h-11 rounded-lg border px-3 py-1.5 text-xs font-medium ${
+              className={`min-h-11 rounded-lg border px-3 py-1.5 text-xs font-medium [word-break:keep-all] ${
                 activeMode === modeId
                   ? "border-accent bg-raised text-fg"
                   : "border-line bg-panel text-fg-3 hover:bg-raised"
@@ -202,7 +202,7 @@ export const StudioFreshIdeasToolbar = memo(function StudioFreshIdeasToolbar({
         >
           <summary
             data-testid="fresh-ideas-advanced-lenses-summary"
-            className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-fg-2 hover:bg-raised ${MOTION_BTN}`}
+            className={`inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-fg-2 hover:bg-raised [word-break:keep-all] ${MOTION_BTN}`}
           >
             <SlidersHorizontal size={14} strokeWidth={1.5} className="shrink-0 text-fg-2" aria-hidden />
             <span>확장 렌즈·3대 랩스</span>

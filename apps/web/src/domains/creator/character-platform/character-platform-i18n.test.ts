@@ -18,10 +18,11 @@ const DICTIONARY = read("./character-platform-i18n.ts");
 const CONSUMERS = {
   pose: read("./pose-document/CharacterPosePanel.tsx"),
   groom: read("./ui/CharacterGroomPanel.tsx"),
+  locks: read("./ui/CharacterGroomLockPicker.tsx"),
 } as const;
 const POSE_ADAPTER = read("./pose-document/character-pose-runtime-adapter.ts");
 const ALL_CONSUMERS = Object.values(CONSUMERS).join("\n");
-const OWNED = String.raw`studio\.character\.(?:poseV3\.(?:leftHand|rightHand|leftFoot|rightFoot|offset[0-2]|mirrorPose|shaperFixVector|cycleFixVector)|groom\.shaper[A-Za-z]+)`;
+const OWNED = String.raw`studio\.character\.(?:poseV3\.(?:leftHand|rightHand|leftFoot|rightFoot|offset[0-2]|mirrorPose|shaperFixVector|cycleFixVector)|groom\.lock[A-Z][A-Za-z]*)`;
 const OWNED_KEY = new RegExp(`^${OWNED}$`, "u");
 const OWNED_KEY_LITERAL = new RegExp(`"(${OWNED})"`, "gu");
 
@@ -149,7 +150,7 @@ describe("캐릭터 플랫폼 포즈 v3·헤어 패널 문구 사전", () => {
     }
   });
 
-  it("문구를 그리는 두 패널은 모두 이 사전을 불러온다", () => {
+  it("문구를 그리는 패널은 모두 이 사전을 불러온다", () => {
     for (const [name, source] of Object.entries(CONSUMERS)) {
       expect(source, name).toContain('import "../character-platform-i18n";');
     }

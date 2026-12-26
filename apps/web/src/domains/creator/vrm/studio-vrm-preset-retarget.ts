@@ -4,6 +4,7 @@ import { putStudioVrmHandsOnBody } from "./studio-vrm-hand-on-body";
 import { restStudioVrmHands } from "./studio-vrm-hand-rest";
 import { bringStudioVrmHandsTogether } from "./studio-vrm-hands-together";
 import { turnStudioVrmRotationAround } from "./studio-vrm-pose-bake";
+import { seatStudioVrmHands } from "./studio-vrm-seated-hands";
 import { levelStudioVrmSoles, standStudioVrmOnSoles } from "./studio-vrm-sole-level";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 
@@ -43,7 +44,7 @@ function fingersIn(bones: PoseBoneMap): FingerRotationMap {
  */
 export function fitStudioVrmPresetToBody(
   vrm: VRM | null | undefined,
-  { clearanceM, bodyOnFloor, handsTogether, handsOnBody, handsRest }: Pick<PosePreset, "clearanceM" | "bodyOnFloor" | "handsTogether" | "handsOnBody" | "handsRest">,
+  { clearanceM, bodyOnFloor, handsTogether, handsOnBody, handsRest, handsInLap }: Pick<PosePreset, "clearanceM" | "bodyOnFloor" | "handsTogether" | "handsOnBody" | "handsRest" | "handsInLap">,
   { bones: authored, fingerEdits = fingersIn(authored) }: { readonly bones: PoseBoneMap; readonly fingerEdits?: FingerRotationMap },
   { lockedBones = [], mirrored = false }: { readonly lockedBones?: readonly string[]; readonly mirrored?: boolean } = {},
 ): PoseBoneMap {
@@ -63,6 +64,9 @@ export function fitStudioVrmPresetToBody(
   if (handsRest) {
     const rests = mirrored ? handsRest.map(({ hand, on }) => ({ hand: hand === "leftHand" ? "rightHand" : "leftHand", on } as const)) : handsRest;
     bones = restStudioVrmHands(vrm, { bones, fingerEdits }, rests, lockedBones);
+  }
+  if (handsInLap && !handsTogether && !handsOnBody && !handsRest) {
+    bones = seatStudioVrmHands(vrm, bones, fingerEdits, lockedBones);
   }
   // 뛰거나 나는 자세의 발은 바닥을 딛지 않는다.
   if (clearanceM) return bones;

@@ -13,10 +13,13 @@ import {
 import { StudioStageEmptyPreview, StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageAddCard } from "./StudioStageAddCard";
+import { StudioStagePoseTile } from "./StudioStagePoseTile";
+import { STAGE_POSE_TILES } from "./useStageActingPoses";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
 import { isStudioStageCastModel } from "./studio-stage-actor-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { STAGE_COMPANIONS } from "./studio-stage-character-props";
+import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { canFitStageSetting } from "./studio-stage-setting-fit";
 import { readStudioStageReplacementTarget, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
@@ -88,6 +91,10 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [space, setSpace] = useState<Scenery | "">("");
+  const [poseId, setPoseId] = useState("");
+  const poseIndex = STAGE_POSE_TILES.findIndex(([id]) => id === poseId);
+  const pose = poseIndex < 0 ? undefined : STAGE_POSE_TILES[poseIndex];
+  const seatHint = useId();
   const [limit, setLimit] = useState(PAGE_SIZE);
   const input = useRef<HTMLInputElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -206,14 +213,23 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             )}
           </div>
         );
-  const card = ({ id, thumbnail, layers, label, caption, models }: (typeof cards)[number]) => (
-    <StudioStageAddCard key={id} testId={`webtoon-stage-add-${id}`}
+  const card = ({ id, thumbnail, layers, label, caption, models }: (typeof cards)[number]) => {
+    // 단독 배역의 검증된 파일만 비교한다. 자동 배치에는 poseId를 보내지 않아 장면별 연기를 유지한다.
+    const solo = character && pose && models.length === 1 ? models[0] : undefined;
+    const actor = solo && stageWebtoonActorForHash("sha256:" + solo.entry.sha256);
+    const height = solo?.entry.defaultHeightMeters;
+    const choice = solo && actor && pose ? {
+      thumbnail: <StudioStagePoseTile actor={actor} index={poseIndex} />,
+      caption: bt(pose[1], pose[2]) + (height ? ` · ${Math.round(height * 100)} cm` : ""),
+      models: [{ ...solo, poseId: pose[0] }],
+    } : { thumbnail, caption, models };
+    return <StudioStageAddCard key={id} testId={`webtoon-stage-add-${id}`}
       onPreview={active ? () => setPreviewId(id) : undefined}
       previewing={active?.id === id}
-      thumbnail={thumbnail} layers={layers} label={label} caption={caption} disabled={disabled}
+      thumbnail={choice.thumbnail} layers={layers} label={label} caption={choice.caption} disabled={disabled}
       {...(replacing ? { replaceTarget: replacing } : {})}
-      onAdd={() => { if (!disabled) onAdd(label, models); }} />
-  );
+      onAdd={() => { if (!disabled) onAdd(label, choice.models); }} />;
+  };
   const searchLabel = background ? bt("장면 검색", "Search scenes")
     : character ? bt("인물 검색", "Search cast") : bt("건물과 소품 검색", "Search buildings and props");
   const resetLabel = bt("검색 조건 초기화", "Reset filters");
@@ -373,6 +389,16 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             </button>
           )}
         </div>
+        {character && (
+          <select data-select-native value={pose?.[0] ?? ""} aria-label={bt("배치할 포즈", "Pose on placement")}
+            aria-describedby={pose?.[0] === "chair-seated" ? seatHint : undefined} disabled={busy}
+            onChange={event => setPoseId(event.currentTarget.value)}
+            className={cn("min-h-11 min-w-11 max-w-[44%] rounded-xl border bg-field px-2 text-sm font-medium",
+              pose ? "border-accent text-fg" : "border-line text-fg-2", STUDIO_FOCUS_RING)}>
+            <option value="">{bt("자동 포즈", "Auto pose")}</option>
+            {STAGE_POSE_TILES.map(([id, ko, en]) => <option key={id} value={id}>{bt(ko, en)}</option>)}
+          </select>
+        )}
         {background && (
           <select data-select-native value={space} aria-label={bt("공간 필터", "Filter by setting")} disabled={busy}
             onChange={event => changeFilter(query, spaces.find(id => id === event.currentTarget.value) ?? "")}
@@ -386,6 +412,11 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           </select>
         )}
       </div>
+      {character && pose?.[0] === "chair-seated" && (
+        <p id={seatHint} role="status" className="text-xs leading-relaxed text-fg-2">
+          {bt("앉는 자세만 적용돼요. 의자는 따로 놓아 주세요.", "The seated pose adds only the actor. Place a chair separately.")}
+        </p>
+      )}
       {cards.length ? (
         <div ref={filtered ? grid : undefined} className="grid min-w-0 grid-cols-2 gap-2 @[440px]:grid-cols-3">
           {cards.slice(0, filtered ? limit : FEATURED_COUNT).map(card)}

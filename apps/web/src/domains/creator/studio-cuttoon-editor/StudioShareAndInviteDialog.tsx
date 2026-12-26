@@ -4,9 +4,11 @@ import { useEffect, useEffectEvent, useId, useRef } from "react";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
+import { StudioInstantDrawingStart, type StudioInstantDrawingSession } from "./StudioInstantDrawingStart";
 
 export interface StudioShareAndInviteDialogProps {
   readonly documentTitle: string;
+  readonly instantDrawingSession?: StudioInstantDrawingSession;
   readonly openCommentCount: number;
   readonly returnFocus?: () => HTMLElement | null;
   readonly onClose: () => void;
@@ -17,6 +19,7 @@ export interface StudioShareAndInviteDialogProps {
 
 export default function StudioShareAndInviteDialog({
   documentTitle,
+  instantDrawingSession,
   openCommentCount,
   returnFocus,
   onClose,
@@ -115,6 +118,9 @@ export default function StudioShareAndInviteDialog({
         </header>
 
         <div className="space-y-4 overflow-y-auto break-keep p-5">
+          {instantDrawingSession ? (
+            <StudioInstantDrawingStart session={instantDrawingSession} onStart={finishClose} />
+          ) : null}
           <section className="rounded-2xl border border-accent/35 bg-card p-4">
             <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
               <Users size={16} className="shrink-0 text-accent" aria-hidden="true" />

@@ -109,7 +109,7 @@ export function InspectorToggleRow({
         checked ? "border-accent/55 bg-accent-soft" : "border-line bg-card hover:bg-raised",
       )}
     >
-      <span className="min-w-0">
+      <span className="min-w-0 [word-break:keep-all]">
         <span className={cn("block text-xs font-bold", checked ? "text-accent" : "text-fg-2")}>{label}</span>
         {hint ? <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">{hint}</span> : null}
       </span>

@@ -251,6 +251,54 @@ describe("원고 인물을 바라보는 객원", () => {
   });
 });
 
+function readSeatedActor(actor: Subject, model: BgCustomModelInstance) {
+  const copy = clone(actor.root);
+  const group = new Group().add(copy);
+  group.position.fromArray(model.position);
+  group.rotation.set(...model.rotation);
+  group.scale.fromArray(model.scale);
+  createStudioBg3dThreePoseController(copy).applyFromRestPose(model.pose);
+  group.updateMatrixWorld(true);
+  const node = (name: string) => {
+    const found = group.getObjectByName(name);
+    if (!found) throw new Error(name);
+    return found;
+  };
+  const eye = node("TS_EyeL").getWorldPosition(new Vector3()).lerp(node("TS_EyeR").getWorldPosition(new Vector3()), 0.5);
+  const forward = new Vector3(0, 0, 1).applyQuaternion(node("mixamorigHead").getWorldQuaternion(new Quaternion()));
+  const body: number[][] = [];
+  copy.traverse(item => {
+    if (/^mixamorig(?:Hips|Spine|.*(?:Hand|Foot|Arm|Leg))/u.test(item.name)) body.push(item.matrixWorld.toArray());
+  });
+  return { eye, forward, fixed: { body, seat: measureStageSeatSupport(copy) } };
+}
+
+it("마주 앉은 지후와 카시안의 손·발·좌판을 유지하고 시선만 한 번에 되돌린다", async () => {
+  const a = await dialogueActor("academy-male", 0, "chair-seated");
+  const b = await dialogueActor("rofan-duke", 1, "chair-seated");
+  const table = createBgCustomModelInstance("table", 2);
+  const { host, request, original, refs, commit, live } = setup(a, b, [table]);
+  const before = [readSeatedActor(a, a.model), readSeatedActor(b, b.model)];
+  const action = { ...request, mode: "gaze" } as const;
+  expect(commitStagePairGaze(host, { ...request, mode: "dialogue" })).toBe("pose");
+  expect(commitStagePairGaze(host, action)).toBe("applied");
+  const placed = live.current.customModels;
+  const after = [readSeatedActor(a, placed[0]), readSeatedActor(b, placed[2])];
+  for (const i of [0, 1]) {
+    expect(before[i].fixed.seat).not.toBeNull();
+    expect(before[i].fixed.body.length).toBeGreaterThan(30);
+    expect(after[i].fixed).toEqual(before[i].fixed);
+    const aim = after[1 - i].eye.clone().sub(after[i].eye);
+    expect(MathUtils.radToDeg(after[i].forward.angleTo(aim))).toBeLessThan(0.1);
+  }
+  expect(placed[1]).toBe(table);
+  expect(commitStagePairGaze(host, action)).toBe("unchanged");
+  expect(commit).toHaveBeenCalledOnce();
+  expect(commit.mock.calls[0][4]?.commandId).toBe("studio.bg3d.pair.gaze");
+  expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(original.customModels);
+  expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(placed);
+});
+
 describe("대화 역할을 함께 바꾸는 명령", () => {
   it("인물 두 명의 팔·손끝·시선을 한 번에 기록하고 배역을 바꿔도 배경과 발 위치를 지킨다", async () => {
     const a = await dialogueActor("romance-female", 0), b = await dialogueActor("romance-male", 1);

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, expect, it, vi } from "vitest";
 
 import { CharacterAuthoringAuthority } from "../application/character-authoring-authority";
+import { attachCharacterDrawing } from "../document/character-drawing-snapshot";
 import { fixtureDocument } from "../project/character-project.test-fixture";
 import { createDefaultStudioVrmSceneDocument } from "../../contracts/studio-vrm-scene-document";
 import { STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT } from "../../workspace/local-database-ownership";
@@ -104,7 +105,13 @@ it("같은 모델의 A 저장·B 선택 중에 도착하는 캡처를 거절하�
   const result = cut("data:image/png;base64,Qg==");
   expect(await captureB(result)).toBe(true);
   expect(place).toHaveBeenCalledTimes(1);
-  expect(place).toHaveBeenCalledWith({ ...result, scene: { ...scene, characterDocumentId: second.documentId } });
+  expect(place).toHaveBeenCalledWith({ ...result, scene: { ...scene, characterDocumentId: second.documentId,
+    characterDrawing: expect.objectContaining({
+      version: 1, modelKey: fixture.modelId, ink: [expect.objectContaining({ layerId: "ink:main", strokes: [
+        expect.objectContaining({ strokeId: "stroke:a" }), expect.objectContaining({ strokeId: "stroke:b" }),
+      ] })],
+    }),
+  } });
 });
 
 it("같은 컷에서 저장소가 잠기면 원본 저장을 안내하고 원고를 갱신하지 않는다", async () => {
@@ -127,6 +134,54 @@ it("같은 컷에서 저장소가 잠기면 원본 저장을 안내하고 원고
   expect(place).not.toHaveBeenCalled();
 });
 
+it("다시 연 컷의 펜선 외곽선 색을 작업실과 다음 배치에서 함께 유지한다", async () => {
+  const asset = fixture.assets[0];
+  const base = {
+    ...createDefaultStudioVrmSceneDocument(),
+    model: { source: "bundled" as const, id: fixture.modelId, name: "기본 모델" },
+  };
+  const outline = "#452267";
+  const scene = attachCharacterDrawing(base, fixtureDocument(fixture.modelId), asset.documentId,
+    { originalHair: null, outline }, ko => ko);
+  const place = vi.fn<StudioVrmPoserProps["onInsert"]>(() => true);
+  render(<StudioCharacterShaper open initialScene={scene} onInsert={place} onClose={vi.fn()} />);
+  await screen.findByRole("button", { name: asset.name });
+  expect(fixture.workbench).toHaveBeenLastCalledWith(expect.objectContaining({ surfaceInkOutline: outline }));
+  const insert = fixture.capture.mock.lastCall?.[0].onInsert;
+  if (!insert) throw new Error("캡처 콜백이 필요합니다.");
+  expect(await insert({ scene: base, pngDataUrl: "data:image/png;base64,QQ==", width: 32, height: 32 })).toBe(true);
+  expect(place.mock.calls[0][0].scene.characterDrawing?.outline).toBe(outline);
+});
+
+it("표면점이 너무 많은 획은 저장소와 원고를 바꾸기 전에 조정 방법을 안내한다", async () => {
+  const asset = fixture.assets[0];
+  const authority = fixture.authorities.get(asset.documentId)?.authority;
+  if (!authority) throw new Error("캐릭터 자산이 필요합니다.");
+  const scene = {
+    ...createDefaultStudioVrmSceneDocument(), characterDocumentId: asset.documentId,
+    model: { source: "bundled" as const, id: fixture.modelId, name: "기본 모델" },
+  };
+  const source = authority.getSnapshot().document;
+  const layer = source.surfaceInk.layers[0];
+  const stroke = layer.strokes[0];
+  const place = vi.fn<StudioVrmPoserProps["onInsert"]>(() => true);
+  try {
+    authority.replaceDocument({ ...source, surfaceInk: { ...source.surfaceInk, layers: [{
+      ...layer, strokes: [{ ...stroke, anchors: Array.from({ length: 1025 }, () => stroke.anchors[0]) }],
+    }] } });
+    render(<StudioCharacterShaper open initialScene={scene} onInsert={place} onClose={vi.fn()} />);
+    await screen.findByRole("button", { name: asset.name });
+    const insert = fixture.capture.mock.lastCall?.[0].onInsert;
+    if (!insert) throw new Error("캡처 콜백이 필요합니다.");
+    fixture.saveNow.mockClear();
+    await expect(insert({ scene, pngDataUrl: "data:image/png;base64,QQ==", width: 32, height: 32 })).rejects.toThrow(/획을 나누거나/);
+    expect(fixture.saveNow).not.toHaveBeenCalled();
+    expect(place).not.toHaveBeenCalled();
+  } finally {
+    authority.replaceDocument(source);
+  }
+});
+
 it("원래 장면에서 허용하지 않는 캡처는 캐릭터 문서 저장 전부터 거절한다", async () => {
   const asset = fixture.assets[0];
   if (!asset) throw new Error("캐릭터 자산이 필요합니다.");
@@ -144,7 +199,7 @@ it("원래 장면에서 허용하지 않는 캡처는 캐릭터 문서 저장 �
   fixture.saveNow.mockClear();
   await expect(insert({ scene, pngDataUrl: "data:image/png;base64,QQ==", width: 32, height: 32 }))
     .rejects.toThrow("원래 캐릭터나 장면");
-  expect(check).toHaveBeenCalledWith(scene, asset.documentId);
+  expect(check).toHaveBeenCalledWith({ ...scene, characterDrawing: expect.objectContaining({ modelKey: fixture.modelId }) }, asset.documentId);
   expect(fixture.saveNow).not.toHaveBeenCalled();
   expect(place).not.toHaveBeenCalled();
 });

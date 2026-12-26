@@ -90,7 +90,7 @@ export function Lift3dMaquetteHeroStrip({
           "2D 평면도 → 3D 마케트 스터디 · 오디오 브리핑",
           "2D Plan to 3D Maquette Study & Audio Briefing",
         )}
-        disclosureCount={2}
+        disclosureCount={3}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <article className="grid gap-2.5 rounded-xl border border-line bg-card p-3">

@@ -42,6 +42,7 @@ export interface AtelierClarityPageHero {
   readonly key: AtelierClarityHeroKey;
   readonly route: string;
   readonly src: string;
+  readonly jewelIconSrc: string;
   readonly width: 960;
   readonly height: 540;
   readonly altKo: string;
@@ -63,6 +64,7 @@ export interface AtelierClarityPageHero {
 
 export interface ResolvedAtelierClarityHeroCopy {
   readonly imageSrc: string;
+  readonly jewelIconSrc: string;
   readonly imageAlt: string;
   readonly eyebrow: string;
   readonly title: string;
@@ -78,6 +80,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "account-profile-atelier",
     route: "/me",
     src: "/brand/atelier-page-heroes/account-profile-atelier-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/character.webp",
     width: 960,
     height: 540,
     altKo: "창작자 도장과 프로필 수첩이 놓인 따뜻한 작업실 책상 일러스트",
@@ -100,6 +103,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "points-ledger-clarity",
     route: "/account/points",
     src: "/brand/atelier-page-heroes/points-ledger-clarity-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/wallet.webp",
     width: 960,
     height: 540,
     altKo: "황동 코인과 정돈된 포인트 원장 카드가 놓인 오크 쟁반 일러스트",
@@ -122,6 +126,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "messages-salon-desk",
     route: "/messages",
     src: "/brand/atelier-page-heroes/messages-salon-desk-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/messages.webp",
     width: 960,
     height: 540,
     altKo: "편지와 찻잔 두 개가 마주 놓인 조용한 작업실 대화 책상 일러스트",
@@ -144,6 +149,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "message-request-letter",
     route: "/messages/new",
     src: "/brand/atelier-page-heroes/message-request-letter-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/messages.webp",
     width: 960,
     height: 540,
     altKo: "초록 밀랍으로 봉인된 크림색 첫 연락 편지가 놓인 창가 일러스트",
@@ -166,6 +172,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "character-persona-studio",
     route: "/character-chat/manage",
     src: "/brand/atelier-page-heroes/character-persona-studio-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/sculpt.webp",
     width: 960,
     height: 540,
     altKo: "작은 점토 두상과 표정 스와치 카드가 놓인 캐릭터 작업 책상 일러스트",
@@ -188,6 +195,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "newsletter-compose-press",
     route: "/newsletter/compose",
     src: "/brand/atelier-page-heroes/newsletter-compose-press-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/publish.webp",
     width: 960,
     height: 540,
     altKo: "접힌 소식지 묶음과 황동 만년필이 놓인 편집 책상 일러스트",
@@ -210,6 +218,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "comic-edition-library",
     route: "/ecosystem/library",
     src: "/brand/atelier-page-heroes/comic-edition-library-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/library.webp",
     width: 960,
     height: 540,
     altKo: "천 양장 단행본들이 가지런히 꽂힌 햇살 드는 삼나무 서재 일러스트",
@@ -232,6 +241,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "material-swatch-atlas",
     route: "/research/materials",
     src: "/brand/atelier-page-heroes/material-swatch-atlas-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/materials.webp",
     width: 960,
     height: 540,
     altKo: "스크린톤과 수채화 질감 견본 카드가 정리된 원목 서랍 일러스트",
@@ -254,6 +264,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "open-resource-finder",
     route: "/research/space-assets",
     src: "/brand/atelier-page-heroes/open-resource-finder-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/discover.webp",
     width: 960,
     height: 540,
     altKo: "황동 돋보기와 식물·건축 고증 도판이 놓인 자료 탐색 책상 일러스트",
@@ -276,6 +287,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "verified-sources-ledger",
     route: "/insights/resources",
     src: "/brand/atelier-page-heroes/verified-sources-ledger-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/guide.webp",
     width: 960,
     height: 540,
     altKo: "황동 모서리 클립으로 묶인 린넨 출처 원장 파일들이 놓인 책상 일러스트",
@@ -298,6 +310,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "atelier-now-bulletin",
     route: "/now",
     src: "/brand/atelier-page-heroes/atelier-now-bulletin-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/notifications.webp",
     width: 960,
     height: 540,
     altKo: "황동 핀으로 고정된 아침 수채화 무드 스케치 보드 일러스트",
@@ -320,6 +333,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "story-seed-workbench",
     route: "/story-lab",
     src: "/brand/atelier-page-heroes/story-seed-workbench-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/story.webp",
     width: 960,
     height: 540,
     altKo: "세 개의 원목 스토리보드 상자와 펼쳐진 플롯 카드 일러스트",
@@ -342,6 +356,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "cuts-vertical-stage",
     route: "/cuts",
     src: "/brand/atelier-page-heroes/cuts-vertical-stage-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/cuts.webp",
     width: 960,
     height: 540,
     altKo: "원목 홈에 세워진 세로 컷 프레임 세 장이 햇살을 받는 무대 일러스트",
@@ -364,6 +379,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "collab-recruit-draft",
     route: "/collaborate/new",
     src: "/brand/atelier-page-heroes/collab-recruit-draft-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/collab.webp",
     width: 960,
     height: 540,
     altKo: "네 개의 작화판과 공동 잉크병이 정돈된 4인 협업 테이블 일러스트",
@@ -386,6 +402,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "promo-showcase-draft",
     route: "/community/promote",
     src: "/brand/atelier-page-heroes/promo-showcase-draft-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/promo.webp",
     width: 960,
     height: 540,
     altKo: "크림 린넨 천을 두른 전시 이젤 위 수채화 일러스트",
@@ -408,6 +425,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "multi-channel-publish",
     route: "/publish",
     src: "/brand/atelier-page-heroes/multi-channel-publish-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/publish.webp",
     width: 960,
     height: 540,
     altKo: "완성된 단행본과 인쇄 원고가 네 개의 원목 배송 쟁반에 담긴 일러스트",
@@ -430,6 +448,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "market-rights-checkout",
     route: "/market/checkout",
     src: "/brand/atelier-page-heroes/market-rights-checkout-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/market.webp",
     width: 960,
     height: 540,
     altKo: "초록 실크 끈과 밀랍 인장으로 포장된 창작 소재 꾸러미 일러스트",
@@ -452,6 +471,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "interactive-play-arcade",
     route: "/play",
     src: "/brand/atelier-page-heroes/interactive-play-arcade-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/motion.webp",
     width: 960,
     height: 540,
     altKo: "나무 스토리 주사위와 채색 퍼즐 타일이 놓인 따뜻한 작업실 테이블 일러스트",
@@ -474,6 +494,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "atelier-live-classes",
     route: "/learn/classes",
     src: "/brand/atelier-page-heroes/atelier-live-classes-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/learn.webp",
     width: 960,
     height: 540,
     altKo: "햇살 드는 세미나 공간에 계단식으로 놓인 원목 이젤 일러스트",
@@ -496,6 +517,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "atelier-study-kits",
     route: "/learn/resources",
     src: "/brand/atelier-page-heroes/atelier-study-kits-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/learn.webp",
     width: 960,
     height: 540,
     altKo: "딥펜과 스케치북, 도자기 팔레트가 담긴 삼나무 학습 키트 선반 일러스트",
@@ -518,6 +540,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "five-stage-workflow",
     route: "/about/workflow",
     src: "/brand/atelier-page-heroes/five-stage-workflow-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/workflow.webp",
     width: 960,
     height: 540,
     altKo: "연필 밑그림부터 완성 단행본까지 다섯 단계 도구가 놓인 작업대 일러스트",
@@ -540,6 +563,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "creator-care-concierge",
     route: "/support-creators",
     src: "/brand/atelier-page-heroes/creator-care-concierge-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/community.webp",
     width: 960,
     height: 540,
     altKo: "황동 스탠드와 삼나무 안내 바인더, 청자 찻잔이 놓인 작가 지원 데스크 일러스트",
@@ -562,6 +586,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "living-atelier-tokens",
     route: "/design",
     src: "/brand/atelier-page-heroes/living-atelier-tokens-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/brush.webp",
     width: 960,
     height: 540,
     altKo: "알라바스터·린넨·소나무 그린·황동 유약 타일과 곡률 자가 놓인 디자인 테이블 일러스트",
@@ -584,6 +609,7 @@ export const ATELIER_CLARITY_PAGE_HEROES_24: Readonly<
     key: "drawing-engine-compare",
     route: "/about/technology/drawing-compare",
     src: "/brand/atelier-page-heroes/drawing-engine-compare-hero.webp",
+    jewelIconSrc: "/brand/toonstudio-premium-icons/canvas.webp",
     width: 960,
     height: 540,
     altKo: "G펜, 세필 잉크붓, 황동 오구자가 크림 종이 위에 나란히 놓인 작화 비교 책상 일러스트",
@@ -612,6 +638,7 @@ export function resolveAtelierClarityHeroLocale(
   const isKo = lang === "ko";
   return {
     imageSrc: hero.src,
+    jewelIconSrc: hero.jewelIconSrc,
     imageAlt: isKo ? hero.altKo : hero.altEn,
     eyebrow: isKo ? hero.eyebrowKo : hero.eyebrowEn,
     title: isKo ? hero.titleKo : hero.titleEn,

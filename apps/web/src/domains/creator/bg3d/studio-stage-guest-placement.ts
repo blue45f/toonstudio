@@ -1,10 +1,12 @@
 import { combineStudioBg3dAbortSignals } from "./studio-bg3d-modal-operation-coordinator";
-import type { StageCameraHost } from "./studio-bg3d-camera-composition";
+import { stageSubjectObject, type StageCameraHost } from "./studio-bg3d-camera-composition";
+import { readStageEyeAnchor } from "./studio-bg3d-portrait-framing";
 import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { readStageActorEyeline } from "./studio-stage-actor-eyeline";
 import { importStageActors, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { resolveStageCameraSubjects } from "./studio-stage-dialogue-pair";
+import { readStageSeatPlan } from "./studio-stage-seat-support";
 
 import type { StudioCharacterStageCast } from "../contracts/studio-character-stage-cast";
 
@@ -47,6 +49,14 @@ export async function placeStageGuests(
     if (!eyes) return false;
     guestGazeTarget = eyes.point;
   }
+  // 내려받은 뒤에도 같은 주연이 실제로 앉아 있을 때만 상대역의 시선을 맞춘다.
+  function seatedEyes() {
+    if (cast.guests.length !== 1 || cast.guests[0]?.poseId !== "chair-seated" || !lead?.sourceHash || !lead.placementHash
+      || !host.sharedCharacterCaptureElementIds?.includes(leadId)) return;
+    const actor = resolveStageCameraSubjects(host, []).actors.find(subject => subject.linked === lead);
+    const body = actor && !actor.locked && !actor.previewOnly && stageSubjectObject({ captureRef: host.captureRef }, actor);
+    if (body && readStageSeatPlan(body)) return readStageEyeAnchor(body);
+  }
   const guests: StageSpawnSpec[] = [];
   for (const guest of cast.guests) {
     const entry = findStudioStageActorCatalogEntry(guest.modelId);
@@ -71,8 +81,9 @@ export async function placeStageGuests(
         if (!isCurrent()) return Promise.resolve(false);
         const camera = session.allowInitialCamera ? initialCastView(cast) : undefined;
         // 새로 부른 상대역만 손가락을 살짝 굽힌다. 주연은 원고의 손 모양을 유지한다.
+        const target = guestGazeTarget ?? seatedEyes();
         const withHands = placements?.map(item => ({
-          ...item, relaxedHands: true, ...(guestGazeTarget && { guestGazeTarget }),
+          ...item, relaxedHands: true, ...(target && { guestGazeTarget: target }),
         }));
         return importer(files, rights, abort, mount, withHands, camera);
       },

@@ -272,7 +272,7 @@ describe("character SQLite persistence", () => {
   it("retains the preset name until durable success and keeps the draft after failure", async () => {
     render(<Workbench />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button", { name: "캐릭터 저작 도구" }));
+    fireEvent.click(screen.getByRole("button", { name: "캐릭터 세부 편집 열기" }));
     fireEvent.click(screen.getByRole("tab", { name: /프리셋/u }));
     const name = screen.getByRole("textbox", { name: "이름" }) as HTMLInputElement;
     const button = screen.getByRole("button", { name: "현재 파츠 저장" }) as HTMLButtonElement;
@@ -359,7 +359,7 @@ describe("workbench document and pose actions", () => {
     useI18n.getState().setLang("en");
     render(<Workbench />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button", { name: "Character authoring tools" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open character details" }));
     fireEvent.click(screen.getByRole("tab", { name: "Presets" }));
     expect(screen.getByRole("heading", { name: "Save part preset" })).toBeTruthy();
     expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();

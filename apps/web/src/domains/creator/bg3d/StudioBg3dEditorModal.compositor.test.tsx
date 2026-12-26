@@ -433,6 +433,32 @@ describe("BG3D modal compositor boundary", () => {
       .toBe(true);
   });
 
+  it("한 장을 저장할 때 잠긴 패널 밖의 헤더 취소는 해당 파일만 중단한다", () => {
+    const cancel = vi.fn(), next = new AbortController();
+    const shotBatchProgress: StudioBg3dShotBatchProgress = {
+      stage: "render", completed: 0, total: 1, label: "현재 장면", sceneFile: { phase: "saving", cancel },
+    };
+    const h = host({ isCapturing: true, isBatchRenderingShots: true, shotBatchProgress, shotBatchAbortRef: { current: next } });
+    const view = renderModal(h);
+    const button = screen.getByRole("button", { name: "파일 저장 취소" });
+    expect(document.activeElement).toBe(button);
+    expect(button.closest("[inert]")).toBeNull();
+    expect(screen.getByTestId("bg3d-batch-progress").textContent).toBe("파일 저장 중");
+    expect(screen.queryByRole("button", { name: "일괄 렌더 취소" })).toBeNull();
+    fireEvent.click(button);
+    expect(cancel).toHaveBeenCalledOnce();
+    for (const phase of ["cancelling", "restoring"] as const) {
+      view.rerender(createElement(StudioBg3dEditorModal, { h: {
+        ...h, shotBatchProgress: { ...shotBatchProgress, sceneFile: { phase, cancel } },
+      } }));
+      const locked = screen.getByRole("button", { name: "파일 저장 취소" });
+      expect(locked.getAttribute("aria-disabled")).toBe("true");
+      fireEvent.click(locked);
+    }
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(next.signal.aborted).toBe(false);
+  });
+
   it("구도 사진 촬영 중에는 중단만 허용하고 제출이 끝날 때까지 정밀 편집 전환을 막는다", () => {
     const stop = vi.fn();
     let owned = true;

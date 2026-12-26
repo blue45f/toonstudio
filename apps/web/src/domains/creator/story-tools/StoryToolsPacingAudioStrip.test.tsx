@@ -32,8 +32,9 @@ describe("StoryToolsPacingAudioStrip", () => {
   it("renders the verified story tools hero and mounts audio preload=none only on click", () => {
     const { container } = render(<StoryToolsPacingAudioStrip />);
 
-    const heroImg = container.querySelector('img[src="/brand/ink-tide/scenes/story.webp"]');
+    const heroImg = container.querySelector('img[src="/brand/atelier-page-heroes/story-tools-pacing-atelier-hero.webp"]');
     expect(heroImg).toBeTruthy();
+    expect(container.querySelector('img[src="/brand/toonstudio-premium-icons/workflow.webp"]')).toBeTruthy();
     expect(container.querySelector("audio")).toBeNull();
 
     const ambientBtn = screen.getByTestId("story-tools-ambient-audio-btn");

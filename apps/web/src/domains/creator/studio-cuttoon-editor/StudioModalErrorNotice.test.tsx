@@ -42,10 +42,11 @@ describe("StudioModalErrorNotice", () => {
 });
 
 describe("StudioEditorErrorFeedback", () => {
-  function feedback(error: string) {
+  function feedback(error: string, failureDuring?: "open" | "export") {
     const calls: string[] = [];
     const session = {
-      error, setError: vi.fn(), modalMobileSheet: null, projectArchiveBusy: false, projectArchiveStatus: null,
+      error, setError: vi.fn(), modalMobileSheet: null, projectArchiveBusy: false,
+      projectArchiveStatus: failureDuring && { tone: "bad", text: error, failureDuring },
       setExportMenuOpen: (open: boolean) => { calls.push(`export:${open}`); },
       setMobileSheet: (sheet: string | null) => { calls.push(`sheet:${sheet}`); },
       studioMenubarContentHandlers: { handleExportProjectArchive: async () => { calls.push("archive"); } },
@@ -60,6 +61,17 @@ describe("StudioEditorErrorFeedback", () => {
     fireEvent.click(await screen.findByRole("button", { name: archive }));
     fireEvent.click(screen.getByRole("button", { name: open }));
     expect(calls).toEqual(["archive", "sheet:null", "export:true"]);
+  });
+
+  it("같은 오류 문구라도 내보내기 실패 때는 다른 프로젝트를 열도록 안내하지 않는다", async () => {
+    const notice = "프로젝트에서 필요한 모델을 확인할 수 없어요.";
+    feedback(notice, "open");
+    await waitFor(() => expect(document.querySelector("[data-studio-project-open-recovery]")).toBeTruthy());
+    cleanup();
+    feedback(notice, "export");
+    expect(screen.getByRole("alert").textContent).toContain(notice);
+    expect(document.querySelector("[data-studio-project-open-recovery]")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
   it("offers nothing extra for other errors", async () => {

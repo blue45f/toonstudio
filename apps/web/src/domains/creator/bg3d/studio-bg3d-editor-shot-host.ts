@@ -7,6 +7,7 @@ import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { appendStageDialogueSequence, type StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { createStageFramingExport, framingExportIssue } from "./studio-stage-framing-export";
+import { createStageShotFileExport, stageShotCastReady } from "./studio-stage-shot-file";
 import type { StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
 import { createStudioBg3dShotAspectCommand, studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
 import { readStudioBg3dEditorBindings } from "./studio-bg3d-editor-bindings";
@@ -475,5 +476,9 @@ export function attachStudioBg3dEditorShotHost(h: StudioBg3dEditorHostBag) {
   h.exportSavedShotsAsZip = createStudioBg3dShotBatchExportRunner(batch);
   h.framingExportIssue = framingExportIssue(batch);
   h.exportMarkedFramingAsZip = createStageFramingExport(batch, createStudioBg3dShotBatchExportRunner);
-
+  h.exportCurrentSceneFile = createStageShotFileExport(batch, createStudioBg3dShotBatchExportRunner, h.operation,
+    () => !h.open || h.insertBlocked || h.isTransforming || h.placementActive || h.immersiveSceneActive
+      || h.immersiveTransitionActive || h.physicsInteractionLocked || cameraLensInteractionLocked()
+      || Boolean(h.sharedStageUpdateBlockedReason || h.sixPassLtInsertUnavailableReason || h.objectClipboard?.busy
+        || h.objectClipboard?.preview || h.shotBatchBlockedReason) || !stageShotCastReady(h));
 }

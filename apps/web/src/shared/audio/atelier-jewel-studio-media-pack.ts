@@ -19,7 +19,19 @@ export interface AtelierJewelIconAsset {
     | "collab"
     | "notifications"
     | "analytics"
-    | "library";
+    | "library"
+    | "brush"
+    | "poser"
+    | "sculpt"
+    | "convert"
+    | "spatial"
+    | "templates"
+    | "mcp"
+    | "promo"
+    | "wallet"
+    | "messages"
+    | "workflow"
+    | "market";
   readonly src: string;
   readonly labelKo: string;
   readonly labelEn: string;
@@ -39,7 +51,19 @@ export interface AtelierJewelHeroAsset {
     | "creator-growth-ip"
     | "create-challenges-stage"
     | "collaboration-board-salon"
-    | "recruiting-board-studio";
+    | "recruiting-board-studio"
+    | "brush-lab-pigment-atelier"
+    | "character-convert-prism-atelier"
+    | "character-sculpt-bust-atelier"
+    | "poser-lighting-rig-atelier"
+    | "story-tools-pacing-atelier"
+    | "spatial-reader-stage-atelier"
+    | "studio-asset-drawer-atelier"
+    | "studio-templates-desk-atelier"
+    | "mcp-automation-relay-atelier"
+    | "studio-promo-screening-atelier"
+    | "trace-direction-vellum-atelier"
+    | "market-fit-workbench-atelier";
   readonly src: string;
   readonly iconId: AtelierJewelIconAsset["id"];
   readonly reelId?: FlowJewelStudioReel["id"];
@@ -59,10 +83,11 @@ export interface FlowJewelStudioReel {
     | "reel-creator-analytics-folio"
     | "reel-creator-growth-ip"
     | "reel-create-challenges-stage"
-    | "reel-collaboration-salon";
+    | "reel-collaboration-salon"
+    | "reel-gemini-brush-pigment";
   readonly titleKo: string;
   readonly titleEn: string;
-  readonly durationLabel: "0:08";
+  readonly durationLabel: "0:08" | "0:10";
   readonly videoSrc: string;
   readonly posterSrc: string;
 }
@@ -84,7 +109,11 @@ export interface FlowMusicJewelBgm {
 }
 
 export interface NotebookLmJewelAudioGuide {
-  readonly id: "guide-operability-icons" | "guide-workflow-3d-collab";
+  readonly id:
+    | "guide-operability-icons"
+    | "guide-workflow-3d-collab"
+    | "guide-craft-brush-character-3d"
+    | "guide-automation-templates-market";
   readonly titleKo: string;
   readonly titleEn: string;
   readonly badgeKo: string;
@@ -95,12 +124,17 @@ export interface NotebookLmJewelAudioGuide {
 }
 
 export interface NotebookLmJewelVideo {
-  readonly id: "nbvid-operability-icons" | "nbvid-workflow-3d-collab";
+  readonly id:
+    | "nbvid-operability-icons"
+    | "nbvid-workflow-3d-collab"
+    | "nbvid-craft-brush-character-3d"
+    | "nbvid-automation-templates-market";
   readonly titleKo: string;
   readonly titleEn: string;
   readonly durationLabel: string;
   readonly videoSrc: string;
   readonly posterSrc: string;
+  readonly captionsSrc?: string;
 }
 
 export const ATELIER_JEWEL_ICONS_12: readonly AtelierJewelIconAsset[] = [
@@ -118,6 +152,22 @@ export const ATELIER_JEWEL_ICONS_12: readonly AtelierJewelIconAsset[] = [
   { id: "library", src: "/brand/toonstudio-premium-icons/library.webp", labelKo: "내 서재", labelEn: "Library", route: "/library" },
 ];
 
+export const ATELIER_JEWEL_ICONS_24: readonly AtelierJewelIconAsset[] = [
+  ...ATELIER_JEWEL_ICONS_12,
+  { id: "brush", src: "/brand/toonstudio-premium-icons/brush.webp", labelKo: "브러시 랩", labelEn: "Brush Lab", route: "/studio/brush-lab" },
+  { id: "poser", src: "/brand/toonstudio-premium-icons/poser.webp", labelKo: "3D 포저", labelEn: "3D Poser", route: "/studio/poser" },
+  { id: "sculpt", src: "/brand/toonstudio-premium-icons/sculpt.webp", labelKo: "캐릭터 조형", labelEn: "Character Sculpt", route: "/studio/character" },
+  { id: "convert", src: "/brand/toonstudio-premium-icons/convert.webp", labelKo: "2D·3D 변환", labelEn: "2D-3D Convert", route: "/studio/character/convert" },
+  { id: "spatial", src: "/brand/toonstudio-premium-icons/spatial.webp", labelKo: "공간 리더", labelEn: "Spatial Reader", route: "/studio/spatial-reader" },
+  { id: "templates", src: "/brand/toonstudio-premium-icons/templates.webp", labelKo: "장면 템플릿", labelEn: "Templates", route: "/studio/templates" },
+  { id: "mcp", src: "/brand/toonstudio-premium-icons/mcp.webp", labelKo: "MCP 자동화", labelEn: "MCP Automation", route: "/studio/mcp" },
+  { id: "promo", src: "/brand/toonstudio-premium-icons/promo.webp", labelKo: "예고편 제작", labelEn: "Trailer Studio", route: "/showcase/promo" },
+  { id: "wallet", src: "/brand/toonstudio-premium-icons/wallet.webp", labelKo: "활동 포인트", labelEn: "Points Wallet", route: "/account/points" },
+  { id: "messages", src: "/brand/toonstudio-premium-icons/messages.webp", labelKo: "메시지", labelEn: "Messages", route: "/messages" },
+  { id: "workflow", src: "/brand/toonstudio-premium-icons/workflow.webp", labelKo: "제작 공정", labelEn: "Workflow", route: "/workflow" },
+  { id: "market", src: "/brand/toonstudio-premium-icons/market.webp", labelKo: "소재 마켓", labelEn: "Asset Market", route: "/market/fit-lab" },
+];
+
 export const FLOW_JEWEL_STUDIO_REELS_10: readonly FlowJewelStudioReel[] = [
   { id: "reel-easy-comic-studio", titleKo: "햇살 콘티 데스크 릴", titleEn: "Sunlit Storyboard Reel", durationLabel: "0:08", videoSrc: "/brand/flow-jewel-studio-reels/reel-easy-comic-studio.mp4", posterSrc: "/brand/flow-jewel-studio-reels/reel-easy-comic-studio.webp" },
   { id: "reel-lift3d-sculpt", titleKo: "한옥 마케트 입체 릴", titleEn: "Hanok Maquette 3D Reel", durationLabel: "0:08", videoSrc: "/brand/flow-jewel-studio-reels/reel-lift3d-sculpt.mp4", posterSrc: "/brand/flow-jewel-studio-reels/reel-lift3d-sculpt.webp" },
@@ -129,6 +179,11 @@ export const FLOW_JEWEL_STUDIO_REELS_10: readonly FlowJewelStudioReel[] = [
   { id: "reel-creator-growth-ip", titleKo: "IP 확장 진열대 릴", titleEn: "Story IP Shelf Reel", durationLabel: "0:08", videoSrc: "/brand/flow-jewel-studio-reels/reel-creator-growth-ip.mp4", posterSrc: "/brand/flow-jewel-studio-reels/reel-creator-growth-ip.webp" },
   { id: "reel-create-challenges-stage", titleKo: "챌린지 이젤 광선 릴", titleEn: "Challenge Easel Prism Reel", durationLabel: "0:08", videoSrc: "/brand/flow-jewel-studio-reels/reel-create-challenges-stage.mp4", posterSrc: "/brand/flow-jewel-studio-reels/reel-create-challenges-stage.webp" },
   { id: "reel-collaboration-salon", titleKo: "협업 티 테이블 릴", titleEn: "Collaboration Salon Tea Reel", durationLabel: "0:08", videoSrc: "/brand/flow-jewel-studio-reels/reel-collaboration-salon.mp4", posterSrc: "/brand/flow-jewel-studio-reels/reel-collaboration-salon.webp" },
+];
+
+export const FLOW_JEWEL_STUDIO_REELS_11: readonly FlowJewelStudioReel[] = [
+  ...FLOW_JEWEL_STUDIO_REELS_10,
+  { id: "reel-gemini-brush-pigment", titleKo: "청자 안료와 붓 결 릴", titleEn: "Celadon Pigment & Brush Reel", durationLabel: "0:10", videoSrc: "/brand/flow-jewel-studio-reels/reel-gemini-brush-pigment.mp4", posterSrc: "/brand/flow-jewel-studio-reels/reel-gemini-brush-pigment.webp" },
 ];
 
 export const FLOW_MUSIC_JEWEL_BGM_7: readonly FlowMusicJewelBgm[] = [
@@ -164,6 +219,30 @@ export const NOTEBOOKLM_JEWEL_GUIDES_2: readonly NotebookLmJewelAudioGuide[] = [
   },
 ];
 
+export const NOTEBOOKLM_JEWEL_GUIDES_4: readonly NotebookLmJewelAudioGuide[] = [
+  ...NOTEBOOKLM_JEWEL_GUIDES_2,
+  {
+    id: "guide-craft-brush-character-3d",
+    titleKo: "브러시·캐릭터 조형·포즈 조명·공간 리더 가이드",
+    titleEn: "Brush, Sculpt, Poser & Spatial Reader Guide",
+    badgeKo: "작화·3D · -16 LUFS",
+    badgeEn: "Craft & 3D · -16 LUFS",
+    cover: "/brand/atelier-page-heroes/brush-lab-pigment-atelier-hero.webp",
+    src: "/audio/notebooklm-guides/guide-craft-brush-character-3d.mp3",
+    captionsSrc: "/audio/notebooklm-guides/guide-craft-brush-character-3d.vtt",
+  },
+  {
+    id: "guide-automation-templates-market",
+    titleKo: "템플릿·소재 서랍·MCP·마켓 적합성 가이드",
+    titleEn: "Templates, Assets, MCP & Market Fit Guide",
+    badgeKo: "자동화·마켓 · -16 LUFS",
+    badgeEn: "MCP & Market · -16 LUFS",
+    cover: "/brand/atelier-page-heroes/mcp-automation-relay-atelier-hero.webp",
+    src: "/audio/notebooklm-guides/guide-automation-templates-market.mp3",
+    captionsSrc: "/audio/notebooklm-guides/guide-automation-templates-market.vtt",
+  },
+];
+
 export const NOTEBOOKLM_JEWEL_VIDEOS_2: readonly NotebookLmJewelVideo[] = [
   {
     id: "nbvid-operability-icons",
@@ -172,6 +251,7 @@ export const NOTEBOOKLM_JEWEL_VIDEOS_2: readonly NotebookLmJewelVideo[] = [
     durationLabel: "1:29",
     videoSrc: "/brand/notebooklm-studio-videos/nbvid-operability-icons.mp4",
     posterSrc: "/brand/notebooklm-studio-videos/nbvid-operability-icons-poster.webp",
+    captionsSrc: "/brand/notebooklm-studio-videos/nbvid-operability-icons.vtt",
   },
   {
     id: "nbvid-workflow-3d-collab",
@@ -180,6 +260,29 @@ export const NOTEBOOKLM_JEWEL_VIDEOS_2: readonly NotebookLmJewelVideo[] = [
     durationLabel: "1:25",
     videoSrc: "/brand/notebooklm-studio-videos/nbvid-workflow-3d-collab.mp4",
     posterSrc: "/brand/notebooklm-studio-videos/nbvid-workflow-3d-collab-poster.webp",
+    captionsSrc: "/brand/notebooklm-studio-videos/nbvid-workflow-3d-collab.vtt",
+  },
+];
+
+export const NOTEBOOKLM_JEWEL_VIDEOS_4: readonly NotebookLmJewelVideo[] = [
+  ...NOTEBOOKLM_JEWEL_VIDEOS_2,
+  {
+    id: "nbvid-craft-brush-character-3d",
+    titleKo: "작화·캐릭터·공간 연출 핵심 요약 (1:26)",
+    titleEn: "Brush, Sculpt & Spatial Overview (1:26)",
+    durationLabel: "1:26",
+    videoSrc: "/brand/notebooklm-studio-videos/nbvid-craft-brush-character-3d.mp4",
+    posterSrc: "/brand/notebooklm-studio-videos/nbvid-craft-brush-character-3d-poster.webp",
+    captionsSrc: "/brand/notebooklm-studio-videos/nbvid-craft-brush-character-3d.vtt",
+  },
+  {
+    id: "nbvid-automation-templates-market",
+    titleKo: "마감을 지키는 MCP 자동화 원리 (1:38)",
+    titleEn: "MCP Automation & Market Fit Overview (1:38)",
+    durationLabel: "1:38",
+    videoSrc: "/brand/notebooklm-studio-videos/nbvid-automation-templates-market.mp4",
+    posterSrc: "/brand/notebooklm-studio-videos/nbvid-automation-templates-market-poster.webp",
+    captionsSrc: "/brand/notebooklm-studio-videos/nbvid-automation-templates-market.vtt",
   },
 ];
 
@@ -198,16 +301,32 @@ export const ATELIER_JEWEL_PAGE_HEROES_12: readonly AtelierJewelHeroAsset[] = [
   { id: "recruiting-board-studio", src: "/brand/atelier-page-heroes/recruiting-board-studio-hero.webp", iconId: "notifications", bgmId: "bgm-collab-salon-correspondence", guideId: "guide-workflow-3d-collab" },
 ];
 
+export const ATELIER_JEWEL_PAGE_HEROES_24: readonly AtelierJewelHeroAsset[] = [
+  ...ATELIER_JEWEL_PAGE_HEROES_12,
+  { id: "brush-lab-pigment-atelier", src: "/brand/atelier-page-heroes/brush-lab-pigment-atelier-hero.webp", iconId: "brush", reelId: "reel-gemini-brush-pigment", bgmId: "bgm-easy-comic-morning-storyboard", guideId: "guide-craft-brush-character-3d", videoId: "nbvid-craft-brush-character-3d" },
+  { id: "character-convert-prism-atelier", src: "/brand/atelier-page-heroes/character-convert-prism-atelier-hero.webp", iconId: "convert", reelId: "reel-studio-generative-atelier", bgmId: "bgm-generative-optical-prism", guideId: "guide-craft-brush-character-3d", videoId: "nbvid-craft-brush-character-3d" },
+  { id: "character-sculpt-bust-atelier", src: "/brand/atelier-page-heroes/character-sculpt-bust-atelier-hero.webp", iconId: "sculpt", reelId: "reel-lift3d-sculpt", bgmId: "bgm-lift3d-ceramic-maquette", guideId: "guide-craft-brush-character-3d", videoId: "nbvid-craft-brush-character-3d" },
+  { id: "poser-lighting-rig-atelier", src: "/brand/atelier-page-heroes/poser-lighting-rig-atelier-hero.webp", iconId: "poser", reelId: "reel-motion-webtoon-stage", bgmId: "bgm-lift3d-ceramic-maquette", guideId: "guide-craft-brush-character-3d", videoId: "nbvid-craft-brush-character-3d" },
+  { id: "story-tools-pacing-atelier", src: "/brand/atelier-page-heroes/story-tools-pacing-atelier-hero.webp", iconId: "workflow", reelId: "reel-easy-comic-studio", bgmId: "bgm-easy-comic-morning-storyboard", guideId: "guide-craft-brush-character-3d" },
+  { id: "spatial-reader-stage-atelier", src: "/brand/atelier-page-heroes/spatial-reader-stage-atelier-hero.webp", iconId: "spatial", reelId: "reel-motion-webtoon-stage", bgmId: "bgm-motion-vellum-parallax", guideId: "guide-craft-brush-character-3d", videoId: "nbvid-craft-brush-character-3d" },
+  { id: "studio-asset-drawer-atelier", src: "/brand/atelier-page-heroes/studio-asset-drawer-atelier-hero.webp", iconId: "market", reelId: "reel-creator-growth-ip", bgmId: "bgm-pdf-printmaker-folio", guideId: "guide-automation-templates-market", videoId: "nbvid-automation-templates-market" },
+  { id: "studio-templates-desk-atelier", src: "/brand/atelier-page-heroes/studio-templates-desk-atelier-hero.webp", iconId: "templates", reelId: "reel-pdf-workbench-desk", bgmId: "bgm-pdf-printmaker-folio", guideId: "guide-automation-templates-market", videoId: "nbvid-automation-templates-market" },
+  { id: "mcp-automation-relay-atelier", src: "/brand/atelier-page-heroes/mcp-automation-relay-atelier-hero.webp", iconId: "mcp", reelId: "reel-personal-inference-deck", bgmId: "bgm-inference-quiet-desk-tea", guideId: "guide-automation-templates-market", videoId: "nbvid-automation-templates-market" },
+  { id: "studio-promo-screening-atelier", src: "/brand/atelier-page-heroes/studio-promo-screening-atelier-hero.webp", iconId: "promo", reelId: "reel-create-challenges-stage", bgmId: "bgm-motion-vellum-parallax", guideId: "guide-automation-templates-market", videoId: "nbvid-automation-templates-market" },
+  { id: "trace-direction-vellum-atelier", src: "/brand/atelier-page-heroes/trace-direction-vellum-atelier-hero.webp", iconId: "messages", reelId: "reel-gemini-brush-pigment", bgmId: "bgm-inference-quiet-desk-tea", guideId: "guide-craft-brush-character-3d" },
+  { id: "market-fit-workbench-atelier", src: "/brand/atelier-page-heroes/market-fit-workbench-atelier-hero.webp", iconId: "wallet", reelId: "reel-creator-analytics-folio", bgmId: "bgm-collab-salon-correspondence", guideId: "guide-automation-templates-market", videoId: "nbvid-automation-templates-market" },
+];
+
 export function findAtelierJewelIcon(id: AtelierJewelIconAsset["id"]): AtelierJewelIconAsset {
-  return ATELIER_JEWEL_ICONS_12.find((item) => item.id === id) ?? ATELIER_JEWEL_ICONS_12[0]!;
+  return ATELIER_JEWEL_ICONS_24.find((item) => item.id === id) ?? ATELIER_JEWEL_ICONS_24[0]!;
 }
 
 export function findAtelierJewelHero(id: AtelierJewelHeroAsset["id"]): AtelierJewelHeroAsset {
-  return ATELIER_JEWEL_PAGE_HEROES_12.find((item) => item.id === id) ?? ATELIER_JEWEL_PAGE_HEROES_12[0]!;
+  return ATELIER_JEWEL_PAGE_HEROES_24.find((item) => item.id === id) ?? ATELIER_JEWEL_PAGE_HEROES_24[0]!;
 }
 
 export function findFlowJewelReel(id: FlowJewelStudioReel["id"]): FlowJewelStudioReel | undefined {
-  return FLOW_JEWEL_STUDIO_REELS_10.find((item) => item.id === id);
+  return FLOW_JEWEL_STUDIO_REELS_11.find((item) => item.id === id);
 }
 
 export function findFlowMusicJewelBgm(id: FlowMusicJewelBgm["id"]): FlowMusicJewelBgm | undefined {
@@ -217,11 +336,11 @@ export function findFlowMusicJewelBgm(id: FlowMusicJewelBgm["id"]): FlowMusicJew
 export function findNotebookLmJewelGuide(
   id: NotebookLmJewelAudioGuide["id"],
 ): NotebookLmJewelAudioGuide | undefined {
-  return NOTEBOOKLM_JEWEL_GUIDES_2.find((item) => item.id === id);
+  return NOTEBOOKLM_JEWEL_GUIDES_4.find((item) => item.id === id);
 }
 
 export function findNotebookLmJewelVideo(
   id: NotebookLmJewelVideo["id"],
 ): NotebookLmJewelVideo | undefined {
-  return NOTEBOOKLM_JEWEL_VIDEOS_2.find((item) => item.id === id);
+  return NOTEBOOKLM_JEWEL_VIDEOS_4.find((item) => item.id === id);
 }

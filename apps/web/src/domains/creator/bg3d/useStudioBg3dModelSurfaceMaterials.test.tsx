@@ -9,12 +9,56 @@ import { useStudioBg3dModelSurfaceMaterials } from "./useStudioBg3dModelSurfaceM
 import type { StudioBg3dMaterialRendering } from "./useStudioBg3dMaterialRendering";
 import * as alphaShadows from "./studio-bg3d-alpha-shadows";
 import * as texturePaint from "./studio-bg3d-glb-texture-paint-three";
-import type { StudioBg3dModelTexturePaint } from "./studio-bg3d-scene-document-types";
+import { DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE, type StudioBg3dModelTexturePaint } from "./studio-bg3d-scene-document-types";
+import { reopenStageActors } from "./studio-stage-actor.test-fixture";
+import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { STAGE_GELATO } from "./studio-stage-character-props";
 
 const disposals: (() => void)[] = [];
 afterEach(() => { cleanup(); for (const dispose of disposals.splice(0).reverse()) dispose(); vi.restoreAllMocks(); });
 describe("뷰포트 재질 준비·복원", () => {
+  it("사건 메모는 재개방한 원고의 해시를 따르고 재질·직접 채색을 덮지 않는다", async () => {
+    const f = materialFixture(); disposals.push(f.dispose);
+    const entry = STUDIO_STAGE_TRIPO_SET_PACK.find(item => item.id === "tripo-stage-detective-office");
+    const model = f.models[0];
+    if (!entry || !model) throw new Error("탐정 사무실 누락");
+    const [instance] = reopenStageActors([{ ...model, modelId: entry.id }], [entry]);
+    const clone = await createStudioBg3dEditableThreeClone(f.a.root); disposals.push(clone.dispose);
+    const rendering: StudioBg3dMaterialRendering = { editing: undefined, sources: f.sources, images: new Map(),
+      status: "ready", attachmentHashes: new Map([[instance.modelId, "sha256:" + entry.sha256]]) };
+    const input: Parameters<typeof useStudioBg3dModelSurfaceMaterials>[0] = { clone, sourceRoot: f.a.root, instance, rendering };
+    const view = renderHook((props: typeof input) => useStudioBg3dModelSurfaceMaterials(props), { initialProps: input });
+    const getNote = () => clone.root.getObjectByName("사건 메모");
+    const first = getNote();
+    if (!(first instanceof THREE.Mesh) || !(first.material instanceof THREE.MeshStandardMaterial)) throw new Error("사건 메모 누락");
+    const geometry = vi.spyOn(first.geometry, "dispose"), material = vi.spyOn(first.material, "dispose");
+    view.rerender({ ...input, instance: { ...instance, position: [1, 2, 3], rotation: [0, 0.8, 0] } });
+    expect(getNote()).toBe(first);
+    view.rerender({ ...input, instance: { ...instance, materialOverride: { ...DEFAULT_STUDIO_BG3D_MATERIAL_OVERRIDE, opacityMultiplier: 0.5 } } });
+    expect(getNote()).toBeUndefined();
+    expect(geometry).toHaveBeenCalledOnce();
+    expect(material).toHaveBeenCalledOnce();
+    const editing = { version: 1, definitions: [f.target.definition] } as const;
+    view.rerender({ ...input, rendering: { ...rendering, editing } });
+    expect(getNote()).toBeDefined();
+    view.rerender({ ...input, rendering: { ...rendering, editing }, instance: { ...instance,
+      materialSlots: [{ surfaceId: f.target.surfaceId, materialId: f.target.definition.id }] } });
+    expect(view.result.current).toBe("ready");
+    expect(getNote()).toBeUndefined();
+    vi.spyOn(texturePaint, "applyStudioBg3dGlbTexturePaint").mockReturnValue({
+      appliedTargetKeys: ["mesh-0"], resolutionCapped: false, seamBleedTargetCount: 0, dispose: vi.fn(),
+    });
+    view.rerender({ ...input, instance: { ...instance, modelTexturePaint: { version: 1, targets: [{ targetKey: "mesh-0",
+      paint: { version: 1, strokes: [{ color: "#ee0044", size: 0.04, opacity: 1, points: [[0.3, 0.4]] }] } }] } } });
+    expect(view.result.current).toBe("ready");
+    expect(getNote()).toBeUndefined();
+    view.rerender(input);
+    expect(getNote()).toBeDefined();
+    expect(f.a.root.getObjectByName("사건 메모")).toBeUndefined();
+    view.unmount();
+    expect(getNote()).toBeUndefined();
+  });
+
   it("같은 젤라토의 바닥 배치에만 받침을 더하고 손에 들면 원본을 보존한 채 회수한다", async () => {
     const f = materialFixture(); disposals.push(f.dispose);
     const model = f.models[0];

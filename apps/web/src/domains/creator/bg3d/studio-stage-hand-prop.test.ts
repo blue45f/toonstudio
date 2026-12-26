@@ -8,17 +8,21 @@ import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig"
 import { StudioBg3dDestructiveMutationGuard } from "./studio-bg3d-destructive-mutation-guard";
 import { withStudioGeneric3dWorkflowMetadata } from "./studio-bg3d-model-runtime-admission";
 import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
-import { stageMirrorPosePatch } from "./studio-stage-character-controls";
+import { applyStageActingPose, stageMirrorPosePatch } from "./studio-stage-character-controls";
+import { buildStageActingHandOverrides } from "./studio-stage-acting-hand";
+import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
+import { STAGE_POINTING_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 import { resolveStageCast } from "./studio-stage-dialogue-pair";
 import { appendStageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import { planStageRecast } from "./studio-stage-recast";
 import { captureStageRecast } from "./studio-stage-recast-target";
-import { planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
+import { applyBgCustomModelPoseUpdate, planBgCustomModelPoseUpdate } from "./studio-bg3d-custom-model-updaters";
 import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
 import {
   commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory,
   type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
+import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
 import {
   DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dGlbAttachment, normalizeStudioBg3dPoseLayer,
@@ -67,7 +71,7 @@ async function setup(assetId: string, profile: "desktop" | "mobile") {
   const refs: StudioBg3dHistoryCommandRefs = {
     historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
   };
-  const commit = vi.fn<Parameters<typeof commitStageHandProp>[0]["commitImmediateHistoryTransition"]>(
+  const commit = vi.fn<StudioBg3dEditorHostBag["commitImmediateHistoryTransition"]>(
     (primitives, customModels, document, before, options) => {
       if (!before) throw new Error("장면 변경 이전 상태가 필요해요.");
       commitStudioBg3dHistoryTransition(refs, {
@@ -259,6 +263,41 @@ describe("한 손으로 소품 들기", () => {
     inspect(actor.root, plan[0], plan[1], "right", cup);
     expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
     expect(host.physicsRuntimeSourceRef.current.customModels).toHaveLength(2);
+  });
+
+  it.each(["left", "right"] as const)("%s 손에 든 휴대폰을 유지하고 지목과 손가락을 한 번에 되돌린다", async hand => {
+    const { actor, host, request, refs } = await setup(phone, "desktop");
+    const { joints } = createStudioBg3dThreePoseController(actor.root);
+    const point = STUDIO_STAGE_ACTING_POSE_PRESETS.find(preset => preset.id === "dramatic-point");
+    const right = stageHandRig(joints, "right");
+    if (!right || !point) throw new Error("지목할 수 있는 오른손이 필요합니다.");
+    actor.model.pose = applyBgCustomModelPoseUpdate(actor.model, {
+      joints: buildStageActingHandOverrides(joints, "relaxed-stand"),
+    }).pose;
+    expect(commitStageHandProp(host, { ...request, hand })).toBe(true);
+    const before = host.physicsRuntimeSourceRef.current;
+    resetStudioBg3dCommandHistory(refs, createStudioBg3dHistorySnapshot(before));
+    host.commitImmediateHistoryTransition.mockClear();
+    const changed = applyStageActingPose({
+      selectedCustomModel: before.customModels[0], selectedModelJoints: joints, customModels: before.customModels,
+      modelLibrary: [actor.record],
+      updateCustomModelPose(id, update) {
+        const plan = planStagePoseWithProps(host, id, models => planBgCustomModelPoseUpdate(models, id, update));
+        if (!plan?.command) throw new Error("지목과 소품을 함께 적용하지 못했습니다.");
+        host.commitImmediateHistoryTransition(before.primitives, plan.customModels, before.document,
+          createStudioBg3dHistorySnapshot(before), plan.command);
+        host.replaceCanonicalDocumentState({ customModels: plan.customModels });
+      },
+    }, actor.model.id, point, buildStagePoseJointOverrides(joints, point));
+    expect(changed).toBe(true);
+    expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    const after = host.physicsRuntimeSourceRef.current.customModels;
+    inspect(actor.root, after[0], after[1], hand, phone);
+    const released = planStageGripRelease(host, after[1].id);
+    expect(readStageHand(right, released?.[0].pose?.joints ?? []).values)
+      .toEqual(hand === "left" ? STAGE_POINTING_HAND : STUDIO_STAGE_HAND_POSE_PRESETS[0].spec);
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(before.customModels);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(after);
   });
 
   it.each([phone, bouquet])("%s와 컵을 든 채 포즈를 바꾼 뒤 손을 펴면 새 자세의 팔로 돌아간다", async assetId => {
