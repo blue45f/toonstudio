@@ -562,6 +562,18 @@
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"]:not([data-sheet-state="peek"]) .scene-assistant__viewport {
     bottom: var(--assistant-mobile-panel-height);
   }
+  /* 펼친 배치 도구와 캔버스가 같은 경계를 써야 손과 소품이 패널 아래로 사라지지 않는다. */
+  [data-studio-bg3d-workspace]:not([data-studio-3d-keyboard-open="true"])
+    .scene-assistant[data-assistant-readiness="ready"][data-assistant-has-scene][data-sheet-state="full"][data-step="arrange"]:not(:has([data-stage-floor-placement], [data-stage-overhead-plan])) {
+    --assistant-mobile-panel-height: min(68%, 34rem);
+
+    @media (orientation: portrait) and (max-height: 680px) {
+      --assistant-mobile-panel-height: max(60%, min(16rem, 100% - 9rem));
+    }
+    & .scene-assistant__panel {
+      height: var(--assistant-mobile-panel-height);
+    }
+  }
   /* 장소를 찾는 동안에도 상단에 인물의 전신을 남겨 배치 결과와 비교한다. */
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-sheet-state="full"][data-step="choose"]:has([data-stage-location-browser]) {
     --assistant-mobile-panel-height: min(70%, 34rem);

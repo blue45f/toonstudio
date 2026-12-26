@@ -97,10 +97,20 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(dialog.getByRole("button", { name: "이 위치에 배치", exact: true }));
         } else await viewport.click({ position });
         await expect(viewport).toHaveAttribute("data-studio-bg3d-viewport-selected-ids", /.+/u, { timeout: PREPARE });
+        const toggle = assistant.getByRole("button", { name: "도구 패널 펼치기", exact: true });
         const expand = async () => {
-          const toggle = assistant.getByRole("button", { name: "도구 패널 펼치기", exact: true });
-          if (await toggle.isVisible()) await activate(toggle);
+          if (mobile && await assistant.getAttribute("data-sheet-state") === "peek") await activate(toggle);
         };
+        const visibleStageHeight = () => canvas.evaluate(element => {
+          const parent = element.closest(".scene-assistant");
+          const image = element.getBoundingClientRect();
+          const tools = parent?.querySelector(".scene-assistant__panel")?.getBoundingClientRect();
+          const history = parent?.querySelector(".scene-assistant__history")?.getBoundingClientRect();
+          if (!tools || image.bottom > tools.top + 1) return 0;
+          const top = Math.max(image.top, history?.bottom ?? 0);
+          const hit = document.elementFromPoint(image.left + image.width / 2, (top + image.bottom) / 2);
+          return hit?.closest('[data-testid="studio-bg3d-viewport"]') ? image.bottom - top : 0;
+        });
         await expand();
         const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
         const options = picker.locator("option:enabled");
@@ -121,6 +131,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(options).toHaveCount(2, { timeout: PREPARE });
         await renderedStageSample(canvas, undefined, PREPARE);
         await expand();
+        if (mobile) {
+          await expect(assistant).toHaveAttribute("data-sheet-state", "half");
+          await activate(toggle);
+          await expect(assistant).toHaveAttribute("data-sheet-state", "full");
+          await expect.poll(visibleStageHeight).toBeGreaterThan(140);
+          await renderedStageSample(canvas, undefined, PREPARE);
+          await checkStageAssistantLayout(page, info, "workshop-controls");
+          await page.screenshot({ path: info.outputPath("workshop-controls.png") });
+        }
         await picker.selectOption(desk);
         const together = assistant.getByTestId("studio-stage-select-tabletop");
         await expect(together).toBeEnabled({ timeout: PREPARE });
@@ -139,7 +158,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await page.screenshot({ path: info.outputPath("workshop.png") });
         if (mobile) {
           await expand();
+          await expect(assistant).toHaveAttribute("data-sheet-state", "full");
           await expect(focus).toBeFocused();
+          await expect.poll(visibleStageHeight).toBeGreaterThan(140);
           await expect(focus).toBeInViewport({ ratio: 0.95 });
         }
         const next = assistant.locator(".scene-assistant__primary");
