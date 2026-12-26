@@ -433,6 +433,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-asset.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-image-character-glb.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-ai-use.lazy-copy.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-ai-use.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-import-aigc-marker.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-asset-metadata.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-rights-receipt.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-import-save-interrupt.test.ts

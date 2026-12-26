@@ -496,6 +496,37 @@ describe("importModelFiles with AI use chosen on the rights form", () => {
     expect(h.context.setError).toHaveBeenCalledTimes(1);
   });
 
+  function markedVerifiedRecord() {
+    const marker = JSON.stringify({ Label: "1", ContentProducer: "synthetic", ProduceID: "task", ContentPropagator: "synthetic", PropagateID: "task" });
+    const json = new TextEncoder().encode(JSON.stringify({ asset: { version: "2.0", extras: { AIGC: marker } } }));
+    const length = Math.ceil(json.length / 4) * 4;
+    const bytes = new Uint8Array(20 + length), view = new DataView(bytes.buffer);
+    [0x46546c67, 2, bytes.length, length, 0x4e4f534a].forEach((value, index) => view.setUint32(index * 4, value, true));
+    bytes.fill(0x20, 20); bytes.set(json, 20);
+    const blob = new Blob([bytes]);
+    runtime.importVerified.mockResolvedValue([{ id: "model-1", contentHash: HASH, byteSize: blob.size }]);
+    runtime.getStored.mockResolvedValue({ ...storedRecord("model-1"), blob, byteSize: blob.size });
+  }
+
+  it("records a verified GLB's positive AI marker when the user left AI unknown", async () => {
+    markedVerifiedRecord();
+    const h = harness();
+    await expect(h.actions().importModelFiles([file("model.glb")], RIGHTS)).resolves.toBe(true);
+    expect(runtime.persistAi).toHaveBeenCalledOnce();
+    expect(runtime.persistAi.mock.calls[0]?.[0]).toMatchObject([{ id: "model-1", contentHash: HASH }]);
+    expect(runtime.persistAi.mock.calls[0]?.[1]).toEqual({ aiGenerated: "yes" });
+    expect(runtime.importVerified.mock.calls[0]?.[0]).toMatchObject([{ rights: RIGHTS }]);
+  });
+
+  it("reports a verified marker's conflict with an explicit no without changing the imported model", async () => {
+    markedVerifiedRecord();
+    const h = harness();
+    await expect(h.actions().importModelFiles([file("model.glb")], { ...RIGHTS, aiGenerated: "no" })).resolves.toBe(true);
+    expect(runtime.persistAi).not.toHaveBeenCalled();
+    expect(h.context.replaceCanonicalDocumentState).toHaveBeenCalledOnce();
+    expect(h.context.setSurfaceSnapStatus).toHaveBeenCalledWith({ tone: "error", message: expect.stringContaining("아니요") });
+  });
+
   function skpPlan() {
     runtime.plan.mockReturnValue(planOf(
       { format: "glb", primaryPath: "prop.glb" },

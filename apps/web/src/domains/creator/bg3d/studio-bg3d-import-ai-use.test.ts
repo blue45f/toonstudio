@@ -25,7 +25,7 @@ describe("readStudioBg3dImportAiUse", () => {
 
 describe("combineStudioBg3dImportAiUseStatus", () => {
   it("쓸 것이 없던 묶음은 결과에 영향을 주지 않는다", () => {
-    for (const status of ["saved", "existing", "partial", "failed", "cancelled", "skipped"] as const) {
+    for (const status of ["saved", "existing", "partial", "failed", "cancelled", "skipped", "marker-conflict"] as const) {
       expect(combineStudioBg3dImportAiUseStatus("skipped", status)).toBe(status);
       expect(combineStudioBg3dImportAiUseStatus(status, "skipped")).toBe(status);
     }
@@ -38,11 +38,12 @@ describe("combineStudioBg3dImportAiUseStatus", () => {
     expect(combineStudioBg3dImportAiUseStatus("saved", "existing")).toBe("partial");
     expect(combineStudioBg3dImportAiUseStatus("saved", "saved")).toBe("saved");
     expect(combineStudioBg3dImportAiUseStatus("existing", "existing")).toBe("existing");
+    expect(combineStudioBg3dImportAiUseStatus("failed", "marker-conflict")).toBe("marker-conflict");
   });
 });
 
 describe("describeStudioBg3dImportAiUseNotice", () => {
-  const SHOWN: readonly StudioBg3dImportAiUseStatus[] = ["saved", "existing", "partial", "failed", "cancelled"];
+  const SHOWN: readonly StudioBg3dImportAiUseStatus[] = ["saved", "existing", "partial", "failed", "cancelled", "marker-conflict"];
 
   it("쓸 답이 없었다면 알리지 않고, 나머지는 결과에 맞는 톤으로 알린다", () => {
     expect(describeStudioBg3dImportAiUseNotice("skipped")).toBeNull();
@@ -51,6 +52,7 @@ describe("describeStudioBg3dImportAiUseNotice", () => {
     expect(describeStudioBg3dImportAiUseNotice("partial")).toMatchObject({ tone: "info" });
     expect(describeStudioBg3dImportAiUseNotice("cancelled")).toMatchObject({ tone: "info" });
     expect(describeStudioBg3dImportAiUseNotice("failed")).toMatchObject({ tone: "error" });
+    expect(describeStudioBg3dImportAiUseNotice("marker-conflict")).toMatchObject({ tone: "error", message: expect.stringContaining("권리 상세") });
   });
 
   it("문구에 다음 행동이나 현재 표시를 담는다", () => {

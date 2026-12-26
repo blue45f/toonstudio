@@ -14,9 +14,9 @@ export interface StudioBg3dImportAiUse {
 
 /**
  * 저장 결과. skipped: 쓸 답이 없음 / saved: 새로 기록 / existing: 이미 기록이 있어 그대로 둠 /
- * partial: 일부만 기록 / failed: 저장 못 함 / cancelled: 가져오기를 취소해 저장하지 않음.
+ * partial: 일부만 기록 / failed: 저장 못 함 / cancelled: 가져오기를 취소해 저장하지 않음 / marker-conflict: 파일의 양성 표식과 아니요 답 충돌.
  */
-export type StudioBg3dImportAiUseStatus = "skipped" | "saved" | "existing" | "partial" | "failed" | "cancelled";
+export type StudioBg3dImportAiUseStatus = "skipped" | "saved" | "existing" | "partial" | "failed" | "cancelled" | "marker-conflict";
 
 /** 가져오기 권리 폼 값에서 AI 표기만 골라 낸다. 알 수 없는 값은 미확인(없음)으로 본다. */
 export function readStudioBg3dImportAiUse(rights: unknown): StudioBg3dImportAiUse {
@@ -34,7 +34,7 @@ export function hasStudioBg3dImportAiUse(aiUse: StudioBg3dImportAiUse | undefine
 
 /**
  * 여러 묶음(.skp와 그 밖의 형식을 함께 가져온 경우)의 결과를 하나로 합친다.
- * 쓴 것이 없는 묶음(skipped)은 결과에 영향을 주지 않고, 실패·취소가 있으면 그대로 드러내며, 서로 다르면 일부만 기록한 것이다.
+ * 쓴 것이 없는 묶음(skipped)은 결과에 영향을 주지 않고, 실패·취소가 있으면 그대로 드러내며, 서로 다르면 일부만 기록한 것이다. 양성 표식과 아니요 답이 충돌했다면 권리 상세 검토 안내를 우선한다.
  */
 export function combineStudioBg3dImportAiUseStatus(
   left: StudioBg3dImportAiUseStatus,
@@ -42,6 +42,7 @@ export function combineStudioBg3dImportAiUseStatus(
 ): StudioBg3dImportAiUseStatus {
   if (left === "skipped") return right;
   if (right === "skipped") return left;
+  if (left === "marker-conflict" || right === "marker-conflict") return "marker-conflict";
   if (left === "failed" || right === "failed") return "failed";
   if (left === "cancelled" || right === "cancelled") return "cancelled";
   return left === right ? left : "partial";
@@ -65,6 +66,10 @@ const NOTICES: Readonly<Partial<Record<StudioBg3dImportAiUseStatus, StudioBg3dIm
   failed: {
     tone: "error",
     message: "AI 사용 표기를 저장하지 못했어요. 모델은 가져왔고 목록에는 'AI 미확인'으로 보여요. 저장소 상태를 확인해 주세요. 같은 모델을 다시 가져오면 표기를 다시 남길 수 있어요.",
+  },
+  "marker-conflict": {
+    tone: "error",
+    message: "파일에 AI 생성 표식이 있지만 아니요를 선택해 해당 표기를 저장하지 않았어요. 권리 상세에서 AI 생성 여부와 나머지 모델의 저장 상태를 확인해 주세요.",
   },
   cancelled: {
     tone: "info",
