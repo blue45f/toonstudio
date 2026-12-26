@@ -10,7 +10,7 @@ use super::three_d_input::{
     STUDIO_3D_MAX_ARTIFACT_BYTES, VARCO_3D_PROVIDER_ID,
 };
 use super::three_d_providers_http::{
-    assert_safe_provider_url, execute_with_redirects, parse_retry_after_ms,
+    assert_safe_provider_url, download_metered_model, execute_with_redirects, parse_retry_after_ms,
     redact_sensitive_message, MultipartBuilder, ProviderDownloadResult, ProviderError,
     ProviderIdentity, ProviderPollResult, ProviderPollState, ProviderSubmission,
     MAX_JSON_RESPONSE_BYTES, MAX_REDIRECTS,
@@ -19,7 +19,7 @@ use crate::http_types::percent_encode_component;
 
 const VARCO_NC_BASE_URL: &str = "https://openapi.ai.nc.com";
 const VARCO_NC_HOST: &str = "openapi.ai.nc.com";
-const VARCO_STUDIO_BASE_URL: &str = "https://3d.varco.ai/api/external-api";
+const VARCO_STUDIO_BASE_URL: &str = "https://3d.varco.ai/api/rest/v1";
 const VARCO_STUDIO_HOST: &str = "3d.varco.ai";
 
 const HYPER3D_BASE_URL: &str = "https://api.hyper3d.com/api/v2";
@@ -71,6 +71,22 @@ fn map_varco_failure(status: u16, payload: &Map<String, Value>, key: &str) -> Pr
             .unwrap_or_else(|| format!("VARCO 3D rejected the request with HTTP {status}.")),
         key,
     );
+    let reason = payload.get("error").and_then(|error| error.get("code")).and_then(Value::as_str);
+    if status == 402 || (status == 403 && matches!(reason, Some("DOWNLOAD_LIMIT_REACHED" | "PLAN_RESTRICTED" | "NO_WORKSPACE_PLAN"))) {
+        let code = match (status, reason) {
+            (402, _) => "credits-exhausted",
+            (_, Some("DOWNLOAD_LIMIT_REACHED")) => "download-limit",
+            _ => "plan-required",
+        };
+        return ProviderError {
+            code,
+            message: "VARCO 3D 계정의 이용 한도를 확인해 주세요.".into(),
+            retryable: false,
+            response_status: Some(status),
+            retry_after_ms: None,
+            provider_code: Some(code.into()),
+        };
+    }
     if matches!(status, 401 | 403) {
         return ProviderError {
             code: "authentication",
@@ -104,10 +120,82 @@ fn map_varco_failure(status: u16, payload: &Map<String, Value>, key: &str) -> Pr
     }
 }
 
-fn varco_clamp_faces(requested: Option<u64>, is_studio: bool) -> u64 {
-    let max_f = if is_studio { 1_000_000 } else { 300_000 };
-    let fallback = if is_studio { 500_000 } else { 300_000 };
-    requested.unwrap_or(fallback).clamp(1_000, max_f)
+// Studio REST는 파일을 먼저 올리고 확인된 저장 경로를 한 번의 모델 생성 요청에 묶는다.
+fn post_studio_json(
+    state: &CoreState,
+    key: &str,
+    path: &str,
+    content_type: &str,
+    body: Bytes,
+) -> Result<Map<String, Value>, ProviderError> {
+    let response = execute_with_redirects(
+        state,
+        "POST",
+        &format!("{VARCO_STUDIO_BASE_URL}/{path}"),
+        vec![
+            ("Authorization".into(), format!("Bearer {key}")),
+            ("Accept".into(), "application/json".into()),
+            ("Content-Type".into(), content_type.into()),
+        ],
+        Some(body),
+        0,
+        Some(VARCO_STUDIO_HOST),
+        true,
+        MAX_JSON_RESPONSE_BYTES,
+        "VARCO 3D Studio",
+    )?;
+    let payload = parse_json_obj(&response.body, response.status, "VARCO 3D Studio")?;
+    if !(200..300).contains(&response.status) {
+        return Err(map_varco_failure(response.status, &payload, key));
+    }
+    Ok(payload)
+}
+
+fn studio_object_path(url: &str) -> Option<&str> {
+    let path = url.strip_prefix("https://3d.varco.ai").unwrap_or(url);
+    let (id, ext) = path.strip_prefix("/api/objects/")?.split_once('.')?;
+    (id.len() == 32
+        && id.bytes().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
+        && matches!(ext, "png" | "jpg" | "jpeg" | "webp"))
+        .then_some(path)
+}
+
+fn submit_studio_model(
+    state: &CoreState,
+    key: &str,
+    input: &Validated3dCreateInput,
+) -> Result<String, ProviderError> {
+    let mut images = Map::new();
+    for image in &input.images {
+        let direction = if input.mode == "image-to-3d" {
+            "front"
+        } else {
+            image.label.as_deref().ok_or_else(|| ProviderError::invalid_request("사진 방향을 지정해 주세요."))?
+        };
+        let upload = post_studio_json(
+            state, key, "uploads", "application/octet-stream", Bytes::copy_from_slice(&image.bytes),
+        )?;
+        let path = upload.get("url").and_then(Value::as_str).and_then(studio_object_path)
+            .ok_or_else(|| ProviderError::invalid_response("VARCO 3D 이미지 업로드 경로가 올바르지 않아요.", None))?;
+        images.insert(direction.into(), Value::from(path));
+    }
+    let options = &input.options;
+    let mesh = json!({
+        "workspace": "personal",
+        "images": images,
+        "topology": if options.get("meshMode").and_then(Value::as_str) == Some("Quad") { "quad" } else { "tri" },
+        "polygonCount": options.get("targetFaceCount"),
+        "textureSize": options.get("textureResolution"),
+        "usePbrTexture": options.get("material").and_then(Value::as_str) == Some("PBR"),
+        "useTPoseEdit": options.get("pose").and_then(Value::as_str) == Some("T-pose"),
+    });
+    let payload = post_studio_json(
+        state, key, "tasks/generate-textured-mesh", "application/json", Bytes::from(mesh.to_string()),
+    )?;
+    payload.get("id").and_then(Value::as_str)
+        .filter(|id| !id.is_empty() && id.len() <= 240 && id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-')))
+        .map(str::to_owned)
+        .ok_or_else(|| ProviderError::invalid_response("VARCO 3D가 작업 번호를 돌려주지 않았어요.", None))
 }
 
 pub(super) fn varco_submit(
@@ -116,29 +204,21 @@ pub(super) fn varco_submit(
     input: &Validated3dCreateInput,
 ) -> Result<ProviderSubmission, ProviderError> {
     let key = strip_varco_key(api_key);
-    if !matches!(input.mode.as_str(), "image-to-3d" | "multiview-to-3d") {
-        return Err(ProviderError::invalid_request(
-            "VARCO 3D supports image-to-3d and multiview-to-3d modes.",
-        ));
-    }
-    let Some(first_img) = input.images.first() else {
-        return Err(ProviderError::invalid_request(
-            "VARCO 3D requires at least one reference image.",
-        ));
-    };
-    let is_studio = input.mode == "multiview-to-3d"
-        || input.options.get("surface").and_then(Value::as_str) == Some("studio");
-
-    let (url, host, auth_hdr, sub_key, ct, body) = if !is_studio {
+    super::three_d_model_views::validate_model_views(&input.mode, &input.images, &input.options)
+        .map_err(ProviderError::invalid_request)?;
+    let is_studio = input.options.get("surface").and_then(Value::as_str) == Some("studio");
+    let (task_uuid, sub_key) = if is_studio {
+        (submit_studio_model(state, key, input)?, "studio")
+    } else {
+        let Some(first_img) = input.images.first() else {
+            return Err(ProviderError::invalid_request("기준 사진을 한 장 지정해 주세요."));
+        };
         let face_type = if input.options.get("meshMode").and_then(Value::as_str) == Some("Quad") {
             "quad"
         } else {
             "tri"
         };
-        let face_num = varco_clamp_faces(
-            input.options.get("targetFaceCount").and_then(Value::as_u64),
-            false,
-        );
+        let face_num = input.options.get("targetFaceCount").and_then(Value::as_u64).unwrap_or(300_000);
         let gen_tex = if input.options.get("material").and_then(Value::as_str) == Some("None") {
             "false"
         } else {
@@ -157,80 +237,26 @@ pub(super) fn varco_submit(
         mp.field("generate_texture", gen_tex);
         mp.field("seed", &seed);
         let (ct, body) = mp.finish();
-        (
-            format!("{VARCO_NC_BASE_URL}/3d/varco/v1/image-to-3d"),
-            VARCO_NC_HOST,
-            ("OPENAPI_KEY".to_string(), key.to_string()),
-            "nc-openapi",
-            ct,
-            body,
-        )
-    } else {
-        let poly = varco_clamp_faces(
-            input.options.get("targetFaceCount").and_then(Value::as_u64),
-            true,
-        );
-        let use_alpha = input.options.get("preserveAlpha") == Some(&Value::Bool(true));
-        let mut mp = MultipartBuilder::new("ToonVarcoStudio");
-        mp.field("useAlpha", if use_alpha { "true" } else { "false" });
-        mp.field("polygonCount", &poly.to_string());
-        let (endpoint, sk) = if input.mode == "multiview-to-3d" {
-            if input.images.len() < 2 {
-                return Err(ProviderError::invalid_request(
-                    "VARCO 3D multiview-to-3d requires at least 2 images.",
-                ));
-            }
-            let view_keys = ["front", "back", "left", "right"];
-            for (idx, img) in input.images.iter().take(4).enumerate() {
-                mp.file(view_keys[idx], &img.filename, &img.mime_type, &img.bytes);
-            }
-            (format!("{VARCO_STUDIO_BASE_URL}/v1/mv/generate"), "studio-mv")
-        } else {
-            mp.file("image", &first_img.filename, &first_img.mime_type, &first_img.bytes);
-            (format!("{VARCO_STUDIO_BASE_URL}/v2/generate"), "studio-v2")
-        };
-        let (ct, body) = mp.finish();
-        (
-            endpoint,
-            VARCO_STUDIO_HOST,
-            ("x-api-key".to_string(), key.to_string()),
-            sk,
-            ct,
-            body,
-        )
+        let res = execute_with_redirects(
+            state, "POST", &format!("{VARCO_NC_BASE_URL}/3d/varco/v1/image-to-3d"),
+            vec![
+                ("OPENAPI_KEY".into(), key.into()),
+                ("Accept".into(), "application/json".into()),
+                ("Content-Type".into(), ct),
+            ],
+            Some(body), 0, Some(VARCO_NC_HOST), true, MAX_JSON_RESPONSE_BYTES, "VARCO 3D submit",
+        )?;
+        let payload = parse_json_obj(&res.body, res.status, "VARCO 3D")?;
+        if !(200..300).contains(&res.status) {
+            return Err(map_varco_failure(res.status, &payload, key));
+        }
+        let id = bounded_str(payload.get("requestId"), 240)
+            .or_else(|| bounded_str(payload.get("taskId"), 240))
+            .ok_or_else(|| ProviderError::invalid_response(
+                "VARCO 3D submission did not return a task identifier.", Some(res.status),
+            ))?;
+        (id, "nc-openapi")
     };
-
-    let res = execute_with_redirects(
-        state,
-        "POST",
-        &url,
-        vec![
-            auth_hdr,
-            ("Accept".into(), "application/json".into()),
-            ("Content-Type".into(), ct),
-        ],
-        Some(body),
-        0,
-        Some(host),
-        true,
-        MAX_JSON_RESPONSE_BYTES,
-        "VARCO 3D submit",
-    )?;
-    let payload = parse_json_obj(&res.body, res.status, "VARCO 3D")?;
-    if !(200..300).contains(&res.status) {
-        return Err(map_varco_failure(res.status, &payload, key));
-    }
-    let task_uuid = if is_studio {
-        bounded_str(payload.get("taskId"), 240).or_else(|| bounded_str(payload.get("requestId"), 240))
-    } else {
-        bounded_str(payload.get("requestId"), 240).or_else(|| bounded_str(payload.get("taskId"), 240))
-    }
-    .ok_or_else(|| {
-        ProviderError::invalid_response(
-            "VARCO 3D submission did not return a task identifier.",
-            Some(res.status),
-        )
-    })?;
     Ok(ProviderSubmission {
         identity: ProviderIdentity {
             provider_id: VARCO_3D_PROVIDER_ID.into(),
@@ -251,7 +277,7 @@ fn varco_get_json(
     is_studio: bool,
 ) -> Result<Map<String, Value>, ProviderError> {
     let auth_hdr = if is_studio {
-        ("x-api-key".to_string(), key.to_string())
+        ("Authorization".to_string(), format!("Bearer {key}"))
     } else {
         ("OPENAPI_KEY".to_string(), key.to_string())
     };
@@ -281,31 +307,32 @@ pub(super) fn varco_poll(
 ) -> Result<ProviderPollResult, ProviderError> {
     let key = strip_varco_key(api_key);
     let is_studio = identity.subscription_key.starts_with("studio");
-    let is_mv = identity.subscription_key == "studio-mv";
     let enc_id = percent_encode_component(&identity.task_uuid);
     let (url, host) = if is_studio {
-        let suffix = if is_mv {
-            format!("/v1/mv/tasks/{enc_id}")
-        } else {
-            format!("/v2/tasks/{enc_id}")
-        };
-        (format!("{VARCO_STUDIO_BASE_URL}{suffix}"), VARCO_STUDIO_HOST)
+        (format!("{VARCO_STUDIO_BASE_URL}/tasks/{enc_id}"), VARCO_STUDIO_HOST)
     } else {
         (format!("{VARCO_NC_BASE_URL}/inference/result/{enc_id}"), VARCO_NC_HOST)
     };
     let payload = varco_get_json(state, key, &url, host, is_studio)?;
+    if is_studio && payload.get("id").and_then(Value::as_str) != Some(identity.task_uuid.as_str()) {
+        return Err(ProviderError::invalid_response(
+            "VARCO 3D가 다른 작업의 상태를 반환했어요.", None,
+        ));
+    }
     let raw_status = bounded_str(payload.get("status"), 64).unwrap_or_else(|| "running".into());
     let has_url = bounded_str(payload.get("model_url"), 2_048).is_some()
         || bounded_str(payload.get("glbUrl"), 2_048).is_some();
     let upper = raw_status.to_ascii_uppercase();
-    let state_enum = if has_url || matches!(upper.as_str(), "COMPLETED" | "DONE" | "SUCCEEDED" | "SUCCESS") {
-        ProviderPollState::Succeeded
-    } else if matches!(upper.as_str(), "FAILED" | "ERROR" | "CANCELLED" | "CANCELED") {
-        ProviderPollState::Failed
-    } else if matches!(upper.as_str(), "PENDING" | "QUEUED") {
-        ProviderPollState::Queued
-    } else {
-        ProviderPollState::Running
+    let state_enum = match upper.as_str() {
+        "FAILED" | "ERROR" | "CANCELLED" | "CANCELED" | "DELETED" => ProviderPollState::Failed,
+        "COMPLETED" => ProviderPollState::Succeeded,
+        "DONE" | "SUCCEEDED" | "SUCCESS" if !is_studio => ProviderPollState::Succeeded,
+        _ if !is_studio && has_url => ProviderPollState::Succeeded,
+        "PENDING" => ProviderPollState::Queued,
+        "QUEUED" if !is_studio => ProviderPollState::Queued,
+        "IN_PROGRESS" => ProviderPollState::Running,
+        _ if is_studio => return Err(ProviderError::invalid_response("VARCO 3D 작업 상태가 올바르지 않아요.", None)),
+        _ => ProviderPollState::Running,
     };
     let terminal_reason = if state_enum == ProviderPollState::Failed {
         let msg = bounded_str(payload.get("errorMessage"), 240)
@@ -329,36 +356,45 @@ pub(super) fn varco_download(
     let key = strip_varco_key(api_key);
     let is_studio = identity.subscription_key.starts_with("studio");
     let enc_id = percent_encode_component(&identity.task_uuid);
-    let (meta_url, host) = if is_studio {
-        (format!("{VARCO_STUDIO_BASE_URL}/v2/tasks/{enc_id}/download-glb"), VARCO_STUDIO_HOST)
+    let dl = if is_studio {
+        // 완료된 작업만 요청한다. 공식 파일 응답은 CDN으로 한 번 이동하며 인증 헤더를 전달하지 않는다.
+        download_metered_model(
+            state,
+            &format!("{VARCO_STUDIO_BASE_URL}/tasks/{enc_id}/model?format=glb&pivotToBottom=true"),
+            VARCO_STUDIO_HOST,
+            vec![
+                ("Authorization".into(), format!("Bearer {key}")),
+                ("Accept-Encoding".into(), "identity".into()),
+            ],
+            STUDIO_3D_MAX_ARTIFACT_BYTES,
+        )?
     } else {
-        (format!("{VARCO_NC_BASE_URL}/inference/result/{enc_id}"), VARCO_NC_HOST)
+        let meta_url = format!("{VARCO_NC_BASE_URL}/inference/result/{enc_id}");
+        let payload = varco_get_json(state, key, &meta_url, VARCO_NC_HOST, false)?;
+        let glb_url = bounded_str(payload.get("glbUrl"), 2_048)
+            .or_else(|| bounded_str(payload.get("model_url"), 2_048))
+            .ok_or_else(|| {
+                ProviderError::invalid_response("VARCO 3D download response omitted GLB URL.", None)
+            })?;
+        let safe = assert_safe_provider_url(&glb_url, None, "VARCO artifact URL", "invalid-response")?;
+        // NC 다운로드는 리다이렉트 0회 강제
+        execute_with_redirects(
+            state,
+            "GET",
+            safe.as_str(),
+            Vec::new(),
+            None,
+            0,
+            None,
+            true,
+            STUDIO_3D_MAX_ARTIFACT_BYTES,
+            "VARCO artifact download",
+        )?
     };
-    let payload = varco_get_json(state, key, &meta_url, host, is_studio)?;
-    let glb_url = bounded_str(payload.get("glbUrl"), 2_048)
-        .or_else(|| bounded_str(payload.get("model_url"), 2_048))
-        .ok_or_else(|| {
-            ProviderError::invalid_response("VARCO 3D download response omitted GLB URL.", None)
-        })?;
-    let safe = assert_safe_provider_url(&glb_url, None, "VARCO artifact URL", "invalid-response")?;
-    // VARCO 다운로드는 리다이렉트 0회 강제
-    let dl = execute_with_redirects(
-        state,
-        "GET",
-        safe.as_str(),
-        Vec::new(),
-        None,
-        0,
-        None,
-        true,
-        STUDIO_3D_MAX_ARTIFACT_BYTES,
-        "VARCO artifact download",
-    )?;
     if !(200..300).contains(&dl.status) {
-        return Err(ProviderError::unavailable(
-            format!("VARCO 3D GLB download failed with HTTP {}.", dl.status),
-            Some(dl.status),
-        ));
+        let body = dl.body.get(..dl.body.len().min(MAX_JSON_RESPONSE_BYTES)).unwrap_or_default();
+        let payload = parse_json_obj(body, dl.status, "VARCO 3D")?;
+        return Err(map_varco_failure(dl.status, &payload, key));
     }
     validate_glb_v2(&dl.body).map_err(|m| ProviderError::invalid_response(m, Some(dl.status)))?;
     Ok(ProviderDownloadResult {

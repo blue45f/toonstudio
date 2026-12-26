@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -12,12 +13,16 @@ import {
 
 import {
   InMemoryStudio3dGenerationJobStore,
+  projectJobDeadline,
   Studio3dGenerationJobLedger,
+  Studio3dRequestConflictError,
   type Studio3dGenerationArtifactRevision,
   type Studio3dGenerationJobRecord,
   type Studio3dGenerationJobRequestSummary,
   type Studio3dGenerationJobStore,
 } from "./studio-3d-generation-job-ledger";
+import { Studio3dModelExport } from "./studio-3d-model-export";
+import { validModelImageBase64, varcoModelViewError } from "./studio-3d-model-views";
 import {
   InMemoryStudio3dGenerationProviderIdentityStore,
   PostgresStudio3dGenerationProviderIdentityStore,
@@ -159,7 +164,7 @@ function base64Bytes(input: Studio3dGenerationBinaryInput, field: string, maxByt
     throw new RangeError(`${field} exceeds its encoded byte budget.`);
   }
   const bytes = Uint8Array.from(Buffer.from(input.dataBase64, "base64"));
-  if (bytes.byteLength < 1 || bytes.byteLength > maxBytes) throw new RangeError(`${field} byte length is invalid.`);
+  if (bytes.byteLength < 1 || bytes.byteLength > maxBytes) throw new BadRequestException(`${field} byte length is invalid.`);
   return bytes;
 }
 
@@ -169,6 +174,7 @@ export class Studio3dGenerationService {
   readonly #artifactStore: Studio3dGenerationArtifactStore;
   readonly #identityStore: Studio3dGenerationProviderIdentityStore;
   readonly #ledger: Studio3dGenerationJobLedger;
+  readonly #modelExport: Studio3dModelExport;
   readonly #ephemeralHmacKey = randomBytes(32).toString("hex");
   #varcoFetch: Varco3dFetch | undefined;
   #tripoFetch: Tripo3dFetch | undefined;
@@ -200,6 +206,10 @@ export class Studio3dGenerationService {
         monthlyCreditBudget: parseStudio3dEnvBudget(process.env.STUDIO_3D_MONTHLY_CREDIT_BUDGET, 200, 0),
       }),
     );
+    this.#modelExport = new Studio3dModelExport(this.#ledger, this.#artifactStore, async (record) => {
+      await this.#identityStore.delete(record.id);
+      await this.#refundTerminalJob(record);
+    });
   }
 
   setVarco3dFetchForTesting(fetchImpl: Varco3dFetch | undefined): void { this.#varcoFetch = fetchImpl; }
@@ -286,6 +296,12 @@ export class Studio3dGenerationService {
     if (encodedInputCharacters > Math.ceil(STUDIO_3D_INLINE_INPUT_MAX_BYTES * 4 / 3) + 128) {
       throw new BadRequestException("3D inline input exceeds the 10MB request budget. Use object storage for larger assets.");
     }
+    const options = Object.freeze({ ...input.options });
+    const providerId = this.#resolveProviderId(options.provider, providerApiKey);
+    if (providerId === VARCO_3D_PROVIDER_ID && (
+      input.images?.some((image) => !validModelImageBase64(image.dataBase64)) ||
+      (input.model && !validModelImageBase64(input.model.dataBase64))
+    )) throw new BadRequestException("VARCO 3D 입력 파일의 Base64 형식이 올바르지 않아요.");
     const images = (input.images ?? []).map((image, index) => ({
       filename: boundedString(image.filename, `images[${index}].filename`, 180),
       mimeType: boundedString(image.mimeType, `images[${index}].mimeType`, 120),
@@ -301,9 +317,11 @@ export class Studio3dGenerationService {
       : undefined;
     const prompt = input.prompt?.trim();
     if (prompt && prompt.length > 1_024) throw new RangeError("3D generation prompt exceeds 1024 characters.");
-    const options = Object.freeze({ ...(input.options ?? {}) });
     const transport = input.transport ?? "server";
-    const providerId = this.#resolveProviderId(options.provider, providerApiKey);
+    if (providerId === VARCO_3D_PROVIDER_ID) {
+      const issue = varcoModelViewError({ mode: input.mode, images, model, options });
+      if (issue) throw new BadRequestException(issue);
+    }
     const defaults = PROVIDER_DEFAULTS[providerId];
     return Object.freeze({
       providerId,
@@ -348,11 +366,24 @@ export class Studio3dGenerationService {
     const serverEstimatedCredits = computeServerStudio3dEstimatedCredits(validatedInput);
     const requestId = `studio-3d-${sha256(`${userId}\u0000${idempotencyKey}`).slice(0, 24)}`;
     const { providerRequest, summary, providerId } = this.#request(validatedInput, requestId, providerApiKey);
+    const surface: Varco3dSurface = validatedInput.options?.surface === "studio" ? "studio" : "nc-openapi";
+    await this.#modelExport.releaseOverdue(userId);
     const created = await this.#ledger.create({
       userId,
       idempotencyKey,
       request: summary,
+      ...(providerId === VARCO_3D_PROVIDER_ID ? {
+        modelViews: {
+          surface,
+          views: (validatedInput.images ?? []).map((image) => image.label ?? null),
+        },
+      } : {}),
       estimatedCredits: serverEstimatedCredits,
+    }).catch((error: unknown) => {
+      if (error instanceof Studio3dRequestConflictError) {
+        throw new ConflictException("같은 작업 식별자로 다른 3D 생성 요청을 보낼 수 없어요.");
+      }
+      throw error;
     });
     if (created.duplicate) return created.record;
     // 운영자 부담 경로에만 크레딧을 예약한다 (studio-ai와 동일 패턴).
@@ -389,7 +420,7 @@ export class Studio3dGenerationService {
       const submission = await this.#provider(
         providerApiKey,
         providerId,
-        validatedInput.options?.surface,
+        surface,
       ).submit(providerRequest, signal);
       const identity = providerIdentity(submission) ?? submission;
       const subscriptionKey = providerIdentityString(identity, ["subscriptionkey", "subscription_key"]) ?? "provider-managed";
@@ -427,6 +458,8 @@ export class Studio3dGenerationService {
           expectedGeneration: record.generation,
           state: "failed",
           terminalReason: error instanceof Error ? error.message : "provider-submit-failed",
+          submissionRejected: providerId === VARCO_3D_PROVIDER_ID &&
+            error instanceof Studio3dGenerationProviderError && [400, 401, 402, 403, 429].includes(error.responseStatus ?? 0),
         });
       } catch {
         // Preserve the provider error if the job was concurrently cancelled.
@@ -454,32 +487,48 @@ export class Studio3dGenerationService {
     providerApiKey?: string,
     signal: AbortSignal = new AbortController().signal,
   ): Promise<Studio3dGenerationJobRecord> {
-    let record = await this.get(userId, jobId);
+    let record = await this.#currentOwnedJob(userId, jobId);
     if (["ready", "failed", "cancelled", "expired"].includes(record.state)) {
       await this.#refundTerminalJob(record);
       return record;
     }
+    const varco = record.request.provider === VARCO_3D_PROVIDER_ID;
+    const paidExport = varco && record.providerSubscriptionKeyHash === sha256("studio");
+    if (paidExport && ["downloading", "validating", "importing"].includes(record.state)) {
+      return this.#modelExport.resume(record);
+    }
     const sealed = await this.#identityStore.get(record.id);
-    if (!sealed) throw new ServiceUnavailableException("3D generation provider identity is unavailable.");
+    if (!sealed) {
+      const latest = await this.get(userId, jobId);
+      if (latest.generation !== record.generation) return latest;
+      throw new ServiceUnavailableException("3D generation provider identity is unavailable.");
+    }
     const identity = openIdentity(sealed);
+    if (varco && (providerIdentityString(identity, ["taskuuid"]) !== record.providerTaskId ||
+      providerIdentityString(identity, ["subscriptionkey"]) !== (paidExport ? "studio" : "nc-openapi"))) {
+      throw new ServiceUnavailableException("VARCO 모델의 작업 정보가 원장과 일치하지 않아요.");
+    }
     const provider = this.#provider(providerApiKey, record.request.provider);
     let progress: unknown;
     try {
       progress = await provider.poll(identity, signal);
     } catch (error) {
-      if (record.request.provider !== MESHY_3D_PROVIDER_ID || !(error instanceof Studio3dGenerationProviderError)) {
+      if (
+        (record.request.provider !== MESHY_3D_PROVIDER_ID && record.request.provider !== VARCO_3D_PROVIDER_ID) ||
+        !(error instanceof Studio3dGenerationProviderError)
+      ) {
         throw error;
       }
       const providerCancelled = error.code === "cancelled"
         && (error.providerCode === "CANCELED" || error.providerCode === "CANCELLED");
       if (error.code !== "generation-failed" && !providerCancelled) throw error;
       // 공급자가 확정한 종료만 저장한다. 통신 오류나 호출자 중단으로 유료 작업을 다시 제출하지 않는다.
-      const terminal = await this.#ledger.transition({
-        jobId: record.id,
-        expectedGeneration: record.generation,
-        state: providerCancelled ? "cancelled" : "failed",
-        terminalReason: error.message.slice(0, 240),
-      });
+      const state = providerCancelled ? "cancelled" : "failed";
+      const terminalReason = error.message.slice(0, 240);
+      const terminal = paidExport
+        ? await this.#ledger.advanceModelExport(record, state, { terminalReason })
+        : await this.#ledger.transition({ jobId: record.id, expectedGeneration: record.generation, state, terminalReason });
+      if (!terminal) return this.get(userId, jobId);
       await this.#identityStore.delete(record.id);
       await this.#refundTerminalJob(terminal);
       return terminal;
@@ -503,7 +552,10 @@ export class Studio3dGenerationService {
           state: "generating-texture",
         });
       }
-      return record;
+      return paidExport ? this.get(userId, jobId) : record;
+    }
+    if (paidExport) {
+      return this.#modelExport.start(record, signal, (transfer) => provider.download(identity, transfer));
     }
     if (record.state === "generating-geometry" || record.state === "generating-texture") {
       record = await this.#ledger.transition({
@@ -543,7 +595,7 @@ export class Studio3dGenerationService {
   }
 
   async cancel(userId: string, jobId: string, providerApiKey?: string): Promise<Studio3dGenerationJobRecord> {
-    let record = await this.get(userId, jobId);
+    let record = await this.#currentOwnedJob(userId, jobId);
     if (["ready", "failed", "cancelled", "expired"].includes(record.state)) return record;
     const sealed = await this.#identityStore.get(record.id);
     await cancelStudio3dRemoteJob({
@@ -564,20 +616,25 @@ export class Studio3dGenerationService {
     return cancelled;
   }
 
-  async get(userId: string, jobId: string): Promise<Studio3dGenerationJobRecord> {
-    const record = await this.#ledger.require(jobId);
-    if (record.userId !== userId) throw new Error("3D generation job does not belong to the user.");
-    return record;
+  async #currentOwnedJob(userId: string, jobId: string) {
+    const record = await this.#ledger.requireOwned(userId, jobId);
+    if (projectJobDeadline(record, Date.now()) === record) return record;
+    await this.#modelExport.releaseOverdue(userId);
+    return this.#ledger.requireOwned(userId, jobId);
   }
 
-  async list(userId: string): Promise<readonly Studio3dGenerationJobRecord[]> { return this.#ledger.list(userId); }
+  async get(userId: string, jobId: string) {
+    return projectJobDeadline(await this.#ledger.requireOwned(userId, jobId), Date.now());
+  }
+
+  async list(userId: string): Promise<readonly Studio3dGenerationJobRecord[]> {
+    const records = await this.#ledger.list(userId);
+    const now = Date.now();
+    return records.map(job => projectJobDeadline(job, now));
+  }
 
   async artifact(userId: string, revisionId: string): Promise<{ readonly revision: Studio3dGenerationArtifactRevision; readonly bytes: Uint8Array }> {
-    const stored = await this.#artifactStore.getArtifact(revisionId);
-    if (!stored) throw new Error("3D generation artifact was not found.");
-    const job = await this.get(userId, stored.revision.sourceJobId);
-    if (job.artifactRevision?.id !== revisionId) throw new Error("3D generation artifact ownership mismatch.");
-    return stored;
+    return this.#modelExport.read(userId, revisionId);
   }
 
   smartBrokerPresets() {
@@ -681,8 +738,9 @@ export class Studio3dGenerationService {
     const serverPaidCredits = matchedJob
       ? (matchedJob.actualCredits ?? matchedJob.estimatedCredits) > 0
       : input.licenseTier === "paid-api-commercial";
+    // VARCO의 개인 키와 앱 예산은 공급자의 유료 플랜이나 상업 이용 자격을 증명하지 않는다.
     const authoritativeLicenseTier = matchedJob
-      ? (matchedJob.request.transport === "byok" || serverPaidCredits
+      ? (matchedJob.request.provider !== VARCO_3D_PROVIDER_ID && (matchedJob.request.transport === "byok" || serverPaidCredits)
           ? "paid-api-commercial"
           : "non-commercial-restricted")
       : input.licenseTier;

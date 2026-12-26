@@ -14,6 +14,7 @@ mod motion_byok_media;
 mod three_d_broker;
 mod three_d_broker_catalog;
 mod three_d_input;
+mod three_d_model_views;
 mod three_d_jobs;
 mod three_d_jobs_ledger;
 mod three_d_providers;
