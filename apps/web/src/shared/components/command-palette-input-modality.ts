@@ -157,14 +157,27 @@ function isLocalAvailabilityReady(raw: unknown): boolean {
   return token === "available" || token === "readily";
 }
 
+function isUnsafeSpeechProbeEnvironment(host: unknown): boolean {
+  if (!isRecord(host)) return true;
+  if (host.isSecureContext === false) return true;
+  const nav = host.navigator;
+  if (!isRecord(nav)) return false;
+  if (nav.webdriver === true) return true;
+  const ua = typeof nav.userAgent === "string" ? nav.userAgent : "";
+  return /HeadlessChrome/iu.test(ua);
+}
+
 /**
  * 브라우저가 클라우드 전송 없는 온디바이스 음성 인식(`processLocally`)을 지원하는지 확인한다.
  * 미지원이거나 클라우드 전용이면 `false`를 반환해 마이크 버튼을 완전히 숨긴다.
+ * HeadlessChrome·WebDriver·비보안 컨텍스트에서는 Blink `available()` 렌더러 크래시를 막기 위해
+ * 호출 없이 즉시 `false`로 닫는다.
  */
 export async function probeLocalOnDeviceSpeechSupport(
   locale: string,
   host: unknown = globalThis,
 ): Promise<boolean> {
+  if (isUnsafeSpeechProbeEnvironment(host)) return false;
   const Ctor = resolveLocalSpeechConstructor(host);
   if (!Ctor) return false;
 

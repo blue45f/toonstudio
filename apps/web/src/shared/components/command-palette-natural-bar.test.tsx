@@ -299,4 +299,45 @@ describe("한 줄 자연어·온디바이스 음성 실행 바 (CommandPalette)"
       expect(screen.getByTestId("command-palette-ai-intent-vertical-scroll-preview")).toBeTruthy();
     });
   });
+
+  it("자동화·HeadlessChrome 환경에서는 SpeechRecognition.available()을 호출하지 않고 마이크 버튼을 숨긴다", async () => {
+    const availableSpy = vi.fn(async () => "available");
+    class HeadlessSpeechRecognition {
+      static available = availableSpy;
+      processLocally = false;
+      start() {}
+      stop() {}
+      abort() {}
+    }
+    Object.defineProperty(HeadlessSpeechRecognition.prototype, "processLocally", {
+      configurable: true,
+      writable: true,
+      value: false,
+    });
+    Object.defineProperty(globalThis, "SpeechRecognition", {
+      configurable: true,
+      writable: true,
+      value: HeadlessSpeechRecognition,
+    });
+    const originalWebdriver = Object.getOwnPropertyDescriptor(window.navigator, "webdriver");
+    Object.defineProperty(window.navigator, "webdriver", {
+      configurable: true,
+      get: () => true,
+    });
+
+    try {
+      render(<CommandPalette open onOpenChange={vi.fn()} />);
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(availableSpy).not.toHaveBeenCalled();
+      expect(screen.queryByTestId("command-palette-voice-mic")).toBeNull();
+    } finally {
+      if (originalWebdriver) {
+        Object.defineProperty(window.navigator, "webdriver", originalWebdriver);
+      } else {
+        Reflect.deleteProperty(window.navigator, "webdriver");
+      }
+    }
+  });
 });
