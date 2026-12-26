@@ -50,23 +50,33 @@ const STUDIO_WASM_CORE_HINT =
   '</wasm/studio-wasm64-drawing-core.wasm>; rel=preload; as=fetch; type="application/wasm"; crossorigin';
 const STUDIO_KO_I18N_HINT =
   '</i18n/studio/ko.json>; rel=preload; as=fetch; type="application/json"; crossorigin';
+const EARLY_HINT_TARGET_PATTERN = /<([^>]+)>/u;
+const EMPTY_EARLY_HINTS: readonly string[] = Object.freeze([]);
 
 /** 경로 우선순위대로 첫 일치 규칙만 적용한다. */
 export const ROUTE_EARLY_HINT_RULES: readonly RouteEarlyHintRule[] = Object.freeze([
-  { prefix: "/studio", links: [STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT] },
-  { prefix: "/draw-app", links: [STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT] },
-  { prefix: "/search", links: [STATIC_CATALOG_MANIFEST_HINT] },
-  { prefix: "/discover", links: [STATIC_CATALOG_MANIFEST_HINT] },
-  { prefix: "/explore", links: [STATIC_CATALOG_MANIFEST_HINT] },
-  { prefix: "/ranking", links: [STATIC_CATALOG_MANIFEST_HINT] },
+  { prefix: "/studio", links: Object.freeze([STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT]) },
+  { prefix: "/draw-app", links: Object.freeze([STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT]) },
+  { prefix: "/search", links: Object.freeze([STATIC_CATALOG_MANIFEST_HINT]) },
+  { prefix: "/discover", links: Object.freeze([STATIC_CATALOG_MANIFEST_HINT]) },
+  { prefix: "/explore", links: Object.freeze([STATIC_CATALOG_MANIFEST_HINT]) },
+  { prefix: "/ranking", links: Object.freeze([STATIC_CATALOG_MANIFEST_HINT]) },
 ]);
+
+const DEFAULT_RULE_LINKS_WITHOUT_KO: ReadonlyMap<RouteEarlyHintRule, readonly string[]> = new Map(
+  ROUTE_EARLY_HINT_RULES.map((rule) => [
+    rule,
+    Object.freeze(rule.links.filter((link) => link !== STUDIO_KO_I18N_HINT).slice(0, MAX_ROUTE_SPECIFIC_EARLY_HINTS)),
+  ]),
+);
 
 export function normalizeDocumentPath(pathname: string): string {
   return pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 }
 
 export function matchesRoutePrefix(pathname: string, prefix: string): boolean {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+  return pathname === prefix
+    || (pathname.length > prefix.length && pathname.charCodeAt(prefix.length) === 47 && pathname.startsWith(prefix));
 }
 
 export function isCrossOriginIsolatedRoute(pathname: string): boolean {
@@ -76,7 +86,7 @@ export function isCrossOriginIsolatedRoute(pathname: string): boolean {
 
 /** `<target>; rel=preload; ...` 한 줄에서 대상 경로를 꺼낸다. */
 export function readEarlyHintTarget(linkValue: string): string | null {
-  const match = linkValue.match(/<([^>]+)>/u);
+  const match = EARLY_HINT_TARGET_PATTERN.exec(linkValue);
   return match ? match[1] ?? null : null;
 }
 
@@ -119,8 +129,13 @@ export function resolveRouteEarlyHintLinks(
 ): readonly string[] {
   const normalized = normalizeDocumentPath(pathname);
   const rule = rules.find((candidate) => matchesRoutePrefix(normalized, candidate.prefix));
-  if (!rule) return [];
+  if (!rule) return EMPTY_EARLY_HINTS;
   const includeKoreanStudioI18n = acceptLanguage === undefined || prefersKoreanAcceptLanguage(acceptLanguage);
+  if (rules === ROUTE_EARLY_HINT_RULES) {
+    return includeKoreanStudioI18n
+      ? rule.links
+      : (DEFAULT_RULE_LINKS_WITHOUT_KO.get(rule) ?? EMPTY_EARLY_HINTS);
+  }
   return rule.links
     .map((link) => link.trim())
     .filter((link) => link.length > 0 && readEarlyHintTarget(link) !== null)

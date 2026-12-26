@@ -26,7 +26,7 @@ vi.mock("./character-sculpt-turnaround-export", () => ({
   exportCharacterTurnaround: exportTurnaround,
 }));
 
-function fixture() {
+function fixture(previewEntryId: string | null = null) {
   const operation = { current: null as string | null };
   const releaseHelpers = vi.fn();
   const host = {
@@ -48,7 +48,7 @@ function fixture() {
     texturePaintDisabledReason: "",
     captureRef: { current: { gl: { domElement: document.createElement("canvas") }, scene: {}, camera: {} } },
   } as unknown as StudioVrmPoserHost;
-  const binding = { busyReason: null, previewEntryId: null } as unknown as CharacterShaperBinding;
+  const binding = { busyReason: null, previewEntryId } as unknown as CharacterShaperBinding;
   const element = (h = host, compact = false, collapsedSettings = false) => <CharacterShaperOutputDock h={h} binding={binding} drawer={null}
     onOpenDrawer={vi.fn()} paintActive={false} onTogglePaint={vi.fn()} compact={compact} collapsedSettings={collapsedSettings} />;
   return { host, operation, releaseHelpers, element };
@@ -91,6 +91,22 @@ async function rejectCancelled(state: Awaited<ReturnType<typeof start>>) {
 }
 
 describe("CharacterShaperOutputDock cooperative progress", () => {
+  it.each([false, true])("헤어 가이드의 자체 안내만 남기고 적용 전까지 출력은 잠근다 (모바일 %s)", compact => {
+    const groom = fixture("groom-preview/salon/strand");
+    const view = render(groom.element(groom.host, compact));
+    expect(screen.queryByText(/후보 미리보기 중/u)).toBeNull();
+    expect(screen.getByRole("button", { name: "캔버스에 추가" })).toHaveProperty("disabled", true);
+    if (compact) fireEvent.click(screen.getByRole("button", { name: "내보내기 더 보기" }));
+    expect(screen.getByRole("button", { name: "PSD 내보내기" })).toHaveProperty("disabled", true);
+    if (compact) fireEvent.click(screen.getByRole("button", { name: "패널 닫기" }));
+    const preset = fixture("hair:bob");
+    view.rerender(preset.element(preset.host, compact));
+    expect(screen.getByText(/후보 미리보기 중/u)).toBeTruthy();
+    const applied = fixture();
+    view.rerender(applied.element(applied.host, compact));
+    expect(screen.getByRole("button", { name: "캔버스에 추가" })).toHaveProperty("disabled", false);
+  });
+
   it.each([
     [true, false, "내보내기 더 보기"],
     [false, true, "출력 설정"],

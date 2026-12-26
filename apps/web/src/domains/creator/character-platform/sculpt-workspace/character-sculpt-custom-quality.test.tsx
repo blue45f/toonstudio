@@ -565,6 +565,7 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
       const binding = makeBinding();
       const customBinding: CharacterShaperBinding = {
         ...binding,
+        history: { canUndo: true, canRedo: false, recentLabels: ["헤어 가이드 편집"], length: 1 },
         catalog: {
           ...binding.catalog,
           entries: [phonePose, wavePose],
@@ -627,12 +628,19 @@ describe("#236 커스텀 3D 품질 일관성 & #234 SHAPER REA 완전 내재화 
       expect(inspectorToggle.className).toContain("min-h-11");
       expect(inspectorToggle.className).not.toContain("right-2");
       expect(inspectorToggle.getAttribute("aria-expanded")).toBe("false");
+      expect(screen.getByTestId("character-shaper-change-feedback").textContent).toContain("헤어 가이드 편집");
       fireEvent.click(inspectorToggle);
       expect(inspectorToggle.getAttribute("aria-expanded")).toBe("true");
       expect(screen.getByRole("tab", { name: "정밀 조절" }).getAttribute("aria-selected")).toBe("true");
+      const header = document.querySelector("[data-character-shaper-inspector-body] > header");
+      expect(header?.classList.contains("sticky")).toBe(false);
+      expect(header?.classList.contains("bg-panel")).toBe(true);
+      expect(screen.queryByText(/헤어 가이드 편집/u)).toBeNull();
+      expect(screen.getByRole("button", { name: "실행 취소" }).title).toContain("헤어 가이드 편집");
       fireEvent.click(inspectorToggle);
       expect(inspectorToggle.getAttribute("aria-expanded")).toBe("false");
       expect(inspectorToggle.className).toContain("right-16");
+      expect(screen.getByTestId("character-shaper-change-feedback").textContent).toContain("헤어 가이드 편집");
 
       // 2) 포즈 탭에서 xp_phone_look 클릭 -> world + pitchDeg=-22, xp_wave_greeting 클릭 -> cam
       fireEvent.click(screen.getByRole("tab", { name: "포즈" }));

@@ -143,6 +143,10 @@ describe("edge-public-read-fallback", () => {
         "/api/studio-ecosystem/rbac/assign",
         "/api/studio-ecosystem/rbac/roles/editor",
         "/api/studio-ecosystem/events/stream",
+        ".",
+        "..",
+        "./api/home",
+        "../api/home",
       ];
 
       for (const pathname of blockedPaths) {

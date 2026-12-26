@@ -419,12 +419,8 @@ export function buildCameraFacingStrokeRibbon(
     let ty = sPos[nextIdx + 1] - sPos[prevIdx + 1];
     let tz = sPos[nextIdx + 2] - sPos[prevIdx + 2];
     const tLenSq = tx * tx + ty * ty + tz * tz;
-    if (tLenSq > EPS * EPS) {
-      const invT = 1 / Math.sqrt(tLenSq);
-      tx *= invT;
-      ty *= invT;
-      tz *= invT;
-    } else {
+    const hasTangent = tLenSq > EPS * EPS;
+    if (!hasTangent) {
       tx = 0;
       ty = 1;
       tz = 0;
@@ -434,23 +430,27 @@ export function buildCameraFacingStrokeRibbon(
     let vy = camY - py;
     let vz = camZ - pz;
     const vLenSq = vx * vx + vy * vy + vz * vz;
-    if (vLenSq > EPS * EPS) {
+    // Float32 두 점의 거리 제곱은 1.4e78 미만이다. 배정밀도 카메라는 1e220부터 먼저 정규화해 외적 제곱의 넘침을 막는다.
+    const useViewLength = vLenSq > EPS * EPS && vLenSq < 1e220;
+    if (!(vLenSq > EPS * EPS)) {
+      vx = sNorm[pIdx];
+      vy = sNorm[pIdx + 1];
+      vz = sNorm[pIdx + 2];
+    } else if (!useViewLength) {
       const invV = 1 / Math.sqrt(vLenSq);
       vx *= invV;
       vy *= invV;
       vz *= invV;
-    } else {
-      vx = sNorm[pIdx];
-      vy = sNorm[pIdx + 1];
-      vz = sNorm[pIdx + 2];
     }
 
-    // side = normalize(tangent × viewDir)
+    // |t × v|² = |t|² |v|² sin²θ. 평행 판정은 각도 기준을 유지하고 외적만 정규화한다.
+    // 중복점의 위쪽 축과 카메라가 겹칠 때의 표면 법선은 이전처럼 그대로 사용한다.
     let sx = ty * vz - tz * vy;
     let sy = tz * vx - tx * vz;
     let sz = tx * vy - ty * vx;
     const sLenSq = sx * sx + sy * sy + sz * sz;
-    if (sLenSq > EPS * EPS) {
+    const sideThreshold = EPS * EPS * (hasTangent ? tLenSq : 1) * (useViewLength ? vLenSq : 1);
+    if (sLenSq > sideThreshold) {
       const invS = 1 / Math.sqrt(sLenSq);
       sx *= invS;
       sy *= invS;

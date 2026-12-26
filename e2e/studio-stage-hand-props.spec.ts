@@ -12,6 +12,14 @@ import { openStageFilters,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
 
+async function expectPortrait(change: Locator, name: string) {
+  await expect(change).toContainText(name, { timeout: PREPARE });
+  await expect.poll(() => change.evaluate(button => {
+    const image = button.querySelector("img");
+    return !!image && image.complete && image.naturalWidth > 0 && image.currentSrc === image.src;
+  }), { message: name + "의 현재 얼굴이 로드되어야 합니다.", timeout: PREPARE }).toBe(true);
+}
+
 async function selectActor(editor: Locator, count: number, name = "시안") {
   const picker = editor.getByRole("combobox", { name: "장면에서 편집할 물체" });
   await expect(picker.locator("option:enabled")).toHaveCount(count, { timeout: PREPARE });
@@ -22,6 +30,7 @@ async function selectActor(editor: Locator, count: number, name = "시안") {
   await expect(picker).toHaveValue(id);
   const panel = editor.getByTestId("stage-grip-tools");
   await expect(panel).toBeVisible({ timeout: PREPARE });
+  await expectPortrait(editor.getByRole("button", { name: "배역 바꾸기", exact: true }), name);
   return { id, panel, picker };
 }
 
@@ -103,6 +112,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const pointed = await renderedStageSample(canvas, original);
           const victory = fingers.getByTestId("unified-hand-preset-victory");
           const spread = fingers.getByTestId("unified-hand-preset-open-spread");
+          const presets = fingers.getByRole("group", { name: "손 모양 프리셋" });
+          await presets.evaluate(group => group.scrollIntoView({ block: "center", inline: "nearest" }));
+          await expect(presets).toBeInViewport({ ratio: 0.99 });
           await activate(victory);
           await expect(victory).toHaveAttribute("aria-pressed", "true");
           await expect(point).toHaveAttribute("aria-pressed", "false");
@@ -217,7 +229,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const change = editor.getByRole("button", { name: "배역 바꾸기", exact: true });
           const choices = editor.getByRole("toolbar", { name: "새 배역 후보" });
           const expectCast = async (name: string) => {
-            await expect(change).toContainText(name, { timeout: PREPARE });
+            await expectPortrait(change, name);
             await expect(change).toBeEnabled({ timeout: PREPARE });
             await expect(picker).toHaveValue(id);
             await expect(picker.locator("option:checked")).toContainText(name);
@@ -231,6 +243,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(change).toHaveAttribute("aria-expanded", "true");
           await expect(choices.getByRole("button")).toHaveCount(21);
           await expect(choices.getByRole("button", { name: /^배역 교체 시안 /u })).toHaveCount(0);
+          await expect(change).toBeInViewport({ ratio: 0.98 });
+          await expect(editor.getByRole("searchbox", { name: "새 배역 검색" })).toBeInViewport({ ratio: 0.98 });
           await expect(choices.getByRole("button").first()).toBeInViewport({ ratio: 0.98 });
           await checkStageAssistantLayout(page, info, "recast");
           await page.screenshot({ path: info.outputPath("recast-choices.png") });
@@ -338,6 +352,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const walk = library.getByTestId("webtoon-stage-add-river-friends");
         await expect(walk).toBeVisible();
         await expect(walk.locator("img").first()).toHaveJSProperty("naturalWidth", 480, { timeout: PREPARE });
+        const preview = editor.locator(mobile ? "[data-stage-compact-preview] picture img" : "[data-stage-scene-preview] picture img");
+        await expect(preview).toHaveJSProperty("naturalWidth", mobile ? 480 : 960, { timeout: PREPARE });
+        expect(await preview.evaluate(img => new URL((img as HTMLImageElement).currentSrc).pathname))
+          .toBe("/assets/3d/webtoon-scenes/" + (mobile ? "" : "previews/") + "river-friends.webp");
         await activate(walk);
         await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
         const { id, panel, picker } = await selectActor(editor, 5, "도진");

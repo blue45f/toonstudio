@@ -13,14 +13,22 @@ const FILE_NAMESPACE = /^\/(?:assets|brand|data|fonts|icons|speculation-rules\.j
 const FILE_SUFFIX = /\.[^/]+\/?$/u;
 const EXPLICIT_HTML_ACCEPT = /(?:^|,)\s*(?:text\/html|application\/xhtml\+xml)(?=\s*(?:[;,]|$))/iu;
 const WILDCARD_OR_HTML_ACCEPT = /(?:^|,)\s*(?:text\/html|application\/xhtml\+xml|\*\/\*)(?=\s*(?:[;,]|$))/iu;
+const HTML_CONTENT_TYPE_PATTERN = /^text\/html(?:\s*;|$)/iu;
+const WEAK_ETAG_PREFIX_PATTERN = /^W\//u;
+const OUTER_QUOTES_PATTERN = /^"+|"+$/gu;
 const DOCUMENT_COMPATIBLE_DESTINATIONS = new Set(["document", "iframe", "empty"]);
+const CROSS_ORIGIN_ISOLATION_HEADER_ENTRIES = Object.freeze(Object.entries(CROSS_ORIGIN_ISOLATION_HEADERS));
 
 declare const __TOONSTUDIO_ROOT_PRELOAD_LINKS__: readonly string[] | undefined;
 
 const ROOT_FONT_PRELOAD_PATH = "/fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2";
 const ROOT_FONT_PRELOAD_LINK =
   `<${ROOT_FONT_PRELOAD_PATH}>; rel=preload; as=font; type="font/woff2"; crossorigin`;
+const DEFAULT_ROOT_PRELOAD_LINKS: readonly string[] = Object.freeze([ROOT_FONT_PRELOAD_LINK]);
 const ROOT_SPECULATION_RULES_HEADER = '"/speculation-rules.json"';
+
+let cachedRawPreloadSnapshot: readonly unknown[] | null = null;
+let cachedResolvedPreloadLinks: readonly string[] | null = null;
 
 function parseConfiguredPreloadLinks(value: unknown): readonly string[] {
   if (!Array.isArray(value)) return [];
@@ -29,14 +37,34 @@ function parseConfiguredPreloadLinks(value: unknown): readonly string[] {
     .filter((entry) => entry.length > 0);
 }
 
+function matchesPreloadSnapshot(
+  raw: readonly unknown[],
+  snapshot: readonly unknown[] | null,
+): boolean {
+  if (snapshot === null || raw.length !== snapshot.length) return false;
+  for (let index = 0; index < raw.length; index += 1) {
+    if (!Object.is(raw[index], snapshot[index])) return false;
+  }
+  return true;
+}
+
 export function resolveConfiguredRootPreloadLinks(): readonly string[] {
-  const configured = typeof __TOONSTUDIO_ROOT_PRELOAD_LINKS__ === "undefined"
-    ? []
-    : parseConfiguredPreloadLinks(__TOONSTUDIO_ROOT_PRELOAD_LINKS__);
-  if (configured.length === 0) return [ROOT_FONT_PRELOAD_LINK];
-  return configured.some((entry) => entry.includes(`<${ROOT_FONT_PRELOAD_PATH}>`))
-    ? configured
-    : [ROOT_FONT_PRELOAD_LINK, ...configured];
+  const raw = typeof __TOONSTUDIO_ROOT_PRELOAD_LINKS__ === "undefined"
+    ? undefined
+    : __TOONSTUDIO_ROOT_PRELOAD_LINKS__;
+  if (!Array.isArray(raw)) return DEFAULT_ROOT_PRELOAD_LINKS;
+  if (cachedResolvedPreloadLinks !== null && matchesPreloadSnapshot(raw, cachedRawPreloadSnapshot)) {
+    return cachedResolvedPreloadLinks;
+  }
+  const configured = parseConfiguredPreloadLinks(raw);
+  const resolved = configured.length === 0
+    ? DEFAULT_ROOT_PRELOAD_LINKS
+    : configured.some((entry) => entry.includes(`<${ROOT_FONT_PRELOAD_PATH}>`))
+      ? Object.freeze(configured)
+      : Object.freeze([ROOT_FONT_PRELOAD_LINK, ...configured]);
+  cachedRawPreloadSnapshot = raw.slice();
+  cachedResolvedPreloadLinks = resolved;
+  return resolved;
 }
 
 const NOINDEX_NOFOLLOW_PREFIXES = [
@@ -113,12 +141,11 @@ export function applyDocumentRouteHeaders(
   acceptLanguage?: string | null,
 ): void {
   const normalizedPath = normalizeDocumentPath(pathname);
-  applyRootHintHeaders(headers, [
-    ...resolveConfiguredRootPreloadLinks(),
-    ...resolveRouteEarlyHintLinks(normalizedPath, undefined, acceptLanguage),
-  ]);
+  const rootLinks = resolveConfiguredRootPreloadLinks();
+  const routeLinks = resolveRouteEarlyHintLinks(normalizedPath, undefined, acceptLanguage);
+  applyRootHintHeaders(headers, routeLinks.length === 0 ? rootLinks : [...rootLinks, ...routeLinks]);
   if (isCrossOriginIsolatedRoute(normalizedPath)) {
-    for (const [name, value] of Object.entries(CROSS_ORIGIN_ISOLATION_HEADERS)) headers.set(name, value);
+    for (const [name, value] of CROSS_ORIGIN_ISOLATION_HEADER_ENTRIES) headers.set(name, value);
   }
   if (
     NOINDEX_NOFOLLOW_PREFIXES.some((prefix) => matchesRoutePrefix(normalizedPath, prefix))
@@ -177,7 +204,7 @@ function buildCanonicalShellWeakEtag(
 ): string | null {
   const trimmed = shellEtag?.trim();
   if (!trimmed) return null;
-  const normalized = trimmed.replace(/^W\//u, "").replace(/^"+|"+$/gu, "");
+  const normalized = trimmed.replace(WEAK_ETAG_PREFIX_PATTERN, "").replace(OUTER_QUOTES_PATTERN, "");
   if (!normalized) return null;
   return `W/"${normalized}-${fnv1aHex(canonicalUrl)}"`;
 }
@@ -190,7 +217,7 @@ export async function serveStaticNavigation(
   const response = await assets.fetch(request);
   const decodedPath = decodeNavigationPath(url);
   if (response.status !== 404) {
-    const isHtml = /^text\/html(?:\s*;|$)/iu.test(response.headers.get("content-type") ?? "");
+    const isHtml = HTML_CONTENT_TYPE_PATTERN.test(response.headers.get("content-type") ?? "");
     const isDocumentPath = decodedPath !== null && !FILE_NAMESPACE.test(decodedPath) && !FILE_SUFFIX.test(decodedPath);
     if (response.ok && isHtml && isDocumentPath && (request.method === "GET" || request.method === "HEAD")) {
       const headers = new Headers(response.headers);
@@ -205,8 +232,8 @@ export async function serveStaticNavigation(
     return response;
   }
   if (url.pathname !== "/" && decodedPath !== null && isDocumentNavigation(request, decodedPath)) {
-    const shell = await assets.fetch(new Request(new URL("/", url), { method: request.method }));
-    if (shell.ok && /^text\/html(?:\s*;|$)/iu.test(shell.headers.get("content-type") ?? "")) {
+    const shell = await assets.fetch(new Request(`${url.origin}/`, { method: request.method }));
+    if (shell.ok && HTML_CONTENT_TYPE_PATTERN.test(shell.headers.get("content-type") ?? "")) {
       const headers = new Headers(shell.headers);
       applyDocumentRouteHeaders(decodedPath, headers, request.headers.get("accept-language"));
       headers.set("cache-control", "no-cache");

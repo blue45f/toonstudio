@@ -384,6 +384,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
             className={cn(FIELD, "mt-2 min-h-64 resize-y font-serif leading-7")}
             value={chapter.body}
             ref={scriptRef}
+            rows={focused ? 10 : 6}
             aria-label={bt("대본", "Script")}
             maxLength={120000}
             onChange={(event) => patchChapter({ body: event.target.value })}

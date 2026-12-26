@@ -181,6 +181,25 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
       '</fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
     ]);
 
+    const mutableGlobal = globalThis as { __TOONSTUDIO_ROOT_PRELOAD_LINKS__?: string[] };
+    const previous = mutableGlobal.__TOONSTUDIO_ROOT_PRELOAD_LINKS__;
+    try {
+      const configured = ["</assets/a.js>; rel=preload; as=script; crossorigin"];
+      mutableGlobal.__TOONSTUDIO_ROOT_PRELOAD_LINKS__ = configured;
+      const first = resolveConfiguredRootPreloadLinks();
+      expect(first).toContain("</assets/a.js>; rel=preload; as=script; crossorigin");
+      expect(Object.isFrozen(first)).toBe(true);
+
+      // In-place mutation of the configured global array must invalidate the snapshot cache.
+      configured.push("</assets/b.css>; rel=preload; as=style; crossorigin");
+      const second = resolveConfiguredRootPreloadLinks();
+      expect(second).toContain("</assets/b.css>; rel=preload; as=style; crossorigin");
+      expect(second).not.toBe(first);
+    } finally {
+      if (previous === undefined) delete mutableGlobal.__TOONSTUDIO_ROOT_PRELOAD_LINKS__;
+      else mutableGlobal.__TOONSTUDIO_ROOT_PRELOAD_LINKS__ = previous;
+    }
+
     const headers = new Headers({
       link: '</fonts/space-grotesk/v22/V8mDoQDjQSkFtoMM3T6r8E7mPbF4C_k3HqU.woff2>; rel=preload; as=font; type="font/woff2"; crossorigin',
     });

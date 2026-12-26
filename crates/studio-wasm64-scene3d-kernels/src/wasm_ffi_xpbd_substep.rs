@@ -5,7 +5,8 @@
 //! 검증한 뒤에만 슬라이스로 변환한다.
 
 use crate::wasm_ffi::{
-    check_regions, cmul_const, cmul_u32, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
+    check_regions, cmul_const, cmul_u32, read_xpbd_dist_counts, reg_r, reg_w, ro, run_ffi, rw,
+    FfiCountExt,
 };
 use crate::xpbd_cloth_capsules::XPBD_SAMPLED_CAPSULE_F64_STRIDE;
 use crate::xpbd_self_and_finalize::{XPBD_FINALIZE_METRICS_F32_LEN, XPBD_PIN_FRAME_F64_STRIDE};
@@ -13,7 +14,7 @@ use crate::xpbd_substep_and_broadphase::{
     xpbd_build_self_collision_pairs_f32, xpbd_step_substep_f32, XPBD_SELF_COLLISION_STATS_U32_LEN,
     XPBD_SUBSTEP_COUNTS_U32_LEN, XPBD_SUBSTEP_PARAMS_F64_LEN,
 };
-use crate::{FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER};
+use crate::FFI_ERR_INVALID_PARAMETER;
 
 /// Export #51: 단일 호출 융합 XPBD 의상 서브스텝 FFI.
 ///
@@ -61,20 +62,11 @@ pub unsafe extern "C" fn wasm_scene3d_xpbd_step_substep_f32(
         let cap_len = cmul_u32(capsule_count, XPBD_SAMPLED_CAPSULE_F64_STRIDE as u32)?;
         let excl_len = cmul_u32(exclusion_pair_count, 2)?;
 
-        let dist_counts_len = if dist_counts_ptr.is_null() { 0 } else { 3 };
-        let dist_counts_reg = reg_r(dist_counts_ptr, dist_counts_len);
-        let dist_counts = if dist_counts_len == 3 {
-            check_regions(&[dist_counts_reg])?;
-            // SAFETY: `check_regions(&[dist_counts_reg])`로 비-null·정렬·선형 메모리 경계를 검증했다.
-            let c = unsafe { ro(dist_counts_ptr, 3) };
-            [c[0] as usize, c[1] as usize, c[2] as usize]
-        } else {
-            [0, 0, 0]
-        };
-        let total_dist = dist_counts[0]
-            .checked_add(dist_counts[1])
-            .and_then(|v| v.checked_add(dist_counts[2]))
-            .ok_or(FFI_ERR_INVALID_DIMENSIONS)?;
+        let mut dist_counts = [0usize; 3];
+        let mut dist_counts_reg = reg_r(dist_counts_ptr, 0);
+        // SAFETY: `read_xpbd_dist_counts`가 `check_regions`로 검증 후 3개 u32를 읽는다.
+        let total_dist =
+            unsafe { read_xpbd_dist_counts(dist_counts_ptr, &mut dist_counts, &mut dist_counts_reg) }?;
         let dist_pair_len = cmul_const(total_dist, 2)?;
         let seam_cnt = dist_counts[2];
 

@@ -10,7 +10,7 @@ use crate::hlr_occlusion::{
 use crate::vrm_skin_transfer::{vrm_transfer_skin_weights_f64, VRM_SKIN_TRANSFER_INFLUENCES};
 use crate::vrm_texture_paint::{vrm_apply_texture_paint_ops_rgba, VRM_PAINT_OP_F64_STRIDE};
 use crate::wasm_ffi::{
-    check_regions, cmul_const, cmul_u32, opt_ro, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
+    check_regions, cmul_u32, cmul_u32_x4, opt_ro, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
 };
 use crate::FFI_ERR_INVALID_PARAMETER;
 
@@ -95,8 +95,7 @@ pub unsafe extern "C" fn wasm_scene3d_vrm_apply_texture_paint_ops_rgba(
     op_count: u32,
 ) -> i32 {
     run_ffi(|| {
-        let pixels = cmul_u32(width, height)?;
-        let rgba_bytes = cmul_const(pixels, 4)?;
+        let rgba_bytes = cmul_u32_x4(width, height)?;
         let orig_bytes = if original_rgba_ptr.is_null() {
             0
         } else {

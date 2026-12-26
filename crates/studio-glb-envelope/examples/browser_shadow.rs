@@ -4,7 +4,7 @@
 //! 최대 256MiB 선형 메모리를 직접 할당·해제하여 무복사 슬라이스 뷰로 검증하는
 //! `studio_glb_wasm_alloc`, `studio_glb_wasm_free`, `studio_glb_inspect_linear`, `studio_glb_linear_range`를 노출합니다.
 
-#![allow(unsafe_code, clippy::missing_safety_doc)]
+#![deny(unsafe_code)]
 
 use std::alloc::{alloc, dealloc, Layout};
 use std::sync::Mutex;
@@ -86,12 +86,14 @@ fn encode_envelope_ranges_i64(envelope: &GlbEnvelope) -> Option<[i64; RANGE_SLOT
 }
 
 /// 현재 타깃 아키텍처의 포인터 비트 폭(`wasm64`는 64, `wasm32`는 32)을 반환합니다.
+#[allow(unsafe_code)]
 #[no_mangle]
 pub extern "C" fn studio_glb_pointer_width_bits() -> u32 {
     usize::BITS
 }
 
 /// 하위 호환용 16KiB 정적 섀도 버퍼 세션을 초기화합니다.
+#[allow(unsafe_code)]
 #[no_mangle]
 pub extern "C" fn studio_glb_shadow_begin() {
     let mut state = SHADOW_STATE
@@ -101,6 +103,7 @@ pub extern "C" fn studio_glb_shadow_begin() {
 }
 
 /// 하위 호환용 16KiB 정적 섀도 버퍼에 단일 바이트를 추가하고 누적 길이를 반환합니다.
+#[allow(unsafe_code)]
 #[no_mangle]
 pub extern "C" fn studio_glb_shadow_push(byte: u8) -> i32 {
     let mut state = SHADOW_STATE
@@ -117,6 +120,7 @@ pub extern "C" fn studio_glb_shadow_push(byte: u8) -> i32 {
 }
 
 /// 하위 호환용 16KiB 정적 섀도 버퍼에 적재된 GLB 바이트를 검증합니다.
+#[allow(unsafe_code)]
 #[no_mangle]
 pub extern "C" fn studio_glb_shadow_finish(max_json_bytes: u32) -> i32 {
     let mut state = SHADOW_STATE
@@ -155,6 +159,7 @@ pub extern "C" fn studio_glb_shadow_finish(max_json_bytes: u32) -> i32 {
 }
 
 /// 하위 호환용 16KiB 정적 섀도 검증 결과의 청크 오프셋 슬롯(`0..=3`)을 조회합니다.
+#[allow(unsafe_code)]
 #[no_mangle]
 pub extern "C" fn studio_glb_shadow_range(index: u32) -> i32 {
     let slot = index as usize;
@@ -168,25 +173,33 @@ pub extern "C" fn studio_glb_shadow_range(index: u32) -> i32 {
 }
 
 /// WebAssembly 선형 메모리 내에 16바이트 정렬된 버퍼를 할당합니다 (`wasm64`는 64-bit 포인터/길이).
+#[allow(unsafe_code)]
 #[no_mangle]
 pub extern "C" fn studio_glb_wasm_alloc(byte_len: usize) -> *mut u8 {
-    if byte_len == 0 || byte_len > MAX_LINEAR_ALLOC_BYTES {
+    if byte_len == 0 || byte_len > MAX_LINEAR_ALLOC_BYTES || byte_len > (isize::MAX as usize) {
         return core::ptr::null_mut();
     }
     let Ok(layout) = Layout::from_size_align(byte_len, LINEAR_ALLOC_ALIGN) else {
         return core::ptr::null_mut();
     };
-    // SAFETY: `byte_len > 0` 및 16바이트 정렬(`LINEAR_ALLOC_ALIGN`)이 검증된 `Layout`으로만 전역 할당기를 호출합니다.
+    // SAFETY: `byte_len > 0` 및 `isize::MAX` 이하의 16바이트 정렬(`LINEAR_ALLOC_ALIGN`) `Layout`으로만 전역 할당기를 호출합니다.
     unsafe { alloc(layout) }
 }
 
 /// `studio_glb_wasm_alloc`으로 할당된 WebAssembly 선형 메모리 버퍼를 해제합니다.
+///
+/// # Safety
+/// `ptr`은 반드시 `studio_glb_wasm_alloc(byte_len)`이 반환한 16바이트 정렬 포인터여야 하며 중복 해제할 수 없습니다.
+#[allow(unsafe_code)]
 #[no_mangle]
 pub unsafe extern "C" fn studio_glb_wasm_free(ptr: *mut u8, byte_len: usize) {
-    if ptr.is_null() || byte_len == 0 || byte_len > MAX_LINEAR_ALLOC_BYTES {
-        return;
-    }
-    if !(ptr as usize).is_multiple_of(LINEAR_ALLOC_ALIGN) {
+    if ptr.is_null()
+        || byte_len == 0
+        || byte_len > MAX_LINEAR_ALLOC_BYTES
+        || byte_len > (isize::MAX as usize)
+        || !(ptr as usize).is_multiple_of(LINEAR_ALLOC_ALIGN)
+        || (ptr as usize).checked_add(byte_len).is_none()
+    {
         return;
     }
     let Ok(layout) = Layout::from_size_align(byte_len, LINEAR_ALLOC_ALIGN) else {
@@ -203,6 +216,10 @@ pub unsafe extern "C" fn studio_glb_wasm_free(ptr: *mut u8, byte_len: usize) {
 /// - `0`: 유효한 GLB 엔벨로프(`studio_glb_linear_range(0..=3)`에 64비트 청크 범위 기록)
 /// - `1..=11`: `EnvelopeError` 열거형 순서와 1:1 대응하는 구조 오류 코드
 /// - `-1`: 널 포인터, 용량 초과, 주소 오버플로 등 잘못된 인자
+///
+/// # Safety
+/// `ptr`은 최소 `byte_len` 바이트의 유효한 읽기 전용 메모리를 가리켜야 합니다.
+#[allow(unsafe_code)]
 #[no_mangle]
 pub unsafe extern "C" fn studio_glb_inspect_linear(
     ptr: *const u8,
@@ -216,11 +233,15 @@ pub unsafe extern "C" fn studio_glb_inspect_linear(
         *slots = [-1; RANGE_SLOT_COUNT];
     }
 
+    let Some(total_bytes) = byte_len.checked_mul(core::mem::size_of::<u8>()) else {
+        return STATUS_INVALID_ARGUMENT;
+    };
     if ptr.is_null()
         || byte_len == 0
-        || byte_len > MAX_LINEAR_ALLOC_BYTES
-        || byte_len > (isize::MAX as usize)
-        || (ptr as usize).checked_add(byte_len).is_none()
+        || total_bytes > MAX_LINEAR_ALLOC_BYTES
+        || total_bytes > (isize::MAX as usize)
+        || !(ptr as usize).is_multiple_of(core::mem::align_of::<u8>())
+        || (ptr as usize).checked_add(total_bytes).is_none()
     {
         return STATUS_INVALID_ARGUMENT;
     }
@@ -231,7 +252,7 @@ pub unsafe extern "C" fn studio_glb_inspect_linear(
         max_json_bytes as usize
     };
 
-    // SAFETY: 널 여부, `256MiB` 및 `isize::MAX` 이하 길이, 주소 오버플로 부재를 검증했으며 단일 호출 동안 불변 참조합니다.
+    // SAFETY: null 여부, 정렬, `checked_mul` 바이트 길이, `256MiB`/`isize::MAX` 상한, 주소 오버플로 부재를 검증했습니다.
     let glb_bytes = unsafe { core::slice::from_raw_parts(ptr, byte_len) };
 
     match inspect_glb_envelope(glb_bytes, effective_max_json) {
@@ -250,6 +271,7 @@ pub unsafe extern "C" fn studio_glb_inspect_linear(
 }
 
 /// 최근 `studio_glb_inspect_linear` 성공 결과의 64비트 오프셋 슬롯(`0..=3`)을 조회합니다.
+#[allow(unsafe_code)]
 #[no_mangle]
 pub extern "C" fn studio_glb_linear_range(index: u32) -> i64 {
     let slot = index as usize;
@@ -265,3 +287,49 @@ pub extern "C" fn studio_glb_linear_range(index: u32) -> i64 {
 #[cfg(not(any(target_arch = "wasm32", target_arch = "wasm64")))]
 #[allow(dead_code)]
 fn main() {}
+
+#[cfg(test)]
+#[allow(unsafe_code)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn browser_shadow_linear_ffi_enforces_bounds_and_inspects_valid_glb() {
+        let glb = b"glTF\x02\0\0\0\x20\0\0\0\x04\0\0\0JSON{}  \0\0\0\0BIN\0";
+        assert_eq!(
+            unsafe { studio_glb_inspect_linear(glb.as_ptr(), glb.len(), 0) },
+            STATUS_OK
+        );
+        assert_eq!(studio_glb_linear_range(0), 20);
+        assert_eq!(studio_glb_linear_range(1), 24);
+
+        // null / zero / over-cap / isize::MAX+1 / address wraparound
+        assert_eq!(
+            unsafe { studio_glb_inspect_linear(core::ptr::null(), 32, 0) },
+            STATUS_INVALID_ARGUMENT
+        );
+        assert_eq!(
+            unsafe { studio_glb_inspect_linear(glb.as_ptr(), 0, 0) },
+            STATUS_INVALID_ARGUMENT
+        );
+        assert_eq!(
+            unsafe { studio_glb_inspect_linear(glb.as_ptr(), MAX_LINEAR_ALLOC_BYTES + 1, 0) },
+            STATUS_INVALID_ARGUMENT
+        );
+        assert_eq!(
+            unsafe { studio_glb_inspect_linear(glb.as_ptr(), isize::MAX as usize + 1, 0) },
+            STATUS_INVALID_ARGUMENT
+        );
+        let wrap_ptr = (usize::MAX - 4) as *const u8;
+        assert_eq!(
+            unsafe { studio_glb_inspect_linear(wrap_ptr, 16, 0) },
+            STATUS_INVALID_ARGUMENT
+        );
+
+        let buf = studio_glb_wasm_alloc(64);
+        assert!(!buf.is_null());
+        assert!((buf as usize).is_multiple_of(LINEAR_ALLOC_ALIGN));
+        unsafe { studio_glb_wasm_free(buf.add(1), 64) };
+        unsafe { studio_glb_wasm_free(buf, 64) };
+    }
+}

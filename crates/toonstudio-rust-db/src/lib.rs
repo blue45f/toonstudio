@@ -15,12 +15,15 @@ pub mod crash_device;
 pub mod decimal;
 pub mod fk_constraint;
 pub mod foreign_key_enforce;
+mod hlc_stroke_codec;
 pub mod hlc_stroke_store;
 pub mod hybrid_rag_bridge;
 pub mod index_planner;
 pub mod jsonb_codec;
 pub mod jsonb_parse;
 pub mod key_codec;
+mod mvcc_commit;
+pub mod mvcc_row_key;
 pub mod mvcc_timeline;
 pub mod mvcc_txn;
 pub mod mvcc_version;
@@ -61,7 +64,7 @@ pub mod wal_pitr;
 pub mod wal_segment;
 pub mod wal_shipper;
 
-pub use btree_table_engine::{PageBTreeCursor, PagedBTree};
+pub use btree_table_engine::{PageBTreeCursor, PagedBTree, BTREE_PAGE_FORMAT_VERSION};
 pub use catalog_codec::{TableColumnSchema, TableIndexSchema, TableSchema};
 pub use catalog_schema::{bootstrap_core_schema, CORE_SCHEMA_SQL, CORE_TABLE_NAMES};
 pub use checksum_crypto::{
@@ -69,6 +72,7 @@ pub use checksum_crypto::{
     sign_r2_sigv4, verify_password_pbkdf2, SigV4Request, SigV4SignedHeaders,
 };
 pub use hybrid_rag_bridge::{HybridBridgeConfig, HybridRagBridge};
+pub use mvcc_row_key::SmallRowKey;
 pub use mvcc_txn::MvccStorageEngine;
 pub use mvcc_version::{MvccSnapshot, MvccVersionEntry};
 pub use object_snapshot_sync::{
@@ -79,7 +83,7 @@ pub use object_snapshot_sync::{
 };
 pub use pager_buffer::{FilePageDevice, InMemoryPageDevice, PagerBufferPool, PagerStats};
 pub use record_codec::{
-    cosine_similarity, decode_row, encode_row, json_extract_path, json_is_valid,
+    cosine_similarity, decode_row, encode_row, encoded_row_len, json_extract_path, json_is_valid,
     vector_distance_cos, ColumnType, DbValue,
 };
 pub use sql_executor::SqlExecutor;

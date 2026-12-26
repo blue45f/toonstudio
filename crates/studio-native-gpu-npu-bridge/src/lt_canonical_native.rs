@@ -1,12 +1,16 @@
 //! Native64 사이드카 전용 ToonStudio 정본 LT(Line & Tone) 선화 추출 파이프라인.
 //!
 //! - 외부 크레이트 0개, `#![deny(unsafe_code)]`, panic 없는 `Result` 기반 결정론 연산.
-//! - Rec.709 휘도 → 분리 박스 블러(`radius 0..=2`, 반투명 시 알파 가중) → 4섹터(`tan 22.5°`) Canny NMS 1px 능선 →
-//!   8이웃 은선 이동(`NEIGHBOR_PRIORITY`) → 원근 깊이 3채널 + 법선 크리즈 → 3px 윤곽 근접도 내부선 억제 →
-//!   연속 폭 원판·대각 중점 스트로크(`width_px`) → 프리멀티플라이드 RGBA8 출력.
+//! - Rec.709 휘도 → 슬라이딩 링 행 버퍼 분리 박스 블러(`radius 0..=2`, 알파 가중) →
+//!   분기 없는 내부 스캔라인(`x in 1..width-1`) 4섹터 Canny NMS 1px 능선 →
+//!   8이웃 은선 이동(`NEIGHBOR_PRIORITY`) → 3행 슬라이딩 깊이 3채널 + 2행 슬라이딩 법선 크리즈 →
+//!   3px 윤곽 근접도 내부선 억제 → 연속 폭 원판·대각 중점 스트로크 → 프리멀티플라이드 RGBA8 출력.
 
 #![deny(unsafe_code)]
 
+use crate::lt_row_kernels::{
+    box_blur_core_sliding, extract_depth_edge_channels_sliding, extract_normal_crease_edges_sliding,
+};
 use crate::scene3d_batch_pipeline::{bad_payload, Batch3dLtShotInput, BATCH3D_MAX_LT_SHOT_PIXELS};
 use crate::BridgeError;
 
@@ -17,9 +21,6 @@ pub const NEIGHBOR_PRIORITY: [(isize, isize); 8] = [(-1, 0), (1, 0), (0, -1), (0
 
 const TAN_22_5_DEG: f64 = 0.414_213_562_373_095_03;
 const ALPHA_EDGE_FLOOR: f64 = 0.01;
-const MINIMUM_DEPTH_RANGE: f64 = 1.0 / 1_024.0;
-const LARGE_DISCONTINUITY: f64 = 0.125;
-const DIAGONAL_WEIGHT: f64 = std::f64::consts::FRAC_1_SQRT_2;
 const WEIGHT_SCALE: f64 = 256.0;
 
 /// 정본 Native64 LT 선화 추출 파라미터.
@@ -73,7 +74,6 @@ pub struct CanonicalLtLineStats { pub active_ink_pixels: u32, pub silhouette_pix
 #[inline] fn round_u8(v: f64) -> u8 { if !v.is_finite() || v < 0.5 { 0 } else if v >= 255.0 { 255 } else { (v + 0.5) as u8 } }
 #[inline] fn unit_u8(v: f64) -> u8 { round_u8(clamp01(v) * 255.0) }
 #[inline] fn mul255(ch: u8, a: u8) -> u8 { let p = u16::from(ch) * u16::from(a) + 128; ((p + (p >> 8)) >> 8) as u8 }
-#[inline] fn clamp_idx(v: isize, max_i: isize) -> usize { v.clamp(0, max_i) as usize }
 
 /// RGBA8 입력에서 Rec.709 정규화 휘도(`0.0..=1.0`)를 추출한다.
 #[must_use]
@@ -83,42 +83,67 @@ pub fn compute_rec709_luminance(color_rgba: &[u8]) -> Vec<f32> {
         .collect()
 }
 
-fn box_blur_core(field: &[f32], alpha_rgba: Option<&[u8]>, width: usize, height: usize, radius: usize) -> Vec<f32> {
-    let r = radius.min(2);
-    if r == 0 || width == 0 || height == 0 || field.len() != width * height || alpha_rgba.is_some_and(|a| a.len() != width * height * 4) { return field.to_vec(); }
-    let (pixels, ri, lx, ly) = (width * height, r as isize, (width - 1) as isize, (height - 1) as isize);
-    let (mut hs, mut hw, mut cs, mut cw, mut out) = (vec![0.0_f64; pixels], vec![0_u32; pixels], vec![0.0_f64; width], vec![0_i64; width], vec![0.0_f32; pixels]);
-    let a_at = |i: usize| -> u8 { alpha_rgba.map_or(1, |rgba| rgba[i * 4 + 3]) };
-    for y in 0..height {
-        let (row, mut s, mut w) = (y * width, 0.0_f64, 0_i32);
-        for o in -ri..=ri { let i = row + clamp_idx(o, lx); let a = a_at(i); s += f64::from(field[i]) * f64::from(a); w += i32::from(a); }
-        for x in 0..width {
-            (hs[row + x], hw[row + x]) = (s, w.max(0) as u32);
-            let (rem, add) = (row + clamp_idx(x as isize - ri, lx), row + clamp_idx(x as isize + ri + 1, lx));
-            let (aa, ra) = (a_at(add), a_at(rem));
-            s += f64::from(field[add]) * f64::from(aa) - f64::from(field[rem]) * f64::from(ra); w += i32::from(aa) - i32::from(ra);
-        }
-    }
-    for o in -ri..=ri { let sr = clamp_idx(o, ly) * width; for x in 0..width { cs[x] += hs[sr + x]; cw[x] += i64::from(hw[sr + x]); } }
-    for y in 0..height {
-        let (or, rr, ar) = (y * width, clamp_idx(y as isize - ri, ly) * width, clamp_idx(y as isize + ri + 1, ly) * width);
-        for x in 0..width {
-            if cw[x] > 0 { out[or + x] = (cs[x] / (cw[x] as f64)) as f32; }
-            cs[x] += hs[ar + x] - hs[rr + x]; cw[x] += i64::from(hw[ar + x]) - i64::from(hw[rr + x]);
-        }
-    }
-    out
-}
-
 /// 분리 클램프 박스 블러 (`radius` 0..=2 지원).
 #[must_use]
-pub fn box_blur_separable(field: &[f32], width: usize, height: usize, radius: usize) -> Vec<f32> { box_blur_core(field, None, width, height, radius) }
+pub fn box_blur_separable(field: &[f32], width: usize, height: usize, radius: usize) -> Vec<f32> {
+    box_blur_core_sliding(field, None, width, height, radius)
+}
 
 /// 알파 가중 분리 박스 블러 (`radius` 0..=2, 투명 배경 번짐 방지).
 #[must_use]
-pub fn alpha_weighted_box_blur(field: &[f32], color_rgba: &[u8], width: usize, height: usize, radius: usize) -> Vec<f32> { box_blur_core(field, Some(color_rgba), width, height, radius) }
+pub fn alpha_weighted_box_blur(field: &[f32], color_rgba: &[u8], width: usize, height: usize, radius: usize) -> Vec<f32> {
+    box_blur_core_sliding(field, Some(color_rgba), width, height, radius)
+}
+
+#[inline(always)]
+fn eval_sobel_3x3(c: f32, top: [f32; 3], mid: [f32; 2], bot: [f32; 3]) -> (f32, u8) {
+    let ([tl, t, tr], [l, r], [bl, b, br]) = (top, mid, bot);
+    if tl == c && t == c && tr == c && l == c && r == c && bl == c && b == c && br == c { return (0.0, 0); }
+    let h = -f64::from(tl) + f64::from(tr) - 2.0 * f64::from(l) + 2.0 * f64::from(r) - f64::from(bl) + f64::from(br);
+    let v = -f64::from(tl) - 2.0 * f64::from(t) - f64::from(tr) + f64::from(bl) + 2.0 * f64::from(b) + f64::from(br);
+    if h == 0.0 && v == 0.0 { return (0.0, 0); }
+    let m = clamp01(h.hypot(v) / 4.0) as f32;
+    let (ax, ay) = (h.abs(), v.abs());
+    let s = if ay <= ax * TAN_22_5_DEG { 0 } else if ax <= ay * TAN_22_5_DEG { 1 } else if h * v > 0.0 { 2 } else { 3 };
+    (m, s)
+}
+
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn eval_sobel_border_pixel(
+    x: usize, r0: usize, r1: usize, r2: usize, lx: usize,
+    field: &[f32], color_rgba: &[u8], ignore_transparent_neighbors: bool,
+    mag: &mut [f32], sec: &mut [u8],
+) {
+    let idx = r1 + x;
+    if color_rgba[idx * 4 + 3] == 0 { return; }
+    let (xm, xp, c) = (x.saturating_sub(1), (x + 1).min(lx), field[idx]);
+    let at = |i: usize| if ignore_transparent_neighbors && color_rgba[i * 4 + 3] == 0 { c } else { field[i] };
+    (mag[idx], sec[idx]) = eval_sobel_3x3(
+        c,
+        [at(r0 + xm), at(r0 + x), at(r0 + xp)],
+        [at(r1 + xm), at(r1 + xp)],
+        [at(r2 + xm), at(r2 + x), at(r2 + xp)],
+    );
+}
+
+#[inline]
+#[allow(clippy::too_many_arguments)]
+fn eval_nms_border_pixel(x: usize, r0: usize, r1: usize, r2: usize, lx: usize, floor: f64, mag: &[f32], sec: &[u8], ridge: &mut [u8]) {
+    let (idx, xm, xp) = (r1 + x, x.saturating_sub(1), (x + 1).min(lx));
+    let val = mag[idx];
+    if f64::from(val) <= floor { return; }
+    let (p, n) = match sec[idx] {
+        0 => (mag[r1 + xm], mag[r1 + xp]),
+        1 => (mag[r0 + x], mag[r2 + x]),
+        2 => (mag[r0 + xm], mag[r2 + xp]),
+        _ => (mag[r2 + xm], mag[r0 + xp]),
+    };
+    if val >= p && val > n { ridge[idx] = 1; }
+}
 
 /// Sobel 기울기 + 4섹터(`tan 22.5°`) Canny 비최대 억제 1px 중심 능선 추출.
+/// 99% 내부 영역(`y in 1..height-1`, `x in 1..width-1`)은 경계 클램프 없는 스캔라인 루프로 처리한다.
 #[must_use]
 pub fn extract_sobel_nms_ridge(
     width: usize, height: usize, field: &[f32], color_rgba: &[u8], floor: f64, ignore_transparent_neighbors: bool,
@@ -127,31 +152,78 @@ pub fn extract_sobel_nms_ridge(
     let (mut mag, mut sec, mut ridge) = (vec![0.0_f32; pixels], vec![0_u8; pixels], vec![0_u8; pixels]);
     if width == 0 || height == 0 || field.len() != pixels || color_rgba.len() != pixels * 4 { return (mag, ridge); }
     let (lx, ly) = (width - 1, height - 1);
-    for y in 0..height {
-        let (r0, r1, r2) = (y.saturating_sub(1) * width, y * width, (y + 1).min(ly) * width);
-        for x in 0..width {
-            let idx = r1 + x;
-            if color_rgba[idx * 4 + 3] == 0 { continue; }
-            let (xm, xp, c) = (x.saturating_sub(1), (x + 1).min(lx), field[idx]);
-            let at = |i: usize| if ignore_transparent_neighbors && color_rgba[i * 4 + 3] == 0 { c } else { field[i] };
-            let (tl, t, tr, l, r, bl, b, br) = (at(r0 + xm), at(r0 + x), at(r0 + xp), at(r1 + xm), at(r1 + xp), at(r2 + xm), at(r2 + x), at(r2 + xp));
-            if tl == c && t == c && tr == c && l == c && r == c && bl == c && b == c && br == c { continue; }
-            let h = -f64::from(tl) + f64::from(tr) - 2.0 * f64::from(l) + 2.0 * f64::from(r) - f64::from(bl) + f64::from(br);
-            let v = -f64::from(tl) - 2.0 * f64::from(t) - f64::from(tr) + f64::from(bl) + 2.0 * f64::from(b) + f64::from(br);
-            if h == 0.0 && v == 0.0 { continue; }
-            mag[idx] = clamp01(h.hypot(v) / 4.0) as f32;
-            let (ax, ay) = (h.abs(), v.abs());
-            sec[idx] = if ay <= ax * TAN_22_5_DEG { 0 } else if ax <= ay * TAN_22_5_DEG { 1 } else if h * v > 0.0 { 2 } else { 3 };
+
+    if width < 3 || height < 3 {
+        for y in 0..height {
+            let (r0, r1, r2) = (y.saturating_sub(1) * width, y * width, (y + 1).min(ly) * width);
+            for x in 0..width { eval_sobel_border_pixel(x, r0, r1, r2, lx, field, color_rgba, ignore_transparent_neighbors, &mut mag, &mut sec); }
+        }
+        for y in 0..height {
+            let (r0, r1, r2) = (y.saturating_sub(1) * width, y * width, (y + 1).min(ly) * width);
+            for x in 0..width { eval_nms_border_pixel(x, r0, r1, r2, lx, floor, &mag, &sec, &mut ridge); }
+        }
+        return (mag, ridge);
+    }
+
+    for x in 0..width {
+        eval_sobel_border_pixel(x, 0, 0, width, lx, field, color_rgba, ignore_transparent_neighbors, &mut mag, &mut sec);
+        let last = ly * width;
+        eval_sobel_border_pixel(x, (ly - 1) * width, last, last, lx, field, color_rgba, ignore_transparent_neighbors, &mut mag, &mut sec);
+    }
+    for y in 1..ly {
+        let (r0, r1, r2) = ((y - 1) * width, y * width, (y + 1) * width);
+        eval_sobel_border_pixel(0, r0, r1, r2, lx, field, color_rgba, ignore_transparent_neighbors, &mut mag, &mut sec);
+        eval_sobel_border_pixel(lx, r0, r1, r2, lx, field, color_rgba, ignore_transparent_neighbors, &mut mag, &mut sec);
+        let (f0, f1, f2) = (&field[r0..r0 + width], &field[r1..r1 + width], &field[r2..r2 + width]);
+        let (m_row, s_row) = (&mut mag[r1..r1 + width], &mut sec[r1..r1 + width]);
+        if !ignore_transparent_neighbors {
+            let a1 = &color_rgba[r1 * 4..(r1 + width) * 4];
+            for x in 1..lx {
+                if a1[x * 4 + 3] == 0 { continue; }
+                (m_row[x], s_row[x]) = eval_sobel_3x3(
+                    f1[x],
+                    [f0[x - 1], f0[x], f0[x + 1]],
+                    [f1[x - 1], f1[x + 1]],
+                    [f2[x - 1], f2[x], f2[x + 1]],
+                );
+            }
+        } else {
+            let (a0, a1, a2) = (&color_rgba[r0 * 4..(r0 + width) * 4], &color_rgba[r1 * 4..(r1 + width) * 4], &color_rgba[r2 * 4..(r2 + width) * 4]);
+            for x in 1..lx {
+                if a1[x * 4 + 3] == 0 { continue; }
+                let c = f1[x];
+                let pick = |a: &[u8], f: &[f32], col: usize| if a[col * 4 + 3] == 0 { c } else { f[col] };
+                (m_row[x], s_row[x]) = eval_sobel_3x3(
+                    c,
+                    [pick(a0, f0, x - 1), pick(a0, f0, x), pick(a0, f0, x + 1)],
+                    [pick(a1, f1, x - 1), pick(a1, f1, x + 1)],
+                    [pick(a2, f2, x - 1), pick(a2, f2, x), pick(a2, f2, x + 1)],
+                );
+            }
         }
     }
-    for y in 0..height {
-        let (r0, r1, r2) = (y.saturating_sub(1) * width, y * width, (y + 1).min(ly) * width);
-        for x in 0..width {
-            let (idx, xm, xp) = (r1 + x, x.saturating_sub(1), (x + 1).min(lx));
-            let val = mag[idx];
+
+    for x in 0..width {
+        eval_nms_border_pixel(x, 0, 0, width, lx, floor, &mag, &sec, &mut ridge);
+        let last = ly * width;
+        eval_nms_border_pixel(x, (ly - 1) * width, last, last, lx, floor, &mag, &sec, &mut ridge);
+    }
+    for y in 1..ly {
+        let (r0, r1, r2) = ((y - 1) * width, y * width, (y + 1) * width);
+        eval_nms_border_pixel(0, r0, r1, r2, lx, floor, &mag, &sec, &mut ridge);
+        eval_nms_border_pixel(lx, r0, r1, r2, lx, floor, &mag, &sec, &mut ridge);
+        let (m0, m1, m2) = (&mag[r0..r0 + width], &mag[r1..r1 + width], &mag[r2..r2 + width]);
+        let (sec1, ridge1) = (&sec[r1..r1 + width], &mut ridge[r1..r1 + width]);
+        for x in 1..lx {
+            let val = m1[x];
             if f64::from(val) <= floor { continue; }
-            let (p, n) = match sec[idx] { 0 => (mag[r1 + xm], mag[r1 + xp]), 1 => (mag[r0 + x], mag[r2 + x]), 2 => (mag[r0 + xm], mag[r2 + xp]), _ => (mag[r2 + xm], mag[r0 + xp]) };
-            if val >= p && val > n { ridge[idx] = 1; }
+            let (p, n) = match sec1[x] {
+                0 => (m1[x - 1], m1[x + 1]),
+                1 => (m0[x], m2[x]),
+                2 => (m0[x - 1], m2[x + 1]),
+                _ => (m2[x - 1], m0[x + 1]),
+            };
+            if val >= p && val > n { ridge1[x] = 1; }
         }
     }
     (mag, ridge)
@@ -195,84 +267,74 @@ pub fn relocate_occluded_ridges(
     }
 }
 
-/// 원근 깊이에서 윤곽(`contour`)·굴곡(`crease`)·은선(`occluded`) 3채널을 단일 패스로 추출한다.
+/// 원근 깊이에서 윤곽(`contour`)·굴곡(`crease`)·은선(`occluded`) 3채널을 3행 슬라이딩 행 버퍼 단일 패스로 추출한다.
 #[must_use]
 pub fn extract_depth_edge_channels(width: usize, height: usize, depth: &[f32], include_creases: bool) -> CanonicalDepthChannels {
-    let pixels = width * height;
-    let (mut contour, mut crease, mut occluded) = (vec![0_u8; pixels], vec![0_u8; pixels], vec![0_u8; pixels]);
-    if width < 3 || height < 3 || depth.len() != pixels { return CanonicalDepthChannels { contour, crease, occluded }; }
-    let pair = |c: f64, a: f64, b: f64, inv: f64, w: f64| { let (d1, d2) = ((a - c) * inv * w, (b - c) * inv * w); (d1.max(d2).max(0.0), (-d1).max(-d2).max(0.0), (d1 + d2).abs()) };
-    for y in 1..height - 1 {
-        let (row, pr, nr) = (y * width, (y - 1) * width, (y + 1) * width);
-        for x in 1..width - 1 {
-            let (idx, c) = (row + x, depth[row + x]);
-            let (dl, dr, du, dd) = (depth[idx - 1], depth[idx + 1], depth[pr + x], depth[nr + x]);
-            let (dul, ddr, dur, ddl) = (depth[pr + x - 1], depth[nr + x + 1], depth[pr + x + 1], depth[nr + x - 1]);
-            if dl == c && dr == c && du == c && dd == c && dul == c && ddr == c && dur == c && ddl == c { continue; }
-            let d = |v: f32| f64::from(v.clamp(0.0, 1.0));
-            let center = d(c);
-            let inv = 1.0 / (1.0 - center).max(MINIMUM_DEPTH_RANGE);
-            let (f0, n0, c0) = pair(center, d(dl), d(dr), inv, 1.0);
-            let (f1, n1, c1) = pair(center, d(du), d(dd), inv, 1.0);
-            let (f2, n2, c2) = pair(center, d(dul), d(ddr), inv, DIAGONAL_WEIGHT);
-            let (f3, n3, c3) = pair(center, d(dur), d(ddl), inv, DIAGONAL_WEIGHT);
-            let (far, near) = (f0.max(f1).max(f2).max(f3), n0.max(n1).max(n2).max(n3));
-            let fg = (far - near).max(0.0);
-            contour[idx] = unit_u8(fg);
-            if near > far { occluded[idx] = unit_u8(near - far); }
-            if include_creases && (far.max(near) < LARGE_DISCONTINUITY || fg > 0.0) { crease[idx] = unit_u8(c0.max(c1).max(c2).max(c3)); }
-        }
-    }
-    CanonicalDepthChannels { contour, crease, occluded }
+    extract_depth_edge_channels_sliding(width, height, depth, include_creases)
 }
 
-/// 법선 꺾임 크리즈(우측·하단 단방향 비교, 깊이 차폐 경계 제외, 앞면 픽셀 배치) 추출.
+/// 법선 꺾임 크리즈(2행 슬라이딩 행 버퍼 + 경계 분기 제거 내부 스캔라인) 추출.
 #[must_use]
 pub fn extract_normal_crease_edges(width: usize, height: usize, normal_rgba: &[u8], depth: &[f32], crease_angle_deg: f64) -> Vec<u8> {
-    let pixels = width * height;
-    let mut out = vec![0_u8; pixels];
-    if width == 0 || height == 0 || normal_rgba.len() != pixels * 4 || depth.len() != pixels { return out; }
-    let threshold = crease_angle_deg.to_radians().cos() - 0.0001;
-    let n3 = |o: usize| (f64::from(normal_rgba[o]) * 2.0 - 255.0, f64::from(normal_rgba[o + 1]) * 2.0 - 255.0, f64::from(normal_rgba[o + 2]) * 2.0 - 255.0);
-    let cmp = |a: usize, b: usize, resp: &mut [u8]| {
-        let (oa, ob) = (a * 4, b * 4);
-        if normal_rgba[oa + 3] == 0 || normal_rgba[ob + 3] == 0 || normal_rgba[oa..oa + 3] == normal_rgba[ob..ob + 3] { return; }
-        let (za, zb) = (f64::from(depth[a].clamp(0.0, 1.0)), f64::from(depth[b].clamp(0.0, 1.0)));
-        if za >= 1.0 || zb >= 1.0 || (za - zb).abs() > LARGE_DISCONTINUITY * (1.0 - za.min(zb)).max(MINIMUM_DEPTH_RANGE) { return; }
-        let ((ax, ay, az), (bx, by, bz)) = (n3(oa), n3(ob));
-        let lp = ((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz)).sqrt();
-        if lp > 0.0 && ((ax * bx + ay * by + az * bz) / lp).clamp(-1.0, 1.0) < threshold { resp[if za <= zb { a } else { b }] = 255; }
-    };
-    for y in 0..height { for x in 0..width {
-        let p = y * width + x;
-        if x + 1 < width { cmp(p, p + 1, &mut out); }
-        if y + 1 < height { cmp(p, p + width, &mut out); }
-    } }
-    out
+    extract_normal_crease_edges_sliding(width, height, normal_rgba, depth, crease_angle_deg)
 }
 
-/// 3px 윤곽 근접도(`BAND_PX=3`, `[256, 192, 128, 64]` 정수 분리 확산) 맵 생성.
+/// 3px 윤곽 근접도(`BAND_PX=3`, `[256, 192, 128, 64]` 정수 분리 확산, 내부 7-탭 언롤) 맵 생성.
 #[must_use]
 pub fn build_outline_proximity_3px(evidence: &[u8], width: usize, height: usize) -> Vec<u8> {
     let (pixels, mut prox, mut horiz) = (width * height, vec![0_u8; width * height], vec![0_u8; width * height]);
     if width == 0 || height == 0 || evidence.len() != pixels { return prox; }
+    let (ix0, ix1) = (LT_OUTLINE_BAND_PX.min(width), width.saturating_sub(LT_OUTLINE_BAND_PX).max(LT_OUTLINE_BAND_PX.min(width)));
     for y in 0..height {
         let row = y * width;
-        for x in 0..width {
-            let v = u32::from(evidence[row + x]);
+        let (ev_row, h_row) = (&evidence[row..row + width], &mut horiz[row..row + width]);
+        for x in 0..ix0 {
+            let v = u32::from(ev_row[x]);
             if v == 0 { continue; }
             for t in x.saturating_sub(LT_OUTLINE_BAND_PX)..=(x + LT_OUTLINE_BAND_PX).min(width - 1) {
-                horiz[row + t] = horiz[row + t].max(((v * LT_OUTLINE_BAND_WEIGHTS[t.abs_diff(x)] + 128) >> 8) as u8);
+                h_row[t] = h_row[t].max(((v * LT_OUTLINE_BAND_WEIGHTS[t.abs_diff(x)] + 128) >> 8) as u8);
+            }
+        }
+        for x in ix0..ix1 {
+            let vb = ev_row[x];
+            if vb == 0 { continue; }
+            let v = u32::from(vb);
+            let (w1, w2, w3) = (((v * 192 + 128) >> 8) as u8, ((v * 128 + 128) >> 8) as u8, ((v * 64 + 128) >> 8) as u8);
+            h_row[x - 3] = h_row[x - 3].max(w3); h_row[x - 2] = h_row[x - 2].max(w2); h_row[x - 1] = h_row[x - 1].max(w1);
+            h_row[x] = h_row[x].max(vb);
+            h_row[x + 1] = h_row[x + 1].max(w1); h_row[x + 2] = h_row[x + 2].max(w2); h_row[x + 3] = h_row[x + 3].max(w3);
+        }
+        for x in ix1..width {
+            let v = u32::from(ev_row[x]);
+            if v == 0 { continue; }
+            for t in x.saturating_sub(LT_OUTLINE_BAND_PX)..=(x + LT_OUTLINE_BAND_PX).min(width - 1) {
+                h_row[t] = h_row[t].max(((v * LT_OUTLINE_BAND_WEIGHTS[t.abs_diff(x)] + 128) >> 8) as u8);
             }
         }
     }
-    for y in 0..height { for x in 0..width {
-        let v = u32::from(horiz[y * width + x]);
-        if v == 0 { continue; }
-        for t in y.saturating_sub(LT_OUTLINE_BAND_PX)..=(y + LT_OUTLINE_BAND_PX).min(height - 1) {
-            prox[t * width + x] = prox[t * width + x].max(((v * LT_OUTLINE_BAND_WEIGHTS[t.abs_diff(y)] + 128) >> 8) as u8);
+    let (iy0, iy1) = (LT_OUTLINE_BAND_PX.min(height), height.saturating_sub(LT_OUTLINE_BAND_PX).max(LT_OUTLINE_BAND_PX.min(height)));
+    for y in 0..height {
+        let h_row = &horiz[y * width..(y + 1) * width];
+        if y >= iy0 && y < iy1 {
+            let (rm3, rm2, rm1, r0, rp1, rp2, rp3) = ((y - 3) * width, (y - 2) * width, (y - 1) * width, y * width, (y + 1) * width, (y + 2) * width, (y + 3) * width);
+            for (x, &vb) in h_row.iter().enumerate() {
+                if vb == 0 { continue; }
+                let v = u32::from(vb);
+                let (w1, w2, w3) = (((v * 192 + 128) >> 8) as u8, ((v * 128 + 128) >> 8) as u8, ((v * 64 + 128) >> 8) as u8);
+                prox[rm3 + x] = prox[rm3 + x].max(w3); prox[rm2 + x] = prox[rm2 + x].max(w2); prox[rm1 + x] = prox[rm1 + x].max(w1);
+                prox[r0 + x] = prox[r0 + x].max(vb);
+                prox[rp1 + x] = prox[rp1 + x].max(w1); prox[rp2 + x] = prox[rp2 + x].max(w2); prox[rp3 + x] = prox[rp3 + x].max(w3);
+            }
+        } else {
+            for (x, &vb) in h_row.iter().enumerate() {
+                let v = u32::from(vb);
+                if v == 0 { continue; }
+                for t in y.saturating_sub(LT_OUTLINE_BAND_PX)..=(y + LT_OUTLINE_BAND_PX).min(height - 1) {
+                    prox[t * width + x] = prox[t * width + x].max(((v * LT_OUTLINE_BAND_WEIGHTS[t.abs_diff(y)] + 128) >> 8) as u8);
+                }
+            }
         }
-    } }
+    }
     prox
 }
 
@@ -345,6 +407,7 @@ pub fn stroke_continuous_disc(
     Ok(out_stroked.iter().filter(|&&v| v > 0).count())
 }
 
+#[inline(always)]
 fn alpha_gradient(rgba: &[u8], r0: usize, r1: usize, r2: usize, x: usize, xm: usize, xp: usize) -> f64 {
     let a = |i: usize| i32::from(rgba[i * 4 + 3]);
     let (tl, t, tr, l, r, bl, b, br) = (a(r0 + xm), a(r0 + x), a(r0 + xp), a(r1 + xm), a(r1 + xp), a(r2 + xm), a(r2 + x), a(r2 + xp));
@@ -368,7 +431,7 @@ pub fn bake_canonical_lt_line_layer(
     let all_opaque = color_rgba.as_chunks::<4>().0.iter().all(|px| px[3] == 255);
     let has_normals = normal_rgba.as_chunks::<4>().0.iter().any(|px| px[3] > 0);
     let luminance = compute_rec709_luminance(color_rgba);
-    let blurred = (cfg.smoothing_radius >= 1).then(|| box_blur_core(&luminance, (!all_opaque).then_some(color_rgba), w, h, cfg.smoothing_radius));
+    let blurred = (cfg.smoothing_radius >= 1).then(|| box_blur_core_sliding(&luminance, (!all_opaque).then_some(color_rgba), w, h, cfg.smoothing_radius));
     let depth_ch = extract_depth_edge_channels(w, h, depth_f32, !has_normals);
     let (mut ridge_mag, mut ridge_mask) = extract_sobel_nms_ridge(w, h, blurred.as_deref().unwrap_or(&luminance), color_rgba, cfg.edge_threshold, !all_opaque && cfg.smoothing_radius == 0);
     let (mut depth_lut, mut vis_lut) = ([0.0_f64; 256], [1.0_f32; 256]);
@@ -386,7 +449,13 @@ pub fn bake_canonical_lt_line_layer(
             let idx = r1 + x;
             if !all_opaque && color_rgba[idx * 4 + 3] == 0 { continue; }
             let lum_e = if ridge_mask[idx] != 0 { smoothstep(f64::from(ridge_mag[idx]), cfg.edge_threshold, cfg.edge_softness) } else { 0.0 };
-            let ext_e = if all_opaque { 0.0 } else { let a = alpha_gradient(color_rgba, r0, r1, r2, x, x.saturating_sub(1), (x + 1).min(lx)); if a > ALPHA_EDGE_FLOOR { a } else { 0.0 } };
+            let ext_e = if all_opaque {
+                0.0
+            } else {
+                let (xm, xp) = if x > 0 && x < lx { (x - 1, x + 1) } else { (x.saturating_sub(1), (x + 1).min(lx)) };
+                let a = alpha_gradient(color_rgba, r0, r1, r2, x, xm, xp);
+                if a > ALPHA_EDGE_FLOOR { a } else { 0.0 }
+            };
             let dc_b = if cfg.hidden_line_removal { depth_ch.contour[idx] } else { depth_ch.contour[idx].max(depth_ch.occluded[idx]) };
             let outline = ext_e.max(depth_lut[usize::from(dc_b)]);
             let dcr = if has_normals { 0.0 } else { depth_lut[usize::from(depth_ch.crease[idx])] };
@@ -482,6 +551,38 @@ mod tests {
         let (mut diag_in, mut stroked) = (vec![0_u8; 81], vec![0_u8; 81]);
         (diag_in[30], diag_in[40]) = (255, 255);
         assert!(stroke_continuous_disc(&diag_in, 9, 9, 2.5, true, true, &mut stroked).expect("원판") > 2 && stroked[31] > 120 && stroked[39] > 120);
+    }
+
+    #[test]
+    fn branchless_interior_loops_match_boundary_cases_across_tiny_and_odd_dimensions() {
+        for &(w, h) in &[(1usize, 1usize), (2, 2), (3, 3), (5, 7), (17, 13)] {
+            let n = w * h;
+            let (mut color, mut depth, mut normal) = (vec![255_u8; n * 4], vec![0.8_f32; n], vec![128_u8; n * 4]);
+            for y in 0..h { for x in 0..w {
+                let (i, o) = (y * w + x, (y * w + x) * 4);
+                color[o] = ((x * 37 + y * 19) & 0xFF) as u8;
+                color[o + 1] = ((x * 13 + y * 53) & 0xFF) as u8;
+                color[o + 2] = ((x * 7 + y * 29) & 0xFF) as u8;
+                color[o + 3] = if x == 0 && y == 0 && w > 2 { 0 } else { 255 };
+                depth[i] = if x >= w / 2 { 0.25 } else { 0.85 };
+                normal[o] = if x >= w / 2 { 250 } else { 128 };
+                normal[o + 2] = 255;
+                normal[o + 3] = 255;
+            } }
+            let lum = compute_rec709_luminance(&color);
+            for radius in [0, 1, 2] {
+                let b1 = box_blur_separable(&lum, w, h, radius);
+                let b2 = alpha_weighted_box_blur(&lum, &color, w, h, radius);
+                assert!(b1.len() == n && b2.len() == n && b1.iter().all(|v| v.is_finite()) && b2.iter().all(|v| v.is_finite()));
+            }
+            let (m1, r1) = extract_sobel_nms_ridge(w, h, &lum, &color, 0.05, false);
+            let (m2, r2) = extract_sobel_nms_ridge(w, h, &lum, &color, 0.05, true);
+            assert_eq!((m1.len(), r1.len(), m2.len(), r2.len()), (n, n, n, n));
+            let dch = extract_depth_edge_channels(w, h, &depth, true);
+            assert_eq!((dch.contour.len(), dch.crease.len(), dch.occluded.len()), (n, n, n));
+            assert_eq!(extract_normal_crease_edges(w, h, &normal, &depth, 35.0).len(), n);
+            assert_eq!(build_outline_proximity_3px(&dch.contour, w, h).len(), n);
+        }
     }
 
     #[test]

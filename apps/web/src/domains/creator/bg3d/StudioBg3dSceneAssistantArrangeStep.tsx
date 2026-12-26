@@ -131,7 +131,8 @@ export function SceneAssistantArrangeStep({
       )}
       {actor && <StudioStageCharacterEdit key={actor.runtimeKey} actor={actor} busy={movementLocked} />}
       {onRecast && model && hash && !placementActive && (
-        <StudioStageRecastPicker currentHash={hash} instanceId={model.id} disabled={editBlocked}
+        <StudioStageRecastPicker h={h} onExpressionChange={onExpressionChange}
+          currentHash={hash} instanceId={model.id} disabled={editBlocked}
           profile={chooseStageAssetProfile(h)} onSpawn={onRecast} />
       )}
       {detail && canFrameActor && framed && (

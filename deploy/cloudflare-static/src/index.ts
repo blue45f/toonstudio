@@ -130,6 +130,8 @@ export const COMMON_SECURITY_HEADERS = Object.freeze({
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
 } as const);
 
+const COMMON_SECURITY_HEADER_ENTRIES = Object.freeze(Object.entries(COMMON_SECURITY_HEADERS));
+
 function jsonError(status: number, code: string, extraHeaders: Record<string, string> = {}): Response {
   return new Response(JSON.stringify({ error: code }), {
     status,
@@ -198,13 +200,13 @@ function validatedOrigin(raw: string | undefined): URL | null {
   return url;
 }
 
-function isDynamicPath(pathname: string): boolean {
-  return isCloudflareOversizedAssetPath(pathname)
+function isDynamicPath(pathname: string, ogPath: boolean): boolean {
+  return ogPath
+    || isCloudflareOversizedAssetPath(pathname)
     || pathname === "/api"
     || pathname.startsWith("/api/")
     || pathname === "/socket.io"
-    || pathname.startsWith("/socket.io/")
-    || isOgPagePath(pathname);
+    || pathname.startsWith("/socket.io/");
 }
 
 function isWebSocketUpgrade(request: Request): boolean {
@@ -212,7 +214,8 @@ function isWebSocketUpgrade(request: Request): boolean {
 }
 
 function pathWithin(pathname: string, prefix: string): boolean {
-  return pathname === prefix || pathname.startsWith(`${prefix}/`);
+  return pathname === prefix
+    || (pathname.length > prefix.length && pathname.charCodeAt(prefix.length) === 47 && pathname.startsWith(prefix));
 }
 
 function classifyDynamicRoute(request: Request, requestUrl: URL): DynamicRoute {
@@ -338,7 +341,8 @@ function removePublicReadCredentials(headers: Headers): void {
   headers.delete("cf-access-jwt-assertion");
   headers.delete("x-studio-3d-provider-key");
   headers.delete("x-motion-api-key");
-  for (const name of [...headers.keys()]) {
+  let toDelete: string[] | null = null;
+  for (const name of headers.keys()) {
     const lower = name.toLowerCase();
     if (
       lower.startsWith("x-user-")
@@ -349,8 +353,12 @@ function removePublicReadCredentials(headers: Headers): void {
       || lower.startsWith("x-forwarded-user")
       || lower.startsWith("x-authorization")
     ) {
-      headers.delete(name);
+      if (toDelete === null) toDelete = [name];
+      else toDelete.push(name);
     }
+  }
+  if (toDelete !== null) {
+    for (const name of toDelete) headers.delete(name);
   }
 }
 
@@ -369,8 +377,9 @@ export function createUpstreamApiRequest(
   attempt: number,
   coreOriginSecret?: string,
   publicReadTimeoutMs = PUBLIC_READ_UPSTREAM_TIMEOUT_MS,
+  parsedUrl?: URL,
 ): Request {
-  const incoming = new URL(request.url);
+  const incoming = parsedUrl ?? new URL(request.url);
   const upstream = new URL(incoming.pathname + incoming.search, origin);
   const ogQuery = mapDynamicPath(incoming);
   if (ogQuery) {
@@ -406,7 +415,7 @@ export function createUpstreamApiRequest(
   headers.set("x-toonstudio-edge-route", route);
   headers.set("x-toonstudio-edge-attempt", String(attempt));
   if (!ogQuery && route !== "large-asset") {
-    headers.set(API_LANE_HEADER, classifyApiLane(request).lane);
+    headers.set(API_LANE_HEADER, classifyApiLane(request, incoming).lane);
   }
   if (coreOriginSecret) {
     headers.set(CORE_ORIGIN_AUTH_HEADER, coreOriginSecret);
@@ -429,7 +438,7 @@ export function createCoreApiRequest(request: Request, origin: URL): Request {
 
 function withSecurityHeaders(response: Response): Response {
   const headers = new Headers(response.headers);
-  for (const [name, value] of Object.entries(COMMON_SECURITY_HEADERS)) {
+  for (const [name, value] of COMMON_SECURITY_HEADER_ENTRIES) {
     if (!headers.has(name)) headers.set(name, value);
   }
   const init: ResponseInit & { encodeBody?: "manual" } = {
@@ -475,6 +484,7 @@ export function createCloudflareStaticGateway(
   async function fetchRequest(
     request: Request,
     requestUrl: URL,
+    ogCrawlerPath: boolean,
     env: CloudflareStaticEnv,
     ctx?: EdgeExecutionContext,
   ): Promise<Response> {
@@ -494,7 +504,7 @@ export function createCloudflareStaticGateway(
     if (isTurboRemoteCachePath(requestUrl.pathname)) {
       return withSecurityHeaders(await serveTurboRemoteCache(request, requestUrl, env));
     }
-    if (!isDynamicPath(requestUrl.pathname)) {
+    if (!isDynamicPath(requestUrl.pathname, ogCrawlerPath)) {
       if (isNegotiableAssetImageRequest(request, requestUrl)) {
         return withAssetLaneHeader(
           withSecurityHeaders(await serveNegotiatedStaticImage(
@@ -506,22 +516,19 @@ export function createCloudflareStaticGateway(
       }
       return serveStaticNavigation(request, requestUrl, env.ASSETS);
     }
-    if (isOgPagePath(requestUrl.pathname) && !mapDynamicPath(requestUrl)) {
+    if (ogCrawlerPath && !mapDynamicPath(requestUrl)) {
       return jsonError(404, "PUBLIC_PAGE_NOT_FOUND", { "x-robots-tag": "noindex,nofollow,noarchive" });
     }
     // Human navigation stays on Static Assets. Only recognized crawler traffic wakes the
     // Core API for per-route Open Graph metadata.
-    if (isOgPagePath(requestUrl.pathname) && !isCrawlerRequest(request)) {
+    if (ogCrawlerPath && !isCrawlerRequest(request)) {
       return serveStaticNavigation(request, requestUrl, env.ASSETS);
     }
 
-    const policyResponse = handleEdgePolicyOrAnalyticsPrefetch(request, requestUrl, {
-      withSecurityHeaders,
-      jsonError,
-    });
+    const policyResponse = handleEdgePolicyOrAnalyticsPrefetch(request, requestUrl, R2_DECORATORS);
     if (policyResponse) return policyResponse;
 
-    const neisResponse = await neisCreatorResources.search(request, env);
+    const neisResponse = await neisCreatorResources.search(request, env, requestUrl);
     if (neisResponse) return withSecurityHeaders(neisResponse);
 
     if (isEdgeAiDirectPath(requestUrl.pathname)) {
@@ -576,7 +583,7 @@ export function createCloudflareStaticGateway(
     let prefetchedCircuitSnapshot: Response | null = null;
 
     async function proxyToOrderedOrigins(targetRequest: Request): Promise<Response> {
-      const targetUrl = new URL(targetRequest.url);
+      const targetUrl = targetRequest.url === request.url ? requestUrl : new URL(targetRequest.url);
       if (
         route === "public-read"
         && retryableRead(targetRequest, route)
@@ -600,7 +607,7 @@ export function createCloudflareStaticGateway(
       const coverPolicyOff = env.COVER_IMAGE_POLICY?.trim().toLowerCase() === "off";
       const coverFallbackEligible = !coverPolicyOff && isEdgeCoverRequest(targetRequest, targetUrl);
       const orderedOrigins = retryableRead(targetRequest, route)
-        ? circuitBreaker.orderOriginsByHealth(orderedReadOrigins(targetRequest, origins))
+        ? circuitBreaker.orderOriginsByHealth(orderedReadOrigins(targetRequest, origins, targetUrl))
         : origins.slice(0, 1);
       let attempted = 0;
       for (const [index, origin] of orderedOrigins.entries()) {
@@ -617,6 +624,7 @@ export function createCloudflareStaticGateway(
                 ? coreOriginSecret ?? undefined
                 : undefined,
               publicReadTimeoutMs,
+              targetUrl,
             ),
           );
           operation = "upstream_response";
@@ -640,13 +648,14 @@ export function createCloudflareStaticGateway(
             && response.headers.get("x-toonstudio-cover-policy")?.trim().toLowerCase() !== "off"
           ) {
             await cancelRetryResponse(response);
-            const fallbackResponse = await fetchEdgeCoverFallback(targetRequest, runtime.fetch);
+            const fallbackResponse = await fetchEdgeCoverFallback(targetRequest, runtime.fetch, targetUrl);
             return withSecurityHeaders(fallbackResponse);
           }
           const patchedResponse = await neisCreatorResources.patchProviderAvailability(
             targetRequest,
             response,
             env,
+            targetUrl,
           );
           return withSecurityHeaders(patchedResponse);
         } catch (cause) {
@@ -661,13 +670,12 @@ export function createCloudflareStaticGateway(
         }
       }
       if (coverFallbackEligible && !targetRequest.signal?.aborted) {
-        const fallbackResponse = await fetchEdgeCoverFallback(targetRequest, runtime.fetch);
+        const fallbackResponse = await fetchEdgeCoverFallback(targetRequest, runtime.fetch, targetUrl);
         return withSecurityHeaders(fallbackResponse);
       }
       throw new UpstreamExhaustedError(attempted);
     }
 
-    const ogCrawlerPath = isOgPagePath(requestUrl.pathname);
     const useEdgeApiShield = !isWebSocketUpgrade(request) && !ogCrawlerPath && route !== "large-asset";
     const creativeFallbackClone = isStatelessCreativeAssistOutageFallbackEligible(
       request,
@@ -685,7 +693,7 @@ export function createCloudflareStaticGateway(
         assets: env.ASSETS,
         retryableStatuses: RETRYABLE_UPSTREAM_STATUSES,
         execute: () => (useEdgeApiShield
-          ? apiCacheCoalescer.handle(request, proxyToOrderedOrigins, ctx)
+          ? apiCacheCoalescer.handle(request, proxyToOrderedOrigins, ctx, requestUrl)
           : fetchWithCrawlerShield(request, requestUrl, ogCrawlerPath, ctx, proxyToOrderedOrigins)),
         withSecurityHeaders,
         takePrefetchedSnapshot: (circuitHeader) => {
@@ -731,8 +739,9 @@ export function createCloudflareStaticGateway(
   }
   return async (request: Request, env: CloudflareStaticEnv, ctx?: EdgeExecutionContext): Promise<Response> => {
     const requestUrl = new URL(request.url);
-    const response = await fetchRequest(request, requestUrl, env, ctx);
-    return isOgPagePath(requestUrl.pathname) ? withCrawlerVary(response) : response;
+    const ogPath = isOgPagePath(requestUrl.pathname);
+    const response = await fetchRequest(request, requestUrl, ogPath, env, ctx);
+    return ogPath ? withCrawlerVary(response) : response;
   };
 }
 

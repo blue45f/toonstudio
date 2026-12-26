@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { resolveStudioBg3dDeviceQuality, type StudioBg3dDeviceSignals } from "./studio-bg3d-device-quality";
 import { createDefaultStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
-import { stageDisplayDpr, stageUsesSoftwareRenderer } from "./studio-bg3d-stage-display";
+import { canShowStageStillInk, stageDisplayDpr, stageUsesSoftwareRenderer } from "./studio-bg3d-stage-display";
 
 function stage(signals: Partial<StudioBg3dDeviceSignals> = {}, recoveryCeiling = false) {
   const sceneBaseDocument = createDefaultStudioBg3dSceneDocument();
@@ -85,4 +85,16 @@ describe("웹툰 장면의 화면 해상도", () => {
     expect(stageDisplayDpr({ ...view, immersiveSceneActive: true }, true)).toBe(1.5);
     expect(stageDisplayDpr({ ...view, deviceQuality: { ...view.deviceQuality, preference: "mobile" } }, true)).toBe(1.5);
   });
+});
+
+it("원고 촬영과 선화, 캐릭터 조작, 분할 및 몰입 화면에서는 정지 화면용 외곽선을 쓰지 않는다", () => {
+  const available = {
+    ...stage(), lineArtPreview: false, isTransforming: false, placementActive: false, isRestoringScene: false,
+  };
+  expect(canShowStageStillInk(available)).toBe(true);
+  expect(canShowStageStillInk({ ...available, bg3dFrameLoop: "always" })).toBe(false);
+  for (const key of [
+    "lineArtPreview", "isTransforming", "placementActive", "isRestoringScene",
+    "effectiveIsQuadView", "immersiveSceneActive", "isCapturing", "isBatchRenderingShots",
+  ] as const) expect(canShowStageStillInk({ ...available, [key]: true }), key).toBe(false);
 });

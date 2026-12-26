@@ -43,25 +43,33 @@ const GLOBAL_LIMIT = 30;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const SOURCE_HEADER = "x-toonstudio-creator-resource-source";
 const SOURCE_VALUE = "cloudflare-neis-edge";
+const UTF8_ENCODER = new TextEncoder();
+const DIGITS_ONLY_PATTERN = /^\d+$/u;
+const HTML_TAG_PATTERN = /<[^>]*>/gu;
+const HTML_ENTITY_PATTERN = /&(nbsp|amp|lt|gt|quot|#39);/gu;
+const WHITESPACE_PATTERN = /\s+/gu;
+const NEIS_KEY_PATTERN = /^[A-Za-z0-9_-]{16,128}$/u;
+const OFFICE_CODE_PATTERN = /^[A-Za-z0-9_-]{1,20}$/u;
+const SCHOOL_CODE_PATTERN = /^[A-Za-z0-9_-]{1,30}$/u;
 
 const rows = (value: unknown): readonly unknown[] =>
   Array.isArray(value) ? value : [];
 const numberOf = (value: unknown): number | null => {
   const parsed = typeof value === "number" ? value
-    : typeof value === "string" && /^\d+$/u.test(value)
+    : typeof value === "string" && DIGITS_ONLY_PATTERN.test(value)
       ? Number(value) : Number.NaN;
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
 };
 function plain(value: unknown, maximum = 1_200): string {
   return textOf(value, 20_000)
-    .replace(/<[^>]*>/gu, " ")
-    .replace(/&(nbsp|amp|lt|gt|quot|#39);/gu, " ")
-    .replace(/\s+/gu, " ").trim().slice(0, maximum);
+    .replace(HTML_TAG_PATTERN, " ")
+    .replace(HTML_ENTITY_PATTERN, " ")
+    .replace(WHITESPACE_PATTERN, " ").trim().slice(0, maximum);
 }
 function configuredKey(value: string | undefined): string | null {
   if (value === undefined) return null;
   const normalized = value.trim();
-  return value === normalized && /^[A-Za-z0-9_-]{16,128}$/u.test(normalized)
+  return value === normalized && NEIS_KEY_PATTERN.test(normalized)
     ? normalized : null;
 }
 function headers(extra: HeadersInit = {}): Headers {
@@ -85,7 +93,7 @@ function queryOf(value: string | null): string | null {
 }
 function pageOf(value: string | null): number | null {
   if (value === null || value === "") return 1;
-  if (!/^\d+$/u.test(value)) return null;
+  if (!DIGITS_ONLY_PATTERN.test(value)) return null;
   const page = Number(value);
   return Number.isInteger(page) && page >= 1 && page <= MAX_PAGE
     ? page : null;
@@ -124,8 +132,8 @@ function normalizeResource(raw: unknown, fetchedAt: string): CreatorResource | n
   const item = recordOf(raw);
   const office = textOf(item.ATPT_OFCDC_SC_CODE, 20);
   const school = textOf(item.SD_SCHUL_CODE, 30);
-  if (!/^[A-Za-z0-9_-]{1,20}$/u.test(office)
-    || !/^[A-Za-z0-9_-]{1,30}$/u.test(school)) return null;
+  if (!OFFICE_CODE_PATTERN.test(office)
+    || !SCHOOL_CODE_PATTERN.test(school)) return null;
   return parseResource({
     id: `neis:${office}-${school}`,
     provider: "neis",
@@ -183,7 +191,7 @@ async function limitedJson(response: Response): Promise<unknown> {
     throw new Error("upstream_response");
   }
   const text = await response.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_RESPONSE_BYTES) {
+  if (UTF8_ENCODER.encode(text).byteLength > MAX_RESPONSE_BYTES) {
     throw new Error("upstream_size");
   }
   return JSON.parse(text) as unknown;
@@ -295,8 +303,9 @@ export function createNeisCreatorResourceEdge(runtime: Runtime) {
     async search(
       request: Request,
       env: NeisCreatorResourceEnvironment,
+      parsedUrl?: URL,
     ): Promise<Response | null> {
-      const url = new URL(request.url);
+      const url = parsedUrl ?? new URL(request.url);
       if (url.pathname !== SEARCH_PATH
         || url.searchParams.get("provider") !== "neis") return null;
       const method = request.method.toUpperCase();
@@ -374,15 +383,17 @@ export function createNeisCreatorResourceEdge(runtime: Runtime) {
       request: Request,
       response: Response,
       env: NeisCreatorResourceEnvironment,
+      parsedUrl?: URL,
     ): Promise<Response> {
-      const url = new URL(request.url);
+      const url = parsedUrl ?? new URL(request.url);
+      const method = request.method.toUpperCase();
       if (url.pathname !== PROVIDERS_PATH
-        || !["GET", "HEAD"].includes(request.method.toUpperCase())
+        || (method !== "GET" && method !== "HEAD")
         || !response.ok
         || configuredKey(env.NEIS_API_KEY) === null) return response;
       try {
         const text = await response.clone().text();
-        if (new TextEncoder().encode(text).byteLength > 256 * 1_024) {
+        if (UTF8_ENCODER.encode(text).byteLength > 256 * 1_024) {
           return response;
         }
         return patchedProviders(
