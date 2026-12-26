@@ -266,6 +266,141 @@ fn ledger_valid_serde_kst_bounds_and_lot_priority_expiry_rules() {
 }
 
 #[test]
+fn fortune_use_reports_result_and_grants_only_authenticated_server_reward() {
+    let (state, _) = setup_state();
+    let member = user_ctx("member-1");
+    let anon = anon_ctx();
+    let request = make_req(
+        HttpMethod::Post,
+        "/api/fortune/used",
+        vec![],
+        Some(json!({"mode":"today"})),
+    );
+    let fortune = |req: &HttpRequest, ctx: &RequestContext| {
+        crate::routes::fortune::handle(&state, &state.fortune_snapshot, req, ctx)
+            .unwrap()
+            .unwrap()
+    };
+    assert_eq!(body_json(&fortune(&request, &anon)), json!({"ok":true}));
+    assert!(state.membership_wallet.lock().unwrap().lots.is_empty());
+    let response = fortune(&request, &member);
+    assert_eq!(body_json(&response), json!({"ok":true}));
+    let tarot = make_req(
+        HttpMethod::Post,
+        "/api/fortune/tarot",
+        vec![],
+        Some(json!({"characterId":"ara"})),
+    );
+    assert_eq!(
+        body_json(&fortune(&tarot, &user_ctx("seller-1")))["spread"],
+        "one"
+    );
+    let prescription = make_req(
+        HttpMethod::Post,
+        "/api/fortune/prescription",
+        vec![],
+        Some(json!({"characterId":"ara","query":"기분 전환"})),
+    );
+    assert_eq!(
+        body_json(&fortune(&prescription, &user_ctx("assist-1")))["query"],
+        "기분 전환"
+    );
+    let incorrect = make_req(
+        HttpMethod::Post,
+        "/api/fortune/used",
+        vec![],
+        Some(json!({"mode":"bad"})),
+    );
+    assert_eq!(
+        crate::routes::fortune::handle(
+            &state,
+            &state.fortune_snapshot,
+            &incorrect,
+            &user_ctx("admin-1")
+        )
+        .err()
+        .unwrap()
+        .status,
+        400
+    );
+    let spoof = make_req(
+        HttpMethod::Post,
+        "/api/membership/activity/claim",
+        vec![],
+        Some(json!({"activity":"fortune.used","sourceRef":"attempt"})),
+    );
+    assert_eq!(
+        handle(&state, &state.membership_wallet, &spoof, &user_ctx("op-1"))
+            .err()
+            .unwrap()
+            .status,
+        403
+    );
+    let wallet = state.membership_wallet.lock().unwrap();
+    let lots: Vec<_> = wallet
+        .lots
+        .iter()
+        .filter(|lot| lot.source == "activity:fortune.used")
+        .collect();
+    assert_eq!(lots.len(), 3);
+    for (id, mode) in [
+        ("member-1", "today"),
+        ("seller-1", "tarot"),
+        ("assist-1", "prescription"),
+    ] {
+        assert!(lots.iter().any(|lot| lot.user_id == id
+            && lot.granted_amount == 2
+            && lot.asset == "reward_point"
+            && lot.metadata["mode"] == mode));
+    }
+    assert!(wallet.valid());
+}
+
+#[test]
+fn fortune_server_reward_obeys_existing_cooldown_daily_cap_and_restricted_policy() {
+    let (state, _) = setup_state();
+    let member = user_ctx("member-1");
+    let restricted = user_ctx("seller-1");
+    let now = 1_785_459_600_000;
+    let (_, start, end) = kst_day_bounds(now);
+    let now = start + 3_600_000;
+    state
+        .membership_wallet
+        .lock()
+        .unwrap()
+        .member_levels
+        .insert(
+            "seller-1".into(),
+            MemberLevelRecord {
+                user_id: "seller-1".into(),
+                creator_level: "new".into(),
+                trust_level: "restricted".into(),
+                seller_level: "none".into(),
+                trust_score: 0,
+                updated_by: None,
+                updated_at_ms: now,
+            },
+        );
+    for elapsed in [0, 1_000, 60_000, 120_000, 180_000] {
+        grant_fortune_use(&state, &member, "today", now + elapsed).unwrap();
+    }
+    grant_fortune_use(&state, &restricted, "tarot", now).unwrap();
+    grant_fortune_use(&state, &member, "zodiac", end).unwrap();
+    let wallet = state.membership_wallet.lock().unwrap();
+    let lots: Vec<_> = wallet
+        .lots
+        .iter()
+        .filter(|lot| lot.source == "activity:fortune.used")
+        .collect();
+    assert_eq!(lots.len(), 4);
+    assert_eq!(lots.iter().filter(|lot| lot.created_at_ms < end).count(), 3);
+    assert!(lots
+        .iter()
+        .all(|lot| lot.user_id == "member-1" && lot.granted_amount == 2));
+    assert!(wallet.valid());
+}
+
+#[test]
 fn overview_entitlements_growth_milestones_and_activity_claim_flows() {
     let (state, ledger) = setup_state();
     let member = user_ctx("member-1");
