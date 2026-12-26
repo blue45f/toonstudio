@@ -24,7 +24,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-import { resolveJosa } from "@/shared/lib/resolve-josa";
+import { formatJosaTemplate } from "@/shared/lib/resolve-josa";
 
 const ACTION_BUTTON = cn(
   "grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-panel text-fg-3",
@@ -57,6 +57,7 @@ export function CharacterRangeControl({
   label, value, min, max, step, unit, defaultValue, format, onPreview, onCancel, onCommit,
   disabled = false, hint, id, editOwner,
 }: CharacterRangeControlProps) {
+  const bt = useBilingual("CharacterRangeControl");
   const generatedId = useId();
   const rangeId = id ?? `${generatedId}-range`;
   const numberId = `${rangeId}-number`;
@@ -78,6 +79,7 @@ export function CharacterRangeControl({
   const normalizedDefault = clampCharacterValue(defaultValue, spec);
   const readout = format ? format(shown) : formatCharacterValue(shown, spec.step, unit);
   const defaultReadout = format ? format(normalizedDefault) : formatCharacterValue(normalizedDefault, spec.step, unit);
+  const formatCopy = (ko: string, en: string) => formatJosaTemplate(bt(ko, en), /\{(label|value)\}/gu, (token) => token === "label" ? label : defaultReadout);
   const changed = safeValue !== normalizedDefault;
   const span = spec.max - spec.min;
   const markerPercent = span > 0 ? ((normalizedDefault - spec.min) / span) * 100 : 0;
@@ -201,7 +203,7 @@ export function CharacterRangeControl({
     const parsed = parseCharacterNumber(raw);
     if (parsed === null) {
       cancel();
-      setError("숫자 형식을 확인해 주세요. 예: 1.05 또는 1,05");
+      setError(bt("숫자 형식을 확인해 주세요. 예: 1.05 또는 1,05", "Check the number format, for example 1.05 or 1,05."));
       return;
     }
     commit(parsed);
@@ -211,7 +213,7 @@ export function CharacterRangeControl({
     const raw = textRef.current;
     if (raw === null) return editRef.current?.value ?? safeValue;
     const parsed = parseCharacterNumber(raw);
-    if (parsed === null) setError("숫자 형식을 확인해 주세요. 예: 1.05 또는 1,05");
+    if (parsed === null) setError(bt("숫자 형식을 확인해 주세요. 예: 1.05 또는 1,05", "Check the number format, for example 1.05 or 1,05."));
     return parsed;
   };
 
@@ -275,14 +277,14 @@ export function CharacterRangeControl({
           onLostPointerCapture={() => { pointerRef.current = null; commitDraft(); }}
           onKeyDown={onRangeKeyDown} onKeyUp={onKeyUp} onBlur={commitDraft}
         />
-        <span aria-hidden title={`기본값 ${defaultReadout}`} className="pointer-events-none absolute bottom-1 h-1.5 w-px -translate-x-1/2 rounded-full bg-fg-3/70" style={{ left: `${markerPercent}%` }} />
+        <span aria-hidden title={formatCopy("기본값 {value}", "Default {value}")} className="pointer-events-none absolute bottom-1 h-1.5 w-px -translate-x-1/2 rounded-full bg-fg-3/70" style={{ left: `${markerPercent}%` }} />
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        <label htmlFor={numberId} className="shrink-0 text-xs font-semibold text-fg-3">값</label>
+        <label htmlFor={numberId} className="shrink-0 text-xs font-semibold text-fg-3">{bt("값", "Value")}</label>
         <input
           id={numberId} type="text" inputMode="decimal" autoComplete="off" spellCheck={false}
           value={text ?? formatCharacterNumber(shown, spec.step)} disabled={disabled}
-          aria-label={`${label} 값 입력`} aria-invalid={error ? true : undefined} aria-describedby={description}
+          aria-label={formatCopy("{label} 값 입력", "{label} value input")} aria-invalid={error ? true : undefined} aria-describedby={description}
           className={cn("min-h-11 w-20 min-w-0 rounded-lg border border-line bg-panel px-2 text-right text-xs font-semibold tabular-nums text-fg", STUDIO_FOCUS_RING, "disabled:cursor-not-allowed disabled:opacity-45")}
           onCompositionStart={() => { composingRef.current = true; }}
           onCompositionEnd={() => { composingRef.current = false; }}
@@ -304,7 +306,7 @@ export function CharacterRangeControl({
         {([-1, 1] as const).map((direction) => (
           <button
             key={direction} type="button" disabled={disabled || (direction < 0 ? shown <= spec.min : shown >= spec.max)}
-            aria-label={`${label} ${direction < 0 ? "줄이기" : "늘리기"}`} title="Shift: 10배 · Alt: 0.1배 미세 조절"
+            aria-label={direction < 0 ? formatCopy("{label} 줄이기", "Decrease {label}") : formatCopy("{label} 늘리기", "Increase {label}")} title={bt("Shift: 10배 · Alt: 0.1배 미세 조절", "Shift: 10× · Alt: 0.1× fine adjustment")}
             onPointerDown={(event) => event.preventDefault()}
             onClick={(event) => {
               const current = currentEditValue();
@@ -314,13 +316,13 @@ export function CharacterRangeControl({
           >{direction < 0 ? <Minus size={13} aria-hidden /> : <Plus size={13} aria-hidden />}</button>
         ))}
         {changed ? (
-          <button type="button" disabled={disabled} aria-label={resolveJosa`${label} 기본값 ${defaultReadout}(으)로 되돌리기`} title={resolveJosa`기본값 ${defaultReadout}(으)로 되돌리기`}
+          <button type="button" disabled={disabled} aria-label={formatCopy("{label} 기본값 {value}(으)로 되돌리기", "Reset {label} to {value}")} title={formatCopy("기본값 {value}(으)로 되돌리기", "Reset to {value}")}
             onPointerDown={(event) => event.preventDefault()} onClick={() => commit(normalizedDefault)} className={ACTION_BUTTON}>
             <RotateCcw size={14} aria-hidden />
           </button>
         ) : null}
       </div>
-      <p className="mt-1 text-xs tabular-nums text-fg-3 [word-break:keep-all]">기본 {defaultReadout} · Shift 10배 · Alt 미세 조절</p>
+      <p className="mt-1 text-xs tabular-nums text-fg-3 [word-break:keep-all]">{formatCopy("기본 {value} · Shift 10배 · Alt 미세 조절", "Default {value} · Shift 10× · Alt fine adjustment")}</p>
       {error ? <p id={errorId} role="status" className="mt-1 text-xs text-warn [word-break:keep-all]">{error}</p> : null}
     </div>
   );
