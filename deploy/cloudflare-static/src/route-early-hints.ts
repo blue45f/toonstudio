@@ -48,10 +48,13 @@ const STATIC_CATALOG_MANIFEST_HINT =
   '</data/catalog/manifest.json>; rel=preload; as=fetch; type="application/json"; crossorigin';
 const STUDIO_WASM_CORE_HINT =
   '</wasm/studio-wasm64-drawing-core.wasm>; rel=preload; as=fetch; type="application/wasm"; crossorigin';
+const STUDIO_KO_I18N_HINT =
+  '</i18n/studio/ko.json>; rel=preload; as=fetch; type="application/json"; crossorigin';
 
 /** 경로 우선순위대로 첫 일치 규칙만 적용한다. */
 export const ROUTE_EARLY_HINT_RULES: readonly RouteEarlyHintRule[] = Object.freeze([
-  { prefix: "/studio", links: [STUDIO_WASM_CORE_HINT] },
+  { prefix: "/studio", links: [STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT] },
+  { prefix: "/draw-app", links: [STUDIO_WASM_CORE_HINT, STUDIO_KO_I18N_HINT] },
   { prefix: "/search", links: [STATIC_CATALOG_MANIFEST_HINT] },
   { prefix: "/discover", links: [STATIC_CATALOG_MANIFEST_HINT] },
   { prefix: "/explore", links: [STATIC_CATALOG_MANIFEST_HINT] },
@@ -77,16 +80,50 @@ export function readEarlyHintTarget(linkValue: string): string | null {
   return match ? match[1] ?? null : null;
 }
 
+function prefersKoreanAcceptLanguage(acceptLanguage: string | null | undefined): boolean {
+  if (!acceptLanguage || acceptLanguage.trim() === "") return true;
+  let bestKoQ = -1;
+  let bestOtherQ = -1;
+  let wildcardQ = -1;
+  for (const rawPart of acceptLanguage.split(",")) {
+    const [rawTag, ...params] = rawPart.split(";");
+    const tag = rawTag?.trim().toLowerCase() ?? "";
+    if (!tag) continue;
+    let q = 1;
+    for (const param of params) {
+      const eqIdx = param.indexOf("=");
+      if (eqIdx <= 0 || param.slice(0, eqIdx).trim().toLowerCase() !== "q") continue;
+      const parsed = Number(param.slice(eqIdx + 1).trim());
+      q = Number.isFinite(parsed) ? parsed : 0;
+      break;
+    }
+    if (tag === "ko" || tag.startsWith("ko-")) {
+      if (q === 0) return false;
+      bestKoQ = Math.max(bestKoQ, q);
+    } else if (tag === "*") {
+      wildcardQ = Math.max(wildcardQ, q);
+    } else {
+      bestOtherQ = Math.max(bestOtherQ, q);
+    }
+  }
+  if (bestKoQ > 0) return bestKoQ >= bestOtherQ;
+  if (wildcardQ > 0 && bestOtherQ < wildcardQ) return true;
+  return false;
+}
+
 /** 경로 전용 힌트(루트 공통 힌트 제외). 첫 일치 규칙만 쓰고 상한을 넘는 항목은 잘라낸다. */
 export function resolveRouteEarlyHintLinks(
   pathname: string,
   rules: readonly RouteEarlyHintRule[] = ROUTE_EARLY_HINT_RULES,
+  acceptLanguage?: string | null,
 ): readonly string[] {
   const normalized = normalizeDocumentPath(pathname);
   const rule = rules.find((candidate) => matchesRoutePrefix(normalized, candidate.prefix));
   if (!rule) return [];
+  const includeKoreanStudioI18n = acceptLanguage === undefined || prefersKoreanAcceptLanguage(acceptLanguage);
   return rule.links
     .map((link) => link.trim())
     .filter((link) => link.length > 0 && readEarlyHintTarget(link) !== null)
+    .filter((link) => includeKoreanStudioI18n || link !== STUDIO_KO_I18N_HINT)
     .slice(0, MAX_ROUTE_SPECIFIC_EARLY_HINTS);
 }

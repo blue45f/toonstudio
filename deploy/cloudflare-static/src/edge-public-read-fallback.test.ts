@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   PUBLIC_READ_ROUTE_POLICIES,
@@ -10,6 +10,7 @@ import {
 import {
   isPublicReadPath,
   resolveStaticPublicReadSnapshotCandidates,
+  runWithStaticPublicReadFallback,
 } from "./edge-public-read-fallback";
 
 const BASE = "https://www.toonstudio.cloud";
@@ -329,6 +330,38 @@ describe("edge-public-read-fallback", () => {
           ).toBe(false);
         }
       }
+    });
+  });
+
+  describe("runWithStaticPublicReadFallback", () => {
+    it("circuit-open 선조회 스냅샷이 있으면 ASSETS.fetch를 두 번 호출하지 않는다", async () => {
+      const assetsFetch = vi.fn(async () => new Response('{"ok":true}', { status: 200 }));
+      const prefetched = new Response('{"cached":true}', {
+        status: 200,
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+      const takePrefetchedSnapshot = vi.fn((circuitHeader: string | null) => {
+        if (circuitHeader) prefetched.headers.set("x-toonstudio-edge-circuit", circuitHeader);
+        return prefetched;
+      });
+      const response = await runWithStaticPublicReadFallback({
+        request: new Request(`${BASE}/api/ranking`),
+        requestUrl: new URL(`${BASE}/api/ranking`),
+        isPublicRead: true,
+        assets: { fetch: assetsFetch },
+        retryableStatuses: new Set([503]),
+        execute: async () => new Response(null, {
+          status: 503,
+          headers: { "x-toonstudio-edge-circuit": "open" },
+        }),
+        withSecurityHeaders: (res) => res,
+        takePrefetchedSnapshot,
+      });
+      expect(response.status).toBe(200);
+      expect(response.headers.get("x-toonstudio-edge-circuit")).toBe("open");
+      expect(await response.json()).toEqual({ cached: true });
+      expect(takePrefetchedSnapshot).toHaveBeenCalledWith("open");
+      expect(assetsFetch).not.toHaveBeenCalled();
     });
   });
 });

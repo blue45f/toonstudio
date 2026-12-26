@@ -1,6 +1,7 @@
 import { EDGE_CACHE_HEADER } from "../edge-api-lane-router.mjs";
 
 import {
+  CLOUDFLARE_SEARCH_RANGE_MANIFEST_CACHE_CONTROL,
   cloudflareLargeAssetDescriptor,
   cloudflareLargeAssetKey,
   cloudflareSameOriginOnlyAllows,
@@ -33,7 +34,16 @@ export interface R2ResponseDecorators {
 /** In-isolate R2 miss coalescing byte cap so large WASM/ONNX binaries stream without isolate OOM. */
 const MAX_COALESCED_R2_BYTES = 4 * 1024 * 1024;
 const MAX_R2_INFLIGHT_ENTRIES = 64;
+const MAX_MISSING_BROTLI_KEYS = 256;
+const MISSING_BROTLI_TTL_MS = 5 * 60 * 1000;
 const RELEASE_SHA_PATTERN = /^[a-f0-9]{40}$/u;
+const CONTENT_ADDRESSED_BROTLI_KEY_PATTERN =
+  /^(?:assets\/studio\/wasm-cas\/[a-f0-9]{64}\.wasm|assets\/studio\/bundle-v2\/[a-f0-9]{64}\.glb)$/u;
+const SEARCH_RANGE_MANIFEST_KEY = "assets/search/catalog-range-manifest.json";
+const SEARCH_RANGE_OBJECT_KEY_PATTERN = /^assets\/search\/catalog-range-[a-f0-9]{64}\.bin$/u;
+const SEARCH_RANGE_MANIFEST_EDGE_CACHE_CONTROL = "public, max-age=60";
+const R2_CACHED_CONTENT_RANGE_HEADER = "x-toonstudio-r2-content-range";
+const R2_CACHED_CONTENT_LENGTH_HEADER = "x-toonstudio-r2-content-length";
 
 type R2CoalescedEntry =
   | {
@@ -41,10 +51,98 @@ type R2CoalescedEntry =
       readonly headers: [string, string][];
       readonly body: ArrayBuffer;
       readonly isBrotli: boolean;
+      readonly status?: 200 | 206;
     }
   | { readonly kind: "stream-too-large" };
 
 const r2InFlight = new Map<string, Promise<R2CoalescedEntry | null>>();
+const missingBrotliKeys = new Map<string, number>();
+
+function missingBrotliCacheKey(key: string, releaseSha?: string): string {
+  const namespace = typeof releaseSha === "string" && RELEASE_SHA_PATTERN.test(releaseSha)
+    ? releaseSha
+    : "unversioned";
+  return `${namespace}:${key}.br`;
+}
+
+function hasMissingBrotliKey(cacheKey: string, now = Date.now()): boolean {
+  const expiresAt = missingBrotliKeys.get(cacheKey);
+  if (expiresAt === undefined) return false;
+  if (now >= expiresAt) {
+    missingBrotliKeys.delete(cacheKey);
+    return false;
+  }
+  return true;
+}
+
+function markMissingBrotliKey(cacheKey: string, now = Date.now()): void {
+  if (missingBrotliKeys.has(cacheKey)) {
+    missingBrotliKeys.set(cacheKey, now + MISSING_BROTLI_TTL_MS);
+    return;
+  }
+  if (missingBrotliKeys.size >= MAX_MISSING_BROTLI_KEYS) {
+    for (const [entryKey, expiresAt] of missingBrotliKeys) {
+      if (now >= expiresAt) missingBrotliKeys.delete(entryKey);
+    }
+  }
+  if (missingBrotliKeys.size >= MAX_MISSING_BROTLI_KEYS) {
+    const oldest = missingBrotliKeys.keys().next().value;
+    if (oldest !== undefined) missingBrotliKeys.delete(oldest);
+  }
+  missingBrotliKeys.set(cacheKey, now + MISSING_BROTLI_TTL_MS);
+}
+
+function isValidPartialRange(
+  range: { readonly offset: number; readonly length: number },
+  objectSize: number,
+  closedRange: { readonly start: number; readonly end: number } | null,
+): boolean {
+  if (
+    !Number.isSafeInteger(range.offset)
+    || !Number.isSafeInteger(range.length)
+    || range.offset < 0
+    || range.length <= 0
+    || range.offset + range.length > objectSize
+  ) {
+    return false;
+  }
+  if (closedRange !== null) {
+    return range.offset === closedRange.start && range.offset + range.length - 1 <= closedRange.end;
+  }
+  return true;
+}
+
+function rangeNotSatisfiableResponse(objectSize: number, decorators: R2ResponseDecorators): Response {
+  return decorators.withSecurityHeaders(new Response(null, {
+    status: 416,
+    headers: {
+      "accept-ranges": "bytes",
+      "content-range": `bytes */${objectSize}`,
+      "cache-control": "no-store",
+    },
+  }));
+}
+
+/** 테스트 격리용 인아이솔레이트 캐시 상태 초기화. */
+export function resetR2EdgeCacheStateForTests(): void {
+  r2InFlight.clear();
+  missingBrotliKeys.clear();
+}
+
+function parseClosedByteRange(header: string | null): { readonly start: number; readonly end: number } | null {
+  if (!header) return null;
+  const match = /^bytes=(\d+)-(\d+)$/u.exec(header.trim());
+  if (!match) return null;
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start) return null;
+  return { start, end };
+}
+
+function buildRangeEdgeCacheKey(request: Request, key: string, range: { readonly start: number; readonly end: number }): Request {
+  const url = new URL(request.url);
+  return new Request(`${url.origin}/__r2-edge-cache/range/${key}?r=${range.start}-${range.end}`, { method: "GET" });
+}
 
 export function acceptsBrotli(header: string | null): boolean {
   if (!header) return false;
@@ -126,21 +224,28 @@ function isBrandMediaKey(key: string): boolean {
   return key.startsWith("brand/");
 }
 
+function isSearchRangeManifestKey(key: string): boolean {
+  return key === SEARCH_RANGE_MANIFEST_KEY;
+}
+
 function isCacheableR2Asset(key: string, cacheControl: string): boolean {
   if (cacheControl.includes("immutable")) return true;
+  if (isSearchRangeManifestKey(key)) return true;
   return isBrandMediaKey(key) && /\bmax-age=[1-9]\d*\b/iu.test(cacheControl);
 }
 
 export function buildR2EdgeCacheKey(request: Request, key: string, releaseSha?: string): Request | null {
   const url = new URL(request.url);
   const validReleaseSha = typeof releaseSha === "string" && RELEASE_SHA_PATTERN.test(releaseSha);
-  // 모델은 서버의 배포 SHA로만 분리한다. 요청 쿼리는 캐시를 늘리지 않는다.
+  // 모델·브랜드는 서버의 배포 SHA로만 분리한다. 요청 쿼리는 캐시를 늘리지 않는다.
   let namespace = "";
   if (/\.(?:glb|vrm)(?:\.manual-br)?$/iu.test(key)) {
     if (!validReleaseSha) return null;
     namespace = `release/${releaseSha}/`;
   } else if (isBrandMediaKey(key)) {
     if (!validReleaseSha) return null;
+    namespace = `release/${releaseSha}/`;
+  } else if (isSearchRangeManifestKey(key) && validReleaseSha) {
     namespace = `release/${releaseSha}/`;
   }
   return new Request(`${url.origin}/__r2-edge-cache/${namespace}${key}`, { method: "GET" });
@@ -174,6 +279,19 @@ async function matchR2EdgeCache(
       appendVaryToken(headers, "Accept-Encoding");
       headers.set("cloudflare-cdn-cache-control", "no-store");
     }
+    const storedContentRange = headers.get(R2_CACHED_CONTENT_RANGE_HEADER);
+    const storedContentLength = headers.get(R2_CACHED_CONTENT_LENGTH_HEADER);
+    let responseStatus = cached.status;
+    if (storedContentRange) {
+      headers.delete(R2_CACHED_CONTENT_RANGE_HEADER);
+      headers.delete(R2_CACHED_CONTENT_LENGTH_HEADER);
+      headers.set("content-range", storedContentRange);
+      if (storedContentLength) headers.set("content-length", storedContentLength);
+      headers.set("accept-ranges", "bytes");
+      responseStatus = 206;
+    } else if (descriptor.cacheControl === CLOUDFLARE_SEARCH_RANGE_MANIFEST_CACHE_CONTROL) {
+      headers.set("cache-control", CLOUDFLARE_SEARCH_RANGE_MANIFEST_CACHE_CONTROL);
+    }
     headers.set("x-toonstudio-large-asset-source", "edge-cache");
     headers.set(EDGE_CACHE_HEADER, "HIT");
     const cachedEtag = headers.get("etag");
@@ -186,8 +304,8 @@ async function matchR2EdgeCache(
       await cancelStreamQuietly(cached.body);
     }
     const init: ResponseInit = isBrotliVariant
-      ? ({ status: cached.status, statusText: cached.statusText, headers, encodeBody: "manual" } as ResponseInit)
-      : { status: cached.status, statusText: cached.statusText, headers };
+      ? ({ status: responseStatus, statusText: cached.statusText, headers, encodeBody: "manual" } as ResponseInit)
+      : { status: responseStatus, statusText: cached.statusText, headers };
     const secured = decorators.withSecurityHeaders(new Response(isHead ? null : cached.body, init));
     return isBrotliVariant ? withManualBodyEncoding(secured) : secured;
   } catch {
@@ -195,14 +313,39 @@ async function matchR2EdgeCache(
   }
 }
 
+function buildEdgeCacheCopy(
+  response: Response,
+  isManifest: boolean,
+  isRangeSlice: boolean,
+  decorators: R2ResponseDecorators,
+): Response {
+  if (!isManifest && !isRangeSlice) return response.clone();
+  const cacheHeaders = new Headers(response.headers);
+  if (isManifest) {
+    cacheHeaders.set("cache-control", SEARCH_RANGE_MANIFEST_EDGE_CACHE_CONTROL);
+  }
+  if (isRangeSlice) {
+    const contentRange = cacheHeaders.get("content-range");
+    const contentLength = cacheHeaders.get("content-length");
+    if (contentRange) cacheHeaders.set(R2_CACHED_CONTENT_RANGE_HEADER, contentRange);
+    if (contentLength) cacheHeaders.set(R2_CACHED_CONTENT_LENGTH_HEADER, contentLength);
+    cacheHeaders.delete("content-range");
+  }
+  return decorators.withSecurityHeaders(new Response(response.clone().body, {
+    status: 200,
+    headers: cacheHeaders,
+  }));
+}
+
 function buildCoalescedR2Response(
   entry: Extract<R2CoalescedEntry, { readonly kind: "buffered" }>,
   decorators: R2ResponseDecorators,
 ): Response {
   const headers = new Headers(entry.headers);
+  const status = entry.status ?? 200;
   const init: ResponseInit = entry.isBrotli
-    ? ({ status: 200, headers, encodeBody: "manual" } as ResponseInit)
-    : { status: 200, headers };
+    ? ({ status, headers, encodeBody: "manual" } as ResponseInit)
+    : { status, headers };
   const secured = decorators.withSecurityHeaders(new Response(entry.body.slice(0), init));
   return entry.isBrotli ? withManualBodyEncoding(secured) : secured;
 }
@@ -221,9 +364,14 @@ async function readPrecompressedBrotliObject(
   const method = request.method.toUpperCase();
   const hasIfNoneMatch = request.headers.has("if-none-match");
   const brKey = `${key}.br`;
+  const negativeCacheKey = missingBrotliCacheKey(key, env.RELEASE_SHA);
+  const rememberMissing = CONTENT_ADDRESSED_BROTLI_KEY_PATTERN.test(key);
   if (method === "HEAD" || (method === "GET" && hasIfNoneMatch && typeof env.LARGE_ASSETS.head === "function")) {
     const brMeta = await env.LARGE_ASSETS.head(brKey);
-    if (!brMeta) return null;
+    if (!brMeta) {
+      if (rememberMissing) markMissingBrotliKey(negativeCacheKey);
+      return null;
+    }
     const { headers, brotliEtag } = buildBrotliHeaders(brMeta, descriptor);
     if (matchesIfNoneMatch(request, brotliEtag)) {
       return notModifiedR2Response(headers, decorators);
@@ -267,6 +415,7 @@ async function readPrecompressedBrotliObject(
   try {
     const brObject = await env.LARGE_ASSETS.get(brKey);
     if (!brObject) {
+      if (rememberMissing) markMissingBrotliKey(negativeCacheKey);
       resolveFlight?.(null);
       return null;
     }
@@ -323,21 +472,33 @@ export async function readR2ObjectResponse(
   const method = request.method.toUpperCase();
   const hasRange = request.headers.has("range");
   const effectiveCacheControl = descriptor.cacheControl ?? "public, max-age=31536000, immutable, s-maxage=0";
+  const isManifest = isSearchRangeManifestKey(key);
   const cacheableAsset = isCacheableR2Asset(key, effectiveCacheControl);
+  const closedRange = hasRange && method === "GET" && SEARCH_RANGE_OBJECT_KEY_PATTERN.test(key)
+    && !request.headers.has("if-range") && !request.headers.has("if-none-match")
+    ? parseClosedByteRange(request.headers.get("range"))
+    : null;
   const canReadEdgeCache = Boolean(
     edgeCache
     && (method === "GET" || method === "HEAD")
     && !hasRange
     && cacheableAsset
   );
-  const canWriteEdgeCache = canReadEdgeCache && method === "GET";
+  const canCacheRangeSlice = Boolean(edgeCache && closedRange);
+  const canWriteEdgeCache = (canReadEdgeCache && method === "GET") || canCacheRangeSlice;
   const wantsBrotli = Boolean(
     descriptor.supportsPrecompressedBrotli
     && !hasRange
     && acceptsBrotli(request.headers.get("accept-encoding"))
   );
-  const brotliCacheKey = canReadEdgeCache && wantsBrotli ? buildR2EdgeCacheKey(request, `${key}.manual-br`, env.RELEASE_SHA) : null;
-  const identityCacheKey = canReadEdgeCache ? buildR2EdgeCacheKey(request, key, env.RELEASE_SHA) : null;
+  const negativeCacheKey = missingBrotliCacheKey(key, env.RELEASE_SHA);
+  const skipMissingBrotli = CONTENT_ADDRESSED_BROTLI_KEY_PATTERN.test(key) && hasMissingBrotliKey(negativeCacheKey);
+  const brotliCacheKey = canReadEdgeCache && wantsBrotli && !skipMissingBrotli
+    ? buildR2EdgeCacheKey(request, `${key}.manual-br`, env.RELEASE_SHA)
+    : null;
+  const identityCacheKey = canCacheRangeSlice && closedRange
+    ? buildRangeEdgeCacheKey(request, key, closedRange)
+    : (canReadEdgeCache ? buildR2EdgeCacheKey(request, key, env.RELEASE_SHA) : null);
 
   if (edgeCache && brotliCacheKey) {
     const brotliHit = await matchR2EdgeCache(request, brotliCacheKey, descriptor, decorators, edgeCache, true);
@@ -350,7 +511,7 @@ export async function readR2ObjectResponse(
   let rejectFlight: ((cause: unknown) => void) | undefined;
 
   try {
-    if (wantsBrotli) {
+    if (wantsBrotli && !skipMissingBrotli) {
       const brotliResponse = await readPrecompressedBrotliObject(
         request, key, descriptor, env, decorators, edgeCache, canWriteEdgeCache ? brotliCacheKey : null, ctx,
       );
@@ -385,6 +546,7 @@ export async function readR2ObjectResponse(
     }
 
     let partial = false;
+    let rangeSatisfied = false;
     let object: R2ObjectBinding | R2ObjectBodyBinding | null;
     if (method === "HEAD") {
       object = await env.LARGE_ASSETS.head(key);
@@ -408,7 +570,22 @@ export async function readR2ObjectResponse(
       }
       operation = "r2_get";
       object = await env.LARGE_ASSETS.get(key, acceptedRange ? { range: acceptedRange } : undefined);
-      partial = Boolean(acceptedRange && object?.range);
+      if (object && acceptedRange) {
+        if (closedRange && closedRange.start >= object.size) {
+          await cancelStreamQuietly((object as R2ObjectBodyBinding).body);
+          resolveFlight?.({ kind: "stream-too-large" });
+          return rangeNotSatisfiableResponse(object.size, decorators);
+        }
+        if (object.range) {
+          if (!isValidPartialRange(object.range, object.size, closedRange)) {
+            await cancelStreamQuietly((object as R2ObjectBodyBinding).body);
+            resolveFlight?.({ kind: "stream-too-large" });
+            return rangeNotSatisfiableResponse(object.size, decorators);
+          }
+          partial = true;
+          rangeSatisfied = true;
+        }
+      }
     }
     if (!object) {
       resolveFlight?.(null);
@@ -429,12 +606,18 @@ export async function readR2ObjectResponse(
       return notModifiedR2Response(headers, decorators);
     }
 
+    const canPersistRangeSlice = Boolean(
+      canCacheRangeSlice && partial && rangeSatisfied && closedRange && closedRange.end < object.size,
+    );
+    const shouldPersistEntry = canWriteEdgeCache && edgeCache && identityCacheKey
+      && ((closedRange === null && !partial) || canPersistRangeSlice);
+    const bufferedSize = partial && object.range ? object.range.length : object.size;
     if (
       startedFlightKey !== null
+      && shouldPersistEntry
       && edgeCache
       && identityCacheKey
-      && !partial
-      && object.size <= MAX_COALESCED_R2_BYTES
+      && bufferedSize <= MAX_COALESCED_R2_BYTES
     ) {
       const bodyBuffer = await new Response((object as R2ObjectBodyBinding).body).arrayBuffer();
       const entry: Extract<R2CoalescedEntry, { readonly kind: "buffered" }> = {
@@ -442,18 +625,26 @@ export async function readR2ObjectResponse(
         headers: [...headers.entries()],
         body: bodyBuffer,
         isBrotli: false,
+        status: partial ? 206 : 200,
       };
-      const cacheCopy = buildCoalescedR2Response(entry, decorators);
+      const clientResponse = buildCoalescedR2Response(entry, decorators);
+      const cacheCopy = buildEdgeCacheCopy(clientResponse, isManifest, canPersistRangeSlice, decorators);
       await scheduleEdgeCacheWrite(ctx, edgeCache.put(identityCacheKey, cacheCopy));
       resolveFlight?.(entry);
-      return buildCoalescedR2Response(entry, decorators);
+      return clientResponse;
     }
 
     resolveFlight?.({ kind: "stream-too-large" });
     const body = method === "HEAD" ? null : (object as R2ObjectBodyBinding).body;
     const response = decorators.withSecurityHeaders(new Response(body, { status: partial ? 206 : 200, headers }));
-    if (canWriteEdgeCache && edgeCache && identityCacheKey && !partial && response.status === 200) {
-      await scheduleEdgeCacheWrite(ctx, edgeCache.put(identityCacheKey, response.clone()));
+    if (
+      shouldPersistEntry
+      && edgeCache
+      && identityCacheKey
+      && ((response.status === 200 && !partial && closedRange === null) || (response.status === 206 && canPersistRangeSlice))
+    ) {
+      const cacheCopy = buildEdgeCacheCopy(response, isManifest, canPersistRangeSlice, decorators);
+      await scheduleEdgeCacheWrite(ctx, edgeCache.put(identityCacheKey, cacheCopy));
     }
     return response;
   } catch (cause) {

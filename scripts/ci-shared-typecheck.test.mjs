@@ -19,7 +19,8 @@ test("CI는 실제 Core 성공 뒤 영수증을 만들고 두 도메인은 전�
   const start = ci.indexOf("\n  typecheck:"), end = ci.indexOf("\n  static:", start);
   const coverage = ci.slice(coverageStart, start);
   const core = ci.slice(start, end);
-  assert.match(core, /^ {4}needs: \[typecheck-coverage\]$/mu);
+  assert.doesNotMatch(core, /^ {4}needs:/mu);
+  assert.doesNotMatch(coverage, /^ {4}needs:/mu);
   const publisher = core.indexOf("node scripts/ci-shared-typecheck.mjs publish");
   for (const command of CANONICAL_COMMANDS) {
     const inCoreBeforePublish = core.indexOf(command) >= 0 && core.indexOf(command) < publisher;
