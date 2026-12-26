@@ -7,13 +7,16 @@
  *  2. 브라우저 전달 1회당 12배열 복제 → 스트로크당 1회 복제(소유권 토큰): 최종 draft deep-equal
  *  3. appendDraftChannel: Array.from + spread → 단일 순회 (같은 값·순서·길이)
  *
- * 소유권 토큰은 포인터 소스와 대조하고, 채널 추가는 편집기가 사용하는 함수를 직접 실행한다.
+ * 2는 소유권 모델과 실제 배선 소스를 대조하고, 3은 분리되어 export 되는 실제 채널
+ * 추가 함수를 실행한 뒤 단일 순회 구현과 호출 경계를 확인한다.
  */
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { readStudioCuttoonStagePointersSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import { appendDraftChannel } from "../studio-cuttoon-editor/studio-cuttoon-freehand-guards";
-import freehandSource from "../studio-cuttoon-editor/studio-cuttoon-freehand-guards.ts?raw";
+
+import { readStudioCuttoonStagePointersSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
 import {
   appendBrushPoint,
   appendBrushPointInPlace,
@@ -23,6 +26,8 @@ import {
 } from "../studio-selection-tools";
 
 const POINTER_SOURCE = readStudioCuttoonStagePointersSource();
+const FREEHAND_GUARDS = readFileSync(new URL("../studio-cuttoon-editor/studio-cuttoon-freehand-guards.ts", import.meta.url), "utf8");
+const FREEHAND_CALLER = readFileSync(new URL("../studio-cuttoon-editor/studio-cuttoon-stage-pointers-freehand.ts", import.meta.url), "utf8");
 
 /** 실제 드래그처럼 대부분은 채택되고 일부는 최소간격에 걸려 버려지는 궤적. */
 function dragSamples(count: number): SelPoint[] {
@@ -334,32 +339,58 @@ describe("appendDraftChannel — 단일 순회가 정렬 복사와 동일", () =
     expect(1 in values).toBe(false);
   });
 
-  it("직접 소유한 배열에만 제자리로 추가한다", () => {
-    const values = [0];
-    const copy = appendDraftChannel(values, 0.25, 2, false, 0.5);
-    expect(copy).not.toBe(values);
-    expect(values).toEqual([0]);
-    expect(appendDraftChannel(values, 0.25, 2, true, 0.5)).toBe(values);
-    expect(values).toEqual(copy);
+  it("소유한 실배열은 참조를 유지하고 아직 소유하지 않은 값은 원본을 건드리지 않는다", () => {
+    const owned = [0, 0.75, 1];
+    expect(appendDraftChannel(owned, 0.25, 2, true, 0.5)).toBe(owned);
+    expect(owned).toEqual([0, 0.75, 0.25]);
+    const shortOwned = [0];
+    expect(appendDraftChannel(shortOwned, 0.25, 3, true, 0.5)).toBe(shortOwned);
+    expect(shortOwned).toEqual([0, 0.5, 0.5, 0.25]);
+    const published = [0, 0.75, 1];
+    const aligned = appendDraftChannel(published, 0.25, 2, false, 0.5);
+    expect(aligned).not.toBe(published);
+    expect(aligned).toEqual([0, 0.75, 0.25]);
+    expect(published).toEqual([0, 0.75, 1]);
   });
 
-  it("포인터 처리에서 모든 펜 입력 채널을 단일 순회로 정렬한다", () => {
-    expect(POINTER_SOURCE).toContain('from "./studio-cuttoon-freehand-guards"');
-    expect(POINTER_SOURCE).toContain("buildNextFreehandDrawEl({");
-    expect(freehandSource.replace(/\s+/gu, " ")).toContain([
+  function expectFreehandAppendContract(guards: string, caller: string) {
+    const signature = guards.match(/export function appendDraftChannel\([^)]*\): number\[\] \{/u);
+    if (!signature || signature.index === undefined) throw new Error("실제 채널 추가 함수를 찾지 못했습니다.");
+    const body = guards.slice(signature.index + signature[0].length).split("\n}")[0];
+    // Signature formatting and extraction location may change; the allocated-path work must not.
+    expect(body.replace(/\s+/gu, " ").trim()).toBe([
       "if (owns && values) return appendMutableChannel(values, value, prevCount, fallback);",
       "const aligned = new Array<number>(prevCount + 1);",
       "for (let i = 0; i < prevCount; i += 1) aligned[i] = values?.[i] ?? fallback;",
       "aligned[prevCount] = value;",
       "return aligned;",
-      "}",
     ].join(" "));
-    expect(freehandSource).toContain(
+    const buildStart = guards.indexOf("export function buildNextFreehandDrawEl(");
+    if (buildStart < 0) throw new Error("실제 다음 획 작성 함수를 찾지 못했습니다.");
+    const buildStroke = guards.slice(buildStart);
+    expect(buildStroke).toContain(
       "appendDraftChannel(current.pressures, pressure, previousPointCount, ownsDraftArrays, studioInkFallbackPressure(current.pressureModel))",
     );
     for (const channel of BATCH_CHANNELS) {
-      expect(freehandSource).toContain(`appendDraftChannel(current.${channel},`);
+      expect(buildStroke).toContain(`appendDraftChannel(current.${channel},`);
     }
-    expect(freehandSource).not.toContain("(_, index) => values?.[index] ?? 0");
+    expect(caller).toContain('from "./studio-cuttoon-freehand-guards";');
+    expect(caller).toContain("buildNextFreehandDrawEl({");
+    expect(caller).toContain("appendDirectFreehandSample({");
+    expect(caller).not.toContain("(_, index) => values?.[index] ?? 0");
+    expect(guards).not.toContain("(_, index) => values?.[index] ?? 0");
+  }
+
+  it("분리된 실제 구현과 포인터 배선이 같은 단일 순회 계약을 유지한다", () => {
+    expectFreehandAppendContract(FREEHAND_GUARDS, FREEHAND_CALLER);
+  });
+
+  it("실제 호출 또는 단일 순회 구현이 사라진 변형을 계약 검사가 거부한다", () => {
+    const unwired = FREEHAND_CALLER.replace("buildNextFreehandDrawEl({", "retiredAppendPath({");
+    expect(() => expectFreehandAppendContract(FREEHAND_GUARDS, unwired)).toThrow();
+    const wrongChannel = FREEHAND_GUARDS.replace("appendDraftChannel(current.contactWidths,", "retiredAppendPath(current.contactWidths,");
+    expect(() => expectFreehandAppendContract(wrongChannel, FREEHAND_CALLER)).toThrow();
+    const oldCopy = FREEHAND_GUARDS.replace("const aligned = new Array<number>(prevCount + 1);", "const aligned = Array.from({ length: prevCount + 1 });");
+    expect(() => expectFreehandAppendContract(oldCopy, FREEHAND_CALLER)).toThrow();
   });
 });
