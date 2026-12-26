@@ -35,6 +35,26 @@ import {
 
 export const DEFAULT_MAX_REPLACEMENT_ALTERNATIVES = 3;
 
+interface SeatPool {
+  limit: number;
+  used: number;
+}
+
+/** 같은 어셋의 기존 사용량은 계약 전체 수치다. 중복 관측은 가장 보수적인 수치로 합친다. */
+function collectSeatPools(audit: RightsBomClearanceAuditResult, catalog: readonly SafeCatalogAssetEntry[]): Map<string, SeatPool> {
+  const pools = new Map<string, SeatPool>();
+  const record = (id: string, limit: number, used: number) => {
+    const prior = pools.get(id);
+    const valid = Number.isFinite(limit) && Number.isFinite(used) && limit >= 0 && used >= 0;
+    pools.set(id, valid
+      ? { limit: Math.min(prior?.limit ?? limit, limit), used: Math.max(prior?.used ?? used, used) }
+      : { limit: Number.NaN, used: Number.NaN });
+  };
+  for (const item of audit.assetAudits) if (item) record(item.assetId, item.seatLimit, item.activeTeamSeatsUsed);
+  for (const item of catalog) if (item) record(item.assetId, item.seatLimit, item.existingSeatsInUse ?? 0);
+  return pools;
+}
+
 function evaluateCandidateEligibility(
   blocked: AssetRightsAuditRecord,
   candidate: SafeCatalogAssetEntry,
@@ -42,6 +62,7 @@ function evaluateCandidateEligibility(
   releaseDay: number | null,
   expiringSoonWindowDays: number,
   excludeExpiringSoonCandidates: boolean,
+  pool: SeatPool | undefined,
 ): SafeReplacementCandidateScore | null {
   if (candidate.assetId === blocked.assetId) return null;
   if (candidate.category !== blocked.category) return null;
@@ -74,22 +95,11 @@ function evaluateCandidateEligibility(
     if (excludeExpiringSoonCandidates && isExpiringSoon) return null;
   }
 
-  const existingUsed = candidate.existingSeatsInUse ?? 0;
-  const requiredSeats =
-    Number.isFinite(blocked.activeTeamSeatsUsed) &&
-    blocked.activeTeamSeatsUsed >= 0
-      ? blocked.activeTeamSeatsUsed
-      : 1;
-  if (
-    !Number.isFinite(candidate.seatLimit) ||
-    !Number.isFinite(existingUsed) ||
-    candidate.seatLimit < 0 ||
-    existingUsed < 0
-  ) {
-    return null;
-  }
-  const projectedSeatsUsed = existingUsed + requiredSeats;
-  if (projectedSeatsUsed > candidate.seatLimit) return null;
+  const requiredSeats = blocked.activeTeamSeatsUsed;
+  if (!pool || !Number.isFinite(pool.limit) || !Number.isFinite(pool.used)
+    || !Number.isFinite(requiredSeats) || requiredSeats < 0) return null;
+  const projectedSeatsUsed = pool.used + requiredSeats;
+  if (!Number.isFinite(projectedSeatsUsed) || projectedSeatsUsed > pool.limit) return null;
 
   const { jaccardSimilarity, sharedTags, unionTagCount } =
     computeTagJaccardSimilarity(blocked.tags, candidate.tags);
@@ -100,7 +110,7 @@ function evaluateCandidateEligibility(
     sharedTags,
     unionTagCount,
     projectedSeatsUsed,
-    spareSeatsAfterSwap: candidate.seatLimit - projectedSeatsUsed,
+    spareSeatsAfterSwap: pool.limit - projectedSeatsUsed,
     daysUntilExpiry,
     isExpiringSoon,
     effectiveAttributionRequired: isAttributionMandatory(
@@ -152,6 +162,8 @@ export function recommendSafeAssetReplacements(
   const excludeExpiringSoon = options?.excludeExpiringSoonCandidates === true;
   const allowCreditFix = options?.autoIncludeAttributionCredits !== false;
   const releaseDay = parseIsoDateToUtcDayNumber(auditResult.releaseDateIso);
+  const pools = collectSeatPools(auditResult, safeCatalog);
+  const preferCreditFix = options?.preferCreditFixForAttributionOnly !== false;
 
   const recommendations: AssetReplacementRecommendation[] = [];
   let matchedCount = 0;
@@ -184,6 +196,7 @@ export function recommendSafeAssetReplacements(
         releaseDay,
         expiringSoonWindowDays,
         excludeExpiringSoon,
+        pools.get(candidate.assetId),
       );
       if (evaluated !== null) scored.push(evaluated);
     }
@@ -192,8 +205,14 @@ export function recommendSafeAssetReplacements(
     const alternatives = scored.slice(0, maxAlternatives);
     const bestMatch = alternatives[0] ?? null;
 
-    if (bestMatch !== null) matchedCount += 1;
-    else unmatchedCount += 1;
+    if (bestMatch !== null) {
+      matchedCount += 1;
+      // 적용 단계에서 저작자 표기로 해결할 항목은 좌석을 소비하지 않는다.
+      if (!(creditOnlyFixAvailable && allowCreditFix && preferCreditFix)) {
+        const pool = pools.get(bestMatch.candidate.assetId);
+        if (pool) pool.used = bestMatch.projectedSeatsUsed;
+      }
+    } else unmatchedCount += 1;
 
     if (!(bestMatch !== null || (allowCreditFix && creditOnlyFixAvailable))) {
       allBlockersResolvable = false;
@@ -252,11 +271,9 @@ export function applySafeReplacementsAndReaudit(
   const preferCreditFixForAttributionOnly =
     options?.preferCreditFixForAttributionOnly !== false;
 
-  const recByAssetId = new Map<string, AssetReplacementRecommendation>();
-  for (let i = 0; i < replacementPlan.recommendations.length; i += 1) {
-    const rec = replacementPlan.recommendations[i];
-    if (rec) recByAssetId.set(rec.blockedAssetId, rec);
-  }
+  let auditIndex = 0;
+  let recommendationIndex = 0;
+  const finalSeatsByAssetId = new Map<string, number>();
 
   const appliedSwaps: AppliedAssetReplacement[] = [];
   const autoCreditedAssetIds: string[] = [];
@@ -266,7 +283,8 @@ export function applySafeReplacementsAndReaudit(
   for (let i = 0; i < project.assets.length; i += 1) {
     const original = project.assets[i];
     if (!original) continue;
-    const recommendation = recByAssetId.get(original.assetId);
+    const audited = initialAudit.assetAudits[auditIndex++];
+    const recommendation = audited?.status === "blocked" ? replacementPlan.recommendations[recommendationIndex++] : undefined;
     if (!recommendation) {
       updatedAssets.push(original);
       continue;
@@ -285,6 +303,7 @@ export function applySafeReplacementsAndReaudit(
     if (recommendation.bestMatch !== null) {
       const match = recommendation.bestMatch;
       const candidate = match.candidate;
+      finalSeatsByAssetId.set(candidate.assetId, match.projectedSeatsUsed);
       const includeCredit = match.effectiveAttributionRequired
         ? autoIncludeAttributionCredits
         : false;
@@ -328,7 +347,12 @@ export function applySafeReplacementsAndReaudit(
 
   const updatedProject: StudioEpisodeRightsBomProject = {
     ...project,
-    assets: updatedAssets,
+    // 어셋 ID가 같은 레코드 모두 계약의 최종 누적 좌석 수를 기록한다.
+    // 원본 컷/크레딧/권리 메타데이터는 유지한다.
+    assets: updatedAssets.map(asset => {
+      const used = finalSeatsByAssetId.get(asset.assetId);
+      return used === undefined ? asset : { ...asset, activeTeamSeatsUsed: used };
+    }),
   };
   const reAudit = auditEpisodeRightsBomClearance(updatedProject, auditOptions);
 

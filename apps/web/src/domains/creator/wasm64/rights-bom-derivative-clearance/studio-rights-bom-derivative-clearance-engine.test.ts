@@ -369,6 +369,86 @@ describe("Wave 144 — Rights BOM 2차 저작물 상업 라이선스 감사 & �
     expect(plan.recommendations[0]?.bestMatch?.spareSeatsAfterSwap).toBe(1);
   });
 
+  it("reserves seats across blocked assets and never clears an over-capacity combined plan", () => {
+    const project = makeProject({ assets: [
+      makeAsset({ assetId: "blocked-first", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 3, usedInCutIds: ["C01"] }),
+      makeAsset({ assetId: "blocked-second", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 3, usedInCutIds: ["C02"] }),
+    ] });
+    const catalog = [makeCatalogAsset({ assetId: "safe", seatLimit: 5, existingSeatsInUse: 0 })];
+    const outcome = applySafeReplacementsAndReaudit(project, catalog);
+    expect(outcome.appliedSwaps).toHaveLength(1);
+    expect(outcome.replacementPlan.allBlockersResolvable).toBe(false);
+    expect(outcome.unresolvedBlockedAssetIds).toEqual(["blocked-second"]);
+    expect(outcome.reAudit.exportCleared).toBe(false);
+    expect(outcome.clearedAfterReaudit).toBe(false);
+    expect(project.assets.map(asset => asset.assetId)).toEqual(["blocked-first", "blocked-second"]);
+    const alternate = applySafeReplacementsAndReaudit(project, [...catalog,
+      makeCatalogAsset({ assetId: "other", seatLimit: 3, tags: ["unrelated"] }),
+    ]);
+    expect(alternate.appliedSwaps.map(swap => swap.toAssetId)).toEqual(["safe", "other"]);
+    expect(alternate.clearedAfterReaudit).toBe(true);
+  });
+
+  it("includes catalog baseline once and writes the final total into every reused asset record", () => {
+    const project = makeProject({ assets: [
+      makeAsset({ assetId: "safe", seatLimit: 7, activeTeamSeatsUsed: 2, usedInCutIds: ["C00"] }),
+      makeAsset({ assetId: "a", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 3, usedInCutIds: ["C01"] }),
+      makeAsset({ assetId: "b", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 2, usedInCutIds: ["C02"] }),
+    ] });
+    const outcome = applySafeReplacementsAndReaudit(project, [makeCatalogAsset({ assetId: "safe", seatLimit: 7, existingSeatsInUse: 1 })]);
+    expect(outcome.replacementPlan.recommendations.map(r => r.bestMatch?.projectedSeatsUsed)).toEqual([5, 7]);
+    expect(outcome.updatedProject.assets.map(asset => asset.activeTeamSeatsUsed)).toEqual([7, 7, 7]);
+    expect(outcome.updatedProject.assets.map(asset => asset.usedInCutIds)).toEqual([["C00"], ["C01"], ["C02"]]);
+    expect(outcome.clearedAfterReaudit).toBe(true);
+  });
+
+  it("does not reserve a candidate for a credit-only fix that is not going to be swapped", () => {
+    const project = makeProject({ assets: [
+      makeAsset({ assetId: "credit-only", licenseTier: "cc-by-4.0", attributionRequired: true, activeTeamSeatsUsed: 3 }),
+      makeAsset({ assetId: "blocked", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 3 }),
+    ] });
+    const catalog = [makeCatalogAsset({ assetId: "safe", seatLimit: 3 })];
+    const outcome = applySafeReplacementsAndReaudit(project, catalog);
+    expect(outcome.autoCreditedAssetIds).toEqual(["credit-only"]);
+    expect(outcome.appliedSwaps.map(swap => swap.fromAssetId)).toEqual(["blocked"]);
+    expect(outcome.clearedAfterReaudit).toBe(true);
+    const preferSwap = applySafeReplacementsAndReaudit(project, catalog, { preferCreditFixForAttributionOnly: false });
+    expect(preferSwap.appliedSwaps.map(swap => swap.fromAssetId)).toEqual(["credit-only"]);
+    expect(preferSwap.unresolvedBlockedAssetIds).toEqual(["blocked"]);
+    expect(preferSwap.clearedAfterReaudit).toBe(false);
+  });
+
+  it("uses the strictest observed seat cap and does not substitute unknown usage as one seat", () => {
+    const project = makeProject({ assets: [
+      makeAsset({ assetId: "safe", seatLimit: 4, activeTeamSeatsUsed: 2 }),
+      makeAsset({ assetId: "blocked", licenseTier: "non-commercial-personal", activeTeamSeatsUsed: 3 }),
+    ] });
+    const outcome = applySafeReplacementsAndReaudit(project, [
+      makeCatalogAsset({ assetId: "safe", seatLimit: 8, existingSeatsInUse: 0 }),
+      makeCatalogAsset({ assetId: "duplicate", seatLimit: 8, existingSeatsInUse: 4 }),
+      makeCatalogAsset({ assetId: "duplicate", seatLimit: 6, existingSeatsInUse: 0 }),
+    ]);
+    expect(outcome.appliedSwaps).toHaveLength(0);
+    expect(outcome.clearedAfterReaudit).toBe(false);
+    const corrupt = applySafeReplacementsAndReaudit(makeProject({ assets: [
+      makeAsset({ assetId: "unknown", activeTeamSeatsUsed: Number.NaN }),
+    ] }), [makeCatalogAsset()]);
+    expect(corrupt.appliedSwaps).toHaveLength(0);
+    expect(corrupt.clearedAfterReaudit).toBe(false);
+  });
+
+  it("keeps a clear record when the same source ID also has a blocked record", () => {
+    const project = makeProject({ assets: [
+      makeAsset({ assetId: "repeated", usedInCutIds: ["C01"] }),
+      makeAsset({ assetId: "repeated", licenseTier: "non-commercial-personal", usedInCutIds: ["C02"] }),
+    ] });
+    const outcome = applySafeReplacementsAndReaudit(project, [makeCatalogAsset({ assetId: "safe", seatLimit: 3 })]);
+    expect(outcome.appliedSwaps).toHaveLength(1);
+    expect(outcome.updatedProject.assets.map(asset => asset.assetId)).toEqual(["repeated", "safe"]);
+    expect(outcome.updatedProject.assets.map(asset => asset.usedInCutIds)).toEqual([["C01"], ["C02"]]);
+    expect(outcome.clearedAfterReaudit).toBe(true);
+  });
+
   it("29. 자카드 동점 시 만료 안정성·무표기·여유 좌석·assetId 순으로 결정론적 우선순위를 정한다", () => {
     const audit = auditEpisodeRightsBomClearance(
       makeProject({ releaseDateIso: "2026-11-28", assets: [makeAsset({ assetId: "blocked-tie", licenseTier: "non-commercial-personal", tags: ["판타지", "성"] })] }),
