@@ -314,7 +314,7 @@ export class DesktopLoopbackBridgeTransport implements NativeBridgeTransport {
       headers.Authorization = `Bearer ${this.token}`;
     }
 
-    const response = await this.fetchWithTimeout(
+    return this.fetchAndConsumeWithTimeout(
       `${this.baseUrl}${LOOPBACK_IPC_ENDPOINT_PATH}`,
       {
         method: "POST",
@@ -322,65 +322,68 @@ export class DesktopLoopbackBridgeTransport implements NativeBridgeTransport {
         body: bodyCopy,
       },
       effectiveTimeoutMs,
+      async (response) => {
+        if (!response.ok) {
+          throw new LoopbackBridgeTransportError(
+            "http-error",
+            `데스크톱 루프백 IPC 요청이 HTTP ${response.status} 오류를 반환했어요.`,
+            response.status,
+          );
+        }
+
+        return new Uint8Array(await response.arrayBuffer());
+      },
     );
-
-    if (!response.ok) {
-      throw new LoopbackBridgeTransportError(
-        "http-error",
-        `데스크톱 루프백 IPC 요청이 HTTP ${response.status} 오류를 반환했어요.`,
-        response.status,
-      );
-    }
-
-    const buffer = await response.arrayBuffer();
-    return new Uint8Array(buffer);
   }
 
   /** 데스크톱 루프백 데몬 헬스 상태(`/v1/gpu-npu/health`)를 조회한다. */
   async fetchHealth(timeoutMs?: number): Promise<DesktopLoopbackHealthResponse> {
-    const response = await this.fetchWithTimeout(
+    return this.fetchAndConsumeWithTimeout(
       `${this.baseUrl}${LOOPBACK_HEALTH_ENDPOINT_PATH}`,
       {
         method: "GET",
         headers: this.buildJsonHeaders(),
       },
       Math.max(1, timeoutMs ?? this.timeoutMs),
+      async (response) => {
+        if (!response.ok) {
+          throw new LoopbackBridgeTransportError(
+            "http-error",
+            `데스크톱 루프백 헬스 점검 실패(HTTP ${response.status}).`,
+            response.status,
+          );
+        }
+
+        let json: unknown;
+        try {
+          json = await response.json();
+        } catch {
+          throw new LoopbackBridgeTransportError(
+            "invalid-response",
+            "데스크톱 루프백 헬스 응답 JSON을 해석하지 못했어요.",
+          );
+        }
+        return parseHealthPayload(json);
+      },
     );
-
-    if (!response.ok) {
-      throw new LoopbackBridgeTransportError(
-        "http-error",
-        `데스크톱 루프백 헬스 점검 실패(HTTP ${response.status}).`,
-        response.status,
-      );
-    }
-
-    let json: unknown;
-    try {
-      json = await response.json();
-    } catch {
-      throw new LoopbackBridgeTransportError(
-        "invalid-response",
-        "데스크톱 루프백 헬스 응답 JSON을 해석하지 못했어요.",
-      );
-    }
-    return parseHealthPayload(json);
   }
 
   /** 데스크톱 루프백 데몬의 하드웨어 프로브 정보(`/v1/gpu-npu/probe`)를 조회한다. */
   async fetchHardwareProbe(timeoutMs?: number): Promise<DesktopLoopbackProbeResponse | null> {
     try {
-      const response = await this.fetchWithTimeout(
+      return await this.fetchAndConsumeWithTimeout(
         `${this.baseUrl}${LOOPBACK_PROBE_ENDPOINT_PATH}`,
         {
           method: "GET",
           headers: this.buildJsonHeaders(),
         },
         Math.max(1, timeoutMs ?? this.timeoutMs),
+        async (response) => {
+          if (!response.ok) return null;
+          const json: unknown = await response.json();
+          return parseProbePayload(json);
+        },
       );
-      if (!response.ok) return null;
-      const json: unknown = await response.json();
-      return parseProbePayload(json);
     } catch {
       return null;
     }
@@ -396,12 +399,18 @@ export class DesktopLoopbackBridgeTransport implements NativeBridgeTransport {
     return headers;
   }
 
-  private async fetchWithTimeout(
+  /**
+   * fetch resolves when headers arrive, not when the body is complete.
+   * Keep the same deadline and abort signal active through response consumption.
+   */
+  private async fetchAndConsumeWithTimeout<T>(
     url: string,
     init: RequestInit,
     timeoutMs: number,
-  ): Promise<Response> {
-    if (!this.fetchImpl) {
+    consume: (response: Response) => Promise<T>,
+  ): Promise<T> {
+    const fetchImpl = this.fetchImpl;
+    if (!fetchImpl) {
       throw new LoopbackBridgeTransportError(
         "fetch-unavailable",
         "현재 런타임에서 fetch API를 사용할 수 없어 WebGPU 브라우저 경로로 폴백해요.",
@@ -410,37 +419,44 @@ export class DesktopLoopbackBridgeTransport implements NativeBridgeTransport {
 
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     let timedOut = false;
-    const timer =
-      controller !== null
-        ? setTimeout(() => {
-            timedOut = true;
-            controller.abort();
-          }, timeoutMs)
-        : null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeoutError = () => new LoopbackBridgeTransportError(
+      "timeout",
+      `데스크톱 루프백 응답 시간 초과(${timeoutMs}ms).`,
+    );
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        timedOut = true;
+        controller?.abort();
+        reject(timeoutError());
+      }, timeoutMs);
+    });
 
     try {
-      return await this.fetchImpl(url, {
-        ...init,
-        signal: controller?.signal,
-      });
+      const operation = async () => {
+        const response = await fetchImpl(url, {
+          ...init,
+          signal: controller?.signal,
+        });
+        if (timedOut) throw timeoutError();
+        return consume(response);
+      };
+      return await Promise.race([operation(), deadline]);
     } catch (caught) {
       if (timedOut || (caught instanceof Error && caught.name === "AbortError")) {
-        throw new LoopbackBridgeTransportError(
-          "timeout",
-          `데스크톱 루프백 응답 시간 초과(${timeoutMs}ms).`,
-        );
+        throw timeoutError();
       }
+      if (caught instanceof LoopbackBridgeTransportError) throw caught;
       const message = caught instanceof Error ? caught.message : String(caught);
       throw new LoopbackBridgeTransportError(
         "network-error",
         `데스크톱 루프백 데몬에 연결할 수 없어요: ${message}`,
       );
     } finally {
-      if (timer !== null) {
-        clearTimeout(timer);
-      }
+      if (timer !== undefined) clearTimeout(timer);
     }
   }
+
 }
 
 function isSecureBrowserOrigin(): boolean {
