@@ -13,3 +13,8 @@ export const LazyStudioPrintFrameLayer = lazyRetry(
   () => import("./StudioPrintFrameLayer").then((mod) => ({ default: mod.StudioPrintFrameLayer })),
   "StudioPrintFrameLayer",
 );
+
+export const LazyStudioCanvasStatusRail = lazyRetry(
+  () => import("./StudioCanvasStatusRail").then((mod) => ({ default: mod.StudioCanvasStatusRail })),
+  "StudioCanvasStatusRail",
+);
