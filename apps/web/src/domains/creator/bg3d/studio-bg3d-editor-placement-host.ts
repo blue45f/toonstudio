@@ -6,6 +6,7 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { offerStudioBg3dInitialLocation, offerStudioBg3dLocationAlignment, offerStudioBg3dLocationChange } from "./studio-bg3d-location-offer";
 import { firstStudioLocationLight, frameFirstStudioLocation } from "./studio-bg3d-stage-import";
 import { captureStudioBg3dOpeningProp } from "./studio-bg3d-opening-prop";
+import { suggestStudioBg3dDeskFloorPoint } from "./studio-bg3d-desk-placement";
 import { resolveStudioBg3dLibrarySource, studioBg3dPlacementName } from "./studio-bg3d-import-source-binding";
 import { readSessionModelSource } from "./studio-bg3d-session-model-storage";
 import { createStudioBg3dAssetPlacementActions } from "./studio-bg3d-asset-placement-actions";
@@ -222,7 +223,8 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
           if (isMaterialBackendCurrent?.() === false) throw new StudioBg3dStaleModalOperationError();
           if (surfaceSnapArmedRef.current) cancelSurfaceSnap();
           placementTokenSequenceRef.current += 1;
-          const initialTarget = viewportApiRef.current?.readView().target ?? [0, 0, 0];
+          const view = viewportApiRef.current?.readView();
+          const initialTarget = view?.target ?? [0, 0, 0];
           const idle = createStudioBg3dPlacementSession();
           const begun = transitionStudioBg3dPlacementSession(idle, {
             type: "begin",
@@ -230,7 +232,7 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
             storageId: record.id,
             placementToken: `place-${placementTokenSequenceRef.current}-${Date.now()}`,
             sourceKind: "asset-library",
-            floorPoint: [initialTarget[0], initialTarget[2]],
+            floorPoint: suggestStudioBg3dDeskFloorPoint(h, asset, view) ?? [initialTarget[0], initialTarget[2]],
           });
           if (!begun.ok || begun.state.phase !== "preview") {
             throw new Error("placement-session-unavailable");

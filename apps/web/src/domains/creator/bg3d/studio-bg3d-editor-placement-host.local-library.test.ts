@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { openStudioLocalDatabase, type StudioLocalDatabase } from "../workspace/local-database";
@@ -18,7 +19,11 @@ import {
   normalizeStudioGeneric3dSourceFormat, parseStudioGeneric3dWorkflowMetadata,
 } from "../workspace/generic-3d-workflow-metadata";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "./studio-bg3d-glb-validation";
-import { createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession } from "./studio-bg3d-placement-session";
+import {
+  createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession,
+  type StudioBg3dPlacementPointerTarget, type StudioBg3dPlacementSessionState,
+} from "./studio-bg3d-placement-session";
+import type { StudioBg3dPlacementPreviewAsset } from "./StudioBg3dSceneNodes";
 import {
   hasTemporaryStudioModels, readSessionModelSource, rememberSessionModelSource, sessionUsesStudioModelStorage,
 } from "./studio-bg3d-session-model-storage";
@@ -186,7 +191,8 @@ function rawThemePacks(record: Bg3dVerifiedStoredRecord, assetId: string) {
 
 interface TemplateHost extends Record<string, unknown> {
   addCustomModelToScene?: (id: string) => Promise<boolean>;
-  commitCustomModelPlacement?: () => void;
+  commitCustomModelPlacement?: (target?: StudioBg3dPlacementPointerTarget) => void;
+  moveCustomModelPlacement?: (target: StudioBg3dPlacementPointerTarget, shiftKey: boolean) => void;
   applyUserTemplate?: (entry: Bg3dTemplateLibraryEntry, mode?: "verified-scene") => Promise<boolean>;
 }
 function templateHost(value: Awaited<ReturnType<typeof storedTemplateFixture>>) {
@@ -276,24 +282,26 @@ function templateHost(value: Awaited<ReturnType<typeof storedTemplateFixture>>) 
 
 describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원", () => {
   function preparePlacement(host: ReturnType<typeof templateHost>) {
-    const placementSessionRef = { current: createStudioBg3dPlacementSession() };
-    const preview = vi.fn((asset: unknown) => { host.h.placementPreviewAsset = asset; });
+    const placementSessionRef: { current: StudioBg3dPlacementSessionState } = { current: createStudioBg3dPlacementSession() };
+    const preview = vi.fn((asset: StudioBg3dPlacementPreviewAsset | null) => { host.h.placementPreviewAsset = asset; });
     Object.assign(host.h, {
       deletingModelId: null, canAdmitSceneNodes: () => true, getStoredBg3dModel: getStoredBg3dModelV12,
       createStudioBg3dModelAttachment, withStudioGeneric3dWorkflowMetadata,
-      genericModelSourceFormats: new Map(), genericModelClassifications: new Map(), mergeStudioGeneric3dWorkflowMaps,
+      genericModelSourceFormats: new Map(), genericModelClassifications: host.h.genericModelClassifications ?? new Map(), mergeStudioGeneric3dWorkflowMaps,
       normalizeStudioGeneric3dSourceFormat, normalizeStudioGeneric3dClassification, parseStudioGeneric3dWorkflowMetadata,
       placementSessionRef, placementTokenSequenceRef: { current: 0 }, surfaceSnapArmedRef: { current: false },
       createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession, createBgCustomModelInstance,
       setGenericModelSourceFormats: vi.fn(), setPlacementSession: vi.fn(), setPlacementPreviewAsset: preview,
       setSurfaceSnapStatus: vi.fn(),
     });
-    attachStudioBg3dEditorPlacementHost(host.h as unknown as StudioBg3dEditorHostBag);
-    return { preview, confirm() {
-      // 실제 편집기에서 미리보기 상태 갱신으로 새 호스트가 연결되는 순서다.
-      attachStudioBg3dEditorPlacementHost(host.h as unknown as StudioBg3dEditorHostBag);
-      host.h.commitCustomModelPlacement?.();
-    } };
+    // 실제 편집기에서 미리보기 상태 갱신으로 새 호스트가 연결되는 순서다.
+    const attach = () => attachStudioBg3dEditorPlacementHost(host.h as unknown as StudioBg3dEditorHostBag);
+    attach();
+    return {
+      preview, placementSessionRef,
+      move(target: StudioBg3dPlacementPointerTarget) { attach(); host.h.moveCustomModelPlacement?.(target, false); },
+      confirm(target?: StudioBg3dPlacementPointerTarget) { attach(); host.h.commitCustomModelPlacement?.(target); },
+    };
   }
 
   function bundledAsset(fileName: string) {
@@ -381,6 +389,81 @@ describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원
     expect(host.current.document).toBe(after);
     expect(applyView).toHaveBeenCalledOnce();
   });
+
+  it.each(["정면", "측면", "인물 둘", "목표점이 비어 있음", "원고 다시 열기", "직접 이동", "바닥 탭", "표면 탭"])(
+    "책상 미리보기에서만 인물을 피하고 구도와 직접 지정한 접지점을 유지한다 (%s)", async scenario => {
+      const value = await storedTemplateFixture();
+      const host = templateHost(value);
+      const side = scenario === "측면";
+      const desk = bundledAsset(side ? "study-desk-mobile.glb" : "study-desk-desktop.glb");
+      const document = host.current.document;
+      const z = scenario === "목표점이 비어 있음" ? -1 : -3;
+      const view = { ...document.camera, position: side ? [6, 0.9, z] : [2, 0.9, z + 4], target: [2, 0.9, z] };
+      const applyView = vi.fn(() => true);
+      const geometry = new BoxGeometry(0.6, 1.7, 0.44);
+      const material = new MeshBasicMaterial();
+      const groups = new Map<string, Group>();
+      for (const x of scenario === "인물 둘" ? [2, 3] : [2]) {
+        const actor = createBgCustomModelInstance(value.model.modelId, groups.size);
+        actor.position = [x, 0, -3];
+        actor.locked = true;
+        const body = new Mesh(geometry, material);
+        body.position.y = 0.85;
+        const group = new Group().add(body);
+        group.position.set(...actor.position);
+        groups.set(actor.id, group);
+        host.current.customModels.push(actor);
+      }
+      const before = structuredClone(host.current.customModels);
+      host.attachments.set(value.local.id, value.attachment);
+      host.reverse.set(value.attachment.id, value.local.id);
+      Object.assign(host.h, {
+        operation: "insert", initialScene: scenario === "원고 다시 열기" ? document : undefined,
+        genericModelClassifications: new Map([[value.local.id, "character"]]),
+        readyCloneIds: new Set(groups.keys()), primitiveObjectsRef: { current: groups },
+        viewportApiRef: { current: { readView: () => view, applyView } },
+      });
+      try {
+        const { preview, placementSessionRef, move, confirm } = preparePlacement(host);
+        expect(await host.h.addCustomModelToScene?.(desk.id), JSON.stringify(host.setError.mock.calls)).toBe(true);
+        const session = placementSessionRef.current, asset = preview.mock.calls[0][0];
+        if (session.phase !== "preview" || !asset) throw new Error("책상 미리보기가 필요합니다.");
+        expect(host.current.customModels).toEqual(before);
+        expect(host.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+        const [x, y, depth] = session.placement.worldPosition;
+        expect(y).toBe(0);
+        expect(session.placement.yawDegrees).toBe(0);
+        if (scenario === "목표점이 비어 있음" || scenario === "원고 다시 열기") {
+          expect([x, depth]).toEqual([2, z]);
+        } else if (side) {
+          expect(x).toBe(2);
+          expect(-3 - depth - asset.size[2] / 2).toBeGreaterThanOrEqual(0.22 + 0.08);
+        } else {
+          expect(depth).toBe(-3);
+          const distance = scenario === "인물 둘" ? 2 - x : x - 2;
+          expect(distance - asset.size[0] / 2).toBeGreaterThanOrEqual(0.3 + 0.08);
+          expect(distance - asset.size[0] / 2).toBeLessThan(0.4);
+        }
+        if (scenario === "직접 이동") move({ floorPoint: [2.1, -3] });
+        if (scenario === "바닥 탭") confirm({ floorPoint: [2, -3] });
+        else if (scenario === "표면 탭") confirm({ surfaceHit: { point: [2, 0.75, -3], normal: [0, 1, 0] } });
+        else confirm();
+        expect(host.current.customModels.slice(0, before.length)).toEqual(before);
+        const placed = host.current.customModels[before.length];
+        const contact = placed.position.map((p, i) => p + asset.localInsertionPoint[i]);
+        const expected = scenario === "직접 이동" ? [2.1, 0.01, -3] : scenario === "바닥 탭" ? [2, 0.01, -3]
+          : scenario === "표면 탭" ? [2, 0.76, -3] : [x, 0.01, depth];
+        expected.forEach((coordinate, i) => expect(contact[i]).toBeCloseTo(coordinate, 6));
+        expect(host.current.document).toBe(document);
+        expect(applyView).not.toHaveBeenCalled();
+        expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+        expect(host.commitImmediateHistoryTransition.mock.calls[0][4]).toMatchObject({ preserveBeforeCamera: false });
+      } finally {
+        geometry.dispose();
+        material.dispose();
+      }
+    },
+  );
 
   it("같은 파일의 보관함 ID로 다시 배치할 때 임시 ID의 첨부와 렌더 캐시를 끝까지 공유한다", async () => {
     const value = await storedTemplateFixture();
