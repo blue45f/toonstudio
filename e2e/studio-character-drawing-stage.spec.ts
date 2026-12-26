@@ -13,7 +13,7 @@ import {
 } from "./helpers/studio-stage-journey";
 
 const PEN = "#ff00cf";
-const HAIR = "온실의 앞머리";
+const HAIR = "온실의 잔머리";
 type Activate = (target: Locator) => Promise<void>;
 const button = (root: Locator, name: string) => root.getByRole("button", { name, exact: true }).filter({ visible: true });
 const workbench = (page: Page) => page.locator('[data-character-authoring-workbench="true"]');
@@ -23,7 +23,7 @@ const preview = (assistant: Locator) => assistant.getByTestId("studio-bg3d-viewp
 
 async function openWorkbench(page: Page, activate: Activate) {
   const room = character(page);
-  const launcher = button(room, "캐릭터 저작 도구");
+  const launcher = button(room, "캐릭터 세부 편집 열기");
   if (!await launcher.isVisible()) await activate(button(room, "편집 도구 펼치기"));
   await activate(launcher);
   const panel = workbench(page);
@@ -32,24 +32,34 @@ async function openWorkbench(page: Page, activate: Activate) {
 }
 
 async function closeWorkbench(panel: Locator, activate: Activate) {
-  await activate(button(panel, "캐릭터 품질 워크벤치 닫기"));
+  await activate(button(panel, "캐릭터 세부 편집 닫기"));
   await expect(panel).toBeHidden();
 }
 
 async function addHair(page: Page, info: TestInfo, activate: Activate) {
   const panel = await openWorkbench(page, activate);
-  await activate(panel.getByRole("tab", { name: "헤어 저작", exact: true }));
+  await activate(panel.getByRole("tab", { name: "헤어 가닥", exact: true }));
   const editor = panel.getByRole("region", { name: "헤어 가이드 편집", exact: true });
   const add = button(editor, "그룹 추가");
   await expect(add).toBeEnabled({ timeout: PREPARE });
-  // 새 그룹에 앞머리 한 가닥이 생긴다. 이 가이드의 폭을 직접 바꾼다.
+  // 그룹에서 폭을 먼저 다듬고 같은 가이드를 정수리 가닥으로 바꾼다.
   await activate(add);
   await editor.getByLabel("그룹 이름", { exact: true }).fill(HAIR);
   const width = editor.getByRole("spinbutton", { name: "가닥 폭 (m)", exact: true });
   await width.fill("0.065");
   await width.blur();
   await expect(width).toHaveValue("0.065");
-  await activate(button(editor, "헤어 미리보기"));
+  const crown = button(editor, "정수리");
+  await crown.evaluate((element) => element.scrollIntoView({ block: "center", behavior: "instant" }));
+  const locks = editor.getByRole("group", { name: "가닥 모양" });
+  await expect(locks.getByRole("button")).toHaveCount(5);
+  for (const pick of await locks.getByRole("button").all()) {
+    const bounds = await pick.boundingBox();
+    expect(bounds?.width).toBeGreaterThanOrEqual(44);
+    expect(bounds?.height).toBeGreaterThanOrEqual(44);
+  }
+  await page.screenshot({ path: info.outputPath("hair-shapes.png") });
+  await activate(crown);
   const apply = button(editor, "헤어 적용");
   await expect(apply).toBeEnabled({ timeout: PREPARE });
   await expect(editor.getByRole("status").filter({ hasText: /1 가이드 · [1-9]\d* 삼각형/u })).toBeVisible();
@@ -57,6 +67,8 @@ async function addHair(page: Page, info: TestInfo, activate: Activate) {
   await activate(apply);
   await expect(apply).toBeDisabled();
   await expect(editor.getByLabel("그룹 이름", { exact: true })).toHaveValue(HAIR);
+  await expect(width).toHaveValue("0.065");
+  await expect(editor.locator("details select option")).toHaveCount(5);
   await closeWorkbench(panel, activate);
 }
 
@@ -160,8 +172,8 @@ async function drawInk(page: Page, info: TestInfo, mobile: boolean, activate: Ac
   await color.fill(PEN);
   await expect(color).toHaveValue(PEN);
   const width = panel.getByRole("slider", { name: /선 굵기/u });
-  await width.fill("0.03");
-  await expect(width).toHaveValue("0.03");
+  await width.fill("0.009");
+  await expect(width).toHaveValue("0.009");
   for (const name of ["좌우 대칭", "마우스 필압 흉내"]) {
     const toggle = panel.getByRole("switch", { name, exact: true });
     if (await toggle.getAttribute("aria-checked") === "true") await activate(toggle);
@@ -177,7 +189,10 @@ async function drawInk(page: Page, info: TestInfo, mobile: boolean, activate: Ac
 
   const touch = mobile && page.context().browser()?.browserType().name() === "chromium"
     ? await page.context().newCDPSession(page) : null;
-  const point = (t: number) => ({ x: line.x + line.length * t, y: line.y, id: 1, force: 0.9 });
+  const point = (t: number) => ({
+    x: line.x + line.length * t, y: line.y + Math.min(line.length * 0.15, 4) * Math.sin(Math.PI * t),
+    id: 1, force: 0.9,
+  });
   try {
     if (touch) await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point(0)] });
     else {
@@ -198,6 +213,11 @@ async function drawInk(page: Page, info: TestInfo, mobile: boolean, activate: Ac
     await touch?.detach();
   }
   await expect(panel.getByRole("status").filter({ hasText: /표면점을 저장/u })).toBeVisible({ timeout: PREPARE });
+  await expectInk(canvas, previous);
+  await activate(button(panel, "펜선 실행 취소"));
+  await expect.poll(async () => pinkRun(page, await canvas.screenshot({ scale: "css" })), { timeout: PREPARE })
+    .toBeLessThanOrEqual(previous + 1);
+  await activate(button(panel, "펜선 다시 실행"));
   await expectInk(canvas, previous);
   await page.screenshot({ path: info.outputPath("ink-on-cheek.png") });
   await activate(button(panel, "그리기 종료"));
@@ -236,10 +256,11 @@ async function drawingSnapshot(page: Page, info: TestInfo, label: string, locati
     characterDrawing: {
       version: 1, modelKey: character.model.id,
       groom: { groups: [{ name: HAIR, visible: true, profile: { baseWidth: 0.065 },
-        guides: [{ status: "valid", points: expect.arrayContaining([expect.objectContaining({ position: expect.any(Array) })]) }] }] },
+        guides: [{ status: "valid", coordinateSpace: "anatomical-head",
+          points: Array.from({ length: 5 }, () => expect.objectContaining({ position: expect.any(Array) })) }] }] },
       ink: [{ visible: true, strokes: [{
         status: "valid", meshAssetId: expect.any(String), topologyRevision: expect.any(String),
-        style: { color: PEN, baseWidth: 0.03 }, anchors: expect.arrayContaining([expect.any(Array)]),
+        style: { color: PEN, baseWidth: 0.009 }, anchors: expect.arrayContaining([expect.any(Array)]),
       }] }],
     },
   });
@@ -350,10 +371,12 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(edit);
           await expect(button(character(current), "저장하고 장면으로 돌아가기")).toBeEnabled({ timeout: PREPARE });
           const panel = await openWorkbench(current, activate);
-          await activate(panel.getByRole("tab", { name: "헤어 저작", exact: true }));
+          await activate(panel.getByRole("tab", { name: "헤어 가닥", exact: true }));
           const hair = panel.getByRole("region", { name: "헤어 가이드 편집", exact: true });
           await expect(hair.getByLabel("그룹 이름", { exact: true })).toHaveValue(HAIR);
           await expect(hair.getByRole("status").filter({ hasText: /1 가이드 · [1-9]\d* 삼각형/u })).toBeVisible({ timeout: PREPARE });
+          await expect(hair.locator("details select option")).toHaveCount(5);
+          await expect(hair.getByRole("spinbutton", { name: "가닥 폭 (m)" })).toHaveValue("0.065");
           await current.screenshot({ path: info.outputPath("reopened-hair.png") });
           await activate(panel.getByRole("tab", { name: "3D 펜선", exact: true }));
           await expect(panel.getByText("3D 펜선 · 1획", { exact: true })).toBeVisible();

@@ -244,7 +244,7 @@ function StudioCharacterShaperSurface({ outputTarget = "canvas", onInsertLtLayer
       if (previewDocument || (captureDocument.current && captureDocument.current !== document)) return false;
       if (document.groom.groups.some(group => group.visible && group.guides.length)
         && (controller.groom?.status !== "ready" || controller.groom.skippedGuideCount)) {
-        throw new Error(bt("헤어 저작에서 가닥이 모두 보이는지 확인한 뒤 다시 시도해 주세요.",
+        throw new Error(bt("헤어 가닥에서 가닥이 모두 보이는지 확인한 뒤 다시 시도해 주세요.",
           "Check that all hair guides are visible in the hair editor, then try again."));
       }
       const captured = attachCharacterDrawing(result.scene, document, documentId, { originalHair, outline }, bt);

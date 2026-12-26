@@ -80,7 +80,7 @@ function renderWorkbench(withParent = false, withShell = false, actor?: Group) {
 
 async function startDrawing() {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "캐릭터 저작 도구" }));
+    fireEvent.click(screen.getByRole("button", { name: "캐릭터 세부 편집 열기" }));
   });
   fireEvent.click(screen.getByRole("tab", { name: "3D 펜선" }));
   fireEvent.click(screen.getByRole("switch", { name: "뷰포트에 그리기" }));
@@ -134,11 +134,20 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
   it("저작 도구 탭이 키보드 선택과 패널 레이블을 함께 갱신한다", async () => {
     const f = renderWorkbench();
     try {
-      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "캐릭터 저작 도구" })); });
-      const first = screen.getByRole("tab", { name: "품질" });
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "캐릭터 세부 편집 열기" })); });
+      const first = screen.getByRole("tab", { name: "헤어 가닥" });
+      expect(first.getAttribute("aria-selected")).toBe("true");
+      const current = screen.getByRole("tabpanel");
+      current.scrollTop = 220;
+      const next = within(screen.getByTestId("workbench-onward-bridge"));
+      expect(next.queryByRole("link")).toBeNull();
+      fireEvent.click(next.getByRole("button", { name: "3D 펜선" }));
+      expect(document.activeElement).toBe(screen.getByRole("tab", { name: "3D 펜선" }));
+      expect(current.scrollTop).toBe(0);
+      fireEvent.click(first);
       first.focus();
       fireEvent.keyDown(first, { key: "End" });
-      const last = screen.getByRole("tab", { name: "웹 코어" });
+      const last = screen.getByRole("tab", { name: "환경 검사" });
       expect(document.activeElement).toBe(last);
       expect(last.getAttribute("aria-selected")).toBe("true");
       expect(screen.getByRole("tabpanel").getAttribute("aria-labelledby")).toBe(last.id);
@@ -151,13 +160,14 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
   it("너무 큰 파일은 브라우저 alert 대신 대화상자 안에 오류를 표시한다", async () => {
     const f = renderWorkbench();
     try {
-      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "캐릭터 저작 도구" })); });
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "캐릭터 세부 편집 열기" })); });
+      fireEvent.click(screen.getByRole("tab", { name: "지원 범위" }));
       fireEvent.click(screen.getByRole("button", { name: "매니페스트 연결" }));
       const file = new File(["{}"], "oversized.json", { type: "application/json" });
       Object.defineProperty(file, "size", { value: 1024 * 1024 });
       await act(async () => { fireEvent.change(screen.getByLabelText("캐릭터 품질 데이터 파일 선택"), { target: { files: [file] } }); });
       expect(screen.getByRole("alert").textContent).toContain("512 KiB");
-      expect(screen.getByRole("dialog", { name: "캐릭터 품질 워크벤치" })).toBeTruthy();
+      expect(screen.getByRole("dialog", { name: "캐릭터 세부 편집" })).toBeTruthy();
     } finally { f.dispose(); }
   });
 
@@ -165,15 +175,15 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
     const f = renderWorkbench(true, true);
     Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => f.canvas });
     try {
-      const launcher = screen.getByRole("button", { name: "캐릭터 저작 도구" });
+      const launcher = screen.getByRole("button", { name: "캐릭터 세부 편집 열기" });
       expect(launcher.closest("[data-character-quality-launcher]")).toBeTruthy();
       await startDrawing();
       expect(document.querySelector('[data-character-shaper="true"]')).toBeTruthy();
       fireEvent.keyDown(window, { key: "Escape" });
-      expect(screen.getByRole("dialog", { name: "캐릭터 품질 워크벤치" }).getAttribute("aria-modal")).toBe("true");
+      expect(screen.getByRole("dialog", { name: "캐릭터 세부 편집" }).getAttribute("aria-modal")).toBe("true");
       expect(f.onClose).not.toHaveBeenCalled();
       fireEvent.keyDown(window, { key: "Escape" });
-      expect(screen.queryByRole("dialog", { name: "캐릭터 품질 워크벤치" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "캐릭터 세부 편집" })).toBeNull();
       expect(f.onClose).not.toHaveBeenCalled();
       expect(document.querySelector('[data-character-shaper="true"]')).toBeTruthy();
     } finally { f.dispose(); Reflect.deleteProperty(document, "elementFromPoint"); }
@@ -213,14 +223,14 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
       fireEvent.click(screen.getByRole("button", { name: "그리기 종료" }));
       expect(screen.getByRole("heading", { name: "3D 펜선 · 0획" })).toBeTruthy();
       expect(f.doUndo).not.toHaveBeenCalled(); expect(f.doRedo).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("tab", { name: "품질" }));
+      fireEvent.click(screen.getByRole("tab", { name: "지원 범위" }));
       f.canvas.focus(); fireEvent.keyDown(f.canvas, { key: "z", ctrlKey: true });
       expect(f.doUndo).toHaveBeenCalledOnce();
-      fireEvent.click(screen.getByRole("tab", { name: "웹 코어" }));
+      fireEvent.click(screen.getByRole("tab", { name: "환경 검사" }));
       f.canvas.focus(); fireEvent.keyDown(f.canvas, { key: "z", ctrlKey: true, shiftKey: true });
       fireEvent.click(screen.getByRole("tab", { name: "3D 펜선" }));
       expect(screen.getByRole("heading", { name: "3D 펜선 · 1획" })).toBeTruthy();
-      fireEvent.click(screen.getByRole("tab", { name: "웹 코어" }));
+      fireEvent.click(screen.getByRole("tab", { name: "환경 검사" }));
       f.canvas.focus(); fireEvent.keyDown(f.canvas, { key: "z", ctrlKey: true });
       fireEvent.click(screen.getByRole("tab", { name: "3D 펜선" }));
       expect(screen.getByRole("heading", { name: "3D 펜선 · 0획" })).toBeTruthy();
@@ -234,10 +244,10 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
     vi.spyOn(HTMLElement.prototype, "getClientRects").mockReturnValue([new DOMRect(0, 0, 44, 44)] as unknown as DOMRectList);
     Object.defineProperty(document, "elementFromPoint", { configurable: true, value: () => f.canvas });
     try {
-      const trigger = screen.getByRole("button", { name: "캐릭터 저작 도구" });
+      const trigger = screen.getByRole("button", { name: "캐릭터 세부 편집 열기" });
       expect(f.parent.contains(trigger)).toBe(true);
       await startDrawing();
-      const panel = screen.getByRole("dialog", { name: "캐릭터 품질 워크벤치" });
+      const panel = screen.getByRole("dialog", { name: "캐릭터 세부 편집" });
       const stop = screen.getByRole("button", { name: "그리기 종료" });
       expect(f.parent.contains(panel)).toBe(true);
       f.parentClose.focus();
@@ -251,12 +261,15 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
       expect(f.onClose).not.toHaveBeenCalled();
       expect(panel.getAttribute("aria-modal")).toBe("true");
       fireEvent.keyDown(panel, { key: "Tab" });
-      const childClose = screen.getByRole("button", { name: "캐릭터 품질 워크벤치 닫기" });
+      const childClose = screen.getByRole("button", { name: "캐릭터 세부 편집 닫기" });
       expect(document.activeElement).toBe(childClose);
       fireEvent.keyDown(childClose, { key: "Tab", shiftKey: true });
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "불러오기" }));
+      const lastLink = within(panel).getByRole("link", { name: /원고 스튜디오/u });
+      expect(document.activeElement).toBe(lastLink);
+      fireEvent.keyDown(lastLink, { key: "Tab" });
+      expect(document.activeElement).toBe(childClose);
       fireEvent.keyDown(window, { key: "Escape" });
-      expect(screen.queryByRole("dialog", { name: "캐릭터 품질 워크벤치" })).toBeNull();
+      expect(screen.queryByRole("dialog", { name: "캐릭터 세부 편집" })).toBeNull();
       expect(f.onClose).not.toHaveBeenCalled();
       await waitFor(() => expect(document.activeElement).toBe(trigger));
       fireEvent.keyDown(trigger, { key: "Escape" });
@@ -272,9 +285,9 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
     const f = renderWorkbench();
     try {
       await startDrawing();
-      const panel = screen.getByRole("dialog", { name: "캐릭터 품질 워크벤치" });
+      const panel = screen.getByRole("dialog", { name: "캐릭터 세부 편집" });
       expect(panel.getAttribute("aria-modal")).toBe("false");
-      expect(screen.queryByRole("tablist", { name: "캐릭터 품질 기능" })).toBeNull();
+      expect(screen.queryByRole("tablist", { name: "캐릭터 편집 도구" })).toBeNull();
       f.canvas.focus();
       fireEvent.pointerDown(f.canvas, { button: 0, pointerId: 1, clientX: 20, clientY: 20 });
       fireEvent.pointerUp(f.canvas, { button: 0, pointerId: 1 });
@@ -292,20 +305,20 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
       await startDrawing();
       f.canvas.focus();
       fireEvent.keyDown(f.canvas, { key: "Escape" });
-      expect(screen.getByRole("dialog", { name: "캐릭터 품질 워크벤치" }).getAttribute("aria-modal"))
+      expect(screen.getByRole("dialog", { name: "캐릭터 세부 편집" }).getAttribute("aria-modal"))
         .toBe("true");
       expect(screen.getByRole("switch", { name: "뷰포트에 그리기" }).getAttribute("aria-checked"))
         .toBe("false");
       fireEvent.keyDown(window, { key: "Escape" });
-      expect(screen.queryByRole("dialog", { name: "캐릭터 품질 워크벤치" })).toBeNull();
-      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "캐릭터 저작 도구" })));
+      expect(screen.queryByRole("dialog", { name: "캐릭터 세부 편집" })).toBeNull();
+      await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "캐릭터 세부 편집 열기" })));
     } finally { f.dispose(); }
   });
 
   it("미지원 렌더 보정을 명시하고 공유 카메라·PSD 옵션을 표시한다", async () => {
     const f = renderWorkbench();
     try {
-      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "캐릭터 저작 도구" })); });
+      await act(async () => { fireEvent.click(screen.getByRole("button", { name: "캐릭터 세부 편집 열기" })); });
       fireEvent.click(screen.getByRole("tab", { name: "3D 펜선" }));
 
       fireEvent.click(screen.getByRole("tab", { name: "렌더" }));
@@ -313,8 +326,11 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
       expect((screen.getByLabelText("실제 외곽선 두께") as HTMLInputElement).disabled).toBe(true);
       expect(screen.getByText(/Cubic MatCap, 비등방성 외곽선/u)).toBeTruthy();
 
-      expect(screen.getByTestId("workbench-vroid-subroute").textContent).toContain("photobooth");
-      expect(screen.getByTestId("workbench-onward-bridge").textContent).toContain("본편 원고 스튜디오로 삽입");
+      expect(screen.getByText("시선과 구도, PSD 레이어를 확인하세요.")).toBeTruthy();
+      expect(screen.getByRole("dialog", { name: "캐릭터 세부 편집" }).textContent).not.toContain("/characters/");
+      const jump = within(screen.getByTestId("workbench-onward-bridge")).getByRole("link", { name: /원고 스튜디오/u });
+      expect(jump.getAttribute("href")).toBe("/studio");
+      expect(jump.getAttribute("target")).toBe("_blank");
       const psdOptions = screen.getByTestId("shaper-psd-preflight-options");
       expect(psdOptions.textContent).toContain("비활성");
       expect(screen.getByText(/헤어 분리 생략:/u)).toBeTruthy();
@@ -331,7 +347,7 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
       expect((gazeLockBtn as HTMLButtonElement).disabled).toBe(true);
       expect(screen.getByText("이 모델에는 시선 따라보기(LookAt) 기능이 연결돼 있지 않아요.")).toBeTruthy();
 
-      fireEvent.click(screen.getByRole("tab", { name: "웹 코어" }));
+      fireEvent.click(screen.getByRole("tab", { name: "환경 검사" }));
       const licenseMatrix = screen.getByTestId("workbench-vrm-license-matrix");
       expect(licenseMatrix.textContent).toContain("상업 웹툰 연재 허용");
       fireEvent.change(screen.getByLabelText("VRM 라이선스 프리셋"), { target: { value: "personal-noncommercial" } });
@@ -355,7 +371,7 @@ function inkStroke(strokeId: string): CharacterSurfaceInkStroke {
 }
 
 async function openInkTab() {
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "캐릭터 저작 도구" })); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "캐릭터 세부 편집 열기" })); });
   fireEvent.click(screen.getByRole("tab", { name: "3D 펜선" }));
 }
 
@@ -615,7 +631,7 @@ describe("CharacterPlatformWorkbench 3D 펜선 도구 패널", () => {
     try {
       await openInkTab();
       fireEvent.click(screen.getByRole("switch", { name: "뷰포트에 그리기" }));
-      const panel = screen.getByRole("dialog", { name: "캐릭터 품질 워크벤치" });
+      const panel = screen.getByRole("dialog", { name: "캐릭터 세부 편집" });
       // 막대의 도구 안내와 겹치는 「그리세요」 알림은 따로 띄우지 않는다.
       expect(within(panel).getByRole("status").textContent).toBe("");
       fireEvent.pointerDown(f.canvas, { button: 0, pointerId: 1, clientX: 20, clientY: 20 });
