@@ -12,16 +12,16 @@ use crate::scalar_clamp_sort::clamp_f64;
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 use core::arch::wasm32::{
-    f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul, f32x4_pmax,
-    f32x4_pmin, f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div,
-    f64x2_extract_lane, f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt, v128,
+    f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul, f32x4_splat,
+    f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div, f64x2_extract_lane, f64x2_max, f64x2_min,
+    f64x2_mul, f64x2_splat, f64x2_sqrt,
 };
 
 #[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
 use core::arch::wasm64::{
-    f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul, f32x4_pmax,
-    f32x4_pmin, f32x4_splat, f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div,
-    f64x2_extract_lane, f64x2_max, f64x2_min, f64x2_mul, f64x2_splat, f64x2_sqrt, v128,
+    f32x4, f32x4_abs, f32x4_add, f32x4_extract_lane, f32x4_max, f32x4_min, f32x4_mul, f32x4_splat,
+    f32x4_sqrt, f32x4_sub, f64x2, f64x2_add, f64x2_div, f64x2_extract_lane, f64x2_max, f64x2_min,
+    f64x2_mul, f64x2_splat, f64x2_sqrt,
 };
 
 /// Three.js `RGBADepthPacking` `f64` 언팩 계수 (`studio-bg3d-lt-render.ts` 0-ULP 비트 동등).

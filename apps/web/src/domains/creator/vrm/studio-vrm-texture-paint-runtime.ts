@@ -26,10 +26,12 @@ import {
 import {
   applyTextureFillHistoryPixels,
   bakeSurfaceBrushOperations,
+  createStudioVrmOpRectScratch,
   isTextureFillTransientAdmissible,
   isValidTextureFillRect,
   normalizeScalarOrEmissiveChannelRegion,
   prepareTextureFillSelection,
+  recordAndApplyStudioVrmTexturePaintOps,
   snapshotFillBeforeRgb,
   textureFillHistoryBytes,
   textureFillResultMatchesSeed,
@@ -76,11 +78,8 @@ import {
   studioVrmMaterialSupportsPaintChannel,
 } from "./studio-vrm-texture-paint-material";
 import {
-  applyStudioVrmTexturePaintOp,
   EMPTY_STUDIO_VRM_TEXTURE_RECT,
   parseStudioVrmTextureColor,
-  studioVrmTexturePaintOpRects,
-  unionStudioVrmTextureRect,
   type StudioVrmTexturePaintApplyOptions,
   type StudioVrmTexturePaintOp,
 } from "./studio-vrm-texture-paint-ops";
@@ -384,6 +383,7 @@ interface ActiveStroke {
   readonly pointerId: number;
   readonly target: PaintTarget;
   readonly paintWrap: StudioVrmTexturePaintApplyOptions;
+  readonly paintOptions: StudioVrmTexturePaintApplyOptions;
   readonly recorder: StudioVrmTextureUndoRecorder;
   readonly walker: StudioVrmTextureStrokeWalker;
   lastSample: StudioVrmTextureStrokeSample | null;
@@ -508,6 +508,7 @@ export class StudioVrmTexturePaintRuntime {
   private readonly supportedPaintChannels: readonly StudioVrmTexturePaintChannel[];
   private readonly options: NormalizedRuntimeOptions;
   private readonly dirtyRectSync = createStudioVrmTexturePaintDirtyRectSync();
+  private readonly opRectScratch = createStudioVrmOpRectScratch();
   private presentation: StudioVrmPaintPresentation | null = null;
   private restoredPaint: StudioVrmSurfacePaintSettings | null = null;
   private readonly promotedBindings = new Set<string>();
@@ -783,7 +784,7 @@ export class StudioVrmTexturePaintRuntime {
       const before = new Map(this.targets.map((target) => [target, target.imageData.data.slice()]));
       const requested = new Map<PaintTarget, Uint8ClampedArray>();
       const rollback = () => {
-        for (const target of [...this.targets]) {
+        for (const target of this.targets.slice()) {
           if (!previousTargets.has(target)) { this.invalidateTarget(target); continue; }
           const pixels = before.get(target);
           if (pixels) {
@@ -1591,6 +1592,10 @@ export class StudioVrmTexturePaintRuntime {
       pointerId: request.pointerId,
       target: request.target,
       paintWrap: request.paintWrap,
+      paintOptions: {
+        ...request.paintWrap,
+        originalPixels: request.target.originalPixels,
+      },
       recorder,
       walker: createStudioVrmTextureStrokeWalker(
         request.style,
@@ -2315,37 +2320,26 @@ export class StudioVrmTexturePaintRuntime {
     sample: StudioVrmTextureStrokeSample,
   ): StudioVrmTexturePaintRuntimeResult<boolean> {
     const append = stroke.walker.append(sample);
-    let changed = 0;
-    let dirtyRect = EMPTY_STUDIO_VRM_TEXTURE_RECT;
-    for (const op of append.ops) {
-      const opRects = studioVrmTexturePaintOpRects(
-        op,
-        stroke.target.size,
-        stroke.paintWrap,
-      );
-      if (!stroke.recorder.recordAll(opRects)) {
-        const rolledBack = this.rollbackActiveStroke(stroke);
-        return this.fail(rolledBack ? "history-budget" : "target-invalid");
-      }
-      for (const rect of opRects) {
-        dirtyRect = unionStudioVrmTextureRect(dirtyRect, rect);
-      }
-      changed += applyStudioVrmTexturePaintOp(
-        stroke.target.imageData.data,
-        stroke.target.size,
-        op,
-        {
-          ...stroke.paintWrap,
-          originalPixels: stroke.target.originalPixels,
-        },
-      );
+    if (append.ops.length === 0) return success(false);
+    const applied = recordAndApplyStudioVrmTexturePaintOps({
+      operations: append.ops,
+      pixels: stroke.target.imageData.data,
+      size: stroke.target.size,
+      paintWrap: stroke.paintWrap,
+      paintOptions: stroke.paintOptions,
+      recorder: stroke.recorder,
+      opRectScratch: this.opRectScratch,
+    });
+    if (!applied.ok) {
+      const rolledBack = this.rollbackActiveStroke(stroke);
+      return this.fail(rolledBack ? applied.errorCode : "target-invalid");
     }
-    stroke.changedTexels += changed;
-    if (changed > 0 && !this.syncTarget(stroke.target, dirtyRect)) {
+    stroke.changedTexels += applied.changedTexels;
+    if (applied.changedTexels > 0 && !this.syncTarget(stroke.target, applied.dirtyRect)) {
       const rolledBack = this.rollbackActiveStroke(stroke);
       return this.fail(rolledBack ? "canvas-unavailable" : "target-invalid");
     }
-    return success(changed > 0);
+    return success(applied.changedTexels > 0);
   }
 
   private rollbackActiveStroke(stroke: ActiveStroke): boolean {

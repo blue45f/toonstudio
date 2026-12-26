@@ -1,1 +1,26 @@
-export * from "@toonstudio/contracts/studio-product-codec-certification";
+export {
+  STUDIO_PRODUCT_CODEC_CERTIFICATE_DOMAIN,
+  STUDIO_PRODUCT_CODEC_CERTIFICATE_ID_DOMAIN,
+  STUDIO_PRODUCT_CODEC_CERTIFICATE_KIND,
+  STUDIO_PRODUCT_CODEC_CERTIFICATE_VERSION,
+  STUDIO_PRODUCT_CODEC_CERTIFICATION_CLAIMS,
+  STUDIO_PRODUCT_CODEC_CERTIFICATION_LIMITS,
+  StudioProductCodecCertificationError,
+  issueStudioProductCodecCertificate,
+  parseStudioProductCodecCertificate,
+  serializeStudioProductCodecCertificate,
+  verifyStudioProductCodecCertificate,
+} from "@toonstudio/contracts/studio-product-codec-certification";
+export type {
+  IssueStudioProductCodecCertificateInput,
+  StudioProductCodecCertificate,
+  StudioProductCodecCertificateDigest,
+  StudioProductCodecCertificateEvidence,
+  StudioProductCodecCertificateVerificationResult,
+  StudioProductCodecCertificationErrorCode,
+  StudioProductCodecCertificationSigner,
+  StudioProductCodecCertificationTrustRoot,
+  StudioProductCodecExecutionProvider,
+  StudioProductCodecExecutionProviderReceipt,
+  VerifyStudioProductCodecCertificateOptions,
+} from "@toonstudio/contracts/studio-product-codec-certification";

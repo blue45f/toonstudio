@@ -36,6 +36,7 @@ export interface EdgeApiCacheCoalescer {
     request: Request,
     originFetch: (request: Request) => Promise<Response>,
     ctx?: EdgeExecutionContext,
+    parsedUrl?: URL,
   ): Promise<Response>;
   getStats(): EdgeCacheCoalescerStats;
 }

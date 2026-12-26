@@ -10,7 +10,7 @@
   },
   "totals": {
     "modules": 1866,
-    "bytes": 17312437
+    "bytes": 17307423
   },
   "entryTotals": {
     "apps/web/src/app/main.tsx": {
@@ -19,7 +19,7 @@
     },
     "apps/web/src/domains/creator/studio-legacy-editor-adapter.tsx": {
       "modules": 1671,
-      "bytes": 16696939
+      "bytes": 16691140
     }
   },
   "forbiddenDomains": {
@@ -251,7 +251,7 @@
     },
     "apps/web/src/domains/creator": {
       "modules": 96,
-      "bytes": 1409739
+      "bytes": 1402603
     },
     "apps/web/src/domains/creator/a11y": {
       "modules": 1,
@@ -267,7 +267,7 @@
     },
     "apps/web/src/domains/creator/assets": {
       "modules": 4,
-      "bytes": 65936
+      "bytes": 37766
     },
     "apps/web/src/domains/creator/assistant": {
       "modules": 3,
@@ -695,7 +695,6 @@
     "apps/web/src/domains/creator/asset-workspace/studio-source-insertion.ts": 2,
     "apps/web/src/domains/creator/assets/asset-favorites.ts": 2,
     "apps/web/src/domains/creator/assets/asset-transfer.ts": 2,
-    "apps/web/src/domains/creator/assets/cc0-mypaint-preset-import.ts": 2,
     "apps/web/src/domains/creator/assets/marketplace-deep-link.ts": 2,
     "apps/web/src/domains/creator/assistant/StudioWebtoonAssistantModal.tsx": 2,
     "apps/web/src/domains/creator/assistant/studio-webtoon-assistant-document.ts": 2,
