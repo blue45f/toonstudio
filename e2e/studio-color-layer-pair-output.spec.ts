@@ -233,11 +233,6 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         activate(fileMenu.locator('[data-studio-menu-item-id="import-json"]'), mobile),
       ]);
       await projectPicker.setFiles({ name: "reopen-color.json", mimeType: "application/json", buffer: await readFile(info.outputPath("applied-color.json")) });
-      await openStudioLayerNavigator(page, 30_000);
-      for (const restored of [source, color, line]) {
-        await expect(page.locator(`[id=${JSON.stringify("studio-layer-" + String(restored.id))}]`)).toBeVisible({ timeout: 30_000 });
-      }
-      await closeVisibleTools(page, mobile);
       // 가져오기 완료 상태는 프로젝트 센터를 열 때 렌더된다.
       const completedMenu = await openStudioMainMenu(page, "file");
       await activate(completedMenu.locator('[data-studio-menu-item-id="project"]'), mobile);
@@ -248,6 +243,12 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       await completion.scrollIntoViewIfNeeded({ timeout: 10_000 });
       await expect(completion).toBeVisible({ timeout: 10_000 });
       await activate(page.getByRole("button", { name: "프로젝트 센터 닫기", exact: true }).filter({ visible: true }).first(), mobile);
+      // 원고 교체가 끝나기 전에 연 모바일 레이어 창은 복원 중에 닫힐 수 있다.
+      await openStudioLayerNavigator(page, 30_000);
+      for (const restored of [source, color, line]) {
+        await expect(page.locator(`[id=${JSON.stringify("studio-layer-" + String(restored.id))}]`)).toBeVisible({ timeout: 30_000 });
+      }
+      await closeVisibleTools(page, mobile);
       const reopened = await projectBackup(page, info, "reopened-color.json", mobile);
       expect(reopened.pagesList).toEqual(applied.pagesList);
       await info.attach("color-family-evidence", { body: JSON.stringify({ manifest, baseFacts, lineFacts }), contentType: "application/json" });

@@ -49,6 +49,7 @@ export async function openDrawingEditor(page: Page): Promise<void> {
     await activateDrawingControl(showAllTools);
   }
   await menuEntry.waitFor({ state: "visible", timeout: 120_000 });
+  await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
 }
 export async function importDrawingImage(page: Page, src: string, name: string, expectedLayers: number): Promise<void> {
   const layer = await openStudioMainMenu(page, "layer");
