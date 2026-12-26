@@ -572,7 +572,7 @@ describe("importModelFiles with AI use chosen on the rights form", () => {
     // glb 는 새로 저장(saved), skp 는 기존 기록 유지(existing) → 일부만 저장.
     expect(h.context.setSurfaceSnapStatus).toHaveBeenLastCalledWith({
       tone: "info",
-      message: expect.stringContaining("나머지는 표기를 저장했어요"),
+      message: "일부 모델만 AI 사용 표기를 저장했어요. 나머지는 권리 상세에서 확인해 주세요.",
     });
 
     runtime.persist.mockResolvedValue("failed");

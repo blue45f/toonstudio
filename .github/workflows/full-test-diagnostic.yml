@@ -229,6 +229,7 @@ jobs:
         /apps/web/public/assets/3d/webtoon-scenes/catalog/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/previews/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/poses/*.webp
+        /apps/web/public/assets/3d/webtoon-scenes/expressions/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/seoyun-desktop.glb
         /apps/web/public/assets/3d/webtoon-scenes/seoyun-mobile.glb
         /apps/web/public/assets/3d/webtoon-scenes/dojin-desktop.glb
