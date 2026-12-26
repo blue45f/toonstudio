@@ -214,6 +214,9 @@ jobs:
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_seoul_alley_street_hero.glb
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/rofan_imperial_palace_hall_balcony.glb
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/*.glb
+        /apps/web/public/assets/3d/toonstudio-props/pottery-wheel.glb
+        /apps/web/public/assets/3d/toonstudio-props/pottery-wheel.json
+        /apps/web/public/assets/3d/toonstudio-props/pottery-wheel.png
         /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.glb
         /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.png
         /apps/web/public/assets/3d/tripo-prop-manifest.json
@@ -720,6 +723,7 @@ jobs:
           sparse-checkout: |
             /scripts/ci-failure-analytics.mjs
             /scripts/ci-failure-analytics.test.mjs
+            /scripts/lib/ci-failure-report-markdown.mjs
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24.16.0
@@ -754,6 +758,8 @@ jobs:
       - uses: ./.github/actions/setup-toonstudio
       - name: Visualizer wiring contract (opt-in stays opt-in)
         run: pnpm exec vitest run scripts/__tests__/bundle-visualizer-contract.test.mjs
+      - name: 번들 분석용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Build with the visualizer enabled (report lands in .qa/)
         run: pnpm run bundle:visualize
       - name: Keep the bundle composition report

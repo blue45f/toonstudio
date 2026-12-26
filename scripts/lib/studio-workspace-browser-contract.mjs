@@ -137,20 +137,34 @@ export async function assertStudioWorkspaceHome(page) {
   await expect(trigger).toBeFocused();
   await expect(home.locator(".workspace-statusbar")).toBeVisible();
 
-  // The task-first home keeps virtual-space entry explicit. A new visitor must
-  // choose a character first; a returning visitor still enters through a direct CTA.
-  const personalStudio = home.locator(".workspace-personal-studio-card");
+  // 가상 스튜디오를 키보드로 펼친 뒤 캐릭터 선택 여부에 맞는 입장 경로를 확인한다.
+  const disclosure = home.locator('[data-workspace-virtual-studio-disclosure="true"]');
+  const summary = disclosure.locator(":scope > summary");
+  const personalStudio = disclosure.locator(".workspace-personal-studio-card");
+  await expect(summary).toBeVisible();
+  await expect(disclosure).toHaveJSProperty("open", false);
+  await expect(personalStudio).toBeHidden();
+  await expect.poll(async () => (await summary.boundingBox())?.height ?? 0,
+    { message: "가상 스튜디오 펼치기 영역의 높이가 44px 이상이어야 합니다." }).toBeGreaterThanOrEqual(44);
+  await summary.press("Enter");
+  await expect(disclosure).toHaveJSProperty("open", true);
   await expect(personalStudio).toBeVisible();
-  const enter = personalStudio.locator(".workspace-personal-studio-actions .workspace-primary");
+  const characterReady = await personalStudio.getAttribute("data-character-ready");
+  assert(["true", "false"].includes(characterReady), "캐릭터 선택 상태를 확인할 수 없습니다.");
+  const enter = personalStudio.getByRole("link", {
+    name: characterReady === "true" ? /^(내 스튜디오 입장|Enter my studio)$/u : /^(캐릭터 선택|Choose character)$/u,
+  });
   await expect(enter).toBeVisible();
   await expect.poll(async () => (await enter.boundingBox())?.height ?? 0,
     { message: "The explicit spatial entry action must retain a 44px target" }).toBeGreaterThanOrEqual(44);
-  const characterReady = await personalStudio.getAttribute("data-character-ready");
   assert.equal(
     await enter.getAttribute("href"),
     characterReady === "true" ? "/studio/space" : "/onboarding/character?next=%2Fstudio%2Fspace",
     "Virtual-space entry must preserve the explicit character boundary",
   );
+  await summary.press("Space");
+  await expect(disclosure).toHaveJSProperty("open", false);
+  await expect(personalStudio).toBeHidden();
   await expect(home.locator('[data-studio-engine-status="ready"]')).toHaveCount(0);
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "Workspace must not overflow horizontally");
 }
