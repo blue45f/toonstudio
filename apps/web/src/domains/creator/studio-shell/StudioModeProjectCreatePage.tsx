@@ -1,4 +1,4 @@
-import { Upload } from "lucide-react";
+import { ArrowRight, Upload } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -49,15 +49,9 @@ import { StudioCanvasSafeZoneSimulator } from "./guided-flow/StudioCanvasSafeZon
 import { findGuidedGenreStarter } from "./guided-flow/studio-guided-flow-catalog";
 import { StudioCreateProductionPlanSection } from "./guided-flow/StudioCreateProductionPlanSection";
 import {
-  clearMaterialDrop,
-  formatMaterialDropDescription,
-  parseMaterialDrop,
-  peekEasyComicHandoffPreview,
-  peekStoryLabHandoffSeed,
-  readMaterialDrop,
-  resolveStudioCreateHandoffBannerState,
-  stageStudioCreateHandoffSeeds,
-  type MaterialDropPayload,
+  clearMaterialDrop, formatMaterialDropDescription, parseMaterialDrop, peekEasyComicHandoffPreview,
+  peekStoryLabHandoffSeed, readMaterialDrop, resolveStudioCreateHandoffBannerState,
+  stageStudioCreateHandoffSeeds, type MaterialDropPayload,
 } from "./studio-create-handoff-stage";
 import { StudioCreateHandoffBanner } from "./StudioCreateHandoffBanner";
 import { StudioCreateKeyboardForm } from "./StudioCreateKeyboardForm";
@@ -151,22 +145,13 @@ export function StudioModeProjectCreatePage() {
   const [selection, setSelection] = useState<WebtoonOnboardingSelection>(
     () => savedDraft?.selection ?? requestedSelection ?? DEFAULT_WEBTOON_ONBOARDING_SELECTION,
   );
-  // 템플릿이 정한 초기 크기를 숫자로 덮어쓴 값. null이면 템플릿 크기를 그대로 쓴다.
   const [sizeOverride, setSizeOverride] = useState<{ width: string; height: string } | null>(
-    () => savedDraft
-      ? savedDraft.sizeOverride
-      : requestedSizeOverride(
-        searchParams.get("width"),
-        searchParams.get("height"),
-        initialModePlan.document.width,
-        initialModePlan.document.height,
-      ),
+    () => savedDraft ? savedDraft.sizeOverride
+      : requestedSizeOverride(searchParams.get("width"), searchParams.get("height"), initialModePlan.document.width, initialModePlan.document.height),
   );
   const [activeQuickPresetId, setActiveQuickPresetId] = useState<string | null>(
     () => savedDraft ? savedDraft.activeQuickPresetId : (initialPreset?.quickPresetId ?? null),
   );
-  // 인쇄 해상도는 /create 직접 입력·프리셋 링크의 ?dpi=를 문서에 그대로
-  // 전달하는 값이다. 마법사 안에서는 바꾸지 않고 초안·요약에 유지한다.
   const dpi = savedDraft?.dpi ?? requestedDpi(searchParams.get("dpi"));
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -219,6 +204,13 @@ export function StudioModeProjectCreatePage() {
     ? selectedAuxiliaryTemplate?.id ?? auxiliary.templateId
     : mainTemplate.id;
   const selectedPageCount = auxiliary ? 1 : mainTemplate.pageCount;
+  const primaryCanvasTemplates = auxiliary
+    ? auxiliaryTemplates.slice(0, 3)
+    : format.id === "vertical-webtoon"
+      ? (["webtoon-vertical", "webtoon-standard", "webtoon-naver"] as const)
+          .map((id) => format.templates.find((item) => item.id === id))
+          .filter((item): item is NonNullable<typeof item> => Boolean(item))
+      : format.templates.slice(0, 3);
   const modePlan = resolveStudioModeCreationPlan(activeKind, selectedTemplateId);
   const customSize = sizeOverride ? readStudioCreateSize(sizeOverride) : null;
   const sizeError = customSize?.error ?? null;
@@ -362,32 +354,14 @@ export function StudioModeProjectCreatePage() {
         documentId: result.document.id,
       };
       createdReceiptRef.current = nextReceipt;
-      writeStudioCreateSessionDraft(sessionKey, {
-        ...sessionDraftSnapshot,
-        createdReceipt: nextReceipt,
-      });
-      ensureStudioSaveProfile(window.localStorage, result.project.id, {
-        provider: "browser",
-        autoSave: true,
-        createVersions: true,
-        target: window,
-      });
+      writeStudioCreateSessionDraft(sessionKey, { ...sessionDraftSnapshot, createdReceipt: nextReceipt });
+      ensureStudioSaveProfile(window.localStorage, result.project.id, { provider: "browser", autoSave: true, createVersions: true, target: window });
 
       stageStudioCreateHandoffSeeds({
-        documentId: result.document.id,
-        projectCreatedAt: result.project.createdAt,
-        normalizedTitle,
-        locale,
-        rawPresetParam,
-        handoffParam,
-        threeCutRemixBlueprint,
-        storyLabSeed,
-        materialDrop,
+        documentId: result.document.id, projectCreatedAt: result.project.createdAt, normalizedTitle, locale,
+        rawPresetParam, handoffParam, threeCutRemixBlueprint, storyLabSeed, materialDrop,
       });
-      if (materialDrop) {
-        clearMaterialDrop();
-        setMaterialDrop(null);
-      }
+      if (materialDrop) { clearMaterialDrop(); setMaterialDrop(null); }
 
       if (options?.immediateEditor) {
         const launchHref = hrefWithFormat(buildStudioModeLaunchHref(result, modePlan), format.id);
@@ -532,9 +506,8 @@ export function StudioModeProjectCreatePage() {
             step={2}
             titleId="studio-project-details-title"
             title={bt("이름과 기본 크기를 확인하세요", "Check the name and starting size")}
-            description={bt("별도 규격이 없다면 미리 채워진 값으로 시작하세요.", "Use the prefilled values unless your project needs a different specification.")}
           >
-            <div className="mt-4 grid gap-3 md:grid-cols-2">
+            <div className="mt-3 grid gap-3 md:grid-cols-2">
               <div>
                 <label className="block text-xs font-semibold text-fg-2" htmlFor={PROJECT_TITLE_INPUT_ID}>
                   {bt("프로젝트 이름", "Project name")}
@@ -546,48 +519,69 @@ export function StudioModeProjectCreatePage() {
                     aria-describedby={!titleReady ? "studio-create-name-step-reason" : undefined}
                     value={title}
                     maxLength={STUDIO_PROJECT_TITLE_MAX_LENGTH}
-                    onChange={(event) => {
-                      setActiveQuickPresetId(null);
-                      setTitle(event.target.value);
-                      setTitleEdited(true);
-                    }}
+                    onChange={(event) => { setActiveQuickPresetId(null); setTitle(event.target.value); setTitleEdited(true); }}
                     className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent"
                   />
                 </label>
                 {!titleReady ? <p id="studio-create-name-step-reason" role="alert" className="mt-2 text-sm text-danger">{bt("프로젝트 이름을 입력해 주세요.", "Enter a project name.")}</p> : null}
-                <StudioCreateSampleTitleRow
-                  onSelectTitle={(sample) => {
-                    setActiveQuickPresetId(null);
-                    setTitle(sample);
-                    setTitleEdited(true);
-                  }}
-                />
+                <StudioCreateSampleTitleRow onSelectTitle={(sample) => { setActiveQuickPresetId(null); setTitle(sample); setTitleEdited(true); }} />
               </div>
-              <label className="block text-xs font-semibold text-fg-2" htmlFor="studio-mode-template">
-                {bt("형식·초기 크기", "Format and initial size")}
-                <select
-                  id="studio-mode-template"
-                  aria-label={bt("시작 템플릿", "Starting template")}
-                  value={selectedTemplateId}
-                  onChange={(event) => {
-                    setActiveQuickPresetId(null);
-                    setTemplateId(event.target.value);
-                    setSizeOverride(null);
-                  }}
-                  className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent"
+              <div>
+                <label className="block text-xs font-semibold text-fg-2" htmlFor="studio-mode-template">
+                  {bt("형식·초기 크기", "Format and initial size")}
+                  <select
+                    id="studio-mode-template"
+                    aria-label={bt("시작 템플릿", "Starting template")}
+                    value={selectedTemplateId}
+                    onChange={(event) => { setActiveQuickPresetId(null); setTemplateId(event.target.value); setSizeOverride(null); }}
+                    className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm font-semibold text-fg outline-none focus:border-accent"
+                  >
+                    {(auxiliary ? auxiliaryTemplates : format.templates).map((option) => (
+                      <option key={option.id} value={option.id}>{bt(option.labelKo, option.labelEn)}</option>
+                    ))}
+                  </select>
+                </label>
+                <div
+                  role="group"
+                  data-testid="studio-create-primary-canvas-presets"
+                  aria-label={bt("주요 캔버스 크기", "Primary canvas presets")}
+                  className="mt-2 grid gap-2 sm:grid-cols-3"
                 >
-                  {(auxiliary ? auxiliaryTemplates : format.templates).map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {bt(option.labelKo, option.labelEn)}
-                    </option>
-                  ))}
-                </select>
-                {!auxiliary ? (
-                  <span className="mt-1.5 block text-xs leading-5 text-fg-2">
-                    {bt(mainTemplate.detailKo, mainTemplate.detailEn)}
-                  </span>
-                ) : null}
-              </label>
+                  {primaryCanvasTemplates.map((option) => {
+                    const active = selectedTemplateId === option.id && !sizeOverride;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        aria-pressed={active}
+                        data-studio-canvas-preset={option.id}
+                        onClick={() => { setActiveQuickPresetId(null); setTemplateId(option.id); setSizeOverride(null); }}
+                        className={active
+                          ? "min-h-11 rounded-xl border border-accent bg-accent-soft px-2.5 py-2 text-left text-xs font-semibold text-accent transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
+                          : "min-h-11 rounded-xl border border-line bg-panel px-2.5 py-2 text-left text-xs font-semibold text-fg-2 transition-colors duration-150 hover:border-line-strong hover:bg-raised hover:text-fg motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"}
+                      >
+                        <span className="line-clamp-2 tabular-nums">{bt(option.labelKo, option.labelEn)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+              <p className="m-0 text-xs font-medium text-fg-2 tabular-nums [word-break:keep-all]">
+                {`${title.trim() || targetTitle} · ${documentWidth} × ${documentHeight}px`}
+              </p>
+              <button
+                type="button"
+                data-testid="studio-create-direct-start"
+                disabled={creating || !titleReady || !sizeReady}
+                aria-busy={creating || undefined}
+                onClick={() => { create(); }}
+                className={buttonClass({ variant: "solid", size: "lg", className: "min-h-11 shrink-0 gap-2 [word-break:keep-all]" })}
+              >
+                <span>{creating ? bt("프로젝트 만드는 중…", "Creating project…") : bt("새 작품 시작", "Start new work")}</span>
+                {!creating ? <ArrowRight size={16} aria-hidden="true" /> : null}
+              </button>
             </div>
           </FormStepSection>
           <details ref={advancedSettingsRef} className="mt-4 rounded-3xl border border-line bg-card p-4 sm:p-5" data-studio-create-advanced="true">
@@ -597,37 +591,26 @@ export function StudioModeProjectCreatePage() {
                 <span className="mt-0.5 block text-xs font-normal leading-5 text-fg-2">{bt("직접 정할 필요가 있을 때만 바꾸세요. 접어도 선택한 값은 유지돼요.", "Change these only when needed. Collapsing this section keeps your choices.")}</span>
               </span>
               <span className="studio-create-disclosure-badge tabular-nums" data-active-count={activeAdvancedCount}>
-                {activeAdvancedCount > 0
-                  ? bt(`${activeAdvancedCount}개 변경됨`, `${activeAdvancedCount} active`)
-                  : bt("기본값", "Default")}
+                {activeAdvancedCount > 0 ? bt(`${activeAdvancedCount}개 변경됨`, `${activeAdvancedCount} active`) : bt("기본값", "Default")}
               </span>
             </summary>
+            {!auxiliary ? (
+              <p className="mt-3 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                {bt(mainTemplate.detailKo, mainTemplate.detailEn)}
+              </p>
+            ) : null}
             {!sizeReady ? <p id="studio-create-size-step-reason" role="alert" className="mt-3 text-sm text-danger [word-break:keep-all]">{sizeReason}</p> : null}
             <fieldset className="mt-4" data-studio-create-custom-size="true">
-              <legend className="text-xs font-semibold text-fg-2">
-                {bt("캔버스 크기 직접 입력", "Enter canvas size directly")}
-              </legend>
+              <legend className="text-xs font-semibold text-fg-2">{bt("캔버스 크기 직접 입력", "Enter canvas size directly")}</legend>
               <div className="mt-2 flex flex-wrap items-end gap-3" data-studio-create-dimensions="true">
                 <label className="block text-xs font-semibold text-fg-2" htmlFor={CANVAS_WIDTH_INPUT_ID}>
                   {bt("너비(px)", "Width (px)")}
                   <input
-                    id={CANVAS_WIDTH_INPUT_ID}
-                    onKeyDown={onInputKeyDown}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={CANVAS_WIDTH_MAX}
-                    step={1}
-                    value={sizeOverride?.width ?? String(modePlan.document.width)}
+                    id={CANVAS_WIDTH_INPUT_ID} onKeyDown={onInputKeyDown} type="number" inputMode="numeric"
+                    min={1} max={CANVAS_WIDTH_MAX} step={1} value={sizeOverride?.width ?? String(modePlan.document.width)}
                     aria-invalid={sizeError?.field === "width" || undefined}
                     aria-describedby={sizeError?.field === "width" ? "studio-create-size-step-reason" : undefined}
-                    onChange={(event) => {
-                      setActiveQuickPresetId(null);
-                      setSizeOverride({
-                        width: event.target.value,
-                        height: sizeOverride?.height ?? String(modePlan.document.height),
-                      });
-                    }}
+                    onChange={(event) => { setActiveQuickPresetId(null); setSizeOverride({ width: event.target.value, height: sizeOverride?.height ?? String(modePlan.document.height) }); }}
                     className="mt-2 min-h-11 w-36 rounded-xl border border-line bg-panel px-3 text-sm font-semibold tabular-nums text-fg outline-none focus:border-accent"
                   />
                 </label>
@@ -635,22 +618,11 @@ export function StudioModeProjectCreatePage() {
                 <label className="block text-xs font-semibold text-fg-2" htmlFor={CANVAS_HEIGHT_INPUT_ID}>
                   {bt("높이(px)", "Height (px)")}
                   <input
-                    id={CANVAS_HEIGHT_INPUT_ID}
-                    onKeyDown={onInputKeyDown}
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    step={1}
-                    value={sizeOverride?.height ?? String(modePlan.document.height)}
+                    id={CANVAS_HEIGHT_INPUT_ID} onKeyDown={onInputKeyDown} type="number" inputMode="numeric"
+                    min={1} step={1} value={sizeOverride?.height ?? String(modePlan.document.height)}
                     aria-invalid={sizeError?.field === "height" || undefined}
                     aria-describedby={sizeError?.field === "height" ? "studio-create-size-step-reason" : undefined}
-                    onChange={(event) => {
-                      setActiveQuickPresetId(null);
-                      setSizeOverride({
-                        width: sizeOverride?.width ?? String(modePlan.document.width),
-                        height: event.target.value,
-                      });
-                    }}
+                    onChange={(event) => { setActiveQuickPresetId(null); setSizeOverride({ width: sizeOverride?.width ?? String(modePlan.document.width), height: event.target.value }); }}
                     className="mt-2 min-h-11 w-36 rounded-xl border border-line bg-panel px-3 text-sm font-semibold tabular-nums text-fg outline-none focus:border-accent"
                   />
                 </label>
@@ -666,14 +638,8 @@ export function StudioModeProjectCreatePage() {
               </div>
               <p className="mt-1.5 text-xs leading-5 text-fg-2">
                 {sizeOverride
-                  ? bt(
-                    "직접 지정한 크기로 첫 문서를 만들어요. 실제 기본 내보내기 크기는 시작 설정에서 확인해 주세요.",
-                    "The first document uses your custom size. Check the actual default export size in the start summary.",
-                  )
-                  : bt(
-                    "템플릿 기본 크기가 표시되어 있어요. 자체 규격(출판·해외 플랫폼 등)이 있을 때만 숫자를 바꾸세요.",
-                    "Template sizes are shown. Change the numbers only for a custom spec (print, overseas platforms).",
-                  )}
+                  ? bt("직접 지정한 크기로 첫 문서를 만들어요. 실제 기본 내보내기 크기는 시작 설정에서 확인해 주세요.", "The first document uses your custom size. Check the actual default export size in the start summary.")
+                  : bt("템플릿 기본 크기가 표시되어 있어요. 자체 규격(출판·해외 플랫폼 등)이 있을 때만 숫자를 바꾸세요.", "Template sizes are shown. Change the numbers only for a custom spec (print, overseas platforms).")}
               </p>
             </fieldset>
 

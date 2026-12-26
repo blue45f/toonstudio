@@ -1,5 +1,5 @@
 import { BUSINESS_INFO } from "@toonstudio/contracts/business";
-import { ArrowRight, Download, Link2, Printer, Search, Trash2 } from "lucide-react";
+import { ArrowRight, ChevronDown, Download, Link2, Printer, Search, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -18,6 +18,7 @@ import "./copyright-i18n";
 import { copyPageAddress } from "./copy-page-address";
 
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
+import { GoogleVidsWalkthroughDock } from "@/shared/components/GoogleVidsWalkthroughDock";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -270,6 +271,23 @@ export function CopyrightPage() {
             </section>
           ))}
         </div>
+
+        <details
+          data-testid="copyright-vids-walkthrough-fold"
+          className="group mt-4 rounded-2xl border border-line bg-panel/60 print:hidden [word-break:keep-all]"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span>{bi("10초 출처·라이선스 확인 흐름 보기", "10s rights-check preview")}</span>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-accent transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="border-t border-line p-4">
+            <GoogleVidsWalkthroughDock videoId="vids-rights-safe-check" />
+          </div>
+        </details>
 
         <div className="print:hidden"><LegalRelatedDocs currentHref="/copyright" /></div>
       </div>

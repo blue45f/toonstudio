@@ -22,11 +22,11 @@ function declarationIsExported(node: ts.Node): boolean {
   );
 }
 
-function moduleShape(relativePath: string): ModuleShape {
+function moduleShape(relativePath: string, sourceOverride?: string): ModuleShape {
   const fileUrl = new URL(relativePath, import.meta.url);
-  const source = fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
+  const source = sourceOverride ?? (fileUrl.pathname.endsWith("/StudioCuttoonEditorHost.tsx")
     ? readStudioCuttoonEditorHostSource()
-    : readFileSync(fileUrl, "utf8");
+    : readFileSync(fileUrl, "utf8"));
   const file = ts.createSourceFile(
     fileUrl.pathname,
     source,
@@ -171,6 +171,35 @@ function findToolBeltJsxAttributes(shape: ModuleShape): string[] {
   return attributes;
 }
 
+const CHROME_FILE = "../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx";
+const BELT_MODULE = "../StudioToolBeltContent";
+
+function expectLazyToolBeltOwner(editorView: ModuleShape): void {
+  expect(editorView.valueImports).not.toContain(BELT_MODULE);
+  expect(editorView.valueImports).toContain("@/shared/lib/lazy-retry");
+  expect(editorView.dynamicImports.filter((specifier) => specifier === BELT_MODULE))
+    .toEqual([BELT_MODULE]);
+  const declaration = findVariable(editorView, "StudioToolBeltContent");
+  expect(declaration.initializer?.getText().replace(/\s+/gu, "")).toBe(
+    'lazyRetry(()=>import("../StudioToolBeltContent").then((module)=>({default:module.StudioToolBeltContent})),"StudioToolBeltContent")'
+  );
+  const calls: ts.JsxSelfClosingElement[] = [];
+  function visit(node: ts.Node): void {
+    if (ts.isJsxSelfClosingElement(node) && node.tagName.getText() === "StudioToolBeltContent") {
+      calls.push(node);
+    }
+    ts.forEachChild(node, visit);
+  }
+  visit(editorView.file);
+  expect(calls).toHaveLength(1);
+  const boundary = calls[0]?.parent;
+  if (!boundary || !ts.isJsxElement(boundary)) throw new Error("Missing ToolBelt Suspense");
+  expect(boundary.openingElement.tagName.getText()).toBe("Suspense");
+  const wrapper = boundary.parent;
+  if (!ts.isJsxElement(wrapper)) throw new Error("Missing ToolBelt wrapper");
+  expect(wrapper.openingElement.tagName.getText()).toBe("StudioToolBelt");
+}
+
 const REPRESENTATIVE_OPTIONAL_SURFACES = [
   "./ai/StudioAiAssistHub",
   "./assets/StudioAssetMenuPanel",
@@ -184,21 +213,30 @@ const TOOL_BELT_TYPES_SPECIFIER = "./studio-cuttoon-editor/studio-tool-belt-cont
 const TOOL_BELT_TYPES_FILE = "../studio-cuttoon-editor/studio-tool-belt-content-types.ts";
 
 describe("Studio ToolBelt content module boundary", () => {
-  it("loads the tool belt once on demand from the editor chrome", () => {
-    const editorView = moduleShape("../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx");
+  it("keeps the Chrome as the one-way lazy owner", () => {
+    const editorView = moduleShape(CHROME_FILE);
     const toolBelt = moduleShape("../StudioToolBeltContent.tsx");
 
-    expect(editorView.valueImports).not.toContain("../StudioToolBeltContent");
-    expect(
-      editorView.dynamicImports.filter((specifier) => specifier === "../StudioToolBeltContent"),
-    ).toEqual(["../StudioToolBeltContent"]);
-    expect(editorView.source.match(/<StudioToolBeltContent\b/gu)).toHaveLength(1);
+    expectLazyToolBeltOwner(editorView);
     expect(toolBelt.allImports).not.toContain("./StudioPage");
     expect(toolBelt.allImports).not.toContain("./StudioCuttoonEditorHost");
     expect(toolBelt.dynamicImports).not.toContain("./StudioPage");
     expect(toolBelt.dynamicImports).not.toContain("./StudioCuttoonEditorHost");
     expect(toolBelt.source).not.toContain('from "./StudioPage"');
     expect(toolBelt.source).not.toContain('from "./StudioCuttoonEditorHost"');
+  });
+
+  it("rejects eager, wrong-export and missing-boundary owner regressions", () => {
+    const source = moduleShape(CHROME_FILE).source;
+    for (const changed of [
+      `import { StudioToolBeltContent } from "${BELT_MODULE}";\n${source}`,
+      source.replace("default: module.StudioToolBeltContent", "default: module.StudioOptionsBars"),
+      source.replace(/<Suspense fallback=\{null\}>\s*(<StudioToolBeltContent\b)/u, "$1")
+        .replace(/(stableHandlers=\{studioToolBeltContentHandlers\}\s*\/>)[\s]*<\/Suspense>/u, "$1"),
+    ]) {
+      expect(changed).not.toBe(source);
+      expect(() => expectLazyToolBeltOwner(moduleShape(CHROME_FILE, changed))).toThrow();
+    }
   });
 
   it("moves the memo component and public contracts out of StudioPage", () => {
@@ -254,7 +292,7 @@ describe("Studio ToolBelt content module boundary", () => {
     expect(toolBelt.source).not.toContain('"use no memo"');
   });
 
-  it("preserves all 88 stable handlers including manuscript source insertion", () => {
+  it("원고 삽입과 컷 수 조절을 포함한 모든 도구 핸들러를 연결한다", () => {
     const page = moduleShape("../StudioCuttoonEditorHost.tsx");
     const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE);
     const handlerNames = propertyNames(

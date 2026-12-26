@@ -1,4 +1,4 @@
-import { Scale, Sigma, Gauge, ShieldCheck, ArrowRight, Calculator, Check, Headphones, Link2, BookOpen, Info, Play, Search, X, type LucideIcon } from "lucide-react";
+import { Scale, Sigma, Gauge, ShieldCheck, ArrowRight, Calculator, Check, ChevronDown, Headphones, Link2, BookOpen, Info, Play, Search, X, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { PlatformId } from "@/shared/lib/types";
@@ -8,6 +8,7 @@ import {
   NOTEBOOKLM_ECOSYSTEM_AUDIO_GUIDES_4,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { GoogleVidsWalkthroughDock } from "@/shared/components/GoogleVidsWalkthroughDock";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
@@ -753,6 +754,19 @@ export function GuidePage() {
         </summary>
         <div className="border-t border-line/60 pb-4">
           <GuideUxComplexityScorecardCard isKo={isKo} />
+        </div>
+      </details>
+
+      <details
+        data-testid="guide-vids-walkthrough-fold"
+        className="group mt-4 rounded-2xl border border-line bg-panel/40 px-5 py-2 [word-break:keep-all]"
+      >
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+          <span>{pickLang("10초 내보내기 흐름 · 집중음 보기", "10s export preview & focus audio")}</span>
+          <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-accent transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
+        </summary>
+        <div className="border-t border-line/60 pb-4 pt-3">
+          <GoogleVidsWalkthroughDock videoId="vids-export-3choices" audioId="lyria-manuscript-proof-calm" />
         </div>
       </details>
     </Container>
