@@ -590,7 +590,13 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   commitStageDialogueFrame: (request: import("./studio-stage-dialogue-frame").StageDialogueFrameRequest) => boolean;
   commitStageHandProp: (request: StageHandPropRequest) => boolean;
   updateCustomModelPose: (id: string, update: CustomModelPoseUpdateInput) => boolean;
-  updateCustomModelMorph: (id: string, update: CustomModelMorphUpdateInput) => boolean;
+  updateCustomModelMorph: (id: string, update: CustomModelMorphUpdateInput, edit?: "expression" | "expression-drag") => boolean;
+  stageFaceGesture?: {
+    readonly id: string;
+    readonly before: StudioBg3dHistorySnapshot;
+    readonly current: StudioBg3dCanonicalDocumentSnapshot;
+  } | null;
+  finishStageFaceGesture?: (id?: string) => void;
   updateCustomModelConstraints: (
     id: string, update: StudioBg3dConstraintLayer | null | ((current: StudioBg3dConstraintLayer) => StudioBg3dConstraintLayer),
   ) => void;

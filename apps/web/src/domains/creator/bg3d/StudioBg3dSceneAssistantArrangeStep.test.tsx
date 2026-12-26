@@ -60,6 +60,45 @@ function arrangeStep(h: StudioBg3dSceneAssistantHost) {
 }
 
 describe("장면 도우미에서 캐릭터 배치", () => {
+  it("간편 편집에서도 실제 표정만 제공하고 장면 복원과 인물 교체를 따라간다", () => {
+    const model = { id: "lead", modelId: "actor", name: "주연" };
+    const update = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["updateCustomModelMorph"]>>(() => true);
+    const finish = vi.fn();
+    const h = arrangeHost({
+      selectedIds: new Set([model.id]), selectedCustomModel: model, customModels: [model],
+      genericModelClassifications: new Map([[model.modelId, "character"]]),
+      selectedModelJoints: [], updateCustomModelPose: undefined,
+      selectedModelMorphTargets: [{ key: "smile", name: "joy" }, { key: "eyes", name: "blink" }],
+      updateCustomModelMorph: update, finishStageFaceGesture: finish,
+    });
+    const view = render(arrangeStep(h));
+    const face = () => within(screen.getByRole("group", { name: "얼굴 표정" }));
+    const smile = () => face().getByRole("button", { name: "밝은 미소" });
+    const neutral = () => face().getByRole("button", { name: "평온·기본" });
+    expect(neutral().getAttribute("aria-pressed")).toBe("true");
+    expect(face().queryByRole("button", { name: "분노·단호" })).toBeNull();
+    fireEvent.click(smile());
+    expect(update).toHaveBeenLastCalledWith(model.id, expect.any(Function), "expression");
+    const smiling = { ...model, morph: { enabled: true, weight: 1, targets: [{ targetKey: "smile", weightOffset: 0.85 }] } };
+    view.rerender(arrangeStep({ ...h, selectedCustomModel: smiling, customModels: [smiling] }));
+    expect(smile().getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(face().getByText("부위별 표정 조절"));
+    const slider = face().getByTestId("unified-expr-slider-bothEyes");
+    fireEvent.pointerDown(slider, { pointerId: 1, button: 0 });
+    fireEvent.change(slider, { target: { value: "0.55" } });
+    expect(update).toHaveBeenLastCalledWith(model.id, expect.any(Function), "expression-drag");
+    fireEvent.pointerUp(slider, { pointerId: 1 });
+    expect(finish).toHaveBeenCalledExactlyOnceWith(model.id);
+    view.rerender(arrangeStep(h));
+    expect(neutral().getAttribute("aria-pressed")).toBe("true");
+    view.rerender(arrangeStep({ ...h, frozenCut: true }));
+    expect(smile().hasAttribute("disabled")).toBe(true);
+    view.rerender(arrangeStep({ ...h, selectedModelMorphTargets: [{ key: "coat", name: "Coat" }] }));
+    expect(screen.queryByTestId("unified-face-controls")).toBeNull();
+    view.rerender(arrangeStep({ ...h, selectedCustomModel: { ...model, locked: true } }));
+    expect(screen.queryByTestId("unified-face-controls")).toBeNull();
+  });
+
   it("표시명과 관계없이 선택한 파일의 포즈를 보여 주고 소품을 든 팔의 원래 연기를 표시한다", () => {
     const model = { id: "actor", modelId: "storage", name: "주연" };
     const library = (contentHash?: string) => [{ id: model.modelId, name: contentHash ? "내 배역" : "시안", canUse: true, thumbnail: null, contentHash }];

@@ -66,7 +66,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect.poll(() => frames.evaluateAll(pictures => pictures.every(element =>
             element instanceof HTMLImageElement && element.complete && element.naturalWidth === 960 && element.naturalHeight === 162,
           ))).toBe(true);
-          await expect(tools.getByRole("button")).toHaveCount(5);
+          await expect(tools.getByRole("button")).toHaveCount(6);
+          await expect(shortcut("표정")).toBeVisible();
           await activate(shortcut("포즈"));
           await expect(poses).toBeFocused();
           await page.keyboard.press("Escape");

@@ -125,7 +125,7 @@ describe("선택한 캐릭터의 실제 조절 범위", () => {
       { key: "brow", name: "browDownRight" },
       { key: "mouth", name: "jawOpen" },
     ]);
-    expect(support.fields.map(field => field.field)).toEqual(["rightEyebrow", "leftEye", "mouth"]);
+    expect(support.fields.map(field => field.field)).toEqual(["rightEyebrow", "leftEye", "jaw"]);
     expect(support.fields[0]).toMatchObject({ positive: [], negative: ["brow"] });
     expect(support.fields[1]).toMatchObject({ positive: ["left"], negative: [] });
   });
@@ -141,6 +141,31 @@ describe("선택한 캐릭터의 실제 조절 범위", () => {
     expect(applyStageFaceWeights(h, actor.id, new Set(["left"]), [{ key: "right", weight: 1 }])).toBe(false);
     expect(update).not.toHaveBeenCalled();
     expect(applyStageFaceWeights(h, actor.id, new Set(["left"]), [])).toBe(false);
+    expect(update).toHaveBeenCalledTimes(1);
+  });
+
+  it("모델에 있는 네 표정과 양쪽 눈 감기만 해석하고 없는 시선·부위는 만들지 않는다", () => {
+    const names = ["joy", "angry", "sorrow", "surprised", "blink", "EyeLookUpLeft", "Coat"];
+    const targets = names.map((name, index) => ({ key: "shape-" + index, name }));
+    const support = resolveStageFaceSupport(targets);
+    expect(support.presets.map(item => item.preset.id)).toEqual(["neutral", ...names.slice(0, 4)]);
+    expect(support.fields).toMatchObject([{ field: "bothEyes", positive: ["shape-4"], negative: [] }]);
+    expect(support.keys).toEqual(new Set(targets.slice(0, 5).map(target => target.key)));
+    const update = vi.fn();
+    const h = { ...base, updateCustomModelMorph: update, selectedModelMorphTargets: targets };
+    expect(applyStageFaceWeights(h, actor.id, new Set(["stale"]), [])).toBe(false);
+    expect(applyStageFaceWeights(h, actor.id, support.keys, [{ key: "shape-4", weight: 1.5 }])).toBe(false);
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it("표정 초기화로 숨겨 둔 의상이 켜지거나 강도가 달라지지 않는다", () => {
+    const update = vi.fn<NonNullable<StudioUnifiedStageHostLike["updateCustomModelMorph"]>>((_id, patch) => {
+      const layer = { ...currentMorph, enabled: false, weight: 0 };
+      expect(patch(layer)).toEqual({ ...layer, targets: layer.targets.slice(0, 1) });
+      return true;
+    });
+    const h = { ...base, updateCustomModelMorph: update };
+    expect(applyStageFaceWeights(h, actor.id, new Set(["mouth", "left"]), [])).toBe(true);
     expect(update).toHaveBeenCalledTimes(1);
   });
 
@@ -170,9 +195,25 @@ describe("선택한 캐릭터의 실제 조절 범위", () => {
       expect(planBgCustomModelPoseUpdate([locked], actor.id, { joints: [] })).toBeNull();
     }
     expect(planBgCustomModelMorphUpdate([{ ...model, morph: currentMorph }], actor.id, currentMorph)).toBeNull();
+    const target = { targetKey: "eye", weightOffset: 0.4 };
+    for (const targets of [
+      [target, target], [{ ...target, weightOffset: NaN }], [{ ...target, targetKey: "x".repeat(129) }],
+      Array.from({ length: 257 }, (_, i) => ({ ...target, targetKey: "item-" + i })),
+    ]) expect(planBgCustomModelMorphUpdate([model], actor.id, { ...currentMorph, targets })).toBeNull();
     const second = { ...model, ...partner };
     const result = planBgCustomModelMorphUpdate([model, second], actor.id, currentMorph);
     expect(result?.[0]?.morph).toEqual(currentMorph);
     expect(result?.[1]).toBe(second);
   });
+});
+
+it("여러 얼굴 메시의 양쪽 입꼬리를 함께 올리되 입 벌리기와 분리한다", () => {
+  const targets = ["facs:mouthSmile", "facs:mouthSmile", "facs:mouthFrown", "facs:jawOpen", "Fcl_MTH_A", "MouthClosed", "facs:mouthFrown"]
+    .map((name, i) => ({ key: "shape-" + i, name }));
+  const support = resolveStageFaceSupport(targets);
+  expect(support.fields).toMatchObject([
+    { field: "mouth", positive: ["shape-0", "shape-1"], negative: ["shape-2", "shape-6"] },
+    { field: "jaw", positive: ["shape-3", "shape-4"], negative: [] },
+  ]);
+  expect(support.keys.has("shape-5")).toBe(false);
 });

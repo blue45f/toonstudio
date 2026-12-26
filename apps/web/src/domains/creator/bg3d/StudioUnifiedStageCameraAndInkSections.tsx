@@ -12,6 +12,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 import { getSharedShaderPipelinePrewarmer } from "@/shared/runtime/shader-pipeline-prewarmer";
 
+import { createStageModelResolver } from "./studio-stage-model-identity";
 import { stageUnified3dCameraGuide } from "../ai/studio-comfy-lineart-guide-bridge";
 import { CHARACTER_CAMERA_FOCAL_PRESETS } from "../character-platform/sculpt-workspace/character-camera-optics-metrics";
 import { STUDIO_3D_ACTION_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
@@ -462,7 +463,7 @@ export function StudioUnifiedStageInkSection({
     setEmotionSymbolId(symbolId);
     const selected = editableStageCharacter(h);
     if (!selected || busy) return;
-    const support = resolveStageFaceSupport(h.selectedModelMorphTargets ?? []);
+    const support = resolveStageFaceSupport(h.selectedModelMorphTargets ?? [], createStageModelResolver(h)(selected).contentHash);
     const match = support.presets.find(item => item.preset.id === recommendedExpressionId);
     if (match) applyStageFaceWeights(h, selected.id, support.keys, match.weights);
   };

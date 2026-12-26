@@ -3,6 +3,7 @@ import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import { isStageFaceLayer } from "./studio-stage-face-binding";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
 type SoleDelta = (before: BgCustomModelInstance, after: BgCustomModelInstance) => number;
@@ -154,7 +155,8 @@ export function groundBgCustomModelPose(
   const { constraints, morph } = previous;
   if (!root || previous.parentId || previous.linkedSourceId || previous.locked || previous.animation
     || (constraints?.enabled && (constraints.aims.length || constraints.twoBoneIks.length))
-    || (morph?.enabled && morph.targets.length)) return next;
+    || (morph?.enabled && morph.targets.length && !isStageFaceLayer(root, morph))
+    || (next.morph !== morph && next.morph?.enabled && next.morph.targets.length && !isStageFaceLayer(root, next.morph))) return next;
   try {
     let measure = probes.get(root);
     if (measure === undefined) {

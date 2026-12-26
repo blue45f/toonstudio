@@ -2,8 +2,6 @@ import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-pri
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
-import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
-import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 import {
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES,
   type StudioBg3dModelAttachment,
@@ -16,15 +14,10 @@ import { stageModelContentKey } from "./studio-stage-dialogue-pair";
 import { planStagePoseWithProps } from "./studio-stage-hand-prop";
 import { recastStageActor } from "./studio-stage-recast-anchor";
 import { fitStageRecastSeat, restoreStageSeatPose } from "./studio-stage-recast-seat";
-import { readStageRecastNames } from "./studio-stage-recast-target";
+import { readStageRecastNames, readStageRecastRoot, type StageRecastCache } from "./studio-stage-recast-target";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
-type Model = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale" | "runtimeVariant"> & {
-  readonly record: Pick<StudioBg3dModelRootCacheEntry["record"], "id" | "contentHash" | "byteSize">;
-};
-interface Host extends Pick<StudioBg3dModelImportActionsContext, "materialBackend" | "physicsRuntimeSourceRef"> {
-  readonly modelRootCacheRef: { readonly current: ReadonlyMap<string, Model> };
-}
+type Host = StageRecastCache & Pick<StudioBg3dModelImportActionsContext, "physicsRuntimeSourceRef">;
 
 const stoolHashes = new Set(["sha256:" + webtoonStageModel("linden-stool", "desktop").sha256,
   "sha256:" + webtoonStageModel("linden-stool", "mobile").sha256]);
@@ -60,12 +53,9 @@ export function planStageRecast(
   }
   const rootOf = (storageId: string, hash: string, character: boolean) => {
     const attachment = attachments.get(storageId);
-    const cached = readStudioBg3dModelCacheEntry(ctx.modelRootCacheRef.current, storageId, ctx.materialBackend);
     if (!attachment || attachment.hash !== hash || storageIds.get(attachment.id) !== storageId
-      || parseStudioGeneric3dWorkflowMetadata(attachment)?.classification !== (character ? "character" : "prop")
-      || !cached || cached.record.id !== storageId || cached.record.contentHash !== hash
-      || cached.record.byteSize !== attachment.byteSize) rejectStageRecast();
-    return cached.root;
+      || parseStudioGeneric3dWorkflowMetadata(attachment)?.classification !== (character ? "character" : "prop")) rejectStageRecast();
+    return readStageRecastRoot(ctx, storageId, attachment) ?? rejectStageRecast();
   };
   const from = rootOf(modelId, cast.sourceHash, true);
   const to = rootOf(incoming.modelId, cast.targetHash, true);
@@ -115,6 +105,7 @@ export function planStageRecast(
   const { document } = candidate.value;
   const selected = document.nodes.find(node => node.id === instanceId);
   if (selected?.kind !== "model" || selected.attachmentId !== attachments.get(incoming.modelId)?.id
+    || !jsonStructuresEqual(selected.morph, before.customModels.find(model => model.id === instanceId)?.morph)
     || !jsonStructuresEqual(document.materialEditing, before.document.materialEditing)
     || !jsonStructuresEqual(document.shots, baseDocument.shots)
     || !jsonStructuresEqual(document.output, before.document.output)) rejectStageRecast();

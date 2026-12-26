@@ -394,7 +394,8 @@ export function useStudioBg3dEditorRestoreEffects(h: StudioBg3dEditorHostBag) {
     if (isRestoringScene || isBatchRenderingShots || isCapturing || isTransforming) return;
     return scheduleStudioBg3dSceneHistoryCheckpoint({
       refs: commandHistoryRefs, scene: { primitives, customModels, document: sceneBaseDocument },
-      isBlocked: () => captureInFlightRef.current || Boolean(cameraLensGestureBeforeViewRef.current) || Boolean(h.ltGradeDocumentGestureRef?.current),
+      isBlocked: () => captureInFlightRef.current || Boolean(cameraLensGestureBeforeViewRef.current) || Boolean(h.ltGradeDocumentGestureRef?.current)
+        || h.stageFaceGesture?.current.customModels === customModels,
       readView: () => viewportApiRef.current?.readView() ?? null,
       onCommit: receipt => { setCanUndo(receipt.canUndo); setCanRedo(receipt.canRedo); },
     });

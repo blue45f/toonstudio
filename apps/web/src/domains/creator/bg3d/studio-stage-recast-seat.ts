@@ -1,7 +1,7 @@
 import { Group, MathUtils, Quaternion, Vector3, type Object3D } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 
-import { MAX_WORLD_COORDINATE } from "../contracts/studio-bg3d-scene-document-primitives";
+import { jsonStructuresEqual, MAX_WORLD_COORDINATE } from "../contracts/studio-bg3d-scene-document-primitives";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import {
   collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController, type StudioBg3dThreeJointDescriptor,
@@ -11,6 +11,7 @@ import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { stageCafeSeatStatus, type StageCafeFixture } from "./studio-stage-cafe-seating";
 import { mirrorStageBodyPose } from "./studio-stage-character-controls";
+import { canRecastStageFace } from "./studio-stage-recast-anchor";
 import {
   buildStagePoseJointOverrides, resolveStageHumanoidJointMap, STUDIO_STAGE_ACTING_POSE_PRESETS,
 } from "./studio-stage-pose-presets";
@@ -93,7 +94,7 @@ export function restoreStageSeatPose(actor: Model, from: Object3D): Model {
 
 /** 캐시 원본의 정규화 배율을 유지하고 그 바깥에 원고의 변환을 한 번만 적용한다. */
 function placed(model: Model, copy: Object3D) {
-  if (model.parentId || model.animation || model.morph?.enabled || model.constraints?.enabled
+  if (model.parentId || model.animation || model.constraints?.enabled
     || !model.scale.every(value => Number.isFinite(value) && value > 0)
     || !model.rotation.every(Number.isFinite) || !model.position.every(Number.isFinite)) return null;
   const frame = new Group().add(copy);
@@ -137,7 +138,7 @@ function posedSeat(model: Model, root: Object3D) {
 
 function fixture({ model, root }: Stool): StageCafeFixture | null {
   // 기울어진 의자는 경계의 최고점이 좌판이 아니다. 부모 좌표도 이 시점에는 알 수 없다.
-  if (root.parent || model.rotation[0] !== 0 || model.rotation[2] !== 0) return null;
+  if (root.parent || model.morph?.enabled || model.rotation[0] !== 0 || model.rotation[2] !== 0) return null;
   const frame = placed(model, root.clone());
   const bounds = frame && readStudioBg3dObjectWorldBounds(frame, { visibleOnly: true });
   if (!bounds) return null;
@@ -189,6 +190,7 @@ function alignSeat(before: StageSeatSupport, next: Model, after: Seated, chair: 
 export function fitStageRecastSeat(
   actor: Model, next: Model, from: Object3D, to: Object3D, stools: readonly Stool[],
 ): Model | null {
+  if (!jsonStructuresEqual(actor.morph, next.morph) || !canRecastStageFace(actor.morph, from, to)) return null;
   if (!stools.some(({ model }) => model.visible !== false) || !actor.pose?.enabled || actor.pose.weight === 0) return next;
   try {
     const before = posedSeat(actor, from);

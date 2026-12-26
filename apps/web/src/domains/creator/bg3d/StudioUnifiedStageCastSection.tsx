@@ -523,8 +523,8 @@ export function StudioUnifiedStageCastSection({
                 ) : null}
               </div> : null}
 
-              {canExpress ? <StudioStageFaceControls
-                h={h} busy={busy} targets={selectedModelMorphTargets} onNotice={onNotice}
+              {canExpress ? <StudioStageFaceControls key={"face:" + selectedCustomModel?.id + ":" + selectedCustomModel?.modelId}
+                h={h} hash={hash} busy={moving} targets={selectedModelMorphTargets} onNotice={onNotice}
               /> : null}
 
               <details data-testid="unified-multi-hand-sync-details" className="rounded-lg border border-line bg-card">

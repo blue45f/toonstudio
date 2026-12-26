@@ -2,7 +2,8 @@ import { usesStudioBg3dSurfaceMaterialEditing } from "../contracts/studio-bg3d-m
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
-import { readStageRecastNames, type StageRecast } from "./studio-stage-recast-target";
+import { readStageRecastNames, readStageRecastRoot, type StageRecast, type StageRecastCache } from "./studio-stage-recast-target";
+import { isStageFaceLayer } from "./studio-stage-face-binding";
 import { planStudioBg3dSceneEntityRemoval } from "./studio-bg3d-scene-removal";
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import type { StudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
@@ -189,7 +190,7 @@ export function captureStudioStageReplacement(
 type ImportContext = Pick<StudioBg3dModelImportActionsContext,
   "attachmentByStorageModelIdRef" | "storageModelIdByAttachmentIdRef" | "genericModelClassifications"
   | "physicsRuntimeSourceRef"> & Partial<Pick<StudioBg3dModelImportActionsContext,
-    "captureInFlightRef" | "sceneRestoreAbortRef" | "destructiveMutationGuardRef">>;
+    "captureInFlightRef" | "sceneRestoreAbortRef" | "destructiveMutationGuardRef">> & Partial<StageRecastCache>;
 
 export function rejectStageRecast(): never {
   throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",
@@ -198,7 +199,7 @@ export function rejectStageRecast(): never {
 
 function cannotRecast(item: Candidate) {
   return Boolean(item.locked || item.visible === false || item.parentId || item.linkedSourceId || item.billboard
-    || item.morph || item.constraints || item.animation || item.materialSlots?.length
+    || item.constraints || item.animation || item.materialSlots?.length
     || item.skpInteractions || item.modelTexturePaint || item.materialOverride);
 }
 
@@ -217,6 +218,7 @@ function withoutCastForBudget(ctx: ImportContext, replacement: StudioStageReplac
     || requested.gripTarget || requested.additionalPlacements || requested.poseId !== "relaxed-stand"
     || models.length !== 1 || !actor || actor.modelId !== modelId || cannotRecast(actor) || actor.handGrip
     || !attachment || attachment.hash !== cast.sourceHash
+    || (actor.morph && !isStageFaceLayer(readStageRecastRoot(ctx, modelId, attachment), actor.morph))
     || usesStudioBg3dSurfaceMaterialEditing(scene.document.materialEditing, actor, cast.sourceHash)
     || ctx.storageModelIdByAttachmentIdRef.current.get(attachment.id) !== modelId
     || ctx.genericModelClassifications.get(modelId) !== "character"

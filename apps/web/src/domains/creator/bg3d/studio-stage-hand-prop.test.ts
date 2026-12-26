@@ -35,6 +35,7 @@ import { commitStageHandProp, planStageHandProp, planStageGripRelease, planStage
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
+import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 const phone = "meshy-prop-handheld-smartphone", cup = "meshy-prop-iced-coffee-cup";
@@ -550,6 +551,47 @@ describe("웹툰 배역 교체와 손에 든 소품", () => {
       expect(readStageHand(hand, released[0].pose?.joints ?? []).values).toEqual(adjustedHand);
       inspect(incoming.root, released[0], drink, "right", cup);
     }
+  });
+
+  it("양손 소품과 마지막 표정을 함께 넘기고 검증 전이나 다른 원본이면 한 번도 교체하지 않는다", async () => {
+    const { current, actor, incoming, ctx, files, storageIds, spec, refs } = await recastFixture("mobile", true);
+    const morph = { enabled: true, weight: 0.75, targets: [{ targetKey: "mesh-0:target-0", weightOffset: 0.85 }] };
+    // 직전 표정 조작이 저장 노드에 아직 반영되지 않은 상태다.
+    current.customModels[1].morph = morph;
+    const replacement = captureStageRecast(ctx, spec);
+    if (!replacement) throw new Error("표정이 있는 인물의 교체 대상을 찾지 못했어요.");
+    const budget = () => stageImportScene(ctx, replacement, [{ classification: "character", poseId: "relaxed-stand" }]);
+    const plan = () => planStageRecast(ctx, replacement, [incoming.model], files, storageIds);
+    const prior = createStudioBg3dHistorySnapshot(current);
+    resetStudioBg3dCommandHistory(refs, prior);
+    expect(budget).toThrow(/배역/u);
+    prepareStageFaceOffsets(actor.root, actor.record.contentHash);
+    const interim = budget();
+    expect(plan).toThrow(/배역/u);
+    const cache = ctx.modelRootCacheRef.current;
+    const key = studioBg3dModelCacheKey(actor.record.id, "webgl");
+    cache.set(key, { ...actor, record: { ...actor.record, byteSize: actor.record.byteSize + 1 } });
+    expect(budget).toThrow(/배역/u);
+    cache.set(key, actor);
+    expect(ctx.commitImmediateHistoryTransition).not.toHaveBeenCalled();
+    expect(current.customModels).toEqual(prior.customModels);
+    prepareStageFaceOffsets(incoming.root, incoming.record.contentHash);
+    const next = plan();
+    if (!next) throw new Error("표정이 있는 배역을 바꾸지 못했어요.");
+    commitStudioBg3dModelImport({
+      commitImmediateHistoryTransition: ctx.commitImmediateHistoryTransition, replaceCanonicalDocumentState: vi.fn(),
+      setSelectedIds: vi.fn(), setRefTick: vi.fn(),
+    }, interim, [incoming.model], undefined, current, undefined, next);
+    expect(ctx.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    expect(stepStudioBg3dCommandHistory(refs, "undo")?.state.customModels).toEqual(prior.customModels);
+    expect(stepStudioBg3dCommandHistory(refs, "redo")?.state.customModels).toEqual(next.customModels);
+    const reopened = hydrateStudioBg3dDocumentToRuntime({ document: next.document, storageModelIdByAttachmentId: storageIds });
+    expect(reopened.diagnostics).toEqual([]);
+    const [other, cast, left, right] = reopened.customModels;
+    expect(other.morph).toBeUndefined();
+    expect(cast.morph).toEqual(morph);
+    inspect(incoming.root, cast, left, "left", phone);
+    inspect(incoming.root, cast, right, "right", cup);
   });
 
   it("맨손 인물의 이름과 위치, 동일 원본을 사용하는 상대역을 보존한다", async () => {

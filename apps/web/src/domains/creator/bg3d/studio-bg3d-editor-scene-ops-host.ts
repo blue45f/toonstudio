@@ -236,6 +236,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
   };
   const applyCommandHistoryStep = (direction: "undo" | "redo"): void => {
     if (!historyReady()) return;
+    h.finishStageFaceGesture?.();
     let placement = readStudioBg3dSharedPlacementStep(commandHistoryRefs, direction);
     if (placement && (h.ltGradeDocumentGestureRef?.current || h.cameraLensGestureBeforeViewRef?.current)) {
       if (placementHistoryBlocked()) return;
