@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { readStudioCuttoonEditorSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
+import { selectIdsByMarquee as marqueeImplementation } from "./studio-object-selection-marquee";
+import { pickObjectIdAtPoint as pickImplementation } from "./studio-object-selection-pick";
 import {
   pickObjectIdAtPoint,
   selectIdsByMarquee,
@@ -55,11 +57,14 @@ describe("selection hit helpers used by product marquee / pick paths", () => {
       "utf8",
     );
     expect(selectionFacade).toContain(
-      'export * from "./studio-object-selection-marquee"',
+      'from "./studio-object-selection-marquee"',
     );
     expect(selectionFacade).toContain(
-      'export * from "./studio-object-selection-pick"',
+      'from "./studio-object-selection-pick"',
     );
+
+    expect(selectIdsByMarquee).toBe(marqueeImplementation);
+    expect(pickObjectIdAtPoint).toBe(pickImplementation);
 
     const marqueeModule = readFileSync(
       new URL("./studio-object-selection-marquee.ts", import.meta.url),
