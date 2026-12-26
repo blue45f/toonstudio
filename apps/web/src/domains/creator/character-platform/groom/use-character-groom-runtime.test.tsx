@@ -145,6 +145,34 @@ describe("useCharacterGroomRuntime 준비와 복원", () => {
     expect(f.head.children).toHaveLength(0);
   });
 
+  it("보이지 않는 헤어는 메시를 만들지 않고, 모델을 바꾸면 이전 요청을 버린다", async () => {
+    const previous = fixture();
+    const next = fixture();
+    const hidden = { ...next.document.groom, groups: next.document.groom.groups.map(group => ({ ...group, visible: false })) };
+    const execute = vi.mocked(executeCharacterAuthoringTaskInBrowser);
+    execute.mockImplementation(async task => executeCharacterAuthoringTask(task));
+    const hook = renderHook(({ f, visible }) => useCharacterGroomRuntime({
+      h: f.h,
+      document: { ...f.document, groom: visible ? f.document.groom : hidden },
+      modelKey: "model:test",
+    }), { initialProps: { f: previous, visible: true } });
+    hook.rerender({ f: next, visible: false });
+    await act(async () => { await vi.dynamicImportSettled(); });
+    expect(hook.result.current).toMatchObject({ status: "ready", guideCount: 0, triangleCount: 0 });
+    expect(execute).not.toHaveBeenCalled();
+    expect(previous.head.children).toHaveLength(0);
+    expect(next.head.children).toHaveLength(0);
+    hook.rerender({ f: next, visible: true });
+    await waitFor(() => expect(hook.result.current.status).toBe("ready"));
+    expect(next.head.children[0]?.children).toHaveLength(1);
+    expect(execute).toHaveBeenCalledTimes(1);
+    hook.rerender({ f: next, visible: false });
+    expect(hook.result.current).toMatchObject({ status: "ready", guideCount: 0 });
+    expect(next.head.children).toHaveLength(0);
+    expect(previous.head.children).toHaveLength(0);
+    hook.unmount();
+  });
+
   it("미리보기 취소 후 늦은 Worker가 돌아와도 원본 메시와 현재 준비 상태를 덮어쓰지 않는다", async () => {
     const f = fixture();
     const requests: { readonly resolve: (value: CharacterAuthoringWorkerResultPayload) => void; readonly payload: CharacterAuthoringWorkerResultPayload }[] = [];
@@ -152,6 +180,7 @@ describe("useCharacterGroomRuntime 준비와 복원", () => {
       requests.push({ resolve, payload: executeCharacterAuthoringTask(task) });
     }));
     const hook = renderHook(({ document }) => useCharacterGroomRuntime({ h: f.h, document, modelKey: "model:test" }), { initialProps: { document: f.document } });
+    await waitFor(() => expect(requests).toHaveLength(1));
     const first = requests[0];
     if (!first) throw new Error("첫 요청이 없습니다.");
     await act(async () => { first.resolve(first.payload); });
