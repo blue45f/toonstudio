@@ -240,13 +240,20 @@ describe("createStudioManualChunks", () => {
     }
   });
 
-  it("merges the tiny dependency-free editor leaves into the micro-model chunk", () => {
+  it("원고 호스트와 도구가 함께 읽는 작은 모듈을 편집기 묶음으로 모은다", () => {
     // 2026-10-16: 모듈마다 따로 생기던 0.4~1.4 KiB 공유 청크(gzip 효율이 나쁘다)를 합친다.
     for (const leaf of [
       "studio-shell/studio-shell-floating-layout-events.ts",
       "studio-floating-menu-layouts.ts",
       "canvas/studio-canvas-viewport-primitives.ts",
       "studio-cuttoon-editor/studio-touch-gesture-policy.ts",
+      "studio-cuttoon-editor/studio-clarity-pane-opener.ts",
+      "studio-cuttoon-editor/studio-palm-rejection.ts",
+      "drawing/studio-touch-gesture-guard.ts",
+      "workspace/quickshape-labels.ts",
+      "filter/filter-dialog-intent.ts",
+      "layer/studio-layer-age.ts",
+      "runtime-leaves/studio-living-ink-gpu-constants.ts",
       "studio-vector-reference-source-budget-receipt.ts",
       "studio-stroke-focus-activity.ts",
       "studio-horizontal-wheel.ts",
