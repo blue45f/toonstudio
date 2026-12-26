@@ -9,7 +9,7 @@ import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readi
 import { readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
 import {
-  createStudioStageJourney, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
+  checkStageAssistantLayout, createStudioStageJourney, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 
 const PEN = "#ff00cf";
@@ -63,6 +63,14 @@ async function addHair(page: Page, info: TestInfo, activate: Activate) {
   const apply = button(editor, "헤어 적용");
   await expect(apply).toBeEnabled({ timeout: PREPARE });
   await expect(editor.getByRole("status").filter({ hasText: /1 가이드 · [1-9]\d* 삼각형/u })).toBeVisible();
+  const sample = character(page).locator("[data-character-shaper-stage] canvas").first();
+  await renderedStageSample(sample);
+  const density = await sample.evaluate(node => {
+    const { width, height } = node.getBoundingClientRect();
+    const canvas = node as HTMLCanvasElement;
+    return { width, height, pixels: [canvas.width, canvas.height], scale: canvas.width / width };
+  });
+  await info.attach("hair-density", { body: JSON.stringify(density), contentType: "application/json" });
   await page.screenshot({ path: info.outputPath("hair-preview.png") });
   await activate(apply);
   await expect(apply).toBeDisabled();
@@ -150,6 +158,21 @@ async function expectInk(canvas: Locator, previous = 0) {
     timeout: 35_000, intervals: [450, 800, 1500],
     message: "실제 3D 화면에서 분홍색 펜선이 이어져 보여야 해요.",
   }).toBeGreaterThan(Math.max(2, previous + 1));
+}
+
+async function outlineControl(page: Page, activate: Activate) {
+  const room = character(page);
+  await activate(room.locator('[data-character-category="face"]'));
+  await activate(room.locator('[data-character-subslot-tabs] [data-character-slot="face-shape"]'));
+  const inspector = room.getByRole("tab", { name: "정밀 조절", exact: true });
+  if (await inspector.getAttribute("aria-selected") !== "true") await activate(inspector);
+  const section = room.getByTestId("shaper-inspector-material-section");
+  if (!await section.isVisible()) await activate(room.getByText("웹툰 음영 · 외곽선 스타일", { exact: true }));
+  const scale = section.getByRole("slider", { name: "외곽선 굵기 배율", exact: true });
+  await expect(scale).toBeEnabled();
+  await scale.scrollIntoViewIfNeeded();
+  await expect(scale).toBeInViewport({ ratio: 0.95 });
+  return scale;
 }
 
 async function showHighlights(page: Page, activate: Activate) {
@@ -289,7 +312,7 @@ async function drawingSnapshot(page: Page, info: TestInfo, label: string, locati
     model: { source: "bundled" },
     characterDocumentId: expect.stringMatching(/^character:/u),
     characterDrawing: {
-      version: 1, modelKey: character.model.id,
+      version: 1, modelKey: character.model.id, tone: { outlineScale: 2.15 },
       eyeHighlight: {
         enabled: true, linked: true, hideModelHighlight,
         left: { shape: "heart-glint", size: 1.8 }, right: { shape: "heart-glint", size: 1.8 },
@@ -329,6 +352,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const guide = room.locator("[data-character-gesture-guide]");
         if (await guide.isVisible()) await activate(guide.getByRole("button", { name: "확인" }));
         await test.step("헤어 가이드 한 가닥을 편집하고 실제 메시를 확인해 확정", () => addHair(page, info, activate));
+        await test.step("캐릭터 외곽선의 굵기를 바꾸고 컷에 보존", async () => {
+          const scale = await outlineControl(page, activate);
+          await expect(scale).toHaveValue("1");
+          await scale.press("End");
+          await expect(scale).toHaveValue("2.2");
+          await scale.press("ArrowLeft");
+          await expect(scale).toHaveValue("2.15");
+          await renderedStageSample(room.locator("[data-character-shaper-stage] canvas").first());
+          await checkStageAssistantLayout(page, info, "character-tone", "character");
+          await page.screenshot({ path: info.outputPath("character-tone.png") });
+        });
         const hideOriginal = await test.step("양쪽 눈의 하트 하이라이트를 조절", () => addHighlights(page, info, activate));
         await test.step("확대한 얼굴 표면에 분홍색 펜선을 직접 그리기", () => drawInk(page, info, mobile, activate));
         await test.step("온실과 배우를 한 화면에 놓고 상반신 구도로 촬영", async () => {
@@ -410,6 +444,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(edit).toBeEnabled({ timeout: PREPARE });
           await activate(edit);
           await expect(button(character(current), "저장하고 장면으로 돌아가기")).toBeEnabled({ timeout: PREPARE });
+          const scale = await outlineControl(current, activate);
+          await expect(scale).toHaveValue("2.15");
+          await current.screenshot({ path: info.outputPath("reopened-tone.png") });
           const { toggle, heart, size, hidden } = await showHighlights(current, activate);
           await expect(toggle).toHaveAttribute("aria-checked", "true");
           await expect(heart).toHaveAttribute("aria-pressed", "true");
