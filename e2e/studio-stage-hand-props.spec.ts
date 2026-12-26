@@ -218,6 +218,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const choices = editor.getByRole("toolbar", { name: "새 배역 후보" });
           const expectCast = async (name: string) => {
             await expect(change).toContainText(name, { timeout: PREPARE });
+            await expect.poll(() => change.evaluate(button => {
+              const image = button.querySelector("img");
+              return !!image && image.complete && image.naturalWidth > 0 && image.currentSrc === image.src;
+            }), { message: name + "의 현재 얼굴이 로드되어야 합니다.", timeout: PREPARE }).toBe(true);
             await expect(change).toBeEnabled({ timeout: PREPARE });
             await expect(picker).toHaveValue(id);
             await expect(picker.locator("option:checked")).toContainText(name);

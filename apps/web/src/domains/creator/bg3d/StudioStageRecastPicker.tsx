@@ -47,7 +47,7 @@ function Portrait({ src, name, small }: { src?: string; name: string; small?: bo
     <span aria-hidden className={cn("relative grid shrink-0 place-items-center overflow-hidden bg-raised font-bold text-fg-2",
       small ? "size-8 rounded-full" : "aspect-square w-full max-w-[3.25rem] rounded-lg")}>
       {src && src !== failed ? (
-        <img src={src} alt="" width={52} height={52} loading="lazy" decoding="async" draggable={false}
+        <img src={src} alt="" width={52} height={52} loading={small ? "eager" : "lazy"} decoding="async" draggable={false}
           className="absolute inset-x-0 top-0 h-[134%] w-full object-cover" onError={() => setFailed(src)} />
       ) : name.slice(0, 1)}
     </span>

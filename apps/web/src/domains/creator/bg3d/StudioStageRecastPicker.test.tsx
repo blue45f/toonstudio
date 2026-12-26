@@ -108,9 +108,11 @@ describe("장면에서 선택한 인물의 배역 교체", () => {
     const { toggle, search, grid } = openPicker();
     expect(toggle.textContent).toContain("현재 · 서윤");
     expect(toggle.querySelector("img")?.getAttribute("src")).toBe(actor.thumbnailUrl);
+    expect(toggle.querySelector("img")?.getAttribute("loading")).toBe("eager");
     const candidates = WEBTOON_STAGE_CAST.filter(id => id !== "seoyun")
       .map(id => webtoonStageModel(id, profile)).filter(canSelectStudioStageCatalogEntry);
     const cards = within(grid).getAllByRole("button");
+    expect(cards.every(card => card.querySelector("img")?.getAttribute("loading") === "lazy")).toBe(true);
     expect(cards.map(card => card.querySelector("img")?.getAttribute("src"))).toEqual(candidates.map(entry => entry.thumbnailUrl));
     expect(within(grid).queryByRole("button", { name: /서윤/u })).toBeNull();
     fireEvent.change(search, { target: { value: "HÁJUN 184cm 제복" } });
