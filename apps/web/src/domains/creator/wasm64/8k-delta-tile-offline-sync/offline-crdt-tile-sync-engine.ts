@@ -318,6 +318,8 @@ export class OfflineMultiDeviceTileSyncNode {
   private lamportClock = 0;
   private nodeVectorClock: Record<string, number> = {};
   private readonly tileMetadata = new Map<string, TileCausalMetadata>();
+  // 타일별로 검증·수신한 버전만 인과 관계에 포함한다. 다른 타일의 진행도는 이 타일을 대신하지 못한다.
+  private readonly tileObservedClocks = new Map<string, Readonly<Record<string, number>>>();
   private readonly conflictArchive = new Map<string, TileConflictArchiveEntry>();
   private readonly resolvedConflictIds = new Set<string>();
   private readonly defaultTimestampIso: string;
@@ -495,6 +497,7 @@ export class OfflineMultiDeviceTileSyncNode {
       const item = packet.items[i];
       if (!item) continue;
       const inc = item.metadata;
+      this.observeTileVersion(inc);
       const cur = this.tileMetadata.get(inc.tileKey) ?? null;
       appliedTransferKeys.push(item.transferKey);
       appliedTileHashes.push(inc.tileHash);
@@ -531,7 +534,9 @@ export class OfflineMultiDeviceTileSyncNode {
 
     for (let i = 0; i < packet.conflictItems.length; i += 1) {
       const entry = packet.conflictItems[i]?.entry;
-      if (!entry || this.resolvedConflictIds.has(entry.conflictId) || this.conflictArchive.has(entry.conflictId)) continue;
+      if (!entry) continue;
+      this.observeTileVersion(entry.archivedMetadata);
+      if (this.resolvedConflictIds.has(entry.conflictId) || this.conflictArchive.has(entry.conflictId)) continue;
       const win = this.tileMetadata.get(entry.tileKey) ?? null;
       if (win && constantTimeEqualHex(win.tileHash, entry.archivedMetadata.tileHash) && win.authorDeviceId === entry.archivedMetadata.authorDeviceId && win.lamportClock === entry.archivedMetadata.lamportClock) continue;
       this.conflictArchive.set(entry.conflictId, {
@@ -542,8 +547,8 @@ export class OfflineMultiDeviceTileSyncNode {
       conflictsRecorded += 1;
     }
 
-    this.lamportClock = Math.max(this.lamportClock, packet.senderLamportClock);
-    this.nodeVectorClock = cloneVectorClock(mergeVectorClocks(this.nodeVectorClock, packet.senderVectorClock));
+    // 송신자의 전체 시계는 아직 받지 못한 타일까지 포함하므로 병합하지 않는다.
+    // 위에서 실제 검증된 타일/보관 버전만 관측했다.
     return {
       ok: true, acceptedTileCount, skippedDuplicateCount, conflictsRecorded,
       appliedTransferKeys, appliedTileHashes, rejectedCorruptTiles: [],
@@ -660,15 +665,26 @@ export class OfflineMultiDeviceTileSyncNode {
     };
   }
 
+  private observeTileVersion(metadata: TileCausalMetadata): void {
+    const previous = this.tileObservedClocks.get(metadata.tileKey) ?? {};
+    this.tileObservedClocks.set(metadata.tileKey, mergeVectorClocks(previous, metadata.vectorClock));
+    this.nodeVectorClock = cloneVectorClock(mergeVectorClocks(this.nodeVectorClock, metadata.vectorClock));
+    this.lamportClock = Math.max(this.lamportClock, metadata.lamportClock);
+  }
+
   private commitCausalTileVersion(tileKey: string, coord: TileCoord, tileHash: string, parentTileHash: string, editedAtIso?: string): TileCausalMetadata {
     this.lamportClock += 1;
     this.nodeVectorClock[this.deviceId] = (this.nodeVectorClock[this.deviceId] ?? 0) + 1;
     const metadata: TileCausalMetadata = {
       tileKey, coord, tileHash, parentTileHash, lamportClock: this.lamportClock,
-      vectorClock: cloneVectorClock(this.nodeVectorClock), authorDeviceId: this.deviceId,
+      vectorClock: cloneVectorClock({
+        ...this.tileObservedClocks.get(tileKey), [this.deviceId]: this.nodeVectorClock[this.deviceId]!,
+      }), authorDeviceId: this.deviceId,
       authorRole: this.role, editedAtIso: editedAtIso ?? this.defaultTimestampIso,
     };
     this.tileMetadata.set(tileKey, metadata);
+    this.observeTileVersion(metadata);
+    this.refreshConflictArchiveWinner(tileKey, metadata);
     return metadata;
   }
 

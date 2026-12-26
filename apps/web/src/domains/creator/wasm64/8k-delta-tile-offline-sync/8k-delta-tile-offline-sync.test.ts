@@ -406,6 +406,35 @@ describe("Wave 84 — 저속망 LTE 이어받기 전송 및 뷰포트 우선 청
     expect(plan.chunks[0]?.containsViewportTile).toBe(true);
   });
 
+  it.each([false, true])("부분 청크 수신 뒤 미수신 타일을 편집하면 양쪽 버전을 보존한다 (다른 타일 후행=%s)", (reverse) => {
+    const opts = {width: 256, height: 128, tileSize: 128, layerIds: ["ink"], profile: "subway-lte-1mbps" as const};
+    const source = makeNode("desktop-partial", "desktop", opts);
+    const peer = makeNode("ipad-partial", "ipad-tablet", opts);
+    const x: TileCoord = {layerId: "ink", tileX: 0, tileY: 0};
+    const y: TileCoord = {layerId: "ink", tileX: 1, tileY: 0};
+    const sourceY = patternTile(128, 31);
+    const peerY = patternTile(128, 32);
+    if (reverse) { source.editTile(y, sourceY); source.editTile(x, patternTile(128, 30)); }
+    else { source.editTile(x, patternTile(128, 30)); source.editTile(y, sourceY); }
+    const part = source.syncDeltaToPeerResumable(peer, {
+      maxChunksThisAttempt: 1, activeViewport: {x: 0, y: 0, width: 128, height: 128, activeLayerId: "ink"},
+    });
+    expect(part.status).toBe("partial");
+    expect(peer.getTileMetadata(x)).not.toBeNull();
+    expect(peer.getTileMetadata(y)).toBeNull();
+    expect(peer.getNodeVectorClock()["desktop-partial"]).toBe(reverse ? 2 : 1);
+    const peerCommit = peer.editTile(y, peerY);
+    expect(peerCommit.metadata.vectorClock["desktop-partial"]).toBeUndefined();
+    source.syncDeltaWithPeer(peer);
+    expect(source.getManifest().merkleRoot).toBe(peer.getManifest().merkleRoot);
+    expect(source.getConflictArchive()).toHaveLength(1);
+    expect(peer.getConflictArchive()).toHaveLength(1);
+    const loser = source.getConflictArchive()[0]!;
+    const hashSet = [sha256TileHex(sourceY), sha256TileHex(peerY)].sort();
+    expect([loser.archivedMetadata.tileHash, source.getTileMetadata(y)?.tileHash].sort()).toEqual(hashSet);
+    expect(source.readConflictTilePixels(loser.conflictId).ok).toBe(true);
+  });
+
   it("지하철 LTE 전송을 50%에서 중단 후 이어받기하면 중복 전송 0건으로 비트 동일 완료된다", () => {
     const source = makeNode("desktop-lte", "desktop", { width: 256, height: 256, tileSize: 64, layerIds: ["ink"], profile: "subway-lte-1mbps" });
     const target = makeNode("ipad-lte", "ipad-tablet", { width: 256, height: 256, tileSize: 64, layerIds: ["ink"], profile: "subway-lte-1mbps" });
