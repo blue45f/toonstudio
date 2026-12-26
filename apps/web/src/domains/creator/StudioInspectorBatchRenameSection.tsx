@@ -17,7 +17,7 @@ import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-co
 import { cn } from "@/shared/lib/utils";
 
 const inputClass =
-  "min-h-11 min-w-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg outline-none placeholder:text-fg-3 focus-visible:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent lg:min-h-9 pointer-coarse:min-h-11";
+  "min-h-11 min-w-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg outline-none placeholder:text-fg-3 focus-visible:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent pointer-coarse:min-h-11";
 
 export interface StudioInspectorBatchRenameSectionProps {
   readonly elements: readonly El[];
@@ -107,7 +107,7 @@ export function StudioInspectorBatchRenameSection({
       data-studio-inspector-batch-rename="true"
       data-inspector-section="selection.batch-rename"
       data-inspector-section-open={open ? "true" : "false"}
-      className="mt-3 rounded-lg border border-line/70 bg-canvas/35"
+      className="mt-3 rounded-lg border border-line/70 bg-canvas/35 [word-break:keep-all]"
     >
       <button
         type="button"
@@ -119,7 +119,7 @@ export function StudioInspectorBatchRenameSection({
         }}
         data-inspector-control-id="selection.rename.toggle"
         data-inspector-priority="chrome"
-        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent lg:min-h-9 pointer-coarse:min-h-11"
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:min-h-11"
       >
         <span className="flex min-w-0 items-center gap-2">
           <Tag size={14} className="shrink-0 text-accent" aria-hidden />
@@ -153,7 +153,7 @@ export function StudioInspectorBatchRenameSection({
                 className={buttonClass({
                   size: "sm",
                   variant: mode === "template" ? "solid" : "quiet",
-                  className: "min-h-11 gap-1.5 pointer-coarse:min-h-11 lg:min-h-9",
+                  className: "min-h-11 gap-1.5 pointer-coarse:min-h-11",
                 })}
               >
                 <ListOrdered size={14} aria-hidden /> {bt("형식·번호", "Format · number")}
@@ -170,7 +170,7 @@ export function StudioInspectorBatchRenameSection({
                 className={buttonClass({
                   size: "sm",
                   variant: mode === "replace" ? "solid" : "quiet",
-                  className: "min-h-11 gap-1.5 pointer-coarse:min-h-11 lg:min-h-9",
+                  className: "min-h-11 gap-1.5 pointer-coarse:min-h-11",
                 })}
               >
                 <Replace size={14} aria-hidden /> {bt("찾기·바꾸기", "Find · replace")}
@@ -298,7 +298,7 @@ export function StudioInspectorBatchRenameSection({
                     className={inputClass}
                   />
                 </label>
-                <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg pointer-coarse:min-h-11 lg:min-h-9">
+                <label className="flex min-h-11 items-center gap-2 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg pointer-coarse:min-h-11">
                   <input
                     type="checkbox"
                     checked={caseSensitive}
@@ -323,7 +323,7 @@ export function StudioInspectorBatchRenameSection({
                 </span>
               </div>
               {preview.length > 0 ? (
-                <ol className="space-y-1">
+                <ol className="max-h-48 space-y-1 overflow-y-auto overscroll-contain">
                   {preview.map((item) => (
                     <li key={item.id} className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 text-xs">
                       <span className="truncate text-fg-3" title={item.currentName}>{item.currentName}</span>

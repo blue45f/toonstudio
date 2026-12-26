@@ -254,8 +254,8 @@ export function StudioVirtualSpaceCustomizationPanel({
   const decorationSyncNotice = <>
     {decorationSyncStatus === "conflict" && <div>
       <p role="status">{bt("다른 기기에서 배치를 바꿨어요. 현재 보이는 배치는 이 기기의 편집본이에요.", "Another device changed the layout. You are viewing this device’s draft.")}</p>
-      <button type="button" onClick={() => onRecoverDecorations?.("server")}>{bt("서버 배치 사용", "Use server layout")}</button>
-      <button type="button" onClick={() => onRecoverDecorations?.("device")}>{bt("이 기기 배치로 저장", "Save this device’s layout")}</button>
+      <button type="button" className="min-h-11" onClick={() => onRecoverDecorations?.("server")}>{bt("서버 배치 사용", "Use server layout")}</button>
+      <button type="button" className="min-h-11" onClick={() => onRecoverDecorations?.("device")}>{bt("이 기기 배치로 저장", "Save this device’s layout")}</button>
     </div>}
     {decorationSyncStatus === "device-error" && <div role="status">
       <p>{bt("현재 배치를 이 기기에 저장하지 못했어요.", "The current layout could not be saved on this device.")}</p>
@@ -263,10 +263,10 @@ export function StudioVirtualSpaceCustomizationPanel({
     </div>}
     {decorationSyncStatus === "local" && <div>
       <p role="status">{bt("서버 저장 대기 중이에요. 연결이 돌아오면 다시 저장해요.", "Waiting to save. The layout will sync when the connection returns.")}</p>
-      <button type="button" onClick={() => onRecoverDecorations?.("retry")}>{bt("서버 저장 다시 시도", "Retry server save")}</button>
+      <button type="button" className="min-h-11" onClick={() => onRecoverDecorations?.("retry")}>{bt("서버 저장 다시 시도", "Retry server save")}</button>
     </div>}
   </>;
-  return <section className="vs2-panel studio-vspace-customization [word-break:keep-all]" data-space-interactive="true">
+  return <section className="vs2-panel studio-vspace-customization overscroll-contain [word-break:keep-all]" data-space-interactive="true">
     <header>
       <div><h2>{bt("캐릭터·업무 공간 설정", "Character & workspace setup")}</h2></div>
       <Compass size={19} aria-hidden />
@@ -448,7 +448,7 @@ export function StudioVirtualSpaceCustomizationPanel({
         <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold text-fg">
           <span>{bt("작업실 장면 스냅샷", "Studio scene snapshots")}</span>
           {sceneSnapshotBinding.snapshots.length > 0 ? (
-            <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-fg-2 tabular-nums">
+            <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
               {sceneSnapshotBinding.snapshots.length}
             </span>
           ) : null}
@@ -483,7 +483,7 @@ export function StudioVirtualSpaceCustomizationPanel({
     <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]" data-testid="space-custom-placement-disclosure">
       <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold text-fg">
         <span>{bt("가구 배치 · 위치 편집", "Place & edit furniture")}</span>
-        <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-[11px] font-medium text-fg-2 tabular-nums">
+        <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
           {decorations.placements.length} / 36
         </span>
       </summary>
@@ -515,16 +515,21 @@ export function StudioVirtualSpaceCustomizationPanel({
           <p>{bt("포털·지정 영역·인월드 앱 같은 타일 단위 효과를 배치해요. 배치는 이 브라우저에 저장되고, 타일을 밟으면 바로 실행돼요.", "Place tile-level effects like portals, zones and in-world apps. Layouts save in this browser and trigger as soon as a tile is stepped on.")}</p>
           <StudioVirtualSpaceTileEffectEditor effects={tileEffects} onChange={onTileEffectsChange} />
         </fieldset> : null}
-        {!world && decorations.placements.length > 0 ? <details>
-          <summary className="flex min-h-11 cursor-pointer select-none items-center">{bt("배치한 오브젝트 관리", "Manage placed objects")}</summary>
-          <div className="studio-vspace-customization-placed">
-            {decorations.placements.map((item) => <button key={item.id} type="button" className="min-h-11"
-              onClick={() => commit({ ok: true, state: removeStudioVirtualDecoration(decorations, item.id) })}>
-              <span>{bt(DECOR_LABELS[item.type][0], DECOR_LABELS[item.type][1])}</span><Trash2 size={14} aria-hidden />
-            </button>)}
-          </div>
-        </details> : null}
       </div>
     </details>
+    {!world && decorations.placements.length > 0 ? <details className="rounded-xl border border-line bg-card/60 p-2.5 [word-break:keep-all]" data-testid="space-custom-placed-disclosure">
+      <summary className="flex min-h-11 cursor-pointer select-none items-center justify-between gap-2 text-xs font-semibold text-fg">
+        <span>{bt("배치한 오브젝트 관리", "Manage placed objects")}</span>
+        <span className="rounded-md border border-line bg-panel px-1.5 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
+          {decorations.placements.length}
+        </span>
+      </summary>
+      <div className="studio-vspace-customization-placed overscroll-contain">
+        {decorations.placements.map((item) => <button key={item.id} type="button" className="min-h-11"
+          onClick={() => commit({ ok: true, state: removeStudioVirtualDecoration(decorations, item.id) })}>
+          <span>{bt(DECOR_LABELS[item.type][0], DECOR_LABELS[item.type][1])}</span><Trash2 size={14} aria-hidden />
+        </button>)}
+      </div>
+    </details> : null}
   </section>;
 }

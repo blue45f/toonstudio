@@ -298,7 +298,7 @@ export function StudioAppSettingsPanel({
                   </h2>
                   <span
                     className={cn(
-                      "rounded-full border px-2 py-0.5 text-xs font-semibold",
+                      "rounded-full border px-2 py-0.5 text-xs font-semibold tabular-nums",
                       changedCount > 0
                         ? "border-accent/25 bg-accent-soft text-accent"
                         : "border-line bg-card text-fg-3",
@@ -318,7 +318,7 @@ export function StudioAppSettingsPanel({
               type="button"
               className={cn(
                 buttonClass({ size: "sm", variant: "quiet" }),
-                "min-h-10 min-w-10 max-lg:min-h-11 max-lg:min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                "min-h-11 min-w-11 pointer-coarse:min-h-11 pointer-coarse:min-w-11",
               )}
               onClick={onClose}
               aria-label={t("studio.settings.panelCloseAria")}
@@ -338,13 +338,13 @@ export function StudioAppSettingsPanel({
               value={query}
               onChange={(event) => setQuery(event.target.value.slice(0, 100))}
               placeholder={t("studio.settings.center.searchPlaceholder")}
-              className="h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-10 pointer-coarse:h-11 pointer-coarse:min-h-11"
+              className="h-11 min-h-11 w-full rounded-xl border border-line bg-card pl-9 pr-3 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:h-11 pointer-coarse:min-h-11"
             />
           </label>
 
           {query.trim() ? (
             <div
-              className="mt-2 rounded-xl border border-line bg-card/80 p-2"
+              className="mt-2 max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-line bg-card/80 p-2"
               role="region"
               aria-label={t("studio.settings.center.searchResultsAria")}
             >
@@ -460,7 +460,7 @@ export function StudioAppSettingsPanel({
                     >
                       <span className="min-w-0 flex-1">
                         <span className="block text-xs font-semibold text-fg">{tabLabel}</span>
-                        <span className="mt-0.5 block text-xs text-fg-3">
+                        <span className="mt-0.5 block text-xs tabular-nums text-fg-3">
                           {changes > 0
                             ? tx("studio.settings.center.tabChanged", { count: changes })
                             : t("studio.settings.center.tabDefault")}
@@ -472,7 +472,7 @@ export function StudioAppSettingsPanel({
                       type="button"
                       className={cn(
                         buttonClass({ size: "sm", variant: "quiet" }),
-                        "mt-1 min-h-10 w-full justify-center text-xs max-lg:min-h-11 pointer-coarse:min-h-11",
+                        "mt-1 min-h-11 w-full justify-center text-xs pointer-coarse:min-h-11",
                       )}
                       disabled={changes === 0}
                       onClick={() => {
@@ -511,7 +511,7 @@ export function StudioAppSettingsPanel({
                   {diagnosticRows.map(([label, value]) => (
                     <div key={label} className="rounded-lg bg-card/60 p-2.5">
                       <dt className="text-fg-3">{label}</dt>
-                      <dd className="mt-1 font-semibold text-fg">{value}</dd>
+                      <dd className="mt-1 font-semibold tabular-nums text-fg">{value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -531,7 +531,7 @@ export function StudioAppSettingsPanel({
                     type="button"
                     className={cn(
                       buttonClass({ size: "sm", variant: "outline" }),
-                      "min-h-10 max-lg:min-h-11 pointer-coarse:min-h-11",
+                      "min-h-11 pointer-coarse:min-h-11",
                     )}
                     onClick={() => createSettingsDownload(serializeStudioAppSettings(settings))}
                   >
@@ -542,7 +542,7 @@ export function StudioAppSettingsPanel({
                     type="button"
                     className={cn(
                       buttonClass({ size: "sm", variant: "outline" }),
-                      "min-h-10 max-lg:min-h-11 pointer-coarse:min-h-11",
+                      "min-h-11 pointer-coarse:min-h-11",
                     )}
                     onClick={() => importInputRef.current?.click()}
                   >
@@ -569,7 +569,7 @@ export function StudioAppSettingsPanel({
                     type="button"
                     className={cn(
                       buttonClass({ size: "sm", variant: "quiet" }),
-                      "mt-2 min-h-10 text-bad max-lg:min-h-11 pointer-coarse:min-h-11",
+                      "mt-2 min-h-11 text-bad pointer-coarse:min-h-11",
                     )}
                     onClick={() => {
                       void runStudioDestructiveAction({
@@ -608,7 +608,7 @@ export function StudioAppSettingsPanel({
                 {onRetryPersistence ? (
                   <button
                     type="button"
-                    className="min-h-10 rounded-lg px-2 font-semibold underline decoration-warning/50 underline-offset-2 hover:bg-warning/10 max-lg:min-h-11 pointer-coarse:min-h-11"
+                    className="min-h-11 rounded-lg px-2 font-semibold underline decoration-warning/50 underline-offset-2 hover:bg-warning/10 pointer-coarse:min-h-11"
                     onClick={onRetryPersistence}
                   >
                     {t("studio.settings.other.persistenceRetry")}
@@ -633,7 +633,7 @@ export function StudioAppSettingsPanel({
             type="button"
             className={cn(
               buttonClass({ size: "sm", variant: "outline" }),
-              "min-h-10 max-lg:min-h-11 pointer-coarse:min-h-11",
+              "min-h-11 pointer-coarse:min-h-11",
             )}
             onClick={onClose}
           >

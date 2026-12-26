@@ -87,7 +87,7 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
       id="director-tabpanel-dubbing"
       aria-labelledby="director-tab-dubbing"
       data-testid="director-tabpanel-dubbing"
-      className="min-w-0 space-y-3"
+      className="min-w-0 space-y-3 [word-break:keep-all]"
     >
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
         <div role="group" aria-label={pick("더빙 언어 선택", "Dubbing language")} className="fx-swipe-snap-rail min-w-0 max-w-full items-center gap-1.5 pr-6">
@@ -161,11 +161,11 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold text-fg">{provider.displayName}</span>
-              <span className="rounded bg-good-soft px-1.5 py-0.5 font-mono text-[11px] text-good tabular-nums">
+              <span className="rounded bg-good-soft px-1.5 py-0.5 font-mono text-xs text-good tabular-nums">
                 {provider.withinFreeBudget ? pick("무료 한도 내", "Within free cap") : pick("분할 권장", "Split batch")}
               </span>
             </div>
-            <p className="mt-1 break-words font-mono text-[11px] text-fg-2 tabular-nums">
+            <p className="mt-1 break-words font-mono text-xs text-fg-2 tabular-nums">
               {provider.defaultVoiceId} · {provider.estimatedCharacters}/{provider.maxFreeCharactersPerBatch} chars
             </p>
           </div>
@@ -180,7 +180,7 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
             </h3>
             <span
               data-testid="dubbing-preview-limit-badge"
-              className="rounded-lg border border-good/30 bg-good-soft px-2 py-0.5 text-[11px] font-semibold text-good tabular-nums [word-break:keep-all]"
+              className="rounded-lg border border-good/30 bg-good-soft px-2 py-0.5 text-xs font-semibold text-good tabular-nums [word-break:keep-all]"
             >
               {pick(
                 `${MAX_PREVIEW_SECONDS}초 무료 미리듣기 · ${MAX_PREVIEW_CHARS}자 · ₩0`,
@@ -189,7 +189,7 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
             </span>
             <span
               data-testid="dubbing-cache-hit-badge"
-              className="rounded-lg border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg-2 tabular-nums [word-break:keep-all]"
+              className="rounded-lg border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums [word-break:keep-all]"
             >
               {pick(
                 `로컬 캐시 적중 ${previewSnapshot.cacheStats.hitCount}회`,
@@ -220,7 +220,7 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
               <li key={cue.cueId} className="ink-frame min-w-0 rounded-lg border border-line bg-panel p-2.5 text-xs">
                 <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[11px] text-fg-2 tabular-nums">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-fg-2 tabular-nums">
                       <span className="font-sans font-semibold text-fg [word-break:keep-all]">{cue.speakerName}</span>
                       <span className="break-words [word-break:keep-all]">
                         {formatSec(cue.startSeconds)} → {formatSec(cue.endSeconds)} · {cue.voiceToneLabel} · {cue.speakingRate.toFixed(2)}x
@@ -259,7 +259,7 @@ export function MotionDubbingCueSheetTab(props: MotionDubbingCueSheetTabProps): 
         </ul>
         <pre
           data-testid="dubbing-webvtt-preview"
-          className="mt-3 max-h-36 max-w-full overflow-auto overscroll-contain rounded-lg border border-line bg-panel p-2.5 font-mono text-[11px] text-fg-2"
+          className="mt-3 max-h-36 max-w-full overflow-auto overscroll-contain rounded-lg border border-line bg-panel p-2.5 font-mono text-xs text-fg-2"
         >
           {activeSheet.webvtt}
         </pre>

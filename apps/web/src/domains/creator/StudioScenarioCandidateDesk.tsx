@@ -168,7 +168,7 @@ export function StudioScenarioCandidateDesk({
   return (
     <section
       aria-labelledby="scenario-candidate-desk-title"
-      className="mb-3 rounded-xl border border-accent/25 bg-accent/5 p-3"
+      className="mb-3 rounded-xl border border-accent/25 bg-accent/5 p-3 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-start gap-2">
         <div className="min-w-0 flex-1">
@@ -183,7 +183,7 @@ export function StudioScenarioCandidateDesk({
             품질 단계와 연출 변화 폭을 정하고 필요한 컷만 생성하세요. 새 결과는 기존 후보와
             승인을 덮어쓰지 않아요.
           </p>
-          <p className="mt-1 text-xs font-semibold text-fg-2" role="status" aria-live="polite">
+          <p className="mt-1 text-xs font-semibold tabular-nums text-fg-2" role="status" aria-live="polite">
             승인 {readiness.approved}/{readiness.total}
             {" · "}승인 필요 {readiness.unapproved + readiness.stale}
             {" · "}{r4CreatorStatusText("r4cat1.creator.scenarioDesk.missingOrFailed", "미생성·실패")} {readiness.missing + readiness.failed}
@@ -194,7 +194,7 @@ export function StudioScenarioCandidateDesk({
             type="button"
             onClick={() => setSelectedIndexes([...readiness.missingIndexes])}
             disabled={busy || readiness.missingIndexes.length === 0}
-            className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45 sm:min-h-7"
+            className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
           >
             {r4CreatorStatusText("r4cat1.creator.scenarioDesk.missingOrFailed", "미생성·실패")}
           </button>
@@ -202,7 +202,7 @@ export function StudioScenarioCandidateDesk({
             type="button"
             onClick={() => setSelectedIndexes([...readiness.reviewIndexes])}
             disabled={busy || readiness.reviewIndexes.length === 0}
-            className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45 sm:min-h-7"
+            className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
           >
             승인 필요
           </button>
@@ -210,7 +210,7 @@ export function StudioScenarioCandidateDesk({
             type="button"
             onClick={() => setSelectedIndexes(items.map((_, index) => index))}
             disabled={busy || items.length === 0}
-            className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45 sm:min-h-7"
+            className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
           >
             전체 선택
           </button>
@@ -218,7 +218,7 @@ export function StudioScenarioCandidateDesk({
             type="button"
             onClick={() => setSelectedIndexes([])}
             disabled={busy || selected.size === 0}
-            className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45 sm:min-h-7"
+            className="min-h-11 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised disabled:opacity-45"
           >
             선택 해제
           </button>
@@ -243,7 +243,7 @@ export function StudioScenarioCandidateDesk({
                 title={profile.description}
                 onClick={() => setQualityProfile(profile.id)}
                 disabled={busy}
-                className={`min-h-11 rounded-md border px-2 text-xs font-bold transition-colors pointer-coarse:min-h-11 sm:min-h-7 ${
+                className={`min-h-11 rounded-md border px-2 text-xs font-bold transition-colors ${
                   qualityProfile === profile.id
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -277,7 +277,7 @@ export function StudioScenarioCandidateDesk({
                 title={strategy.description}
                 onClick={() => setVariationStrategy(strategy.id)}
                 disabled={busy}
-                className={`min-h-11 rounded-md border px-2 text-xs font-bold transition-colors pointer-coarse:min-h-11 sm:min-h-7 ${
+                className={`min-h-11 rounded-md border px-2 text-xs font-bold transition-colors ${
                   variationStrategy === strategy.id
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised"
@@ -310,7 +310,7 @@ export function StudioScenarioCandidateDesk({
               aria-checked={variants === count}
               onClick={() => setVariants(count)}
               disabled={busy}
-              className={`min-h-11 min-w-11 rounded-md px-2 text-xs font-bold transition-colors pointer-coarse:min-h-11 pointer-coarse:min-w-11 sm:min-h-7 sm:min-w-7 ${
+              className={`min-h-11 min-w-11 rounded-md px-2 text-xs font-bold tabular-nums transition-colors ${
                 variants === count
                   ? "bg-accent text-on-accent"
                   : "text-fg-3 hover:bg-raised"
@@ -320,7 +320,7 @@ export function StudioScenarioCandidateDesk({
             </button>
           ))}
         </div>
-        <span className="text-xs text-fg-3" aria-live="polite">
+        <span className="text-xs tabular-nums text-fg-3" aria-live="polite">
           {preflight.indexes.length}컷 × {preflight.variants}개 = 상대 작업량 {preflight.requestedCount}
         </span>
         <button
@@ -328,7 +328,7 @@ export function StudioScenarioCandidateDesk({
           onClick={openCutPlan}
           disabled={!canGenerate}
           title={generationDisabledReason}
-          className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-8"
+          className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-semibold tabular-nums text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-45"
         >
           <Compass size={13} aria-hidden />
           {generationActionLabel ?? `선택 컷 후보 ${preflight.requestedCount}개 생성`}
@@ -383,14 +383,14 @@ export function StudioScenarioCandidateDesk({
               className="min-w-0 rounded-lg border border-line bg-card/75 p-2"
             >
               <div className="flex items-center gap-2">
-                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2 sm:min-h-7">
+                <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-fg-2">
                   <input
                     type="checkbox"
                     checked={selected.has(index)}
                     onChange={() => toggleIndex(index)}
                     disabled={busy}
                     aria-label={`${index + 1}번 컷 후보 생성 선택`}
-                    className="size-4 accent-accent"
+                    className="size-4 shrink-0 accent-accent"
                   />
                   컷 {index + 1}
                 </label>
@@ -489,7 +489,7 @@ export function StudioScenarioCandidateDesk({
                       || selectedCandidateStale
                       || item.approvedImageCandidateId === selectedCandidate.id
                     }
-                    className="inline-flex min-h-10 items-center gap-1 rounded-md border border-good/35 bg-good/10 px-2 text-xs font-semibold text-good hover:bg-good/15 disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-7"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-md border border-good/35 bg-good/10 px-2 text-xs font-semibold text-good hover:bg-good/15 disabled:cursor-not-allowed disabled:opacity-45"
                   >
                     <ShieldCheck size={11} aria-hidden />
                     {item.approvedImageCandidateId === selectedCandidate.id

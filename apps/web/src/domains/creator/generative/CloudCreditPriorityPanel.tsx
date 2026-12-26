@@ -207,7 +207,7 @@ export function CloudCreditPriorityPanel({
           </p>
         </div>
 
-        <span className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-full border border-good/45 bg-good/12 px-3 text-xs font-bold tabular-nums text-fg">
+        <span className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-good/45 bg-good/12 px-3 text-xs font-bold tabular-nums text-fg">
           <ShieldCheck size={14} className="text-good" aria-hidden="true" />
           {bt(
             plan.spendingPolicy.confirmationLabel.ko,
@@ -252,7 +252,7 @@ export function CloudCreditPriorityPanel({
                 </span>
                 <span
                   className={cn(
-                    "inline-flex min-h-6 items-center rounded-full border px-2 text-[11px] font-bold tabular-nums",
+                    "inline-flex min-h-11 items-center rounded-full border px-2.5 text-xs font-bold tabular-nums",
                     tierStatusBadgeClass(tierItem.status),
                   )}
                 >
@@ -266,7 +266,7 @@ export function CloudCreditPriorityPanel({
               <p className="mt-1 text-xs leading-5 tabular-nums text-fg-2">
                 {bt(tierItem.detail.ko, tierItem.detail.en)}
               </p>
-              <p className="mt-2 border-t border-line pt-2 text-[11px] leading-4 tabular-nums text-fg-3">
+              <p className="mt-2 border-t border-line pt-2 text-xs leading-4 tabular-nums text-fg-3">
                 {bt(tierItem.quotaSummary.ko, tierItem.quotaSummary.en)}
               </p>
             </li>
@@ -392,7 +392,7 @@ export function CloudCreditPriorityPanel({
               <span>{bt("크레딧 소진 전환·시뮬레이션", "Simulate credit exhaustion")}</span>
               <span
                 className={cn(
-                  "inline-flex min-h-6 items-center rounded-full border px-2 text-[11px] font-bold tabular-nums",
+                  "inline-flex min-h-11 items-center rounded-full border px-2.5 text-xs font-bold tabular-nums",
                   simulationOverrideCount > 0
                     ? "border-accent/50 bg-accent-soft text-accent"
                     : "border-line bg-card text-fg-3",
@@ -475,7 +475,7 @@ export function CloudCreditPriorityPanel({
               <span>{blocked
                 ? bt("로컬 GPU VRAM 사양", "Local GPU VRAM")
                 : bt("프롬프트 미리보기 · 로컬 GPU VRAM 사양", "Prompt preview & local GPU VRAM")}</span>
-              <span className="inline-flex min-h-6 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-card px-2 text-[11px] font-bold tabular-nums text-fg-2">
+              <span className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border border-line bg-card px-2.5 text-xs font-bold tabular-nums text-fg-2">
                 {bt(`권장 ${plan.recommendedVramGb}GB`, `${plan.recommendedVramGb}GB rec.`)}
               </span>
             </span>
@@ -492,7 +492,7 @@ export function CloudCreditPriorityPanel({
                 <p className="text-xs font-bold text-fg">
                   {bt(plan.payload.title.ko, plan.payload.title.en)}
                 </p>
-                <pre className="mt-1.5 max-h-48 overflow-auto overscroll-contain whitespace-pre-wrap break-words rounded-xl border border-line bg-card p-3 font-mono text-[11px] leading-5 text-fg-2">
+                <pre className="mt-1.5 max-h-48 overflow-auto overscroll-contain whitespace-pre-wrap break-words rounded-xl border border-line bg-card p-3 font-mono text-xs leading-5 text-fg-2">
                   {plan.payload.copyablePrompt}
                 </pre>
               </div>
@@ -517,14 +517,14 @@ export function CloudCreditPriorityPanel({
                     >
                       <div className="flex flex-wrap items-center justify-between gap-1.5">
                         <strong className="font-bold tabular-nums text-fg">{entry.tierLabel}</strong>
-                        <span className="text-[11px] font-semibold text-fg-2 tabular-nums">
+                        <span className="text-xs font-semibold text-fg-2 tabular-nums">
                           {entry.engines.join(" · ")}
                         </span>
                       </div>
-                      <p className="mt-1 text-[11px] leading-4 text-fg-3 tabular-nums">
+                      <p className="mt-1 text-xs leading-4 text-fg-3 tabular-nums">
                         {bt(entry.note.ko, entry.note.en)}
                       </p>
-                      <p className="mt-1 text-[11px] text-fg-2">
+                      <p className="mt-1 text-xs text-fg-2 tabular-nums">
                         {bt("지원 모드", "Modes")}:{" "}
                         {entry.recommendedModes
                           .map((modeKind) => {

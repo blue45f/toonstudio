@@ -7,12 +7,26 @@
   flex: 0 0 auto;
   border: 1px solid var(--spectrum-domain-pigment-border, var(--color-line));
   border-radius: 0.5625rem;
+  background:
+    radial-gradient(
+      circle at 26% 18%,
+      oklch(1 0 0 / 0.24) 0%,
+      transparent 48%
+    ),
+    radial-gradient(
+      circle at 78% 78%,
+      color-mix(in oklch, var(--spectrum-icon-secondary, var(--color-warn)) 24%, transparent) 0%,
+      transparent 62%
+    ),
+    color-mix(in oklch, var(--spectrum-icon-wash, var(--color-accent-soft)) 92%, var(--color-card));
   box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.22),
-    0 1px 2px oklch(0.14 0.008 68 / 0.14);
+    inset 0 1px 0 oklch(1 0 0 / 0.34),
+    inset 0 -1px 0 oklch(0.14 0.008 68 / 0.1),
+    0 1px 3px oklch(0.14 0.008 68 / 0.16);
   transition:
     transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 160ms ease,
+    background-color 160ms ease,
     box-shadow 160ms ease;
 }
 .spectrum-nav-badge.spectrum-duotone-icon[data-icon-scale="sm"] {
@@ -42,11 +56,11 @@
   box-shadow: inset 0 1px 0 color-mix(in oklch, currentColor 24%, transparent);
 }
 :is(a, button, summary):hover .spectrum-nav-badge.spectrum-duotone-icon {
-  transform: translateY(-1px);
+  transform: translateY(-1.5px);
   border-color: var(--spectrum-domain-pigment, var(--color-accent));
   box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.28),
-    0 4px 10px -4px var(--spectrum-domain-pigment-ring, transparent);
+    inset 0 1px 0 oklch(1 0 0 / 0.4),
+    0 5px 12px -4px var(--spectrum-domain-pigment-ring, color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 32%, transparent));
 }
 :is(a, button, summary):hover .spectrum-nav-badge.spectrum-duotone-icon[data-nav-tone="on-accent"] {
   border-color: color-mix(in oklch, currentColor 48%, transparent);
@@ -66,7 +80,7 @@
 }
 .spectrum-nav-svg [data-duotone-layer="secondary"] {
   fill: var(--spectrum-icon-secondary, currentColor);
-  fill-opacity: 0.72;
+  fill-opacity: 0.8;
   stroke: none;
 }
 .spectrum-nav-svg [data-duotone-layer="primary"] {

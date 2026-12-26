@@ -32,7 +32,7 @@ import type { StudioBg3dSkpUnitDecision } from "./studio-bg3d-skp-import";
 
 const FOCUS_RING =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
-const SMALL_BUTTON = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${FOCUS_RING} disabled:cursor-not-allowed disabled:opacity-45 sm:min-h-9`;
+const SMALL_BUTTON = `inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${FOCUS_RING} disabled:cursor-not-allowed disabled:opacity-45`;
 
 function cx(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(" ");
@@ -173,7 +173,7 @@ function ResultCard({
           aria-label={`${entry.sourceName} 변환 결과 닫기`}
           onClick={() => onDismiss(entry.id)}
           className={cx(
-            "-mr-1 -mt-1 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg sm:size-9",
+            "-mr-1 -mt-1 inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg",
             FOCUS_RING,
           )}
         >
@@ -211,7 +211,7 @@ function ResultCard({
       ) : null}
 
       <details className="mt-2 text-fg-3">
-        <summary className={cx("min-h-11 cursor-pointer py-2 font-semibold text-fg-2 sm:min-h-9", FOCUS_RING)}>
+        <summary className={cx("min-h-11 cursor-pointer py-2 font-semibold text-fg-2", FOCUS_RING)}>
           자세히 보기
         </summary>
         <ul className="space-y-1 break-words pb-1 [overflow-wrap:anywhere]">
