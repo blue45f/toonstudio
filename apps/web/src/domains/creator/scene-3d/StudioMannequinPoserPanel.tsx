@@ -46,11 +46,11 @@ import { getProductStudioMannequinStateSqliteRepository } from "./studio-mannequ
 import { applyStudioBodyMorph, type StudioBodyMorph } from "./studio-body-morphs";
 import type { StudioMannequinSurfaceMode } from "./studio-mannequin-ecorche-anatomy";
 import { useStudioMannequinHandGestures } from "./use-studio-mannequin-hand-gestures";
-import { handsForMannequinDocument, relaxedMannequinHands, resolveStudioMannequinLibraryHandState, useStudioMannequinHandPose } from "./use-studio-mannequin-hand-pose";
+import { handsForMannequinDocument, highFiveHands, relaxedMannequinHands, resolveStudioMannequinLibraryHandState, useStudioMannequinHandPose } from "./use-studio-mannequin-hand-pose";
 import {
   analyzeStudioMannequinGesture, applyStudioMannequinBreathingParams, applyStudioMannequinGazeTarget, type StudioMannequinHandContactTargetId,
 } from "./studio-mannequin-gesture-dynamics";
-import { matchingBodyRegion, matchingHandGrip, UNPINNED, quickHandGripEdit, quickSideEdit, rotateJointByStep } from "./studio-mannequin-quick-pose-edit";
+import { applyRecommendedHandGrip, matchingBodyRegion, matchingHandGrip, UNPINNED, quickHandGripEdit, quickSideEdit, rotateJointByStep } from "./studio-mannequin-quick-pose-edit";
 import { applyPinPreservingPoseEdit, QUICK_BODY_REGION_OPTIONS, type AiSceneStagingRecommendation, type AnatomicalPinState, type GizmoManipulationMode, type HandGripQuickPresetId, type QuickBodyRegionId, type QuickExpressionPresetId } from "./studio-3d-tactile-pose-controls";
 import { Studio3dPoseQuickGizmoBar, type Studio3dPoseQuickGizmoBarProps } from "./Studio3dPoseQuickGizmoBar";
 import {
@@ -989,9 +989,9 @@ export function StudioMannequinPoserPanel({
   const applyDuoPreset = useCallback((presetId: string, leadPose: StudioMannequinPose) => {
     const before = { partner: duoPartnerRef.current, partnerHistory: duo.readHistory(), posePreset: lastPosePresetId };
     const plan = placeDuo({ presetId, leadPose, leadParams: params });
-    commitPoseWithHistory(plan.leadPose, {}, { duo: before });
+    commitPoseWithHistory(plan.leadPose, { hands: highFiveHands(plan, "lead", handsRef.current) }, { duo: before });
     setActiveFigure("lead");
-  }, [commitPoseWithHistory, duo, lastPosePresetId, params, placeDuo, setActiveFigure]);
+  }, [commitPoseWithHistory, duo, handsRef, lastPosePresetId, params, placeDuo, setActiveFigure]);
   const applyPosePreset = useCallback((presetId: string) => {
     const preset = STUDIO_MANNEQUIN_POSE_PRESETS.find((entry) => entry.id === presetId);
     if (!preset) return;
@@ -1204,10 +1204,10 @@ export function StudioMannequinPoserPanel({
   const handleQuickApplyAi = useCallback((rec: AiSceneStagingRecommendation) => {
     changeExpression(rec.expressionId);
     applyPosePreset(rec.posePresetId);
-    handleQuickApplyHandGrip(rec.handGripId, multiHandSync);
+    applyRecommendedHandGrip(rec, handleQuickApplyHandGrip);
     handleQuickApplyLens(rec.cameraLensId);
     handleQuickApplyTimeOfDay(rec.mannequinTimeOfDay);
-  }, [applyPosePreset, changeExpression, handleQuickApplyHandGrip, handleQuickApplyLens, handleQuickApplyTimeOfDay, multiHandSync]);
+  }, [applyPosePreset, changeExpression, handleQuickApplyHandGrip, handleQuickApplyLens, handleQuickApplyTimeOfDay]);
 
   useStudioMannequinPageActions({
     handle: quickActionRef, scene: readyScene, solver: open ? externalSolverRequest : undefined,

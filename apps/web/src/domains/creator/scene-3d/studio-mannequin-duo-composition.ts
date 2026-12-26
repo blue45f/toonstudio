@@ -312,7 +312,7 @@ export interface StudioMannequinDuoCorrections {
   /** 주인공 포즈 자체의 접지 어긋남(m). 호스트가 주인공에도 적용할 수 있다. */
   readonly leadGroundAdjustM: number;
   /** 손 접촉 IK — 맞춘 손 수와 목표 손목까지 남은 최대 거리(m). */
-  readonly handContacts: { readonly count: number; readonly maxErrorM: number };
+  readonly handContacts: { readonly count: number; readonly maxErrorM: number; readonly leadSide?: "left" | "right" };
   readonly gaze: {
     readonly leadYawDeg: number;
     readonly leadPitchDeg: number;
@@ -403,7 +403,13 @@ export function solveStudioMannequinDuoPlacement(
     ? partnerMeasure.halfDepthM
     : partnerMeasure.halfWidthM;
   const surfaceSum = leadHalf + partnerHalf;
-  const desiredDistance = surfaceSum + composition.gapM;
+  let desiredDistance = surfaceSum + composition.gapM;
+  if (composition.id === "duo-high-five") {
+    // 팔을 들어 마주칠 여유와 발끝 간격을 함께 확보한다. SD 체형은 팔보다 발 길이가 간격을 좌우한다.
+    const reach = (spec: StudioMannequinSpec) => spec.chains.rightArm.upperLength + spec.chains.rightArm.lowerLength;
+    const toes = (spec: StudioMannequinSpec) => spec.headUnit * (spec.params.footScale ?? 1);
+    desiredDistance = Math.max(desiredDistance, 0.53 * (reach(leadSpec) + reach(partnerSpec)), 0.76 * (toes(leadSpec) + toes(partnerSpec)));
+  }
   const minDistance = Math.max(0.05, surfaceSum - composition.maxOverlapM);
   let distance = Math.max(desiredDistance, minDistance);
   let collisionPush = Math.max(0, minDistance - desiredDistance);
@@ -525,11 +531,13 @@ export function solveStudioMannequinDuoPlacement(
 
   // ── 경고 영수증 ──
   const warnings: string[] = [];
-  if (contacts.maxErrorM > 0.05) {
+  if (composition.id === "duo-high-five" && contacts.count === 0) {
+    warnings.push("손바닥을 맞대려면 팔을 무리하게 꺾어야 해서 두 사람의 원래 팔 자세를 유지했어요.");
+  } else if (contacts.maxErrorM > 0.05) {
     warnings.push("팔 길이가 모자라 손이 닿을 자리까지 다 뻗지 못했어요.");
   }
   const heightDiff = Math.abs(leadMeasure.heightM - partnerMeasure.heightM);
-  if (heightDiff >= 0.2) {
+  if (heightDiff >= 0.2 && composition.id !== "duo-high-five") {
     warnings.push(
       `키 차이가 ${Math.round(heightDiff * 100)}cm라 접촉 위치가 어긋날 수 있어요. 시선은 자동으로 맞췄어요.`,
     );
@@ -558,7 +566,10 @@ export function solveStudioMannequinDuoPlacement(
       collisionPushM: round4(collisionPush),
       groundAdjustM: round4(groundAdjust),
       leadGroundAdjustM: round4(leadGroundAdjust),
-      handContacts: { count: contacts.count, maxErrorM: round4(contacts.maxErrorM) },
+      handContacts: {
+        count: contacts.count, maxErrorM: round4(contacts.maxErrorM),
+        ...(contacts.leadSide && { leadSide: contacts.leadSide }),
+      },
       gaze: {
         leadYawDeg: leadGaze.yawDeg,
         leadPitchDeg: leadGaze.pitchDeg,

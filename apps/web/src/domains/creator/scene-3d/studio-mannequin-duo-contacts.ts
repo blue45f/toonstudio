@@ -15,11 +15,16 @@ import {
   computeStudioMannequinJointFrames,
   studioMannequinMat3Apply,
   studioMannequinMat3FromEulerXyz,
+  studioMannequinMat3Multiply,
+  type StudioMannequinMat3,
+  type StudioMannequinJointFrame,
 } from "./studio-mannequin-forward-kinematics";
+import { solveStudioMannequinTwoBoneIk, studioMannequinEulerXyzFromMatrix } from "./studio-mannequin-ik";
+import {
+  getStudioMannequinJointLimit, type StudioMannequinJointId, type StudioMannequinSpec, type StudioMannequinVec3,
+} from "./studio-mannequin-model";
 import { reachStudioMannequinLimbEnd } from "./studio-mannequin-pose-ground-contact";
-
-import type { StudioMannequinJointId, StudioMannequinSpec, StudioMannequinVec3 } from "./studio-mannequin-model";
-import type { StudioMannequinPose } from "./studio-mannequin-poses";
+import { normalizeStudioMannequinPose, type StudioMannequinPose } from "./studio-mannequin-poses";
 
 export type StudioMannequinDuoFigure = "lead" | "partner";
 type ArmChain = "leftArm" | "rightArm";
@@ -35,6 +40,8 @@ export interface StudioMannequinDuoFigureState {
 }
 
 export interface StudioMannequinDuoContactResult {
+  /** 손바닥을 맞댈 때 펼칠 주인공의 손. 목표에 닿지 않으면 기존 손 모양을 지킨다. */
+  readonly leadSide?: "left" | "right";
   readonly lead: StudioMannequinPose;
   readonly partner: StudioMannequinPose;
   /** 맞춘 손 접촉 수. */
@@ -68,6 +75,7 @@ const ELBOW: Readonly<Record<ArmChain, StudioMannequinJointId>> = { leftArm: "le
 interface FigureView {
   readonly state: StudioMannequinDuoFigureState;
   joint(id: StudioMannequinJointId): Vec;
+  frame(id: StudioMannequinJointId): StudioMannequinJointFrame | undefined;
   /** 인형이 바라보는 수평 방향(월드). */
   forward(): Vec;
   /** 인형의 왼쪽(+X 로컬) 수평 방향(월드). */
@@ -86,6 +94,7 @@ function figureView(state: StudioMannequinDuoFigureState): FigureView {
   return {
     state,
     joint,
+    frame: (id) => frames.get(id),
     forward: () => [Math.sin(state.yawRad), 0, Math.cos(state.yawRad)],
     left: () => [Math.cos(state.yawRad), 0, -Math.sin(state.yawRad)],
     upperBack: () => lerp(joint("chest"), joint("neck"), 0.5),
@@ -110,11 +119,10 @@ function meetHands(
   a: { readonly figure: StudioMannequinDuoFigure; readonly view: FigureView; readonly chain: ArmChain },
   b: { readonly figure: StudioMannequinDuoFigure; readonly view: FigureView; readonly chain: ArmChain },
   gapM: number,
-  lift = 0,
 ): readonly HandTarget[] {
   const handA = a.view.joint(EFFECTOR[a.chain]);
   const handB = b.view.joint(EFFECTOR[b.chain]);
-  const middle = add(lerp(handA, handB, 0.5), scale(UP, lift));
+  const middle = lerp(handA, handB, 0.5);
   // b → a 수평 축: 각자 손목을 자기 쪽으로 gap/2 씩 물려 손바닥이 가운데에서 맞닿게 한다.
   const axis = add(a.view.state.offset, scale(b.view.state.offset, -1));
   const length = Math.hypot(axis[0], axis[2]) || 1;
@@ -206,14 +214,6 @@ const RESOLVERS: Readonly<Record<string, ContactResolver>> = {
       world: add(lead.joint("rightUpperArm"), add(scale(UP, 0.05), scale(lead.forward(), 0.03))),
     },
   ],
-  // 하이파이브: 높이 든 두 손바닥이 두 사람 가운데에서 마주친다.
-  "duo-high-five": (lead, partner) =>
-    meetHands(
-      { figure: "lead", view: lead, chain: lead.raisedArm() },
-      { figure: "partner", view: partner, chain: partner.raisedArm() },
-      0.05,
-      0.02,
-    ),
   // 팔짱: 서로의 안쪽 손이 상대 팔꿈치 앞에 걸린다.
   "duo-arm-link": (lead, partner) => [
     {
@@ -238,6 +238,111 @@ const RESOLVERS: Readonly<Record<string, ContactResolver>> = {
   },
 };
 
+function transpose(m: StudioMannequinMat3): StudioMannequinMat3 {
+  return [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
+}
+
+function handLength({ state: { spec } }: FigureView): number {
+  return 0.085 * spec.heightM * spec.params.armLength * (spec.params.handScale ?? 1);
+}
+
+/** 손바닥 중앙을 기준으로 손목과 어깨를 같은 접촉 좌표계로 옮긴다. */
+function raisedPalm(view: FigureView, chain: ArmChain, tilt: number, margin: number) {
+  const { spec, yawRad } = view.state;
+  const arm = spec.chains[chain];
+  const handScale = spec.params.handScale ?? 1;
+  // 손가락은 위로, 굽히는 쪽(+Z)은 상대 쪽으로 놓는다. 작은 손도 손목이 겹치지 않도록 18~30° 엇갈린다.
+  const spread = (18 + Math.max(0, 1 - handScale) * 48) * Math.PI / 180;
+  const orientation = studioMannequinMat3FromEulerXyz([tilt, yawRad, Math.PI + spread]);
+  const contact = studioMannequinMat3Apply(orientation, scale([0, -0.32, 0.116 + margin], handLength(view)));
+  const origin = add(view.joint(arm.rootJointId), contact);
+  return { view, arm, chain, contact, origin, orientation, reach: arm.upperLength + arm.lowerLength };
+}
+
+type RaisedPalm = ReturnType<typeof raisedPalm>;
+
+/** 어깨에서 팔 길이만큼 뻗을 수 있는 두 원이 만나는 위쪽 지점. 팔꿈치를 살짝 구부릴 여유를 둔다. */
+function palmMeetingPoint(a: RaisedPalm, b: RaisedPalm): Vec {
+  const side = a.chain === "rightArm" ? -1 : 1;
+  const x = (a.origin[0] + b.origin[0]) / 2 + side * 0.31 * Math.min(a.reach, b.reach);
+  const radiusSquared = (palm: RaisedPalm) => Math.max(0, (palm.reach * 0.96) ** 2 - (x - palm.origin[0]) ** 2);
+  const ra = radiusSquared(a);
+  const rb = radiusSquared(b);
+  const dy = b.origin[1] - a.origin[1];
+  const dz = b.origin[2] - a.origin[2];
+  const span = Math.max(1e-6, Math.hypot(dy, dz));
+  const along = (ra - rb + span ** 2) / (2 * span);
+  const rise = Math.sqrt(Math.max(0, ra - along ** 2));
+  // 키 차이가 있어도 작은 인형의 등 뒤로 손이 넘어가지 않게 한다.
+  const z = Math.max(a.origin[2], Math.min(b.origin[2], a.origin[2] + (along * dz - rise * dy) / span));
+  const top = (palm: RaisedPalm, r2: number) => palm.origin[1] + Math.sqrt(Math.max(0, r2 - (z - palm.origin[2]) ** 2));
+  return [x, Math.min(top(a, ra), top(b, rb)), z];
+}
+
+/** 팔꿈치는 어깨 바깥을 향하고, 손바닥을 마주 돌리는 회전은 아래팔과 손목이 나눈다. */
+function raiseArm(palm: RaisedPalm, meeting: Vec) {
+  const { view, arm, chain, orientation, origin } = palm;
+  const parent = view.frame(chain === "rightArm" ? "rightShoulder" : "leftShoulder");
+  if (!parent) return null;
+  const inverse = transpose(parent.rotation);
+  const delta = add(meeting, scale(origin, -1));
+  const side = chain === "rightArm" ? -1 : 1;
+  const lift = 0.42 / Math.max(1e-6, Math.hypot(delta[1], delta[2]));
+  const pole = add(scale(view.left(), side), [0, lift * Math.abs(delta[2]), -lift * delta[1] * view.forward()[2]]);
+  const solved = solveStudioMannequinTwoBoneIk({
+    root: [0, 0, 0], target: studioMannequinMat3Apply(inverse, delta),
+    pole: studioMannequinMat3Apply(inverse, pole),
+    upperLength: arm.upperLength, lowerLength: arm.lowerLength, hingeSign: arm.hingeSign,
+  }, { upper: getStudioMannequinJointLimit(arm.rootJointId), lower: getStudioMannequinJointLimit(arm.midJointId) });
+  if (!solved.reached) return null;
+  const forearm = studioMannequinMat3Multiply(parent.rotation, studioMannequinMat3Multiply(
+    studioMannequinMat3FromEulerXyz(solved.upperEuler), studioMannequinMat3FromEulerXyz(solved.lowerEuler),
+  ));
+  const local = studioMannequinMat3Multiply(transpose(forearm), orientation);
+  const roll = Math.max(-1, Math.min(1, Math.atan2(local[2], local[8])));
+  const wrist = studioMannequinEulerXyzFromMatrix(studioMannequinMat3Multiply(
+    studioMannequinMat3FromEulerXyz([0, -roll, 0]), local,
+  ));
+  const limit = getStudioMannequinJointLimit(arm.effectorJointId);
+  if (Math.abs(wrist[0]) > limit.x[1] || Math.abs(wrist[1]) > limit.y[1] || Math.abs(wrist[2]) > Math.PI / 4) return null;
+  const { pose } = view.state;
+  return normalizeStudioMannequinPose({
+    joints: {
+      ...pose.joints, [arm.rootJointId]: solved.upperEuler,
+      [arm.midJointId]: [solved.lowerEuler[0], roll, 0], [arm.effectorJointId]: wrist,
+    },
+    pelvisOffset: pose.pelvisOffset,
+  });
+}
+
+function highFive(lead: FigureView, partner: FigureView): StudioMannequinDuoContactResult {
+  const chain = lead.raisedArm();
+  const other = chain === "rightArm" ? "leftArm" : "rightArm";
+  const a = lead.joint(lead.state.spec.chains[chain].rootJointId);
+  const b = partner.joint(partner.state.spec.chains[other].rootJointId);
+  const tilt = Math.max(-0.84, Math.min(0.84, 1.3 * Math.atan2(a[1] - b[1], partner.state.offset[2] - lead.state.offset[2])));
+  // 크기가 다른 손은 큰 엄지가 작은 손 검지와 닿기 전에 멈춘다.
+  const sizeA = handLength(lead);
+  const sizeB = handLength(partner);
+  const margin = Math.max(0, Math.abs(sizeA - sizeB) / (sizeA + sizeB) - 0.05) * 0.08;
+  const first = raisedPalm(lead, chain, tilt, margin);
+  const second = raisedPalm(partner, other, tilt, margin);
+  const meeting = palmMeetingPoint(first, second);
+  const raisedLead = raiseArm(first, meeting);
+  const raisedPartner = raiseArm(second, meeting);
+  // 한쪽만 닿으면 억지로 꺾지 않고 두 인형 모두 저작 자세를 유지한다.
+  const matched = raisedLead !== null && raisedPartner !== null;
+  const leadPose = matched ? raisedLead : lead.state.pose;
+  const partnerPose = matched ? raisedPartner : partner.state.pose;
+  const error = (palm: RaisedPalm, pose: StudioMannequinPose) =>
+    distance(add(figureView({ ...palm.view.state, pose }).joint(palm.arm.effectorJointId), palm.contact), meeting);
+  return {
+    lead: leadPose, partner: partnerPose, count: matched ? 2 : 0,
+    ...(matched ? { leadSide: chain === "rightArm" ? "right" as const : "left" as const } : {}),
+    maxErrorM: Math.max(error(first, leadPose), error(second, partnerPose)),
+  };
+}
+
 /** 월드 점 → 인형 로컬(루트 기준) 점. */
 function toFigureLocal(state: StudioMannequinDuoFigureState, world: Vec): Vec {
   const unYaw = studioMannequinMat3FromEulerXyz([0, -state.yawRad, 0]);
@@ -257,6 +362,7 @@ export function applyStudioMannequinDuoHandContacts(input: {
   readonly lead: StudioMannequinDuoFigureState;
   readonly partner: StudioMannequinDuoFigureState;
 }): StudioMannequinDuoContactResult {
+  if (input.compositionId === "duo-high-five") return highFive(figureView(input.lead), figureView(input.partner));
   const resolver = Object.hasOwn(RESOLVERS, input.compositionId) ? RESOLVERS[input.compositionId] : undefined;
   if (!resolver) return { lead: input.lead.pose, partner: input.partner.pose, count: 0, maxErrorM: 0 };
   const targets = resolver(figureView(input.lead), figureView(input.partner));

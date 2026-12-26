@@ -13,6 +13,7 @@ import {
   STUDIO_MANNEQUIN_FINGER_NAMES,
   blendStudioMannequinBuild,
   clampStudioMannequinFingerPose,
+  type StudioMannequinChainSpec,
   type StudioMannequinFingerName,
   type StudioMannequinFingerPose,
   type StudioMannequinFingerSegmentCurls,
@@ -173,6 +174,14 @@ export interface StudioMannequinEcorcheOptions {
   readonly muscleDefinition?: number;
 }
 
+/** 머리가 큰 체형에서도 아래팔 끝과 자뼈 돌기가 손목 관절구의 크기를 따른다. */
+function wristRadius(spec: StudioMannequinSpec, arm: StudioMannequinChainSpec): number {
+  const joint = spec.primitives.find(part =>
+    part.jointId === arm.effectorJointId && part.materialRole === "joint" && !part.handPart,
+  );
+  return joint?.kind === "sphere" ? joint.radius : arm.lowerLength * 0.083;
+}
+
 /** 에코르셰 및 아사로 다면체 모드용 유기적 단면 로프트 튜브 목록을 생성한다. */
 export function buildStudioMannequinLoftTubes(
   spec: StudioMannequinSpec,
@@ -224,6 +233,11 @@ export function buildStudioMannequinLoftTubes(
     const calfScale = side === "left" ? bulge.leftCalfScale : bulge.rightCalfScale;
     const uArm = armChain.upperLength;
     const fArm = armChain.lowerLength;
+    const wrist = wristRadius(spec, armChain);
+    const forearmX = 0.122 * hu * forearmR;
+    const forearmZ = 0.108 * hu * forearmR;
+    const wristX = 0.92 * wrist;
+    const wristZ = 0.80 * wrist;
     const uLeg = legChain.upperLength;
     const lLeg = legChain.lowerLength;
 
@@ -250,9 +264,15 @@ export function buildStudioMannequinLoftTubes(
         flatShaded: isPlanar,
         sections: [
           { center: [0, -0.04 * fArm, 0], radiusX: 0.108 * hu * forearmR, radiusZ: 0.104 * hu * forearmR, twistRad: 0 },
-          { center: [sign * 0.006 * hu, -0.28 * fArm, 0.006 * hu], radiusX: 0.122 * hu * forearmR, radiusZ: 0.108 * hu * forearmR, twistRad: sign * 0.14 },
-          { center: [0, -0.72 * fArm, 0], radiusX: 0.092 * hu * forearmR, radiusZ: 0.076 * hu * forearmR, twistRad: sign * 0.28 },
-          { center: [0, -0.96 * fArm, 0], radiusX: 0.086 * hu * forearmR, radiusZ: 0.062 * hu * forearmR, twistRad: sign * 0.36 },
+          { center: [sign * 0.006 * hu, -0.28 * fArm, 0.006 * hu], radiusX: forearmX, radiusZ: forearmZ, twistRad: sign * 0.14 },
+          // 아래팔의 굵기는 점차 줄이고 끝 단면 전체를 관절구 안에 묻어 손목을 꺾어도 단면이 드러나지 않게 한다.
+          {
+            center: [0, -0.72 * fArm, 0],
+            radiusX: forearmX * 0.35 + wristX * 0.65,
+            radiusZ: forearmZ * 0.35 + wristZ * 0.65,
+            twistRad: sign * 0.28,
+          },
+          { center: [0, -fArm + 0.30 * wrist, 0], radiusX: wristX, radiusZ: wristZ, twistRad: sign * 0.36 },
         ],
       },
       {
@@ -369,7 +389,6 @@ export function buildStudioMannequinEcorchePrimitives(
   const waistWidth = p.waistWidth ?? 1;
   const limbR = build.limbRadius * (p.limbThickness ?? 1);
   const upperArmR = limbR * (p.upperArmThickness ?? 1);
-  const forearmR = limbR * (p.forearmThickness ?? 1);
   const thighR = limbR * (p.thighThickness ?? 1);
   const calfR = limbR * (p.calfThickness ?? 1);
   const handLen = 0.085 * spec.heightM * p.armLength * (p.handScale ?? 1);
@@ -397,8 +416,11 @@ export function buildStudioMannequinEcorchePrimitives(
     const bicepBulge = isLeft ? bulge.leftBicepScale : bulge.rightBicepScale;
     const calfBulge = isLeft ? bulge.leftCalfScale : bulge.rightCalfScale;
     const gluteBulge = isLeft ? bulge.leftGluteScale : bulge.rightGluteScale;
-    const uArmLen = spec.chains[isLeft ? "leftArm" : "rightArm"].upperLength;
-    const fArmLen = spec.chains[isLeft ? "leftArm" : "rightArm"].lowerLength;
+    const arm = spec.chains[isLeft ? "leftArm" : "rightArm"];
+    const uArmLen = arm.upperLength;
+    const wrist = wristRadius(spec, arm);
+    // 각진 단면은 같은 방향에서 더 얇아 자뼈 돌기를 조금 더 안쪽에 둔다.
+    const ulnaOffset = (mode === "planar" ? 0.62 : 0.70) * wrist;
     const uLegLen = spec.chains[isLeft ? "leftLeg" : "rightLeg"].upperLength;
     const lLegLen = spec.chains[isLeft ? "leftLeg" : "rightLeg"].lowerLength;
 
@@ -505,16 +527,17 @@ export function buildStudioMannequinEcorchePrimitives(
       {
         kind: "sphere",
         jointId: lArmId,
-        center: [-side * 0.072 * hu * forearmR, -0.95 * fArmLen, -0.022 * hu],
-        radius: 0.026 * hu * forearmR,
+        center: [-side * ulnaOffset, -arm.lowerLength + 0.62 * wrist, -0.18 * wrist],
+        radius: 0.28 * wrist,
         materialRole: "landmark",
       },
       {
         kind: "sphere",
         jointId: handId,
-        center: [side * 0.11 * handLen, -0.34 * handLen, 0.085 * handLen],
+        // 엄지두덩이 손바닥 윤곽 위로 살짝 솟되 펼친 손의 접촉면을 넘지 않게 한다.
+        center: [side * 0.11 * handLen, -0.34 * handLen, 0.042 * handLen],
         radius: 0.13 * handLen,
-        scale: [0.78, 1.15, 0.68],
+        scale: [0.78, 1.15, 0.54],
         materialRole: "body",
       },
       {

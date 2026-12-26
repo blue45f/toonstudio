@@ -1053,12 +1053,10 @@ export function buildStudioMannequinSpec(
   const footScale = params.footScale ?? 1;
   const neckThickness = params.neckThickness ?? 1;
 
-  // 팔 길이는 키 비율로 계산한다. 저등신(SD)에서 큰 머리 단위가 팔 길이까지
-  // 과도하게 증폭되어 손이 바닥 아래로 내려가는 문제를 막고, 성인 체형 비율은 유지한다.
+  // SD 체형에서도 팔이 바닥까지 늘어나지 않도록 키에 비례해 길이를 정한다.
   const upperArmLen = 0.18 * heightM * params.armLength;
   const foreArmLen = 0.15 * heightM * params.armLength;
   const handLen = 0.085 * heightM * params.armLength * handScale;
-
   const halfShoulder = 0.78 * hu * params.shoulderWidth * build.shoulder;
   const clavicleRoot = 0.16 * hu;
   const hipHalf = 0.33 * hu * params.pelvisWidth;
@@ -1066,6 +1064,8 @@ export function buildStudioMannequinSpec(
   const limbR = build.limbRadius * limbThickness;
   const upperArmR = limbR * upperArmThickness;
   const forearmR = limbR * forearmThickness;
+  // SD 체형도 손목이 손바닥을 덮지 않도록 아래팔 길이를 기준으로 관절과 팔 끝을 함께 좁힌다.
+  const wristRadius = Math.min(0.085 * hu * limbR, 0.083 * foreArmLen);
   const thighR = limbR * thighThickness;
   const calfR = limbR * calfThickness;
   const footLen = 0.95 * hu * footScale;
@@ -1210,9 +1210,9 @@ export function buildStudioMannequinSpec(
     { kind: "sphere", jointId: "leftUpperArm", center: vec3(0, -0.48 * upperArmLen, 0.02 * hu), radius: 0.112 * hu * upperArmR, scale: vec3(0.96, 1.42, 0.9), materialRole: "body" },
     { kind: "sphere", jointId: "leftLowerArm", center: vec3(0, 0, 0), radius: 0.108 * hu * forearmR, materialRole: "joint" },
     { kind: "sphere", jointId: "leftLowerArm", center: vec3(0, -0.005 * hu, 0.09 * hu), radius: 0.052 * hu * forearmR, scale: vec3(0.92, 0.72, 0.5), materialRole: "landmark" },
-    { kind: "capsule", jointId: "leftLowerArm", from: vec3(0, 0, 0), to: vec3(0, -foreArmLen, 0), radius: 0.101 * hu * forearmR, endRadius: 0.08 * hu * forearmR, materialRole: "body" },
+    { kind: "capsule", jointId: "leftLowerArm", from: vec3(0, 0, 0), to: vec3(0, -foreArmLen, 0), radius: 0.101 * hu * forearmR, endRadius: Math.min(0.08 * hu * forearmR, 0.95 * wristRadius), materialRole: "body" },
     { kind: "sphere", jointId: "leftLowerArm", center: vec3(0, -0.36 * foreArmLen, -0.014 * hu), radius: 0.09 * hu * forearmR, scale: vec3(0.98, 1.46, 0.92), materialRole: "body" },
-    { kind: "sphere", jointId: "leftHand", center: vec3(0, 0, 0), radius: 0.085 * hu * limbR, materialRole: "joint" },
+    { kind: "sphere", jointId: "leftHand", center: vec3(0, 0, 0), radius: wristRadius, materialRole: "joint" },
     { kind: "sphere", jointId: "leftHand", handPart: "palm", center: vec3(0, -handLen * 0.32, 0), radius: handLen * 0.34, scale: vec3(0.72, 1, 0.32), materialRole: "body" },
     ...buildSplayedHandDigitPrimitives("leftHand", handLen, 1, fingerPose.left),
 
@@ -1222,9 +1222,9 @@ export function buildStudioMannequinSpec(
     { kind: "sphere", jointId: "rightUpperArm", center: vec3(0, -0.48 * upperArmLen, 0.02 * hu), radius: 0.112 * hu * upperArmR, scale: vec3(0.96, 1.42, 0.9), materialRole: "body" },
     { kind: "sphere", jointId: "rightLowerArm", center: vec3(0, 0, 0), radius: 0.108 * hu * forearmR, materialRole: "joint" },
     { kind: "sphere", jointId: "rightLowerArm", center: vec3(0, -0.005 * hu, 0.09 * hu), radius: 0.052 * hu * forearmR, scale: vec3(0.92, 0.72, 0.5), materialRole: "landmark" },
-    { kind: "capsule", jointId: "rightLowerArm", from: vec3(0, 0, 0), to: vec3(0, -foreArmLen, 0), radius: 0.101 * hu * forearmR, endRadius: 0.08 * hu * forearmR, materialRole: "body" },
+    { kind: "capsule", jointId: "rightLowerArm", from: vec3(0, 0, 0), to: vec3(0, -foreArmLen, 0), radius: 0.101 * hu * forearmR, endRadius: Math.min(0.08 * hu * forearmR, 0.95 * wristRadius), materialRole: "body" },
     { kind: "sphere", jointId: "rightLowerArm", center: vec3(0, -0.36 * foreArmLen, -0.014 * hu), radius: 0.09 * hu * forearmR, scale: vec3(0.98, 1.46, 0.92), materialRole: "body" },
-    { kind: "sphere", jointId: "rightHand", center: vec3(0, 0, 0), radius: 0.085 * hu * limbR, materialRole: "joint" },
+    { kind: "sphere", jointId: "rightHand", center: vec3(0, 0, 0), radius: wristRadius, materialRole: "joint" },
     { kind: "sphere", jointId: "rightHand", handPart: "palm", center: vec3(0, -handLen * 0.32, 0), radius: handLen * 0.34, scale: vec3(0.72, 1, 0.32), materialRole: "body" },
     ...buildSplayedHandDigitPrimitives("rightHand", handLen, -1, fingerPose.right),
 

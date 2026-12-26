@@ -26,6 +26,7 @@ import {
   type StudioMannequinCaptureResult, type StudioMannequinApplyBody,
 } from "./StudioMannequinPoserPanel";
 import { STUDIO_MANNEQUIN_BODY_PRESETS, type StudioMannequinBodyPresetId } from "./studio-mannequin-model";
+import { applyRecommendedHandGrip } from "./studio-mannequin-quick-pose-edit";
 import {
   HAND_GRIP_QUICK_PRESETS,
   QUICK_CAMERA_LENS_PRESETS,
@@ -345,7 +346,7 @@ export function StudioPoserPage(): ReactElement {
           applyLens(rec.cameraLensId);
           setLightingMoodRequest(prev => ({ moodId: rec.lightingMoodId, nonce: prev.nonce + 1 }));
           void applyBodyRef.current?.({}, rec.posePresetId);
-          applyHandGrip(rec.handGripId);
+          applyRecommendedHandGrip(rec, applyHandGrip);
           quickActionRef.current?.applyLightingTimeOfDay(rec.mannequinTimeOfDay);
         }}
       />

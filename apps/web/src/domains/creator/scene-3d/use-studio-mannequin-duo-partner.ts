@@ -63,7 +63,7 @@ import {
   undoStudioPoseHistory,
   type StudioPoseHistory,
 } from "./studio-pose-history";
-import { resolveStudioMannequinLibraryHandState } from "./use-studio-mannequin-hand-pose";
+import { highFiveHands, resolveStudioMannequinLibraryHandState } from "./use-studio-mannequin-hand-pose";
 import type { StudioMannequinHandState } from "./studio-mannequin-ecorche-anatomy";
 import type { StudioFingerLockControls } from "./studio-mannequin-finger-locks";
 import { studioMannequinPosesNearlyEqual } from "./use-studio-mannequin-viewport-gestures";
@@ -101,6 +101,7 @@ export function createStudioMannequinDuoPartner(
   const pose = placement.partnerPose;
   return canonicalizeStudioMannequinPartner({
     params,
+    hands: highFiveHands(placement, "partner"),
     pose: normalizeStudioMannequinPose({
       joints: pose.joints,
       pelvisOffset: [
