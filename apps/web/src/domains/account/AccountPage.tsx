@@ -7,10 +7,15 @@ import {
 import "./account-i18n";
 import "./account-workspace.css";
 
-import { Check, ChevronRight, ExternalLink, FileSpreadsheet, Link2, Music2, RefreshCw, RotateCcw, UserRound, X } from "lucide-react";
+import { Check, ExternalLink, Link2, RefreshCw, RotateCcw, UserRound } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "react-router-dom";
 
+import {
+  AccountCreatorCardDisclosure,
+  AccountIntroDisclosure,
+  AccountProfileToolsDisclosure,
+} from "./AccountFirstScreenDisclosures";
 import {
   ActivityTab,
   DeleteAccountDialog,
@@ -35,17 +40,12 @@ import {
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getCurrentUserId } from "@/platform/creator-client";
 import { getMyProfileForEditing, updateMyProfile } from "@/platform/me-client";
-import { FLOW_CLARITY_BGM_7, resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
-import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AvatarUploader } from "@/shared/components/avatar-uploader";
 import { MySpaceModuleChrome } from "@/shared/components/my-space-module-chrome";
-import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import {
   EMPTY_CREATOR_ROLE_PROFILE,
-  creatorRoleDefinition,
-  creatorText,
   type CreatorRoleProfile,
 } from "@/shared/lib/creator-role-contract";
 import { useT } from "@/shared/lib/i18n";
@@ -56,9 +56,6 @@ export { DeleteAccountDialog, ProfilePreview };
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("AccountPage", ko, en);
-
-const ACCOUNT_MORNING_BGM = FLOW_CLARITY_BGM_7[0];
-const ACCOUNT_BGM_CAPTIONS = "data:text/vtt;charset=utf-8,WEBVTT%0A%0A00:00.000%20-->%2001:30.000%0AMorning%20Atelier%20Desk%20BGM";
 
 type Tab = "posts" | "activity" | "profile";
 const TABS: { id: Tab; labelKey: string }[] = [
@@ -313,24 +310,6 @@ function ProfileTab({ userId }: { userId: string }) {
             </button>
           </div>
         )}
-        <div className="account-profile-jumps" role="group" aria-label={bi("프로필 편집 이동", "Jump to profile section")}>
-          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => jump("profile-photo-title")} aria-controls="profile-photo-title">{bi("사진", "Photo")}</button>
-          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => jump("profile-name")} aria-controls="profile-name" disabled={editingDisabled}>{bi("이름·소개", "Name and bio")}</button>
-          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => jump("profile-role")} aria-controls="profile-role">{bi("직무·협업", "Roles")}</button>
-          <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => jump("profile-preview-title")} aria-controls="profile-preview-title">{bi("미리보기", "Preview")}<ChevronRight size={15} aria-hidden /></button>
-        </div>
-        <SurfaceTelemetryAudioHud
-          testId="account-profile-telemetry-hud"
-          audioButtonTestId="account-profile-telemetry-audio-btn"
-          locale={getActiveI18nLocale().startsWith("ko") ? "ko" : "en"}
-          title={bi("공개 프로필 구성 완성도", "Public profile completeness")}
-          summaryBadge={dirty ? bi("변경 사항 있음", "Modified") : bi("저장 완료 상태", "Synced")}
-          segments={[
-            { id: "core", label: bi("기본 항목", "Core fields"), value: [name.trim(), bio.trim(), image].filter(Boolean).length, tone: "good" },
-            { id: "roles", label: bi("직무·전문", "Roles & specialties"), value: (creatorRoleProfile.primaryRole ? 1 : 0) + (creatorRoleProfile.secondaryRoles?.length ?? 0) + (creatorRoleProfile.specialties?.length ?? 0), tone: "accent" },
-            { id: "pending", label: bi("미저장 변경", "Pending edits"), value: dirty ? 1 : 0, tone: dirty ? "warn" : "cool" },
-          ]}
-        />
         <section className="rounded-2xl border border-line bg-panel/40 p-5">
           <h2 id="profile-photo-title" tabIndex={-1} className="mb-3 text-sm font-semibold text-fg [word-break:keep-all]">{t("account.profile.photoTitle")}</h2>
           <AvatarUploader
@@ -464,45 +443,26 @@ function ProfileTab({ userId }: { userId: string }) {
           >
             {bi("공개 모습 확인", "Preview changes")}
           </button>
-          <button
-            type="button"
-            data-testid="account-export-profile-csv"
-            disabled={profileUnavailable}
-            onClick={handleExportProfileCsv}
-            className={buttonClass({ variant: "outline", className: "ml-auto min-h-11 gap-1.5 text-xs [word-break:keep-all]" })}
-          >
-            <FileSpreadsheet size={14} aria-hidden />
-            {bi("프로필 백업 CSV", "Export profile CSV")}
-          </button>
         </div>
         <p role="status" aria-live="polite" className="text-sm text-fg-2 [word-break:keep-all]">
           {saved ? bi("프로필을 저장했어요.", "Your profile has been saved.")
             : draftRecovered ? t("account.profile.draftRestored") : null}
         </p>
 
-        <section className="account-profile-security rounded-2xl border border-line bg-panel/40 p-5">
-          <h2 className="text-sm font-semibold text-fg [word-break:keep-all]">
-            {bi("계정 보안과 탈퇴", "Account security and deletion")}
-          </h2>
-          <Link
-            href="/settings?view=account#account-security"
-            className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line px-3 py-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg [word-break:keep-all]"
-          >
-            {bi("설정 계정 탭 열기", "Open account settings")}
-            <ChevronRight size={14} />
-          </Link>
-        </section>
-      </div>
-
-      <aside className="account-preview min-w-0 space-y-4 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)]">
-        <Creator3dBusinessCardPreview
+        <AccountProfileToolsDisclosure
           name={name}
           bio={bio}
           image={image}
-          fallbackInitial={fallbackInitial}
           creatorRoleProfile={creatorRoleProfile}
-          userId={userId}
+          dirty={dirty}
+          editingDisabled={editingDisabled}
+          profileUnavailable={profileUnavailable}
+          onJump={jump}
+          onExportCsv={handleExportProfileCsv}
         />
+      </div>
+
+      <aside className="account-preview min-w-0 space-y-4 xl:sticky xl:top-[var(--site-header-sticky-offset,5rem)]">
         <ProfilePreview
           name={name}
           bio={bio}
@@ -524,78 +484,16 @@ function ProfileTab({ userId }: { userId: string }) {
         >
           {bi("편집으로 돌아가기", "Back to editing")}
         </button>
+        <AccountCreatorCardDisclosure
+          name={name}
+          bio={bio}
+          image={image}
+          fallbackInitial={fallbackInitial}
+          creatorRoleProfile={creatorRoleProfile}
+          userId={userId}
+        />
       </aside>
     </form>
-  );
-}
-
-const CARD_FINISHES = [
-  { id: "draw" as const, ko: "버밀리온", en: "Vermilion" },
-  { id: "3d" as const, ko: "세룰리온", en: "Cerulean" },
-  { id: "character" as const, ko: "마리골드", en: "Marigold" },
-] as const;
-
-function Creator3dBusinessCardPreview({
-  name, bio, image, fallbackInitial, creatorRoleProfile, userId,
-}: {
-  readonly name: string; readonly bio: string; readonly image: string | null;
-  readonly fallbackInitial: string; readonly creatorRoleProfile: CreatorRoleProfile; readonly userId: string;
-}) {
-  const [finish, setFinish] = useState<"draw" | "3d" | "character">("draw");
-  const [tilt, setTilt] = useState({ rx: 0, ry: 0, sx: 30, sy: 24 });
-  const locale = getActiveI18nLocale().startsWith("ko") ? "ko" : "en";
-  const primaryRole = creatorRoleDefinition(creatorRoleProfile.primaryRole);
-  const displayName = name.trim() || bi("크리에이터 이름", "Creator Name");
-  const displayBio = bio.trim() || bi("작품 세계와 한 줄 소개가 이 명함에 표시돼요.", "Your one-line bio appears on this public card.");
-
-  return (
-    <section aria-label={bi("공개 크리에이터 3D 명함 프리뷰", "Public creator 3D business card preview")} data-testid="account-creator-3d-card" data-spectrum-domain={finish} className="space-y-2.5">
-      <div
-        className="atelier-emblem-stage block w-full p-4 text-left"
-        style={{ ["--tilt-x" as string]: `${tilt.rx}deg`, ["--tilt-y" as string]: `${tilt.ry}deg`, ["--sheen-x" as string]: `${tilt.sx}%`, ["--sheen-y" as string]: `${tilt.sy}%` }}
-        onPointerMove={(event) => {
-          const rect = event.currentTarget.getBoundingClientRect();
-          if (rect.width <= 0 || rect.height <= 0) return;
-          const px = (event.clientX - rect.left) / rect.width;
-          const py = (event.clientY - rect.top) / rect.height;
-          setTilt({ rx: (0.5 - py) * 9, ry: (px - 0.5) * 11, sx: Math.round(px * 100), sy: Math.round(py * 100) });
-        }}
-        onPointerLeave={() => setTilt({ rx: 0, ry: 0, sx: 30, sy: 24 })}
-      >
-        <div className="relative z-10 flex items-center justify-between gap-2">
-          <span className="font-mono text-xs font-bold uppercase tracking-wide" style={{ color: "var(--spectrum-domain-pigment)" }}>TOONSTUDIO · CREATOR PASS</span>
-          <img src="/brand/toonstudio-premium-icons/character.webp" alt="" aria-hidden="true" width={28} height={28} loading="lazy" decoding="async" className="size-7 shrink-0 object-contain" />
-        </div>
-        <div className="relative z-10 mt-3 flex items-center gap-3">
-          {image ? (
-            <img src={image} alt="" width={48} height={48} className="size-12 shrink-0 rounded-full object-cover" />
-          ) : (
-            <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full font-display text-base font-bold" style={{ backgroundColor: "var(--spectrum-domain-pigment-soft)", color: "var(--spectrum-domain-pigment)" }}>
-              {fallbackInitial}
-            </span>
-          )}
-          <div className="min-w-0 flex-1 [word-break:keep-all]">
-            <p className="truncate text-sm font-bold text-fg">{displayName}</p>
-            <p className="mt-0.5 line-clamp-2 text-xs leading-snug text-fg-2">{displayBio}</p>
-          </div>
-        </div>
-        <div className="relative z-10 mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
-          <span className="truncate font-mono text-xs text-fg-3">/u/{userId}</span>
-          {creatorRoleProfile.roleVisibility && primaryRole ? (
-            <span className="rounded-full px-2.5 py-0.5 text-xs font-bold" style={{ backgroundColor: "var(--spectrum-domain-pigment-soft)", color: "var(--spectrum-domain-pigment)" }}>
-              {creatorText(primaryRole.label, locale)}
-            </span>
-          ) : null}
-        </div>
-      </div>
-      <div role="group" aria-label={bi("명함 컬러 안료 선택", "Select card pigment")} className="flex flex-wrap gap-1.5">
-        {CARD_FINISHES.map((option) => (
-          <button key={option.id} type="button" data-spectrum-domain={option.id} aria-pressed={finish === option.id} onClick={() => setFinish(option.id)} className="atelier-kinetic-pill min-h-11 flex-1 px-2.5 py-2 text-xs [word-break:keep-all]">
-            {locale === "ko" ? option.ko : option.en}
-          </button>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -608,7 +506,6 @@ export function AccountPage() {
     getProfileDraftIdentityGeneration,
   );
   const [searchParams, setSearchParams] = useSearchParams();
-  const [showBgm, setShowBgm] = useState(false);
   const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
   const urlCopied = copyState === "copied";
   const copyTimer = useRef<number | undefined>(undefined);
@@ -661,27 +558,6 @@ export function AccountPage() {
   return (
     <Container size="wide" className="account-workspace py-6 sm:py-10">
       <MySpaceModuleChrome />
-      <div className="mb-5">
-        <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("account-profile-atelier", lang)} testId="account-visual-hero">
-          <p className="m-0 [word-break:keep-all]">{t("account.page.subtitle")}</p>
-          <p className="m-0 [word-break:keep-all]">{t("account.profile.photoDesc")}</p>
-          <button
-            type="button"
-            data-testid="account-bgm-toggle"
-            aria-pressed={showBgm}
-            onClick={() => setShowBgm((open) => !open)}
-            className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]"
-          >
-            {showBgm ? <X size={14} aria-hidden /> : <Music2 size={14} aria-hidden />}
-            {showBgm ? bi("작업실 BGM 닫기", "Close atelier BGM") : bi(`${ACCOUNT_MORNING_BGM.titleKo} (${ACCOUNT_MORNING_BGM.durationLabel})`, `${ACCOUNT_MORNING_BGM.titleEn} (${ACCOUNT_MORNING_BGM.durationLabel})`)}
-          </button>
-          {showBgm ? (
-            <audio controls preload="none" src={ACCOUNT_MORNING_BGM.src} aria-label={bi(ACCOUNT_MORNING_BGM.titleKo, ACCOUNT_MORNING_BGM.titleEn)} className="w-full">
-              <track kind="captions" src={ACCOUNT_BGM_CAPTIONS} srcLang={lang} label={bi("연주곡 자막", "Music captions")} />
-            </audio>
-          ) : null}
-        </AtelierPageVisualHero>
-      </div>
       <header className="account-heading mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
         <div>
           <p className="eyebrow flex items-center gap-1.5 text-accent [word-break:keep-all]">
@@ -693,31 +569,25 @@ export function AccountPage() {
         </div>
         <div className="account-header-actions flex flex-wrap items-center gap-2">
           <Link
-            href="/settings?view=account#account-security"
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+            href={publicProfilePath}
+            data-account-primary-cta="true"
+            className={buttonClass({ variant: "solid", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
           >
-            {bi("계정 설정", "Account settings")}
-            <ChevronRight size={14} aria-hidden />
+            {bi("내 공개 프로필", "Public profile")}
+            <ExternalLink size={14} aria-hidden />
           </Link>
           <button
             type="button"
             data-testid="account-copy-public-url"
             aria-live="polite"
             onClick={() => void copyPublicUrl()}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
           >
             {urlCopied ? <Check size={14} aria-hidden /> : <Link2 size={14} aria-hidden />}
             {urlCopied
               ? bi("프로필 주소 복사됨", "Profile URL copied")
               : bi("공개 프로필 주소 복사", "Copy public URL")}
           </button>
-          <Link
-            href={publicProfilePath}
-            className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
-          >
-            {bi("내 공개 프로필", "Public profile")}
-            <ExternalLink size={14} aria-hidden />
-          </Link>
           {copyState === "failed" && (
             <p className="account-copy-error [word-break:keep-all]" role="status">
               {bi("복사할 수 없어요. 내 공개 프로필 링크에서 주소를 복사해 주세요.", "Copy failed. Copy the address from the Public profile link.")}
@@ -725,6 +595,11 @@ export function AccountPage() {
           )}
         </div>
       </header>
+      <AccountIntroDisclosure
+        lang={lang}
+        subtitle={t("account.page.subtitle")}
+        photoDesc={t("account.profile.photoDesc")}
+      />
 
       <div
         role="tablist"
