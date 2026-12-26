@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { createStudioBg3dEditableThreeClone, disposeStudioBg3dThreeResources } from "../workspace/background-3d-model";
 import { createStudioBg3dGltfLoader } from "./studio-bg3d-gltf-loader";
+import { prepareStageHandSurface } from "./studio-stage-hand-surface";
 import { isStageFaceLayer } from "./studio-stage-face-binding";
 import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
 import { collectStudioBg3dThreeMorphTargets } from "./studio-background-3d-rig";
@@ -97,6 +98,30 @@ function inspectTriangles(mesh: SkinnedMesh) {
 }
 
 describe.each(["desktop", "mobile"] as const)("배역별 표정 · %s", profile => {
+  it.each(["yugyeom", "hyeonju", "dohun", "harim", "kyohan-ink", "haeri", "sian"] as const)(
+    "%s의 입술만 선명하게 하고 손·의상·투명도는 한 번도 바꾸지 않는다", async name => {
+      const { scene, mesh, hash } = await parse(name, profile, false);
+      prepareStageHandSurface(scene, hash);
+      const { color } = mesh.geometry.attributes;
+      const before = color.array.slice();
+      prepareStageFaceOffsets(scene, hash);
+      const smile = mesh.geometry.morphAttributes.position[0];
+      let shaded = 0, outside = 0, alpha = 0;
+      for (let i = 0; i < color.count; i++) {
+        const p = 4 * i;
+        if (color.array[p + 3] !== before[p + 3]) alpha++;
+        if (color.array[p] === before[p] && color.array[p + 1] === before[p + 1] && color.array[p + 2] === before[p + 2]) continue;
+        shaded++;
+        if (!smile.getX(i) && !smile.getY(i) && !smile.getZ(i)) outside++;
+      }
+      expect({ outside, alpha }).toEqual({ outside: 0, alpha: 0 });
+      if (name === "sian") expect(shaded).toBe(0);
+      else expect(shaded).toBeGreaterThan(4);
+      const applied = color.array.slice();
+      prepareStageFaceOffsets(scene, hash);
+      expect(Buffer.compare(Buffer.from(applied), Buffer.from(color.array))).toBe(0);
+    },
+  );
   it.each(WEBTOON_STAGE_CAST)("%s의 두 표정 축에서 입과 눈썹 바깥의 정점을 보존한다", async name => {
     const { scene, mesh, hash } = await parse(name, profile);
     const targets = collectStudioBg3dThreeMorphTargets(scene);
