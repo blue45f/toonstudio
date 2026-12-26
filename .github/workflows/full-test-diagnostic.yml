@@ -214,6 +214,9 @@ jobs:
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/kr_seoul_alley_street_hero.glb
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/rofan_imperial_palace_hall_balcony.glb
         /apps/web/public/assets/3d/environments/hero-v1/material-restored/*.glb
+        /apps/web/public/assets/3d/toonstudio-props/pottery-wheel.glb
+        /apps/web/public/assets/3d/toonstudio-props/pottery-wheel.json
+        /apps/web/public/assets/3d/toonstudio-props/pottery-wheel.png
         /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.glb
         /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.png
         /apps/web/public/assets/3d/tripo-prop-manifest.json

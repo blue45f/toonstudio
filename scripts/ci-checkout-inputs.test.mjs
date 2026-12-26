@@ -557,6 +557,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     const { SAMPLE_VRMS, selectableSampleVrmUrl } = require("./apps/web/src/domains/creator/vrm/vrm-library.ts");
     const { STUDIO_VRM_HERO_V1_SAMPLES } = require("./apps/web/src/domains/creator/vrm/studio-vrm-hero-catalog-entries.ts");
     const { STUDIO_BG3D_HERO_V1_ENTRIES } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-hero-catalog-entries.ts");
+    const { potteryWheel } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-pottery-wheel.ts");
     const { listStudioObjectInsertItems } = require("./apps/web/src/domains/creator/workspace/object-insert-catalog.ts");
     process.stdout.write(JSON.stringify({
       models: SAMPLE_VRMS.map(({ id }) => selectableSampleVrmUrl(id)).filter(Boolean),
@@ -565,6 +566,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
       heroScenes: STUDIO_BG3D_HERO_V1_ENTRIES.flatMap(({ desktopAsset, mobileAsset }) => [
         desktopAsset.url, mobileAsset.url, desktopAsset.thumbnailUrl,
       ]),
+      attributedProp: [potteryWheel.url, potteryWheel.thumbnailUrl, potteryWheel.url.replace(/\\.glb$/u, ".json")],
       insertAssets: listStudioObjectInsertItems().flatMap(({ assetUrl, thumbnailUrl }) => [assetUrl, thumbnailUrl].filter(Boolean)),
     }));
   `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
@@ -591,7 +593,9 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   assert.equal(props.length, 80 + clips.length);
   for (const clip of clips) assert(props.includes(`/assets/3d/${clip}.glb`));
   assert.equal(props.filter((url) => url.startsWith("/assets/3d/tripo_")).length, 12);
-  const propInputs = [...props, "/assets/3d/tripo-prop-manifest.json",
+  // 물레의 원본과 검수 기록은 해시로 대조하고, 장면 서랍에는 같은 모델의 미리보기를 쓴다.
+  assert.equal(new Set(catalog.attributedProp).size, 3);
+  const propInputs = [...props, ...catalog.attributedProp, "/assets/3d/tripo-prop-manifest.json",
     "/assets/3d/hair-accessory-manifest.json", ...clips.map((clip) => `/assets/3d/${clip}.webp`)];
   const prOnly = [...catalog.hero, ...backgrounds, ...catalog.heroScenes, ...insertPreviews, ...propInputs];
   const officeBase = "apps/web/public/assets/virtual-studio";
@@ -610,6 +614,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   const omitted = [
     "apps/web/public/vrm/unrelated.vrm",
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/toonstudio-props/unrelated.glb",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.glb",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.png",
     "apps/web/public/assets/3d/environments/hero-v1/lineart/kr_atelier_cafe_interior-lineart.svg",
