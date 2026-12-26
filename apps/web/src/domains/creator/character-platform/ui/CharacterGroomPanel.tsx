@@ -6,15 +6,9 @@ import {
   duplicateCharacterGroomGuide, editCharacterGroomGroup,
 } from "../groom/character-groom-edit";
 import { validateCharacterGroomDocument } from "../groom/character-groom-document";
-import {
-  applyHairWheelProfileStep,
-  calibrateHairScalpZoneUv,
-  createDiamondHairRibbonMesh,
-  evaluateHybridHairGuideSpline,
-  HAIR_SCALP_ZONE_CALIBRATIONS,
-  stepHairVerletSpringParticle,
-  type HairScalpZoneIndex,
-} from "../groom/character-groom-ribbon-physics";
+import { applyHairWheelProfileStep } from "../groom/character-groom-ribbon-physics";
+import { shapeGroomLock, type GroomLockShape } from "../groom/character-groom-lock-shape";
+import { CharacterGroomLockPicker } from "./CharacterGroomLockPicker";
 
 import type { CharacterGroomDocument, CharacterGroomProfile } from "../groom/character-groom-document";
 import type { CharacterGroomRuntimeState } from "../groom/use-character-groom-runtime";
@@ -28,6 +22,28 @@ import "../character-platform-i18n";
 
 const BUTTON = cn("min-h-11 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40", STUDIO_FOCUS_RING);
 const INPUT = cn("min-h-11 w-full rounded-lg border border-line bg-panel px-2 text-sm text-fg disabled:opacity-40", STUDIO_FOCUS_RING);
+
+interface LockPreview { readonly guideId: string; readonly shape: GroomLockShape }
+
+function GroomProfileValue({ label, min, max, step, value, disabled, change }: {
+  readonly label: string;
+  readonly min: number;
+  readonly max: number;
+  readonly step: number;
+  readonly value: number;
+  readonly disabled: boolean;
+  readonly change: (value: number) => void;
+}) {
+  const [typing, setTyping] = useState<string | null>(null);
+  return <label className="min-w-0 space-y-1 text-xs text-fg-2">
+    <span>{label}</span>
+    <input type="number" className={INPUT} min={min} max={max} step={step} value={typing ?? value}
+      disabled={disabled} onBlur={() => setTyping(null)} onChange={({ currentTarget }) => {
+        setTyping(currentTarget.value);
+        if (Number.isFinite(currentTarget.valueAsNumber)) change(currentTarget.valueAsNumber);
+      }} />
+  </label>;
+}
 
 function GroomPointCoordinate({ axis, value, change }: {
   readonly axis: string;
@@ -57,23 +73,16 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
   const t = useT();
   const ownerPrefix = `${previewPrefix}${useId()}/`;
   const sequence = useRef(0);
-  const [draft, setDraft] = useState<{ readonly base: CharacterDocumentV3; readonly groom: CharacterGroomDocument } | null>(null);
+  const [draft, setDraft] = useState<{ readonly base: CharacterDocumentV3; readonly groom: CharacterGroomDocument; readonly lock?: LockPreview } | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
   const [pointIndex, setPointIndex] = useState(0);
-  const [shaperZoneIndex, setShaperZoneIndex] = useState<HairScalpZoneIndex>(0);
   const [error, setError] = useState<string | null>(null);
   const snapshot = authoring.snapshot;
   const activeDraft = draft?.base === snapshot.document ? draft : null;
   const groom = activeDraft?.groom ?? snapshot.document.groom;
   const group = groom.groups.find((candidate) => candidate.groupId === selectedGroupId) ?? groom.groups[0];
   const guide = group?.guides.find((candidate) => candidate.guideId === selectedGuideId) ?? group?.guides[0];
-  const shaperHybridSpline = guide ? evaluateHybridHairGuideSpline(guide.points.map((entry) => entry.position), 4) : [];
-  const shaperDiamondMesh = guide && group ? createDiamondHairRibbonMesh({
-    centerline: shaperHybridSpline,
-    baseWidth: group.profile.baseWidth,
-  }) : null;
-  const shaperCalibratedUv = calibrateHairScalpZoneUv([0.5, 0.5], shaperZoneIndex);
   const selectedPointIndex = guide ? Math.min(pointIndex, guide.points.length - 1) : 0;
   const point = guide?.points[selectedPointIndex];
   const ownPreview = snapshot.previewCommandId?.startsWith(ownerPrefix) === true;
@@ -106,13 +115,13 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
     return true;
   }
 
-  function change(edit: (value: CharacterGroomDocument) => CharacterGroomDocument) {
+  function change(edit: (value: CharacterGroomDocument) => CharacterGroomDocument, lock?: LockPreview) {
     if (disabled) return;
     try {
       const next = validateCharacterGroomDocument(edit(groom));
-      setDraft({ base: snapshot.document, groom: next });
+      setDraft({ base: snapshot.document, groom: next, lock });
       setError(null);
-      if (ownPreview) preview(next);
+      if (ownPreview || lock) preview(next);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : t("studio.character.groom.editFailure", "헤어를 수정하지 못했어요. 다시 시도해 주세요."));
     }
@@ -140,7 +149,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
     { key: "rootRotation", label: t("studio.character.groom.rotation", "머리카락 시작 각도 (회전)"), min: -Math.PI, max: Math.PI, step: 0.05 },
   ] as const;
 
-  return <section aria-label={t("studio.character.groom.panel", "헤어 가이드 편집")} className="space-y-3">
+  return <section aria-label={t("studio.character.groom.panel", "헤어 가이드 편집")} className="min-w-0 space-y-3 [word-break:keep-all]">
     {!compactPreview ? <><p className="text-xs leading-relaxed text-fg-3">{t("studio.character.groom.description", "머리카락 가닥의 시작점을 머리에 붙인 채로 모양을 다듬을 수 있어요. 미리보기에서 적용하면 지금 다듬은 모양이 저장돼요.")}</p>
     {!authoring.hydrated ? <p role="status" className="text-xs text-fg-3">{t("studio.character.groom.restoring", "저장된 캐릭터 원본을 복원하는 중이에요.")}</p> : null}
     {!runtime.supported ? <p role="status" className="text-xs text-warn">{t("studio.character.groom.unsupported", "실제 머리 본이 있는 VRM 모델에서 헤어를 편집할 수 있어요.")}</p> : null}
@@ -167,9 +176,6 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
       <label className="block space-y-1 text-xs text-fg-2"><span>{t("studio.character.groom.name", "그룹 이름")}</span><input className={INPUT} value={group.name} maxLength={100} disabled={groupDisabled} onChange={(event) => { const name = event.currentTarget.value; change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, name }))); }} /></label>
       <button type="button" role="switch" aria-checked={group.visible} className={BUTTON} disabled={groupDisabled} onClick={() => change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, visible: !entry.visible })))}>{t("studio.character.groom.visible", "그룹 표시")}</button>
       {group.locked ? <p className="text-xs text-warn">{t("studio.character.groom.locked", "잠긴 그룹이에요. 원본을 지키려고 편집을 막아 두었어요.")}</p> : null}
-      <div className="grid grid-cols-2 gap-2">{profileControls.map((control) => <label className="space-y-1 text-xs text-fg-2" key={control.key}>
-        <span>{control.label}</span><input type="number" className={INPUT} min={control.min} max={control.max} step={control.step} value={group.profile[control.key]} disabled={groupDisabled} onChange={(event) => profileChange(control.key, event.currentTarget.valueAsNumber)} />
-      </label>)}</div>
       <label className="block space-y-1 text-xs text-fg-2"><span>{t("studio.character.groom.guide", "헤어 가이드")}</span><select className={INPUT} value={guide?.guideId ?? ""} disabled={groupDisabled || group.guides.length === 0} onChange={(event) => { setSelectedGuideId(event.currentTarget.value); setPointIndex(0); }}>
         {group.guides.length === 0 ? <option value="">{t("studio.character.groom.emptyGuide", "가이드를 추가하세요")}</option> : null}
         {group.guides.map((entry, index) => <option key={entry.guideId} value={entry.guideId}>{t("studio.character.groom.guideLabel", "가이드")} {index + 1}</option>)}
@@ -183,7 +189,38 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
         })}>{t("studio.character.groom.duplicateGuide", "가이드 복제")}</button>
         <button type="button" className={BUTTON} disabled={groupDisabled || !guide} onClick={() => guide && change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, guides: entry.guides.filter((candidate) => candidate.guideId !== guide.guideId) })))}>{t("studio.character.groom.deleteGuide", "가이드 삭제")}</button>
       </div>
-      {guide && point ? <fieldset disabled={groupDisabled || anchored} className="space-y-2 rounded-xl border border-line p-2">
+      {guide && runtime.readGuideHeadFit && !anchored && group.scalpRegionId === "scalp:head-local" && guide.status === "valid"
+        ? <CharacterGroomLockPicker disabled={groupDisabled}
+            selected={activeDraft?.lock?.guideId === guide.guideId ? activeDraft.lock.shape : undefined}
+            onShape={(shape) => {
+              const fit = runtime.readGuideHeadFit?.();
+              if (!fit) return;
+              setPointIndex(0);
+              change((current) => shapeGroomLock(current, group.groupId, guide.guideId, shape, fit),
+                { guideId: guide.guideId, shape });
+            }} /> : null}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("studio.character.groom.lockAdjust", "가닥 빠른 조절")}>
+        <button type="button" className={BUTTON} disabled={groupDisabled || group.profile.lengthScale >= 4} onClick={() =>
+          profileChange("lengthScale", applyHairWheelProfileStep(group.profile, "shift-scroll-up").lengthScale)}>
+          {t("studio.character.groom.lockLength", "길이 +0.2")}
+        </button>
+        <button type="button" className={BUTTON} disabled={groupDisabled || group.profile.curl >= 1} onClick={() =>
+          profileChange("curl", applyHairWheelProfileStep(group.profile, "alt-scroll-up").curl)}>
+          {t("studio.character.groom.lockCurl", "말림 +0.05")}
+        </button>
+        <button type="button" className={BUTTON} disabled={groupDisabled || group.profile.baseWidth >= 0.25} onClick={() =>
+          profileChange("baseWidth", applyHairWheelProfileStep(group.profile, "width-inc").baseWidth)}>
+          {t("studio.character.groom.lockWidth", "폭 +1cm")}
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">{profileControls.map((control) => <GroomProfileValue
+        key={group.groupId + control.key} label={control.label} min={control.min} max={control.max} step={control.step}
+        value={group.profile[control.key]} disabled={groupDisabled} change={(value) => profileChange(control.key, value)} />)}</div>
+      {guide && point ? <details className="rounded-lg border border-line px-2">
+        <summary className={cn("min-h-11 cursor-pointer content-center py-2 text-xs font-semibold leading-7 text-fg-2", STUDIO_FOCUS_RING)}>
+          {t("studio.character.groom.lockFocus", "제어점 좌표")}
+        </summary>
+        <fieldset disabled={groupDisabled || anchored} className="space-y-2 rounded-xl border border-line p-2">
         <legend className="px-1 text-xs text-fg-2">{t("studio.character.groom.curve", "선택 가이드 곡선")}</legend>
         <label className="block text-xs text-fg-2"><span>{t("studio.character.groom.controlPoint", "제어점")}</span><select className={INPUT} value={selectedPointIndex} onChange={(event) => setPointIndex(Number(event.currentTarget.value))}>{guide.points.map((entry, index) => <option key={index} value={index}>{index === 0 ? t("studio.character.groom.root", "뿌리") : `${t("studio.character.groom.point", "점")} ${index + 1}`}</option>)}</select></label>
         <div className="grid grid-cols-3 gap-2">{(["X", "Y", "Z"] as const).map((axis, axisIndex) => <GroomPointCoordinate
@@ -193,43 +230,13 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
             const position: [number, number, number] = [...control.position]; position[axisIndex] = value; return { ...control, position };
           }) }) })));
         }} />)}</div>
-      </fieldset> : null}
-      {shaperDiamondMesh ? <div data-testid="shaper-groom-hybrid-inspector" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-xs text-fg-2">
-        <div className="flex items-center justify-between font-semibold text-fg">
-          <span>{t("studio.character.groom.shaperHybridTitle", "하이브리드 스플라인 · 다이아몬드 단면")}</span>
-          <span className="font-mono text-xs text-fg-3">{shaperDiamondMesh.rings.length} 링 · 능선 0.8</span>
-        </div>
-        <label className="block space-y-1">
-          <span>{t("studio.character.groom.shaperZoneLabel", "두피 4구역 UV 보정")}</span>
-          <select aria-label={t("studio.character.groom.shaperZoneSelect", "두피 UV 구역")} className={INPUT} value={shaperZoneIndex} disabled={groupDisabled} onChange={(event) => setShaperZoneIndex(Number(event.currentTarget.value) as HairScalpZoneIndex)}>
-            {([0, 1, 2, 3] as const).map((zoneIdx) => <option key={zoneIdx} value={zoneIdx}>{HAIR_SCALP_ZONE_CALIBRATIONS[zoneIdx].label}</option>)}
-          </select>
-        </label>
-        <p className="text-xs text-fg-2">머리카락 흐름과 충돌을 실시간으로 부드럽게 보정하고 있어요.</p>
-        <details className="rounded-lg border border-line/60 px-2 py-1 text-xs text-fg-3">
-          <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
-          <p className="mt-1 font-mono text-xs text-fg-3">UV ({shaperCalibratedUv[0].toFixed(3)}, {shaperCalibratedUv[1].toFixed(3)}) · 정점 {shaperDiamondMesh.positions.length / 3}개 · DynamicBone v={stepHairVerletSpringParticle({ position: [0.02, -0.1, 0], prevPosition: [0, -0.1, 0], restPosition: [0, -0.1, 0], segmentLength: 0.1, damping: 0.1, elasticity: 0.05, stiffness: 0.2, inert: 0 }).velocityMagnitude.toFixed(3)}</p>
-        </details>
-        <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="머리카락 휠 단축키">
-          <button type="button" data-testid="shaper-groom-shortcut-length" className={BUTTON} disabled={groupDisabled} onClick={() => {
-            const next = applyHairWheelProfileStep(group.profile, "shift-scroll-up");
-            profileChange("lengthScale", next.lengthScale);
-          }}>Shift+휠 길이 +0.2</button>
-          <button type="button" data-testid="shaper-groom-shortcut-curl" className={BUTTON} disabled={groupDisabled} onClick={() => {
-            const next = applyHairWheelProfileStep(group.profile, "alt-scroll-up");
-            profileChange("curl", next.curl);
-          }}>Alt+휠 굽힘 +0.05</button>
-          <button type="button" data-testid="shaper-groom-shortcut-width" className={BUTTON} disabled={groupDisabled} onClick={() => {
-            const next = applyHairWheelProfileStep(group.profile, "width-inc");
-            profileChange("baseWidth", next.baseWidth);
-          }}>= 두께 +0.01m</button>
-        </div>
-      </div> : null}
+        </fieldset>
+      </details> : null}
       {anchored || group.scalpRegionId !== "scalp:head-local" ? <p role="status" className="text-xs text-warn">{anchorAttached
         ? t("studio.character.groom.anchorAttached", "머리카락이 머리에 붙었어요. 포즈나 표정을 바꿔도 함께 움직여요. 길이, 폭, 표시는 계속 편집할 수 있어요. 앵커 좌표 재배치와 자동 재투영은 지원하지 않아요.")
         : t("studio.character.groom.anchorPending", "머리카락 붙일 위치를 확인하고 있어요. 확인이 끝나면 머리카락이 표시돼요. 토폴로지가 다르거나 앵커가 여러 점이거나 프리미티브가 따로 있으면 원본을 그대로 둬요.")}</p> : null}
     </> : null}</> : null}
-    <div className={cn("flex flex-wrap gap-2", !compactPreview && "border-t border-line pt-3")}>
+    <div className={cn("flex flex-wrap gap-2", !compactPreview && "sticky bottom-0 z-10 border-t border-line bg-panel py-2")}>
       {!compactPreview ? <button type="button" className={BUTTON} disabled={disabled || !activeDraft} onClick={() => preview(groom)}>{t("studio.character.groom.preview", "헤어 미리보기")}</button> : null}
       <button type="button" className={cn(BUTTON, "border-accent/50 text-accent")} disabled={disabled || !ownPreview || runtime.status !== "ready"} onClick={() => {
         const receipt = authoring.commitPreview();
@@ -240,8 +247,12 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
       {compactPreview
         ? <button type="button" className={BUTTON} onClick={authoring.cancelPreview}>{t("studio.character.groom.editLabel", "헤어 가이드 편집")}</button>
         : <button type="button" className={BUTTON} disabled={!authoring.hydrated || foreignPreview || !snapshot.canUndo} onClick={() => { cancel(); authoring.undo(); }}>{t("studio.character.groom.undo", "저작 실행 취소")}</button>}
+      {!compactPreview && snapshot.canRedo && !activeDraft ? <button type="button" className={BUTTON}
+        disabled={!authoring.hydrated || foreignPreview || ownPreview} onClick={() => authoring.redo()}>
+        {t("studio.character.groom.lockRedo", "다시 실행")}
+      </button> : null}
     </div>
-    <p role="status" className="text-xs text-fg-3">{runtime.status === "building" ? t("studio.character.groom.building", "실제 헤어 메시 생성 중…") : ownPreview ? t("studio.character.groom.previewing", "미리보기 중 · 적용 전 원본은 유지돼요.") : activeDraft ? t("studio.character.groom.draft", "수정 중 · 헤어 미리보기로 실제 모양을 확인하세요.") : t("studio.character.groom.saved", "적용한 원본 가이드는 캐릭터 저장·내보내기에 포함돼요.")} {runtime.guideCount} {t("studio.character.groom.guideCount", "가이드")} · {runtime.triangleCount} {t("studio.character.groom.triangleCount", "삼각형")}</p>
+    <p role="status" className="text-xs text-fg-2">{runtime.status === "building" ? t("studio.character.groom.building", "실제 헤어 메시 생성 중…") : ownPreview ? t("studio.character.groom.previewing", "미리보기 중 · 적용 전 원본은 유지돼요.") : activeDraft ? t("studio.character.groom.draft", "수정 중 · 헤어 미리보기로 실제 모양을 확인하세요.") : t("studio.character.groom.saved", "적용한 원본 가이드는 캐릭터 저장·내보내기에 포함돼요.")} {runtime.guideCount} {t("studio.character.groom.guideCount", "가이드")} · {runtime.triangleCount} {t("studio.character.groom.triangleCount", "삼각형")}</p>
     {runtime.notices?.map((notice) => <p key={notice} role="status" className="text-xs text-warn">{notice}</p>)}
     {runtime.skippedGuideCount > 0 ? <p role="status" className="text-xs text-warn">{runtime.skippedGuideCount} {t("studio.character.groom.skipped", "머리카락 모양을 확인할 수 없어 미리보기를 건너뛰었어요. 원본 머리카락은 그대로 남아 있어요.")}</p> : null}
     {runtime.skippedGuideCount > 0 ? <button type="button" className={BUTTON} disabled={runtime.status === "building"} onClick={runtime.retry}>{t("studio.character.groom.retrySurface", "표면 다시 확인")}</button> : null}
