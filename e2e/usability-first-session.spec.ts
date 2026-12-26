@@ -180,9 +180,10 @@ async function downloadPageArchive(page: Page, testInfo: TestInfo, name: string,
 }
 
 async function selectOriginalSizePng(panel: Locator) {
+  const fold = panel.locator('details[data-studio-export-manual="true"], details[data-studio-export-resolution="true"]').first();
+  if (await fold.getAttribute("open") === null) await fold.locator(":scope > summary").click();
   await panel.getByRole("button", { name: "PNG", exact: true }).click();
   const resolution = panel.locator('[data-studio-export-resolution="true"]');
-  if (await resolution.getAttribute("open") === null) await resolution.locator("summary").click();
   await resolution.getByRole("button", { name: "1×", exact: true }).click();
 }
 
