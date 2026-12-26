@@ -73,7 +73,7 @@
   background:
     radial-gradient(
       circle at 24% 18%,
-      oklch(1 0 0 / 0.22) 0%,
+      color-mix(in oklch, var(--spectrum-gallery-paper, var(--color-card)) 22%, transparent) 0%,
       transparent 48%
     ),
     radial-gradient(
@@ -83,8 +83,8 @@
     ),
     var(--tool-wash);
   box-shadow:
-    var(--atelier-specular-top, inset 0 1px 0 oklch(1 0 0 / 0.24)),
-    0 1px 2px oklch(0.14 0.008 68 / 0.14);
+    var(--atelier-specular-top, inset 0 1px 0 color-mix(in oklch, var(--spectrum-gallery-paper, var(--color-card)) 24%, transparent)),
+    0 1px 2px color-mix(in oklch, var(--spectrum-gallery-ebony, var(--color-fg)) 14%, transparent);
 }
 
 .studio-tool-art > svg {
