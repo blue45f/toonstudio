@@ -1,4 +1,4 @@
-import { cameraPresetDirection, resolveStudioMannequinCameraFrame, type StudioMannequinCameraOrbit } from "./perspective/studio-mannequin-camera-presets";
+import { cameraPresetDirection, dialogueCameraAngle, resolveStudioMannequinCameraFrame, type StudioMannequinCameraOrbit } from "./perspective/studio-mannequin-camera-presets";
 import { createStudioMannequinPerspectiveController } from "./perspective/studio-mannequin-perspective-controller";
 import type { StudioMannequinPerspectiveSettings } from "./perspective/studio-mannequin-perspective-settings";
 import { captureStudioMannequinSceneImage, captureStudioMannequinScenePixels, type StudioMannequinSceneImageContext } from "./imported-rig/studio-mannequin-scene-image-capture";
@@ -16,11 +16,10 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import type { CompositionCameraSnapshot } from "../ai/studio-composition-generation-brief";
-import { captureMannequinStoryboardCamera, updateMannequinOrthographicFrustum, applyStudioMannequinCameraFrame, readStudioMannequinCaptureCamera, readStudioMannequinFramingBounds, readMannequinStageView, studioMannequinBoundsFitCamera } from "./studio-mannequin-capture-camera";
+import { captureMannequinStoryboardCamera, updateMannequinOrthographicFrustum, applyStudioMannequinCameraFrame, readStudioMannequinCaptureCamera, readStudioMannequinFramingBounds, readMannequinStageFigures, fitMannequinView } from "./studio-mannequin-capture-camera";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "../bg3d/studio-bg3d-lt-render";
 import { encodeStudioVrmCapturePngDataUrl } from "../vrm/studio-vrm-raster-capture";
 
-import { fitStudioMannequinCameraToBounds } from "./studio-mannequin-camera-framing";
 import { resolveStudioMannequinSurfaceMode, type StudioMannequinHandState, type StudioMannequinSurfaceMode } from "./studio-mannequin-ecorche-anatomy";
 import { StudioMannequinWebglUnavailableError, probeStudioMannequinWebgl2Support } from "./studio-mannequin-webgl-probe";
 import { attachStudioMannequinCanvasInputListeners } from "./studio-mannequin-webgl-context";
@@ -466,6 +465,7 @@ export function createStudioMannequinScene(
   });
   // 사용자가 시점을 직접 바꾸면 자동 구도를 해제하고 이동·확대 결과를 유지한다.
   let autoFrame: "all" | StudioMannequinFigureId | null = null;
+  let followArrangement = true;
   let controls: OrbitControls | null = null;
 
   function updateOrthographicFrustum(): void {
@@ -497,17 +497,9 @@ export function createStudioMannequinScene(
     scene.updateMatrixWorld(true);
     const portrait = target === "all" ? null : figureById(target);
     const { box, faceDirection } = readStudioMannequinFramingBounds(allFigures(), portrait);
-    if (box.isEmpty() || (onlyIfClipped && studioMannequinBoundsFitCamera(activeCamera, box))) return;
-    const current = activeCamera.position.clone().sub(cameraTarget);
-    const viewDirection: StudioMannequinVec3 = faceDirection ?? direction
-      ?? (current.lengthSq() > 1e-9 ? [current.x, current.y, current.z] : cameraPresetDirection("home"));
-    const frame = fitStudioMannequinCameraToBounds({
-      bounds: { min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] },
-      viewDirection,
-      fovDeg: perspectiveCamera.fov,
-      aspect: viewWidth / viewHeight,
-      minDistance: controls?.minDistance ?? 0.5,
-    });
+    const frame = fitMannequinView(activeCamera, cameraTarget, box, faceDirection ?? direction,
+      onlyIfClipped, perspectiveCamera.fov, viewWidth / viewHeight, controls?.minDistance);
+    if (!frame) return;
     applyStudioMannequinCameraFrame(frame, perspectiveCamera, orthographicCamera, cameraTarget, controls);
     updateOrthographicFrustum();
     autoFrame = faceDirection ? target : "all";
@@ -1035,12 +1027,12 @@ export function createStudioMannequinScene(
       if (activeFigureId === "partner") setActiveFigureInternal("lead", true);
       partner.dispose();
       partner = null;
-      frameFigures();
+      if (autoFrame) frameFigures(followArrangement ? cameraPresetDirection("home") : undefined);
       invalidate();
       return;
     }
     const pose = normalizeStudioMannequinPose(next.pose);
-    const isNew = partner === null;
+    const previousAngle = partner ? dialogueCameraAngle(partner.root.position.toArray()) : null;
     if (!partner) {
       partner = createStudioMannequinSceneFigure({
         id: "partner",
@@ -1056,7 +1048,12 @@ export function createStudioMannequinScene(
     partner.setPlacement(next.offset, next.yawRad);
     applySelectionTint();
     applyHandleVisibility();
-    if (isNew || (autoFrame && !preserveCamera)) frameFigures(undefined, !isNew && autoFrame === "all");
+    if (autoFrame && !preserveCamera) {
+      const angle = dialogueCameraAngle(next.offset);
+      // 같은 배치에서 손가락이나 표정을 다듬을 때 시점이 튀지 않게 한다.
+      if (followArrangement && autoFrame === "all" && previousAngle !== angle) frameFigures(cameraPresetDirection(angle));
+      else frameFigures(undefined, previousAngle !== null && autoFrame === "all");
+    }
     invalidate();
   }
 
@@ -1160,6 +1157,7 @@ export function createStudioMannequinScene(
     getLightingSnapshot: () => readStudioMannequinLightingSnapshot(lightingGroup),
     setCameraPreset(preset) {
       if (disposed) return;
+      followArrangement = false;
       frameFigures(cameraPresetDirection(preset));
       invalidate();
     },
@@ -1179,7 +1177,8 @@ export function createStudioMannequinScene(
     getProjection: () => projection,
     resetCamera() {
       if (disposed) return;
-      frameFigures(cameraPresetDirection("home"));
+      followArrangement = true;
+      frameFigures(cameraPresetDirection(partner ? dialogueCameraAngle(partner.root.position.toArray()) : "home"));
       invalidate();
     },
     ...createStudioMannequinCaptureViewport(captureReferenceBundle, (width, height) => {
@@ -1270,8 +1269,10 @@ export function createStudioMannequinScene(
       if (!orbit && Math.abs(perspectiveCamera.fov - nextFov) < 1e-3) return;
       perspectiveCamera.fov = nextFov;
       perspectiveCamera.updateProjectionMatrix();
-      if (orbit) frameFigures(cameraPresetDirection(orbit), false, orbit.focus === "face" ? activeFigureId : "all");
-      else if (autoFrame) frameFigures();
+      if (orbit) {
+        followArrangement = false;
+        frameFigures(cameraPresetDirection(orbit), false, orbit.focus === "face" ? activeFigureId : "all");
+      } else if (autoFrame) frameFigures();
       else updateOrthographicFrustum();
       invalidate();
     },
@@ -1290,12 +1291,8 @@ export function createStudioMannequinScene(
     readStageFigures() {
       if (disposed || importedModels.getState()) return null;
       perspectiveExaggeration.sync();
-      const bodies = allFigures().map(figure => {
-        figure.root.updateMatrixWorld(true);
-        return figure.bodyMeshes();
-      });
-      return { bodies, palette: materialPalette,
-        view: readMannequinStageView(activeCamera, controls?.target ?? cameraTarget, perspectiveCamera.fov) };
+      return readMannequinStageFigures(allFigures(), materialPalette, activeCamera, controls?.target ?? cameraTarget,
+        perspectiveCamera.fov, autoFrame === "all");
     },
     setPerspectiveExaggeration(next) { if (!disposed) { perspectiveExaggeration.set(next); invalidate(); } },
     getPerspectiveExaggeration: perspectiveExaggeration.get,

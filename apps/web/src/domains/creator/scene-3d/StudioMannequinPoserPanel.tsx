@@ -1170,7 +1170,7 @@ export function StudioMannequinPoserPanel({
 
   const { activeQuickLens, handleQuickApplyLens, handleCameraFovChange } = useStudioMannequinCamera({
     scene: readyScene, request: open ? externalCameraRequest : undefined, captured: captureCamera,
-    fovDeg: cameraFovDeg, commitFov, selectAngle: setSelectedCameraAngle, onCameraChange,
+    fovDeg: cameraFovDeg, partnerOffset: duo.partner?.offset, commitFov, selectAngle: setSelectedCameraAngle, onCameraChange,
   });
 
   const selectFigureJoint = useCallback((joint: StudioMannequinJointId) => {

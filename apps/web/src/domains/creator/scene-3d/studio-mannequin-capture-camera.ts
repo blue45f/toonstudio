@@ -2,24 +2,63 @@ import { Box3, Matrix4, OrthographicCamera, PerspectiveCamera, Vector3 } from "t
 import type { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import type { CompositionCameraSnapshot } from "../ai/studio-composition-generation-brief";
-import type { StudioMannequinBoundsFrame } from "./studio-mannequin-camera-framing";
+import { cameraPresetDirection } from "./perspective/studio-mannequin-camera-presets";
+import type { StudioMannequinVec3 } from "./studio-mannequin-model";
+import { fitStudioMannequinCameraToBounds, type StudioMannequinBoundsFrame } from "./studio-mannequin-camera-framing";
 import type { StudioMannequinSceneFigure } from "./studio-mannequin-scene-figure";
 import type { MannequinStageSource } from "./studio-mannequin-stage-handoff";
 
+export function fitMannequinView(
+  camera: PerspectiveCamera | OrthographicCamera, target: Vector3, box: Box3,
+  direction: StudioMannequinVec3 | undefined, onlyIfClipped: boolean,
+  fovDeg: number, aspect: number, minDistance = 0.5,
+) {
+  if (box.isEmpty() || (onlyIfClipped && studioMannequinBoundsFitCamera(camera, box))) return null;
+  const current = camera.position.clone().sub(target);
+  return fitStudioMannequinCameraToBounds({
+    bounds: { min: box.min.toArray(), max: box.max.toArray() },
+    viewDirection: direction ?? (current.lengthSq() > 1e-9 ? current.toArray() : cameraPresetDirection("home")),
+    fovDeg, aspect, minDistance,
+  });
+}
+
+/** 전신 구도를 계산할 때와 같은 월드 좌표를 장면에 넘긴다. */
+export function readMannequinStageFigures(
+  figures: readonly StudioMannequinSceneFigure[], palette: MannequinStageSource["palette"],
+  camera: PerspectiveCamera | OrthographicCamera, target: Vector3, fovDegrees: number, framed: boolean,
+): MannequinStageSource {
+  const bodies = figures.map(figure => {
+    figure.root.updateMatrixWorld(true);
+    return figure.bodyMeshes();
+  });
+  const bounds = framed ? readStudioMannequinFramingBounds(figures, null).box : undefined;
+  return { bodies, palette, view: readMannequinStageView(camera, target, fovDegrees, bounds) };
+}
+
 /** 화면의 위쪽을 보존한다. 정수직에서 월드 Y축으로 시점을 재구성하면 좌우가 뒤집힐 수 있다. */
 export function readMannequinStageView(
-  camera: PerspectiveCamera | OrthographicCamera, target: Vector3, fovDegrees: number,
+  camera: PerspectiveCamera | OrthographicCamera, target: Vector3, fovDegrees: number, fullBodyBounds?: Box3,
 ): MannequinStageSource["view"] {
   const height = camera instanceof OrthographicCamera ? camera.top - camera.bottom : undefined;
   const aspect = camera instanceof OrthographicCamera
     ? (camera.right - camera.left) / (camera.top - camera.bottom) : camera.aspect;
+  // 가로로 긴 작업창에서 전신 자동 구도를 쓸 때만 양옆의 빈 공간을 덜어 낸다.
+  // 카메라를 직접 맞추거나 얼굴을 확대한 경우에는 원본 화면 전체를 전달한다.
+  let framedAspect = aspect;
+  if (fullBodyBounds && !fullBodyBounds.isEmpty()) {
+    const projected = screenBounds(camera, fullBodyBounds);
+    const edge = Math.max(Math.abs(projected.min.x), Math.abs(projected.max.x));
+    if (edge > 0 && edge < 1 && projected.min.z >= -1 && projected.max.z <= 1) {
+      framedAspect *= Math.min(1, edge / 0.88);
+    }
+  }
   const ray = target.clone().sub(camera.position).normalize();
   const up = Math.abs(ray.dot(camera.up)) > 0.9999
     ? new Vector3(0, 1, 0).applyQuaternion(camera.quaternion) : camera.up;
   return {
     position: camera.position.toArray(), target: target.toArray(), fovDegrees,
     sourceFrame: {
-      aspect, projection: height === undefined ? "perspective" : "orthographic",
+      aspect: framedAspect, projection: height === undefined ? "perspective" : "orthographic",
       zoom: camera.zoom, nearClip: camera.near, up: up.toArray(),
       ...(height === undefined ? {} : { orthographicHeight: height }),
     },
@@ -108,11 +147,15 @@ export function captureMannequinStoryboardCamera(
   };
 }
 
-/** 월드 경계 여덟 꼭짓점이 현재 카메라의 가로·세로·깊이 안에 모두 들어오는지 확인한다. */
-export function studioMannequinBoundsFitCamera(camera: PerspectiveCamera | OrthographicCamera, bounds: Box3): boolean {
+function screenBounds(camera: PerspectiveCamera | OrthographicCamera, bounds: Box3): Box3 {
   camera.updateWorldMatrix(true, false);
   const projection = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  const screen = bounds.clone().applyMatrix4(projection);
+  return bounds.clone().applyMatrix4(projection);
+}
+
+/** 월드 경계 여덟 꼭짓점이 현재 카메라의 가로·세로·깊이 안에 모두 들어오는지 확인한다. */
+export function studioMannequinBoundsFitCamera(camera: PerspectiveCamera | OrthographicCamera, bounds: Box3): boolean {
+  const screen = screenBounds(camera, bounds);
   return screen.min.x >= -1 && screen.max.x <= 1 && screen.min.y >= -1 && screen.max.y <= 1
     && screen.min.z >= -1 && screen.max.z <= 1;
 }

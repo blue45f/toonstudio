@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SessionContext, type SessionContextValue } from "@/domains/auth/public/session/auth-session-store";
-import { StudioStagePoseArrival } from "./StudioStagePoseArrival";
+import { StudioStageArrivals, StudioStagePoseArrival } from "./StudioStagePoseArrival";
 import { placePosedStageFigures } from "./studio-stage-posed-figures";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
@@ -92,12 +92,14 @@ describe("포즈를 배경 장면에 이어 놓기", () => {
     const panel = (ready: boolean) => <StrictMode><SessionContext value={guest}>
       <MemoryRouter initialEntries={[{ pathname: href, state }]}>
         <Routes><Route path="/studio/bg3d" element={<>
-          <Trace /><StudioStagePoseArrival host={host} targetKey="cut-a" empty ready={ready} onPendingChange={pending} />
+          <Trace /><StudioStageArrivals host={host} targetKey="cut-a" empty engineReady={ready} pendingPose ready={ready} onPendingChange={pending} />
         </>} /></Routes>
       </MemoryRouter>
     </SessionContext></StrictMode>;
     const mounted = render(panel(false));
     expect(pending).toHaveBeenLastCalledWith(true);
+    expect(screen.queryByRole("button", { name: "포즈 인형 추가" })).toBeNull();
+    expect(mounted.container.querySelector("[data-stage-incoming]")?.hasAttribute("hidden")).toBe(true);
     expect(importModels).not.toHaveBeenCalled();
     mounted.rerender(panel(true));
     await waitFor(() => expect(importModels).toHaveBeenCalledTimes(1));

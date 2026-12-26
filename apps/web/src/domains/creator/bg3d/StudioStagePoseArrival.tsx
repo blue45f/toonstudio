@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useInRouterContext, useLocation } from "react-router-dom";
 
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
@@ -8,6 +8,8 @@ import { isPendingMannequinStage, readMannequinStage, releaseMannequinStage, typ
 import type { StudioBg3dModalSession } from "./studio-bg3d-modal-operation-coordinator";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { placePosedStageFigures } from "./studio-stage-posed-figures";
+import { StudioGeneratedModelContext } from "../ai/studio-generated-3d-product-bridge";
+import { StudioStageGeneratedModel } from "./StudioStageGeneratedModel";
 
 interface Props {
   readonly host: StudioStageSpawnerHostLike;
@@ -16,6 +18,18 @@ interface Props {
   readonly targetKey: string;
   readonly onPendingChange?: (waiting: boolean) => void;
   readonly sessionRef?: { readonly current: StudioBg3dModalSession | null } | undefined;
+}
+
+/** 그래픽 복구 중에도 도착 요청을 유지하고, 복구 단추 위에 안내를 띄우지 않는다. */
+export function StudioStageArrivals({ engineReady, pendingPose, ...props }: Props & {
+  readonly engineReady: boolean;
+  readonly pendingPose: boolean;
+}) {
+  const incomingModel = useContext(StudioGeneratedModelContext)?.incoming;
+  return <div hidden={!engineReady} className="shrink-0 px-3 pt-2 empty:hidden sm:px-5" data-stage-incoming>
+    {!incomingModel && <StudioStagePoseArrival {...props} />}
+    <StudioStageGeneratedModel host={props.host} ready={props.ready && !pendingPose} />
+  </div>;
 }
 
 export function StudioStagePoseArrival(props: Props) {

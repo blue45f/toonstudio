@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { CompositionCameraSnapshot } from "../ai/studio-composition-generation-brief";
-import type { StudioMannequinCameraOrbit, StudioMannequinCameraPreset } from "./perspective/studio-mannequin-camera-presets";
+import type { StudioMannequinVec3 } from "./studio-mannequin-model";
+import { dialogueCameraAngle, type StudioMannequinCameraOrbit, type StudioMannequinCameraPreset } from "./perspective/studio-mannequin-camera-presets";
 import { QUICK_CAMERA_LENS_PRESETS, type QuickCameraLensPresetId } from "./studio-3d-tactile-pose-controls";
 import type { StudioMannequinCameraReading, StudioMannequinCameraRequest } from "./studio-mannequin-poser-panel-contract";
 import { clampStudioMannequinFovDeg } from "./studio-mannequin-quad-view";
@@ -14,13 +15,14 @@ interface MannequinCameraOptions {
   readonly request?: StudioMannequinCameraRequest;
   readonly captured: CompositionCameraSnapshot | null;
   readonly fovDeg: number;
+  readonly partnerOffset?: StudioMannequinVec3 | undefined;
   readonly onCameraChange?: (reading: StudioMannequinCameraReading) => void;
   readonly commitFov: (fovDeg: number) => void;
   readonly selectAngle: (selection: MannequinCameraSelection) => void;
 }
 
 export function useStudioMannequinCamera({
-  scene, request, captured, fovDeg, onCameraChange, commitFov, selectAngle,
+  scene, request, captured, fovDeg, partnerOffset, onCameraChange, commitFov, selectAngle,
 }: MannequinCameraOptions) {
   const [activeQuickLens, setActiveQuickLens] = useState<QuickCameraLensPresetId>("low-18mm");
   const lastRequest = useRef(0);
@@ -40,9 +42,10 @@ export function useStudioMannequinCamera({
     if (!lens) return;
     setActiveQuickLens(id);
     handleCameraFovChange(lens.fovDeg);
-    selectAngle(lens.cameraPreset);
-    scene?.setCameraPreset(lens.cameraPreset);
-  }, [handleCameraFovChange, scene, selectAngle]);
+    const angle = id === "dialogue-35mm" ? dialogueCameraAngle(partnerOffset) : lens.cameraPreset;
+    selectAngle(angle);
+    scene?.setCameraPreset(angle);
+  }, [handleCameraFovChange, partnerOffset, scene, selectAngle]);
 
   // 포즈가 먼저 적용된 뒤 경계를 한 번만 맞춘다. 이미 처리한 카드가 수동 시점을 덮지 않게 한다.
   useEffect(() => {

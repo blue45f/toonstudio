@@ -8,7 +8,7 @@ import { openPoserPageTool, openPoserTool, poserPageFileItem } from "./fixtures/
 import { attachBg3dEditorUiDiagnostics, prepareBg3dEditorUiEnvironment } from "./helpers/studio-bg3d-editor-ui-environment.mjs";
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import {
-  checkStageAssistantLayout, createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
+  checkStageAssistantLayout, checkStudioToolLayout, createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage, type WebtoonScene } from "./helpers/studio-webtoon-scene";
 
@@ -32,6 +32,13 @@ async function composePair(page: Page, info: TestInfo, activate: Activate) {
   if (await lead.getAttribute("aria-pressed") !== "true") await activate(lead);
 
   await openPoserPageTool(poser, "빠른 조절", activate);
+  // 실제 터치로 두 이름표를 오간다. 오른쪽 위의 되돌리기 단추에 가려지면 실패한다.
+  const partner = figures.getByRole("button", { name: "상대", exact: true });
+  await activate(partner);
+  await expect(partner).toHaveAttribute("aria-pressed", "true");
+  await activate(lead);
+  await expect(lead).toHaveAttribute("aria-pressed", "true");
+  await page.screenshot({ path: info.outputPath("high-five.png") });
   const quick = page.getByTestId("studio-3d-pose-quick-gizmo-bar").filter({ visible: true });
   await activate(quick.locator("summary").filter({ hasText: "손 파지" }));
   const smile = quick.getByTestId("quick-expr-smile");
@@ -56,7 +63,8 @@ async function composePair(page: Page, info: TestInfo, activate: Activate) {
     hands: { fingerPose: { left: { index: [62, 62, 62] }, right: { index: [62, 62, 62] } } },
     partner: { pose: { joints: expect.any(Object) }, offset: expect.any(Array) },
   });
-  await page.screenshot({ path: info.outputPath("high-five.png") });
+  await checkStudioToolLayout(page, info, "pose-quick", '[data-studio-mannequin-dialog="true"][data-studio-mannequin-presentation="page"]');
+  await page.screenshot({ path: info.outputPath("posed-grip.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await activate(page.getByRole("button", { name: "포즈 더보기", exact: true }));
   const transfer = page.locator(".more-menu__item").filter({ hasText: /^배경과 함께 보기$/u });
@@ -95,15 +103,15 @@ function checkSavedPair(scene: WebtoonScene, ids: string[]) {
   });
   expect(figures[0].hash).not.toBe(figures[1].hash);
   expect(figures[0].position).not.toEqual(figures[1].position);
-  // 포즈 도구의 35mm 정면. 두 창의 가로세로 비율에 따라 배율은 달라져도 화각과 보는 방향은 유지한다.
+  // 마주 선 인물을 옆에서 담은 35mm 대화 구도. 두 창의 가로세로 비율에 따라 배율은 달라져도 화각과 보는 방향은 유지한다.
   expect(scene.camera.fovDegrees).toBeCloseTo(42, 3);
   const camera = scene.camera;
   if (!("position" in camera) || !Array.isArray(camera.position)) throw new Error("장면 카메라의 위치가 없어요.");
   const [x, y, z] = camera.position;
   const [tx, ty, tz] = camera.target;
-  expect(x - tx).toBeCloseTo(0, 3);
-  expect(z - tz).toBeGreaterThan(0);
-  expect((y - ty) / (z - tz)).toBeCloseTo(0.18 / 3.4, 3);
+  expect(z - tz).toBeCloseTo(0, 3);
+  expect(x - tx).toBeGreaterThan(0);
+  expect((y - ty) / (x - tx)).toBeCloseTo(0.18 / 3.4, 3);
 }
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
@@ -119,7 +127,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const record = attachBg3dEditorUiDiagnostics(page);
         diagnostics.push(record);
         await prepareBg3dEditorUiEnvironment(page, new URL(baseURL!).origin, record, { localDraftOnly: true });
-        await test.step("하이파이브와 손 모양, 미소, 정면 렌즈 선택", () => composePair(page, info, activate));
+        await test.step("하이파이브와 손 모양, 미소, 대화 렌즈 선택", () => composePair(page, info, activate));
         const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
         const assistant = await waitForStageAssistant(dialog, activate);
         const primary = assistant.locator(".scene-assistant__primary");

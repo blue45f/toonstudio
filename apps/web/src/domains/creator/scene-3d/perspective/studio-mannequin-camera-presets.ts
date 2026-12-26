@@ -32,6 +32,11 @@ const CAMERA_REFERENCE_OFFSETS: Readonly<Record<StudioMannequinCameraPreset, Stu
   low: [1.4, -0.72, 2.8],
 };
 
+/** 마주 보는 인물은 옆에서, 나란히 선 인물은 앞에서 보아 두 얼굴이 겹치지 않게 한다. */
+export function dialogueCameraAngle(offset?: StudioMannequinVec3): "front" | "side" {
+  return offset && Math.abs(offset[2]) > Math.abs(offset[0]) ? "side" : "front";
+}
+
 /** 타깃에서 카메라를 향하는 방향. 실제 거리는 인형의 경계와 현재 화각으로 정한다. */
 export function cameraPresetDirection(preset: StudioMannequinCameraPreset | StudioMannequinCameraOrbit): StudioMannequinVec3 {
   if (typeof preset === "string") return CAMERA_REFERENCE_OFFSETS[preset];
