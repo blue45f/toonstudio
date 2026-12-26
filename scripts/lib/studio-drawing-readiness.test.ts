@@ -45,6 +45,7 @@ function fakePage() {
   const noticeState = { compact: false };
   const welcomeState = { collapsed: false };
   const hintState = { visible: false };
+  const focusState = { focused: false, transitions: 0, controlCount: 1, transitionWorks: true };
   const clarityState = { active: false, guideAttached: false, guideVisible: false, headerVisible: false, toolsVisible: false };
   const press = vi.fn(async (key: string) => { expect(key).toBe("Escape"); hintState.visible = false; });
   const calls: Array<{ surface: Surface | "target"; options: { timeout: number } }> = [];
@@ -84,6 +85,27 @@ function fakePage() {
     keyboard: { press },
     getByRole: (role: string) => { expect(role).toBe("tooltip"); return { first: () => ({ isVisible: async () => hintState.visible }) }; },
     locator: (selector: string) => {
+      if (selector === 'html[data-studio-canvas-focus-mode="focus"]') return { count: async () => Number(focusState.focused) };
+      if (selector === 'html[data-studio-canvas-focus-mode="full-tools"]') return {
+        waitFor: async (options: { state: string; timeout: number }) => {
+          expect(options.state).toBe("attached"); expect(options.timeout).toBeGreaterThan(0);
+          if (focusState.focused) throw new errors.TimeoutError("전체 도구 전환 실패");
+        },
+      };
+      if (selector === '[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible') return {
+        count: async () => focusState.controlCount,
+        waitFor: async (options: { state: string; timeout: number }) => {
+          expect(options.state).toBe("visible"); expect(options.timeout).toBeGreaterThan(0);
+          if (!focusState.controlCount) throw new errors.TimeoutError("전체 도구 단추 없음");
+        },
+        click: async (options: { timeout: number }) => {
+          expect(Object.keys(options)).toEqual(["timeout"]); focusState.transitions++;
+          if (focusState.transitionWorks) {
+            focusState.focused = false;
+            clarityState.headerVisible = true; clarityState.toolsVisible = true;
+          }
+        },
+      };
       if (selector === '[data-studio-editor="true"][data-studio-drawing-clarity="true"][data-studio-drawing-clarity-mobile="true"]') return {
         count: async () => clarityState.active ? 1 : 0,
         isVisible: async () => clarityState.active,
@@ -107,7 +129,7 @@ function fakePage() {
     calls.push({ surface: "target", options });
   });
   const target = { click: targetClick } as unknown as Locator;
-  return { page, visible, noticeState, welcomeState, hintState, clarityState, press, calls, close, isVisible, target, targetClick };
+  return { page, visible, noticeState, welcomeState, hintState, clarityState, focusState, press, calls, close, isVisible, target, targetClick };
 }
 
 describe("그리기 검증기 UI readiness", () => {
@@ -121,6 +143,44 @@ describe("그리기 검증기 UI readiness", () => {
       welcomeDismissed: false, guidePresentation: "clarity-mobile-collapsed",
     });
     expect(f.close).not.toHaveBeenCalled();
+  });
+
+  it("집중 캔버스의 실제 전환 후 모바일 접힌 안내와 도구 표시를 검증한다", async () => {
+    const f = fakePage();
+    Object.assign(f.clarityState, { active: true, guideAttached: true });
+    f.focusState.focused = true;
+    expect(await waitForStudioDrawingReady(f.page, { requireWelcome: true })).toEqual({
+      welcomeDismissed: false, guidePresentation: "clarity-mobile-collapsed",
+    });
+    expect(f.focusState.transitions).toBe(1); expect(f.close).not.toHaveBeenCalled();
+  });
+
+  it("안내를 실제로 닫은 초기 브러시 준비에서도 전체 도구 배치가 필요하다", async () => {
+    const f = fakePage();
+    f.visible.welcome = true;
+    f.focusState.focused = true;
+    const result = prepareStudioDrawingUi(f.page, async () => false);
+    await vi.runAllTimersAsync();
+    await result;
+    expect(f.close).toHaveBeenCalledOnce();
+    expect(f.focusState.transitions).toBe(1);
+  });
+
+  it("집중 캔버스 단추가 중복되면 임의로 클릭하지 않는다", async () => {
+    const f = fakePage();
+    Object.assign(f.clarityState, { active: true, guideAttached: true });
+    Object.assign(f.focusState, { focused: true, controlCount: 2 });
+    await expect(waitForStudioDrawingReady(f.page, { requireWelcome: true })).rejects.toThrow("진입점은 하나");
+    expect(f.focusState.transitions).toBe(0);
+  });
+
+  it.each(["missing", "unapplied"] as const)("집중 캔버스 전환 실패 %s는 안내 정상 준비로 대체하지 않는다", async (failure) => {
+    const f = fakePage();
+    Object.assign(f.clarityState, { active: true, guideAttached: true });
+    Object.assign(f.focusState, { focused: true, controlCount: failure === "missing" ? 0 : 1, transitionWorks: failure !== "unapplied" });
+    const result = expect(waitForStudioDrawingReady(f.page, { requireWelcome: true, timeoutMs: 450 })).rejects.toThrow("안내 닫기=false");
+    await vi.runAllTimersAsync();
+    await result;
   });
 
   it.each(["active", "guideAttached", "headerVisible", "toolsVisible"] as const)("Clarity의 %s 증거가 빠지면 없는 안내를 정상 닫기로 간주하지 않는다", async (missing) => {
