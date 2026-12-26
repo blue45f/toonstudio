@@ -1435,8 +1435,8 @@ async function main() {
     await page.goto(`${url}?uiMode=full`, { waitUntil: "domcontentloaded", timeout: 30000 }); // 밀도는 앱 설정(기본 simple)이 정하므로 full 은 시작 힌트로 요청
     await page.waitForTimeout(900);
     await dismissOverlays(page);
-
-    await page.locator('[data-studio-editor="true"], [data-studio-app-shell="true"]').first().waitFor({ state: "attached", timeout: 45_000 });
+    const { waitForStudioCanvasTools } = await import("../e2e/helpers/studio-canvas-entry");
+    await waitForStudioCanvasTools(page, page.locator('[data-studio-editor="true"]:visible'), 45_000);
     await waitForStudioShellHydration(page, 45_000);
     await dismissCinematicCanvasWelcome(page).catch(() => false);
     await page.keyboard.press("Escape").catch(() => undefined);
