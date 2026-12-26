@@ -1,5 +1,6 @@
 import { Object3D, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
+import { EMPTY_STUDIO_SHARED_3D_SCENE_SESSION } from "../runtime-leaves/studio-shared-3d-character-identity";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
 import { applyStudioBg3dViewToThreeCamera } from "./studio-bg3d-camera-application";
 import {
@@ -471,6 +472,15 @@ describe("웹툰 장면의 첫 구도", () => {
       operation: host.operation, genericModelClassifications: host.genericModelClassifications, historyRef: host.historyRef,
     };
     expect(canDressIncomingStageCast(figures, scene)).toBe(true);
+    const emptySession = { ...figures, liveSharedSceneSession: EMPTY_STUDIO_SHARED_3D_SCENE_SESSION,
+      sharedCharacters: [], sharedCharacterCaptureElementIds: [] };
+    expect(canDressIncomingStageCast(emptySession, scene)).toBe(true);
+    for (const change of [
+      { enteringElementId: "lead" }, { castBlocked: true }, { characters: [{}] }, { omittedCharacterCount: 1 },
+      { enteringCast: { guests: [] } },
+    ]) expect(canDressIncomingStageCast({
+      ...emptySession, liveSharedSceneSession: { ...emptySession.liveSharedSceneSession, ...change },
+    }, scene)).toBe(false);
     expect(canDressIncomingStageCast({ ...figures, operation: "update" }, scene)).toBe(false);
     expect(canDressIncomingStageCast({ ...figures, canRedo: true }, scene)).toBe(false);
     expect(canDressIncomingStageCast({ ...figures, genericModelClassifications: new Map() }, scene)).toBe(false);
