@@ -447,6 +447,11 @@ body:has(
       transition: none;
     }
 
+    /* 키보드가 열리기 전의 스크롤 위치가 숫자 입력칸을 밀어 올리지 않게 한다. */
+    [data-studio-mobile-draw-scroll] {
+      overflow: clip;
+    }
+
     [data-studio-mobile-draw-header],
     [data-studio-mobile-brush-tuning] > :not(:focus-within) {
       display: none;
