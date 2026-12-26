@@ -74,6 +74,9 @@ describe("장면 도우미에서 공간과 소품 바로 놓기", () => {
     fireEvent.error(image);
     expect(shot()?.querySelector("source")).toBeNull();
     expect(shot()?.querySelector("img")?.src).toContain("/catalog/noir-detective-nightshift.webp");
+    search("탐정 사무실 책상");
+    expect(shot()?.querySelector("source")?.srcset).toBe("/assets/3d/webtoon-scenes/previews/location-tripo-stage-detective-office.webp");
+    expect(shot()?.querySelector("img")?.src).toContain("/catalog/tripo-stage-detective-office.webp");
     search("토끼 젤라토");
     expect(shot()?.querySelector("source")).toBeNull();
     expect(shot()?.querySelector("img")?.src).toContain("/catalog/webtoon-strawberry-gelato.webp");

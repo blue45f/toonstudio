@@ -288,7 +288,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     const base = "./apps/web/src/domains/creator/bg3d/";
     const { STUDIO_STAGE_ALL_ACTOR_ENTRIES } = require(base + "studio-stage-actor-catalog.ts");
     const {
-      STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
+      selectableStageLocations, STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
     } = require(base + "studio-stage-mcp-asset-packs.ts");
     const {
       WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_SCENES, webtoonStageModel,
@@ -307,6 +307,9 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
         folder + id + suffix + ".webp", folder + "previews/" + id + suffix + ".webp",
       ])),
       ...packs.map(({ id }) => folder + "catalog/" + id + ".webp"),
+      ...selectableStageLocations("desktop").flatMap(({ id }) => [
+        folder + "catalog/" + id + ".webp", folder + "previews/location-" + id + ".webp",
+      ]),
       ...STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.flatMap(({ id }) => [
         folder + "catalog/" + id + ".webp", folder + "previews/bundle-" + id + ".webp",
       ]),
@@ -319,6 +322,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   assert(urls.includes("/assets/3d/webtoon-scenes/poses/seoyun.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/window-call-set.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/bundle-noir-detective-nightshift.webp"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/previews/location-tripo-stage-detective-office.webp"));
   const files = urls.map((url) => `apps/web/public${url}`);
   assertTrackedDocumentInputs([manifest, ...files].map((file) => `/${file}`), { cwd: root });
   const unrelated = [

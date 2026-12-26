@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { StudioStageCatalogShelf } from "./StudioStageCatalogShelf";
@@ -58,4 +58,34 @@ describe("Stage 실제 소재 선반의 시각 보류", () => {
     expect(screen.queryByTestId("unified-tripo-item-tripo-stage-street-cafe")).toBeNull();
     expect(onBundle).not.toHaveBeenCalled();
   });
+});
+
+it("작은 화면에서 추가 전에 앞뒤 장면을 훑고, 검색 결과가 하나면 그 장면만 배치한다", () => {
+  const onItem = vi.fn(), onBundle = vi.fn(), onExpand = vi.fn();
+  const target = document.createElement("div");
+  const start = document.createElement("div");
+  const first = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES[0];
+  const second = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES[1];
+  const area = within(target);
+  render(<StudioStageCatalogShelf busy={false} profile="mobile" onItem={onItem} onBundle={onBundle}
+    placed={[]} includeExisting={false} onIncludeExisting={vi.fn()}
+    preview={{ target, onClose: vi.fn(), compact: { sheet: "full", start, onExpand } }} />);
+  const open = area.getByRole("button", { name: "장면 크게 보기" });
+  expect(open.textContent).toContain(first.labelKo);
+  fireEvent.click(area.getByRole("button", { name: "다음 장면 보기" }));
+  expect(open.textContent).toContain(second.labelKo);
+  expect(screen.getByTestId("unified-genre-bundle-" + second.id).dataset.stagePreviewing).toBe("true");
+  expect(within(start).getByRole("button", { name: "이 장면으로 시작 · " + second.labelKo })).toBeTruthy();
+  fireEvent.click(area.getByRole("button", { name: "이전 장면 보기" }));
+  expect(open.textContent).toContain(first.labelKo);
+  fireEvent.click(open);
+  expect(onExpand).toHaveBeenCalledOnce();
+  expect(onItem).not.toHaveBeenCalled();
+  expect(onBundle).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "야간 수사" } });
+  expect(area.queryByRole("button", { name: "다음 장면 보기" })).toBeNull();
+  expect(area.getByRole("button", { name: "장면 크게 보기" }).textContent).toContain("야간 수사");
+  fireEvent.click(within(start).getByRole("button", { name: /야간 수사/u }));
+  expect(onBundle).toHaveBeenCalledOnce();
+  expect(onBundle.mock.calls[0][0].id).toBe("noir-detective-nightshift");
 });

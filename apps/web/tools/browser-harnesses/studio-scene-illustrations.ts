@@ -8,10 +8,11 @@ import { placeStudioBg3dImportedModel } from "../../src/domains/creator/bg3d/stu
 import { loadStudioBg3dMeshoptDecoder } from "../../src/domains/creator/bg3d/studio-bg3d-meshopt";
 import { applyStudioBg3dRuntimeAssetQuality } from "../../src/domains/creator/bg3d/studio-bg3d-runtime-asset-quality";
 import { planStageBundleLayout } from "../../src/domains/creator/bg3d/studio-stage-bundle-layout";
+import { attachStageCaseNote } from "../../src/domains/creator/bg3d/studio-stage-case-note";
 import { attachStageConeStand, shouldShowStageConeStand } from "../../src/domains/creator/bg3d/studio-stage-cone-stand";
-import { stageBundlePreview, WEBTOON_STAGE_FOLDER } from "../../src/domains/creator/bg3d/studio-stage-illustrated-models";
+import { stageBundlePreview, stageLocationPreview, WEBTOON_STAGE_FOLDER } from "../../src/domains/creator/bg3d/studio-stage-illustrated-models";
 import {
-  resolveGenreStarterBundleSpawnPlan, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
+  resolveGenreStarterBundleSpawnPlan, selectableStageLocations, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
 } from "../../src/domains/creator/bg3d/studio-stage-mcp-asset-packs";
 import { createStudioStagePaving } from "../../src/domains/creator/bg3d/studio-stage-paving";
 import { STAGE_SKY_BY_ID, studioStageBackdrop } from "../../src/domains/creator/bg3d/studio-stage-sky";
@@ -90,10 +91,13 @@ async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: Sta
   const rig = createStudioBg3dThreePoseController(root);
   const casting = entry.kind === "rigged-character";
   let releaseStand: (() => void) | undefined;
+  let releaseNote: (() => void) | undefined;
   return {
     group,
     place({ positionOffset, rotationYRadians, poseId }: StageSpawnSpec) {
       // 다른 자리에 같은 모델을 다시 놓을 때 이전 자세와 스케일을 측정에 섞지 않는다.
+      releaseNote?.();
+      releaseNote = undefined;
       releaseStand?.();
       releaseStand = undefined;
       group.position.set(0, 0, 0);
@@ -110,6 +114,7 @@ async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: Sta
         },
       );
       if (casting && !placed.pose?.joints.length) throw new Error(`배역의 포즈를 적용하지 못했어요 (${entry.id}).`);
+      releaseNote = attachStageCaseNote(root, "sha256:" + entry.sha256) ?? undefined;
       if (shouldShowStageConeStand("sha256:" + entry.sha256, placed)) releaseStand = attachStageConeStand(root);
       rig.applyFromRestPose(placed.pose);
       group.position.fromArray(placed.position);
@@ -208,17 +213,20 @@ function releaseCard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
   renderer.dispose();
 }
 
-/** 장르 카드는 원고에 첫 묶음을 넣을 때의 실제 배치와 구도만 보여 준다. */
-async function renderBundle(id: string) {
-  const preset = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.find(bundle => bundle.id === id);
-  const plan = planStageBundleLayout(resolveGenreStarterBundleSpawnPlan(id, []));
-  if (!preset || plan.length !== preset.assetIds.length) throw new Error("장르 묶음의 배치를 확인하세요.");
+/** 장소와 장르 카드는 원고에 처음 넣을 때의 실제 배치와 구도를 보여 준다. */
+async function renderSet(id: string, kind: "location" | "bundle") {
+  const preset = kind === "location" ? selectableStageLocations("desktop").find(item => item.id === id)
+    : STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.find(bundle => bundle.id === id);
+  if (!preset) throw new Error("촬영할 장소나 묶음을 찾지 못했어요.");
+  const items = "assetIds" in preset ? resolveGenreStarterBundleSpawnPlan(id, []) : [preset];
+  const plan = planStageBundleLayout(items);
+  if (plan.length !== ("assetIds" in preset ? preset.assetIds.length : 1)) throw new Error("장소 배치를 확인하세요.");
   const loader = new GLTFLoader().setMeshoptDecoder(await loadStudioBg3dMeshoptDecoder());
   const scene = new THREE.Scene();
   const renderer = rendererForCards();
   try {
     const camera = plan[0]?.initialCamera;
-    if (!camera?.atmosphere || !camera.scenery) throw new Error("장르 묶음의 원경이 없어요. " + id);
+    if (!camera?.atmosphere || !camera.scenery) throw new Error("장소의 원경이 없어요. " + id);
     light(scene, { atmosphere: camera.atmosphere, scenery: camera.scenery }, camera.bundleFrame?.farDepth);
     for (const item of plan) (await loadMember(scene, loader, item)).place(item);
     renderCard(renderer, scene, camera);
@@ -226,7 +234,7 @@ async function renderBundle(id: string) {
     small.drawImage(renderer.domElement, 0, 0, small.canvas.width, small.canvas.height);
     const files = [
       await encode(`${WEBTOON_STAGE_FOLDER}/catalog/${id}.webp`, small.canvas, MAX_THUMBNAIL),
-      await encode(stageBundlePreview(id), renderer.domElement, MAX_SHOT),
+      await encode(kind === "location" ? stageLocationPreview(id) : stageBundlePreview(id), renderer.domElement, MAX_SHOT),
     ];
     return { preset, files, checkedPairs: 0, overlaps: [] };
   } finally {
@@ -234,8 +242,8 @@ async function renderBundle(id: string) {
   }
 }
 
-export async function renderStudioSceneIllustrations(id: string, bundle = false) {
-  if (bundle) return renderBundle(id);
+export async function renderStudioSceneIllustrations(id: string, kind: "scene" | "bundle" | "location") {
+  if (kind !== "scene") return renderSet(id, kind);
   const preset = WEBTOON_STAGE_SCENES.find(scene => scene.id === id);
   if (!preset) throw new Error("촬영할 장면을 찾지 못했어요.");
   const plan = planWebtoonStageScene(preset, "desktop", true);

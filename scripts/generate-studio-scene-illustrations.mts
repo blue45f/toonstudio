@@ -1,7 +1,7 @@
 /**
  * 로컬 Vite와 Chromium에서 웹툰 장면 한 개의 카드·큰 그림·배역을 함께 검증한다.
  * pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 --scene last-bus --json
- * 장르 묶음은 --scene 대신 --bundle palace-pets를 지정한다.
+ * 장르 묶음은 --bundle palace-pets, 한 장소는 --location tripo-stage-detective-office를 지정한다.
  * 저장은 --write로만 실행한다. 카메라나 배역이 바뀌면 그 장면의 모든 그림을 함께 교체한다.
  */
 import assert from "node:assert/strict";
@@ -19,7 +19,8 @@ import {
 import { STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-meshopt";
 import { WEBTOON_STAGE_FOLDER } from "../apps/web/src/domains/creator/bg3d/studio-stage-illustrated-models";
 import {
-  resolveGenreStarterBundleSpawnPlan, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES, type StudioStageGenreStarterBundle,
+  resolveGenreStarterBundleSpawnPlan, selectableStageLocations, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
+  type StudioStageGenreStarterBundle, type StudioStageVerifiedMcpAssetEntry,
 } from "../apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs";
 import {
   WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, webtoonStageModel,
@@ -30,8 +31,8 @@ import type { renderStudioSceneIllustrations } from "../apps/web/tools/browser-h
 
 const publicRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../apps/web/public");
 const folder = join(publicRoot, WEBTOON_STAGE_FOLDER);
-const usage = "pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 [--scene last-bus | --bundle palace-pets] [--write] [--json]";
-type Subject = StudioWebtoonScene | StudioStageGenreStarterBundle;
+const usage = "pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 [--scene last-bus | --bundle palace-pets | --location tripo-stage-detective-office] [--write] [--json]";
+type Subject = StudioWebtoonScene | StudioStageGenreStarterBundle | StudioStageVerifiedMcpAssetEntry;
 type CaptureWindow = Window & { captureStudioScene?: typeof renderStudioSceneIllustrations };
 type Capture = Awaited<ReturnType<typeof renderStudioSceneIllustrations>>;
 
@@ -40,10 +41,13 @@ async function verifyModels(scene: Subject) {
   const verified = [];
   for (const profile of ["desktop", "mobile"] as const) {
     let usedBytes = 0;
-    const members = "assetIds" in scene
-      ? resolveGenreStarterBundleSpawnPlan(scene.id, [], profile).map(entry => ({ model: entry.id, entry }))
-      : [...new Set([...scene.members.map(member => member.model), ...WEBTOON_STAGE_CAST])]
-        .map(model => ({ model, entry: webtoonStageModel(model, profile) }));
+    const members = "members" in scene
+      ? [...new Set([...scene.members.map(member => member.model), ...WEBTOON_STAGE_CAST])]
+        .map(model => ({ model, entry: webtoonStageModel(model, profile) }))
+      : ("assetIds" in scene ? resolveGenreStarterBundleSpawnPlan(scene.id, [], profile)
+        : selectableStageLocations(profile).filter(entry => entry.id === scene.id))
+        .map(entry => ({ model: entry.id, entry }));
+    if ("assetUrl" in scene) assert.equal(members.length, 1, "촬영할 장소의 기기별 원본을 확인하세요.");
     if ("assetIds" in scene) assert.deepEqual(members.map(member => member.model), scene.assetIds);
     for (const { model, entry } of members) {
       const { assetUrl, byteLength, sha256, triangles } = entry;
@@ -98,11 +102,12 @@ async function capture(origin: string, scene: Subject, sources: ReadonlyMap<stri
     });
     await page.goto(entry, { waitUntil: "domcontentloaded", timeout: 120_000 });
     await page.waitForFunction(() => typeof (window as CaptureWindow).captureStudioScene === "function", undefined, { timeout: 120_000 });
-    const result = await page.evaluate(async ({ id, bundle }) => {
+    const kind = "members" in scene ? "scene" : "assetIds" in scene ? "bundle" : "location";
+    const result = await page.evaluate(async ({ id, kind }) => {
       const render = (window as CaptureWindow).captureStudioScene;
       if (!render) throw new Error("장면 촬영기를 불러오지 못했어요.");
-      return render(id, bundle);
-    }, { id: scene.id, bundle: "assetIds" in scene });
+      return render(id, kind);
+    }, { id: scene.id, kind } as const);
     assert.deepEqual(result.preset, scene, "장면 정보가 다릅니다. 현재 작업본에서 Vite를 다시 실행하세요.");
     assert.equal(pending.size, 0, "검증한 원본 모델 중 촬영에 빠진 파일이 있습니다.");
     assert.equal(errors, 0, "콘솔·네트워크 오류가 발생했습니다. 로컬 Vite 상태를 확인하세요.");
@@ -129,15 +134,16 @@ function compactSrgbCard(bytes: Buffer, alpha: boolean) {
 
 function verifyImages({ preset, files, checkedPairs }: Capture) {
   const { id } = preset;
-  const bundle = "assetIds" in preset;
-  const seats = bundle ? 0 : preset.members.filter(({ model }) => WEBTOON_STAGE_CAST.some(actor => actor === model)).length;
-  assert.ok(bundle || seats === 1 || seats === 2, "장면의 배역 수가 올바르지 않습니다.");
+  const set = !("members" in preset);
+  const preview = "assetUrl" in preset ? `previews/location-${id}.webp` : `previews/bundle-${id}.webp`;
+  const seats = set ? 0 : preset.members.filter(({ model }) => WEBTOON_STAGE_CAST.some(actor => actor === model)).length;
+  assert.ok(set || seats === 1 || seats === 2, "장면의 배역 수가 올바르지 않습니다.");
   assert.equal(checkedPairs, seats === 2 ? WEBTOON_STAGE_CAST.length ** 2 : 0, "배역 겹침 검사가 빠졌습니다.");
-  const stage = bundle ? `catalog/${id}.webp` : `previews/${id}-stage.webp`;
+  const stage = set ? `catalog/${id}.webp` : `previews/${id}-stage.webp`;
   const layers = ["left", "right"].slice(0, seats).map(side =>
     WEBTOON_STAGE_CAST.map(actor => `previews/${id}-${side}-${actor}.webp`));
   const transparent = new Set(layers.flat());
-  const expected = new Set(bundle ? [stage, `previews/bundle-${id}.webp`] : [stage, ...transparent, ...["", "-set"].flatMap(suffix =>
+  const expected = new Set(set ? [stage, preview] : [stage, ...transparent, ...["", "-set"].flatMap(suffix =>
     [`${id}${suffix}.webp`, `previews/${id}${suffix}.webp`])]);
   const lengths = new Map<string, number>();
   const images = files.map(({ url, webp, byteLength, quality, pixels }) => {
@@ -166,7 +172,7 @@ function verifyImages({ preset, files, checkedPairs }: Capture) {
   });
   assert.equal(expected.size, 0, "촬영에서 빠진 카드가 있습니다.");
   const size = (name: string) => lengths.get(name) ?? Infinity;
-  const maxCompositeBytes = bundle ? size(`previews/bundle-${id}.webp`)
+  const maxCompositeBytes = set ? size(preview)
     : layers.reduce((sum, names) => sum + Math.max(...names.map(size)), size(stage));
   assert.ok(maxCompositeBytes <= 160 * 1024, "무대와 배역 조합이 160KiB를 넘었습니다.");
   return { images, maxCompositeBytes };
@@ -208,7 +214,7 @@ async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: {
-      scene: { type: "string" }, bundle: { type: "string" },
+      scene: { type: "string" }, bundle: { type: "string" }, location: { type: "string" },
       write: { type: "boolean" }, "dry-run": { type: "boolean" }, json: { type: "boolean" },
     },
   });
@@ -216,10 +222,13 @@ async function main() {
   assert.ok(positionals.length === 1 && /^http:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}\/?$/u.test(address),
     "실행 중인 로컬 Vite 주소 한 개를 지정하세요.");
   assert.ok(!(values.write && values["dry-run"]), "저장과 읽기 전용 검증 중 하나만 선택하세요.");
-  assert.ok(values.bundle === undefined || values.scene === undefined, "장면이나 장르 묶음 중 하나만 지정하세요.");
-  const scene = values.bundle === undefined
-    ? WEBTOON_STAGE_SCENES.find(item => item.id === (values.scene ?? "last-bus"))
-    : STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.find(item => item.id === values.bundle);
+  assert.ok([values.scene, values.bundle, values.location].filter(item => item !== undefined).length <= 1,
+    "장면과 장소, 장르 묶음 중 하나만 지정하세요.");
+  const scene = values.location !== undefined
+    ? selectableStageLocations("desktop").find(item => item.id === values.location)
+    : values.bundle !== undefined
+      ? STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.find(item => item.id === values.bundle)
+      : WEBTOON_STAGE_SCENES.find(item => item.id === (values.scene ?? "last-bus"));
   assert.ok(scene && /^[a-z-]+$/u.test(scene.id), "촬영할 장면 ID를 확인하세요.");
   const { sources, verified } = await verifyModels(scene);
   const result = await capture(new URL(address).origin, scene, sources);
