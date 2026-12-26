@@ -66,7 +66,7 @@ import { StudioWebtoonStageLibrary } from "./StudioWebtoonStageLibrary";
 import { StudioStageAssistantLibrary } from "./StudioStageAssistantLibrary";
 import { StudioStagePrivateAssets } from "./StudioStagePrivateAssets";
 import type { AddStudioStageModels } from "./StudioStageCatalogPlacement";
-import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost, stagePlacementHint } from "./studio-stage-actor-spawner";
+import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost, stagePlacementHint, usesStageActorOpeningView } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, GoalToggle, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
@@ -501,7 +501,6 @@ export function StudioBg3dSceneAssistantWorkspace({
       setPreparingModel(null);
     }
   };
-
   const addPair = () => {
     void spawnCast(bt("2인 대화 투샷", "Dialogue pair"), () => {
       if (!cast) return spawnDialogueDuoOnHost(h);
@@ -518,7 +517,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         onCastChange={setCast}
         onAddModels={(label, models, isCurrent) => spawnCast(label, () => isCurrent
           ? importStageActors(h, models, undefined, isCurrent) : importStageActors(h, models),
-          !models[0]?.initialCamera, stagePlacementHint(models[0], bt))}
+          !models[0]?.initialCamera && !(models.length === 1 && usesStageActorOpeningView(models[0].entry)),
+          stagePlacementHint(models[0], bt))}
         goal={goal} showGoals={!picking || goalsOpen}
         selectedSceneId={studioBg3dAssistantLocationId(h.primitives ?? [])}
         assets={assistantAssets}
@@ -530,7 +530,7 @@ export function StudioBg3dSceneAssistantWorkspace({
         onBrowsePlaces={() => setSheetState("full")} onAssetAdd={addAsset}
         onLocationChanged={first => { setStep("arrange"); setSheetState(first ? "half" : "peek"); }}
         onStageCatalogSpawn={(entry) => {
-          void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry));
+          void spawnCast(bt(entry.labelKo, entry.labelEn), () => spawnStageActorOnHost(h, entry), !usesStageActorOpeningView(entry));
         }}
         onSpawnDialogueDuo={addPair}
         onOpenProfessional={() => openDetail("models")}

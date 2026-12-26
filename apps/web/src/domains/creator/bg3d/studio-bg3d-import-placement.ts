@@ -1,3 +1,5 @@
+import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
+
 import { resolveStudio3dUploadLimitPolicy } from "../import-safety/studio-3d-upload-limit-policy";
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import type {
@@ -9,6 +11,7 @@ import {
   normalizeStudioGeneric3dSourceFormat,
   parseStudioGeneric3dWorkflowMetadata,
 } from "../workspace/generic-3d-workflow-metadata";
+import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { isStageHandProp } from "./studio-stage-grip-shapes";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type { StudioBg3dGlbValidationPolicy } from "./studio-bg3d-device-quality";
@@ -45,6 +48,8 @@ export interface StudioBg3dImportPlacement {
   /** AI 도구에서 받은 모델은 입력 경로를 보존하고 원본 반출 권리는 별도 확인한다. */
   readonly source?: "studio-generated" | "user-file";
   readonly classification?: StudioGeneric3dClassification;
+  /** 빈 장면에서 단독 배역을 고른 순간 허용된 첫 구도 요청. 원고에는 카메라 결과만 기록한다. */
+  readonly frameFirstActor?: true;
   readonly stageLayout?: StageImportLayout;
   readonly heightMeters?: number;
   readonly position?: readonly [number, number, number];
@@ -110,6 +115,11 @@ export function snapshotStudioBg3dImportPlacements(
   placements: StudioBg3dImportPlacements, formats: readonly string[],
 ): StudioBg3dImportPlacements {
   return placements.map((placement, index) => {
+    if (placement?.frameFirstActor !== undefined && (placement.frameFirstActor !== true || placements.length !== 1
+      || formats[index] !== "glb" || placement.source || placement.classification !== "character" || !placement.relaxedPose
+      || placement.relaxedHands || placement.guestGazeTarget || !placement.position || placement.heightMeters === undefined)) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
     if (placement?.guestGazeTarget !== undefined) {
       if (formats[index] !== "glb" || placement.classification !== "character"
         || !acceptsGuestGaze(placement) || (placement.poseId === "chair-seated" && placements.length !== 1)
@@ -204,6 +214,7 @@ export function planStudioBg3dImportPlacements(
     }
     byFile.set(file, {
       ...(options?.source && { source: options.source }),
+      ...(options?.frameFirstActor !== undefined && { frameFirstActor: options.frameFirstActor }),
       ...(stageLayout && { stageLayout: {
         ...stageLayout, right: { ...stageLayout.right }, obstacles: stageLayout.obstacles.map(box => ({ ...box })),
       } }),
@@ -281,18 +292,28 @@ export function createStudioBg3dImportedInstances(
 ): BgCustomModelInstance[] {
   const extra = placement?.additionalPlacements;
   if (extra && readStudioBg3dImageCharacterSource(cached.root)) throw new StudioBg3dModelMetricPolicyError();
-  const bounds = extra || (onFrame && placement?.source && placement.heightMeters !== undefined)
-    ? measureStudioBg3dPlacementAsset(cached.root) : undefined;
+  const frame = !extra && placement?.heightMeters !== undefined
+    && (placement.source || (placement.frameFirstActor && existingCount === 0)) ? onFrame : undefined;
+  const bounds = extra || frame ? measureStudioBg3dPlacementAsset(cached.root) : undefined;
   return [placement, ...(extra ?? [])].map((target, offset) => {
     const instance = createBgCustomModelInstance(modelId, existingCount + offset, scale);
     const placed = placeStudioBg3dImportedModel(instance, cached, mount, target, bounds);
-    if (!extra && bounds && placement?.source) onFrame?.(frameExternalStageModel(placed, bounds));
+    if (frame && bounds) {
+      const pose = placement?.frameFirstActor && placed.pose;
+      frame(frameExternalStageModel(placed, pose?.enabled ? measureOpeningPose(cached.root, pose) : bounds));
+    }
     return extra ? placed : applyStudioBg3dImageCharacterDefaults(placed, cached.root);
   });
 }
 
+/** 팔을 벌린 원본의 폭에 맞추면 세로 컷에서 인물이 작아진다. 첫 배역만 렌더와 같은 복제본에서 잰다. */
+function measureOpeningPose(root: PlacementCache["root"], pose: NonNullable<BgCustomModelInstance["pose"]>) {
+  const copy = clone(root);
+  createStudioBg3dThreePoseController(copy).applyFromRestPose(pose);
+  return measureStudioBg3dPlacementAsset(copy);
+}
 
-/** 모델을 따로 순회하지 않고 배치할 때 계산한 바닥 중심과 실측 크기로 첫 구도를 잡는다. */
+/** 배치한 모델의 바닥 중심과 실측 크기로 첫 구도를 잡는다. */
 export function frameExternalStageModel(
   placed: BgCustomModelInstance,
   { size, localInsertionPoint }: ReturnType<typeof measureStudioBg3dPlacementAsset>,

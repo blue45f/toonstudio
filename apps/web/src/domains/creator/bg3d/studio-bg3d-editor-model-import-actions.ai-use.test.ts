@@ -6,6 +6,11 @@ import { studioBg3dSkpImportSession } from "./studio-bg3d-skp-import-session";
 import { createSkpReportFixture } from "./studio-bg3d-skp.test-fixture";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
+import { createStudioBg3dHistorySnapshot } from "./studio-bg3d-editor-derivations";
+import {
+  commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory, type StudioBg3dHistoryCommandRefs,
+} from "./studio-bg3d-history-command-adapter";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 import type { StudioBg3dSkpImportOptions } from "./studio-bg3d-skp-import";
@@ -204,6 +209,68 @@ beforeEach(() => {
 });
 
 describe("검수된 캐릭터 GLB 직접 가져오기", () => {
+  it.each(["첫 배치", "사용자 이동", "구도 잠금", "저장한 컷", "직접 지정한 카메라"])("%s 상태에서 가져오기 한 번으로 인물과 구도를 확정한다", async mode => {
+    const h = harness(), primary = file("배역.glb");
+    const source = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+    const custom = { ...source.camera, fovDegrees: 41 };
+    const document = { ...source, output: { ...source.output, exportAspectRatio: 9 / 16 } };
+    const scene = h.context.physicsRuntimeSourceRef.current;
+    scene.document = document;
+    const history: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    resetStudioBg3dCommandHistory(history, createStudioBg3dHistorySnapshot({ ...scene, document }));
+    h.context.commitImmediateHistoryTransition.mockImplementation((...args: Parameters<StudioBg3dModelImportActionsContext["commitImmediateHistoryTransition"]>) => {
+      const [primitives, customModels, next, before, options] = args;
+      if (!before) throw new Error("가져오기 직전 장면이 없습니다.");
+      const after = createStudioBg3dHistorySnapshot({ primitives, customModels, document: next });
+      commitStudioBg3dHistoryTransition(history, { before, after, ...options });
+    });
+    const applyView = vi.fn(() => true);
+    let view = source.camera, locked = false;
+    Object.assign(h.context, { stageCamera: {
+      viewportApiRef: { current: { applyView, readFramingState: () => ({ view, viewportAspect: 16 / 9 }) } },
+      pendingInitialCameraRef: { current: null }, isFresh: () => !locked,
+    } });
+    const item = { format: "glb", primaryPath: primary.name, primary };
+    runtime.plan.mockReturnValueOnce(planOf(item));
+    const root = new Mesh(new BoxGeometry(0.7, 2, 0.4), new MeshBasicMaterial());
+    runtime.admit.mockImplementationOnce(async () => {
+      if (mode === "사용자 이동") view = custom;
+      if (mode === "구도 잠금") locked = true;
+      if (mode === "저장한 컷") Object.assign(scene.document, { shots: [{ id: "portrait", name: "인물", camera: { fovDegrees: 41 } }] });
+      return { root, normalizationScale: 1, joints: [] };
+    });
+    try {
+      const explicit = mode === "직접 지정한 카메라" ? custom : undefined;
+      const ok = await h.actions().importModelFiles([primary], RIGHTS, undefined, undefined, [{
+        classification: "character", heightMeters: 1.8, relaxedPose: true, position: [0, 0, 0], frameFirstActor: true,
+      }], explicit);
+      expect(ok, JSON.stringify(h.context.setError.mock.calls)).toBe(true);
+      expect(h.context.commitImmediateHistoryTransition).toHaveBeenCalledTimes(1);
+      const [, actors, after, before, options] = h.context.commitImmediateHistoryTransition.mock.calls[0];
+      expect(actors).toHaveLength(1);
+      expect(actors[0]).not.toHaveProperty("frameFirstActor");
+      expect(h.context.attachmentByStorageModelIdRef.current.get("model-1")).not.toHaveProperty("frameFirstActor");
+      expect(before.document.camera).toEqual(source.camera);
+      expect(after.output.exportAspectRatio).toBe(9 / 16);
+      if (mode === "첫 배치" || explicit) {
+        expect(options.preserveBeforeCamera).toBe(true);
+        expect(applyView).toHaveBeenCalledExactlyOnceWith(after.camera);
+        expect(after.camera.fovDegrees).toBe(explicit ? explicit.fovDegrees : 32);
+        if (!explicit) expect(after.camera.target[1]).toBeCloseTo(0.9);
+        expect(stepStudioBg3dCommandHistory(history, "undo")?.state).toMatchObject({ customModels: [], document });
+        expect(stepStudioBg3dCommandHistory(history, "redo")?.state).toMatchObject({ customModels: actors, document: after });
+      } else {
+        expect(applyView).not.toHaveBeenCalled();
+        expect(after).toBe(document);
+      }
+    } finally {
+      root.geometry.dispose();
+      root.material.dispose();
+    }
+  });
+
   it.each([undefined, "카페 주인"])("새 배치에는 검수명보다 지정한 배역명(%s)을 우선하고 원본 연결을 유지한다", async label => {
     const entry = webtoonStageModel("eunha", "mobile");
     const record = { ...storedRecord("model-1"), name: "eunha-mobile", contentHash: "sha256:" + entry.sha256, byteSize: entry.byteLength };

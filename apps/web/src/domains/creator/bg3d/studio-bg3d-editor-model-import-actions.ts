@@ -487,7 +487,7 @@ export function createStudioBg3dModelImportActions(
             const scale = resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageSource ? attachment : {}, cached);
             const instances = createStudioBg3dImportedInstances(
               record.id, liveModels.length + stagedPlacements.length, scale, cached, mount, placement,
-              !initialCamera && plannedPlacements.length === 1 ? view => { openingView = view; } : undefined,
+              !initialCamera && !replacement && plannedPlacements.length === 1 ? view => { openingView = view; } : undefined,
             );
             const skpSource = plannedSkpSourcePaths[index] == null ? null : { contentHash: record.contentHash, name: record.name };
             const name = placement?.label ?? studioBg3dPlacementName(record.id, record.name, attachment);

@@ -400,6 +400,11 @@ export type StageSpawnSpec = {
   readonly poseId?: string;
 };
 
+/** 카탈로그에서 한 명씩 고른 배역은 가져오기와 같은 이력에서 첫 구도를 결정한다. */
+export function usesStageActorOpeningView(entry: StudioStageActorCatalogEntry) {
+  return (entry.kind === "vrm-character" || entry.kind === "rigged-character") && entry.defaultHeightMeters !== null;
+}
+
 export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSetting"> | undefined, bt: (ko: string, en: string) => string) {
   if (first?.fitSetting) return bt("배경을 유지했어요. 발판과 인물 가림을 확인하거나 ‘인물에 배경 맞춤’을 꺼 주세요.",
     "Set unchanged. Check footing and visibility or turn off Fit set to cast.");
@@ -503,6 +508,9 @@ export async function importStageActors(
   const marks = automatic ? placeStageCast(host, occupied, duo)
     ?? placeBundleCast(host, occupied, actors.map(({ entry }) => entry.defaultHeightMeters ?? 1.8), arrival) : undefined;
   if (marks && marks.length !== actors.length) return false;
+  // 다운로드를 시작할 때 구도가 잠겼거나 배경·원고 인물이 있었다면 도착해도 새로 맞추지 않는다.
+  const frameFirstActor = automatic && !duo && !preserveCamera && !marks && session?.allowInitialCamera
+    && !host.sharedCharacterCaptureElementIds?.length && usesStageActorOpeningView(first.entry);
   const center = onlyProps || marks ? 0 : openCastPosition(occupied, duo ? [[-0.65, 0], [0.65, 0]] : [[0, 0]]);
   const locale = getLang();
   const placements = (staged ?? actors).map(({
@@ -519,6 +527,7 @@ export async function importStageActors(
     const heightMeters = gripTarget ? undefined : surfaceHeightMeters ?? entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
     return {
       classification: prop ? "prop" : "character",
+      ...(frameFirstActor && { frameFirstActor: true }),
       ...(heightMeters !== undefined ? { heightMeters } : {}),
       ...(gripTarget ? { gripTarget } : {}),
       ...(additionalPlacements ? { additionalPlacements } : {}),
