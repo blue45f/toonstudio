@@ -6,6 +6,7 @@ import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu, se
 import { enabledStudioHistoryControl } from "../../scripts/lib/studio-verify-history-controls.mts";
 
 import { drawingRecord, type DrawingRecord } from "./studio-ai-drawing-layer-fixture";
+import { confirmFixtureEditingRights } from "./studio-image-copy-rights";
 import { downloadStudioProjectBackup } from "./studio-project-backup";
 
 export type DrawingMode = "lineart" | "shadow";
@@ -133,7 +134,7 @@ export async function drawingImageSrc(image: Locator): Promise<string> {
   if (!src?.startsWith("data:image/png;base64,")) throw new Error("실제 PNG 미리보기가 없습니다.");
   return src;
 }
-export async function drawingNativePng(page: Page, info: TestInfo, id: string, name: string): Promise<string> {
+async function drawingImageSection(page: Page, id: string) {
   await selectDrawingImage(page, id);
   const panel = await openStudioExportPanel(page), section = panel.locator('[data-studio-export-section="image-layers"]');
   await expect(section).toBeAttached({ timeout: 10_000 });
@@ -141,6 +142,18 @@ export async function drawingNativePng(page: Page, info: TestInfo, id: string, n
     if (await ancestor.getAttribute("open") === null) await activateDrawingControl(ancestor.locator(":scope > summary"));
   }
   if (await section.getAttribute("open") === null) await activateDrawingControl(section.locator(":scope > summary"));
+  return section;
+}
+export async function expectUnverifiedDrawingBlocked(page: Page, id: string) {
+  const section = await drawingImageSection(page, id);
+  await expect(section.getByRole("button", { name: "선택 이미지 원본 크기 PNG", exact: true })).toBeDisabled();
+  await expect(section.getByRole("checkbox", { name: /편집용으로 저장할 권한/u })).toHaveCount(0);
+  await expect(page.getByTestId("studio-export-rights-block")).toBeVisible();
+  await closeExport(page);
+}
+export async function drawingNativePng(page: Page, info: TestInfo, id: string, name: string): Promise<string> {
+  const section = await drawingImageSection(page, id);
+  await confirmFixtureEditingRights(section);
   const action = section.getByRole("button", { name: "선택 이미지 원본 크기 PNG", exact: true });
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), activateDrawingControl(action)]);
   const png = await bytes(download, info, name);

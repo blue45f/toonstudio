@@ -6,6 +6,7 @@ import { unzipSync } from "fflate";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../../scripts/lib/studio-verify-history-controls.mts";
 
+import { confirmFixtureEditingRights } from "./studio-image-copy-rights";
 import { downloadStudioProjectBackup } from "./studio-project-backup";
 
 export type WorkflowProject = Record<string, unknown>;
@@ -298,6 +299,7 @@ export async function exportFamily(page: Page, info: TestInfo, name: string) {
     if (await ancestor.getAttribute("open") === null) await activate(ancestor.locator(":scope > summary"));
   }
   if (await section.getAttribute("open") === null) await activate(section.locator(":scope > summary"));
+  await confirmFixtureEditingRights(section);
   const button = section.getByRole("button", { name: "선택한 채색 결과 묶음", exact: true });
   await expect(button).toBeEnabled({ timeout: 10_000 });
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 90_000 }), activate(button)]);

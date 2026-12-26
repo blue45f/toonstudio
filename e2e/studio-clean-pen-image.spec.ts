@@ -7,6 +7,7 @@ import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } f
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
+import { confirmFixtureEditingRights } from "./helpers/studio-image-copy-rights";
 
 const NATIVE_WIDTH = 721;
 const NATIVE_HEIGHT = 480;
@@ -137,6 +138,7 @@ async function downloadNativePng(page: Page, info: TestInfo, layerId: string): P
   await expect(section).toHaveCount(1, { timeout: 10_000 });
   await expandDetailsAncestors(section);
   if (await section.getAttribute("open") === null) await clickVisible(section.locator(":scope > summary"));
+  await confirmFixtureEditingRights(section);
   const action = section.getByRole("button", { name: "선택 이미지 원본 크기 PNG", exact: true });
   await expect(action).toBeEnabled({ timeout: 30_000 });
   const [download] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), clickVisible(action)]);

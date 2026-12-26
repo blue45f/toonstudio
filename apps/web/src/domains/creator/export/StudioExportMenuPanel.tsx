@@ -101,6 +101,7 @@ interface ExportRunStatus {
 export interface StudioExportMenuPackageContext {
   pageIndices: readonly number[];
   canExport: boolean;
+  canConfirmEditingCopy?: boolean;
   busy: boolean;
   rangeLabel: string;
   cancelSignal?: AbortSignal | null;
@@ -1042,6 +1043,7 @@ export function StudioExportMenuPanel({
   const canExportNow = packagePreflight.canExport && !rightsGate.blocked;
   const packageContext: StudioExportMenuPackageContext = {
     pageIndices: packagePreflight.pageIndices, canExport: canExportNow,
+    canConfirmEditingCopy: packagePreflight.canExport && rightsGate.canConfirmEditingCopy,
     busy: isExporting || publishHandoffBusy || presetBusy || pdfBusy || svgBusy || psdBusy || openRasterBusy || contactBusy || archiveBusy !== null || vectorPdfBusy,
     rangeLabel: exportRangeLabel, cancelSignal: cancelCtrl.externalCancelSignal, capturePages: () => captureMultiPageExportCanvases(),
   };

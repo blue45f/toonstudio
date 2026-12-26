@@ -4,7 +4,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { assertDrawingNetwork, createDrawingImages, drawingRecord, installDrawingNetwork, type DrawingRequest } from "./helpers/studio-ai-drawing-layer-fixture";
 import {
   activateDrawingControl, changeDrawingLayerFlag, closeDrawingDialog, drawingBackup, drawingHistory,
-  drawingImageSrc, drawingNativePng, drawingPixelFacts, importDrawingImage, openDrawingDialog,
+  drawingImageSrc, drawingNativePng, drawingPixelFacts, expectUnverifiedDrawingBlocked, importDrawingImage, openDrawingDialog,
   openDrawingEditor, prepareDrawingScope, selectDrawingImage, type DrawingMode, type DrawingScope,
 } from "./helpers/studio-ai-drawing-layer-ui";
 import { installGuestOfflineEnvironment, STUDIO_EDITOR_ROUTE, waitForEditorSettled } from "./helpers/studio-editor-a11y";
@@ -180,8 +180,9 @@ async function runScope(page: Page, info: TestInfo, context: Awaited<ReturnType<
     aiProvenance: { action: "generated", provider: "cloudflare", model: network.model, transport: "server", promptVersion: 1 } });
   for (const key of ["maskSrc", "groupId", "frameClipId", "normalLighting", "normalLightingAttachment", "autoColorLayerPair"]) expect(output).not.toHaveProperty(key);
   expect(output.maskEnabled ?? false).toBe(false); expect(output.clipBelow ?? false).toBe(false);
-  const native = await drawingNativePng(page, info, output.id, name + "-native.png");
-  const nativeFacts = await drawingPixelFacts(page, native);
+  await expectUnverifiedDrawingBlocked(page, output.id);
+  if (typeof output.src !== "string") throw new Error("백업에 결과 PNG가 없습니다.");
+  const nativeFacts = await drawingPixelFacts(page, output.src);
   expect({ width: nativeFacts.width, height: nativeFacts.height, hash: nativeFacts.pixelSha256 })
     .toEqual({ width: pixels.width, height: pixels.height, hash: pixels.pixelSha256 });
   await drawingHistory(page, "undo");
@@ -190,7 +191,7 @@ async function runScope(page: Page, info: TestInfo, context: Awaited<ReturnType<
   expect((await drawingBackup(page, info, name + "-redo.json")).elements).toEqual(applied.elements);
   await drawingHistory(page, "undo");
   expect((await drawingBackup(page, info, name + "-restored.json")).elements).toEqual(baseline.elements);
-  await info.attach(name + "-decoded-pixels", { body: JSON.stringify({ input: inputFacts, preview: pixels, native: nativeFacts }), contentType: "application/json" });
+  await info.attach(name + "-decoded-pixels", { body: JSON.stringify({ input: inputFacts, preview: pixels, saved: nativeFacts }), contentType: "application/json" });
   expect(network.requests).toHaveLength(beforeCount + 1);
 }
 
@@ -225,6 +226,8 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         // 터치 화면에서는 선택 이미지와 보이는 원고 각각의 다운로드·복원에 시트 전환이 추가된다.
         test.setTimeout(width < 768 ? 360_000 : 240_000);
         const context = await setup(page, info);
+        const native = await drawingNativePng(page, info, context.selectedId, "source-native.png");
+        expect(await drawingPixelFacts(page, native)).toEqual(await drawingPixelFacts(page, context.images.green));
         for (const scope of ["selected", "visible"] as const) await runScope(page, info, context, mode, scope, preserve);
         expect(context.network.requests).toHaveLength(2);
         expect(new Set(context.network.requests.map(request => request.operationId)).size).toBe(2);

@@ -8,6 +8,7 @@ import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-histor
 
 import { armHints, drawHint, historyDepth, images, openHints, seedCount, waitApplied, workflowStatus } from "./helpers/studio-auto-color-workflow";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
+import { confirmFixtureEditingRights } from "./helpers/studio-image-copy-rights";
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("객체 형식이 아닌 출력입니다.");
@@ -191,6 +192,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         if (await ancestor.getAttribute("open") === null) await activate(ancestor.locator(":scope > summary"), mobile);
       }
       if (await section.getAttribute("open") === null) await activate(section.locator(":scope > summary"), mobile);
+      await confirmFixtureEditingRights(section);
       const bundleButton = section.getByRole("button", { name: "선택한 채색 결과 묶음", exact: true });
       await expect(bundleButton).toBeEnabled({ timeout: 10_000 });
       await bundleButton.scrollIntoViewIfNeeded({ timeout: 10_000 });

@@ -55,6 +55,7 @@ interface StudioExportDestinationRightsFinding {
 }
 
 interface StudioExportRightsGateState {
+  readonly canConfirmEditingCopy: boolean;
   readonly blocked: boolean;
   readonly blockerCount: number;
   readonly findings: readonly StudioExportDestinationRightsFinding[];
@@ -210,6 +211,16 @@ interface PageLike {
   readonly elements?: unknown;
 }
 
+function isLocalEditingSource(element: El): boolean {
+  const local = (src: string) => /^data:image\/(?:png|jpeg|webp);base64,/u.test(src);
+  if (element.maskSrc && !local(element.maskSrc)) return false;
+  return element.type !== "image" || (
+    local(element.src) && (!element.filterMaskSrc || local(element.filterMaskSrc))
+    && !element.filterMaskSurfaceId && !element.bg3dLtBundleReference
+    && !element.sourceRights && !element.bundleSourceCredit
+  );
+}
+
 function toProjectionPages(
   documentPages?: readonly object[] | null,
   activePage?: object | null,
@@ -260,7 +271,7 @@ function collectRightsFindings(input: {
   readonly documentPages?: readonly object[] | null;
   readonly activePage?: object | null;
   readonly rightsAssets?: readonly PreflightAssetLicense[];
-}): readonly StudioExportDestinationRightsFinding[] {
+}) {
   const findings: StudioExportDestinationRightsFinding[] = [];
   const seen = new Set<string>();
   const push = (finding: StudioExportDestinationRightsFinding) => {
@@ -322,6 +333,11 @@ function collectRightsFindings(input: {
   // 3. Placed raster / external / AI / 3D assets on document pages (fail-closed)
   const pages = toProjectionPages(input.documentPages, input.activePage);
   const usages = projectStudioAssetRightsUsages(pages);
+  // 직접 가져온 원본의 편집 권한만 확인할 수 있다. 외부 URL도 local-upload로 분류될 수 있다.
+  const canConfirmEditingCopy = findings.length === 0 && usages.length > 0
+    && usages.every(usage => usage.source?.kind === "local-upload" && usage.licenseId === "unknown"
+      && usage.commercialUse === "unknown")
+    && pages.every(page => page.elements.every(isLocalEditingSource));
   for (let index = 0; index < usages.length; index += 1) {
     const usage = usages[index]!;
     const assetId = typeof usage.assetId === "string" && usage.assetId ? usage.assetId : `placed-asset-${index + 1}`;
@@ -351,7 +367,7 @@ function collectRightsFindings(input: {
     }
   }
 
-  return Object.freeze(findings);
+  return { findings: Object.freeze(findings), canConfirmEditingCopy };
 }
 
 function buildRightsBlockReasons(
@@ -385,10 +401,11 @@ function evaluateStudioExportRightsGate(input: {
   readonly activePage?: object | null;
   readonly rightsAssets?: readonly PreflightAssetLicense[];
 }): StudioExportRightsGateState {
-  const findings = collectRightsFindings(input);
+  const { findings, canConfirmEditingCopy } = collectRightsFindings(input);
   const { reasonKo, reasonEn } = buildRightsBlockReasons(findings);
   return Object.freeze({
     blocked: findings.length > 0,
+    canConfirmEditingCopy,
     blockerCount: findings.length,
     findings,
     reasonKo,

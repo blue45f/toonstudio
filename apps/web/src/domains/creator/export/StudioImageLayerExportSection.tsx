@@ -58,7 +58,10 @@ export function StudioImageLayerExportSection({
   const selectedImage = elements.find(element => element.id === selectedId && element.type === "image");
   const selectedLighting = selectedImage?.type === "image" && Boolean(selectedImage.normalLighting || selectedImage.normalLightingAttachment);
   const selectedAutoColor = selectedImage?.type === "image" && Boolean(selectedImage.autoColorLayerPair);
-  const locked = busy || context.busy || !context.canExport || !exportImages || masterEditMode;
+  const [confirmedElements, setConfirmedElements] = useState<readonly El[] | null>(null);
+  const needsConfirmation = !context.canExport && context.canConfirmEditingCopy === true;
+  const confirmed = needsConfirmation && confirmedElements === elements;
+  const locked = busy || context.busy || !(context.canExport || confirmed) || !exportImages || masterEditMode;
 
   const run = async (kind: StudioImageLayerExportKind) => {
     if (locked || abortRef.current || !exportImages) return;
@@ -97,6 +100,14 @@ export function StudioImageLayerExportSection({
         `이미지 ${imageCount}개를 문서 크기의 투명 PNG로 각각 저장해 ZIP으로 묶어요. 레이어 변형·불투명도·프레임 클립을 유지하며, 제외된 항목은 목록에 남겨요.`,
         `Save ${imageCount} images as separate document-size transparent PNGs in one ZIP. Transforms, opacity and frame clips are retained; excluded items are listed.`,
       )}</p>
+      {needsConfirmation ? (
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-fg">
+          <input type="checkbox" checked={confirmed}
+            onChange={event => setConfirmedElements(event.target.checked ? elements : null)} />
+          {bt("이 이미지들을 편집용으로 저장할 권한이 있어요. 상업 출고는 별도 확인이 필요해요.",
+            "I have permission to save these images for editing. Commercial use requires separate clearance.")}
+        </label>
+      ) : null}
       <button type="button" className={BUTTON} disabled={locked || imageCount === 0} onClick={() => { void run("layers"); }}>
         <Download size={14} aria-hidden />{bt("모든 이미지 레이어 PNG ZIP", "All image layers as PNG ZIP")}
       </button>
