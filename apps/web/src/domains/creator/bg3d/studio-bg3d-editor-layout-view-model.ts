@@ -24,13 +24,13 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     resolveStudioBg3dHierarchy, studioBg3dFovDegreesToFocalLength, resolveStudioBg3dLtCaptureSize,
     STUDIO_BG3D_LT_RENDER_MAX_PIXELS, resolveStudioBg3dAppliedMoodRig, filterStudioBg3dLayerItems,
     isBgObjectLocked, isBgObjectTransformBlocked, isBgObjectVisible, studioBg3dSnapSettingsSummary,
-    STUDIO_BG3D_PHYSICS_MAX_DYNAMIC_BODIES, resolveStudioBg3dFrameLoop, STUDIO_BG3D_FOG_MIN_GAP,
+    STUDIO_BG3D_PHYSICS_MAX_DYNAMIC_BODIES, STUDIO_BG3D_FOG_MIN_GAP,
     collectStudioBg3dShadowSceneBounds, fitStudioBg3dDirectionalShadowFrustum,
     readStudioBg3dShadowGeometryLocalBounds, readStudioBg3dShadowModelLocalBounds,
     createStudioBg3dSharedCharacterGroundSurfaceRevision, resolveStudioBg3dSunLightState,
     STUDIO_BG3D_SURFACE_SNAP_MAX_MULTI_INPUTS, BG3D_VIEWPORT_HINTS, documentCanvasSize, targetCut, primitiveGeometryPool,
     primitives, selectedIds, lineArtPreview, isTransforming, isQuadView, viewPerspRef, isCapturing,
-    activePanelTab, physicsPhase, ltUserPresetPayload, ltPreferredPresetId, ltManagedUserPresetId,
+    activePanelTab, ltUserPresetPayload, ltPreferredPresetId, ltManagedUserPresetId,
     isBatchRenderingShots, sunRigConfig, measurementActive, snapSettings, surfaceSnapArmed, layerQuery,
     customModels, modelLibrary, placementSession, isUploadingModel, deletingModelId, isRestoringScene,
     isSavingTemplate, applyingTemplateId, failedCloneIds, readyCloneIds, unbatchableModelIds,
@@ -283,16 +283,6 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     && !placementActive
     && !immersiveSceneActive;
   const mainViewTrackRef = effectiveIsQuadView ? viewPerspRef : viewportHostRef;
-  const bg3dFrameLoop = immersiveSceneActive
-    ? "always"
-    : resolveStudioBg3dFrameLoop({
-        modelAnimationPlaying: customModels.some((model: BgCustomModelInstance) => model.animation?.playing === true),
-        physicsPlaying: physicsPhase === "running",
-        transforming: isTransforming,
-        capturing: isCapturing,
-        insertingSingleView: !isQuadView && Boolean(h.ltInsertAbortRef?.current),
-        batchRendering: isBatchRenderingShots,
-      });
   const isMainOrtho = sceneBaseDocument.camera.projection === "orthographic";
   const currentFocalLengthMm = Math.round(
     studioBg3dFovDegreesToFocalLength(sceneBaseDocument.camera.fovDegrees),
@@ -529,7 +519,6 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     immersiveTransitionActive,
     effectiveIsQuadView,
     mainViewTrackRef,
-    bg3dFrameLoop,
     isMainOrtho,
     currentFocalLengthMm,
     twoPointPerspectiveActive,

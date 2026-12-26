@@ -5,7 +5,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { useStagePlanMovement } from "./useStagePlanMovement";
 
 /** 촬영 시점은 그대로 두고 화면 가로축 또는 카메라 방향을 따라 바닥에서 한 번에 이동한다. */
-export function StudioStagePlanMovement({ disabled, count, message, move }: ReturnType<typeof useStagePlanMovement>) {
+export function StudioStagePlanMovement({ disabled, count, move }: ReturnType<typeof useStagePlanMovement>) {
   const bt = useBilingual("StudioStagePlanMovement");
   if (!count) return null;
   const steps = [
@@ -29,7 +29,6 @@ export function StudioStagePlanMovement({ disabled, count, message, move }: Retu
           </button>
         ))}
       </div>
-      {message && <p role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{message}</p>}
     </div>
   );
 }

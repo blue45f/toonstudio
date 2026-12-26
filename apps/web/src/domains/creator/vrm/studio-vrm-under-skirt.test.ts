@@ -7,6 +7,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioBg3dGltfLoader } from "../bg3d/studio-bg3d-gltf-loader";
+import { disposeStudioVrmAsset, loadStudioVrmAsset } from "./studio-vrm-asset-runtime";
 import { prepareStudioVrmPortraitSurface } from "./studio-vrm-portrait-surface";
 import { prepareStudioVrmUnderSkirt } from "./studio-vrm-under-skirt";
 
@@ -77,7 +78,7 @@ const read = (file: string) => Uint8Array.from(readFileSync(`apps/web/public/vrm
 const hashOf = (file: string) => `sha256:${createHash("sha256").update(read(file)).digest("hex")}`;
 
 /** 같은 그림을 쓰는 텍스처는 브라우저에서처럼 그림 하나를 나눠 쓴다. */
-async function load(file: string, loader = new GLTFLoader().register((parser) => new VRMLoaderPlugin(parser))) {
+function installTestPictures(loader: GLTFLoader) {
   loader.register((parser) => {
     const pictures = new Map<number, Texture>();
     return {
@@ -90,6 +91,10 @@ async function load(file: string, loader = new GLTFLoader().register((parser) =>
       },
     };
   });
+}
+
+async function load(file: string, loader = new GLTFLoader().register((parser) => new VRMLoaderPlugin(parser))) {
+  installTestPictures(loader);
   return (await loader.parseAsync(read(file).buffer, "")).scene;
 }
 
@@ -192,6 +197,46 @@ describe("치마 속 속바지", () => {
     const cells = [studio, stage].map((root) => [...canvasOf(materialOf(root, "ts_skin_body").map).cells]);
     expect(cells[0]!.length).toBeGreaterThan(1000);
     expect(cells[1]).toEqual(cells[0]);
+  });
+
+  it("보관함의 blob 주소로 연 비비도 배포본과 같은 자리에 같은 색을 칠한다", async () => {
+    const file = "Vivi.vrm";
+    const skin = "F00_002_02_Body_00_SKIN";
+    const original = await load(file);
+    expect(prepareStudioVrmUnderSkirt(original, { bundledUrl: `/vrm/${file}` })).toBe(true);
+    const expected = canvasOf(materialOf(original, skin).map);
+    if (typeof ProgressEvent === "undefined") vi.stubGlobal("ProgressEvent", Event);
+    const parse = GLTFLoader.prototype.parseAsync;
+    const spy = vi.spyOn(GLTFLoader.prototype, "parseAsync").mockImplementation(function (this: GLTFLoader, data, path) {
+      installTestPictures(this);
+      return parse.call(this, data, path);
+    });
+    const url = URL.createObjectURL(new Blob([read(file)]));
+    try {
+      const vrm = await loadStudioVrmAsset(url);
+      try {
+        const attached = canvasOf(materialOf(vrm.scene, skin).map);
+        expect(attached).toBeInstanceOf(PaintedCanvas);
+        expect(attached.cells).toEqual(expected.cells);
+      } finally { disposeStudioVrmAsset(vrm); }
+    } finally {
+      URL.revokeObjectURL(url);
+      spy.mockRestore();
+    }
+  });
+
+  it("문서가 없는 작업자에서도 캔버스가 있으면 피부를 보정하고 없으면 그대로 둔다", async () => {
+    const root = await load("Sendagaya_Shino.vrm");
+    const source = { bundledUrl: "/vrm/Sendagaya_Shino.vrm" };
+    const { map } = materialOf(root, "F00_001_01_Body_00_SKIN");
+    const picture = map.source.data;
+    vi.stubGlobal("document", undefined);
+    vi.stubGlobal("OffscreenCanvas", undefined);
+    expect(prepareStudioVrmUnderSkirt(root, source)).toBe(false);
+    expect(map.source.data).toBe(picture);
+    vi.stubGlobal("OffscreenCanvas", PaintedCanvas);
+    expect(prepareStudioVrmUnderSkirt(root, source)).toBe(true);
+    expect(canvasOf(map).cells.size).toBeGreaterThan(1000);
   });
 
   it.each(["sample.vrm", "Vita.vrm", "AliciaSolid.vrm"])("%s는 이미 어두운 반바지가 그려져 있어 손대지 않는다", async (file) => {

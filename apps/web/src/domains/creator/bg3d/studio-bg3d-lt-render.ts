@@ -546,14 +546,11 @@ export function validateStudioBg3dLtRenderSettings(settings: StudioBg3dLtRenderS
   validateToneSettings(settings.tone);
 }
 
-/**
- * Produces separate, nonempty LT layers in stable paint order. The output never aliases input data.
- * Invalid dimensions, buffer shapes, depth samples, or non-canonical settings fail closed.
- */
-export function renderStudioBg3dLtLayers(
+/** 원본만 출력할 때도 타일 좌표와 깊이·법선, 출력 설정을 동일하게 검사한다. 픽셀은 복사하지 않는다. */
+export function validateStudioBg3dLtRenderInput(
   rasterInput: StudioBg3dLtRasterInput,
   settings: StudioBg3dLtRenderSettings
-): StudioBg3dLtRenderResult {
+): ValidatedInput {
   if (typeof settings !== "object" || settings === null) {
     throw new TypeError("LT render settings must be an object.");
   }
@@ -563,6 +560,15 @@ export function renderStudioBg3dLtLayers(
   if ((settings.line.enabled && settings.line.distanceWidth) || studioBg3dToneNeedsDepth(settings.tone)) {
     assertStudioBg3dDistanceRaster(rawInput, rawInput.pixelCount);
   }
+  return rawInput;
+}
+
+/** 원본과 버퍼를 공유하지 않는 선화·톤 레이어를 그리기 순서대로 만든다. */
+export function renderStudioBg3dLtLayers(
+  rasterInput: StudioBg3dLtRasterInput,
+  settings: StudioBg3dLtRenderSettings
+): StudioBg3dLtRenderResult {
+  const rawInput = validateStudioBg3dLtRenderInput(rasterInput, settings);
   if (!settings.line.enabled && settings.tone.mode === "flat" && settings.tone.type === "color"
     && settings.tone.opacity === 1 && settings.sixPassLt === undefined && !settings.cleanPlateSmoothing
     && !settings.useWasmAcceleratedPasses) {

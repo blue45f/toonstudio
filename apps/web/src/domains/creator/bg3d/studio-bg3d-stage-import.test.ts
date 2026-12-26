@@ -10,6 +10,8 @@ import {
   type StudioBg3dHistoryCommandRefs,
 } from "./studio-bg3d-history-command-adapter";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS, STUDIO_BG3D_LEGACY_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import { planStageBundleLayout } from "./studio-stage-bundle-layout";
+import { resolveGenreStarterBundleSpawnPlan } from "./studio-stage-mcp-asset-packs";
 import { STAGE_SKIES, studioStageFloor } from "./studio-stage-sky";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, parseStudioBg3dSceneDocument, serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import {
@@ -305,6 +307,8 @@ describe("웹툰 장면의 첫 구도", () => {
     expect(next.background).toMatchObject({ skyPresetId: "apricot", stageScenery: "street", fogEnabled: true });
     expect(studioStageFloor(next.background, "apricot", false)).toBe("#e0bea9");
     expect(next.lighting.key.intensity).toBe(1.8);
+    expect(next.lighting.environment).toMatchObject({ source: "procedural", intensity: 0.2 });
+    expect(next.lighting.ambientIntensity).toBe(1.25);
     expect(ctx.replaceCanonicalDocumentState).toHaveBeenCalledExactlyOnceWith({ customModels: models, document: next });
     expect(stepStudioBg3dCommandHistory(refs, "undo")?.state).toMatchObject(scene);
     expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toMatchObject({ customModels: models, document: next });
@@ -339,6 +343,46 @@ describe("웹툰 장면의 첫 구도", () => {
       expect(ctx.replaceCanonicalDocumentState).toHaveBeenCalledExactlyOnceWith({ customModels: [...scene.customModels, ...actors] });
       expect(viewport.applyView).not.toHaveBeenCalled();
     }
+  });
+
+  it.each([
+    [375 / 812, null], [375 / 812, 16 / 9], [16 / 9, 9 / 16], [0.25, 4],
+  ] as const)("창 비율 %s, 출력 비율 %s에서 옥상 끝 너머로 안개를 물리고 구도와 함께 저장한다", (viewportAspect, ratio) => {
+    const { ctx, viewport } = makeHost();
+    viewport.readFramingState.mockReturnValue({ view: document.camera, viewportAspect });
+    const output = ratio === null ? document.output : { ...document.output, exportAspectRatio: ratio };
+    const scene = { ...empty, document: { ...document, output } };
+    const plan = planStageBundleLayout(resolveGenreStarterBundleSpawnPlan("rooftop-afterschool-breeze", [], "mobile"));
+    const shot = plan[0].initialCamera;
+    if (!shot?.bundleFrame) throw new Error("옥상 구도가 없습니다.");
+    const models = plan.map(({ entry }, index) => createBgCustomModelInstance(entry.id, index));
+    commitStudioBg3dModelImport(ctx, scene, models, shot);
+    const [, , next, before] = ctx.commitImmediateHistoryTransition.mock.calls[0];
+    expect(before?.document).toEqual(scene.document);
+    expect(viewport.applyView).toHaveBeenCalledExactlyOnceWith(next.camera);
+    expect(next.camera).not.toHaveProperty("bundleFrame");
+    expect(next.camera.zoom).toBeGreaterThanOrEqual(0.1);
+    expect(next.background.fogNear).toBeCloseTo(shot.bundleFrame.farDepth, 6);
+    expect((next.background.fogFar ?? 0) - (next.background.fogNear ?? 0)).toBeCloseTo(19.5);
+    const encoded = serializeStudioBg3dSceneDocument(next);
+    if (!encoded) throw new Error("옥상과 조명을 저장하지 못했습니다.");
+    expect(parseStudioBg3dSceneDocument(encoded)).toEqual(next);
+  });
+
+  it("구도와 안개를 이미 편집했거나 새 묶음의 깊이를 계산할 수 없으면 그대로 둔다", () => {
+    const { ctx, viewport } = makeHost();
+    const [plan] = planStageBundleLayout(resolveGenreStarterBundleSpawnPlan("rooftop-band-rehearsal", []));
+    const shot = plan.initialCamera;
+    if (!shot?.bundleFrame) throw new Error("옥상 구도가 없습니다.");
+    const edited = { ...document, background: { ...document.background, fogNear: 6, fogFar: 46 } };
+    commitStudioBg3dModelImport(ctx, { ...empty, document: edited }, actors, shot);
+    expect(ctx.commitImmediateHistoryTransition.mock.calls[0][2].background).toEqual(edited.background);
+    commitStudioBg3dModelImport(ctx, empty, actors, { ...shot, bundleFrame: { ...shot.bundleFrame, farDepth: NaN } });
+    viewport.readFramingState.mockReturnValue({ view: { ...document.camera, zoom: 1.2 }, viewportAspect: 1 });
+    commitStudioBg3dModelImport(ctx, empty, actors, shot);
+    expect(viewport.applyView).toHaveBeenCalledTimes(1);
+    expect(ctx.commitImmediateHistoryTransition.mock.calls[1][2]).toBe(document);
+    expect(ctx.commitImmediateHistoryTransition.mock.calls[2][2]).toBe(document);
   });
 
   it.each(STAGE_SKIES)("$label 하늘과 조명을 구도와 같은 이력에 넣고 원고에서 복원한다", sky => {

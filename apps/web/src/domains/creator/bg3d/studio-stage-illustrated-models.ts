@@ -327,3 +327,29 @@ export const illustrated = {
     mobile: { byteLength: 460616, triangles: 29200, sha256: "93353c646ba86d157cb30a60e9d6c188de1ae82d097c1ac068ce81cef2f6e632" },
   },
 } as const;
+
+export const WEBTOON_STAGE_FOLDER = "/assets/3d/webtoon-scenes";
+
+/** 촬영 도구에서 같은 구도로 만든 장르 묶음 전용 확대본이다. */
+export const stageBundlePreview = (id: string) => `${WEBTOON_STAGE_FOLDER}/previews/bundle-${id}.webp`;
+
+/** 장면 도우미와 장르 묶음이 기기별로 같은 파일과 실측 높이를 쓴다. */
+export function illustratedStageEntry(model: keyof typeof illustrated, profile: "desktop" | "mobile") {
+  const spec = illustrated[model];
+  const cast = spec.kind === "rigged-character";
+  const height = `${Math.round(spec.height * 100)} cm`;
+  return {
+    ...spec[profile],
+    id: `webtoon-${model}`,
+    assetUrl: `${WEBTOON_STAGE_FOLDER}/${model}-${profile}.glb`,
+    thumbnailUrl: `${WEBTOON_STAGE_FOLDER}/${model}.webp`,
+    kind: spec.kind,
+    labelKo: spec.labelKo, labelEn: spec.labelEn,
+    summaryKo: spec.summaryKo, summaryEn: spec.summaryEn,
+    badgeKo: cast ? `${height} · 65관절` : height,
+    badgeEn: cast ? `${height} · 65 joints` : height,
+    defaultHeightMeters: cast ? spec.height : null,
+    ...(!cast ? { furnitureHeightMeters: spec.height } : {}),
+    rightsLicenseTier: "paid-api-commercial" as const,
+  };
+}

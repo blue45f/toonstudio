@@ -291,6 +291,27 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         const rotation = record(record(edited.document.pose).joints).leftUpperArm;
         if (!Array.isArray(rotation) || typeof rotation[2] !== "number") throw new Error("저장된 실제 위팔 회전이 없습니다.");
         expect(rotation[2]).toBeCloseTo(degrees * Math.PI / 180, 3);
+        if (format === "glb") await test.step("그래픽을 다시 연결해도 불러온 모델과 위팔 회전이 같은 픽셀로 돌아온다", async () => {
+          const viewport = poser.locator('[data-studio-mannequin-viewport="true"] canvas');
+          await viewport.evaluate(element => {
+            const context = element instanceof HTMLCanvasElement && element.getContext("webgl2");
+            const loss = context && context.getExtension("WEBGL_lose_context");
+            if (!loss) throw new Error("이 브라우저는 WebGL 연결 끊김 검사를 지원하지 않습니다.");
+            loss.loseContext();
+          });
+          const recovery = poser.getByTestId("studio-mannequin-webgl-recovery");
+          await expect(recovery).toBeVisible();
+          await activate(recovery.getByRole("button", { name: "다시 연결 시도" }));
+          await expect(recovery).toBeHidden();
+          poser = await readyPoser(page);
+          const restoredRig = await rigPanel(poser);
+          await expect(restoredRig.getByRole("button", { name: "기본 인형으로 돌아가기" })).toBeEnabled({ timeout: 90_000 });
+          const after = await exportPose(page, info, "glb-reconnected");
+          expect(snapshot(after.document)).toEqual(snapshot(edited.document));
+          const pixels = await skinComparison(page, posed, await capturePng(page, poser, info, "glb-reconnected-skin"));
+          expect(pixels.after).toEqual(pixels.before);
+          expect(pixels.changedMask).toBe(0);
+        });
         panel = await rigPanel(poser);
         await panel.scrollIntoViewIfNeeded();
         await page.screenshot({ path: info.outputPath(format + "-applied-controls-" + width + ".png"), timeout: 30_000 });

@@ -1,22 +1,10 @@
-import { createSha256Portable, sha256HexPortable } from "../studio-sha256";
+import { createSha256Portable } from "../studio-sha256";
 import { rememberStudioVrmAuthoringPositions } from "./studio-vrm-authoring-positions";
 import { rememberStudioVrmFistRig } from "./studio-vrm-fist-rig";
-import { LUMI_PORTRAIT_SOURCE, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
+import { studioVrmHeroFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 import layouts from "./studio-vrm-wrist-points.json";
 
 import type { Object3D, SkinnedMesh } from "three";
-
-const samples = [...layouts.flatMap(layout => layout.sources), LUMI_PORTRAIT_SOURCE];
-
-/** 첨부 파일의 이름이나 원고 메타데이터를 신뢰하지 않고 디코딩할 원본 바이트를 대조한다. */
-export async function identifyStudioVrmAttachment(data: ArrayBuffer): Promise<string | undefined> {
-  if (!samples.some(sample => sample.bytes === data.byteLength)) return undefined;
-  const subtle = globalThis.crypto?.subtle;
-  const hash = subtle
-    ? Array.from(new Uint8Array(await subtle.digest("SHA-256", data)), byte => byte.toString(16).padStart(2, "0")).join("")
-    : sha256HexPortable(new Uint8Array(data));
-  return samples.some(sample => sample.sha256 === hash && sample.bytes === data.byteLength) ? "sha256:" + hash : undefined;
-}
 
 function skinned(object: Object3D | undefined): object is SkinnedMesh {
   return !!object && "isSkinnedMesh" in object && object.isSkinnedMesh === true;
@@ -27,9 +15,8 @@ export function prepareStudioVrmWristSurface(
   root: Object3D,
   source: StudioVrmPortraitSource,
 ): void {
-  const layout = layouts.find(item => item.sources.some(asset => "bundledUrl" in source
-    ? source.bundledUrl === "/vrm/toonstudio-hero-v1/" + asset.file
-    : source.contentHash === "sha256:" + asset.sha256));
+  const file = studioVrmHeroFile(source);
+  const layout = layouts.find(item => item.sources.some(asset => asset.file === file));
   if (!layout) return;
   const body = root.getObjectByName("TS_Body");
   if (!skinned(body)) return;

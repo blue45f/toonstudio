@@ -1,5 +1,6 @@
 import { createSha256Portable } from "../studio-sha256";
 import { rememberStudioVrmAuthoringPositions, studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
+import { studioVrmHeroFile, studioVrmPortraitFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 import { prepareStudioVrmWristSurface } from "./studio-vrm-wrist-surface";
 import { prepareStudioVrmFringe } from "./studio-vrm-fringe-contact";
 import { prepareStudioVrmInnerLids } from "./studio-vrm-inner-lids";
@@ -10,6 +11,9 @@ import { prepareStudioVrmShoulderSurface } from "./studio-vrm-shoulder-surface";
 import { prepareStudioVrmCoatHem } from "./studio-vrm-coat-hem";
 import { prepareStudioVrmUnderSkirt } from "./studio-vrm-under-skirt";
 import { prepareStudioVrmGarmentSides } from "./studio-vrm-garment-sides";
+import { prepareStudioVrmBootContact } from "./studio-vrm-boot-contact";
+import { prepareStudioVrmSneakerContact } from "./studio-vrm-sneaker-contact";
+import { prepareStudioVrmHandContour } from "./studio-vrm-hand-contour";
 
 import type { BufferAttribute, Mesh, Object3D, SkinnedMesh } from "three";
 
@@ -115,20 +119,21 @@ function fitCoatEpaulettes(root: Object3D) {
 /** VRM 작업실과 검증된 일반 GLB 장면이 복제·리소스 수집 전에 같은 원본을 한 번만 보정한다. */
 export function prepareStudioVrmPortraitSurface(
   root: Object3D,
-  source: Parameters<typeof repairStudioVrmBlazerSurface>[1],
+  source: StudioVrmPortraitSource,
 ): void {
+  if (!studioVrmPortraitFile(source)) return;
   prepareStudioVrmWristSurface(root, source);
   prepareStudioVrmCoatHem(root, source);
   prepareStudioVrmUnderSkirt(root, source);
-  prepareStudioVrmGarmentSides(root);
+  prepareStudioVrmGarmentSides(root, source);
+  prepareStudioVrmBootContact(root, source);
+  prepareStudioVrmSneakerContact(root, source);
+  prepareStudioVrmHandContour(root, source);
   prepareStudioVrmFringe(root, source);
   prepareStudioVrmInnerLids(root, source);
   prepareStudioVrmLipContour(root, source);
   prepareStudioVrmTiara(root, source);
-  const coat = "contentHash" in source
-    ? source.contentHash === "sha256:da0fda1a3eda886e85cb1e3ef9c4911f36b1e15cbe3242bbd8e6425ea0cb83b7"
-    : source.bundledUrl === "/vrm/toonstudio-hero-v1/romance-male.vrm";
-  if (coat) fitCoatEpaulettes(root);
+  if (studioVrmHeroFile(source) === "romance-male.vrm") fitCoatEpaulettes(root);
   // 몸판 지문과 배포 경로 또는 파일 해시는 여기서 검사한다. 다른 교복은 기존 방향 보정만 적용한다.
   const blazer = repairStudioVrmBlazerSurface(root, source);
   prepareStudioVrmShoulderSurface(root, source, blazer);

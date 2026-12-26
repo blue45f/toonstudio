@@ -17,6 +17,13 @@ function distance(a: Point, b: Point) {
   return Math.hypot(a[0] - b[0], a[2] - b[2]);
 }
 
+const radius = { "linden-stool": 0.52, "linden-tea": 0.445 };
+
+function overlapsHeight(item: StageCafeFixture, target: Point, height: number) {
+  return Math.min(item.position[1] + item.heightMeters, target[1] + height)
+    > Math.max(item.position[1], target[1]) + 0.01;
+}
+
 /** 같은 원점이라도 높이가 바뀐 가구를 새 가구로 덮거나, 맞는 의자로 잘못 알리지 않는다. */
 function siteStatus(existing: SeatRequest["existing"], kind: Piece, target: Point, height: number) {
   let matched = false;
@@ -28,9 +35,7 @@ function siteStatus(existing: SeatRequest["existing"], kind: Piece, target: Poin
       matched = true;
       continue;
     }
-    const overlaps = Math.min(item.position[1] + item.heightMeters, target[1] + height)
-      > Math.max(item.position[1], target[1]) + 0.01;
-    if (overlaps && gap < (kind === "linden-stool" ? 0.52 : 0.445) * (height + item.heightMeters)) return "occupied";
+    if (overlapsHeight(item, target, height) && gap < radius[kind] * (height + item.heightMeters)) return "occupied";
   }
   return matched ? "present" : "free";
 }
@@ -45,6 +50,17 @@ function seatPosition({ center: [x, y, z], floorY, rotationY }: StageSeatSupport
 export function stageCafeSeatStatus(seat: StageSeatSupport, stool: StageCafeFixture) {
   const { position, heightMeters } = seatPosition(seat);
   return siteStatus([stool], "linden-stool", position, heightMeters);
+}
+
+/** 원형 좌판과 찻상이 같은 층에서 겹치면 더 안쪽으로 옮길 수 없다. 이미 겹친 의자는 빼낼 수 있다. */
+export function blockedStageSeatMove(from: StageSeatSupport, to: StageSeatSupport, item: StageCafeFixture) {
+  if (item.kind === "linden-stool") return stageCafeSeatStatus(to, item) !== "free";
+  const target = seatPosition(to);
+  if (!overlapsHeight(item, target.position, target.heightMeters)) return false;
+  const gap = distance(item.position, target.position);
+  if (gap >= radius["linden-stool"] * target.heightMeters + radius[item.kind] * item.heightMeters) return false;
+  const origin = seatPosition(from);
+  return !overlapsHeight(item, origin.position, origin.heightMeters) || gap <= distance(item.position, origin.position) + 1e-6;
 }
 
 function facing(a: StageSeatSupport, b: StageSeatSupport) {

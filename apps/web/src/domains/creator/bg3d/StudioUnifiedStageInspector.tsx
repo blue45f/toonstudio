@@ -54,6 +54,7 @@ import {
   spawnDialogueDuoOnHost,
   importStageActors,
   spawnStageActorOnHost,
+  stagePlacementHint,
   type StageSpawnSpec,
 } from "./studio-stage-actor-spawner";
 import { describeStudioBg3dGroundResult } from "./studio-bg3d-ground-command";
@@ -70,6 +71,7 @@ import {
 } from "./studio-stage-pose-presets";
 import {
   applyUnifiedSceneLayoutAction,
+  stageDialogueHostWithAccessories,
   bindStagePropToCharacterSocket,
   buildUnifiedSceneGraphTree,
   type UnifiedSceneLayoutAction,
@@ -190,9 +192,8 @@ export function StudioUnifiedStageInspector({
           ),
         );
       } else {
-        setStageNotice(
-          bt("모델을 배치하지 못했어요. 잠시 후 다시 시도해 주세요.", "Could not place the asset into the scene."),
-        );
+        setStageNotice(stagePlacementHint({ entry }, bt)
+          ?? bt("모델을 배치하지 못했어요. 잠시 후 다시 시도해 주세요.", "Could not place the asset into the scene."));
       }
       return placed;
     } catch {
@@ -212,14 +213,14 @@ export function StudioUnifiedStageInspector({
     try {
       const added = await (isCurrent ? importStageActors(h, models, undefined, isCurrent) : importStageActors(h, models));
       if (!added && isCurrent && !isCurrent()) {
-        setStageNotice(bt("배치할 자리가 달라졌어요. 가구를 다시 선택해 주세요.", "The placement changed. Select the furniture again."));
+        setStageNotice(models[0]?.initialCamera
+          ? bt("장면이 바뀌었어요. 묶음을 다시 골라 주세요.", "The scene changed. Select the set again.")
+          : bt("배치할 자리가 달라졌어요. 가구를 다시 선택해 주세요.", "The placement changed. Select the furniture again."));
         return;
       }
       if (!added) {
-        setStageNotice(models[0]?.fitSetting
-          ? bt("배경을 유지했어요. 발판과 인물 가림을 확인하거나 ‘인물에 배경 맞춤’을 꺼 주세요.",
-            "Set unchanged. Check footing and visibility or turn off Fit set to cast.")
-          : bt("장면을 불러오지 못했어요. 연결 상태와 저장 공간을 확인해 주세요.", "Check your connection and storage, then try again."));
+        setStageNotice(stagePlacementHint(models[0], bt)
+          ?? bt("장면을 불러오지 못했어요. 연결 상태와 저장 공간을 확인해 주세요.", "Check your connection and storage, then try again."));
         return;
       }
       if (models[0]?.replaceActorId) {
@@ -267,9 +268,10 @@ export function StudioUnifiedStageInspector({
 
   const handleFaceEachOther = (mode: "align" | "inPlace") => {
     if (busy || h.physicsInteractionLocked || h.isTransforming || !dialoguePair.keys) return;
+    const stage = stageDialogueHostWithAccessories(h, socketBindings);
     const aligned = mode === "inPlace"
-      ? turnStageDialoguePairOnHost(h, dialoguePair.keys)
-      : arrangeCharactersFaceToFaceOnHost(h, 1.3, dialoguePair.keys);
+      ? turnStageDialoguePairOnHost(stage, dialoguePair.keys)
+      : arrangeCharactersFaceToFaceOnHost(stage, 1.3, dialoguePair.keys);
     if (aligned) dialoguePair.remember();
     setStageNotice(
       aligned
@@ -640,6 +642,7 @@ export function StudioUnifiedStageInspector({
               busy={busy}
               onNotice={(msg) => setStageNotice(msg)}
               onSpawnProp={handleSpawnCatalogEntry}
+              onSpawnBundle={handleAddModels}
               onOpenFilePicker={() => fileInputRef.current?.click()}
             />
           </>

@@ -2,6 +2,8 @@ import { Box3, Vector3 } from "three";
 import { measureStudioBg3dModelBounds } from "./studio-bg3d-model-bounds";
 import type { StudioBg3dSharedCharacterGroundingReceipt } from "./studio-bg3d-shared-character-grounding";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
+import { resolveStageCast } from "./studio-stage-dialogue-pair";
+import { stageDialogueSeating } from "./studio-stage-dialogue-seating";
 import { stageSupportRooms, stageSupportYAt, type SupportRoom } from "./studio-stage-support-surface";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 import type { UnifiedSceneGraphNode, UnifiedSceneGraphTree, Vec3 } from "./studio-unified-scene-graph-controller";
@@ -16,6 +18,8 @@ export interface SceneArrangementOptions {
   readonly dialogueDistanceMeters?: number;
   readonly view?: View;
   readonly heightAt?: (node: Node, x: number, z: number, yaw: number) => number | null;
+  readonly seating?: ReturnType<typeof stageDialogueSeating>;
+  readonly rooms?: () => readonly SupportRoom[];
 }
 
 interface Foot {
@@ -54,24 +58,33 @@ export function sceneArrangementOptions(
   host: StudioUnifiedStageHostLike, tree: UnifiedSceneGraphTree, action: Action,
   customModels: NonNullable<StudioUnifiedStageHostLike["customModels"]>,
 ): SceneArrangementOptions {
-  let rooms: readonly SupportRoom[] | undefined;
   const ground = action === "ground-floor";
   const visible = host.effectivelyVisibleLayerIds instanceof Set ? host.effectivelyVisibleLayerIds : undefined;
+  let surfaces: readonly SupportRoom[] | undefined;
+  const rooms = () => surfaces ??= stageSupportRooms({
+    customModels, primitiveObjectsRef: host.primitiveObjectsRef,
+    attachmentByStorageModelIdRef: host.attachmentByStorageModelIdRef,
+    effectivelyVisibleLayerIds: visible,
+  }, new Set([...tree.characterIds, ...tree.propIds]));
+  let seating: SceneArrangementOptions["seating"];
+  if (!ground && tree.characterIds.length) {
+    const cast = resolveStageCast(host, undefined, customModels);
+    const movable = new Set(tree.characterIds.filter(id => !tree.nodes[id]?.locked && tree.nodes[id]?.visible !== false));
+    const pair = cast.actors.filter(actor => movable.has(actor.model?.id ?? actor.linked?.elementId ?? ""));
+    seating = stageDialogueSeating(host, { ...cast, pair }, customModels);
+  }
   return {
+    seating, rooms,
     view: ground ? undefined : host.viewportApiRef?.current?.readFramingState?.()?.view ?? host.sceneBaseDocument?.camera,
     heightAt(node, x, z, yaw) {
       const [px, py, pz] = node.position;
       if (!ground && x === px && z === pz && yaw === node.rotationY) return py;
-      rooms ??= stageSupportRooms({
-        customModels, primitiveObjectsRef: host.primitiveObjectsRef,
-        attachmentByStorageModelIdRef: host.attachmentByStorageModelIdRef,
-        effectivelyVisibleLayerIds: visible,
-      }, new Set([...tree.characterIds, ...tree.propIds]));
-      if (!ground && !rooms.length) return py;
+      const supportRooms = rooms();
+      if (!ground && !supportRooms.length) return py;
       const contact = readFoot(host, node);
       if (!contact?.point.every(Number.isFinite)) return ground ? null : py;
       const { point: foot, receipt } = contact;
-      const support = stageSupportYAt(rooms, foot);
+      const support = stageSupportYAt(supportRooms, foot);
       const from = support ?? 0;
       if (ground) {
         // 연결 원고의 밑창 간격과 접촉 허용 오차는 개별 접지 명령과 일치시킨다.
@@ -87,7 +100,7 @@ export function sceneArrangementOptions(
       // 발과 피벗이 어긋난 모델은 회전한 뒤의 발 위치에서 검사한다.
       const angle = yaw - node.rotationY;
       const dx = foot[0] - px, dz = foot[2] - pz;
-      const to = stageSupportYAt(rooms, [
+      const to = stageSupportYAt(supportRooms, [
         x + dx * Math.cos(angle) + dz * Math.sin(angle), foot[1],
         z + dz * Math.cos(angle) - dx * Math.sin(angle),
       ]);
@@ -103,8 +116,43 @@ function screenRight(view?: View) {
   return Number.isFinite(length) && length > 1e-6 ? { x: x / length, z: z / length } : { x: 1, z: 0 };
 }
 
-/** 화면의 기존 좌우 순서를 따른다. 이미 떨어져 있는 배우는 대화 방향만 바꾼다. */
+/** 정밀 편집에서도 좌판을 중심으로 정렬하고, 몸의 원점으로 환산한 뒤 손에 든 소품을 맞춘다. */
 export function arrangeSceneNodes(actors: readonly Node[], props: readonly Node[], action: Action, options: SceneArrangementOptions) {
+  const { seating } = options;
+  if (seating && !seating.ready) return null;
+  if (!seating?.seated) return arrangeRows(actors, props, action, options);
+  const anchors = new Map(seating.cast.pair.filter(seating.anchored).map(actor =>
+    [actor.model?.id ?? actor.linked?.elementId, actor]));
+  const individuals = actors.map(node => {
+    const anchor = anchors.get(node.id);
+    return anchor ? { ...node, position: anchor.position, rotationY: anchor.yaw } : node;
+  });
+  // 일반 소품 줄에 좌판과 찻상을 다시 세우지 않는다.
+  const furniture = action === "side-by-side" ? seating.fixtures() : [];
+  if (!furniture) return null;
+  const placed = arrangeRows(individuals, props.filter(node => !furniture.some(item => item.id === node.id)), action, {
+    ...options,
+    heightAt: (node, x, z, yaw) => anchors.has(node.id) || !options.heightAt ? node.position[1] : options.heightAt(node, x, z, yaw),
+  });
+  if (!placed) return null;
+  const seated = actors.flatMap(node => {
+    const next = placed.get(node.id);
+    if (!next || !anchors.has(node.id)) return [];
+    const sourceType = node.sourceType === "sharedCharacter" ? "sharedCharacter" as const : "customModel" as const;
+    return [{ nodeId: node.id, sourceType, position: next.pos, rotationY: next.yaw }];
+  });
+  const patches = seating.place(seated, options.rooms?.() ?? []);
+  if (!patches) return null;
+  for (const { nodeId, position, rotationY } of patches) {
+    const node = props.find(prop => prop.id === nodeId);
+    if (rotationY === undefined && !node) return null;
+    placed.set(nodeId, { pos: position, yaw: rotationY ?? node?.rotationY ?? 0 });
+  }
+  return placed;
+}
+
+/** 화면의 기존 좌우 순서를 따른다. 이미 떨어져 있는 배우는 대화 방향만 바꾼다. */
+function arrangeRows(actors: readonly Node[], props: readonly Node[], action: Action, options: SceneArrangementOptions) {
   const placements = new Map<string, Placement>();
   const ground = action === "ground-floor";
   const dialogue = action === "face-each-other";

@@ -10,7 +10,7 @@
 import { getLang } from "@/shared/lib/i18n";
 import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import { readStageVerticalExtent } from "./studio-stage-model-contact";
-import { placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
+import { placeBundleCast, placeStageCast, readStageCastFrame, type StageCastFrameHint } from "./studio-stage-cast-placement";
 import { stageSupportRooms, stageSupportYAt } from "./studio-stage-support-surface";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
@@ -28,15 +28,21 @@ import {
 import { captureStudioStageReplacement, type StudioStageReplacement, type StudioStageSettingItem } from "./studio-bg3d-selected-model-replacement";
 import type { StudioBg3dPoseLayer, StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { planStageDialogueLayout, planStageDialogueTurn, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
+import { stageDialogueSeating } from "./studio-stage-dialogue-seating";
 import { captureStageRecast } from "./studio-stage-recast-target";
 import { resolveStageSceneOffset } from "./studio-stage-scene-offset";
 import { captureStageSettingFit } from "./studio-stage-setting-fit";
+import { findStageCompanion } from "./studio-stage-character-props";
+import { captureStageCompanionPlacement } from "./studio-stage-companion-placement";
 import type { StudioStageImportSession, StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { sha256HexPortable } from "../studio-sha256";
 import { commitStageFormationOnHost, type StageFormation, type StageFormationPatch } from "./studio-stage-formation";
-import { hasStagePlacement, resolveStageCast, type StageDialogueHost, type StageDialogueSelection, type StudioStageModel } from "./studio-stage-dialogue-pair";
+import {
+  hasStagePlacement, resolveStageCast, stageDialoguePlacementIssue,
+  type StageDialogueHost, type StageDialogueSelection, type StudioStageModel,
+} from "./studio-stage-dialogue-pair";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
-import type { Object3D } from "three";
+import type { Camera, Object3D } from "three";
 import type { StudioBg3dImportPlacement } from "./studio-bg3d-import-placement";
 import type { StudioBg3dCatalogMount } from "./studio-bg3d-model-metric-placement";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
@@ -52,7 +58,6 @@ const GLB_VERSION = 2;
 const GLB_JSON_CHUNK_TYPE = 0x4e4f534a;
 
 export interface StudioStageSpawnerHostLike extends StageDialogueHost {
-  readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
   readonly setStageCastFrameHint?: (hint: StageCastFrameHint | null) => void;
   readonly viewportApiRef?: { readonly current: Partial<Pick<BgViewportApi, "readView" | "readFramingState">> | null };
   readonly physicsRuntimeSourceRef?: { readonly current?: {
@@ -67,6 +72,7 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
   readonly canRecastStageFamily?: (ids: readonly string[]) => boolean;
   readonly selectedIdsRef?: { readonly current: ReadonlySet<string> };
   readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };
+  readonly captureRef?: { readonly current: { readonly camera: Camera | null } | null };
   readonly getCustomModels?: () => StudioStageSpawnerHostLike["customModels"];
   readonly getSelectedCustomModel?: () => StudioStageSpawnerHostLike["selectedCustomModel"];
   readonly selectedModelJoints?: readonly StageJointDescriptorLike[];
@@ -119,6 +125,9 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
   readonly frozenCut?: boolean;
   readonly sharedStageUpdateBlockedReason?: string | null;
   readonly commitStageFormation?: (formation: StageFormation) => boolean;
+  readonly withStageAccessories?: (
+    placements: readonly StageFormationPatch[], models: readonly StudioStageModel[],
+  ) => readonly StageFormationPatch[] | null;
   readonly commitSharedCharacterTransform?: StudioShared3dCharacterTransformCommitHandler;
   readonly [key: string]: unknown;
 }
@@ -308,6 +317,8 @@ function openCastPosition(occupied: readonly (readonly [number, number, number])
 export type StageSpawnSpec = {
   readonly entry: StudioStageActorCatalogEntry;
   readonly footprintMeters?: readonly [width: number, depth: number];
+  /** 이미 놓인 장르 가구의 균등 배율에 맞춘 누락품의 실제 높이. */
+  readonly surfaceHeightMeters?: number;
   /** 한 개의 검증된 소품 파일로 위치와 크기가 다른 개체를 함께 만든다. */
   readonly additionalPlacements?: StudioBg3dImportPlacement["additionalPlacements"];
   readonly gripTarget?: StudioBg3dImportPlacement["gripTarget"];
@@ -325,6 +336,14 @@ export type StageSpawnSpec = {
   readonly rotationYRadians?: number;
   readonly poseId?: string;
 };
+
+export function stagePlacementHint(first: Pick<StageSpawnSpec, "entry" | "fitSetting"> | undefined, bt: (ko: string, en: string) => string) {
+  if (first?.fitSetting) return bt("배경을 유지했어요. 발판과 인물 가림을 확인하거나 ‘인물에 배경 맞춤’을 꺼 주세요.",
+    "Set unchanged. Check footing and visibility or turn off Fit set to cast.");
+  if (findStageCompanion(first?.entry.id)) return bt("동물을 놓지 못했어요. 모델을 다 불러온 뒤 바닥에 빈자리를 마련하고 다시 골라 주세요.",
+    "Couldn’t place the pet. Wait for the models to load and make space on the floor.");
+  return undefined;
+}
 
 /** 기존 배경의 바닥 중앙을 기준으로 삼고 새 배경 묶음의 상대 위치는 보존한다. */
 function replacementOffset(host: StudioStageSpawnerHostLike, instanceId: string, first: StageSpawnSpec) {
@@ -350,6 +369,10 @@ export async function importStageActors(
     || actors.some(({ entry }) => !canSelectStudioStageCatalogEntry(entry))
     || actors.some(({ entry }) => entry.rightsLicenseTier !== licenseName)
     || new Set(actors.map(({ entry }) => entry.sha256)).size !== actors.length) return false;
+  if (actors.some(item => item.surfaceHeightMeters !== undefined && (
+    !placementIsCurrent || item.entry.kind !== "stage-prop" || !item.positionOffset || item.gripTarget || first.initialCamera
+    || !Number.isFinite(item.surfaceHeightMeters) || item.surfaceHeightMeters <= 0 || item.surfaceHeightMeters > 10_000
+  ))) return false;
   if (actors.some(item => item.gripTarget && (
     actors.length !== 1 || !placementIsCurrent || item.entry.kind !== "stage-prop" || item.gripTarget.assetId !== item.entry.id
     || item.additionalPlacements || item.initialCamera || item.replaceInstanceId || item.positionOffset || item.poseId
@@ -370,6 +393,11 @@ export async function importStageActors(
   if (first.fitSetting !== undefined && !fit) return false;
   const replacement = fit?.replacement ?? target;
   const proposedCamera = replacement ? undefined : first.initialCamera;
+  // 반려동물을 단독으로 고른 경우에만 발 옆의 빈자리를 찾는다. 묶음 구도와 직접 지정한 좌표를 지킨다.
+  const pet = actors.length === 1 && !replacement && !proposedCamera
+    && !first.positionOffset && !first.gripTarget && !first.additionalPlacements && first.rotationYRadians === undefined ? findStageCompanion(first.entry.id) : undefined;
+  const beside = pet ? captureStageCompanionPlacement(host, pet.radiusMeters, pet.furnitureHeightMeters) : undefined;
+  if (beside === null || (pet && placementIsCurrent && !placementIsCurrent())) return false;
   // 묶음 구도와 사용자가 지정한 좌표는 그대로 두고, 인물만 직접 추가할 때 장소에 맞춘다.
   const automatic = !replacement && !proposedCamera && !placementIsCurrent && actors.length <= 2
     && actors.every(item => item.entry.kind !== "stage-prop" && !item.positionOffset);
@@ -381,7 +409,8 @@ export async function importStageActors(
   const files = await Promise.all(actors.map(({ entry }) => fetchStageActorEntryAsFile(entry, fetchImpl, session?.signal)))
     .catch(() => null);
   if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
-    || (automatic && host.physicsRuntimeSourceRef?.current !== requestedScene)) return false;
+    || ((pet || first.surfaceHeightMeters !== undefined) && placementIsCurrent && !placementIsCurrent())
+    || (beside && !beside.isCurrent()) || (automatic && host.physicsRuntimeSourceRef?.current !== requestedScene)) return false;
   const offset = fit ? fit.offset : replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
     : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
   if (!offset) return false;
@@ -400,25 +429,30 @@ export async function importStageActors(
   const duo = actors.length === 2;
   const furniture = actors[0]?.entry.kind === "stage-prop" && licenseName === "CC0-1.0";
   const occupied = onlyProps ? [] : occupiedStagePositions(host);
-  const marks = automatic ? placeStageCast(host, occupied, duo) : undefined;
+  const marks = automatic ? placeStageCast(host, occupied, duo)
+    ?? placeBundleCast(host, occupied, actors.map(({ entry }) => entry.defaultHeightMeters ?? 1.8)) : undefined;
   if (marks && marks.length !== actors.length) return false;
   const center = onlyProps || marks ? 0 : openCastPosition(occupied, duo);
   const locale = getLang();
-  const placements = actors.map(({ entry, positionOffset, rotationYRadians, poseId, additionalPlacements, gripTarget }, index): StudioBg3dImportPlacement => {
+  const placements = actors.map(({
+    entry, positionOffset, rotationYRadians, poseId, additionalPlacements, gripTarget, surfaceHeightMeters,
+  }, index): StudioBg3dImportPlacement => {
     const prop = entry.kind === "stage-prop";
     const label = locale === "ko" ? entry.labelKo : entry.labelEn;
     const mark = marks?.[index];
-    const yaw = rotationYRadians ?? mark?.rotationYRadians ?? (duo && automatic ? (index === 0 ? 1 : -1) * Math.PI / 2 : undefined);
+    const point = positionOffset ?? beside?.positionOffset;
+    const yaw = rotationYRadians ?? beside?.rotationYRadians ?? mark?.rotationYRadians
+      ?? (duo && automatic ? (index === 0 ? 1 : -1) * Math.PI / 2 : undefined);
     const x = duo ? center + (index === 0 ? -0.65 : 0.65) : center;
     // 손에 든 소품은 그립이 크기와 위치를 정한다. 바닥 배치용 높이를 함께 보내면 가져오기가 거절된다.
-    const heightMeters = gripTarget ? undefined : entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
+    const heightMeters = gripTarget ? undefined : surfaceHeightMeters ?? entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
     return {
       classification: prop ? "prop" : "character",
       ...(heightMeters !== undefined ? { heightMeters } : {}),
       ...(gripTarget ? { gripTarget } : {}),
       ...(additionalPlacements ? { additionalPlacements } : {}),
-      ...(positionOffset
-        ? { position: [positionOffset[0] + dx, positionOffset[1] + dy, positionOffset[2] + dz] as const }
+      ...(point
+        ? { position: [point[0] + dx, point[1] + dy, point[2] + dz] as const }
         : replacement ? { position: [dx, dy, dz] as const } : prop ? {} : { position: mark?.position ?? [x, 0, 0] as const }),
       ...(yaw !== undefined ? { rotationYRadians: yaw } : {}),
       ...(entry.kind === "vrm-character" || entry.kind === "rigged-character" ? { relaxedPose: true } : {}),
@@ -428,7 +462,9 @@ export async function importStageActors(
       label: entry.kind === "vrm-character" ? resolveBundledVrmDisplayName(entry.id, label, locale) : label,
     };
   });
-  const current = marks && requestedScene ? () => host.physicsRuntimeSourceRef?.current === requestedScene : placementIsCurrent;
+  const current = marks && requestedScene ? () => host.physicsRuntimeSourceRef?.current === requestedScene
+    : beside && placementIsCurrent ? () => beside.isCurrent() && placementIsCurrent()
+    : beside?.isCurrent ?? placementIsCurrent;
   const guards: [replacement?: StudioStageReplacement, placementIsCurrent?: () => boolean] = replacement
     ? [replacement] : current ? [undefined, current] : [];
   const imported = await host.importMarketplaceModelFiles(files, {
@@ -497,7 +533,8 @@ export function canArrangeStudioStageCharacters(
   cast = resolveStageCast(host, undefined, liveModels(host)),
 ): boolean {
   return Boolean(host.commitStageFormation) && !host.frozenCut && cast.pair.length === 2
-    && cast.pair.every(actor => !actor.locked && !actor.previewOnly && actor.status === "ready"
+    && cast.pair.every(actor => !stageDialoguePlacementIssue(actor)
+      && !actor.locked && !actor.previewOnly && actor.status === "ready"
       && !(actor.linked && host.sharedStageUpdateBlockedReason));
 }
 
@@ -511,8 +548,11 @@ export function turnStageDialoguePairOnHost(host: StudioStageSpawnerHostLike, se
   const models = liveModels(host) ?? host.customModels ?? [];
   const cast = resolveStageCast(host, selection, models);
   if (!canArrangeStudioStageCharacters(host, cast)) return false;
-  const { patches } = planStageDialogueTurn(cast);
-  return Boolean(patches && commitStageFormationOnHost(host, patches, models));
+  const seating = stageDialogueSeating(host, cast, models);
+  if (!seating.ready) return false;
+  const { patches } = planStageDialogueTurn(seating.cast);
+  const turn = patches && seating.place(patches, []);
+  return Boolean(turn && commitStageFormationOnHost(host, turn, models));
 }
 
 /** 두 사람의 위치와 방향을 모두 계산한 뒤 하나의 배치 명령으로 기록한다. */
@@ -534,15 +574,18 @@ export function arrangeStageDialogueOnHost(
   if (!canArrangeStudioStageCharacters(host, cast)) return false;
   const rooms = stageSupportRooms(host);
   const view = spacing.view ?? (rooms.length ? readStageCastFrame(host).view : undefined);
-  const layout = planStageDialogueLayout(cast, { ...spacing, view, preserveCenter: rooms.length > 0 });
+  const seating = stageDialogueSeating(host, cast, models);
+  if (!seating.ready) return false;
+  const layout = planStageDialogueLayout(seating.cast, { ...spacing, view, preserveCenter: rooms.length > 0 || seating.seated });
   if (!layout) return false;
   const patches: StageFormationPatch[] = [];
   for (const { subject, x, z, rotationY } of layout) {
     const [beforeX, beforeY, beforeZ] = subject.position;
-    const footY = subject.model ? measureStageActorHeight(host, subject.model)?.baseY : undefined;
+    const seated = seating.anchored(subject);
+    const footY = !seated && subject.model ? measureStageActorHeight(host, subject.model)?.baseY : undefined;
     const feet = footY ?? beforeY;
-    let y = footY === undefined ? 0 : beforeY - feet;
-    if (rooms.length) {
+    let y = seated ? beforeY : footY === undefined ? 0 : beforeY - feet;
+    if (!seated && rooms.length) {
       const from = stageSupportYAt(rooms, [beforeX, feet, beforeZ]);
       const to = stageSupportYAt(rooms, [x, feet, z]);
       // 사용자가 직접 띄운 위치는 보존한다. 발판 끝을 넘어서도 배우를 아래층으로 떨어뜨리지 않는다.
@@ -555,7 +598,8 @@ export function arrangeStageDialogueOnHost(
       patches.push({ nodeId: subject.model.id, sourceType: "customModel", position: [x, y, z], rotationY });
     }
   }
-  return commitStageFormationOnHost(host, patches, models);
+  const placed = seating.place(patches, rooms);
+  return Boolean(placed && commitStageFormationOnHost(host, placed, models));
 }
 
 /** 현재 자세의 실제 키와 발 높이를 읽는다. 슬라이더가 렌더보다 앞서도 최신 배율을 한 번만 적용한다. */

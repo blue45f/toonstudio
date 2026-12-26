@@ -25,7 +25,8 @@ import { createStudioBg3dMobileViewportControls } from "./studio-bg3d-mobile-vie
 import { StudioBg3dPlacementControls } from "./StudioBg3dPlacementControls";
 import { StudioBg3dSmartPlacementButton } from "./StudioBg3dSmartPlacementButton";
 import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES } from "./studio-bg3d-composition-guide";
-import { stageDisplayDpr } from "./studio-bg3d-stage-display";
+import { stageDisplayDpr, stageUsesSoftwareRenderer } from "./studio-bg3d-stage-display";
+import { stageCaptureDisplayHold, stageSoftwareFrameOwner } from "./studio-bg3d-render-policy";
 import { StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
 import { StudioBg3dViewportReadinessOverlay } from "./StudioBg3dViewportReadinessOverlay";
@@ -83,6 +84,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
     ?? STUDIO_BG3D_COMPOSITION_GUIDE_MODES[0];
   const compositionGuideMode = guide.id;
   const [turntableRunning, setTurntableRunning] = useState(false);
+  const [softwareRenderer, setSoftwareRenderer] = useState(false);
   const [turntableSpeedRpm, setTurntableSpeedRpm] = useState(2);
   const [extraCanvasToolsOpen, setExtraCanvasToolsOpen] = useState(false);
   const bt = useBilingual("StudioBg3dEditorViewport");
@@ -96,10 +98,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
   const sceneIsEmpty = primitives.length === 0 && customModels.length === 0 && sharedCharacters.length === 0;
   const canPin = !simplified && !immersiveSceneActive && !placementActive && !sceneIsEmpty;
   const turntablePaused = cameraFrameLocked || isCapturing || isTransforming || physicsInteractionLocked || placementActive || measurementActive || immersiveSceneActive;
-  // 일반 배경은 실패 시 현재 화면을 읽을 수 있다. 별도 타깃이 필수인 인물 합성에만 마지막 화면을 유지한다.
-  const displayHold = isCapturing && !isQuadView && bg3dFrameLoop === "demand" && engineRuntime.plan.backend === "webgl2"
-    && includeSharedCharactersInCapture && h.sharedCharacterCaptureElementIds.length > 0 && !h.framingPreviews?.copyFrame
-    ? h.ltInsertAbortRef.current?.signal ?? null : null;
+  const displayHold = bg3dFrameLoop === "demand" ? stageCaptureDisplayHold(h) : null;
   const viewportTransparent = transparentInsert || renderedBackgroundSettings.mode === "transparent";
   return (
           <section
@@ -214,12 +213,13 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                       && "cursor-crosshair",
                     effectiveIsQuadView && "pointer-events-none absolute inset-0 z-10",
                   )}
-                  dpr={stageDisplayDpr(h, simplified)}
+                  dpr={stageDisplayDpr(h, simplified, softwareRenderer)}
                   frameloop={bg3dFrameLoop}
                   shadows={{ enabled: deviceQuality.shadows, type: THREE.PCFShadowMap }}
                   gl={engineRuntime.glFactory ?? { antialias: deviceQuality.antialias, alpha: true }}
                   onCreated={({ gl }) => {
                     if (!acceptStudioBg3dViewportRenderer(viewportHostRef.current, gl)) return;
+                    setSoftwareRenderer(stageUsesSoftwareRenderer(gl));
                     modelRendererRef.current = gl;
                     setModelRenderer(gl);
                     if ("isWebGLRenderer" in gl && gl.isWebGLRenderer) engineRuntime.observeWebGl2Renderer(gl);
@@ -261,7 +261,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                     onFrameTimeChange={setEngineFrameTimeMs}
                   />
                   <StudioBg3dInsertDisplayContext.Provider value={displayHold}>
-                  <StudioBg3dViewFrameClear />
+                  <StudioBg3dViewFrameClear softwareFrameOwner={softwareRenderer && bg3dFrameLoop === "demand" ? stageSoftwareFrameOwner(h) : undefined} />
                   {effectiveIsQuadView ? (
                     <Fragment>
                       <View track={viewTopRef as unknown as React.RefObject<HTMLElement>}>

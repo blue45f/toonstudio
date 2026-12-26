@@ -317,6 +317,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(assistant).toHaveAttribute(hasScene, "true");
           await expect(primary).toBeEnabled({ timeout: PREPARE });
           await expect(assistant.locator('[data-bg3d-placement-tools-hidden="true"]')).toHaveCount(0);
+          await renderedStageSample(assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first());
           await page.screenshot({ path: info.outputPath("arrange.png") });
           await checkStageAssistantLayout(page, info, "arrange");
           await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
@@ -434,7 +435,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             }
           }
           expect(saved.scene.background).toMatchObject({ skyPresetId: "apricot", stageScenery: "street", fogEnabled: true });
-          expect(saved.scene.lighting).toMatchObject({ ambientIntensity: 1.55, key: { intensity: 1.8 } });
+          expect(saved.scene.lighting).toMatchObject({
+            ambientIntensity: 1.25, key: { intensity: 1.8 }, environment: { source: "procedural", intensity: 0.2 },
+          });
           expect(saved.scene.shots).toHaveLength(1);
           expect(Object.keys(saved.scene.shots?.[0] ?? {}).sort()).toEqual(["camera", "id", "name", "output"]);
           // 비율을 따로 고르지 않은 구도는 '자동'을 기록한다. 다른 출력값은 구도에 끼어들지 않는다.
@@ -482,12 +485,13 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await expect(card).toHaveCount(1);
             await expect(card.locator("img")).toHaveCount(0);
             // 저장한 구도와 다른 카메라로 옮겨 두고, 촬영 뒤에 이 시점을 다시 확인한다.
-            const wide = await frameSample(viewport);
+            const wide = await renderedStageSample(viewport);
             await activate(editor.getByTestId("stage-dialogue-shots").getByRole("button").first());
-            await expect.poll(async () => changedArea(wide, await frameSample(viewport)), { timeout: 25_000 }).toBeGreaterThan(0.12);
+            const close = await renderedStageSample(viewport, wide);
+            expect(changedArea(wide, close)).toBeGreaterThan(0.12);
             await make.scrollIntoViewIfNeeded();
             await checkStageAssistantLayout(reopened, info, "framing-missing");
-            const close = await frameSample(viewport);
+            expect(changedArea(close, await frameSample(viewport))).toBeLessThan(0.04);
             await activate(make);
             const image = card.locator('img[src^="blob:"]');
             await expect(image).toBeVisible({ timeout: 30_000 });
@@ -504,6 +508,20 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await checkStageAssistantLayout(reopened, info, "framing-ready");
             await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
             await expect.poll(async () => changedArea(wide, await frameSample(viewport)), { timeout: 25_000 }).toBeLessThan(0.04);
+            const firstPhoto = await image.getAttribute("src");
+            expect(firstPhoto).toMatch(/^blob:/u);
+            await activate(card);
+            await expect(card).toHaveAttribute("aria-current", "true");
+            const retake = frames.getByTestId("stage-framing-retake");
+            await expect(retake).toHaveAccessibleName(/ 사진 다시 찍기$/u);
+            await activate(retake);
+            await expect(frames.getByText("현재 장면으로 사진을 바꿨어요.")).toBeVisible({ timeout: PREPARE });
+            await expect.poll(() => image.getAttribute("src")).not.toBe(firstPhoto);
+            await image.evaluate((photo: HTMLImageElement) => photo.decode());
+            await expect.poll(async () => changedArea(wide, await frameSample(viewport)), { timeout: 25_000 }).toBeLessThan(0.04);
+            await retake.scrollIntoViewIfNeeded();
+            await reopened.screenshot({ path: info.outputPath("framing-retake.png") });
+            await checkStageAssistantLayout(reopened, info, "framing-retake");
             await activate(editor.getByRole("button", { name: "배치로 돌아가기" }));
             await expect(editor).toHaveAttribute("data-step", "arrange");
           });

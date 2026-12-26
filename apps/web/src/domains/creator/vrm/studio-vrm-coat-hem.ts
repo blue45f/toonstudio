@@ -1,6 +1,6 @@
 import { createSha256Portable } from "../studio-sha256";
+import { studioVrmHeroFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 
-import type { StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 import type { Object3D, SkinnedMesh } from "three";
 
 // 원고의 GLTFLoader와 작업실의 combineSkeletons는 같은 옷이라도 관절 번호가 다르다.
@@ -45,10 +45,7 @@ export function prepareStudioVrmCoatHem(
   root: Object3D,
   source: StudioVrmPortraitSource,
 ): void {
-  const duke = "contentHash" in source
-    ? source.contentHash === "sha256:23d60b6daeed3db5e980592295f3a7de024fc36868e2e5989e1e7e4cf5249f07"
-    : source.bundledUrl === "/vrm/toonstudio-hero-v1/rofan-duke.vrm";
-  if (!duke) return;
+  if (studioVrmHeroFile(source) !== "rofan-duke.vrm") return;
   const hash = createSha256Portable();
   const main = piece(root, "main", 3258, hash);
   const trim = piece(root, "trim", 2386, hash);

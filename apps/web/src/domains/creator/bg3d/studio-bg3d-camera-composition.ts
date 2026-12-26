@@ -31,12 +31,13 @@ export type StageCameraHost = Pick<StudioUnifiedStageHostLike,
   | "viewportApiRef" | "sceneBaseDocument" | "updateCameraLens"
 >;
 type Host = StageCameraHost;
+type SubjectObjects = Pick<Host, "captureRef" | "primitiveObjectsRef">;
 type LinkedActor = NonNullable<Subject["linked"]>;
 type Vec3 = StudioBg3dWorldBounds["min"];
 type Subjects = ReturnType<typeof resolveStageCameraSubjects>;
 
 /** 선택용 상자는 VRM의 형제 요소다. 등록된 원고와 일치하는 모델 루트만 측정한다. */
-function linkedObject(h: Host, source: LinkedActor): Object3D | undefined {
+function linkedObject(h: SubjectObjects, source: LinkedActor): Object3D | undefined {
   let found: Object3D | undefined;
   h.captureRef?.current?.camera?.parent?.traverseVisible((object) => {
     if (found || object.userData.studioShared3dCharacterElementId !== source.elementId) return;
@@ -47,7 +48,7 @@ function linkedObject(h: Host, source: LinkedActor): Object3D | undefined {
   return found;
 }
 
-export function stageSubjectObject(h: Host, subject: Subject) {
+export function stageSubjectObject(h: SubjectObjects, subject: Subject) {
   if (subject.status !== "ready") return undefined;
   return subject.linked
     ? linkedObject(h, subject.linked)

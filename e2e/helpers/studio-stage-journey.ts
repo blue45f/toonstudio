@@ -161,6 +161,17 @@ async function measureContrast(page: Page, selector: string, targets: string[]) 
   }, { targets, png: backdrop.toString("base64"), selector });
 }
 
+/** 도구가 안쪽에서 스크롤되는 동안 단계 제목과 작업 버튼이 밀리지 않아야 한다. */
+export async function checkStagePanelEdges(assistant: Locator) {
+  const panel = assistant.locator(".scene-assistant__panel");
+  await expect.poll(() => panel.evaluate(el => {
+    const bounds = el.getBoundingClientRect();
+    const head = el.querySelector(".scene-assistant__panel-head")?.getBoundingClientRect();
+    const foot = el.querySelector(".scene-assistant__footer")?.getBoundingClientRect();
+    return !!head && !!foot && head.top >= bounds.top && Math.abs(foot.bottom - bounds.bottom) < 2;
+  })).toBe(true);
+}
+
 /** 실제 표시된 패널에서 클릭 영역과 가독성을 검사한다. 이동 중인 스크롤 바깥은 다음 조작에서 검사한다. */
 export async function checkStageAssistantLayout(page: Page, info: TestInfo, step: string, area: "scene" | "character" = "scene") {
   const selector = area === "character" ? '[data-character-shaper="true"]' : '[data-testid="studio-bg3d-scene-assistant"]';

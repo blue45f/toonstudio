@@ -152,6 +152,32 @@ describe("StudioUnifiedStageInspector", () => {
     expect(updateCameraLens).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { angle: "오른쪽", eye: [4, 1, 0], gap: 0, dx: 0, dz: -0.8 },
+    { angle: "왼쪽", eye: [-4, 1, 0], gap: 0.0001, dx: 0, dz: 0.8 },
+    { angle: "수직", eye: [0, 5, 0], gap: 0, dx: 0.8, dz: 0 },
+    { angle: "기존 간격이 있는 측면", eye: [4, 1, 0], gap: 0.2, dx: 0.8, dz: 0 },
+  ] as const)("$angle 구도에서 겹친 두 사람의 발점이 같을 때만 화면 좌우로 띄운다", ({ eye, gap, dx, dz }) => {
+    const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
+    let position: readonly [number, number, number] = [0, 1, 4];
+    const h = createMockHost({
+      commitStageFormation: commit,
+      viewportApiRef: { current: { readFramingState: () => ({ view: { position, target: [0, 1, 0] }, viewportAspect: 1 }) } },
+    });
+    const lead = h.customModels[0];
+    h.customModels = [lead, { ...lead, id: "char-2", position: [gap, 0.1, 0] }];
+    render(<StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "신장·배치" }));
+    position = eye;
+    fireEvent.click(screen.getByRole("button", { name: "겹침 자동 띄우기" }));
+    expect(commit).toHaveBeenCalledOnce();
+    const [a, b] = commit.mock.calls[0][0].models.map(({ after }) => after.position);
+    expect(b[0] - a[0]).toBeCloseTo(dx, 6);
+    expect(b[2] - a[2]).toBeCloseTo(dz, 6);
+    expect((a[0] + b[0]) / 2).toBeCloseTo(gap / 2, 6);
+    expect([a[1], b[1]]).toEqual([0, 0.1]);
+  });
+
   it("목록을 연 뒤 인물이 교체되거나 잠기면 엉뚱한 배역을 옮기지 않는다", () => {
     const commit = vi.fn<(formation: StageFormation) => boolean>(() => false);
     const h = createMockHost({ commitStageFormation: commit });
@@ -184,7 +210,7 @@ describe("StudioUnifiedStageInspector", () => {
     const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
     const h = createMockHost({ commitStageFormation: commit });
     const lead = h.customModels[0];
-    const partner = { ...lead, id: "char-2", name: "지후" };
+    const partner = { ...lead, id: "char-2", name: "지후", position: [0.5, 0, 0] as [number, number, number] };
     const bag = { ...lead, id: "bag", modelId: "meshy-prop-school-backpack", name: "교복 가방" };
     const pose = (flags: { visible?: boolean; locked?: boolean } = {}) => (
       <StudioUnifiedStageInspector h={{ ...h, customModels: [lead, partner, { ...bag, ...flags }] }}
@@ -194,9 +220,24 @@ describe("StudioUnifiedStageInspector", () => {
     fireEvent.click(screen.getByTestId("unified-bind-prop-socket-btn"));
     expect(screen.getByText("다시 맞추기")).toBeTruthy();
     h.updateCustomModelTransform.mockClear();
+    const face = () => fireEvent.click(screen.getByTestId("unified-stage-face-each-other-btn"));
+    const turn = () => fireEvent.click(screen.getByRole("button", { name: "제자리에서 마주 보기" }));
+    turn();
+    face();
+    expect(commit).toHaveBeenCalledTimes(2);
+    for (const [formation] of commit.mock.calls) {
+      expect(formation.models.map(m => m.id).sort()).toEqual([lead.id, partner.id, bag.id].sort());
+      const move = formation.models.find(m => m.id === bag.id);
+      expect(move?.after.position).not.toEqual(bag.position);
+      expect(move?.after.rotationY).toEqual(formation.models.find(m => m.id === lead.id)?.after.rotationY);
+    }
+    commit.mockClear();
     fireEvent.click(screen.getByRole("button", { name: "신장·배치" }));
     for (const flags of [{ visible: false }, { locked: true }]) {
       rerender(pose(flags));
+      turn();
+      face();
+      expect(commit).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole("button", { name: "겹침 자동 띄우기" }));
       expect(screen.getByText(/연결된 인물은 자동으로 옮길 수 없어요/)).toBeTruthy();
     }

@@ -3,13 +3,14 @@
  * 화면처럼 카메라에 가장 가까운 면을 찾아, 천이 아니라 부푼 외곽선 껍질이 먼저 보이는 자리를 센다.
  */
 import { VRMUtils, type VRM } from "@pixiv/three-vrm";
-import { BackSide, DoubleSide, FrontSide, MathUtils, Matrix4, SkinnedMesh, Vector3, type Material } from "three";
+import { BackSide, Color, DoubleSide, FrontSide, MathUtils, Matrix4, SkinnedMesh, Vector3, type Material } from "three";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { EXTRA_POSE_PRESETS, NATURAL_IDLE_POSES } from "../studio-pose-presets";
 import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
 import { prepareStudioVrmPortraitSurface } from "./studio-vrm-portrait-surface";
-import { applyPoseToVrm } from "./studio-vrm-poser-utils";
+import { prepareStudioVrmGarmentSides } from "./studio-vrm-garment-sides";
+import { applyPoseToVrm, applyVrmCustomColors, applyVrmMaterialFx, DEFAULT_VRM_MATERIAL_FX } from "./studio-vrm-poser-utils";
 import { retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
 
 const POSES = [...NATURAL_IDLE_POSES, ...EXTRA_POSE_PRESETS];
@@ -125,6 +126,77 @@ describe("직접 만든 캐릭터의 옷", () => {
     for (const { mesh, cloth, outlines } of [...parts("TS_Body"), ...parts("TS_Head"), ...parts("TS_HeroHair")]) {
       expect(cloth.map(({ side }) => side), mesh.name).toEqual(cloth.map(() => FrontSide));
       expect(outlines.map(({ polygonOffset }) => polygonOffset), mesh.name).toEqual(outlines.map(() => false));
+    }
+  });
+});
+
+describe("제복 안쪽과 운동화의 깊이", () => {
+  it.each(["academy-male", "rofan-duke"])("%s 원본의 피부·셔츠 몸판과 운동화 선만 뒤로 보낸다", async id => {
+    const file = "toonstudio-hero-v1/" + id + ".vrm";
+    vrm = await loadBundledCharacter(file);
+    const original = parts("TS_").map(({ mesh, cloth, outlines }) => ({ mesh, material: mesh.material, cloth, outlines }));
+    const colors = original.flatMap(({ cloth }) => cloth.flatMap(mat =>
+      "color" in mat && mat.color instanceof Color ? [{ color: mat.color, initial: mat.color.clone() }] : [],
+    ));
+    const source = { bundledUrl: "/vrm/" + file };
+    prepareStudioVrmGarmentSides(vrm.scene, source);
+    const verify = () => {
+      const affected: string[] = [];
+      for (const { mesh, material, cloth, outlines } of original) {
+        expect(mesh.material, mesh.name).toBe(material);
+        const inner = ["TS_Body", "TS_HeroGar_dress-shirt_main"].includes(mesh.name);
+        const shoe = ["TS_HeroGar_sneakers_sole", "TS_HeroGar_sneakers_main"].includes(mesh.name);
+        for (const mat of [...cloth, ...outlines]) {
+          const shouldOffset = inner || (shoe && isOutline(mat));
+          expect(mat.polygonOffset, mesh.name).toBe(shouldOffset);
+          expect(mat.polygonOffsetFactor, mesh.name).toBe(inner ? 0.75 : shouldOffset ? 1.5 : 0);
+          expect(mat.polygonOffsetUnits, mesh.name).toBe(0);
+          if (shouldOffset) affected.push(mesh.name);
+        }
+        if (mesh.name === "TS_Body" || mesh.name.startsWith("TS_HeroHair") || mesh.name.startsWith("TS_Eye")) {
+          for (const mat of cloth) expect(mat.side).toBe(FrontSide);
+        }
+      }
+      expect(affected).toHaveLength(id === "academy-male" ? 6 : 4);
+    };
+    verify();
+    applyVrmCustomColors(vrm, { body: "#cf9477", tops: "#229977", hair: "#332211" });
+    expect(colors.some(({ color, initial }) => !color.equals(initial))).toBe(true);
+    applyVrmMaterialFx(vrm, { ...DEFAULT_VRM_MATERIAL_FX, outlineColor: "#122233" });
+    verify();
+    applyVrmCustomColors(vrm, {});
+    applyVrmMaterialFx(vrm, DEFAULT_VRM_MATERIAL_FX);
+    for (const { color, initial } of colors) expect(color.equals(initial)).toBe(true);
+    verify();
+    prepareStudioVrmGarmentSides(vrm.scene, source);
+    verify();
+  });
+
+  it("사용자 첨부·다른 캐릭터·공유 재질과 직접 설정한 깊이는 유지한다", async () => {
+    const file = "toonstudio-hero-v1/academy-male.vrm";
+    vrm = await loadBundledCharacter(file);
+    const [body] = parts("TS_Body"), [lining] = parts("TS_HeroGar_dress-shirt_main"), [eye] = parts("TS_Eye");
+    if (!body || !lining || !eye) throw new Error("바디·셔츠·눈이 필요합니다.");
+    for (const bundledUrl of ["blob:made-by-user", "/vrm/toonstudio-hero-v1/romance-male.vrm"]) {
+      prepareStudioVrmGarmentSides(vrm.scene, { bundledUrl });
+      expect([...body.cloth, ...body.outlines, ...lining.cloth, ...lining.outlines].some(m => m.polygonOffset)).toBe(false);
+    }
+    const original = eye.mesh.material;
+    eye.mesh.material = body.mesh.material;
+    for (const mat of lining.cloth) {
+      mat.polygonOffset = true;
+      mat.polygonOffsetFactor = -0.25;
+      mat.polygonOffsetUnits = 7;
+    }
+    try {
+      prepareStudioVrmGarmentSides(vrm.scene, { bundledUrl: "/vrm/" + file });
+      for (const mat of [...body.cloth, ...body.outlines]) expect(mat.polygonOffset).toBe(false);
+      for (const mat of lining.cloth) {
+        expect(mat.polygonOffsetFactor).toBe(-0.25);
+        expect(mat.polygonOffsetUnits).toBe(7);
+      }
+    } finally {
+      eye.mesh.material = original;
     }
   });
 });

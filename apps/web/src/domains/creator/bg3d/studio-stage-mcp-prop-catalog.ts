@@ -5,6 +5,8 @@
  * GLBForge(mobile-hero / desktop-hero 100점) 검증을 통과했다.
  */
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { STAGE_BUNDLE_DIMENSIONS } from "./studio-stage-bundle-metrics";
+import { STAGE_COMPANIONS, STAGE_GELATO } from "./studio-stage-character-props";
 import { STUDIO_STAGE_MESHY_KOREAN_PROP_EXTRAS } from "./studio-stage-mcp-prop-catalog-extra";
 
 export type StudioStagePropSocketSlot =
@@ -37,6 +39,12 @@ export interface StudioStageVerifiedMcpAssetEntry extends StudioStageActorCatalo
   readonly glbforgeScore: number;
   readonly rightsLicenseTier: "paid-api-commercial";
   readonly socketBinding?: StudioStagePropSocketSpec;
+}
+
+// 단독 추가도 묶음과 같은 미터 단위를 쓴다. 별도 치수가 없으면 검수한 원본의 높이를 유지한다.
+function withPlacementHeight(entry: StudioStageVerifiedMcpAssetEntry): StudioStageVerifiedMcpAssetEntry {
+  if (entry.furnitureHeightMeters !== undefined) return entry;
+  return Object.freeze({ ...entry, furnitureHeightMeters: STAGE_BUNDLE_DIMENSIONS[entry.id][1] });
 }
 
 export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetEntry[] = Object.freeze([
@@ -98,6 +106,7 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     id: "meshy-prop-star-wand",
     kind: "stage-prop",
     defaultHeightMeters: null,
+    furnitureHeightMeters: 0.52,
     providerId: "meshy-3d",
     meshyTaskId: "01a23a98-b4c8-77c1-bcf2-55d3c7cf4f44",
     labelKo: "오각별 마법소녀 스태프",
@@ -125,6 +134,7 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     id: "meshy-prop-open-laptop",
     kind: "stage-prop",
     defaultHeightMeters: null,
+    furnitureHeightMeters: 0.22,
     providerId: "meshy-3d",
     meshyTaskId: "01a23a98-b998-76e1-9f2b-2d31b769be85",
     labelKo: "오픈형 노트북 소품",
@@ -152,6 +162,7 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     id: "meshy-prop-cat-ear-headband",
     kind: "stage-prop",
     defaultHeightMeters: null,
+    furnitureHeightMeters: 0.17,
     providerId: "meshy-3d",
     meshyTaskId: "01a23a99-6381-7079-a274-76c0bf8c848a",
     labelKo: "고양이귀 헤어밴드",
@@ -179,6 +190,7 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     id: "meshy-prop-adventurer-goggles",
     kind: "stage-prop",
     defaultHeightMeters: null,
+    furnitureHeightMeters: 0.066,
     providerId: "meshy-3d",
     meshyTaskId: "01a23a99-de2c-74aa-9eb8-2a4c1c879ebb",
     labelKo: "모험가 고글 소품",
@@ -689,7 +701,9 @@ export const STUDIO_STAGE_MESHY_PROP_PACK: readonly StudioStageVerifiedMcpAssetE
     }),
   }),
   ...STUDIO_STAGE_MESHY_KOREAN_PROP_EXTRAS,
-]);
+  STAGE_GELATO,
+  ...STAGE_COMPANIONS,
+].map(withPlacementHeight));
 
 /** 공급자별 목록은 원본 검수에 쓰고 배치·재개방·쥐기에는 같은 목록을 제공한다. */
 export const STUDIO_STAGE_VERIFIED_PROP_PACK: readonly StudioStageVerifiedMcpAssetEntry[] = Object.freeze([

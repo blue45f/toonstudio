@@ -50,7 +50,7 @@ function supportsFrameCopy(backend: string) {
   return backend === "three-webgl" || backend === "three-webgpu";
 }
 
-/** 일반 저장은 그린 화면을 복사하고, 사용자가 요청한 누락분만 별도의 카메라로 촬영한다. */
+/** 일반 저장은 그린 화면을 복사하고, 사용자가 요청한 누락분과 재촬영만 별도의 카메라로 처리한다. */
 export function useStudioStageFramingPreviews(input: Input) {
   const latest = useRef(input);
   latest.current = input;
@@ -107,6 +107,7 @@ export function useStudioStageFramingPreviews(input: Input) {
     if (!photos || owner.current || start.busy || start.captureInFlightRef.current || job.controller.signal.aborted || !current()
       || !viewport || !capture.createFramingAdapter || !capture.adapter || !supportsFrameCopy(capture.adapter.backend)
       || original.revision !== start.revision || original.document !== start.document || !job.ids.length
+      || (job.replaceUrl !== undefined && job.ids.length !== 1)
       || job.ids.length > STUDIO_BG3D_SHOT_THUMBNAIL_MAX_COUNT || new Set(job.ids).size !== job.ids.length) return 0;
     const scene = photos.readCanonical();
     if (!scene || scene.nodes.some(node => node.kind === "model" && node.animation?.playing)) return 0;
@@ -115,7 +116,7 @@ export function useStudioStageFramingPreviews(input: Input) {
     if (selected.length !== job.ids.length || selected.some((shot, i) => job.ids[i] !== shot.id
       || !shot.camera || !Object.keys(shot.camera).length || !job.isReady(shot))) return 0;
     const shots = selected.map(shot => ({ shot, key: stageFramingPreviewKey(shot, aspect), aspectRatio: previewAspect(shot, aspect) }))
-      .filter(({ key }) => !cache.getSnapshot().some(image => image.shotId === key));
+      .filter(({ key }) => cache.getSnapshot().find(image => image.shotId === key)?.url === job.replaceUrl);
     if (!shots.length) return 0;
     const cast = photos.acquireCharacterAuthority();
     if (!cast?.ok) return 0;
@@ -219,6 +220,7 @@ export function useStudioStageFramingPreviews(input: Input) {
     setPending(frame);
   };
   return { request, images, copyFrame: ready ? pending?.copy : undefined,
+    activePhotoSignal: () => owner.current?.current() ? owner.current.controller.signal : undefined,
     makePhotos: input.photos ? makePhotos : undefined, isCaptureOwner: () => owner.current?.current() === true,
     remove: (key: string, url?: string) => cache.remove(key, url) };
 }

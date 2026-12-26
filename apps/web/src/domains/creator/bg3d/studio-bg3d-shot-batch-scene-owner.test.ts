@@ -223,6 +223,7 @@ describe("도우미의 표시한 구도 렌더", () => {
     const save = createStageFramingExport(s.context, createStudioBg3dShotBatchExportRunner);
     const run = save(["portrait", "wide"], { includeContactSheet: true });
     expect(s.context.captureInFlightRef.current).toBe(true);
+    expect(s.setProgress).toHaveBeenCalledWith(expect.objectContaining({ markedFraming: true }));
     const camera = s.f.readCamera();
     if (change === "viewport") s.context.viewportApiRef.current = { ...api };
     if (change === "camera") s.captureRef.current = { ...s.captureRef.current, camera: camera.clone() };

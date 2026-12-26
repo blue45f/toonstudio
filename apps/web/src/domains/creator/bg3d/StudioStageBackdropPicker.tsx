@@ -74,7 +74,19 @@ export function StudioStageBackdropPicker({ scene, transparent, lineArt, busy, o
             return (
               <button key={sky.id} type="button" aria-pressed={selected} data-sky={sky.id}
                 title={bt(sky.description, en)} disabled={busy}
-                onClick={() => onApply(studioStageBackdrop(sky.id, scenery))}
+                onClick={() => {
+                  if (selected) return;
+                  const next = studioStageBackdrop(sky.id, scenery);
+                  if (!withFloor) return onApply(next);
+                  // 장소 깊이에 맞춘 안개와 사용자가 따로 지정한 색은 그대로 둔다.
+                  onApply({
+                    ...next,
+                    fogEnabled: background.fogEnabled,
+                    fogNear: background.fogNear,
+                    fogFar: background.fogFar,
+                    fogColor: background.fogColor === background.color ? next.fogColor : background.fogColor,
+                  });
+                }}
                 className={cn("grid min-h-11 min-w-0 gap-1 rounded-lg border p-1 text-xs font-semibold",
                   STUDIO_FOCUS_RING, selected ? "border-accent bg-accent-soft text-fg" : "border-line bg-card text-fg-2 hover:bg-raised")}>
                 <span aria-hidden className="grid h-8 place-items-center rounded-md" style={{

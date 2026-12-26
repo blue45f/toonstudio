@@ -94,6 +94,46 @@ async function decode(png: Blob) {
   return { width, height, rgba };
 }
 describe("streaming row PNG", () => {
+  it.each([0, 1])("원본 타일의 가장자리·반투명 색과 입력 버퍼를 보존한다 (바이트 오프셋 %i)", async offset => {
+    const full = fixture(139, 107);
+    const { line, tone } = createDefaultStudioBg3dSceneDocument().output;
+    const processor = new StudioBg3dTiledArtifactProcessor({
+      width: full.width, height: full.height, tileWidth: 47, bandHeight: 39,
+      passes: ["beauty"], includeDepth: false, includeNormals: false, settings: { line, tone },
+    });
+    const expected = full.rgba.slice();
+    for (let i = 0; i < full.rgba.length; i += 4) {
+      if (!full.rgba[i + 3]) expected.fill(0, i, i + 4);
+      else if (i % 12 === 0) expected[i + 3] = full.rgba[i + 3] = 87;
+    }
+    for (const tile of processor.plan.tiles) {
+      const { width, height, rgba } = cut(full, tile.capture);
+      const data = new Uint8Array(rgba.length + offset).subarray(offset);
+      data.set(rgba);
+      await processor.append(tile.index, { width, height, rgba: data });
+      expect(Buffer.compare(data, Uint8Array.from(rgba))).toBe(0);
+      data.fill(0);
+    }
+    const { images } = await processor.finish();
+    expect(images.map(image => image.pass)).toEqual(["beauty"]);
+    expect(Buffer.compare((await decode(images[0].png)).rgba, Uint8Array.from(expected))).toBe(0);
+  });
+
+  it("원본만 저장해도 잘못된 픽셀 수와 거리 정보가 없는 원근 설정을 거절한다", async () => {
+    const { line, tone } = createDefaultStudioBg3dSceneDocument().output;
+    const processor = new StudioBg3dTiledArtifactProcessor({
+      width: 31, height: 17, passes: ["beauty"],
+      settings: { line: { ...line, enabled: true, distanceWidth: { nearPx: 8, farPx: 1, referenceMeters: 60 } }, tone },
+    });
+    try {
+      const { width, height, rgba } = fixture(31, 17);
+      await expect(processor.append(0, { width, height, rgba: rgba.subarray(1) })).rejects.toThrow(/rgba length/u);
+      await expect(processor.append(0, { width, height, rgba })).rejects.toThrow(/깊이 캡처/u);
+    } finally {
+      await processor.abort();
+    }
+  });
+
   it.each([2, 8])("거리 선·톤과 화면 기준 폭 %spx를 작은 타일로 PNG 인코딩해도 전체 프레임과 같은 픽셀을 만든다", async (widthPx) => {
     const full: StudioBg3dCapturedRaster = { ...fixture(231, 193),
       depthProjection: { kind: "orthographic", nearMeters: 0, farMeters: 100 } };

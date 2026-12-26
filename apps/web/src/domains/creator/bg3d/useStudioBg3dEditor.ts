@@ -28,6 +28,7 @@ import { useStudioBg3dCameraNavigation } from "./useStudioBg3dCameraNavigation";
 import { useStudioBg3dDollyZoom } from "./useStudioBg3dDollyZoom";
 import { useStudioBg3dShotThumbnails } from "./useStudioBg3dShotThumbnails";
 import { useStudioStageFramingPreviews } from "./useStudioStageFramingPreviews";
+import { stageCaptureDisplayHold } from "./studio-bg3d-render-policy";
 import { useStudioBg3dOutputPreview } from "./useStudioBg3dOutputPreview";
 import { useStudioBg3dSmartPlacement } from "./useStudioBg3dSmartPlacement";
 import { useStudioBg3dPrimitivePaintHost } from "./useStudioBg3dPrimitivePaintHost";
@@ -414,6 +415,18 @@ export function useStudioBg3dEditor(props: StudioBackground3DProps) {
         && !h.sectionAuthoring.active && !glbTexturePaint.paintActive && !primitiveTexturePaint.paintActive
         && h.materialEditor.mode === "none" && h.isMaterialBackendCurrent(),
     },
+  });
+  // 현재 세션의 사진 촬영 소유권이 정해진 뒤 화면 렌더 주기를 결정한다.
+  const displayHold = stageCaptureDisplayHold(h);
+  h.bg3dFrameLoop = h.immersiveSceneActive ? "always" : R.resolveStudioBg3dFrameLoop({
+    modelAnimationPlaying: h.customModels.some(model => model.animation?.playing === true),
+    physicsPlaying: h.physicsPhase === "running",
+    transforming: h.isTransforming,
+    capturing: h.isCapturing,
+    insertingSingleView: !h.isQuadView && Boolean(h.ltInsertAbortRef?.current),
+    batchRendering: h.isBatchRenderingShots,
+    offscreenFraming: h.isBatchRenderingShots && displayHold !== null,
+    framingPhoto: displayHold !== null && displayHold === h.framingPreviews.activePhotoSignal(),
   });
   h.outputPreview = useStudioBg3dOutputPreview({
     sceneReady: !h.insertBlocked,

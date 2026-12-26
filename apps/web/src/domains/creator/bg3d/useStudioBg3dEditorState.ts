@@ -200,12 +200,7 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
   const [shotBatchIncludeLayeredPsd, setShotBatchIncludeLayeredPsd] = useState(false);
   const [shotBatchIncludeContactSheet, setShotBatchIncludeContactSheet] = useState(true);
   const [shotBatchExportHeight, setShotBatchExportHeight] = useState<"per-shot" | number>("per-shot");
-  const [shotBatchProgress, setShotBatchProgress] = useState<{
-    readonly stage: "render" | "contact" | "archive";
-    readonly completed: number;
-    readonly total: number;
-    readonly label: string;
-  } | null>(null);
+  const [shotBatchProgress, setShotBatchProgress] = useState<StudioBg3dEditorHostBag["shotBatchProgress"]>(null);
   const [shotBatchRecoverySummary, setShotBatchRecoverySummary] = useState<{
     readonly completedShots: number;
     readonly totalShots: number;

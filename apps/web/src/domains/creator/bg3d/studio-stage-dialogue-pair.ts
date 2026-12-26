@@ -1,5 +1,6 @@
 import type { StudioShared3dCharacterRuntimeStatus, StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import { createStageModelResolver } from "./studio-stage-model-identity";
+import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 import type { StudioBg3dHandGrip } from "./studio-bg3d-scene-document-types";
 
 type Vec3 = readonly [number, number, number];
@@ -22,6 +23,7 @@ export interface StudioStageModel {
 }
 
 export interface StageDialogueHost {
+  readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
   readonly customModels?: readonly StudioStageModel[];
   readonly genericModelClassifications?: ReadonlyMap<string, string>;
   readonly attachmentByStorageModelIdRef?: { readonly current: ReadonlyMap<string, { readonly hash: string }> };
@@ -56,6 +58,14 @@ export interface StageDialogueActor {
   readonly status: StudioShared3dCharacterRuntimeStatus;
   readonly locked: boolean;
   readonly previewOnly?: boolean;
+  readonly layerHidden?: boolean;
+}
+
+/** 상위 물체가 있으면 위치가 로컬 좌표다. 숨긴 레이어와 함께 월드 배치 대상에서 제외한다. */
+export function stageDialoguePlacementIssue(actor: StageDialogueActor) {
+  if (actor.layerHidden) return "hidden";
+  if (actor.model?.parentId != null) return "parent";
+  return null;
 }
 
 export type StageDialogueSelection = readonly [string, string];
@@ -84,6 +94,7 @@ function modelSubject(h: StageDialogueHost, model: StudioStageModel, locked = fa
     yaw: model.rotation?.[1] ?? 0,
     model,
     locked: contentHash === null || locked || Boolean(model.locked),
+    layerHidden: h.effectivelyVisibleLayerIds?.has(model.id) === false,
     status: contentHash === null || h.failedCloneIds?.has(model.id) ? "unavailable"
       : h.readyCloneIds && !h.readyCloneIds.has(model.id) ? "loading" : "ready",
   };
@@ -150,4 +161,17 @@ export function resolveStageCameraSubjects(
 
 export function resolveStageCast(h: StageDialogueHost, selection?: StageDialogueSelection, models?: readonly StudioStageModel[]) {
   return resolveStageCameraSubjects(h, undefined, selection, models);
+}
+
+/** 같은 목록의 대화 컷을 검사할 때만 배역을 한 번 읽는다. 촬영할 때는 최신 레이어 상태로 다시 검사한다. */
+export function createFramingCastCheck(h: StageDialogueHost) {
+  let ready: Set<string> | undefined;
+  return ({ dialogue }: StudioBg3dShot) => {
+    if (!dialogue) return true;
+    ready ??= new Set(resolveStageCast(h).actors
+      .filter(actor => actor.status === "ready" && !actor.previewOnly && !actor.layerHidden)
+      .map(actor => actor.key));
+    const [first, second] = dialogue.actorKeys;
+    return first !== second && ready.has(first) && ready.has(second);
+  };
 }

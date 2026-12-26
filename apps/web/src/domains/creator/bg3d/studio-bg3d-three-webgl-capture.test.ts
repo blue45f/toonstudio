@@ -535,7 +535,9 @@ describe("캡처 MSAA의 실제 컨텍스트 권위", () => {
           background: { color: "#ffffff", alpha: 0 } };
         if (session) await session.capture(request, { fullWidth: 4, fullHeight: 4, x: 0, y: 0, width: 2, height: 2 });
         else await f.adapter.capture(request);
-        expect(vi.mocked(f.renderer.setRenderTarget).mock.calls[0]?.[0]?.samples).toBe(enabled ? 4 : 0);
+        expect(vi.mocked(f.renderer.setRenderTarget).mock.calls[0]?.[0]).toMatchObject({
+          samples: enabled ? 4 : 0, depthBuffer: true, resolveDepthBuffer: false,
+        });
         for (const [outputTarget] of vi.mocked(f.renderer.readRenderTargetPixelsAsync).mock.calls) expect(outputTarget.samples).toBe(0);
         expectLiveRendererStateRestored(f);
       }

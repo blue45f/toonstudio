@@ -160,6 +160,31 @@ describe("Studio BG3D procedural panorama", () => {
     expect(scene.environment).toBeNull();
   });
 
+  it("장면의 반사광만 조절하고 배경·하늘 텍스처와 원래 세기를 보존한다", () => {
+    const scene = new THREE.Scene();
+    scene.environmentIntensity = 1.4;
+    scene.backgroundIntensity = 0.86;
+    const binding = mountStudioBg3dProceduralPanorama(scene, "apricot", 45);
+    const texture = binding.texture;
+    for (const intensity of [0.2, 0, 2.6]) {
+      binding.setIntensity(intensity);
+      expect(scene.environmentIntensity).toBe(intensity);
+      expect(scene.backgroundIntensity).toBe(0.86);
+      expect(scene.environment).toBe(texture);
+      expect(scene.background).toBe(texture);
+      expect(binding.isApplied()).toBe(true);
+    }
+    for (const bad of [-1, NaN, Infinity, 5]) binding.setIntensity(bad);
+    expect(scene.environmentIntensity).toBe(2.6);
+    binding.dispose();
+    binding.setIntensity(0);
+    expect(scene.environmentIntensity).toBe(1.4);
+    const sky = mountStudioBg3dProceduralPanorama(scene, "mist", 0, { ownsEnvironment: false });
+    sky.setIntensity(0);
+    expect(scene.environmentIntensity).toBe(1.4);
+    sky.dispose();
+  });
+
   it.each(["environment", "background"] as const)("실제 %s preserved intensity가 바뀌면 isApplied를 허가하지 않는다", (slot) => {
     const scene = new THREE.Scene(); scene.environmentIntensity = 2.4; scene.backgroundIntensity = 0.7;
     const binding = mountStudioBg3dProceduralPanorama(scene, "clear_day", 45);

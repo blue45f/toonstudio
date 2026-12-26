@@ -201,11 +201,38 @@ describe("실제 환경 생산자→registry 적용 권위", () => {
     expect(f.scene.background).toBeInstanceOf(Color);
     expect(f.scene.background instanceof Color && f.scene.background.getHexString()).toBe("345678");
     expect(f.scene.environment).toBeInstanceOf(Texture);
-    expect(f.scene.environmentIntensity).toBe(source === "hdri" ? settings.intensity : 1);
+    expect(f.scene.environmentIntensity).toBe(settings.intensity);
     view.rerender(<Presentation intent={original} />);
     expect(() => receipt.assertCurrent()).toThrow();
     (await f.acquire()).assertCurrent(original.fingerprint);
     expect(f.scene.background).toBeInstanceOf(Texture);
+  });
+
+  it("기본 하늘 반사광을 꺼도 같은 하늘을 유지하고 투명 전환 뒤에도 지정한 각도와 밝기로 캡처한다", async () => {
+    const f = fixture();
+    const sky = (intensity: number, transparentBackground: boolean) => createStudioBg3dCaptureEnvironmentIntent({
+      ...BASE, panoramaRotationDegrees: 63, transparentBackground,
+      settings: { ...BASE.settings, source: "procedural", assetId: null, intensity },
+    });
+    const view = render(<Presentation intent={sky(0.2, false)} />);
+    const before = await f.acquire();
+    const texture = f.scene.environment;
+    expect(f.scene.environmentIntensity).toBe(0.2);
+    const dark = sky(0, false);
+    view.rerender(<Presentation intent={dark} />);
+    expect(() => before.assertCurrent()).toThrow();
+    const preview = await f.acquire();
+    preview.assertCurrent(dark.fingerprint);
+    expect(f.scene.background).toBe(texture);
+    expect(f.scene.environment).toBe(texture);
+    expect(f.scene.environmentIntensity).toBe(0);
+    const transparent = sky(0.4, true);
+    view.rerender(<Presentation intent={transparent} />);
+    expect(() => preview.assertCurrent()).toThrow();
+    (await f.acquire()).assertCurrent(transparent.fingerprint);
+    expect(f.scene.background).toBeNull();
+    expect(f.scene.environmentRotation.y).toBeCloseTo(63 * Math.PI / 180);
+    expect(f.scene.environmentIntensity).toBe(0.4);
   });
 
   it("단색의 채널 값 변조와 외부 교체를 감지하고 unmount가 외부 배경을 덮지 않는다", async () => {

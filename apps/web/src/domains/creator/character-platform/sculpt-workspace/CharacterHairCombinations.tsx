@@ -8,7 +8,7 @@ import { useCharacterHairChoices } from "./character-sculpt-session-settings";
 import { CharacterChipGroup } from "./CharacterSculptControls";
 import { InspectorNote, InspectorSection, InspectorToggleRow } from "./CharacterSculptInspectorParts";
 import { HAIR_COMBINATIONS, currentHairPalette, hairCombinationPlan } from "./character-hair-combinations";
-import { useHairRenderPreview } from "./character-hair-thumbnail-source";
+import { supportsCharacterHairPreview, useHairRenderPreview, type RegisterHairRetry } from "./character-hair-thumbnail-source";
 import { HairArt } from "./character-portrait-art";
 
 import type { AvatarForgeHairParams } from "../../vrm/studio-vrm-avatar-forge";
@@ -19,16 +19,16 @@ import type { CharacterShaperInspectorProps } from "./character-sculpt-ui-contra
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
-function HairPortrait({ hair, head, view, selected, onUnavailable }: {
+function HairPortrait({ hair, head, view, selected, registerRetry }: {
   readonly hair: AvatarForgeHairParams;
   readonly head: StudioVrmHeadFit | null;
   readonly view: CharacterHairView;
   readonly selected: boolean;
-  readonly onUnavailable: () => void;
+  readonly registerRetry: RegisterHairRetry;
 }) {
   const ref = useRef<SVGSVGElement>(null);
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const url = useHairRenderPreview(hair, head, view, ref, onUnavailable);
+  const url = useHairRenderPreview(hair, head, view, ref, registerRetry);
   return (
     <svg ref={ref} aria-hidden focusable="false" viewBox="0 0 80 100"
       className="mx-auto block h-auto w-full max-w-24 select-none">
@@ -49,12 +49,13 @@ type Props = {
 
 export function CharacterHairCombinations({ hair, binding, locked }: Props) {
   const bt = useBilingual("CharacterHairCombinations");
-  const { view: preferredView, setView, keep, toggleKeep } = useCharacterHairChoices(binding.profile.modelId);
+  const { view, setView, keep, toggleKeep } = useCharacterHairChoices(binding.profile.modelId);
   const { head } = useStudioVrmHairPreviewSource();
-  // 임시 그래픽 오류는 현재 두상에만 적용하고, 다음에 다시 열 때는 선택한 시점으로 시도한다.
-  const [failedHead, setFailedHead] = useState<StudioVrmHeadFit | null>();
-  const onUnavailable = useCallback(() => setFailedHead(head), [head]);
-  const view = failedHead === head ? null : preferredView;
+  const [retries, setRetries] = useState<readonly (() => void)[]>([]);
+  const registerRetry = useCallback<RegisterHairRetry>((retry) => {
+    setRetries((current) => [...current, retry]);
+    return () => setRetries((current) => current.filter((item) => item !== retry));
+  }, []);
   const original = binding.profile.originalHairColors;
   const custom = binding.snapshot.customColors.hair;
   const selectedTip = binding.recipe.colors.hairTip;
@@ -69,7 +70,7 @@ export function CharacterHairCombinations({ hair, binding, locked }: Props) {
 
   return (
     <InspectorSection title={bt("추천 헤어 조합", "Hair combinations")} collapsible>
-      {view ? (
+      {supportsCharacterHairPreview() ? (
         <div className="[&_button]:gap-1 [&_button]:px-1">
           <CharacterChipGroup label={bt("헤어 카드 시점", "Hair preview angle")} value={view} columns={3}
             options={[
@@ -111,7 +112,7 @@ export function CharacterHairCombinations({ hair, binding, locked }: Props) {
               onClick={() => {
                 if (!selected) binding.commitHairParams(patch, bt("헤어 · {name}", "Hair · {name}").replace("{name}", label));
               }}>
-              <HairPortrait hair={preview} head={head} view={view ?? "hair-front"} selected={selected} onUnavailable={onUnavailable} />
+              <HairPortrait hair={preview} head={head} view={view} selected={selected} registerRetry={registerRetry} />
               <span aria-hidden className="mx-auto mb-1 flex h-1.5 w-full max-w-20 overflow-hidden rounded-full ring-1 ring-inset ring-line">
                 {[preview.frontTint, preview.sideTint, preview.backTint].map((tint, index) => (
                   <span key={index} className="flex-1" style={{ backgroundColor: tint ?? preview.baseColor }} />
@@ -126,6 +127,19 @@ export function CharacterHairCombinations({ hair, binding, locked }: Props) {
           );
         })}
       </div>
+      {retries.length > 0 && (
+        <div className="grid gap-1">
+          <p role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+            {bt("미리보기를 불러오지 못한 카드는 정면 그림으로 표시해요.",
+              "Cards without a 3D preview show a front sketch.")}
+          </p>
+          <button type="button" onClick={() => retries.forEach((retry) => retry())}
+            className={cn("min-h-11 px-1 rounded-xl border border-line bg-card text-xs font-semibold text-fg hover:bg-raised",
+              "[word-break:keep-all]", STUDIO_FOCUS_RING)}>
+            {bt("3D 미리보기 다시 시도", "Retry 3D previews")}
+          </button>
+        </div>
+      )}
     </InspectorSection>
   );
 }

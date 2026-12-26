@@ -30,11 +30,21 @@ let renderer: THREE.WebGLRenderer | null = null;
 let rendererFailed = false;
 let queue: Promise<unknown> = Promise.resolve();
 
+/** 새 요청이 들어오면 직전 생성 실패만 해제한다. 사용 중인 얼굴·헤어 렌더러는 보존한다. */
+export function allowCharacterShaperOffscreenRetry(): void {
+  rendererFailed = false;
+}
+
 /**
  * 공유 렌더러를 돌려주고 캔버스를 `size` 로 맞춘다. WebGL 이 없는 환경이면 null(호출자는 도해를 유지).
  * 톤 매핑 · 색 공간은 작업마다 호출자가 정한다.
  */
 export function acquireCharacterShaperOffscreenRenderer(size: CharacterShaperOffscreenSize): THREE.WebGLRenderer | null {
+  if (renderer?.getContext().isContextLost()) {
+    // 이미 소실된 컨텍스트에는 강제 해제를 다시 요청하지 않는다.
+    renderer.dispose();
+    renderer = null;
+  }
   if (!renderer && !rendererFailed) {
     if (typeof document === "undefined") return null;
     let context: WebGL2RenderingContext | null = null;
@@ -116,7 +126,7 @@ export function enqueueCharacterShaperOffscreenJob<T>(
   return run;
 }
 
-/** 얼굴 카드는 렌더 캐시에서 퇴출된 이미지도 모델별로 다시 쓰므로 데이터 URL을 유지한다. */
+/** 카드의 사진을 데이터 URL로 인코딩한다. 객체 URL만 가능한 환경에서는 캐시가 해제를 맡는다. */
 export async function encodeCharacterShaperCanvas(
   canvas: Partial<Pick<HTMLCanvasElement, "toBlob" | "toDataURL">>,
 ): Promise<string | null> {

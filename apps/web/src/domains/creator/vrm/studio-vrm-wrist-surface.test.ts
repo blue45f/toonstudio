@@ -10,7 +10,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
 import { studioVrmFistRig } from "./studio-vrm-fist-rig";
 import { prepareStudioVrmPortraitSurface } from "./studio-vrm-portrait-surface";
-import { identifyStudioVrmAttachment, prepareStudioVrmWristSurface } from "./studio-vrm-wrist-surface";
+import { identifyStudioVrmAttachment } from "./studio-vrm-portrait-source";
+import { prepareStudioVrmWristSurface } from "./studio-vrm-wrist-surface";
 
 import type { BufferGeometry } from "three";
 

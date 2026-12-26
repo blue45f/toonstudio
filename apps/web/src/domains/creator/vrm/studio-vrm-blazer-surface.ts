@@ -1,4 +1,5 @@
 import { createSha256Portable } from "../studio-sha256";
+import { studioVrmHeroFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 
 import type { BufferAttribute, BufferGeometry, Object3D, SkinnedMesh } from "three";
 
@@ -9,17 +10,12 @@ const schoolBlazers = [
   {
     vertices: 3805, bodyVertices: 1520,
     digest: "2670877f7f0bfcde319d7d2a79f6c5eb730cd8137eef027bf97574e221b87687",
-    sources: [
-      { bundledUrl: "/vrm/toonstudio-hero-v1/academy-male.vrm", contentHash: "sha256:951576dd3911fbcb008ecbcd161b903dd2fd993df8bfd12e8ed61a93687bdcbe" },
-    ],
+    sources: ["academy-male.vrm"],
   },
   {
     vertices: 3848, bodyVertices: 1525,
     digest: "b53cd5c2dc3b7af354c13bfd4be3305dc5f0b9ec9fee9c7578123261ec7b0d45",
-    sources: [
-      { bundledUrl: "/vrm/toonstudio-hero-v1/academy-female.vrm", contentHash: "sha256:da7db2e857d85c1891728cc7743d23a03eafab80581ada0cba15ee9427085c15" },
-      { bundledUrl: "/vrm/toonstudio-hero-v1/academy-female-blazer.vrm", contentHash: "sha256:733b0cf6c28f95ba5763b605ee1acbf37e2450c07bdaf5c6833630b79859a7e3" },
-    ],
+    sources: ["academy-female.vrm", "academy-female-blazer.vrm"],
   },
 ] as const;
 
@@ -40,10 +36,10 @@ function skinned(object: Object3D | undefined): object is SkinnedMesh {
 /** 로드 직후, 장면 복제·GPU 업로드·리소스 소유권 확정 전에 한 번만 호출한다. */
 export function repairStudioVrmBlazerSurface(
   root: Object3D,
-  source: { readonly bundledUrl: string } | { readonly contentHash: string },
+  source: StudioVrmPortraitSource,
 ): boolean {
-  const layout = schoolBlazers.find(item => item.sources.some(asset => "bundledUrl" in source
-    ? asset.bundledUrl === source.bundledUrl : asset.contentHash === source.contentHash));
+  const file = studioVrmHeroFile(source);
+  const layout = schoolBlazers.find(item => item.sources.some(name => name === file));
   if (!layout) return false;
   const mesh = root.getObjectByName("TS_HeroGar_school-blazer_main");
   if (!skinned(mesh)) return false;

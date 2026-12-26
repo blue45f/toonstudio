@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_AVATAR_FORGE_STATE } from "../../vrm/studio-vrm-avatar-forge";
 
 import { CHARACTER_FACE_RENDER_UNSUPPORTED_MODEL } from "./character-face-render-plan";
-import { publishCharacterFaceRenderSource } from "./character-face-render-source";
+import { bumpCharacterFaceRenderStyleRevision, publishCharacterFaceRenderSource } from "./character-face-render-source";
 import { useCharacterFaceThumbnail } from "./character-face-thumbnail-source";
 import { EMPTY_CHARACTER_CAPABILITY_PROFILE } from "./character-sculpt-capability";
 import { findCharacterSlotEntry } from "./character-sculpt-catalog";
@@ -86,10 +86,54 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   act(() => publishCharacterFaceRenderSource(null));
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 describe("얼굴 카드 썸네일 훅(G11)", () => {
+  it("재질이 바뀌면 같은 얼굴의 예전 사진을 즉시 비우고 마지막 요청만 반영한다", async () => {
+    act(() => publish());
+    render(<Probe entry={EYES} />);
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(1));
+    await act(async () => renderer.calls[0].settle({ status: "rendered", url: "data:image/webp,first" }));
+    expect(screen.getByTestId("probe").dataset.url).toBe("data:image/webp,first");
+    act(() => bumpCharacterFaceRenderStyleRevision());
+    expect(screen.getByTestId("probe").dataset.url).toBe("");
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(2));
+    act(() => bumpCharacterFaceRenderStyleRevision());
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(3));
+    expect(renderer.calls[1].signal.aborted).toBe(true);
+    await act(async () => renderer.calls[2].settle({ status: "rendered", url: "data:image/webp,third" }));
+    await act(async () => renderer.calls[1].settle({ status: "rendered", url: "data:image/webp,second" }));
+    expect(screen.getByTestId("probe").dataset.url).toBe("data:image/webp,third");
+  });
+
+  it("브라우저 탭이 숨으면 취소하고 보이는 카드만 다시 요청한다", async () => {
+    const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    act(() => publish());
+    const mounted = render(<Probe entry={EYES} />);
+    act(() => setVisible(true));
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(1));
+    visibility.mockReturnValue("hidden");
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(renderer.calls[0].signal.aborted).toBe(true);
+    await act(async () => {
+      renderer.calls[0].settle({ status: "rendered", url: "data:image/webp,late" });
+      bumpCharacterFaceRenderStyleRevision();
+    });
+    expect(screen.getByTestId("probe").dataset.url).toBe("");
+    expect(renderer.calls).toHaveLength(1);
+    visibility.mockReturnValue("visible");
+    act(() => { document.dispatchEvent(new Event("visibilitychange")); });
+    await vi.waitFor(() => expect(renderer.calls).toHaveLength(2));
+    mounted.unmount();
+    expect(renderer.calls[1].signal.aborted).toBe(true);
+    await act(async () => renderer.calls[1].settle({ status: "rendered", url: "data:image/webp,unmounted" }));
+    render(<Probe entry={EYES} />);
+    expect(screen.getByTestId("probe").dataset.url).toBe("");
+  });
+
   it("화면에 보일 때만 렌더러를 지연 로드해 요청하고, 결과가 오면 이미지를 쓴다", async () => {
     act(() => publish());
     render(<Probe entry={EYES} />);

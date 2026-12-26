@@ -5,7 +5,7 @@
  * 레시피(형태). 선택된 카드는 지금 헤어 그대로다. 두상은 셰이퍼가 마지막으로 잰 모델 두상이다.
  * three.js 렌더러(`character-shaper-hair-thumbnail.ts`)는 처음 필요할 때만 지연 로드한다.
  */
-import { createContext, useContext, useEffect, useMemo, useState, type RefObject } from "react";
+import { createContext, useContext, useEffect, useEffectEvent, useMemo, useReducer, useState, type RefObject } from "react";
 
 import {
   AVATAR_FORGE_VERSION,
@@ -101,7 +101,7 @@ export function useCharacterHairExample(spec: CharacterSlotPreviewSpec, selected
   return matches ? view : null;
 }
 
-function webglAvailable(): boolean {
+export function supportsCharacterHairPreview(): boolean {
   return typeof window !== "undefined" && typeof window.WebGL2RenderingContext !== "undefined";
 }
 
@@ -119,37 +119,46 @@ export function useCharacterHairThumbnail(
   return useHairRenderPreview(hair, source.head, view, targetRef);
 }
 
+/** 실패한 카드만 재시도에 참여하고, 시점이 바뀌거나 카드를 닫으면 등록을 해제한다. */
+export type RegisterHairRetry = (retry: () => void) => () => void;
+
 /** 조합 카드와 헤어 선반은 화면에 보이는 카드만 같은 렌더 큐에서 처리한다. */
 export function useHairRenderPreview(
   hair: AvatarForgeHairParams | null, head: StudioVrmHeadFit | null, view: CharacterHairView,
-  targetRef: RefObject<Element | null>, onUnavailable?: () => void,
+  targetRef: RefObject<Element | null>, registerRetry?: RegisterHairRetry,
 ): string | null {
   const key = useMemo(() => hair ? characterHairThumbnailKey(hair, head, view) : null, [hair, head, view]);
+  const [attempt, retry] = useReducer((count: number) => count + 1, 0);
+  // 색상 객체를 다시 만들더라도 렌더 키가 같으면 진행 중인 작업을 되풀이하지 않는다.
+  const readHair = useEffectEvent(() => hair);
   const [rendered, setRendered] = useState<{
-    readonly view: CharacterHairView; readonly head: StudioVrmHeadFit | null; readonly url: string | null;
+    readonly key: string; readonly view: CharacterHairView; readonly head: StudioVrmHeadFit | null; readonly url: string | null;
   } | null>(null);
   const style = hair?.style ?? "none";
 
   const visible = useCharacterElementVisible(targetRef, style !== "none", "0px");
 
+  // 안내가 생기며 카드가 화면 밖으로 밀려도 등록을 유지해 관찰과 재요청이 반복되지 않게 한다.
+  const failed = !!rendered && rendered.key === key && rendered.head === head && !rendered.url;
+  useEffect(() => failed ? registerRetry?.(retry) : undefined, [failed, registerRetry]);
+
   useEffect(() => {
-    if (!visible || !hair || !key) return;
-    if (!webglAvailable()) { onUnavailable?.(); return; }
+    const params = readHair();
+    if (!visible || !params || !key || !supportsCharacterHairPreview()) return;
     const controller = new AbortController();
     const finish = (url: string | null) => {
       if (controller.signal.aborted) return;
-      setRendered({ view, head, url });
-      if (!url) onUnavailable?.();
+      setRendered({ key, view, head, url });
     };
     void import("./character-sculpt-hair-thumbnail")
-      .then(({ renderCharacterHairThumbnail }) => renderCharacterHairThumbnail(hair, head, controller.signal, view))
+      .then(({ renderCharacterHairThumbnail }) => renderCharacterHairThumbnail(params, head, controller.signal, view))
       .then(finish)
       .catch((error: unknown) => {
         console.warn("[character-shaper] 헤어 카드 썸네일을 그리지 못해 도해를 유지해요.", error);
         finish(null);
       });
     return () => controller.abort();
-  }, [visible, key, hair, head, view, onUnavailable]);
+  }, [visible, key, head, view, attempt]);
 
   // 같은 두상에서 색을 바꿀 때만 이전 사진을 유지한다. 다른 인물이나 각도의 결과는 섞지 않는다.
   return hair && rendered?.view === view && rendered.head === head ? rendered.url : null;

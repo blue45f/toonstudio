@@ -1,11 +1,12 @@
 import { createStudioBg3dDepthRasterLayer } from "./studio-bg3d-depth-pass";
-import { renderStudioBg3dLtLayers, validateStudioBg3dLtRenderSettings } from "./studio-bg3d-lt-render";
+import {
+  renderStudioBg3dLtLayers, validateStudioBg3dLtRenderInput, validateStudioBg3dLtRenderSettings,
+} from "./studio-bg3d-lt-render";
 import { createStudioBg3dNormalRasterLayer } from "./studio-bg3d-normal-pass";
 import { selectStudioBg3dShotPassLayers } from "./studio-bg3d-shot-pass-layers";
 import { StudioBg3dStreamingPng } from "./studio-bg3d-streaming-png";
 import { validateStudioBg3dTiledOptions } from "./studio-bg3d-tiled-artifact-contract";
 import type { StudioBg3dCapturedRaster } from "./studio-bg3d-capture-adapter";
-import type { StudioBg3dLtRasterLayer } from "./studio-bg3d-lt-render";
 import type { StudioBg3dShotBatchPass } from "./studio-bg3d-shot-batch-pass-catalog";
 import type {
   StudioBg3dTiledArtifactOptions,
@@ -24,7 +25,7 @@ function writeCore(
   band: Uint8Array,
   imageWidth: number,
   tile: StudioBg3dOutputTile,
-  layers: readonly StudioBg3dLtRasterLayer[],
+  layers: readonly { readonly data: Uint8ClampedArray | Uint8Array }[],
 ): boolean {
   const layerCount = layers.length;
   if (layerCount === 0) return false;
@@ -173,24 +174,23 @@ export class StudioBg3dTiledArtifactProcessor {
       Boolean(raster.normalRgba) !== this.options.includeNormals
     )
       throw new Error("Unexpected or missing tile normals.");
-    const layers = renderStudioBg3dLtLayers(
-      { ...raster, window: tile.capture },
-      this.options.settings,
-    );
-    for (const pass of this.passes) {
-      const selected = selectStudioBg3dShotPassLayers(
-        pass.pass,
-        raster,
-        layers,
-        this.options.settings,
-        createStudioBg3dDepthRasterLayer,
-        createStudioBg3dNormalRasterLayer,
-      );
-      pass.reason = selected.skipReason;
-      if (selected.layers)
-        pass.any =
-          writeCore(pass.band, this.plan.width, tile, selected.layers) ||
-          pass.any;
+    const input = { ...raster, window: tile.capture };
+    const { settings } = this.options;
+    const [first] = this.passes;
+    if (this.passes.length === 1 && first?.pass === "beauty" &&
+      raster.depth === undefined && raster.normalRgba === undefined) {
+      // 원본 한 장은 타일의 겹친 여백만 제외해 바로 옮긴다. 투명 픽셀 처리는 합성 출력과 같다.
+      const { rgba } = validateStudioBg3dLtRenderInput(input, settings);
+      writeCore(first.band, this.plan.width, tile, [{ data: rgba }]);
+    } else {
+      const layers = renderStudioBg3dLtLayers(input, settings);
+      for (const pass of this.passes) {
+        const selected = selectStudioBg3dShotPassLayers(
+          pass.pass, raster, layers, settings, createStudioBg3dDepthRasterLayer, createStudioBg3dNormalRasterLayer, "view",
+        );
+        pass.reason = selected.skipReason;
+        if (selected.layers) pass.any = writeCore(pass.band, this.plan.width, tile, selected.layers) || pass.any;
+      }
     }
     if ((index + 1) % this.plan.columns === 0) {
       for (const pass of this.passes) {

@@ -98,21 +98,26 @@ export function StudioStageObjectPicker({ h, busy }: Props) {
     ? linked[0] : null;
   const selected = bt(count + "개 선택", count + " selected");
   const lockedLabel = bt(" · 잠김", " · Locked");
+  const emptyLabel = count > 1 ? selected : bt("물체 선택", "Choose an object");
+  const objectLabel = (node: (typeof nodes)[number]) => node.name + (node.locked ? lockedLabel : "");
   const navClass = "grid size-11 shrink-0 place-items-center rounded-lg bg-panel text-fg-2 hover:bg-raised disabled:opacity-50 " + STUDIO_FOCUS_RING;
   return (
     <div className="mt-1 grid min-w-0 gap-1 [word-break:keep-all]">
       {nodes.length > 0 && <div className="flex min-w-0 items-center gap-1">
         {nodes.length > 1 && <button type="button" aria-label={bt("이전 물체 선택", "Previous object")}
           className={navClass} disabled={busy} onClick={() => cycle(-1)}><ChevronLeft size={17} aria-hidden /></button>}
-        <div className="relative min-w-0 flex-1">
+        <div className="relative grid min-w-0 flex-1">
           <select ref={picker} data-select-native aria-label={bt("장면에서 편집할 물체", "Object to edit")} disabled={busy}
             value={nodes[active]?.id ?? ""} onChange={event => pick(event.currentTarget.value)}
-            className={"min-h-11 w-full min-w-0 appearance-none truncate rounded-lg border border-line bg-panel pl-2 pr-7 text-sm font-semibold text-fg " + STUDIO_FOCUS_RING}>
-            <option value="" disabled>{count > 1 ? selected : bt("물체 선택", "Choose an object")}</option>
-            {nodes.map(node => (
-              <option key={node.id} value={node.id}>{node.name}{node.locked ? lockedLabel : ""}</option>
-            ))}
+            className={"col-start-1 row-start-1 h-full min-h-11 w-full min-w-0 appearance-none rounded-lg border border-line bg-panel pl-2 pr-7 text-sm font-semibold text-fg " + STUDIO_FOCUS_RING}>
+            <option value="" disabled>{emptyLabel}</option>
+            {nodes.map(node => <option key={node.id} value={node.id}>{objectLabel(node)}</option>)}
           </select>
+          {/* 시스템 선택창과 키보드 조작을 유지하고 작은 화면에서도 물체 이름과 잠금 여부를 함께 읽게 한다. */}
+          <span aria-hidden data-stage-selected-object
+            className="pointer-events-none relative col-start-1 row-start-1 m-px flex min-w-0 items-center rounded-lg bg-panel py-1.5 pl-2 pr-7 text-sm font-semibold leading-snug text-fg [overflow-wrap:anywhere]">
+            {nodes[active] ? objectLabel(nodes[active]) : emptyLabel}
+          </span>
           <ChevronDown aria-hidden className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-fg-2" size={15} />
         </div>
         {nodes.length > 1 && <button type="button" aria-label={bt("다음 물체 선택", "Next object")}

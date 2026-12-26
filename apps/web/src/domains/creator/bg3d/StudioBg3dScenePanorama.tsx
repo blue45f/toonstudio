@@ -36,6 +36,7 @@ export function StudioBg3dScenePanorama({
   const invalidate = useThree((state) => state.invalidate);
   const bindingRef = useRef<StudioBg3dProceduralPanoramaBinding | null>(null);
   const reporter = useStudioBg3dCaptureEnvironmentReporter();
+  const intensity = reporter?.intent.settings.intensity;
 
   useEffect(() => {
     // Rotation is applied by the lightweight effect below so slider movement never rebuilds pixels.
@@ -55,8 +56,9 @@ export function StudioBg3dScenePanorama({
 
   useEffect(() => {
     bindingRef.current?.setRotation(rotationDegrees);
+    if (environmentOwner === "panorama" && intensity !== undefined) bindingRef.current?.setIntensity(intensity);
     invalidate();
-  }, [backgroundOwner, environmentOwner, invalidate, presetId, rotationDegrees, scene]);
+  }, [backgroundOwner, environmentOwner, intensity, invalidate, presetId, rotationDegrees, scene, transparentBackground]);
 
   useEffect(() => {
     if (!reporter || (reporter.intent.environment !== "panorama" && reporter.intent.background !== "panorama")) return undefined;
@@ -65,7 +67,8 @@ export function StudioBg3dScenePanorama({
     const sameRotation = (value: typeof scene.environmentRotation) => value.x === 0 && value.y === yaw && value.z === 0 && value.order === "XYZ";
     const isApplied = () => Boolean(binding && bindingRef.current === binding && binding.isApplied()
       && presetId === expected.skyPresetId
-      && (expected.environment !== "panorama" || (environmentOwner === "panorama" && scene.environment === binding.texture && sameRotation(scene.environmentRotation)))
+      && (expected.environment !== "panorama" || (environmentOwner === "panorama" && scene.environment === binding.texture
+        && scene.environmentIntensity === expected.settings.intensity && sameRotation(scene.environmentRotation)))
       && (expected.background !== "panorama" || (!transparentBackground && backgroundOwner === "panorama" && scene.background === binding.texture && sameRotation(scene.backgroundRotation))));
     return reporter.report("panorama", { ready: Promise.resolve(isApplied()), isApplied });
   }, [backgroundOwner, environmentOwner, invalidate, presetId, reporter, scene, transparentBackground]);

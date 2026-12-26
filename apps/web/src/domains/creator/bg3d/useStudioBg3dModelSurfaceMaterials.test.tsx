@@ -10,10 +10,41 @@ import type { StudioBg3dMaterialRendering } from "./useStudioBg3dMaterialRenderi
 import * as alphaShadows from "./studio-bg3d-alpha-shadows";
 import * as texturePaint from "./studio-bg3d-glb-texture-paint-three";
 import type { StudioBg3dModelTexturePaint } from "./studio-bg3d-scene-document-types";
+import { STAGE_GELATO } from "./studio-stage-character-props";
 
 const disposals: (() => void)[] = [];
 afterEach(() => { cleanup(); for (const dispose of disposals.splice(0).reverse()) dispose(); vi.restoreAllMocks(); });
 describe("뷰포트 재질 준비·복원", () => {
+  it("같은 젤라토의 바닥 배치에만 받침을 더하고 손에 들면 원본을 보존한 채 회수한다", async () => {
+    const f = materialFixture(); disposals.push(f.dispose);
+    const model = f.models[0];
+    if (!model) throw new Error("모델 없음");
+    const clone = await createStudioBg3dEditableThreeClone(f.a.root); disposals.push(clone.dispose);
+    const original = f.a.root.children.length;
+    const input: Parameters<typeof useStudioBg3dModelSurfaceMaterials>[0] = {
+      clone, sourceRoot: f.a.root, instance: { ...model, position: [0, 0, 0], rotation: [0, 0, 0] },
+      rendering: { editing: undefined, sources: f.sources, images: new Map(), status: "ready",
+        attachmentHashes: new Map([[model.modelId, "sha256:" + STAGE_GELATO.sha256]]) },
+    };
+    const view = renderHook((props: typeof input) => useStudioBg3dModelSurfaceMaterials(props), { initialProps: input });
+    const stand = clone.root.children[original];
+    if (!(stand instanceof THREE.Mesh) || !(stand.material instanceof THREE.MeshStandardMaterial)) {
+      throw new Error("받침이 없습니다.");
+    }
+    const geometry = vi.spyOn(stand.geometry, "dispose"), material = vi.spyOn(stand.material, "dispose");
+    view.rerender({ ...input, instance: { ...input.instance, position: [1, 0, -1], rotation: [0, 1, 0] } });
+    expect(clone.root.children[original]).toBe(stand);
+    view.rerender({ ...input, instance: { ...input.instance, parentId: "actor", handGrip: { side: "left", before: [] } } });
+    expect(clone.root.children).toHaveLength(original);
+    expect(geometry).toHaveBeenCalledOnce();
+    expect(material).toHaveBeenCalledOnce();
+    view.rerender(input);
+    expect(clone.root.children).toHaveLength(original + 1);
+    expect(f.a.root.children).toHaveLength(original);
+    view.unmount();
+    expect(clone.root.children).toHaveLength(original);
+  });
+
   it("다른 모델의 연결 변경은 건너뛰고 내 해시·복제본·선화가 바뀔 때 현재 그림자만 정리한다", async () => {
     const f = materialFixture(); disposals.push(f.dispose);
     f.a.shared.transparent = true;

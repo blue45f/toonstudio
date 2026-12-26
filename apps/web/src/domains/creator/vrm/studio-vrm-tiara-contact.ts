@@ -1,9 +1,9 @@
 import { createSha256Portable } from "../studio-sha256";
+import { studioVrmHeroFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 
 import type { BufferGeometry, Matrix4, Object3D, SkinnedMesh } from "three";
 
 // 기본 머리와 두 부품의 위치·법선·인덱스를 모두 확인한 뒤 같은 형상을 공유하는 복제본까지 허용한다.
-const sourceHash = "sha256:9b02a08a7323dadd901eba7f348a3a5b3703c7169450be6e75b717ca7bad44d4";
 const surfaceHash = "ec5106f7c5664b0ddfa6ba02f8621a7c9aa68daa90ddc56c5e9c7d46c897ac45";
 const verified = new WeakMap<BufferGeometry, { accent: BufferGeometry; base: Matrix4 }>();
 const active = new WeakMap<SkinnedMesh, Matrix4>();
@@ -23,11 +23,9 @@ function place(mesh: SkinnedMesh, matrix: Matrix4) {
 
 export function prepareStudioVrmTiara(
   root: Object3D,
-  source: { readonly bundledUrl: string } | { readonly contentHash: string },
+  source: StudioVrmPortraitSource,
 ) {
-  if ("bundledUrl" in source
-    ? source.bundledUrl !== "/vrm/toonstudio-hero-v1/rofan-empress.vrm"
-    : source.contentHash !== sourceHash) return;
+  if (studioVrmHeroFile(source) !== "rofan-empress.vrm") return;
   const main = part(root, "TS_HeroGar_rofan-tiara_main");
   const accent = part(root, "TS_HeroGar_rofan-tiara_accent");
   const hair = part(root, "TS_HeroHair_rofan-empress");

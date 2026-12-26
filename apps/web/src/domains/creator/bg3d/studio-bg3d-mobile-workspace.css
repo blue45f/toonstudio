@@ -512,12 +512,16 @@
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-sheet-state="full"][data-step="choose"]:has([data-stage-location-browser]) .scene-assistant__panel {
     height: var(--assistant-mobile-panel-height);
   }
-  /* 평면도와 이동 버튼을 한 화면에 두고 위쪽에는 실제 구도를 남긴다. */
-  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"]:not([data-sheet-state="peek"]):has([data-stage-overhead-plan]) {
+  /* 배치 도구 안에서만 스크롤해 촬영 화면과 단계 버튼을 제자리에 둔다. */
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="frame"]:not([data-sheet-state="peek"]) .scene-assistant__panel {
+    overflow: clip;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"]:not([data-sheet-state="peek"]):has([data-stage-overhead-plan]):not(:has([data-stage-floor-placement])) {
     --assistant-mobile-panel-height: min(72%, 35rem);
 
     & .scene-assistant__panel {
       height: var(--assistant-mobile-panel-height);
+      overflow: clip;
     }
   }
   [data-studio-bg3d-workspace] .scene-assistant [data-stage-single-output] {

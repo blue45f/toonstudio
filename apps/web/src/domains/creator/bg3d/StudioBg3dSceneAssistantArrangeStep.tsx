@@ -8,6 +8,7 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioStageDialogueLayout } from "./StudioStageDialogueLayout";
 import { StudioStageCharacterEdit } from "./StudioStageCharacterEdit";
 import { StudioStageFloorPlacement } from "./StudioStageFloorPlacement";
+import { stageFloorActorSelection } from "./studio-stage-floor-contact";
 import type { StageFloorViewport } from "./studio-stage-floor-frame";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
@@ -15,7 +16,7 @@ import { StudioStageHandControls } from "./StudioStageHandControls";
 import { StudioStageGripTools } from "./StudioStageGripTools";
 import { readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
-import { StudioStageNudgeControls } from "./StudioStageNudgeControls";
+import { StudioStageActorSteps, StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageHeldPropNudgeIssue, stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
@@ -79,11 +80,13 @@ export function SceneAssistantArrangeStep({
   const issue = stageSelectionIssue(nodes, h.selectedIds, h.effectivelyVisibleLayerIds);
   const nudgeIssue = stageHeldPropNudgeIssue(h.customModels, h.selectedIds);
   const editBlocked = movementLocked || placementActive || Boolean(issue || h.frozenCut);
-  const subject = selectedCount === 1 ? nodes.find(node => h.selectedIds?.has(node.id)) : null;
+  const carrying = selectedCount > 1 ? stageFloorActorSelection(h, h.customModels, h.selectedIds) : null;
+  const subject = selectedCount === 1 ? nodes.find(node => h.selectedIds?.has(node.id)) : carrying?.actor;
   const placement = subject?.position && subject.rotation && !subject.parentId
     ? { position: subject.position, rotationY: subject.rotation[1] } : undefined;
   const alignable = canArrangeStudioStageCharacters(h, dialoguePair?.cast);
   const model = selectedCount === 1 ? editableStageCharacter(h) : null;
+  const stepActor = carrying?.actor ?? (placement ? model : null);
   // 물체 잠금은 자세와 배치 변경에만 적용한다. 카메라로 살펴볼 때는 보이는 배역을 유지한다.
   const framed = model ?? (issue === "locked" && subject && h.selectedCustomModel?.id === subject.id
     && !h.selectedPrimitive && subject.visible !== false ? h.selectedCustomModel : null);
@@ -160,7 +163,11 @@ export function SceneAssistantArrangeStep({
               {nudgeIssue && <p role="status" className="pb-2 text-xs leading-relaxed text-fg [word-break:keep-all]">
                 {stageSelectionNotice(nudgeIssue)}
               </p>}
-              <StudioStageNudgeControls placement={placement} disabled={editBlocked || Boolean(nudgeIssue)} onNudge={h.nudgeSceneSelection} />
+              {stepActor ? (
+                <StudioStageActorSteps key={stepActor.id} h={h} placement={placement} busy={editBlocked || Boolean(nudgeIssue || carrying?.blocked)} />
+              ) : (
+                <StudioStageNudgeControls placement={placement} disabled={editBlocked || Boolean(nudgeIssue)} onNudge={h.nudgeSceneSelection} />
+              )}
             </details>
           )}
         </section>

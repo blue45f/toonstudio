@@ -14,6 +14,8 @@ import {
 } from "./studio-stage-mcp-prop-catalog";
 import { STUDIO_STAGE_TRIPO_SET_EXTRAS } from "./studio-stage-mcp-tripo-set-catalog-extra";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { illustratedStageEntry } from "./studio-stage-illustrated-models";
+import type { StudioBg3dDeviceProfile } from "./studio-bg3d-device-quality";
 
 export {
   STUDIO_STAGE_MESHY_PROP_PACK,
@@ -152,6 +154,50 @@ export const STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK = Object.freeze(
   STUDIO_STAGE_TRIPO_SET_PACK.filter(canSelectStudioStageCatalogEntry),
 );
 
+const roomModels = ["coffeehouse", "patisserie", "nightmart", "rooftop"] as const;
+
+/** 기본 장면과 장르 묶음 모두 같은 기기별 원본을 쓴다. 검증 결과는 공개 자산 명세와 대조한다. */
+function illustratedLocations(profile: StudioBg3dDeviceProfile) {
+  return roomModels.map((model): StudioStageVerifiedMcpAssetEntry => {
+    const entry = illustratedStageEntry(model, profile);
+    return Object.freeze({
+      ...entry, providerId: "meshy-3d", glbforgeScore: 100,
+      relativeDiskPath: "apps/web/public" + entry.assetUrl,
+    });
+  });
+}
+
+export const STAGE_ILLUSTRATED_LOCATIONS = Object.freeze({
+  desktop: illustratedLocations("desktop"),
+  mobile: illustratedLocations("mobile"),
+});
+
+export function selectableStageLocations(profile: StudioBg3dDeviceProfile) {
+  return [...STAGE_ILLUSTRATED_LOCATIONS[profile].filter(canSelectStudioStageCatalogEntry),
+    ...STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK];
+}
+
+// 같은 원고에 모바일·데스크톱 파일이 함께 들어갈 수 있어 비용과 출처는 파일별로 센다.
+const allFiles = [
+  ...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK,
+  ...STAGE_ILLUSTRATED_LOCATIONS.desktop, ...STAGE_ILLUSTRATED_LOCATIONS.mobile,
+];
+const filesByHash = new Map(allFiles.map(entry => [entry.sha256, entry]));
+const defaults = new Map([...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK,
+  ...STAGE_ILLUSTRATED_LOCATIONS.desktop].map(entry => [entry.id, entry]));
+
+export function stagePackFile(sha256: string) {
+  return filesByHash.get(sha256);
+}
+
+export type StagePackSelection = string | Pick<StudioStageVerifiedMcpAssetEntry, "id" | "sha256">;
+
+export function resolveStagePackSelection(selected: StagePackSelection) {
+  if (typeof selected === "string") return defaults.get(selected);
+  const file = stagePackFile(selected.sha256);
+  return file?.id === selected.id ? file : undefined;
+}
+
 export interface StudioStageGenreStarterBundle {
   readonly id: string;
   readonly labelKo: string;
@@ -161,7 +207,7 @@ export interface StudioStageGenreStarterBundle {
   readonly assetIds: readonly string[];
 }
 
-/** 한국 웹툰 주요 장르별 Tripo 배경 1종 + Meshy 검증 소품 복합 스타터 번들. */
+/** 장르별로 검수한 배경과 소품을 묶는다. */
 export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarterBundle[] = Object.freeze([
   Object.freeze({
     id: "rofan-knight-oath",
@@ -193,35 +239,35 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
     id: "noir-detective-nightshift",
     labelKo: "추리 누아르 야간 수사",
     labelEn: "Noir Detective Desk",
-    badgeKo: "탐정 책상 + 램프·노트북·고글",
-    badgeEn: "Office + Lamp/Laptop/Goggles",
+    badgeKo: "탐정 책상 + 노트북·고글",
+    badgeEn: "Desk + laptop and goggles",
     assetIds: [
       "tripo-stage-detective-office",
-      "meshy-prop-atelier-desk-lamp",
       "meshy-prop-open-laptop",
       "meshy-prop-adventurer-goggles",
     ],
   }),
   Object.freeze({
     id: "modern-cafe-creator",
-    labelKo: "현대 테라스 작업 브런치",
-    labelEn: "Terrace Cafe Bar",
-    badgeKo: "거리 카페 + 에스프레소·노트북",
-    badgeEn: "Street Cafe + Espresso/Laptop",
+    labelKo: "창가 카페에서 작업하기",
+    labelEn: "Working at the café",
+    badgeKo: "카페 + 테이블·노트북·아이스커피",
+    badgeEn: "Café + table, laptop and iced coffee",
     assetIds: [
-      "tripo-stage-street-cafe",
-      "meshy-prop-cafe-espresso-machine",
+      "webtoon-coffeehouse",
+      "meshy-prop-cafe-bistro-table",
       "meshy-prop-open-laptop",
+      "meshy-prop-iced-coffee-cup",
     ],
   }),
   Object.freeze({
     id: "urban-night-commute",
     labelKo: "도심 심야 귀가 골목",
     labelEn: "Urban Late-Night Street",
-    badgeKo: "편의점 + 거리 음료 자판기",
-    badgeEn: "Store + Vending Machine",
+    badgeKo: "심야 마트 + 거리 음료 자판기",
+    badgeEn: "Night mart + vending machine",
     assetIds: [
-      "tripo-stage-convenience-store",
+      "webtoon-nightmart",
       "meshy-prop-street-vending-machine",
     ],
   }),
@@ -241,11 +287,12 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
     id: "boutique-dessert-cafe",
     labelKo: "부티크 디저트 카페",
     labelEn: "Boutique Dessert Cafe",
-    badgeKo: "거리 카페 + 케이크 쇼케이스·에스프레소",
-    badgeEn: "Street Cafe + Cake/Espresso",
+    badgeKo: "제과점 + 케이크 진열대·계산대·커피 머신",
+    badgeEn: "Patisserie + cake case, counter and espresso machine",
     assetIds: [
-      "tripo-stage-street-cafe",
+      "webtoon-patisserie",
       "meshy-prop-cafe-cake-display",
+      "meshy-prop-convenience-counter",
       "meshy-prop-cafe-espresso-machine",
     ],
   }),
@@ -267,10 +314,10 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
     id: "rooftop-afterschool-breeze",
     labelKo: "옥상 방과후 고백",
     labelEn: "Rooftop Afterschool",
-    badgeKo: "교실 + 옥상 벤치·랜턴·자판기",
-    badgeEn: "Classroom + Bench/Lantern/Vending",
+    badgeKo: "옥상 + 벤치·랜턴·자판기",
+    badgeEn: "Rooftop + bench, lantern and vending machine",
     assetIds: [
-      "tripo-stage-classroom-kit",
+      "webtoon-rooftop",
       "meshy-prop-rooftop-steel-bench",
       "meshy-prop-fantasy-lantern",
       "meshy-prop-street-vending-machine",
@@ -280,10 +327,10 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
     id: "late-night-convenience",
     labelKo: "심야 편의점 에피소드",
     labelEn: "Late-Night Convenience",
-    badgeKo: "편의점 + 계산대·테이블·자판기",
-    badgeEn: "Store + Counter/Table/Vending",
+    badgeKo: "심야 마트 + 계산대·테이블·자판기",
+    badgeEn: "Night mart + counter, table and vending machine",
     assetIds: [
-      "tripo-stage-convenience-store",
+      "webtoon-nightmart",
       "meshy-prop-convenience-counter",
       "meshy-prop-cafe-bistro-table",
       "meshy-prop-street-vending-machine",
@@ -307,13 +354,13 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
     id: "rooftop-band-rehearsal",
     labelKo: "옥상 밴드 합주",
     labelEn: "Rooftop Band Rehearsal",
-    badgeKo: "교실 + 일렉 기타·벤치·카타나·음료",
-    badgeEn: "Classroom + Guitar/Bench/Katana/Cup",
+    badgeKo: "옥상 + 기타·벤치·마이크·음료",
+    badgeEn: "Rooftop + guitar, bench, mic and iced coffee",
     assetIds: [
-      "tripo-stage-classroom-kit",
+      "webtoon-rooftop",
       "meshy-prop-rooftop-steel-bench",
       "meshy-prop-electric-guitar",
-      "meshy-prop-katana-sheathed",
+      "meshy-prop-idol-wireless-mic",
       "meshy-prop-iced-coffee-cup",
     ],
   }),
@@ -500,6 +547,19 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
     ],
   }),
   Object.freeze({
+    id: "palace-pets",
+    labelKo: "분수대의 작은 손님들",
+    labelEn: "Pets at the fountain",
+    badgeKo: "황궁 안뜰 · 고양이 · 코기 · 젤라토",
+    badgeEn: "Courtyard · Cat · Corgi · Gelato",
+    assetIds: [
+      "tripo-stage-rofan-courtyard",
+      "webtoon-ribbon-cat",
+      "webtoon-scarf-corgi",
+      "webtoon-strawberry-gelato",
+    ],
+  }),
+  Object.freeze({
     id: "graduation-photo",
     labelKo: "졸업식 기념사진",
     labelEn: "Graduation photo",
@@ -540,8 +600,7 @@ export const STUDIO_STAGE_GENRE_STARTER_BUNDLES: readonly StudioStageGenreStarte
 ]);
 
 const unavailableStageAssetIds = new Set(
-  [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK]
-    .filter((entry) => !canSelectStudioStageCatalogEntry(entry)).map((entry) => entry.id),
+  allFiles.filter((entry) => !canSelectStudioStageCatalogEntry(entry)).map((entry) => entry.id),
 );
 export const STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES = Object.freeze(
   STUDIO_STAGE_GENRE_STARTER_BUNDLES.filter((bundle) => !bundle.assetIds.some((id) => unavailableStageAssetIds.has(id))),
@@ -551,20 +610,20 @@ export const STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES = Object.freeze(
 export function resolveGenreStarterBundleSpawnPlan(
   bundleId: string,
   alreadySpawnedIds: readonly string[],
+  profile: StudioBg3dDeviceProfile = "desktop",
 ): readonly StudioStageVerifiedMcpAssetEntry[] {
   const bundle = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.find((entry) => entry.id === bundleId);
   if (!bundle) return [];
-  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK];
+  const catalog = [...selectableStageLocations(profile), ...STUDIO_STAGE_VERIFIED_PROP_PACK];
   const byId = new Map(catalog.map((entry) => [entry.id, entry]));
   const existing = new Set(alreadySpawnedIds);
   const toSpawn: StudioStageVerifiedMcpAssetEntry[] = [];
   for (const id of bundle.assetIds) {
     if (existing.has(id)) continue;
     const found = byId.get(id);
-    if (found) {
-      toSpawn.push(found);
-      existing.add(id);
-    }
+    if (!found) return [];
+    toSpawn.push(found);
+    existing.add(id);
   }
   return Object.freeze(toSpawn);
 }
@@ -629,23 +688,24 @@ export interface StudioStageMcpBudgetSummary {
 
 /** 통합 3D 스테이지에 소환된 Tripo·Meshy 에셋의 누적 폴리곤·용량 및 모바일 뷰포트 여유율을 계산한다. */
 export function evaluateStudioStageMcpPackBudget(
-  selectedIds: readonly string[],
+  selectedIds: readonly StagePackSelection[],
 ): StudioStageMcpBudgetSummary {
-  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK];
-  const byId = new Map(catalog.map((entry) => [entry.id, entry]));
   let totalTriangles = 0;
   let totalBytes = 0;
   let selectedCount = 0;
+  const files = new Set<string>();
 
-  for (const id of selectedIds) {
-    const found = byId.get(id);
+  for (const selected of selectedIds) {
+    const found = resolveStagePackSelection(selected);
     if (!found) continue;
     selectedCount += 1;
     totalTriangles += found.triangles;
-    totalBytes += found.byteLength;
+    if (!files.has(found.sha256)) totalBytes += found.byteLength;
+    files.add(found.sha256);
   }
 
   const totalKilobytes = Math.round(totalBytes / 1024);
+  const unit = files.size === selectedCount ? "종" : "개";
   const mobileUtilizationPercent = Math.min(
     999,
     Math.round((totalTriangles / STUDIO_STAGE_MOBILE_TRIANGLE_BUDGET) * 100),
@@ -668,7 +728,7 @@ export function evaluateStudioStageMcpPackBudget(
     statusKo:
       selectedCount === 0
         ? "에셋 선택 전 · 모바일 예산 150k△"
-        : `${selectedCount}종 배치 · ${totalTriangles.toLocaleString("en-US")}△ · ${totalKilobytes.toLocaleString("en-US")}KB · ${gradeKo} (${mobileUtilizationPercent}%)`,
+        : `${selectedCount}${unit} 배치 · ${totalTriangles.toLocaleString("en-US")}△ · ${totalKilobytes.toLocaleString("en-US")}KB · ${gradeKo} (${mobileUtilizationPercent}%)`,
     statusEn:
       selectedCount === 0
         ? "No pack spawned · 150k tris budget"

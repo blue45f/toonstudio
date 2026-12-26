@@ -3,17 +3,16 @@ import type { StudioBg3dDeviceProfile } from "./studio-bg3d-device-quality";
 import type { StudioStageSkyId } from "./studio-stage-sky";
 import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
-import { illustrated } from "./studio-stage-illustrated-models";
+import { illustrated, illustratedStageEntry, WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
+import { STAGE_COMPANIONS_BY_MODEL } from "./studio-stage-character-props";
 import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
-
-export const WEBTOON_STAGE_FOLDER = "/assets/3d/webtoon-scenes";
 
 const locations = {
   classroom: "tripo-stage-classroom-kit",
   courtyard: "tripo-stage-rofan-courtyard",
 } as const;
 
-export type WebtoonStageModel = keyof typeof illustrated | keyof typeof locations;
+export type WebtoonStageModel = keyof typeof illustrated | keyof typeof locations | keyof typeof STAGE_COMPANIONS_BY_MODEL;
 const recommendedPairs = [
   ["seoyun", "dojin"], ["miryeo", "hajun"], ["eunha", "taeoh"],
   ["seoha", "yugyeom"], ["haeri", "dohun"],
@@ -50,6 +49,8 @@ export const WEBTOON_STAGE_PROPS = [
 
 /** 지면에 투영한 회전 전의 가로와 깊이. 기존 원고에 추가할 때만 충돌 검사에 쓴다. */
 const footprints: Record<WebtoonStageModel, readonly [number, number]> = {
+  "ribbon-cat": [0.36, 0.36],
+  "scarf-corgi": [0.66, 0.66],
   seoha: [0.7, 0.55],
   yugyeom: [0.7, 0.55],
   haeri: [0.7, 0.55],
@@ -102,28 +103,13 @@ export interface StudioWebtoonStageEntry extends StudioStageActorCatalogEntry {
 }
 
 export function webtoonStageModel(model: WebtoonStageModel, profile: StudioBg3dDeviceProfile): StudioWebtoonStageEntry {
+  if (model === "ribbon-cat" || model === "scarf-corgi") return STAGE_COMPANIONS_BY_MODEL[model];
   if (model === "classroom" || model === "courtyard") {
     const entry = STUDIO_STAGE_TRIPO_SET_PACK.find(item => item.id === locations[model]);
     if (!entry) throw new Error("장면에 사용할 배경을 찾지 못했습니다.");
     return entry;
   }
-  const spec = illustrated[model];
-  const cast = spec.kind === "rigged-character";
-  const height = `${Math.round(spec.height * 100)} cm`;
-  return {
-    ...spec[profile],
-    id: `webtoon-${model}`,
-    assetUrl: `${WEBTOON_STAGE_FOLDER}/${model}-${profile}.glb`,
-    thumbnailUrl: `${WEBTOON_STAGE_FOLDER}/${model}.webp`,
-    kind: spec.kind,
-    labelKo: spec.labelKo, labelEn: spec.labelEn,
-    summaryKo: spec.summaryKo, summaryEn: spec.summaryEn,
-    badgeKo: cast ? `${height} · 65관절` : height,
-    badgeEn: cast ? `${height} · 65 joints` : height,
-    defaultHeightMeters: cast ? spec.height : null,
-    ...(!cast ? { furnitureHeightMeters: spec.height } : {}),
-    rightsLicenseTier: "paid-api-commercial",
-  };
+  return illustratedStageEntry(model, profile);
 }
 
 interface SceneMember {
@@ -161,12 +147,12 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "rose-hall", labelKo: "유리 온실의 비밀", labelEn: "The glasshouse secret",
     atmosphere: "mist", scenery: "park",
-    withCast: { position: [-0.45, 1.73, 8.75], target: [0, 1.86, 0], fovDegrees: 32, castGuide: [-1.0147, 1.0241, 2.1301, -2.2161, 0.1318, -2.0385] },
+    withCast: { position: [-0.45, 1.73, 8.75], target: [0, 1.86, 0], fovDegrees: 32, castGuide: [-1.1445, 1.1639, 1.9976, -2.0792, 0.1302, -2.0367] },
     setOnly: { position: [0.38, 1.82, 8.23], target: [0, 2.04, -0.72], fovDegrees: 32 },
     members: [
       { model: "orangerie", positionOffset: [0, 0, -1.91], rotationYRadians: 0 },
-      { model: "miryeo", positionOffset: [-0.72, 0, 0.67], rotationYRadians: 0.9, poseId: "dialogue-explain" },
-      { model: "hajun", positionOffset: [0.66, 0, 0.45], rotationYRadians: -0.83, poseId: "relaxed-stand" },
+      { model: "miryeo", positionOffset: [-0.85, 0, 0.67], rotationYRadians: 0.9, poseId: "dialogue-explain" },
+      { model: "hajun", positionOffset: [0.8, 0, 0.45], rotationYRadians: -0.83, poseId: "relaxed-stand" },
     ],
   },
   {
@@ -178,6 +164,19 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
       { model: "coffeehouse", positionOffset: [0, 0, -1.47], rotationYRadians: -0.045 },
       { model: "eunha", positionOffset: [-0.72, 0, 0.34], rotationYRadians: 0.73, poseId: "contrapposto-idle" },
       { model: "taeoh", positionOffset: [0.73, 0, 0.46], rotationYRadians: -0.92, poseId: "dialogue-explain" },
+    ],
+  },
+  {
+    id: "river-friends", labelKo: "벚꽃길 산책 친구들", labelEn: "A walk under cherry blossoms",
+    atmosphere: "apricot", scenery: "river",
+    withCast: { position: [0.32, 0.92, 4.92], target: [0, 0.98, 0.35], fovDegrees: 33, castGuide: [-1.377, 1.3515, 0.4575, -0.4507, 0.1781, -0.2593] },
+    setOnly: { position: [-0.32, 0.52, 3.54], target: [0.02, 0.48, 0.76], fovDegrees: 30 },
+    members: [
+      { model: "riverside-promenade", positionOffset: [0, 0, -3.2], rotationYRadians: 0 },
+      { model: "ribbon-cat", positionOffset: [-0.28, 0.04, 0.9], rotationYRadians: -0.36 },
+      { model: "scarf-corgi", positionOffset: [0.36, 0.04, 0.78], rotationYRadians: -0.8 },
+      { model: "dojin", positionOffset: [-1.02, 0.04, 0.36], rotationYRadians: 0.74, poseId: "dialogue-explain" },
+      { model: "seoyun", positionOffset: [1.02, 0.04, 0.36], rotationYRadians: -0.67, poseId: "contrapposto-idle" },
     ],
   },
   {
@@ -225,12 +224,12 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "bakery", labelKo: "제과점 앞에서", labelEn: "Outside the bakery",
     atmosphere: "apricot", scenery: "street",
-    withCast: { position: [1.22, 1.65, 6.61], target: [0, 1.38, 0], fovDegrees: 31, castGuide: [-1.3773, 0.938, 1.1334, -1.3521, 0.0234, -1.0303] },
+    withCast: { position: [1.22, 1.65, 6.61], target: [0, 1.38, 0], fovDegrees: 31, castGuide: [-1.4953, 1.056, 1.0238, -1.2257, 0.0172, -1.0258] },
     setOnly: { position: [3.92, 2.39, 7.66], target: [0, 1.41, -2], fovDegrees: 30 },
     members: [
       { model: "patisserie", positionOffset: [0, 0, -3.2], rotationYRadians: -0.05 },
-      { model: "seoyun", positionOffset: [-0.87, 0, 0.48], rotationYRadians: 0.63, poseId: "walk-forward" },
-      { model: "dojin", positionOffset: [0.72, 0, 0.56], rotationYRadians: -0.58, poseId: "contrapposto-idle" },
+      { model: "seoyun", positionOffset: [-0.99, 0, 0.48], rotationYRadians: 0.63, poseId: "walk-forward" },
+      { model: "dojin", positionOffset: [0.84, 0, 0.56], rotationYRadians: -0.58, poseId: "contrapposto-idle" },
     ],
   },
   {
@@ -344,7 +343,7 @@ export const WEBTOON_STAGE_SCENES: readonly StudioWebtoonScene[] = [
   {
     id: "winter-inn", labelKo: "여관의 불빛", labelEn: "Light at the inn",
     atmosphere: "apricot", scenery: "mountains",
-    withCast: { position: [-0.82, 1.51, 4.74], target: [-0.22, 1.05, 0.08], fovDegrees: 32.3, castGuide: [-0.9587, 1.0388, 0.8686, -0.7759, 0.0585, -0.3663] },
+    withCast: { position: [-0.82, 1.51, 4.74], target: [-0.22, 1.05, 0.08], fovDegrees: 32.3, castGuide: [-0.9587, 1.0388, 0.8686, -0.7759, 0.0583, -0.3663] },
     setOnly: { position: [1.11, 1.53, 4.64], target: [-0.31, 1.45, -1.42], fovDegrees: 31 },
     members: [
       { model: "tavern-wall", positionOffset: [-0.32, 0, -2.34], rotationYRadians: 0.038 },
@@ -482,11 +481,13 @@ export function planWebtoonStageScene(
 /** 기본 구도의 카메라를 유지한 채 실제 배역에 해당하는 자리만 읽는다. */
 export function webtoonStageIllustration(id: string, withCast: boolean, cast: WebtoonStageCast | null, count: number) {
   if (!withCast || !cast || !count) {
-    return { thumbnail: `${WEBTOON_STAGE_FOLDER}/${id}${withCast ? "" : "-set"}.webp`, layers: undefined };
+    const name = `${id}${withCast ? "" : "-set"}.webp`;
+    return { thumbnail: `${WEBTOON_STAGE_FOLDER}/${name}`, fullSource: `${WEBTOON_STAGE_FOLDER}/previews/${name}`, layers: undefined };
   }
   const base = `${WEBTOON_STAGE_FOLDER}/previews/${id}`;
   return {
     thumbnail: `${base}-stage.webp`,
+    fullSource: undefined,
     layers: cast.slice(0, count).map((actor, seat) => `${base}-${seat ? "right" : "left"}-${actor}.webp`),
   };
 }

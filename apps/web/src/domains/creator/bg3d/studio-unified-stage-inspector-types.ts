@@ -6,7 +6,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
-import type { Camera as ThreeCamera, Object3D } from "three";
+import type { Object3D } from "three";
 import type { StudioBg3dMorphLayer, StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import type { BgViewportApi } from "./studio-bg3d-camera-application";
 import { STUDIO_3D_STAGE_LABELS } from "../scene-3d/viewport-ui/studio-3d-terminology";
@@ -114,7 +114,6 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, 
   readonly applyTwoPointPerspective?: () => void;
   readonly resetTwoPointPerspective?: () => void;
   readonly primitiveObjectsRef?: { readonly current: ReadonlyMap<string, Object3D> };
-  readonly captureRef?: { readonly current: { readonly camera: ThreeCamera | null } | null };
   readonly viewportApiRef?: { readonly current: Pick<BgViewportApi, "readFramingState"> | null };
   readonly updateCameraLens?: (updater: (prev: StageCameraLensState) => StageCameraLensState, exportAspectRatio?: number | null) => boolean | void;
   readonly captureCurrentShot?: () => void;

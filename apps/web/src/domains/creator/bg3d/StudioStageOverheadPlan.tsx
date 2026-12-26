@@ -11,6 +11,7 @@ import { StudioStagePlanMovement } from "./StudioStagePlanMovement";
 import { stageOverheadPlan, type StageOverheadPlan as Plan, type StagePlanOption } from "./studio-stage-overhead-plan";
 import { useStagePlanDrag } from "./useStagePlanDrag";
 import { useStagePlanMovement } from "./useStagePlanMovement";
+import { stageToolScrollPanel } from "./useStageAssistantSheet";
 
 interface Props {
   readonly h: StudioBg3dSceneAssistantHost;
@@ -91,14 +92,16 @@ function PlanSurface({ h, plan, movement, name, disabled, choose }: {
           <NumberKey marker={marker} />
         </button>;
       })}
-      {moving && <svg aria-hidden data-stage-plan-preview className="pointer-events-none absolute inset-0 z-10 size-full text-accent"
+      {moving && <svg aria-hidden data-stage-plan-preview data-blocked={preview?.warning ? "true" : undefined}
+        className="pointer-events-none absolute inset-0 z-10 size-full text-accent data-[blocked=true]:text-fg"
         viewBox={`0 0 ${plan.width} ${plan.height}`} preserveAspectRatio="none">
-        {plan.markers.map(({ item, point }) => item.active && <g key={item.id} opacity={item.id === preview?.id ? 1 : 0.75}>
+        {plan.markers.map(({ item, point }) => (item.active || item.id === preview?.seatId) && <g key={item.id} opacity={item.id === preview?.id ? 1 : 0.75}>
           <line x1={point.x} y1={point.y} x2={point.x + dx} y2={point.y + dy}
             stroke="currentColor" strokeWidth="2" strokeDasharray="4 3" />
-          <g transform={`translate(${point.x + dx} ${point.y + dy}) rotate(${rotation})`}>
+          <g transform={`translate(${point.x + dx} ${point.y + dy}) rotate(${preview?.warning ? 0 : rotation})`}>
             <circle r="6" stroke="currentColor" fill="var(--color-card)" />
-            <path d="M0 -4 4 3 0 1.5-4 3Z" fill="currentColor" />
+            {preview?.warning ? <path d="M-3 -3 3 3 M3 -3 -3 3" stroke="currentColor" strokeWidth="2" />
+              : <path d="M0 -4 4 3 0 1.5-4 3Z" fill="currentColor" />}
           </g>
         </g>)}
       </svg>}
@@ -107,8 +110,12 @@ function PlanSurface({ h, plan, movement, name, disabled, choose }: {
       <span className="inline-flex items-center gap-1"><ArrowDown aria-hidden size={13} /><Video aria-hidden size={14} />
         {bt("카메라 쪽", "Camera side")}</span>
       {preview ? <span role="status" className="font-bold tabular-nums text-fg">
-        {bt("이동 {n} cm", "Move {n} cm").replace("{n}", String(Math.round(Math.hypot(preview.across, preview.depth) * 10)))}
-      </span> : <span>{bt("한 칸", "Grid")} {plan.scale < 40 ? "1 m" : "50 cm"}</span>}
+        {preview.warning ?? (preview.seatId ? bt("의자와 함께 이동 {n} cm", "Move with seat {n} cm")
+          : bt("이동 {n} cm", "Move {n} cm")).replace("{n}", String(Math.round(Math.hypot(preview.across, preview.depth) * 10)))}
+      </span> : movement?.message ? (
+        // 경고를 별도 행에 추가하면 다음 터치 때 평면도가 밀려서 포인터 캡처가 풀린다.
+        <span role="status" className="font-bold text-fg">{movement.message}</span>
+      ) : <span>{bt("한 칸", "Grid")} {plan.scale < 40 ? "1 m" : "50 cm"}</span>}
     </div>
   </>;
 }
@@ -117,7 +124,8 @@ function PlanSpacing({ spacing }: { readonly spacing: NonNullable<Plan["spacing"
   const bt = useBilingual("StudioStageOverheadPlan");
   const { from, number, distance, depth } = spacing;
   return <div className="flex flex-wrap justify-between gap-x-2 rounded-md bg-panel px-2 py-1.5 font-semibold tabular-nums">
-    <span>{bt("{a}번과 {b}번", "{a} to {b}").replace("{a}", String(from)).replace("{b}", String(number))}
+    <span>{(spacing.seated ? bt("{a}·{b}번 좌석", "Seats {a} & {b}") : bt("{a}번과 {b}번", "{a} to {b}"))
+      .replace("{a}", String(from)).replace("{b}", String(number))}
       {" · "}{distance.toFixed(2)} m</span>
     <span>{depth ? bt("{n}번이 {d} cm 앞", "{n} is {d} cm closer")
       .replace("{n}", String(depth > 0 ? from : number)).replace("{d}", String(Math.abs(depth)))
@@ -178,8 +186,16 @@ export default function StudioStageOverheadPlan({ h, nodes, busy, onPick }: Prop
     // 번호를 선택하면 위쪽의 대상별 편집기가 바뀌어 평면도와 이동 버튼이 밀릴 수 있다.
     if (!reveal.current || !plan) return;
     reveal.current = false;
+    const target = root.current;
+    const content = target?.closest<HTMLElement>(".scene-assistant__panel-scroll");
+    if (!target || !content) return;
+    // 시트 바깥까지 스크롤하면 위쪽 촬영 화면과 아래쪽 단계 버튼이 밀려난다.
+    const panel = stageToolScrollPanel(content);
+    const bounds = panel.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
     const narrow = window.matchMedia?.("(max-width: 1023px)")?.matches;
-    root.current?.scrollIntoView?.({ block: narrow ? "start" : "nearest", inline: "nearest" });
+    if (narrow || rect.top < bounds.top || rect.height > bounds.height) panel.scrollTop += rect.top - bounds.top - 2;
+    else if (rect.bottom > bounds.bottom) panel.scrollTop += rect.bottom - bounds.bottom;
   });
   const choose = (marker: Marker) => {
     if (disabled(marker)) return;

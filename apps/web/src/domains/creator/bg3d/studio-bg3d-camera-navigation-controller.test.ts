@@ -5,6 +5,28 @@ import { createCameraNavigationFixture } from "./studio-bg3d-camera-navigation.t
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 
 describe("실제 카메라 이동 이력", () => {
+  it("누른 채 멈추면 그리기를 쉬고 다시 움직여 놓은 마지막 구도만 기록한다", () => {
+    const f = createCameraNavigationFixture();
+    const disconnect = f.controller.connect(f.owner);
+    f.frames();
+    const observe = (now: number) => f.controller.observe(f.owner, f.read(), now, f.settle);
+    expect(f.controller.beginGesture()).toBe(true);
+    expect([observe(70), observe(86), observe(102), observe(118)]).toEqual([true, true, false, false]);
+    expect(f.controller.getSnapshot().count).toBe(1);
+    expect(f.controller.isSettledView(f.read(), null)).toBe(false);
+    f.controls.rotateLeft(0.45);
+    f.controls.update();
+    expect(observe(200)).toBe(true);
+    f.frames(216, 200);
+    expect(observe(3500)).toBe(false);
+    expect(f.controller.getSnapshot().count).toBe(1);
+    f.controller.endGesture();
+    expect([observe(3520), observe(3536), observe(3552)]).toEqual([true, true, false]);
+    expect(f.controller.getSnapshot()).toMatchObject({ count: 2, ready: true, view: f.read() });
+    disconnect();
+    f.dispose();
+  });
+
   it("실제 첫 안정 시점 뒤에 시작하고 Orbit damping 최종 구도를 정확히 한 단계로 기록한다", () => {
     const f = createCameraNavigationFixture(); f.controller.connect(f.owner);
     f.frames(0, 3); expect(f.controller.getSnapshot().ready).toBe(false);

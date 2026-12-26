@@ -1,9 +1,9 @@
-import type { Object3D } from "three";
+import { Euler, Quaternion, type Object3D } from "three";
 
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
 import type { StageCameraHost } from "./studio-bg3d-camera-composition";
-import { stageCafeSeatStatus, type StageCafeFixture } from "./studio-stage-cafe-seating";
-import type { StageDialogueActor } from "./studio-stage-dialogue-pair";
+import { blockedStageSeatMove, stageCafeSeatStatus, type StageCafeFixture } from "./studio-stage-cafe-seating";
+import type { StageDialogueActor, StudioStageModel } from "./studio-stage-dialogue-pair";
 import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import { stageFloorStep, type StagePlanShift } from "./studio-stage-floor-axis";
 import { readStageVerticalExtent, stageContactFootprint } from "./studio-stage-model-contact";
@@ -13,10 +13,12 @@ import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 type FurnitureHost = Pick<StageCameraHost, "customModels" | "primitiveObjectsRef" | "modelLibrary"
-  | "genericModelClassifications" | "attachmentByStorageModelIdRef" | "readyCloneIds" | "failedCloneIds">;
+  | "genericModelClassifications" | "attachmentByStorageModelIdRef" | "readyCloneIds" | "failedCloneIds">
+  & { readonly effectivelyVisibleLayerIds?: ReadonlySet<string> };
 type Fixture = StageCafeFixture & { readonly id: string; readonly fixed: boolean };
 
 type Companion = {
+  readonly key: string;
   readonly id: string;
   readonly seat: NonNullable<ReturnType<typeof measureStageSeatSupport>>;
   readonly others: readonly Fixture[];
@@ -31,7 +33,7 @@ for (const piece of stageCafePieces) {
 }
 
 /** 원점이 모델마다 달라 보관함 해시와 실제 화면에 놓인 가구의 경계를 함께 확인한다. */
-export function readStageCafeFurniture(h: FurnitureHost, models = h.customModels) {
+export function readStageCafeFurniture(h: FurnitureHost, models = h.customModels, mode: "place" | "move" = "place") {
   const identify = createStageModelResolver(h);
   const items: Fixture[] = [];
   for (const model of models ?? []) {
@@ -39,8 +41,13 @@ export function readStageCafeFurniture(h: FurnitureHost, models = h.customModels
     const identity = identify(model);
     const kind = known.get(identity.contentHash ?? "");
     if (!kind) continue;
+    // 이동할 때는 보이는 찻상과의 충돌만 확인한다. 로딩 중에도 좌판 연결은 유지한다.
+    const optional = mode === "move" && kind === "linden-tea";
+    if (optional && (h.effectivelyVisibleLayerIds?.has(model.id) === false
+      || h.readyCloneIds?.has(model.id) === false || h.failedCloneIds?.has(model.id))) continue;
     const root = h.primitiveObjectsRef?.current.get(model.id);
     const bounds = root && readStudioBg3dObjectWorldBounds(root, { visibleOnly: true });
+    if (!bounds && optional) continue;
     if (!bounds) return null;
     const { min, max } = bounds;
     items.push({ id: model.id, kind, fixed: Boolean(model.parentId || model.locked || identity.locked),
@@ -50,6 +57,49 @@ export function readStageCafeFurniture(h: FurnitureHost, models = h.customModels
 }
 
 type FloorHost = FurnitureHost & Pick<StudioUnifiedStageHostLike, "sharedCharacterGroundings">;
+
+/** 이동 직후 문서가 한 프레임 앞설 때 화면의 옛 좌판을 새 원점에 더하지 않는다. */
+export function stageModelTransformCurrent(model: StudioStageModel, group: Object3D) {
+  const position = model.position ?? [0, 0, 0];
+  return group.visible && position.every((value, i) => Math.abs(value - group.position.getComponent(i)) <= 0.001)
+    && (!model.scale || model.scale.every((value, i) => Math.abs(value - group.scale.getComponent(i)) <= 0.0001))
+    && (!model.rotation || group.quaternion.angleTo(new Quaternion().setFromEuler(new Euler(...model.rotation))) <= 0.0001);
+}
+
+/** 원고 인물은 stageSubjectObject가 원고와 배치 해시를 대조한 루트만 전달한다. */
+export function stageActorTransformCurrent(
+  actor: StageDialogueActor, body: Object3D | null | undefined, h: Pick<StageCameraHost, "captureRef" | "primitiveObjectsRef">,
+) {
+  if (actor.linked) return !h.captureRef || Boolean(body);
+  return Boolean(actor.model && (body ? stageModelTransformCurrent(actor.model, body) : !h.primitiveObjectsRef));
+}
+
+/** 손 소품을 함께 선택하지 않아도 부모를 옮기면 소품의 월드 위치가 달라진다. */
+export function hasLockedStageGrip(models: readonly StudioStageModel[] | undefined, actor: string | ReadonlySet<string>) {
+  return Boolean(models?.some(model => model.locked && model.handGrip && model.parentId
+    && (typeof actor === "string" ? model.parentId === actor : actor.has(model.parentId))));
+}
+
+export function stageBodySeat(body: Object3D) {
+  return measureStageSeatSupport(stageContactFootprint(body)?.root ?? body);
+}
+
+/** 좌판 중심을 기준으로 몸의 원점이 돌아간 위치. 좌우 두 인물을 다시 맞출 때도 같은 축을 쓴다. */
+export function stageSeatOrigin(
+  position: readonly [number, number, number], center: readonly [number, number, number], radians: number,
+): [number, number, number] {
+  const [cx, , cz] = center;
+  const x = position[0] - cx, z = position[2] - cz;
+  const cos = Math.cos(radians), sin = Math.sin(radians);
+  return [cx + x * cos + z * sin, position[1], cz + z * cos - x * sin];
+}
+
+export function stageSeatedTurnPosition(
+  body: Object3D | null | undefined, position: readonly [number, number, number], radians: number,
+): [number, number, number] | undefined {
+  const seat = body && stageBodySeat(body);
+  return seat ? stageSeatOrigin(position, seat.center, radians) : undefined;
+}
 
 /** 인물 등록 직후의 경계는 휴식 자세다. 원고 포즈를 적용한 뒤의 밑창은 매번 다를 수 있다. */
 export function stageFootHeight(h: FloorHost, actor: StageDialogueActor, group?: Object3D) {
@@ -76,21 +126,29 @@ export function stageFootHeight(h: FloorHost, actor: StageDialogueActor, group?:
 }
 
 /** 앉아 있는 몸에 정확히 맞는 등록 의자 한 개만 동행한다. 잠금 또는 모호한 접촉은 안내한다. */
-export function stageSeatedCompanion(h: FurnitureHost, group: Object3D, models = h.customModels): Companion {
-  const seat = measureStageSeatSupport(stageContactFootprint(group)?.root ?? group);
+export function stageSeatedCompanion(
+  h: FurnitureHost, group: Object3D, models = h.customModels, seat = stageBodySeat(group),
+  furniture?: ReturnType<typeof readStageCafeFurniture>,
+): Companion {
   if (!seat) return null;
-  const items = readStageCafeFurniture(h, models);
+  const items = furniture === undefined ? readStageCafeFurniture(h, models, "move") : furniture;
   if (!items) return "blocked";
   let own: Fixture | null = null;
   for (const item of items) {
     if (item.kind !== "linden-stool") continue;
     const status = stageCafeSeatStatus(seat, item);
     if (status === "free") continue;
-    if (own || item.fixed || status !== "present"
+    if (own || item.fixed || h.effectivelyVisibleLayerIds?.has(item.id) === false || status !== "present"
       || Math.abs(seat.center[1] - item.position[1] - item.heightMeters) >= 0.02) return "blocked";
     own = item;
   }
-  return own ? { id: own.id, seat, others: items.filter(item => item.id !== own.id && item.kind === "linden-stool") } : null;
+  if (!own) return null;
+  const { id } = own;
+  const model = models?.find(item => item.id === id);
+  // 같은 의자라도 끄는 동안 원고나 실물 좌판이 움직였으면 처음 위치에서 계산한 이동을 버린다.
+  const key = JSON.stringify([id, model?.modelId, model?.position, model?.rotation, model?.scale,
+    h.primitiveObjectsRef?.current.get(id)?.uuid, own.position, own.heightMeters]);
+  return { id, key, seat, others: items.filter(item => item.id !== id) };
 }
 
 export function seatedShift(companion: Companion, shift: StagePlanShift): StagePlanShift | null {
@@ -101,7 +159,24 @@ export function seatedShift(companion: Companion, shift: StagePlanShift): StageP
   const [x, y, z] = seat.center;
   const rise = step.y ?? 0;
   const moved = { ...seat, center: [x + step.x, y + rise, z + step.z] as const, floorY: seat.floorY + rise };
-  return others.some(fixture => stageCafeSeatStatus(moved, fixture) !== "free") ? null : { ...shift, seatId: id };
+  return others.some(fixture => blockedStageSeatMove(seat, moved, fixture)) ? null : { ...shift, seatId: id };
+}
+
+/** 손에 붙은 소품은 부모 인물의 이동을 따른다. 독립 소품이나 다른 인물을 함께 고른 선택과 구분한다. */
+export function stageFloorActorSelection(
+  h: FurnitureHost, models: FurnitureHost["customModels"], ids: ReadonlySet<string> | undefined,
+) {
+  if (!ids?.size || !models) return null;
+  const selected = models.filter(model => ids.has(model.id));
+  const actor = selected.find(model => !model.parentId);
+  if (!actor || actor.handGrip || selected.length !== ids.size
+    || selected.some(model => model !== actor && (model.parentId !== actor.id || !model.handGrip))) return null;
+  const identify = createStageModelResolver(h);
+  if (identify(actor).kind !== "character") return null;
+  const blocked = hasLockedStageGrip(models, actor.id)
+    || selected.some(model => identify(model).locked || h.effectivelyVisibleLayerIds?.has(model.id) === false);
+  const gripKey = ids.size > 1 ? JSON.stringify(selected.map(model => [model.id, model.modelId, model.handGrip?.side])) : undefined;
+  return { actor, blocked, gripKey };
 }
 
 /** 선택이나 의자를 강제로 바꾸지 않는다. 놓는 순간에도 같은 의자가 실제 골반을 받칠 때만 같이 옮긴다. */
@@ -110,8 +185,8 @@ export function stageFloorMovingIds(
   axis: StageNudgeAxis, direction: -1 | 1,
 ): ReadonlySet<string> {
   if (typeof axis === "string" || !("kind" in axis) || axis.seatId === undefined) return ids;
-  const actor = ids.size === 1 && models.find(model => ids.has(model.id));
-  const group = actor && !actor.parentId && h.primitiveObjectsRef?.current.get(actor.id);
+  const selection = stageFloorActorSelection(h, models, ids);
+  const group = selection && !selection.blocked && h.primitiveObjectsRef?.current.get(selection.actor.id);
   if (!group || direction !== 1) return new Set();
   const companion = stageSeatedCompanion(h, group, models);
   if (!companion || companion === "blocked" || companion.id !== axis.seatId || !seatedShift(companion, axis)) return new Set();

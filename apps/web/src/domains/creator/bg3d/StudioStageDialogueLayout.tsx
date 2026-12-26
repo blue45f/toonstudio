@@ -32,10 +32,12 @@ export function StudioStageFaceInPlace({ pair, disabled, onClick }: {
   const explanation = reason === "overlap"
     ? bt("두 인물의 발 위치가 겹쳐요. 한 사람을 옆으로 옮겨 주세요.", "The characters share a floor position. Move one to the side.")
     : reason === "parent"
-      ? bt("상위 물체가 있는 인물은 제자리에서 돌릴 수 없어요.", "Characters parented to another object cannot turn in place.")
-      : reason === "transform"
-        ? bt("두 인물의 위치와 크기를 확인해 주세요.", "Check both characters’ positions and scales.")
-        : null;
+      ? bt("상위 물체가 있는 인물은 연결을 해제한 뒤 배치해 주세요.", "Detach the character from its parent before arranging the pair.")
+      : reason === "hidden"
+        ? bt("숨긴 인물의 레이어를 표시한 뒤 두 사람을 배치해 주세요.", "Show the hidden character’s layer before arranging the pair.")
+        : reason === "transform"
+          ? bt("두 인물의 위치와 크기를 확인해 주세요.", "Check both characters’ positions and scales.")
+          : null;
   return <>
     <button type="button" disabled={disabled || !pair.keys || Boolean(reason)} onClick={onClick}
       aria-describedby={explanation ? hint : undefined}
@@ -43,7 +45,7 @@ export function StudioStageFaceInPlace({ pair, disabled, onClick }: {
       <RotateCw size={14} aria-hidden />
       {bt("제자리에서 마주 보기", "Face each other in place")}
     </button>
-    {explanation && <p id={hint} className="mt-1 text-xs text-fg-2 [word-break:keep-all]">{explanation}</p>}
+    {explanation && <p id={hint} role="status" className="mt-1 text-xs text-fg-2 [word-break:keep-all]">{explanation}</p>}
   </>;
 }
 

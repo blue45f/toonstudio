@@ -31,6 +31,8 @@ export interface StudioVrmPoseApplyInput {
   /** Finger bone targets as raw Euler triples (FingerRotationMap shape). */
   readonly incomingFingerEdits?: FingerRotationMap | Readonly<Record<string, unknown>>;
   readonly lockedBones?: readonly string[];
+  /** 팔 전체를 교체할 때 값이 없는 손목은 새 자세에 맞춰 자동으로 돌린다. */
+  readonly autoOrientMissingWrists?: boolean;
   readonly isBoneAvailable: (bone: StudioHumanoidBoneName) => boolean;
   readonly clampRotation?: (
     bone: StudioHumanoidBoneName,
@@ -173,6 +175,18 @@ export function createStudioVrmPoseApplyPlan(
   const skippedMissing: StudioHumanoidBoneName[] = [];
   const skippedInvalid: string[] = [];
 
+  function canApply(name: StudioHumanoidBoneName) {
+    if (locked.has(name)) {
+      skippedLocked.push(name);
+      return false;
+    }
+    if (!available(name, input.isBoneAvailable)) {
+      skippedMissing.push(name);
+      return false;
+    }
+    return true;
+  }
+
   for (const [rawBone, rawValue] of Object.entries(input.incomingBones ?? {})) {
     if (!isStudioHumanoidBoneName(rawBone)) {
       skippedInvalid.push(rawBone);
@@ -184,14 +198,7 @@ export function createStudioVrmPoseApplyPlan(
       skippedInvalid.push(rawBone);
       continue;
     }
-    if (locked.has(rawBone)) {
-      skippedLocked.push(rawBone);
-      continue;
-    }
-    if (!available(rawBone, input.isBoneAvailable)) {
-      skippedMissing.push(rawBone);
-      continue;
-    }
+    if (!canApply(rawBone)) continue;
     const incoming = extractIncomingBodyRotation(rawValue);
     if (incoming) {
       const next = blendRotation(
@@ -221,6 +228,17 @@ export function createStudioVrmPoseApplyPlan(
     skippedInvalid.push(rawBone);
   }
 
+  if (input.autoOrientMissingWrists && input.incomingBones && strength === 1) {
+    for (const side of ["left", "right"] as const) {
+      const wrist = `${side}Hand` as const;
+      if (Object.hasOwn(input.incomingBones, wrist) || !appliedBodyBones.includes(`${side}UpperArm`)
+        || !appliedBodyBones.includes(`${side}LowerArm`) || !canApply(wrist)) continue;
+      // 빈 손목은 뼈대가 돌린다. 문서에도 그 결과를 적을 수 있도록 적용 목록에 넣는다.
+      delete bones[wrist];
+      appliedBodyBones.push(wrist);
+    }
+  }
+
   for (const [rawBone, rawValue] of Object.entries(input.incomingFingerEdits ?? {})) {
     if (!isStudioHumanoidBoneName(rawBone)) {
       skippedInvalid.push(rawBone);
@@ -232,14 +250,7 @@ export function createStudioVrmPoseApplyPlan(
       skippedInvalid.push(rawBone);
       continue;
     }
-    if (locked.has(rawBone)) {
-      skippedLocked.push(rawBone);
-      continue;
-    }
-    if (!available(rawBone, input.isBoneAvailable)) {
-      skippedMissing.push(rawBone);
-      continue;
-    }
+    if (!canApply(rawBone)) continue;
     const incoming = asFiniteTriple(rawValue);
     if (!incoming) {
       skippedInvalid.push(rawBone);

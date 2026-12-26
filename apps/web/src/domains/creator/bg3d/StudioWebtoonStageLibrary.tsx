@@ -3,7 +3,6 @@
 
 import { Check, Replace, Search, SlidersHorizontal, X } from "lucide-react";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
@@ -11,12 +10,13 @@ import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
 import {
   hasStudioStageSettingItems, isStudioStageSettingCurrent, readStudioStageSettingItems, type StudioStageSettingItem,
 } from "./studio-bg3d-selected-model-replacement";
-import { StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
+import { StudioStageEmptyPreview, StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
 import { isStudioStageCastModel } from "./studio-stage-actor-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { STAGE_COMPANIONS } from "./studio-stage-character-props";
 import { canFitStageSetting } from "./studio-stage-setting-fit";
 import { readStudioStageReplacementTarget, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
@@ -145,15 +145,18 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           ...webtoonStageIllustration(scene.id, withCast, cast, people.length),
         };
       })
-    : (character ? WEBTOON_STAGE_CAST : WEBTOON_STAGE_PROPS).map(model => {
-        const entry = webtoonStageModel(model, profile);
+    : (character ? WEBTOON_STAGE_CAST : [...STAGE_COMPANIONS, ...WEBTOON_STAGE_PROPS]).map(model => {
+        const entry = typeof model === "string" ? webtoonStageModel(model, profile) : model;
         const models = [{ entry }];
         return {
-          id: model, label: bt(entry.labelKo, entry.labelEn), caption: bt(entry.badgeKo, entry.badgeEn),
-          models, thumbnail: entry.thumbnailUrl, layers: undefined, scenery: undefined, text: searchText(models),
+          id: typeof model === "string" ? model : model.id,
+          label: bt(entry.labelKo, entry.labelEn),
+          caption: typeof model !== "string" && hasActors
+            ? bt("인물 옆에 놓기", "Place beside cast") : bt(entry.badgeKo, entry.badgeEn),
+          models, thumbnail: entry.thumbnailUrl, fullSource: undefined, layers: undefined, scenery: undefined, text: searchText(models),
         };
       })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
-    [anchor, background, bt, cast, character, fitting, linked, profile, replaceId, setting, withCast]);
+    [anchor, background, bt, cast, character, fitting, hasActors, linked, profile, replaceId, setting, withCast]);
   const terms = searchTerms(query);
   const filtered = terms.length > 0 || Boolean(space);
   const cards = filtered ? catalog.filter(item =>
@@ -229,19 +232,12 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       data-testid="webtoon-stage-library" data-profile={profile}>
       {active?.thumbnail && preview && (
         <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption}
-          showSetOnly={!withCast} layers={active.layers} source={active.thumbnail} count={cards.length}
+          showSetOnly={!withCast} layers={active.layers} source={active.thumbnail} fullSource={active.fullSource} count={cards.length}
           index={previewIndex} onPick={index => setPreviewId(cards[index].id)}
           onAdd={() => { if (!disabled) onAdd(active.label, active.models); }} />
       )}
-      {background && preview && !replacing && !cards.length && createPortal(
-        <div className={cn("absolute inset-x-0 top-0 z-40 flex min-w-0 flex-wrap items-center justify-center gap-2 overflow-y-auto bg-canvas p-2 text-sm text-fg [word-break:keep-all]",
-          preview.compact?.sheet === "full" ? "h-[72px]" : "bottom-0")}>
-          <span>{bt("일치하는 장면이 없어요.", "No scenes found.")}</span>
-          <button type="button" disabled={busy} onClick={preview.compact ? reset : preview.onClose}
-            className={cn("min-h-11 min-w-11 rounded-xl border border-line bg-card px-2 text-xs font-semibold hover:bg-raised", STUDIO_FOCUS_RING)}>
-            {preview.compact ? bt("모두 보기", "Show all") : bt("빈 무대 보기", "Show the empty stage")}
-          </button>
-        </div>, preview.target,
+      {background && preview && !replacing && !cards.length && (
+        <StudioStageEmptyPreview surface={preview} busy={busy} onReset={reset} />
       )}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
         <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
@@ -358,7 +354,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             data-studio-escape-scope={query || space ? "true" : undefined} disabled={busy} maxLength={100}
             autoComplete="off" spellCheck={false}
             placeholder={background ? (withCast ? bt("장소·인물·소품", "Place, cast, prop") : bt("장소·소품", "Place or prop"))
-              : character ? bt("이름·옷차림", "Name or outfit") : bt("이름·특징", "Name or detail")}
+              : character ? bt("이름·옷차림", "Name or outfit") : bt("동물·건물·소품", "Pet, building or prop")}
             onChange={event => changeFilter(event.currentTarget.value, space)}
             onKeyDown={event => {
               if (event.key === "Escape" && (query || space)) {

@@ -2,7 +2,7 @@
   "schema": "toonstudio.webtoon-scenes/1",
   "status": "current",
   "createdAt": "2026-12-12",
-  "description": "같은 카메라와 바닥을 쓰는 웹툰 인물 22명과 배경·가구 28종. 교실과 분수대는 별도 보유 중인 배경 팩에서 불러온다.",
+  "description": "같은 카메라와 바닥을 쓰는 웹툰 인물 22명, 배경·가구 28종과 반려동물 2종. 교실과 분수대는 별도 배경 팩에서 불러온다.",
   "units": "metres",
   "upAxis": "+Y",
   "forwardAxis": "+Z",
@@ -33,7 +33,7 @@
   },
   "processing": {
     "geometry": "메시를 재정렬하고 정수 법선의 양자화 확장을 선언했다. 인물의 스킨 메시는 관절 그룹과 같은 레벨에 배치했다. 모바일 인물은 얼굴·손·신발·이음새와 관절 계층을 보호하며 삼각형 수를 줄였다. 찻상의 받침에서 튀어나온 두 지점을 이웃한 표면에 맞추고 접지면을 원점으로 옮겼다.",
-    "textures": "WebP, 긴 변은 데스크톱 최대 2176px, 모바일 최대 1280px.",
+    "textures": "WebP, 긴 변은 데스크톱 최대 2176px, 모바일 최대 1280px. 반려동물은 한 개의 1536px 소재를 두 기기에서 함께 쓴다.",
     "tools": [
       "glTF-Transform",
       "meshoptimizer",
@@ -45,7 +45,8 @@
     "poses": "인물마다 골격과 손바닥에 맞춰 회전을 계산한다. 무릎 위에 손을 올리는 인물은 기기별 옷의 두께를 반영한다.",
     "interiors": "아침 창가의 벽을 좌우로 잇고 콘솔과 작은 정물을 만들었다. 새벽 작업실에는 책장, 러그, 원고 탁자와 조명을 두고 세로 컷을 위해 바닥과 천장을 연장했다.",
     "train": "Tripo 객실에서 측정한 비례로 문과 창, 좌석과 손잡이, 천장과 바닥을 재구성했다. 유리 너머에는 봄 풍경을 그린 별도 곡면을 배치했다. 노선도와 역 이름은 가상의 장소다.",
-    "conservatory": "온실의 닫힌 뒷면을 걷어내고 앞뒤 아치와 두 줄의 기둥, 잎·장미 장식, 지붕과 통로를 다시 모델링했다. 시야를 막는 투명막을 두지 않고 인물과 벽 사이의 간격을 확보했다."
+    "conservatory": "온실의 닫힌 뒷면을 걷어내고 앞뒤 아치와 두 줄의 기둥, 잎·장미 장식, 지붕과 통로를 다시 모델링했다. 시야를 막는 투명막을 두지 않고 인물과 벽 사이의 간격을 확보했다.",
+    "companions": "발바닥을 바닥에 맞추고 꼬리까지 포함하는 바닥 반경을 측정했다. 두 프로필에서 파일과 질감이 같은 정적 모델이다."
   },
   "assets": [
     {
@@ -1558,7 +1559,65 @@
         "profile": "mobile-hero",
         "score": 100
       }
+    },
+    {
+      "id": "webtoon-ribbon-cat",
+      "label": "별 리본 고양이",
+      "kind": "stage-prop",
+      "heightMeters": 0.375,
+      "thumbnail": "catalog/webtoon-ribbon-cat.webp",
+      "aiModel": "meshy-7.1",
+      "textureModel": "meshy-7",
+      "desktop": {
+        "file": "/models/meshy-mcp/ribbon-cat.glb",
+        "byteLength": 724228,
+        "sha256": "f84a3fab5a53da94e2cbe1ec24cb04d331c15913b50c3f4b721fd3ba1faed47c",
+        "triangles": 24100,
+        "drawCalls": 1,
+        "maxTextureSize": 1536,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "/models/meshy-mcp/ribbon-cat.glb",
+        "byteLength": 724228,
+        "sha256": "f84a3fab5a53da94e2cbe1ec24cb04d331c15913b50c3f4b721fd3ba1faed47c",
+        "triangles": 24100,
+        "drawCalls": 1,
+        "maxTextureSize": 1536,
+        "profile": "mobile-hero",
+        "score": 100
+      }
+    },
+    {
+      "id": "webtoon-scarf-corgi",
+      "label": "빨간 스카프 코기",
+      "kind": "stage-prop",
+      "heightMeters": 0.44,
+      "thumbnail": "catalog/webtoon-scarf-corgi.webp",
+      "aiModel": "meshy-7.1",
+      "textureModel": "meshy-7",
+      "desktop": {
+        "file": "/models/meshy-mcp/scarf-corgi.glb",
+        "byteLength": 837612,
+        "sha256": "55bd7874e0c1501159583abbcd063f1a58587ef3ef480fa57502635c9b77ffa5",
+        "triangles": 24100,
+        "drawCalls": 1,
+        "maxTextureSize": 1536,
+        "profile": "desktop-hero",
+        "score": 100
+      },
+      "mobile": {
+        "file": "/models/meshy-mcp/scarf-corgi.glb",
+        "byteLength": 837612,
+        "sha256": "55bd7874e0c1501159583abbcd063f1a58587ef3ef480fa57502635c9b77ffa5",
+        "triangles": 24100,
+        "drawCalls": 1,
+        "maxTextureSize": 1536,
+        "profile": "mobile-hero",
+        "score": 100
+      }
     }
   ],
-  "updatedAt": "2026-12-15"
+  "updatedAt": "2026-12-26"
 }

@@ -6,7 +6,7 @@ import { cn } from "@/shared/lib/utils";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { STAGE_POSE_TILES as tiles, type useStageActingPoses } from "./useStageActingPoses";
 import type { StudioStageActingPosePreset } from "./studio-stage-pose-presets";
-import { WEBTOON_STAGE_FOLDER } from "./studio-stage-webtoon-scenes";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 type Actor = NonNullable<StudioUnifiedStageHostLike["selectedCustomModel"]>;

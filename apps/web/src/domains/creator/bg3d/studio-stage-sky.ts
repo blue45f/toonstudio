@@ -37,11 +37,18 @@ export function studioStageFog(scenery: StudioBg3dBackgroundSettings["stageScene
   return scenery === "coast" ? { fogNear: 14, fogFar: 55 } : { fogNear: 9.5, fogFar: 29 };
 }
 
-export function studioStageBackdrop(id: StudioStageSkyId, scenery?: StudioBg3dBackgroundSettings["stageScenery"]) {
+export function studioStageBackdrop(
+  id: StudioStageSkyId,
+  scenery?: StudioBg3dBackgroundSettings["stageScenery"],
+  foregroundDepth = 0,
+) {
   const color = STAGE_SKY_BY_ID[id].clearColor;
+  const { fogNear, fogFar } = studioStageFog(scenery);
+  // 원경의 안개 폭은 그대로 두고 장소의 가장 먼 면까지는 또렷하게 그린다.
+  const offset = Number.isFinite(foregroundDepth) ? Math.max(0, foregroundDepth - fogNear) : 0;
   return {
     mode: "sky-preset" as const, skyPresetId: id, color,
-    fogEnabled: true, fogColor: color, ...studioStageFog(scenery),
+    fogEnabled: true, fogColor: color, fogNear: fogNear + offset, fogFar: fogFar + offset,
   };
 }
 

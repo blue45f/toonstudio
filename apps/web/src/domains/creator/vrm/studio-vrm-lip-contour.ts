@@ -1,6 +1,6 @@
 import { createSha256Portable } from "../studio-sha256";
 import { isStudioVrmMtoonMaterial, type StudioVrmMtoonBrand } from "./studio-vrm-mtoon-brand";
-import { LUMI_PORTRAIT_SOURCE, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
+import { studioVrmPortraitFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 import { patchStudioVrmMToonVertexColorShader } from "./studio-vrm-vertex-color";
 
 import type { MToonMaterial } from "@pixiv/three-vrm";
@@ -18,8 +18,7 @@ function faceSkin(material: Material & StudioVrmMtoonBrand): material is MToonMa
 
 /** 루미는 입술 사이의 얇은 색선이 축소할 때 사라진다. 입 안과 맞닿는 피부 경계만 기존 표정에 따라 움직이게 한다. */
 export function prepareStudioVrmLipContour(root: Object3D, source: StudioVrmPortraitSource): boolean {
-  if ("contentHash" in source ? source.contentHash !== "sha256:" + LUMI_PORTRAIT_SOURCE.sha256
-    : source.bundledUrl !== "/vrm/" + LUMI_PORTRAIT_SOURCE.file) return false;
+  if (studioVrmPortraitFile(source) !== "sample.vrm") return false;
   const face = root.getObjectByName("Face_3");
   if (!mesh(face) || !("isSkinnedMesh" in face) || !face.isSkinnedMesh) return false;
   const { geometry } = face;

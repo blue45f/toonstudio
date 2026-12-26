@@ -82,3 +82,70 @@ describe("저장 모델 복원의 취소·revision·원자적 상태 경계", ()
     expect(s.result.current.restoring).toBe(false);
   });
 });
+
+describe("WebGL 재연결 시 외부 모델 재장착", () => {
+  it("모델이 늦게 도착하면 최신 자세를 씬에만 반영하고 원고나 이력은 다시 열지 않는다", async () => {
+    const s = setup(), item = candidate();
+    const latest = { ...s.loaded, pose: { ...s.loaded.pose, pelvisOffset: [0, 0.19, 0] as const } };
+    let current = s.loaded;
+    const onAttached = vi.fn(), onFailure = vi.fn();
+    calls.restore.mockResolvedValueOnce(item);
+    await act(async () => {
+      const pending = s.result.current.reconnectSceneModels({ readSnapshot: () => current, onAttached, onFailure });
+      current = latest;
+      s.edit();
+      await pending;
+    });
+    expect(vi.mocked(s.api.restore).mock.lastCall?.[0].lead.pose).toEqual(latest.pose);
+    expect(s.applyBase).not.toHaveBeenCalled();
+    expect(s.setModels).not.toHaveBeenCalled();
+    expect(onAttached).toHaveBeenCalledTimes(1);
+    expect(onFailure).not.toHaveBeenCalled();
+    expect(s.result.current.restoring).toBe(false);
+  });
+
+  it.each(["취소", "원고 전환", "닫기", "다른 파일"] as const)("%s 후에 도착한 모델은 버리고 새 씬과 오류 안내를 건드리지 않는다", async reason => {
+    const s = setup(), item = candidate();
+    const onAttached = vi.fn(), onFailure = vi.fn();
+    const deferred = Promise.withResolvers<StudioMannequinImportedCandidate>();
+    calls.restore.mockReturnValueOnce(deferred.promise);
+    let pending: Promise<number> | number | undefined;
+    act(() => { pending = s.result.current.reconnectSceneModels({ readSnapshot: () => s.loaded, onAttached, onFailure }); });
+    act(() => {
+      if (reason === "취소") s.result.current.cancelRestore();
+      if (reason === "원고 전환") s.switchContext();
+      if (reason === "닫기") s.unmount();
+      if (reason === "다른 파일") s.result.current.hydrateLoadedMannequinState(s.base, true);
+    });
+    await act(async () => { deferred.resolve(item); await pending; });
+    expect(item.dispose).toHaveBeenCalledTimes(1);
+    expect(s.api.restore).not.toHaveBeenCalled();
+    expect(s.applyBase).toHaveBeenCalledTimes(reason === "다른 파일" ? 1 : 0);
+    expect(onAttached).not.toHaveBeenCalled();
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it("두 번째 모델을 읽다 취소해도 이미 준비된 모델과 나중에 도착한 모델을 각각 한 번만 해제한다", async () => {
+    const s = setup(), lead = candidate(), partner = candidate();
+    const deferred = Promise.withResolvers<StudioMannequinImportedCandidate>();
+    calls.restore.mockResolvedValueOnce(lead).mockReturnValueOnce(deferred.promise);
+    const both = { ...s.loaded, imported: { lead: actor(), partner: actor() },
+      partner: { ...s.base, offset: [0.7, 0, 0] as const, yawRad: -0.1 } };
+    const onAttached = vi.fn(), onFailure = vi.fn();
+    let pending: Promise<number> | number | undefined;
+    await act(async () => {
+      pending = s.result.current.reconnectSceneModels({ readSnapshot: () => both, onAttached, onFailure });
+      await Promise.resolve();
+    });
+    expect(calls.restore).toHaveBeenCalledTimes(2);
+    act(() => s.result.current.cancelRestore());
+    expect(calls.restore.mock.lastCall?.[1].signal.aborted).toBe(true);
+    expect(lead.dispose).toHaveBeenCalledTimes(1);
+    await act(async () => { deferred.resolve(partner); await pending; });
+    expect(lead.dispose).toHaveBeenCalledTimes(1);
+    expect(partner.dispose).toHaveBeenCalledTimes(1);
+    expect(s.api.restore).not.toHaveBeenCalled();
+    expect(onFailure).not.toHaveBeenCalled();
+    expect(onAttached).not.toHaveBeenCalled();
+  });
+});

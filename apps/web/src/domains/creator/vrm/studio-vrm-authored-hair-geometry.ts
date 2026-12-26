@@ -739,8 +739,12 @@ export function mergeStudioVrmAuthoredHairGeometry(
       if (!spine && drapeLength === undefined) return;
       const geometry = geometries[index];
       const samples: number[] | undefined = layers && [];
-      if (geometry) blendStudioVrmHairRoots(geometry, capGeometry, cap.matrix, RADIAL_SEGMENTS, CAP_HEIGHT_SEGMENTS,
-        thetaAt, rootColorWeight(part, cap.part), samples);
+      if (!geometry) return;
+      // 드레이프는 겉면과 안쪽 면을 같은 크기로 차례로 쌓는다. 목 쪽까지 겉면 법선을
+      // 섞으면 시선과 법선이 반대가 되어 턱 아래에서 림 조명이 하얀 띠로 포화된다.
+      const normalCount = drapeLength === undefined ? undefined : geometry.getAttribute("normal").count / 2;
+      blendStudioVrmHairRoots(geometry, capGeometry, cap.matrix, RADIAL_SEGMENTS, CAP_HEIGHT_SEGMENTS,
+        thetaAt, rootColorWeight(part, cap.part), samples, normalCount);
       if (layers && samples?.length) layers[index].roots = new Float64Array(samples);
     });
   }

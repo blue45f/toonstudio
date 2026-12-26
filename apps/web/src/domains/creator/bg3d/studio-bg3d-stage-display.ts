@@ -1,3 +1,4 @@
+import { classifyStudioVrmRenderer } from "../vrm/studio-vrm-gpu-capability";
 import {
   STUDIO_BG3D_LOW_DEVICE_MEMORY_GB,
   STUDIO_BG3D_LOW_HARDWARE_CONCURRENCY,
@@ -10,15 +11,37 @@ type View = Pick<StudioBg3dEditorHostBag,
 >;
 
 /**
+ * 편집기가 이미 만든 컨텍스트만 확인한다. 확장 정보가 차단되어 있으면 기기 설정을 유지한다.
+ */
+export function stageUsesSoftwareRenderer(renderer: {
+  readonly isWebGLRenderer?: boolean;
+  getContext(): {
+    getExtension(name: "WEBGL_debug_renderer_info"): Pick<WEBGL_debug_renderer_info, "UNMASKED_RENDERER_WEBGL"> | null;
+    getParameter(key: number): unknown;
+  };
+}): boolean {
+  if (!renderer.isWebGLRenderer) return false;
+  try {
+    const gl = renderer.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    if (!info) return false;
+    const name: unknown = gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
+    return typeof name === "string" && classifyStudioVrmRenderer(name) === "software";
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 작은 장면의 인물 윤곽과 머리카락이 한 픽셀에 뭉개지지 않게 화면 안에서만 더 촘촘히 그린다.
  * 회전을 시작하거나 멈출 때마다 캔버스를 비우지 않도록 같은 크기에서는 같은 배율을 유지한다.
  */
-export function stageDisplayDpr(h: View, simplified: boolean): number {
+export function stageDisplayDpr(h: View, simplified: boolean, software = false): number {
   const { deviceQuality: quality, deviceSignals: device, adaptiveDprScale } = h;
   const effective = quality.effectiveDpr * adaptiveDprScale;
   if (h.isCapturing) return effective;
   const normal = Math.min(1.5, effective);
-  if (!simplified || h.bg3dFrameLoop !== "demand" || adaptiveDprScale !== 1
+  if (software || !simplified || h.bg3dFrameLoop !== "demand" || adaptiveDprScale !== 1
     || h.immersiveSceneActive || h.effectiveIsQuadView || h.isBatchRenderingShots
     || quality.mode !== "edit" || quality.preference !== "auto" || normal < 1
     || quality.reasons.some(item => item.severity === "warning" || item.code === "session-recovery-ceiling")

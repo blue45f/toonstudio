@@ -18,6 +18,7 @@ interface Props {
   readonly title: string;
   readonly caption: string;
   readonly source: string;
+  readonly fullSource?: string;
   readonly layers?: readonly string[];
   readonly index: number;
   readonly count: number;
@@ -28,7 +29,7 @@ interface Props {
 
 /** 선택 전에 실제 장면의 정지 화면 한 장만 보여 준다. 모델 가져오기는 추가 명령에서 시작한다. */
 export function StudioStageScenePreview({
-  surface, title, caption, source, layers, index, count, showSetOnly, onPick, onAdd,
+  surface, title, caption, source, fullSource, layers, index, count, showSetOnly, onPick, onAdd,
 }: Props) {
   const bt = useBilingual("StudioStageScenePreview");
   const heading = useId();
@@ -41,7 +42,7 @@ export function StudioStageScenePreview({
         className={cn("absolute inset-x-0 top-0 z-40 flex min-h-11 items-center justify-center gap-3 bg-canvas p-2.5 text-left text-fg",
           full ? "h-[72px]" : "bottom-0", STUDIO_FOCUS_RING)}>
         <span className={cn("overflow-hidden rounded-lg", full ? "relative h-full aspect-[80/51]" : "absolute inset-2.5")}>
-          <StudioStageIllustration source={source} layers={layers} large />
+          <StudioStageIllustration source={source} fullSource={fullSource} layers={layers} fallback={fallback} large />
         </span>
         <span className={cn("flex min-h-11 items-center gap-2 rounded-xl bg-panel px-3 text-sm font-semibold",
           !full && "absolute right-3 top-3 shadow-sm")}>
@@ -71,7 +72,7 @@ export function StudioStageScenePreview({
         </button>
       </header>
       <div className="relative isolate flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-2xl border border-line bg-panel">
-        <StudioStageIllustration source={source} title={title} layers={layers} fallback={fallback} large />
+        <StudioStageIllustration source={source} fullSource={fullSource} title={title} layers={layers} fallback={fallback} large />
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-auto min-w-0 flex-1 basis-36" aria-live="polite" aria-atomic="true">
@@ -92,5 +93,23 @@ export function StudioStageScenePreview({
         </button>
       </div>
     </section>, surface.target,
+  );
+}
+
+export function StudioStageEmptyPreview({ surface, busy, onReset }: {
+  readonly surface: StudioStagePreviewSurface;
+  readonly busy: boolean;
+  readonly onReset: () => void;
+}) {
+  const bt = useBilingual("StudioStageScenePreview");
+  return createPortal(
+    <div className={cn("absolute inset-x-0 top-0 z-40 flex min-w-0 flex-wrap items-center justify-center gap-2 overflow-y-auto bg-canvas p-2 text-sm text-fg [word-break:keep-all]",
+      surface.compact?.sheet === "full" ? "h-[72px]" : "bottom-0")}>
+      <span>{bt("일치하는 장면이 없어요.", "No scenes found.")}</span>
+      <button type="button" disabled={busy} onClick={surface.compact ? onReset : surface.onClose}
+        className={cn("min-h-11 min-w-11 rounded-xl border border-line bg-card px-2 text-xs font-semibold hover:bg-raised", STUDIO_FOCUS_RING)}>
+        {surface.compact ? bt("모두 보기", "Show all") : bt("빈 무대 보기", "Show the empty stage")}
+      </button>
+    </div>, surface.target,
   );
 }
