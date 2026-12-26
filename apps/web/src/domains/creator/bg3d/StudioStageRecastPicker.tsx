@@ -6,6 +6,9 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { applyStageFaceWeights, type StageFaceHost } from "./studio-stage-character-controls";
+import { STAGE_FACE_BROW_KEYS } from "./studio-stage-face-binding";
+import { stageFaceMeasurements } from "./studio-stage-face-measurements";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { WEBTOON_STAGE_CAST, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 
@@ -13,6 +16,8 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 interface Props {
+  readonly h?: StageFaceHost;
+  readonly onExpressionChange?: () => void;
   readonly currentHash: string;
   readonly instanceId: string;
   readonly disabled: boolean;
@@ -56,7 +61,7 @@ export function StudioStageRecastPicker(props: Props) {
   return <RecastChoices key={props.instanceId + ":" + props.currentHash} {...props} current={current} />;
 }
 
-function RecastChoices({ current, instanceId, disabled, profile = chooseStageAssetProfile({}), onSpawn }:
+function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, profile = chooseStageAssetProfile({}), onSpawn }:
   Props & { readonly current: WebtoonStageActor }) {
   const bt = useBilingual("StudioStageRecastPicker");
   const controls = useId();
@@ -86,8 +91,16 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
       .map(field => words(field).join("")).join(" ");
     return [{ id, entry, label, outfit, height, text }];
   }) : [], [bt, current, expanded, profile]);
+  const [resetFailed, setResetFailed] = useState(false);
+  // 잠시 숨긴 눈썹 값도 원고에 남는다. 모델을 받기 전에 실제 배역별 변위 지원 범위를 확인한다.
+  const selected = h?.selectedCustomModel;
+  const usesBrows = expanded && selected?.id === instanceId
+    && selected.morph?.targets.some(({ targetKey }) => STAGE_FACE_BROW_KEYS.has(targetKey));
   const terms = words(query);
-  const results = roster.filter(item => terms.every(term => item.text.includes(term)));
+  const matches = roster.filter(item => terms.every(term => item.text.includes(term)));
+  const blocked = usesBrows ? matches.filter(item => !stageFaceMeasurements("sha256:" + item.entry.sha256)?.hasBrows) : [];
+  const results = blocked.length ? matches.filter(item => !blocked.includes(item)) : matches;
+  const names = blocked.map(item => item.label).join(" · ");
   const active = Math.min(cursor, results.length - 1);
 
   // 키보드로 열면 곧바로 검색한다. 터치로 열 때는 가상 키보드 대신 첫 줄을 보여 준다.
@@ -116,6 +129,7 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
 
   function filter(value: string) {
     setQuery(value);
+    setResetFailed(false);
     setCursor(0);
     if (grid.current) grid.current.scrollTop = 0;
   }
@@ -180,9 +194,24 @@ function RecastChoices({ current, instanceId, disabled, profile = chooseStageAss
               <span>{bt("사진을 눌러 이 자리의 배역을 바꾸세요.", "Pick a new character for this spot.")}</span>
               <span className="shrink-0 font-semibold tabular-nums">{bt(results.length + "명", results.length + " found")}</span>
               {results.length === 1 && <span className="sr-only">{results[0].label}</span>}
-            </> : bt("다른 배역을 찾지 못했어요. 이름이나 옷차림, 키를 바꿔 검색해 보세요.",
+            </> : blocked.length ? bt("현재 눈썹 모양을 유지할 수 있는 배역이 없어요.",
+              "No matches support the current brow shape.") : bt("다른 배역을 찾지 못했어요. 이름이나 옷차림, 키를 바꿔 검색해 보세요.",
               "No other characters match. Try a different name, outfit or height.")}
           </div>
+          {blocked.length > 0 && <div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-raised px-2 py-1 leading-relaxed">
+            <span className="min-w-0 flex-1 basis-36" role="status">{resetFailed
+              ? bt("눈썹을 바꾸지 못했어요. 선택과 잠금을 확인해 주세요.", "Could not reset the brows. Check the selection and lock.")
+              : bt(names + " 배역은 눈썹을 초기화한 뒤 선택할 수 있어요. 입 모양은 유지돼요.",
+                "Reset the brows to choose " + names + ". The mouth shape stays the same.")}</span>
+            {h?.updateCustomModelMorph && <button type="button" disabled={disabled || selected?.locked}
+              className={cn("min-h-11 touch-manipulation rounded-lg border border-line bg-card px-2 font-semibold disabled:opacity-50", STUDIO_FOCUS_RING)}
+              onClick={() => {
+                if (!applyStageFaceWeights(h, instanceId, STAGE_FACE_BROW_KEYS, [])) { setResetFailed(true); return; }
+                filter(query);
+                search.current?.focus();
+                onExpressionChange?.();
+              }}>{bt("눈썹만 초기화", "Reset brows only")}</button>}
+          </div>}
           {results.length > 0 && <div ref={grid} role="toolbar" aria-label={bt("새 배역 후보", "Replacement characters")}
             className="relative grid max-h-[clamp(7rem,26dvh,13rem)] min-w-0 gap-1 overflow-y-auto p-1"
             style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 4rem), 1fr))" }}

@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
 import { isStudioBg3dReservedKeyEvent } from "./studio-bg3d-scene-keyboard";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
+import type { StageFaceHost } from "./studio-stage-character-controls";
+import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { WEBTOON_STAGE_CAST, webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -35,6 +37,69 @@ function openPicker() {
 }
 
 describe("장면에서 선택한 인물의 배역 교체", () => {
+  it.each(["mobile", "desktop"] as const)("%s에서 눈썹이 호환되는 배역을 먼저 보여주고 한 번의 수정으로 입 모양을 보존한다", profile => {
+    const props = target();
+    const mouth = { targetKey: "mesh-0:target-1", weightOffset: 0.32 };
+    const morph = { enabled: true, weight: 0.7, targets: [mouth, { targetKey: "mesh-0:target-3", weightOffset: 1 }] };
+    const actor = { id: props.instanceId, modelId: "webtoon-seoyun", name: "서윤", morph };
+    const update = vi.fn<NonNullable<StageFaceHost["updateCustomModelMorph"]>>((id, patch, mode) => {
+      expect(id).toBe(actor.id);
+      expect(mode).toBe("expression");
+      expect(patch(morph)).toEqual({ ...morph, targets: [mouth] });
+      return true;
+    });
+    const h: StageFaceHost = {
+      selectedCustomModel: actor, selectedIds: new Set([actor.id]), updateCustomModelMorph: update,
+      selectedModelMorphTargets: STAGE_FACE_CHANNELS.map((name, i) => ({ key: "mesh-0:target-" + i, name })),
+    };
+    const onExpressionChange = vi.fn();
+    const { rerender } = render(<StudioStageRecastPicker {...props} profile={profile} h={h} onExpressionChange={onExpressionChange} />);
+    const { grid, search } = openPicker();
+    expect(within(grid).getAllByRole("button")).toHaveLength(17);
+    expect(within(grid).queryByRole("button", { name: /배역 교체 (교한|현 |태경|민준)/u })).toBeNull();
+    fireEvent.change(search, { target: { value: "민준" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(screen.getByText(/민준.*입 모양은 유지/u)).toBeTruthy();
+    expect(props.onSpawn).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "눈썹만 초기화" }));
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(onExpressionChange).toHaveBeenCalledOnce();
+    const next = { ...actor, morph: { ...morph, targets: [mouth] } };
+    rerender(<StudioStageRecastPicker {...props} profile={profile} h={{ ...h, selectedCustomModel: next }} />);
+    expect(document.activeElement).toBe(search);
+    expect(search.value).toBe("민준");
+    expect(screen.queryByRole("button", { name: "눈썹만 초기화" })).toBeNull();
+    fireEvent.keyDown(search, { key: "ArrowDown" });
+    const button = screen.getByRole("button", { name: /배역 교체 민준/u });
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(props.onSpawn).toHaveBeenCalledOnce();
+  });
+
+  it("꺼 둔 눈썹 값도 보호하며 뒤늦게 잠기거나 선택이 바뀐 인물을 수정하지 않는다", () => {
+    const props = target();
+    const actor = {
+      id: props.instanceId, modelId: "webtoon-seoyun", name: "서윤",
+      morph: { enabled: false, weight: 0, targets: [{ targetKey: "mesh-0:target-2", weightOffset: 0 }] },
+    };
+    const update = vi.fn(() => true);
+    const h = { selectedCustomModel: actor, updateCustomModelMorph: update, getSelectedCustomModel: () => ({ ...actor, locked: true }) };
+    const { rerender } = render(<StudioStageRecastPicker {...props} h={h} />);
+    const { grid } = openPicker();
+    expect(within(grid).queryByRole("button", { name: /민준/u })).toBeNull();
+    const clear = screen.getByRole<HTMLButtonElement>("button", { name: "눈썹만 초기화" });
+    fireEvent.click(clear);
+    expect(screen.getByText(/눈썹을 바꾸지 못했어요/u)).toBeTruthy();
+    rerender(<StudioStageRecastPicker {...props} disabled h={h} />);
+    expect(clear.disabled).toBe(true);
+    rerender(<StudioStageRecastPicker {...props} h={{ ...h, getSelectedCustomModel: () => ({ ...actor, id: "other" }) }} />);
+    fireEvent.click(clear);
+    expect(update).not.toHaveBeenCalled();
+    expect(props.onSpawn).not.toHaveBeenCalled();
+  });
+
   it.each(["mobile", "desktop"] as const)("다른 기기에서 저장한 현 배역을 제외하고 %s용 반입 항목과 선택한 개체만 보낸다", profile => {
     const props = target();
     const actor = webtoonStageModel("seoyun", profile === "desktop" ? "mobile" : "desktop");
