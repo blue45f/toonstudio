@@ -95,7 +95,7 @@ describe("2D 배경 이미지의 실제 프로젝트 아카이브", () => {
     expect(store).toHaveBeenCalledWith(f.bytes, { expected: f.asset });
     expect(store).toHaveBeenCalledWith(originalBytes, { expected: originalAsset });
     const restoredElement = imported.project.pagesList[0]?.elements[0];
-    if (!restoredElement || !("bg3dScene" in restoredElement)) throw Error("원본 장면 없음");
+    if (!restoredElement || typeof restoredElement !== "object" || !("bg3dScene" in restoredElement)) throw Error("원본 장면 없음");
     const restoredScene = serializeStudioBg3dSceneDocument(restoredElement.bg3dScene);
     const expectedScene = serializeStudioBg3dSceneDocument(scene);
     if (!restoredScene || !expectedScene) throw Error("장면 직렬화 실패");
