@@ -9,7 +9,9 @@
 
 use alloc::vec::Vec;
 
-use crate::scalar_clamp_sort::{copy_slice_prefix, heapsort_u64, Int3WeldMap};
+use crate::scalar_clamp_sort::{
+    copy_slice_prefix, heapsort_u64, try_vec_zeroed_f32, Int3WeldMap,
+};
 use crate::xpbd_cloth_capsules::{
     all_finite_f32, all_finite_f64, all_nonneg_finite_f32, xpbd_solve_distance_constraints_f32,
     xpbd_solve_sampled_capsules_f32, XPBD_SAMPLED_CAPSULE_F64_STRIDE,
@@ -179,129 +181,120 @@ fn build_self_collision_pairs_inner(
         )
         .map_err(|_| Scene3dKernelError::AllocationFailed)?;
 
-    let (pos_v, _) = positions.as_chunks::<3>();
-    for (p, pos) in pos_v.iter().enumerate() {
-        let ix = floor_f64(f64::from(pos[0]) / cell_size) as i64;
-        let iy = floor_f64(f64::from(pos[1]) / cell_size) as i64;
-        let iz = floor_f64(f64::from(pos[2]) / cell_size) as i64;
-        cell_coords.push(ix);
-        cell_coords.push(iy);
-        cell_coords.push(iz);
-        broadphase_work += 1;
-        if broadphase_work + reserved_solver > avail {
-            return Ok(broadphase_abort(
-                candidate_checks,
-                broadphase_work,
-                XPBD_BUDGET_STATUS_WORK_EXCEEDED,
-            ));
-        }
-        let (cid, is_new) = cell_map.get_or_insert_seq([ix, iy, iz]);
-        if is_new {
-            cell_head.push(p as i32);
-            cell_tail.push(p as i32);
-        } else {
-            let c = cid as usize;
-            next_in_cell[cell_tail[c] as usize] = p as i32;
-            cell_tail[c] = p as i32;
-        }
-    }
-
     let mut found_pairs: Vec<u64> = Vec::new();
-    for a in 0..p_cnt {
-        let (cx, cy, cz) = (
-            cell_coords[a * 3],
-            cell_coords[a * 3 + 1],
-            cell_coords[a * 3 + 2],
-        );
-        let (pa, rad_a) = (pos_v[a], f64::from(particle_radii[a]));
-        for dz in -1_i64..=1 {
-            for dy in -1_i64..=1 {
-                for dx in -1_i64..=1 {
-                    broadphase_work += 1;
-                    if broadphase_work + reserved_solver > avail {
-                        return Ok(broadphase_abort(
-                            candidate_checks,
-                            broadphase_work,
-                            XPBD_BUDGET_STATUS_WORK_EXCEEDED,
-                        ));
-                    }
-                    let mut cur = match cell_map.get([cx + dx, cy + dy, cz + dz]) {
-                        Some(cid) => cell_head[cid as usize],
-                        None => -1,
-                    };
-                    while cur >= 0 {
-                        let b = cur as usize;
-                        cur = next_in_cell[b];
-                        candidate_checks += 1;
+    let mut abort_status = XPBD_BUDGET_STATUS_OK;
+    'bp: {
+        let (pos_v, _) = positions.as_chunks::<3>();
+        for (p, pos) in pos_v.iter().enumerate() {
+            let ix = floor_f64(f64::from(pos[0]) / cell_size) as i64;
+            let iy = floor_f64(f64::from(pos[1]) / cell_size) as i64;
+            let iz = floor_f64(f64::from(pos[2]) / cell_size) as i64;
+            cell_coords.push(ix);
+            cell_coords.push(iy);
+            cell_coords.push(iz);
+            broadphase_work += 1;
+            if broadphase_work + reserved_solver > avail {
+                abort_status = XPBD_BUDGET_STATUS_WORK_EXCEEDED;
+                break 'bp;
+            }
+            let (cid, is_new) = cell_map.get_or_insert_seq([ix, iy, iz]);
+            if is_new {
+                cell_head.push(p as i32);
+                cell_tail.push(p as i32);
+            } else {
+                let c = cid as usize;
+                next_in_cell[cell_tail[c] as usize] = p as i32;
+                cell_tail[c] = p as i32;
+            }
+        }
+
+        for a in 0..p_cnt {
+            let (cx, cy, cz) = (
+                cell_coords[a * 3],
+                cell_coords[a * 3 + 1],
+                cell_coords[a * 3 + 2],
+            );
+            let (pa, rad_a) = (pos_v[a], f64::from(particle_radii[a]));
+            for dz in -1_i64..=1 {
+                for dy in -1_i64..=1 {
+                    for dx in -1_i64..=1 {
                         broadphase_work += 1;
                         if broadphase_work + reserved_solver > avail {
-                            return Ok(broadphase_abort(
-                                candidate_checks,
-                                broadphase_work,
-                                XPBD_BUDGET_STATUS_WORK_EXCEEDED,
-                            ));
+                            abort_status = XPBD_BUDGET_STATUS_WORK_EXCEEDED;
+                            break 'bp;
                         }
-                        if b <= a {
-                            continue;
+                        let mut cur = match cell_map.get([cx + dx, cy + dy, cz + dz]) {
+                            Some(cid) => cell_head[cid as usize],
+                            None => -1,
+                        };
+                        while cur >= 0 {
+                            let b = cur as usize;
+                            cur = next_in_cell[b];
+                            candidate_checks += 1;
+                            broadphase_work += 1;
+                            if broadphase_work + reserved_solver > avail {
+                                abort_status = XPBD_BUDGET_STATUS_WORK_EXCEEDED;
+                                break 'bp;
+                            }
+                            if b <= a {
+                                continue;
+                            }
+                            broadphase_work += 1;
+                            if broadphase_work + reserved_solver > avail {
+                                abort_status = XPBD_BUDGET_STATUS_WORK_EXCEEDED;
+                                break 'bp;
+                            }
+                            let key = (u64::from(a as u32) << 32) | u64::from(b as u32);
+                            if !excl_packed.is_empty() && excl_packed.binary_search(&key).is_ok() {
+                                continue;
+                            }
+                            let pb = pos_v[b];
+                            let sep_x = f64::from(pb[0]) - f64::from(pa[0]);
+                            let sep_y = f64::from(pb[1]) - f64::from(pa[1]);
+                            let sep_z = f64::from(pb[2]) - f64::from(pa[2]);
+                            let min_dist = rad_a + f64::from(particle_radii[b]);
+                            if (sep_x * sep_x + sep_y * sep_y) + sep_z * sep_z
+                                >= min_dist * min_dist
+                            {
+                                continue;
+                            }
+                            reserved_solver = reserved_solver.saturating_add(solver_iters);
+                            if broadphase_work + reserved_solver > avail {
+                                abort_status = XPBD_BUDGET_STATUS_WORK_EXCEEDED;
+                                break 'bp;
+                            }
+                            if found_pairs.len() >= max_pairs {
+                                abort_status = XPBD_BUDGET_STATUS_PAIRS_EXCEEDED;
+                                break 'bp;
+                            }
+                            found_pairs
+                                .try_reserve(1)
+                                .map_err(|_| Scene3dKernelError::AllocationFailed)?;
+                            found_pairs.push(key);
                         }
-                        broadphase_work += 1;
-                        if broadphase_work + reserved_solver > avail {
-                            return Ok(broadphase_abort(
-                                candidate_checks,
-                                broadphase_work,
-                                XPBD_BUDGET_STATUS_WORK_EXCEEDED,
-                            ));
-                        }
-                        let key = (u64::from(a as u32) << 32) | u64::from(b as u32);
-                        if !excl_packed.is_empty() && excl_packed.binary_search(&key).is_ok() {
-                            continue;
-                        }
-                        let pb = pos_v[b];
-                        let sep_x = f64::from(pb[0]) - f64::from(pa[0]);
-                        let sep_y = f64::from(pb[1]) - f64::from(pa[1]);
-                        let sep_z = f64::from(pb[2]) - f64::from(pa[2]);
-                        let min_dist = rad_a + f64::from(particle_radii[b]);
-                        if (sep_x * sep_x + sep_y * sep_y) + sep_z * sep_z >= min_dist * min_dist {
-                            continue;
-                        }
-                        reserved_solver = reserved_solver.saturating_add(solver_iters);
-                        if broadphase_work + reserved_solver > avail {
-                            return Ok(broadphase_abort(
-                                candidate_checks,
-                                broadphase_work,
-                                XPBD_BUDGET_STATUS_WORK_EXCEEDED,
-                            ));
-                        }
-                        if found_pairs.len() >= max_pairs {
-                            return Ok(broadphase_abort(
-                                candidate_checks,
-                                broadphase_work,
-                                XPBD_BUDGET_STATUS_PAIRS_EXCEEDED,
-                            ));
-                        }
-                        found_pairs
-                            .try_reserve(1)
-                            .map_err(|_| Scene3dKernelError::AllocationFailed)?;
-                        found_pairs.push(key);
                     }
                 }
             }
         }
+
+        let pair_count = found_pairs.len();
+        let ordering_work: u64 = if pair_count > 1 {
+            let ceil_log2 = u64::from(usize::BITS - (pair_count - 1).leading_zeros());
+            (pair_count as u64).saturating_mul(1 + ceil_log2)
+        } else {
+            pair_count as u64
+        };
+        broadphase_work = broadphase_work.saturating_add(ordering_work);
+        if broadphase_work + reserved_solver > avail {
+            abort_status = XPBD_BUDGET_STATUS_WORK_EXCEEDED;
+        }
     }
 
-    let pair_count = found_pairs.len();
-    let ordering_work: u64 = if pair_count > 1 {
-        let ceil_log2 = u64::from(usize::BITS - (pair_count - 1).leading_zeros());
-        (pair_count as u64).saturating_mul(1 + ceil_log2)
-    } else {
-        pair_count as u64
-    };
-    broadphase_work = broadphase_work.saturating_add(ordering_work);
-    if broadphase_work + reserved_solver > avail {
+    if abort_status != XPBD_BUDGET_STATUS_OK {
         return Ok(broadphase_abort(
             candidate_checks,
             broadphase_work,
-            XPBD_BUDGET_STATUS_WORK_EXCEEDED,
+            abort_status,
         ));
     }
     heapsort_u64(&mut found_pairs);
@@ -725,12 +718,12 @@ pub fn xpbd_step_substep_f32(
     let self_pair_cnt = self_pairs.len() / 2;
 
     // Step 3: `0..iterations` 메모리 내 제약 반복 해결 (FFI 왕복 0회)
-    let mut dist_lambdas = try_alloc_vec_filled(total_dist, 0.0_f32)?;
-    let mut self_lambdas = try_alloc_vec_filled(self_pair_cnt, 0.0_f32)?;
+    let mut dist_lambdas = try_vec_zeroed_f32(total_dist)?;
+    let mut self_lambdas = try_vec_zeroed_f32(self_pair_cnt)?;
     let cap_lam_len = p_cnt
         .checked_mul(cap_cnt)
         .ok_or(Scene3dKernelError::InvalidDimensions)?;
-    let mut cap_lambdas = try_alloc_vec_filled(cap_lam_len, 0.0_f32)?;
+    let mut cap_lambdas = try_vec_zeroed_f32(cap_lam_len)?;
     let mut cap_contact_mask = try_alloc_vec_filled(cap_lam_len, 0_u8)?;
     let (mut sel_idx, mut sel_f32) = if cap_cnt > 0 {
         let sel_len = p_cnt
@@ -738,7 +731,7 @@ pub fn xpbd_step_substep_f32(
             .ok_or(Scene3dKernelError::InvalidDimensions)?;
         (
             try_alloc_vec_filled(p_cnt, -1_i32)?,
-            try_alloc_vec_filled(sel_len, 0.0_f32)?,
+            try_vec_zeroed_f32(sel_len)?,
         )
     } else {
         (Vec::new(), Vec::new())

@@ -16,7 +16,7 @@ use crate::vrm_garment_capsule_guard::{
     VRM_GUARD_CAP_METRIC_STRIDE, VRM_GUARD_SUMMARY_U32_LEN,
 };
 use crate::wasm_ffi::{
-    check_regions, cmul_const, cmul_u32, finish_count, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi,
+    check_regions, cmul_u32, cmul_u32_x4, finish_count, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi,
     rw,
 };
 use crate::FFI_ERR_INVALID_PARAMETER;
@@ -191,8 +191,7 @@ pub unsafe extern "C" fn wasm_scene3d_selective_gaussian_bilateral_rgba(
         if r.wrapping_sub(1) >= SELECTIVE_BLUR_MAX_RADIUS {
             return Err(FFI_ERR_INVALID_PARAMETER);
         }
-        let pixels = cmul_u32(width, height)?;
-        let bytes = cmul_const(pixels, 4)?;
+        let bytes = cmul_u32_x4(width, height)?;
         let diam = r * 2 + 1;
         let spatial_len = diam * diam;
         check_regions(&[

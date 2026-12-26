@@ -18,7 +18,19 @@ import {
   type StudioHumanoidBoneName,
 } from "./humanoid-bones";
 
-import { allFinite, classifyProportionFrame, containsNonUniformScale, isFiniteInvertibleMatrix, isUniformPositiveScale, TRANSFORM_EPSILON } from "./studio-vrm-proportion-rig-transforms";
+import {
+  allocateOwnedTransformBuffer,
+  allFinite,
+  captureOwnedTransformsInto,
+  classifyProportionFrame,
+  containsNonUniformScale,
+  isFiniteInvertibleMatrix,
+  isFiniteVector3,
+  isUniformPositiveScale,
+  restoreOwnedTransforms,
+  TRANSFORM_EPSILON,
+  type OwnedTransform,
+} from "./studio-vrm-proportion-rig-transforms";
 import { resolveActualProportionMetrics } from "./studio-vrm-proportion-rig-metrics";
 import type { StudioVrmBodyShape } from "./studio-vrm-body-shape-core";
 import {
@@ -231,14 +243,13 @@ type CapturedBone = {
   readonly carriesHumanoidDescendant: boolean;
 };
 
-type OwnedTransform = {
-  readonly node: THREE.Object3D;
-  readonly position: THREE.Vector3;
-  readonly quaternion: THREE.Quaternion;
-  readonly scale: THREE.Vector3;
-};
-
 const PRESET_RATIO_EPSILON = 1e-9;
+
+/** 슬라이더 연속 적용 시 매 프레임 `Vector3`/`Matrix4` 생성을 없애는 모듈 스크래치. */
+const _scratchDesiredWorld = new THREE.Vector3();
+const _scratchParentInverse = new THREE.Matrix4();
+const _scratchRootInverse = new THREE.Matrix4();
+const _scratchWorldPos = new THREE.Vector3();
 
 function freezeVec3(x: number, y: number, z: number): StudioVrmVec3 {
   return Object.freeze([x, y, z]) as StudioVrmVec3;
@@ -460,8 +471,8 @@ function captureHierarchy(
     if (!semanticFrame || !immediateParent) {
       return createFailure("invalid-hierarchy", `Raw humanoid bone ${name} has no usable parent frame.`, name);
     }
-    const logicalOffset = semanticFrame.worldToLocal(node.getWorldPosition(new THREE.Vector3()));
-    if (!allFinite(logicalOffset.toArray())) {
+    const logicalOffset = semanticFrame.worldToLocal(node.getWorldPosition(_scratchWorldPos));
+    if (!isFiniteVector3(logicalOffset)) {
       return createFailure("unsafe-transform", `Raw humanoid rest offset ${name} is not finite.`, name);
     }
     captures.push({
@@ -488,28 +499,6 @@ function captureHierarchy(
   );
   const snapshot: StudioVrmBoneHierarchySnapshot = Object.freeze({ headLength, bones });
   return { ok: true, captures: Object.freeze(captures), snapshot, sourceProportionsOnly };
-}
-
-function captureOwnedTransforms(
-  root: THREE.Object3D,
-  captures: readonly CapturedBone[]
-): readonly OwnedTransform[] {
-  return [root, ...captures.map(({ node }) => node)].map((node) => ({
-    node,
-    position: node.position.clone(),
-    quaternion: node.quaternion.clone(),
-    scale: node.scale.clone(),
-  }));
-}
-
-function restoreOwnedTransforms(root: THREE.Object3D, transforms: readonly OwnedTransform[]) {
-  for (const transform of transforms) {
-    transform.node.position.copy(transform.position);
-    transform.node.quaternion.copy(transform.quaternion);
-    transform.node.scale.copy(transform.scale);
-    transform.node.updateMatrix();
-  }
-  root.updateMatrixWorld(true);
 }
 
 function isExactRestTarget(capture: CapturedBone, target: StudioVrmProportionBoneTarget) {
@@ -559,22 +548,22 @@ function writeTargets(
         capture.node.position.set(target.position[0], target.position[1], target.position[2]);
       } else {
         root.updateMatrixWorld(true);
-        const desiredWorld = new THREE.Vector3(...target.position).applyMatrix4(
-          capture.semanticFrame.matrixWorld
-        );
+        _scratchDesiredWorld
+          .set(target.position[0], target.position[1], target.position[2])
+          .applyMatrix4(capture.semanticFrame.matrixWorld);
         if (!isFiniteInvertibleMatrix(capture.immediateParent.matrixWorld)) return false;
-        const actualParentInverse = capture.immediateParent.matrixWorld.clone().invert();
-        capture.node.position.copy(desiredWorld.applyMatrix4(actualParentInverse));
+        _scratchParentInverse.copy(capture.immediateParent.matrixWorld).invert();
+        capture.node.position.copy(_scratchDesiredWorld.applyMatrix4(_scratchParentInverse));
       }
     }
     const scaleStaysSafe = capture.carriesHumanoidDescendant
       ? (restoreExactRest && capture.node.scale.equals(capture.restLocalScale)) || isUniformPositiveScale(capture.node.scale)
-      : allFinite(capture.node.scale.toArray()) &&
+      : isFiniteVector3(capture.node.scale) &&
         capture.node.scale.x > 0 &&
         capture.node.scale.y > 0 &&
         capture.node.scale.z > 0 &&
         containsNonUniformScale(capture.node);
-    if (!allFinite(capture.node.position.toArray()) || !scaleStaysSafe) {
+    if (!isFiniteVector3(capture.node.position) || !scaleStaysSafe) {
       return false;
     }
     capture.node.updateMatrix();
@@ -588,16 +577,17 @@ function captureWorldPositions(
   captures: readonly CapturedBone[]
 ): readonly StudioVrmProportionRigWorldPosition[] {
   root.updateMatrixWorld(true);
-  const rootInverse = root.matrixWorld.clone().invert();
-  return Object.freeze(
-    captures.map(({ name, node }) => {
-      const position = node.getWorldPosition(new THREE.Vector3()).applyMatrix4(rootInverse);
-      return Object.freeze({
-        boneName: name,
-        position: freezeVec3(position.x, position.y, position.z),
-      });
-    })
-  );
+  _scratchRootInverse.copy(root.matrixWorld).invert();
+  const out: StudioVrmProportionRigWorldPosition[] = [];
+  for (let i = 0; i < captures.length; i += 1) {
+    const { name, node } = captures[i]!;
+    node.getWorldPosition(_scratchWorldPos).applyMatrix4(_scratchRootInverse);
+    out.push(Object.freeze({
+      boneName: name,
+      position: freezeVec3(_scratchWorldPos.x, _scratchWorldPos.y, _scratchWorldPos.z),
+    }));
+  }
+  return Object.freeze(out);
 }
 
 function invokeLifecycle(callback: () => boolean | void) {
@@ -708,6 +698,7 @@ export function createStudioVrmProportionRigRuntime(
 
   let applyGeneration = 0;
   let disposed = false;
+  const rollbackScratch = allocateOwnedTransformBuffer(adapter.root, captures);
   // The uniform body scale that goes with `committedTargets`, so recovery can restore collider
   // geometry to the same size the committed skeleton was built at.
   let committedUniformScale = NEUTRAL_STUDIO_VRM_PROPORTIONS.overallHeight;
@@ -835,7 +826,7 @@ export function createStudioVrmProportionRigRuntime(
     }
     let targets = provisionalTargets.targets;
 
-    const rollback = captureOwnedTransforms(adapter.root, captures);
+    const rollback = captureOwnedTransformsInto(rollbackScratch);
     const stages: StudioVrmProportionRigStage[] = [];
     const failLifecycle = (stage: StudioVrmProportionRigStage, message: string, detail?: ProportionDetail) => {
       const recovered = recoverCommittedLifecycle(rollback);

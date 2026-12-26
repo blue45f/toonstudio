@@ -2,47 +2,49 @@
  * CAD / sketch / B-Rep-lite kernel (CAD-001–011, 014 subset).
  * Pure geometry for webtoon props — variational OCCT is not required for CAD-001 shipped bar
  * (units · construction geometry · trim/extend · line/arc/circle/ellipse/spline).
+ *
+ * 솔리드(압출·회전·스윕·로프트·쉘/드래프트·질량 측정)와 STEP AP203 ASCII 출력은
+ * `./workspace/studio-cad-solid-step-ops`에 분리해 명시적 이름 재수출로 제공한다.
  */
+
+import {
+  exportStudioCadStepAscii,
+  extrudeStudioCadProfile,
+  loftStudioCadProfiles,
+  measureStudioCadExtrusion,
+  revolveStudioCadProfile,
+  shellDraftStudioCadExtrusion,
+  sweepStudioCadProfile,
+  type StudioCadShellResult,
+  type StudioCadSolidMesh,
+  type StudioCadSweepResult,
+  type StudioCadVec2,
+  type StudioCadVec3,
+} from "./workspace/studio-cad-solid-step-ops";
+
+export {
+  exportStudioCadStepAscii,
+  extrudeStudioCadProfile,
+  loftStudioCadProfiles,
+  measureStudioCadExtrusion,
+  revolveStudioCadProfile,
+  shellDraftStudioCadExtrusion,
+  sweepStudioCadProfile,
+  type StudioCadShellResult,
+  type StudioCadSolidMesh,
+  type StudioCadSweepResult,
+  type StudioCadVec2,
+  type StudioCadVec3,
+};
 
 export const STUDIO_CAD_KERNEL_REVISION = 3 as const;
 
-export type StudioCadVec2 = readonly [number, number];
-export type StudioCadVec3 = readonly [number, number, number];
-
 export type StudioCadCurve =
-  | {
-      readonly kind: "line";
-      readonly a: StudioCadVec2;
-      readonly b: StudioCadVec2;
-      readonly construction?: boolean;
-    }
-  | {
-      readonly kind: "circle";
-      readonly center: StudioCadVec2;
-      readonly radius: number;
-      readonly construction?: boolean;
-    }
-  | {
-      readonly kind: "arc";
-      readonly center: StudioCadVec2;
-      readonly radius: number;
-      readonly startRad: number;
-      readonly endRad: number;
-      readonly construction?: boolean;
-    }
-  | {
-      readonly kind: "ellipse";
-      readonly center: StudioCadVec2;
-      readonly radiusX: number;
-      readonly radiusY: number;
-      readonly rotationRad?: number;
-      readonly construction?: boolean;
-    }
-  | {
-      readonly kind: "spline";
-      readonly points: readonly StudioCadVec2[];
-      readonly construction?: boolean;
-    };
+  | { readonly kind: "line"; readonly a: StudioCadVec2; readonly b: StudioCadVec2; readonly construction?: boolean }
+  | { readonly kind: "circle"; readonly center: StudioCadVec2; readonly radius: number; readonly construction?: boolean }
+  | { readonly kind: "arc"; readonly center: StudioCadVec2; readonly radius: number; readonly startRad: number; readonly endRad: number; readonly construction?: boolean }
+  | { readonly kind: "ellipse"; readonly center: StudioCadVec2; readonly radiusX: number; readonly radiusY: number; readonly rotationRad?: number; readonly construction?: boolean }
+  | { readonly kind: "spline"; readonly points: readonly StudioCadVec2[]; readonly construction?: boolean };
 
 export type StudioCadConstraint =
   | { readonly kind: "horizontal"; readonly curveIndex: number }
@@ -62,10 +64,7 @@ export interface StudioCadSketch {
   readonly constraints: readonly StudioCadConstraint[];
 }
 
-export type StudioCadConstraintState =
-  | "under-constrained"
-  | "fully-constrained"
-  | "over-constrained";
+export type StudioCadConstraintState = "under-constrained" | "fully-constrained" | "over-constrained";
 
 export interface StudioCadConstraintReport {
   readonly state: StudioCadConstraintState;
@@ -95,12 +94,17 @@ function lineDir(c: StudioCadCurve): StudioCadVec2 | null {
   return [dx / l, dz / l];
 }
 
-export function diagnoseStudioCadConstraints(
-  sketch: StudioCadSketch,
-): StudioCadConstraintReport {
+function measureCurveLengthOrRadius(curve: StudioCadCurve): number | null {
+  if (curve.kind === "line") return Math.hypot(curve.b[0] - curve.a[0], curve.b[1] - curve.a[1]);
+  if (curve.kind === "circle" || curve.kind === "arc") return curve.radius;
+  return null;
+}
+
+export function diagnoseStudioCadConstraints(sketch: StudioCadSketch): StudioCadConstraintReport {
   const conflicts: string[] = [];
   const satisfied: number[] = [];
   let locked = 0;
+
   sketch.constraints.forEach((c, i) => {
     if (c.kind === "horizontal" || c.kind === "vertical") {
       const curve = sketch.curves[c.curveIndex];
@@ -109,10 +113,7 @@ export function diagnoseStudioCadConstraints(
         return;
       }
       const d = lineDir(curve)!;
-      const ok =
-        c.kind === "horizontal"
-          ? Math.abs(d[1]) < 1e-3
-          : Math.abs(d[0]) < 1e-3;
+      const ok = c.kind === "horizontal" ? Math.abs(d[1]) < 1e-3 : Math.abs(d[0]) < 1e-3;
       if (ok) {
         satisfied.push(i);
         locked += 1;
@@ -149,16 +150,15 @@ export function diagnoseStudioCadConstraints(
         conflicts.push(`constraint ${i}: distance needs two lines`);
         return;
       }
-      // Approximate distance between line midpoints projected on 2D.
-      const midA: StudioCadVec2 = [(a.a[0] + a.b[0]) / 2, (a.a[1] + a.b[1]) / 2];
-      const midB: StudioCadVec2 = [(b.a[0] + b.b[0]) / 2, (b.a[1] + b.b[1]) / 2];
-      const d = Math.hypot(midA[0] - midB[0], midA[1] - midB[1]);
+      const midAx = (a.a[0] + a.b[0]) * 0.5;
+      const midAy = (a.a[1] + a.b[1]) * 0.5;
+      const midBx = (b.a[0] + b.b[0]) * 0.5;
+      const midBy = (b.a[1] + b.b[1]) * 0.5;
+      const d = Math.hypot(midAx - midBx, midAy - midBy);
       if (Math.abs(d - c.value) < 1e-3) {
         satisfied.push(i);
         locked += 1;
-      } else {
-        conflicts.push(`constraint ${i}: distance ${d.toFixed(4)}≠${c.value}`);
-      }
+      } else conflicts.push(`constraint ${i}: distance ${d.toFixed(4)}≠${c.value}`);
     } else if (c.kind === "equal") {
       const a = sketch.curves[c.a];
       const b = sketch.curves[c.b];
@@ -166,15 +166,8 @@ export function diagnoseStudioCadConstraints(
         conflicts.push(`constraint ${i}: equal missing curves`);
         return;
       }
-      const len = (curve: StudioCadCurve): number | null => {
-        if (curve.kind === "line") {
-          return Math.hypot(curve.b[0] - curve.a[0], curve.b[1] - curve.a[1]);
-        }
-        if (curve.kind === "circle" || curve.kind === "arc") return curve.radius;
-        return null;
-      };
-      const la = len(a);
-      const lb = len(b);
+      const la = measureCurveLengthOrRadius(a);
+      const lb = measureCurveLengthOrRadius(b);
       if (la === null || lb === null) {
         conflicts.push(`constraint ${i}: equal unsupported curve kinds`);
         return;
@@ -182,9 +175,7 @@ export function diagnoseStudioCadConstraints(
       if (Math.abs(la - lb) < 1e-3) {
         satisfied.push(i);
         locked += 1;
-      } else {
-        conflicts.push(`constraint ${i}: equal lengths ${la}≠${lb}`);
-      }
+      } else conflicts.push(`constraint ${i}: equal lengths ${la}≠${lb}`);
     } else if (c.kind === "coincident") {
       const a = sketch.curves[c.a];
       const b = sketch.curves[c.b];
@@ -198,9 +189,7 @@ export function diagnoseStudioCadConstraints(
       if (d < 1e-3) {
         satisfied.push(i);
         locked += 1;
-      } else {
-        conflicts.push(`constraint ${i}: coincident gap ${d.toFixed(4)}`);
-      }
+      } else conflicts.push(`constraint ${i}: coincident gap ${d.toFixed(4)}`);
     } else if (c.kind === "angle") {
       const a = sketch.curves[c.a];
       const b = sketch.curves[c.b];
@@ -215,37 +204,26 @@ export function diagnoseStudioCadConstraints(
       if (Math.abs(ang - c.valueRad) < 1e-2 || Math.abs(Math.PI - ang - c.valueRad) < 1e-2) {
         satisfied.push(i);
         locked += 1;
-      } else {
-        conflicts.push(
-          `constraint ${i}: angle ${ang.toFixed(4)}≠${c.valueRad.toFixed(4)}`,
-        );
-      }
+      } else conflicts.push(`constraint ${i}: angle ${ang.toFixed(4)}≠${c.valueRad.toFixed(4)}`);
     }
   });
-  // DOF approx: 2 per unconstrained line endpoint pair minus locks
+
   const baseDof = sketch.curves.length * 2;
   const dof = Math.max(0, Math.round(baseDof - locked));
   let state: StudioCadConstraintState = "under-constrained";
   if (conflicts.length > 0 && dof === 0) state = "over-constrained";
-  else if (dof === 0 && conflicts.length === 0 && sketch.curves.length > 0) {
-    state = "fully-constrained";
-  } else if (conflicts.length > 0) state = "over-constrained";
+  else if (dof === 0 && conflicts.length === 0 && sketch.curves.length > 0) state = "fully-constrained";
+  else if (conflicts.length > 0) state = "over-constrained";
   return { state, degreesOfFreedom: dof, conflicts, satisfied };
 }
 
 /** CAD-001: append a curve (line/arc/circle/ellipse/spline) with optional construction flag. */
-export function addStudioCadSketchCurve(
-  sketch: StudioCadSketch,
-  curve: StudioCadCurve,
-): StudioCadSketch {
+export function addStudioCadSketchCurve(sketch: StudioCadSketch, curve: StudioCadCurve): StudioCadSketch {
   return { ...sketch, curves: [...sketch.curves, curve] };
 }
 
 /** CAD-001: set units on the sketch. */
-export function setStudioCadSketchUnits(
-  sketch: StudioCadSketch,
-  units: StudioCadSketch["units"],
-): StudioCadSketch {
+export function setStudioCadSketchUnits(sketch: StudioCadSketch, units: StudioCadSketch["units"]): StudioCadSketch {
   return { ...sketch, units };
 }
 
@@ -255,9 +233,7 @@ export function setStudioCadCurveConstruction(
   curveIndex: number,
   construction: boolean,
 ): StudioCadSketch {
-  const curves = sketch.curves.map((c, i) =>
-    i === curveIndex ? { ...c, construction } : c,
-  );
+  const curves = sketch.curves.map((c, i) => (i === curveIndex ? { ...c, construction } : c));
   return { ...sketch, curves };
 }
 
@@ -276,14 +252,12 @@ export function trimStudioCadLine(
   const a0 = Math.max(0, Math.min(1, Math.min(t0, t1)));
   const a1 = Math.max(0, Math.min(1, Math.max(t0, t1)));
   if (a1 - a0 < 1e-9) return sketch;
-  const lerp = (t: number): StudioCadVec2 => [
-    curve.a[0] + (curve.b[0] - curve.a[0]) * t,
-    curve.a[1] + (curve.b[1] - curve.a[1]) * t,
-  ];
+  const dx = curve.b[0] - curve.a[0];
+  const dy = curve.b[1] - curve.a[1];
   const next: StudioCadCurve = {
     kind: "line",
-    a: lerp(a0),
-    b: lerp(a1),
+    a: [curve.a[0] + dx * a0, curve.a[1] + dy * a0],
+    b: [curve.a[0] + dx * a1, curve.a[1] + dy * a1],
     construction: curve.construction,
   };
   const curves = sketch.curves.map((c, i) => (i === curveIndex ? next : c));
@@ -298,9 +272,7 @@ export function extendStudioCadLine(
   distance: number,
 ): StudioCadSketch {
   const curve = sketch.curves[curveIndex];
-  if (!curve || curve.kind !== "line" || !Number.isFinite(distance) || distance === 0) {
-    return sketch;
-  }
+  if (!curve || curve.kind !== "line" || !Number.isFinite(distance) || distance === 0) return sketch;
   const dx = curve.b[0] - curve.a[0];
   const dy = curve.b[1] - curve.a[1];
   const len = Math.hypot(dx, dy) || 1;
@@ -308,18 +280,8 @@ export function extendStudioCadLine(
   const uy = dy / len;
   const next: StudioCadCurve =
     end === "b"
-      ? {
-          kind: "line",
-          a: curve.a,
-          b: [curve.b[0] + ux * distance, curve.b[1] + uy * distance],
-          construction: curve.construction,
-        }
-      : {
-          kind: "line",
-          a: [curve.a[0] - ux * distance, curve.a[1] - uy * distance],
-          b: curve.b,
-          construction: curve.construction,
-        };
+      ? { kind: "line", a: curve.a, b: [curve.b[0] + ux * distance, curve.b[1] + uy * distance], construction: curve.construction }
+      : { kind: "line", a: [curve.a[0] - ux * distance, curve.a[1] - uy * distance], b: curve.b, construction: curve.construction };
   const curves = sketch.curves.map((c, i) => (i === curveIndex ? next : c));
   return { ...sketch, curves };
 }
@@ -338,48 +300,18 @@ export function exerciseStudioCad001SketchPrimitives(): {
 } {
   let sketch = createStudioCadSketch([], [], "mm");
   sketch = addStudioCadSketchCurve(sketch, { kind: "line", a: [0, 0], b: [10, 0] });
-  sketch = addStudioCadSketchCurve(sketch, {
-    kind: "circle",
-    center: [5, 5],
-    radius: 2,
-  });
-  sketch = addStudioCadSketchCurve(sketch, {
-    kind: "arc",
-    center: [0, 5],
-    radius: 3,
-    startRad: 0,
-    endRad: Math.PI / 2,
-  });
-  sketch = addStudioCadSketchCurve(sketch, {
-    kind: "ellipse",
-    center: [8, 8],
-    radiusX: 4,
-    radiusY: 2,
-    rotationRad: 0.2,
-  });
-  sketch = addStudioCadSketchCurve(sketch, {
-    kind: "spline",
-    points: [
-      [0, 0],
-      [2, 3],
-      [5, 1],
-      [8, 4],
-    ],
-  });
+  sketch = addStudioCadSketchCurve(sketch, { kind: "circle", center: [5, 5], radius: 2 });
+  sketch = addStudioCadSketchCurve(sketch, { kind: "arc", center: [0, 5], radius: 3, startRad: 0, endRad: Math.PI / 2 });
+  sketch = addStudioCadSketchCurve(sketch, { kind: "ellipse", center: [8, 8], radiusX: 4, radiusY: 2, rotationRad: 0.2 });
+  sketch = addStudioCadSketchCurve(sketch, { kind: "spline", points: [[0, 0], [2, 3], [5, 1], [8, 4]] });
   sketch = setStudioCadCurveConstruction(sketch, 4, true);
   sketch = setStudioCadSketchUnits(sketch, "mm");
   sketch = trimStudioCadLine(sketch, 0, 0.1, 0.9);
   const trimmed = sketch.curves[0] as Extract<StudioCadCurve, { kind: "line" }>;
-  const trimmedLength = Math.hypot(
-    trimmed.b[0] - trimmed.a[0],
-    trimmed.b[1] - trimmed.a[1],
-  );
+  const trimmedLength = Math.hypot(trimmed.b[0] - trimmed.a[0], trimmed.b[1] - trimmed.a[1]);
   sketch = extendStudioCadLine(sketch, 0, "b", 2);
   const extended = sketch.curves[0] as Extract<StudioCadCurve, { kind: "line" }>;
-  const extendedLength = Math.hypot(
-    extended.b[0] - extended.a[0],
-    extended.b[1] - extended.a[1],
-  );
+  const extendedLength = Math.hypot(extended.b[0] - extended.a[0], extended.b[1] - extended.a[1]);
   return {
     units: sketch.units,
     curveKinds: sketch.curves.map((c) => c.kind),
@@ -399,12 +331,8 @@ export function snapStudioCadSketchAxes(sketch: StudioCadSketch, eps = 1e-3): St
     if (curve.kind !== "line") return curve;
     const dx = curve.b[0] - curve.a[0];
     const dy = curve.b[1] - curve.a[1];
-    if (Math.abs(dy) < eps) {
-      return { ...curve, b: [curve.b[0], curve.a[1]] as const };
-    }
-    if (Math.abs(dx) < eps) {
-      return { ...curve, b: [curve.a[0], curve.b[1]] as const };
-    }
+    if (Math.abs(dy) < eps) return { ...curve, b: [curve.b[0], curve.a[1]] as const };
+    if (Math.abs(dx) < eps) return { ...curve, b: [curve.a[0], curve.b[1]] as const };
     return curve;
   });
   return { ...sketch, curves };
@@ -446,98 +374,6 @@ export function buildStudioCadRectangleSketch(
   );
 }
 
-export interface StudioCadSolidMesh {
-  readonly positions: Float32Array;
-  readonly indices: Uint32Array;
-}
-
-/** CAD-005: extrude closed polyline profile along +Y. */
-export function extrudeStudioCadProfile(
-  profile: readonly StudioCadVec2[],
-  height: number,
-): StudioCadSolidMesh | null {
-  if (profile.length < 3 || !Number.isFinite(height) || height === 0) return null;
-  const n = profile.length;
-  const positions = new Float32Array(n * 2 * 3);
-  for (let i = 0; i < n; i += 1) {
-    positions[i * 3] = profile[i]![0];
-    positions[i * 3 + 1] = 0;
-    positions[i * 3 + 2] = profile[i]![1];
-    positions[(n + i) * 3] = profile[i]![0];
-    positions[(n + i) * 3 + 1] = height;
-    positions[(n + i) * 3 + 2] = profile[i]![1];
-  }
-  const indices: number[] = [];
-  // bottom + top fan
-  for (let i = 1; i + 1 < n; i += 1) {
-    indices.push(0, i + 1, i);
-    indices.push(n, n + i, n + i + 1);
-  }
-  for (let i = 0; i < n; i += 1) {
-    const a = i;
-    const b = (i + 1) % n;
-    const c = n + b;
-    const d = n + i;
-    indices.push(a, b, c, a, c, d);
-  }
-  return { positions, indices: new Uint32Array(indices) };
-}
-
-/** CAD-005: revolve profile around Y. */
-export function revolveStudioCadProfile(
-  profile: readonly StudioCadVec2[],
-  segments = 16,
-): StudioCadSolidMesh | null {
-  if (profile.length < 2) return null;
-  const segs = Math.max(3, Math.min(64, Math.trunc(segments)));
-  const ring = profile.length;
-  const positions: number[] = [];
-  for (let s = 0; s < segs; s += 1) {
-    const ang = (s / segs) * Math.PI * 2;
-    const c = Math.cos(ang);
-    const sn = Math.sin(ang);
-    for (const p of profile) {
-      const x = p[0] * c;
-      const z = p[0] * sn;
-      positions.push(x, p[1], z);
-    }
-  }
-  const indices: number[] = [];
-  for (let s = 0; s < segs; s += 1) {
-    const s0 = s * ring;
-    const s1 = ((s + 1) % segs) * ring;
-    for (let i = 0; i + 1 < ring; i += 1) {
-      indices.push(s0 + i, s0 + i + 1, s1 + i + 1, s0 + i, s1 + i + 1, s1 + i);
-    }
-  }
-  return { positions: new Float32Array(positions), indices: new Uint32Array(indices) };
-}
-
-/** CAD-014: area/volume approx for extruded solid. */
-export function measureStudioCadExtrusion(
-  profile: readonly StudioCadVec2[],
-  height: number,
-): { readonly area: number; readonly volume: number; readonly centroid: StudioCadVec3 } {
-  let area2 = 0;
-  let cx = 0;
-  let cz = 0;
-  for (let i = 0; i < profile.length; i += 1) {
-    const p = profile[i]!;
-    const q = profile[(i + 1) % profile.length]!;
-    const cross = p[0] * q[1] - q[0] * p[1];
-    area2 += cross;
-    cx += (p[0] + q[0]) * cross;
-    cz += (p[1] + q[1]) * cross;
-  }
-  const area = Math.abs(area2) * 0.5;
-  const a = area2 || 1;
-  return {
-    area,
-    volume: area * Math.abs(height),
-    centroid: [cx / (3 * a), height / 2, cz / (3 * a)],
-  };
-}
-
 export interface StudioCadFeatureNode {
   readonly id: string;
   readonly kind: "sketch" | "extrude" | "revolve" | "fillet" | "pattern";
@@ -547,9 +383,7 @@ export interface StudioCadFeatureNode {
 }
 
 /** CAD-011 feature history tree — reorder/suppress/rebuild order. */
-export function orderStudioCadFeatureTree(
-  features: readonly StudioCadFeatureNode[],
-): {
+export function orderStudioCadFeatureTree(features: readonly StudioCadFeatureNode[]): {
   readonly buildOrder: readonly string[];
   readonly cycles: readonly string[];
 } {
@@ -577,207 +411,7 @@ export function orderStudioCadFeatureTree(
   return { buildOrder: order, cycles };
 }
 
-// ---------------------------------------------------------------------------
-// CAD-006 sweep/loft, CAD-008 shell/draft, CAD-012 mates, CAD-015 STEP export
-// ---------------------------------------------------------------------------
-
-export type StudioCadSweepResult = {
-  readonly ok: true;
-  readonly positions: Float32Array;
-  readonly indices: Uint32Array;
-  readonly pathSamples: number;
-  readonly profileVerts: number;
-  readonly continuity: "C0" | "G1-approx";
-  readonly failedSections: number;
-} | {
-  readonly ok: false;
-  readonly reason: string;
-};
-
-/** CAD-006: sweep a 2D profile along a 3D path (guide rail). */
-export function sweepStudioCadProfile(
-  profile: readonly StudioCadVec2[],
-  path: readonly StudioCadVec3[],
-): StudioCadSweepResult {
-  if (profile.length < 3) return { ok: false, reason: "profile needs ≥3 points" };
-  if (path.length < 2) return { ok: false, reason: "path needs ≥2 samples" };
-  const n = profile.length;
-  const m = path.length;
-  const positions = new Float32Array(n * m * 3);
-  let failedSections = 0;
-  for (let s = 0; s < m; s += 1) {
-    const p = path[s]!;
-    const prev = path[Math.max(0, s - 1)]!;
-    const next = path[Math.min(m - 1, s + 1)]!;
-    let tx = next[0] - prev[0];
-    let ty = next[1] - prev[1];
-    let tz = next[2] - prev[2];
-    const tl = Math.hypot(tx, ty, tz);
-    if (tl < 1e-9) {
-      failedSections += 1;
-      tx = 0; ty = 1; tz = 0;
-    } else {
-      tx /= tl; ty /= tl; tz /= tl;
-    }
-    // Build a simple frame: up≈Y, right = T×up
-    let ux = 0, uy = 1, uz = 0;
-    let rx = ty * uz - tz * uy;
-    let ry = tz * ux - tx * uz;
-    let rz = tx * uy - ty * ux;
-    let rl = Math.hypot(rx, ry, rz);
-    if (rl < 1e-9) {
-      ux = 1; uy = 0; uz = 0;
-      rx = ty * uz - tz * uy;
-      ry = tz * ux - tx * uz;
-      rz = tx * uy - ty * ux;
-      rl = Math.hypot(rx, ry, rz) || 1;
-    }
-    rx /= rl; ry /= rl; rz /= rl;
-    // recompute up = right × tangent
-    ux = ry * tz - rz * ty;
-    uy = rz * tx - rx * tz;
-    uz = rx * ty - ry * tx;
-    for (let i = 0; i < n; i += 1) {
-      const u = profile[i]![0];
-      const v = profile[i]![1];
-      const idx = (s * n + i) * 3;
-      positions[idx] = p[0] + rx * u + ux * v;
-      positions[idx + 1] = p[1] + ry * u + uy * v;
-      positions[idx + 2] = p[2] + rz * u + uz * v;
-    }
-  }
-  const indices: number[] = [];
-  for (let s = 0; s < m - 1; s += 1) {
-    for (let i = 0; i < n; i += 1) {
-      const a = s * n + i;
-      const b = s * n + ((i + 1) % n);
-      const c = (s + 1) * n + ((i + 1) % n);
-      const d = (s + 1) * n + i;
-      indices.push(a, b, c, a, c, d);
-    }
-  }
-  return {
-    ok: true,
-    positions,
-    indices: new Uint32Array(indices),
-    pathSamples: m,
-    profileVerts: n,
-    continuity: failedSections === 0 ? "G1-approx" : "C0",
-    failedSections,
-  };
-}
-
-/** CAD-006: loft between two profiles (same vertex count preferred). */
-export function loftStudioCadProfiles(
-  profileA: readonly StudioCadVec2[],
-  profileB: readonly StudioCadVec2[],
-  height: number,
-): StudioCadSweepResult {
-  if (profileA.length < 3 || profileB.length < 3) {
-    return { ok: false, reason: "profiles need ≥3 points" };
-  }
-  const n = Math.min(profileA.length, profileB.length);
-  if (profileA.length !== profileB.length) {
-    // still loft with min count; mark as failed section diagnostic
-  }
-  const positions = new Float32Array(n * 2 * 3);
-  for (let i = 0; i < n; i += 1) {
-    positions[i * 3] = profileA[i]![0];
-    positions[i * 3 + 1] = 0;
-    positions[i * 3 + 2] = profileA[i]![1];
-    positions[(n + i) * 3] = profileB[i]![0];
-    positions[(n + i) * 3 + 1] = height;
-    positions[(n + i) * 3 + 2] = profileB[i]![1];
-  }
-  const indices: number[] = [];
-  for (let i = 0; i < n; i += 1) {
-    const a = i;
-    const b = (i + 1) % n;
-    const c = n + b;
-    const d = n + i;
-    indices.push(a, b, c, a, c, d);
-  }
-  return {
-    ok: true,
-    positions,
-    indices: new Uint32Array(indices),
-    pathSamples: 2,
-    profileVerts: n,
-    continuity: profileA.length === profileB.length ? "G1-approx" : "C0",
-    failedSections: profileA.length === profileB.length ? 0 : 1,
-  };
-}
-
-export type StudioCadShellResult = {
-  readonly ok: true;
-  readonly outerVolume: number;
-  readonly innerVolume: number;
-  readonly shellVolume: number;
-  readonly thickness: number;
-  readonly draftDeg: number;
-  readonly failureFaces: readonly string[];
-} | {
-  readonly ok: false;
-  readonly reason: string;
-  readonly failureFaces: readonly string[];
-};
-
-/** CAD-008: shell thickness + draft angle diagnostics on extruded box profile. */
-export function shellDraftStudioCadExtrusion(
-  profile: readonly StudioCadVec2[],
-  height: number,
-  thickness: number,
-  draftDeg: number,
-): StudioCadShellResult {
-  if (profile.length < 3) {
-    return { ok: false, reason: "profile needs ≥3 points", failureFaces: ["profile"] };
-  }
-  if (!(thickness > 0) || !Number.isFinite(thickness) || !Number.isFinite(height) || height <= 0) {
-    return {
-      ok: false,
-      reason: "thickness/height invalid",
-      failureFaces: ["inner-offset"],
-    };
-  }
-  const outer = measureStudioCadExtrusion(profile, height);
-  // Shrink profile by thickness (uniform inset on AABB of profile) — compare to measured extents only
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-  for (const p of profile) {
-    minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]);
-    minZ = Math.min(minZ, p[1]); maxZ = Math.max(maxZ, p[1]);
-  }
-  const w = maxX - minX;
-  const d = maxZ - minZ;
-  const failureFaces: string[] = [];
-  if (w <= 2 * thickness) failureFaces.push("face-x");
-  if (d <= 2 * thickness) failureFaces.push("face-z");
-  if (height <= 2 * thickness) failureFaces.push("face-y");
-  if (failureFaces.length) {
-    return { ok: false, reason: "shell thickness exceeds face thickness", failureFaces };
-  }
-  const draft = (draftDeg * Math.PI) / 180;
-  const taper = Math.tan(draft) * height;
-  const innerW = Math.max(1e-6, w - 2 * thickness - taper);
-  const innerD = Math.max(1e-6, d - 2 * thickness - taper);
-  const innerH = Math.max(1e-6, height - 2 * thickness);
-  const innerVolume = innerW * innerD * innerH;
-  return {
-    ok: true,
-    outerVolume: outer.volume,
-    innerVolume,
-    shellVolume: Math.max(0, outer.volume - innerVolume),
-    thickness,
-    draftDeg,
-    failureFaces: [],
-  };
-}
-
-export type StudioCadMateKind =
-  | "coincident"
-  | "concentric"
-  | "distance"
-  | "angle"
-  | "lock";
+export type StudioCadMateKind = "coincident" | "concentric" | "distance" | "angle" | "lock";
 
 export type StudioCadMate = {
   readonly id: string;
@@ -803,7 +437,16 @@ export function solveStudioCadAssemblyMates(
   readonly locked: number;
   readonly kinds: readonly string[];
 } {
-  const map = new Map(parts.map((p) => [p.id, { ...p, position: [...p.position] as [number, number, number], rotationRad: [...p.rotationRad] as [number, number, number] }]));
+  const map = new Map(
+    parts.map((p) => [
+      p.id,
+      {
+        id: p.id,
+        position: [p.position[0], p.position[1], p.position[2]] as [number, number, number],
+        rotationRad: [p.rotationRad[0], p.rotationRad[1], p.rotationRad[2]] as [number, number, number],
+      },
+    ]),
+  );
   let solved = 0;
   let locked = 0;
   const kinds = new Set<string>();
@@ -844,42 +487,4 @@ export function solveStudioCadAssemblyMates(
     locked,
     kinds: [...kinds].sort(),
   };
-}
-
-/** CAD-015: export a simple faceted STEP AP203-ish ASCII from a solid mesh. */
-export function exportStudioCadStepAscii(
-  solid: StudioCadSolidMesh,
-  productName = "ToonStudioSolid",
-): {
-  readonly text: string;
-  readonly pointCount: number;
-  readonly faceCount: number;
-  readonly bytes: number;
-} {
-  const pts: string[] = [];
-  const n = solid.positions.length / 3;
-  for (let i = 0; i < n; i += 1) {
-    const x = solid.positions[i * 3]!;
-    const y = solid.positions[i * 3 + 1]!;
-    const z = solid.positions[i * 3 + 2]!;
-    pts.push(`#${10 + i}=CARTESIAN_POINT('',(${x},${y},${z}));`);
-  }
-  const faces = solid.indices.length / 3;
-  const body = [
-    "ISO-10303-21;",
-    "HEADER;",
-    "FILE_DESCRIPTION(('ToonStudio CAD-015 lite export'),'2;1');",
-    `FILE_NAME('${productName}.step','',('toonstudio'),(''),'','','');`,
-    "FILE_SCHEMA(('AUTOMOTIVE_DESIGN'));",
-    "ENDSEC;",
-    "DATA;",
-    `#1=PRODUCT('${productName}','${productName}','',(#2));`,
-    ...pts,
-    `#900=ADVANCED_FACE('',(#901),#902,.T.);`,
-    `#901=CLOSED_SHELL('',(#900));`,
-    `#910=MANIFOLD_SOLID_BREP('',#901);`,
-    "ENDSEC;",
-    "END-ISO-10303-21;",
-  ].join("\n");
-  return { text: body, pointCount: n, faceCount: faces, bytes: body.length };
 }
