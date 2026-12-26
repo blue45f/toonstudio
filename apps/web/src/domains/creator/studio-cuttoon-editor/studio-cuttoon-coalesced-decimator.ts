@@ -21,11 +21,15 @@ const DEFAULT_MAX_MERGED_SPAN_DOC_PX = 16;
 const PRESSURE_EXTREMA_EPSILON = 0.012;
 const PRESSURE_DELTA_PRESERVE_THRESHOLD = 0.035;
 const TILT_DELTA_PRESERVE_DEG = 4;
+const SPHERICAL_TILT_DELTA_PRESERVE_RAD = (TILT_DELTA_PRESERVE_DEG * Math.PI) / 180;
+const SPHERICAL_PERPENDICULAR_EPSILON_RAD = 1e-3;
 
 export interface StudioCoalescedSampleLike {
   readonly pressure?: number;
   readonly tiltX?: number;
   readonly tiltY?: number;
+  readonly altitudeAngle?: number;
+  readonly azimuthAngle?: number;
   readonly twist?: number;
   readonly tangentialPressure?: number;
   readonly timeStamp?: number;
@@ -125,6 +129,32 @@ export interface StudioCoalescedDecimationResult<T> {
 
 function finiteOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function circularAngleDeltaRad(a: number, b: number): number {
+  const tau = Math.PI * 2;
+  const raw = Math.abs(a - b) % tau;
+  return raw > Math.PI ? tau - raw : raw;
+}
+
+function hasSignificantSphericalTiltShift(
+  curr: StudioCoalescedSampleLike,
+  anchor: StudioCoalescedSampleLike,
+): boolean {
+  const currAlt = curr.altitudeAngle;
+  const anchorAlt = anchor.altitudeAngle;
+  if (typeof currAlt !== "number" || !Number.isFinite(currAlt)) return false;
+  if (typeof anchorAlt !== "number" || !Number.isFinite(anchorAlt)) return false;
+  if (Math.abs(currAlt - anchorAlt) >= SPHERICAL_TILT_DELTA_PRESERVE_RAD) return true;
+  const isTilted =
+    currAlt < Math.PI / 2 - SPHERICAL_PERPENDICULAR_EPSILON_RAD
+    || anchorAlt < Math.PI / 2 - SPHERICAL_PERPENDICULAR_EPSILON_RAD;
+  if (!isTilted) return false;
+  const currAz = curr.azimuthAngle;
+  const anchorAz = anchor.azimuthAngle;
+  if (typeof currAz !== "number" || !Number.isFinite(currAz)) return false;
+  if (typeof anchorAz !== "number" || !Number.isFinite(anchorAz)) return false;
+  return circularAngleDeltaRad(currAz, anchorAz) >= SPHERICAL_TILT_DELTA_PRESERVE_RAD;
 }
 
 function directionAngleDeg(
@@ -324,7 +354,8 @@ export function decimateStudioCoalescedPointerBatch<T extends StudioCoalescedSam
       Math.abs(finiteOr(currSample.tiltX, 0) - finiteOr(anchorSample.tiltX, 0))
         >= TILT_DELTA_PRESERVE_DEG
       || Math.abs(finiteOr(currSample.tiltY, 0) - finiteOr(anchorSample.tiltY, 0))
-        >= TILT_DELTA_PRESERVE_DEG;
+        >= TILT_DELTA_PRESERVE_DEG
+      || hasSignificantSphericalTiltShift(currSample, anchorSample);
 
     // 직선에서도 배럴 회전과 접선 필압은 브러시 자국을 바꾼다. 변하는 구간의
     // 양쪽 표본을 그대로 유지해 한 번의 미세 회전이나 양·음 접선 필압도 지우지 않는다.

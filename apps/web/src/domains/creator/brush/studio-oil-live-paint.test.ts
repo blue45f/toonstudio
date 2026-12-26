@@ -5,6 +5,7 @@ import type { StudioOilRibbonIncrementalPaintInput } from "./studio-oil-ribbon-i
 const mocked = vi.hoisted(() => ({
   canonical: vi.fn(() => ({ wetIntoWetApplied: true, usedLiveDestination: true, hitPass: false })),
   incremental: vi.fn(() => ({ wetIntoWetApplied: true, usedLiveDestination: true, hitPass: false })),
+  release: vi.fn(),
 }));
 vi.mock("./studio-oil-ribbon-paint", () => ({ paintStudioOilRibbonCarrier: mocked.canonical }));
 
@@ -24,9 +25,15 @@ describe("유화 증분 최적화의 지연 로드", () => {
     const loaded = new Promise<void>((resolve) => { release = resolve; });
     vi.doMock("./studio-oil-ribbon-incremental-paint", async () => {
       await loaded;
-      return { paintStudioOilRibbonCarrierIncremental: mocked.incremental };
+      return {
+        paintStudioOilRibbonCarrierIncremental: mocked.incremental,
+        releaseStudioOilRibbonIncrementalCache: mocked.release,
+      };
     });
-    const { paintStudioOilRibbonCarrierIncremental: paint } = await import("./studio-oil-live-paint");
+    const {
+      paintStudioOilRibbonCarrierIncremental: paint,
+      releaseStudioOilRibbonIncrementalCache: releaseCache,
+    } = await import("./studio-oil-live-paint");
     expect(paint(context, input(`${state}-page-a`))).toMatchObject({ usedLiveDestination: true });
     expect(mocked.canonical).toHaveBeenCalledTimes(1);
     expect(mocked.incremental).not.toHaveBeenCalled();
@@ -37,6 +44,8 @@ describe("유화 증분 최적화의 지연 로드", () => {
     expect(mocked.incremental).not.toHaveBeenCalled();
     paint(context, input("new-page-b"));
     expect(mocked.incremental).toHaveBeenCalledExactlyOnceWith(context, input("new-page-b"));
+    releaseCache("new-page-b");
+    expect(mocked.release).toHaveBeenCalledExactlyOnceWith("new-page-b");
   });
 
   it("로드 실패에도 같은 정본 혼색을 유지하며 반복 로드를 만들지 않는다", async () => {

@@ -431,6 +431,7 @@ export function runStudioQueueDeferredStrokePostprocess(input: {
   const client = input.clientRef.current
     ?? (input.clientRef.current = new StudioStrokePostprocessWorkerClient({
       timeoutMs: STUDIO_DEFERRED_STROKE_POSTPROCESS_TIMEOUT_MS,
+      idleKeepAliveMs: 30_000,
     }));
   void client.postprocess(input.finished.points, input.strength, {
     preserveCorners: input.preserveCornersForStroke,
