@@ -33,7 +33,7 @@ describe("studio live socket wire ownership boundary", () => {
       "./studio-live-bg3d-reader-capability",
       "./studio-crdt-binary-wire",
       "./studio-live-collaboration-protocol",
-      "@/shared/lib/studio-live-lock-resource",
+      "@toonstudio/contracts/studio-live-lock-resource",
     ]);
     expect(wire.source).not.toMatch(/socket\.io-client|studio-live-socket-endpoint|runtime-api-base/);
     expect(wire.source).not.toMatch(

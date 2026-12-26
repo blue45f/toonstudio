@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   parseStudioLiveLockResourceScope,
   studioLiveLockResourcesConflict,
-} from "./studio-live-lock-resource";
+} from "@toonstudio/contracts/studio-live-lock-resource";
 
 import { studioLiveLayerAwareLockResourcesConflict } from "@/domains/creator/live/studio-live-mutation-guard";
 

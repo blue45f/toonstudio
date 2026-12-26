@@ -12,7 +12,7 @@ import {
   type StudioLiveParticipant,
 } from "./studio-live-collaboration-protocol";
 
-import { studioLiveLockResourcesConflict } from "@/shared/lib/studio-live-lock-resource";
+import { studioLiveLockResourcesConflict } from "@toonstudio/contracts/studio-live-lock-resource";
 
 export type ServerRole = StudioLiveParticipant["role"];
 export type StudioLiveLockRevision = bigint;

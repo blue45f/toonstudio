@@ -351,6 +351,7 @@ export const PLAZA_COPY = Object.freeze({
   "minimap.open": { ko: "지도 열기", en: "Open map" },
   "minimap.close": { ko: "지도 닫기", en: "Close map" },
   "minimap.jump": { ko: "{zone} 칸으로 걷기", en: "Walk to {zone}" },
+  "minimap.counts": { ko: "참여자 {people}명 · 모집 {openings}명", en: "{people} people · {openings} openings" },
   "minimap.you": { ko: "내 위치", en: "Your spot" },
   "stage.emptyHint": { ko: "예시로 동선을 살펴보거나 내 상태를 먼저 올려 보세요.", en: "Preview the floor with examples or share your status first." },
   "stage.stepWalk": { ko: "걸어서 둘러보기", en: "Walk around" },

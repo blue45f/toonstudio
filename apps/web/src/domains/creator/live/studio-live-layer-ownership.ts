@@ -15,7 +15,7 @@ import {
 } from "./studio-live-mutation-guard";
 
 import { formatI18nTemplate } from "@/shared/lib/i18n-bilingual-copy";
-import { parseStudioLiveLockResourceScope } from "@/shared/lib/studio-live-lock-resource";
+import { parseStudioLiveLockResourceScope } from "@toonstudio/contracts/studio-live-lock-resource";
 
 
 export const STUDIO_LIVE_LAYER_OWNERSHIP_VERSION =

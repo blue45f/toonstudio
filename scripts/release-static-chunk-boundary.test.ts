@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 
 import ts from "typescript";
@@ -11,7 +11,6 @@ const leaves = ["brush/material-pressure-model", "brush/hand-feel-media-load", "
 const strokeDataLeaves = ["brush/studio-brush-input-color-dynamics", "brush/studio-brush-scatter-count", "brush/studio-brush-picture-codec"];
 const metadataLeaves = ["studio-project-version", "studio-revision-document-extensions", "studio-webtoon-canvas-presets", "studio-tool-search"];
 const lockResourceContract = "packages/contracts/src/studio-live-lock-resource.ts";
-const lockResourceFacade = "apps/web/src/domains/creator/contracts/studio-live-lock-resource.ts";
 const manual = createStudioManualChunks({ isInitialIconModule: () => false, isStudioCoreIconModule: () => false });
 
 const archiveModule = "../save-first/studio-project-package-with-workspace";
@@ -93,14 +92,19 @@ describe("release static chunk isolation", () => {
       expect(manual(resolve(`apps/web/src/domains/creator/${file}`))).toBeUndefined();
     }
   });
-  it("잠금 계약의 구현과 공개 호환 진입점을 같은 작은 청크에 유지한다", () => {
-    for (const file of [lockResourceContract, lockResourceFacade]) {
-      expect(manual(resolve(file))).toBe("studio-tiny-capability-contracts");
-    }
+  it("웹과 API가 같은 잠금 계약을 읽고 브라우저에서는 이 모듈만 작은 계약 청크에 둔다", () => {
+    expect(manual(resolve(lockResourceContract))).toBe("studio-tiny-capability-contracts");
     expect(manual(resolve("packages/contracts/src/index.ts"))).toBeUndefined();
     expect(manual(resolve("packages/contracts/src/studio-live-protocol.ts"))).toBeUndefined();
-    expect(readFileSync(lockResourceFacade, "utf8").replace(/\/\*[\s\S]*?\*\//gu, "").trim())
-      .toBe('export * from "@toonstudio/contracts/studio-live-lock-resource";');
+    for (const path of ["apps/web/src/domains/creator/contracts", "apps/web/src/shared/lib"]) {
+      expect(existsSync(resolve(path, "studio-live-lock-resource.ts"))).toBe(false);
+    }
+    for (const file of [
+      "apps/web/src/domains/creator/live/studio-live-socket-wire.ts",
+      "apps/api/src/modules/creator/studio-live-lock.repository.ts",
+    ]) {
+      expect(readFileSync(file, "utf8")).toContain('from "@toonstudio/contracts/studio-live-lock-resource"');
+    }
     const packageManifest = JSON.parse(readFileSync("packages/contracts/package.json", "utf8"));
     expect(packageManifest.exports["./studio-live-lock-resource"]).toEqual({
       types: "./src/studio-live-lock-resource.ts",
