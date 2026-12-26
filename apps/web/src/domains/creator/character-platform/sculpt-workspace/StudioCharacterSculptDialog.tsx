@@ -564,7 +564,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       <div data-character-shaper-stage="true" className="relative grid min-h-0 min-w-0 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]">
         <CharacterBackplateLayer backplate={backplate} framing={outputFraming} suspended={suspendCut} />
         <CharacterViewport h={h} presentation="shaper" framingPoseId={activePoseId ?? undefined}
-          stillPreview={!paintActive && !ui.drawer && !busyReason && (!binding.previewEntryId || (detail.handDetail && binding.compareActive))} />
+          stillPreview={!paintActive && !ui.drawer && !busyReason && (!binding.previewEntryId || detail.groomPreview || (detail.handDetail && binding.compareActive))} />
         <CharacterShaperCompositionGuide framing={outputFraming} />
         <CharacterBackplateControls backplate={backplate} h={backplateCameraHost(h)} framing={outputFraming} hidden={paintActive} suspendGuides={suspendCut} />
       </div>

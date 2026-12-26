@@ -514,6 +514,16 @@ describe("StudioCharacterShaperDialog shell", () => {
     expect(screen.getAllByRole("button", { name: /^확대$/ })).toHaveLength(1);
   });
 
+  it.each([
+    ["groom-preview/panel/1", null, true],
+    ["groom-preview/panel/2", "헤어를 만드는 중", false],
+    ["hair:bob", null, false],
+    ["eyes:romance-sparkle", null, false],
+  ] as const)("헤어 가이드가 준비된 경우에만 미리보기 중 정지 화면을 정밀하게 그린다 (%s)", (previewEntryId, busyReason, refine) => {
+    renderDialog({ width: 375, binding: makeBinding({ previewEntryId, busyReason }) });
+    expect(screen.getByTestId("viewport").dataset.stillPreview).toBe(String(refine));
+  });
+
   it.each([390, 1440])("얼굴·헤어·손 슬롯을 열면 %spx에서도 원하는 부위만 한 번에 확대한다", (width) => {
     const { h } = renderDialog({ width });
     fireEvent.click(categoryButton("face"));
