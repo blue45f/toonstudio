@@ -15,6 +15,11 @@ import { HANDOFF_EN, INTENT_EN, paletteText } from "../command-palette-copy-en";
 import type { PALETTE_COMMANDS, PALETTE_STUDIO_TOOLS, palettePagesForLocale } from "../command-palette-data";
 import type { CommandContext, PaletteSelectedItem } from "../command-palette-types";
 
+import {
+  isDestructiveNaturalCommand,
+  type NaturalIntentActionCandidate,
+} from "./natural-command-intent-parser";
+
 type PaletteCommandItem = (typeof PALETTE_COMMANDS)[number];
 type PaletteStudioToolItem = (typeof PALETTE_STUDIO_TOOLS)[number];
 type PalettePageItem = ReturnType<typeof palettePagesForLocale>[number];
@@ -32,101 +37,196 @@ export interface DispatchPaletteAiIntentParams {
   readonly inspectCommand?: (req: { commandId: string; toolId?: string; label?: string }) => StudioCommandExecutionAvailability;
 }
 
+interface DispatchNaturalCommandCandidateParams {
+  readonly candidate: NaturalIntentActionCandidate;
+  readonly effectiveQuery: string;
+  readonly confirmedExplicitly?: boolean;
+  readonly isComposingNow: () => boolean;
+  readonly claimExecution: () => boolean;
+  readonly addRecentSearch: (query: string) => void;
+  readonly onRequireConfirmation: (candidate: NaturalIntentActionCandidate) => void;
+  readonly onClearRecentSearches?: () => void;
+  readonly toast: (message: string, options?: ToastOptions) => void;
+  readonly playSfx: CommandContext["playSfx"];
+  readonly closePalette: () => void;
+  readonly navigate: (href: string) => void;
+  readonly inspectCommand?: (req: { commandId: string; toolId?: string; label?: string }) => StudioCommandExecutionAvailability;
+}
+
 /**
- * AI 자연어 의도 라우터 결과를 스튜디오 실시간 명령 또는 목적지 라우트로 1클릭 실행한다.
+ * 한 줄 자연어 실행 후보를 라이브 스튜디오 명령 또는 정본 라우트로 실행한다.
+ * 삭제·초기화·비우기 등 파괴적 의도는 명시적 확인 전까지 절대 자동 실행하지 않는다.
  */
-export function dispatchPaletteAiIntent(params: DispatchPaletteAiIntentParams): void {
+export function dispatchNaturalCommandCandidate(
+  params: DispatchNaturalCommandCandidateParams,
+): boolean {
   const {
-    match,
+    candidate,
     effectiveQuery,
+    confirmedExplicitly = false,
     isComposingNow,
     claimExecution,
     addRecentSearch,
+    onRequireConfirmation,
+    onClearRecentSearches,
     toast,
     playSfx,
     closePalette,
     navigate,
     inspectCommand = inspectStudioCommandExecutionFromPalette,
   } = params;
-  if (isComposingNow()) return;
+  if (isComposingNow()) return false;
 
-  const { node, confidence, compiledPrompt } = match;
+  const needsConfirm =
+    candidate.requiresConfirmation
+    || candidate.safety === "confirm-required"
+    || isDestructiveNaturalCommand(effectiveQuery);
+
+  if (needsConfirm && !confirmedExplicitly) {
+    onRequireConfirmation(candidate);
+    playSfx("tick");
+    return false;
+  }
+
+  if (candidate.id === "guarded-clear-search-history") {
+    if (!claimExecution()) return false;
+    onClearRecentSearches?.();
+    toast(paletteText("최근 검색 기록을 모두 지웠어요.", "Recent searches cleared."), { tone: "info" });
+    playSfx("tick");
+    closePalette();
+    return true;
+  }
+
+  if (!candidate.route && !candidate.studioCommandId) {
+    return false;
+  }
+
+  const intentId = candidate.featureNodeId ?? candidate.id;
   const timestamp = Date.now();
   studioCommandEventBus.emit("intent:routed", {
-    query: effectiveQuery || node.titleKo,
-    intentId: node.id,
-    route: node.route,
-    confidence,
+    query: effectiveQuery || candidate.titleKo,
+    intentId,
+    route: candidate.route,
+    confidence: candidate.confidence,
     timestamp,
   });
 
   const currentPath = typeof window !== "undefined" ? window.location.pathname : "";
   const inStudio = currentPath === "/studio" || currentPath.startsWith("/studio/");
-  if (inStudio && node.studioCommandId) {
-    const request = { commandId: node.studioCommandId, toolId: node.toolIds[0], label: node.titleKo };
+  if (inStudio && candidate.studioCommandId && candidate.studioCommandId !== "cmd-clear-history") {
+    const request = {
+      commandId: candidate.studioCommandId,
+      toolId: candidate.toolIds[0],
+      label: candidate.titleKo,
+    };
     if (inspectCommand(request).status === "executable") {
-      if (!claimExecution()) return;
+      if (!claimExecution()) return false;
       requestStudioCommandExecutionFromPalette(request);
       studioCommandEventBus.emit("intent:executed", {
-        intentId: node.id,
-        route: node.route,
-        label: node.titleKo,
+        intentId,
+        route: candidate.route,
+        label: candidate.titleKo,
         source: "ai-intent",
-        prompt: compiledPrompt,
+        prompt: candidate.compiledPrompt,
         timestamp,
       });
-      toast(paletteText(`AI 빠른 실행: '${node.titleKo}'`, `AI quick action: '${INTENT_EN[node.id]?.title ?? node.titleKo}'`), { tone: "success" });
+      toast(
+        paletteText(`바로 실행: '${candidate.titleKo}'`, `Quick action: '${candidate.titleEn}'`),
+        { tone: "success" },
+      );
       playSfx("tick");
       closePalette();
-      return;
+      return true;
     }
   }
 
-  if (!claimExecution()) return;
+  if (!candidate.route) return false;
+  if (!claimExecution()) return false;
+
   studioCommandEventBus.emit("intent:executed", {
-    intentId: node.id,
-    route: node.route,
-    label: node.titleKo,
+    intentId,
+    route: candidate.route,
+    label: candidate.titleKo,
     source: "ai-intent",
-    prompt: compiledPrompt,
+    prompt: candidate.compiledPrompt,
     timestamp,
   });
   studioCommandEventBus.emit("route:navigate-requested", {
-    href: node.route,
+    href: candidate.route,
     source: "ai-intent",
-    reason: match.reasonKo,
+    reason: candidate.summaryKo,
     timestamp,
   });
-  if (effectiveQuery.trim()) addRecentSearch(effectiveQuery.trim());
+  if (effectiveQuery.trim() && !needsConfirm) {
+    addRecentSearch(effectiveQuery.trim());
+  }
   playSfx("pop");
   closePalette();
-  navigate(node.route);
+  navigate(candidate.route);
+  return true;
 }
 
 /**
- * `ai-intent-<id>` 선택 시 우측 미리보기 패널에 대응되는 도구·명령·페이지 항목을 연결한다.
+ * 빠른 워크플로 칩(StudioIntentRouteMatch)을 1클릭 실행한다.
+ */
+export function dispatchPaletteAiIntent(params: DispatchPaletteAiIntentParams): void {
+  const { match } = params;
+  const english = INTENT_EN[match.node.id];
+  const candidate: NaturalIntentActionCandidate = {
+    id: match.node.id,
+    titleKo: match.node.titleKo,
+    titleEn: english?.title ?? match.node.titleEn,
+    actionLabelKo: match.node.actionLabelKo,
+    actionLabelEn: english?.action ?? match.node.titleEn,
+    summaryKo: match.reasonKo,
+    summaryEn: english?.summary ?? match.node.titleEn,
+    route: match.node.route,
+    studioCommandId: match.node.studioCommandId,
+    toolIds: match.node.toolIds,
+    safety: "safe",
+    requiresConfirmation: false,
+    score: match.score,
+    confidence: match.confidence,
+    matchedSignals: match.matchedSignals,
+    source: "deterministic",
+    featureNodeId: match.node.id,
+    compiledPrompt: match.compiledPrompt,
+  };
+  dispatchNaturalCommandCandidate({
+    ...params,
+    candidate,
+    onRequireConfirmation: () => {},
+  });
+}
+
+/**
+ * `ai-intent-<id>` 선택 시 우측 미리보기 패널에 한 줄 실행 후보 또는 연결된 도구를 표시한다.
  */
 export function resolveAiIntentPreviewItem(
   intentId: string,
-  matches: readonly StudioIntentRouteMatch[],
+  candidates: readonly NaturalIntentActionCandidate[],
   tools: readonly PaletteStudioToolItem[],
   commands: readonly PaletteCommandItem[],
   pages: readonly PalettePageItem[],
 ): PaletteSelectedItem {
-  const match = matches.find((item) => item.node.id === intentId);
-  if (!match) return null;
+  const candidate = candidates.find((item) => item.id === intentId);
+  if (!candidate) return null;
 
-  for (const toolId of match.node.toolIds) {
+  if (candidate.requiresConfirmation || !candidate.featureNodeId) {
+    return { type: "natural-intent", candidate };
+  }
+
+  for (const toolId of candidate.toolIds) {
     const tool = tools.find((item) => item.id === toolId);
     if (tool) return { type: "studio-tool", tool };
   }
-  if (match.node.studioCommandId) {
-    const cmd = commands.find((item) => item.id === match.node.studioCommandId);
+  if (candidate.studioCommandId) {
+    const cmd = commands.find((item) => item.id === candidate.studioCommandId);
     if (cmd) return { type: "command", command: cmd };
   }
-  const routeBase = match.node.route.split("?")[0]!.split("#")[0]!;
-  const page = pages.find((item) => item.href === match.node.route || item.href === routeBase);
-  return page ? { type: "page", page } : null;
+  const routeBase = candidate.route.split("?")[0]!.split("#")[0]!;
+  const page = pages.find((item) => item.href === candidate.route || item.href === routeBase);
+  return page ? { type: "page", page } : { type: "natural-intent", candidate };
 }
 
 export interface DispatchPalettePipelineHandoffParams {
