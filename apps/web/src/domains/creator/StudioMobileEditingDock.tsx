@@ -1,6 +1,6 @@
 import { useStudioMobileDockMetrics } from "./hardware/useStudioMobileDockMetrics";
 import { useStudioDockPressFeedback } from "./studio-cuttoon-editor/use-studio-dock-press-feedback";
-import { useIsTablet, useMediaQuery } from "@/shared/hooks/use-media-query";
+import { useIsTablet } from "@/shared/hooks/use-media-query";
 import { studioSelectionCommandsInOptionRow, useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   ArrowDownToLine,
@@ -568,7 +568,6 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   const safeMobileKeyboardInset = Number.isFinite(mobileKeyboardInset)
     ? Math.max(0, Math.round(mobileKeyboardInset))
     : 0;
-  const compactBrushInput = useMediaQuery("(max-height: 300px)") || safeMobileKeyboardInset > 0;
   const drawSettingsOpen = mobileSheet === "draw";
   const drawSettingsVisible = drawSettingsOpen && !brushCatalogOpen;
   const selectionModeActive = tool === "select" && !advancedFillActive;
@@ -936,7 +935,6 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             aria-hidden={drawSettingsVisible ? undefined : true}
             tabIndex={drawSettingsVisible ? -1 : undefined}
             data-studio-sheet-id="draw"
-            data-studio-compact-brush-input={drawSettingsVisible && compactBrushInput ? "true" : undefined}
             data-studio-mobile-sheet={mobileSheet === "draw" ? "draw" : undefined}
             data-studio-sheet-snap={drawSheetSnap}
             onKeyDown={(event) => {

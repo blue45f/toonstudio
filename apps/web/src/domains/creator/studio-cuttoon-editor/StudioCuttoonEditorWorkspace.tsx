@@ -46,6 +46,8 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
   useStudioSheetRequestsAsPanes({ docked: s.isMobile && compact, mobileSheet: s.mobileSheet, setMobileSheet: s.setMobileSheet, clarity, dock: s.studioMobileEditingDockHandlers });
   const [pinnedToolHost, setPinnedToolHost] = useState<HTMLDivElement | null>(null);
   const compactViewport = useMediaQuery("(max-width: 1279px)");
+  // 키보드가 열리면 브라우저에 따라 레이아웃 높이가 줄거나 하단 가림 영역만 생긴다.
+  const compactInput = useMediaQuery("(max-height: 300px)") || s.mobileKeyboardInset > 0;
   const [compactBrushPanelWidth, setCompactBrushPanelWidth] = useState(224);
   const heavy3dOverlayOpen = Boolean(
     s.admittedBg3dOpen
@@ -239,6 +241,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
         aria-label="편집 작업공간"
         tabIndex={-1}
         data-studio-mobile-canvas-workspace={isMobile ? "true" : undefined}
+        data-studio-compact-input={isMobile && compactInput ? "true" : undefined}
         data-studio-cinematic-workspace="v4"
         className={cn(
           // Edge-dock workspace: the mobile dock overlays the scrollport instead of shrinking this
