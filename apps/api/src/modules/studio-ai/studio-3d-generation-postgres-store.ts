@@ -113,18 +113,23 @@ export class PostgresStudio3dGenerationStore
   implements Studio3dGenerationJobStore, Studio3dGenerationArtifactStore
 {
   readonly #transaction = new AsyncLocalStorage<PostgresSql>();
-  readonly #clientPromise: Promise<PostgresSql>;
-  #bootstrapped?: Promise<void>;
+  readonly #normalizedConnectionString: string;
+  readonly #canShareMainPool: boolean;
+  #clientPromise?: Promise<PostgresSql>;
+  #schemaReady?: Promise<void>;
+  #closePromise?: Promise<void>;
 
   constructor(connectionString: string) {
     const url = connectionString.trim();
     if (!url) throw new TypeError("DATABASE_URL is required for the durable 3D generation store.");
-    this.#clientPromise = this.#createClient(url);
+    // 상태 조회에는 설정 검증만 필요하다. 공용 DB 모듈과 연결 풀은 첫 작업에서 준비한다.
+    this.#normalizedConnectionString = normalizePgConnectionStringForTls(url);
+    this.#canShareMainPool = matchesRuntimeDatabaseUrl(this.#normalizedConnectionString);
   }
 
-  async #createClient(connectionString: string): Promise<PostgresSql> {
-    const normalizedConnectionString = normalizePgConnectionStringForTls(connectionString);
-    if (matchesRuntimeDatabaseUrl(normalizedConnectionString)) {
+  async #createClient(): Promise<PostgresSql> {
+    const normalizedConnectionString = this.#normalizedConnectionString;
+    if (this.#canShareMainPool) {
       const { dbPool } = await import("../../platform/database");
       const poolConnection = (dbPool as { options?: { connectionString?: string } }).options?.connectionString;
       if (poolConnection === normalizedConnectionString) {
@@ -146,61 +151,41 @@ export class PostgresStudio3dGenerationStore
   }
 
   async #client(): Promise<PostgresSql> {
-    const active = this.#transaction.getStore();
-    if (active) return active;
+    return this.#transaction.getStore() ?? this.#rootClient();
+  }
+
+  async #rootClient(): Promise<PostgresSql> {
+    if (this.#closePromise) throw new Error("3D generation storage is closed.");
+    this.#clientPromise ??= this.#createClient().catch((error: unknown) => {
+      this.#clientPromise = undefined;
+      throw error;
+    });
     const client = await this.#clientPromise;
-    await this.#bootstrap(client);
+    if (!this.#closePromise) await this.#checkSchema(client);
+    if (this.#closePromise) throw new Error("3D generation storage is closed.");
     return client;
   }
 
-  async #bootstrap(client: PostgresSql): Promise<void> {
-    if (!this.#bootstrapped) {
-      this.#bootstrapped = (async () => {
-        await client.unsafe(`
-          CREATE TABLE IF NOT EXISTS studio_3d_generation_jobs (
-            job_id text PRIMARY KEY,
-            user_id text NOT NULL,
-            idempotency_key_hash text NOT NULL,
-            generation integer NOT NULL,
-            state text NOT NULL,
-            created_at_ms bigint NOT NULL,
-            updated_at_ms bigint NOT NULL,
-            record_json jsonb NOT NULL,
-            UNIQUE (user_id, idempotency_key_hash)
-          )
-        `);
-        await client.unsafe(`
-          CREATE INDEX IF NOT EXISTS studio_3d_generation_jobs_user_created_idx
-          ON studio_3d_generation_jobs (user_id, created_at_ms DESC)
-        `);
-        await client.unsafe(`
-          CREATE TABLE IF NOT EXISTS studio_3d_generation_artifacts (
-            revision_id text PRIMARY KEY,
-            source_job_id text NOT NULL REFERENCES studio_3d_generation_jobs(job_id) ON DELETE RESTRICT,
-            content_hash_sha256 text NOT NULL,
-            byte_length bigint NOT NULL,
-            mime_type text NOT NULL,
-            object_key text NOT NULL,
-            revision_json jsonb NOT NULL,
-            artifact_bytes bytea NOT NULL,
-            created_at_ms bigint NOT NULL
-          )
-        `);
-        await client.unsafe(`
-          CREATE UNIQUE INDEX IF NOT EXISTS studio_3d_generation_artifacts_hash_idx
-          ON studio_3d_generation_artifacts (content_hash_sha256)
-        `);
-      })().catch((error: unknown) => {
-        this.#bootstrapped = undefined;
-        throw error;
-      });
-    }
-    await this.#bootstrapped;
+  async #checkSchema(client: PostgresSql): Promise<void> {
+    // 스키마는 배포 SQL이 관리한다. 준비 검사는 행을 읽거나 테이블·색인을 만들지 않는다.
+    this.#schemaReady ??= client.unsafe(`
+      SELECT job.job_id, job.user_id, job.idempotency_key_hash, job.generation,
+             job.state, job.created_at_ms, job.updated_at_ms, job.record_json,
+             artifact.revision_id, artifact.source_job_id, artifact.content_hash_sha256,
+             artifact.byte_length, artifact.mime_type, artifact.object_key,
+             artifact.revision_json, artifact.artifact_bytes, artifact.created_at_ms
+      FROM studio_3d_generation_jobs AS job
+      CROSS JOIN studio_3d_generation_artifacts AS artifact
+      LIMIT 0
+    `).then(() => undefined).catch((error: unknown) => {
+      this.#schemaReady = undefined;
+      throw error;
+    });
+    await this.#schemaReady;
   }
 
   async withUserLock<T>(userId: string, operation: () => Promise<T>): Promise<T> {
-    const root = await this.#clientPromise;
-    await this.#bootstrap(root);
+    const root = await this.#rootClient();
     return root.begin(async (transaction) => {
       await transaction.unsafe("SELECT pg_advisory_xact_lock(hashtext($1))", [userId]);
       return this.#transaction.run(transaction, operation);
@@ -311,8 +296,18 @@ export class PostgresStudio3dGenerationStore
     });
   }
 
-  async close(): Promise<void> {
+  close(): Promise<void> {
+    this.#closePromise ??= this.#close();
+    return this.#closePromise;
+  }
+
+  async #close(): Promise<void> {
     const client = await this.#clientPromise;
-    await client.end({ timeout: 5 });
+    if (!client) return;
+    try {
+      await this.#schemaReady;
+    } finally {
+      await client.end({ timeout: 5 });
+    }
   }
 }

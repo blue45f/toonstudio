@@ -10,6 +10,7 @@ apps/api/src/config/api-body-parser-boundary.test.ts
 apps/api/src/config/cors.test.ts
 apps/api/src/config/env.test.ts
 apps/api/src/config/security-headers.test.ts
+apps/api/src/config/user-funded-ai-policy.test.ts
 apps/api/src/csrf-middleware.test.ts
 apps/api/src/logging/log-safe.test.ts
 apps/api/src/modules/admin-nestjs-quality
@@ -120,6 +121,7 @@ apps/api/src/modules/production-collaboration/production-web-push-subscription.t
 apps/api/src/modules/production-collaboration/production-webhook-network.test.ts
 apps/api/src/modules/production-collaboration/production-workflow-command.test.ts
 apps/api/src/modules/promotion/promotion.service.error-disclosure.test.ts
+apps/api/src/modules/studio-ai/studio-3d-generation-postgres-store.test.ts
 apps/api/src/modules/studio-ai/studio-3d-generation-provider-identity-store.test.ts
 apps/api/src/modules/studio-ai/studio-3d-generation.service.test.ts
 apps/api/src/modules/studio-ai/studio-ai-capabilities.test.ts

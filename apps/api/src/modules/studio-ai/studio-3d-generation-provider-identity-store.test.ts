@@ -45,7 +45,8 @@ describe("traceable durable provider identity storage", () => {
     driver.query.mockResolvedValueOnce({ rows: [{ sealed_identity: "sealed-identity" }] });
     await expect(store.get(id)).resolves.toBe("sealed-identity");
     await store.delete(id);
-    expect(driver.query.mock.calls.filter(([sql]) => sql.includes("CREATE TABLE"))).toHaveLength(1);
+    expect(driver.query.mock.calls.some(([sql]) => /\b(?:CREATE|ALTER|DROP)\b/iu.test(sql))).toBe(false);
+    expect(driver.query.mock.calls.filter(([sql]) => sql.includes("LIMIT 0"))).toHaveLength(1);
     expect(driver.query.mock.calls[1][1]).toEqual([id, "sealed-identity", 123]);
     expect(driver.query.mock.calls[2][1]).toEqual([id]);
     expect(driver.query.mock.calls[3][1]).toEqual([id]);
@@ -70,7 +71,8 @@ describe("traceable durable provider identity storage", () => {
     const store = new PostgresStudio3dGenerationProviderIdentityStore(url);
     await expect(store.get("job")).rejects.toBe(failure);
     await expect(store.get("job")).resolves.toBeUndefined();
-    expect(driver.query.mock.calls.filter(([sql]) => sql.includes("CREATE TABLE"))).toHaveLength(2);
+    expect(driver.query.mock.calls.some(([sql]) => /\b(?:CREATE|ALTER|DROP)\b/iu.test(sql))).toBe(false);
+    expect(driver.query.mock.calls.filter(([sql]) => sql.includes("LIMIT 0"))).toHaveLength(2);
     driver.query.mockRejectedValueOnce(failure);
     await expect(store.put("job", "sealed", 1)).rejects.toBe(failure);
     await store.close();

@@ -56,7 +56,7 @@ export class PostgresStudio3dGenerationProviderIdentityStore
   #pool?: Pool;
   #poolPromise?: Promise<Pool>;
   #ownsPool = false;
-  #bootstrapPromise?: Promise<void>;
+  #schemaReady?: Promise<void>;
   #closePromise?: Promise<void>;
 
   constructor(connectionString: string) {
@@ -114,20 +114,18 @@ export class PostgresStudio3dGenerationProviderIdentityStore
     if (this.#closePromise) throw new Error("3D provider identity storage is closed.");
     const pool = this.#pool ?? (await this.#resolvePool());
     if (this.#closePromise) throw new Error("3D provider identity storage is closed.");
-    if (!this.#bootstrapPromise) {
-      this.#bootstrapPromise = pool.query(`
-        CREATE TABLE IF NOT EXISTS studio_3d_generation_provider_identities (
-          job_id text PRIMARY KEY,
-          sealed_identity text NOT NULL,
-          updated_at_ms bigint NOT NULL
-        )
+    if (!this.#schemaReady) {
+      this.#schemaReady = pool.query(`
+        SELECT job_id, sealed_identity, updated_at_ms
+        FROM studio_3d_generation_provider_identities
+        LIMIT 0
       `).then(() => undefined).catch((error: unknown) => {
-        // A transient database outage must not permanently poison this warm instance.
-        this.#bootstrapPromise = undefined;
+        // 일시적인 장애가 해소되면 다음 요청에서 다시 확인한다.
+        this.#schemaReady = undefined;
         throw error;
       });
     }
-    await this.#bootstrapPromise;
+    await this.#schemaReady;
     if (this.#closePromise) throw new Error("3D provider identity storage is closed.");
     return pool;
   }
@@ -164,7 +162,7 @@ export class PostgresStudio3dGenerationProviderIdentityStore
   }
 
   close(): Promise<void> {
-    // Closing an unused store never bootstraps its table; shutdown is idempotent.
+    // 실제로 소유한 풀만 한 번 닫는다.
     if (!this.#closePromise) {
       this.#closePromise = this.#pool && this.#ownsPool ? this.#pool.end() : Promise.resolve();
     }
