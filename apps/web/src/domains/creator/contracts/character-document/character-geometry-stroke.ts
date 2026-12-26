@@ -4,7 +4,21 @@ import {
   CharacterGeometryStrokeError, validateCharacterGeometryStrokeDocument,
 } from "./character-geometry-stroke-schema";
 
-export * from "./character-geometry-stroke-schema";
+export {
+  CHARACTER_GEOMETRY_STROKE_DOCUMENT_VERSION,
+  CharacterGeometryStrokeError,
+  createEmptyCharacterGeometryStrokeDocument,
+  validateCharacterGeometryStrokeDocument,
+} from "./character-geometry-stroke-schema";
+export type {
+  CharacterGeometryStroke,
+  CharacterGeometryStrokeAnchor,
+  CharacterGeometryStrokeDocument,
+  CharacterGeometryStrokeMesh,
+  CharacterGeometryStrokePoint,
+  CharacterGeometryStrokeStyle,
+  CharacterGeometryStrokeVector3,
+} from "./character-geometry-stroke-schema";
 
 const EPSILON = 1e-7;
 function add(a: CharacterGeometryStrokeVector3, b: CharacterGeometryStrokeVector3): CharacterGeometryStrokeVector3 {

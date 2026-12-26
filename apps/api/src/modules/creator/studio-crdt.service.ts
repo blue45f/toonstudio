@@ -15,34 +15,11 @@ import * as Y from "yjs";
 import { admitStudioScopedCrdtProbe, type StudioScopedCrdtProbeAdmission } from "./studio-scoped-crdt-write";
 import { StudioScopedWriteDeniedError, type StudioScopedWriteEffectAdmission } from "./studio-scoped-write-effects";
 import { studioScopedRequiresEffectAdmission, type StudioScopedAuthorization } from "./studio-scoped-write-store";
-import {
-  STUDIO_CRDT_RASTER_OPERATIONS_ROOT,
-  appendedStudioCrdtRasterAssetReferences,
-  appendsStudioCrdtRasterCheckpoint,
-  assertStudioCrdtRasterAppendedEventAdmission,
-  assertStudioCrdtRasterAppendedEventsAfterCheckpointHorizon,
-  conflictsWithStudioCrdtRasterRootSnapshot,
-  preservesStudioCrdtRasterRoots,
-  snapshotStudioCrdtRasterRoots,
-} from "@toonstudio/contracts/studio-crdt-raster-document-contract";
-import {
-  STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK,
-} from "@toonstudio/contracts/studio-work-asset-contract";
-import {
-  STUDIO_CRDT_CLUSTER_LOAD_REPOSITORY,
-  type StudioCrdtClusterLoadRepository,
-} from "./studio-crdt-cluster-load.repository";
+import { STUDIO_CRDT_RASTER_OPERATIONS_ROOT, appendedStudioCrdtRasterAssetReferences, appendsStudioCrdtRasterCheckpoint, assertStudioCrdtRasterAppendedEventAdmission, assertStudioCrdtRasterAppendedEventsAfterCheckpointHorizon, conflictsWithStudioCrdtRasterRootSnapshot, preservesStudioCrdtRasterRoots, snapshotStudioCrdtRasterRoots } from "@toonstudio/contracts/studio-crdt-raster-document-contract";
+import { STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK } from "@toonstudio/contracts/studio-work-asset-contract";
+import { STUDIO_CRDT_CLUSTER_LOAD_REPOSITORY, type StudioCrdtClusterLoadRepository } from "./studio-crdt-cluster-load.repository";
 import { StudioCrdtRasterCheckpointCoordinator } from "./studio-crdt-raster-checkpoint.coordinator";
-import {
-  STUDIO_CRDT_UUID_PATTERN as UUID_PATTERN,
-  admitsStudioCrdtShared3dStageEvents,
-  hasValidStudioCrdtRootSchema,
-  isBoundedStudioCrdtId,
-  preservesStudioCrdtDeletionRoots,
-  preservesStudioCrdtShared3dStageRoots,
-  snapshotStudioCrdtR8GrainReferences,
-  snapshotStudioCrdtDeletionRoots,
-  snapshotStudioCrdtShared3dStageRoots,
+import { STUDIO_CRDT_UUID_PATTERN as UUID_PATTERN, admitsStudioCrdtShared3dStageEvents, hasValidStudioCrdtRootSchema, isBoundedStudioCrdtId, preservesStudioCrdtDeletionRoots, preservesStudioCrdtShared3dStageRoots, snapshotStudioCrdtR8GrainReferences, snapshotStudioCrdtDeletionRoots, snapshotStudioCrdtShared3dStageRoots,
   snapshotStudioWorkAssetReferences,
 } from "./studio-crdt-root-schema";
 import {
@@ -68,7 +45,22 @@ import type {
 } from "@toonstudio/contracts/studio-crdt-raster-ops";
 import type { StudioWorkAssetReference } from "@toonstudio/contracts/studio-work-asset-contract";
 
-export * from "./studio-crdt-service-contracts";
+export {
+  StudioCrdtBackpressureError,
+  StudioCrdtDocumentTooLargeError,
+  StudioCrdtInvalidPayloadError,
+  StudioCrdtStorageCorruptionError,
+  StudioCrdtUpdateIdConflictError,
+} from "./studio-crdt-service-contracts";
+export type {
+  StudioCrdtApplyBinaryUpdateInput,
+  StudioCrdtApplyBinaryUpdateResult,
+  StudioCrdtApplyUpdateInput,
+  StudioCrdtApplyUpdateResult,
+  StudioCrdtBinarySyncResult,
+  StudioCrdtServiceOptions,
+  StudioCrdtSyncResult,
+} from "./studio-crdt-service-contracts";
 export { hasValidStudioCrdtRootSchema };
 
 export interface StudioCrdtRasterAssetAdmission {

@@ -76,6 +76,7 @@ jobs:
         run: node "$RUNNER_TEMP/publish-cleanup-summary.mjs"
 
   integrated-branches:
+    # Fork PR Safety: runs only for merged PRs or workflow_dispatch and checks out default_branch only.
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -106,3 +107,30 @@ jobs:
             args+=(--apply)
           fi
           node scripts/cleanup-merged-branches.mjs "${args[@]}"
+
+  cancel-superseded-pr-runs:
+    # Split out actions: write so branch deletion and workflow_dispatch do not hold Actions write permission.
+    # Fork PR Safety: merged PR only, checks out default_branch only (no PR head code is executed).
+    if: ${{ github.event_name == 'pull_request' && github.event.pull_request.merged == true }}
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+
+      - name: Cancel superseded Actions runs for merged pull requests
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CURRENT_RUN_ID: ${{ github.run_id }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: node scripts/cleanup-superseded-actions-runs.mjs --apply

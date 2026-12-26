@@ -470,5 +470,6 @@ export function exportAse(input: {
   return out;
 }
 
-export * from "./csh-codec";
+export { CshParseError, cshShapeToSvgPath, exportCsh, importCsh } from "./csh-codec";
+export type { CshBezierKnot, CshImportResult, CshShapeEntry, CshVectorSubpath } from "./csh-codec";
 

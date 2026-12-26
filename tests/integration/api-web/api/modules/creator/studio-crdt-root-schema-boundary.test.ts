@@ -82,11 +82,7 @@ describe("Studio CRDT root schema ownership boundary", () => {
     expect(schema.valueImports).toEqual([
       "@toonstudio/contracts/studio-authoring-geometry",
       "yjs",
-      "@toonstudio/contracts/studio-brush-material-program-contract",
       "@toonstudio/contracts/studio-crdt-raster-document-contract",
-      "@toonstudio/contracts/studio-ink-input-contract",
-      "@toonstudio/contracts/studio-legacy-pigment-archive",
-      "@toonstudio/contracts/studio-linked-3d-correction",
       "@toonstudio/contracts/studio-work-asset-contract",
       "./studio-crdt-bg3d-shape",
       "./studio-crdt-identifiers",
@@ -95,7 +91,7 @@ describe("Studio CRDT root schema ownership boundary", () => {
       "./studio-crdt-root-schema-primitives",
       "./studio-crdt-root-schema-scene-work-asset",
       "./studio-crdt-root-schema-shared-3d-roots",
-      "./studio-crdt-root-schema-stroke-paint",
+      "./studio-crdt-stroke-root-validator",
     ]);
     expect(schema.valueImports).not.toContain("./studio-crdt.service");
     expect(schema.valueImports).not.toContain("./studio-crdt.repository");
@@ -135,6 +131,7 @@ describe("Studio CRDT root schema ownership boundary", () => {
       "/studio-crdt-root-schema-shared-3d-entry.ts",
       "/studio-crdt-root-schema-shared-3d-roots.ts",
       "/studio-crdt-root-schema-stroke-paint.ts",
+      "/studio-crdt-stroke-root-validator.ts",
     ]) {
       expect([...visited].some((url) => url.endsWith(subSchema)), subSchema).toBe(true);
     }
@@ -182,7 +179,17 @@ describe("Studio CRDT root schema ownership boundary", () => {
     }
     expect(contracts.valueImports.some((specifier) => specifier.includes("web/src"))).toBe(false);
     expect(contracts.dynamicImports).toEqual([]);
-    expect(service).toContain('export * from "./studio-crdt-service-contracts"');
+    expect(service).toContain('} from "./studio-crdt-service-contracts";');
+    for (const name of [
+      "StudioCrdtBackpressureError",
+      "StudioCrdtDocumentTooLargeError",
+      "StudioCrdtInvalidPayloadError",
+      "StudioCrdtStorageCorruptionError",
+      "StudioCrdtUpdateIdConflictError",
+    ]) {
+      expect(service).toContain(`  ${name},`);
+    }
+    expect(service).not.toContain('export * from "./studio-crdt-service-contracts"');
   });
 });
 

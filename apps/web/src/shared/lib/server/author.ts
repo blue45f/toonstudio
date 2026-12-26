@@ -1,1 +1,1 @@
-export * from "@toonstudio/contracts/catalog/author";
+export { getAuthorData, getAuthorStaticParams } from "@toonstudio/contracts/catalog/author";

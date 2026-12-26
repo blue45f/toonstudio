@@ -42,131 +42,36 @@ import {
   STUDIO_SQLITE_OPFS_DIRECTORY,
   type StudioLocalDatabase,
   type StudioSqliteApiHandle,
-  type StudioSqliteDatabaseHandle,
-  type StudioSqlitePoolUtilHandle,
 } from "../../../apps/web/src/domains/creator/workspace/local-database";
 import {
   acquireStudioLocalDatabase,
   closeStudioLocalDatabaseRuntime,
 } from "../../../apps/web/src/domains/creator/workspace/local-database-runtime";
 
+import {
+  capabilities,
+  captureMemoryEvidence,
+  distribution,
+  errorShape,
+  fixed,
+  inspectOpfs,
+  publish,
+  runTerminationSeed,
+  runTerminationVerify,
+  sha256,
+  storageEstimate,
+  trackedSqliteApi,
+  utf8Bytes,
+  type CanonicalFixtures,
+  type ConstructorReceipt,
+  type JsonRecord,
+  type Phase,
+} from "./mannequin-bg3d-preset-termination-legs";
+
 const REPORT_SCHEMA_VERSION = 1;
 const SAVE_SAMPLE_COUNT = 100;
 const LOAD_SAMPLE_COUNT = 100;
 const BG3D_PRESET_ID_MAX_LENGTH = 80;
-
-type Phase = "normal" | "termination-seed" | "termination-verify";
-type JsonRecord = Record<string, unknown>;
-
-interface FileSystemEntryLike {
-  readonly kind: "directory" | "file";
-  readonly name: string;
-}
-
-interface FileSystemFileLike extends FileSystemEntryLike {
-  readonly kind: "file";
-  getFile(): Promise<File>;
-}
-
-interface FileSystemDirectoryLike extends FileSystemEntryLike {
-  readonly kind: "directory";
-  entries(): AsyncIterableIterator<[string, FileSystemEntryLike]>;
-  getDirectoryHandle(
-    name: string,
-    options?: { create?: boolean },
-  ): Promise<FileSystemDirectoryLike>;
-}
-
-interface Distribution {
-  readonly sampleCount: number;
-  readonly percentileMethod: "nearest-rank-ceil";
-  readonly samplesMs: readonly number[];
-  readonly minMs: number;
-  readonly p50Ms: number;
-  readonly p95Ms: number;
-  readonly p99Ms: number;
-  readonly maxMs: number;
-  readonly meanMs: number;
-}
-
-interface ConstructorReceipt {
-  readonly api: StudioSqliteApiHandle;
-  readonly installedOpfsDirectories: string[];
-  readonly openedOpfsDatabaseFilenames: string[];
-  readonly openedMemoryDatabaseFilenames: string[];
-}
-
-interface PerformanceMemoryLike {
-  readonly jsHeapSizeLimit?: number;
-  readonly totalJSHeapSize?: number;
-  readonly usedJSHeapSize?: number;
-}
-
-interface SpecificMemoryResultLike {
-  readonly bytes?: number;
-  readonly breakdown?: readonly unknown[];
-}
-
-interface PerformanceWithMemory extends Performance {
-  readonly memory?: PerformanceMemoryLike;
-  measureUserAgentSpecificMemory?: () => Promise<SpecificMemoryResultLike>;
-}
-
-function fixed(value: number): number {
-  return Number(value.toFixed(4));
-}
-
-function percentile(sorted: readonly number[], quantile: number): number {
-  const index = Math.max(0, Math.ceil(quantile * sorted.length) - 1);
-  return sorted[Math.min(sorted.length - 1, index)] ?? 0;
-}
-
-function distribution(samples: readonly number[]): Distribution {
-  const sorted = [...samples].sort((left, right) => left - right);
-  return {
-    sampleCount: samples.length,
-    percentileMethod: "nearest-rank-ceil",
-    samplesMs: samples.map(fixed),
-    minMs: fixed(sorted[0] ?? 0),
-    p50Ms: fixed(percentile(sorted, 0.5)),
-    p95Ms: fixed(percentile(sorted, 0.95)),
-    p99Ms: fixed(percentile(sorted, 0.99)),
-    maxMs: fixed(sorted.at(-1) ?? 0),
-    meanMs: fixed(
-      samples.length === 0
-        ? 0
-        : samples.reduce((sum, sample) => sum + sample, 0) / samples.length,
-    ),
-  };
-}
-
-function errorShape(error: unknown): JsonRecord {
-  if (error instanceof Error) {
-    return {
-      name: error.name,
-      message: error.message,
-      stack: error.stack ?? null,
-      ...(error instanceof SqliteUnavailableError ? { reason: error.reason } : {}),
-    };
-  }
-  return { name: "NonError", message: String(error), stack: null };
-}
-
-function publish(type: "phase-result" | "termination-ready", value: unknown): void {
-  globalThis.postMessage({ type, value });
-}
-
-function utf8Bytes(value: string): number {
-  return new TextEncoder().encode(value).byteLength;
-}
-
-async function sha256(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return Array.from(
-    new Uint8Array(digest),
-    (byte) => byte.toString(16).padStart(2, "0"),
-  ).join("");
-}
 
 function widestJointRotation(jointId: StudioMannequinJointId): StudioMannequinVec3 {
   const limit = STUDIO_MANNEQUIN_JOINT_LIMITS[jointId];
@@ -237,38 +142,6 @@ function maximumCanonicalBg3dLtPayload(): StudioBg3dLtPresetPayload {
   return parseCanonicalStudioBg3dLtPresetSqlitePayload(raw);
 }
 
-function trackedSqliteApi(sqliteApi: StudioSqliteApiHandle): ConstructorReceipt {
-  const installedOpfsDirectories: string[] = [];
-  const openedOpfsDatabaseFilenames: string[] = [];
-  const openedMemoryDatabaseFilenames: string[] = [];
-  const MemoryDb = new Proxy(sqliteApi.oo1.DB, {
-    construct(target, args, newTarget) {
-      openedMemoryDatabaseFilenames.push(String(args[0]));
-      return Reflect.construct(target, args, newTarget) as StudioSqliteDatabaseHandle;
-    },
-  });
-  const api: StudioSqliteApiHandle = {
-    oo1: { DB: MemoryDb },
-    async installOpfsSAHPoolVfs(options): Promise<StudioSqlitePoolUtilHandle> {
-      installedOpfsDirectories.push(options.directory ?? "");
-      const pool = await sqliteApi.installOpfsSAHPoolVfs(options);
-      const OpfsDb = new Proxy(pool.OpfsSAHPoolDb, {
-        construct(target, args, newTarget) {
-          openedOpfsDatabaseFilenames.push(String(args[0]));
-          return Reflect.construct(target, args, newTarget) as StudioSqliteDatabaseHandle;
-        },
-      });
-      return { OpfsSAHPoolDb: OpfsDb };
-    },
-  };
-  return {
-    api,
-    installedOpfsDirectories,
-    openedOpfsDatabaseFilenames,
-    openedMemoryDatabaseFilenames,
-  };
-}
-
 async function initializeSqlite(): Promise<{
   readonly tracked: ConstructorReceipt;
   readonly support: Awaited<ReturnType<typeof probeSqliteSupport>>;
@@ -292,117 +165,7 @@ function openProductRuntime(tracked: ConstructorReceipt): Promise<StudioLocalDat
   }));
 }
 
-async function walkDirectory(
-  directory: FileSystemDirectoryLike,
-  prefix = "",
-): Promise<Array<{ path: string; kind: "directory" | "file"; sizeBytes: number | null }>> {
-  const rows: Array<{
-    path: string;
-    kind: "directory" | "file";
-    sizeBytes: number | null;
-  }> = [];
-  for await (const [name, entry] of directory.entries()) {
-    const path = prefix ? `${prefix}/${name}` : name;
-    if (entry.kind === "file") {
-      rows.push({
-        path,
-        kind: "file",
-        sizeBytes: (await (entry as FileSystemFileLike).getFile()).size,
-      });
-    } else {
-      rows.push({ path, kind: "directory", sizeBytes: null });
-      rows.push(...await walkDirectory(entry as FileSystemDirectoryLike, path));
-    }
-  }
-  return rows.sort((left, right) => left.path.localeCompare(right.path));
-}
-
-async function inspectOpfs(): Promise<JsonRecord> {
-  const root = await navigator.storage.getDirectory() as unknown as FileSystemDirectoryLike;
-  const directory = await root.getDirectoryHandle(STUDIO_SQLITE_OPFS_DIRECTORY);
-  const entries = await walkDirectory(directory);
-  return {
-    exists: true,
-    entries,
-    fileCount: entries.filter((entry) => entry.kind === "file").length,
-    totalFileBytes: entries.reduce(
-      (sum, entry) => sum + (entry.kind === "file" ? entry.sizeBytes ?? 0 : 0),
-      0,
-    ),
-  };
-}
-
-async function storageEstimate(): Promise<JsonRecord> {
-  const estimate = await navigator.storage.estimate();
-  const detailed = estimate as StorageEstimate & { usageDetails?: Record<string, number> };
-  return {
-    usageBytes: estimate.usage ?? null,
-    quotaBytes: estimate.quota ?? null,
-    usageDetails: detailed.usageDetails ?? null,
-  };
-}
-
-function capabilities(): JsonRecord {
-  return {
-    dedicatedWorker: typeof WorkerGlobalScope !== "undefined"
-      && globalThis instanceof WorkerGlobalScope,
-    secureContext: globalThis.isSecureContext,
-    crossOriginIsolated: globalThis.crossOriginIsolated,
-    navigatorStorageGetDirectory: typeof navigator.storage?.getDirectory === "function",
-    syncAccessHandle:
-      typeof globalThis.FileSystemFileHandle?.prototype?.createSyncAccessHandle === "function",
-    localStorageApiPresent: "localStorage" in globalThis,
-  };
-}
-
-async function captureMemoryEvidence(): Promise<JsonRecord> {
-  const measuredPerformance = performance as PerformanceWithMemory;
-  const performanceMemory = measuredPerformance.memory
-    ? {
-        jsHeapSizeLimitBytes: measuredPerformance.memory.jsHeapSizeLimit ?? null,
-        totalJSHeapSizeBytes: measuredPerformance.memory.totalJSHeapSize ?? null,
-        usedJSHeapSizeBytes: measuredPerformance.memory.usedJSHeapSize ?? null,
-      }
-    : null;
-  const specificApi = measuredPerformance.measureUserAgentSpecificMemory;
-  if (typeof specificApi !== "function") {
-    return {
-      performanceMemoryApiExposed: performanceMemory !== null,
-      performanceMemory,
-      userAgentSpecificMemoryApiExposed: false,
-      userAgentSpecificMemory: null,
-      userAgentSpecificMemoryError: null,
-    };
-  }
-  try {
-    const result = await specificApi.call(measuredPerformance);
-    return {
-      performanceMemoryApiExposed: performanceMemory !== null,
-      performanceMemory,
-      userAgentSpecificMemoryApiExposed: true,
-      userAgentSpecificMemory: {
-        bytes: typeof result.bytes === "number" ? result.bytes : null,
-        breakdownCount: Array.isArray(result.breakdown) ? result.breakdown.length : null,
-      },
-      userAgentSpecificMemoryError: null,
-    };
-  } catch (error) {
-    return {
-      performanceMemoryApiExposed: performanceMemory !== null,
-      performanceMemory,
-      userAgentSpecificMemoryApiExposed: true,
-      userAgentSpecificMemory: null,
-      userAgentSpecificMemoryError: errorShape(error),
-    };
-  }
-}
-
-function canonicalFixtures(): {
-  readonly mannequin: StudioMannequinPersistentState;
-  readonly mannequinRaw: string;
-  readonly bg3d: StudioBg3dLtPresetPayload;
-  readonly bg3dRaw: string;
-} {
+function canonicalFixtures(): CanonicalFixtures {
   const mannequin = maximumCanonicalMannequinState();
   const mannequinRaw = serializeStudioMannequinState(mannequin);
   const bg3d = maximumCanonicalBg3dLtPayload();
@@ -682,132 +445,20 @@ async function runNormal(): Promise<void> {
   }
 }
 
-async function runTerminationSeed(): Promise<void> {
-  const initialized = await initializeSqlite();
-  if (!initialized.support.wasm || !initialized.support.opfs) {
-    publish("phase-result", {
-      phase: "termination-seed",
-      status: "unsupported",
-      pass: false,
-      reason: initialized.support.reason ?? "OPFS SAH-pool unavailable",
-    });
-    return;
-  }
-  const database = await openProductRuntime(initialized.tracked);
-  const fixtures = canonicalFixtures();
-  const mannequinRepository = createStudioMannequinStateSqliteRepository();
-  const bg3dRepository = createStudioBg3dLtPresetSqliteRepository();
-  await mannequinRepository.save(fixtures.mannequin);
-  await bg3dRepository.save(fixtures.bg3d);
-  const mannequinRaw = await database.kvGet(
-    STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-    STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
-  );
-  const bg3dRaw = await database.kvGet(
-    STUDIO_BG3D_LT_PRESET_SQLITE_NAMESPACE,
-    STUDIO_BG3D_LT_PRESET_SQLITE_KEY,
-  );
-  publish("termination-ready", {
-    phase: "termination-seed",
-    status: "ready",
-    pass: mannequinRaw === fixtures.mannequinRaw && bg3dRaw === fixtures.bg3dRaw,
-    closeCalled: false,
-    mannequin: {
-      bytes: utf8Bytes(fixtures.mannequinRaw),
-      sha256: await sha256(fixtures.mannequinRaw),
-      persistedExact: mannequinRaw === fixtures.mannequinRaw,
-    },
-    bg3dLt: {
-      bytes: utf8Bytes(fixtures.bg3dRaw),
-      sha256: await sha256(fixtures.bg3dRaw),
-      persistedExact: bg3dRaw === fixtures.bg3dRaw,
-    },
-    openedOpfsDatabaseFilenames: initialized.tracked.openedOpfsDatabaseFilenames,
-    memoryDatabaseOpenCount: initialized.tracked.openedMemoryDatabaseFilenames.length,
-    localStorageApiPresent: "localStorage" in globalThis,
-  });
-  // The page force-terminates this Worker after the committed receipts. No close is called here.
-}
-
-async function runTerminationVerify(): Promise<void> {
-  const initialized = await initializeSqlite();
-  if (!initialized.support.wasm || !initialized.support.opfs) {
-    publish("phase-result", {
-      phase: "termination-verify",
-      status: "unsupported",
-      pass: false,
-      reason: initialized.support.reason ?? "OPFS SAH-pool unavailable",
-    });
-    return;
-  }
-  const fixtures = canonicalFixtures();
-  let database: StudioLocalDatabase | null = null;
-  try {
-    const startedAt = performance.now();
-    database = await openProductRuntime(initialized.tracked);
-    const reopenAfterTerminateMs = performance.now() - startedAt;
-    const mannequinRepository = createStudioMannequinStateSqliteRepository();
-    const bg3dRepository = createStudioBg3dLtPresetSqliteRepository();
-    const mannequin = await mannequinRepository.load();
-    const bg3d = await bg3dRepository.load();
-    const mannequinRaw = await database.kvGet(
-      STUDIO_MANNEQUIN_STATE_SQLITE_NAMESPACE,
-      STUDIO_MANNEQUIN_STATE_SQLITE_KEY,
-    );
-    const bg3dRaw = await database.kvGet(
-      STUDIO_BG3D_LT_PRESET_SQLITE_NAMESPACE,
-      STUDIO_BG3D_LT_PRESET_SQLITE_KEY,
-    );
-    const mannequinSemantic =
-      mannequin !== null && serializeStudioMannequinState(mannequin) === fixtures.mannequinRaw;
-    const bg3dSemantic = serializeStudioBg3dLtPresetPayload(bg3d) === fixtures.bg3dRaw;
-    const pass =
-      mannequinRaw === fixtures.mannequinRaw
-      && bg3dRaw === fixtures.bg3dRaw
-      && mannequinSemantic
-      && bg3dSemantic
-      && initialized.tracked.openedMemoryDatabaseFilenames.length === 0;
-    await closeStudioLocalDatabaseRuntime();
-    database = null;
-    publish("phase-result", {
-      phase: "termination-verify",
-      status: pass ? "ok" : "error",
-      pass,
-      reopenAfterTerminateMs: fixed(reopenAfterTerminateMs),
-      reopenedCanonicalExact: pass,
-      mannequin: {
-        canonicalBytesExact: mannequinRaw === fixtures.mannequinRaw,
-        semanticExact: mannequinSemantic,
-        bytes: utf8Bytes(fixtures.mannequinRaw),
-        expectedSha256: await sha256(fixtures.mannequinRaw),
-        reopenedSha256: await sha256(mannequinRaw),
-      },
-      bg3dLt: {
-        canonicalBytesExact: bg3dRaw === fixtures.bg3dRaw,
-        semanticExact: bg3dSemantic,
-        bytes: utf8Bytes(fixtures.bg3dRaw),
-        expectedSha256: await sha256(fixtures.bg3dRaw),
-        reopenedSha256: await sha256(bg3dRaw),
-      },
-      openedOpfsDatabaseFilenames: initialized.tracked.openedOpfsDatabaseFilenames,
-      memoryDatabaseOpenCount: initialized.tracked.openedMemoryDatabaseFilenames.length,
-      localStorageApiPresent: "localStorage" in globalThis,
-      closeCalledAfterVerification: true,
-    });
-  } finally {
-    await closeStudioLocalDatabaseRuntime().catch(() => undefined);
-    await database?.close().catch(() => undefined);
-  }
-}
+const terminationDependencies = {
+  initializeSqlite,
+  openProductRuntime,
+  canonicalFixtures,
+};
 
 globalThis.addEventListener("message", (event: MessageEvent<{ phase?: Phase }>) => {
   const phase = event.data?.phase;
   const operation = phase === "normal"
     ? runNormal()
     : phase === "termination-seed"
-      ? runTerminationSeed()
+      ? runTerminationSeed(terminationDependencies)
       : phase === "termination-verify"
-        ? runTerminationVerify()
+        ? runTerminationVerify(terminationDependencies)
         : Promise.reject(new Error(`unknown benchmark phase: ${String(phase)}`));
   void operation.catch((error) => {
     publish("phase-result", {

@@ -4,6 +4,7 @@ import { parse } from "yaml";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const workflow = parse(readFileSync(new URL("../.github/workflows/codeql.yml", import.meta.url), "utf8"));
+const codeqlConfig = parse(readFileSync(new URL("../.github/codeql/codeql-config.yml", import.meta.url), "utf8"));
 
 test("Swift 빌드는 공유 scheme으로 SPM 패키지 그래프 전체를 한 번의 일관된 빌드로 처리한다", () => {
   const steps = workflow.jobs["analyze-swift"].steps;
@@ -27,13 +28,54 @@ test("CodeQL은 더미 커밋 없이 main 기준 분석을 다시 실행할 수 
   assert.equal(Object.hasOwn(workflow.on, "push"), false);
   assert.deepEqual(workflow.on.schedule, [{ cron: "17 3 * * *" }]);
   assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
-  assert.equal(workflow.jobs.analyze.if, "github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'");
+  assert.deepEqual(workflow.on.pull_request.types, ["opened", "synchronize", "reopened", "closed"]);
+  assert.equal(
+    workflow.jobs.analyze.if,
+    "(github.event_name != 'pull_request' || github.event.action != 'closed') && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')",
+  );
   assert.equal(
     workflow.jobs["analyze-swift"].if,
     "github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')",
   );
-  assert.equal(workflow.concurrency.group, "codeql-${{ github.event_name }}-${{ github.ref }}");
+  assert.equal(
+    workflow.concurrency.group,
+    "codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}",
+  );
   assert.equal(workflow.concurrency["cancel-in-progress"], "${{ github.event_name == 'pull_request' }}");
+});
+
+test("CodeQL 분석 설정 파일로 벤더·테스트·문서·보조 스크립트를 제외한다", () => {
+  const initStep = workflow.jobs.analyze.steps.find(({ uses }) => uses.startsWith("github/codeql-action/init@"));
+  assert.equal(initStep?.with["config-file"], "./.github/codeql/codeql-config.yml");
+  assert.deepEqual(codeqlConfig["paths-ignore"], [
+    "crates/vendor/**",
+    "third_party/**",
+    "apps/web/public/wasm/**",
+    "apps/web/public/assets/3d/**",
+    "apps/web/public/audio/**",
+    "apps/web/public/video/**",
+    "apps/web/public/brand/**",
+    "apps/web/public/data/**",
+    "apps/web/public/fonts/**",
+    "apps/web/public/i18n/**",
+    "apps/web/public/models/**",
+    "apps/web/public/images/**",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__fixtures__/**",
+    "tests/**",
+    "e2e/**",
+    "scripts/**/*.test.*",
+    "scripts/__tests__/**",
+    "docs/**",
+    "data/**",
+    "openwiki/**",
+    "tools/blender/**",
+    "tools/blender-research/**",
+    ".agents/**",
+    ".opencode/**",
+  ]);
 });
 
 test("CodeQL 분석 언어와 SARIF 기록 권한을 유지한다", () => {
