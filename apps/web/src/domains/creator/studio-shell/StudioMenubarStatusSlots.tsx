@@ -14,10 +14,8 @@ const DEFAULT_SLOT_IDS: readonly StudioMenubarStatusSlotId[] = ["sync", "save", 
 /** 상태 칩이 메뉴바의 정상 흐름에 참여하도록 등록하는 자리. 전체 도구 모드에서는 집중 캔버스 복귀 단추도 함께 제공한다. */
 export function StudioMenubarStatusSlots({
   ids = DEFAULT_SLOT_IDS,
-  onEnterFocusMode,
 }: {
   readonly ids?: readonly StudioMenubarStatusSlotId[];
-  readonly onEnterFocusMode?: () => void;
 }) {
   const bt = useBilingual("studio.canvasFocus");
   const { mode, setMode } = useStudioCanvasFocusMode();
@@ -38,10 +36,7 @@ export function StudioMenubarStatusSlots({
           type="button"
           data-studio-canvas-focus-toggle="enter-focus"
           aria-label={focusLabel}
-          onClick={() => {
-            setMode("focus");
-            onEnterFocusMode?.();
-          }}
+          onClick={() => setMode("focus")}
           className={cn(
             "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg",
             "border border-line bg-card px-2.5 text-xs font-semibold text-fg whitespace-nowrap [word-break:keep-all]",

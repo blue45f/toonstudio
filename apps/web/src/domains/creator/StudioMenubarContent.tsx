@@ -96,7 +96,7 @@ import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 import { StudioWorkspaceContextControls } from "./workspace-presets/StudioWorkspaceContextControls";
 import { StudioMenubarStatusSlots } from "./studio-shell/StudioMenubarStatusSlots";
 import { StudioCanvasFocusBar } from "./studio-shell/StudioCanvasFocusBar";
-import { setStudioCanvasFocusMode } from "./studio-shell/studio-canvas-focus-mode";
+import { setStudioCanvasFocusMode, useStudioCanvasFocusMode } from "./studio-shell/studio-canvas-focus-mode";
 import type { StudioAiProvenanceDocument } from "./ai/studio-ai-provenance";
 import { exportScaleLabel } from "./export/export-scale-label";
 import type { ExportFormat } from "./export/studio-export";
@@ -1970,12 +1970,13 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
     </Suspense>,
     document.body,
   ) : null;
+  const { isFocusMode: canvasFocusActive } = useStudioCanvasFocusMode();
   const commandBar = <StudioMenubarCommandBar preferences={commandBarPreferences} bindings={commandBarBindings} historyPanelOpen={historyPanelOpen} onToggleHistoryPanel={toggleHistoryPanel} onPreferencesChange={changeCommandBarPreferences} hidden={mobileImmersive && !drawingToolsOnly} trailingSlot={densityControls} />;
   const workspaceControls = <StudioWorkspaceContextControls currentOwnerScope={currentWorkspaceOwnerScope} menuEpoch={workspaceMenuEpoch} syncNotice={workspaceSyncNotice} creatorRole={activeRole} state={workspaceState} liveLayout={liveWorkspaceLayout} resolveDeviceKind={resolveWorkspaceDeviceKind} appliedDeviceKind={appliedWorkspaceDeviceKind} persistence={workspacePersistence} onStateChange={persistStudioWorkspaceState} onApplyLayout={applyStudioWorkspaceLayout} />;
   if (drawingToolsOnly) return <>{projectCenter}{commandBar}
     <div className="flex flex-wrap items-center gap-2 px-2.5 pb-2">{workspaceControls}</div>
   </>;
-  if (uiDensityMode === "focus" && !mobileImmersive) return <>{projectCenter}{exportMenuPortal}<StudioCanvasFocusBar bubbleOpen={menu === "bubble"} undoDisabled={undoDisabled} saveState={saving ? "saving" : "saved"} exporting={isExporting} onPen={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.pen")?.onSelect()} onEraser={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.eraser")?.onSelect()} onBubble={() => setMenu(menu === "bubble" ? null : "bubble")} onUndo={undo} onOpenSaveStatus={() => void handleSave("draft")} onExport={() => { preloadStudioExportMenuPanel(); void ensureWatermarkLoaded().then(() => { setProjectActionsOpen(false); setExportMenuOpen(true); }); }} onShowAllTools={() => { setStudioCanvasFocusMode("full-tools"); setStudioUiDensity?.("simple"); }} /></>;
+  if (uiDensityMode === "focus" && canvasFocusActive && !mobileImmersive) return <>{projectCenter}{exportMenuPortal}<StudioCanvasFocusBar bubbleOpen={menu === "bubble"} undoDisabled={undoDisabled} saveState={saving ? "saving" : "saved"} exporting={isExporting} onPen={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.pen")?.onSelect()} onEraser={() => studioMainMenuGroups.flatMap((group) => group.items).find((item) => item.commandId === "tool.eraser")?.onSelect()} onBubble={() => setMenu(menu === "bubble" ? null : "bubble")} onUndo={undo} onOpenSaveStatus={() => void handleSave("draft")} onExport={() => { preloadStudioExportMenuPanel(); void ensureWatermarkLoaded().then(() => { setProjectActionsOpen(false); setExportMenuOpen(true); }); }} onShowAllTools={() => { setStudioCanvasFocusMode("full-tools"); setStudioUiDensity?.("simple"); }} /></>;
 
   return (
     <div
@@ -2307,7 +2308,7 @@ export const StudioMenubarContent = memo(function StudioMenubarContent({
             {projectCenter}
           </div>
           {!isMobile && !mobileImmersive ? (
-            <StudioMenubarStatusSlots onEnterFocusMode={setStudioUiDensity ? () => setStudioUiDensity("focus") : undefined} />
+            <StudioMenubarStatusSlots />
           ) : null}
           <StudioToolHintTarget
             hint={{

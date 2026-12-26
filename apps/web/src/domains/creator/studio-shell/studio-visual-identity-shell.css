@@ -54,7 +54,8 @@ body:has(
   [data-studio-draft-save-placement="floating"],
   [data-studio-view-inspector],
   [data-studio-floating-controls],
-  [data-studio-canvas-focus-bar="true"]
+  [data-studio-canvas-focus-bar="true"],
+  [data-studio-canvas-focus-return-mobile="true"]
 ) {
   visibility: hidden !important;
   pointer-events: none !important;
@@ -368,6 +369,7 @@ body:has(
   [role="dialog"]
 ),
 :root[data-design-theme="contrast"] [data-studio-canvas-focus-bar="true"],
+:root[data-design-theme="contrast"] [data-studio-canvas-focus-return-mobile="true"],
 :root[data-design-theme="contrast"] [data-studio-beta-notice="true"] {
   border-color: var(--color-line-strong) !important;
   box-shadow: none !important;
@@ -429,6 +431,7 @@ body:has(
 @media (prefers-reduced-motion: reduce) {
   [data-studio-editor="true"] *,
   [data-studio-canvas-focus-bar="true"] *,
+  [data-studio-canvas-focus-return-mobile="true"],
   [data-studio-beta-notice="true"] * {
     animation: none !important;
     transition: none !important;
@@ -439,6 +442,7 @@ body:has(
 @media (forced-colors: active) {
   [data-studio-editor="true"],
   [data-studio-canvas-focus-bar="true"],
+  [data-studio-canvas-focus-return-mobile="true"],
   [data-studio-beta-notice="true"] {
     background: Canvas !important;
     color: CanvasText !important;
@@ -455,6 +459,7 @@ body:has(
     [role="dialog"]
   ),
   [data-studio-canvas-focus-bar="true"],
+  [data-studio-canvas-focus-return-mobile="true"],
   [data-studio-beta-notice="true"] section {
     background: Canvas !important;
     color: CanvasText !important;
@@ -468,7 +473,7 @@ body:has(
     background: Highlight !important;
     color: HighlightText !important;
   }
-  :where([data-studio-editor="true"], [data-studio-canvas-focus-bar="true"], [data-studio-beta-notice="true"]) :where(button, a, input, select, textarea, [role="button"]) {
+  :where([data-studio-editor="true"], [data-studio-canvas-focus-bar="true"], [data-studio-canvas-focus-return-mobile="true"], [data-studio-beta-notice="true"]) :where(button, a, input, select, textarea, [role="button"]) {
     border: 1px solid ButtonText !important;
   }
 }

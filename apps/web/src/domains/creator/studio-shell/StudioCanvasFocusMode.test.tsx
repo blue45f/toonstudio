@@ -160,10 +160,16 @@ describe("StudioCanvasFocusBar", () => {
     expect(allButtons).toHaveLength(7);
     for (const button of allButtons) {
       expect(button.className).toContain("min-h-11");
+      expect(button.className).toContain("min-w-11");
+      expect(button.className).toContain("px-0");
       expect(button.className).not.toMatch(/\bmin-h-(?:6|7|8|9|10)\b/u);
       expect(button.className).not.toContain("transition-all");
       expect(button.className).not.toContain("backdrop-blur");
       expect(button.className).not.toContain("animate-pulse");
+      // 375px 모바일에서 7개 44px 버튼(344px <= 375px)이 클리핑 없이 수용되도록 라벨은 sm/md 이상에서만 노출한다.
+      for (const span of button.querySelectorAll("span")) {
+        expect(span.className).toMatch(/\bhidden\s+(?:sm|md):inline\b/u);
+      }
     }
 
     fireEvent.click(screen.getByRole("button", { name: "펜" }));
@@ -224,11 +230,10 @@ describe("StudioCanvasFocusHost & StudioMenubarStatusSlots round-trip", () => {
     ]);
 
     try {
-      const onEnterFocusMode = vi.fn();
       render(
         <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
           <StudioCanvasFocusHost />
-          <StudioMenubarStatusSlots onEnterFocusMode={onEnterFocusMode} />
+          <StudioMenubarStatusSlots />
         </StudioDocumentLayoutContext.Provider>,
       );
 
@@ -263,16 +268,65 @@ describe("StudioCanvasFocusHost & StudioMenubarStatusSlots round-trip", () => {
       expect(document.querySelector('[data-studio-canvas-focus-bar="true"]')).toBeNull();
       expect(window.localStorage.getItem(STUDIO_CANVAS_FOCUS_MODE_STORAGE_KEY)).toBe("full-tools");
 
-      const returnFocusButton = screen.getByRole("button", { name: "집중 캔버스" });
-      expect(returnFocusButton.className).toContain("min-h-11");
-      fireEvent.click(returnFocusButton);
+      // 데스크톱 메뉴바 복귀 버튼과 모바일(lg:hidden) 복귀 버튼 모두 44px로 존재한다.
+      const desktopReturnButton = document.querySelector<HTMLButtonElement>(
+        '[data-studio-canvas-focus-toggle="enter-focus"]',
+      );
+      const mobileReturnButton = document.querySelector<HTMLButtonElement>(
+        '[data-studio-canvas-focus-toggle="enter-focus-mobile"]',
+      );
+      expect(desktopReturnButton?.className).toContain("min-h-11");
+      expect(mobileReturnButton?.className).toContain("min-h-11");
+      expect(mobileReturnButton?.className).toContain("lg:hidden");
 
-      expect(onEnterFocusMode).toHaveBeenCalledOnce();
+      fireEvent.click(desktopReturnButton!);
+      expect(document.documentElement.getAttribute("data-studio-canvas-focus-mode")).toBe("focus");
+      expect(document.querySelector('[data-studio-canvas-focus-bar="true"]')).not.toBeNull();
+
+      // 모바일 복귀 경로 1클릭 왕복 검증
+      fireEvent.click(screen.getByRole("button", { name: "모든 도구 보기" }));
+      const mobileReturnAgain = document.querySelector<HTMLButtonElement>(
+        '[data-studio-canvas-focus-toggle="enter-focus-mobile"]',
+      );
+      expect(mobileReturnAgain).not.toBeNull();
+      fireEvent.click(mobileReturnAgain!);
       expect(document.documentElement.getAttribute("data-studio-canvas-focus-mode")).toBe("focus");
       expect(document.querySelector('[data-studio-canvas-focus-bar="true"]')).not.toBeNull();
     } finally {
       dispose();
     }
+  });
+
+  it("completes focus -> full-tools -> focus -> full-tools in one click per transition with StudioMenubarContent", () => {
+    const stableHandlers = createHandlers();
+    render(
+      <StudioDocumentLayoutContext.Provider value={createLayoutValue("draw")}>
+        <StudioCanvasFocusHost />
+        <StudioMenubarContent {...createProps({ uiDensityMode: "focus", stableHandlers })} />
+      </StudioDocumentLayoutContext.Provider>,
+    );
+
+    // 1. 초기 집중 모드 → 1클릭 모든 도구 보기
+    expect(document.documentElement.getAttribute("data-studio-canvas-focus-mode")).toBe("focus");
+    fireEvent.click(screen.getAllByRole("button", { name: "모든 도구 보기" })[0]!);
+    expect(document.documentElement.getAttribute("data-studio-canvas-focus-mode")).toBe("full-tools");
+    expect(document.querySelector('[data-studio-canvas-focus-bar="true"]')).toBeNull();
+    expect(document.querySelector('[data-studio-menubar-primary="true"]')).not.toBeNull();
+
+    // 2. 1클릭 집중 캔버스 복귀
+    const enterFocus = document.querySelector<HTMLButtonElement>(
+      '[data-studio-canvas-focus-toggle="enter-focus"]',
+    );
+    expect(enterFocus).not.toBeNull();
+    fireEvent.click(enterFocus!);
+    expect(document.documentElement.getAttribute("data-studio-canvas-focus-mode")).toBe("focus");
+    expect(document.querySelector('[data-studio-canvas-focus-bar="true"]')).not.toBeNull();
+
+    // 3. 다시 1클릭 모든 도구 보기 — 2중 클릭 없이 즉시 전체 메뉴바 표시
+    fireEvent.click(screen.getAllByRole("button", { name: "모든 도구 보기" })[0]!);
+    expect(document.documentElement.getAttribute("data-studio-canvas-focus-mode")).toBe("full-tools");
+    expect(document.querySelector('[data-studio-canvas-focus-bar="true"]')).toBeNull();
+    expect(document.querySelector('[data-studio-menubar-primary="true"]')).not.toBeNull();
   });
 
   it("does not activate 2D focus bar on 3D workspace routes", () => {
@@ -283,19 +337,17 @@ describe("StudioCanvasFocusHost & StudioMenubarStatusSlots round-trip", () => {
     );
     expect(document.documentElement.getAttribute("data-studio-canvas-focus-mode")).toBe("full-tools");
     expect(document.querySelector('[data-studio-canvas-focus-bar="true"]')).toBeNull();
+    expect(document.querySelector('[data-studio-canvas-focus-return-mobile="true"]')).toBeNull();
   });
 
   it("renders the 1-click Focus canvas return toggle in StudioMenubarContent when in full-tools mode", () => {
     setStudioCanvasFocusMode("full-tools");
-    const setStudioUiDensity = vi.fn();
-    const stableHandlers = { ...createHandlers(), setStudioUiDensity };
-    render(<StudioMenubarContent {...createProps({ stableHandlers })} />);
+    render(<StudioMenubarContent {...createProps()} />);
 
     const focusToggle = screen.getByRole("button", { name: "집중 캔버스" });
     expect(focusToggle.className).toContain("min-h-11");
     fireEvent.click(focusToggle);
     expect(readStudioCanvasFocusMode(window.localStorage)).toBe("focus");
-    expect(setStudioUiDensity).toHaveBeenCalledWith("focus");
   });
 
   it("renders StudioCanvasFocusBar inside StudioMenubarContent when uiDensityMode is focus", () => {

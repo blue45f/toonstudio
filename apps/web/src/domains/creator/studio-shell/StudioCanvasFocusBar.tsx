@@ -4,6 +4,7 @@ import {
   Clock,
   Download,
   Eraser,
+  Focus,
   MessageCircle,
   PanelTopOpen,
   PenTool,
@@ -43,12 +44,13 @@ import {
   useStudioCanvasFocusMode,
   writeStudioCanvasFocusMode,
   type StudioCanvasFocusCoreActionId,
+  type StudioCanvasFocusMode,
 } from "./studio-canvas-focus-mode";
 
-export type StudioCanvasFocusSaveState = "saved" | "saving" | "attention";
-export type StudioCanvasFocusActiveTool = "pen" | "eraser" | "other";
+type StudioCanvasFocusSaveState = "saved" | "saving" | "attention";
+type StudioCanvasFocusActiveTool = "pen" | "eraser" | "other";
 
-export interface StudioCanvasFocusBarProps {
+interface StudioCanvasFocusBarProps {
   readonly activeTool?: StudioCanvasFocusActiveTool;
   readonly bubbleOpen?: boolean;
   readonly undoDisabled?: boolean;
@@ -65,7 +67,7 @@ export interface StudioCanvasFocusBarProps {
 }
 
 const FOCUS_ACTION_BTN_BASE = cn(
-  "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5",
+  "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-0 sm:px-2.5",
   "text-xs font-semibold whitespace-nowrap [word-break:keep-all] tabular-nums",
   "transition-colors duration-150 motion-reduce:transition-none",
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -218,7 +220,7 @@ export function StudioCanvasFocusBar({
             ) : (
               <CheckCircle2 size={15} className="shrink-0 text-good" aria-hidden="true" />
             )}
-            <span>{saveLabel}</span>
+            <span className="hidden sm:inline">{saveLabel}</span>
           </button>
         );
       case "export": {
@@ -252,8 +254,8 @@ export function StudioCanvasFocusBar({
       data-studio-single-bar-height="44"
       data-studio-focus-core-count={STUDIO_CANVAS_FOCUS_CORE_ACTIONS.length}
       className={cn(
-        "flex h-11 min-h-11 max-h-11 w-full min-w-0 items-center justify-between gap-1.5",
-        "overflow-x-auto overscroll-x-contain border-b border-line bg-panel px-2 text-fg",
+        "flex h-11 min-h-11 max-h-11 w-full min-w-0 items-center justify-between gap-1 sm:gap-1.5",
+        "overflow-x-auto overscroll-x-contain border-b border-line bg-panel px-1.5 sm:px-2 text-fg",
         "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden print:hidden",
         pinned && "fixed inset-x-0 top-0 z-[55]",
       )}
@@ -266,7 +268,7 @@ export function StudioCanvasFocusBar({
         {STUDIO_CANVAS_FOCUS_CORE_ACTIONS.slice(0, 4).map(renderCoreAction)}
       </div>
 
-      <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+      <div className="flex min-w-0 shrink-0 items-center gap-1 sm:gap-1.5">
         {STUDIO_CANVAS_FOCUS_CORE_ACTIONS.slice(4).map(renderCoreAction)}
         <button
           type="button"
@@ -280,7 +282,6 @@ export function StudioCanvasFocusBar({
         >
           <PanelTopOpen size={15} aria-hidden="true" />
           <span className="hidden sm:inline">{showAllToolsLabel}</span>
-          <span aria-hidden="true" className="sm:hidden">{bt("도구", "Tools")}</span>
         </button>
       </div>
     </header>
@@ -328,6 +329,7 @@ function readSelectionSnapshot(): {
  * Studio 2D 문서 레이아웃에 마운트되어 기본 집중 캔버스 모드와 선택 맥락 바를 조율한다.
  */
 export function StudioCanvasFocusHost() {
+  const bt = useBilingual("studio.canvasFocus");
   const layout = useStudioDocumentLayout();
   const focusEligible = isStudio2dCanvasFocusWorkspace(layout.documentWorkspace);
   const { mode, isFocusMode, setMode } = useStudioCanvasFocusMode();
@@ -351,7 +353,7 @@ export function StudioCanvasFocusHost() {
   useLayoutEffect(() => {
     if (typeof document === "undefined") return undefined;
     const root = document.documentElement;
-    const resolvedMode = focusEligible
+    const resolvedMode: StudioCanvasFocusMode = focusEligible
       ? normalizeStudioCanvasFocusMode(mode)
       : "full-tools";
     root.setAttribute("data-studio-canvas-focus-mode", resolvedMode);
@@ -512,7 +514,30 @@ export function StudioCanvasFocusHost() {
     },
   };
 
-  if (!focusEligible || !isFocusMode) return null;
+  if (!focusEligible) return null;
+
+  if (!isFocusMode) {
+    const focusLabel = bt("집중 캔버스", "Focus canvas");
+    return (
+      <button
+        type="button"
+        data-studio-canvas-focus-return-mobile="true"
+        data-studio-canvas-focus-toggle="enter-focus-mobile"
+        aria-label={focusLabel}
+        onClick={() => setMode("focus")}
+        className={cn(
+          "fixed bottom-[calc(max(var(--studio-canvas-bottom-inset,4.5rem),var(--studio-mobile-dock-measured-height,4rem))+0.5rem)] left-2 z-[62] lg:hidden print:hidden",
+          "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border border-line bg-card px-3",
+          "text-xs font-semibold text-fg whitespace-nowrap [word-break:keep-all] shadow-[var(--elevation-2)]",
+          "transition-colors duration-150 motion-reduce:transition-none hover:border-line-strong hover:bg-raised",
+          "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+        )}
+      >
+        <Focus size={15} aria-hidden="true" />
+        <span>{focusLabel}</span>
+      </button>
+    );
+  }
 
   const undoBinding = bindings.get("edit.undo");
   const undoDisabled = undoBinding ? undoBinding.disabled : false;
