@@ -184,11 +184,11 @@ describe("대화 구도 도구의 좌우 순서", () => {
   const view = { position: [0, 1, 5], target: [0, 1, 0], fovDegrees: 48 } as const;
 
   it("화면에서 먼 인물과 가까운 인물을 실제 배치 순으로 표시하고 카메라를 바꾸면 다시 계산한다", () => {
-    const framing = { view, viewportAspect: 1.5 };
+    const readFramingState = vi.fn(() => ({ view, viewportAspect: 1.5 }));
     const h: StudioUnifiedStageHostLike = {
       updateCameraLens: vi.fn(),
       sceneBaseDocument: { camera: { ...view, projection: "orthographic" } },
-      viewportApiRef: { current: { readFramingState: () => framing } },
+      viewportApiRef: { current: { readView: () => view, readFramingState } },
       customModels: [{ id: "a", modelId: "far", name: "먼 인물", position: a },
         { id: "b", modelId: "near", name: "가까운 인물", position: b }],
       genericModelClassifications: new Map([["far", "character"], ["near", "character"]]),
@@ -199,6 +199,7 @@ describe("대화 구도 도구의 좌우 순서", () => {
     const speakers = () => screen.getAllByRole("button", { name: /가슴 위로 담기/u })
       .map(button => button.getAttribute("aria-label"));
     expect(speakers()).toEqual(["먼 인물 가슴 위로 담기", "가까운 인물 가슴 위로 담기"]);
+    expect(readFramingState).not.toHaveBeenCalled();
     panel.rerender(shots({ ...h, viewportApiRef: { current: null } }));
     expect(speakers()).toEqual(["가까운 인물 가슴 위로 담기", "먼 인물 가슴 위로 담기"]);
   });
