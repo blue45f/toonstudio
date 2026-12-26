@@ -167,6 +167,17 @@ export async function showStudioProjectWindowTools(page: Page): Promise<void> {
   await visibleStudioControl(rawPanel, "프로젝트 도구 패널", 20_000);
 }
 
+/** 집중 캔버스에서는 사용자가 보는 ‘모든 도구 보기’를 누른 뒤 실제 메뉴가 나타날 때까지 기다린다. */
+export async function waitForStudioMenuEntry(page: Page, entry: Locator, timeout?: number): Promise<void> {
+  const showAll = page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]').filter({ visible: true });
+  const visible = { state: "visible" as const, timeout };
+  await entry.or(showAll).first().waitFor(visible);
+  if (await showAll.isVisible()) {
+    await showAll.click();
+    await entry.waitFor(visible);
+  }
+}
+
 export async function openStudioMainMenu(page: Page, groupId: string): Promise<Locator> {
   if (await page.locator('[data-studio-main-menu-panel="true"]').filter({ visible: true }).count() > 0) {
     await page.keyboard.press("Escape");
@@ -179,13 +190,7 @@ export async function openStudioMainMenu(page: Page, groupId: string): Promise<L
     const standard = editor.locator('[data-studio-standard-seven-menu="true"]').filter({ visible: true });
     const more = page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true });
     // 머리줄이 먼저 뜨고 단추는 조금 뒤에 붙는다. 그 사이에 길을 고르면 프로젝트 도구 창이 열려 메뉴 단추를 덮는다.
-    const menu = compact.or(standard).or(more).first();
-    const showAll = page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]').filter({ visible: true });
-    await menu.or(showAll).first().waitFor({ state: "visible" });
-    if (await showAll.isVisible()) {
-      await showAll.click();
-      await menu.waitFor({ state: "visible" });
-    }
+    await waitForStudioMenuEntry(page, compact.or(standard).or(more).first());
     vertical = await compact.count() > 0;
     if (vertical) {
       const toggle = await visibleStudioControl(compact, "Studio 표준 메뉴 열기");
