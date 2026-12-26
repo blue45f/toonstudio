@@ -68,6 +68,8 @@ export interface StudioStageActingPosePreset {
   readonly loweredArmRigDeg?: StageJointAngles;
   /** 같은 뼈대에서 양팔을 벌린 모델은 팔의 로컬 축과 발의 기본 기울기가 다르다. */
   readonly extendedArmRigDeg?: StageJointAngles;
+  /** 양팔을 벌린 일러스트 인물의 신발과 다리 길이에 맞춘 회전이다. */
+  readonly illustratedRigDeg?: StageJointAngles;
   /** 자체 웹툰 인물의 수평 T자 기준 자세에 맞춘 전신 회전이다. */
   readonly webtoonStandingDeg?: StageJointAngles;
   readonly webtoonSeatedDeg?: StageJointAngles;
@@ -240,21 +242,21 @@ function resolveStageHumanoidRig(joints: readonly StageJointDescriptorLike[]) {
     slots.set("chest", chest);
     const extended = armIsExtended(slots.get("leftUpperArm"), slots.get("leftLowerArm"))
       || armIsExtended(slots.get("rightUpperArm"), slots.get("rightLowerArm"));
-    return { slots, calibrated: true, extended, webtoon: false };
+    return { slots, calibrated: true, extended, webtoon: false, illustrated: false };
   }
   // 손가락을 추가한 일러스트 인물도 기존 어깨·팔다리의 기준 축과 동작을 유지한다.
   if (byName.has("ts_headcrown") && byName.has("mixamorigspine2")
     && byName.has("mixamoriglefthandmiddle1") && byName.has("mixamorigrighthandmiddle1")) {
     const extended = armIsExtended(slots.get("leftUpperArm"), slots.get("leftLowerArm"))
       || armIsExtended(slots.get("rightUpperArm"), slots.get("rightLowerArm"));
-    return { slots, calibrated: true, extended, webtoon: false };
+    return { slots, calibrated: true, extended, webtoon: false, illustrated: true };
   }
   // 일반 휴머노이드와 구분한다. 불러오기 전후에 콜론이 제거되더라도 같은 관절을 찾는다.
   const webtoon = byName.has("ts_jaw") && byName.has("mixamorigspine2")
     && byName.has("mixamoriglefthandmiddle1") && byName.has("mixamorigrighthandmiddle1")
     && armIsExtended(slots.get("leftUpperArm"), slots.get("leftLowerArm"))
     && armIsExtended(slots.get("rightUpperArm"), slots.get("rightLowerArm"));
-  return { slots, calibrated: false, extended: false, webtoon };
+  return { slots, calibrated: false, extended: false, webtoon, illustrated: false };
 }
 
 /** XYZ 오일러 각도(도)를 단위 쿼터니언 `[x, y, z, w]`으로 변환한다(Three.js 비의존 순수 수학). */
@@ -533,6 +535,9 @@ export const STUDIO_STAGE_ACTING_POSE_PRESETS: readonly StudioStageActingPosePre
       rightUpperArm: [58, 3, 19], rightLowerArm: [21, -22, -40], rightHand: [-23, -2, -22],
       rightFoot: [-7, 0, 0],
     },
+    illustratedRigDeg: {
+      leftUpperLeg: [-5, 0, -1], leftLowerLeg: [19, 0, 0],
+    },
   },
   {
     id: "dramatic-point",
@@ -708,14 +713,14 @@ export function buildStagePoseJointOverrides(
   preset: StudioStageActingPosePreset,
   restSize?: readonly [number, number, number],
 ): readonly { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[] {
-  const { slots, calibrated, extended, webtoon } = resolveStageHumanoidRig(joints);
+  const { slots, calibrated, extended, webtoon, illustrated } = resolveStageHumanoidRig(joints);
   const portrait = portraitPose(joints, slots, preset);
   if (portrait) return fitStageArms(joints, slots, preset.id, portrait);
   const extension = extended ? preset.extendedArmRigDeg : undefined;
   const standing = webtoon ? preset.webtoonStandingDeg : undefined;
   const seated = webtoon ? preset.webtoonSeatedDeg : undefined;
   const rotations: StageJointAngles = calibrated
-    ? { ...preset.rotationsDeg, ...preset.loweredArmRigDeg, ...extension }
+    ? { ...preset.rotationsDeg, ...preset.loweredArmRigDeg, ...extension, ...(extended && illustrated && preset.illustratedRigDeg) }
     : standing && preset.id !== "dialogue-explain" && restSize && restSize[2] > restSize[1] * 0.3
       ? { ...standing, ...STAGE_VRM_ROOMY_SLEEVES }
       : seated && restSize && restSize[2] > restSize[1] * 0.4
