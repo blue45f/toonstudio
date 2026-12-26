@@ -1,4 +1,4 @@
-import { Bell, Briefcase, Star, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, LayoutGrid, Link2, Search, FileSpreadsheet, Wand2 } from "lucide-react";
+import { ArrowRight, ChevronDown, Star, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, LayoutGrid, Link2, Search, FileSpreadsheet } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -11,6 +11,11 @@ import "./settings-workspace.css";
 import { AccountMergeSettings } from "./AccountMergeSettings";
 import { ConnectedAccountsSettings } from "./ConnectedAccountsSettings";
 import { SettingsAdvancedGroup } from "./SettingsAdvancedGroup";
+import {
+  SettingsAiPrivacyDisclosure,
+  SettingsQuickCards,
+  SettingsRelatedLinksDisclosure,
+} from "./SettingsFirstScreenSections";
 import { Choice, RELATED_SETTINGS, Row, SETTINGS_HASH_TABS, SETTINGS_TAB_PREFIX, SETTINGS_TABS, SavedStatus, SettingsSearchPanel, useStateOnceHydrated } from "./SettingsPageSubSections";
 import type { SettingsTab } from "./SettingsPageSubSections";
 import { SettingsLookPanel } from "./SettingsLookPanel";
@@ -56,12 +61,6 @@ const RELATED_SETTINGS_GROUPS: Readonly<Record<string, string>> = {
   "/settings/notifications": "workspace",
   "/settings/role": "workspace",
 };
-
-const CREATOR_QUICK_SETTINGS = [
-  { to: "/settings/notifications", icon: Bell, ko: "알림", en: "Alerts" },
-  { to: "/settings/ai", icon: Wand2, ko: "AI 연결", en: "AI" },
-  { to: "/settings/role", icon: Briefcase, ko: "내 직군·작업환경", en: "Role & workspace" },
-] as const;
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("SettingsPage", ko, en);
@@ -126,6 +125,7 @@ export function SettingsPage() {
   const { openAnchor } = useSiteTabAnchors(SETTINGS_HASH_TABS, activeTab, selectTab);
   const [showAll, setShowAll] = useState(false);
   const [engineOpen, setEngineOpen] = useState(() => location.hash === "#settings-wasm64");
+  const [ratingScaleOpen, setRatingScaleOpen] = useState(() => location.hash === "#settings-scale");
   const [themesOpen, setThemesOpen] = useState(false);
   const [focusAnchor, setFocusAnchor] = useState<string | null>(null);
 
@@ -133,6 +133,7 @@ export function SettingsPage() {
     if (!SETTINGS_HASH_TABS[anchor]) return;
     setShowAll(false);
     if (anchor === "#settings-wasm64") setEngineOpen(true);
+    if (anchor === "#settings-scale") setRatingScaleOpen(true);
     setFocusAnchor(anchor);
   }, []);
 
@@ -181,7 +182,7 @@ export function SettingsPage() {
     target.tabIndex = -1;
     target.focus({ preventScroll: true });
     setFocusAnchor(null);
-  }, [activeTab, advancedOpen, engineOpen, focusAnchor]);
+  }, [activeTab, advancedOpen, engineOpen, focusAnchor, ratingScaleOpen]);
 
   const displayAdvancedMeta = settingsAdvancedGroup("display-advanced");
   const dataAdvancedMeta = settingsAdvancedGroup("data-advanced");
@@ -317,6 +318,7 @@ export function SettingsPage() {
         size="strip"
         title={t("settings.title")}
         titleId="settings-page-title"
+        action={{ label: bi("작업실 열기", "Open Studio"), icon: ArrowRight, to: "/studio" }}
         more={more}
         moreLabel={bi("더보기", "More")}
         className="settings-scene"
@@ -340,28 +342,7 @@ export function SettingsPage() {
           testId="account-settings-atelier-hero"
         />
       </div>
-      <nav
-        aria-label={bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
-        data-testid="settings-creator-quick-links"
-        className="mb-4 flex flex-wrap items-center gap-2"
-      >
-        <span className="mr-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
-          {bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
-        </span>
-        {CREATOR_QUICK_SETTINGS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-sm font-medium text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none [word-break:keep-all]"
-            >
-              <Icon size={15} aria-hidden="true" className="shrink-0 text-accent" />
-              <span>{bi(item.ko, item.en)}</span>
-            </Link>
-          );
-        })}
-      </nav>
+      <SettingsQuickCards />
       <div className="settings-page-body">
       <SettingsTileTabs
         tabs={tabs}
@@ -375,16 +356,32 @@ export function SettingsPage() {
       <SiteTabPanel idPrefix={SETTINGS_TAB_PREFIX} id="display" active={showAll || activeTab === "display"} mounted={showAll || isMounted("display")} className={showAll ? "mb-8 border-b border-line/60 pb-8" : undefined}>
       <div id="settings-display" className="scroll-mt-28">
         {showAll ? <h2 className="settings-panel-title">{bi("화면", "Display")}</h2> : null}
-        <div id="settings-effects" className="scroll-mt-28">
+        <div id="settings-effects" data-testid="settings-core-workspace-card" className="scroll-mt-28">
           <SettingsLookPanel onSaved={flashSaved} />
         </div>
-        <section className="mt-4 rounded-2xl border border-line bg-panel/40 px-5" aria-label={t("settings.section.display")}>
-          <div id="settings-scale" className="scroll-mt-28">
-            <Row icon={Star} title={t("settings.rating.title")}>
-              <Choice options={scaleOptions} value={ratingScale} label={t("settings.rating.title")} onChange={(next) => { setRatingScale(next); flashSaved(); }} />
-            </Row>
-          </div>
-        </section>
+        <details
+          data-testid="settings-rating-scale-disclosure"
+          open={ratingScaleOpen}
+          onToggle={(event) => setRatingScaleOpen(event.currentTarget.open)}
+          className="group mt-5 border-t border-line pt-2 [word-break:keep-all]"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+            <span>{t("settings.rating.title")}</span>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <section className="pb-2 pt-1" aria-label={t("settings.section.display")}>
+            <div id="settings-scale" className="scroll-mt-28">
+              <Row icon={Star} title={t("settings.rating.title")}>
+                <Choice options={scaleOptions} value={ratingScale} label={t("settings.rating.title")} onChange={(next) => { setRatingScale(next); flashSaved(); }} />
+              </Row>
+            </div>
+          </section>
+        </details>
+        <SettingsAiPrivacyDisclosure />
       </div>
 
       <SettingsAdvancedGroup
@@ -736,6 +733,7 @@ export function SettingsPage() {
       </SiteTabPanel>
       </div>
       </div>
+      <SettingsRelatedLinksDisclosure />
       <SavedStatus visible={saveNotice} message={t("settings.filters.saved")} />
     </Container>
   );

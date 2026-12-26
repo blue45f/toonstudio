@@ -70,7 +70,7 @@ describe("내보내기 창", () => {
 
   it("고른 크기를 첫 선택지로 보여 주고, 다른 배율을 골랐다가 돌아올 수 있다", () => {
     const { container, rerender } = render(<Editor work={2048} />);
-    container.querySelector<HTMLDetailsElement>("[data-studio-export-resolution]")!.open = true;
+    container.querySelector<HTMLDetailsElement>("[data-studio-export-manual]")!.open = true;
     expect(chosen()?.textContent).toBe("고른 크기 2048×2560px");
     expect(chosen()?.getAttribute("aria-pressed")).toBe("true");
     act(() => size("2×").click());
@@ -95,7 +95,7 @@ describe("내보내기 창", () => {
 
   it("고른 크기가 2×와 같으면 같은 단추를 두 번 보여 주지 않고, 크기를 고르지 않은 원고에는 없다", () => {
     const { container, rerender } = render(<Editor work={1440} />);
-    container.querySelector<HTMLDetailsElement>("[data-studio-export-resolution]")!.open = true;
+    container.querySelector<HTMLDetailsElement>("[data-studio-export-manual]")!.open = true;
     expect(chosen()?.textContent).toBe("고른 크기 1440×1800px");
     expect(screen.queryByRole("button", { name: "2×" })).toBeNull();
     rerender(<Editor work={null} />);

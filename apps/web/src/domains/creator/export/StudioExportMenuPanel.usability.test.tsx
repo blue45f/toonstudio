@@ -125,20 +125,19 @@ describe("처음 사용하는 사람의 이미지 다운로드", () => {
     expect(screen.getByRole("spinbutton", { name: "내보내기 시작 페이지" })).toBeTruthy();
   });
 
-  it("용도 바의 인쇄·PDF 묶음과 전문가·호환 형식 열기가 실제 섹션을 펼친다", () => {
+  it("투고처 단행본 인쇄 카드는 300 DPI를 즉시 적용하고, 직접 고르기에서 교환·전문 형식을 열 수 있다", () => {
     render(<StudioExportMenuPanel {...panelProps()} />);
     expect(section("print").open).toBe(false);
     expect(section("exchange").open).toBe(false);
-    const expert = screen.getByTestId("studio-export-expert-formats") as HTMLDetailsElement;
-    expect(expert.open).toBe(false);
+    const manual = screen.getByTestId("studio-export-manual-controls") as HTMLDetailsElement;
+    expect(manual.open).toBe(false);
 
-    fireEvent.click(screen.getByRole("button", { name: "인쇄·PDF 묶음" }));
-    expect(section("print").open).toBe(true);
-    expect(screen.getByRole("button", { name: "PDF (전체 4페이지)" })).toBeTruthy();
+    fireEvent.click(screen.getByTestId("studio-export-destination-print"));
+    expect((screen.getByTestId("export-geometry-dpi") as HTMLInputElement).value).toBe("300");
 
-    fireEvent.click(expert.querySelector("summary")!);
-    expect(expert.open).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: "교환·전문 형식 열기" }));
+    fireEvent.click(manual.querySelector("summary")!);
+    expect(manual.open).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: /교환·전문 형식 열기/u }));
     expect(section("exchange").open).toBe(true);
   });
 });

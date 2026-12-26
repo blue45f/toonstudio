@@ -53,7 +53,9 @@ body:has(
   [data-studio-operation-sync-placement="floating"],
   [data-studio-draft-save-placement="floating"],
   [data-studio-view-inspector],
-  [data-studio-floating-controls]
+  [data-studio-floating-controls],
+  [data-studio-canvas-focus-bar="true"],
+  [data-studio-canvas-focus-return-mobile="true"]
 ) {
   visibility: hidden !important;
   pointer-events: none !important;
@@ -366,9 +368,58 @@ body:has(
   dialog,
   [role="dialog"]
 ),
+:root[data-design-theme="contrast"] [data-studio-canvas-focus-bar="true"],
+:root[data-design-theme="contrast"] [data-studio-canvas-focus-return-mobile="true"],
 :root[data-design-theme="contrast"] [data-studio-beta-notice="true"] {
   border-color: var(--color-line-strong) !important;
   box-shadow: none !important;
+}
+
+/* 집중 캔버스 기본 모드: 단일 44px 상단 바만 남기고 보조 레일·패널·하단 서랍을 숨겨 캔버스 면적 90% 이상을 확보한다. */
+:root[data-studio-canvas-focus-mode="focus"] #studio-app-shell[data-studio-editor="true"] {
+  padding-top: 44px;
+}
+
+:root[data-studio-canvas-focus-mode="focus"] :is(
+  #studio-app-shell[data-studio-editor="true"] [data-studio-app-menubar="true"],
+  #studio-app-shell[data-studio-editor="true"] .studio-drawing-clarity-header,
+  #studio-app-shell[data-studio-editor="true"] .studio-drawing-clarity-context-row,
+  #studio-app-shell[data-studio-editor="true"] [data-studio-work-mode-bar],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-document-window-hub-bar="true"],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-shell-layout-surface="tool-rail"],
+  #studio-app-shell[data-studio-editor="true"] #studio-tool-rail,
+  #studio-app-shell[data-studio-editor="true"] .studio-drawing-clarity-rail,
+  #studio-app-shell[data-studio-editor="true"] [data-studio-tool-rail-folded],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-detachable-surface="page-list"],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-page-list-folded],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-detachable-surface="inspector"],
+  #studio-app-shell[data-studio-editor="true"] #studio-inspector,
+  #studio-app-shell[data-studio-editor="true"] #studio-inspector-aside,
+  #studio-app-shell[data-studio-editor="true"] .studio-drawing-clarity-pane,
+  #studio-app-shell[data-studio-editor="true"] [data-studio-inspector-folded],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-brush-workbench-dock="true"],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-draw-options-dock="true"],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-workbench-options="true"],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-page-sequence-strip="true"],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-status-bar="true"],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-mobile-editing-dock="true"],
+  #studio-app-shell[data-studio-editor="true"] [data-studio-tool-belt="true"],
+  [data-studio-document-window-hub-bar="true"],
+  [data-studio-shell-view-options="true"],
+  [data-studio-mode-experience="true"],
+  [data-studio-shell-floating-target="document-tools"],
+  [data-studio-shell-floating-target="offline-readiness"],
+  [data-studio-shell-floating-target="collaboration"],
+  [data-studio-shell-floating-target="workspace-arrangement"],
+  [data-studio-shell-floating-target="drawing-input"]
+) {
+  display: none !important;
+}
+
+:root[data-studio-canvas-focus-mode="focus"] #studio-app-shell[data-studio-editor="true"] [data-studio-canvas-viewport] {
+  --studio-page-strip-offset: 0px !important;
+  --studio-draw-options-height: 0px !important;
+  --studio-canvas-bottom-inset: 0px !important;
 }
 
 @media (max-width: 900px) {
@@ -379,6 +430,8 @@ body:has(
 
 @media (prefers-reduced-motion: reduce) {
   [data-studio-editor="true"] *,
+  [data-studio-canvas-focus-bar="true"] *,
+  [data-studio-canvas-focus-return-mobile="true"],
   [data-studio-beta-notice="true"] * {
     animation: none !important;
     transition: none !important;
@@ -388,6 +441,8 @@ body:has(
 
 @media (forced-colors: active) {
   [data-studio-editor="true"],
+  [data-studio-canvas-focus-bar="true"],
+  [data-studio-canvas-focus-return-mobile="true"],
   [data-studio-beta-notice="true"] {
     background: Canvas !important;
     color: CanvasText !important;
@@ -403,6 +458,8 @@ body:has(
     dialog,
     [role="dialog"]
   ),
+  [data-studio-canvas-focus-bar="true"],
+  [data-studio-canvas-focus-return-mobile="true"],
   [data-studio-beta-notice="true"] section {
     background: Canvas !important;
     color: CanvasText !important;
@@ -416,7 +473,7 @@ body:has(
     background: Highlight !important;
     color: HighlightText !important;
   }
-  :where([data-studio-editor="true"], [data-studio-beta-notice="true"]) :where(button, a, input, select, textarea, [role="button"]) {
+  :where([data-studio-editor="true"], [data-studio-canvas-focus-bar="true"], [data-studio-canvas-focus-return-mobile="true"], [data-studio-beta-notice="true"]) :where(button, a, input, select, textarea, [role="button"]) {
     border: 1px solid ButtonText !important;
   }
 }
