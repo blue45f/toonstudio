@@ -2,6 +2,7 @@ import { BufferAttribute, Vector3, type BufferGeometry, type Object3D, type Skin
 
 import { rememberStudioBg3dShadedSurface } from "./studio-bg3d-material-compatibility";
 import { rememberStageArmContact } from "./studio-stage-arm-contact";
+import { releaseStageCoatHem } from "./studio-stage-coat-weights";
 import { illustrated } from "./studio-stage-illustrated-models";
 import { rememberStageThumbContact } from "./studio-stage-thumb-contact";
 
@@ -73,7 +74,7 @@ function handFrame(mesh: SkinnedMesh, side: "Left" | "Right", joints: (HandJoint
   return fingers;
 }
 
-function shadeHands(mesh: SkinnedMesh) {
+function prepareActorSurface(mesh: SkinnedMesh, fitCoat: boolean) {
   const { geometry, material, skeleton } = mesh;
   if (prepared.has(geometry) || Array.isArray(material) || !("isMeshStandardMaterial" in material) || material.isMeshStandardMaterial !== true
     || !skeleton || skeleton.bones.length !== 65 || skeleton.boneInverses.length !== skeleton.bones.length
@@ -162,6 +163,9 @@ function shadeHands(mesh: SkinnedMesh) {
     material.vertexColors = true;
     material.needsUpdate = true;
   }
+  if (fitCoat && weights instanceof Uint8Array && releaseStageCoatHem(skeleton.bones, slots, weights)) {
+    skinWeight.needsUpdate = true;
+  }
   prepared.add(geometry);
 }
 
@@ -177,7 +181,7 @@ export function prepareStageHandSurface(root: Object3D, verifiedHash: string): v
   root.traverse(object => { if ("isMesh" in object && object.isMesh === true) meshes.push(object); });
   const mesh = meshes[0];
   if (meshes.length !== 1 || !mesh || !isSkin(mesh)) return;
-  shadeHands(mesh);
+  prepareActorSurface(mesh, actor === illustrated.taekyung);
   if (prepared.has(mesh.geometry) && "thumbContact" in actor) {
     rememberStageThumbContact(mesh.geometry, actor.thumbContact);
   }
