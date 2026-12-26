@@ -11,6 +11,8 @@ import {
   ArrowUp,
   BringToFront,
   CopyPlus,
+  MessageSquareText,
+  PenLine,
   SlidersHorizontal,
   Trash2,
   type LucideIcon,
@@ -39,6 +41,7 @@ export type StudioSelectionAlignMode =
   | "distributeV";
 
 export type StudioSelectionReorderDirection = "front" | "back" | "forward" | "backward";
+export type StudioSelectionKind = "object" | "bubble" | "stroke";
 
 export interface StudioSelectionContextBarHandlers {
   /**
@@ -49,6 +52,10 @@ export interface StudioSelectionContextBarHandlers {
   onQuickAction: (action: StudioQuickActionId) => void;
   onReorder: (direction: StudioSelectionReorderDirection) => void;
   onAlign: (mode: StudioSelectionAlignMode) => void;
+  /** Optional contextual action when a speech bubble is selected. */
+  onEditBubbleText?: () => void;
+  /** Optional contextual action when a drawn stroke is selected. */
+  onAdjustStroke?: () => void;
   /** Selection bounding box in client coordinates, or null when unavailable. */
   getSelectionRect: () => StudioSurfaceRect | null;
   /** Canvas host client rect, used to build the safe area. */
@@ -60,6 +67,8 @@ export interface StudioSelectionContextBarProps {
   selectionCount: number;
   readOnly: boolean;
   canDelete: boolean;
+  selectionKind?: StudioSelectionKind;
+  compactCoreOnly?: boolean;
   stableHandlers: StudioSelectionContextBarHandlers;
 }
 
@@ -72,28 +81,15 @@ interface BarCommand {
 }
 
 /**
- * The primary row is the measured "자주 쓰는" set: every id here already earned a
- * default slot in `QUICK_ACTION_IDS` or is one of the 1–2–3 rule failures the
- * audit logged for Layer/Transform (§2.2). Nothing new was invented.
+ * 핵심 선택 속성 4종(복제·맨 앞으로·속성·삭제)을 컴팩트 플로팅 필에 배치한다.
+ * 집중 캔버스(compactCoreOnly)에서는 이 3~5개 핵심 동작만 노출한다.
  */
-const PRIMARY_COMMANDS: readonly BarCommand[] = Object.freeze([
+const CORE_COMMANDS: readonly BarCommand[] = Object.freeze([
   {
     key: "duplicate",
     label: "복제",
     Icon: CopyPlus,
     run: (handlers) => handlers.onQuickAction("duplicate"),
-  },
-  {
-    key: "forward",
-    label: "앞으로",
-    Icon: ArrowUp,
-    run: (handlers) => handlers.onReorder("forward"),
-  },
-  {
-    key: "backward",
-    label: "뒤로",
-    Icon: ArrowDown,
-    run: (handlers) => handlers.onReorder("backward"),
   },
   {
     key: "bring-front",
@@ -113,6 +109,21 @@ const PRIMARY_COMMANDS: readonly BarCommand[] = Object.freeze([
     Icon: Trash2,
     destructive: true,
     run: (handlers) => handlers.onQuickAction("delete"),
+  },
+]);
+
+const STEP_REORDER_COMMANDS: readonly BarCommand[] = Object.freeze([
+  {
+    key: "forward",
+    label: "앞으로",
+    Icon: ArrowUp,
+    run: (handlers) => handlers.onReorder("forward"),
+  },
+  {
+    key: "backward",
+    label: "뒤로",
+    Icon: ArrowDown,
+    run: (handlers) => handlers.onReorder("backward"),
   },
 ]);
 
@@ -158,6 +169,8 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
   selectionCount,
   readOnly,
   canDelete,
+  selectionKind = "object",
+  compactCoreOnly = false,
   stableHandlers,
 }: StudioSelectionContextBarProps) {
   const barRef = useRef<HTMLDivElement | null>(null);
@@ -247,15 +260,56 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
       globalThis.visualViewport?.removeEventListener("resize", schedule);
       globalThis.visualViewport?.removeEventListener("scroll", schedule);
     };
-  }, [visible, multiple, stableHandlers]);
+  }, [visible, multiple, compactCoreOnly, selectionKind, stableHandlers]);
 
   if (!visible || typeof globalThis.document === "undefined") return null;
 
-  const buttonClass = cn(
-    "grid size-8 shrink-0 place-items-center rounded-md text-fg-2 transition-colors",
+  const contextualCommand: BarCommand | null =
+    selectionKind === "bubble" && stableHandlers.onEditBubbleText
+      ? {
+          key: "edit-bubble-text",
+          label: "대사 편집",
+          Icon: MessageSquareText,
+          run: (handlers) => handlers.onEditBubbleText?.(),
+        }
+      : selectionKind === "stroke" && stableHandlers.onAdjustStroke
+        ? {
+            key: "stroke-style",
+            label: "획 굵기",
+            Icon: PenLine,
+            run: (handlers) => handlers.onAdjustStroke?.(),
+          }
+        : null;
+
+  const coreCommands: readonly BarCommand[] = contextualCommand
+    ? [contextualCommand, ...CORE_COMMANDS]
+    : CORE_COMMANDS;
+
+  const showAlignRow = multiple && !compactCoreOnly;
+  const pillButtonClass = cn(
+    "grid min-h-11 min-w-11 shrink-0 place-items-center rounded-full text-fg-2",
+    "transition-colors duration-150 motion-reduce:transition-none [word-break:keep-all] tabular-nums",
     "hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-35",
-    "max-lg:size-9 pointer-coarse:size-9",
-    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-cool"
+    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent",
+  );
+
+  const renderCommandButton = (command: BarCommand) => (
+    <button
+      key={command.key}
+      type="button"
+      data-studio-selection-command={command.key}
+      aria-label={command.label}
+      title={command.label}
+      disabled={readOnly || (command.destructive && !canDelete)}
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation();
+        command.run(stableHandlers);
+      }}
+      className={cn(pillButtonClass, command.destructive && "hover:bg-bad/15 hover:text-bad")}
+    >
+      <command.Icon size={16} aria-hidden="true" />
+    </button>
   );
 
   return createPortal(
@@ -264,6 +318,9 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
       role="toolbar"
       aria-label={multiple ? `선택 ${selectionCount}개 명령` : "선택 명령"}
       data-studio-selection-context-bar="true"
+      data-studio-selection-pill="true"
+      data-studio-selection-kind={selectionKind}
+      data-studio-selection-compact={compactCoreOnly ? "true" : "false"}
       data-studio-selection-count={selectionCount}
       data-studio-shortcut-boundary="true"
       style={{
@@ -273,33 +330,32 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
         transform: "translate3d(-9999px, -9999px, 0)",
         visibility: "hidden",
       }}
-      className="z-[47] flex w-max flex-col gap-1 rounded-xl bg-panel/95 p-1 shadow-[0_0_0_1px_oklch(0.38_0.01_66),0_10px_30px_oklch(0.06_0.02_70/0.45)]"
+      className={cn(
+        "z-[47] flex w-max flex-col gap-1 border border-line bg-card p-1 text-fg shadow-[var(--elevation-2)]",
+        showAlignRow ? "rounded-2xl" : "rounded-full",
+      )}
     >
       <div className="flex items-center gap-0.5">
-        {PRIMARY_COMMANDS.map((command) => (
-          <button
-            key={command.key}
-            type="button"
-            data-studio-selection-command={command.key}
-            aria-label={command.label}
-            title={command.label}
-            disabled={readOnly || (command.destructive && !canDelete)}
-            onPointerDown={(event) => event.stopPropagation()}
-            onClick={(event) => {
-              event.stopPropagation();
-              command.run(stableHandlers);
-            }}
-            className={cn(buttonClass, command.destructive && "hover:bg-bad/15 hover:text-bad")}
+        <div
+          data-studio-selection-core-group="true"
+          className="flex items-center gap-0.5"
+        >
+          {coreCommands.map(renderCommandButton)}
+        </div>
+        {!compactCoreOnly ? (
+          <div
+            data-studio-selection-order-group="true"
+            className="flex items-center gap-0.5 border-l border-line pl-0.5"
           >
-            <command.Icon size={15} />
-          </button>
-        ))}
+            {STEP_REORDER_COMMANDS.map(renderCommandButton)}
+          </div>
+        ) : null}
       </div>
-      {multiple ? (
+      {showAlignRow ? (
         <div
           role="group"
           aria-label="선택 정렬"
-          className="flex items-center gap-0.5 border-t border-line/70 pt-1"
+          className="flex items-center gap-0.5 border-t border-line pt-1"
         >
           {ALIGN_COMMANDS.map((command) => (
             <button
@@ -314,9 +370,9 @@ export const StudioSelectionContextBar = memo(function StudioSelectionContextBar
                 event.stopPropagation();
                 stableHandlers.onAlign(command.mode);
               }}
-              className={buttonClass}
+              className={pillButtonClass}
             >
-              <command.Icon size={14} />
+              <command.Icon size={15} aria-hidden="true" />
             </button>
           ))}
         </div>
