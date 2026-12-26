@@ -32,6 +32,7 @@ test("실패 분석기는 보고서 모듈이 바뀌어도 실행되며 최초 c
     }
     const env = { ...process.env };
     delete env.NODE_TEST_CONTEXT;
+    delete env.VITEST;
     execFileSync(process.execPath, ["--test", "scripts/ci-failure-analytics.test.mjs"], { cwd: fixture, env });
   } finally {
     await fs.rm(fixture, { recursive: true, force: true });
