@@ -128,6 +128,39 @@ describe("studio-surface-bound-stroke-engine", () => {
     expect(medianMs).toBeLessThan(5);
   });
 
+  it("선분 길이와 카메라 거리가 달라도 같은 각도에서만 이전 방향을 쓰고 필압에 맞는 폭을 유지한다", () => {
+    for (const [length, distance] of [[1e-5, 1e-4], [1, 2], [1e6, 3e7], [3e38, 1e145]] as const) {
+      const spine = {
+        pointCount: 2, positions: new Float32Array([0, 0, 0, length, 0, 0]),
+        normals: new Float32Array([0, 0, 1, 0, 0, 1]), halfWidthsM: new Float32Array([0.125, 0.25]),
+      };
+      const parallel = buildCameraFacingStrokeRibbon(spine, [distance, 0, distance * 0.5e-8]);
+      expect([...parallel.positions.subarray(0, 6)]).toEqual([-0.125, 0, 0, 0.125, 0, 0]);
+      const tilted = buildCameraFacingStrokeRibbon(spine, [distance, 0, distance * 2e-8], parallel);
+      expect([...tilted.positions.subarray(0, 6)]).toEqual([0, 0.125, 0, 0, -0.125, 0]);
+      expect(tilted.positions.every(Number.isFinite)).toBe(true);
+    }
+  });
+
+  it("접선 반전·중복 점·카메라와 겹친 점에서 방향을 지키고 더 짧은 획에 출력 버퍼를 재사용한다", () => {
+    const spine = {
+      pointCount: 4, positions: new Float32Array([0, 0, 0, 1, 0, 0, 0.5, 0, 0, -1, 0, 0]),
+      normals: new Float32Array([0, 0, -1, 0, 1, 0, 0, 1, 0, 0, 1, 0]), halfWidthsM: new Float32Array([1, 2, 3, 4]),
+    };
+    const long = buildCameraFacingStrokeRibbon(spine, [0, 0, 1]);
+    expect([1, 7, 13, 19].map(i => long.positions[i])).toEqual([1, 2, 3, 4]);
+    const short = buildCameraFacingStrokeRibbon({ ...spine, pointCount: 2 }, [0, 0, 0], long);
+    for (const key of ["positions", "normals", "uvs", "indices"] as const) expect(short[key]).toBe(long[key]);
+    expect([short.vertexCount, short.indexCount]).toEqual([4, 6]);
+    expect([...short.positions.subarray(0, 12)]).toEqual([0, -1, 0, 0, 1, 0, 1, -2, 0, 1, 2, 0]);
+    expect([...short.uvs.subarray(0, 8)]).toEqual([0, 0, 0, 1, 1, 0, 1, 1]);
+    expect([...short.indices.subarray(0, 6)]).toEqual([0, 1, 2, 2, 1, 3]);
+    const duplicate = buildCameraFacingStrokeRibbon({
+      ...spine, pointCount: 2, positions: new Float32Array(6),
+    }, [0, 0, 1], short);
+    expect([...duplicate.positions.subarray(0, 6)]).toEqual([-1, 0, 0, 1, 0, 0]);
+  });
+
   it("renders StudioSurfaceBoundStrokeControls and fires mirror/undo callbacks", () => {
     const onChangeConfig = vi.fn();
     const onUndoStroke = vi.fn();
