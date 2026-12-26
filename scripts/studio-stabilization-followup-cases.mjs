@@ -12,7 +12,7 @@ const headed = (id, kind, script, report) => gate(id, kind, script, report, {
 });
 export const ROTATION_TITLE = "WebGPU 기즈모 연속 회전은 이전 실루엣을 누적하지 않는다";
 export const VISUAL_TITLES = Object.freeze([
-  "3D 웹툰 제작의 구도·컷·출력과 실제 선화·바닥 충돌이 동작한다",
+  "웹툰 컷 제작에서 화각과 선화를 바꾸고 저장한 두 컷을 멀티패스 ZIP으로 출력한다",
   "3D 캐릭터가 렌더되고 포즈가 캔버스에 붙는다",
 ]);
 export const OPFS_GATES = Object.freeze([

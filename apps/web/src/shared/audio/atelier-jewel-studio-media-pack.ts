@@ -141,7 +141,7 @@ export const ATELIER_JEWEL_ICONS_12: readonly AtelierJewelIconAsset[] = [
   { id: "discover", src: "/brand/toonstudio-premium-icons/discover.webp", labelKo: "작품 탐색", labelEn: "Discover", route: "/discover" },
   { id: "ranking", src: "/brand/toonstudio-premium-icons/ranking.webp", labelKo: "인기 랭킹", labelEn: "Rankings", route: "/ranking" },
   { id: "cuts", src: "/brand/toonstudio-premium-icons/cuts.webp", labelKo: "컷·콘티", labelEn: "Cuts", route: "/cuts" },
-  { id: "music", src: "/brand/toonstudio-premium-icons/music.webp", labelKo: "스튜디오 음악", labelEn: "Studio Music", route: "/studio/music" },
+  { id: "music", src: "/brand/toonstudio-premium-icons/music.webp", labelKo: "스튜디오 음악", labelEn: "Studio Music", route: "/studio/assets/audio" },
   { id: "motion", src: "/brand/toonstudio-premium-icons/motion.webp", labelKo: "모션 웹툰", labelEn: "Motion Webtoon", route: "/studio/motion-webtoon" },
   { id: "publish", src: "/brand/toonstudio-premium-icons/publish.webp", labelKo: "출고·인쇄", labelEn: "Publish", route: "/studio/pdf-workbench" },
   { id: "learn", src: "/brand/toonstudio-premium-icons/learn.webp", labelKo: "배움·레시피", labelEn: "Learn", route: "/learn" },
@@ -164,7 +164,7 @@ export const ATELIER_JEWEL_ICONS_24: readonly AtelierJewelIconAsset[] = [
   { id: "promo", src: "/brand/toonstudio-premium-icons/promo.webp", labelKo: "예고편 제작", labelEn: "Trailer Studio", route: "/showcase/promo" },
   { id: "wallet", src: "/brand/toonstudio-premium-icons/wallet.webp", labelKo: "활동 포인트", labelEn: "Points Wallet", route: "/account/points" },
   { id: "messages", src: "/brand/toonstudio-premium-icons/messages.webp", labelKo: "메시지", labelEn: "Messages", route: "/messages" },
-  { id: "workflow", src: "/brand/toonstudio-premium-icons/workflow.webp", labelKo: "제작 공정", labelEn: "Workflow", route: "/workflow" },
+  { id: "workflow", src: "/brand/toonstudio-premium-icons/workflow.webp", labelKo: "제작 공정", labelEn: "Workflow", route: "/about/workflow" },
   { id: "market", src: "/brand/toonstudio-premium-icons/market.webp", labelKo: "소재 마켓", labelEn: "Asset Market", route: "/market/fit-lab" },
 ];
 

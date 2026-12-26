@@ -290,6 +290,27 @@ export function GuidePage() {
         corner={<SiteContextualSubNav pathnameOverride="/guide" />}
       />
 
+      <nav
+        aria-label={pickLang("빠른 시작 바로가기", "Quick start shortcuts")}
+        data-testid="guide-quick-start-bar"
+        className="mt-4 flex flex-wrap gap-2"
+      >
+        {[
+          { href: "/discover", ko: "작품 둘러보기", en: "Browse titles" },
+          { href: "/create", ko: "바로 그리기", en: "Start drawing" },
+          { href: "/about/workflow", ko: "5단계 제작 흐름", en: "5-step workflow" },
+        ].map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            className="inline-flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl border border-line bg-panel px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:border-accent hover:bg-accent-soft hover:text-accent motion-reduce:transition-none [word-break:keep-all] sm:flex-initial"
+          >
+            <span>{pickLang(item.ko, item.en)}</span>
+            <ArrowRight size={14} aria-hidden="true" className="shrink-0" />
+          </Link>
+        ))}
+      </nav>
+
       <PictureGrid label={pickLang("하고 싶은 일", "What to do")} min="8rem" className="mt-4">
         <PictureTile label={pickLang("랭킹", "Ranking")} scene="weigh" ratio="wide" to="/ranking" />
         <PictureTile label={pickLang("둘러보기", "Browse")} scene="map" ratio="wide" to="/discover" />
@@ -467,7 +488,7 @@ export function GuidePage() {
           className="mt-4 rounded-2xl border border-line bg-panel/40 px-4 py-1"
         >
           <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors hover:text-accent motion-reduce:transition-none [word-break:keep-all]">
-            <span>{pickLang("8개 랭킹 축 산식·바로가기 펼치기", "Expand all 8 ranking axes & links")}</span>
+            <span>{pickLang("8개 랭킹 축 기준·바로가기 보기", "View all 8 ranking axes & links")}</span>
             <span className="text-xs tabular-nums text-fg-3">
               {pickLang(`${RANK_AXES.length}개 축`, `${RANK_AXES.length} axes`)}
             </span>
@@ -556,7 +577,7 @@ export function GuidePage() {
           <summary className="flex min-h-11 cursor-pointer flex-wrap items-center justify-between gap-2 py-2.5">
             <span className="inline-flex items-center gap-1.5 text-sm font-bold text-fg [word-break:keep-all]">
               <Calculator size={15} className="text-accent" aria-hidden="true" />
-              <span>{pickLang("대화형 보정 점수 검산기 열어보기", "Interactive score simulator")}</span>
+              <span>{pickLang("보정 점수 직접 계산해 보기", "Try the score calculator")}</span>
             </span>
             <span data-testid="guide-sim-output" className="text-xs font-semibold tabular-nums text-accent [word-break:keep-all]">
               {pickLang(
@@ -611,7 +632,7 @@ export function GuidePage() {
 
           <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
             <label className="flex flex-col gap-1 text-xs text-fg-3">
-              <span>{pickLang("플랫폼 도달 가중", "Platform reach")}</span>
+              <span>{pickLang("플랫폼 규모 반영", "Platform reach")}</span>
               <select
                 data-testid="guide-sim-platform-select"
                 value={simPlatformId}
@@ -646,7 +667,7 @@ export function GuidePage() {
             </label>
 
             <div className="flex flex-col gap-1 text-xs text-fg-3">
-              <span>{pickLang("데이터 출처 신뢰", "Data provenance")}</span>
+              <span>{pickLang("데이터 출처 구분", "Data provenance")}</span>
               <div className="flex gap-1.5">
                 {(
                   [
@@ -722,8 +743,8 @@ export function GuidePage() {
         <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors hover:text-accent motion-reduce:transition-none [word-break:keep-all]">
           <span>
             {pickLang(
-              "화면 직관성·사용성·복잡도 점수 진단",
-              "UX intuitiveness, usability & complexity scorecard",
+              "화면별 단순화 진단 결과",
+              "Screen simplicity scorecard",
             )}
           </span>
           <span className="text-xs tabular-nums text-fg-3">

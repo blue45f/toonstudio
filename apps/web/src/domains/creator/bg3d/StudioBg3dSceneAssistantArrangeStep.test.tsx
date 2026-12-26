@@ -8,6 +8,7 @@ import { createStudioShared3dSceneSession, type StudioShared3dCharacterTransform
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults } from "./studio-bg3d-scene-document";
+import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import type { StageFormation } from "./studio-stage-formation";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import { useStageDialoguePair } from "./useStageDialoguePair";
@@ -97,6 +98,37 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     expect(screen.queryByTestId("unified-face-controls")).toBeNull();
     view.rerender(arrangeStep({ ...h, selectedCustomModel: { ...model, locked: true } }));
     expect(screen.queryByTestId("unified-face-controls")).toBeNull();
+  });
+
+  it("표정 그림은 같은 이름의 임의 파일에 쓰지 않고 지원하는 표정과 선택한 인물에 맞춘다", () => {
+    const model = { id: "lead", modelId: "cast", name: "시안" };
+    const forActor = (name?: "sian" | "minjun", libraryName = "내 배역") => arrangeStep(arrangeHost({
+      selectedIds: new Set([model.id]), selectedCustomModel: model, customModels: [model],
+      genericModelClassifications: new Map([[model.modelId, "character"]]),
+      modelLibrary: [{ id: model.modelId, name: libraryName, canUse: true, thumbnail: null,
+        contentHash: name && "sha256:" + webtoonStageModel(name, "mobile").sha256 }],
+      selectedModelJoints: [], updateCustomModelPose: undefined, updateCustomModelMorph: vi.fn(() => true),
+      selectedModelMorphTargets: STAGE_FACE_CHANNELS.slice(0, name === "minjun" ? 2 : 4)
+        .map((channel, i) => ({ key: "mesh-0:target-" + i, name: channel })),
+    }));
+    const view = render(forActor());
+    const panel = () => screen.getByRole("group", { name: "얼굴 표정" });
+    const photos = () => Array.from(panel().querySelectorAll("img"));
+    expect(photos()).toHaveLength(0);
+    view.rerender(forActor("sian"));
+    const buttons = within(panel()).getAllByRole("button");
+    expect(buttons.map(el => el.textContent)).toEqual(["평온·기본", "밝은 미소", "단호하게", "시무룩"]);
+    expect(photos().map(img => img.getAttribute("src"))).toEqual(Array(4).fill("/assets/3d/webtoon-scenes/expressions/sian.webp"));
+    expect(photos().map(img => Number.parseInt(img.style.left))).toEqual([0, -100, -200, -300]);
+    fireEvent.error(photos()[2]);
+    expect(photos()).toHaveLength(0);
+    expect(within(panel()).getByRole("button", { name: "단호하게" }).hasAttribute("disabled")).toBe(false);
+    view.rerender(forActor("minjun", "시안"));
+    expect(screen.queryByTestId("unified-face-controls")).toBeNull();
+    view.rerender(forActor("minjun"));
+    expect(photos().map(img => img.getAttribute("src"))).toEqual(Array(3).fill("/assets/3d/webtoon-scenes/expressions/minjun.webp"));
+    expect(photos()[2].style.width).toBe("300%");
+    expect(within(panel()).queryByRole("button", { name: "단호하게" })).toBeNull();
   });
 
   it("표시명과 관계없이 선택한 파일의 포즈를 보여 주고 소품을 든 팔의 원래 연기를 표시한다", () => {

@@ -24,6 +24,19 @@ function smile(at: Vector3, fit: Fit, blend: number, out: Vector3) {
   return true;
 }
 
+/** 입술과 피부의 대비가 낮은 배역만 기존 정점 색에 얇은 입술 음영을 더한다. */
+function shadeLipSeam(at: Vector3, fit: Fit, strength: number, rgba: Uint8Array, index: number) {
+  const [cx, cy, r, front] = fit.lip;
+  const u = (at.x - cx) / r, v = (at.y - cy) / r;
+  if (Math.abs(u) >= 1.03 || Math.abs(v) >= 0.5 || at.z <= front - r) return;
+  const shade = strength * (1 - smooth(0.66, 1.03, Math.abs(u))) * smooth(-1, -0.48, (at.z - front) / r)
+    * Math.exp(-(((v - 0.085 * u * u) / 0.125) ** 2));
+  const pixel = index * 4;
+  rgba[pixel] = Math.round(rgba[pixel] * (1 - shade * 0.74));
+  rgba[pixel + 1] = Math.round(rgba[pixel + 1] * (1 - shade));
+  rgba[pixel + 2] = Math.round(rgba[pixel + 2] * (1 - shade * 0.94));
+}
+
 function liftBrows(at: Vector3, fit: Fit, blend: number, out: Vector3) {
   const [lx, ly, rx, ry, height, width, cap, left, right] = fit.brow;
   if (at.z < cap - 33 || at.z >= cap) return false;
@@ -83,6 +96,9 @@ export function prepareStageFaceOffsets(root: Object3D, verifiedHash: string): v
   if (!position || position.itemSize !== 3 || position.count !== source.vertices
     || !skinIndex || !skinWeight || skinIndex.itemSize !== 4 || skinWeight.itemSize !== 4
     || skinIndex.count !== source.vertices || skinWeight.count !== source.vertices) return;
+  const { color } = mesh.geometry.attributes;
+  const rgba = source.fit.lipShade && color?.count === source.vertices && color.itemSize === 4 && color.normalized
+    && !("isInterleavedBufferAttribute" in color) && color.array instanceof Uint8Array ? color.array : null;
   const frame = bindFrame(mesh);
   if (!frame) return;
   const withBrows = source.fit.brow[7] > 0 || source.fit.brow[8] > 0;
@@ -106,10 +122,15 @@ export function prepareStageFaceOffsets(root: Object3D, verifiedHash: string): v
     if (weight <= 0.05) continue;
     at.fromBufferAttribute(position, i).applyMatrix4(frame.fromMesh).multiplyScalar(1000);
     const blend = smooth(0.05, 0.22, weight);
-    if (smile(at, source.fit, blend, delta)) { store(i, 0); lips += 1; }
+    if (smile(at, source.fit, blend, delta)) {
+      store(i, 0);
+      if (rgba && source.fit.lipShade) shadeLipSeam(at, source.fit, blend * source.fit.lipShade, rgba, i);
+      lips += 1;
+    }
     if (withBrows && liftBrows(at, source.fit, blend, delta)) { store(i, 2); brows += 1; }
   }
   if (!lips || (withBrows && !brows)) return;
+  if (rgba) color.needsUpdate = true;
   mesh.geometry.morphTargetsRelative = true;
   mesh.geometry.morphAttributes.position = offsets;
   mesh.updateMorphTargets();

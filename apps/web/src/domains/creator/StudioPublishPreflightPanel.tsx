@@ -96,6 +96,28 @@ function readTriState(value: string): boolean | null {
   return value === "yes" ? true : value === "no" ? false : null;
 }
 
+function publishProfileForExportTarget(target: StudioExportTargetId): StudioPublishProfile {
+  return target === "webtoon-platform" ? "webtoon" : "generic";
+}
+
+function countRemainingRequiredChecks(
+  compliance: StudioPublishComplianceChecklist,
+  aiUsage: StudioPublishAiUsage,
+): number {
+  let remaining = 0;
+  if (compliance.audienceRating === null) remaining += 1;
+  if (compliance.contentFlags.sexualContent === null) remaining += 1;
+  if (compliance.contentFlags.violence === null) remaining += 1;
+  if (compliance.contentFlags.strongLanguage === null) remaining += 1;
+  if (compliance.thirdParty.used === null) remaining += 1;
+  else if (compliance.thirdParty.used && !compliance.thirdParty.licensesConfirmed) remaining += 1;
+  if (!compliance.ownershipRightsConfirmed) remaining += 1;
+  if (!compliance.referenceRightsConfirmed) remaining += 1;
+  if (aiUsage !== "none" && !compliance.aiDisclosureConfirmed) remaining += 1;
+  if (!compliance.policyReviewConfirmed) remaining += 1;
+  return remaining;
+}
+
 export function StudioPublishPreflightPanel({
   open,
   onClose,
@@ -139,6 +161,28 @@ export function StudioPublishPreflightPanel({
       setUncontrolledTarget(nextTarget);
     }
     onExportTargetChange?.(nextTarget);
+    const nextProfile = publishProfileForExportTarget(nextTarget);
+    if (nextProfile !== profile) {
+      onProfileChange(nextProfile);
+    }
+  };
+
+  const handleApplySelfDrawnDefaults = () => {
+    onComplianceChange({
+      ...compliance,
+      audienceRating: "all",
+      contentFlags: {
+        sexualContent: false,
+        violence: false,
+        strongLanguage: false,
+      },
+      thirdParty: {
+        used: false,
+        licensesConfirmed: false,
+        attributionNotes: "",
+      },
+    });
+    onAiUsageChange("none");
   };
 
   useStudioModalSheet({
@@ -213,6 +257,7 @@ export function StudioPublishPreflightPanel({
 
   const allChecksExplicitlyVerified =
     issues.length === 0 && commercialReport.mobileLegibility.status === "pass";
+  const remainingRequiredCount = countRemainingRequiredChecks(compliance, aiUsage);
 
   const modal = (
     <div
@@ -255,31 +300,58 @@ export function StudioPublishPreflightPanel({
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           <div
             data-testid="publish-preflight-summary-banner"
-            className={`mb-4 flex items-start gap-3 rounded-xl border p-3 ${
+            className={`mb-4 rounded-xl border p-3 ${
               !ready ? "border-bad/40 bg-bad/12" : commercialReport.mobileLegibility.status === "pass" ? "border-good/40 bg-good/12" : "border-warn/40 bg-warn/10"
             }`}
             role="status"
           >
-            {ready ? (
-              commercialReport.mobileLegibility.status === "pass"
-                ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-good" aria-hidden />
-                : <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden />
-            ) : (
-              <XCircle size={18} className="mt-0.5 shrink-0 text-bad" aria-hidden />
-            )}
-            <div>
-              <p className="text-sm font-bold text-fg break-keep">
-                {ready
-                  ? commercialReport.mobileLegibility.status === "pass"
-                    ? "출고·게시 필수 실검사를 모두 통과했어요"
-                    : commercialReport.mobileLegibility.status === "warning"
-                      ? "출고 차단은 없지만 스마트폰 작은 화면 대사 경고를 확인하세요"
-                      : "필수 차단 항목은 없지만 스마트폰 작은 화면 대사 확인이 남아 있어요"
-                  : `내보내기를 막는 항목 ${errorCount}개를 해결해야 해요`}
-              </p>
-              <p className="mt-0.5 text-xs tabular-nums text-fg-3">
-                오류 {errorCount}개 · 경고 {warningCount}개 · 타깃 {commercialReport.targetProfile.labelKo} · 프로필 {PROFILE_LABELS[profile]}
-              </p>
+            <div className="flex items-start gap-3">
+              {ready ? (
+                commercialReport.mobileLegibility.status === "pass"
+                  ? <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-good" aria-hidden />
+                  : <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+              ) : (
+                <XCircle size={18} className="mt-0.5 shrink-0 text-bad" aria-hidden />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-fg break-keep">
+                  {ready
+                    ? commercialReport.mobileLegibility.status === "pass"
+                      ? "출고·게시 필수 실검사를 모두 통과했어요"
+                      : commercialReport.mobileLegibility.status === "warning"
+                        ? "출고 차단은 없지만 스마트폰 작은 화면 대사 경고를 확인하세요"
+                        : "필수 차단 항목은 없지만 스마트폰 작은 화면 대사 확인이 남아 있어요"
+                    : `내보내기를 막는 항목 ${errorCount}개를 해결해야 해요`}
+                </p>
+                <p className="mt-0.5 text-xs tabular-nums text-fg-3">
+                  오류 {errorCount}개 · 경고 {warningCount}개 · 타깃 {commercialReport.targetProfile.labelKo} · 프로필 {PROFILE_LABELS[profile]}
+                </p>
+              </div>
+              <span
+                data-testid="publish-preflight-remaining-chip"
+                className={`shrink-0 rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums [word-break:keep-all] ${
+                  remainingRequiredCount === 0
+                    ? "border-good/40 bg-good/10 text-good"
+                    : "border-line-strong bg-card text-fg"
+                }`}
+              >
+                {remainingRequiredCount === 0
+                  ? "필수 확인 완료"
+                  : `필수 확인 ${remainingRequiredCount}개 남음`}
+              </span>
+            </div>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-line/60 pt-2.5">
+              <button
+                type="button"
+                data-testid="publish-preflight-apply-defaults"
+                onClick={handleApplySelfDrawnDefaults}
+                className="inline-flex min-h-11 items-center rounded-xl border border-line bg-card px-3 py-2 text-left text-xs font-semibold text-fg transition-[transform,border-color,background-color,color] duration-150 hover:border-line-strong hover:bg-raised active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none [word-break:keep-all]"
+              >
+                내 원고 기본값 채우기 (직접 작화 · 외부 소재 없음 · AI 미사용)
+              </button>
+              <span className="text-xs text-fg-3 [word-break:keep-all]">
+                권리·정책 확인 체크는 직접 선택해야 해요.
+              </span>
             </div>
           </div>
 

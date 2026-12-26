@@ -79,6 +79,10 @@ describe("StudioAssetRightsManifestPanel", () => {
     expect(screen.getByTestId("studio-asset-rights-manifest-panel").textContent)
       .toContain(STUDIO_ASSET_RIGHTS_MANIFEST_DISCLAIMER);
     expect(screen.getByText("자동 점검을 통과했어요")).toBeTruthy();
+    expect(screen.getByTestId("asset-rights-summary-pill").textContent).toBe("사용 소재 1개 · 모두 상업 이용 가능");
+    const detailsList = screen.getByTestId("asset-rights-asset-asset-city-night").querySelectorAll("details");
+    expect(Array.from(detailsList).every((el) => !el.open)).toBe(true);
+    expect(screen.getByTestId("asset-rights-asset-asset-city-night").textContent).toContain("기술 영수증 보기");
   });
 
   it("makes blocking diagnostics and summary counts scannable", () => {
@@ -101,6 +105,7 @@ describe("StudioAssetRightsManifestPanel", () => {
 
     expect(screen.getByTestId("asset-rights-readiness").textContent)
       .toContain("게시 전 확인 필요");
+    expect(screen.getByTestId("asset-rights-summary-pill").textContent).toBe("확인 필요한 소재 1개");
     expect(screen.getByTestId(
       "asset-rights-diagnostic-COMMERCIAL_USE_PROHIBITED"
     )).toBeTruthy();

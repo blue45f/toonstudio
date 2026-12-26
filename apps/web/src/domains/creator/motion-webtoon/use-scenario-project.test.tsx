@@ -10,6 +10,7 @@ import { defaultScenarioGraph, loadSavedScenarioDraft, saveScenarioDraft } from 
 import { deviceCompareAndSet, deviceRead, scenarioTestDatabase } from "./__tests__/scenario-device-database";
 import { useScenarioProject } from "./use-scenario-project";
 import { listScenarioRecoveryCandidates, readScenarioRecoveryCandidate } from "./scenario-storage-recovery";
+import * as scenarioStorageRecovery from "./scenario-storage-recovery";
 
 const initialAuth = (() => {
   const { userId, authGeneration, sessionToken } = useApp.getState();
@@ -236,6 +237,28 @@ describe("Scenario 원고의 비동기 보존 경계", () => {
     expect(hook.result.current.ready).toBe(true);
     act(() => { expect(hook.result.current.edit({ ...alternate.graph, title: "복구 후 편집" })).toBe(true); });
     expect(hook.result.current.graph.title).toBe("복구 후 편집");
+  });
+
+  it("편집 가능한 원고에서 복구가 거절되면 다시 편집할 수 있다", async () => {
+    const current = { version: 1 as const, graph: { ...defaultScenarioGraph(), title: "편집 중인 원고" }, revision: 2, dirty: true, writerId: "first" };
+    await saveScenarioDraft("a", current);
+    const { hook } = await setup();
+    expect(hook.result.current.ready).toBe(true);
+    expect(hook.result.current.graph.title).toBe("편집 중인 원고");
+    const restore = vi.spyOn(scenarioStorageRecovery, "restoreScenarioRecoveryCandidate")
+      .mockRejectedValueOnce(new DOMException("full", "QuotaExceededError"));
+    const preview = {
+      candidate: { id: "quota", projectId: hook.result.current.graph.projectId, title: "복구 후보", readable: true, source: "recovery" as const },
+      raw: "",
+      draft: null,
+      expectedActiveRaw: null,
+      current: () => true,
+    };
+    await act(async () => { expect(await hook.result.current.restoreDevice(preview)).toBeNull(); });
+    expect(restore).toHaveBeenCalledOnce();
+    expect(hook.result.current.ready).toBe(true);
+    act(() => { expect(hook.result.current.edit({ ...hook.result.current.graph, title: "복구 실패 뒤 편집" })).toBe(true); });
+    expect(hook.result.current.graph.title).toBe("복구 실패 뒤 편집");
   });
 
   it("늦은 기기 복원 중 편집·저장을 받지 않고 A→B→A의 첫 응답을 거절한다", async () => {

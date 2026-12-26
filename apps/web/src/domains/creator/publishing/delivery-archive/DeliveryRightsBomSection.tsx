@@ -30,6 +30,19 @@ const LICENSE_STATUS_LABELS: Readonly<
   unknown: Object.freeze({ ko: "아직 모름", en: "Not checked yet" }),
 });
 
+const LICENSE_PRESETS: readonly {
+  readonly id: string;
+  readonly ko: string;
+  readonly en: string;
+  readonly status: DeliveryBomLicenseStatus;
+  readonly code: string;
+}[] = Object.freeze([
+  Object.freeze({ id: "cc0", ko: "CC0 공개", en: "CC0 Public", status: "commercial-allowed", code: "CC0-1.0" }),
+  Object.freeze({ id: "cc-by-4", ko: "CC BY 4.0 (출처 표기)", en: "CC BY 4.0 (Attribution)", status: "commercial-attribution", code: "CC-BY-4.0" }),
+  Object.freeze({ id: "ofl", ko: "OFL 폰트", en: "OFL Font", status: "commercial-allowed", code: "OFL-1.1" }),
+  Object.freeze({ id: "purchased", ko: "상업 구매", en: "Commercial purchase", status: "commercial-allowed", code: "상업 구매 라이선스" }),
+]);
+
 export interface DeliveryRightsBomSectionProps {
   readonly assets: readonly DeliveryRightsBomAsset[];
   readonly customAssetIds: ReadonlySet<string>;
@@ -94,7 +107,7 @@ export function DeliveryRightsBomSection({
             )}
           </p>
         </div>
-        <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold text-fg-2">
+        <span className="rounded-full border border-line bg-card px-3 py-1 text-xs font-semibold tabular-nums text-fg-2">
           {formatI18nTemplate(bt("적은 소재 {total}개 · 고칠 것 {blocked}개", "{total} listed · {blocked} to fix"), {
             total: rightsReport.totalAssetCount,
             blocked: rightsReport.blockedAssetCount,
@@ -102,7 +115,40 @@ export function DeliveryRightsBomSection({
         </span>
       </div>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+      <div
+        role="group"
+        aria-label={bt("자주 쓰는 사용권 빠르게 채우기", "Quick license presets")}
+        className="mt-3 flex flex-wrap items-center gap-1.5"
+      >
+        <span className="mr-1 text-xs font-semibold text-fg-3 [word-break:keep-all]">
+          {bt("자주 쓰는 사용권", "Quick presets")}
+        </span>
+        {LICENSE_PRESETS.map((preset) => {
+          const active = newAssetStatus === preset.status && newAssetCode === preset.code;
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              data-testid={`delivery-bom-preset-${preset.id}`}
+              aria-pressed={active}
+              onClick={() => {
+                setNewAssetStatus(preset.status);
+                setNewAssetCode(preset.code);
+              }}
+              className={cn(
+                "min-h-11 rounded-full border px-3 text-xs font-semibold transition-[transform,border-color,background-color,color] duration-150 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none [word-break:keep-all]",
+                active
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
+              )}
+            >
+              {bt(preset.ko, preset.en)}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
         <input
           type="text"
           aria-label={bt("소재명", "Asset name")}

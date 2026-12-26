@@ -61,7 +61,7 @@ const NOTICES: Readonly<Partial<Record<StudioBg3dImportAiUseStatus, StudioBg3dIm
   },
   partial: {
     tone: "info",
-    message: "일부 모델은 같은 모델의 기록이 이미 있어서 AI 사용 표기를 바꾸지 않았어요. 나머지는 표기를 저장했어요.",
+    message: "일부 모델만 AI 사용 표기를 저장했어요. 나머지는 권리 상세에서 확인해 주세요.",
   },
   failed: {
     tone: "error",

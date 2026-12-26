@@ -1,4 +1,4 @@
-import { Star, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, LayoutGrid, Link2, Search, FileSpreadsheet } from "lucide-react";
+import { Bell, Briefcase, Star, SlidersHorizontal, ShieldCheck, Trash2, Check, Download, Upload, Clock, SearchX, UserCog, ChevronRight, RefreshCw, LayoutGrid, Link2, Search, FileSpreadsheet, Wand2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -56,6 +56,12 @@ const RELATED_SETTINGS_GROUPS: Readonly<Record<string, string>> = {
   "/settings/notifications": "workspace",
   "/settings/role": "workspace",
 };
+
+const CREATOR_QUICK_SETTINGS = [
+  { to: "/settings/notifications", icon: Bell, ko: "알림", en: "Alerts" },
+  { to: "/settings/ai", icon: Wand2, ko: "AI 연결", en: "AI" },
+  { to: "/settings/role", icon: Briefcase, ko: "내 직군·작업환경", en: "Role & workspace" },
+] as const;
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("SettingsPage", ko, en);
@@ -334,6 +340,28 @@ export function SettingsPage() {
           testId="account-settings-atelier-hero"
         />
       </div>
+      <nav
+        aria-label={bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
+        data-testid="settings-creator-quick-links"
+        className="mb-4 flex flex-wrap items-center gap-2"
+      >
+        <span className="mr-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+          {bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
+        </span>
+        {CREATOR_QUICK_SETTINGS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-panel px-3.5 text-sm font-medium text-fg transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none [word-break:keep-all]"
+            >
+              <Icon size={15} aria-hidden="true" className="shrink-0 text-accent" />
+              <span>{bi(item.ko, item.en)}</span>
+            </Link>
+          );
+        })}
+      </nav>
       <div className="settings-page-body">
       <SettingsTileTabs
         tabs={tabs}
@@ -373,6 +401,10 @@ export function SettingsPage() {
       <SettingsAdvancedGroup
         id="display-engine"
         title={bi("성능 · 고속 캔버스 가속", "Performance & Canvas Acceleration")}
+        description={bi(
+          "개발자·고급 사용자용: 대용량 캔버스에 브라우저 고속 메모리(Wasm64)를 써요. 평소엔 기본값으로 두셔도 돼요.",
+          "Advanced toggle: enables high-capacity browser memory (Wasm64) for large canvases. Keep default for everyday use.",
+        )}
         open={engineOpen}
         onToggle={() => setEngineOpen((prev) => !prev)}
       >
@@ -405,6 +437,12 @@ export function SettingsPage() {
           </div>
 
           <div id="settings-nextgen" className="mt-2 scroll-mt-28">
+            <p className="mb-2 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              {bi(
+                "실험 기능은 최신 브라우저에서만 먼저 켜 보는 선택 항목이에요. 꺼 두어도 기본 그리기와 저장은 그대로 동작해요.",
+                "Experimental features are optional previews for newer browsers. Leaving them off keeps drawing and saving unchanged.",
+              )}
+            </p>
             <ExperimentalFeatureSettingsSection />
           </div>
         </SettingsAdvancedGroup>

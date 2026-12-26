@@ -190,6 +190,9 @@ export function ComparePage() {
 
   const axisBar = (
     <div data-testid="compare-rea-multi-axis-bar" className="mb-5 mt-4 flex flex-wrap items-center gap-2">
+      <span className="mr-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+        {bt("기본 비교 기준", "Primary view")}
+      </span>
       <MoreMenu
         label={bt("비교 관점", "Comparison lens")}
         text={activeLens.label}
@@ -235,7 +238,7 @@ export function ComparePage() {
             label: bt(chip.labelKo, chip.labelEn),
             value: bt(chip.valueKo, chip.valueEn),
           }))}
-          disclosureLabel={bt("다축 지표 · 딥링크 공유 안내", "Multi-axis metrics & deep-link guide")}
+          disclosureLabel={bt("비교 기준 · 공유 안내", "Comparison view & link sharing")}
           disclosureCount={2}
         >
           <p className="m-0">
@@ -246,8 +249,8 @@ export function ComparePage() {
           </p>
           <p className="m-0">
             {bt(
-              "작품(a·b), 비교 관점(lens), 회차 구간(cohort)이 주소에 동기화돼 그대로 공유할 수 있어요.",
-              "Titles (a, b), comparison lens, and cohort window stay synced in the URL for sharing.",
+              "선택한 비교 기준은 주소로 바로 공유할 수 있어요.",
+              "Your selected titles and comparison view stay in the link for easy sharing.",
             )}
           </p>
         </AtelierPageVisualHero>
@@ -288,13 +291,19 @@ export function ComparePage() {
             className="text-xs"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <strong className="font-bold text-fg">
-                {bt("추가 강조 축 선택", "Additional emphasis preset")}
+              <strong className="font-bold text-fg [word-break:keep-all]">
+                {bt("선택 사항 · 추가 강조 축", "Optional · Extra emphasis axis")}
               </strong>
               <span data-testid="compare-rea-active-cohort-badge" className="rounded-full bg-accent/15 px-2.5 py-0.5 text-xs font-semibold text-accent">
                 {bt(activeRadarCohort.boostKo, activeRadarCohort.boostEn)}
               </span>
             </div>
+            <p className="m-0 mt-1 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+              {bt(
+                "기본 비교 기준에 더해 특정 지표를 맨 위로 올려 보고 싶을 때만 고르세요.",
+                "Choose an extra preset only when you want to surface a specific metric at the top.",
+              )}
+            </p>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={bt("비교 가중치 프리셋", "Comparison weight presets")}>
                 {COMPARE_RADAR_PRESETS.map((preset) => (
@@ -390,7 +399,7 @@ export function ComparePage() {
                   {bt("웹 그래픽·렌더링 기술 쇼케이스", "Web graphics & rendering engineering showcase")}
                 </p>
                 <p className="truncate text-xs text-fg-3 [word-break:keep-all]">
-                  {bt("WebGPU·SQLite OPFS·웹 표준 API 체험", "WebGPU, SQLite OPFS & standard Web APIs")}
+                  {bt("브라우저에서 바로 여는 제작 도구", "Browser-based creative tools")}
                 </p>
               </div>
               <ArrowRight size={15} className="shrink-0 text-fg-3 group-hover:text-cool" aria-hidden="true" />

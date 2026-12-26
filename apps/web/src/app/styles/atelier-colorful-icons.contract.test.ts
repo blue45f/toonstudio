@@ -31,7 +31,8 @@ describe("atelier-colorful-icons.css 전역 듀오톤 아이콘 계약", () => {
 
   it("전역 #root 및 Radix 포털 듀오톤 베이스와 구조적 중립 아이콘 제외 규칙을 갖춘다", () => {
     expect(clean).toContain("#root svg.lucide:not(");
-    expect(clean).toContain("body > [data-radix-portal] svg.lucide:not(");
+    expect(clean).toContain("body > div:not(#root) svg.lucide:not(");
+    expect(clean).not.toContain("data-radix-portal");
     expect(clean).not.toContain("#root :where([data-spectrum-domain]) svg.lucide");
     expect(clean).toContain(":is(circle, rect, polygon, ellipse)");
     expect(clean).toContain(":is(path, line, polyline):nth-of-type(2n)");
@@ -89,8 +90,8 @@ describe("atelier-colorful-icons.css 전역 듀오톤 아이콘 계약", () => {
     expect(clean).toContain("color-mix(in oklch, var(--atelier-ico-primary) 78%, currentColor)");
     expect(clean).toContain("color-mix(in oklch, var(--atelier-ico-secondary) 78%, currentColor)");
 
-    const section2Start = clean.indexOf(":is(#root, body > [data-radix-portal]) svg.lucide:is(");
-    const section3Start = clean.indexOf(":is(#root, body > [data-radix-portal]) svg.lucide:is(\n  [class*=\"lucide-chevron-\"]");
+    const section2Start = clean.indexOf(":is(#root, body > div:not(#root)) svg.lucide:is(");
+    const section3Start = clean.indexOf(":is(#root, body > div:not(#root)) svg.lucide:is(\n  [class*=\"lucide-chevron-\"]");
     expect(section2Start).toBeGreaterThan(-1);
     expect(section3Start).toBeGreaterThan(section2Start);
     const mappingSlice = clean.slice(section2Start, section3Start);
@@ -111,8 +112,10 @@ describe("atelier-colorful-icons.css 전역 듀오톤 아이콘 계약", () => {
 
     for (const ctaSelector of [
       ".bg-accent",
+      ".bg-accent\\/90",
       ".bg-bad",
       ".bg-good",
+      ".hover\\:bg-accent:hover",
       ".bg-primary",
       ".text-on-accent",
       '.scene-action[data-tone="fill"]',

@@ -26,8 +26,8 @@ export const COPY = {
   heroLede: defineBilingualText(
     "membershipPolicy",
     "heroLede",
-    "현재는 실제 결제를 받지 않아요. 활동 보상은 Reward Point로, 향후 툰스튜디오가 비용을 부담하는 AI·서버 렌더에는 Studio Credit을 사용해요. 개인 API 키·Creator Runtime·브라우저 로컬 작업에는 Credit을 차감하지 않아요.",
-    "We do not accept payments yet. Activity rewards are paid in Reward Points, and Studio Credits will cover platform-funded AI and server rendering in the future. Your own API keys, Creator Runtime, and browser-local work never consume Credits.",
+    "현재는 실제 결제를 받지 않아요(베타 ₩0). 활동 보상은 활동 포인트(Reward Point)로, 향후 툰스튜디오가 비용을 부담하는 AI·서버 렌더에는 스튜디오 크레딧(Studio Credit)을 사용해요. 개인 API 키·로컬 실행 환경(Creator Runtime)·브라우저 작업에는 크레딧을 차감하지 않아요.",
+    "We do not accept payments yet (Beta ₩0). Activity rewards are paid in Reward Points, and Studio Credits will cover platform-funded AI and server rendering in the future. Your own API keys, Creator Runtime, and browser-local work never consume Credits.",
   ),
   chipNoPayment: defineBilingualText("membershipPolicy", "chipNoPayment", "결제 비활성", "No payments active"),
   chipNotCash: defineBilingualText("membershipPolicy", "chipNotCash", "현금성 포인트 아님", "Not cash-like points"),
@@ -44,6 +44,31 @@ export const COPY = {
   summaryExpiry: defineBilingualText("membershipPolicy", "summaryExpiry", "포인트 유효기간", "Point validity"),
   summaryExpiryDays: defineBilingualText("membershipPolicy", "summaryExpiryDays", "{days}일", "{days} days"),
   summaryExpiryIndefinite: defineBilingualText("membershipPolicy", "summaryExpiryIndefinite", "무기한", "No expiry"),
+  currencyStripLabel: defineBilingualText("membershipPolicy", "currencyStripLabel", "베타 재화 구분", "Beta currency overview"),
+  currencyPointTitle: defineBilingualText(
+    "membershipPolicy",
+    "currencyPointTitle",
+    "베타 ₩0 · 활동 포인트 (현금 아님)",
+    "Beta ₩0 · Activity points (not cash)",
+  ),
+  currencyPointDesc: defineBilingualText(
+    "membershipPolicy",
+    "currencyPointDesc",
+    "작품·커뮤니티 활동으로 쌓이는 무료 보상이에요. 현금 충전이나 환전은 되지 않아요.",
+    "Free rewards earned through creative and community activity. Cannot be bought or cashed out.",
+  ),
+  currencyCreditTitle: defineBilingualText(
+    "membershipPolicy",
+    "currencyCreditTitle",
+    "AI 크레딧(C) · 서버 부담 작업용",
+    "AI credits (C) · Platform-funded work",
+  ),
+  currencyCreditDesc: defineBilingualText(
+    "membershipPolicy",
+    "currencyCreditDesc",
+    "플랫폼이 비용을 내는 AI·서버 렌더에만 써요. 기기 내·개인 키(BYOK) 작업은 항상 0C예요.",
+    "Used only for platform-funded AI and server rendering. On-device and own-key (BYOK) work always uses 0C.",
+  ),
   overviewPlan: defineBilingualText("membershipPolicy", "overviewPlan", "현재 멤버십", "Current membership"),
   overviewPoints: defineBilingualText("membershipPolicy", "overviewPoints", "사용 가능 포인트", "Available points"),
   overviewLifetime: defineBilingualText("membershipPolicy", "overviewLifetime", "누적 활동 포인트", "Lifetime activity points"),
@@ -69,12 +94,12 @@ export const COPY = {
   ledgerTitle: defineBilingualText(
     "membershipPolicy",
     "ledgerTitle",
-    "최근 포인트·Credit 내역",
+    "최근 포인트·크레딧 내역",
     "Recent point & Credit history",
   ),
   ledgerRecent: defineBilingualText("membershipPolicy", "ledgerRecent", "최근 {count}건", "Latest {count}"),
-  assetPoint: defineBilingualText("membershipPolicy", "assetPoint", "Reward Point", "Reward Point"),
-  assetCredit: defineBilingualText("membershipPolicy", "assetCredit", "Studio Credit", "Studio Credit"),
+  assetPoint: defineBilingualText("membershipPolicy", "assetPoint", "활동 포인트 (Reward Point)", "Reward Point"),
+  assetCredit: defineBilingualText("membershipPolicy", "assetCredit", "스튜디오 크레딧 (Studio Credit)", "Studio Credit"),
   creatorTitle: defineBilingualText(
     "membershipPolicy",
     "creatorTitle",
@@ -115,7 +140,7 @@ export const COPY = {
   creatorFootnote: defineBilingualText(
     "membershipPolicy",
     "creatorFootnote",
-    "Trust Level과 Seller Level은 신고·저작권·판매자 검증 등 별도 운영 신호로 관리하며, Creator Level과 합산하지 않아요. 관리자 수동 등급이 있으면 자동 계산이 덮어쓰지 않아요.",
+    "신뢰 등급(Trust Level)과 판매자 등급(Seller Level)은 신고·저작권·판매자 검증 등 별도 운영 신호로 관리하며, 창작자 등급(Creator Level)과 합산하지 않아요. 관리자 수동 등급이 있으면 자동 계산이 덮어쓰지 않아요.",
     "Trust Level and Seller Level are managed with separate operations signals such as reports, copyright, and seller verification, and are not combined with the Creator Level. A manually assigned level is never overwritten by the automatic calculation.",
   ),
   resourceTitle: defineBilingualText(
@@ -149,8 +174,8 @@ export const COPY = {
     "Couldn't load the latest membership info. Showing the default policy below.",
   ),
   statStorage: defineBilingualText("membershipPolicy", "statStorage", "저장공간", "Storage"),
-  statCreditMonthly: defineBilingualText("membershipPolicy", "statCreditMonthly", "월 Studio Credit", "Monthly Studio Credit"),
-  statCreditDaily: defineBilingualText("membershipPolicy", "statCreditDaily", "일일 Credit 한도", "Daily Credit limit"),
+  statCreditMonthly: defineBilingualText("membershipPolicy", "statCreditMonthly", "월 스튜디오 크레딧", "Monthly Studio Credit"),
+  statCreditDaily: defineBilingualText("membershipPolicy", "statCreditDaily", "일일 크레딧 한도", "Daily Credit limit"),
   statFileMax: defineBilingualText("membershipPolicy", "statFileMax", "파일 1개", "Max file size"),
   statUploadDaily: defineBilingualText("membershipPolicy", "statUploadDaily", "일일 업로드", "Daily upload"),
   statCollaborators: defineBilingualText("membershipPolicy", "statCollaborators", "협업 멤버", "Collaborators"),
@@ -180,13 +205,13 @@ export const COPY = {
   creditTitle: defineBilingualText(
     "membershipPolicy",
     "creditTitle",
-    "Studio Credit은 멤버십 포함분으로 운영해요",
+    "스튜디오 크레딧(Studio Credit)은 멤버십 포함분으로 운영해요",
     "Studio Credits come with your membership",
   ),
   creditDescription: defineBilingualText(
     "membershipPolicy",
     "creditDescription",
-    "베타 혜택으로 매월 멤버십에 포함된 Studio Credit이 지급되며 다음 월로 이월되지 않아요. 정식 서비스 구독에 포함된 크레딧은 약관 확정 규정대로 90일 이월 후 만료돼요. 플랜 승급 시에는 해당 월 목표량과의 차액만 추가 지급돼요. 현재 운영 중인 개인 API 키·개인 Creator Runtime·브라우저 로컬 작업에는 차감하지 않으며, 향후 플랫폼 비용형 AI·서버 렌더 기능이 활성화될 때만 사용해요. 추가 구매는 현재 비활성이에요.",
+    "베타 혜택으로 매월 멤버십에 포함된 스튜디오 크레딧(Studio Credit)이 지급되며 다음 월로 이월되지 않아요. 정식 서비스 구독에 포함된 크레딧은 약관 확정 규정대로 90일 이월 후 만료돼요. 플랜 승급 시에는 해당 월 목표량과의 차액만 추가 지급돼요. 현재 운영 중인 개인 API 키·개인 로컬 실행 환경(Creator Runtime)·브라우저 로컬 작업에는 차감하지 않으며, 향후 플랫폼 비용형 AI·서버 렌더 기능이 활성화될 때만 사용해요. 추가 구매는 현재 비활성이에요.",
     "Studio Credits granted as a beta perk with your membership do not roll over. Credits included in a paid subscription after launch roll over for 90 days, as the terms state. When you move up a plan, only the difference to that month's target is added. Your own API keys, personal Creator Runtime, and browser-local work never consume Credits; they will only be used when platform-funded AI and server rendering go live. Additional purchases are currently inactive.",
   ),
   notProductTitle: defineBilingualText(
@@ -229,7 +254,7 @@ export const COPY = {
   opsItem4: defineBilingualText(
     "membershipPolicy",
     "opsItem4",
-    "베타 혜택 멤버십 Studio Credit은 월별로 새로 지급되고 이월되지 않으며, 플랜별 일일 사용 한도도 함께 적용돼요. 정식 서비스 구독 포함분은 90일 이월 후 만료돼요.",
+    "베타 혜택 멤버십 스튜디오 크레딧(Studio Credit)은 월별로 새로 지급되고 이월되지 않으며, 플랜별 일일 사용 한도도 함께 적용돼요. 정식 서비스 구독 포함분은 90일 이월 후 만료돼요.",
     "Beta-perk membership Studio Credits are granted fresh each month, never roll over, and are subject to each plan's daily usage cap. Paid-subscription credits after launch roll over for 90 days.",
   ),
   opsItem5: defineBilingualText(
@@ -247,7 +272,7 @@ export const COPY = {
   opsItem7: defineBilingualText(
     "membershipPolicy",
     "opsItem7",
-    "AI 생성이 실패로 끝나면 차감된 Studio Credit을 자동으로 돌려주고 실패 이유를 작업 화면에 보여줘요. 다시 실행하면 새 작업으로 시작해요. 내 API 키로 실행한 작업과 기기 내 작업은 처음부터 차감하지 않아요.",
+    "AI 생성이 실패로 끝나면 차감된 스튜디오 크레딧(Studio Credit)을 자동으로 돌려주고 실패 이유를 작업 화면에 보여줘요. 다시 실행하면 새 작업으로 시작해요. 내 API 키로 실행한 작업과 기기 내 작업은 처음부터 차감하지 않아요.",
     "When an AI generation ends in failure, the charged Studio Credits are refunded automatically and the failure reason is shown on the job screen. Running again starts a new job. Work run with your own API key or on your device is never charged.",
   ),
   opsItem8: defineBilingualText(

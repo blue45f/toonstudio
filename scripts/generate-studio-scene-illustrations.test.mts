@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 
 import {
+  compareStudioPortraits, PORTRAIT_EDGE, selectStudioPortraitGallery,
+} from "../apps/web/tools/browser-harnesses/studio-portrait-illustrations";
+import {
   inspectStudioPoseTile, POSE_TILE_HEIGHT, POSE_TILE_WIDTH, selectStudioPoseGallery,
 } from "../apps/web/tools/browser-harnesses/studio-pose-illustrations";
 
@@ -43,4 +46,28 @@ test("투명 여백, 가려진 손끝, 화면에서 짧아진 지목, 잘린 얼
   assert.throws(() => check({ ...anchors, RightHandMiddle4: { x: 22, y: 68 } }), /지목/u);
   data[alpha(1, 80)] = 8;
   assert.throws(() => check(), /투명 여백/u);
+});
+
+test("실제 지원하는 표정만 그림 순서에 넣고 선택한 한 배역도 같은 표정으로 촬영한다", () => {
+  const actors = selectStudioPortraitGallery("all").actors;
+  assert.equal(actors.length, 22);
+  assert.equal(actors.flatMap(actor => actor.expressions).length, 84);
+  for (const actor of actors) {
+    assert.deepEqual(selectStudioPortraitGallery(actor.model).actors, [actor]);
+    const ids = actor.expressions.map(shot => shot.id);
+    assert.deepEqual(ids, ids.length === 4 ? ["neutral", "joy", "angry", "sorrow"] : ["neutral", "joy", "sorrow"]);
+    assert.deepEqual(actor.expressions[0].weights, []);
+    for (const shot of actor.expressions.slice(1)) assert.ok(shot.weights.length > 0);
+  }
+  assert.throws(() => selectStudioPortraitGallery("unknown"));
+});
+
+test("표정 검수는 같은 이미지와 미세한 압축 차이를 걸러내고 잘못 자른 그림을 거부한다", () => {
+  const base = new Uint8ClampedArray(PORTRAIT_EDGE ** 2 * 4);
+  const after = base.slice();
+  after.fill(6);
+  assert.equal(compareStudioPortraits(base, after), 0);
+  after.fill(55, 0, 40);
+  assert.equal(compareStudioPortraits(base, after), 10);
+  assert.throws(() => compareStudioPortraits(base, after.slice(1)));
 });
