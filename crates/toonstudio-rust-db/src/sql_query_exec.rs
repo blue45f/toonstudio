@@ -2,7 +2,7 @@
 //! SQL `SELECT`(JOIN · WHERE · GROUP BY · 집계 · ORDER BY · LIMIT), `UPDATE`, `DELETE` 실행기.
 
 use crate::catalog_codec::TableSchema;
-use crate::index_planner::{compute_scan_bounds, explain_statement_detail, plan_select_index};
+use crate::index_planner::explain_statement_detail;
 use crate::record_codec::{compare_values, encode_composite_key, DbValue};
 use crate::sql_ast::{
     DeleteStmt, JoinKind, SelectItem, SelectStmt, SqlExpr, SqlStatement, UpdateStmt,
@@ -10,6 +10,10 @@ use crate::sql_ast::{
 use crate::sql_eval::{coerce_value_for_column, eval_expr, is_db_truthy, EvalScope};
 use crate::sql_executor::{
     check_unique_excluding, emit_rag_hook_for_row, validate_row_constraints, SqlExecutor,
+};
+use crate::sql_pk_lookup::{
+    has_non_pk_unique, load_base_rows_for_select, load_rows_for_pk_or_scan,
+    recompute_pk_if_modified,
 };
 use crate::storage_traits::{
     ExecuteOutput, HybridIndexSink, PageDevice, SqlDialectEngine, ToonDbError, TxnId,
@@ -78,16 +82,16 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 .cloned()
                 .ok_or_else(|| ToonDbError::UnknownTable(from.name.clone()))?;
             let alias = from.alias.clone().unwrap_or_else(|| schema.name.clone());
-            let base_rows = if let Some(plan) =
-                plan_select_index(&schema, &alias, &sel, params, txn_ts_ms, &snapshot, &|id| {
-                    self.storage.commit_ts_for(id)
-                })? {
-                let bounds = compute_scan_bounds(&plan)?;
-                self.storage
-                    .scan_table_via_index(txn_id, &schema.name, plan.index_idx, &bounds)?
-            } else {
-                self.storage.scan_table_rows(txn_id, &schema.name)?
-            };
+            let base_rows = load_base_rows_for_select(
+                &mut self.storage,
+                txn_id,
+                &schema,
+                &alias,
+                &sel,
+                params,
+                txn_ts_ms,
+                &snapshot,
+            )?;
             let rows: Vec<ScopedRow> = base_rows
                 .into_iter()
                 .map(|(_, row)| {
@@ -256,8 +260,20 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             .get_table(Some(txn_id), &upd.table)
             .cloned()
             .ok_or_else(|| ToonDbError::UnknownTable(upd.table.clone()))?;
-        let mut existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
         let txn_ts_ms = self.storage.txn_begin_ts_ms(Some(txn_id));
+        let check_unique = has_non_pk_unique(&schema);
+        let mut existing = if check_unique {
+            self.storage.scan_table_rows(Some(txn_id), &schema.name)?
+        } else {
+            load_rows_for_pk_or_scan(
+                &mut self.storage,
+                txn_id,
+                &schema,
+                upd.where_clause.as_ref(),
+                params,
+                txn_ts_ms,
+            )?
+        };
         let mut affected = 0u64;
         let mut returning_rows = Vec::new();
 
@@ -288,24 +304,44 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 next_row[cidx] = coerce_value_for_column(val, &schema.columns[cidx].col_type)?;
             }
             validate_row_constraints(&schema, &next_row, params, txn_ts_ms)?;
-            check_unique_excluding(&schema, &existing, idx, &next_row)?;
+            if check_unique {
+                check_unique_excluding(&schema, &existing, idx, &next_row)?;
+            }
             crate::foreign_key_enforce::validate_row_foreign_keys(
                 &mut self.storage,
                 txn_id,
                 &schema,
                 &next_row,
             )?;
+            let new_pk_bytes = recompute_pk_if_modified(&schema, &upd.assignments, &next_row)?
+                .unwrap_or_else(|| pk_bytes.clone());
+            let pk_changed = new_pk_bytes != pk_bytes;
+            if pk_changed
+                && self
+                    .storage
+                    .get_row(Some(txn_id), &schema.name, &new_pk_bytes)?
+                    .is_some()
+            {
+                return Err(ToonDbError::ConstraintViolation(format!(
+                    "테이블 '{}' 기본 키 충돌",
+                    schema.name
+                )));
+            }
+            if pk_changed {
+                self.storage
+                    .stage_row_delete(txn_id, &schema.name, pk_bytes.clone())?;
+            }
             self.storage.stage_row_write(
                 txn_id,
                 &schema.name,
-                pk_bytes.clone(),
+                new_pk_bytes.clone(),
                 next_row.clone(),
             )?;
             crate::foreign_key_enforce::enforce_parent_update(
                 &mut self.storage,
                 txn_id,
                 &schema,
-                &pk_bytes,
+                &new_pk_bytes,
                 &row,
                 &next_row,
                 sink,
@@ -313,7 +349,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 params,
             )?;
             emit_rag_hook_for_row(txn_id, &schema, &next_row, false, sink)?;
-            existing[idx].1 = next_row.clone();
+            existing[idx] = (new_pk_bytes, next_row.clone());
             affected += 1;
             if !upd.returning.is_empty() {
                 returning_rows.push(project_returning_row(
@@ -349,8 +385,15 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             .get_table(Some(txn_id), &del.table)
             .cloned()
             .ok_or_else(|| ToonDbError::UnknownTable(del.table.clone()))?;
-        let existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
         let txn_ts_ms = self.storage.txn_begin_ts_ms(Some(txn_id));
+        let existing = load_rows_for_pk_or_scan(
+            &mut self.storage,
+            txn_id,
+            &schema,
+            del.where_clause.as_ref(),
+            params,
+            txn_ts_ms,
+        )?;
         let mut to_delete = Vec::new();
         let mut returning_rows = Vec::new();
 

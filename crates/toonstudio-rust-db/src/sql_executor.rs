@@ -3,18 +3,22 @@
 
 use crate::catalog_codec::{TableColumnSchema, TableIndexSchema, TableSchema};
 use crate::mvcc_txn::MvccStorageEngine;
-use crate::record_codec::{compare_values, encode_composite_key, ColumnType, DbValue};
+use crate::record_codec::{ColumnType, DbValue};
 use crate::sql_ast::{
     ConflictAction, CreateIndexStmt, CreateTableStmt, InsertStmt, SqlExpr, SqlStatement,
 };
 use crate::sql_eval::{coerce_value_for_column, eval_expr, is_db_truthy, EvalScope};
 use crate::sql_parser::parse_sql_script;
+pub(crate) use crate::sql_pk_lookup::check_unique_excluding;
+use crate::sql_pk_lookup::{
+    check_unique_tuple_slice, compute_pk_bytes, find_conflict_row, has_non_pk_unique,
+    recompute_pk_if_modified,
+};
 use crate::sql_query_exec::{project_returning_row, returning_column_names};
 use crate::storage_traits::{
     ExecuteOutput, HybridIndexSink, KnowledgeChunkEvent, MemoryFactEvent, PageDevice, ToonDbError,
     TxnId, WalJournalStore,
 };
-use std::cmp::Ordering;
 
 /// `MvccStorageEngine` 위에서 SQLite/libSQL 방언을 실행하는 SQL 엔진.
 pub struct SqlExecutor<D: PageDevice, W: WalJournalStore> {
@@ -112,6 +116,12 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             other => {
                 if let Some(tid) = self.active_sql_txn {
                     self.execute_dml_or_ddl(tid, other, params, sink)
+                } else if matches!(other, SqlStatement::Select(_) | SqlStatement::Explain(_)) {
+                    match other {
+                        SqlStatement::Select(sel) => self.exec_select(None, sel, params),
+                        SqlStatement::Explain(inner) => self.exec_explain(None, *inner, params),
+                        _ => unreachable!(),
+                    }
                 } else {
                     let tid = self.storage.begin_txn()?;
                     let res = self.execute_dml_or_ddl(tid, other, params, sink);
@@ -277,11 +287,17 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
             .cloned()
             .ok_or_else(|| ToonDbError::UnknownTable(ins.table.clone()))?;
         let col_positions = resolve_insert_columns(&schema, ins.columns.as_deref())?;
-        let mut existing = self.storage.scan_table_rows(Some(txn_id), &schema.name)?;
+        let use_pk_point_lookup = !has_non_pk_unique(&schema);
+        let mut existing = if use_pk_point_lookup {
+            Vec::new()
+        } else {
+            self.storage.scan_table_rows(Some(txn_id), &schema.name)?
+        };
         let txn_ts_ms = self.storage.txn_begin_ts_ms(Some(txn_id));
         let mut affected = 0u64;
         let mut returning_rows = Vec::new();
 
+        let orig_root_page = schema.root_page;
         let orig_next_rowid = schema.next_rowid;
         for expr_row in &ins.values {
             if expr_row.len() != col_positions.len() {
@@ -301,9 +317,19 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 &new_row,
             )?;
             let pk_bytes = compute_pk_bytes(&mut schema, &new_row)?;
-            let conflict = find_conflict_row(&schema, &existing, &pk_bytes, &new_row)?;
+            let (conflict_idx_opt, conflict_pk_opt, conflict_old_row) = if use_pk_point_lookup {
+                match self.storage.get_row(Some(txn_id), &schema.name, &pk_bytes)? {
+                    Some(old_row) => (None, Some(pk_bytes.clone()), Some(old_row)),
+                    None => (None, None, None),
+                }
+            } else {
+                match find_conflict_row(&schema, &existing, &pk_bytes, &new_row)? {
+                    Some((cidx, cpk)) => (Some(cidx), Some(cpk), Some(existing[cidx].1.clone())),
+                    None => (None, None, None),
+                }
+            };
 
-            if let Some((conflict_idx, conflict_pk)) = conflict {
+            if let Some(conflict_pk) = conflict_pk_opt {
                 if ins.or_ignore {
                     continue;
                 }
@@ -312,7 +338,9 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                         self.storage
                             .stage_row_delete(txn_id, &schema.name, conflict_pk)?;
                     }
-                    existing.remove(conflict_idx);
+                    if let Some(conflict_idx) = conflict_idx_opt {
+                        existing.remove(conflict_idx);
+                    }
                     self.storage.stage_row_write(
                         txn_id,
                         &schema.name,
@@ -320,7 +348,9 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                         new_row.clone(),
                     )?;
                     emit_rag_hook_for_row(txn_id, &schema, &new_row, false, sink)?;
-                    existing.push((pk_bytes, new_row.clone()));
+                    if !use_pk_point_lookup {
+                        existing.push((pk_bytes, new_row.clone()));
+                    }
                     affected += 1;
                     if !ins.returning.is_empty() {
                         returning_rows.push(project_returning_row(
@@ -341,7 +371,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                                 assignments,
                                 where_clause,
                             } => {
-                                let old_row = existing[conflict_idx].1.clone();
+                                let old_row = conflict_old_row.unwrap_or_default();
                                 let updated = apply_conflict_update(
                                     &schema,
                                     &old_row,
@@ -355,29 +385,53 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                                     continue;
                                 };
                                 validate_row_constraints(&schema, &updated_row, params, txn_ts_ms)?;
-                                check_unique_excluding(
-                                    &schema,
-                                    &existing,
-                                    conflict_idx,
-                                    &updated_row,
-                                )?;
+                                if let Some(conflict_idx) = conflict_idx_opt {
+                                    check_unique_excluding(
+                                        &schema,
+                                        &existing,
+                                        conflict_idx,
+                                        &updated_row,
+                                    )?;
+                                }
                                 crate::foreign_key_enforce::validate_row_foreign_keys(
                                     &mut self.storage,
                                     txn_id,
                                     &schema,
                                     &updated_row,
                                 )?;
+                                let new_pk =
+                                    recompute_pk_if_modified(&schema, assignments, &updated_row)?
+                                        .unwrap_or_else(|| conflict_pk.clone());
+                                let pk_changed = new_pk != conflict_pk;
+                                if pk_changed
+                                    && self
+                                        .storage
+                                        .get_row(Some(txn_id), &schema.name, &new_pk)?
+                                        .is_some()
+                                {
+                                    return Err(ToonDbError::ConstraintViolation(format!(
+                                        "테이블 '{}' 기본 키 충돌",
+                                        schema.name
+                                    )));
+                                }
+                                if pk_changed {
+                                    self.storage.stage_row_delete(
+                                        txn_id,
+                                        &schema.name,
+                                        conflict_pk,
+                                    )?;
+                                }
                                 self.storage.stage_row_write(
                                     txn_id,
                                     &schema.name,
-                                    conflict_pk.clone(),
+                                    new_pk.clone(),
                                     updated_row.clone(),
                                 )?;
                                 crate::foreign_key_enforce::enforce_parent_update(
                                     &mut self.storage,
                                     txn_id,
                                     &schema,
-                                    &conflict_pk,
+                                    &new_pk,
                                     &old_row,
                                     &updated_row,
                                     sink,
@@ -385,7 +439,9 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                                     params,
                                 )?;
                                 emit_rag_hook_for_row(txn_id, &schema, &updated_row, false, sink)?;
-                                existing[conflict_idx].1 = updated_row.clone();
+                                if let Some(conflict_idx) = conflict_idx_opt {
+                                    existing[conflict_idx] = (new_pk, updated_row.clone());
+                                }
                                 affected += 1;
                                 if !ins.returning.is_empty() {
                                     returning_rows.push(project_returning_row(
@@ -415,7 +471,9 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                     new_row.clone(),
                 )?;
                 emit_rag_hook_for_row(txn_id, &schema, &new_row, false, sink)?;
-                existing.push((pk_bytes, new_row.clone()));
+                if !use_pk_point_lookup {
+                    existing.push((pk_bytes, new_row.clone()));
+                }
                 affected += 1;
                 if let Some(id_val) = new_row.first().and_then(DbValue::as_i64) {
                     self.last_insert_rowid = Some(id_val);
@@ -431,7 +489,7 @@ impl<D: PageDevice, W: WalJournalStore> SqlExecutor<D, W> {
                 }
             }
         }
-        if affected > 0 || schema.next_rowid != orig_next_rowid {
+        if schema.next_rowid != orig_next_rowid || (orig_root_page == 0 && affected > 0) {
             self.storage.put_table(txn_id, schema.clone())?;
         }
         if ins.returning.is_empty() {
@@ -512,6 +570,19 @@ pub(crate) fn validate_row_constraints(
     params: &[DbValue],
     txn_ts_ms: u64,
 ) -> Result<(), ToonDbError> {
+    let has_checks = !schema.table_checks.is_empty()
+        || schema.columns.iter().any(|c| !c.check_exprs.is_empty());
+    if !has_checks {
+        for (col, val) in schema.columns.iter().zip(row.iter()) {
+            if col.not_null && val.is_null() {
+                return Err(ToonDbError::ConstraintViolation(format!(
+                    "NOT NULL 위반: {}.{}",
+                    schema.name, col.name
+                )));
+            }
+        }
+        return Ok(());
+    }
     let named: Vec<(Option<String>, String, DbValue)> = schema
         .columns
         .iter()
@@ -546,129 +617,6 @@ pub(crate) fn validate_row_constraints(
             let label = cname.as_deref().unwrap_or("check");
             return Err(ToonDbError::ConstraintViolation(format!(
                 "테이블 CHECK 제약 조건('{label}') 위반: {}",
-                schema.name
-            )));
-        }
-    }
-    Ok(())
-}
-fn compute_pk_bytes(schema: &mut TableSchema, row: &[DbValue]) -> Result<Vec<u8>, ToonDbError> {
-    if schema.primary_key.is_empty() {
-        let id = schema.next_rowid;
-        schema.next_rowid += 1;
-        return encode_composite_key(&[DbValue::Int64(id)]);
-    }
-    let mut vals = Vec::with_capacity(schema.primary_key.len());
-    for pk_col in &schema.primary_key {
-        let idx = schema
-            .col_index(pk_col)
-            .ok_or_else(|| ToonDbError::UnknownColumn(format!("{}.{}", schema.name, pk_col)))?;
-        if row[idx].is_null() {
-            return Err(ToonDbError::ConstraintViolation(format!(
-                "PRIMARY KEY 컬럼 '{pk_col}'은 NULL일 수 없습니다"
-            )));
-        }
-        vals.push(row[idx].clone());
-    }
-    encode_composite_key(&vals)
-}
-
-fn collect_unique_sets(schema: &TableSchema) -> Vec<Vec<usize>> {
-    let mut sets = Vec::new();
-    for ucols in &schema.unique_sets {
-        let idxs: Vec<usize> = ucols.iter().filter_map(|c| schema.col_index(c)).collect();
-        if idxs.len() == ucols.len() && !idxs.is_empty() {
-            sets.push(idxs);
-        }
-    }
-    for idx in &schema.indexes {
-        if idx.unique {
-            let idxs: Vec<usize> = idx
-                .columns
-                .iter()
-                .filter_map(|c| schema.col_index(c))
-                .collect();
-            if idxs.len() == idx.columns.len() && !idxs.is_empty() {
-                sets.push(idxs);
-            }
-        }
-    }
-    sets
-}
-
-fn find_conflict_row(
-    schema: &TableSchema,
-    existing: &[(Vec<u8>, Vec<DbValue>)],
-    pk_bytes: &[u8],
-    new_row: &[DbValue],
-) -> Result<Option<(usize, Vec<u8>)>, ToonDbError> {
-    for (idx, (existing_pk, _)) in existing.iter().enumerate() {
-        if existing_pk.as_slice() == pk_bytes {
-            return Ok(Some((idx, existing_pk.clone())));
-        }
-    }
-    let unique_sets = collect_unique_sets(schema);
-    for (idx, (existing_pk, existing_row)) in existing.iter().enumerate() {
-        if rows_match_any_unique(&unique_sets, existing_row, new_row) {
-            return Ok(Some((idx, existing_pk.clone())));
-        }
-    }
-    Ok(None)
-}
-
-pub(crate) fn check_unique_excluding(
-    schema: &TableSchema,
-    existing: &[(Vec<u8>, Vec<DbValue>)],
-    skip_idx: usize,
-    row: &[DbValue],
-) -> Result<(), ToonDbError> {
-    let unique_sets = collect_unique_sets(schema);
-    for (idx, (_, existing_row)) in existing.iter().enumerate() {
-        if idx != skip_idx && rows_match_any_unique(&unique_sets, existing_row, row) {
-            return Err(ToonDbError::ConstraintViolation(format!(
-                "테이블 '{}' UNIQUE 제약 조건 위반",
-                schema.name
-            )));
-        }
-    }
-    Ok(())
-}
-
-fn rows_match_any_unique(unique_sets: &[Vec<usize>], a: &[DbValue], b: &[DbValue]) -> bool {
-    for col_idxs in unique_sets {
-        let mut all_non_null = true;
-        let mut all_eq = true;
-        for &cidx in col_idxs {
-            if a[cidx].is_null() || b[cidx].is_null() {
-                all_non_null = false;
-                break;
-            }
-            if compare_values(&a[cidx], &b[cidx]) != Ordering::Equal {
-                all_eq = false;
-                break;
-            }
-        }
-        if all_non_null && all_eq {
-            return true;
-        }
-    }
-    false
-}
-fn check_unique_tuple_slice(
-    schema: &TableSchema,
-    cols: &[String],
-    rows: &[(Vec<u8>, Vec<DbValue>)],
-) -> Result<(), ToonDbError> {
-    let idxs: Vec<usize> = cols.iter().filter_map(|c| schema.col_index(c)).collect();
-    let mut seen = std::collections::BTreeSet::new();
-    for (_, row) in rows {
-        let vals: Vec<DbValue> = idxs.iter().map(|&i| row[i].clone()).collect();
-        if vals.iter().any(DbValue::is_null) {
-            continue;
-        }
-        if !seen.insert(encode_composite_key(&vals)?) {
-            return Err(ToonDbError::ConstraintViolation(format!(
-                "테이블 '{}' UNIQUE 인덱스 기존 데이터 중복",
                 schema.name
             )));
         }

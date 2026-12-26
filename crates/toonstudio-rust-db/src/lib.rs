@@ -36,6 +36,8 @@ pub mod pg_table_stream;
 #[cfg(feature = "pg-migrate")]
 pub mod pg_tls_client;
 #[cfg(feature = "r2-tls")]
+mod r2_http_parse;
+#[cfg(feature = "r2-tls")]
 pub mod r2_https_transport;
 pub mod record_codec;
 pub mod secondary_index;
@@ -44,6 +46,7 @@ pub mod sql_eval;
 pub mod sql_executor;
 pub mod sql_expr_parser;
 pub mod sql_parser;
+pub mod sql_pk_lookup;
 pub mod sql_query_exec;
 pub mod sql_runtime_builtins;
 pub mod sql_tokenizer;

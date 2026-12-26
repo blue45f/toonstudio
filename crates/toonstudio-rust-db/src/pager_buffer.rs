@@ -3,7 +3,7 @@
 
 use crate::checksum_crypto::crc32_ieee;
 use crate::storage_traits::{Lsn, PageDevice, PageId, ToonDbError, PAGE_SIZE};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 #[inline]
 fn read_u32_le(buf: &[u8], off: usize) -> u32 {
@@ -157,6 +157,8 @@ type SavedUndoPage = Option<(bool, Box<[u8; PAGE_SIZE]>)>;
 struct PagerUndoLog {
     prev_header: DbFileHeader,
     prev_freelist: Vec<PageId>,
+    prev_freelist_dirty: bool,
+    prev_txn_dirty_pages: BTreeSet<PageId>,
     prev_device_page_count: u32,
     saved_pages: HashMap<PageId, SavedUndoPage>,
 }
@@ -169,10 +171,13 @@ pub struct PagerBufferPool<D: PageDevice> {
     frames_data: Vec<Option<Box<[u8; PAGE_SIZE]>>>,
     free_frames: Vec<usize>,
     dirty_frames: BTreeMap<PageId, usize>,
+    /// 마지막 WAL 동기화(또는 flush/reset) 이후 현재 트랜잭션이 변경한 페이지만 추적한다.
+    txn_dirty_pages: BTreeSet<PageId>,
     page_table: HashMap<PageId, usize>,
     clock_hand: usize,
     free_list_cache: Vec<PageId>,
     free_list_set: HashSet<PageId>,
+    freelist_dirty: bool,
     header: DbFileHeader,
     stats: PagerStats,
     commit_undo: Option<PagerUndoLog>,
@@ -190,10 +195,12 @@ impl<D: PageDevice> PagerBufferPool<D> {
             frames_data: (0..cap).map(|_| None).collect(),
             free_frames: (0..cap).rev().collect(),
             dirty_frames: BTreeMap::new(),
+            txn_dirty_pages: BTreeSet::new(),
             page_table: HashMap::with_capacity(cap.min(256)),
             clock_hand: 0,
             free_list_cache: Vec::new(),
             free_list_set: HashSet::new(),
+            freelist_dirty: false,
             header,
             stats: PagerStats {
                 capacity_frames: cap,
@@ -237,6 +244,29 @@ impl<D: PageDevice> PagerBufferPool<D> {
         self.dirty_frames.keys().copied().collect()
     }
 
+    pub fn txn_dirty_page_count(&self) -> usize {
+        self.txn_dirty_pages.len()
+    }
+
+    /// 마지막 WAL 동기화 이후 변경된 페이지만 0-복사 참조로 순회한다.
+    pub fn for_each_txn_dirty_page(
+        &self,
+        mut f: impl FnMut(PageId, &[u8; PAGE_SIZE]) -> Result<(), ToonDbError>,
+    ) -> Result<(), ToonDbError> {
+        for &page_id in &self.txn_dirty_pages {
+            if let Some(&idx) = self.dirty_frames.get(&page_id) {
+                if let Some(buf) = self.frames_data[idx].as_deref() {
+                    f(page_id, buf)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn clear_txn_dirty_pages(&mut self) {
+        self.txn_dirty_pages.clear();
+    }
+
     pub fn with_page<R>(
         &mut self,
         page_id: PageId,
@@ -269,6 +299,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
         slot.copy_from_slice(data);
         self.frames_meta[frame_idx].dirty = true;
         self.dirty_frames.insert(page_id, frame_idx);
+        self.txn_dirty_pages.insert(page_id);
         self.frames_meta[frame_idx].referenced = true;
         self.frames_meta[frame_idx].pin_count =
             self.frames_meta[frame_idx].pin_count.saturating_sub(1);
@@ -276,17 +307,69 @@ impl<D: PageDevice> PagerBufferPool<D> {
     }
 
     pub fn allocate_page(&mut self) -> Result<PageId, ToonDbError> {
-        let page_id = if let Some(reused) = self.free_list_cache.pop() {
+        let (page_id, from_freelist) = if let Some(reused) = self.free_list_cache.pop() {
             self.free_list_set.remove(&reused);
-            reused
+            self.freelist_dirty = true;
+            (reused, true)
         } else {
             let allocated = self.device.allocate_page()?;
             self.header.page_count = self.device.page_count()?;
-            allocated
+            (allocated, false)
         };
-        let zeros = [0u8; PAGE_SIZE];
-        self.write_page(page_id, &zeros)?;
+        if let Err(err) = self.allocate_zeroed_frame(page_id) {
+            if from_freelist && self.commit_undo.is_none() && self.free_list_set.insert(page_id) {
+                self.free_list_cache.push(page_id);
+                self.freelist_dirty = true;
+            }
+            return Err(err);
+        }
         Ok(page_id)
+    }
+
+    fn allocate_zeroed_frame(&mut self, page_id: PageId) -> Result<(), ToonDbError> {
+        if let Some(&frame_idx) = self.page_table.get(&page_id) {
+            self.record_undo_from_frame(page_id, frame_idx);
+            let slot =
+                self.frames_data[frame_idx].get_or_insert_with(|| Box::new([0u8; PAGE_SIZE]));
+            slot.fill(0);
+            self.frames_meta[frame_idx].dirty = true;
+            self.frames_meta[frame_idx].referenced = true;
+            self.dirty_frames.insert(page_id, frame_idx);
+            self.txn_dirty_pages.insert(page_id);
+            return Ok(());
+        }
+        let victim_idx = self.select_victim_frame()?;
+        let need_undo_read = self
+            .commit_undo
+            .as_ref()
+            .is_some_and(|undo| page_id < undo.prev_device_page_count && !undo.saved_pages.contains_key(&page_id));
+        if need_undo_read {
+            let mut old_data = Box::new([0u8; PAGE_SIZE]);
+            if let Err(err) = self.device.read_page(page_id, &mut old_data) {
+                self.frames_meta[victim_idx] = FrameMeta::default();
+                self.free_frames.push(victim_idx);
+                return Err(err);
+            }
+            if let Some(ref mut undo) = self.commit_undo {
+                undo.saved_pages.insert(page_id, Some((false, old_data)));
+            }
+        } else if let Some(ref mut undo) = self.commit_undo {
+            undo.saved_pages.entry(page_id).or_insert(None);
+        }
+        match self.frames_data[victim_idx].as_deref_mut() {
+            Some(buf) => buf.fill(0),
+            None => self.frames_data[victim_idx] = Some(Box::new([0u8; PAGE_SIZE])),
+        }
+        self.frames_meta[victim_idx] = FrameMeta {
+            page_id: Some(page_id),
+            dirty: true,
+            pin_count: 0,
+            referenced: true,
+        };
+        self.page_table.insert(page_id, victim_idx);
+        self.dirty_frames.insert(page_id, victim_idx);
+        self.txn_dirty_pages.insert(page_id);
+        Ok(())
     }
 
     pub fn free_page(&mut self, page_id: PageId) -> Result<(), ToonDbError> {
@@ -297,6 +380,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
         }
         if self.free_list_set.insert(page_id) {
             self.free_list_cache.push(page_id);
+            self.freelist_dirty = true;
         }
         Ok(())
     }
@@ -316,6 +400,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
             if let Some(pid) = meta.page_id {
                 self.record_undo_from_frame(pid, frame_idx);
                 self.dirty_frames.insert(pid, frame_idx);
+                self.txn_dirty_pages.insert(pid);
             }
             self.frames_meta[frame_idx].dirty = true;
         }
@@ -351,6 +436,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
             slot.copy_from_slice(data);
             self.frames_meta[idx].dirty = false;
             self.dirty_frames.remove(&page_id);
+            self.txn_dirty_pages.remove(&page_id);
         }
         Ok(())
     }
@@ -365,6 +451,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
         self.header = DbFileHeader::decode_page(&page0)?;
         self.free_list_cache.clear();
         self.free_list_set.clear();
+        self.freelist_dirty = false;
         self.load_freelist_from_disk()?;
         Ok(())
     }
@@ -376,8 +463,10 @@ impl<D: PageDevice> PagerBufferPool<D> {
         self.frames_data = (0..cap).map(|_| None).collect();
         self.free_frames = (0..cap).rev().collect();
         self.dirty_frames.clear();
+        self.txn_dirty_pages.clear();
         self.page_table.clear();
         self.clock_hand = 0;
+        self.freelist_dirty = false;
         self.commit_undo = None;
         self.reload_header_from_page0()
     }
@@ -386,6 +475,8 @@ impl<D: PageDevice> PagerBufferPool<D> {
         self.commit_undo = Some(PagerUndoLog {
             prev_header: self.header,
             prev_freelist: self.free_list_cache.clone(),
+            prev_freelist_dirty: self.freelist_dirty,
+            prev_txn_dirty_pages: self.txn_dirty_pages.clone(),
             prev_device_page_count: self.device.page_count()?,
             saved_pages: HashMap::new(),
         });
@@ -403,6 +494,8 @@ impl<D: PageDevice> PagerBufferPool<D> {
         self.header = undo.prev_header;
         self.free_list_cache = undo.prev_freelist;
         self.free_list_set = self.free_list_cache.iter().copied().collect();
+        self.freelist_dirty = undo.prev_freelist_dirty;
+        self.txn_dirty_pages = undo.prev_txn_dirty_pages;
         for (pid, entry) in undo.saved_pages {
             match entry {
                 None => {
@@ -550,6 +643,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
             flushed += 1;
         }
         self.device.sync()?;
+        self.txn_dirty_pages.clear();
         self.stats.flushes += flushed as u64;
         let cap = self.stats.capacity_frames;
         if self.frames_meta.len() > cap
@@ -557,22 +651,30 @@ impl<D: PageDevice> PagerBufferPool<D> {
             && self.frames_meta.iter().all(|f| f.pin_count == 0)
         {
             self.frames_meta.truncate(cap);
+            self.frames_meta.shrink_to(cap);
             self.frames_data.truncate(cap);
+            self.frames_data.shrink_to(cap);
+            let before_cached = self.page_table.len();
             self.page_table.retain(|_, &mut idx| idx < cap);
+            self.stats.evictions += before_cached.saturating_sub(self.page_table.len()) as u64;
+            self.page_table.shrink_to(cap.min(256));
             self.free_frames.retain(|&idx| idx < cap);
+            self.free_frames.shrink_to(cap);
             self.clock_hand = 0;
         }
         Ok(flushed)
     }
 
-    pub fn persist_freelist_to_disk(&mut self) -> Result<(), ToonDbError> {
+    /// 변경된 프리리스트 트렁크만 기록하고 Page 0 헤더 갱신 필요 여부를 반환한다.
+    pub(crate) fn persist_freelist_trunks_if_dirty(&mut self) -> Result<bool, ToonDbError> {
+        if !self.freelist_dirty {
+            return Ok(false);
+        }
         if self.free_list_cache.is_empty() {
-            if self.header.free_list_head != 0 {
-                self.header.free_list_head = 0;
-                let p0 = self.header.encode_page();
-                self.write_page(0, &p0)?;
-            }
-            return Ok(());
+            let changed = self.header.free_list_head != 0;
+            self.header.free_list_head = 0;
+            self.freelist_dirty = false;
+            return Ok(changed);
         }
         let mut remaining = self.free_list_cache.clone();
         let mut next_trunk = 0u32;
@@ -592,9 +694,21 @@ impl<D: PageDevice> PagerBufferPool<D> {
             next_trunk = trunk_id;
         }
         self.header.free_list_head = next_trunk;
+        self.freelist_dirty = false;
+        Ok(true)
+    }
+
+    pub fn persist_freelist_to_disk(&mut self) -> Result<(), ToonDbError> {
+        if !self.persist_freelist_trunks_if_dirty()? {
+            return Ok(());
+        }
         let p0 = self.header.encode_page();
         self.write_page(0, &p0)?;
         Ok(())
+    }
+
+    pub fn is_freelist_dirty(&self) -> bool {
+        self.freelist_dirty
     }
     fn load_freelist_from_disk(&mut self) -> Result<(), ToonDbError> {
         let mut cursor = self.header.free_list_head;
@@ -635,6 +749,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
             cursor = next_trunk;
         }
         self.header.free_list_head = 0;
+        self.freelist_dirty = !self.free_list_cache.is_empty();
         Ok(())
     }
 }
