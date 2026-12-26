@@ -114,6 +114,7 @@ import type { Bg3dTemplateLibraryEntry } from "./studio-bg3d-template-library-lo
 import type { StudioBg3dTemplateWorldBounds } from "./studio-bg3d-template-organizer-plans";
 import type { Bg3dWallCutawayConfig } from "./studio-bg3d-wall-cutaway-runtime";
 import type { StageFramingExportPort } from "./studio-stage-framing-export";
+import type { StageShotFilePort } from "./studio-stage-shot-file";
 import type { StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import type { StageHandPropRequest } from "./studio-stage-hand-prop";
 import type { StageHighFiveRequest } from "./studio-stage-high-five";
@@ -627,6 +628,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   moveSavedShot: (shotId: string, targetIndex: number) => void; removeSavedShot: (shotId: string) => void;
   updateBackgroundTransparency: (transparent: boolean) => void;
   exportSavedShotsAsZip: () => Promise<void>; framingExportIssue: string | null; exportMarkedFramingAsZip: StageFramingExportPort["exportMarkedFramingAsZip"];
+  exportCurrentSceneFile: StageShotFilePort["exportCurrentSceneFile"];
   onCaptureUpdate: (state: CaptureState, cleanupAdapter?: StudioBg3dCaptureAdapter | null) => void;
   requestModalDismiss: () => void; requestUserClose: () => Promise<true | void>;
   handleSaveToLibrary: () => Promise<void>; handleUseAsAiMethodReference: () => Promise<void>;

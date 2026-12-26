@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createShotThumbnailFixture } from "./studio-bg3d-shot-thumbnail.test-fixture";
-import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext } from "./studio-bg3d-shot-batch-export-run";
+import { createStudioBg3dShotBatchExportRunner, type StudioBg3dShotBatchExportRunContext, type StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
 import { useI18n } from "@/shared/lib/i18n-core";
 import { describeShotBatchRecovery } from "./studio-bg3d-shot-batch-recovery-notice";
 import { createStudioBg3dShotBatchRecoveryStore } from "./studio-bg3d-shot-batch-recovery-store";
 import { createStudioBg3dShotBatchSceneOwner } from "./studio-bg3d-shot-batch-scene-owner";
 import { createStageFramingExport, markedFramingOverviewLayout, projectMarkedFraming } from "./studio-stage-framing-export";
+import { createStageShotFileExport, selectStageShotFile, stageShotPsdHeight } from "./studio-stage-shot-file";
+import { STUDIO_BG3D_SHOT_PSD_MIME } from "./studio-bg3d-shot-psd-contract";
 import { resolveStudioBg3dShotContactSheetLayout } from "./studio-bg3d-shot-contact-sheet-contract";
 import {
   acquireStudioBg3dSharedCharacterCaptureAuthorityLease,
@@ -98,6 +100,200 @@ function fixture() {
   };
   return { f, context, captureRef, presentation, setError, setProgress, capture, waitForSubmission, gpu, release, complete, download, replaceWithExternalScene, settle };
 }
+
+describe("적용 단계의 현재 장면 파일", () => {
+  it.each(["beauty", "lt-composite", "psd"] as const)("%s는 원본과 컷 목록을 유지하고 현재 구도만 내보낸다", async format => {
+    const { context } = fixture(), original = context.sceneBaseDocument;
+    const live = normalizeStudioBg3dSceneDocument({ ...original,
+      camera: { ...original.camera, fovDegrees: 52 },
+      output: { ...original.output, transparentBackground: true, exportAspectRatio: 9 / 16,
+        line: { ...original.output.line, enabled: true, textureLineEnabled: true, depthEnabled: false },
+        tone: { ...original.output.tone, mode: "flat", type: "color", opacity: 1 } },
+      shots: Array.from({ length: 64 }, (_, index) => ({ id: `saved-${index}`, name: `구도 ${index}`, camera: original.camera })),
+      activeShotId: "saved-2",
+    });
+    const before = JSON.stringify(live);
+    const start = vi.fn((options: StudioBg3dShotBatchExportRunContext) => async () => {
+      const projected = options.readCurrentCanonicalSceneForShot();
+      expect(projected?.shots?.map(shot => shot.id)).toEqual(["stage-current"]);
+      const applied = applyStudioBg3dShot(projected, "stage-current");
+      expect(applied?.camera.fovDegrees).toBe(52);
+      expect(applied?.nodes).toEqual(original.nodes);
+      expect(applied?.output).toMatchObject({ transparentBackground: true, exportAspectRatio: 9 / 16 });
+      expect(applied?.output.line.enabled).toBe(format === "beauty");
+      expect(options.acquireSharedCharacterCaptureAuthority).toBe(context.acquireSharedCharacterCaptureAuthority);
+      expect(options.validateRecoveryAccess).toBe(context.validateRecoveryAccess);
+      expect(options.shotBatchRecoveryStoreRef).toBe(context.shotBatchRecoveryStoreRef);
+      options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true });
+    });
+    const save = createStageShotFileExport({ ...context, readCurrentCanonicalSceneForShot: () => live,
+      shotBatchIncludeContactSheet: true }, start, "insert", () => false);
+    await expect(save(format, new AbortController().signal)).resolves.toBe("requested");
+    expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      currentSceneFile: format, markedFramingExport: true, shotBatchSelectedIds: ["stage-current"],
+      selectedShotBatchPasses: [format === "psd" ? "lt-composite" : format],
+      shotBatchIncludeLayeredPsd: format === "psd", shotBatchIncludeContactSheet: false,
+      shotBatchExportHeight: format === "psd" ? 1080 : 2160,
+    }));
+    expect(context.setShotBatchRecoverySummary).not.toHaveBeenCalled();
+    expect(context.shotBatchSelectedIds).toEqual(["portrait"]);
+    expect(live.shots).toHaveLength(64);
+    expect(live.activeShotId).toBe("saved-2");
+    expect(JSON.stringify(live)).toBe(before);
+  });
+
+  it("저장한 컷이 없어도 원고 갱신의 작화 설정을 따르고 다운로드 전의 복구 알림은 성공으로 보지 않는다", async () => {
+    const { context } = fixture();
+    const live = normalizeStudioBg3dSceneDocument({ ...context.sceneBaseDocument, shots: [] });
+    const save = createStageShotFileExport({ ...context, readCurrentCanonicalSceneForShot: () => live },
+      options => async () => {
+        expect(options.readCurrentCanonicalSceneForShot()?.output.line).toEqual(live.output.line);
+        options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory" });
+      }, "update", () => false);
+    await expect(save("lt-composite", new AbortController().signal)).resolves.toBe("stopped");
+  });
+
+  it.each(["beauty", "lt-composite", "psd"] as const)("%s에서 원고 배경만 투명해도 미리보기와 같은 캡처 계획을 사용한다", async format => {
+    const { context } = fixture(), original = context.sceneBaseDocument;
+    const live = normalizeStudioBg3dSceneDocument({
+      ...original, background: { ...original.background, mode: "transparent" },
+      output: { ...original.output, transparentBackground: false, exportAspectRatio: 9 / 16 },
+    });
+    const save = createStageShotFileExport({ ...context, readCurrentCanonicalSceneForShot: () => live },
+      options => async () => {
+        const projected = applyStudioBg3dShot(options.readCurrentCanonicalSceneForShot(), "stage-current");
+        if (!projected) throw new Error("현재 장면 촬영 계획이 필요해요.");
+        const background = createStudioBg3dCaptureBackgroundSnapshot({
+          background: projected.background, transparent: projected.output.transparentBackground,
+        });
+        expect(background.insertPlan.captureAlpha).toBe(0);
+        expect(projected.output.exportAspectRatio).toBe(9 / 16);
+        expect(createStudioBg3dCaptureDocumentEnvironmentFingerprint(projected, "desktop"))
+          .toBe(createStudioBg3dCaptureDocumentEnvironmentFingerprint(live, "desktop"));
+        options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true });
+      }, "update", () => false);
+    await expect(save(format, new AbortController().signal)).resolves.toBe("requested");
+    expect(live.output.transparentBackground).toBe(false);
+  });
+
+  it("권한이 사라지면 캡처와 파일 요청을 시작하지 않는다", async () => {
+    const s = fixture(), denied = vi.fn(async () => false);
+    const save = createStageShotFileExport({ ...s.context, validateRecoveryAccess: denied },
+      createStudioBg3dShotBatchExportRunner, "insert", () => false);
+    await expect(save("beauty", new AbortController().signal)).resolves.toBe("stopped");
+    expect(denied).toHaveBeenCalled();
+    expect(s.capture).not.toHaveBeenCalled();
+    expect(s.download).not.toHaveBeenCalled();
+    expect(s.context.physicsRuntimeSourceRef.current).toBe(s.f.original);
+    expect(s.context.captureInFlightRef.current).toBe(false);
+  });
+
+  it("취소 중에도 편집 원본과 구도 목록에 임시 컷을 게시하지 않고 GPU가 끝난 뒤 복원한다", async () => {
+    const s = fixture(), signal = new AbortController(), view = s.f.readView();
+    const save = createStageShotFileExport(s.context, createStudioBg3dShotBatchExportRunner, "update", () => false);
+    const run = save("psd", signal.signal);
+    const request = await s.waitForSubmission();
+    expect(request.width * request.height).toBeLessThanOrEqual(2_097_152);
+    expect(s.context.physicsRuntimeSourceRef.current).toBe(s.f.original);
+    await expect(save("beauty", new AbortController().signal)).resolves.toBe("stopped");
+    signal.abort();
+    expect(s.context.shotBatchAbortRef.current?.signal.aborted).toBe(true);
+    expect(s.context.captureInFlightRef.current).toBe(true);
+    s.settle(request);
+    await expect(run).resolves.toBe("cancelled");
+    expect(s.context.physicsRuntimeSourceRef.current).toBe(s.f.original);
+    expect(s.f.readView()).toEqual(view);
+    expect(s.presentation).toEqual({ capturing: false, lineArt: true, background: null });
+    expect(s.context.captureInFlightRef.current).toBe(false);
+    expect(s.complete).not.toHaveBeenCalled();
+    expect(s.download).not.toHaveBeenCalled();
+    expect(s.release).toHaveBeenCalledOnce();
+  });
+
+  it("취소한 파일의 늦은 응답이 교체된 원고나 다음 촬영에 영향을 주지 않는다", async () => {
+    const s = fixture(), signal = new AbortController();
+    const save = createStageShotFileExport(s.context, createStudioBg3dShotBatchExportRunner, "insert", () => false);
+    const run = save("lt-composite", signal.signal);
+    const request = await s.waitForSubmission(), external = s.replaceWithExternalScene();
+    const next = new AbortController();
+    s.context.shotBatchAbortRef.current = next;
+    signal.abort();
+    s.settle(request);
+    await run;
+    expect(next.signal.aborted).toBe(false);
+    expect(s.context.shotBatchAbortRef.current).toBe(next);
+    expect(s.context.physicsRuntimeSourceRef.current).toBe(external.snapshot);
+    expect(s.f.readView()).toEqual(external.view);
+    expect(s.complete).not.toHaveBeenCalled();
+    expect(s.download).not.toHaveBeenCalled();
+  });
+
+  it("헤더에서 한 장만 취소하면 실패 알림 없이 GPU를 정리하고 다음 저장을 잠그지 않는다", async () => {
+    const s = fixture(), progress: StudioBg3dShotBatchProgress[] = [];
+    const save = createStageShotFileExport({
+      ...s.context, setShotBatchProgress: value => { if (value) progress.push(value); },
+    }, createStudioBg3dShotBatchExportRunner, "insert", () => false);
+    const run = save("psd", new AbortController().signal);
+    const request = await s.waitForSubmission();
+    const action = progress.at(-1)?.sceneFile;
+    if (!action) throw new Error("저장 중인 파일의 헤더 작업이 없어요.");
+    expect(action.phase).toBe("saving");
+    action.cancel();
+    expect(progress.at(-1)?.sceneFile?.phase).toBe("cancelling");
+    expect(s.context.shotBatchAbortRef.current?.signal.aborted).toBe(true);
+    expect(s.context.captureInFlightRef.current).toBe(true);
+    s.settle(request);
+    await expect(run).resolves.toBe("cancelled");
+    expect(s.setError).toHaveBeenCalledExactlyOnceWith(null);
+    expect(s.presentation).toEqual({ capturing: false, lineArt: true, background: null });
+    expect(s.download).not.toHaveBeenCalled();
+    expect(s.context.captureInFlightRef.current).toBe(false);
+    expect(s.context.shotBatchAbortRef.current).toBeNull();
+    const next = new AbortController();
+    s.context.shotBatchAbortRef.current = next;
+    action.cancel();
+    expect(next.signal.aborted).toBe(false);
+  });
+
+  it("촬영 중 구도가 달라지면 새 위치는 그대로 두고 같은 장면의 선화 미리보기만 복원한다", async () => {
+    const s = fixture();
+    const save = createStageShotFileExport(s.context, createStudioBg3dShotBatchExportRunner, "update", () => false);
+    const run = save("psd", new AbortController().signal);
+    const request = await s.waitForSubmission();
+    expect(s.presentation.lineArt).toBe(false);
+    const camera = s.f.readCamera();
+    camera.position.x += 0.2;
+    const changed = camera.position.clone();
+    s.settle(request);
+    await expect(run).resolves.toBe("camera-changed");
+    expect(camera.position).toEqual(changed);
+    expect(s.presentation).toEqual({ capturing: false, lineArt: true, background: null });
+    expect(s.download).not.toHaveBeenCalled();
+  });
+
+  it("현재 화면 비율과 픽셀 예산에 맞는 PSD 크기를 고른다", () => {
+    expect(stageShotPsdHeight({ width: 1600, height: 900 })).toBe(1080);
+    expect(stageShotPsdHeight({ width: 375, height: 812 }, 2)).toBe(1024);
+    expect(stageShotPsdHeight({ width: 1920, height: 600 }, 9 / 16)).toBe(1080);
+    expect(stageShotPsdHeight({ width: 375, height: 812 }, 2, 524288)).toBe(512);
+    expect(() => stageShotPsdHeight({ width: 375, height: 812 }, 2, 32000)).toThrow();
+  });
+
+  it("단일 출력만 허용하고 PSD가 빠지거나 다른 컷이면 합성 PNG를 대신 내보내지 않는다", () => {
+    const identity = { shotId: "stage-current", shotName: "현재 장면", width: 8, height: 8 };
+    const art = { ...identity, pass: "lt-composite" as const, png: new Blob(["png"], { type: "image/png" }) };
+    const psd = { ...identity, psd: new Blob(["psd"], { type: STUDIO_BG3D_SHOT_PSD_MIME }) };
+    expect(selectStageShotFile("psd", [art], [psd])).toEqual({ name: "toonstudio-scene.psd", blob: psd.psd });
+    expect(selectStageShotFile("beauty", [{ ...art, pass: "beauty" }], [])).toEqual({ name: "toonstudio-scene.png", blob: art.png });
+    expect(selectStageShotFile("lt-composite", [art], [])).toEqual({ name: "toonstudio-scene-art.png", blob: art.png });
+    expect(() => selectStageShotFile("psd", [art], [])).toThrow();
+    expect(() => selectStageShotFile("psd", [art], [{ ...psd, width: 1 }])).toThrow();
+    expect(() => selectStageShotFile("psd", [art], [{ ...psd, psd: art.png }])).toThrow();
+    expect(() => selectStageShotFile("psd", [art], [{ ...psd, shotId: "other" }])).toThrow();
+    expect(() => selectStageShotFile("beauty", [art], [])).toThrow();
+    expect(() => selectStageShotFile("lt-composite", [art, art], [])).toThrow();
+  });
+});
 
 describe("도우미의 표시한 구도 렌더", () => {
   it("고급 설정과 원고를 유지하고 컷별 카메라·비율만 현재 배경과 인물에 적용한다", async () => {

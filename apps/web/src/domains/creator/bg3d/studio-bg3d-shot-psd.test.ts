@@ -27,6 +27,30 @@ function layer(role: StudioBg3dLtRasterLayer["role"], value: number): StudioBg3d
 }
 
 describe("Studio BG3D bounded layered PSD", () => {
+  it("합성본만 읽는 뷰어에도 원래 작화 순서와 투명도를 보존한다", async () => {
+    const color = layer("color", 0), line = layer("main-line", 0);
+    color.data.set([0, 0, 255, 255, 20, 40, 60, 0, 20, 40, 60, 255, 0, 0, 0, 0]);
+    line.data.set([255, 0, 0, 128, 255, 255, 255, 128, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const before = [color.data.slice(), line.data.slice()];
+    const blob = buildStudioBg3dShotLayeredPsd([color, line]);
+    const parsed = readPsd(await blob.arrayBuffer(), { useImageData: true, skipThumbnail: true });
+    expect(Array.from(parsed.imageData?.data ?? [])).toEqual([
+      128, 0, 127, 255, 255, 255, 255, 128, 20, 40, 60, 255, 0, 0, 0, 0,
+    ]);
+    expect(parsed.children?.map(child => new Uint8ClampedArray(child.imageData?.data ?? []))).toEqual(before);
+    expect([color.data, line.data]).toEqual(before);
+  });
+
+  it("단일 컬러도 미리보기 픽셀을 남기며 지원하지 않는 혼합 속성을 버리지 않는다", async () => {
+    const color = layer("color", 117);
+    const blob = buildStudioBg3dShotLayeredPsd([color]);
+    const parsed = readPsd(await blob.arrayBuffer(), { useImageData: true, skipLayerImageData: true, skipThumbnail: true });
+    expect(new Uint8ClampedArray(parsed.imageData?.data ?? [])).toEqual(color.data);
+    for (const settings of [{ visible: false }, { opacity: 0.5 }, { blendMode: "multiply" as const }]) {
+      expect(() => buildStudioBg3dShotLayeredPsd([{ ...color, ...settings }])).toThrow(/혼합/);
+    }
+  });
+
   it("writes native bottom-first PSD records with real unmodified layer pixels", async () => {
     const source = [layer("color", 10), layer("texture-line", 20), layer("main-line", 30)];
     source[1]!.data.set([20, 25, 30, 96, 0, 0, 0, 0]);
