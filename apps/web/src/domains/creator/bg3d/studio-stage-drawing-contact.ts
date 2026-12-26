@@ -4,7 +4,7 @@ import type { DrawingPalmContact } from "../scene-3d/studio-mannequin-stage-desc
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
-import { aimStageBone, stagePalmRig, writeStageArmOffset } from "./studio-stage-paired-palm";
+import { stageArmBasis, aimStageBone, stagePalmRig, writeStageArmOffset } from "./studio-stage-paired-palm";
 import { palmSurfaceOverlap } from "./studio-stage-palm-overlap";
 
 type Model = BgCustomModelInstance;
@@ -30,30 +30,41 @@ function currentArm(rig: Rig, side: Side) {
 
 type Arm = ReturnType<typeof currentArm>;
 
-/** 손가락의 벌림과 굽힘을 유지하며, 손끝만 먼저 닿지 않도록 실제 피부의 지지면을 찾는다. */
+/** 두 손의 중지가 나란히 놓이게 하고 중지 뿌리 부근에서 지지면을 찾는다. */
 function palmProfile(rig: Rig, side: Side, arm: Arm, normal: Vector3) {
-  const lift = arm.fingers.length() * 0.68;
-  const rise = arm.fingers.clone().addScaledVector(normal, -normal.dot(arm.fingers)).normalize();
-  if (rise.lengthSq() < 0.5 || !(lift > 0)) return null;
+  const rest = rig[side];
+  const length = rest.middle.length();
+  const rise = new Vector3(0, 1, 0).addScaledVector(normal, -normal.y).normalize();
+  if (rise.lengthSq() < 0.5 || !(length > 0)) return null;
+  const hand = stageArmBasis(rise, normal).multiply(rest.palm);
+  // 손바닥에서 두꺼운 엄지두덩을 조금 열어 손끝보다 먼저 부딪치지 않게 한다.
+  hand.premultiply(new Quaternion().setFromAxisAngle(rise, -rest.side * 0.055));
+  const align = hand.clone().multiply(arm.hand.clone().invert());
   const axis = new Vector3().crossVectors(rise, normal);
-  const center = arm.wrist.clone().addScaledVector(arm.fingers, 0.68);
+  const center = arm.wrist.clone().add(arm.fingers);
   const point = new Vector3();
   const samples = rig.vertices[side].map(i => {
-    rig.skin.getVertexPosition(i, point).applyMatrix4(rig.skin.matrixWorld).applyQuaternion(rig.faceFront).sub(center);
+    rig.skin.getVertexPosition(i, point).applyMatrix4(rig.skin.matrixWorld)
+      .applyQuaternion(rig.faceFront).sub(center).applyQuaternion(align);
     return { along: point.dot(rise), depth: point.dot(normal) };
   });
   let cost = Infinity, tilt = 0, front = 0;
-  for (let step = -25; step <= 15; step++) {
-    const angle = step * 0.02;
+  for (let step = -18; step <= 35; step++) {
+    const angle = step * 0.01;
     const s = Math.sin(angle), c = Math.cos(angle);
     let peak = -Infinity;
     for (const { along, depth } of samples) peak = Math.max(peak, along * s + depth * c);
-    const penalty = peak + lift * angle * angle * 0.28;
+    const penalty = peak + length * (angle - 0.09) ** 2 * 0.1;
     if (penalty < cost) { cost = penalty; tilt = angle; front = peak; }
   }
-  const change = new Quaternion().setFromAxisAngle(axis, tilt);
-  const offset = arm.fingers.clone().multiplyScalar(0.68).applyQuaternion(change).addScaledVector(normal, front);
-  return { offset, hand: arm.hand.clone().premultiply(change) };
+  hand.premultiply(new Quaternion().setFromAxisAngle(axis, tilt));
+  const offset = rest.middle.clone().applyQuaternion(hand).addScaledVector(normal, front);
+  function adjust(angle: number) {
+    offset.sub(rest.middle.clone().applyQuaternion(hand));
+    hand.premultiply(new Quaternion().setFromAxisAngle(axis, angle));
+    offset.add(rest.middle.clone().applyQuaternion(hand));
+  }
+  return { offset, hand, adjust };
 }
 
 export interface DrawingContactActor {
@@ -170,20 +181,25 @@ export function matchDrawingPalms(first: DrawingContactActor, second: DrawingCon
   const outside = shoulder(a).lerp(shoulder(b), 0.5).sub(point).dot(across);
   const shortArm = Math.min(a.rig[a.side].reach * a.scale, b.rig[b.side].reach * b.scale);
   point.addScaledVector(across, Math.sign(outside) * Math.max(0, Math.abs(outside) - shortArm * 0.31));
-  let spacing = 0;
+  let spacing = 0, balanced = false;
   for (let step = 0; step <= 110; step++, point.y -= 0.012 * reach) {
     const result = meetingPoses(a, b, point, spacing);
     if (!result) continue;
     let poses = result;
-    for (let pass = 0; pass < 3; pass++) {
+    for (let pass = 0; pass < 4; pass++) {
       const left = skinDepth(a, poses.left, point, across, rise);
       const right = skinDepth(b, poses.right, point, across, rise);
-      const overlap = palmSurfaceOverlap(left, right);
+      const { peak: overlap, tilt, nextDepth } = palmSurfaceOverlap(left, right);
       if (!Number.isFinite(overlap) || Math.abs(overlap) > reach * 0.18) return null;
-      if (overlap >= -1.3 * clearance && overlap <= -0.7 * clearance) {
+      // 한 번만 양쪽 손목의 기울기를 보정한 뒤, 피부가 변형된 실제 위치에서 간격을 다시 잰다.
+      if (!balanced && Math.abs(tilt) > 0.006) {
+        balanced = true;
+        a.surface.adjust(tilt);
+        b.surface.adjust(tilt);
+        spacing += (Math.max(nextDepth, overlap - 0.012) + clearance) / 2;
+      } else if (overlap >= -1.3 * clearance && overlap <= -0.7 * clearance) {
         return [{ ...a.model, pose: poses.left }, { ...b.model, pose: poses.right }] as const;
-      }
-      spacing += (overlap + clearance) / 2;
+      } else spacing += (overlap + clearance) / 2;
       const adjusted = meetingPoses(a, b, point, spacing);
       if (!adjusted) break;
       poses = adjusted;

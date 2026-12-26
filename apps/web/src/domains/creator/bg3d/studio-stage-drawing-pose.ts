@@ -6,7 +6,7 @@ import type { StudioMannequinPose } from "../scene-3d/studio-mannequin-poses";
 import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { STAGE_OPEN_HAND } from "./studio-stage-hand-values";
-import { prepareIllustratedHand, stagePalmBasis, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
+import { prepareIllustratedHand, stagePalmBasis, STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import { aimStageArm, appendStageTurn, reachStageArm, stagePoseFrame } from "./studio-stage-portrait-pose";
 import { STAGE_POINTING_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
@@ -193,6 +193,7 @@ function fingers(rig: Rig, hands: StudioMannequinHandState, side: Side) {
     finger(digit).every(v => v === values[i]) && (splay[digit] ?? 0) === (spread?.[i] ?? 0));
   if (matches([100, 0, 0, 100, 100], [0, 15, -6, 0, 0])) return pose(STAGE_VICTORY_HAND);
   if (matches([100, 0, 100, 100, 100])) return pose(STAGE_POINTING_HAND);
+  if (matches([0, 0, 0, 0, 0], [4, 9, 2, -5, -12])) return pose(STAGE_FLAT_HAND);
   if (matches([0, 0, 0, 0, 0], open)) return pose(STAGE_OPEN_HAND);
   // 임의로 편집한 손가락은 주먹까지의 각 마디 회전을 독립적으로 보간한다.
   const closed = new Map(pose(fist).map(turn => [turn.jointKey, turn.rotation]));

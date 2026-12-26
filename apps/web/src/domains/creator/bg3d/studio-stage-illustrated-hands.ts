@@ -38,7 +38,7 @@ function position(joint: RestJoint) {
 }
 
 /** 모델별 손목 기울기를 유지하고, 검지와 소지의 뿌리로 실제 손바닥 면을 찾는다. */
-export function stagePalmBasis(joints: ReadonlyMap<string, StageJointDescriptorLike>, side: Side) {
+export function stagePalmBasis(joints: ReadonlyMap<string, StageJointDescriptorLike>, side: Side, alignPalm = false) {
   const prefix = `mixamorig${side}hand`;
   const wrist = joints.get(prefix);
   const index = joints.get(prefix + "index1");
@@ -46,7 +46,7 @@ export function stagePalmBasis(joints: ReadonlyMap<string, StageJointDescriptorL
   const little = joints.get(prefix + "pinky1");
   if (!hasFrame(wrist) || !hasFrame(index) || !hasFrame(middle) || !hasFrame(little)) return null;
   const sign = side === "left" ? 1 : -1;
-  const forward = joints.has("ts_headcrown")
+  const forward = !alignPalm && joints.has("ts_headcrown")
     ? new Vector3(sign, 0, 0)
     : position(middle).sub(position(wrist)).normalize();
   const across = position(index).sub(position(little)).normalize();
@@ -73,9 +73,13 @@ function turn(basis: Palm, az: number, pitch: number) {
 }
 
 export type IllustratedHandValues = Omit<StageHandFingerPoseSpec, "side"> & {
-  readonly gesture?: "open" | "victory";
+  readonly gesture?: "open" | "victory" | "flat";
 };
 type Gesture = IllustratedHandValues;
+
+export const STAGE_FLAT_HAND = {
+  gesture: "flat", curl01: 0, spread01: 0.36, thumbOpposition01: 0,
+} as const satisfies Gesture;
 
 export const STAGE_VICTORY_HAND = {
   gesture: "victory", curl01: 0.9, spread01: 0.72, thumbOpposition01: 1,
@@ -113,6 +117,20 @@ function thumbMotion(spec: Gesture, fixedPressure?: number) {
     tilt: lerp(5, -3, tucked) * lift - 2 * dodge,
     base: lift * settle * (1 - smoothstep(opposition, 0.1, 0.5)),
   };
+}
+
+/** 손뼈에 남아 있는 굽힘과 엄지의 앞쪽 돌출을 줄여 손바닥끼리 맞댈 면을 만든다. */
+function flatFinger(
+  spec: Gesture, digit: typeof digits[number], part: 0 | 1 | 2, basis: Palm, source: Vector3,
+) {
+  const { degToRad } = MathUtils;
+  const thumb = digit.name === "thumb";
+  const spread = spec.spread01 - STAGE_FLAT_HAND.spread01;
+  const wide = { index: 9, middle: 2, ring: -5, pinky: -12, thumb: [49, 42, 35][part] }[digit.name];
+  const pitch = thumb ? [-13, -9, -5][part] : [-3, -1, 2][part];
+  const rest = angles(source, basis);
+  return turn(basis, degToRad(wide + digit.spread * spread * 14), degToRad(pitch))
+    .multiply(turn(basis, rest.az, rest.pitch).invert());
 }
 
 function fingerTarget(
@@ -252,6 +270,8 @@ export function prepareIllustratedHand(
   }
 
   const contact = verifiedActor && hand !== "both" ? victoryThumb(segments, named.has("ts_headcrown")) : null;
+  // 하이파이브는 캐릭터의 기준 자세와 상관없이 손목에서 중지로 향하는 축을 사용한다.
+  const flat = contact && hand !== "both" ? stagePalmBasis(named, hand, true) : null;
   return (spec: Gesture, fixedPressure?: number) => {
     if (spec.gesture && (!contact || spec.keepIndexExtended)) return [];
     const pressure = fixedPressure ?? handContactPressure(spec);
@@ -276,6 +296,10 @@ export function prepareIllustratedHand(
         }
       }
       const delta = target.multiply(inverse);
+      if (flat && spec.gesture === "flat") {
+        const amount = digit.name === "thumb" ? spec.thumbOpposition01 : spec.curl01;
+        delta.slerp(flatFinger(spec, digit, part, flat, source), 1 - amount);
+      }
       const offset = rest.clone().invert().multiply(parent.invert()).multiply(delta).multiply(rest).normalize();
       result.push({ jointKey: key, rotation: offset.toArray() });
       parent = delta;

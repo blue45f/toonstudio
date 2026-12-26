@@ -1,6 +1,6 @@
 import { BufferAttribute, BufferGeometry, Euler, Group, Matrix4, MeshBasicMaterial, SphereGeometry, Vector3 } from "three";
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
-import { computeBoundsTree, MeshBVH } from "three-mesh-bvh";
+import { MeshBVH } from "three-mesh-bvh";
 import { expect, it } from "vitest";
 
 import { solveStudioMannequinDuoPlacement } from "../scene-3d/studio-mannequin-duo-composition";
@@ -86,6 +86,8 @@ function surface({ model, root, side }: DrawingContactActor) {
   const hand = side === "left" ? "LeftHand" : "RightHand";
   const { skinIndex, skinWeight } = body.geometry.attributes;
   const belongs = body.skeleton.bones.map(bone => bone.name.includes(hand));
+  const finger = body.skeleton.bones.map(bone => bone.name.includes(hand) && /(?:Index|Middle|Ring|Pinky)\d$/u.test(bone.name));
+  const fingers: Vector3[] = [];
   const vertices = new BufferAttribute(new Float32Array(skinIndex.count * 3), 3);
   const index = body.geometry.index.array;
   const used = new Set<number>();
@@ -96,15 +98,20 @@ function surface({ model, root, side }: DrawingContactActor) {
     if (total <= 0.55) continue;
     transform(body.getVertexPosition(i, p).applyMatrix4(body.matrixWorld));
     vertices.setXYZ(i, p.x, p.y, p.z);
+    for (let j = 0; j < 4; j++) {
+      if (finger[skinIndex.getComponent(i, j)] && skinWeight.getComponent(i, j) > 0.5) fingers.push(p.clone());
+    }
     used.add(i);
   }
   const triangles: number[] = [];
   for (let i = 0; i < index.length; i += 3) if (used.has(index[i]) && used.has(index[i + 1]) && used.has(index[i + 2])) {
     triangles.push(index[i], index[i + 1], index[i + 2]);
   }
-  return new BufferGeometry().setAttribute("position", vertices).setIndex(triangles);
+  const geometry = new BufferGeometry().setAttribute("position", vertices).setIndex(triangles);
+  const tree = new MeshBVH(geometry);
+  geometry.boundsTree = tree;
+  return { geometry, tree, fingers };
 }
-
 
 function unchangedExceptArm(actor: DrawingContactActor, result: DrawingContactActor["model"]) {
   const arm = stagePalmRig(actor.root)?.[actor.side];
@@ -144,15 +151,17 @@ it.each(["mobile", "desktop"] as const)("%s 배역의 키와 손 모양이 달�
     const left = surface({ ...a, model: pair[0] });
     const right = surface({ ...b, model: pair[1] });
     try {
-      const tree = new MeshBVH(left);
-      computeBoundsTree.call(right);
-      const gap = tree.closestPointToGeometry(right, new Matrix4(), undefined, undefined, 0, 0.01);
+      const gap = left.tree.closestPointToGeometry(right.geometry, new Matrix4(), undefined, undefined, 0, 0.01);
       if (!gap) throw new Error(`손이 1cm 이상 떨어졌습니다. ${label}`);
       expect(gap.distance * 1000, label).toBeGreaterThan(0.1);
       expect(gap.distance * 1000, label).toBeLessThan(4);
+      // 엄지나 손목만 닿고 네 손가락이 벌어진 경우도 각각 잡는다.
+      for (const [hand, other] of [[left, right], [right, left]]) {
+        expect(hand.fingers.some(p => other.tree.closestPointToPoint(p, undefined, 0, 0.01)), label).toBe(true);
+      }
     } finally {
-      left.dispose();
-      right.dispose();
+      left.geometry.dispose();
+      right.geometry.dispose();
     }
   }
 }, 60_000);

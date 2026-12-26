@@ -123,8 +123,17 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await page.screenshot({ path: info.outputPath("victory.png") });
           await activate(spread);
           await expect(spread).toHaveAttribute("aria-pressed", "true");
-          expect(changedArea(peace, await renderedStageSample(canvas))).toBeGreaterThan(0.01);
+          const fullySpread = await renderedStageSample(canvas);
+          expect(changedArea(peace, fullySpread)).toBeGreaterThan(0.01);
           await page.screenshot({ path: info.outputPath("spread.png") });
+          const flat = fingers.getByTestId("unified-hand-preset-flat");
+          await activate(flat);
+          await expect(flat).toHaveAttribute("aria-pressed", "true");
+          await expect(spread).toHaveAttribute("aria-pressed", "false");
+          await renderedStageSample(canvas, fullySpread, PREPARE);
+          await page.screenshot({ path: info.outputPath("flat-palm.png") });
+          await undo(editor);
+          await expect(spread).toHaveAttribute("aria-pressed", "true");
           await undo(editor);
           await expect(victory).toHaveAttribute("aria-pressed", "true");
           await undo(editor);

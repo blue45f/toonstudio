@@ -55,7 +55,8 @@ function edge(a: Vector3, b: Vector3, other: Face) {
 export function palmSurfaceOverlap(a: PalmSurface, b: PalmSurface) {
   const faces = [...triangles(a, 0), ...triangles(b, 1)].sort((l, r) => l.left - r.left);
   const active: Face[][] = [[], []];
-  let peak = -Infinity;
+  let peak = -Infinity, heel = -Infinity, tips = -Infinity;
+  let heelY = 0, tipsY = 0;
   for (const current of faces) {
     const others = active[1 - current.side];
     for (let i = others.length - 1; i >= 0; i--) {
@@ -66,12 +67,22 @@ export function palmSurfaceOverlap(a: PalmSurface, b: PalmSurface) {
         continue;
       }
       if (other.bottom < current.top || current.bottom < other.top) continue;
-      peak = Math.max(peak,
+      const contact = Math.max(
         vertex(current.a, other), vertex(current.b, other), vertex(current.c, other),
         vertex(other.a, current), vertex(other.b, current), vertex(other.c, current),
         edge(current.a, current.b, other), edge(current.b, current.c, other), edge(current.c, current.a, other));
+      if (contact === -Infinity) continue;
+      peak = Math.max(peak, contact);
+      // 깊이 최댓값 자체는 정확한 교차점에서 구한다. 앞뒤 기울기만 두 면의 공통 높이로 추정한다.
+      const height = (Math.max(current.top, other.top) + Math.min(current.bottom, other.bottom)) / 2;
+      if (height < -0.015 && contact > heel) { heel = contact; heelY = height; }
+      if (height > 0.035 && contact > tips) { tips = contact; tipsY = height; }
     }
     active[current.side].push(current);
   }
-  return peak;
+  // 양손을 같은 만큼 돌리면 접점의 깊이는 높이 차이의 두 배에 비례해 변한다.
+  if (!Number.isFinite(heel - tips)) return { peak, tilt: 0, nextDepth: peak };
+  const correction = (heel - tips) / (2 * (tipsY - heelY));
+  const tilt = Math.min(0.08, Math.max(-0.08, correction));
+  return { peak, tilt, nextDepth: Math.max(heel + 2 * tilt * heelY, tips + 2 * tilt * tipsY) };
 }

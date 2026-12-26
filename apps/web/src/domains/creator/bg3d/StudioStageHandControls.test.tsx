@@ -11,7 +11,7 @@ import type { StudioBg3dPoseLayer } from "./studio-bg3d-scene-document-types";
 import { collectStudioBg3dThreeJoints } from "./studio-background-3d-rig";
 import { loadStageActor } from "./studio-stage-actor.test-fixture";
 import { readStageHand, stageHandRig, STAGE_OPEN_HAND } from "./studio-stage-hand-values";
-import { STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
+import { STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
   STUDIO_STAGE_HAND_POSE_PRESETS,
@@ -36,13 +36,13 @@ function pose(spec: StageHandFingerPoseSpec) {
 }
 
 function mount(start = initial, descriptors: readonly StageJointDescriptorLike[] = joints,
-  heldHands?: readonly ("left" | "right")[], contentHash?: string) {
+  heldHands?: readonly ("left" | "right")[], contentHash?: string, modelId = "webtoon-seoyun") {
   let layer = start;
   const commands: boolean[] = [];
   const onNotice = vi.fn();
   const draw = (id: string, busy: boolean) => {
     const actor: BgCustomModelInstance = {
-      id, modelId: "webtoon-seoyun", name: "서윤", pose: layer,
+      id, modelId, name: "서윤", pose: layer,
       position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1],
     };
     const h: StudioUnifiedStageHostLike = {
@@ -131,6 +131,35 @@ describe("장면 손가락 조절", () => {
       expect(button("검지만 펴기").getAttribute("aria-pressed")).toBe("true");
       expect(readStageHand(right, controls.saved().joints).values).toEqual(STAGE_OPEN_HAND);
     }
+  });
+
+  it("하이파이브를 한 손에 적용하고 세부 값을 바꾼 뒤 양쪽 이력을 다시 읽는다", async () => {
+    const { root, entry } = await loadStageActor("dojin", "mobile");
+    const descriptors = collectStudioBg3dThreeJoints(root);
+    const left = stageHandRig(descriptors, "left", true), right = stageHandRig(descriptors, "right", true);
+    if (!left || !right) throw new Error("양손 관절이 필요합니다.");
+    const controls = mount({ ...initial, joints: [] }, descriptors, undefined, "sha256:" + entry.sha256, "webtoon-dojin");
+    fireEvent.click(button("오른손"));
+    expect(button("오른손").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(button("하이파이브"));
+    expect(controls.onNotice).not.toHaveBeenCalled();
+    controls.show();
+    const flat = controls.saved();
+    expect(controls.commands).toEqual([true]);
+    expect(flat.joints).toHaveLength(15);
+    expect(readStageHand(right, flat.joints).values).toEqual(STAGE_FLAT_HAND);
+    expect(readStageHand(left, flat.joints).touched).toBe(false);
+    expect(button("하이파이브").getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByText("손가락 미세 조절"));
+    adjust("손가락 벌림", 58);
+    controls.show();
+    const wider = controls.saved();
+    expect(readStageHand(right, wider.joints).values).toMatchObject({ ...STAGE_FLAT_HAND, spread01: 0.58 });
+    controls.show(flat);
+    expect(slider("손가락 벌림").value).toBe("36");
+    controls.show(wider);
+    expect(slider("손가락 벌림").value).toBe("58");
+    expect(readStageHand(left, wider.joints).touched).toBe(false);
   });
 
   it("장면 도우미에서는 펼칠 때만 빈 손을 편집하고 쥔 손으로는 복사하지 않는다", () => {

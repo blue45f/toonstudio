@@ -13,7 +13,7 @@ import { HAND_QUICK_GRIP_PRESETS, applyMultiHandSyncToStageHost } from "./studio
 import { applyStagePose, type StageCharacterPoseHost } from "./studio-stage-character-controls";
 import { canEditStageHands, type readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { readStageHand, stageHandRig, STAGE_OPEN_HAND, type StageHandValues } from "./studio-stage-hand-values";
-import { STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
+import { STAGE_FLAT_HAND, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
@@ -51,8 +51,9 @@ const gestures = {
   "phone-hold": [Smartphone, "휴대폰", "Phone"],
   "weapon-pen-grip": [Pencil, "펜 잡기", "Pen"],
   "open-spread": [Hand, "활짝 펴기", "Spread"],
+  flat: [Hand, "하이파이브", "High five"],
   victory: [VictoryIcon, "브이", "Peace sign"],
-} as const satisfies Record<HandPosePresetId | "victory", readonly [typeof Hand | typeof VictoryIcon, string, string]>;
+} as const satisfies Record<HandPosePresetId | "victory" | "flat", readonly [typeof Hand | typeof VictoryIcon, string, string]>;
 
 // 두 목록의 주먹·펼친 손·휴대폰은 한 번씩만 보인다.
 const grips = HAND_QUICK_GRIP_PRESETS.filter(({ id }) =>
@@ -123,7 +124,7 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
     STUDIO_STAGE_HAND_POSE_PRESETS.map(({ id, spec }) => ({
       id, spec: illustrated && id === "open-spread" ? STAGE_OPEN_HAND : spec,
     }));
-  if (illustrated) presets.push({ id: "victory", spec: STAGE_VICTORY_HAND });
+  if (illustrated) presets.push({ id: "flat", spec: STAGE_FLAT_HAND }, { id: "victory", spec: STAGE_VICTORY_HAND });
   const names = targets.map(hand => {
     if (!hand.touched) return bt("기본", "Rest");
     const gesture = presets.find(({ spec }) => samePose(hand, spec));
@@ -206,7 +207,7 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
           const [Icon, ko, en] = gestures[id];
           return (
             <button
-              type="button" key={id} className={cn(tile, illustrated && index >= 3 ? "col-span-3" : "col-span-2")}
+              type="button" key={id} className={cn(tile, illustrated && index >= 6 ? "col-span-3" : "col-span-2")}
               aria-pressed={pressed(spec)}
               data-testid={`unified-hand-preset-${id}`} onClick={() => edit(targets, () => spec)}
             ><Icon size={16} aria-hidden />{bt(ko, en)}</button>

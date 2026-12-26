@@ -1,5 +1,5 @@
 import {
-  handContactPressure, prepareIllustratedHand, STAGE_VICTORY_HAND, type IllustratedHandValues,
+  handContactPressure, prepareIllustratedHand, STAGE_FLAT_HAND, STAGE_VICTORY_HAND, type IllustratedHandValues,
 } from "./studio-stage-illustrated-hands";
 import {
   STAGE_POINTING_HAND, STAGE_WAIST_HAND,
@@ -65,7 +65,7 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
   }
   // 기존 펼침도 원고에서 그대로 읽는다. 새 손 모양은 기준 관절이 모두 확인된 내장 배역에만 더한다.
   const gestures = hand && webtoon && keys.length === 15 && new Set(keys).size === 15
-    ? [STAGE_OPEN_HAND, STAGE_VICTORY_HAND] : [];
+    ? [STAGE_OPEN_HAND, STAGE_VICTORY_HAND, STAGE_FLAT_HAND] : [];
   for (const spec of gestures) presets.push({ spec, fingers: pose(spec) });
   const withoutContact = (values: StageHandValues) => hand?.(values, 0) ?? [];
   const withPressure = (values: StageHandValues) => hand?.(values, handContactPressure(values)) ?? [];

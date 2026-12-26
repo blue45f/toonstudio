@@ -160,7 +160,7 @@ function readRig(root: Object3D) {
 type Rig = NonNullable<ReturnType<typeof readRig>>;
 const rigs = new WeakMap<Object3D, Rig | null>();
 
-export { write as writeStageArmOffset, aim as aimStageBone };
+export { basis as stageArmBasis, write as writeStageArmOffset, aim as aimStageBone };
 
 export function stagePalmRig(root: Object3D) {
   if (!rigs.has(root)) rigs.set(root, readRig(root));
