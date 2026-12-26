@@ -135,6 +135,17 @@ describe("다음 화 줄거리 기획", () => {
       .toEqual(["해나가 볼륨을 높인다.", cliffhanger]);
   });
 
+  it("앞 장면이 마무리로 끝나면 제목에만 있는 사건 앞의 빠진 사건을 결말 뒤에 두지 않는다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const synopsis = "장면 1 — 교실\n낯선 목소리가 들린다.\n\n장면 2 — 신호의 도착\n수화기가 울린다.";
+    const turningPoints = ["해나가 송신기를 찾는다.", "신호의 도착"];
+    const script = scriptFromEpisodePlan({
+      ...plan, synopsis, turningPoints, cliffhanger: "낯선 목소리가 들린다.",
+    }, true);
+    const lines = script?.body.split("\n").filter(line => line && !line.startsWith("장면 ")) ?? [];
+    expect(lines.indexOf("해나가 송신기를 찾는다.")).toBeLessThan(lines.lastIndexOf("낯선 목소리가 들린다."));
+  });
+
   it("장면 제목에 쓴 사건은 본문에 반복하지 않고 그 앞뒤의 사건만 보충한다", () => {
     const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
     const synopsis = "장면 1 — 교실\n불이 꺼진다.\n\n장면 2 — 신호의 도착\n수화기가 울린다.";
