@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-interactions";
 
 import {
-  checkStageAssistantLayout, createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant,
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
 
 const sets = [
@@ -19,6 +19,63 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   test.describe(width + "px 장소와 소품 묶음", () => {
     test.use({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce" });
+
+    test("정밀 편집을 거치지 않고 탐정 사무실에 인물을 추가한 뒤 배경만 남길 수 있다", async ({ page, baseURL }, info) => {
+      test.setTimeout(360_000);
+      const { prepare, openTool, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      try {
+        await prepare(page, "/studio/draft/office-cast-" + randomUUID() + "?workspace=draw");
+        await openTool(page, "bg3d");
+        const dialog = page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+        const assistant = await waitForStageAssistant(dialog, activate);
+        const shelf = assistant.getByTestId("unified-stage-catalog");
+        const canvas = assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+        const objects = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
+        const entries = objects.locator("option:enabled");
+        const loaded = new Set<string>();
+        page.on("request", request => {
+          const path = new URL(request.url()).pathname;
+          if (path.endsWith(".glb") && /detective|laptop|adventurer-goggles/u.test(path)) loaded.add(path);
+        });
+        const open = assistant.getByRole("button", { name: "공간과 소품", exact: true });
+        await expect(open).toBeEnabled({ timeout: PREPARE });
+        await page.screenshot({ path: info.outputPath("library.png") });
+        await activate(open);
+        const search = shelf.getByRole("searchbox", { name: "배경과 소품 검색" });
+        await search.fill("야간 수사");
+        const card = shelf.getByTestId("unified-genre-bundle-noir-detective-nightshift");
+        await expect(card).toBeVisible();
+        await expect(card).toHaveAttribute("data-stage-previewing", "true");
+        await expect.poll(() => card.locator("img").evaluate(node => node instanceof HTMLImageElement && node.naturalWidth > 0)).toBe(true);
+        await search.blur();
+        await checkStageAssistantLayout(page, info, "office-choice");
+        await page.screenshot({ path: info.outputPath("office-choice.png") });
+        expect(loaded.size).toBe(0);
+        await activate(assistant.getByRole("button", { name: /^이 장면으로 시작/u }));
+        await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        await expect(entries).toHaveCount(3);
+        const setNames = await entries.allTextContents();
+        const noCast = await renderedStageSample(canvas);
+        await activate(assistant.getByRole("button", { name: /^인물·포즈/u }));
+        const library = assistant.getByTestId("webtoon-stage-library");
+        await activate(library.getByTestId("webtoon-stage-add-seoyun"));
+        await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        await expect(entries).toHaveCount(4);
+        await expect(assistant.locator("[data-stage-selected-object]")).toContainText("서윤");
+        const withCast = await renderedStageSample(canvas);
+        expect(changedArea(noCast, withCast)).toBeGreaterThan(0.01);
+        await checkStageAssistantLayout(page, info, "office-cast");
+        await page.screenshot({ path: info.outputPath("office-cast.png") });
+        await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
+        await expect(entries).toHaveText(setNames);
+        await activate(assistant.getByRole("button", { name: "장면 다시 실행" }));
+        await expect(entries).toHaveCount(4);
+        await expect(assistant.getByTestId("studio-unified-stage-inspector")).toHaveCount(0);
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
 
     for (const set of sets) test(set.name + " 묶음을 한 번에 배치하고 복원한다", async ({ page, baseURL }, info) => {
       test.setTimeout(360_000);
@@ -84,6 +141,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(assistant.getByRole("button", { name: "장면 다시 실행" }));
         await expect(options).toHaveText(entries, { timeout: PREPARE });
         await renderedStageSample(assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first());
+        const fullName = assistant.locator("[data-stage-selected-object]");
+        await expect(fullName).toHaveText(await options.evaluateAll(nodes =>
+          nodes.find(item => item instanceof HTMLOptionElement && item.selected)?.textContent ?? ""));
+        expect(await fullName.evaluate(label => label.scrollWidth - label.clientWidth)).toBeLessThanOrEqual(1);
         await checkStageAssistantLayout(page, info, "set-restored");
         await page.screenshot({ path: info.outputPath("set-restored.png") });
         assertClean();

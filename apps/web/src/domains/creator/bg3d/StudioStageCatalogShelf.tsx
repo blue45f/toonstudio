@@ -2,6 +2,7 @@ import { Search, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { StudioStageScenePreview, StudioStageEmptyPreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import {
   STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
@@ -20,6 +21,8 @@ type Bundle = StudioStageGenreStarterBundle;
 type Props = {
   readonly busy: boolean;
   readonly profile?: "desktop" | "mobile";
+  readonly preview?: StudioStagePreviewSurface | null;
+  readonly browse?: "sets" | "props";
   readonly placed: readonly string[];
   readonly includeExisting: boolean;
   readonly onIncludeExisting: (value: boolean) => void;
@@ -52,7 +55,7 @@ function ShelfGroup({ title, count, children, expanded }: {
   );
 }
 
-export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onBundle, placed, includeExisting, onIncludeExisting }: Props) {
+export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onBundle, placed, includeExisting, onIncludeExisting, preview, browse }: Props) {
   const bt = useBilingual("StudioStageCatalogShelf");
   const [query, setQuery] = useState("");
   const terms = normalize(query).split(/\s+/u).filter(Boolean);
@@ -62,7 +65,6 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
   const surface = props.filter(item => ["deskSurface", "floorSnap"].includes(item.socketBinding?.slot ?? ""));
   const wearable = props.filter(item => !surface.includes(item));
   const bundles = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.filter(item => matches(terms, item));
-  const count = sets.length + props.length + bundles.length;
 
   const model = (item: Item) => {
     const socket = item.socketBinding;
@@ -70,13 +72,11 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
     const height = item.furnitureHeightMeters && Math.round(item.furnitureHeightMeters * 100);
     const caption = socket ? bt(socket.labelKo, socket.labelEn)
       : height ? bt(`높이 ${height} cm`, `${height} cm tall`) : bt(item.badgeKo, item.badgeEn);
-    return (
-      <StudioStageAddCard key={item.id} disabled={busy}
-        testId={`unified-${provider}-item-${item.id}`}
-        thumbnail={item.thumbnailUrl ?? `${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`}
-        label={bt(item.labelKo, item.labelEn)} caption={caption}
-        onAdd={() => onItem(item)} />
-    );
+    return {
+      id: item.id, testId: `unified-${provider}-item-${item.id}`,
+      thumbnail: item.thumbnailUrl ?? `${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`,
+      label: bt(item.labelKo, item.labelEn), caption, onAdd: () => onItem(item),
+    };
   };
 
   const present = new Set(placed);
@@ -86,22 +86,47 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
     const caption = includeExisting || count === item.assetIds.length ? detail
       : count ? bt(`${count}개만 추가 · ${detail}`, `Add ${count} missing · ${detail}`)
       : bt("모두 배치됨", "All placed");
-    return <StudioStageAddCard key={item.id} disabled={busy} testId={`unified-genre-bundle-${item.id}`}
-      label={bt(item.labelKo, item.labelEn)} caption={caption}
-      thumbnail={`${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`}
-      onAdd={() => onBundle(item)} />;
+    return {
+      id: item.id, testId: `unified-genre-bundle-${item.id}`,
+      thumbnail: `${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`,
+      label: bt(item.labelKo, item.labelEn), caption, onAdd: () => onBundle(item),
+    };
   };
+
+  const spaces = [
+    { id: "sets", title: bt("장르별 묶음", "Genre sets"), cards: bundles.map(bundle) },
+    { id: "locations", title: bt("공간", "Locations"), cards: sets.map(model) },
+  ];
+  const objects = [
+    { id: "props", title: bt("가구와 생활 소품", "Furniture and everyday items"), cards: surface.map(model) },
+    { id: "wearable", title: bt("착용하거나 손에 드는 소품", "Accessories and handheld items"), cards: wearable.map(model) },
+  ];
+  const groups = browse === "props" ? [...objects, ...spaces] : [...spaces, ...objects];
+  const cards = groups.flatMap(group => group.cards);
+  const count = cards.length;
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const index = Math.max(0, cards.findIndex(card => card.id === previewId));
+  const active = preview && !busy ? cards[index] : undefined;
+  function search(next: string) {
+    setQuery(next);
+    setPreviewId(null);
+  }
 
   return (
     <div className="mb-2 grid min-w-0 gap-2 [word-break:keep-all]" data-testid="unified-stage-catalog" data-profile={profile}>
+      {preview && active && (
+        <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption} source={active.thumbnail}
+          showSetOnly count={count} index={index} onPick={next => setPreviewId(cards[next].id)} onAdd={active.onAdd} />
+      )}
+      {preview && !count && <StudioStageEmptyPreview surface={preview} busy={busy} onReset={() => search("")} />}
       <div className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card pl-3 focus-within:border-accent">
         <Search size={16} className="shrink-0 text-fg-2" aria-hidden />
-        <input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}
+        <input type="search" value={query} onChange={event => search(event.currentTarget.value)}
           aria-label={bt("배경과 소품 검색", "Search sets and props")}
           placeholder={bt("교실, 노트북, 헤어밴드", "Classroom, laptop, headband")}
           className="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-fg-2 [&::-webkit-search-cancel-button]:hidden" />
         {query && (
-          <button type="button" aria-label={bt("검색어 지우기", "Clear search")} onClick={() => setQuery("")}
+          <button type="button" aria-label={bt("검색어 지우기", "Clear search")} onClick={() => search("")}
             className={cn("grid size-11 shrink-0 place-items-center rounded-xl text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING)}>
             <X size={16} aria-hidden />
           </button>
@@ -121,18 +146,12 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
           {bt("묶음에 이미 있는 소재도 추가", "Include existing items when adding sets")}
         </label>
       )}
-      <ShelfGroup title={bt("장르별 묶음", "Genre sets")} count={bundles.length} expanded={searching}>
-        {bundles.map(bundle)}
-      </ShelfGroup>
-      <ShelfGroup title={bt("공간", "Locations")} count={sets.length} expanded>
-        {sets.map(model)}
-      </ShelfGroup>
-      <ShelfGroup title={bt("가구와 생활 소품", "Furniture and everyday items")} count={surface.length} expanded={searching}>
-        {surface.map(model)}
-      </ShelfGroup>
-      <ShelfGroup title={bt("착용하거나 손에 드는 소품", "Accessories and handheld items")} count={wearable.length} expanded={searching}>
-        {wearable.map(model)}
-      </ShelfGroup>
+      {groups.map(({ id, title, cards: items }) => (
+        <ShelfGroup key={id} title={title} count={items.length} expanded={searching || id === (browse ?? "locations")}>
+          {items.map(({ id: cardId, ...card }) => <StudioStageAddCard key={cardId} {...card} disabled={busy}
+            previewing={active?.id === cardId} onPreview={preview ? () => setPreviewId(cardId) : undefined} />)}
+        </ShelfGroup>
+      ))}
     </div>
   );
 }

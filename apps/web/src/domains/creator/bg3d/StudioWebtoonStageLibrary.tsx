@@ -3,7 +3,6 @@
 
 import { Check, Replace, Search, SlidersHorizontal, X } from "lucide-react";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
@@ -11,7 +10,7 @@ import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
 import {
   hasStudioStageSettingItems, isStudioStageSettingCurrent, readStudioStageSettingItems, type StudioStageSettingItem,
 } from "./studio-bg3d-selected-model-replacement";
-import { StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
+import { StudioStageEmptyPreview, StudioStageScenePreview, type StudioStagePreviewSurface } from "./StudioStageScenePreview";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
@@ -237,15 +236,8 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           index={previewIndex} onPick={index => setPreviewId(cards[index].id)}
           onAdd={() => { if (!disabled) onAdd(active.label, active.models); }} />
       )}
-      {background && preview && !replacing && !cards.length && createPortal(
-        <div className={cn("absolute inset-x-0 top-0 z-40 flex min-w-0 flex-wrap items-center justify-center gap-2 overflow-y-auto bg-canvas p-2 text-sm text-fg [word-break:keep-all]",
-          preview.compact?.sheet === "full" ? "h-[72px]" : "bottom-0")}>
-          <span>{bt("일치하는 장면이 없어요.", "No scenes found.")}</span>
-          <button type="button" disabled={busy} onClick={preview.compact ? reset : preview.onClose}
-            className={cn("min-h-11 min-w-11 rounded-xl border border-line bg-card px-2 text-xs font-semibold hover:bg-raised", STUDIO_FOCUS_RING)}>
-            {preview.compact ? bt("모두 보기", "Show all") : bt("빈 무대 보기", "Show the empty stage")}
-          </button>
-        </div>, preview.target,
+      {background && preview && !replacing && !cards.length && (
+        <StudioStageEmptyPreview surface={preview} busy={busy} onReset={reset} />
       )}
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
         <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">

@@ -1,6 +1,5 @@
 "use no memo";
 import { Box, Compass, Info, Upload } from "lucide-react";
-import { useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
@@ -13,18 +12,14 @@ import {
   STUDIO_STAGE_QUICK_PROP_CATALOG,
   type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
-import { StudioStageCatalogShelf } from "./StudioStageCatalogShelf";
+import { StudioStageCatalogPlacement } from "./StudioStageCatalogPlacement";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
-import { isStageSetLocation, planStageBundleLayout } from "./studio-stage-bundle-layout";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
-import { captureStageBundleSelection, placedStageCatalogEntries } from "./studio-stage-catalog-selection";
+import { placedStageCatalogEntries } from "./studio-stage-catalog-selection";
 import { buildStudioStageMcpRightsBomManifest } from "./studio-stage-continuity";
 import {
   evaluateStudioStageMcpPackBudget,
-  resolveGenreStarterBundleSpawnPlan,
   STUDIO_STAGE_CROSS_MCP_QUICK_CARDS,
-  type StudioStageGenreStarterBundle,
-  type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
 import {
   QUICK_ROOM_TEMPLATES,
@@ -50,55 +45,10 @@ export function StudioUnifiedStageBuildSection({
   onOpenFilePicker,
 }: StudioUnifiedStageBuildSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
-  const [includeExisting, setIncludeExisting] = useState(false);
   const profile = chooseStageAssetProfile(h);
   const placed = placedStageCatalogEntries(h);
   const mcpBudget = evaluateStudioStageMcpPackBudget(placed);
   const rightsBom = buildStudioStageMcpRightsBomManifest(placed);
-
-  const placementPending = useRef(false);
-  const handleSpawnMcpAsset = async (item: StudioStageVerifiedMcpAssetEntry) => {
-    if (busy || placementPending.current) return;
-    if (isStageSetLocation(item)) {
-      const { isCurrent } = captureStageBundleSelection(h);
-      return placeSet(bt(item.labelKo, item.labelEn), [item], isCurrent);
-    }
-    placementPending.current = true;
-    try {
-      await onSpawnProp(item);
-    } finally {
-      placementPending.current = false;
-    }
-  };
-
-  const handleSpawnGenreBundle = async (bundle: StudioStageGenreStarterBundle) => {
-    if (busy || placementPending.current) return;
-    const selection = captureStageBundleSelection(h);
-    const plan = resolveGenreStarterBundleSpawnPlan(bundle.id, includeExisting ? [] : selection.ids, profile);
-    if (plan.length === 0) {
-      onNotice(bt("이 묶음의 소재가 모두 있어요. 한 세트 더 놓으려면 ‘묶음에 이미 있는 소재도 추가’를 켜세요.",
-        "All items are in the scene. Turn on “Include existing items when adding sets” to add another set."));
-      return;
-    }
-    return placeSet(bt(bundle.labelKo, bundle.labelEn), plan, selection.isCurrent);
-  };
-
-  const placeSet = async (label: string, plan: readonly StudioStageVerifiedMcpAssetEntry[], isCurrent: () => boolean) => {
-    placementPending.current = true;
-    try {
-      const models = planStageBundleLayout(plan);
-      if (models.length !== plan.length) {
-        onNotice(bt("빈자리를 확인하지 못해 묶음을 놓지 않았어요.", "Couldn’t place this set safely. The scene is unchanged."));
-        return;
-      }
-      await onSpawnBundle(label, models, isCurrent);
-    } catch {
-      onNotice(bt("묶음을 불러오지 못했어요. 장면을 확인한 뒤 다시 골라 주세요.",
-        "Couldn’t load the set. Check the scene and try again."));
-    } finally {
-      placementPending.current = false;
-    }
-  };
 
   const handleSpawnBlockoutPrimitive = (spec: StageBlockoutPrimitiveSpec) => {
     if (busy) return;
@@ -232,8 +182,8 @@ export function StudioUnifiedStageBuildSection({
           </p>
         ) : null}
 
-        <StudioStageCatalogShelf busy={busy} onItem={handleSpawnMcpAsset} onBundle={handleSpawnGenreBundle}
-          profile={profile} placed={placed.map(entry => entry.id)} includeExisting={includeExisting} onIncludeExisting={setIncludeExisting} />
+        <StudioStageCatalogPlacement h={h} busy={busy} onNotice={onNotice} onSpawnProp={onSpawnProp}
+          onSpawnBundle={onSpawnBundle} profile={profile} placed={placed} />
         <details data-testid="unified-stage-cross-mcp-guide" className="rounded-lg border border-line bg-card">
           <summary className="min-h-11 cursor-pointer px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
             {bt("Tripo와 Meshy로 소품 만들기", "Make props with Tripo and Meshy")}

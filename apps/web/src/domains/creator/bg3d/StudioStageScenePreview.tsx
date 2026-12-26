@@ -94,3 +94,21 @@ export function StudioStageScenePreview({
     </section>, surface.target,
   );
 }
+
+export function StudioStageEmptyPreview({ surface, busy, onReset }: {
+  readonly surface: StudioStagePreviewSurface;
+  readonly busy: boolean;
+  readonly onReset: () => void;
+}) {
+  const bt = useBilingual("StudioStageScenePreview");
+  return createPortal(
+    <div className={cn("absolute inset-x-0 top-0 z-40 flex min-w-0 flex-wrap items-center justify-center gap-2 overflow-y-auto bg-canvas p-2 text-sm text-fg [word-break:keep-all]",
+      surface.compact?.sheet === "full" ? "h-[72px]" : "bottom-0")}>
+      <span>{bt("일치하는 장면이 없어요.", "No scenes found.")}</span>
+      <button type="button" disabled={busy} onClick={surface.compact ? onReset : surface.onClose}
+        className={cn("min-h-11 min-w-11 rounded-xl border border-line bg-card px-2 text-xs font-semibold hover:bg-raised", STUDIO_FOCUS_RING)}>
+        {surface.compact ? bt("모두 보기", "Show all") : bt("빈 무대 보기", "Show the empty stage")}
+      </button>
+    </div>, surface.target,
+  );
+}
