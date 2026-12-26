@@ -1,6 +1,6 @@
 import { isStudioVrmCharacterDrawing } from "./studio-vrm-character-drawing";
 
-export { isStudioVrmCharacterDrawing, STUDIO_VRM_DRAWING_MAX_BYTES, STUDIO_VRM_DRAWING_LIMITS } from "./studio-vrm-character-drawing";
+export { isStudioVrmCharacterDrawing, STUDIO_VRM_DRAWING_MAX_BYTES, STUDIO_VRM_DRAWING_LIMITS, STUDIO_VRM_EYE_HIGHLIGHT } from "./studio-vrm-character-drawing";
 
 type Fields = Record<string, unknown>;
 

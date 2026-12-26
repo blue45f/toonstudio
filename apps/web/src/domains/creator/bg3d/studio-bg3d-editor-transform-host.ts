@@ -27,10 +27,8 @@ import {
   resolveStudioBg3dModeAwareDriverTransform,
   studioBg3dGroundBlockReason,
 } from "./studio-bg3d-multi-transform";
-import {
-  planBgCustomModelMorphUpdate, applyBgCustomModelTransformUpdate, planBgCustomModelPoseUpdate,
-  type CustomModelMorphUpdateInput, type CustomModelPoseUpdateInput,
-} from "./studio-bg3d-custom-model-updaters";
+import { applyBgCustomModelTransformUpdate, planBgCustomModelPoseUpdate, type CustomModelPoseUpdateInput } from "./studio-bg3d-custom-model-updaters";
+import { bindStudioBg3dExpressionEdit } from "./studio-bg3d-expression-edit";
 import { frozenStatus6Text } from "../status-i18n/studio-runtime-ops-status-i18n";
 
 export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) {
@@ -213,11 +211,7 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     replaceCanonicalDocumentState({ customModels: plan.customModels });
     return true;
   };
-  h.updateCustomModelMorph = (id: string, update: CustomModelMorphUpdateInput) => {
-    const models = canEditRig() && planBgCustomModelMorphUpdate(physicsRuntimeSourceRef.current.customModels, id, update);
-    if (models) replaceCanonicalDocumentState({ customModels: models });
-    return Boolean(models);
-  };
+  bindStudioBg3dExpressionEdit(h, canEditRig, stageTransformBlocked);
   function updateCustomModelConstraints(
     id: string,
     update: StudioBg3dConstraintLayer | null | ((current: StudioBg3dConstraintLayer) => StudioBg3dConstraintLayer),

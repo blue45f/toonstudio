@@ -6,6 +6,7 @@ import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import {
   DEFAULT_STUDIO_BG3D_MORPH_LAYER,
   DEFAULT_STUDIO_BG3D_POSE_LAYER,
+  normalizeStudioBg3dMorphLayer,
   normalizeStudioBg3dPoseLayer,
   type StudioBg3dMorphLayer,
   type StudioBg3dPoseLayer,
@@ -34,6 +35,7 @@ export type CustomModelMorphUpdateInput =
   | StudioBg3dMorphLayer
   | null
   | ((current: StudioBg3dMorphLayer) =>
+      | null
       | StudioBg3dMorphLayer
       | { readonly targets?: readonly CustomModelMorphTargetInput[]; readonly weights?: readonly CustomModelMorphTargetInput[]; readonly enabled?: boolean; readonly weight?: number });
 
@@ -121,9 +123,9 @@ export function applyBgCustomModelMorphUpdate(
   model: BgCustomModelInstance,
   update: CustomModelMorphUpdateInput,
 ): BgCustomModelInstance {
-  if (update === null) return { ...model, morph: undefined };
   const current = model.morph ?? DEFAULT_STUDIO_BG3D_MORPH_LAYER;
   const morph = typeof update === "function" ? update(current) : update;
+  if (morph === null) return { ...model, morph: undefined };
   const record = morph as Partial<StudioBg3dMorphLayer> & { readonly weights?: readonly CustomModelMorphTargetInput[] };
   const rawTargets: readonly CustomModelMorphTargetInput[] = Array.isArray(record.targets)
     ? record.targets
@@ -141,14 +143,13 @@ export function applyBgCustomModelMorphUpdate(
       return null;
     })
     .filter((item): item is { targetKey: string; weightOffset: number } => item !== null);
-  return {
-    ...model,
-    morph: {
-      enabled: record.enabled ?? current.enabled ?? true,
-      weight: record.weight ?? current.weight ?? 1,
-      targets,
-    },
-  };
+  if (targets.length !== rawTargets.length || targets.length > 256) return model;
+  const normalized = normalizeStudioBg3dMorphLayer({
+    enabled: record.enabled ?? current.enabled, weight: record.weight ?? current.weight, targets,
+  });
+  if (!normalized || normalized.targets.length !== targets.length || normalized.targets.some((item, index) =>
+    item.targetKey !== targets[index]?.targetKey || item.weightOffset !== targets[index]?.weightOffset)) return model;
+  return { ...model, morph: normalized };
 }
 
 /** 현재 보관함과 같은 개체의 모프만 편집하고 잠긴 모델과 변경 없는 요청은 거절한다. */

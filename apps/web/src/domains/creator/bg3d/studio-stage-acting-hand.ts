@@ -1,4 +1,5 @@
 import { prepareIllustratedHand } from "./studio-stage-illustrated-hands";
+import { reflectStageBody } from "./studio-stage-body-reflection";
 import {
   buildStagePoseJointOverrides, resolveStageHumanoidJointMap, STUDIO_STAGE_ACTING_POSE_PRESETS, type StageJointDescriptorLike,
 } from "./studio-stage-pose-presets";
@@ -28,35 +29,66 @@ export function buildStageActingHandOverrides(joints: Joints, poseId: string, re
   return right ? [...natural, ...right] : natural;
 }
 
-/**
- * 이미 편집 중인 손은 사진용 기본값으로 덮어쓰지 않는다. 오른손 15마디를 전부 대조하고,
- * 전신 지목에서 빠져나올 때는 팔까지 대조해 수동 '검지 지목'과 구별한다.
- */
-export function stageActingHandChange(
-  joints: Joints, current: readonly StudioBg3dJointPoseOverride[], poseId: string, rightHeld = false,
-): Turns {
-  // 소품을 쥔 손에는 새 지목을 넣지 않는다. 앞서 지목한 채로 잡았다면 놓을 때 돌아갈 손만 정리한다.
-  if (!relaxed || !current.length || (poseId === pointId && rightHeld)) return [];
-  const hand = prepareIllustratedHand(joints, "right");
-  if (!hand) return [];
+/** 손가락 15마디와 그쪽 팔의 세 관절을 확인해 직접 조절한 손과 전신 지목을 구분한다. */
+function actingHands(joints: Joints, current: readonly StudioBg3dJointPoseOverride[]) {
+  if (!relaxed || !current.length) return null;
   const saved = new Map(current.map(item => [item.jointKey, item.rotationOffset]));
+  if (saved.size !== current.length) return null;
   const matches = (turns: Turns) => turns.length > 0 && turns.every(({ jointKey, rotation }) => {
     const actual = saved.get(jointKey);
     return actual && (rotation.every((v, i) => Math.abs(v - actual[i]) < 1e-6)
       || rotation.every((v, i) => Math.abs(v + actual[i]) < 1e-6));
   });
-  // 끝마디는 기본 포저에서 건드리지 않는다. 이곳에도 회전이 있다면 별도로 조절한 손이다.
-  if (joints.some(joint => /RightHand\w+4$/u.test(joint.name) && saved.has(joint.key))) return [];
-  const point = hand(STAGE_POINTING_HAND);
-  if (point.length !== 15) return [];
-  if (poseId === pointId) return matches(hand(relaxed)) || matches(hand(STAGE_WAIST_HAND)) ? point : [];
-  if (!matches(point)) return [];
-  const preset = STUDIO_STAGE_ACTING_POSE_PRESETS.find(item => item.id === pointId);
-  if (!preset) return [];
-  // 시선이나 반대편 팔을 조정한 뒤에도 지목한 팔과 손가락은 독립적으로 풀 수 있어야 한다.
-  const slots = resolveStageHumanoidJointMap(joints);
-  const arm = new Set([slots.get("rightUpperArm")?.key, slots.get("rightLowerArm")?.key, slots.get("rightHand")?.key]);
-  const turns = buildStagePoseJointOverrides(joints, preset).filter(turn => arm.has(turn.jointKey));
-  if (turns.length !== 3 || !matches(turns)) return [];
-  return hand(atWaist(joints, poseId) ? STAGE_WAIST_HAND : relaxed);
+  function pointedArm(side: "left" | "right") {
+    const preset = STUDIO_STAGE_ACTING_POSE_PRESETS.find(item => item.id === pointId);
+    if (!preset) return false;
+    const slots = resolveStageHumanoidJointMap(joints);
+    const arm = new Set([slots.get("rightUpperArm")?.key, slots.get("rightLowerArm")?.key, slots.get("rightHand")?.key]);
+    const turns = buildStagePoseJointOverrides(joints, preset).filter(turn => arm.has(turn.jointKey));
+    if (turns.length !== 3) return false;
+    if (side === "right") return matches(turns);
+    const reflected = reflectStageBody(slots, turns.map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation })));
+    return reflected.every(turn => !arm.has(turn.jointKey))
+      && matches(reflected.map(({ jointKey, rotationOffset }) => ({ jointKey, rotation: rotationOffset })));
+  }
+  const natural = relaxed;
+  function read(side: "left" | "right") {
+    const tip = side === "left" ? /LeftHand\w+4$/u : /RightHand\w+4$/u;
+    if (joints.some(joint => tip.test(joint.name) && saved.has(joint.key))) return null;
+    const hand = prepareIllustratedHand(joints, side);
+    if (!hand) return null;
+    const point = hand(STAGE_POINTING_HAND), rest = hand(natural);
+    if (point.length !== 15 || rest.length !== 15) return null;
+    return { hand, point, rest, isRest: matches(rest), isPoint: matches(point) && pointedArm(side) };
+  }
+  return { left: read("left"), right: read("right"), matches };
+}
+
+/** 지목과 기본 손이 모두 자동 자세일 때만 각각의 손바닥 축에서 반대 동작을 다시 만든다. */
+export function mirrorStageActingHands(joints: Joints, current: readonly StudioBg3dJointPoseOverride[]): Turns {
+  const state = actingHands(joints, current);
+  if (!state?.left || !state.right) return [];
+  const { left, right } = state;
+  if (right.isPoint && left.isRest) return [...left.point, ...right.rest];
+  if (left.isPoint && right.isRest) return [...left.rest, ...right.point];
+  return [];
+}
+
+export function stageActingHandChange(
+  joints: Joints, current: readonly StudioBg3dJointPoseOverride[], poseId: string, rightHeld = false,
+): Turns {
+  const state = actingHands(joints, current);
+  if (!state) return [];
+  const { left, right, matches } = state;
+  // 반전 후 다른 연기로 넘어가면 왼손을 먼저 푼다. 수동으로 바꾼 반대 손에는 손대지 않는다.
+  const release = left?.isPoint ? left.rest : [];
+  if (!right) return release;
+  if (poseId === pointId) {
+    // 소품을 쥔 손에는 새 지목을 넣지 않는다.
+    return !rightHeld && (right.isRest || matches(right.hand(STAGE_WAIST_HAND))) ? [...release, ...right.point] : release;
+  }
+  const waist = atWaist(joints, poseId);
+  const returningToWaist = left?.isPoint && right.isRest && !rightHeld && waist;
+  if (!right.isPoint && !returningToWaist) return release;
+  return [...release, ...(waist ? right.hand(STAGE_WAIST_HAND) : right.rest)];
 }

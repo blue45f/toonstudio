@@ -9,6 +9,7 @@ type FingerTurn = { jointKey: string; rotation: Rotation };
 type RestJoint = StageJointDescriptorLike & {
   restPosition: readonly [number, number, number];
   restWorldRotation: Rotation;
+  readonly thumbContact?: number;
 };
 
 const digits = [
@@ -71,7 +72,14 @@ function turn(basis: Palm, az: number, pitch: number) {
     .multiply(new Quaternion().setFromAxisAngle(basis.bendAxis, pitch));
 }
 
-type Gesture = Omit<StageHandFingerPoseSpec, "side">;
+export type IllustratedHandValues = Omit<StageHandFingerPoseSpec, "side"> & {
+  readonly gesture?: "open" | "victory";
+};
+type Gesture = IllustratedHandValues;
+
+export const STAGE_VICTORY_HAND = {
+  gesture: "victory", curl01: 0.9, spread01: 0.72, thumbOpposition01: 1,
+} as const satisfies Gesture;
 
 /** 손끝이 손바닥에 닿는 주먹 자세 이후부터 압력을 나눈다. 검지를 펼 때는 누르지 않는다. */
 export function handContactPressure(spec: Gesture) {
@@ -126,10 +134,26 @@ function fingerTarget(
       MathUtils.lerp(azimuth, MathUtils.degToRad(close[0]), relax) + MathUtils.degToRad(thumb.outward + shift),
       MathUtils.lerp(goal.pitch, MathUtils.degToRad(close[1]), relax) - MathUtils.degToRad(thumb.tilt + shift * 0.5));
   }
+  if (spec.gesture === "victory" && (digit.name === "index" || digit.name === "middle")) {
+    // 검지와 중지는 뿌리에서만 옆으로 벌리고, 약지가 접히는 동안 중지를 살짝 비킨다.
+    const opening = (spec.spread01 + 0.3) / (STAGE_VICTORY_HAND.spread01 + 0.3);
+    const release = 9 * (1 - MathUtils.smoothstep(spec.curl01, 0.65, 0.9));
+    const spread = digit.name === "index" ? 21 : -3 + release;
+    return turn(basis, MathUtils.degToRad(spread * opening), MathUtils.degToRad([2, 4, 7][part]));
+  }
   // 주먹을 쥘수록 네 손가락은 모인다. 지목할 때의 검지는 기준 자세에 남은 굽힘도 편다.
   const point = spec.keepIndexExtended && digit.name === "index";
   const flex = point ? 3 + part * 2 : fistDegrees[part] + digit.flex;
   const amount = spec.curl01;
+  if (spec.gesture === "open") {
+    // 기본 자세에 남아 있는 굽힘을 줄이되 배역별로 조금씩 다른 마디 기울기는 남긴다.
+    const wide = { index: 14, middle: 1, ring: -11, pinky: -25 }[digit.name];
+    const opening = (spec.spread01 + 0.3) / 1.3;
+    return turn(basis,
+      az * 0.2 * (1 - amount) + MathUtils.degToRad(wide * opening * (1 - amount * 0.82)),
+      MathUtils.lerp(pitch * 0.1 + MathUtils.degToRad(digit.flex * 0.5), MathUtils.degToRad(flex), amount)
+        - MathUtils.degToRad(contactDegrees[part] * pressure));
+  }
   const spread = spec.spread01 * 14 * digit.spread * (1 - amount * 0.82);
   const relax = gather * (1 - amount);
   const close = MathUtils.degToRad(gatheredFlex[part] + digit.flex);
@@ -153,10 +177,53 @@ interface Segment {
   pitch: number;
   inverse: Quaternion;
   rest: Quaternion;
+  base: RestJoint;
+  length: number;
+}
+
+/** 약지의 접힌 두 번째 마디를 향해 엄지를 감싼다. 같은 배역 안에서는 한 번만 계산한다. */
+function victoryThumb(segments: readonly Segment[], slim: boolean) {
+  const index = segments.find(s => s.digit.name === "index");
+  const pinky = segments.find(s => s.digit.name === "pinky");
+  const ring = segments.filter(s => s.digit.name === "ring");
+  const [root, middle, end] = segments.filter(s => s.digit.name === "thumb");
+  if (!index || !pinky || !root || !middle || !end || ring.length !== 3) return null;
+  const { basis } = root;
+  const { across, forward, palm } = basis;
+  const width = position(index.base).distanceTo(position(pinky.base));
+  const target = position(ring[0].base);
+  const curled = { ...STAGE_VICTORY_HAND, spread01: 0 };
+  for (const { digit, part, source, az, pitch, length } of ring.slice(0, 2)) {
+    const aim = fingerTarget(curled, digit, part, basis, source, az, pitch, 0, thumbMotion(curled));
+    target.addScaledVector(forward.clone().applyQuaternion(aim), length);
+  }
+  // 검수한 손 표면의 간격을 우선하고, 실측값이 없는 배역에는 골격별 기본 두께를 쓴다.
+  const clearance = root.base.thumbContact ?? (slim ? 0.172 : 0.335);
+  target.addScaledVector(forward, -width * 0.115).addScaledVector(across, width * 0.04)
+    .addScaledVector(palm, width * clearance);
+  const origin = position(root.base);
+  const first = forward.clone().multiplyScalar(0.56).addScaledVector(palm, 0.81).addScaledVector(across, 0.13).normalize();
+  const reach = middle.length + end.length;
+  const gap = origin.clone().addScaledVector(first, root.length).distanceTo(target);
+  first.lerp(target.clone().sub(origin).normalize(), MathUtils.clamp((gap / reach - 0.94) * 1.75, 0, 0.85)).normalize();
+  const axis = target.sub(origin).addScaledVector(first, -root.length);
+  // 두 마디의 길이는 그대로 두고, 엄지를 꺾는 방향은 항상 손바닥 바깥쪽으로 고정한다.
+  const span = MathUtils.clamp(axis.length(), Math.max(middle.length, end.length) * 1.4, 0.99 * reach);
+  axis.normalize();
+  const along = (span * span + middle.length ** 2 - end.length ** 2) / (2 * span);
+  const rise = Math.sqrt(Math.max(0, middle.length ** 2 - along ** 2));
+  const bow = palm.clone().multiplyScalar(0.68).addScaledVector(forward, 0.73);
+  const second = bow.addScaledVector(axis, -axis.dot(bow)).normalize().multiplyScalar(rise).addScaledVector(axis, along);
+  return [first, second, axis.multiplyScalar(span).sub(second)].map(direction => {
+    const { az, pitch } = angles(direction, basis);
+    return turn(basis, az, pitch);
+  });
 }
 
 /** 손가락을 역산하는 동안에는 관절의 기준축과 길이가 바뀌지 않는다. 같은 리그 안에서만 공유한다. */
-export function prepareIllustratedHand(joints: readonly StageJointDescriptorLike[], hand: StageHandFingerPoseSpec["side"]) {
+export function prepareIllustratedHand(
+  joints: readonly StageJointDescriptorLike[], hand: StageHandFingerPoseSpec["side"], verifiedActor = false,
+) {
   if (!hasIllustratedHands(joints)) return null;
   const named = new Map(joints.map(joint =>
     [joint.name.trim().toLowerCase().replace(/^mixamorig[:_.-]+/u, "mixamorig"), joint] as const));
@@ -172,26 +239,43 @@ export function prepareIllustratedHand(joints: readonly StageJointDescriptorLike
         const next = named.get(prefix + (part + 2));
         if (!hasFrame(bone) || !hasFrame(next)) return null;
         const source = position(next).sub(position(bone));
-        if (source.lengthSq() < 1e-14) return null;
-        source.normalize();
+        const length = source.length();
+        if (!Number.isFinite(length) || length < 1e-7) return null;
+        source.divideScalar(length);
         const { az, pitch } = angles(source, basis);
         segments.push({
-          key: bone.key, digit, part, basis, source, az, pitch,
+          key: bone.key, digit, part, basis, source, az, pitch, base: bone, length,
           inverse: turn(basis, az, pitch).invert(), rest: new Quaternion(...bone.restWorldRotation).normalize(),
         });
       }
     }
   }
 
+  const contact = verifiedActor && hand !== "both" ? victoryThumb(segments, named.has("ts_headcrown")) : null;
   return (spec: Gesture, fixedPressure?: number) => {
+    if (spec.gesture && (!contact || spec.keepIndexExtended)) return [];
     const pressure = fixedPressure ?? handContactPressure(spec);
     const thumb = thumbMotion(spec, fixedPressure);
+    const victory = spec.gesture === "victory";
+    const curled = victory ? { ...spec, spread01: 0 } : spec;
+    const folding = victory ? MathUtils.smoothstep(spec.curl01, 0.65, 0.9) : 0;
+    const contactAmount = spec.thumbOpposition01 * folding;
     const result: FingerTurn[] = [];
     let parent = new Quaternion();
     for (const { key, digit, part, basis, source, az, pitch, inverse, rest } of segments) {
       if (part === 0) parent.identity();
       // 손바닥 기준의 누적 굽힘에서 부모가 이미 회전한 양을 빼고 이 마디의 기준축으로 바꾼다.
-      const delta = fingerTarget(spec, digit, part, basis, source, az, pitch, pressure, thumb).multiply(inverse);
+      const values = digit.name === "ring" || digit.name === "pinky" ? curled : spec;
+      const target = fingerTarget(values, digit, part, basis, source, az, pitch, pressure, thumb);
+      if (victory && digit.name === "thumb" && contact) {
+        target.slerp(contact[part], contactAmount);
+        // 약지가 손바닥으로 돌아오는 도중에는 엄지 뿌리를 조금 더 띄운다.
+        if (part === 0) {
+          const lift = MathUtils.degToRad(42 * contactAmount * (1 - folding));
+          target.premultiply(new Quaternion().setFromAxisAngle(basis.bendAxis, lift));
+        }
+      }
+      const delta = target.multiply(inverse);
       const offset = rest.clone().invert().multiply(parent.invert()).multiply(delta).multiply(rest).normalize();
       result.push({ jointKey: key, rotation: offset.toArray() });
       parent = delta;

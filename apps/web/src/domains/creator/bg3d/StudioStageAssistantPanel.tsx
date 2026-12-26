@@ -1,6 +1,7 @@
-import { CircleUserRound, Compass, Hand, PersonStanding, ShoppingBag, SlidersHorizontal, ZoomIn } from "lucide-react";
+import { CircleUserRound, Compass, Hand, PersonStanding, ShoppingBag, SlidersHorizontal, Smile, ZoomIn } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StageToolAnchors, type StageToolName } from "./useStageToolAnchor";
 import { stageToolScrollPanel } from "./useStageAssistantSheet";
@@ -9,6 +10,7 @@ import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 const tools = [
   ["cast", CircleUserRound, "배역", "Cast"],
   ["pose", PersonStanding, "포즈", "Pose"],
+  ["face", Smile, "표정", "Face"],
   ["hands", Hand, "손", "Hands"],
   ["props", ShoppingBag, "소품", "Props"],
   ["detail", ZoomIn, "확대", "Zoom"],
@@ -18,6 +20,7 @@ type Targets = Partial<Record<StageToolName, HTMLElement | null>>;
 interface Props {
   readonly title?: string;
   readonly handle: ReactNode;
+  readonly steps?: ReactNode;
   readonly detail: string;
   /** 없으면 세부 단추를 그리지 않는다. */
   readonly onDetail?: () => void;
@@ -26,7 +29,7 @@ interface Props {
   readonly children: ReactNode;
 }
 
-export function StudioStageAssistantPanel({ title, handle, detail, onDetail, action, arrange, children }: Props) {
+export function StudioStageAssistantPanel({ title, handle, steps, detail, onDetail, action, arrange, children }: Props) {
   const bt = useBilingual("StudioStageAssistantPanel");
   const [targets, setTargets] = useState<Targets>({});
   const register = useCallback((tool: StageToolName, node: HTMLElement | null) => {
@@ -34,6 +37,17 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, act
   }, []);
   const available = tools.filter(([tool]) => targets[tool]);
   const showTools = arrange && available.length > 1;
+
+  // 폭이 좁아도 바로 가기 여섯 개를 한 줄에 두고 정밀 편집은 단계 버튼 옆에 배치한다.
+  const compact = useMediaQuery("(max-width: 407px)");
+  const besideSteps = Boolean(compact && steps && showTools && available.length === 6 && onDetail);
+  const detailClass = available.length === 6 ? "sr-only" : showTools ? "sr-only sm:not-sr-only" : undefined;
+  const precision = onDetail && (
+    <button type="button" className="scene-assistant__precision min-w-11" aria-label={detail} title={detail} onClick={onDetail}>
+      <SlidersHorizontal size={15} aria-hidden />
+      <span className={detailClass}>{detail}</span>
+    </button>
+  );
 
   const aside = useRef<HTMLElement>(null);
   const anchors = useMemo(() => arrange ? { register, showTools } : null, [arrange, register, showTools]);
@@ -98,11 +112,14 @@ export function StudioStageAssistantPanel({ title, handle, detail, onDetail, act
           <div><h3>{title}</h3></div>
         </div>}
         {action}
-        {onDetail && <button type="button" className="scene-assistant__precision min-w-11" aria-label={detail}
-          title={detail} onClick={onDetail}>
-          <SlidersHorizontal size={15} aria-hidden /><span className={showTools ? "sr-only sm:not-sr-only" : undefined}>{detail}</span>
-        </button>}
+        {!besideSteps && precision}
       </div>
+      {besideSteps ? (
+        <div className="scene-assistant__compact-steps">
+          {steps}
+          {precision}
+        </div>
+      ) : steps}
       {children}
     </aside>
   </StageToolAnchors.Provider>;

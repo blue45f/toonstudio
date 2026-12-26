@@ -5,13 +5,16 @@ import { expect, it } from "vitest";
 import {
   computeAutoFitScale, createBgCustomModelInstance, measureBg3dObjectSize, type BgCustomModelInstance,
 } from "../workspace/background-3d-model";
-import { collectStudioBg3dThreeJoints, createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
+import {
+  collectStudioBg3dThreeJoints, createStudioBg3dThreeMorphController, createStudioBg3dThreePoseController,
+} from "./studio-background-3d-rig";
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-placement";
 import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { loadStageActor, loadStageMesh, reopenStageActors } from "./studio-stage-actor.test-fixture";
 import { planStageCafeSeating } from "./studio-stage-cafe-seating";
 import { mirrorStageBodyPose } from "./studio-stage-character-controls";
+import { prepareStageFaceOffsets } from "./studio-stage-face-offsets";
 import { recastStageActor } from "./studio-stage-recast-anchor";
 import { fitStageRecastSeat, restoreStageSeatPose } from "./studio-stage-recast-seat";
 import {
@@ -34,6 +37,7 @@ function cache(root: Object3D) {
 function measure(model: Model, root: Object3D) {
   const copy = clone(root);
   createStudioBg3dThreePoseController(copy).applyFromRestPose(model.pose);
+  if (model.morph) createStudioBg3dThreeMorphController(copy).applyFromRestWeights(model.morph);
   const frame = new Group().add(copy);
   frame.position.set(...model.position);
   frame.rotation.set(...model.rotation);
@@ -105,6 +109,31 @@ function checkContact(a: Actor, b: Actor, raw: Model, fitted: Model) {
   expect(acting(fitted)).toEqual(acting(raw));
   expect(restoreStageSeatPose(fitted, b.source.root).pose).toEqual(raw.pose);
 }
+
+it("표정이 있는 배역의 착석 위치와 실제 밑창을 보존하고 다시 연 원고에서도 일어선다", async () => {
+  const [a, b, chair] = await Promise.all([seated("seoyun", "mobile"), seated("dahye", "desktop"), stool("mobile")]);
+  const from = a.source.root, to = b.source.root, own = chair(a.seat);
+  for (const { source, entry } of [a, b]) prepareStageFaceOffsets(source.root, "sha256:" + entry.sha256);
+  const morph = { enabled: true, weight: 0.75, targets: [
+    { targetKey: "mesh-0:target-1", weightOffset: 0.45 }, { targetKey: "mesh-0:target-3", weightOffset: 0.85 },
+  ] };
+  const actor = { ...a.model, morph };
+  const raw = recast(a, b, actor);
+  const next = fitStageRecastSeat(actor, raw, from, to, [own]);
+  if (!next) throw new Error("표정을 유지한 채 앉을 수 없습니다.");
+  checkContact(a, b, raw, next);
+  expect(next.morph).toEqual(morph);
+  const [saved] = reopenStageActors([next], [b.entry]);
+  expect(saved.morph).toEqual(morph);
+  const standing = groundBgCustomModelPose(saved, { ...saved, pose: b.place("relaxed-stand").pose }, to);
+  expect(measure(standing, to).floor).toBeCloseTo(a.seat.floorY, 8);
+  expect(standing.morph).toEqual(morph);
+  // 같은 키를 붙인 의자나 변형 채널을 섞은 모델은 얼굴로 추측하지 않는다.
+  expect(fitStageRecastSeat(actor, raw, from, to, [{ ...own, model: { ...own.model, morph } }])).toBeNull();
+  expect(fitStageRecastSeat(actor, { ...raw, morph: undefined }, from, to, [own])).toBeNull();
+  const mixed = { ...morph, targets: [...morph.targets, { targetKey: "shoe", weightOffset: 0.2 }] };
+  expect(fitStageRecastSeat({ ...actor, morph: mixed }, { ...raw, morph: mixed }, from, to, [own])).toBeNull();
+});
 
 it.each(["desktop", "mobile"] as const)("실제 %s 의자에 맞춰 교체하고 다시 일어서거나 원래 배역으로 돌아간다", async profile => {
   const [a, b, chair] = await Promise.all([

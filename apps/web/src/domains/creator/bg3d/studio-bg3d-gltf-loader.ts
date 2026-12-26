@@ -13,7 +13,7 @@ export interface CreateStudioBg3dGltfLoaderOptions extends StudioBg3dMaterialBac
 }
 export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLoaderOptions = {}): Promise<GLTFLoader> {
   const backend = resolveStudioBg3dMaterialBackend(options);
-  const [{ GLTFLoader: Loader }, { LoadingManager }, { MToonMaterialLoaderPlugin }, materialType, handSurface] = await Promise.all([
+  const [{ GLTFLoader: Loader }, { LoadingManager }, { MToonMaterialLoaderPlugin }, materialType, handSurface, faceOffsets] = await Promise.all([
     import("three/examples/jsm/loaders/GLTFLoader.js"),
     import("three"),
     import("@pixiv/three-vrm"),
@@ -21,6 +21,7 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
       ? import("./studio-bg3d-three-webgpu-entry").then(({ MToonNodeMaterial }) => MToonNodeMaterial)
       : import("../mesh-materials/studio-mtoon-webgl-runtime").then(({ StudioMToonMaterial }) => StudioMToonMaterial),
     options.verifiedSha256 ? import("./studio-stage-hand-surface") : null,
+    options.verifiedSha256 ? import("./studio-stage-face-offsets") : null,
   ]);
   if (options.manager !== undefined && !(options.manager instanceof LoadingManager)) throw new Error("3D 로더의 LoadingManager가 올바르지 않아요.");
   const loader = new Loader(options.manager);
@@ -33,6 +34,7 @@ export async function createStudioBg3dGltfLoader(options: CreateStudioBg3dGltfLo
       if (options.verifiedSha256) {
         prepareStudioVrmPortraitSurface(result.scene, { contentHash: options.verifiedSha256 });
         handSurface?.prepareStageHandSurface(result.scene, options.verifiedSha256);
+        faceOffsets?.prepareStageFaceOffsets(result.scene, options.verifiedSha256);
       }
       return Promise.resolve();
     },

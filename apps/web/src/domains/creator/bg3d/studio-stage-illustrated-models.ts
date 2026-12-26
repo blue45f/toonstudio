@@ -1,6 +1,8 @@
 /**
  * 장면에 배치할 원본의 실제 크기와 기기별 무결성 정보.
  * waistContact는 두 해상도의 겉옷·손끝이 닿는 거리 중 큰 값을 위팔과 아래팔 길이의 합으로 나눈 값이다.
+ * thumbContact는 브이 자세에서 약지 마디와 엄지 끝 사이를 손바닥 너비로 나눈 값이다(왼손, 오른손).
+ * 손가락 두께가 달라 기본값으로 밀착하기 어려운 손만 두 해상도의 피부 사이 거리를 재서 보정한다.
  * 모델을 교체할 때는 두 원본에서 손 자세별 겹침을 다시 검수한 뒤에만 값을 지정한다.
  */
 export const illustrated = {
@@ -118,6 +120,7 @@ export const illustrated = {
     mobile: { byteLength: 316744, triangles: 13775, sha256: "4ea0b9bd759cb607c7b3642d53c9e8d6d5b98bca572d1f99aeaefc52df04ec38" },
   },
   taeoh: {
+    thumbContact: [0.132, 0.132],
     waistContact: 0.608,
     kind: "rigged-character", height: 1.83, labelKo: "태오", labelEn: "Taeoh",
     summaryKo: "밤색 정장과 하늘색 셔츠", summaryEn: "Coffee suit and blue shirt",
@@ -125,6 +128,7 @@ export const illustrated = {
     mobile: { byteLength: 1766092, triangles: 53006, sha256: "2d8b0f8ff4b9f1b0affe0b9e31425f187964fe2a0f37b4931eca61ed705ca893" },
   },
   seoha: {
+    thumbContact: [0.275, 0.385],
     waistContact: 0.584,
     kind: "rigged-character", height: 1.62, labelKo: "서하", labelEn: "Seoha",
     summaryKo: "민트색 앞치마와 올림머리", summaryEn: "Mint apron and updo",
@@ -132,6 +136,7 @@ export const illustrated = {
     mobile: { byteLength: 642060, triangles: 50500, sha256: "bdc8f0d7a4641877d39c9fc22f7b7bfcddbf8439f66f7eef752a90f00e6c9900" },
   },
   yugyeom: {
+    thumbContact: [0.275, 0.275],
     waistContact: 0.541,
     kind: "rigged-character", height: 1.78, labelKo: "유겸", labelEn: "Yugyeom",
     summaryKo: "남색 데님 셔츠", summaryEn: "Indigo denim shirt",
@@ -146,6 +151,7 @@ export const illustrated = {
     mobile: { byteLength: 682420, triangles: 49048, sha256: "e888de232ef85e6f9e04806225bef67d08fbb37826cc861ab4b37c1cbaf18f36" },
   },
   dohun: {
+    thumbContact: [0.035, 0.395],
     waistContact: 0.587,
     kind: "rigged-character", height: 1.72, labelKo: "도훈", labelEn: "Dohun",
     summaryKo: "하늘색 조끼와 은빛 머리", summaryEn: "Blue vest and silver hair",
@@ -160,6 +166,7 @@ export const illustrated = {
     mobile: { byteLength: 596172, triangles: 46690, sha256: "7733fa49b90a249fc78b34e45e99f86b370df47c65cc24c6ff92b4a73293a63a" },
   },
   harim: {
+    thumbContact: [0.155, 0.215],
     waistContact: 0.606,
     kind: "rigged-character", height: 1.76, labelKo: "하림", labelEn: "Harim",
     summaryKo: "아이보리 야구 점퍼", summaryEn: "Ivory varsity jacket",
@@ -167,6 +174,7 @@ export const illustrated = {
     mobile: { byteLength: 622192, triangles: 48800, sha256: "7a7ca3b53652847d19ad5190b0526ce16013a60162ff75539cc7965bd8a4360e" },
   },
   "chaeon-ink": {
+    thumbContact: [0.155, 0.235],
     waistContact: 0.492,
     kind: "rigged-character", height: 1.64, labelKo: "채온", labelEn: "Chaeon",
     summaryKo: "라벤더 단발과 궁정 제복", summaryEn: "Lilac bob and palace uniform",
@@ -174,6 +182,7 @@ export const illustrated = {
     mobile: { byteLength: 608376, triangles: 48800, sha256: "3b4a3ff2455187ed13719eb299bc3ec7fe83048e4136e238737d3f225a7b9c44" },
   },
   "kyohan-ink": {
+    thumbContact: [0.125, 0.215],
     waistContact: 0.454,
     kind: "rigged-character", height: 1.81, labelKo: "교한", labelEn: "Gyohan",
     summaryKo: "와인색 연미복과 브로치", summaryEn: "Burgundy tailcoat and brooch",
@@ -181,6 +190,7 @@ export const illustrated = {
     mobile: { byteLength: 638012, triangles: 48800, sha256: "a417eb89e6a47e7c3562d31d829e7566dfe7c971fca21aef9960d1c7192c59ba" },
   },
   hyeon: {
+    thumbContact: [0.275, 0.335],
     waistContact: 0.485,
     kind: "rigged-character", height: 1.86, labelKo: "현", labelEn: "Hyeon",
     summaryKo: "갈색 재킷과 청색 셔츠", summaryEn: "Brown jacket and blue shirt",
@@ -188,6 +198,7 @@ export const illustrated = {
     mobile: { byteLength: 615868, triangles: 48800, sha256: "997c1419943b2d934364906aac94c323b7d2e3d5319d9e443ee11978b1e10ab0" },
   },
   sian: {
+    thumbContact: [0.275, 0.385],
     waistContact: 0.462,
     kind: "rigged-character", height: 1.66, labelKo: "시안", labelEn: "Sian",
     summaryKo: "청록색 재킷과 단발", summaryEn: "Teal jacket and bob",
@@ -202,6 +213,7 @@ export const illustrated = {
     mobile: { byteLength: 651020, triangles: 48798, sha256: "ccf5315d16bc22cefab3212be00de839821aadd94286a3e3b7636be3f417b821" },
   },
   taekyung: {
+    thumbContact: [0.245, 0.275],
     waistContact: 0.421,
     kind: "rigged-character", height: 1.85, labelKo: "태경", labelEn: "Taekyung",
     summaryKo: "금사 장식의 푸른 예복", summaryEn: "Blue formal coat with gold trim",
@@ -216,6 +228,7 @@ export const illustrated = {
     mobile: { byteLength: 667856, triangles: 47094, sha256: "9354c7c03f565cf9b77cdb38531576b67ef8016fd521987e226d3b35a627c908" },
   },
   minjun: {
+    thumbContact: [0.245, 0.275],
     waistContact: 0.443,
     kind: "rigged-character", height: 1.83, labelKo: "민준", labelEn: "Minjun",
     summaryKo: "버건디 조끼와 걷어 올린 소매", summaryEn: "Wine waistcoat and rolled sleeves",
@@ -223,6 +236,7 @@ export const illustrated = {
     mobile: { byteLength: 621304, triangles: 48800, sha256: "750ec030eb16e6cb93fccb0e490e8345e1c02cc4be7c6b6baec5a163040f6dd8" },
   },
   yeonhwa: {
+    thumbContact: [0.275, 0.275],
     waistContact: 0.476,
     kind: "rigged-character", height: 1.615, labelKo: "연화", labelEn: "Yeonhwa",
     summaryKo: "은빛 웨이브와 자주색 블라우스", summaryEn: "Silver waves and plum blouse",
@@ -230,6 +244,7 @@ export const illustrated = {
     mobile: { byteLength: 655188, triangles: 46502, sha256: "b7f1a5f0f839ec4f3b895d2629ed0e3482c5ba22e5f8ba585e3fba9a65ca4c78" },
   },
   wonjae: {
+    thumbContact: [0.375, 0.395],
     waistContact: 0.505,
     kind: "rigged-character", height: 1.765, labelKo: "원재", labelEn: "Wonjae",
     summaryKo: "회색 재킷과 밤색 폴라", summaryEn: "Charcoal jacket and chestnut turtleneck",

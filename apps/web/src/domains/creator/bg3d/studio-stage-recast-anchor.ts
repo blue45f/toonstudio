@@ -7,6 +7,7 @@ import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-plac
 import { copyStudioBg3dMetricInstanceScale } from "./studio-bg3d-model-metric-policy";
 import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { transferStageActorPose } from "./studio-stage-actor-pose-transfer";
+import { isStageFaceLayer } from "./studio-stage-face-binding";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
 type Model = BgCustomModelInstance;
@@ -40,14 +41,20 @@ function floorOffset(model: Model, root: Object3D, placement: Placement) {
 
 const validCoordinate = (value: number) => Number.isFinite(value) && Math.abs(value) <= MAX_WORLD_COORDINATE;
 
+/** 같은 번호의 외부 모프는 전혀 다른 부위일 수 있다. 복제 전 두 원본의 공통 얼굴 키만 받는다. */
+export function canRecastStageFace(morph: Model["morph"], from: Object3D, to: Object3D) {
+  return morph === undefined || (isStageFaceLayer(from, morph) && isStageFaceLayer(to, morph));
+}
+
 /** 양손 소품을 잠시 뗀 배역을 같은 자리에 교체한다. 검증한 두 모델의 캐시 원본만 받는다. */
 export function recastStageActor(
   actor: Model, incoming: Model, from: Object3D, to: Object3D, fromName: string, toName: string,
 ): Model | null {
   if (from.parent || to.parent || !incoming.modelId.trim() || actor.parentId || actor.linkedSourceId || actor.locked
-    || actor.animation || actor.constraints || actor.morph || actor.handGrip
+    || actor.animation || actor.constraints || actor.handGrip
     || !actor.position.every(validCoordinate) || !actor.rotation.every(Number.isFinite)) return null;
   try {
+    if (!canRecastStageFace(actor.morph, from, to)) return null;
     const pose = transferStageActorPose(actor.pose, from, to);
     if (pose === null) return null;
     const before = measureStudioBg3dPlacementAsset(from);

@@ -2,6 +2,7 @@ import { BufferAttribute, Vector3, type BufferGeometry, type Object3D, type Skin
 
 import { rememberStudioBg3dShadedSurface } from "./studio-bg3d-material-compatibility";
 import { illustrated } from "./studio-stage-illustrated-models";
+import { rememberStageThumbContact } from "./studio-stage-thumb-contact";
 import { rememberStageWaistContact } from "./studio-stage-waist-contact";
 
 const verifiedActors = new Map<string, (typeof illustrated)[keyof typeof illustrated]>();
@@ -177,6 +178,9 @@ export function prepareStageHandSurface(root: Object3D, verifiedHash: string): v
   const mesh = meshes[0];
   if (meshes.length !== 1 || !mesh || !isSkin(mesh)) return;
   shadeHands(mesh);
+  if (prepared.has(mesh.geometry) && "thumbContact" in actor) {
+    rememberStageThumbContact(mesh.geometry, actor.thumbContact);
+  }
   if (prepared.has(mesh.geometry) && "waistContact" in actor && typeof actor.waistContact === "number") {
     rememberStageWaistContact(mesh.geometry, actor.waistContact);
   }

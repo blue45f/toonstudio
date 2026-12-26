@@ -578,6 +578,39 @@
   }
 }
 
+/* 여섯 도구를 한 손으로 오갈 때 손잡이와 정밀 편집을 포함해서 각 44px을 확보한다. */
+@media (max-width: 407px) {
+  [data-studio-bg3d-workspace] .scene-assistant__panel:has([data-stage-shortcuts="6"]) .scene-assistant__sheet-handle {
+    left: 0.0625rem;
+  }
+  [data-studio-bg3d-workspace] .scene-assistant__panel-head[data-stage-shortcuts="6"] {
+    padding-inline: 2.875rem 0.0625rem;
+    gap: 0.0625rem;
+  }
+  [data-studio-bg3d-workspace] [data-stage-shortcuts="6"] .scene-assistant__precision {
+    width: 2.75rem;
+    padding-inline: 0;
+  }
+  [data-studio-bg3d-workspace] [data-stage-shortcuts="6"] > [role="group"] {
+    gap: 0;
+  }
+}
+.scene-assistant__compact-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 2.75rem;
+  align-items: end;
+  padding-right: 0.25rem;
+}
+.scene-assistant__compact-steps .scene-assistant__precision {
+  width: 2.75rem;
+  padding-inline: 0;
+  margin-bottom: 0.3125rem;
+}
+.scene-assistant__compact-steps .scene-assistant__step-number,
+.scene-assistant[data-sheet-state="peek"] .scene-assistant__compact-steps {
+  display: none;
+}
+
 /* 폭 320px에서도 패널 손잡이와 바로 가기 다섯 개, 정밀 편집에 각각 44px을 남긴다. */
 @media (max-width: 359px) {
   [data-studio-bg3d-experience="simple"] {

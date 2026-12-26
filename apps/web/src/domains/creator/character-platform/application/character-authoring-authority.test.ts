@@ -13,6 +13,7 @@ import {
   migrateCharacterDocumentV2ToV3,
   validateCharacterDocumentV3,
 } from "../document/character-document-document";
+import { fixtureDocument } from "../project/character-project.test-fixture";
 
 import type { CharacterRecipe } from "../sculpt-workspace/character-sculpt-contract";
 
@@ -88,6 +89,38 @@ function colorCommand(revision = 2): CharacterAuthoringCommand {
 }
 
 describe("Character V3 authoring authority", () => {
+  it("포즈만 바꾸면 펜선을 유지하고 표정·모델·펜선이 바뀔 때는 다시 투영할 문서를 제공한다", () => {
+    const authority = new CharacterAuthoringAuthority(fixtureDocument());
+    const before = authority.getSnapshot().document;
+    const preview = (next: typeof before) => {
+      const result = authority.beginPreview({
+        ...colorCommand(before.revision), expectedDocumentId: before.documentId,
+        operations: [{ kind: "restore-document", document: next }],
+      }, true);
+      expect(result.status).toBe("applied");
+      const candidate = authority.getSnapshot().previewDocument;
+      if (!candidate) throw new Error("미리보기가 없습니다.");
+      return candidate;
+    };
+    const posed = preview({ ...before, pose: { ...before.pose, root: { ...before.pose.root, position: [0.1, 0, 0] } } });
+    expect(posed.surfaceInk).toBe(before.surfaceInk);
+    expect(posed.groom).toBe(before.groom);
+    expect(posed.geometryStrokes).toBe(before.geometryStrokes);
+    const expression = preview({ ...before, expression: { ...before.expression, weights: { happy: 0.6 } } });
+    expect(expression.surfaceInk).not.toBe(before.surfaceInk);
+    expect(expression.surfaceInk).toEqual(before.surfaceInk);
+    expect(expression.groom).toBe(before.groom);
+    const model = preview({ ...before, model: { ...before.model, assetId: "other" } });
+    expect(model.groom).not.toBe(before.groom);
+    expect(model.surfaceInk).not.toBe(before.surfaceInk);
+    expect(model.geometryStrokes).not.toBe(before.geometryStrokes);
+    const cleared = preview({ ...before, surfaceInk: { version: 1, layers: [] } });
+    expect(cleared.surfaceInk.layers).toHaveLength(0);
+    expect(authority.cancelPreview()).toBe(true);
+    expect(authority.getSnapshot().document).toBe(before);
+    expect(before.surfaceInk.layers[0].strokes).toHaveLength(2);
+  });
+
   it("commits multiple serializable operations as one revision", () => {
     const before = document();
     const result = dispatchCharacterAuthoringCommand(before, {

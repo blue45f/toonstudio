@@ -53,11 +53,15 @@ export function useCharacterGroomRuntime({ h, document, modelKey, originalHairMa
     return () => fit ??= measureStudioVrmHeadFit(model, normalizedHead, { skip: isStudioVrmCustomPart }).fit;
   }, [model, head, normalizedHead]);
   const [retryRevision, setRetryRevision] = useState(0);
+  // 피부나 옷의 외곽선만 조절하는 동안에는 머리카락 메시와 두피 연결을 그대로 둔다.
+  const materialOverrides = useMemo(() => document.look.materialOverrides.some((override) =>
+    document.groom.groups.some((group) => group.materialId === override.materialId))
+    ? document.look.materialOverrides : undefined, [document.groom, document.look.materialOverrides]);
   const input = useMemo(() => ({
     groom: document.groom, topologyRevision: document.topology.revision,
-    color: document.look.colors.hairBase, originalHairMaterial, materialOverrides: document.look.materialOverrides,
+    color: document.look.colors.hairBase, originalHairMaterial, materialOverrides,
     head, modelKey, enabled, retryRevision, sceneGeneration: h.captureSceneGeneration, model: h.vrm,
-  }), [document.groom, document.topology.revision, document.look.colors.hairBase, document.look.materialOverrides,
+  }), [document.groom, document.topology.revision, document.look.colors.hairBase, materialOverrides,
     head, modelKey, enabled, retryRevision, h.captureSceneGeneration, h.vrm, originalHairMaterial]);
   type RuntimeView = Omit<CharacterGroomRuntimeState, "retry" | "supported" | "reason">;
   const [rendered, setRendered] = useState<{ readonly input: typeof input; readonly state: RuntimeView } | null>(null);
@@ -110,7 +114,7 @@ export function useCharacterGroomRuntime({ h, document, modelKey, originalHairMa
         }
         const result = await runtime.update(document.groom, document.topology.revision, document.look.colors.hairBase ?? "#32251f", {
           anatomicalToRawHead, originalHairMaterial: document.look.colors.hairBase ? undefined : originalHairMaterial,
-          ...(scene ? { surface: { scene, modelKey } } : {}), materialOverrides: document.look.materialOverrides,
+          ...(scene ? { surface: { scene, modelKey } } : {}), materialOverrides,
           onSurfaceInvalidated: (guideId, notice) => {
             queueMicrotask(() => {
               if (request !== generation) return;
@@ -142,7 +146,7 @@ export function useCharacterGroomRuntime({ h, document, modelKey, originalHairMa
       modelRoot?.removeEventListener("added", rebuild);
       modelRoot?.removeEventListener("removed", clear);
     };
-  }, [document.groom, document.look.colors.hairBase, document.look.materialOverrides, document.topology.revision,
+  }, [document.groom, document.look.colors.hairBase, materialOverrides, document.topology.revision,
     head, normalizedHead, readGuideHeadFit, h.captureRef, h.captureSceneGeneration, h.vrm, invalidateRef, modelKey, retryRevision, enabled, input, originalHairMaterial]);
   const retry = useCallback(() => setRetryRevision((revision) => revision + 1), []);
   return {

@@ -1,15 +1,16 @@
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, Ray, SkinnedMesh, Vector3 } from "three";
+import { BufferGeometry, DoubleSide, Float32BufferAttribute, Matrix4, Ray, SkinnedMesh, Vector3 } from "three";
 import { MeshBVH } from "three-mesh-bvh";
 import { describe, expect, it } from "vitest";
 
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { loadStageActor } from "./studio-stage-actor.test-fixture";
-import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
-import { illustratedFingerTurns } from "./studio-stage-illustrated-hands";
+import { prepareStageHandSurface } from "./studio-stage-hand-surface";
+import { readStageHand, stageHandRig, STAGE_OPEN_HAND } from "./studio-stage-hand-values";
+import { illustratedFingerTurns, STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
 import { STAGE_WAIST_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage-proportion-ik-rig";
 
 // 같은 손가락의 접히는 두 마디와 손가락 뿌리의 공유 피부는 검사 대상에서 뺀다.
-function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | "index") {
+function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | "index" | "ring") {
   const { position, skinIndex, skinWeight } = skin.geometry.attributes;
   if (!skin.geometry.index) throw new Error("손의 삼각형을 찾지 못했습니다.");
   const indices = skin.geometry.index.array;
@@ -18,22 +19,23 @@ function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | 
     if (!name.startsWith(side + "hand")) return 0;
     if (name.endsWith("hand")) return 1;
     if (name.includes("thumb")) return 2;
-    if (part === "index") return name.includes("index") ? 4 : 0;
+    if (part === "index" || part === "ring") return name.includes(part) ? 4 : 0;
     return name.endsWith("1") ? 3 : 4;
   });
   const target = part === "palm" ? 1 : part === "thumb" ? 2 : 4;
   const groups = new Uint8Array(position.count);
-  const hand: number[] = [], tips: number[] = [], faces: number[] = [];
+  const hand: number[] = [], tips: number[] = [], faces: number[] = [], thumbFaces: number[] = [];
   for (let i = 0; i < position.count; i++) {
     let j = 0;
     for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, j)) j = k;
     groups[i] = joints[skinIndex.getComponent(i, j)];
     if (groups[i]) hand.push(i);
-    if (groups[i] === (part === "index" ? 2 : 4)) tips.push(i);
+    if (groups[i] === (part === "index" || part === "ring" ? 2 : 4)) tips.push(i);
   }
   for (let i = 0; i < indices.length; i += 3) {
     const a = indices[i], b = indices[i + 1], c = indices[i + 2];
     if (groups[a] === target && groups[b] === target && groups[c] === target) faces.push(a, b, c);
+    if (part === "ring" && groups[a] === 2 && groups[b] === 2 && groups[c] === 2) thumbFaces.push(a, b, c);
   }
   expect(tips.length).toBeGreaterThan(0);
   expect(faces.length).toBeGreaterThan(0);
@@ -42,9 +44,18 @@ function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | 
   surface.setAttribute("position", vertices);
   surface.setIndex(faces);
   const point = new Vector3(), direction = new Vector3(), ray = new Ray();
-  return () => {
+  return (checkContact = false) => {
     for (const i of hand) skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).toArray(vertices.array, i * 3);
     const bvh = new MeshBVH(surface);
+    if (checkContact) {
+      const thumb = new BufferGeometry().setAttribute("position", vertices).setIndex(thumbFaces);
+      thumb.boundsTree = new MeshBVH(thumb);
+      const identity = new Matrix4();
+      expect(bvh.intersectsGeometry(thumb, identity)).toBe(false);
+      const gap = bvh.closestPointToGeometry(thumb, identity);
+      expect(gap?.distance).toBeGreaterThan(0.0003);
+      expect(gap?.distance).toBeLessThan(0.003);
+    }
     for (const i of tips) {
       point.fromBufferAttribute(vertices, i);
       // 단순 접촉은 허용한다. 양쪽에서 바깥으로 나가는 축이 둘 이상일 때만 내부로 본다.
@@ -72,6 +83,43 @@ function fingersInsideHand(skin: SkinnedMesh, side: string) {
 }
 
 describe.each(["desktop", "mobile"] as const)("주먹의 접촉 · %s", profile => {
+  it.each([["wonjae", "right"], ["harim", "left"], ["seoyun", "left"], ["dohun", "right"], ["dohun", "left"]] as const)(
+    "%s의 %s 손을 펴거나 브이를 해도 엄지가 검지·약지 안으로 파고들지 않는다", async (actor, side) => {
+      const { root, entry } = await loadStageActor(actor, profile);
+      prepareStageHandSurface(root, "sha256:" + entry.sha256);
+      const control = createStudioBg3dThreePoseController(root);
+      const rig = stageHandRig(control.joints, side, true);
+      const skin = root.getObjectByProperty("isSkinnedMesh", true);
+      if (!(skin instanceof SkinnedMesh) || !rig) throw new Error("손의 스킨과 관절이 필요합니다.");
+      const thumbInIndex = clenchedHand(skin, side, "index");
+      const thumbInRing = clenchedHand(skin, side, "ring");
+      const fingersInThumb = clenchedHand(skin, side, "thumb");
+      const closing = { ...STAGE_VICTORY_HAND, curl01: 0.86 };
+      for (const spec of [STAGE_OPEN_HAND, closing, STAGE_VICTORY_HAND]) {
+        const joints = rig.pose(spec).map(({ jointKey, rotation }) => ({ jointKey, rotationOffset: rotation }));
+        expect(readStageHand(rig, joints).values).toMatchObject(spec);
+        control.applyFromRestPose({ enabled: true, weight: 1, joints });
+        root.updateMatrixWorld(true);
+        expect(thumbInIndex()).toBe(false);
+        expect(thumbInRing(spec === STAGE_VICTORY_HAND)).toBe(false);
+        expect(fingersInThumb()).toBe(false);
+      }
+    },
+  );
+
+  it("배역 해시로 확인한 메시의 양쪽 엄지에만 서로 다른 실측값을 전한다", async () => {
+    const { root, entry } = await loadStageActor("dohun", profile);
+    const contacts = () => createStudioBg3dThreePoseController(root).joints.filter(j => j.thumbContact != null);
+    prepareStageHandSurface(root, "sha256:" + "0".repeat(64));
+    expect(contacts()).toHaveLength(0);
+    prepareStageHandSurface(root, "sha256:" + entry.sha256);
+    const thumbs = contacts();
+    expect(thumbs).toHaveLength(2);
+    const left = thumbs.find(j => j.name.endsWith("LeftHandThumb1"));
+    const right = thumbs.find(j => j.name.endsWith("RightHandThumb1"));
+    expect(left?.thumbContact).toBeLessThan(right?.thumbContact ?? 0);
+  });
+
   it("검지가 지나가는 동안 엄지가 부드럽게 비키고 직접 회전한 원고에서도 조절값을 읽는다", async () => {
     const { root } = await loadStageActor("taeoh", profile);
     const control = createStudioBg3dThreePoseController(root);

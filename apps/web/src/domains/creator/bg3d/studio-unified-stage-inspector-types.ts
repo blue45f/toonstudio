@@ -91,9 +91,12 @@ export interface StudioUnifiedStageHostLike extends StudioStageSpawnerHostLike, 
   readonly updateCustomModelMorph?: (
     id: string,
     updater: (current: StudioBg3dMorphLayer) =>
+      | null
       | StudioBg3dMorphLayer
       | { readonly weights: readonly { readonly key: string; readonly weight: number }[] },
+    edit?: "expression" | "expression-drag",
   ) => boolean | void;
+  readonly finishStageFaceGesture?: (id: string) => void;
   readonly sceneBaseDocument?: {
     readonly camera?: {
       readonly fovDegrees?: number;

@@ -12,6 +12,7 @@ import { stageFloorActorSelection } from "./studio-stage-floor-contact";
 import type { StageFloorViewport } from "./studio-stage-floor-frame";
 import { StudioStageLinkedPlacement } from "./StudioStageLinkedPlacement";
 import { StudioStageTabletopTools } from "./StudioStageTabletopTools";
+import { StudioStageFaceControls } from "./StudioStageFaceControls";
 import { StudioStageHandControls } from "./StudioStageHandControls";
 import { StudioStageGripTools } from "./StudioStageGripTools";
 import { readStageHeldProps } from "./studio-stage-grip-occupancy";
@@ -48,6 +49,7 @@ interface SceneAssistantArrangeStepProps {
   readonly objectCount: number;
   readonly placementActive: boolean;
   readonly busy: boolean;
+  readonly onExpressionChange?: () => void;
   readonly onRecast?: (models: readonly StageSpawnSpec[]) => void;
   readonly onAddFurniture?: AddStageFurniture;
   readonly onReturnToChoose: (goal: StudioBg3dAssistantGoal) => void;
@@ -63,6 +65,7 @@ export function SceneAssistantArrangeStep({
   objectCount,
   placementActive,
   busy,
+  onExpressionChange,
   onRecast,
   onAddFurniture,
   onReturnToChoose,
@@ -215,6 +218,10 @@ export function SceneAssistantArrangeStep({
             포즈가 바뀌지 않았어요. 현재 자세와 잠금을 확인해 주세요.
           </p> : null}
         </section>
+      ) : null}
+      {!placementActive && model && h.selectedModelMorphTargets?.length ? (
+        <StudioStageFaceControls key={"face:" + model.id + ":" + model.modelId} h={h} busy={editBlocked}
+          hash={hash} targets={h.selectedModelMorphTargets} onChange={onExpressionChange} />
       ) : null}
       {!placementActive && model && h.updateCustomModelPose && (
         <StudioStageHandControls key={"hands:" + model.id} h={h} joints={joints}
