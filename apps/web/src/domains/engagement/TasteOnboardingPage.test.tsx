@@ -71,10 +71,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("TasteOnboardingPage", () => {
-  it("단계형으로 진행하고 장르를 고르면 스펙트럼 바가 채워진다", async () => {
+  it("3단계 이하로 진행하고 첫 화면 그림 카드 3종·건너뛰기·스펙트럼 바를 제공한다", async () => {
     renderPage();
 
-    // 1단계: 장르를 고르기 전에는 스펙트럼이 비어 있고 다음 버튼이 막혀 있다
+    // 1단계: 첫 화면 시각 그림 카드는 3종 이하, 건너뛰기는 언제든 누를 수 있다
+    const genreGroup = screen.getByRole("group", { name: "선호 장르" });
+    expect(genreGroup.querySelectorAll("button")).toHaveLength(3);
+    expect(screen.getByText("1/3단계")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "건너뛰기" }).getAttribute("href")).toBe("/recommend");
     expect(screen.getByRole("img", { name: /비어 있는 취향 스펙트럼/ })).toBeTruthy();
     expect(screen.getByRole("button", { name: /장르를 2개 이상 골라 주세요/ })).toHaveProperty("disabled", true);
 
@@ -83,19 +87,23 @@ describe("TasteOnboardingPage", () => {
     expect(screen.getByRole("button", { name: "판타지" }).style.backgroundColor).not.toContain(")18");
     expect(screen.getByRole("img", { name: /고른 장르 2개로 채워진 취향 스펙트럼/ })).toBeTruthy();
 
-    // 2단계: 감상 강도
+    // 2단계: 감상 기준(감상 강도 + 접힌 회피 태그)에서도 건너뛰기가 유지된다
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
     expect(await screen.findByRole("heading", { name: "감상 강도" })).toBeTruthy();
+    expect(screen.getByText("2/3단계")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "건너뛰기" }).getAttribute("href")).toBe("/recommend");
     fireEvent.click(screen.getByRole("button", { name: /편안하게/ }));
-
-    // 3단계: 회피 태그
-    fireEvent.click(screen.getByRole("button", { name: /다음/ }));
-    expect(await screen.findByRole("heading", { name: "회피 태그" })).toBeTruthy();
+    const avoidDetails = screen.getByText("회피 태그", { selector: "summary strong" }).closest("details") as HTMLDetailsElement;
+    expect(avoidDetails.open).toBe(false);
+    expect(avoidDetails.querySelector("details")).toBeNull();
+    avoidDetails.open = true;
     fireEvent.click(screen.getByRole("button", { name: "공포" }));
 
-    // 4단계: 완료 — 고른 장르와 겹치는 추천 작품 3개가 링크 카드로 제공된다
+    // 3단계: 완료 — 고른 장르와 겹치는 추천 작품 3개가 링크 카드로 제공된다
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
     expect(await screen.findByText("취향 스펙트럼이 완성됐어요")).toBeTruthy();
+    expect(screen.getByText("3/3단계")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "건너뛰기" }).getAttribute("href")).toBe("/recommend");
     expect(screen.getByText("고른 장르로 골라 본 추천 작품")).toBeTruthy();
     expect(screen.getByRole("link", { name: /판타지 대작/ }).getAttribute("href")).toBe("/title/t1");
     expect(screen.getByText("로맨스 소설")).toBeTruthy();
@@ -104,6 +112,12 @@ describe("TasteOnboardingPage", () => {
 
     // 완료하면 추천 화면으로 이동한다
     fireEvent.click(screen.getByRole("button", { name: /추천 화면으로 이동/ }));
+    expect(await screen.findByText("추천 화면 도착")).toBeTruthy();
+  });
+
+  it("건너뛰기를 누르면 장르 선택 없이도 즉시 추천 화면으로 이동한다", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("link", { name: "건너뛰기" }));
     expect(await screen.findByText("추천 화면 도착")).toBeTruthy();
   });
 
@@ -148,7 +162,7 @@ describe("TasteOnboardingPage", () => {
     expect(nextBtn.className).toContain("focus-visible:outline");
     fireEvent.click(nextBtn);
 
-    // Step 2: 감상 강도 그룹 및 aria-pressed 검증
+    // Step 2: 감상 강도 그룹 + 접힌 회피 태그 토글 그룹 검증
     const intensityGroup = await screen.findByRole("group", { name: "감상 강도" });
     expect(intensityGroup).toBeTruthy();
     const balancedBtn = screen.getByRole("button", { name: /균형 있게/ });
@@ -161,9 +175,10 @@ describe("TasteOnboardingPage", () => {
     expect(gentleBtn.getAttribute("aria-pressed")).toBe("true");
     expect(balancedBtn.getAttribute("aria-pressed")).toBe("false");
 
-    // Step 3: 회피 태그 그룹, 44px(min-h-11) 터치 타깃, 키보드 포커스 클래스 검증
-    fireEvent.click(screen.getByRole("button", { name: /다음/ }));
-    const avoidGroup = await screen.findByRole("group", { name: "회피 태그" });
+    const avoidDetails = screen.getByText("회피 태그", { selector: "summary strong" }).closest("details") as HTMLDetailsElement;
+    expect(avoidDetails.open).toBe(false);
+    avoidDetails.open = true;
+    const avoidGroup = screen.getByRole("group", { name: "회피 태그" });
     expect(avoidGroup).toBeTruthy();
 
     const avoidButtons = Array.from(avoidGroup.querySelectorAll("button"));
@@ -179,9 +194,14 @@ describe("TasteOnboardingPage", () => {
     fireEvent.click(horrorBtn);
     expect(horrorBtn.getAttribute("aria-pressed")).toBe("true");
 
-    // Step 4: 선호 포맷·선호 상태 그룹 및 44px(min-h-11) 검증
+    // Step 3: 접힌 선호 포맷·선호 상태 그룹 및 44px(min-h-11) 검증
     fireEvent.click(screen.getByRole("button", { name: /다음/ }));
-    const formatGroup = await screen.findByRole("group", { name: "선호 포맷" });
+    await screen.findByText("취향 스펙트럼이 완성됐어요");
+    const optionDetails = screen.getByText("포맷·상태 설정 및 CSV 저장").closest("details") as HTMLDetailsElement;
+    expect(optionDetails.open).toBe(false);
+    expect(optionDetails.querySelector("details")).toBeNull();
+    optionDetails.open = true;
+    const formatGroup = screen.getByRole("group", { name: "선호 포맷" });
     const statusGroup = screen.getByRole("group", { name: "선호 상태" });
     expect(formatGroup).toBeTruthy();
     expect(statusGroup).toBeTruthy();
