@@ -329,6 +329,31 @@ describe("Wave 145 — 액션 컷 히트스톱·스미어 잔상 및 모션 호 
       expect(seq.safetyGuard.warningsKo[0]).toContain("WCAG 2.3.1");
     });
 
+    it.each([24, 30, 60, 120])("limits contiguous flashes in every real one-second window at %ifps", (fps) => {
+      for (const requestedFlashRateHz of [undefined, 2, 120]) {
+        const seq = compileActionImpactSequence({
+          cutId: "cut-wcag-long-request",
+          tier: "finisher-critical",
+          arcInput: SLASH_QUAD_ARC,
+          fps,
+          requestedFlashCount: 100,
+          requestedFlashRateHz,
+        });
+        const flashes = seq.frames.filter(({flashMode}) =>
+          flashMode === "mono-invert" || flashMode === "ink-silhouette");
+        expect(flashes).toHaveLength(3);
+        expect(seq.safetyGuard.appliedFlashCount).toBe(flashes.length);
+        expect(seq.safetyGuard.wcagFlashClamped).toBe(true);
+        for (const frame of seq.frames) {
+          expect(flashes.filter((flash) =>
+            flash.frameIndex >= frame.frameIndex && flash.frameIndex < frame.frameIndex + fps
+          ).length).toBeLessThanOrEqual(3);
+        }
+        expect(seq.safetyGuard.maxFlashesInOneSecondWindow).toBe(3);
+        expect(seq.safetyGuard.wcagCompliant).toBe(true);
+      }
+    });
+
     it("WCAG 3Hz 이하 정상 플래시 요청은 클램프 없이 통과한다", () => {
       const seq = compileActionImpactSequence({
         cutId: "cut-wcag-safe",
