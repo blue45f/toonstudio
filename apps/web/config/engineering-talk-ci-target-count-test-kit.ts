@@ -16,7 +16,7 @@ export async function checkProductionCiTargetCount(): Promise<void> {
     root,
     logLevel: "silent",
     plugins: [engineeringTalkCiTargetCount(root)],
-    build: { write: false, lib: { entry, name: "CiTargetCount", formats: ["iife"] } },
+    build: { write: false, lib: { entry: entry + "?counts", name: "CiTargetCount", formats: ["iife"] } },
   });
   const [bundle] = Array.isArray(result) ? result : [result];
   if (!bundle || !("output" in bundle)) throw new Error("세미나 CI 대상 수 번들이 없습니다.");

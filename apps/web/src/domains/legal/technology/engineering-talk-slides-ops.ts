@@ -1,4 +1,4 @@
-import CORE_VITEST_TARGET_COUNT, { playwrightSpecCount } from "../../../../../../scripts/ci-required-vitest-targets.txt";
+import CORE_VITEST_TARGET_COUNT, { playwrightSpecCount } from "../../../../../../scripts/ci-required-vitest-targets.txt?counts";
 
 import { TECHNOLOGY_SUMMARY_INDEX } from "./engineering-technology-index";
 import { sourcedTable, statusCell, t, type TalkTableSources } from "./engineering-talk-kit";

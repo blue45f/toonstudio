@@ -20,13 +20,14 @@ function countPlaywrightSpecs(root: string) {
 
 export function engineeringTalkCiTargetCount(repositoryRoot: string): Plugin {
   const manifest = normalizePath(resolve(repositoryRoot, "scripts/ci-required-vitest-targets.txt"));
+  const countsId = manifest + "?counts";
   return {
     name: "engineering-talk-ci-target-count",
     enforce: "pre",
     load: {
-      filter: { id: manifest },
+      filter: { id: countsId },
       async handler(id) {
-        if (id !== manifest) return;
+        if (id !== countsId) return;
         // 좁은 체크아웃으로 실행하는 다른 검사는 CI 목록이나 실행기를 읽을 필요가 없다.
         const parser = pathToFileURL(resolve(repositoryRoot, "scripts/ci-core-regression-shards-impl.mjs"));
         const { parseRequiredTargets } = await import(parser.href) as typeof import("../../../scripts/ci-core-regression-shards-impl.mjs");
