@@ -757,6 +757,8 @@ jobs:
       - uses: ./.github/actions/setup-toonstudio
       - name: Visualizer wiring contract (opt-in stays opt-in)
         run: pnpm exec vitest run scripts/__tests__/bundle-visualizer-contract.test.mjs
+      - name: 번들 분석용 고정 엔진 WASM 준비
+        run: node scripts/materialize-studio-wasm.mjs
       - name: Build with the visualizer enabled (report lands in .qa/)
         run: pnpm run bundle:visualize
       - name: Keep the bundle composition report
