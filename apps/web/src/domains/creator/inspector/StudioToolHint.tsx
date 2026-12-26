@@ -396,8 +396,8 @@ function armPointerSuppression(hintId: string, x: number, y: number) {
   }
   const passiveCapture = { capture: true, passive: true } as const;
   globalThis.addEventListener("pointermove", onPointerMove, passiveCapture);
-  clearPointerSuppressionListener = () =>
-    globalThis.removeEventListener("pointermove", onPointerMove, passiveCapture);
+  const remove = globalThis.removeEventListener.bind(globalThis);
+  clearPointerSuppressionListener = () => remove("pointermove", onPointerMove, passiveCapture);
 }
 
 function hideRenderedToolHintElement(hintId: string | null) {
