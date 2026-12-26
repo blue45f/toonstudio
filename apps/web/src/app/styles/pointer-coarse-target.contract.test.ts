@@ -47,24 +47,37 @@ interface ShrinkUsage {
   readonly text: string;
 }
 
-function collectShrinkUsages(): ShrinkUsage[] {
+// 축소 클래스가 줄어도 검사가 느슨해지지 않도록, 전체 원문에서 토큰을 직접 세어 줄별 수집 결과와 대조한다.
+const SHRINK_TOKENS = new Set(
+  ["sm", "md", "lg"].flatMap((breakpoint) =>
+    ["min-h", "h", "size", "w", "min-w"].flatMap((property) =>
+      [5, 6, 7, 8, 9, 10].map((size) => `${breakpoint}:${property}-${size}`),
+    ),
+  ),
+);
+
+function collectShrinkUsages() {
   const usages: ShrinkUsage[] = [];
+  const sourceTokens: string[] = [];
   const files = readdirSync(SRC_DIR, { recursive: true, encoding: "utf8" }).filter(
     (file) => /\.tsx?$/u.test(file) && !/\.(?:test|spec)\.tsx?$/u.test(file) && !file.includes("node_modules"),
   );
   for (const file of files) {
     const source = readFileSync(`${SRC_DIR}${file}`, "utf8");
-    if (!/(?:sm|md|lg):(?:min-h|h|size|w|min-w)-/u.test(source)) continue;
+    if (!/(?:sm|md|lg):/u.test(source)) continue;
+    for (const [token] of source.matchAll(/(?<![\w:-])(?:sm|md|lg):[\w./-]+/gu)) {
+      if (SHRINK_TOKENS.has(token)) sourceTokens.push(token);
+    }
     source.split("\n").forEach((text, index) => {
       for (const match of text.matchAll(SHRINK_CLASS)) {
         usages.push({ file: file.split(sep).join("/"), line: index + 1, token: match[0], property: match[1] ?? "", text });
       }
     });
   }
-  return usages;
+  return { usages, sourceTokens };
 }
 
-const USAGES = collectShrinkUsages();
+const { usages: USAGES, sourceTokens: SOURCE_TOKENS } = collectShrinkUsages();
 
 /** `@media (pointer: coarse) { … }` 블록 하나의 본문을 중괄호 짝으로 꺼낸다. */
 function coarseMediaBody(css: string): string {
@@ -119,19 +132,25 @@ describe("굵은 포인터 터치 대상 44px", () => {
   });
 
   it("소스에서 축소 클래스 사용을 실제로 찾는다(스캔이 비어 통과하지 않게)", () => {
-    const tokens = new Set(USAGES.map(({ token }) => token));
-    // 실제 폭 조절 버튼은 w-11에서 sm:w-10으로 줄어든다. sm:w-80 같은 레이아웃 값은 세지 않는다.
-    for (const known of ["sm:min-h-9", "sm:size-9", "sm:w-10", "sm:min-w-7", "lg:size-5"]) {
+    const collected = USAGES.map(({ token }) => token);
+    expect(collected).toEqual(SOURCE_TOKENS);
+    const tokens = new Set(collected);
+    for (const known of ["sm:min-h-9", "sm:h-8", "sm:size-9", "sm:w-10", "md:min-h-9", "lg:size-5"]) {
       expect(tokens.has(known), `${known} 사용을 찾아야 한다`).toBe(true);
     }
-    // 2026-12-26 실측 194건. 스캔이 비지 않았는지 보는 하한이라 실측보다 낮게 둔다.
-    expect(USAGES.length).toBeGreaterThan(150);
+    expect(USAGES.some(({ token, text }) => token === "sm:w-10" && WIDTH_PHONE_BASE.test(text))).toBe(true);
+  });
+
+  it("모든 화면 폭과 속성에서 5~10만 축소 클래스로 찾는다", () => {
+    const sample = [...SHRINK_TOKENS].join(" ");
+    expect([...sample.matchAll(SHRINK_CLASS)].map(([token]) => token)).toEqual([...SHRINK_TOKENS]);
+    expect("sm:min-h-4 sm:h-11 md:w-4 md:min-w-11 lg:size-11").not.toMatch(SHRINK_CLASS);
   });
 
   it("폭을 줄이는 단추의 44px 규칙이 기존 크기에도 남고 배치용 큰 폭은 무시한다", () => {
-    const sample = "w-11 sm:w-8 sm:w-9 sm:w-10 sm:w-80 sm:w-96 sm:w-1/2";
+    const sample = "w-11 sm:w-8 sm:w-9 sm:w-10 sm:w-80 sm:w-96 sm:w-1/2 min-w-11 sm:min-w-7 sm:min-w-8 sm:min-w-72 max-sm:min-w-7";
     const sizes = [...sample.matchAll(SHRINK_CLASS)].map(([token]) => token);
-    expect(sizes).toEqual(["sm:w-8", "sm:w-9", "sm:w-10"]);
+    expect(sizes).toEqual(["sm:w-8", "sm:w-9", "sm:w-10", "sm:min-w-7", "sm:min-w-8"]);
     for (const token of sizes) {
       const rule = rulesFor(token);
       expect(rule.selectors).toContain('[class~="w-11"]');
