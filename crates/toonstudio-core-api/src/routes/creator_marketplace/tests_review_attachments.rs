@@ -635,12 +635,16 @@ fn review_attachment_off_wal_persists_across_restart_and_cleans_up_lifecycle() {
     // 이미 ready인 첨부에 같은 storage_ref로 멱등 재업로드 중 WAL 커밋이 실패해도 기존 파일은 보존되어야 한다.
     let committed_retry_bytes = std::fs::read(&retry_path).expect("committed bytes");
     std::fs::write(&retry_path, b"corrupted-temp").expect("trigger re-persist");
-    {
-        let mut g = state2.creator_marketplace.lock().expect("lock");
-        if let Some(att) = g.review_attachments.get_mut(&retry_id) {
-            att.updated_at_ms = att.updated_at_ms.saturating_sub(1_000);
-        }
-    }
+    state2
+        .journal
+        .run(&state2, &state2.creator_marketplace, false, || {
+            let mut g = state2.creator_marketplace.lock().expect("lock");
+            if let Some(att) = g.review_attachments.get_mut(&retry_id) {
+                att.updated_at_ms = att.updated_at_ms.saturating_sub(1_000);
+            }
+            Ok(())
+        })
+        .expect("persist older attachment timestamp");
     db2.set_fail_next_writes(1);
     let ready_rollback_err = call_s2(&retry_req(), &user_ctx(buyer_id))
         .expect_api_err("ready retry wal write failure 503");

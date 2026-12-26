@@ -769,27 +769,30 @@ pub(crate) fn resolve_web_base(req: &HttpRequest, config: &ServerConfig) -> Stri
 impl super::domain_store::DomainState for AuthExtendedState {
     const NAME: &'static str = "auth_extended";
     fn snapshot(&self) -> Result<Value, super::domain_store::StoreError> {
-        let inner =
-            serde_json::to_value(&self.inner).map_err(|_| super::domain_store::StoreError)?;
+        let inner = serde_json::to_value(&self.inner).map_err(|_| super::domain_store::StoreError)?;
         Ok(json!({"inner":inner,"sso":self.sso.snapshot()?}))
     }
+    fn snapshot_bytes(&self) -> Result<Vec<u8>, super::domain_store::StoreError> {
+        #[derive(serde::Serialize)]
+        struct AuthRef<'a> { inner: &'a RwLock<AuthExtendedInner>, sso: &'a RwLock<auth_extended_sso::OrganizationSsoInner> }
+        serde_json::to_vec(&AuthRef { inner: &self.inner, sso: &self.sso.inner }).map_err(|_| super::domain_store::StoreError)
+    }
     fn restore(&self, value: Value) -> Result<(), super::domain_store::StoreError> {
-        use super::domain_store::StoreError;
-        let StoredAuth { inner, sso } = serde_json::from_value(value).map_err(|_| StoreError)?;
-        let mut guard = self.inner.write().map_err(|_| StoreError)?;
+        #[derive(serde::Deserialize)]
+        struct StoredAuth { inner: AuthExtendedInner, sso: Value }
+        let StoredAuth { inner, sso } = serde_json::from_value(value).map_err(|_| super::domain_store::StoreError)?;
+        let mut g = self.inner.write().map_err(|_| super::domain_store::StoreError)?;
         self.sso.restore(sso)?;
-        // A rollback must not invalidate another user's pending one-time flow.
-        *guard = AuthExtendedInner {
-            dispatched_tokens: std::mem::take(&mut guard.dispatched_tokens),
-            oauth_exchange_codes: std::mem::take(&mut guard.oauth_exchange_codes),
-            ..inner
-        };
+        *g = AuthExtendedInner { dispatched_tokens: std::mem::take(&mut g.dispatched_tokens), oauth_exchange_codes: std::mem::take(&mut g.oauth_exchange_codes), ..inner };
         Ok(())
     }
-}
-
-#[derive(serde::Deserialize)]
-struct StoredAuth {
-    inner: AuthExtendedInner,
-    sso: Value,
+    fn restore_bytes(&self, bytes: &[u8]) -> Result<(), super::domain_store::StoreError> {
+        #[derive(serde::Deserialize)]
+        struct StoredAuthBytes { inner: AuthExtendedInner, sso: auth_extended_sso::OrganizationSsoInner }
+        let StoredAuthBytes { inner, sso } = serde_json::from_slice(bytes).map_err(|_| super::domain_store::StoreError)?;
+        let mut g = self.inner.write().map_err(|_| super::domain_store::StoreError)?;
+        self.sso.restore_inner(sso)?;
+        *g = AuthExtendedInner { dispatched_tokens: std::mem::take(&mut g.dispatched_tokens), oauth_exchange_codes: std::mem::take(&mut g.oauth_exchange_codes), ..inner };
+        Ok(())
+    }
 }

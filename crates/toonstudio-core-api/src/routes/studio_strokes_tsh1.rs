@@ -150,25 +150,40 @@ impl StudioStrokeTsh1Service {
                 room.state_version += 1;
             }
             if let Some(p) = realtime_plane {
-                let _ = p.mirror_stroke_ops(room_id, std::slice::from_ref(&op), wall_ms);
+                let _ = p.mirror_stroke_ops_no_digest(room_id, std::slice::from_ref(&op), wall_ms);
             }
         } else if wire_bytes.len() >= 16 && wire_bytes[0..4] == TSHB_WIRE_MAGIC {
             let (_, entries) =
                 verify_and_decode_tshb_wire_batch(wire_bytes).map_err(str::to_string)?;
             let mut scoped_keys = Vec::with_capacity(entries.len());
             let mut sids = Vec::with_capacity(entries.len());
+            let mut ops = Vec::with_capacity(entries.len());
             for e in &entries {
                 let dom = if e.material_domain_id.is_empty() {
                     default_domain
                 } else {
                     e.material_domain_id
                 };
-                scoped_keys.push(Self::scoped_domain_key(room_id, dom));
-                sids.push(if e.stroke_id.is_empty() {
+                let sid = if e.stroke_id.is_empty() {
                     derive_tsh1_stroke_id(&e.header)
                 } else {
                     e.stroke_id.to_string()
+                };
+                let ts = HlcTimestamp {
+                    packed: e.header.hlc_packed,
+                    actor_id: e.header.actor_id,
+                };
+                scoped_keys.push(Self::scoped_domain_key(room_id, dom));
+                ops.push(HlcStrokeChunkOp {
+                    stroke_id: sid.clone(),
+                    material_domain_id: dom.to_string(),
+                    layer_kind: LayerDomainKind::Coloring,
+                    fencing_epoch: e.fencing_epoch,
+                    creation_hlc: ts,
+                    mutation_hlc: ts,
+                    payload_leb128: Some(e.tsh1_bytes.to_vec()),
                 });
+                sids.push(sid);
             }
             {
                 let mut wal = self.wal_store.lock().map_err(|_| "WAL lock".to_string())?;
@@ -191,12 +206,7 @@ impl StudioStrokeTsh1Service {
                 let room = shard
                     .entry(room_id.to_string())
                     .or_insert_with(|| CrdtRoomState::new(1));
-                let _ = room.kernel.ingest_binary_tshb_batch(
-                    default_domain,
-                    LayerDomainKind::Coloring,
-                    wire_bytes,
-                    wall_ms,
-                );
+                let _ = room.kernel.apply_remote_stroke_batch(&ops, wall_ms);
                 room.state_version += 1;
             }
         } else {
@@ -217,28 +227,42 @@ pub fn handle(
     if req.path != STROKE_API_PATH {
         return Ok(None);
     }
-    if matches!(
+    if !matches!(
         req.method,
         HttpMethod::Get | HttpMethod::Post | HttpMethod::Delete
     ) {
-        let uid = require_authenticated_user(ctx)?;
-        let (room_id, _) = resolve_room_and_domain(req)?;
-        super::studio_stroke_access::require_access(
-            creator_state,
-            uid,
-            &room_id,
-            req.method != HttpMethod::Get,
-        )?;
+        return Ok(None);
     }
+    let uid = require_authenticated_user(ctx)?;
+    let (room_id, default_domain) = resolve_room_and_domain(req)?;
+    super::studio_stroke_access::require_access(
+        creator_state,
+        uid,
+        &room_id,
+        req.method != HttpMethod::Get,
+    )?;
     match req.method {
-        HttpMethod::Post => {
-            post_strokes(req, service, realtime_plane, realtime_hub, creator_state).map(Some)
-        }
-        HttpMethod::Get => get_strokes(req, ctx, service).map(Some),
-        HttpMethod::Delete => {
-            delete_stroke_tombstone(req, service, realtime_plane, realtime_hub, creator_state)
-                .map(Some)
-        }
+        HttpMethod::Post => post_strokes(
+            req,
+            room_id,
+            default_domain,
+            service,
+            realtime_plane,
+            realtime_hub,
+            creator_state,
+        )
+        .map(Some),
+        HttpMethod::Get => get_strokes(req, ctx, room_id, default_domain, service).map(Some),
+        HttpMethod::Delete => delete_stroke_tombstone(
+            req,
+            room_id,
+            default_domain,
+            service,
+            realtime_plane,
+            realtime_hub,
+            creator_state,
+        )
+        .map(Some),
         _ => Ok(None),
     }
 }
@@ -344,8 +368,11 @@ struct PreparedStrokeEntry {
     tsh1_bytes: Vec<u8>,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn post_strokes(
     req: &HttpRequest,
+    room_id: String,
+    default_domain: String,
     service: &StudioStrokeTsh1Service,
     realtime_plane: Option<&RealtimeDataPlaneState>,
     realtime_hub: Option<&RealtimeHub>,
@@ -366,7 +393,6 @@ fn post_strokes(
         ));
     }
 
-    let (room_id, default_domain) = resolve_room_and_domain(req)?;
     let default_epoch = parse_u64_param(req, "fencingEpoch", "x-toonstudio-fencing-epoch", 0)?;
     let layer_kind = parse_layer_kind(req);
     let explicit_stroke_id = req
@@ -469,23 +495,26 @@ fn post_strokes(
         (samples, wal.committed_records(), ordered_cnt)
     };
 
-    // 2) 16-샤드 CrdtRoomState 무JSON 병합
+    // 2) 16-샤드 CrdtRoomState 무JSON 병합 (tsh1_bytes 소유권 이동으로 복제 제거)
+    let ingested_count = prepared.len();
     let wall_ms = unix_timestamp_ms();
+    let mut actor_clocks: Vec<(u64, u64)> = Vec::with_capacity(prepared.len());
     let ops: Vec<HlcStrokeChunkOp> = prepared
-        .iter()
+        .into_iter()
         .map(|p| {
             let ts = HlcTimestamp {
                 packed: p.hlc_packed,
                 actor_id: p.actor_id,
             };
+            actor_clocks.push((u64::from(p.actor_id), p.hlc_packed));
             HlcStrokeChunkOp {
-                stroke_id: p.stroke_id.clone(),
-                material_domain_id: p.raw_domain.clone(),
+                stroke_id: p.stroke_id,
+                material_domain_id: p.raw_domain,
                 layer_kind,
                 fencing_epoch: p.fencing_epoch,
                 creation_hlc: ts,
                 mutation_hlc: ts,
-                payload_leb128: Some(p.tsh1_bytes.clone()),
+                payload_leb128: Some(p.tsh1_bytes),
             }
         })
         .collect();
@@ -503,12 +532,12 @@ fn post_strokes(
                 .apply_remote_stroke_batch(&ops, wall_ms)
                 .map_err(|e| ApiError::bad_request(e.as_str()))?;
             room.state_version += 1;
-            for p in &prepared {
+            for (actor, hlc) in actor_clocks {
                 room.state_vector
                     .clocks
-                    .entry(u64::from(p.actor_id))
-                    .and_modify(|prev| *prev = (*prev).max(p.hlc_packed))
-                    .or_insert(p.hlc_packed);
+                    .entry(actor)
+                    .and_modify(|prev| *prev = (*prev).max(hlc))
+                    .or_insert(hlc);
             }
         }
         (
@@ -520,7 +549,7 @@ fn post_strokes(
     // 3) RealtimeDataPlaneState 인메모리 미러링 + WebSocket TSCR 실시간 바이너리 브로드캐스트
     if let Some(plane) = realtime_plane {
         if !ops.is_empty() {
-            let _ = plane.mirror_stroke_ops(&room_id, &ops, wall_ms);
+            let _ = plane.mirror_stroke_ops_no_digest(&room_id, &ops, wall_ms);
         }
     }
     let broadcast_peers = realtime_hub
@@ -540,7 +569,7 @@ fn post_strokes(
             "roomId": room_id,
             "materialDomainId": default_domain,
             "wireFormat": wire_format,
-            "ingestedCount": prepared.len(),
+            "ingestedCount": ingested_count,
             "totalSamples": total_samples,
             "committedWalRecords": committed_wal_records,
             "orderedDomainCount": ordered_domain_count,
@@ -555,10 +584,11 @@ fn post_strokes(
 fn get_strokes(
     req: &HttpRequest,
     ctx: &RequestContext,
+    room_id: String,
+    domain_id: String,
     service: &StudioStrokeTsh1Service,
 ) -> Result<HttpResponse, ApiError> {
     let _uid = require_authenticated_user(ctx)?;
-    let (room_id, domain_id) = resolve_room_and_domain(req)?;
     let scoped_domain = StudioStrokeTsh1Service::scoped_domain_key(&room_id, &domain_id);
     let format_mode = req.query_first("format").unwrap_or("tshb");
 
@@ -618,14 +648,16 @@ fn get_strokes(
     Ok(res)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn delete_stroke_tombstone(
     req: &HttpRequest,
+    room_id: String,
+    domain_id: String,
     service: &StudioStrokeTsh1Service,
     realtime_plane: Option<&RealtimeDataPlaneState>,
     realtime_hub: Option<&RealtimeHub>,
     creator_state: &super::creator_studio_store::CreatorStudioState,
 ) -> Result<HttpResponse, ApiError> {
-    let (room_id, domain_id) = resolve_room_and_domain(req)?;
     let stroke_id = req
         .query_first("strokeId")
         .map(str::trim)
@@ -693,7 +725,7 @@ fn delete_stroke_tombstone(
     };
 
     if let Some(plane) = realtime_plane {
-        let _ = plane.mirror_stroke_ops(&room_id, std::slice::from_ref(&tomb_op), wall_ms);
+        let _ = plane.mirror_stroke_ops_no_digest(&room_id, std::slice::from_ref(&tomb_op), wall_ms);
     }
     let broadcast_peers = realtime_hub
         .and_then(|hub| {

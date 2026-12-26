@@ -41,7 +41,7 @@ fn set_cookie_headers(res: &HttpResponse) -> Vec<&str> {
     res.headers
         .iter()
         .filter(|(k, _)| k.eq_ignore_ascii_case("set-cookie"))
-        .map(|(_, v)| v.as_str())
+        .map(|(_, v)| v.as_ref())
         .collect()
 }
 

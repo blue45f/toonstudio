@@ -294,12 +294,14 @@ fn handle_connection(
     let mut reader = BufReader::with_capacity(16 * 1024, read_stream);
     let peer = stream.peer_addr().ok().map(|addr| addr.ip());
     let mut writer = stream;
+    let mut line_scratch = Vec::with_capacity(256);
+    let mut current_read_timeout: Option<Duration> = None;
 
     for _ in 0..MAX_KEEPALIVE_REQUESTS {
         if stop.load(Ordering::SeqCst) {
             break;
         }
-        match read_http_request(&mut reader, stop) {
+        match read_http_request(&mut reader, stop, &mut line_scratch, &mut current_read_timeout) {
             ReadOutcome::Eof => break,
             ReadOutcome::BadRequest => {
                 let res = build_parse_error(400, "Bad Request", "/", &[], state);
@@ -404,12 +406,13 @@ fn build_parse_error(
 fn read_bounded_line(
     reader: &mut BufReader<TcpStream>,
     max_len: usize,
+    raw: &mut Vec<u8>,
 ) -> std::io::Result<Option<String>> {
-    let mut raw = Vec::with_capacity(128);
+    raw.clear();
     loop {
         let buf = reader.fill_buf()?;
         if buf.is_empty() {
-            return Ok((!raw.is_empty()).then(|| String::from_utf8_lossy(&raw).into_owned()));
+            return Ok((!raw.is_empty()).then(|| String::from_utf8_lossy(raw).into_owned()));
         }
         if let Some(pos) = memchr::memchr(b'\n', buf) {
             let take = pos + 1;
@@ -433,7 +436,7 @@ fn read_bounded_line(
                     "invalid control byte in line",
                 ));
             }
-            return Ok(Some(String::from_utf8_lossy(&raw).into_owned()));
+            return Ok(Some(String::from_utf8_lossy(raw).into_owned()));
         }
         let len = buf.len();
         if raw.len() + len > max_len {
@@ -447,7 +450,22 @@ fn read_bounded_line(
     }
 }
 
-fn wait_for_request_bytes(reader: &mut BufReader<TcpStream>, stop: &AtomicBool) -> bool {
+fn set_read_timeout_if_changed(
+    stream: &TcpStream,
+    current: &mut Option<Duration>,
+    next: Duration,
+) {
+    if *current != Some(next) {
+        let _ = stream.set_read_timeout(Some(next));
+        *current = Some(next);
+    }
+}
+
+fn wait_for_request_bytes(
+    reader: &mut BufReader<TcpStream>,
+    stop: &AtomicBool,
+    current_timeout: &mut Option<Duration>,
+) -> bool {
     if stop.load(Ordering::SeqCst) {
         return false;
     }
@@ -455,7 +473,7 @@ fn wait_for_request_bytes(reader: &mut BufReader<TcpStream>, stop: &AtomicBool) 
         return true;
     }
     let poll = Duration::from_millis(200);
-    let _ = reader.get_ref().set_read_timeout(Some(poll));
+    set_read_timeout_if_changed(reader.get_ref(), current_timeout, poll);
     let mut waited = Duration::ZERO;
     loop {
         if stop.load(Ordering::SeqCst) {
@@ -464,9 +482,11 @@ fn wait_for_request_bytes(reader: &mut BufReader<TcpStream>, stop: &AtomicBool) 
         match reader.fill_buf() {
             Ok([]) => return false,
             Ok(_) => {
-                let _ = reader
-                    .get_ref()
-                    .set_read_timeout(Some(CONNECTION_IO_TIMEOUT));
+                set_read_timeout_if_changed(
+                    reader.get_ref(),
+                    current_timeout,
+                    CONNECTION_IO_TIMEOUT,
+                );
                 return true;
             }
             Err(e)
@@ -492,13 +512,15 @@ const MAX_TRAILER_BYTES: usize = 8 * 1024;
 fn read_request_line(
     reader: &mut BufReader<TcpStream>,
     stop: &AtomicBool,
+    line_scratch: &mut Vec<u8>,
+    current_timeout: &mut Option<Duration>,
 ) -> Option<Result<(HttpMethod, String, bool), ()>> {
     let mut empty_lines = 0_usize;
     loop {
-        if !wait_for_request_bytes(reader, stop) {
+        if !wait_for_request_bytes(reader, stop, current_timeout) {
             return None;
         }
-        let line = match read_bounded_line(reader, MAX_HEADER_LINE_BYTES) {
+        let line = match read_bounded_line(reader, MAX_HEADER_LINE_BYTES, line_scratch) {
             Ok(Some(l)) => l,
             Ok(None) => return None,
             Err(_) => return Some(Err(())),
@@ -537,14 +559,15 @@ struct ParsedHeaders {
 fn parse_headers(
     reader: &mut BufReader<TcpStream>,
     default_keep_alive: bool,
+    line_scratch: &mut Vec<u8>,
 ) -> Result<ParsedHeaders, ()> {
-    let mut headers = Vec::new();
+    let mut headers = Vec::with_capacity(16);
     let mut total_bytes = 0usize;
     let mut content_length: Option<usize> = None;
     let mut is_chunked = false;
     let mut keep_alive = default_keep_alive;
     loop {
-        let line = read_bounded_line(reader, MAX_HEADER_LINE_BYTES)
+        let line = read_bounded_line(reader, MAX_HEADER_LINE_BYTES, line_scratch)
             .map_err(|_| ())?
             .ok_or(())?;
         if line.is_empty() {
@@ -589,18 +612,24 @@ fn parse_headers(
     })
 }
 
-fn read_http_request(reader: &mut BufReader<TcpStream>, stop: &AtomicBool) -> ReadOutcome {
-    let (method, raw_target, is_http_11) = match read_request_line(reader, stop) {
-        None => return ReadOutcome::Eof,
-        Some(Err(())) => return ReadOutcome::BadRequest,
-        Some(Ok(v)) => v,
-    };
+fn read_http_request(
+    reader: &mut BufReader<TcpStream>,
+    stop: &AtomicBool,
+    line_scratch: &mut Vec<u8>,
+    current_timeout: &mut Option<Duration>,
+) -> ReadOutcome {
+    let (method, raw_target, is_http_11) =
+        match read_request_line(reader, stop, line_scratch, current_timeout) {
+            None => return ReadOutcome::Eof,
+            Some(Err(())) => return ReadOutcome::BadRequest,
+            Some(Ok(v)) => v,
+        };
     let Ok(ParsedHeaders {
         headers,
         content_length,
         is_chunked,
         keep_alive,
-    }) = parse_headers(reader, is_http_11)
+    }) = parse_headers(reader, is_http_11, line_scratch)
     else {
         return ReadOutcome::BadRequest;
     };
@@ -608,7 +637,7 @@ fn read_http_request(reader: &mut BufReader<TcpStream>, stop: &AtomicBool) -> Re
     let limit = body_limit_for_path(&normalized_lower_path);
 
     let body = if is_chunked {
-        match read_body_chunked(reader, limit) {
+        match read_body_chunked(reader, limit, line_scratch) {
             Ok(b) => b,
             Err(true) => {
                 return ReadOutcome::PayloadTooLarge {
@@ -674,10 +703,14 @@ fn read_body_exact(reader: &mut BufReader<TcpStream>, len: usize) -> Result<Byte
     Ok(buf.freeze())
 }
 
-fn read_body_chunked(reader: &mut BufReader<TcpStream>, limit: usize) -> Result<Bytes, bool> {
+fn read_body_chunked(
+    reader: &mut BufReader<TcpStream>,
+    limit: usize,
+    line_scratch: &mut Vec<u8>,
+) -> Result<Bytes, bool> {
     let mut out = BytesMut::new();
     loop {
-        let line = read_bounded_line(reader, 1024)
+        let line = read_bounded_line(reader, 1024, line_scratch)
             .map_err(|_| false)?
             .ok_or(false)?;
         let hex = line.split(';').next().unwrap_or("").trim();
@@ -689,7 +722,7 @@ fn read_body_chunked(reader: &mut BufReader<TcpStream>, limit: usize) -> Result<
             let mut trailer_lines = 0_usize;
             let mut trailer_bytes = 0_usize;
             loop {
-                let trailer = read_bounded_line(reader, 1024)
+                let trailer = read_bounded_line(reader, 1024, line_scratch)
                     .map_err(|_| false)?
                     .ok_or(false)?;
                 if trailer.is_empty() {

@@ -154,6 +154,14 @@ impl OrganizationSsoState {
         Ok(())
     }
 
+    pub(super) fn restore_inner(
+        &self,
+        inner: OrganizationSsoInner,
+    ) -> Result<(), super::domain_store::StoreError> {
+        *self.inner.write().map_err(|_| super::domain_store::StoreError)? = inner;
+        Ok(())
+    }
+
     /// 주어진 조직 ID 집합 중 하나라도 활성 `requireSso` 제공자를 갖고 있으면 `true`.
     pub fn any_org_requires_sso(&self, org_ids: &[String]) -> bool {
         if org_ids.is_empty() {
@@ -482,11 +490,19 @@ fn finish_login_redirect(
     let is_prod = rt.config.is_production();
     let outcome = if wrap_auth_journal {
         if let Some(core) = rt.core {
-            match core.journal.run(core, core.auth_extended.as_ref(), false, || {
-                Ok(complete_login_with_identity(provider, identity, rt, now_ms))
-            }) {
-                Ok(res) => res,
-                Err(_) => Err("failed"),
+            let mut login_err = None;
+            let jres = core.journal.run(core, core.auth_extended.as_ref(), false, || {
+                match complete_login_with_identity(provider, identity, rt, now_ms) {
+                    Ok(user) => Ok(user),
+                    Err(code) => {
+                        login_err = Some(code);
+                        Err(ApiError::new(500, json!({ "error": "sso_login_error" })))
+                    }
+                }
+            });
+            match jres {
+                Ok(user) => Ok(user),
+                Err(_) => Err(login_err.unwrap_or("failed")),
             }
         } else {
             complete_login_with_identity(provider, identity, rt, now_ms)

@@ -2,6 +2,24 @@
 use super::creator_studio_store::{can_edit_work, CreatorStudioState};
 use crate::security_middleware::ApiError;
 
+pub(crate) fn has_access_locked(
+    guard: &super::creator_studio_store::CreatorStudioInner,
+    user_id: &str,
+    work_id: &str,
+    write: bool,
+) -> bool {
+    let Some(work) = guard.works.get(work_id) else {
+        return false;
+    };
+    can_edit_work(guard, work, user_id)
+        || (!write
+            && guard.team_members.get(work_id).is_some_and(|members| {
+                members
+                    .iter()
+                    .any(|member| member.user_id == user_id && member.status == "accepted")
+            }))
+}
+
 pub(crate) fn require_access(
     state: &CreatorStudioState,
     user_id: &str,
@@ -10,15 +28,7 @@ pub(crate) fn require_access(
 ) -> Result<(), ApiError> {
     let denied = || ApiError::forbidden("이 작품의 스트로크에 접근할 권한이 없어요.");
     let guard = state.inner.read().map_err(|_| denied())?;
-    let work = guard.works.get(work_id).ok_or_else(denied)?;
-    if can_edit_work(&guard, work, user_id)
-        || (!write
-            && guard.team_members.get(work_id).is_some_and(|members| {
-                members
-                    .iter()
-                    .any(|member| member.user_id == user_id && member.status == "accepted")
-            }))
-    {
+    if has_access_locked(&guard, user_id, work_id, write) {
         Ok(())
     } else {
         Err(denied())

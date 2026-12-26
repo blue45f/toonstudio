@@ -396,6 +396,14 @@ impl CrdtRoomState {
         wall_ms: u64,
     ) -> Result<Option<Vec<u8>>, CrdtBridgeError> {
         let env = decode_tscr_envelope(tscr_bytes)?;
+        self.record_decoded_tscr_envelope(env, wall_ms)
+    }
+
+    pub fn record_decoded_tscr_envelope(
+        &mut self,
+        env: TscrEnvelope,
+        wall_ms: u64,
+    ) -> Result<Option<Vec<u8>>, CrdtBridgeError> {
         match env.kind {
             TscrKind::Update => {
                 self.push_binary_update(env.payload, wall_ms);

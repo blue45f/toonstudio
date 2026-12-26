@@ -29,7 +29,7 @@ fn header_value<'a>(res: &'a toonstudio_core_api::http_types::HttpResponse, name
     res.headers
         .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case(name))
-        .map(|(_, v)| v.as_str())
+        .map(|(_, v)| v.as_ref())
 }
 
 fn body_json(res: &toonstudio_core_api::http_types::HttpResponse) -> Value {

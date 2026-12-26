@@ -10,8 +10,11 @@
 
 #![deny(unsafe_code)]
 
+mod state_digest;
 pub mod tsh1_wire;
 pub mod wasm_c_abi;
+
+use state_digest::{compute_canonical_digest_fnv1a64, CachedDigest, StrokeOrderKey};
 
 pub use tsh1_wire::{
     crc32_ieee_tsh1, derive_tsh1_stroke_id, encode_raw_tsh1_frame, encode_tshb_wire_batch,
@@ -24,19 +27,7 @@ pub use tsh1_wire::{
 };
 
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
-
-const FNV1A_64_OFFSET: u64 = 0xCBF2_9CE4_8422_2325;
-const FNV1A_64_PRIME: u64 = 0x0000_0100_0000_01B3;
-
-#[inline]
-fn fnv1a64_mix(mut hash: u64, bytes: &[u8]) -> u64 {
-    for &b in bytes {
-        hash ^= u64::from(b);
-        hash = hash.wrapping_mul(FNV1A_64_PRIME);
-    }
-    hash
-}
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// 64-bit Hybrid Logical Clock 타임스탬프 (물리 시각 48-bit << 16 | 논리 카운터 16-bit).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -190,6 +181,8 @@ pub struct StudioCrdtDocument {
     clock: HlcClock,
     elements: BTreeMap<String, CrdtElementOp>,
     stroke_chunks: BTreeMap<String, HlcStrokeChunkOp>,
+    stroke_order: BTreeSet<StrokeOrderKey>,
+    cached_digest: CachedDigest,
     /// `actor_id -> 해당 액터로부터 수신한 최대 packed HLC` (State Vector)
     state_vector: HashMap<u32, u64>,
     /// `actor_id -> 허용된 레이어 비트마스크`
@@ -209,6 +202,8 @@ impl StudioCrdtDocument {
             clock: HlcClock::new(local_actor_id),
             elements: BTreeMap::new(),
             stroke_chunks: BTreeMap::new(),
+            stroke_order: BTreeSet::new(),
+            cached_digest: CachedDigest::new(),
             state_vector: HashMap::new(),
             actor_permissions,
             local_undo_stack: Vec::new(),
@@ -307,6 +302,7 @@ impl StudioCrdtDocument {
             }
         }
         self.elements.insert(op.element_id.clone(), op);
+        self.cached_digest.invalidate();
         Ok(true)
     }
 
@@ -387,8 +383,17 @@ impl StudioCrdtDocument {
             if existing.mutation_hlc >= op.mutation_hlc {
                 return false;
             }
+            let old_key = StrokeOrderKey::from_op(existing);
+            let new_key = StrokeOrderKey::from_op(&op);
+            if old_key != new_key {
+                self.stroke_order.remove(&old_key);
+                self.stroke_order.insert(new_key);
+            }
+        } else {
+            self.stroke_order.insert(StrokeOrderKey::from_op(&op));
         }
         self.stroke_chunks.insert(op.stroke_id.clone(), op);
+        self.cached_digest.invalidate();
         true
     }
 
@@ -445,45 +450,15 @@ impl StudioCrdtDocument {
     }
 
     /// 문서 전체의 요소 + HLC 스트로크 원장에 대한 결정론적 64비트 FNV-1a 상태 다이제스트를 산출한다 (`NFR-SYNC`).
+    /// 캐시가 유효하면 O(1)에 반환하고, 변경 후 재계산 시에도 정렬된 `stroke_order`를 순회해 O(N log N) 정렬을 생략한다.
     pub fn canonical_state_digest_fnv1a64(&self) -> u64 {
-        let mut h = FNV1A_64_OFFSET;
-        for (id, op) in &self.elements {
-            h = fnv1a64_mix(h, id.as_bytes());
-            h = fnv1a64_mix(h, &op.timestamp.packed.to_le_bytes());
-            h = fnv1a64_mix(h, &op.timestamp.actor_id.to_le_bytes());
-            match &op.value {
-                Some(v) => {
-                    h = fnv1a64_mix(h, &[1]);
-                    h = fnv1a64_mix(h, v.as_bytes());
-                }
-                None => h = fnv1a64_mix(h, &[0]),
-            }
+        if let Some(cached) = self.cached_digest.get() {
+            return cached;
         }
-        let mut strokes: Vec<&HlcStrokeChunkOp> = self.stroke_chunks.values().collect();
-        strokes.sort_by(|a, b| {
-            a.material_domain_id
-                .cmp(&b.material_domain_id)
-                .then_with(|| a.fencing_epoch.cmp(&b.fencing_epoch))
-                .then_with(|| a.creation_hlc.cmp(&b.creation_hlc))
-                .then_with(|| a.stroke_id.cmp(&b.stroke_id))
-        });
-        for s in strokes {
-            h = fnv1a64_mix(h, s.material_domain_id.as_bytes());
-            h = fnv1a64_mix(h, &s.fencing_epoch.to_le_bytes());
-            h = fnv1a64_mix(h, &s.creation_hlc.packed.to_le_bytes());
-            h = fnv1a64_mix(h, &s.creation_hlc.actor_id.to_le_bytes());
-            h = fnv1a64_mix(h, &s.mutation_hlc.packed.to_le_bytes());
-            h = fnv1a64_mix(h, &s.mutation_hlc.actor_id.to_le_bytes());
-            h = fnv1a64_mix(h, s.stroke_id.as_bytes());
-            match &s.payload_leb128 {
-                Some(bytes) => {
-                    h = fnv1a64_mix(h, &[1]);
-                    h = fnv1a64_mix(h, bytes);
-                }
-                None => h = fnv1a64_mix(h, &[0]),
-            }
-        }
-        h
+        let digest =
+            compute_canonical_digest_fnv1a64(&self.elements, &self.stroke_chunks, &self.stroke_order);
+        self.cached_digest.store(digest);
+        digest
     }
 
     /// 로컬 사용자 전용 `Cmd+Z` (원격 피어가 다른 요소를 편집했어도 로컬 변경만 정확히 되돌림).
@@ -548,230 +523,13 @@ impl StudioCrdtDocument {
         let before = self.elements.len();
         self.elements
             .retain(|_, op| op.value.is_some() || op.timestamp.physical_ms() >= cutoff_physical_ms);
-        before - self.elements.len()
+        let removed = before - self.elements.len();
+        if removed > 0 {
+            self.cached_digest.invalidate();
+        }
+        removed
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn three_peer_concurrent_edits_converge_identically_regardless_of_arrival_order() {
-        let mut peer_a = StudioCrdtDocument::new(1);
-        let mut peer_b = StudioCrdtDocument::new(2);
-        let mut peer_c = StudioCrdtDocument::new(3);
-
-        let op_a = peer_a
-            .apply_local_edit(
-                "stroke-1".into(),
-                "cut-01".into(),
-                LayerDomainKind::Lineart,
-                Some("ink-a".into()),
-                1_000,
-            )
-            .unwrap();
-        let op_b = peer_b
-            .apply_local_edit(
-                "stroke-1".into(),
-                "cut-01".into(),
-                LayerDomainKind::Lineart,
-                Some("ink-b".into()),
-                1_000,
-            )
-            .unwrap();
-        let op_c = peer_c
-            .apply_local_edit(
-                "balloon-1".into(),
-                "cut-01".into(),
-                LayerDomainKind::Lettering,
-                Some("대사!".into()),
-                1_005,
-            )
-            .unwrap();
-
-        peer_a
-            .apply_remote_delta_batch(&[op_b.clone(), op_c.clone(), op_b.clone()], 1_010)
-            .unwrap();
-        peer_b
-            .apply_remote_delta_batch(&[op_c.clone(), op_a.clone()], 1_010)
-            .unwrap();
-        peer_c
-            .apply_remote_delta_batch(&[op_a, op_b], 1_010)
-            .unwrap();
-
-        assert_eq!(peer_a.get_live_value("stroke-1"), Some("ink-b"));
-        assert_eq!(peer_b.get_live_value("stroke-1"), Some("ink-b"));
-        assert_eq!(peer_c.get_live_value("stroke-1"), Some("ink-b"));
-        assert_eq!(peer_a.get_live_value("balloon-1"), Some("대사!"));
-        assert_eq!(
-            peer_a.canonical_state_digest_fnv1a64(),
-            peer_b.canonical_state_digest_fnv1a64()
-        );
-        assert_eq!(
-            peer_b.canonical_state_digest_fnv1a64(),
-            peer_c.canonical_state_digest_fnv1a64()
-        );
-    }
-
-    #[test]
-    fn remote_peer_edits_never_corrupt_local_user_origin_undo_redo_stack() {
-        let mut artist = StudioCrdtDocument::new(10);
-        let mut letterer = StudioCrdtDocument::new(20);
-
-        artist
-            .apply_local_edit(
-                "line-1".into(),
-                "cut-02".into(),
-                LayerDomainKind::Lineart,
-                Some("v-first".into()),
-                100,
-            )
-            .unwrap();
-        artist
-            .apply_local_edit(
-                "line-1".into(),
-                "cut-02".into(),
-                LayerDomainKind::Lineart,
-                Some("v-second".into()),
-                200,
-            )
-            .unwrap();
-
-        let remote_op = letterer
-            .apply_local_edit(
-                "text-9".into(),
-                "cut-02".into(),
-                LayerDomainKind::Lettering,
-                Some("쾅!".into()),
-                250,
-            )
-            .unwrap();
-        artist.apply_remote_delta_batch(&[remote_op], 260).unwrap();
-
-        artist.undo_local(300).unwrap();
-        assert_eq!(artist.get_live_value("line-1"), Some("v-first"));
-        assert_eq!(artist.get_live_value("text-9"), Some("쾅!"));
-
-        artist.redo_local(310).unwrap();
-        assert_eq!(artist.get_live_value("line-1"), Some("v-second"));
-    }
-
-    #[test]
-    fn scoped_role_guard_blocks_unauthorized_layer_writes_and_delta_sync_sends_only_unseen() {
-        let mut doc = StudioCrdtDocument::new(1);
-        doc.set_actor_layer_mask(50, LAYER_MASK_LETTERING);
-
-        let unauthorized_lineart = CrdtElementOp {
-            element_id: "illegal-stroke".into(),
-            cut_id: "cut-01".into(),
-            layer_kind: LayerDomainKind::Lineart,
-            timestamp: HlcTimestamp::new(500, 0, 50),
-            value: Some("hack".into()),
-        };
-        assert!(doc
-            .apply_remote_delta_batch(&[unauthorized_lineart], 510)
-            .is_err());
-
-        doc.apply_local_edit(
-            "s1".into(),
-            "cut-01".into(),
-            LayerDomainKind::Coloring,
-            Some("base".into()),
-            600,
-        )
-        .unwrap();
-        let peer_sv = doc.state_vector().clone();
-        doc.apply_local_edit(
-            "s2".into(),
-            "cut-01".into(),
-            LayerDomainKind::Coloring,
-            None,
-            700,
-        )
-        .unwrap();
-
-        let delta = doc.encode_delta_since(&peer_sv);
-        assert_eq!(delta.len(), 1);
-        assert_eq!(delta[0].element_id, "s2");
-
-        assert_eq!(doc.compact_tombstones_before(800), 1);
-    }
-
-    #[test]
-    fn ten_thousand_seed_randomized_hlc_stroke_chunks_converge_100_percent() {
-        let mut rng_state = 0x9E37_79B9_7F4A_7C15_u64;
-        let mut next_u64 = || -> u64 {
-            rng_state ^= rng_state << 13;
-            rng_state ^= rng_state >> 7;
-            rng_state ^= rng_state << 17;
-            rng_state
-        };
-
-        for seed in 0..10_000_u32 {
-            let mut p1 = StudioCrdtDocument::new(1);
-            let mut p2 = StudioCrdtDocument::new(2);
-            let mut p3 = StudioCrdtDocument::new(3);
-
-            let s1 = p1
-                .apply_local_stroke_chunk(
-                    format!("st-a-{seed}"),
-                    "wet-domain-1".into(),
-                    LayerDomainKind::Coloring,
-                    u64::from(seed % 3),
-                    vec![1, 2, (seed & 0xFF) as u8],
-                    1_000 + u64::from(seed % 7),
-                )
-                .unwrap();
-            let s2 = p2
-                .apply_local_stroke_chunk(
-                    format!("st-b-{seed}"),
-                    "wet-domain-1".into(),
-                    LayerDomainKind::Coloring,
-                    u64::from((seed + 1) % 3),
-                    vec![3, 4, ((seed >> 4) & 0xFF) as u8],
-                    1_000 + u64::from((seed + 3) % 7),
-                )
-                .unwrap();
-            let s3_undo_cand = p3
-                .apply_local_stroke_chunk(
-                    format!("st-c-{seed}"),
-                    "wet-domain-1".into(),
-                    LayerDomainKind::Coloring,
-                    u64::from((seed + 2) % 3),
-                    vec![5, 6, 7],
-                    1_002,
-                )
-                .unwrap();
-            let maybe_tombstone = if (seed & 3) == 0 {
-                p3.undo_local_stroke(1_009)
-            } else {
-                None
-            };
-
-            let mut pool = vec![s1, s2, s3_undo_cand];
-            if let Some(tomb) = maybe_tombstone {
-                pool.push(tomb);
-            }
-            // 중복 패킷 삽입
-            let dup_idx = (next_u64() as usize) % pool.len();
-            pool.push(pool[dup_idx].clone());
-
-            // 피어마다 서로 다른 무작위 셔플 순서로 수신
-            for peer in [&mut p1, &mut p2, &mut p3] {
-                let mut shuffled = pool.clone();
-                for i in (1..shuffled.len()).rev() {
-                    let j = (next_u64() as usize) % (i + 1);
-                    shuffled.swap(i, j);
-                }
-                peer.apply_remote_stroke_batch(&shuffled, 1_020).unwrap();
-            }
-
-            let d1 = p1.canonical_state_digest_fnv1a64();
-            let d2 = p2.canonical_state_digest_fnv1a64();
-            let d3 = p3.canonical_state_digest_fnv1a64();
-            assert_eq!(d1, d2, "seed {seed} 에서 peer1/peer2 다이제스트 불일치");
-            assert_eq!(d2, d3, "seed {seed} 에서 peer2/peer3 다이제스트 불일치");
-        }
-    }
-}
+mod tests;

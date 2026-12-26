@@ -2,9 +2,9 @@
 
 use serde_json::{json, Map, Value};
 
-use crate::aes_gcm::{decrypt_session_cookie_token, verify_session_token, VerifiedSession};
+use crate::aes_gcm::{decrypt_session_cookie_token_cached, verify_session_token, VerifiedSession};
 use crate::config::{is_canonical_browser_origin, ApiRuntimeRole, ServerConfig};
-use crate::crypto::{constant_time_eq, format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
+use crate::crypto::{constant_time_eq, format_iso8601_utc, unix_timestamp_ms, write_uuid_v4_bytes};
 use crate::http_types::{HttpMethod, HttpRequest, HttpResponse};
 use crate::outbound_http::{OutboundHttpClient, OutboundRequest};
 use crate::pg_read::PgReadPool;
@@ -166,7 +166,11 @@ pub fn resolve_request_id(req: &HttpRequest) -> String {
             return trimmed.to_string();
         }
     }
-    format!("req_{}", random_uuid_v4())
+    let mut buf = [0_u8; 40];
+    buf[0..4].copy_from_slice(b"req_");
+    let uuid_slice: &mut [u8; 36] = (&mut buf[4..40]).try_into().expect("36-byte UUID buffer");
+    write_uuid_v4_bytes(uuid_slice);
+    String::from_utf8(buf.to_vec()).unwrap_or_default()
 }
 pub fn apply_security_headers(res: &mut HttpResponse, config: &ServerConfig, request_id: &str) {
     if !res
@@ -174,27 +178,27 @@ pub fn apply_security_headers(res: &mut HttpResponse, config: &ServerConfig, req
         .iter()
         .any(|(k, _)| k.eq_ignore_ascii_case("content-security-policy"))
     {
-        res.set_header(
+        res.set_static_header(
             "Content-Security-Policy",
             "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'",
         );
     }
-    res.set_header("Cross-Origin-Opener-Policy", "same-origin");
-    res.set_header(
+    res.set_static_header("Cross-Origin-Opener-Policy", "same-origin");
+    res.set_static_header(
         "Permissions-Policy",
         "camera=(), geolocation=(), microphone=(), payment=(), usb=()",
     );
-    res.set_header("Referrer-Policy", "no-referrer");
-    res.set_header("X-Content-Type-Options", "nosniff");
-    res.set_header("X-DNS-Prefetch-Control", "off");
-    res.set_header("X-Frame-Options", "DENY");
+    res.set_static_header("Referrer-Policy", "no-referrer");
+    res.set_static_header("X-Content-Type-Options", "nosniff");
+    res.set_static_header("X-DNS-Prefetch-Control", "off");
+    res.set_static_header("X-Frame-Options", "DENY");
     if config.is_production() {
-        res.set_header(
+        res.set_static_header(
             "Strict-Transport-Security",
             "max-age=63072000; includeSubDomains",
         );
     }
-    res.set_header("X-Request-Id", request_id);
+    res.set_static_name_header("X-Request-Id", request_id);
 }
 
 pub fn format_exception_response(
@@ -284,22 +288,22 @@ pub fn apply_cors_headers(req: &HttpRequest, res: &mut HttpResponse, config: &Se
     if config.runtime_role == ApiRuntimeRole::CapabilityWorker {
         return;
     }
-    res.set_header(
+    res.set_static_header(
         "Access-Control-Expose-Headers",
         "x-studio-required-reader-capabilities, x-content-sha256",
     );
     if let Some(origin) = req.single_header("origin") {
         if config.cors_allowed_origins.contains(origin) {
-            res.set_header("Access-Control-Allow-Origin", origin);
+            res.set_static_name_header("Access-Control-Allow-Origin", origin);
             append_vary_header(res, "Origin");
-            res.set_header("Access-Control-Allow-Credentials", "true");
+            res.set_static_header("Access-Control-Allow-Credentials", "true");
         }
     } else {
         append_vary_header(res, "Origin");
     }
 }
 
-fn append_vary_header(res: &mut HttpResponse, token: &str) {
+fn append_vary_header(res: &mut HttpResponse, token: &'static str) {
     if let Some((_, existing)) = res
         .headers
         .iter_mut()
@@ -310,14 +314,15 @@ fn append_vary_header(res: &mut HttpResponse, token: &str) {
             .any(|p| p.trim().eq_ignore_ascii_case(token));
         if !already {
             if existing.trim().is_empty() {
-                *existing = token.to_string();
+                *existing = std::borrow::Cow::Borrowed(token);
             } else {
-                existing.push_str(", ");
-                existing.push_str(token);
+                let owned = existing.to_mut();
+                owned.push_str(", ");
+                owned.push_str(token);
             }
         }
     } else {
-        res.set_header("Vary", token);
+        res.set_static_header("Vary", token);
     }
 }
 
@@ -490,7 +495,7 @@ fn extract_verified_session_candidate(
     }
     let cookie_name = session_cookie_name(config);
     let raw_cookie = req.cookie_value(cookie_name)?;
-    let token = decrypt_session_cookie_token(&raw_cookie, &config.auth_session_secret)?;
+    let token = decrypt_session_cookie_token_cached(&raw_cookie, &config.session_crypto)?;
     let session = verify_session_token(&token, &config.auth_session_secret, now_ms)?;
     Some((session, AuthSource::Cookie))
 }

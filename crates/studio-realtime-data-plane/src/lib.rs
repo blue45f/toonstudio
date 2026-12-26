@@ -170,6 +170,24 @@ impl RealtimeDataPlaneState {
         doc.apply_remote_stroke_batch(ops, wall_ms)?;
         Ok(doc.canonical_state_digest_fnv1a64())
     }
+
+    /// 다이제스트 계산이 필요 없는 호출자용 제로-TCP 미러링 고속 경로 (`let _ =` 폐기 호출 제거).
+    pub fn mirror_stroke_ops_no_digest(
+        &self,
+        room_id: &str,
+        ops: &[HlcStrokeChunkOp],
+        wall_ms: u64,
+    ) -> Result<(), String> {
+        let shard_idx = Self::shard_index(room_id);
+        let mut shard = self.crdt_shards[shard_idx]
+            .lock()
+            .map_err(|_| "realtime data plane crdt shard lock poisoned".to_string())?;
+        let doc = shard
+            .entry(room_id.to_string())
+            .or_insert_with(|| StudioCrdtDocument::new(1));
+        doc.apply_remote_stroke_batch(ops, wall_ms)?;
+        Ok(())
+    }
 }
 
 pub fn handle_data_plane_connection(stream: TcpStream, state: &Arc<RealtimeDataPlaneState>) {

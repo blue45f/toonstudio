@@ -351,7 +351,7 @@ mod tests {
     }
 
     fn header_val<'a>(res: &'a HttpResponse, name: &str) -> Option<&'a str> {
-        res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+        res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_ref())
     }
 
     fn err_status(res: Result<Option<HttpResponse>, ApiError>) -> u16 {

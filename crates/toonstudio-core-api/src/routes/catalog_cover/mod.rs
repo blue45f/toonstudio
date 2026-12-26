@@ -146,7 +146,7 @@ pub fn handle(
 
     let mut res = HttpResponse {
         status: 200,
-        headers: vec![("Content-Type".into(), final_type)],
+        headers: vec![("Content-Type".into(), final_type.into())],
         body: ResponseBody::Bytes(final_body),
     };
     res.set_header(
