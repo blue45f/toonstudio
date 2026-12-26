@@ -99,5 +99,9 @@ describe("CopyrightPage 읽기 도구", () => {
     expect(text).toContain("010-3873-4197");
     expect(text).toContain("24~48시간");
     expect(text).toContain("Counter-Notice");
+
+    const walkthroughFold = screen.getByTestId("copyright-vids-walkthrough-fold") as HTMLDetailsElement;
+    expect(walkthroughFold.open).toBe(false);
+    expect(screen.getByTestId("google-vids-walkthrough-dock-vids-rights-safe-check")).toBeTruthy();
   });
 });

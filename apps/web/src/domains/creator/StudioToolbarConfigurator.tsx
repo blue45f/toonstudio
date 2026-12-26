@@ -9,7 +9,7 @@ import {
 } from "./studio-app-settings";
 import { matchesStudioRailToolQuery } from "./inspector/rail-tool-search";
 import {
-  configuredStudioToolbar, moveStudioToolbarTool, pinAllStudioToolbarTools,
+  configuredStudioToolbar, formatStudioRailToolPlainHint, moveStudioToolbarTool, pinAllStudioToolbarTools,
   pinStudioToolbarTools, STUDIO_TOOLBAR_PRESETS, unpinStudioToolbarTools,
 } from "./inspector/toolbar-configuration";
 import { useT } from "@/shared/lib/i18n";
@@ -75,7 +75,7 @@ export function StudioToolbarConfigurator({ value, onApply, onCancel }: {
           {draft.visibleIds.filter(matches).map((tool) => {
             const index = draft.visibleIds.indexOf(tool);
             return <li key={tool} className="flex flex-wrap items-center rounded-lg border border-line bg-card p-1">
-              <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-1 text-xs">
+              <label title={formatStudioRailToolPlainHint(tool)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 px-1 text-xs">
                 <input type="checkbox" aria-label={`${label(tool)} 선택`} checked={selected.includes(tool)} onChange={() => toggle(tool)} />
                 <span className="break-words">{index + 1}. {label(tool)}</span>
               </label>
@@ -106,7 +106,7 @@ export function StudioToolbarConfigurator({ value, onApply, onCancel }: {
         <h4 id={`${id}-available`} className="mb-2 text-xs font-semibold">숨긴 도구 · 모든 도구에서 사용</h4>
         <ul className="max-h-[min(26rem,50dvh)] space-y-1 overflow-y-auto overscroll-contain">
           {available.filter(matches).map((tool) => <li key={tool} className="flex min-h-11 items-center gap-2">
-            <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-xs"><input type="checkbox" aria-label={`${label(tool)} 선택`} checked={selected.includes(tool)} onChange={() => toggle(tool)} />{label(tool)}</label>
+            <label title={formatStudioRailToolPlainHint(tool)} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-xs"><input type="checkbox" aria-label={`${label(tool)} 선택`} checked={selected.includes(tool)} onChange={() => toggle(tool)} />{label(tool)}</label>
             <button type="button" className={action} aria-label={`${label(tool)} 도구막대에 추가`} onClick={() => change(pinStudioToolbarTools(draft, [tool]))}>추가</button>
           </li>)}
         </ul>
@@ -138,9 +138,9 @@ export function StudioToolbarConfigurator({ value, onApply, onCancel }: {
         </div>
       </details>
     <details className="rounded-lg border border-line p-3">
-      <summary className="min-h-9 cursor-pointer text-sm font-semibold">작업별 구성 · 내 구성 저장</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">작업별 구성 · 내 구성 저장</summary>
       <div className="mt-2 flex flex-wrap gap-2">
-        {STUDIO_TOOLBAR_PRESETS.map((preset) => <button key={preset.id} type="button" className={action}
+        {STUDIO_TOOLBAR_PRESETS.map((preset) => <button key={preset.id} type="button" title={preset.description} className={action}
           onClick={() => change({ ...draft, visibleIds: [...preset.ids], configured: true, activeProfileId: null })}>{preset.name} 구성</button>)}
 
       </div>

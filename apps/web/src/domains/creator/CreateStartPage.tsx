@@ -1,5 +1,5 @@
 // 작품 시작 시트(/create) — 작품을 시작하는 유일한 정문(S2-6).
-import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 
@@ -24,6 +24,7 @@ import {
   NOTEBOOKLM_ECOSYSTEM_VIDEO_OVERVIEWS_5,
 } from "@/shared/audio/atelier-ecosystem-media-packs";
 import { AtelierFoldedPageGuide } from "@/shared/components/AtelierFoldedPageGuide";
+import { GoogleVidsWalkthroughDock } from "@/shared/components/GoogleVidsWalkthroughDock";
 import { LoadingState } from "@/shared/components/LoadingState";
 import { Container } from "@/shared/components/section";
 import { setCreateNoticeSlot } from "@/shared/components/site-header-beta-notice-store";
@@ -253,7 +254,9 @@ export function CreateStartPage() {
           : activeSection === "presets" ? bt("장르 프리셋 고르기", "Choose a genre preset")
           : activeSection === "continue" ? bt("이어서 작업", "Continue your work")
           : bt("무엇을 만들까요?", "What will you create?")}</h1>
-        {activeSection !== "all" ? <p>{bt("필요한 방법을 고르고 하던 작업으로 이어가세요", "Choose the next step for your work")}</p> : null}
+        <p className="[word-break:keep-all]">{activeSection !== "all"
+          ? bt("필요한 방법을 고르고 하던 작업으로 이어가세요", "Choose the next step for your work")
+          : bt("바로 그리거나 질문에 답해 첫 원고를 시작해요.", "Start drawing right away or answer a few story prompts.")}</p>
       </header>
 
       <div ref={setCreateNoticeSlot} className="create-notice-slot" />
@@ -336,7 +339,7 @@ export function CreateStartPage() {
             </nav>
           </>}</CreateStartToolbox>
 
-          <div className="mt-6">
+          <div className="mt-6 grid gap-3">
             <AtelierFoldedPageGuide
               testId="create-start-visual-hero"
               label={bt("처음 시작할 때 보는 안내", "A short guide to getting started")}
@@ -356,6 +359,25 @@ export function CreateStartPage() {
                 captionsSrc: CREATE_START_VIDEO_CAPTIONS_SRC,
               } : undefined}
             />
+            <details
+              data-testid="create-vids-walkthrough-fold"
+              className="group rounded-2xl border border-line bg-panel/60 [word-break:keep-all]"
+            >
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-sm font-bold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden sm:text-base">
+                <span>{bt("10초 시작 흐름 미리보기 · 작업 집중음", "10s quickstart preview & focus audio")}</span>
+                <ChevronDown
+                  size={18}
+                  aria-hidden="true"
+                  className="shrink-0 text-accent transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                />
+              </summary>
+              <div className="border-t border-line p-4">
+                <GoogleVidsWalkthroughDock
+                  videoId="vids-quickstart-draw"
+                  audioId="lyria-morning-ink-sketch"
+                />
+              </div>
+            </details>
           </div>
         </>
       ) : null}
