@@ -11,13 +11,9 @@ import { useEffect, useId, useMemo, useState } from "react";
 
 import { subscribeFreshIdeasBridgeSync } from "../editorial-remix/pacing/spark-pace-motion-bridge";
 import type { FreshIdeasThreeCutStoryboardPacket } from "../editorial-remix/storyboard/cut-seed-packet";
-import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
-import type { StudioMannequinBodyParams } from "./studio-mannequin-model";
 import {
   loadInboundStoryboardPacketForPoser,
   mapStoryboardCutToPoserStaging,
-  type PoserCameraLensId,
-  type PoserJointSolverId,
   type PoserStoryboardCutStagingPlan,
 } from "./studio-poser-5lens-staging-bridge";
 
@@ -25,35 +21,19 @@ const MOTION_PRESS =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 
 export interface PoserStagingUndoSnapshot {
-  readonly cameraLensId: PoserCameraLensId;
-  readonly cameraFovDeg: number;
-  readonly solverId: PoserJointSolverId;
-  readonly posePresetId?: StudioAsset3dMannequinPosePresetId;
-  readonly bodyPatch: Partial<StudioMannequinBodyParams>;
+  readonly restore: () => Promise<boolean>;
 }
 
 export interface StudioPoserStoryboardStagingBarProps {
   readonly isKo: boolean;
-  readonly currentCameraLensId: PoserCameraLensId;
-  readonly currentCameraFovDeg: number;
-  readonly currentSolverId: PoserJointSolverId;
-  readonly currentPosePresetId?: StudioAsset3dMannequinPosePresetId;
-  readonly onApplyStaging: (
-    plan: PoserStoryboardCutStagingPlan,
-  ) => Promise<boolean> | boolean;
-  readonly onRestoreSnapshot: (
-    snapshot: PoserStagingUndoSnapshot,
-  ) => Promise<boolean> | boolean;
+  readonly onCaptureSnapshot: () => PoserStagingUndoSnapshot | null;
+  readonly onApplyStaging: (plan: PoserStoryboardCutStagingPlan) => Promise<boolean> | boolean;
 }
 
 export function StudioPoserStoryboardStagingBar({
   isKo,
-  currentCameraLensId,
-  currentCameraFovDeg,
-  currentSolverId,
-  currentPosePresetId,
+  onCaptureSnapshot,
   onApplyStaging,
-  onRestoreSnapshot,
 }: StudioPoserStoryboardStagingBarProps) {
   const pickLang = (ko: string, en: string) => (isKo ? ko : en);
   const contentId = useId();
@@ -87,31 +67,22 @@ export function StudioPoserStoryboardStagingBar({
     if (!stagingPlan || applying) return;
     setApplying(true);
     try {
-      const snapshotToStore: PoserStagingUndoSnapshot =
-        undoSnapshot ?? {
-          cameraLensId: currentCameraLensId,
-          cameraFovDeg: currentCameraFovDeg,
-          solverId: currentSolverId,
-          posePresetId: currentPosePresetId ?? "standing",
-          bodyPatch: { heightCm: 170, headCount: 7.5 },
-        };
-      const applied = await onApplyStaging(stagingPlan);
-      if (applied) {
-        setUndoSnapshot(snapshotToStore);
-        setStatusMessage(
-          pickLang(
-            `적용 완료: ${stagingPlan.summaryKo}`,
-            `Applied: ${stagingPlan.summaryEn}`,
-          ),
-        );
-      } else {
-        setStatusMessage(
-          pickLang(
-            "포저 상태를 저장하지 못했어요. 포저 준비 상태를 확인해 주세요.",
-            "Could not apply staging. Check the poser readiness.",
-          ),
-        );
+      const before = onCaptureSnapshot();
+      if (!before) {
+        setStatusMessage(pickLang(
+          "편집할 인형과 카메라가 준비된 뒤 다시 시도해 주세요.",
+          "Try again when the mannequin and camera are ready to edit.",
+        ));
+        return;
       }
+      // 다른 컷을 이어서 미리 보거나 저장이 실패해도 첫 적용 직전의 원본을 보관한다.
+      setUndoSnapshot(undoSnapshot ?? before);
+      const applied = await onApplyStaging(stagingPlan);
+      setStatusMessage(applied
+        ? pickLang(`적용 완료: ${stagingPlan.summaryKo}`, `Applied: ${stagingPlan.summaryEn}`)
+        : pickLang("포저 상태를 저장하지 못했어요. 다시 시도하거나 되돌려 주세요.", "Could not save the pose. Retry or undo."));
+    } catch {
+      setStatusMessage(pickLang("콘티 컷을 적용하지 못했어요. 다시 시도해 주세요.", "Could not apply the cut. Try again."));
     } finally {
       setApplying(false);
     }
@@ -121,14 +92,21 @@ export function StudioPoserStoryboardStagingBar({
     if (!undoSnapshot || applying) return;
     setApplying(true);
     try {
-      await onRestoreSnapshot(undoSnapshot);
+      const restored = await undoSnapshot.restore();
+      if (!restored) {
+        setStatusMessage(pickLang(
+          "이전 상태를 복원해 저장하지 못했어요. 포저 상태를 확인하고 다시 시도해 주세요.",
+          "Could not restore and save the previous pose. Check the poser and retry.",
+        ));
+        return;
+      }
       setUndoSnapshot(null);
-      setStatusMessage(
-        pickLang(
-          "직전 포즈·카메라·관절 보정 상태로 되돌렸어요.",
-          "Restored the previous pose, camera lens, and solver.",
-        ),
-      );
+      setStatusMessage(pickLang(
+        "콘티 적용 전의 체형·포즈·손·카메라를 복원했어요.",
+        "Restored the body, pose, hands, and camera from before staging.",
+      ));
+    } catch {
+      setStatusMessage(pickLang("복원을 마치지 못했어요. 다시 시도해 주세요.", "Restore did not finish. Please retry."));
     } finally {
       setApplying(false);
     }

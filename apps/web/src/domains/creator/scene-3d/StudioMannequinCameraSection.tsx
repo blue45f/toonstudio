@@ -10,6 +10,7 @@ import type { ReactElement } from "react";
 import { frozenStatus2Text } from "../status-i18n/studio-collaboration-publish-status-i18n";
 import { StudioSectionHeader, StudioToggleChip } from "../studio-panel-ui";
 import { STUDIO_MANNEQUIN_FOV_DEFAULT_DEG } from "./studio-mannequin-quad-view";
+import type { StudioMannequinCameraOrbit } from "./perspective/studio-mannequin-camera-presets";
 import type { StudioMannequinCameraPreset, StudioMannequinProjection } from "./studio-mannequin-scene";
 import { StudioMannequinFramingHud } from "./StudioMannequinFramingHud";
 
@@ -54,7 +55,7 @@ export function StudioMannequinCameraSection({
   captureScale: number;
   onCaptureScaleChange: (scale: number) => void;
   onCameraPreset: (preset: "front" | "side" | "back" | "top" | "high" | "low") => void;
-  selectedCameraAngle?: StudioMannequinCameraPreset | null;
+  selectedCameraAngle?: StudioMannequinCameraPreset | StudioMannequinCameraOrbit | null;
   onResetCamera: () => void;
   onCapture: () => void;
   capturing: boolean;
@@ -75,7 +76,7 @@ export function StudioMannequinCameraSection({
   quadView?: boolean;
   onToggleQuadView?: (next: boolean) => void;
   cameraFovDeg?: number;
-  onCameraFovChange?: (fovDeg: number) => void;
+  onCameraFovChange?: (fovDeg: number, orbit?: StudioMannequinCameraOrbit) => void;
 }): ReactElement {
   const webcamLoading = webcamLoadingStage !== null;
 
@@ -184,7 +185,7 @@ export function StudioMannequinCameraSection({
       </div>
 
       <StudioMannequinFramingHud
-        onCameraPreset={onCameraPreset}
+        selectedOrbit={typeof selectedCameraAngle === "object" ? selectedCameraAngle : null}
         projection={projection}
         quadView={quadView}
         onToggleQuadView={onToggleQuadView}

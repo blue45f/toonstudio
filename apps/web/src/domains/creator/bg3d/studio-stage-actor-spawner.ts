@@ -326,12 +326,14 @@ function occupiedStagePositions(host: StudioStageSpawnerHostLike) {
 }
 
 /** 좌우를 번갈아 가며 빈 자리를 찾는다. 잠긴 인물은 자리를 차지하되 이동시키지 않는다. */
-function openCastPosition(occupied: readonly (readonly [number, number, number])[], duo: boolean): number {
-  const slots = duo ? [-0.65, 0.65] : [0];
+function openCastPosition(
+  occupied: readonly (readonly [number, number, number])[],
+  slots: readonly (readonly [x: number, z: number])[],
+): number {
   for (let index = 0; ; index += 1) {
-    const x = Math.ceil(index / 2) * (index % 2 === 1 ? 1 : -1) * (duo ? 2 : 0.68);
-    if (!occupied.some(([otherX, , z]) =>
-      Math.abs(z) < 0.6 && slots.some((slot) => Math.abs(otherX - x - slot) < 0.6))) {
+    const x = Math.ceil(index / 2) * (index % 2 === 1 ? 1 : -1) * (slots.length > 1 ? 2 : 0.68);
+    if (!occupied.some(([otherX, , otherZ]) => slots.some(([dx, z]) =>
+      Math.abs(otherZ - z) < 0.6 && Math.abs(otherX - x - dx) < 0.6))) {
       return Number(x.toFixed(3)) || 0;
     }
   }
@@ -350,7 +352,7 @@ export function findStageActorSpace(
     const view = readStageCastFrame(host).view;
     const layout = (view || candidates) && readStageImportLayout(host, "character", view, candidates?.[0]);
     if (layout) return { stageLayout: layout };
-    return occupied.length ? { position: [openCastPosition(occupied, false), 0, 0] } : {};
+    return occupied.length ? { position: [openCastPosition(occupied, [[0, 0]]), 0, 0] } : {};
   }
   const [mark] = marks;
   return mark ?? null;
@@ -364,6 +366,11 @@ export function readStageImportLayout(
     if (isStageSupportModel(host, model)) return null;
     return isStudioStageCastModel(model, host.genericModelClassifications) ? "cast" : "prop";
   }, mark);
+}
+
+/** 각 인형의 상대 위치와 발 높이를 지키고 일행 전체를 같은 거리만큼 옮긴다. */
+export function offsetIncomingStageFigures(host: StudioStageSpawnerHostLike, centers: readonly (readonly [number, number, number])[]) {
+  return openCastPosition(occupiedStagePositions(host), centers.map(([x, , z]) => [x, z]));
 }
 
 export type StageSpawnSpec = {
@@ -490,7 +497,7 @@ export async function importStageActors(
   const marks = automatic ? placeStageCast(host, occupied, duo)
     ?? placeBundleCast(host, occupied, actors.map(({ entry }) => entry.defaultHeightMeters ?? 1.8), arrival) : undefined;
   if (marks && marks.length !== actors.length) return false;
-  const center = onlyProps || marks ? 0 : openCastPosition(occupied, duo);
+  const center = onlyProps || marks ? 0 : openCastPosition(occupied, duo ? [[-0.65, 0], [0.65, 0]] : [[0, 0]]);
   const locale = getLang();
   const placements = actors.map(({
     entry, positionOffset, rotationYRadians, poseId, additionalPlacements, gripTarget, surfaceHeightMeters,

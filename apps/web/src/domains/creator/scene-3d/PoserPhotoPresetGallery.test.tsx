@@ -159,7 +159,7 @@ describe("PoserPhotoPresetGallery", () => {
     render(<PoserPhotoPresetGallery activePresetId={null} fineTune={DEFAULT_POSER_FINE_TUNE_VALUES}
       activeSolverId="com-gravity-balance" onApplyPreset={vi.fn()} onChangeFineTune={onChangeFineTune}
       onSelectSolver={vi.fn()} onResetFineTune={vi.fn()} />);
-    for (const key of ["cameraYDeg", "cameraZDeg", "jointXDeg", "jointYDeg", "jointZDeg"]) {
+    for (const key of ["cameraZDeg", "jointXDeg", "jointYDeg", "jointZDeg"]) {
       const slider = screen.getByTestId(`poser-fine-tune-slider-${key}`) as HTMLInputElement;
       expect(slider.disabled, key).toBe(true);
       expect(slider.getAttribute("aria-valuetext"), key).toBe("직접 수치 입력 미지원");
@@ -167,9 +167,11 @@ describe("PoserPhotoPresetGallery", () => {
       fireEvent.change(slider, { target: { value: "20" } });
     }
     expect(onChangeFineTune).not.toHaveBeenCalled();
-    for (const key of ["fovDeg", "cameraXDeg", "lightAzimuthDeg", "lightElevationDeg"]) {
+    for (const key of ["fovDeg", "cameraXDeg", "cameraYDeg", "lightAzimuthDeg", "lightElevationDeg"]) {
       expect((screen.getByTestId(`poser-fine-tune-slider-${key}`) as HTMLInputElement).disabled, key).toBe(false);
     }
+    fireEvent.change(screen.getByTestId("poser-fine-tune-slider-cameraYDeg"), { target: { value: "-89" } });
+    expect(onChangeFineTune).toHaveBeenCalledWith({ cameraYDeg: -89 });
     expect(screen.getByText(/뷰포트에서 시점을 돌리고/u)).toBeTruthy();
     expect(screen.getByText(/프리셋을 고르는 근사 기준/u)).toBeTruthy();
   });

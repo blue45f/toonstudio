@@ -21,15 +21,31 @@ function setup() {
   const partner: StudioMannequinPersistentPartner = { ...base, offset: [1, 0, 0], yawRad: 0 };
   const stateRef: { current: StudioMannequinPersistentState } = { current: { ...base, partner } };
   const partnerRef: { current: StudioMannequinPersistentPartner | null } = { current: partner }, revisionRef = { current: 0 };
-  const resetPartnerHistory = vi.fn();
+  const resetPartnerHistory = vi.fn(), clearPoseHistory = vi.fn();
   const hook = renderHook(() => useStudioMannequinStateSnapshots({
     readSnapshot: () => stateRef.current, writeSnapshot: state => { stateRef.current = state; },
     readPartner: () => partnerRef.current, writePartner: partner => { partnerRef.current = partner; },
-    markEdited: () => { revisionRef.current += 1; }, readRig: () => undefined, resetPartnerHistory,
+    markEdited: () => { revisionRef.current += 1; }, readRig: () => undefined, resetPartnerHistory, clearPoseHistory,
   }));
-  return { ...hook, stateRef, partner, revisionRef, resetPartnerHistory };
+  return { ...hook, stateRef, partner, revisionRef, resetPartnerHistory, clearPoseHistory };
 }
 describe("모델 metadata의 정본 snapshot 수명", () => {
+  it("같은 리그의 복원은 문서 이력을 유지하고, 다른 리그나 외부 상대 제거는 이전 문서 이력을 끊는다", () => {
+    const s = setup(), lead = actor("lead"), partner = actor("partner");
+    act(() => s.result.current.setImportedModels(undefined, false));
+    expect(s.clearPoseHistory).not.toHaveBeenCalled();
+    act(() => s.result.current.setImportedModels({ lead, partner }, false));
+    expect(s.clearPoseHistory).toHaveBeenCalledTimes(1);
+    act(() => s.result.current.setImportedModels({ lead: actor("lead"), partner: actor("partner") }, false));
+    expect(s.clearPoseHistory).toHaveBeenCalledTimes(1);
+    act(() => s.result.current.setImportedModels({ lead: actor("replacement"), partner }, true));
+    expect(s.clearPoseHistory).toHaveBeenCalledTimes(2);
+    act(() => s.result.current.commitDuoPartnerState(null, true));
+    expect(s.clearPoseHistory).toHaveBeenCalledTimes(3);
+    act(() => s.result.current.setImportedModels(undefined, false));
+    expect(s.clearPoseHistory).toHaveBeenCalledTimes(4);
+  });
+
   it("상대 인물을 지운 뒤 기본 인물을 다시 만들어도 옛 모델은 되살아나지 않고 주인공 모델은 유지된다", () => {
     const s = setup(), lead = actor("lead-model"), partner = actor("partner-model");
     act(() => { s.result.current.setImportedModels({ lead, partner }, true); });

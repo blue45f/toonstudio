@@ -6,12 +6,15 @@ import {
   createStudioPoseHistory,
   describeStudioPoseHistory,
   nextLinkedPoseEdit,
+  pruneConflictingPoseRedo,
   recordStudioPoseHistory,
   redoStudioPoseHistory,
   STUDIO_POSE_HISTORY_MAX_DEPTH,
   undoStudioPoseHistory,
   type StudioPoseHistory,
+  type StudioPoseDocumentSnapshot,
 } from "./studio-pose-history";
+import { STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
 import {
   createStudioMannequinRestPose,
   type StudioMannequinPose,
@@ -23,6 +26,51 @@ function poseWithSpine(xDeg: number): StudioMannequinPose {
 }
 
 describe("studio-pose-history (되돌리기/다시실행)", () => {
+  it("새 편집이 덮일 첫 지점 앞까지만 다시 실행하고 그 앞의 일반 포즈와 시선은 보존한다", () => {
+    const document: StudioPoseDocumentSnapshot = {
+      state: { params: STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS, pose: createStudioMannequinRestPose() },
+      partnerHistory: createStudioPoseHistory(), morphBase: null, bodyPreset: "neutral", posePreset: null,
+    };
+    const duo = { partner: null, partnerHistory: document.partnerHistory, posePreset: null };
+    const gaze = { gazeOnly: true, linkedEdit: Symbol("시선") };
+    const history: StudioPoseHistory<number> = {
+      past: [0], future: [1, 2, 3, 4, 5, 6],
+      futureMeta: [undefined, gaze, { duo }, undefined, { document }, { expression: "sad", expressionOnly: true }],
+    };
+    for (const edit of ["partner", "body"] as const) {
+      const branch = pruneConflictingPoseRedo(history, edit);
+      expect(branch.past).toBe(history.past);
+      expect(branch.future).toEqual([1, 2]);
+      expect(branch.futureMeta).toEqual([undefined, gaze]);
+      expect(pruneConflictingPoseRedo(branch, edit)).toBe(branch);
+    }
+    const camera = pruneConflictingPoseRedo(history, "camera");
+    expect(camera.future).toEqual([1, 2, 3, 4]);
+    expect(camera.futureMeta).toEqual([undefined, gaze, { duo }, undefined]);
+    expect(pruneConflictingPoseRedo({ past: [0], future: [1], futureMeta: [{ document }] }, "camera"))
+      .toEqual({ past: [0], future: [] });
+    expect(history.future).toHaveLength(6);
+  });
+
+  it("가져온 문서의 양손과 표정은 함께 복원하고 별도 표정 조작은 손 이력을 만들지 않는다", () => {
+    const hands = { fingerPose: {}, leftSplayDeg: {}, rightSplayDeg: { index: 12 } };
+    const nextHands = { ...hands, rightSplayDeg: { index: -7 } };
+    const before = { hands, expression: "calm" } as const;
+    const imported = { hands: nextHands, expression: "sad" } as const;
+    const snapshot = recordStudioPoseHistory(createStudioPoseHistory<number>(), 0, before);
+    const changed = recordStudioPoseHistory(snapshot, 1, { expression: "sad", expressionOnly: true });
+    const face = undoStudioPoseHistory(changed, 1, { ...imported, expression: "smile" });
+    if (!face) throw new Error("표정 편집이 기록되지 않았습니다.");
+    expect(face.meta).toEqual({ expression: "sad", expressionOnly: true });
+    const previous = undoStudioPoseHistory(face.history, 1, imported);
+    if (!previous) throw new Error("문서 가져오기가 기록되지 않았습니다.");
+    expect(previous.meta).toEqual(before);
+    const document = redoStudioPoseHistory(previous.history, 0, before);
+    if (!document) throw new Error("가져온 문서를 다시 실행할 수 없습니다.");
+    expect(document.meta).toEqual(imported);
+    expect(redoStudioPoseHistory(document.history, 1, imported)?.meta).toEqual({ expression: "smile", expressionOnly: true });
+  });
+
   it("함께 적용한 손 명령은 undo와 redo 중에도 원래의 짝만 가리킨다", () => {
     const linkedEdit = Symbol("두 인형의 손");
     const first = recordStudioPoseHistory(createStudioPoseHistory<number>(), 0, { linkedEdit });

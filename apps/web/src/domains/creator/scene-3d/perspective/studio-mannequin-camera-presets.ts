@@ -9,6 +9,13 @@ export type StudioMannequinCameraPreset =
   | "high"
   | "low";
 
+/** 구도 프리셋의 X는 위아래 고도, Y는 정면(+Z)에서 측면(+X)으로 도는 방위다. */
+export interface StudioMannequinCameraOrbit {
+  readonly cameraXDeg: number;
+  readonly cameraYDeg: number;
+  readonly focus?: "face";
+}
+
 export interface StudioMannequinCameraFrame {
   readonly target: StudioMannequinVec3;
   readonly position: StudioMannequinVec3;
@@ -24,6 +31,17 @@ const CAMERA_REFERENCE_OFFSETS: Readonly<Record<StudioMannequinCameraPreset, Stu
   high: [1.8, 2.28, 2.6],
   low: [1.4, -0.72, 2.8],
 };
+
+/** 타깃에서 카메라를 향하는 방향. 실제 거리는 인형의 경계와 현재 화각으로 정한다. */
+export function cameraPresetDirection(preset: StudioMannequinCameraPreset | StudioMannequinCameraOrbit): StudioMannequinVec3 {
+  if (typeof preset === "string") return CAMERA_REFERENCE_OFFSETS[preset];
+  const { cameraXDeg, cameraYDeg } = preset;
+  if (!Number.isFinite(cameraXDeg) || !Number.isFinite(cameraYDeg)) return CAMERA_REFERENCE_OFFSETS.home;
+  const elevation = Math.max(-82.8, Math.min(90, cameraXDeg)) * Math.PI / 180;
+  const azimuth = (cameraYDeg % 360) * Math.PI / 180;
+  const horizontal = Math.cos(elevation);
+  return [horizontal * Math.sin(azimuth), Math.sin(elevation), horizontal * Math.cos(azimuth)];
+}
 
 export interface StudioMannequinCameraPresetUi {
   readonly labelKo: string;

@@ -33,25 +33,33 @@ import {
 } from "./studio-poser-5lens-staging-bridge";
 import { StudioPoserPage } from "./StudioPoserPage";
 
-const { applyBody, receivedCameraRequests, receivedSolverRequests } = vi.hoisted(() => ({
-  applyBody: vi.fn(async () => true),
-  receivedCameraRequests: [] as { readonly fovDeg: number; readonly nonce: number }[],
-  receivedSolverRequests: [] as { readonly solverId: string; readonly nonce: number }[],
-}));
+const { applyBody, restorePose, captureUndo, receivedCameraRequests, receivedSolverRequests } = vi.hoisted(() => {
+  const restorePose = vi.fn(async () => true);
+  return {
+    restorePose,
+    captureUndo: vi.fn<() => (() => Promise<boolean>) | null>(() => restorePose),
+    applyBody: vi.fn(async () => true),
+    receivedCameraRequests: [] as { readonly fovDeg: number; readonly nonce: number }[],
+    receivedSolverRequests: [] as { readonly solverId: string; readonly nonce: number }[],
+  };
+});
 
 vi.mock("./StudioMannequinPoserPanel", () => ({
   StudioMannequinPoserPanel: ({
-    applyBodyRef,
-    externalCameraRequest,
+    applyBodyRef, quickActionRef,
+    externalCameraRequest, onCameraChange,
     externalSolverRequest,
     pageChrome,
   }: {
     applyBodyRef: { current: typeof applyBody };
+    quickActionRef: { current: { captureStoryboardUndo: typeof captureUndo } };
     externalCameraRequest?: { readonly fovDeg: number; readonly nonce: number };
+    onCameraChange?: (reading: { cameraXDeg: number; cameraYDeg: number; fovDeg: number }) => void;
     externalSolverRequest?: { readonly solverId: string; readonly nonce: number };
     pageChrome?: { readonly tools?: readonly { readonly id: string; readonly content: ReactNode }[] };
   }) => {
     applyBodyRef.current = applyBody;
+    quickActionRef.current = { captureStoryboardUndo: captureUndo };
     if (externalCameraRequest && externalCameraRequest.nonce > 0) {
       receivedCameraRequests.push(externalCameraRequest);
     }
@@ -65,6 +73,7 @@ vi.mock("./StudioMannequinPoserPanel", () => ({
         data-solver-id={externalSolverRequest?.solverId ?? ""}
       >
         <span data-testid="studio-poser-engine-status" data-engine-state="ready" />
+        <button type="button" data-testid="manual-camera" onClick={() => onCameraChange?.({ cameraXDeg: 2, cameraYDeg: 86, fovDeg: 53 })}>화각 조절</button>
         {/* 콘티 컷은 포즈 화면 아래 도구 줄에서 열린다. 여기서는 그 도구를 연 상태로 둔다. */}
         {pageChrome?.tools?.find((tool) => tool.id === "storyboard")?.content}
       </div>
@@ -127,10 +136,65 @@ describe("studio-poser-5lens-staging-bridge & StudioPoserPage integration", () =
     resetFreshIdeasBridgeEnvelope();
     resetPoserStoryboardPacketBridge();
     resetCrossLabsMeasuredTelemetry();
-    applyBody.mockClear();
+    applyBody.mockReset();
+    restorePose.mockReset();
+    captureUndo.mockReset();
     receivedCameraRequests.length = 0;
     receivedSolverRequests.length = 0;
     useI18n.setState({ lang: "ko" });
+  });
+
+  it("콘티 적용을 되돌리면 렌즈 기본값 대신 수동으로 조절한 직전 화각을 보낸다", async () => {
+    renderPoserPage();
+    act(() => { publishStoryboardPacketForPoser(createSamplePacket()); });
+    fireEvent.click(screen.getByTestId("manual-camera"));
+    fireEvent.click(screen.getByTestId("studio-poser-5lens-cut-2"));
+    fireEvent.click(screen.getByTestId("studio-poser-5lens-apply-btn"));
+    const undo = screen.getByTestId("studio-poser-5lens-undo-btn");
+    await waitFor(() => expect(undo).toHaveProperty("disabled", false));
+    expect(screen.getByTestId("poser-panel").dataset.cameraFov).toBe("22");
+    fireEvent.click(undo);
+    await waitFor(() => expect(screen.getByTestId("poser-panel").dataset.cameraFov).toBe("53"));
+  });
+
+  it("포저 준비 전에는 콘티가 몸·카메라·솔버를 바꾸지 않는다", () => {
+    captureUndo.mockReturnValueOnce(null);
+    renderPoserPage();
+    act(() => { publishStoryboardPacketForPoser(createSamplePacket()); });
+    fireEvent.click(screen.getByTestId("studio-poser-5lens-apply-btn"));
+    expect(screen.getByTestId("studio-poser-5lens-status").textContent).toContain("준비");
+    expect(applyBody).not.toHaveBeenCalled();
+    expect(receivedCameraRequests).toHaveLength(0);
+    expect(receivedSolverRequests).toHaveLength(0);
+    expect(screen.getByTestId("studio-poser-5lens-undo-btn")).toHaveProperty("disabled", true);
+  });
+
+  it("여러 컷을 살펴본 뒤 복원 저장이 실패해도 첫 편집본을 다시 복원할 수 있다", async () => {
+    const another = vi.fn(async () => true);
+    captureUndo.mockReturnValueOnce(restorePose).mockReturnValueOnce(another);
+    restorePose.mockResolvedValueOnce(false);
+    renderPoserPage();
+    act(() => { publishStoryboardPacketForPoser(createSamplePacket()); });
+    const apply = screen.getByTestId("studio-poser-5lens-apply-btn");
+    const undo = screen.getByTestId("studio-poser-5lens-undo-btn");
+    for (const id of [2, 3]) {
+      fireEvent.click(screen.getByTestId(`studio-poser-5lens-cut-${id}`));
+      fireEvent.click(apply);
+      await waitFor(() => expect(undo).toHaveProperty("disabled", false));
+    }
+    const cameraNonce = receivedCameraRequests.at(-1)?.nonce;
+    const solverNonce = receivedSolverRequests.at(-1)?.nonce;
+    fireEvent.click(undo);
+    await waitFor(() => expect(screen.getByTestId("studio-poser-5lens-status").textContent).toContain("다시 시도"));
+    expect(undo).toHaveProperty("disabled", false);
+    fireEvent.click(undo);
+    await waitFor(() => expect(screen.getByTestId("studio-poser-5lens-status").textContent).toContain("복원했어요"));
+    expect(restorePose).toHaveBeenCalledTimes(2);
+    expect(another).not.toHaveBeenCalled();
+    expect(applyBody).toHaveBeenCalledTimes(2);
+    expect(receivedCameraRequests.at(-1)?.nonce).toBe(cameraNonce);
+    expect(receivedSolverRequests.at(-1)?.nonce).toBe(solverNonce);
+    expect(undo).toHaveProperty("disabled", true);
   });
 
   it("maps WS/CU/LOW/ECU/MCU cuts deterministically to 18/35/85mm lens, solver, pose preset, and head ratio", () => {

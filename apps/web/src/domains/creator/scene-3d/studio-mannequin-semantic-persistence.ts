@@ -37,6 +37,7 @@ import {
   canonicalizeStudioMannequinHands,
   canonicalizeStudioMannequinRigState,
   createStudioMannequinRestPose,
+  isStudioMannequinExpression,
   isStudioMannequinPersistedHandContactTargetId,
   normalizeStudioMannequinPartner,
   normalizeStudioMannequinPose,
@@ -101,9 +102,12 @@ function inspectRigRecoveryWarnings(rawRig: unknown): string[] {
   }
   const src = rawRig as Record<string, unknown>;
   const issues: string[] = [];
-  const allowedKeys = new Set(["handContacts", "contrapposto", "quadView", "cameraFovDeg", "projection"]);
+  const allowedKeys = new Set(["expression", "handContacts", "contrapposto", "quadView", "cameraFovDeg", "projection"]);
   if (Object.keys(src).some((k) => !allowedKeys.has(k))) {
     issues.push("알 수 없는 뷰포트·접촉 옵션");
+  }
+  if (src.expression !== undefined && !isStudioMannequinExpression(src.expression)) {
+    issues.push("주인공 표정");
   }
   if (src.handContacts !== undefined) {
     if (typeof src.handContacts !== "object" || src.handContacts === null || Array.isArray(src.handContacts)) {
@@ -572,6 +576,13 @@ export function resolveUndoRedoSemanticStep(input: {
       : redoStudioPoseHistory(input.history, input.currentPose, input.currentMeta);
   if (!step) return null;
   const meta = step.meta ?? {};
+  if (meta.document) {
+    // 파일 교체는 저장한 몸과 접촉점을 그대로 복원한다. 현재 체형의 접촉 솔버를 거치면 손이 어긋난다.
+    const current = input.currentMeta.document;
+    if (!current || JSON.stringify(current.state.imported) !== JSON.stringify(meta.document.state.imported)) return null;
+    return { history: step.history, pose: meta.document.state.pose, meta };
+  }
+  if (meta.expressionOnly) return { history: step.history, pose: input.currentPose, meta };
   if (meta.gazeOnly) {
     // 시선 한 단계 때문에 접촉 솔버가 이전 체형 기준으로 팔·골반을 다시 움직이지 않게 한다.
     const { neck, head } = step.pose.joints;
@@ -581,7 +592,9 @@ export function resolveUndoRedoSemanticStep(input: {
     });
     return { history: step.history, pose, meta };
   }
-  if (!hasActiveStudioMannequinSemanticContacts(meta)) return { history: step.history, pose: step.pose, meta };
+  // 같은 체형에서 손이나 두 인물의 배치를 되돌리면 원래 손목·골반도 그대로 복원한다.
+  const sameBody = meta.contactBody && JSON.stringify(meta.contactBody) === JSON.stringify(input.spec.params);
+  if (sameBody || !hasActiveStudioMannequinSemanticContacts(meta)) return { history: step.history, pose: step.pose, meta };
   // 손끝도 지면 접촉점이므로 현재 체형·호흡에 복원할 손의 굽힘을 반영한다.
   const spec = meta.hands ? buildStudioMannequinSpec(input.spec.params, meta.hands.fingerPose) : input.spec;
   const pose = retargetStudioMannequinSemanticPose(spec, step.pose, meta, input.locks);
