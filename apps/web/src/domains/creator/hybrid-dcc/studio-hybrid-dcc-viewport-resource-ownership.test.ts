@@ -19,7 +19,8 @@ describe("웹 3D 뷰포트의 파생 자원 소유권", () => {
     expect(VIEWPORT_SOURCE).toContain("target.dispose()");
     expect(VIEWPORT_SOURCE).toContain("generator.dispose()");
     expect(VIEWPORT_SOURCE).toContain("room.dispose()");
-    expect(VIEWPORT_SOURCE).toContain("return () => next.dispose()");
+    expect(VIEWPORT_SOURCE).toContain("resRef.current?.res.dispose(); resRef.current = { key, res: next };");
+    expect(VIEWPORT_SOURCE).toContain("useEffect(() => () => { resRef.current?.res.dispose(); resRef.current = null; }, []);");
     expect(VIEWPORT_SOURCE).toContain("edges.dispose()");
     expect(VIEWPORT_SOURCE).toContain("geometry.dispose()");
     expect(VIEWPORT_SOURCE).toContain("indexed.toNonIndexed()");

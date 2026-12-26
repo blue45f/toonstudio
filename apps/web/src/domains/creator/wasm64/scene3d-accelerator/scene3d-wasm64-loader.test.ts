@@ -441,4 +441,25 @@ describe("실물 Rust WASM64(Memory64) + WASM32 scene3d-kernels 로더 및 5대 
       expect(kernel.getSlabUsedBytes()).toBe(0);
     }
   });
+
+  it("6. decodeThreeRgbaDepthAndLuma는 동일하거나 겹치는 outDepth/outLuma 버퍼를 RangeError로 거부한다", () => {
+    const rgba = new Uint8Array(4 * 4).fill(128);
+    const shared = new Float32Array(8);
+    const same = shared.subarray(0, 4);
+    const overlapping = shared.subarray(2, 6);
+    const disjoint = shared.subarray(4, 8);
+
+    expect(() => kernel64.decodeThreeRgbaDepthAndLuma({
+      width: 2, height: 2, depthRgba: rgba, colorRgba: rgba, outDepth: same, outLuma: same,
+    })).toThrow(RangeError);
+    expect(() => kernel64.decodeThreeRgbaDepthAndLuma({
+      width: 2, height: 2, depthRgba: rgba, colorRgba: rgba, outDepth: same, outLuma: overlapping,
+    })).toThrow(RangeError);
+    const ok = kernel64.decodeThreeRgbaDepthAndLuma({
+      width: 2, height: 2, depthRgba: rgba, colorRgba: rgba, outDepth: same, outLuma: disjoint,
+    });
+    expect(ok.depth).toBe(same);
+    expect(ok.luma).toBe(disjoint);
+    expect(ok.pixelCount).toBe(4);
+  });
 });

@@ -7,17 +7,8 @@
 
 #![forbid(unsafe_code)]
 
-use crate::scalar_clamp_sort::copy_slice_prefix;
+use crate::scalar_clamp_sort::{clamp_u32, copy_slice_prefix};
 use crate::{sqrt_f64, Scene3dKernelError};
-
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-use core::arch::wasm32::{
-    f32x4, f32x4_add, f32x4_le, f32x4_mul, f32x4_splat, f32x4_sub, i32x4_bitmask,
-};
-#[cfg(all(target_arch = "wasm64", target_feature = "simd128"))]
-use core::arch::wasm64::{
-    f32x4, f32x4_add, f32x4_le, f32x4_mul, f32x4_splat, f32x4_sub, i32x4_bitmask,
-};
 
 const MM_TO_M: f64 = 0.001;
 const MIN_CLEARANCE_M: f64 = 0.0005;
@@ -32,8 +23,8 @@ pub(crate) const CELL_PRUNE_EPS_RATIO: f64 = 1e-5;
 pub(crate) const MIN_HASH_BUCKETS: usize = 64;
 pub(crate) const MAX_HASH_BUCKETS: usize = 65_536;
 
-/// 중심 셀 우선(맨해튼 거리 0 -> 1 -> 2 -> 3) 27개 이웃 셀 오프셋.
-pub(crate) const NEIGHBOR_OFFSETS_27: [(i32, i32, i32); 27] = [
+/// 중심 셀 우선(맨해튼 거리 0 -> 1 -> 2 -> 3) 27개 이웃 셀 오프셋 (`i8` 패킹).
+pub(crate) const NEIGHBOR_OFFSETS_27: [(i8, i8, i8); 27] = [
     (0, 0, 0),
     (-1, 0, 0),
     (1, 0, 0),
@@ -213,7 +204,7 @@ pub fn resolve_vrm_garment_skin_pushout_f32(
     let clearance_m = (options.min_clearance_mm * MM_TO_M).max(MIN_CLEARANCE_M);
     let search_radius_m = options.collision_search_radius_m.max(MIN_PUSHOUT_RADIUS_M);
     let max_radius_sq = search_radius_m * search_radius_m;
-    let iterations = options.pushout_iterations.clamp(1, 6);
+    let iterations = clamp_u32(options.pushout_iterations, 1, 6);
     let grid = SpatialHashGrid::build(body_positions, search_radius_m)?;
     let (mut initial_penetration_count, mut max_pushout_m) = (0u32, 0.0_f64);
 

@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  VECTOR_LINEART_MAX_NUMERIC_EDGE_KEY_VERTICES,
   createLookAtViewMatrix,
   createOrthographicProjectionMatrix,
   createPerspectiveProjectionMatrix,
   createVectorLineArtCubeMesh,
   createVectorLineArtCylinderMesh,
   extract3dVectorLineArt,
+  makeVectorLineArtEdgeKey,
   type IndexedTriangleMesh,
 } from "./studio-3d-vector-lineart-extractor";
 
@@ -257,5 +259,19 @@ describe("studio-3d-vector-lineart-extractor", () => {
     expect(orthoResult.stats.silhouetteEdgeCount).toBe(6);
     expect(orthoResult.stats.creaseEdgeCount).toBe(3);
     expect(orthoResult.polylines.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("정점 수가 94,906,265를 초과하면 엣지 키를 문자열로 전환해 MAX_SAFE_INTEGER 충돌을 막는다", () => {
+    expect(VECTOR_LINEART_MAX_NUMERIC_EDGE_KEY_VERTICES).toBe(94_906_265);
+    const safeLimit = VECTOR_LINEART_MAX_NUMERIC_EDGE_KEY_VERTICES;
+    expect(typeof makeVectorLineArtEdgeKey(1, 2, safeLimit)).toBe("number");
+    expect(makeVectorLineArtEdgeKey(1, 2, safeLimit)).toBe(safeLimit + 2);
+
+    const largeCount = safeLimit + 1;
+    const keyA = makeVectorLineArtEdgeKey(safeLimit - 1, safeLimit, largeCount);
+    const keyB = makeVectorLineArtEdgeKey(safeLimit - 2, largeCount, largeCount);
+    expect(keyA).toBe(`${safeLimit - 1}:${safeLimit}`);
+    expect(keyB).toBe(`${safeLimit - 2}:${largeCount}`);
+    expect(keyA).not.toBe(keyB);
   });
 });

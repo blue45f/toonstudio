@@ -15,6 +15,7 @@ import {
   cancelStudioSculptStrokeSession,
   consumeStudioSculptStrokeReceipt,
   createStudioSculptStrokeSession,
+  readStudioSculptStrokePositionsView,
   readStudioSculptStrokePreview,
   sealStudioSculptStrokeSession,
   type StudioSculptStrokeBrush,
@@ -181,5 +182,49 @@ describe("한 조형 gesture의 순수 임시 session", () => {
     const before = serializeStudioEditableMesh(mesh);
     expect(() => createStudioSculptStrokeSession(source(mesh), BRUSH)).toThrow(/표시/u);
     expect(serializeStudioEditableMesh(mesh)).toEqual(before);
+  });
+
+  it("readStudioSculptStrokePositionsView는 drawing 중에만 반환하고 미실체화 이전 미리보기는 만료/종료 후 차단한다", () => {
+    const mesh = fixture(true), session = createStudioSculptStrokeSession(source(mesh), BRUSH);
+    expect(readStudioSculptStrokePositionsView(session)).toBeNull();
+    append(session, POINTS[0]!);
+    const preview1 = readStudioSculptStrokePreview(session);
+    if (!preview1) throw new Error("첫 sample 미리보기가 없습니다.");
+    const liveView = readStudioSculptStrokePositionsView(session);
+    expect(liveView).toBeInstanceOf(Float32Array);
+
+    // sample 2를 추가하면 미실체화 preview1은 새 revision의 메시를 반환하지 않고 예외를 던진다.
+    append(session, POINTS[1]!);
+    const preview2 = readStudioSculptStrokePreview(session);
+    if (!preview2) throw new Error("두 번째 sample 미리보기가 없습니다.");
+    expect(() => preview1.mesh).toThrow(/만료|다음 단계/u);
+    expect(() => preview1.meshHash).toThrow(/만료|다음 단계/u);
+
+    // 이미 읽은 preview2 스냅샷은 다음 sample 이후에도 유지된다.
+    const snap2 = preview2.mesh;
+    append(session, POINTS[2]!);
+    const preview3 = readStudioSculptStrokePreview(session);
+    if (!preview3) throw new Error("세 번째 sample 미리보기가 없습니다.");
+    expect(preview2.mesh).toBe(snap2);
+
+    // seal 후에는 아레나가 해제되므로 라이브 좌표 뷰는 null이어야 한다.
+    const receipt = sealStudioSculptStrokeSession(session);
+    if (!receipt) throw new Error("seal receipt가 없습니다.");
+    expect(readStudioSculptStrokePositionsView(session)).toBeNull();
+    // seal이 방금 실체화한 최종 preview3는 조회 가능하지만 cancel 뒤 미실체화 preview는 차단된다.
+    expect(preview3.meshHash).toBe(hashStudioEditableMesh(preview3.mesh));
+
+    const session2 = createStudioSculptStrokeSession(source(mesh), BRUSH);
+    append(session2, POINTS[0]!);
+    const unread = readStudioSculptStrokePreview(session2);
+    if (!unread) throw new Error("취소 테스트 미리보기가 없습니다.");
+    cancelStudioSculptStrokeSession(session2);
+    expect(readStudioSculptStrokePositionsView(session2)).toBeNull();
+    expect(() => unread.mesh).toThrow(/종료/u);
+    expect(() => unread.meshHash).toThrow(/종료/u);
+
+    const committed = consumeStudioSculptStrokeReceipt(receipt, (data) => data);
+    expect(committed.sampleCount).toBe(3);
+    expect(readStudioSculptStrokePositionsView(session)).toBeNull();
   });
 });

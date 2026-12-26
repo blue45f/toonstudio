@@ -249,6 +249,20 @@ pub(crate) fn precompute_capsule_segments(
     }
 }
 
+#[inline(never)]
+pub(crate) fn build_precomputed_capsules(
+    cap_chunks: &[[f64; XPBD_SAMPLED_CAPSULE_F64_STRIDE]],
+) -> Result<Vec<PrecomputedCapsuleSegments>, Scene3dKernelError> {
+    let mut pre_caps = Vec::new();
+    pre_caps
+        .try_reserve_exact(cap_chunks.len())
+        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
+    for cap in cap_chunks {
+        pre_caps.push(precompute_capsule_segments(cap));
+    }
+    Ok(pre_caps)
+}
+
 #[inline]
 pub(crate) fn capsule_best_distance(
     p: [f64; 3],
@@ -355,13 +369,7 @@ pub fn xpbd_solve_sampled_capsules_f32(
         return Ok(p_cnt);
     }
 
-    let mut pre_caps = Vec::new();
-    pre_caps
-        .try_reserve_exact(c_cnt)
-        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
-    for cap in cap_chunks {
-        pre_caps.push(precompute_capsule_segments(cap));
-    }
+    let pre_caps = build_precomputed_capsules(cap_chunks)?;
 
     let (pos_v, _) = positions.as_chunks_mut::<3>();
     for p in 0..p_cnt {

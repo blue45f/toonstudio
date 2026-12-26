@@ -1,13 +1,17 @@
 import {
   compileStudioClothXpbdModelV2,
   createStudioClothXpbdRuntimeV2,
-  stepStudioClothXpbdV2,
+  stepStudioClothXpbdV2Verified,
+  verifyStudioClothXpbdTopologyV2,
   type StudioClothXpbdCapsuleFrameV2,
   type StudioClothXpbdCompiledModelV2,
   type StudioClothXpbdFailureCodeV2,
   type StudioClothXpbdKinematicPinV2,
 } from "../workspace/cloth-xpbd-kernel";
-import { sha256HexPortable } from "../studio-sha256";
+import {
+  hashXpbdText as hashText,
+  hashXpbdTypedArray as hashTypedArray,
+} from "../workspace/cloth-xpbd-hash-fast";
 
 import type { StudioVrmProportionMetrics } from "./studio-vrm-proportion-core";
 import { fitStudioVrmSkirtWaistClearance } from "./studio-vrm-skirt-waist-clearance";
@@ -296,30 +300,6 @@ function normalizeWaistFrame(
       forward: freezeVec3(forward),
     }),
   };
-}
-
-function hashText(value: string): string {
-  return sha256HexPortable(new TextEncoder().encode(value));
-}
-
-function typedArrayBytes(values: Float32Array | Uint32Array): Uint8Array {
-  const bytes = new Uint8Array(4 + values.length * 4);
-  const view = new DataView(bytes.buffer);
-  view.setUint32(0, values.length, true);
-  if (values instanceof Float32Array) {
-    for (let index = 0; index < values.length; index += 1) {
-      view.setFloat32(4 + index * 4, values[index]!, true);
-    }
-  } else {
-    for (let index = 0; index < values.length; index += 1) {
-      view.setUint32(4 + index * 4, values[index]!, true);
-    }
-  }
-  return bytes;
-}
-
-function hashTypedArray(values: Float32Array | Uint32Array): string {
-  return sha256HexPortable(typedArrayBytes(values));
 }
 
 function metricsError(value: unknown): string | undefined {
@@ -875,6 +855,9 @@ function solveUnchecked(
     );
   }
   const runtime = runtimeResult.runtime;
+  if (!verifyStudioClothXpbdTopologyV2(topology.compiledModel)) {
+    return unavailable("topology-mismatch", "The compiled XPBD model arrays no longer match their topology hash.");
+  }
   const waist = waistPoints(topology, normalizedCurrentWaist.frame);
   const kernelReceiptHashes: string[] = [];
   let maxCapsulePenetration = 0;
@@ -884,7 +867,7 @@ function solveUnchecked(
     const currentAlpha = (step + 1) / restToPoseSteps;
     const capsules = normalizedBody.capsules.map((capsule) =>
       capsuleFrameAt(capsule, previousAlpha, currentAlpha));
-    const stepped = stepStudioClothXpbdV2(runtime, {
+    const stepped = stepStudioClothXpbdV2Verified(runtime, {
       expectedStepIndex: step,
       expectedTopologySha256: topology.compiledModel.topologySha256,
       kinematicPins: pinFrameAt(waist, previousAlpha, currentAlpha),

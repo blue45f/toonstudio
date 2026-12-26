@@ -1,4 +1,9 @@
-import { sha256HexPortable } from "../studio-sha256";
+import {
+  hashXpbdFloat32 as hashFloat32,
+  hashXpbdText as hashText,
+  hashXpbdUint32 as hashUint32,
+  hashXpbdUint8 as hashUint8,
+} from "./cloth-xpbd-hash-fast";
 import { tryWasmBuildXpbdSelfCollisionPairs, tryWasmFinalizeXpbdVelocityFrictionAndMetrics, tryWasmSolveXpbdDistanceConstraints, tryWasmSolveXpbdSampledCapsules, tryWasmSolveXpbdSelfCollisionPairs, tryWasmStepXpbdSubstep } from "../wasm64/scene3d-accelerator/scene3d-wasm64-xpbd-cloth-ops";
 
 /**
@@ -327,49 +332,6 @@ function triangleDoubleAreaSquared(
   const cy = abz * acx - abx * acz;
   const cz = abx * acy - aby * acx;
   return cx * cx + cy * cy + cz * cz;
-}
-
-function bytesForFloat32(values: Float32Array): Uint8Array {
-  const bytes = new Uint8Array(4 + values.length * 4);
-  const view = new DataView(bytes.buffer);
-  view.setUint32(0, values.length, true);
-  for (let index = 0; index < values.length; index += 1) {
-    view.setFloat32(4 + index * 4, values[index]!, true);
-  }
-  return bytes;
-}
-
-function bytesForUint32(values: Uint32Array): Uint8Array {
-  const bytes = new Uint8Array(4 + values.length * 4);
-  const view = new DataView(bytes.buffer);
-  view.setUint32(0, values.length, true);
-  for (let index = 0; index < values.length; index += 1) {
-    view.setUint32(4 + index * 4, values[index]!, true);
-  }
-  return bytes;
-}
-
-function bytesForUint8(values: Uint8Array): Uint8Array {
-  const bytes = new Uint8Array(4 + values.length);
-  new DataView(bytes.buffer).setUint32(0, values.length, true);
-  bytes.set(values, 4);
-  return bytes;
-}
-
-function hashText(value: string): string {
-  return sha256HexPortable(new TextEncoder().encode(value));
-}
-
-function hashFloat32(values: Float32Array): string {
-  return sha256HexPortable(bytesForFloat32(values));
-}
-
-function hashUint32(values: Uint32Array): string {
-  return sha256HexPortable(bytesForUint32(values));
-}
-
-function hashUint8(values: Uint8Array): string {
-  return sha256HexPortable(bytesForUint8(values));
 }
 
 function stablePairNormal(a: number, b: number): StudioClothXpbdVec3V2 {
@@ -1643,6 +1605,7 @@ function validateOutput(values: Float32Array, label: string): string | undefined
 function stepStudioClothXpbdV2Unchecked(
   runtime: StudioClothXpbdRuntimeV2,
   input: StudioClothXpbdStepInputV2,
+  topologyAlreadyVerified = false,
 ): StudioClothXpbdStepResultV2 {
   const model = runtime.model;
   if (!Number.isSafeInteger(input.expectedStepIndex) || input.expectedStepIndex < 0) {
@@ -1666,7 +1629,7 @@ function stepStudioClothXpbdV2Unchecked(
   if (input.capsules !== undefined && !Array.isArray(input.capsules)) {
     return failure("invalid-input", "capsules must be an array.");
   }
-  if (topologyHash(model) !== model.topologySha256) {
+  if (!topologyAlreadyVerified && topologyHash(model) !== model.topologySha256) {
     return failure("topology-mismatch", "The compiled model arrays no longer match their topology hash.");
   }
   if (
@@ -1906,6 +1869,24 @@ function stepStudioClothXpbdV2Unchecked(
   return { ok: true, receipt };
 }
 
+/** 다중 서브스텝 호출자가 시작 전 `topologyHash`를 1회 검증한 뒤 호출하는 고속 스텝 진입점. */
+export function verifyStudioClothXpbdTopologyV2(model: StudioClothXpbdCompiledModelV2): boolean {
+  return topologyHash(model) === model.topologySha256;
+}
+
+export function stepStudioClothXpbdV2Verified(
+  runtime: StudioClothXpbdRuntimeV2,
+  input: StudioClothXpbdStepInputV2,
+): StudioClothXpbdStepResultV2 {
+  try {
+    if (!isRecordObject(runtime)) return failure("invalid-input", "Runtime must be an object.");
+    if (!isRecordObject(input)) return failure("invalid-input", "Step input must be an object.");
+    return stepStudioClothXpbdV2Unchecked(runtime, input, true);
+  } catch {
+    return failure("invalid-input", "Step input could not be validated safely.");
+  }
+}
+
 export function stepStudioClothXpbdV2(
   runtime: StudioClothXpbdRuntimeV2,
   input: StudioClothXpbdStepInputV2,
@@ -1917,7 +1898,7 @@ export function stepStudioClothXpbdV2(
     if (!isRecordObject(input)) {
       return failure("invalid-input", "Step input must be an object.");
     }
-    return stepStudioClothXpbdV2Unchecked(runtime, input);
+    return stepStudioClothXpbdV2Unchecked(runtime, input, false);
   } catch {
     return failure("invalid-input", "Step input could not be validated safely.");
   }

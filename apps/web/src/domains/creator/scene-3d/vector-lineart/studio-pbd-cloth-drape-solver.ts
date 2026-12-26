@@ -206,6 +206,9 @@ export class StudioPbdClothDrapeSolver {
   private simTimeSec = 0;
   private totalSteps = 0;
   private nanGuardsTriggered = 0;
+  private scratchX = 0;
+  private scratchY = 0;
+  private scratchZ = 0;
 
   constructor(
     mesh: ClothGarmentMeshData,
@@ -313,17 +316,33 @@ export class StudioPbdClothDrapeSolver {
     for (let i = 0; i < count; i += 1) this.step(dtSec);
   }
 
-  private clampDisp(dx: number, dy: number, dz: number, maxLen: number): readonly [number, number, number] {
+  private clampDispToScratch(dx: number, dy: number, dz: number, maxLen: number): void {
     if (!isSafeVec3(dx, dy, dz)) {
       this.nanGuardsTriggered += 1;
-      return [0, 0, 0];
+      this.scratchX = 0;
+      this.scratchY = 0;
+      this.scratchZ = 0;
+      return;
     }
     const lenSq = dx * dx + dy * dy + dz * dz;
     if (lenSq > maxLen * maxLen && lenSq > 1e-12) {
       const scale = maxLen / Math.sqrt(lenSq);
-      return [dx * scale, dy * scale, dz * scale];
+      this.scratchX = dx * scale;
+      this.scratchY = dy * scale;
+      this.scratchZ = dz * scale;
+      return;
     }
-    return [dx, dy, dz];
+    this.scratchX = dx;
+    this.scratchY = dy;
+    this.scratchZ = dz;
+  }
+
+  private applyBendVert(off: number, w: number, qx: number, qy: number, qz: number, factor: number, maxBendDisp: number): void {
+    if (w <= 0) return;
+    this.clampDispToScratch(qx * w * factor, qy * w * factor, qz * w * factor, maxBendDisp);
+    this.predicted[off] = (this.predicted[off] ?? 0) + this.scratchX;
+    this.predicted[off + 1] = (this.predicted[off + 1] ?? 0) + this.scratchY;
+    this.predicted[off + 2] = (this.predicted[off + 2] ?? 0) + this.scratchZ;
   }
 
   private runPredictPass(subDt: number, dampingFactor: number): void {
@@ -380,20 +399,23 @@ export class StudioPbdClothDrapeSolver {
         (0.5 * Math.sin(simTime * 7.3 + py * 3.1) + 0.5 * Math.cos(simTime * 11.1 + px * 2.7));
       const windScale = gust + turb;
 
-      const [nvx, nvy, nvz] = this.clampDisp(
+      this.clampDispToScratch(
         (vx + (gx + wx * windScale) * subDt) * dampingFactor,
         (vy + (gy + wy * windScale) * subDt) * dampingFactor,
         (vz + (gz + wz * windScale) * subDt) * dampingFactor,
         maxSpeed,
       );
-      const [sdx, sdy, sdz] = this.clampDisp(nvx * subDt, nvy * subDt, nvz * subDt, maxDisp);
+      const nvx = this.scratchX;
+      const nvy = this.scratchY;
+      const nvz = this.scratchZ;
+      this.clampDispToScratch(nvx * subDt, nvy * subDt, nvz * subDt, maxDisp);
 
       this.velocities[off] = nvx;
       this.velocities[off + 1] = nvy;
       this.velocities[off + 2] = nvz;
-      this.predicted[off] = px + sdx;
-      this.predicted[off + 1] = py + sdy;
-      this.predicted[off + 2] = pz + sdz;
+      this.predicted[off] = px + this.scratchX;
+      this.predicted[off + 1] = py + this.scratchY;
+      this.predicted[off + 2] = pz + this.scratchZ;
     }
   }
 
@@ -417,12 +439,15 @@ export class StudioPbdClothDrapeSolver {
 
       const deltaLambda = -(dist - c.restLength) / (wSum + c.compliance / dtSq);
       const invDist = 1 / dist;
-      const [cx, cy, cz] = this.clampDisp(
+      this.clampDispToScratch(
         dx * invDist * deltaLambda,
         dy * invDist * deltaLambda,
         dz * invDist * deltaLambda,
         maxDisp,
       );
+      const cx = this.scratchX;
+      const cy = this.scratchY;
+      const cz = this.scratchZ;
 
       if (w1 > 0) {
         this.predicted[o1] = (this.predicted[o1] ?? 0) + cx * w1;
@@ -518,17 +543,10 @@ export class StudioPbdClothDrapeSolver {
       if (denom <= 1e-10) continue;
 
       const factor = (cErr * Math.sqrt(oneMinusD2)) / denom;
-      const applyVert = (off: number, w: number, qx: number, qy: number, qz: number) => {
-        if (w <= 0) return;
-        const [dx, dy, dz] = this.clampDisp(qx * w * factor, qy * w * factor, qz * w * factor, maxBendDisp);
-        this.predicted[off] = (this.predicted[off] ?? 0) + dx;
-        this.predicted[off + 1] = (this.predicted[off + 1] ?? 0) + dy;
-        this.predicted[off + 2] = (this.predicted[off + 2] ?? 0) + dz;
-      };
-      applyVert(o1, w1, q1x, q1y, q1z);
-      applyVert(o2, w2, q2x, q2y, q2z);
-      applyVert(o3, w3, q3x, q3y, q3z);
-      applyVert(o4, w4, q4x, q4y, q4z);
+      this.applyBendVert(o1, w1, q1x, q1y, q1z, factor, maxBendDisp);
+      this.applyBendVert(o2, w2, q2x, q2y, q2z, factor, maxBendDisp);
+      this.applyBendVert(o3, w3, q3x, q3y, q3z, factor, maxBendDisp);
+      this.applyBendVert(o4, w4, q4x, q4y, q4z, factor, maxBendDisp);
     }
   }
 
@@ -566,10 +584,10 @@ export class StudioPbdClothDrapeSolver {
         this.nanGuardsTriggered += 1;
       }
 
-      const [cdx, cdy, cdz] = this.clampDisp(px - prevX, py - prevY, pz - prevZ, maxDisp);
-      px = prevX + cdx;
-      py = prevY + cdy;
-      pz = prevZ + cdz;
+      this.clampDispToScratch(px - prevX, py - prevY, pz - prevZ, maxDisp);
+      px = prevX + this.scratchX;
+      py = prevY + this.scratchY;
+      pz = prevZ + this.scratchZ;
 
       for (const col of this.colliders) {
         const abx = col.ex - col.sx;
@@ -632,12 +650,15 @@ export class StudioPbdClothDrapeSolver {
       py = clamp(py, -MAX_COORD, MAX_COORD);
       pz = clamp(pz, -MAX_COORD, MAX_COORD);
 
-      const [nvx, nvy, nvz] = this.clampDisp(
+      this.clampDispToScratch(
         (px - prevX) * invDt,
         (py - prevY) * invDt,
         (pz - prevZ) * invDt,
         maxSpeed,
       );
+      const nvx = this.scratchX;
+      const nvy = this.scratchY;
+      const nvz = this.scratchZ;
 
       this.positions[off] = px;
       this.positions[off + 1] = py;

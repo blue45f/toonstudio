@@ -14,6 +14,11 @@ import {
   type StudioWebGpuPoolLimitsLike,
 } from "../scene-3d/core-runtime/studio-webgpu-compute-device-pool";
 import { getReadyScene3dWasmKernel, type Scene3dWasmKernel } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
+import {
+  createScene3dPersistentArena,
+  type Scene3dArenaSlot,
+  type Scene3dPersistentArena,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-persistent-arena";
 
 export const VRM_SKIN_MORPH_WORKGROUP_SIZE = 64 as const;
 export const VRM_SKIN_MORPH_ENTRY_POINT = "cs_vrm_sparse_morph_and_skin" as const;
@@ -321,9 +326,9 @@ function applySkinningCpu(
 
   for (let v = 0; v < vertexCount; v += 1) {
     const p3 = v * 3, i4 = v * 4;
-    const [px, py, pz] = [morphedPositions[p3]!, morphedPositions[p3 + 1]!, morphedPositions[p3 + 2]!];
-    const [nx, ny, nz] = [baseNormals[p3]!, baseNormals[p3 + 1]!, baseNormals[p3 + 2]!];
-    const [w0, w1, w2, w3] = [skinWeights[i4]!, skinWeights[i4 + 1]!, skinWeights[i4 + 2]!, skinWeights[i4 + 3]!];
+    const px = morphedPositions[p3]!, py = morphedPositions[p3 + 1]!, pz = morphedPositions[p3 + 2]!;
+    const nx = baseNormals[p3]!, ny = baseNormals[p3 + 1]!, nz = baseNormals[p3 + 2]!;
+    const w0 = skinWeights[i4]!, w1 = skinWeights[i4 + 1]!, w2 = skinWeights[i4 + 2]!, w3 = skinWeights[i4 + 3]!;
     const wSum = w0 + w1 + w2 + w3;
     if (boneCount === 0 || wSum <= 1e-8) {
       outPos[p3] = px; outPos[p3 + 1] = py; outPos[p3 + 2] = pz;
@@ -331,20 +336,49 @@ function applySkinningCpu(
       continue;
     }
     const invW = 1 / wSum;
-    const ws = [w0, w1, w2, w3];
+    const maxBone = boneCount - 1;
 
     if (skinMode === "lbs" && boneMatrices) {
       let ox = 0, oy = 0, oz = 0, onx = 0, ony = 0, onz = 0;
-      for (let k = 0; k < 4; k += 1) {
-        const w = ws[k]! * invW;
-        if (w === 0) continue;
-        const m = Math.min(skinJoints[i4 + k]!, boneCount - 1) * 16;
-        ox += (boneMatrices[m]! * px + boneMatrices[m + 4]! * py + boneMatrices[m + 8]! * pz + boneMatrices[m + 12]!) * w;
-        oy += (boneMatrices[m + 1]! * px + boneMatrices[m + 5]! * py + boneMatrices[m + 9]! * pz + boneMatrices[m + 13]!) * w;
-        oz += (boneMatrices[m + 2]! * px + boneMatrices[m + 6]! * py + boneMatrices[m + 10]! * pz + boneMatrices[m + 14]!) * w;
-        onx += (boneMatrices[m]! * nx + boneMatrices[m + 4]! * ny + boneMatrices[m + 8]! * nz) * w;
-        ony += (boneMatrices[m + 1]! * nx + boneMatrices[m + 5]! * ny + boneMatrices[m + 9]! * nz) * w;
-        onz += (boneMatrices[m + 2]! * nx + boneMatrices[m + 6]! * ny + boneMatrices[m + 10]! * nz) * w;
+      const j0 = Math.min(skinJoints[i4]!, maxBone) * 16;
+      const j1 = Math.min(skinJoints[i4 + 1]!, maxBone) * 16;
+      const j2 = Math.min(skinJoints[i4 + 2]!, maxBone) * 16;
+      const j3 = Math.min(skinJoints[i4 + 3]!, maxBone) * 16;
+      if (w0 !== 0) {
+        const w = w0 * invW;
+        ox += (boneMatrices[j0]! * px + boneMatrices[j0 + 4]! * py + boneMatrices[j0 + 8]! * pz + boneMatrices[j0 + 12]!) * w;
+        oy += (boneMatrices[j0 + 1]! * px + boneMatrices[j0 + 5]! * py + boneMatrices[j0 + 9]! * pz + boneMatrices[j0 + 13]!) * w;
+        oz += (boneMatrices[j0 + 2]! * px + boneMatrices[j0 + 6]! * py + boneMatrices[j0 + 10]! * pz + boneMatrices[j0 + 14]!) * w;
+        onx += (boneMatrices[j0]! * nx + boneMatrices[j0 + 4]! * ny + boneMatrices[j0 + 8]! * nz) * w;
+        ony += (boneMatrices[j0 + 1]! * nx + boneMatrices[j0 + 5]! * ny + boneMatrices[j0 + 9]! * nz) * w;
+        onz += (boneMatrices[j0 + 2]! * nx + boneMatrices[j0 + 6]! * ny + boneMatrices[j0 + 10]! * nz) * w;
+      }
+      if (w1 !== 0) {
+        const w = w1 * invW;
+        ox += (boneMatrices[j1]! * px + boneMatrices[j1 + 4]! * py + boneMatrices[j1 + 8]! * pz + boneMatrices[j1 + 12]!) * w;
+        oy += (boneMatrices[j1 + 1]! * px + boneMatrices[j1 + 5]! * py + boneMatrices[j1 + 9]! * pz + boneMatrices[j1 + 13]!) * w;
+        oz += (boneMatrices[j1 + 2]! * px + boneMatrices[j1 + 6]! * py + boneMatrices[j1 + 10]! * pz + boneMatrices[j1 + 14]!) * w;
+        onx += (boneMatrices[j1]! * nx + boneMatrices[j1 + 4]! * ny + boneMatrices[j1 + 8]! * nz) * w;
+        ony += (boneMatrices[j1 + 1]! * nx + boneMatrices[j1 + 5]! * ny + boneMatrices[j1 + 9]! * nz) * w;
+        onz += (boneMatrices[j1 + 2]! * nx + boneMatrices[j1 + 6]! * ny + boneMatrices[j1 + 10]! * nz) * w;
+      }
+      if (w2 !== 0) {
+        const w = w2 * invW;
+        ox += (boneMatrices[j2]! * px + boneMatrices[j2 + 4]! * py + boneMatrices[j2 + 8]! * pz + boneMatrices[j2 + 12]!) * w;
+        oy += (boneMatrices[j2 + 1]! * px + boneMatrices[j2 + 5]! * py + boneMatrices[j2 + 9]! * pz + boneMatrices[j2 + 13]!) * w;
+        oz += (boneMatrices[j2 + 2]! * px + boneMatrices[j2 + 6]! * py + boneMatrices[j2 + 10]! * pz + boneMatrices[j2 + 14]!) * w;
+        onx += (boneMatrices[j2]! * nx + boneMatrices[j2 + 4]! * ny + boneMatrices[j2 + 8]! * nz) * w;
+        ony += (boneMatrices[j2 + 1]! * nx + boneMatrices[j2 + 5]! * ny + boneMatrices[j2 + 9]! * nz) * w;
+        onz += (boneMatrices[j2 + 2]! * nx + boneMatrices[j2 + 6]! * ny + boneMatrices[j2 + 10]! * nz) * w;
+      }
+      if (w3 !== 0) {
+        const w = w3 * invW;
+        ox += (boneMatrices[j3]! * px + boneMatrices[j3 + 4]! * py + boneMatrices[j3 + 8]! * pz + boneMatrices[j3 + 12]!) * w;
+        oy += (boneMatrices[j3 + 1]! * px + boneMatrices[j3 + 5]! * py + boneMatrices[j3 + 9]! * pz + boneMatrices[j3 + 13]!) * w;
+        oz += (boneMatrices[j3 + 2]! * px + boneMatrices[j3 + 6]! * py + boneMatrices[j3 + 10]! * pz + boneMatrices[j3 + 14]!) * w;
+        onx += (boneMatrices[j3]! * nx + boneMatrices[j3 + 4]! * ny + boneMatrices[j3 + 8]! * nz) * w;
+        ony += (boneMatrices[j3 + 1]! * nx + boneMatrices[j3 + 5]! * ny + boneMatrices[j3 + 9]! * nz) * w;
+        onz += (boneMatrices[j3 + 2]! * nx + boneMatrices[j3 + 6]! * ny + boneMatrices[j3 + 10]! * nz) * w;
       }
       outPos[p3] = ox; outPos[p3 + 1] = oy; outPos[p3 + 2] = oz;
       writeNormalized3(outNrm, p3, onx, ony, onz);
@@ -352,21 +386,41 @@ function applySkinningCpu(
     }
 
     if (!boneDualQuats) continue;
-    let leadK = 0;
-    for (let k = 1; k < 4; k += 1) if (ws[k]! > ws[leadK]!) leadK = k;
-    const refOff = Math.min(skinJoints[i4 + leadK]!, boneCount - 1) * 8;
-    const [refX, refY, refZ, refW] = [boneDualQuats[refOff]!, boneDualQuats[refOff + 1]!, boneDualQuats[refOff + 2]!, boneDualQuats[refOff + 3]!];
+    const o0 = Math.min(skinJoints[i4]!, maxBone) * 8;
+    const o1 = Math.min(skinJoints[i4 + 1]!, maxBone) * 8;
+    const o2 = Math.min(skinJoints[i4 + 2]!, maxBone) * 8;
+    const o3 = Math.min(skinJoints[i4 + 3]!, maxBone) * 8;
+    let leadOff = o0;
+    let leadW = w0;
+    if (w1 > leadW) { leadW = w1; leadOff = o1; }
+    if (w2 > leadW) { leadW = w2; leadOff = o2; }
+    if (w3 > leadW) { leadOff = o3; }
+    const refX = boneDualQuats[leadOff]!, refY = boneDualQuats[leadOff + 1]!, refZ = boneDualQuats[leadOff + 2]!, refW = boneDualQuats[leadOff + 3]!;
 
     let rx = 0, ry = 0, rz = 0, rw = 0, dx = 0, dy = 0, dz = 0, dw = 0;
-    for (let k = 0; k < 4; k += 1) {
-      const wk = ws[k]! * invW;
-      if (wk === 0) continue;
-      const off = Math.min(skinJoints[i4 + k]!, boneCount - 1) * 8;
-      const [qx, qy, qz, qw] = [boneDualQuats[off]!, boneDualQuats[off + 1]!, boneDualQuats[off + 2]!, boneDualQuats[off + 3]!];
-      const s = wk * (refX * qx + refY * qy + refZ * qz + refW * qw < 0 ? -1 : 1);
+    if (w0 !== 0) {
+      const qx = boneDualQuats[o0]!, qy = boneDualQuats[o0 + 1]!, qz = boneDualQuats[o0 + 2]!, qw = boneDualQuats[o0 + 3]!;
+      const s = (w0 * invW) * (refX * qx + refY * qy + refZ * qz + refW * qw < 0 ? -1 : 1);
       rx += qx * s; ry += qy * s; rz += qz * s; rw += qw * s;
-      dx += boneDualQuats[off + 4]! * s; dy += boneDualQuats[off + 5]! * s;
-      dz += boneDualQuats[off + 6]! * s; dw += boneDualQuats[off + 7]! * s;
+      dx += boneDualQuats[o0 + 4]! * s; dy += boneDualQuats[o0 + 5]! * s; dz += boneDualQuats[o0 + 6]! * s; dw += boneDualQuats[o0 + 7]! * s;
+    }
+    if (w1 !== 0) {
+      const qx = boneDualQuats[o1]!, qy = boneDualQuats[o1 + 1]!, qz = boneDualQuats[o1 + 2]!, qw = boneDualQuats[o1 + 3]!;
+      const s = (w1 * invW) * (refX * qx + refY * qy + refZ * qz + refW * qw < 0 ? -1 : 1);
+      rx += qx * s; ry += qy * s; rz += qz * s; rw += qw * s;
+      dx += boneDualQuats[o1 + 4]! * s; dy += boneDualQuats[o1 + 5]! * s; dz += boneDualQuats[o1 + 6]! * s; dw += boneDualQuats[o1 + 7]! * s;
+    }
+    if (w2 !== 0) {
+      const qx = boneDualQuats[o2]!, qy = boneDualQuats[o2 + 1]!, qz = boneDualQuats[o2 + 2]!, qw = boneDualQuats[o2 + 3]!;
+      const s = (w2 * invW) * (refX * qx + refY * qy + refZ * qz + refW * qw < 0 ? -1 : 1);
+      rx += qx * s; ry += qy * s; rz += qz * s; rw += qw * s;
+      dx += boneDualQuats[o2 + 4]! * s; dy += boneDualQuats[o2 + 5]! * s; dz += boneDualQuats[o2 + 6]! * s; dw += boneDualQuats[o2 + 7]! * s;
+    }
+    if (w3 !== 0) {
+      const qx = boneDualQuats[o3]!, qy = boneDualQuats[o3 + 1]!, qz = boneDualQuats[o3 + 2]!, qw = boneDualQuats[o3 + 3]!;
+      const s = (w3 * invW) * (refX * qx + refY * qy + refZ * qz + refW * qw < 0 ? -1 : 1);
+      rx += qx * s; ry += qy * s; rz += qz * s; rw += qw * s;
+      dx += boneDualQuats[o3 + 4]! * s; dy += boneDualQuats[o3 + 5]! * s; dz += boneDualQuats[o3 + 6]! * s; dw += boneDualQuats[o3 + 7]! * s;
     }
     const rLen = Math.hypot(rx, ry, rz, rw);
     if (rLen <= 1e-8) {
@@ -391,6 +445,78 @@ function applySkinningCpu(
   return { positions: outPos, normals: outNrm };
 }
 
+interface PackedStaticMeshBuffers {
+  readonly baseNormalsRef: Float32Array | undefined;
+  readonly skinJointsRef: Uint16Array | Uint32Array;
+  readonly skinWeightsRef: Float32Array;
+  readonly morphDeltasRef: Float32Array;
+  readonly targetCount: number;
+  readonly baseVertsF32: Float32Array;
+  readonly influenceBuf: ArrayBuffer;
+  readonly morphVec4: Float32Array;
+}
+
+const staticPackedMeshCache = new WeakMap<Float32Array, PackedStaticMeshBuffers>();
+
+function getOrPackStaticMeshBuffers(
+  basePositions: Float32Array,
+  baseNormalsInput: Float32Array | undefined,
+  normals: Float32Array,
+  skinJoints: Uint16Array | Uint32Array,
+  skinWeights: Float32Array,
+  morphTargetDeltas: Float32Array,
+  vertexCount: number,
+  targetCount: number,
+  rawMorphCount: number,
+): PackedStaticMeshBuffers {
+  const cached = staticPackedMeshCache.get(basePositions);
+  if (
+    cached
+    && cached.baseNormalsRef === baseNormalsInput
+    && cached.skinJointsRef === skinJoints
+    && cached.skinWeightsRef === skinWeights
+    && cached.morphDeltasRef === morphTargetDeltas
+    && cached.targetCount === targetCount
+  ) {
+    return cached;
+  }
+  const baseVertsF32 = new Float32Array(Math.max(1, vertexCount) * 8);
+  for (let v = 0; v < vertexCount; v += 1) {
+    baseVertsF32[v * 8] = basePositions[v * 3]!; baseVertsF32[v * 8 + 1] = basePositions[v * 3 + 1]!; baseVertsF32[v * 8 + 2] = basePositions[v * 3 + 2]!;
+    baseVertsF32[v * 8 + 4] = normals[v * 3]!; baseVertsF32[v * 8 + 5] = normals[v * 3 + 1]!; baseVertsF32[v * 8 + 6] = normals[v * 3 + 2]!;
+  }
+  const influenceBuf = new ArrayBuffer(Math.max(1, vertexCount) * VRM_SKIN_MORPH_INFLUENCE_STRIDE_BYTES);
+  const infV = new DataView(influenceBuf);
+  for (let v = 0; v < vertexCount; v += 1) {
+    const off = v * VRM_SKIN_MORPH_INFLUENCE_STRIDE_BYTES;
+    for (let k = 0; k < 4; k += 1) {
+      infV.setUint32(off + k * 4, skinJoints[v * 4 + k] ?? 0, true);
+      infV.setFloat32(off + 16 + k * 4, skinWeights[v * 4 + k] ?? 0, true);
+    }
+  }
+  const morphVec4 = new Float32Array(Math.max(1, targetCount * Math.max(1, vertexCount)) * 4);
+  for (let t = 0; t < rawMorphCount; t += 1) {
+    const srcBase = t * vertexCount * 3, dstBase = t * vertexCount * 4;
+    for (let v = 0; v < vertexCount; v += 1) {
+      morphVec4[dstBase + v * 4] = morphTargetDeltas[srcBase + v * 3] ?? 0;
+      morphVec4[dstBase + v * 4 + 1] = morphTargetDeltas[srcBase + v * 3 + 1] ?? 0;
+      morphVec4[dstBase + v * 4 + 2] = morphTargetDeltas[srcBase + v * 3 + 2] ?? 0;
+    }
+  }
+  const packed: PackedStaticMeshBuffers = {
+    baseNormalsRef: baseNormalsInput,
+    skinJointsRef: skinJoints,
+    skinWeightsRef: skinWeights,
+    morphDeltasRef: morphTargetDeltas,
+    targetCount,
+    baseVertsF32,
+    influenceBuf,
+    morphVec4,
+  };
+  staticPackedMeshCache.set(basePositions, packed);
+  return packed;
+}
+
 function makeFailure(
   backend: VrmSkinMorphBackend,
   status: "unavailable" | "failed",
@@ -404,6 +530,102 @@ function makeFailure(
     vertexCount, totalMorphTargets, activeMorphTargets: 0, workgroupCountX: 0,
     positions: null, normals: null, gpuOutputBuffer: null, warmPipelineHit: false, pooledBuffersReused: 0,
   };
+}
+
+interface SparseMorphArenaEntry {
+  readonly morphDeltasRef: Float32Array;
+  readonly coordCount: number;
+  readonly targetCount: number;
+  readonly baseSlot: Scene3dArenaSlot<Float32Array>;
+  readonly deltaSlot: Scene3dArenaSlot<Float32Array>;
+  readonly weightSlot: Scene3dArenaSlot<Float32Array>;
+  readonly outSlot: Scene3dArenaSlot<Float32Array>;
+}
+
+const SPARSE_MORPH_ARENA_CACHE_MAX_ENTRIES = 8;
+const sparseMorphArenaByKernel = new WeakMap<Scene3dWasmKernel, Scene3dPersistentArena>();
+const sparseMorphSlotsByKernel = new WeakMap<Scene3dWasmKernel, Map<Float32Array, SparseMorphArenaEntry>>();
+let nextSparseMorphSlotId = 1;
+
+function releaseSparseMorphEntry(entry: SparseMorphArenaEntry): void {
+  entry.baseSlot.release();
+  entry.deltaSlot.release();
+  entry.weightSlot.release();
+  entry.outSlot.release();
+}
+
+/**
+ * 캐시된 입력 TypedArray(`basePositions`·`morphTargetDeltas`)는 불변(immutable)으로 간주해
+ * 커널당 최대 8개 메시까지 LRU 상주 아레나 슬롯을 유지하고, 퇴거 시 4개 슬롯을 즉시 해제한다.
+ */
+function runSparseMorphViaResidentArena(
+  kernel: Scene3dWasmKernel,
+  basePositions: Float32Array,
+  targetDeltas: Float32Array,
+  weights: Float32Array,
+  weightEps: number,
+): { readonly positions: Float32Array; readonly activeTargets: number } | null {
+  if (basePositions.length === 0 || weights.length === 0) return null;
+  let arena = sparseMorphArenaByKernel.get(kernel);
+  if (!arena || arena.getStats().disposed) {
+    arena = createScene3dPersistentArena(kernel) ?? undefined;
+    if (!arena) return null;
+    const ownedArena = arena;
+    sparseMorphArenaByKernel.set(kernel, ownedArena);
+    kernel.getRawAccess().onDispose(() => {
+      sparseMorphArenaByKernel.delete(kernel);
+      sparseMorphSlotsByKernel.delete(kernel);
+      ownedArena.dispose();
+    });
+  }
+  let perBase = sparseMorphSlotsByKernel.get(kernel);
+  if (!perBase) {
+    perBase = new Map<Float32Array, SparseMorphArenaEntry>();
+    sparseMorphSlotsByKernel.set(kernel, perBase);
+  }
+  let entry = perBase.get(basePositions);
+  if (
+    entry
+    && !entry.baseSlot.isReleased()
+    && entry.morphDeltasRef === targetDeltas
+    && entry.coordCount === basePositions.length
+    && entry.targetCount === weights.length
+  ) {
+    perBase.delete(basePositions);
+    perBase.set(basePositions, entry);
+  } else {
+    if (entry) {
+      releaseSparseMorphEntry(entry);
+      perBase.delete(basePositions);
+    }
+    while (perBase.size >= SPARSE_MORPH_ARENA_CACHE_MAX_ENTRIES) {
+      const oldestKey = perBase.keys().next().value;
+      if (oldestKey === undefined) break;
+      const oldest = perBase.get(oldestKey);
+      perBase.delete(oldestKey);
+      if (oldest) releaseSparseMorphEntry(oldest);
+    }
+    const id = nextSparseMorphSlotId++;
+    const baseSlot = arena.allocF32(`vrm_mb_${id}`, basePositions.length);
+    const deltaSlot = arena.allocF32(`vrm_md_${id}`, Math.max(1, targetDeltas.length));
+    const weightSlot = arena.allocF32(`vrm_mw_${id}`, weights.length);
+    const outSlot = arena.allocF32(`vrm_mo_${id}`, basePositions.length);
+    baseSlot.getView().set(basePositions);
+    if (targetDeltas.length > 0) deltaSlot.getView().set(targetDeltas);
+    entry = { morphDeltasRef: targetDeltas, coordCount: basePositions.length, targetCount: weights.length, baseSlot, deltaSlot, weightSlot, outSlot };
+    perBase.set(basePositions, entry);
+  }
+  entry.weightSlot.getView().set(weights);
+  const activeTargets = arena.runSparseMorphInPlace({
+    basePositions: entry.baseSlot,
+    targetDeltas: entry.deltaSlot,
+    weights: entry.weightSlot,
+    outPositions: entry.outSlot,
+    coordCount: basePositions.length,
+    targetCount: weights.length,
+    weightEps,
+  });
+  return { positions: entry.outSlot.getView().slice(), activeTargets };
 }
 
 /** CPU/WASM64 동기 실행(`wasm64-simd` 또는 `ts-reference`). */
@@ -421,7 +643,8 @@ export function evaluateVrmSkinMorphCpu(
     if (!kernel) {
       return makeFailure("wasm64-simd", "unavailable", "scene3d WASM 커널이 준비되지 않아 wasm64-simd 희소 모프를 실행할 수 없습니다(자동 폴백 금지).", skinMode, vertexCount, input.morphWeights.length);
     }
-    const morph = kernel.accumulateSparseMorphTargets(input.basePositions, input.morphTargetDeltas, input.morphWeights, weightEps);
+    const morph = runSparseMorphViaResidentArena(kernel, input.basePositions, input.morphTargetDeltas, input.morphWeights, weightEps)
+      ?? kernel.accumulateSparseMorphTargets(input.basePositions, input.morphTargetDeltas, input.morphWeights, weightEps);
     const skinned = applySkinningCpu(morph.positions, normals, input.skinJoints, input.skinWeights, skinMode, input.boneMatrices, input.boneDualQuats);
     return {
       backend: "wasm64-simd", wasmAddressBits: kernel.addressBits, status: "ok", failureReasonKo: null,
@@ -471,31 +694,10 @@ export async function dispatchVrmSkinMorphCompute(input: VrmSkinMorphComputeInpu
   new Uint32Array(uniformBuf).set([vertexCount >>> 0, activeMorphs.length >>> 0, boneCount >>> 0, skinMode === "dqs" ? VRM_SKIN_MODE.Dqs : VRM_SKIN_MODE.Lbs], 0);
   new Float32Array(uniformBuf)[4] = weightEps;
 
-  const baseVertsF32 = new Float32Array(Math.max(1, vertexCount) * 8);
-  for (let v = 0; v < vertexCount; v += 1) {
-    baseVertsF32[v * 8] = input.basePositions[v * 3]!; baseVertsF32[v * 8 + 1] = input.basePositions[v * 3 + 1]!; baseVertsF32[v * 8 + 2] = input.basePositions[v * 3 + 2]!;
-    baseVertsF32[v * 8 + 4] = normals[v * 3]!; baseVertsF32[v * 8 + 5] = normals[v * 3 + 1]!; baseVertsF32[v * 8 + 6] = normals[v * 3 + 2]!;
-  }
-
-  const influenceBuf = new ArrayBuffer(Math.max(1, vertexCount) * VRM_SKIN_MORPH_INFLUENCE_STRIDE_BYTES);
-  const infV = new DataView(influenceBuf);
-  for (let v = 0; v < vertexCount; v += 1) {
-    const off = v * VRM_SKIN_MORPH_INFLUENCE_STRIDE_BYTES;
-    for (let k = 0; k < 4; k += 1) {
-      infV.setUint32(off + k * 4, input.skinJoints[v * 4 + k] ?? 0, true);
-      infV.setFloat32(off + 16 + k * 4, input.skinWeights[v * 4 + k] ?? 0, true);
-    }
-  }
-
-  const morphVec4 = new Float32Array(Math.max(1, targetCount * Math.max(1, vertexCount)) * 4);
-  for (let t = 0; t < input.morphWeights.length; t += 1) {
-    const srcBase = t * vertexCount * 3, dstBase = t * vertexCount * 4;
-    for (let v = 0; v < vertexCount; v += 1) {
-      morphVec4[dstBase + v * 4] = input.morphTargetDeltas[srcBase + v * 3] ?? 0;
-      morphVec4[dstBase + v * 4 + 1] = input.morphTargetDeltas[srcBase + v * 3 + 1] ?? 0;
-      morphVec4[dstBase + v * 4 + 2] = input.morphTargetDeltas[srcBase + v * 3 + 2] ?? 0;
-    }
-  }
+  const { baseVertsF32, influenceBuf, morphVec4 } = getOrPackStaticMeshBuffers(
+    input.basePositions, input.baseNormals, normals, input.skinJoints, input.skinWeights,
+    input.morphTargetDeltas, vertexCount, targetCount, input.morphWeights.length,
+  );
 
   const activeBuf = new ArrayBuffer(Math.max(1, activeMorphs.length) * VRM_SKIN_MORPH_ACTIVE_ENTRY_BYTES);
   const actV = new DataView(activeBuf);

@@ -220,23 +220,13 @@ export function tryWasmDecodeThreeRgbaDepthAndLuma(
       ...(input.colorRgba ? { colorRgba: input.colorRgba } : {}),
       flipDepthY: input.flipDepthY === true,
       flipColorY: input.flipColorY === true,
+      ...(input.outDepth ? { outDepth: input.outDepth } : {}),
+      ...(input.outLuma ? { outLuma: input.outLuma } : {}),
     });
 
-    let depth = decoded.depth;
-    if (depth && input.outDepth) {
-      input.outDepth.set(depth);
-      depth = input.outDepth;
-    }
-
-    let luma = decoded.luma;
-    if (luma && input.outLuma) {
-      input.outLuma.set(luma);
-      luma = input.outLuma;
-    }
-
     return {
-      depth,
-      luma,
+      depth: decoded.depth,
+      luma: decoded.luma,
       pixelCount: decoded.pixelCount,
       backend: activeKernel.backend,
     };

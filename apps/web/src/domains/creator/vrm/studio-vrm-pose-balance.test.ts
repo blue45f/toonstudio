@@ -4,7 +4,12 @@ import {
   evaluateStudioVrmPoseBalance,
   studioVrmPoseBalanceSignature,
 } from "./studio-vrm-pose-balance";
+import {
+  POSE_BALANCE_BONES,
+  computeStudioVrmPoseBalanceChecksum,
+} from "./studio-vrm-pose-balance-sample";
 import type { CharacterVector3 } from "../character-platform/pose/character-pose";
+import type { VRM } from "@pixiv/three-vrm";
 
 /** 똑바로 선 포즈의 본 월드 위치(대략적인 인체 비율, 단위 m). */
 function standingBones(overrides: Record<string, CharacterVector3> = {}): Record<string, CharacterVector3> {
@@ -137,5 +142,45 @@ describe("evaluateStudioVrmPoseBalance", () => {
     const a = evaluateStudioVrmPoseBalance(standingBones());
     const b = evaluateStudioVrmPoseBalance(standingBones({ head: [0, 1.61, 0] }));
     expect(studioVrmPoseBalanceSignature(a)).toBe(studioVrmPoseBalanceSignature(b));
+  });
+
+  it("변경 감지 체크섬은 22개 전 본과 루트 위치·회전·배율·지면 높이 변화를 모두 감지한다", () => {
+    expect(POSE_BALANCE_BONES).toHaveLength(22);
+    const bones = new Map(
+      POSE_BALANCE_BONES.map((name) => [
+        name,
+        { position: { x: 0, y: 0, z: 0 }, quaternion: { x: 0, y: 0, z: 0, w: 1 } },
+      ]),
+    );
+    const scene = {
+      position: { x: 0, y: 0, z: 0 },
+      quaternion: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
+    const mockVrm = {
+      scene,
+      humanoid: { getNormalizedBoneNode: (name: string) => bones.get(name as (typeof POSE_BALANCE_BONES)[number]) ?? null },
+    } as unknown as VRM;
+    const base = computeStudioVrmPoseBalanceChecksum(mockVrm, 0);
+    expect(computeStudioVrmPoseBalanceChecksum(mockVrm, 0)).toBe(base);
+    expect(computeStudioVrmPoseBalanceChecksum(mockVrm, 0.05)).not.toBe(base);
+
+    for (const boneName of POSE_BALANCE_BONES) {
+      const node = bones.get(boneName)!;
+      node.quaternion.x = 0.08;
+      expect(computeStudioVrmPoseBalanceChecksum(mockVrm, 0)).not.toBe(base);
+      node.quaternion.x = 0;
+    }
+
+    scene.position.x = 0.1;
+    expect(computeStudioVrmPoseBalanceChecksum(mockVrm, 0)).not.toBe(base);
+    scene.position.x = 0;
+
+    scene.quaternion.y = 0.15;
+    expect(computeStudioVrmPoseBalanceChecksum(mockVrm, 0)).not.toBe(base);
+    scene.quaternion.y = 0;
+
+    scene.scale.y = 1.1;
+    expect(computeStudioVrmPoseBalanceChecksum(mockVrm, 0)).not.toBe(base);
   });
 });

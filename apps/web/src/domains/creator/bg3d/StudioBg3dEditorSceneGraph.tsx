@@ -539,10 +539,10 @@ export function bindStudioBg3dEditorSceneGraph(h: StudioBg3dEditorHostBag) {
       ) : null}
     </Fragment>
   );
-  const mainViewportSize = mainViewTrackRef.current?.getBoundingClientRect() ?? viewportBoxSize;
+  const mainViewportSize = viewportBoxSize;
   const applyLensShift = createStudioBg3dCameraMountUpdater(() => ({
     view: h.sceneBaseDocument.camera,
-    viewport: h.mainViewTrackRef?.current?.getBoundingClientRect() ?? h.viewportBoxSize,
+    viewport: h.viewportBoxSize,
   }));
   const mainCameraNode = (
     <StudioBg3dTrackCamera

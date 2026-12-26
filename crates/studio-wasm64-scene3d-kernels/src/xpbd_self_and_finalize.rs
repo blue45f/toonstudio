@@ -7,12 +7,10 @@
 
 #![forbid(unsafe_code)]
 
-use alloc::vec::Vec;
-
 use crate::simd_math::{abs_f32x4, hypot3_f64};
 use crate::xpbd_cloth_capsules::{
-    all_finite_f32, all_finite_f64, all_nonneg_finite_f32, capsule_best_distance,
-    precompute_capsule_segments, stable_pair_normal, XPBD_INV_DT_SQ_F64, XPBD_MIN_DISTANCE_F64,
+    all_finite_f32, all_finite_f64, all_nonneg_finite_f32, build_precomputed_capsules,
+    capsule_best_distance, stable_pair_normal, XPBD_INV_DT_SQ_F64, XPBD_MIN_DISTANCE_F64,
     XPBD_SAMPLED_CAPSULE_F64_STRIDE, XPBD_SELECTED_CONTACT_F32_STRIDE,
 };
 use crate::Scene3dKernelError;
@@ -93,13 +91,7 @@ fn maximum_capsule_penetration_f32(
     kinematic_mask: &[u8],
     cap_chunks: &[[f64; XPBD_SAMPLED_CAPSULE_F64_STRIDE]],
 ) -> Result<f32, Scene3dKernelError> {
-    let mut pre_caps = Vec::new();
-    pre_caps
-        .try_reserve_exact(cap_chunks.len())
-        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
-    for cap in cap_chunks {
-        pre_caps.push(precompute_capsule_segments(cap));
-    }
+    let pre_caps = build_precomputed_capsules(cap_chunks)?;
     let mut maximum = 0.0_f64;
     for p in 0..pos_v.len() {
         if kinematic_mask[p] != 0 || inverse_masses[p] == 0.0 {

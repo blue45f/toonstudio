@@ -14,6 +14,7 @@ import {
   type Scene3dWasmKernel,
   type Scene3dWasmRawAccess,
 } from "./scene3d-wasm64-loader";
+import { getOrCreateXpbdTopologySlots } from "./scene3d-wasm64-xpbd-arena-cache";
 
 export const SCENE3D_XPBD_SOLVE_DISTANCE_EXPORT_NAME = "wasm_scene3d_xpbd_solve_distance_constraints_f32";
 export const SCENE3D_XPBD_SOLVE_CAPSULES_EXPORT_NAME = "wasm_scene3d_xpbd_solve_sampled_capsules_f32";
@@ -649,32 +650,44 @@ export function tryWasmStepXpbdSubstep(
     || !isU32Int(solverIterations) || !isU32Int(availableWorkUnits) || !isU32Int(maxSelfCollisionPairs)
   ) return null;
 
-  return withScratch(SCENE3D_XPBD_STEP_SUBSTEP_EXPORT_NAME, kernelOverride, (s) => {
+  const resolvedKernel = kernelOverride ?? getReadyScene3dWasmKernel();
+  return withScratch(SCENE3D_XPBD_STEP_SUBSTEP_EXPORT_NAME, resolvedKernel, (s) => {
     const posLen = positions.length, pinCnt = pins.length, capF64Len = capCnt * SAMPLED_CAPSULE_F64_STRIDE;
+    const topo = resolvedKernel && particleCount > 0
+      ? getOrCreateXpbdTopologySlots(resolvedKernel, restPositions, inverseMasses, particleRadii, fixedMask, sPairs, sRest, bPairs, bRest, mPairs, mRest, mComp, exclPairs)
+      : null;
     const posPtr = posLen > 0 ? s.alloc(posLen * 4) : s.nullPtr, velPtr = posLen > 0 ? s.alloc(posLen * 4) : s.nullPtr;
-    const restPtr = posLen > 0 ? s.alloc(posLen * 4) : s.nullPtr, invPtr = particleCount > 0 ? s.alloc(particleCount * 4) : s.nullPtr;
-    const radPtr = particleCount > 0 ? s.alloc(particleCount * 4) : s.nullPtr, fixPtr = particleCount > 0 ? s.alloc(particleCount) : s.nullPtr;
+    const restPtr = topo ? topo.restSlot.ptr : (posLen > 0 ? s.alloc(posLen * 4) : s.nullPtr);
+    const invPtr = topo ? topo.invSlot.ptr : (particleCount > 0 ? s.alloc(particleCount * 4) : s.nullPtr);
+    const radPtr = topo ? topo.radSlot.ptr : (particleCount > 0 ? s.alloc(particleCount * 4) : s.nullPtr);
+    const fixPtr = topo ? topo.fixSlot.ptr : (particleCount > 0 ? s.alloc(particleCount) : s.nullPtr);
     const pinIdxPtr = pinCnt > 0 ? s.alloc(pinCnt * 4) : s.nullPtr, pinFramePtr = pinCnt > 0 ? s.alloc(pinCnt * PIN_FRAME_F64_STRIDE * 8) : s.nullPtr;
-    const distPairsPtr = totalDist > 0 ? s.alloc(totalDist * 2 * 4) : s.nullPtr, distRestPtr = totalDist > 0 ? s.alloc(totalDist * 4) : s.nullPtr;
-    const distCountsPtr = s.alloc(3 * 4), seamCompPtr = mCnt > 0 ? s.alloc(mCnt * 4) : s.nullPtr;
-    const capPtr = capCnt > 0 ? s.alloc(capF64Len * 8) : s.nullPtr, exclPtr = exclCnt > 0 ? s.alloc(exclPairs.length * 4) : s.nullPtr;
+    const distPairsPtr = topo ? (topo.distPairsSlot?.ptr ?? s.nullPtr) : (totalDist > 0 ? s.alloc(totalDist * 2 * 4) : s.nullPtr);
+    const distRestPtr = topo ? (topo.distRestSlot?.ptr ?? s.nullPtr) : (totalDist > 0 ? s.alloc(totalDist * 4) : s.nullPtr);
+    const distCountsPtr = s.alloc(3 * 4);
+    const seamCompPtr = topo ? (topo.seamCompSlot?.ptr ?? s.nullPtr) : (mCnt > 0 ? s.alloc(mCnt * 4) : s.nullPtr);
+    const capPtr = capCnt > 0 ? s.alloc(capF64Len * 8) : s.nullPtr;
+    const exclPtr = topo ? (topo.exclSlot?.ptr ?? s.nullPtr) : (exclCnt > 0 ? s.alloc(exclPairs.length * 4) : s.nullPtr);
     const paramsPtr = s.alloc(SUBSTEP_PARAMS_F64_LEN * 8), outMetricsPtr = s.alloc(FINALIZE_METRICS_F32_LEN * 4);
     const outCountsPtr = s.alloc(SUBSTEP_COUNTS_U32_LEN * 4);
 
     const buf = s.raw.memory.buffer;
-    s.setF32(buf, posPtr, positions); s.setF32(buf, velPtr, velocities); s.setF32(buf, restPtr, restPositions);
-    s.setF32(buf, invPtr, inverseMasses); s.setF32(buf, radPtr, particleRadii); s.setU8(buf, fixPtr, fixedMask);
+    s.setF32(buf, posPtr, positions); s.setF32(buf, velPtr, velocities);
+    if (!topo) {
+      s.setF32(buf, restPtr, restPositions);
+      s.setF32(buf, invPtr, inverseMasses); s.setF32(buf, radPtr, particleRadii); s.setU8(buf, fixPtr, fixedMask);
+      if (totalDist > 0) {
+        const dpView = new Uint32Array(buf, s.raw.toOffset(distPairsPtr), totalDist * 2);
+        const drView = new Float32Array(buf, s.raw.toOffset(distRestPtr), totalDist);
+        if (sCnt > 0) { dpView.set(sPairs, 0); drView.set(sRest, 0); }
+        if (bCnt > 0) { dpView.set(bPairs, sCnt * 2); drView.set(bRest, sCnt); }
+        if (mCnt > 0) { dpView.set(mPairs, (sCnt + bCnt) * 2); drView.set(mRest, sCnt + bCnt); s.setF32(buf, seamCompPtr, mComp); }
+      }
+      s.setU32(buf, exclPtr, exclPairs);
+    }
     if (pinCnt > 0 && !packPinsF64(pins, particleCount, new Uint32Array(buf, s.raw.toOffset(pinIdxPtr), pinCnt), new Float64Array(buf, s.raw.toOffset(pinFramePtr), pinCnt * PIN_FRAME_F64_STRIDE))) return null;
     new Uint32Array(buf, s.raw.toOffset(distCountsPtr), 3).set([sCnt >>> 0, bCnt >>> 0, mCnt >>> 0]);
-    if (totalDist > 0) {
-      const dpView = new Uint32Array(buf, s.raw.toOffset(distPairsPtr), totalDist * 2);
-      const drView = new Float32Array(buf, s.raw.toOffset(distRestPtr), totalDist);
-      if (sCnt > 0) { dpView.set(sPairs, 0); drView.set(sRest, 0); }
-      if (bCnt > 0) { dpView.set(bPairs, sCnt * 2); drView.set(bRest, sCnt); }
-      if (mCnt > 0) { dpView.set(mPairs, (sCnt + bCnt) * 2); drView.set(mRest, sCnt + bCnt); s.setF32(buf, seamCompPtr, mComp); }
-    }
     if (capCnt > 0 && !packSampledCapsulesF64(capsules, new Float64Array(buf, s.raw.toOffset(capPtr), capF64Len))) return null;
-    s.setU32(buf, exclPtr, exclPairs);
     new Float64Array(buf, s.raw.toOffset(paramsPtr), SUBSTEP_PARAMS_F64_LEN).set([
       stepSeconds, damping, gravity[0], gravity[1], gravity[2],
       structuralCompliance, bendCompliance, selfCollisionCompliance, selfCollisionCellSize,

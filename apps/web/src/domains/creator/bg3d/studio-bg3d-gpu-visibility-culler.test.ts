@@ -461,4 +461,64 @@ describe("BG3D WebGPU Compute Hi-Z/Frustum + Rust WASM64 SAH Flat-BVH 가시성 
     disposeStudioWebGpuDevicePool(mock.device);
     expect(mock.createdBuffers.every((b) => b.destroyed)).toBe(true);
   });
+
+  it("6. Flat-BVH 상주 아레나 캐시는 커널당 16개 LRU 상한을 지키며 퇴거 시 5개 슬롯을 모두 해제한다", async () => {
+    const baseKernel = await loadScene3dWasmKernelFromBytes(readWasm64Bytes(), {
+      expectMemory64: true,
+      resolvedUrl: SCENE3D_WASM64_URL,
+    });
+    const baseRaw = baseKernel.getRawAccess();
+    const liveAllocs = new Map<string, number>();
+    let allocCalls = 0;
+    let freeCalls = 0;
+    const trackedRaw = Object.freeze({
+      ...baseRaw,
+      alloc(bytesLen: number, align = 16) {
+        const ptr = baseRaw.alloc(bytesLen, align);
+        allocCalls += 1;
+        liveAllocs.set(`${String(ptr)}:${bytesLen}:${Math.max(16, align)}`, bytesLen);
+        return ptr;
+      },
+      free(ptr: number | bigint, bytesLen: number, align = 16) {
+        freeCalls += 1;
+        liveAllocs.delete(`${String(ptr)}:${bytesLen}:${Math.max(16, align)}`);
+        baseRaw.free(ptr, bytesLen, align);
+      },
+    });
+    const trackedKernel: Scene3dWasmKernel = { ...baseKernel, getRawAccess: () => trackedRaw };
+    const culler = new StudioBg3dGpuVisibilityCuller();
+    const handles = Array.from({ length: 17 }, (_, i) =>
+      culler.buildSceneBvh(
+        [{ id: `bvh-${i}`, boundsMin: [0, 0, -1], boundsMax: [1, 1, 1] }],
+        { requestedBackend: "wasm64-bvh", kernel: trackedKernel },
+      ),
+    );
+
+    // 16개까지 채우는 동안 퇴거가 일어나지 않는다.
+    for (let i = 0; i < 16; i += 1) {
+      expect(culler.raycastSceneBvh(handles[i]!, [0.5, 0.5, -5], [0, 0, 1], { kernel: trackedKernel }).hitCount).toBe(1);
+    }
+    expect(freeCalls).toBe(0);
+
+    // 0번을 재사용해 MRU로 올린 뒤 17번째(16번)를 넣으면 1번의 5개 슬롯이 퇴거된다.
+    const allocsBeforeTouch = allocCalls;
+    culler.raycastSceneBvh(handles[0]!, [0.5, 0.5, -5], [0, 0, 1], { kernel: trackedKernel });
+    expect(allocCalls).toBe(allocsBeforeTouch);
+
+    culler.raycastSceneBvh(handles[16]!, [0.5, 0.5, -5], [0, 0, 1], { kernel: trackedKernel });
+    expect(freeCalls).toBe(5);
+
+    // 0번은 여전히 상주 중(재할당 0회), 퇴거된 1번 재조회 시 5개 슬롯 재할당 + 2번(5개) 추가 퇴거
+    const allocsAfterEvict = allocCalls;
+    culler.raycastSceneBvh(handles[0]!, [0.5, 0.5, -5], [0, 0, 1], { kernel: trackedKernel });
+    expect(allocCalls).toBe(allocsAfterEvict);
+    expect(freeCalls).toBe(5);
+
+    culler.raycastSceneBvh(handles[1]!, [0.5, 0.5, -5], [0, 0, 1], { kernel: trackedKernel });
+    expect(allocCalls - allocsAfterEvict).toBe(5);
+    expect(freeCalls).toBe(10);
+
+    trackedKernel.dispose();
+    expect(liveAllocs.size).toBe(0);
+  });
 });

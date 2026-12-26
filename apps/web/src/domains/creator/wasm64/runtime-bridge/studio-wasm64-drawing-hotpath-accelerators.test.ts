@@ -20,6 +20,7 @@ import {
   tryWasmMediaDabModulation,
   tryWasmMediaDabModulationBatch,
   tryWasmOilBandRuns,
+  tryWasmOilBandRunsInto,
 } from "./studio-wasm64-drawing-hotpath-accelerators";
 import { mixPigmentsKubelkaMunkFast, mixPigmentsKubelkaMunkFastBatch } from "../../brush/baked-tile-cache/real-media-tip-atlas";
 import {
@@ -141,6 +142,12 @@ describe("drawing hot-path WASM accelerators", () => {
     expect(wasm).not.toBeNull();
     expect([...wasm!.bands]).toEqual([...js.bands]);
     expect([...wasm!.buckets]).toEqual([...js.buckets]);
+
+    const bandsOut = new Int8Array(16);
+    const bucketsOut = new Int8Array(16);
+    expect(tryWasmOilBandRunsInto(loads, widths, loads.length, 4, 0.08, 0.15, bandsOut, bucketsOut)).toBe(true);
+    expect([...bandsOut.subarray(0, loads.length)]).toEqual([...js.bands]);
+    expect([...bucketsOut.subarray(0, loads.length)]).toEqual([...js.buckets]);
   });
 
   it("keeps luminous ribbon planning and oil lane planning on the WASM path without changing output shape", () => {

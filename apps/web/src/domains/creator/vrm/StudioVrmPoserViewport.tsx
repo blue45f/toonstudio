@@ -2,35 +2,20 @@
 import { createStudio3dPointerEvents } from "../scene-3d/studio-3d-pointer-events";
 import { CharacterShaperOrbitControls } from "../character-platform/sculpt-workspace/CharacterSculptOrbitControls";
 import { Canvas, useFrame } from "@react-three/fiber";
-import {
-  AlertTriangle,
-  Maximize2,
-  Redo2,
-  RotateCw,
-  Undo2,
-  X,
-  ZoomIn,
-  ZoomOut,
-} from "lucide-react";
+import { AlertTriangle, Maximize2, Redo2, RotateCw, Undo2, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { getStudioVrmQualityTier } from "./studio-vrm-gpu-capability";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import { buildStudioVrmJointLimitProximityMap } from "./studio-vrm-joint-limit-proximity";
-import {
-  studioVrmPoseBalanceSignature,
-  type StudioVrmPoseBalanceReport,
-} from "./studio-vrm-pose-balance";
+import { studioVrmPoseBalanceSignature, type StudioVrmPoseBalanceReport } from "./studio-vrm-pose-balance";
 import { useStudioVrmPoseBalanceText } from "./studio-vrm-pose-balance-i18n";
 import { useStudioVrmViewportHints } from "./studio-vrm-viewport-hint-i18n";
-import { measureStudioVrmPoseBalance } from "./studio-vrm-pose-balance-sample";
+import { computeStudioVrmPoseBalanceChecksum, measureStudioVrmPoseBalance } from "./studio-vrm-pose-balance-sample";
 import { useStudioVrmViewportBudget } from "./useStudioVrmViewportBudget";
 import type { StudioVrmIkConstraint } from "./studio-vrm-scene-document";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
-import {
-  enabledStudioVrmIkPolesSceneLocal,
-  enabledStudioVrmIkTargetsSceneLocal,
-} from "./studio-vrm-ik-constraints";
+import { enabledStudioVrmIkPolesSceneLocal, enabledStudioVrmIkTargetsSceneLocal } from "./studio-vrm-ik-constraints";
 import { cx } from "./studio-vrm-poser-helpers";
 import { SCENE_PROPS, SceneProp3D } from "./studio-vrm-procedural-scene-props";
 import { WARDROBE_SLOTS } from "./studio-vrm-wardrobe";
@@ -40,18 +25,10 @@ import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
 import { StudioVrmBroadcastPreviewBridge } from "./StudioVrmBroadcastPreview";
 import { StudioVrmGroundShadow } from "./StudioVrmGroundShadow";
 import { StudioVrmGripContactRefine } from "./StudioVrmGripContactRefine";
-import {
-  StudioVrmJointHandles,
-} from "./StudioVrmJointHandles";
-import {
-  VrmLighting,
-} from "./StudioVrmLighting";
-import {
-  VrmPoseBoneOverlay,
-} from "./StudioVrmPoseBoneOverlay";
-import {
-  VIEWPORT_BTN,
-} from "./StudioVrmPoserTypes";
+import { StudioVrmJointHandles } from "./StudioVrmJointHandles";
+import { VrmLighting } from "./StudioVrmLighting";
+import { VrmPoseBoneOverlay } from "./StudioVrmPoseBoneOverlay";
+import { VIEWPORT_BTN } from "./StudioVrmPoserTypes";
 import { StudioVrmViewportStatusOverlay } from "./StudioVrmViewportStatusOverlay";
 import {
   ViewportController,
@@ -60,10 +37,7 @@ import {
   StudioVrmTexturePaintInvalidateBridge,
   StudioVrmViewportReadyFrame, CaptureBridge, StudioVrmCanvasSizeSync
 } from "./StudioVrmViewportHelpers";
-import {
-  StudioVrmRuntimeCommit,
-  StudioVrmWardrobeAttachment,
-} from "./StudioVrmWardrobePropsProjection";
+import { StudioVrmRuntimeCommit, StudioVrmWardrobeAttachment } from "./StudioVrmWardrobePropsProjection";
 import { StudioVrmGarmentRegionPicker } from "./StudioVrmGarmentRegionPicker";
 import { StudioVrmWebcamGround } from "./StudioVrmWebcamGround";
 
@@ -88,10 +62,14 @@ function StudioVrmPoseBalanceBridge({ vrm, floorHeight, onReport }: {
 }) {
   const elapsedRef = useRef(0);
   const signatureRef = useRef("");
+  const checksumRef = useRef(NaN);
   useFrame((_, delta) => {
     elapsedRef.current += delta;
     if (elapsedRef.current < 0.15) return;
     elapsedRef.current = 0;
+    const checksum = computeStudioVrmPoseBalanceChecksum(vrm, floorHeight);
+    if (checksum === checksumRef.current) return;
+    checksumRef.current = checksum;
     const report = measureStudioVrmPoseBalance(vrm, floorHeight);
     const signature = studioVrmPoseBalanceSignature(report);
     if (signature === signatureRef.current) return;
@@ -254,6 +232,10 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
     && activePanelTab === "pose"
     && !captureActive
     && !webcamActive;
+  const ikTargetsSceneLocal = useMemo(() => enabledStudioVrmIkTargetsSceneLocal(ikConstraints), [ikConstraints]);
+  const ikPolesSceneLocal = useMemo(() => enabledStudioVrmIkPolesSceneLocal(ikConstraints), [ikConstraints]);
+  const activeCamPosVec = useMemo(() => new THREE.Vector3(...activeCamera.position), [activeCamera.position[0], activeCamera.position[1], activeCamera.position[2]]);
+  const activeCamTargetTuple = useMemo<readonly [number, number, number]>(() => [activeCamera.target[0], activeCamera.target[1], activeCamera.target[2]], [activeCamera.target[0], activeCamera.target[1], activeCamera.target[2]]);
   const balanceText = useStudioVrmPoseBalanceText();
   const poseBalanceWarning =
     poseBalanceActive
@@ -370,7 +352,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                     }
                   }}
                   key={h.vrmCanvasRecoveryGeneration ?? 0}
-                  camera={{ fov: activeCamera.fov, position: new THREE.Vector3(...activeCamera.position), near: 0.1, far: 20 }}
+                  camera={{ fov: activeCamera.fov, position: activeCamPosVec, near: 0.1, far: 20 }}
                   className="h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent"
                   dpr={canvasDpr}
                   shadows="percentage"
@@ -483,8 +465,8 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                         && !isThumbnailCapturing
                         && !persistentIkReconciling
                       }
-                      effectorSceneTargets={enabledStudioVrmIkTargetsSceneLocal(ikConstraints)}
-                      poleSceneTargets={enabledStudioVrmIkPolesSceneLocal(ikConstraints)}
+                      effectorSceneTargets={ikTargetsSceneLocal}
+                      poleSceneTargets={ikPolesSceneLocal}
                       selectedBone={selectedJointHandle}
                       selectedPole={selectedIkPole}
                       lockedBones={lockedPoseBones}
@@ -608,7 +590,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                     autoRotateSpeed={1.6}
                     minDistance={1.3}
                     maxDistance={5.2}
-                    target={[activeCamera.target[0], activeCamera.target[1], activeCamera.target[2]]}
+                    target={activeCamTargetTuple}
                     onStart={() => setViewportHinted(true)}
                     onChange={viewportBudget.onCameraChange}
                   />
