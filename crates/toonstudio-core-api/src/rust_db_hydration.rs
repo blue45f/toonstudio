@@ -225,7 +225,7 @@ impl DbHandle {
         F: FnOnce(&mut Self, TxnId) -> Result<(), ToonDbError>,
     {
         if fail_counter
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
                 if v > 0 {
                     Some(v - 1)
                 } else {
