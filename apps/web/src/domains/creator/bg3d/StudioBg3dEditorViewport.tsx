@@ -3,7 +3,7 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
-import { useStudioBg3dFrameLockMode } from "./useStudioBg3dCameraFrameLock";
+import { useStudioBg3dViewportMode } from "./useStudioBg3dCameraFrameLock";
 import { StudioBg3dCameraNavigationBridge } from "./StudioBg3dCameraNavigationBridge";
 import { StudioBg3dCameraNavigationPanel } from "./StudioBg3dCameraNavigationPanel";
 import { Pin, PinOff, TriangleAlert } from "lucide-react";
@@ -42,7 +42,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
   const proSuiteHint = useStudioBg3dProSuiteHint();
   const {
     THREE, OrbitControls, OrthographicCamera, View, Canvas, Aperture, Boxes, Crosshair, LayoutTemplate,
-    LocateFixed, Magnet, Maximize2, MoveDown, Redo2, Ruler, ScanLine, Undo2, SlidersVertical, X, ZoomIn,
+    LocateFixed, Magnet, Maximize2, MoveDown, Redo2, Ruler, ScanLine, Undo2, SlidersVertical, ZoomIn,
     ZoomOut, Suspense, useState, Fragment, getSkyPreset, StudioToolHintTarget,
     isStudioBg3dViewportControlTarget, describeStudioBg3dPhysicsStatus, cx, normalizeStudioBg3dSnapSettings,
     isStudioBg3dPhysicsTransientPhase, BG3D_VIEWPORT_HINTS, TRANSFORM_MODES, VIEWPORT_BTN,
@@ -52,7 +52,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
     engineRuntime, applyStudioBg3dThreeRenderSettings, setEngineFrameTimeMs, setAdaptiveDprScale, primitives,
     selectedIds, setSelectedIds, transformMode, setTransformMode, lineArtPreview, setLineArtPreview,
     isTransforming, isQuadView, setIsQuadView, webXrBridgeGeneration, webXrCanvasGeneration, viewTopRef,
-    viewFrontRef, viewRightRef, viewPerspRef, isCapturing, error, activePanelTab, viewEditorSection,
+    viewFrontRef, viewRightRef, viewPerspRef, isCapturing, activePanelTab, viewEditorSection,
     setViewEditorSection, physicsPhase, physicsDurationSeconds, physicsProgress, physicsCurrentSeconds,
     physicsError, physicsPreviewRevision, viewportHinted, canUndo, canRedo, isBatchRenderingShots,
     measurementActive, measurementStatus, measurementActiveRef, snapSettings, setSnapSettings,
@@ -63,7 +63,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
     physicsSessionRef, physicsTransportActionRef, handleViewportReady, handleWebXrControllerReady,
     handleWebXrSessionStateChange, deviceQuality, physicsInteractionLocked, doUndo, doRedo,
     groundSelectedEntity, placeSelectedModelRecipe, centerAndGroundSelectedEntity,
-    zoomCameraBy, applyCameraPreset, focusSelectedEntity, cancelCustomModelPlacement, moveCustomModelPlacement,
+    zoomCameraBy, applyCameraPreset, focusSelectedEntity, cancelCustomModelPlacement,
     rotateCustomModelPlacement, commitCustomModelPlacement, handlePanelTabChange, onCaptureUpdate,
     requestUserClose, snapSettingsSummary, surfaceSnapDisabledReason, measurementDisabledReason,
     focusSelectionDisabledReason, cancelMeasurement, toggleMeasurement, toggleSurfaceSnap, ltCaptureSafeFrame,
@@ -79,11 +79,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
     transformSpace,
   } = readStudioBg3dEditorBindings(R, h);
   const cameraFrameLocked = h.cameraFrameLocked === true;
-  useStudioBg3dFrameLockMode(simplified, cameraFrameLocked, h.setCameraFrameLocked);
+  const { turntableRunning, setTurntableRunning } = useStudioBg3dViewportMode(simplified, h);
   const guide = STUDIO_BG3D_COMPOSITION_GUIDE_MODES.find(item => item.id === h.compositionGuideMode)
     ?? STUDIO_BG3D_COMPOSITION_GUIDE_MODES[0];
   const compositionGuideMode = guide.id;
-  const [turntableRunning, setTurntableRunning] = useState(false);
   const [softwareRenderer, setSoftwareRenderer] = useState(false);
   const [turntableSpeedRpm, setTurntableSpeedRpm] = useState(2);
   const [extraCanvasToolsOpen, setExtraCanvasToolsOpen] = useState(false);
@@ -143,7 +142,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                 className={cx(engineRuntime.plan.status === "available" && "touch-none!", "relative aspect-video h-full max-h-full min-h-0 w-auto max-w-full overflow-hidden rounded-xl border border-line/80 shadow-[inset_0_0_0_1px_oklch(1_0_0/0.04)] lg:min-h-[360px]", !viewportTransparent && "bg-card")}
               >
                 {effectiveIsQuadView && (
-                  <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 divide-x divide-y divide-line/80">
+                  <div data-bg3d-quad-view className="absolute inset-0 grid grid-cols-2 grid-rows-2 divide-x divide-y divide-line/80">
                     <div ref={viewTopRef} className="relative h-full w-full touch-none!" />
                     <div ref={viewPerspRef} className="relative h-full w-full touch-none!" />
                     <div ref={viewFrontRef} className="relative h-full w-full touch-none!" />
@@ -302,7 +301,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                     {mainScenePresentationNode}
                     <StudioBg3dImmersiveRenderBridge active={immersiveSceneActive} />
                     {!immersiveSceneActive ? commonOrbitControls : null}
-                    {turntableRunning && !sceneIsEmpty && !immersiveSceneActive ? (
+                    {!simplified && turntableRunning && !sceneIsEmpty && !immersiveSceneActive ? (
                       <Suspense fallback={null}>
                         <StudioBg3dTurntableMotion active={!turntablePaused} speedRpm={turntableSpeedRpm} />
                       </Suspense>
@@ -739,7 +738,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                   />
                 ) : null}
 
-                {!immersiveSceneActive && !sceneIsEmpty && !placementActive ? (
+                {!simplified && !immersiveSceneActive && !sceneIsEmpty && !placementActive ? (
                   <div className="flex flex-col items-center gap-1.5 sm:flex-row sm:justify-between">
                     <div className="pointer-events-auto">
                       <Suspense

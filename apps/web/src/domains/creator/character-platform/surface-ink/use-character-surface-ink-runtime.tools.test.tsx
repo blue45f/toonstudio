@@ -114,10 +114,12 @@ type Fixture = ReturnType<typeof fixture>;
 
 function controlled(f: Fixture, document: CharacterSurfaceInkDocument, outline: CharacterSurfaceInkOutlineSettings | null = null) {
   const onDocumentChange = vi.fn((_document: CharacterSurfaceInkDocument) => true);
+  const undo = vi.fn(), redo = vi.fn();
   const hook = renderHook((props: { document: CharacterSurfaceInkDocument; outline: CharacterSurfaceInkOutlineSettings | null }) => useCharacterSurfaceInkRuntime({
     h: f.h, modelKey: MODEL_KEY, revisionKey: "v3", authoringDocument: props.document, onDocumentChange, outline: props.outline,
+    authoringUndo: undo, authoringRedo: redo,
   }), { initialProps: { document, outline } });
-  return { hook, onDocumentChange };
+  return { hook, onDocumentChange, undo, redo };
 }
 
 async function uncontrolled(f: Fixture) {
@@ -128,6 +130,107 @@ async function uncontrolled(f: Fixture) {
 }
 
 const strokesOf = (document: CharacterSurfaceInkDocument | undefined, layerIndex = 0) => document?.layers[layerIndex]?.strokes ?? [];
+
+describe("3D 펜선 입력 중 이력 이동", () => {
+  it("첫 실행 취소는 진행 중인 펜만 떼고 뒤따른 캡처 해제와 포인터 종료는 아무것도 저장하지 않는다", () => {
+    const f = fixture();
+    const release = vi.fn();
+    Object.assign(f.canvas, { releasePointerCapture: release });
+    const { hook, onDocumentChange, undo } = controlled(f, f.document);
+    act(() => hook.result.current.setActive(true));
+    expect(hook.result.current.canUndo).toBe(false);
+    act(() => { f.pointer("pointerdown", { x: 40 }); f.pointer("pointermove", { x: 50 }); });
+    expect(hook.result.current.canUndo).toBe(true);
+    act(() => hook.result.current.undo());
+    expect(release).toHaveBeenCalledWith(1);
+    expect(hook.result.current.canUndo).toBe(false);
+    expect(hook.result.current.notice).toContain("3D 펜선을 취소했어요");
+    act(() => { f.pointer("lostpointercapture", { x: 50 }); f.pointer("pointerup", { x: 51 }); });
+    expect(undo).not.toHaveBeenCalled();
+    expect(onDocumentChange).not.toHaveBeenCalled();
+    expect(hook.result.current.strokeCount).toBe(1);
+    act(() => hook.result.current.undo());
+    expect(undo).toHaveBeenCalledOnce();
+  });
+
+  it("다시 실행으로 지우개 미리보기부터 복원하고 이전에 취소한 획은 다음 다시 실행에 남긴다", async () => {
+    const f = fixture();
+    const hook = await uncontrolled(f);
+    act(() => hook.result.current.setActive(true));
+    f.drag([40, 45, 50]);
+    expect(hook.result.current.strokeCount).toBe(2);
+    act(() => hook.result.current.undo());
+    expect(hook.result.current.canRedo).toBe(true);
+    act(() => hook.result.current.setTool("eraser"));
+    act(() => f.pointer("pointerdown", { x: 24 }));
+    expect(f.ribbonMeshes().map(item => item.visible)).toEqual([false]);
+    act(() => hook.result.current.redo());
+    expect(f.ribbonMeshes().map(item => item.visible)).toEqual([true]);
+    act(() => f.pointer("pointerup", { x: 24 }));
+    expect(hook.result.current.strokeCount).toBe(1);
+    expect(hook.result.current.canRedo).toBe(true);
+    act(() => hook.result.current.redo());
+    expect(hook.result.current.strokeCount).toBe(2);
+  });
+
+  it("대칭 계산 도중 다시 실행으로 취소한 획은 새로 그린 뒤에도 뒤늦게 저장되지 않는다", async () => {
+    const f = fixture();
+    const { hook, onDocumentChange, redo } = controlled(f, f.document);
+    let open = () => {};
+    bvhGate.wait = new Promise<void>(resolve => { open = () => resolve(); });
+    bvhGate.hidePeek = true;
+    act(() => { hook.result.current.setSymmetry(true); hook.result.current.setActive(true); });
+    f.drag([60, 63, 66, 70]);
+    act(() => hook.result.current.redo());
+    expect(hook.result.current.inProgress).toBe(false);
+    expect(redo).not.toHaveBeenCalled();
+    act(() => hook.result.current.setSymmetry(false));
+    f.drag([40, 45, 50]);
+    await act(async () => { open(); await bvhGate.wait; });
+    expect(onDocumentChange).toHaveBeenCalledOnce();
+    expect(strokesOf(onDocumentChange.mock.calls[0]?.[0])).toHaveLength(2);
+  });
+
+  it("늦게 준비된 대칭 획 중 가장 최근 것만 취소하고 앞선 획의 색과 대칭 쌍은 유지한다", async () => {
+    const f = fixture();
+    const { hook, onDocumentChange, undo } = controlled(f, f.document);
+    let open = () => {};
+    bvhGate.wait = new Promise<void>(resolve => { open = () => resolve(); });
+    bvhGate.hidePeek = true;
+    act(() => { hook.result.current.setSymmetry(true); hook.result.current.setActive(true); });
+    f.drag([60, 63, 66, 70]);
+    act(() => hook.result.current.setStyle({ color: "#dd0044" }));
+    f.drag([56, 60, 64, 68]);
+    act(() => hook.result.current.undo());
+    expect(hook.result.current.inProgress).toBe(true);
+    await act(async () => { open(); await bvhGate.wait; });
+    expect(undo).not.toHaveBeenCalled();
+    expect(onDocumentChange).toHaveBeenCalledOnce();
+    const strokes = strokesOf(onDocumentChange.mock.calls[0]?.[0]);
+    expect(strokes).toHaveLength(3);
+    expect(strokes[1].style.color).toBe("#171717");
+    expect(strokes[1].pairId).toBeTruthy();
+    expect(strokes[2].pairId).toBe(strokes[1].pairId);
+    expect(hook.result.current.inProgress).toBe(false);
+  });
+
+  it("같은 모델의 다른 원고로 바뀐 뒤에는 눌러 둔 펜과 대칭 계산 결과를 새 레이어에 넣지 않는다", async () => {
+    const f = fixture();
+    const { hook, onDocumentChange } = controlled(f, f.document);
+    let open = () => {};
+    bvhGate.wait = new Promise<void>(resolve => { open = () => resolve(); });
+    bvhGate.hidePeek = true;
+    act(() => { hook.result.current.setSymmetry(true); hook.result.current.setActive(true); });
+    f.drag([60, 63, 66, 70]);
+    act(() => { f.pointer("pointerdown", { x: 40 }); f.pointer("pointermove", { x: 50 }); });
+    hook.rerender({ document: createEmptyCharacterSurfaceInkDocument(), outline: null });
+    act(() => f.pointer("pointerup", { x: 51 }));
+    await act(async () => { open(); await bvhGate.wait; });
+    expect(onDocumentChange).not.toHaveBeenCalled();
+    expect(hook.result.current.strokeCount).toBe(0);
+    expect(hook.result.current.inProgress).toBe(false);
+  });
+});
 
 describe("3D 펜선 지우개", () => {
   it("문지르는 동안은 리본만 숨기고, 뗄 때 한 번만 커밋한다", () => {

@@ -1,5 +1,6 @@
 /* Extracted session contract from StudioCuttoonEditor.
  * Matches the original closure bag from StudioPage/StudioCuttoonEditor. */
+import type { StudioProjectArchiveStatus } from "../studio-project-archive-orchestration-runtime";
 import type {
   StudioCircleNodeLike,
   StudioGroupNodeLike,
@@ -533,7 +534,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   projectActionsRef: import("react").RefObject<HTMLDivElement | null>;
   projectArchiveBusy: boolean;
   projectArchiveImportInputRef: import("react").RefObject<HTMLInputElement | null>;
-  projectArchiveStatus: { tone: "good" | "warn" | "bad"; text: string; } | null;
+  projectArchiveStatus: StudioProjectArchiveStatus | null;
   projectImportInputRef: import("react").RefObject<HTMLInputElement | null>;
   propsSheetRef: import("react").RefObject<HTMLElement | null>;
   psdImportBusy: boolean;

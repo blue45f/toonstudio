@@ -17,6 +17,18 @@ import {
 import { WEBTOON_STAGE_SCENES, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 const bundles = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES;
+// 소품의 바닥 중앙에서 잰 실제 지지점(m). 램프는 늘어진 전선 대신 금속 받침에서 확인한다.
+const contactProbes = new Map<string, Readonly<Record<string, readonly [x: number, z: number]>>>([
+  ["rainy-school-commute", {
+    "meshy-prop-handheld-smartphone": [0.024, 0],
+    "meshy-prop-iced-coffee-cup": [0.025, 0.009],
+  }],
+  ["academy-hallway-locker-lunch", { "meshy-prop-convenience-bento-tray": [0.07, 0.1] }],
+  ["rofan-arcane-archive", {
+    "meshy-prop-atelier-desk-lamp": [0.03, 0.14],
+    "meshy-prop-fantasy-grimoire": [-0.103, -0.125],
+  }],
+]);
 
 function body(spec: StageSpawnSpec) {
   const { entry, positionOffset: point, rotationYRadians: yaw, footprintMeters: size } = spec;
@@ -123,6 +135,22 @@ describe("장르 묶음의 한 번 배치", () => {
     }
   });
 
+  it.each([...contactProbes])("%s의 소품은 장소가 함께 들어올 때만 내장 받침을 쓴다", (id, probes) => {
+    const props = Object.keys(probes);
+    const entries = resolveGenreStarterBundleSpawnPlan(id, []);
+    const room = entries[0].id;
+    for (const list of [entries, [...entries].reverse()]) {
+      const models = planStageBundleLayout(list).map(body);
+      for (const prop of props) {
+        expect(stageBundleSupportId(list, prop)).toBe(room);
+        expect(models.find(item => item.id === prop)?.point[1]).toBeGreaterThan(0.3);
+      }
+    }
+    const alone = planStageBundleLayout(entries.filter(entry => props.includes(entry.id)));
+    expect(alone).toHaveLength(props.length);
+    expect(alone.every(item => item.positionOffset?.[1] === 0)).toBe(true);
+  });
+
   it("취조실 인물의 의자와 책상은 실내 바닥 기준 47cm와 76cm이고 세 소품 모두 책상에 놓인다", () => {
     const full = resolveGenreStarterBundleSpawnPlan("thriller-police-interrogation", []);
     const [room, ...objects] = planStageBundleLayout(full);
@@ -217,6 +245,7 @@ it("GLB 실측 크기가 발판과 일치하고 모든 묶음의 각 모델이 �
     for (const model of models) {
       const neighbors = models.filter(other => other !== model).map(other => other.transform);
       const ray = new Raycaster();
+      const probe = contactProbes.get(bundle.id)?.[model.id];
       if (model.point[1] > 0) {
         const start = new Vector3(...model.point);
         start.y += 0.05;
@@ -224,19 +253,33 @@ it("GLB 실측 크기가 발판과 일치하고 모든 묶음의 각 모델이 �
         const contact = ray.intersectObjects(neighbors)[0];
         expect(contact?.distance, model.id).toBeGreaterThan(0.044);
         expect(contact?.distance, model.id).toBeLessThan(0.07);
+        if (probe) {
+          const point = new Vector3(probe[0], 0, probe[1]).applyMatrix3(model.box.rotation).add(model.transform.position);
+          const up = new Vector3(0, 1, 0);
+          ray.set(point.clone().addScaledVector(up, -0.03), up);
+          const foot = ray.intersectObject(model.transform)[0];
+          ray.set(point.clone().addScaledVector(up, 0.03), new Vector3(0, -1, 0));
+          const support = ray.intersectObjects(neighbors)[0];
+          if (!foot || !support) throw new Error(model.id);
+          const clearance = foot.point.y - support.point.y;
+          expect(clearance, model.id).toBeGreaterThanOrEqual(0);
+          expect(clearance, model.id).toBeLessThan(0.002);
+        }
       }
-      let visible = false;
+      let visible = 0, sampled = 0;
       model.transform.traverse(node => {
         if (!(node instanceof Mesh)) return;
         const vertices = node.geometry.getAttribute("position");
-        for (let i = 0; i < vertices.count && !visible; i += Math.ceil(vertices.count / 12)) {
+        for (let i = 0; i < vertices.count && (!visible || probe); i += Math.ceil(vertices.count / 12)) {
           const point = node.getVertexPosition(i, new Vector3()).applyMatrix4(node.matrixWorld);
           ray.far = camera.position.distanceTo(point) - 0.001;
           ray.set(camera.position, point.sub(camera.position).normalize());
-          visible = ray.intersectObjects(neighbors).length === 0;
+          sampled++;
+          if (!ray.intersectObjects(neighbors).length) visible++;
         }
       });
-      expect(visible, bundle.id + " " + model.id).toBe(true);
+      // 작은 소품은 사물함·의자·분수 뒤로 대부분 가려져도 한 점만 보이면 통과할 수 있다.
+      expect(visible, bundle.id + " " + model.id).toBeGreaterThan(probe ? sampled * 0.75 : 0);
     }
   }
 }, 30_000);

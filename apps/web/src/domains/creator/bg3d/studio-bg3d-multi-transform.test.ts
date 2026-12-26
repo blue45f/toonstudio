@@ -201,6 +201,36 @@ describe("studio-bg3d-multi-transform", () => {
     mesh.material.dispose();
   });
 
+  it("소품을 먼저 골라도 가구와 같은 거리만 한 번 내리고 다른 물체는 따로 접지한다", () => {
+    const models = ["desk", "cup", "lamp", "bag"].map((id, index) => ({
+      id, modelId: id, position: new THREE.Vector3(index, index === 0 ? 1.5 : 2.5, 0).toArray(),
+      rotation: new THREE.Vector3().toArray(), scale: new THREE.Vector3(1, 1, 1).toArray(),
+    }));
+    const objects = new Map(models.map(model => {
+      const object = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+      object.position.fromArray(model.position);
+      return [model.id, object] as const;
+    }));
+    const selectedIds = new Set(["lamp", "cup", "bag", "desk"]);
+    const tabletopSupports = new Map([["cup", "desk"], ["lamp", "desk"]]);
+    const input = {
+      selectedIds, primitives: [], customModels: models, tabletopSupports,
+      readSceneObject: (id: string) => objects.get(id),
+      findSupportY: ([x]: readonly number[]) => x === 0 ? 0.3 : 0,
+    };
+    const plan = planStudioBg3dGroundSelection(input);
+    expect(plan.result).toEqual({ status: "moved", moved: 4, deltaY: null, skipped: 0 });
+    const [desk, cup, lamp, bag] = plan.customModels.map(model => model.position[1]);
+    expect(desk).toBeCloseTo(0.8);
+    expect(cup - desk).toBeCloseTo(1);
+    expect(lamp - desk).toBeCloseTo(1);
+    expect(bag).toBeCloseTo(0.5);
+    for (const model of plan.customModels) objects.get(model.id)?.position.fromArray(model.position);
+    expect(planStudioBg3dGroundSelection({ ...input, customModels: plan.customModels }).result.status).toBe("already");
+    objects.delete("lamp");
+    expect(planStudioBg3dGroundSelection(input).changed).toBe(false);
+  });
+
   it("선택 묶음을 지지면에서 제외하고 월드 좌표로 구한 높이만큼 회전·배율이 다른 부모 아래에서 옮긴다", () => {
     const parent = new THREE.Group(), mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
     parent.add(mesh);

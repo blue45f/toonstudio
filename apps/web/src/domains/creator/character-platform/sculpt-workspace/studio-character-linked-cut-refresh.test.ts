@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
+import { attachCharacterDrawing } from "../document/character-drawing-snapshot";
+import { fixtureDocument } from "../project/character-project.test-fixture";
+import { addCharacterGroomGroup } from "../groom/character-groom-edit";
 import { applyStudioCharacterCutRefresh, planStudioCharacterCutRefresh } from "./studio-character-linked-cut-refresh";
 
 import type { El } from "../../studio-element-model";
@@ -29,6 +32,28 @@ function render(original: ReturnType<typeof cut>): StudioVrmPoserInsertResult {
 }
 
 describe("연결된 컷의 래스터 일괄 갱신", () => {
+  it("새로 그린 펜선과 헤어를 구도와 함께 유지하고, 선을 모두 지운 뒤 다시 갱신하면 이전 그림도 지운다", () => {
+    const layer = cut(2);
+    const initial = page([layer]);
+    const doc = fixtureDocument("hero");
+    const updated = render(layer);
+    const scene = attachCharacterDrawing(updated.scene, { ...doc, groom: addCharacterGroomGroup(doc.groom, "잔머리") },
+      character.documentId, { outline: "#123456", originalHair: null }, ko => ko);
+    const commit = vi.fn((_elements: El[], _patch?: undefined, _pageId?: string) => true);
+    const refresh = (current: PageState, output: StudioVrmPoserInsertResult) => applyStudioCharacterCutRefresh(
+      current, planStudioCharacterCutRefresh(current, character.documentId, character.revision),
+      new Map([[layer.id, output]]), commit, character);
+    expect(refresh(initial, { ...updated, scene }).updated).toBe(1);
+    const [first] = commit.mock.calls[0];
+    expect(first[0]).toEqual({ ...layer, src: green, vrmScene: scene });
+    expect(refresh(page(first), { ...updated, pngDataUrl: red }).updated).toBe(0);
+    expect(commit).toHaveBeenCalledTimes(1);
+    const blank = attachCharacterDrawing(updated.scene, { ...doc, surfaceInk: { ...doc.surfaceInk, layers: [] } },
+      character.documentId, { outline: null, originalHair: null }, ko => ko);
+    expect(refresh(page(first), { ...updated, pngDataUrl: red, scene: blank }).updated).toBe(1);
+    expect(commit.mock.calls[1][0][0]).toEqual({ ...layer, vrmScene: blank });
+  });
+
   it("같은 모델을 쓰는 두 캐릭터의 8개 컷에서 대상만 한 번에 갱신하고 구도와 편집을 보존한다", () => {
     const cuts = Array.from({ length: 8 }, (_, i) => cut(i, i % 2 ? "character:b" : character.documentId));
     const before = page(cuts);

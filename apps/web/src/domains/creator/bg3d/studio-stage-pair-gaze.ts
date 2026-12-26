@@ -24,7 +24,7 @@ interface LinkedTarget {
 }
 
 export type StagePairGazeRequest = {
-  readonly mode?: "dialogue";
+  readonly mode?: "dialogue" | "gaze";
   readonly actors: readonly [Participant, Participant];
 } | {
   readonly mode: "linked";
@@ -99,7 +99,7 @@ export function commitStagePairGaze(h: Host, request: StagePairGazeRequest): Sta
   } else {
     const b = readSubject(h, live.customModels, actors[1]);
     if (!b) return "blocked";
-    const plan = mode === "dialogue" ? planStageDialogueActing(a, b) : planStagePairGaze(a, b);
+    const plan = mode === "dialogue" ? planStageDialogueActing(a, b) : planStagePairGaze(a, b, mode);
     if (typeof plan === "string") return plan;
     changes.set(a.model, plan[0]);
     changes.set(b.model, plan[1]);

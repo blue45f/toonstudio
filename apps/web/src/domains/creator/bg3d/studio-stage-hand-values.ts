@@ -1,6 +1,6 @@
 import { handContactPressure, prepareIllustratedHand } from "./studio-stage-illustrated-hands";
 import {
-  STAGE_WAIST_HAND,
+  STAGE_POINTING_HAND, STAGE_WAIST_HAND,
   STUDIO_STAGE_HAND_POSE_PRESETS,
   buildStageHandFingerJointOverrides,
   type StageHandFingerPoseSpec,
@@ -54,6 +54,7 @@ export function stageHandRig(joints: readonly StageJointDescriptorLike[], side: 
   if (hand) {
     for (const joint of joints) if (/thumb/iu.test(joint.name)) thumbs.add(joint.key);
     presets.push({ spec: STAGE_WAIST_HAND, fingers: pose(STAGE_WAIST_HAND) });
+    presets.push({ spec: STAGE_POINTING_HAND, fingers: pose(STAGE_POINTING_HAND) });
   }
   const withoutContact = (values: StageHandValues) => hand?.(values, 0) ?? [];
   const withPressure = (values: StageHandValues) => hand?.(values, handContactPressure(values)) ?? [];

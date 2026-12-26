@@ -17,6 +17,7 @@ import type {
   StudioVrmTexturePaintChannel,
   StudioVrmTexturePaintChannelEncoding,
 } from "@toonstudio/contracts/studio-vrm-texture-paint-channel";
+import type { StudioVrmCharacterDrawing } from "./studio-vrm-character-drawing";
 
 export const STUDIO_VRM_SCENE_DOCUMENT_KIND = "studio-vrm-scene" as const;
 export const STUDIO_VRM_SCENE_DOCUMENT_VERSION = 6 as const;
@@ -272,6 +273,8 @@ export interface StudioVrmSceneDocument {
   readonly version: typeof STUDIO_VRM_SCENE_DOCUMENT_VERSION;
   /** 라이브러리에서 제작한 캐릭터의 문서 ID. 같은 VRM을 쓰는 별개 캐릭터를 구분한다. */
   readonly characterDocumentId?: string;
+  /** 원본을 나중에 편집해도 이 컷에서 확정한 헤어 가닥과 입체 펜선은 그대로 둔다. */
+  readonly characterDrawing?: StudioVrmCharacterDrawing;
   /** 라이브러리에서 마지막으로 선택한 항목. 실제 관절·표정 값은 장면에 별도로 저장한다. */
   readonly presetSelection?: StudioVrmPresetSelection;
   readonly model: StudioVrmSceneModel;

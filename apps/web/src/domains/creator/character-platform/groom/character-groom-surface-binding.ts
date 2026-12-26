@@ -1,4 +1,4 @@
-import { Mesh, Quaternion, SkinnedMesh, Vector3 } from "three";
+import { Mesh, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
 
 import { evaluateCharacterSurfaceInkAnchor } from "../surface-ink/character-surface-ink";
 import {
@@ -24,6 +24,7 @@ export function resolveCharacterGroomSurfaceBinding(
   guide: CharacterGroomGuideCurve,
   sources: ReadonlyMap<string, Mesh>,
   modelKey: string,
+  rootObject?: Object3D,
 ): CharacterGroomSurfaceResolution {
   const rootPoint = guide.points[0];
   const anchor = rootPoint?.surfaceAnchor;
@@ -40,7 +41,7 @@ export function resolveCharacterGroomSurfaceBinding(
   if (anchor.primitiveIndex !== 0) {
     return { status: "unsupported", reason: "별도 primitive 번호를 사용하는 외부 표면은 확인할 수 없어 원본을 보존해요." };
   }
-  if (characterSurfaceTopologyRevision(modelKey, source) !== anchor.topologyRevision) {
+  if (characterSurfaceTopologyRevision(modelKey, source, rootObject) !== anchor.topologyRevision) {
     return { status: "unsupported", reason: "두피 토폴로지가 원본과 달라요. 자동 재투영하지 않으며 원래 모델을 복원하면 다시 부착해요." };
   }
   if (source instanceof SkinnedMesh && (!source.skeleton || !source.geometry.getAttribute("skinIndex") || !source.geometry.getAttribute("skinWeight"))) {

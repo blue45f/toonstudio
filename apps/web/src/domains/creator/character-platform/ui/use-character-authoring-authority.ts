@@ -103,6 +103,9 @@ export function useCharacterAuthoringAuthority(
   const repository = options.repository ?? getCharacterDocumentV3Repository();
   const autosave = options.autosave !== false;
   const linkedCut = options.placementScene?.characterDocumentId === projection.documentId;
+  // 같은 모델·같은 문서로 복제한 두 컷도 각자 확정한 그림을 연다.
+  const drawing = linkedCut ? options.placementScene?.characterDrawing : undefined;
+  const drawingKey = useMemo(() => drawing && JSON.stringify(drawing), [drawing]);
   const placed = useRef({ scene: options.placementScene, modelBaseYaw: options.modelBaseYaw ?? 0 });
   placed.current = { scene: options.placementScene, modelBaseYaw: options.modelBaseYaw ?? 0 };
   const enabled = options.enabled !== false;
@@ -113,13 +116,16 @@ export function useCharacterAuthoringAuthority(
     readonly authority: CharacterAuthoringAuthority;
     readonly modelId: string;
     readonly linkedCut: boolean;
+    readonly drawingKey: string | undefined;
   } | null>(null);
   if (!holder.current || holder.current.documentId !== projection.documentId
-    || holder.current.modelId !== projection.model.assetId || holder.current.linkedCut !== linkedCut) {
+    || holder.current.modelId !== projection.model.assetId || holder.current.linkedCut !== linkedCut
+    || holder.current.drawingKey !== drawingKey) {
     holder.current = {
       documentId: projection.documentId,
       modelId: projection.model.assetId,
       linkedCut,
+      drawingKey,
       authority: new CharacterAuthoringAuthority(projection),
     };
   }
@@ -158,6 +164,7 @@ export function useCharacterAuthoringAuthority(
     const generation = ++generationRef.current;
     let active = true;
     let settled = false;
+    let openingCut = false;
     let provisionalHydration: Promise<void> | null = null;
     let provisionalDocument: CharacterDocumentV3 | null = null;
     ++saveGenerationRef.current;
@@ -179,21 +186,29 @@ export function useCharacterAuthoringAuthority(
       }
     };
 
+    const openPlacement = (seed: CharacterDocumentV3, stored: boolean) => {
+      const { scene, modelBaseYaw } = placed.current;
+      return linkedCut && scene
+        ? createCharacterPlacementSession(seed, readCharacterPlacementContext(projectionRef.current, scene, modelBaseYaw),
+          repository, stored, scene.characterDrawing)
+        : null;
+    };
+
     const hydrateSessionOnly = async (
       status: CharacterAuthoringPersistenceStatus,
       errorMessage: string | null,
     ): Promise<void> => {
       const seed = await resolveSeedDocument(projectionRef.current);
       if (!active || generation !== generationRef.current) return;
-      const { scene, modelBaseYaw } = placed.current;
-      const placement = linkedCut && scene
-        ? createCharacterPlacementSession(
-          seed,
-          readCharacterPlacementContext(projectionRef.current, scene, modelBaseYaw),
-          repository,
-          false,
-        )
-        : null;
+      let placement: ReturnType<typeof openPlacement>;
+      try {
+        placement = openPlacement(seed, false);
+      } catch (error) {
+        // 원본과 임시 모델 모두 표면이 맞지 않으면 빈 그림을 노출하지 않고 복원 재시도를 남긴다.
+        setPersistenceStatus("error");
+        setPersistenceError(error instanceof Error ? error.message : "이 컷의 헤어와 펜선을 복원하지 못했어요.");
+        return;
+      }
       const initial = placement?.document ?? seed;
       const fingerprint = fingerprintRef.current;
       authority.replaceDocument(lastCompatibilityFingerprint(initial) !== fingerprint
@@ -237,12 +252,9 @@ export function useCharacterAuthoringAuthority(
         if (current.document !== provisionalDocument || current.previewDocument) return;
       }
       if (!active || settled || generation !== generationRef.current) return;
-      settled = true;
       clearFallbackTimer();
-      const { scene, modelBaseYaw } = placed.current;
-      const placement = linkedCut && scene
-        ? createCharacterPlacementSession(seed, readCharacterPlacementContext(projectionRef.current, scene, modelBaseYaw), repository, stored !== null)
-        : null;
+      openingCut = linkedCut;
+      const placement = openPlacement(seed, stored !== null);
       const initial = placement?.document ?? seed;
       const fingerprint = fingerprintRef.current;
       authority.replaceDocument(!stored && lastCompatibilityFingerprint(initial) !== fingerprint
@@ -255,6 +267,7 @@ export function useCharacterAuthoringAuthority(
       synchronizedProjectionRef.current = projectionRef.current;
       persistedDocumentRef.current = stored ? authority.getSnapshot().document : null;
       const owner = { authority, repository, placement };
+      settled = true;
       hydrationRef.current = owner;
       setHydrationOwner(owner);
       // 저장 요청을 예약한 것과 실제로 저장된 것을 구분한다.
@@ -265,6 +278,12 @@ export function useCharacterAuthoringAuthority(
       settled = true;
       clearFallbackTimer();
       if (provisionalHydration) return;
+      if (openingCut) {
+        // 저장된 원본과 맞지 않는 컷을 임시 모델로 대체하면 복구할 그림이 유실된다.
+        setPersistenceStatus("error");
+        setPersistenceError(error instanceof Error ? error.message : "이 컷의 헤어와 펜선을 복원하지 못했어요.");
+        return;
+      }
       if (isStudioLocalDatabaseOwnershipBusyError(error)) {
         await hydrateSessionOnly("ready", STUDIO_LOCAL_DATABASE_OWNERSHIP_BUSY_SESSION_HINT);
         return;

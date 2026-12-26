@@ -9,6 +9,8 @@ import { createDefaultStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-
 import { createCharacterDocumentV2, projectCharacterRecipeV1 } from "../document/character-document";
 import { migrateCharacterDocumentV2ToV3, parseCharacterDocumentV3, serializeCharacterDocumentV3 } from "../document/character-document-document";
 import { CharacterDocumentV3Repository } from "../document/character-document-repository";
+import { attachCharacterDrawing } from "../document/character-drawing-snapshot";
+import { addCharacterGroomGroup } from "../groom/character-groom-edit";
 import { createCharacterPlacementSession } from "../document/character-placement-session";
 import { useCharacterAuthoringAuthority } from "./use-character-authoring-authority";
 
@@ -60,6 +62,73 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 describe("캐릭터 저작 문서 저장 수명주기", () => {
+  it("같은 원본의 다른 컷을 연 직후 이전 복원이 끝나도 새 컷의 헤어만 남긴다", async () => {
+    const { repository } = fixture();
+    const base = document();
+    const scene = { ...createDefaultStudioVrmSceneDocument(), model: { source: "bundled" as const, id: "hero", name: "주연" } };
+    const make = (name: string) => attachCharacterDrawing(scene, { ...base, groom: addCharacterGroomGroup(base.groom, name) },
+      base.documentId, { originalHair: null, outline: null }, ko => ko);
+    const pending = deferred<CharacterDocumentV3>();
+    vi.spyOn(repository, "load").mockReturnValueOnce(pending.promise).mockResolvedValue(base);
+    const save = vi.spyOn(repository, "save");
+    const { result, rerender } = renderHook((placementScene: ReturnType<typeof make>) =>
+      useCharacterAuthoringAuthority(base, "fp:cut", { repository, placementScene, synchronizeProjection: false }),
+    { initialProps: make("앞머리") });
+    rerender(make("옆머리"));
+    await flush();
+    expect(result.current.hydrated).toBe(true);
+    expect(result.current.snapshot.document.groom.groups[0].name).toBe("옆머리");
+    const authority = result.current.authority;
+    pending.resolve(base);
+    await flush();
+    expect(result.current.authority).toBe(authority);
+    expect(result.current.snapshot.document.groom.groups[0].name).toBe("옆머리");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("현재 모델에 맞지 않는 가이드로는 편집과 원본 저장을 열지 않는다", async () => {
+    const { repository } = fixture();
+    const base = document();
+    const original = addCharacterGroomGroup(base.groom, "앞머리");
+    const scene = { ...createDefaultStudioVrmSceneDocument(), model: { source: "bundled" as const, id: "hero", name: "주연" } };
+    const placementScene = attachCharacterDrawing(scene,
+      { ...base, groom: { ...original, topologyRevision: "topology:different" } },
+      base.documentId, { originalHair: null, outline: null }, ko => ko);
+    const save = vi.spyOn(repository, "save");
+    const { result } = renderHook(() => useCharacterAuthoringAuthority(base, "fp:cut", { repository, placementScene }));
+    await flush();
+    expect(result.current.hydrated).toBe(false);
+    expect(result.current.persistenceStatus).toBe("error");
+    expect(result.current.persistenceError).toBeTruthy();
+    expect(await result.current.saveNow()).toBe(false);
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("저장소는 열렸지만 컷과 뼈대가 다르면 오류를 알리고 맞는 원본 복원 후 다시 시도한다", async () => {
+    const { repository } = fixture();
+    const base = document();
+    const draft = addCharacterGroomGroup(base.groom, "앞머리");
+    const scene = { ...createDefaultStudioVrmSceneDocument(), model: { source: "bundled" as const, id: "hero", name: "주연" } };
+    const placementScene = attachCharacterDrawing(scene, { ...base, groom: draft },
+      base.documentId, { originalHair: null, outline: null }, ko => ko);
+    const incompatible = {
+      ...base, topology: { ...base.topology, revision: "topology:different" },
+      groom: { ...base.groom, topologyRevision: "topology:different" },
+    };
+    vi.spyOn(repository, "load").mockResolvedValueOnce(incompatible).mockResolvedValue(base);
+    const save = vi.spyOn(repository, "save");
+    const { result } = renderHook(() => useCharacterAuthoringAuthority(base, "fp:cut", { repository, placementScene }));
+    await flush();
+    expect(result.current).toMatchObject({ hydrated: false, persistenceStatus: "error" });
+    expect(result.current.persistenceError).toBeTruthy();
+    expect(await result.current.saveNow()).toBe(false);
+    act(() => result.current.retryRestore());
+    await flush();
+    expect(result.current).toMatchObject({ hydrated: true, persistenceStatus: "ready", persistenceError: null });
+    expect(result.current.snapshot.document.groom).toEqual(draft);
+    expect(save).not.toHaveBeenCalled();
+  });
+
   it("아직 준비 중인 뷰포트 대신 저장된 컷의 XYZ 관절·위치·표정으로 편집을 시작한다", async () => {
     const { repository } = fixture();
     const original = document();

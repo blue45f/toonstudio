@@ -71,10 +71,11 @@ for (const leaf of coLocatedLeaves) {
 const perspectiveGeometryEdges = new Map([
   ["drawing/studio-perspective-guide.ts", [
     "import:./studio-curvilinear-perspective", "import:./studio-perspective-auxiliary-guide",
-    "export:./studio-perspective-guide-normalization",
+    "import:./studio-perspective-geometry", "export:./studio-perspective-guide-normalization",
   ]],
-  ["drawing/studio-curvilinear-perspective.ts", ["import:./studio-perspective-guide"]],
-  ["drawing/studio-perspective-auxiliary-guide.ts", ["import:./studio-perspective-guide"]],
+  ["drawing/studio-perspective-geometry.ts", []],
+  ["drawing/studio-curvilinear-perspective.ts", ["import:./studio-perspective-geometry"]],
+  ["drawing/studio-perspective-auxiliary-guide.ts", ["import:./studio-perspective-geometry"]],
   ["drawing/studio-perspective-guide-normalization.ts", []],
 ]);
 const perspectiveSources = new Map([...perspectiveGeometryEdges.keys()].map((file) => [
@@ -115,7 +116,7 @@ function assertPerspectiveGeometryClosed(sources) {
   assert.deepEqual([...reached].sort(), [...sources.keys()].sort(), "원근 가이드에서 이어지는 전체 기하 폐포를 검사해야 해요.");
 }
 
-test("원근 가이드의 네 파일은 외부 값 의존 없이 정확한 내부 폐포를 이룬다", () => {
+test("원근 가이드의 다섯 파일은 외부 런타임을 불러오지 않고 같은 청크에 속한다", () => {
   assertPerspectiveGeometryClosed(perspectiveSources);
   const config = readFileSync("apps/web/config/vite-manual-chunks.ts", "utf8");
   const end = config.indexOf('return "studio-placement-guide-contracts";');

@@ -2,6 +2,7 @@ import type { StudioBg3dLtStylePatch } from "./studio-bg3d-lt-style-edit";
 import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import type { StageDialogueSequence } from "./studio-stage-dialogue-sequence";
 import type { StageFramingExportPort } from "./studio-stage-framing-export";
+import type { StageShotFilePort } from "./studio-stage-shot-file";
 import type { StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
 import type { StageCameraHost } from "./studio-bg3d-camera-composition";
 import type { StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
@@ -25,7 +26,7 @@ type AssistantSceneNode = {
 };
 type AssistantBooleanSetter = (next: boolean | ((current: boolean) => boolean)) => void;
 
-export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadinessHostLike, StudioStageCharacterCaptureHost, StageFramingExportPort,
+export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadinessHostLike, StudioStageCharacterCaptureHost, StageFramingExportPort, StageShotFilePort,
   Omit<StageCameraHost, "sceneBaseDocument" | "sharedCharacters"> {
   readonly open: boolean;
   readonly operation?: "insert" | "update";

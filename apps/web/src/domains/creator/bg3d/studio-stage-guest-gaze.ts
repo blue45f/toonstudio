@@ -142,8 +142,10 @@ export function planStageGuestGaze(
   return withGaze(actor, turn) ?? "pose";
 }
 
-export function planStagePairGaze(firstSubject: Subject, secondSubject: Subject) {
-  if (!stageWebtoonActorForHash(firstSubject.contentHash) || !stageWebtoonActorForHash(secondSubject.contentHash)) return "blocked";
+export function planStagePairGaze(firstSubject: Subject, secondSubject: Subject, mode?: "gaze") {
+  // VRM은 명시적으로 시선만 요청한 경우에만 말하기 동작과 분리한다. readActor가 두 원본과 골격을 각각 확인한다.
+  if (mode !== "gaze" && (!stageWebtoonActorForHash(firstSubject.contentHash)
+    || !stageWebtoonActorForHash(secondSubject.contentHash))) return "blocked";
   const a = readActor(firstSubject), b = readActor(secondSubject);
   if (!a || !b) return "blocked";
   if (a === "pose" || b === "pose") return "pose";

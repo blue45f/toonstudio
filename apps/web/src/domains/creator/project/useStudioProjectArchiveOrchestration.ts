@@ -116,7 +116,7 @@ export function createStudioProjectArchiveIntentController(
           error,
           "프로젝트 archive 도구를 불러오지 못했어요.",
         );
-        input.setProjectArchiveStatus({ tone: "bad", text: message });
+        input.setProjectArchiveStatus({ tone: "bad", text: message, failureDuring: "export" });
         input.setError(message);
       }
     },
@@ -145,7 +145,7 @@ export function createStudioProjectArchiveIntentController(
             "Couldn't load the project import tool.",
           ),
         );
-        input.setProjectArchiveStatus({ tone: "bad", text: message });
+        input.setProjectArchiveStatus({ tone: "bad", text: message, failureDuring: "open" });
         input.setError(message);
       }
     },
@@ -171,7 +171,7 @@ export function createStudioProjectArchiveIntentController(
           error,
           "프로젝트 archive 도구를 불러오지 못했어요.",
         );
-        input.setProjectArchiveStatus({ tone: "bad", text: message });
+        input.setProjectArchiveStatus({ tone: "bad", text: message, failureDuring: "open" });
         input.setError(message);
       }
     },

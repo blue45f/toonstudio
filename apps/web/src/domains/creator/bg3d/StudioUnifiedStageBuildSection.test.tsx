@@ -53,8 +53,8 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     render(<StudioUnifiedStageBuildSection h={{}} busy={false} onSpawnBundle={vi.fn()} onNotice={vi.fn()} onSpawnProp={vi.fn()} onOpenFilePicker={vi.fn()} />);
     expect(screen.queryByTestId("unified-tripo-item-tripo-stage-street-cafe")).toBeNull();
     expect(screen.queryByTestId("unified-tripo-item-tripo-stage-convenience-store")).toBeNull();
-    expect(screen.getByTestId("unified-meshy-item-webtoon-coffeehouse").querySelector("img")?.src).toContain("/coffeehouse.webp");
-    expect(screen.getByTestId("unified-meshy-item-webtoon-nightmart").querySelector("img")?.src).toContain("/nightmart.webp");
+    expect(screen.getByTestId("unified-meshy-item-webtoon-coffeehouse").querySelector("img")?.src).toContain("/catalog/webtoon-coffeehouse.webp");
+    expect(screen.getByTestId("unified-meshy-item-webtoon-nightmart").querySelector("img")?.src).toContain("/catalog/webtoon-nightmart.webp");
     expect(screen.getByTestId("unified-genre-bundle-modern-cafe-creator")).toBeTruthy();
     const search = screen.getByRole("searchbox", { name: "배경과 소품 검색" });
     fireEvent.change(search, { target: { value: "  노트북  LAPTOP " } });

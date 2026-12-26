@@ -28,6 +28,7 @@ export interface StudioPosePreset {
   handsTogether?: StudioVrmHandsTogether;
   /** 손을 얼굴 · 가슴 · 팔에 대는 자세. 고를 때 캐릭터의 몸에서 그 자리를 찾아 손을 댄다. */
   handsOnBody?: readonly StudioVrmHandOnBody[];
+  handsInLap?: boolean;
   gazeIntent?: PoseGazeIntent; bones: PoseBoneMapSpec;
 }
 export interface StudioExpressionPreset {
@@ -284,7 +285,7 @@ function xp(
   gazeIntent: PoseGazeIntent,
   core: PoseBoneMapSpec,
   hands: readonly [HandStyle, HandStyle] = ["relaxed", "relaxed"],
-  contact: Pick<StudioPosePreset, "clearanceM" | "bodyOnFloor" | "handsTogether" | "handsOnBody"> = {},
+  contact: Pick<StudioPosePreset, "clearanceM" | "bodyOnFloor" | "handsTogether" | "handsOnBody" | "handsInLap"> = {},
 ): StudioPosePreset {
   return { id, label, tone, gazeIntent, bones: basePose(core, hands[0], hands[1]), ...contact };
 }
@@ -406,7 +407,7 @@ export const EXTRA_POSE_PRESETS: StudioPosePreset[] = [
     leftLowerArm: aim(0.06, -0.74, 0.66), rightLowerArm: aim(0.1, -0.7, 0.7),
     // 정강이의 후방 경사와 양쪽 비틀림을 되돌려 밑창은 수평, 발끝은 바깥쪽 6°에 둔다.
     leftFoot: r(-11.4, 3, -1.8), rightFoot: r(-11.4, -4.8, 1.4),
-  }),
+  }, ["relaxed", "relaxed"], { handsInLap: true }),
   xp("xp_kneel", "무릎 꿇기", "정중한 자세", gaze("down", -12, 2, 0.42), {
     ...spineChain([4, -2, 1], [2, 1, -0.8], [-1, 1, -0.4], [4, -1, 0.5], [6, -2, 1.5]),
     leftShoulder: r(0, 0, -3), rightShoulder: r(0, 0, 2.5),

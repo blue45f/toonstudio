@@ -42,8 +42,9 @@ function requestFor(h: StageDialogueHost, actors: readonly StageDialogueActor[],
   if (isStageDialogueActorHash(a.contentHash) && isStageDialogueActorHash(b.contentHash)) {
     return { actors: reverse ? [b, a] : [a, b], mode: "dialogue" };
   }
-  return stageWebtoonActorForHash(a.contentHash) && stageWebtoonActorForHash(b.contentHash)
-    ? { actors: [a, b] } : null;
+  if (stageWebtoonActorForHash(a.contentHash) && stageWebtoonActorForHash(b.contentHash)) return { actors: [a, b] };
+  return [a, b].every(actor => isStageDialogueActorHash(actor.contentHash) || stageWebtoonActorForHash(actor.contentHash))
+    ? { mode: "gaze", actors: [a, b] } : null;
 }
 
 const actionClass = "flex min-h-11 min-w-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 py-1 text-xs font-semibold text-fg hover:border-accent/55 hover:text-accent disabled:opacity-55 [word-break:keep-all] " + STUDIO_FOCUS_RING;
@@ -54,11 +55,12 @@ const ready = (actor: StageDialogueActor) => !actor.locked && !actor.previewOnly
 export function StudioStagePairGaze({ h, pair, disabled }: Props) {
   const bt = useBilingual("StudioStagePairGaze");
   const hint = useId();
-  const [notice, setNotice] = useState<{ models: readonly (StudioStageModel | string | undefined)[]; result: StagePairGazeResult }>();
+  const gazeHint = useId();
+  const [notice, setNotice] = useState<{ models: readonly (StudioStageModel | string | undefined)[]; result: StagePairGazeResult; speech: boolean }>();
   const actors = pair.cast.pair;
   const shown = requestFor(h, actors);
   if (!h.commitStagePairGaze || !pair.keys || !shown) return null;
-  const dialogue = shown.mode === "dialogue";
+  const canSpeak = shown.mode === "dialogue";
   const linked = actors.find(actor => actor.linked)?.linked;
   const names = actors.map(actor => actor.label.split(" (")[0].trim() || actor.label);
   const speaker = (index: number) => {
@@ -78,7 +80,9 @@ export function StudioStagePairGaze({ h, pair, disabled }: Props) {
       : models?.find(model => model.id === actor.model?.id));
   }
   const result = notice && !blocked && subjects().every((model, i) => model === notice.models[i]) ? notice.result : undefined;
-  function apply(reverse = false) {
+  const dialogue = canSpeak && (!result || notice?.speech);
+  function apply(speakerIndex?: number) {
+    const reverse = speakerIndex === 1;
     if (blocked || !pair.keys || !h.commitStagePairGaze) return;
     const current = resolveStageCast(h, pair.keys, liveModels());
     const request = requestFor(h, current.pair, reverse);
@@ -91,9 +95,10 @@ export function StudioStagePairGaze({ h, pair, disabled }: Props) {
       const prior = shown?.actors[reverse ? 1 - i : i];
       return actor.id === prior?.id && actor.contentHash === prior.contentHash;
     });
-    const outcome = sameCast && unchangedPair ? h.commitStagePairGaze(request) : "blocked";
+    const command = request?.mode === "dialogue" && speakerIndex === undefined ? { ...request, mode: "gaze" as const } : request;
+    const outcome = sameCast && unchangedPair && command ? h.commitStagePairGaze(command) : "blocked";
     if (outcome === "applied" || outcome === "unchanged") pair.remember();
-    setNotice({ models: subjects(), result: outcome });
+    setNotice({ models: subjects(), result: outcome, speech: speakerIndex !== undefined });
   }
 
   function feedback() {
@@ -143,23 +148,26 @@ export function StudioStagePairGaze({ h, pair, disabled }: Props) {
       .replace(/\{subject\}|\{guest\}|\{lead\}/gu, key => key === "{lead}" ? lead : key === "{guest}" ? guest : withJosa(guest, "이/가"));
   }
   return <>
-    {dialogue ? (
+    {canSpeak && (
       <div role="group" aria-label={bt("대화 연기", "Dialogue acting")} className="mt-1.5 grid grid-cols-2 gap-1.5">
         {actors.map((actor, index) => (
           <button type="button" key={actor.key} className={actionClass}
-            disabled={blocked} onClick={() => apply(index === 1)} aria-describedby={hint}>
+            disabled={blocked} onClick={() => apply(index)} aria-describedby={dialogue ? hint : gazeHint}>
             <MessageCircle size={14} aria-hidden className="shrink-0" />
             <span className="[overflow-wrap:anywhere]">{bt(speaker(index) + " 말하기", speaker(index) + " speaks")}</span>
           </button>
         ))}
       </div>
-    ) : (
-      <button type="button" disabled={blocked} onClick={() => apply()} aria-describedby={hint}
-        data-testid={linked ? "stage-guest-gaze" : "stage-pair-gaze"} className={"mt-1.5 " + actionClass}>
-        <Eye size={14} aria-hidden className="shrink-0" />
-        <span className="min-w-0 [overflow-wrap:anywhere]">{gazeLabel()}</span>
-      </button>
     )}
+    <button type="button" disabled={blocked} onClick={() => apply()} aria-describedby={dialogue ? gazeHint : hint}
+      data-testid={linked ? "stage-guest-gaze" : "stage-pair-gaze"} className={"mt-1.5 " + actionClass}>
+      <Eye size={14} aria-hidden className="shrink-0" />
+      <span className="min-w-0 [overflow-wrap:anywhere]">{gazeLabel()}</span>
+    </button>
+    {canSpeak && <span className="sr-only" id={gazeHint}>
+      {dialogue ? bt("자세는 유지하고 고개만 상대 얼굴 쪽으로 돌려요.", "Turn both heads toward each other without changing the poses.")
+        : bt("말할 사람을 고르면 상대는 듣는 자세를 취해요.", "Choose who speaks. The other character listens.")}
+    </span>}
     <p id={hint} role="status" className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
       {feedback()}
     </p>

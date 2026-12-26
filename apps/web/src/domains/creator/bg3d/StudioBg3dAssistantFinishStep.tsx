@@ -14,6 +14,7 @@ interface StudioBg3dAssistantFinishStepProps {
   readonly hasScene: boolean;
   readonly onOutputStyle: (style: StudioBg3dAssistantOutputStyle) => void;
   readonly aspectControls: ReactNode;
+  readonly fileControls?: ReactNode;
   readonly onViewCrop: (() => void) | undefined;
   readonly transparentInsert?: boolean;
   readonly onTransparentInsertChange?: ((transparent: boolean) => void) | undefined;
@@ -28,6 +29,7 @@ export function StudioBg3dAssistantFinishStep({
   hasScene,
   onOutputStyle,
   aspectControls,
+  fileControls,
   onViewCrop,
   transparentInsert = false,
   onTransparentInsertChange,
@@ -113,6 +115,7 @@ export function StudioBg3dAssistantFinishStep({
         )}
       </section>
 
+      {fileControls}
       <button type="button" className="scene-assistant__save" disabled={busy || !hasScene || saveDisabled} onClick={onSaveToLibrary}>
         <Save size={16} aria-hidden /><span className="[word-break:keep-all]">
           <strong>{bt("장면을 소재로도 저장", "Save scene as an asset")}</strong>

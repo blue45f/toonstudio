@@ -2,12 +2,15 @@ import { STUDIO_VRM_HUMANOID_BONES } from "@toonstudio/contracts/studio-vrm-scen
 import { Euler, Quaternion } from "three";
 
 import { serializeCharacterDocumentV3, validateCharacterDocumentV3, type CharacterDocumentV3 } from "./character-document-document";
+import { jsonStructuresEqual } from "../../contracts/studio-vrm-scene-document-normalize";
+import { mergeCharacterDrawing } from "./character-drawing-merge";
+import { readCharacterDrawing } from "./character-drawing-snapshot";
 
 import type { StudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
 import type { CharacterDocumentV3Repository } from "./character-document-repository";
 
 export type CharacterPlacementScene = Pick<StudioVrmSceneDocument, "characterDocumentId"> &
-  Partial<Pick<StudioVrmSceneDocument, "pose" | "expressions">>;
+  Partial<Pick<StudioVrmSceneDocument, "pose" | "expressions" | "characterDrawing">>;
 
 /** A saved cut contains XYZ rotations baked from the rendered VRM. The live editor may still be loading. */
 export function readCharacterPlacementContext(
@@ -127,32 +130,73 @@ export function recallCharacterAppearance(
   });
 }
 
+type Drawing = NonNullable<CharacterPlacementScene["characterDrawing"]>;
+
+/** 기존 원고의 펜선과 가이드는 정본이 나중에 변경되어도 이 컷에서 보던 그대로 연다. */
+function withDrawing(current: CharacterDocumentV3, drawing: Drawing): CharacterDocumentV3 {
+  const { groom, surfaceInk } = readCharacterDrawing(drawing, current.model.assetId);
+  const look = groom.groups.some(group => group.guides.length) ? {
+    ...current.look,
+    colors: { ...current.look.colors, hairBase: drawing.hairBase },
+    materialOverrides: recallHairMaterials(current, {
+      ...current, groom, look: { ...current.look, materialOverrides: drawing.materials },
+    }),
+  } : current.look;
+  return validateCharacterDocumentV3({ ...current, groom, surfaceInk, look });
+}
+
 /** 컷을 다시 열 때 외형을 읽고, 편집한 외형만 같은 정본에 저장한다. */
 export function createCharacterPlacementSession(
   stored: CharacterDocumentV3,
   cut: CharacterDocumentV3,
   repository: Pick<CharacterDocumentV3Repository, "save">,
   existsInRepository: boolean,
+  drawing?: Drawing,
 ) {
   let canonical = stored;
   let persisted = existsInRepository;
   let tail = Promise.resolve();
+  const base = withCutContext(stored, cut);
+  const initial = drawing ? withDrawing(base, drawing) : base;
+  let previous = initial;
   return {
-    document: withCutContext(stored, cut),
+    document: initial,
     save(edited: CharacterDocumentV3): Promise<void> {
       const operation = tail.then(async () => {
+        let appearance = withCutContext(edited, canonical);
+        if (drawing && persisted) {
+          // 포즈만 수정한 컷의 예전 펜선으로 보관함의 새 그림을 덮지 않는다.
+          const colors = { ...edited.look.colors };
+          if (colors.hairBase === previous.look.colors.hairBase) {
+            if (Object.hasOwn(canonical.look.colors, "hairBase")) colors.hairBase = canonical.look.colors.hairBase;
+            else delete colors.hairBase;
+          }
+          const hair = (doc: CharacterDocumentV3) => doc.look.materialOverrides.find(item => item.materialId === "material:hair");
+          appearance = {
+            ...appearance,
+            ...mergeCharacterDrawing(previous, edited, canonical),
+            look: {
+              ...edited.look, colors, materialOverrides: jsonStructuresEqual(hair(edited), hair(previous))
+                ? recallHairMaterials(edited, canonical) : edited.look.materialOverrides,
+            },
+          };
+        }
         const next = {
-          ...withCutContext(edited, canonical),
+          ...appearance,
           revision: canonical.revision,
           updatedAt: canonical.updatedAt,
           sourceReceipts: canonical.sourceReceipts,
         };
         const sameAppearance = serializeCharacterDocumentV3(next) === serializeCharacterDocumentV3(canonical);
-        if (persisted && sameAppearance) return;
+        if (persisted && sameAppearance) {
+          previous = edited;
+          return;
+        }
         const updated = sameAppearance ? canonical : {
           ...next, revision: Math.max(edited.revision, canonical.revision + 1), updatedAt: edited.updatedAt,
         };
         await repository.save(updated, { expectedStoredRevision: persisted ? canonical.revision : null });
+        previous = edited;
         canonical = updated;
         persisted = true;
       });

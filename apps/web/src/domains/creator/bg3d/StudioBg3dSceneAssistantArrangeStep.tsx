@@ -19,7 +19,7 @@ import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatT
 import { StudioStageActorSteps, StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageHeldPropNudgeIssue, stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
-import { applyStagePose, editableStageCharacter, stageBodyPosePatch } from "./studio-stage-character-controls";
+import { applyStageActingPose, editableStageCharacter } from "./studio-stage-character-controls";
 import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
 import { STUDIO_BG3D_ASSISTANT_TRANSFORM_LABELS, type StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
 import { StageActorDetailTools } from "./StudioStageActorDetailView";
@@ -205,9 +205,9 @@ export function SceneAssistantArrangeStep({
             models={h.customModels}
             choices={poses}
             disabled={editBlocked}
-            onApply={(_preset, overrides) => {
+            onApply={(preset, overrides) => {
               if (editBlocked) return;
-              const changed = applyStagePose(h, model.id, stageBodyPosePatch(joints, overrides));
+              const changed = applyStageActingPose(h, model.id, preset, overrides);
               setUnchanged(changed ? null : model.id);
             }}
           />

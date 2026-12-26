@@ -6,7 +6,7 @@ import { cn } from "@/shared/lib/utils";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { STAGE_POSE_TILES as tiles, type useStageActingPoses } from "./useStageActingPoses";
 import type { StudioStageActingPosePreset } from "./studio-stage-pose-presets";
-import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
+import { StudioStagePoseTile } from "./StudioStagePoseTile";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
 
 type Actor = NonNullable<StudioUnifiedStageHostLike["selectedCustomModel"]>;
@@ -35,8 +35,7 @@ export function StudioStageActingPoses({ actor, hash, models, choices, disabled,
   const bt = useBilingual("StudioUnifiedStageInspector");
   const [failed, setFailed] = useState<string>();
   const name = stageWebtoonActorForHash(hash);
-  const sheet = name && failed !== name && choices.every(({ index }) => index >= 0)
-    ? `${WEBTOON_STAGE_FOLDER}/poses/${name}.webp` : null;
+  const sheet = name && failed !== name && choices.every(({ index }) => index >= 0) ? name : null;
   const offsets = readBodyRotations(actor, models);
   return (
     <div className={cn("grid gap-1.5", sheet ? "grid-cols-4" : "grid-cols-2")}>
@@ -65,15 +64,8 @@ export function StudioStageActingPoses({ actor, hash, models, choices, disabled,
               pressed ? "border-accent bg-accent-soft ring-1 ring-inset ring-accent" : "border-line bg-card hover:border-accent/60 hover:bg-raised",
             )}
           >
-            {sheet ? <span aria-hidden className="block rounded-md bg-accent-soft bg-gradient-to-b from-on-scrim to-on-scrim/70">
-              <span className="relative mx-auto block aspect-[20/27] w-full max-w-[34px] overflow-hidden sm:max-w-[52px]">
-                <img
-                  alt="" src={sheet} width={960} height={162} draggable={false}
-                  className="pointer-events-none absolute top-0 h-full max-w-none"
-                  style={{ width: `${tiles.length * 100}%`, left: `${-100 * index}%` }}
-                  onError={() => setFailed(name)}
-                />
-              </span>
+            {sheet ? <span aria-hidden className="block">
+              <StudioStagePoseTile actor={sheet} index={index} compact onError={() => setFailed(sheet)} />
               {pressed && <Check size={16} strokeWidth={3} className="absolute right-1 top-1 rounded-full bg-card p-0.5 text-fg" />}
             </span> : null}
             <span className="block">{short}</span>
