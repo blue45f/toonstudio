@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest";
 
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
-import { createHost } from "./studio-bg3d-assistant-test-host";
+import { createHost, geometryPort } from "./studio-bg3d-assistant-test-host";
 
 vi.mock("./StudioBg3dEditorViewport", () => ({ StudioBg3dEditorViewport: () => <div /> }));
 
@@ -47,6 +47,28 @@ function assistant(screenSize: "세로" | "가로" | "데스크톱" = "세로") 
   const expand = () => screen.getByRole("button", { name: "도구 패널 펼치기" });
   return { root, panel, outer, trigger, expand, paint, focusSelectedEntity, host, selectedIdsRef, view, rerender, unmount };
 }
+
+it("전체 보기는 선택과 각도를 보존하고 좁은 패널을 줄인다. 잠근 구도에는 적용하지 않는다", () => {
+  const { host, view, rerender, paint, panel, root, expand, focusSelectedEntity } = assistant();
+  const port = geometryPort("desk", "wheel");
+  port.primitiveObjectsRef.current.get("wheel")?.position.set(4, 0, 0);
+  const scene = { ...host, ...port, selectSceneEntity: vi.fn(), selectedIds: new Set(["desk"]) };
+  rerender(view(scene));
+  fireEvent.click(expand());
+  expect(root.dataset.sheetState).toBe("full");
+  const all = () => screen.getByRole<HTMLButtonElement>("button", { name: "장면 전체 보기" });
+  expect(panel.contains(all())).toBe(true);
+  fireEvent.click(all());
+  paint();
+  expect(root.dataset.sheetState).toBe("half");
+  expect(port.updateCameraLens).toHaveBeenCalledOnce();
+  expect(focusSelectedEntity).not.toHaveBeenCalled();
+  expect(host.setSelectedIds).not.toHaveBeenCalled();
+  rerender(view({ ...scene, cameraFrameLocked: true }));
+  expect(all().disabled).toBe(true);
+  rerender(view({ ...scene, effectivelyVisibleLayerIds: new Set(["desk"]) }));
+  expect(screen.queryByRole("button", { name: "장면 전체 보기" })).toBeNull();
+});
 
 it.each(["절반", "전체", "가로"])("%s 패널에서 선택 항목을 크게 본 뒤 원래 도구와 스크롤로 돌아간다", mode => {
   const { root, panel, outer, trigger, expand, paint, focusSelectedEntity, host } = assistant(mode === "가로" ? "가로" : "세로");

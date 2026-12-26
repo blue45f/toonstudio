@@ -53,6 +53,7 @@ interface SceneAssistantArrangeStepProps {
   readonly busy: boolean;
   readonly onExpressionChange?: () => void;
   readonly onFocusSelection?: (trigger: HTMLButtonElement) => void;
+  readonly onFrameAll?: () => void;
   readonly onRecast?: (models: readonly StageSpawnSpec[]) => void;
   readonly onAddFurniture?: AddStageFurniture;
   readonly onReturnToChoose: (goal: StudioBg3dAssistantGoal) => void;
@@ -70,6 +71,7 @@ export function SceneAssistantArrangeStep({
   busy,
   onExpressionChange,
   onFocusSelection,
+  onFrameAll,
   onRecast,
   onAddFurniture,
   onReturnToChoose,
@@ -128,6 +130,16 @@ export function SceneAssistantArrangeStep({
             <span className="inline-flex items-center gap-1"><Layers3 size={14} aria-hidden />
               {bt("항목 {n}개", "{n} objects").replace("{n}", String(objectCount))}
             </span>
+            {choices.nodes.length > 1 && h.updateCameraLens && h.viewportApiRef && onFrameAll && (
+              <button type="button" onClick={onFrameAll}
+                disabled={movementLocked || h.cameraFrameLocked || h.frozenCut || Boolean(detail?.restore)}
+                aria-label={bt("장면 전체 보기", "Fit entire scene")}
+                title={h.cameraFrameLocked ? bt("구도 고정을 먼저 풀어 주세요.", "Unlock framing first.")
+                  : bt("현재 각도에서 보이는 모든 항목을 한 화면에 담아요.", "Fit all visible objects at the current angle.")}
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-panel px-2 text-fg hover:bg-raised focus-visible:outline-accent disabled:opacity-50">
+                <Maximize2 size={14} aria-hidden />{bt("전체 보기", "Fit all")}
+              </button>
+            )}
             {position?.every(Number.isFinite) && (
               <span data-stage-selection-position className="flex flex-wrap gap-x-2 tabular-nums text-fg">
                 <span>{bt("가로", "Across")} {Math.round(position[0] * 100)} cm</span>

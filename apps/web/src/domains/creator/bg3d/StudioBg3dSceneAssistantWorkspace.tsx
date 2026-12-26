@@ -364,10 +364,8 @@ export function StudioBg3dSceneAssistantWorkspace({
     || Boolean(h.immersiveSceneActive)
     || Boolean(h.sharedStageUpdateBlockedReason) || Boolean(h.sixPassLtInsertUnavailableReason);
   const framing = useStudioStageFraming(h, cameraControls.busy, setCameraChoice);
-  const actorDetail = useStageActorDetailView(h, cameraControls.busy, () => {
-    if (narrow && sheetState === "full") setSheetState("half");
-    cameraControls.onApplied();
-  }, detailMemory);
+  const revealStage = () => { if (narrow && sheetState === "full") setSheetState("half"); };
+  const actorDetail = useStageActorDetailView(h, cameraControls.busy, () => { revealStage(); cameraControls.onApplied(); }, detailMemory);
 
   useEffect(() => {
     if (!modalOpen) {
@@ -540,10 +538,11 @@ export function StudioBg3dSceneAssistantWorkspace({
     stepContent = (
       <SceneAssistantArrangeStep
         h={h} dialoguePair={dialoguePair} detail={actorDetail} onFocusSelection={viewSelection}
+        onFrameAll={() => { revealStage(); framing.chooseAngle(); }}
         onExpressionChange={onHostChange ?? refreshMutableHost}
         floor={previewTarget && !editor.effectiveIsQuadView && editor.mainViewTrackRef ? {
           target: previewTarget, track: editor.mainViewTrackRef,
-          onOpen: () => { if (narrow && sheetState === "full") setSheetState("half"); },
+          onOpen: revealStage,
         } : undefined}
         selectedCount={selectedCount} objectCount={objectCount}
         placementActive={placementActive}

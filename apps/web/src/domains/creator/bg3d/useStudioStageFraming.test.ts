@@ -46,6 +46,8 @@ describe("장면 전체 구도", () => {
     expect(fitVisibleStage({ ...h, effectivelyVisibleLayerIds: new Set() })).toBe("unavailable");
     expect(fitVisibleStage({ ...h, readyCloneIds: new Set() })).toBe("waiting");
     expect(fitVisibleStage({ ...h, failedCloneIds: new Set(["actor"]) })).toBe("unavailable");
+    expect(fitVisibleStage({ ...h, cameraFrameLocked: true })).toBe("unavailable");
+    expect(fitVisibleStage({ ...h, frozenCut: true })).toBe("unavailable");
     expect(fitVisibleStage({ ...h, isTransforming: true })).toBe("unavailable");
     expect(fitVisibleStage(h, "__proto__")).toBe("unavailable");
     expect(h.updateCameraLens).not.toHaveBeenCalled();

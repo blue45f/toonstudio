@@ -33,7 +33,7 @@ export function stageSceneViewKey(h: Host) {
 }
 
 export function fitVisibleStage(h: Host, preset?: string): Result {
-  if (!h.updateCameraLens || !h.open || h.isTransforming || h.placementActive || h.placementSession?.phase === "preview"
+  if (!h.updateCameraLens || !h.open || h.cameraFrameLocked || h.frozenCut || h.isTransforming || h.placementActive || h.placementSession?.phase === "preview"
     || h.isRestoringScene || h.isCapturing || h.isBatchRenderingShots || h.physicsInteractionLocked
     || h.immersiveSceneActive || h.readinessState?.phase === "error") return "unavailable";
   const { roots, linked, models } = subjects(h);
@@ -124,7 +124,7 @@ export function useStudioStageFraming(h: Host, blocked: boolean, onApplied: (pre
   return {
     status,
     frameScene: (preset?: string) => setRequest(preset ? { preset } : {}),
-    chooseAngle: (preset: string) => {
+    chooseAngle: (preset?: string) => {
       if (!blocked) setRequest({ preset, key: stageSceneViewKey(h) });
     },
   };
