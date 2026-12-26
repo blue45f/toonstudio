@@ -41,6 +41,14 @@ test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리�
       const selected = await viewport.getAttribute(selection) ?? "";
       if (!selected) throw new Error("창가 장면에서 선택한 물체가 없습니다.");
       const checkCameraButtons = async () => {
+        // 시점 기록과 장면 편집 기록은 얼굴이나 손이 표시되는 영역을 가리지 않는다.
+        await expect.poll(async () => {
+          const [image, actions, views] = await Promise.all([
+            canvas.boundingBox(), editor.getByRole("group", { name: "장면 편집 기록" }).boundingBox(), history.boundingBox(),
+          ]);
+          return image && actions && views && image.height >= 144
+            && views.y + views.height <= actions.y && actions.y + actions.height <= image.y;
+        }).toBe(true);
         await expect.poll(() => history.evaluate(group => {
           const buttons = Array.from(group.querySelectorAll("button"));
           return buttons.length === 2 && buttons.every(button => {

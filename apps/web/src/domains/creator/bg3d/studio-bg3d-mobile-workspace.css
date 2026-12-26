@@ -540,7 +540,7 @@
 }
 
 /* 대화 상대의 얼굴과 손 위로 도구가 겹치지 않게 한다. 캡처 중에도 같은 구도를 유지한다. */
-@media (max-width: 1023px) and (min-height: 640px) and (orientation: portrait) {
+@media (max-width: 1023px) and (orientation: portrait) {
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-has-scene] [data-bg3d-viewport-frame] {
     padding-top: 3.5rem;
   }
