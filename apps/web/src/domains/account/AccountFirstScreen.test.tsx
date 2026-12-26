@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
@@ -134,5 +136,13 @@ describe("내 계정(/me) 첫 화면 예산 계약", () => {
     expect(profileView.container.querySelector<HTMLDetailsElement>('[data-account-profile-tools="true"]')?.open).toBe(false);
     expect(profileView.container.querySelector<HTMLDetailsElement>('[data-account-3d-card-disclosure="true"]')?.open).toBe(false);
     expect(profileView.container.querySelectorAll("details details")).toHaveLength(0);
+    // 바깥 details는 외곽 카드 테두리 없이 평면 헤어라인으로 렌더링한다(중첩 카드 0).
+    for (const details of profileView.container.querySelectorAll("details[data-account-intro-disclosure], details[data-account-profile-tools], details[data-account-3d-card-disclosure]")) {
+      expect(details.classList.contains("bg-card")).toBe(false);
+      expect(details.classList.contains("border")).toBe(false);
+      expect(details.className).not.toMatch(/\brounded-/u);
+    }
+    const css = readFileSync(resolve(import.meta.dirname, "account-workspace.css"), "utf8");
+    expect(css).not.toContain(".account-header-actions > :first-child");
   });
 });

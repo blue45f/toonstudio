@@ -239,10 +239,10 @@ export function LibraryView({
               </div>
               {recentTitles.length > INITIAL_SHELF_CARDS_LIMIT ? (
                 <details
-                  className="group rounded-xl border border-line bg-card"
+                  className="group border-t border-line bg-transparent"
                   data-library-more-recent="true"
                 >
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3.5 py-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-xs font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
                     <span className="inline-flex items-center gap-2">
                       <span>{bt("최근 본 작품 더 보기", "More recently viewed")}</span>
                       <span className="tabular-nums text-fg-3">
@@ -251,7 +251,7 @@ export function LibraryView({
                     </span>
                     <ChevronDown size={15} aria-hidden="true" className="shrink-0 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
                   </summary>
-                  <div className="border-t border-line px-3.5 py-3">
+                  <div className="pb-1 pt-2">
                     <div className="flex flex-wrap gap-3">
                       {recentTitles.slice(INITIAL_SHELF_CARDS_LIMIT).map((t) => (
                         <Link
@@ -292,10 +292,10 @@ export function LibraryView({
               </div>
               {shelfTitles.length > INITIAL_SHELF_CARDS_LIMIT ? (
                 <details
-                  className="group rounded-xl border border-line bg-card"
+                  className="group border-y border-line bg-transparent"
                   data-library-more-shelf="true"
                 >
-                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
                     <span className="inline-flex items-center gap-2">
                       <span>{bt("나머지 서재 작품 보기", "Show remaining shelf titles")}</span>
                       <span className="text-xs font-semibold tabular-nums text-fg-2">
@@ -304,7 +304,7 @@ export function LibraryView({
                     </span>
                     <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
                   </summary>
-                  <div className="border-t border-line p-4">
+                  <div className="pb-4 pt-2">
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
                       {shelfTitles.slice(INITIAL_SHELF_CARDS_LIMIT).map((t, index) => (
                         <TitleCard key={t.id} title={t} size="sm" index={index + INITIAL_SHELF_CARDS_LIMIT} />

@@ -45,7 +45,7 @@ export function AccountIntroDisclosure({
 
   return (
     <details
-      className="group mb-5 rounded-xl border border-line bg-card"
+      className="group mb-5 border-y border-line bg-transparent"
       data-account-intro-disclosure="true"
       onToggle={(event) => {
         if (event.currentTarget.open) return;
@@ -54,7 +54,7 @@ export function AccountIntroDisclosure({
         }
       }}
     >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
         <span className="inline-flex min-w-0 items-center gap-2">
           <span>{bi("프로필 안내 · 계정 설정 · BGM", "Profile guide, account settings & BGM")}</span>
         </span>
@@ -62,7 +62,7 @@ export function AccountIntroDisclosure({
       </summary>
       <div
         data-testid="account-visual-hero"
-        className="grid gap-3 border-t border-line px-4 py-4 text-sm text-fg-2 [word-break:keep-all]"
+        className="grid gap-3 border-t border-line/60 py-4 text-sm text-fg-2 [word-break:keep-all]"
       >
         <div className="flex flex-wrap items-start gap-3">
           <img
@@ -155,10 +155,10 @@ export function AccountProfileToolsDisclosure({
         ]}
       />
       <details
-        className="group rounded-2xl border border-line bg-panel/40"
+        className="group border-y border-line bg-transparent"
         data-account-profile-tools="true"
       >
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 py-3 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
           <span className="inline-flex min-w-0 items-center gap-2">
             <span>{bi("빠른 이동 · 백업 · 보안", "Quick jumps, backup & security")}</span>
             <span className="text-xs font-normal tabular-nums text-fg-2">
@@ -167,7 +167,7 @@ export function AccountProfileToolsDisclosure({
           </span>
           <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
-        <div className="space-y-4 border-t border-line px-5 py-4">
+        <div className="space-y-4 border-t border-line/60 py-4">
           <div className="account-profile-jumps" role="group" aria-label={bi("프로필 편집 이동", "Jump to profile section")}>
             <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => onJump("profile-photo-title")} aria-controls="profile-photo-title">{bi("사진", "Photo")}</button>
             <button type="button" className="min-h-11 [word-break:keep-all]" onClick={() => onJump("profile-name")} aria-controls="profile-name" disabled={editingDisabled}>{bi("이름·소개", "Name and bio")}</button>
@@ -227,10 +227,10 @@ export function AccountCreatorCardDisclosure({
 
   return (
     <details
-      className="group rounded-xl border border-line bg-card"
+      className="group border-y border-line bg-transparent"
       data-account-3d-card-disclosure="true"
     >
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
         <span>{bi("3D 크리에이터 명함", "3D creator card")}</span>
         <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
       </summary>
@@ -238,7 +238,7 @@ export function AccountCreatorCardDisclosure({
         aria-label={bi("공개 크리에이터 3D 명함 프리뷰", "Public creator 3D business card preview")}
         data-testid="account-creator-3d-card"
         data-spectrum-domain={finish}
-        className="space-y-2.5 border-t border-line p-4"
+        className="space-y-2.5 pt-2 pb-4"
       >
         <div
           className="atelier-emblem-stage block w-full p-4 text-left"

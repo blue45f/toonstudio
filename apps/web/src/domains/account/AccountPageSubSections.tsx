@@ -190,8 +190,8 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
         {primaryWorks.map((work) => <PostCard key={work.id} work={work} />)}
       </div>
       {extraWorks.length > 0 ? (
-        <details className="group mt-4 rounded-xl border border-line bg-card" data-account-more-works="true">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+        <details className="group mt-4 border-y border-line bg-transparent" data-account-more-works="true">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
             <span className="inline-flex items-center gap-2">
               <span>{bi("나머지 공개 작품 보기", "Show remaining published works")}</span>
               <span className="text-xs font-semibold tabular-nums text-fg-2">
@@ -200,7 +200,7 @@ function PublishedWorks({ works }: { works: readonly WorkSummary[] }) {
             </span>
             <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
           </summary>
-          <div className="border-t border-line p-4">
+          <div className="pb-4 pt-2">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {extraWorks.map((work) => <PostCard key={work.id} work={work} />)}
             </div>
@@ -374,8 +374,8 @@ export function ActivityTab() {
         <StatCard icon={Star} label={t("account.activity.stat.reviews")} value={reviewCount} />
       </div>
 
-      <details className="group rounded-xl border border-line bg-card" data-account-activity-details="true">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
+      <details className="group border-y border-line bg-transparent" data-account-activity-details="true">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2.5 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [word-break:keep-all]">
           <span className="inline-flex items-center gap-2">
             <span>{bi("세부 활동 · 최근 리뷰 보기", "Detailed stats & recent reviews")}</span>
             <span className="text-xs font-normal tabular-nums text-fg-2">
@@ -384,7 +384,7 @@ export function ActivityTab() {
           </span>
           <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none" />
         </summary>
-        <div className="space-y-5 border-t border-line p-4">
+        <div className="space-y-5 border-t border-line/60 py-4">
           <div className="grid grid-cols-2 gap-3">
             <StatCard icon={Bookmark} label={t("account.activity.stat.want")} value={wantCount} />
             <StatCard icon={FolderHeart} label={t("account.activity.stat.collections")} value={collectionCount} />

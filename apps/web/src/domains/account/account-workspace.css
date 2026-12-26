@@ -260,7 +260,16 @@
 @media (max-width: 38rem) {
   .account-tabs > button { flex-direction: column; gap: .2rem; padding: .5rem .3rem; min-height: 3.7rem; }
   .account-tab-number { font-size: .6875rem; }
-  .account-header-actions,
+  .account-header-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .5rem;
+  }
+  .account-header-actions > :is(a, button) {
+    width: 100%;
+    justify-content: center;
+  }
   .account-profile-jumps,
   .account-profile-save {
     display: grid;
@@ -268,7 +277,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: .4rem;
   }
-  .account-header-actions > :first-child { grid-column: 1 / -1; justify-content: flex-start; border: 0; padding-inline-start: 0; }
   .account-copy-error { grid-column: 1 / -1; }
   .account-profile-jumps > button:last-child, .account-profile-save > button { margin: 0; }
   .account-profile-save > button { padding-inline: .4rem; }
