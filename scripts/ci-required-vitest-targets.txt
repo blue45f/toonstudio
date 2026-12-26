@@ -1394,6 +1394,7 @@ apps/web/src/domains/creator/vrm/useStudioVrmPoserPoseLibrary.test.tsx
 apps/web/src/domains/creator/vrm/vrm-action-silhouette-presets.test.ts
 apps/web/src/domains/creator/vrm/vrm-rights-derived-assets.test.ts
 apps/web/src/domains/creator/wasm64/onnx-generative-off.test.ts
+apps/web/src/domains/creator/wasm64/voice-lipsync-viseme-cut-rig/voice-lipsync-viseme-cut-rig.test.ts
 apps/web/src/domains/creator/work-session
 apps/web/src/domains/creator/work-session/StudioSessionEvidencePanel.test.tsx
 apps/web/src/domains/creator/work-session/studio-session-evidence-client.test.ts
