@@ -1,5 +1,5 @@
 import { SITE_URL } from "@toonstudio/contracts/business";
-import { Boxes, Download, Link2 } from "lucide-react";
+import { Boxes, ChevronDown, Download, Link2 } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 
@@ -130,7 +130,7 @@ export function CharacterShaperLandingPage() {
   if (showEditor) return <Navigate replace to={editor.canvas} />;
 
   return (
-    <div className="studio-character-guide pb-16 sm:pb-0">
+    <div className="studio-character-guide pb-16 sm:pb-0" data-first-screen-decision="character">
       <CharacterShaperLandingHero
         editor={{ ...editor, webglBlocked: editor.webglBlocked || webglStatus === "unsupported", close: handleCloseEditor }}
         corner={<SiteContextualSubNav pathnameOverride="/studio/assets/characters/new" />}
@@ -142,7 +142,7 @@ export function CharacterShaperLandingPage() {
       />
       <CharacterShaperLandingSteps />
       <CharacterSculptCraftHeroStrip />
-      <section className="mx-auto max-w-7xl space-y-4 px-4 pb-6 pt-4 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pb-12 pt-4 sm:px-6">
         <PageExtra>
           <SurfaceTelemetryAudioHud
             testId="character-sculpt-telemetry-hud"
@@ -157,76 +157,91 @@ export function CharacterShaperLandingPage() {
             ]}
           />
         </PageExtra>
-        <details
-          data-testid="character-shaper-guide-disclosure"
-          open={activeSection === "guide"}
-          onToggle={(event) => {
-            if (event.currentTarget.open) syncSectionParam("guide");
-            else if (activeSection === "guide") syncSectionParam("none");
-          }}
-          className="rounded-2xl border border-line bg-panel p-4"
-        >
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
-            <span>{bt("사용법", "How to use")}</span>
-          </summary>
-          <div className="mt-4 border-t border-line pt-4">
-            <CharacterShaperLandingGuide />
-          </div>
-        </details>
-        <details
-          data-testid="character-shaper-faq-disclosure"
-          open={activeSection === "faq"}
-          onToggle={(event) => {
-            if (event.currentTarget.open) syncSectionParam("faq");
-            else if (activeSection === "faq") syncSectionParam("none");
-          }}
-          className="rounded-2xl border border-line bg-panel p-4"
-        >
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg [word-break:keep-all]">
-            <span>{bt("자주 묻는 질문", "FAQ")}</span>
-          </summary>
-          <div className="mt-4 border-t border-line pt-4">
-            <CharacterShaperLandingFaq />
-          </div>
-        </details>
-      </section>
-      <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6">
-        <details
-          data-testid="studio-character-shaper-unified-disclosure"
-          open={unifiedWorkbenchOpen || activeSection === "quick-setup"}
-          className="rounded-2xl border border-line bg-panel p-4"
-          onToggle={(event) => {
-            const nextOpen = event.currentTarget.open;
-            setUnifiedWorkbenchOpen(nextOpen);
-            if (nextOpen) syncSectionParam("quick-setup");
-            else if (activeSection === "quick-setup") syncSectionParam("none");
-          }}
-        >
-          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-fg">
-            <span className="min-w-0 [word-break:keep-all]">
-              {bt(
-                "체형과 손 포즈 초안 만들기",
-                "Draft body proportions and hand poses",
-              )}
-            </span>
-          </summary>
-          {unifiedWorkbenchOpen || activeSection === "quick-setup" ? (
-            <div className="mt-4 border-t border-line pt-4">
-              <Suspense
-                fallback={
-                  <div className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
-                    {bt(
-                      "3D 캐릭터 빠른 설정 도구를 불러오는 중이에요.",
-                      "Loading the quick 3D character setup workbench.",
-                    )}
-                  </div>
-                }
-              >
-                <LazyStudioCharacterShaperUnifiedPanel showInternalAudit={searchParams.get("internalAudit") === "1"} />
-              </Suspense>
+        <div className="divide-y divide-line border-y border-line">
+          <details
+            data-testid="character-shaper-guide-disclosure"
+            open={activeSection === "guide"}
+            onToggle={(event) => {
+              if (event.currentTarget.open) syncSectionParam("guide");
+              else if (activeSection === "guide") syncSectionParam("none");
+            }}
+            className="group"
+          >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+              <span>{bt("사용법", "How to use")}</span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="pb-4 pt-2">
+              <CharacterShaperLandingGuide />
             </div>
-          ) : null}
-        </details>
+          </details>
+          <details
+            data-testid="character-shaper-faq-disclosure"
+            open={activeSection === "faq"}
+            onToggle={(event) => {
+              if (event.currentTarget.open) syncSectionParam("faq");
+              else if (activeSection === "faq") syncSectionParam("none");
+            }}
+            className="group"
+          >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+              <span>{bt("자주 묻는 질문", "FAQ")}</span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            <div className="pb-4 pt-2">
+              <CharacterShaperLandingFaq />
+            </div>
+          </details>
+          <details
+            data-testid="studio-character-shaper-unified-disclosure"
+            open={unifiedWorkbenchOpen || activeSection === "quick-setup"}
+            className="group"
+            onToggle={(event) => {
+              const nextOpen = event.currentTarget.open;
+              setUnifiedWorkbenchOpen(nextOpen);
+              if (nextOpen) syncSectionParam("quick-setup");
+              else if (activeSection === "quick-setup") syncSectionParam("none");
+            }}
+          >
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden">
+              <span className="min-w-0 [word-break:keep-all]">
+                {bt(
+                  "체형과 손 포즈 초안 만들기",
+                  "Draft body proportions and hand poses",
+                )}
+              </span>
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+              />
+            </summary>
+            {unifiedWorkbenchOpen || activeSection === "quick-setup" ? (
+              <div className="pb-4 pt-3">
+                <Suspense
+                  fallback={
+                    <div className="rounded-xl bg-card p-4 text-xs text-fg-2">
+                      {bt(
+                        "3D 캐릭터 빠른 설정 도구를 불러오는 중이에요.",
+                        "Loading the quick 3D character setup workbench.",
+                      )}
+                    </div>
+                  }
+                >
+                  <LazyStudioCharacterShaperUnifiedPanel showInternalAudit={searchParams.get("internalAudit") === "1"} />
+                </Suspense>
+              </div>
+            ) : null}
+          </details>
+        </div>
       </section>
 
     </div>

@@ -125,7 +125,9 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
     );
     expect(bare.container.querySelectorAll("h1")).toHaveLength(1);
     expect(screen.queryByTestId("hero-studio-new")).toBeNull();
-    expect(within(screen.getByRole("group", { name: "형식" })).getAllByRole("button")).toHaveLength(5);
+    expect(within(screen.getByRole("group", { name: "형식" })).getAllByRole("button")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "바로 그리기" })).toBeTruthy();
+    expect((screen.getByTestId("studio-new-custom-options") as HTMLDetailsElement).open).toBe(false);
     expect(bare.container.querySelector("audio")).toBeNull();
     cleanup();
 
