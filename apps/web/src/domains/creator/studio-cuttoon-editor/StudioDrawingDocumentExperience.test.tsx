@@ -44,18 +44,23 @@ describe("원고 제목과 저장 정보의 일관성", () => {
     expect(screen.getByRole("button", { name: /첫 번째 원고 아직 저장 전$/ })).toBe(trigger);
     act(() => store.noteBaseline(2));
     expect(trigger.textContent).toContain("아직 저장 전");
+    const panel = open();
+    const timeRow = within(panel).getByText("마지막 기기 저장").parentElement;
+    expect(timeRow?.textContent).toContain("기록 없음");
+    expect(panel.querySelector("time")).toBeNull();
     const savedAtMs = Date.parse("2026-12-08T08:00:00.000Z");
     act(() => store.noteDurableReceipt({ savedAtMs, authority: "opfs-journal", generation: 2, sequence: 1, revision: 1 }));
     expect(trigger.textContent).toContain("이 기기에 저장됨");
     expect(screen.getByRole("button", { name: /첫 번째 원고 이 기기에 저장됨$/ })).toBe(trigger);
-    const panel = open();
-    expect(within(panel).getByText("마지막 기기 저장")).toBeTruthy();
+    expect(within(panel).getByText("마지막 기기 저장").parentElement).toBe(timeRow);
+    expect(timeRow?.textContent).not.toContain("기록 없음");
     expect(panel.querySelector("time")?.getAttribute("datetime")).toBe("2026-12-08T08:00:00.000Z");
     act(() => store.noteEditGeneration(3));
     expect(trigger.textContent).toContain("저장 전 변경 있음");
     expect(within(panel).getByText("아직 이 기기에 저장하지 않은 변경이 있어요.")).toBeTruthy();
     act(() => store.reset("different-draft"));
     expect(panel.querySelector("time")).toBeNull();
+    expect(timeRow?.textContent).toContain("기록 없음");
     expect(trigger.textContent).toContain("아직 저장 전");
   });
 

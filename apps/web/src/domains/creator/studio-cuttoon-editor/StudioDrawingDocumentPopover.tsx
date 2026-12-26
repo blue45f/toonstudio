@@ -103,15 +103,16 @@ export function StudioDrawingDocumentPanelBody({ session: s, stages, stagesLabel
           <strong>{dotLabel}</strong>
         </p>
         <p id={detailId} className="studio-drawing-document-detail">{detail}</p>
-        {validSavedDate ? (
-          <p className="studio-drawing-document-saved-time">
-            <Clock3 size={13} aria-hidden="true" />
-            <span>{bt("마지막 기기 저장", "Last device save")}</span>
+        {/* 첫 자동 저장이 끝나도 누르고 있는 저장 버튼의 위치를 지킨다. */}
+        <p className="studio-drawing-document-saved-time">
+          <Clock3 size={13} aria-hidden="true" />
+          <span>{bt("마지막 기기 저장", "Last device save")}</span>
+          {validSavedDate ? (
             <time dateTime={validSavedDate.toISOString()}>
               {new Intl.DateTimeFormat(bt("ko-KR", "en-US"), { hour: "numeric", minute: "2-digit" }).format(validSavedDate)}
             </time>
-          </p>
-        ) : null}
+          ) : <span>{bt("기록 없음", "No record")}</span>}
+        </p>
         <div className="studio-drawing-document-save-actions">
           <button type="button" className="studio-drawing-document-save-now" data-studio-document-popover-item="save-now"
             disabled={!canSave} aria-describedby={detailId} title={!canSave ? detail : undefined}
