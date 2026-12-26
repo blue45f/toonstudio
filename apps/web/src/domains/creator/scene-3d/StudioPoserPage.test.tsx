@@ -28,32 +28,50 @@ afterEach(() => {
   useI18n.setState({ lang: "ko" });
 });
 
-const { applyBody } = vi.hoisted(() => ({ applyBody: vi.fn(async () => true) }));
+const { applyBody, quickApplyCameraLens, quickApplyLightingTimeOfDay } = vi.hoisted(() => ({
+  applyBody: vi.fn(async () => true),
+  quickApplyCameraLens: vi.fn(),
+  quickApplyLightingTimeOfDay: vi.fn(),
+}));
 
 vi.mock("./StudioMannequinPoserPanel", () => ({
   StudioMannequinPoserPanel: ({
     open,
     applyBodyRef,
+    quickActionRef,
     onClose,
     onInsert,
     initialPosePresetId,
     captureTarget,
+    externalCameraRequest,
+    externalSolverRequest,
     pageChrome,
   }: {
     open: boolean;
     applyBodyRef: { current: typeof applyBody };
+    quickActionRef?: { current: { applyCameraLens: typeof quickApplyCameraLens; applyLightingTimeOfDay: typeof quickApplyLightingTimeOfDay } | null };
     onClose: () => void;
     onInsert: (result: unknown) => boolean;
     initialPosePresetId?: string;
     captureTarget?: string;
+    externalCameraRequest?: { readonly fovDeg: number; readonly nonce: number };
+    externalSolverRequest?: { readonly solverId: string; readonly nonce: number };
     pageChrome: StudioPoserPageChrome;
   }) => {
     applyBodyRef.current = applyBody;
+    if (quickActionRef) {
+      quickActionRef.current = {
+        applyCameraLens: quickApplyCameraLens,
+        applyLightingTimeOfDay: quickApplyLightingTimeOfDay,
+      };
+    }
     return <div
       data-testid="poser-panel"
       data-open={String(open)}
       data-initial-preset={initialPosePresetId ?? ""}
       data-capture-target={captureTarget ?? ""}
+      data-camera-fov={String(externalCameraRequest?.fovDeg ?? "")}
+      data-solver-id={externalSolverRequest?.solverId ?? ""}
     >
       {pageChrome.leading}
       <MoreMenu label="포즈 더보기" items={pageChrome.more} />
@@ -315,5 +333,44 @@ describe("StudioPoserPage (/studio/poser)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(screen.getByTestId("location").textContent).toBe("/studio/p/proj-42/d/doc-9");
+  });
+
+  it("사진형 프리셋 6종 1탭 적용, 관절 직접 드래그 안내, 닫힌 세밀 조정 서랍이 StudioPoserPage에서 연동된다", async () => {
+    applyBody.mockClear();
+    quickApplyCameraLens.mockClear();
+    quickApplyLightingTimeOfDay.mockClear();
+    renderPage();
+
+    expect(screen.getByTestId("poser-direct-drag-cue").textContent).toContain("관절을 끌어 자세 바꾸기");
+    const fineTune = screen.getByTestId("poser-fine-tune-disclosure") as HTMLDetailsElement;
+    expect(fineTune.open).toBe(false);
+    expect(screen.getByTestId("poser-fine-tune-summary").textContent).toContain("세밀 조정");
+
+    const backlitBtn = screen.getByTestId("poser-photo-preset-backlit-silhouette");
+    fireEvent.click(backlitBtn);
+    await waitFor(() => {
+      expect(applyBody).toHaveBeenCalledWith({}, "arms-spread");
+    });
+    expect(backlitBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("poser-photo-preset-front-neutral").getAttribute("aria-pressed")).toBe("false");
+    expect(quickApplyCameraLens).toHaveBeenCalledWith("tele-85mm");
+    expect(quickApplyLightingTimeOfDay).toHaveBeenCalledWith("dusk");
+    expect(screen.getByTestId("poser-panel").getAttribute("data-camera-fov")).toBe("28");
+    expect(screen.getByTestId("poser-hero-lighting-sunset-backlight").getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.click(screen.getByTestId("poser-photo-preset-side-walk"));
+    await waitFor(() => {
+      expect(applyBody).toHaveBeenCalledWith({}, "walk");
+    });
+    expect(screen.getByTestId("poser-photo-preset-side-walk").getAttribute("aria-pressed")).toBe("true");
+    expect(backlitBtn.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.change(screen.getByTestId("poser-fine-tune-slider-fovDeg"), { target: { value: "56" } });
+    expect(screen.getByTestId("poser-panel").getAttribute("data-camera-fov")).toBe("56");
+
+    act(() => {
+      useI18n.setState({ lang: "en" });
+    });
+    expect(screen.getByTestId("poser-photo-preset-gallery").textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 });
