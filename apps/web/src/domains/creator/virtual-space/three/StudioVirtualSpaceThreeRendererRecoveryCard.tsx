@@ -32,7 +32,7 @@ export function StudioVirtualSpaceThreeRendererRecoveryCard({
         data-space-interactive="true"
         style={{ zIndex: 32 }}
       >
-        <div className="studio-vspace-engine-card">
+        <div className="studio-vspace-engine-card [word-break:keep-all]">
           <p className="font-bold">
             {bt(
               "3D 그래픽 자원이 일시 중단됐어요.",
@@ -74,7 +74,7 @@ export function StudioVirtualSpaceThreeRendererRecoveryCard({
         role="status"
         data-testid="vspace-low-spec-banner"
         data-space-interactive="true"
-        className="studio-vspace-three-quality-notice pointer-events-auto absolute inset-x-3 bottom-20 z-20 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/92 px-3 py-2 text-xs text-fg shadow-lg sm:bottom-16"
+        className="studio-vspace-three-quality-notice pointer-events-auto absolute inset-x-3 bottom-20 z-20 mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/92 px-3 py-2 text-xs text-fg shadow-lg [word-break:keep-all] sm:bottom-16"
       >
         <span className="font-medium">
           {bt(
@@ -87,7 +87,7 @@ export function StudioVirtualSpaceThreeRendererRecoveryCard({
             type="button"
             onClick={onReopenLowQuality}
             data-testid="vspace-low-spec-reopen-low-quality"
-            className="min-h-9 rounded-lg bg-accent px-2.5 py-1 text-xs font-bold text-on-accent hover:bg-accent/90"
+            className="min-h-11 rounded-lg bg-accent px-3 py-1 text-xs font-bold text-on-accent hover:bg-accent/90 [word-break:keep-all]"
           >
             {bt("품질 낮춰 다시 열기", "Low quality")}
           </button>
@@ -95,7 +95,7 @@ export function StudioVirtualSpaceThreeRendererRecoveryCard({
             type="button"
             onClick={onReturnTo2d}
             data-testid="vspace-low-spec-return-2d"
-            className="min-h-9 rounded-lg border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg hover:bg-raised"
+            className="min-h-11 rounded-lg border border-line bg-card px-3 py-1 text-xs font-semibold text-fg hover:bg-raised [word-break:keep-all]"
           >
             {bt("2D로 복귀", "Return to 2D")}
           </button>
@@ -103,7 +103,7 @@ export function StudioVirtualSpaceThreeRendererRecoveryCard({
             type="button"
             onClick={onDismissLowSpec}
             aria-label={bt("저사양 안내 닫기", "Dismiss low-spec notice")}
-            className="min-h-9 rounded-lg px-2 py-1 text-xs text-fg-2 hover:bg-raised"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg px-2 py-1 text-xs text-fg-2 hover:bg-raised"
           >
             ✕
           </button>

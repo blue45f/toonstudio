@@ -29,15 +29,43 @@ describe("atelier-colorful-icons.css 전역 듀오톤 아이콘 계약", () => {
     expect(audit.rawColorViolations).toEqual([]);
   });
 
-  it("5대 시맨틱 도메인 안료 패밀리와 대표 Lucide 아이콘 선택자가 모두 정의된다", () => {
+  it("전역 #root 및 Radix 포털 듀오톤 베이스와 구조적 중립 아이콘 제외 규칙을 갖춘다", () => {
+    expect(clean).toContain("#root svg.lucide:not(");
+    expect(clean).toContain("body > [data-radix-portal] svg.lucide:not(");
+    expect(clean).not.toContain("#root :where([data-spectrum-domain]) svg.lucide");
+    expect(clean).toContain(":is(circle, rect, polygon, ellipse)");
+    expect(clean).toContain(":is(path, line, polyline):nth-of-type(2n)");
+
+    for (const neutralSelector of [
+      '[class*="lucide-chevron-"]',
+      '[class*="lucide-chevrons-"]',
+      '[class*="lucide-arrow-"]',
+      ".lucide-x",
+      ".lucide-plus",
+      ".lucide-minus",
+      '[class*="lucide-more-"]',
+      ".lucide-ellipsis",
+      ".lucide-menu",
+      '[class*="lucide-grip"]',
+      ".lucide-search",
+      '[class*="lucide-loader-"]',
+    ]) {
+      expect(clean, `구조적 중립 아이콘 제외 누락: ${neutralSelector}`).toContain(neutralSelector);
+    }
+  });
+
+  it("5대 시맨틱 도메인 안료 + 상태 시맨틱 토큰과 250개 이상의 고유 .lucide-* 매핑이 정의된다", () => {
     for (const pigment of [
       "--spectrum-pigment-draw",
       "--spectrum-pigment-3d",
       "--spectrum-pigment-character",
       "--spectrum-pigment-market",
       "--spectrum-pigment-collab",
+      "--color-good",
+      "--color-warn",
+      "--color-bad",
     ]) {
-      expect(clean, `누락 안료: ${pigment}`).toContain(`var(${pigment})`);
+      expect(clean, `누락 안료/상태 토큰: ${pigment}`).toContain(`var(${pigment}`);
     }
     for (const sampleClass of [
       ".lucide-pen-tool",
@@ -45,28 +73,51 @@ describe("atelier-colorful-icons.css 전역 듀오톤 아이콘 계약", () => {
       ".lucide-graduation-cap",
       ".lucide-shield-check",
       ".lucide-clapperboard",
+      ".lucide-circle-check",
+      ".lucide-clipboard-check",
+      ".lucide-book-open-check",
+      ".lucide-alert-triangle",
+      ".lucide-triangle-alert",
+      ".lucide-circle-alert",
+      ".lucide-shield-alert",
+      ".lucide-x-circle",
+      ".lucide-circle-x",
+      ".lucide-ban",
     ]) {
       expect(clean, `누락 대표 아이콘: ${sampleClass}`).toContain(sampleClass);
     }
     expect(clean).toContain("color-mix(in oklch, var(--atelier-ico-primary) 78%, currentColor)");
-    expect(clean).toContain("path:nth-of-type(2n)");
+    expect(clean).toContain("color-mix(in oklch, var(--atelier-ico-secondary) 78%, currentColor)");
+
+    const section2Start = clean.indexOf(":is(#root, body > [data-radix-portal]) svg.lucide:is(");
+    const section3Start = clean.indexOf(":is(#root, body > [data-radix-portal]) svg.lucide:is(\n  [class*=\"lucide-chevron-\"]");
+    expect(section2Start).toBeGreaterThan(-1);
+    expect(section3Start).toBeGreaterThan(section2Start);
+    const mappingSlice = clean.slice(section2Start, section3Start);
+    const mappedClasses = new Set(mappingSlice.match(/\.lucide-[a-z0-9-]+/gu) ?? []);
+    expect(mappedClasses.size).toBeGreaterThanOrEqual(250);
+    expect(mappedClasses.has(".lucide-sparkles")).toBe(false);
   });
 
-  it("자체 3계층 SVG 소유자·구조 중립 아이콘·채움 CTA(on-accent) 대비 보호 규칙을 유지한다", () => {
+  it("자체 3계층 SVG 소유자 보호와 정확한 채움 CTA 대비 보호(연한 틴트 배지 비매칭)를 유지한다", () => {
     expect(clean).toContain("[data-studio-tool-art]");
     expect(clean).toContain(".spectrum-duotone-icon");
     expect(clean).toContain(".studio-3d-tool-icon");
-    expect(clean).toContain('[class*="lucide-chevron-"]');
-    expect(clean).toContain('[class*="lucide-arrow-"]');
-    expect(clean).toContain(".lucide-search");
+
+    // 연한 틴트 배지(bg-accent-soft, bg-accent/10, bg-good-soft)의 색을 지우던 부분일치 선택자는 금지한다.
+    expect(clean).not.toContain('[class*="bg-accent"]');
+    expect(clean).not.toContain('[class*="bg-bad"]');
+    expect(clean).not.toContain('[class*="bg-good"]');
 
     for (const ctaSelector of [
       ".bg-accent",
+      ".bg-bad",
+      ".bg-good",
+      ".bg-primary",
       ".text-on-accent",
+      '.scene-action[data-tone="fill"]',
+      ".promo-primary",
       '[data-nav-tone="on-accent"]',
-      '[class*="bg-accent"]',
-      '[class*="bg-bad"]',
-      '[class*="bg-good"]',
       'button[data-variant="primary"]',
       'a[data-variant="primary"]',
     ]) {

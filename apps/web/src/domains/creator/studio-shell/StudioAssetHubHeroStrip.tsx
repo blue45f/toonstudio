@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 
 import { STUDIO_AUDIOVISUAL_PRESETS_6 } from "@/shared/audio/studio-audiovisual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useI18n } from "@/shared/lib/i18n";
@@ -31,7 +32,8 @@ export function StudioAssetHubHeroStrip({
     <div className="[word-break:keep-all]" data-testid="studio-asset-hub-hero-strip">
         <AtelierPageVisualHero
           testId="hero-studio-asset-hub"
-          imageSrc="/brand/atelier-page-heroes/hero-studio-asset-hub.webp"
+          imageSrc="/brand/atelier-page-heroes/studio-asset-drawer-atelier-hero.webp"
+          jewelIconSrc="/brand/toonstudio-premium-icons/market.webp"
           imageAlt={bt(
             "브러시와 3D 건축 모델, 캐릭터 시트와 음원 큐 카드가 정돈된 창작 소재 보관함 일러스트",
             "Illustration of a creator materials hub organizing brushes, 3D architectural models, character sheets, and sound cues",
@@ -47,9 +49,10 @@ export function StudioAssetHubHeroStrip({
             { label: bt("음원 기준", "Audio"), value: "-14 LUFS" },
           ]}
           disclosureLabel={bt("소재 선택 가이드와 활용 예시", "Material selection guide and examples")}
-          disclosureCount={3}
+          disclosureCount={4}
         >
           {disclosureContent}
+          <JewelStudioMediaDock heroId="studio-asset-drawer-atelier" ko={isKo} />
         </AtelierPageVisualHero>
 
           <PageExtra>

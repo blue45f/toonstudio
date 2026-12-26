@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 
 import { findStudioAudiovisualArtwork } from "@/shared/audio/studio-audiovisual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
@@ -132,7 +133,8 @@ export function BrushLabPigmentHeroStrip({
     <div className="mt-4 grid gap-3 [word-break:keep-all]" data-testid="brush-lab-pigment-hero-strip">
       <AtelierPageVisualHero
         testId="hero-brush-lab"
-        imageSrc="/brand/atelier-page-heroes/hero-brush-lab.webp"
+        imageSrc="/brand/atelier-page-heroes/brush-lab-pigment-atelier-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/brush.webp"
         imageAlt={pick(
           "먹물과 G펜, 수채 팔레트와 한지가 놓인 브러시 아틀리에 원화 일러스트",
           "Brush atelier illustration featuring sumi ink, G-pen nibs, watercolor pigments, and textured drawing paper",
@@ -146,9 +148,10 @@ export function BrushLabPigmentHeroStrip({
           { label: pick("입력 반응", "Input"), value: pick("실시간 필압", "Live pressure") },
         ]}
         disclosureLabel={pick("시작 방법과 전문가 설정 안내", "Getting started and advanced settings guide")}
-        disclosureCount={4}
+        disclosureCount={5}
       >
         {disclosureContent}
+        <JewelStudioMediaDock heroId="brush-lab-pigment-atelier" ko={isKo} />
       </AtelierPageVisualHero>
 
       <PageExtra>

@@ -252,7 +252,7 @@ export function ProductionBatchScheduleSuite() {
     <section
       aria-label={hubText("에피소드 복수 생성, 특별편, 회차 당기기 삭제, 데드라인 일괄 관리")}
       data-testid="production-batch-schedule-suite"
-      className="grid gap-3 rounded-xl border border-line bg-card p-4 text-fg"
+      className="grid gap-3 rounded-xl border border-line bg-card p-4 text-fg [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -269,7 +269,7 @@ export function ProductionBatchScheduleSuite() {
           type="button"
           data-testid="open-batch-deadline-modal-btn"
           onClick={() => batchModalRef.current?.showModal()}
-          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-semibold text-accent [word-break:keep-all]"
         >
           <SlidersHorizontal className="size-3.5" aria-hidden="true" />
           {hubText("데드라인 일괄 설정 모달 열기")}
@@ -285,7 +285,7 @@ export function ProductionBatchScheduleSuite() {
             data-testid="single-episode-kind-select"
             value={singleKind}
             onChange={(e) => setSingleKind(e.target.value as EpisodeCreationKind)}
-            className="rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
+            className="min-h-11 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
           >
             <option value="normal">{hubText("일반 회차 (마지막 번호 +1)")}</option>
             <option value="special">{hubText("특별 회차 (외전·휴재공지: 번호 미부여)")}</option>
@@ -314,7 +314,7 @@ export function ProductionBatchScheduleSuite() {
                 aria-label={hubText("특별 회차 기준 에피소드")}
                 value={specialRefEpisodeId}
                 onChange={(e) => setSpecialRefEpisodeId(e.target.value)}
-                className="rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
+                className="min-h-11 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
               >
                 {episodes.map((ep) => (
                   <option key={ep.episodeId} value={ep.episodeId}>
@@ -326,7 +326,7 @@ export function ProductionBatchScheduleSuite() {
                 aria-label={hubText("특별 회차 배치 위치")}
                 value={specialPlacement}
                 onChange={(e) => setSpecialPlacement(e.target.value as SpecialEpisodePlacement)}
-                className="rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
+                className="min-h-11 rounded-md border border-line bg-card px-2 py-1 text-xs text-fg"
               >
                 <option value="before">{hubText("앞에 배치")}</option>
                 <option value="after">{hubText("뒤에 배치")}</option>
@@ -338,7 +338,7 @@ export function ProductionBatchScheduleSuite() {
             type="button"
             data-testid="add-single-episode-btn"
             onClick={handleAddSingleEpisode}
-            className="inline-flex items-center gap-1 rounded-md border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent bg-accent-soft px-3 py-1 text-xs font-medium text-accent [word-break:keep-all]"
           >
             <CalendarPlus className="size-3.5" aria-hidden="true" />
             {hubText("단일 회차 추가")}
@@ -369,14 +369,14 @@ export function ProductionBatchScheduleSuite() {
               className="min-h-11 w-14 rounded-md border border-line bg-card px-1.5 py-0.5 text-xs text-fg"
             />
           </label>
-          <span data-testid="batch-episode-preview-readout" className="text-xs text-fg-2">
+          <span data-testid="batch-episode-preview-readout" className="text-xs text-fg-2 tabular-nums">
             {hubText("생성 예정:")}{" "}<strong>{formatI18nTemplate(hubText("{v0}화"), { v0: batchPreview.createdNumbers.join(", ") || hubText("없음") })}</strong>{" "}{formatI18nTemplate(hubText("(기존 번호 자동 건너뜀: {v0})"), { v0: batchPreview.skippedNumbers.join(", ") || hubText("없음") })}
           </span>
           <button
             type="button"
             data-testid="add-batch-episodes-btn"
             onClick={handleAddBatchEpisodes}
-            className="rounded-md border border-good/40 bg-good/10 px-2.5 py-1 text-xs font-medium text-good"
+            className="min-h-11 rounded-md border border-good/40 bg-good/10 px-3 py-1 text-xs font-medium text-good [word-break:keep-all]"
           >
             {hubText("복수 추가 실행")}
           </button>
@@ -424,7 +424,7 @@ export function ProductionBatchScheduleSuite() {
                 type="button"
                 aria-pressed={quickAddKind === slotMode.id}
                 onClick={() => setQuickAddKind(slotMode.id)}
-                className={`rounded border px-2 py-0.5 text-xs ${
+                className={`min-h-11 rounded border px-2.5 py-1 text-xs [word-break:keep-all] ${
                   quickAddKind === slotMode.id
                     ? "border-accent bg-accent-soft font-semibold text-accent"
                     : "border-line bg-panel text-fg"
@@ -451,7 +451,7 @@ export function ProductionBatchScheduleSuite() {
                 type="button"
                 data-testid={`delete-episode-btn-${ep.episodeId}`}
                 onClick={() => handleDeleteEpisode(ep.episodeId)}
-                className="inline-flex items-center gap-1 rounded border border-bad/40 bg-bad/10 px-2 py-0.5 text-xs text-bad"
+                className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded border border-bad/40 bg-bad/10 px-2.5 py-1 text-xs text-bad [word-break:keep-all]"
               >
                 <Trash2 className="size-3" aria-hidden="true" />
                 {pullSubsequentOnDelete ? hubText("삭제 + 번호 당기기") : hubText("단순 삭제")}
@@ -465,25 +465,25 @@ export function ProductionBatchScheduleSuite() {
       <div className="grid gap-2 rounded-lg border border-line bg-panel p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <strong className="text-xs font-semibold">{formatI18nTemplate(hubText("데드라인 목록 ({v0}건)"), { v0: deadlines.length })}</strong>
+            <strong className="text-xs font-semibold tabular-nums">{formatI18nTemplate(hubText("데드라인 목록 ({v0}건)"), { v0: deadlines.length })}</strong>
             <select
               aria-label={hubText("데드라인 이동 시 연쇄 반영 모드")}
               data-testid="deadline-cascade-mode-select"
               value={cascadeMode}
               onChange={(e) => setCascadeMode(e.target.value as DeadlineShiftCascadeMode)}
-              className="rounded border border-line bg-card px-2 py-0.5 text-xs text-fg"
+              className="min-h-11 rounded border border-line bg-card px-2 py-1 text-xs text-fg"
             >
               <option value="cascade">{hubText("일괄 수정 (후속 회차 동일 공정 데드라인 연쇄 이동)")}</option>
               <option value="single">{hubText("해당 일정만 수정 (단일 이동)")}</option>
             </select>
           </div>
 
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               data-testid="batch-generate-deadlines-inline-btn"
               onClick={handleApplyBatchDeadlines}
-              className="rounded-md border border-accent bg-accent-soft px-2.5 py-1 text-xs font-medium text-accent"
+              className="min-h-11 rounded-md border border-accent bg-accent-soft px-3 py-1 text-xs font-medium text-accent [word-break:keep-all]"
             >
               {hubText("주기 데드라인 일괄 생성·갱신")}
             </button>
@@ -491,7 +491,7 @@ export function ProductionBatchScheduleSuite() {
               type="button"
               data-testid="batch-delete-coloring-deadlines-btn"
               onClick={handleBatchDeleteDeadlines}
-              className="rounded-md border border-bad/40 bg-bad/10 px-2.5 py-1 text-xs font-medium text-bad"
+              className="min-h-11 rounded-md border border-bad/40 bg-bad/10 px-3 py-1 text-xs font-medium text-bad [word-break:keep-all]"
             >
               {hubText("채색 공정 데드라인 일괄 삭제")}
             </button>
@@ -511,7 +511,7 @@ export function ProductionBatchScheduleSuite() {
             <div
               key={item.id}
               data-testid={`deadline-chip-${item.id}`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2 py-1 text-xs"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line bg-card px-2 py-1 text-xs tabular-nums"
             >
               <span>
                 {item.episodeLabel} · <strong>{item.processLabel}</strong>: {item.dueDateIso}
@@ -520,7 +520,7 @@ export function ProductionBatchScheduleSuite() {
                 type="button"
                 data-testid={`shift-deadline-plus2-${item.id}`}
                 onClick={() => handleShiftDeadline(item.id, 2)}
-                className="rounded border border-line bg-panel px-1.5 py-0.5 text-xs text-fg"
+                className="min-h-11 min-w-11 rounded border border-line bg-panel px-2 py-1 text-xs text-fg tabular-nums"
               >
                 {hubText("+2일")}
               </button>
@@ -551,7 +551,7 @@ export function ProductionBatchScheduleSuite() {
             <button
               type="button"
               onClick={() => batchModalRef.current?.close()}
-              className="rounded border border-line bg-panel px-2 py-0.5 text-xs text-fg"
+              className="min-h-11 rounded border border-line bg-panel px-3 py-1 text-xs text-fg [word-break:keep-all]"
             >
               {hubText("닫기")}
             </button>
@@ -615,7 +615,7 @@ export function ProductionBatchScheduleSuite() {
                 handleApplyBatchDeadlines();
                 batchModalRef.current?.close();
               }}
-              className="rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent"
+              className="min-h-11 rounded-md bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent [word-break:keep-all]"
             >
               {hubText("데드라인 일괄 적용")}
             </button>

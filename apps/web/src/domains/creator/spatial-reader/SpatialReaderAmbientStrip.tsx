@@ -7,6 +7,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -54,7 +55,8 @@ export function SpatialReaderAmbientStrip({
     <div data-testid="spatial-reader-ambient-strip" className="[word-break:keep-all]">
       <AtelierPageVisualHero
         testId="hero-spatial-reader"
-        imageSrc="/brand/atelier-page-heroes/hero-spatial-reader.webp"
+        imageSrc="/brand/atelier-page-heroes/spatial-reader-stage-atelier-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/spatial.webp"
         imageAlt={pick(
           "웹툰 컷이 3단 시차 평면과 곡면 캐노피 위에 펼쳐진 공간 리더 일러스트",
           "Spatial reader illustration with webtoon panels arranged across three parallax planes and a curved canopy",
@@ -129,7 +131,7 @@ export function SpatialReaderAmbientStrip({
           "3단 시차 깊이 구조 원화 · 공간음 트랙 상세",
           "3-Plane Parallax Depth Artwork & Spatial Audio Tracks",
         )}
-        disclosureCount={2}
+        disclosureCount={3}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <article className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
@@ -186,6 +188,7 @@ export function SpatialReaderAmbientStrip({
             </div>
           </article>
         </div>
+        <JewelStudioMediaDock heroId="spatial-reader-stage-atelier" ko={ko} />
       </AtelierPageVisualHero>
 
       <PageExtra>

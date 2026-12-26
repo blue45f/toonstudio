@@ -1,8 +1,8 @@
 /*
- * ToonStudio Colorful Icons Engine (Zero-Violet · 5대 OKLCH 도메인 안료 듀오톤).
+ * ToonStudio Colorful Icons Engine (Zero-Violet · 5대 OKLCH 도메인 안료 + 상태 시맨틱 듀오톤).
  * - 원시 hex/rgb/hsl, 바이올렛 휴 대역(270~320deg), 전속성 전환, 유리 블러, :has() 선택자를 쓰지 않는다.
  * - 자체 3계층 SVG 색상을 소유하는 [data-studio-tool-art] · .spectrum-duotone-icon · .studio-3d-tool-icon은 덮어쓰지 않는다.
- * - 채움 CTA(on-accent) 표면에서는 currentColor 대비 >= 4.5:1을 강제 보존한다.
+ * - 채움 CTA(on-accent) 표면에서만 currentColor 대비 >= 4.5:1을 강제 보존하고 연한 틴트 배지(bg-accent-soft, bg-accent/10, bg-good-soft)의 색은 유지한다.
  */
 
 :root {
@@ -11,20 +11,40 @@
   --atelier-ico-wash: color-mix(in oklch, var(--atelier-ico-secondary) 18%, transparent);
 }
 
-/* ── 1. 도메인 스코프 폴백 (구조적 중립 아이콘·전용 3계층 아이콘 제외) ───── */
-#root :where([data-spectrum-domain]) svg.lucide:not(
+/* ── 1. 전역 기본 듀오톤 규칙 (#root + Radix 포털 · 구조적 중립/전용 3계층 제외) ── */
+#root svg.lucide:not(
   .studio-3d-tool-icon,
   [data-studio-tool-art] svg,
   .spectrum-duotone-icon svg,
   [class*="lucide-chevron-"],
+  [class*="lucide-chevrons-"],
   [class*="lucide-arrow-"],
   .lucide-x,
   .lucide-plus,
   .lucide-minus,
   [class*="lucide-more-"],
+  .lucide-ellipsis,
   .lucide-menu,
-  [class*="lucide-grip-"],
-  .lucide-search
+  [class*="lucide-grip"],
+  .lucide-search,
+  [class*="lucide-loader-"]
+),
+body > [data-radix-portal] svg.lucide:not(
+  .studio-3d-tool-icon,
+  [data-studio-tool-art] svg,
+  .spectrum-duotone-icon svg,
+  [class*="lucide-chevron-"],
+  [class*="lucide-chevrons-"],
+  [class*="lucide-arrow-"],
+  .lucide-x,
+  .lucide-plus,
+  .lucide-minus,
+  [class*="lucide-more-"],
+  .lucide-ellipsis,
+  .lucide-menu,
+  [class*="lucide-grip"],
+  .lucide-search,
+  [class*="lucide-loader-"]
 ) {
   --atelier-ico-primary: var(--spectrum-icon-primary, var(--spectrum-domain-pigment, var(--color-accent)));
   --atelier-ico-secondary: var(--spectrum-icon-secondary, var(--spectrum-pigment-character, var(--color-warn)));
@@ -35,261 +55,244 @@
     color 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-#root :where([data-spectrum-domain]) svg.lucide:not(
+#root svg.lucide:not(
   .studio-3d-tool-icon,
   [data-studio-tool-art] svg,
   .spectrum-duotone-icon svg,
   [class*="lucide-chevron-"],
+  [class*="lucide-chevrons-"],
   [class*="lucide-arrow-"],
   .lucide-x,
   .lucide-plus,
   .lucide-minus,
   [class*="lucide-more-"],
+  .lucide-ellipsis,
   .lucide-menu,
-  [class*="lucide-grip-"],
-  .lucide-search
+  [class*="lucide-grip"],
+  .lucide-search,
+  [class*="lucide-loader-"]
+) :is(circle, rect, polygon, ellipse),
+body > [data-radix-portal] svg.lucide:not(
+  .studio-3d-tool-icon,
+  [data-studio-tool-art] svg,
+  .spectrum-duotone-icon svg,
+  [class*="lucide-chevron-"],
+  [class*="lucide-chevrons-"],
+  [class*="lucide-arrow-"],
+  .lucide-x,
+  .lucide-plus,
+  .lucide-minus,
+  [class*="lucide-more-"],
+  .lucide-ellipsis,
+  .lucide-menu,
+  [class*="lucide-grip"],
+  .lucide-search,
+  [class*="lucide-loader-"]
 ) :is(circle, rect, polygon, ellipse) {
   fill: var(--atelier-ico-wash);
 }
 
-#root :where([data-spectrum-domain]) svg.lucide:not(
+#root svg.lucide:not(
   .studio-3d-tool-icon,
   [data-studio-tool-art] svg,
   .spectrum-duotone-icon svg,
   [class*="lucide-chevron-"],
+  [class*="lucide-chevrons-"],
   [class*="lucide-arrow-"],
   .lucide-x,
   .lucide-plus,
   .lucide-minus,
   [class*="lucide-more-"],
+  .lucide-ellipsis,
   .lucide-menu,
-  [class*="lucide-grip-"],
-  .lucide-search
-) path:nth-of-type(2n) {
+  [class*="lucide-grip"],
+  .lucide-search,
+  [class*="lucide-loader-"]
+) :is(path, line, polyline):nth-of-type(2n),
+body > [data-radix-portal] svg.lucide:not(
+  .studio-3d-tool-icon,
+  [data-studio-tool-art] svg,
+  .spectrum-duotone-icon svg,
+  [class*="lucide-chevron-"],
+  [class*="lucide-chevrons-"],
+  [class*="lucide-arrow-"],
+  .lucide-x,
+  .lucide-plus,
+  .lucide-minus,
+  [class*="lucide-more-"],
+  .lucide-ellipsis,
+  .lucide-menu,
+  [class*="lucide-grip"],
+  .lucide-search,
+  [class*="lucide-loader-"]
+) :is(path, line, polyline):nth-of-type(2n) {
   stroke: color-mix(in oklch, var(--atelier-ico-secondary) 78%, currentColor);
 }
 
-/* ── 2. 5대 시맨틱 아이콘 계열 안료 매핑 ────────────────────────────────── */
-/* Draw / tool: 버밀리온 인주(draw) + 마리골드 앰버(character) */
-#root svg.lucide:is(
-  .lucide-pen,
-  .lucide-pen-tool,
-  .lucide-pencil,
-  .lucide-square-pen,
-  .lucide-brush,
-  .lucide-paintbrush,
-  .lucide-palette,
-  .lucide-eraser,
-  .lucide-pipette,
-  .lucide-wand-2,
-  .lucide-highlighter,
-  .lucide-scissors,
-  .lucide-crop,
-  .lucide-type,
-  .lucide-feather
+/* ── 2. 5대 도메인 + 상태 시맨틱 아이콘 안료 매핑 (468개 Lucide 클래스) ──── */
+/* Draw / tool / typography / image craft: 버밀리온 인주(draw) + 마리골드 앰버(character) */
+:is(#root, body > [data-radix-portal]) svg.lucide:is(
+  .lucide-pen, .lucide-pen-line, .lucide-pen-tool, .lucide-pencil, .lucide-pencil-line,
+  .lucide-pencil-ruler, .lucide-square-pen, .lucide-notebook-pen, .lucide-file-pen-line, .lucide-file-signature,
+  .lucide-signature, .lucide-brush, .lucide-paintbrush, .lucide-paintbrush-2, .lucide-paint-bucket,
+  .lucide-paint-roller, .lucide-palette, .lucide-swatch-book, .lucide-droplet, .lucide-droplets,
+  .lucide-spray-can, .lucide-eraser, .lucide-pipette, .lucide-wand, .lucide-wand-2,
+  .lucide-highlighter, .lucide-scissors, .lucide-scissors-line-dashed, .lucide-crop, .lucide-type,
+  .lucide-case-sensitive, .lucide-a-large-small, .lucide-bold, .lucide-italic, .lucide-pilcrow,
+  .lucide-quote, .lucide-feather, .lucide-lasso, .lucide-lasso-select, .lucide-stamp,
+  .lucide-sticker, .lucide-sticky-note, .lucide-edit, .lucide-edit-3, .lucide-spell-check,
+  .lucide-image, .lucide-image-plus, .lucide-image-up, .lucide-image-down, .lucide-image-minus,
+  .lucide-image-off, .lucide-images, .lucide-frame, .lucide-wallpaper, .lucide-pointer,
+  .lucide-mouse-pointer, .lucide-mouse-pointer-2, .lucide-mouse-pointer-click
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
   --atelier-ico-primary: var(--spectrum-pigment-draw);
   --atelier-ico-secondary: var(--spectrum-pigment-character);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-character) 18%, transparent);
 }
 
-/* 3D / layer / camera / precision: 코발트(3d) + 세룰리안(collab) */
-#root svg.lucide:is(
-  .lucide-box,
-  .lucide-boxes,
-  .lucide-layers,
-  .lucide-layers-2,
-  .lucide-layers-3,
-  .lucide-camera,
-  .lucide-aperture,
-  .lucide-focus,
-  .lucide-compass,
-  .lucide-orbit,
-  .lucide-cpu,
-  .lucide-monitor,
-  .lucide-sliders,
-  .lucide-sliders-horizontal,
-  .lucide-grid-3x3,
-  .lucide-layout-grid,
-  .lucide-ruler
+/* 3D / layer / camera / layout / precision: 코발트(3d) + 세룰리안(collab) */
+:is(#root, body > [data-radix-portal]) svg.lucide:is(
+  .lucide-box, .lucide-boxes, .lucide-cuboid, .lucide-cylinder, .lucide-cone,
+  .lucide-pyramid, .lucide-torus, .lucide-hexagon, .lucide-pentagon, .lucide-triangle,
+  .lucide-circle, .lucide-square, .lucide-shapes, .lucide-axis-3d, .lucide-move-3d,
+  .lucide-rotate-3d, .lucide-layers, .lucide-layers-2, .lucide-layers-3, .lucide-square-stack,
+  .lucide-combine, .lucide-bring-to-front, .lucide-ungroup, .lucide-group, .lucide-camera,
+  .lucide-camera-off, .lucide-aperture, .lucide-focus, .lucide-crosshair, .lucide-target,
+  .lucide-locate-fixed, .lucide-compass, .lucide-orbit, .lucide-spline, .lucide-cpu,
+  .lucide-monitor, .lucide-monitor-cog, .lucide-monitor-play, .lucide-monitor-smartphone, .lucide-laptop,
+  .lucide-tablet, .lucide-tablet-smartphone, .lucide-smartphone, .lucide-sliders, .lucide-sliders-horizontal,
+  .lucide-sliders-vertical, .lucide-settings, .lucide-settings-2, .lucide-wrench, .lucide-hammer,
+  .lucide-gauge, .lucide-circle-gauge, .lucide-grid, .lucide-grid-2x2, .lucide-grid-3x3,
+  .lucide-layout-grid, .lucide-layout-dashboard, .lucide-layout-panel-left, .lucide-layout-panel-top, .lucide-layout-template,
+  .lucide-layout-list, .lucide-panels-top-left, .lucide-columns-2, .lucide-columns-3, .lucide-rows-2,
+  .lucide-rows-3, .lucide-ruler, .lucide-scale, .lucide-scaling, .lucide-ratio,
+  .lucide-maximize, .lucide-maximize-2, .lucide-minimize, .lucide-minimize-2, .lucide-expand,
+  .lucide-shrink, .lucide-zoom-in, .lucide-zoom-out, .lucide-scan, .lucide-scan-eye,
+  .lucide-scan-line, .lucide-scan-search, .lucide-scan-text, .lucide-scan-face, .lucide-waypoints
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
   --atelier-ico-primary: var(--spectrum-pigment-3d);
   --atelier-ico-secondary: var(--spectrum-pigment-collab);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-collab) 18%, transparent);
 }
 
-/* Character / story / learning / highlight: 마리골드(character) + 버밀리온(draw) */
-#root svg.lucide:is(
-  .lucide-user,
-  .lucide-user-round,
-  .lucide-smile,
-  .lucide-heart,
-  .lucide-star,
-  .lucide-crown,
-  .lucide-award,
-  .lucide-trophy,
-  .lucide-flame,
-  .lucide-zap,
-  .lucide-sun,
-  .lucide-book-open,
-  .lucide-book-marked,
-  .lucide-bookmark,
-  .lucide-lightbulb,
-  .lucide-graduation-cap
+/* Character / story / learning / nature / highlight: 마리골드(character) + 버밀리온(draw) */
+:is(#root, body > [data-radix-portal]) svg.lucide:is(
+  .lucide-user, .lucide-user-round, .lucide-circle-user-round, .lucide-user-cog, .lucide-user-round-cog,
+  .lucide-user-round-pen, .lucide-user-round-plus, .lucide-user-round-search, .lucide-user-plus, .lucide-user-minus,
+  .lucide-person-standing, .lucide-bone, .lucide-brain, .lucide-brain-circuit, .lucide-bot,
+  .lucide-smile, .lucide-smile-plus, .lucide-laugh, .lucide-drama, .lucide-venetian-mask,
+  .lucide-ghost, .lucide-baby, .lucide-shirt, .lucide-glasses, .lucide-heart,
+  .lucide-heart-handshake, .lucide-heart-pulse, .lucide-star, .lucide-crown, .lucide-award,
+  .lucide-trophy, .lucide-gem, .lucide-flame, .lucide-zap, .lucide-sun,
+  .lucide-sun-medium, .lucide-sun-moon, .lucide-sunrise, .lucide-sunset, .lucide-moon,
+  .lucide-moon-star, .lucide-rainbow, .lucide-leaf, .lucide-sprout, .lucide-trees,
+  .lucide-flower-2, .lucide-wheat, .lucide-cloud-sun, .lucide-book-open, .lucide-book-open-text,
+  .lucide-book-marked, .lucide-book-heart, .lucide-book-user, .lucide-bookmark, .lucide-bookmark-plus,
+  .lucide-library, .lucide-library-big, .lucide-lightbulb, .lucide-graduation-cap, .lucide-school,
+  .lucide-scroll-text, .lucide-newspaper, .lucide-notebook-tabs, .lucide-dices, .lucide-gamepad-2,
+  .lucide-puzzle, .lucide-rocket, .lucide-party-popper, .lucide-coffee, .lucide-lamp,
+  .lucide-lamp-desk
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
   --atelier-ico-primary: var(--spectrum-pigment-character);
   --atelier-ico-secondary: var(--spectrum-pigment-draw);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-draw) 18%, transparent);
 }
 
-/* Market / security / files / checks: 비리디안(market) + 세룰리안(collab) */
-#root svg.lucide:is(
-  .lucide-shopping-bag,
-  .lucide-shopping-cart,
-  .lucide-store,
-  .lucide-tag,
-  .lucide-tags,
-  .lucide-coins,
-  .lucide-wallet,
-  .lucide-credit-card,
-  .lucide-package,
-  .lucide-download,
-  .lucide-upload,
-  .lucide-shield,
-  .lucide-shield-check,
-  .lucide-check-circle,
-  .lucide-check-circle-2,
-  .lucide-badge-check,
-  .lucide-lock,
-  .lucide-key-round,
-  .lucide-folder,
-  .lucide-folder-open,
-  .lucide-archive
+/* Market / security / files / storage / analytics: 비리디안(market) + 세룰리안(collab) */
+:is(#root, body > [data-radix-portal]) svg.lucide:is(
+  .lucide-shopping-bag, .lucide-shopping-cart, .lucide-store, .lucide-tag, .lucide-tags,
+  .lucide-coins, .lucide-hand-coins, .lucide-badge-dollar-sign, .lucide-wallet, .lucide-wallet-cards,
+  .lucide-credit-card, .lucide-receipt, .lucide-receipt-text, .lucide-ticket, .lucide-gift,
+  .lucide-briefcase, .lucide-briefcase-business, .lucide-landmark, .lucide-building, .lucide-building-2,
+  .lucide-package, .lucide-package-open, .lucide-package-plus, .lucide-package-search, .lucide-download,
+  .lucide-download-cloud, .lucide-cloud-download, .lucide-upload, .lucide-upload-cloud, .lucide-cloud-upload,
+  .lucide-hard-drive, .lucide-hard-drive-download, .lucide-database, .lucide-database-backup, .lucide-database-zap,
+  .lucide-save, .lucide-shield, .lucide-shield-off, .lucide-shield-plus, .lucide-lock,
+  .lucide-lock-keyhole, .lucide-lock-keyhole-open, .lucide-lock-open, .lucide-unlock, .lucide-unlock-keyhole,
+  .lucide-key-round, .lucide-fingerprint, .lucide-copyright, .lucide-qr-code, .lucide-folder,
+  .lucide-folder-open, .lucide-folder-plus, .lucide-folder-minus, .lucide-folder-archive, .lucide-folder-git-2,
+  .lucide-folder-heart, .lucide-folder-kanban, .lucide-folder-sync, .lucide-folder-tree, .lucide-folder-up,
+  .lucide-folder-input, .lucide-archive, .lucide-archive-restore, .lucide-file-archive, .lucide-file-text,
+  .lucide-file-code, .lucide-file-code-2, .lucide-file-json, .lucide-file-json-2, .lucide-file-image,
+  .lucide-file-audio, .lucide-file-video, .lucide-file-video-2, .lucide-file-spreadsheet, .lucide-file-stack,
+  .lucide-file-key-2, .lucide-file-lock-2, .lucide-files, .lucide-clipboard, .lucide-clipboard-list,
+  .lucide-clipboard-copy, .lucide-clipboard-paste, .lucide-bar-chart-3, .lucide-chart-column, .lucide-chart-no-axes-column,
+  .lucide-chart-pie, .lucide-pie-chart, .lucide-trending-up, .lucide-trending-down
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
   --atelier-ico-primary: var(--spectrum-pigment-market);
   --atelier-ico-secondary: var(--spectrum-pigment-collab);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-collab) 18%, transparent);
 }
 
-/* Community / comms / schedule / media: 세룰리안(collab) + 비리디안(market) */
-#root svg.lucide:is(
-  .lucide-users,
-  .lucide-users-round,
-  .lucide-message-square,
-  .lucide-message-circle,
-  .lucide-messages-square,
-  .lucide-mail,
-  .lucide-send,
-  .lucide-bell,
-  .lucide-calendar,
-  .lucide-calendar-days,
-  .lucide-clock,
-  .lucide-globe,
-  .lucide-share-2,
-  .lucide-link,
-  .lucide-link-2,
-  .lucide-film,
-  .lucide-video,
-  .lucide-clapperboard,
-  .lucide-music,
-  .lucide-headphones,
-  .lucide-volume-2,
-  .lucide-mic,
-  .lucide-play,
-  .lucide-radio
+/* Community / comms / schedule / media / network: 세룰리안(collab) + 비리디안(market) */
+:is(#root, body > [data-radix-portal]) svg.lucide:is(
+  .lucide-users, .lucide-users-2, .lucide-users-round, .lucide-handshake, .lucide-hand-heart,
+  .lucide-hand-helping, .lucide-message-square, .lucide-message-square-code, .lucide-message-square-dot, .lucide-message-square-heart,
+  .lucide-message-square-more, .lucide-message-square-plus, .lucide-message-square-quote, .lucide-message-square-share, .lucide-message-square-text,
+  .lucide-message-circle, .lucide-message-circle-more, .lucide-message-circle-off, .lucide-message-circle-plus, .lucide-message-circle-question,
+  .lucide-message-circle-question-mark, .lucide-messages-square, .lucide-mail, .lucide-mail-open, .lucide-mail-plus,
+  .lucide-mail-question, .lucide-inbox, .lucide-send, .lucide-send-horizontal, .lucide-reply,
+  .lucide-at-sign, .lucide-bell, .lucide-bell-off, .lucide-bell-ring, .lucide-megaphone,
+  .lucide-calendar, .lucide-calendar-days, .lucide-calendar-clock, .lucide-calendar-plus, .lucide-calendar-range,
+  .lucide-clock, .lucide-clock-3, .lucide-timer, .lucide-timer-reset, .lucide-hourglass,
+  .lucide-history, .lucide-globe, .lucide-globe-2, .lucide-languages, .lucide-map,
+  .lucide-map-pin, .lucide-map-pinned, .lucide-navigation, .lucide-route, .lucide-share,
+  .lucide-share-2, .lucide-screen-share, .lucide-screen-share-off, .lucide-link, .lucide-link-2,
+  .lucide-link-2-off, .lucide-external-link, .lucide-network, .lucide-webhook, .lucide-wifi,
+  .lucide-wifi-off, .lucide-rss, .lucide-film, .lucide-video, .lucide-video-off,
+  .lucide-clapperboard, .lucide-list-video, .lucide-music, .lucide-music-2, .lucide-music-4,
+  .lucide-headphones, .lucide-volume-1, .lucide-volume-2, .lucide-volume-x, .lucide-mic,
+  .lucide-mic-2, .lucide-mic-off, .lucide-play, .lucide-play-circle, .lucide-circle-play,
+  .lucide-play-square, .lucide-pause, .lucide-pause-circle, .lucide-circle-pause, .lucide-circle-stop,
+  .lucide-skip-back, .lucide-skip-forward, .lucide-fast-forward, .lucide-audio-lines, .lucide-audio-waveform,
+  .lucide-disc-3, .lucide-guitar, .lucide-radio, .lucide-subtitles, .lucide-captions,
+  .lucide-presentation, .lucide-theater, .lucide-tv, .lucide-webcam, .lucide-vote,
+  .lucide-thumbs-up, .lucide-git-branch, .lucide-git-fork, .lucide-git-merge, .lucide-git-compare,
+  .lucide-workflow
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
   --atelier-ico-primary: var(--spectrum-pigment-collab);
   --atelier-ico-secondary: var(--spectrum-pigment-market);
   --atelier-ico-wash: color-mix(in oklch, var(--spectrum-pigment-market) 18%, transparent);
 }
 
-/* 공통 듀오톤 렌더링 (Paper/Ink 대비 보호를 위해 currentColor 22% 혼색) */
-#root svg.lucide:is(
-  .lucide-pen, .lucide-pen-tool, .lucide-pencil, .lucide-square-pen, .lucide-brush,
-  .lucide-paintbrush, .lucide-palette, .lucide-eraser, .lucide-pipette, .lucide-wand-2,
-  .lucide-highlighter, .lucide-scissors, .lucide-crop, .lucide-type, .lucide-feather,
-  .lucide-box, .lucide-boxes, .lucide-layers, .lucide-layers-2, .lucide-layers-3,
-  .lucide-camera, .lucide-aperture, .lucide-focus, .lucide-compass, .lucide-orbit,
-  .lucide-cpu, .lucide-monitor, .lucide-sliders, .lucide-sliders-horizontal,
-  .lucide-grid-3x3, .lucide-layout-grid, .lucide-ruler,
-  .lucide-user, .lucide-user-round, .lucide-smile, .lucide-heart, .lucide-star,
-  .lucide-crown, .lucide-award, .lucide-trophy, .lucide-flame, .lucide-zap,
-  .lucide-sun, .lucide-book-open, .lucide-book-marked, .lucide-bookmark,
-  .lucide-lightbulb, .lucide-graduation-cap,
-  .lucide-shopping-bag, .lucide-shopping-cart, .lucide-store, .lucide-tag, .lucide-tags,
-  .lucide-coins, .lucide-wallet, .lucide-credit-card, .lucide-package,
-  .lucide-download, .lucide-upload, .lucide-shield, .lucide-shield-check,
-  .lucide-check-circle, .lucide-check-circle-2, .lucide-badge-check,
-  .lucide-lock, .lucide-key-round, .lucide-folder, .lucide-folder-open, .lucide-archive,
-  .lucide-users, .lucide-users-round, .lucide-message-square, .lucide-message-circle,
-  .lucide-messages-square, .lucide-mail, .lucide-send, .lucide-bell,
-  .lucide-calendar, .lucide-calendar-days, .lucide-clock, .lucide-globe,
-  .lucide-share-2, .lucide-link, .lucide-link-2, .lucide-film, .lucide-video,
-  .lucide-clapperboard, .lucide-music, .lucide-headphones, .lucide-volume-2,
-  .lucide-mic, .lucide-play, .lucide-radio
+/* Status good / verified: 에메랄드(--color-good) + 비리디안(market) */
+:is(#root, body > [data-radix-portal]) svg.lucide:is(
+  .lucide-check, .lucide-check-check, .lucide-circle-check, .lucide-check-circle, .lucide-check-circle-2,
+  .lucide-check-square, .lucide-check-square-2, .lucide-square-check, .lucide-clipboard-check, .lucide-file-check-2,
+  .lucide-package-check, .lucide-user-check, .lucide-user-round-check, .lucide-book-open-check, .lucide-book-check,
+  .lucide-bookmark-check, .lucide-badge-check, .lucide-shield-check, .lucide-calendar-check, .lucide-calendar-check-2,
+  .lucide-mail-check, .lucide-monitor-check, .lucide-search-check, .lucide-message-square-check, .lucide-list-checks
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
-  stroke: color-mix(in oklch, var(--atelier-ico-primary) 78%, currentColor);
-  transition:
-    stroke 160ms cubic-bezier(0.22, 1, 0.36, 1),
-    color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  --atelier-ico-primary: var(--color-good, var(--spectrum-pigment-market));
+  --atelier-ico-secondary: var(--spectrum-pigment-market);
+  --atelier-ico-wash: color-mix(in oklch, var(--color-good, var(--spectrum-pigment-market)) 18%, transparent);
 }
 
-#root svg.lucide:is(
-  .lucide-pen, .lucide-pen-tool, .lucide-pencil, .lucide-square-pen, .lucide-brush,
-  .lucide-paintbrush, .lucide-palette, .lucide-eraser, .lucide-pipette, .lucide-wand-2,
-  .lucide-highlighter, .lucide-scissors, .lucide-crop, .lucide-type, .lucide-feather,
-  .lucide-box, .lucide-boxes, .lucide-layers, .lucide-layers-2, .lucide-layers-3,
-  .lucide-camera, .lucide-aperture, .lucide-focus, .lucide-compass, .lucide-orbit,
-  .lucide-cpu, .lucide-monitor, .lucide-sliders, .lucide-sliders-horizontal,
-  .lucide-grid-3x3, .lucide-layout-grid, .lucide-ruler,
-  .lucide-user, .lucide-user-round, .lucide-smile, .lucide-heart, .lucide-star,
-  .lucide-crown, .lucide-award, .lucide-trophy, .lucide-flame, .lucide-zap,
-  .lucide-sun, .lucide-book-open, .lucide-book-marked, .lucide-bookmark,
-  .lucide-lightbulb, .lucide-graduation-cap,
-  .lucide-shopping-bag, .lucide-shopping-cart, .lucide-store, .lucide-tag, .lucide-tags,
-  .lucide-coins, .lucide-wallet, .lucide-credit-card, .lucide-package,
-  .lucide-download, .lucide-upload, .lucide-shield, .lucide-shield-check,
-  .lucide-check-circle, .lucide-check-circle-2, .lucide-badge-check,
-  .lucide-lock, .lucide-key-round, .lucide-folder, .lucide-folder-open, .lucide-archive,
-  .lucide-users, .lucide-users-round, .lucide-message-square, .lucide-message-circle,
-  .lucide-messages-square, .lucide-mail, .lucide-send, .lucide-bell,
-  .lucide-calendar, .lucide-calendar-days, .lucide-clock, .lucide-globe,
-  .lucide-share-2, .lucide-link, .lucide-link-2, .lucide-film, .lucide-video,
-  .lucide-clapperboard, .lucide-music, .lucide-headphones, .lucide-volume-2,
-  .lucide-mic, .lucide-play, .lucide-radio
-):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
-  fill: var(--atelier-ico-wash);
+/* Status warn: 앰버(--color-warn) + 테라코타 버밀리온(draw) */
+:is(#root, body > [data-radix-portal]) svg.lucide:is(
+  .lucide-alert-triangle, .lucide-triangle-alert, .lucide-circle-alert, .lucide-alert-circle, .lucide-alert-octagon,
+  .lucide-octagon-alert, .lucide-shield-alert, .lucide-file-warning, .lucide-message-circle-warning, .lucide-message-square-warning,
+  .lucide-siren, .lucide-traffic-cone, .lucide-bug
+):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  --atelier-ico-primary: var(--color-warn, var(--spectrum-pigment-character));
+  --atelier-ico-secondary: var(--spectrum-pigment-draw);
+  --atelier-ico-wash: color-mix(in oklch, var(--color-warn, var(--spectrum-pigment-character)) 18%, transparent);
 }
 
-#root svg.lucide:is(
-  .lucide-pen, .lucide-pen-tool, .lucide-pencil, .lucide-square-pen, .lucide-brush,
-  .lucide-paintbrush, .lucide-palette, .lucide-eraser, .lucide-pipette, .lucide-wand-2,
-  .lucide-highlighter, .lucide-scissors, .lucide-crop, .lucide-type, .lucide-feather,
-  .lucide-box, .lucide-boxes, .lucide-layers, .lucide-layers-2, .lucide-layers-3,
-  .lucide-camera, .lucide-aperture, .lucide-focus, .lucide-compass, .lucide-orbit,
-  .lucide-cpu, .lucide-monitor, .lucide-sliders, .lucide-sliders-horizontal,
-  .lucide-grid-3x3, .lucide-layout-grid, .lucide-ruler,
-  .lucide-user, .lucide-user-round, .lucide-smile, .lucide-heart, .lucide-star,
-  .lucide-crown, .lucide-award, .lucide-trophy, .lucide-flame, .lucide-zap,
-  .lucide-sun, .lucide-book-open, .lucide-book-marked, .lucide-bookmark,
-  .lucide-lightbulb, .lucide-graduation-cap,
-  .lucide-shopping-bag, .lucide-shopping-cart, .lucide-store, .lucide-tag, .lucide-tags,
-  .lucide-coins, .lucide-wallet, .lucide-credit-card, .lucide-package,
-  .lucide-download, .lucide-upload, .lucide-shield, .lucide-shield-check,
-  .lucide-check-circle, .lucide-check-circle-2, .lucide-badge-check,
-  .lucide-lock, .lucide-key-round, .lucide-folder, .lucide-folder-open, .lucide-archive,
-  .lucide-users, .lucide-users-round, .lucide-message-square, .lucide-message-circle,
-  .lucide-messages-square, .lucide-mail, .lucide-send, .lucide-bell,
-  .lucide-calendar, .lucide-calendar-days, .lucide-clock, .lucide-globe,
-  .lucide-share-2, .lucide-link, .lucide-link-2, .lucide-film, .lucide-video,
-  .lucide-clapperboard, .lucide-music, .lucide-headphones, .lucide-volume-2,
-  .lucide-mic, .lucide-play, .lucide-radio
-):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) path:nth-of-type(2n) {
-  stroke: color-mix(in oklch, var(--atelier-ico-secondary) 78%, currentColor);
+/* Status bad / blocked: 테라코타(--color-bad) + 앰버(character) */
+:is(#root, body > [data-radix-portal]) svg.lucide:is(
+  .lucide-x-circle, .lucide-circle-x, .lucide-octagon-x, .lucide-shield-x, .lucide-shield-ban,
+  .lucide-package-x, .lucide-search-x, .lucide-user-x, .lucide-user-round-x, .lucide-ban,
+  .lucide-circle-slash, .lucide-circle-slash-2, .lucide-trash-2, .lucide-heart-crack, .lucide-frown,
+  .lucide-thumbs-down
+):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  --atelier-ico-primary: var(--color-bad, var(--spectrum-pigment-draw));
+  --atelier-ico-secondary: var(--spectrum-pigment-character);
+  --atelier-ico-wash: color-mix(in oklch, var(--color-bad, var(--spectrum-pigment-draw)) 18%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  #root :is(a, button, summary):hover svg.lucide:not(
+  :is(#root, body > [data-radix-portal]) :is(a, button, summary):hover svg.lucide:not(
     .studio-3d-tool-icon,
     [data-studio-tool-art] svg,
     .spectrum-duotone-icon svg
@@ -299,16 +302,19 @@
 }
 
 /* ── 3. 구조적 중립 아이콘 (선 전용 유지 · 호버 시만 미세 안료 틴트) ───────── */
-#root :where(svg.lucide):is(
+:is(#root, body > [data-radix-portal]) svg.lucide:is(
   [class*="lucide-chevron-"],
+  [class*="lucide-chevrons-"],
   [class*="lucide-arrow-"],
   .lucide-x,
   .lucide-plus,
   .lucide-minus,
   [class*="lucide-more-"],
+  .lucide-ellipsis,
   .lucide-menu,
-  [class*="lucide-grip-"],
-  .lucide-search
+  [class*="lucide-grip"],
+  .lucide-search,
+  [class*="lucide-loader-"]
 ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
   fill: none;
   stroke: currentColor;
@@ -316,39 +322,56 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  #root :is(a, button, summary):hover svg.lucide:is(
+  :is(#root, body > [data-radix-portal]) :is(a, button, summary):hover svg.lucide:is(
     [class*="lucide-chevron-"],
+    [class*="lucide-chevrons-"],
     [class*="lucide-arrow-"],
     .lucide-x,
     .lucide-plus,
     .lucide-minus,
     [class*="lucide-more-"],
+    .lucide-ellipsis,
     .lucide-menu,
-    [class*="lucide-grip-"],
-    .lucide-search
+    [class*="lucide-grip"],
+    .lucide-search,
+    [class*="lucide-loader-"]
   ):not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
     stroke: color-mix(in oklch, var(--spectrum-domain-pigment, var(--color-accent)) 68%, currentColor);
   }
 }
 
-/* ── 4. 채움 CTA 대비 보호 (>= 4.5:1 · on-accent 전경 강제) ─────────────── */
-#root :is(
+/* ── 4. 채움 CTA 대비 보호 (>= 4.5:1 · 정확한 솔리드 표면만 선택) ──────────── */
+:is(#root, body > [data-radix-portal]) :is(
   .bg-accent,
+  .bg-bad,
+  .bg-good,
+  .bg-primary,
   .text-on-accent,
+  .text-primary-foreground,
+  .scene-action[data-tone="fill"],
+  .promo-primary,
+  .fo-button.fo-primary,
+  .pcv-seg button[data-active="true"],
+  .pcv-tool-btn[data-primary="true"],
+  .series-filters__choices button[aria-pressed="true"],
   [data-nav-tone="on-accent"],
-  [class*="bg-accent"],
-  [class*="bg-bad"],
-  [class*="bg-good"],
   button[data-variant="primary"],
   a[data-variant="primary"]
 ) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg),
-#root :is(
+:is(#root, body > [data-radix-portal]) :is(
   .bg-accent,
+  .bg-bad,
+  .bg-good,
+  .bg-primary,
   .text-on-accent,
+  .text-primary-foreground,
+  .scene-action[data-tone="fill"],
+  .promo-primary,
+  .fo-button.fo-primary,
+  .pcv-seg button[data-active="true"],
+  .pcv-tool-btn[data-primary="true"],
+  .series-filters__choices button[aria-pressed="true"],
   [data-nav-tone="on-accent"],
-  [class*="bg-accent"],
-  [class*="bg-bad"],
-  [class*="bg-good"],
   button[data-variant="primary"],
   a[data-variant="primary"]
 ):hover svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
@@ -359,34 +382,48 @@
   --atelier-ico-wash: color-mix(in oklch, currentColor 18%, transparent);
 }
 
-#root :is(
+:is(#root, body > [data-radix-portal]) :is(
   .bg-accent,
+  .bg-bad,
+  .bg-good,
+  .bg-primary,
   .text-on-accent,
+  .text-primary-foreground,
+  .scene-action[data-tone="fill"],
+  .promo-primary,
+  .fo-button.fo-primary,
+  .pcv-seg button[data-active="true"],
+  .pcv-tool-btn[data-primary="true"],
+  .series-filters__choices button[aria-pressed="true"],
   [data-nav-tone="on-accent"],
-  [class*="bg-accent"],
-  [class*="bg-bad"],
-  [class*="bg-good"],
   button[data-variant="primary"],
   a[data-variant="primary"]
-) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) path:nth-of-type(2n) {
+) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
   stroke: var(--atelier-ico-secondary);
 }
 
-#root :is(
+:is(#root, body > [data-radix-portal]) :is(
   .bg-accent,
+  .bg-bad,
+  .bg-good,
+  .bg-primary,
   .text-on-accent,
+  .text-primary-foreground,
+  .scene-action[data-tone="fill"],
+  .promo-primary,
+  .fo-button.fo-primary,
+  .pcv-seg button[data-active="true"],
+  .pcv-tool-btn[data-primary="true"],
+  .series-filters__choices button[aria-pressed="true"],
   [data-nav-tone="on-accent"],
-  [class*="bg-accent"],
-  [class*="bg-bad"],
-  [class*="bg-good"],
   button[data-variant="primary"],
   a[data-variant="primary"]
 ) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
   fill: var(--atelier-ico-wash);
 }
 
-/* ── 5. 3중 접근성 해제 (contrast · forced-colors · prefers-contrast · reduced-motion) ── */
-:root[data-design-theme="contrast"] #root svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+/* ── 5. 4중 접근성 해제 (contrast · forced-colors · prefers-contrast · reduced-motion) ── */
+:root[data-design-theme="contrast"] :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
   --atelier-ico-primary: currentColor;
   --atelier-ico-secondary: currentColor;
   --atelier-ico-wash: transparent;
@@ -394,31 +431,31 @@
   box-shadow: none !important;
   transition: none !important;
 }
-:root[data-design-theme="contrast"] #root svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
+:root[data-design-theme="contrast"] :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
   fill: none !important;
 }
-:root[data-design-theme="contrast"] #root svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) path:nth-of-type(2n) {
+:root[data-design-theme="contrast"] :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
   stroke: currentColor !important;
 }
 
 @media (prefers-contrast: more) {
-  #root svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
     --atelier-ico-primary: currentColor;
     --atelier-ico-secondary: currentColor;
     --atelier-ico-wash: transparent;
     stroke: currentColor !important;
     box-shadow: none !important;
   }
-  #root svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
+  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
     fill: none !important;
   }
-  #root svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) path:nth-of-type(2n) {
+  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
     stroke: currentColor !important;
   }
 }
 
 @media (forced-colors: active) {
-  #root svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
     --atelier-ico-primary: currentColor;
     --atelier-ico-secondary: currentColor;
     --atelier-ico-wash: transparent;
@@ -426,16 +463,16 @@
     box-shadow: none !important;
     forced-color-adjust: auto;
   }
-  #root svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
+  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
     fill: none !important;
   }
-  #root svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) path:nth-of-type(2n) {
+  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
     stroke: currentColor !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #root svg.lucide {
+  :is(#root, body > [data-radix-portal]) svg.lucide {
     transition: none !important;
     transform: none !important;
     animation: none !important;

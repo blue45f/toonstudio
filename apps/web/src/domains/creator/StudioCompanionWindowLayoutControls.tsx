@@ -139,7 +139,7 @@ export function StudioCompanionWindowLayoutControls({
     <section
       aria-labelledby={titleId}
       data-display-pin-guard={displayPinGuardState}
-      className="min-w-0 rounded-lg border border-line/70 bg-card/70 p-2.5"
+      className="min-w-0 rounded-lg border border-line/70 bg-card/70 p-2.5 [word-break:keep-all]"
     >
       <div className="flex min-w-0 items-start gap-2.5">
         <span

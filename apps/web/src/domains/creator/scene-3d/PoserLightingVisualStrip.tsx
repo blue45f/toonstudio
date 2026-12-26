@@ -7,6 +7,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { useI18n } from "@/shared/lib/i18n";
 
 import type { LightingMoodId } from "./multi-actor-stage-types";
@@ -62,7 +63,8 @@ export function PoserLightingVisualStrip({
     <div data-testid="poser-lighting-visual-strip" className="w-full [word-break:keep-all]">
       <AtelierPageVisualHero
         testId="hero-studio-poser"
-        imageSrc="/brand/atelier-page-heroes/hero-studio-poser.webp"
+        imageSrc="/brand/atelier-page-heroes/poser-lighting-rig-atelier-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/poser.webp"
         imageAlt={pick(
           "3D 포저 관절 마네킹과 5렌즈 3점 림라이트 작업대 원화",
           "3D Poser articulated mannequin and five-lens three-point rim lighting workbench artwork",
@@ -113,7 +115,7 @@ export function PoserLightingVisualStrip({
           "5렌즈 리깅 원화 스터디 · 오디오 브리핑",
           "5-Lens Rigging Craft Study & Audio Briefing",
         )}
-        disclosureCount={2}
+        disclosureCount={3}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <article className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
@@ -205,6 +207,7 @@ export function PoserLightingVisualStrip({
             </div>
           </article>
         </div>
+        <JewelStudioMediaDock heroId="poser-lighting-rig-atelier" ko={ko} />
       </AtelierPageVisualHero>
     </div>
   );

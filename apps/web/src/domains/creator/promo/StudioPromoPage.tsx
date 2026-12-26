@@ -5,6 +5,7 @@ import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { SceneHead } from "@/shared/components/scene/SceneHead";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { EmptyTeach } from "@/shared/components/library-view-empty";
 import { copyText } from "@/shared/lib/copy-text";
 import { ArrowLeft, ChevronDown, Clapperboard, Download, Film, ImagePlus, Link2, Music, NotebookPen } from "lucide-react";
@@ -361,7 +362,8 @@ export function StudioPromoPage() {
       <div>
         <AtelierPageVisualHero
           testId="studio-promo-visual-hero"
-          imageSrc="/brand/atelier-page-heroes/hero-studio-promo.webp"
+          imageSrc="/brand/atelier-page-heroes/studio-promo-screening-atelier-hero.webp"
+          jewelIconSrc="/brand/toonstudio-premium-icons/promo.webp"
           imageAlt={bt("웹툰 컷을 예고편 타임라인으로 편집하는 홍보 영상 스튜디오 일러스트", "Illustration of a trailer studio assembling webtoon panels into a moving timeline")}
           eyebrow={bt("모션 예고편 스튜디오", "MOTION COMIC STUDIO")}
           title={bt("웹툰 예고편 바로 만들기", "Build a webtoon trailer right here")}
@@ -372,7 +374,7 @@ export function StudioPromoPage() {
             { label: bt("해상도", "Res"), value: `${quality}p` },
           ]}
           disclosureLabel={bt("제작 안내 · 홍보 경로 바로가기", "Guide & promotion pathways")}
-          disclosureCount={5}
+          disclosureCount={6}
         >
           <p className="m-0 tabular-nums">{bt("10 / 15 / 30 / 60초", "10 / 15 / 30 / 60 s")}</p>
           <p className="m-0">{bt("컷을 올리고 분위기를 고르면 예고편, 쇼츠, 모션툰을 이 브라우저에서 바로 만들어 저장해요.", "Add panels, pick a mood, and make trailers, shorts or motion comics right in this browser.")}</p>
@@ -383,6 +385,7 @@ export function StudioPromoPage() {
             <Link href="/studio/motion-webtoon" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("모션 웹툰 스튜디오", "Motion webtoon studio")} →</Link>
             <Link href="/studio" className="promo-back min-h-11 min-w-11 rounded-lg px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{bt("내 작업실", "My studio")} →</Link>
           </nav>
+          <JewelStudioMediaDock heroId="studio-promo-screening-atelier" ko={isKo} />
         </AtelierPageVisualHero>
       </div>
       <PageExtra>

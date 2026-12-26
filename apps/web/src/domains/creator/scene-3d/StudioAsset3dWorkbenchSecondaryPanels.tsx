@@ -212,7 +212,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-weight-mode-${m.id}`}
                     aria-pressed={props.weightBrushMode === m.id}
                     onClick={() => props.onWeightBrushModeChange(m.id)}
-                    className={`rounded border px-1.5 py-1 text-xs font-medium ${
+                    className={`min-h-11 rounded border px-1.5 py-1 text-xs font-medium [word-break:keep-all] ${
                       props.weightBrushMode === m.id
                         ? "border-accent bg-accent-soft text-fg"
                         : "border-line bg-card text-fg-2"
@@ -360,7 +360,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                   data-testid={`varco3d-anim-clip-${clip.id}`}
                   aria-pressed={props.selectedClipId === clip.id}
                   onClick={() => props.onSelectClipId(clip.id)}
-                  className={`rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                  className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs font-medium [word-break:keep-all] ${
                     props.selectedClipId === clip.id
                       ? "border-accent bg-accent-soft text-fg"
                       : "border-line bg-card text-fg-2"
@@ -370,7 +370,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-2 text-xs text-fg-2">
+            <label className="flex min-h-11 items-center gap-2 text-xs text-fg-2 [word-break:keep-all]">
               <input
                 type="checkbox"
                 data-testid="varco3d-anim-inplace-checkbox"
@@ -430,7 +430,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
             <h3 className="font-semibold text-fg">
               듀얼 비교 뷰포트 & BroadcastChannel 카메라 동기화
             </h3>
-            <label className="flex items-center gap-2">
+            <label className="flex min-h-11 items-center gap-2 [word-break:keep-all]">
               <input
                 type="checkbox"
                 data-testid="varco3d-comparer-camera-sync"
@@ -490,14 +490,17 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
           name={accordionGroupName}
           open
           data-testid="varco3d-details-remesh-unwrap"
-          className="rounded-lg border border-line/60 bg-card px-3 py-2"
+          className="rounded-lg border border-line/60 bg-card px-3 py-1"
         >
-          <summary className="cursor-pointer font-semibold text-fg">
-            리메시 (5K~100K · Tri/Quad) & AI 언랩 (50K→20K 자동 감축) & 바닥 피벗
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-fg [word-break:keep-all]">
+            <span>리메시 · AI 언랩 · 바닥 피벗</span>
+            <span className="shrink-0 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-fg-3">
+              {remeshPolygonCount / 1000}K · {remeshTopology.toUpperCase()}
+            </span>
           </summary>
-          <div className="mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-3">
+          <div className="mb-2 mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-3">
             <div className="flex flex-col gap-1">
-              <span className="font-medium text-fg">타깃 폴리곤 프리셋 & 토폴로지</span>
+              <span className="font-medium text-fg [word-break:keep-all]">타깃 폴리곤 프리셋 & 토폴로지</span>
               <div className="flex flex-wrap gap-1">
                 {STUDIO_ASSET3D_REMESH_UNWRAP_METRICS.presetPolygonCounts.map((count) => (
                   <button
@@ -506,7 +509,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-remesh-preset-${count}`}
                     aria-pressed={remeshPolygonCount === count}
                     onClick={() => setRemeshPolygonCount(count)}
-                    className={`rounded border px-2 py-0.5 text-xs ${
+                    className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs tabular-nums ${
                       remeshPolygonCount === count
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -522,7 +525,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-remesh-topology-${topo}`}
                     aria-pressed={remeshTopology === topo}
                     onClick={() => setRemeshTopology(topo)}
-                    className={`rounded border px-2 py-0.5 text-xs uppercase ${
+                    className={`min-h-11 min-w-11 rounded border px-2.5 py-1 text-xs uppercase ${
                       remeshTopology === topo
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -532,14 +535,14 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                   </button>
                 ))}
               </div>
-              <span data-testid="varco3d-remesh-readout" className="text-xs text-fg-3">
+              <span data-testid="varco3d-remesh-readout" className="text-xs text-fg-3 tabular-nums">
                 유효 리메시: {remeshEval.effectivePolygonCount.toLocaleString()}면 (
                 {remeshEval.effectiveTopology.toUpperCase()})
               </span>
             </div>
 
             <div className="flex flex-col gap-1">
-              <label htmlFor={`${baseId}-unwrap-faces`} className="font-medium text-fg">
+              <label htmlFor={`${baseId}-unwrap-faces`} className="font-medium text-fg tabular-nums [word-break:keep-all]">
                 AI UV 언랩 입력 면 수 ({unwrapInputFaces.toLocaleString()}면)
               </label>
               <input
@@ -553,7 +556,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                 style={createRangeTrackStyle(10000, 100000)}
                 onChange={(e) => setUnwrapInputFaces(Number(e.target.value))}
               />
-              <span data-testid="varco3d-unwrap-plan-readout" className="text-xs text-fg-3">
+              <span data-testid="varco3d-unwrap-plan-readout" className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
                 실제 언랩 면 수: {unwrapPlan.effectiveUnwrapFaceCount.toLocaleString()}면{" "}
                 {unwrapPlan.autoReducedTo20k ? "(50K 초과 → 20K 자동 감축)" : "(원본 유지)"}
               </span>
@@ -569,7 +572,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-output-type-${type}`}
                     aria-pressed={outputType === type}
                     onClick={() => setOutputType(type)}
-                    className={`rounded border px-2 py-0.5 text-xs ${
+                    className={`min-h-11 rounded border px-2.5 py-1 text-xs [word-break:keep-all] ${
                       outputType === type
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -588,28 +591,41 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
               </span>
             </div>
           </div>
-          <details className="mt-2 border-t border-line/50 pt-1.5 text-xs text-fg-3">
-            <summary className="cursor-pointer font-medium text-fg-2">메시·관절 기술 수치 보기</summary>
-            <div data-testid="varco3d-geometry-rig-telemetry" className="mt-1">
-              UV 심 선분: {SAMPLE_UV_SEAM_INDICES.length / 2}개 · 쿼드 와이어프레임 인덱스:{" "}
-              {SAMPLE_QUAD_WIREFRAME_INDICES.length} · 환경 반사 색조: (
-              {SAMPLE_ENV_MATCAP_TINT.join(", ")}) · 본 채도 감쇠:{" "}
-              {Math.round((1 - STUDIO_ASSET3D_BONE_VISUALIZER_METRICS.rigDimSaturationMix) * 100)}%
-            </div>
-          </details>
+        </details>
+
+        <details
+          name={accordionGroupName}
+          data-testid="varco3d-details-geometry-rig-telemetry"
+          className="rounded-lg border border-line/60 bg-card px-3 py-1"
+        >
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-fg [word-break:keep-all]">
+            <span>메시·관절 기술 수치</span>
+            <span className="shrink-0 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-fg-3">
+              {SAMPLE_UV_SEAM_INDICES.length / 2} 심 · 쿼드
+            </span>
+          </summary>
+          <div data-testid="varco3d-geometry-rig-telemetry" className="mb-2 mt-1.5 text-xs text-fg-3 tabular-nums [word-break:keep-all]">
+            UV 심 선분: {SAMPLE_UV_SEAM_INDICES.length / 2}개 · 쿼드 와이어프레임 인덱스:{" "}
+            {SAMPLE_QUAD_WIREFRAME_INDICES.length} · 환경 반사 색조: (
+            {SAMPLE_ENV_MATCAP_TINT.join(", ")}) · 본 채도 감쇠:{" "}
+            {Math.round((1 - STUDIO_ASSET3D_BONE_VISUALIZER_METRICS.rigDimSaturationMix) * 100)}%
+          </div>
         </details>
 
         <details
           name={accordionGroupName}
           data-testid="varco3d-details-dcc-slicers"
-          className="rounded-lg border border-line/60 bg-card px-3 py-2"
+          className="rounded-lg border border-line/60 bg-card px-3 py-1"
         >
-          <summary className="cursor-pointer font-semibold text-fg">
-            정밀 모델러 외부 연동 & 3D 프린팅 슬라이서
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-fg [word-break:keep-all]">
+            <span>정밀 모델러 외부 연동 & 3D 프린팅 슬라이서</span>
+            <span className="shrink-0 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-fg-3">
+              {STUDIO_ASSET3D_DCC_BRIDGE_PORTS.length} 포트 · {STUDIO_ASSET3D_SLICER_SPECS.length} 슬라이서
+            </span>
           </summary>
-          <div className="mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-2">
+          <div className="mb-2 mt-2 grid grid-cols-1 gap-2.5 text-xs text-fg-2 md:grid-cols-2">
             <div className="flex flex-col gap-1">
-              <span className="font-medium text-fg">
+              <span className="font-medium text-fg [word-break:keep-all]">
                 DCC 로컬호스트 원클릭 임포트 포트 (GET /status · POST /import)
               </span>
               <div className="flex flex-wrap gap-1">
@@ -617,7 +633,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                   <span
                     key={dcc.name}
                     data-testid={`varco3d-dcc-port-${dcc.port}`}
-                    className="rounded border border-line/70 bg-panel px-2 py-0.5 text-xs"
+                    className="rounded border border-line/70 bg-panel px-2 py-0.5 text-xs tabular-nums"
                   >
                     {dcc.name}: <strong>:{dcc.port}</strong>
                   </span>
@@ -626,7 +642,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
             </div>
 
             <div className="flex flex-col gap-1">
-              <span className="font-medium text-fg">3D 프린터 슬라이서 프로토콜 URI</span>
+              <span className="font-medium text-fg [word-break:keep-all]">3D 프린터 슬라이서 프로토콜 URI</span>
               <div className="flex flex-wrap gap-1">
                 {STUDIO_ASSET3D_SLICER_SPECS.map((slicer) => (
                   <button
@@ -635,7 +651,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                     data-testid={`varco3d-slicer-btn-${slicer.format}-${slicer.name.replace(/\s+/g, "-")}`}
                     aria-pressed={selectedSlicer === slicer.name}
                     onClick={() => setSelectedSlicer(slicer.name)}
-                    className={`rounded border px-2 py-0.5 text-xs ${
+                    className={`min-h-11 rounded border px-2.5 py-1 text-xs ${
                       selectedSlicer === slicer.name
                         ? "border-accent bg-accent-soft font-semibold text-fg"
                         : "border-line bg-panel text-fg-2"
@@ -658,12 +674,15 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
         <details
           name={accordionGroupName}
           data-testid="varco3d-details-dag-pipeline"
-          className="rounded-lg border border-line/60 bg-card px-3 py-2"
+          className="rounded-lg border border-line/60 bg-card px-3 py-1"
         >
-          <summary className="cursor-pointer font-semibold text-fg [word-break:keep-all]">
-            자동 제작 단계 연결 (이미지 → 3D 모델 → 관절 심기)
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-fg [word-break:keep-all]">
+            <span>자동 제작 단계 연결 (이미지 → 3D 모델 → 관절 심기)</span>
+            <span className="shrink-0 rounded border border-line bg-panel px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums text-fg-3">
+              {dagSchedule.scheduledNodes.length}단계
+            </span>
           </summary>
-          <div className="mt-2 flex flex-col gap-1.5 text-xs text-fg-2">
+          <div className="mb-2 mt-2 flex flex-col gap-1.5 text-xs text-fg-2 tabular-nums">
             <div className="flex flex-wrap items-center gap-2">
               {dagSchedule.scheduledNodes.map((n) => (
                 <span

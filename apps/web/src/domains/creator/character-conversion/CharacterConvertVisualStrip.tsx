@@ -6,6 +6,7 @@ import {
   NOTEBOOKLM_WAVE8_AUDIO_GUIDES_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { useI18n } from "@/shared/lib/i18n";
 
 import type { ConversionDirection } from "./character-conversion-csv";
@@ -58,7 +59,8 @@ export function CharacterConvertVisualStrip({
     <div data-testid="character-convert-visual-strip" className="[word-break:keep-all]">
       <AtelierPageVisualHero
         testId="hero-character-convert"
-        imageSrc="/brand/atelier-page-heroes/hero-character-convert.webp"
+        imageSrc="/brand/atelier-page-heroes/character-convert-prism-atelier-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/convert.webp"
         imageAlt={pick(
           "캐릭터 2D 시트와 3D 턴어라운드 렌더 패스를 나란히 점검하는 아틀리에 일러스트",
           "Atelier illustration comparing a 2D character sheet alongside 3D turnaround render passes",
@@ -81,7 +83,7 @@ export function CharacterConvertVisualStrip({
           "로컬 AI 키트 · 3D 캐릭터 패스 참고 및 오디오 가이드",
           "Local AI Kit & 3D Pass Reference with Audio Guide",
         )}
-        disclosureCount={2}
+        disclosureCount={3}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <article className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
@@ -183,6 +185,7 @@ export function CharacterConvertVisualStrip({
             </div>
           </article>
         </div>
+        <JewelStudioMediaDock heroId="character-convert-prism-atelier" ko={ko} />
       </AtelierPageVisualHero>
     </div>
   );

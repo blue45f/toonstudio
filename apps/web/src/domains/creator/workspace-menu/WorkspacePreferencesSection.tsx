@@ -75,6 +75,7 @@ export function WorkspacePreferencesSection({
       hidden={view !== "manage" || manageTab !== "preferences"}
       aria-labelledby={`${titleId}-preferences`}
       data-workspace-view="manage-preferences"
+      className="[word-break:keep-all]"
     >
       <div className="mb-1.5 flex items-center gap-1.5 text-fg-2">
         <Settings2

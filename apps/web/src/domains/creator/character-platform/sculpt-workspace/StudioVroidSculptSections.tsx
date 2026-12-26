@@ -48,6 +48,7 @@ import {
 } from "./character-stage-ik-duo-solver";
 
 import type { CharacterExpressionControls } from "./character-expression-controls";
+import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -605,9 +606,10 @@ export function VroidProPoseIkSection({
           aria-checked={twoHanded}
           disabled={locked || !handGripResult.spec.supportsTwoHanded}
           onClick={onToggleTwoHanded}
-          className={cn("vroid-pro-chip shrink-0 px-2.5", FOCUS)}
+          className={cn("vroid-pro-chip shrink-0 gap-2 px-2.5", FOCUS)}
         >
-          양손 IK {twoHanded ? "ON" : "OFF"}
+          <span>양손 IK</span>
+          <SwitchIndicator checked={twoHanded} />
         </button>
       </div>
 

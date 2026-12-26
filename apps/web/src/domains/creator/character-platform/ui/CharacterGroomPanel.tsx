@@ -21,6 +21,7 @@ import type { CharacterGroomRuntimeState } from "../groom/use-character-groom-ru
 import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 
+import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -140,7 +141,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
     { key: "rootRotation", label: t("studio.character.groom.rotation", "머리카락 시작 각도 (회전)"), min: -Math.PI, max: Math.PI, step: 0.05 },
   ] as const;
 
-  return <section aria-label={t("studio.character.groom.panel", "헤어 가이드 편집")} className="space-y-3">
+  return <section aria-label={t("studio.character.groom.panel", "헤어 가이드 편집")} className="space-y-3 [word-break:keep-all]">
     {!compactPreview ? <><p className="text-xs leading-relaxed text-fg-3">{t("studio.character.groom.description", "머리카락 가닥의 시작점을 머리에 붙인 채로 모양을 다듬을 수 있어요. 미리보기에서 적용하면 지금 다듬은 모양이 저장돼요.")}</p>
     {!authoring.hydrated ? <p role="status" className="text-xs text-fg-3">{t("studio.character.groom.restoring", "저장된 캐릭터 원본을 복원하는 중이에요.")}</p> : null}
     {!runtime.supported ? <p role="status" className="text-xs text-warn">{t("studio.character.groom.unsupported", "실제 머리 본이 있는 VRM 모델에서 헤어를 편집할 수 있어요.")}</p> : null}
@@ -165,7 +166,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
     </div>
     {group ? <>
       <label className="block space-y-1 text-xs text-fg-2"><span>{t("studio.character.groom.name", "그룹 이름")}</span><input className={INPUT} value={group.name} maxLength={100} disabled={groupDisabled} onChange={(event) => { const name = event.currentTarget.value; change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, name }))); }} /></label>
-      <button type="button" role="switch" aria-checked={group.visible} className={BUTTON} disabled={groupDisabled} onClick={() => change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, visible: !entry.visible })))}>{t("studio.character.groom.visible", "그룹 표시")}</button>
+      <button type="button" role="switch" aria-checked={group.visible} className={cn(BUTTON, "inline-flex w-full items-center justify-between gap-2")} disabled={groupDisabled} onClick={() => change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, visible: !entry.visible })))}><span className="truncate">{t("studio.character.groom.visible", "그룹 표시")}</span><SwitchIndicator checked={group.visible} /></button>
       {group.locked ? <p className="text-xs text-warn">{t("studio.character.groom.locked", "잠긴 그룹이에요. 원본을 지키려고 편집을 막아 두었어요.")}</p> : null}
       <div className="grid grid-cols-2 gap-2">{profileControls.map((control) => <label className="space-y-1 text-xs text-fg-2" key={control.key}>
         <span>{control.label}</span><input type="number" className={INPUT} min={control.min} max={control.max} step={control.step} value={group.profile[control.key]} disabled={groupDisabled} onChange={(event) => profileChange(control.key, event.currentTarget.valueAsNumber)} />
@@ -197,7 +198,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
       {shaperDiamondMesh ? <div data-testid="shaper-groom-hybrid-inspector" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-xs text-fg-2">
         <div className="flex items-center justify-between font-semibold text-fg">
           <span>{t("studio.character.groom.shaperHybridTitle", "하이브리드 스플라인 · 다이아몬드 단면")}</span>
-          <span className="font-mono text-xs text-fg-3">{shaperDiamondMesh.rings.length} 링 · 능선 0.8</span>
+          <span className="font-mono text-xs tabular-nums text-fg-3">{shaperDiamondMesh.rings.length} 링 · 능선 0.8</span>
         </div>
         <label className="block space-y-1">
           <span>{t("studio.character.groom.shaperZoneLabel", "두피 4구역 UV 보정")}</span>
@@ -206,9 +207,9 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
           </select>
         </label>
         <p className="text-xs text-fg-2">머리카락 흐름과 충돌을 실시간으로 부드럽게 보정하고 있어요.</p>
-        <details className="rounded-lg border border-line/60 px-2 py-1 text-xs text-fg-3">
-          <summary className="cursor-pointer font-medium text-fg-2">전문가 기술 정보</summary>
-          <p className="mt-1 font-mono text-xs text-fg-3">UV ({shaperCalibratedUv[0].toFixed(3)}, {shaperCalibratedUv[1].toFixed(3)}) · 정점 {shaperDiamondMesh.positions.length / 3}개 · DynamicBone v={stepHairVerletSpringParticle({ position: [0.02, -0.1, 0], prevPosition: [0, -0.1, 0], restPosition: [0, -0.1, 0], segmentLength: 0.1, damping: 0.1, elasticity: 0.05, stiffness: 0.2, inert: 0 }).velocityMagnitude.toFixed(3)}</p>
+        <details className="rounded-lg border border-line/60 px-2 py-0.5 text-xs text-fg-3">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium text-fg-2 [word-break:keep-all]">전문가 기술 정보</summary>
+          <p className="mb-1.5 mt-1 font-mono text-xs tabular-nums text-fg-3">UV ({shaperCalibratedUv[0].toFixed(3)}, {shaperCalibratedUv[1].toFixed(3)}) · 정점 {shaperDiamondMesh.positions.length / 3}개 · DynamicBone v={stepHairVerletSpringParticle({ position: [0.02, -0.1, 0], prevPosition: [0, -0.1, 0], restPosition: [0, -0.1, 0], segmentLength: 0.1, damping: 0.1, elasticity: 0.05, stiffness: 0.2, inert: 0 }).velocityMagnitude.toFixed(3)}</p>
         </details>
         <div className="flex flex-wrap gap-1.5 pt-1" role="group" aria-label="머리카락 휠 단축키">
           <button type="button" data-testid="shaper-groom-shortcut-length" className={BUTTON} disabled={groupDisabled} onClick={() => {

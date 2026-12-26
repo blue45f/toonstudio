@@ -40,7 +40,7 @@ export function StudioMusicVisualHero({ starterCount }: StudioMusicVisualHeroPro
         { label: bt("대사 더킹 기준", "Dialogue duck"), value: "-9 dB" },
       ]}
       disclosureLabel={bt("제작 도구 구성 · 안내", "Toolkit overview & guide")}
-      disclosureCount={4}
+      disclosureCount={5}
     >
       <ul
         className="m-0 flex list-none flex-wrap gap-2 p-0 text-xs text-fg-2"

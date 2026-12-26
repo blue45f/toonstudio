@@ -220,3 +220,15 @@
   background: var(--color-panel);
   text-align: start;
 }
+
+@media (max-width: 39.99rem) {
+  .community-conversations [data-slot="empty-state"] {
+    grid-template-columns: 5.5rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .community-conversations [data-slot="empty-state"] > .scene-action {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+  }
+}

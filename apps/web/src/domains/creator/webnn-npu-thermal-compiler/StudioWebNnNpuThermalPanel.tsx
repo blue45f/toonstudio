@@ -23,6 +23,7 @@ import {
 
 import { usePlannerExport, usePlannerNotification } from "./use-planner-operations";
 
+import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 export interface StudioWebNnNpuThermalPanelProps {
@@ -433,10 +434,10 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               className={`${SWITCH_BASE} ${config.zeroCopyMlTensorEnabled ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2"}`}
             >
               <div>
-                <div className="text-xs font-semibold">MLTensor Zero-Copy</div>
-                <div className="text-xs text-fg-2">{pick("전송 횟수 가정", "Assumed transfer count")}</div>
+                <div className="text-xs font-semibold [word-break:keep-all]">MLTensor Zero-Copy</div>
+                <div className="text-xs text-fg-2 [word-break:keep-all]">{pick("전송 횟수 가정", "Assumed transfer count")}</div>
               </div>
-              <span className="font-mono text-xs font-bold">{config.zeroCopyMlTensorEnabled ? "ON" : "OFF"}</span>
+              <SwitchIndicator checked={config.zeroCopyMlTensorEnabled} />
             </button>
             <button
               type="button" role="switch" data-testid="hover-warmup-switch" aria-checked={config.penHoverWarmupEnabled}
@@ -447,10 +448,10 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
               className={`${SWITCH_BASE} ${config.penHoverWarmupEnabled ? "border-accent bg-accent-soft text-fg" : "border-line bg-panel text-fg-2"}`}
             >
               <div>
-                <div className="text-xs font-semibold">{pick("펜 호버 투기적 워밍업", "Pen Hover Warmup")}</div>
-                <div className="text-xs text-fg-2">{pick("워밍업 지연 가정", "Assumed warmup latency")}</div>
+                <div className="text-xs font-semibold [word-break:keep-all]">{pick("펜 호버 투기적 워밍업", "Pen Hover Warmup")}</div>
+                <div className="text-xs text-fg-2 [word-break:keep-all]">{pick("워밍업 지연 가정", "Assumed warmup latency")}</div>
               </div>
-              <span className="font-mono text-xs font-bold">{config.penHoverWarmupEnabled ? "ON" : "OFF"}</span>
+              <SwitchIndicator checked={config.penHoverWarmupEnabled} />
             </button>
           </div>
         </div>
@@ -563,7 +564,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
       {/* 하단 2단: 4단 강등 사다리 & 융합 패스 */}
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         <div className="space-y-2 rounded-xl border border-line bg-card p-3.5">
-          <div className="flex items-center justify-between text-xs font-semibold text-fg">
+          <div className="flex items-center justify-between text-xs font-semibold text-fg [word-break:keep-all]">
             <span>{pick("PID 4단 열 강등 계획 예제", "4-Tier Thermal Degradation Plan")}</span>
             <span className="font-mono text-xs text-fg-2 tabular-nums">{`Steady Err ${sim.steadyStateError}`}</span>
           </div>
@@ -588,7 +589,7 @@ export function StudioWebNnNpuThermalPanel(props: StudioWebNnNpuThermalPanelProp
         </div>
 
         <div className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
-          <div className="flex items-center justify-between text-xs font-semibold text-fg">
+          <div className="flex items-center justify-between text-xs font-semibold text-fg [word-break:keep-all]">
             <span>{pick("실리콘 연산자 융합 패스 & 정밀도 가드", "Silicon Fusion Blocks & Precision Guard")}</span>
             <span className="font-mono text-xs text-fg-2 tabular-nums">{`Tile ${g.fusionPass.spatialTileUtilizationPct}%`}</span>
           </div>

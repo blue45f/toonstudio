@@ -292,6 +292,7 @@ export function CommunityPage() {
                 <AtelierPageVisualHero
                   testId="community-lounge-visual-hero"
                   imageSrc={COMMUNITY_HERO.src}
+                  jewelIconSrc="/brand/toonstudio-premium-icons/community.webp"
                   imageAlt={t(COMMUNITY_HERO_COPY.alt)}
                   eyebrow={t(COMMUNITY_HERO_COPY.eyebrow)}
                   title={t(COMMUNITY_HERO_COPY.title)}
