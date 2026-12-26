@@ -51,6 +51,7 @@ import type { ChangeEvent, ReactNode, RefObject } from "react";
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import {
   VRM_CHARACTER_SUB_ROUTES,
@@ -77,14 +78,14 @@ const ICON_BUTTON = cn(
   STUDIO_FOCUS_RING,
 );
 
-const TABS: readonly { readonly id: WorkbenchTab; readonly label: string; readonly icon: typeof ShieldCheck }[] = [
-  { id: "quality", label: "품질", icon: ShieldCheck },
-  { id: "presets", label: "프리셋", icon: Save },
-  { id: "groom", label: "헤어 저작", icon: Layers },
-  { id: "pose", label: "포즈", icon: PersonStanding },
-  { id: "ink", label: "3D 펜선", icon: PenLine },
-  { id: "render", label: "렌더", icon: Layers },
-  { id: "runtime", label: "웹 코어", icon: Cpu },
+const TABS: readonly { readonly id: WorkbenchTab; readonly label: string; readonly labelEn: string; readonly icon: typeof ShieldCheck }[] = [
+  { id: "quality", label: "품질", labelEn: "Quality", icon: ShieldCheck },
+  { id: "presets", label: "프리셋", labelEn: "Presets", icon: Save },
+  { id: "groom", label: "헤어 저작", labelEn: "Hair authoring", icon: Layers },
+  { id: "pose", label: "포즈", labelEn: "Pose", icon: PersonStanding },
+  { id: "ink", label: "3D 펜선", labelEn: "3D ink", icon: PenLine },
+  { id: "render", label: "렌더", labelEn: "Render", icon: Layers },
+  { id: "runtime", label: "웹 코어", labelEn: "Web core", icon: Cpu },
 ];
 
 const POSE_REGIONS: readonly { readonly id: CharacterPoseRegion; readonly label: string }[] = [
@@ -182,6 +183,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   readonly binding: CharacterShaperBinding;
 }) {
   const t = useT();
+  const bt = useBilingual("CharacterPlatformWorkbench");
   const tabIds = useId();
   const [fileError, setFileError] = useState<string | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -647,7 +649,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
             : t("studio.character.ink.drawingHint.pen", "캐릭터 표면에 그리세요. 그리기를 종료하면 펜선 도구로 돌아가요.")}<span role="status" className="block font-semibold text-accent empty:hidden">{workbench.surfaceInk.notice}</span></p>
           <CharacterSurfaceInkToolSwitch ink={workbench.surfaceInk} />
           <button type="button" className={PRIMARY_BUTTON} onClick={() => workbench.surfaceInk.setActive(false)}>그리기 종료</button>
-        </div> : <>{!compactGroomPreview ? <div role="tablist" aria-label="캐릭터 품질 기능" className="grid grid-cols-4 gap-1 border-b border-line px-2 py-2">
+        </div> : <>{!compactGroomPreview ? <div role="tablist" aria-label={bt("캐릭터 품질 기능", "Character quality tools")} className="grid grid-cols-4 gap-1 border-b border-line px-2 py-2">
           {TABS.map((item) => {
             const Icon = item.icon;
             return <button key={item.id} id={`${tabIds}-${item.id}`} type="button" role="tab"
@@ -664,7 +666,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
                 event.preventDefault();
                 setTab(next.id);
                 document.getElementById(`${tabIds}-${next.id}`)?.focus({ preventScroll: true });
-              }} className={cn("flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold", STUDIO_FOCUS_RING, tab === item.id ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised hover:text-fg")}><Icon size={15} aria-hidden /><span className="truncate">{item.label}</span></button>;
+              }} className={cn("flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 text-xs font-semibold", STUDIO_FOCUS_RING, tab === item.id ? "bg-accent-soft text-accent" : "text-fg-3 hover:bg-raised hover:text-fg")}><Icon size={15} aria-hidden /><span className="truncate">{bt(item.label, item.labelEn)}</span></button>;
           })}
         </div> : null}
         <div id={`${tabIds}-panel`} role={compactGroomPreview ? undefined : "tabpanel"} aria-labelledby={compactGroomPreview ? undefined : `${tabIds}-${tab}`} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
@@ -694,9 +696,9 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   ) : null;
 
   const launcher = (
-      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label="캐릭터 저작 도구" aria-haspopup="dialog" aria-expanded={open} title="캐릭터 품질 워크벤치" onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-xs font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg", STUDIO_FOCUS_RING)}>
+      <button ref={triggerRef} type="button" data-character-quality-trigger="true" aria-label={bt("캐릭터 저작 도구", "Character authoring tools")} aria-haspopup="dialog" aria-expanded={open} title={bt("캐릭터 품질 워크벤치", "Character quality workbench")} onClick={() => setOpen(true)} className={cn("inline-flex min-h-11 items-center justify-center gap-2 border border-accent/55 bg-panel/95 text-xs font-bold text-accent hover:bg-accent-soft", launcherRoot ? "size-11 rounded-xl" : "fixed bottom-20 right-4 z-[90] rounded-full px-4 shadow-lg", STUDIO_FOCUS_RING)}>
         <Gauge size={16} aria-hidden />
-        <span className={launcherRoot ? "sr-only" : undefined}>저작 도구</span>
+        <span className={launcherRoot ? "sr-only" : undefined}>{bt("저작 도구", "Authoring tools")}</span>
       </button>
   );
   return portalRoot ? <>{createPortal(launcher, launcherRoot ?? portalRoot)}{createPortal(panel, portalRoot)}</> : null;

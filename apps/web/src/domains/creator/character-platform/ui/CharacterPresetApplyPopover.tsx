@@ -8,7 +8,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
-import { describeCharacterPresetParts } from "../presets/character-part-preset-bundle";
+import { presetPartsLabel } from "./character-preset-copy";
 import { characterPartPresetHasRecipe, type CharacterPartPreset } from "../presets/character-part-preset";
 
 import { readCharacterPresetInkChoice, rememberCharacterPresetInkChoice } from "./character-preset-ink-choice-memory";
@@ -16,12 +16,13 @@ import { readCharacterPresetInkChoice, rememberCharacterPresetInkChoice } from "
 import type { CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-const CHOICES: readonly { readonly id: CharacterPresetInkChoice; readonly label: string; readonly hint: (parts: string) => string }[] = [
-  { id: "replace", label: "프리셋 펜선 사용(기존 교체)", hint: (parts) => `${parts} 위의 내 펜선을 지우고 프리셋 펜선을 넣어요.` },
-  { id: "keep", label: "내 펜선 유지", hint: () => "펜선은 그대로 두고 파츠만 바꿔요." },
-  { id: "both", label: "둘 다", hint: () => "내 펜선을 두고 프리셋 펜선을 더해요." },
-];
+const CHOICES = [
+  { id: "replace", ko: "프리셋 펜선 사용(기존 교체)", en: "Use preset ink (replace existing)", hintKo: "{parts} 위의 내 펜선을 지우고 프리셋 펜선을 넣어요.", hintEn: "Replace your ink on {parts} with preset ink." },
+  { id: "keep", ko: "내 펜선 유지", en: "Keep my ink", hintKo: "펜선은 그대로 두고 파츠만 바꿔요.", hintEn: "Keep your ink and change only the parts." },
+  { id: "both", ko: "둘 다", en: "Keep both", hintKo: "내 펜선을 두고 프리셋 펜선을 더해요.", hintEn: "Keep your ink and add the preset ink." },
+] as const;
 
 const BUTTON = cn(
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg-2",
@@ -37,6 +38,7 @@ export function CharacterPresetApplyPopover({ preset, onApply, onClose, register
   /** 워크벤치 키 레이어가 Esc 를 받았을 때 이 팝오버를 먼저 닫게 하는 처리기를 넘긴다(닫히면 null). */
   readonly registerEscape?: (handler: (() => boolean) | null) => void;
 }) {
+  const bt = useBilingual("CharacterPresetApplyPopover");
   const titleId = useId();
   const descriptionId = useId();
   const groupName = useId();
@@ -47,7 +49,7 @@ export function CharacterPresetApplyPopover({ preset, onApply, onClose, register
   });
   const formRef = useRef<HTMLFormElement>(null);
   const strokes = preset.payload.ink?.strokes.length ?? 0;
-  const parts = describeCharacterPresetParts(preset.payload.parts ?? []) || "프리셋 파츠";
+  const parts = presetPartsLabel(bt, preset.payload.parts ?? []) || bt("프리셋 파츠", "preset parts");
 
   useEffect(() => {
     formRef.current?.querySelector<HTMLInputElement>("input[type=radio]:checked")?.focus({ preventScroll: true });
@@ -84,13 +86,13 @@ export function CharacterPresetApplyPopover({ preset, onApply, onClose, register
       data-character-preset-apply-popover={preset.presetId}
       className="mt-2 rounded-xl border border-accent/50 bg-panel p-2.5 shadow-lg [word-break:keep-all]"
     >
-      <p id={titleId} className="text-xs font-bold text-fg">펜선 처리 · {preset.name}</p>
+      <p id={titleId} className="text-xs font-bold text-fg">{formatI18nTemplate(bt("펜선 처리 · {name}", "Ink handling · {name}"), { name: preset.name })}</p>
       <p id={descriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-3">
-        이 프리셋에는 펜선 {strokes}획이 있어요. 적용은 실행 취소 한 번으로 되돌릴 수 있어요.
+        {formatI18nTemplate(bt("이 프리셋에는 펜선 {count}획이 있어요. 적용은 실행 취소 한 번으로 되돌릴 수 있어요.", "This preset contains ink strokes ({count}). You can undo the application in one step."), { count: strokes })}
       </p>
       <form ref={formRef} className="mt-2 space-y-2" onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <fieldset className="space-y-1.5">
-          <legend className="sr-only">펜선 처리</legend>
+          <legend className="sr-only">{bt("펜선 처리", "Ink handling")}</legend>
           {CHOICES.map((option) => {
             const disabled = option.id === "keep" && !recipe;
             return (
@@ -112,9 +114,9 @@ export function CharacterPresetApplyPopover({ preset, onApply, onClose, register
                   className={cn("mt-0.5 size-4 shrink-0 accent-[var(--color-accent)]", STUDIO_FOCUS_RING)}
                 />
                 <span className="min-w-0 font-semibold">
-                  {option.label}
+                  {bt(option.ko, option.en)}
                   <span className="block text-xs font-normal leading-snug text-fg-3">
-                    {disabled ? "펜선만 담은 프리셋이라 바꿀 파츠가 없어요." : option.hint(parts)}
+                    {disabled ? bt("펜선만 담은 프리셋이라 바꿀 파츠가 없어요.", "This ink-only preset has no parts to change.") : formatI18nTemplate(bt(option.hintKo, option.hintEn), { parts })}
                   </span>
                 </span>
               </label>
@@ -122,9 +124,9 @@ export function CharacterPresetApplyPopover({ preset, onApply, onClose, register
           })}
         </fieldset>
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className={BUTTON} onClick={onClose}>취소</button>
+          <button type="button" className={BUTTON} onClick={onClose}>{bt("취소", "Cancel")}</button>
           <button type="submit" className={cn(BUTTON, "border-accent/60 bg-accent text-on-accent hover:bg-accent-2 hover:text-on-accent")}>
-            적용
+            {bt("적용", "Apply")}
           </button>
         </div>
       </form>

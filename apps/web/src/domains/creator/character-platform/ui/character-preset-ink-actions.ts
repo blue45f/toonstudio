@@ -9,6 +9,7 @@ import { Scene } from "three";
 import { characterPartPresetHasInk, type CharacterPartPreset } from "../presets/character-part-preset";
 import { mergeCharacterPresetInk, type CharacterPartPresetInk, type CharacterPresetInkChoice } from "../presets/character-part-preset-ink";
 import { captureCharacterPresetInk, reprojectCharacterPresetInk } from "../surface-ink/character-surface-ink-transfer";
+import { presetNotice } from "./character-preset-copy";
 import { characterSurfaceInkNotices } from "../surface-ink/character-surface-ink-notices";
 
 import type { CharacterPresetCommitInk } from "../sculpt-workspace/character-sculpt-ui-contract";
@@ -40,10 +41,10 @@ function characterCaptureScene(capture: unknown): Scene | null {
 /** 적용 결과를 한 문장으로 알린다(해요체). */
 function describeInkResult(result: { exact: number; canonical: number; failed: number; removed: number }, choice: CharacterPresetInkChoice): string {
   const parts: string[] = [];
-  if (choice === "replace" && result.removed > 0) parts.push(`그 파츠의 기존 펜선 ${result.removed}획을 지웠어요`);
-  if (result.exact > 0) parts.push(`펜선 ${result.exact}획을 그대로 옮겼어요`);
-  if (result.canonical > 0) parts.push(`${result.canonical}획은 얼굴 기준점으로 다시 맞췄어요`);
-  if (result.failed > 0) parts.push(`${result.failed}획은 이 모델에 맞추지 못해 보관만 했어요(재투영 필요)`);
+  if (choice === "replace" && result.removed > 0) parts.push(presetNotice("그 파츠의 기존 펜선 {count}획을 지웠어요", "Removed existing ink strokes on those parts ({count})", { count: result.removed }));
+  if (result.exact > 0) parts.push(presetNotice("펜선 {count}획을 그대로 옮겼어요", "Transferred ink strokes unchanged ({count})", { count: result.exact }));
+  if (result.canonical > 0) parts.push(presetNotice("{count}획은 얼굴 기준점으로 다시 맞췄어요", "Repositioned strokes using facial landmarks ({count})", { count: result.canonical }));
+  if (result.failed > 0) parts.push(presetNotice("{count}획은 이 모델에 맞추지 못해 보관만 했어요(재투영 필요)", "Retained strokes that could not fit this model ({count}; reprojection required)", { count: result.failed }));
   return parts.join(" · ");
 }
 
@@ -68,7 +69,7 @@ export function planCharacterPresetInkCommit(input: {
   const ink = input.preset.payload.ink;
   if (input.choice === "keep" || !ink || !characterPartPresetHasInk(input.preset)) return null;
   const scene = characterCaptureScene(input.captureRef?.current);
-  if (!scene) return { ok: false, reason: "3D 장면이 준비된 뒤 프리셋 펜선을 적용할 수 있어요." };
+  if (!scene) return { ok: false, reason: presetNotice("3D 장면이 준비된 뒤 프리셋 펜선을 적용할 수 있어요.", "Wait for the 3D scene to be ready before applying preset ink.") };
   const projected = reprojectCharacterPresetInk({
     ink, scene, vrm: input.vrm, modelKey: input.modelKey, idPrefix: `preset-ink:${applyId()}`,
   });
@@ -93,7 +94,7 @@ export function captureCharacterBundleInk(input: {
 }): { readonly ink: CharacterPartPresetInk | null; readonly skipped: number; readonly reason: string | null } {
   if (input.inkKeys.length === 0) return { ink: null, skipped: 0, reason: null };
   const scene = characterCaptureScene(input.captureRef?.current);
-  if (!scene) return { ink: null, skipped: 0, reason: "3D 장면이 준비되지 않아 펜선을 담지 못했어요." };
+  if (!scene) return { ink: null, skipped: 0, reason: presetNotice("3D 장면이 준비되지 않아 펜선을 담지 못했어요.", "Could not include ink because the 3D scene was not ready.") };
   const captured = captureCharacterPresetInk({ document: input.document, parts: input.inkKeys, scene, vrm: input.vrm });
   return { ink: captured.ink, skipped: captured.skipped, reason: null };
 }
