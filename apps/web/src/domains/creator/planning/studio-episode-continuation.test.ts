@@ -72,6 +72,18 @@ describe("다음 화 줄거리 기획", () => {
     expect(script?.episodeId).toBe(plan.episodeId);
   });
 
+  it.each(["", "낯선 목소리가 들린다.", "해나가 무전기를 꺼낸다. 낯선 목소리가 들린다."])(
+    "도입 없이 사건만 정해도 대본의 마지막 줄에 마무리가 한 번만 온다 (줄거리 '%s')",
+    synopsis => {
+      const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+      const turningPoints = ["해나가 주파수를 맞춘다.", "잡음이 사라진다."];
+      const cliffhanger = "낯선 목소리가 들린다.";
+      const script = scriptFromEpisodePlan({ ...plan, synopsis, turningPoints, cliffhanger }, true);
+      const opening = synopsis.startsWith("해나가") ? ["해나가 무전기를 꺼낸다."] : [];
+      expect(script?.body.split("\n").filter(line => line && !line.startsWith("장면 "))).toEqual([...opening, ...turningPoints, cliffhanger]);
+    },
+  );
+
   it("줄거리 편집으로 넘길 때 제목 줄만 빼고 사건과 대사를 보존한다", () => {
     const body = "장면 1 — 교실\n그가 돌아온다.\n“잠깐!”\n\n장면 2 — 복도\n발자국이 멈춘다.";
     expect(episodeSynopsisDraft({ ...draft, body }).body).toBe("그가 돌아온다.\n“잠깐!”\n\n발자국이 멈춘다.");

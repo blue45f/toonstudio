@@ -1082,6 +1082,7 @@ apps/web/src/domains/creator/planning/story-beats/story-image-export.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-native-editor-handoff.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-project-assets.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-script-production.test.ts
+apps/web/src/domains/creator/planning/studio-episode-continuation.test.ts
 apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx
 apps/web/src/domains/creator/production-hub
 apps/web/src/domains/creator/production-hub/ProductionContractReview.test.tsx
