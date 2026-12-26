@@ -5,7 +5,9 @@ import {
 } from "../apps/web/tools/browser-harnesses/studio-pose-illustrations";
 
 // 촬영 도구만 점검할 때와 전체 회귀 검사에서 같은 항목을 실행한다.
-const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
+const test: (name: string, run: () => void) => void = process.env.VITEST
+  ? (await import("vitest")).test
+  : (await import("node:test")).test;
 
 test("포즈 촬영은 공개 배역 22명 또는 지정한 한 명만 편집기의 8칸 순서로 다룬다", () => {
   const all = selectStudioPoseGallery("all");
