@@ -29,6 +29,7 @@ import { type StageActorDetailView } from "./useStageActorDetailView";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { useStageToolAnchor } from "./useStageToolAnchor";
+import { useStageHandSelection } from "./useStageHandSelection";
 import { StudioStageRecastPicker } from "./StudioStageRecastPicker";
 import { StudioStageActingPoses } from "./StudioStageActingPoses";
 import { useStageActingPoses } from "./useStageActingPoses";
@@ -109,6 +110,7 @@ export function SceneAssistantArrangeStep({
   const framed = model ?? (issue === "locked" && subject && h.selectedCustomModel?.id === subject.id
     && !h.selectedPrimitive && subject.visible !== false ? h.selectedCustomModel : null);
   const hash = framed && createStageModelResolver(h)(framed).contentHash;
+  const handSelection = useStageHandSelection(h, framed, hash);
   const canFrameActor = !placementActive && issue !== "hidden" && issue !== "stale"
     && h.updateCameraLens && h.viewportApiRef && stageWebtoonActorForHash(hash);
   const linkedDetail = actor && h.viewportApiRef && h.updateCameraLens && actor.elementId === h.effectiveSelectedSharedCharacterElementId
@@ -167,7 +169,8 @@ export function SceneAssistantArrangeStep({
           profile={chooseStageAssetProfile(h)} onSpawn={onRecast} />
       )}
       {detail && canFrameActor && framed && (
-        <StageActorDetailTools key={framed.id + ":" + hash} detail={detail} locked={Boolean(h.cameraFrameLocked)} />
+        <StageActorDetailTools key={framed.id + ":" + hash} detail={detail} locked={Boolean(h.cameraFrameLocked)}
+          handSelection={handSelection} />
       )}
       {selectedCount > 0 ? (
         <section aria-labelledby="scene-assistant-transform-title">
@@ -262,10 +265,11 @@ export function SceneAssistantArrangeStep({
       ) : null}
       {!placementActive && model && h.updateCustomModelPose && (
         <StudioStageHandControls key={"hands:" + model.id} h={h} joints={joints}
-          held={readStageHeldProps(h, model.id)} busy={editBlocked} collapsible />
+          held={readStageHeldProps(h, model.id)} handSelection={handSelection} busy={editBlocked} collapsible />
       )}
       {!placementActive && model && onAddFurniture && h.commitStageHandProp && (
-        <StudioStageGripTools key={"grip:" + model.id} actorId={model.id} h={h} busy={editBlocked} onAdd={onAddFurniture} />
+        <StudioStageGripTools key={"grip:" + model.id} actorId={model.id} h={h} busy={editBlocked}
+          handSelection={handSelection} onAdd={onAddFurniture} />
       )}
       {!placementActive && (alignable || (dialoguePair?.cast.actors.length ?? 0) > 1) && (
         <section aria-label={bt("대화 배치", "Dialogue placement")}>

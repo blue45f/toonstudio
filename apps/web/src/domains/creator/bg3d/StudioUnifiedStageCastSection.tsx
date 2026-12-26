@@ -24,6 +24,7 @@ import {
 } from "./studio-stage-character-controls";
 import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
 import { StudioStageHandControls } from "./StudioStageHandControls";
+import { useStageHandSelection } from "./useStageHandSelection";
 import { canEditStageHands, isStagePoseTarget, readStageHeldProps, stageArmSide, stageFreeArmPreset } from "./studio-stage-grip-occupancy";
 import { isStageHandProp } from "./studio-stage-grip-shapes";
 import { gripStageHandProp, type UnifiedSceneGraphNode } from "./studio-unified-scene-graph-controller";
@@ -136,6 +137,7 @@ export function StudioUnifiedStageCastSection({
   const canPoseHands = !!h.updateCustomModelPose && (hands.left || hands.right);
   const canExpress = !!h.updateCustomModelMorph && resolveStageFaceSupport(selectedModelMorphTargets).keys.size > 0;
   const hash = selectedCustomModel ? createStageModelResolver(h)(selectedCustomModel).contentHash : null;
+  const handSelection = useStageHandSelection(h, selectedCustomModel, hash);
   const canGrip = !!h.commitStageHandProp && supportsStageHandGrip(hash);
   const availableProps = socketProps.filter(prop => !prop.gripSide || canGrip && prop.parentId === selectedCustomModel?.id);
   const held = readStageHeldProps(h, selectedCustomModel?.id);
@@ -389,6 +391,7 @@ export function StudioUnifiedStageCastSection({
                 <StudioStageHandControls
                   key={selectedCustomModel.id}
                   held={held}
+                  handSelection={handSelection}
                   h={h} joints={selectedModelJoints} busy={moving} onNotice={onNotice}
                 />
               ) : null}
@@ -550,7 +553,7 @@ export function StudioUnifiedStageCastSection({
                         if (canGrip && prop.propAssetId && isStageHandProp(prop.propAssetId)) return (
                           <StudioStageHandProp key={selectedCustomModel.id + ":" + prop.id} h={h}
                             actorId={selectedCustomModel.id} propId={prop.id} assetId={prop.propAssetId}
-                            label={prop.label} busy={busy} gripSide={prop.gripSide} />
+                            label={prop.label} busy={busy} gripSide={prop.gripSide} onChooseHand={handSelection.select} />
                         );
                         const linked = prop.socketBinding?.actorId === selectedCustomModel.id;
                         return (

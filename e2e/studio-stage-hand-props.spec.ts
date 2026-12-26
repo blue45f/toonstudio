@@ -133,6 +133,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(toggle);
         });
         await test.step("휴대폰과 손동작을 한 번에 추가하고 취소와 복원을 확인", async () => {
+          await expect(left).toHaveAttribute("aria-pressed", "true");
+          await activate(right);
           await expect(right).toHaveAttribute("aria-pressed", "true");
           const phone = panel.getByTestId("stage-grip-meshy-prop-handheld-smartphone");
           await expect(phone).toBeEnabled({ timeout: PREPARE });

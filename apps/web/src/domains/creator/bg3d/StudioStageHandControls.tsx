@@ -5,6 +5,7 @@ import {
 import { useId, useMemo, useState } from "react";
 
 import { useStageToolAnchor } from "./useStageToolAnchor";
+import type { StageHandSelection } from "./useStageHandSelection";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -27,6 +28,7 @@ type Props = {
   readonly h: StageCharacterPoseHost;
   readonly joints: readonly StageJointDescriptorLike[];
   readonly held: ReturnType<typeof readStageHeldProps>;
+  readonly handSelection?: StageHandSelection;
   readonly busy: boolean;
   readonly collapsible?: boolean;
   readonly onNotice?: (message: string) => void;
@@ -71,11 +73,13 @@ function samePose(hand: HandState, values: StageHandValues) {
     && (!hand.point || !!active.keepIndexExtended === !!values.keepIndexExtended);
 }
 
-export function StudioStageHandControls({ h, joints, held, busy, onNotice, collapsible = false }: Props) {
+export function StudioStageHandControls({ h, joints, held, handSelection, busy, onNotice, collapsible = false }: Props) {
   const bt = useBilingual("StudioStageHandControls");
   const uid = useId();
   const handAnchor = useStageToolAnchor("hands");
-  const [preference, select] = useState<Side>("both");
+  const [localSide, setLocalSide] = useState<Side>("both");
+  const preference = handSelection?.fingers ?? localSide;
+  const select = handSelection?.select ?? setLocalSide;
   const [opened, setOpened] = useState(false);
   const actor = h.selectedCustomModel;
   const leftHeld = Boolean(held.left);
@@ -106,6 +110,7 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
   const first = hands[0];
   if (!first) return toggle ? <div {...handAnchor}>{toggle}</div> : null;
 
+  // 소품을 쥔 손은 편집에서만 뺀다. 이때 빈 손을 자동으로 소품의 대상으로 정하지 않는다.
   const side = hands.length === 2 ? preference : first.side;
   const targets = hands.filter(hand => side === "both" || side === hand.side);
   const other = hands.find(hand => side !== "both" && hand.side !== side);
@@ -181,9 +186,15 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
         {(["left", "both", "right"] as const).filter(key => hands.length === 2 || key === first.side).map(key => (
           <button
             type="button" key={key} aria-pressed={side === key}
-            className={cn(button, "flex-1")} onClick={() => select(key)}
+            className={cn(button, "flex-1 touch-manipulation")} onClick={() => select(key)}
           >{labels[key]}</button>
         ))}
+        {collapsible && (leftHeld || rightHeld) && (
+          <span className={cn("flex flex-1 items-center justify-center text-xs text-fg-2 [word-break:keep-all]", leftHeld && "order-first")}>
+            {leftHeld ? bt("왼손에 소품을 들고 있어요", "Left hand holds a prop")
+              : bt("오른손에 소품을 들고 있어요", "Right hand holds a prop")}
+          </span>
+        )}
       </div>
       {active && side === "both" && names[0] !== names[1] && (
         <p className="flex flex-wrap justify-between gap-1 text-xs text-fg-2 [word-break:keep-all]">

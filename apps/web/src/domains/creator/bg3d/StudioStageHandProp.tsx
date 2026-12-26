@@ -15,9 +15,10 @@ interface Props {
   readonly label: string;
   readonly busy: boolean;
   readonly gripSide?: "left" | "right";
+  readonly onChooseHand?: (hand: "left" | "right") => void;
 }
 
-export function StudioStageHandProp({ h, actorId, propId, assetId, label, busy, gripSide }: Props) {
+export function StudioStageHandProp({ h, actorId, propId, assetId, label, busy, gripSide, onChooseHand }: Props) {
   const bt = useBilingual("StudioStageHandProp");
   const [result, setResult] = useState<"left" | "right" | "released" | "failure" | null>(null);
   const used = (h.getCustomModels?.() ?? h.customModels ?? []).filter(model =>
@@ -31,7 +32,11 @@ export function StudioStageHandProp({ h, actorId, propId, assetId, label, busy, 
           <button type="button" key={hand} disabled={disabled || used.some(model => model.handGrip?.side === hand)}
             aria-pressed={hand === gripSide}
             className={"min-h-11 min-w-11 rounded-lg border border-line bg-accent-soft px-1 font-semibold hover:bg-raised disabled:opacity-55 " + STUDIO_FOCUS_RING}
-            onClick={() => setResult(gripStageHandProp(h, actorId, propId, assetId, hand) ? hand : "failure")}>
+            onClick={() => {
+              const applied = gripStageHandProp(h, actorId, propId, assetId, hand);
+              if (applied) onChooseHand?.(hand);
+              setResult(applied ? hand : "failure");
+            }}>
             {gripSide === hand
               ? hand === "left" ? bt("왼손 다시 맞추기", "Refit left") : bt("오른손 다시 맞추기", "Refit right")
               : hand === "left" ? bt("왼손에 들기", "Hold in left hand") : bt("오른손에 들기", "Hold in right hand")}

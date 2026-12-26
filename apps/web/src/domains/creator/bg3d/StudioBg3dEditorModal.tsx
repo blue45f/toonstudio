@@ -25,6 +25,7 @@ import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { useStageActorDetailMemory } from "./useStageActorDetailView";
 import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
+import { StageHandSelectionBoundary } from "./StageHandSelectionBoundary";
 import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
@@ -704,6 +705,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
           <StageDialoguePairBoundary shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
+          <StageHandSelectionBoundary h={h}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {open && <StudioStageArrivals host={h} empty={!hasContent} engineReady={engineReady} pendingPose={pendingPose}
             sessionRef={h.modalAssetSessionRef} onPendingChange={setPendingPose}
@@ -712,8 +714,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
             ready={stageImportReady} />}
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
-              pendingPose={pendingPose}
-              detailMemory={detailMemory}
+              pendingPose={pendingPose} detailMemory={detailMemory}
               h={h as unknown as StudioBg3dSceneAssistantHost}
               viewport={viewportSlot}
               onHostChange={refreshViewport}
@@ -786,6 +787,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
             />
           )}
           </div>
+          </StageHandSelectionBoundary>
           </StageDialoguePairBoundary>
           {viewportMount && createPortal(<StudioBg3dEditorViewport h={h as unknown as StudioBg3dEditorHostBag} simplified={experienceMode === "simple"}
             onOpenProSuite={() => openDetails("view")} />, viewportMount)}
