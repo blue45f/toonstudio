@@ -388,7 +388,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   }
 });
 
-test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본을 최초 체크아웃한다", async () => {
+test("기반 회귀는 가상 작업실에서 읽는 VRM과 검수 가구만 최초 체크아웃한다", async () => {
   const workflow = suiteSource("ci");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
   const patterns = sparsePatterns(block, { shard: "studio-foundation" });
@@ -403,10 +403,15 @@ test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본�
   assert.match(heroCatalog, /url: `\/vrm\/toonstudio-hero-v1\/\$\{spec\.archetypeId\}\.vrm`/u);
   const hero = [...heroCatalog.matchAll(/archetypeId: "([a-z-]+)",/gu)].map((match) => `/vrm/toonstudio-hero-v1/${match[1]}.vrm`);
   assert.equal(hero.length, 8);
-  const models = [...hero, ...legacy].map((url) => `apps/web/public${url}`);
-  assert.equal(new Set(models).size, 17);
+  const furnitureSource = await fs.readFile(path.join(root,
+    "apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-generated-assets.ts"), "utf8");
+  const furniture = [...furnitureSource.matchAll(/url: "(\/assets\/3d\/[^"\n]+\.glb)"/gu)].map(match => match[1]);
+  assert.equal(new Set(furniture).size, 2);
+  assert.equal(new Set([...hero, ...legacy]).size, 17);
+  const models = [...hero, ...legacy, ...furniture].map((url) => `apps/web/public${url}`);
   assertTrackedDocumentInputs(models.map((file) => `/${file}`), { cwd: root });
-  const omitted = ["apps/web/public/vrm/unrelated.vrm", "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm"];
+  const omitted = ["apps/web/public/vrm/unrelated.vrm", "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/unrelated.glb"];
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "foundation-vrm-checkout-"));
   const git = (...args) => execFileSync("git", args, {
     cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],

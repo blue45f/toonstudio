@@ -783,6 +783,8 @@ jobs:
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-renders-v1/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/studio/bundle-scenes-v1/' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/bundle-decor-v1/' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb' || '' }}
+            ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/toonstudio-props/reviewed-v1/reading-lamp-mobile.glb' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/environments/bundle-v1/deploy-index.b90b58fd4c87e9fddb2e39a7f1cbeb75ce93f0bc19f4f1cc053ac696e55e377c.json' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/3d/environments/bundle-v1/theme-packs.e855c272c15db1f75a7a398c93f01c9ce6ff27342f2b10b2707e4daf9abe3ce4.json' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/apps/web/public/assets/virtual-studio/studio-art-v11/cast/cgi-director-idle.webp' || '' }}
