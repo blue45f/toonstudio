@@ -104,7 +104,8 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
     { id: "wearable", title: bt("착용하거나 손에 드는 소품", "Accessories and handheld items"), cards: wearable.map(model) },
   ];
   const groups = browse === "props" ? [...objects, ...spaces] : [...spaces, ...objects];
-  const cards = groups.flatMap(group => group.cards);
+  type Card = ReturnType<typeof model | typeof bundle>;
+  const cards = groups.flatMap<Card>(group => group.cards);
   const count = cards.length;
   const [previewId, setPreviewId] = useState<string | null>(null);
   const index = Math.max(0, cards.findIndex(card => card.id === previewId));
