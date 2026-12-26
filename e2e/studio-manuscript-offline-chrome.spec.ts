@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test, type Page } from "@playwright/test";
 
 import { STUDIO_OFFLINE_AUTOMATION_EVENT } from "../apps/web/src/domains/creator/offline/studio-offline-automation";
@@ -10,6 +12,47 @@ import type { ServiceCapabilitiesReport } from "../apps/web/src/platform/service
 test.beforeEach(async ({ page }) => {
   // 실제 원고 화면을 게스트로 열고, 각 검사의 연결 상태 응답은 뒤에서 구체적으로 등록한다.
   await installGuestOfflineEnvironment(page, { dismissStartDock: true });
+});
+
+test.describe("모바일 원고 정보", () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+
+  test("연결 재확인이 나타나도 같은 위치를 한 번 눌러 원고를 저장한다", async ({ page, context }, info) => {
+    test.setTimeout(180_000);
+    const now = Date.now();
+    await page.clock.setFixedTime(now);
+    await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
+    const trigger = page.locator('[data-studio-mobile-document-trigger="true"]').filter({ visible: true });
+    await trigger.tap({ timeout: 120_000 });
+    const sheet = page.locator('[data-studio-drawing-task="document"][open]');
+    const status = sheet.locator('[data-service-status-placement="modal-slot"]');
+    const save = sheet.locator('[data-studio-document-popover-item="save-file"]');
+    await expect(status).toHaveAttribute("data-service-degraded-banner", "warming", { timeout: 30_000 });
+    await expect(save).toBeEnabled();
+    await save.scrollIntoViewIfNeeded();
+    const before = await save.boundingBox();
+    if (!before) throw new Error("원고 저장 버튼이 보이지 않습니다.");
+    const x = before.x + before.width / 2;
+    const y = before.y + before.height / 2;
+    // 서비스 시작 후 첫 90초가 지나면 같은 실패에도 재확인 버튼이 나타난다.
+    await page.clock.setFixedTime(now + 91_000);
+    await context.setOffline(true);
+    await context.setOffline(false);
+    await expect(status).toHaveAttribute("data-service-degraded-banner", "degraded", { timeout: 30_000 });
+    await expect(status.getByRole("button").first()).toBeVisible();
+    const after = await save.boundingBox();
+    if (!after) throw new Error("연결 상태가 바뀐 뒤 저장 버튼이 사라졌습니다.");
+    expect(Math.abs(before.y - after.y)).toBeLessThanOrEqual(1);
+    expect(await save.evaluate((button, point) => button.contains(document.elementFromPoint(point.x, point.y)), { x, y })).toBe(true);
+    const [file] = await Promise.all([page.waitForEvent("download"), page.touchscreen.tap(x, y)]);
+    await expect(sheet).toHaveCount(0);
+    expect(await file.failure()).toBeNull();
+    const path = info.outputPath("manuscript.json");
+    await file.saveAs(path);
+    expect(JSON.parse(await readFile(path, "utf8"))).toMatchObject({
+      format: { id: "toonstudio.studio-project" }, payload: { type: "project" },
+    });
+  });
 });
 
 async function expectSummaryInteractiveInHeader(header: ReturnType<Page["locator"]>, summary: ReturnType<Page["locator"]>) {
