@@ -542,7 +542,7 @@ export function CharacterShaperSummaryBar({
               고급 편집
             </button>
             {onStageActionRoot && <div ref={onStageActionRoot} className="shrink-0 empty:hidden" />}
-            {/* 캐릭터 저작 도구(워크벤치) 실행 버튼 자리. 떠 있는 버튼이 편집 패널을 가리지 않게 한다. */}
+            {/* 캐릭터 세부 편집 버튼 자리. 떠 있는 버튼이 편집 패널을 가리지 않게 한다. */}
             <div data-character-quality-launcher="true" className="shrink-0" />
           </>
         )}

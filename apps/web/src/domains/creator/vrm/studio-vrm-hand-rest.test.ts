@@ -3,18 +3,20 @@
  * 같은 각도를 그대로 입히면 몸이 두꺼운 캐릭터는 손이 살을 뚫고, 가는 캐릭터는 손이 뜬다.
  */
 import { VRMUtils, type VRM, type VRMHumanBoneName } from "@pixiv/three-vrm";
-import { BufferAttribute, Vector3 } from "three";
+import { BufferAttribute, Group, Vector3 } from "three";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { getWebtoonPosePresetById } from "../scene-3d/studio-3d-advanced-poses-library";
 import { findStudioVrmBodySpotInPose } from "./studio-vrm-body-spots";
 import { loadBundledCharacter } from "./studio-vrm-bundled-character.test-fixture";
+import { createRestingHand, createStudioVrmHandPose } from "./studio-vrm-hand-poses";
 import { restStudioVrmHands } from "./studio-vrm-hand-rest";
 import { mirrorStudioVrmPoseBones } from "./studio-vrm-pose-editing";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
 import { extractStudioVrmFingerRotations, findPoseById } from "./studio-vrm-poser-helpers";
-import { applyPoserVisualState, type FingerRotationMap, type PoseBoneMap } from "./studio-vrm-poser-utils";
+import { applyPoserVisualState, estimateVrmPalmNormal, type FingerRotationMap, type PoseBoneMap } from "./studio-vrm-poser-utils";
 import { fitStudioVrmPresetToBody, retargetStudioVrmPresetPose } from "./studio-vrm-preset-retarget";
+import { seatStudioVrmHands } from "./studio-vrm-seated-hands";
 import { drawnSkin, handSunkInto, skinOwner } from "./studio-vrm-skin-distance.test-fixture";
 import { convertWebtoonPresetToVrmPoseBones, fitWebtoonPoseToStudioVrm } from "./studio-vrm-webtoon-preset-adapter";
 
@@ -50,6 +52,45 @@ const wear = (id: string, { mirrored = false, lockedBones = [] }: { mirrored?: b
   const fingerEdits = extractStudioVrmFingerRotations(bones, id);
   return show(fitStudioVrmPresetToBody(vrm, findPoseById(id)!, { bones, fingerEdits }, { lockedBones, mirrored }), fingerEdits);
 };
+
+it("지후가 의자에 앉으면 뒤집은 자세에서도 손목을 꺾지 않고 양손을 무릎에 얹는다", async () => {
+  vrm = await loadBundledCharacter("toonstudio-hero-v1/academy-male.vrm");
+  const preset = findPoseById("xp_chair_sit")!;
+  const fingerEdits = { ...createRestingHand("left"), ...createRestingHand("right") };
+  const before = structuredClone(fingerEdits);
+  for (const mirrored of [false, true]) {
+    const bones = authored(preset.id, mirrored);
+    show(fitStudioVrmPresetToBody(vrm, preset, { bones, fingerEdits }, { mirrored }), fingerEdits);
+    for (const side of ["left", "right"] as const) {
+      const hand = `${side}Hand` as const;
+      const leg = side === "left" ? LEFT_LEG : /^right(?:Upper|Lower)Leg$/u;
+      expect(Math.abs(handSunkInto(vrm, hand, leg))).toBeLessThan(0.8);
+      expect(estimateVrmPalmNormal(vrm, side)?.y).toBeLessThan(-0.8);
+      const wrist = at(hand), middle = at(`${side}MiddleProximal`), knee = at(`${side}LowerLeg`);
+      expect(Math.hypot(middle.x - knee.x, middle.z - knee.z)).toBeLessThan(0.05);
+      expect(middle.sub(wrist).angleTo(wrist.clone().sub(at(`${side}LowerArm`)))).toBeLessThan(0.65);
+    }
+  }
+  expect(fingerEdits).toEqual(before);
+}, 30_000);
+
+it("착석 보정은 잠근 팔과 주먹을 유지하고 소품을 들었거나 뼈대가 없으면 생략한다", async () => {
+  vrm = await loadBundledCharacter("toonstudio-hero-v1/academy-male.vrm");
+  const bones = authored("xp_chair_sit");
+  const fingers = { ...createRestingHand("left"), ...createStudioVrmHandPose("right", "fist") };
+  const before = structuredClone(fingers);
+  const placed = seatStudioVrmHands(vrm, bones, fingers, ["leftLowerArm"]);
+  for (const name of ["leftUpperArm", "leftLowerArm", "leftHand", "hips", "spine", "rightUpperLeg"] as const) {
+    expect(placed[name]).toBe(bones[name]);
+  }
+  expect(placed.rightHand).not.toBe(bones.rightHand);
+  expect(fingers).toEqual(before);
+  const cup = new Group();
+  cup.name = "prop:cup";
+  vrm.scene.add(cup);
+  expect(seatStudioVrmHands(vrm, bones, fingers, [])).toBe(bones);
+  expect(seatStudioVrmHands(undefined, bones, fingers, [])).toBe(bones);
+});
 
 // 옷이 헐렁한 · 소매가 부푼 · 교복 · 어깨가 넓은 캐릭터를 두 VRM 규격에서 고루 본다.
 describe.each([

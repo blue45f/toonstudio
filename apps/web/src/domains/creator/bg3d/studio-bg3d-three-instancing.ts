@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createStageCaseNote } from "./studio-stage-case-note";
 
 export interface StudioBg3dThreeInstancePlacement {
   readonly id: string;
@@ -116,13 +117,11 @@ function renderPassCount(mesh: THREE.Mesh): number {
   }, 0);
 }
 
-/**
- * Builds one InstancedMesh per source mesh. Geometry/material/texture ownership stays with the
- * verified model cache; the result owns only its instance buffers and scene nodes.
- */
+/** 원본 자원은 검증된 캐시가, 추가한 사건 메모와 인스턴스 버퍼는 이 묶음이 소유한다. */
 export function createStudioBg3dThreeStaticInstanceBatch(
   sourceRoot: THREE.Object3D,
   placements: readonly StudioBg3dThreeInstancePlacement[],
+  attachmentHash?: string,
 ): StudioBg3dThreeInstancingResult {
   if (!sourceRoot?.isObject3D || sourceRoot.parent) return failure("invalid-source");
   if (
@@ -203,6 +202,12 @@ export function createStudioBg3dThreeStaticInstanceBatch(
     );
   }
   const instanceMatrix = new THREE.Matrix4();
+  const note = createStageCaseNote(sourceRoot, attachmentHash);
+  if (note) {
+    // 원본에 자식을 추가하지 않고 일반 복제본과 동일한 정규화 변환을 적용한다.
+    note.mesh.matrixWorld.copy(sourceRoot.matrixWorld);
+    sourceMeshes.push(note.mesh);
+  }
   try {
     for (const sourceMesh of sourceMeshes) {
       const mesh = new THREE.InstancedMesh(
@@ -216,6 +221,7 @@ export function createStudioBg3dThreeStaticInstanceBatch(
       mesh.renderOrder = sourceMesh.renderOrder;
       mesh.layers.mask = sourceMesh.layers.mask;
       mesh.frustumCulled = sourceMesh.frustumCulled;
+      if (sourceMesh === note?.mesh) mesh.raycast = sourceMesh.raycast;
       const sourceMatrixWorld = sourceMesh.matrixWorld;
       for (let index = 0; index < placements.length; index += 1) {
         instanceMatrix.multiplyMatrices(placementMatrices[index]!, sourceMatrixWorld);
@@ -231,6 +237,7 @@ export function createStudioBg3dThreeStaticInstanceBatch(
     }
   } catch (error) {
     for (const created of meshes) created.dispose();
+    note?.dispose();
     root.clear();
     throw error;
   }
@@ -257,6 +264,7 @@ export function createStudioBg3dThreeStaticInstanceBatch(
       if (disposed) return;
       disposed = true;
       for (const mesh of meshes) mesh.dispose();
+      note?.dispose();
       root.clear();
     },
   });

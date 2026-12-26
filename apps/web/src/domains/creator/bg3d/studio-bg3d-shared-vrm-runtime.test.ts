@@ -298,6 +298,8 @@ describe("Studio BG3D linked VRM proportion owner", () => {
     );
     expect(created.ok).toBe(true);
     if (!created.ok) return;
+    const { vrm } = created.owner;
+    vrm.scene.name = "Root";
     const firstResult = created.owner.prepare(first, "appearance-a");
     expect(firstResult.ok).toBe(true);
     runtimeMocks.order.length = 0;
@@ -305,6 +307,8 @@ describe("Studio BG3D linked VRM proportion owner", () => {
     const secondResult = created.owner.prepare(second, "appearance-b");
 
     expect(secondResult.ok).toBe(true);
+    expect(vrm.scene.name).toBe("Root");
+    expect(vrm.scene.userData.studioShared3dCharacterElementId).toBe(second.elementId);
     expect(runtimeMocks.order).toEqual(["pose", "fingers", "legacy-body-scale"]);
     if (firstResult.ok && secondResult.ok) {
       expect(secondResult.prepared.rigRevision).toBe(firstResult.prepared.rigRevision);

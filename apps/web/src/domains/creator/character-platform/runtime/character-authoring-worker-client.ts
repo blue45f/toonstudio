@@ -36,6 +36,8 @@ export interface CharacterAuthoringWorkerExecutionOptions {
   readonly latestKey?: string;
   readonly timeoutMs?: number;
   readonly allowMainThreadFallback?: boolean;
+  /** 같은 signal의 다음 가이드에만 성공한 Worker를 넘긴다. 묶음을 마치면 호출자가 signal을 해제한다. */
+  readonly reuseGroomWorker?: boolean;
   readonly onProgress?: (progress: CharacterAuthoringWorkerProgress) => void;
 }
 
@@ -154,11 +156,30 @@ export class CharacterAuthoringWorkerClient {
   #nextGenerationId = 1;
   #disposed = false;
   readonly #pending = new Set<(code: CharacterAuthoringWorkerClientErrorCode) => void>();
+  readonly #idleGroomWorkers = new Map<AbortSignal, { worker: CharacterAuthoringWorkerLike; release: () => void }>();
   readonly #latest = new Map<string, (code: CharacterAuthoringWorkerClientErrorCode) => void>();
 
   constructor(options: CharacterAuthoringWorkerClientOptions = {}) {
     this.#workerFactory = options.workerFactory ?? createModuleWorker;
     this.#defaultTimeoutMs = timeoutMs(options.defaultTimeoutMs, 30_000);
+  }
+
+  #takeGroomWorker(signal: AbortSignal) {
+    const entry = this.#idleGroomWorkers.get(signal);
+    if (!entry) return null;
+    this.#idleGroomWorkers.delete(signal);
+    signal.removeEventListener("abort", entry.release);
+    return entry.worker;
+  }
+
+  #keepGroomWorker(signal: AbortSignal, worker: CharacterAuthoringWorkerLike) {
+    if (this.#disposed || signal.aborted || this.#idleGroomWorkers.has(signal)) {
+      worker.terminate();
+      return;
+    }
+    const release = () => this.#takeGroomWorker(signal)?.terminate();
+    this.#idleGroomWorkers.set(signal, { worker, release });
+    signal.addEventListener("abort", release, { once: true });
   }
 
   execute(
@@ -178,6 +199,7 @@ export class CharacterAuthoringWorkerClient {
     } catch (error) {
       return Promise.reject(new CharacterAuthoringWorkerClientError("invalid-request", "3D 저작 작업을 직렬화하지 못했어요.", { cause: error }));
     }
+    const group = options.reuseGroomWorker && snapshot.kind === "build-groom-ribbon" ? options.signal : undefined;
     const requestId = this.#allocate("request");
     const generationId = this.#allocate("generation");
     if (options.latestKey) this.#latest.get(options.latestKey)?.("superseded");
@@ -194,7 +216,12 @@ export class CharacterAuthoringWorkerClient {
         for (const cleanup of cleanups.splice(0)) {
           try { cleanup(); } catch (error) { cleanupErrors.push(error); }
         }
-        try { worker?.terminate(); } catch (error) { cleanupErrors.push(error); }
+        try {
+          // 응답 검증과 요청별 정리를 모두 통과한 경우에만 다음 가닥에 넘긴다.
+          if (group && worker && !cleanupErrors.length && !(outcome instanceof CharacterAuthoringWorkerClientError)) {
+            this.#keepGroomWorker(group, worker);
+          } else worker?.terminate();
+        } catch (error) { cleanupErrors.push(error); }
         if (outcome instanceof CharacterAuthoringWorkerClientError) reject(outcome);
         else if (cleanupErrors.length > 0) reject(new CharacterAuthoringWorkerClientError(
           "worker-failed", "3D 작업 자원을 완전히 정리하지 못했어요.", { cause: new AggregateError(cleanupErrors) },
@@ -232,7 +259,7 @@ export class CharacterAuthoringWorkerClient {
       cleanups.push(() => clearTimeout(timeout));
       notify("queued", 0);
       if (settled) return;
-      try { worker = this.#workerFactory(); }
+      try { worker = (group && this.#takeGroomWorker(group)) ?? this.#workerFactory(); }
       catch (error) {
         if (options.allowMainThreadFallback === false) {
           settle(new CharacterAuthoringWorkerClientError("worker-unavailable", "3D 저작 Worker를 만들지 못했어요.", { cause: error }));
@@ -300,6 +327,7 @@ export class CharacterAuthoringWorkerClient {
   dispose(): void {
     this.#disposed = true;
     for (const cancel of [...this.#pending]) cancel("disposed");
+    for (const { release } of this.#idleGroomWorkers.values()) release();
   }
 
   #allocate(kind: "request" | "generation"): number {

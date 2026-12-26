@@ -497,6 +497,76 @@ describe("웹툰 장면 선택", () => {
   });
 });
 
+describe("인물을 놓기 전 자세 비교", () => {
+  it.each(["desktop", "mobile"] as const)("%s에서 배역마다 같은 칸을 보여 주고, 고른 인물 하나만 그 자세로 추가한다", profile => {
+    const add = vi.fn<AddWebtoonModels>();
+    const h = { ...host, deviceQuality: { profile } };
+    const { container } = render(<StudioWebtoonStageLibrary h={h} goal="character" busy={false} onAdd={add} />);
+    const pose = screen.getByRole<HTMLSelectElement>("combobox", { name: "배치할 포즈" });
+    expect(pose.value).toBe("");
+    expect(container.querySelector('img[src*="/poses/"]')).toBeNull();
+    fireEvent.change(pose, { target: { value: "dramatic-point" } });
+    expandCards(WEBTOON_STAGE_CAST.length);
+    for (const actor of WEBTOON_STAGE_CAST) {
+      const button = screen.getByTestId(`webtoon-stage-add-${actor}`);
+      const img = button.querySelector("img");
+      expect(img?.getAttribute("src")).toBe(`/assets/3d/webtoon-scenes/poses/${actor}.webp`);
+      expect(img?.getAttribute("loading")).toBe("lazy");
+      expect(img?.style.left).toBe("-700%");
+      expect(button.getAttribute("aria-label")).toContain("지목");
+    }
+    expect(add).not.toHaveBeenCalled();
+    const query = screen.getByRole<HTMLInputElement>("searchbox", { name: "인물 검색" });
+    fireEvent.change(query, { target: { value: "도진" } });
+    const actor = screen.getByTestId("webtoon-stage-add-dojin");
+    const poses = ["relaxed-stand", "dialogue-explain", "confident-crossed", "contrapposto-idle",
+      "chair-seated", "walk-forward", "surprised-step-back", "dramatic-point"];
+    for (const [index, poseId] of poses.entries()) {
+      fireEvent.change(pose, { target: { value: poseId } });
+      expect(query.value).toBe("도진");
+      expect(actor.querySelector("img")?.style.left).toBe(`${index * -100}%`);
+      expect(Boolean(screen.queryByText(/의자는 따로/u))).toBe(poseId === "chair-seated");
+      fireEvent.click(actor);
+      expect(add.mock.calls[index][1]).toEqual([{
+        entry: expect.objectContaining({ assetUrl: expect.stringContaining(`dojin-${profile}.glb`) }), poseId,
+      }]);
+    }
+    fireEvent.change(pose, { target: { value: "" } });
+    expect(actor.querySelector("img")?.getAttribute("src")).toBe("/assets/3d/webtoon-scenes/dojin.webp");
+    fireEvent.click(actor);
+    expect(add.mock.calls.at(-1)?.[1]).toEqual([{ entry: expect.objectContaining({ id: "webtoon-dojin" }) }]);
+  });
+
+  it("한 사람의 그림이 빠져도 선택한 자세는 유지하고 다른 탭이나 소품으로 넘기지 않는다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    const view = (goal: "character" | "props", busy = false) =>
+      <StudioWebtoonStageLibrary h={host} goal={goal} busy={busy} onAdd={add} />;
+    const { rerender } = render(view("character"));
+    const pose = screen.getByRole<HTMLSelectElement>("combobox", { name: "배치할 포즈" });
+    fireEvent.change(pose, { target: { value: "chair-seated" } });
+    expect(pose.getAttribute("aria-describedby")).toBe(screen.getByText(/의자는 따로/u).id);
+    const actor = screen.getByTestId("webtoon-stage-add-dojin");
+    const image = actor.querySelector("img");
+    if (!image) throw new Error("도진의 포즈를 표시하지 않았습니다.");
+    fireEvent.error(image);
+    expect(actor.textContent).toContain("포즈 미리보기 없음");
+    expect(screen.getByTestId("webtoon-stage-add-seoyun").querySelector("img")).toBeTruthy();
+    rerender(view("character", true));
+    expect(pose.disabled).toBe(true);
+    fireEvent.click(actor);
+    expect(add).not.toHaveBeenCalled();
+    rerender(view("character"));
+    fireEvent.click(actor);
+    expect(add.mock.calls[0][1][0].poseId).toBe("chair-seated");
+    rerender(view("props"));
+    expect(screen.queryByRole("combobox", { name: "배치할 포즈" })).toBeNull();
+    fireEvent.click(screen.getByTestId("webtoon-stage-add-station"));
+    expect(add.mock.calls[1][1][0].poseId).toBeUndefined();
+    rerender(view("character"));
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "배치할 포즈" }).value).toBe("");
+  });
+});
+
 describe("웹툰 배경과 인물 찾기", () => {
   it("공간 안에서만 미리보기를 순환하고 검색 결과를 실제 배치할 모델로 전달한다", () => {
     const add = vi.fn<AddWebtoonModels>();

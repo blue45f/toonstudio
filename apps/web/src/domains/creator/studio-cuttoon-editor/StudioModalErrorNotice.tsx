@@ -54,11 +54,11 @@ export function StudioEditorErrorFeedback({ session: s }: {
         : s.modalMobileSheet === "color-vision" ? s.colorVisionSheetRef : null;
   return <StudioModalErrorNotice dialogRef={dialogRef}>
     <div role="alert" className="my-0.5 flex flex-wrap items-start justify-between gap-2 rounded-lg border border-bad/40 bg-panel/95 px-2.5 py-1.5 text-xs text-bad shadow-md">
-      <span className="min-w-0 flex-1 break-words">{error}</span>
+      <span className="min-w-0 flex-1 break-words [word-break:keep-all]">{error}</span>
       <button type="button" data-studio-status-error-dismiss aria-label="오류 메시지 닫기" className="-mr-1 grid size-11 shrink-0 place-items-center rounded transition hover:bg-bad/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent" onClick={() => setError(null)}>
         <X size={STUDIO_ICON_SIZE.subtab} strokeWidth={2.5} aria-hidden="true" />
       </button>
-      {projectArchiveStatus?.tone === "bad" && projectArchiveStatus.text === error ? <Suspense fallback={null}><LazyStudioProjectOpenRecoveryActions errorMessage={error} projectArchiveBusy={projectArchiveBusy} projectArchiveStatus={projectArchiveStatus} projectArchiveImportInputRef={projectArchiveImportInputRef} projectImportInputRef={projectImportInputRef} /></Suspense> : null}
+      {projectArchiveStatus?.tone === "bad" && projectArchiveStatus.failureDuring === "open" && projectArchiveStatus.text === error ? <Suspense fallback={null}><LazyStudioProjectOpenRecoveryActions errorMessage={error} projectArchiveBusy={projectArchiveBusy} projectArchiveStatus={projectArchiveStatus} projectArchiveImportInputRef={projectArchiveImportInputRef} projectImportInputRef={projectImportInputRef} /></Suspense> : null}
       {SAVE_SIZE_ERROR.test(error) ? <Suspense fallback={null}><LazyStudioSaveSizeActions session={s} /></Suspense> : null}
     </div>
   </StudioModalErrorNotice>;

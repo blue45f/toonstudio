@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 
 import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3dBg3dCutPanel";
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
+import { StudioStageShotFile } from "./StudioStageShotFile";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageSourceRefresh } from "./StudioStageCharacterEdit";
@@ -18,7 +19,7 @@ import { useStageActorDetailView, type StageActorDetailMemory } from "./useStage
 import { useStageAssistantSheet } from "./useStageAssistantSheet";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
-import { useStageFramingSelection } from "./useStageFramingNavigation";
+import { framingScope, useStageFramingSelection } from "./useStageFramingNavigation";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioBg3dAssistantCrop } from "./StudioBg3dAssistantCrop";
 import { StudioStageDialogueShots, type StageActorFraming } from "./StudioStageDialogueShots";
@@ -605,6 +606,9 @@ export function StudioBg3dSceneAssistantWorkspace({
         hasScene={hasScene}
         onOutputStyle={selectOutputStyle}
         aspectControls={aspectControls}
+        fileControls={h.open && <StudioStageShotFile key={framingScope(h)} h={h} disabled={insertDisabled
+          || Boolean(h.isTransforming || h.physicsInteractionLocked || editor.immersiveTransitionActive
+            || editor.objectClipboard?.busy || editor.objectClipboard?.preview || editor.dollyZoom?.isActive())} />}
         onViewCrop={placementActive || sheetState === "peek" ? undefined : viewCrop}
         transparentInsert={Boolean(h.transparentInsert)}
         onTransparentInsertChange={h.updateBackgroundTransparency ? toggleTransparentInsert : undefined}

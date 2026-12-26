@@ -1,3 +1,4 @@
+import type { StudioProjectArchiveStatus } from "../studio-project-archive-orchestration-runtime";
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
 import type { RefObject } from "react";
 
@@ -9,7 +10,7 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
 interface StudioProjectOpenRecoveryActionsProps {
   readonly errorMessage: string;
   readonly projectArchiveBusy: boolean;
-  readonly projectArchiveStatus: { readonly tone: "good" | "warn" | "bad"; readonly text: string } | null;
+  readonly projectArchiveStatus: StudioProjectArchiveStatus | null;
   readonly projectArchiveImportInputRef: RefObject<HTMLInputElement | null>;
   readonly projectImportInputRef: RefObject<HTMLInputElement | null>;
 }
@@ -26,7 +27,7 @@ export function StudioProjectOpenRecoveryActions({
   projectImportInputRef,
 }: StudioProjectOpenRecoveryActionsProps) {
   useBilingualI18nRevision();
-  if (projectArchiveStatus?.tone !== "bad" || projectArchiveStatus.text !== errorMessage) {
+  if (projectArchiveStatus?.tone !== "bad" || projectArchiveStatus.failureDuring !== "open" || projectArchiveStatus.text !== errorMessage) {
     return null;
   }
 
@@ -59,7 +60,7 @@ export function StudioProjectOpenRecoveryActions({
           type="button"
           disabled={projectArchiveBusy}
           onClick={() => projectArchiveImportInputRef.current?.click()}
-          className="inline-flex min-h-9 items-center rounded-md border border-accent/45 bg-card px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 min-w-11 items-center rounded-md border border-accent/45 bg-card px-2.5 py-1 text-xs font-semibold text-accent transition hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           {bi("아카이브(.toonproject.zip) 열기", "Open .toonproject.zip archive")}
         </button>
@@ -67,19 +68,19 @@ export function StudioProjectOpenRecoveryActions({
           type="button"
           disabled={projectArchiveBusy}
           onClick={() => projectImportInputRef.current?.click()}
-          className="inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2 transition hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-11 min-w-11 items-center rounded-md border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2 transition hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
         >
           {bi("호환 JSON 다시 선택", "Choose compatible JSON")}
         </button>
         <a
           href="/studio/import"
-          className="inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2 transition hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 min-w-11 items-center rounded-md border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2 transition hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           {bi("파일 가져오기 화면", "Go to file import")}
         </a>
         <a
           href="/studio"
-          className="inline-flex min-h-9 items-center rounded-md border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2 transition hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 min-w-11 items-center rounded-md border border-line bg-card px-2.5 py-1 text-xs font-semibold text-fg-2 transition hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
         >
           {bi("내 작업 열기", "Open My Works")}
         </a>

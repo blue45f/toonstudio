@@ -688,6 +688,7 @@ export { BgCustomModelMesh, type StudioBg3dRigBakeReader };
 export function BgCustomModelInstanceBatch({
   batchKey,
   sourceRoot,
+  attachmentHash,
   instances,
   onSelect,
   onSurfacePick,
@@ -697,6 +698,7 @@ export function BgCustomModelInstanceBatch({
 }: {
   batchKey: string;
   sourceRoot: THREE.Object3D;
+  attachmentHash?: string;
   instances: readonly BgCustomModelInstance[];
   onSelect: (id: string, isMulti: boolean) => void;
   onSurfacePick: (id: string, event: ThreeEvent<MouseEvent>) => boolean;
@@ -724,6 +726,7 @@ export function BgCustomModelInstanceBatch({
         rotation: instance.rotation,
         scale: instance.scale,
       })),
+      attachmentHash,
     );
     if (!result.ok) {
       setBatch(null);
@@ -736,7 +739,7 @@ export function BgCustomModelInstanceBatch({
       result.dispose();
       cloneStatus(instanceIds, "pending");
     };
-  }, [batchKey, sourceRoot]);
+  }, [batchKey, sourceRoot, attachmentHash]);
   if (!batch) return null;
   return (
     <group

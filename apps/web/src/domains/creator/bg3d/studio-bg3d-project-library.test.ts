@@ -230,7 +230,7 @@ describe("studio BG3D project-library bridge", () => {
     const deps = exportDependencies(new Map([[HASH_A, record]]));
     const buildArchive = vi.fn<StudioBg3dProjectLibraryDependencies["buildArchive"]>();
     await expect(buildStudioProjectArchiveWithVerifiedBg3dModels({ project: projectWithHashes([HASH_A]) }, {},
-      { ...deps, buildArchive })).rejects.toMatchObject({ code: "export-model-restricted" });
+      { ...deps, buildArchive })).rejects.toMatchObject({ code: "export-model-restricted", message: expect.stringContaining("프로젝트 ZIP") });
     expect(deps.revalidateStored).not.toHaveBeenCalled(); expect(buildArchive).not.toHaveBeenCalled();
   });
 
@@ -238,7 +238,7 @@ describe("studio BG3D project-library bridge", () => {
     const { sourceRestriction: _restriction, ...legacy } = storedRecord(HASH_A);
     const deps = exportDependencies(new Map([[HASH_A, legacy]]));
     await expect(prepareStudioBg3dProjectArchiveAttachments(projectWithHashes([HASH_A]), {}, deps))
-      .rejects.toMatchObject({ code: "export-model-restricted" });
+      .rejects.toMatchObject({ code: "export-model-restricted", message: expect.stringContaining("프로젝트 ZIP") });
     expect(deps.revalidateStored).not.toHaveBeenCalled();
   });
 

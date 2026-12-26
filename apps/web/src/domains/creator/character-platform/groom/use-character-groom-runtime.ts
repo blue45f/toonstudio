@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Matrix4, Object3D, Scene } from "three";
+import { Object3D, Scene, type Matrix4 } from "three";
 
 import { CharacterGroomThreeRuntime, type CharacterGroomRenderOptions } from "./character-groom-three-runtime";
+import { characterGroomHeadMatrix } from "./character-groom-head-matrix";
 import { measureStudioVrmHeadFit } from "../../vrm/studio-vrm-head-measure";
 import { isStudioVrmCustomPart } from "../../vrm/studio-vrm-authored-attachment";
 
@@ -90,10 +91,7 @@ export function useCharacterGroomRuntime({ h, document, modelKey, originalHairMa
       setRendered({ input, state: { status: "building", error: null, guideCount: 0, triangleCount: 0, skippedGuideCount: 0 } });
       let anatomicalToRawHead: Matrix4 | undefined;
       if (normalizedHead && readGuideHeadFit && document.groom.groups.some((group) => group.guides.some((guide) => guide.coordinateSpace === "anatomical-head"))) {
-        head.updateWorldMatrix(true, false);
-        normalizedHead.updateWorldMatrix(true, false);
-        anatomicalToRawHead = head.matrixWorld.clone().invert().multiply(normalizedHead.matrixWorld);
-        if (readGuideHeadFit().frontSign < 0) anatomicalToRawHead.multiply(new Matrix4().makeRotationY(Math.PI));
+        anatomicalToRawHead = characterGroomHeadMatrix(head, normalizedHead, readGuideHeadFit().frontSign);
       }
       void runtime.update(document.groom, document.topology.revision, document.look.colors.hairBase ?? "#32251f", {
         anatomicalToRawHead, originalHairMaterial: document.look.colors.hairBase ? undefined : originalHairMaterial,

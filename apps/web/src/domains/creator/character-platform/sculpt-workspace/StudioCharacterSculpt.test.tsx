@@ -77,8 +77,8 @@ describe("StudioCharacterShaper", () => {
     expect(measured?.shaderMode).toBe("toon");
     expect(measured?.outlineWidthMm).toBe(2.3);
     expect(measured?.turnaroundScore100).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "캐릭터 저작 도구" }));
-    expect(screen.getByRole("dialog", { name: "캐릭터 품질 워크벤치" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "캐릭터 세부 편집 열기" }));
+    expect(screen.getByRole("dialog", { name: "캐릭터 세부 편집" })).toBeTruthy();
   });
 
   it("고급 편집 swaps to the legacy builder over the same host", () => {
@@ -86,6 +86,6 @@ describe("StudioCharacterShaper", () => {
     fireEvent.click(screen.getByRole("button", { name: "고급 편집" }));
     expect(screen.getByTestId("legacy-dialog")).toBeTruthy();
     expect(screen.queryByTestId("shaper-dialog")).toBeNull();
-    expect(screen.queryByRole("button", { name: "캐릭터 저작 도구" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "캐릭터 세부 편집 열기" })).toBeNull();
   });
 });

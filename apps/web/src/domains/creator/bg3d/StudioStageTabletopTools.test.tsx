@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { BoxGeometry, Mesh, type Object3D } from "three";
+import { BoxGeometry, Group, Mesh, type Object3D } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
@@ -39,6 +39,49 @@ function makeScene() {
 }
 
 describe("선택한 가구의 소품 도구", () => {
+  it("버튼을 누를 때만 실제로 닿은 소품과 가구를 선택하고 원고와 추가 동작은 건드리지 않는다", () => {
+    const { h, scene, model } = makeScene();
+    const desk = STUDIO_STAGE_MESHY_PROP_PACK.find(entry => entry.id === "meshy-prop-korean-school-desk");
+    const coffee = STUDIO_STAGE_MESHY_PROP_PACK.find(entry => entry.id === "meshy-prop-iced-coffee-cup");
+    if (!desk || !coffee) throw new Error("책상과 음료가 필요합니다.");
+    h.modelLibrary[0].contentHash = desk.sha256;
+    const table = new Group();
+    const board = new Mesh(new BoxGeometry(0.997, 0.6864, 0.574));
+    board.position.y = 0.3432;
+    const book = new Mesh(new BoxGeometry(0.2, 0.0636, 0.2));
+    book.position.set(-0.25, 0.7182, 0);
+    table.add(board, book);
+    h.primitiveObjectsRef.current.set(model.id, table);
+    const drink = createBgCustomModelInstance("coffee", 1);
+    drink.position = [0.29, 0.7864, 0.14];
+    const mesh = new Mesh(new BoxGeometry(0.099, 0.2, 0.099));
+    mesh.position.fromArray(drink.position);
+    h.primitiveObjectsRef.current.set(drink.id, mesh);
+    h.modelLibrary.push({ id: drink.modelId, contentHash: coffee.sha256 });
+    const setSelectedIds = vi.fn((ids: Set<string>) => { h.selectedIds = ids; h.selectedIdsRef.current = ids; });
+    const setSelectedSharedCharacterElementId = vi.fn();
+    const onAdd = vi.fn<AddStageFurniture>();
+    const ui = (busy = false) => <StudioStageTabletopTools h={{ ...h, setSelectedIds, setSelectedSharedCharacterElementId }}
+      busy={busy} onAdd={onAdd} />;
+    const { rerender } = render(ui());
+    const select = () => screen.getByRole("button", { name: "상판 소품 함께 선택" });
+    fireEvent.click(select());
+    expect(screen.getByText(/함께 옮길 수 있는 소품이 없어요/)).toBeTruthy();
+    scene.customModels.push(drink);
+    const before = structuredClone(scene);
+    rerender(ui(true));
+    fireEvent.click(select());
+    expect(setSelectedIds).not.toHaveBeenCalled();
+    rerender(ui());
+    fireEvent.click(select());
+    expect(setSelectedIds).toHaveBeenCalledOnce();
+    expect([...h.selectedIds]).toEqual([model.id, drink.id]);
+    expect(setSelectedSharedCharacterElementId).toHaveBeenCalledWith(null);
+    expect(screen.getByText("가구와 소품 1개를 함께 선택했어요.")).toBeTruthy();
+    expect(scene).toEqual(before);
+    expect(onAdd).not.toHaveBeenCalled();
+  });
+
   it("실제 화면에서 썸네일로 선택하고, 바쁜 동안에는 중복 요청을 막되 첫 요청을 유지한다", () => {
     const { h, ctx, scene } = makeScene();
     const onAdd = vi.fn<AddStageFurniture>();

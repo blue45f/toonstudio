@@ -11,7 +11,7 @@ import {
   type StudioStageGenreStarterBundle,
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
-import { stageBundlePreview, WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
+import { stageBundlePreview, stageLocationPreview, WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -50,7 +50,7 @@ function ShelfGroup({ title, count, children, expanded }: {
       <summary className={cn("min-h-11 cursor-pointer rounded-xl px-3 py-3 text-sm font-semibold text-fg hover:bg-raised", STUDIO_FOCUS_RING)}>
         {title} <span className="ml-1 text-xs tabular-nums text-fg-2">{count}</span>
       </summary>
-      <div className="grid grid-cols-2 gap-2 px-2 pb-2 @[440px]:grid-cols-3">{children}</div>
+      <div className={cn("grid gap-2 px-2 pb-2", count === 1 ? "grid-cols-1" : "grid-cols-2 @[440px]:grid-cols-3")}>{children}</div>
     </details>
   );
 }
@@ -68,14 +68,15 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
 
   const model = (item: Item) => {
     const socket = item.socketBinding;
+    const location = sets.includes(item);
     const provider = item.providerId === "tripo-3d" ? "tripo" : "meshy";
     const height = item.furnitureHeightMeters && Math.round(item.furnitureHeightMeters * 100);
     const caption = socket ? bt(socket.labelKo, socket.labelEn)
       : height ? bt(`높이 ${height} cm`, `${height} cm tall`) : bt(item.badgeKo, item.badgeEn);
     return {
       id: item.id, testId: `unified-${provider}-item-${item.id}`,
-      thumbnail: item.thumbnailUrl ?? `${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`,
-      fullSource: undefined,
+      thumbnail: (!location && item.thumbnailUrl) || `${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`,
+      fullSource: location ? stageLocationPreview(item.id) : undefined,
       label: bt(item.labelKo, item.labelEn), caption, onAdd: () => onItem(item),
     };
   };
@@ -152,7 +153,7 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
       )}
       {groups.map(({ id, title, cards: items }) => (
         <ShelfGroup key={id} title={title} count={items.length} expanded={searching || id === (browse ?? "locations")}>
-          {items.map(({ id: cardId, ...card }) => <StudioStageAddCard key={cardId} {...card} disabled={busy}
+          {items.map(({ id: cardId, ...card }) => <StudioStageAddCard key={cardId} {...card} disabled={busy} horizontal={items.length === 1}
             previewing={active?.id === cardId} onPreview={preview ? () => setPreviewId(cardId) : undefined} />)}
         </ShelfGroup>
       ))}

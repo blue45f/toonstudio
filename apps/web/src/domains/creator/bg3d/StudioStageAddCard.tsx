@@ -1,4 +1,5 @@
 import { Plus, Replace } from "lucide-react";
+import type { ReactElement } from "react";
 
 import { StudioStageIllustration } from "./StudioStageIllustration";
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
@@ -10,9 +11,10 @@ interface Props {
   readonly testId: string;
   readonly label: string;
   readonly caption: string;
-  readonly thumbnail?: string;
+  readonly thumbnail?: string | ReactElement;
   readonly layers?: readonly string[];
   readonly compact?: boolean;
+  readonly horizontal?: boolean;
   readonly compactLabel?: string;
   readonly disabled: boolean;
   readonly onAdd: () => void;
@@ -21,7 +23,7 @@ interface Props {
 }
 
 /** 미리보기를 불러오지 못해도 이름과 추가 동작은 남긴다. */
-export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, compact, compactLabel, disabled, onAdd, replaceTarget, onPreview, previewing }: Props) {
+export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, compact, horizontal, compactLabel, disabled, onAdd, replaceTarget, onPreview, previewing }: Props) {
   const bt = useBilingual("StudioStageAddCard");
   return (
     <button type="button" disabled={disabled} data-testid={testId}
@@ -32,14 +34,17 @@ export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, 
         : bt(`${label} 추가 · ${caption}`, `Add ${label} · ${caption}`)}
       className={cn(
         "group relative flex min-h-11 overflow-hidden rounded-xl border border-line bg-card text-left",
-        compact ? "min-w-11 touch-manipulation flex-col items-center gap-1 p-1 text-center" : "min-w-0 flex-col",
+        compact ? "min-w-11 touch-manipulation flex-col items-center gap-1 p-1 text-center"
+          : horizontal ? "min-w-0 items-center" : "min-w-0 flex-col",
         previewing && "ring-2 ring-inset ring-accent",
         "transition-colors hover:border-accent hover:bg-accent-soft/30 focus-visible:border-accent disabled:opacity-50",
         "[overflow-wrap:anywhere] [word-break:keep-all]", STUDIO_FOCUS_RING,
       )}
       onClick={onAdd}>
-      {thumbnail && <StudioStageIllustration source={thumbnail} layers={layers} compact={compact} />}
-      <span className={cn("flex flex-1 items-center justify-between gap-1", compact ? "min-w-0 items-start justify-center" : "w-full px-2.5 py-2")}>
+      {thumbnail && (typeof thumbnail !== "string" ? thumbnail : horizontal
+        ? <span className="w-[36%] max-w-40 shrink-0"><StudioStageIllustration source={thumbnail} layers={layers} /></span>
+        : <StudioStageIllustration source={thumbnail} layers={layers} compact={compact} />)}
+      <span className={cn("flex min-w-0 flex-1 items-center justify-between gap-1", compact ? "min-w-0 items-start justify-center" : "w-full px-2.5 py-2")}>
         <span className="grid min-w-0 gap-0.5">
           <strong className={cn("font-semibold text-fg", compact ? "text-xs" : "text-sm leading-snug")}>
             {compactLabel && compactLabel !== label ? <>

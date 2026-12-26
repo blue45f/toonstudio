@@ -10,6 +10,7 @@ import { createStudioBg3dPrimitiveEditLineArtAdapter } from "./studio-bg3d-primi
 import type { StudioBg3dMaterialRendering } from "./useStudioBg3dMaterialRendering";
 import { installStudioBg3dAlphaShadows } from "./studio-bg3d-alpha-shadows";
 import { attachStageConeStand, shouldShowStageConeStand } from "./studio-stage-cone-stand";
+import { attachStageCaseNote } from "./studio-stage-case-note";
 
 export function useStudioBg3dModelSurfaceMaterials(input: {
   readonly clone: StudioBg3dEditableThreeClone | null;
@@ -63,10 +64,12 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
       if (status === "failed") throw new Error("재질 이미지 준비 실패");
       clone.applyMaterialOverride(materialOverride);
       applyStudioBg3dMissingTextureOverridesToClone(clone.root, missingTextures);
+      let editedSurface = false;
       if (editing || materialSlots) {
         if (!sources || !images || !hash) throw new Error("재질 원본 연결 누락");
         const application = applyStudioBg3dSurfaceMaterials({ root: clone.root, sourceRoot, attachmentHash: hash, instance: { id, materialOverride },
           bindings: materialSlots, editing, sources, images });
+        editedSurface = application.appliedSlots > 0;
         cleanup.push(() => application.dispose());
       }
       cleanup.push(applyStudioBg3dMaterialUvTransform(clone.root, materialOverride?.uvTransform));
@@ -80,6 +83,11 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
       }
       // 사용자 재질 슬롯과 채색 대상은 원본 GLB에만 연결한다.
       if (materialToken.showConeStand) cleanup.push(attachStageConeStand(clone.root));
+      // 한 장의 재질에 책상과 게시판이 함께 담겨 있어 직접 편집한 원고는 덮지 않는다.
+      if (!materialOverride && !modelTexturePaint && !editedSurface) {
+        const release = attachStageCaseNote(clone.root, hash);
+        if (release) cleanup.push(release);
+      }
       const lineAdapter = createStudioBg3dPrimitiveEditLineArtAdapter(clone.root);
       cleanup.push(() => lineAdapter.dispose());
       lineAdapter.setEnabled(lineArt === true);

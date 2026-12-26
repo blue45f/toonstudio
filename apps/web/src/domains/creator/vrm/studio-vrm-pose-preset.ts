@@ -28,6 +28,8 @@ export type PosePreset = {
   handsTogether?: StudioVrmHandsTogether;
   /** 손을 얼굴 · 가슴 · 팔에 대는 자세. 고를 때 캐릭터의 몸에서 그 자리를 찾아 손을 댄다. */
   handsOnBody?: readonly StudioVrmHandOnBody[];
+  /** 의자에 앉을 때 양손을 각 무릎 위에 얹는다. */
+  handsInLap?: boolean;
   /** 손을 몸에 얹는 자세. 고를 때 적힌 자리에서 손이 살갗을 뚫거나 뜨지 않게만 옮긴다. */
   handsRest?: readonly StudioVrmHandRest[];
   bones: PoseBoneMap;

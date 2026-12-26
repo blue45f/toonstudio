@@ -20,6 +20,7 @@ import { importStageActors } from "./studio-stage-actor-spawner";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { isStageWearableProp, stageTabletop, tabletopChoices } from "./studio-stage-tabletop";
 import { planStageTabletop, selectedTabletop, type StageTabletopHost } from "./studio-stage-tabletop-scene";
+import { planTabletopSelection, selectedTabletopSupport, stageTabletopContacts } from "./studio-stage-tabletop-selection";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), "../../../../public");
@@ -210,6 +211,88 @@ describe("상판에 소품 놓기", () => {
     expect(selectedTabletop({ ...h, selectedIds: new Set([model.id, "another"]) })).toBeNull();
     h.attachmentByStorageModelIdRef.current.clear();
     expect(selectedTabletop({ ...h, customModels: [{ ...model, name: prop("korean-school-desk").labelKo }] })).toBeNull();
+  });
+});
+
+describe("상판과 소품 함께 선택", () => {
+  function setup() {
+    const table = new Mesh(new BoxGeometry(1.107, 0.72, 0.972));
+    const h = { ...hostFor("sha256:" + prop("korean-pocha-table").sha256, table), setSelectedIds: vi.fn() };
+    const desk = h.customModels[0];
+    const drink = createBgCustomModelInstance("drink", 0);
+    const mug = new Mesh(new BoxGeometry(0.099, 0.2, 0.099));
+    const move = (x: number, y: number, z: number) => {
+      mug.position.set(x, y, z);
+      drink.position = mug.position.toArray();
+    };
+    move(0, 0.46, 0);
+    h.customModels.push(drink);
+    h.primitiveObjectsRef.current.set(drink.id, mug);
+    h.attachmentByStorageModelIdRef.current.set(drink.modelId, { hash: "sha256:" + prop("iced-coffee-cup").sha256 });
+    const anchor = selectedTabletopSupport(h);
+    if (!anchor) throw new Error("가구를 선택하지 못했습니다.");
+    return { h, desk, table, mug, drink, move, anchor, plan: () => planTabletopSelection(h, anchor) };
+  }
+
+  it("받침이 같은 원본의 복제본이어도 위치와 실제 지지면을 대조하고 중복할 때는 거절한다", () => {
+    const { h, desk, drink, plan, move, table } = setup();
+    const other = { ...desk, id: "neighbor", position: new Vector3(2, 0, 0).toArray() };
+    const twin = table.clone();
+    twin.position.fromArray(other.position);
+    h.customModels.push(other);
+    h.primitiveObjectsRef.current.set(other.id, twin);
+    expect(plan()).toEqual(new Set([desk.id, drink.id]));
+    move(2, 0.46, 0);
+    expect(plan()).toBe("empty");
+    move(0, 0.46, 0);
+    twin.position.set(0, 0, 0);
+    other.position = twin.position.toArray();
+    expect(plan()).toBe("ambiguous");
+    expect(h.setSelectedIds).not.toHaveBeenCalled();
+  });
+
+  it("테이블 아래·공중·밖의 물체와 상판 없는 빈 경계 상자를 제외한다", () => {
+    const { h, desk, move, plan } = setup();
+    for (const [x, y] of [[0, 0.1], [0, 0.48], [0.31, 0.46]]) {
+      move(x, y, 0);
+      expect(plan()).toBe("empty");
+    }
+    move(0, 0.46, 0);
+    const frame = new Group();
+    for (const side of [-1, 1]) {
+      const rail = new Mesh(new BoxGeometry(0.1, 0.72, 0.972));
+      rail.position.x = side * 0.5035;
+      frame.add(rail);
+    }
+    h.primitiveObjectsRef.current.set(desk.id, frame);
+    expect(plan()).toBe("empty");
+  });
+
+  it("잠금·숨김·다른 계층·손 소품·검증 실패·이름만 같은 모형을 선택하지 않는다", () => {
+    const { h, drink, anchor, desk } = setup();
+    for (const change of [{ locked: true }, { visible: false }, { parentId: "other" }, { linkedSourceId: "mirror" },
+      { handGrip: { side: "left" as const } }]) {
+      expect(planTabletopSelection({ ...h, customModels: [desk, { ...drink, ...change }] }, anchor)).toBe("empty");
+    }
+    expect(planTabletopSelection({ ...h, effectivelyVisibleLayerIds: new Set([desk.id]) }, anchor)).toBe("empty");
+    expect(planTabletopSelection({ ...h, readyCloneIds: new Set([desk.id]) }, anchor)).toBe("empty");
+    const ids = new Set([desk.id, drink.id]);
+    expect(stageTabletopContacts(h, [{ ...desk, locked: true }, drink], [], ids)).toBe("unavailable");
+    drink.name = prop("iced-coffee-cup").labelKo;
+    h.attachmentByStorageModelIdRef.current.delete(drink.modelId);
+    expect(planTabletopSelection(h, anchor)).toBe("empty");
+  });
+
+  it("포착한 가구와 현재 선택이 다르거나 화면 변환이 늦을 때, 캡처·복원 중에는 선택을 유지한다", () => {
+    const { h, anchor, drink, mug, plan } = setup();
+    for (const state of [{ selectedIdsRef: { current: new Set([drink.id]) } }, { frozenCut: true },
+      { captureInFlightRef: { current: true } }, { isBatchRenderingShots: true }, { isRestoringScene: true },
+      { isTransforming: true }, { placementActive: true }]) {
+      expect(planTabletopSelection({ ...h, ...state }, anchor)).toBe("unavailable");
+    }
+    mug.position.z += 0.1;
+    expect(plan()).toBe("unavailable");
+    expect(h.setSelectedIds).not.toHaveBeenCalled();
   });
 });
 
