@@ -25,6 +25,7 @@ import { STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS, STUDIO_BG3D_ENVIRONMENT_ASS
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_ORIGINAL, STUDIO_BG3D_HERO_V1_ENTRIES } from "./studio-bg3d-hero-catalog-entries";
 
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V2_MOBILE } from "./studio-bg3d-hero-catalog-entries-bg3d";
+import { potteryWheel } from "./studio-bg3d-pottery-wheel";
 import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 
 export { STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS, STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1, STUDIO_BG3D_ENVIRONMENT_ASSETS_HERO_V1_MOBILE, STUDIO_BG3D_HERO_V1_ENTRIES };
@@ -348,7 +349,7 @@ export const STUDIO_BG3D_ENVIRONMENT_ASSETS_AUTHORED_V1 = Object.freeze(
 function defineBlenderSet(
   manifest: typeof glasshouse,
   input: Pick<StudioBg3dEnvironmentAsset, "id" | "name" | "description" | "theme" | "tags" | "url" | "thumbnailUrl" | "detailCamera">,
-  generator: StudioBg3dEnvironmentProvenance["generator"],
+  generator: Extract<StudioBg3dEnvironmentProvenance["generator"], `scripts/blender/${string}`>,
 ): StudioBg3dEnvironmentAsset {
   return defineEnvironment({
     ...input,
@@ -441,6 +442,7 @@ export const STUDIO_BG3D_ENVIRONMENT_CANDIDATES = Object.freeze([
   ...STUDIO_BG3D_CURRENT_PARK_AND_STREET_ENVIRONMENTS,
   ...STUDIO_BG3D_BOTANICAL_SEASIDE_SETS,
   ...STUDIO_BG3D_REVIEWED_PROPS,
+  potteryWheel,
 ]);
 
 export const STUDIO_BG3D_ENVIRONMENT_ASSETS = selectStudioBg3dReviewedAssets(

@@ -40,8 +40,9 @@ export const STUDIO_BG3D_CURRENT_EXPANSION_ENVIRONMENTS = Object.freeze(
   STUDIO_BG3D_ENVIRONMENT_ASSETS_EXPANSION_V1.map((original) => {
     const revision = revisions.get(original.id);
     if (!revision) return original;
-    if (revision.sourceSha256 !== original.sha256 || revision.fileName !== original.fileName) {
-      throw new Error(`배경 판의 원본 해시가 일치하지 않아요: ${original.id}`);
+    if (original.provenance.origin !== "original-procedural-with-cc0-sources"
+      || revision.sourceSha256 !== original.sha256 || revision.fileName !== original.fileName) {
+      throw new Error(`배경의 출처나 원본 파일이 일치하지 않아요. ${original.id}`);
     }
     return defineEnvironment({
       ...original,

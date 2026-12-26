@@ -363,9 +363,8 @@ async function loadBundledEnvironmentRecord(
             status: asset.provenance.license === "CC0-1.0" ? "public-domain" : "licensed",
             commercialUse: asset.provenance.commercialUse,
             attributionRequired: asset.provenance.attributionRequired,
-            licenseName: asset.provenance.license === "CC0-1.0"
-              ? "CC0 1.0"
-              : asset.provenance.license,
+            licenseName: asset.provenance.license === "CC0-1.0" ? "CC0 1.0" : asset.provenance.license,
+            ...(asset.provenance.attributionRequired ? { attribution: asset.provenance.attribution, aiGenerated: "yes" as const } : {}),
           },
           expectedSha256: asset.sha256,
         }, {
