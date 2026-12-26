@@ -1,6 +1,11 @@
 "use no memo";
+import { Check } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
+import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { cn } from "@/shared/lib/utils";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -26,6 +31,7 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
   const dragging = useRef(false);
   const completeGesture = useRef(h.finishStageFaceGesture);
   useEffect(() => { completeGesture.current = h.finishStageFaceGesture; }, [h.finishStageFaceGesture]);
+  const [unavailable, setUnavailable] = useState<string>();
   const [notice, setNotice] = useState<string | null>(null);
   const support = useMemo(() => resolveStageFaceSupport(targets, hash), [targets, hash]);
   useEffect(() => () => {
@@ -33,6 +39,12 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
     dragging.current = false;
   }, [actorId]);
   if (!actor || !h.updateCustomModelMorph || !support.keys.size) return null;
+  const name = stageWebtoonActorForHash(hash);
+  const count = support.presets.length;
+  const sheet = name && `${WEBTOON_STAGE_FOLDER}/expressions/${name}.webp`;
+  const illustrated = sheet && sheet !== unavailable && (count === 3 || count === 4)
+    && targets.length === (count === 4 ? 4 : 2)
+    && targets.every(({ key, name }, i) => key === "mesh-0:target-" + i && name === STAGE_FACE_CHANNELS[i]);
   const active = new Map((actor.morph?.enabled && actor.morph.weight > 0 ? actor.morph.targets : [])
     .filter(item => support.keys.has(item.targetKey) && item.weightOffset !== 0)
     .map(item => [item.targetKey, item.weightOffset]));
@@ -52,19 +64,37 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
   return (
     <div {...anchor} tabIndex={-1} className="space-y-2 border-t border-line pt-3" data-testid="unified-face-controls" role="group" aria-labelledby={uid}>
       <h4 className="text-xs font-semibold text-fg-2" id={uid}>{bt("얼굴 표정", "Facial expressions")}</h4>
-      <div className="grid grid-cols-2 gap-1.5 @[420px]:grid-cols-3">
-        {support.presets.map(({ preset, weights }) => (
-          <button
-            key={preset.id}
-            type="button"
-            disabled={busy}
-            aria-pressed={active.size === weights.length && weights.every(({ key, weight }) => active.get(key) === weight)}
-            onClick={() => apply(support.keys, weights)}
-            className="min-h-11 min-w-11 rounded-lg border border-line bg-card px-2.5 text-xs font-semibold text-fg-2 hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-fg disabled:opacity-45 [word-break:keep-all]"
-          >
-            {bt(preset.labelKo, preset.labelEn)}
-          </button>
-        ))}
+      <div className={cn("grid gap-1.5", illustrated
+        ? count === 4 ? "grid-cols-4" : "grid-cols-3"
+        : "grid-cols-2 @[420px]:grid-cols-3")}>
+        {support.presets.map(({ preset, weights }, slot) => {
+          const selected = active.size === weights.length && weights.every(({ key, weight }) => active.get(key) === weight);
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              disabled={busy}
+              aria-pressed={selected}
+              onClick={() => apply(support.keys, weights)}
+              className={cn("min-h-11 min-w-11 rounded-lg border border-line bg-card text-xs font-semibold text-fg-2 hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-fg disabled:opacity-45 [word-break:keep-all]",
+                illustrated ? "flex flex-col items-center justify-center gap-1 p-1 pb-1.5" : "px-2.5")}
+            >
+              {illustrated && (
+                <span aria-hidden className="relative block aspect-square w-full max-w-[88px] overflow-hidden rounded-md bg-raised">
+                  <img src={sheet} alt="" width={count * 160} height={160} loading="lazy" decoding="async" draggable={false}
+                    className="pointer-events-none absolute top-0 h-full max-w-none"
+                    style={{ width: `${count * 100}%`, left: `${-100 * slot}%` }} onError={() => setUnavailable(sheet)} />
+                  {selected && (
+                    <span className="absolute bottom-0.5 right-0.5 grid size-4 place-items-center rounded-full bg-accent text-on-accent">
+                      <Check size={12} strokeWidth={3} />
+                    </span>
+                  )}
+                </span>
+              )}
+              {bt(preset.labelKo, preset.labelEn)}
+            </button>
+          );
+        })}
       </div>
       {support.fields.length > 0 ? (
         <details data-testid="unified-asymmetric-expression-details" className="rounded-lg border border-line bg-card">

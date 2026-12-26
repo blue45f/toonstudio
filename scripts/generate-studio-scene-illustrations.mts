@@ -2,6 +2,7 @@
  * 로컬 Vite와 Chromium에서 웹툰 장면 한 개의 카드·큰 그림·배역을 함께 검증한다.
  * pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 --scene last-bus --json
  * 장르 묶음은 --bundle palace-pets, 한 장소는 --location tripo-stage-detective-office를 지정한다.
+ * 배역별 표정은 --expressions seoyun, 전체 배역은 --expressions all을 지정한다.
  * 배역별 투명 포즈 8칸은 --poses seoyun, 전체 배역은 --poses all을 지정한다.
  * 저장은 --write로만 실행한다. 카메라나 배역이 바뀌면 그 장면의 모든 그림을 함께 교체한다.
  */
@@ -28,6 +29,9 @@ import {
   type StudioWebtoonScene,
 } from "../apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes";
 import {
+  PORTRAIT_EDGE, PORTRAIT_SHEET_BYTES, selectStudioPortraitGallery,
+} from "../apps/web/tools/browser-harnesses/studio-portrait-illustrations";
+import {
   POSE_SHEET_BYTES, POSE_TILE_HEIGHT, POSE_TILE_WIDTH, selectStudioPoseGallery,
 } from "../apps/web/tools/browser-harnesses/studio-pose-illustrations";
 
@@ -35,8 +39,8 @@ import type { renderStudioSceneIllustrations } from "../apps/web/tools/browser-h
 
 const publicRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../apps/web/public");
 const folder = join(publicRoot, WEBTOON_STAGE_FOLDER);
-const usage = "pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 [--scene last-bus | --bundle palace-pets | --location tripo-stage-detective-office | --poses seoyun | --poses all] [--dry-run | --write] [--json]";
-type Subject = StudioWebtoonScene | StudioStageGenreStarterBundle | StudioStageVerifiedMcpAssetEntry | ReturnType<typeof selectStudioPoseGallery>;
+const usage = "pnpm exec tsx scripts/generate-studio-scene-illustrations.mts http://127.0.0.1:5199 [--scene last-bus | --bundle palace-pets | --location tripo-stage-detective-office | --poses seoyun | --poses all | --expressions all] [--dry-run | --write] [--json]";
+type Subject = StudioWebtoonScene | StudioStageGenreStarterBundle | StudioStageVerifiedMcpAssetEntry | ReturnType<typeof selectStudioPoseGallery> | ReturnType<typeof selectStudioPortraitGallery>;
 type CaptureWindow = Window & { captureStudioScene?: typeof renderStudioSceneIllustrations };
 type Capture = Awaited<ReturnType<typeof renderStudioSceneIllustrations>>;
 
@@ -107,7 +111,7 @@ async function capture(origin: string, scene: Subject, sources: ReadonlyMap<stri
     });
     await page.goto(entry, { waitUntil: "domcontentloaded", timeout: 120_000 });
     await page.waitForFunction(() => typeof (window as CaptureWindow).captureStudioScene === "function", undefined, { timeout: 120_000 });
-    const kind = "actors" in scene ? "poses" : "members" in scene ? "scene" : "assetIds" in scene ? "bundle" : "location";
+    const kind = "portraits" in scene ? "expressions" : "actors" in scene ? "poses" : "members" in scene ? "scene" : "assetIds" in scene ? "bundle" : "location";
     const result = await page.evaluate(async ({ id, kind }) => {
       const render = (window as CaptureWindow).captureStudioScene;
       if (!render) throw new Error("장면 촬영기를 불러오지 못했어요.");
@@ -139,7 +143,9 @@ function compactSrgbCard(bytes: Buffer, alpha: boolean) {
 
 function verifyImages({ preset, files, checkedPairs }: Capture) {
   const { id } = preset;
-  const poses = "actors" in preset;
+  const poses = "poses" in preset;
+  const portraits = new Map("portraits" in preset ? preset.actors.map(({ model, expressions }) =>
+    ["expressions/" + model + ".webp", expressions.length * PORTRAIT_EDGE] as const) : []);
   const set = !("members" in preset);
   const preview = "assetUrl" in preset ? `previews/location-${id}.webp` : `previews/bundle-${id}.webp`;
   const seats = set ? 0 : preset.members.filter(({ model }) => WEBTOON_STAGE_CAST.some(actor => actor === model)).length;
@@ -149,14 +155,15 @@ function verifyImages({ preset, files, checkedPairs }: Capture) {
   const layers = ["left", "right"].slice(0, seats).map(side =>
     WEBTOON_STAGE_CAST.map(actor => `previews/${id}-${side}-${actor}.webp`));
   const transparent = new Set(poses ? preset.actors.map(({ model }) => `poses/${model}.webp`) : layers.flat());
-  const expected = new Set(poses ? transparent : set ? [stage, preview] : [stage, ...transparent, ...["", "-set"].flatMap(suffix =>
+  const expected = new Set(portraits.size ? portraits.keys() : poses ? transparent : set ? [stage, preview] : [stage, ...transparent, ...["", "-set"].flatMap(suffix =>
     [`${id}${suffix}.webp`, `previews/${id}${suffix}.webp`])]);
   const lengths = new Map<string, number>();
   const images = files.map(({ url, webp, byteLength, quality, pixels }) => {
     const name = url.slice(WEBTOON_STAGE_FOLDER.length + 1);
     assert.ok(url === WEBTOON_STAGE_FOLDER + "/" + name && expected.delete(name), "중복되거나 알 수 없는 카드 경로입니다.");
     const alpha = transparent.has(name);
-    const [width, height] = poses ? [POSE_TILE_WIDTH * preset.poses.length, POSE_TILE_HEIGHT]
+    const portraitWidth = portraits.get(name);
+    const [width, height] = portraitWidth ? [portraitWidth, PORTRAIT_EDGE] : poses ? [POSE_TILE_WIDTH * preset.poses.length, POSE_TILE_HEIGHT]
       : name.startsWith("previews/") ? [960, 612] : [480, 306];
     assert.ok(webp.startsWith("data:image/webp;base64,"), "WebP로 인코딩되지 않았습니다.");
     const raw = Buffer.from(webp.slice(webp.indexOf(",") + 1), "base64");
@@ -170,8 +177,8 @@ function verifyImages({ preset, files, checkedPairs }: Capture) {
       assert.ok((bytes[20] & 0x10) && pixels && pixels >= 1500 && pixels <= 120000, `배역 투명도 오류 (${name}).`);
       assert.deepEqual([bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1], [width, height], name);
     } else {
-      const limit = width === 960 ? 96 : 48;
-      assert.ok(bytes.length <= limit * 1024, "장면이 " + limit + "KiB를 넘었습니다 (" + name + ").");
+      const limit = portraitWidth ? PORTRAIT_SHEET_BYTES : (width === 960 ? 96 : 48) * 1024;
+      assert.ok(bytes.length <= limit, name + " 크기가 " + limit / 1024 + "KiB를 넘었습니다.");
       assert.deepEqual([bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff], [width, height], name);
     }
     lengths.set(name, bytes.byteLength);
@@ -180,7 +187,7 @@ function verifyImages({ preset, files, checkedPairs }: Capture) {
   });
   assert.equal(expected.size, 0, "촬영에서 빠진 카드가 있습니다.");
   const size = (name: string) => lengths.get(name) ?? Infinity;
-  const maxCompositeBytes = poses ? Math.max(...lengths.values()) : set ? size(preview)
+  const maxCompositeBytes = poses || portraits.size ? Math.max(...lengths.values()) : set ? size(preview)
     : layers.reduce((sum, names) => sum + Math.max(...names.map(size)), size(stage));
   assert.ok(maxCompositeBytes <= 160 * 1024, "무대와 배역 조합이 160KiB를 넘었습니다.");
   return { images, maxCompositeBytes };
@@ -223,6 +230,7 @@ async function main() {
     allowPositionals: true,
     options: {
       scene: { type: "string" }, bundle: { type: "string" }, location: { type: "string" }, poses: { type: "string" },
+      expressions: { type: "string" },
       write: { type: "boolean" }, "dry-run": { type: "boolean" }, json: { type: "boolean" },
     },
   });
@@ -230,9 +238,10 @@ async function main() {
   assert.ok(positionals.length === 1 && /^http:\/\/(?:127\.0\.0\.1|localhost):\d{1,5}\/?$/u.test(address),
     "실행 중인 로컬 Vite 주소 한 개를 지정하세요.");
   assert.ok(!(values.write && values["dry-run"]), "저장과 읽기 전용 검증 중 하나만 선택하세요.");
-  assert.ok([values.scene, values.bundle, values.location, values.poses].filter(item => item !== undefined).length <= 1,
-    "장면, 장소, 장르 묶음, 배역 포즈 중 하나만 지정하세요.");
-  const scene = values.poses !== undefined ? selectStudioPoseGallery(values.poses) : values.location !== undefined
+  assert.ok([values.scene, values.bundle, values.location, values.poses, values.expressions].filter(item => item !== undefined).length <= 1,
+    "장면, 장소, 장르 묶음, 배역 포즈, 표정 중 하나만 지정하세요.");
+  const scene = values.expressions !== undefined ? selectStudioPortraitGallery(values.expressions)
+    : values.poses !== undefined ? selectStudioPoseGallery(values.poses) : values.location !== undefined
     ? selectableStageLocations("desktop").find(item => item.id === values.location)
     : values.bundle !== undefined
       ? STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.find(item => item.id === values.bundle)
@@ -247,21 +256,27 @@ async function main() {
   }
   const { images, maxCompositeBytes } = verifyImages(result);
   const tiles = "tiles" in result ? result.tiles : undefined;
-  if ("actors" in scene) {
+  const portraits = "portraits" in result ? result.portraits : undefined;
+  if ("portraits" in scene) {
+    assert.ok(portraits, "배역 표정별 촬영 검사가 빠졌습니다.");
+    assert.deepEqual(portraits.map(({ model, expression }) => [model, expression]),
+      scene.actors.flatMap(({ model, expressions }) => expressions.map(({ id }) => [model, id])),
+      "표정의 배역이나 순서가 편집기와 다릅니다.");
+  } else if ("actors" in scene) {
     assert.ok(tiles, "배역 포즈별 촬영 검사가 빠졌습니다.");
     assert.deepEqual(tiles.map(({ model, poseId }) => [model, poseId]),
       scene.actors.flatMap(({ model }) => scene.poses.map(({ poseId }) => [model, poseId])),
       "포즈의 배역이나 순서가 편집기와 다릅니다.");
   }
   // 전체 배역과 한 명의 교체가 동시에 같은 파일을 수정하지 않게 잠금을 공유한다.
-  if (values.write) await publish(tiles ? "poses" : scene.id, images);
+  if (values.write) await publish(portraits ? "expressions" : tiles ? "poses" : scene.id, images);
   if (values.json) {
     console.log(JSON.stringify({
       id: scene.id, written: Boolean(values.write), checkedPairs, overlaps, maxCompositeBytes,
-      verified, tiles, files: images.map(({ report }) => report),
+      verified, tiles, portraits, files: images.map(({ report }) => report),
     }));
   } else {
-    const checks = tiles ? `전신 ${tiles.length}칸` : `좌우 ${checkedPairs}조합`;
+    const checks = portraits ? `표정 ${portraits.length}칸` : tiles ? `전신 ${tiles.length}칸` : `좌우 ${checkedPairs}조합`;
     console.log(`${scene.labelKo} · ${images.length}장 · ${checks} · 최대 ${maxCompositeBytes}바이트 · ${values.write ? "저장" : "검증"} 완료`);
   }
 }
