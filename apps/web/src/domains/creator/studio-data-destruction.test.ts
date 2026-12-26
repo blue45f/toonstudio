@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_ENGINE_TILE_STORAGE_OPFS_V2_ROOT_NAME } from "./render/studio-engine-tile-storage-opfs-backend";
 import {
   STUDIO_DATA_RESET_CONFIRMATION_PHRASE,
   STUDIO_INDEXED_DB_DATABASES,
@@ -116,9 +117,12 @@ describe("inventory stays in sync with the owning modules (drift contract)", () 
     expect(read("./storage/autosave-opfs-session.ts")).toContain(
       '"toonstudio-studio-autosave-v3"',
     );
-    expect(read("./render/studio-engine-tile-storage-opfs-backend.ts")).toContain(
-      '"toonstudio-studio-engine-storage-v2"',
+    expect(STUDIO_ENGINE_TILE_STORAGE_OPFS_V2_ROOT_NAME).toBe("toonstudio-studio-engine-storage-v2");
+    expect(read("./render/studio-engine-tile-storage-opfs-backend.ts")).toMatch(
+      /options\.rootName\s*\?\?\s*STUDIO_ENGINE_TILE_STORAGE_OPFS_V2_ROOT_NAME\b/u,
     );
+    expect(STUDIO_OPFS_ROOTS.filter((root) => root === STUDIO_ENGINE_TILE_STORAGE_OPFS_V2_ROOT_NAME))
+      .toHaveLength(1);
     expect(read("./hybrid-dcc/studio-hybrid-dcc-workspace-persistence.ts")).toContain(
       'STUDIO_HYBRID_DCC_WORKSPACE_PERSISTENCE_ROOT = "dcc-workspaces"',
     );
