@@ -61,6 +61,64 @@ function storedGazeRotation(rotation: GazeRotation, weight: number): GazeRotatio
   return [x * scale, y * scale, z * scale, Math.cos(half)];
 }
 
+type GazeFrame = NonNullable<NonNullable<ReturnType<typeof readStageActorEyeline>>["webtoon"]>;
+
+/** 실측한 눈을 기준으로 목표를 찾는다. 화면에 그려진 이전 포즈와 이번에 선택한 몸 연기를 섞지 않는다. */
+function webtoonGaze(
+  frame: GazeFrame, target: Vec3, joints: NonNullable<Host["selectedModelJoints"]>,
+  rotationFor: (key: string) => GazeRotation | undefined, weight: number,
+) {
+  if (joints.length !== 65) return [];
+  const named = new Map(joints.map(joint => [joint.name.replace(/^mixamorig:?/u, ""), joint]));
+  const basis = (name: string) => {
+    const joint = named.get(name);
+    const rest = joint?.restWorldRotation;
+    if (!joint?.restPosition?.every(Number.isFinite) || !rest?.every(Number.isFinite) || Math.hypot(...rest) < 1e-6) return;
+    return { key: joint.key, position: new Vector3(...joint.restPosition), rotation: new Quaternion(...rest).normalize() };
+  };
+  const neck = basis("Neck"), head = basis("Head");
+  if (!neck || !head) return [];
+  const faceJoints = joints.filter(item => item.key === neck.key || item.key === head.key);
+  const goal = new Vector3(...target).applyMatrix4(frame.worldToModel);
+  // 상위 관절부터 바인드 자세의 피벗 주위로 되감는다. Spine1과 Spine2는 서로 다른 수동 보정을 가질 수 있다.
+  for (const name of ["Hips", "Spine", "Spine1", "Spine2"]) {
+    const parent = basis(name);
+    if (!parent) return [];
+    const saved = rotationFor(parent.key);
+    if (!saved) continue;
+    if (!saved.every(Number.isFinite) || Math.hypot(...saved) < 1e-6) return [];
+    const local = new Quaternion().slerp(new Quaternion(...saved).normalize(), weight);
+    const undo = parent.rotation.clone().multiply(local.invert()).multiply(parent.rotation.invert());
+    goal.sub(parent.position).applyQuaternion(undo).add(parent.position);
+  }
+  goal.sub(neck.position);
+  const pivot = head.position.sub(neck.position);
+  // 홍채의 전방 깊이는 시선축 위에 있다. 가까운 목표에서도 회전량이 진동하지 않게 수직·수평 편차만 쓴다.
+  const eye = frame.offset.clone().setZ(0);
+  const aim = goal.clone().sub(pivot).sub(eye);
+  if (aim.z < -1e-6) return [];
+  let result: ReturnType<typeof buildCharacterGazeJointOverrides> = [];
+  for (let i = 0; i < 6; i += 1) {
+    if (!aim.toArray().every(Number.isFinite) || Math.hypot(aim.x, aim.z) < 1e-4
+      || aim.lengthSq() <= frame.offset.z ** 2) return [];
+    const angles = solveCharacterGazeTrackingAngles({
+      actorHeadWorld: [0, 0, 0], actorYawRadians: 0, targetWorld: aim.toArray(),
+    });
+    result = buildCharacterGazeJointOverrides(faceJoints, angles);
+    const [n, h] = result;
+    if (n?.jointKey !== neck.key || h?.jointKey !== head.key) return [];
+    const origin = eye.clone().applyQuaternion(new Quaternion(...h.rotation)).add(pivot)
+      .applyQuaternion(new Quaternion(...n.rotation));
+    aim.copy(goal).sub(origin);
+  }
+  return result.map(({ jointKey, rotation }) => {
+    // 모델의 +Z를 기준으로 푼 회전을 각 뼈의 로컬 축에 저장한다.
+    const rest = jointKey === head.key ? head.rotation : neck.rotation;
+    const offset = rest.clone().invert().multiply(new Quaternion(...rotation)).multiply(rest).normalize();
+    return { jointKey, rotation: storedGazeRotation(offset.toArray(), weight) };
+  });
+}
+
 function gazeOverrides(
   h: Host, actor: StageDialogueActor, partner: StageDialogueActor | undefined,
   body: ReturnType<typeof buildStagePoseJointOverrides>,
@@ -73,17 +131,19 @@ function gazeOverrides(
   if (delta.lengthSq() < 0.05 ** 2 || Math.hypot(delta.x, delta.z) < 1e-4) return [];
   // 몸통을 돌린 연기에서 같은 각도를 목에 다시 더하지 않는다. 이번에 고른 포즈를 우선한다.
   const joints = h.selectedModelJoints ?? [];
-  const slots = resolveStageHumanoidJointMap(joints);
   const pose = h.selectedCustomModel?.pose;
   if (pose && (!Number.isFinite(pose.weight) || pose.weight < 0 || pose.weight > 1)) return [];
   const weight = pose?.enabled && pose.weight > 0 ? pose.weight : 1;
+  const rotationFor = (key: string) => body.find(item => item.jointKey === key)?.rotation
+    ?? pose?.joints.find(item => item.jointKey === key)?.rotationOffset;
+  if (from.webtoon) return webtoonGaze(from.webtoon, target, joints, rotationFor, weight);
   // 월드 방향을 인물 축으로 되돌릴 때 부모의 회전과 비균일 배율도 함께 제거한다.
   const local = delta.transformDirection(from.worldToActor);
+  const slots = resolveStageHumanoidJointMap(joints);
   for (const slot of ["hips", "spine", "chest"] as const) {
     const key = slots.get(slot)?.key;
     if (!key) continue;
-    const rotation = body.find(item => item.jointKey === key)?.rotation
-      ?? pose?.joints.find(item => item.jointKey === key)?.rotationOffset;
+    const rotation = rotationFor(key);
     if (rotation) local.applyQuaternion(new Quaternion().slerp(new Quaternion(...rotation).normalize(), weight).invert());
   }
   // 몸통 뒤의 목표로 목만 꺾지 않는다. 정확히 옆에 있는 목표는 관절 한계까지 허용한다.
