@@ -101,7 +101,11 @@ export function useStudioStageOutputDestination(
                     {next && <span className="ml-1 inline-block font-medium tabular-nums">{next.width} × {Math.round(next.height)} px</span>}</>
                 : crop ? bt("원래 컷은 그대로예요. 빈 컷을 채울 때 넘치는 가장자리는 잘려요.", "The original stays intact. Edges outside the empty panel are cropped.")
                   : bt("원래 컷은 두고 고른 컷 안에 장면을 채워요.", "Keep the original and fill the selected panel.")}
-        {copy && !blocked && !!choices?.actors.length && " " + bt("연결한 인물은 원본을 공유하고 배치는 컷마다 저장해요.", "Linked characters share their source with separate placement per panel.")}
+        {copy && !blocked && !!choices?.actors.length && (
+          <span className="mt-1.5 block border-t border-line pt-1.5">
+            {bt("연결한 인물은 원본을 공유하고 배치는 컷마다 저장해요.", "Linked characters share their source with separate placement per panel.")}
+          </span>
+        )}
       </p>
       {crop && canFit && !stale && (
         <button type="button" disabled={busy} className={"min-h-11 w-full rounded-lg border border-line bg-raised px-2 font-semibold text-fg " + STUDIO_FOCUS_RING}

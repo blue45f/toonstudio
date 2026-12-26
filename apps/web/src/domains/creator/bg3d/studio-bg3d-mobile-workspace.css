@@ -298,8 +298,14 @@
 }
 
 /* 시점 기록은 캔버스 높이와 장면 편집 단추의 위치를 바꾸지 않는다. */
+[data-stage-camera-history] button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
 [data-stage-camera-history] button + button {
   border-inline-start: 1px solid var(--color-line);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
 }
 [data-studio-bg3d-workspace]:has([data-stage-floor-placement]) [data-stage-camera-history] {
   visibility: hidden;

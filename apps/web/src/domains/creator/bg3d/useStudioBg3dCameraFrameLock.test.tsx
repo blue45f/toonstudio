@@ -60,7 +60,7 @@ describe("정밀 편집의 회전 미리 보기", () => {
       expect(frame.result.current.isQuadView).toBe(false);
       expect(controls.autoRotate).toBe(false);
       expect(applyView).toHaveBeenCalledWith(original);
-      read().position.forEach((value, i) => expect(value).toBeCloseTo(original.position[i]!, 8));
+      expect(read().position).toEqual(original.position.map(value => expect.closeTo(value, 8)));
       frame.rerender({ simple: false, busy: false });
       frame.rerender({ simple: true, busy: false });
       expect(applyView).toHaveBeenCalledTimes(1);
