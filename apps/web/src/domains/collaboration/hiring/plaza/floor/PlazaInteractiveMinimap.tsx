@@ -177,6 +177,9 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
                   type="button"
                   data-testid={`plaza-minimap-zone-${zoneId}`}
                   aria-label={pc("minimap.jump", { zone: label })}
+                  aria-description={
+                    pCount > 0 || oCount > 0 ? pc("minimap.counts", { people: pCount, openings: oCount }) : undefined
+                  }
                   aria-current={isCurrent ? "location" : undefined}
                   title={label}
                   onClick={() => {
@@ -229,7 +232,7 @@ export const PlazaInteractiveMinimap = memo(function PlazaInteractiveMinimap({
                     <span
                       aria-hidden="true"
                       data-plaza-minimap-counts={zoneId}
-                      className="flex items-center gap-1.5 px-0.5 text-[10px] font-medium leading-none text-fg-2 tabular-nums"
+                      className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-0.5 text-xs font-medium leading-tight text-fg-2 tabular-nums"
                     >
                       {pCount > 0 ? (
                         <span className="inline-flex items-center gap-0.5" data-plaza-minimap-people-count={pCount}>

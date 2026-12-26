@@ -592,6 +592,7 @@ describe("광장 바닥의 요청과 조작", () => {
     expect(charBtn.querySelector("[data-plaza-minimap-openings-count]")).toBeNull();
 
     const colorBtn = screen.getByTestId("plaza-minimap-zone-coloring-vfx");
+    expect(colorBtn.getAttribute("aria-description")).toBe("참여자 2명 · 모집 2명");
     expect(colorBtn.querySelector("[data-plaza-minimap-counts='coloring-vfx']")?.className).toContain("tabular-nums");
     expect(colorBtn.querySelector("[data-plaza-minimap-people-count='2']")?.textContent).toBe("2");
     expect(colorBtn.querySelector("[data-plaza-minimap-openings-count='2']")?.textContent).toBe("2");
