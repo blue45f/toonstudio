@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StudioStoryBeat } from "../planning/storyboard-planner";
-import { replanStudioChapter, updateStudioStoryPlan } from "./studio-story-plan-update";
+import { chapterPanelPosition } from "../planning/story-panel-source";
+import { insertStudioPanels, replanStudioChapter, updateStudioStoryPlan } from "./studio-story-plan-update";
 
 const beat = (id: string, sceneId: string, order: number): StudioStoryBeat => ({
   id, sceneId, order, kind: "dialogue", summary: id, dialogue: "안녕.",
@@ -45,6 +46,20 @@ describe("대본 재분석 결과 적용", () => {
     expect(replanStudioChapter(original, "첫 화", input, "wrong")).toBeNull();
     expect(replanStudioChapter(original, "두 번째", [], "empty")).toBeNull();
     expect(replanStudioChapter(original.slice(0, 1), "두 번째", input, "missing")).toBeNull();
+  });
+
+  it("빈 회차는 뒤 회차 앞에서 시작하고 남은 회차가 없으면 작품 끝에서 시작한다", () => {
+    const chapters = ["하나", "둘", "셋", "넷"].map(id => ({ id }));
+    const later = { ...beat("later", "마지막", 1), sourceChapterId: "셋" };
+    const original = [beat("free", "공통", 0), later];
+    expect(chapterPanelPosition(original, chapters, "하나")).toBe(1);
+    expect(chapterPanelPosition(original, chapters, "넷")).toBe(2);
+    const middle = { ...beat("middle", "중간", 0), sourceChapterId: "둘" };
+    const next = insertStudioPanels(original, [middle], chapterPanelPosition(original, chapters, "둘"));
+    expect(next.map(item => [item.id, item.order])).toEqual([["free", 0], ["middle", 1], ["later", 2]]);
+    expect(chapterPanelPosition(next, chapters, "둘")).toBe(2);
+    expect(chapterPanelPosition(next, chapters, "셋")).toBe(3);
+    expect(original[1]?.order).toBe(1);
   });
 
   it("명시적으로 교체할 때만 이전 계획을 제거하고 새 계획의 원문을 보존한다", () => {

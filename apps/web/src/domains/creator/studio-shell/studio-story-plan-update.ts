@@ -1,5 +1,12 @@
 import type { StudioStoryBeat } from "../planning/storyboard-planner";
 
+export function insertStudioPanels(
+  current: readonly StudioStoryBeat[], added: readonly StudioStoryBeat[], at: number,
+): StudioStoryBeat[] {
+  return [...current.slice(0, at), ...added, ...current.slice(at)]
+    .map((beat, order) => beat.order === order ? beat : { ...beat, order });
+}
+
 /** 대본 재분석 결과만 교체·추가한다. 원고와 저장 권한은 이 함수에서 변경하지 않는다. */
 export function updateStudioStoryPlan(
   current: readonly StudioStoryBeat[],
