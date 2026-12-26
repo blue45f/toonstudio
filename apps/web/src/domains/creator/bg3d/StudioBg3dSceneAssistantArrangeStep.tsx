@@ -19,6 +19,7 @@ import { readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { StudioStageSeatTools, type AddStageFurniture } from "./StudioStageSeatTools";
 import { StudioStageActorSteps, StudioStageNudgeControls } from "./StudioStageNudgeControls";
 import { stageHeldPropNudgeIssue, stageSelectionIssue, stageSelectionNotice } from "./studio-stage-selection";
+import { readStageObjectChoices } from "./studio-stage-object-choices";
 import { StudioStageObjectPicker } from "./StudioStageObjectPicker";
 import { applyStageActingPose, editableStageCharacter } from "./studio-stage-character-controls";
 import { canArrangeStudioStageCharacters, type StageSpawnSpec } from "./studio-stage-actor-spawner";
@@ -71,12 +72,14 @@ export function SceneAssistantArrangeStep({
   onReturnToChoose,
 }: SceneAssistantArrangeStepProps) {
   const bt = useBilingual("SceneAssistantArrangeStep");
+  const pickerText = useBilingual("StudioStageObjectPicker");
   const poseAnchor = useStageToolAnchor("pose");
   const [unchanged, setUnchanged] = useState<string | null>(null);
   const joints = h.selectedModelJoints ?? [];
   const canPickCast = Boolean(h.sharedCharacters?.length && h.setSelectedSharedCharacterElementId && h.setSelectedIds);
   const showObjectPicker = !placementActive && (canPickCast || Boolean(h.selectSceneEntity
     && (h.customModels?.length || h.primitives?.length)));
+  const choices = showObjectPicker ? readStageObjectChoices(h, pickerText) : undefined;
   const actor = !placementActive && !selectedCount ? h.effectiveSelectedSharedCharacter : null;
   const movementLocked = busy || Boolean(h.physicsInteractionLocked || h.immersiveSceneActive || h.isTransforming);
   const nodes = [...(h.customModels ?? []), ...(h.primitives ?? [])];
@@ -87,6 +90,18 @@ export function SceneAssistantArrangeStep({
   const subject = selectedCount === 1 ? nodes.find(node => h.selectedIds?.has(node.id)) : carrying?.actor;
   const placement = subject?.position && subject.rotation && !subject.parentId
     ? { position: subject.position, rotationY: subject.rotation[1] } : undefined;
+  const current = choices?.nodes.filter(node => node.active) ?? [];
+  const showSelection = issue !== "hidden" && issue !== "stale" && !placementActive;
+  const names = showSelection && current.length === selectedCount ? current.map(node => node.name) : [];
+  const singleName = selectedCount === 1 && showSelection ? names[0] ?? subject?.name?.trim() : undefined;
+  const editTitle = singleName
+    ? bt("{name} 조정", "Adjust {name}").replace("{name}", () => singleName)
+    : selectedCount > 1 ? bt("{n}개 함께 조정", "Adjust {n} together").replace("{n}", String(selectedCount))
+      : bt("선택 항목 조정", "Adjust selection");
+  // 부모가 있는 소품의 로컬 좌표를 장면 가로·깊이로 표시하지 않는다.
+  const position = !showSelection ? undefined : actor && actor.elementId === h.effectiveSelectedSharedCharacterElementId
+    ? actor.stageTransform.position : selectedCount === 1 && !subject?.parentId ? subject?.position : undefined;
+  const floorControl = floor && !placementActive ? <StudioStageFloorPlacement h={h} busy={movementLocked} viewport={floor} /> : null;
   const alignable = canArrangeStudioStageCharacters(h, dialoguePair?.cast);
   const model = selectedCount === 1 ? editableStageCharacter(h) : null;
   const stepActor = carrying?.actor ?? (placement ? model : null);
@@ -102,29 +117,45 @@ export function SceneAssistantArrangeStep({
   const poses = useStageActingPoses(joints, !!model && !!h.updateCustomModelPose);
   return (
     <div className="scene-assistant__step-body" data-step="arrange">
-      <section className="scene-assistant__status-card" data-active={placementActive || undefined}>
-        <span className="scene-assistant__status-icon">
-          {placementActive ? <Move3d size={20} aria-hidden /> : <Layers3 size={20} aria-hidden />}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p>{placementActive ? "배치 위치를 정하는 중" : `${objectCount}개 항목으로 장면 구성됨`}</p>
-          <strong className={showObjectPicker ? "sr-only" : undefined}>
-            {placementActive
-              ? "화면에서 원하는 바닥이나 표면을 누르세요."
-              : selectedCount > 0
-                ? `${selectedCount}개 항목을 선택했어요.`
-                : "화면의 물체를 눌러 바로 조정하세요."}
-          </strong>
-          {showObjectPicker && <StudioStageObjectPicker h={h} busy={movementLocked} />}
-          {!placementActive && issue && <p role="status" className="leading-relaxed [word-break:keep-all]">
-            {stageSelectionNotice(issue)}
-          </p>}
-        </div>
-      </section>
-
-      {floor && !placementActive && <StudioStageFloorPlacement h={h} busy={movementLocked} viewport={floor} />}
+      {choices ? (
+        <section data-stage-placement-card aria-label={bt("장면 선택과 위치", "Scene selection and position")}
+          className="grid min-w-0 grid-cols-1 gap-1.5 rounded-xl border border-line bg-card p-1.5 [word-break:keep-all] [overflow-wrap:anywhere]">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-2 px-1 text-xs font-semibold text-fg-2">
+            <span className="inline-flex items-center gap-1"><Layers3 size={14} aria-hidden />
+              {bt("항목 {n}개", "{n} objects").replace("{n}", String(objectCount))}
+            </span>
+            {position?.every(Number.isFinite) && (
+              <span data-stage-selection-position className="flex flex-wrap gap-x-2 tabular-nums text-fg">
+                <span>{bt("가로", "Across")} {Math.round(position[0] * 100)} cm</span>
+                <span>{bt("깊이", "Depth")} {Math.round(position[2] * 100)} cm</span>
+              </span>
+            )}
+          </div>
+          <StudioStageObjectPicker h={h} busy={movementLocked} choices={choices}>{floorControl}</StudioStageObjectPicker>
+          {issue && <p role="status" className="px-1 text-xs leading-relaxed text-fg">{stageSelectionNotice(issue)}</p>}
+        </section>
+      ) : (
+        <>
+          <section className="scene-assistant__status-card" data-active={placementActive || undefined}>
+            <span className="scene-assistant__status-icon">
+              {placementActive ? <Move3d size={20} aria-hidden /> : <Layers3 size={20} aria-hidden />}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p>{placementActive ? "배치 위치를 정하는 중" : `${objectCount}개 항목으로 장면 구성됨`}</p>
+              <strong>{placementActive
+                ? "화면에서 원하는 바닥이나 표면을 누르세요."
+                : selectedCount > 0 ? `${selectedCount}개 항목을 선택했어요.` : "화면의 물체를 눌러 바로 조정하세요."}</strong>
+              {!placementActive && issue && <p role="status" className="leading-relaxed [word-break:keep-all]">
+                {stageSelectionNotice(issue)}
+              </p>}
+            </div>
+          </section>
+          {floorControl}
+        </>
+      )}
       {actor && h.commitSharedCharacterTransform && (
-        <StudioStageLinkedPlacement key={actor.elementId} h={h} actor={actor} busy={movementLocked} />
+        <StudioStageLinkedPlacement key={actor.elementId} h={h} actor={actor} busy={movementLocked}
+          selectedName={current.find(node => "linkedId" in node && node.linkedId === actor.elementId)?.name} />
       )}
       {detail && linkedDetail && actor && (
         <StageActorDetailTools key={"detail:" + actor.runtimeKey} detail={detail} locked={Boolean(h.cameraFrameLocked)} />
@@ -141,7 +172,12 @@ export function SceneAssistantArrangeStep({
       {selectedCount > 0 ? (
         <section aria-labelledby="scene-assistant-transform-title">
           <div className="scene-assistant__section-title compact">
-            <h4 id="scene-assistant-transform-title">선택 항목 조정</h4>
+            <h4 data-stage-transform-target id="scene-assistant-transform-title"
+              className="min-w-0 [word-break:keep-all] [overflow-wrap:anywhere]">{editTitle}
+              {names.length > 1 && <span className="ml-2 text-xs font-medium text-fg-2">{names.slice(0, 2).join(" · ")}
+                {names.length > 2 && bt(" 외 {n}개", " and {n} more").replace("{n}", String(names.length - 2))}
+              </span>}
+            </h4>
           </div>
           <div className="scene-assistant__action-grid three">
             {TRANSFORM_ACTIONS.map((action) => {

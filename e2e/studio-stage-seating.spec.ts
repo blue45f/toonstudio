@@ -206,6 +206,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             if (await picker.inputValue() !== id) await picker.selectOption(id);
             await expect(picker).toHaveValue(id);
             await expect(locate).toBeEnabled({ timeout: PREPARE });
+            await expect(assistant.locator("[data-stage-transform-target]")).toContainText(name);
             if (!id.startsWith("linked:")) {
               const fine = assistant.locator("details").filter({ has: page.locator("summary").filter({ hasText: "조금씩 이동" }) });
               if (!await fine.evaluate(node => node.hasAttribute("open"))) await activate(fine.locator("summary"));
@@ -257,6 +258,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await activate(planToggle);
             await activate(plan.getByRole("button", { name: left ? "화면 왼쪽으로 10 cm" : "화면 오른쪽으로 10 cm", exact: true }));
             await expect(offset).toHaveText(after);
+            const selected = plan.locator("[data-stage-plan-selection]");
+            await expect(selected).toContainText(name);
+            await expect(selected).toBeInViewport({ ratio: 0.99 });
+            await expect(selected).toContainText(left ? "2번 선택" : "1번 선택");
+            await expect(assistant.locator("[data-stage-selection-position]")).toContainText("가로 " + after);
             await checkStagePanelEdges(assistant);
             await capture(screen + "-plan");
             await activate(planToggle);

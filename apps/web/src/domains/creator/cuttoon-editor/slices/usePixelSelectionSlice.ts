@@ -60,7 +60,7 @@ import {
   runStudioPickImageFile, runStudioSaveElementAsEmeresLibraryItem
 } from "../../cuttoon-edit/studio-host-project-save-export-helpers";
 import {
-  runStudioAddFrame, runStudioInsertClip, studioInsertedRowScrollTop, type StudioInsertedRow
+  runStudioAddFrame, runStudioInsertClip
 } from "../../cuttoon-edit/studio-host-content-insert-helpers";
 import {
   runStudioRemoveEmeresUnderlays, runStudioToggleSelectedFrameDiagonal
@@ -170,21 +170,13 @@ export function usePixelSelectionSlice({
   } = assetGenerationSlice;
   const { updateActivePage, commit, commitPages } = pageCommitAndSharingSlice;
   const { patchEl } = elementMutationSlice;
-  const { readStageInDocumentView, addEl } = layerAndSceneInsertionSlice;
+  const { readStageInDocumentView, addEl, showInsertedRow } = layerAndSceneInsertionSlice;
   const { captureDeferredComipoAction, canApplyDeferredComipoAction, undo } = authoringHistorySlice;
   const { studioInsertState, spawnCenter } = canvasInsertionSlice;
   function activatePrimaryCanvasTool(...args: Parameters<EditorForwardSlots["activatePrimaryCanvasTool"]>): ReturnType<EditorForwardSlots["activatePrimaryCanvasTool"]> {
     return forwardSlots.activatePrimaryCanvasTool(...args);
   }
 
-  function showInsertedRow(row: StudioInsertedRow) {
-    globalThis.requestAnimationFrame?.(() => {
-      const wrap = wrapRef.current;
-      if (!wrap) return;
-      const scrollTop = studioInsertedRowScrollTop(row, { scale: effScale, scrollTop: wrap.scrollTop, clientHeight: wrap.clientHeight });
-      if (scrollTop !== null) wrap.scrollTop = scrollTop;
-    });
-  }
   function addFrame() {
     showInsertedRow(runStudioAddFrame({ elements, groups, canvasH, canvasW, updateActivePage, setSelectedId, setTool }));
   }

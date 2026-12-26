@@ -70,10 +70,13 @@ describe("장면 도우미에서 공간과 소품 바로 놓기", () => {
     expect(shot()?.querySelector("source")?.srcset).toBe(path);
     const image = shot()?.querySelector("img");
     if (!image) throw new Error("장면 확대본을 찾을 수 없습니다.");
+    expect(image.getAttribute("loading")).toBe("lazy");
+    expect(image.getAttribute("fetchpriority")).toBe("high");
     Object.defineProperty(image, "currentSrc", { value: "https://example.test" + path });
     fireEvent.error(image);
     expect(shot()?.querySelector("source")).toBeNull();
     expect(shot()?.querySelector("img")?.src).toContain("/catalog/noir-detective-nightshift.webp");
+    expect(shot()?.querySelector("img")?.getAttribute("loading")).toBe("eager");
     const fallback = shot();
     search("탐정 사무실 책상");
     expect(shot()).not.toBe(fallback);

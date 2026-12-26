@@ -334,6 +334,7 @@ describe("장면 도우미에서 캐릭터 배치", () => {
       objectCount={2} placementActive={false} busy={false} onReturnToChoose={vi.fn()} />;
     rerender(view(selected));
     expect(picker).toHaveProperty("value", ":linked:lead");
+    expect(screen.getByRole("heading", { name: "루미 · 원고 인물 조정" })).toBeTruthy();
     expect(readAssistantHostSnapshot(h)).not.toBe(readAssistantHostSnapshot(selected));
     fireEvent.click(screen.getByRole("button", { name: "가로 +10 cm" }));
     expect(commit).toHaveBeenCalledWith({
@@ -385,6 +386,7 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     });
     const view = render(arrangeStep(h));
     const select = within(screen.getByRole("combobox", { name: "장면에서 편집할 물체" }));
+    expect(screen.getByRole("heading", { name: "2. 의자 조정" })).toBeTruthy();
     expect(select.getByRole("option", { name: "2. 의자" })).toHaveProperty("value", "left");
     expect(select.getByRole("option", { name: "3. 의자" })).toHaveProperty("value", "right");
     expect(select.queryByRole("option", { name: "물통" })).toBeNull();
@@ -402,11 +404,41 @@ describe("장면 도우미에서 캐릭터 배치", () => {
       placementActive={false} busy={false} onReturnToChoose={vi.fn()} />);
     expect(right.getAttribute("aria-checked")).toBe("true");
     expect(select.getByRole("option", { name: "2개 선택" })).toHaveProperty("selected", true);
+    expect(screen.getByRole("heading", { name: /2개 함께 조정.*2\. 의자 · 3\. 의자/u })).toBeTruthy();
+    expect(view.container.querySelector("[data-stage-selection-position]")).toBeNull();
     fireEvent.click(left);
     expect(choose.mock.calls).toEqual([["right", true], ["left", true]]);
     fireEvent.click(screen.getByRole("button", { name: "선택 해제" }));
     expect(clear).toHaveBeenCalledWith(new Set());
     expect(h.deleteSelected).not.toHaveBeenCalled();
+  });
+
+  it("조정 제목과 좌표가 선택을 따라가고 숨김·부모 좌표는 장면 위치로 표시하지 않는다", () => {
+    const name = "창가의 긴 이름$&" + "노트북".repeat(30);
+    const show = (id: string, x: number, hidden = false) => arrangeStep(arrangeHost({
+      selectSceneEntity: vi.fn(), selectedIds: new Set([id]), setSelectedIds: vi.fn(),
+      customModels: [
+        { ...desk, name: "책상", position: [0, 0, 0] },
+        { id: "laptop", name, position: [x, 0, 0.13], visible: !hidden },
+        { id: "attached", name: "컵", parentId: desk.id, position: [0.5, 0, 0.9] },
+      ],
+    }));
+    const view = render(show("laptop", -0.04));
+    const readout = () => view.container.querySelector("[data-stage-selection-position]");
+    const picker = screen.getByRole("combobox", { name: "장면에서 편집할 물체" });
+    expect(screen.getByRole("heading", { name: name + " 조정" })).toBeTruthy();
+    expect(readout()?.textContent).toContain("가로 -4 cm");
+    expect(readout()?.textContent).toContain("깊이 13 cm");
+    picker.focus();
+    view.rerender(show("laptop", -0.14));
+    expect(document.activeElement).toBe(picker);
+    expect(readout()?.textContent).toContain("가로 -14 cm");
+    view.rerender(show("laptop", 0, true));
+    expect(readout()).toBeNull();
+    expect(screen.queryByRole("heading", { name: name + " 조정" })).toBeNull();
+    view.rerender(show("attached", 0));
+    expect(screen.getByRole("heading", { name: "컵 조정" })).toBeTruthy();
+    expect(readout()).toBeNull();
   });
 
   it("물체가 숨겨지거나 부모가 잠기면 현재 선택을 일부만 삭제하거나 복제하지 않는다", () => {

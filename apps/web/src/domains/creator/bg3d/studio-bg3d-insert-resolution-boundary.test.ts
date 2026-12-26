@@ -12,11 +12,14 @@ const qualityPolicySource = readFileSync(
 
 describe("BG3D canvas insert resolution boundary", () => {
   it("uses deterministic production pixels instead of monitor DPR", () => {
-    const start = source.indexOf("async function handleInsert()");
-    const end = source.indexOf("h.handleInsert = handleInsert;", start);
+    const start = source.indexOf("async function handleInsert(");
+    const end = source.indexOf("h.handleInsert =", start);
     const handler = source.slice(start, end);
 
     expect(start).toBeGreaterThanOrEqual(0);
+    expect(end).toBeGreaterThan(start);
+    expect(source.slice(end)).toContain("h.handleInsert = () => handleInsert();");
+    expect(source.slice(end)).toContain("h.insertCutCopy = choice => handleInsert(choice);");
     expect(handler).not.toContain("devicePixelRatio");
     expect(handler).not.toContain("captureDensity");
     expect(handler).toContain("resolveStudioBg3dInsertQualityPlan({");

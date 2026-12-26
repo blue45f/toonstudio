@@ -1,5 +1,5 @@
 import {
-  Box3, BufferGeometry, Float32BufferAttribute, Quaternion, SkinnedMesh, Triangle, Vector3, type Object3D,
+  Box3, BufferGeometry, DoubleSide, Float32BufferAttribute, Matrix4, Quaternion, Ray, SkinnedMesh, Triangle, Vector3, type Object3D,
 } from "three";
 import { MeshBVH } from "three-mesh-bvh";
 import { describe, expect, it } from "vitest";
@@ -15,7 +15,7 @@ import { STAGE_WAIST_HAND, STUDIO_STAGE_HAND_POSE_PRESETS } from "./studio-stage
 import { WEBTOON_STAGE_CAST } from "./studio-stage-webtoon-scenes";
 
 // 같은 스킨 안의 몸·옷과 손을 최대 가중치 관절로 나눈다. 팔소매와 손목이 붙는 경계는 제외한다.
-function waistSurface(root: Object3D, side: "left" | "right") {
+function handSurface(root: Object3D, side: "left" | "right") {
   const skin = root.getObjectByProperty("isSkinnedMesh", true);
   if (!(skin instanceof SkinnedMesh) || !skin.geometry.index) throw new Error("배역의 스킨이 필요합니다.");
   const { position, skinIndex, skinWeight } = skin.geometry.attributes;
@@ -47,7 +47,7 @@ function waistSurface(root: Object3D, side: "left" | "right") {
   const surface = new MeshBVH(torso);
   const face = new Triangle(), bounds = new Box3();
   const fingers = new Set(hand);
-  return () => {
+  const intersects = () => {
     for (const i of fingers) update(i);
     for (let i = 0; i < hand.length; i += 3) {
       face.a.fromArray(vertices, 3 * hand[i]);
@@ -61,7 +61,56 @@ function waistSurface(root: Object3D, side: "left" | "right") {
     }
     return false;
   };
+  const gap = () => {
+    const palm = new BufferGeometry();
+    palm.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    palm.setIndex(hand);
+    palm.boundsTree = new MeshBVH(palm);
+    return surface.closestPointToGeometry(palm, new Matrix4(), undefined, undefined, 0, 0.02)?.distance ?? Infinity;
+  };
+  const visibleFromSide = () => {
+    const ray = new Ray(new Vector3(), new Vector3(side === "left" ? 1 : -1, 0, 0));
+    for (const i of fingers) {
+      ray.origin.fromArray(vertices, 3 * i);
+      if (!surface.raycastFirst(ray, DoubleSide)) return true;
+    }
+    return false;
+  };
+  return { intersects, gap, visibleFromSide };
 }
+
+describe.each(["desktop", "mobile"] as const)("공개 배역의 손과 의상 · %s", profile => {
+  it.each(WEBTOON_STAGE_CAST)("%s의 내린 손은 옷 밖에 있고 앉은 손은 무릎에 닿을 만큼 가깝다", async name => {
+    const { root, entry } = await loadStageActor(name, profile);
+    prepareStageHandSurface(root, "sha256:" + entry.sha256);
+    const controls = createStudioBg3dThreePoseController(root);
+    const { joints } = controls;
+    expect(joints.filter(joint => joint.armClearance)).toHaveLength(1);
+    for (const poseId of ["relaxed-stand", "dialogue-explain", "dramatic-point", "chair-seated"]) {
+      const seated = poseId === "chair-seated";
+      const both = seated || poseId === "relaxed-stand";
+      const actor = placeStudioBg3dImportedModel(createBgCustomModelInstance(entry.id, 0),
+        { root, joints }, undefined, { classification: "character", poseId });
+      if (!actor.pose) throw new Error(poseId);
+      controls.applyFromRestPose(actor.pose);
+      root.updateMatrixWorld(true);
+      for (const side of ["left", "right"] as const) {
+        if (side === "right" && !both) continue;
+        const label = poseId + " " + side;
+        const check = handSurface(root, side);
+        expect(check.intersects(), label).toBe(false);
+        if (seated) {
+          // 손을 과하게 들어 올려 충돌 검사만 통과하는 경우를 막는다.
+          expect(check.gap() * actor.scale[0], label).toBeLessThan(0.006);
+        } else {
+          // 손 전체가 한복 안에 빠지면 삼각형끼리 교차하지 않아도 바깥쪽 광선이 막힌다.
+          expect(check.visibleFromSide(), label).toBe(true);
+        }
+      }
+      controls.restoreRestPose();
+    }
+  });
+});
 
 describe.each(["desktop", "mobile"] as const)("실물 의상과 빈손 · %s", profile => {
   it.each(WEBTOON_STAGE_CAST)("%s의 오른손만 모이고 옷과 겹치지 않는다", async name => {
@@ -78,11 +127,11 @@ describe.each(["desktop", "mobile"] as const)("실물 의상과 빈손 · %s", p
     expect(readStageHand(left, actor.pose.joints).values).toEqual(STUDIO_STAGE_HAND_POSE_PRESETS[0].spec);
     controls.applyFromRestPose(actor.pose);
     root.updateMatrixWorld(true);
-    const intersects = waistSurface(root, "right");
+    const intersects = handSurface(root, "right").intersects;
     expect(intersects()).toBe(false);
     // 두 골격, 긴 소매와 넓은 치마, 추가 여유가 필요 없는 체형의 실제 왼손을 비교한다.
     if (["sian", "seoyun", "dahye", "hajun", "seoha", "wonjae"].includes(name)) {
-      const touches = waistSurface(root, "left");
+      const touches = handSurface(root, "left").intersects;
       expect(touches(), "왼손 기본 자세").toBe(false);
       expect(left.gestures).toContainEqual(STAGE_OPEN_HAND);
       const body = actor.pose.joints.filter(item => !left.keys.includes(item.jointKey));
@@ -142,7 +191,7 @@ it.each(["seoyun", "sian"] as const)("%s의 왼팔을 벌려도 손목 방향과
 it("검수하지 않은 모델에는 적용하지 않고 왼손에 작약을 들어도 오른손과 원고를 유지한다", async () => {
   const { root, entry } = await loadStageActor("sian", "desktop");
   prepareStageHandSurface(root, "sha256:" + "0".repeat(64));
-  expect(collectStudioBg3dThreeJoints(root).some(joint => joint.waistContact || joint.freeArmDegrees)).toBe(false);
+  expect(collectStudioBg3dThreeJoints(root).some(joint => joint.waistContact || joint.freeArmDegrees || joint.armClearance)).toBe(false);
   prepareStageHandSurface(root, "sha256:" + entry.sha256);
   const joints = collectStudioBg3dThreeJoints(root);
   const actor = placeStudioBg3dImportedModel(createBgCustomModelInstance(entry.id, 0),

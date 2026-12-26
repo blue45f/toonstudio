@@ -3,9 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { readStudioPageCompositionSource } from "../studio-cuttoon-editor/read-studio-cuttoon-editor-source";
-
-
-import { readStudioBg3dEditorSource } from "./read-studio-bg3d-editor-source";
+import { readStudioBg3dEditorSource, studioBg3dInsertSignature } from "./read-studio-bg3d-editor-source";
 
 const background3dSource = readStudioBg3dEditorSource();
 const captureSubmissionSource = readFileSync(new URL("./studio-bg3d-capture-submission.ts", import.meta.url), "utf8");
@@ -24,7 +22,7 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
   it("PNG 인코딩 후 삽입·소재 저장·AI handoff 전에 동결 문서의 환경을 재검사한다", () => {
     const saveStart = background3dSource.indexOf("async function handleSaveToLibrary()");
     const aiStart = background3dSource.indexOf("async function handleUseAsAiMethodReference()", saveStart);
-    const insertStart = background3dSource.indexOf("async function handleInsert()");
+    const insertStart = background3dSource.indexOf(studioBg3dInsertSignature);
     const insertEnd = background3dSource.indexOf("// 선택된 것이 도형", insertStart);
     const cases = [
       { source: background3dSource.slice(saveStart, aiStart), encoded: 'canvas.toDataURL("image/png")', handoff: "await saveAsset(" },
@@ -83,7 +81,7 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
       "async function handleUseAsAiMethodReference()",
       saveStart,
     );
-    const insertStart = background3dSource.indexOf("async function handleInsert()");
+    const insertStart = background3dSource.indexOf(studioBg3dInsertSignature);
     const handleEnd = background3dSource.indexOf("// 선택된 것이 도형", insertStart);
     const handlers = [
       background3dSource.slice(saveStart, aiReferenceStart),
@@ -132,7 +130,7 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
   });
 
   it("pins one background snapshot and rejects capture re-entry until cleanup", () => {
-    const handleStart = background3dSource.indexOf("async function handleInsert()");
+    const handleStart = background3dSource.indexOf(studioBg3dInsertSignature);
     const handleEnd = background3dSource.indexOf("// 선택된 것이 도형", handleStart);
     const handleInsert = background3dSource.slice(handleStart, handleEnd);
 
@@ -226,9 +224,14 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
     expect(studioPageSource).toContain("return applyStudioBg3dInsertResult({");
     expect(modal).toContain("onInsert={insertBg3dResult}");
 
-    const handleStart = background3dSource.indexOf("async function handleInsert()");
+    const handleStart = background3dSource.indexOf(studioBg3dInsertSignature);
     const handleEnd = background3dSource.indexOf("// 선택된 것이 도형", handleStart);
     const handleInsert = background3dSource.slice(handleStart, handleEnd);
+    const checkDestination = handleInsert.indexOf("if (copy && (h.cutCopy !== copy");
+    const publish = handleInsert.indexOf("const accepted = await onInsert({");
+    expect(checkDestination).toBeGreaterThan(handleInsert.indexOf('insertPhase = "commit"'));
+    expect(publish).toBeGreaterThan(checkDestination);
+    expect(handleInsert.indexOf("...(copy ? { cutCopy: copy } : {})")).toBeGreaterThan(publish);
     expect(handleInsert).toContain("if (accepted === false)");
     expect(handleInsert).toContain("편집 문서가 변경되었거나 현재 페이지에 삽입할 수 없어요.");
   });

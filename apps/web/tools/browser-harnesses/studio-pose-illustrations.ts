@@ -9,9 +9,10 @@ export const POSE_TILE_WIDTH = 120, POSE_TILE_HEIGHT = 162;
 export const POSE_SHEET_BYTES = 56 * 1024;
 const padding = 7;
 type Pose = typeof STAGE_POSE_TILES[number][0];
+// 걷기는 양손이 몸통에 가려지지 않고 앞발과 뒷발이 벌어지는 쪽에서 촬영한다.
 const yaw: Record<Pose, number> = {
   "relaxed-stand": 9, "dialogue-explain": -15, "confident-crossed": -11, "contrapposto-idle": 22,
-  "chair-seated": -49, "walk-forward": 66, "surprised-step-back": 12, "dramatic-point": -64,
+  "chair-seated": -49, "walk-forward": -70, "surprised-step-back": 12, "dramatic-point": -64,
 };
 
 export function selectStudioPoseGallery(id: string) {

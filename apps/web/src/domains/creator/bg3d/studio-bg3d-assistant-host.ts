@@ -133,6 +133,7 @@ export interface StudioBg3dSceneAssistantHost extends StudioBg3dAssistantReadine
   readonly duplicateSelected: () => void;
   readonly deleteSelected: () => void;
   readonly handleSaveToLibrary: () => void;
+  readonly cutCopy?: import("../workspace/shared-3d-insert-contract").StudioBg3dCutCopy | null;
   readonly handleInsert: () => void | Promise<void>;
   readonly insertWithOutputLine?: (settings: Record<string, unknown>) => void | Promise<void>;
   readonly activeWebtoonAtmosphereId?: StudioBg3dWebtoonAtmospherePresetId | null;
@@ -157,7 +158,7 @@ export function readAssistantHostSnapshot(h: StudioBg3dSceneAssistantHost): stri
     selectedId ? h.attachmentByStorageModelIdRef?.current.get(selectedId)?.hash : "",
     h.open ? 1 : 0,
     h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey,
-    h.frozenCut ? 1 : 0,
+    h.frozenCut ? 1 : 0, h.cutCopy?.source.bundleId ?? "", h.cutCopy?.frameId ?? "",
     h.isCapturing ? 1 : 0,
     h.renderingThumbnail ? 1 : 0,
     h.isRestoringScene ? 1 : 0,

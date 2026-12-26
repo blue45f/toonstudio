@@ -297,6 +297,38 @@
   }
 }
 
+/* 시점 기록은 캔버스 높이와 장면 편집 단추의 위치를 바꾸지 않는다. */
+[data-stage-camera-history] button:first-child {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+[data-stage-camera-history] button + button {
+  border-inline-start: 1px solid var(--color-line);
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+[data-studio-bg3d-workspace]:has([data-stage-floor-placement]) [data-stage-camera-history] {
+  visibility: hidden;
+}
+@media (max-width: 479px) {
+  [data-studio-bg3d-workspace] [data-stage-camera-history] button {
+    width: 3.375rem;
+    padding-inline: 0.125rem;
+    line-height: 1.25;
+    white-space: normal;
+    word-break: keep-all;
+  }
+  [data-stage-camera-history] svg { display: none; }
+}
+@media (max-width: 369px) {
+  [data-studio-bg3d-workspace] [data-bg3d-workspace-header]:has([data-stage-camera-history]) {
+    padding-inline: 0.375rem;
+    column-gap: 0.25rem;
+  }
+  [data-bg3d-header-actions]:has([data-stage-camera-history]) { gap: 0.25rem; }
+  [data-studio-bg3d-workspace] [data-stage-camera-history] button { width: 2.75rem; }
+}
+
 /* 정밀 편집의 긴 도구 목록을 넘겨도 같은 WebGL 캔버스를 보며 값을 바꾼다.
    짧은 화면과 키보드 입력, 분할 선화 모드에서는 기존 스크롤 높이를 유지한다. */
 @media (max-width: 599px) and (min-height: 680px) and (orientation: portrait) {
@@ -508,7 +540,7 @@
 }
 
 /* 대화 상대의 얼굴과 손 위로 도구가 겹치지 않게 한다. 캡처 중에도 같은 구도를 유지한다. */
-@media (max-width: 1023px) and (min-height: 640px) and (orientation: portrait) {
+@media (max-width: 1023px) and (orientation: portrait) {
   [data-studio-bg3d-workspace] .scene-assistant[data-assistant-has-scene] [data-bg3d-viewport-frame] {
     padding-top: 3.5rem;
   }

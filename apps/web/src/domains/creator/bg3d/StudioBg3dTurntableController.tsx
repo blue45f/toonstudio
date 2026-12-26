@@ -43,6 +43,9 @@ export function StudioBg3dTurntableController({
         type="button"
         disabled={disabled}
         aria-pressed={rotating}
+        title={rotating
+          ? "정지하면 지금 구도를 남겨요. 회전 중 장면 도우미로 돌아가면 시작 구도를 복원해요."
+          : "장면을 한 바퀴씩 돌려 봐요."}
         onClick={handleToggle}
         className={`flex min-h-11 items-center gap-1 rounded-md px-2 py-1 text-xs font-bold transition-[background-color,border-color,color,transform,opacity] duration-150 ease-out-expo active:scale-[0.97] motion-reduce:transition-colors motion-reduce:active:scale-100 ${
           rotating

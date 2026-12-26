@@ -34,11 +34,14 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
     DEFAULT_STUDIO_BG3D_SUN_RIG_CONFIG, DEFAULT_STUDIO_BG3D_SECTION_PLANE_STATE,
     DEFAULT_STUDIO_BG3D_SNAP_SETTINGS,
     copyStudioBg3dBundledEnvironmentLibraryEntries, createStudioBg3dPlacementSession,
-    getStudioBg3dRoomPreset, collectDeviceSignals, canonicalSceneDocument,
-    DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, StudioBg3dDestructiveMutationGuard, THREE,
+    getStudioBg3dRoomPreset, canonicalSceneDocument,
+    DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, StudioBg3dDestructiveMutationGuard,
     applyOrDeferStudioBg3dHistoryCamera,
     resolveBg3dTemplateMigrationDataPreservedNote, resolveBg3dTemplateMigrationErrorByCode,
   } = R;
+  const [cutCopy, setCutCopy] = useState<StudioBg3dEditorHostBag["cutCopy"]>(null);
+  // 정밀 편집으로 전환한 동안은 유지하고, 대화상자를 닫을 때만 이전 원고 참조를 놓는다.
+  if (!open && cutCopy) setCutCopy(null);
   const [primitiveGeometryPool] = useState(() => new StudioBg3dPrimitiveGeometryPool());
   const [adaptiveDprScale, setAdaptiveDprScale] = useState(1);
   const [engineFrameTimeMs, setEngineFrameTimeMs] = useState<number | null>(null);
@@ -777,6 +780,7 @@ export function useStudioBg3dEditorState(props: StudioBackground3DProps, { openi
     sharedStageResolution,
     sharedStageSessionScopeKey,
     sharedCharactersLinkedToOtherBackgroundCount,
+    copySource: props.copySource, cutCopy, setCutCopy,
     operation,
     recoveryScope,
     validateRecoveryAccess,

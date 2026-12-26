@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
-import { resolveStageCameraSubjects, stageSubjectObject } from "./studio-bg3d-camera-composition";
+import { resolveStageCameraSubjects, stageFramingAspectRatio, stageSubjectObject } from "./studio-bg3d-camera-composition";
 import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
 import { readStudioBg3dSelectionBounds } from "./studio-bg3d-camera-selection";
 import { studioBg3dCameraFromPreset } from "./studio-bg3d-preset-camera";
@@ -28,7 +28,7 @@ export function stageSceneViewKey(h: Host) {
   return JSON.stringify([
     roots.map(describe), linked.map(actor => [actor.key, actor.linked?.placementHash]),
     h.viewportApiRef?.current?.readFramingState()?.view ?? h.sceneBaseDocument?.camera,
-    h.sceneBaseDocument?.output?.exportAspectRatio,
+    stageFramingAspectRatio(h),
   ]);
 }
 
@@ -55,7 +55,7 @@ export function fitVisibleStage(h: Host, preset?: string): Result {
   if (!camera) return "unavailable";
   const view = fitStudioBg3dCameraToBounds({
     bounds, camera, viewportAspect: framing.viewportAspect,
-    exportAspectRatio: h.sceneBaseDocument?.output?.exportAspectRatio ?? null,
+    exportAspectRatio: stageFramingAspectRatio(h),
     ...(framing.orthographicFrustumAtZoomOne ? { orthographicFrustumAtZoomOne: framing.orthographicFrustumAtZoomOne } : {}),
   });
   if (!view) return "unavailable";
@@ -123,7 +123,7 @@ export function useStudioStageFraming(h: Host, blocked: boolean, onApplied: (pre
 
   return {
     status,
-    frameScene: (preset?: string) => setRequest({ ...(preset ? { preset } : {}) }),
+    frameScene: (preset?: string) => setRequest(preset ? { preset } : {}),
     chooseAngle: (preset: string) => {
       if (!blocked) setRequest({ preset, key: stageSceneViewKey(h) });
     },
