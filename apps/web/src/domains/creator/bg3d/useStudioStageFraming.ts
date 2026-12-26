@@ -7,6 +7,7 @@ import { fitStudioBg3dCameraToBounds } from "./studio-bg3d-camera-framing";
 import { readStudioBg3dSelectionBounds } from "./studio-bg3d-camera-selection";
 import { studioBg3dCameraFromPreset } from "./studio-bg3d-preset-camera";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
+import { readStudioStageFramingBatchBounds } from "./studio-stage-instanced-framing";
 
 type Host = StudioBg3dSceneAssistantHost;
 type Result = "waiting" | "applied" | "unavailable";
@@ -43,13 +44,16 @@ export function fitVisibleStage(h: Host, preset?: string): Result {
   }
   const framing = h.viewportApiRef?.current?.readFramingState();
   if (!framing || models.some(model => h.readyCloneIds && !h.readyCloneIds.has(model.id))) return "waiting";
-  const objects = [
-    ...roots.map(item => h.primitiveObjectsRef?.current.get(item.id)),
-    ...linked.map(actor => stageSubjectObject(h, actor)),
+  const visibleBounds = [
+    ...roots.map(item => {
+      const object = h.primitiveObjectsRef?.current.get(item.id);
+      if (object) return readStudioBg3dObjectWorldBounds(object, { visibleOnly: true });
+      // Selected models are transitioning back to individual render roots; wait for them.
+      return h.selectedIds?.has(item.id) ? null : readStudioStageFramingBatchBounds(h.primitiveObjectsRef, item);
+    }),
+    ...linked.map(actor => readStudioBg3dObjectWorldBounds(stageSubjectObject(h, actor), { visibleOnly: true })),
   ];
-  if (objects.some(object => !object)) return "waiting";
-  const bounds = readStudioBg3dSelectionBounds(objects, object =>
-    readStudioBg3dObjectWorldBounds(object, { visibleOnly: true }));
+  const bounds = readStudioBg3dSelectionBounds(visibleBounds, value => value);
   if (!bounds) return "waiting";
   const camera = preset ? studioBg3dCameraFromPreset(framing.view, preset) : framing.view;
   if (!camera) return "unavailable";

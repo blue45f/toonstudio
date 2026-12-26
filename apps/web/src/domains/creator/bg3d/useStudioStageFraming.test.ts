@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, renderHook } from "@testing-library/react";
-import { BoxGeometry, Mesh } from "three";
+import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Scene } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createHost, geometryPort } from "./studio-bg3d-assistant-test-host";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import type { StageCameraLensState } from "./studio-unified-stage-inspector-types";
 import { fitVisibleStage, useStudioStageFraming } from "./useStudioStageFraming";
+import { registerStudioStageFramingBatch } from "./studio-stage-instanced-framing";
+import { createStudioBg3dThreeStaticInstanceBatch } from "./studio-bg3d-three-instancing";
 
 const camera = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
 
@@ -39,6 +41,47 @@ describe("장면 전체 구도", () => {
     expect(h.setSelectedIds).not.toHaveBeenCalled();
     expect(h.focusSelectedEntity).not.toHaveBeenCalled();
     expect(h.applyCameraPreset).not.toHaveBeenCalled();
+  });
+
+  it("실제로 생성한 인스턴스 묶음에서 보이는 물체의 크기와 위치를 담되 숨은 물체는 제외한다", () => {
+    const port = geometryPort("door");
+    const source = new Group();
+    source.add(new Mesh(new BoxGeometry(2, 3, 1), new MeshStandardMaterial()));
+    const models = [
+      { id: "near", modelId: "same", position: [4, 0, 0], rotation: [0, 0, 0], scale: [2, 1, 1] },
+      { id: "far", modelId: "same", position: [10, 0, 0], rotation: [0, Math.PI / 2, 0], scale: [2, 1, 1] },
+      { id: "hidden", modelId: "same", position: [100, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
+    ] as const;
+    const result = createStudioBg3dThreeStaticInstanceBatch(source, models);
+    if (!result.ok) throw Error("인스턴스 fixture 실패");
+    const parent = new Scene(); parent.add(result.root);
+    const cleanup = registerStudioStageFramingBatch(port.primitiveObjectsRef, result, models);
+    const commit = vi.fn<(patch: (view: StageCameraLensState) => StageCameraLensState) => boolean>(() => true);
+    const host = createHost({ ...port, primitives: [{ id: "door" }], customModels: models,
+      selectedIds: new Set(["door"]), effectivelyVisibleLayerIds: new Set(["door", "near", "far"]),
+      readyCloneIds: new Set(["near", "far", "hidden"]), updateCameraLens: commit });
+    try {
+      expect(fitVisibleStage(host)).toBe("applied");
+      const applied = commit.mock.calls[0]?.[0](camera);
+      expect(applied?.target[0]).toBeCloseTo(4.75);
+      expect(applied?.target[1]).toBeCloseTo(0);
+      expect(port.primitiveObjectsRef.current.size).toBe(1);
+      expect(host.setSelectedIds).not.toHaveBeenCalled();
+      commit.mockClear();
+      expect(fitVisibleStage({ ...host, readyCloneIds: new Set(["near"]) })).toBe("waiting");
+      expect(fitVisibleStage({ ...host, selectedIds: new Set(["near"]) })).toBe("waiting");
+      expect(fitVisibleStage({ ...host, customModels: models.map(model => model.id === "near"
+        ? { ...model, position: [5, 0, 0] } : model) })).toBe("waiting");
+      parent.visible = false;
+      expect(fitVisibleStage(host)).toBe("waiting");
+      parent.visible = true;
+      const detached = new Group(); detached.add(result.root);
+      expect(fitVisibleStage(host)).toBe("waiting");
+      parent.add(result.root);
+      expect(commit).not.toHaveBeenCalled();
+      cleanup();
+      expect(fitVisibleStage(host)).toBe("waiting");
+    } finally { cleanup(); result.dispose(); }
   });
 
   it("빈 장면, 로딩, 실패, 잠긴 편집, 잘못된 각도에서 일부만 담거나 선택을 바꾸지 않는다", () => {
