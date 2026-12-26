@@ -1,3 +1,4 @@
+import "./studio-bg3d-template-disclosure-i18n";
 import { VERIFIED_SCENE_ERRORS } from "./studio-bg3d-verified-scene-error";
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 import { STUDIO_BG3D_VERIFIED_LOCAL_SCENES } from "./studio-bg3d-verified-local-scenes";
@@ -5,7 +6,6 @@ import { STUDIO_BG3D_VERIFIED_LOCAL_SCENES } from "./studio-bg3d-verified-local-
 registerI18nLocaleEntries("ko", {
   "studio.bg3d.verified.failed": "장면을 배치하지 못했어요. 편집기 안내를 확인하고 다시 시도하세요.",
   "studio.bg3d.verified.done": "장면을 적용했어요. 내 템플릿으로 저장할 수 있어요.",
-  "studio.bg3d.verified.title": "검증 모델 장면",
   "studio.bg3d.verified.select": "검증 장면",
   "studio.bg3d.verified.identity": "파일 크기와 SHA-256 확인",
   "studio.bg3d.verified.confirm": "이 모델을 사용할 권리를 확인했어요",
@@ -14,7 +14,6 @@ registerI18nLocaleEntries("ko", {
   "studio.bg3d.verified.wait": "기기의 모델을 확인하고 장면에 배치하고 있어요.",
 });
 registerI18nLocaleEntries("en", {
-  "studio.bg3d.verified.title": "Verified model scenes",
   "studio.bg3d.verified.select": "Verified scene",
   "studio.bg3d.verified.confirm": "I have confirmed my right to use this model",
   "studio.bg3d.verified.apply": "Apply from device library",

@@ -62,7 +62,7 @@ describe("Studio BG3D accessibility boundary", () => {
     expect(assetLibrarySource).toMatch(/aria-label=\{translateCurrentStaticSourceText\([^\n]*"3D 모델 및 연결 파일 선택"\)\}/u);
     expect(userTemplateLibrarySource).toContain('"{v0} 템플릿 삭제"');
     expect(userTemplateLibrarySource).toContain('{ v0: String(entry.name) }');
-    expect(userTemplateLibrarySource).toMatch(/title=\{translateCurrentStaticSourceText\([^\n]*"템플릿 삭제"\)\}/u);
+    expect(userTemplateLibrarySource).toMatch(/title=\{bt\("템플릿 삭제", "Delete template"\)\}/u);
     expect(userTemplateLibrarySource).toMatch(/템플릿 삭제[\s\S]*?className="[^"]*size-11/u);
     expect(userTemplateLibrarySource).not.toMatch(/\bsm:size-7\b/u);
   });
