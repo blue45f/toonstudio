@@ -3,11 +3,23 @@ import type {
   StudioOilRibbonBristleLane,
   StudioOilRibbonPath,
 } from "./studio-oil-ribbon-carrier-types";
-import { tryWasmOilBandRuns } from "../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
+import { tryWasmOilBandRunsInto } from "../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
 
 export interface FixedAnchorBristleRunInput { readonly points: readonly number[]; readonly load: number; readonly width: number; readonly bristleIndex: number; readonly runIndex: number; }
 interface Bucket { readonly band: number; readonly bucket: number; readonly paths: StudioOilRibbonPath[]; prevRun: FixedAnchorBristleRunInput | null; weldBuffer: number[] | null; members: number; }
 const FIXED_MAX_LOAD = 0.62, WIDTH_BUCKET = 4, WIDTH_BUCKETS = 8;
+let oilBandLoadsScratch = new Float32Array(0);
+let oilBandWidthsScratch = new Float32Array(0);
+let oilBandOutScratch = new Int8Array(0);
+let oilBucketOutScratch = new Int8Array(0);
+function ensureOilBandScratch(length: number): void {
+  if (oilBandLoadsScratch.length >= length) return;
+  const capacity = Math.max(length, oilBandLoadsScratch.length * 2, 64);
+  oilBandLoadsScratch = new Float32Array(capacity);
+  oilBandWidthsScratch = new Float32Array(capacity);
+  oilBandOutScratch = new Int8Array(capacity);
+  oilBucketOutScratch = new Int8Array(capacity);
+}
 export interface FixedAnchorPlannerConfig<TRun extends FixedAnchorBristleRunInput> { readonly loadBands: number; readonly dryLiftoff: number; readonly hysteresis: number; readonly quantize: (v: number) => number; readonly quantizedPathOf: (r: TRun) => StudioOilRibbonPath; readonly bandDepositOpacity: (b: number) => number; }
 function flush<TRun extends FixedAnchorBristleRunInput>(b: Bucket, q: (r: TRun) => StudioOilRibbonPath): void {
   const p = b.prevRun as TRun | null; if (!p) return;
@@ -20,15 +32,25 @@ export function planFixedAnchorBristleLanesFast<TRun extends FixedAnchorBristleR
   const count = config.loadBands * WIDTH_BUCKETS, buckets = new Array<Bucket | undefined>(count), inv = 1 / FIXED_MAX_LOAD;
   for (let h = 0; h < runsByHair.length; h += 1) {
     const hair = runsByHair[h]!;
-    const loads = new Float32Array(hair.length), widths = new Float32Array(hair.length);
-    for (let r = 0; r < hair.length; r += 1) { loads[r] = hair[r]!.load; widths[r] = hair[r]!.width; }
-    const accelerated = tryWasmOilBandRuns(loads, widths, config.loadBands, config.dryLiftoff, config.hysteresis);
+    const hairLen = hair.length;
+    ensureOilBandScratch(hairLen);
+    for (let r = 0; r < hairLen; r += 1) { oilBandLoadsScratch[r] = hair[r]!.load; oilBandWidthsScratch[r] = hair[r]!.width; }
+    const accelerated = tryWasmOilBandRunsInto(
+      oilBandLoadsScratch,
+      oilBandWidthsScratch,
+      hairLen,
+      config.loadBands,
+      config.dryLiftoff,
+      config.hysteresis,
+      oilBandOutScratch,
+      oilBucketOutScratch,
+    );
     let held = -1;
-    for (let r = 0; r < hair.length; r += 1) {
+    for (let r = 0; r < hairLen; r += 1) {
       const run = hair[r]!;
       let band: number, wb: number;
       if (accelerated) {
-        band = accelerated.bands[r]!; wb = accelerated.buckets[r]!;
+        band = oilBandOutScratch[r]!; wb = oilBucketOutScratch[r]!;
         if (band < 0 || wb < 0) { held = -1; continue; }
       } else {
         const norm = run.load * inv;

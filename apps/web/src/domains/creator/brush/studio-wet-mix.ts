@@ -26,7 +26,7 @@
  * 오케스트레이션(이미지 로드 → getImageData → wetMixStroke → PNG 재인코딩)은 호출부(StudioPage 의
  * applyWetMixStroke)가 담당한다 — applyDodgeBurnStroke 와 동일 분리.
  */
-import { mixSpectral38BandSrgb8 } from "@toonstudio/studio-brush-platform/spectral-km";
+import { mixSpectral38BandSrgb8Into } from "@toonstudio/studio-brush-platform/spectral-km";
 
 import { mixSrgb8PaintPigmentInto } from "./stroke-sandbox/pigment/paint-pigment-mixer";
 import { mixKm7SpectralSrgb8Into } from "../render/studio-webgpu-km7-spectral-core";
@@ -538,6 +538,8 @@ export function createWetMixStrokeSession(
   let cachedMixWellR = -1, cachedMixWellG = -1, cachedMixWellB = -1, cachedMixWet = -1;
   let cachedMixOutR = 0, cachedMixOutG = 0, cachedMixOutB = 0;
   const dabColor = { r: paintR, g: paintG, b: paintB };
+  const wellColor = { r: 0, g: 0, b: 0 };
+  const spectralDepositScratch = new Float64Array(3);
   const sampleOut = new Float64Array(3);
 
   const radiusOf = (dabIndex: number): number => Math.max(1, safeRadius * dabs[dabIndex]!.size);
@@ -589,31 +591,27 @@ export function createWetMixStrokeSession(
           depB = KM7_DEPOSIT_SCRATCH[2]!;
         }
       } else if (spectralMix) {
-        if (settings.spectralBands === 7) {
-          if (wellR === cachedMixWellR && wellG === cachedMixWellG && wellB === cachedMixWellB && dabWetness === cachedMixWet) {
-            depR = cachedMixOutR; depG = cachedMixOutG; depB = cachedMixOutB;
-          } else {
+        if (wellR === cachedMixWellR && wellG === cachedMixWellG && wellB === cachedMixWellB && dabWetness === cachedMixWet) {
+          depR = cachedMixOutR; depG = cachedMixOutG; depB = cachedMixOutB;
+        } else {
+          if (settings.spectralBands === 7) {
             mixKm7SpectralSrgb8Into(paintR, paintG, paintB, wellR, wellG, wellB, dabWetness, KM7_DEPOSIT_SCRATCH);
             depR = KM7_DEPOSIT_SCRATCH[0]!; depG = KM7_DEPOSIT_SCRATCH[1]!; depB = KM7_DEPOSIT_SCRATCH[2]!;
-            cachedMixWellR = wellR; cachedMixWellG = wellG; cachedMixWellB = wellB; cachedMixWet = dabWetness;
-            cachedMixOutR = depR; cachedMixOutG = depG; cachedMixOutB = depB;
+          } else if (settings.spectralBands === 10) {
+            wellColor.r = wellR; wellColor.g = wellG; wellColor.b = wellB;
+            const mixed = mixStudioSpectralWgmSrgb8(
+              dabColor,
+              wellColor,
+              1 - dabWetness,
+              STUDIO_OSS_OIL_FILM_RECIPE.paintMode,
+            );
+            depR = mixed.r; depG = mixed.g; depB = mixed.b;
+          } else {
+            mixSpectral38BandSrgb8Into(paintR, paintG, paintB, wellR, wellG, wellB, dabWetness, spectralDepositScratch);
+            depR = spectralDepositScratch[0]!; depG = spectralDepositScratch[1]!; depB = spectralDepositScratch[2]!;
           }
-        } else {
-          const mixed = settings.spectralBands === 10
-            ? mixStudioSpectralWgmSrgb8(
-                { r: paintR, g: paintG, b: paintB },
-                { r: wellR, g: wellG, b: wellB },
-                1 - dabWetness,
-                STUDIO_OSS_OIL_FILM_RECIPE.paintMode,
-              )
-            : mixSpectral38BandSrgb8(
-                { r: paintR, g: paintG, b: paintB },
-                { r: wellR, g: wellG, b: wellB },
-                dabWetness,
-              );
-          depR = mixed.r;
-          depG = mixed.g;
-          depB = mixed.b;
+          cachedMixWellR = wellR; cachedMixWellG = wellG; cachedMixWellB = wellB; cachedMixWet = dabWetness;
+          cachedMixOutR = depR; cachedMixOutG = depG; cachedMixOutB = depB;
         }
       } else if (rybMix) {
         // RGB→RYB([1−g, 1−r, 1−b])는 Gossett–Chen 큐브의 역변환이 아니라 왕복하면 색이 바뀐다. 잠재 안료 경로처럼

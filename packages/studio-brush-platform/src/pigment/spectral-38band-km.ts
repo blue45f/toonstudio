@@ -366,6 +366,60 @@ export function mixSpectral38BandKubelkaMunk(input: Spectral38KmMixInput): Spect
   };
 }
 
+const LIN_A_SCRATCH = { r: 0, g: 0, b: 0 };
+const LIN_B_SCRATCH = { r: 0, g: 0, b: 0 };
+
+/** Zero-allocation 38-band Kubelka-Munk sRGB8 blend matching `mixSpectral38BandSrgb8` bit-for-bit. */
+export function mixSpectral38BandSrgb8Into(
+  aR: number,
+  aG: number,
+  aB: number,
+  bR: number,
+  bG: number,
+  bB: number,
+  t: number,
+  out: Float64Array,
+  tsA = 1,
+  tsB = 1,
+): Float64Array {
+  const mt = clamp01(t);
+  if (mt <= 0) {
+    out[0] = aR; out[1] = aG; out[2] = aB;
+    return out;
+  }
+  if (mt >= 1) {
+    out[0] = bR; out[1] = bG; out[2] = bB;
+    return out;
+  }
+  LIN_A_SCRATCH.r = spectralSrgbToLinear01(aR / 255);
+  LIN_A_SCRATCH.g = spectralSrgbToLinear01(aG / 255);
+  LIN_A_SCRATCH.b = spectralSrgbToLinear01(aB / 255);
+  LIN_B_SCRATCH.r = spectralSrgbToLinear01(bR / 255);
+  LIN_B_SCRATCH.g = spectralSrgbToLinear01(bG / 255);
+  LIN_B_SCRATCH.b = spectralSrgbToLinear01(bB / 255);
+  linearRgbToSpectralReflectance38(LIN_A_SCRATCH, RA);
+  linearRgbToSpectralReflectance38(LIN_B_SCRATCH, RB);
+  let lumA = 0, lumB = 0;
+  for (let i = 0; i < 38; i += 1) { lumA += RA[i]! * CIE_1931_D65_WEIGHTS_Y[i]!; lumB += RB[i]! * CIE_1931_D65_WEIGHTS_Y[i]!; }
+  const fA = 1 - mt, fB = mt;
+  const cA = fA * fA * tsA * tsA * Math.max(EPS, lumA), cB = fB * fB * tsB * tsB * Math.max(EPS, lumB);
+  const inv = 1 / Math.max(EPS, cA + cB);
+  for (let i = 0; i < 38; i += 1) {
+    const rA = RA[i]!, rB = RB[i]!;
+    const ks = ((((1 - rA) * (1 - rA)) / (2 * rA)) * cA + (((1 - rB) * (1 - rB)) / (2 * rB)) * cB) * inv;
+    RM[i] = Math.max(EPS, 1 / (1 + ks + Math.sqrt(ks * ks + 2 * ks)));
+  }
+  let X = 0, Y = 0, Z = 0;
+  for (let i = 0; i < 38; i += 1) {
+    const r = RM[i] ?? EPS;
+    X += r * CIE_1931_D65_WEIGHTS_X[i]!; Y += r * CIE_1931_D65_WEIGHTS_Y[i]!; Z += r * CIE_1931_D65_WEIGHTS_Z[i]!;
+  }
+  out[0] = spectralLinearToSrgb01(clamp01(3.2409699419045213 * X - 1.5373831775700935 * Y - 0.4986107602930033 * Z)) * 255;
+  out[1] = spectralLinearToSrgb01(clamp01(-0.9692436362808798 * X + 1.8759675015077206 * Y + 0.04155505740717561 * Z)) * 255;
+  out[2] = spectralLinearToSrgb01(clamp01(0.05563007969699361 * X - 0.20397695888897657 * Y + 1.0569715142428786 * Z)) * 255;
+  return out;
+}
+
 export function mixSpectral38BandSrgb8(
   a: { readonly r: number; readonly g: number; readonly b: number },
   b: { readonly r: number; readonly g: number; readonly b: number },

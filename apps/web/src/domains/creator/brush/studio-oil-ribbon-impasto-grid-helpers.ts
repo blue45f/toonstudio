@@ -13,7 +13,35 @@ export function lastImpastoCell(maximum: number, origin: number, cell: number, c
   return Math.min(count - 1, Math.floor((maximum - origin) / cell - 0.5 + CELL_BOUNDARY_MARGIN));
 }
 
-export function resolvePaddedImpastoGrid(t: ImpastoReliefGridBounds, _prev: ImpastoReliefGridBounds | null, _ok: boolean): ImpastoReliefGridBounds { return t; }
+const IMPASTO_GRID_CHUNK_CELLS = 32;
+const IMPASTO_GRID_MAX_CELLS = 40_000;
+
+export function resolvePaddedImpastoGrid(t: ImpastoReliefGridBounds, _prev: ImpastoReliefGridBounds | null, _ok: boolean): ImpastoReliefGridBounds {
+  const { cell, gridWidth, gridHeight } = t;
+  if (!(cell > 0) || !Number.isFinite(cell)) return t;
+  const ix0 = Math.round(t.originX / cell);
+  const iy0 = Math.round(t.originY / cell);
+  const mod = (n: number): number => ((n % IMPASTO_GRID_CHUNK_CELLS) + IMPASTO_GRID_CHUNK_CELLS) % IMPASTO_GRID_CHUNK_CELLS;
+  const padLeft = mod(ix0);
+  const padTop = mod(iy0);
+  const padRight = (IMPASTO_GRID_CHUNK_CELLS - mod(ix0 + gridWidth)) % IMPASTO_GRID_CHUNK_CELLS;
+  const padBottom = (IMPASTO_GRID_CHUNK_CELLS - mod(iy0 + gridHeight)) % IMPASTO_GRID_CHUNK_CELLS;
+  const paddedW = gridWidth + padLeft + padRight;
+  const paddedH = gridHeight + padTop + padBottom;
+  if (paddedW * paddedH <= IMPASTO_GRID_MAX_CELLS) {
+    return {
+      cell,
+      originX: t.originX - padLeft * cell,
+      originY: t.originY - padTop * cell,
+      gridWidth: paddedW,
+      gridHeight: paddedH,
+      bristleCount: t.bristleCount,
+      hairStride: t.hairStride,
+      hairOffset: t.hairOffset,
+    };
+  }
+  return t;
+}
 export function blitImpastoLayerSlice(src: Float32Array, from: ImpastoReliefGridBounds, to: ImpastoReliefGridBounds, sx: number, sy: number): Float32Array {
   const dst = new Float32Array(to.gridWidth * to.gridHeight), x0 = Math.max(0, -sx), x1 = Math.min(from.gridWidth, to.gridWidth - sx);
   if (x0 >= x1) return dst;

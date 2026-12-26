@@ -42,7 +42,37 @@ import type {
   VanishingPointSpec,
 } from "./studio-ruler-snap-types";
 
-export * from "./studio-ruler-snap-types";
+export type {
+  DivisionFrameRect,
+  DivisionGuideLine,
+  DivisionGuideSet,
+  DivisionRulerConfig,
+  DivisionRulerMode,
+  FivePointFisheyeAxisFamily,
+  FivePointFisheyeConfig,
+  FivePointFisheyeVanishingPoints,
+  LockedDivisionAxis,
+  LockedFisheyeAxis,
+  LockedGuideAxis,
+  LockedLinearPerspectiveAxis,
+  MagneticRulerEngineConfig,
+  MagneticRulerOverlayGeometry,
+  MagneticRulerSnapSession,
+  MagneticRulerSnapStepResult,
+  MagneticRulerStrokeResult,
+  MagneticSnapKind,
+  OverlayLineSegment,
+  OverlayPolylineGuide,
+  PerspectiveMode,
+  PerspectiveRulerConfig,
+  PointerSnapInput,
+  SnapPoint2D,
+  SymmetryAffineTransform,
+  SymmetryMirroredPoint,
+  SymmetryRulerConfig,
+  SymmetryRulerMode,
+  VanishingPointSpec,
+} from "./studio-ruler-snap-types";
 export {
   GOLDEN_MAJOR_RATIO,
   GOLDEN_MINOR_RATIO,

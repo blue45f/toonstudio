@@ -15,6 +15,7 @@ export type StudioCuttoonStagePointersApi = {
   appendFreehandStrokePoint: (...args: any[]) => void;
   appendDrawingCrdtSampleSuffix: (...args: any[]) => void;
   consumeFreehandPointerBatch: (...args: any[]) => boolean;
+  resetPredictionScratch: () => void;
   publishAuthoritativeFreehandSuffix: (startSample: number) => any;
   queueStudioBg3dMagicFilterMaskPublication: (input: any) => void;
   queueStudioRasterDrawPromotion: (input: any) => void;

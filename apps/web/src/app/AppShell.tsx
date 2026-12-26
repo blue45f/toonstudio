@@ -13,7 +13,6 @@ import {
 
 import { AccountNudgeHost } from "@/domains/auth/components/account-required-nudge";
 import { AuthMenuShell, AuthModalRequestHost } from "@/domains/auth/components/auth-menu-shell";
-import { GuestMigrationBridge } from "@/domains/auth/components/guest-migration-bridge";
 import { AuthSessionProvider } from "@/domains/auth/components/session-provider";
 import {
   activeProjectIdFromLocation,
@@ -23,7 +22,6 @@ import {
 import { noteDocumentRoute } from "@/domains/creator/public/manuscript-return";
 import { isStudioWorkspaceRoutePathname } from "./routes/studio-route-predicates";
 import { isAmbientRouteAllowed } from "@/shared/ambient/ambient-routes";
-import { CommandPaletteHost } from "@/shared/components/command-palette-host";
 import { isPublicCreativeRoute, supportsPwaInstallPrompts } from "@/shared/components/site-public-routes";
 import { setTopNoticeSlot } from "@/shared/components/site-header-beta-notice-store";
 import { SiteExperienceFrame } from "@/shared/components/site-experience/SiteExperienceFrame";
@@ -31,8 +29,8 @@ import { supportsSiteExperience } from "@/shared/components/site-experience/site
 import { WorkspaceAccountContext } from "@/shared/components/workspace/workspace-account-context";
 import { workspaceTaskRoute } from "@/shared/components/workspace/workspace-task-route";
 import { isCreatorOnboardingEntry } from "@/shared/lib/creator-onboarding-entry";
-import { recordCreatorDestination } from "@/shared/lib/creator-continuity-store";
 import { useT } from "@/shared/lib/i18n";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { recordSiteRouteVisit } from "@/shared/lib/site-route-history";
 import { trimTrailingSlashes } from "@/shared/lib/trim-trailing-slashes";
@@ -48,6 +46,14 @@ const StoreSync = lazy(() => import("@/domains/auth/components/store-sync").then
 const CreatorAdaptiveOnboardingGate = lazy(() => import("@/domains/creator/onboarding/CreatorAdaptiveOnboardingGate").then((m) => ({ default: m.CreatorAdaptiveOnboardingGate })));
 const ActiveProjectContextBridge = lazy(() => import("@/domains/creator/studio-shell/ActiveProjectContextBridge").then((m) => ({ default: m.ActiveProjectContextBridge })));
 const ToastHost = lazy(() => import("@/shared/components/toast-host").then((m) => ({ default: m.ToastHost })));
+const GuestMigrationBridge = lazyRetry(
+  () => afterPublicFirstPaint(() => import("@/domains/auth/components/guest-migration-bridge").then((m) => ({ default: m.GuestMigrationBridge }))),
+  "GuestMigrationBridge",
+);
+const CommandPaletteHost = lazyRetry(
+  () => afterPublicFirstPaint(() => import("@/shared/components/command-palette-host").then((m) => ({ default: m.CommandPaletteHost }))),
+  "CommandPaletteHost",
+);
 const ServiceCapabilityRuntime = lazy(() => afterPublicFirstPaint(() => import("@/app/service-state/ServiceCapabilityRuntime").then((m) => ({ default: m.ServiceCapabilityRuntime }))));
 const ServiceDegradedBanner = lazy(() => afterPublicFirstPaint(() => import("@/app/service-state/ServiceDegradedBanner").then((m) => ({ default: m.ServiceDegradedBanner }))));
 const AmbientExperienceHost = lazy(() => afterPublicFirstPaint(() => import("@/shared/ambient/AmbientExperienceHost").then((m) => ({ default: m.AmbientExperienceHost }))));
@@ -72,13 +78,17 @@ function CreatorContinuityTracker() {
     if (binding?.surface === "protected" || binding?.districtId === "observatory") {
       return;
     }
-    recordCreatorDestination(pathname, search);
+    let cancelled = false;
+    void import("./creator-continuity-runtime-entry").then((mod) => {
+      if (!cancelled) mod.recordCreatorDestination(pathname, search);
+    }).catch(() => {});
     recordSiteRouteVisit(pathname);
     const projectId = activeProjectIdFromLocation(pathname, search);
     if (projectId && typeof window !== "undefined") {
       writeActiveProjectContext(window.sessionStorage, projectId);
     }
     return () => {
+      cancelled = true;
       void import("@/shared/runtime/intelligent-resource-cache").then((mod) => {
         mod.getSharedResourceCache().releaseScope(`route:${pathname}`);
       });
@@ -364,7 +374,7 @@ export function AppShell({
       </Suspense>
       <DeferredTooltipLayer studioEditor={studioEditor} />
       <Suspense fallback={null}><StoreSync /></Suspense>
-      <GuestMigrationBridge />
+      <Suspense fallback={null}><GuestMigrationBridge /></Suspense>
       <AccountNudgeHost />
       <AuthModalRequestHost />
       {pwaInstallPromptAllowed ? (
@@ -436,7 +446,9 @@ export function AppShell({
           </WorkspaceAccountContext.Provider>
         </main>
         {immersiveVirtualExperience ? null : footer}
-        {showCommandPalette && !protectedCampus ? <CommandPaletteHost /> : null}
+        {showCommandPalette && !protectedCampus ? (
+          <Suspense fallback={null}><CommandPaletteHost /></Suspense>
+        ) : null}
         {protectedCampus && !immersiveVirtualExperience ? <ProtectedSearchRedirect /> : null}
         {showGlobalOverlays && !protectedCampus ? <DeferredGlobalOverlays /> : null}
         {immersiveVirtualExperience ? null : floatingControls}

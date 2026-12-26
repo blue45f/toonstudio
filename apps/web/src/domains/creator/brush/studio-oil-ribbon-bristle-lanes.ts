@@ -457,6 +457,27 @@ export function tuftRestRadiusIsFrozen(
     && stations.length >= STUDIO_OIL_PHYSICS_REST_RADIUS_ANCHOR_STATIONS;
 }
 
+interface PhysicsInputScratch {
+  readonly stationXs: number[];
+  readonly stationYs: number[];
+  readonly pressures: number[];
+  settled: number;
+  hasProxyPressures: boolean;
+  firstStation: OilCarrierStation | undefined;
+  boundaryStation: OilCarrierStation | undefined;
+}
+
+interface LoadInputScratch {
+  readonly pressures: number[];
+  settled: number;
+  hasProxyPressures: boolean;
+  firstStation: OilCarrierStation | undefined;
+  boundaryStation: OilCarrierStation | undefined;
+}
+
+const physicsInputScratchByPlanner = new WeakMap<StudioBristlePhysicsOilPlanner, PhysicsInputScratch>();
+const loadInputScratchByPlanner = new WeakMap<StudioOilBristleLoadDynamicsPlanner, LoadInputScratch>();
+
 export function planBristlePhysics(
   stations: readonly OilCarrierStation[],
   options: StudioOilRibbonCarrierBristlePhysicsOptions,
@@ -469,12 +490,68 @@ export function planBristlePhysics(
   if (stations.length < 2) return undefined;
   const laneCount = resolveBristleCount(stations);
   if (laneCount <= 0) return undefined;
-  const pressures = options.pressures && options.pressures.length > 0
-    ? options.pressures
-    : stations.map((station) => pressureProxyFromStationOpacity(station.opacity));
+  const hasExplicitPressures = Boolean(options.pressures && options.pressures.length > 0);
+  let stationXs: number[];
+  let stationYs: number[];
+  let pressures: readonly number[];
+  if (resume) {
+    let scratch = physicsInputScratchByPlanner.get(resume.planner);
+    if (!scratch) {
+      scratch = {
+        stationXs: [],
+        stationYs: [],
+        pressures: [],
+        settled: 0,
+        hasProxyPressures: false,
+        firstStation: undefined,
+        boundaryStation: undefined,
+      };
+      physicsInputScratchByPlanner.set(resume.planner, scratch);
+    }
+    const n = stations.length;
+    const prevSettled = scratch.settled;
+    const canReusePrefix =
+      prevSettled > 0
+      && resume.settled >= prevSettled
+      && n >= prevSettled
+      && scratch.firstStation === stations[0]
+      && scratch.boundaryStation === stations[prevSettled - 1];
+    const start = canReusePrefix ? prevSettled : 0;
+    scratch.stationXs.length = n;
+    scratch.stationYs.length = n;
+    for (let i = start; i < n; i += 1) {
+      const station = stations[i]!;
+      scratch.stationXs[i] = station.x;
+      scratch.stationYs[i] = station.y;
+    }
+    stationXs = scratch.stationXs;
+    stationYs = scratch.stationYs;
+    if (hasExplicitPressures) {
+      pressures = options.pressures!;
+      scratch.hasProxyPressures = false;
+    } else {
+      const pressureStart = canReusePrefix && scratch.hasProxyPressures ? prevSettled : 0;
+      scratch.pressures.length = n;
+      for (let i = pressureStart; i < n; i += 1) {
+        scratch.pressures[i] = pressureProxyFromStationOpacity(stations[i]!.opacity);
+      }
+      pressures = scratch.pressures;
+      scratch.hasProxyPressures = true;
+    }
+    const nextSettled = Math.min(resume.settled, n);
+    scratch.settled = nextSettled;
+    scratch.firstStation = stations[0];
+    scratch.boundaryStation = nextSettled > 0 ? stations[nextSettled - 1] : undefined;
+  } else {
+    stationXs = stations.map((station) => station.x);
+    stationYs = stations.map((station) => station.y);
+    pressures = hasExplicitPressures
+      ? options.pressures!
+      : stations.map((station) => pressureProxyFromStationOpacity(station.opacity));
+  }
   const input = {
-    stationXs: stations.map((station) => station.x),
-    stationYs: stations.map((station) => station.y),
+    stationXs,
+    stationYs,
     laneCount,
     seed: Math.floor(finite(options.seed, 0)),
     // Tuft rest half-width — the offset stream's normalization radius.
@@ -512,9 +589,49 @@ export function planLoadDynamics(
   if (stations.length < 2) return undefined;
   const laneCount = resolveBristleCount(stations);
   if (laneCount <= 0) return undefined;
-  const pressures = options.pressures && options.pressures.length > 0
-    ? options.pressures
-    : stations.map((station) => pressureProxyFromStationOpacity(station.opacity));
+  const hasExplicitPressures = Boolean(options.pressures && options.pressures.length > 0);
+  let pressures: readonly number[];
+  if (resume && !hasExplicitPressures) {
+    let scratch = loadInputScratchByPlanner.get(resume.planner);
+    if (!scratch) {
+      scratch = {
+        pressures: [],
+        settled: 0,
+        hasProxyPressures: false,
+        firstStation: undefined,
+        boundaryStation: undefined,
+      };
+      loadInputScratchByPlanner.set(resume.planner, scratch);
+    }
+    const n = stations.length;
+    const prevSettled = scratch.settled;
+    const canReusePrefix =
+      prevSettled > 0
+      && scratch.hasProxyPressures
+      && resume.settled >= prevSettled
+      && n >= prevSettled
+      && scratch.firstStation === stations[0]
+      && scratch.boundaryStation === stations[prevSettled - 1];
+    const start = canReusePrefix ? prevSettled : 0;
+    scratch.pressures.length = n;
+    for (let i = start; i < n; i += 1) {
+      scratch.pressures[i] = pressureProxyFromStationOpacity(stations[i]!.opacity);
+    }
+    pressures = scratch.pressures;
+    const nextSettled = Math.min(resume.settled, n);
+    scratch.settled = nextSettled;
+    scratch.hasProxyPressures = true;
+    scratch.firstStation = stations[0];
+    scratch.boundaryStation = nextSettled > 0 ? stations[nextSettled - 1] : undefined;
+  } else {
+    pressures = hasExplicitPressures
+      ? options.pressures!
+      : stations.map((station) => pressureProxyFromStationOpacity(station.opacity));
+    if (resume) {
+      const scratch = loadInputScratchByPlanner.get(resume.planner);
+      if (scratch) scratch.hasProxyPressures = false;
+    }
+  }
   const input = {
     stationCount: stations.length,
     laneCount,

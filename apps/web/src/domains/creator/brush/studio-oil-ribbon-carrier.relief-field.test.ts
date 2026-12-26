@@ -37,6 +37,7 @@ import {
   StudioOilRibbonCarrierPlanner,
   studioOilRibbonProgramsForBrush,
 } from "./studio-oil-ribbon-carrier";
+import { resolvePaddedImpastoGrid } from "./studio-oil-ribbon-impasto-grid-helpers";
 
 const SEED = fxBrushSeedFromKey("relief-field-shapes");
 const BRUSH = "oil--impasto-ribbon";
@@ -151,4 +152,35 @@ describe("StudioOilRibbonCarrierPlanner — retained relief field vs a one-shot 
       expect(compared).toBeGreaterThan(samples / 2);
     }, 900_000);
   }
+
+  it("pads impasto grids to 32-cell multiples with integer origin shifts and clamps above 40k cells", () => {
+    const cell = 1.25;
+    const tight = {
+      cell,
+      originX: -5 * cell,
+      originY: 3 * cell,
+      gridWidth: 40,
+      gridHeight: 20,
+      bristleCount: 16,
+      hairStride: 2,
+      hairOffset: 1,
+    };
+    const padded = resolvePaddedImpastoGrid(tight, null, false);
+    expect(padded.cell).toBe(tight.cell);
+    expect(padded.bristleCount).toBe(tight.bristleCount);
+    expect(padded.hairStride).toBe(tight.hairStride);
+    expect(padded.hairOffset).toBe(tight.hairOffset);
+    expect(Math.round(padded.originX / cell) % 32 === 0).toBe(true);
+    expect(Math.round(padded.originY / cell) % 32 === 0).toBe(true);
+    expect((Math.round(padded.originX / cell) + padded.gridWidth) % 32 === 0).toBe(true);
+    expect((Math.round(padded.originY / cell) + padded.gridHeight) % 32 === 0).toBe(true);
+    expect(Number.isInteger((tight.originX - padded.originX) / cell)).toBe(true);
+    expect(Number.isInteger((tight.originY - padded.originY) / cell)).toBe(true);
+    // Slight growth inside the same 32-cell bucket produces the exact same grid.
+    const grown = resolvePaddedImpastoGrid({ ...tight, gridWidth: 45, gridHeight: 24 }, padded, true);
+    expect(grown).toEqual(padded);
+    // Exceeding the 40,000-cell cap clamps back to tight bounds deterministically.
+    const oversized = { ...tight, originX: cell, originY: cell, gridWidth: 220, gridHeight: 180 };
+    expect(resolvePaddedImpastoGrid(oversized, null, false)).toEqual(oversized);
+  });
 });

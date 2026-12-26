@@ -98,7 +98,7 @@ export function handleStudioStagePointerRetouchAndMaskUp(
     clearQuickMaskDragPreview();
     const qm = quickMaskSessionRef.current;
     if (qm && session.elId === qm.elId && session.points.length > 0) {
-      applyMaskStrokeDabs(
+      const dirty = applyMaskStrokeDabs(
         qm.mask,
         qm.maskW,
         qm.maskH,
@@ -113,7 +113,18 @@ export function handleStudioStagePointerRetouchAndMaskUp(
           mode: quickMaskBrushMode,
         },
       );
-      refreshQuickMaskTint();
+      if (dirty) {
+        const prev = qm.pendingTintDirty;
+        qm.pendingTintDirty = prev
+          ? {
+              x0: Math.min(prev.x0, dirty.x0),
+              y0: Math.min(prev.y0, dirty.y0),
+              x1: Math.max(prev.x1, dirty.x1),
+              y1: Math.max(prev.y1, dirty.y1),
+            }
+          : dirty;
+        refreshQuickMaskTint();
+      }
     }
     return true;
   }

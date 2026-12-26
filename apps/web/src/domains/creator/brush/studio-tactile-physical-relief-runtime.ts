@@ -72,11 +72,19 @@ const reliefListeners = new Set<(mode: StudioTactileReliefMode) => void>();
 let scratchCanvas: HTMLCanvasElement | null = null;
 let scratchCtx: CanvasRenderingContext2D | null = null;
 const pooledFields: (Float32Array | null)[] = [null, null, null];
+let pooledSubRgba: Uint8ClampedArray | null = null;
 function acquirePooledFloat32Field(slot: 0 | 1 | 2, total: number): Float32Array {
   if (total > 1_048_576) return new Float32Array(total);
   let buf = pooledFields[slot];
   if (!buf || buf.length < total) pooledFields[slot] = buf = new Float32Array(Math.max(total, 65536));
   return buf.subarray(0, total);
+}
+function acquirePooledSubRgba(byteLength: number): Uint8ClampedArray {
+  if (byteLength > 4_194_304) return new Uint8ClampedArray(byteLength);
+  if (!pooledSubRgba || pooledSubRgba.length < byteLength) {
+    pooledSubRgba = new Uint8ClampedArray(Math.max(byteLength, 262_144));
+  }
+  return pooledSubRgba.subarray(0, byteLength);
 }
 
 function clamp01(value: number): number {
@@ -428,6 +436,10 @@ export function applyStudioTactilePhysicalReliefToRgba(
   const alphaField = isSobelReliefProfile ? null : acquirePooledFloat32Field(1, total);
   const toothField = isSobelReliefProfile ? null : acquirePooledFloat32Field(2, total);
   let touchedPixels = 0;
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
 
   for (let y = 0; y < height; y += 1) {
     const wy = originY + y * invScale;
@@ -441,6 +453,10 @@ export function applyStudioTactilePhysicalReliefToRgba(
         continue;
       }
       touchedPixels += 1;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
       const aNorm = a / 255;
       const wx = originX + x * invScale;
       const tooth = sampleDeterministicPaperToothHeight(wx, wy, seed);
@@ -461,10 +477,16 @@ export function applyStudioTactilePhysicalReliefToRgba(
 
   if (touchedPixels === 0) return 0;
 
-  const x0 = Math.max(0, options.innerX ?? 0);
-  const y0 = Math.max(0, options.innerY ?? 0);
-  const x1 = Math.min(width, x0 + (options.innerWidth ?? width));
-  const y1 = Math.min(height, y0 + (options.innerHeight ?? height));
+  const reqX0 = Math.max(0, options.innerX ?? 0);
+  const reqY0 = Math.max(0, options.innerY ?? 0);
+  const reqX1 = Math.min(width, reqX0 + (options.innerWidth ?? width));
+  const reqY1 = Math.min(height, reqY0 + (options.innerHeight ?? height));
+  const margin = isSobelReliefProfile ? 1 : 0;
+  const x0 = Math.max(reqX0, minX - margin);
+  const y0 = Math.max(reqY0, minY - margin);
+  const x1 = Math.min(reqX1, maxX + 1 + margin);
+  const y1 = Math.min(reqY1, maxY + 1 + margin);
+  if (x0 >= x1 || y0 >= y1) return touchedPixels;
 
   if (profile === "impasto-oil" || profile === "wet-bristle-ink") {
     const metallicId = options.metallicPigment ?? getStudioRebelleEnvironment().metallicPigment;
@@ -475,25 +497,67 @@ export function applyStudioTactilePhysicalReliefToRgba(
       options.lightElevationDeg,
     );
     const fullFrame = x0 === 0 && y0 === 0 && x1 === width && y1 === height;
-    const wasmLit = tryWasmApplyImpastoSobelReliefRgba(
-      rgba,
-      heightField!,
-      heightField!,
-      width,
-      height,
-      params5,
-      fullFrame ? rgba : undefined,
-    );
-    if (wasmLit) {
-      if (!fullFrame) {
-        const rowBytes = (x1 - x0) * 4;
-        for (let y = y0; y < y1; y += 1) {
-          const offset = (y * width + x0) * 4;
-          rgba.set(wasmLit.rgba.subarray(offset, offset + rowBytes), offset);
-        }
+    let subX0 = Math.max(0, x0 - 1);
+    let subY0 = Math.max(0, y0 - 1);
+    let subX1 = Math.min(width, x1 + 1);
+    let subY1 = Math.min(height, y1 + 1);
+    if (subX1 - subX0 < 3) { subX0 = Math.max(0, Math.min(subX0, width - 3)); subX1 = subX0 + 3; }
+    if (subY1 - subY0 < 3) { subY0 = Math.max(0, Math.min(subY0, height - 3)); subY1 = subY0 + 3; }
+    const subW = subX1 - subX0;
+    const subH = subY1 - subY0;
+    const useSubRectWasm = subW * subH < total;
+
+    if (useSubRectWasm) {
+      const subPx = subW * subH;
+      const subRgba = acquirePooledSubRgba(subPx * 4);
+      const subHeight = acquirePooledFloat32Field(2, subPx);
+      const rowBytes = subW * 4;
+      for (let sy = 0; sy < subH; sy += 1) {
+        const srcRow = (subY0 + sy) * width + subX0;
+        const dstRow = sy * subW;
+        subRgba.set(rgba.subarray(srcRow * 4, srcRow * 4 + rowBytes), dstRow * 4);
+        subHeight.set(heightField!.subarray(srcRow, srcRow + subW), dstRow);
       }
-      applyMetallicFoilHighlightSlice(rgba, heightField!, width, x0, y0, x1, y1, metallicId, params5);
-      return touchedPixels;
+      const wasmLit = tryWasmApplyImpastoSobelReliefRgba(
+        subRgba,
+        subHeight,
+        subHeight,
+        subW,
+        subH,
+        params5,
+        subRgba,
+      );
+      if (wasmLit) {
+        const copyBytes = (x1 - x0) * 4;
+        for (let y = y0; y < y1; y += 1) {
+          const srcOffset = ((y - subY0) * subW + (x0 - subX0)) * 4;
+          const dstOffset = (y * width + x0) * 4;
+          rgba.set(wasmLit.rgba.subarray(srcOffset, srcOffset + copyBytes), dstOffset);
+        }
+        applyMetallicFoilHighlightSlice(rgba, heightField!, width, x0, y0, x1, y1, metallicId, params5);
+        return touchedPixels;
+      }
+    } else {
+      const wasmLit = tryWasmApplyImpastoSobelReliefRgba(
+        rgba,
+        heightField!,
+        heightField!,
+        width,
+        height,
+        params5,
+        fullFrame ? rgba : undefined,
+      );
+      if (wasmLit) {
+        if (!fullFrame) {
+          const rowBytes = (x1 - x0) * 4;
+          for (let y = y0; y < y1; y += 1) {
+            const offset = (y * width + x0) * 4;
+            rgba.set(wasmLit.rgba.subarray(offset, offset + rowBytes), offset);
+          }
+        }
+        applyMetallicFoilHighlightSlice(rgba, heightField!, width, x0, y0, x1, y1, metallicId, params5);
+        return touchedPixels;
+      }
     }
     applyImpastoSobelFallbackSlice(rgba, heightField!, width, height, x0, y0, x1, y1, params5);
     applyMetallicFoilHighlightSlice(rgba, heightField!, width, x0, y0, x1, y1, metallicId, params5);

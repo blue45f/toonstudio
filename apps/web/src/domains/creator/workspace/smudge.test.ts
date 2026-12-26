@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { smudgeBrushWeight, smudgeStroke } from "./smudge";
 import type { SmudgePixelPoint } from "./smudge-path";
@@ -234,5 +234,88 @@ describe("smudgeStroke", () => {
     // Late along the stroke (x=16), fingertip pigment has decayed toward the white canvas
     const late = pixelAt(data, W, 16, 5);
     expect(late[1]).toBeGreaterThan(early[1]);
+  });
+
+  it("allocates lazy 64x64 Int8Array residual tiles only for touched tiles on a sparse stroke", () => {
+    const dim = 512;
+    const data = new Uint8ClampedArray(dim * dim * 4);
+    for (let y = 0; y < 80; y += 1) {
+      for (let x = 0; x < 80; x += 1) {
+        const idx = (y * dim + x) * 4;
+        data[idx] = (x * 3) & 255;
+        data[idx + 1] = (y * 3) & 255;
+        data[idx + 2] = 120;
+        data[idx + 3] = 255;
+      }
+    }
+    const OrigInt8Array = globalThis.Int8Array;
+    const allocatedLengths: number[] = [];
+    const TrackingInt8Array = new Proxy(OrigInt8Array, {
+      construct(target, args, newTarget) {
+        const instance = Reflect.construct(target, args, newTarget) as Int8Array;
+        allocatedLengths.push(instance.length);
+        return instance;
+      },
+    });
+    vi.stubGlobal("Int8Array", TrackingInt8Array);
+    try {
+      smudgeStroke(
+        data,
+        dim,
+        dim,
+        [
+          { x: 10, y: 12 },
+          { x: 24, y: 18 },
+        ],
+        8,
+        0.35,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(allocatedLengths.length).toBeGreaterThanOrEqual(1);
+    expect(allocatedLengths.length).toBeLessThanOrEqual(4);
+    expect(allocatedLengths.every((len) => len === 64 * 64 * 4)).toBe(true);
+    expect(allocatedLengths.reduce((sum, len) => sum + len, 0)).toBeLessThan(dim * dim * 4);
+  });
+
+  it("preserves sub-LSB residual accumulation identically across 64x64 tile boundaries", () => {
+    const w = 136;
+    const h = 136;
+    const init = () =>
+      makeImageData(w, h, (x, y) => [
+        Math.min(255, Math.floor(x * 1.8)),
+        Math.min(255, Math.floor(y * 1.8)),
+        120,
+        255,
+      ]);
+    const original = init();
+    const tiled = init();
+    // Repeated low-strength drag across x=63..64 and y=63..64 tile seams:
+    // without sub-LSB residuals, 1/256 rounding stops moving gentle gradients.
+    const pts: SmudgePixelPoint[] = [
+      { x: 52, y: 63 },
+      { x: 76, y: 64 },
+      { x: 63, y: 74 },
+      { x: 64, y: 52 },
+    ];
+    smudgeStroke(tiled, w, h, pts, 12, 0.08);
+    // Pixels outside the stroke must remain untouched
+    expect(pixelAt(tiled, w, 120, 120)).toEqual(pixelAt(original, w, 120, 120));
+    expect(pixelAt(tiled, w, 10, 10)).toEqual(pixelAt(original, w, 10, 10));
+    // Verify subtle gradient inside stroke across all 4 tiles around (63..64, 63..64) actually shifted
+    let seamDiffs = 0;
+    for (let y = 60; y <= 67; y += 1) {
+      for (let x = 60; x <= 67; x += 1) {
+        if (pixelAt(tiled, w, x, y).join(",") !== pixelAt(original, w, x, y).join(",")) {
+          seamDiffs += 1;
+        }
+      }
+    }
+    expect(seamDiffs).toBeGreaterThan(0);
+    // Determinism across repeated runs
+    const rerun = init();
+    smudgeStroke(rerun, w, h, pts, 12, 0.08);
+    expect(tiled).toEqual(rerun);
   });
 });

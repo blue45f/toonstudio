@@ -270,18 +270,10 @@ export function detectMicroDetailProtectionMask(
       if (y < minY) minY = y;
       if (y > maxY) maxY = y;
 
-      const neighbors = [
-        x > 0 ? idx - 1 : -1,
-        x + 1 < width ? idx + 1 : -1,
-        y > 0 ? idx - width : -1,
-        y + 1 < height ? idx + width : -1,
-      ];
-      for (const n of neighbors) {
-        if (n >= 0 && inkBarrier[n] === 0 && visited[n] === 0) {
-          visited[n] = 1;
-          queue[tail++] = n;
-        }
-      }
+      if (x > 0 && inkBarrier[idx - 1] === 0 && visited[idx - 1] === 0) { visited[idx - 1] = 1; queue[tail++] = idx - 1; }
+      if (x + 1 < width && inkBarrier[idx + 1] === 0 && visited[idx + 1] === 0) { visited[idx + 1] = 1; queue[tail++] = idx + 1; }
+      if (y > 0 && inkBarrier[idx - width] === 0 && visited[idx - width] === 0) { visited[idx - width] = 1; queue[tail++] = idx - width; }
+      if (y + 1 < height && inkBarrier[idx + width] === 0 && visited[idx + width] === 0) { visited[idx + width] = 1; queue[tail++] = idx + width; }
     }
 
     if (!touchesEdge && tail > 0 && tail < threshold) {
@@ -342,13 +334,14 @@ function countNewlyEnclosedAtRadius(params: {
   readonly width: number;
   readonly height: number;
   readonly radiusPx: number;
+  readonly visited: Uint8Array;
+  readonly queue: Int32Array;
   readonly seeds?: readonly { readonly x: number; readonly y: number }[];
 }): { readonly enclosedCount: number; readonly allSeedsEnclosed: boolean } {
-  const { borderOpenMask, distSq, width, height, radiusPx, seeds } = params;
+  const { borderOpenMask, distSq, width, height, radiusPx, visited, queue, seeds } = params;
   const total = width * height;
   const rSq = radiusPx * radiusPx;
-  const visited = new Uint8Array(total);
-  const queue = new Int32Array(total);
+  visited.fill(0);
 
   let head = 0;
   let tail = 0;
@@ -377,7 +370,7 @@ function countNewlyEnclosedAtRadius(params: {
   }
 
   let enclosedCount = 0;
-  const enclosedMask = seeds && seeds.length > 0 ? new Uint8Array(total) : null;
+  const hasSeeds = Boolean(seeds && seeds.length > 0);
 
   for (let start = 0; start < total; start += 1) {
     if (borderOpenMask[start] !== 1 || distSq[start]! <= rSq || visited[start] !== 0) continue;
@@ -389,41 +382,67 @@ function countNewlyEnclosedAtRadius(params: {
       const idx = queue[cHead++]!;
       const x = idx % width;
       const y = (idx - x) / width;
-      const neighbors = [
-        x > 0 ? idx - 1 : -1,
-        x + 1 < width ? idx + 1 : -1,
-        y > 0 ? idx - width : -1,
-        y + 1 < height ? idx + width : -1,
-      ];
-      for (const n of neighbors) {
-        if (n >= 0 && borderOpenMask[n] === 1 && distSq[n]! > rSq && visited[n] === 0) {
-          visited[n] = 2;
-          queue[cTail++] = n;
-        }
-      }
+      if (x > 0 && borderOpenMask[idx - 1] === 1 && distSq[idx - 1]! > rSq && visited[idx - 1] === 0) { visited[idx - 1] = 2; queue[cTail++] = idx - 1; }
+      if (x + 1 < width && borderOpenMask[idx + 1] === 1 && distSq[idx + 1]! > rSq && visited[idx + 1] === 0) { visited[idx + 1] = 2; queue[cTail++] = idx + 1; }
+      if (y > 0 && borderOpenMask[idx - width] === 1 && distSq[idx - width]! > rSq && visited[idx - width] === 0) { visited[idx - width] = 2; queue[cTail++] = idx - width; }
+      if (y + 1 < height && borderOpenMask[idx + width] === 1 && distSq[idx + width]! > rSq && visited[idx + width] === 0) { visited[idx + width] = 2; queue[cTail++] = idx + width; }
     }
     if (cTail >= 4) {
       enclosedCount += 1;
-      if (enclosedMask) {
-        for (let i = 0; i < cTail; i += 1) enclosedMask[queue[i]!] = 1;
-      }
+    } else if (hasSeeds) {
+      for (let i = 0; i < cTail; i += 1) visited[queue[i]!] = 3;
     }
   }
 
   const allSeedsEnclosed = Boolean(
-    seeds &&
-      seeds.length > 0 &&
-      enclosedMask &&
-      seeds.every((seed) => {
+    hasSeeds &&
+      seeds!.every((seed) => {
         const sx = Math.floor(seed.x);
         const sy = Math.floor(seed.y);
         if (sx < 0 || sx >= width || sy < 0 || sy >= height) return true;
         const idx = sy * width + sx;
-        return borderOpenMask[idx] === 0 || enclosedMask[idx] === 1;
+        return borderOpenMask[idx] === 0 || visited[idx] === 2;
       }),
   );
 
   return { enclosedCount, allSeedsEnclosed };
+}
+
+function estimateLineartGapCloseRadiusFromField(params: {
+  readonly borderOpenMask: Uint8Array;
+  readonly distSq: Float32Array;
+  readonly width: number;
+  readonly height: number;
+  readonly seeds?: readonly { readonly x: number; readonly y: number }[];
+}): number {
+  const { borderOpenMask, distSq, width, height, seeds } = params;
+  const total = width * height;
+  const visited = new Uint8Array(total);
+  const queue = new Int32Array(total);
+  let bestRadius = 0;
+  let bestEnclosedCount = 0;
+
+  for (let r = 1; r <= MAX_GAP_CLOSE_RADIUS_PX; r += 1) {
+    const check = countNewlyEnclosedAtRadius({
+      borderOpenMask,
+      distSq,
+      width,
+      height,
+      radiusPx: r,
+      visited,
+      queue,
+      seeds,
+    });
+    if (seeds && seeds.length > 0 && check.allSeedsEnclosed) {
+      return r;
+    }
+    if (check.enclosedCount > bestEnclosedCount) {
+      bestEnclosedCount = check.enclosedCount;
+      bestRadius = r;
+    }
+  }
+
+  return bestRadius;
 }
 
 /**
@@ -451,28 +470,13 @@ export function estimateLineartGapCloseRadius(
   }
 
   const distSq = computeExactSquaredDistanceField(inkBarrier, width, height);
-  let bestRadius = 0;
-  let bestEnclosedCount = 0;
-
-  for (let r = 1; r <= MAX_GAP_CLOSE_RADIUS_PX; r += 1) {
-    const check = countNewlyEnclosedAtRadius({
-      borderOpenMask,
-      distSq,
-      width,
-      height,
-      radiusPx: r,
-      seeds: options?.seeds,
-    });
-    if (options?.seeds && options.seeds.length > 0 && check.allSeedsEnclosed) {
-      return r;
-    }
-    if (check.enclosedCount > bestEnclosedCount) {
-      bestEnclosedCount = check.enclosedCount;
-      bestRadius = r;
-    }
-  }
-
-  return bestRadius;
+  return estimateLineartGapCloseRadiusFromField({
+    borderOpenMask,
+    distSq,
+    width,
+    height,
+    seeds: options?.seeds,
+  });
 }
 
 /**
@@ -494,12 +498,37 @@ export function closeLineartGapsWithDetailGuard(
 
   const requested = options?.gapCloseRadiusPx ?? "auto";
   const autoEstimated = requested === "auto";
-  const appliedRadiusPx = autoEstimated
-    ? estimateLineartGapCloseRadius(lineart, {
-        inkLuminanceThreshold: options?.inkLuminanceThreshold,
+  let precomputedDistSq: Float32Array | null = null;
+  let appliedRadiusPx: number;
+  if (width <= 2 || height <= 2) {
+    appliedRadiusPx = 0;
+  } else if (autoEstimated) {
+    const borderOpenMask = computeBorderOpenMask(originalInkBarrier, width, height);
+    const hasLeakingSeed =
+      !options?.seeds ||
+      options.seeds.length === 0 ||
+      options.seeds.some((seed) => {
+        const sx = Math.floor(seed.x);
+        const sy = Math.floor(seed.y);
+        if (sx < 0 || sx >= width || sy < 0 || sy >= height) return false;
+        const idx = sy * width + sx;
+        return originalInkBarrier[idx] === 0 && borderOpenMask[idx] === 1;
+      });
+    if (!hasLeakingSeed) {
+      appliedRadiusPx = 0;
+    } else {
+      precomputedDistSq = computeExactSquaredDistanceField(originalInkBarrier, width, height);
+      appliedRadiusPx = estimateLineartGapCloseRadiusFromField({
+        borderOpenMask,
+        distSq: precomputedDistSq,
+        width,
+        height,
         seeds: options?.seeds,
-      })
-    : Math.round(clamp(requested, 0, MAX_GAP_CLOSE_RADIUS_PX));
+      });
+    }
+  } else {
+    appliedRadiusPx = Math.round(clamp(requested, 0, MAX_GAP_CLOSE_RADIUS_PX));
+  }
 
   const closedBarrier = new Uint8Array(originalInkBarrier);
   if (appliedRadiusPx <= 0 || width <= 2 || height <= 2) {
@@ -515,7 +544,7 @@ export function closeLineartGapsWithDetailGuard(
     };
   }
 
-  const distSq = computeExactSquaredDistanceField(originalInkBarrier, width, height);
+  const distSq = precomputedDistSq ?? computeExactSquaredDistanceField(originalInkBarrier, width, height);
   const rSq = appliedRadiusPx * appliedRadiusPx;
   const owner = new Int32Array(total).fill(-1);
   const queue = new Int32Array(total);
@@ -541,24 +570,10 @@ export function closeLineartGapsWithDetailGuard(
       const idx = queue[cHead++]!;
       const x = idx % width;
       const y = (idx - x) / width;
-      const neighbors = [
-        x > 0 ? idx - 1 : -1,
-        x + 1 < width ? idx + 1 : -1,
-        y > 0 ? idx - width : -1,
-        y + 1 < height ? idx + width : -1,
-      ];
-      for (const n of neighbors) {
-        if (
-          n >= 0 &&
-          originalInkBarrier[n] === 0 &&
-          distSq[n]! > rSq &&
-          owner[n] === -1 &&
-          microDetailProtection.mask[n] === 0
-        ) {
-          owner[n] = compId;
-          queue[bfsTail++] = n;
-        }
-      }
+      if (x > 0 && originalInkBarrier[idx - 1] === 0 && distSq[idx - 1]! > rSq && owner[idx - 1] === -1 && microDetailProtection.mask[idx - 1] === 0) { owner[idx - 1] = compId; queue[bfsTail++] = idx - 1; }
+      if (x + 1 < width && originalInkBarrier[idx + 1] === 0 && distSq[idx + 1]! > rSq && owner[idx + 1] === -1 && microDetailProtection.mask[idx + 1] === 0) { owner[idx + 1] = compId; queue[bfsTail++] = idx + 1; }
+      if (y > 0 && originalInkBarrier[idx - width] === 0 && distSq[idx - width]! > rSq && owner[idx - width] === -1 && microDetailProtection.mask[idx - width] === 0) { owner[idx - width] = compId; queue[bfsTail++] = idx - width; }
+      if (y + 1 < height && originalInkBarrier[idx + width] === 0 && distSq[idx + width]! > rSq && owner[idx + width] === -1 && microDetailProtection.mask[idx + width] === 0) { owner[idx + width] = compId; queue[bfsTail++] = idx + width; }
     }
   }
 
@@ -568,23 +583,10 @@ export function closeLineartGapsWithDetailGuard(
     const compId = owner[idx]!;
     const x = idx % width;
     const y = (idx - x) / width;
-    const neighbors = [
-      x > 0 ? idx - 1 : -1,
-      x + 1 < width ? idx + 1 : -1,
-      y > 0 ? idx - width : -1,
-      y + 1 < height ? idx + width : -1,
-    ];
-    for (const n of neighbors) {
-      if (
-        n >= 0 &&
-        originalInkBarrier[n] === 0 &&
-        owner[n] === -1 &&
-        microDetailProtection.mask[n] === 0
-      ) {
-        owner[n] = compId;
-        queue[bfsTail++] = n;
-      }
-    }
+    if (x > 0 && originalInkBarrier[idx - 1] === 0 && owner[idx - 1] === -1 && microDetailProtection.mask[idx - 1] === 0) { owner[idx - 1] = compId; queue[bfsTail++] = idx - 1; }
+    if (x + 1 < width && originalInkBarrier[idx + 1] === 0 && owner[idx + 1] === -1 && microDetailProtection.mask[idx + 1] === 0) { owner[idx + 1] = compId; queue[bfsTail++] = idx + 1; }
+    if (y > 0 && originalInkBarrier[idx - width] === 0 && owner[idx - width] === -1 && microDetailProtection.mask[idx - width] === 0) { owner[idx - width] = compId; queue[bfsTail++] = idx - width; }
+    if (y + 1 < height && originalInkBarrier[idx + width] === 0 && owner[idx + width] === -1 && microDetailProtection.mask[idx + width] === 0) { owner[idx + width] = compId; queue[bfsTail++] = idx + width; }
   }
 
   let bridgedPixelCount = 0;
@@ -681,18 +683,10 @@ export function floodFillWithGapClosing(
     const y = (idx - x) / width;
     if (x === 0 || x === width - 1 || y === 0 || y === height - 1) leakedToBorder = true;
 
-    const neighbors = [
-      x > 0 ? idx - 1 : -1,
-      x + 1 < width ? idx + 1 : -1,
-      y > 0 ? idx - width : -1,
-      y + 1 < height ? idx + width : -1,
-    ];
-    for (const n of neighbors) {
-      if (n >= 0 && gapClose.closedBarrier[n] === 0 && mask[n] === 0) {
-        mask[n] = 255;
-        queue[tail++] = n;
-      }
-    }
+    if (x > 0 && gapClose.closedBarrier[idx - 1] === 0 && mask[idx - 1] === 0) { mask[idx - 1] = 255; queue[tail++] = idx - 1; }
+    if (x + 1 < width && gapClose.closedBarrier[idx + 1] === 0 && mask[idx + 1] === 0) { mask[idx + 1] = 255; queue[tail++] = idx + 1; }
+    if (y > 0 && gapClose.closedBarrier[idx - width] === 0 && mask[idx - width] === 0) { mask[idx - width] = 255; queue[tail++] = idx - width; }
+    if (y + 1 < height && gapClose.closedBarrier[idx + width] === 0 && mask[idx + width] === 0) { mask[idx + width] = 255; queue[tail++] = idx + width; }
   }
 
   return { mask, filledPixelCount: tail, leakedToBorder, gapClose };

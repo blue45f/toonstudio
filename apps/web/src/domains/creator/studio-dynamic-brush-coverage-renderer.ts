@@ -2531,31 +2531,27 @@ export function renderStudioDynamicBrushCoverage(
 ): StudioDynamicBrushCoverageRenderResult {
   const opacity = clampAlpha(options.opacity);
   if (marks.length === 0 || opacity <= 0) return { status: "empty" };
-  if (!marks.every(markIsValid)) {
-    return { status: "rejected", reason: "invalid-mark" };
+  if (!marks.every(markIsValid)) return { status: "rejected", reason: "invalid-mark" };
+  const cacheKey = !options.activeDraft ? options.committedCacheKey : undefined;
+  const scales = candidateScales(context, options.activeDraft);
+  let selectedPlan: TilePlan | null = null;
+  let selectedCacheEntry: CommittedCoverageCacheEntry | null = null;
+  if (cacheKey) {
+    for (const scale of scales) {
+      const cached = readCommittedCoverageCache(cacheKey, marks, scale);
+      if (cached) { selectedCacheEntry = cached; selectedPlan = cached.plan; break; }
+    }
   }
-
   const byteBudget = options.activeDraft
     ? STUDIO_DYNAMIC_COVERAGE_ACTIVE_BYTE_BUDGET
     : STUDIO_DYNAMIC_COVERAGE_COMMITTED_BYTE_BUDGET;
   const tileMarkReferenceBudget = options.activeDraft
     ? STUDIO_DYNAMIC_COVERAGE_ACTIVE_TILE_MARK_REFERENCE_BUDGET
     : STUDIO_DYNAMIC_COVERAGE_COMMITTED_TILE_MARK_REFERENCE_BUDGET;
-  const cacheKey = !options.activeDraft ? options.committedCacheKey : undefined;
   const factory = options.surfaceFactory ?? defaultSurfaceFactory;
-  let selectedPlan: TilePlan | null = null;
-  let selectedCacheEntry: CommittedCoverageCacheEntry | null = null;
   let lastFailure: "surface-budget" | "tile-mark-budget" = "surface-budget";
-  const scales = candidateScales(context, options.activeDraft);
   for (const scale of scales) {
-    const cached = cacheKey
-      ? readCommittedCoverageCache(cacheKey, marks, scale)
-      : null;
-    if (cached) {
-      selectedCacheEntry = cached;
-      selectedPlan = cached.plan;
-      break;
-    }
+    if (selectedCacheEntry) break;
     if (!options.activeDraft) {
       // Build one compact fixed-width index up front. The former path first accumulated as many as
       // 262,144 boxed number references, discarded them after admission failed, and then built the

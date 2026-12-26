@@ -530,8 +530,11 @@ export class StudioBristlePhysicsOilPlanner {
   private heldWidth = new Float64Array(0);
   private previousX = 0;
   private previousY = 0;
-  /** Output rows [0, marched), copied forward rather than recomputed. */
+  /** Geometrically grown backing arrays; rows [0, marched) stay valid across resumed calls. */
   private buffers: PhysicsOilBuffers | null = null;
+  private backingStationCapacity = 0;
+  private backingLaneCapacity = 0;
+  private marchScratch: PhysicsOilMarch | null = null;
 
   reset(): void {
     this.key = null;
@@ -542,6 +545,44 @@ export class StudioBristlePhysicsOilPlanner {
     this.previousX = 0;
     this.previousY = 0;
     this.buffers = null;
+    this.backingStationCapacity = 0;
+    this.backingLaneCapacity = 0;
+    this.marchScratch = null;
+  }
+
+  private ensureBuffers(stationCount: number, laneCount: number, copyPrefixStations: number): PhysicsOilBuffers {
+    const neededLaneElems = stationCount * laneCount;
+    if (
+      this.buffers !== null
+      && this.backingStationCapacity >= stationCount
+      && this.backingLaneCapacity >= neededLaneElems
+    ) {
+      return this.buffers;
+    }
+    const nextStationCap = Math.max(stationCount, this.backingStationCapacity * 2, 128);
+    const nextLaneCap = Math.max(nextStationCap * laneCount, neededLaneElems, this.backingLaneCapacity * 2);
+    const next: PhysicsOilBuffers = {
+      laneOffsetRatio: new Float64Array(nextLaneCap),
+      laneLoadMultiplier: new Float64Array(nextLaneCap),
+      laneWidthScale: new Float64Array(nextLaneCap),
+      spread: new Float64Array(nextStationCap),
+      splitDrive: new Float64Array(nextStationCap),
+      inkRatio: new Float64Array(nextStationCap),
+    };
+    if (copyPrefixStations > 0 && this.buffers !== null) {
+      const prev = this.buffers;
+      const lanePrefix = copyPrefixStations * laneCount;
+      next.laneOffsetRatio.set(prev.laneOffsetRatio.subarray(0, lanePrefix));
+      next.laneLoadMultiplier.set(prev.laneLoadMultiplier.subarray(0, lanePrefix));
+      next.laneWidthScale.set(prev.laneWidthScale.subarray(0, lanePrefix));
+      next.spread.set(prev.spread.subarray(0, copyPrefixStations));
+      next.splitDrive.set(prev.splitDrive.subarray(0, copyPrefixStations));
+      next.inkRatio.set(prev.inkRatio.subarray(0, copyPrefixStations));
+    }
+    this.buffers = next;
+    this.backingStationCapacity = nextStationCap;
+    this.backingLaneCapacity = nextLaneCap;
+    return next;
   }
 
   /**
@@ -594,31 +635,41 @@ export class StudioBristlePhysicsOilPlanner {
       / Math.max(1, state.config.bristleCount - 1);
     const explicitSpeeds = Array.isArray(input.speeds) && input.speeds.length > 0;
 
-    const buffers: PhysicsOilBuffers = {
-      laneOffsetRatio: new Float64Array(stationCount * laneCount),
-      laneLoadMultiplier: new Float64Array(stationCount * laneCount),
-      laneWidthScale: new Float64Array(stationCount * laneCount),
-      spread: new Float64Array(stationCount),
-      splitDrive: new Float64Array(stationCount),
-      inkRatio: new Float64Array(stationCount),
-    };
-    const march = createPhysicsMarch(state, laneCount, bristleCount);
+    const reusable = canResume ? this.marched : 0;
+    const buffers = this.ensureBuffers(stationCount, laneCount, reusable);
+
+    let march: PhysicsOilMarch;
+    if (
+      this.marchScratch !== null
+      && this.marchScratch.heldOffset.length === laneCount
+      && this.marchScratch.groupOf.length === bristleCount
+      && this.marchScratch.alphaSum.length === laneCount
+      && this.marchScratch.offsetSum.length === laneCount
+      && this.marchScratch.radiusSum.length === laneCount
+      && this.marchScratch.touchCount.length === laneCount
+    ) {
+      march = this.marchScratch;
+    } else {
+      march = createPhysicsMarch(state, laneCount, bristleCount);
+      this.marchScratch = march;
+    }
 
     if (canResume) {
-      const reusable = this.marched;
-      const previous = this.buffers!;
       restoreBristleBrushCarry(state, this.carry!);
       march.heldOffset.set(this.heldOffset);
       march.heldWidth.set(this.heldWidth);
       march.station = reusable;
       march.previousX = this.previousX;
       march.previousY = this.previousY;
-      buffers.laneOffsetRatio.set(previous.laneOffsetRatio.subarray(0, reusable * laneCount));
-      buffers.laneLoadMultiplier.set(previous.laneLoadMultiplier.subarray(0, reusable * laneCount));
-      buffers.laneWidthScale.set(previous.laneWidthScale.subarray(0, reusable * laneCount));
-      buffers.spread.set(previous.spread.subarray(0, reusable));
-      buffers.splitDrive.set(previous.splitDrive.subarray(0, reusable));
-      buffers.inkRatio.set(previous.inkRatio.subarray(0, reusable));
+    } else {
+      const fresh = createPhysicsMarch(state, laneCount, bristleCount);
+      march.heldOffset.set(fresh.heldOffset);
+      march.heldWidth.set(fresh.heldWidth);
+      march.station = 0;
+      march.previousX = fresh.previousX;
+      march.previousY = fresh.previousY;
+      if (this.heldOffset.length !== laneCount) this.heldOffset = new Float64Array(laneCount);
+      if (this.heldWidth.length !== laneCount) this.heldWidth = new Float64Array(laneCount);
     }
 
     const marchInputs = {
@@ -644,25 +695,25 @@ export class StudioBristlePhysicsOilPlanner {
     this.key = key;
     this.marched = march.station;
     this.carry = captureBristleBrushCarry(state);
-    this.heldOffset = march.heldOffset.slice();
-    this.heldWidth = march.heldWidth.slice();
+    this.heldOffset.set(march.heldOffset);
+    this.heldWidth.set(march.heldWidth);
     this.previousX = march.previousX;
     this.previousY = march.previousY;
-    this.buffers = buffers;
 
     marchPhysicsOil(state, march, buffers, marchInputs, stationCount);
 
+    const laneViewLength = stationCount * laneCount;
     return Object.freeze({
       version: STUDIO_BRISTLE_PHYSICS_OIL_V1_VERSION,
       stationCount,
       laneCount,
       bristleCount,
-      laneOffsetRatio: buffers.laneOffsetRatio,
-      laneLoadMultiplier: buffers.laneLoadMultiplier,
-      laneWidthScale: buffers.laneWidthScale,
-      spread: buffers.spread,
-      splitDrive: buffers.splitDrive,
-      inkRatio: buffers.inkRatio,
+      laneOffsetRatio: buffers.laneOffsetRatio.subarray(0, laneViewLength),
+      laneLoadMultiplier: buffers.laneLoadMultiplier.subarray(0, laneViewLength),
+      laneWidthScale: buffers.laneWidthScale.subarray(0, laneViewLength),
+      spread: buffers.spread.subarray(0, stationCount),
+      splitDrive: buffers.splitDrive.subarray(0, stationCount),
+      inkRatio: buffers.inkRatio.subarray(0, stationCount),
     });
   }
 }

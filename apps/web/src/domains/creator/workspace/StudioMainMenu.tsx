@@ -100,7 +100,7 @@ function MenuDropdown({
   t: (key: string, fallback?: string) => string;
 }): ReactElement {
   const preloadStudioFilterDialog = useStudioFilterDialogIntent();
-  const unavailableReasonLabel = localizeText(t, "Unavailable condition", "studio.mainMenu.unavailableReason");
+  const unavailableReasonLabel = localizeText(t, "사용 조건", "studio.mainMenu.unavailableReason");
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -603,7 +603,7 @@ export function StudioMainMenu({
     <div
       ref={menuBarRef}
       role="menubar"
-      aria-label={ariaLabel ?? localizeText(t, "Main menu", "studio.mainMenu.aria")}
+      aria-label={ariaLabel ?? localizeText(t, "메인 메뉴", "studio.mainMenu.aria")}
       data-studio-main-menu={surface === "primary" ? "true" : undefined}
       data-studio-main-menu-action={surface === "action" && presentation !== "quick" ? "true" : undefined}
       data-studio-drawing-quick-menu={presentation === "quick" ? "true" : undefined}

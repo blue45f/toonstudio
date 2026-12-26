@@ -1,5 +1,6 @@
 import { planStudioLiquifySessionRun } from "../liquify/studio-liquify-session-field";
 import { applyLiquifyDisplacement, buildLiquifyDisplacementField } from "../studio-liquify";
+import { warmStudioWasmDrawingToolsRuntime } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import {
   STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION,
   assertStudioLiquifyRequest,
@@ -9,6 +10,13 @@ import {
   type StudioLiquifyWorkerRunMessage,
   type StudioLiquifyWorkerSuccessMessage,
 } from "./liquify-worker-protocol";
+
+if (
+  "WorkerGlobalScope" in globalThis
+  && typeof (globalThis as { WorkerGlobalScope?: unknown }).WorkerGlobalScope !== "undefined"
+) {
+  void warmStudioWasmDrawingToolsRuntime();
+}
 
 interface StudioLiquifyWorkerScope {
   onmessage: ((event: MessageEvent<StudioLiquifyWorkerRunMessage>) => void) | null;

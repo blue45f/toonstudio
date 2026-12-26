@@ -512,12 +512,14 @@ export function buildLiquifyDisplacementField(
   }
 
   const maximumDisplacement = Math.max(1, R * LIQUIFY_MAX_DISPLACEMENT_RADIUS_RATIO);
+  const maxDispSq = maximumDisplacement * maximumDisplacement;
   const accumulate = (idx: number, addX: number, addY: number): void => {
     if (!Number.isFinite(addX) || !Number.isFinite(addY)) return;
     let nextX = dx[idx]! + addX;
     let nextY = dy[idx]! + addY;
-    const magnitude = Math.hypot(nextX, nextY);
-    if (magnitude > maximumDisplacement) {
+    const magSq = nextX * nextX + nextY * nextY;
+    if (magSq > maxDispSq) {
+      const magnitude = Number.isFinite(magSq) ? Math.sqrt(magSq) : Math.hypot(nextX, nextY);
       const scale = maximumDisplacement / magnitude;
       nextX *= scale;
       nextY *= scale;
@@ -610,74 +612,44 @@ export function buildLiquifyDisplacementField(
   return { originX, originY, width: fieldW, height: fieldH, dx, dy };
 }
 
+function writeBilinear(src: Uint8ClampedArray, w: number, x0: number, y0: number, x1: number, y1: number, tx: number, ty: number, dst: Uint8ClampedArray | number[], di: number): void {
+  const i00 = (y0 * w + x0) * 4, i10 = (y0 * w + x1) * 4, i01 = (y1 * w + x0) * 4, i11 = (y1 * w + x1) * 4;
+  for (let c = 0; c < 4; c += 1) {
+    const top = src[i00 + c]! + (src[i10 + c]! - src[i00 + c]!) * tx;
+    dst[di + c] = top + (src[i01 + c]! + (src[i11 + c]! - src[i01 + c]!) * tx - top) * ty;
+  }
+}
+
+export function sampleBilinearClampedInto(img: StudioImageDataLike, x: number, y: number, dstData: Uint8ClampedArray | number[], dstIdx: number): void {
+  const w = img.width, h = img.height;
+  if (w <= 0 || h <= 0) {
+    dstData[dstIdx] = 0; dstData[dstIdx + 1] = 0; dstData[dstIdx + 2] = 0; dstData[dstIdx + 3] = 0;
+    return;
+  }
+  const sx = clampFloat(x, 0, w - 1), sy = clampFloat(y, 0, h - 1);
+  const x0 = Math.floor(sx), y0 = Math.floor(sy);
+  writeBilinear(img.data, w, x0, y0, Math.min(w - 1, x0 + 1), Math.min(h - 1, y0 + 1), sx - x0, sy - y0, dstData, dstIdx);
+}
+
 /**
  * 이미지의 (x,y) 지점 색을 bilinear 보간으로 샘플링 — 좌표가 이미지 밖이면 클램프-투-엣지(경계
  * 픽셀을 반복, smudgeStroke의 소스 샘플링과 동일 정책). w/h<=0 이면 [0,0,0,0]. 순수.
  */
-export function sampleBilinearClamped(
-  img: StudioImageDataLike,
-  x: number,
-  y: number
-): [number, number, number, number] {
-  const w = img.width;
-  const h = img.height;
-  if (w <= 0 || h <= 0) return [0, 0, 0, 0];
-
-  const sx = clampFloat(x, 0, w - 1);
-  const sy = clampFloat(y, 0, h - 1);
-  const x0 = Math.floor(sx);
-  const y0 = Math.floor(sy);
-  const x1 = Math.min(w - 1, x0 + 1);
-  const y1 = Math.min(h - 1, y0 + 1);
-  const tx = sx - x0;
-  const ty = sy - y0;
-
-  const i00 = (y0 * w + x0) * 4;
-  const i10 = (y0 * w + x1) * 4;
-  const i01 = (y1 * w + x0) * 4;
-  const i11 = (y1 * w + x1) * 4;
-
+export function sampleBilinearClamped(img: StudioImageDataLike, x: number, y: number): [number, number, number, number] {
   const out: [number, number, number, number] = [0, 0, 0, 0];
-  for (let c = 0; c < 4; c += 1) {
-    const top = img.data[i00 + c]! + (img.data[i10 + c]! - img.data[i00 + c]!) * tx;
-    const bottom = img.data[i01 + c]! + (img.data[i11 + c]! - img.data[i01 + c]!) * tx;
-    out[c] = top + (bottom - top) * ty;
-  }
+  sampleBilinearClampedInto(img, x, y, out, 0);
   return out;
 }
 
-function sampleBilinearClampedFromRegion(
-  img: StudioImageDataLike,
-  globalX: number,
-  globalY: number,
-  region: LiquifyImageRegion,
-): [number, number, number, number] {
-  if (img.width <= 0 || img.height <= 0) return [0, 0, 0, 0];
-  const sx = clampFloat(globalX, 0, region.canvasWidth - 1);
-  const sy = clampFloat(globalY, 0, region.canvasHeight - 1);
-  const globalX0 = Math.floor(sx);
-  const globalY0 = Math.floor(sy);
-  const globalX1 = Math.min(region.canvasWidth - 1, globalX0 + 1);
-  const globalY1 = Math.min(region.canvasHeight - 1, globalY0 + 1);
-  const x0 = clampInt(globalX0 - region.originX, 0, img.width - 1);
-  const y0 = clampInt(globalY0 - region.originY, 0, img.height - 1);
-  const x1 = clampInt(globalX1 - region.originX, 0, img.width - 1);
-  const y1 = clampInt(globalY1 - region.originY, 0, img.height - 1);
-  const tx = sx - globalX0;
-  const ty = sy - globalY0;
-  const i00 = (y0 * img.width + x0) * 4;
-  const i10 = (y0 * img.width + x1) * 4;
-  const i01 = (y1 * img.width + x0) * 4;
-  const i11 = (y1 * img.width + x1) * 4;
-  const out: [number, number, number, number] = [0, 0, 0, 0];
-  for (let channel = 0; channel < 4; channel += 1) {
-    const top = img.data[i00 + channel]!
-      + (img.data[i10 + channel]! - img.data[i00 + channel]!) * tx;
-    const bottom = img.data[i01 + channel]!
-      + (img.data[i11 + channel]! - img.data[i01 + channel]!) * tx;
-    out[channel] = top + (bottom - top) * ty;
+function sampleBilinearClampedFromRegionInto(img: StudioImageDataLike, globalX: number, globalY: number, region: LiquifyImageRegion, dstData: Uint8ClampedArray | number[], dstIdx: number): void {
+  if (img.width <= 0 || img.height <= 0) {
+    dstData[dstIdx] = 0; dstData[dstIdx + 1] = 0; dstData[dstIdx + 2] = 0; dstData[dstIdx + 3] = 0;
+    return;
   }
-  return out;
+  const sx = clampFloat(globalX, 0, region.canvasWidth - 1), sy = clampFloat(globalY, 0, region.canvasHeight - 1);
+  const gx0 = Math.floor(sx), gy0 = Math.floor(sy);
+  const gx1 = Math.min(region.canvasWidth - 1, gx0 + 1), gy1 = Math.min(region.canvasHeight - 1, gy0 + 1);
+  writeBilinear(img.data, img.width, clampInt(gx0 - region.originX, 0, img.width - 1), clampInt(gy0 - region.originY, 0, img.height - 1), clampInt(gx1 - region.originX, 0, img.width - 1), clampInt(gy1 - region.originY, 0, img.height - 1), sx - gx0, sy - gy0, dstData, dstIdx);
 }
 
 /**
@@ -780,13 +752,8 @@ export function applyLiquifyDisplacement(
         );
         continue;
       }
-      const [r, g, b, a] = region
-        ? sampleBilinearClampedFromRegion(src, x - ddx, y - ddy, region)
-        : sampleBilinearClamped(src, x - ddx, y - ddy);
-      dst.data[dstIdx] = r;
-      dst.data[dstIdx + 1] = g;
-      dst.data[dstIdx + 2] = b;
-      dst.data[dstIdx + 3] = a;
+      if (region) sampleBilinearClampedFromRegionInto(src, x - ddx, y - ddy, region, dst.data, dstIdx);
+      else sampleBilinearClampedInto(src, x - ddx, y - ddy, dst.data, dstIdx);
     }
   }
 }

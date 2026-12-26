@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+import {
+  runStudioRefreshQuickMaskTint,
+  type StudioQuickMaskSession,
+} from "../cuttoon-edit/studio-host-pixel-selection-helpers";
 
 import {
   applyMaskDab,
@@ -376,5 +381,118 @@ describe("quickMaskStrokePreviewColor", () => {
     expect(quickMaskStrokePreviewColor("erase", "#3b82f6", 0.5)).toBe("rgba(59,130,246,0.5)");
     expect(quickMaskStrokePreviewColor("erase", "#3b82f6", 0.01)).toBe("rgba(59,130,246,0.15)");
     expect(quickMaskStrokePreviewColor("erase", "bogus", Number.NaN)).toBe("rgba(255,0,0,0.5)");
+  });
+});
+
+describe("runStudioRefreshQuickMaskTint dirty-ROI & double-buffering", () => {
+  it("skips rebuild when dirty is null and swaps double-buffered canvases with partial putImageData", () => {
+    const putCalls: { id: number; args: number[] }[] = [];
+    const makeFakeCanvas = (id: number) => {
+      const ctx = {
+        createImageData: (w: number, h: number) => ({
+          width: w,
+          height: h,
+          data: new Uint8ClampedArray(w * h * 4),
+        }),
+        putImageData: (_img: unknown, dx: number, dy: number, sx?: number, sy?: number, sw?: number, sh?: number) => {
+          const args = sx === undefined ? [dx, dy] : [dx, dy, sx, sy!, sw!, sh!];
+          putCalls.push({ id, args });
+        },
+      };
+      return {
+        width: 0,
+        height: 0,
+        getContext: () => ctx,
+      } as unknown as HTMLCanvasElement;
+    };
+    let nextId = 0;
+    vi.stubGlobal("document", { createElement: () => makeFakeCanvas(nextId++) });
+    try {
+      const session: StudioQuickMaskSession = {
+        elId: "img-1",
+        maskW: 32,
+        maskH: 32,
+        featherScale: 1,
+        mask: new Uint8ClampedArray(32 * 32),
+      };
+      const presented: (HTMLCanvasElement | null)[] = [];
+      const setTintCanvas = (c: HTMLCanvasElement | null) => presented.push(c);
+
+      // Initial full sync onto both backing canvases, presenting canvas 0
+      runStudioRefreshQuickMaskTint({ session, color: "#ff0000", opacity: 0.5, setTintCanvas });
+      expect(presented).toHaveLength(1);
+      const canvas0 = presented[0]!;
+      expect(putCalls).toHaveLength(2);
+
+      // dirty === null skips rebuild and does not emit a new canvas reference
+      putCalls.length = 0;
+      runStudioRefreshQuickMaskTint({ session, color: "#ff0000", opacity: 0.5, setTintCanvas, dirty: null });
+      expect(putCalls).toHaveLength(0);
+      expect(presented).toHaveLength(1);
+
+      // Stroke 1 swaps to canvas 1 and uploads only the dirty ROI (7-arg putImageData)
+      const dirty1 = applyMaskStrokeDabs(session.mask, 32, 32, [{ x: 10, y: 10 }], {
+        radius: 4,
+        hardness: 1,
+        opacity: 1,
+        mode: "paint",
+      });
+      expect(dirty1).not.toBeNull();
+      runStudioRefreshQuickMaskTint({ session, color: "#ff0000", opacity: 0.5, setTintCanvas, dirty: dirty1 });
+      expect(presented).toHaveLength(2);
+      const canvas1 = presented[1]!;
+      expect(canvas1).not.toBe(canvas0);
+      expect(putCalls).toEqual([
+        {
+          id: 1,
+          args: [0, 0, dirty1!.x0, dirty1!.y0, dirty1!.x1 - dirty1!.x0 + 1, dirty1!.y1 - dirty1!.y0 + 1],
+        },
+      ]);
+
+      // Stroke 2 swaps back to canvas 0, syncing dirty1 (stale) + dirty2 (new) via partial putImageData
+      putCalls.length = 0;
+      const dirty2 = applyMaskStrokeDabs(session.mask, 32, 32, [{ x: 24, y: 24 }], {
+        radius: 3,
+        hardness: 1,
+        opacity: 1,
+        mode: "paint",
+      });
+      expect(dirty2).not.toBeNull();
+      runStudioRefreshQuickMaskTint({ session, color: "#ff0000", opacity: 0.5, setTintCanvas, dirty: dirty2 });
+      expect(presented).toHaveLength(3);
+      expect(presented[2]).toBe(canvas0);
+      expect(putCalls).toEqual([
+        {
+          id: 0,
+          args: [0, 0, dirty1!.x0, dirty1!.y0, dirty1!.x1 - dirty1!.x0 + 1, dirty1!.y1 - dirty1!.y0 + 1],
+        },
+        {
+          id: 0,
+          args: [0, 0, dirty2!.x0, dirty2!.y0, dirty2!.x1 - dirty2!.x0 + 1, dirty2!.y1 - dirty2!.y0 + 1],
+        },
+      ]);
+
+      // Non-finite dirty coordinates are rejected without uploading or poisoning pendingDirtyFor.
+      putCalls.length = 0;
+      runStudioRefreshQuickMaskTint({
+        session,
+        color: "#ff0000",
+        opacity: 0.5,
+        setTintCanvas,
+        dirty: { x0: Number.NaN, y0: 0, x1: 10, y1: 10 },
+      });
+      runStudioRefreshQuickMaskTint({
+        session,
+        color: "#ff0000",
+        opacity: 0.5,
+        setTintCanvas,
+        dirty: { x0: 0, y0: 0, x1: Number.POSITIVE_INFINITY, y1: 10 },
+      });
+      expect(putCalls).toHaveLength(0);
+      expect(presented).toHaveLength(3);
+      expect(session.tintBuffers!.pendingDirtyFor[1]).toEqual(dirty2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

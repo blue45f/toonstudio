@@ -5,7 +5,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { cn } from "@/shared/lib/utils";
 import { resolveSiteRouteMetadata } from "@/shared/lib/site-route-metadata";
 import { inspectRouteContent, routeStageTimeoutMs, type RouteContentSource, type RouteContentState } from "./route-stage-content";
-import { resolveRouteStageDesign } from "./route-stage-design";
+import type { RouteStageDesign } from "./route-stage-design";
 
 import { allowStudioProgrammaticReload } from "@/shared/lib/programmatic-reload";
 import { resolvePageIntroMotif } from "@/shared/ambient/page-intro-motif";
@@ -54,7 +54,23 @@ export function RouteStage({ pathname, search, accessibleTitle, children }: Rout
   const studioResolution = isStudioRoutePathname(pathname)
     ? resolveStudioRouteStageMeta(location)
     : null;
-  const routeDesign = resolveRouteStageDesign(`${pathname}${search}`, studioResolution);
+  const [routeDesign, setRouteDesign] = useState<RouteStageDesign | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void import("./route-stage-design")
+      .then(({ resolveRouteStageDesign }) => {
+        if (!cancelled) {
+          const nextResolution = isStudioRoutePathname(pathname)
+            ? resolveStudioRouteStageMeta({ pathname, search })
+            : null;
+          setRouteDesign(resolveRouteStageDesign(`${pathname}${search}`, nextResolution));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, search]);
   const instantEditorEntry = studioResolution?.kind === "editor"
     || studioResolution?.kind === "publish";
   const surfaceIdentity = studioResolution && studioResolution.kind !== "invalid"
@@ -154,10 +170,10 @@ export function RouteStage({ pathname, search, accessibleTitle, children }: Rout
       data-route-product={routeMetadata.product}
       data-route-purpose={routeMetadata.purpose}
       data-route-maturity={routeMetadata.maturity}
-      data-site-domain={routeDesign.domain}
-      data-site-artwork={routeDesign.artwork}
-      data-site-tone={routeDesign.tone}
-      data-site-art-placement={routeDesign.artPlacement}
+      data-site-domain={routeDesign?.domain}
+      data-site-artwork={routeDesign?.artwork}
+      data-site-tone={routeDesign?.tone}
+      data-site-art-placement={routeDesign?.artPlacement}
       aria-busy={routeState === "pending" || routeState === "empty"}
       className={cn(
         "route-stage",

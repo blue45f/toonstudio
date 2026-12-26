@@ -6,7 +6,11 @@
 import { refineStudioCompetitorFreehandStroke } from "../brush/studio-competitor-stroke-refinement";
 import { evaluateServiceWave36SpectralMixboxAndBleedTelemetry } from "./studio-competitor-brush-engine";
 
-export * from "./studio-competitor-brush-engine";
+export {
+  COMPETITOR_WAVE36_BRUSH_QUALITY_REA_LEDGER,
+  evaluateServiceWave36SpectralMixboxAndBleedTelemetry,
+} from "./studio-competitor-brush-engine";
+export type { CompetitorWave36ReaEntry } from "./studio-competitor-brush-engine";
 
 export interface CompetitorBrushQualityReaEntry {
   readonly subsystemId:

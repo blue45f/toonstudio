@@ -1,9 +1,14 @@
-import { useSyncExternalStore } from "react";
-
-import { decryptUserAiVault, encryptUserAiVault } from "./user-ai-crypto";
 import { freeAiConnectionPolicyIssue } from "./free-ai-policy";
 import { forgetFreeAiRuntimeRoutes } from "./free-ai-runtime-budget";
 import { revokeChangedOpenRouterPrivacy, type UserAiConfigurationUpdateOptions } from "./user-ai-privacy-settings";
+import {
+  getUserAiSnapshot,
+  publishUserAiSnapshot,
+  registerUserAiRequest,
+  registerUserAiSelectors,
+  subscribeUserAi,
+  useUserAi,
+} from "./user-ai-snapshot-store";
 import {
   EMPTY_AI_CONFIGURATION,
   EMPTY_AI_CONNECTION,
@@ -21,57 +26,17 @@ import {
   type UserAiRoutingSettings,
 } from "./user-ai-types";
 
-interface AiSnapshot {
-  configuration: UserAiConfiguration;
-  revision: number;
-  persisted: boolean;
-  notice: string;
-}
-
-let snapshot: AiSnapshot = {
-  configuration: structuredClone(EMPTY_AI_CONFIGURATION),
-  revision: 0,
-  persisted: false,
-  notice: "클라우드 API 키는 현재 브라우저 문서의 메모리에만 보관돼요.",
+export {
+  getUserAiSnapshot,
+  registerUserAiRequest,
+  subscribeUserAi,
+  useUserAi,
 };
-const listeners = new Set<() => void>();
-const activeRequests = new Set<AbortController>();
 
-function publish(
-  configuration: UserAiConfiguration,
-  notice: string,
-  persisted = snapshot.persisted,
-) {
-  for (const controller of activeRequests) controller.abort();
-  activeRequests.clear();
-  snapshot = {
-    configuration,
-    revision: snapshot.revision + 1,
-    notice,
-    persisted,
-  };
-  for (const listener of listeners) listener();
-}
+const publish = publishUserAiSnapshot;
 
 function storage(): Storage {
   return globalThis.localStorage;
-}
-
-export const getUserAiSnapshot = () => snapshot;
-
-export function subscribeUserAi(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-export function useUserAi() {
-  return useSyncExternalStore(
-    subscribeUserAi,
-    getUserAiSnapshot,
-    getUserAiSnapshot,
-  );
 }
 
 /**
@@ -114,9 +79,10 @@ function forgetRemovedRoutes(previous: UserAiConfiguration, next: UserAiConfigur
 }
 
 export function setUserAiConfiguration(configuration: UserAiConfiguration, options: UserAiConfigurationUpdateOptions = {}) {
-  const next = revokeChangedOpenRouterPrivacy(snapshot.configuration, normalizeUserAiConfiguration(configuration), options);
+  const currentSnapshot = getUserAiSnapshot();
+  const next = revokeChangedOpenRouterPrivacy(currentSnapshot.configuration, normalizeUserAiConfiguration(configuration), options);
   // 지운 키·바꾼 키의 경로 기록을 지운다(결제 잠금은 "삭제 후 다시 등록"으로 풀린다).
-  forgetRemovedRoutes(snapshot.configuration, next);
+  forgetRemovedRoutes(currentSnapshot.configuration, next);
   publish(
     next,
     "클라우드 AI 라우팅을 메모리에 적용했어요. 암호화 저장 전에는 디스크에 키를 기록하지 않아요.",
@@ -182,7 +148,7 @@ function validRoutes(
 /** Returns cloud routes in the selected automatic, priority, or manual order. */
 export function userAiConnectionsForCapability(
   capability: UserAiCapability,
-  configuration: UserAiConfiguration = snapshot.configuration,
+  configuration: UserAiConfiguration = getUserAiSnapshot().configuration,
 ): UserAiResolvedConnection[] {
   const routing = userAiRoutingSettings(configuration);
   const assigned = assignedRoute(configuration, capability);
@@ -216,7 +182,7 @@ export function userAiConnection(
  */
 export function userAiAutomaticExternalConnectionsForCapability(
   capability: UserAiCapability,
-  configuration: UserAiConfiguration = snapshot.configuration,
+  configuration: UserAiConfiguration = getUserAiSnapshot().configuration,
 ): UserAiResolvedConnection[] {
   const routing = userAiRoutingSettings(configuration);
   return userAiConnectionsForCapability(capability, configuration).filter((connection) => (
@@ -235,7 +201,7 @@ export function userAiAutomaticExternalConnectionsForCapability(
  */
 export function userAiPersonalFirstConnectionsForCapability(
   capability: UserAiCapability,
-  configuration: UserAiConfiguration = snapshot.configuration,
+  configuration: UserAiConfiguration = getUserAiSnapshot().configuration,
 ): UserAiResolvedConnection[] {
   const routing = userAiRoutingSettings(configuration);
   return userAiAutomaticExternalConnectionsForCapability(capability, configuration).filter((connection) => (
@@ -262,7 +228,7 @@ export function userAiTextKeyOrderOf(
   return "first";
 }
 
-export function userAiTextKeyOrder(configuration: UserAiConfiguration = snapshot.configuration): UserAiTextKeyOrder {
+export function userAiTextKeyOrder(configuration: UserAiConfiguration = getUserAiSnapshot().configuration): UserAiTextKeyOrder {
   return userAiTextKeyOrderOf(
     userAiRoutingSettings(configuration),
     userAiPersonalFirstConnectionsForCapability("text", configuration),
@@ -279,8 +245,8 @@ export function requireUserAiConnection(
   return connection;
 }
 
-export function userAiLegacySettings(configuration = snapshot.configuration) {
-  const previous = snapshot.configuration;
+export function userAiLegacySettings(configuration = getUserAiSnapshot().configuration) {
+  const previous = getUserAiSnapshot().configuration;
   if (configuration !== previous) {
     const normalized = normalizeUserAiConfiguration(configuration);
     const capability = normalized.assignments.image ? "image" : "text";
@@ -318,10 +284,12 @@ export function hasPersistedUserAiVault(): boolean {
 }
 
 export async function persistUserAiVault(passphrase: string) {
-  const revision = snapshot.revision;
-  const configuration = snapshot.configuration;
+  const currentSnapshot = getUserAiSnapshot();
+  const revision = currentSnapshot.revision;
+  const configuration = currentSnapshot.configuration;
+  const { encryptUserAiVault } = await import("./user-ai-store-mutations-entry");
   const ciphertext = await encryptUserAiVault(configuration, passphrase);
-  if (revision !== snapshot.revision) {
+  if (revision !== getUserAiSnapshot().revision) {
     throw new Error("암호화 중 설정이 변경됐어요. 다시 저장하세요.");
   }
   storage().setItem(USER_AI_VAULT_KEY, ciphertext);
@@ -333,12 +301,13 @@ export async function persistUserAiVault(passphrase: string) {
 }
 
 export async function unlockUserAiVault(passphrase: string) {
-  const revision = snapshot.revision;
+  const revision = getUserAiSnapshot().revision;
   const ciphertext = storage().getItem(USER_AI_VAULT_KEY);
   if (!ciphertext) throw new Error("이 기기에 저장된 보관함이 없어요.");
+  const { decryptUserAiVault } = await import("./user-ai-store-mutations-entry");
   const configuration = await decryptUserAiVault(ciphertext, passphrase);
   if (
-    revision !== snapshot.revision
+    revision !== getUserAiSnapshot().revision
     || storage().getItem(USER_AI_VAULT_KEY) !== ciphertext
   ) {
     throw new Error("잠금 해제 중 설정이 변경됐어요. 다시 시도하세요.");
@@ -360,16 +329,9 @@ export function deleteUserAiVault() {
   );
 }
 
-export function registerUserAiRequest(controller: AbortController): () => void {
-  activeRequests.add(controller);
-  return () => {
-    activeRequests.delete(controller);
-  };
-}
-
 /** Migration is explicit: local and private-network endpoints are rejected instead of retained. */
 export function migrateLegacyUserAi(): boolean {
-  if (snapshot.configuration.connections.length) {
+  if (getUserAiSnapshot().configuration.connections.length) {
     throw new Error("기존 통합 연결을 자동 덮어쓰지 않아요. 연결을 먼저 보관하세요.");
   }
   const key = "toonstudio-studio-ai-settings";
@@ -414,6 +376,12 @@ export function migrateLegacyUserAi(): boolean {
 
 // 운영자 키를 `VITE_*` 환경변수로 브라우저 번들에 넣어 자동 연결하던 경로는 없앴다. 번들에 들어간 키는
 // 모든 방문자에게 노출된다. 키 없는 사용자는 서버가 운영 키로 처리하는 관리형 경로(`managedAssistRoute`)를 쓴다.
+
+registerUserAiSelectors({
+  legacySettings: userAiLegacySettings,
+  textKeyOrder: userAiTextKeyOrder,
+  automaticExternalConnectionsForCapability: userAiAutomaticExternalConnectionsForCapability,
+});
 
 if (typeof globalThis.addEventListener === "function") {
   globalThis.addEventListener("storage", (event: StorageEvent) => {

@@ -533,4 +533,5 @@ export function bindStudioCuttoonStagePointersBatch(
   }
   api.appendDrawingCrdtSampleSuffix = appendDrawingCrdtSampleSuffix;
   api.consumeFreehandPointerBatch = consumeFreehandPointerBatch;
+  api.resetPredictionScratch = resetPredictionScratch;
 }

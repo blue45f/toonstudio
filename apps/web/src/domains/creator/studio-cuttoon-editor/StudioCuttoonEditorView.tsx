@@ -27,7 +27,6 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { StudioOfflineOwnerPreviewVisibility, type StudioOfflinePreviewDisplay } from "../offline/studio-offline-owner-preview-visibility";
 import { StudioCuttoonEditorChrome } from "./StudioCuttoonEditorChrome";
 import { StudioHybridDccRouteColdEntryCover } from "./StudioHybridDccRouteColdEntryCover";
-import { StudioCuttoonEditorHosts } from "./StudioCuttoonEditorHosts";
 import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
 import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../reader-preview/StudioDocumentGuideContext";
 import { StudioLiveCanvasBridgeContext } from "./studio-live-canvas-bridge-context";
@@ -49,6 +48,10 @@ import { useStudioCanvasBudget } from "./useStudioCanvasBudget";
 const LazyStudioCuttoonEditorDialogs = lazyRetry(
   () => import("./StudioCuttoonEditorDialogs").then((module) => ({ default: module.StudioCuttoonEditorDialogs })),
   "StudioCuttoonEditorDialogs",
+);
+const StudioCuttoonEditorHosts = lazyRetry(
+  () => import("./StudioCuttoonEditorHosts").then((module) => ({ default: module.StudioCuttoonEditorHosts })),
+  "StudioCuttoonEditorHosts",
 );
 const StudioCuttoonEditorContextMenu = lazy(() => import("./StudioCuttoonEditorContextMenu").then(module => ({ default: module.StudioCuttoonEditorContextMenu })));
 const StudioCharacterCutRefreshRunner = lazyRetry(() => import("../character-platform/sculpt-workspace/StudioCharacterCutRefreshRunner"), "StudioCharacterCutRefreshRunner");
@@ -398,7 +401,9 @@ function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
       ) : (
         <StudioWorkspaceNavigator />
       )}
-      <StudioCuttoonEditorHosts {...s} />
+      <Suspense fallback={null}>
+        <StudioCuttoonEditorHosts {...s} />
+      </Suspense>
       {legacyPagePigment || legacyMasterPigment ? <div
         data-studio-legacy-pigment-notice="true"
         className={cn("min-w-0 shrink-0", mobileImmersive && !canvasOnlyMode &&

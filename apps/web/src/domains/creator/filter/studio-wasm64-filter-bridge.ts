@@ -207,8 +207,8 @@ function validateRgbaDimensions(
 function maybeScheduleAutoWarm(autoWarm: boolean | undefined): void {
   if (autoWarm === false || !accelerationEnabled || isWasmRuntimeReady()) return;
   if (autoWarmAttempted || warmingPromise !== null) return;
-  if (typeof window === "undefined" || typeof fetch !== "function") return;
-  const protocol = window.location?.protocol;
+  if (typeof globalThis === "undefined" || typeof fetch !== "function" || typeof location === "undefined") return;
+  const protocol = location?.protocol;
   if (protocol !== "http:" && protocol !== "https:") return;
   autoWarmAttempted = true;
   void warmStudioWasmFilterRuntime();

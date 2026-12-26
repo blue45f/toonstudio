@@ -4,8 +4,26 @@ import type {
   StudioInsertDragPayload,
 } from "./insert-drag-core";
 
-export * from "./insert-drag-core";
-export * from "./insert-drag-writer";
+export {
+  STUDIO_ASSET_DRAG_MIME,
+  STUDIO_INSERT_DRAG_MIME,
+  consumeStudioInsertDropTransfer,
+  resolveStudioInsertTarget,
+} from "./insert-drag-core";
+export type {
+  StudioInsertBounds,
+  StudioInsertDragPayload,
+  StudioInsertPoint,
+  StudioInsertTarget,
+  StudioInsertTargetInput,
+  StudioInsertViewportTarget,
+  StudioWritableDataTransfer,
+} from "./insert-drag-core";
+export {
+  serializeStudioInsertDragPayload,
+  writeStudioAssetDragPayload,
+  writeStudioInsertDragPayload,
+} from "./insert-drag-writer";
 
 /**
  * Studio drag MIME contract.

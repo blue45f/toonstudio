@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   applyDodgeBurnDab,
+  DODGE_BURN_TONAL_WEIGHT_LUT,
   dodgeBurnStroke,
   dodgeBurnTonalWeight,
   shiftHueShortestArc,
@@ -9,7 +10,7 @@ import {
   type DodgeBurnSettings,
 } from "./dodge-burn";
 import { dodgeBurnBrushFalloff } from "./dodge-burn-brush";
-import { rgbToHsl } from "./selective-hsl";
+import { hslToRgb, hslToRgbInto, rgbToHsl, rgbToHslInto } from "./selective-hsl";
 
 // ---------------------------------------------------------------------------
 // 테스트 픽스처 — studio-smudge.test.ts 의 makeImageData 와 동일 기법(좌표 색상 함수 → RGBA 버퍼).
@@ -368,5 +369,84 @@ describe("dodgeBurnStroke", () => {
     const afterBurnH = rgbToHsl(coolBurn.center[0], coolBurn.center[1], coolBurn.center[2]).h;
     const distTo235 = (h: number) => Math.abs(((235 - h + 540) % 360) - 180);
     expect(distTo235(afterBurnH)).toBeLessThan(distTo235(beforeTealH));
+  });
+
+  it("511-LUT matches dodgeBurnTonalWeight((max + min) / 510, range) with 0-ULP parity across all ranges", () => {
+    for (const range of ["shadows", "midtones", "highlights"] as const) {
+      const lut = DODGE_BURN_TONAL_WEIGHT_LUT[range];
+      expect(lut).toBeInstanceOf(Float64Array);
+      expect(lut).toHaveLength(511);
+      for (let sum = 0; sum <= 510; sum += 1) {
+        expect(Object.is(lut[sum], dodgeBurnTonalWeight(sum / 510, range))).toBe(true);
+      }
+    }
+  });
+
+  it("rgbToHslInto/hslToRgbInto and scalar dab overrides produce identical results", () => {
+    const hslOut = { h: 0, s: 0, l: 0 };
+    const rgbOut = { r: 0, g: 0, b: 0 };
+    for (const [r, g, b] of [
+      [0, 0, 0],
+      [128, 128, 128],
+      [255, 255, 255],
+      [210, 125, 105],
+      [40, 160, 150],
+      [200, 50, 60],
+    ] as const) {
+      expect(rgbToHslInto(r, g, b, hslOut)).toEqual(rgbToHsl(r, g, b));
+      expect(hslToRgbInto(hslOut.h, hslOut.s, hslOut.l, rgbOut)).toEqual(
+        hslToRgb(hslOut.h, hslOut.s, hslOut.l),
+      );
+    }
+
+    const patterned = (x: number, y: number): readonly [number, number, number, number] => [
+      (x * 17) % 256,
+      (y * 19) % 256,
+      ((x + y) * 11) % 256,
+      255,
+    ];
+    const viaSettings = makeImageData(W, H, patterned);
+    const viaScalars = makeImageData(W, H, patterned);
+    applyDodgeBurnDab(
+      viaSettings,
+      W,
+      H,
+      { x: CX, y: CY },
+      settings({ radiusPx: 5, exposure: 42, mode: "dodge", range: "highlights", protectTones: true }),
+    );
+    applyDodgeBurnDab(
+      viaScalars,
+      W,
+      H,
+      { x: CX, y: CY },
+      settings({ radiusPx: 12, exposure: 100, mode: "dodge", range: "highlights", protectTones: true }),
+      undefined,
+      5,
+      42,
+    );
+    expect(viaScalars).toEqual(viaSettings);
+  });
+
+  it("falls back to dodgeBurnTonalWeight when a non-integer or out-of-range array misses the LUT", () => {
+    const s = settings({ mode: "dodge", range: "midtones", exposure: 100 });
+    const data = [100.25, 150.5, 200.5, 255];
+    applyDodgeBurnDab(
+      data as unknown as Uint8ClampedArray,
+      1,
+      1,
+      { x: 0, y: 0 },
+      s,
+    );
+    expect(data.every((channel) => Number.isFinite(channel))).toBe(true);
+    expect(data[0]!).toBeGreaterThan(100.25);
+    const outOfRange = [300, 300, 300, 255];
+    applyDodgeBurnDab(
+      outOfRange as unknown as Uint8ClampedArray,
+      1,
+      1,
+      { x: 0, y: 0 },
+      s,
+    );
+    expect(outOfRange.every((channel) => Number.isFinite(channel))).toBe(true);
   });
 });

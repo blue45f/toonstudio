@@ -1,12 +1,11 @@
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 import "./reference-labels";
 import { ensureCutsLabels } from "@/domains/cuts/cuts-labels";
 import { ensureNewsletterLabels } from "@/domains/newsletter/newsletter-labels";
 import { ensureCharacterChatLabels } from "@/domains/character-chat/character-chat-labels";
 import { shouldAppRouterOwnDocumentTitle } from "./app-route-title-ownership";
-import { CREATOR_RESOURCE_TITLE_PAIRS } from "./creator-resource-titles";
 import type { RouteTitlePair } from "./creator-resource-titles";
 
 import { useI18n, useT } from "@/shared/lib/i18n";
@@ -111,13 +110,30 @@ type Translator = ReturnType<typeof useT>;
 
 /** 표에 없는 동적 경로의 제목 쌍. 경로 표와 같은 이름을 쓴다. */
 const TEAM_JOIN_TITLE: RouteTitlePair = ["팀 합류", "Join a team"];
-const TEAM_PEOPLE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/team/people"]!;
-const TEAM_RECRUITING_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/team/recruiting"]!;
-const COLLABORATE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/collaborate"]!;
-const PUBLIC_PROFILE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/me"]!;
-const SHOWCASE_TITLE = CREATOR_RESOURCE_TITLE_PAIRS["/showcase"]!;
+const TEAM_PEOPLE_TITLE: RouteTitlePair = ["사람·권한 관리", "People and permissions"];
+const TEAM_RECRUITING_TITLE: RouteTitlePair = ["받은 지원 관리", "Applications"];
+const COLLABORATE_TITLE: RouteTitlePair = ["구인·의뢰", "Jobs and commissions"];
+const PUBLIC_PROFILE_TITLE: RouteTitlePair = ["공개 프로필", "Public profile"];
+const SHOWCASE_TITLE: RouteTitlePair = ["창작 쇼케이스", "Showcase"];
 const MESSAGES_TITLE: RouteTitlePair = ["메시지", "Messages"];
 const ACCOUNT_TITLE: RouteTitlePair = ["계정", "Account"];
+
+let cachedCreatorResourceTitlePairs: Readonly<Record<string, RouteTitlePair>> | null = null;
+let creatorResourceTitlePairsRequest: Promise<Readonly<Record<string, RouteTitlePair>>> | null = null;
+
+function loadCreatorResourceTitlePairs(): Promise<Readonly<Record<string, RouteTitlePair>>> {
+  if (cachedCreatorResourceTitlePairs) return Promise.resolve(cachedCreatorResourceTitlePairs);
+  creatorResourceTitlePairsRequest ??= import("./creator-resource-titles")
+    .then((mod) => {
+      cachedCreatorResourceTitlePairs = mod.CREATOR_RESOURCE_TITLE_PAIRS;
+      return cachedCreatorResourceTitlePairs;
+    })
+    .catch((error) => {
+      creatorResourceTitlePairsRequest = null;
+      throw error;
+    });
+  return creatorResourceTitlePairsRequest;
+}
 
 /** 공유 titleKey를 쓰거나 정본 라벨을 바로 노출해야 하는 권위 라우트 ID. */
 const AUTHORITY_LABEL_TITLE_IDS = new Set([
@@ -141,7 +157,9 @@ export function resolveRouteTitle(pathname: string, t: Translator, productLocale
     }
     return t(authority.titleKey);
   }
-  if (Object.hasOwn(CREATOR_RESOURCE_TITLE_PAIRS, canonicalPath)) return pick(CREATOR_RESOURCE_TITLE_PAIRS[canonicalPath]!);
+  if (cachedCreatorResourceTitlePairs && Object.hasOwn(cachedCreatorResourceTitlePairs, canonicalPath)) {
+    return pick(cachedCreatorResourceTitlePairs[canonicalPath]!);
+  }
   if (canonicalPath in STATIC_TITLES) {
     const titleKey = STATIC_TITLES[canonicalPath];
     return titleKey ? t(titleKey) : t("app.name");
@@ -171,14 +189,36 @@ export function useRouteTitle(pathname: string, search: string): string {
   useBilingualI18nRevision();
   const t = useT();
   const language = useI18n((state) => state.lang);
+  const [resourceTitlesLoaded, setResourceTitlesLoaded] = useState(
+    () => cachedCreatorResourceTitlePairs !== null,
+  );
+  const canonicalPath = canonicalSitePath(pathname);
+  const needsResourceTitles =
+    !resourceTitlesLoaded
+    && canonicalPath !== "/"
+    && canonicalPath !== "/about/studio"
+    && !resolveSiteRouteAuthority(canonicalPath)
+    && !(canonicalPath in STATIC_TITLES);
+  useEffect(() => {
+    if (!needsResourceTitles) return;
+    let cancelled = false;
+    void loadCreatorResourceTitlePairs()
+      .then(() => {
+        if (!cancelled) setResourceTitlesLoaded(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [needsResourceTitles]);
   const title = resolveRouteTitle(pathname, t, resolveProductLocale(language));
   useEffect(() => {
     if (!shouldAppRouterOwnDocumentTitle({ pathname, search })) return;
-    if (["/", "/about/studio"].includes(canonicalSitePath(pathname))) {
+    if (["/", "/about/studio"].includes(canonicalPath)) {
       document.title = title;
       return;
     }
     document.title = title === t("app.name") ? title : `${title} · ${t("app.name")}`;
-  }, [pathname, search, t, title]);
+  }, [canonicalPath, pathname, search, t, title]);
   return title;
 }

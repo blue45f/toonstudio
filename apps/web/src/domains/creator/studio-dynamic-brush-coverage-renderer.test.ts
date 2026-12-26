@@ -724,4 +724,30 @@ describe("studio dynamic brush soft-falloff linear-accumulation tone", () => {
     clearStudioDynamicCoverageCommittedCache();
     clearStudioBrushSoftFalloffStampCache();
   });
+
+  it("rejects in-place mutated invalid marks even when the same array ref is already cached", () => {
+    clearStudioDynamicCoverageCommittedCache();
+    const cacheKey = "mutated-ref-stroke";
+    const mutableMark = mark({ x: 10, y: 10 });
+    const marks = [mutableMark];
+    const factory = surfaceFactory([]);
+
+    const first = renderStudioDynamicBrushCoverage(new RecordingDestination(), marks, {
+      activeDraft: false,
+      opacity: 0.8,
+      surfaceFactory: factory,
+      committedCacheKey: cacheKey,
+    });
+    expect(first.status).toBe("rendered");
+
+    (mutableMark as { x: number }).x = Number.NaN;
+    const second = renderStudioDynamicBrushCoverage(new RecordingDestination(), marks, {
+      activeDraft: false,
+      opacity: 0.8,
+      surfaceFactory: factory,
+      committedCacheKey: cacheKey,
+    });
+    expect(second).toEqual({ status: "rejected", reason: "invalid-mark" });
+    clearStudioDynamicCoverageCommittedCache();
+  });
 });

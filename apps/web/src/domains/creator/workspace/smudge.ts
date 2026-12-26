@@ -165,21 +165,61 @@ function comesStraight(before: RetouchDab | undefined, prev: RetouchDab, curr: R
   return fromX * toX + fromY * toY > 0.9 * Math.hypot(fromX, fromY) * Math.hypot(toX, toY);
 }
 
-/** 저장된 값에, 저장하면서 버린 끝수(1/256 단계)를 더한 값. */
-function exactly(data: Uint8ClampedArray, rest: Int8Array, at: number): number {
-  return ((data[at]! << 8) + rest[at]!) / 256;
+const SMUDGE_REST_TILE_SHIFT = 6;
+const SMUDGE_REST_TILE_MASK = (1 << SMUDGE_REST_TILE_SHIFT) - 1;
+const SMUDGE_REST_TILE_BYTES = 64 * 64 * 4;
+
+interface SmudgeRestTiles {
+  readonly tilesX: number;
+  readonly pages: (Int8Array | undefined)[];
 }
 
-function store(data: Uint8ClampedArray, rest: Int8Array, at: number, value: number): void {
+function createSmudgeRestTiles(w: number, h: number): SmudgeRestTiles {
+  const tilesX = (w + SMUDGE_REST_TILE_MASK) >> SMUDGE_REST_TILE_SHIFT;
+  const tilesY = (h + SMUDGE_REST_TILE_MASK) >> SMUDGE_REST_TILE_SHIFT;
+  return { tilesX, pages: new Array<Int8Array | undefined>(tilesX * tilesY) };
+}
+
+/** 저장된 값에, 저장하면서 버린 끝수(1/256 단계)를 더한 값. */
+function exactly(data: Uint8ClampedArray, tile: Int8Array | undefined, at: number, tileAt: number): number {
+  return ((data[at]! << 8) + (tile ? tile[tileAt]! : 0)) / 256;
+}
+
+function store(
+  data: Uint8ClampedArray,
+  rest: SmudgeRestTiles,
+  tileIdx: number,
+  cachedTile: Int8Array | undefined,
+  at: number,
+  tileAt: number,
+  value: number,
+): Int8Array | undefined {
   const fine = Math.trunc(value * 256 + 0.5), whole = (fine + 128) >> 8;
   data[at] = whole;
-  rest[at] = fine - (whole << 8);
+  const rem = fine - (whole << 8);
+  let tile = cachedTile;
+  if (!tile) {
+    if (rem === 0) return undefined;
+    tile = new Int8Array(SMUDGE_REST_TILE_BYTES);
+    rest.pages[tileIdx] = tile;
+  }
+  tile[tileAt] = rem;
+  return tile;
 }
 
 /** 한 채널을 color 쪽으로 amount 만큼 옮긴다. */
-function pull(data: Uint8ClampedArray, rest: Int8Array, at: number, color: number, amount: number): void {
-  const own = exactly(data, rest, at);
-  store(data, rest, at, own + (color - own) * amount);
+function pull(
+  data: Uint8ClampedArray,
+  rest: SmudgeRestTiles,
+  tileIdx: number,
+  cachedTile: Int8Array | undefined,
+  at: number,
+  tileAt: number,
+  color: number,
+  amount: number,
+): Int8Array | undefined {
+  const own = exactly(data, cachedTile, at, tileAt);
+  return store(data, rest, tileIdx, cachedTile, at, tileAt, own + (color - own) * amount);
 }
 
 /** 손끝 색의 세기와 감쇠는 획이 반지름의 이 배를 갈 때를 기준으로 정한 값이다. */
@@ -232,8 +272,9 @@ export function createSmudgeStrokeSession(
   // 붓끝은 앞 도장에서 이 도장까지 쓸고 가므로 도장 하나가 그만큼 길다.
   const ground = createSmudgeGround(tip ? safeRadius + stride + 1 : safeRadius, stride, w, h);
   const { held, packed, redBlue, greenAlpha } = ground;
-  // 저장하면서 버린 끝수(1/256 단계). 도장이 촘촘하면 한 번에 바뀌는 양이 색 한 단계보다 작다. 그때마다 버리면 부드러운 명암은 문질러도 그대로다.
-  const rest = new Int8Array(w * h * 4);
+  // 저장하면서 버린 끝수(1/256 단계)를 64×64 타일(16KB) 단위로 지연 할당한다.
+  // 4K 캔버스에서 전체 67.1MB 선할당 대신 실제 붓이 닿은 타일만 할당하고, 끝수 누적 결과는 비트 동일하다.
+  const rest = createSmudgeRestTiles(w, h);
 
   const radiusOf = (i: number): number => Math.max(1, safeRadius * path.dabs[i]!.size);
   const smearInto = (i: number): void => {
@@ -262,6 +303,12 @@ export function createSmudgeStrokeSession(
     // 문지른 꼬리가 거뭇해지므로, 색에 알파를 곱해 섞고 나서 되돌린다.
     const dabStrength = strength * curr.strength;
     for (let y = minY, cell = 0; y <= maxY; y += 1) {
+      const rowTileBase = (y >> SMUDGE_REST_TILE_SHIFT) * rest.tilesX;
+      const localRow = (y & SMUDGE_REST_TILE_MASK) << SMUDGE_REST_TILE_SHIFT;
+      const rowPix = y * w;
+      let cachedTx = -1;
+      let cachedTileIdx = -1;
+      let cachedTile: Int8Array | undefined;
       for (let x = minX; x <= maxX; x += 1, cell += 1) {
         if (laid && laid.weights[cell] === 0) continue; // 붓끝의 빈 곳이다.
         const at = (y - top) * across + x - left;
@@ -273,7 +320,14 @@ export function createSmudgeStrokeSession(
           && nearGa === ((own >>> 8) & 0x00ff_00ff) * SMUDGE_GROUND_SCALE && own >= 0xff00_0000 && fingerMix <= 0) continue;
         const amount = dabStrength * (laid ? laid.weights[cell]! : smudgeBrushWeight(x - curr.x, y - curr.y, radius, hardness));
         if (amount < SMUDGE_LEAST_AMOUNT) continue;
-        const to = (y * w + x) * 4;
+        const to = (rowPix + x) * 4;
+        const tx = x >> SMUDGE_REST_TILE_SHIFT;
+        if (tx !== cachedTx) {
+          cachedTx = tx;
+          cachedTileIdx = rowTileBase + tx;
+          cachedTile = rest.pages[cachedTileIdx];
+        }
+        const tileAt = (localRow | (x & SMUDGE_REST_TILE_MASK)) << 2;
         if (plain && own >= 0xff00_0000 && nearGa >>> 16 === GROUND_OPAQUE && farGa >>> 16 === GROUND_OPAQUE
           && (amount <= 0.5 || packed[at + behind]! >= 0xff00_0000)) {
           // 모두 불투명하면 알파를 곱하고 나눌 일이 없다. 만화는 대부분 이쪽이다. 아래의 식에서 알파를 1로 둔 것과 같다.
@@ -281,9 +335,9 @@ export function createSmudgeStrokeSession(
           const stuck = amount > 0.5 ? (2 * amount - 1) ** 2 : 0;
           const r = ((nearRb & 0xffff) + (farRb & 0xffff)) * GROUND_SHARE / 2, g = ((nearGa & 0xffff) + (farGa & 0xffff)) * GROUND_SHARE / 2;
           const b = ((nearRb >>> 16) + (farRb >>> 16)) * GROUND_SHARE / 2;
-          pull(data, rest, to, r + ((prior & 255) - r) * stuck, amount);
-          pull(data, rest, to + 1, g + (((prior >>> 8) & 255) - g) * stuck, amount);
-          pull(data, rest, to + 2, b + (((prior >>> 16) & 255) - b) * stuck, amount);
+          cachedTile = pull(data, rest, cachedTileIdx, cachedTile, to, tileAt, r + ((prior & 255) - r) * stuck, amount);
+          cachedTile = pull(data, rest, cachedTileIdx, cachedTile, to + 1, tileAt + 1, g + (((prior >>> 8) & 255) - g) * stuck, amount);
+          cachedTile = pull(data, rest, cachedTileIdx, cachedTile, to + 2, tileAt + 2, b + (((prior >>> 16) & 255) - b) * stuck, amount);
           continue;
         }
 
@@ -320,22 +374,24 @@ export function createSmudgeStrokeSession(
           a += (alpha - a) * fingerMix;
         }
 
-        const destA = exactly(data, rest, to + 3) / 255;
+        const destA = exactly(data, cachedTile, to + 3, tileAt + 3) / 255;
         const outA = destA + (a - destA) * amount;
         if (outA > 0) {
-          const destR = exactly(data, rest, to), destG = exactly(data, rest, to + 1), destB = exactly(data, rest, to + 2);
+          const destR = exactly(data, cachedTile, to, tileAt);
+          const destG = exactly(data, cachedTile, to + 1, tileAt + 1);
+          const destB = exactly(data, cachedTile, to + 2, tileAt + 2);
           if (pigment && mixSmudgePigment(destR, destG, destB, destA, r / a, g / a, b / a, a, amount)) {
-            store(data, rest, to, SMUDGE_PIGMENT_SCRATCH[0]!);
-            store(data, rest, to + 1, SMUDGE_PIGMENT_SCRATCH[1]!);
-            store(data, rest, to + 2, SMUDGE_PIGMENT_SCRATCH[2]!);
+            cachedTile = store(data, rest, cachedTileIdx, cachedTile, to, tileAt, SMUDGE_PIGMENT_SCRATCH[0]!);
+            cachedTile = store(data, rest, cachedTileIdx, cachedTile, to + 1, tileAt + 1, SMUDGE_PIGMENT_SCRATCH[1]!);
+            cachedTile = store(data, rest, cachedTileIdx, cachedTile, to + 2, tileAt + 2, SMUDGE_PIGMENT_SCRATCH[2]!);
           } else {
             const inverse = 1 / outA;
-            store(data, rest, to, (destR * destA + (r - destR * destA) * amount) * inverse);
-            store(data, rest, to + 1, (destG * destA + (g - destG * destA) * amount) * inverse);
-            store(data, rest, to + 2, (destB * destA + (b - destB * destA) * amount) * inverse);
+            cachedTile = store(data, rest, cachedTileIdx, cachedTile, to, tileAt, (destR * destA + (r - destR * destA) * amount) * inverse);
+            cachedTile = store(data, rest, cachedTileIdx, cachedTile, to + 1, tileAt + 1, (destG * destA + (g - destG * destA) * amount) * inverse);
+            cachedTile = store(data, rest, cachedTileIdx, cachedTile, to + 2, tileAt + 2, (destB * destA + (b - destB * destA) * amount) * inverse);
           }
         }
-        store(data, rest, to + 3, outA * 255);
+        cachedTile = store(data, rest, cachedTileIdx, cachedTile, to + 3, tileAt + 3, outA * 255);
       }
     }
   };

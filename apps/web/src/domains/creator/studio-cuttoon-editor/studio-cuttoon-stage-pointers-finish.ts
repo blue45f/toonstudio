@@ -86,6 +86,7 @@ export function bindStudioCuttoonStagePointersFinish(
       }
       hideBrushCursor();
       if (requireStudioDrawingPointerTransport(drawingPointerTransportRef).consumeHandledNativeEnd(pointerEvent)) {
+        api.resetPredictionScratch?.();
         return;
       }
       if (
@@ -100,6 +101,7 @@ export function bindStudioCuttoonStagePointersFinish(
         finishDrawingPointer(e.target.getStage(), releasePointer, { consumeReleaseSample: false });
       } else {
         discardDrawingPointerSession();
+        api.resetPredictionScratch?.();
       }
       return;
     }

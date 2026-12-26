@@ -312,6 +312,14 @@ describe("실제 펜 예측 배치의 v2 센서 소유권", () => {
       mutableAlt.length = 2;
       expect(runBatch(ev1)).toBe(true);
       expect(previewCausalPostCorrectionTail.mock.calls[2]?.[0].points).toHaveLength(8);
+
+      // resetPredictionScratch clears cached buffers so subsequent batches recopy cleanly.
+      const cachedPointsRef = previewCausalPostCorrectionTail.mock.calls[2]?.[0].points;
+      expect(cachedPointsRef?.length).toBe(8);
+      api.resetPredictionScratch();
+      expect(cachedPointsRef?.length).toBe(0);
+      expect(runBatch(ev1)).toBe(true);
+      expect(previewCausalPostCorrectionTail.mock.calls[3]?.[0].points).toHaveLength(8);
     } finally {
       f.transport.dispose();
     }

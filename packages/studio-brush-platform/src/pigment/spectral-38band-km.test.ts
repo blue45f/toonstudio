@@ -5,6 +5,7 @@ import {
   linearRgbToSpectralReflectance38,
   mixSpectral38BandKubelkaMunk,
   mixSpectral38BandSrgb8,
+  mixSpectral38BandSrgb8Into,
   spectralReflectance38ToLinearRgb,
 } from "./spectral-38band-km";
 import { SPECTRAL_38BAND_KM_WGSL_SNIPPET } from "./spectral-38band-km-wgsl";
@@ -43,6 +44,15 @@ describe("spectral-38band-km (380~750nm CIE 1931 D65 Kubelka-Munk 정본)", () =
     );
     expect(fast8.g).toBeGreaterThan(fast8.r);
     expect(fast8.g).toBeGreaterThan(fast8.b);
+
+    const scratch = new Float64Array(3);
+    for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+      const ref = mixSpectral38BandSrgb8({ r: 250, g: 224, b: 13 }, { r: 10, g: 41, b: 158 }, t);
+      mixSpectral38BandSrgb8Into(250, 224, 13, 10, 41, 158, t, scratch);
+      expect(scratch[0]).toBe(ref.r);
+      expect(scratch[1]).toBe(ref.g);
+      expect(scratch[2]).toBe(ref.b);
+    }
   });
 
   it("WGSL 단일 정본 스니펫이 38밴드 테이블과 spectral38_mix_srgb 함수를 포함한다", () => {

@@ -334,18 +334,21 @@ export function applyMaskDab(
   const y1 = Math.min(h - 1, Math.ceil(dab.y + radius));
   if (x0 > x1 || y0 > y1) return null;
 
+  const radiusSq = radius * radius;
   const inner = radius * hardness;
+  const innerSq = inner * inner;
   const fall = Math.max(radius - inner, 1e-6);
   let changed = false;
   for (let py = y0; py <= y1; py++) {
     const cy = py + 0.5 - dab.y;
+    const cySq = cy * cy;
     for (let px = x0; px <= x1; px++) {
       const cx = px + 0.5 - dab.x;
-      const d = Math.hypot(cx, cy);
-      if (d >= radius) continue;
+      const dSq = cx * cx + cySq;
+      if (dSq >= radiusSq) continue;
       let t = 1;
-      if (d > inner) {
-        const u = (radius - d) / fall;
+      if (dSq > innerSq) {
+        const u = (radius - Math.sqrt(dSq)) / fall;
         t = u * u * (3 - 2 * u);
       }
       const s = opacity * t;
@@ -511,12 +514,20 @@ export function traceMaskRegions(
   const labels = new Int32Array(w * h);
   const seeds: number[] = [];
   const areas: number[] = [];
+  const minXs: number[] = [];
+  const maxXs: number[] = [];
+  const minYs: number[] = [];
+  const maxYs: number[] = [];
   const stack: number[] = [];
   for (let pos = 0; pos < labels.length; pos++) {
     if (mask[pos]! < threshold || labels[pos] !== 0) continue;
     const id = seeds.length + 1;
     seeds.push(pos);
     let area = 0;
+    let minX = pos % w;
+    let maxX = minX;
+    let minY = (pos / w) | 0;
+    let maxY = minY;
     labels[pos] = id;
     stack.push(pos);
     while (stack.length > 0) {
@@ -524,6 +535,10 @@ export function traceMaskRegions(
       area++;
       const px = cur % w;
       const py = (cur / w) | 0;
+      if (px < minX) minX = px;
+      if (px > maxX) maxX = px;
+      if (py < minY) minY = py;
+      if (py > maxY) maxY = py;
       if (px > 0 && labels[cur - 1] === 0 && mask[cur - 1]! >= threshold) {
         labels[cur - 1] = id;
         stack.push(cur - 1);
@@ -542,6 +557,10 @@ export function traceMaskRegions(
       }
     }
     areas.push(area);
+    minXs.push(minX);
+    maxXs.push(maxX);
+    minYs.push(minY);
+    maxYs.push(maxY);
   }
   if (seeds.length === 0) return [];
 
@@ -561,14 +580,29 @@ export function traceMaskRegions(
     keep = seeds.map((_, i) => i + 1);
   }
 
-  // 3) 성분별 윤곽 추적(마술봉과 동일 코드).
+  // 3) 성분별 윤곽 추적(마술봉과 동일 코드) — 1px 패딩 성분 바운딩박스만 채우고 비운다(O(W*H)).
   const scratch = new Uint8Array(w * h);
   const regions: MagicWandRegion[] = [];
   for (const id of keep) {
-    for (let i = 0; i < scratch.length; i++) scratch[i] = labels[i] === id ? 1 : 0;
-    const seed = seeds[id - 1]!;
+    const ci = id - 1;
+    const x0 = Math.max(0, minXs[ci]! - 1);
+    const x1 = Math.min(w - 1, maxXs[ci]! + 1);
+    const y0 = Math.max(0, minYs[ci]! - 1);
+    const y1 = Math.min(h - 1, maxYs[ci]! + 1);
+    for (let y = y0; y <= y1; y++) {
+      const row = y * w;
+      for (let x = x0; x <= x1; x++) {
+        const i = row + x;
+        scratch[i] = labels[i] === id ? 1 : 0;
+      }
+    }
+    const seed = seeds[ci]!;
     const region = traceMaskContours(scratch, w, h, seed % w, (seed / w) | 0);
     if (region.outer.length >= 3) regions.push(region);
+    for (let y = y0; y <= y1; y++) {
+      const row = y * w;
+      scratch.fill(0, row + x0, row + x1 + 1);
+    }
   }
   return regions;
 }
@@ -629,6 +663,44 @@ export type QuickMaskTintOptions = {
 };
 
 /**
+ * 마스크의 전체 또는 더티 영역을 RGBA 틴트 버퍼(`out`, w*h*4)에 제자리로 기록한다.
+ * 더티 영역 갱신 시 추가 배열 할당이 없다.
+ */
+export function writeQuickMaskTintPixels(
+  out: Uint8ClampedArray,
+  mask: Uint8ClampedArray,
+  width: number,
+  height: number,
+  opts?: QuickMaskTintOptions,
+  dirty?: QuickMaskDirtyRect,
+): void {
+  const w = sanitizeDim(width);
+  const h = sanitizeDim(height);
+  if (!w || !h || mask.length !== w * h || out.length !== w * h * 4) return;
+  const rgb =
+    parseQuickMaskHexColor(opts?.color) ?? parseQuickMaskHexColor(QUICK_MASK_TINT_COLOR_DEFAULT)!;
+  const opacity = clamp01(opts?.opacity ?? QUICK_MASK_TINT_OPACITY_DEFAULT, QUICK_MASK_TINT_OPACITY_DEFAULT);
+  const tintSelected = !!opts?.tintSelected;
+  const x0 = dirty ? Math.max(0, Math.min(w - 1, dirty.x0)) : 0;
+  const y0 = dirty ? Math.max(0, Math.min(h - 1, dirty.y0)) : 0;
+  const x1 = dirty ? Math.max(x0, Math.min(w - 1, dirty.x1)) : w - 1;
+  const y1 = dirty ? Math.max(y0, Math.min(h - 1, dirty.y1)) : h - 1;
+  for (let y = y0; y <= y1; y++) {
+    const row = y * w;
+    for (let x = x0; x <= x1; x++) {
+      const i = row + x;
+      const a = mask[i]!;
+      const coverage = tintSelected ? a : 255 - a;
+      const o = i * 4;
+      out[o] = rgb.r;
+      out[o + 1] = rgb.g;
+      out[o + 2] = rgb.b;
+      out[o + 3] = coverage * opacity;
+    }
+  }
+}
+
+/**
  * 마스크 → RGBA 틴트 픽셀(w*h*4, ImageData용). 알파 = (비)선택 커버리지 × 표시 불투명도.
  * 호출부는 이 버퍼를 오프스크린 캔버스에 putImageData 하고 Konva Image로 요소 크기에 맞춰
  * 늘려 그린다(StudioQuickMaskOverlay). 순수 — 캔버스 의존 없음.
@@ -642,20 +714,8 @@ export function buildQuickMaskTintPixels(
   const w = sanitizeDim(width);
   const h = sanitizeDim(height);
   if (!w || !h || mask.length !== w * h) return new Uint8ClampedArray(0);
-  const rgb =
-    parseQuickMaskHexColor(opts?.color) ?? parseQuickMaskHexColor(QUICK_MASK_TINT_COLOR_DEFAULT)!;
-  const opacity = clamp01(opts?.opacity ?? QUICK_MASK_TINT_OPACITY_DEFAULT, QUICK_MASK_TINT_OPACITY_DEFAULT);
-  const tintSelected = !!opts?.tintSelected;
   const out = new Uint8ClampedArray(w * h * 4);
-  for (let i = 0; i < w * h; i++) {
-    const a = mask[i]!;
-    const coverage = tintSelected ? a : 255 - a;
-    const o = i * 4;
-    out[o] = rgb.r;
-    out[o + 1] = rgb.g;
-    out[o + 2] = rgb.b;
-    out[o + 3] = coverage * opacity;
-  }
+  writeQuickMaskTintPixels(out, mask, w, h, opts);
   return out;
 }
 
