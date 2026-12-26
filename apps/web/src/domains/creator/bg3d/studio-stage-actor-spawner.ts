@@ -32,7 +32,7 @@ import type { StudioBg3dPoseLayer, StudioBg3dSceneDocument } from "./studio-bg3d
 import { planStageDialogueLayout, planStageDialogueTurn, type StageDialogueSpacing } from "./studio-stage-dialogue-layout";
 import { stageDialogueSeating } from "./studio-stage-dialogue-seating";
 import { captureStageRecast } from "./studio-stage-recast-target";
-import { captureStageImportLayout, resolveStageSceneOffset, type StageImportLayout, type StageImportMark } from "./studio-stage-scene-offset";
+import { captureStageImportLayout, placeStageSetBehindCast, resolveStageSceneOffset, type StageImportLayout, type StageImportMark } from "./studio-stage-scene-offset";
 import { captureStageSettingFit } from "./studio-stage-setting-fit";
 import { findStageCompanion } from "./studio-stage-character-props";
 import { captureStageCompanionPlacement } from "./studio-stage-companion-placement";
@@ -472,11 +472,13 @@ export async function importStageActors(
   if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
     || ((pet || first.surfaceHeightMeters !== undefined) && placementIsCurrent && !placementIsCurrent())
     || (beside && !beside.isCurrent()) || (automatic && host.physicsRuntimeSourceRef?.current !== requestedScene)) return false;
-  const offset = fit ? fit.offset : replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
+  const before = liveModels(host) ?? host.customModels ?? [];
+  const staged = proposedCamera?.atmosphere && before.length && !replacement
+    ? placeStageSetBehindCast(readStageImportLayout(host, "set"), actors) : undefined;
+  const offset = staged ? [0, 0, 0] as const : fit ? fit.offset : replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
     : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
   if (!offset) return false;
   const [dx, dy, dz] = offset;
-  const before = liveModels(host) ?? host.customModels ?? [];
   // 원고에서 보낸 인물 한 명에게 배경을 입힐 때는 준비된 구도를 사용할 수 있다.
   // 충돌 회피로 배경만 뒤로 민 경우에도 인물은 원래 좌표를 지킨다.
   const onlyProps = actors.every(({ entry }) => entry.kind === "stage-prop");
@@ -499,7 +501,7 @@ export async function importStageActors(
   if (marks && marks.length !== actors.length) return false;
   const center = onlyProps || marks ? 0 : openCastPosition(occupied, duo ? [[-0.65, 0], [0.65, 0]] : [[0, 0]]);
   const locale = getLang();
-  const placements = actors.map(({
+  const placements = (staged ?? actors).map(({
     entry, positionOffset, rotationYRadians, poseId, additionalPlacements, gripTarget, surfaceHeightMeters,
   }, index): StudioBg3dImportPlacement => {
     const prop = entry.kind === "stage-prop";

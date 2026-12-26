@@ -294,10 +294,14 @@ export function canDressIncomingStageCast(host: IncomingCastState, scene: Import
   const lead = session?.enteringElementId;
   const guests = session?.enteringCast?.guests.length;
   const { document, customModels } = scene;
+  // 포즈 편집기에서 두 인형을 함께 보냈거나 첫 인물만 가져온 새 장면도 같은 기준으로 꾸민다.
+  const standalone = !session && !host.sharedCharacters?.length && !host.sharedCharacterCaptureElementIds?.length
+    && customModels.length >= 1 && customModels.length <= 2 && customModels.every(model => model.visible !== false);
+  const connected = lead && host.sharedCharacters?.length === 1 && host.sharedCharacters[0].elementId === lead
+    && host.sharedCharacterCaptureElementIds?.length === 1 && host.sharedCharacterCaptureElementIds[0] === lead
+    && guests && guests <= 2 && guests === customModels.length;
   if (host.operation !== "insert" || host.initialScene || host.initialDataUrl || host.canRedo
-    || !lead || host.sharedCharacters?.length !== 1 || host.sharedCharacters[0].elementId !== lead
-    || host.sharedCharacterCaptureElementIds?.length !== 1 || host.sharedCharacterCaptureElementIds[0] !== lead
-    || !guests || guests > 2 || guests !== customModels.length || document.shots?.length
+    || (!standalone && !connected) || document.shots?.length
     || !hasDefaultStageLight(document) || hasStudioBg3dTemplateContent({ ...scene, customModels: [] })) return false;
   if (customModels.some(model => host.genericModelClassifications?.get(model.modelId) !== "character")
     || document.nodes.some(node => node.kind !== "model" || !customModels.some(model => model.id === node.id))) return false;

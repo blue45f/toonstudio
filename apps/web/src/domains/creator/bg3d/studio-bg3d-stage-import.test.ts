@@ -465,6 +465,24 @@ describe("웹툰 장면의 첫 구도", () => {
     expect(stepStudioBg3dCommandHistory(refs, "redo")?.state).toMatchObject({ customModels: models, document: next });
   });
 
+  it.each([1, 2])("포즈 인형 %i명만 새로 가져오면 카메라를 유지하고 첫 장소의 하늘을 적용할 수 있다", count => {
+    const { host, scene } = makeIncomingCast(count);
+    const figures = {
+      operation: host.operation, genericModelClassifications: host.genericModelClassifications, historyRef: host.historyRef,
+    };
+    expect(canDressIncomingStageCast(figures, scene)).toBe(true);
+    expect(canDressIncomingStageCast({ ...figures, operation: "update" }, scene)).toBe(false);
+    expect(canDressIncomingStageCast({ ...figures, canRedo: true }, scene)).toBe(false);
+    expect(canDressIncomingStageCast({ ...figures, genericModelClassifications: new Map() }, scene)).toBe(false);
+    expect(canDressIncomingStageCast(figures, { ...scene,
+      customModels: scene.customModels.map(model => ({ ...model, visible: false })),
+    })).toBe(false);
+    expect(canDressIncomingStageCast(figures, { ...scene,
+      document: { ...document, output: { ...document.output, transparentBackground: true } },
+    })).toBe(false);
+    expect(canDressIncomingStageCast(figures, empty)).toBe(false);
+  });
+
   it("기존 원고, 다른 출연진, 편집 이력이 남은 장소는 자동으로 꾸미지 않는다", () => {
     const { host, scene } = makeIncomingCast(2);
     expect(canDressIncomingStageCast(host, scene)).toBe(true);

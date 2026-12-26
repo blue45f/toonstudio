@@ -65,6 +65,10 @@ async function composePair(page: Page, info: TestInfo, activate: Activate) {
   });
   await checkStudioToolLayout(page, info, "pose-quick", '[data-studio-mannequin-dialog="true"][data-studio-mannequin-presentation="page"]');
   await page.screenshot({ path: info.outputPath("posed-grip.png") });
+  // 컵을 쥔 손은 파일에 남기고, 장면에는 손을 다시 편 하이파이브를 보낸다.
+  await activate(page.getByRole("button", { name: "되돌리기", exact: true }));
+  await expect(grip).toHaveAttribute("aria-pressed", "false");
+  await expect(lens).toHaveValue("dialogue-35mm");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await activate(page.getByRole("button", { name: "포즈 더보기", exact: true }));
   const transfer = page.locator(".more-menu__item").filter({ hasText: /^배경과 함께 보기$/u });
@@ -112,6 +116,11 @@ function checkSavedPair(scene: WebtoonScene, ids: string[]) {
   expect(z - tz).toBeCloseTo(0, 3);
   expect(x - tx).toBeGreaterThan(0);
   expect((y - ty) / (x - tx)).toBeCloseTo(0.18 / 3.4, 3);
+  expect(scene.background.skyPresetId).toBe("mist");
+  const behind = Math.min(...figures.map(item => item.position[0]));
+  for (const node of scene.nodes.filter(item => !ids.includes(item.id))) {
+    expect(node.transform.position[0], node.name).toBeLessThan(behind);
+  }
 }
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
