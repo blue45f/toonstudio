@@ -5,8 +5,9 @@ import { assertDrawingNetwork, createDrawingImages, drawingRecord, installDrawin
 import {
   activateDrawingControl, changeDrawingLayerFlag, closeDrawingDialog, drawingBackup, drawingHistory,
   drawingImageSrc, drawingNativePng, drawingPixelFacts, importDrawingImage, openDrawingDialog,
-  openDrawingEditor, prepareDrawingScope, selectDrawingImage, type DrawingMode, type DrawingScope,
+  prepareDrawingScope, selectDrawingImage, type DrawingMode, type DrawingScope,
 } from "./helpers/studio-ai-drawing-layer-ui";
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment, STUDIO_EDITOR_ROUTE, waitForEditorSettled } from "./helpers/studio-editor-a11y";
 
 async function attachPng(info: TestInfo, name: string, src: string): Promise<void> {

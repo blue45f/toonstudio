@@ -7,6 +7,7 @@ import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } f
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
 import { armHints, drawHint, historyDepth, images, openHints, seedCount, waitApplied, workflowStatus } from "./helpers/studio-auto-color-workflow";
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 
 function record(value: unknown): Record<string, unknown> {
@@ -114,9 +115,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         if (/\.onnx$/iu.test(path) || request.method() === "POST" && (/^\/api\/.*(?:generate|relight|depth|comfy)/iu.test(path) || /\/(?:ai|studio-ai)(?:\/|$)/u.test(path))) executionRequests.push(request.url());
       });
       await installGuestOfflineEnvironment(page, { dismissStartDock: true });
-      await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-      await page.locator(mobile ? '[data-studio-clarity-more-trigger="true"]' : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]')
-        .filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+      await openDrawingEditor(page);
       const fixture = await page.evaluate(() => {
         const canvas = document.createElement("canvas"); canvas.width = 64; canvas.height = 64;
         const context = canvas.getContext("2d"); if (!context) throw new Error("선화 준비 표면 없음");

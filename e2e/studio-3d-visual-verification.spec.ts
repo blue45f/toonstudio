@@ -22,6 +22,7 @@ import {
 
 import { findBg3dRotationGesture, readBg3dRotationFrame } from "./helpers/bg3d-rotation-ring";
 import { waitBg3dFrames } from "./helpers/studio-bg3d-rotation-ring";
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 
 /**
  * 실 브라우저에서 렌더된 프레임을 근거로 하는 Studio 3D 표면 전수 검증.
@@ -576,9 +577,7 @@ function collectFatalErrors(page: Page): string[] {
 
 async function openStudio(page: Page, path = "/studio/canvas?preset=illustration"): Promise<void> {
   await page.goto(path, { waitUntil: "domcontentloaded" });
-  await expect(page.locator(STUDIO_DOCUMENT_SCOPE).first()).toBeVisible({
-    timeout: 180_000,
-  });
+  await waitForStudioCanvasTools(page, page.locator(STUDIO_DOCUMENT_SCOPE).first(), 180_000);
   await waitForStudioShellHydration(page, 180_000);
 }
 

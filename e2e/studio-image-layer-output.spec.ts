@@ -6,6 +6,7 @@ import { unzipSync } from "fflate";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
 interface ExportDiagnostics {
@@ -210,9 +211,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       });
       page.on("console", message => { if (message.type() === "error") consoleErrors.push({ text: message.text(), url: message.location().url }); });
       await installGuestOfflineEnvironment(page, { dismissStartDock: true });
-      await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-      await page.locator(mobile ? '[data-studio-clarity-more-trigger="true"]' : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]')
-        .filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+      await openDrawingEditor(page);
       const fixture = await page.evaluate(() => {
         const canvas = document.createElement("canvas"); canvas.width = 16; canvas.height = 10;
         const context = canvas.getContext("2d"); if (!context) throw new Error("PNG 준비 표면 없음");

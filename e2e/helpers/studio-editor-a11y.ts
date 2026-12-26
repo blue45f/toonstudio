@@ -26,6 +26,8 @@ import {
   type TraversalDirectionComparison,
 } from "../../scripts/lib/studio-editor-a11y-audit";
 
+import { waitForStudioCanvasTools } from "./studio-canvas-entry";
+
 /**
  * 열린 편집기(게스트·오프라인) 접근성 점검의 브라우저 쪽 도우미.
  * 판정 규칙은 `scripts/lib/studio-editor-a11y-audit.ts`(단위 시험이 고정)에 있고, 여기는 브라우저에서 입력을
@@ -88,7 +90,7 @@ export async function waitForEditorSettled(page: Page): Promise<void> {
   await page.locator("#studio-app-shell").waitFor({ state: "visible", timeout: 120_000 });
   // 기본 그리기·모바일은 단추, 저장된 전체 배치는 menuitem을 사용하므로 실제 표시된 명령을 기다린다.
   const menubar = page.locator("#studio-menubar");
-  await expect(menubar.locator('button:visible, [role="menuitem"]:visible').first()).toBeVisible({ timeout: 60_000 });
+  await waitForStudioCanvasTools(page, menubar.locator('button:visible, [role="menuitem"]:visible').first(), 60_000);
   await expect
     .poll(() => page.locator('[aria-busy="true"], [data-studio-lazy-surface]').count(), {
       timeout: 60_000,
@@ -153,7 +155,8 @@ export async function warmUpEditor(browser: Browser, baseURL: string | undefined
     const page = await context.newPage();
     await installGuestOfflineEnvironment(page, { dismissStartDock: true });
     await page.goto(STUDIO_EDITOR_ROUTE, { waitUntil: "domcontentloaded", timeout: 300_000 });
-    await page.locator("#studio-app-shell").waitFor({ state: "visible", timeout: 300_000 });
+    // 저장된 설정이 없는 첫 진입에서는 집중 캔버스를 거쳐야 한다.
+    await page.locator('html[data-studio-canvas-focus-mode="focus"] #studio-app-shell').waitFor({ state: "visible", timeout: 300_000 });
     await waitForEditorSettled(page);
   } finally {
     await context.close();

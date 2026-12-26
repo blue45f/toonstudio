@@ -6,6 +6,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { studioHistoryControlSelector } from "../scripts/lib/studio-verify-history-controls.mts";
 
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 
 type JsonRecord = Record<string, unknown>;
@@ -80,11 +81,8 @@ async function fixtureApi(page: Page) {
   };
 }
 
-async function openEditor(page: Page, mobile: boolean) {
-  await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-  const entry = mobile ? '[data-studio-clarity-more-trigger="true"]'
-    : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]';
-  await page.locator(entry).filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+async function openEditor(page: Page) {
+  await openDrawingEditor(page);
   const onboarding = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "나에게 맞는 작업 환경 만들기", exact: true }) });
   if (await onboarding.isVisible()) await onboarding.locator('button[aria-label="나중에 설정"]').click();
 }
@@ -244,7 +242,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const errors: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
       const fixture = await fixtureApi(page);
-      await openEditor(page, mobile);
+      await openEditor(page);
       const images = await createImageFixtures(page);
       fixture.setOutput(images.generated);
       await importImage(page, images.source);
@@ -359,7 +357,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       const errors: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
       const fixture = await fixtureApi(page);
-      await openEditor(page, mobile);
+      await openEditor(page);
       const images = await createImageFixtures(page);
       fixture.setOutput(images.generated);
       await importImage(page, images.source);
