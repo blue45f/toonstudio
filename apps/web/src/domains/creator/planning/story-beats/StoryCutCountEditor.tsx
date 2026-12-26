@@ -53,8 +53,8 @@ export function StoryCutCountEditor({ document, replace, read }: {
         min={source.min} max={source.max} current={current} count={count}
         onChange={next => { setValue(next); setMessage(""); }} />
       <p className="text-xs leading-relaxed text-fg-2">
-        {t(`대본은 그대로 두고 이 작품의 콘티에 반응 컷을 더하거나 같은 장면의 글 콘티를 합쳐요. 그림과 3D 배치, 다른 컷에서 참조하는 컷을 남기려면 최소 ${source.min}컷이 필요해요.`,
-          `Keep the script intact. Add reactions or join text panels in the same scene. Keep at least ${source.min} panels to preserve art, 3D layout and references.`)}
+        {t(`대본은 그대로 두고 반응 컷을 더하거나 같은 장면의 글 콘티를 합쳐요. 그림과 3D 배치, 참조한 컷과 서로 다른 효과선을 남기려면 최소 ${source.min}컷이 필요해요.`,
+          `Keep the script intact. Add reactions or join text panels in the same scene. Keep at least ${source.min} panels to preserve art, 3D layouts, references and distinct line effects.`)}
       </p>
       {preview && <ol className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-line p-2 [overflow-wrap:anywhere]" aria-label={t("콘티 변경 미리보기", "Preview storyboard changes")}>
         {preview.removed.map(i => <li key={document.cuts[i]?.id}>
