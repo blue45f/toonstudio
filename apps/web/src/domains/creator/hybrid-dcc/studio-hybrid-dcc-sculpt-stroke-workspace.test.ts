@@ -56,6 +56,9 @@ function stroke(workspace: StudioHybridDccWorkspace) {
   }
   const preview = readStudioSculptStrokePreview(session), receipt = sealStudioSculptStrokeSession(session);
   if (!preview || !receipt) throw new Error("조형 회귀의 최종 미리보기/receipt가 없습니다.");
+  // seal이 최종 메시를 실체화한 뒤에만 미리보기를 읽는다. commit 뒤에는 미실체화 조회가 막힌다.
+  void preview.mesh;
+  void preview.meshHash;
   return { session, preview, receipt };
 }
 
