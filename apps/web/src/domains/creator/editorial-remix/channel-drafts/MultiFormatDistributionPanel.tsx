@@ -496,7 +496,7 @@ export const FreshIdeasModeCEcosystemPanel = memo(function FreshIdeasModeCEcosys
 
         <div className="rounded-lg border border-line bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-medium text-fg">
+            <span className="font-medium text-fg tabular-nums">
               로컬 아이디어 뱅크 상태 관리 ({filteredRecords.length}/{savedRecords.length}건)
             </span>
             {savedRecords.length > 0 && (

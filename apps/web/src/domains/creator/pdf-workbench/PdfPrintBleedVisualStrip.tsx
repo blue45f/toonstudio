@@ -73,7 +73,7 @@ export function PdfPrintBleedVisualStrip({
           "3mm 도련·K100 먹 검수 원화 및 오디오 브리핑",
           "3mm Bleed & K100 Ink Craft Proof with Audio Briefing",
         )}
-        disclosureCount={2}
+        disclosureCount={3}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <article className="grid gap-2.5 rounded-xl border border-line bg-card p-3">

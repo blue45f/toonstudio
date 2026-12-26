@@ -166,7 +166,7 @@ describe("Studio 6 frontdoors visual heroes, click-to-mount media & EN zero-Hang
 
     expect(container.querySelectorAll("h1")).toHaveLength(1);
     const hero = screen.getByTestId("hero-studio-asset-hub");
-    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/ink-tide/scenes/drawer.webp");
+    expect(hero.querySelector("img")?.getAttribute("src")).toBe("/brand/atelier-page-heroes/studio-asset-drawer-atelier-hero.webp");
     expect(hero.querySelector("details")?.hasAttribute("open")).toBe(false);
     expect(container.querySelector("audio")).toBeNull();
 

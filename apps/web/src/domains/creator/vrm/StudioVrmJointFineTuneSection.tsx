@@ -67,28 +67,28 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
   } = h;
   return (
     <details ref={manualPoseDetailsRef} hidden={hideOnTab("pose")} className="group rounded-xl border border-line bg-card/45 p-3">
-      <summary className="mb-2.5 flex cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg [&::-webkit-details-marker]:hidden">
+      <summary className="mb-2.5 flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-xs font-bold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden">
         <Sliders size={14} className="text-accent" aria-hidden />
         {t("studio.vrmJoint.fine.title")}
-        <ChevronDown size={13} className="ml-auto text-fg-3 transition-transform group-open:rotate-180" aria-hidden />
+        <ChevronDown size={13} className="ml-auto text-fg-3 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
       </summary>
 
       <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-line/55 bg-panel/40 p-2">
-        <p className="text-xs leading-relaxed text-fg-3">
+        <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
           {t("studio.vrmJoint.fine.syncHint")}
         </p>
         <button
           type="button"
           disabled={!vrm || webcamActive || idleAnimation || isCapturing}
           onClick={handleBakeCurrentPoseForManualEditing}
-          className="shrink-0 rounded-lg border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
+          className="min-h-11 shrink-0 rounded-lg border border-line bg-card px-3 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
         >
           {t("studio.vrmJoint.fine.sync")}
         </button>
       </div>
 
       <div className="mb-3 grid gap-2 rounded-lg border border-line/60 bg-panel/35 p-2.5">
-        <label className="flex cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2 [word-break:keep-all]">
           <span>
             {t("studio.vrmJoint.fine.limits")}
             <span className="ml-1 font-normal text-fg-3">{t("studio.vrmJoint.fine.limitsHint")}</span>
@@ -97,10 +97,10 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
             type="checkbox"
             checked={jointLimitsEnabled}
             onChange={(event) => setJointLimitsEnabled(event.target.checked)}
-            className="size-3.5 accent-accent"
+            className="size-4 accent-accent"
           />
         </label>
-        <label className="flex cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2 [word-break:keep-all]">
           <span>
             {t("studio.vrmJoint.fine.points")}
             <span className="ml-1 font-normal text-fg-3">{t("studio.vrmJoint.fine.pointsHint")}</span>
@@ -116,10 +116,10 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
                 setIsViewportHandIkDragging(false);
               }
             }}
-            className="size-3.5 accent-accent"
+            className="size-4 accent-accent"
           />
         </label>
-        <label className="flex cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-xs font-semibold text-fg-2 [word-break:keep-all]">
           <span>
             {t("studio.vrmJoint.fine.wrists")}
             <span className="ml-1 font-normal text-fg-3">{t("studio.vrmJoint.fine.wristsHint")}</span>
@@ -133,11 +133,11 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
               if (event.target.checked) setShowPoseBoneOverlay(true);
               else setIsViewportHandIkDragging(false);
             }}
-            className="size-3.5 accent-accent"
+            className="size-4 accent-accent"
           />
         </label>
         {showPoseBoneOverlay ? (
-          <p className="text-xs leading-relaxed text-fg-3">
+          <p className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
             {t("studio.vrmJoint.fine.pointsGuide")}
           </p>
         ) : null}
@@ -147,7 +147,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
             disabled={!vrm || webcamActive || idleAnimation || isCapturing || persistentIkReconciling}
             onClick={handleNaturalizePose}
             title={t("studio.vrmJoint.fine.naturalizeHint")}
-            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-accent/50 bg-accent-soft px-2 py-1.5 text-xs font-bold text-accent hover:bg-accent/15 disabled:opacity-45"
+            className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-accent/50 bg-accent-soft px-2 py-1.5 text-xs font-bold text-accent hover:bg-accent/15 disabled:opacity-45 [word-break:keep-all]"
           >
             <Compass className="size-3.5" aria-hidden />
             {t("studio.vrmJoint.fine.naturalize")}
@@ -157,20 +157,20 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
             disabled={!vrm || webcamActive || idleAnimation || isCapturing || persistentIkReconciling}
             onClick={handleGroundAndBalancePose}
             title={t("studio.vrmJoint.fine.balanceHint")}
-            className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2 py-1.5 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
+            className="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2 py-1.5 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
           >
             <PersonStanding className="size-3.5" aria-hidden />
             {t("studio.vrmJoint.fine.balance")}
           </button>
           {/* 같은 말을 관절 핸들 카드가 소리로 읽지만 그 카드는 화면 밖이다. 누른 자리에서 눈으로도 보게 한다. */}
           {jointHandleStatus ? (
-            <p className="col-span-2 px-1 text-xs leading-relaxed text-fg-2" aria-hidden="true">{jointHandleStatus}</p>
+            <p className="col-span-2 px-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]" aria-hidden="true">{jointHandleStatus}</p>
           ) : null}
           <button
             type="button"
             disabled={!vrm}
             onClick={() => handleMirrorPose("arms")}
-            className="rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
+            className="min-h-11 rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
           >
             {t("studio.vrmJoint.fine.mirrorArms")}
           </button>
@@ -178,7 +178,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
             type="button"
             disabled={!vrm}
             onClick={() => handleMirrorPose("legs")}
-            className="rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
+            className="min-h-11 rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
           >
             {t("studio.vrmJoint.fine.mirrorLegs")}
           </button>
@@ -186,7 +186,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
             type="button"
             disabled={!vrm}
             onClick={handleStraightenUpperBody}
-            className="col-span-2 rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
+            className="col-span-2 min-h-11 rounded-md border border-line bg-card px-2 py-1 text-xs font-bold text-fg-2 hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
           >
             {t("studio.vrmJoint.fine.straighten")}
           </button>
@@ -199,7 +199,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
             key={cat.id}
             type="button"
             className={cx(
-              "rounded-lg border px-2 py-1 text-xs font-bold transition-colors",
+              "min-h-11 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors motion-reduce:transition-none [word-break:keep-all]",
               activeCategory === cat.id
                 ? "border-accent/60 bg-accent-soft text-accent"
                 : "border-line bg-card text-fg-2 hover:bg-raised"
@@ -254,15 +254,15 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <button
                     type="button"
-                    className="text-left text-xs font-bold text-fg-2 hover:text-accent"
+                    className="min-h-11 text-left text-xs font-bold text-fg-2 hover:text-accent [word-break:keep-all]"
                     onClick={() => setSelectedViewportPoseBone(boneName)}
                   >
                     {joint}
                   </button>
-                  <span className="flex items-center gap-2">
+                  <span className="flex items-center gap-1">
                     <button
                       type="button"
-                      className="text-xs text-fg-3 hover:text-accent"
+                      className="min-h-11 px-2 text-xs text-fg-3 hover:text-accent [word-break:keep-all]"
                       disabled={!vrm}
                       aria-pressed={locked}
                       onClick={() => togglePoseBoneLock(boneName)}
@@ -271,7 +271,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
                     </button>
                     <button
                       type="button"
-                      className="text-xs text-accent hover:underline animate-fade-in"
+                      className="min-h-11 px-2 text-xs text-accent hover:underline animate-fade-in [word-break:keep-all]"
                       disabled={!vrm || locked}
                       onClick={() => {
                         if (isFinger) {
@@ -292,7 +292,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
                   </span>
                 </div>
 
-                <div className="grid grid-cols-[auto_1fr_2rem] items-center gap-x-2 gap-y-1.5 text-xs text-fg-3">
+                <div className="grid grid-cols-[auto_1fr_2.5rem] items-center gap-x-2 gap-y-1.5 text-xs text-fg-3">
                   <span>{t("studio.vrmJoint.fine.bend")}</span>
                   <input
                     type="range"
@@ -305,7 +305,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
                     onFocus={focusJointHandle}
                     onChange={(event) => handleBoneRotationChange(boneName, 0, Number(event.target.value))}
                   />
-                  <span className="numeral text-right">{xDeg}°</span>
+                  <span className="numeral tabular-nums text-right">{xDeg}°</span>
                   <span>{t("studio.vrmJoint.fine.twist")}</span>
                   <input
                     type="range"
@@ -318,7 +318,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
                     onFocus={focusJointHandle}
                     onChange={(event) => handleBoneRotationChange(boneName, 1, Number(event.target.value))}
                   />
-                  <span className="numeral text-right">{yDeg}°</span>
+                  <span className="numeral tabular-nums text-right">{yDeg}°</span>
                   <span>{t("studio.vrmJoint.fine.side")}</span>
                   <input
                     type="range"
@@ -331,7 +331,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
                     onFocus={focusJointHandle}
                     onChange={(event) => handleBoneRotationChange(boneName, 2, Number(event.target.value))}
                   />
-                  <span className="numeral text-right">{zDeg}°</span>
+                  <span className="numeral tabular-nums text-right">{zDeg}°</span>
                 </div>
               </div>
             );
@@ -341,9 +341,9 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
 
       <div className="mt-4 border-t border-line/60 pt-3">
         <label className="block">
-          <span className="flex items-center justify-between text-xs font-semibold text-fg-2">
+          <span className="flex items-center justify-between text-xs font-semibold text-fg-2 [word-break:keep-all]">
             <span>{t("studio.vrmJoint.fine.height")}</span>
-            <span className="numeral text-fg-3">{customYOffset.toFixed(2)}m</span>
+            <span className="numeral tabular-nums text-fg-3">{customYOffset.toFixed(2)}m</span>
           </span>
           <input
             type="range"
@@ -359,7 +359,7 @@ export function StudioVrmJointFineTuneSection({ h }: { h: StudioVrmPoserHost }) 
         </label>
         <button
           type="button"
-          className="mt-3 w-full rounded-lg border border-line bg-card py-1.5 text-xs text-fg hover:bg-raised disabled:opacity-45"
+          className="mt-3 min-h-11 w-full rounded-lg border border-line bg-card py-1.5 text-xs text-fg hover:bg-raised disabled:opacity-45 [word-break:keep-all]"
           disabled={
             !vrm ||
             (activePoseId.startsWith("custom-")

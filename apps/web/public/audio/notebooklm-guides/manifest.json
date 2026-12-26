@@ -512,7 +512,39 @@
       "bytes": 1440713,
       "sha256": "1e971f14e7c6bf4af6d4d0af839ca5b6d333f143c0756f34f0b97600d24a1521",
       "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-craft-brush-character-3d",
+      "titleKo": "브러시·캐릭터 조형·포즈 조명·공간 리더 실전 가이드",
+      "titleEn": "Brush Lab, Character Sculpt, Poser Lighting & Spatial Reader Guide",
+      "badgeKo": "작화·3D",
+      "badgeEn": "Craft & 3D",
+      "cover": "/brand/atelier-page-heroes/brush-lab-pigment-atelier-hero.webp",
+      "src": "/audio/notebooklm-guides/guide-craft-brush-character-3d.mp3",
+      "captions": "/audio/notebooklm-guides/guide-craft-brush-character-3d.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "source": "NotebookLM ULTRA Korean Audio Overview",
+      "bytes": 1440713,
+      "sha256": "f6fae5bbbcb365481448a094b3068513697ab861fc8a64888b5bae93eb47a994"
+    },
+    {
+      "id": "guide-automation-templates-market",
+      "titleKo": "템플릿·소재 서랍·MCP 자동화·마켓 적합성 실전 가이드",
+      "titleEn": "Templates, Asset Hub, MCP Automation & Market Fit Guide",
+      "badgeKo": "자동화·마켓",
+      "badgeEn": "MCP & Market",
+      "cover": "/brand/atelier-page-heroes/mcp-automation-relay-atelier-hero.webp",
+      "src": "/audio/notebooklm-guides/guide-automation-templates-market.mp3",
+      "captions": "/audio/notebooklm-guides/guide-automation-templates-market.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "source": "NotebookLM ULTRA Korean Audio Overview",
+      "bytes": 1440713,
+      "sha256": "f452d124e0aec15248a12da35cfe01e7252cd5c61c677e2381adc6600cb5bc32"
     }
   ],
-  "count": 33
+  "count": 35
 }

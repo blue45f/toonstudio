@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -131,7 +132,8 @@ export function TraceDirectionVisualStrip({
     >
       <AtelierPageVisualHero
         testId={isDirection ? "hero-learn-direction" : "hero-learn-trace"}
-        imageSrc="/brand/atelier-page-heroes/hero-learn-trace-direction.webp"
+        imageSrc="/brand/atelier-page-heroes/trace-direction-vellum-atelier-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/messages.webp"
         imageAlt={
           isDirection
             ? pick(
@@ -207,7 +209,7 @@ export function TraceDirectionVisualStrip({
             ? pick("3단 시차 깊이·연출 관찰 포인트 보기", "View 3-plane depth & staging notes")
             : pick("펜 디스플레이 셋업·선 연습 체크포인트 보기", "View pen display setup & stroke notes")
         }
-        disclosureCount={2}
+        disclosureCount={3}
       >
         <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
           <div className="overflow-hidden rounded-lg border border-line bg-card">
@@ -242,6 +244,7 @@ export function TraceDirectionVisualStrip({
             </p>
           </div>
         </div>
+        <JewelStudioMediaDock heroId="trace-direction-vellum-atelier" ko={ko} />
       </AtelierPageVisualHero>
 
       <PageExtra>

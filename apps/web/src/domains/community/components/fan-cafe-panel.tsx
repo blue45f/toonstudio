@@ -557,7 +557,7 @@ function FanCafePanelContent({
       <div className={cn("grid gap-4", showSideColumn && !compact && (feedFirst ? "lg:grid-cols-[1.35fr_0.65fr]" : "lg:grid-cols-[0.9fr_1.1fr]"))}>
         {!feedFirst && composer}
 
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           {!loading && loadError && posts.length > 0 ? (
             <div
               role="status"

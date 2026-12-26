@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -55,7 +56,8 @@ export function StoryToolsPacingAudioStrip() {
     <div data-testid="story-tools-pacing-audio-strip" className="space-y-2.5 [word-break:keep-all]">
       <AtelierPageVisualHero
         testId="story-tools-visual-hero"
-        imageSrc="/brand/atelier-page-heroes/hero-story-tools.webp"
+        imageSrc="/brand/atelier-page-heroes/story-tools-pacing-atelier-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/workflow.webp"
         imageAlt={t(
           "원고 노트와 콘티 컷 분할표가 놓인 따뜻한 집필 작업대 일러스트",
           "Warm writing atelier desk with manuscript notes and storyboard pacing cards",
@@ -120,7 +122,7 @@ export function StoryToolsPacingAudioStrip() {
           </>
         }
         disclosureLabel={t("집필·오디오 참고 자료 보기", "View pacing and local-desk notes")}
-        disclosureCount={2}
+        disclosureCount={3}
       >
         <p className="m-0">
           {t(
@@ -147,6 +149,7 @@ export function StoryToolsPacingAudioStrip() {
             </figcaption>
           </figure>
         ) : null}
+        <JewelStudioMediaDock heroId="story-tools-pacing-atelier" ko={ko} />
       </AtelierPageVisualHero>
 
       <PageExtra>

@@ -2,6 +2,7 @@ import { Film, Pause, Volume2 } from "lucide-react";
 import { useState } from "react";
 
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { Container } from "@/shared/components/section";
@@ -118,7 +119,8 @@ export function CharacterSculptCraftHeroStrip() {
       <div className="grid gap-3 [word-break:keep-all]" data-testid="character-sculpt-craft-hero-strip">
         <AtelierPageVisualHero
           testId="hero-character-sculpt"
-          imageSrc="/brand/atelier-page-heroes/hero-character-sculpt.webp"
+          imageSrc="/brand/atelier-page-heroes/character-sculpt-bust-atelier-hero.webp"
+          jewelIconSrc="/brand/toonstudio-premium-icons/sculpt.webp"
           imageAlt={bt(
             "3D 웹툰 캐릭터 마케트와 관절 비율 가이드, 선화 추출 시트가 놓인 조형 작업실 일러스트",
             "Character sculpting studio illustration with a 3D webtoon maquette, proportion guides, and Live Ink sheets",
@@ -135,7 +137,7 @@ export function CharacterSculptCraftHeroStrip() {
             { label: bt("출력 형식", "Export"), value: "PNG · PSD" },
           ]}
           disclosureLabel={bt("3D → Live Ink 4단계 공정 안내", "4-stage 3D to Live Ink pipeline guide")}
-          disclosureCount={4}
+          disclosureCount={5}
         >
           <p className="m-0">
             {bt(
@@ -149,6 +151,7 @@ export function CharacterSculptCraftHeroStrip() {
               "Live Ink separates outer contours and cel shading so you can drop transparent PNG or layered PSD files straight onto panels.",
             )}
           </p>
+          <JewelStudioMediaDock heroId="character-sculpt-bust-atelier" ko={isKo} />
         </AtelierPageVisualHero>
 
         <PageExtra>

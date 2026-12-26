@@ -98,7 +98,7 @@ export function JewelStudioMediaDock({ heroId, ko }: JewelStudioMediaDockProps) 
       {openKey === "video" && video ? (
         <div className="rounded-xl border border-line bg-card p-2.5">
           <video controls playsInline preload="none" poster={video.posterSrc} src={video.videoSrc} aria-label={ko ? video.titleKo : video.titleEn} className="aspect-video w-full rounded-lg bg-panel object-cover">
-            <track kind="captions" src={EMPTY_VIDEO_VTT} srcLang={ko ? "ko" : "en"} label={ko ? "자막" : "Captions"} />
+            <track kind="captions" src={video.captionsSrc ?? EMPTY_VIDEO_VTT} srcLang="ko" label={ko ? "한국어 자막" : "Korean captions"} default />
           </video>
         </div>
       ) : null}

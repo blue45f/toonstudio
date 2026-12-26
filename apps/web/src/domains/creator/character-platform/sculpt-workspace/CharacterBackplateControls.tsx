@@ -28,6 +28,7 @@ import type { CharacterOutputFraming } from "./character-sculpt-framing";
 import type { CharacterBackplateCameraHost, CharacterBackplateController } from "./useCharacterBackplate";
 import type { ChangeEvent, DragEvent } from "react";
 
+import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -187,7 +188,7 @@ export function CharacterBackplateControls({ backplate, h, framing, hidden = fal
       )}
       {open && !hidden ? (
         <section id={panelId} aria-label="원고 배경 맞춤" data-character-backplate-panel="true"
-          className="absolute left-2 top-16 z-[25] flex max-h-[calc(100%-4.5rem)] w-[min(22rem,calc(100%-1rem))] flex-col gap-2 overflow-y-auto rounded-2xl border border-line bg-panel/95 p-3 text-xs text-fg-2 shadow-lg">
+          className="absolute left-2 top-16 z-[25] flex max-h-[calc(100%-4.5rem)] w-[min(22rem,calc(100%-1rem))] flex-col gap-2 overflow-y-auto rounded-2xl border border-line bg-panel/95 p-3 text-xs text-fg-2 shadow-lg [word-break:keep-all]">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-fg">원고 배경 맞춤</h3>
             <button type="button" aria-label="원고 배경 패널 닫기" className={cn(BUTTON, "px-2")}
@@ -227,8 +228,8 @@ export function CharacterBackplateControls({ backplate, h, framing, hidden = fal
           <fieldset className="flex flex-col gap-1.5 border-t border-line pt-2" disabled={!source}>
             <legend className="sr-only">배경 보기</legend>
             <div className="flex flex-wrap items-center gap-1.5">
-              <button type="button" role="switch" aria-checked={visible} className={cn(BUTTON, visible && ACTIVE)}
-                onClick={() => backplate.setVisible(!visible)}>배경 보이기</button>
+              <button type="button" role="switch" aria-checked={visible} className={cn(BUTTON, "justify-between gap-2", visible && ACTIVE)}
+                onClick={() => backplate.setVisible(!visible)}><span>배경 보이기</span><SwitchIndicator checked={visible} /></button>
               <label className="inline-flex min-h-11 items-center gap-1.5">
                 <input type="checkbox" checked={outline} onChange={(event) => backplate.setOutline(event.currentTarget.checked)}
                   className={cn("size-4 accent-accent", STUDIO_FOCUS_RING)} />

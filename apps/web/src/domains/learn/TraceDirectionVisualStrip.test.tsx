@@ -27,7 +27,7 @@ describe("TraceDirectionVisualStrip", () => {
 
     const heroImg = screen.getByTestId("hero-learn-trace").querySelector("img");
     expect(heroImg?.getAttribute("src")).toBe(
-      "/brand/ink-tide/scenes/trace.webp",
+      "/brand/atelier-page-heroes/trace-direction-vellum-atelier-hero.webp",
     );
 
     const toggle = screen.getByTestId("trace-direction-audio-toggle-ink-lineart-lofi");

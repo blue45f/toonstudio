@@ -286,7 +286,7 @@ export const FreshIdeasModeBChannelPanel = memo(function FreshIdeasModeBChannelP
   return (
     <div
       data-testid="fresh-ideas-mode-b-panel"
-      className="flex flex-col gap-2.5 rounded-lg border border-line bg-panel p-3"
+      className="flex flex-col gap-2.5 rounded-lg border border-line bg-panel p-3 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div

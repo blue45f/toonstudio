@@ -84,7 +84,7 @@ export function GenerativeStageVisualStrip() {
           ) : undefined
         }
         disclosureLabel={t("3D·2D 연계 참고 화보 보기", "View 3D-to-2D craft reference")}
-        disclosureCount={STAGE_CRAFT_CARDS.length}
+        disclosureCount={STAGE_CRAFT_CARDS.length + 1}
       >
         <div className="grid gap-3 sm:grid-cols-2">
           {STAGE_CRAFT_CARDS.map((art) => {

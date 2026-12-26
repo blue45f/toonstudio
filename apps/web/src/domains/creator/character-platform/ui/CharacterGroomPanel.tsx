@@ -15,6 +15,7 @@ import type { CharacterGroomRuntimeState } from "../groom/use-character-groom-ru
 import type { CharacterDocumentV3 } from "../document/character-document-document";
 import type { CharacterAuthoringAuthorityHookResult } from "./use-character-authoring-authority";
 
+import { SwitchIndicator } from "@/shared/components/ui/switch";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
@@ -174,7 +175,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
     </div>
     {group ? <>
       <label className="block space-y-1 text-xs text-fg-2"><span>{t("studio.character.groom.name", "그룹 이름")}</span><input className={INPUT} value={group.name} maxLength={100} disabled={groupDisabled} onChange={(event) => { const name = event.currentTarget.value; change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, name }))); }} /></label>
-      <button type="button" role="switch" aria-checked={group.visible} className={BUTTON} disabled={groupDisabled} onClick={() => change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, visible: !entry.visible })))}>{t("studio.character.groom.visible", "그룹 표시")}</button>
+      <button type="button" role="switch" aria-checked={group.visible} className={cn(BUTTON, "inline-flex w-full items-center justify-between gap-2")} disabled={groupDisabled} onClick={() => change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({ ...entry, visible: !entry.visible })))}><span className="truncate">{t("studio.character.groom.visible", "그룹 표시")}</span><SwitchIndicator checked={group.visible} /></button>
       {group.locked ? <p className="text-xs text-warn">{t("studio.character.groom.locked", "잠긴 그룹이에요. 원본을 지키려고 편집을 막아 두었어요.")}</p> : null}
       <label className="block space-y-1 text-xs text-fg-2"><span>{t("studio.character.groom.guide", "헤어 가이드")}</span><select className={INPUT} value={guide?.guideId ?? ""} disabled={groupDisabled || group.guides.length === 0} onChange={(event) => { setSelectedGuideId(event.currentTarget.value); setPointIndex(0); }}>
         {group.guides.length === 0 ? <option value="">{t("studio.character.groom.emptyGuide", "가이드를 추가하세요")}</option> : null}

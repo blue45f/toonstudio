@@ -422,7 +422,7 @@ export function StudioVrmPhotoPoseScanner({
   }
 
   return (
-    <section className="mb-3 rounded-xl border border-line bg-card/45 p-3" aria-label={text("scanner")}>
+    <section className="mb-3 rounded-xl border border-line bg-card/45 p-3 [word-break:keep-all]" aria-label={text("scanner")}>
       <PhotoPoseStepIndicator steps={steps} />
       <input
         ref={inputRef}
@@ -493,7 +493,7 @@ export function StudioVrmPhotoPoseScanner({
         <div className="mt-3" role="status" aria-live="polite">
           <div className="flex items-center justify-between text-xs text-fg-3">
             <span className="inline-flex items-center gap-1"><Loader2 size={11} className="animate-spin motion-reduce:animate-none" aria-hidden /> {text(`progress.${progressStage}`)}</span>
-            <span className="numeral">{Math.round(progress * 100)}%</span>
+            <span className="numeral tabular-nums">{Math.round(progress * 100)}%</span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-raised">
             <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
@@ -521,7 +521,7 @@ export function StudioVrmPhotoPoseScanner({
           <SkeletonPreview landmarks={candidate.landmarks} hands={candidate.hands} imageUrl={previewUrl} />
           <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
             <span className="min-w-0 truncate" title={candidate.sourceName}>{candidate.sourceName}</span>
-            <span className="shrink-0 font-bold">
+            <span className="shrink-0 font-bold tabular-nums">
               {text(`confidence.${candidate.confidence.quality}`, { percent: Math.round(candidate.confidence.overall * 100) })}
             </span>
           </div>
