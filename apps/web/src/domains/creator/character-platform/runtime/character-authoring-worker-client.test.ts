@@ -1,4 +1,9 @@
+import { Group } from "three";
 import { describe, expect, it } from "vitest";
+
+import { createEmptyCharacterGroomDocument } from "../groom/character-groom-document";
+import { addCharacterGroomGroup, addCharacterGroomGuide } from "../groom/character-groom-edit";
+import { CharacterGroomThreeRuntime } from "../groom/character-groom-three-runtime";
 
 import {
   CharacterAuthoringWorkerClient,
@@ -118,6 +123,79 @@ function expectReleased(worker: FakeWorker): void {
   expect(worker.terminated).toBe(true);
   expect(Object.values(worker.listeners).every((listeners) => listeners.size === 0)).toBe(true);
 }
+
+function fringe() {
+  const base = addCharacterGroomGroup(createEmptyCharacterGroomDocument("topology:test"), "앞머리");
+  return addCharacterGroomGroup(addCharacterGroomGuide(base, base.groups[0].groupId), "옆머리");
+}
+
+describe("헤어 묶음의 Worker 소유권", () => {
+  it("처음 붙이는 여러 가이드는 같은 Worker 한 개를 쓰고 완료 시 종료하며 색 변경은 캐시만 사용한다", async () => {
+    const workers: FakeWorker[] = [];
+    const client = new CharacterAuthoringWorkerClient({ workerFactory: () => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker;
+    } });
+    const head = new Group();
+    const runtime = new CharacterGroomThreeRuntime(head, () => undefined, (task, options) => client.execute(task, options));
+    const source = fringe();
+    const result = await runtime.update(source, source.topologyRevision);
+    expect(result).toMatchObject({ status: "ready", guideCount: 3, skippedGuideCount: 0 });
+    expect(result.triangleCount).toBeGreaterThan(0);
+    expect(workers).toHaveLength(1);
+    expectReleased(workers[0]);
+    expect(await runtime.update(source, source.topologyRevision, "#123456")).toEqual(result);
+    expect(workers).toHaveLength(1);
+    runtime.dispose();
+    client.dispose();
+    expect(head.children).toHaveLength(0);
+  });
+
+  it("다음 가닥 계산 중 취소하면 미완성 메시를 부착하지 않고 Worker와 이벤트를 해제한다", async () => {
+    const worker = new ControlledWorker();
+    let created = 0;
+    const client = new CharacterAuthoringWorkerClient({ workerFactory: () => { created++; return worker; } });
+    const head = new Group();
+    const runtime = new CharacterGroomThreeRuntime(head, () => undefined, (task, options) => client.execute(task, options));
+    const source = fringe();
+    const pending = runtime.update(source, source.topologyRevision);
+    const first = worker.request;
+    worker.result();
+    await Promise.resolve();
+    expect(created).toBe(1);
+    expect(worker.request?.requestId).not.toBe(first?.requestId);
+    expect(worker.terminated).toBe(false);
+    runtime.dispose();
+    expectReleased(worker);
+    worker.result();
+    expect(await pending).toMatchObject({ status: "stale" });
+    expect(head.children).toHaveLength(0);
+    client.dispose();
+  });
+
+  it("배우끼리 Worker를 공유하지 않고 같은 묶음도 중단되면 다음 계산에 넘기지 않는다", async () => {
+    const source = fringe().groups[0];
+    const task = { kind: "build-groom-ribbon" as const, guide: source.guides[0], profile: source.profile };
+    const workers: FakeWorker[] = [];
+    const client = new CharacterAuthoringWorkerClient({ workerFactory: () => {
+      const worker = new FakeWorker();
+      workers.push(worker);
+      return worker;
+    } });
+    const a = new AbortController(), b = new AbortController();
+    const run = (signal: AbortSignal) => client.execute(task, { signal, reuseGroomWorker: true, allowMainThreadFallback: false });
+    await Promise.all([run(a.signal), run(b.signal)]);
+    await run(b.signal);
+    expect(workers).toHaveLength(2);
+    a.abort();
+    expectReleased(workers[0]);
+    expect(workers[1].terminated).toBe(false);
+    await expect(run(a.signal)).rejects.toMatchObject({ code: "aborted" });
+    client.dispose();
+    expectReleased(workers[1]);
+  });
+});
 
 describe("Worker 작업 취소와 최신 편집 요청", () => {
   it("dispose가 실행 중 작업을 거절하고 모든 Worker listener를 해제한다", async () => {

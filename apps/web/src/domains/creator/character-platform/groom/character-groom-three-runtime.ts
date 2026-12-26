@@ -11,15 +11,17 @@ import { resolveCharacterGroomSurfaceBinding } from "./character-groom-surface-b
 
 import type { CharacterGroomSurfaceBinding } from "./character-groom-surface-binding";
 import type { CharacterMaterialOverrideV3 } from "../document/character-document-document";
-import type { Material, Matrix4, Object3D, Scene } from "three";
+import type { Material, Matrix4, Object3D } from "three";
 import type { CharacterOriginalHairColors } from "../sculpt-workspace/character-sculpt-contract";
 
 export interface CharacterGroomSurfaceContext {
-  readonly scene: Scene;
+  readonly scene: Object3D;
   readonly modelKey: string;
 }
 
 export interface CharacterGroomRenderOptions {
+  /** 장면이 사용하는 WebGPU 노드 재질은 배경 편집기의 지연 진입점에서만 받는다. */
+  readonly materialType?: new (options: ConstructorParameters<typeof StudioMToonMaterial>[0]) => Material;
   readonly anatomicalToRawHead?: Matrix4;
   readonly originalHairMaterial?: CharacterOriginalHairColors["dominantMaterial"];
   readonly surface?: CharacterGroomSurfaceContext;
@@ -89,6 +91,10 @@ export function disposeCharacterGroomGroup(group: Group): void {
 const RIBBON_CACHE_BYTES = 2 * 1024 * 1024;
 const RIBBON_CACHE_ENTRIES = 512;
 
+// 배치만 바뀌면 의상·가닥을 다시 붙이므로 같은 배우의 직전 계산값만 재사용한다.
+// 키가 VRM 루트인 약한 참조이며 메시, 재질, 스켈레톤과 다른 배우의 값은 공유하지 않는다.
+const placedRibbons = new WeakMap<Object3D, ReadonlyMap<string, CharacterAuthoringWorkerMeshPayload>>();
+
 function copyRibbon(mesh: CharacterAuthoringWorkerMeshPayload): CharacterAuthoringWorkerMeshPayload {
   return { ...mesh, positions: mesh.positions.slice(0), normals: mesh.normals.slice(0),
     uvs: mesh.uvs.slice(0), indices: mesh.indices.slice(0) };
@@ -96,9 +102,13 @@ function copyRibbon(mesh: CharacterAuthoringWorkerMeshPayload): CharacterAuthori
 
 /** 법선 보정·머리 축 변환·두피 표정이 화면용 버퍼를 직접 바꾸므로 Worker 원본만 따로 둔다. */
 class GroomRibbonCache {
-  #ready = new Map<string, CharacterAuthoringWorkerMeshPayload>();
+  #ready: ReadonlyMap<string, CharacterAuthoringWorkerMeshPayload>;
   #pending = new Map<string, CharacterAuthoringWorkerMeshPayload>();
   #bytes = 0;
+
+  constructor(private readonly owner?: Object3D) {
+    this.#ready = (owner && placedRibbons.get(owner)) ?? new Map();
+  }
 
   read(key: string): CharacterAuthoringWorkerMeshPayload | undefined {
     const mesh = this.#ready.get(key);
@@ -114,6 +124,7 @@ class GroomRibbonCache {
 
   publish(): void {
     this.#ready = this.#pending;
+    if (this.owner) placedRibbons.set(this.owner, this.#ready);
     this.#pending = new Map();
     this.#bytes = 0;
   }
@@ -124,7 +135,7 @@ class GroomRibbonCache {
   }
 
   clear(): void {
-    this.#ready.clear();
+    this.#ready = new Map();
     this.discard();
   }
 }
@@ -139,6 +150,7 @@ async function buildGroup(
   ribbons: GroomRibbonCache,
 ): Promise<{ readonly group: Group; readonly result: CharacterGroomRuntimeResult }> {
   const valid = validateCharacterGroomDocument(document);
+  const HairMaterial = options.materialType ?? StudioMToonMaterial;
   const group = new Group();
   group.name = "character-authoring-groom";
   group.userData.characterAuthoringDerivative = "groom";
@@ -148,6 +160,7 @@ async function buildGroup(
   const notices = new Set<string>();
   const attachedGuideIds: string[] = [];
   const sources = options.surface ? characterSurfaceSourceMap(options.surface.scene) : new Map<string, Mesh>();
+  let started = performance.now();
   try {
     for (const source of valid.groups) {
       if (!source.visible) continue;
@@ -157,7 +170,7 @@ async function buildGroup(
         const hasAnchor = guide.points.some((point) => point.surfaceAnchor);
         if (hasAnchor) {
           const resolved = options.surface
-            ? resolveCharacterGroomSurfaceBinding(guide, sources, options.surface.modelKey)
+            ? resolveCharacterGroomSurfaceBinding(guide, sources, options.surface.modelKey, options.surface.scene)
             : { status: "unsupported" as const, reason: "표면을 확인할 모델 장면이 아직 준비되지 않았어요. 원본은 보존돼요." };
           if (resolved.status !== "ready") {
             skippedGuideCount += 1;
@@ -176,13 +189,20 @@ async function buildGroup(
         // 같은 ID의 제어점 수정도 구분한다. 두피는 매번 다시 평가하고 머리 축·재질은 아래에서 새로 입힌다.
         const key = JSON.stringify([valid.topologyRevision, topologyRevision, options.surface?.modelKey, renderGuide, source.profile]);
         const boundMorph = surfaceBinding && JSON.stringify(surfaceBinding.source.morphTargetInfluences ?? []);
-        const payload = ribbons.read(key) ?? await execute({ kind: "build-groom-ribbon", guide: renderGuide, profile: source.profile }, {
-          signal, allowMainThreadFallback: false,
+        const cached = ribbons.read(key);
+        // 재개방 시 캐시된 가닥을 모두 한 프레임에 올리면 큰 헤어 묶음이 입력을 막을 수 있다.
+        if (cached && performance.now() - started >= 8) {
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          started = performance.now();
+        }
+        const payload = cached ?? await execute({ kind: "build-groom-ribbon", guide: renderGuide, profile: source.profile }, {
+          signal, allowMainThreadFallback: false, reuseGroomWorker: true,
         });
+        if (!cached) started = performance.now();
         if (signal.aborted) throw new DOMException("헤어 메시 생성을 취소했어요.", "AbortError");
         if (surfaceBinding && options.surface
           && (options.surface.scene.getObjectById(surfaceBinding.source.id) !== surfaceBinding.source
-            || characterSurfaceTopologyRevision(options.surface.modelKey, surfaceBinding.source) !== surfaceBinding.root.topologyRevision)) {
+            || characterSurfaceTopologyRevision(options.surface.modelKey, surfaceBinding.source, options.surface.scene) !== surfaceBinding.root.topologyRevision)) {
           skippedGuideCount += 1;
           notices.add("헤어를 생성하는 동안 두피 토폴로지가 바뀌어 표시를 보류했어요. 원본은 보존돼요.");
           continue;
@@ -218,7 +238,7 @@ async function buildGroup(
           ? Math.max(0, Math.min(0.05, override.outlineWidth))
           : 0.0014;
         const wireframe = source.profile.lineOnly || !source.profile.fill;
-        const material = new StudioMToonMaterial({
+        const material = new HairMaterial({
           color: baseColor,
           shadeColorFactor: shadeColor,
           shadingToonyFactor: 0.86,
@@ -250,7 +270,7 @@ async function buildGroup(
           attachedGuideIds.push(guide.guideId);
         }
         if (!wireframe && opacity >= 0.99 && outlineWidth > 0) {
-          const outlineMaterial = new StudioMToonMaterial({
+          const outlineMaterial = new HairMaterial({
             color: new Color(0xffffff),
             isOutline: true,
             side: BackSide,
@@ -342,7 +362,7 @@ function attachSurfaceGroom(mesh: Mesh, group: Group, binding: CharacterGroomSur
     source.updateWorldMatrix(true, false);
     // 토폴로지가 바뀌면 다른 삼각형에 부착하지 않는다. 원본 메시 복원은 다음 재생에서 확인한다.
     if (context.scene.getObjectById(source.id) !== source
-      || characterSurfaceTopologyRevision(context.modelKey, source) !== initialTopology) {
+      || characterSurfaceTopologyRevision(context.modelKey, source, context.scene) !== initialTopology) {
       invalidateSurface();
       return;
     }
@@ -372,7 +392,7 @@ function attachSurfaceGroom(mesh: Mesh, group: Group, binding: CharacterGroomSur
 
 /** 원본 가이드의 파생 메시만 교체하고 늦은 Worker 결과는 장면에 게시하지 않는다. */
 export class CharacterGroomThreeRuntime {
-  readonly #ribbons = new GroomRibbonCache();
+  readonly #ribbons: GroomRibbonCache;
   #generation = 0;
   #abort: AbortController | null = null;
   #group: Group | null = null;
@@ -382,7 +402,10 @@ export class CharacterGroomThreeRuntime {
     readonly parent: Object3D,
     readonly invalidate: () => void,
     readonly execute: CharacterGroomTaskExecutor = executeCharacterAuthoringTaskInBrowser,
-  ) {}
+    placedActor?: Object3D,
+  ) {
+    this.#ribbons = new GroomRibbonCache(placedActor);
+  }
 
   async update(document: CharacterGroomDocument, topologyRevision: string, color = "#32251f", options: CharacterGroomRenderOptions = {}): Promise<CharacterGroomRuntimeResult> {
     if (this.#disposed) throw new Error("종료된 헤어 런타임이에요.");
@@ -410,6 +433,8 @@ export class CharacterGroomThreeRuntime {
       this.#ribbons.discard();
       throw error;
     } finally {
+      // 정상 완료 시에도 마지막 가닥에서 대기 중인 전용 Worker를 종료한다.
+      abort.abort();
       if (this.#abort === abort) this.#abort = null;
     }
   }

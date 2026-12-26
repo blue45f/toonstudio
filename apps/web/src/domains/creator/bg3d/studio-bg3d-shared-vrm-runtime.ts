@@ -492,7 +492,7 @@ export function applyStudioBg3dLinkedCharacterState(
   vrm.scene.rotation.y =
     (typeof baseRotationY === "number" && Number.isFinite(baseRotationY) ? baseRotationY : 0) +
     source.stageTransform.rotationY;
-  vrm.scene.name = `ToonStudioSharedCharacter:${source.elementId}`;
+  // 원본 루트 이름은 펜선·두피 앵커의 메시 경로다. 배우 식별자는 별도로 둔다.
   vrm.scene.userData.studioShared3dCharacterElementId = source.elementId;
   if (vrm.humanoid) rememberStagePortraitRig(vrm.scene, vrm.humanoid);
   applyStudioBg3dRuntimeAssetQuality(vrm.scene, {

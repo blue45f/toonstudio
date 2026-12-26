@@ -104,12 +104,18 @@ export function applyStudioCharacterCutRefresh(
       || layer.vrmScene.characterDocumentId !== plan.documentId || result.scene.characterDocumentId !== plan.documentId
       || layerFingerprint(layer) !== target.layerFingerprint
       || serializeStudioVrmSceneDocument(layer.vrmScene) !== target.sceneFingerprint
+      || (layer.vrmScene.characterDrawing && !result.scene.characterDrawing)
       || !linkedCutContextMatches(layer.vrmScene, result.scene)) return layer;
 
     const size = readLinkedCutPngSize(result.pngDataUrl);
     if (!size || size.width !== target.pixelWidth || size.height !== target.pixelHeight
       || result.width !== size.width || result.height !== size.height) return layer;
-    const scene = { ...layer.vrmScene, appearance: result.scene.appearance, props: result.scene.props };
+    // 가닥과 펜선을 전부 지운 경우도 새 픽셀과 같은 원고 상태로 남긴다.
+    const { characterDrawing: _previous, ...cut } = layer.vrmScene;
+    const scene = {
+      ...cut, appearance: result.scene.appearance, props: result.scene.props,
+      ...(Object.hasOwn(result.scene, "characterDrawing") ? { characterDrawing: result.scene.characterDrawing } : {}),
+    };
     const capturedScene = serializeStudioVrmSceneDocument(scene);
     if (!capturedScene || (layer.src === result.pngDataUrl && capturedScene === target.sceneFingerprint)) return layer;
     const patch = { src: result.pngDataUrl, vrmScene: scene };

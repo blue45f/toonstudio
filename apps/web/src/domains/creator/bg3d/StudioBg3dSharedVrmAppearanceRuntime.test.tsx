@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { Suspense, type ReactElement } from "react";
 import * as THREE from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createStudioShared3dSceneSession } from "../workspace/shared-3d-scene-bridge";
+import { attachCharacterDrawing } from "../character-platform/document/character-drawing-snapshot";
+import { fixtureDocument } from "../character-platform/project/character-project.test-fixture";
 import { DEFAULT_VRM_PROP_RIG_METRICS, resolvePropAttachment } from "../vrm/studio-vrm-prop-rig";
 import { createPropInstance, propDefById, serializeVrmProps, type PropInstance } from "../vrm/studio-vrm-props";
 import {
@@ -25,6 +27,7 @@ import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene
 type RegisterProp = (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
 
 const runtimeMocks = vi.hoisted(() => ({
+  projectDrawing: vi.fn<typeof import("../character-platform/runtime/character-drawing-projection").projectCharacterDrawing>(),
   prepare: vi.fn(),
   applyCostume: vi.fn(),
   commitCallbacks: [] as Array<((frame: number) => void) | null>,
@@ -45,6 +48,10 @@ const runtimeMocks = vi.hoisted(() => ({
   wardrobeRigRevisions: [] as number[],
   propStatus: "ready" as "ready" | "unavailable",
   wardrobeStatus: "ready" as "ready" | "unavailable",
+}));
+
+vi.mock("../character-platform/runtime/character-drawing-projection", () => ({
+  projectCharacterDrawing: runtimeMocks.projectDrawing,
 }));
 
 vi.mock("@react-three/fiber", () => ({
@@ -359,6 +366,54 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     act(() => commit(1));
     expect(onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
     expect((vrm as { scene: THREE.Group }).scene.visible).toBe(true);
+  });
+
+  it("그림을 비운 원고는 추가 계산을 기다리지 않고 캐릭터가 준비된 뒤 표시한다", () => {
+    const base = supportedSource();
+    if (base.scene.model.source !== "bundled") throw new Error("번들 배우가 필요합니다.");
+    const empty = fixtureDocument(base.scene.model.id);
+    const scene = attachCharacterDrawing(base.scene, { ...empty, surfaceInk: { ...empty.surfaceInk, layers: [] } },
+      "character:empty", { originalHair: null, outline: null }, ko => ko);
+    const [source] = createStudioShared3dSceneSession([{ elementId: base.elementId, scene }]).characters;
+    if (!source) throw new Error("빈 그림을 확정한 배우가 없습니다.");
+    expect(source.scene.characterDrawing?.ink).toEqual([]);
+    const { onStatus } = renderRuntime(source);
+    const commit = latestCommitCallback();
+    act(() => { commit(0); commit(1); });
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
+    expect(runtimeMocks.projectDrawing).not.toHaveBeenCalled();
+  });
+
+  it.each(["ready", "unavailable"] as const)("펜선 로딩이 끝날 때까지 같은 작업을 기다리고 결과가 %s일 때만 상태를 확정한다", async status => {
+    const base = supportedSource();
+    if (base.scene.model.source !== "bundled") throw new Error("번들 배우가 필요합니다.");
+    const scene = attachCharacterDrawing(base.scene, fixtureDocument(base.scene.model.id), "character:actor",
+      { originalHair: null, outline: null }, ko => ko);
+    const [source] = createStudioShared3dSceneSession([{ elementId: base.elementId, scene }]).characters;
+    if (!source) throw new Error("그림을 확정한 배우를 찾지 못했어요.");
+    expect(source.scene.characterDrawing).toEqual(scene.characterDrawing);
+    expect(source.runtimeKey).not.toBe(base.runtimeKey);
+    const task = Promise.withResolvers<void>();
+    runtimeMocks.projectDrawing.mockReturnValueOnce(task.promise);
+    const { onStatus, unmount, vrm } = renderRuntime(source);
+    const commit = latestCommitCallback();
+    act(() => { commit(0); commit(1); });
+    await waitFor(() => expect(runtimeMocks.projectDrawing).toHaveBeenCalledOnce());
+    const [owner, drawing, options] = runtimeMocks.projectDrawing.mock.calls[0];
+    expect(owner).toBe(vrm);
+    expect(drawing).toEqual(scene.characterDrawing);
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("loading");
+    await act(async () => {
+      if (status === "ready") task.resolve();
+      else task.reject(new Error("표면 불일치"));
+    });
+    act(() => commit(2));
+    expect(onStatus.mock.calls.map(call => call[1])).not.toContain("ready");
+    act(() => commit(3));
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe(status);
+    expect(runtimeMocks.projectDrawing).toHaveBeenCalledOnce();
+    unmount();
+    expect(options.signal.aborted).toBe(true);
   });
 
   it("같은 원고를 다시 표시할 때 소품과 의상이 새로 준비된 두 프레임만 촬영에 쓴다", async () => {

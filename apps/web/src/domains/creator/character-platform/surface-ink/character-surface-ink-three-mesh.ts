@@ -32,7 +32,7 @@ import type {
   CharacterSurfaceInkStroke,
   CharacterTriangleSurface,
 } from "../../contracts/character-document/character-surface-ink-schema";
-import type { BufferAttribute, InterleavedBufferAttribute, Object3D, Scene } from "three";
+import type { BufferAttribute, InterleavedBufferAttribute, Object3D } from "three";
 
 export const CHARACTER_SURFACE_INK_GROUP_NAME = "__toonstudio_character_surface_ink__";
 /** 펜선 리본의 기본 그리기 순서. 레이어 순번(맨 아래가 0)을 더해 위 레이어가 나중에 그려진다. */
@@ -40,11 +40,12 @@ export const CHARACTER_SURFACE_INK_RENDER_ORDER = 10_000;
 /** 레이어 그룹 이름 접두사. 뒤에 layerId 가 붙는다(찾을 때는 이름 대신 userData 를 읽는다). */
 const LAYER_GROUP_NAME_PREFIX = "surface-ink-layer:";
 
-export function characterSurfaceObjectPath(object: Object3D): string {
+export function characterSurfaceObjectPath(object: Object3D, root?: Object3D): string {
   const parts: string[] = [];
   let current: Object3D | null = object;
   while (current) {
     if (current.name) parts.push(current.name);
+    if (current === root) break;
     current = current.parent;
   }
   return parts.reverse().join("/") || object.uuid;
@@ -104,8 +105,8 @@ function geometryDigest(geometry: BufferGeometry): string {
   return digest;
 }
 
-function surfaceRevision(modelKey: string, mesh: Mesh, geometry: BufferGeometry): string {
-  return [modelKey, characterSurfaceObjectPath(mesh), "geometry-v2", geometryDigest(geometry)].join(":");
+function surfaceRevision(modelKey: string, mesh: Mesh, geometry: BufferGeometry, root?: Object3D): string {
+  return [modelKey, characterSurfaceObjectPath(mesh, root), "geometry-v2", geometryDigest(geometry)].join(":");
 }
 
 /**
@@ -113,13 +114,13 @@ function surfaceRevision(modelKey: string, mesh: Mesh, geometry: BufferGeometry)
  * 삼각형 연결은 그대로라 무게중심 표면점이 그대로 맞고, 리본은 지금 지오메트리에서 다시 만든다. 그래서 눈 · 코 카드나
  * 그것을 담은 프리셋을 적용해도 그 얼굴의 펜선이 숨지 않는다.
  */
-export function characterSurfaceTopologyRevision(modelKey: string, mesh: Mesh): string {
-  return surfaceRevision(modelKey, mesh, resolveStudioVrmAdaptiveFaceSourceGeometry(mesh.geometry));
+export function characterSurfaceTopologyRevision(modelKey: string, mesh: Mesh, root?: Object3D): string {
+  return surfaceRevision(modelKey, mesh, resolveStudioVrmAdaptiveFaceSourceGeometry(mesh.geometry), root);
 }
 
 /** 지금 끼워진 지오메트리 그대로의 개정. 조형 중 지오메트리로 적힌 예전 획도 그 조형이 걸린 동안은 맞게 둔다. */
-export function characterSurfaceLiveTopologyRevision(modelKey: string, mesh: Mesh): string {
-  return surfaceRevision(modelKey, mesh, mesh.geometry);
+export function characterSurfaceLiveTopologyRevision(modelKey: string, mesh: Mesh, root?: Object3D): string {
+  return surfaceRevision(modelKey, mesh, mesh.geometry, root);
 }
 
 function tuple4(
@@ -176,12 +177,13 @@ export function characterSurfaceTriangle(mesh: Mesh, faceIndex: number, applyMor
   };
 }
 
-export function characterSurfaceSourceMap(scene: Scene): Map<string, Mesh> {
+/** 장면 안에서 같은 모델을 여러 번 써도 배우 루트 바깥의 이름과 메시를 섞지 않는다. */
+export function characterSurfaceSourceMap(scene: Object3D): Map<string, Mesh> {
   const values = new Map<string, Mesh>();
   const ambiguous = new Set<string>();
   scene.traverse((object) => {
     if (!(object instanceof Mesh) || object.userData.toonstudioSurfaceInk === true || object.userData.characterAuthoringDerivative) return;
-    const path = characterSurfaceObjectPath(object);
+    const path = characterSurfaceObjectPath(object, scene);
     // 중복 이름의 표면은 임의의 다른 메시로 획을 옮기지 않는다.
     if (values.has(path) || ambiguous.has(path)) { values.delete(path); ambiguous.add(path); }
     else values.set(path, object);
@@ -193,7 +195,7 @@ export function characterSurfaceSourceMap(scene: Scene): Map<string, Mesh> {
 export function reconcileCharacterSurfaceInkTopology(
   document: CharacterSurfaceInkDocument,
   modelKey: string,
-  scene: Scene,
+  scene: Object3D,
 ): CharacterSurfaceInkDocument {
   if (document.layers.every((layer) => layer.strokes.length === 0)) return document;
   const sources = characterSurfaceSourceMap(scene);
@@ -202,8 +204,8 @@ export function reconcileCharacterSurfaceInkTopology(
     let layerChanged = false;
     const strokes = layer.strokes.map((stroke) => {
       const source = sources.get(stroke.meshAssetId);
-      const status = source && (characterSurfaceTopologyRevision(modelKey, source) === stroke.topologyRevision
-        || characterSurfaceLiveTopologyRevision(modelKey, source) === stroke.topologyRevision)
+      const status = source && (characterSurfaceTopologyRevision(modelKey, source, scene) === stroke.topologyRevision
+        || characterSurfaceLiveTopologyRevision(modelKey, source, scene) === stroke.topologyRevision)
         && stroke.anchors.every((anchor) => characterSurfaceTriangle(source, anchor.triangleIndex) !== null)
         ? "valid" : "needs-reprojection";
       if (status === stroke.status) return stroke;
@@ -344,12 +346,12 @@ export interface CharacterSurfaceInkRebuildOptions {
  * 리본을 단다. 블렌드 모드는 쓰지 않는다(뷰포트 · PSD 모두 보통 합성).
  */
 export function rebuildCharacterSurfaceInkGroup(
-  scene: Scene,
+  scene: Object3D,
   document: CharacterSurfaceInkDocument,
   parent: Object3D = scene,
   options: CharacterSurfaceInkRebuildOptions = {},
 ): Group {
-  const previous = scene.getObjectByName(CHARACTER_SURFACE_INK_GROUP_NAME);
+  const previous = parent.children.find(child => child.name === CHARACTER_SURFACE_INK_GROUP_NAME && child.userData.toonstudioSurfaceInk);
   if (previous instanceof Group) disposeCharacterSurfaceInkGroup(previous);
   const group = new Group();
   group.name = CHARACTER_SURFACE_INK_GROUP_NAME;
@@ -367,6 +369,28 @@ export function rebuildCharacterSurfaceInkGroup(
   parent.add(group);
   group.updateMatrixWorld(true);
   return group;
+}
+
+/** 저장 직전에는 화면의 리본과 실제 배우의 메시를 대조한다. 배경에 우연히 같은 이름의 표면이 있어도 쓰지 않는다. */
+export function matchesCharacterSurfaceInkProjection(
+  root: Object3D, document: CharacterSurfaceInkDocument, modelKey: string,
+): boolean {
+  if (!document.layers.some(layer => layer.visible && layer.strokes.length)) return true;
+  const group = root.children.find(child => child.name === CHARACTER_SURFACE_INK_GROUP_NAME && child.userData.toonstudioSurfaceInk);
+  if (!group || !group.visible || group.children.length !== document.layers.length) return false;
+  const sources = characterSurfaceSourceMap(root);
+  return document.layers.every((layer, i) => {
+    const rendered = group.children[i];
+    if (!rendered || rendered.userData.toonstudioSurfaceInkLayerId !== layer.layerId || rendered.visible !== layer.visible) return false;
+    return !layer.visible || (rendered.children.length === layer.strokes.length && layer.strokes.every((stroke, j) => {
+      const ribbon = rendered.children[j];
+      if (!(ribbon instanceof Mesh) || !ribbon.visible || ribbon.userData.toonstudioSurfaceInkStrokeId !== stroke.strokeId) return false;
+      const source = sources.get(stroke.meshAssetId);
+      return !!source && source === ribbonSurfaces.get(ribbon)?.source
+        && (characterSurfaceTopologyRevision(modelKey, source, root) === stroke.topologyRevision
+          || characterSurfaceLiveTopologyRevision(modelKey, source, root) === stroke.topologyRevision);
+    }));
+  });
 }
 
 export interface CharacterSurfaceInkLayerGroupInfo {

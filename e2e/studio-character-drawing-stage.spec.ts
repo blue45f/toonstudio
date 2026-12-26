@@ -1,0 +1,355 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+
+import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+
+import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-interactions";
+
+import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
+import { readStageSnapshot } from "./helpers/studio-linked-stage";
+import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
+import {
+  createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
+} from "./helpers/studio-stage-journey";
+
+const PEN = "#ff00cf";
+const HAIR = "온실의 앞머리";
+type Activate = (target: Locator) => Promise<void>;
+const button = (root: Locator, name: string) => root.getByRole("button", { name, exact: true }).filter({ visible: true });
+const workbench = (page: Page) => page.locator('[data-character-authoring-workbench="true"]');
+const character = (page: Page) => page.locator('[data-character-shaper="true"]');
+const stage = (page: Page) => page.getByTestId("studio-bg3d-dialog").filter({ visible: true });
+const preview = (assistant: Locator) => assistant.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first();
+
+async function openWorkbench(page: Page, activate: Activate) {
+  const room = character(page);
+  const launcher = button(room, "캐릭터 저작 도구");
+  if (!await launcher.isVisible()) await activate(button(room, "편집 도구 펼치기"));
+  await activate(launcher);
+  const panel = workbench(page);
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+async function closeWorkbench(panel: Locator, activate: Activate) {
+  await activate(button(panel, "캐릭터 품질 워크벤치 닫기"));
+  await expect(panel).toBeHidden();
+}
+
+async function addHair(page: Page, info: TestInfo, activate: Activate) {
+  const panel = await openWorkbench(page, activate);
+  await activate(panel.getByRole("tab", { name: "헤어 저작", exact: true }));
+  const editor = panel.getByRole("region", { name: "헤어 가이드 편집", exact: true });
+  const add = button(editor, "그룹 추가");
+  await expect(add).toBeEnabled({ timeout: PREPARE });
+  // 새 그룹에 앞머리 한 가닥이 생긴다. 이 가이드의 폭을 직접 바꾼다.
+  await activate(add);
+  await editor.getByLabel("그룹 이름", { exact: true }).fill(HAIR);
+  const width = editor.getByRole("spinbutton", { name: "가닥 폭 (m)", exact: true });
+  await width.fill("0.065");
+  await width.blur();
+  await expect(width).toHaveValue("0.065");
+  await activate(button(editor, "헤어 미리보기"));
+  const apply = button(editor, "헤어 적용");
+  await expect(apply).toBeEnabled({ timeout: PREPARE });
+  await expect(editor.getByRole("status").filter({ hasText: /1 가이드 · [1-9]\d* 삼각형/u })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("hair-preview.png") });
+  await activate(apply);
+  await expect(apply).toBeDisabled();
+  await expect(editor.getByLabel("그룹 이름", { exact: true })).toHaveValue(HAIR);
+  await closeWorkbench(panel, activate);
+}
+
+/** 포즈나 화면 비율에 따라 볼 위치가 바뀐다. 확대 화면에서 조작 버튼이 가리지 않은 연속된 피부색 구간을 고른다. */
+async function cheek(canvas: Locator) {
+  const png = await canvas.screenshot({ scale: "css" });
+  return canvas.evaluate(async (element, encoded) => {
+    const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    try {
+      const { width, height } = image;
+      const ctx = new OffscreenCanvas(width, height).getContext("2d");
+      if (!ctx) throw new Error("얼굴 확대 화면의 픽셀을 읽지 못했어요.");
+      ctx.drawImage(image, 0, 0);
+      const rgba = ctx.getImageData(0, 0, width, height).data;
+      const bounds = element.getBoundingClientRect();
+      const skin = (x: number, y: number) => {
+        const index = (y * width + x) * 4;
+        const [r, g, b] = [rgba[index], rgba[index + 1], rgba[index + 2]];
+        return r >= 165 && g >= 100 && b >= 82 && r > g + 5 && r > b + 12 && g > b - 12;
+      };
+      let best: { x: number; y: number; length: number; score: number } | null = null;
+      const left = Math.ceil(width * 0.24), right = Math.floor(width * 0.76);
+      for (let y = Math.ceil(height * 0.32); y < height * 0.72; y += 2) {
+        let start = left;
+        for (let x = left; x <= right; x++) {
+          if (x !== right && skin(x, y) && skin(x, y - 2) && skin(x, y + 2)) continue;
+          const center = (x + start) / 2;
+          const length = Math.min(height * 0.16, (x - start) * 0.74);
+          start = x + 1;
+          if (length < 12) continue;
+          const score = length - Math.abs(center - width / 2) * 0.5 - Math.abs(y - height * 0.55);
+          if (best && best.score >= score) continue;
+          const px = bounds.x + (center - length / 2) * bounds.width / width;
+          const py = bounds.y + y * bounds.height / height;
+          const span = length * bounds.width / width;
+          if ([0, 0.25, 0.5, 0.75, 1].every(t => document.elementFromPoint(px + span * t, py) === element)) {
+            best = { x: px, y: py, length: span, score };
+          }
+        }
+      }
+      return best;
+    } finally {
+      image.close();
+    }
+  }, png.toString("base64"));
+}
+
+/** 고른 펜 색이 가로로 이어진 픽셀을 센다. 밝기·톤 매핑 차이와 가장자리의 반투명 픽셀을 허용한다. */
+async function pinkRun(page: Page, png: Buffer) {
+  return page.evaluate(async encoded => {
+    const bytes = Uint8Array.from(atob(encoded), char => char.charCodeAt(0));
+    const image = await createImageBitmap(new Blob([bytes], { type: "image/png" }));
+    try {
+      const { width, height } = image;
+      const ctx = new OffscreenCanvas(width, height).getContext("2d");
+      if (!ctx) throw new Error("펜선 픽셀을 확인하지 못했어요.");
+      ctx.drawImage(image, 0, 0);
+      const rgba = ctx.getImageData(0, 0, width, height).data;
+      let longest = 0;
+      for (let y = 0; y < height; y++) {
+        let run = 0;
+        for (let x = Math.floor(width * 0.12); x < width * 0.88; x++) {
+          const i = 4 * (y * width + x);
+          const r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+          run = r > 145 && b > 115 && r - g > 70 && b - g > 45 && rgba[i + 3] > 128 ? run + 1 : 0;
+          longest = Math.max(longest, run);
+        }
+      }
+      return longest;
+    } finally {
+      image.close();
+    }
+  }, png.toString("base64"));
+}
+
+async function expectInk(canvas: Locator, previous = 0) {
+  await expect.poll(async () => pinkRun(canvas.page(), await canvas.screenshot({ scale: "css" })), {
+    timeout: 35_000, intervals: [450, 800, 1500],
+    message: "실제 3D 화면에서 분홍색 펜선이 이어져 보여야 해요.",
+  }).toBeGreaterThan(Math.max(2, previous + 1));
+}
+
+async function drawInk(page: Page, info: TestInfo, mobile: boolean, activate: Activate) {
+  const room = character(page);
+  await activate(room.locator('[data-character-category="face"]'));
+  await activate(room.locator('[data-character-subslot-tabs] [data-character-slot="face-shape"]'));
+  const cameras = room.getByRole("group", { name: "카메라 프리셋" });
+  await activate(button(cameras, "전신"));
+  await activate(room.locator('[data-character-detail-view="inspect"]'));
+  const back = room.locator('[data-character-detail-view="return"]');
+  await expect(back).toBeVisible();
+  await expect(button(cameras, "얼굴 줌")).toHaveAttribute("aria-pressed", "true");
+  const canvas = room.locator("[data-character-shaper-stage] canvas").first();
+  await renderedStageSample(canvas);
+  const panel = await openWorkbench(page, activate);
+  await activate(panel.getByRole("tab", { name: "3D 펜선", exact: true }));
+  await expect(panel.getByText("3D 펜선 · 0획", { exact: true })).toBeVisible();
+  const color = panel.getByLabel("3D 펜선 색", { exact: true });
+  await activate(panel.getByRole("radio", { name: "직접 고른 색", exact: true }));
+  await color.fill(PEN);
+  await expect(color).toHaveValue(PEN);
+  const width = panel.getByRole("slider", { name: /선 굵기/u });
+  await width.fill("0.03");
+  await expect(width).toHaveValue("0.03");
+  for (const name of ["좌우 대칭", "마우스 필압 흉내"]) {
+    const toggle = panel.getByRole("switch", { name, exact: true });
+    if (await toggle.getAttribute("aria-checked") === "true") await activate(toggle);
+  }
+  await activate(panel.getByRole("switch", { name: "뷰포트에 그리기", exact: true }));
+  await expect(panel).toHaveAttribute("data-drawing", "true");
+  await page.screenshot({ path: info.outputPath("before-ink.png") });
+  const previous = await pinkRun(page, await canvas.screenshot());
+  await expect.poll(() => cheek(canvas), { timeout: 25_000, message: "그릴 수 있는 얼굴 표면을 찾습니다." }).not.toBeNull();
+  const line = await cheek(canvas);
+  if (!line) throw new Error("펜선을 그릴 때 얼굴이 가려졌어요.");
+  await info.attach("stroke-position", { body: JSON.stringify(line), contentType: "application/json" });
+
+  const touch = mobile && page.context().browser()?.browserType().name() === "chromium"
+    ? await page.context().newCDPSession(page) : null;
+  const point = (t: number) => ({ x: line.x + line.length * t, y: line.y, id: 1, force: 0.9 });
+  try {
+    if (touch) await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point(0)] });
+    else {
+      await page.mouse.move(line.x, line.y);
+      await page.mouse.down();
+    }
+    try {
+      for (let step = 1; step <= 14; step++) {
+        const next = point(step / 14);
+        if (touch) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [next] });
+        else await page.mouse.move(next.x, next.y);
+      }
+    } finally {
+      if (touch) await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      else await page.mouse.up();
+    }
+  } finally {
+    await touch?.detach();
+  }
+  await expect(panel.getByRole("status").filter({ hasText: /표면점을 저장/u })).toBeVisible({ timeout: PREPARE });
+  await expectInk(canvas, previous);
+  await page.screenshot({ path: info.outputPath("ink-on-cheek.png") });
+  await activate(button(panel, "그리기 종료"));
+  await expect(panel.getByText("3D 펜선 · 1획", { exact: true })).toBeVisible();
+  await closeWorkbench(panel, activate);
+  await activate(back);
+}
+
+async function pickActor(assistant: Locator) {
+  const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
+  await expect(picker.locator("option:enabled")).toHaveCount(2, { timeout: PREPARE });
+  await expect(picker.locator("option").filter({ hasText: "유리온실" })).toHaveCount(1);
+  const actor = picker.locator('option[value^="linked:"]');
+  await expect(actor).toHaveCount(1);
+  const key = await actor.getAttribute("value");
+  if (!key) throw new Error("원고 배우를 선택할 수 없어요.");
+  if (await picker.inputValue() !== key) await picker.selectOption(key);
+  await expect(button(assistant.getByTestId("linked-cast-position"), "가로 +10 cm")).toBeEnabled({ timeout: PREPARE });
+}
+
+async function drawingSnapshot(page: Page, info: TestInfo, label: string) {
+  const saved = await readStageSnapshot(page, info, label);
+  const { character, background } = saved.snapshot;
+  expect(background.nodes).toHaveLength(1);
+  expect(background.nodes[0].name).toMatch(/유리온실/u);
+  expect(character).toMatchObject({
+    model: { source: "bundled" },
+    characterDocumentId: expect.stringMatching(/^character:/u),
+    characterDrawing: {
+      version: 1, modelKey: character.model.id,
+      groom: { groups: [{ name: HAIR, visible: true, profile: { baseWidth: 0.065 },
+        guides: [{ status: "valid", points: expect.arrayContaining([expect.objectContaining({ position: expect.any(Array) })]) }] }] },
+      ink: [{ visible: true, strokes: [{
+        status: "valid", meshAssetId: expect.any(String), topologyRevision: expect.any(String),
+        style: { color: PEN, baseWidth: 0.03 }, anchors: expect.arrayContaining([expect.any(Array)]),
+      }] }],
+    },
+  });
+  return saved;
+}
+
+for (const [width, height] of [[1440, 900], [375, 812]] as const) {
+  const mobile = width === 375;
+  test.describe(width + "px 입체선과 헤어의 장면 배치", () => {
+    test.use({
+      viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
+      serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce",
+    });
+
+    test("캐릭터에 한 가닥과 한 획을 그리고 온실에서 촬영한 뒤 원고를 다시 연다", async ({ page, context, baseURL }, info) => {
+      test.setTimeout(540_000);
+      const { prepare, diagnostics, openTool, saveDraft, activate, assertClean } = createStudioStageJourney(baseURL, mobile);
+      let current = page;
+      try {
+        await prepare(page, "/studio/draft/character-drawing-" + randomUUID() + "?workspace=draw");
+        const url = page.url();
+        await openTool(page, "vrm3d");
+        const room = character(page);
+        const place = room.locator('[data-character-stage-placement="' + (mobile ? "dock" : "header") + '"]');
+        await expect(place).toBeEnabled({ timeout: PREPARE });
+        const guide = room.locator("[data-character-gesture-guide]");
+        if (await guide.isVisible()) await activate(guide.getByRole("button", { name: "확인" }));
+        await test.step("헤어 가이드 한 가닥을 편집하고 실제 메시를 확인해 확정", () => addHair(page, info, activate));
+        await test.step("확대한 얼굴 표면에 분홍색 펜선을 직접 그리기", () => drawInk(page, info, mobile, activate));
+        await test.step("온실과 배우를 한 화면에 놓고 상반신 구도로 촬영", async () => {
+          await expect(place).toBeEnabled({ timeout: PREPARE });
+          await activate(place);
+          await expect(room).toBeHidden({ timeout: PREPARE });
+          const dialog = stage(page);
+          const assistant = await waitForStageAssistant(dialog, activate);
+          const jump = button(assistant, "장소 찾기");
+          await expect(jump).toBeEnabled({ timeout: PREPARE });
+          await activate(jump);
+          await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("유리온실");
+          const garden = assistant.getByTestId("scene-assistant-env-asset-grid")
+            .getByRole("button", { name: /햇살 드는 유리온실.*인물에 맞춰 배치/u });
+          await expect(garden).toBeEnabled({ timeout: PREPARE });
+          await activate(garden);
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          await pickActor(assistant);
+          await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
+          const upper = assistant.getByTestId("stage-portrait-shots").getByRole("button", { name: /상반신 담기$/u });
+          await expect(upper).toBeEnabled({ timeout: PREPARE });
+          await activate(upper);
+          await expectInk(preview(assistant));
+          await page.screenshot({ path: info.outputPath("greenhouse.png") });
+          const primary = assistant.locator(".scene-assistant__primary");
+          await activate(primary);
+          await expect(assistant).toHaveAttribute("data-step", "finish");
+          await expect(primary).toBeEnabled({ timeout: PREPARE });
+          await activate(primary);
+          await waitForStageInsertion(dialog, assistant, info);
+        });
+
+        const saved = await test.step("백업에서 가닥과 획 및 배경 연결을 확인하고 원고 저장", async () => {
+          const result = await drawingSnapshot(page, info, "placed");
+          await page.screenshot({ path: info.outputPath("manuscript.png") });
+          await saveDraft(page);
+          const src = result.sheet.elements.find(item => item.id === result.snapshot.backgroundId)?.src;
+          if (!src) throw new Error("촬영한 배경 레이어가 없어요.");
+          if (!mobile) {
+            await verifyStageArtwork(page, info, src, "greenhouse-artwork");
+            const attachment = info.attachments.find(item => item.name === "greenhouse-artwork");
+            const image = attachment?.body ?? (attachment?.path ? await readFile(attachment.path) : null);
+            if (!image) throw new Error("프로젝트에 들어 있는 합성 PNG를 읽지 못했어요.");
+            expect(await pinkRun(page, image)).toBeGreaterThan(3);
+          } else if (src.startsWith("data:image/png;base64,")) {
+            const png = Buffer.from(src.split("#")[0].slice("data:image/png;base64,".length), "base64");
+            expect(await pinkRun(page, png)).toBeGreaterThan(3);
+            await info.attach("greenhouse-artwork", { body: png, contentType: "image/png" });
+          }
+          return result;
+        });
+
+        current = await context.newPage();
+        await page.close();
+        await test.step("새 페이지에서 저장된 원고를 열고 온실과 얼굴의 선을 확인", async () => {
+          await prepare(current, url);
+          await waitForStudioPageRestored(current, saved.sheet);
+          const restored = await drawingSnapshot(current, info, "restored");
+          expect(restored.snapshot).toEqual(saved.snapshot);
+          await selectStudioLayerThroughNavigator(current, saved.snapshot.backgroundId);
+          const sheet = current.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+          if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+          await expect(sheet).toBeHidden();
+          await openTool(current, "bg3d");
+          const assistant = await waitForStageAssistant(stage(current), activate);
+          await activate(button(assistant, "2. 배치·포즈"));
+          await pickActor(assistant);
+          await expectInk(preview(assistant));
+          await current.screenshot({ path: info.outputPath("reopened-stage.png") });
+          const edit = button(assistant, "원본 캐릭터 편집");
+          await expect(edit).toBeEnabled({ timeout: PREPARE });
+          await activate(edit);
+          await expect(button(character(current), "저장하고 장면으로 돌아가기")).toBeEnabled({ timeout: PREPARE });
+          const panel = await openWorkbench(current, activate);
+          await activate(panel.getByRole("tab", { name: "헤어 저작", exact: true }));
+          const hair = panel.getByRole("region", { name: "헤어 가이드 편집", exact: true });
+          await expect(hair.getByLabel("그룹 이름", { exact: true })).toHaveValue(HAIR);
+          await expect(hair.getByRole("status").filter({ hasText: /1 가이드 · [1-9]\d* 삼각형/u })).toBeVisible({ timeout: PREPARE });
+          await current.screenshot({ path: info.outputPath("reopened-hair.png") });
+          await activate(panel.getByRole("tab", { name: "3D 펜선", exact: true }));
+          await expect(panel.getByText("3D 펜선 · 1획", { exact: true })).toBeVisible();
+          await current.screenshot({ path: info.outputPath("reopened-ink.png") });
+        });
+        assertClean();
+      } catch (error) {
+        if (!current.isClosed()) await current.screenshot({ path: info.outputPath("drawing-failure.png") });
+        throw error;
+      } finally {
+        await info.attach("drawing-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+  });
+}

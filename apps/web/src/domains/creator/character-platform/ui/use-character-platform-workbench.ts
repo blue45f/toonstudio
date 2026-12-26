@@ -214,7 +214,10 @@ function quaternionBones(
 export function useCharacterPlatformWorkbench(
   h: StudioVrmPoserHost,
   binding: CharacterShaperBinding,
-  options: { readonly documentAuthority?: boolean; readonly legacyEditing?: boolean; readonly readOnlyCapture?: boolean; readonly documentId?: string; readonly placementScene?: StudioVrmSceneDocument } = {},
+  options: {
+    readonly documentAuthority?: boolean; readonly legacyEditing?: boolean; readonly readOnlyCapture?: boolean;
+    readonly documentId?: string; readonly placementScene?: StudioVrmSceneDocument; readonly surfaceInkOutline?: string | null;
+  } = {},
 ): CharacterPlatformWorkbenchState {
   const modelId = activeModelId(h, binding);
   const scopeRef = useRef({ active: false });
@@ -390,7 +393,8 @@ export function useCharacterPlatformWorkbench(
     authoringRedo: authoring.redo,
     authoringCanUndo: authoring.snapshot.canUndo,
     authoringCanRedo: authoring.snapshot.canRedo,
-    outline: shaperMaterial,
+    // 작업실에서는 이 훅의 자식인 재질 설정 패널에서 고른 실제 외곽선 색을 사용한다.
+    outline: options.surfaceInkOutline === undefined ? shaperMaterial : { outlineColorHex: options.surfaceInkOutline },
   });
   const hostRuntime = useCharacterDocumentHostRuntime({ h, binding, current: document, authoring });
   const renderExtras = useCharacterRenderExtras({ h, document: documentV3, enabled: authoring.hydrated });

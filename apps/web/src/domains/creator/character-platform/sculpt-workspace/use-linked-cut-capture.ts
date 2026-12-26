@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { getCharacterDocumentV3Repository } from "../document/character-document-repository";
+import { matchesCharacterSurfaceInkProjection } from "../surface-ink/character-surface-ink-three-mesh";
 import { linkedCutCameraMatches, readLinkedCutPngSize } from "../../vrm/studio-vrm-linked-cut-frame";
 import { createLinkedCutAttachmentReceipts } from "./linked-cut-attachment-receipts";
 
@@ -72,8 +73,8 @@ export function useLinkedCutCapture(props: Props) {
         const attached = root && capture?.scene?.getObjectById(root.id) === root;
         const restored = boundId === documentId && authoring.hydrated && doc.documentId === documentId && doc.revision === revision;
         const problem = controller.hostRuntime.error ?? controller.poseRuntime.runtimeError;
-        if (restored && (problem || controller.hostRuntime.unsupported.length || doc.surfaceInk.layers.some(layer => layer.strokes.length))) {
-          fail(problem || "현재 3D 화면에서 표면 펜선 또는 외부 아틀라스 복원을 확인할 수 없어요.");
+        if (restored && (problem || controller.hostRuntime.unsupported.length)) {
+          fail(problem || "현재 3D 화면에서 외부 아틀라스 복원을 확인할 수 없어요.");
           return;
         }
         const attachment = attachmentIssue(h);
@@ -89,6 +90,10 @@ export function useLinkedCutCapture(props: Props) {
         waitingFor = controller.binding.busyReason || attachment?.reason || "캐릭터와 컷 카메라 복원";
         stableFrames = complete ? stableFrames + 1 : 0;
         if (stableFrames >= 2) {
+          if (!root || !matchesCharacterSurfaceInkProjection(root, doc.surfaceInk, doc.model.assetId)) {
+            fail("모델에 붙지 않은 3D 펜선이 있어 기존 컷을 보존했어요. 펜선에서 해당 획을 수정하거나 숨겨 주세요.");
+            return;
+          }
           ticket.started = true;
           waitingFor = "컷 PNG 렌더링";
           h.handleLinkedCutInsert({ source: scene, pixels });
@@ -119,7 +124,8 @@ export function useLinkedCutCapture(props: Props) {
       && now.request?.revision === request.revision && now.h.vrm === h.vrm && now.controller.authoring.authority === controller.authoring.authority
       && stored?.revision === request.revision && stored.documentId === request.documentId && stored.model.assetId === current.document.model.assetId
       && current.document.documentId === request.documentId && current.document.revision === request.revision
-      && !current.previewDocument && !attachmentIssue(now.h);
+      && !current.previewDocument && !attachmentIssue(now.h) && Boolean(now.h.vrm
+        && matchesCharacterSurfaceInkProjection(now.h.vrm.scene, current.document.surfaceInk, current.document.model.assetId));
   }, [attachmentIssue, scene]);
 
   return { admitOutput, onLinkedCutPropStatus: receipts.prop, onLinkedCutWardrobeStatus: receipts.garment };

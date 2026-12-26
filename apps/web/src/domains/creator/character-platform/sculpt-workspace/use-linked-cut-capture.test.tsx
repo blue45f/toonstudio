@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { PerspectiveCamera, Vector3 } from "three";
+import { BoxGeometry, Group, Mesh, PerspectiveCamera, Vector3 } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { restorePerspectiveCamera } from "../../vrm/StudioVrmPoserTypes";
 import { createStudioVrmDetailCamera } from "../../vrm/studio-vrm-detail-camera";
 import { createDefaultStudioVrmSceneDocument } from "../../vrm/studio-vrm-scene-document";
+import { createEmptyCharacterSurfaceInkDocument } from "../../contracts/character-document/character-surface-ink-schema";
+import { fixtureDocument } from "../project/character-project.test-fixture";
+import {
+  characterSurfaceTopologyRevision, disposeCharacterSurfaceInkGroup, rebuildCharacterSurfaceInkGroup,
+} from "../surface-ink/character-surface-ink-three-mesh";
 import { useLinkedCutCapture } from "./use-linked-cut-capture";
 
 const FRAME_MS = 16;
@@ -23,10 +28,9 @@ beforeEach(() => {
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
-function fixture() {
+function fixture(surfaceInk = createEmptyCharacterSurfaceInkDocument(), root = new Group()) {
   const scene = { ...createDefaultStudioVrmSceneDocument(), characterDocumentId: "actor" };
-  const actor = { documentId: "actor", revision: 4, model: { assetId: "sample" }, surfaceInk: { layers: [] } };
-  const root = { id: 9 };
+  const actor = { documentId: "actor", revision: 4, model: { assetId: "sample" }, surfaceInk };
   const h = {
     vrm: { scene: root }, status: "ready", error: "",
     captureRef: { current: { gl: {}, camera: {}, scene: { getObjectById: () => root } } },
@@ -50,6 +54,35 @@ function fixture() {
 }
 
 describe("mounted sequential linked-cut capture", () => {
+  it("펜선을 장착한 컷만 새로 그리며, 인코딩 도중 리본이 사라지면 갱신을 취소한다", async () => {
+    const root = new Group();
+    root.name = "Root";
+    const body = new Mesh(new BoxGeometry());
+    body.name = "Body";
+    root.add(body);
+    const topologyRevision = characterSurfaceTopologyRevision("sample", body);
+    const { surfaceInk } = fixtureDocument("sample");
+    const drawing = { ...surfaceInk, layers: surfaceInk.layers.map(layer => ({
+      ...layer, strokes: layer.strokes.map(stroke => ({
+        ...stroke, topologyRevision, anchors: stroke.anchors.map((point, triangleIndex) => ({ ...point, topologyRevision, triangleIndex })),
+      })),
+    })) };
+    const group = rebuildCharacterSurfaceInkGroup(root, drawing);
+    const { view, h, mountAttachments } = fixture(drawing, root);
+    mountAttachments();
+    act(() => { vi.advanceTimersByTime(32); });
+    expect(h.handleLinkedCutInsert).toHaveBeenCalledOnce();
+    expect(await view.result.current.admitOutput()).toBe(true);
+    disposeCharacterSurfaceInkGroup(group);
+    expect(await view.result.current.admitOutput()).toBe(false);
+    view.unmount();
+    const missing = fixture(drawing, root);
+    missing.mountAttachments();
+    act(() => { vi.advanceTimersByTime(32); });
+    expect(missing.h.handleLinkedCutInsert).not.toHaveBeenCalled();
+    expect(missing.request.onFailure).toHaveBeenCalledWith(expect.stringContaining("3D 펜선"));
+  });
+
   it("waits for the restored camera and both attachment receipts before dispatching the real capture", async () => {
     const { view, h, scene, request } = fixture();
     const { readCamera } = h.viewportApiRef.current;

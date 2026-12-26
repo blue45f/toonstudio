@@ -52,6 +52,43 @@ describe("작품 고정 VRM 컷의 원본·권리·파일 검증", () => {
     expect(first.writes.map(w => w.assetId)).toEqual([anchorId]);
     expect(prepareWorkVrmCutUpload(request)).toEqual(first);
   });
+  it("헤어를 그리거나 모두 지운 컷을 따로 보존하고 다른 모델이나 잘못된 가닥은 거절한다", () => {
+    const { request, metadata, scene } = fixture();
+    const { source } = scene.pinnedVersionedCut;
+    const actor = source.linkedVrm.characters[0]!;
+    const group = {
+      groupId: "fringe", name: "앞머리", scalpRegionId: "scalp:front", materialId: "material:hair", visible: true, locked: false,
+      profile: { baseWidth: 0.01, lengthScale: 1, rootRotation: 0, taper: 0.5, curl: 0.1, wave: 0.3,
+        clump: 0, noise: 0, lineOnly: false, fill: true, segmentsPerSpan: 4 },
+      guides: [{ guideId: "forehead", status: "valid", coordinateSpace: "anatomical-head", points: [
+        { position: [0, 0.2, 0], width: 0.01, twist: 0 },
+        { position: [0.03, 0.1, 0.12], width: 0.005, twist: 0 },
+      ] }],
+    };
+    const drawing = {
+      version: 1, modelKey: "sample-vrm", groom: { version: 1, topologyRevision: "topology:sample-vrm:1", groups: [group] },
+      ink: [], hairBase: null, originalHair: null, materials: [], outline: null,
+    };
+    const upload = (characterDrawing: unknown) => {
+      const vrmScene = { ...actor.vrmScene, characterDocumentId: "actor:sample", characterDrawing };
+      const linked = { ...source, linkedVrm: { ...source.linkedVrm, characters: [{ ...actor, vrmScene }] } };
+      const bytes = Buffer.from(JSON.stringify({ ...scene, pinnedVersionedCut: {
+        ...scene.pinnedVersionedCut, source: linked, sourceHash: hashStudioScene3dCutValue(linked),
+      } }));
+      return prepareWorkVrmCutUpload({ ...request, metadataJson: JSON.stringify({ ...metadata, sceneSha256: digest(bytes) }),
+        files: { ...request.files, scene: [part(bytes, "application/json", "scene.json")] } });
+    };
+    const full = upload(drawing);
+    const cleared = upload({ ...drawing, groom: { ...drawing.groom, groups: [] } });
+    expect(full.seal.sceneText).toContain("앞머리");
+    expect(cleared.seal.sceneText).not.toContain("앞머리");
+    expect(cleared.seal.sceneSha256).not.toEqual(full.seal.sceneSha256);
+    expect(() => upload({ ...drawing, modelKey: "other-model" })).toThrow(BadRequestException);
+    expect(() => upload({ ...drawing, groom: { ...drawing.groom, groups: [group, group] } })).toThrow(BadRequestException);
+    expect(() => upload({ ...drawing, groom: { ...drawing.groom, groups: [
+      { ...group, guides: [{ ...group.guides[0], points: [] }] },
+    ] } })).toThrow(BadRequestException);
+  });
   it("사용자 VRM과 PNG 채색의 실제 바이트를 검증해 두 파일 모두 저장 대상으로 잡는다", () => {
     const { request } = fixture(makeGlb("CC0"), true);
     const cut = prepareWorkVrmCutUpload(request);

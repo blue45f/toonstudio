@@ -16,6 +16,7 @@ import {
   studioVrmTexturePaintChannelEncoding,
 } from "@toonstudio/contracts/studio-vrm-texture-paint-channel";
 import { createStudioVrmRigProfileSelection } from "./studio-vrm-rig-profile-selection";
+import { isStudioVrmDrawingSnapshot } from "./studio-vrm-character-drawing";
 import {
   DEFAULT_RAW_DOCUMENT,
   DEFAULT_STUDIO_VRM_LIGHTING_TONE,
@@ -750,5 +751,10 @@ export function normalizeDecodedCurrentDocument(value: unknown): StudioVrmSceneD
     value.kind !== STUDIO_VRM_SCENE_DOCUMENT_KIND ||
     value.version !== STUDIO_VRM_SCENE_DOCUMENT_VERSION
   ) return null;
+  if (hasOwn(value, "characterDrawing")) {
+    if (!isStudioVrmCharacterDocumentId(value.characterDocumentId)
+      || !isStudioVrmDrawingSnapshot(value.characterDrawing, value.model)) return null;
+    return deepFreeze({ ...normalizeDecodedDocumentFields(value), characterDrawing: value.characterDrawing });
+  }
   return deepFreeze(normalizeDecodedDocumentFields(value));
 }
