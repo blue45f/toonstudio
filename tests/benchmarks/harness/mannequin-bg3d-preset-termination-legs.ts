@@ -235,14 +235,15 @@ export async function storageEstimate(): Promise<JsonRecord> {
 }
 
 export function capabilities(): JsonRecord {
+  const workerScopeCtor = (globalThis as { WorkerGlobalScope?: abstract new () => unknown }).WorkerGlobalScope;
   return {
-    dedicatedWorker: typeof WorkerGlobalScope !== "undefined"
-      && globalThis instanceof WorkerGlobalScope,
+    dedicatedWorker: typeof workerScopeCtor === "function"
+      && globalThis instanceof workerScopeCtor,
     secureContext: globalThis.isSecureContext,
     crossOriginIsolated: globalThis.crossOriginIsolated,
     navigatorStorageGetDirectory: typeof navigator.storage?.getDirectory === "function",
     syncAccessHandle:
-      typeof globalThis.FileSystemFileHandle?.prototype?.createSyncAccessHandle === "function",
+      typeof (globalThis.FileSystemFileHandle?.prototype as { createSyncAccessHandle?: unknown } | undefined)?.createSyncAccessHandle === "function",
     localStorageApiPresent: "localStorage" in globalThis,
   };
 }
@@ -387,14 +388,14 @@ export async function runTerminationVerify(deps: TerminationLegDependencies): Pr
         semanticExact: mannequinSemantic,
         bytes: utf8Bytes(fixtures.mannequinRaw),
         expectedSha256: await sha256(fixtures.mannequinRaw),
-        reopenedSha256: await sha256(mannequinRaw),
+        reopenedSha256: mannequinRaw === null ? null : await sha256(mannequinRaw),
       },
       bg3dLt: {
         canonicalBytesExact: bg3dRaw === fixtures.bg3dRaw,
         semanticExact: bg3dSemantic,
         bytes: utf8Bytes(fixtures.bg3dRaw),
         expectedSha256: await sha256(fixtures.bg3dRaw),
-        reopenedSha256: await sha256(bg3dRaw),
+        reopenedSha256: bg3dRaw === null ? null : await sha256(bg3dRaw),
       },
       openedOpfsDatabaseFilenames: initialized.tracked.openedOpfsDatabaseFilenames,
       memoryDatabaseOpenCount: initialized.tracked.openedMemoryDatabaseFilenames.length,

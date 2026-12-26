@@ -395,7 +395,7 @@ export async function runWgslPipelineCacheBrowserBenchmark(
       Array.isArray(pageCspViolations) &&
       pageCspViolations.every((value) => typeof value === "string")
     ) {
-      (diagnostics as { cspViolations: string[] }).cspViolations.push(
+      (diagnostics as unknown as { cspViolations: string[] }).cspViolations.push(
         ...(pageCspViolations as string[]),
       );
     }

@@ -434,7 +434,7 @@ async function main(): Promise<void> {
         () => globalThis.__dragSync?.reactRenderersInjected() ?? 0,
       ),
       konvaGlobalExposed: await page.evaluate(
-        () => typeof globalThis.Konva !== "undefined",
+        () => typeof (globalThis as { Konva?: unknown }).Konva !== "undefined",
       ),
       stageFound: await page.evaluate(() => globalThis.__dragSync?.hasStage() ?? false),
     };

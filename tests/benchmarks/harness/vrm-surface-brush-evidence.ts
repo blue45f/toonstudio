@@ -416,7 +416,7 @@ export function validateVrmSurfaceBrushBrowserArtifact(
     production.assets as string[],
     expectedCsp,
   ));
-  if (!Array.isArray(item.validationIssues) || item.validationIssues.length !== 0) {
+  if (!item || !Array.isArray(item.validationIssues) || item.validationIssues.length !== 0) {
     issues.push("artifact records unresolved validation issues");
   }
   return issues;

@@ -393,7 +393,7 @@ async function runNormal(): Promise<void> {
         persistedBeforeCloseExact: mannequinBeforeClose === fixtures.mannequinRaw,
         reopenedCanonicalBytesExact: reopenedMannequinRaw === fixtures.mannequinRaw,
         reopenedSemanticExact: mannequinSemanticExact,
-        reopenedSha256: await sha256(reopenedMannequinRaw),
+        reopenedSha256: reopenedMannequinRaw === null ? null : await sha256(reopenedMannequinRaw),
         saves: {
           successfulCount: mannequinSaveSamples.length,
           distribution: distribution(mannequinSaveSamples),
@@ -419,7 +419,7 @@ async function runNormal(): Promise<void> {
         persistedBeforeCloseExact: bg3dBeforeClose === fixtures.bg3dRaw,
         reopenedCanonicalBytesExact: reopenedBg3dRaw === fixtures.bg3dRaw,
         reopenedSemanticExact: bg3dSemanticExact,
-        reopenedSha256: await sha256(reopenedBg3dRaw),
+        reopenedSha256: reopenedBg3dRaw === null ? null : await sha256(reopenedBg3dRaw),
         saves: {
           successfulCount: bg3dSaveSamples.length,
           distribution: distribution(bg3dSaveSamples),
