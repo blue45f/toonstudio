@@ -22,7 +22,11 @@ import { createStudioBg3dPlacementSession, transitionStudioBg3dPlacementSession 
 import {
   hasTemporaryStudioModels, readSessionModelSource, rememberSessionModelSource, sessionUsesStudioModelStorage,
 } from "./studio-bg3d-session-model-storage";
-import { studioBg3dHistoryDocumentAtView } from "./studio-bg3d-editor-derivations";
+import { createStudioBg3dHistorySnapshot, studioBg3dHistoryDocumentAtView } from "./studio-bg3d-editor-derivations";
+import {
+  commitStudioBg3dHistoryTransition, resetStudioBg3dCommandHistory, stepStudioBg3dCommandHistory,
+  type StudioBg3dHistoryCommandRefs,
+} from "./studio-bg3d-history-command-adapter";
 import { applyOrDeferStudioBg3dHistoryCamera } from "./studio-bg3d-camera-history-transition";
 import { instantiateBg3dTemplateDocument, type Bg3dTemplateLibraryEntry } from "./bg3d-template-library";
 import { bindConsumerReleaseFixture, consumerReleaseFixture, isConsumerCatalogUrl } from "./studio-bg3d-bundle-release-consumer.test-fixture";
@@ -200,7 +204,7 @@ function templateHost(value: Awaited<ReturnType<typeof storedTemplateFixture>>) 
     (next) => { Object.assign(current, next); },
   );
   const setError = vi.fn<(message: string | null) => void>();
-  const commitImmediateHistoryTransition = vi.fn();
+  const commitImmediateHistoryTransition = vi.fn<StudioBg3dEditorHostBag["commitImmediateHistoryTransition"]>();
   const instantiate = vi.fn(instantiateBg3dTemplateDocument);
   const match = vi.fn(attachmentMatchesRecord);
   const admit = vi.fn(admitAndCacheStudioBg3dModel);
@@ -292,15 +296,10 @@ describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원
     } };
   }
 
-  it.each([
-    ["botanical_glasshouse.glb", "햇살 드는 유리온실"],
-    ["study-desk-desktop.glb", "원목 서랍 책상"],
-    ["study-desk-mobile.glb", "원목 서랍 책상"],
-  ])("%s 미리보기와 배치에는 검수명을 쓰고 원본 파일명과 직접 붙인 이름은 유지한다", async (fileName, name) => {
+  function bundledAsset(fileName: string) {
     const asset = [...STUDIO_BG3D_ENVIRONMENT_ASSETS, ...STUDIO_BG3D_REVIEWED_PROPS_MOBILE]
       .find(item => item.fileName === fileName);
     if (!asset) throw new Error(fileName + " 원본이 없습니다.");
-    const host = templateHost(await storedTemplateFixture());
     const bytes = readFileSync(new URL("../../../../public" + asset.url, import.meta.url));
     // 책상 GLB가 포함하는 텍스처는 브라우저의 비트맵 디코더만 대체한다.
     const readEmbedded = globalThis.fetch;
@@ -311,6 +310,16 @@ describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원
       expect(String(url)).toContain(asset.url);
       return new Response(Uint8Array.from(bytes));
     });
+    return asset;
+  }
+
+  it.each([
+    ["botanical_glasshouse.glb", "햇살 드는 유리온실"],
+    ["study-desk-desktop.glb", "원목 서랍 책상"],
+    ["study-desk-mobile.glb", "원목 서랍 책상"],
+  ])("%s 미리보기와 배치에는 검수명을 쓰고 원본 파일명과 직접 붙인 이름은 유지한다", async (fileName, name) => {
+    const host = templateHost(await storedTemplateFixture());
+    const asset = bundledAsset(fileName);
     const { preview, confirm } = preparePlacement(host);
     expect(await host.h.addCustomModelToScene?.(asset.id), JSON.stringify(host.setError.mock.calls)).toBe(true);
     expect(preview).toHaveBeenCalledWith(expect.objectContaining({ modelId: asset.id, name }));
@@ -321,6 +330,56 @@ describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원
     expect(await host.h.addCustomModelToScene?.(asset.id)).toBe(true);
     confirm();
     expect(host.current.customModels.map(model => model.name)).toEqual(["어머니의 정원", name + " 1"]);
+  });
+
+  it.each(["desktop", "mobile"])("첫 책상과 구도를 한 번에 되돌리고 두 번째 책상은 기존 구도에 넣는다 (%s)", async tier => {
+    const host = templateHost(await storedTemplateFixture());
+    const asset = bundledAsset("study-desk-" + tier + ".glb");
+    const initial = host.current.document;
+    const document = {
+      ...initial, output: { ...initial.output, exportAspectRatio: 9 / 16 },
+      lighting: { ...initial.lighting, ambientIntensity: 0.72 },
+    };
+    host.current.document = document;
+    const history: StudioBg3dHistoryCommandRefs = {
+      historyRef: { current: [] }, historyIndexRef: { current: -1 }, historyCommandTimelineRef: { current: null },
+    };
+    resetStudioBg3dCommandHistory(history, createStudioBg3dHistorySnapshot(host.current));
+    const applyView = vi.fn(() => true);
+    const readView = () => host.current.document.camera;
+    const viewport = { applyView, readView, readFramingState: () => ({ view: readView(), viewportAspect: 948 / 722 }) };
+    Object.assign(host.h, history, {
+      operation: "insert", viewportApiRef: { current: viewport }, cutCopy: { previewAspectRatio: null },
+    });
+    const { confirm } = preparePlacement(host);
+    expect(await host.h.addCustomModelToScene?.(asset.id)).toBe(true);
+    expect(applyView).not.toHaveBeenCalled();
+    confirm();
+    const after = host.current.document;
+    expect(after).toEqual({ ...document, camera: after.camera });
+    expect(after.camera.fovDegrees).toBe(asset.camera.fovDegrees);
+    // 복제 컷의 명시적 화면 맞춤이 원고의 좁은 비율보다 우선한다.
+    expect(Math.hypot(...after.camera.position)).toBeLessThan(3);
+    expect(applyView).toHaveBeenCalledWith(after.camera);
+    expect(host.commitImmediateHistoryTransition).toHaveBeenCalledOnce();
+    const [, , , before, options] = host.commitImmediateHistoryTransition.mock.calls[0];
+    if (!before) throw new Error("첫 배치 직전의 구도가 필요합니다.");
+    expect(options).toMatchObject({
+      commandId: "studio.bg3d.model.place", preserveBeforeCamera: true,
+    });
+    const receipt = commitStudioBg3dHistoryTransition(history, { before, after: createStudioBg3dHistorySnapshot(host.current) });
+    expect(receipt.pendingCommit).toBeNull();
+    expect(stepStudioBg3dCommandHistory(history, "undo")).toMatchObject({
+      status: "applied", state: { customModels: [], document: { camera: document.camera } },
+    });
+    expect(stepStudioBg3dCommandHistory(history, "redo")).toMatchObject({
+      status: "applied", state: { customModels: host.current.customModels, document: { camera: after.camera } },
+    });
+    expect(await host.h.addCustomModelToScene?.(asset.id)).toBe(true);
+    confirm();
+    expect(host.current.customModels).toHaveLength(2);
+    expect(host.current.document).toBe(after);
+    expect(applyView).toHaveBeenCalledOnce();
   });
 
   it("같은 파일의 보관함 ID로 다시 배치할 때 임시 ID의 첨부와 렌더 캐시를 끝까지 공유한다", async () => {

@@ -5,6 +5,7 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
 import { offerStudioBg3dInitialLocation, offerStudioBg3dLocationAlignment, offerStudioBg3dLocationChange } from "./studio-bg3d-location-offer";
 import { firstStudioLocationLight, frameFirstStudioLocation } from "./studio-bg3d-stage-import";
+import { captureStudioBg3dOpeningProp } from "./studio-bg3d-opening-prop";
 import { resolveStudioBg3dLibrarySource, studioBg3dPlacementName } from "./studio-bg3d-import-source-binding";
 import { readSessionModelSource } from "./studio-bg3d-session-model-storage";
 import { createStudioBg3dAssetPlacementActions } from "./studio-bg3d-asset-placement-actions";
@@ -22,6 +23,9 @@ import {
   allocateStudioBg3dMeasurementTemplateNodeIds, assertStudioBg3dTemplateHydration,
   hasStudioBg3dTemplateContent, mergeStudioBg3dTemplateAttachmentMaps, prepareStudioBg3dMeasurementTemplateInsertion,
 } from "./studio-bg3d-measurement-template";
+
+// 미리보기 동안 호스트가 다시 연결돼도 해당 소품의 첫 화면만 기억한다.
+const openingProps = new WeakMap<StudioBg3dPlacementPreviewAsset, NonNullable<ReturnType<typeof captureStudioBg3dOpeningProp>>>();
 
 export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) {
   const {
@@ -157,8 +161,9 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
         position: transform.position, rotation: transform.rotation,
       }, asset.name, runtime, h.stableFallbackLabelByEntityId);
       const nextCustomModels = [...runtime.customModels, next];
-      const view = frameFirstStudioLocation(h, runtime, { viewportApiRef, pendingInitialCameraRef }, next, root, attachment.hash);
-      const light = firstStudioLocationLight(h, runtime, attachment.hash, view);
+      const location = frameFirstStudioLocation(h, runtime, { viewportApiRef, pendingInitialCameraRef }, next, root, attachment.hash);
+      const light = firstStudioLocationLight(h, runtime, attachment.hash, location);
+      const view = location ?? openingProps.get(asset)?.(h, asset, next, root, attachment);
       const document = view || light
         ? { ...runtime.document, ...light, ...(view && { camera: view.after }) }
         : runtime.document;
@@ -185,6 +190,7 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
     if (!canAdmitSceneNodes(1)) return false;
     setError(null);
     try {
+      const openingProp = captureStudioBg3dOpeningProp(h, modelId);
       const result = await studioBg3dModalOperationCoordinator.runSceneMutation(
         session,
         async (lease) => {
@@ -230,6 +236,7 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
             throw new Error("placement-session-unavailable");
           }
           publishPlacementSession(begun.state);
+          if (openingProp) openingProps.set(asset, openingProp);
           setPlacementPreviewAsset(asset);
           setSurfaceSnapStatus({
             tone: "info",
