@@ -93,6 +93,28 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
         await expect(entries).toHaveCount(4);
         await expect(assistant.locator("[data-stage-selected-object]")).toContainText("서윤");
+        const placement = assistant.locator("[data-stage-placement-card]");
+        const adjust = assistant.locator("[data-stage-transform-target]");
+        const location = placement.locator("[data-stage-selection-position]");
+        const floor = placement.getByRole("button", { name: "화면에서 발 위치 찍기", exact: true });
+        const visibleSelection = async () => {
+          await expect(floor).toBeEnabled({ timeout: PREPARE });
+          await expect(floor).toBeInViewport({ ratio: 0.99 });
+          await expect(objects).toBeInViewport({ ratio: 0.99 });
+          await expect(placement.getByRole("button", { name: "선택 해제" })).toBeInViewport({ ratio: 0.99 });
+          await expect(adjust).toContainText("서윤");
+          await expect(location).toContainText(/가로 -?\d+ cm.*깊이 -?\d+ cm/u);
+          expect(await placement.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        };
+        await visibleSelection();
+        if (mobile) {
+          await page.setViewportSize({ width: 320, height });
+          await visibleSelection();
+          await checkStageAssistantLayout(page, info, "office-compact");
+          await page.screenshot({ path: info.outputPath("office-compact.png") });
+          await page.setViewportSize({ width, height });
+          await visibleSelection();
+        }
         const pointPose = assistant.getByTestId("unified-pose-preset-dramatic-point");
         await expect(pointPose).toHaveAttribute("aria-pressed", String(mobile), { timeout: PREPARE });
         const withCast = await renderedStageSample(canvas);
@@ -119,7 +141,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           if (!original) throw new Error("탐정 책상의 노트북이 없어요.");
           await objects.selectOption(original);
           await expect(assistant.locator("[data-stage-selected-object]")).toContainText("노트북");
+          await expect(adjust).toContainText("노트북");
           const before = await readPosition();
+          await expect(location).toContainText("가로 " + before + " cm");
           await activate(assistant.getByRole("button", { name: "삭제", exact: true }));
           await expect(entries).toHaveCount(3);
           await expect(laptop).toHaveCount(0);
@@ -128,9 +152,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           if (!desk) throw new Error("탐정 사무실 책상이 없어요.");
           await objects.selectOption(desk);
           await expect(assistant.locator("[data-stage-selected-object]")).toContainText("탐정 사무실");
+          await expect(adjust).toContainText("탐정 사무실");
           const start = await readPosition();
           await activate(fine.getByRole("button", { name: "가로 -10 cm", exact: true }));
           await expect(offset).toHaveText((start - 10) + " cm");
+          await expect(location).toContainText("가로 " + (start - 10) + " cm");
           await activate(assistant.getByRole("button", { name: /^소품\s*가구/u }));
           await activate(open);
           await search.fill("야간 수사");
@@ -145,6 +171,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await objects.selectOption(restored);
           await expect(assistant.locator("[data-stage-selected-object]")).toContainText("노트북");
           expect(await readPosition()).toBe(before - 10);
+          await expect(adjust).toContainText("노트북");
+          await expect(location).toContainText("가로 " + (before - 10) + " cm");
           await renderedStageSample(canvas);
           await checkStageAssistantLayout(page, info, "office-restored");
           await page.screenshot({ path: info.outputPath("office-restored.png") });
