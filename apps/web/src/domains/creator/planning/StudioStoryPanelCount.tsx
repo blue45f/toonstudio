@@ -4,7 +4,7 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 import { StudioPanelCountInput } from "./StudioPanelCountInput";
-import { MAX_STORY_PANELS, minimumPanelCount, previewStoryPanelCount, replaceChapterPanels, type StoryPanelPreview } from "./story-panel-count";
+import { joinedPanelNumbers, MAX_STORY_PANELS, minimumPanelCount, panelNumberRanges, previewStoryPanelCount, replaceChapterPanels, type StoryPanelPreview } from "./story-panel-count";
 import type { StudioStoryBeat } from "./storyboard-planner";
 
 export function StudioStoryPanelCount({ inputRef, beats, count, onChange, preview, label }: {
@@ -19,25 +19,30 @@ export function StudioStoryPanelCount({ inputRef, beats, count, onChange, previe
   const min = minimumPanelCount(beats);
   const max = Math.max(MAX_STORY_PANELS, beats.length);
   const changed = preview && preview.beats.length !== beats.length;
+  const removed = preview && panelNumberRanges(preview.removed);
   return <div className="min-w-0 space-y-2 [word-break:keep-all]">
     <StudioPanelCountInput inputRef={inputRef} label={label} current={beats.length} min={min} max={max} count={count} onChange={onChange} />
     <p className="text-xs leading-relaxed text-fg-2">
-      {bt(`늘릴 때는 대사 사이에 반응 컷을 넣고, 줄일 때는 같은 장면의 지문과 대사를 순서대로 묶어요. 장면마다 한 컷씩 최소 ${min}컷을 남겨요.`,
-        `Add silent reactions or combine nearby action and dialogue in order. Keep at least one panel per scene (${min} total).`)}
+      {bt(`늘리면 반응 컷을 넣어요. 줄이면 손대지 않은 반응 컷부터 빼고, 같은 장면의 지문과 대사를 순서대로 묶어요. 최소 ${min}컷을 남겨요.`,
+        `Add silent reactions, or remove untouched suggestions first and combine action and dialogue within each scene. Keep at least ${min} panels.`)}
     </p>
     {!preview && Number(count) >= min && Number(count) <= max && Number.isInteger(Number(count)) &&
       <p role="alert" className="text-sm text-bad">{bt("한 컷에 글이 너무 많아요. 컷 수를 늘려 주세요.", "There is too much text for a panel. Increase the count.")}</p>}
+    {removed && <p className="text-sm font-semibold text-fg [overflow-wrap:anywhere]">
+      {bt(`${removed}컷 반응 정리`, `Remove reactions ${removed}`)}
+    </p>}
     {changed && <ol aria-label={bt("컷 조절 미리보기", "Panel adjustment preview")}
       className="max-h-64 space-y-2 overflow-y-auto rounded-lg border border-line p-3 text-sm text-fg [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-accent">
       {preview.beats.map((beat, i) => {
         const origin = preview.origins[i];
         if (!origin) return null;
         const { first, last, inserted } = origin;
+        const merged = last !== first && joinedPanelNumbers(first, last, preview.removed);
         return <li key={beat.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
           <b className="text-fg-2 tabular-nums">{i + 1}</b>
           <div>
             {inserted ? <strong className="me-2 text-xs">{bt("반응 컷 추가", "New reaction")}</strong> :
-              last !== first && <strong className="me-2 text-xs">{bt(`${first + 1}~${last + 1}컷 합침`, `Merged ${first + 1}–${last + 1}`)}</strong>}
+              merged && <strong className="me-2 text-xs">{bt(`${merged}컷 합침`, `Merged ${merged}`)}</strong>}
             <span className="whitespace-pre-line">{beat.summary}</span>
             {beat.dialogue && !beat.summary.includes(beat.dialogue) && <p className="whitespace-pre-line text-fg-2">{beat.dialogue}</p>}
           </div>

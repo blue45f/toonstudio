@@ -10,6 +10,26 @@ export interface PanelOrigin {
 export interface StoryPanelPreview {
   readonly beats: readonly StudioStoryBeat[];
   readonly origins: readonly PanelOrigin[];
+  readonly removed: readonly number[];
+}
+
+/** 작업 전 컷 번호를 표시하되 연속된 번호는 한 범위로 묶는다. */
+export function panelNumberRanges(indices: readonly number[]) {
+  const ranges: string[] = [];
+  for (let i = 0; i < indices.length; i++) {
+    const start = indices[i]! + 1;
+    while (i + 1 < indices.length && indices[i + 1] === indices[i]! + 1) i++;
+    const end = indices[i]! + 1;
+    ranges.push(start === end ? String(start) : `${start}–${end}`);
+  }
+  return ranges.join(", ");
+}
+
+/** 정리한 반응 컷 번호는 합칠 범위에서 제외한다. */
+export function joinedPanelNumbers(first: number, last: number, removed: readonly number[]) {
+  const skipped = new Set(removed);
+  const indices = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  return panelNumberRanges(indices.filter(i => !skipped.has(i)));
 }
 
 /** 대사가 길거나 중요한 동작이 있는 컷부터 호흡을 나눈다. 같은 점수라면 앞쪽을 먼저 쓴다. */
@@ -85,10 +105,11 @@ function planInserts(beats: readonly StudioStoryBeat[], target: number, ko: bool
     }
     if (before) original();
   });
-  return { beats: next, origins };
+  return { beats: next, origins, removed: [] };
 }
 
 function planCondensation(beats: readonly StudioStoryBeat[], target: number): StoryPanelPreview | null {
+  const removed: number[] = [];
   const rows = beats.map((beat, index) => ({
     beat, weight: panelWeight(beat), first: index, last: index,
   }));
@@ -107,8 +128,9 @@ function planCondensation(beats: readonly StudioStoryBeat[], target: number): St
     if (!left || !right) return null;
     const a = left.beat, b = right.beat;
     if (untouchedReaction(a) || untouchedReaction(b)) {
-      const kept = untouchedReaction(a) ? right : left;
-      rows.splice(best, 2, { ...kept, first: left.first, last: right.last });
+      const discard = untouchedReaction(a) ? best : best + 1;
+      removed.push(rows[discard]!.first);
+      rows.splice(discard, 1);
       continue;
     }
     const dialogue = [a.dialogue, b.dialogue].filter(Boolean).join("\n");
@@ -120,6 +142,7 @@ function planCondensation(beats: readonly StudioStoryBeat[], target: number): St
     rows.splice(best, 2, { beat: merged, weight: left.weight + right.weight, first: left.first, last: right.last });
   }
   return {
+    removed: removed.sort((a, b) => a - b),
     beats: rows.map(({ beat }, order) => ({ ...beat, order })),
     origins: rows.map(({ first, last }) => ({ first, last, inserted: false })),
   };

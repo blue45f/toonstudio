@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { StudioPanelCountInput } from "../StudioPanelCountInput";
+import { joinedPanelNumbers } from "../story-panel-count";
 import { planStoryCutCount, storyCutCountSource } from "./story-cut-count";
 import type { PlotrDocumentState } from "./story-beat-types";
 import type { useStoryDocumentReplacement } from "./use-story-document-replacement";
@@ -7,17 +8,6 @@ import type { useStoryDocumentReplacement } from "./use-story-document-replaceme
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
-
-/** 이미 정리한 반응 컷 번호는 합칠 범위에 다시 표시하지 않는다. */
-function joinedPanelNumbers(first: number, last: number, removed: readonly number[]) {
-  let start = first;
-  const ranges: string[] = [];
-  for (const stop of [...removed.filter(i => first < i && i < last), last + 1]) {
-    if (start < stop) ranges.push(start + 1 === stop ? String(stop) : `${start + 1}–${stop}`);
-    start = stop + 1;
-  }
-  return ranges.join(", ");
-}
 
 export function StoryCutCountEditor({ document, replace, read }: {
   readonly document: PlotrDocumentState;

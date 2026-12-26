@@ -217,7 +217,12 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(screen.queryByRole("button", { name: "이 회차 컷 나누기" })).toBeNull();
     fireEvent.click(button("컷 수 조절"));
     expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "조절할 범위" }).value).toBe("chapter");
-    expect(screen.getByLabelText<HTMLInputElement>("현재 계획의 목표 컷 수").value).toBe("9");
+    const current = screen.getByLabelText<HTMLInputElement>("현재 계획의 목표 컷 수");
+    expect(current.value).toBe("9");
+    fireEvent.change(current, { target: { value: "6" } });
+    const changes = within(screen.getByRole("region", { name: "현재 컷 계획 조절" }));
+    expect(changes.getByText(/컷 반응 정리/u)).toBeDefined();
+    expect(read()).toEqual(after);
   });
 
   it("새 회차를 기존 계획 뒤에 붙인 다음 그 회차만 늘리고 창을 닫았다 열어도 되돌린다", async () => {
