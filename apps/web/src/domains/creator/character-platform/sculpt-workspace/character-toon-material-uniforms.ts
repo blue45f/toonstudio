@@ -6,6 +6,7 @@
  */
 import * as THREE from "three";
 
+import { classifyMeshName } from "../../vrm/studio-vrm-costume";
 import { isStudioVrmMtoonMaterial } from "../../vrm/studio-vrm-mtoon-brand";
 
 export type ToonShaderDisplayMode = "toon" | "modeling";
@@ -103,6 +104,7 @@ interface MtoonMaterialLike extends THREE.Material {
   parametricRimLiftFactor?: number;
   parametricRimFresnelPowerFactor?: number;
   rimLightingMixFactor?: number;
+  outlineWidthMode?: string;
   outlineWidthFactor?: number;
   outlineLightingMixFactor?: number;
   shadeColorFactor?: THREE.Color;
@@ -121,32 +123,31 @@ interface MtoonBaselineSnapshot {
   readonly outlineLightingMixFactor: number | undefined;
   readonly shadeColorHex: string | null;
   readonly rimColorHex: string | null;
-  readonly outlineColorHex: string | null;
+  readonly outlineColor: THREE.Color | null;
 }
 
 interface MtoonLastAppliedSnapshot {
-  readonly shadingToonyFactor: number | undefined;
-  readonly shadingShiftFactor: number | undefined;
-  readonly parametricRimLiftFactor: number | undefined;
-  readonly rimLightingMixFactor: number | undefined;
-  readonly outlineWidthFactor: number | undefined;
-  readonly shadeR: number | undefined;
-  readonly shadeG: number | undefined;
-  readonly shadeB: number | undefined;
-  readonly rimR: number | undefined;
-  readonly rimG: number | undefined;
-  readonly rimB: number | undefined;
-  readonly outR: number | undefined;
-  readonly outG: number | undefined;
-  readonly outB: number | undefined;
+  readonly softenedHair: boolean;
   readonly definesSignature: string;
 }
 
 const baselineStore = new WeakMap<THREE.Material, MtoonBaselineSnapshot>();
 const appliedStore = new WeakMap<THREE.Material, MtoonLastAppliedSnapshot>();
 
-const HAIR_NAME_RE = /hair|ahoge|bang|fringe|ponytail|twintail|braid/iu;
+const HAIR_NAME_RE = /hair|ahoge|bang|fringe|ponytail|twintail|braid|髪|머리/iu;
 const HEX_COLOR_RE = /^#[0-9a-f]{6}$/iu;
+
+// MToon 외곽선은 원본 선색에 조명과 표면색을 곱한다. 내선을 정리할 때도 선색의 65% 이상을 남긴다.
+const HAIR_OUTLINE_LIGHTING_LIMIT = 0.35;
+
+function isHairMaterial(material: THREE.Material, mesh: THREE.Object3D): boolean {
+  if (material.userData?.toonstudioComponent === "hair") return true;
+  if (!HAIR_NAME_RE.test(material.name) && !HAIR_NAME_RE.test(mesh.name)) return false;
+  // 같은 메시의 얼굴이나 장신구까지 헤어로 취급하지 않는다.
+  const part = classifyMeshName(material.name);
+  if (part.protected || part.slot) return part.protected === "hair";
+  return classifyMeshName(mesh.name).protected === "hair" || /braid/iu.test(material.name);
+}
 
 function serializeDefines(defines: Record<string, unknown> | undefined): string {
   if (!defines) return "";
@@ -175,7 +176,8 @@ function captureBaseline(mat: MtoonMaterialLike): MtoonBaselineSnapshot {
     outlineLightingMixFactor: mat.outlineLightingMixFactor,
     shadeColorHex: mat.shadeColorFactor ? `#${mat.shadeColorFactor.getHexString()}` : null,
     rimColorHex: mat.parametricRimColorFactor ? `#${mat.parametricRimColorFactor.getHexString()}` : null,
-    outlineColorHex: mat.outlineColorFactor ? `#${mat.outlineColorFactor.getHexString()}` : null,
+    // 아주 어두운 선색도 8비트로 반올림하지 않고 그대로 복원한다.
+    outlineColor: mat.outlineColorFactor?.clone() ?? null,
   });
   baselineStore.set(mat, snap);
   return snap;
@@ -201,7 +203,11 @@ export function applyToonMaterialUniformsToVrm(
   let hairSuppressedMaterials = 0;
   const scratchShade = new THREE.Color();
   const scratchRim = new THREE.Color();
-  const scratchOutline = new THREE.Color();
+  const isModeling = merged.shaderMode === "modeling";
+  const customOutline = !isModeling && typeof merged.outlineColorHex === "string" && HEX_COLOR_RE.test(merged.outlineColorHex.trim())
+    ? new THREE.Color(merged.outlineColorHex.trim()) : null;
+  const outlineScale = typeof merged.outlineScale === "number" && Number.isFinite(merged.outlineScale)
+    ? Math.max(0, merged.outlineScale) : 1;
 
   scene.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
@@ -213,8 +219,7 @@ export function applyToonMaterialUniformsToVrm(
       if (!isStudioVrmMtoonMaterial(candidate)) continue;
       seen.add(raw);
       const baseline = captureBaseline(candidate);
-      const isHair = HAIR_NAME_RE.test(candidate.name ?? "") || HAIR_NAME_RE.test(obj.name ?? "");
-      const isModeling = merged.shaderMode === "modeling";
+      const hairSuppressed = !isModeling && merged.disableHairInline && isHairMaterial(candidate, obj);
 
       const targetToony = isModeling ? 0.25 : uniforms.mtoonShadingToonyFactor;
       const targetShift = isModeling ? 0 : uniforms.mtoonShadingShiftFactor;
@@ -223,15 +228,11 @@ export function applyToonMaterialUniformsToVrm(
         : Number((((merged.rLightPos ?? 0.8) - 0.5) * 0.4).toFixed(3));
       const targetRimMix = isModeling ? 0.1 : uniforms.mtoonRimLightingMixFactor;
 
-      const baseOutlineWidth = baseline.outlineWidthFactor ?? 0.002;
-      const outlineScale = typeof merged.outlineScale === "number" && Number.isFinite(merged.outlineScale) ? merged.outlineScale : 1;
-      const pressureMul = merged.outlinePressure ? 1.15 : 1.0;
-      const hairMul = !isModeling && isHair && merged.disableHairInline ? 0.35 : 1.0;
-      const targetOutlineWidth = isModeling
-        ? 0
-        : baseOutlineWidth > 0
-          ? Number((baseOutlineWidth * outlineScale * pressureMul * hairMul).toFixed(6))
-          : 0;
+      const baseOutlineWidth = baseline.outlineWidthFactor ?? 0;
+      // 역면 외곽선은 가닥 사이와 바깥 윤곽이 같은 재질이다. 폭을 줄이면 먼 쪽 윤곽까지 점선이 된다.
+      const targetOutlineWidth = isModeling || baseOutlineWidth <= 0 ? 0
+        : hairSuppressed ? baseOutlineWidth * outlineScale
+          : Number((baseOutlineWidth * outlineScale * (merged.outlinePressure ? 1.15 : 1)).toFixed(6));
 
       const targetShadeHex =
         !isModeling && typeof merged.shadeColorHex === "string" && HEX_COLOR_RE.test(merged.shadeColorHex.trim())
@@ -241,21 +242,25 @@ export function applyToonMaterialUniformsToVrm(
         !isModeling && typeof merged.rimColorHex === "string" && HEX_COLOR_RE.test(merged.rimColorHex.trim())
           ? merged.rimColorHex.trim()
           : baseline.rimColorHex;
-      const targetOutlineHex =
-        !isModeling && typeof merged.outlineColorHex === "string" && HEX_COLOR_RE.test(merged.outlineColorHex.trim())
-          ? merged.outlineColorHex.trim()
-          : baseline.outlineColorHex;
+      const targetOutline = customOutline ?? baseline.outlineColor;
 
       if (targetShadeHex) scratchShade.set(targetShadeHex);
       if (targetRimHex) scratchRim.set(targetRimHex);
-      if (targetOutlineHex) scratchOutline.set(targetOutlineHex);
 
       const definesSig = serializeDefines(candidate.defines);
       const prevApplied = appliedStore.get(candidate);
+      // 직접 지정한 선색과 작업실에서 따로 만든 가닥·파츠의 재질은 자체 대비를 쓴다.
+      const softenedHair = hairSuppressed && !customOutline && targetOutlineWidth > 0
+        && candidate.outlineWidthMode !== "none" && !candidate.userData?.studioVrmCustomPartMaterial
+        && obj.userData?.characterAuthoringDerivative !== "groom"
+        && (baseline.outlineLightingMixFactor ?? 0) > HAIR_OUTLINE_LIGHTING_LIMIT;
+      const targetLighting = softenedHair ? HAIR_OUTLINE_LIGHTING_LIMIT
+        : prevApplied?.softenedHair ? baseline.outlineLightingMixFactor : undefined;
 
       const matchesCurrent =
         prevApplied !== undefined &&
         prevApplied.definesSignature === definesSig &&
+        (targetLighting === undefined || nearlyEqual(candidate.outlineLightingMixFactor, targetLighting)) &&
         (candidate.shadingToonyFactor === undefined || nearlyEqual(candidate.shadingToonyFactor, targetToony)) &&
         (candidate.shadingShiftFactor === undefined || nearlyEqual(candidate.shadingShiftFactor, targetShift)) &&
         (candidate.parametricRimLiftFactor === undefined || nearlyEqual(candidate.parametricRimLiftFactor, targetRimLift)) &&
@@ -269,46 +274,29 @@ export function applyToonMaterialUniformsToVrm(
           (nearlyEqual(candidate.parametricRimColorFactor.r, scratchRim.r) &&
             nearlyEqual(candidate.parametricRimColorFactor.g, scratchRim.g) &&
             nearlyEqual(candidate.parametricRimColorFactor.b, scratchRim.b))) &&
-        (!candidate.outlineColorFactor || !targetOutlineHex ||
-          (nearlyEqual(candidate.outlineColorFactor.r, scratchOutline.r) &&
-            nearlyEqual(candidate.outlineColorFactor.g, scratchOutline.g) &&
-            nearlyEqual(candidate.outlineColorFactor.b, scratchOutline.b)));
+        (!candidate.outlineColorFactor || !targetOutline ||
+          (nearlyEqual(candidate.outlineColorFactor.r, targetOutline.r) &&
+            nearlyEqual(candidate.outlineColorFactor.g, targetOutline.g) &&
+            nearlyEqual(candidate.outlineColorFactor.b, targetOutline.b)));
 
       if (candidate.shadingToonyFactor !== undefined) candidate.shadingToonyFactor = targetToony;
       if (candidate.shadingShiftFactor !== undefined) candidate.shadingShiftFactor = targetShift;
       if (candidate.parametricRimLiftFactor !== undefined) candidate.parametricRimLiftFactor = targetRimLift;
       if (candidate.rimLightingMixFactor !== undefined) candidate.rimLightingMixFactor = targetRimMix;
       if (candidate.outlineWidthFactor !== undefined) candidate.outlineWidthFactor = targetOutlineWidth;
+      if (targetLighting !== undefined) candidate.outlineLightingMixFactor = targetLighting;
       if (candidate.shadeColorFactor && targetShadeHex) candidate.shadeColorFactor.copy(scratchShade);
       if (candidate.parametricRimColorFactor && targetRimHex) candidate.parametricRimColorFactor.copy(scratchRim);
-      if (candidate.outlineColorFactor && targetOutlineHex) candidate.outlineColorFactor.copy(scratchOutline);
+      if (candidate.outlineColorFactor && targetOutline) candidate.outlineColorFactor.copy(targetOutline);
 
-      const hairSuppressed = !isModeling && isHair && merged.disableHairInline;
-      candidate.userData = {
-        ...(candidate.userData ?? {}),
-        shaperHairInlineSuppressed: hairSuppressed,
-      };
+      if (candidate.userData?.shaperHairInlineSuppressed !== hairSuppressed) {
+        candidate.userData = { ...candidate.userData, shaperHairInlineSuppressed: hairSuppressed };
+      }
       if (hairSuppressed) hairSuppressedMaterials += 1;
 
-      if (!matchesCurrent) {
-        candidate.needsUpdate = true;
-        appliedStore.set(candidate, {
-          shadingToonyFactor: candidate.shadingToonyFactor,
-          shadingShiftFactor: candidate.shadingShiftFactor,
-          parametricRimLiftFactor: candidate.parametricRimLiftFactor,
-          rimLightingMixFactor: candidate.rimLightingMixFactor,
-          outlineWidthFactor: candidate.outlineWidthFactor,
-          shadeR: candidate.shadeColorFactor?.r,
-          shadeG: candidate.shadeColorFactor?.g,
-          shadeB: candidate.shadeColorFactor?.b,
-          rimR: candidate.parametricRimColorFactor?.r,
-          rimG: candidate.parametricRimColorFactor?.g,
-          rimB: candidate.parametricRimColorFactor?.b,
-          outR: candidate.outlineColorFactor?.r,
-          outG: candidate.outlineColorFactor?.g,
-          outB: candidate.outlineColorFactor?.b,
-          definesSignature: definesSig,
-        });
+      if (!matchesCurrent) candidate.needsUpdate = true;
+      if (!matchesCurrent || prevApplied?.softenedHair !== softenedHair) {
+        appliedStore.set(candidate, { softenedHair, definesSignature: definesSig });
       }
       updatedMaterials += 1;
     }
@@ -351,8 +339,8 @@ export function resetToonMaterialUniformsOnVrm(
         if (candidate.parametricRimColorFactor && baseline.rimColorHex) {
           candidate.parametricRimColorFactor.set(baseline.rimColorHex);
         }
-        if (candidate.outlineColorFactor && baseline.outlineColorHex) {
-          candidate.outlineColorFactor.set(baseline.outlineColorHex);
+        if (candidate.outlineColorFactor && baseline.outlineColor) {
+          candidate.outlineColorFactor.copy(baseline.outlineColor);
         }
       }
       if (candidate.userData) {
