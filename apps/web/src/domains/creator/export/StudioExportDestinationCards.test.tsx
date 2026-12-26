@@ -25,11 +25,6 @@ function StatefulExportPanel(overrides: Partial<StudioExportMenuPanelProps> = {}
     <StudioExportMenuPanel
       canvasWidth={800}
       canvasHeight={2600}
-      exportScale={exportScale}
-      exportFormat={exportFormat}
-      exportTransparent={exportTransparent}
-      exportPresetId={exportPresetId}
-      watermark={watermark}
       isExporting={false}
       exportTitle="1화 테스트"
       pageCount={2}
@@ -58,20 +53,17 @@ function StatefulExportPanel(overrides: Partial<StudioExportMenuPanelProps> = {}
       onDownloadCurrentPage={vi.fn()}
       capturePagesForPreset={vi.fn(async () => [])}
       exportCurrentPageToPsd={vi.fn(async () => ({
-        bytes: new Uint8Array([56, 66, 80, 83]),
+        blob: new Blob([new Uint8Array([56, 66, 80, 83])]),
+        skipped: [],
         layerCount: 1,
-        width: 800,
-        height: 2600,
-        warnings: [],
+        rubyReceipts: [],
       }))}
       {...overrides}
-      {...{
-        exportFormat,
-        exportScale,
-        exportPresetId,
-        exportTransparent,
-        watermark,
-      }}
+      exportFormat={exportFormat}
+      exportScale={exportScale}
+      exportPresetId={exportPresetId}
+      exportTransparent={exportTransparent}
+      watermark={watermark}
     />
   );
 }
