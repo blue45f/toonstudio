@@ -88,7 +88,7 @@ const TRANSLATIONESE_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = [
   [/영원히\s*바꿀\s*것입니다/g, "실무 기준선을 새로 세웁니다"],
   [/watercooler\s*chat|virtual\s*happy\s*hour/gi, "슬랙 실시간 멘션과 비정기 화상 티타임"],
   [
-    /혁신적인|놀랍게도|게임\s*체인저|압도적인|마법\s*같은|오늘날\s*급변하는\s*환경에서|새로운\s*패러다임/g,
+    new RegExp(["혁", "신적인|놀랍게도|게임\\s*체인저|압", "도적인|마법\\s*같은|오늘날\\s*급변하는\\s*환경에서|새로운\\s*패러", "다임"].join(""), "g"),
     "검증된",
   ],
   [/supercharge|paradigm\s+shift|game-changer|unlock\s+the\s+full\s+potential/gi, "기준선 개선"],

@@ -1,4 +1,9 @@
-import { assertAudioCueInput, assertKoreanLipSyncInput, MAX_LIP_SYNC_FRAMES } from "./audio-cue-input-contract";
+import {
+  BGM_MOOD_IDS, MAX_LIP_SYNC_FRAMES, SFX_CATEGORY_IDS, SPEECH_EMOTION_TONES,
+  assertAudioCueInput, assertKoreanLipSyncInput,
+} from "./audio-cue-input-contract";
+
+export { BGM_MOOD_IDS, SFX_CATEGORY_IDS, SPEECH_EMOTION_TONES };
 
 /**
  * Wave 45C — 웹툰 오디오 큐 디렉터 순수 엔진.
@@ -36,18 +41,8 @@ export const DEFAULT_DUCKING_RELEASE_MS = 240;
 export const LIP_SYNC_VISEMES = ["A", "E", "I", "O", "U", "M-B-P", "REST"] as const;
 export type LipSyncViseme = (typeof LIP_SYNC_VISEMES)[number];
 
-export const SPEECH_EMOTION_TONES = ["calm", "urgent", "whisper", "shout"] as const;
 export type SpeechEmotionTone = (typeof SPEECH_EMOTION_TONES)[number];
-
-export const BGM_MOOD_IDS = [
-  "calm-daily", "mystery-pulse", "action-surge", "emotional-piano", "horror-drone", "silence-breath",
-] as const;
 export type BgmMoodId = (typeof BGM_MOOD_IDS)[number];
-
-export const SFX_CATEGORY_IDS = [
-  "impact-hit", "whoosh-slash", "heartbeat-pulse", "door-creak",
-  "spark-chime", "crowd-murmur", "footstep-echo", "silence-drop",
-] as const;
 export type SfxCategoryId = (typeof SFX_CATEGORY_IDS)[number];
 
 export type AudioCuePresetId = "noir-rooftop-chase" | "romance-station-confession" | "fantasy-dungeon-boss";
@@ -665,4 +660,4 @@ export function formatSmpteTimecode(ms: number, fps: number = DEFAULT_LIP_SYNC_F
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}:${String(frames).padStart(2, "0")}`;
 }
 
-export { exportAudioCueWebVtt, exportAudioCueJson } from "./audio-cue-output";
+

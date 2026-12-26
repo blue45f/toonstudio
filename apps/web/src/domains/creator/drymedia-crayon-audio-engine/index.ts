@@ -23,7 +23,6 @@ export {
   applyDryMediaLabPreview,
   bakeDualScalePaperGrainLut,
   createDryMediaLabSession,
-  exportDryMediaRecipeJson,
   formatOklch,
   getActiveDryMediaConfig,
   getDryMediaBrushPreset,
@@ -69,6 +68,7 @@ export {
   type TiltShadingMetrics,
   type WebAudioFoleyNodeSpec,
 } from "./drymedia-crayon-audio-engine";
+export { exportDryMediaRecipeJson } from "./drymedia-recipe-export";
 
 export {
   StudioDryMediaCrayonAudioPanel,

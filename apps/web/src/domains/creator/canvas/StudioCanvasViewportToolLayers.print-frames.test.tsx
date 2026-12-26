@@ -132,7 +132,8 @@ describe("편집 화면의 재단 안내선", () => {
 
   it("편집기는 지금 페이지의 재단 안내선을 무대와 설정 패널에 넘긴다", () => {
     const source = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
-    expect(source("./StudioCanvasViewportStageHost.tsx")).toContain("printFrames: activePage.printFrames");
+    expect(source("./StudioCanvasViewportStageHost.tsx")).toContain("buildStudioToolLayerProps(");
+    expect(source("./studio-stage-layer-props.ts")).toContain("printFrames: viewport.activePage.printFrames");
     expect(source("../studio-cuttoon-editor/StudioCuttoonEditorInspectorColumn.tsx")).toContain("hasPrintFrames={activePage.printFrames !== undefined}");
   });
 });

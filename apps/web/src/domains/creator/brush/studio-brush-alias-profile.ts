@@ -24,129 +24,46 @@ import {
   resolveStudioWetEdgeBloomProgram,
 } from "./studio-wet-edge-bloom";
 
-import { studioEraserPressureProfiles, type StudioEraserPressureId } from "./studio-eraser-render-profiles";
+import { studioEraserPressureProfiles } from "./studio-eraser-render-profiles";
+import {
+  IDENTITY_ALIAS_PRESSURE,
+  STUDIO_BRUSH_ALIAS_PROFILE_VERSION,
+  clampAliasValue,
+  expandStudioBrushAliasPencilSoftEdge,
+  finiteAliasOr,
+  scaleStudioBrushAliasWatercolorMaterialDab,
+  type StudioBrushAliasId,
+  type StudioBrushAliasPencilPass,
+  type StudioBrushAliasProfile,
+  type StudioBrushAliasWatercolorDab,
+  type StudioBrushAliasWatercolorMaterialStage,
+  type StudioBrushAliasWatercolorPlanSettings,
+} from "./studio-brush-alias-profile-contract";
 
 import type { StudioBrushEngineProgramSet } from "./studio-brush-engine-program-set";
 
-export const STUDIO_BRUSH_ALIAS_PROFILE_VERSION = "brush-alias-profile-v1" as const;
+export {
+  STUDIO_BRUSH_ALIAS_PROFILE_VERSION,
+  scaleStudioBrushAliasWatercolorMaterialDab,
+} from "./studio-brush-alias-profile-contract";
+export type {
+  StudioBrushAliasFamily,
+  StudioBrushAliasId,
+  StudioBrushAliasPencilPass,
+  StudioBrushAliasPencilPassRole,
+  StudioBrushAliasPressureCurve,
+  StudioBrushAliasProfile,
+  StudioBrushAliasProfileVersion,
+  StudioBrushAliasWatercolorDab,
+  StudioBrushAliasWatercolorMaterial,
+  StudioBrushAliasWatercolorMaterialStage,
+  StudioBrushAliasWatercolorPlanSettings,
+} from "./studio-brush-alias-profile-contract";
 
-export type StudioBrushAliasProfileVersion =
-  typeof STUDIO_BRUSH_ALIAS_PROFILE_VERSION;
-
-export type StudioBrushAliasId =
-  | "pen"
-  | "fineliner"
-  | "ballpoint"
-  | "gel-pen"
-  | "glass-pen"
-  | "ruling-pen"
-  | "technical-pen"
-  | "marker"
-  | "felt-tip"
-  | "marker-bold"
-  | "alcohol-marker"
-  | "gpen"
-  | "school-pen"
-  | "maru-pen"
-  | "mapping-pen"
-  | "kaburapen"
-  | "liner"
-  | "calligraphy"
-  | "fountain-pen"
-  | "parallel-pen"
-  | "brush-pen"
-  | StudioEraserPressureId
-  | "highlighter"
-  | "chisel-highlighter"
-  | "pastel-highlighter"
-  | "glitter"
-  | "sparkle-star"
-  | "brush"
-  | "flat-brush"
-  | "watercolor"
-  | "ink-wash"
-  | "inkwash-pen"
-  | "inkwash-water-brush"
-  | "inkwash-bleed-wash"
-  | "inkwash-white-ink"
-  | "gouache"
-  | "oil"
-  | "acrylic"
-  | "airbrush"
-  | "splatter"
-  | "pencil"
-  | "pencil-2b"
-  | "pencil-6b"
-  | "soft-pencil"
-  | "pencil--side-shade"
-  | "colored-pencil"
-  | "pastel"
-  | "oil-pastel"
-  | "screentone"
-  | "crosshatch";
-
-export type StudioBrushAliasFamily =
-  | "causal-ink"
-  | "gpen"
-  | "calligraphy"
-  | "highlighter"
-  | "glitter"
-  | "brush"
-  | "watercolor"
-  | "oil"
-  | "airbrush"
-  | "pencil"
-  | "dry-media"
-  | "pastel"
-  | "ink-particle"
-  | "screentone";
-
-export interface StudioBrushAliasPressureCurve {
-  /** Output at a zero-pressure sample. */
-  readonly minimum: number;
-  /** Output at a full-pressure sample. */
-  readonly maximum: number;
-  /** Values above one feel firmer; below one respond earlier. */
-  readonly exponent: number;
-}
-
-export interface StudioBrushAliasWatercolorMaterial {
-  /** Dab station distance as a ratio of the already-scaled base width. */
-  readonly spacingRatio: number;
-  readonly coreRadiusScale: number;
-  readonly coreOpacityScale: number;
-  readonly diffuseRadiusScale: number;
-  readonly diffuseOpacityScale: number;
-}
-
-export type StudioBrushAliasPencilPassRole = "soft-edge" | "core";
-
-export interface StudioBrushAliasPencilPass {
-  readonly role: StudioBrushAliasPencilPassRole;
-  /** Multiplied after the profile-level diameter scale. */
-  readonly widthScale: number;
-  /** Multiplied by the element's user-selected opacity. */
-  readonly opacityScale: number;
-  /** Maximum deterministic x/y displacement in document pixels. */
-  readonly jitterRadius: number;
-}
-
-export interface StudioBrushAliasProfile {
-  readonly version: StudioBrushAliasProfileVersion;
-  readonly id: StudioBrushAliasId;
-  readonly family: StudioBrushAliasFamily;
-  /** Multiplied by the size shown in the toolbar before pressure is applied. */
-  readonly diameterScale: number;
-  readonly pressure: StudioBrushAliasPressureCurve;
-  readonly watercolor?: StudioBrushAliasWatercolorMaterial;
-  readonly pencilPasses?: readonly StudioBrushAliasPencilPass[];
-}
-
-const IDENTITY_PRESSURE = {
-  minimum: 0,
-  maximum: 1,
-  exponent: 1,
-} as const satisfies StudioBrushAliasPressureCurve;
+const IDENTITY_PRESSURE = IDENTITY_ALIAS_PRESSURE;
+const clamp = clampAliasValue;
+const finiteOr = finiteAliasOr;
+const expandPencilSoftEdge = expandStudioBrushAliasPencilSoftEdge;
 
 /**
  * Visual targets at equal toolbar size/opacity:
@@ -605,14 +522,6 @@ const MAX_SAFE_PROFILE_SAMPLE_COUNT = 1_000_000;
 const MIN_EFFECTIVE_DIAMETER = 0.01;
 const MAX_EFFECTIVE_DIAMETER = 8_192;
 
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(maximum, Math.max(minimum, value));
-}
-
-function finiteOr(value: unknown, fallback: number): number {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-
 export function isStudioBrushAliasId(value: unknown): value is StudioBrushAliasId {
   return typeof value === "string"
     && Object.prototype.hasOwnProperty.call(STUDIO_BRUSH_ALIAS_PROFILES, value);
@@ -698,11 +607,6 @@ export function mapStudioBrushAliasPressureSamples(
   );
 }
 
-export interface StudioBrushAliasWatercolorPlanSettings {
-  readonly baseWidth: number;
-  readonly spacing: number;
-}
-
 /** Exact planner inputs shared by causal and legacy watercolor planners. */
 export function resolveStudioBrushAliasWatercolorPlanSettings(
   brushId: unknown,
@@ -722,14 +626,6 @@ export function resolveStudioBrushAliasWatercolorPlanSettings(
   };
 }
 
-export interface StudioBrushAliasWatercolorDab {
-  readonly x: number;
-  readonly y: number;
-  readonly radius: number;
-  readonly opacity: number;
-  readonly role: "core" | "diffuse";
-}
-
 /**
  * `applyStudioBrushAliasWatercolorMaterial`의 재질/프로그램 해석 머리 — 단일 권위.
  *
@@ -738,12 +634,6 @@ export interface StudioBrushAliasWatercolorDab {
  * 본문 그대로다: 커스텀 조합 오버라이드가 레인 핀보다 우선하고, wet-edge-bloom 핀이 있으면
  * living-ink bake 는 상담하지 않는다(웻 텍스처 권위는 브러시당 하나).
  */
-export interface StudioBrushAliasWatercolorMaterialStage {
-  readonly material: StudioBrushAliasWatercolorMaterial | null;
-  readonly wetEdgeBloomProgramId: string | null;
-  readonly livingInkBakeProgramId: string | null;
-}
-
 export function resolveStudioBrushAliasWatercolorMaterialStage(
   brushId: unknown,
   enginePrograms?: StudioBrushEngineProgramSet | null,
@@ -764,31 +654,6 @@ export function resolveStudioBrushAliasWatercolorMaterialStage(
       ?? laneMaterial?.livingInkBakeProgramId
       ?? null;
   return { material: material ?? null, wetEdgeBloomProgramId, livingInkBakeProgramId };
-}
-
-/**
- * 재질 스케일 한 dab 분 — 배치 map 본문과 같은 함수라서 배치/증분 결과가 바이트 동일하다.
- * 중심 좌표는 절대 움직이지 않는다(재질은 반지름/안료만 다르게 한다).
- */
-export function scaleStudioBrushAliasWatercolorMaterialDab(
-  material: StudioBrushAliasWatercolorMaterial,
-  dab: StudioBrushAliasWatercolorDab,
-): StudioBrushAliasWatercolorDab {
-  const core = dab.role === "core";
-  return {
-    ...dab,
-    radius: Math.max(
-      0.05,
-      finiteOr(dab.radius, 0.05)
-        * (core ? material.coreRadiusScale : material.diffuseRadiusScale)
-    ),
-    opacity: clamp(
-      finiteOr(dab.opacity, 0)
-        * (core ? material.coreOpacityScale : material.diffuseOpacityScale),
-      0,
-      1
-    ),
-  };
 }
 
 /**
@@ -841,46 +706,6 @@ export function applyStudioBrushAliasWatercolorMaterial(
 }
 
 /** Empty for non-pencil families; returned profiles are immutable catalogue constants. */
-/**
- * 연필의 `soft-edge` 패스를 여러 겹의 껍질로 펼친다.
- *
- * 선언은 "soft-edge" 인데 구현은 코어 뒤에 폭만 넓힌 단단한 선 하나였다(6B 는 1.5배 폭에
- * 불투명도 0.4, soft-pencil 은 1.9배에 0.18). 가장자리가 부드러워지는 게 아니라 균일한 회색
- * 테두리가 생기고, 확대해 보면 연필이 아니라 스티커 윤곽선으로 읽힌다 — 대조 시트에서 이
- * 두 브러시만 눈에 띄게 달라 보이는 이유다. 실제 연필의 부드러운 가장자리는 흑연이 촉 주변으로
- * 흩어지며 만드는 '기울기'이지 '한 단'이 아니다.
- *
- * 그래서 껍질 K 장으로 기울기를 만든다. 각 껍질은 폭이 안쪽으로 줄고, 겹치는 알파가 접히면서
- * 바깥은 옅고 안쪽은 진해진다. 껍질당 증분은 안쪽 끝에서 원래 선언한 불투명도에 정확히 도달하도록
- * delta = 1 - (1 - A)^(1/K) 로 잡는다 — 그래야 코어와의 합성 결과가 예전과 같은 값에 안착하고,
- * 이 브러시의 농도가 조용히 달라지지 않는다.
- *
- * 리졸버에서 펼치는 이유는 캔버스와 SVG 내보내기가 둘 다 이 배열을 그대로 순회하기 때문이다.
- * 렌더러를 건드리지 않으므로 두 표면이 어긋날 수 없다.
- */
-const PENCIL_SOFT_EDGE_SHELLS = 8;
-
-function expandPencilSoftEdge(
-  pass: StudioBrushAliasPencilPass,
-  innerWidthScale: number,
-): readonly StudioBrushAliasPencilPass[] {
-  if (pass.role !== "soft-edge" || PENCIL_SOFT_EDGE_SHELLS < 2) return [pass];
-  const delta = 1 - (1 - clamp(pass.opacityScale, 0, 1)) ** (1 / PENCIL_SOFT_EDGE_SHELLS);
-  if (!(delta > 0)) return [pass];
-  const shells: StudioBrushAliasPencilPass[] = [];
-  for (let index = 0; index < PENCIL_SOFT_EDGE_SHELLS; index += 1) {
-    // 가장 바깥(index 0)이 선언 폭, 가장 안쪽이 코어 폭에 붙는다.
-    const t = index / (PENCIL_SOFT_EDGE_SHELLS - 1);
-    shells.push(Object.freeze({
-      role: pass.role,
-      widthScale: pass.widthScale + (innerWidthScale - pass.widthScale) * t,
-      opacityScale: delta,
-      jitterRadius: pass.jitterRadius,
-    }));
-  }
-  return Object.freeze(shells);
-}
-
 export function resolveStudioBrushAliasPencilPasses(
   brushId: unknown
 ): readonly StudioBrushAliasPencilPass[] {

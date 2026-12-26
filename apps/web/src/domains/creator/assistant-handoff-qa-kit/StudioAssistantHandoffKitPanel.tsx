@@ -20,14 +20,15 @@ import { useClipboardOutput } from "./use-clipboard-output";
 
 import {
   HANDOFF_STAGE_SPECS, STANDARD_LAYER_SLOTS, STANDARD_STUDIO_DPIS,
-  applyLayerAutoFix, buildHandoffBriefMarkdown, createDefaultPayoutAllocations,
-  createSampleHandoffDocument, estimateAssistantPayout, evaluateHandoffReadiness,
-  exportHandoffPackageJson, formatKrwAmount, getHandoffStageSpec,
+  applyLayerAutoFix, createDefaultPayoutAllocations,
+  createSampleHandoffDocument, evaluateHandoffReadiness,
+  formatKrwAmount, getHandoffStageSpec,
   type AssistantPayoutEstimate, type DeliverableFileFormat, type DocumentColorSpace,
   type HandoffReadinessReport, type HandoffStageId, type LayerAuditDocumentInput,
   type ReadinessVerdict, type StagePayoutAllocationInput, type StandardStudioDpi,
   type StudioLayerInput,
 } from "./assistant-handoff-engine";
+import { buildHandoffBriefMarkdown, estimateAssistantPayout, exportHandoffPackageJson } from "./handoff-output";
 
 export interface StudioAssistantHandoffKitPanelProps {
   readonly initialStageId?: HandoffStageId;

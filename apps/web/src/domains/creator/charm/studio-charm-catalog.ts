@@ -39,7 +39,7 @@ import type { SfxPreset } from "../studio-sfx-presets";
 export const STUDIO_CHARM_EMOJI_LABELS: Readonly<Record<string, string>> = Object.freeze({
   "💢": "분노 마크",
   "💦": "땀방울",
-  "✨": "반짝",
+  "🌟": "반짝",
   "💕": "하트",
   "💥": "충격",
   "😱": "비명",

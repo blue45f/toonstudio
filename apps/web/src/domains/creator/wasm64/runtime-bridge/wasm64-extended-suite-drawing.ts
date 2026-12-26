@@ -70,6 +70,26 @@ function resolveAdjustmentKindCode(kind: WasmRasterAdjustmentKind): number {
   }
 }
 
+function readRgbaOutput(
+  arena: {
+    readonly readU8: (ptr: number, len: number) => Uint8Array;
+    readonly readU8Into: (ptr: number, len: number, target: Uint8Array | Uint8ClampedArray) => void;
+  },
+  ptr: number,
+  target: Uint8Array | Uint8ClampedArray,
+  mutateInPlace: boolean | undefined,
+): Uint8Array {
+  if (mutateInPlace) {
+    arena.readU8Into(ptr, target.length, target);
+    return target instanceof Uint8Array
+      ? target
+      : new Uint8Array(target.buffer, target.byteOffset, target.byteLength);
+  }
+  return arena.readU8(ptr, target.length);
+}
+
+const ADJUSTMENT_PARAMS40_SCRATCH = new Float32Array(40);
+
 export function createExtendedDrawingProOps(
   e: RawExtendedSuiteExports,
   manager: ExtendedSuiteArenaManager,
@@ -109,9 +129,7 @@ export function createExtendedDrawingProOps(
           ),
           "wasm_smudge_stroke_rgba",
         );
-        const out = arena.readU8(rgbaPtr, rgba.length);
-        if (options.mutateInPlace) rgba.set(out);
-        return { output: out, dabCount };
+        return { output: readRgbaOutput(arena, rgbaPtr, rgba, options.mutateInPlace), dabCount };
       });
     },
 
@@ -149,9 +167,7 @@ export function createExtendedDrawingProOps(
           ),
           "wasm_dodge_burn_stroke_rgba",
         );
-        const out = arena.readU8(rgbaPtr, rgba.length);
-        if (options.mutateInPlace) rgba.set(out);
-        return { output: out, dabCount };
+        return { output: readRgbaOutput(arena, rgbaPtr, rgba, options.mutateInPlace), dabCount };
       });
     },
 
@@ -192,9 +208,7 @@ export function createExtendedDrawingProOps(
           ),
           "wasm_heal_clone_dabs_rgba",
         );
-        const out = arena.readU8(dstPtr, dstRgba.length);
-        if (options.mutateDstInPlace) dstRgba.set(out);
-        return { output: out, appliedDabs };
+        return { output: readRgbaOutput(arena, dstPtr, dstRgba, options.mutateDstInPlace), appliedDabs };
       });
     },
 
@@ -234,9 +248,7 @@ export function createExtendedDrawingProOps(
           ),
           "wasm_liquify_field_rgba",
         );
-        const out = arena.readU8(dstPtr, dstRgba.length);
-        if (options.mutateDstInPlace) dstRgba.set(out);
-        return { output: out, modifiedPixels };
+        return { output: readRgbaOutput(arena, dstPtr, dstRgba, options.mutateDstInPlace), modifiedPixels };
       });
     },
 
@@ -276,12 +288,12 @@ export function createExtendedDrawingProOps(
       params40: Float32Array | readonly number[],
       mutateInPlace = false,
     ): { readonly output: Uint8Array; readonly processedPixels: number } {
-      const padded = new Float32Array(40);
+      ADJUSTMENT_PARAMS40_SCRATCH.fill(0);
       const limit = Math.min(40, params40.length);
-      for (let i = 0; i < limit; i += 1) padded[i] = params40[i] ?? 0;
+      for (let i = 0; i < limit; i += 1) ADJUSTMENT_PARAMS40_SCRATCH[i] = params40[i] ?? 0;
       return manager.withArena((arena) => {
         const rgbaPtr = arena.copyU8(rgba);
-        const paramsPtr = arena.copyF32(padded);
+        const paramsPtr = arena.copyF32(ADJUSTMENT_PARAMS40_SCRATCH);
         const processedPixels = assertFfiOk(
           e.wasm_apply_raster_adjustment_rgba(
             rgbaPtr,
@@ -292,9 +304,7 @@ export function createExtendedDrawingProOps(
           ),
           "wasm_apply_raster_adjustment_rgba",
         );
-        const out = arena.readU8(rgbaPtr, rgba.length);
-        if (mutateInPlace) rgba.set(out);
-        return { output: out, processedPixels };
+        return { output: readRgbaOutput(arena, rgbaPtr, rgba, mutateInPlace), processedPixels };
       });
     },
 
@@ -319,9 +329,7 @@ export function createExtendedDrawingProOps(
           ),
           "wasm_apply_cube_lut_3d_rgba",
         );
-        const out = arena.readU8(rgbaPtr, rgba.length);
-        if (options.mutateInPlace) rgba.set(out);
-        return { output: out, processedPixels };
+        return { output: readRgbaOutput(arena, rgbaPtr, rgba, options.mutateInPlace), processedPixels };
       });
     },
 

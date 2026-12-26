@@ -1,4 +1,13 @@
-import { BGM_MOOD_IDS, SFX_CATEGORY_IDS, SPEECH_EMOTION_TONES, buildEpisodeAudioCueSheet, type EpisodeAudioCueSheet, type EpisodeAudioCueSheetInput, type KoreanLipSyncInput, type ScheduledAudioCut } from "./audio-cue-director-engine";
+import type { EpisodeAudioCueSheetInput, KoreanLipSyncInput } from "./audio-cue-director-engine";
+
+export const SPEECH_EMOTION_TONES = ["calm", "urgent", "whisper", "shout"] as const;
+export const BGM_MOOD_IDS = [
+  "calm-daily", "mystery-pulse", "action-surge", "emotional-piano", "horror-drone", "silence-breath",
+] as const;
+export const SFX_CATEGORY_IDS = [
+  "impact-hit", "whoosh-slash", "heartbeat-pulse", "door-creak",
+  "spark-chime", "crowd-murmur", "footstep-echo", "silence-drop",
+] as const;
 
 export const MAX_AUDIO_CUTS = 64;
 export const MAX_DIALOGUE_LENGTH = 512;
@@ -52,48 +61,4 @@ export function assertAudioCueInput(input: EpisodeAudioCueSheetInput): void {
     }
   }
 }
-function minimumDurationForRebuild(cut: ScheduledAudioCut): number {
-  if (!cut.lipSync.hasSpokenDialogue) return cut.durationMs;
-  const lower = Math.round((cut.lipSync.durationMs + 220) * 10) / 10;
-  const upper = Math.round((cut.lipSync.durationMs + 750) * 10) / 10;
-  if (cut.durationMs === lower) return 400;
-  if (cut.durationMs === upper) return 600000;
-  return cut.durationMs;
-}
-function matches(actual: unknown, expected: unknown): boolean {
-  if (Object.is(actual, expected)) return true;
-  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => matches(actual[index], value));
-  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object" || Array.isArray(actual)) return false;
-  const keys = Object.keys(expected);
-  return Object.keys(actual).length === keys.length && keys.every((key) => matches(Reflect.get(actual, key), Reflect.get(expected, key)));
-}
-/** 외부 큐시트는 수치·크기를 먼저 제한한 뒤 같은 모델로 재계산해 대조한다. */
-export function assertAudioCueExport(sheet: EpisodeAudioCueSheet): void {
-  const ancestors = new WeakSet<object>(); let nodes = 0; let textLength = 0;
-  function visit(value: unknown, depth: number): void {
-    nodes += 1;
-    if (nodes > 5000000 || depth > 20) throw new RangeError("큐시트 크기·깊이 상한을 넘었어요.");
-    if (typeof value === "number") checkNumber(value);
-    if (typeof value === "string") { checkText(value, 8192); textLength += value.length; if (textLength > 8000000) throw new RangeError("큐시트 원문 상한을 넘었어요."); }
-    if (!value || typeof value !== "object") return;
-    if (ancestors.has(value)) throw new RangeError("순환 큐시트는 지원하지 않아요.");
-    ancestors.add(value);
-    if (Array.isArray(value) && value.length > 300000) throw new RangeError("큐시트 목록 상한을 넘었어요.");
-    for (const child of Object.values(value)) visit(child, depth + 1);
-    ancestors.delete(value);
-  }
-  visit(sheet, 0);
-  if (sheet.cuts.length > MAX_AUDIO_CUTS) throw new RangeError("컷 상한은 64개예요.");
-  const model = buildEpisodeAudioCueSheet({
-    episodeTitle: sheet.originalEpisodeTitle ?? sheet.episodeTitle, episodeNumber: sheet.episodeNumber, fps: sheet.fps,
-    targetLufs: sheet.targetLufs, dialogueDuckingDb: sheet.dialogueDuckingDb,
-    duckingAttackMs: sheet.duckingAttackMs, duckingReleaseMs: sheet.duckingReleaseMs,
-    cuts: sheet.cuts.map((cut) => ({
-      id: cut.cutId, label: cut.label, panelHeightPx: cut.panelHeightPx, speaker: cut.speaker, dialogue: cut.dialogue,
-      emotionTone: cut.emotionTone, bgmMood: cut.bgmMood, syllablesPerSecond: cut.lipSync.baseSyllablesPerSecond,
-      crossfadeMs: cut.crossfadeMs, minCutDurationMs: minimumDurationForRebuild(cut),
-      sfxMarkers: cut.sfxEvents.map((marker) => ({ id: marker.eventId, category: marker.category, label: marker.label, offsetRatio01: marker.offsetRatio01, gainDb: marker.gainDb, pan: marker.pan, durationMs: marker.durationMs })),
-    })),
-  });
-  if (!matches({ ...sheet, originalEpisodeTitle: sheet.originalEpisodeTitle ?? sheet.episodeTitle }, model)) throw new RangeError("외부 큐시트가 현재 모델과 일치하지 않아요.");
-}
+

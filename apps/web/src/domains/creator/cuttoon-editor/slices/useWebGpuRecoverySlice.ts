@@ -15,7 +15,6 @@ import {
 import { STUDIO_GPU_TERMINAL_RECEIPT_TIMEOUT_MS } from "../../project/page-shell-runtime";
 import type { StudioRasterHandoffCandidate } from "../../render/studio-raster-handoff-authority";
 import type { StudioRawPenInkPreviewEligibility } from "../../workspace/raw-pen-ink-preview";
-import { announceStudioGpuDeviceLoss } from "../../workspace/safe-mode-runtime";
 import {
   EMPTY_SMART_GUIDE_OVERLAY, type SmartGuideOverlay, smartGuideOverlaysEqual
 } from "../../workspace/smart-guides";
@@ -125,7 +124,7 @@ export function useWebGpuRecoverySlice({
     gpuLiveInkSessionDemotedRef.current = true;
     webGpuCanvasHandleRef.current?.setPinnedVisible(false);
     reportAllLiveStrokeGpuAuditFailures("device-lost");
-    announceStudioGpuDeviceLoss("main-canvas-device-lost");
+    void import("../../workspace/safe-mode-runtime").then((m) => m.announceStudioGpuDeviceLoss("main-canvas-device-lost")).catch(() => undefined);
   }
   // 라이브 스트로크 백엔드 감사(coordinator receipt authority)와 WebGPU 표면 프레임 콜백은
   // render/studio-live-stroke-gpu-audit 로 들어냈다. 팩토리는 훅이 아니라 react-compiler 경계

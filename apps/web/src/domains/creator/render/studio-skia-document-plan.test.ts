@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { captureStudioInkInputContractV2 } from "../contracts/studio-ink-input-contract";
+import { captureStudioInkInputContractV2 } from "@toonstudio/contracts/studio-ink-input-contract";
 import type { El } from "../studio-element-model";
 import { planStudioCausalInk } from "../workspace/causal-ink";
 import { resolveStudioCausalInkDrawContract } from "../brush/studio-draw-rendering";

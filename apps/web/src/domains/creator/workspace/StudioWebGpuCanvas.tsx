@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { resolveStudioWebGpuCanvasStrokes } from "../render/studio-webgpu-canvas-authority";
 import { isStudioWebGpuCanvasActive } from "../render/studio-webgpu-dab-planner";
@@ -694,7 +694,10 @@ function StudioWebGpuCanvas({
     pendingEngineCommandRef.current = { mode: "full" };
     callbacksRef.current.onFrameInvalid?.();
     issueLatestRequestRef.current?.();
-  });
+  }, [
+    width, height, strokes, scaleX, scaleY, offsetX, offsetY, flipX,
+    surfaceBounds?.left, surfaceBounds?.top, surfaceBounds?.width, surfaceBounds?.height,
+  ]);
 
   useLayoutEffect(() => {
     // Once authority release has committed, hand visibility back to the declarative class gate.
@@ -708,8 +711,11 @@ function StudioWebGpuCanvas({
   // 파인된 스트로크는 임페러티브 피드로만 흐르므로 strokes prop 이 비어 있어도 표시 대상이다.
   const pinnedShown = pinnedVisible || pinnedVisibleState;
   const presentationActive = isStudioWebGpuCanvasActive(strokes) || pinnedShown;
-  const hardwareTelemetryAttrs = buildStudioHardwareTelemetryDataAttributes(
-    probeStudioHardwareCapabilities({ activeBackend: activeBackendState }),
+  const hardwareTelemetryAttrs = useMemo(
+    () => buildStudioHardwareTelemetryDataAttributes(
+      probeStudioHardwareCapabilities({ activeBackend: activeBackendState }),
+    ),
+    [activeBackendState],
   );
 
   return (

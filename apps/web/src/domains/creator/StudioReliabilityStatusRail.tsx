@@ -58,7 +58,6 @@ import {
   describeStudioSafeModeReason,
   exitStudioSafeModeManually,
 } from "./studio-reliability-status-store";
-import { ensureStudioSafeModeRuntime } from "./workspace/safe-mode-runtime";
 import {
   useStudioDestructiveActionRecord,
   useStudioRejectedStrokeRecords,
@@ -208,8 +207,12 @@ export function StudioReliabilityStatusRail({ strokeReadNoticeInCanvas = false }
   }, [drawing]);
 
   useEffect(() => {
-    // 고지 표면이 마운트되면 로스 관측을 세운다. GPU 디바이스를 미리 잡지는 않는다.
-    ensureStudioSafeModeRuntime();
+    // 고지 표면이 마운트되면 로스 관측을 지연 설치한다. GPU 디바이스를 미리 잡지는 않는다.
+    let cancelled = false;
+    void import("./workspace/safe-mode-runtime")
+      .then((m) => { if (!cancelled) m.ensureStudioSafeModeRuntime(); })
+      .catch(() => undefined);
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {

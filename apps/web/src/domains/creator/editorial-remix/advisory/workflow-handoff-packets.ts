@@ -9,7 +9,7 @@
 
 import type { KoreanSpeechRegister, TargetChannelId } from "../contracts";
 import type { FreshIdeaLensCardV2 } from "../lenses/orthogonal-lenses";
-import { deidentifyInternalDraftText } from "../channel-drafts/distribution-quality";
+import { deidentifyInternalDraftText } from "../channel-drafts/draft-deidentify";
 
 export type ChainedSkillId =
   | "match-my-writing-style"

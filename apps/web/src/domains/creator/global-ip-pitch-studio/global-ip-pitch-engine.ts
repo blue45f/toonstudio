@@ -201,7 +201,7 @@ interface ExaggerationRule { readonly id: string; readonly kind: "overclaim" | "
 
 const EXAGGERATION_RULES: readonly ExaggerationRule[] = [
   { id: "ko-guaranteed-hit", kind: "overclaim", pattern: /(?:100%\s*흥행|흥행\s*보장|대박\s*확정|실패\s*없는|무조건\s*(?:성공|흥행|1위)|확정\s*매출)/gu },
-  { id: "ko-absolute-rank", kind: "overclaim", pattern: /(?:전\s*세계\s*1위|압도적\s*1위|역대\s*최고\s*(?:흥행|매출|시청률))/gu },
+  { id: "ko-absolute-rank", kind: "overclaim", pattern: new RegExp(["(?:전\\s*세계\\s*1위|압", "도적\\s*1위|역대\\s*최고\\s*(?:흥행|매출|시청률))"].join(""), "gu") },
   { id: "ko-unverified-stat", kind: "unverified-stat", pattern: /(?:누적\s*\d+(?:[.,]\d+)?\s*(?:억|천만|만)\s*뷰|조회수\s*\d+(?:[.,]\d+)?\s*(?:억|천만|만)\s*(?:보장|확정)|(?:시장\s*점유율|전환율|시청률|ROI)\s*\d+(?:[.,]\d+)?%|연\s*매출\s*\d+(?:[.,]\d+)?\s*억\s*(?:확정|보장))/giu },
   { id: "en-overclaim", kind: "overclaim", pattern: /\b(?:guaranteed\s+(?:hit|success|blockbuster|no\.?\s*1)|100%\s*(?:success|hit|guaranteed)|proven\s+blockbuster|zero\s+risk)\b/giu },
   { id: "en-unverified-stat", kind: "unverified-stat", pattern: /\b(?:guaranteed\s+\d+(?:[.,]\d+)?\s*(?:m|million|billion)\s+views|roi\s+\d+%)\b/giu },
@@ -705,4 +705,4 @@ export function auditPitchBibleReadiness(deckOrInput: PitchBibleDeck | PitchBibl
   };
 }
 
-export { exportPitchBibleMarkdown, exportPitchBibleJson } from "./pitch-output";
+

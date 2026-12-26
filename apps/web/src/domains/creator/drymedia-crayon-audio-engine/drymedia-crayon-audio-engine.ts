@@ -2,7 +2,7 @@ import { assertPaperLut } from "./drymedia-input-contract";
 
 export { playDryMediaFoleyPreview } from "./drymedia-audio-preview";
 export type { FoleyPreviewPlayResult, DryMediaAudioContextLike, DryMediaPreviewOptions } from "./drymedia-audio-preview";
-export { exportDryMediaRecipeJson } from "./drymedia-recipe-export";
+
 
 /**
  * Wave 53A — 건식 매체의 독립 CPU 수치 모형과 Web Audio 원샷 예제.

@@ -672,4 +672,56 @@ describe("studio dynamic brush soft-falloff linear-accumulation tone", () => {
     clearStudioDynamicCoverageCommittedCache();
     clearStudioBrushSoftFalloffStampCache();
   });
+
+  it("restores tile transform and smoothing flags when a mark draw throws mid-tile", () => {
+    clearStudioDynamicCoverageCommittedCache();
+    let matrix = [1, 0, 0, 1, 0, 0];
+    let drawThrew = false;
+    const tileCtx = {
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: "low" as ImageSmoothingQuality,
+      globalAlpha: 1,
+      globalCompositeOperation: "source-over" as GlobalCompositeOperation,
+      fillStyle: "#000000",
+      getTransform: () => ({ a: matrix[0]!, b: matrix[1]!, c: matrix[2]!, d: matrix[3]!, e: matrix[4]!, f: matrix[5]! }),
+      setTransform: (a: number, b: number, c: number, d: number, e: number, f: number) => {
+        matrix = [a, b, c, d, e, f];
+      },
+      clearRect: () => undefined,
+      save: () => undefined,
+      restore: () => undefined,
+      translate: () => undefined,
+      rotate: () => undefined,
+      scale: () => undefined,
+      beginPath: () => undefined,
+      arc: () => undefined,
+      fill: () => undefined,
+      fillRect: () => undefined,
+      createImageData: (w: number, h: number) => ({ width: w, height: h, colorSpace: "srgb", data: new Uint8ClampedArray(w * h * 4) }) as ImageData,
+      putImageData: () => undefined,
+      drawImage: () => {
+        if (tileCtx.globalCompositeOperation !== "copy") {
+          drawThrew = true;
+          throw new Error("tile-mark-draw-boom");
+        }
+      },
+    };
+    const throwingFactory = (w: number, h: number) => ({
+      width: w,
+      height: h,
+      getContext: () => tileCtx,
+    }) as unknown as StudioCoverageSurface;
+    const res = renderStudioDynamicBrushCoverage(
+      new RecordingDestination(),
+      [mark({ x: 10, y: 10, falloff: { kind: "analytic-radial", exponent: 2 } })],
+      { activeDraft: false, opacity: 1, surfaceFactory: throwingFactory },
+    );
+    expect(drawThrew).toBe(true);
+    expect(res.status).toBe("unavailable");
+    expect(matrix).toEqual([2, 0, 0, 2, 2, 2]);
+    expect(tileCtx.imageSmoothingEnabled).toBe(false);
+    expect(tileCtx.imageSmoothingQuality).toBe("low");
+    clearStudioDynamicCoverageCommittedCache();
+    clearStudioBrushSoftFalloffStampCache();
+  });
 });

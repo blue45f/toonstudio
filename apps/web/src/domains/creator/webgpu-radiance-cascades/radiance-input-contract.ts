@@ -1,4 +1,4 @@
-import { normalizeRadianceSceneInput, type NormalizedRadianceSceneConfig, type SceneOccluder } from "./radiance-cascades-engine";
+import type { NormalizedRadianceSceneConfig, SceneOccluder } from "./radiance-cascades-engine";
 
 export const MAX_CPU_OCCLUDERS = 64;
 export function assertCoordinate(value: number): void {
@@ -18,9 +18,8 @@ export function assertOccluderSet(occluders: readonly SceneOccluder[], allowEmpt
   for (const occ of occluders) { assertOccluder(occ); if (ids.has(occ.id)) throw new Error("차폐체 ID가 중복됐어요."); ids.add(occ.id); }
 }
 /** 외부 NormalizedConfig를 다시 클램프하지 않는다. 반복·패킹 전에 정본과 일치해야 한다. */
-export function assertNormalizedRadianceConfig(config: NormalizedRadianceSceneConfig): void {
+export function assertMatchesNormalizedRadianceConfig(config: NormalizedRadianceSceneConfig, canonical: NormalizedRadianceSceneConfig): void {
   if (!config || typeof config !== "object") throw new Error("정규화된 조명 설정이 필요해요.");
-  const canonical = normalizeRadianceSceneInput(config);
   for (const key of Object.keys(canonical)) {
     if (key === "activeKeyLightColor") continue;
     if (Reflect.get(config, key) !== Reflect.get(canonical, key)) throw new RangeError("외부 조명 설정이 정규화된 지원 범위를 벗어났어요.");

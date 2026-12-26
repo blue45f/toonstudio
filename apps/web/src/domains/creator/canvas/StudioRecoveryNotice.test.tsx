@@ -34,20 +34,55 @@ describe("low-friction studio recovery", () => {
     expect(screen.queryByRole("button", { name: "다른 방법" })).toBeNull();
   });
 
-  it("자동 이어 열기 동안 전폭 띠 대신 원고 제목 자리에 작은 진행 점을 둔다", () => {
+  it("자동 이어 열기 동안 제목 자리를 한 번만 조회하고 슬롯이 분리되면 새 제목 자리를 다시 따른다", async () => {
+    const querySpy = vi.spyOn(document, "querySelector");
+    const disconnectSpy = vi.spyOn(MutationObserver.prototype, "disconnect");
     const header = document.createElement("div");
     header.setAttribute("data-studio-drawing-clarity-header", "true");
     header.innerHTML = '<div class="studio-drawing-clarity-title"><h1>새 웹툰</h1></div>';
     document.body.append(header);
+    let replacement: HTMLDivElement | null = null;
     try {
-      const props = handlers();
-      const { container } = render(<StudioRecoveryNotice blockedReason={null} {...props} />);
+      const props = { ...handlers(), onRestore: vi.fn(() => new Promise<void>(() => undefined)) };
+      const { container, unmount } = render(<StudioRecoveryNotice blockedReason={null} {...props} />);
       const dot = header.querySelector("[data-studio-auto-resume='true']");
       expect(dot?.getAttribute("role")).toBe("status");
       expect(dot?.textContent).toBe("마지막 작업을 이어 여는 중이에요");
       expect(container.querySelector("[data-studio-recovery-notice]")).toBeNull();
+      const titleSlotQueries = querySpy.mock.calls.filter(([selector]) =>
+        selector === "[data-studio-drawing-clarity-header]:not([data-studio-menubar-loading]) .studio-drawing-clarity-title",
+      );
+      expect(titleSlotQueries).toHaveLength(1);
+
+      const unrelated = document.createElement("div");
+      await act(async () => {
+        document.body.append(unrelated);
+        await Promise.resolve();
+      });
+      unrelated.remove();
+      const queriesAfterUnrelated = querySpy.mock.calls.filter(([selector]) =>
+        selector === "[data-studio-drawing-clarity-header]:not([data-studio-menubar-loading]) .studio-drawing-clarity-title",
+      );
+      expect(queriesAfterUnrelated).toHaveLength(1);
+
+      replacement = document.createElement("div");
+      replacement.setAttribute("data-studio-drawing-clarity-header", "true");
+      replacement.innerHTML = '<div class="studio-drawing-clarity-title"><h1>새 웹툰 2</h1></div>';
+      act(() => {
+        header.remove();
+        document.body.append(replacement!);
+      });
+      await vi.waitFor(() => {
+        expect(replacement!.querySelector("[data-studio-auto-resume='true']")?.textContent).toBe("마지막 작업을 이어 여는 중이에요");
+      });
+
+      unmount();
+      expect(disconnectSpy).toHaveBeenCalled();
     } finally {
       header.remove();
+      replacement?.remove();
+      querySpy.mockRestore();
+      disconnectSpy.mockRestore();
     }
   });
 

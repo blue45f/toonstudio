@@ -7,7 +7,9 @@ export function observeStudioCanvasNoticePlacement(
   const controls = host?.querySelector("[data-studio-floating-controls]");
   if (!host || !controls) return undefined;
 
+  let rafId = 0;
   const placeBelowControls = () => {
+    rafId = 0;
     const hostTop = host.getBoundingClientRect().top;
     const selectionLane = rail.querySelector("[data-studio-selection-command-lane]");
     const bottom = Math.max(
@@ -20,17 +22,29 @@ export function observeStudioCanvasNoticePlacement(
     rail.style.setProperty("--studio-canvas-notice-top", top);
     if (mobileImmersive) rail.style.top = top;
   };
-  const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(placeBelowControls);
+  const schedulePlaceBelowControls = () => {
+    if (rafId !== 0) return;
+    if (typeof requestAnimationFrame === "function") {
+      rafId = requestAnimationFrame(placeBelowControls);
+    } else {
+      placeBelowControls();
+    }
+  };
+  const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedulePlaceBelowControls);
   const observeChildren = () => {
     resize?.disconnect();
     resize?.observe(host);
     for (const child of controls.children) resize?.observe(child);
-    placeBelowControls();
+    schedulePlaceBelowControls();
   };
   const mutations = new MutationObserver(observeChildren);
   mutations.observe(controls, { childList: true });
   observeChildren();
   return () => {
+    if (rafId !== 0 && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
     resize?.disconnect();
     mutations.disconnect();
     rail.style.removeProperty("--studio-canvas-notice-top");

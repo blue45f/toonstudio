@@ -5,7 +5,7 @@ import {
   StudioFilterMaskSurfaceIdSchema,
   isStudioFilterMaskReferenceProps,
   isStudioFilterMaskSurfaceId,
-} from "./studio-filter-mask-surface-contract";
+} from "@toonstudio/contracts/studio-filter-mask-surface-contract";
 import {
   STUDIO_FILTER_MASK_SURFACE_MAX_EDGE,
   STUDIO_FILTER_MASK_SURFACE_TILE_SIZE,

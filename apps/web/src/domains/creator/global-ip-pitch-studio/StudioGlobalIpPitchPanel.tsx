@@ -18,12 +18,13 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactElement } from "
 import {
   AVAILABLE_RIGHTS_OPTIONS, LOGLINE_MAX_CHARS, LOGLINE_MIN_CHARS, PITCH_GENRE_METAS,
   PITCH_SLIDE_IDS, PITCH_SLIDE_METAS, auditPitchBibleReadiness, buildPitchBibleDeck,
-  createPitchBibleStarter, exportPitchBibleJson, exportPitchBibleMarkdown,
+  createPitchBibleStarter,
   formatEstimateRangeLabel,
   type PitchAuditIssue, type PitchBibleDeck, type PitchBibleInput,
   type PitchBibleReadinessAudit, type PitchEstimateRange, type PitchGenreId,
   type PitchReadinessGrade, type PitchSlideId, type SlideAuditStatus,
 } from "./global-ip-pitch-engine";
+import { exportPitchBibleJson, exportPitchBibleMarkdown } from "./pitch-output";
 
 import { OperationStatus } from "./OperationStatus";
 import { useExampleNotification } from "./use-example-notification";

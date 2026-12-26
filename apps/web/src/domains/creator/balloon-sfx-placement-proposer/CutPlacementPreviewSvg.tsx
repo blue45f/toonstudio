@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
-import { buildBalloonOutlinePath, type ProtectedZone, type DialogueItem, type PlacedBalloon, type PlacedSfx, type NegativeSpaceGrid, type SfxAccentStyle } from "./balloon-sfx-placement-engine";
+import type { ProtectedZone, DialogueItem, PlacedBalloon, PlacedSfx, NegativeSpaceGrid, SfxAccentStyle } from "./balloon-sfx-placement-engine";
+import { buildBalloonOutlinePath } from "./placement-output";
 
 const SFX_INK_OKLCH: Readonly<Record<SfxAccentStyle, string>> = {
   impact: "oklch(0.54 0.19 26)",

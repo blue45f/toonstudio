@@ -23,6 +23,8 @@ import {
   type StudioBg3dRetainedElementProps,
 } from "./studio-bg3d-retained-owner";
 
+const BG3D_RETAINED_OWNER_NEEDED_KEY = Symbol.for("toonstudio.bg3dRetainedOwnerNeeded");
+
 interface StudioBg3dRetainedRouteContextProps extends StudioBg3dRetainedElementProps {
   readonly element: StudioBg3dRetainedElement;
   readonly authority: StudioLocalToolImportAuthority | null;
@@ -96,6 +98,10 @@ export function StudioBg3dRetainedOwnerRouteBridge({
   );
 
   useLayoutEffect(() => {
+    if (typeof window !== "undefined") {
+      (globalThis as Record<symbol, boolean>)[BG3D_RETAINED_OWNER_NEEDED_KEY] = true;
+      window.dispatchEvent(new Event("toonstudio:bg3d-retained-owner-needed"));
+    }
     if (generationRef.current !== 0) return;
     const generation = publishStudioBg3dRetainedOwnerLease({
       element: elementRef.current,

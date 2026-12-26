@@ -7,7 +7,7 @@ import {
   StudioLinked3dPassAssetFenceError,
   type CreatorWorkLinked3dJsonEnvelope,
   type StudioLinked3dPassAssetRow,
-} from "./studio-linked-3d-pass-asset-fence";
+} from "@toonstudio/contracts/studio-linked-3d-pass-asset-fence";
 
 const HASH_A = "a".repeat(64);
 const HASH_B = "b".repeat(64);

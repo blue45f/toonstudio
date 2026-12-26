@@ -7,6 +7,7 @@
 
 import {
   getCachedFastKernelsExtRuntimeSlot,
+  onFastKernelsRawExportsDisposed,
   requestFastKernelsPrewarmAsync,
 } from "./wasm64-cached-runtime-slots";
 
@@ -16,16 +17,71 @@ const LUMINOUS_QUAD_FLOATS = 8;
 const LUMINOUS_ROUND_CAP_FLOATS = 48;
 const LUMINOUS_ROUND_STEPS = 24;
 
-interface ReadyHotpathExports {
+interface ScratchSlot {
+  ptr: number;
+  capacity: number;
+}
+
+interface HotpathExportsState {
   readonly memory: WebAssembly.Memory;
   readonly memory64Active: boolean;
-  readonly wasmAlloc: (byteLen: number) => number;
-  readonly wasmFree: (ptr: number, byteLen: number) => void;
-  readonly callI32: (name: string, ...args: (number | bigint)[]) => number;
-  readonly ptrArg: (ptr: number) => number | bigint;
+  readonly raw: Record<string, unknown>;
+  readonly wasmAlloc: RawWasmFn;
+  readonly wasmFree: RawWasmFn;
+  readonly fns: Record<string, RawWasmFn | null>;
+  readonly slots: ScratchSlot[];
+  cachedBuffer: ArrayBufferLike | null;
+  f32: Float32Array | null;
+  f64: Float64Array | null;
+  i8: Int8Array | null;
 }
 
 let prewarmRequestedOnce = false;
+const stateByRawExports = new WeakMap<object, HotpathExportsState>();
+
+function ptrArgOf(state: HotpathExportsState, ptr: number): number | bigint {
+  return state.memory64Active ? BigInt(ptr) : ptr >>> 0;
+}
+
+function sizeArgOf(state: HotpathExportsState, byteLen: number): number | bigint {
+  return state.memory64Active ? BigInt(byteLen) : byteLen >>> 0;
+}
+
+function syncHotpathBuffer(state: HotpathExportsState): ArrayBufferLike {
+  const buf = state.memory.buffer;
+  if (buf !== state.cachedBuffer) {
+    state.cachedBuffer = buf;
+    state.f32 = null;
+    state.f64 = null;
+    state.i8 = null;
+  }
+  return buf;
+}
+
+function getHotpathF32(state: HotpathExportsState): Float32Array {
+  const buf = syncHotpathBuffer(state);
+  return (state.f32 ??= new Float32Array(buf));
+}
+
+function getHotpathF64(state: HotpathExportsState): Float64Array {
+  const buf = syncHotpathBuffer(state);
+  return (state.f64 ??= new Float64Array(buf));
+}
+
+function getHotpathI8(state: HotpathExportsState): Int8Array {
+  const buf = syncHotpathBuffer(state);
+  return (state.i8 ??= new Int8Array(buf));
+}
+
+function getHotpathFn(state: HotpathExportsState, name: string): RawWasmFn | null {
+  let fn = state.fns[name];
+  if (fn === undefined) {
+    const candidate = state.raw[name];
+    fn = typeof candidate === "function" ? (candidate as RawWasmFn) : null;
+    state.fns[name] = fn;
+  }
+  return fn;
+}
 
 export function isWasmHotpathAcceleratorReady(): boolean {
   const runtime = getCachedFastKernelsExtRuntimeSlot();
@@ -45,7 +101,48 @@ export function isWasmHotpathAcceleratorReady(): boolean {
   );
 }
 
-function getReadyHotpathExports(): ReadyHotpathExports | null {
+function releaseHotpathState(state: HotpathExportsState): void {
+  for (let i = 0; i < state.slots.length; i += 1) {
+    const slot = state.slots[i];
+    if (slot && slot.ptr > 0 && slot.capacity > 0) {
+      try {
+        state.wasmFree(ptrArgOf(state, slot.ptr), sizeArgOf(state, slot.capacity));
+      } catch {
+        /* ignore cleanup error during runtime teardown */
+      }
+    }
+  }
+  state.slots.length = 0;
+  state.cachedBuffer = null;
+  state.f32 = null;
+  state.f64 = null;
+  state.i8 = null;
+  if (stateByRawExports.get(state.raw) === state) stateByRawExports.delete(state.raw);
+}
+
+/** Releases cached drawing-hotpath scratch slots owned by a raw exports bag (or active slot). */
+export function releaseWasmHotpathAcceleratorScratch(rawExports?: Record<string, unknown> | null): void {
+  const target = rawExports ?? getCachedFastKernelsExtRuntimeSlot()?.getRawExports?.();
+  if (!target) return;
+  const state = stateByRawExports.get(target);
+  if (state) releaseHotpathState(state);
+}
+
+function normalizeAllocatedPtr(memory64Active: boolean, rawPtr: number | bigint): number {
+  if (memory64Active) {
+    const ptr = Number(rawPtr);
+    return Number.isSafeInteger(ptr) && ptr > 0 ? ptr : 0;
+  }
+  if (typeof rawPtr === "bigint") {
+    const ptr = Number(BigInt.asUintN(32, rawPtr));
+    return Number.isSafeInteger(ptr) && ptr > 0 ? ptr : 0;
+  }
+  if (!Number.isInteger(rawPtr)) return 0;
+  const ptr = rawPtr >>> 0;
+  return ptr > 0 ? ptr : 0;
+}
+
+function getReadyHotpathState(): HotpathExportsState | null {
   const runtime = getCachedFastKernelsExtRuntimeSlot();
   if (!runtime || runtime.backend === "js") {
     if (!prewarmRequestedOnce) {
@@ -57,68 +154,45 @@ function getReadyHotpathExports(): ReadyHotpathExports | null {
   const raw = runtime.getRawExports?.();
   if (!raw || !(raw.memory instanceof WebAssembly.Memory)) return null;
   if (typeof raw.wasm_alloc !== "function" || typeof raw.wasm_free !== "function") return null;
-  const memory64Active = runtime.memory64Active;
-  const ptrArg = (ptr: number): number | bigint => (memory64Active ? BigInt(ptr) : ptr >>> 0);
-  const wasmAlloc = (byteLen: number): number => {
-    const ptr = Number((raw.wasm_alloc as RawWasmFn)(memory64Active ? BigInt(byteLen) : byteLen >>> 0));
-    return Number.isFinite(ptr) ? ptr : 0;
-  };
-  const wasmFree = (ptr: number, byteLen: number): void => {
-    (raw.wasm_free as RawWasmFn)(ptrArg(ptr), memory64Active ? BigInt(byteLen) : byteLen >>> 0);
-  };
-  const callI32 = (name: string, ...args: (number | bigint)[]): number => {
-    const fn = raw[name];
-    if (typeof fn !== "function") throw new Error(`${name} export가 없어요.`);
-    return Number((fn as RawWasmFn)(...args));
-  };
-  return { memory: raw.memory, memory64Active, wasmAlloc, wasmFree, callI32, ptrArg };
+  let state = stateByRawExports.get(raw);
+  if (!state || state.memory !== raw.memory || state.memory64Active !== runtime.memory64Active) {
+    if (state) releaseHotpathState(state);
+    const created: HotpathExportsState = {
+      memory: raw.memory,
+      memory64Active: runtime.memory64Active,
+      raw,
+      wasmAlloc: raw.wasm_alloc as RawWasmFn,
+      wasmFree: raw.wasm_free as RawWasmFn,
+      fns: Object.create(null) as Record<string, RawWasmFn | null>,
+      slots: [],
+      cachedBuffer: null,
+      f32: null,
+      f64: null,
+      i8: null,
+    };
+    state = created;
+    stateByRawExports.set(raw, created);
+    onFastKernelsRawExportsDisposed(raw, () => {
+      if (stateByRawExports.get(raw) === created) releaseHotpathState(created);
+    });
+  }
+  return state;
 }
 
-interface ScratchSlot {
-  ptr: number;
-  capacity: number;
-}
-
-const scratchByMemory = new WeakMap<WebAssembly.Memory, ScratchSlot[]>();
-
-function ensureScratch(exports: ReadyHotpathExports, slotIndex: number, minBytes: number): number {
-  let slots = scratchByMemory.get(exports.memory);
-  if (!slots) {
-    slots = [];
-    scratchByMemory.set(exports.memory, slots);
+function ensureScratch(state: HotpathExportsState, slotIndex: number, minBytes: number): number {
+  let current = state.slots[slotIndex];
+  if (current && current.ptr > 0 && current.capacity >= minBytes) return current.ptr;
+  if (current && current.ptr > 0) {
+    state.wasmFree(ptrArgOf(state, current.ptr), sizeArgOf(state, current.capacity));
   }
-  const current = slots[slotIndex] ?? { ptr: 0, capacity: 0 };
-  if (current.ptr > 0 && current.capacity >= minBytes) {
-    slots[slotIndex] = current;
-    return current.ptr;
-  }
-  if (current.ptr > 0) exports.wasmFree(current.ptr, current.capacity);
-  const ptr = exports.wasmAlloc(minBytes);
+  const ptr = normalizeAllocatedPtr(state.memory64Active, state.wasmAlloc(sizeArgOf(state, minBytes)));
   if (ptr <= 0) {
-    slots[slotIndex] = { ptr: 0, capacity: 0 };
+    state.slots[slotIndex] = { ptr: 0, capacity: 0 };
     return 0;
   }
-  slots[slotIndex] = { ptr, capacity: minBytes };
+  current = { ptr, capacity: minBytes };
+  state.slots[slotIndex] = current;
   return ptr;
-}
-
-function withAllocatedBuffers<T>(
-  sizes: readonly number[],
-  run: (ptrs: readonly number[], exports: ReadyHotpathExports) => T,
-): T | null {
-  const exports = getReadyHotpathExports();
-  if (!exports) return null;
-  const ptrs: number[] = [];
-  try {
-    for (let index = 0; index < sizes.length; index += 1) {
-      const ptr = ensureScratch(exports, index, sizes[index]!);
-      if (ptr <= 0) return null;
-      ptrs.push(ptr);
-    }
-    return run(ptrs, exports);
-  } catch {
-    return null;
-  }
 }
 
 export function tryWasmLuminousBodyPolygon(
@@ -129,42 +203,67 @@ export function tryWasmLuminousBodyPolygon(
   toY: number,
   toRadius: number,
 ): readonly number[] | null {
-  return withAllocatedBuffers([6 * 4, LUMINOUS_QUAD_FLOATS * 4], (ptrs, exports) => {
-    const [inPtr, outPtr] = ptrs;
-    new Float32Array(exports.memory.buffer, inPtr!, 6).set([fromX, fromY, fromRadius, toX, toY, toRadius]);
-    const emitted = exports.callI32(
-      "wasm_fast_luminous_extrude_section_f32",
-      exports.ptrArg(inPtr!),
-      exports.memory64Active ? BigInt(1) : 1,
-      exports.ptrArg(outPtr!),
-    );
+  const state = getReadyHotpathState();
+  if (!state) return null;
+  const fn = getHotpathFn(state, "wasm_fast_luminous_extrude_section_f32");
+  if (!fn) return null;
+  try {
+    const inPtr = ensureScratch(state, 0, 6 * 4);
+    const outPtr = ensureScratch(state, 1, LUMINOUS_QUAD_FLOATS * 4);
+    if (inPtr <= 0 || outPtr <= 0) return null;
+    const f32 = getHotpathF32(state);
+    const inBase = inPtr / 4;
+    f32[inBase] = fromX;
+    f32[inBase + 1] = fromY;
+    f32[inBase + 2] = fromRadius;
+    f32[inBase + 3] = toX;
+    f32[inBase + 4] = toY;
+    f32[inBase + 5] = toRadius;
+    const emitted = Number(fn(ptrArgOf(state, inPtr), sizeArgOf(state, 1), ptrArgOf(state, outPtr)));
     if (emitted !== 1) return null;
-    return Object.freeze([...new Float32Array(exports.memory.buffer, outPtr!, LUMINOUS_QUAD_FLOATS)]);
-  });
+    const out = getHotpathF32(state);
+    const outBase = outPtr / 4;
+    return Object.freeze([
+      out[outBase]!, out[outBase + 1]!, out[outBase + 2]!, out[outBase + 3]!,
+      out[outBase + 4]!, out[outBase + 5]!, out[outBase + 6]!, out[outBase + 7]!,
+    ]);
+  } catch {
+    return null;
+  }
 }
 
 export function tryWasmLuminousExtrudeSections(
   sections6f32: Float32Array,
 ): readonly (readonly number[])[] | null {
   if (sections6f32.length === 0 || sections6f32.length % 6 !== 0) return null;
+  const state = getReadyHotpathState();
+  if (!state) return null;
+  const fn = getHotpathFn(state, "wasm_fast_luminous_extrude_section_f32");
+  if (!fn) return null;
   const sectionCount = sections6f32.length / 6;
-  return withAllocatedBuffers([sections6f32.byteLength, sectionCount * LUMINOUS_QUAD_FLOATS * 4], (ptrs, exports) => {
-    const [inPtr, outPtr] = ptrs;
-    new Float32Array(exports.memory.buffer, inPtr!, sections6f32.length).set(sections6f32);
-    const emitted = exports.callI32(
-      "wasm_fast_luminous_extrude_section_f32",
-      exports.ptrArg(inPtr!),
-      exports.memory64Active ? BigInt(sectionCount) : sectionCount,
-      exports.ptrArg(outPtr!),
+  try {
+    const inPtr = ensureScratch(state, 0, sections6f32.byteLength);
+    const outPtr = ensureScratch(state, 1, sectionCount * LUMINOUS_QUAD_FLOATS * 4);
+    if (inPtr <= 0 || outPtr <= 0) return null;
+    getHotpathF32(state).set(sections6f32, inPtr / 4);
+    const emitted = Number(
+      fn(ptrArgOf(state, inPtr), sizeArgOf(state, sectionCount), ptrArgOf(state, outPtr)),
     );
     if (emitted !== sectionCount) return null;
-    const quads = new Float32Array(exports.memory.buffer, outPtr!, emitted * LUMINOUS_QUAD_FLOATS);
-    const polygons: number[][] = [];
+    const out = getHotpathF32(state);
+    const base = outPtr / 4;
+    const polygons: readonly (readonly number[])[] = new Array(emitted);
     for (let index = 0; index < emitted; index += 1) {
-      polygons.push([...quads.subarray(index * LUMINOUS_QUAD_FLOATS, (index + 1) * LUMINOUS_QUAD_FLOATS)]);
+      const o = base + index * LUMINOUS_QUAD_FLOATS;
+      (polygons as (readonly number[])[])[index] = Object.freeze([
+        out[o]!, out[o + 1]!, out[o + 2]!, out[o + 3]!,
+        out[o + 4]!, out[o + 5]!, out[o + 6]!, out[o + 7]!,
+      ]);
     }
-    return Object.freeze(polygons.map((points) => Object.freeze(points)));
-  });
+    return Object.freeze(polygons);
+  } catch {
+    return null;
+  }
 }
 
 export function tryWasmLuminousRoundCap(
@@ -172,18 +271,23 @@ export function tryWasmLuminousRoundCap(
   centerY: number,
   radius: number,
 ): readonly number[] | null {
-  return withAllocatedBuffers([LUMINOUS_ROUND_CAP_FLOATS * 4], (ptrs, exports) => {
-    const outPtr = ptrs[0]!;
-    const verts = exports.callI32(
-      "wasm_fast_luminous_round_cap_f32",
-      centerX,
-      centerY,
-      radius,
-      exports.ptrArg(outPtr),
-    );
+  const state = getReadyHotpathState();
+  if (!state) return null;
+  const fn = getHotpathFn(state, "wasm_fast_luminous_round_cap_f32");
+  if (!fn) return null;
+  try {
+    const outPtr = ensureScratch(state, 0, LUMINOUS_ROUND_CAP_FLOATS * 4);
+    if (outPtr <= 0) return null;
+    const verts = Number(fn(centerX, centerY, radius, ptrArgOf(state, outPtr)));
     if (verts !== LUMINOUS_ROUND_STEPS) return null;
-    return Object.freeze([...new Float32Array(exports.memory.buffer, outPtr, LUMINOUS_ROUND_CAP_FLOATS)]);
-  });
+    const out = getHotpathF32(state);
+    const base = outPtr / 4;
+    const result = new Array<number>(LUMINOUS_ROUND_CAP_FLOATS);
+    for (let i = 0; i < LUMINOUS_ROUND_CAP_FLOATS; i += 1) result[i] = out[base + i]!;
+    return Object.freeze(result);
+  } catch {
+    return null;
+  }
 }
 
 export function tryWasmMediaDabModulation(
@@ -200,26 +304,42 @@ export function tryWasmMediaDabModulation(
   localY: number,
   angleRad: number,
 ): { readonly coverageScale: number; readonly tintScale: number } | null {
-  return withAllocatedBuffers([5 * 4, 2 * 4], (ptrs, exports) => {
-    const [inPtr, outPtr] = ptrs;
-    new Float32Array(exports.memory.buffer, inPtr!, 5).set([docX, docY, localX, localY, angleRad]);
-    const processed = exports.callI32(
-      "wasm_fast_media_dab_modulate_batch_f32",
-      mode >>> 0,
-      seed >>> 0,
-      paperToothThreshold,
-      bristleRakeCount,
-      wetEdgeStrength,
-      reliefLightingStrength,
-      pressure,
-      exports.ptrArg(inPtr!),
-      exports.memory64Active ? BigInt(1) : 1,
-      exports.ptrArg(outPtr!),
+  const state = getReadyHotpathState();
+  if (!state) return null;
+  const fn = getHotpathFn(state, "wasm_fast_media_dab_modulate_batch_f32");
+  if (!fn) return null;
+  try {
+    const inPtr = ensureScratch(state, 0, 5 * 4);
+    const outPtr = ensureScratch(state, 1, 2 * 4);
+    if (inPtr <= 0 || outPtr <= 0) return null;
+    const f32 = getHotpathF32(state);
+    const inBase = inPtr / 4;
+    f32[inBase] = docX;
+    f32[inBase + 1] = docY;
+    f32[inBase + 2] = localX;
+    f32[inBase + 3] = localY;
+    f32[inBase + 4] = angleRad;
+    const processed = Number(
+      fn(
+        mode >>> 0,
+        seed >>> 0,
+        paperToothThreshold,
+        bristleRakeCount,
+        wetEdgeStrength,
+        reliefLightingStrength,
+        pressure,
+        ptrArgOf(state, inPtr),
+        sizeArgOf(state, 1),
+        ptrArgOf(state, outPtr),
+      ),
     );
     if (processed !== 1) return null;
-    const out = new Float32Array(exports.memory.buffer, outPtr!, 2);
-    return { coverageScale: out[0]!, tintScale: out[1]! };
-  });
+    const out = getHotpathF32(state);
+    const outBase = outPtr / 4;
+    return { coverageScale: out[outBase]!, tintScale: out[outBase + 1]! };
+  } catch {
+    return null;
+  }
 }
 
 export function tryWasmMediaDabModulationBatch(
@@ -233,26 +353,36 @@ export function tryWasmMediaDabModulationBatch(
   inputs5f32: Float32Array,
 ): Float32Array | null {
   if (inputs5f32.length === 0 || inputs5f32.length % 5 !== 0) return null;
+  const state = getReadyHotpathState();
+  if (!state) return null;
+  const fn = getHotpathFn(state, "wasm_fast_media_dab_modulate_batch_f32");
+  if (!fn) return null;
   const sampleCount = inputs5f32.length / 5;
-  return withAllocatedBuffers([inputs5f32.byteLength, sampleCount * 2 * 4], (ptrs, exports) => {
-    const [inPtr, outPtr] = ptrs;
-    new Float32Array(exports.memory.buffer, inPtr!, inputs5f32.length).set(inputs5f32);
-    const processed = exports.callI32(
-      "wasm_fast_media_dab_modulate_batch_f32",
-      mode >>> 0,
-      seed >>> 0,
-      paperToothThreshold,
-      bristleRakeCount,
-      wetEdgeStrength,
-      reliefLightingStrength,
-      pressure,
-      exports.ptrArg(inPtr!),
-      exports.memory64Active ? BigInt(sampleCount) : sampleCount,
-      exports.ptrArg(outPtr!),
+  try {
+    const inPtr = ensureScratch(state, 0, inputs5f32.byteLength);
+    const outPtr = ensureScratch(state, 1, sampleCount * 2 * 4);
+    if (inPtr <= 0 || outPtr <= 0) return null;
+    getHotpathF32(state).set(inputs5f32, inPtr / 4);
+    const processed = Number(
+      fn(
+        mode >>> 0,
+        seed >>> 0,
+        paperToothThreshold,
+        bristleRakeCount,
+        wetEdgeStrength,
+        reliefLightingStrength,
+        pressure,
+        ptrArgOf(state, inPtr),
+        sizeArgOf(state, sampleCount),
+        ptrArgOf(state, outPtr),
+      ),
     );
     if (processed !== sampleCount) return null;
-    return new Float32Array(exports.memory.buffer, outPtr!, sampleCount * 2).slice();
-  });
+    const outBase = outPtr / 4;
+    return getHotpathF32(state).slice(outBase, outBase + sampleCount * 2);
+  } catch {
+    return null;
+  }
 }
 
 export function tryWasmKm16PigmentMix(
@@ -264,26 +394,56 @@ export function tryWasmKm16PigmentMix(
   b2: number,
   ratio: number,
 ): readonly [number, number, number] | null {
-  const batched = tryWasmKm16PigmentMixBatch(Float64Array.of(r1, g1, b1, r2, g2, b2, ratio));
-  if (!batched || batched.length !== 3) return null;
-  return [batched[0]!, batched[1]!, batched[2]!];
+  const state = getReadyHotpathState();
+  if (!state) return null;
+  const fn = getHotpathFn(state, "wasm_fast_km16_mix_batch_f64");
+  if (!fn) return null;
+  try {
+    const inPtr = ensureScratch(state, 0, 7 * 8);
+    const outPtr = ensureScratch(state, 1, 3 * 8);
+    if (inPtr <= 0 || outPtr <= 0) return null;
+    const f64 = getHotpathF64(state);
+    const inBase = inPtr / 8;
+    f64[inBase] = r1;
+    f64[inBase + 1] = g1;
+    f64[inBase + 2] = b1;
+    f64[inBase + 3] = r2;
+    f64[inBase + 4] = g2;
+    f64[inBase + 5] = b2;
+    f64[inBase + 6] = ratio;
+    const processed = Number(
+      fn(ptrArgOf(state, inPtr), sizeArgOf(state, 1), ptrArgOf(state, outPtr)),
+    );
+    if (processed !== 1) return null;
+    const out = getHotpathF64(state);
+    const outBase = outPtr / 8;
+    return [out[outBase]!, out[outBase + 1]!, out[outBase + 2]!];
+  } catch {
+    return null;
+  }
 }
 
 export function tryWasmKm16PigmentMixBatch(inputs7f64: Float64Array): Float64Array | null {
   if (inputs7f64.length === 0 || inputs7f64.length % 7 !== 0) return null;
+  const state = getReadyHotpathState();
+  if (!state) return null;
+  const fn = getHotpathFn(state, "wasm_fast_km16_mix_batch_f64");
+  if (!fn) return null;
   const sampleCount = inputs7f64.length / 7;
-  return withAllocatedBuffers([inputs7f64.byteLength, sampleCount * 3 * 8], (ptrs, exports) => {
-    const [inPtr, outPtr] = ptrs;
-    new Float64Array(exports.memory.buffer, inPtr!, inputs7f64.length).set(inputs7f64);
-    const processed = exports.callI32(
-      "wasm_fast_km16_mix_batch_f64",
-      exports.ptrArg(inPtr!),
-      exports.memory64Active ? BigInt(sampleCount) : sampleCount,
-      exports.ptrArg(outPtr!),
+  try {
+    const inPtr = ensureScratch(state, 0, inputs7f64.byteLength);
+    const outPtr = ensureScratch(state, 1, sampleCount * 3 * 8);
+    if (inPtr <= 0 || outPtr <= 0) return null;
+    getHotpathF64(state).set(inputs7f64, inPtr / 8);
+    const processed = Number(
+      fn(ptrArgOf(state, inPtr), sizeArgOf(state, sampleCount), ptrArgOf(state, outPtr)),
     );
     if (processed !== sampleCount) return null;
-    return new Float64Array(exports.memory.buffer, outPtr!, sampleCount * 3).slice();
-  });
+    const outBase = outPtr / 8;
+    return getHotpathF64(state).slice(outBase, outBase + sampleCount * 3);
+  } catch {
+    return null;
+  }
 }
 
 export function tryWasmOilBandRuns(
@@ -295,25 +455,38 @@ export function tryWasmOilBandRuns(
 ): { readonly bands: Int8Array; readonly buckets: Int8Array } | null {
   const count = loads.length;
   if (count === 0 || widths.length !== count) return null;
-  return withAllocatedBuffers([count * 4, count * 4, count, count], (ptrs, exports) => {
-    const [loadPtr, widthPtr, bandPtr, bucketPtr] = ptrs;
-    new Float32Array(exports.memory.buffer, loadPtr!, count).set(loads);
-    new Float32Array(exports.memory.buffer, widthPtr!, count).set(widths);
-    const active = exports.callI32(
-      "wasm_fast_oil_band_runs_i8",
-      exports.ptrArg(loadPtr!),
-      exports.ptrArg(widthPtr!),
-      exports.memory64Active ? BigInt(count) : count,
-      loadBands,
-      dryLiftoff,
-      hysteresis,
-      exports.ptrArg(bandPtr!),
-      exports.ptrArg(bucketPtr!),
+  const state = getReadyHotpathState();
+  if (!state) return null;
+  const fn = getHotpathFn(state, "wasm_fast_oil_band_runs_i8");
+  if (!fn) return null;
+  try {
+    const loadPtr = ensureScratch(state, 0, count * 4);
+    const widthPtr = ensureScratch(state, 1, count * 4);
+    const bandPtr = ensureScratch(state, 2, count);
+    const bucketPtr = ensureScratch(state, 3, count);
+    if (loadPtr <= 0 || widthPtr <= 0 || bandPtr <= 0 || bucketPtr <= 0) return null;
+    const f32 = getHotpathF32(state);
+    f32.set(loads, loadPtr / 4);
+    f32.set(widths, widthPtr / 4);
+    const active = Number(
+      fn(
+        ptrArgOf(state, loadPtr),
+        ptrArgOf(state, widthPtr),
+        sizeArgOf(state, count),
+        loadBands,
+        dryLiftoff,
+        hysteresis,
+        ptrArgOf(state, bandPtr),
+        ptrArgOf(state, bucketPtr),
+      ),
     );
     if (active < 0) return null;
+    const i8 = getHotpathI8(state);
     return {
-      bands: new Int8Array(exports.memory.buffer, bandPtr!, count).slice(),
-      buckets: new Int8Array(exports.memory.buffer, bucketPtr!, count).slice(),
+      bands: i8.slice(bandPtr, bandPtr + count),
+      buckets: i8.slice(bucketPtr, bucketPtr + count),
     };
-  });
+  } catch {
+    return null;
+  }
 }

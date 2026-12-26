@@ -219,4 +219,22 @@ describe("studio-tactile-physical-relief-runtime", () => {
       }),
     ).toBe(false);
   });
+
+  it("풀링된 버퍼가 이전 타일 잔류값을 투명 픽셀 이웃으로 누출하지 않는다", () => {
+    for (const profile of ["dry-contact-tooth", "watercolor-granulation"] as const) {
+      const size = 24;
+      const sparse = new Uint8ClampedArray(size * size * 4);
+      const off = (12 * size + 12) * 4;
+      sparse[off] = 90; sparse[off + 1] = 110; sparse[off + 2] = 130; sparse[off + 3] = 180;
+      const clean = new Uint8ClampedArray(sparse);
+      resetStudioTactileReliefRuntimeForTests();
+      applyStudioTactilePhysicalReliefToRgba(clean, { width: size, height: size, profile, mode: "vivid", paperSeed: 5 });
+
+      const dense = createSoftCircleRgba(size, [200, 120, 60], 255);
+      applyStudioTactilePhysicalReliefToRgba(dense, { width: size, height: size, profile, mode: "vivid", paperSeed: 99 });
+      const afterDense = new Uint8ClampedArray(sparse);
+      applyStudioTactilePhysicalReliefToRgba(afterDense, { width: size, height: size, profile, mode: "vivid", paperSeed: 5 });
+      expect(afterDense).toEqual(clean);
+    }
+  });
 });

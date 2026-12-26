@@ -13,7 +13,7 @@ import {
 } from "../workspace/product-codec-certification";
 import { sha256HexPortable } from "../studio-sha256";
 
-import type { StudioInkEnvelopeWebCryptoAlgorithm } from "../brush/studio-ink-envelope-webcrypto-attestation";
+import type { StudioInkEnvelopeWebCryptoAlgorithm } from "@toonstudio/contracts/studio-ink-envelope-webcrypto-attestation";
 import type { StudioCodecExecutionReceipt } from "../workspace/codec-provider-contract";
 
 const SCOPE = "toonstudio.product.codec-conformance.png-encode";

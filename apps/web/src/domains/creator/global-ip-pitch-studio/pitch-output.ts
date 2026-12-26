@@ -1,5 +1,23 @@
-import { PITCH_BIBLE_SCHEMA_VERSION, PITCH_DATA_SOURCE_KIND, ESTIMATE_DISCLAIMER_KO, ESTIMATE_DISCLAIMER_EN, auditPitchBibleReadiness, formatEstimateRangeLabel, type PitchBibleDeck, type PitchBibleReadinessAudit, type PitchExportOptions } from "./global-ip-pitch-engine";
-import { assertPitchExport } from "./pitch-input-contract";
+import { PITCH_BIBLE_SCHEMA_VERSION, PITCH_DATA_SOURCE_KIND, ESTIMATE_DISCLAIMER_KO, ESTIMATE_DISCLAIMER_EN, auditPitchBibleReadiness, buildPitchBibleDeck, formatEstimateRangeLabel, type PitchBibleDeck, type PitchBibleReadinessAudit, type PitchExportOptions } from "./global-ip-pitch-engine";
+import { assertPitchSnapshot } from "./pitch-input-contract";
+
+function matches(actual: unknown, expected: unknown): boolean {
+  if (Object.is(actual, expected)) return true;
+  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => matches(actual[index], value));
+  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object" || Array.isArray(actual)) return false;
+  const keys = Object.keys(expected);
+  return Object.keys(actual).length === keys.length && keys.every((key) => matches(Reflect.get(actual, key), Reflect.get(expected, key)));
+}
+
+function assertPitchExport(deck: PitchBibleDeck, audit?: PitchBibleReadinessAudit): void {
+  assertPitchSnapshot(deck);
+  const model = buildPitchBibleDeck(deck.input);
+  if (!matches(deck, model)) throw new RangeError("외부 덱이 최신 입력의 계산 결과와 일치하지 않아요.");
+  if (audit) {
+    assertPitchSnapshot(audit);
+    if (!matches(audit, auditPitchBibleReadiness(model))) throw new RangeError("외부 감사가 최신 덱과 일치하지 않아요.");
+  }
+}
 
 export function exportPitchBibleMarkdown(deck: PitchBibleDeck, auditInput?: PitchBibleReadinessAudit, options?: PitchExportOptions): string {
   assertPitchExport(deck, auditInput);

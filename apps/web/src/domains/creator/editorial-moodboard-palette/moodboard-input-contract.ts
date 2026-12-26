@@ -1,7 +1,12 @@
-import {
-  EDITORIAL_MOODBOARD_PRESET_IDS, PIGMENT_ROLE_IDS, auditChromaticBalance,
-  type ChromaticBalanceAuditInput, type ChromaticBalanceAuditReport, type OklchColor,
+import type {
+  ChromaticBalanceAuditInput, OklchColor,
 } from "./editorial-moodboard-engine";
+
+export const EDITORIAL_MOODBOARD_PRESET_IDS = [
+  "seoul-vermilion-ink", "kyoto-lacquer-gold", "youth-cobalt-citrus", "rofan-emerald-champagne",
+  "noir-obsidian-amber", "slice-terracotta-mint", "fantasy-viridian-copper", "hanok-dancheong-hanji",
+] as const;
+export const PIGMENT_ROLE_IDS = ["ground", "surface", "ink", "domain", "accent"] as const;
 
 export function requireFiniteMoodboard(values: readonly number[]): void {
   if (values.some((value) => !Number.isFinite(value))) throw new RangeError("색상·비율은 유한한 수여야 해요.");
@@ -31,22 +36,6 @@ export function assertChromaticInput(input?: ChromaticBalanceAuditInput): void {
   }
   requireOpaqueMoodboardColors(...colors);
   requireFiniteMoodboard(Object.values(input?.ratio ?? {}).filter((value) => value !== undefined));
-}
-
-function matches(actual: unknown, expected: unknown): boolean {
-  if (Object.is(actual, expected)) return true;
-  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => matches(actual[index], value));
-  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object" || Array.isArray(actual)) return false;
-  const keys = Object.keys(expected);
-  return Object.keys(actual).length === keys.length && keys.every((key) => matches(Reflect.get(actual, key), Reflect.get(expected, key)));
-}
-
-/** 외부 결과를 현재 예제 모델과 대조하며 SVG/CSS 메타데이터를 그대로 신뢰하지 않는다. */
-export function assertMoodboardExport(audit: ChromaticBalanceAuditReport): void {
-  requireFiniteMoodboard([audit.minWcagRatio, audit.minApcaAbsLc, audit.overallScore]);
-  const p = audit.resolvedPigments;
-  const model = auditChromaticBalance({ presetId: audit.preset.id, pigmentOverrides: { ground: p.ground.color, surface: p.surface.color, ink: p.ink.color, domain: p.domain.color, accent: p.accent.color }, onAccentOverride: audit.resolvedOnAccent, ratio: audit.ratio.input, extraSamples: audit.extraSamples });
-  if (!matches({ ...audit, extraSamples: audit.extraSamples ?? [] }, model)) throw new RangeError("외부 감사 결과가 현재 모델과 일치하지 않아요.");
 }
 
 export function assertPosterText(text: string): string {

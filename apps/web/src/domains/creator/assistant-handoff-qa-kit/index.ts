@@ -10,13 +10,10 @@ export {
   STANDARD_STUDIO_DPIS,
   applyLayerAutoFix,
   auditLayerNamingConvention,
-  buildHandoffBriefMarkdown,
   buildLayerRenamePreview,
   createDefaultPayoutAllocations,
   createSampleHandoffDocument,
-  estimateAssistantPayout,
   evaluateHandoffReadiness,
-  exportHandoffPackageJson,
   formatKrwAmount,
   getHandoffStageSpec,
   getStandardLayerSlotSpec,
@@ -53,6 +50,11 @@ export {
   type StudioLayerInput,
   type StudioLayerKind,
 } from "./assistant-handoff-engine";
+export {
+  buildHandoffBriefMarkdown,
+  estimateAssistantPayout,
+  exportHandoffPackageJson,
+} from "./handoff-output";
 
 export {
   StudioAssistantHandoffKitPanel,

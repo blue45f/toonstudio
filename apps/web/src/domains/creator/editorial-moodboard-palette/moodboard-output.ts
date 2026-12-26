@@ -1,5 +1,20 @@
-import { PIGMENT_ROLE_IDS, PIGMENT_ROLE_LABELS, VIOLET_SLOP_HUE_MIN, VIOLET_SLOP_HUE_MAX, formatOklch, oklchToLinearSrgb, oklchToSrgb255, type ChromaticBalanceAuditReport, type BuildEditorialPosterSvgOptions, type SrgbChannelValues } from "./editorial-moodboard-engine";
-import { assertMoodboardExport, assertPosterText } from "./moodboard-input-contract";
+import { PIGMENT_ROLE_IDS, PIGMENT_ROLE_LABELS, VIOLET_SLOP_HUE_MIN, VIOLET_SLOP_HUE_MAX, auditChromaticBalance, formatOklch, oklchToLinearSrgb, oklchToSrgb255, type ChromaticBalanceAuditReport, type BuildEditorialPosterSvgOptions, type SrgbChannelValues } from "./editorial-moodboard-engine";
+import { assertPosterText, requireFiniteMoodboard } from "./moodboard-input-contract";
+
+function matches(actual: unknown, expected: unknown): boolean {
+  if (Object.is(actual, expected)) return true;
+  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => matches(actual[index], value));
+  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object" || Array.isArray(actual)) return false;
+  const keys = Object.keys(expected);
+  return Object.keys(actual).length === keys.length && keys.every((key) => matches(Reflect.get(actual, key), Reflect.get(expected, key)));
+}
+
+function assertMoodboardExport(audit: ChromaticBalanceAuditReport): void {
+  requireFiniteMoodboard([audit.minWcagRatio, audit.minApcaAbsLc, audit.overallScore]);
+  const p = audit.resolvedPigments;
+  const model = auditChromaticBalance({ presetId: audit.preset.id, pigmentOverrides: { ground: p.ground.color, surface: p.surface.color, ink: p.ink.color, domain: p.domain.color, accent: p.accent.color }, onAccentOverride: audit.resolvedOnAccent, ratio: audit.ratio.input, extraSamples: audit.extraSamples });
+  if (!matches({ ...audit, extraSamples: audit.extraSamples ?? [] }, model)) throw new RangeError("외부 감사 결과가 현재 모델과 일치하지 않아요.");
+}
 
 const escapeXml = (raw: string): string =>
   raw.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");

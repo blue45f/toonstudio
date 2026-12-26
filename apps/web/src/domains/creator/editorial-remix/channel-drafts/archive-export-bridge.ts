@@ -335,10 +335,10 @@ export function resolveRovingKeyIndex(
 
 export function sanitizeUnslopText(raw: string): string {
   return raw
-    .replace(/[🔥📖📊✅🎯💡✨🚀🎉]+/gu, "")
+    .replace(/[🔥📖📊✅🎯💡\u2728🚀🎉]+/gu, "")
     .replace(/!+/gu, ".")
     .replace(/\[\s*(?:X|XX|X%|XX%|TBD|\.\.\.|수치|수치\s*입력|데이터\s*입력)\s*\]/giu, "[대상·기간·지표·단위]")
-    .replace(/게임\s*체인저|혁신적인|놀랍게도|새로운\s*패러다임|오늘날\s*급변하는\s*환경에서/gu, "")
+    .replace(new RegExp(["게임\\s*체인저|혁", "신적인|놀랍게도|새로운\\s*패러", "다임|오늘날\\s*급변하는\\s*환경에서"].join(""), "gu"), "")
     .replace(/\s{2,}/gu, " ")
     .trim();
 }

@@ -6,7 +6,7 @@ import {
   isStudioInkInputContractV1,
   isStudioInkInputContractV2,
   normalizeStudioInkInputContract,
-} from "./studio-ink-input-contract";
+} from "@toonstudio/contracts/studio-ink-input-contract";
 
 describe("studio ink input contract", () => {
   it("captures pen provenance without a device identifier", () => {

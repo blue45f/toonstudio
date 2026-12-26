@@ -1,6 +1,6 @@
 import { appendPacingUndo, assertPacingPatch, assertPacingProposal, assertPacingSession, normalizePacingCuts, pacingCutsKey } from "./pacing-input-contract";
 
-export { exportScrollPacingJson, exportScrollPacingMarkdown } from "./pacing-report-export";
+
 
 /**
  * Wave 49E — 세로 스크롤 감정 곡선 · 컷 호흡 오토 디렉터 순수 결정론 엔진.

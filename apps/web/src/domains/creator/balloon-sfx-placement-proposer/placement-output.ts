@@ -1,5 +1,22 @@
-import { DEFAULT_CUT_WIDTH, DEFAULT_CUT_HEIGHT, PROPOSER_SCHEMA_VERSION, clampSafeMargin, type CutPresetId, type ProtectedZone, type BalloonSfxRecommendationBundle, type PlacementSessionState, type RectBox, type BalloonStyle, type SfxAccentStyle, type BalloonSfxLayoutProposal } from "./balloon-sfx-placement-engine";
-import { assertPlacementExport, assertPlacementJson } from "./placement-input-contract";
+import { DEFAULT_CUT_WIDTH, DEFAULT_CUT_HEIGHT, PROPOSER_SCHEMA_VERSION, clampSafeMargin, proposeBalloonSfxLayoutsTop3, type CutPresetId, type ProtectedZone, type BalloonSfxRecommendationBundle, type PlacementSessionState, type RectBox, type BalloonStyle, type SfxAccentStyle, type BalloonSfxLayoutProposal } from "./balloon-sfx-placement-engine";
+import { assertPlacementExport } from "./placement-input-contract";
+
+function matches(actual: unknown, expected: unknown): boolean {
+  if (Object.is(actual, expected)) return true;
+  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => matches(actual[index], value));
+  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object" || Array.isArray(actual)) return false;
+  const keys = Object.keys(expected);
+  return Object.keys(actual).length === keys.length && keys.every((key) => matches(Reflect.get(actual, key), Reflect.get(expected, key)));
+}
+
+function assertPlacementJson(payload: { readonly safeMargin: number; readonly protectedZones: readonly ProtectedZone[]; readonly bundle: BalloonSfxRecommendationBundle; readonly session: PlacementSessionState }): void {
+  assertPlacementExport(payload);
+  if (!Number.isFinite(payload.safeMargin) || Math.abs(payload.safeMargin) > 100000) throw new RangeError("배치 수치가 유한 지원 범위를 벗어났어요.");
+  if (payload.bundle.sourceDialogues) {
+    const model = proposeBalloonSfxLayoutsTop3({ canvasWidth: payload.bundle.canvasWidth, canvasHeight: payload.bundle.canvasHeight, safeMargin: payload.safeMargin, protectedZones: payload.protectedZones, dialogues: payload.bundle.sourceDialogues });
+    if (!matches(payload.bundle, model)) throw new RangeError("외부 배치 결과가 현재 입력과 일치하지 않아요.");
+  }
+}
 
 function escapeXml(raw: string): string {
   return raw.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&apos;");

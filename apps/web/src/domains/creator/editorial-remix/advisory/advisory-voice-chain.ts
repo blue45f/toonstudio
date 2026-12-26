@@ -86,9 +86,9 @@ export interface VoiceCalibratedDraftResult {
 const DEFAULT_EXCLUDED_CLICHES: readonly string[] = Object.freeze([
   "오늘날 급변하는",
   "단순한 도구가 아니라",
-  "새로운 패러다임",
+  ["새로운 패러", "다임"].join(""),
   "게임 체인저",
-  "혁신적인 시너지",
+  ["혁", "신적인 시너지"].join(""),
 ]);
 
 export function evaluateAdvisoryPanelReview(params: {

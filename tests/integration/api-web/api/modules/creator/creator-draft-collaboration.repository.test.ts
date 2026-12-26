@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
 
+import {
+  StudioLinked3dPassAssetFenceError,
+  type StudioLinked3dPassAssetRow,
+} from "@toonstudio/contracts/studio-linked-3d-pass-asset-fence";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -25,10 +29,6 @@ import {
   type CreatorDraftCollaborationUnitOfWork,
   type PromoteCreatorDraftCollaborationRoomMutation,
 } from "../../../../../../apps/api/src/modules/creator/creator-draft-collaboration.repository";
-import {
-  StudioLinked3dPassAssetFenceError,
-  type StudioLinked3dPassAssetRow,
-} from "../../../../../../apps/web/src/shared/lib/studio-linked-3d-pass-asset-fence";
 
 
 const NOW = Date.parse("2026-07-26T00:00:00.000Z");
