@@ -180,6 +180,15 @@ describe("모바일에서도 예측할 수 있는 이미지 내려받기", () =>
     expect(description?.textContent).toContain("PNG");
     fireEvent.click(copy); expect(configuration.onCopyToClipboard).toHaveBeenCalledOnce();
   });
+  it("상업 권리가 막히면 클립보드 복사를 잠근다", () => {
+    const configuration = props({ rightsBlocked: true });
+    const view = render(<Sheet {...configuration} />);
+    openAppearance(view.container);
+    const copy = screen.getByRole("button", { name: "현재 페이지 복사" });
+    expect(copy).toHaveProperty("disabled", true);
+    fireEvent.click(copy);
+    expect(configuration.onCopyToClipboard).not.toHaveBeenCalled();
+  });
   it("내려받기 콜백이 없는 호스트에서도 복귀는 안전한 요약을 가리킨다", () => {
     const { container } = render(<Sheet {...props({ onDownloadCurrentPage: undefined })} />);
     openAppearance(container);
