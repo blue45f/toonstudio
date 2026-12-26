@@ -160,17 +160,23 @@ function imageUsage(
   };
 }
 
-/**
- * Projects only placed raster assets. Vector text, bubbles, brush strokes and frames are authored
- * document content, so treating them as third-party assets would create false licensing alarms.
- */
+/** 배치된 이미지와 사용 내역을 함께 전달해 서로 다른 컷의 키가 겹쳐도 원래 출처가 유지된다. */
+export function* studioAssetRightsPlacements(
+  pages: readonly StudioAssetRightsProjectionPage[],
+) {
+  for (const page of pages) {
+    for (const element of page.elements) {
+      if (element.type === "image") {
+        yield { element, usage: imageUsage(page.id, element) };
+      } else if (element.type === "frame" && element.bundleSourceCredit) {
+        yield { element, usage: imageUsage(page.id, { ...element, type: "image", src: element.bg ?? "", rotation: 0 }) };
+      }
+    }
+  }
+}
+
 export function projectStudioAssetRightsUsages(
-  pages: readonly StudioAssetRightsProjectionPage[]
+  pages: readonly StudioAssetRightsProjectionPage[],
 ): StudioAssetRightsUsageInput[] {
-  return pages.flatMap((page) =>
-    page.elements.flatMap((element) =>
-      element.type === "image" ? [imageUsage(page.id, element)] : element.type === "frame" && element.bundleSourceCredit
-        ? [imageUsage(page.id, { ...element, type: "image", src: element.bg ?? "", rotation: 0 })] : []
-    )
-  );
+  return Array.from(studioAssetRightsPlacements(pages), ({ usage }) => usage);
 }

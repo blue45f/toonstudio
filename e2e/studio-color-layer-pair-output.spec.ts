@@ -6,8 +6,8 @@ import { unzipSync } from "fflate";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
-import { openDrawingEditor } from "./helpers/studio-ai-drawing-layer-ui";
 import { armHints, drawHint, historyDepth, images, openHints, seedCount, waitApplied, workflowStatus } from "./helpers/studio-auto-color-workflow";
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 
 function record(value: unknown): Record<string, unknown> {

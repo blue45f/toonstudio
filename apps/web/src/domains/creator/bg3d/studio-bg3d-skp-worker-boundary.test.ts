@@ -105,6 +105,7 @@ describe("SKP conversion Worker module graph", () => {
   it("lists exactly the modules it depends on, so a new dependency is a conscious choice", () => {
     expect(graph.files).toEqual([
       // SKP 토폴로지·병합·중복 삼각형 제거 가속용 순수 TS WASM64/WASM32 확장 브리지·지연 로더·상주 아레나(외부 런타임 의존성 0건).
+      "../wasm64/scene3d-accelerator/scene3d-wasm64-constants.ts",
       "../wasm64/scene3d-accelerator/scene3d-wasm64-extended-ops.ts",
       "../wasm64/scene3d-accelerator/scene3d-wasm64-loader.ts",
       "../wasm64/scene3d-accelerator/scene3d-wasm64-persistent-arena.ts",

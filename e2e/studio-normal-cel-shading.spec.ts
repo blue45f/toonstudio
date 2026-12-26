@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 import {
-  activateDrawingControl, drawingHistory, drawingNativePng, importDrawingImage, openDrawingEditor,
+  activateDrawingControl, drawingHistory, drawingNativePng, importDrawingImage,
 } from "./helpers/studio-ai-drawing-layer-ui";
 import { historyDepth } from "./helpers/studio-auto-color-workflow";
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import {
   attachNormalPng, closeNormalRefinementSurface, installNormalRefinementEnvironment, normalRefinementBackup,
   NORMAL_RESTORED, openRefinementLighting,

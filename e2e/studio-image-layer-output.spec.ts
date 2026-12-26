@@ -6,7 +6,7 @@ import { unzipSync } from "fflate";
 import { openStudioExportPanel, openStudioLayerNavigator, openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { enabledStudioHistoryControl } from "../scripts/lib/studio-verify-history-controls.mts";
 
-import { openDrawingEditor } from "./helpers/studio-ai-drawing-layer-ui";
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
 interface ExportDiagnostics {

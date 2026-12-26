@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import {
   activate, backup, history, historyDepth, images, importPng,
 } from "./helpers/studio-auto-color-workflow";
+import { openDrawingEditor } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment, warmUpEditor } from "./helpers/studio-editor-a11y";
 import { expectNoShadingHorizontalOverflow, verifyShadingContrast } from "./helpers/studio-shading-accessibility";
 import {
@@ -40,10 +41,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         }
       });
       await installGuestOfflineEnvironment(page, { dismissStartDock: true });
-      await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-      await page.locator(mobile ? '[data-studio-clarity-more-trigger="true"]'
-        : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]')
-        .filter({ visible: true }).first().waitFor({ state: "visible", timeout: 120_000 });
+      await openDrawingEditor(page);
       await backup(page, info, "empty-before-region-input.json");
 
       const png = await regionFixture(page);

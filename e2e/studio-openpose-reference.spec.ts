@@ -6,6 +6,7 @@ import { expect, test, type Download, type Locator, type Page, type TestInfo } f
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { studioHistoryControlSelector } from "../scripts/lib/studio-verify-history-controls.mts";
 
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
 function record(value: unknown): Record<string, unknown> {
@@ -112,7 +113,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
         if (mobile) await target.tap({ timeout: 10_000 }); else await target.click({ timeout: 10_000 });
       };
       await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-      await expect(page.locator('[data-studio-editor="true"]')).toBeVisible({ timeout: 120_000 });
+      await waitForStudioCanvasTools(page, page.locator('[data-studio-editor="true"]'), 120_000);
       output = await page.evaluate(() => {
         const canvas = document.createElement("canvas"); canvas.width = 256; canvas.height = 256;
         const context = canvas.getContext("2d"); if (!context) throw new Error("Output fixture unavailable");
