@@ -148,6 +148,24 @@ describe("gemini-native-client", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
+  it("무료 Native 요청은 fetch 전에 일일 호출·토큰을 예약하고 동시 초과 호출을 막는다", async () => {
+    const conn = makeConnection();
+    const fetchSpy = vi.fn(async () => {
+      const snapshot = getFreeAiRuntimeBudgetSnapshot(conn);
+      expect(snapshot.requests).toBeGreaterThan(0);
+      expect(snapshot.reservedTokens).toBeGreaterThan(0);
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "ok" }] } }] }), { status: 200 });
+    });
+    const results = await Promise.all(Array.from({ length: 26 }, () => callGeminiNativeGenerateContent({
+      connection: conn, parts: [{ text: "검수" }], generationConfig: { maxOutputTokens: 32 },
+      fetchImpl: fetchSpy as unknown as typeof fetch,
+    })));
+    expect(fetchSpy).toHaveBeenCalledTimes(25);
+    expect(results.filter((result) => result.ok)).toHaveLength(25);
+    expect(results.filter((result) => result.status === "budget-blocked")).toHaveLength(1);
+    expect(getFreeAiRuntimeBudgetSnapshot(conn).requests).toBe(25);
+  });
+
   it("provider-free-tier에서 402/429 응답을 예산 기록에 남기고 이후 호출을 fetch 없이 차단한다", async () => {
     const conn = makeConnection();
     const fetch402 = vi.fn(async () => new Response("payment required", { status: 402 }));

@@ -2,7 +2,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
+import { getFreeAiRuntimeBudgetSnapshot, resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
 import type { UserAiConfiguration } from "@/shared/ai/user-ai-types";
 
 import {
@@ -196,6 +196,9 @@ describe("gemini-cache-batch-engine", () => {
     const fetchMock = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
       const headers = (init?.headers ?? {}) as Record<string, string>;
       expect(headers["x-goog-api-key"]).toBe(secretKey);
+      const budget = getFreeAiRuntimeBudgetSnapshot(config.connections[0]!);
+      expect(budget.requests).toBe(1);
+      expect(budget.reservedTokens).toBeGreaterThan(0);
       return new Response(
         JSON.stringify({
           candidates: [{ content: { parts: [{ text: `{"summaryKo":"점검 완료 ${secretKey}"}` }] } }],

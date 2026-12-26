@@ -13,6 +13,7 @@ import {
   MANAGED_FREE_MAX_OUTPUT_TOKENS,
   MANAGED_FREE_MAX_RESPONSE_BYTES,
   recordFreeAiRuntimeResponse,
+  reserveGeminiNativeFreeAiRequest,
 } from "./free-ai-runtime-budget";
 import { generativeAiOffMessage, isGenerativeAiOffError } from "./generative-ai-switch";
 import { readBoundedResponseBytes } from "./user-ai-bounded-read";
@@ -187,6 +188,15 @@ export async function callGeminiNativeGenerateContent<TJson = unknown>(
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchFn !== "function") {
     return failResult("network-error", endpoint, model, maxOutputTokens, costPolicy, paidOverageBlocked, "현재 환경에서 네트워크 요청(fetch)을 사용할 수 없어요.");
+  }
+
+  if (isFreeTier) {
+    try {
+      await reserveGeminiNativeFreeAiRequest(resolvedConnection, body, maxOutputTokens, now);
+    } catch (error) {
+      return failResult("budget-blocked", endpoint, model, maxOutputTokens, costPolicy, true,
+        redactGeminiSecret(error instanceof Error ? error.message : "Gemini 무료 예산을 예약할 수 없어요.", apiKey));
+    }
   }
 
   try {

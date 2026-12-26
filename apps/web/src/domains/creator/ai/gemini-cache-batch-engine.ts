@@ -1,4 +1,4 @@
-import { getFreeAiRuntimeBudgetSnapshot, recordFreeAiRuntimeResponse } from "@/shared/ai/free-ai-runtime-budget";
+import { getFreeAiRuntimeBudgetSnapshot, MANAGED_FREE_MAX_OUTPUT_TOKENS, recordFreeAiRuntimeResponse, reserveGeminiNativeFreeAiRequest } from "@/shared/ai/free-ai-runtime-budget";
 import { generativeAiOffMessage, isGenerativeAiOffError } from "@/shared/ai/generative-ai-switch";
 import { getUserAiSnapshot } from "@/shared/ai/user-ai-store";
 import { userAiConnectionApiKeys, type UserAiConfiguration, type UserAiConnection, type UserAiCostPolicy } from "@/shared/ai/user-ai-types";
@@ -373,10 +373,21 @@ export async function runSingleEpisodeGeminiCheck(options: {
   }
 
   const apiKey = activeConnection.apiKey.trim();
+  const liveBody = activeConnection.costPolicy === "provider-free-tier"
+    ? { ...dryRunPayload.body, generationConfig: { ...dryRunPayload.body.generationConfig,
+        maxOutputTokens: Math.min(dryRunPayload.body.generationConfig.maxOutputTokens, MANAGED_FREE_MAX_OUTPUT_TOKENS) } }
+    : dryRunPayload.body;
+  if (activeConnection.costPolicy === "provider-free-tier") {
+    try {
+      await reserveGeminiNativeFreeAiRequest(activeConnection, liveBody, liveBody.generationConfig.maxOutputTokens, options.now ?? Date.now());
+    } catch {
+      return makeCheckResult(dryRunPayload, { ok: false, executionMode: "dry-run", status: "budget-blocked", outputText: null, noticeKo: "Gemini 무료 사용 예산을 예약할 수 없어 요청을 차단했어요.", usageMetadata: null });
+    }
+  }
   try {
     const response = await fetchFn(dryRunPayload.endpoint, {
       method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(dryRunPayload.body), credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store", signal: options.signal,
+      body: JSON.stringify(liveBody), credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "no-store", signal: options.signal,
     });
     if (activeConnection.costPolicy === "provider-free-tier") await recordFreeAiRuntimeResponse(activeConnection, response.status, response.headers, options.now ?? Date.now());
     if (response.status === 402 || response.status === 429) {
