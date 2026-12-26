@@ -37,19 +37,6 @@ async function closeExport(page: Page): Promise<void> {
   const panel = page.locator('[data-studio-export-menu-panel="true"]').filter({ visible: true });
   if (await panel.count()) { await page.keyboard.press("Escape"); await expect(panel).toHaveCount(0); }
 }
-export async function openDrawingEditor(page: Page): Promise<void> {
-  await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-  const entry = (page.viewportSize()?.width ?? 1440) < 768 ? '[data-studio-clarity-more-trigger="true"]'
-    : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]';
-  const menuEntry = page.locator(entry).filter({ visible: true }).first();
-  const showAllTools = page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]').filter({ visible: true }).first();
-  await showAllTools.or(menuEntry).first().waitFor({ state: "visible", timeout: 120_000 });
-  if (await showAllTools.isVisible()) {
-    await activateDrawingControl(showAllTools);
-  }
-  await menuEntry.waitFor({ state: "visible", timeout: 120_000 });
-  await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
-}
 export async function importDrawingImage(page: Page, src: string, name: string, expectedLayers: number): Promise<void> {
   const layer = await openStudioMainMenu(page, "layer");
   const [chooser] = await Promise.all([page.waitForEvent("filechooser"), activateDrawingControl(layer.getByRole("menuitem", { name: /^이미지…/u }))]);

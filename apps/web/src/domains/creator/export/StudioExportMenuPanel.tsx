@@ -1063,8 +1063,7 @@ export function StudioExportMenuPanel({
         headingId={sheetTitleId} downloadRef={downloadRef} quality={quality} exportPresetId={exportPresetId} geometryPresetId={geometryPresetId} geometryDpi={geometryDpi}
         sourceWorkId={sourceWorkId} rightsAssets={rightsAssets} rightsBlocked={rightsGate.blocked} onApplyGeometryPreset={applyGeometryPreset} onNavigateToPublish={onNavigateToPublish} onOpenRightsFix={onOpenRightsFix}
         onExportPsd={exportCurrentPageToPsd ? () => void runPsdExport() : undefined} onRunWebtoonSlice={selectedPreset ? () => void runPresetSliceExport(pageCount > 1 ? "all" : "current", "fresh") : undefined}
-        {...{ setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark }}
-        onCopyToClipboard={() => { if (!rightsGate.blocked) onCopyToClipboard(); }}
+        {...{ setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard }}
         moreOpen={rangeNeedsAttention} changedSettings={[usePageSelection || exportRangeIsPartial, exportPresetId !== null, geometryPresetId !== null, pdfPrintSpec.enabled, bookLayoutSpec.enabled, includeDialogueTxt]}
         front={pageCount > 1 ? renderPrimaryExport?.(packageContext) : undefined}
       >

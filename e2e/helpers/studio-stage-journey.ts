@@ -5,6 +5,7 @@ import { openStudioAllTools } from "../../scripts/lib/studio-bg3d-ui-interaction
 import { openStudioMainMenu } from "../../scripts/lib/studio-shell-interactions";
 
 import { attachBg3dEditorUiDiagnostics, prepareBg3dEditorUiEnvironment } from "./studio-bg3d-editor-ui-environment.mjs";
+import { waitForStudioCanvasTools } from "./studio-canvas-entry";
 
 export const PREPARE = 120_000;
 
@@ -68,14 +69,8 @@ export function createStudioStageJourney(baseURL: string | undefined, mobile: bo
     diagnostics.push(record);
     await prepareBg3dEditorUiEnvironment(current, origin, record, { localDraftOnly: true });
     await current.goto(url, { waitUntil: "domcontentloaded" });
-    const root = current.locator("html");
-    await expect(root).toHaveAttribute("data-studio-canvas-focus-mode", /^(focus|full-tools)$/u, { timeout: PREPARE });
-    if (await root.getAttribute("data-studio-canvas-focus-mode") === "focus") {
-      await activate(current.locator('[data-studio-canvas-focus-toggle="show-all-tools"]:visible'));
-      await expect(root).toHaveAttribute("data-studio-canvas-focus-mode", "full-tools");
-    }
-    await expect(current.locator('[data-studio-canvas-input-state="ready"]').filter({ visible: true }).first())
-      .toBeVisible({ timeout: PREPARE });
+    const ready = current.locator('[data-studio-canvas-input-state="ready"]').filter({ visible: true }).first();
+    await waitForStudioCanvasTools(current, ready, PREPARE);
   };
   const openTool = async (current: Page, tool: "vrm3d" | "bg3d") => {
     const tools = await openStudioAllTools(current);

@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import { openStudioAllTools } from "../scripts/lib/studio-bg3d-ui-interactions";
 
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
+
 const tools = [
   { id: "vrm3d", dialog: "3D 캐릭터 작업실", close: "닫기" },
   { id: "bg3d", dialog: "장면 도우미", close: "닫기" },
@@ -15,7 +17,7 @@ for (const mobile of [false, true]) {
       const path = "/studio/draft/qa-tool-return";
       await page.goto(path + "?workspace=draw&room=qa-tool-return&page=second&filter=ink#panel-two", { waitUntil: "domcontentloaded" });
       const header = page.locator(mobile ? "[data-studio-drawing-clarity-mobile-header]" : "[data-studio-drawing-clarity-header]").filter({ visible: true });
-      await expect(header).toBeVisible({ timeout: 60_000 });
+      await waitForStudioCanvasTools(page, header, 60_000);
       const historyPosition = () => page.evaluate(() =>
         (window as Window & { navigation: { currentEntry: { index: number } } }).navigation.currentEntry.index);
       const originIndex = await historyPosition();

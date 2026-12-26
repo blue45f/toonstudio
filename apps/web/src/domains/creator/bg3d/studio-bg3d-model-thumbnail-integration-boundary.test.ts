@@ -119,7 +119,11 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
       "const canonicalInputs = await modelImportRuntime.convertStudioBg3dModelFilesToGlb(files,",
       "if (isImportCurrent() && !importController.signal.aborted) setModelImportProgress(progress)",
       "if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError()",
-      "const imported = await importVerifiedBg3dModelsAtomically",
+      "const bundled = requestedPlacements && bundledStageRecord(rawFiles)",
+      "const imported = bundled ? [bundled] : await importVerifiedBg3dModelsAtomically(",
+      "signal: importController.signal",
+      "libraryImported = true",
+      "assertImportCurrent()",
     ]);
     expect(upload).toContain(
       "importFailure instanceof modelImportRuntime.StudioBg3dModelImportError",

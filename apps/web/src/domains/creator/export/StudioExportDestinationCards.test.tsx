@@ -203,6 +203,29 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     expect(screen.getByRole("button", { name: "WebP로 내려받기" }).hasAttribute("disabled")).toBe(true);
   });
 
+  it.each(["/models/unverified.webp", "//example.test/scene.png", "", "data:text/plain,fixture"])(
+    "로컬 작업 이미지가 아닌 경로 %s에는 출고 예외를 적용하지 않는다",
+    (src) => {
+      const element = { id: "actor", type: "image" as const, src, x: 0, y: 0, width: 400, height: 400, rotation: 0 };
+      render(<StatefulExportPanel dialoguePages={[{ id: "cut", elements: [element] }]} />);
+      expect(screen.getByTestId("studio-export-rights-block")).toBeTruthy();
+      expect(screen.getByRole("button", { name: "PNG로 내려받기" }).hasAttribute("disabled")).toBe(true);
+    },
+  );
+
+  it("페이지와 레이어 키를 합치면 같은 문자열이 되어도 다른 컷의 외부 소재가 가려지지 않는다", () => {
+    const image = {
+      id: "student:hair", type: "image" as const, src: "https://example.test/hair.webp",
+      x: 0, y: 0, width: 400, height: 400, rotation: 0,
+    };
+    const local = { ...image, id: "hair", src: "data:image/png;base64,AAAA" };
+    render(<StatefulExportPanel dialoguePages={[
+      { id: "cut", elements: [image] },
+      { id: "cut:student", elements: [local] },
+    ]} />);
+    expect(screen.getByTestId("studio-export-rights-block")).toBeTruthy();
+  });
+
   it("출처 미확인 외부 이미지가 원고에 있으면 fail-closed 차단과 권리 점검 이동 링크를 표시한다", () => {
     const onNavigateToPublish = vi.fn();
     render(

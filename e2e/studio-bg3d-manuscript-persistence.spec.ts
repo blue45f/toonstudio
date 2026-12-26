@@ -10,6 +10,7 @@ import { openStudioMainMenu, selectStudioLayerThroughNavigator } from "../script
 
 import { attachBg3dEditorUiDiagnostics, prepareBg3dEditorUiEnvironment } from "./helpers/studio-bg3d-editor-ui-environment.mjs";
 import { addBg3dUiPrimitive, openBg3dUiCamera, selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 
 type Layer = {
   readonly id: string;
@@ -102,7 +103,7 @@ for (const device of [
         diagnostics.push(record);
         await prepareBg3dEditorUiEnvironment(current, origin, record, { localDraftOnly: true });
         await current.goto(manuscriptPath, { waitUntil: "domcontentloaded" });
-        await current.locator(ready).filter({ visible: true }).first().waitFor({ timeout: 120_000 });
+        await waitForStudioCanvasTools(current, current.locator(ready).filter({ visible: true }).first(), 120_000);
       };
 
       await test.step("실제 원고에서 WebGL2 배경 편집 열기", async () => {

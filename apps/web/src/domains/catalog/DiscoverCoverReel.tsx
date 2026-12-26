@@ -15,6 +15,14 @@ import { pickDiscoverReel } from "./discover-reel-pick";
 
 const SKELETON_CARD_KEYS = [0, 1, 2] as const;
 
+// discover-cover-reel.css의 카드 안쪽 폭이다. wide 컨테이너의 양쪽 여백과 카드 테두리를 빼고,
+// 3열에서는 카드 사이 간격 1.125rem 두 개도 뺀다. 첫 요청부터 맞는 표지를 받도록 sizes에 반영한다.
+const REEL_POSTER_SIZES = [
+  "(min-width: 1280px) calc((min(100vw, 82.5rem) - 6.25rem) / 3 - 2px)",
+  "(min-width: 48rem) calc((100vw - 5.25rem) / 3 - 2px)",
+  "calc(min((100vw - 2rem) * 0.84, 19rem) - 2px)",
+].join(", ");
+
 function buildCaptionMeta(title: Title, bt: (ko: string, en: string) => string): string {
   const primaryGenre = title.genres?.[0]?.trim();
   const genreLabel = primaryGenre ? bt(primaryGenre, genreEn(primaryGenre)) : "";
@@ -48,7 +56,7 @@ function ReelSlide({ title, index, onStep }: {
           title={title}
           size="hero"
           priority={index === 0}
-          sizes="(max-width: 767px) 84vw, (max-width: 1279px) 31vw, 26rem"
+          sizes={REEL_POSTER_SIZES}
           titleAs="div"
           unframed
           hideOverlayText

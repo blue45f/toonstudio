@@ -2,7 +2,7 @@ import {
   useWorkflowPackRuntimeBindings,
   getLatestWorkflowPackRuntimeBindings,
 } from "../assistant/use-workflow-pack-runtime-consumer";
-import { projectStudioAssetRightsUsages } from "../assets/asset-rights-projection";
+import { studioAssetRightsPlacements } from "../assets/asset-rights-projection";
 import { studioExportPreset } from "../save-first/studio-export-presets";
 import type { El } from "../studio-element-model";
 import { isLicenseBlockedForCommercial, type PreflightAssetLicense, type PreflightBubbleBox } from "./studio-commercial-preflight-gate";
@@ -256,8 +256,9 @@ function classifyLicenseFailure(licenseCode: string): "non-commercial" | "unveri
   return null;
 }
 
-function isExternalHttpAssetSrc(src: unknown): boolean {
-  return typeof src === "string" && /^(?:https?:)?\/\//iu.test(src.trim());
+function isLocalWorkImage(element: El): boolean {
+  if (element.type !== "image" || element.bg3dScene || element.vrmScene || element.bundleSourceCredit) return false;
+  return typeof element.src === "string" && /^(?:data:image\/[^;,\s]+(?:;[^,]*)?,.|blob:\S)/iu.test(element.src.trimStart());
 }
 
 function collectRightsFindings(input: {
@@ -325,18 +326,10 @@ function collectRightsFindings(input: {
 
   // 3. Placed raster / external / AI / 3D assets on document pages (fail-closed)
   const pages = toProjectionPages(input.documentPages, input.activePage);
-  const imageElementsByKey = new Map<string, Extract<El, { type: "image" }>>();
-  for (const page of pages) {
-    for (const element of page.elements) {
-      if (element.type !== "image") continue;
-      imageElementsByKey.set(`${page.id}:${element.id}`, element);
-      if (!imageElementsByKey.has(element.id)) imageElementsByKey.set(element.id, element);
-    }
-  }
-  const usages = projectStudioAssetRightsUsages(pages);
-  for (let index = 0; index < usages.length; index += 1) {
-    const usage = usages[index]!;
-    const assetId = typeof usage.assetId === "string" && usage.assetId ? usage.assetId : `placed-asset-${index + 1}`;
+  let placement = 0;
+  for (const { usage, element } of studioAssetRightsPlacements(pages)) {
+    placement += 1;
+    const assetId = typeof usage.assetId === "string" && usage.assetId ? usage.assetId : `placed-asset-${placement}`;
     const licenseId = typeof usage.licenseId === "string" ? usage.licenseId : "unknown";
     const licenseLabel = typeof usage.licenseLabel === "string" ? usage.licenseLabel : "";
     const commercial = usage.commercialUse;
@@ -354,15 +347,10 @@ function collectRightsFindings(input: {
         reasonKind: "non-commercial",
       });
     } else if (commercial !== true && commercial !== "allowed") {
-      const elementId = typeof usage.elementId === "string" ? usage.elementId : "";
-      const pageId = typeof usage.pageId === "string" ? usage.pageId : "";
-      const placed = elementId
-        ? (imageElementsByKey.get(`${pageId}:${elementId}`) ?? imageElementsByKey.get(elementId))
-        : undefined;
       const sourceKind = usage.source?.kind;
       // 작가가 직접 가져온 로컬 작업 이미지(data:/blob:)와 스튜디오 내부 AI 보정 레이어는
       // 권리 미확인 외부 URL 소재로 오탐해 로컬 출고·레이어 저장을 막지 않는다.
-      if ((sourceKind === "local-upload" || sourceKind === "ai-generated") && !isExternalHttpAssetSrc(placed?.src)) {
+      if ((sourceKind === "local-upload" || sourceKind === "ai-generated") && isLocalWorkImage(element)) {
         continue;
       }
       push({

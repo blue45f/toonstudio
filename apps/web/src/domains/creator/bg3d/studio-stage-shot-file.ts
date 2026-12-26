@@ -114,6 +114,12 @@ export async function creditedStageShotPng(png: Blob, scene: StudioBg3dSceneDocu
   return new Blob([Uint8Array.from(bytes)], { type: "image/png" });
 }
 
+export async function creditedStageShotArchivePngs<T extends { png: Blob }>(
+  items: readonly T[], scene: StudioBg3dSceneDocument,
+): Promise<T[]> {
+  return Promise.all(items.map(async item => ({ ...item, png: await creditedStageShotPng(item.png, scene) })));
+}
+
 /** 원고의 컷 목록·활성 컷과 분리한 촬영용 복제본. 원고에 넣을 때와 같은 작화 설정을 적용한다. */
 function currentShot(source: StudioBg3dSceneDocument, operation: "insert" | "update", format: StageShotFileFormat) {
   const { shots: _shots, activeShotId: _active, ...scene } = source;

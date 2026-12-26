@@ -55,7 +55,10 @@ function addMissingEvents(scenes: ScriptScene[], events: PlannedEvent[], end: st
     if (pending.length) {
       if (scene.heading?.includes(text)) {
         const before = scenes[scenes.indexOf(scene) - 1];
-        if (before) before.text += `\n${pending.join("\n")}`;
+        if (before && end && (before.text === end || before.text.endsWith(end))) {
+          if (before.text === end) scenes.splice(scenes.indexOf(before), 0, { heading: null, text: pending.join("\n") });
+          else insertBeforeSentence(before, before.text.length - end.length, pending);
+        } else if (before) before.text += `\n${pending.join("\n")}`;
         else scenes.unshift({ heading: null, text: pending.join("\n") });
       } else {
         insertBeforeSentence(scene, scene.text.indexOf(text), pending);

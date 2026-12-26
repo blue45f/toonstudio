@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
 /** 실제 포저의 카메라 탭에서 외부 생성 없이 연결 상태·테마·터치 영역을 확인한다. */
@@ -18,7 +19,7 @@ for (const [width, height] of [[1440, 900], [375, 812]]) {
       if (request.method() === "POST" && /(?:generate|colorize|images|train|relight)/u.test(new URL(request.url()).pathname)) generationRequests.push(request.url());
     });
     await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
-    await page.locator('[data-studio-editor="true"]').waitFor({ state: "visible", timeout: 120_000 });
+    await waitForStudioCanvasTools(page, page.locator('[data-studio-editor="true"]'), 120_000);
     await page.locator('[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"], [data-studio-clarity-more-trigger="true"]').filter({ visible: true }).first().waitFor({ state: "visible" });
     const menu = await openStudioMainMenu(page, "ai");
     await menu.locator('[data-studio-menu-item-id="ai-assist"]').click();

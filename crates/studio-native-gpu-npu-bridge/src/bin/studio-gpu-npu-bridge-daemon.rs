@@ -368,6 +368,26 @@ impl DaemonSessionState {
         pkt
     }
 
+    fn batch_reply(
+        &self,
+        request: &IpcFramePacket,
+        kind: IpcPacketKind,
+        latency_us: u32,
+        payload: Vec<u8>,
+    ) -> IpcFramePacket {
+        let mut reply = self.reply_packet(kind, request.sequence, latency_us, payload);
+        if request.frame_budget_us > 0 {
+            reply.frame_budget_us = request.frame_budget_us;
+        }
+        // CPU에서 완료한 배치는 GPU 세션 협상과 별개로 이 요청의 지연 예산만 판정한다.
+        if reply.frame_budget_us > 0 && latency_us > reply.frame_budget_us {
+            reply.flags |= FLAG_FALLBACK_WEBGPU;
+        } else {
+            reply.flags &= !FLAG_FALLBACK_WEBGPU;
+        }
+        reply
+    }
+
     fn update_dynamic_scale(&mut self, decision: FrameBudgetDecision) -> u32 {
         self.dynamic_scale_pct = match decision {
             FrameBudgetDecision::WithinBudget => self.dynamic_scale_pct.saturating_add(10).min(100),
@@ -494,22 +514,15 @@ impl DaemonSessionState {
             IpcPacketKind::Batch3dLtBakeRequest => {
                 let shots = decode_batch3d_lt_bake_request(&packet.payload)?;
                 let payload = encode_batch3d_lt_bake_response(&execute_batch3d_lt_bake(&shots)?)?;
-                let budget_us = if packet.frame_budget_us > 0 { packet.frame_budget_us } else { self.active_plan.frame_budget_us };
-                let latency_us = elapsed_us();
-                let mut reply = self.reply_packet(IpcPacketKind::Batch3dLtBakeResponse, packet.sequence, latency_us, payload);
-                reply.frame_budget_us = budget_us;
-                if budget_us > 0 && latency_us > budget_us { reply.flags |= FLAG_FALLBACK_WEBGPU; }
-                Ok(reply)
+                let kind = IpcPacketKind::Batch3dLtBakeResponse;
+                Ok(self.batch_reply(&packet, kind, elapsed_us(), payload))
             }
             IpcPacketKind::Batch3dGlbPreflightRequest => {
                 let items = decode_batch3d_glb_preflight_request(&packet.payload)?;
-                let payload = encode_batch3d_glb_preflight_response(&execute_batch3d_glb_preflight(&items)?)?;
-                let budget_us = if packet.frame_budget_us > 0 { packet.frame_budget_us } else { self.active_plan.frame_budget_us };
-                let latency_us = elapsed_us();
-                let mut reply = self.reply_packet(IpcPacketKind::Batch3dGlbPreflightResponse, packet.sequence, latency_us, payload);
-                reply.frame_budget_us = budget_us;
-                if budget_us > 0 && latency_us > budget_us { reply.flags |= FLAG_FALLBACK_WEBGPU; }
-                Ok(reply)
+                let payload =
+                    encode_batch3d_glb_preflight_response(&execute_batch3d_glb_preflight(&items)?)?;
+                let kind = IpcPacketKind::Batch3dGlbPreflightResponse;
+                Ok(self.batch_reply(&packet, kind, elapsed_us(), payload))
             }
             other => Ok(self.build_error_packet(
                 Some(packet.sequence),
@@ -692,6 +705,8 @@ mod tests {
             make_packet(IpcPacketKind::FrameSubmit, 3, 8_333, 12_500, b"cut=2"),
             bad,
             make_packet(IpcPacketKind::Heartbeat, 5, 8_333, 0, b""),
+            make_packet(IpcPacketKind::FrameSubmit, 6, 8_333, 12_500, b"cut=3"),
+            make_packet(IpcPacketKind::FrameSubmit, 7, 8_333, 12_500, b"cut=4"),
         ];
         let mut wire_in = Vec::new();
         for pkt in &pkts {
@@ -706,21 +721,63 @@ mod tests {
             cursor.read_exact(&mut body).expect("본문");
             resps.push(decode_ipc_packet(&body).expect("디코딩"));
         }
-        assert_eq!(resps.len(), 5);
+        assert_eq!(resps.len(), 7);
         assert_eq!(resps[0].kind, IpcPacketKind::HandshakeResponse);
         assert!(String::from_utf8_lossy(&resps[1].payload).contains("decision=within_budget"));
         assert!(String::from_utf8_lossy(&resps[2].payload).contains("scale_pct=80"));
         assert_eq!(resps[3].kind, IpcPacketKind::ErrorNotice);
+        assert_eq!(resps[3].flags, FLAG_FALLBACK_WEBGPU);
         assert!(String::from_utf8_lossy(&resps[3].payload).contains("CRC-32"));
         assert_eq!(resps[4].kind, IpcPacketKind::Heartbeat);
         assert!(String::from_utf8_lossy(&resps[4].payload).contains("alive=true;frames=2"));
+        assert_eq!(resps[5].flags & FLAG_FALLBACK_WEBGPU, 0);
+        assert_eq!(resps[6].flags & FLAG_FALLBACK_WEBGPU, FLAG_FALLBACK_WEBGPU);
+    }
+
+    fn check_batch_flags(raw: &[u8]) {
+        let cpu = HostHardwareProbe {
+            os: HostOs::Linux,
+            ..HostHardwareProbe::default()
+        };
+        let gpu = HostHardwareProbe {
+            os: HostOs::MacOs,
+            vendor: GpuVendor::Apple,
+            supports_metal3: true,
+            supports_metalfx_temporal: true,
+            ..HostHardwareProbe::default()
+        };
+        let mut request = decode_ipc_packet(raw).expect("배치 요청");
+        for (probe, fallback) in [(cpu, FLAG_FALLBACK_WEBGPU), (gpu, 0)] {
+            let mut state = DaemonSessionState::new(probe).expect("세션 초기화");
+            let flags = state.active_plan.recommended_flags & !FLAG_ZERO_COPY_SHM;
+            assert_eq!(flags & FLAG_FALLBACK_WEBGPU, fallback);
+            request.frame_budget_us = u32::MAX;
+            let packet = encode_ipc_packet(&request).expect("배치 인코딩");
+            let reply = decode_ipc_packet(&state.process_raw_frame(&packet)).expect("배치 응답");
+            assert_eq!(reply.frame_budget_us, u32::MAX);
+            assert_eq!(reply.flags, flags & !FLAG_FALLBACK_WEBGPU);
+            request.frame_budget_us = 1;
+            let started = Instant::now() - std::time::Duration::from_millis(1);
+            let late = state
+                .handle_decoded_packet(request.clone(), started)
+                .expect("지연 응답");
+            assert_eq!(late.frame_budget_us, 1);
+            assert_eq!(late.flags, flags | FLAG_FALLBACK_WEBGPU);
+            let heartbeat = make_packet(IpcPacketKind::Heartbeat, 3, 0, 0, b"");
+            let status =
+                decode_ipc_packet(&state.process_raw_frame(&heartbeat)).expect("세션 확인");
+            assert_eq!(status.flags, flags);
+        }
     }
 
     #[test]
     fn batch3d_self_test_roundtrips_through_daemon_process_raw_frame() {
         let mut state = DaemonSessionState::new(detect_real_host_probe()).expect("세션 초기화");
-        let json = run_batch3d_ipc_self_test_json(|raw| state.process_raw_frame(raw))
-            .expect("Batch3d 데몬 셀프 테스트 성공");
+        let json = run_batch3d_ipc_self_test_json(|raw| {
+            check_batch_flags(raw);
+            state.process_raw_frame(raw)
+        })
+        .expect("Batch3d 데몬 셀프 테스트 성공");
         assert!(json.contains("\"ok\":true"));
         assert!(json.contains("\"shot_count\":2"));
         assert!(json.contains("\"passed_count\":1,\"failed_count\":1"));
