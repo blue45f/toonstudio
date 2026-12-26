@@ -19,9 +19,9 @@ const schema = `ai_persistence_${suffix}`;
 const migrationRole = `ai_migrator_${suffix}`;
 const runtimeRole = `ai_runtime_${suffix}`;
 const publicProbeRole = `ai_public_probe_${suffix}`;
-const tables = ["studio_layered_stage_job", "studio_scenario_project", "studio_scenario_dispatch"];
+const tables = ["studio_layered_stage_job", "studio_scenario_project", "studio_scenario_dispatch", "studio_3d_generation_jobs", "studio_3d_generation_artifacts", "studio_3d_generation_provider_identities"];
 const scoped = (sql) => sql.replaceAll("public.", `${schema}.`);
-const migrations = ["0155_studio_layered_stage_job", "0156_studio_scenario_project"].map((name) =>
+const migrations = ["0155_studio_layered_stage_job", "0156_studio_scenario_project", "0171_studio_3d_generation_storage"].map((name) =>
   readFileSync(new URL(`../apps/api/src/platform/database/migrations/${name}.sql`, import.meta.url), "utf8"),
 );
 const hash = (character) => character.repeat(64);
@@ -142,6 +142,11 @@ describe.skipIf(!target)("Studio AI 저장소의 기존 DB 증분 업그레이�
       VALUES ('dispatch-job', 'owner', 'scenario-project', 1, $1, $2, 'submitting')
       ON CONFLICT (user_id, key_hash) DO NOTHING RETURNING *
     `, [hash("d"), hash("e")]);
+    await runtime.query(`INSERT INTO studio_3d_generation_jobs VALUES
+      ('job', 'owner', 'idem', 1, 'pending', 1, 1, '{}'::jsonb)`);
+    await runtime.query(`INSERT INTO studio_3d_generation_artifacts VALUES
+      ('revision', 'job', 'hash', 1, 'model/gltf-binary', 'object', '{}'::jsonb, '\\x01', 1)`);
+    await runtime.query(`INSERT INTO studio_3d_generation_provider_identities VALUES ('job', 'sealed', 1)`);
   }
 
   async function snapshot() {
@@ -153,7 +158,7 @@ describe.skipIf(!target)("Studio AI 저장소의 기존 DB 증분 업그레이�
     return result;
   }
 
-  it("기존 테이블만 권한이 있는 상태에서 새 세 테이블의 권한 누락을 검출한다", async () => {
+  it("기존 테이블만 권한이 있는 상태에서 새 저장소의 권한 누락을 검출한다", async () => {
     expect((await runtime.query("SELECT value FROM prior_migration_record WHERE id = 'existing'")).rows[0].value)
       .toBe("기존 저장 자료");
     expect(await aclInvalid()).toBe(true);
@@ -217,6 +222,39 @@ describe.skipIf(!target)("Studio AI 저장소의 기존 DB 증분 업그레이�
     expect(await aclInvalid()).toBe(false);
   });
 
+  it("3D 생성 작업·아티팩트·공급자 식별자는 초기 준비 및 재실행에서 실제 SQL 권한을 지킨다", async () => {
+    await applyRuntimeAcl();
+    await runtime.query(`SELECT job.job_id, job.user_id, job.idempotency_key_hash, job.generation,
+      job.state, job.created_at_ms, job.updated_at_ms, job.record_json,
+      artifact.revision_id, artifact.source_job_id, artifact.content_hash_sha256,
+      artifact.byte_length, artifact.mime_type, artifact.object_key, artifact.revision_json,
+      artifact.artifact_bytes, artifact.created_at_ms
+      FROM studio_3d_generation_jobs AS job CROSS JOIN studio_3d_generation_artifacts AS artifact LIMIT 0`);
+    await runtime.query("SELECT job_id, sealed_identity, updated_at_ms FROM studio_3d_generation_provider_identities LIMIT 0");
+    await insertRuntimeRecords();
+    await runtime.query(`INSERT INTO studio_3d_generation_jobs VALUES
+      ('job', 'owner', 'idem', 2, 'ready', 1, 2, '{"state":"ready"}'::jsonb)
+      ON CONFLICT (job_id) DO UPDATE SET generation=EXCLUDED.generation, state=EXCLUDED.state,
+      updated_at_ms=EXCLUDED.updated_at_ms, record_json=EXCLUDED.record_json
+      WHERE studio_3d_generation_jobs.generation <= EXCLUDED.generation`);
+    await expect(runtime.query(`INSERT INTO studio_3d_generation_jobs VALUES
+      ('job2', 'owner', 'idem', 1, 'pending', 1, 1, '{}'::jsonb)`)).rejects.toMatchObject({ code: "23505" });
+    await expect(runtime.query(`INSERT INTO studio_3d_generation_artifacts VALUES
+      ('revision2', 'job', 'hash', 1, 'model/gltf-binary', 'object', '{}'::jsonb, '\\x01', 1)`)).rejects.toMatchObject({ code: "23505" });
+    await expect(runtime.query(`INSERT INTO studio_3d_generation_artifacts VALUES
+      ('revision3', 'missing', 'hash2', 1, 'model/gltf-binary', 'object', '{}'::jsonb, '\\x01', 1)`)).rejects.toMatchObject({ code: "23503" });
+    await runtime.query("INSERT INTO studio_3d_generation_provider_identities VALUES ('job','sealed-new',2) ON CONFLICT (job_id) DO UPDATE SET sealed_identity=EXCLUDED.sealed_identity, updated_at_ms=EXCLUDED.updated_at_ms");
+    await expect(runtime.query("UPDATE studio_3d_generation_provider_identities SET job_id='other'")).rejects.toMatchObject({ code: "42501" });
+    await expect(publicProbe.query("SELECT sealed_identity FROM studio_3d_generation_provider_identities")).rejects.toMatchObject({ code: "42501" });
+    const before = await snapshot();
+    await migrator.query(scoped(migrations.at(-1)));
+    await applyRuntimeAcl();
+    expect(await snapshot()).toEqual(before);
+    expect(await aclInvalid()).toBe(false);
+    expect((await runtime.query("DELETE FROM studio_3d_generation_provider_identities WHERE job_id='job'")).rowCount).toBe(1);
+    expect((await runtime.query("SELECT COUNT(*)::int AS n FROM studio_3d_generation_jobs")).rows[0].n).toBe(1);
+  });
+
   it("식별자·요청 해시·생성 시각 변경과 직접 삭제·TRUNCATE를 거부한다", async () => {
     await applyRuntimeAcl();
     await insertRuntimeRecords();
@@ -225,6 +263,8 @@ describe.skipIf(!target)("Studio AI 저장소의 기존 DB 증분 업그레이�
       studio_layered_stage_job: ["id", "user_id", "key_hash", "request_hash", "created_at"],
       studio_scenario_project: ["user_id", "project_id", "created_at"],
       studio_scenario_dispatch: ["id", "user_id", "project_id", "project_revision", "key_hash", "request_hash", "created_at"],
+      studio_3d_generation_jobs: ["job_id", "user_id", "idempotency_key_hash", "created_at_ms"],
+      studio_3d_generation_artifacts: ["revision_id", "source_job_id", "content_hash_sha256", "artifact_bytes"],
     };
     for (const [table, columns] of Object.entries(immutable)) {
       for (const column of columns) {

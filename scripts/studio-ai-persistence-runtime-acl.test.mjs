@@ -16,22 +16,25 @@ describe("Studio AI 원고·생성 작업 런타임 권한", () => {
 
   it("읽기·삽입과 필요한 상태 갱신만 허용하고 원고 식별자·요청 결합은 보존한다", () => {
     const sql = buildStudioAiPersistenceRuntimeAclSql("app_runtime");
-    expect(sql).toContain('GRANT SELECT, INSERT ON TABLE public.studio_layered_stage_job, public.studio_scenario_project, public.studio_scenario_dispatch TO "app_runtime"');
+    expect(sql).toContain('GRANT SELECT, INSERT ON TABLE public.studio_layered_stage_job, public.studio_scenario_project, public.studio_scenario_dispatch, public.studio_3d_generation_jobs, public.studio_3d_generation_artifacts, public.studio_3d_generation_provider_identities TO "app_runtime"');
     const updateGrants = [...sql.matchAll(/GRANT UPDATE \(([^)]+)\) ON TABLE public\.(\w+) TO "app_runtime";/gu)]
       .map((match) => [match[2], [...match[1].matchAll(/"([a-z_]+)"/gu)].map((column) => column[1])]);
     expect(Object.fromEntries(updateGrants)).toEqual({
       studio_layered_stage_job: ["payload", "claim_token", "claim_until", "updated_at"],
       studio_scenario_project: ["graph", "graph_hash", "revision", "updated_at"],
       studio_scenario_dispatch: ["state", "prompt_id", "origin", "updated_at"],
+      studio_3d_generation_jobs: ["generation", "state", "updated_at_ms", "record_json"],
+      studio_3d_generation_provider_identities: ["sealed_identity", "updated_at_ms"],
     });
-    expect(sql).not.toMatch(/GRANT[^;]*(?:DELETE|TRUNCATE|REFERENCES|TRIGGER|MAINTAIN|WITH GRANT OPTION|UPDATE\s+ON)/u);
+    expect(sql.match(/GRANT DELETE[^;]+;/gu)).toEqual(['GRANT DELETE ON TABLE public.studio_3d_generation_provider_identities TO "app_runtime";']);
+    expect(sql).not.toMatch(/GRANT[^;]*(?:TRUNCATE|REFERENCES|TRIGGER|MAINTAIN|WITH GRANT OPTION|UPDATE\s+ON)/u);
     expect(sql).not.toMatch(/(?:ALTER|DROP|CREATE)\s+(?:TABLE|ROLE)|(?:DELETE FROM|INSERT INTO|UPDATE)\s+public\./u);
   });
 
   it("테이블과 실제 모든 컬럼에 남은 PUBLIC·런타임 권한을 한 트랜잭션에서 회수한다", () => {
     const sql = buildStudioAiPersistenceRuntimeAclSql("app_runtime");
     expect(sql).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
-    expect(sql).toContain('REVOKE ALL ON TABLE public.studio_layered_stage_job, public.studio_scenario_project, public.studio_scenario_dispatch FROM PUBLIC, "app_runtime";');
+    expect(sql).toContain('REVOKE ALL ON TABLE public.studio_layered_stage_job, public.studio_scenario_project, public.studio_scenario_dispatch, public.studio_3d_generation_jobs, public.studio_3d_generation_artifacts, public.studio_3d_generation_provider_identities FROM PUBLIC, "app_runtime";');
     expect(sql).toContain("FROM pg_attribute");
     expect(sql).toContain("attnum>0 AND NOT attisdropped");
     expect(sql).toContain("REVOKE ALL PRIVILEGES (%s) ON TABLE public.%I FROM PUBLIC, %I");
