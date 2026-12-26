@@ -125,9 +125,22 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(together).toBeEnabled({ timeout: PREPARE });
         await activate(together);
         const focus = assistant.getByRole("button", { name: "선택 항목 보기", exact: true });
-        if (await focus.isVisible()) await activate(focus);
-        await renderedStageSample(canvas, undefined, PREPARE);
+        await expect(focus).toBeEnabled({ timeout: PREPARE });
+        const before = await renderedStageSample(canvas, undefined, PREPARE);
+        await activate(focus);
+        if (mobile) {
+          await expect(assistant).toHaveAttribute("data-sheet-state", "peek");
+          await expect(assistant.getByRole("button", { name: "도구 패널 펼치기", exact: true })).toBeFocused();
+          await expect.poll(async () => (await viewport.boundingBox())?.height ?? 0).toBeGreaterThan(340);
+        }
+        await renderedStageSample(canvas, before, PREPARE);
+        await checkStageAssistantLayout(page, info, "workshop");
         await page.screenshot({ path: info.outputPath("workshop.png") });
+        if (mobile) {
+          await expand();
+          await expect(focus).toBeFocused();
+          await expect(focus).toBeInViewport({ ratio: 0.95 });
+        }
         const next = assistant.locator(".scene-assistant__primary");
         for (const step of ["frame", "finish"]) {
           await expect(next).toBeEnabled({ timeout: PREPARE });

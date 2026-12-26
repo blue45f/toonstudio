@@ -52,6 +52,7 @@ interface SceneAssistantArrangeStepProps {
   readonly placementActive: boolean;
   readonly busy: boolean;
   readonly onExpressionChange?: () => void;
+  readonly onFocusSelection?: (trigger: HTMLButtonElement) => void;
   readonly onRecast?: (models: readonly StageSpawnSpec[]) => void;
   readonly onAddFurniture?: AddStageFurniture;
   readonly onReturnToChoose: (goal: StudioBg3dAssistantGoal) => void;
@@ -68,6 +69,7 @@ export function SceneAssistantArrangeStep({
   placementActive,
   busy,
   onExpressionChange,
+  onFocusSelection,
   onRecast,
   onAddFurniture,
   onReturnToChoose,
@@ -223,7 +225,8 @@ export function SceneAssistantArrangeStep({
             </button>
           ) : null}
           {!(detail && canFrameActor) && !h.focusSelectionDisabledReason ? (
-            <button type="button" disabled={movementLocked || placementActive} onClick={h.focusSelectedEntity}>
+            <button type="button" disabled={movementLocked || placementActive}
+              onClick={event => onFocusSelection ? onFocusSelection(event.currentTarget) : h.focusSelectedEntity()}>
               <Focus size={15} aria-hidden /> 선택 항목 보기
             </button>
           ) : null}

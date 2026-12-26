@@ -301,8 +301,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const [startSlot, setStartSlot] = useState<HTMLDivElement | null>(null);
   // 첫 화면에는 장면 그림과 시작 단추 하나만 남긴다.
   const picking = step === "choose" && !hasScene;
-  const { sheetState, setSheetState, panelScrollRef, sheetHandleRef, aspectSelectRef, viewCrop, openInsertSettings }
-    = useStageAssistantSheet(h.open, step);
+  const { sheetState, setSheetState, panelScrollRef, sheetHandleRef, aspectSelectRef, viewCrop, viewSelection, openPanel }
+    = useStageAssistantSheet(h, step, narrow);
   const [cameraChoice, setCameraChoice] = useState<string | StageActorFraming>("threeQuarter");
   const outputStyle = studioBg3dAssistantSceneStyle(h);
   const [proLabOpen, setProLabOpen] = useState(false);
@@ -351,7 +351,7 @@ export function StudioBg3dSceneAssistantWorkspace({
     ? { target: previewTarget, compact, onClose: () => togglePreview(true) } : null;
   const preparingText = preparingModel ? bt(`${preparingModel} 배치 준비 중…`, `Preparing ${preparingModel} for placement…`) : null;
   const foldedNotice = narrow && sheetState === "peek" && step === "arrange" && !placementActive
-    ? preparingText || (placementError && (h.error || placementError)) : null;
+    ? preparingText || h.error || placementError : null;
   const historyLocked = busy || placementActive || h.physicsInteractionLocked;
   const cameraControls = { h, busy: Boolean(historyLocked || h.immersiveSceneActive), onApplied: (framing?: StageActorFraming) => {
     setCameraChoice(framing ?? "");
@@ -539,14 +539,13 @@ export function StudioBg3dSceneAssistantWorkspace({
   } else if (step === "arrange") {
     stepContent = (
       <SceneAssistantArrangeStep
-        h={h} dialoguePair={dialoguePair} detail={actorDetail}
+        h={h} dialoguePair={dialoguePair} detail={actorDetail} onFocusSelection={viewSelection}
         onExpressionChange={onHostChange ?? refreshMutableHost}
         floor={previewTarget && !editor.effectiveIsQuadView && editor.mainViewTrackRef ? {
           target: previewTarget, track: editor.mainViewTrackRef,
           onOpen: () => { if (narrow && sheetState === "full") setSheetState("half"); },
         } : undefined}
-        selectedCount={selectedCount}
-        objectCount={objectCount}
+        selectedCount={selectedCount} objectCount={objectCount}
         placementActive={placementActive}
         busy={busy}
         onRecast={models => void spawnCast(bt("새 배역", "New character"), () => importStageActors(h, models), false,
@@ -712,7 +711,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         onDetail={picking && detailTab === "templates" ? undefined : () => openDetail(detailTab)}
         action={picking ? <GoalToggle buttonRef={goalToggle} goal={goal} open={goalsOpen} onToggle={() => setGoalsOpen(value => !value)} /> : undefined}
         handle={<SheetHandle state={sheetState} onChange={setSheetState} buttonRef={sheetHandleRef} placementActive={placementActive}
-          onOpenInsertSettings={step === "finish" && sheetState === "peek" ? openInsertSettings : undefined} />}
+          onOpenTools={step === "arrange" && sheetState === "peek" && !placementActive ? openPanel : undefined}
+          onOpenInsertSettings={step === "finish" && sheetState === "peek" ? openPanel : undefined} />}
       >
         {inlineSteps => <>
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
