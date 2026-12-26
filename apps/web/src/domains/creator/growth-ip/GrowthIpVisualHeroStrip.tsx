@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -63,7 +64,8 @@ export function GrowthIpVisualHeroStrip({
     >
       <AtelierPageVisualHero
         testId={`growth-ip-visual-hero-${variant}`}
-        imageSrc="/brand/atelier-page-heroes/hero-growth-ip.webp"
+        imageSrc="/brand/atelier-page-heroes/creator-growth-ip-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/learn.webp"
         imageAlt={
           isEnvironment
             ? t(
@@ -143,10 +145,10 @@ export function GrowthIpVisualHeroStrip({
         }
         disclosureLabel={
           isEnvironment
-            ? t("멀티디바이스 작업 환경 참고 보기", "View multi-device workspace reference")
-            : t("협업·권리 점검 참고 보기", "View collaboration and rights reference")
+            ? t("멀티디바이스 참고 · 미디어 보기", "Multi-device reference & media")
+            : t("협업·권리 참고 · 미디어 보기", "Collaboration & rights reference & media")
         }
-        disclosureCount={1}
+        disclosureCount={2}
       >
         {craftArt ? (
           <figure className="m-0 grid items-center gap-3 rounded-xl border border-line bg-card p-2.5 sm:grid-cols-[12rem_minmax(0,1fr)]">
@@ -167,6 +169,7 @@ export function GrowthIpVisualHeroStrip({
             </figcaption>
           </figure>
         ) : null}
+        <JewelStudioMediaDock heroId="creator-growth-ip" ko={ko} />
       </AtelierPageVisualHero>
 
       <PageExtra>

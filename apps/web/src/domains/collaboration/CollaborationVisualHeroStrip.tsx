@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -111,9 +112,14 @@ export function CollaborationVisualHeroStrip({
       <AtelierPageVisualHero
         testId={isRecruiting ? "hero-collab-recruiting" : isPlaza ? "hero-collab-plaza" : "hero-collab-board"}
         imageSrc={
-          isPlaza
-            ? "/brand/atelier-plaza-stage/hero-plaza-atelier-wide.webp"
-            : "/brand/atelier-page-heroes/hero-collab-recruiting.webp"
+          isRecruiting
+            ? "/brand/atelier-page-heroes/recruiting-board-studio-hero.webp"
+            : "/brand/atelier-page-heroes/collaboration-board-salon-hero.webp"
+        }
+        jewelIconSrc={
+          isRecruiting
+            ? "/brand/toonstudio-premium-icons/notifications.webp"
+            : "/brand/toonstudio-premium-icons/collab.webp"
         }
         imageAlt={
           isRecruiting
@@ -197,10 +203,10 @@ export function CollaborationVisualHeroStrip({
         }
         disclosureLabel={
           isRecruiting
-            ? pick("키보드 카드 이동·팀 합류 인계 안내 보기", "View keyboard controls & onboarding handoff")
-            : pick("분업 합의·안전 수칙 브리핑 요약 보기", "View role handoff & collaboration checklist")
+            ? pick("키보드 카드 이동·팀 합류 인계 · 미디어 보기", "Keyboard controls, onboarding handoff & media")
+            : pick("분업 합의·안전 수칙 · 미디어 보기", "Role handoff, checklist & media")
         }
-        disclosureCount={2}
+        disclosureCount={3}
       >
         <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
           <div className="overflow-hidden rounded-lg border border-line bg-card">
@@ -239,6 +245,10 @@ export function CollaborationVisualHeroStrip({
             </p>
           </div>
         </div>
+        <JewelStudioMediaDock
+          heroId={isRecruiting ? "recruiting-board-studio" : "collaboration-board-salon"}
+          ko={ko}
+        />
       </AtelierPageVisualHero>
 
       <PageExtra>

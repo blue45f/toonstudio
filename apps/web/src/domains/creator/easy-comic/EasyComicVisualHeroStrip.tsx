@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { useI18n } from "@/shared/lib/i18n";
 
 import type { EasyComicFormatId, EasyComicGenreId } from "./easy-comic-catalog";
@@ -63,7 +64,8 @@ export function EasyComicVisualHeroStrip({
     <div data-testid="easy-comic-visual-hero-strip" className="[word-break:keep-all]">
       <AtelierPageVisualHero
         testId="hero-easy-comic"
-        imageSrc="/brand/atelier-page-heroes/hero-easy-comic.webp"
+        imageSrc="/brand/atelier-page-heroes/easy-comic-studio-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/cuts.webp"
         imageAlt={pick(
           "한 줄 스토리로 4컷·세로 웹툰 콘티와 말풍선을 조립하는 쉬운 웹툰 제작실 일러스트",
           "Easy comic studio illustration showing one-line story panels, characters, and speech bubbles",
@@ -187,6 +189,7 @@ export function EasyComicVisualHeroStrip({
             </div>
           </article>
         </div>
+        <JewelStudioMediaDock heroId="easy-comic-studio" ko={ko} />
       </AtelierPageVisualHero>
     </div>
   );

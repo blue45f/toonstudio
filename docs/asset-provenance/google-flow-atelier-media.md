@@ -355,3 +355,27 @@ SHA-256·바이트 잠금이 걸린 자산(`toonstudio-product-tour.mp4`, `toons
 | NotebookLM 인포그래픽 | NotebookLM `ULTRA` 신규 4노트북 (`4/4`) | `4종` (`1200×675` WebP) | `apps/web/public/brand/notebooklm-studio-av/studio-atlas-*` |
 | NotebookLM 슬라이드·학습 만화 | NotebookLM `ULTRA` 신규 4노트북 (`4/4` + `4/4`) | 슬라이드 표지 `4종` + 학습 만화 표지 `4종` (`1200×675` WebP) | `apps/web/public/brand/notebooklm-comics/{slide,comic}-atlas-*` |
 | Gemini Ultra 비네트·무드 스터디 | Gemini Ultra 웹 앱 (`gemini.google.com/app`, `16/16`) | `16종` (비네트 8 + 무드 스터디 8, `800×600` 무문자 WebP) | `apps/web/public/brand/gemini-ultra-studio-vignettes/` |
+
+### 4.22 3D 주얼 아이콘·아틀리에 16:9 히어로·Flow 릴·BGM·NotebookLM 시청각 미디어 팩 (`2026-12-26` · `$0` 추가 과금)
+
+- **생성 경로·실측 잔액 (`$0` 유료 초과 과금):** `2026-12-26` 전용 구독 세션 실측 기준으로 추가 결제·충전 없이 포함 크레딧만 소진했다. 신규 파일 **59개(`19,496,875` B, `18.59 MiB`, 고유 SHA-256 `59/59`, 중복·빈 파일 `0건`)**를 마스터링·시각 검수하고 정적 카탈로그에 연결했다.
+  - **Google Flow (`Veo 3.1 - Lite`, `16:9`, `x1`, `5 cr`/클립):** `50 cr → 0 cr`. 공식 `720p 원본 크기`로 내려받은 클립 `10편`을 FFmpeg로 `960×540` `h264/yuv420p` bt709 `+faststart` 규격으로 인코딩하고 포스터 `10종`을 WebP로 추출했다.
+  - **Flow Music (`MEMBER`, 오디오 전용 `90s` 연주곡):** `30 cr → 0 cr`. 화면 문구 `"You're out of credits"`로 소진을 확인했고, 서로 다른 `7곡`을 `-14 LUFS`, 48 kHz 96k MP3로 정규화했다.
+  - **Antigravity `image-generator` (Nano Banana 구독 포함 `$0`):** 도자기·황동·유리 질감 3D 주얼 아이콘 `12종`(`512×512` 투명 RGBA WebP, 외곽 flood-fill 및 내부 순백 빈틈 제거 후 어두운 체커보드 육안 검수 완료)과 채광 아틀리에 16:9 페이지 히어로 `12종`(`960×540` 무문자 WebP, 컨택트 시트 육안 검수 완료, 누적 `179 → 191종`)을 생성했다.
+  - **NotebookLM `ULTRA`:** 신규 한국어 노트북 `2개`(`operability-guide`, `workflow-3d-collab`)에서 오디오 개요 `2편`(원본 `21:22`, `19:03` → `2:00`, `-16 LUFS` MP3 + `.vtt`, `manifest.json` `31 → 33편`)과 동영상 개요 `2편`(원본 `1:29`, `1:25` → `960×540` `h264/yuv420p` MP4 + WebP 포스터)을 생성해 담았다.
+- **카탈로그 및 연결 표면:** `apps/web/src/shared/audio/atelier-jewel-studio-media-pack.ts`, `apps/web/src/shared/components/JewelStudioMediaDock.tsx`, `apps/web/src/shared/components/AtelierPageVisualHero.tsx`(`jewelIconSrc` 배지), 및 히어로 스트립 5종(`PersonalInferenceVisualStrip`, `AnalyticsVisualOverviewStrip`, `GrowthIpVisualHeroStrip`, `CreateChallengesAudioVisualHero`, `CollaborationVisualHeroStrip`)의 접이식 패널 내부에 `preload="none"` 클릭 마운트로 연결했다.
+
+| 구성 팩 | 출처·소비 | 수량·크기 | 저장 위치 |
+| --- | --- | --- | --- |
+| 3D 주얼 아이콘 | Antigravity `image-generator` (`$0` 포함) | `12종` (`512×512` 투명 RGBA WebP, `345,368` B / `0.33 MiB`) | `apps/web/public/brand/toonstudio-premium-icons/` |
+| 채광 아틀리에 16:9 히어로 | Antigravity `image-generator` (`$0` 포함) | `12종` (`960×540` 무문자 WebP, `642,098` B / `0.61 MiB`, 누적 `179 → 191종`) | `apps/web/public/brand/atelier-page-heroes/` |
+| 아틀리에 앰비언트 릴·포스터 | Google Flow `Veo 3.1 - Lite` (`50 cr → 0 cr`) | `10편` MP4 + `10종` WebP (`5,745,223` B / `5.48 MiB`) | `apps/web/public/brand/flow-jewel-studio-reels/` |
+| 아틀리에 연주 BGM | Flow Music `MEMBER` (`30 cr → 0 cr`) | `7곡` MP3 (`7,506,074` B / `7.16 MiB`, `-14 LUFS`, 48 kHz 96k) | `apps/web/public/audio/flow-atelier-bgm/` |
+| NotebookLM 한국어 오디오·자막 | NotebookLM `ULTRA` 신규 2노트북 | `2편` MP3 + `2종` `.vtt` (`2,882,166` B / `2.75 MiB`, `manifest.json` `31 → 33편`) | `apps/web/public/audio/notebooklm-guides/` |
+| NotebookLM 한국어 동영상 개요 | NotebookLM `ULTRA` 신규 2노트북 | `2편` MP4 + `2종` WebP (`2,375,946` B / `2.27 MiB`) | `apps/web/public/brand/notebooklm-studio-videos/` |
+
+- **대표 파일 SHA-256 앞 16자 (`59/59` 고유 확인):**
+  - 히어로 6종(연결 표면 기준): `personal-inference-deck-hero.webp` (`83836d4b66797bb2`, `42,974` B), `creator-analytics-folio-hero.webp` (`623308b6b63299d1`, `67,060` B), `creator-growth-ip-hero.webp` (`0fe4ef1bf5576daa`, `67,064` B), `create-challenges-stage-hero.webp` (`4d3c4e75ced5cfec`, `41,764` B), `collaboration-board-salon-hero.webp` (`16584cac82468c41`, `53,194` B), `recruiting-board-studio-hero.webp` (`a147c22330fe5a9e`, `51,012` B)
+  - 주얼 아이콘 6종(연결 표면 기준): `guide.webp` (`8fc611cfef27a81c`, `24,750` B), `analytics.webp` (`8547d877bfaaed00`, `22,562` B), `learn.webp` (`1f6e75ded9bb57ee`, `17,782` B), `ranking.webp` (`80fbb3bd45c5d823`, `42,968` B), `collab.webp` (`2e9966aef784bbbb`, `23,990` B), `notifications.webp` (`f87b090ee45f0a29`, `25,154` B)
+  - Flow 릴·BGM 대표: `reel-personal-inference-deck.mp4` (`5fc3ad8f69e8efef`, `351,746` B), `reel-creator-analytics-folio.mp4` (`d422d3809e7eb288`, `553,681` B), `reel-creator-growth-ip.mp4` (`aa8cd167545923f9`, `630,151` B), `reel-create-challenges-stage.mp4` (`1fd305c245e07a1e`, `400,421` B), `reel-collaboration-salon.mp4` (`f0a8159d5fa81fcf`, `454,438` B), `inference-quiet-desk-tea.mp3` (`88535894df62d72b`, `1,073,366` B), `collab-salon-correspondence.mp3` (`d4ee4d8e52af67b4`, `1,055,222` B)
+  - NotebookLM 2세트 전량: `guide-operability-icons.mp3` (`f603c03af74310f1`, `1,440,713` B), `guide-operability-icons.vtt` (`0e86ba01d3c58c1c`, `390` B), `guide-workflow-3d-collab.mp3` (`1e971f14e7c6bf4a`, `1,440,713` B), `guide-workflow-3d-collab.vtt` (`8e9f98a1269559fe`, `350` B), `nbvid-operability-icons.mp4` (`71b8dc0b3f1a5f3c`, `1,160,601` B), `nbvid-operability-icons-poster.webp` (`81a9673d3d9a85ab`, `33,116` B), `nbvid-workflow-3d-collab.mp4` (`e2aac01dc8391379`, `1,166,887` B), `nbvid-workflow-3d-collab-poster.webp` (`74b545c3eb942853`, `15,342` B)

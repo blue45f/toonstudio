@@ -33,12 +33,17 @@ describe("PersonalInferenceVisualStrip", () => {
     const { container } = render(<PersonalInferenceVisualStrip />);
 
     expect(
-      container.querySelector('img[src="/brand/ink-tide/scenes/lock.webp"]'),
+      container.querySelector('img[src="/brand/atelier-page-heroes/personal-inference-deck-hero.webp"]'),
     ).toBeTruthy();
+    expect(
+      container.querySelector('img[src="/brand/toonstudio-premium-icons/guide.webp"]'),
+    ).toBeTruthy();
+    expect(screen.getByTestId("jewel-media-dock-personal-inference-deck")).toBeTruthy();
     expect(
       container.querySelector('img[src="/brand/gemini-ultra-studio-craft/craft-local-ai-workbench.webp"]'),
     ).toBeTruthy();
     expect(container.querySelector("audio")).toBeNull();
+    expect(container.querySelector("video")).toBeNull();
     // KO 모드에서 영문 eyebrow가 누출되지 않아야 한다.
     expect(screen.queryByText("Local-First · Key Boundary")).toBeNull();
     expect(screen.getByText("로컬 우선 · 키 경계")).toBeTruthy();

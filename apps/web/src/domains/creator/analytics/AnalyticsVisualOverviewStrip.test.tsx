@@ -33,12 +33,17 @@ describe("AnalyticsVisualOverviewStrip", () => {
     const { container } = render(<AnalyticsVisualOverviewStrip />);
 
     expect(
-      container.querySelector('img[src="/brand/ink-tide/scenes/bars.webp"]'),
+      container.querySelector('img[src="/brand/atelier-page-heroes/creator-analytics-folio-hero.webp"]'),
     ).toBeTruthy();
+    expect(
+      container.querySelector('img[src="/brand/toonstudio-premium-icons/analytics.webp"]'),
+    ).toBeTruthy();
+    expect(screen.getByTestId("jewel-media-dock-creator-analytics-folio")).toBeTruthy();
     expect(screen.queryAllByRole("article")).toHaveLength(0);
     expect(screen.queryByRole("note")).toBeNull();
     expect(screen.queryByText("예시 데이터로 보는 중")).toBeNull();
     expect(container.querySelector("audio")).toBeNull();
+    expect(container.querySelector("video")).toBeNull();
 
     const btn = screen.getByTestId("analytics-briefing-audio-btn");
     expect(btn.className).toContain("min-h-11");

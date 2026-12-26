@@ -480,7 +480,39 @@
       "bytes": 1440713,
       "sha256": "b962c54b7671ffa170b7cf3ab8d2bce6988ae0944ce4afa539dc1f823e9234b7",
       "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-operability-icons",
+      "titleKo": "툰스튜디오 조작성·컬러풀 아이콘·단축키 실전 가이드",
+      "titleEn": "ToonStudio Operability, Colorful Icons & Shortcuts Guide",
+      "badgeKo": "조작성",
+      "badgeEn": "Operability",
+      "cover": "/brand/atelier-page-heroes/easy-comic-studio-hero.webp",
+      "src": "/audio/notebooklm-guides/guide-operability-icons.mp3",
+      "captions": "/audio/notebooklm-guides/guide-operability-icons.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "f603c03af74310f15c5369afd7283f56b93006c51d09ed5a7ffc7ea502c0dd36",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
+    },
+    {
+      "id": "guide-workflow-3d-collab",
+      "titleKo": "3D·모션웹툰·PDF 출고·팀 협업 실전 워크플로우",
+      "titleEn": "3D, Motion Webtoon, PDF Press & Team Collaboration Guide",
+      "badgeKo": "3D·협업",
+      "badgeEn": "3D & Collab",
+      "cover": "/brand/atelier-page-heroes/lift3d-sculpt-hero.webp",
+      "src": "/audio/notebooklm-guides/guide-workflow-3d-collab.mp3",
+      "captions": "/audio/notebooklm-guides/guide-workflow-3d-collab.vtt",
+      "durationSec": 120,
+      "sampleRateHz": 48000,
+      "loudnessLufs": -16,
+      "bytes": 1440713,
+      "sha256": "1e971f14e7c6bf4af6d4d0af839ca5b6d333f143c0756f34f0b97600d24a1521",
+      "source": "NotebookLM ULTRA Korean Audio Overview"
     }
   ],
-  "count": 31
+  "count": 33
 }

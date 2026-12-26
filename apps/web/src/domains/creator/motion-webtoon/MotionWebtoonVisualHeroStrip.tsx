@@ -6,6 +6,7 @@ import {
   findStudioAudiovisualArtwork,
 } from "@/shared/audio/studio-audiovisual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { useI18n } from "@/shared/lib/i18n";
 
 import type { MotionAspectRatioId } from "./motion-webtoon-aspect-safezone";
@@ -90,7 +91,8 @@ export function MotionWebtoonVisualHeroStrip({
     >
       <AtelierPageVisualHero
         testId="hero-motion-webtoon"
-        imageSrc="/brand/atelier-page-heroes/hero-motion-webtoon.webp"
+        imageSrc="/brand/atelier-page-heroes/motion-webtoon-stage-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/motion.webp"
         imageAlt={pick(
           "모션 웹툰 카메라 워킹과 사운드 연출 작업대 일러스트",
           "Motion webtoon camera rigging and audio staging workbench illustration",
@@ -278,6 +280,7 @@ export function MotionWebtoonVisualHeroStrip({
             );
           })}
         </div>
+        <JewelStudioMediaDock heroId="motion-webtoon-stage" ko={isKo} />
       </AtelierPageVisualHero>
     </div>
   );

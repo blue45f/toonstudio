@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -39,7 +40,8 @@ export function PersonalInferenceVisualStrip() {
     <div data-testid="personal-inference-visual-strip" className="space-y-2.5 [word-break:keep-all]">
       <AtelierPageVisualHero
         testId="personal-inference-visual-hero"
-        imageSrc="/brand/atelier-page-heroes/hero-personal-inference.webp"
+        imageSrc="/brand/atelier-page-heroes/personal-inference-deck-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/guide.webp"
         imageAlt={t(
           "개인 런타임과 암호화 키 보관함이 분리된 로컬 우선 AI 작업실 일러스트",
           "Local-first personal AI workbench illustration showing separated runtime and key storage",
@@ -81,8 +83,8 @@ export function PersonalInferenceVisualStrip() {
             </button>
           ) : undefined
         }
-        disclosureLabel={t("로컬 AI 워크벤치 구성 원화 보기", "Inspect local AI workbench illustration")}
-        disclosureCount={1}
+        disclosureLabel={t("로컬 AI 워크벤치 원화 · 미디어 보기", "Local AI workbench art & media")}
+        disclosureCount={2}
       >
         {LOCAL_AI_ART ? (
           <figure className="m-0 grid items-center gap-3 rounded-xl border border-line bg-card p-2.5 sm:grid-cols-[14rem_minmax(0,1fr)]">
@@ -106,6 +108,7 @@ export function PersonalInferenceVisualStrip() {
             </figcaption>
           </figure>
         ) : null}
+        <JewelStudioMediaDock heroId="personal-inference-deck" ko={ko} />
       </AtelierPageVisualHero>
 
       <PageExtra>

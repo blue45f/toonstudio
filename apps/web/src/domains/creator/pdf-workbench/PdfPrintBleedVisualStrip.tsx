@@ -7,6 +7,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { useI18n } from "@/shared/lib/i18n";
 
 export interface PdfPrintBleedVisualStripProps {
@@ -45,7 +46,8 @@ export function PdfPrintBleedVisualStrip({
     <div data-testid="pdf-print-bleed-visual-strip" className="[word-break:keep-all]">
       <AtelierPageVisualHero
         testId="hero-pdf-workbench"
-        imageSrc="/brand/atelier-page-heroes/hero-pdf-workbench.webp"
+        imageSrc="/brand/atelier-page-heroes/pdf-workbench-desk-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/publish.webp"
         imageAlt={pick(
           "단행본 PDF 페이지 순서와 3mm 도련·CMYK 색 교정을 점검하는 인쇄 워크벤치 일러스트",
           "Print workbench illustration showing book PDF page ordering, 3mm trim bleed, and CMYK proofing",
@@ -163,6 +165,7 @@ export function PdfPrintBleedVisualStrip({
             </div>
           </article>
         </div>
+        <JewelStudioMediaDock heroId="pdf-workbench-desk" ko={ko} />
       </AtelierPageVisualHero>
     </div>
   );
