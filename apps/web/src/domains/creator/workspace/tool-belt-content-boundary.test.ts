@@ -189,7 +189,9 @@ describe("Studio ToolBelt content module boundary", () => {
     const toolBelt = moduleShape("../StudioToolBeltContent.tsx");
 
     expect(editorView.valueImports).not.toContain("../StudioToolBeltContent");
-    expect(editorView.dynamicImports.filter(specifier => specifier === "../StudioToolBeltContent")).toEqual(["../StudioToolBeltContent"]);
+    expect(
+      editorView.dynamicImports.filter((specifier) => specifier === "../StudioToolBeltContent"),
+    ).toEqual(["../StudioToolBeltContent"]);
     expect(editorView.source.match(/<StudioToolBeltContent\b/gu)).toHaveLength(1);
     expect(toolBelt.allImports).not.toContain("./StudioPage");
     expect(toolBelt.allImports).not.toContain("./StudioCuttoonEditorHost");
