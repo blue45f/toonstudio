@@ -21,6 +21,10 @@ export interface StageShotFileReceipt {
   readonly height: number;
   readonly credit?: string;
 }
+/** 실제 다운로드 파일과 캡처 크기에 대응하는 표시만 전달한다. */
+export function stageShotFileReceipt(file: { readonly name: string; readonly credit?: string }, image: StudioBg3dShotBatchImage): StageShotFileReceipt {
+  return { name: file.name, width: image.width, height: image.height, ...(file.credit ? { credit: file.credit } : {}) };
+}
 export type StageShotFileOutcome = StageShotFileReceipt | "cancelled" | "stopped" | StudioBg3dShotBatchViewChange;
 export interface StageShotFileAction {
   readonly phase: "saving" | "cancelling" | "restoring";
