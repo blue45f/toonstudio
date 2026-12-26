@@ -134,10 +134,12 @@ function StorySuite({
   const showContinuity = ["overview", "characters", "world", "timeline", "relations", "references"].includes(view);
 
   const applyAdaptationBeats = (beats: readonly StudioStoryBeat[], mode: "replace" | "append") => {
-    suite.update((current) => ({
-      ...current,
-      storyBeats: updateStudioStoryPlan(current.storyBeats, beats, mode, Date.now().toString(36)),
-    }));
+    return suite.update((current) => {
+      if (current.projectId !== state.projectId || JSON.stringify(current.storyBeats) !== JSON.stringify(state.storyBeats)) {
+        throw new Error("Panel plan changed before applying the preview.");
+      }
+      return { ...current, storyBeats: updateStudioStoryPlan(current.storyBeats, beats, mode, crypto.randomUUID()) };
+    }) !== null;
   };
 
   const planningCards = (
@@ -223,7 +225,8 @@ function StorySuite({
   );
   return (
     <div className="space-y-5">
-      {showPlanner ? <StudioStoryDevelopmentPanel projectId={projectId} focused={focused} currentPanelCount={state.storyBeats.length} onApplyBeats={applyAdaptationBeats} /> : null}
+      {suite.error && <p role="alert" className="text-sm text-bad">{suite.error}</p>}
+      {showPlanner && state.projectId === projectId ? <StudioStoryDevelopmentPanel projectId={projectId} focused={focused} currentBeats={state.storyBeats} onApplyBeats={applyAdaptationBeats} /> : null}
       {showPlanner ? (
         <details className="rounded-2xl border border-line bg-card" data-studio-current-panel-plan="true">
           <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-bold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">

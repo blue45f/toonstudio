@@ -195,7 +195,7 @@ export function usePanelHandlersSlice({
     addBuiltinRasterAsset
   } = layerAndSceneInsertionSlice;
   const {
-    insertStockImage, splitCut, splitFrameSelected, mergeSelectedCuts, addFocusLines, addSpeedLines, yieldQuickStart, removeSelected,
+    insertStockImage, splitCut, splitFrameSelected, mergeSelectedCuts, setPageCutCount, addFocusLines, addSpeedLines, yieldQuickStart, removeSelected,
     studioAuthoringCommands, duplicateSelected, commitShotTag, alignSelected, flipSelected,
     rotateSelectedQuarter, shearSelected, applyFigmaSelectionLayoutPatch, reorder, undo, redo
   } = authoringHistorySlice;
@@ -402,6 +402,7 @@ export function usePanelHandlersSlice({
     toggleMaximize,
     splitFrameSelected,
     mergeSelectedCuts,
+    setPageCutCount,
     toggleSelectedFrameDiagonal,
     undo,
     updateAiSettings,
