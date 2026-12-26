@@ -153,7 +153,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           label: bt(entry.labelKo, entry.labelEn),
           caption: typeof model !== "string" && hasActors
             ? bt("인물 옆에 놓기", "Place beside cast") : bt(entry.badgeKo, entry.badgeEn),
-          models, thumbnail: entry.thumbnailUrl, layers: undefined, scenery: undefined, text: searchText(models),
+          models, thumbnail: entry.thumbnailUrl, fullSource: undefined, layers: undefined, scenery: undefined, text: searchText(models),
         };
       })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
     [anchor, background, bt, cast, character, fitting, hasActors, linked, profile, replaceId, setting, withCast]);
@@ -232,7 +232,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       data-testid="webtoon-stage-library" data-profile={profile}>
       {active?.thumbnail && preview && (
         <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption}
-          showSetOnly={!withCast} layers={active.layers} source={active.thumbnail} count={cards.length}
+          showSetOnly={!withCast} layers={active.layers} source={active.thumbnail} fullSource={active.fullSource} count={cards.length}
           index={previewIndex} onPick={index => setPreviewId(cards[index].id)}
           onAdd={() => { if (!disabled) onAdd(active.label, active.models); }} />
       )}

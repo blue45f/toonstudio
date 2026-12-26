@@ -481,11 +481,13 @@ export function planWebtoonStageScene(
 /** 기본 구도의 카메라를 유지한 채 실제 배역에 해당하는 자리만 읽는다. */
 export function webtoonStageIllustration(id: string, withCast: boolean, cast: WebtoonStageCast | null, count: number) {
   if (!withCast || !cast || !count) {
-    return { thumbnail: `${WEBTOON_STAGE_FOLDER}/${id}${withCast ? "" : "-set"}.webp`, layers: undefined };
+    const name = `${id}${withCast ? "" : "-set"}.webp`;
+    return { thumbnail: `${WEBTOON_STAGE_FOLDER}/${name}`, fullSource: `${WEBTOON_STAGE_FOLDER}/previews/${name}`, layers: undefined };
   }
   const base = `${WEBTOON_STAGE_FOLDER}/previews/${id}`;
   return {
     thumbnail: `${base}-stage.webp`,
+    fullSource: undefined,
     layers: cast.slice(0, count).map((actor, seat) => `${base}-${seat ? "right" : "left"}-${actor}.webp`),
   };
 }

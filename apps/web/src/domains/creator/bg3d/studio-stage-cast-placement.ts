@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Vector3 } from "three";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { applyStudioBg3dViewToThreeCamera, readStudioBg3dObjectWorldBounds } from "./studio-bg3d-camera-application";
-import { isStageSetLocation } from "./studio-stage-bundle-layout";
+import { BUNDLE_CAST_CLEARANCE, isStageSetLocation } from "./studio-stage-bundle-layout";
 import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
 import { stagePackFile } from "./studio-stage-mcp-asset-packs";
 import { createStageModelResolver } from "./studio-stage-model-identity";
@@ -59,8 +59,16 @@ function facing(from: Point, towards: Point) {
   return Math.atan2(towards[0] - from[0], towards[2] - from[2]);
 }
 
+const MIN_CAST_DISTANCE = 0.58;
+const MARK_STEP = 0.34;
+// 보통 간격으로 두 번째 인물이 화면을 벗어날 때만 최소 간격의 자리도 살핀다.
+const floorOffsets = [
+  0, ...Array.from({ length: 8 }, (_, i) => (i + 1) * MARK_STEP).flatMap(offset => [offset, -offset]),
+  MIN_CAST_DISTANCE, -MIN_CAST_DISTANCE,
+];
+
 function enoughSpace(a: Point, b: Point) {
-  return Math.abs(a[1] - b[1]) > 2.1 || Math.hypot(a[0] - b[0], a[2] - b[2]) >= 0.58;
+  return Math.abs(a[1] - b[1]) > 2.1 || Math.hypot(a[0] - b[0], a[2] - b[2]) >= MIN_CAST_DISTANCE;
 }
 
 function facingPair(left: Point, right: Point): Placement[] {
@@ -118,23 +126,29 @@ export function placeBundleCast(
   }
   const room = objects.filter(item => rooms.has(item.id)).sort((a, b) => a.distance - b.distance)[0];
   if (!room) return [];
-  const radius = 0.32;
+  const { radius, toe } = BUNDLE_CAST_CLEARANCE;
   const frame = resolveStudioBg3dCaptureFrame({
     viewportWidth: 1000 * viewportAspect, viewportHeight: 1000, aspectRatio: live?.document?.output?.exportAspectRatio,
   });
   const camera = new PerspectiveCamera(50, viewportAspect);
   const canProject = view && applyStudioBg3dViewToThreeCamera(camera, null, view);
+  const corner = new Vector3();
   const extent = ([x, , z]: Point, height: number) => {
     if (!canProject || !frame) return 0;
-    const mark = new Vector3(x, height, z).project(camera);
-    return Math.max(Math.abs(mark.x) * frame.scaleX, Math.abs(mark.y) * frame.scaleY);
+    // 중심만 확인하면 신발이나 관자놀이가 잘린다. 화면을 따라 좌우·앞뒤 끝을 한 번씩 투영한다.
+    const reach = height === 0 ? toe : 0.22;
+    let edge = 0;
+    for (const side of [-0.24, 0.24]) for (const depth of [-reach, reach]) {
+      corner.set(x + right.x * side + toward.x * depth, height, z + right.z * side + toward.z * depth).project(camera);
+      edge = Math.max(edge, Math.abs(corner.x) * frame.scaleX, Math.abs(corner.y) * frame.scaleY);
+    }
+    return edge;
   };
   let best: { score: number; points: Point[] } | undefined;
   // 낮은 책상을 가까이 찍은 컷에서는 정면에 서면 신발이 잘릴 수 있어 책상 양옆도 본다.
   const span = room.half + radius;
   const slots = heights.length === 2 ? [[-0.56, 0.56], [-0.88, 0.88], [-1.22, 1.22]] : [[0]];
-  for (const pair of slots) for (let i = 0; i <= 16; i++) {
-    const offset = Math.ceil(i / 2) * (i % 2 ? 0.34 : -0.34);
+  for (const pair of slots) for (const offset of floorOffsets) {
     const columns = pair.map(slot => room.across + offset + slot);
     const beside = columns.every(x => Math.abs(x - room.across) >= span - 1e-6);
     let front = room.front - (beside ? 0.5 : 0);
@@ -147,7 +161,8 @@ export function placeBundleCast(
     if (!points.every(p => occupied.every(other => enoughSpace(p, other)))) continue;
     const crop = Math.max(0, ...points.flatMap((p, j) => [extent(p, 0) - 0.96, extent(p, heights[j]) - 0.92]));
     // 화면에서 머리·발이 잘리는 후보를 뒤로 미룬 뒤 정면에 가깝고 대화 거리가 짧은 자리부터 고른다.
-    const score = depth + Math.abs(offset) + 24 * crop + (beside ? 0.8 : 0) + Math.abs(pair[0]) * 0.65;
+    const lateral = Math.abs(offset) === MIN_CAST_DISTANCE ? MARK_STEP * 2 : Math.abs(offset);
+    const score = depth + lateral + 24 * crop + (beside ? 0.8 : 0) + Math.abs(pair[0]) * 0.65;
     if (!best || score < best.score) best = { score, points };
   }
   if (!best) return [];

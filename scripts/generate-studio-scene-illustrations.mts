@@ -137,7 +137,7 @@ function verifyImages({ preset, files, checkedPairs }: Capture) {
   const layers = ["left", "right"].slice(0, seats).map(side =>
     WEBTOON_STAGE_CAST.map(actor => `previews/${id}-${side}-${actor}.webp`));
   const transparent = new Set(layers.flat());
-  const expected = new Set(bundle ? [stage] : [stage, ...transparent, ...["", "-set"].flatMap(suffix =>
+  const expected = new Set(bundle ? [stage, `previews/bundle-${id}.webp`] : [stage, ...transparent, ...["", "-set"].flatMap(suffix =>
     [`${id}${suffix}.webp`, `previews/${id}${suffix}.webp`])]);
   const lengths = new Map<string, number>();
   const images = files.map(({ url, webp, byteLength, quality, pixels }) => {
@@ -166,7 +166,8 @@ function verifyImages({ preset, files, checkedPairs }: Capture) {
   });
   assert.equal(expected.size, 0, "촬영에서 빠진 카드가 있습니다.");
   const size = (name: string) => lengths.get(name) ?? Infinity;
-  const maxCompositeBytes = layers.reduce((sum, names) => sum + Math.max(...names.map(size)), size(stage));
+  const maxCompositeBytes = bundle ? size(`previews/bundle-${id}.webp`)
+    : layers.reduce((sum, names) => sum + Math.max(...names.map(size)), size(stage));
   assert.ok(maxCompositeBytes <= 160 * 1024, "무대와 배역 조합이 160KiB를 넘었습니다.");
   return { images, maxCompositeBytes };
 }

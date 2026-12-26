@@ -6,6 +6,9 @@ import {
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
 
+/** 최초 구도와 인물 배치가 공유하는 바닥 여유 거리(m). 신발은 가장 긴 발판의 절반까지 본다. */
+export const BUNDLE_CAST_CLEARANCE = { radius: 0.32, toe: 0.29 } as const;
+
 // 장소를 고른 경우에만 원경과 바닥을 맞춘다. 빠진 소품만 보충하면 사용자가 만든 배경을 유지한다.
 const locations = new Map<string, Required<Pick<StudioStageInitialCamera, "atmosphere" | "scenery">>>([
   ["webtoon-coffeehouse", { atmosphere: "sage", scenery: "room" }],
@@ -195,6 +198,12 @@ function frame(items: readonly Piece[], room: Piece | undefined): StudioStageIni
         }
       }
     }
+  }
+  // 책상처럼 높이가 낮은 장소를 먼저 골라도 그 앞에 서는 인물의 발끝을 담는다.
+  if (room) {
+    const front = Math.max(...items.map(item => item.z + extent(item).depth / 2));
+    const toe = front + BUNDLE_CAST_CLEARANCE.radius + BUNDLE_CAST_CLEARANCE.toe;
+    bottom = Math.min(bottom, -toe * (s + vertical * c));
   }
   const eye = Math.max(near + 0.32, (right - left) / (2 * horizontal), (top - bottom) / (2 * vertical));
   const x = (left + right) / 2, v = (bottom + top) / 2;

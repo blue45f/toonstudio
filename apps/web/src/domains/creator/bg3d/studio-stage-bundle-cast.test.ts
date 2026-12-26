@@ -50,14 +50,18 @@ async function placed(plan: readonly StageSpawnSpec[], cache = new Map<string, G
   return { host, roots, view };
 }
 
+function spacePlans(profile: "desktop" | "mobile") {
+  return [
+    ...selectableStageLocations(profile).map(entry => [entry.id, planStageBundleLayout([entry])] as const),
+    ...STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.map(({ id }) =>
+      [id, planStageBundleLayout(resolveGenreStarterBundleSpawnPlan(id, [], profile))] as const),
+  ];
+}
+
 describe("장르 공간에 배우를 추가할 때의 발 위치", () => {
   it.each(["desktop", "mobile"] as const)("%s의 실제 공간·묶음에서 배우 한 명, 다음 배우, 두 명이 가구와 겹치지 않는다", async profile => {
     const cache = new Map<string, Group>();
-    const plans = [
-      ...selectableStageLocations(profile).map(entry => [entry.id, planStageBundleLayout([entry])] as const),
-      ...STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.map(({ id }) =>
-        [id, planStageBundleLayout(resolveGenreStarterBundleSpawnPlan(id, [], profile))] as const),
-    ];
+    const plans = spacePlans(profile);
     for (const [id, plan] of plans) {
       const aspect = profile === "desktop" ? 960 / 612 : 375 / 812;
       const { host, roots, view } = await placed(plan, cache, aspect);
@@ -81,6 +85,32 @@ describe("장르 공간에 배우를 추가할 때의 발 위치", () => {
         for (const height of [0, 1.8]) {
           const edge = new Vector3(x, height, z).project(camera);
           expect(Math.max(Math.abs(edge.x), Math.abs(edge.y), Math.abs(edge.z)), id).toBeLessThan(1);
+        }
+      }
+    }
+  }, 30_000);
+
+  it.each(["desktop", "mobile"] as const)("%s의 도구 패널을 뺀 실제 뷰포트와 가로·세로 구도에서 머리와 발끝을 담는다", async profile => {
+    const cache = new Map<string, Group>();
+    for (const [id, plan] of spacePlans(profile)) {
+      // 1440×900과 375×812에서 패널·헤더·도구 모음을 제외한 캔버스를 포함한다.
+      for (const aspect of [949 / 721, 340 / 280, 375 / 812, 0.9, 960 / 612, 16 / 9, 2.4, 3.1]) {
+        const { host, view } = await placed(plan, cache, aspect);
+        const camera = new PerspectiveCamera(50, aspect);
+        const label = `${id} · ${aspect}`;
+        expect(applyStudioBg3dViewToThreeCamera(camera, null, view), label).toBe(true);
+        const first = placeBundleCast(host, [], [1.65])?.[0];
+        if (!first) throw new Error(label);
+        const next = placeBundleCast(host, [first.position], [1.86])?.[0];
+        const pair = placeBundleCast(host, [], [1.86, 1.86]);
+        if (!next || pair?.length !== 2) throw new Error(label);
+        for (const mark of [first, next, ...pair]) {
+          const [x, , z] = mark.position;
+          const height = mark === first ? 1.65 : 1.86;
+          for (const dx of [-0.2, 0.2]) for (const [y, dz] of [[height, -0.18], [height, 0.18], [0, 0.29]]) {
+            const point = new Vector3(x + dx, y, z + dz).project(camera);
+            expect(Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)), label).toBeLessThan(1);
+          }
         }
       }
     }

@@ -11,7 +11,7 @@ import {
   type StudioStageGenreStarterBundle,
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
-import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
+import { stageBundlePreview, WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -75,6 +75,7 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
     return {
       id: item.id, testId: `unified-${provider}-item-${item.id}`,
       thumbnail: item.thumbnailUrl ?? `${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`,
+      fullSource: undefined,
       label: bt(item.labelKo, item.labelEn), caption, onAdd: () => onItem(item),
     };
   };
@@ -89,6 +90,7 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
     return {
       id: item.id, testId: `unified-genre-bundle-${item.id}`,
       thumbnail: `${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`,
+      fullSource: stageBundlePreview(item.id),
       label: bt(item.labelKo, item.labelEn), caption, onAdd: () => onBundle(item),
     };
   };
@@ -115,7 +117,8 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
   return (
     <div className="mb-2 grid min-w-0 gap-2 [word-break:keep-all]" data-testid="unified-stage-catalog" data-profile={profile}>
       {preview && active && (
-        <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption} source={active.thumbnail}
+        <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption}
+          source={active.thumbnail} fullSource={active.fullSource}
           showSetOnly count={count} index={index} onPick={next => setPreviewId(cards[next].id)} onAdd={active.onAdd} />
       )}
       {preview && !count && <StudioStageEmptyPreview surface={preview} busy={busy} onReset={() => search("")} />}

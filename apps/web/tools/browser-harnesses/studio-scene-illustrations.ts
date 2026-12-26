@@ -8,7 +8,7 @@ import { placeStudioBg3dImportedModel } from "../../src/domains/creator/bg3d/stu
 import { loadStudioBg3dMeshoptDecoder } from "../../src/domains/creator/bg3d/studio-bg3d-meshopt";
 import { planStageBundleLayout } from "../../src/domains/creator/bg3d/studio-stage-bundle-layout";
 import { attachStageConeStand, shouldShowStageConeStand } from "../../src/domains/creator/bg3d/studio-stage-cone-stand";
-import { WEBTOON_STAGE_FOLDER } from "../../src/domains/creator/bg3d/studio-stage-illustrated-models";
+import { stageBundlePreview, WEBTOON_STAGE_FOLDER } from "../../src/domains/creator/bg3d/studio-stage-illustrated-models";
 import {
   resolveGenreStarterBundleSpawnPlan, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
 } from "../../src/domains/creator/bg3d/studio-stage-mcp-asset-packs";
@@ -224,8 +224,11 @@ async function renderBundle(id: string) {
     renderCard(renderer, scene, camera);
     const small = canvas(WIDTH / 2, HEIGHT / 2);
     small.drawImage(renderer.domElement, 0, 0, small.canvas.width, small.canvas.height);
-    const file = await encode(`${WEBTOON_STAGE_FOLDER}/catalog/${id}.webp`, small.canvas, MAX_THUMBNAIL);
-    return { preset, files: [file], checkedPairs: 0, overlaps: [] };
+    const files = [
+      await encode(`${WEBTOON_STAGE_FOLDER}/catalog/${id}.webp`, small.canvas, MAX_THUMBNAIL),
+      await encode(stageBundlePreview(id), renderer.domElement, MAX_SHOT),
+    ];
+    return { preset, files, checkedPairs: 0, overlaps: [] };
   } finally {
     releaseCard(scene, renderer);
   }
@@ -267,11 +270,12 @@ export async function renderStudioSceneIllustrations(id: string, bundle = false)
 
     const files: Awaited<ReturnType<typeof encode>>[] = [];
     for (const withCast of [false, true]) {
-      const { thumbnail } = webtoonStageIllustration(id, withCast, null, count);
+      const { thumbnail, fullSource } = webtoonStageIllustration(id, withCast, null, count);
+      if (!fullSource) throw new Error("장면 확대본 경로를 확인하세요.");
       await capture((withCast ? plan : set)[0]?.initialCamera, withCast ? defaults : []);
       small.drawImage(full.canvas, 0, 0, WIDTH / 2, HEIGHT / 2);
       files.push(await encode(thumbnail, small.canvas, MAX_THUMBNAIL));
-      files.push(await encode(thumbnail.replace(/\/([^/]+)$/u, "/previews/$1"), full.canvas, MAX_SHOT));
+      files.push(await encode(fullSource, full.canvas, MAX_SHOT));
     }
 
     // 배경 전용 구도와 다른 배역용 카메라에서 무대를 다시 찍고 모든 교체 카드에 그대로 쓴다.

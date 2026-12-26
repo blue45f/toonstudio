@@ -48,6 +48,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(card).toHaveAttribute("data-stage-previewing", "true");
         await expect.poll(() => card.locator("img").evaluate(node => node instanceof HTMLImageElement && node.naturalWidth > 0)).toBe(true);
         await search.blur();
+        const shot = assistant.locator(mobile ? "[data-stage-compact-preview] picture img" : "[data-stage-scene-preview] picture img");
+        await expect(shot).toBeVisible();
+        await expect(shot).toHaveJSProperty("naturalWidth", mobile ? 480 : 960, { timeout: PREPARE });
+        expect(await shot.evaluate(node => new URL((node as HTMLImageElement).currentSrc).pathname))
+          .toBe("/assets/3d/webtoon-scenes/" + (mobile ? "catalog/" : "previews/bundle-") + "noir-detective-nightshift.webp");
         await checkStageAssistantLayout(page, info, "office-choice");
         await page.screenshot({ path: info.outputPath("office-choice.png") });
         expect(loaded.size).toBe(0);
@@ -70,6 +75,33 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(entries).toHaveText(setNames);
         await activate(assistant.getByRole("button", { name: "장면 다시 실행" }));
         await expect(entries).toHaveCount(4);
+        await test.step("지운 노트북만 탐정 책상 위에 되돌리고 한 번에 실행 취소한다", async () => {
+          const laptop = entries.filter({ hasText: "노트북" });
+          await expect(laptop).toHaveCount(1);
+          const original = await laptop.getAttribute("value");
+          if (!original) throw new Error("탐정 책상의 노트북이 없어요.");
+          await objects.selectOption(original);
+          await expect(assistant.locator("[data-stage-selected-object]")).toContainText("노트북");
+          await activate(assistant.getByRole("button", { name: "삭제", exact: true }));
+          await expect(entries).toHaveCount(3);
+          await expect(laptop).toHaveCount(0);
+          const remaining = await entries.allTextContents();
+          await activate(assistant.getByRole("button", { name: /^소품\s*가구/u }));
+          await activate(open);
+          await search.fill("야간 수사");
+          await expect(card).toContainText("1개만 추가");
+          await activate(card);
+          await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+          await expect(entries).toHaveCount(4);
+          await expect(laptop).toHaveCount(1);
+          expect(await laptop.getAttribute("value")).not.toBe(original);
+          await renderedStageSample(canvas);
+          await checkStageAssistantLayout(page, info, "office-restored");
+          await page.screenshot({ path: info.outputPath("office-restored.png") });
+          await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
+          await expect(entries).toHaveText(remaining);
+          await expect(laptop).toHaveCount(0);
+        });
         await expect(assistant.getByTestId("studio-unified-stage-inspector")).toHaveCount(0);
         assertClean();
       } finally {

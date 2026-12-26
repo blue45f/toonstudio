@@ -62,6 +62,24 @@ describe("장면 도우미에서 공간과 소품 바로 놓기", () => {
     expect(professional).not.toHaveBeenCalled();
   });
 
+  it("장르 묶음 확대본을 못 읽으면 카드로 돌아가고 단일 소품에는 없는 경로를 만들지 않는다", () => {
+    const { assistant, search, importer } = scene();
+    search("야간 수사");
+    const shot = () => assistant.querySelector("[data-stage-scene-preview] picture");
+    const path = "/assets/3d/webtoon-scenes/previews/bundle-noir-detective-nightshift.webp";
+    expect(shot()?.querySelector("source")?.srcset).toBe(path);
+    const image = shot()?.querySelector("img");
+    if (!image) throw new Error("장면 확대본을 찾을 수 없습니다.");
+    Object.defineProperty(image, "currentSrc", { value: "https://example.test" + path });
+    fireEvent.error(image);
+    expect(shot()?.querySelector("source")).toBeNull();
+    expect(shot()?.querySelector("img")?.src).toContain("/catalog/noir-detective-nightshift.webp");
+    search("토끼 젤라토");
+    expect(shot()?.querySelector("source")).toBeNull();
+    expect(shot()?.querySelector("img")?.src).toContain("/catalog/webtoon-strawberry-gelato.webp");
+    expect(importer).not.toHaveBeenCalled();
+  });
+
   it("모바일에서 검색 결과가 없으면 시작 버튼을 없애고, 목록을 전환해도 원고에 추가하지 않는다", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query === "(max-width: 1023px)", addEventListener: vi.fn(), removeEventListener: vi.fn(),

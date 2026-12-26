@@ -3,6 +3,7 @@ import { cn } from "@/shared/lib/utils";
 
 interface Props {
   readonly source: string;
+  readonly fullSource?: string;
   readonly layers?: readonly string[];
   readonly title?: string;
   readonly large?: boolean;
@@ -11,12 +12,13 @@ interface Props {
 }
 
 /** 같은 카메라에서 렌더한 배경과 배역을 겹친다. 일부 파일이 빠지면 인원수를 오해하지 않도록 그림 전체를 대체한다. */
-export function StudioStageIllustration({ source, layers, title = "", large, compact, fallback }: Props) {
+export function StudioStageIllustration({ source, fullSource, layers, title = "", large, compact, fallback }: Props) {
   const [failed, setFailed] = useState<string>();
   if (failed && (failed === source || layers?.includes(failed))) {
     return fallback ? <span className="px-3 text-center text-sm text-fg-2">{fallback}</span> : null;
   }
-  const full = large && !layers ? source.replace(/\/([^/]+\.webp)$/u, "/previews/$1") : null;
+  // 소품은 카드 원본만 제공한다. 별도 확대본이 실패해도 확인한 카드로 계속 고를 수 있다.
+  const full = large && !layers && failed !== fullSource ? fullSource : undefined;
   // 손 소품의 중앙 사진만 정사각형으로 표시한다. 배경과 인물 레이어는 같은 구도를 유지한다.
   const square = compact && !large && !layers;
   return (
@@ -25,9 +27,9 @@ export function StudioStageIllustration({ source, layers, title = "", large, com
         : "relative aspect-[80/51] w-full bg-raised")}>
       <picture>
         {full && <source media="(min-width: 640px)" srcSet={full} />}
-        <img key={source} alt={title} src={source} width={960} height={612} draggable={false}
+        <img key={full ?? source} alt={title} src={source} width={960} height={612} draggable={false}
           className={cn("absolute inset-0 size-full", square ? "object-cover" : "object-contain")} loading={large ? "eager" : "lazy"}
-          decoding="async" onError={() => setFailed(source)} />
+          decoding="async" onError={event => setFailed(full && event.currentTarget.currentSrc.endsWith(full) ? full : source)} />
       </picture>
       {layers?.map(layer => (
         <img key={layer} src={layer} alt="" width={960} height={612} data-stage-cast-layer draggable={false}
