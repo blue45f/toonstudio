@@ -664,6 +664,7 @@ apps/web/src/domains/creator/brush/studio-draw-pointer-release-plan.test.ts
 apps/web/src/domains/creator/brush/studio-draw-pointer-start-plan-boundary.test.ts
 apps/web/src/domains/creator/brush/studio-draw-ux.test.ts
 apps/web/src/domains/creator/brush/studio-drawing-main-thread-harden-boundary.test.ts
+apps/web/src/domains/creator/brush/studio-dynamic-brush-coverage-relief-cache.test.ts
 apps/web/src/domains/creator/brush/studio-legacy-pigment-stroke-migration.test.ts
 apps/web/src/domains/creator/brush/studio-material-brush-streaming.test.ts
 apps/web/src/domains/creator/brush/studio-material-product-integration.test.ts

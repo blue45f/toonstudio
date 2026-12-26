@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import { buildStudioStoryAdaptationPlan } from "./story-adaptation";
+import { draftStoryContinuation, nextChapterNumber, parseStoryContinuation, storyEnding, suggestStoryDirection } from "./story-continuation";
+
+const source = {
+  title: "7화 · 밀물", number: 8, logline: "", synopsis: "",
+  body: "장면 1 — 방파제 · 저녁\n해나가 젖은 무전기를 주워 든다.\n해나: “아빠, 거기 있어?”",
+};
+const idea = "무전기에서 기적 소리가 난다.\n해나가 떠난 배의 이름을 알아챈다.";
+
+describe("다음 화 대본 초안", () => {
+  it("선택한 회차가 앞쪽에 있거나 중간에 빈 번호가 있어도 마지막 번호를 넘긴다", () => {
+    expect(nextChapterNumber([{ title: "1화" }, source, { title: "특별편" }])).toBe(8);
+    expect(nextChapterNumber([{ title: "Episode 11 · Sunset" }])).toBe(12);
+    expect(nextChapterNumber([{ title: "제3화 결심" }, { title: "18화 — 산" }])).toBe(19);
+  });
+
+  it("마지막 사건과 대사, 작가가 적어 둔 사건을 순서대로 사용하고 편집 가능한 장면으로 나눈다", () => {
+    const results = (["clue", "reversal", "relationship"] as const).map(direction => {
+      const draft = draftStoryContinuation({ source, direction, idea, ko: true });
+      if (!draft) throw new Error("초안이 없습니다.");
+      expect(draft.title).toMatch(/^8화/u);
+      expect(draft.body).toContain("방파제 · 저녁");
+      expect(draft.body).toContain("아빠, 거기 있어?");
+      expect(draft.body).toContain("해나는");
+      expect(draft.body).toContain("무전기에서 기적 소리가 난다.");
+      expect(draft.body).toMatch(/해나가 떠난 배의 이름을 알아챈다\.$/u);
+      const plan = buildStudioStoryAdaptationPlan(draft.body);
+      expect(plan.scenes).toHaveLength(3);
+      expect(plan.beats.some(item => item.dialogue.length > 0)).toBe(true);
+      return draft.body;
+    });
+    expect(new Set(results).size).toBe(3);
+    expect(suggestStoryDirection({ ...source, logline: "둘의 약속" })).toBe("relationship");
+    expect(suggestStoryDirection({ ...source, logline: "거짓말" })).toBe("reversal");
+  });
+
+  it("구체적인 사건을 적었을 때 다른 소재를 끼워 넣지 않고 이전 화의 단서에 맞춰 제안한다", () => {
+    const input = { source, direction: "clue" as const, ko: true, idea: "" };
+    expect(draftStoryContinuation(input)?.body).toContain("종소리");
+    const train = { ...source, body: "지우: “열차가 벌써 떠났어?”" };
+    expect(draftStoryContinuation({ ...input, source: train })?.body).toContain("전광판");
+    const outline = ["지우가 가방을 찾는다.", "가방에 편지가 있다.", "봉투가 비었다.", "지우의 전화가 울린다."];
+    const script = draftStoryContinuation({ ...input, source: train, idea: outline.join("\n") })?.body ?? "";
+    expect(script).not.toMatch(/종이|전광판|무전기/u);
+    for (const [i, line] of outline.entries()) {
+      expect(script.split(line)).toHaveLength(2);
+      if (i > 0) expect(script.indexOf(line)).toBeGreaterThan(script.indexOf(outline[i - 1]!));
+    }
+  });
+
+  it("컷 번호가 붙은 대사와 따옴표 없는 대사도 화자를 살리고 메타데이터는 이름으로 읽지 않는다", () => {
+    const body = "장면 1 — 선착장\n7컷: 솔: 이제 어디로 가지?\n내레이션: 밤이 깊었다.\n효과음: 철컥\n말풍선 대사: 가자.";
+    const input = { source: { ...source, body }, idea: "무전을 끈다.", ko: true, direction: "clue" as const };
+    expect(draftStoryContinuation(input)?.body).toContain("솔은 고개를 돌려");
+    const english = { ...source, body: "Scene 1 — Pier\nPanel 4: Min Jo: Who’s there?\nSFX: click" };
+    const translated = draftStoryContinuation({ ...input, source: english, ko: false, idea: "The line goes quiet." });
+    expect(translated?.body).toContain("Min Jo looks around again.");
+  });
+
+  it("미리 정한 도입을 첫 사건에도 적으면 한 번만 쓴다", () => {
+    const nextOpening = "안개가 걷히자 배가 보인다.";
+    const draft = draftStoryContinuation({
+      source: { ...source, nextOpening }, direction: "relationship", ko: true,
+      idea: nextOpening + "\n배 위에서 신호를 보낸다.\n해나의 손이 떨린다.",
+    });
+    expect(draft?.body.split(nextOpening)).toHaveLength(2);
+    expect(draft?.body).toContain("배 위에서 신호를 보낸다.");
+    expect(draft?.body.endsWith("해나의 손이 떨린다.")).toBe(true);
+  });
+
+  it("콘티 메타데이터와 채택하지 않은 후보를 제외하고, 미리 쓴 다음 도입을 우선한다", () => {
+    const body = "- 장면 연출: 등대가 꺼진다.\n- 말풍선 대사: “불이야!”\n- 나레이션: []\n- 효과음·3D 힌트: 철컥";
+    expect(storyEnding({ ...source, body })).toBe("“불이야!”");
+    expect(storyEnding({ ...source, body: "말풍선: “잠깐!”\n말풍선(다른 후보): “빨리!”" })).toBe("“잠깐!”");
+    expect(storyEnding({ ...source, nextOpening: " 안개가 걷힌다. " })).toBe("안개가 걷힌다.");
+    expect(storyEnding({ ...source, body: "기다렸다. 문이 열린다." })).toBe("문이 열린다.");
+    for (const marker of ["컷 12:", "12컷:", "[12컷]", "[컷 12]"]) {
+      expect(storyEnding({ ...source, body: `문이 열린다.\n${marker} 문 안에 또 문이 있다.` })).toBe("문 안에 또 문이 있다.");
+    }
+  });
+
+  it("비어 있는 회차는 작가의 메모가 있을 때만 시작한다", () => {
+    const empty = { source: { ...source, body: "" }, direction: "clue" as const, ko: false };
+    expect(draftStoryContinuation({ ...empty, idea: " " })).toBeNull();
+    expect(draftStoryContinuation({ ...empty, idea: "Hana picks up the radio." })?.body).toContain("Scene 1 — Same place\nHana picks up the radio.");
+  });
+
+  it("형식이 맞지 않는 AI 결과와 장면 없는 답은 적용하지 않는다", () => {
+    const draft = { title: "8화 · 항로", body: "장면 1 — 등대\n빛이 들어온다.\n장면 2 — 객실\n배가 흔들린다." };
+    expect(parseStoryContinuation(JSON.stringify(draft))).toEqual(draft);
+    for (const content of ["수정했습니다.", "{}", "null", JSON.stringify({ ...draft, title: " " }), JSON.stringify({ ...draft, body: "본문만" })]) {
+      expect(parseStoryContinuation(content)).toBeNull();
+    }
+  });
+});

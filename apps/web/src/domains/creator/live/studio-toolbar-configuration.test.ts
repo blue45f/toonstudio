@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import { defaultStudioAppSettings, DEFAULT_STUDIO_RAIL_TOOL_ORDER, normalizeStudioAppSettings } from "../studio-app-settings";
 import { studioDrawingVisibleTools } from "../drawing/drawing-core-tools";
 import { projectStudioTaskAppSettings } from "../workspace/task-tools";
-import { moveStudioToolbarTool, pinAllStudioToolbarTools, pinStudioToolbarTools, unpinStudioToolbarTools } from "../inspector/toolbar-configuration";
+import {
+  formatStudioRailToolPlainHint,
+  moveStudioToolbarTool,
+  pinAllStudioToolbarTools,
+  pinStudioToolbarTools,
+  STUDIO_RAIL_TOOL_PLAIN_DESCRIPTIONS,
+  STUDIO_TOOLBAR_PRESETS,
+  studioRailToolPlainDescription,
+  unpinStudioToolbarTools,
+} from "../inspector/toolbar-configuration";
 
 function userToolbar(count: number) {
   return normalizeStudioAppSettings({ toolbar: { visibleIds: [...DEFAULT_STUDIO_RAIL_TOOL_ORDER].reverse().slice(0, count), view: "double" } });
@@ -59,5 +68,22 @@ describe("explicit toolbar configuration", () => {
     expect(moved.visibleIds[0]).toBe(toolbar.visibleIds[26]);
     expect(moved.view).toBe("double");
     expect(new Set(moved.visibleIds)).toEqual(new Set(toolbar.visibleIds));
+  });
+  it("provides plain-Korean lead descriptions for every rail tool and preset", () => {
+    for (const id of DEFAULT_STUDIO_RAIL_TOOL_ORDER) {
+      const entry = studioRailToolPlainDescription(id);
+      expect(entry.lead.length).toBeGreaterThan(0);
+      expect(entry.summary.length).toBeGreaterThan(0);
+      expect(entry.lead).not.toMatch(/^(?:Liquify|Dodge|Burn|Marquee|Mesh|Smudge|Pan|Crop)/iu);
+      expect(formatStudioRailToolPlainHint(id)).toContain(entry.lead);
+    }
+    expect(Object.keys(STUDIO_RAIL_TOOL_PLAIN_DESCRIPTIONS)).toHaveLength(DEFAULT_STUDIO_RAIL_TOOL_ORDER.length);
+    expect(studioRailToolPlainDescription("liquify").lead).toBe("밀어서 수정");
+    expect(studioRailToolPlainDescription("dodge-burn").lead).toBe("밝기·어둡기");
+    expect(studioRailToolPlainDescription("marquee-rect").lead).toBe("사각 선택");
+    expect(studioRailToolPlainDescription("vrm3d").lead).toBe("3D 작업실");
+    for (const preset of STUDIO_TOOLBAR_PRESETS) {
+      expect(preset.description.length).toBeGreaterThan(0);
+    }
   });
 });

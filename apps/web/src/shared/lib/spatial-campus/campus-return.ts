@@ -1,4 +1,4 @@
-import { campusProtectedSearch } from "./campus-bindings";
+import { campusProtectedSearch } from "./campus-protected-search";
 
 export const CAMPUS_RETURN_KEY = "toonstudio:campus-return:v1";
 export const CAMPUS_RETURN_TTL = 12 * 60 * 60 * 1000;

@@ -9,7 +9,7 @@ import { STUDIO_VRM_SCENE_DOCUMENT_MAX_BYTES, type StudioVrmSceneDocument } from
 import type { CharacterDocumentV3 } from "./character-document-document";
 
 type Bilingual = (ko: string, en: string) => string;
-type DrawingOptions = Pick<StudioVrmCharacterDrawing, "originalHair" | "outline">;
+type DrawingOptions = Pick<StudioVrmCharacterDrawing, "originalHair" | "outline" | "tone">;
 
 function packPoint(anchor: CharacterSurfaceInkAnchor): StudioVrmInkPoint {
   const base = [anchor.primitiveIndex, anchor.triangleIndex, ...anchor.barycentric,
@@ -99,6 +99,7 @@ export function attachCharacterDrawing(
   const eyes = document.look.eyeHighlight;
   const drawing: StudioVrmCharacterDrawing = {
     version: 1, modelKey,
+    ...(options.tone ? { tone: { ...options.tone } } : {}),
     // 두 눈 함께 편집에서는 양쪽이 같은 객체를 가리킬 수 있다. 원고에는 독립된 값만 넣는다.
     ...(eyes ? { eyeHighlight: { ...eyes, left: { ...eyes.left }, right: { ...eyes.right } } } : {}),
     groom: bindGroom(document.groom, from, modelKey),

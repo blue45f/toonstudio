@@ -13,7 +13,7 @@ import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 export const STUDIO_BG3D_BUNDLED_ENVIRONMENT_LIBRARY_ENTRIES = Object.freeze(
   STUDIO_BG3D_ENVIRONMENT_ASSETS.map((asset): Bg3dModelLibraryEntry => {
     const review = evaluateStudioBg3dAssetReview(asset, STUDIO_BG3D_ASSET_REVIEW_RECEIPTS);
-    const license = asset.provenance.license === "CC0-1.0"
+    const license = asset.provenance.attributionRequired ? asset.provenance.license : asset.provenance.license === "CC0-1.0"
       ? bg3dPanelStatusText("studio.bg3dPanelStatus.bundled.cc0License", "CC0 번들")
       : bg3dPanelStatusText("studio.bg3dPanelStatus.bundled.providerLicense", { provider: asset.provenance.provider ?? "Provider" }, "{provider} 약관 번들");
     const quality = review.status === "unreviewed"

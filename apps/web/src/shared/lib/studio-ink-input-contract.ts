@@ -1,1 +1,25 @@
-export * from "@toonstudio/contracts/studio-ink-input-contract";
+export {
+  STUDIO_INK_INPUT_AUTHORITATIVE_SAMPLE_POLICY,
+  STUDIO_INK_INPUT_CONTRACT_KIND,
+  STUDIO_INK_INPUT_CONTRACT_V2_VERSION,
+  STUDIO_INK_INPUT_CONTRACT_VERSION,
+  STUDIO_INK_INPUT_PREDICTION_POLICY,
+  STUDIO_INK_INPUT_PRIVACY_POLICY,
+  STUDIO_INK_INPUT_TRANSPORT,
+  STUDIO_INK_INPUT_V2_MAX_CONTACT_DIMENSION,
+  STUDIO_INK_INPUT_V2_MAX_TIME_OFFSET_MS,
+  captureStudioInkInputContractV1,
+  captureStudioInkInputContractV2,
+  isStudioInkInputContractV1,
+  isStudioInkInputContractV2,
+  normalizeStudioInkInputContract,
+} from "@toonstudio/contracts/studio-ink-input-contract";
+export type {
+  StudioInkInputChannelSemanticsV1,
+  StudioInkInputChannelSemanticsV2,
+  StudioInkInputContract,
+  StudioInkInputContractV1,
+  StudioInkInputContractV2,
+  StudioInkPointerType,
+  StudioInkPressureSource,
+} from "@toonstudio/contracts/studio-ink-input-contract";

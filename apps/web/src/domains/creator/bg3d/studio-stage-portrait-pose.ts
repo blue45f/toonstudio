@@ -165,7 +165,28 @@ function aimArm(
 
 type Turn = { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] };
 
-/** 새 배역의 겉옷과 손 길이에 맞게 오른팔 세 마디만 푼다. 손가락과 반대편 소품은 별도로 편집한다. */
+function applyTurn(parent: Quaternion, bone: Frame, turns: readonly Turn[]) {
+  const turn = turns.find(item => item.jointKey === bone.key);
+  return turn && parent.multiply(bone.rotation).multiply(new Quaternion(...turn.rotation))
+    .multiply(bone.rotation.clone().invert()).normalize();
+}
+
+// 정면이 +Z인 모델 좌표계에서 왼쪽 위팔을 연다. 팔꿈치 굽힘과 손등의 방향은 그대로 둔다.
+function clearFreeArm(changes: Offset[], slots: Slots, turns: readonly Turn[], chest: Quaternion) {
+  const degrees = slots.get("leftUpperArm")?.freeArmDegrees;
+  if (!degrees || !Number.isFinite(degrees) || degrees < 0 || degrees > 30) return;
+  const arm = frame(slots.get("leftUpperArm")), elbow = frame(slots.get("leftLowerArm")), wrist = frame(slots.get("leftHand"));
+  if (!arm || !elbow || !wrist) return;
+  const upper = applyTurn(chest.clone(), arm, turns);
+  const lower = upper && applyTurn(upper.clone(), elbow, turns);
+  const hand = lower && applyTurn(lower.clone(), wrist, turns);
+  if (!upper || !lower || !hand) return;
+  const outward = rotation([0, 0, degrees]);
+  add(changes, arm, chest, upper.premultiply(outward));
+  add(changes, wrist, lower.premultiply(outward), hand);
+}
+
+/** 짝다리 기본 자세에만 의상별 여유를 반영한다. 저장된 관절과 손 소품은 별도로 적용한다. */
 export function restHandAtWaist(
   joints: readonly StageJointDescriptorLike[], slots: Slots, turns: readonly Turn[],
 ): readonly Turn[] {
@@ -186,10 +207,7 @@ export function restHandAtWaist(
   const chest = new Quaternion();
   const shoulder = new Vector3();
   for (const [bone, child] of [[hip, waist], [waist, torso], [torso, arm]] as const) {
-    const turn = turns.find(item => item.jointKey === bone.key);
-    if (turn) {
-      chest.multiply(bone.rotation).multiply(new Quaternion(...turn.rotation)).multiply(bone.rotation.clone().invert()).normalize();
-    }
+    applyTurn(chest, bone, turns);
     shoulder.add(child.origin.clone().sub(bone.origin).applyQuaternion(chest));
   }
   const forward = middle.origin.clone().sub(wrist.origin);
@@ -213,6 +231,7 @@ export function restHandAtWaist(
   const changes: Offset[] = [];
   if (!aimArm(changes, arm, elbow, wrist, chest, { forward: forward.normalize(), palm },
     [...reach, tip.toArray(), normal.toArray()])) return turns;
+  clearFreeArm(changes, slots, turns, chest);
   return turns.map(turn => changes.find(change => change.jointKey === turn.jointKey) ?? turn);
 }
 

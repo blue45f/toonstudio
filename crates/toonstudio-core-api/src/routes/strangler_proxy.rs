@@ -26,7 +26,7 @@ const STRANGLER_PREFIXES: &[(&str, &str)] = &[];
 
 // These native domains are still upstream-owned in hybrid Postgres mode.
 // Match before the broad /api/admin and /api/creator legacy prefixes.
-const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
+pub const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/socket.io", "studio-live"),
     ("/api/studio/projects", "studio-project-persistence"),
     ("/api/studio/shared-projects", "studio-project-persistence"),
@@ -103,7 +103,7 @@ const NATIVE_LEDGER_PREFIXES: &[(&str, &str)] = &[
     ("/api/creator-marketplace", "creator-marketplace"),
 ];
 
-const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
+pub const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
     ("/api/auth/sso", "organization-sso"),
     ("/api/auth/oauth", "auth-oauth"),
     ("/api/auth/email/verification", "auth-email-verification"),
@@ -160,6 +160,9 @@ pub fn identify_remaining_module_with_mode(
     path: &str,
     rust_db_authoritative: bool,
 ) -> Option<&'static str> {
+    if rust_db_authoritative && STRANGLER_PREFIXES.is_empty() {
+        return None;
+    }
     if super::education::is_education_lti_path(path) {
         return (!rust_db_authoritative).then_some("education-lti");
     }
@@ -364,10 +367,13 @@ fn forward_http(
     let origin = UpstreamOrigin::parse(upstream_origin)?;
     let mut stream = UpstreamStream::connect(&origin, Duration::from_secs(15))?;
 
-    let mut out = BytesMut::with_capacity(512);
-    out.extend_from_slice(format!("{} {target} HTTP/1.1\r\n", req.method.as_str()).as_bytes());
-    out.extend_from_slice(format!("Host: {}\r\n", origin.host_header).as_bytes());
-    out.extend_from_slice(b"Connection: close\r\n");
+    let mut out = Vec::with_capacity(256 + req.headers.len() * 48);
+    out.extend_from_slice(req.method.as_str().as_bytes());
+    out.push(b' ');
+    out.extend_from_slice(target.as_bytes());
+    out.extend_from_slice(b" HTTP/1.1\r\nHost: ");
+    out.extend_from_slice(origin.host_header.as_bytes());
+    out.extend_from_slice(b"\r\nConnection: close\r\n");
     for (k, v) in &req.headers {
         if matches!(
             k.as_str(),
@@ -386,16 +392,24 @@ fn forward_http(
         {
             continue;
         }
-        out.extend_from_slice(format!("{k}: {v}\r\n").as_bytes());
+        out.extend_from_slice(k.as_bytes());
+        out.extend_from_slice(b": ");
+        out.extend_from_slice(v.as_bytes());
+        out.extend_from_slice(b"\r\n");
     }
-    out.extend_from_slice(format!("X-Request-Id: {}\r\n", ctx.request_id).as_bytes());
+    out.extend_from_slice(b"X-Request-Id: ");
+    out.extend_from_slice(ctx.request_id.as_bytes());
+    out.extend_from_slice(b"\r\n");
     if !req.body.is_empty()
         || matches!(
             req.method,
             HttpMethod::Post | HttpMethod::Put | HttpMethod::Patch
         )
     {
-        out.extend_from_slice(format!("Content-Length: {}\r\n", req.body.len()).as_bytes());
+        let mut lbuf = itoa::Buffer::new();
+        out.extend_from_slice(b"Content-Length: ");
+        out.extend_from_slice(lbuf.format(req.body.len()).as_bytes());
+        out.extend_from_slice(b"\r\n");
     }
     out.extend_from_slice(b"\r\n");
     write_pair(&mut stream, &out, &req.body)
@@ -503,17 +517,25 @@ pub fn handle_websocket_upgrade(
         }
     };
 
-    let mut upgrade_wire = BytesMut::with_capacity(512);
-    upgrade_wire.extend_from_slice(format!("GET {target} HTTP/1.1\r\n").as_bytes());
-    upgrade_wire.extend_from_slice(format!("Host: {}\r\n", origin.host_header).as_bytes());
+    let mut upgrade_wire = Vec::with_capacity(256 + req.headers.len() * 48);
+    upgrade_wire.extend_from_slice(b"GET ");
+    upgrade_wire.extend_from_slice(target.as_bytes());
+    upgrade_wire.extend_from_slice(b" HTTP/1.1\r\nHost: ");
+    upgrade_wire.extend_from_slice(origin.host_header.as_bytes());
+    upgrade_wire.extend_from_slice(b"\r\n");
     for (k, v) in &req.headers {
         if matches!(k.as_str(), "host" | "x-request-id") || has_crlf_or_nul(k) || has_crlf_or_nul(v)
         {
             continue;
         }
-        upgrade_wire.extend_from_slice(format!("{k}: {v}\r\n").as_bytes());
+        upgrade_wire.extend_from_slice(k.as_bytes());
+        upgrade_wire.extend_from_slice(b": ");
+        upgrade_wire.extend_from_slice(v.as_bytes());
+        upgrade_wire.extend_from_slice(b"\r\n");
     }
-    upgrade_wire.extend_from_slice(format!("X-Request-Id: {}\r\n\r\n", ctx.request_id).as_bytes());
+    upgrade_wire.extend_from_slice(b"X-Request-Id: ");
+    upgrade_wire.extend_from_slice(ctx.request_id.as_bytes());
+    upgrade_wire.extend_from_slice(b"\r\n\r\n");
     if write_pair(&mut upstream, &upgrade_wire, buffered_tail).is_err() {
         let err = ApiError::new(
             502,
@@ -626,24 +648,29 @@ fn write_ws_http_response(stream: &mut TcpStream, res: HttpResponse) {
         ResponseBody::Bytes(b) => b,
         ResponseBody::SseFrames(_) | ResponseBody::SseChannel(_, _) => Bytes::new(),
     };
-    let mut wire = BytesMut::with_capacity(256);
-    wire.extend_from_slice(format!("HTTP/1.1 {} {reason}\r\n", res.status).as_bytes());
+    let mut ibuf = itoa::Buffer::new();
+    let mut lbuf = itoa::Buffer::new();
+    let mut wire = Vec::with_capacity(256 + res.headers.len() * 48);
+    wire.extend_from_slice(b"HTTP/1.1 ");
+    wire.extend_from_slice(ibuf.format(res.status).as_bytes());
+    wire.push(b' ');
+    wire.extend_from_slice(reason.as_bytes());
+    wire.extend_from_slice(b"\r\n");
     for (k, v) in &res.headers {
         if !k.eq_ignore_ascii_case("content-length")
             && !k.eq_ignore_ascii_case("connection")
             && !has_crlf_or_nul(k)
             && !has_crlf_or_nul(v)
         {
-            wire.extend_from_slice(format!("{k}: {v}\r\n").as_bytes());
+            wire.extend_from_slice(k.as_bytes());
+            wire.extend_from_slice(b": ");
+            wire.extend_from_slice(v.as_bytes());
+            wire.extend_from_slice(b"\r\n");
         }
     }
-    wire.extend_from_slice(
-        format!(
-            "Content-Length: {}\r\nConnection: close\r\n\r\n",
-            bytes.len()
-        )
-        .as_bytes(),
-    );
+    wire.extend_from_slice(b"Content-Length: ");
+    wire.extend_from_slice(lbuf.format(bytes.len()).as_bytes());
+    wire.extend_from_slice(b"\r\nConnection: close\r\n\r\n");
     let _ = write_pair(stream, &wire, &bytes);
     let _ = stream.flush();
 }

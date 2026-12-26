@@ -9,7 +9,7 @@ import type {
   StudioVrmBoneRest,
   StudioVrmProportions,
   StudioVrmVec3,
-} from "./studio-vrm-proportion-core";
+} from "./studio-vrm-proportion-schema";
 
 /** 본 계층을 거슬러 오를 때의 깊이 상한. 끊기거나 순환하는 스냅샷에서 무한 루프를 막는다. */
 export const MAX_BONE_DEPTH = 64;
@@ -34,7 +34,7 @@ export function shoulderSpanOffset(offset: StudioVrmVec3, p: StudioVrmProportion
 }
 
 function chainLengthY(
-  byName: Map<StudioHumanoidBoneName, StudioVrmBoneRest>,
+  byName: ReadonlyMap<StudioHumanoidBoneName, StudioVrmBoneRest>,
   from: StudioHumanoidBoneName,
   to: StudioHumanoidBoneName
 ): number {
@@ -52,7 +52,7 @@ function chainLengthY(
 }
 
 export function hipsTargetOffset(
-  byName: Map<StudioHumanoidBoneName, StudioVrmBoneRest>,
+  byName: ReadonlyMap<StudioHumanoidBoneName, StudioVrmBoneRest>,
   hips: StudioVrmBoneRest,
   p: StudioVrmProportions
 ): StudioVrmVec3 {

@@ -1,52 +1,47 @@
-import { buildProductionWorkflowTasks, canonicalProductionProcessKey } from "@toonstudio/contracts/production-workflow";
-import "./production-workboard.css";
-import { Filter } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import "./production-hub-i18n";
 import { type ProductionProjectAggregate, type ProductionSavedView, type ProductionTask, type ProductionTaskStatus } from "@toonstudio/contracts/production";
+import { buildProductionWorkflowTasks } from "@toonstudio/contracts/production-workflow";
+import { Filter } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
-import { BoardColumns } from "./board/BoardColumns";
-import { BoardHeader } from "./board/BoardHeader";
-import { BoardQuickAdd } from "./board/BoardQuickAdd";
-import { BoardSelectionBar } from "./board/BoardSelectionBar";
-import { BoardShortcutHelp } from "./board/BoardShortcutHelp";
-import { BoardToast } from "./board/BoardToast";
-import { boardStatusById } from "./board/board-card-model";
-import { boardCardElements, boardCardId, focusBoardCardById } from "./board/board-focus";
-import { boardProcessOptions, buildQuickAddTasks } from "./board/board-new-task";
-import { applyColumnOrder, neighborBeforeId, placeInColumnOrder, pruneBoardOrder, withColumnOrder, type ProductionBoardOrder } from "./board/board-order";
-import { groupBoardLanes, laneIdForTask } from "./board/board-swimlanes";
-import { boardWipForMove } from "./board/board-wip";
-import { useBoardActions } from "./board/use-board-actions";
-import { useBoardDnd, type BoardDropTarget } from "./board/use-board-dnd";
-import { useBoardOptimistic } from "./board/use-board-optimistic";
-import { useProductionBoardOrder } from "./board/use-board-order";
-import { useBoardShortcuts, type BoardMoveDirection } from "./board/use-board-shortcuts";
-import type { ProductionClientCommand } from "./production-api";
-import { resolveBoardRoleProcess, useBoardRoleDefaultFilters } from "./production-board-role-defaults";
-import { orderedProductionColumns, collapsedProductionColumns } from "./production-board-columns";
-import { previewProductionBoardMove } from "./production-board-move-preview";
-import { productionMineAssignments } from "./production-project-dashboard-model";
-import { UnavailableProductionBoardTaskLink } from "./production-handoff-task-link";
-import { useProductionBoardTaskLink } from "./use-production-board-task-link";
+import "./production-workboard.css";
+import "./production-hub-i18n";
 import { ProductionBoardColumnSettings } from "./ProductionBoardColumnSettings";
 import { ProductionBoardFilters } from "./ProductionBoardFilters";
 import { ProductionBoardScroller } from "./ProductionBoardScroller";
 import { ProductionBoardTaskCard } from "./ProductionBoardTaskCard";
 import { ProductionProcessBoard } from "./ProductionProcessBoard";
-import { ProductionTaskBulkEditor } from "./ProductionTaskBulkEditor";
-import { ProductionTaskEditor } from "./ProductionTaskEditor";
+import { ProductionEpisodeWizard, ProductionFlowStageFilterChips } from "./ProductionWorkBoardFlowStrip";
+import {
+  ProductionWorkBoardDragPreview,
+  ProductionWorkBoardOverlays,
+} from "./ProductionWorkBoardOverlays";
+import { BoardColumns } from "./board/BoardColumns";
+import { BoardHeader } from "./board/BoardHeader";
+import { BoardQuickAdd } from "./board/BoardQuickAdd";
+import { boardStatusById } from "./board/board-card-model";
+import { boardCardElements } from "./board/board-focus";
+import { boardProcessOptions, buildQuickAddTasks } from "./board/board-new-task";
+import { applyColumnOrder, pruneBoardOrder, type ProductionBoardOrder } from "./board/board-order";
+import { groupBoardLanes, laneIdForTask } from "./board/board-swimlanes";
+import { useBoardActions } from "./board/use-board-actions";
+import { useBoardCardMovement, useBoardRoleDefaultsSync } from "./board/use-board-card-movement";
+import { useBoardOptimistic } from "./board/use-board-optimistic";
+import { useProductionBoardOrder } from "./board/use-board-order";
+import { useBoardShortcuts } from "./board/use-board-shortcuts";
+import type { ProductionClientCommand } from "./production-api";
+import { collapsedProductionColumns, orderedProductionColumns } from "./production-board-columns";
+import { boardMenuItems, selectableTaskIds } from "./production-board-menu";
+import { FILTER_ONLY_KEYS, VIEW_KEYS } from "./production-board-view-keys";
+import { isProductionTaskBulkEditable } from "./production-bulk-task-edit";
+import { productionErrorMessage } from "./production-error-message";
 import {
   matchesProductionFlowStageFilter,
   type ProductionFlowStageFilter,
 } from "./production-flow-stage-filter";
-import { ProductionEpisodeWizard, ProductionFlowStageFilterChips } from "./ProductionWorkBoardFlowStrip";
-import { ProductionWorkflowDesigner } from "./ProductionWorkflowDesigner";
-import { ProductionWorkBoardDialogs } from "./ProductionWorkBoardDialogs";
-import { isProductionTaskBulkEditable } from "./production-bulk-task-edit";
-import { boardMenuItems, selectableTaskIds } from "./production-board-menu";
-import { FILTER_ONLY_KEYS, VIEW_KEYS } from "./production-board-view-keys";
+import { UnavailableProductionBoardTaskLink } from "./production-handoff-task-link";
+import { hubLabelText } from "./production-hub-text";
+import { productionMineAssignments } from "./production-project-dashboard-model";
 import { productionText, useProductionCopy } from "./production-workboard-copy";
 import {
   BOARD_COLUMNS,
@@ -57,13 +52,14 @@ import {
   readProductionBoardGroup,
   readProductionBoardLayout,
   type ProductionBoardColumn,
-} from "./production-workboard-model"; import { productionErrorMessage } from "./production-error-message";
+} from "./production-workboard-model";
+import { useProductionBoardTaskLink } from "./use-production-board-task-link";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
-import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useT } from "@/shared/lib/i18n";
-import { cn } from "@/shared/lib/utils"; import { hubLabelText } from "./production-hub-text";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { cn } from "@/shared/lib/utils";
 
 interface Props {
   readonly aggregate: ProductionProjectAggregate;
@@ -80,7 +76,6 @@ const FIELD =
   "min-h-11 min-w-0 rounded-xl border border-line bg-card px-3 py-2 text-sm text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 const NO_IDS: readonly string[] = [];
 const PAGE_SIZE = 40;
-const ProductionTaskOutputEntry = lazy(() => import("./ProductionTaskOutputEntry"));
 export function ProductionWorkBoard(props: Props) {
   return <ProductionWorkBoardForProject key={props.aggregate.projectId} {...props} />;
 }
@@ -159,48 +154,14 @@ function ProductionWorkBoardForProject({
       ),
     [setParams],
   );
-  // R-4: 주소에 필터가 하나도 없을 때만 직군 기본값을 한 번 골라 둔다. 사용자가 이미
-  // 고른 필터(공유 링크·저장된 보기 포함)는 덮지 않고, 한 번 적용한 뒤에는 사용자가
-  // 바꾸거나 지워도 다시 적용하지 않는다.
-  const roleDefaults = useBoardRoleDefaultFilters();
-  const roleDefaultAppliedRef = useRef(false);
-  const [roleDefaultActive, setRoleDefaultActive] = useState(false);
-  const availableProcesses = useMemo(
-    () =>
-      new Set([
-        ...(aggregate.workflowProfile?.steps.map((step) => canonicalProductionProcessKey(step.key)) ?? []),
-        ...aggregate.tasks.map((task) => canonicalProductionProcessKey(task.processKey)),
-      ]),
-    [aggregate],
-  );
-  useEffect(() => {
-    if (!roleDefaults || roleDefaultAppliedRef.current) return;
-    roleDefaultAppliedRef.current = true;
-    if (FILTER_ONLY_KEYS.some((key) => params.has(key))) return;
-    const next = new URLSearchParams(params);
-    let applied = false;
-    if (roleDefaults.focus && roleDefaults.focus !== "all") {
-      next.set("boardFocus", roleDefaults.focus);
-      applied = true;
-    }
-    if (roleDefaults.processCandidates) {
-      const process = resolveBoardRoleProcess(roleDefaults.processCandidates, availableProcesses);
-      if (process) {
-        next.set("boardProcess", process);
-        applied = true;
-      }
-    }
-    if (applied) {
-      setParams(next, { replace: true });
-      setRoleDefaultActive(true);
-    }
-  }, [roleDefaults, params, setParams, availableProcesses]);
+  // R-4: 주소에 필터가 하나도 없을 때만 직군 기본값을 한 번 골라 둔다.
+  const { roleDefaultActive, setRoleDefaultActive } = useBoardRoleDefaultsSync(aggregate, params, setParams);
   const handleFilter = useCallback(
     (key: string, value: string) => {
       if (key === "boardFocus" || key === "boardProcess") setRoleDefaultActive(false);
       setFilter(key, value);
     },
-    [setFilter],
+    [setFilter, setRoleDefaultActive],
   );
   const openWorkflow = useCallback(() => setWorkflowOpen(true), [setWorkflowOpen]);
   const actions = useBoardActions({
@@ -292,128 +253,31 @@ function ProductionWorkBoardForProject({
   );
 
   // ───── 끌어 옮기기·키보드 이동 ─────
-  const restoreFocusAfter = (taskId: string | null) => {
-    if (!taskId) return;
-    window.requestAnimationFrame(() =>
-      window.requestAnimationFrame(() => {
-        if (rootRef.current) focusBoardCardById(rootRef.current, taskId);
-      }),
-    );
-  };
-  const handleDrop = (ids: readonly string[], target: BoardDropTarget) => {
-    if (!canEdit) return;
-    const column = dropColumns.find((entry) => entry.id === target.columnId);
-    if (!column) return;
-    const byId = new Map(aggregate.tasks.map((task) => [task.id, task]));
-    const moving = ids.filter((id) => byId.has(id));
-    if (moving.length === 0) return;
-    if (moving.some((id) => pendingIds.has(id))) {
-      actions.show({ tone: "warning", message: bt("저장 중인 카드는 잠시 뒤에 옮길 수 있어요", "Wait a moment — that card is still saving") });
-      return;
-    }
-    const active = document.activeElement;
-    const focused = active instanceof HTMLElement && rootRef.current?.contains(active) ? boardCardId(active.closest("[data-production-task]")) : null;
-    const outside = moving.filter((id) => {
-      const task = byId.get(id);
-      return task ? !column.statuses.includes(task.status) : false;
-    });
-    const fullIds = columnFullIds(column);
-    const nextIds = placeInColumnOrder(fullIds, moving, target.beforeId);
-    const reordered = nextIds.some((id, index) => id !== fullIds[index]) || nextIds.length !== fullIds.length;
-    const nextOrder = withColumnOrder(orderPruned, column.id, nextIds);
-    const applyOrder = () => {
-      setOrder(nextOrder);
-      if (filters.sort !== "manual") setFilter("boardSort", "manual");
-    };
-    if (outside.length === 0) {
-      if (!reordered) return;
-      applyOrder();
-      const message = bt("카드 순서를 바꿨어요.", "Card order updated.");
-      actions.announce(message);
-      actions.show({
-        tone: "success",
-        message,
-        detail: persistOrder
-          ? bt("‘직접 정렬’로 보여 드려요. 이 순서는 프로젝트에 저장되어 팀원도 같은 순서로 봐요.", "Now shown as Manual order. It's saved to the project, so your team sees the same order.")
-          : bt("‘직접 정렬’로 보여 드려요. 샘플에서는 이 탭에서만 유지되고 새로고침하면 처음으로 돌아가요.", "Now shown as Manual order. In the sample it only lasts in this tab and resets on reload."),
-        action: { label: bt("되돌리기", "Undo"), run: () => setOrder(orderPruned) },
-      });
-      restoreFocusAfter(focused);
-      return;
-    }
-    void actions
-      .moveStatus(outside, column.target, {
-        columnLabel: bt(column.title, column.titleEn),
-        onOptimistic: applyOrder,
-        onRollback: () => setOrder(orderPruned),
-      })
-      .then((saved) => {
-        if (saved) setSelection([]);
-      });
-    restoreFocusAfter(focused);
-  };
-  const dropColumnIds = useMemo(() => dropColumns.map((column) => column.id), [dropColumns]);
-  const dnd = useBoardDnd({
-    root: rootRef,
-    enabled: canEdit && layout === "board",
-    contextKey: JSON.stringify([serverAggregate.projectId, filterKey, layout, group]),
-    columnIds: dropColumnIds,
-    idsFor: (id) => (selectedIds.includes(id) ? selectedIds : [id]),
+  const { dnd, drag, dragPreview, dropFor, moveCard, restoreFocusAfter } = useBoardCardMovement({
+    rootRef,
+    projectId: serverAggregate.projectId,
+    filterKey,
+    layout,
+    group,
+    canEdit,
+    persistOrder,
+    now,
+    aggregate,
+    dropColumns,
+    filters,
+    orderPruned,
+    setOrder,
+    setFilter,
+    selectedIds,
+    setSelection,
+    pendingIds,
+    columnFullIds,
+    cellTasks,
     locate,
-    locked: (id) => pendingIds.has(id),
-    onDrop: handleDrop,
+    actions,
+    bt,
+    modelTranslate,
   });
-  const { drag } = dnd;
-  const dragPreview = useMemo(() => {
-    const target = drag?.target;
-    if (!drag || !target) return null;
-    const column = dropColumns.find((entry) => entry.id === target.columnId);
-    if (!column) return null;
-    const outside = drag.ids.filter((id) => {
-      const task = aggregate.tasks.find((entry) => entry.id === id);
-      return task ? !column.statuses.includes(task.status) : false;
-    });
-    if (outside.length === 0) {
-      return { column, allowed: true, reason: bt("같은 열에서 순서만 바꿔요", "Only reorders within this column"), wip: [] as { text: string; over: boolean }[] };
-    }
-    const preview = previewProductionBoardMove(aggregate, outside, column.target, new Date(now).toISOString(), modelTranslate);
-    const wip = boardWipForMove(aggregate, outside, column.target, bt)
-      .filter((entry) => entry.limit !== null)
-      .map((entry) => ({
-        text: `${entry.name} ${entry.count + entry.incoming}/${entry.limit}`,
-        over: entry.limit !== null && entry.count + entry.incoming > entry.limit,
-      }));
-    return { column, allowed: preview.allowed, reason: preview.reason, wip };
-  }, [aggregate, bt, drag, dropColumns, now, modelTranslate]);
-  const dropFor = (columnId: string, laneId: string | null) =>
-    drag?.target && dragPreview && drag.target.columnId === columnId && (laneId === null || drag.target.laneId === laneId)
-      ? { beforeId: drag.target.beforeId, allowed: dragPreview.allowed, reason: dragPreview.reason, wip: dragPreview.wip }
-      : null;
-  const moveCard = (taskId: string, direction: BoardMoveDirection) => {
-    if (!canEdit || layout !== "board") return;
-    const place = locate(taskId);
-    if (!place) return;
-    const ids = selectedIds.includes(taskId) ? selectedIds : [taskId];
-    if (direction === "left" || direction === "right") {
-      const index = dropColumns.findIndex((column) => column.id === place.columnId);
-      const next = dropColumns[index + (direction === "right" ? 1 : -1)];
-      if (!next) {
-        actions.announce(bt("더 옮길 열이 없어요.", "There are no more columns that way."));
-        return;
-      }
-      handleDrop(ids, { columnId: next.id, laneId: place.laneId, beforeId: null });
-      return;
-    }
-    const column = dropColumns.find((entry) => entry.id === place.columnId);
-    if (!column) return;
-    const beforeId = neighborBeforeId(cellTasks(column, place.laneId).map((task) => task.id), taskId, direction === "up" ? -1 : 1);
-    if (beforeId === undefined) {
-      actions.announce(bt("이 열에서 더 옮길 곳이 없어요.", "Already at the edge of this column."));
-      return;
-    }
-    handleDrop([taskId], { columnId: place.columnId, laneId: place.laneId, beforeId });
-    restoreFocusAfter(taskId);
-  };
 
   // ───── 단축키 ─────
   useBoardShortcuts(rootRef, {
@@ -737,24 +601,13 @@ function ProductionWorkBoardForProject({
             ? bt("공정별 보기: 열은 공정이고, 카드의 '상태 이동'으로 진행 상태를 바꿔요. 열 머리의 숫자는 지금 작업 중인 수와 팀 한도예요.", "Process view: columns are processes; change status with each card's status menu. Column headers show work in progress and the team limit.")
             : bt("목록 보기: 카드의 '상태 이동'으로 진행 상태를 바꿔요.", "List view: change status with each card's status menu.")}
       </p>
-      {drag && dragPreview && columnTitle ? (
-        <div
-          role="status"
-          aria-live="polite"
-          data-testid="production-move-preview"
-          className="pointer-events-none fixed inset-x-4 top-20 z-[170] mx-auto max-w-xl rounded-xl border border-accent bg-panel p-3 text-sm shadow-lg"
-        >
-          <strong className="break-words">
-            {dragTask ? `${dragTask.title}${drag.ids.length > 1 ? ` ${formatI18nTemplate(bt("외 {v0}개", "+{v0} more"), { v0: String(drag.ids.length - 1) })}` : ""}` : `${drag.ids.length} ${bt("개 작업 이동", "tasks selected for moving")}`}
-          </strong>
-          <p className="mt-1 break-words">
-            {columnTitle} · {dragPreview.reason}
-          </p>
-          {drag.kind === "keyboard" ? (
-            <p className="mt-1 text-xs text-fg-2">{bt("Enter로 놓기 · Esc로 취소", "Enter to drop · Esc to cancel")}</p>
-          ) : null}
-        </div>
-      ) : null}
+      <ProductionWorkBoardDragPreview
+        drag={drag}
+        dragTask={dragTask}
+        columnTitle={columnTitle}
+        reason={dragPreview?.reason ?? null}
+        bt={bt}
+      />
       {visible.length === 0 && aggregate.tasks.length > 0 ? (
         <div className="rounded-3xl border border-dashed border-line bg-card p-8 text-center">
           <Filter size={28} className="mx-auto mb-4 text-accent" aria-hidden="true" />
@@ -808,61 +661,46 @@ function ProductionWorkBoardForProject({
           </ProductionBoardScroller>
         </>
       )}
-      {canEdit && selection.length > 0 ? (
-        <BoardSelectionBar
-          visible={visible}
-          selectedIds={selectedIds}
-          canBulkEdit={canBulkEdit}
-          busy={dialogBusy}
-          target={bulkTarget}
-          onTargetChange={setBulkTarget}
-          onSelectAll={selectVisible}
-          onClear={() => setSelection([])}
-          onMove={() => void moveSelected()}
-          onBulkEdit={() => setBulkTasks(selectedTasks)}
-        />
-      ) : null}
-      <Suspense fallback={null}><ProductionTaskOutputEntry aggregate={aggregate} task={selectedTasks.length === 1 ? selectedTasks[0] : null} canEdit={canEdit} execute={execute} /></Suspense><BoardToast toast={actions.toast} onDismiss={actions.dismissToast} />
-      {helpOpen ? <BoardShortcutHelp onClose={() => setHelpOpen(false)} /> : null}
-      {bulkTasks ? (
-        <ProductionTaskBulkEditor
-          aggregate={aggregate}
-          tasks={bulkTasks}
-          canEdit={canEdit}
-          execute={execute}
-          onClose={() => setBulkTasks(null)}
-          onSaved={(count) => {
-            setBulkTasks(null);
-            setSelection([]);
-            actions.announce(`${count}개 작업의 선택한 필드를 변경했어요.`);
-            actions.show({ tone: "success", message: `${count}개 작업의 선택한 필드를 변경했어요.` });
-          }}
-        />
-      ) : null}
-      {workflowOpen ? (
-        <ProductionWorkflowDesigner aggregate={aggregate} canManage={canManage} execute={execute} onClose={() => setWorkflowOpen(false)} />
-      ) : null}
-      {editor ? (
-        <ProductionTaskEditor
-          key={editor.task.id}
-          aggregate={aggregate}
-          task={editor.task}
-          isNew={editor.isNew}
-          presentation={editor.isNew ? "dialog" : "drawer"}
-          onMoveStatus={editor.isNew ? undefined : (status) => moveOne(editor.task, status)}
-          canEdit={canEdit}
-          execute={execute}
-          handoffReturnHref={manualEditor ? null : taskLink?.returnHref}
-          onClose={() => { setEditor(null); if (taskLink?.requested) clearTaskLink(); }}
-        />
-      ) : null}
-      <ProductionWorkBoardDialogs
+      <ProductionWorkBoardOverlays
         aggregate={aggregate}
         canEdit={canEdit}
         canManage={canManage}
+        execute={execute}
+        visible={visible}
+        selection={selection}
+        selectedIds={selectedIds}
+        selectedTasks={selectedTasks}
+        canBulkEdit={canBulkEdit}
         dialogBusy={dialogBusy}
         dialogError={dialogError}
         fieldClassName={FIELD}
+        bulkTarget={bulkTarget}
+        setBulkTarget={setBulkTarget}
+        onSelectAll={selectVisible}
+        onClearSelection={() => setSelection([])}
+        onMoveSelected={() => void moveSelected()}
+        onOpenBulkEdit={() => setBulkTasks(selectedTasks)}
+        toast={actions.toast}
+        onDismissToast={actions.dismissToast}
+        helpOpen={helpOpen}
+        onCloseHelp={() => setHelpOpen(false)}
+        bulkTasks={bulkTasks}
+        onCloseBulkTasks={() => setBulkTasks(null)}
+        onBulkSaved={(count) => {
+          setBulkTasks(null);
+          setSelection([]);
+          actions.announce(`${count}개 작업의 선택한 필드를 변경했어요.`);
+          actions.show({ tone: "success", message: `${count}개 작업의 선택한 필드를 변경했어요.` });
+        }}
+        workflowOpen={workflowOpen}
+        onCloseWorkflow={() => setWorkflowOpen(false)}
+        editor={editor}
+        onMoveOne={moveOne}
+        handoffReturnHref={manualEditor ? null : taskLink?.returnHref}
+        onCloseEditor={() => {
+          setEditor(null);
+          if (taskLink?.requested) clearTaskLink();
+        }}
         generationOpen={generationOpen}
         generationEpisode={generationEpisode}
         setGenerationEpisode={setGenerationEpisode}

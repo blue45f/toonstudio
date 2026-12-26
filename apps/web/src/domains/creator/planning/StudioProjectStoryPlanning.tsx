@@ -22,6 +22,7 @@ import { ensureStudioProjectWorkspaceState } from "../project/project-workspace-
 import { r3c04StatusText } from "../studio-creator-workflow-status-i18n";
 import { StudioCharacterCoverageMap } from "./StudioCharacterCoverageMap";
 import { StudioCharacterSheetPanel } from "./StudioCharacterSheetPanel";
+import { appendStudioEpisodeDraft, episodeDisplayTitle } from "./studio-episode-continuation";
 import { StudioEpisodeStoryPage } from "./StudioEpisodeStoryPage";
 import type { ForeshadowSeedDraft } from "./StudioForeshadowLedgerPanel";
 import { StudioReaderReactionQuoteCard } from "./StudioReaderReactionQuoteCard";
@@ -355,11 +356,11 @@ function EpisodeSynopsisSurface({
   const appearances = useMemo(() => deriveCharacterAppearancesFromPlans(planning?.plans ?? []), [planning]);
   const activePlan = useMemo(() => planning?.plans.find((plan) => plan.episodeId === pickedEpisodeId) ?? planning?.plans[0] ?? null, [planning, pickedEpisodeId]);
   const liveTelemetry = useMemo(() => deriveEpisodeTelemetryFromPlanningSurfaces({
-    episodeTitleKo: activePlan ? `${activePlan.episodeNumber}화 · ${activePlan.title.trim() || "회차 기획"}` : planning?.season.title.trim() || "연재 기획",
+    episodeTitleKo: activePlan ? episodeDisplayTitle(activePlan) : planning?.season.title.trim() || "연재 기획",
     episodeNumber: activePlan?.episodeNumber ?? 1, plotrDocument: plotrDoc, livingSpecState,
   }), [activePlan, planning, plotrDoc, livingSpecState]);
   const freshIdeasContext = useMemo(() => {
-    const sourceTitle = activePlan ? `${activePlan.episodeNumber}화 · ${activePlan.title.trim() || "회차 기획"}` : planning?.season.title.trim() || "연재 기획";
+    const sourceTitle = activePlan ? episodeDisplayTitle(activePlan) : planning?.season.title.trim() || "연재 기획";
     const summaryParts = [activePlan?.logline.trim(), activePlan?.goal?.trim(), activePlan?.coreConflict?.trim(), activePlan?.synopsis?.trim(), activePlan?.turningPoints.length ? `전환점: ${activePlan.turningPoints.join(", ")}` : "", liveTelemetry.cutSummaryLinesKo.length > 0 ? `실측 대본 컷: ${liveTelemetry.cutSummaryLinesKo.join(" / ")}` : ""].filter((part): part is string => Boolean(part));
     const metricParts = [`기획 회차 ${planning?.plans.length ?? 0}화`, ...(bibleCharacters.length > 0 ? [`등장인물 ${bibleCharacters.length}명`] : []), ...(lore && lore.entries.length > 0 ? [`세계관 설정 ${lore.entries.length}건`] : [])];
     return {
@@ -434,7 +435,7 @@ function EpisodeSynopsisSurface({
             settingRefs={settingRefs}
             targetHasContent={hasStorySeedEpisodeContent(targetPlan)}
             targetEpisodeId={targetPlan.episodeId}
-            targetEpisodeLabel={`${targetPlan.episodeNumber}화 · ${targetPlan.title.trim() || "회차 기획"}`}
+            targetEpisodeLabel={episodeDisplayTitle(targetPlan)}
             targetCurrentSnapshot={{ revision: targetPlan.revision, logline: targetPlan.logline, goal: targetPlan.goal, synopsis: targetPlan.synopsis }}
             onApplySeed={handleApplySeed}
             onUndoAppliedSeed={handleUndoSeed}
@@ -456,6 +457,14 @@ function EpisodeSynopsisSurface({
         lore={lore}
         loreHubHref={studioProjectSectionHref(projectId, "story", "world")}
         onSavePlan={handleSavePlan}
+        onAppendEpisode={(source, draft) => {
+          const saved = safeLoad(() => appendStudioEpisodeDraft(window.localStorage, planning, source, draft, window));
+          if (!saved) return false;
+          setPlanning(saved.planning);
+          setSaveError(null);
+          onPickEpisode(saved.episodeId);
+          return true;
+        }}
         selectedEpisodeId={pickedEpisodeId ?? undefined}
         onSelectEpisode={onPickEpisode}
         atelierOpenSignal={atelierOpenSignal}

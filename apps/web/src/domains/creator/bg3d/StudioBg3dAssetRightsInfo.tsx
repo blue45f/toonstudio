@@ -1,3 +1,4 @@
+import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import { Fragment } from "react";
 
 import { NOTICE_SIZE, NOTICE_TEXT, UNCONFIRMED_TEXT, cx } from "./studio-bg3d-asset-panel-styles";
@@ -79,6 +80,14 @@ export function StudioBg3dAssetRightsDetails({ view, id, labelledBy }: StudioBg3
           </Fragment>
         ))}
       </dl>
+      {view.origin === "bundled" && view.entryId === POTTERY_WHEEL.id && view.attributionText === POTTERY_WHEEL.provenance.attribution ? (
+        <div className="mt-1 flex flex-wrap gap-x-4 text-xs font-semibold text-fg">
+          <a className="inline-flex min-h-11 items-center underline" href={POTTERY_WHEEL.provenance.sourceUrl}
+            target="_blank" rel="noopener noreferrer">VARCO 3D 원본</a>
+          <a className="inline-flex min-h-11 items-center underline" href={POTTERY_WHEEL.provenance.licenseUrl}
+            target="_blank" rel="noopener noreferrer">CC BY 4.0 이용 조건</a>
+        </div>
+      ) : null}
       {notice ? <p className={cx("mt-2 font-semibold", NOTICE_SIZE, UNCONFIRMED_TEXT)}>{notice}</p> : null}
       <p className={cx("mt-2", NOTICE_TEXT)}>
         {STUDIO_BG3D_ASSET_RIGHTS_DISCLAIMER} {STUDIO_BG3D_ASSET_RIGHTS_PROJECT_SUMMARY_NOTICE}

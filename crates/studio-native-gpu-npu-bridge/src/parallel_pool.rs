@@ -14,6 +14,12 @@ use std::panic;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 
+const MAX_ADAPTIVE_STEAL_CHUNK: usize = 16;
+
+/// 128바이트 캐시라인 정렬 패딩 (Apple Silicon 128B / x86_64 64B false sharing 완전 차단).
+#[repr(align(128))]
+struct CachePadded<T>(T);
+
 /// 멀티코어 병렬 작업 디스패치 계획 요약.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ParallelDispatchPlan {
@@ -65,8 +71,9 @@ pub fn plan_parallel_dispatch(
 
 fn run_stealing_worker<T, R, E, F>(
     items: &[T],
-    next_index: &AtomicUsize,
-    earliest_error_idx: &AtomicUsize,
+    worker_count: usize,
+    next_index: &CachePadded<AtomicUsize>,
+    earliest_error_idx: &CachePadded<AtomicUsize>,
     per_worker_cap: usize,
     f: &F,
 ) -> WorkerOutcome<R, E>
@@ -74,28 +81,52 @@ where
     T: Sync,
     F: Fn(&T) -> Result<R, E> + Sync,
 {
+    let total = items.len();
+    let chunk_divisor = worker_count.saturating_mul(4).max(1);
     let mut completed = Vec::with_capacity(per_worker_cap);
     let mut earliest_error: Option<(usize, E)> = None;
     loop {
-        let idx = next_index.fetch_add(1, Ordering::Relaxed);
-        if idx >= items.len() {
+        let approx_cur = next_index.0.load(Ordering::Relaxed);
+        if approx_cur >= total {
             break;
         }
-        if idx >= earliest_error_idx.load(Ordering::Relaxed) {
+        let err_bound = earliest_error_idx.0.load(Ordering::Relaxed);
+        if approx_cur >= err_bound {
             break;
         }
-        match f(&items[idx]) {
-            Ok(value) => completed.push((idx, value)),
-            Err(err) => {
-                earliest_error_idx.fetch_min(idx, Ordering::Relaxed);
-                if earliest_error
-                    .as_ref()
-                    .is_none_or(|(prev_idx, _)| idx < *prev_idx)
-                {
-                    earliest_error = Some((idx, err));
-                }
+        // 적응형 가이드 청크 스틸링: 잔여량이 클 때는 최대 16건 묶음 클레임으로 원자 RMW 경합을 최대 16배 줄이고
+        // 말미에는 1건 단위로 축소해 편향 워크로드 꼬리 지연을 균형화한다.
+        let remaining = total - approx_cur;
+        let chunk = (remaining / chunk_divisor).clamp(1, MAX_ADAPTIVE_STEAL_CHUNK);
+        let start = next_index.0.fetch_add(chunk, Ordering::Relaxed);
+        if start >= total {
+            break;
+        }
+        let end = start.saturating_add(chunk).min(total);
+        let mut hit_error = false;
+        for (offset, item) in items[start..end].iter().enumerate() {
+            let idx = start + offset;
+            if idx >= earliest_error_idx.0.load(Ordering::Relaxed) {
+                hit_error = true;
                 break;
             }
+            match f(item) {
+                Ok(value) => completed.push((idx, value)),
+                Err(err) => {
+                    earliest_error_idx.0.fetch_min(idx, Ordering::Relaxed);
+                    if earliest_error
+                        .as_ref()
+                        .is_none_or(|(prev_idx, _)| idx < *prev_idx)
+                    {
+                        earliest_error = Some((idx, err));
+                    }
+                    hit_error = true;
+                    break;
+                }
+            }
+        }
+        if hit_error {
+            break;
         }
     }
     WorkerOutcome {
@@ -144,9 +175,9 @@ where
     }
 
     let worker_count = plan.worker_threads;
-    let next_index = AtomicUsize::new(0);
-    let earliest_error_idx = AtomicUsize::new(usize::MAX);
-    let per_worker_cap = (items.len() / worker_count).saturating_add(2);
+    let next_index = CachePadded(AtomicUsize::new(0));
+    let earliest_error_idx = CachePadded(AtomicUsize::new(usize::MAX));
+    let per_worker_cap = (items.len() / worker_count).saturating_add(MAX_ADAPTIVE_STEAL_CHUNK);
 
     let mut outcomes = thread::scope(|scope| {
         let mut handles = Vec::with_capacity(worker_count.saturating_sub(1));
@@ -157,7 +188,14 @@ where
             let spawned = thread::Builder::new()
                 .name(format!("ts-batch3d-w{worker_idx}"))
                 .spawn_scoped(scope, move || {
-                    run_stealing_worker(items, next_ref, err_ref, per_worker_cap, f_ref)
+                    run_stealing_worker(
+                        items,
+                        worker_count,
+                        next_ref,
+                        err_ref,
+                        per_worker_cap,
+                        f_ref,
+                    )
                 });
             match spawned {
                 Ok(handle) => handles.push(handle),
@@ -165,8 +203,14 @@ where
             }
         }
 
-        let main_outcome =
-            run_stealing_worker(items, &next_index, &earliest_error_idx, per_worker_cap, &f);
+        let main_outcome = run_stealing_worker(
+            items,
+            worker_count,
+            &next_index,
+            &earliest_error_idx,
+            per_worker_cap,
+            &f,
+        );
 
         let mut collected = Vec::with_capacity(handles.len() + 1);
         collected.push(main_outcome);
@@ -209,7 +253,10 @@ where
             ordered[idx] = Some(value);
         }
     }
-    let result: Vec<R> = ordered.into_iter().flatten().collect();
+    let mut result = Vec::with_capacity(items.len());
+    for value in ordered.into_iter().flatten() {
+        result.push(value);
+    }
     debug_assert_eq!(result.len(), items.len());
     Ok(result)
 }
@@ -330,5 +377,31 @@ mod tests {
             .expect_err("오류 전파 검증");
             assert_eq!(err, 5);
         }
+    }
+
+    #[test]
+    fn guided_chunk_stealing_preserves_order_and_error_determinism_on_large_batches() {
+        let items: Vec<usize> = (0..2_048).collect();
+        let out = parallel_map_deterministic::<_, _, &'static str, _>(&items, |&idx| {
+            Ok(mix_work(idx, 16 + (idx & 31)))
+        })
+        .expect("대형 배치 결정론 병렬 맵");
+        assert_eq!(out.len(), items.len());
+        for (idx, &val) in out.iter().enumerate() {
+            assert_eq!(val, mix_work(idx, 16 + (idx & 31)));
+        }
+
+        let err = parallel_map_deterministic(&items, |&idx| {
+            if idx == 37 {
+                let _ = mix_work(idx, 2_000);
+                return Err(idx);
+            }
+            if idx == 500 || idx == 1_200 {
+                return Err(idx);
+            }
+            Ok(idx)
+        })
+        .expect_err("대형 배치 최저 인덱스 오류 결정론");
+        assert_eq!(err, 37);
     }
 }

@@ -73,7 +73,7 @@ import {
   studioBg3dExtraPropCount, studioBg3dImportedWorkflowMaps,
   studioBg3dUniqueImportIndexes, type StudioBg3dImportPlacement, type StudioBg3dImportPlacements,
 } from "./studio-bg3d-import-placement";
-import { prepareStageModelFilesWithVrmSupport } from "./studio-stage-actor-spawner";
+import { bundledStageRecord, prepareStageModelFilesWithVrmSupport } from "./studio-stage-actor-spawner";
 
 import type { BgPrimitive } from "../studio-background-3d-primitives";
 import type {
@@ -371,7 +371,8 @@ export function createStudioBg3dModelImportActions(
       if (canonicalInputs.length !== importPlan.items.length) throw new Error("import-conversion-count");
       canonicalInputsForSessionFallback = canonicalInputs;
       if (!isImportCurrent()) throw new StudioBg3dStaleModalOperationError();
-      const imported = await importVerifiedBg3dModelsAtomically(
+      const bundled = requestedPlacements && bundledStageRecord(rawFiles);
+      const imported = bundled ? [bundled] : await importVerifiedBg3dModelsAtomically(
         canonicalInputs.map((file) => ({ file, rights, ingress: { kind: "user-file" as const, modelFileExport: "allowed" as const } })),
         {
           executionBackend: "worker",

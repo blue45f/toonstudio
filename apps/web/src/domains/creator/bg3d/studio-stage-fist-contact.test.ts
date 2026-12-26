@@ -1,5 +1,5 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Matrix4, Ray, SkinnedMesh, Vector3 } from "three";
-import { MeshBVH } from "three-mesh-bvh";
+import { computeBoundsTree, MeshBVH } from "three-mesh-bvh";
 import { describe, expect, it } from "vitest";
 
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
@@ -49,7 +49,11 @@ function clenchedHand(skin: SkinnedMesh, side: string, part: "palm" | "thumb" | 
     const bvh = new MeshBVH(surface);
     if (checkContact) {
       const thumb = new BufferGeometry().setAttribute("position", vertices).setIndex(thumbFaces);
-      thumb.boundsTree = new MeshBVH(thumb);
+      // Install the BVH through its own extension: transitive older Three augmentation
+      // declarations must not dictate the runtime BVH instance used by this contact test.
+      const thumbTree = computeBoundsTree.call(thumb);
+      expect(thumbTree).toBeInstanceOf(MeshBVH);
+      expect(thumb.boundsTree).toBe(thumbTree);
       const identity = new Matrix4();
       expect(bvh.intersectsGeometry(thumb, identity)).toBe(false);
       const gap = bvh.closestPointToGeometry(thumb, identity);

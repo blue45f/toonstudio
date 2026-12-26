@@ -1,7 +1,7 @@
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import { isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
-import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { STUDIO_STAGE_CATALOG_PROPS } from "./studio-stage-mcp-prop-catalog";
 import { STUDIO_STAGE_INSPECTED_SETS } from "./studio-stage-set-review-receipts";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -52,7 +52,7 @@ function indexEntry(entry: StudioStageActorCatalogEntry, kind: ModelKind, propAs
 
 for (const entry of STUDIO_STAGE_ALL_ACTOR_ENTRIES) indexEntry(entry, entry.kind === "stage-prop" ? "prop" : "character");
 for (const entry of STUDIO_STAGE_TRIPO_SET_PACK) indexEntry(entry, "environment");
-for (const entry of STUDIO_STAGE_VERIFIED_PROP_PACK) indexEntry(entry, "prop", entry.id);
+for (const entry of STUDIO_STAGE_CATALOG_PROPS) indexEntry(entry, "prop", entry.id);
 // 원고 속 원본은 이름을 바꿔도 같은 배경으로 취급한다. 새로 추가할 파일은 카탈로그가 결정한다.
 for (const { model, sourceSha256 } of STUDIO_STAGE_INSPECTED_SETS) {
   register(byHash, sourceSha256, { id: `webtoon-${model}`, kind: "environment" });

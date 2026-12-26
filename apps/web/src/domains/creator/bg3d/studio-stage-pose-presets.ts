@@ -39,6 +39,8 @@ export interface StageJointDescriptorLike {
   readonly lapContact?: readonly [number, number, number];
   /** 검수한 옷의 두께를 고려한 팔 길이 대비 허리 접촉 거리. */
   readonly waistContact?: number;
+  /** 짝다리 자세에서 옷을 피해 늘어뜨린 팔을 여는 각도(도). */
+  readonly freeArmDegrees?: number;
 }
 
 export interface StagePoseEulerDegrees {

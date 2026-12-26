@@ -2,7 +2,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { CanvasInsertionSliceDeps } from "./useCanvasInsertionSlice";
+import type { CanvasInsertionSliceDeps } from "./slices/useCanvasInsertionSlice";
 
 interface DeferredModule<T> {
   readonly promise: Promise<T>;
@@ -93,21 +93,21 @@ async function setupLazySlice(selectedId: string | null = null) {
   }>();
   const dispatched: KeyboardEvent[] = [];
   let importCount = 0;
-  vi.doMock("../../canvas/studio-page-view-controller", () => ({
+  vi.doMock("../canvas/studio-page-view-controller", () => ({
     useStudioPageViewControls: () => ({}),
   }));
-  vi.doMock("../../device-input/useStudioDeviceInput", () => ({
+  vi.doMock("../device-input/useStudioDeviceInput", () => ({
     useStudioDeviceInput: () => {},
   }));
-  vi.doMock("../../hardware-command-bus/studio-editor-hardware-bridge-entry", () => ({
+  vi.doMock("../hardware-command-bus/studio-editor-hardware-bridge-entry", () => ({
     bindStudioEditorHardwareCommandBus: () => () => {},
   }));
-  vi.doMock("../../studio-page-shortcut-dispatcher", () => {
+  vi.doMock("../studio-page-shortcut-dispatcher", () => {
     importCount += 1;
     return deferred.promise.then((mod) => mod);
   });
 
-  const { useCanvasInsertionSlice } = await import("./useCanvasInsertionSlice");
+  const { useCanvasInsertionSlice } = await import("./slices/useCanvasInsertionSlice");
   const rendered = renderHook(() => useCanvasInsertionSlice(makeDeps(selectedId)));
   const resolveDispatcher = async () => {
     await act(async () => {
@@ -133,10 +133,10 @@ async function setupLazySlice(selectedId: string | null = null) {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  vi.doUnmock("../../studio-page-shortcut-dispatcher");
-  vi.doUnmock("../../canvas/studio-page-view-controller");
-  vi.doUnmock("../../device-input/useStudioDeviceInput");
-  vi.doUnmock("../../hardware-command-bus/studio-editor-hardware-bridge-entry");
+  vi.doUnmock("../studio-page-shortcut-dispatcher");
+  vi.doUnmock("../canvas/studio-page-view-controller");
+  vi.doUnmock("../device-input/useStudioDeviceInput");
+  vi.doUnmock("../hardware-command-bus/studio-editor-hardware-bridge-entry");
 });
 
 describe("useCanvasInsertionSlice lazy shortcut dispatcher", () => {

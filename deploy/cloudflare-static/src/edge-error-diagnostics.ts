@@ -27,6 +27,8 @@ const ERROR_NAMES = new Set(["Error", "TypeError", "RangeError", "SyntaxError", 
 const WINDOW_MS = 60_000;
 const MAX_EVENTS_PER_WINDOW = 20;
 const MAX_EVENT_JSON_BYTES = 512;
+const RELEASE_SHA_PATTERN = /^[a-f0-9]{40}$/u;
+const CF_RAY_PATTERN = /^[a-fA-F0-9]{16}(?:-[A-Z]{3})?$/u;
 
 function errorType(cause: unknown): string {
   if (cause === null || (typeof cause !== "object" && typeof cause !== "function")) return "unknown";
@@ -92,9 +94,9 @@ export function createEdgeErrorDiagnostics(
         errorType: error,
         attempt: failure.attempt,
         retrying: failure.retrying,
-        ...(typeof release === "string" && release.length === 40 && /^[a-f0-9]{40}$/u.test(release)
+        ...(typeof release === "string" && release.length === 40 && RELEASE_SHA_PATTERN.test(release)
           ? { releaseSha: release } : {}),
-        ...(ray !== null && /^[a-fA-F0-9]{16}(?:-[A-Z]{3})?$/u.test(ray) ? { rayId: ray } : {}),
+        ...(ray !== null && CF_RAY_PATTERN.test(ray) ? { rayId: ray } : {}),
       });
       // 출력 본문의 ASCII 길이만 제한한다. Cloudflare가 추가하는 속성의 수집 크기는 별도다.
       if (event.length > MAX_EVENT_JSON_BYTES) return;

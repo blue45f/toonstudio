@@ -1,10 +1,11 @@
 #![forbid(unsafe_code)]
 //! 4KiB 페이지 기반 B+Tree 엔진, 오버플로 체인, ACID 트랜잭션, MVCC 스냅샷 격리(`xmin`/`xmax`).
 
+pub use crate::btree_page_codec::BTREE_PAGE_FORMAT_VERSION;
 use crate::btree_page_codec::{
-    decode_node, find_child_in_internal_buf, find_entry_in_leaf_buf, read_u16_le, read_u32_le,
-    visit_leaf_entries_in_buf, DecodedNode, InternalPage, LeafEntry, LeafPage, BTREE_MAGIC,
-    NODE_INTERNAL, NODE_LEAF, NODE_PAYLOAD_CAP,
+    find_child_in_internal_buf, find_child_index_and_page_in_internal_buf, find_entry_in_leaf_buf,
+    read_u16_le, read_u32_le, visit_leaf_entries_in_buf, InternalPage, LeafEntry, LeafPage,
+    BTREE_MAGIC, NODE_INTERNAL, NODE_LEAF, NODE_PAYLOAD_CAP,
 };
 use crate::pager_buffer::PagerBufferPool;
 use crate::storage_traits::{BTreeCursor, PageDevice, PageId, ToonDbError, PAGE_SIZE};
@@ -22,14 +23,12 @@ fn write_overflow_chain<D: PageDevice>(
     let chunks: Vec<&[u8]> = data.chunks(OVERFLOW_CHUNK_CAP).collect();
     let mut next_page = 0u32;
     for chunk in chunks.into_iter().rev() {
-        let page_id = pager.allocate_page()?;
         let mut buf = [0u8; PAGE_SIZE];
         buf[0..4].copy_from_slice(&OVERFLOW_MAGIC.to_le_bytes());
         buf[4..8].copy_from_slice(&next_page.to_le_bytes());
         buf[8..12].copy_from_slice(&(chunk.len() as u32).to_le_bytes());
         buf[OVERFLOW_HEADER_SIZE..OVERFLOW_HEADER_SIZE + chunk.len()].copy_from_slice(chunk);
-        pager.write_page(page_id, &buf)?;
-        next_page = page_id;
+        next_page = pager.allocate_page_with_data(&buf)?;
     }
     Ok(next_page)
 }
@@ -141,15 +140,13 @@ impl PagedBTree {
     pub fn create_empty<D: PageDevice>(
         pager: &mut PagerBufferPool<D>,
     ) -> Result<PageId, ToonDbError> {
-        let root = pager.allocate_page()?;
         let empty = LeafPage {
             parent: 0,
             next_leaf: 0,
             prev_leaf: 0,
             entries: Vec::new(),
         };
-        pager.write_page(root, &empty.encode()?)?;
-        Ok(root)
+        pager.allocate_page_with_data(&empty.encode()?)
     }
 
     pub fn get<D: PageDevice>(
@@ -283,13 +280,12 @@ impl PagedBTree {
                 sep_key,
                 right_page,
             } => {
-                let new_root = pager.allocate_page()?;
                 let root_node = InternalPage {
                     parent: 0,
                     keys: vec![sep_key],
                     children: vec![actual_root, right_page],
                 };
-                pager.write_page(new_root, &root_node.encode()?)?;
+                let new_root = pager.allocate_page_with_data(&root_node.encode()?)?;
                 Self::update_child_parent(pager, actual_root, new_root)?;
                 Self::update_child_parent(pager, right_page, new_root)?;
                 Ok(new_root)
@@ -303,34 +299,57 @@ impl PagedBTree {
         key: Vec<u8>,
         val: &[u8],
     ) -> Result<InsertOutcome, ToonDbError> {
-        let buf = pager.read_page(page_id)?;
-        match decode_node(&buf)? {
-            DecodedNode::Leaf(mut leaf) => {
+        enum NodeProbe {
+            Leaf(LeafPage),
+            Internal { child_idx: usize, child_page: PageId },
+        }
+        let probe = pager.with_page(page_id, |buf| {
+            let magic = read_u16_le(buf, 0);
+            if magic != BTREE_MAGIC {
+                return Err(ToonDbError::Corrupted {
+                    context: format!("B+Tree 페이지 매직 불일치: 0x{magic:04x}"),
+                });
+            }
+            match buf[2] {
+                NODE_LEAF => Ok(NodeProbe::Leaf(LeafPage::decode(buf)?)),
+                NODE_INTERNAL => {
+                    let (child_idx, child_page) =
+                        find_child_index_and_page_in_internal_buf(buf, &key)?;
+                    Ok(NodeProbe::Internal {
+                        child_idx,
+                        child_page,
+                    })
+                }
+                other => Err(ToonDbError::Corrupted {
+                    context: format!("알 수 없는 B+Tree 노드 타입: {other}"),
+                }),
+            }
+        })?;
+        match probe {
+            NodeProbe::Leaf(mut leaf) => {
                 Self::insert_into_leaf(pager, page_id, &mut leaf, key, val)
             }
-            DecodedNode::Internal(mut node) => {
-                let child_idx = node
-                    .keys
-                    .partition_point(|sep| sep.as_slice() <= key.as_slice());
-                let child_page = node.children[child_idx];
-                match Self::insert_into_node(pager, child_page, key, val)? {
-                    InsertOutcome::Done => Ok(InsertOutcome::Done),
-                    InsertOutcome::Split {
-                        sep_key,
-                        right_page,
-                    } => {
-                        node.keys.insert(child_idx, sep_key);
-                        node.children.insert(child_idx + 1, right_page);
-                        Self::update_child_parent(pager, right_page, page_id)?;
-                        if node.payload_bytes() <= NODE_PAYLOAD_CAP {
-                            pager.write_page(page_id, &node.encode()?)?;
-                            Ok(InsertOutcome::Done)
-                        } else {
-                            Self::split_internal(pager, page_id, &mut node)
-                        }
+            NodeProbe::Internal {
+                child_idx,
+                child_page,
+            } => match Self::insert_into_node(pager, child_page, key, val)? {
+                InsertOutcome::Done => Ok(InsertOutcome::Done),
+                InsertOutcome::Split {
+                    sep_key,
+                    right_page,
+                } => {
+                    let mut node = pager.with_page(page_id, InternalPage::decode)?;
+                    node.keys.insert(child_idx, sep_key);
+                    node.children.insert(child_idx + 1, right_page);
+                    Self::update_child_parent(pager, right_page, page_id)?;
+                    if node.payload_bytes() <= NODE_PAYLOAD_CAP {
+                        pager.write_page(page_id, &node.encode()?)?;
+                        Ok(InsertOutcome::Done)
+                    } else {
+                        Self::split_internal(pager, page_id, &mut node)
                     }
                 }
-            }
+            },
         }
     }
 
@@ -372,7 +391,6 @@ impl PagedBTree {
         let split_at = find_leaf_split_index(&leaf.entries);
         let right_entries = leaf.entries.split_off(split_at);
         let sep_key = right_entries[0].key.clone();
-        let right_page_id = pager.allocate_page()?;
         let old_next = leaf.next_leaf;
         let right_leaf = LeafPage {
             parent: leaf.parent,
@@ -380,9 +398,9 @@ impl PagedBTree {
             prev_leaf: left_page_id,
             entries: right_entries,
         };
+        let right_page_id = pager.allocate_page_with_data(&right_leaf.encode()?)?;
         leaf.next_leaf = right_page_id;
         pager.write_page(left_page_id, &leaf.encode()?)?;
-        pager.write_page(right_page_id, &right_leaf.encode()?)?;
         if old_next != 0 {
             let mut next_buf = pager.read_page(old_next)?;
             if next_buf[2] == NODE_LEAF {
@@ -400,22 +418,21 @@ impl PagedBTree {
         left_page_id: PageId,
         node: &mut InternalPage,
     ) -> Result<InsertOutcome, ToonDbError> {
-        let mid = node.keys.len() / 2;
+        let mid = find_internal_split_index(&node.keys);
         let sep_key = node.keys[mid].clone();
         let right_keys = node.keys.split_off(mid + 1);
         node.keys.pop();
         let right_children = node.children.split_off(mid + 1);
-        let right_page_id = pager.allocate_page()?;
-        for &child in &right_children {
-            Self::update_child_parent(pager, child, right_page_id)?;
-        }
         let right_node = InternalPage {
             parent: node.parent,
             keys: right_keys,
             children: right_children,
         };
+        let right_page_id = pager.allocate_page_with_data(&right_node.encode()?)?;
+        for &child in &right_node.children {
+            Self::update_child_parent(pager, child, right_page_id)?;
+        }
         pager.write_page(left_page_id, &node.encode()?)?;
-        pager.write_page(right_page_id, &right_node.encode()?)?;
         Ok(InsertOutcome::Split {
             sep_key,
             right_page: right_page_id,
@@ -465,6 +482,26 @@ fn find_leaf_split_index(entries: &[LeafEntry]) -> usize {
         }
     }
     (entries.len() / 2).max(1)
+}
+
+fn find_internal_split_index(keys: &[Vec<u8>]) -> usize {
+    if keys.len() < 3 {
+        return keys.len() / 2;
+    }
+    let total: usize = keys
+        .iter()
+        .map(|k| InternalPage::key_encoded_len(k))
+        .sum();
+    let half = total / 2;
+    let max_idx = keys.len() - 2;
+    let mut acc = 0usize;
+    for (idx, key) in keys.iter().enumerate() {
+        acc += InternalPage::key_encoded_len(key);
+        if acc >= half && idx > 0 {
+            return idx.min(max_idx);
+        }
+    }
+    (keys.len() / 2).clamp(1, max_idx)
 }
 
 /// 정렬된 리프 링크를 따라 순회하는 페이지 B+Tree 커서.
@@ -602,5 +639,101 @@ mod tests {
             }
         }
         assert_eq!(count, 80);
+    }
+
+    #[test]
+    fn btree_page_format_version_is_written_and_enforced_across_all_helpers() {
+        let leaf = LeafPage {
+            parent: 0,
+            next_leaf: 0,
+            prev_leaf: 0,
+            entries: vec![LeafEntry {
+                key: b"k1".to_vec(),
+                inline_val: b"v1".to_vec(),
+                overflow_head: 0,
+                total_val_len: 2,
+            }],
+        };
+        let mut leaf_buf = leaf.encode().unwrap();
+        assert_eq!(leaf_buf[3], BTREE_PAGE_FORMAT_VERSION);
+
+        let internal = InternalPage {
+            parent: 0,
+            keys: vec![b"m".to_vec()],
+            children: vec![2, 3],
+        };
+        let mut int_buf = internal.encode().unwrap();
+        assert_eq!(int_buf[3], BTREE_PAGE_FORMAT_VERSION);
+
+        for bad_ver in [0u8, 1u8, 99u8] {
+            leaf_buf[3] = bad_ver;
+            int_buf[3] = bad_ver;
+
+            for err in [
+                LeafPage::decode(&leaf_buf).unwrap_err(),
+                find_entry_in_leaf_buf(&leaf_buf, b"k1").err().unwrap(),
+                visit_leaf_entries_in_buf(&leaf_buf, b"", None, None, |_, _| Ok(true))
+                    .unwrap_err(),
+                InternalPage::decode(&int_buf).unwrap_err(),
+                find_child_index_and_page_in_internal_buf(&int_buf, b"a").unwrap_err(),
+            ] {
+                assert!(
+                    matches!(err, ToonDbError::Corrupted { ref context } if context.contains("지원하지 않는 B+Tree 페이지 포맷 버전")),
+                    "bad_ver={bad_ver}: unexpected err={err:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn btree_internal_split_balances_mixed_1b_and_511b_keys_without_overflowing_page() {
+        // 1) 직접 split_internal 경계 검증: 1B 키 48개 + 511B 키 8개 (개수 기반 mid=28이면 right가 4323B > 4072B로 실패)
+        let mut skewed_keys: Vec<Vec<u8>> = (0..48u8).map(|b| vec![b]).collect();
+        for i in 0..8u8 {
+            let mut big = vec![0x80 + i; 511];
+            big[510] = i;
+            skewed_keys.push(big);
+        }
+        let dev = InMemoryPageDevice::new();
+        let mut pager = PagerBufferPool::new(dev, 64).unwrap();
+        let left_pid = pager.allocate_page().unwrap();
+        let mut children = Vec::with_capacity(skewed_keys.len() + 1);
+        for _ in 0..=skewed_keys.len() {
+            children.push(PagedBTree::create_empty(&mut pager).unwrap());
+        }
+        let mut node = InternalPage {
+            parent: 0,
+            keys: skewed_keys,
+            children,
+        };
+        assert!(node.payload_bytes() > NODE_PAYLOAD_CAP);
+        let outcome = PagedBTree::split_internal(&mut pager, left_pid, &mut node).unwrap();
+        let InsertOutcome::Split { right_page, .. } = outcome else {
+            panic!("expected internal split");
+        };
+        assert!(node.payload_bytes() <= NODE_PAYLOAD_CAP);
+        let right_decoded = pager.with_page(right_page, InternalPage::decode).unwrap();
+        assert!(right_decoded.payload_bytes() <= NODE_PAYLOAD_CAP);
+        assert!(!node.keys.is_empty() && !right_decoded.keys.is_empty());
+
+        // 2) 엔드투엔드 put/get: 1B 키와 511B 키를 대량 혼합 삽입해 다중 내부 노드 분할 후 전량 조회 확인
+        let mut root = PagedBTree::create_empty(&mut pager).unwrap();
+        let mut expected: Vec<(Vec<u8>, Vec<u8>)> = Vec::new();
+        for b in 0..160u8 {
+            let k = vec![b];
+            let v = vec![b.wrapping_add(1); 860];
+            root = PagedBTree::put(&mut pager, root, k.clone(), &v).unwrap();
+            expected.push((k, v));
+        }
+        for i in 0..40u8 {
+            let mut k = vec![0xC0 + (i / 2); 511];
+            k[510] = i;
+            let v = vec![i.wrapping_add(7); 360];
+            root = PagedBTree::put(&mut pager, root, k.clone(), &v).unwrap();
+            expected.push((k, v));
+        }
+        for (k, v) in &expected {
+            assert_eq!(PagedBTree::get(&mut pager, root, k).unwrap().as_deref(), Some(v.as_slice()));
+        }
     }
 }

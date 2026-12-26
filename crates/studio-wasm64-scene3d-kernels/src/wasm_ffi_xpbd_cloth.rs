@@ -6,7 +6,8 @@
 use studio_wasm_ffi_core::count_to_i32;
 
 use crate::wasm_ffi::{
-    check_regions, cmul_const, cmul_u32, opt_ro, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
+    check_regions, cmul_const, cmul_u32, opt_ro, read_xpbd_dist_counts, reg_r, reg_w, ro, run_ffi,
+    rw, FfiCountExt,
 };
 use crate::xpbd_cloth_capsules::{
     xpbd_project_body_capsule_contacts_f32, xpbd_solve_distance_constraints_f32,
@@ -17,9 +18,7 @@ use crate::xpbd_self_and_finalize::{
     xpbd_finalize_velocity_friction_and_metrics_f32, xpbd_solve_self_collision_f32,
     XPBD_FINALIZE_METRICS_F32_LEN, XPBD_PIN_FRAME_F64_STRIDE,
 };
-use crate::{
-    map_kernel_error, FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER, FFI_ERR_NULL_OR_ALIAS,
-};
+use crate::{map_kernel_error, FFI_ERR_INVALID_PARAMETER, FFI_ERR_NULL_OR_ALIAS};
 
 /// 1) 순차 Gauss-Seidel XPBD 거리 제약 해결 FFI.
 ///
@@ -369,20 +368,11 @@ pub unsafe extern "C" fn wasm_scene3d_xpbd_finalize_velocity_friction_and_metric
         } else {
             cmul_u32(particle_count, XPBD_SELECTED_CONTACT_F32_STRIDE as u32)?
         };
-        let dist_counts_len = if dist_counts_ptr.is_null() { 0 } else { 3 };
-        let dist_counts_reg = reg_r(dist_counts_ptr, dist_counts_len);
-        let dist_counts = if dist_counts_len == 3 {
-            check_regions(&[dist_counts_reg])?;
-            // SAFETY: `check_regions(&[dist_counts_reg])`로 비-null·정렬·선형 메모리 경계를 검증했다.
-            let c = unsafe { ro(dist_counts_ptr, 3) };
-            [c[0] as usize, c[1] as usize, c[2] as usize]
-        } else {
-            [0, 0, 0]
-        };
-        let total_dist = dist_counts[0]
-            .checked_add(dist_counts[1])
-            .and_then(|v| v.checked_add(dist_counts[2]))
-            .ok_or(FFI_ERR_INVALID_DIMENSIONS)?;
+        let mut dist_counts = [0usize; 3];
+        let mut dist_counts_reg = reg_r(dist_counts_ptr, 0);
+        // SAFETY: `read_xpbd_dist_counts`가 `check_regions`로 검증 후 3개 u32를 읽는다.
+        let total_dist =
+            unsafe { read_xpbd_dist_counts(dist_counts_ptr, &mut dist_counts, &mut dist_counts_reg) }?;
         let dist_pair_len = cmul_const(total_dist, 2)?;
         let self_pair_len = cmul_u32(self_pair_count, 2)?;
         let cap_len = cmul_u32(capsule_count, XPBD_SAMPLED_CAPSULE_F64_STRIDE as u32)?;

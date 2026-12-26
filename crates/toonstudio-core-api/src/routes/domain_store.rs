@@ -42,7 +42,7 @@ use super::{
     CoreState,
 };
 use crate::aes_gcm::{aes256_gcm_decrypt, aes256_gcm_encrypt_packed};
-use crate::crypto::{base64url_decode, base64url_encode, hmac_sha256, random_bytes_into};
+use crate::crypto::{base64url_decode, base64url_encode, hmac_sha256, random_bytes};
 use crate::pg_write::PgWritePool;
 use crate::security_middleware::{database_unavailable_503, ApiError};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -145,8 +145,10 @@ pub(super) mod pairs {
 
 // Provider secrets and password hashes must not appear in plaintext snapshots.
 fn seal_bytes(domain: &str, plain: &[u8], key: &[u8; 32]) -> Result<Value, StoreError> {
-    let mut iv = [0_u8; 12];
-    random_bytes_into(&mut iv).map_err(|_| StoreError)?;
+    let iv: [u8; 12] = random_bytes(12)
+        .map_err(|_| StoreError)?
+        .try_into()
+        .map_err(|_| StoreError)?;
     let packed = aes256_gcm_encrypt_packed(key, &iv, domain.as_bytes(), plain);
     Ok(Value::String(base64url_encode(&packed)))
 }

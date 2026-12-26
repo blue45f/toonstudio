@@ -36,7 +36,7 @@ function parseRegisterModule(source: string): Record<"ko" | "en", Record<string,
     for (const entry of (match[2] ?? "").matchAll(/"([^"]+)":\s*"((?:[^"\\]|\\.)*)"/g)) {
       entries[entry[1] ?? ""] = (entry[2] ?? "").replace(/\\"/g, '"');
     }
-    blocks[match[1] ?? ""] = { ...(blocks[match[1] ?? ""] ?? {}), ...entries };
+    blocks[match[1] ?? ""] = { ...blocks[match[1] ?? ""], ...entries };
   }
   return blocks as Record<"ko" | "en", Record<string, string>>;
 }
@@ -139,6 +139,7 @@ const CONSUMERS = [
   "../workspace/StudioQuickAccessPalette.tsx",
   "../drawing/StudioGuidedHelpDialog.tsx",
   "../workspace/StudioContextHelpDialog.tsx",
+  "../workspace/StudioContextHelpPanels.tsx",
   "../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx",
   "../comic/StudioQuickComicWizard.tsx",
   "../ai/StudioAiSuperSuiteModal.tsx",
@@ -151,6 +152,7 @@ const CONSUMERS = [
   "../planning/StudioStoryboardGridPanel.tsx",
   "../project/StudioPageListPaneBase.tsx",
   "../bg3d/StudioBg3dSceneAssistantWorkspace.tsx",
+  "../bg3d/StudioStagePrivateAssets.tsx",
 ] as const;
 
 /** 이관 전 줄 수(래칫 기준선) — 소비 파일은 이 줄 수를 넘을 수 없다. */
@@ -182,6 +184,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "../workspace/StudioQuickAccessPalette.tsx": 856,
   "../drawing/StudioGuidedHelpDialog.tsx": 826,
   "../workspace/StudioContextHelpDialog.tsx": 888,
+  "../workspace/StudioContextHelpPanels.tsx": 800,
   "../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx": 1020,
   "../comic/StudioQuickComicWizard.tsx": 909,
   "../ai/StudioAiSuperSuiteModal.tsx": 986,
@@ -195,6 +198,7 @@ const BASELINE_LINES: Record<(typeof CONSUMERS)[number], number> = {
   "../planning/StudioStoryboardGridPanel.tsx": 804,
   "../project/StudioPageListPaneBase.tsx": 1266,
   "../bg3d/StudioBg3dSceneAssistantWorkspace.tsx": 1019,
+  "../bg3d/StudioStagePrivateAssets.tsx": 800,
 };
 
 /** 이관 뒤 탐지기 위반 수(실측 고정) — 17파일 전부 상태 채널 위반 0. */
@@ -224,6 +228,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "../workspace/StudioQuickAccessPalette.tsx": 0,
   "../drawing/StudioGuidedHelpDialog.tsx": 0,
   "../workspace/StudioContextHelpDialog.tsx": 0,
+  "../workspace/StudioContextHelpPanels.tsx": 0,
   "../studio-cuttoon-editor/StudioCuttoonEditorChrome.tsx": 0,
   "../comic/StudioQuickComicWizard.tsx": 0,
   "../ai/StudioAiSuperSuiteModal.tsx": 0,
@@ -236,6 +241,7 @@ const EXPECTED_VIOLATIONS: Record<(typeof CONSUMERS)[number], number> = {
   "../planning/StudioStoryboardGridPanel.tsx": 0,
   "../project/StudioPageListPaneBase.tsx": 0,
   "../bg3d/StudioBg3dSceneAssistantWorkspace.tsx": 0,
+  "../bg3d/StudioStagePrivateAssets.tsx": 0,
 };
 
 const blocks = parseRegisterModule(`${readSource(MODULE_FILE)}\n${readSource(CORE_FILE)}`);

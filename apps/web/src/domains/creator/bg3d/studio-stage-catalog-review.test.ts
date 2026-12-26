@@ -60,7 +60,7 @@ describe("Stage 배경의 파일별 시각 보류", () => {
       expect(observation?.views).toEqual(["front", "three-quarter", "back", "top"]);
     }
     expect(STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.filter((receipt) => receipt.checks.topology === "failed")).toHaveLength(8);
-    expect(STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.filter((receipt) => receipt.receiptId.startsWith("technical-") && Object.values(receipt.checks).every((result) => result === "passed"))).toHaveLength(6);
+    expect(STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.filter((receipt) => receipt.receiptId.startsWith("technical-") && Object.values(receipt.checks).every((result) => result === "passed"))).toHaveLength(7);
   });
 
   it("보류된 원본의 저장 문서를 실제 parser와 hydration 경로로 복원하며 해시·배치·이름을 바꾸지 않는다", () => {

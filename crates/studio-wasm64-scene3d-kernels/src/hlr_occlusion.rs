@@ -249,6 +249,19 @@ struct CsrOcclusionGrid {
 }
 
 impl CsrOcclusionGrid {
+    fn cell_range(aabb: &[f64], b: usize, inv_w: f64, inv_h: f64) -> Option<(usize, usize, usize, usize)> {
+        let max_cell = (OCCLUSION_GRID_RES - 1) as f64;
+        let x0 = clamp_f64(floor_f64(aabb[b] * inv_w), 0.0, max_cell) as usize;
+        let x1 = clamp_f64(floor_f64(aabb[b + 1] * inv_w), 0.0, max_cell) as usize;
+        let y0 = clamp_f64(floor_f64(aabb[b + 2] * inv_h), 0.0, max_cell) as usize;
+        let y1 = clamp_f64(floor_f64(aabb[b + 3] * inv_h), 0.0, max_cell) as usize;
+        if x1 < x0 || y1 < y0 {
+            None
+        } else {
+            Some((x0, x1, y0, y1))
+        }
+    }
+
     fn build(
         tri_screen_aabb: &[f64],
         tri_can_occlude: &[u8],
@@ -257,7 +270,6 @@ impl CsrOcclusionGrid {
     ) -> Result<Self, Scene3dKernelError> {
         let inv_w = (OCCLUSION_GRID_RES as f64) / vw.max(1.0);
         let inv_h = (OCCLUSION_GRID_RES as f64) / vh.max(1.0);
-        let max_cell = (OCCLUSION_GRID_RES - 1) as f64;
 
         let mut counts = [0u32; OCCLUSION_GRID_CELLS];
         let mut total = 0usize;
@@ -265,14 +277,9 @@ impl CsrOcclusionGrid {
             if can_occ == 0 {
                 continue;
             }
-            let b = tid * 4;
-            let x0 = clamp_f64(floor_f64(tri_screen_aabb[b] * inv_w), 0.0, max_cell) as usize;
-            let x1 = clamp_f64(floor_f64(tri_screen_aabb[b + 1] * inv_w), 0.0, max_cell) as usize;
-            let y0 = clamp_f64(floor_f64(tri_screen_aabb[b + 2] * inv_h), 0.0, max_cell) as usize;
-            let y1 = clamp_f64(floor_f64(tri_screen_aabb[b + 3] * inv_h), 0.0, max_cell) as usize;
-            if x1 < x0 || y1 < y0 {
+            let Some((x0, x1, y0, y1)) = Self::cell_range(tri_screen_aabb, tid * 4, inv_w, inv_h) else {
                 continue;
-            }
+            };
             let added = (x1 - x0 + 1) * (y1 - y0 + 1);
             total = total
                 .checked_add(added)
@@ -306,24 +313,14 @@ impl CsrOcclusionGrid {
                 continue;
             }
             let b = tid * 4;
-            let (smin_x, smax_x, smin_y, smax_y) = (
-                tri_screen_aabb[b],
-                tri_screen_aabb[b + 1],
-                tri_screen_aabb[b + 2],
-                tri_screen_aabb[b + 3],
-            );
-            let x0 = clamp_f64(floor_f64(smin_x * inv_w), 0.0, max_cell) as usize;
-            let x1 = clamp_f64(floor_f64(smax_x * inv_w), 0.0, max_cell) as usize;
-            let y0 = clamp_f64(floor_f64(smin_y * inv_h), 0.0, max_cell) as usize;
-            let y1 = clamp_f64(floor_f64(smax_y * inv_h), 0.0, max_cell) as usize;
-            if x1 < x0 || y1 < y0 {
+            let Some((x0, x1, y0, y1)) = Self::cell_range(tri_screen_aabb, b, inv_w, inv_h) else {
                 continue;
-            }
+            };
             let (fmin_x, fmax_x, fmin_y, fmax_y) = (
-                f32_down(smin_x),
-                f32_up(smax_x),
-                f32_down(smin_y),
-                f32_up(smax_y),
+                f32_down(tri_screen_aabb[b]),
+                f32_up(tri_screen_aabb[b + 1]),
+                f32_down(tri_screen_aabb[b + 2]),
+                f32_up(tri_screen_aabb[b + 3]),
             );
             for cy in y0..=y1 {
                 let row = cy * OCCLUSION_GRID_RES;

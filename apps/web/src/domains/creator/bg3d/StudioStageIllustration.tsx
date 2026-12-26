@@ -25,9 +25,10 @@ export function StudioStageIllustration({ source, fullSource, layers, title = ""
     <span className={cn("isolate block overflow-hidden", large ? "absolute inset-0"
       : square ? "relative aspect-square w-11 max-w-full shrink-0 rounded-lg bg-raised min-[360px]:w-12 sm:w-16"
         : "relative aspect-[80/51] w-full bg-raised")}>
-      <picture>
+      {/* 이전 장면의 img에 다음 확대본이 먼저 연결되지 않도록 반응형 소스 전체를 함께 교체한다. */}
+      <picture key={full ?? source}>
         {full && <source media="(min-width: 640px)" srcSet={full} />}
-        <img key={full ?? source} alt={title} src={source} width={960} height={612} draggable={false}
+        <img alt={title} src={source} width={960} height={612} draggable={false}
           className={cn("absolute inset-0 size-full", square ? "object-cover" : "object-contain")} loading={large ? "eager" : "lazy"}
           decoding="async" onError={event => setFailed(full && event.currentTarget.currentSrc.endsWith(full) ? full : source)} />
       </picture>

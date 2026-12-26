@@ -1,7 +1,7 @@
 import { SITE_URL } from "@toonstudio/contracts/business";
 import { useEffect } from "react";
 
-import { useI18n, useT } from "@/shared/lib/i18n";
+import { useT } from "@/shared/lib/i18n";
 import { resolveSeoRoutePolicy } from "@/shared/lib/seo-route-policy";
 
 const LEGACY_PRODUCT_NAMES = ["툰스튜디오", "ToonStudio"] as const;
@@ -109,28 +109,6 @@ export function useMetaRobots(content?: string | null): void {
       }
     };
   }, [content]);
-}
-
-export function useRouteSeoPolicy(pathname: string): void {
-  const lang = useI18n((state) => state.lang);
-  const { canonicalPath, robots } = resolveSeoRoutePolicy(pathname);
-
-  useEffect(() => {
-    const canonicalUrl = `${SITE_URL}${canonicalPath}`;
-    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (!canonical) {
-      canonical = document.createElement("link");
-      canonical.rel = "canonical";
-      document.head.appendChild(canonical);
-    }
-    canonical.href = canonicalUrl;
-    for (const name of ["robots", "googlebot"] as const) {
-      const meta = ensureMeta(`meta[name="${name}"]`, name);
-      if (!meta.hasAttribute(ROBOTS_OVERRIDE_ATTR)) meta.content = robots;
-    }
-    document.documentElement.lang = lang;
-    document.head.querySelector<HTMLMetaElement>('meta[property="og:url"]')?.setAttribute("content", canonicalUrl);
-  }, [canonicalPath, lang, robots]);
 }
 
 interface PageSocialMeta {

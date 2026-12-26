@@ -110,7 +110,8 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     .map((id) => `/apps/web/public/vrm/toonstudio-hero-v1/${id}.vrm`);
   const characterHeroSet = new Set(characterHeroInputs);
   const scenes = `${asset}3d/webtoon-scenes/`;
-  const scenePreviews = [`${scenes}*.webp`, `${scenes}catalog/*.webp`, `${scenes}previews/*.webp`, `${scenes}poses/*.webp`];
+  // 표정 선택기 회귀는 poses와 별도로 실제 배역 표정 WebP도 읽는다.
+  const scenePreviews = [`${scenes}*.webp`, `${scenes}catalog/*.webp`, `${scenes}previews/*.webp`, `${scenes}poses/*.webp`, `${scenes}expressions/*.webp`];
   const sceneModels = [
     "seoyun", "dojin", "miryeo", "hajun", "eunha", "taeoh", "station", "garden", "mint",
     "patisserie", "camellia", "orangerie", "coffeehouse", "nightmart", "archive", "atelier", "rooftop",
@@ -141,7 +142,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     ...sceneModels.flatMap((id) => ["desktop", "mobile"].map((profile) => `${scenes}${id}-${profile}.glb`)),
   ];
   const stageSet = new Set(stageInputs);
-  assert.equal(stageSet.size, 140);
+  assert.equal(stageSet.size, 141);
   assert.ok(stageInputs.every((path) => scenePreviews.includes(path) || !path.includes("*")), "장면 모델은 개별 파일만 허용합니다.");
   const routeVisualInputs = [
     `${asset}studio/generated-backgrounds/gpt25-v1/drama/gpt25-bg-drama-boardroom-vertical-depth/background.png`,
@@ -268,6 +269,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       return tracked.stdout.trim().split("\n").map((file) => `/${file}`);
     }),
   };
+  assert.ok(projected["studio-3d"].includes(`${scenes}expressions/seoyun.webp`), "배역 표정의 Git 원본이 3D 회귀에 필요합니다.");
   const root = mkdtempSync(join(tmpdir(), "core-shard-initial-checkout-"));
   const env = fixtureGitEnvironment(root);
   const git = (...args) => {
