@@ -71,15 +71,17 @@ const TAIL = { brushDynamics: { liftTail: 0.5 } };
 describe("펜 떼기 꼬리 · 실제 포인터 경로", () => {
   it.each([175, 40])("선택 WebGPU 획의 리프트 보정을 실패 처리하지 않고 원본과 보정 끝점을 별도 영수증 경로로 전달한다 (y=%i)", (releaseY) => {
     const settleGpuLiveStroke = vi.fn((_source: DrawEl, _finished: DrawEl) => true);
-    const h = createLiveStageStabilityHarness({ host: { settleGpuLiveStroke } });
+    const gpuLiveInkPinnedRef = { current: false };
+    const liveDraftDirectRef = { current: true };
+    const h = createLiveStageStabilityHarness({ host: { settleGpuLiveStroke, gpuLiveInkPinnedRef, liveDraftDirectRef } });
     try {
       const down = createTestStagePointerEvent("pointerdown", {
         pointerId: 5, pointerType: "pen", clientX: 20, clientY: 40, pressure: 0.5, timeStamp: 100,
       });
       h.stage.setPointersPositions(down);
       h.pointers.onStageDown(h.stageEvent(down));
-      h.host.gpuLiveInkPinnedRef.current = true;
-      h.host.liveDraftDirectRef.current = true;
+      gpuLiveInkPinnedRef.current = true;
+      liveDraftDirectRef.current = true;
       const coalesced = [
         { clientX: 30, pressure: 0.54, timeStamp: 108 },
         { clientX: 40, pressure: 0.52, timeStamp: 116 },
