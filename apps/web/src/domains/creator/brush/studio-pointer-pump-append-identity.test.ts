@@ -7,7 +7,7 @@
  *  2. 브라우저 전달 1회당 12배열 복제 → 스트로크당 1회 복제(소유권 토큰): 최종 draft deep-equal
  *  3. appendStylusValue: Array.from + spread → 단일 순회 (같은 값·순서·길이)
  *
- * 2·3의 클로저는 export 되지 않으므로 이 파일의 모델과 **실제 소스 문자열**을 함께 대조한다
+ * 2·3의 내부 함수는 export 되지 않으므로 이 파일의 모델과 **실제 소스 문자열**을 함께 대조한다
  * (레포의 boundary 소스 스캔 관례와 동일 — 모델이 배포 코드와 갈라지면 테스트가 깨진다).
  */
 import { describe, expect, it } from "vitest";
@@ -346,19 +346,21 @@ describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () =>
   });
 
   it("배포 코드가 이 모델과 같은 단일 순회를 쓴다", () => {
+    expect(POINTER_SOURCE.replace(/\s+/gu, " ")).toContain([
+      "function appendDraftChannel(values: number[] | undefined, value: number, prevCount: number, owns: boolean, fallback = 0): number[] {",
+      "if (owns && values) return appendMutableChannel(values, value, prevCount, fallback);",
+      "const aligned = new Array<number>(prevCount + 1);",
+      "for (let i = 0; i < prevCount; i += 1) aligned[i] = values?.[i] ?? fallback;",
+      "aligned[prevCount] = value;",
+      "return aligned;",
+      "}",
+    ].join(" "));
     expect(POINTER_SOURCE).toContain(
-      "const appendDraftChannel = (\n"
-        + "      values: number[] | undefined,\n"
-        + "      value: number,\n"
-        + "      fallback = 0,\n"
-        + "    ): number[] => {\n"
-        + "      if (ownsDraftArrays && values) return appendMutableStylusValue(values, value, fallback);\n"
-        + "      const aligned = new Array<number>(previousPointCount + 1);\n"
-        + "      for (let index = 0; index < previousPointCount; index += 1) aligned[index] = values?.[index] ?? fallback;\n"
-        + "      aligned[previousPointCount] = value;\n"
-        + "      return aligned;\n"
-        + "    };",
+      "appendDraftChannel(current.pressures, pressure, previousPointCount, ownsDraftArrays, studioInkFallbackPressure(current.pressureModel))",
     );
+    for (const channel of BATCH_CHANNELS) {
+      expect(POINTER_SOURCE).toContain(`appendDraftChannel(current.${channel},`);
+    }
     expect(POINTER_SOURCE).not.toContain("(_, index) => values?.[index] ?? 0");
   });
 });

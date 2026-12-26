@@ -119,7 +119,9 @@ describe("Paper vector refinement production entry boundary", () => {
 
   it("owns cancellation, epoch invalidation and the Inspector controls in Studio", () => {
     const page = readStudioCuttoonEditorSource();
+    const callbacks = moduleEdges("../studio-cuttoon-editor/useStudioInspectorCallbacks.ts").source;
     const inspector = readStudioInspectorAsideSurface();
+    const pathControls = moduleEdges("../inspector/StudioInspectorFreehandPathControls.tsx").source;
     const panel = moduleEdges("../workspace/StudioNodeEditPanel.tsx").source;
 
     expect(page).toContain("paperVectorRefinementAbortRef.current?.abort()");
@@ -131,11 +133,16 @@ describe("Paper vector refinement production entry boundary", () => {
       "paperVectorRefinementClientRef.current?.dispose()",
     );
     expect(page).toContain(
-      "paperVectorRefinementUnavailableReason={",
+      "paperVectorRefinementUnavailableReason={paperVectorRefinementUnavailableReason}",
     );
+    // 인스펙터가 받은 콜백은 실행 시점의 세션에 선택한 정리 연산을 그대로 전달한다.
+    expect(page).toContain("const inspectorCallbacks = useStudioInspectorCallbacks(s)");
     expect(page).toContain(
-      "applyPaperVectorRefinement={(operation) => {",
+      "applyPaperVectorRefinement={inspectorCallbacks.handleApplyPaperVectorRefinement}",
     );
+    expect(callbacks).toContain("inspectorCallbacksRef.current = s");
+    expect(callbacks).toContain("const handleApplyPaperVectorRefinement = useCallback(");
+    expect(callbacks).toContain("inspectorCallbacksRef.current.applyPaperVectorRefinement(operation)");
     expect(page).toContain(
       "cancelPaperVectorRefinement={cancelPaperVectorRefinement}",
     );
@@ -144,7 +151,12 @@ describe("Paper vector refinement production entry boundary", () => {
     expect(inspector).toContain("onRefine={applyPaperVectorRefinement}");
     // 경로 정리 구역에 다가가는 의도(가리킴·누름·포커스)에서만 명령 본문을 미리 받는다.
     expect(inspector).toContain("onRefineIntent={preloadStudioPageVectorOps}");
+    expect(inspector).toContain("onCancelRefinement={cancelPaperVectorRefinement}");
+    expect(pathControls).toContain("onRefine={onRefine}");
+    expect(pathControls).toContain("onRefineIntent={onRefineIntent}");
+    expect(pathControls).toContain("onCancelRefinement={onCancelRefinement}");
     expect(panel).toContain("onPointerEnter={onRefineIntent}");
+    expect(panel).toContain("onPointerDown={onRefineIntent}");
     expect(panel).toContain("onFocus={onRefineIntent}");
     expect(panel).toContain('aria-label={bt("경로 정리"');
     expect(panel).toContain('aria-label={bt("경로 정리 취소"');

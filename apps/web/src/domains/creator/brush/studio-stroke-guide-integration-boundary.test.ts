@@ -115,10 +115,21 @@ describe("studio stroke guide integration boundary", () => {
     expect(primaryToolTransition).toContain(
       "cancelActiveStroke: discardDrawingPointerSession,",
     );
-    expect(pageSource).toContain("function onStagePointerCancel(");
-    expect(pageSource).toContain("hideBrushCursor();");
-    expect(viewportSource).toContain("onMouseLeave={() => {");
-    expect(viewportSource).toContain("hideBrushCursor();");
+    const cancel = between(pageSource, "function onStagePointerCancel(", "api.onStagePointerCancel =");
+    expect(cancel).toContain("hideBrushCursor();");
+
+    const stage = between(viewportSource, "<Stage", ">");
+    expect(stage).toContain("onMouseLeave={handleStagePointerExit}");
+    expect(stage).toContain("onPointerLeave={handleStagePointerExit}");
+    expect(stage).toContain("onPointerOut={handleStagePointerExit}");
+    const exit = between(viewportSource, "const handleStagePointerExit =", "}, []);");
+    expect(exit).toContain("const cur = stageContextRef.current;");
+    expect(exit).toContain("cur.hideBrushCursor();");
+    const hideCursor = between(pageSource, "function hideBrushCursor(", "function updateStrokeGuide(");
+    expect(hideCursor).toContain("const guideNode = strokeGuideRef.current;");
+    expect(hideCursor).toContain("guideNode.visible(false);");
+    expect(hideCursor).toContain("if (changed) drawBrushCursorLayer(deferToFrame);");
+
     expect(viewportCursor).toContain("!isExporting");
     expect(viewportCursor).toContain("!canvasInteractionBlocked");
     expect(viewportCursor).toContain("!isSpacePressed");

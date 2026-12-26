@@ -60,19 +60,25 @@ describe("Studio BG3D command integration boundary", () => {
     const editor = readCreatorSource("bg3d/useStudioBg3dEditor.ts");
     const shotHost = readCreatorSource("bg3d/studio-bg3d-editor-shot-host.ts");
     const workbench = readCreatorSource("bg3d/StudioBg3dProSuitePanelContent.tsx");
-    const launchStart = panels.indexOf("onOpenPrecisionModeler={(scene) =>");
-    const accessGuard = panels.indexOf('if (hybridDccRouteAccess !== "allowed")', launchStart);
-    const blockedNotice = panels.indexOf('openHybridDccWorkspace("model")', accessGuard);
-    const preserve = panels.indexOf("setBg3dInitialScene(scene)", blockedNotice);
-    const close = panels.indexOf("setBg3dOpen(false)", preserve);
-    const openDcc = panels.indexOf('openHybridDccWorkspace("model")', close);
-
+    expect(panels).toContain("onOpenPrecisionModeler={onOpenPrecisionModeler}");
+    expect(panels).toContain("useLayoutEffect(() => { backplateSessionRef.current = s; });");
+    const launchStart = panels.indexOf("const onOpenPrecisionModeler = useCallback(");
+    const launchEnd = panels.indexOf("}, []);", launchStart);
     expect(launchStart).toBeGreaterThanOrEqual(0);
-    expect(accessGuard).toBeGreaterThan(launchStart);
-    expect(blockedNotice).toBeGreaterThan(accessGuard);
-    expect(preserve).toBeGreaterThan(blockedNotice);
-    expect(close).toBeGreaterThan(preserve);
-    expect(openDcc).toBeGreaterThan(close);
+    expect(launchEnd).toBeGreaterThan(launchStart);
+    // 권한을 기다리거나 거부된 경우에는 이유만 알리고 편집 중인 장면을 닫지 않는다.
+    const launch = panels.slice(launchStart, launchEnd).replace(/\/\/[^\n]*/gu, "").replace(/\s+/gu, " ").trim();
+    expect(launch).toContain([
+      "const cur = backplateSessionRef.current;",
+      'if (cur.hybridDccRouteAccess !== "allowed") {',
+      'cur.openHybridDccWorkspace("model");',
+      "return;",
+      "}",
+      "cur.setBg3dInitialDataUrl(undefined);",
+      "cur.setBg3dInitialScene(scene);",
+      "cur.setBg3dOpen(false);",
+      'cur.openHybridDccWorkspace("model");',
+    ].join(" "));
     expect(stack).toContain("onOpenPrecisionModeler ? { onOpenPrecisionModeler } : {}");
     const bound = editor.indexOf("const onOpenPrecisionModeler = props.onOpenPrecisionModeler");
     const handler = editor.indexOf("h.handleOpenPrecisionModeler = onOpenPrecisionModeler", bound);

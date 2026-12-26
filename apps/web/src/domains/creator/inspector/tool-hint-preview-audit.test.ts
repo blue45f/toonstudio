@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { readStudioBg3dEditorSource } from "../bg3d/read-studio-bg3d-editor-source";
+import { resolveMainMenuHint } from "../workspace/studio-main-menu-hints";
 
 const SOURCES = {
   background3d: readStudioBg3dEditorSource(),
@@ -28,6 +29,20 @@ function authoredPreview(source: string, id: string): string | null {
 
 describe("Studio tool-hint preview authorship audit", () => {
   it.each([
+    ["file", "main-menu-file", "file-workflow"],
+    ["edit", "main-menu-edit", "edit-workflow"],
+    ["view", "main-menu-view", "view-workflow"],
+    ["filter", "main-menu-filter", "filter"],
+    ["brush", "main-menu-draw", "draw-workflow"],
+    ["ai", "main-menu-ai", "ai-assist"],
+    ["help", "main-menu-help", "settings"],
+  ] as const)("주 메뉴의 %s 그룹에서 %s 힌트에 %s 그림을 연결한다", (groupId, id, preview) => {
+    expect(SOURCES.mainMenu).toContain("resolveMainMenuHint(group, t)");
+    const hint = resolveMainMenuHint({ id: groupId, label: groupId, items: [] }, key => key);
+    expect(hint).toMatchObject({ id, preview });
+  });
+
+  it.each([
     ["menubar", "menubar-undo", "undo"],
     ["menubar", "menubar-redo", "redo"],
     ["menubar", "menubar-history", "history"],
@@ -39,12 +54,6 @@ describe("Studio tool-hint preview authorship audit", () => {
     ["menubar", "menubar-immersive", "fullscreen"],
     ["menubar", "menubar-save-draft", "save"],
     ["menubar", "menubar-publish", "publish"],
-    ["mainMenu", "main-menu-file", "file-workflow"],
-    ["mainMenu", "main-menu-edit", "edit-workflow"],
-    ["mainMenu", "main-menu-view", "view-workflow"],
-    ["mainMenu", "main-menu-filter", "filter"],
-    ["mainMenu", "main-menu-draw", "draw-workflow"],
-    ["mainMenu", "main-menu-ai", "ai-assist"],
     ["frame", "frame-reorder-previous", "frame-reorder"],
     ["frame", "frame-reorder-next", "frame-reorder"],
     ["frame", "frame-duplicate", "frame-duplicate"],

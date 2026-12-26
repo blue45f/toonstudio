@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_FILTER_LIBRARY_V12_FALLBACK_KEY } from "../../apps/web/src/domains/creator/filter/studio-filter-library-repository-contract";
+
 interface Distribution {
   samplesMs: number[];
   p50Ms: number;
@@ -136,9 +138,11 @@ describe("filter-library SQLite benchmark contract", () => {
     expect(productOpen).not.toContain("STUDIO_CREATOR_FILTER_PRESET_LIBRARY_KEY");
     expect(productOpen).not.toContain("STUDIO_FILTER_LIBRARY_V12_FALLBACK_KEY");
     expect(productOpen).not.toContain("localStorage");
-    // The retired key remains available only to the explicit legacy/test adapter below.
-    expect(repositorySource).toContain(
-      '"toonstudio.studio-filter-library.v12.fallback"',
+    // 격리된 어댑터만 전용 키를 기본값으로 쓴다.
+    expect(STUDIO_FILTER_LIBRARY_V12_FALLBACK_KEY).toBe("toonstudio.studio-filter-library.v12.fallback");
+    expect(productOpen).not.toContain(STUDIO_FILTER_LIBRARY_V12_FALLBACK_KEY);
+    expect(repositorySource).toMatch(
+      /function createV12FallbackFilterLibraryRepository\([^)]*storageKey:\s*string\s*=\s*STUDIO_FILTER_LIBRARY_V12_FALLBACK_KEY/u,
     );
   });
 

@@ -83,7 +83,13 @@ describe("Studio native live-surface quality integration", () => {
     );
     // 본문 레이어가 문서와 함께 그린다. 어느 레이어 안에 놓이는지는 `studio-document-tree.test.tsx`가 픽셀로 확인한다.
     expect(viewport).toContain("<StudioEraseLiveDraft ");
-    expect(viewport).toContain("eraseDraft, eraseScope,");
+    expect(viewport).toContain(
+      "const documentLayerProps = buildStudioDocumentLayerProps({ viewport, live, interaction, eraseDraft, eraseScope });",
+    );
+    const layerProps = source("../canvas/studio-stage-layer-props.ts");
+    expect(layerProps).toMatch(/return \{[^}]*\beraseDraft,\s+eraseScope,/u);
+    expect(viewport).toContain("<StudioCanvasViewportDocumentLayer {...documentLayerProps} />");
+    expect(viewport).toContain("eraseDraft: { node: eraseDraft, folderId: eraseScope?.folderId }");
     expect(draft).toContain('element.mode !== "eraser"');
     expect(draft).toContain("drawLiveFreehandDraftToContext(context, element);");
   });

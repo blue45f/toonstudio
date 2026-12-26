@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioCinematicCanvasWelcome } from "./StudioCinematicCanvasWelcome";
@@ -17,6 +17,7 @@ const observers = new Set<() => void>();
 beforeEach(() => {
   window.localStorage.clear();
   controlsHeight = 0;
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
   vi.stubGlobal("ResizeObserver", class implements ResizeObserver {
     private readonly notify: () => void;
     constructor(callback: ResizeObserverCallback) { this.notify = () => callback([], this); }
@@ -33,6 +34,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   observers.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -66,8 +68,11 @@ describe("시작 안내와 협업 버튼 줄의 자리", () => {
     renderCanvas();
     expect(guideTop("true")).toBe("68px");
     resizeControls(58);
+    expect(guideTop("true")).toBe("68px");
+    act(() => { vi.advanceTimersToNextFrame(); });
     expect(guideTop("true")).toBe("126px");
     resizeControls(108);
+    act(() => { vi.advanceTimersToNextFrame(); });
     expect(guideTop("true")).toBe("176px");
   });
 
