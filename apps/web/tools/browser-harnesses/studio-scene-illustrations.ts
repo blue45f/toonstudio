@@ -6,13 +6,13 @@ import { createStudioBg3dThreePoseController } from "../../src/domains/creator/b
 import { disposeObject3DResources } from "../../src/domains/creator/bg3d/studio-bg3d-geometry-manifold-utils";
 import { placeStudioBg3dImportedModel } from "../../src/domains/creator/bg3d/studio-bg3d-import-placement";
 import { loadStudioBg3dMeshoptDecoder } from "../../src/domains/creator/bg3d/studio-bg3d-meshopt";
+import { applyStudioBg3dRuntimeAssetQuality } from "../../src/domains/creator/bg3d/studio-bg3d-runtime-asset-quality";
 import { planStageBundleLayout } from "../../src/domains/creator/bg3d/studio-stage-bundle-layout";
 import { attachStageConeStand, shouldShowStageConeStand } from "../../src/domains/creator/bg3d/studio-stage-cone-stand";
 import { stageBundlePreview, WEBTOON_STAGE_FOLDER } from "../../src/domains/creator/bg3d/studio-stage-illustrated-models";
 import {
   resolveGenreStarterBundleSpawnPlan, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
 } from "../../src/domains/creator/bg3d/studio-stage-mcp-asset-packs";
-import { repairStagePatisserieSurface } from "../../src/domains/creator/bg3d/studio-stage-patisserie-surface";
 import { createStudioStagePaving } from "../../src/domains/creator/bg3d/studio-stage-paving";
 import { STAGE_SKY_BY_ID, studioStageBackdrop } from "../../src/domains/creator/bg3d/studio-stage-sky";
 import { createStudioStageScenery } from "../../src/domains/creator/bg3d/studio-stage-surroundings";
@@ -81,12 +81,12 @@ async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: Sta
   const response = await fetch(entry.assetUrl);
   if (!response.ok) throw new Error(`장면 모델을 읽지 못했어요 (${entry.id}).`);
   const { scene: root } = await loader.parseAsync(await response.arrayBuffer(), "");
-  repairStagePatisserieSurface(root, "sha256:" + entry.sha256);
+  applyStudioBg3dRuntimeAssetQuality(root, {
+    castShadow: true, receiveShadow: true,
+    verifiedModel: { id: entry.id, contentHash: "sha256:" + entry.sha256 },
+  });
   const group = new THREE.Group().add(root);
   scene.add(group);
-  root.traverse(node => {
-    if (node instanceof THREE.Mesh) node.castShadow = node.receiveShadow = true;
-  });
   const rig = createStudioBg3dThreePoseController(root);
   const casting = entry.kind === "rigged-character";
   let releaseStand: (() => void) | undefined;

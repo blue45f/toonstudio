@@ -8,7 +8,7 @@ import { measureStudioBg3dPlacementAsset } from "./studio-bg3d-model-metric-plac
 import { fitStudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
-import { planStageBundleLayout } from "./studio-stage-bundle-layout";
+import { planStageBundleLayout, stageBundleSupportId } from "./studio-stage-bundle-layout";
 import { STAGE_BUNDLE_DIMENSIONS } from "./studio-stage-bundle-metrics";
 import {
   resolveGenreStarterBundleSpawnPlan, selectableStageLocations, STUDIO_STAGE_GENRE_STARTER_BUNDLES, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
@@ -121,6 +121,35 @@ describe("장르 묶음의 한 번 배치", () => {
         expect(corners.every(point => Math.abs(point.z) < 1)).toBe(true);
       }
     }
+  });
+
+  it("취조실 인물의 의자와 책상은 실내 바닥 기준 47cm와 76cm이고 세 소품 모두 책상에 놓인다", () => {
+    const full = resolveGenreStarterBundleSpawnPlan("thriller-police-interrogation", []);
+    const [room, ...objects] = planStageBundleLayout(full);
+    expect(room.initialCamera).toMatchObject({ atmosphere: "lilac", scenery: "room" });
+    const height = room.entry.furnitureHeightMeters;
+    if (!height) throw new Error("취조실 높이가 없어요.");
+    const scale = height / STAGE_BUNDLE_DIMENSIONS[room.entry.id][1];
+    const floor = 0.26 * scale;
+    expect(1.12 * scale).toBeCloseTo(0.47, 2);
+    expect(objects).toHaveLength(3);
+    for (const part of objects) {
+      expect(body(part).point[1] - floor).toBeCloseTo(0.76, 2);
+    }
+  });
+
+  it("옥상 야식의 랜턴을 탁자 대신 옥탑 바닥에 놓고 탁자만 있는 포차에서도 받침을 찾는다", () => {
+    const entries = resolveGenreStarterBundleSpawnPlan("seoul-oktap-starlight", []);
+    const lantern = "meshy-prop-fantasy-lantern";
+    const roof = "tripo-stage-seoul-rooftop-oktap";
+    const table = "meshy-prop-korean-pocha-table";
+    for (const bundle of [entries, [...entries].reverse()]) {
+      expect(stageBundleSupportId(bundle, lantern)).toBe(roof);
+      const layout = planStageBundleLayout(bundle).map(body);
+      expect(layout.find(item => item.id === lantern)?.point[1]).toBeCloseTo(0.354, 3);
+      expect(layout.find(item => item.id === table)?.point[1]).toBeCloseTo(0.576, 3);
+    }
+    expect(stageBundleSupportId(entries.filter(item => item.id !== roof), lantern)).toBe(table);
   });
 
   it("시각 검수에서 보류한 원본을 직접 전달해도 배치하지 않는다", () => {

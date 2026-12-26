@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { repairStagePatisserieSurface } from "./studio-stage-patisserie-surface";
 
 const STUDIO_BG3D_RUNTIME_MAX_ANISOTROPY = 16;
+const INTERVIEW_ROOM_HASH = "sha256:b1de51174701a866d9cfeca6f06607098bac3f8795c73736d460117ba2d2bb8d";
 
 // 세 배포본의 두 아틀라스는 8비트 normal/ORM의 모든 텍셀이 0 또는 1로 잘렸다.
 const DAMAGED_HERO_ATLAS_HASHES = new Map([
@@ -94,6 +95,16 @@ export function applyStudioBg3dRuntimeAssetQuality(
       const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const material of materials) {
         if (!(material instanceof THREE.Material)) continue;
+        // 이 원본은 책상과 벽까지 표면 중앙값이 금속도 0.93·거칠기 0.11이다.
+        // 실내 확산광에서도 경계가 보이도록 첫 로드에만 조정하고 원색과 노멀, 사용자가 바꾼 값은 유지한다.
+        if (quality.verifiedModel?.contentHash === INTERVIEW_ROOM_HASH && material instanceof THREE.MeshStandardMaterial
+          && material.metalness === 1 && material.roughness === 1 && material.map
+          && material.roughnessMap && material.roughnessMap === material.metalnessMap) {
+          material.metalness = 0.16;
+          material.roughnessMap = null;
+          material.roughness = 0.72;
+          material.needsUpdate = true;
+        }
         if (repairAtlases && material instanceof THREE.MeshStandardMaterial
           && (material.name === "01_Arch_Trim_Atlas" || material.name === "02_Wood_Fabric_Atlas")) {
           // 정점 노멀과 원래 색/정점색은 유효하다. 손상된 데이터 맵만 빼고 비금속 무광 표면으로 그린다.

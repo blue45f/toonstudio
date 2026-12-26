@@ -22,12 +22,12 @@ const locations = new Map<string, Required<Pick<StudioStageInitialCamera, "atmos
   ["tripo-stage-pocha-street-tent", { atmosphere: "lilac", scenery: "street" }],
   ["tripo-stage-hanok-daecheong-pavilion", { atmosphere: "sage", scenery: "mountains" }],
   ["tripo-stage-dungeon-boss-altar", { atmosphere: "lilac", scenery: "mountains" }],
-  ["tripo-stage-seoul-rooftop-oktap", { atmosphere: "apricot", scenery: "skyline" }],
+  ["tripo-stage-seoul-rooftop-oktap", { atmosphere: "lilac", scenery: "skyline" }],
   ["tripo-stage-idol-broadcast-stage", { atmosphere: "lilac", scenery: "skyline" }],
   ["tripo-stage-korean-pc-bang-booth", { atmosphere: "lilac", scenery: "room" }],
   ["tripo-stage-joseon-palace-throne", { atmosphere: "apricot", scenery: "mountains" }],
-  ["tripo-stage-chaebol-penthouse-lounge", { atmosphere: "linen", scenery: "skyline" }],
-  ["tripo-stage-police-interrogation", { atmosphere: "mist", scenery: "skyline" }],
+  ["tripo-stage-chaebol-penthouse-lounge", { atmosphere: "linen", scenery: "room" }],
+  ["tripo-stage-police-interrogation", { atmosphere: "lilac", scenery: "room" }],
   ["tripo-stage-murim-bamboo-courtyard", { atmosphere: "sage", scenery: "mountains" }],
   ["tripo-stage-rofan-glasshouse-tea", { atmosphere: "sage", scenery: "park" }],
 ]);
@@ -42,6 +42,7 @@ const gelato = "webtoon-strawberry-gelato";
 // 카메라가 열린 벽을 향하도록 배경만 돌린다. 앞쪽이 +Z인 세트는 그대로 둔다.
 const facing: Readonly<Record<string, number>> = {
   "tripo-stage-classroom-kit": -0.23,
+  "tripo-stage-hanok-daecheong-pavilion": -quarter,
   "tripo-stage-detective-office": -quarter,
   "tripo-stage-subway-turnstile": -0.31,
   "tripo-stage-vip-hospital-ward": -0.61,
@@ -53,7 +54,7 @@ const facing: Readonly<Record<string, number>> = {
   "tripo-stage-police-interrogation": -0.28,
   "tripo-stage-kpop-dance-studio": -quarter,
   "tripo-stage-murim-bamboo-courtyard": -quarter,
-  "tripo-stage-rofan-glasshouse-tea": -quarter,
+  "tripo-stage-rofan-glasshouse-tea": -1.37,
 };
 
 type Surface = readonly [x: number, top: number, z: number, yaw: number];
@@ -79,7 +80,7 @@ const surfaces: Readonly<Record<string, Readonly<Record<string, Surface>>>> = {
     "meshy-prop-fantasy-lantern": [0.45, 0.469, 0.012, 0],
   },
   "tripo-stage-chaebol-penthouse-lounge": {
-    "meshy-prop-executive-contract-folio": [0.19, 0.439, 1.36, 0],
+    "meshy-prop-executive-contract-folio": [0.19, 0.441, 1.36, 0],
     "meshy-prop-open-laptop": [1.156, 0.441, 1.357, 0],
     "meshy-prop-atelier-desk-lamp": [1.55, 0.441, 1.6, 0],
   },
@@ -103,14 +104,38 @@ const surfaces: Readonly<Record<string, Readonly<Record<string, Surface>>>> = {
     "meshy-prop-adventurer-goggles": [0.27, 0.6003, 0.72, quarter],
   },
   "tripo-stage-police-interrogation": {
-    "meshy-prop-executive-contract-folio": [-0.792, 1.3605, 0.565, 0],
-    "meshy-prop-medical-chart-clipboard": [0.665, 1.339, 0.28, 0],
-    "meshy-prop-atelier-desk-lamp": [0.276, 1.345, 0.395, 0],
+    "meshy-prop-executive-contract-folio": [-0.39, 0.8702, -0.27, 0],
+    "meshy-prop-medical-chart-clipboard": [-0.02, 0.8702, -0.27, 0],
+    "meshy-prop-atelier-desk-lamp": [0.277, 0.8702, -0.30, 0],
+  },
+  "tripo-stage-classroom-kit": {
+    "webtoon-peony-bouquet": [0.84, 0.820, 1.49, 0.37],
+    "meshy-prop-handheld-smartphone": [1.12, 0.821, 1.27, 0.64],
+  },
+  "tripo-stage-seoul-rooftop-oktap": {
+    "meshy-prop-korean-pocha-table": [-0.08, 0.576, 0.13, 1.725],
+    "meshy-prop-fantasy-lantern": [1.38, 0.3543, 0.68, 0],
+    "meshy-prop-electric-guitar": [-1.30, 0.316, 0.55, 0.55],
+  },
+  "tripo-stage-hanok-daecheong-pavilion": {
+    "meshy-prop-hanok-tea-tray": [0.55, 0.679, 0.06, quarter],
+    "meshy-prop-murim-jade-scroll": [0.78, 0.680, -0.46, quarter],
+    "meshy-prop-katana-sheathed": [0.63, 0.680, 0.86, quarter],
+    "meshy-prop-shaman-bronze-mirror": [0.52, 0.678, -0.22, quarter],
+    "meshy-prop-han-river-picnic-basket": [0.81, 0.684, 0.70, quarter],
+    "meshy-prop-fantasy-lantern": [0.66, 0.681, -0.76, quarter],
+  },
+  "tripo-stage-rofan-glasshouse-tea": {
+    "meshy-prop-fantasy-grimoire": [-0.10, 0.776, 0.18, 1.08],
+    "meshy-prop-joseon-royal-seal": [-0.02, 0.779, -0.44, quarter],
+    "meshy-prop-hanok-tea-tray": [0.92, 0.149, -0.44, quarter],
   },
 };
 
 export function stageBundleSupportId(bundle: readonly StudioStageVerifiedMcpAssetEntry[], itemId: string) {
-  return bundle.find(host => surfaces[host.id]?.[itemId])?.id;
+  // 옥탑에서는 랜턴이 탁자와 함께 와도 평상 옆으로 간다. 처음 놓을 때와 복원할 때 같은 받침을 고른다.
+  const candidates = bundle.filter(host => surfaces[host.id]?.[itemId]);
+  return (candidates.find(isStageSetLocation) ?? candidates[0])?.id;
 }
 
 function measure(entry: StudioStageVerifiedMcpAssetEntry) {
@@ -134,11 +159,11 @@ function extent(piece: Piece) {
 
 function arrange(items: Piece[], room: Piece | undefined) {
   const supported = new Map<Piece, { host: Piece; surface: Surface }>();
-  for (const host of items) {
-    for (const item of items) {
-      const surface = surfaces[host.entry.id]?.[item.entry.id];
-      if (surface) supported.set(item, { host, surface });
-    }
+  const members = items.map(item => item.entry);
+  for (const item of items) {
+    const support = stageBundleSupportId(members, item.entry.id);
+    const host = items.find(piece => piece.entry.id === support);
+    if (host) supported.set(item, { host, surface: surfaces[host.entry.id][item.entry.id] });
   }
   // 키 큰 물건은 가장자리로 보내고, 작은 소품은 가운데에서 카메라 쪽으로 당긴다.
   const loose = items.filter(item => item !== room && !supported.has(item)).sort((a, b) => b.height - a.height);

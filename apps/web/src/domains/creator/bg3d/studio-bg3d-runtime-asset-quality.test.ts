@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { describe, expect, it } from "vitest";
 
+import { STUDIO_STAGE_TRIPO_SET_EXTRAS } from "./studio-stage-mcp-tripo-set-catalog-extra";
 import { applyStudioBg3dRuntimeAssetQuality } from "./studio-bg3d-runtime-asset-quality";
 
 function texture(width = 8, height = 8): THREE.Texture {
@@ -23,6 +24,37 @@ function applyQuality(root: THREE.Object3D, qualityBudget = 1, maxAnisotropy = 8
 }
 
 describe("imported asset runtime quality", () => {
+  it("취조실의 지나치게 반짝이는 한 장의 재질만 고치고 원본 지도와 편집값은 유지한다", () => {
+    const room = STUDIO_STAGE_TRIPO_SET_EXTRAS.find(item => item.id === "tripo-stage-police-interrogation");
+    if (!room) throw new Error("취조실 검증 자료를 찾지 못했어요.");
+    const map = texture(), normalMap = texture(), orm = texture();
+    const original = new THREE.MeshStandardMaterial({ map, normalMap, roughnessMap: orm, metalnessMap: orm, metalness: 1 });
+    const edited = original.clone();
+    edited.metalness = 0.24;
+    const other = original.clone();
+    other.roughnessMap = texture();
+    const group = mesh([original, edited, other]);
+    const apply = (contentHash: string) => applyStudioBg3dRuntimeAssetQuality(group, {
+      castShadow: true, receiveShadow: true, verifiedModel: { id: room.id, contentHash },
+    });
+    apply("sha256:" + "0".repeat(64));
+    expect(original.metalness).toBe(1);
+    expect(original.roughnessMap).toBe(orm);
+    apply("sha256:" + room.sha256);
+    expect(original.metalness).toBe(0.16);
+    expect(original.roughness).toBe(0.72);
+    expect(original.roughnessMap).toBeNull();
+    expect(original.metalnessMap).toBe(orm);
+    expect(original.map).toBe(map);
+    expect(original.normalMap).toBe(normalMap);
+    expect(edited.metalness).toBe(0.24);
+    expect(edited.roughnessMap).toBe(orm);
+    expect(other.metalness).toBe(1);
+    original.roughness = 0.45;
+    apply("sha256:" + room.sha256);
+    expect(original.roughness).toBe(0.45);
+  });
+
   it("배포 ID와 SHA가 모두 일치하는 세 모델의 손상된 normal/ORM만 복구한다", () => {
     const id = "ts-bg3d-hero-v2-kr_modern_office_suite-desktop";
     const contentHash = "sha256:93a8f17c88d3a8f16b2356a30f4f402de115f7bd811e61ef63f3e82f40439203";

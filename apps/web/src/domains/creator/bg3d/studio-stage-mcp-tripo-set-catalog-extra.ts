@@ -220,6 +220,8 @@ export const STUDIO_STAGE_TRIPO_SET_EXTRAS: readonly StudioStageVerifiedMcpAsset
   }),
   Object.freeze({
     id: "tripo-stage-police-interrogation",
+    // 실내 바닥에서 책상까지 76cm, 의자까지 47cm로 맞춘다.
+    furnitureHeightMeters: 1.6,
     kind: "stage-prop",
     defaultHeightMeters: null,
     providerId: "tripo-3d",
