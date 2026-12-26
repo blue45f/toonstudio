@@ -43,12 +43,13 @@ async function checkPage(page: Page, info: TestInfo, name: string, selector: str
   expect(await page.locator("img:visible").evaluateAll(images => images.filter(img => img instanceof HTMLImageElement && !img.naturalWidth).length)).toBe(0);
   const surface = page.locator(selector);
   await expect(surface).toBeVisible();
-  const tooSmall = await surface.locator("button:visible, input:visible, textarea:visible, select:visible, summary:visible")
+  // 도구 창이 열리는 동안에는 크기 변환이 적용되므로 실제로 44px에 도달하는지 기다린다.
+  const tooSmall = () => surface.locator("button:visible, input:visible, textarea:visible, select:visible, summary:visible")
     .evaluateAll(controls => controls.flatMap(control => {
       const { width, height } = control.getBoundingClientRect();
       return width >= 44 && height >= 44 ? [] : [[control.getAttribute("aria-label") ?? control.textContent, width, height]];
     }));
-  expect(tooSmall).toEqual([]);
+  await expect.poll(tooSmall, { timeout: 3_000 }).toEqual([]);
   const audit = await new AxeBuilder({ page }).include(selector)
     .withRules(["color-contrast", "button-name", "label", "aria-valid-attr-value", "aria-required-attr"]).analyze();
   expect(audit.violations.map(v => [v.id, v.nodes.map(node => node.failureSummary)])).toEqual([]);
@@ -205,10 +206,15 @@ for (const viewport of viewports) {
       await editor.getByRole("button", { name: "이 기획으로 대본 만들기" }).click();
       const imported = editor.getByRole("textbox", { name: "초안 대본" });
       await expect(imported).toHaveValue(/해나는 무전기 주파수를 맞춘다\./u);
-      expect((await imported.inputValue()).split(hook)).toHaveLength(2);
+      const expected = await imported.inputValue();
+      expect(expected.split(hook)).toHaveLength(2);
+      expect(expected).toContain("낯선 목소리가 끼어든다.");
       await editor.getByRole("button", { name: "새 회차로 추가" }).click();
+      const script = editor.getByRole("textbox", { name: "대본", exact: true });
+      await expect(script).toHaveValue(expected);
       await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(editor.getByRole("textbox", { name: "대본", exact: true })).toHaveValue(/낯선 목소리가 끼어든다\./u);
+      await expect(editor).toBeVisible({ timeout: 90_000 });
+      await expect(script).toHaveValue(expected);
     });
 
     test("아틀리에에서 글 콘티를 조절하고 저장한 뒤 이전 콘티로 복원한다", async ({ page }, info) => {
