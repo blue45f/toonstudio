@@ -1,0 +1,162 @@
+import type { StudioStoryBeat } from "./storyboard-planner";
+
+export const MAX_STORY_PANELS = 180;
+
+export interface PanelOrigin {
+  readonly first: number;
+  readonly last: number;
+  readonly inserted: boolean;
+}
+export interface StoryPanelPreview {
+  readonly beats: readonly StudioStoryBeat[];
+  readonly origins: readonly PanelOrigin[];
+}
+
+/** 대사가 길거나 중요한 동작이 있는 컷부터 호흡을 나눈다. 같은 점수라면 앞쪽을 먼저 쓴다. */
+export function distributeExtraPanels(weights: readonly number[], extra: number): number[] {
+  const counts = weights.map(() => 0);
+  for (let step = 0; step < extra && weights.length; step++) {
+    let best = 0, highest = -1;
+    weights.forEach((weight, index) => {
+      const score = weight / ((counts[index] ?? 0) + 1);
+      if (score > highest) { highest = score; best = index; }
+    });
+    counts[best] = (counts[best] ?? 0) + 1;
+  }
+  return counts;
+}
+
+function sameScene(left: StudioStoryBeat, right: StudioStoryBeat) {
+  return left.sceneId === right.sceneId && left.locationId === right.locationId
+    && left.sourceChapterId === right.sourceChapterId && (left.episodeId ?? null) === (right.episodeId ?? null);
+}
+
+export function minimumPanelCount(beats: readonly StudioStoryBeat[]) {
+  return beats.reduce((count, beat, i) => {
+    const previous = beats[i - 1];
+    return previous && sameScene(previous, beat) ? count : count + 1;
+  }, 0);
+}
+
+function panelWeight(beat: StudioStoryBeat) {
+  return 1 + Math.min(1, beat.summary.length / 80) + Math.min(2, beat.dialogue.length / 35)
+    + (beat.kind === "reveal" || beat.kind === "action" ? 1 : 0);
+}
+
+function untouchedReaction(beat: StudioStoryBeat) {
+  return beat.kind === "reaction" && !beat.dialogue && Boolean(beat.suggestedReaction) && beat.summary === beat.suggestedReaction;
+}
+
+function planInserts(beats: readonly StudioStoryBeat[], target: number, ko: boolean, joined?: ReadonlySet<string>): StoryPanelPreview {
+  // 이어 그리는 두 컷 사이에 반응 컷이 끼면 직전 그림과의 연결이 끊긴다.
+  const beforeLast = beats.length > 1 && !joined?.has(beats.at(-1)!.id);
+  const weights = beats.map((beat, i) => joined?.has(beats[i + 1]?.id ?? "") ? 0 : panelWeight(beat));
+  const counts = distributeExtraPanels(weights, target - beats.length);
+  const used = new Set(beats.map(beat => beat.id));
+  const next: StudioStoryBeat[] = [], origins: PanelOrigin[] = [];
+  let sequence = 0;
+  const id = () => {
+    let value: string;
+    do { value = `reaction-panel-${++sequence}`; } while (used.has(value));
+    return value;
+  };
+  const cues = ko ? [
+    "상대의 표정을 가까이 잡고 한 박자 쉰다.", "시선이 닿은 곳을 보여 준다.", "손끝의 작은 움직임을 따라간다.",
+    "같은 공간을 멀리서 잡아 두 사람 사이의 거리를 보여 준다.", "대사 없이 주변의 변화를 한 컷 더 보여 준다.",
+  ] : [
+    "Hold on the listener’s expression.", "Cut to what catches their eye.", "Follow a small movement of the hand.",
+    "Pull back to show the distance between them.", "Let a silent change in the surroundings register.",
+  ];
+  beats.forEach((beat, index) => {
+    const original = () => {
+      next.push({ ...beat, order: next.length });
+      origins.push({ first: index, last: index, inserted: false });
+    };
+    // 마지막 장면은 원래의 마지막 컷으로 끝낸다.
+    const before = index === beats.length - 1 && beforeLast;
+    if (!before) original();
+    for (let i = 0; i < (counts[index] ?? 0); i++) {
+      const cue = cues[(sequence + (beat.dialogue ? 0 : beat.kind === "action" ? 2 : 1)) % cues.length]!;
+      next.push({
+        ...beat, id: id(), order: next.length, dialogue: "", kind: "reaction",
+        summary: cue, suggestedReaction: cue,
+      });
+      origins.push({ first: index, last: index, inserted: true });
+    }
+    if (before) original();
+  });
+  return { beats: next, origins };
+}
+
+function planCondensation(beats: readonly StudioStoryBeat[], target: number): StoryPanelPreview | null {
+  const rows = beats.map((beat, index) => ({
+    beat, weight: panelWeight(beat), first: index, last: index,
+  }));
+  while (rows.length > target) {
+    let best = -1, lowest = Infinity;
+    for (let i = 0; i + 1 < rows.length; i++) {
+      const left = rows[i], right = rows[i + 1];
+      if (!left || !right || !sameScene(left.beat, right.beat)) continue;
+      if (untouchedReaction(left.beat) || untouchedReaction(right.beat)) { best = i; break; }
+      if (left.beat.summary.length + right.beat.summary.length + 1 > 12_000) continue;
+      const score = left.weight + right.weight + (left.beat.dialogue && right.beat.dialogue ? 3 : 0)
+        + (i === 0 || i === rows.length - 2 ? 1 : 0);
+      if (score < lowest) { best = i; lowest = score; }
+    }
+    const left = rows[best], right = rows[best + 1];
+    if (!left || !right) return null;
+    const a = left.beat, b = right.beat;
+    if (untouchedReaction(a) || untouchedReaction(b)) {
+      const kept = untouchedReaction(a) ? right : left;
+      rows.splice(best, 2, { ...kept, first: left.first, last: right.last });
+      continue;
+    }
+    const dialogue = [a.dialogue, b.dialogue].filter(Boolean).join("\n");
+    const merged: StudioStoryBeat = {
+      ...a, summary: `${a.summary}\n${b.summary}`, dialogue,
+      characterIds: Array.from(new Set([...a.characterIds, ...b.characterIds])),
+      kind: a.kind === "reveal" || b.kind === "reveal" ? "reveal" : dialogue ? "dialogue" : a.kind,
+    };
+    rows.splice(best, 2, { beat: merged, weight: left.weight + right.weight, first: left.first, last: right.last });
+  }
+  return {
+    beats: rows.map(({ beat }, order) => ({ ...beat, order })),
+    origins: rows.map(({ first, last }) => ({ first, last, inserted: false })),
+  };
+}
+
+export function previewStoryPanelCount(
+  beats: readonly StudioStoryBeat[], target: number, ko: boolean,
+  options?: { readonly max: number; readonly joined: ReadonlySet<string> },
+): StoryPanelPreview | null {
+  const maximum = Math.max(options?.max ?? MAX_STORY_PANELS, beats.length);
+  if (!beats.length || !Number.isSafeInteger(target) || target < 1 || target > maximum) return null;
+  const ordered = [...beats].sort((left, right) => left.order - right.order);
+  if (target < minimumPanelCount(ordered)) return null;
+  return target < ordered.length ? planCondensation(ordered, target) : planInserts(ordered, target, ko, options?.joined);
+}
+
+/** 지정 회차의 컷을 원래 자리에서만 바꾼다. 회차가 여러 구간에 걸쳐 있어도 다른 회차의 순서를 지킨다. */
+export function replaceChapterPanels(
+  all: readonly StudioStoryBeat[], chapterId: string, preview: StoryPanelPreview,
+): readonly StudioStoryBeat[] {
+  const used = new Set(all.map(beat => beat.id));
+  const bySource = new Map<number, StudioStoryBeat[]>();
+  let sequence = 0;
+  preview.origins.forEach(({ first, inserted }, i) => {
+    const beat = preview.beats[i];
+    if (!beat || beat.sourceChapterId !== chapterId) throw new Error("Panel belongs to another chapter.");
+    let id = beat.id;
+    if (inserted) {
+      while (used.has(id)) id = `reaction-panel-${++sequence}`;
+      used.add(id);
+    }
+    const entries = bySource.get(first) ?? [];
+    entries.push(id === beat.id ? beat : { ...beat, id });
+    bySource.set(first, entries);
+  });
+  let source = 0;
+  return [...all].sort((a, b) => a.order - b.order)
+    .flatMap(beat => beat.sourceChapterId === chapterId ? (bySource.get(source++) ?? []) : [beat])
+    .map((beat, order) => beat.order === order ? beat : { ...beat, order });
+}

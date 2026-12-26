@@ -1,8 +1,8 @@
 import type { PlotrCutDialogue } from "./story-beat-types";
 
-export const STORY_CUT_MARKER = /^(?:\[\s*(?:컷|cut|panel)\s*(\d+)\s*\]|\[\s*(\d+)\s*컷\s*\]|(?:컷|cut|panel)\s*(\d+)\s*[:.：]|(\d+)[.)]\s+)\s*(.*)$/iu;
+export const STORY_CUT_MARKER = /^(?:\[\s*(?:컷|cut|panel)\s*(\d+)\s*\]|\[\s*(\d+)\s*컷\s*\]|(?:컷|cut|panel)\s*(\d+)\s*[:.：]|(\d+)(?:[.)]\s+|\s*컷\s*[:：]))\s*(.*)$/iu;
 const SPEAKER = /^([\p{L}\p{M}\p{N} ._'’·-]{1,40})\s*[:：]\s*(.*)$/u;
-const STAGING = /^(?:장면|장소|배경|카메라|구도|연출|효과음|효과|시간|컷\s*\d+|cut\s*\d+|panel\s*\d+)$/iu;
+const STAGING = /^(?:장면|장소|배경|카메라|구도|연출|효과음|효과|시간|컷\s*\d+|\d+\s*컷|cut\s*\d+|panel\s*\d+)$/iu;
 const NARRATOR = /^(?:나레이션|내레이션|독백|혼잣말|narration|narrator)$/iu;
 
 export function readStorySpeaker(line: string): { speaker: string; text: string; narration: boolean } | null {
