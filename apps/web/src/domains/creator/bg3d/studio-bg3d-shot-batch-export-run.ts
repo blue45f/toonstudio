@@ -855,7 +855,7 @@ export function createStudioBg3dShotBatchExportRunner(
       }
 
       await assertRecoveryAccess();
-      let file: { blob: Blob; name: string };
+      let file: { blob: Blob; name: string; credit?: string };
       if (ctx.currentSceneFile) {
         file = await creditedStageShotFile(ctx.currentSceneFile, images, layeredPsds, currentDocument);
       } else {
@@ -910,6 +910,7 @@ export function createStudioBg3dShotBatchExportRunner(
             // 캡처 크기는 기기 한도와 컷 비율에 따라 달라진다. 실제로 전달한 파일의 크기만 알린다.
             ...(ctx.currentSceneFile && images[0] ? { sceneFile: {
               name: file.name, width: images[0].width, height: images[0].height,
+              ...(file.credit ? { credit: file.credit } : {}),
             } } : {}),
             contactSheet: contactSheets.length ? "included" : contactSheetFallback,
             degradedReason: recoverySession.degradedReason,
