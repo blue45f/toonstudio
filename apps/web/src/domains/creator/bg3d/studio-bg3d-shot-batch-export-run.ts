@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
 import { markedFramingOverviewLayout } from "./studio-stage-framing-export";
-import { selectStageShotFile, stageShotPsdHeight, type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt } from "./studio-stage-shot-file";
+import { creditedStageShotFile, stageShotPsdHeight, type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt } from "./studio-stage-shot-file";
 import { STUDIO_BG3D_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
 import type { CaptureState } from "./StudioBackground3DTypes";
@@ -857,7 +857,7 @@ export function createStudioBg3dShotBatchExportRunner(
       await assertRecoveryAccess();
       let file: { blob: Blob; name: string };
       if (ctx.currentSceneFile) {
-        file = selectStageShotFile(ctx.currentSceneFile, images, layeredPsds);
+        file = await creditedStageShotFile(ctx.currentSceneFile, images, layeredPsds, currentDocument);
       } else {
         const archiveProgress = (completed: number, total: number) =>
           setShotBatchProgress({ stage: "archive", completed, total, label: "ZIP 패키지 생성" });

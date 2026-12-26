@@ -319,10 +319,11 @@ describe("Studio ToolBelt content module boundary", () => {
     // 86 = 85 + 컷 창에서 고른 컷을 나누는 splitFrameSelected.
     // 87 = 86 + 감정 말풍선 패널에서 다듬은 모양을 그대로 넣는 addShapedBubble.
     // 88 = 87 + 컷 창에서 함께 고른 컷 둘을 합치는 mergeSelectedCuts.
+    // 89 = 88 + 현재 페이지의 컷 수를 한 번에 조절하는 setPageCutCount.
     // 개수는 변경을 알아차리게 하는 래칫이고, 계약 본체는 선언된 핸들러와 호스트가 배선한 핸들러가
     // 정확히 같다는 아래 동등 단언이다.
-    expect(handlerNames).toHaveLength(88);
-    expect(wiredHandlerNames).toHaveLength(88);
+    expect(handlerNames).toHaveLength(89);
+    expect(wiredHandlerNames).toHaveLength(89);
     expect(wiredHandlerNames).toEqual(handlerNames);
     expect(handlerNames).toContain("openInspectorRoute");
     expect(handlerNames).toContain("onSavedLocalAsset");
@@ -330,6 +331,7 @@ describe("Studio ToolBelt content module boundary", () => {
     expect(handlerNames).toContain("beginSourceInsert");
     expect(handlerNames).toContain("addEditableFrame");
     expect(handlerNames).toContain("applyStudioArtboardSize");
+    expect(handlerNames).toContain("setPageCutCount");
     expect(handlerNames).toContain("cancelSuggestDialogueLines");
     expect(handlerNames).toEqual(
       expect.arrayContaining(["onCancelAiBackground", "onCancelAiCharacter", "onCancelSuggestColorPalette"]),

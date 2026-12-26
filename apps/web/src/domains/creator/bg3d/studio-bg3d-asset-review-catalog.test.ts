@@ -19,17 +19,20 @@ afterEach(() => {
 });
 
 describe("실제 BG3D 선택 경로의 검사 기록 적용", () => {
-  it("새 소품 6개 파일의 기술 검사 기록을 미술·렌더·제품 import 승인으로 확대하지 않는다", async () => {
+  it("소품 7개 파일의 기술 검사 기록을 미술·렌더·제품 import 승인으로 확대하지 않는다", async () => {
     const { STUDIO_BG3D_ASSET_REVIEW_RECEIPTS: receipts } = await vi.importActual<typeof import("./studio-bg3d-asset-review-receipts")>("./studio-bg3d-asset-review-receipts");
     const positives = receipts.filter((receipt) => receipt.receiptId.startsWith("technical-"));
-    expect(positives).toHaveLength(6);
+    expect(positives).toHaveLength(7);
     expect(positives.filter((receipt) => receipt.assetId.endsWith("-mobile"))).toHaveLength(3);
     for (const receipt of positives) {
       expect(isStudioBg3dAssetReviewReceipt(receipt)).toBe(true);
-      expect(receipt.checks).toEqual({ integrity: "passed", geometry: "passed", topology: "passed", grounding: "passed", textures: "passed" });
+      const checks = receipt.assetId === "pottery-wheel"
+        ? ["integrity", "structure", "geometry", "topology", "grounding", "textures"]
+        : ["integrity", "geometry", "topology", "grounding", "textures"];
+      expect(receipt.checks).toEqual(Object.fromEntries(checks.map(key => [key, "passed"])));
       expect(evaluateStudioBg3dAssetReview({ id: receipt.assetId, sha256: receipt.sha256 }, receipts)).toMatchObject({
         status: "checks-recorded", allowNewSelection: true,
-        recordedChecks: ["integrity", "geometry", "topology", "grounding", "textures"],
+        recordedChecks: checks,
       });
     }
   });

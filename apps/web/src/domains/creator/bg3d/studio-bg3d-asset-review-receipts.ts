@@ -1,3 +1,4 @@
+import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import type { StudioBg3dAssetReviewReceipt } from "./studio-bg3d-asset-review";
 import { STUDIO_STAGE_SET_REVIEW_RECEIPTS } from "./studio-stage-set-review-receipts";
 import { STUDIO_BG3D_STAGE_VISUAL_REVIEW_RECEIPTS } from "./studio-bg3d-stage-visual-review-receipts";
@@ -100,6 +101,20 @@ const PROP_TECHNICAL_REVIEW = Object.freeze([
 ] as const);
 
 export const STUDIO_BG3D_ASSET_REVIEW_RECEIPTS: readonly StudioBg3dAssetReviewReceipt[] = Object.freeze([
+  Object.freeze({
+    schema: "toonstudio.bg3d-asset-review/1",
+    receiptId: `technical-${POTTERY_WHEEL.sha256.slice(7)}`,
+    assetId: POTTERY_WHEEL.id,
+    sha256: POTTERY_WHEEL.sha256,
+    checkedAt: "2026-12-26T11:19:14.473Z",
+    checker: "Blender 5.3.0 · glTF Validator · glbforge desktop-hero / mobile-hero",
+    executed: true,
+    reportRef: "apps/web/public/assets/3d/toonstudio-props/pottery-wheel.json",
+    reportSha256: "sha256:ddd141d3671fb903855088d1cc83df561fd996fd88a41aa44c7c1de4853f2544",
+    checks: Object.freeze({
+      integrity: "passed", structure: "passed", geometry: "passed", topology: "passed", grounding: "passed", textures: "passed",
+    }),
+  }),
   ...STUDIO_BG3D_STAGE_VISUAL_REVIEW_RECEIPTS,
   ...STUDIO_STAGE_SET_REVIEW_RECEIPTS,
   ...TOPOLOGY_REVIEW.map((record): StudioBg3dAssetReviewReceipt => Object.freeze({

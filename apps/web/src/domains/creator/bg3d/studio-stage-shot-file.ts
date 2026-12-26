@@ -1,3 +1,5 @@
+import { matchesAttributedPropRights, POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
+import { injectPngRightsTextChunk } from "../export/studio-png-rights-chunk-codec";
 import { studioBg3dDocumentRequiresSixPassReader } from "../contracts/studio-bg3d-six-pass-settings";
 import { resolveStudioBg3dShotCaptureSize, STUDIO_BG3D_LT_CAPTURE_MIN_HEIGHT } from "./studio-bg3d-lt-capture-size";
 import { resolveStudioBg3dAssistantInsertLineOverride, studioBg3dAssistantSceneStyle } from "./studio-bg3d-scene-assistant";
@@ -66,6 +68,26 @@ export function selectStageShotFile(format: StageShotFileFormat, images: readonl
     return { name: "toonstudio-scene.psd", blob: psd.psd };
   }
   return { name: format === "beauty" ? "toonstudio-scene.png" : "toonstudio-scene-art.png", blob: image.png };
+}
+
+/** 장면 전체가 아닌 해당 소품의 출처만 PNG에 기록한다. 이미지 픽셀과 알파는 그대로 둔다. */
+export async function creditedStageShotFile(format: StageShotFileFormat, images: readonly StudioBg3dShotBatchImage[],
+  psds: readonly StudioBg3dShotBatchLayeredPsd[], scene: StudioBg3dSceneDocument) {
+  const file = selectStageShotFile(format, images, psds);
+  if (format === "psd") return file;
+  const model = scene.attachments.find(item => item.hash === POTTERY_WHEEL.sha256);
+  if (!model || !scene.nodes.some(node => node.kind === "model" && node.attachmentId === model.id)) return file;
+  const { title, provenance } = POTTERY_WHEEL;
+  if (model.byteSize !== POTTERY_WHEEL.byteSize || !matchesAttributedPropRights(model.rights)) {
+    throw new Error("물레의 원본과 저작자 표시를 확인해 주세요.");
+  }
+  // PNG tEXt는 Latin-1이므로 공개 출처만 영문으로 쓴다. 원고에서 입력한 자유 텍스트는 복사하지 않는다.
+  const credit = [
+    `3D model "${title}" by ${provenance.author} (${provenance.provider})`, provenance.sourceUrl,
+    provenance.license, provenance.licenseUrl, "Modified housing, wheelhead, scale, materials and UVs.",
+  ].join(" | ");
+  const bytes = injectPngRightsTextChunk(new Uint8Array(await file.blob.arrayBuffer()), "Description", credit);
+  return { name: file.name, blob: new Blob([Uint8Array.from(bytes)], { type: "image/png" }) };
 }
 
 /** 원고의 컷 목록·활성 컷과 분리한 촬영용 복제본. 원고에 넣을 때와 같은 작화 설정을 적용한다. */

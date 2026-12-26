@@ -1,0 +1,299 @@
+import { buffer } from "node:stream/consumers";
+
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+
+import { studioOfflinePreviewCapabilities } from "../scripts/lib/studio-offline-preview-fixture.mjs";
+import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
+
+const viewports = [
+  { width: 1440, height: 900 },
+  { width: 375, height: 812 },
+];
+
+const issues = new WeakMap<Page, string[]>();
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = [];
+  issues.set(page, errors);
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", event => { if (event.type() === "error") errors.push(event.text()); });
+  page.on("response", response => {
+    if (response.status() >= 400) errors.push(`${response.status()} ${new URL(response.url()).pathname}`);
+  });
+  await page.route("**/api/auth/session", route => route.fulfill({ json: { authenticated: false, user: null } }));
+  await page.route("**/api/health/capabilities", route => route.fulfill({ json: studioOfflinePreviewCapabilities() }));
+  await page.route("**/api/creator/analytics?period=30d", route => route.fulfill({ json: {
+    seriesId: "", period: "30d", generatedAt: new Date().toISOString(), mock: true,
+    kpis: [], retention: [], trafficSources: [], episodes: [], dropOffEpisodes: [], series: [],
+  } }));
+  await page.route("**/api/studio-ai/**/status", route => route.fulfill({ json: { configured: false, requiresAuth: true } }));
+  await page.route("**/api/studio-ai/status", route => route.fulfill({ json: { configured: false, provider: "none", providers: [], capabilities: [], requiresAuth: true } }));
+});
+
+test.afterEach(({ page }) => {
+  expect(issues.get(page)).toEqual([]);
+});
+
+async function checkPage(page: Page, info: TestInfo, name: string, selector: string) {
+  const notice = page.getByRole("button", { name: "알림 닫기" });
+  if (await notice.isVisible()) await notice.click();
+  expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
+  expect(await page.locator("img:visible").evaluateAll(images => images.filter(img => img instanceof HTMLImageElement && !img.naturalWidth).length)).toBe(0);
+  const surface = page.locator(selector);
+  await expect(surface).toBeVisible();
+  const tooSmall = await surface.locator("button:visible, input:visible, textarea:visible, select:visible, summary:visible")
+    .evaluateAll(controls => controls.flatMap(control => {
+      const { width, height } = control.getBoundingClientRect();
+      return width >= 44 && height >= 44 ? [] : [[control.getAttribute("aria-label") ?? control.textContent, width, height]];
+    }));
+  expect(tooSmall).toEqual([]);
+  const audit = await new AxeBuilder({ page }).include(selector)
+    .withRules(["color-contrast", "button-name", "label", "aria-valid-attr-value", "aria-required-attr"]).analyze();
+  expect(audit.violations.map(v => [v.id, v.nodes.map(node => node.failureSummary)])).toEqual([]);
+  await info.attach(name, { body: await page.screenshot({ path: info.outputPath(`${name}.png`) }), contentType: "image/png" });
+}
+
+async function archive(page: Page) {
+  const file = await openStudioMainMenu(page, "file");
+  const [download] = await Promise.all([
+    page.waitForEvent("download"), file.locator('[data-studio-menu-item-id="export-json"]').click(),
+  ]);
+  const stream = await download.createReadStream();
+  if (!stream) throw new Error("원고 백업을 읽을 수 없습니다.");
+  return JSON.parse((await buffer(stream)).toString("utf8")).payload.data.pagesList;
+}
+
+async function openCutCount(page: Page, mobile: boolean) {
+  const tool = page.locator("[data-studio-cut-tool]:visible");
+  if (!await tool.isVisible()) {
+    if (mobile) {
+      await page.locator('[data-studio-clarity-more-trigger="true"]:visible').tap();
+      const summary = page.locator("details.studio-drawing-all-tools:not([open]) > summary");
+      if (await summary.isVisible()) await summary.tap();
+      await page.locator('[data-drawing-task-category="drawing"]:visible').tap();
+      await page.getByRole("button", { name: "컷 넣기·나누기", exact: true }).tap();
+    } else {
+      await page.locator('[data-studio-rail-tool-id="panel"]').click();
+      await page.getByRole("button", { name: "컷", exact: true }).filter({ visible: true }).first().click();
+    }
+  }
+  const summary = tool.locator("details:not([open]) > summary").filter({ hasText: "컷 수 조절" });
+  await expect(tool).toBeVisible();
+  if (await summary.isVisible()) await summary.click();
+  return tool;
+}
+
+for (const viewport of viewports) {
+  const mobile = viewport.width < 600;
+  test.describe(`회차 편집 ${viewport.width}px`, () => {
+    test.use({ viewport, isMobile: mobile, hasTouch: mobile, locale: "ko-KR", serviceWorkers: "block" });
+    test("이전 화를 보존하고 새 대본과 컷 계획을 따로 편집한다", async ({ page }, info) => {
+      await page.goto("/studio/p/episode-script/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
+      const editor = page.getByRole("region", { name: "내 대본" });
+      const script = editor.getByRole("textbox", { name: "대본", exact: true });
+      const previous = "장면 1 — 봄비가 내리는 승강장\n지우가 빈 의자를 본다.\n지우: “열차가 벌써 떠났어?”";
+      await script.fill(previous);
+      await editor.getByRole("combobox", { name: "회차 상태" }).selectOption("locked");
+      await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
+      const draft = editor.getByRole("region", { name: "다음 화 초안" });
+      await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill("의자 밑에서 낯익은 가방을 발견한다.\n가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다.");
+      await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
+      await checkPage(page, info, "다음 화 구상", '[aria-label="다음 화 초안"]');
+      await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      const body = draft.getByRole("textbox", { name: "초안 대본" });
+      await expect(body).toHaveValue(/지우: “열차가 벌써 떠났어\?”/u);
+      await expect(body).toHaveValue(/가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다\./u);
+      const edited = (await body.inputValue()).replace("내일 날짜", "십 년 전 날짜");
+      await body.fill(edited);
+      await draft.getByRole("textbox", { name: "새 회차 제목" }).fill("2화 · 사라진 열차");
+      await draft.getByRole("textbox", { name: "새 회차 제목" }).blur();
+      await body.evaluate(el => { el.scrollTop = 0; });
+      await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
+      await checkPage(page, info, "다음 화 대본 미리보기", '[aria-label="다음 화 초안"]');
+      await draft.getByRole("button", { name: "새 회차로 추가" }).click();
+      await expect(script).toHaveValue(edited);
+      await editor.getByRole("button", { name: /^1화\s*확정/u }).click();
+      await expect(script).toHaveValue(previous);
+      await expect(script).not.toBeEditable();
+      await editor.getByRole("button", { name: /^2화 · 사라진 열차/u }).click();
+      await editor.locator("summary").filter({ hasText: "대본을 새 컷 계획으로 나누기" }).click();
+      await editor.getByRole("spinbutton", { name: "이 대본으로 만들 컷 수" }).fill("12");
+      await editor.getByRole("button", { name: "새 컷 계획으로 교체" }).click();
+      await editor.getByRole("button", { name: "확인하고 교체" }).click();
+      await expect(editor.getByText("컷 계획 12컷 준비됨")).toBeVisible();
+      await editor.getByRole("button", { name: "컷 수 조절", exact: true }).click();
+      const adjust = editor.getByRole("region", { name: "현재 컷 계획 조절" });
+      const count = adjust.getByRole("spinbutton", { name: "현재 계획의 목표 컷 수" });
+      await count.fill("6");
+      await count.blur();
+      await adjust.evaluate(el => el.scrollIntoView({ block: "center" }));
+      await checkPage(page, info, "컷 계획 줄이기", '[aria-label="현재 컷 계획 조절"]');
+      await adjust.getByRole("button", { name: "컷 수 적용" }).click();
+      await expect(editor.getByText("컷 계획 6컷 준비됨")).toBeVisible();
+      await adjust.getByRole("button", { name: "컷 수 조절 취소" }).click();
+      await expect(editor.getByText("컷 계획 12컷 준비됨")).toBeVisible();
+      await count.fill("7");
+      await adjust.getByRole("button", { name: "컷 수 적용" }).click();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(script).toHaveValue(edited);
+      await expect(editor.getByText("컷 계획 7컷 준비됨")).toBeVisible();
+    });
+
+    test("AI를 선택할 때만 원고를 요청에 넣고 응답은 저장 전에 검토한다", async ({ page }) => {
+      const requests: string[] = [];
+      const previous = "장면 1 — 물가\n배가 돌아온다. 배 위에는 아무도 없다.";
+      const idea = "배를 묶은 밧줄이 끊어진다.";
+      const result = { title: "2화 · 빈 갑판", body: `장면 1 — 부두\n${idea}\n\n장면 2 — 갑판\n발자국이 하나씩 찍힌다.\n\n장면 3 — 선실\n“누구야?”` };
+      await page.route("**/api/studio-ai/chat", async route => {
+        requests.push(route.request().postData() ?? "");
+        await route.fulfill({ json: { content: JSON.stringify(result), model: "fixture", provider: "gemini" } });
+      });
+      await page.goto("/studio/p/episode-assisted/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
+      const editor = page.getByRole("region", { name: "내 대본" });
+      const script = editor.getByRole("textbox", { name: "대본", exact: true });
+      await script.fill(previous);
+      await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
+      const draft = editor.getByRole("region", { name: "다음 화 초안" });
+      await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill(idea);
+      await draft.getByRole("button", { name: "반전" }).click();
+      await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      await draft.getByRole("button", { name: "초안 버리고 다시 설정" }).click();
+      expect(requests).toEqual([]);
+      await draft.getByRole("button", { name: "AI로 이어 쓰기" }).click();
+      await expect(draft.getByRole("textbox", { name: "초안 대본" })).toHaveValue(result.body);
+      expect(requests).toHaveLength(1);
+      const payload = JSON.parse(requests[0]!);
+      expect(payload.task).toBe("assistant");
+      expect(JSON.parse(payload.user)).toMatchObject({ episode: 2, direction: "reversal", ending: previous, idea });
+      await expect(script).toHaveValue(previous);
+      await draft.getByRole("button", { name: "취소", exact: true }).click();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(script).toHaveValue(previous);
+      await expect(editor.getByRole("button", { name: /빈 갑판/u })).toHaveCount(0);
+    });
+
+    test("이야기 짜기에서 수정한 1화와 새 2화를 함께 저장한다", async ({ page }, info) => {
+      await page.goto("/studio/p/episode-synopsis/story?view=episodes", { waitUntil: "domcontentloaded" });
+      const stage = page.getByRole("region", { name: "이야기 짜기", exact: true });
+      const first = stage.getByRole("form", { name: "1화 줄거리" });
+      await first.getByRole("textbox", { name: "이번 화의 목표" }).fill("실종된 친구의 마지막 행선지를 찾는다.");
+      const hook = "해나의 무전기에서 친구의 목소리가 들린다.";
+      await first.getByRole("textbox", { name: "마무리 훅" }).fill(hook);
+      await stage.getByRole("button", { name: "다음 화 초안 만들기" }).click();
+      const draft = stage.getByRole("region", { name: "다음 화 초안" });
+      await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill("해나는 무전기 주파수를 맞춘다.\n낯선 목소리가 끼어든다.");
+      await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      const synopsis = draft.getByRole("textbox", { name: "초안 줄거리" });
+      await expect(synopsis).toHaveValue(/^해나의 무전기에서/u);
+      const saved = await synopsis.inputValue();
+      await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
+      await checkPage(page, info, "다음 화 줄거리 미리보기", '[aria-label="다음 화 초안"]');
+      await draft.getByRole("button", { name: "현재 화 저장하고 새 회차 추가" }).click();
+      const second = stage.getByRole("form", { name: "2화 줄거리" });
+      await expect(second.getByRole("textbox", { name: "줄거리", exact: true })).toHaveValue(saved);
+      await expect(second.getByRole("textbox", { name: "마무리 훅" })).toHaveValue("낯선 목소리가 끼어든다.");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(first.getByRole("textbox", { name: "마무리 훅" })).toHaveValue(hook);
+      await expect(stage.getByText("2/2화 작성", { exact: true })).toBeVisible();
+      await page.goto("/studio/p/episode-synopsis/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
+      const editor = page.getByRole("region", { name: "내 대본" });
+      await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
+      await editor.getByRole("button", { name: "이 기획으로 대본 만들기" }).click();
+      const imported = editor.getByRole("textbox", { name: "초안 대본" });
+      await expect(imported).toHaveValue(/해나는 무전기 주파수를 맞춘다\./u);
+      expect((await imported.inputValue()).split(hook)).toHaveLength(2);
+      await editor.getByRole("button", { name: "새 회차로 추가" }).click();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(editor.getByRole("textbox", { name: "대본", exact: true })).toHaveValue(/낯선 목소리가 끼어든다\./u);
+    });
+
+    test("아틀리에에서 글 콘티를 조절하고 저장한 뒤 이전 콘티로 복원한다", async ({ page }, info) => {
+      await page.goto("/studio/p/episode-atelier/story?view=episodes", { waitUntil: "domcontentloaded" });
+      const atelier = page.getByTestId("plotr-story-atelier-workbench");
+      const saved = () => expect(atelier.getByTestId("story-save-state")).toHaveAttribute("data-state", "saved", { timeout: 60_000 });
+      const open = async () => {
+        await page.getByTestId("episode-story-plotr-atelier-toggle").click();
+        await saved();
+      };
+      await open();
+      const script = atelier.getByRole("textbox", { name: "대본 또는 줄거리 원고 입력" });
+      const body = [
+        "1컷: 해나가 교실로 들어간다.", "해나: “다들 어디 갔지?”", "2컷: 창문을 연다.",
+        "3컷: 종소리가 들린다.", "4컷: 빈 의자에 물이 떨어진다.", "5컷: 불이 켜진다.",
+      ].join("\n");
+      await script.fill(body);
+      await saved();
+      await atelier.getByTestId("plotr-split-cuts-btn").click();
+      const count = atelier.getByRole("region", { name: "콘티 컷 수" });
+      const adjust = count.getByRole("button", { name: /콘티 컷 수 조절/u });
+      await expect(adjust).toContainText("5컷");
+      await saved();
+      await adjust.click();
+      const apply = async (target: number) => {
+        const input = count.getByRole("spinbutton");
+        await input.fill(String(target));
+        await input.blur();
+        await count.evaluate(element => element.scrollIntoView({ block: "center" }));
+        await checkPage(page, info, `콘티 ${target}컷 조절`, '[aria-label="콘티 컷 수"]');
+        const save = count.getByRole("button", { name: "이전 콘티 보관 후 적용" });
+        await expect(save).toBeEnabled();
+        await save.click();
+        await expect(adjust).toContainText(`${target}컷`);
+        await saved();
+        await expect(script).toHaveValue(body);
+      };
+      await apply(8);
+      await apply(4);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await open();
+      await expect(adjust).toContainText("4컷");
+      await atelier.getByRole("button", { name: "이전 콘티 복원" }).click();
+      await expect(adjust).toContainText("8컷");
+      await saved();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await open();
+      await expect(adjust).toContainText("8컷");
+      await expect(script).toHaveValue(body);
+    });
+
+    test("원고에서 컷 여러 개를 늘리고 합친 뒤 실행 취소와 재열기로 확인한다", async ({ page }, info) => {
+      test.setTimeout(240_000);
+      await page.goto("/studio/draft/adjust-page-cut-count", { waitUntil: "domcontentloaded" });
+      const canvas = page.locator("[data-studio-canvas-viewport]").first();
+      await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 100_000 });
+      const start = await archive(page);
+      const frameCount = (elements: { type: string }[]) => elements.filter(e => e.type === "frame").length;
+      const existing = frameCount(start[0].elements);
+      const change = async (target: number) => {
+        const tool = await openCutCount(page, mobile);
+        const input = tool.getByRole("spinbutton", { name: "이 페이지의 목표 컷 수" });
+        await input.fill(String(target));
+        await input.blur();
+        const apply = tool.getByRole("button", { name: `${target}컷으로 변경` });
+        await apply.scrollIntoViewIfNeeded();
+        await checkPage(page, info, `${target}컷 미리보기`, '[data-studio-cut-tool] details[open]');
+        await apply.click();
+        if (mobile) await expect(tool).toBeHidden();
+        else {
+          await expect(tool.locator("summary").filter({ hasText: "컷 수 조절" })).toContainText(`현재 ${target}컷`);
+          await page.keyboard.press("Escape");
+        }
+        const result = await archive(page);
+        expect(frameCount(result[0].elements)).toBe(target);
+        return result;
+      };
+      const expanded = await change(existing + 4);
+      const merged = await change(existing + 2);
+      for (const [id, expected] of [["undo", expanded], ["undo", start], ["redo", expanded], ["redo", merged]] as const) {
+        const edit = await openStudioMainMenu(page, "edit");
+        await edit.locator(`[data-studio-menu-item-id="${id}"]`).click();
+        expect(await archive(page)).toEqual(expected);
+      }
+      const save = await openStudioMainMenu(page, "file");
+      await save.locator('[data-studio-menu-item-id="save-draft"]').click();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+      expect(await archive(page)).toEqual(merged);
+    });
+  });
+}

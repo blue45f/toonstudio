@@ -5,7 +5,7 @@
  * 세 가지를 각각 n = 50 / 400 / 3200 및 경계 길이(0·1·2)에서 검증한다.
  *  1. 마스크/히스토리 브러시 궤적: appendBrushPointInPlace ≡ appendBrushPoint (deep-equal)
  *  2. 브라우저 전달 1회당 12배열 복제 → 스트로크당 1회 복제(소유권 토큰): 최종 draft deep-equal
- *  3. appendStylusValue: Array.from + spread → 단일 순회 (같은 값·순서·길이)
+ *  3. appendDraftChannel: Array.from + spread → 단일 순회 (같은 값·순서·길이)
  *
  * 2는 소유권 모델과 실제 배선 소스를 대조하고, 3은 분리되어 export 되는 실제 채널
  * 추가 함수를 실행한 뒤 단일 순회 구현과 호출 경계를 확인한다.
@@ -292,7 +292,7 @@ describe("coalesced batch draft — 소유권 토큰이 출력을 바꾸지 않�
 });
 
 // ---------------------------------------------------------------------------
-// appendStylusValue
+// appendDraftChannel
 // ---------------------------------------------------------------------------
 
 function appendStylusValueBefore(
@@ -305,20 +305,11 @@ function appendStylusValueBefore(
   return [...aligned, value];
 }
 
-function appendStylusValueAfter(
-  values: number[] | undefined,
-  value: number,
-  previousPointCount: number,
-  fallback = 0,
-): number[] {
-  return appendDraftChannel(values, value, previousPointCount, false, fallback);
-}
-
-describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () => {
+describe("appendDraftChannel — 단일 순회가 정렬 복사와 동일", () => {
   for (const pointCount of [0, 1, 2, 50, 400, 3200]) {
     it(`정확히 정렬된 채널 (n=${pointCount})`, () => {
       const values = Array.from({ length: pointCount }, (_, index) => index * 0.03125);
-      expect(appendStylusValueAfter(values, 0.75, pointCount)).toEqual(
+      expect(appendDraftChannel(values, 0.75, pointCount, false)).toEqual(
         appendStylusValueBefore(values, 0.75, pointCount),
       );
     });
@@ -326,13 +317,13 @@ describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () =>
     it(`짧은/긴/없는 채널도 동일 (n=${pointCount})`, () => {
       const short = Array.from({ length: Math.max(0, pointCount - 7) }, (_, i) => i * 0.5);
       const long = Array.from({ length: pointCount + 9 }, (_, i) => i * 0.25);
-      expect(appendStylusValueAfter(short, 1, pointCount)).toEqual(
+      expect(appendDraftChannel(short, 1, pointCount, false)).toEqual(
         appendStylusValueBefore(short, 1, pointCount),
       );
-      expect(appendStylusValueAfter(long, 1, pointCount)).toEqual(
+      expect(appendDraftChannel(long, 1, pointCount, false)).toEqual(
         appendStylusValueBefore(long, 1, pointCount),
       );
-      expect(appendStylusValueAfter(undefined, 1, pointCount)).toEqual(
+      expect(appendDraftChannel(undefined, 1, pointCount, false)).toEqual(
         appendStylusValueBefore(undefined, 1, pointCount),
       );
     });
@@ -342,7 +333,7 @@ describe("appendStylusValue — 단일 순회가 정렬 복사와 동일", () =>
     const values = new Array<number>(4);
     values[0] = 0;
     values[2] = 0.75;
-    const aligned = appendStylusValueAfter(values, 0.25, 4, 0.5);
+    const aligned = appendDraftChannel(values, 0.25, 4, false, 0.5);
     expect(aligned).toStrictEqual([0, 0.5, 0.75, 0.5, 0.25]);
     expect(aligned).toStrictEqual(appendStylusValueBefore(values, 0.25, 4, 0.5));
     expect(1 in values).toBe(false);

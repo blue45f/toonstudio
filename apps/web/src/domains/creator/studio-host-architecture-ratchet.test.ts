@@ -27,7 +27,6 @@ const SRC_DIR = path.resolve(CREATOR_DIR, "../..");
 const HOST_FILE = path.join(CREATOR_DIR, "StudioCuttoonEditorHost.tsx");
 const RAIL_FILE = path.join(CREATOR_DIR, "StudioLeftToolRail.tsx");
 const APP_ROUTER_FILE = path.join(SRC_DIR, "app/routes/AppRouter.tsx");
-const APP_ROUTE_TREE_FILE = path.join(SRC_DIR, "app/routes/app-route-tree.tsx");
 const STUDIO_ROUTER_FILE = path.join(CREATOR_DIR, "studio-router/StudioRouter.tsx");
 const STUDIO_RUNTIME_DIR = path.join(CREATOR_DIR, "studio-cuttoon-editor/runtime");
 const APP_ROUTE_GROUP_DIR = path.join(SRC_DIR, "app/routes/groups");
@@ -240,10 +239,7 @@ describe("studio host architecture ratchet", () => {
     const directory = path.join(CREATOR_DIR, "cuttoon-editor/slices");
     const files = CUTTOON_EDITOR_SLICE_FILES_IN_ORDER.map((file) => path.basename(file));
     expect(files).toHaveLength(50);
-    const sliceModules = readdirSync(directory).filter((name) =>
-      !/\.(?:test|spec)\.tsx?$/u.test(name),
-    );
-    expect(sliceModules.sort()).toEqual([...files].sort());
+    expect(readdirSync(directory).sort()).toEqual([...files].sort());
     const calls = [...shell.matchAll(/\b(use\w+Slice)\(/gu)].map((match) => match[1]);
     const hooks = files.map((file) => path.parse(file).name);
     expect(calls).toEqual(hooks);
@@ -268,7 +264,6 @@ describe("studio host architecture ratchet", () => {
   it("keeps application and Studio routers as small composition seams", () => {
     const measured = {
       AppRouter: readFileSync(APP_ROUTER_FILE, "utf8").split("\n").length,
-      AppRouteTree: readFileSync(APP_ROUTE_TREE_FILE, "utf8").split("\n").length,
       StudioRouter: readFileSync(STUDIO_ROUTER_FILE, "utf8").split("\n").length,
     };
     expect(

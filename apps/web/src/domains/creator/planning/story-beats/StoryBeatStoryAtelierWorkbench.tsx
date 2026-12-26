@@ -36,6 +36,7 @@ import type {
   StoryScriptAnalysisDepth,
   StoryWorkflowStageFilter,
 } from "./story-beat-types";
+import { StoryCutCountEditor } from "./StoryCutCountEditor";
 import { PlotrCutStripAndAssetsPane } from "./StoryBeatCutStripAndAssetsPane";
 import { PlotrIdeaToWebtoonBar } from "./StoryPremiseToWebtoonBar";
 import type { AttachedReferenceImagePayload } from "./StoryMultimodalComposerBar";
@@ -669,6 +670,7 @@ export function PlotrStoryAtelierWorkbench({
             </div>
           ) : null}
 
+          {(!expertMode || activeTab === "cuts") && <StoryCutCountEditor key={projectId} document={doc} replace={replacement.replace} read={read} />}
           {!expertMode || activeTab === "cuts" ? (
             <PlotrCutStripAndAssetsPane
               document={doc}

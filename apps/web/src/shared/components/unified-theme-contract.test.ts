@@ -7,7 +7,6 @@ const read = (relativePath: string) =>
 const entrySource = read("../../app/main.tsx");
 const routeStageSource = read("../../app/routes/route-stage.tsx");
 const appRouterSource = read("../../app/routes/AppRouter.tsx");
-const appRouteTreeSource = read("../../app/routes/app-route-tree.tsx");
 const contractCss = read("../../app/styles/unified-theme-contract.css");
 const sitewideCss = read("../../app/styles/sitewide-visual-ux.css");
 const themeSource = read("../../shared/lib/theme-presets.ts");
@@ -45,11 +44,10 @@ describe("unified theme contract", () => {
   });
 
   it("wraps every registered application route in the unified stage", () => {
-    expect(appRouterSource).toContain('<AppRouteTree');
-    expect(appRouteTreeSource).toContain('<RouteStage pathname={pathname} search={search} accessibleTitle={title}>');
-    expect(appRouteTreeSource).toContain('appRoutes.map(({ element, id, path }) =>');
-    expect(appRouteTreeSource.indexOf("<RouteStage"))
-      .toBeLessThan(appRouteTreeSource.indexOf("<Routes>"));
+    expect(appRouterSource).toContain('<RouteStage pathname={pathname} search={search} accessibleTitle={title}>');
+    expect(appRouterSource).toContain('appRoutes.map(({ element, id, path }) =>');
+    expect(appRouterSource.indexOf("<RouteStage"))
+      .toBeLessThan(appRouterSource.indexOf("<Routes>"));
   });
 
   it("공개 페이지의 공통 폭을 선언적 컨테이너에 적용하고 읽기 폭을 별도로 유지한다", () => {

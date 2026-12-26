@@ -236,7 +236,7 @@ export async function frameSample(canvas: Locator, region: "full" | "center" = "
 }
 
 /** 모델을 바꾸며 표면을 다시 만드는 단색 프레임은 원고 비교 기준으로 삼지 않는다. */
-export async function renderedStageSample(canvas: Locator, previous?: number[]) {
+export async function renderedStageSample(canvas: Locator, previous?: number[], timeout = 30_000) {
   let current: number[] = [];
   await expect.poll(async () => {
     const sample = await frameSample(canvas);
@@ -245,7 +245,7 @@ export async function renderedStageSample(canvas: Locator, previous?: number[]) 
       && current.length === sample.length && changedArea(current, sample) < 0.035;
     current = sample;
     return ready;
-  }, { timeout: 30_000, message: "3D 인물과 장소가 함께 그려진 화면을 기다립니다." }).toBe(true);
+  }, { timeout, message: "3D 장면이 안정적으로 그려지기를 기다립니다." }).toBe(true);
   return current;
 }
 

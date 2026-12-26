@@ -168,6 +168,8 @@ export interface PlotrCutCard {
   readonly id: string;
   readonly orderIndex: number;
   readonly sceneTitle: string;
+  /** 분량을 늘릴 때 넣은 반응 컷의 초기 연출. 직접 수정한 컷은 자동으로 걷어내지 않는다. */
+  readonly reactionBaseline?: string;
   readonly productionSceneId?: string;
   readonly actionSummary: string;
   readonly dialogues: readonly PlotrCutDialogue[];
