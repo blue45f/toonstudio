@@ -98,7 +98,9 @@ describe("pricing page", () => {
     renderPricing();
     const fold = document.getElementById("trust") as HTMLDetailsElement;
     const summary = fold.querySelector("summary") as HTMLElement;
-    expect(summary.textContent).toBe("신뢰·회차 비용");
+    expect(summary.textContent).toContain("신뢰·회차 비용");
+    expect(summary.textContent).toContain("컷 수별 회차 예상 비용");
+    expect(screen.getByTestId("pricing-byok-zero-note").textContent).toContain("0C");
     fireEvent.click(summary);
     expect(fold.open).toBe(true);
     const cost = within(fold).getByRole("region", { name: "회차 단가 모델" });
@@ -110,8 +112,13 @@ describe("pricing page", () => {
     renderPricing();
     expect(screen.getByRole("heading", { level: 1, name: "Pricing" })).toBeTruthy();
     expect(screen.getByText("Free now", { exact: false })).toBeTruthy();
+    expect(screen.getByTestId("pricing-byok-zero-note").textContent).toContain("0C");
+    expect(screen.getByTestId("pricing-byok-zero-note").textContent ?? "").not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("pricing-vessels").textContent ?? "").not.toMatch(/[가-힣]/u);
     expect(screen.getByTestId("pricing-payments-closed").textContent ?? "").not.toMatch(/[가-힣]/u);
+    for (const summary of document.querySelectorAll(".pricing-folds > details > summary")) {
+      expect(summary.textContent ?? "").not.toMatch(/[가-힣]/u);
+    }
     const synergy = screen.getByTestId("credit-subscription-synergy-card");
     const names = [...synergy.querySelectorAll("button")].map((button) => button.getAttribute("aria-label") ?? button.textContent ?? "");
     for (const name of names) expect(name).not.toMatch(/[가-힣]/u);

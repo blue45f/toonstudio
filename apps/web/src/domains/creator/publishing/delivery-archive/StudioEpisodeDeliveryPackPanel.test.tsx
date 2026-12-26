@@ -367,4 +367,33 @@ describe("StudioEpisodeDeliveryPackPanel", () => {
       "EP03_001.jpg",
     ]);
   });
+
+  it("자주 쓰는 사용권 칩이 상태와 코드를 채우며 CC BY 4.0은 출처 필수를 유지하고 추가 후 unknown으로 돌아간다", () => {
+    render(
+      <StudioEpisodeDeliveryPackPanel
+        projectId="proj-pack-presets"
+        locale="ko"
+        generatedAt={FIXED_TIME}
+      />,
+    );
+
+    const statusSelect = screen.getByLabelText("상업 라이선스 상태") as HTMLSelectElement;
+    const codeInput = screen.getByLabelText("라이선스 코드") as HTMLInputElement;
+    expect(statusSelect.value).toBe("unknown");
+
+    for (const id of ["cc0", "cc-by-4", "ofl", "purchased"]) {
+      expect(screen.getByTestId(`delivery-bom-preset-${id}`).className).toContain("min-h-11");
+    }
+
+    fireEvent.click(screen.getByTestId("delivery-bom-preset-cc-by-4"));
+    expect(statusSelect.value).toBe("commercial-attribution");
+    expect(codeInput.value).toBe("CC-BY-4.0");
+
+    fireEvent.change(screen.getByLabelText("소재명"), { target: { value: "배경 텍스처" } });
+    fireEvent.click(screen.getByTestId("delivery-bom-add-asset"));
+
+    expect(statusSelect.value).toBe("unknown");
+    expect(codeInput.value).toBe("");
+    expect(screen.getByTestId("delivery-pack-blocked-alert").textContent).toContain("출처 문구가 누락");
+  });
 });

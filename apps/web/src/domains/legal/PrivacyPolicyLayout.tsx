@@ -47,8 +47,8 @@ export function PrivacyPolicyLayout({ doc, more, summaries, children }: PrivacyP
             <h2 id="privacy-summary-title" className="sr-only">{bi("먼저 보는 쉬운 말 요약", "A plain-language summary first")}</h2>
             <ul>{bi(summaries.ko, summaries.en).map((item) => <li key={item}>{item}</li>)}</ul>
             <p>{bi(
-              "아래 요약은 이해를 돕기 위한 안내이며, 권리와 의무는 전체 정책 본문을 기준으로 합니다.",
-              "The summary below is a guide to help understanding; rights and duties follow the full policy text.",
+              "위 요약은 이해를 돕기 위한 안내이며, 공식 기준은 아래 전문입니다.",
+              "The summary above is a guide to help understanding; the official binding text is the full policy below.",
             )}</p>
             {bi("", "The full policy text is provided in Korean, which is the authoritative version. The summary here is an English guide.") ? (
               <p>The full policy text is provided in Korean, which is the authoritative version. The summary here is an English guide.</p>

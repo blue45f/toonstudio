@@ -234,4 +234,57 @@ describe("StudioPublishPreflightPanel 원스톱 통합 프리플라이트 센터
     fireEvent.click(screen.getByRole("button", { name: "보고서 JSON" }));
     expect(options.onDownloadReport).toHaveBeenCalledTimes(1);
   });
+
+  it("출고 타깃 버튼을 누르면 게시 목적지 프로필이 함께 동기화된다", () => {
+    const onProfileChange = vi.fn();
+    const view = render(<StudioPublishPreflightPanel {...props({ profile: "generic", onProfileChange })} />);
+    fireEvent.click(screen.getByTestId("publish-preflight-target-webtoon-platform"));
+    expect(onProfileChange).toHaveBeenCalledWith("webtoon");
+
+    view.rerender(<StudioPublishPreflightPanel {...props({ profile: "webtoon", onProfileChange })} />);
+    fireEvent.click(screen.getByTestId("publish-preflight-target-archive"));
+    expect(onProfileChange).toHaveBeenLastCalledWith("generic");
+    expect(screen.getByRole("combobox", { name: /^게시 목적지/ })).toBeTruthy();
+  });
+
+  it("기본값 채우기는 답변 항목만 채우고 명시 확인 체크박스는 건드리지 않는다", () => {
+    const onComplianceChange = vi.fn();
+    const onAiUsageChange = vi.fn();
+    const view = render(
+      <StudioPublishPreflightPanel
+        {...props({ aiUsage: "assisted", onComplianceChange, onAiUsageChange })}
+      />,
+    );
+
+    expect(screen.getByTestId("publish-preflight-remaining-chip").textContent).toBe("필수 확인 9개 남음");
+    const defaultsButton = screen.getByTestId("publish-preflight-apply-defaults");
+    expect(defaultsButton.className).toContain("min-h-11");
+    fireEvent.click(defaultsButton);
+
+    expect(onAiUsageChange).toHaveBeenCalledWith("none");
+    expect(onComplianceChange).toHaveBeenCalledTimes(1);
+    const updated = onComplianceChange.mock.calls[0]?.[0];
+    expect(updated).toMatchObject({
+      audienceRating: "all",
+      contentFlags: { sexualContent: false, violence: false, strongLanguage: false },
+      thirdParty: { used: false, licensesConfirmed: false, attributionNotes: "" },
+      ownershipRightsConfirmed: false,
+      referenceRightsConfirmed: false,
+      aiDisclosureConfirmed: false,
+      policyReviewConfirmed: false,
+    });
+
+    view.rerender(
+      <StudioPublishPreflightPanel
+        {...props({
+          aiUsage: "none",
+          compliance: updated,
+          complianceResult: validateStudioPublishCompliance(updated),
+          onComplianceChange,
+          onAiUsageChange,
+        })}
+      />,
+    );
+    expect(screen.getByTestId("publish-preflight-remaining-chip").textContent).toBe("필수 확인 3개 남음");
+  });
 });

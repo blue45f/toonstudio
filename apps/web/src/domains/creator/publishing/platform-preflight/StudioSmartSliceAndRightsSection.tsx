@@ -74,12 +74,12 @@ export function StudioSmartSliceAndRightsSection({
 
   return (
     <div className="ppf-section" data-testid="ppf-smart-slice-rights-section">
-      {/* 5대 통합 출판 프리셋 */}
+      {/* 주요 플랫폼 출고 기준 */}
       <article className="ppf-card" data-testid="ppf-five-presets">
         <div className="ppf-header">
           <div>
-            <h4 className="ppf-title">5대 플랫폼 통합 출판 프리플라이트</h4>
-            <p className="ppf-subtitle" data-testid="ppf-five-preset-summary">
+            <h4 className="ppf-title [word-break:keep-all]">주요 플랫폼 출고 기준 한 번에 보기</h4>
+            <p className="ppf-subtitle [word-break:keep-all]" data-testid="ppf-five-preset-summary">
               {unifiedResult.preset.summaryKo}
             </p>
           </div>
@@ -91,16 +91,16 @@ export function StudioSmartSliceAndRightsSection({
               ? "출고 가능"
               : unifiedResult.status === "NEEDS_FIX"
                 ? "규격 변환 필요"
-                : "Rights BOM 차단"}
+                : "소재 사용권 확인 필요"}
           </span>
         </div>
 
-        <div className="ppf-chip-row" role="group" aria-label="5대 통합 출판 프리셋 선택">
+        <div className="ppf-chip-row" role="group" aria-label="주요 플랫폼 출고 기준 선택">
           {FIVE_PLATFORM_PREFLIGHT_PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
-              className="ppf-chip"
+              className="ppf-chip min-h-11 [word-break:keep-all]"
               aria-pressed={presetId === preset.id}
               data-testid={`ppf-five-preset-${preset.id}`}
               onClick={() => setPresetId(preset.id)}
@@ -110,7 +110,7 @@ export function StudioSmartSliceAndRightsSection({
           ))}
         </div>
 
-        <ul className="ppf-list" aria-label="선택한 출판 프리셋 점검 결과">
+        <ul className="ppf-list" aria-label="선택한 플랫폼 출고 점검 결과">
           {unifiedResult.blockingReasonsKo.map((reason, idx) => (
             <li key={`block-${idx}`} className="ppf-list-item">
               <span>{reason}</span>
@@ -126,20 +126,20 @@ export function StudioSmartSliceAndRightsSection({
         </ul>
       </article>
 
-      {/* Rights BOM 비상업/미확인 차단 & CC0 대체 매핑 */}
+      {/* 상업 출고 불가 소재 확인 & 무료(CC0) 대체 추천 */}
       <article className="ppf-card" data-testid="ppf-rights-bom-section">
         <div className="ppf-header">
           <div>
-            <h4 className="ppf-title">Rights BOM 라이선스 차단 &amp; 대체 CC0 추천</h4>
-            <p className="ppf-subtitle" data-testid="ppf-rights-bom-summary">
+            <h4 className="ppf-title [word-break:keep-all]">상업 출고 불가 소재 확인 · 무료(CC0) 대체 추천</h4>
+            <p className="ppf-subtitle [word-break:keep-all]" data-testid="ppf-rights-bom-summary">
               {unifiedResult.rightsBomAudit.summaryKo}
             </p>
           </div>
           <span
             className={
               unifiedResult.rightsBomAudit.exportBlocked
-                ? "ppf-badge ppf-badge-bad"
-                : "ppf-badge ppf-badge-good"
+                ? "ppf-badge ppf-badge-bad tabular-nums"
+                : "ppf-badge ppf-badge-good tabular-nums"
             }
             data-testid="ppf-rights-bom-status"
           >
@@ -160,25 +160,25 @@ export function StudioSmartSliceAndRightsSection({
         <div className="ppf-chip-row">
           <button
             type="button"
-            className={cc0Replaced ? "ppf-btn" : "ppf-btn ppf-btn-primary"}
+            className={cc0Replaced ? "ppf-btn min-h-11 [word-break:keep-all]" : "ppf-btn ppf-btn-primary min-h-11 [word-break:keep-all]"}
             data-testid="ppf-rights-apply-cc0"
             onClick={() => setCc0Replaced((prev) => !prev)}
           >
             <Compass size={14} aria-hidden="true" />
             {cc0Replaced
-              ? "원본 Rights BOM 상태로 되돌리기"
-              : `차단 소재 ${substitutionOutcome.substitutions.length}건 검증 CC0로 일괄 대체`}
+              ? "원래 소재 목록으로 되돌리기"
+              : `출고 불가 소재 ${substitutionOutcome.substitutions.length}건을 무료(CC0) 소재로 바꾸기`}
           </button>
         </div>
 
-        <ul className="ppf-list" aria-label="Rights BOM 소재 감사 목록">
+        <ul className="ppf-list" aria-label="사용 소재 권리 점검 목록">
           {unifiedResult.rightsBomAudit.items.map((item) => (
             <li key={item.asset.assetId} className="ppf-list-item">
               <span>
                 <strong>{item.asset.name}</strong> ({item.asset.licenseCode})
                 {item.recommendedCc0
-                  ? ` → 추천 CC0: ${item.recommendedCc0.nameKo} (${item.matchReasonKo})`
-                  : " · 상업 출판 승인됨"}
+                  ? ` → 추천 무료 소재(CC0): ${item.recommendedCc0.nameKo} (${item.matchReasonKo})`
+                  : " · 상업 출고 가능"}
               </span>
               <span
                 className={
@@ -192,22 +192,22 @@ export function StudioSmartSliceAndRightsSection({
         </ul>
 
         {appliedSubstitutions.length > 0 ? (
-          <p className="ppf-kpi-meta" data-testid="ppf-rights-substitution-log">
-            CC0 치환 완료: {appliedSubstitutions.map((s) => `${s.originalName} → ${s.replacedByNameKo}`).join(" / ")}
+          <p className="ppf-kpi-meta [word-break:keep-all]" data-testid="ppf-rights-substitution-log">
+            무료(CC0) 대체 적용: {appliedSubstitutions.map((s) => `${s.originalName} → ${s.replacedByNameKo}`).join(" / ")}
           </p>
         ) : null}
       </article>
 
-      {/* 스마트 컷-세이프 슬라이서 (1,280px 거터 에너지 최소선) */}
+      {/* 말풍선·얼굴 피해 자동 세로 자르기 */}
       <article className="ppf-card" data-testid="ppf-smart-slicer-section">
         <div className="ppf-header">
           <div>
-            <h4 className="ppf-title">스마트 컷-세이프 슬라이서 (1,280px 거터 에너지 최소선)</h4>
-            <p className="ppf-subtitle">
-              말풍선 영역과 인물 눈높이 보호 밴드를 피해 여백(거터) 에너지 최소선으로 세로 웹툰을 자동 분할해요.
+            <h4 className="ppf-title [word-break:keep-all]">말풍선·얼굴 피해 자동 세로 자르기</h4>
+            <p className="ppf-subtitle [word-break:keep-all]">
+              말풍선과 인물 얼굴을 자르지 않도록 빈 여백을 찾아 세로 원고를 자동으로 나눠요.
             </p>
           </div>
-          <span className="ppf-badge ppf-badge-info" data-testid="ppf-smart-slicer-count">
+          <span className="ppf-badge ppf-badge-info tabular-nums" data-testid="ppf-smart-slicer-count">
             <Scissors size={13} aria-hidden="true" />
             {smartSliceSummary.totalSlices}장 분할
           </span>
@@ -215,30 +215,30 @@ export function StudioSmartSliceAndRightsSection({
 
         <div className="ppf-kpi-grid">
           <div className="ppf-kpi-card">
-            <span className="ppf-kpi-label">말풍선 절단 회피</span>
-            <span className="ppf-kpi-value" data-testid="ppf-smart-balloon-avoid">
+            <span className="ppf-kpi-label">말풍선 잘림 피함</span>
+            <span className="ppf-kpi-value tabular-nums" data-testid="ppf-smart-balloon-avoid">
               {smartSliceSummary.balloonAvoidanceCount}건
             </span>
-            <span className="ppf-kpi-meta">16px 안전 여백 확보</span>
+            <span className="ppf-kpi-meta tabular-nums">16px 안전 여백 확보</span>
           </div>
           <div className="ppf-kpi-card">
             <span className="ppf-kpi-label">인물 눈높이 보호</span>
-            <span className="ppf-kpi-value" data-testid="ppf-smart-eye-avoid">
+            <span className="ppf-kpi-value tabular-nums" data-testid="ppf-smart-eye-avoid">
               {smartSliceSummary.eyeLevelAvoidanceCount}건
             </span>
-            <span className="ppf-kpi-meta">20px 눈높이 보호 밴드</span>
+            <span className="ppf-kpi-meta tabular-nums">20px 얼굴 보호 여백</span>
           </div>
           <div className="ppf-kpi-card">
-            <span className="ppf-kpi-label">거터 최소선 스냅</span>
-            <span className="ppf-kpi-value" data-testid="ppf-smart-gutter-snap">
+            <span className="ppf-kpi-label">여백 맞춤 분할</span>
+            <span className="ppf-kpi-value tabular-nums" data-testid="ppf-smart-gutter-snap">
               {smartSliceSummary.gutterSnappedCount}건
             </span>
-            <span className="ppf-kpi-meta">평균 경계 에너지 {smartSliceSummary.averageSeamEnergy}</span>
+            <span className="ppf-kpi-meta tabular-nums">여백 안정도 {smartSliceSummary.averageSeamEnergy}</span>
           </div>
           <div className="ppf-kpi-card">
-            <span className="ppf-kpi-label">결정론 지문</span>
-            <span className="ppf-kpi-value">{smartSliceSummary.fingerprint.slice(0, 12)}</span>
-            <span className="ppf-kpi-meta">최대 높이 ≤ {smartSliceSummary.maxSliceHeightPx}px</span>
+            <span className="ppf-kpi-label">분할 확인 번호</span>
+            <span className="ppf-kpi-value font-mono tabular-nums">{smartSliceSummary.fingerprint.slice(0, 12)}</span>
+            <span className="ppf-kpi-meta tabular-nums">최대 높이 ≤ {smartSliceSummary.maxSliceHeightPx}px</span>
           </div>
         </div>
       </article>

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useLocation, useSearchParams } from "react-router-dom";
-import { Boxes, Check, ClipboardCheck, Cpu, Download, FileText, FolderKanban, LayoutGrid, Link2, Network, Palette, PanelsTopLeft, Presentation, Save, Search, type LucideIcon } from "lucide-react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { ArrowRight, Boxes, Check, ClipboardCheck, Cpu, Download, FileText, FolderKanban, LayoutGrid, Link2, Network, Palette, PanelsTopLeft, Presentation, Save, Search, type LucideIcon } from "lucide-react";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
@@ -35,6 +35,14 @@ const MORE_LINKS = [
   { href: "/about/technology/story", icon: Cpu, ko: "기술 제작 스토리", en: "Engineering story" },
   { href: "/about/technology/deck", icon: Presentation, ko: "기술 발표 모드", en: "Engineering presentation mode" },
   { href: "/about/technology/atlas", icon: Boxes, ko: "기술 도감", en: "Technology atlas" },
+] as const;
+
+const PRODUCTION_FLOW_STEPS = [
+  { step: "1", href: "/create", titleKo: "기획·콘티", titleEn: "Story & boards", descKo: "이야기 구상과 컷 배치를 먼저 잡아요.", descEn: "Outline scenes and panel beats first.", ctaKo: "기획 시작", ctaEn: "Start plan" },
+  { step: "2", href: "/studio", titleKo: "그리기·채색", titleEn: "Draw & color", descKo: "캔버스에서 선화와 채색을 이어가요.", descEn: "Draw lines and color on canvas.", ctaKo: "캔버스 열기", ctaEn: "Open canvas" },
+  { step: "3", href: "/studio/assets/characters/new", titleKo: "3D·캐릭터", titleEn: "3D & characters", descKo: "인물 비율과 참고 포즈를 세워 둬요.", descEn: "Set character ratios and pose refs.", ctaKo: "캐릭터 만들기", ctaEn: "Build character" },
+  { step: "4", href: "/studio/assets/audio", titleKo: "식자·오디오", titleEn: "Lettering & audio", descKo: "대사 호흡과 어울리는 소리를 챙겨요.", descEn: "Pair dialogue pacing with sound.", ctaKo: "오디오 열기", ctaEn: "Open audio" },
+  { step: "5", href: "/production", titleKo: "검수·공개", titleEn: "Review & publish", descKo: "출고 전 점검을 마치고 공개해요.", descEn: "Run preflight checks before release.", ctaKo: "출고 허브", ctaEn: "Publish hub" },
 ] as const;
 
 export function WebtoonWorkflowPage() {
@@ -111,6 +119,44 @@ export function WebtoonWorkflowPage() {
   return (
     <DocumentToneSurface kind="explanation">
       <Container size="wide" className={INTRO_PAGE}>
+        <nav
+          aria-label={bi("웹툰 제작 5단계 바로가기", "5-step production flow")}
+          data-testid="workflow-quick-flow"
+          className="mb-5"
+        >
+          <ol className="m-0 grid list-none gap-2.5 p-0 sm:grid-cols-2 lg:grid-cols-5">
+            {PRODUCTION_FLOW_STEPS.map((item) => (
+              <li
+                key={item.step}
+                className="flex flex-col justify-between gap-2.5 rounded-2xl border border-line bg-panel/60 p-3"
+              >
+                <div className="min-w-0">
+                  <p className="m-0 flex items-center gap-1.5 text-sm font-semibold text-fg [word-break:keep-all]">
+                    <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-xs font-bold tabular-nums text-accent">
+                      {item.step}
+                    </span>
+                    <span>{bi(item.titleKo, item.titleEn)}</span>
+                  </p>
+                  <p className="m-0 mt-1.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                    {bi(item.descKo, item.descEn)}
+                  </p>
+                </div>
+                <Link
+                  to={item.href}
+                  className={buttonClass({
+                    variant: "outline",
+                    size: "sm",
+                    className: "min-h-11 w-full justify-between px-3 text-xs font-semibold [word-break:keep-all]",
+                  })}
+                >
+                  <span>{bi(item.ctaKo, item.ctaEn)}</span>
+                  <ArrowRight size={14} aria-hidden="true" className="shrink-0" />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
         <div className="stage-cut-bleed">
           <StageCutBuilder
             titleId="workflow-title"

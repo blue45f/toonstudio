@@ -1,5 +1,5 @@
 import { JobTile } from "./JobTile";
-import { ArrowLeft, Check, CheckCircle2, FileSpreadsheet, FileText, Link2, LogIn } from "lucide-react";
+import { ArrowLeft, Check, CheckCircle2, ChevronDown, FileSpreadsheet, FileText, Link2, LogIn } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -27,7 +27,6 @@ import { TaskScreenNavigation } from "@/shared/components/task-screen-navigation
 import { useTaskScreen } from "@/shared/components/use-task-screen";
 import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
-import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import { PictureGrid, PictureTile } from "@/shared/components/scene/PictureTile";
 import { ScenePanel } from "@/shared/components/scene/ScenePanel";
@@ -40,7 +39,6 @@ import { WriteHead } from "@/domains/community/public/WriteHead";
 import { WriteSteps } from "@/domains/community/public/WriteSteps";
 import type { WriteStep } from "@/domains/community/public/WriteSteps";
 import { SiteDisclosure } from "@/domains/legal/public/site-disclosure";
-import { SurfaceTelemetryAudioHud } from "@/shared/components/SurfaceTelemetryAudioHud";
 import { Container } from "@/shared/components/section";
 import { NotFoundPage } from "@/shared/components/feedback/NotFoundPage";
 import { useApp } from "@/shared/lib/store";
@@ -315,6 +313,13 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
   const titleLen = input.title.trim().length;
   const descriptionLen = input.details.description.trim().length;
   const toolCount = [...new Set(input.details.tools.map((tool) => tool.trim()).filter(Boolean))].length;
+  const requiredDoneCount = [
+    titleLen >= 5,
+    descriptionLen >= 30,
+    input.details.compensation.trim().length >= 5,
+    input.details.deliverables.trim().length >= 5,
+    input.details.terms.trim().length >= 5,
+  ].filter(Boolean).length;
   const steps: readonly [WriteStep, ...WriteStep[]] = [
     { id: "role", label: bt("분야", "Role"), content: <>
       <div>
@@ -358,21 +363,29 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
     <AtelierPageVisualHero {...resolveAtelierClarityHeroLocale("collab-recruit-draft", lang)} testId="collab-recruit-visual-hero">
       <p className="m-0 [word-break:keep-all]">{bt("작업 범위와 보수, 서로 지킬 약속을 미리 적으면 더 잘 맞는 동료를 만날 수 있어요.", "Write the scope, pay, and shared rules up front and you'll find a better fit.")}</p>
     </AtelierPageVisualHero>
-    <PageExtra>
-    <SurfaceTelemetryAudioHud
-      testId="collab-editor-telemetry-hud"
-      audioButtonTestId="collab-editor-audio-btn"
-      locale={lang}
-      className="mb-4"
-      title={bt("공고 초안 필수 항목 달성도", "Gig draft readiness split")}
-      summaryBadge={bt(`${[input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length}/5 완료`, `${[input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length}/5 ready`)}
-      segments={[
-        { id: "ready", label: bt("필수 충족", "Fields ready"), value: [input.title.trim().length >= 5, input.details.description.trim().length >= 30, input.details.compensation.trim().length >= 5, input.details.deliverables.trim().length >= 5, input.details.terms.trim().length >= 5].filter(Boolean).length, tone: "good" },
-        { id: "tools", label: bt("지정 도구", "Tools set"), value: input.details.tools.map((t) => t.trim()).filter(Boolean).length, tone: "accent" },
-        { id: "confirm", label: bt("동의 확인", "Confirmed"), value: confirmed ? 1 : 0, tone: "cool" },
-      ]}
-    />
-    </PageExtra>
+    <div
+      role="status"
+      aria-live="polite"
+      data-testid="collab-editor-required-progress"
+      className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel/60 px-4 py-2.5 text-sm [word-break:keep-all]"
+    >
+      <span className="font-semibold text-fg tabular-nums">
+        {bt(`필수 5항목 진행 (${requiredDoneCount}/5)`, `Required items (${requiredDoneCount}/5)`)}
+      </span>
+      <div className="flex items-center gap-2.5">
+        <span className="text-xs text-fg-2 tabular-nums">
+          {requiredDoneCount === 5
+            ? bt("동의 체크 후 올릴 수 있어요", "Check consent to publish")
+            : bt(`${5 - requiredDoneCount}개 남았어요`, `${5 - requiredDoneCount} left`)}
+        </span>
+        <span aria-hidden="true" className="block h-2 w-24 overflow-hidden rounded-full bg-raised">
+          <span
+            className="block h-full rounded-full bg-accent transition-transform duration-150 motion-reduce:transition-none"
+            style={{ width: "100%", transform: `scaleX(${requiredDoneCount / 5})`, transformOrigin: "left center" }}
+          />
+        </span>
+      </div>
+    </div>
     {error && <div ref={errorRef} tabIndex={-1} className="outline-none"><CollabNotice error>{error}</CollabNotice></div>}
     {conflict && <CollaborationConflictPanel inputWarning busy={conflictBusy} onReload={() => { setConflictBusy(true); onReloadLatest(); }} onKeepEditing={() => setConflict(false)} />}
     <form hidden={activeScreen !== "write"} onSubmit={(event) => { event.preventDefault(); void submit(); }}>
@@ -391,7 +404,23 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
           status={<div className="flex flex-wrap items-center justify-between gap-2"><p role="status" className="[word-break:keep-all]">{id ? bt("수정한 내용은 저장 버튼을 눌러야 반영돼요.", "You must press save for edits to apply.") : draftStatus || bt("초안 임시저장 준비 중", "Preparing draft autosave")}</p>{!id && <button type="button" className={collabButton} disabled={busy} onClick={clearDraft}>{bt("초안 비우기", "Clear draft")}</button>}</div>}
         />
       </fieldset>
-      <SiteDisclosure title={bt("예시·내보내기", "Examples & export")} icon={FileText} className="mt-6" defaultOpen={!id && start.templateSkipped}>
+    </form>
+    <div hidden={activeScreen !== "preview"} className="max-w-2xl">
+    <CollaborationLivePreview input={input} userId={userId} postId={id} status={postStatus} hidden={postHidden} version={version} />
+    </div>
+    <details
+      data-testid="collab-editor-reference-details"
+      open={!id && start.templateSkipped ? true : undefined}
+      className="mt-6 rounded-2xl border border-line bg-panel/40 px-4 py-1"
+    >
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none [word-break:keep-all]">
+        <span className="inline-flex items-center gap-2">
+          <FileText size={16} aria-hidden="true" className="text-fg-3" />
+          <span>{bt("상세 참고 · 예시 보기", "Reference details & examples")}</span>
+        </span>
+        <ChevronDown size={16} aria-hidden="true" className="shrink-0 text-fg-3" />
+      </summary>
+      <div className="space-y-4 border-t border-line/60 pb-4 pt-3">
         <div className="flex flex-wrap gap-2">
           {!id && <>
           <button type="button" className={collabButton} onClick={() => template("ink")}>{bt("선화 보조 의뢰", "Line-art help example")}</button>
@@ -401,12 +430,11 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
           </>}
           <button type="button" data-testid="collab-editor-export-csv" disabled={busy} className={collabButton} onClick={() => downloadCollaborationDraftCsv(input, `toonstudio-collab-draft-${id || "new"}`)}><FileSpreadsheet size={16} aria-hidden="true" />{bt("초안 사양서 CSV", "Export draft CSV")}</button>
         </div>
-        {copiedStarterLink === "failed" && <p role="status" className="mt-2 text-xs text-bad [word-break:keep-all]">{bt("클립보드에 복사하지 못했어요. 브라우저 권한을 확인하거나 다시 눌러 주세요.", "Couldn't copy to clipboard. Check browser permissions or try again.")}</p>}
-      </SiteDisclosure>
-    </form>
-    <div hidden={activeScreen !== "preview"} className="max-w-2xl">
-    <CollaborationLivePreview input={input} userId={userId} postId={id} status={postStatus} hidden={postHidden} version={version} />
-    </div>
-    <SiteDisclosure title={bt("협업 수익 운영 예시", "Collaboration revenue examples")} className="mt-5"><CollaborationCoauthorRevenueMirrorSuite /></SiteDisclosure>
+        {copiedStarterLink === "failed" && <p role="status" className="text-xs text-bad [word-break:keep-all]">{bt("클립보드에 복사하지 못했어요. 브라우저 권한을 확인하거나 다시 눌러 주세요.", "Couldn't copy to clipboard. Check browser permissions or try again.")}</p>}
+        <div className="border-t border-line/60 pt-4">
+          <CollaborationCoauthorRevenueMirrorSuite />
+        </div>
+      </div>
+    </details>
   </>;
 }

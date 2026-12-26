@@ -228,6 +228,39 @@ export function CrawlerPolicyPage() {
           />
         </label>
 
+        <section
+          aria-labelledby="crawler-quick-summary-heading"
+          className="rounded-xl border border-line bg-panel p-4"
+        >
+          <h2 id="crawler-quick-summary-heading" className="sr-only">
+            {bi("수집하는 공개 정보와 절대 수집하지 않는 항목 요약", "Summary of public metadata collected vs never collected")}
+          </h2>
+          <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+            <div className="min-w-0 space-y-2">
+              <p className="inline-flex items-center gap-1.5 font-bold text-fg [word-break:keep-all]">
+                <Check size={16} className="shrink-0 text-good" aria-hidden="true" />
+                {bi("수집하는 공개 정보", "Public info we collect")}
+              </p>
+              <ul className="list-disc space-y-1 pl-5 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                <li>{bi("공개 작품·도서·행사의 제목과 원문 주소", "Titles and canonical URLs of public works, books, and events")}</li>
+                <li>{bi("작가·출판사·발행일 등 공개 서지 정보", "Public bibliographic info such as creators, publishers, and dates")}</li>
+                <li>{bi("출처 표시와 이용조건·확인 시각", "Attribution wording, usage terms, and verification timestamps")}</li>
+              </ul>
+            </div>
+            <div className="min-w-0 space-y-2">
+              <p className="inline-flex items-center gap-1.5 font-bold text-fg [word-break:keep-all]">
+                <Ban size={16} className="shrink-0 text-bad" aria-hidden="true" />
+                {bi("절대 수집하지 않는 것", "What we never collect")}
+              </p>
+              <ul className="list-disc space-y-1 pl-5 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+                <li>{bi("원고 파일·회차 본문·유료 미리보기 미수집", "No manuscript files, episode bodies, or paid previews")}</li>
+                <li>{bi("로그인 정보·개인 쿠키·구매 내역 미수집", "No login credentials, personal cookies, or purchase history")}</li>
+                <li>{bi("비공개 글·19금 표지(성인인증)·봇 차단 우회 미수집", "No private posts, adult-gated covers, or bot-block bypasses")}</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
         <div className="legal-scene__folds">
           <CrawlerFold id="crawler-section-principle" title={bi("공개 데이터를 정직하게 연결합니다", "Connecting public data honestly")} open={filtered}>
             <p>

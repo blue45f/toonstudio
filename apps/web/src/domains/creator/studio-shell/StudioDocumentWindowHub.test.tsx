@@ -267,6 +267,8 @@ describe("StudioDocumentWindowHub", () => {
     fireEvent.click(trigger);
     const stageNav = screen.getByRole("navigation", { name: "작업공간 바로가기" });
     expect(stageNav.getAttribute("data-studio-stage-pill-bar")).toBe("true");
+    const advancedDetails = screen.getByText("다른 작업실 · 다중 창 열기").closest("details");
+    expect(advancedDetails?.open).toBe(false);
     expect(within(stageNav).getByRole("button", { name: "그리기·채색" }).getAttribute("aria-pressed")).toBe("true");
     expect(within(stageNav).getByRole("button", { name: "콘티" }).getAttribute("aria-pressed")).toBe("false");
     expect(stageNav.textContent).not.toMatch(/\d\.|식자|공정/u);

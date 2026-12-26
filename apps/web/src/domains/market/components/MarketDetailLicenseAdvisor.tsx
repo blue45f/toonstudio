@@ -114,6 +114,45 @@ export function MarketDetailLicenseAdvisor({
           <ShieldCheck className="h-4 w-4 text-good" aria-hidden="true" />
           {t("이용 조건과 호환성", "Usage terms and compatibility")}
         </h2>
+        <ul
+          data-testid="market-license-summary-chips"
+          aria-label={t("핵심 이용 조건 요약", "Quick rights summary")}
+          className="m-0 mt-2.5 flex list-none flex-wrap gap-2 p-0"
+        >
+          <li
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold [word-break:keep-all]",
+              commercialAllowed
+                ? "border-good/40 bg-good/10 text-good"
+                : "border-warn/40 bg-warn/10 text-fg",
+            )}
+          >
+            {commercialAllowed ? <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" /> : <XCircle className="size-3.5 shrink-0 text-warn" aria-hidden="true" />}
+            <span>{commercialAllowed ? t("상업 이용 가능", "Commercial use allowed") : t("상업 이용 불가", "Non-commercial only")}</span>
+          </li>
+          <li
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold [word-break:keep-all]",
+              attributionRequired
+                ? "border-accent/40 bg-accent-soft text-accent"
+                : "border-line bg-panel text-fg-2",
+            )}
+          >
+            {attributionRequired ? <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" /> : <CheckCircle2 className="size-3.5 shrink-0 text-good" aria-hidden="true" />}
+            <span>{attributionRequired ? t("출처 표기 필요", "Credit required") : t("출처 표기 불필요", "No credit required")}</span>
+          </li>
+          <li
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold [word-break:keep-all]",
+              rawRedistributionAllowed
+                ? "border-good/40 bg-good/10 text-good"
+                : "border-bad/40 bg-bad/10 text-bad",
+            )}
+          >
+            {rawRedistributionAllowed ? <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" /> : <XCircle className="size-3.5 shrink-0" aria-hidden="true" />}
+            <span>{rawRedistributionAllowed ? t("재배포 허용", "Redistribution allowed") : t("재배포 금지", "No redistribution")}</span>
+          </li>
+        </ul>
       </div>
       {children}
       <details className="market-fold">

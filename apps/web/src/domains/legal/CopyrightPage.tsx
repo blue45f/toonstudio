@@ -147,6 +147,54 @@ export function CopyrightPage() {
           </label>
         </SceneHead>
 
+        <section
+          aria-labelledby="copyright-quick-takedown-heading"
+          className="rounded-xl border border-line bg-panel p-4"
+        >
+          <h2
+            id="copyright-quick-takedown-heading"
+            className="text-sm font-bold text-fg [word-break:keep-all]"
+          >
+            {bi("권리 침해 바로 접수", "Quick rights takedown")}
+          </h2>
+          <dl className="mt-3 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+            <div className="min-w-0">
+              <dt className="text-xs font-semibold text-fg-3 [word-break:keep-all]">
+                {bi("저작권법 제103조 신고 이메일", "Copyright Act Art. 103 email")}
+              </dt>
+              <dd className="mt-1">
+                <a
+                  href={`mailto:${BUSINESS_INFO.email}`}
+                  className="inline-flex min-h-11 items-center break-all font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {BUSINESS_INFO.email}
+                </a>
+              </dd>
+            </div>
+            <div className="min-w-0">
+              <dt className="text-xs font-semibold text-fg-3 [word-break:keep-all]">
+                {bi("1차 확인·조치", "Initial review & action")}
+              </dt>
+              <dd className="mt-1 inline-flex min-h-11 items-center font-semibold text-fg tabular-nums [word-break:keep-all]">
+                {bi("접수 후 24~48시간 내", "Within 24–48 hours")}
+              </dd>
+            </div>
+            <div className="flex items-end min-w-0">
+              <Link
+                href="/support"
+                className={buttonClass({
+                  variant: "outline",
+                  size: "sm",
+                  className: "min-h-11 w-full justify-center gap-1.5 sm:w-auto",
+                })}
+              >
+                {bi("비공개 문의 바로 열기", "Open private support")}
+                <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </div>
+          </dl>
+        </section>
+
         <div className="space-y-2 text-sm leading-relaxed text-fg-2">
           {visibleSections.map((section) => (
             <section key={section.id} id={section.id} aria-labelledby={`${section.id}-heading`} tabIndex={-1} className="scroll-mt-28">

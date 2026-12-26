@@ -260,6 +260,43 @@ export function AssetPointsWalletPage() {
           />
         </PageExtra>
 
+        <section
+          aria-label={t("지갑 구분 요약", "Wallet distinction summary")}
+          className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
+          <div className="min-w-0 rounded-2xl border border-line bg-card p-4">
+            <p className="text-sm font-bold text-fg [word-break:keep-all]">
+              {t("소재 활동 포인트(조개)", "Asset activity points (Shells)")}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+              {t(
+                "마켓 브러시·배경 교환용이에요. 이 기기 지갑에 저장되며 현금으로 충전·환전할 수 없어요.",
+                "Used to exchange market brushes and backgrounds. Stored in this device wallet and not cash.",
+              )}
+            </p>
+          </div>
+          <div className="min-w-0 rounded-2xl border border-line bg-card p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-bold text-fg [word-break:keep-all]">
+                {t("서버 활동 포인트", "Server activity points")}
+              </p>
+              <Link
+                to="/membership/usage"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                {t("이용 내역 열기", "Open usage log")}
+                <ArrowRight size={13} aria-hidden />
+              </Link>
+            </div>
+            <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+              {t(
+                "작품 공개·댓글 같은 활동으로 쌓이며 서버 멤버십 지갑에 따로 기록돼요.",
+                "Earned from publishing and comments, tracked separately in the server membership wallet.",
+              )}
+            </p>
+          </div>
+        </section>
+
         <section className="mt-6 grid gap-4 lg:grid-cols-3">
           <article className="rounded-3xl border border-line bg-panel p-6">
             <Wallet size={20} className="text-accent" aria-hidden />
