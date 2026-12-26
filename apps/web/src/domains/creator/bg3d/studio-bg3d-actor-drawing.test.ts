@@ -1,3 +1,5 @@
+import { MToonMaterial } from "@pixiv/three-vrm";
+import { MToonNodeMaterial } from "@pixiv/three-vrm/nodes";
 import * as THREE from "three";
 import { describe, expect, it, vi } from "vitest";
 
@@ -56,6 +58,64 @@ async function start(vrm: ReturnType<typeof createAuthoringPoseVrm>) {
   await loaded.promise;
   return { actor, invalidate };
 }
+
+describe.each([
+  ["WebGL", () => new MToonMaterial()],
+  ["WebGPU", () => new MToonNodeMaterial()],
+] as const)("배경 속 배우의 %s 툰 재질", (engine, makeMaterial) => {
+  it("가닥·펜선이 없는 배우도 첫 확인에서 준비하고 같은 모델의 상대역·공유 자원은 바꾸지 않는다", () => {
+    const geometry = new THREE.BufferGeometry(), texture = new THREE.Texture();
+    const disposeGeometry = vi.spyOn(geometry, "dispose"), disposeTexture = vi.spyOn(texture, "dispose");
+    const create = () => {
+      const vrm = createAuthoringPoseVrm(), hair = makeMaterial();
+      hair.name = "Hair_Front";
+      hair.map = texture;
+      hair.outlineWidthMode = "worldCoordinates";
+      hair.outlineWidthFactor = 0.0008;
+      hair.outlineLightingMixFactor = 1;
+      hair.shadeColorFactor.setRGB(0.08, 0.15004, 0.2723);
+      hair.parametricRimColorFactor.setRGB(0.89012, 0.451, 0.671);
+      hair.outlineColorFactor.setRGB(0.03242, 0.0087, 0.00389);
+      const original = [hair.shadeColorFactor, hair.parametricRimColorFactor, hair.outlineColorFactor].map(c => c.clone());
+      const mesh = new THREE.Mesh(geometry, [hair, hair]);
+      vrm.scene.add(mesh);
+      return { vrm, mesh, hair, original };
+    };
+    const a = create(), b = create(), invalidate = vi.fn();
+    const { eyeHighlight: _eyes, ...blank } = drawing;
+    expect(studioActorVisibleDrawing(blank)).toBeUndefined();
+    const first = { ...blank, tone: {
+      outlineScale: 2.2, outlineColorHex: "#ab4567", rimColorHex: "#806878", shadeColorHex: "#884451",
+    } };
+    expect(studioActorVisibleDrawing(first)).toBe(first);
+    const actor = createStudioActorDrawing(a.vrm, first, engine === "WebGPU", invalidate);
+    const other = createStudioActorDrawing(b.vrm, { ...blank, tone: {} }, engine === "WebGPU", invalidate);
+    expect(actor.check()).toBe("ready");
+    expect(a.hair.outlineWidthFactor).toBeCloseTo(0.00176, 8);
+    expect(a.hair.outlineColorFactor.getHexString()).toBe("ab4567");
+    expect(b.hair.outlineLightingMixFactor).toBe(1);
+    expect(other.check()).toBe("ready");
+    expect(b.hair.outlineLightingMixFactor).toBe(0.35);
+    const version = a.hair.version;
+    expect(actor.check()).toBe("ready");
+    expect(a.hair.version).toBe(version);
+    expect(invalidate).not.toHaveBeenCalled();
+    a.mesh.removeFromParent();
+    a.vrm.scene.add(b.mesh);
+    actor.dispose();
+    actor.dispose();
+    expect(a.hair.outlineWidthFactor).toBe(0.0008);
+    expect([a.hair.shadeColorFactor, a.hair.parametricRimColorFactor, a.hair.outlineColorFactor]).toEqual(a.original);
+    expect(a.hair.userData.shaperHairInlineSuppressed).toBeUndefined();
+    expect(b.hair.outlineLightingMixFactor).toBe(0.35);
+    other.dispose();
+    expect(b.hair.outlineLightingMixFactor).toBe(1);
+    expect(a.hair.map).toBe(texture);
+    expect(disposeTexture).not.toHaveBeenCalled();
+    expect(disposeGeometry).not.toHaveBeenCalled();
+    a.hair.dispose(); b.hair.dispose(); texture.dispose(); geometry.dispose();
+  });
+});
 
 describe("배경 속 배우의 눈 하이라이트", () => {
   it("눈 설정만으로 준비를 기다리고, 꺼 둔 경우와 취소·재배치·해제 때 다른 배우나 원본을 건드리지 않는다", async () => {

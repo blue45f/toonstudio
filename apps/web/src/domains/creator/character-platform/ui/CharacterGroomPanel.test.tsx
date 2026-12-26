@@ -61,6 +61,15 @@ function fixture(options: { readonly supported?: boolean; readonly hydrated?: bo
 
 function click(name: string) { fireEvent.click(screen.getByRole("button", { name })); }
 
+function input(name: string) { return screen.getByRole<HTMLInputElement>("spinbutton", { name }); }
+
+function enter(name: string, value: string) {
+  const field = input(name);
+  fireEvent.change(field, { target: { value } });
+  fireEvent.blur(field);
+  return field;
+}
+
 function ribbon(authority: CharacterAuthoringAuthority) {
   const snapshot = authority.getSnapshot();
   const group = (snapshot.previewDocument ?? snapshot.document).groom.groups[0];
@@ -75,21 +84,97 @@ describe("CharacterGroomPanel", () => {
     click("그룹 추가"); click("헤어 미리보기");
     fireEvent.click(screen.getByText("제어점 좌표"));
     fireEvent.change(screen.getByRole("combobox", { name: "제어점" }), { target: { value: "3" } });
-    const x = screen.getByRole<HTMLInputElement>("spinbutton", { name: "X (m)" });
-    fireEvent.change(x, { target: { value: "0.0187654321" } });
+    const x = screen.getByRole<HTMLInputElement>("spinbutton", { name: "X (cm)" });
+    fireEvent.change(x, { target: { value: "1.87654321" } });
     fireEvent.blur(x);
-    expect(x.value).toBe("0.01877");
+    expect(x.value).toBe("1.877");
     fireEvent.change(x, { target: { value: "" } });
     expect(x.value).toBe("");
     const before = authority.getSnapshot().previewDocument?.groom.groups[0].guides[0];
     expect(before?.points[3].position[0]).toBe(0.0187654321);
     expect(screen.queryByRole("alert")).toBeNull();
-    fireEvent.change(x, { target: { value: "-0.035" } });
+    fireEvent.change(x, { target: { value: "-3.5" } });
     fireEvent.blur(x);
     click("헤어 적용");
     const after = authority.getSnapshot().document.groom.groups[0].guides[0];
     expect(after.points.slice(0, 3)).toEqual(before?.points.slice(0, 3));
     expect(after.points[3].position[0]).toBe(-0.035);
+  });
+
+  it("cm·각도·퍼센트를 입력해도 저장 단위는 유지하며 다른 값을 조절할 때 표시 반올림이 원본을 바꾸지 않는다", () => {
+    const authority = fixture();
+    click("그룹 추가");
+    expect(input("가닥 폭 (cm)").value).toBe("4.5");
+    expect(input("끝 가늘기 (%)").value).toBe("85");
+    expect(enter("가닥 폭 (cm)", "6.5").getAttribute("aria-valuetext")).toBe("6.5 cm");
+    expect(enter("뿌리 회전 (°)", "-45.123456").value).toBe("-45.123");
+    enter("물결 (%)", "27.5");
+    enter("끝 가늘기 (%)", "60");
+    click("헤어 미리보기");
+    const profile = authority.getSnapshot().previewDocument?.groom.groups[0].profile;
+    expect(profile).toMatchObject({ baseWidth: 0.065, wave: 0.275, taper: 0.6, rootRotation: -45.123456 / (180 / Math.PI) });
+    expect(authority.getSnapshot().document.groom.groups).toHaveLength(0);
+    click("헤어 적용");
+    click("폭 -1cm");
+    click("헤어 미리보기");
+    expect(authority.getSnapshot().previewDocument?.groom.groups[0].profile.baseWidth).toBe(0.055);
+    click("헤어 취소");
+    expect(authority.getSnapshot().document.groom.groups[0].profile).toEqual(profile);
+    enter("뿌리 회전 (°)", "90");
+    click("헤어 미리보기"); click("헤어 적용");
+    expect(authority.getSnapshot().document.groom.groups[0].profile.rootRotation).toBe(Math.PI / 2);
+    click("저작 실행 취소");
+    expect(authority.getSnapshot().document.groom.groups[0].profile).toEqual(profile);
+    click("다시 실행");
+    expect(input("뿌리 회전 (°)").value).toBe("90");
+  });
+
+  it("수치가 조절 한계에 가까우면 마지막 단계에서 멈추고 방향을 바꿔 다시 조절할 수 있다", () => {
+    const authority = fixture();
+    click("그룹 추가");
+    enter("가닥 폭 (cm)", "24.5");
+    enter("뿌리 회전 (°)", "-179");
+    enter("물결 (%)", "98");
+    click("폭 +1cm"); click("뿌리 회전 -5°"); click("물결 +5%");
+    for (const name of ["폭 +1cm", "뿌리 회전 -5°", "물결 +5%"]) {
+      expect(screen.getByRole<HTMLButtonElement>("button", { name }).disabled).toBe(true);
+    }
+    click("헤어 미리보기");
+    const current = () => authority.getSnapshot().previewDocument?.groom.groups[0].profile;
+    expect(current()).toMatchObject({ baseWidth: 0.25, rootRotation: -Math.PI, wave: 1 });
+    click("폭 -1cm"); click("뿌리 회전 +5°"); click("물결 -5%");
+    expect(current()).toMatchObject({ baseWidth: 0.24, wave: 0.95 });
+    expect(current()?.rootRotation).toBeCloseTo(-175 * Math.PI / 180, 12);
+  });
+
+  it("헤어 영역의 휠과 폭 단축키만 처리하고 입력란·확대·일반 스크롤과 취소 이력을 보존한다", () => {
+    const authority = fixture();
+    click("그룹 추가"); click("헤어 미리보기");
+    const panel = screen.getByRole("region", { name: "헤어 가이드 편집" });
+    const width = screen.getByRole("spinbutton", { name: "가닥 폭 (cm)" });
+    const profile = () => authority.getSnapshot().previewDocument?.groom.groups[0].profile;
+    const saved = profile();
+    const wheel = { deltaY: -80, cancelable: true };
+    expect(fireEvent.wheel(panel, wheel)).toBe(true);
+    expect(fireEvent.wheel(panel, { ...wheel, shiftKey: true, ctrlKey: true })).toBe(true);
+    expect(fireEvent.wheel(document.body, { ...wheel, altKey: true })).toBe(true);
+    expect(fireEvent.wheel(width, { ...wheel, altKey: true })).toBe(true);
+    width.focus();
+    expect(fireEvent.wheel(panel, { ...wheel, shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(width, { key: "-" })).toBe(true);
+    width.blur();
+    expect(profile()).toEqual(saved);
+    expect(fireEvent.wheel(panel, { ...wheel, shiftKey: true })).toBe(false);
+    expect(fireEvent.wheel(panel, { ...wheel, altKey: true })).toBe(false);
+    expect(fireEvent.keyDown(panel, { key: "=" })).toBe(false);
+    expect(profile()).toMatchObject({ lengthScale: 1.2, curl: 0.05, baseWidth: 0.055 });
+    expect(width.getAttribute("aria-valuetext")).toBe("5.5 cm");
+    fireEvent.keyDown(panel, { key: "-" });
+    click("길이 -0.2"); click("말림 -5%");
+    expect(profile()).toEqual(saved);
+    expect(screen.getByRole<HTMLButtonElement>("button", { name: "말림 -5%" }).disabled).toBe(true);
+    click("헤어 취소");
+    expect(authority.getSnapshot().canUndo).toBe(false);
   });
 
   it("작은 화면에서 미리보기를 편집하면 초안을 이어가고 적용·취소는 원본과 이력을 구분한다", () => {
@@ -144,7 +229,7 @@ describe("CharacterGroomPanel", () => {
     expect(authority.getSnapshot().previewDocument?.groom.groups[0]?.guides).toHaveLength(2);
     fireEvent.change(screen.getByRole("spinbutton", { name: "길이 배율" }), { target: { value: "1.6" } });
     expect([...ribbon(authority).positions]).not.toEqual([...first.positions]);
-    fireEvent.change(screen.getByRole("spinbutton", { name: "말림" }), { target: { value: "0.6" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "말림 (%)" }), { target: { value: "60" } });
     expect(authority.getSnapshot().previewDocument?.groom.groups[0]?.profile.curl).toBe(0.6);
     click("헤어 취소");
     expect(authority.getSnapshot().previewDocument).toBeNull();
@@ -156,7 +241,7 @@ describe("CharacterGroomPanel", () => {
     const authority = fixture();
     click("그룹 추가"); click("가이드 복제");
     fireEvent.click(screen.getByText("제어점 좌표"));
-    fireEvent.change(screen.getByRole("spinbutton", { name: "X (m)" }), { target: { value: "0.08" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "X (cm)" }), { target: { value: "8" } });
     click("헤어 미리보기");
     expect(authority.getSnapshot().previewDocument?.groom.groups[0]?.guides[1]?.points[0]?.position[0]).toBe(0.08);
     click("헤어 적용");
@@ -221,7 +306,8 @@ describe("CharacterGroomPanel", () => {
     expect(authority.getSnapshot().previewDocument?.groom.groups[0]?.guides[0].guideId)
       .toBe(preview?.groups[0]?.guides[0].guideId);
     expect(authority.getSnapshot().document.groom.groups).toHaveLength(0);
-    click("길이 +0.2"); click("말림 +0.05"); click("폭 +1cm");
+    click("길이 +0.2"); click("말림 +5%"); click("폭 +1cm");
+    expect(screen.getByRole("button", { name: "정수리" }).getAttribute("aria-pressed")).toBe("true");
     click("헤어 적용");
     const applied = authority.getSnapshot().document.groom;
     expect(applied.groups[0]?.profile.lengthScale).toBe(1.2);

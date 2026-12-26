@@ -1,7 +1,8 @@
 //! SKP·스컬프트·Live Ink C-ABI 진입점.
 
 use crate::wasm_ffi::{
-    check_regions, cmul_const, cmul_u32, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
+    check_regions, cmul_u32, cmul_u32_x4, opt_ro, opt_rw, reg_r, reg_w, ro, run_ffi, rw,
+    FfiCountExt,
 };
 use crate::{map_kernel_error, FFI_ERR_INVALID_PARAMETER};
 use studio_wasm_ffi_core::count_to_i32;
@@ -227,8 +228,8 @@ pub unsafe extern "C" fn wasm_scene3d_decode_three_rgba_depth_and_luma(
     out_luma_ptr: *mut f32,
 ) -> i32 {
     run_ffi(|| {
-        let pixels = cmul_u32(width, height)?;
-        let rgba_bytes = cmul_const(pixels, 4)?;
+        let rgba_bytes = cmul_u32_x4(width, height)?;
+        let pixels = rgba_bytes >> 2;
         let d_in = if depth_rgba_ptr.is_null() {
             0
         } else {
@@ -286,8 +287,8 @@ pub unsafe extern "C" fn wasm_scene3d_extract_gbuffer_live_ink_u8(
     out_ink_ptr: *mut u8,
 ) -> i32 {
     run_ffi(|| {
-        let pixels = cmul_u32(width, height)?;
-        let rgba_bytes = cmul_const(pixels, 4)?;
+        let rgba_bytes = cmul_u32_x4(width, height)?;
+        let pixels = rgba_bytes >> 2;
         let luma_len = if luma_ptr.is_null() { 0 } else { pixels };
         check_regions(&[
             reg_r(depth_ptr, pixels),
@@ -351,8 +352,8 @@ pub unsafe extern "C" fn wasm_scene3d_render_cel_and_screentone_rgba(
     run_ffi(|| {
         let tone_mode = LtToneMode::from_u32(mode).ok_or(FFI_ERR_INVALID_PARAMETER)?;
         let pat = LtScreentonePattern::from_u32(pattern).ok_or(FFI_ERR_INVALID_PARAMETER)?;
-        let pixels = cmul_u32(width, height)?;
-        let rgba_bytes = cmul_const(pixels, 4)?;
+        let rgba_bytes = cmul_u32_x4(width, height)?;
+        let pixels = rgba_bytes >> 2;
         check_regions(&[
             reg_r(color_rgba_ptr, rgba_bytes),
             reg_r(luma_ptr, pixels),

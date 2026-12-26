@@ -182,6 +182,6 @@ export function prepareStageHandSurface(root: Object3D, verifiedHash: string): v
     rememberStageThumbContact(mesh.geometry, actor.thumbContact);
   }
   if (prepared.has(mesh.geometry) && "waistContact" in actor && typeof actor.waistContact === "number") {
-    rememberStageWaistContact(mesh.geometry, actor.waistContact);
+    rememberStageWaistContact(mesh.geometry, actor.waistContact, actor.freeArmDegrees);
   }
 }

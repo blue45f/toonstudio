@@ -36,7 +36,7 @@ function parseRegisterModule(source: string): Record<"ko" | "en", Record<string,
     for (const entry of (match[2] ?? "").matchAll(/"([^"]+)":\s*"((?:[^"\\]|\\.)*)"/g)) {
       entries[entry[1] ?? ""] = (entry[2] ?? "").replace(/\\"/g, '"');
     }
-    blocks[match[1] ?? ""] = { ...(blocks[match[1] ?? ""] ?? {}), ...entries };
+    blocks[match[1] ?? ""] = { ...blocks[match[1] ?? ""], ...entries };
   }
   return blocks as Record<"ko" | "en", Record<string, string>>;
 }

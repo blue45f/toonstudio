@@ -61,6 +61,46 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(script().value).toBe(original.body);
   });
 
+  it("전개별로 고친 제목과 본문을 이 창에서만 보관하고 고른 한 편만 추가한다", async () => {
+    show();
+    const draft = await preview();
+    const title = screen.getByLabelText<HTMLInputElement>("새 회차 제목");
+    const first = draft.value + "\n등대 위에서 누군가 손을 흔든다.";
+    fireEvent.change(draft, { target: { value: first } });
+    fireEvent.change(title, { target: { value: "2화 · 불빛의 주인" } });
+    fireEvent.click(button("단서 추적"));
+    expect(draft.value).toContain("해나가 신호를 보낸다.");
+    expect(draft.value).not.toContain("손을 흔든다.");
+    fireEvent.change(draft, { target: { value: "바닥에 작은 발자국이 있다." } });
+    fireEvent.click(button("마음의 변화"));
+    expect(draft.value).toContain("해나가 신호를 보낸다.");
+    fireEvent.click(button("반전"));
+    expect(title.value).toBe("2화 · 불빛의 주인");
+    expect(draft.value).toBe(first);
+    fireEvent.click(button("단서 추적"));
+    expect(draft.value).toBe("바닥에 작은 발자국이 있다.");
+    expect(ai).not.toHaveBeenCalled();
+    expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toEqual([original]);
+    fireEvent.click(button("새 회차로 추가"));
+    expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toEqual([
+      original, expect.objectContaining({ body: "바닥에 작은 발자국이 있다." }),
+    ]);
+  });
+
+  it("기준 대본이 바뀌면 다른 방향으로 옮겨도 오래된 초안을 저장할 수 없다", async () => {
+    const editable = { ...original, status: "draft" };
+    localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [editable] }));
+    show();
+    const draft = await preview();
+    const before = draft.value;
+    fireEvent.change(script(), { target: { value: "파도가 거세진다." } });
+    expect(button("단서 추적").hasAttribute("disabled")).toBe(true);
+    fireEvent.click(button("단서 추적"));
+    expect(draft.value).toBe(before);
+    expect(button("새 회차로 추가").hasAttribute("disabled")).toBe(true);
+    expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toHaveLength(1);
+  });
+
   it("다른 탭에서 원문을 바꾼 뒤에는 저장본과 편집 중인 초안을 모두 보존한다", async () => {
     show();
     const draft = await preview();
@@ -122,6 +162,8 @@ describe("내 대본에서 이어 쓰기", () => {
     await open();
     fireEvent.click(button("AI로 이어 쓰기"));
     expect((await screen.findByLabelText<HTMLTextAreaElement>("초안 대본")).value).toBe(body);
+    expect(screen.queryByRole("group", { name: "전개 방향" })).toBeNull();
+    expect(ai).toHaveBeenCalledOnce();
     expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toHaveLength(1);
     fireEvent.click(button("취소"));
     expect(script().value).toBe(original.body);

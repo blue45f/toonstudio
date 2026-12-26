@@ -9,9 +9,12 @@
 import * as iccProfile from "../render/studio-canvaskit-icc-profile";
 import * as iccPolicy from "../workspace/icc-profile-policy";
 import * as productionPack from "../continuity-merkle-repair";
+import * as antiScrapeShield from "../wasm64/anti-scrape-watermark-forensic-shield-kernel";
 import * as flashSafety from "../wasm64/arap-pose-crdt-glyph";
 import * as printPreflight from "../wasm64/catenary-cloth-deepzoom-spine";
+import * as gpuMediaPipeline from "../wasm64/gpu-media-pipeline";
 import * as provenanceSeal from "../wasm64/hand-grasp-ik-sfx-provenance";
+import * as smartVerticalSlice from "../wasm64/multiplatform-smart-vertical-slice-repacker";
 import * as thumbnailQa from "../wasm64/wang-tile-foil-shortform-audit";
 import * as readingOrder from "../wasm64/balloon-dag-epub-stylus-haptic";
 import * as masterPreflight from "../wasm64/episode-preflight-thermal-governor";
@@ -75,6 +78,16 @@ export async function runExtendedEpisodePreflightChecks(
     humanAuthoredRatio: 0.98,
   });
   const wotsValid = provenanceSeal.verifyWotsPlusProvenanceSeal(wotsSeal);
+  const issuedDateRaw = ctx.evaluatedAtIso.slice(0, 10);
+  const antiScrapeManifest = antiScrapeShield.compileAntiScrapeRightsManifest({
+    workTitle: ctx.seriesTitle,
+    creatorId: ctx.seriesTitle,
+    episodeId: ctx.episodeId,
+    recipientId: "studio-preflight-verify",
+    rightsHolder: ctx.seriesTitle,
+    issuedDate: /^\d{4}-\d{2}-\d{2}$/u.test(issuedDateRaw) ? issuedDateRaw : "2026-01-01",
+    watermarkPayloadHex: "a9f401bc",
+  });
 
   const safeFrames = Array.from({ length: 10 }, (_, idx) => {
     const val = Math.round(64 + 10 * Math.sin((2 * Math.PI * idx) / 10));
@@ -201,6 +214,19 @@ export async function runExtendedEpisodePreflightChecks(
     credits: [{ role: "작화", name: ctx.seriesTitle }],
     generatedAtIso: ctx.evaluatedAtIso,
   });
+  const smartSlicePlan = smartVerticalSlice.compileSmartPlatformSlices(
+    {
+      episodeId: ctx.episodeId,
+      episodeTitleKo: ctx.episodeTitleKo,
+      masterWidthPx: 690,
+      masterHeightPx: 3840,
+      protectedSpans: [
+        { id: "face-1", kind: "character-face", startY: 420, endY: 780, labelKo: "주인공 얼굴" },
+        { id: "gutter-1", kind: "gutter-safe-band", startY: 1180, endY: 1320, labelKo: "안전 여백" },
+      ],
+    },
+    "naver-webtoon-kr",
+  );
 
   const pdfTimestampIso = ctx.evaluatedAtIso.replace(/\.\d+Z$/u, "Z");
   const pdfResult = await pdfConformance.exportStudioPdfConformanceCandidate({
@@ -236,6 +262,13 @@ export async function runExtendedEpisodePreflightChecks(
     hapticEventsSynced: true,
     projectedMonthlyViews: 100_000,
   });
+  const celShaderCheck = gpuMediaPipeline.validateCelLightWgslShader();
+  const celGrid = gpuMediaPipeline.computeCelLightWorkgroups(690, 1280);
+  const sabLayout = gpuMediaPipeline.computeSabChannelLayout(64, 4096);
+  const audioToonTimeline = gpuMediaPipeline.buildAudioToonTimeline(
+    [{ cutId: `${ctx.episodeId}-c1`, durationMs: 2_000 }],
+    "reels-9x16-720p30",
+  );
 
   const firstSide = bookSpreadLayout.firstContentSide("left");
   const bookletSheets = impositionCreep.planMangaBookletImposition({
@@ -248,16 +281,16 @@ export async function runExtendedEpisodePreflightChecks(
     { id: "wal-authorship-chain", titleKo: "WAL 인간 작화 증명 체인", passed: walValid, summaryKo: `해시체인 ${walPkg.manifest.chainLinks.length}링크 검증 완료`, metrics: { chainLinks: walPkg.manifest.chainLinks.length } },
     { id: "master-preflight-36", titleKo: "36항목 마스터 출고 게이트", passed: masterGate.overallSeverity === "pass", summaryKo: `${masterGate.passedCount}/${masterGate.totalChecks}항목 통과`, metrics: { passedCount: masterGate.passedCount } },
     { id: "platform-delivery-spec", titleKo: "연재 플랫폼 규격 검증", passed: platformCheck.passed, summaryKo: `오류 ${platformCheck.errorCount}건 · 규격 적합`, metrics: { errorCount: platformCheck.errorCount } },
-    { id: "wots-provenance-seal", titleKo: "WOTS+ 포스트양자 출처 봉인", passed: wotsValid, summaryKo: `인간 작화 비율 ${Math.round(wotsSeal.humanAuthoredRatio * 100)}% 서명 확인`, metrics: { sealValid: wotsValid } },
+    { id: "wots-provenance-seal", titleKo: "WOTS+ 포스트양자 출처 봉인", passed: wotsValid && antiScrapeManifest.tdmReservation === 1 && antiScrapeManifest.manifestSha256Hex.length === 64, summaryKo: `인간 작화 비율 ${Math.round(wotsSeal.humanAuthoredRatio * 100)}% 서명 · TDM 비학습 선언 확인`, metrics: { sealValid: wotsValid, tdmReserved: antiScrapeManifest.tdmReservation === 1 } },
     { id: "photosensitive-flash-safety", titleKo: "광과민성 점멸 안전 감사", passed: flashReport.isSafe, summaryKo: `위험 구간 ${flashReport.hazardIntervals.length}건`, metrics: { hazardIntervals: flashReport.hazardIntervals.length } },
     { id: "balloon-reading-order-dag", titleKo: "말풍선 읽기 순서 DAG", passed: orderReport.matchesScriptOrder, summaryKo: `좌→우 읽기 순서 ${orderReport.matchesScriptOrder ? "일치" : "점검 필요"}`, metrics: { matchesScriptOrder: orderReport.matchesScriptOrder } },
     { id: "print-spine-imposition", titleKo: "단행본 책등·도련 인쇄 검증", passed: printReport.spineWidthMm > 0, summaryKo: `책등 두께 ${round2(printReport.spineWidthMm)}mm 산출`, metrics: { spineWidthMm: round2(printReport.spineWidthMm) } },
     { id: "cut-quality-critic", titleKo: "컷 품질·할로·꼬리 비평 감사", passed: cutReport.findings.length === 0, summaryKo: `결함 ${cutReport.findings.length}건`, metrics: { findingsCount: cutReport.findings.length } },
     { id: "storefront-thumbnail-qa", titleKo: "스토어프론트 썸네일 판독성", passed: thumbAudit.variants.length > 0, summaryKo: `${thumbAudit.variants.length}종 규격 다운샘플 점검 완료`, metrics: { variants: thumbAudit.variants.length } },
     { id: "app-market-readiness", titleKo: "앱 마켓 제출 준비도", passed: appMarket.isAppMarketReleaseReady(marketReport), summaryKo: `실패 ${marketReport.failCount}건 · 해시 ${marketReport.digestHash}`, metrics: { failCount: marketReport.failCount } },
-    { id: "platform-delivery-bundle", titleKo: "플랫폼 납품 번들 패키징", passed: bundle.specCheck.passed, summaryKo: `${bundle.platformLabel} 번들 ${bundle.files.length}파일 구성`, metrics: { fileCount: bundle.files.length } },
+    { id: "platform-delivery-bundle", titleKo: "플랫폼 납품 번들 패키징", passed: bundle.specCheck.passed && smartSlicePlan.avoidableCriticalCutCount === 0 && smartSlicePlan.slices.length > 0, summaryKo: `${bundle.platformLabel} 번들 ${bundle.files.length}파일 · DP 스마트 분할 ${smartSlicePlan.slices.length}컷`, metrics: { fileCount: bundle.files.length, smartSlices: smartSlicePlan.slices.length, avoidableCriticalCuts: smartSlicePlan.avoidableCriticalCutCount } },
     { id: "pdf-x-4-conformance", titleKo: "PDF/X-4 인쇄 적합성 후보", passed: pdfResult.ok, summaryKo: pdfResult.ok ? `PDF/X-4 ${pdfResult.bytes.byteLength}B ICC 검증 통과` : "PDF 적합성 확인 필요", metrics: { pdfOk: pdfResult.ok } },
-    { id: "movingtoon-master-qc", titleKo: "무빙툰 마스터 납품 QC", passed: movingToonResult.readyForMasterDelivery, summaryKo: `마스터 납품 ${movingToonResult.readyForMasterDelivery ? "승인" : "보류"} · 컷 ${ctx.cutCount}개`, metrics: { ready: movingToonResult.readyForMasterDelivery } },
+    { id: "movingtoon-master-qc", titleKo: "무빙툰 마스터 납품 QC", passed: movingToonResult.readyForMasterDelivery && celShaderCheck.valid && audioToonTimeline.totalFrames > 0 && sabLayout.totalByteLength > 0, summaryKo: `마스터 납품 ${movingToonResult.readyForMasterDelivery ? "승인" : "보류"} · 컷 ${ctx.cutCount}개 · GPU/오디오툰 ${audioToonTimeline.totalFrames}프레임`, metrics: { ready: movingToonResult.readyForMasterDelivery, gpuShaderValid: celShaderCheck.valid, celWorkgroups: celGrid.totalWorkgroups, audioToonFrames: audioToonTimeline.totalFrames } },
     { id: "book-imposition-two-stage", titleKo: "2단계 단행본 대첩·크리프 보정", passed: firstSide === "right" && bookletSheets.length === 4, summaryKo: `좌철 첫면 ${firstSide} · 16쪽 ${bookletSheets.length}시트 크리프 계산`, metrics: { sheets: bookletSheets.length } },
   ];
 }

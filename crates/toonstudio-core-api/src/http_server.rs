@@ -21,6 +21,7 @@ use crate::security_middleware::{
 
 const MAX_QUEUE_CAPACITY: usize = 512;
 const MAX_KEEPALIVE_REQUESTS: usize = 1_000;
+const MAX_RETAINED_HEAD_BUF_BYTES: usize = 16 * 1024;
 
 struct QueueState {
     streams: VecDeque<TcpStream>,
@@ -256,11 +257,13 @@ fn send_busy_503(stream: &mut TcpStream) {
     let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
     let body = br#"{"statusCode":503,"error":"Service Unavailable","message":"Request could not be completed"}"#;
     let mut ibuf = itoa::Buffer::new();
-    let len_str = ibuf.format(body.len());
-    let head = format!(
-        "HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {len_str}\r\nConnection: close\r\n\r\n"
+    let mut head = Vec::with_capacity(256);
+    head.extend_from_slice(
+        b"HTTP/1.1 503 Service Unavailable\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ",
     );
-    let _ = write_pair(stream, head.as_bytes(), body);
+    head.extend_from_slice(ibuf.format(body.len()).as_bytes());
+    head.extend_from_slice(b"\r\nConnection: close\r\n\r\n");
+    let _ = write_pair(stream, &head, body);
 }
 
 fn handle_connection(
@@ -278,6 +281,7 @@ fn handle_connection(
     let peer = stream.peer_addr().ok().map(|addr| addr.ip());
     let mut writer = stream;
     let mut line_scratch = Vec::with_capacity(256);
+    let mut head_buf = Vec::with_capacity(256 + 14 * 48);
     let mut current_read_timeout: Option<Duration> = None;
 
     for _ in 0..MAX_KEEPALIVE_REQUESTS {
@@ -288,7 +292,7 @@ fn handle_connection(
             ReadOutcome::Eof => break,
             ReadOutcome::BadRequest => {
                 let res = build_parse_error(400, "Bad Request", "/", &[], state);
-                let _ = write_http_response(&mut writer, false, res, false);
+                let _ = write_http_response_with_buf(&mut writer, false, res, false, &mut head_buf);
                 break;
             }
             ReadOutcome::PayloadTooLarge {
@@ -298,7 +302,7 @@ fn handle_connection(
             } => {
                 let msg = format!("Payload exceeds limit ({limit} bytes)");
                 let res = build_parse_error(413, &msg, &path, &headers, state);
-                let _ = write_http_response(&mut writer, false, res, false);
+                let _ = write_http_response_with_buf(&mut writer, false, res, false, &mut head_buf);
                 break;
             }
             ReadOutcome::Ready { req, keep_alive } => {
@@ -307,14 +311,26 @@ fn handle_connection(
                 {
                     let request_id = resolve_request_id(&req);
                     if let Some(res) = check_edge_origin_auth(&req, &state.config, &request_id) {
-                        let _ = write_http_response(&mut writer, false, res, false);
+                        let _ = write_http_response_with_buf(
+                            &mut writer,
+                            false,
+                            res,
+                            false,
+                            &mut head_buf,
+                        );
                         break;
                     }
                     if let Some(mut res) =
                         check_runtime_role_guard(&req, &state.config, &request_id)
                     {
                         apply_cors_headers(&req, &mut res, &state.config);
-                        let _ = write_http_response(&mut writer, false, res, false);
+                        let _ = write_http_response_with_buf(
+                            &mut writer,
+                            false,
+                            res,
+                            false,
+                            &mut head_buf,
+                        );
                         break;
                     }
                     crate::routes::dispatch_websocket_upgrade(
@@ -341,7 +357,10 @@ fn handle_connection(
                         state,
                     ),
                 };
-                match write_http_response(&mut writer, is_head, res, keep_alive) {
+                if head_buf.capacity() > MAX_RETAINED_HEAD_BUF_BYTES {
+                    head_buf = Vec::with_capacity(256 + res.headers.len() * 48);
+                }
+                match write_http_response_with_buf(&mut writer, is_head, res, keep_alive, &mut head_buf) {
                     Ok(true) => continue,
                     _ => break,
                 }
@@ -386,4 +405,4 @@ fn build_parse_error(
     res
 }
 
-use crate::http_server_write::write_http_response;
+use crate::http_server_write::write_http_response_with_buf;

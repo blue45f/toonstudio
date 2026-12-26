@@ -8,6 +8,7 @@ import type { StudioBg3dShotBatchImage, StudioBg3dShotBatchLayeredPsd } from "./
 import type { createStudioBg3dShotBatchExportRunner, StudioBg3dShotBatchExportRunContext, StudioBg3dShotBatchProgress } from "./studio-bg3d-shot-batch-export-run";
 import type { StudioBg3dShotBatchViewChange } from "./studio-bg3d-shot-batch-scene-owner";
 import { STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS, STUDIO_BG3D_SHOT_PSD_MIME } from "./studio-bg3d-shot-psd-contract";
+import { appendStageShotPsdCredit } from "./studio-stage-shot-psd-credit";
 import { framingExportIssue, STAGE_FRAMING_EXPORT_HEIGHT } from "./studio-stage-framing-export";
 import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapture";
 
@@ -18,6 +19,11 @@ export interface StageShotFileReceipt {
   readonly name: string;
   readonly width: number;
   readonly height: number;
+  readonly credit?: string;
+}
+/** 실제 다운로드 파일과 캡처 크기에 대응하는 표시만 전달한다. */
+export function stageShotFileReceipt(file: { readonly name: string; readonly credit?: string }, image: StudioBg3dShotBatchImage): StageShotFileReceipt {
+  return { name: file.name, width: image.width, height: image.height, ...(file.credit ? { credit: file.credit } : {}) };
 }
 export type StageShotFileOutcome = StageShotFileReceipt | "cancelled" | "stopped" | StudioBg3dShotBatchViewChange;
 export interface StageShotFileAction {
@@ -70,15 +76,15 @@ export function selectStageShotFile(format: StageShotFileFormat, images: readonl
   return { name: format === "beauty" ? "toonstudio-scene.png" : "toonstudio-scene-art.png", blob: image.png };
 }
 
-/** 장면 전체가 아닌 해당 소품의 출처만 PNG에 기록한다. 이미지 픽셀과 알파는 그대로 둔다. */
+/** 장면 전체가 아닌 해당 소품의 출처만 파일에 기록한다. 이미지 픽셀·레이어·알파는 그대로 둔다. */
 export async function creditedStageShotFile(format: StageShotFileFormat, images: readonly StudioBg3dShotBatchImage[],
-  psds: readonly StudioBg3dShotBatchLayeredPsd[], scene: StudioBg3dSceneDocument) {
+  psds: readonly StudioBg3dShotBatchLayeredPsd[], scene: StudioBg3dSceneDocument): Promise<{ name: string; blob: Blob; credit?: string }> {
   const file = selectStageShotFile(format, images, psds);
-  if (format === "psd") return file;
-  const model = scene.attachments.find(item => item.hash === POTTERY_WHEEL.sha256);
-  if (!model || !scene.nodes.some(node => node.kind === "model" && node.attachmentId === model.id)) return file;
+  const placedIds = new Set(scene.nodes.flatMap(node => node.kind === "model" ? [node.attachmentId] : []));
+  const models = scene.attachments.filter(item => item.hash === POTTERY_WHEEL.sha256 && placedIds.has(item.id));
+  if (!models.length) return file;
   const { title, provenance } = POTTERY_WHEEL;
-  if (model.byteSize !== POTTERY_WHEEL.byteSize || !matchesAttributedPropRights(model.rights)) {
+  if (models.some(model => model.byteSize !== POTTERY_WHEEL.byteSize || !matchesAttributedPropRights(model.rights))) {
     throw new Error("물레의 원본과 저작자 표시를 확인해 주세요.");
   }
   // PNG tEXt는 Latin-1이므로 공개 출처만 영문으로 쓴다. 원고에서 입력한 자유 텍스트는 복사하지 않는다.
@@ -86,8 +92,9 @@ export async function creditedStageShotFile(format: StageShotFileFormat, images:
     `3D model "${title}" by ${provenance.author} (${provenance.provider})`, provenance.sourceUrl,
     provenance.license, provenance.licenseUrl, "Modified housing, wheelhead, scale, materials and UVs.",
   ].join(" | ");
+  if (format === "psd") return { name: file.name, blob: await appendStageShotPsdCredit(file.blob, credit), credit };
   const bytes = injectPngRightsTextChunk(new Uint8Array(await file.blob.arrayBuffer()), "Description", credit);
-  return { name: file.name, blob: new Blob([Uint8Array.from(bytes)], { type: "image/png" }) };
+  return { name: file.name, blob: new Blob([Uint8Array.from(bytes)], { type: "image/png" }), credit };
 }
 
 /** 원고의 컷 목록·활성 컷과 분리한 촬영용 복제본. 원고에 넣을 때와 같은 작화 설정을 적용한다. */

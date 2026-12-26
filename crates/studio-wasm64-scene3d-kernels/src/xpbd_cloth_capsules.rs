@@ -206,59 +206,52 @@ pub fn xpbd_solve_distance_constraints_f32(
     Ok(c_cnt)
 }
 
-#[derive(Clone, Copy)]
-pub(crate) struct PrecomputedCapsuleSegments {
-    pub(crate) head: [[f64; 3]; 3],
-    pub(crate) seg: [[f64; 3]; 3],
-    pub(crate) len_sq: [f64; 3],
-    pub(crate) radius: f64,
-}
-
-#[inline]
-pub(crate) fn precompute_capsule_segments(
-    cap: &[f64; XPBD_SAMPLED_CAPSULE_F64_STRIDE],
-) -> PrecomputedCapsuleSegments {
-    let prev_h = [cap[0], cap[1], cap[2]];
-    let prev_t = [cap[3], cap[4], cap[5]];
-    let cur_h = [cap[6], cap[7], cap[8]];
-    let cur_t = [cap[9], cap[10], cap[11]];
-    let mut head = [[0.0_f64; 3]; 3];
-    let mut seg = [[0.0_f64; 3]; 3];
-    let mut len_sq = [0.0_f64; 3];
-    for (k, alpha) in [0.0_f64, 0.5_f64, 1.0_f64].into_iter().enumerate() {
-        let h = [
-            prev_h[0] + (cur_h[0] - prev_h[0]) * alpha,
-            prev_h[1] + (cur_h[1] - prev_h[1]) * alpha,
-            prev_h[2] + (cur_h[2] - prev_h[2]) * alpha,
-        ];
-        let t = [
-            prev_t[0] + (cur_t[0] - prev_t[0]) * alpha,
-            prev_t[1] + (cur_t[1] - prev_t[1]) * alpha,
-            prev_t[2] + (cur_t[2] - prev_t[2]) * alpha,
-        ];
-        let s = [t[0] - h[0], t[1] - h[1], t[2] - h[2]];
-        head[k] = h;
-        seg[k] = s;
-        len_sq[k] = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
-    }
-    PrecomputedCapsuleSegments {
-        head,
-        seg,
-        len_sq,
-        radius: cap[12],
-    }
-}
+/// 평탄 사전계산 스웹 캡슐 스트라이드 (`head[9] + seg[9] + len_sq[3] + radius[1] = 22`).
+pub(crate) const XPBD_PRECOMPUTED_CAPSULE_F64_STRIDE: usize = 22;
 
 #[inline(never)]
 pub(crate) fn build_precomputed_capsules(
     cap_chunks: &[[f64; XPBD_SAMPLED_CAPSULE_F64_STRIDE]],
-) -> Result<Vec<PrecomputedCapsuleSegments>, Scene3dKernelError> {
+) -> Result<Vec<f64>, Scene3dKernelError> {
+    let total = cap_chunks
+        .len()
+        .checked_mul(XPBD_PRECOMPUTED_CAPSULE_F64_STRIDE)
+        .ok_or(Scene3dKernelError::InvalidDimensions)?;
     let mut pre_caps = Vec::new();
     pre_caps
-        .try_reserve_exact(cap_chunks.len())
+        .try_reserve_exact(total)
         .map_err(|_| Scene3dKernelError::AllocationFailed)?;
     for cap in cap_chunks {
-        pre_caps.push(precompute_capsule_segments(cap));
+        let (prev_h, prev_t) = ([cap[0], cap[1], cap[2]], [cap[3], cap[4], cap[5]]);
+        let (cur_h, cur_t) = ([cap[6], cap[7], cap[8]], [cap[9], cap[10], cap[11]]);
+        let mut head = [0.0_f64; 9];
+        let mut seg = [0.0_f64; 9];
+        let mut len_sq = [0.0_f64; 3];
+        for (k, alpha) in [0.0_f64, 0.5_f64, 1.0_f64].into_iter().enumerate() {
+            let h = [
+                prev_h[0] + (cur_h[0] - prev_h[0]) * alpha,
+                prev_h[1] + (cur_h[1] - prev_h[1]) * alpha,
+                prev_h[2] + (cur_h[2] - prev_h[2]) * alpha,
+            ];
+            let t = [
+                prev_t[0] + (cur_t[0] - prev_t[0]) * alpha,
+                prev_t[1] + (cur_t[1] - prev_t[1]) * alpha,
+                prev_t[2] + (cur_t[2] - prev_t[2]) * alpha,
+            ];
+            let s = [t[0] - h[0], t[1] - h[1], t[2] - h[2]];
+            let b = k * 3;
+            head[b] = h[0];
+            head[b + 1] = h[1];
+            head[b + 2] = h[2];
+            seg[b] = s[0];
+            seg[b + 1] = s[1];
+            seg[b + 2] = s[2];
+            len_sq[k] = s[0] * s[0] + s[1] * s[1] + s[2] * s[2];
+        }
+        pre_caps.extend_from_slice(&head);
+        pre_caps.extend_from_slice(&seg);
+        pre_caps.extend_from_slice(&len_sq);
+        pre_caps.push(cap[12]);
     }
     Ok(pre_caps)
 }
@@ -266,13 +259,14 @@ pub(crate) fn build_precomputed_capsules(
 #[inline]
 pub(crate) fn capsule_best_distance(
     p: [f64; 3],
-    pre: &PrecomputedCapsuleSegments,
+    pre: &[f64; XPBD_PRECOMPUTED_CAPSULE_F64_STRIDE],
 ) -> (f64, [f64; 3], f64) {
     let (mut best_dist, mut best_d, mut best_proj) = (f64::INFINITY, [0.0_f64; 3], 0.0_f64);
     for k in 0..3 {
-        let h = pre.head[k];
-        let s = pre.seg[k];
-        let l2 = pre.len_sq[k];
+        let b = k * 3;
+        let h = [pre[b], pre[b + 1], pre[b + 2]];
+        let s = [pre[9 + b], pre[10 + b], pre[11 + b]];
+        let l2 = pre[18 + k];
         let proj = if l2 > XPBD_MIN_DISTANCE_F64 {
             let dot = (p[0] - h[0]) * s[0] + (p[1] - h[1]) * s[1] + (p[2] - h[2]) * s[2];
             clamp01_f64(dot / l2)
@@ -369,7 +363,8 @@ pub fn xpbd_solve_sampled_capsules_f32(
         return Ok(p_cnt);
     }
 
-    let pre_caps = build_precomputed_capsules(cap_chunks)?;
+    let pre_caps_raw = build_precomputed_capsules(cap_chunks)?;
+    let (pre_caps, _) = pre_caps_raw.as_chunks::<XPBD_PRECOMPUTED_CAPSULE_F64_STRIDE>();
 
     let (pos_v, _) = positions.as_chunks_mut::<3>();
     for p in 0..p_cnt {
@@ -392,7 +387,7 @@ pub fn xpbd_solve_sampled_capsules_f32(
                 f64::from(pos_v[p][2]),
             ];
             let (best_dist, best_d, best_proj) = capsule_best_distance(pt, pre);
-            let min_dist = pre.radius + p_rad;
+            let min_dist = pre[21] + p_rad;
             let penetration = if best_dist > XPBD_MIN_DISTANCE_F64 {
                 min_dist - best_dist
             } else {

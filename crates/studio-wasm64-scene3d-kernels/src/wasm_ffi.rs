@@ -189,6 +189,30 @@ pub(crate) fn cmul_u32(a: u32, b: u32) -> Result<usize, i32> {
     }
 }
 
+/// `width × height × 4` RGBA 바이트 길이 오버플로 검사(sret 없는 단일 비인라인 레지스터 반환).
+#[inline(never)]
+fn cmul_u32_x4_raw(a: u32, b: u32) -> usize {
+    let prod = (u64::from(a) * u64::from(b)).checked_mul(4);
+    #[cfg(target_pointer_width = "64")]
+    let limit = (isize::MAX as u64) >> 4;
+    #[cfg(not(target_pointer_width = "64"))]
+    let limit = (u32::MAX as u64) - 1;
+    match prod {
+        Some(p) if p <= limit => p as usize,
+        _ => usize::MAX,
+    }
+}
+
+#[inline(always)]
+pub(crate) fn cmul_u32_x4(a: u32, b: u32) -> Result<usize, i32> {
+    let v = cmul_u32_x4_raw(a, b);
+    if v == usize::MAX {
+        Err(FFI_ERR_INVALID_DIMENSIONS)
+    } else {
+        Ok(v)
+    }
+}
+
 /// 작은 양의 컴파일타임 상수 배수 곱셈(sret 없는 레지스터 반환).
 #[inline(never)]
 fn cmul_const_raw(a: usize, k: usize) -> usize {
@@ -263,6 +287,30 @@ pub(crate) unsafe fn opt_rw<'a, T>(ptr: *mut T, len: usize) -> Option<&'a mut [T
     } else {
         Some(unsafe { core::slice::from_raw_parts_mut(ptr, len) })
     }
+}
+
+/// XPBD 거리 제약 3구간(`[structural, bend, seam]`) 개수를 검증·합산한다(단일 비인라인 구현).
+#[inline(never)]
+pub(crate) unsafe fn read_xpbd_dist_counts(
+    dist_counts_ptr: *const u32,
+    out_counts: &mut [usize; 3],
+    out_reg: &mut RawReg,
+) -> Result<usize, i32> {
+    let dist_counts_len = if dist_counts_ptr.is_null() { 0 } else { 3 };
+    let reg = reg_r(dist_counts_ptr, dist_counts_len);
+    *out_reg = reg;
+    if dist_counts_len == 3 {
+        check_regions(&[reg])?;
+        // SAFETY: `check_regions(&[reg])`로 비-null·정렬·선형 메모리 경계를 검증했다.
+        let c = unsafe { ro(dist_counts_ptr, 3) };
+        *out_counts = [c[0] as usize, c[1] as usize, c[2] as usize];
+    } else {
+        *out_counts = [0, 0, 0];
+    }
+    out_counts[0]
+        .checked_add(out_counts[1])
+        .and_then(|v| v.checked_add(out_counts[2]))
+        .ok_or(FFI_ERR_INVALID_DIMENSIONS)
 }
 
 /// 3D 커널 ABI 버전(`1`) · 기능 비트마스크(`0x1F`) · 포인터 비트폭(`64`/`32`) · 할당/슬랩 FFI.

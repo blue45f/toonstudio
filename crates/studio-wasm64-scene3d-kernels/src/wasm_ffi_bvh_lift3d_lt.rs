@@ -14,7 +14,8 @@ use crate::lift3d_mask_and_grid::{
 use crate::lt_six_pass_compositor::assemble_six_pass_lt_layers;
 use crate::pathtrace_sah_bvh::build_pathtrace_sah_bvh;
 use crate::wasm_ffi::{
-    check_regions, cmul, cmul_const, cmul_u32, opt_rw, reg_r, reg_w, ro, run_ffi, rw, FfiCountExt,
+    check_regions, cmul, cmul_const, cmul_u32, cmul_u32_x4, opt_rw, reg_r, reg_w, ro, run_ffi, rw,
+    FfiCountExt,
 };
 use crate::{map_kernel_error, FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER};
 
@@ -90,7 +91,7 @@ pub unsafe extern "C" fn wasm_scene3d_lift3d_resample_box_grid(
     out_luminance_ptr: *mut f64,
 ) -> i32 {
     run_ffi(|| {
-        let src_bytes = cmul_const(cmul_u32(src_w, src_h)?, 4)?;
+        let src_bytes = cmul_u32_x4(src_w, src_h)?;
         let dst_px = cmul_u32(dst_w, dst_h)?;
         let color_len = cmul_const(dst_px, 3)?;
         check_regions(&[

@@ -633,6 +633,7 @@ export function StudioBg3dSceneAssistantWorkspace({
       data-step={step}
       data-assistant-busy={busy || undefined}
       data-assistant-readiness={readinessPhase}
+      data-actor-detail={actorDetail.restore ? "" : undefined}
       data-assistant-has-scene={hasScene || undefined}
       data-assistant-primary-disabled={primaryDisabled || undefined}
       data-assistant-restoring={restoringScene || undefined}
@@ -707,7 +708,9 @@ export function StudioBg3dSceneAssistantWorkspace({
         handle={<SheetHandle state={sheetState} onChange={setSheetState} buttonRef={sheetHandleRef} placementActive={placementActive}
           onOpenInsertSettings={step === "finish" && sheetState === "peek" ? openInsertSettings : undefined} />}
       >
+        {inlineSteps => <>
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
+          {inlineSteps}
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
           <StudioStageSourceRefresh disabled={insertDisabled} onApply={step === "finish" ? undefined : () => h.handleInsert()} />
           <Bg3dCharacterHandoffNotice busy={busy} />
@@ -783,6 +786,7 @@ export function StudioBg3dSceneAssistantWorkspace({
             {!activeTaskBusy && step !== "finish" ? <ArrowRight size={16} aria-hidden /> : null}
           </button>
         </footer>}
+        </>}
       </StudioStageAssistantPanel>
     </div>
   );

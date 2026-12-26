@@ -1,4 +1,4 @@
-import { isStudioVrmCharacterDrawing } from "@toonstudio/contracts/studio-vrm-scene-fields";
+import { isStudioVrmCharacterDrawing, type StudioVrmCharacterTone } from "@toonstudio/contracts/studio-vrm-scene-fields";
 
 import type { CharacterMaterialOverrideV3 } from "./character-document/character-document";
 import type { CharacterEyeHighlightLookV3 } from "./character-document/character-eye-highlight";
@@ -34,6 +34,8 @@ export interface StudioVrmCharacterDrawing {
   readonly originalHair: { readonly baseColor: string; readonly rimColor: string } | null;
   readonly materials: readonly CharacterMaterialOverrideV3[];
   readonly outline: string | null;
+  /** 그림이 없어도 작업실 재질을 복원한다. 가닥별 재질은 materials에 별도로 둔다. */
+  readonly tone?: Partial<StudioVrmCharacterTone>;
   /** 꺼 둔 값도 위치와 모양을 보존한다. 설정이 없으면 원래 눈만 그린다. */
   readonly eyeHighlight?: CharacterEyeHighlightLookV3;
 }

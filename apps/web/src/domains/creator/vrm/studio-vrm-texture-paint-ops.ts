@@ -381,6 +381,126 @@ function paintOpBounds(
   };
 }
 
+export interface MutableStudioVrmTextureRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** 단일 dab WASM 호출 시 `[op]` 임시 배열 할당을 제거하는 1슬롯 스크래치. */
+const _singleOpScratch: StudioVrmTexturePaintOp[] = [];
+/** `fillStudioVrmTexturePaintOpRects` 내부 축 구간 스크래치 (`[from0, to0, from1, to1]`). */
+const _segXScratch = new Int32Array(4);
+const _segYScratch = new Int32Array(4);
+
+function writeAxisSegmentsNoAlloc(
+  from: number,
+  to: number,
+  extent: number,
+  wrap: StudioVrmTexturePaintWrap,
+  out: Int32Array,
+): number {
+  if (to < from) return 0;
+  if (wrap === "clamp") {
+    const start = from > 0 ? from : 0;
+    const end = to < extent - 1 ? to : extent - 1;
+    if (end < start) return 0;
+    out[0] = start;
+    out[1] = end;
+    return 1;
+  }
+  const length = to - from + 1;
+  if (length >= extent) {
+    out[0] = 0;
+    out[1] = extent - 1;
+    return 1;
+  }
+  if (wrap === "repeat") {
+    const start = ((from % extent) + extent) % extent;
+    if (start + length <= extent) {
+      out[0] = start;
+      out[1] = start + length - 1;
+      return 1;
+    }
+    out[0] = start;
+    out[1] = extent - 1;
+    out[2] = 0;
+    out[3] = start + length - extent - 1;
+    return 2;
+  }
+  return -1;
+}
+
+function setPoolRect(
+  outRects: MutableStudioVrmTextureRect[],
+  index: number,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+): void {
+  const existing = outRects[index];
+  if (existing) {
+    existing.x = x;
+    existing.y = y;
+    existing.width = width;
+    existing.height = height;
+  } else {
+    outRects[index] = { x, y, width, height };
+  }
+}
+
+/**
+ * dab 하나가 건드릴 텍셀 사각형을 호출자 소유의 재사용 버퍼 `outRects`에 제자리 기록하고
+ * 기록된 사각형 개수를 반환한다(클램프·리피트 경로에서 dab당 객체·배열 할당 0건).
+ */
+export function fillStudioVrmTexturePaintOpRects(
+  op: StudioVrmTexturePaintOp,
+  size: StudioVrmTextureSize,
+  options: StudioVrmTexturePaintApplyOptions,
+  outRects: MutableStudioVrmTextureRect[],
+): number {
+  if (!isStudioVrmTextureSize(size)) return 0;
+  if (!Number.isFinite(op.x) || !Number.isFinite(op.y)) return 0;
+  if (!Number.isFinite(op.radius) || !(op.radius > 0)) return 0;
+  const minX = Math.floor(op.x - op.radius - 0.5);
+  const maxX = Math.ceil(op.x + op.radius + 0.5);
+  const minY = Math.floor(op.y - op.radius - 0.5);
+  const maxY = Math.ceil(op.y + op.radius + 0.5);
+  const wrapU = axisWrap(options, "u");
+  const wrapV = axisWrap(options, "v");
+  const nx = writeAxisSegmentsNoAlloc(minX, maxX, size.width, wrapU, _segXScratch);
+  const ny = writeAxisSegmentsNoAlloc(minY, maxY, size.height, wrapV, _segYScratch);
+  if (nx >= 0 && ny >= 0) {
+    let count = 0;
+    for (let yi = 0; yi < ny; yi += 1) {
+      const yFrom = _segYScratch[yi * 2]!;
+      const yHeight = _segYScratch[yi * 2 + 1]! - yFrom + 1;
+      for (let xi = 0; xi < nx; xi += 1) {
+        const xFrom = _segXScratch[xi * 2]!;
+        const xWidth = _segXScratch[xi * 2 + 1]! - xFrom + 1;
+        setPoolRect(outRects, count, xFrom, yFrom, xWidth, yHeight);
+        count += 1;
+      }
+    }
+    return count;
+  }
+  const xs = wrapSegments(minX, maxX, size.width, wrapU);
+  const ys = wrapSegments(minY, maxY, size.height, wrapV);
+  let count = 0;
+  for (let yi = 0; yi < ys.length; yi += 1) {
+    const ySeg = ys[yi]!;
+    const yHeight = ySeg.to - ySeg.from + 1;
+    for (let xi = 0; xi < xs.length; xi += 1) {
+      const xSeg = xs[xi]!;
+      setPoolRect(outRects, count, xSeg.from, ySeg.from, xSeg.to - xSeg.from + 1, yHeight);
+      count += 1;
+    }
+  }
+  return count;
+}
+
 /**
  * dab 하나가 실제로 건드릴 수 있는 텍셀 사각형 목록. 언두 레코더에 "칠하기 전"을 알려주는
  * 용도라 실제 커버리지보다 넉넉할 수는 있어도 절대 모자라선 안 된다.
@@ -421,12 +541,22 @@ export function applyStudioVrmTexturePaintOp(
     op.blend === "erase"
       ? safeOriginalPixels(target, size, options.originalPixels)
       : null;
-  const wasmTouched = tryWasmVrmApplyTexturePaintOps(
-    target, size.width, size.height, [op], wrapU, wrapV, originalPixels,
-  );
+  let wasmTouched: number | null;
+  _singleOpScratch[0] = op;
+  try {
+    wasmTouched = tryWasmVrmApplyTexturePaintOps(
+      target, size.width, size.height, _singleOpScratch, wrapU, wrapV, originalPixels,
+    );
+  } finally {
+    _singleOpScratch.length = 0;
+  }
   if (wasmTouched !== null) return wasmTouched;
-  const bounds = paintOpBounds(op);
-  if (!bounds) return 0;
+  if (!Number.isFinite(op.x) || !Number.isFinite(op.y)) return 0;
+  if (!Number.isFinite(op.radius) || !(op.radius > 0)) return 0;
+  const minX = Math.floor(op.x - op.radius - 0.5);
+  const maxX = Math.ceil(op.x + op.radius + 0.5);
+  const minY = Math.floor(op.y - op.radius - 0.5);
+  const maxY = Math.ceil(op.y + op.radius + 0.5);
   const opacity = clamp01(op.opacity);
   if (opacity <= 0) return 0;
   const color = parseStudioVrmTextureColor(op.color);
@@ -437,7 +567,7 @@ export function applyStudioVrmTexturePaintOp(
   const sourceBlue = (color?.b ?? 0) / 255;
   let touched = 0;
 
-  for (let py = bounds.minY; py <= bounds.maxY; py += 1) {
+  for (let py = minY; py <= maxY; py += 1) {
     let ty: number;
     if (wrapV !== "clamp") {
       ty = wrapTextureIndex(py, size.height, wrapV);
@@ -446,7 +576,7 @@ export function applyStudioVrmTexturePaintOp(
       ty = py;
     }
     const dy = py + 0.5 - op.y;
-    for (let px = bounds.minX; px <= bounds.maxX; px += 1) {
+    for (let px = minX; px <= maxX; px += 1) {
       let tx: number;
       if (wrapU !== "clamp") {
         tx = wrapTextureIndex(px, size.width, wrapU);

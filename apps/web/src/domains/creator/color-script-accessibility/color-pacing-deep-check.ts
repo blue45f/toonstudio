@@ -1,12 +1,14 @@
 /**
  * 색채 접근성·안료 혼색·인쇄 망점·스크롤 호흡 심층 점검 지연 번들 헬퍼.
- * - 단일 동적 청크로 색채·호흡 진단 모듈 5종을 묶어 로드한다.
+ * - 단일 동적 청크로 색채·호흡·모바일 가독성·세로 리듬 진단 모듈 7종을 묶어 로드한다.
  */
 import * as spectralMix from "../wasm64/lufs-mastering-kubelka-homography";
 import * as cadenceWarmth from "../wasm64/oklch-color-script-hangul-bm25";
 import * as cvdSolver from "../wasm64/cvd-palette-impasto-raking-light";
+import * as mobileReadability from "../wasm64/cvd-mobile-readability-oracle";
 import * as dotProof from "../wasm64/subpixel-halftone-color-proof";
 import * as scrollRhythm from "../wasm64/scroll-pacing-eye-flow";
+import * as verticalScrollRhythm from "../wasm64/vertical-scroll-panel-rhythm-optimizer";
 
 export interface ColorPacingDeepCheckInput {
   readonly colorA: { readonly r: number; readonly g: number; readonly b: number };
@@ -20,6 +22,10 @@ export interface ColorPacingDeepCheckResult {
   readonly warmth: number;
   readonly platePct: number;
   readonly totalEstimatedReadTimeSec: number;
+  readonly mobileWorstCvdDeltaE: number;
+  readonly outdoorWcagRatio: number;
+  readonly spoilerLeakCount: number;
+  readonly scrollPacingHealthScore: number;
 }
 
 export function runColorPacingDeepCheck(
@@ -63,11 +69,32 @@ export function runColorPacingDeepCheck(
       role: "dialogue",
     })),
   });
+  const cvdSeparation = mobileReadability.computeCvdSeparationSnapshot(colA, colB);
+  const outdoorWcagRatio = mobileReadability.computeOutdoorWcagRatio(
+    colA,
+    colB,
+    mobileReadability.DEFAULT_OUTDOOR_GLARE_VEIL,
+    1,
+  );
+  const verticalLayout = verticalScrollRhythm.optimizeVerticalScrollPanelLayout(
+    input.actIds.map((actId, idx) => ({
+      cutId: actId,
+      beatKind: idx === input.actIds.length - 1 ? "cliffhanger-end" : "dialogue-volley",
+      dialogueCharCount: 20 + idx * 4,
+      speechBubbleCount: 1,
+    })),
+    { episodeId: "color-lab-diag" },
+  );
+  const verticalAudit = verticalScrollRhythm.auditVerticalScrollPacingRhythm(verticalLayout);
   return {
     confusionPairCount: solved.afterAudit.confusionPairs.length,
     mixedSrgb: [mix.srgb[0], mix.srgb[1], mix.srgb[2]],
     warmth,
     platePct: Math.round(plate * 100),
     totalEstimatedReadTimeSec: rhythm.totalEstimatedReadTimeSec,
+    mobileWorstCvdDeltaE: cvdSeparation.worstCoreCvdDeltaE,
+    outdoorWcagRatio,
+    spoilerLeakCount: verticalAudit.spoilerLeaks.length,
+    scrollPacingHealthScore: verticalAudit.pacingHealthScore,
   };
 }
