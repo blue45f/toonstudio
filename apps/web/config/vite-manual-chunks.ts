@@ -308,7 +308,6 @@ export function createStudioManualChunks(predicates: {
     if (
       id.endsWith("/src/domains/creator/workspace/studio-id.ts")
       || id.endsWith("/src/domains/creator/render/studio-engine-failure-policy.ts")
-      || id.endsWith("/src/domains/creator/contracts/studio-live-lock-resource.ts")
       || id.endsWith("/packages/contracts/src/studio-live-lock-resource.ts")
       || id.endsWith("/src/domains/creator/live/studio-live-local-transport-support.ts")
       || id.endsWith("/src/domains/creator/fill/content-aware-fill-contract.ts")

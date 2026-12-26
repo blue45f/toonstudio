@@ -1,8 +1,9 @@
+import { studioLiveLockResourcesConflict } from "@toonstudio/contracts/studio-live-lock-resource";
 import { fromUint8Array } from "js-base64";
 import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
-
+import { CreatorCollaborationRepository } from "../../../../../../apps/api/src/modules/creator/creator-collaboration.repository";
 import {
   StudioCrdtBackpressureError,
   StudioCrdtStorageCorruptionError,
@@ -14,6 +15,7 @@ import { STUDIO_LIVE_ACCESS_RECHECK_MS } from "../../../../../../apps/api/src/mo
 import { StudioLiveInterServerRelayTransport } from "../../../../../../apps/api/src/modules/creator/studio-live-inter-server-relay-transport";
 import { StudioLiveJoinTransitionSequencer } from "../../../../../../apps/api/src/modules/creator/studio-live-join-transition-sequencer";
 import { STUDIO_LIVE_LOCK_LIMIT_PER_WORK } from "../../../../../../apps/api/src/modules/creator/studio-live-lock.repository";
+import { InMemoryStudioLiveOpLogStore } from "../../../../../../apps/api/src/modules/creator/studio-live-op";
 import { StudioLiveRoomTransitionCoordinator } from "../../../../../../apps/api/src/modules/creator/studio-live-room-transition-coordinator";
 import { StudioLiveSocketAuthService } from "../../../../../../apps/api/src/modules/creator/studio-live-socket-auth.service";
 import {
@@ -47,13 +49,15 @@ import {
   STUDIO_LIVE_CRDT_BINARY_REMOTE_EVENT,
   StudioLiveCrdtBinaryRemoteUpdateSchema,
   StudioLiveCrdtBinarySyncResultSchema,
+  type StudioLiveActiveScreenShare,
 } from "../../../../../../apps/api/src/modules/creator/studio-live.protocol";
+import { ProductionCollaborationRepository } from "../../../../../../apps/api/src/modules/production-collaboration/production-collaboration.repository";
+import { ProductionCollaborationService } from "../../../../../../apps/api/src/modules/production-collaboration/production-collaboration.service";
 import {
   STUDIO_CRDT_BINARY_SYNC_FRAGMENT_MAX_BYTES,
   decodeStudioCrdtBinaryEnvelope,
   encodeStudioCrdtBinaryEnvelope,
 } from "../../../../../../apps/web/src/shared/lib/studio-crdt-binary-envelope";
-import { studioLiveLockResourcesConflict } from "../../../../../../apps/web/src/shared/lib/studio-live-lock-resource";
 
 import type { CreatorService } from "../../../../../../apps/api/src/modules/creator/creator.service";
 import type { StudioCrdtService } from "../../../../../../apps/api/src/modules/creator/studio-crdt.service";
@@ -94,6 +98,7 @@ interface FakeSocket {
   data: {
     studioParticipant?: StudioLiveParticipant;
     studioWorkId?: string;
+    studioScreenShare?: StudioLiveActiveScreenShare;
     studioVoiceMember?: { connectionId: string; callId: string; muted: boolean };
     studioIdentityClaim?: {
       connectionId: string;
@@ -471,7 +476,10 @@ function createHarness(
     liveFeatures,
     crdtService as unknown as StudioCrdtService,
     lockRepository,
-    acousticBinding
+    acousticBinding,
+    new InMemoryStudioLiveOpLogStore(),
+    new ProductionCollaborationService(new ProductionCollaborationRepository()),
+    new CreatorCollaborationRepository()
   );
   gateway.server = namespace as unknown as Namespace;
 
@@ -1265,10 +1273,7 @@ describe("StudioLiveGateway", () => {
   });
 
   it("completes namespace authentication before admitting the socket", async () => {
-    let resolveAuthentication: ((principal: StudioLiveAuthPrincipal | null) => void) | null = null;
-    const authentication = new Promise<StudioLiveAuthPrincipal | null>((resolve) => {
-      resolveAuthentication = resolve;
-    });
+    const { promise: authentication, resolve: resolveAuthentication } = Promise.withResolvers<StudioLiveAuthPrincipal | null>();
     const harness = createHarness(undefined, async () => authentication);
     harness.gateway.afterInit(harness.namespace as unknown as Namespace);
     const socket = harness.socket("owner");
@@ -1277,7 +1282,7 @@ describe("StudioLiveGateway", () => {
     harness.middlewares[0]?.(socket, next);
     expect(next).not.toHaveBeenCalled();
 
-    resolveAuthentication?.({
+    resolveAuthentication({
       userId: "owner",
       sessionVersion: 1,
       expiresAt: Date.now() + 60_000,
@@ -1714,12 +1719,7 @@ describe("StudioLiveGateway", () => {
   });
 
   it("disconnects without committing a participant when the session expires during the work ACL lookup", async () => {
-    let resolveTeam:
-      | ((snapshot: ReturnType<typeof teamSnapshot>) => void)
-      | null = null;
-    const pendingTeam = new Promise<ReturnType<typeof teamSnapshot>>((resolve) => {
-      resolveTeam = resolve;
-    });
+    const { promise: pendingTeam, resolve: resolveTeam } = Promise.withResolvers<ReturnType<typeof teamSnapshot>>();
     const harness = createHarness(async () => pendingTeam);
     const socket = harness.socket("editor");
     await harness.gateway.handleConnection(socket as never);
@@ -1733,7 +1733,7 @@ describe("StudioLiveGateway", () => {
     const principal = privateAuthPrincipal(harness, socket);
     if (!principal) throw new Error("expected authenticated principal");
     principal.expiresAt = Date.now() - 1;
-    resolveTeam?.(teamSnapshot("editor", "work-1"));
+    resolveTeam(teamSnapshot("editor", "work-1"));
 
     await expect(joining).resolves.toMatchObject({ ok: false, code: "unauthenticated" });
     const internals = harness.gateway as unknown as {
@@ -1749,10 +1749,7 @@ describe("StudioLiveGateway", () => {
   });
 
   it("rolls back a speculative adapter room when the session expires while joining it", async () => {
-    let releaseAdapterJoin: (() => void) | null = null;
-    const adapterJoin = new Promise<void>((resolve) => {
-      releaseAdapterJoin = resolve;
-    });
+    const { promise: adapterJoin, resolve: releaseAdapterJoin } = Promise.withResolvers<void>();
     const harness = createHarness();
     const socket = harness.socket("editor");
     await harness.gateway.handleConnection(socket as never);
@@ -1770,7 +1767,7 @@ describe("StudioLiveGateway", () => {
     const principal = privateAuthPrincipal(harness, socket);
     if (!principal) throw new Error("expected authenticated principal");
     principal.expiresAt = Date.now() - 1;
-    releaseAdapterJoin?.();
+    releaseAdapterJoin();
 
     await expect(joining).resolves.toMatchObject({ ok: false, code: "unauthenticated" });
     const internals = harness.gateway as unknown as {
@@ -1785,10 +1782,7 @@ describe("StudioLiveGateway", () => {
   });
 
   it("disconnects an expired speculative join without waiting for a pending adapter leave", async () => {
-    let releaseAdapterJoin: (() => void) | null = null;
-    const adapterJoin = new Promise<void>((resolve) => {
-      releaseAdapterJoin = resolve;
-    });
+    const { promise: adapterJoin, resolve: releaseAdapterJoin } = Promise.withResolvers<void>();
     const pendingLeave = new Promise<void>(() => undefined);
     const harness = createHarness();
     const socket = harness.socket("editor");
@@ -1808,7 +1802,7 @@ describe("StudioLiveGateway", () => {
     const principal = privateAuthPrincipal(harness, socket);
     if (!principal) throw new Error("expected authenticated principal");
     principal.expiresAt = Date.now() - 1;
-    releaseAdapterJoin?.();
+    releaseAdapterJoin();
 
     await expect(joining).resolves.toMatchObject({ ok: false, code: "unauthenticated" });
     const internals = harness.gateway as unknown as {
@@ -1933,14 +1927,8 @@ describe("StudioLiveGateway", () => {
   });
 
   it("rolls back a superseded switch before it can commit or publish intermediate presence", async () => {
-    let releaseOldRoomLeave: (() => void) | null = null;
-    let notifyOldRoomLeaveStarted: (() => void) | null = null;
-    const oldRoomLeave = new Promise<void>((resolve) => {
-      releaseOldRoomLeave = resolve;
-    });
-    const oldRoomLeaveStarted = new Promise<void>((resolve) => {
-      notifyOldRoomLeaveStarted = resolve;
-    });
+    const { promise: oldRoomLeave, resolve: releaseOldRoomLeave } = Promise.withResolvers<void>();
+    const { promise: oldRoomLeaveStarted, resolve: notifyOldRoomLeaveStarted } = Promise.withResolvers<void>();
     const harness = createHarness();
     const socket = harness.socket("room-switch-latest");
     await connectAndJoin(harness, socket, "work-old");
@@ -1949,7 +1937,7 @@ describe("StudioLiveGateway", () => {
     socket.leave = vi.fn(async (room: string) => {
       if (room === "studio-live:work-old" && shouldBlockOldRoomLeave) {
         shouldBlockOldRoomLeave = false;
-        notifyOldRoomLeaveStarted?.();
+        notifyOldRoomLeaveStarted();
         await oldRoomLeave;
       }
       await originalLeave(room);
@@ -1967,7 +1955,7 @@ describe("StudioLiveGateway", () => {
       { workId: "work-b", clientInstanceId: "client-room-switch-b" },
       undefined
     );
-    releaseOldRoomLeave?.();
+    releaseOldRoomLeave();
 
     await expect(superseded).resolves.toMatchObject({ ok: false, code: "not_joined" });
     await expect(latest).resolves.toMatchObject({ ok: true });
@@ -1990,14 +1978,8 @@ describe("StudioLiveGateway", () => {
   });
 
   it("never removes a replacement participant after a stale socket finishes leaving", async () => {
-    let releaseOldRoomLeave: (() => void) | null = null;
-    let notifyOldRoomLeaveStarted: (() => void) | null = null;
-    const oldRoomLeave = new Promise<void>((resolve) => {
-      releaseOldRoomLeave = resolve;
-    });
-    const oldRoomLeaveStarted = new Promise<void>((resolve) => {
-      notifyOldRoomLeaveStarted = resolve;
-    });
+    const { promise: oldRoomLeave, resolve: releaseOldRoomLeave } = Promise.withResolvers<void>();
+    const { promise: oldRoomLeaveStarted, resolve: notifyOldRoomLeaveStarted } = Promise.withResolvers<void>();
     const harness = createHarness();
     const staleSocket = harness.socket("room-switch-replacement", "valid:stale-user");
     await connectAndJoin(harness, staleSocket, "work-old");
@@ -2012,7 +1994,7 @@ describe("StudioLiveGateway", () => {
     const originalLeave = staleSocket.leave;
     staleSocket.leave = vi.fn(async (room: string) => {
       if (room === "studio-live:work-old") {
-        notifyOldRoomLeaveStarted?.();
+        notifyOldRoomLeaveStarted();
         await oldRoomLeave;
       }
       await originalLeave(room);
@@ -2035,7 +2017,7 @@ describe("StudioLiveGateway", () => {
       authorizationSequence: previousParticipant.authorizationSequence + 1,
     };
     internals.participantsBySocket.set(staleSocket.id, replacementParticipant);
-    releaseOldRoomLeave?.();
+    releaseOldRoomLeave();
 
     await expect(staleSwitch).resolves.toMatchObject({ ok: false, code: "not_joined" });
     expect(internals.participantsBySocket.get(staleSocket.id)).toBe(replacementParticipant);
@@ -2045,14 +2027,8 @@ describe("StudioLiveGateway", () => {
   });
 
   it("does not leave a ghost participant when the queued latest switch later fails ACL", async () => {
-    let releaseOldRoomLeave: (() => void) | null = null;
-    let notifyOldRoomLeaveStarted: (() => void) | null = null;
-    const oldRoomLeave = new Promise<void>((resolve) => {
-      releaseOldRoomLeave = resolve;
-    });
-    const oldRoomLeaveStarted = new Promise<void>((resolve) => {
-      notifyOldRoomLeaveStarted = resolve;
-    });
+    const { promise: oldRoomLeave, resolve: releaseOldRoomLeave } = Promise.withResolvers<void>();
+    const { promise: oldRoomLeaveStarted, resolve: notifyOldRoomLeaveStarted } = Promise.withResolvers<void>();
     const harness = createHarness(async (userId, workId) => {
       if (workId === "work-forbidden") throw new Error("work ACL denied");
       return teamSnapshot(userId, workId);
@@ -2062,7 +2038,7 @@ describe("StudioLiveGateway", () => {
     const originalLeave = socket.leave;
     socket.leave = vi.fn(async (room: string) => {
       if (room === "studio-live:work-old") {
-        notifyOldRoomLeaveStarted?.();
+        notifyOldRoomLeaveStarted();
         await oldRoomLeave;
       }
       await originalLeave(room);
@@ -2079,7 +2055,7 @@ describe("StudioLiveGateway", () => {
       { workId: "work-forbidden", clientInstanceId: "client-switch-forbidden" },
       undefined
     );
-    releaseOldRoomLeave?.();
+    releaseOldRoomLeave();
 
     await expect(superseded).resolves.toMatchObject({ ok: false, code: "not_joined" });
     await expect(latest).resolves.toMatchObject({ ok: false, code: "forbidden" });
@@ -2127,10 +2103,7 @@ describe("StudioLiveGateway", () => {
   });
 
   it("rolls back an old socket's speculative room without touching its replacement", async () => {
-    let releaseAdapterJoin: (() => void) | null = null;
-    const adapterJoin = new Promise<void>((resolve) => {
-      releaseAdapterJoin = resolve;
-    });
+    const { promise: adapterJoin, resolve: releaseAdapterJoin } = Promise.withResolvers<void>();
     const harness = createHarness();
     const staleSocket = harness.socket("reused-room-socket", "valid:stale-user");
     await harness.gateway.handleConnection(staleSocket as never);
@@ -2149,7 +2122,7 @@ describe("StudioLiveGateway", () => {
 
     const replacement = harness.socket("reused-room-socket", "valid:replacement-user");
     await harness.gateway.handleConnection(replacement as never);
-    releaseAdapterJoin?.();
+    releaseAdapterJoin();
 
     await expect(staleJoin).resolves.toMatchObject({ ok: false, code: "not_joined" });
     expect(staleSocket.joined.size).toBe(0);
@@ -3366,10 +3339,8 @@ describe("StudioLiveGateway", () => {
       ok: false,
       code: "lock_conflict",
       decision: "denied",
+      requestId: expect.stringMatching(/^00000000-0000-4000-8000-00000000002[12]$/u),
     });
-    expect(denied && !denied.ok ? denied.requestId : null).toMatch(
-      /^00000000-0000-4000-8000-00000000002[12]$/u
-    );
     expect(await repository.list("work-1")).toHaveLength(1);
   });
 
@@ -3847,12 +3818,7 @@ describe("StudioLiveGateway", () => {
 
   it("does not authorize an old-work lock with a newer work participant", async () => {
     let workACalls = 0;
-    let resolveWorkARecheck:
-      | ((snapshot: ReturnType<typeof teamSnapshot>) => void)
-      | null = null;
-    const workARecheck = new Promise<ReturnType<typeof teamSnapshot>>((resolve) => {
-      resolveWorkARecheck = resolve;
-    });
+    const { promise: workARecheck, resolve: resolveWorkARecheck } = Promise.withResolvers<ReturnType<typeof teamSnapshot>>();
     const harness = createHarness(async (userId, workId) => {
       if (workId === "work-a") {
         workACalls += 1;
@@ -3879,7 +3845,7 @@ describe("StudioLiveGateway", () => {
     );
     expect(switched.ok).toBe(true);
 
-    resolveWorkARecheck?.(
+    resolveWorkARecheck(
       teamSnapshot("member", "work-a", { role: "viewer", edit: false })
     );
     await expect(oldWorkLock).resolves.toMatchObject({
@@ -3999,12 +3965,7 @@ describe("StudioLiveGateway", () => {
 
   it("discards a stale concurrent ACL result after a newer role downgrade", async () => {
     let teamCalls = 0;
-    let resolveStaleEditor:
-      | ((snapshot: ReturnType<typeof teamSnapshot>) => void)
-      | null = null;
-    const staleEditor = new Promise<ReturnType<typeof teamSnapshot>>((resolve) => {
-      resolveStaleEditor = resolve;
-    });
+    const { promise: staleEditor, resolve: resolveStaleEditor } = Promise.withResolvers<ReturnType<typeof teamSnapshot>>();
     const harness = createHarness(async (userId, workId) => {
       teamCalls += 1;
       if (teamCalls === 1) {
@@ -4029,7 +3990,7 @@ describe("StudioLiveGateway", () => {
     );
     expect(freshRequest).toMatchObject({ ok: false, code: "forbidden" });
 
-    resolveStaleEditor?.(
+    resolveStaleEditor(
       teamSnapshot("editor", "work-1", { role: "editor", edit: true })
     );
     await expect(staleRequest).resolves.toMatchObject({
@@ -4589,12 +4550,7 @@ describe("StudioLiveGateway", () => {
 
   it("rejects a principal that expires while the forced work ACL lookup is pending", async () => {
     let teamReads = 0;
-    let resolveRecheck:
-      | ((snapshot: ReturnType<typeof teamSnapshot>) => void)
-      | null = null;
-    const recheck = new Promise<ReturnType<typeof teamSnapshot>>((resolve) => {
-      resolveRecheck = resolve;
-    });
+    const { promise: recheck, resolve: resolveRecheck } = Promise.withResolvers<ReturnType<typeof teamSnapshot>>();
     const harness = createHarness(async (userId, workId) => {
       teamReads += 1;
       if (teamReads === 1) return teamSnapshot(userId, workId);
@@ -4612,7 +4568,7 @@ describe("StudioLiveGateway", () => {
     const principal = privateAuthPrincipal(harness, socket);
     if (!principal) throw new Error("missing auth principal");
     principal.expiresAt = Date.now() - 1;
-    resolveRecheck?.(teamSnapshot("owner", "work-1"));
+    resolveRecheck(teamSnapshot("owner", "work-1"));
 
     await expect(announcement).resolves.toMatchObject({ ok: false, code: "not_joined" });
     expect(socket.disconnected).toBe(true);
@@ -5026,11 +4982,8 @@ describe("StudioLiveGateway", () => {
 
   it("fails closed across nodes when the target switches work, loses access, or disconnects", async () => {
     let blockSwitchRecheck = false;
-    let resolveSwitchRecheck: (() => void) | null = null;
-    let announceSwitchRecheck: (() => void) | null = null;
-    const switchRecheckStarted = new Promise<void>((resolve) => {
-      announceSwitchRecheck = resolve;
-    });
+    const { promise: switchRecheck, resolve: resolveSwitchRecheck } = Promise.withResolvers<void>();
+    const { promise: switchRecheckStarted, resolve: announceSwitchRecheck } = Promise.withResolvers<void>();
     let revokedUserId: string | null = null;
     const caller = createHarness();
     const receiver = createHarness(async (userId, workId) => {
@@ -5039,10 +4992,8 @@ describe("StudioLiveGateway", () => {
         userId === "switch-target-user" &&
         workId === "work-1"
       ) {
-        announceSwitchRecheck?.();
-        await new Promise<void>((resolve) => {
-          resolveSwitchRecheck = resolve;
-        });
+        announceSwitchRecheck();
+        await switchRecheck;
       }
       return teamSnapshot(userId, workId, { view: userId !== revokedUserId });
     });
@@ -5069,7 +5020,7 @@ describe("StudioLiveGateway", () => {
       await switchRecheckStarted;
       const switched = await connectAndJoin(receiver, switchingTarget, "work-2");
       expect(switched.ok).toBe(true);
-      resolveSwitchRecheck?.();
+      resolveSwitchRecheck();
       await expect(switchingRelay).resolves.toMatchObject({
         ok: false,
         code: "peer_unavailable",
@@ -5123,7 +5074,7 @@ describe("StudioLiveGateway", () => {
         )
       ).toHaveLength(0);
     } finally {
-      resolveSwitchRecheck?.();
+      resolveSwitchRecheck();
       bus.destroy();
     }
   });

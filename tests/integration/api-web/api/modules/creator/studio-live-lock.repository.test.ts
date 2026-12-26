@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
 
+import {
+  parseStudioLiveLockResourceScope,
+  studioLiveLockResourcesConflict,
+} from "@toonstudio/contracts/studio-live-lock-resource";
 import { getTableConfig, PgDialect } from "drizzle-orm/pg-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -20,10 +24,6 @@ import {
   creatorWorkLiveLocks,
   toonstudioSchemaMigrations,
 } from "../../../../../../apps/api/src/platform/database/schema";
-import {
-  parseStudioLiveLockResourceScope,
-  studioLiveLockResourcesConflict,
-} from "../../../../../../apps/web/src/shared/lib/studio-live-lock-resource";
 
 function names(values: readonly { name?: string; config?: { name?: string } }[]): string[] {
   return values
@@ -747,11 +747,8 @@ describe("studio live distributed lock persistence contract", () => {
   });
 
   it("does not enter two same-work mutation sections concurrently", async () => {
-    let releaseFirst: (() => void) | null = null;
     let secondEntered = false;
-    const firstLock = new Promise<void>((resolve) => {
-      releaseFirst = resolve;
-    });
+    const { promise: firstLock, resolve: releaseFirst } = Promise.withResolvers<void>();
     let held = false;
     const waiters: Array<() => void> = [];
     const transaction = {
@@ -791,7 +788,7 @@ describe("studio live distributed lock persistence contract", () => {
     await Promise.resolve();
 
     expect(secondEntered).toBe(false);
-    releaseFirst?.();
+    releaseFirst();
     await Promise.all([first, second]);
     expect(secondEntered).toBe(true);
   });

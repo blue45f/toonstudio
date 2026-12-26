@@ -1,4 +1,4 @@
-import { studioLiveLockResourcesConflict } from "@/shared/lib/studio-live-lock-resource";
+import { studioLiveLockResourcesConflict } from "@toonstudio/contracts/studio-live-lock-resource";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
 /**
@@ -38,7 +38,7 @@ export interface StudioLiveLayerResourceScope {
 /**
  * Parse the layer resource grammar (`layer:<pageId>:<layerId>`). Non-layer ids return null so
  * legacy resources keep exact-match semantics. Kept in parity with the shared parser in
- * `@/shared/lib/studio-live-lock-resource`, which now understands the same layer grammar — this local
+ * `@toonstudio/contracts/studio-live-lock-resource`, which now understands the same layer grammar — this local
  * copy stays only so the guard's conflict rules remain pure over the parsed scope.
  */
 export function parseStudioLiveLayerLockResource(
