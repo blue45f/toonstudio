@@ -7,6 +7,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { useI18n } from "@/shared/lib/i18n";
 
 import type {
@@ -65,7 +66,8 @@ export function Lift3dMaquetteHeroStrip({
     <div data-testid="lift3d-maquette-hero-strip" className="mt-4 [word-break:keep-all]">
       <AtelierPageVisualHero
         testId="hero-studio-lift3d"
-        imageSrc="/brand/atelier-page-heroes/hero-studio-lift3d.webp"
+        imageSrc="/brand/atelier-page-heroes/lift3d-sculpt-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/library.webp"
         imageAlt={pick(
           "2D 평면 스케치를 3D 배경 마케트와 GLB 메쉬로 세우는 작업대 일러스트",
           "Workbench artwork lifting a 2D sketch into a 3D room maquette and GLB mesh",
@@ -180,6 +182,7 @@ export function Lift3dMaquetteHeroStrip({
             </div>
           </article>
         </div>
+        <JewelStudioMediaDock heroId="lift3d-sculpt" ko={ko} />
       </AtelierPageVisualHero>
     </div>
   );

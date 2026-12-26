@@ -308,7 +308,7 @@ export function StudioRasterFreeformGradientSection({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 text-xs text-fg-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
             <span>{bt("계단 현상 완화 (미세 분산)", "Hide color banding (dither)")}</span>
             <StudioToggleChip
               active={current.dither}
@@ -342,73 +342,74 @@ export function StudioRasterFreeformGradientSection({
             </div>
           )}
 
-          <details className="rounded-lg border border-line/70 bg-card/70 px-2.5 py-1.5">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
-              <span>{bt("자유형 그라데이션 · 등고선 채우기", "Freeform gradient · contour fill")}</span>
-              <span className="tabular-nums text-xs text-fg-3">
-                {current.freeformMethod === "harmonic" ? bt("조화 보간", "Harmonic") : bt("역거리 가중", "By distance")}
-              </span>
-            </summary>
+        </div>
+      </details>
 
-            <div className="space-y-2 pt-1.5 pb-1">
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-fg-3">{bt("자유형 그라데이션 보간법", "How freeform colors blend")}</p>
-                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={bt("자유형 그라데이션 보간법", "How freeform colors blend")}>
-                  <button
-                    type="button"
-                    aria-pressed={current.freeformMethod === "shepard"}
-                    onClick={() => update({ freeformMethod: "shepard" })}
-                    className={cn(
-                      HIT_BUTTON_CLASS,
-                      current.freeformMethod === "shepard"
-                        ? "border-accent bg-accent-soft/60 text-fg"
-                        : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                    )}
-                  >
-                    {bt("역거리 가중", "By distance")}
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={current.freeformMethod === "harmonic"}
-                    onClick={() => update({ freeformMethod: "harmonic" })}
-                    className={cn(
-                      HIT_BUTTON_CLASS,
-                      current.freeformMethod === "harmonic"
-                        ? "border-accent bg-accent-soft/60 text-fg"
-                        : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                    )}
-                  >
-                    {bt("조화 보간", "Harmonic")}
-                  </button>
-                </div>
-              </div>
+      <details className="rounded-xl border border-line bg-card/55 p-2.5">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-xs font-semibold text-fg-2 transition-[background-color,border-color,color,transform] duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+          <span>{bt("자유형 그라데이션 · 등고선 채우기", "Freeform gradient · contour fill")}</span>
+          <span className="tabular-nums text-xs text-fg-3">
+            {current.freeformMethod === "harmonic" ? bt("조화 보간", "Harmonic") : bt("역거리 가중", "By distance")}
+          </span>
+        </summary>
 
-              <div className="space-y-1">
-                <p className="text-xs font-semibold text-fg-3">{bt("등고선 채우기 전이 곡선", "Contour fill curve")}</p>
-                <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={bt("등고선 채우기 전이 곡선", "Contour fill curve")}>
-                  {CONTOUR_CURVE_ITEMS.map((curve) => {
-                    const active = current.contourCurve === curve.id;
-                    return (
-                      <button
-                        key={curve.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => update({ contourCurve: curve.id })}
-                        className={cn(
-                          HIT_BUTTON_CLASS,
-                          active
-                            ? "border-accent bg-accent-soft/60 text-fg"
-                            : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
-                        )}
-                      >
-                        {bt(curve.label, curve.labelEn)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+        <div className="space-y-2 pt-2 pb-1">
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-fg-3">{bt("자유형 그라데이션 보간법", "How freeform colors blend")}</p>
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={bt("자유형 그라데이션 보간법", "How freeform colors blend")}>
+              <button
+                type="button"
+                aria-pressed={current.freeformMethod === "shepard"}
+                onClick={() => update({ freeformMethod: "shepard" })}
+                className={cn(
+                  HIT_BUTTON_CLASS,
+                  current.freeformMethod === "shepard"
+                    ? "border-accent bg-accent-soft/60 text-fg"
+                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                )}
+              >
+                {bt("역거리 가중", "By distance")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={current.freeformMethod === "harmonic"}
+                onClick={() => update({ freeformMethod: "harmonic" })}
+                className={cn(
+                  HIT_BUTTON_CLASS,
+                  current.freeformMethod === "harmonic"
+                    ? "border-accent bg-accent-soft/60 text-fg"
+                    : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                )}
+              >
+                {bt("조화 보간", "Harmonic")}
+              </button>
             </div>
-          </details>
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-fg-3">{bt("등고선 채우기 전이 곡선", "Contour fill curve")}</p>
+            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label={bt("등고선 채우기 전이 곡선", "Contour fill curve")}>
+              {CONTOUR_CURVE_ITEMS.map((curve) => {
+                const active = current.contourCurve === curve.id;
+                return (
+                  <button
+                    key={curve.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => update({ contourCurve: curve.id })}
+                    className={cn(
+                      HIT_BUTTON_CLASS,
+                      active
+                        ? "border-accent bg-accent-soft/60 text-fg"
+                        : "border-line bg-card text-fg-2 hover:bg-raised hover:text-fg",
+                    )}
+                  >
+                    {bt(curve.label, curve.labelEn)}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </details>
     </div>

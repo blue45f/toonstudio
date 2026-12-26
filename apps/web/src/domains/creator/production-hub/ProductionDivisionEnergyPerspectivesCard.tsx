@@ -228,7 +228,7 @@ export function ProductionDivisionEnergyPerspectivesCard(
             </button>
           </div>
 
-          <p className="text-[11px] text-fg-2">{report.energyCoachingLine}</p>
+          <p className="text-xs text-fg-2">{report.energyCoachingLine}</p>
 
           {report.doNowAction ? (
             <div
@@ -237,12 +237,12 @@ export function ProductionDivisionEnergyPerspectivesCard(
             >
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-bold text-on-accent">
+                  <span className="rounded bg-accent px-1.5 py-0.5 text-xs font-bold tabular-nums text-on-accent">
                     DO NOW · {report.doNowAction.estimatedMinutes}m
                   </span>
                   <span className="font-semibold text-fg">{report.doNowAction.taskTitle}</span>
                 </div>
-                <p className="text-[11px] text-fg-2">{report.doNowAction.microStarterStep}</p>
+                <p className="text-xs text-fg-2">{report.doNowAction.microStarterStep}</p>
               </div>
               {report.doNowAction.hasTransitionTarget ? (
                 <button
@@ -262,10 +262,10 @@ export function ProductionDivisionEnergyPerspectivesCard(
           <div className="rounded-xl border border-line bg-card p-3 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-1 font-semibold">
               <span>{report.consensusVerdict}</span>
-              <span className="text-[11px] text-accent">{report.voteSummary}</span>
+              <span className="text-xs text-accent tabular-nums">{report.voteSummary}</span>
             </div>
-            <p className="text-[11px] text-fg-2">{report.faultLineRebuttal}</p>
-            <p className="text-[11px] font-medium text-warn">{report.decisionFlipThreshold}</p>
+            <p className="text-xs text-fg-2 tabular-nums">{report.faultLineRebuttal}</p>
+            <p className="text-xs font-medium text-warn tabular-nums">{report.decisionFlipThreshold}</p>
           </div>
 
           <div className="rounded-xl border border-line bg-card p-3 space-y-2">
@@ -326,7 +326,7 @@ export function ProductionDivisionEnergyPerspectivesCard(
             </div>
 
             {feedback ? (
-              <p role={feedback.ok ? "status" : "alert"} className={`inline-flex items-center gap-1 text-[11px] font-medium ${feedback.ok ? "text-good" : "text-bad"}`}>
+              <p role={feedback.ok ? "status" : "alert"} className={`inline-flex items-center gap-1 text-xs font-medium ${feedback.ok ? "text-good" : "text-bad"}`}>
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
                 <span>{feedback.message}</span>
               </p>

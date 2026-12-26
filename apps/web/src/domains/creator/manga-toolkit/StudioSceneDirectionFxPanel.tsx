@@ -235,7 +235,7 @@ export function StudioSceneDirectionFxPanel({
         <button
           type="button"
           onClick={() => handleSelectPreset(config.presetId)}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs leading-[1.4] text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-9"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line px-3 text-xs leading-[1.4] text-fg-2 transition-colors duration-150 hover:bg-raised"
         >
           <RotateCcw className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
           초기화
@@ -257,7 +257,7 @@ export function StudioSceneDirectionFxPanel({
               role="option"
               aria-selected={selected}
               onClick={() => handleSelectPreset(preset.id)}
-              className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 py-2 text-left text-xs leading-[1.4] transition-colors duration-150 sm:min-h-9 ${
+              className={`min-h-11 shrink-0 snap-start rounded-lg border px-3 py-2 text-left text-xs leading-[1.4] transition-colors duration-150 ${
                 selected
                   ? "border-accent bg-accent-soft font-medium text-accent"
                   : "border-line bg-card text-fg-2 hover:border-accent/45 hover:text-fg"
@@ -279,11 +279,11 @@ export function StudioSceneDirectionFxPanel({
               max={100}
               value={config.intensity}
               onChange={(e) => setConfig((prev) => ({ ...prev, intensity: Number(e.target.value) }))}
-              className="h-11 w-full accent-accent sm:h-6"
+              className="h-11 w-full accent-accent"
             />
           </label>
           <details className="rounded-lg border border-line bg-card px-3 py-2" open>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-medium text-fg-2 sm:min-h-8 [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-xs font-medium text-fg-2 [&::-webkit-details-marker]:hidden">
               <span>상세 효과 조절 (밀도 · 색상 · 블렌드)</span>
               <span className="tabular-nums text-fg-3">{config.blendMode}</span>
             </summary>
@@ -296,11 +296,11 @@ export function StudioSceneDirectionFxPanel({
                   max={100}
                   value={config.density}
                   onChange={(e) => setConfig((prev) => ({ ...prev, density: Number(e.target.value) }))}
-                  className="h-11 w-full accent-accent sm:h-6"
+                  className="h-11 w-full accent-accent"
                 />
               </label>
               <div className="grid grid-cols-2 gap-2">
-                <label className="flex min-h-11 items-center justify-between rounded-lg border border-line bg-panel px-3 text-xs text-fg-2 sm:min-h-9">
+                <label className="flex min-h-11 items-center justify-between rounded-lg border border-line bg-panel px-3 text-xs text-fg-2">
                   <span>주 색상</span>
                   <input
                     type="color"
@@ -313,7 +313,7 @@ export function StudioSceneDirectionFxPanel({
                     }
                   />
                 </label>
-                <label className="flex min-h-11 items-center justify-between rounded-lg border border-line bg-panel px-3 text-xs text-fg-2 sm:min-h-9">
+                <label className="flex min-h-11 items-center justify-between rounded-lg border border-line bg-panel px-3 text-xs text-fg-2">
                   <span>보조 색상</span>
                   <input
                     type="color"
@@ -335,7 +335,7 @@ export function StudioSceneDirectionFxPanel({
                     const matched = BLEND_MODES.find((mode) => mode === e.target.value);
                     if (matched) setConfig((prev) => ({ ...prev, blendMode: matched }));
                   }}
-                  className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg sm:min-h-9"
+                  className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs text-fg"
                 >
                   {BLEND_MODES.map((mode) => (
                     <option key={mode} value={mode}>
@@ -370,14 +370,14 @@ export function StudioSceneDirectionFxPanel({
             {stackedLayers.map((layer, idx) => (
               <li
                 key={`${layer.layerMetadata.layerName}-${idx}`}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-md border border-line bg-panel px-2.5 text-fg-2"
+                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-line bg-panel pl-2.5 pr-0.5 text-fg-2"
               >
                 <span className="max-w-40 truncate">{layer.layerMetadata.layerName}</span>
                 <button
                   type="button"
                   aria-label={`${layer.layerMetadata.layerName} 스택에서 제거`}
                   onClick={() => setStackedLayers((prev) => prev.filter((_, i) => i !== idx))}
-                  className="grid min-h-7 min-w-7 place-items-center text-fg-3 hover:text-bad"
+                  className="grid min-h-11 min-w-11 place-items-center text-fg-3 hover:text-bad"
                 >
                   <Trash2 className="size-3" strokeWidth={1.5} aria-hidden="true" />
                 </button>
@@ -395,7 +395,7 @@ export function StudioSceneDirectionFxPanel({
           <button
             type="button"
             onClick={handleAddToStack}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-9 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:w-auto"
           >
             <Plus className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
             스택 추가
@@ -405,7 +405,7 @@ export function StudioSceneDirectionFxPanel({
             onClick={() => {
               void handleCopyCli();
             }}
-            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:min-h-9 sm:w-auto"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs text-fg-2 transition-colors duration-150 hover:bg-raised sm:w-auto"
           >
             {copiedCli ? (
               <Check className="size-3.5 shrink-0 text-good" strokeWidth={1.5} aria-hidden="true" />
@@ -418,7 +418,7 @@ export function StudioSceneDirectionFxPanel({
             <button
               type="button"
               onClick={() => handleApply(onApplyFxLayer)}
-              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 sm:min-h-9 sm:w-auto"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-on-accent transition-opacity duration-150 hover:opacity-90 sm:w-auto"
             >
               <Layers className="size-3.5 shrink-0" strokeWidth={1.5} aria-hidden="true" />
               컷 레이어로 적용

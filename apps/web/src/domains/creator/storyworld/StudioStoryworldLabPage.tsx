@@ -280,8 +280,8 @@ function StoryworldReaContinuityBar({
             onClick={() => setCheckerLens(item.id)}
             className={
               checkerLens === item.id
-                ? "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
-                : "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                ? "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                : "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             }
           >
             {pickLang(item.ko, item.en)}
@@ -305,8 +305,8 @@ function StoryworldReaContinuityBar({
             onClick={() => setCanonScope(item.id)}
             className={
               canonScope === item.id
-                ? "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
-                : "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9"
+                ? "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-accent-soft px-3.5 py-2 text-xs font-semibold text-accent transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                : "min-h-11 min-w-11 shrink-0 whitespace-nowrap rounded-xl bg-panel px-3.5 py-2 text-xs font-semibold text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             }
           >
             {pickLang(item.ko, item.en)}
@@ -356,7 +356,7 @@ export function StudioStoryworldLabPage(props: StudioStoryworldLabPageProps) {
   );
   if (loaded === null || loaded.key !== key) {
     return (
-      <div className="storyworld-main storyworld-recovery" data-own-control-size="" aria-busy={error === null}>
+      <div className="storyworld-main storyworld-recovery [word-break:keep-all]" data-own-control-size="" aria-busy={error === null}>
         <h1>스토리월드 인과관계 랩</h1>
         {reaBar}
         <p role={error === null ? "status" : "alert"}>
@@ -513,7 +513,7 @@ function StudioStoryworldLabEditor({
   };
 
   return (
-    <div className="storyworld-shell" data-creator-workflow="storyworld">
+    <div className="storyworld-shell [word-break:keep-all]" data-creator-workflow="storyworld">
       <header className="storyworld-topbar" data-own-control-size="">
         <div className="storyworld-topbar__brand">
           <Link aria-label="Studio 편집기로 돌아가기" className="storyworld-icon-button min-h-11 min-w-11" href={backHref}>

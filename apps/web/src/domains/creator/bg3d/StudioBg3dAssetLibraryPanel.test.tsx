@@ -551,7 +551,7 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     expect(unsafeDeleteButton.title).toBe("장면 원본 복원이 끝난 뒤 삭제할 수 있어요.");
     expect(deleteButton.querySelector(".animate-spin")).toBeTruthy();
     expect(deleteButton.className).toContain("min-h-11");
-    expect(deleteButton.className).toContain("sm:min-h-8");
+    expect(deleteButton.className).not.toContain("sm:min-h-8");
     expect(search.className).toContain("min-h-11");
     expect(search.className).toContain("focus-visible:outline");
     expect(filter.className).toContain("min-h-11");

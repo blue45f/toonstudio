@@ -74,7 +74,7 @@ export function StudioReviewRoleAndPinBoard({
   };
 
   return (
-    <div className="mt-5 space-y-4">
+    <div className="mt-5 space-y-4 [word-break:keep-all]">
       <div
         data-testid="review-role-bar"
         className="flex flex-col gap-3 rounded-2xl bg-raised/65 p-3.5 sm:flex-row sm:items-center sm:justify-between"
@@ -93,7 +93,7 @@ export function StudioReviewRoleAndPinBoard({
                 aria-pressed={activeRole === persona.role}
                 onClick={() => onSelectRole(persona.role)}
                 className={cn(
-                  "min-h-11 rounded-full px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
+                  "min-h-11 rounded-full px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   activeRole === persona.role
                     ? "bg-accent text-on-accent"
                     : "bg-card text-fg-2 hover:bg-panel hover:text-fg",
@@ -108,7 +108,7 @@ export function StudioReviewRoleAndPinBoard({
         <span
           data-testid="review-role-permission-badge"
           className={cn(
-            "inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-bold",
+            "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-xs font-bold",
             permissions.canEditManuscript
               ? "bg-success-soft/20 text-success"
               : permissions.canComment
@@ -152,7 +152,7 @@ export function StudioReviewRoleAndPinBoard({
           </div>
           <span
             data-testid="review-active-pin-readout"
-            className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold text-accent"
+            className="rounded-full bg-accent-soft px-3 py-1 text-xs font-bold tabular-nums text-accent"
           >
             {formatCutPinTargetId(pinCoordinate)}
           </span>
@@ -168,7 +168,7 @@ export function StudioReviewRoleAndPinBoard({
               aria-selected={selectedCutId === cut.cutId}
               onClick={() => onSelectCut(cut.cutId)}
               className={cn(
-                "min-h-11 rounded-xl px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-9",
+                "min-h-11 rounded-xl px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 selectedCutId === cut.cutId
                   ? "bg-accent text-on-accent"
                   : "bg-card text-fg-2 hover:bg-panel hover:text-fg",
@@ -214,7 +214,7 @@ export function StudioReviewRoleAndPinBoard({
               top: `${pinCoordinate.yPercent}%`,
             }}
             className={cn(
-              "pointer-events-none absolute z-20 -translate-x-1/2 rounded-full border-2 border-accent bg-card px-2 py-0.5 text-xs font-bold text-accent shadow-sm",
+              "pointer-events-none absolute z-20 -translate-x-1/2 rounded-full border-2 border-accent bg-card px-2 py-0.5 text-xs font-bold tabular-nums text-accent shadow-sm",
               cutThreads.some(
                 (thread) =>
                   thread.pinCoordinate
@@ -243,7 +243,7 @@ export function StudioReviewRoleAndPinBoard({
                 style={{ left: `${coord.xPercent}%`, top: `${coord.yPercent}%` }}
                 title={`${thread.targetId}: ${thread.messages.at(-1)?.body ?? ""}`}
                 className={cn(
-                  "absolute z-20 flex size-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border text-xs font-bold shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  "absolute z-20 flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border text-xs font-bold tabular-nums shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                   thread.status === "resolved"
                     ? "border-success/50 bg-success-soft/30 text-success"
                     : "border-danger/55 bg-danger-soft/30 text-danger",
@@ -273,7 +273,7 @@ export function StudioReviewRoleAndPinBoard({
                   yPercent: pinCoordinate.yPercent,
                 })
               }
-              className="min-h-9 w-24 rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg"
+              className="min-h-11 w-24 rounded-lg border border-line bg-card px-2 text-xs font-bold tabular-nums text-fg"
             />
           </label>
           <label className="flex items-center gap-2 text-xs font-semibold text-fg-2">
@@ -292,7 +292,7 @@ export function StudioReviewRoleAndPinBoard({
                   yPercent: Math.min(100, Math.max(0, Number(event.target.value) || 0)),
                 })
               }
-              className="min-h-9 w-24 rounded-lg border border-line bg-card px-2 text-xs font-bold text-fg"
+              className="min-h-11 w-24 rounded-lg border border-line bg-card px-2 text-xs font-bold tabular-nums text-fg"
             />
           </label>
         </div>
@@ -316,7 +316,7 @@ export function StudioReviewHistoryRestoreSection({
   const sessions = history?.sessions ? [...history.sessions].reverse() : [];
 
   return (
-    <div data-testid="review-history-section" className="mt-6 rounded-2xl bg-raised/65 p-4">
+    <div data-testid="review-history-section" className="mt-6 rounded-2xl bg-raised/65 p-4 [word-break:keep-all]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
@@ -335,7 +335,7 @@ export function StudioReviewHistoryRestoreSection({
           data-testid="review-save-checkpoint-btn"
           disabled={!permissions.canSaveCheckpoint}
           onClick={onSaveCheckpoint}
-          className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
+          className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}
         >
           <Save size={14} aria-hidden="true" />
           {bt("현재 상태 스냅샷 보관", "Save checkpoint snapshot")}
@@ -356,7 +356,7 @@ export function StudioReviewHistoryRestoreSection({
             >
               <div>
                 <b className="text-xs text-fg">{archived.versionId}</b>
-                <p className="mt-0.5 text-xs text-fg-3">
+                <p className="mt-0.5 text-xs tabular-nums text-fg-3">
                   {bt(
                     `항목 ${archived.threads.length}건 · 갱신 ${archived.updatedAt.slice(0, 19).replace("T", " ")}`,
                     `${archived.threads.length} items · updated ${archived.updatedAt.slice(0, 19).replace("T", " ")}`,
@@ -368,7 +368,7 @@ export function StudioReviewHistoryRestoreSection({
                 data-testid={`review-restore-btn-${archived.versionId}`}
                 disabled={!permissions.canRestoreHistory}
                 onClick={() => onRestoreVersion(archived.versionId)}
-                className={buttonClass({ variant: "quiet", size: "sm", className: "gap-1.5" })}
+                className={buttonClass({ variant: "quiet", size: "sm", className: "min-h-11 gap-1.5" })}
               >
                 <RotateCcw size={14} aria-hidden="true" />
                 {bt("이 시점으로 복구", "Restore this version")}

@@ -30,8 +30,13 @@ describe("CollaborationVisualHeroStrip", () => {
 
     const heroImg = screen.getByTestId("hero-collab-board").querySelector("img");
     expect(heroImg?.getAttribute("src")).toBe(
-      "/brand/ink-tide/scenes/pinboard.webp",
+      "/brand/atelier-page-heroes/collaboration-board-salon-hero.webp",
     );
+    expect(
+      container.querySelector('img[src="/brand/toonstudio-premium-icons/collab.webp"]'),
+    ).toBeTruthy();
+    expect(screen.getByTestId("jewel-media-dock-collaboration-board-salon")).toBeTruthy();
+    expect(container.querySelector("video")).toBeNull();
 
     const fitBtn = screen.getByTestId("collab-audio-toggle-market-fit-collab");
     const crdtBtn = screen.getByTestId("collab-audio-toggle-crdt-collab");
@@ -55,10 +60,35 @@ describe("CollaborationVisualHeroStrip", () => {
     expect(container.querySelector("audio")).toBeNull();
   });
 
-  it("keeps zero Hangul in EN mode for both board and recruiting variants", () => {
+  it("keeps zero Hangul in EN mode for board, recruiting, and plaza variants and maps recruiting assets", () => {
     useI18n.setState({ lang: "en" });
-    for (const variant of ["board", "recruiting"] as const) {
+    for (const [variant, testId, expectedHero, expectedIcon, expectedDock] of [
+      [
+        "board",
+        "hero-collab-board",
+        "/brand/atelier-page-heroes/collaboration-board-salon-hero.webp",
+        "/brand/toonstudio-premium-icons/collab.webp",
+        "jewel-media-dock-collaboration-board-salon",
+      ],
+      [
+        "recruiting",
+        "hero-collab-recruiting",
+        "/brand/atelier-page-heroes/recruiting-board-studio-hero.webp",
+        "/brand/toonstudio-premium-icons/notifications.webp",
+        "jewel-media-dock-recruiting-board-studio",
+      ],
+      [
+        "plaza",
+        "hero-collab-plaza",
+        "/brand/atelier-page-heroes/collaboration-board-salon-hero.webp",
+        "/brand/toonstudio-premium-icons/collab.webp",
+        "jewel-media-dock-collaboration-board-salon",
+      ],
+    ] as const) {
       const { container } = render(<CollaborationVisualHeroStrip variant={variant} />);
+      expect(screen.getByTestId(testId).querySelector("img")?.getAttribute("src")).toBe(expectedHero);
+      expect(container.querySelector(`img[src="${expectedIcon}"]`)).toBeTruthy();
+      expect(screen.getByTestId(expectedDock)).toBeTruthy();
       const summary = container.querySelector("summary");
       if (summary) fireEvent.click(summary);
       fireEvent.click(screen.getByTestId("collab-audio-toggle-crdt-collab"));

@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -40,7 +41,8 @@ export function AnalyticsVisualOverviewStrip() {
     <div data-testid="analytics-visual-overview-strip" className="space-y-2.5 [word-break:keep-all]">
       <AtelierPageVisualHero
         testId="analytics-visual-overview-hero"
-        imageSrc="/brand/atelier-page-heroes/hero-creator-analytics.webp"
+        imageSrc="/brand/atelier-page-heroes/creator-analytics-folio-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/analytics.webp"
         imageAlt={t(
           "회차별 독자 이탈 곡선과 유입 흐름을 정리한 창작자 분석 작업실 일러스트",
           "Creator analytics atelier desk illustrating episode retention curves and reader traffic flow",
@@ -82,8 +84,8 @@ export function AnalyticsVisualOverviewStrip() {
             </button>
           ) : undefined
         }
-        disclosureLabel={t("지표 해석 순서 보기", "How to read connected metrics")}
-        disclosureCount={2}
+        disclosureLabel={t("지표 해석 순서 · 미디어 보기", "How to read metrics & media")}
+        disclosureCount={3}
       >
         <p className="m-0">
           {t(
@@ -110,6 +112,7 @@ export function AnalyticsVisualOverviewStrip() {
             </figcaption>
           </figure>
         ) : null}
+        <JewelStudioMediaDock heroId="creator-analytics-folio" ko={ko} />
       </AtelierPageVisualHero>
 
       <PageExtra>

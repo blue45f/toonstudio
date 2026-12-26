@@ -385,7 +385,7 @@ export const StudioLayerNavigatorItemRow = memo(
           onTouchEnd={handleRowTouchEnd}
           onTouchCancel={() => { touchGestureRef.current = null; setOpacityDraft(null); }}
           className={cn(
-            "@container/layerrow group/layer relative flex min-h-9 min-w-0 flex-col gap-1 rounded-lg border px-1 py-0.5 text-left transition-[border-color,background-color,opacity,translate,scale] duration-150 [contain-intrinsic-size:44px] [content-visibility:auto] motion-reduce:transition-none max-lg:min-h-11 max-lg:py-1 pointer-coarse:min-h-11 pointer-coarse:py-1 pointer-coarse:select-none [-webkit-touch-callout:none]",
+            "@container/layerrow group/layer relative flex min-h-11 min-w-0 flex-col gap-1 rounded-lg border px-1 py-0.5 text-left transition-[border-color,background-color,opacity,translate,scale] duration-150 [contain-intrinsic-size:44px] [content-visibility:auto] motion-reduce:transition-none max-lg:py-1 pointer-coarse:min-h-11 pointer-coarse:py-1 pointer-coarse:select-none [-webkit-touch-callout:none]",
             // 잡은 행: 2% 커지며 들리고 그림자가 생긴다(그림자는 가상요소 opacity만 바꾼다). 모션을 줄이면 훅이 표시를 달지 않는다.
             "after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:opacity-0 after:shadow-lg after:transition-opacity after:duration-150 data-[studio-layer-lifted=true]:z-10 data-[studio-layer-lifted=true]:scale-[1.02] data-[studio-layer-lifted=true]:bg-raised data-[studio-layer-lifted=true]:after:opacity-100 data-[studio-layer-touch-lifted=true]:bg-raised data-[studio-layer-lifted=true]:[content-visibility:visible]",
             current
@@ -426,7 +426,7 @@ export const StudioLayerNavigatorItemRow = memo(
             data-studio-layer-row-primary="true"
             // 좁은 행에서는 간격·선택 표시·딱지부터 접어 이름 폭(5rem)을 지킨다.
             // 끄는 동안 비켜 주는 4px 때문에 포인터 밑 요소가 바뀌면 놓기가 취소된다. 그동안은 행만 포인터를 받는다.
-            className="in-data-[studio-layer-reorder-motion=on]:pointer-events-none flex min-h-8 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none max-lg:min-h-11 pointer-coarse:min-h-11 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
+            className="in-data-[studio-layer-reorder-motion=on]:pointer-events-none flex min-h-11 min-w-0 items-center gap-1 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[20rem]/layerrow:flex-wrap transition-[translate] duration-[var(--motion-fast)] motion-reduce:transition-none in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=front]/layer:translate-y-1 in-data-[studio-layer-reorder-motion=on]:group-data-[studio-layer-drop-side=back]/layer:-translate-y-1"
           >
             <span
               aria-hidden
@@ -465,7 +465,7 @@ export const StudioLayerNavigatorItemRow = memo(
               aria-describedby={dragHelpId}
               title={dragEnabled ? bt("끌어서 순서를 바꾸거나 그룹으로 이동", "Drag to reorder or move into a group") : undefined}
               className={cn(
-                "hidden size-6 shrink-0 cursor-grab place-items-center rounded text-fg-3 hover:bg-raised hover:text-fg active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-25 [@media(pointer:fine)]:grid",
+                "hidden min-h-11 min-w-11 shrink-0 cursor-grab place-items-center rounded text-fg-3 hover:bg-raised hover:text-fg active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-25 [@media(pointer:fine)]:grid",
                 STUDIO_LAYER_NAVIGATOR_FOCUS_RING
               )}
             >
@@ -479,7 +479,7 @@ export const StudioLayerNavigatorItemRow = memo(
             ) : null}
             <span
               className={cn(
-                "grid size-7 shrink-0 place-items-center rounded-lg border border-line/50 bg-raised text-fg-3 max-sm:size-6 @max-[23rem]/layerrow:size-6",
+                "grid size-7 shrink-0 place-items-center rounded-lg border border-line/50 bg-raised text-fg-3 @max-[23rem]/layerrow:size-6",
                 showSelectionMarker && "@max-[23rem]/layerrow:hidden",
                 visuallyHidden && !selected && "text-fg-3",
                 selected && "border-accent/35 text-accent"
@@ -599,8 +599,8 @@ export const StudioLayerNavigatorItemRow = memo(
                 <span aria-hidden>{liveOwnerInitial}</span>
               </span>
             ) : null}
-            {/* 표시·잠금·불투명도·메뉴 4개 기본 행 버튼은 좁은 모바일(320~412px)에서도 절대 넘치지 않도록 1행에 고정한다. */}
-            <span className="flex shrink-0 items-center gap-0.5 @max-[23rem]/layerrow:gap-0">
+            {/* 마우스용 44px 손잡이가 있는 좁은 행만 작업 버튼을 두 번째 줄로 내려 이름과 조작 영역을 모두 보존한다. 모바일은 기존 1행을 유지한다. */}
+            <span className="flex shrink-0 items-center gap-0.5 @max-[23rem]/layerrow:gap-0 [@media(pointer:fine)]:@max-[20rem]/layerrow:basis-full [@media(pointer:fine)]:@max-[20rem]/layerrow:justify-end">
               <button
                 type="button"
                 tabIndex={-1}
@@ -613,7 +613,7 @@ export const StudioLayerNavigatorItemRow = memo(
                 disabled={readOnly || hiddenByGroup}
                 aria-pressed={!effectivelyHidden}
                 className={cn(
-                  "grid size-8 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35",
+                  "grid size-11 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg disabled:opacity-35",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
                   STUDIO_LAYER_NAVIGATOR_FOCUS_RING
                 )}
@@ -639,7 +639,7 @@ export const StudioLayerNavigatorItemRow = memo(
                 disabled={readOnly || lockedByGroup || peerBlocked}
                 aria-pressed={effectivelyLocked}
                 className={cn(
-                  "grid size-7 shrink-0 place-items-center rounded transition-colors hover:bg-raised hover:text-fg disabled:opacity-35",
+                  "grid size-11 shrink-0 place-items-center rounded transition-colors hover:bg-raised hover:text-fg disabled:opacity-35",
                   peerBlocked ? "text-bad" : effectivelyLocked ? "text-accent" : "text-fg-3",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
                   STUDIO_LAYER_NAVIGATOR_FOCUS_RING
@@ -682,7 +682,7 @@ export const StudioLayerNavigatorItemRow = memo(
                   stableHandlers.onSetItemOpacity(item.id, next / 100);
                 }}
                 className={cn(
-                  "grid h-7 w-9 shrink-0 place-items-center rounded text-xs font-bold tabular-nums text-fg-3 transition-colors hover:bg-raised hover:text-fg",
+                  "grid h-11 min-w-11 shrink-0 place-items-center rounded text-xs font-bold tabular-nums text-fg-3 transition-colors hover:bg-raised hover:text-fg",
                   // 불투명도 숫자는 '선택 항목' 탭에도 있어, 이름이 잘릴 만큼 좁으면 먼저 접는다.
                   "@max-[20.25rem]/layerrow:hidden",
                   STUDIO_LAYER_NAVIGATOR_COARSE_TARGET,
@@ -692,7 +692,7 @@ export const StudioLayerNavigatorItemRow = memo(
                 <span aria-hidden>{opacityPercent}</span>
               </StudioInlineScrubber>
               <button type="button" tabIndex={-1} data-layer-row-control data-studio-layer-row-action="menu" onClick={(event) => { event.stopPropagation(); stableHandlers.onOpenItemActionMenu(event, item.id); }} aria-haspopup="dialog" aria-expanded={actionOpen} aria-controls={actionPopoverId} aria-label={named("{name} 레이어 작업", "Actions for {name}")}
-                className={cn("grid size-8 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
+                className={cn("grid size-11 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-raised hover:text-fg", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
               >
                 <MoreHorizontal size={15} />
               </button>
@@ -716,7 +716,7 @@ export const StudioLayerNavigatorItemRow = memo(
                   })}
                   <button type="button" tabIndex={-1} data-layer-row-control aria-expanded={trioGuideOpen} aria-label={bt("클리핑·알파 잠금·참조 차이 설명", "How clip, alpha lock, and reference differ")} title={bt("세 가지 제한 모드 차이 보기", "See how the three modes differ")}
                     onClick={(event) => { event.stopPropagation(); setTrioGuideOpen((prev) => !prev); }} onDoubleClick={(event) => event.stopPropagation()}
-                    className={cn("inline-flex size-6 shrink-0 items-center justify-center rounded border border-line/70 bg-card text-fg-3 hover:bg-raised hover:text-fg", trioGuideOpen && "border-accent/50 bg-accent-soft/45 text-accent", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
+                    className={cn("inline-flex size-11 shrink-0 items-center justify-center rounded border border-line/70 bg-card text-fg-3 hover:bg-raised hover:text-fg", trioGuideOpen && "border-accent/50 bg-accent-soft/45 text-accent", STUDIO_LAYER_NAVIGATOR_COARSE_TARGET, STUDIO_LAYER_NAVIGATOR_FOCUS_RING)}
                   >
                     <HelpCircle size={12} aria-hidden />
                   </button>
@@ -739,7 +739,7 @@ export const StudioLayerNavigatorItemRow = memo(
                 </span>
               ) : null}
               {trioGuideOpen ? (
-                <div role="note" className="mt-1 grid w-full grid-cols-1 gap-1 rounded-lg border border-line/80 bg-card px-2 py-1.5 text-[11px] text-fg-2 [word-break:keep-all]">
+                <div role="note" className="mt-1 grid w-full grid-cols-1 gap-1 rounded-lg border border-line/80 bg-card px-2 py-1.5 text-xs text-fg-2 [word-break:keep-all]">
                   <div className="flex items-center gap-1.5"><LayerClipMaskIcon className="size-3.5 shrink-0 text-fg" /><span><strong className="text-fg">{bt("클리핑", "Clip")}</strong>: {bt("아래 모양에 가두기 (새 레이어에 명암 얹기)", "stays inside the shape below (add shading on a new layer)")}</span></div>
                   <div className="flex items-center gap-1.5"><LayerAlphaLockIcon className="size-3.5 shrink-0 text-accent" /><span><strong className="text-fg">{bt("알파 잠금", "Alpha lock")}</strong>: {bt("칠한 안쪽만 잠금 (선 색 바꾸기)", "paints only over what's there (recolor lines)")}</span></div>
                   <div className="flex items-center gap-1.5"><LayerReferenceIcon className="size-3.5 shrink-0 text-cool" /><span><strong className="text-fg">{bt("참조", "Reference")}</strong>: {bt("채우기 경계 기준 (선화 지정)", "sets where fills stop (use your line art)")}</span></div>

@@ -53,9 +53,9 @@ const LazyStudioDrawingClarityExport = lazyRetry(
 );
 
 const STEP_BTN =
-  "inline-flex size-7 items-center justify-center rounded-full text-fg-3 transition-colors hover:bg-raised hover:text-fg pointer-coarse:size-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex size-11 items-center justify-center rounded-full text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 const PILL_BTN =
-  "inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors [word-break:keep-all] pointer-coarse:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const QUICK_STROKE_WIDTHS = [2, 5, 12, 28, 64] as const;
 const QUICK_OPACITIES = [1, 0.75, 0.5, 0.25] as const;
@@ -319,7 +319,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
                 CSP {cspScorecard.compositeRatio}×
               </span>
             </div>
-            <span className="block max-w-28 truncate text-xs font-semibold leading-tight text-fg sm:max-w-40 sm:font-normal sm:text-fg-3">{docTitle}</span>
+            <span className="block max-w-28 truncate text-xs font-semibold leading-tight text-fg [word-break:keep-all] sm:max-w-40 sm:font-normal sm:text-fg-3">{docTitle}</span>
           </div>
         </div>
 
@@ -341,7 +341,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
           {/* 브러시 크기 빠른 스텝 컨트롤 */}
           <div
             data-studio-quick-size-control="true"
-            className="inline-flex min-h-9 items-center rounded-full border border-line bg-card px-1 text-xs font-semibold tabular-nums text-fg-2"
+            className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-1 text-xs font-semibold tabular-nums text-fg-2"
             role="group"
             aria-label={tx("브러시 크기 빠른 조절")}
             onWheel={(event) => {
@@ -355,7 +355,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
             <button
               type="button"
               data-testid="drawing-appbar-size-cycle"
-              className="min-h-9 min-w-11 px-1 text-center transition-colors hover:text-fg pointer-coarse:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="min-h-11 min-w-11 px-1 text-center transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               aria-label={`${tx("브러시 크기 빠른 전환, 현재")} ${currentWidth} px`}
               title={tx("누르면 브러시 크기가 2, 5, 12, 28, 64px 순서로 바뀌어요. 단축키 [ / ]")}
               onClick={() => s.setStrokeWidth?.(nextInCycle(QUICK_STROKE_WIDTHS, currentWidth))}
@@ -374,7 +374,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
           {/* 브러시 불투명도 빠른 스텝 컨트롤 */}
           <div
             data-studio-quick-opacity-control="true"
-            className="inline-flex min-h-9 items-center rounded-full border border-line bg-card px-1 text-xs font-semibold tabular-nums text-fg-2"
+            className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-1 text-xs font-semibold tabular-nums text-fg-2"
             role="group"
             aria-label={tx("브러시 불투명도 빠른 조절")}
             onWheel={(event) => {
@@ -388,7 +388,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
             <button
               type="button"
               data-testid="drawing-appbar-opacity-cycle"
-              className="min-h-9 min-w-10 px-1 text-center transition-colors hover:text-fg pointer-coarse:min-h-11 pointer-coarse:min-w-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="min-h-11 min-w-11 px-1 text-center transition-colors hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               aria-label={`${tx("브러시 불투명도 빠른 전환, 현재")} ${percent(currentOpacity)}`}
               title={tx("누르면 불투명도가 100, 75, 50, 25% 순서로 바뀌어요")}
               onClick={() => s.setBrushOpacity?.(nextInCycle(QUICK_OPACITIES, currentOpacity))}
@@ -407,7 +407,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
           <button
             type="button"
             data-studio-color-swatch="true"
-            className="size-7 shrink-0 rounded-full border-2 border-card shadow ring-1 ring-line transition-shadow [forced-color-adjust:none] hover:ring-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent pointer-coarse:size-11"
+            className="size-11 shrink-0 rounded-full border-2 border-card shadow ring-1 ring-line transition-shadow [forced-color-adjust:none] hover:ring-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             style={{ backgroundColor: typeof s.color === "string" ? s.color : "#000000" }}
             aria-label={`${tx("현재 색상")} ${String(s.color ?? "")}`}
             title={`${tx("컬러 휠 열기")} (${String(s.color ?? "#000000")})`}
@@ -451,7 +451,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
           title={s.scopedSavePendingConfirmation ? tx("이전 저장 상태 확인") : activeErrorMessage !== "" ? syncLabel : tx("지금 원고 저장")}
           onClick={() => s.requestSaveFlush?.()}
           className={cn(
-            "inline-flex min-h-11 md:min-h-9 pointer-coarse:min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-bold leading-tight transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-2.5 sm:py-1",
+            "inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-bold leading-tight tabular-nums transition-colors [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-2.5 sm:py-1",
             hasSyncError ? "border-warn/45 bg-warn/10 text-warn" : isOfflineProtected ? "border-cool/45 bg-cool/10 text-cool" : isSyncBusy ? "border-accent/45 bg-accent/10 text-accent" : "border-good/35 bg-good/10 text-good",
           )}
         >
@@ -463,19 +463,19 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
         </button>
 
         <div className="ml-auto flex shrink-0 items-center gap-1" aria-label={tx("드로잉 빠른 도구")}>
-          <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} disabled={Boolean(s.menuEditUndoDisabled)} aria-label={tx("실행 취소")} title={`${tx("실행 취소")} · Ctrl/⌘ Z`} onClick={() => s.undo?.()}>
+          <button type="button" className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })} disabled={Boolean(s.menuEditUndoDisabled)} aria-label={tx("실행 취소")} title={`${tx("실행 취소")} · Ctrl/⌘ Z`} onClick={() => s.undo?.()}>
             <Undo2 size={17} aria-hidden="true" />
           </button>
-          <button type="button" className={buttonClass({ variant: "quiet", size: "icon" })} disabled={Boolean(s.menuEditRedoDisabled)} aria-label={tx("다시 실행")} title={`${tx("다시 실행")} · Ctrl/⌘ Shift Z`} onClick={() => s.redo?.()}>
+          <button type="button" className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })} disabled={Boolean(s.menuEditRedoDisabled)} aria-label={tx("다시 실행")} title={`${tx("다시 실행")} · Ctrl/⌘ Shift Z`} onClick={() => s.redo?.()}>
             <Redo2 size={17} aria-hidden="true" />
           </button>
-          <button type="button" className={cn(buttonClass({ variant: s.colorWheelOpen ? "solid" : "quiet", size: "icon" }))} aria-pressed={Boolean(s.colorWheelOpen)} aria-label={tx("컬러 휠")} title={tx("컬러 휠")} onClick={() => s.setColorWheelOpen?.((value: boolean) => !value)}>
+          <button type="button" className={buttonClass({ variant: s.colorWheelOpen ? "solid" : "quiet", size: "icon", className: "size-11" })} aria-pressed={Boolean(s.colorWheelOpen)} aria-label={tx("컬러 휠")} title={tx("컬러 휠")} onClick={() => s.setColorWheelOpen?.((value: boolean) => !value)}>
             <Palette size={17} aria-hidden="true" />
           </button>
-          <button type="button" className={cn(buttonClass({ variant: s.visibleLeftPanelOpen ? "solid" : "quiet", size: "icon" }), "hidden lg:inline-flex")} aria-pressed={Boolean(s.visibleLeftPanelOpen)} aria-label={tx("페이지 패널")} title={tx("페이지 패널")} onClick={() => s.setLeftPanelOpenWithOverride?.(!s.visibleLeftPanelOpen)}>
+          <button type="button" className={cn(buttonClass({ variant: s.visibleLeftPanelOpen ? "solid" : "quiet", size: "icon", className: "size-11" }), "hidden lg:inline-flex")} aria-pressed={Boolean(s.visibleLeftPanelOpen)} aria-label={tx("페이지 패널")} title={tx("페이지 패널")} onClick={() => s.setLeftPanelOpenWithOverride?.(!s.visibleLeftPanelOpen)}>
             <PanelLeft size={17} aria-hidden="true" />
           </button>
-          <button type="button" className={cn(buttonClass({ variant: s.visibleRightPanelOpen ? "solid" : "quiet", size: "icon" }), "hidden lg:inline-flex")} aria-pressed={Boolean(s.visibleRightPanelOpen)} aria-label={tx("레이어·속성 패널")} title={tx("레이어·속성 패널")} onClick={() => s.setRightPanelOpenWithOverride?.(!s.visibleRightPanelOpen)}>
+          <button type="button" className={cn(buttonClass({ variant: s.visibleRightPanelOpen ? "solid" : "quiet", size: "icon", className: "size-11" }), "hidden lg:inline-flex")} aria-pressed={Boolean(s.visibleRightPanelOpen)} aria-label={tx("레이어·속성 패널")} title={tx("레이어·속성 패널")} onClick={() => s.setRightPanelOpenWithOverride?.(!s.visibleRightPanelOpen)}>
             <Layers3 size={17} aria-hidden="true" />
           </button>
           {colorCheck ? (
@@ -496,11 +496,11 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
             <Download size={15} aria-hidden="true" />
             <span className="hidden sm:inline">{tx("내보내기")}</span>
           </button>
-          <button type="button" className={buttonClass({ variant: s.canvasOnlyMode ? "solid" : "quiet", size: "icon" })} aria-pressed={Boolean(s.canvasOnlyMode)} aria-label={tx("캔버스만 보기")} title={`${tx("캔버스만 보기")} · ${tx("4손가락 탭")}`} onClick={() => s.setCanvasOnlyMode?.((value: boolean) => !value)}>
+          <button type="button" className={buttonClass({ variant: s.canvasOnlyMode ? "solid" : "quiet", size: "icon", className: "size-11" })} aria-pressed={Boolean(s.canvasOnlyMode)} aria-label={tx("캔버스만 보기")} title={`${tx("캔버스만 보기")} · ${tx("4손가락 탭")}`} onClick={() => s.setCanvasOnlyMode?.((value: boolean) => !value)}>
             <Maximize2 size={17} aria-hidden="true" />
           </button>
           {!mobileStripSuppressed ? (
-            <button ref={mobileStripToggleRef} type="button" data-testid="drawing-appbar-mobile-strip-toggle" aria-expanded={mobileStripVisible} aria-controls="studio-drawing-mobile-quick-strip" aria-label={mobileStripVisible ? tx("모바일 빠른 스트립 접기") : tx("모바일 빠른 스트립 펼치기")} onClick={() => setMobileStripCollapsed((prev) => !prev)} className={cn(buttonClass({ variant: mobileStripVisible ? "solid" : "quiet", size: "icon" }), "md:hidden")}>
+            <button ref={mobileStripToggleRef} type="button" data-testid="drawing-appbar-mobile-strip-toggle" aria-expanded={mobileStripVisible} aria-controls="studio-drawing-mobile-quick-strip" aria-label={mobileStripVisible ? tx("모바일 빠른 스트립 접기") : tx("모바일 빠른 스트립 펼치기")} onClick={() => setMobileStripCollapsed((prev) => !prev)} className={cn(buttonClass({ variant: mobileStripVisible ? "solid" : "quiet", size: "icon", className: "size-11" }), "md:hidden")}>
               {mobileStripVisible ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
             </button>
           ) : null}
@@ -512,7 +512,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
           {/* 손떨림 보정 빠른 스텝 컨트롤 */}
           <div
             data-studio-quick-stabilizer-control="true"
-            className="inline-flex min-h-9 items-center rounded-full border border-line bg-card px-1 text-xs font-semibold tabular-nums text-fg-2"
+            className="inline-flex min-h-11 items-center rounded-full border border-line bg-card px-1 text-xs font-semibold tabular-nums text-fg-2"
             role="group"
             aria-label={tx("손떨림 보정 빠른 조절")}
             onWheel={(event) => {
@@ -526,7 +526,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
             <button
               type="button"
               data-testid="drawing-appbar-stabilizer-cycle"
-              className="min-h-9 px-1 text-center transition-colors hover:text-fg [word-break:keep-all] pointer-coarse:min-h-11 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="min-h-11 px-1 text-center transition-colors hover:text-fg [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               aria-label={`${tx("손떨림 보정 강도 빠른 전환, 현재")} ${tx("손떨림 보정")} ${stabilizer}`}
               title={tx("누르면 보정 단계가 0, 3, 7, 12, 15 순서로 바뀌어요")}
               onClick={() => s.setStabilizer?.(nextInCycle(QUICK_STABILIZER_LEVELS, stabilizer))}
@@ -610,17 +610,17 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
           </button>
 
           <div className="ml-auto flex items-center gap-1">
-            <button type="button" className={cn(buttonClass({ variant: s.quickAccessPaletteOpen ? "solid" : "quiet", size: "icon" }))} aria-pressed={Boolean(s.quickAccessPaletteOpen)} aria-label={tx("빠른 명령")} title={`${tx("빠른 명령")} · ${tx("자주 쓰는 명령")}`} onClick={() => s.setQuickAccessPaletteOpen?.((value: boolean) => !value)}>
+            <button type="button" className={buttonClass({ variant: s.quickAccessPaletteOpen ? "solid" : "quiet", size: "icon", className: "size-11" })} aria-pressed={Boolean(s.quickAccessPaletteOpen)} aria-label={tx("빠른 명령")} title={`${tx("빠른 명령")} · ${tx("자주 쓰는 명령")}`} onClick={() => s.setQuickAccessPaletteOpen?.((value: boolean) => !value)}>
               <Command size={16} aria-hidden="true" />
             </button>
-            <button type="button" data-testid="drawing-appbar-help-button" className={cn(buttonClass({ variant: s.shortcutsOpen ? "solid" : "quiet", size: "icon" }))} aria-pressed={Boolean(s.shortcutsOpen)} aria-label={tx("단축키 및 입문 가이드")} title={`${tx("단축키와 시작 안내")} · ?`} onClick={() => s.setShortcutsOpen?.((value: boolean) => !value)}>
+            <button type="button" data-testid="drawing-appbar-help-button" className={buttonClass({ variant: s.shortcutsOpen ? "solid" : "quiet", size: "icon", className: "size-11" })} aria-pressed={Boolean(s.shortcutsOpen)} aria-label={tx("단축키 및 입문 가이드")} title={`${tx("단축키와 시작 안내")} · ?`} onClick={() => s.setShortcutsOpen?.((value: boolean) => !value)}>
               <HelpCircle size={16} aria-hidden="true" />
             </button>
-            <Link href={integratedHref} className={cn(buttonClass({ variant: "outline", size: "sm" }), "min-h-9 pointer-coarse:min-h-11 gap-1 px-2 text-xs font-bold [word-break:keep-all]")}>
+            <Link href={integratedHref} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1 px-2 text-xs font-bold [word-break:keep-all]" })}>
               <PanelRight size={14} aria-hidden="true" />
               {tx("전체 스튜디오")}
             </Link>
-            <button type="button" data-testid="drawing-appbar-advanced-close" aria-label={tx("고급 드로잉 옵션 닫기")} title={`${tx("고급 드로잉 옵션 닫기")} (Esc)`} onClick={closeAdvancedAndRestoreFocus} className={buttonClass({ variant: "quiet", size: "icon" })}>
+            <button type="button" data-testid="drawing-appbar-advanced-close" aria-label={tx("고급 드로잉 옵션 닫기")} title={`${tx("고급 드로잉 옵션 닫기")} (Esc)`} onClick={closeAdvancedAndRestoreFocus} className={buttonClass({ variant: "quiet", size: "icon", className: "size-11" })}>
               <X size={16} aria-hidden="true" />
             </button>
           </div>
@@ -649,7 +649,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
       >
         <button
           type="button"
-          className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="inline-flex min-h-11 min-w-11 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           aria-label={tx("모바일 브러시 시트 열기")}
           onClick={(event) => {
             if (s.isMobile) {
@@ -672,7 +672,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
           >
             <Minus size={14} aria-hidden="true" />
           </button>
-          <span className="min-w-10 text-center">{strokeWidth}px</span>
+          <span className="min-w-10 text-center tabular-nums">{strokeWidth}px</span>
           <button
             type="button"
             className="inline-flex size-11 items-center justify-center rounded-full border border-line bg-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -686,7 +686,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
         <div className="inline-flex items-center gap-1">
           <button
             type="button"
-            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 [word-break:keep-all] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             aria-label={tx("모바일 대칭 전환")}
             onClick={handleCycleSymmetry}
           >

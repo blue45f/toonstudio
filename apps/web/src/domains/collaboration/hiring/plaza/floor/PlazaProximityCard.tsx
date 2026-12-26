@@ -192,7 +192,7 @@ export function PlazaPersonCard(props: PersonCardProps) {
                 <p className="truncate text-[13px] font-semibold leading-4 text-fg" data-user-content={example ? undefined : "true"}>
                   {person.name}
                 </p>
-                <p className="truncate text-[11px] leading-4 text-fg-2 tabular-nums">
+                <p className="truncate text-xs leading-4 text-fg-2 tabular-nums">
                   {roleShort(person.roleCode)} · {pc(availabilityCopyKey(person.availability))}
                   {cutRateKrw !== null ? ` · ${pc("card.rate", { amount: krw(cutRateKrw) })}` : ""}
                 </p>
@@ -208,9 +208,9 @@ export function PlazaPersonCard(props: PersonCardProps) {
               <X size={16} strokeWidth={1.6} aria-hidden="true" />
             </button>
           </div>
-          {example ? <p className="w-full truncate text-[11px] leading-4 text-fg-3">{pc("card.exampleNote")}</p> : null}
+          {example ? <p className="w-full truncate text-xs leading-4 text-fg-3">{pc("card.exampleNote")}</p> : null}
           {bubbleText ? (
-            <p className="w-full truncate rounded-md border border-accent/50 bg-accent-soft px-2 py-0.5 text-[11px] font-medium leading-4 text-fg" data-user-content="true">
+            <p className="w-full truncate rounded-md border border-accent/50 bg-accent-soft px-2 py-0.5 text-xs font-medium leading-4 text-fg" data-user-content="true">
               {bubbleText}
             </p>
           ) : null}
@@ -222,7 +222,7 @@ export function PlazaPersonCard(props: PersonCardProps) {
           {confirmOpen ? (
             <div className="flex flex-col gap-1" data-plaza-assign-confirm="true">
               <div className="-my-1 flex items-center gap-1.5 overflow-x-auto py-1 [scrollbar-width:none]">
-                <span className="shrink-0 text-[11px] text-fg-2">
+                <span className="shrink-0 text-xs text-fg-2">
                   {busy ? pc(phase === "slow" ? "assign.slow" : "assign.sending") : pc("assign.confirm")}
                 </span>
                 <button
@@ -239,7 +239,7 @@ export function PlazaPersonCard(props: PersonCardProps) {
                 </button>
               </div>
               {phase === "failed" && error ? (
-                <p role="alert" className="text-[11px] leading-4 text-fg">
+                <p role="alert" className="text-xs leading-4 text-fg">
                   {pc("assign.fail")} · {pc(writeErrorCopyKey(error))}
                 </p>
               ) : null}
@@ -254,7 +254,7 @@ export function PlazaPersonCard(props: PersonCardProps) {
                   {pc("card.assign")}
                 </button>
               ) : (
-                <span className="min-w-0 flex-1 text-[11px] leading-4 text-fg-3 [word-break:keep-all]" data-plaza-assign-blocked={gate.reason}>
+                <span className="min-w-0 flex-1 text-xs leading-4 text-fg-3 [word-break:keep-all]" data-plaza-assign-blocked={gate.reason}>
                   {pc(gateReasonCopyKey(gate.reason))}
                 </span>
               )}
@@ -304,7 +304,7 @@ export function PlazaPersonCard(props: PersonCardProps) {
           {person.tools.slice(0, 3).map((tool) => (
             <span
               key={tool}
-              className="rounded-md border border-line bg-canvas px-1.5 py-0.5 text-[11px] font-medium text-fg-2"
+              className="rounded-md border border-line bg-canvas px-1.5 py-0.5 text-xs font-medium text-fg-2"
             >
               {toolLabel(tool)}
             </span>
@@ -429,7 +429,7 @@ export function PlazaZoneCard(props: ZoneCardProps) {
                 <p className="truncate text-[13px] font-semibold leading-4 text-fg" data-plaza-zone-card={props.zone}>
                   {titleText}
                 </p>
-                <p className="truncate text-[11px] leading-4 text-fg-2">{pc(roomArt.craftSummaryKey)}</p>
+                <p className="truncate text-xs leading-4 text-fg-2">{pc(roomArt.craftSummaryKey)}</p>
               </div>
               <button
                 type="button"

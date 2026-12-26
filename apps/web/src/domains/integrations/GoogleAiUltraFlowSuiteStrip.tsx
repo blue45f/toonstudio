@@ -122,7 +122,7 @@ export function GoogleAiUltraFlowSuiteStrip() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="m-0 text-xs font-bold text-fg">{t("Flow Music · 오디오 가이드 5팩", "Flow Music & Audio Guide 5-Pack")}</h3>
-          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">
+          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
             {t(
               `음원 ${TOTAL_AUDIO_TRACKS} · 가이드 ${GOOGLE_ULTRA_MEDIA_PACK_TOTALS.audioGuides} · Veo MV ${FLOW_MUSIC_SUITE_TOTALS.veoMusicVideos}`,
               `${TOTAL_AUDIO_TRACKS} Audio · ${GOOGLE_ULTRA_MEDIA_PACK_TOTALS.audioGuides} Guides · ${FLOW_MUSIC_SUITE_TOTALS.veoMusicVideos} Veo MV`,
@@ -143,7 +143,7 @@ export function GoogleAiUltraFlowSuiteStrip() {
             <button key={id} type="button" data-testid={`ultra-flow-suite-pill-${id}`} aria-pressed={selected} onClick={() => { setPackId(id); setActiveKey(null); }}
               className={`${BTN_BASE} min-w-11 justify-center rounded-xl border px-3 py-1.5 text-xs font-semibold ${selected ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg hover:border-accent/60 hover:bg-raised"}`}>
               <Icon size={14} aria-hidden="true" /><span>{t(labelKo, labelEn)}</span>
-              <span className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${selected ? "border border-on-accent/30 text-on-accent" : "bg-panel text-accent"}`}>{count}</span>
+              <span className={`rounded-md px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums ${selected ? "border border-on-accent/30 text-on-accent" : "bg-panel text-accent"}`}>{count}</span>
             </button>
           );
         })}
@@ -155,7 +155,7 @@ export function GoogleAiUltraFlowSuiteStrip() {
           return (
             <button key={item.key} type="button" data-testid={`ultra-flow-suite-item-${item.id}`} aria-pressed={isSelected} onClick={() => setActiveKey((prev) => (prev === item.key ? null : item.key))}
               className={`${BTN_BASE} rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium ${isSelected ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg hover:border-accent/60 hover:bg-raised"}`}>
-              <Play size={12} aria-hidden="true" className="shrink-0" /><span>{item.label}</span><span className="shrink-0 font-mono text-[11px] text-fg-2 tabular-nums">{item.badge}</span>
+              <Play size={12} aria-hidden="true" className="shrink-0" /><span>{item.label}</span><span className="shrink-0 font-mono text-xs text-fg-2 tabular-nums">{item.badge}</span>
             </button>
           );
         })}
@@ -166,10 +166,10 @@ export function GoogleAiUltraFlowSuiteStrip() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <strong className="text-xs font-bold text-fg">{active.title}</strong>
-              <span className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-[11px] font-semibold text-accent tabular-nums">{active.meta}</span>
+              <span className="rounded-md border border-line bg-panel px-2 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">{active.meta}</span>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
-              <a href={active.src} download={active.filename} data-testid="ultra-flow-suite-download" className={`${LINK_CLASS} min-w-0`}><Download size={13} aria-hidden="true" /><span>MP3</span></a>
+              <a href={active.src} download={active.filename} data-testid="ultra-flow-suite-download" className={LINK_CLASS}><Download size={13} aria-hidden="true" /><span>MP3</span></a>
               <button type="button" data-testid="ultra-flow-suite-close" aria-label={t("미리듣기 닫기", "Close preview")} onClick={() => setActiveKey(null)}
                 className={`${BTN_BASE} justify-center rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-semibold text-fg hover:border-accent/60 hover:bg-raised`}>
                 <X size={13} aria-hidden="true" /><span>{t("닫기", "Close")}</span>
@@ -185,7 +185,7 @@ export function GoogleAiUltraFlowSuiteStrip() {
                   <button key={role} type="button" data-testid={`ultra-flow-suite-stem-${role}`} aria-pressed={isRole} onClick={() => setStemRole(role)}
                     className={`${BTN_BASE} rounded-lg border px-2.5 py-1.5 text-xs font-medium ${isRole ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg hover:border-accent/60"}`}>
                     <span>{t(roleMeta.labelKo, roleMeta.labelEn)}</span>
-                    {roleMeta.duckWithDialogue && <span className="font-mono text-[11px] tabular-nums">{`${roleMeta.dialogueDuckDb}dB`}</span>}
+                    {roleMeta.duckWithDialogue && <span className="font-mono text-xs tabular-nums">{`${roleMeta.dialogueDuckDb}dB`}</span>}
                   </button>
                 );
               })}
@@ -206,7 +206,7 @@ export function GoogleAiUltraFlowSuiteStrip() {
                 {active.highlights && (
                   <div className="flex flex-wrap gap-1.5">
                     {active.highlights.map((chip) => (
-                      <span key={chip} className="rounded-md border border-line bg-card px-2 py-0.5 text-[11px] font-medium text-fg tabular-nums">{chip}</span>
+                      <span key={chip} className="rounded-md border border-line bg-card px-2 py-0.5 text-xs font-medium text-fg tabular-nums">{chip}</span>
                     ))}
                   </div>
                 )}

@@ -35,10 +35,15 @@ describe("GrowthIpVisualHeroStrip", () => {
       const { container } = render(<GrowthIpVisualHeroStrip variant={variant} />);
 
       expect(
-        container.querySelector('img[src="/brand/ink-tide/scenes/summit.webp"]'),
+        container.querySelector('img[src="/brand/atelier-page-heroes/creator-growth-ip-hero.webp"]'),
       ).toBeTruthy();
+      expect(
+        container.querySelector('img[src="/brand/toonstudio-premium-icons/learn.webp"]'),
+      ).toBeTruthy();
+      expect(screen.getByTestId("jewel-media-dock-creator-growth-ip")).toBeTruthy();
       expect(screen.queryAllByRole("region")).toHaveLength(0);
       expect(container.querySelector("audio")).toBeNull();
+      expect(container.querySelector("video")).toBeNull();
 
       const btn = screen.getByTestId(`growth-ip-audio-btn-${variant}`);
       expect(btn.className).toContain("min-h-11");
