@@ -9,7 +9,9 @@ import { deferredCapture } from "./studio-bg3d-capture-submission.test-fixture";
 vi.mock("@/shared/lib/i18n-bilingual-copy", () => ({ useBilingual: () => (ko: string) => ko }));
 afterEach(cleanup);
 
-const saveFile = () => vi.fn<NonNullable<StageShotFilePort["exportCurrentSceneFile"]>>().mockResolvedValue("requested");
+const receipt = { name: "toonstudio-scene.psd", width: 1728, height: 972 };
+const saveFile = () => vi.fn<NonNullable<StageShotFilePort["exportCurrentSceneFile"]>>().mockImplementation(async format => format === "psd"
+  ? receipt : { name: format === "beauty" ? "toonstudio-scene.png" : "toonstudio-scene-art.png", width: 1215, height: 2160 });
 const picker = () => screen.getByRole("combobox", { name: "장면 파일 형식" });
 const save = () => screen.getByRole("button", { name: "파일 저장" });
 const cancel = () => screen.getByRole("button", { name: "저장 취소" });
@@ -30,6 +32,10 @@ describe("적용 단계의 장면 파일 저장", () => {
       expect(screen.getByRole("status").textContent).toContain("다운로드를 요청");
     }
     expect(exportCurrentSceneFile).toHaveBeenCalledTimes(3);
+    expect(screen.getByRole("status").textContent).toContain("1728 × 972px · toonstudio-scene.psd");
+    fireEvent.change(picker(), { target: { value: "beauty" } });
+    expect(screen.getByRole("status").textContent).not.toContain(receipt.name);
+    expect(screen.getByRole("status").textContent).toContain("세로 최대 2160px");
   });
 
   it("취소 버튼은 촬영 중에도 남고, 취소가 끝날 때까지 다음 촬영을 잠근다", async () => {
@@ -62,7 +68,7 @@ describe("적용 단계의 장면 파일 저장", () => {
     const signal = exportCurrentSceneFile.mock.calls[0]?.[1];
     view.rerender(<StudioStageShotFile key="another-page" h={h} disabled={false} />);
     expect(signal?.aborted).toBe(true);
-    await act(async () => { task.resolve("requested"); await task.promise; });
+    await act(async () => { task.resolve(receipt); await task.promise; });
     expect(save().dataset.fileStatus).toBe("idle");
   });
 

@@ -1,7 +1,7 @@
 import { flushSync } from "react-dom";
 import { captureStudioBg3dFramedBatchShot } from "./studio-bg3d-framed-batch-capture";
 import { markedFramingOverviewLayout } from "./studio-stage-framing-export";
-import { selectStageShotFile, stageShotPsdHeight, type StageShotFileAction, type StageShotFileFormat } from "./studio-stage-shot-file";
+import { selectStageShotFile, stageShotPsdHeight, type StageShotFileAction, type StageShotFileFormat, type StageShotFileReceipt } from "./studio-stage-shot-file";
 import { STUDIO_BG3D_SHOT_FRAMING_PROFILE } from "./studio-bg3d-shot-framing-contract";
 import { createStudioBg3dShotBatchSceneOwner, type StudioBg3dShotBatchSceneOwnerPorts } from "./studio-bg3d-shot-batch-scene-owner";
 import type { CaptureState } from "./StudioBackground3DTypes";
@@ -98,6 +98,7 @@ export interface StudioBg3dShotBatchRecoverySummary {
   readonly totalShots: number;
   readonly mode: "durable" | "memory";
   readonly downloadRequested?: boolean;
+  readonly sceneFile?: StageShotFileReceipt;
   readonly contactSheet?: "included" | StudioBg3dShotBatchContactSheetFallback;
   readonly degradedReason?: StudioBg3dShotBatchRecoverySession["degradedReason"];
 }
@@ -906,6 +907,10 @@ export function createStudioBg3dShotBatchExportRunner(
             totalShots: batchPlan.shots.length,
             mode: recoverySession.mode,
             downloadRequested: true,
+            // 캡처 크기는 기기 한도와 컷 비율에 따라 달라진다. 실제로 전달한 파일의 크기만 알린다.
+            ...(ctx.currentSceneFile && images[0] ? { sceneFile: {
+              name: file.name, width: images[0].width, height: images[0].height,
+            } } : {}),
             contactSheet: contactSheets.length ? "included" : contactSheetFallback,
             degradedReason: recoverySession.degradedReason,
           });

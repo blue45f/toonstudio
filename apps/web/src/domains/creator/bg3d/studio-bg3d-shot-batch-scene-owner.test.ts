@@ -27,6 +27,10 @@ import type { StudioBg3dCanonicalDocumentMutation } from "./useStudioBg3dCanonic
 import type { StudioBg3dCapturedRaster, StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
 
 const disposals: (() => void)[] = [];
+const receiptFor = (format: string) => format === "psd"
+  ? { name: "toonstudio-scene.psd", width: 608, height: 1080 }
+  : { name: format === "beauty" ? "toonstudio-scene.png" : "toonstudio-scene-art.png", width: 1215, height: 2160 };
+
 afterEach(() => { for (const dispose of disposals.splice(0)) dispose(); vi.restoreAllMocks(); });
 
 /** GPU만 지연시킨다. 실제 상위 runner·계획·메모리 복구 저장소·환경 영수증·카메라를 실행한다. */
@@ -124,11 +128,11 @@ describe("적용 단계의 현재 장면 파일", () => {
       expect(options.acquireSharedCharacterCaptureAuthority).toBe(context.acquireSharedCharacterCaptureAuthority);
       expect(options.validateRecoveryAccess).toBe(context.validateRecoveryAccess);
       expect(options.shotBatchRecoveryStoreRef).toBe(context.shotBatchRecoveryStoreRef);
-      options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true });
+      options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true, sceneFile: receiptFor(format) });
     });
     const save = createStageShotFileExport({ ...context, readCurrentCanonicalSceneForShot: () => live,
       shotBatchIncludeContactSheet: true }, start, "insert", () => false);
-    await expect(save(format, new AbortController().signal)).resolves.toBe("requested");
+    await expect(save(format, new AbortController().signal)).resolves.toEqual(receiptFor(format));
     expect(start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
       currentSceneFile: format, markedFramingExport: true, shotBatchSelectedIds: ["stage-current"],
       selectedShotBatchPasses: [format === "psd" ? "lt-composite" : format],
@@ -149,6 +153,7 @@ describe("적용 단계의 현재 장면 파일", () => {
       options => async () => {
         expect(options.readCurrentCanonicalSceneForShot()?.output.line).toEqual(live.output.line);
         options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory" });
+        options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true });
       }, "update", () => false);
     await expect(save("lt-composite", new AbortController().signal)).resolves.toBe("stopped");
   });
@@ -170,9 +175,9 @@ describe("적용 단계의 현재 장면 파일", () => {
         expect(projected.output.exportAspectRatio).toBe(9 / 16);
         expect(createStudioBg3dCaptureDocumentEnvironmentFingerprint(projected, "desktop"))
           .toBe(createStudioBg3dCaptureDocumentEnvironmentFingerprint(live, "desktop"));
-        options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true });
+        options.setShotBatchRecoverySummary({ completedShots: 1, totalShots: 1, mode: "memory", downloadRequested: true, sceneFile: receiptFor(format) });
       }, "update", () => false);
-    await expect(save(format, new AbortController().signal)).resolves.toBe("requested");
+    await expect(save(format, new AbortController().signal)).resolves.toEqual(receiptFor(format));
     expect(live.output.transparentBackground).toBe(false);
   });
 

@@ -27,11 +27,14 @@ function shotFileIssue(h: ShotFileHost, bt: Translate) {
 }
 
 function notice(status: FileStatus, bt: Translate) {
+  if (typeof status === "object") return <>
+    {bt("파일 다운로드를 요청했어요.", "File download requested.")}
+    <span className="block tabular-nums">{status.width} × {status.height}px · {status.name}</span>
+  </>;
   switch (status) {
     case "pending": return bt("현재 구도로 파일을 만들고 있어요.", "Preparing the file with the current framing.");
     case "cancelling": return bt("저장을 취소하고 있어요.", "Cancelling the export.");
     case "cancelled": return bt("파일 저장을 취소했어요.", "Export cancelled.");
-    case "requested": return bt("파일 다운로드를 요청했어요.", "File download requested.");
     case "viewport-changed":
     case "camera-changed":
     case "projection-changed":
@@ -109,7 +112,7 @@ export function StudioStageShotFile({ h, disabled }: { readonly h: ShotFileHost;
           <option value="lt-composite">{bt("작화 합성 PNG", "Styled PNG")}</option>
           <option value="psd">{bt("레이어 PSD", "Layered PSD")}</option>
         </select>
-        <button type="button" ref={submit} data-testid="stage-shot-file-save" data-file-status={status}
+        <button type="button" ref={submit} data-testid="stage-shot-file-save" data-file-status={typeof status === "object" ? "requested" : status}
           aria-describedby={`${id}-hint`} disabled={headerOwnsCancel || (!pending && blocked)}
           aria-disabled={status === "cancelling" || undefined} onClick={pending ? cancel : () => void save()}
           className={cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised disabled:cursor-not-allowed disabled:text-fg-2", STUDIO_FOCUS_RING)}>

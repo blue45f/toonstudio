@@ -12,7 +12,12 @@ import type { StudioStageCharacterCaptureHost } from "./StudioStageCharacterCapt
 const CURRENT_SHOT = { id: "stage-current", name: "현재 장면" } as const;
 export const STAGE_SHOT_PSD_HEIGHT = 1_080;
 export type StageShotFileFormat = "beauty" | "lt-composite" | "psd";
-export type StageShotFileOutcome = "requested" | "cancelled" | "stopped" | StudioBg3dShotBatchViewChange;
+export interface StageShotFileReceipt {
+  readonly name: string;
+  readonly width: number;
+  readonly height: number;
+}
+export type StageShotFileOutcome = StageShotFileReceipt | "cancelled" | "stopped" | StudioBg3dShotBatchViewChange;
 export interface StageShotFileAction {
   readonly phase: "saving" | "cancelling" | "restoring";
   readonly cancel: () => void;
@@ -111,12 +116,12 @@ export function createStageShotFileExport(
     const publish = (value: StudioBg3dShotBatchProgress | null) => {
       progress = value;
       ctx.setShotBatchProgress(value && { ...value, sceneFile: {
-        phase: outcome === "requested" ? "restoring" : userCancelled ? "cancelling" : "saving",
+        phase: typeof outcome === "object" ? "restoring" : userCancelled ? "cancelling" : "saving",
         cancel,
       } });
     };
     function cancel() {
-      if (!controller || controller.signal.aborted || ctx.shotBatchAbortRef.current !== controller || outcome === "requested") return;
+      if (!controller || controller.signal.aborted || ctx.shotBatchAbortRef.current !== controller || typeof outcome === "object") return;
       userCancelled = true;
       controller.abort();
       if (!signal.aborted && progress) publish(progress);
@@ -131,8 +136,8 @@ export function createStageShotFileExport(
       readCurrentCanonicalSceneForShot: () => snapshot,
       onShotBatchViewChange: reason => { if (outcome === "stopped") outcome = reason; },
       setShotBatchRecoverySummary: summary => {
-        if (!summary?.downloadRequested || summary.completedShots !== 1 || summary.totalShots !== 1) return;
-        outcome = "requested";
+        if (!summary?.downloadRequested || !summary.sceneFile || summary.completedShots !== 1 || summary.totalShots !== 1) return;
+        outcome = summary.sceneFile;
         if (!signal.aborted && progress) publish(progress);
       },
     })();

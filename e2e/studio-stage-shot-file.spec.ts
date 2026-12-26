@@ -136,7 +136,14 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(tone).toHaveAttribute("aria-pressed", "true");
           await expect(transparent).toBeChecked();
           await expect(assistant).toHaveAttribute("data-step", "finish");
-          return readFile(path);
+          const bytes = await readFile(path);
+          // PNG의 IHDR과 PSD 고정 헤더에서 실제 파일의 픽셀 수를 읽어 기기 한도가 반영된 표시와 대조한다.
+          const w = bytes.readUInt32BE(format === "psd" ? 18 : 16);
+          const h = bytes.readUInt32BE(format === "psd" ? 14 : 20);
+          await expect(status).toContainText(`${w} × ${h}px · ${name}`);
+          await checkStageAssistantLayout(page, info, format + "-saved");
+          if (format === "psd") await page.screenshot({ path: info.outputPath("receipt.png") });
+          return bytes;
         };
         const beauty = await receive("beauty", "toonstudio-scene.png");
         const art = await receive("lt-composite", "toonstudio-scene-art.png");
