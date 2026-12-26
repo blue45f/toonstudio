@@ -120,6 +120,7 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     expect(buttons.map(el => el.textContent)).toEqual(["평온·기본", "밝은 미소", "단호하게", "시무룩"]);
     expect(photos().map(img => img.getAttribute("src"))).toEqual(Array(4).fill("/assets/3d/webtoon-scenes/expressions/sian.webp"));
     expect(photos().map(img => Number.parseInt(img.style.left))).toEqual([0, -100, -200, -300]);
+    expect(within(panel()).getByTestId("unified-expr-slider-mouth").getAttribute("step")).toBe("0.01");
     fireEvent.error(photos()[2]);
     expect(photos()).toHaveLength(0);
     expect(within(panel()).getByRole("button", { name: "단호하게" }).hasAttribute("disabled")).toBe(false);

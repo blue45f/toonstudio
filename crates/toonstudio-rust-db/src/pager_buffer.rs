@@ -1,135 +1,28 @@
 #![forbid(unsafe_code)]
 //! 4KiB 고정 페이지 버퍼 풀(Clock 교체, Dirty 추적, 프리리스트 할당자, 인메모리/파일 PageDevice).
 
-use crate::checksum_crypto::crc32_ieee;
-use crate::storage_traits::{Lsn, PageDevice, PageId, ToonDbError, PAGE_SIZE};
+use crate::pager_page_device::read_u32_le;
+use crate::storage_traits::{PageDevice, PageId, ToonDbError, PAGE_SIZE};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 #[inline]
-fn read_u32_le(buf: &[u8], off: usize) -> u32 {
-    u32::from_le_bytes([buf[off], buf[off + 1], buf[off + 2], buf[off + 3]])
+fn write_frame_image(slot: &mut Option<Box<[u8; PAGE_SIZE]>>, data: &[u8; PAGE_SIZE]) {
+    match slot.as_deref_mut() {
+        Some(buf) => buf.copy_from_slice(data),
+        None => *slot = Some(Box::new(*data)),
+    }
 }
 
 #[inline]
-fn read_u64_le(buf: &[u8], off: usize) -> u64 {
-    u64::from_le_bytes([
-        buf[off],
-        buf[off + 1],
-        buf[off + 2],
-        buf[off + 3],
-        buf[off + 4],
-        buf[off + 5],
-        buf[off + 6],
-        buf[off + 7],
-    ])
+fn zero_frame_image(slot: &mut Option<Box<[u8; PAGE_SIZE]>>) {
+    match slot.as_deref_mut() {
+        Some(buf) => buf.fill(0),
+        None => *slot = Some(Box::new([0u8; PAGE_SIZE])),
+    }
 }
 
-pub const DB_HEADER_MAGIC: &[u8; 8] = b"TSDB_HDR";
 pub const FREELIST_TRUNK_MAGIC: u32 = 0x4652_4C54;
 const MAX_FREELIST_IDS_PER_TRUNK: usize = (PAGE_SIZE - 12) / 4;
-
-/// 파일 헤더 (Page 0) 메타데이터.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct DbFileHeader {
-    pub page_size: u32,
-    pub page_count: u32,
-    pub free_list_head: PageId,
-    pub catalog_root_page: PageId,
-    pub next_txn_id: u64,
-    pub last_commit_ts: u64,
-    pub last_clock_ms: u64,
-    pub timeline_id: [u8; 16],
-    pub checkpoint_seq: u64,
-    pub checkpoint_lsn: Lsn,
-}
-impl Default for DbFileHeader {
-    fn default() -> Self {
-        Self {
-            page_size: PAGE_SIZE as u32,
-            page_count: 1,
-            free_list_head: 0,
-            catalog_root_page: 0,
-            next_txn_id: 1,
-            last_commit_ts: 0,
-            last_clock_ms: 0,
-            timeline_id: [0u8; 16],
-            checkpoint_seq: 0,
-            checkpoint_lsn: 0,
-        }
-    }
-}
-
-impl DbFileHeader {
-    pub fn encode_page(&self) -> [u8; PAGE_SIZE] {
-        let mut buf = [0u8; PAGE_SIZE];
-        buf[0..8].copy_from_slice(DB_HEADER_MAGIC);
-        buf[8..12].copy_from_slice(&self.page_size.to_le_bytes());
-        buf[12..16].copy_from_slice(&self.page_count.to_le_bytes());
-        buf[16..20].copy_from_slice(&self.free_list_head.to_le_bytes());
-        buf[20..24].copy_from_slice(&self.catalog_root_page.to_le_bytes());
-        buf[24..32].copy_from_slice(&self.next_txn_id.to_le_bytes());
-        buf[32..40].copy_from_slice(&self.last_commit_ts.to_le_bytes());
-        buf[40..48].copy_from_slice(&self.last_clock_ms.to_le_bytes());
-        let crc = crc32_ieee(&buf[0..48]);
-        buf[48..52].copy_from_slice(&crc.to_le_bytes());
-        buf[52..68].copy_from_slice(&self.timeline_id);
-        buf[68..76].copy_from_slice(&self.checkpoint_seq.to_le_bytes());
-        buf[76..84].copy_from_slice(&self.checkpoint_lsn.to_le_bytes());
-        let ext_crc = crc32_ieee(&buf[52..84]);
-        buf[84..88].copy_from_slice(&ext_crc.to_le_bytes());
-        buf
-    }
-
-    pub fn decode_page(buf: &[u8; PAGE_SIZE]) -> Result<Self, ToonDbError> {
-        if &buf[0..8] != DB_HEADER_MAGIC {
-            return Err(ToonDbError::Corrupted {
-                context: "유효하지 않은 데이터베이스 헤더 매직".into(),
-            });
-        }
-        let expected_crc = read_u32_le(buf, 48);
-        let actual_crc = crc32_ieee(&buf[0..48]);
-        if expected_crc != actual_crc {
-            return Err(ToonDbError::ChecksumMismatch {
-                expected: expected_crc,
-                actual: actual_crc,
-            });
-        }
-        let page_size = read_u32_le(buf, 8);
-        if page_size as usize != PAGE_SIZE {
-            return Err(ToonDbError::Corrupted {
-                context: format!("지원하지 않는 페이지 크기: {page_size}"),
-            });
-        }
-        let has_ext = buf[52..88].iter().any(|&b| b != 0);
-        let (timeline_id, checkpoint_seq, checkpoint_lsn) = if has_ext {
-            let ext_expected = read_u32_le(buf, 84);
-            let ext_actual = crc32_ieee(&buf[52..84]);
-            if ext_expected != ext_actual {
-                return Err(ToonDbError::ChecksumMismatch {
-                    expected: ext_expected,
-                    actual: ext_actual,
-                });
-            }
-            let mut tid = [0u8; 16];
-            tid.copy_from_slice(&buf[52..68]);
-            (tid, read_u64_le(buf, 68), read_u64_le(buf, 76))
-        } else {
-            ([0u8; 16], 0, 0)
-        };
-        Ok(Self {
-            page_size,
-            page_count: read_u32_le(buf, 12),
-            free_list_head: read_u32_le(buf, 16),
-            catalog_root_page: read_u32_le(buf, 20),
-            next_txn_id: read_u64_le(buf, 24),
-            last_commit_ts: read_u64_le(buf, 32),
-            last_clock_ms: read_u64_le(buf, 40),
-            timeline_id,
-            checkpoint_seq,
-            checkpoint_lsn,
-        })
-    }
-}
 /// 고정 크기 4KiB 페이지 프레임 풀 통계.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PagerStats {
@@ -293,20 +186,43 @@ impl<D: PageDevice> PagerBufferPool<D> {
         page_id: PageId,
         data: &[u8; PAGE_SIZE],
     ) -> Result<(), ToonDbError> {
-        let frame_idx = self.fetch_frame(page_id)?;
-        self.record_undo_from_frame(page_id, frame_idx);
-        let slot = self.frames_data[frame_idx].get_or_insert_with(|| Box::new([0u8; PAGE_SIZE]));
-        slot.copy_from_slice(data);
-        self.frames_meta[frame_idx].dirty = true;
-        self.dirty_frames.insert(page_id, frame_idx);
-        self.txn_dirty_pages.insert(page_id);
-        self.frames_meta[frame_idx].referenced = true;
-        self.frames_meta[frame_idx].pin_count =
-            self.frames_meta[frame_idx].pin_count.saturating_sub(1);
-        Ok(())
+        if let Some(&frame_idx) = self.page_table.get(&page_id) {
+            self.stats.cache_hits += 1;
+            self.record_undo_from_frame(page_id, frame_idx);
+            write_frame_image(&mut self.frames_data[frame_idx], data);
+            self.frames_meta[frame_idx].dirty = true;
+            self.frames_meta[frame_idx].referenced = true;
+            self.dirty_frames.insert(page_id, frame_idx);
+            self.txn_dirty_pages.insert(page_id);
+            return Ok(());
+        }
+        let page_count = self.device.page_count()?;
+        if page_id >= page_count {
+            return Err(ToonDbError::PageOutOfBounds {
+                page_id,
+                page_count,
+            });
+        }
+        self.stats.cache_misses += 1;
+        self.install_uncached_frame(page_id, Some(data))
     }
 
     pub fn allocate_page(&mut self) -> Result<PageId, ToonDbError> {
+        self.allocate_page_inner(None)
+    }
+
+    /// 새(또는 프리리스트 재사용) 페이지를 할당하고 불필요한 0-채우기 없이 전체 페이지 이미지를 즉시 적재한다.
+    pub fn allocate_page_with_data(
+        &mut self,
+        data: &[u8; PAGE_SIZE],
+    ) -> Result<PageId, ToonDbError> {
+        self.allocate_page_inner(Some(data))
+    }
+
+    fn allocate_page_inner(
+        &mut self,
+        initial: Option<&[u8; PAGE_SIZE]>,
+    ) -> Result<PageId, ToonDbError> {
         let (page_id, from_freelist) = if let Some(reused) = self.free_list_cache.pop() {
             self.free_list_set.remove(&reused);
             self.freelist_dirty = true;
@@ -316,7 +232,21 @@ impl<D: PageDevice> PagerBufferPool<D> {
             self.header.page_count = self.device.page_count()?;
             (allocated, false)
         };
-        if let Err(err) = self.allocate_zeroed_frame(page_id) {
+        let res = if let Some(&frame_idx) = self.page_table.get(&page_id) {
+            self.record_undo_from_frame(page_id, frame_idx);
+            match initial {
+                Some(data) => write_frame_image(&mut self.frames_data[frame_idx], data),
+                None => zero_frame_image(&mut self.frames_data[frame_idx]),
+            }
+            self.frames_meta[frame_idx].dirty = true;
+            self.frames_meta[frame_idx].referenced = true;
+            self.dirty_frames.insert(page_id, frame_idx);
+            self.txn_dirty_pages.insert(page_id);
+            Ok(())
+        } else {
+            self.install_uncached_frame(page_id, initial)
+        };
+        if let Err(err) = res {
             if from_freelist && self.commit_undo.is_none() && self.free_list_set.insert(page_id) {
                 self.free_list_cache.push(page_id);
                 self.freelist_dirty = true;
@@ -326,23 +256,15 @@ impl<D: PageDevice> PagerBufferPool<D> {
         Ok(page_id)
     }
 
-    fn allocate_zeroed_frame(&mut self, page_id: PageId) -> Result<(), ToonDbError> {
-        if let Some(&frame_idx) = self.page_table.get(&page_id) {
-            self.record_undo_from_frame(page_id, frame_idx);
-            let slot =
-                self.frames_data[frame_idx].get_or_insert_with(|| Box::new([0u8; PAGE_SIZE]));
-            slot.fill(0);
-            self.frames_meta[frame_idx].dirty = true;
-            self.frames_meta[frame_idx].referenced = true;
-            self.dirty_frames.insert(page_id, frame_idx);
-            self.txn_dirty_pages.insert(page_id);
-            return Ok(());
-        }
+    fn install_uncached_frame(
+        &mut self,
+        page_id: PageId,
+        initial: Option<&[u8; PAGE_SIZE]>,
+    ) -> Result<(), ToonDbError> {
         let victim_idx = self.select_victim_frame()?;
-        let need_undo_read = self
-            .commit_undo
-            .as_ref()
-            .is_some_and(|undo| page_id < undo.prev_device_page_count && !undo.saved_pages.contains_key(&page_id));
+        let need_undo_read = self.commit_undo.as_ref().is_some_and(|undo| {
+            page_id < undo.prev_device_page_count && !undo.saved_pages.contains_key(&page_id)
+        });
         if need_undo_read {
             let mut old_data = Box::new([0u8; PAGE_SIZE]);
             if let Err(err) = self.device.read_page(page_id, &mut old_data) {
@@ -356,9 +278,9 @@ impl<D: PageDevice> PagerBufferPool<D> {
         } else if let Some(ref mut undo) = self.commit_undo {
             undo.saved_pages.entry(page_id).or_insert(None);
         }
-        match self.frames_data[victim_idx].as_deref_mut() {
-            Some(buf) => buf.fill(0),
-            None => self.frames_data[victim_idx] = Some(Box::new([0u8; PAGE_SIZE])),
+        match initial {
+            Some(data) => write_frame_image(&mut self.frames_data[victim_idx], data),
+            None => zero_frame_image(&mut self.frames_data[victim_idx]),
         }
         self.frames_meta[victim_idx] = FrameMeta {
             page_id: Some(page_id),
@@ -432,8 +354,7 @@ impl<D: PageDevice> PagerBufferPool<D> {
         }
         self.device.write_page(page_id, data)?;
         if let Some(&idx) = self.page_table.get(&page_id) {
-            let slot = self.frames_data[idx].get_or_insert_with(|| Box::new([0u8; PAGE_SIZE]));
-            slot.copy_from_slice(data);
+            write_frame_image(&mut self.frames_data[idx], data);
             self.frames_meta[idx].dirty = false;
             self.dirty_frames.remove(&page_id);
             self.txn_dirty_pages.remove(&page_id);
@@ -754,4 +675,6 @@ impl<D: PageDevice> PagerBufferPool<D> {
     }
 }
 
-pub use crate::pager_page_device::{FilePageDevice, InMemoryPageDevice};
+pub use crate::pager_page_device::{
+    DbFileHeader, FilePageDevice, InMemoryPageDevice, DB_HEADER_MAGIC,
+};

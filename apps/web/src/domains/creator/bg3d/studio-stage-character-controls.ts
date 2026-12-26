@@ -1,5 +1,5 @@
 import { reflectStageBody } from "./studio-stage-body-reflection";
-import { mirrorStageActingHands, stageActingHandChange } from "./studio-stage-acting-hand";
+import { buildStageActingHandOverrides, mirrorStageActingHands, stageActingHandChange } from "./studio-stage-acting-hand";
 import { isStagePoseTarget, readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import {
@@ -92,12 +92,17 @@ export function applyStageActingPose(
   if (!actor || actor.id !== id || !joints || !overrides.length || !isStagePoseTarget(h, actor)) return false;
   const body = stageBodyPosePatch(joints, overrides);
   // 소품을 다시 쥘 때 포저에는 쥐기 전의 손이 전달된다. 실제 점유 상태는 그 전에 확인한다.
-  if (!actor.pose?.enabled || actor.pose.weight !== 1 || !stageWebtoonActorForHash(createStageModelResolver(h)(actor).contentHash)) {
+  if ((actor.pose && (!actor.pose.enabled || actor.pose.weight !== 1))
+    || !stageWebtoonActorForHash(createStageModelResolver(h)(actor).contentHash)) {
     return applyStagePose(h, id, body);
   }
-  const rightHeld = !!readStageHeldProps(h, id).right;
+  const held = readStageHeldProps(h, id);
   return applyStagePose(h, id, current => {
-    const changes = stageActingHandChange(joints, current.joints, preset.id, rightHeld);
+    // 전신 초기화 직후만 처음 배치와 같은 양손을 만든다. 소품을 잠시 풀어 빈 자세가 된 경우는 제외한다.
+    if (!current.joints.length && !held.left && !held.right) {
+      return { joints: [...overrides, ...buildStageActingHandOverrides(joints, preset.id)] };
+    }
+    const changes = stageActingHandChange(joints, current.joints, preset.id, !!held.right);
     return body({ joints: withActingHands(current.joints, changes) });
   });
 }

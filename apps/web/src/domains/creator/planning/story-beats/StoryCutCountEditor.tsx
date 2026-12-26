@@ -8,6 +8,17 @@ import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n } from "@/shared/lib/i18n";
 
+/** 이미 정리한 반응 컷 번호는 합칠 범위에 다시 표시하지 않는다. */
+function joinedPanelNumbers(first: number, last: number, removed: readonly number[]) {
+  let start = first;
+  const ranges: string[] = [];
+  for (const stop of [...removed.filter(i => first < i && i < last), last + 1]) {
+    if (start < stop) ranges.push(start + 1 === stop ? String(stop) : `${start + 1}–${stop}`);
+    start = stop + 1;
+  }
+  return ranges.join(", ");
+}
+
 export function StoryCutCountEditor({ document, replace, read }: {
   readonly document: PlotrDocumentState;
   readonly replace: ReturnType<typeof useStoryDocumentReplacement>["replace"];
@@ -49,10 +60,14 @@ export function StoryCutCountEditor({ document, replace, read }: {
         {preview.removed.map(i => <li key={document.cuts[i]?.id}>
           <b>{t(`${i + 1}컷 반응 정리`, `Remove reaction ${i + 1}`)}</b> {document.cuts[i]?.actionSummary}
         </li>)}
-        {preview.origins.map(({ inserted, first, last }, i) => inserted || first !== last ? (
-          <li key={preview.cuts[i]?.id}><b>{inserted ? t(`${i + 1}컷 추가`, `Add panel ${i + 1}`)
-            : t(`${first + 1}~${last + 1}컷 합침`, `Join panels ${first + 1}–${last + 1}`)}</b> {preview.cuts[i]?.actionSummary}</li>
-        ) : null)}
+        {preview.origins.map(({ inserted, first, last }, i) => {
+          if (!inserted && first === last) return null;
+          const numbers = joinedPanelNumbers(first, last, preview.removed);
+          return <li key={preview.cuts[i]?.id}>
+            <b>{inserted ? t(`${i + 1}컷 추가`, `Add panel ${i + 1}`)
+              : t(`${numbers}컷 합침`, `Join panels ${numbers}`)}</b> {preview.cuts[i]?.actionSummary}
+          </li>;
+        })}
       </ol>}
       {!preview && Number.isInteger(target) && target >= source.min && target <= source.max && target !== current &&
         <p role="alert">{t("합친 컷의 대사나 길이가 한도를 넘어요. 컷 수를 늘려 주세요.", "The merged dialogue or duration is too long. Increase the panel count.")}</p>}

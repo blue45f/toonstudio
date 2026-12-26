@@ -13,6 +13,7 @@ import { sha256HexPortable } from "../studio-sha256";
 import {
   createStudioWetInkField,
   studioWetInkFieldDigest,
+  studioWetInkTileKey,
   type StudioWetInkBounds,
   type StudioWetInkField,
   type StudioWetInkFieldConfig,
@@ -573,7 +574,7 @@ export function decodeStudioWetInkFieldSnapshot(
     if (!paper) return failure("invalid-snapshot", "Wet-ink paper channel is invalid.");
     offset = paper.offset;
 
-    field.tiles.set(key, {
+    field.tiles.set(studioWetInkTileKey(tileX, tileY), {
       tileX,
       tileY,
       originX,

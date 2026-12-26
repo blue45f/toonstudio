@@ -69,6 +69,8 @@ const ALLOWED_ORIGIN_MAP: ReadonlyMap<string, string> = new Map(
 );
 
 const IPV4_LITERAL_PATTERN = /^(?:\d{1,3}\.){3}\d{1,3}$/u;
+const DIGITS_ONLY_PATTERN = /^\d+$/u;
+const COVER_WIDTH_PATTERN = /^\d{1,4}$/u;
 const COVER_ALLOWED_IMAGE_TYPE = /^image\/(jpeg|jpg|png|webp|avif|gif)\b/iu;
 const COVER_FORBIDDEN_TYPE = /^(?:text\/|application\/(?:json|javascript|xml|xhtml\+xml)|image\/svg\+xml)/iu;
 // 핫링크 우회(Referer 위조) 없이 표준 브라우저 이미지 요청 User-Agent를 사용해 봇 차단 오탐(403)을 줄인다.
@@ -80,7 +82,7 @@ function isIpLiteralHostname(hostname: string): boolean {
     hostname.startsWith("[")
     || hostname.includes(":")
     || IPV4_LITERAL_PATTERN.test(hostname)
-    || /^\d+$/u.test(hostname)
+    || DIGITS_ONLY_PATTERN.test(hostname)
   );
 }
 
@@ -131,7 +133,7 @@ export function isEdgeCoverRequest(request: Request, url: URL): boolean {
 }
 
 function parseCoverWidth(rawWidth: string | null): number | undefined {
-  if (!rawWidth || !/^\d{1,4}$/u.test(rawWidth)) return undefined;
+  if (!rawWidth || !COVER_WIDTH_PATTERN.test(rawWidth)) return undefined;
   const width = Number(rawWidth);
   return COVER_STANDARD_WIDTHS.has(width) ? width : undefined;
 }
@@ -172,7 +174,7 @@ async function cancelBodySafely(response: Response): Promise<void> {
 
 async function readBoundedBytes(response: Response, maxBytes: number): Promise<Uint8Array<ArrayBuffer> | null> {
   const declaredRaw = response.headers.get("content-length")?.trim();
-  if (declaredRaw && /^\d+$/u.test(declaredRaw) && Number(declaredRaw) > maxBytes) {
+  if (declaredRaw && DIGITS_ONLY_PATTERN.test(declaredRaw) && Number(declaredRaw) > maxBytes) {
     await cancelBodySafely(response);
     return null;
   }
@@ -259,8 +261,9 @@ export function composeAbortSignal(
 export async function fetchEdgeCoverFallback(
   request: Request,
   runtimeFetch: typeof globalThis.fetch,
+  parsedUrl?: URL,
 ): Promise<Response> {
-  const incomingUrl = new URL(request.url);
+  const incomingUrl = parsedUrl ?? new URL(request.url);
   const rawTarget = incomingUrl.searchParams.get("u");
   if (!rawTarget) {
     return edgeCoverError(400, "EDGE_COVER_MISSING_URL");
@@ -343,7 +346,7 @@ export async function fetchEdgeCoverFallback(
     if (method === "HEAD") {
       await cancelBodySafely(upstream);
       const declaredRaw = upstream.headers.get("content-length")?.trim();
-      if (declaredRaw && /^\d+$/u.test(declaredRaw) && Number(declaredRaw) > EDGE_COVER_MAX_BYTES) {
+      if (declaredRaw && DIGITS_ONLY_PATTERN.test(declaredRaw) && Number(declaredRaw) > EDGE_COVER_MAX_BYTES) {
         return edgeCoverError(502, "EDGE_COVER_TOO_LARGE");
       }
       if (!COVER_ALLOWED_IMAGE_TYPE.test(headerType)) {

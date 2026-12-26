@@ -24,6 +24,7 @@ import type { ReactNode, RefObject } from "react";
 
 import type { StudioBg3dViewPlacement, StudioBg3dViewRect } from "./studio-bg3d-view-track-geometry";
 import type { StudioBg3dElementRectCache, StudioBg3dViewRenderer } from "./studio-bg3d-view-track-render";
+import type { StudioBg3dCameraNavigationController } from "./studio-bg3d-camera-navigation-controller";
 import type { StudioStageFrameCopy } from "./useStudioStageFramingPreviews";
 
 /**
@@ -40,6 +41,7 @@ import type { StudioStageFrameCopy } from "./useStudioStageFramingPreviews";
  */
 interface StudioBg3dCanvasViewProps {
   readonly track: RefObject<HTMLElement | null>;
+  readonly stillInkCamera?: Pick<StudioBg3dCameraNavigationController, "getSnapshot" | "isSettledView"> | undefined;
   readonly copyFrame?: StudioStageFrameCopy | undefined;
   readonly visible?: boolean;
   readonly index?: number;
@@ -53,7 +55,7 @@ interface TrackBox {
   readonly left: number;
 }
 
-interface ContainerProps {
+interface ContainerProps extends Pick<StudioBg3dCanvasViewProps, "stillInkCamera"> {
   readonly visible: boolean;
   readonly copyFrame?: StudioStageFrameCopy | undefined;
   readonly scene: Scene;
@@ -64,7 +66,7 @@ interface ContainerProps {
   readonly children?: ReactNode;
 }
 
-function Container({ visible, scene, index, track, trackRectCache, trackBox, children, copyFrame }: ContainerProps) {
+function Container({ visible, scene, index, track, trackRectCache, trackBox, children, copyFrame, stillInkCamera }: ContainerProps) {
   const rootState = useThree();
   const insertion = useContext(StudioBg3dInsertDisplayContext);
   const presented = useRef<{
@@ -167,8 +169,11 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
       }
       clearStudioBg3dViewFrame(renderer);
     }
-    // 자식이 있으면 포털 장면(state.scene)을, 없으면 기본 장면을 그린다.
-    drawStudioBg3dView(renderer, state.camera, children ? state.scene : scene, placement);
+    // demand 모드에서도 드래그와 관성 이동은 계속된다. 앞선 카메라 관측이 확정한 프레임만 쓴다.
+    const shot = stillInkCamera && !copyFrame && (!insertion || insertion.aborted) && state.frameloop === "demand" && !state.gl.xr?.isPresenting
+      ? stillInkCamera.getSnapshot() : null;
+    const still = Boolean(shot?.view && stillInkCamera?.isSettledView(shot.view, shot.activeShotId));
+    drawStudioBg3dView(renderer, state.camera, children ? state.scene : scene, placement, still);
     if (isStudioBg3dWebGLDisplay(state.gl) && state.gl.getRenderTarget() === null) {
       presented.current = { renderer: state.gl, camera: state.camera, canvas, width: canvas.width, height: canvas.height, placement };
     }
@@ -223,6 +228,7 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
 export function StudioBg3dCanvasView({
   track,
   copyFrame,
+  stillInkCamera,
   visible = true,
   index = 1,
   children,
@@ -280,6 +286,7 @@ export function StudioBg3dCanvasView({
           trackBox={trackBox}
           index={index}
           copyFrame={copyFrame}
+          stillInkCamera={stillInkCamera}
         >
           {children}
         </Container>,

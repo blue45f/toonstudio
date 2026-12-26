@@ -124,6 +124,10 @@ describe.each([
       expect(part.outlineWidthFactor).toBeCloseTo(0.00092, 8);
       expect(part.userData.shaperHairInlineSuppressed).toBe(false);
     }
+    const guideColor = guide.outlineColorFactor.clone();
+    applyToonMaterialUniformsToVrm({ scene }, { outlineScale: 2.2, outlineColorHex: "#884411" });
+    expect(guide.outlineColorFactor.equals(guideColor)).toBe(true);
+    expect(guide.outlineWidthFactor).toBe(0.0008);
     for (const part of [skin, jacket, chair, none, disabled, guide, custom]) {
       expect(part.outlineLightingMixFactor).toBe(1);
       part.dispose();

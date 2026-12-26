@@ -21,6 +21,7 @@ fn check_grid_dims(w: usize, h: usize) -> Result<usize, Scene3dKernelError> {
         return Err(Scene3dKernelError::InvalidDimensions);
     }
     w.checked_mul(h)
+        .filter(|&px| px <= u32::MAX as usize)
         .ok_or(Scene3dKernelError::InvalidDimensions)
 }
 
@@ -54,14 +55,16 @@ pub fn resample_lift3d_box_grid(
 
     let (sw64, sh64, dw64, dh64) = (src_w as u64, src_h as u64, dst_w as u64, dst_h as u64);
     let row_stride = src_w * 4;
-    let mut x_bounds = Vec::with_capacity(dst_w);
+    // 평탄 Vec<u32>([x0, x1, ...])로 Vec<(usize, usize)> 모노모피즘을 제거한다.
+    let mut x_bounds: Vec<u32> = Vec::with_capacity(dst_w * 2);
     for gx in 0..dst_w {
         let g = gx as u64;
         let x0 = (((g * sw64) / dw64) as usize).min(src_w - 1);
         let x1 = ((((g + 1) * sw64) / dw64).max((x0 + 1) as u64) as usize)
             .min(src_w)
             .max(x0 + 1);
-        x_bounds.push((x0, x1));
+        x_bounds.push(x0 as u32);
+        x_bounds.push(x1 as u32);
     }
 
     let (mut idx, mut co) = (0usize, 0usize);
@@ -72,7 +75,8 @@ pub fn resample_lift3d_box_grid(
             .min(src_h)
             .max(y0 + 1);
         let y_count = (y1 - y0) as u64;
-        for &(x0, x1) in &x_bounds {
+        for pair in x_bounds.as_chunks::<2>().0 {
+            let (x0, x1) = (pair[0] as usize, pair[1] as usize);
             let samples = y_count * ((x1 - x0) as u64);
             let (mut sum_a, mut sum_r, mut sum_g, mut sum_b) = (0u64, 0u64, 0u64, 0u64);
             for y in y0..y1 {
@@ -117,16 +121,16 @@ pub fn resample_lift3d_box_grid(
 }
 
 #[inline]
-fn push_flood(i: usize, cand: &[u8], outside: &mut [u8], stack: &mut Vec<usize>) {
+fn push_flood(i: usize, cand: &[u8], outside: &mut [u8], stack: &mut Vec<u32>) {
     if cand[i] == 1 && outside[i] == 0 {
         outside[i] = 1;
-        stack.push(i);
+        stack.push(i as u32);
     }
 }
 
 fn flood_background_into(cand: &[u8], w: usize, h: usize, dst: &mut [u8]) {
     let mut outside = vec![0u8; w * h];
-    let mut stack = Vec::new();
+    let mut stack: Vec<u32> = Vec::new();
     for x in 0..w {
         push_flood(x, cand, &mut outside, &mut stack);
         push_flood((h - 1) * w + x, cand, &mut outside, &mut stack);
@@ -135,7 +139,8 @@ fn flood_background_into(cand: &[u8], w: usize, h: usize, dst: &mut [u8]) {
         push_flood(y * w, cand, &mut outside, &mut stack);
         push_flood(y * w + w - 1, cand, &mut outside, &mut stack);
     }
-    while let Some(i) = stack.pop() {
+    while let Some(i_u32) = stack.pop() {
+        let i = i_u32 as usize;
         let (x, y) = (i % w, i / w);
         if x > 0 {
             push_flood(i - 1, cand, &mut outside, &mut stack);
@@ -203,41 +208,42 @@ fn dilate4(src: &[u8], w: usize, h: usize, dst: &mut [u8]) {
 fn keep_largest_part(cells: &mut [u8], w: usize, h: usize) -> usize {
     let n = cells.len();
     let mut label = vec![-1i32; n];
-    let mut sizes: Vec<usize> = Vec::new();
-    let mut stack: Vec<usize> = Vec::new();
+    let mut sizes: Vec<u32> = Vec::new();
+    let mut stack: Vec<u32> = Vec::new();
     for seed in 0..n {
         if cells[seed] == 0 || label[seed] != -1 {
             continue;
         }
         let id = sizes.len() as i32;
-        let mut size = 0usize;
+        let mut size = 0u32;
         label[seed] = id;
-        stack.push(seed);
-        while let Some(i) = stack.pop() {
+        stack.push(seed as u32);
+        while let Some(i_u32) = stack.pop() {
+            let i = i_u32 as usize;
             size += 1;
             let (x, y) = (i % w, i / w);
             if x > 0 && cells[i - 1] == 1 && label[i - 1] == -1 {
                 label[i - 1] = id;
-                stack.push(i - 1);
+                stack.push((i - 1) as u32);
             }
             if x + 1 < w && cells[i + 1] == 1 && label[i + 1] == -1 {
                 label[i + 1] = id;
-                stack.push(i + 1);
+                stack.push((i + 1) as u32);
             }
             if y > 0 && cells[i - w] == 1 && label[i - w] == -1 {
                 label[i - w] = id;
-                stack.push(i - w);
+                stack.push((i - w) as u32);
             }
             if y + 1 < h && cells[i + w] == 1 && label[i + w] == -1 {
                 label[i + w] = id;
-                stack.push(i + w);
+                stack.push((i + w) as u32);
             }
         }
         sizes.push(size);
     }
     let (mut total, mut best) = (0usize, 0usize);
     for (id, &sz) in sizes.iter().enumerate() {
-        total += sz;
+        total += sz as usize;
         if sz > sizes[best] {
             best = id;
         }

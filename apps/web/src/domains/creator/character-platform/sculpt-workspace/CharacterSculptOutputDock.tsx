@@ -25,7 +25,7 @@ import { CharacterShaperProjectFileActions, CharacterShaperProjectFileStatus } f
 import { acquireCharacterExportSession } from "./character-sculpt-export";
 import { resolveCharacterSemanticSceneInputs } from "./character-sculpt-psd-scene-inputs";
 import { boundCharacterSemanticCaptureSize, exportCharacterSemanticPsd } from "./character-sculpt-semantic-psd";
-import { pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
+import { CHARACTER_GROOM_PREVIEW_PREFIX, pushCharacterShaperKeyLayer } from "./character-sculpt-ui-model";
 
 import type { CharacterExportSession } from "./character-sculpt-export";
 import type { CharacterShaperDrawerMode, CharacterShaperOutputDockProps } from "./character-sculpt-ui-contract";
@@ -575,7 +575,7 @@ export function CharacterShaperOutputDock({
 
   const statusLine = progress ?? notice?.text ?? (placing
     ? bt("현재 캐릭터를 배경에 배치하고 있어요…", "Placing the character in the background…")
-    : auditionActive && !binding.compareActive
+    : auditionActive && !binding.compareActive && !binding.previewEntryId?.startsWith(CHARACTER_GROOM_PREVIEW_PREFIX)
       ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있어요.`
       : null);
 

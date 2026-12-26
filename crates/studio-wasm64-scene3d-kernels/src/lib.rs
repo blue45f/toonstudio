@@ -141,7 +141,8 @@ pub enum Scene3dKernelError {
     AllocationFailed,
 }
 
-pub(crate) const fn map_kernel_error(err: Scene3dKernelError) -> i32 {
+#[inline(never)]
+pub(crate) fn map_kernel_error(err: Scene3dKernelError) -> i32 {
     match err {
         Scene3dKernelError::InvalidDimensions => FFI_ERR_INVALID_DIMENSIONS,
         Scene3dKernelError::InvalidParameter => FFI_ERR_INVALID_PARAMETER,

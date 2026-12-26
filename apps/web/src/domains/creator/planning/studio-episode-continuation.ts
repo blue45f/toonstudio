@@ -8,6 +8,17 @@ import {
 } from "./studio-planning-store";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
+/** 기획 제목에 작가가 붙인 회차 번호를 목록과 대본에 한 번만 보여 준다. */
+export function episodeDisplayTitle(
+  { episodeNumber, title }: { readonly episodeNumber: number; readonly title: string }, ko = true, separator = " · ",
+) {
+  const text = title.trim();
+  const prefix = ko ? `${episodeNumber}화` : `Episode ${episodeNumber}`;
+  const match = /^(?:(?:제\s*)?(\d+)\s*화|Episode\s+(\d+))(?=$|[\s.·:：—–-])/iu.exec(text);
+  if (match && Number(match[1] ?? match[2]) === episodeNumber) return text;
+  return text ? `${prefix}${separator}${text}` : prefix;
+}
+
 export function episodeContinuationSource(
   season: SeasonPlan, plans: readonly EpisodePlanWithSynopsis[], plan: EpisodePlanWithSynopsis,
 ): StoryContinuationSource {
@@ -44,9 +55,7 @@ export function scriptFromEpisodePlan(plan: EpisodePlanWithSynopsis, ko: boolean
     return `${ko ? "장면" : "Scene"} ${i + 1} — ${place}\n${text}`;
   }).join("\n\n");
   if (script.length > 120_000) return null;
-  const prefix = ko ? `${plan.episodeNumber}화` : `Episode ${plan.episodeNumber}`;
-  const title = plan.title.trim();
-  return { title: (!title ? prefix : title.startsWith(prefix) ? title : `${prefix} · ${title}`).slice(0, 240), body: script, episodeId: plan.episodeId };
+  return { title: episodeDisplayTitle(plan, ko).slice(0, 240), body: script, episodeId: plan.episodeId };
 }
 
 export function readPlannedScript(projectId: string, number: number, ko: boolean) {

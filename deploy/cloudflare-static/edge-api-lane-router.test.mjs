@@ -1128,6 +1128,19 @@ describe("Rust 네이티브 공개 읽기 엣지 캐시 실드 확장 및 비공
       buildCanonicalEdgeCacheKey(new Request(`${BASE}/api/legal/policies///`)),
       `${BASE}/api/legal/policies`,
     );
+    // 빈 후행 `?`·`#`가 캐시 키 및 Singleflight 키를 분할하지 않도록 정규화한다.
+    const bareRanking = `${BASE}/api/ranking`;
+    for (const variant of [
+      `${BASE}/api/ranking`,
+      `${BASE}/api/ranking?`,
+      `${BASE}/api/ranking?#section`,
+      `${BASE}/api/ranking#`,
+      `${BASE}/api/ranking/?`,
+    ]) {
+      const req = new Request(variant);
+      assert.equal(buildCanonicalEdgeCacheKey(req), bareRanking, variant);
+      assert.equal(buildCanonicalEdgeCacheKey(req, new URL(variant)), bareRanking, `${variant} (parsedUrl)`);
+    }
   });
 
   it("확장된 공개 읽기 경로가 다중 읽기 복제본 장애 전환·Singleflight·캐시 적중·stale-if-error까지 완주한다", async () => {

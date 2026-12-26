@@ -44,6 +44,11 @@ const SEARCH_RANGE_OBJECT_KEY_PATTERN = /^assets\/search\/catalog-range-[a-f0-9]
 const SEARCH_RANGE_MANIFEST_EDGE_CACHE_CONTROL = "public, max-age=60";
 const R2_CACHED_CONTENT_RANGE_HEADER = "x-toonstudio-r2-content-range";
 const R2_CACHED_CONTENT_LENGTH_HEADER = "x-toonstudio-r2-content-length";
+const CLOSED_BYTE_RANGE_PATTERN = /^bytes=(\d+)-(\d+)$/u;
+const WEAK_ETAG_PREFIX_PATTERN = /^W\//u;
+const OUTER_QUOTES_PATTERN = /^"+|"+$/gu;
+const POSITIVE_MAX_AGE_PATTERN = /\bmax-age=[1-9]\d*\b/iu;
+const RELEASE_VERSIONED_MODEL_KEY_PATTERN = /\.(?:glb|vrm)(?:\.manual-br)?$/iu;
 
 type R2CoalescedEntry =
   | {
@@ -131,7 +136,7 @@ export function resetR2EdgeCacheStateForTests(): void {
 
 function parseClosedByteRange(header: string | null): { readonly start: number; readonly end: number } | null {
   if (!header) return null;
-  const match = /^bytes=(\d+)-(\d+)$/u.exec(header.trim());
+  const match = CLOSED_BYTE_RANGE_PATTERN.exec(header.trim());
   if (!match) return null;
   const start = Number(match[1]);
   const end = Number(match[2]);
@@ -139,9 +144,14 @@ function parseClosedByteRange(header: string | null): { readonly start: number; 
   return { start, end };
 }
 
-function buildRangeEdgeCacheKey(request: Request, key: string, range: { readonly start: number; readonly end: number }): Request {
-  const url = new URL(request.url);
-  return new Request(`${url.origin}/__r2-edge-cache/range/${key}?r=${range.start}-${range.end}`, { method: "GET" });
+function buildRangeEdgeCacheKey(
+  request: Request,
+  key: string,
+  range: { readonly start: number; readonly end: number },
+  parsedUrl?: URL,
+): Request {
+  const origin = parsedUrl ? parsedUrl.origin : new URL(request.url).origin;
+  return new Request(`${origin}/__r2-edge-cache/range/${key}?r=${range.start}-${range.end}`, { method: "GET" });
 }
 
 export function acceptsBrotli(header: string | null): boolean {
@@ -176,7 +186,7 @@ function appendVaryToken(headers: Headers, token: string): void {
 }
 
 function formatBrotliEtag(httpEtag: string): string {
-  const normalized = httpEtag.trim().replace(/^W\//u, "").replace(/^"+|"+$/gu, "");
+  const normalized = httpEtag.trim().replace(WEAK_ETAG_PREFIX_PATTERN, "").replace(OUTER_QUOTES_PATTERN, "");
   return `"${normalized}-br"`;
 }
 
@@ -231,15 +241,19 @@ function isSearchRangeManifestKey(key: string): boolean {
 function isCacheableR2Asset(key: string, cacheControl: string): boolean {
   if (cacheControl.includes("immutable")) return true;
   if (isSearchRangeManifestKey(key)) return true;
-  return isBrandMediaKey(key) && /\bmax-age=[1-9]\d*\b/iu.test(cacheControl);
+  return isBrandMediaKey(key) && POSITIVE_MAX_AGE_PATTERN.test(cacheControl);
 }
 
-export function buildR2EdgeCacheKey(request: Request, key: string, releaseSha?: string): Request | null {
-  const url = new URL(request.url);
+export function buildR2EdgeCacheKey(
+  request: Request,
+  key: string,
+  releaseSha?: string,
+  parsedUrl?: URL,
+): Request | null {
   const validReleaseSha = typeof releaseSha === "string" && RELEASE_SHA_PATTERN.test(releaseSha);
   // 모델·브랜드는 서버의 배포 SHA로만 분리한다. 요청 쿼리는 캐시를 늘리지 않는다.
   let namespace = "";
-  if (/\.(?:glb|vrm)(?:\.manual-br)?$/iu.test(key)) {
+  if (RELEASE_VERSIONED_MODEL_KEY_PATTERN.test(key)) {
     if (!validReleaseSha) return null;
     namespace = `release/${releaseSha}/`;
   } else if (isBrandMediaKey(key)) {
@@ -248,7 +262,8 @@ export function buildR2EdgeCacheKey(request: Request, key: string, releaseSha?: 
   } else if (isSearchRangeManifestKey(key) && validReleaseSha) {
     namespace = `release/${releaseSha}/`;
   }
-  return new Request(`${url.origin}/__r2-edge-cache/${namespace}${key}`, { method: "GET" });
+  const origin = parsedUrl ? parsedUrl.origin : new URL(request.url).origin;
+  return new Request(`${origin}/__r2-edge-cache/${namespace}${key}`, { method: "GET" });
 }
 
 export async function scheduleEdgeCacheWrite(
@@ -467,6 +482,7 @@ export async function readR2ObjectResponse(
   decorators: R2ResponseDecorators,
   edgeCache: EdgeCacheStore | null = null,
   ctx?: EdgeExecutionContext,
+  parsedUrl?: URL,
 ): Promise<Response | null> {
   if (!env.LARGE_ASSETS) return null;
   const method = request.method.toUpperCase();
@@ -493,12 +509,13 @@ export async function readR2ObjectResponse(
   );
   const negativeCacheKey = missingBrotliCacheKey(key, env.RELEASE_SHA);
   const skipMissingBrotli = CONTENT_ADDRESSED_BROTLI_KEY_PATTERN.test(key) && hasMissingBrotliKey(negativeCacheKey);
+  const effectiveUrl = (canReadEdgeCache || canCacheRangeSlice) ? (parsedUrl ?? new URL(request.url)) : undefined;
   const brotliCacheKey = canReadEdgeCache && wantsBrotli && !skipMissingBrotli
-    ? buildR2EdgeCacheKey(request, `${key}.manual-br`, env.RELEASE_SHA)
+    ? buildR2EdgeCacheKey(request, `${key}.manual-br`, env.RELEASE_SHA, effectiveUrl)
     : null;
   const identityCacheKey = canCacheRangeSlice && closedRange
-    ? buildRangeEdgeCacheKey(request, key, closedRange)
-    : (canReadEdgeCache ? buildR2EdgeCacheKey(request, key, env.RELEASE_SHA) : null);
+    ? buildRangeEdgeCacheKey(request, key, closedRange, effectiveUrl)
+    : (canReadEdgeCache ? buildR2EdgeCacheKey(request, key, env.RELEASE_SHA, effectiveUrl) : null);
 
   if (edgeCache && brotliCacheKey) {
     const brotliHit = await matchR2EdgeCache(request, brotliCacheKey, descriptor, decorators, edgeCache, true);
@@ -665,8 +682,9 @@ export async function serveR2LargeAsset(
   decorators: R2ResponseDecorators,
   edgeCache: EdgeCacheStore | null = null,
   ctx?: EdgeExecutionContext,
+  parsedUrl?: URL,
 ): Promise<Response | null> {
-  const requestUrl = new URL(request.url);
+  const requestUrl = parsedUrl ?? new URL(request.url);
   const descriptor = cloudflareLargeAssetDescriptor(requestUrl.pathname);
   if (!descriptor) return null;
 
@@ -692,5 +710,5 @@ export async function serveR2LargeAsset(
       headers: descriptor.sameOriginOnly ? { allow: "GET, HEAD, OPTIONS", vary: "Sec-Fetch-Site" } : { allow: "GET, HEAD, OPTIONS" },
     }));
   }
-  return readR2ObjectResponse(request, key, descriptor, env, reportError, decorators, edgeCache, ctx);
+  return readR2ObjectResponse(request, key, descriptor, env, reportError, decorators, edgeCache, ctx, requestUrl);
 }

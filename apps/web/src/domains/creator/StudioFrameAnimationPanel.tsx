@@ -5,72 +5,63 @@
  * 만들어 상위(StudioPage)로 올려보내기만 한다 — 로컬 상태는 재생 미리보기·내보내기 진행 상태뿐.
  * 어니언스키닝 실제 렌더(캔버스)는 StudioPage 몫이라 이 패널은 설정값만 컨트롤한다.
  */
-import { ChevronLeft, ChevronRight, Copy, Download, Film, Ghost, Pause, Play, Square, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Copy, Download, Film, Ghost, Pause, Play, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { downloadBlob } from "./export/studio-export";
 import {
-  FRAME_ANIM_EXPORT_SCALE_PRESETS, FRAME_ANIM_LOOP_COUNT_PRESETS, GIF_DITHER_PRESETS,
-  frameAnimMediaFileName, frameAnimationExportFileName, isFrameAnimMediaExportSupported,
-  isMotionExportCancelled, isMotionExportSupported, loadMotionCutImages,
-  resolveStudioMotionExportErrorFromCause, planFrameAnimationExport, startFrameAnimationExport,
-  startFrameAnimMediaExport, type FrameAnimMediaProgress, type GifDitherMode, type MotionExportProgress,
+  FRAME_ANIM_EXPORT_SCALE_PRESETS,
+  FRAME_ANIM_LOOP_COUNT_PRESETS,
+  frameAnimMediaFileName,
+  frameAnimationExportFileName,
+  isFrameAnimMediaExportSupported,
+  isMotionExportCancelled,
+  isMotionExportSupported,
+  loadMotionCutImages,
+  planFrameAnimationExport,
+  resolveStudioMotionExportErrorFromCause,
+  startFrameAnimMediaExport,
+  startFrameAnimationExport,
+  type FrameAnimMediaProgress,
+  type GifDitherMode,
+  type MotionExportProgress,
 } from "./export/studio-frame-animation-export";
+import { StudioToolHintTarget } from "./inspector/StudioToolHint";
+import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
+import { PANEL_LABEL_ROW, StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
+import {
+  StudioFrameAnimExportForm,
+  StudioFrameAnimFilmstrip,
+} from "./timeline/StudioFrameAnimSubsections";
+import {
+  DEFAULT_FRAME_FPS,
+  MAX_ANIM_FRAMES,
+  MAX_FRAME_FPS,
+  MIN_FRAME_FPS,
+  clampFrameIndex,
+  duplicateFrame,
+  frameDurationsMs,
+  frameIndexAtElapsed,
+  frameIndexOf,
+  normalizeFrameFps,
+  removeFrame,
+  reorderFrame,
+  setFrameDuration,
+} from "./timeline/frame-animation";
 import { confirmStudioDestructiveAction } from "./workspace/destructive-action-preview";
 import { studioRemoveFrameAnimationRequest } from "./workspace/destructive-command-catalog";
-import {
-  DEFAULT_FRAME_FPS, MAX_ANIM_FRAMES, MAX_FRAME_FPS, MIN_FRAME_FPS, clampFrameIndex,
-  duplicateFrame, frameDurationsMs, frameIndexAtElapsed, frameIndexOf, normalizeFrameFps,
-  removeFrame, reorderFrame, setFrameDuration, type OnionSkinSettings, type StudioAnimFrame,
-} from "./timeline/frame-animation";
-import { PANEL_LABEL_ROW, StudioSliderRow, StudioToggleChip } from "./studio-panel-ui";
-import { frozenStatus4Text } from "./studio-media-poser-status-i18n";
-import { StudioToolHintTarget } from "./inspector/StudioToolHint";
 
+import type {
+  StudioFrameAnimAnchorEl,
+  StudioFrameAnimExportFormat,
+  StudioFrameAnimationPanelProps,
+} from "./timeline/frame-animation-panel-helpers";
 import type { ReactElement } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
-// El의 구조 호환 최소 서브셋 — StudioPage.tsx의 ImageEl을 직접 import하지 않아 순환 의존을 피한다.
-export interface StudioFrameAnimAnchorEl {
-  id: string;
-  src: string;
-  width: number;
-  height: number;
-  rotation: number;
-  frames?: StudioAnimFrame[];
-  frameFps?: number;
-  frameLoop?: boolean;
-  activeFrameId?: string;
-}
-
-export interface StudioFrameAnimationPanelProps {
-  element: StudioFrameAnimAnchorEl;
-  title: string; // work.title 상당 — 내보내기 파일명용
-  onClose: () => void;
-  onFramesChange: (frames: StudioAnimFrame[]) => void; // 내용 변화 — 항상 undo 1스텝
-  onSettingsChange: (patch: { frameFps?: number; frameLoop?: boolean }) => void; // undo 1스텝
-  onActiveFrameChange: (frameId: string) => void; // 탐색 — 상위가 coalesce 커밋 처리
-  onCaptureFrame: () => void; // 래스터화는 상위(StudioPage) 책임
-  captureDisabledReason?: string | null; // 있으면 캡처 버튼 비활성 + 안내
-  onRemoveAnimation: () => void; // 애니메이션 해제(정지 이미지로 되돌림)
-  onionSkin: OnionSkinSettings;
-  onOnionSkinChange: (settings: OnionSkinSettings) => void;
-}
-
-function formatSeconds(sec: number): string {
-  return sec <= 0 ? "0초" : `${Math.round(sec * 10) / 10}초`;
-}
-
-type StudioFrameAnimExportFormat = "apng" | "gif" | "webm" | "webp";
-
-const FRAME_ANIM_FORMAT_OPTIONS = [
-  { id: "webm", label: "WebM 영상 (작은 용량)" },
-  { id: "gif", label: "GIF 애니메이션 (어디서나 재생·256색)" },
-  { id: "apng", label: "APNG (무손실·부드러운 투명)" },
-  { id: "webp", label: "WebP 애니메이션 (투명·작은 용량)" },
-] as const satisfies readonly { id: StudioFrameAnimExportFormat; label: string }[];
+export type { StudioFrameAnimAnchorEl, StudioFrameAnimationPanelProps };
 
 export function StudioFrameAnimationPanel({
   element,
@@ -288,32 +279,11 @@ export function StudioFrameAnimationPanel({
           </p>
         )}
         {frames.length > 0 && (
-            /* 필름스트립 */
-            <div className="flex gap-1.5 overflow-x-auto pb-1" role="listbox" aria-label="프레임 목록">
-              {frames.map((f, i) => {
-                const isHighlighted = f.id === highlightId;
-                return (
-                  <div key={f.id} className="relative shrink-0">
-                    <button
-                      type="button"
-                      role="option"
-                      aria-selected={isHighlighted}
-                      onClick={() => onActiveFrameChange(f.id)}
-                      title={`프레임 ${i + 1}`}
-                      className={cn(
-                        "block size-14 overflow-hidden rounded-lg border-2 bg-card/40 transition-colors",
-                        isHighlighted ? "border-accent" : "border-line hover:border-line-strong"
-                      )}
-                    >
-                      <img src={f.src} alt={`프레임 ${i + 1}`} className="size-full object-contain" draggable={false} />
-                    </button>
-                    <span className="pointer-events-none absolute left-0.5 top-0.5 rounded bg-canvas/80 px-1 text-xs font-semibold tabular-nums text-fg-3">
-                      {i + 1}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+          <StudioFrameAnimFilmstrip
+            frames={frames}
+            highlightId={highlightId}
+            onActiveFrameChange={onActiveFrameChange}
+          />
         )}
 
         {activeFrame ? (
@@ -654,165 +624,45 @@ export function StudioFrameAnimationPanel({
                     {frozenStatus4Text("studio.frozenStatus4.frame.exportNeedsFrames", "프레임이 2장 이상일 때 애니메이션을 내보낼 수 있어요.")}
                   </p>
                 ) : (
-                  <div className="flex flex-col gap-2.5 border-t border-line px-2.5 py-2.5">
-                    <label className="flex flex-col gap-1 text-xs text-fg-2">
-                      포맷
-                      <select
-                        value={format}
-                        onChange={(e) => setFormat(e.target.value as StudioFrameAnimExportFormat)}
-                        disabled={exporting}
-                        className="h-8 rounded-lg border border-line bg-canvas px-2 text-xs text-fg outline-none focus:border-accent/50 disabled:opacity-50"
-                      >
-                        {FRAME_ANIM_FORMAT_OPTIONS.map((option) => (
-                          <option key={option.id} value={option.id}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    <p className="text-xs text-fg-3">
-                      {format === "webm"
-                        ? `약 ${formatSeconds(plan.durationSec)} 분량으로 내보내요.`
-                        : `한 루프 ${formatSeconds(plan.loopDurationMs / 1000)} — 무한 반복으로 저장돼요.`}
-                    </p>
-
-                    <label className="flex flex-col gap-1 text-xs text-fg-2">
-                      화질
-                      <select
-                        value={scaleId}
-                        onChange={(e) => setScaleId(e.target.value)}
-                        disabled={exporting}
-                        className="h-8 rounded-lg border border-line bg-canvas px-2 text-xs text-fg outline-none focus:border-accent/50 disabled:opacity-50"
-                      >
-                        {FRAME_ANIM_EXPORT_SCALE_PRESETS.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-
-                    {format === "webm" && (
-                      <label className="flex flex-col gap-1 text-xs text-fg-2">
-                        반복 횟수
-                        <select
-                          value={loopId}
-                          onChange={(e) => setLoopId(e.target.value)}
-                          disabled={exporting}
-                          className="h-8 rounded-lg border border-line bg-canvas px-2 text-xs text-fg outline-none focus:border-accent/50 disabled:opacity-50"
-                        >
-                          {FRAME_ANIM_LOOP_COUNT_PRESETS.map((l) => (
-                            <option key={l.id} value={l.id}>
-                              {l.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
+                  <StudioFrameAnimExportForm
+                    format={format}
+                    onFormatChange={setFormat}
+                    scaleId={scaleId}
+                    onScaleIdChange={setScaleId}
+                    loopId={loopId}
+                    onLoopIdChange={setLoopId}
+                    ditherId={ditherId}
+                    onDitherIdChange={setDitherId}
+                    transparentBg={transparentBg}
+                    onTransparentBgChange={setTransparentBg}
+                    background={background}
+                    onBackgroundChange={setBackground}
+                    durationSec={plan.durationSec}
+                    loopDurationMs={plan.loopDurationMs}
+                    exporting={exporting}
+                    preparing={preparing}
+                    supported={supported}
+                    progressPct={progressPct}
+                    statusLabel={statusLabel}
+                    unsupportedNotice={(
+                      <>
+                        {format === "webm" && !webmSupported && (
+                          <p className="text-xs text-bad">
+                            {frozenStatus4Text("studio.frozenStatus4.frame.webmUnsupported", "이 브라우저는 영상 녹화(MediaRecorder/WebM)를 지원하지 않아요. GIF나 APNG 포맷을 선택하면 계속 내보낼 수 있어요.")}
+                          </p>
+                        )}
+                        {format !== "webm" && !mediaSupported && (
+                          <p className="text-xs text-bad">
+                            {frozenStatus4Text("studio.frozenStatus4.frame.canvasExportUnsupported", "이 브라우저는 캔버스 이미지 내보내기를 지원하지 않아요. 크롬·엣지·파이어폭스에서 시도해주세요.")}
+                          </p>
+                        )}
+                      </>
                     )}
-
-                    {format === "gif" && (
-                      <label className="flex flex-col gap-1 text-xs text-fg-2 [word-break:keep-all]">
-                        색상 점묘 보정 (256색을 점으로 섞어 부드럽게 표현)
-                        <select
-                          value={ditherId}
-                          onChange={(e) => setDitherId(e.target.value as GifDitherMode)}
-                          disabled={exporting}
-                          className="h-8 rounded-lg border border-line bg-canvas px-2 text-xs text-fg outline-none focus:border-accent/50 disabled:opacity-50"
-                        >
-                          {GIF_DITHER_PRESETS.map((preset) => (
-                            <option key={preset.id} value={preset.id}>
-                              {preset.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    )}
-
-                    {format !== "webm" && (
-                      <label className="flex cursor-pointer items-center gap-1.5 text-xs text-fg-2">
-                        <input
-                          type="checkbox"
-                          checked={transparentBg}
-                          onChange={(e) => setTransparentBg(e.target.checked)}
-                          disabled={exporting}
-                          className="size-3.5 cursor-pointer accent-[var(--color-accent)]"
-                        />
-                        투명 배경으로 내보내기
-                      </label>
-                    )}
-
-                    {(format === "webm" || !transparentBg) && (
-                      <label className="flex items-center justify-between gap-2 text-xs text-fg-2">
-                        {format === "webm" ? "배경색 (WebM은 투명 배경을 지원하지 않아요)" : "배경색"}
-                        <input
-                          type="color"
-                          value={background}
-                          onChange={(e) => setBackground(e.target.value)}
-                          disabled={exporting}
-                          className="h-7 w-10 cursor-pointer rounded border border-line bg-canvas disabled:opacity-50"
-                        />
-                      </label>
-                    )}
-
-                    {exporting && (
-                      <div className="rounded-lg border border-line bg-panel/40 px-2 py-1.5">
-                        <div className="flex items-center justify-between text-xs text-fg-2">
-                          <span aria-live="polite">{statusLabel}</span>
-                          <span className="numeral">{progressPct}%</span>
-                        </div>
-                        <div
-                          role="progressbar"
-                          aria-label="애니메이션 내보내기 진행률"
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                          aria-valuenow={progressPct}
-                          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-raised"
-                        >
-                          <div
-                            className="h-full rounded-full bg-accent transition-[width] duration-150"
-                            style={{ width: `${progressPct}%` }}
-                          />
-                        </div>
-                      </div>
-                    )}
-
-                    {format === "webm" && !webmSupported && (
-                      <p className="text-xs text-bad">
-                        {frozenStatus4Text("studio.frozenStatus4.frame.webmUnsupported", "이 브라우저는 영상 녹화(MediaRecorder/WebM)를 지원하지 않아요. GIF나 APNG 포맷을 선택하면 계속 내보낼 수 있어요.")}
-                      </p>
-                    )}
-                    {format !== "webm" && !mediaSupported && (
-                      <p className="text-xs text-bad">
-                        {frozenStatus4Text("studio.frozenStatus4.frame.canvasExportUnsupported", "이 브라우저는 캔버스 이미지 내보내기를 지원하지 않아요. 크롬·엣지·파이어폭스에서 시도해주세요.")}
-                      </p>
-                    )}
-                    {error && <p className="text-xs text-bad">{error}</p>}
-                    {doneMsg && !error && <p className="text-xs text-good">{doneMsg}</p>}
-
-                    <div className="flex items-center justify-end gap-2">
-                      {exporting && (
-                        <button
-                          type="button"
-                          onClick={() => handleRef.current?.cancel()}
-                          disabled={preparing}
-                          className={buttonClass({ size: "sm", variant: "outline", className: "gap-1.5" })}
-                        >
-                          <Square size={13} />
-                          취소
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={exportAnimation}
-                        disabled={exporting || !supported}
-                        className={buttonClass({ size: "sm", variant: "solid", className: "gap-1.5" })}
-                      >
-                        <Download size={14} />
-                        {format === "webm" ? "영상 내보내기" : format === "gif" ? "GIF 내보내기" : format === "webp" ? "WebP 내보내기" : "APNG 내보내기"}
-                      </button>
-                    </div>
-                  </div>
+                    error={error}
+                    doneMsg={doneMsg}
+                    onCancel={() => handleRef.current?.cancel()}
+                    onExport={() => { void exportAnimation(); }}
+                  />
                 ))}
             </div>
 

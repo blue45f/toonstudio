@@ -47,8 +47,8 @@ export function buildPublicCacheControl(
   sMaxAgeSeconds?: number | null,
   staleIfErrorSeconds?: number | null,
 ): string;
-export function buildCanonicalEdgeCacheKey(request: Request): string;
-export function classifyApiLane(request: Request): ApiLaneClassification;
+export function buildCanonicalEdgeCacheKey(request: Request, parsedUrl?: URL): string;
+export function classifyApiLane(request: Request, parsedUrl?: URL): ApiLaneClassification;
 export function isEdgeCacheablePublicReadRequest(request: Request): boolean;
 export function hasSetCookieHeader(headers: Headers): boolean;
 export function hasExplicitPublicSharedCacheOptIn(response: Response | null | undefined): boolean;

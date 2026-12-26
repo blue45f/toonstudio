@@ -111,7 +111,7 @@ const MORPH_HINTS: Readonly<Record<AvatarForgeSemanticFaceMorphId, string>> = {
 /* Inspector                                                                   */
 /* -------------------------------------------------------------------------- */
 
-export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onClose, onOpenCast }: CharacterShaperInspectorProps) {
+export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onClose, onOpenCast, onApplied }: CharacterShaperInspectorProps) {
   const bt = useBilingual("CharacterShaperInspector");
   const headingId = useId();
   const [showAllExpressions, setShowAllExpressions] = useState(false);
@@ -127,7 +127,6 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
   const badge = availability ? describeAvailabilityBadge(availability) : null;
   const reason = availability?.reason ?? null;
 
-  const [lastInspectorChange, setLastInspectorChange] = useState<string | null>(null);
   const busyReason = binding.busyReason;
   const modelReady = h.status === "ready";
   const locked = busyReason !== null || !modelReady;
@@ -156,7 +155,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
 
   const commitForge = (next: AvatarForgeState, feedbackLabel?: string) => {
     const applied = bodyPreview.commit(next);
-    if (applied && feedbackLabel) setLastInspectorChange(feedbackLabel);
+    if (applied && feedbackLabel) onApplied?.(feedbackLabel);
   };
 
   const matrixEdit = (next: StudioWebtoonBodyAndHairState) => applyBodyMatrixEdit(
@@ -576,8 +575,6 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
     },
   ];
 
-  const activeFeedback = lastInspectorChange ?? binding.history.recentLabels[0] ?? null;
-
   return (
     <div
       data-character-shaper-inspector-body={slot}
@@ -585,11 +582,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
       className="flex min-h-0 flex-col bg-panel"
       aria-labelledby={headingId}
     >
-      <header className="sticky top-0 z-10 shrink-0 border-b border-line bg-panel/95 px-3 py-3">
+      <header className="shrink-0 border-b border-line bg-panel px-3 py-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <h2 id={headingId} className="text-sm font-bold text-fg [word-break:keep-all]">{meta.label}</h2>
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">{meta.hint}</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{meta.hint}</p>
           </div>
           {onClose ? (
             <button type="button" aria-label="정밀 조절 닫기" onClick={onClose} className={cn("grid size-11 min-h-11 min-w-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-2 transition-colors duration-150 hover:bg-raised hover:text-fg motion-reduce:transition-none", STUDIO_FOCUS_RING)}>
@@ -600,11 +597,11 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         {focus ? (
           <div className="mt-2.5 flex gap-2.5">
             <span className="shrink-0 overflow-hidden rounded-xl border border-line bg-canvas/70">
-              <CharacterPresetSample entry={focusedClip ? { ...focus, label: focusedClip.label } : focus} size={96} handSide={binding.handSide} selected={focus.id === selectedEntry?.id} />
+              <CharacterPresetSample entry={focusedClip ? { ...focus, label: focusedClip.label } : focus} size={64} handSide={binding.handSide} selected={focus.id === selectedEntry?.id} />
             </span>
             <div className="min-w-0 flex-1">
               <p className={cn("text-[0.8rem] font-bold text-fg [word-break:keep-all]", focusedClip ? "[overflow-wrap:anywhere]" : "truncate")}>{focusedClip?.label ?? focus.label}</p>
-              <p className={cn("mt-0.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]", !focusedClip && "line-clamp-2")}>{focusedClip?.hint ?? focus.hint}</p>
+              <p className={cn("mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]", !focusedClip && "line-clamp-2")}>{focusedClip?.hint ?? focus.hint}</p>
               {badge ? (
                 <p className={cn("mt-1.5 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-semibold [word-break:keep-all]", badge.tone === "good" && "border-good/40 bg-good/10 text-good", badge.tone === "warn" && "border-warn/45 bg-warn/15 text-warn", badge.tone === "bad" && "border-bad/55 bg-panel text-bad")}>
                   {badge.label}
@@ -615,14 +612,9 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
           </div>
         ) : (
           <p className="mt-2.5 rounded-xl border border-dashed border-line bg-card/50 px-2.5 py-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
-            카드에 마우스를 올리거나 하나 선택하면 여기에서 크게 볼 수 있어요.
+            {bt("프리셋에서 카드를 고르면 여기에 표시돼요.", "Choose a preset to see it here.")}
           </p>
         )}
-        {activeFeedback && modelReady ? (
-          <p role="status" data-testid="character-shaper-inspector-feedback" className="mt-2 truncate rounded-lg border border-accent/35 bg-accent-soft/60 px-2.5 py-1 text-xs font-semibold text-accent">
-            방금 반영: {activeFeedback}
-          </p>
-        ) : null}
         {busyReason ? (
           <p role="status" className="mt-2 text-xs font-semibold leading-relaxed text-warn [word-break:keep-all]">{busyReason}</p>
         ) : null}

@@ -21,6 +21,7 @@ import { SCENE_PROPS, SceneProp3D } from "./studio-vrm-procedural-scene-props";
 import { WARDROBE_SLOTS } from "./studio-vrm-wardrobe";
 import { vrmBonesFaceBack } from "./vrm-forward-axis-normalizer";
 import { VrmActor } from "./StudioVrmActor";
+import { StudioVrmStillInk } from "./StudioVrmStillInk";
 import { StudioVrmAvatarForge } from "./StudioVrmAvatarForge";
 import { StudioVrmBroadcastPreviewBridge } from "./StudioVrmBroadcastPreview";
 import { StudioVrmGroundShadow } from "./StudioVrmGroundShadow";
@@ -207,6 +208,9 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
     && vrmFrameLoop === "demand" && !texturePaintModeSelected && !h.webcamLoading
     && !h.vrmLowQualityMode && !h.vrmContextLost && !h.vrmCanvasRecoveryGeneration;
   const viewportBudget = useStudioVrmViewportBudget(broadcastViewportHostRef, captureActive, canRefine);
+  const refineInk = canRefine && !captureActive && viewportBudget.stillDpr !== undefined
+    && !mannequinMode && !webcamActive && !avatarForgeReferencePreviewActive
+    && h.activeLibraryEntry?.source === "sample" && h.activeLibraryEntry.id === installedModelId;
   const effectiveDpr = broadcastPreviewActive ? broadcastCanvasDpr : h.vrmLowQualityMode ? Math.min(1, viewportBudget.dpr) : viewportBudget.dpr;
   const canvasDpr = captureActive ? effectiveDpr : viewportBudget.stillDpr ?? Math.min(1.5, effectiveDpr);
   // 소프트웨어 렌더러에서는 비용이 큰 MSAA를 계속 끄고 정지 화면의 픽셀 예산만 조절한다.
@@ -364,6 +368,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser", framingPoseI
                   }}
                 >
                   <StudioVrmCanvasSizeSync dpr={canvasDpr} paused={captureActive} />
+                  {refineInk && vrm ? <StudioVrmStillInk vrm={vrm} /> : null}
                   <CaptureBridge onCaptureUpdate={onCaptureUpdate} onContextLostChange={h.setVrmContextLost} />
                   {broadcastPreviewReceipt ? (
                     <StudioVrmBroadcastPreviewBridge

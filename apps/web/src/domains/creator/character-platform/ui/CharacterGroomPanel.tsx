@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Minus, Plus } from "lucide-react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import {
@@ -26,24 +27,86 @@ const INPUT = cn("min-h-11 w-full rounded-lg border border-line bg-panel px-2 te
 
 interface LockPreview { readonly guideId: string; readonly shape: GroomLockShape }
 
-function GroomProfileValue({ label, min, max, step, value, disabled, change }: {
+type ProfileKey = keyof Pick<CharacterGroomProfile, "baseWidth" | "lengthScale" | "curl" | "wave" | "taper" | "rootRotation">;
+type Direction = -1 | 1;
+const DEGREES = 180 / Math.PI;
+const STEP_BUTTON = cn(
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-fg-2 hover:bg-raised hover:text-accent",
+  "touch-manipulation disabled:cursor-not-allowed disabled:opacity-40", STUDIO_FOCUS_RING,
+);
+
+function isEditing(target: EventTarget | null) {
+  return target instanceof HTMLElement && (target.isContentEditable || target.closest("input,textarea,select") !== null);
+}
+
+/** 원고의 미터·라디안·비율을 기준으로 증감한다. 표시용 반올림은 계산에 사용하지 않는다. */
+function steppedValue(profile: CharacterGroomProfile, key: ProfileKey, direction: Direction) {
+  const up = direction === 1;
+  if (key === "lengthScale") {
+    if (up ? profile.lengthScale >= 4 : profile.lengthScale <= 0.1) return profile.lengthScale;
+    return applyHairWheelProfileStep(profile, up ? "shift-scroll-up" : "shift-scroll-down").lengthScale;
+  }
+  if (key === "baseWidth") {
+    if (up ? profile.baseWidth >= 0.25 : profile.baseWidth <= 0.005) return profile.baseWidth;
+    return applyHairWheelProfileStep(profile, up ? "width-inc" : "width-dec").baseWidth;
+  }
+  if (key === "curl") return applyHairWheelProfileStep(profile, up ? "alt-scroll-up" : "alt-scroll-down").curl;
+  if (key === "rootRotation") {
+    const next = profile[key] + direction * 5 / DEGREES;
+    return up ? Math.max(profile[key], Math.min(Math.PI, next)) : Math.min(profile[key], Math.max(-Math.PI, next));
+  }
+  return Math.max(0, Math.min(1, (profile[key] * 100 + direction * 5) / 100));
+}
+
+interface GroomControl {
+  readonly key: ProfileKey;
   readonly label: string;
+  readonly unit: string;
+  readonly scale: number;
   readonly min: number;
   readonly max: number;
   readonly step: number;
-  readonly value: number;
+  readonly decrease: string;
+  readonly increase: string;
+}
+
+function GroomProfileValue({ control, profile, disabled, change }: {
+  readonly control: GroomControl;
+  readonly profile: CharacterGroomProfile;
   readonly disabled: boolean;
   readonly change: (value: number) => void;
 }) {
+  const { key, label, unit, min, max, step, scale, decrease, increase } = control;
+  const id = useId();
   const [typing, setTyping] = useState<string | null>(null);
-  return <label className="min-w-0 space-y-1 text-xs text-fg-2">
-    <span>{label}</span>
-    <input type="number" className={INPUT} min={min} max={max} step={step} value={typing ?? value}
-      disabled={disabled} onBlur={() => setTyping(null)} onChange={({ currentTarget }) => {
-        setTyping(currentTarget.value);
-        if (Number.isFinite(currentTarget.valueAsNumber)) change(currentTarget.valueAsNumber);
-      }} />
-  </label>;
+  const current = profile[key];
+  const shown = typing ?? Number((current * scale).toFixed(3));
+  const smaller = steppedValue(profile, key, -1), larger = steppedValue(profile, key, 1);
+  function choose(value: number) {
+    setTyping(null);
+    change(value);
+  }
+  return <div className="min-w-0 space-y-1 text-xs text-fg-2">
+    <label htmlFor={id} className="block font-medium">{label}</label>
+    <div className="flex min-w-0 items-center rounded-xl border border-line bg-card focus-within:border-accent">
+      <button type="button" className={STEP_BUTTON} title={decrease} aria-label={decrease}
+        disabled={disabled || smaller >= current} onClick={() => choose(smaller)}>
+        <Minus size={16} aria-hidden />
+      </button>
+      <input id={id} type="number" role="spinbutton" inputMode={min < 0 ? undefined : "decimal"} min={min} max={max} step={step}
+        className={cn(INPUT, "min-w-0 flex-1 scroll-my-28 px-0 text-center font-semibold tabular-nums [appearance:textfield]",
+          "[&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none")}
+        value={shown} aria-valuetext={shown === "" ? undefined : `${shown}${unit}`}
+        disabled={disabled} onBlur={() => setTyping(null)} onChange={({ currentTarget }) => {
+          setTyping(currentTarget.value);
+          if (Number.isFinite(currentTarget.valueAsNumber)) change(currentTarget.valueAsNumber / scale);
+        }} />
+      <button type="button" className={STEP_BUTTON} title={increase} aria-label={increase}
+        disabled={disabled || larger <= current} onClick={() => choose(larger)}>
+        <Plus size={16} aria-hidden />
+      </button>
+    </div>
+  </div>;
 }
 
 function GroomPointCoordinate({ axis, value, change }: {
@@ -52,14 +115,14 @@ function GroomPointCoordinate({ axis, value, change }: {
   readonly change: (next: number) => void;
 }) {
   const [text, setText] = useState<string | null>(null);
-  return <label className="text-xs text-fg-2"><span>{axis} (m)</span>
-    <input type="number" className={INPUT} min={-2} max={2} step={0.005}
-      value={text ?? Number(value.toFixed(5))} onBlur={() => setText(null)} onChange={(event) => {
+  return <label className="min-w-0 text-xs text-fg-2"><span>{axis} (cm)</span>
+    <input type="number" className={cn(INPUT, "min-w-0 scroll-my-28 tabular-nums")} min={-200} max={200} step={0.5}
+      value={text ?? Number((value * 100).toFixed(3))} onBlur={() => setText(null)} onChange={(event) => {
         const input = event.currentTarget;
         setText(input.value);
         // 음수 부호와 소수점까지 입력할 수 있게 두고 완성된 수치만 가이드에 반영한다.
         if (Number.isFinite(input.valueAsNumber) && !input.validity.rangeOverflow && !input.validity.rangeUnderflow) {
-          change(input.valueAsNumber);
+          change(input.valueAsNumber / 100);
         }
       }} />
   </label>;
@@ -74,6 +137,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
   const t = useT();
   const ownerPrefix = `${previewPrefix}${useId()}/`;
   const sequence = useRef(0);
+  const panel = useRef<HTMLElement>(null);
   const [draft, setDraft] = useState<{ readonly base: CharacterDocumentV3; readonly groom: CharacterGroomDocument; readonly lock?: LockPreview } | null>(null);
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [selectedGuideId, setSelectedGuideId] = useState<string | null>(null);
@@ -128,11 +192,11 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
     }
   }
 
-  function profileChange(key: keyof Pick<CharacterGroomProfile, "baseWidth" | "lengthScale" | "curl" | "wave" | "taper" | "rootRotation">, value: number) {
-    if (!group) return;
+  function profileChange(key: ProfileKey, value: number) {
+    if (!group || groupDisabled) return;
     change((current) => editCharacterGroomGroup(current, group.groupId, (entry) => ({
       ...entry, profile: { ...entry.profile, [key]: value },
-    })));
+    })), ownPreview ? activeDraft?.lock : undefined);
   }
 
   function cancel() {
@@ -141,16 +205,59 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
     setError(null);
   }
 
-  const profileControls = [
-    { key: "lengthScale", label: t("studio.character.groom.length", "길이 배율"), min: 0.1, max: 4, step: 0.05 },
-    { key: "baseWidth", label: t("studio.character.groom.width", "가닥 폭 (m)"), min: 0.005, max: 0.25, step: 0.005 },
-    { key: "curl", label: t("studio.character.groom.curl", "말림"), min: 0, max: 1, step: 0.05 },
-    { key: "wave", label: t("studio.character.groom.wave", "물결"), min: 0, max: 1, step: 0.05 },
-    { key: "taper", label: t("studio.character.groom.taper", "끝 가늘기"), min: 0, max: 1, step: 0.05 },
-    { key: "rootRotation", label: t("studio.character.groom.rotation", "머리카락 시작 각도 (회전)"), min: -Math.PI, max: Math.PI, step: 0.05 },
-  ] as const;
+  function adjust(key: ProfileKey, direction: Direction) {
+    if (!group || groupDisabled || compactPreview) return;
+    const next = steppedValue(group.profile, key, direction);
+    if ((next - group.profile[key]) * direction > 0) profileChange(key, next);
+  }
 
-  return <section aria-label={t("studio.character.groom.panel", "헤어 가이드 편집")} className="min-w-0 space-y-3 [word-break:keep-all]">
+  // 헤어 영역에서만 단축키를 받는다. 일반 스크롤·브라우저 확대와 입력란의 편집 키를 가로채지 않는다.
+  const onWheel = useEffectEvent((event: WheelEvent) => {
+    if (!group || groupDisabled || compactPreview || !event.cancelable || event.defaultPrevented
+      || event.ctrlKey || event.metaKey || event.shiftKey === event.altKey || isEditing(event.target)
+      || (panel.current?.contains(document.activeElement) && isEditing(document.activeElement))) return;
+    const delta = event.deltaY || event.deltaX;
+    if (!delta) return;
+    event.preventDefault();
+    adjust(event.shiftKey ? "lengthScale" : "curl", delta < 0 ? 1 : -1);
+  });
+  const onWidthKey = useEffectEvent((event: KeyboardEvent) => {
+    if (!group || groupDisabled || compactPreview || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented
+      || event.isComposing || isEditing(event.target)) return;
+    if (event.key !== "=" && event.key !== "+" && event.key !== "-") return;
+    event.preventDefault();
+    adjust("baseWidth", event.key === "-" ? -1 : 1);
+  });
+  useEffect(() => {
+    const region = panel.current;
+    if (!region || groupDisabled || compactPreview) return;
+    region.addEventListener("wheel", onWheel, { passive: false });
+    region.addEventListener("keydown", onWidthKey);
+    return () => {
+      region.removeEventListener("wheel", onWheel);
+      region.removeEventListener("keydown", onWidthKey);
+    };
+  }, [compactPreview, groupDisabled]);
+
+  const wave = t("studio.character.groom.wave", "물결");
+  const taper = t("studio.character.groom.taper", "끝 가늘기");
+  const percent = { unit: "%", scale: 100, min: 0, max: 100, step: 5 };
+  const profileControls: readonly GroomControl[] = [
+    { key: "lengthScale", label: t("studio.character.groom.length", "길이 배율"), unit: "×", scale: 1, min: 0.1, max: 4, step: 0.05,
+      decrease: t("studio.character.groom.lockShorten", "길이 -0.2"), increase: t("studio.character.groom.lockLength", "길이 +0.2") },
+    { key: "baseWidth", label: t("studio.character.groom.lockWidthCm", "가닥 폭 (cm)"), unit: " cm", scale: 100, min: 0.5, max: 25, step: 0.5,
+      decrease: t("studio.character.groom.lockNarrow", "폭 -1cm"), increase: t("studio.character.groom.lockWidth", "폭 +1cm") },
+    { key: "curl", label: `${t("studio.character.groom.curl", "말림")} (%)`, ...percent,
+      decrease: t("studio.character.groom.lockUncurl", "말림 -5%"), increase: t("studio.character.groom.lockCurl", "말림 +5%") },
+    { key: "wave", label: `${wave} (%)`, ...percent, decrease: `${wave} -5%`, increase: `${wave} +5%` },
+    { key: "taper", label: `${taper} (%)`, ...percent, decrease: `${taper} -5%`, increase: `${taper} +5%` },
+    { key: "rootRotation", label: t("studio.character.groom.lockRootDegrees", "뿌리 회전 (°)"), unit: "°", scale: DEGREES,
+      min: -180, max: 180, step: 1, decrease: t("studio.character.groom.lockRotateBack", "뿌리 회전 -5°"),
+      increase: t("studio.character.groom.lockRotateForward", "뿌리 회전 +5°") },
+  ];
+
+  return <section ref={panel} aria-label={t("studio.character.groom.panel", "헤어 가이드 편집")}
+    className="min-w-0 space-y-3 [word-break:keep-all]">
     {!compactPreview ? <><p className="text-xs leading-relaxed text-fg-3">{t("studio.character.groom.description", "머리카락 가닥의 시작점을 머리에 붙인 채로 모양을 다듬을 수 있어요. 미리보기에서 적용하면 지금 다듬은 모양이 저장돼요.")}</p>
     {!authoring.hydrated ? <p role="status" className="text-xs text-fg-3">{t("studio.character.groom.restoring", "저장된 캐릭터 원본을 복원하는 중이에요.")}</p> : null}
     {!runtime.supported ? <p role="status" className="text-xs text-warn">{t("studio.character.groom.unsupported", "실제 머리 본이 있는 VRM 모델에서 헤어를 편집할 수 있어요.")}</p> : null}
@@ -200,23 +307,12 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
               change((current) => shapeGroomLock(current, group.groupId, guide.guideId, shape, fit),
                 { guideId: guide.guideId, shape });
             }} /> : null}
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("studio.character.groom.lockAdjust", "가닥 빠른 조절")}>
-        <button type="button" className={BUTTON} disabled={groupDisabled || group.profile.lengthScale >= 4} onClick={() =>
-          profileChange("lengthScale", applyHairWheelProfileStep(group.profile, "shift-scroll-up").lengthScale)}>
-          {t("studio.character.groom.lockLength", "길이 +0.2")}
-        </button>
-        <button type="button" className={BUTTON} disabled={groupDisabled || group.profile.curl >= 1} onClick={() =>
-          profileChange("curl", applyHairWheelProfileStep(group.profile, "alt-scroll-up").curl)}>
-          {t("studio.character.groom.lockCurl", "말림 +0.05")}
-        </button>
-        <button type="button" className={BUTTON} disabled={groupDisabled || group.profile.baseWidth >= 0.25} onClick={() =>
-          profileChange("baseWidth", applyHairWheelProfileStep(group.profile, "width-inc").baseWidth)}>
-          {t("studio.character.groom.lockWidth", "폭 +1cm")}
-        </button>
+      <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,9.75rem),1fr))] gap-2"
+        role="group" aria-label={t("studio.character.groom.lockAdjust", "가닥 빠른 조절")}>
+        {profileControls.map(control => <GroomProfileValue
+          key={`${snapshot.document.documentId}:${group.groupId}:${control.key}`} control={control}
+          profile={group.profile} disabled={groupDisabled} change={value => profileChange(control.key, value)} />)}
       </div>
-      <div className="grid grid-cols-2 gap-2">{profileControls.map((control) => <GroomProfileValue
-        key={group.groupId + control.key} label={control.label} min={control.min} max={control.max} step={control.step}
-        value={group.profile[control.key]} disabled={groupDisabled} change={(value) => profileChange(control.key, value)} />)}</div>
       {guide && point ? <details className="rounded-lg border border-line px-2">
         <summary className={cn("min-h-11 cursor-pointer content-center py-2 text-xs font-semibold leading-7 text-fg-2", STUDIO_FOCUS_RING)}>
           {t("studio.character.groom.lockFocus", "제어점 좌표")}
@@ -237,7 +333,7 @@ export function CharacterGroomPanel({ authoring, runtime, previewPrefix, compact
         ? t("studio.character.groom.anchorAttached", "머리카락이 머리에 붙었어요. 포즈나 표정을 바꿔도 함께 움직여요. 길이, 폭, 표시는 계속 편집할 수 있어요. 앵커 좌표 재배치와 자동 재투영은 지원하지 않아요.")
         : t("studio.character.groom.anchorPending", "머리카락 붙일 위치를 확인하고 있어요. 확인이 끝나면 머리카락이 표시돼요. 토폴로지가 다르거나 앵커가 여러 점이거나 프리미티브가 따로 있으면 원본을 그대로 둬요.")}</p> : null}
     </> : null}</> : null}
-    <div className={cn("flex flex-wrap gap-2", !compactPreview && "sticky bottom-0 z-10 border-t border-line bg-panel py-2")}>
+    <div className={cn("flex flex-wrap gap-2", !compactPreview && "sticky bottom-0 z-10 gap-1 border-t border-line bg-panel py-2 [&>button]:min-w-11 [&>button]:flex-1 [&>button]:px-1 [&>button]:py-1")}>
       {!compactPreview ? <button type="button" className={BUTTON} disabled={disabled || !activeDraft} onClick={() => preview(groom)}>{t("studio.character.groom.preview", "헤어 미리보기")}</button> : null}
       <button type="button" className={cn(BUTTON, "border-accent/50 text-accent")} disabled={disabled || !ownPreview || runtime.status !== "ready"} onClick={() => {
         const receipt = authoring.commitPreview();

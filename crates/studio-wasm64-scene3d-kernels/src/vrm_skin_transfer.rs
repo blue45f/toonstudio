@@ -159,7 +159,9 @@ pub fn vrm_transfer_skin_weights_f64(
     let (bx, b_yz) = b_coords.split_at(body_count);
     let (by, bz) = b_yz.split_at(body_count);
     let mut squared = vec![0.0_f64; body_count];
-    let mut mix: Vec<(u16, f64)> = Vec::with_capacity(16);
+    // 기존 Vec<u32>/Vec<f64>만 재사용해 Vec<(u16, f64)> RawVec 모노모피즘을 제거한다.
+    let mut mix_joints: Vec<u32> = Vec::with_capacity(16);
+    let mut mix_weights: Vec<f64> = Vec::with_capacity(16);
 
     for target in 0..target_count {
         let t_off = target * 3;
@@ -188,7 +190,8 @@ pub fn vrm_transfer_skin_weights_f64(
             continue;
         }
 
-        mix.clear();
+        mix_joints.clear();
+        mix_weights.clear();
         let mut sum = 0.0_f64;
         for (index, &d_sq) in squared.iter().enumerate() {
             if d_sq > limit {
@@ -211,34 +214,36 @@ pub fn vrm_transfer_skin_weights_f64(
                 if weight <= 0.0 {
                     continue;
                 }
-                let joint = body_joints[base4 + slot];
+                let joint = u32::from(body_joints[base4 + slot]);
                 let contrib = share * weight;
-                if let Some(entry) = mix.iter_mut().find(|e| e.0 == joint) {
-                    entry.1 += contrib;
+                if let Some(idx) = mix_joints.iter().position(|&j| j == joint) {
+                    mix_weights[idx] += contrib;
                 } else {
-                    mix.push((joint, contrib));
+                    mix_joints.push(joint);
+                    mix_weights.push(contrib);
                 }
             }
         }
 
         // 상위 8개 결정론 부분 선택 정렬: 가중치 내림차순 → 동률 시 관절 번호 오름차순
-        let take = mix.len().min(VRM_SKIN_TRANSFER_INFLUENCES);
+        let mix_len = mix_joints.len();
+        let take = mix_len.min(VRM_SKIN_TRANSFER_INFLUENCES);
         for pos in 0..take {
             let mut best = pos;
-            for j in (pos + 1)..mix.len() {
-                let ord = mix[j]
-                    .1
-                    .total_cmp(&mix[best].1)
-                    .then_with(|| mix[best].0.cmp(&mix[j].0));
+            for j in (pos + 1)..mix_len {
+                let ord = mix_weights[j]
+                    .total_cmp(&mix_weights[best])
+                    .then_with(|| mix_joints[best].cmp(&mix_joints[j]));
                 if ord.is_gt() {
                     best = j;
                 }
             }
-            mix.swap(pos, best);
+            mix_joints.swap(pos, best);
+            mix_weights.swap(pos, best);
         }
 
         let mut kept_sum = 0.0_f64;
-        for &(_, w) in &mix[..take] {
+        for &w in &mix_weights[..take] {
             kept_sum += w;
         }
         if sum <= 0.0 || kept_sum <= 0.0 {
@@ -246,9 +251,9 @@ pub fn vrm_transfer_skin_weights_f64(
         }
         let scale = keep / kept_sum;
         let out_base = target * VRM_SKIN_TRANSFER_INFLUENCES;
-        for (slot, &(joint, weight)) in mix[..take].iter().enumerate() {
-            out_joints[out_base + slot] = joint;
-            out_weights[out_base + slot] = (weight * scale) as f32;
+        for slot in 0..take {
+            out_joints[out_base + slot] = mix_joints[slot] as u16;
+            out_weights[out_base + slot] = (mix_weights[slot] * scale) as f32;
         }
     }
 

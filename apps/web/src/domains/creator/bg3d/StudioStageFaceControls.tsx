@@ -118,7 +118,7 @@ export function StudioStageFaceControls({ h, hash, busy, targets, onNotice, onCh
                     type="range"
                     min={negative.length ? -1 : 0}
                     max={positive.length ? 1 : 0}
-                    step={0.05}
+                    step={0.01}
                     data-testid={`unified-expr-slider-${field}`}
                     disabled={busy}
                     value={value}

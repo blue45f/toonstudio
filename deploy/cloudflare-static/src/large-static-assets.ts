@@ -198,22 +198,27 @@ export const CLOUDFLARE_SEARCH_RANGE_INDEX_PATH_PREFIX = "/assets/search/";
 export const CLOUDFLARE_SEARCH_RANGE_MANIFEST_PATH = "/assets/search/catalog-range-manifest.json";
 export const CLOUDFLARE_SEARCH_RANGE_MANIFEST_CACHE_CONTROL = "public, max-age=300, s-maxage=0";
 const SEARCH_RANGE_OBJECT_PATH_PATTERN = /^\/assets\/search\/catalog-range-[a-f0-9]{64}\.bin$/u;
+const ASCII_PERCENT_ESCAPE_PATTERN = /%([a-f0-9]{2})/giu;
+const LEADING_SLASHES_PATTERN = /^\/+/u;
+
+function decodeAsciiPercentEscapes(pathname: string): string {
+  return pathname.replace(ASCII_PERCENT_ESCAPE_PATTERN,
+    (_match: string, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
+}
 
 /** 인코딩·대소문자 변형도 WASM CAS 네임스페이스로 묶어 SPA 폴백을 막는다. */
 export function isCloudflareWasmCasNamespacePath(pathname: string): boolean {
-  const decoded = pathname.replace(/%([a-f0-9]{2})/giu,
-    (_match: string, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
-  return pathname.toLowerCase().startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX)
-    || decoded.toLowerCase().startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX);
+  if (pathname.toLowerCase().startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX)) return true;
+  if (!pathname.includes("%")) return false;
+  return decodeAsciiPercentEscapes(pathname).toLowerCase().startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX);
 }
 
 /** 인코딩·대소문자 변형도 완료 표식 영역으로 묶어 Static Assets 폴백을 막는다. */
 export function isCloudflareBundleV2ReleaseIndexNamespacePath(pathname: string): boolean {
   // ASCII namespace만 식별한다. 뒤쪽의 잘못된 % 표기도 정적 폴백의 예외가 되지 않는다.
-  const decoded = pathname.replace(/%([a-f0-9]{2})/giu,
-    (_match: string, hex: string) => String.fromCharCode(Number.parseInt(hex, 16)));
-  return pathname.toLowerCase().startsWith(CLOUDFLARE_BUNDLE_V2_RELEASE_INDEX_PATH_PREFIX)
-    || decoded.toLowerCase().startsWith(CLOUDFLARE_BUNDLE_V2_RELEASE_INDEX_PATH_PREFIX);
+  if (pathname.toLowerCase().startsWith(CLOUDFLARE_BUNDLE_V2_RELEASE_INDEX_PATH_PREFIX)) return true;
+  if (!pathname.includes("%")) return false;
+  return decodeAsciiPercentEscapes(pathname).toLowerCase().startsWith(CLOUDFLARE_BUNDLE_V2_RELEASE_INDEX_PATH_PREFIX);
 }
 
 const MODULAR_STREET_SEATING_PATH =
@@ -350,7 +355,7 @@ export function supportsCloudflareStaticSidecar(pathname: string): boolean {
 export function cloudflareLargeAssetKey(pathname: string): string | null {
   if (!cloudflareLargeAssetDescriptor(pathname)) return null;
   // 서빙 경로가 곧 R2 키다. bundle-v2는 고정 인덱스 경로와 소문자 hex 키뿐이라 디코드할 조각이 없다.
-  return pathname.replace(/^\/+/, "");
+  return pathname.replace(LEADING_SLASHES_PATTERN, "");
 }
 
 export function cloudflareLargeAssetSidecarPath(

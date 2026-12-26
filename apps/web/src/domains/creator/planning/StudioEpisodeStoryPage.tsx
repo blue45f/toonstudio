@@ -34,7 +34,7 @@ import {
   type PlotDevelopmentSuggestion,
 } from "./studio-plot-development";
 
-import { episodeContinuationSource, episodeSynopsisDraft } from "./studio-episode-continuation";
+import { episodeContinuationSource, episodeDisplayTitle, episodeSynopsisDraft } from "./studio-episode-continuation";
 import type { StoryDraft } from "./story-continuation";
 
 const LazyNextEpisodeDraft = lazy(() => import("./StudioNextEpisodeDraft").then(m => ({ default: m.StudioNextEpisodeDraft })));
@@ -235,7 +235,7 @@ export function StudioEpisodeStoryPage({
                     className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg text-left text-sm font-semibold text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <span className="min-w-0 truncate tabular-nums">
-                      {card.episodeNumber}화 {card.title}
+                      {episodeDisplayTitle(card, true, " ")}
                     </span>
                     <span
                       aria-hidden="true"

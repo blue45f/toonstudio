@@ -1,5 +1,5 @@
 /**
- * 한 컷의 헤어 가이드, 눈 하이라이트와 3D 펜선. 로컬 캐릭터 보관함이나 외부 리소스를 참조하지 않는다.
+ * 한 컷의 툰 재질, 헤어 가이드, 눈 하이라이트와 3D 펜선. 로컬 캐릭터 보관함이나 외부 리소스를 참조하지 않는다.
  * 개별 숫자·허용 키와 메시 예산을 확인한 뒤 바이트 수를 잰다. 개인 원고와 팀 컷에 같은 경계를 적용한다.
  */
 export const STUDIO_VRM_DRAWING_MAX_BYTES = 192 * 1024;
@@ -42,6 +42,34 @@ function index(value: unknown): value is number {
 function color(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/iu.test(value);
 }
+
+/** 작업실에서 선택한 MToon 조절값. 빈 객체는 작업실의 기본 톤, 필드가 없으면 모델 자체의 재질이다. */
+export interface StudioVrmCharacterTone {
+  readonly shadePos: number;
+  readonly shadeWidth: number;
+  readonly rLightPos: number;
+  readonly rLightWidth: number;
+  readonly outlinePressure: boolean;
+  readonly disableHairInline: boolean;
+  readonly shaderMode?: "toon" | "modeling";
+  readonly shadeColorHex?: string | null;
+  readonly rimColorHex?: string | null;
+  readonly outlineScale?: number;
+  readonly outlineColorHex?: string | null;
+}
+
+function validTone(value: unknown): value is Partial<StudioVrmCharacterTone> {
+  const sliders = ["shadePos", "shadeWidth", "rLightPos", "rLightWidth"];
+  const switches = ["outlinePressure", "disableHairInline"];
+  const colors = ["shadeColorHex", "rimColorHex", "outlineColorHex"];
+  return fields(value, [], [...sliders, ...switches, ...colors, "shaderMode", "outlineScale"])
+    && sliders.every(key => !Object.hasOwn(value, key) || num(value[key]))
+    && switches.every(key => !Object.hasOwn(value, key) || typeof value[key] === "boolean")
+    && colors.every(key => !Object.hasOwn(value, key) || (typeof value[key] === "string" && /^#[0-9a-f]{6}$/iu.test(value[key])))
+    && (!Object.hasOwn(value, "shaderMode") || value.shaderMode === "toon" || value.shaderMode === "modeling")
+    && (!Object.hasOwn(value, "outlineScale") || num(value.outlineScale, 0, 2.2));
+}
+
 function validEyeSpot(value: unknown): boolean {
   const { shapes, limits: { size, opacity, offset, rotation } } = STUDIO_VRM_EYE_HIGHLIGHT;
   return fields(value, ["shape", "size", "opacity", "offsetX", "offsetY", "rotation", "flip"])
@@ -126,7 +154,8 @@ function validMaterial(value: unknown, allowed: Set<string>, ids: Set<string>): 
 
 export function isStudioVrmCharacterDrawing(value: unknown, model: unknown): boolean {
   const limits = STUDIO_VRM_DRAWING_LIMITS;
-  if (!fields(value, ["version", "modelKey", "groom", "ink", "hairBase", "originalHair", "materials", "outline"], ["eyeHighlight"])
+  if (!fields(value, ["version", "modelKey", "groom", "ink", "hairBase", "originalHair", "materials", "outline"], ["eyeHighlight", "tone"])
+    || (Object.hasOwn(value, "tone") && !validTone(value.tone))
     || (Object.hasOwn(value, "eyeHighlight") && !validEyeHighlight(value.eyeHighlight))
     || value.version !== 1 || !id(value.modelKey)
     || !(fields(model, ["source", "id", "name"]) && model.source === "bundled" && model.id === value.modelKey
