@@ -2,6 +2,25 @@ import { errors, type Locator, type Page } from "playwright";
 
 type PrepareStudioDrawingTarget = (timeoutMs: number) => Promise<void>;
 
+/** Advanced verification must open the full tool layout through the real visible control. */
+export async function ensureStudioFullTools(page: Page, timeoutMs: number): Promise<boolean> {
+  const focus = page.locator('html[data-studio-canvas-focus-mode="focus"]');
+  if (await focus.count() === 0) return false;
+  const deadline = Date.now() + timeoutMs;
+  const remaining = () => {
+    const value = deadline - Date.now();
+    if (value <= 0) throw new errors.TimeoutError("전체 도구 배치 전환 기한을 초과했습니다.");
+    return value;
+  };
+  const showAll = page.locator('[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible');
+  await showAll.waitFor({ state: "visible", timeout: remaining() });
+  if (await showAll.count() !== 1) throw new Error("보이는 모든 도구 보기 진입점은 하나여야 합니다.");
+  await showAll.click({ timeout: remaining() });
+  await page.locator('html[data-studio-canvas-focus-mode="full-tools"]').waitFor({ state: "attached", timeout: remaining() });
+  remaining();
+  return true;
+}
+
 interface StudioDrawingReadiness {
   readonly welcomeDismissed: boolean;
   /** 실제 닫기 증거와 구분한다. 현재 모바일 Clarity가 의도적으로 접은 안내다. */
@@ -25,12 +44,14 @@ interface DrawingReadinessOptions {
   dismissToolHints?: boolean;
   /** 빈 문서 진입/초기화에서는 안내 실제 닫기 또는 현재 Clarity의 명시적 접힘 상태를 확인한다. */
   requireWelcome?: boolean;
+  /** Advanced brush verification also needs full controls after a successful welcome dismissal. */
+  requireFullTools?: boolean;
   timeoutMs?: number;
 }
 
 async function reachDrawingUi(
   page: Page,
-  { requireWelcome = false, timeoutMs = 60_000, dismissCollapsedWelcome = false, dismissToolHints = false }: DrawingReadinessOptions,
+  { requireWelcome = false, requireFullTools = requireWelcome, timeoutMs = 60_000, dismissCollapsedWelcome = false, dismissToolHints = false }: DrawingReadinessOptions,
   target?: Locator,
   prepareTarget?: PrepareStudioDrawingTarget,
 ): Promise<StudioDrawingReadiness> {
@@ -77,6 +98,12 @@ async function reachDrawingUi(
       if (!overlayVisible && dismissToolHints && await page.getByRole("tooltip").first().isVisible()) {
         await page.keyboard.press("Escape");
         continue;
+      }
+      // The advanced gates need the full controls. A focus-mode collapsed start
+      // guide is still attested below after its mobile header and dock are visible.
+      if (!overlayVisible && requireFullTools && await stage.isVisible()) {
+        const remaining = deadline - Date.now();
+        if (remaining > 0 && await ensureStudioFullTools(page, Math.min(1_000, remaining))) continue;
       }
       const clarityMobileCollapsed = requireWelcome && !welcomeDismissed && !overlayVisible
         && await hasClarityMobileCollapsedGuide(page);
@@ -134,10 +161,11 @@ export async function prepareStudioDrawingUi(
   timeoutMs = 60_000,
 ): Promise<void> {
   const deadline = Date.now() + timeoutMs;
-  const { welcomeDismissed } = await waitForStudioDrawingReady(page, { timeoutMs });
+  const { welcomeDismissed } = await waitForStudioDrawingReady(page, { timeoutMs, requireFullTools: true });
   const documentReset = await clearRecovery(Math.max(0, deadline - Date.now()));
   await waitForStudioDrawingReady(page, {
     requireWelcome: documentReset || !welcomeDismissed,
+    requireFullTools: true,
     timeoutMs: Math.max(0, deadline - Date.now()),
   });
 }

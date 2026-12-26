@@ -4,23 +4,23 @@ import { prepareFilterMenuWorkspace } from "./studio-filter-menu-workspace";
 
 import type { Page } from "playwright";
 
-function fixture({ simple = true, projectOpen = false, moreCount = 1, workspaceCount = 1, dialogOpen = false, category = false, backCount = 1, backError, changedUrl, changedDensity, menuError, closeError, advanceMs = 0 }: {
+function fixture({ simple = true, projectOpen = false, moreCount = 1, workspaceCount = 1, dialogOpen = false, category = false, backCount = 1, backError, changedUrl, changedDensity, menuError, closeError, advanceMs = 0, focused = false }: {
   simple?: boolean; moreCount?: number; workspaceCount?: number; changedUrl?: string; changedDensity?: string;
   projectOpen?: boolean;
   dialogOpen?: boolean; category?: boolean; backCount?: number; backError?: Error;
-  menuError?: Error; closeError?: Error; advanceMs?: number;
+  menuError?: Error; closeError?: Error; advanceMs?: number; focused?: boolean;
 } = {}) {
   const state = { simple, dialog: dialogOpen, category, workspace: false, menu: projectOpen,
     url: "http://127.0.0.1:5194/studio/draft/work-1?tag=a&tag=b&workspace=draw#canvas", density: "comfortable" };
   const calls: string[] = [], timeouts: number[] = [];
-  let now = 0;
+  let now = 0; let focusMode = focused;
   if (advanceMs) vi.spyOn(Date, "now").mockImplementation(() => now);
   const step = ({ timeout }: { timeout: number }) => {
     expect(timeout).toBeGreaterThan(0); expect(timeout).toBeLessThanOrEqual(10_000);
     timeouts.push(timeout); now += advanceMs;
   };
   const clarity = { first() { return this; }, isVisible: async () => state.simple };
-  const more = { count: async () => moreCount, click: vi.fn(async (options: { timeout: number }) => {
+  const more = { count: async () => focusMode ? 0 : moreCount, click: vi.fn(async (options: { timeout: number }) => {
     if (state.dialog) throw new Error("열린 native 창 뒤의 더보기를 누를 수 없습니다.");
     step(options); calls.push("more"); state.dialog = true;
   }) };
@@ -72,6 +72,15 @@ function fixture({ simple = true, projectOpen = false, moreCount = 1, workspaceC
   const page = {
     url: () => state.url,
     locator: (selector: string) => {
+      if (selector === 'html[data-studio-canvas-focus-mode="focus"]') return { count: async () => Number(focusMode) };
+      if (selector === 'html[data-studio-canvas-focus-mode="full-tools"]') return {
+        waitFor: async (options: { state: string; timeout: number }) => { step(options); expect(options.state).toBe("attached"); expect(focusMode).toBe(false); calls.push("full-tools"); },
+      };
+      if (selector === '[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible') return {
+        count: async () => Number(focusMode),
+        waitFor: async (options: { state: string; timeout: number }) => { step(options); expect(options.state).toBe("visible"); expect(focusMode).toBe(true); },
+        click: async (options: { timeout: number }) => { step(options); expect(Object.keys(options)).toEqual(["timeout"]); calls.push("show-all"); focusMode = false; },
+      };
       if (selector === '[data-studio-editor="true"][data-studio-drawing-clarity="true"]') return clarity;
       if (selector === "#studio-app-shell") return shell;
       if (selector === 'summary[data-studio-clarity-more-trigger="true"]:visible') return more;
@@ -95,6 +104,17 @@ describe("실제 원고 도구 목적을 통한 필터 프로젝트 패널 준�
     expect(f.state.url).toBe(originalUrl); expect(f.state.density).toBe(originalDensity);
     expect(f.state.simple).toBe(true);
     expect(f.more.click.mock.calls[0]?.[0]).not.toHaveProperty("force");
+  });
+  it("집중 캔버스가 더보기를 숨겼으면 실제 전체 도구 전환 후 원래 경로와 유일한 메뉴를 검증한다", async () => {
+    const f = fixture({ focused: true });
+    await expect(prepareFilterMenuWorkspace(f.page)).resolves.toBe(true);
+    expect(f.calls).toEqual(["show-all", "full-tools", "more", "dialog-visible", "workspace", "project", "dialog-hidden", "menu-visible"]);
+  });
+  it.each([0, 2])("집중 캔버스를 전환해도 실제 더보기가 %i개면 실패한다", async (moreCount) => {
+    const f = fixture({ focused: true, moreCount });
+    await expect(prepareFilterMenuWorkspace(f.page)).rejects.toThrow("더보기 진입점은 하나");
+    expect(f.calls).toEqual(["show-all", "full-tools"]);
+    expect(f.more.click).not.toHaveBeenCalled();
   });
   it("이미 기존 배치이면 메뉴를 건드리지 않는다", async () => {
     const f = fixture({ simple: false });

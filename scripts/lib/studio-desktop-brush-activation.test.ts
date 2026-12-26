@@ -6,10 +6,11 @@ import { openStudioLayerNavigator } from "./studio-shell-interactions";
 
 vi.mock("./studio-shell-interactions", () => ({ openStudioLayerNavigator: vi.fn() }));
 
-function fixture({ visibleRail = true, propertiesSelected = false, lateClarity = false, inspectorVisible = propertiesSelected } = {}) {
+function fixture({ visibleRail = true, propertiesSelected = false, lateClarity = false, inspectorVisible = propertiesSelected, focused = false } = {}) {
   const calls: string[] = [];
   const timeouts: number[] = [];
   let inspectorOpen = inspectorVisible;
+  let focusMode = focused;
   let attempts = 0;
   const timeout = ({ timeout }: { timeout: number }) => {
     timeouts.push(timeout);
@@ -28,11 +29,12 @@ function fixture({ visibleRail = true, propertiesSelected = false, lateClarity =
   const toolbar = {
     waitFor: async (options: { state: string; timeout: number }) => {
       expect(options.state).toBe("visible"); timeout(options); calls.push("toolbar");
+      if (focusMode) throw new errors.TimeoutError("집중 캔버스에서 옵션이 숨겨져 있습니다.");
     },
     locator: (selector: string) => { expect(selector).toBe('[data-studio-brush-active-pill="true"]'); return pill; },
   };
   const pen = {
-    first() { return this; }, count: async () => visibleRail ? 1 : 0,
+    first() { return this; }, count: async () => visibleRail && !focusMode ? 1 : 0,
     click: vi.fn(async (options: { timeout: number }) => { timeout(options); calls.push("visible-pen"); }),
   };
   const inspector = {
@@ -46,6 +48,15 @@ function fixture({ visibleRail = true, propertiesSelected = false, lateClarity =
   const press = vi.fn(async (key: string) => { expect(key).toBe("b"); calls.push("keyboard-pen"); });
   const page = {
     locator: (selector: string) => {
+      if (selector === 'html[data-studio-canvas-focus-mode="focus"]') return { count: async () => Number(focusMode) };
+      if (selector === 'html[data-studio-canvas-focus-mode="full-tools"]') return {
+        waitFor: async (options: { state: string; timeout: number }) => { timeout(options); expect(options.state).toBe("attached"); expect(focusMode).toBe(false); calls.push("full-tools"); },
+      };
+      if (selector === '[data-studio-canvas-focus-bar="true"] [data-studio-canvas-focus-toggle="show-all-tools"]:visible') return {
+        count: async () => Number(focusMode),
+        waitFor: async (options: { state: string; timeout: number }) => { timeout(options); expect(options.state).toBe("visible"); expect(focusMode).toBe(true); },
+        click: async (options: { timeout: number }) => { timeout(options); expect(Object.keys(options)).toEqual(["timeout"]); calls.push("show-all"); focusMode = false; },
+      };
       if (selector === 'button[data-studio-rail-tool-id="pen"]:visible') return pen;
       if (selector === '[data-studio-draw-options="true"]') return toolbar;
       throw new Error(`예상하지 않은 PC 도구 선택자: ${selector}`);
@@ -77,6 +88,12 @@ describe("PC 정밀 브러시 검증의 실제 도구 진입", () => {
     expect(f.press).not.toHaveBeenCalled();
     expect(f.pen.click.mock.calls[0]?.[0]).not.toHaveProperty("force");
     expect(openStudioLayerNavigator).toHaveBeenCalledOnce();
+  });
+  it("기본 집중 캔버스에서 실제 모든 도구 보기 전환 후 펜과 검사기를 검증한다", async () => {
+    const f = fixture({ focused: true });
+    await activateDesktopPen(f.page);
+    expect(f.calls).toEqual(["show-all", "full-tools", "visible-pen", "toolbar", "pen-mode", "pill", "layers-ui", "inspector", "properties"]);
+    expect(f.press).not.toHaveBeenCalled();
   });
   it("검사기가 이미 보이면 다시 열지 않고 필요한 속성 탭만 준비한다", async () => {
     const f = fixture({ inspectorVisible: true }); await activateDesktopPen(f.page);
