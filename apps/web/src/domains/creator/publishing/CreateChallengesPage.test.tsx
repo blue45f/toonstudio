@@ -107,6 +107,9 @@ describe("CreateChallengesPage", () => {
     expect(await screen.findByRole("button", { name: "챌린지 공유: 비 오는 날" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "스튜디오에서 참여하기" })).toBeNull();
     expect(screen.queryByTestId("challenge-spark-remix-bar")).toBeNull();
+    const pastHeading = document.getElementById("challenge-past-title");
+    expect(pastHeading?.tagName).toBe("H2");
+    expect(pastHeading?.parentElement?.tagName).toBe("SUMMARY");
   });
 
   it("진행 중인 챌린지 상세에서 주제→3컷 스파크 리믹서로 3컷 구상을 섞고 스튜디오로 바로 이동할 수 있다", async () => {

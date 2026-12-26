@@ -89,6 +89,16 @@ function ChallengeDisclosure({
     details.addEventListener("keydown", closeOnEscape);
     return () => details.removeEventListener("keydown", closeOnEscape);
   }, []);
+  const labelContent = (
+    <>
+      <span>{title}</span>
+      {badge !== undefined ? (
+        <span className="rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
+          {badge}
+        </span>
+      ) : null}
+    </>
+  );
   return (
     <details
       ref={detailsRef}
@@ -97,20 +107,13 @@ function ChallengeDisclosure({
       className={cn("group border-y border-line [word-break:keep-all]", className)}
     >
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 py-2 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-        <span className="inline-flex items-center gap-2">
-          {titleId ? (
-            <h2 id={titleId} className="m-0 text-sm font-bold text-fg-2">
-              {title}
-            </h2>
-          ) : (
-            <span>{title}</span>
-          )}
-          {badge !== undefined ? (
-            <span className="rounded-md border border-line bg-raised px-1.5 py-0.5 font-mono text-xs font-semibold text-accent tabular-nums">
-              {badge}
-            </span>
-          ) : null}
-        </span>
+        {titleId ? (
+          <h2 id={titleId} className="m-0 inline-flex items-center gap-2 text-sm font-bold text-fg-2">
+            {labelContent}
+          </h2>
+        ) : (
+          <span className="inline-flex items-center gap-2">{labelContent}</span>
+        )}
         <ChevronDown
           size={15}
           aria-hidden="true"
