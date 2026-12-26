@@ -465,6 +465,28 @@ for (const viewport of viewports) {
       await expect(script).toHaveValue(first);
     });
 
+    test("회차 안내의 단계별 그림이 모두 열리고 추가한 단계의 완료 표시를 구분한다", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto("/studio/manual/episode-flow#next-episode", { waitUntil: "domcontentloaded" });
+      const section = page.getByRole("region", { name: "다음 화 초안과 컷 계획" });
+      const steps = section.getByRole("listitem");
+      const reassign = steps.filter({ hasText: "컷 연결 취소" }).getByRole("button");
+      const remove = steps.filter({ hasText: "대본만 삭제" }).getByRole("button");
+      await expect(reassign).toBeVisible();
+      await closeNotice(page);
+      const images = steps.locator("button img");
+      await expect(images).toHaveCount(await steps.count());
+      for (const image of await images.all()) {
+        await image.scrollIntoViewIfNeeded();
+        await image.evaluate(el => (el as HTMLImageElement).decode());
+      }
+      await reassign.click();
+      await expect(reassign).toHaveAttribute("aria-pressed", "true");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(reassign).toHaveAttribute("aria-pressed", "true");
+      await expect(remove).toHaveAttribute("aria-pressed", "false");
+    });
+
     test("두 탭에서 같은 대본을 고치면 경고를 화면 안에 표시하고 양쪽 편집을 보존한다", async ({ page, context }, info) => {
       const url = "/studio/p/episode-concurrent/story?view=script&uiMode=focus";
       const openScript = async (tab: Page) => {
