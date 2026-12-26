@@ -7,6 +7,7 @@ import { useI18n } from "@/shared/lib/i18n";
 import "./__tests__/scenario-device-database";
 import { MotionWebtoonPage } from "./MotionWebtoonPage";
 import type { MotionEpisode } from "./motion-webtoon-model";
+import type { AudioBufferLike } from "./motion-webtoon-flow-music";
 import { loadLastEpisodeId, loadMotionEpisode, saveMotionEpisode } from "./motion-webtoon-storage";
 
 function makeEpisode(id: string, titleKo = "공유 회차"): MotionEpisode {
@@ -110,6 +111,47 @@ describe("MotionWebtoonPage", () => {
       expect(episodeId).not.toBeNull();
       expect(episodeId && loadMotionEpisode(episodeId)?.titleKo).toBe("다시 저장되는 회차");
     });
+  });
+
+  it("회차 전환 전 시작한 오디오 디코딩이 새 회차 BGM에 연결되지 않는다", async () => {
+    saveMotionEpisode(makeEpisode("ep-music-first", "첫 회차"));
+    let finishOld: (audio: AudioBufferLike) => void = () => {};
+    const oldDecode = new Promise<AudioBufferLike>((resolve) => { finishOld = resolve; });
+    const silentBuffer = { duration: 1, sampleRate: 8000, numberOfChannels: 1, getChannelData: () => new Float32Array(8000) };
+    const decode = vi.fn().mockReturnValueOnce(oldDecode).mockResolvedValueOnce(silentBuffer);
+    const close = vi.fn(async () => {});
+    vi.stubGlobal("AudioContext", class { decodeAudioData = decode; close = close; });
+    const wav = (name: string) => {
+      const bytes = new Uint8Array(64);
+      bytes.set([0x52, 0x49, 0x46, 0x46], 0);
+      bytes.set([0x57, 0x41, 0x56, 0x45], 8);
+      return new File([bytes], name, { type: "audio/wav" });
+    };
+    try {
+      render(<MotionWebtoonPage />);
+      const firstPanel = screen.getByTestId("motion-flow-music-panel");
+      fireEvent.change(screen.getByTestId("motion-flow-music-file-input"), { target: { files: [wav("old-session.wav")] } });
+      await waitFor(() => expect(decode).toHaveBeenCalledTimes(1));
+      fireEvent.change(screen.getByPlaceholderText("회차 제목"), { target: { value: "첫 회차 편집" } });
+      expect(screen.getByTestId("motion-flow-music-panel")).toBe(firstPanel);
+      fireEvent.click(screen.getByTestId("mw-series-next-episode-btn"));
+      await act(async () => { finishOld(silentBuffer); await oldDecode; });
+      await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
+      expect(screen.queryByTestId("motion-flow-music-receipt")).toBeNull();
+      expect(screen.getByTestId("motion-flow-music-panel")).not.toBe(firstPanel);
+      fireEvent.change(screen.getByTestId("motion-flow-music-file-input"), { target: { files: [wav("new-session.wav")] } });
+      expect((await screen.findByTestId("motion-flow-music-receipt")).textContent).toContain("new-session.wav");
+      expect(screen.getByTestId("mw-export-custom-bgm-badge").textContent).toContain("new-session.wav");
+
+      // 에디터 내부에서 새 샘플 회차로 바꿔도 이미 적용한 BGM을 이어받지 않는다.
+      fireEvent.keyDown(screen.getByRole("button", { name: "더보기" }), { key: "Enter" });
+      fireEvent.click(screen.getByRole("menuitem", { name: "샘플 컷 열기" }));
+      expect((screen.getByPlaceholderText("회차 제목") as HTMLInputElement).value).toBe("샘플 회차");
+      expect(screen.queryByTestId("motion-flow-music-receipt")).toBeNull();
+      expect(screen.queryByTestId("mw-export-custom-bgm-badge")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("문서 제목을 모션 웹툰으로 설정한다", () => {
