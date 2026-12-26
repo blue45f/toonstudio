@@ -3,10 +3,9 @@ import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
-import { canSelectStudioBg3dBundledAsset, getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { offerStudioBg3dInitialLocation, offerStudioBg3dLocationAlignment, offerStudioBg3dLocationChange } from "./studio-bg3d-location-offer";
 import { firstStudioLocationLight, frameFirstStudioLocation } from "./studio-bg3d-stage-import";
-import { resolveStudioBg3dLibrarySource } from "./studio-bg3d-import-source-binding";
+import { resolveStudioBg3dLibrarySource, studioBg3dPlacementName } from "./studio-bg3d-import-source-binding";
 import { readSessionModelSource } from "./studio-bg3d-session-model-storage";
 import { createStudioBg3dAssetPlacementActions } from "./studio-bg3d-asset-placement-actions";
 import { applyStudioBg3dImageCharacterDefaults } from "./studio-bg3d-image-character-source";
@@ -120,6 +119,7 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
     return record;
   }
   h.ensureModelRootCached = ensureModelRootCached;
+  h.modelPlacementName = studioBg3dPlacementName;
   function publishPlacementSession(next: StudioBg3dPlacementSessionState): void {
     placementSessionRef.current = next;
     setPlacementSession(next);
@@ -200,11 +200,9 @@ export function attachStudioBg3dEditorPlacementHost(h: StudioBg3dEditorHostBag) 
           const root = R.readStudioBg3dModelCacheEntry(modelRootCacheRef.current, record.id, h.engineRuntime?.plan?.backend)?.root;
           if (!root) throw new Error("model-unavailable");
           const attachment = attachmentByStorageModelIdRef.current.get(record.id);
-          // 내장 장소의 기본 파일 이름만 바꾼다. 별도 파일이나 같은 해시로 연결한 임시 모델은 원래 이름을 쓴다.
-          const location = attachment?.source === "bundled" && modelId === record.id ? getStudioBg3dEnvironmentAsset(modelId) : null;
-          const name = location?.id === modelId && location.kind !== "prop" && canSelectStudioBg3dBundledAsset(modelId)
-            && location.sha256 === record.contentHash && location.byteSize === record.byteSize && location.fileName === record.name + ".glb"
-            ? location.name : record.name;
+          // 같은 해시로 대신 연결한 임시 모델은 이미 쓰던 이름을 유지한다.
+          const name = modelId === record.id && attachment?.hash === record.contentHash && attachment.byteSize === record.byteSize
+            ? studioBg3dPlacementName(modelId, record.name, attachment) : record.name;
           return {
             record,
             asset: scaleStudioBg3dMetricPlacementAsset({

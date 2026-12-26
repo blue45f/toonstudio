@@ -561,6 +561,7 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   ensureModelRootCached: (
     requestedId: string, session: StudioBg3dModalSession, isOperationCurrent: () => boolean, signal: AbortSignal,
   ) => Promise<Bg3dVerifiedStoredRecord | null>;
+  modelPlacementName?: typeof import("./studio-bg3d-import-source-binding").studioBg3dPlacementName;
   publishPlacementSession: (next: StudioBg3dPlacementSessionState) => void;
   locationChange?: import("./useStudioBg3dLocationChange").StudioBg3dLocationChange;
   initialLocation?: import("./studio-bg3d-location-offer").StudioBg3dInitialLocation;

@@ -6,9 +6,8 @@ import {
 } from "../workspace/background-3d-model";
 import { mergeStudioGeneric3dWorkflowMaps } from "../workspace/generic-3d-workflow-metadata";
 import {
-  bindStudioBg3dImageCharacterScale, expandStudioBg3dPlacementRecords, planStudioBg3dImportBindings,
+  bindStudioBg3dImageCharacterScale, expandStudioBg3dPlacementRecords, planStudioBg3dImportBindings, studioBg3dPlacementName,
 } from "./studio-bg3d-import-source-binding";
-
 import type { StudioBg3dEditorRecipeHost } from "./studio-bg3d-editor-recipe-run";
 import type { Bg3dModelUploadSource } from "./bg3d-model-library";
 import type {
@@ -491,8 +490,9 @@ export function createStudioBg3dModelImportActions(
               !initialCamera && plannedPlacements.length === 1 ? view => { openingView = view; } : undefined,
             );
             const skpSource = plannedSkpSourcePaths[index] == null ? null : { contentHash: record.contentHash, name: record.name };
+            const name = placement?.label ?? studioBg3dPlacementName(record.id, record.name, attachment);
             for (const instance of instances) {
-              stagedPlacements.push(nameNewStudioBg3dCustomModel(linkStudioBg3dSkpPlacement(instance, skpSource), placement?.label ?? record.name, {
+              stagedPlacements.push(nameNewStudioBg3dCustomModel(linkStudioBg3dSkpPlacement(instance, skpSource), name, {
                 primitives: liveScene.primitives, customModels: [...liveModels, ...stagedPlacements],
               }));
             }

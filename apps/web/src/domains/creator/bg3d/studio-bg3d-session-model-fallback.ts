@@ -2,7 +2,7 @@ import { readStudioBg3dImageCharacterSource } from "./studio-bg3d-image-characte
 import { StudioBg3dThreeOperationError, type BgCustomModelInstance } from "../workspace/background-3d-model";
 import { isStudioLocalDatabaseSoftDegradeError } from "../workspace/local-database-ownership";
 import { mergeStudioGeneric3dWorkflowMaps } from "../workspace/generic-3d-workflow-metadata";
-import { bindStudioBg3dImageCharacterScale, planStudioBg3dImportBindings } from "./studio-bg3d-import-source-binding";
+import { bindStudioBg3dImageCharacterScale, planStudioBg3dImportBindings, studioBg3dPlacementName } from "./studio-bg3d-import-source-binding";
 
 import { stageImportScene, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
 import { planStageRecast } from "./studio-stage-recast";
@@ -218,8 +218,9 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
           record.id, liveModels.length + stagedPlacements.length, scale, cached, mount, placement,
           !params.initialCamera && plannedPlacements.length === 1 ? view => { openingView = view; } : undefined,
         );
+        const name = placement?.label ?? studioBg3dPlacementName(record.id, record.name, attachment);
         for (const instance of instances) {
-          stagedPlacements.push(nameNewStudioBg3dCustomModel(instance, placement?.label ?? record.name, {
+          stagedPlacements.push(nameNewStudioBg3dCustomModel(instance, name, {
             primitives: liveScene.primitives, customModels: [...liveModels, ...stagedPlacements],
           }));
         }

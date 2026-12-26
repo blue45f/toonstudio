@@ -6,6 +6,7 @@ import { studioBg3dSkpImportSession } from "./studio-bg3d-skp-import-session";
 import { createSkpReportFixture } from "./studio-bg3d-skp.test-fixture";
 import { createStudioBg3dCacheTestEntry, createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 import { studioBg3dModelCacheKey } from "./studio-bg3d-model-material-variant";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 import type { StudioBg3dSkpImportOptions } from "./studio-bg3d-skp-import";
 import type { Bg3dVerifiedStoredRecord } from "./bg3d-model-library";
@@ -200,6 +201,29 @@ beforeEach(() => {
   runtime.convert.mockResolvedValue([new Blob([new Uint8Array([1])])]);
   runtime.plan.mockReturnValue(planOf({ format: "glb", primaryPath: "prop.glb" }));
   runtime.loadSkpRun.mockImplementation(() => import("./studio-bg3d-skp-import-run"));
+});
+
+describe("검수된 캐릭터 GLB 직접 가져오기", () => {
+  it.each([undefined, "카페 주인"])("새 배치에는 검수명보다 지정한 배역명(%s)을 우선하고 원본 연결을 유지한다", async label => {
+    const entry = webtoonStageModel("eunha", "mobile");
+    const record = { ...storedRecord("model-1"), name: "eunha-mobile", contentHash: "sha256:" + entry.sha256, byteSize: entry.byteLength };
+    const primary = file(record.name + ".glb");
+    const item = { format: "glb", primaryPath: primary.name, primary };
+    runtime.plan.mockReturnValueOnce(planOf(item));
+    runtime.importVerified.mockResolvedValueOnce([record]);
+    runtime.getStored.mockResolvedValueOnce(record);
+    const h = harness();
+    const committed = await h.actions().importModelFiles(
+      [primary], RIGHTS, undefined, undefined, label ? [{ label }] : undefined,
+    );
+    expect(committed, JSON.stringify(h.context.setError.mock.calls)).toBe(true);
+    expect(h.context.replaceCanonicalDocumentState.mock.calls[0]?.[0]).toMatchObject({
+      customModels: [{ modelId: record.id, name: (label ?? "은하") + " 1" }],
+    });
+    expect(h.context.attachmentByStorageModelIdRef.current.get(record.id)).toMatchObject({
+      hash: record.contentHash, name: record.name, source: "local-library", rights: RIGHTS,
+    });
+  });
 });
 
 describe("importModelFiles with AI use chosen on the rights form", () => {

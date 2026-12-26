@@ -1,7 +1,14 @@
+import { getLang } from "@/shared/lib/i18n";
+import { resolveBundledVrmDisplayName } from "../vrm/studio-vrm-display-name";
 import {
   normalizeStudioGeneric3dSourceFormat,
   parseStudioGeneric3dWorkflowMetadata,
 } from "../workspace/generic-3d-workflow-metadata";
+import {
+  canSelectStudioBg3dBundledAsset, getStudioBg3dEnvironmentAsset, getStudioBg3dEnvironmentAssetByHash,
+} from "./studio-bg3d-environment-catalog";
+import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { stageCatalogEntryForHash } from "./studio-stage-model-identity";
 import { createStudioBg3dModelAttachment } from "./studio-bg3d-model-library-loader";
 import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 import { StudioBg3dModelPlacementAdmissionError } from "./studio-bg3d-model-placement-admission";
@@ -23,6 +30,26 @@ import type { StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 type BindingContext = Pick<StudioBg3dModelImportActionsContext,
   "attachmentByStorageModelIdRef" | "storageModelIdByAttachmentIdRef" | "genericModelClassifications"
   | "modelRootCacheRef" | "materialBackend">;
+
+/** 검증된 첨부의 기본 파일명만 새 개체의 표시명으로 바꾼다. 보관함·원고의 원본과 권리는 유지한다. */
+export function studioBg3dPlacementName(
+  modelId: string, name: string, attachment: Pick<StudioBg3dModelAttachment, "hash" | "byteSize" | "source">,
+): string {
+  const { hash, byteSize, source } = attachment;
+  const asset = source === "bundled" ? getStudioBg3dEnvironmentAsset(modelId) : getStudioBg3dEnvironmentAssetByHash(hash);
+  if (source === "bundled" && asset?.id !== modelId) return name;
+  if (asset && (asset.sha256 !== hash || asset.byteSize !== byteSize || asset.fileName !== name + ".glb"
+    || !canSelectStudioBg3dBundledAsset(asset.id))) return name;
+  // 물레처럼 두 목록에 모두 있는 소품은 같은 검수본의 번역을 쓴다.
+  const entry = stageCatalogEntryForHash(hash);
+  if (!entry || (asset && entry.id !== asset.id)) return asset?.name ?? name;
+  const fileStem = entry.assetUrl.split("/").pop()?.replace(/\.(?:glb|vrm)$/iu, "");
+  if (entry.byteLength !== byteSize || (entry.id !== name && fileStem !== name)
+    || !canSelectStudioStageCatalogEntry(entry)) return name;
+  const locale = getLang();
+  const label = locale === "ko" ? entry.labelKo : entry.labelEn;
+  return entry.kind === "vrm-character" ? resolveBundledVrmDisplayName(entry.id, label, locale) : label;
+}
 
 function sourceConflict(): never {
   throw new StudioBg3dModelPlacementAdmissionError("cached-record-mismatch",

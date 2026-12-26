@@ -105,6 +105,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
         const options = picker.locator("option:enabled");
         await expect(options).toHaveCount(1, { timeout: PREPARE });
+        await expect(options.first()).toContainText("원목 서랍 책상");
         const desk = await options.getAttribute("value");
         if (!desk) throw new Error("책상 식별자가 없어요.");
         if (await picker.inputValue() !== desk) await picker.selectOption(desk);

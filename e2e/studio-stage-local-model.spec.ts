@@ -77,7 +77,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       expect(scene.nodes).toHaveLength(3);
       expect(scene.attachments).toHaveLength(3);
       const actor = scene.nodes.find(item => item.name.includes("시안"));
-      const local = scene.nodes.find(item => item.name.includes("eunha"));
+      const local = scene.nodes.find(item => item.name.includes("은하"));
       if (!actor || !local) throw new Error("원래 인물과 외부에서 가져온 인물이 모두 있어야 합니다.");
       const [x, , z] = actor.transform.position;
       expect(local.pose?.enabled).toBe(true);

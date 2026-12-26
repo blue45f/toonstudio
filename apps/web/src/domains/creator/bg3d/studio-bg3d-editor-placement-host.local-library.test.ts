@@ -29,6 +29,7 @@ import { bindConsumerReleaseFixture, consumerReleaseFixture, isConsumerCatalogUr
 import { findStudioBg3dBundleAssetByHash, loadStudioBg3dBundleThemePacks, resetStudioBg3dBundleThemePacksCache } from "./studio-bg3d-bundle-theme-packs";
 import { resolveStudioBg3dDeviceQuality } from "./studio-bg3d-device-quality";
 import { STUDIO_BG3D_ENVIRONMENT_ASSETS } from "./studio-bg3d-environment-catalog";
+import { STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { attachStudioBg3dEditorPlacementHost } from "./studio-bg3d-editor-placement-host";
 import { disposeSharedStudioBg3dValidationWorker } from "./studio-bg3d-glb-validation-worker-client";
 import { StudioBg3dValidationWorkerTestFixture } from "./studio-bg3d-glb-validation-worker.test-fixture";
@@ -291,25 +292,35 @@ describe("실제 저장 모델을 사용하는 템플릿의 로컬 원본 복원
     } };
   }
 
-  it("검수된 내장 장소는 첫 미리보기와 배치에 카탈로그 이름을 쓰고 원본 파일명과 직접 붙인 이름은 유지한다", async () => {
-    const asset = STUDIO_BG3D_ENVIRONMENT_ASSETS.find(item => item.fileName === "botanical_glasshouse.glb");
-    if (!asset) throw new Error("유리온실 원본이 없습니다.");
+  it.each([
+    ["botanical_glasshouse.glb", "햇살 드는 유리온실"],
+    ["study-desk-desktop.glb", "원목 서랍 책상"],
+    ["study-desk-mobile.glb", "원목 서랍 책상"],
+  ])("%s 미리보기와 배치에는 검수명을 쓰고 원본 파일명과 직접 붙인 이름은 유지한다", async (fileName, name) => {
+    const asset = [...STUDIO_BG3D_ENVIRONMENT_ASSETS, ...STUDIO_BG3D_REVIEWED_PROPS_MOBILE]
+      .find(item => item.fileName === fileName);
+    if (!asset) throw new Error(fileName + " 원본이 없습니다.");
     const host = templateHost(await storedTemplateFixture());
     const bytes = readFileSync(new URL("../../../../public" + asset.url, import.meta.url));
+    // 책상 GLB가 포함하는 텍스처는 브라우저의 비트맵 디코더만 대체한다.
+    const readEmbedded = globalThis.fetch;
+    vi.stubGlobal("self", globalThis);
+    vi.stubGlobal("createImageBitmap", async () => ({ width: 1, height: 1, close: vi.fn() }));
     vi.stubGlobal("fetch", async (url: string) => {
+      if (String(url).startsWith("blob:")) return readEmbedded(url);
       expect(String(url)).toContain(asset.url);
       return new Response(Uint8Array.from(bytes));
     });
     const { preview, confirm } = preparePlacement(host);
     expect(await host.h.addCustomModelToScene?.(asset.id), JSON.stringify(host.setError.mock.calls)).toBe(true);
-    expect(preview).toHaveBeenCalledWith(expect.objectContaining({ modelId: asset.id, name: "햇살 드는 유리온실" }));
+    expect(preview).toHaveBeenCalledWith(expect.objectContaining({ modelId: asset.id, name }));
     confirm();
-    expect(host.current.customModels[0]?.name).toBe("햇살 드는 유리온실 1");
+    expect(host.current.customModels[0]?.name).toBe(name + " 1");
     expect(host.attachments.get(asset.id)).toMatchObject({ source: "bundled", name: asset.fileName, hash: asset.sha256 });
     host.current.customModels[0].name = "어머니의 정원";
     expect(await host.h.addCustomModelToScene?.(asset.id)).toBe(true);
     confirm();
-    expect(host.current.customModels.map(model => model.name)).toEqual(["어머니의 정원", "햇살 드는 유리온실 1"]);
+    expect(host.current.customModels.map(model => model.name)).toEqual(["어머니의 정원", name + " 1"]);
   });
 
   it("같은 파일의 보관함 ID로 다시 배치할 때 임시 ID의 첨부와 렌더 캐시를 끝까지 공유한다", async () => {

@@ -1,5 +1,7 @@
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
-import { isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, type StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import {
+  isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, STUDIO_STAGE_VRM_CHARACTER_CATALOG, type StudioStageActorCatalogEntry,
+} from "./studio-stage-actor-catalog";
 import { STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { STUDIO_STAGE_CATALOG_PROPS } from "./studio-stage-mcp-prop-catalog";
 import { STUDIO_STAGE_INSPECTED_SETS } from "./studio-stage-set-review-receipts";
@@ -13,6 +15,7 @@ interface CatalogIdentity {
   readonly id: string;
   readonly kind: ModelKind;
   readonly propAssetId?: string;
+  readonly entry?: StudioStageActorCatalogEntry;
 }
 
 const characters = new Map<string, WebtoonStageActor>(WEBTOON_STAGE_CAST.flatMap(name =>
@@ -43,7 +46,7 @@ function register(index: Map<string, CatalogIdentity | null>, key: string, ident
 }
 
 function indexEntry(entry: StudioStageActorCatalogEntry, kind: ModelKind, propAssetId?: string) {
-  const identity = { id: entry.id, kind, propAssetId };
+  const identity = { id: entry.id, kind, propAssetId, entry };
   register(byHash, entry.sha256.toLowerCase(), identity);
   for (const name of [entry.id, entry.labelKo, entry.labelEn, entry.essentialCatalogId, entry.assetUrl.split("/").pop()]) {
     register(byName, canonicalName(name), identity);
@@ -69,6 +72,12 @@ for (const profile of ["desktop", "mobile"] as const) {
     const kind = model === "linden-stool" || model === "linden-tea" ? "prop" : "environment";
     indexEntry(webtoonStageModel(model, profile), kind);
   }
+}
+
+/** 원고 복원용·중복 해시와 새 선택에서 제외된 VRM에는 카탈로그 이름을 붙이지 않는다. */
+export function stageCatalogEntryForHash(hash: string) {
+  const entry = hash.startsWith("sha256:") ? byHash.get(hash.slice(7))?.entry : undefined;
+  return entry?.kind === "vrm-character" && !STUDIO_STAGE_VRM_CHARACTER_CATALOG.includes(entry) ? undefined : entry;
 }
 
 /** 보관함의 모델 ID와 배치된 개체 ID를 구분한다. 파일 해시가 있으면 표시명만으로 다른 소품을 연결하지 않는다. */
