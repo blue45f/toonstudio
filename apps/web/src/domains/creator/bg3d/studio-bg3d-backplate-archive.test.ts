@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildStudioProjectArchive, importStudioProjectArchive } from "../project/project-archive";
 import { encodePublishRasterPng } from "../wasm64/publish-continuity-resilience/publish-raster-png";
-import { createStudioBg3dBackplateSettings } from "../contracts/studio-bg3d-scenery-settings";
+import { createStudioBg3dBackplateSettings, type StudioBg3dBackplateAsset } from "../contracts/studio-bg3d-scenery-settings";
 import { collectStudioBg3dBackplateArchiveAttachments, collectStudioBg3dBackplateArchivePlan, restoreStudioBg3dBackplateArchive,
   verifyStudioBg3dBackplateArchive } from "./studio-bg3d-backplate-archive";
 import { hashStudioBg3dBackplateBytes, storeStudioBg3dBackplateBytes } from "./studio-bg3d-backplate-storage";
 import { inspectStudioBg3dSixPassArchiveSceneBytes } from "../scene-3d/core-runtime/bg3d-six-pass/studio-bg3d-six-pass-project-archive";
 import { DEFAULT_STUDIO_BG3D_SIX_PASS_LT } from "../contracts/studio-bg3d-six-pass-settings";
+import { projectStudioBg3dDocumentToScene3d } from "../scene-3d/core-runtime/studio-scene3d-bg3d-projection";
+import { createStudioScene3dVersionedCut } from "../scene-3d/core-runtime/studio-scene3d-shot-versions";
 import { captureStudioBg3dShot, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dSceneDocument,
   serializeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 
@@ -46,6 +48,76 @@ describe("2D 배경 이미지의 실제 프로젝트 아카이브", () => {
     });
     await restoreStudioBg3dBackplateArchive(imported, store);
     expect(store).toHaveBeenCalledOnce(); expect(store).toHaveBeenCalledWith(f.bytes, { expected: f.asset });
+  });
+  it("현재 장면과 실제 고정 컷의 서로 다른 원본 배경을 아카이브에서 모두 복원한다", async () => {
+    const f = await fixture();
+    const originalBytes = Uint8Array.from(encodePublishRasterPng(new Uint8ClampedArray([0, 0, 255, 255]), 1, 1));
+    const originalAsset = { hash: await hashStudioBg3dBackplateBytes(originalBytes), byteSize: originalBytes.length,
+      mime: "image/png", width: 1, height: 1 } as const;
+    const original = normalizeStudioBg3dSceneDocument({ ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+      background: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.background, backplate: createStudioBg3dBackplateSettings(originalAsset) } });
+    const originalShot = captureStudioBg3dShot(original, { id: "original-shot", name: "고정 원본 컷" });
+    if (!originalShot) throw Error("고정 컷 fixture 실패");
+    const cut = createStudioScene3dVersionedCut({ id: "cut:pinned-original", name: "고정 원본",
+      scene: projectStudioBg3dDocumentToScene3d({ documentId: "project:pinned-original", source: originalShot, viewportAspectRatio: 1 }),
+      characters: {}, legacyBg3d: originalShot });
+    const scene = normalizeStudioBg3dSceneDocument({ ...f.scene, pinnedVersionedCut: cut });
+    f.project.pagesList[0]!.elements[0]!.bg3dScene = scene;
+    const read = vi.fn(async (asset: StudioBg3dBackplateAsset) => {
+      if (asset.hash === originalAsset.hash) return Uint8Array.from(originalBytes);
+      if (asset.hash === f.asset.hash) return Uint8Array.from(f.bytes);
+      throw Error("예상하지 않은 원본 참조");
+    });
+    await expect(collectStudioBg3dBackplateArchiveAttachments(f.project, {
+      read: async (asset) => {
+        if (asset.hash === originalAsset.hash) throw Error("고정 원본이 기기에 없음");
+        return Uint8Array.from(f.bytes);
+      },
+    })).rejects.toThrow("고정 원본이 기기에 없음");
+    const attachments = await collectStudioBg3dBackplateArchiveAttachments(f.project, { read });
+    const built = await buildStudioProjectArchive({ project: f.project, attachments }, { crc32ExecutionMode: "direct-headless" });
+    const imported = await importStudioProjectArchive(built.blob);
+    const store = vi.fn<typeof storeStudioBg3dBackplateBytes>(async (_bytes, options) => {
+      if (!options?.expected) throw Error("검증 참조 없음"); return options.expected;
+    });
+    await restoreStudioBg3dBackplateArchive(imported, store);
+    expect(built.isSelfContained).toBe(true);
+    expect(built.manifest.attachments).toHaveLength(2);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(read).toHaveBeenCalledWith(originalAsset, expect.any(Object));
+    const originalPointer = "/pagesList/0/elements/0/bg3dScene/pinnedVersionedCut/source/legacyBg3d";
+    const plan = collectStudioBg3dBackplateArchivePlan(imported.project);
+    expect(plan.find(group => group.asset.hash === originalAsset.hash)?.references.map(ref => ref.pointer)).toEqual([
+      originalPointer + "/background/backplate/asset/hash",
+      originalPointer + "/shots/0/background/backplate/asset/hash",
+    ]);
+    expect(store).toHaveBeenCalledTimes(2);
+    expect(store).toHaveBeenCalledWith(f.bytes, { expected: f.asset });
+    expect(store).toHaveBeenCalledWith(originalBytes, { expected: originalAsset });
+    const restoredElement = imported.project.pagesList[0]?.elements[0];
+    if (!restoredElement || !("bg3dScene" in restoredElement)) throw Error("원본 장면 없음");
+    const restoredScene = serializeStudioBg3dSceneDocument(restoredElement.bg3dScene);
+    const expectedScene = serializeStudioBg3dSceneDocument(scene);
+    if (!restoredScene || !expectedScene) throw Error("장면 직렬화 실패");
+    expect(JSON.parse(restoredScene)).toEqual(JSON.parse(expectedScene));
+    expect(restoredElement.bg3dScene).toHaveProperty("pinnedVersionedCut.sourceHash", cut.sourceHash);
+  });
+  it("같은 원본 배경을 보이는 장면과 고정 컷이 공유하면 첨부 하나에 네 참조를 보존한다", async () => {
+    const f = await fixture();
+    const cut = createStudioScene3dVersionedCut({ id: "cut:shared-original", name: "같은 원본",
+      scene: projectStudioBg3dDocumentToScene3d({ documentId: "project:shared-original", source: f.scene, viewportAspectRatio: 1 }),
+      characters: {}, legacyBg3d: f.scene });
+    f.project.pagesList[0]!.elements[0]!.bg3dScene = normalizeStudioBg3dSceneDocument({ ...f.scene, pinnedVersionedCut: cut });
+    const read = vi.fn(async () => Uint8Array.from(f.bytes));
+    const attachments = await collectStudioBg3dBackplateArchiveAttachments(f.project, { read });
+    expect(read).toHaveBeenCalledOnce();
+    expect(attachments).toHaveLength(1);
+    expect(attachments[0]?.documentReferences).toHaveLength(4);
+    const built = await buildStudioProjectArchive({ project: f.project, attachments }, { crc32ExecutionMode: "direct-headless" });
+    expect(built.manifest.attachments).toHaveLength(1);
+    expect(built.isSelfContained).toBe(true);
+    const imported = await importStudioProjectArchive(built.blob);
+    expect(collectStudioBg3dBackplateArchivePlan(imported.project)[0]?.references).toHaveLength(4);
   });
   it("이미지의 SHA는 같아도 아카이브의 정확한 포인터가 없으면 거부한다", async () => {
     const f = await fixture();

@@ -33,6 +33,11 @@ export function collectStudioBg3dBackplateArchivePlan(project: unknown): Plan[] 
       scene.shots?.forEach((shot, index) => {
         if (shot.background?.backplate) add(shot.background.backplate.asset, `${pointer}/shots/${index}/background/backplate/asset/hash`);
       });
+      // The versioned cut retains its own validated scene and background, not just the visible scene.
+      // Reuse the same traversal and budgets, preserving the original archive pointer.
+      if (scene.pinnedVersionedCut?.source.legacyBg3d) {
+        visit(scene.pinnedVersionedCut.source.legacyBg3d, `${pointer}/pinnedVersionedCut/source/legacyBg3d`, depth + 3);
+      }
     } else if (Array.isArray(value)) value.forEach((entry, index) => visit(entry, `${pointer}/${index}`, depth + 1));
     else for (const [key, entry] of Object.entries(value)) visit(entry, `${pointer}/${key.replace(/~/gu, "~0").replace(/\//gu, "~1")}`, depth + 1);
     seen.delete(value);
