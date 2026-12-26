@@ -29,8 +29,12 @@ use ws::handshake::{format_ws_switching_protocols, validate_ws_upgrade_request};
 
 pub const MAX_NATIVE_WS_CONNECTIONS: usize = 512;
 
+#[inline]
 fn matches_segment(path: &str, prefix: &str) -> bool {
-    path == prefix || path.starts_with(&format!("{prefix}/"))
+    path == prefix
+        || path
+            .strip_prefix(prefix)
+            .is_some_and(|rest| rest.starts_with('/'))
 }
 
 pub fn is_native_realtime_path(path: &str, config: &ServerConfig) -> bool {
