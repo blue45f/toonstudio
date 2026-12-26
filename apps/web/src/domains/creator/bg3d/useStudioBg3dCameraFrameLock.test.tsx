@@ -1,21 +1,26 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   canUseStudioBg3dOrbit,
   useStudioBg3dCameraFrameLock,
-  useStudioBg3dFrameLockMode,
+  useStudioBg3dViewportMode,
 } from "./useStudioBg3dCameraFrameLock";
 
 afterEach(cleanup);
 
+function useViewport(simplified: boolean, isCapturing = false, isBatchRenderingShots = false) {
+  const current = useStudioBg3dCameraFrameLock("work:1");
+  const [isQuadView, setIsQuadView] = useState(false);
+  const host = { ...current, isQuadView, setIsQuadView, isCapturing, isBatchRenderingShots };
+  const mode = useStudioBg3dViewportMode(simplified, host);
+  return { ...host, ...mode };
+}
+
 describe("구도 보호와 안내선", () => {
   it("같은 캔버스에서 정밀 도구를 열면 안내선은 유지하고 카메라는 바로 편집할 수 있다", () => {
-    const frame = renderHook((simplified: boolean) => {
-      const current = useStudioBg3dCameraFrameLock("work:1");
-      useStudioBg3dFrameLockMode(simplified, current.cameraFrameLocked, current.setCameraFrameLocked);
-      return current;
-    }, { initialProps: true });
+    const frame = renderHook((simplified: boolean) => useViewport(simplified), { initialProps: true });
     expect(canUseStudioBg3dOrbit(frame.result.current)).toBe(true);
     act(() => {
       frame.result.current.setCompositionGuideMode("ruleOfThirds");
@@ -27,6 +32,44 @@ describe("구도 보호와 안내선", () => {
     expect(canUseStudioBg3dOrbit(frame.result.current)).toBe(true);
     frame.rerender(true);
     expect(frame.result.current.cameraFrameLocked).toBe(false);
+  });
+
+  it("도우미로 돌아오면 4분할과 자동 회전을 끝내고 고정을 풀거나 정밀 화면을 다시 열어도 재생하지 않는다", () => {
+    const frame = renderHook((simplified: boolean) => useViewport(simplified), { initialProps: false });
+    act(() => {
+      frame.result.current.setCompositionGuideMode("ruleOfThirds");
+      frame.result.current.setIsQuadView(true);
+      frame.result.current.setTurntableRunning(true);
+    });
+    expect(frame.result.current).toMatchObject({ isQuadView: true, turntableRunning: true });
+    frame.rerender(true);
+    expect(frame.result.current).toMatchObject({
+      isQuadView: false, turntableRunning: false, compositionGuideMode: "ruleOfThirds",
+    });
+    act(() => frame.result.current.setCameraFrameLocked(true));
+    expect(frame.result.current.cameraFrameLocked).toBe(true);
+    act(() => frame.result.current.setCameraFrameLocked(false));
+    expect(frame.result.current.turntableRunning).toBe(false);
+    frame.rerender(false);
+    expect(frame.result.current).toMatchObject({ isQuadView: false, turntableRunning: false });
+    act(() => frame.result.current.setTurntableRunning(true));
+    expect(frame.result.current.turntableRunning).toBe(true);
+  });
+
+  it.each(["한 컷", "여러 컷"])("%s 촬영은 주 카메라의 영역을 유지하고 끝나면 도우미를 단일 뷰로 복원한다", kind => {
+    const initialProps = { simplified: false, busy: false };
+    const frame = renderHook(({ simplified, busy }: typeof initialProps) =>
+      useViewport(simplified, busy && kind === "한 컷", busy && kind === "여러 컷"), { initialProps });
+    act(() => {
+      frame.result.current.setIsQuadView(true);
+      frame.result.current.setTurntableRunning(true);
+    });
+    frame.rerender({ simplified: false, busy: true });
+    expect(frame.result.current.turntableRunning).toBe(true);
+    frame.rerender({ simplified: true, busy: true });
+    expect(frame.result.current).toMatchObject({ isQuadView: true, turntableRunning: false });
+    frame.rerender({ simplified: true, busy: false });
+    expect(frame.result.current).toMatchObject({ isQuadView: false, turntableRunning: false });
   });
 
   it("원고를 바꾸거나 모달을 닫으면 임시 상태를 비우고 이전 원고의 지연된 변경을 거절한다", () => {
