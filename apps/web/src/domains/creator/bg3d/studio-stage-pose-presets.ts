@@ -6,7 +6,8 @@
  * 복잡한 본 트리를 뒤지지 않고 원클릭 포즈와 부위별 슬라이더로 즉시 연기 연출이 가능하게 한다.
  */
 
-import { portraitPose, restHandAtWaist } from "./studio-stage-portrait-pose";
+import type { StageArmClearance, StageSleeveTurn } from "./studio-stage-arm-contact";
+import { fitStageArms, portraitPose } from "./studio-stage-portrait-pose";
 import { STAGE_VRM_DIALOGUE_GESTURE, STAGE_VRM_ROOMY_SLEEVES, seatedOverSkirt, webtoonStanding } from "./studio-stage-vrm-gestures";
 
 export type StageHumanoidBoneSlot =
@@ -41,6 +42,10 @@ export interface StageJointDescriptorLike {
   readonly waistContact?: number;
   /** 짝다리 자세에서 옷을 피해 늘어뜨린 팔을 여는 각도(도). */
   readonly freeArmDegrees?: number;
+  /** 늘어뜨린 팔과 무릎에 놓은 팔의 의상별 여유각(도). */
+  readonly armClearance?: StageArmClearance;
+  /** 팔짱 자세에서 소매에 맞춰 추가하는 로컬 X·Z 회전(도). */
+  readonly crossedSleeve?: StageSleeveTurn;
 }
 
 export interface StagePoseEulerDegrees {
@@ -705,8 +710,7 @@ export function buildStagePoseJointOverrides(
 ): readonly { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] }[] {
   const { slots, calibrated, extended, webtoon } = resolveStageHumanoidRig(joints);
   const portrait = portraitPose(joints, slots, preset);
-  const waist = preset.id === "contrapposto-idle" && slots.get("rightHand")?.waistContact;
-  if (portrait) return waist ? restHandAtWaist(joints, slots, portrait) : portrait;
+  if (portrait) return fitStageArms(joints, slots, preset.id, portrait);
   const extension = extended ? preset.extendedArmRigDeg : undefined;
   const standing = webtoon ? preset.webtoonStandingDeg : undefined;
   const seated = webtoon ? preset.webtoonSeatedDeg : undefined;
@@ -730,8 +734,7 @@ export function buildStagePoseJointOverrides(
       }
     }
   }
-  const overrides = buildStageJointAngleOverrides(slots, rotations);
-  return waist ? restHandAtWaist(joints, slots, overrides) : overrides;
+  return fitStageArms(joints, slots, preset.id, buildStageJointAngleOverrides(slots, rotations));
 }
 
 /** 같은 배역의 여러 연기 후보를 비교할 때 관절 이름과 축은 한 번만 찾는다. */

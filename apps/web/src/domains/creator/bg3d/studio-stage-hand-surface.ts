@@ -1,9 +1,9 @@
 import { BufferAttribute, Vector3, type BufferGeometry, type Object3D, type SkinnedMesh } from "three";
 
 import { rememberStudioBg3dShadedSurface } from "./studio-bg3d-material-compatibility";
+import { rememberStageArmContact } from "./studio-stage-arm-contact";
 import { illustrated } from "./studio-stage-illustrated-models";
 import { rememberStageThumbContact } from "./studio-stage-thumb-contact";
-import { rememberStageWaistContact } from "./studio-stage-waist-contact";
 
 const verifiedActors = new Map<string, (typeof illustrated)[keyof typeof illustrated]>();
 for (const entry of Object.values(illustrated)) {
@@ -181,7 +181,7 @@ export function prepareStageHandSurface(root: Object3D, verifiedHash: string): v
   if (prepared.has(mesh.geometry) && "thumbContact" in actor) {
     rememberStageThumbContact(mesh.geometry, actor.thumbContact);
   }
-  if (prepared.has(mesh.geometry) && "waistContact" in actor && typeof actor.waistContact === "number") {
-    rememberStageWaistContact(mesh.geometry, actor.waistContact, actor.freeArmDegrees);
+  if (prepared.has(mesh.geometry) && actor.kind === "rigged-character") {
+    rememberStageArmContact(mesh.geometry, actor);
   }
 }

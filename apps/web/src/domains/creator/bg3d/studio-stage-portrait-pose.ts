@@ -165,29 +165,73 @@ function aimArm(
 
 type Turn = { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] };
 
+/** 완성된 기본 팔짱 자세에서 팔만 소매 쪽으로 옮긴다. 손목 각도와 손가락 자세는 유지한다. */
+function restHandsOnSleeves(slots: Slots, turns: readonly Turn[]): readonly Turn[] {
+  const left = slots.get("leftLowerArm"), right = slots.get("rightLowerArm");
+  if (!left?.crossedSleeve || !right?.crossedSleeve) return turns;
+  const arms = [left, right, slots.get("leftUpperArm"), slots.get("rightUpperArm")];
+  return turns.map(turn => {
+    const offset = arms.find(arm => arm?.key === turn.jointKey)?.crossedSleeve;
+    if (!offset) return turn;
+    const [x, z] = offset;
+    const adjusted = new Quaternion(...turn.rotation).multiply(rotation([x, 0, z]));
+    return { jointKey: turn.jointKey, rotation: adjusted.normalize().toArray() };
+  });
+}
+
 function applyTurn(parent: Quaternion, bone: Frame, turns: readonly Turn[]) {
   const turn = turns.find(item => item.jointKey === bone.key);
   return turn && parent.multiply(bone.rotation).multiply(new Quaternion(...turn.rotation))
     .multiply(bone.rotation.clone().invert()).normalize();
 }
 
-// 정면이 +Z인 모델 좌표계에서 왼쪽 위팔을 연다. 팔꿈치 굽힘과 손등의 방향은 그대로 둔다.
-function clearFreeArm(changes: Offset[], slots: Slots, turns: readonly Turn[], chest: Quaternion) {
-  const degrees = slots.get("leftUpperArm")?.freeArmDegrees;
-  if (!degrees || !Number.isFinite(degrees) || degrees < 0 || degrees > 30) return;
-  const arm = frame(slots.get("leftUpperArm")), elbow = frame(slots.get("leftLowerArm")), wrist = frame(slots.get("leftHand"));
+// 어깨에서 팔 전체를 돌린 뒤 손목만 반대로 돌려 팔꿈치 굽힘과 손등의 방향을 보존한다.
+function swingArm(
+  changes: Offset[], slots: Slots, turns: readonly Turn[], chest: Quaternion,
+  side: Side, degrees: number, seated = false,
+) {
+  if (!Number.isFinite(degrees) || degrees <= 0 || degrees > 30) return;
+  const arm = frame(slots.get(`${side}UpperArm`));
+  const elbow = frame(slots.get(`${side}LowerArm`));
+  const wrist = frame(slots.get(`${side}Hand`));
   if (!arm || !elbow || !wrist) return;
   const upper = applyTurn(chest.clone(), arm, turns);
   const lower = upper && applyTurn(upper.clone(), elbow, turns);
   const hand = lower && applyTurn(lower.clone(), wrist, turns);
   if (!upper || !lower || !hand) return;
-  const outward = rotation([0, 0, degrees]);
+  // +Z가 정면이다. 앉을 때는 무릎 위로 들고, 서 있을 때는 몸 바깥으로 연다.
+  const outward = rotation(seated ? [-degrees, 0, 0] : [0, 0, side === "left" ? degrees : -degrees]);
   add(changes, arm, chest, upper.premultiply(outward));
   add(changes, wrist, lower.premultiply(outward), hand);
 }
 
+/** 검수한 옷의 두께는 새 연기 자세를 만들 때 한 번만 반영한다. */
+export function fitStageArms(
+  joints: readonly StageJointDescriptorLike[], slots: Slots, poseId: string, turns: readonly Turn[],
+): readonly Turn[] {
+  if (poseId === "confident-crossed") return restHandsOnSleeves(slots, turns);
+  if (poseId === "contrapposto-idle") return restHandAtWaist(joints, slots, turns);
+  const fit = slots.get("hips")?.armClearance;
+  if (!fit) return turns;
+  const seated = poseId === "chair-seated";
+  const pair = seated ? fit.lap : poseId === "relaxed-stand" ? fit.stand : undefined;
+  const left = pair?.[0] ?? (poseId === "dialogue-explain" ? fit.dialogue : poseId === "dramatic-point" ? fit.point : 0);
+  const right = pair?.[1] ?? 0;
+  if (!left && !right) return turns;
+  const chest = new Quaternion();
+  for (const slot of ["hips", "spine", "chest"] as const) {
+    const bone = frame(slots.get(slot));
+    if (!bone) return turns;
+    applyTurn(chest, bone, turns);
+  }
+  const changes: Offset[] = [];
+  swingArm(changes, slots, turns, chest, "left", left, seated);
+  swingArm(changes, slots, turns, chest, "right", right, seated);
+  return turns.map(turn => changes.find(change => change.jointKey === turn.jointKey) ?? turn);
+}
+
 /** 짝다리 기본 자세에만 의상별 여유를 반영한다. 저장된 관절과 손 소품은 별도로 적용한다. */
-export function restHandAtWaist(
+function restHandAtWaist(
   joints: readonly StageJointDescriptorLike[], slots: Slots, turns: readonly Turn[],
 ): readonly Turn[] {
   const distance = slots.get("rightHand")?.waistContact;
@@ -231,7 +275,7 @@ export function restHandAtWaist(
   const changes: Offset[] = [];
   if (!aimArm(changes, arm, elbow, wrist, chest, { forward: forward.normalize(), palm },
     [...reach, tip.toArray(), normal.toArray()])) return turns;
-  clearFreeArm(changes, slots, turns, chest);
+  swingArm(changes, slots, turns, chest, "left", slots.get("leftUpperArm")?.freeArmDegrees ?? 0);
   return turns.map(turn => changes.find(change => change.jointKey === turn.jointKey) ?? turn);
 }
 
