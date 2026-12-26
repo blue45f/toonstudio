@@ -11,6 +11,7 @@ import {
 import { useState } from "react";
 import { Link } from "react-router-dom";
 
+import "./production-hub-i18n";
 import type {
   ProductionProjectAggregate,
   ProductionRisk,
