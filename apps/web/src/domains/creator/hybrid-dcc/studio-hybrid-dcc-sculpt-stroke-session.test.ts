@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   createStudioEditableMeshFromPolygons,
@@ -10,6 +10,7 @@ import {
 import { decodeStudioMeshUvLayer, hashStudioMeshUvTopology } from "../mesh-uv/studio-mesh-uv-authority";
 
 import { applyStudioSculptStroke, type StudioSculptBrushKind } from "./studio-hybrid-sculpt-kernel";
+import * as sculptKernel from "./studio-hybrid-sculpt-kernel";
 import {
   appendStudioSculptStrokeSample,
   cancelStudioSculptStrokeSession,
@@ -182,6 +183,89 @@ describe("한 조형 gesture의 순수 임시 session", () => {
     const before = serializeStudioEditableMesh(mesh);
     expect(() => createStudioSculptStrokeSession(source(mesh), BRUSH)).toThrow(/표시/u);
     expect(serializeStudioEditableMesh(mesh)).toEqual(before);
+  });
+
+  it("프레임마다 읽어도 새 sample만 정본 kernel로 순회하고 앞 미리보기는 보존한다", () => {
+    const mesh = fixture(true);
+    const points = Array.from({ length: 12 }, (_, i) => POINTS[i % POINTS.length]!);
+    const prefixes: Array<{ mesh: ReturnType<typeof serializeStudioEditableMesh>; hash: string }> = [];
+    let expected = mesh;
+    for (const center of points) {
+      const next = applyStudioSculptStroke(expected, { ...BRUSH, center });
+      if (!next.ok) throw new Error(next.detail);
+      expected = next.mesh;
+      prefixes.push({ mesh: serializeStudioEditableMesh(expected), hash: hashStudioEditableMesh(expected) });
+    }
+    const spy = vi.spyOn(sculptKernel, "applyStudioSculptStroke");
+    try {
+      const readEach = createStudioSculptStrokeSession(source(mesh), BRUSH);
+      const published = points.map((point, i) => {
+        append(readEach, point);
+        const preview = readStudioSculptStrokePreview(readEach);
+        if (!preview) throw new Error("미리보기 없음");
+        expect(serializeStudioEditableMesh(preview.mesh)).toEqual(prefixes[i]!.mesh);
+        expect(preview.meshHash).toBe(prefixes[i]!.hash);
+        return preview;
+      });
+      expect(spy).toHaveBeenCalledTimes(points.length);
+      for (const [i, preview] of published.entries()) {
+        expect(serializeStudioEditableMesh(preview.mesh)).toEqual(prefixes[i]!.mesh);
+        expect(preview.meshHash).toBe(prefixes[i]!.hash);
+      }
+      const receipt = sealStudioSculptStrokeSession(readEach);
+      if (!receipt) throw new Error("receipt 없음");
+      expect(spy).toHaveBeenCalledTimes(points.length);
+      const readResult = consumeStudioSculptStrokeReceipt(receipt, data => data);
+
+      spy.mockClear();
+      const noRead = createStudioSculptStrokeSession(source(mesh), BRUSH);
+      for (const point of points) append(noRead, point);
+      expect(spy).not.toHaveBeenCalled();
+      const unreadReceipt = sealStudioSculptStrokeSession(noRead);
+      if (!unreadReceipt) throw new Error("receipt 없음");
+      const unreadResult = consumeStudioSculptStrokeReceipt(unreadReceipt, data => data);
+      expect(spy).toHaveBeenCalledTimes(points.length);
+      expect(serializeStudioEditableMesh(readResult.mesh)).toEqual(serializeStudioEditableMesh(unreadResult.mesh));
+      expect(readResult.meshHash).toBe(unreadResult.meshHash);
+      expect(readResult.meshHash).toBe(prefixes.at(-1)!.hash);
+    } finally { spy.mockRestore(); }
+  });
+
+  it("반경 밖 sample이 처음과 도중에 있어도 다음 정본의 sample 위치는 밀리지 않는다", () => {
+    const mesh = fixture(true);
+    const far = { x: 100, y: 100, z: 100 };
+    const points = [far, POINTS[0]!, far, POINTS[1]!, far, POINTS[2]!];
+    let expected = mesh;
+    const session = createStudioSculptStrokeSession(source(mesh), BRUSH);
+    for (const point of points) {
+      append(session, point);
+      const direct = applyStudioSculptStroke(expected, { ...BRUSH, center: point });
+      if (!direct.ok) throw new Error(direct.detail);
+      expected = direct.mesh;
+      const preview = readStudioSculptStrokePreview(session);
+      if (preview) expect(preview.meshHash).toBe(hashStudioEditableMesh(expected));
+      else expect(expected).toBe(mesh);
+    }
+    const receipt = sealStudioSculptStrokeSession(session);
+    if (!receipt) throw new Error("receipt 없음");
+    const result = consumeStudioSculptStrokeReceipt(receipt, data => data);
+    expect(result.sampleCount).toBe(points.length);
+    expect(serializeStudioEditableMesh(result.mesh)).toEqual(serializeStudioEditableMesh(expected));
+  });
+
+  it("외부에서 오래된 미리보기를 바꿔도 다음 정본에는 섞이지 않는다", () => {
+    const mesh = fixture(true), session = createStudioSculptStrokeSession(source(mesh), BRUSH);
+    append(session, POINTS[0]!);
+    const preview = readStudioSculptStrokePreview(session);
+    const vertex = preview?.mesh.vertices.at(0);
+    if (!vertex) throw new Error("미리보기 없음");
+    Object.defineProperty(vertex.position, "x", { value: vertex.position.x + .1 });
+    append(session, POINTS[1]!);
+    append(session, POINTS[2]!);
+    const receipt = sealStudioSculptStrokeSession(session);
+    if (!receipt) throw new Error("receipt 없음");
+    const result = consumeStudioSculptStrokeReceipt(receipt, data => data);
+    expect(serializeStudioEditableMesh(result.mesh)).toEqual(serializeStudioEditableMesh(directly(mesh, BRUSH)));
   });
 
   it("readStudioSculptStrokePositionsView는 drawing 중에만 반환하고 미실체화 이전 미리보기는 만료/종료 후 차단한다", () => {

@@ -918,6 +918,9 @@ apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-face-pushpull-guard.te
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-face-pushpull.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-face-sweep.test.ts
 apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-half-edge-invariants.test.ts
+apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-sculpt-stroke-session.test.ts
+apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-sculpt-stroke-workspace.test.ts
+apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-dcc-viewport-sculpt-preview.test.ts
 apps/web/src/domains/creator/hybrid-dcc/useStudioHybridDccFaceModeling.apply.test.tsx
 apps/web/src/domains/creator/hybrid-dcc/useStudioHybridDccFaceModeling.test.tsx
 apps/web/src/domains/creator/illustration/IllustrationCaptionControl.test.tsx
