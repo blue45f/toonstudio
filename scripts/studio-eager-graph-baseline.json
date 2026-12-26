@@ -9,13 +9,13 @@
     "totalBytesTolerance": 0.01
   },
   "totals": {
-    "modules": 1864,
-    "bytes": 17291613
+    "modules": 1866,
+    "bytes": 17312437
   },
   "entryTotals": {
     "apps/web/src/app/main.tsx": {
-      "modules": 193,
-      "bytes": 844285
+      "modules": 195,
+      "bytes": 865109
     },
     "apps/web/src/domains/creator/studio-legacy-editor-adapter.tsx": {
       "modules": 1671,
@@ -234,7 +234,7 @@
       "bytes": 10440
     },
     "apps/web/src/app/routes": {
-      "modules": 50,
+      "modules": 51,
       "bytes": 177392
     },
     "apps/web/src/app/spatial-campus": {
@@ -592,6 +592,7 @@
     "apps/web/src/app/routes/app-route-definition.ts": 1,
     "apps/web/src/app/routes/app-route-title-ownership.ts": 1,
     "apps/web/src/app/routes/command-palette-event-bridge.tsx": 1,
+    "apps/web/src/app/routes/creator-resource-titles.ts": 1,
     "apps/web/src/app/routes/groups/LegacyCanvasRedirect.tsx": 1,
     "apps/web/src/app/routes/groups/account.routes.tsx": 1,
     "apps/web/src/app/routes/groups/admin.routes.tsx": 1,
@@ -634,6 +635,7 @@
     "apps/web/src/app/routes/route-fallback.tsx": 1,
     "apps/web/src/app/routes/route-preload-intent.ts": 1,
     "apps/web/src/app/routes/route-stage-content.ts": 1,
+    "apps/web/src/app/routes/route-stage-design.ts": 1,
     "apps/web/src/app/routes/route-stage.tsx": 1,
     "apps/web/src/app/routes/route-titles.ts": 1,
     "apps/web/src/app/routes/studio-entry-redirect.ts": 1,
