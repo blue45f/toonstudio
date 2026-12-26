@@ -15,7 +15,9 @@ initializeCanvas(
 );
 
 const { sha256, byteSize, provenance } = POTTERY_WHEEL;
-const attachment = {
+const attachment: { id: string; hash: string; byteSize: number; rights: {
+  status: string; commercialUse: boolean; licenseName: string; attributionRequired: boolean; attribution: string;
+} } = {
   id: "wheel", hash: sha256, byteSize,
   rights: { status: "licensed", commercialUse: true, licenseName: provenance.license,
     attributionRequired: true, attribution: provenance.attribution },
