@@ -746,4 +746,33 @@ describe("StudioProjectCreatePage", () => {
     expect(boundSeed?.targetWorkId).toBe(doc.id);
     expect(boundSeed?.scriptText).toContain("지우: 잃어버린 기억을 되찾고 싶다");
   });
+
+  it("exposes 3 primary canvas presets and a direct 새 작품 시작 CTA on step 2 with >=44px hit targets", async () => {
+    renderCreate("/studio/new?lane=blank");
+    goStep(2);
+
+    const presetGroup = screen.getByTestId("studio-create-primary-canvas-presets");
+    const presetButtons = Array.from(presetGroup.querySelectorAll<HTMLButtonElement>("button[data-studio-canvas-preset]"));
+    expect(presetButtons).toHaveLength(3);
+    for (const button of presetButtons) {
+      expect(button.className).toContain("min-h-11");
+    }
+
+    const standardBtn = presetGroup.querySelector<HTMLButtonElement>('[data-studio-canvas-preset="webtoon-standard"]');
+    if (!standardBtn) throw new Error("표준 세로 웹툰 프리셋 버튼이 없습니다.");
+    fireEvent.click(standardBtn);
+    expect(standardBtn.getAttribute("aria-pressed")).toBe("true");
+
+    const directStart = screen.getByTestId("studio-create-direct-start");
+    expect(directStart.className).toContain("min-h-11");
+    expect(directStart.textContent).toContain("새 작품 시작");
+    fireEvent.click(directStart);
+
+    await waitFor(() => {
+      expect(screen.getByLabelText("location").textContent).toMatch(/^\/studio\/p\/[^/]+\/d\//u);
+    });
+    const project = readStudioProjectLibrary(window.localStorage).projects[0]!;
+    const doc = readStudioProjectDocuments(window.localStorage, project.id).documents[0]!;
+    expect(doc).toMatchObject({ width: 800, height: 12800 });
+  });
 });

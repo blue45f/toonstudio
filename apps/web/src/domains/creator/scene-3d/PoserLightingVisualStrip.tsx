@@ -1,4 +1,4 @@
-import { Headphones, Square, Sun } from "lucide-react";
+import { ChevronDown, Headphones, Square, Sun } from "lucide-react";
 import { useState, type ReactElement } from "react";
 
 import {
@@ -7,6 +7,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { GoogleVidsWalkthroughDock } from "@/shared/components/GoogleVidsWalkthroughDock";
 import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -115,7 +116,7 @@ export function PoserLightingVisualStrip({
           "5렌즈 리깅 원화 스터디 · 오디오 브리핑",
           "5-Lens Rigging Craft Study & Audio Briefing",
         )}
-        disclosureCount={3}
+        disclosureCount={4}
       >
         <div className="grid gap-3 md:grid-cols-2">
           <article className="grid gap-2.5 rounded-xl border border-line bg-card p-3">
@@ -208,6 +209,25 @@ export function PoserLightingVisualStrip({
           </article>
         </div>
         <JewelStudioMediaDock heroId="poser-lighting-rig-atelier" ko={ko} />
+        <details
+          data-testid="poser-vids-walkthrough-fold"
+          className="group rounded-xl border border-line bg-card [word-break:keep-all]"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span>{pick("10초 3D 포즈→선화 흐름 · 집중음 보기", "10s 3D pose-to-ink preview & focus audio")}</span>
+            <ChevronDown
+              size={15}
+              aria-hidden="true"
+              className="shrink-0 text-accent transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="border-t border-line p-3">
+            <GoogleVidsWalkthroughDock
+              videoId="vids-3d-pose-to-ink"
+              audioId="lyria-celadon-3d-atelier"
+            />
+          </div>
+        </details>
       </AtelierPageVisualHero>
     </div>
   );

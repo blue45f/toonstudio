@@ -20,9 +20,11 @@ import {
 
 import type { StudioConnectivitySnapshot } from "../offline/studio-connectivity";
 import { getActiveEditorStatusSlot, getActiveServiceStatusSlot, useEditorStatusSlot, useServiceStatusSlot } from "@/shared/lib/modal-status-slot";
+import { useI18n } from "@/shared/lib/i18n-core";
 
 afterEach(() => {
   cleanup();
+  useI18n.setState({ lang: "ko" });
   Reflect.deleteProperty(globalThis.navigator, "clipboard");
   Reflect.deleteProperty(document, "execCommand");
   vi.restoreAllMocks();
@@ -728,5 +730,52 @@ describe("drawing save purpose screen", () => {
     expect(screen.getByRole("button", { name: "저장 상태 닫기" }).className).toContain("min-h-11");
     expect(screen.getByRole("button", { name: "지금 다시 시도" }).className).toContain("min-h-11");
     expect(screen.getByRole("button", { name: "복구 지점 만들기" }).className).toContain("min-h-11");
+  });
+
+  it("열린 저장 상태 상단에 쉬운 한글 안심 배너를 보여주고, 로컬 장애 시 거짓 안심을 피한다", () => {
+    const view = render(
+      <StudioSaveSyncStatusCenter
+        journal={createJournalCheckpoint(createEmptyOperationJournal("reassurance-ok"), {})}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /저장 상태 열기/u }));
+    const banner = screen.getByTestId("studio-save-reassurance-banner");
+    expect(banner.textContent).toContain("창을 닫아도 이 기기에 자동 보관돼요");
+    expect(
+      banner.compareDocumentPosition(screen.getByText("이 기기")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(screen.getByText("고급 진단 보기")).toBeTruthy();
+
+    useI18n.setState({ lang: "en" });
+    view.rerender(
+      <StudioSaveSyncStatusCenter
+        journal={createJournalCheckpoint(createEmptyOperationJournal("reassurance-ok"), {})}
+      />,
+    );
+    expect(screen.getByTestId("studio-save-reassurance-banner").textContent).toContain(
+      "Saved automatically on this device even if you close the tab",
+    );
+
+    useI18n.setState({ lang: "ko" });
+    view.rerender(
+      <StudioSaveSyncStatusCenter
+        journal={createEmptyOperationJournal("reassurance-fail")}
+        statusOverride={{
+          documentId: "reassurance-fail",
+          localDurable: false,
+          pendingOperationsCount: 1,
+          lastSavedAt: 0,
+          lastCheckpointAt: 0,
+          cloudSyncStatus: "offline",
+          summaryText: "",
+        }}
+      />,
+    );
+    expect(screen.getByTestId("studio-save-reassurance-banner").textContent).toContain(
+      "이 기기 저장을 확인한 뒤 창을 닫아 주세요",
+    );
+    expect(screen.getByTestId("studio-save-reassurance-banner").textContent).not.toContain(
+      "자동 보관돼요",
+    );
   });
 });
