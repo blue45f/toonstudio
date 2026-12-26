@@ -1260,6 +1260,7 @@ apps/web/src/domains/creator/studio-cuttoon-editor/studio-pending-stroke-pointer
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-touch-gesture-policy.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-waiting-stroke-order.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/studio-workspace-applied-device.test.tsx
+apps/web/src/domains/creator/studio-dynamic-brush-coverage-relief-cache.test.ts
 apps/web/src/domains/creator/studio-dynamic-brush-coverage-renderer.test.ts
 apps/web/src/domains/creator/studio-editor-document-source.test.ts
 apps/web/src/domains/creator/studio-host-architecture-ratchet.test.ts
