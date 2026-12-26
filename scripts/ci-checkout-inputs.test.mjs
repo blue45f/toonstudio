@@ -16,6 +16,28 @@ import { assertCompleteCoverage, parseArguments, partitionFiles } from "./typech
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const root = fileURLToPath(new URL("../", import.meta.url));
 
+test("실패 분석기는 보고서 모듈이 바뀌어도 실행되며 최초 checkout만으로 분류기를 검사한다", async () => {
+  const suite = suiteSource("webtoon-ci-failure-summary");
+  const paths = sparsePatterns(suite);
+  const triggers = parse(suite).on.pull_request.paths;
+  const fixture = await fs.mkdtemp(path.join(os.tmpdir(), "ci-failure-checkout-"));
+  try {
+    for (const input of paths) {
+      assert.match(input, /^\/scripts\/(?:lib\/)?[\w-]+(?:\.test)?\.mjs$/u);
+      const file = input.slice(1);
+      assert.ok(triggers.includes(file), `변경 감지에서 빠진 입력 ${file}`);
+      const target = path.join(fixture, file);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.copyFile(path.join(root, file), target);
+    }
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    execFileSync(process.execPath, ["--test", "scripts/ci-failure-analytics.test.mjs"], { cwd: fixture, env });
+  } finally {
+    await fs.rm(fixture, { recursive: true, force: true });
+  }
+});
+
 test("자동 도메인 전체 타입 검사와 영수증 fallback도 작은 묶음을 실제 명령에 전달한다", async () => {
   const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
   const args = pkg.scripts["typecheck:web"].split(/\s+/u).slice(2);
