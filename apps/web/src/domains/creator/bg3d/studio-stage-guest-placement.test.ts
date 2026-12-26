@@ -15,9 +15,12 @@ import {
 import { listCharacterSlotEntries } from "../character-platform/sculpt-workspace/character-sculpt-catalog";
 import { CAMERA_PRESETS } from "../vrm/studio-vrm-poser-catalogs";
 import { findPoseById } from "../vrm/studio-vrm-poser-helpers";
+import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
 import { planStudioBg3dImportPlacements, snapshotStudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
+import { readStageEyeAnchor } from "./studio-bg3d-portrait-framing";
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
+import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { placeStageGuests } from "./studio-stage-guest-placement";
 import { STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
@@ -101,6 +104,50 @@ describe("캐릭터 작업실의 출연진 배치", () => {
       return fetchAsset(url, init);
     })).toBe(false);
     expect(importer).toHaveBeenCalledTimes(1);
+  });
+
+  it("마주 앉을 때 로딩이 끝난 현재 원고 주연의 눈에만 상대역의 시선을 맞춘다", async () => {
+    const cast = buildCharacterStageCast({
+      ...state, enabled: true, actorCount: 2, activePackId: "duo:rofan-tea-parlor",
+      partnerModelId: "ts-vrm-hero-v1-rofan-duke", spacingMeters: 1.46,
+    });
+    if (!cast) throw new Error("출연진 누락");
+    const lead = {
+      elementId: "main", stageTransform: cast.lead, label: "지후", runtimeKey: "lead",
+      placementHash: "sha256:placement", sourceHash: "sha256:source",
+    } as const;
+    const { root, model } = await dialogueActor("academy-male", 0, "chair-seated");
+    createStudioBg3dThreePoseController(root).applyFromRestPose(model.pose);
+    const camera = new PerspectiveCamera(), body = new Group().add(root);
+    body.position.fromArray(model.position);
+    body.rotation.set(...model.rotation);
+    body.scale.fromArray(model.scale);
+    body.userData.studioShared3dCharacterElementId = lead.elementId;
+    new Scene().add(camera, body);
+    body.updateMatrixWorld(true);
+    registerStudioSixPassActor(body, lead);
+    const eyes = readStageEyeAnchor(body);
+    expect(eyes).toBeDefined();
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const { signal } = new AbortController();
+    const host = {
+      captureRef: { current: { camera } }, sharedCharacters: [lead], sharedCharacterCaptureElementIds: ["main"],
+      sharedCharacterStatuses: { lead: "ready" as const }, importMarketplaceModelFiles: importer,
+      beginStageImport: () => ({ signal, isCurrent: () => true, allowInitialCamera: false }),
+    };
+    expect(await placeStageGuests(host, cast, "main", signal, fetchAsset)).toBe(true);
+    const item = importer.mock.calls[0]?.[4]?.[0];
+    if (!item) throw new Error("상대역 누락");
+    expect(item).toMatchObject({ poseId: "chair-seated", relaxedHands: true, guestGazeTarget: eyes });
+    const copy = snapshotStudioBg3dImportPlacements([item], ["glb"])[0];
+    expect(copy?.guestGazeTarget).toEqual(eyes);
+    expect(copy?.position).not.toBe(item.position);
+    expect(() => snapshotStudioBg3dImportPlacements([item, item], ["glb", "glb"])).toThrow();
+    expect(await placeStageGuests(host, cast, "main", signal, (url, init) => {
+      registerStudioSixPassActor(body, { ...lead, sourceHash: "sha256:another" });
+      return fetchAsset(url, init);
+    })).toBe(true);
+    expect(importer.mock.calls[1]?.[4]?.[0]?.guestGazeTarget).toBeUndefined();
   });
 
   it("주연 보기는 현재 원고에 등록된 눈 중심을 두 사람에게 한 번만 전달한다", async () => {

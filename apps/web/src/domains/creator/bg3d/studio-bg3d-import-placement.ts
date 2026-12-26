@@ -89,16 +89,24 @@ function copyPropPlacements(placement: StudioBg3dImportPlacement | undefined, fo
   return { ...placement, position: [...placement.position], additionalPlacements: Array.from(extra, copyAdditionalProp) };
 }
 
+function acceptsGuestGaze(placement: StudioBg3dImportPlacement) {
+  return placement.relaxedHands && (placement.poseId === "relaxed-stand" || (placement.poseId === "chair-seated"
+    && placement.relaxedPose && validPosition(placement.position) && Number.isFinite(placement.rotationYRadians)));
+}
+
 export function snapshotStudioBg3dImportPlacements(
   placements: StudioBg3dImportPlacements, formats: readonly string[],
 ): StudioBg3dImportPlacements {
   return placements.map((placement, index) => {
     if (placement?.guestGazeTarget !== undefined) {
       if (formats[index] !== "glb" || placement.classification !== "character"
-        || placement.poseId !== "relaxed-stand" || !placement.relaxedHands
+        || !acceptsGuestGaze(placement) || (placement.poseId === "chair-seated" && placements.length !== 1)
         || placement.additionalPlacements || placement.gripTarget
         || !validPosition(placement.guestGazeTarget)) throw new StudioBg3dModelMetricPolicyError();
-      return { ...placement, guestGazeTarget: [...placement.guestGazeTarget] as const };
+      return {
+        ...placement, ...(placement.position && { position: [...placement.position] as const }),
+        guestGazeTarget: [...placement.guestGazeTarget] as const,
+      };
     }
     const target = placement?.gripTarget;
     if (target === undefined) return copyPropPlacements(placement, formats[index]);
@@ -329,10 +337,10 @@ export function placeStudioBg3dImportedModel(
   if (!pose || pose.joints.length !== joints.length + fingers.length + resting.length) throw new Error("import-pose-unavailable");
   const grounded = groundBgCustomModelPose(placed, { ...placed, pose }, cached.root);
   if (!placement.guestGazeTarget || placement.classification !== "character"
-    || poseId !== "relaxed-stand" || !placement.relaxedHands || !cached.record) return grounded;
+    || !acceptsGuestGaze(placement) || !cached.record) return grounded;
   // 마스코트와 장신 인물의 키 차이가 커도 좌우 시선은 유지하고, 상하 각도만 편안한 범위로 제한한다.
   const facing = planStageGuestGaze({
     model: grounded, root: cached.root, joints: cached.joints, contentHash: cached.record.contentHash,
-  }, placement.guestGazeTarget, { clampPitch: true });
+  }, placement.guestGazeTarget, { clampPitch: poseId === "relaxed-stand" });
   return typeof facing === "string" ? grounded : facing;
 }
