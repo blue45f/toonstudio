@@ -16,6 +16,7 @@
  */
 import { z } from "zod";
 
+import { CHANNEL_KEYS, REGION_CHANNEL_KEYS } from "../../character-style/color-channels";
 import { stableStringify } from "../shared/stable-json";
 
 import {
@@ -35,7 +36,6 @@ import {
   kitMeshSchema,
   parseKitManifest,
 } from "./character-kit";
-import { CHANNEL_KEYS, REGION_CHANNEL_KEYS } from "./color-channels";
 import { ACCESSORY_ANCHORS, WARDROBE_LAYERS, WARDROBE_LAYER_ROLE, WARDROBE_LAYER_SLOT, shapeNameSchema } from "./customization";
 import { failVisible } from "./errors";
 import { kitProvenanceIssues } from "./kit-provenance";

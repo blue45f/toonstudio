@@ -296,7 +296,7 @@ export function StudioUnderpaintingColorizePanel({
             선화(곱하기 합성·잠금) 아래에 기본색 · 음영 · 하이라이트 레이어를 동시에 생성해 캔버스와 PSD로 바로 넘겨요.
           </p>
         </div>
-        <span className="rounded-md border border-line bg-panel px-2 py-1 text-[11px] font-medium text-fg-2 tabular-nums">
+        <span className="rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium text-fg-2 tabular-nums">
           {sourceLabel} · {sourceImage.width}×{sourceImage.height}
         </span>
       </header>
@@ -335,14 +335,14 @@ export function StudioUnderpaintingColorizePanel({
                     top: `${Math.round(stroke.normalizedXY[1] * 100)}%`,
                     backgroundColor: rgbToHex(color),
                   }}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-card text-[11px] font-bold text-fg shadow"
+                  className="absolute -translate-x-1/2 -translate-y-1/2 flex h-11 w-11 items-center justify-center rounded-full border-2 border-card text-xs font-bold text-fg shadow"
                 >
                   {stroke.label}
                 </button>
               );
             })}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2 tabular-nums">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2 tabular-nums">
             <span>채색 {runResult.paintedPixelCount.toLocaleString()}px</span>
             <span>음영 {runResult.shadowPixelCount.toLocaleString()}px</span>
             <span>하이라이트 {runResult.highlightPixelCount.toLocaleString()}px</span>
@@ -371,7 +371,7 @@ export function StudioUnderpaintingColorizePanel({
                       <span className="inline-block h-2.5 w-2.5 rounded-full border border-black/15" style={{ backgroundColor: rgbToHex(pal.baseRgb) }} />
                       {label}
                     </span>
-                    <span className="block text-[11px] text-fg-2 tabular-nums">{count}핀</span>
+                    <span className="block text-xs text-fg-2 tabular-nums">{count}핀</span>
                   </button>
                 );
               })}
@@ -384,7 +384,7 @@ export function StudioUnderpaintingColorizePanel({
                   data-testid="underpainting-base-color-input"
                   value={rgbToHex(activePalette.baseRgb)}
                   onChange={(e) => updateActivePaletteColor("baseRgb", e.target.value)}
-                  className="h-7 w-9 cursor-pointer rounded border border-line bg-transparent"
+                  className="h-11 w-11 shrink-0 cursor-pointer rounded border border-line bg-transparent"
                 />
               </label>
               <label className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5">
@@ -394,7 +394,7 @@ export function StudioUnderpaintingColorizePanel({
                   data-testid="underpainting-shadow-color-input"
                   value={rgbToHex(activePalette.shadowRgb)}
                   onChange={(e) => updateActivePaletteColor("shadowRgb", e.target.value)}
-                  className="h-7 w-9 cursor-pointer rounded border border-line bg-transparent"
+                  className="h-11 w-11 shrink-0 cursor-pointer rounded border border-line bg-transparent"
                 />
               </label>
             </div>
@@ -408,12 +408,12 @@ export function StudioUnderpaintingColorizePanel({
                 data-testid="underpainting-propagate-toggle"
                 checked={propagateFromFirstCut}
                 onChange={(e) => setPropagateFromFirstCut(e.target.checked)}
-                className="h-4 w-4 accent-accent"
+                className="size-4 shrink-0 accent-accent"
               />
             </label>
 
             <div>
-              <span className="mb-1 block font-medium text-fg">광원 각도 ({resolvedLight.angleDeg}°)</span>
+              <span className="mb-1 block font-medium tabular-nums text-fg">광원 각도 ({resolvedLight.angleDeg}°)</span>
               <div className="grid grid-cols-3 gap-1.5">
                 {LIGHT_PRESET_OPTIONS.map((opt) => (
                   <button
@@ -463,7 +463,7 @@ export function StudioUnderpaintingColorizePanel({
             <div className="space-y-2 rounded-lg border border-line bg-card p-2.5" data-testid="underpainting-gap-cross-section">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-fg">틈새 닫기 · 선 아래 채움 · 미세 하이라이트 보호</span>
-                <span className="font-mono text-[11px] text-fg-3 tabular-nums">
+                <span className="font-mono text-xs text-fg-3 tabular-nums">
                   {gapCloseRadiusPx}px · {protectMicroHighlights ? "<24px² 보호" : "보호 끔"}
                 </span>
               </div>
@@ -473,8 +473,8 @@ export function StudioUnderpaintingColorizePanel({
                 fillColor={rgbToHex(activePalette.baseRgb)}
                 protectMicroHighlights={protectMicroHighlights}
               />
-              <label className="flex items-center justify-between gap-3">
-                <span className="text-fg-2">틈새 닫기 반경 ({gapCloseRadiusPx}px)</span>
+              <label className="flex min-h-11 items-center justify-between gap-3">
+                <span className="tabular-nums text-fg-2">틈새 닫기 반경 ({gapCloseRadiusPx}px)</span>
                 <input
                   type="range"
                   data-testid="underpainting-gap-close-slider"
@@ -484,7 +484,7 @@ export function StudioUnderpaintingColorizePanel({
                   step={1}
                   value={gapCloseRadiusPx}
                   onChange={(e) => setGapCloseRadiusPx(Number(e.target.value))}
-                  className="h-9 w-36 cursor-pointer accent-accent"
+                  className="h-11 w-36 cursor-pointer accent-accent"
                 />
               </label>
               <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/70 bg-panel px-2.5">
@@ -494,20 +494,20 @@ export function StudioUnderpaintingColorizePanel({
                   data-testid="underpainting-micro-highlight-toggle"
                   checked={protectMicroHighlights}
                   onChange={(e) => setProtectMicroHighlights(e.target.checked)}
-                  className="size-4 accent-accent"
+                  className="size-4 shrink-0 accent-accent"
                 />
               </label>
             </div>
 
-            <label className="flex items-center justify-between gap-3">
-              <span className="text-fg-2">음영 농도 ({Math.round(shadowOpacity * 100)}%)</span>
+            <label className="flex min-h-11 items-center justify-between gap-3">
+              <span className="tabular-nums text-fg-2">음영 농도 ({Math.round(shadowOpacity * 100)}%)</span>
               <input
                 type="range"
                 min={30}
                 max={75}
                 value={Math.round(shadowOpacity * 100)}
                 onChange={(e) => setShadowOpacity(Number(e.target.value) / 100)}
-                className="w-36 accent-accent"
+                className="h-11 w-36 cursor-pointer accent-accent"
               />
             </label>
           </div>
@@ -517,28 +517,29 @@ export function StudioUnderpaintingColorizePanel({
       <div className="rounded-xl border border-line bg-panel p-2.5">
         <div className="mb-1.5 flex items-center justify-between text-xs font-medium text-fg">
           <span>생성된 레이어 스택 ({runResult.layers.length}층)</span>
-          <span className="text-[11px] text-fg-2">클릭해 프리뷰 표시 켜기/끄기</span>
+          <span className="text-xs text-fg-2">클릭해 프리뷰 표시 켜기/끄기</span>
         </div>
         <div className="grid gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
           {runResult.layers.map((layer) => (
-            <div
+            <label
               key={layer.id}
-              className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs"
+              htmlFor={`underpaint-vis-${layer.role}`}
+              className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line bg-card px-2.5 text-xs"
             >
-              <label htmlFor={`underpaint-vis-${layer.role}`} className="min-w-0 flex-1 cursor-pointer">
-                <span className="block truncate font-medium text-fg">{layer.label}</span>
-                <span className="block text-xs text-fg-2">
+              <span className="min-w-0 flex-1 truncate font-medium text-fg">
+                {layer.label}
+                <span className="block truncate text-xs font-normal tabular-nums text-fg-2">
                   {layer.blendMode === "normal" ? "보통 (Normal)" : studioLayerBlendModeLabel(layer.blendMode)} · {Math.round(layer.opacity * 100)}%{layer.clipping ? " · 클리핑" : ""}{layer.locked ? " · 잠금" : ""}
                 </span>
-              </label>
+              </span>
               <input
                 id={`underpaint-vis-${layer.role}`}
                 type="checkbox"
                 checked={visibleRoles[layer.role]}
                 onChange={(e) => setVisibleRoles((prev) => ({ ...prev, [layer.role]: e.target.checked }))}
-                className="h-4 w-4 accent-accent"
+                className="size-4 shrink-0 accent-accent"
               />
-            </div>
+            </label>
           ))}
         </div>
       </div>

@@ -441,13 +441,13 @@ export function StudioReviewPanel({
 
   return (
     <section
-      className="rounded-3xl border border-line bg-card p-4 shadow-sm sm:p-6"
+      className="rounded-3xl border border-line bg-card p-4 shadow-sm [word-break:keep-all] sm:p-6"
       aria-labelledby="review-workspace-title"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="review-workspace-title" className="text-lg font-bold text-fg">{bt("고칠 곳 모으기", "Collect fixes")}</h2>
         <span className={cn(
-          "inline-flex min-h-9 items-center rounded-full px-3 text-xs font-bold",
+          "inline-flex min-h-11 items-center rounded-full px-3 text-xs font-bold",
           statusTone(session.status),
         )}>
           {bt(STATUS_LABELS[session.status].ko, STATUS_LABELS[session.status].en)}
@@ -479,7 +479,7 @@ export function StudioReviewPanel({
             type="button"
             disabled={!permissions.canDecide}
             onClick={submit}
-            className={buttonClass({ variant: "outline", className: "gap-1.5" })}
+            className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
           >
             <Send size={15} aria-hidden="true" />
             {bt("검토 시작", "Start review")}
@@ -492,7 +492,7 @@ export function StudioReviewPanel({
                 type="button"
                 onClick={() => decide("approved")}
                 disabled={!canCurrentReviewerApprove}
-                className={buttonClass({ className: "gap-1.5" })}
+                className={buttonClass({ className: "min-h-11 gap-1.5" })}
               >
                 <Check size={15} aria-hidden="true" />
                 {bt("승인", "Approve")}
@@ -502,7 +502,7 @@ export function StudioReviewPanel({
               type="button"
               disabled={!permissions.canDecide}
               onClick={() => decide("changes-requested")}
-              className={buttonClass({ variant: "outline", className: "gap-1.5" })}
+              className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
             >
               {bt("수정 요청", "Request changes")}
             </button>
@@ -522,7 +522,7 @@ export function StudioReviewPanel({
         {!immutable && permissions.canComment ? (
           <button
             type="button"
-            className={buttonClass({ variant: "outline", className: "gap-1.5" })}
+            className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}
             aria-controls={messageFieldId}
             onClick={() => document.getElementById(messageFieldId)?.focus()}
           >
@@ -590,7 +590,7 @@ export function StudioReviewPanel({
             data-testid="review-add-thread-btn"
             disabled={immutable || !permissions.canComment}
             onClick={addThread}
-            className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 w-full gap-1.5" })}
+            className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11 w-full gap-1.5" })}
           >
             <MessageSquarePlus size={14} aria-hidden="true" />
             {bt("추가", "Add")}
@@ -601,7 +601,7 @@ export function StudioReviewPanel({
               data-testid="review-retry-thread-btn"
               disabled={immutable || !permissions.canComment}
               onClick={addThread}
-              className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 w-full gap-1.5 text-xs" })}
+              className={buttonClass({ variant: "outline", size: "sm", className: "mt-2 min-h-11 w-full gap-1.5 text-xs" })}
             >
               <RefreshCcw size={13} aria-hidden="true" />
               {bt("같은 검토 내용 다시 보내기", "Retry sending same review note")}
@@ -633,7 +633,7 @@ export function StudioReviewPanel({
                     data-testid="review-open-prev-btn"
                     onClick={() => stepOpenThread(-1)}
                     aria-label={bt("이전 열린 항목", "Previous open item")}
-                    className="inline-grid size-11 place-items-center rounded-full bg-card text-fg-2 hover:bg-panel hover:text-fg sm:size-8"
+                    className="inline-grid size-11 place-items-center rounded-full bg-card text-fg-2 hover:bg-panel hover:text-fg"
                   >
                     <ChevronLeft size={14} aria-hidden="true" />
                   </button>
@@ -642,7 +642,7 @@ export function StudioReviewPanel({
                     data-testid="review-open-next-btn"
                     onClick={() => stepOpenThread(1)}
                     aria-label={bt("다음 열린 항목", "Next open item")}
-                    className="inline-grid size-11 place-items-center rounded-full bg-card text-fg-2 hover:bg-panel hover:text-fg sm:size-8"
+                    className="inline-grid size-11 place-items-center rounded-full bg-card text-fg-2 hover:bg-panel hover:text-fg"
                   >
                     <ChevronRight size={14} aria-hidden="true" />
                   </button>
@@ -653,7 +653,7 @@ export function StudioReviewPanel({
                   type="button"
                   data-testid="review-copy-summary-btn"
                   onClick={() => { void copyReviewSummary(); }}
-                  className="inline-flex min-h-11 items-center gap-1 rounded-full bg-card px-3 text-xs font-bold text-fg-2 hover:bg-panel hover:text-fg sm:min-h-8"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full bg-card px-3 text-xs font-bold text-fg-2 hover:bg-panel hover:text-fg"
                 >
                   <ClipboardCopy size={12} aria-hidden="true" />
                   {bt("요약 복사", "Copy summary")}
@@ -673,7 +673,7 @@ export function StudioReviewPanel({
                   aria-pressed={statusFilter === filterOpt.id}
                   onClick={() => setStatusFilter(filterOpt.id)}
                   className={cn(
-                    "min-h-11 rounded-full px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:min-h-8",
+                    "min-h-11 rounded-full px-3 text-xs font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                     statusFilter === filterOpt.id
                       ? "bg-accent text-on-accent"
                       : "bg-card text-fg-2 hover:bg-panel hover:text-fg",
@@ -684,7 +684,7 @@ export function StudioReviewPanel({
               ))}
             </div>
           </div>
-          <div className="mt-3 space-y-3">
+          <div className="mt-3 max-h-[60vh] space-y-3 overflow-y-auto overscroll-contain">
             {visibleThreads.length === 0 ? (
               <p className="rounded-xl bg-card/80 p-5 text-center text-xs text-fg-3">
                 {bt("조건에 맞는 검토 내용이 없어요.", "No matching review items.")}

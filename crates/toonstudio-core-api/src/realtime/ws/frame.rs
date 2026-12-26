@@ -132,21 +132,44 @@ pub fn encode_close_payload(code: u16, reason: &str) -> Vec<u8> {
     out
 }
 
+pub fn unmask_payload(payload: &mut [u8], key: [u8; 4]) {
+    let mask_u64 = u64::from_ne_bytes([
+        key[0], key[1], key[2], key[3], key[0], key[1], key[2], key[3],
+    ]);
+    let (chunks, rem) = payload.as_chunks_mut::<8>();
+    for chunk in chunks {
+        *chunk = (u64::from_ne_bytes(*chunk) ^ mask_u64).to_ne_bytes();
+    }
+    for (i, b) in rem.iter_mut().enumerate() {
+        *b ^= key[i & 3];
+    }
+}
+
 pub struct BufferedWsReader<R: Read> {
     inner: R,
-    prefix: Vec<u8>,
-    prefix_pos: usize,
+    buf: Vec<u8>,
+    buf_pos: usize,
+    buf_len: usize,
     require_client_mask: bool,
     frag_opcode: Option<OpCode>,
     frag_buf: Vec<u8>,
 }
 
+const WS_READ_BUF_BYTES: usize = 16 * 1024;
+
 impl<R: Read> BufferedWsReader<R> {
     pub fn new(inner: R, initial_prefix: &[u8], require_client_mask: bool) -> Self {
+        let cap = WS_READ_BUF_BYTES.max(initial_prefix.len());
+        let mut buf = vec![0_u8; cap];
+        let buf_len = initial_prefix.len();
+        if buf_len > 0 {
+            buf[..buf_len].copy_from_slice(initial_prefix);
+        }
         Self {
             inner,
-            prefix: initial_prefix.to_vec(),
-            prefix_pos: 0,
+            buf,
+            buf_pos: 0,
+            buf_len,
             require_client_mask,
             frag_opcode: None,
             frag_buf: Vec::new(),
@@ -155,19 +178,28 @@ impl<R: Read> BufferedWsReader<R> {
 
     fn read_exact_buf(&mut self, mut dst: &mut [u8]) -> Result<(), WsCodecError> {
         while !dst.is_empty() {
-            if self.prefix_pos < self.prefix.len() {
-                let avail = self.prefix.len() - self.prefix_pos;
+            if self.buf_pos < self.buf_len {
+                let avail = self.buf_len - self.buf_pos;
                 let take = avail.min(dst.len());
-                dst[..take].copy_from_slice(&self.prefix[self.prefix_pos..self.prefix_pos + take]);
-                self.prefix_pos += take;
+                dst[..take].copy_from_slice(&self.buf[self.buf_pos..self.buf_pos + take]);
+                self.buf_pos += take;
                 dst = &mut dst[take..];
                 continue;
             }
-            let n = self.inner.read(dst)?;
+            if dst.len() >= self.buf.len() {
+                let n = self.inner.read(dst)?;
+                if n == 0 {
+                    return Err(WsCodecError::Eof);
+                }
+                dst = &mut dst[n..];
+                continue;
+            }
+            let n = self.inner.read(&mut self.buf)?;
             if n == 0 {
                 return Err(WsCodecError::Eof);
             }
-            dst = &mut dst[n..];
+            self.buf_pos = 0;
+            self.buf_len = n;
         }
         Ok(())
     }
@@ -231,9 +263,7 @@ impl<R: Read> BufferedWsReader<R> {
             self.read_exact_buf(&mut payload)?;
         }
         if let Some(key) = mask_key {
-            for (i, b) in payload.iter_mut().enumerate() {
-                *b ^= key[i % 4];
-            }
+            unmask_payload(&mut payload, key);
         }
         Ok(WsFrame {
             fin,
@@ -349,5 +379,56 @@ mod tests {
             strict.read_message(),
             Err(WsCodecError::Protocol(_))
         ));
+    }
+
+    #[test]
+    fn u64_unmask_matches_byte_loop_for_all_lengths_and_unaligned_offsets() {
+        let key = [0xDE, 0xAD, 0xBE, 0xEF];
+        for len in [0_usize, 1, 2, 3, 4, 5, 7, 8, 9, 15, 16, 17, 31, 64, 129] {
+            for offset in 0..8_usize {
+                let original: Vec<u8> = (0..(len + offset)).map(|i| (i * 37 + 13) as u8).collect();
+                let mut expected = original.clone();
+                for (i, b) in expected[offset..].iter_mut().enumerate() {
+                    *b ^= key[i % 4];
+                }
+                let mut actual = original;
+                unmask_payload(&mut actual[offset..], key);
+                assert_eq!(actual, expected, "mismatch for len={len}, offset={offset}");
+            }
+        }
+    }
+
+    #[test]
+    fn buffered_ws_reader_coalesces_multiple_frames_into_single_read() {
+        struct CountingReader {
+            data: Cursor<Vec<u8>>,
+            reads: usize,
+        }
+        impl Read for CountingReader {
+            fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+                self.reads += 1;
+                self.data.read(buf)
+            }
+        }
+        let mut wire = Vec::new();
+        for i in 0..10_u8 {
+            wire.extend_from_slice(&encode_client_frame(
+                OpCode::Binary,
+                &[i; 16],
+                [1, 2, 3, i.wrapping_add(1)],
+            ));
+        }
+        let mut reader = BufferedWsReader::new(
+            CountingReader {
+                data: Cursor::new(wire),
+                reads: 0,
+            },
+            &[],
+            true,
+        );
+        for i in 0..10_u8 {
+            assert_eq!(reader.read_message().unwrap(), WsMessage::Binary(vec![i; 16]));
+        }
+        assert_eq!(reader.inner.reads, 1, "10 small frames should fit in one buffered read");
     }
 }

@@ -23,13 +23,23 @@ function fixture() {
   const bandBox = vi.spyOn(band, "getBoundingClientRect").mockReturnValue(new DOMRect(358, 255, 900, 52));
   const callbacks: Array<() => void> = [];
   const disconnect = vi.fn();
+  const rafQueue: FrameRequestCallback[] = [];
+  const cancelAnimationFrame = vi.fn((id: number) => {
+    rafQueue[id - 1] = () => undefined;
+  });
+  vi.stubGlobal("requestAnimationFrame", vi.fn((cb: FrameRequestCallback) => rafQueue.push(cb)));
+  vi.stubGlobal("cancelAnimationFrame", cancelAnimationFrame);
   vi.stubGlobal("ResizeObserver", class implements ResizeObserver {
     constructor(callback: ResizeObserverCallback) { callbacks.push(() => callback([], this)); }
     observe = vi.fn();
     unobserve = vi.fn();
     disconnect = disconnect;
   });
-  return { host, rail, band, lane, bandBox, callbacks, disconnect };
+  const flushRaf = () => {
+    const pending = rafQueue.splice(0, rafQueue.length);
+    for (const cb of pending) cb(0);
+  };
+  return { host, rail, band, lane, bandBox, callbacks, disconnect, rafQueue, cancelAnimationFrame, flushRaf };
 }
 
 describe("캔버스 안내와 협업 도구의 클릭 영역", () => {
@@ -37,6 +47,7 @@ describe("캔버스 안내와 협업 도구의 클릭 영역", () => {
     const f = fixture();
     const before = f.host.getBoundingClientRect();
     const cleanup = observeStudioCanvasNoticePlacement(f.rail, false);
+    f.flushRaf();
     expect(f.rail.style.getPropertyValue("--studio-canvas-notice-top")).toBe("119px");
     expect(f.rail.style.top).toBe("");
     expect(f.rail.style.display).toBe("contents");
@@ -45,8 +56,14 @@ describe("캔버스 안내와 협업 도구의 클릭 영역", () => {
 
     f.bandBox.mockReturnValue(new DOMRect(358, 255, 900, 124));
     f.callbacks.forEach(callback => callback());
+    f.callbacks.forEach(callback => callback());
+    expect(f.rafQueue).toHaveLength(1);
+    f.flushRaf();
     expect(f.rail.style.getPropertyValue("--studio-canvas-notice-top")).toBe("191px");
+
+    f.callbacks.forEach(callback => callback());
     cleanup?.();
+    expect(f.cancelAnimationFrame).toHaveBeenCalledTimes(1);
     expect(f.disconnect).toHaveBeenCalled();
     expect(f.rail.style.getPropertyValue("--studio-canvas-notice-top")).toBe("");
   });
@@ -54,9 +71,11 @@ describe("캔버스 안내와 협업 도구의 클릭 영역", () => {
   it("모바일 안내도 기존 top 계약으로 같은 실제 band 높이를 따른다", () => {
     const f = fixture();
     const cleanup = observeStudioCanvasNoticePlacement(f.rail, true);
+    f.flushRaf();
     expect(f.rail.style.top).toBe("119px");
     f.bandBox.mockReturnValue(new DOMRect(358, 196, 900, 0));
     f.callbacks.forEach(callback => callback());
+    f.flushRaf();
     expect(f.rail.style.top).toBe("72px");
     cleanup?.();
   });

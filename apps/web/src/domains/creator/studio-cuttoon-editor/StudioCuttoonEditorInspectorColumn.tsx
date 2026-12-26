@@ -7,7 +7,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { Suspense } from "react";
 import { resolveStudioPaperGrainVisibleV1 } from "../brush/studio-paper-grain-visibility";
 import { hasActiveImageFilters } from "../render/studio-konva-filter-fields";
-import { reopenStudioVrmCut } from "./studio-reopen-vrm-cut";
+import { useStudioInspectorCallbacks } from "./useStudioInspectorCallbacks";
 import { StudioEdgeRailButton } from "../workspace/chrome-tool-rail";
 import { LazyStudioInspectorAside } from "../inspector/inspector-aside-loader";
 import { StudioInspectorAsideFallback } from "./StudioInspectorAsideFallback";
@@ -22,7 +22,10 @@ import { useStudioAutoColorInspectorLifetime } from "../fill/useStudioAutoColorI
 import { useStudioInspectorDockResize } from "./use-studio-inspector-dock-resize";
 import type { El } from "../studio-element-model";
 import type { StudioCuttoonEditorViewSession } from "./StudioCuttoonEditorViewSession";
+import type { StudioLayerComp } from "../layer/studio-layer-comps";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+const EMPTY_LAYER_COMPS: readonly StudioLayerComp[] = [];
 
 export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSession & { readonly inspectorAsSheet?: boolean }) {
   const {
@@ -47,13 +50,8 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     aiColorizeExtras,
     aiSettings,
     applyExtendedBlendMergeDown,
-    applyPaperVectorRefinement,
-    applyPathBooleanCombine,
-    applyPathBooleanCombineSync,
-    applyPixelSelectionHistoryCommand,
     autoColorCanvasSeedHit,
     autoColorCanvasSeedHits,
-    autoColorPlanImageSizeRef,
     autoColorScribbleCanvasArmed,
     bgGrad,
     brush,
@@ -220,8 +218,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     referenceBoard,
     referencePanelOpen,
     openReferenceCompanionWindow,
-    refreshQuickMaskTint,
-    resetPixelSelectionHistoryState,
     rightResize,
     runColorRangeApply,
     savedBrushes,
@@ -310,7 +306,6 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     setPixelBrushRadius,
     setPixelCombine,
     setPixelForceCircle,
-    setPixelMagneticLasso,
     setPixelTool,
     setPostCorrection,
     setPreserveCorners,
@@ -322,12 +317,9 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     setQuickMaskHardness,
     setQuickMaskOpacity,
     setQuickMaskRadius,
-    setQuickMaskTintColor,
-    setQuickMaskTintOpacity,
     setQuickSelectTolerance,
     setQuickShapeActive,
     setQuickStartOpen,
-    setReferencePanelOpen,
     setRightPanelOpenWithOverride,
     setSelectedId,
     setShapeFill,
@@ -422,15 +414,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
   } = s;
   const autoColorLifetime = useStudioAutoColorInspectorLifetime(inspectorAsSheet, mobileSheet === "props", () => setMobileSheet("props"));
   const { commandSearch } = autoColorLifetime;
-  const openReferenceCanvas = setReferencePanelOpen
-    ? () => {
-        setReferencePanelOpen(true);
-        globalThis.requestAnimationFrame?.(() => {
-          document.querySelector<HTMLElement>("[data-studio-reference-canvas]")
-            ?.focus({ preventScroll: true });
-        });
-      }
-    : undefined;
+  const inspectorCallbacks = useStudioInspectorCallbacks(s);
   const { inspectorDockSide, inspectorHandleProps, inspectorHandleDragging } =
     useStudioInspectorDockResize(rightResize);
   const bt = useBilingual("studio.workPanel");
@@ -520,14 +504,8 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           commitQuickMask={commitQuickMask}
           exitQuickMask={exitQuickMask}
           invertQuickMask={invertQuickMask}
-          onQuickMaskTintColorChange={(c) => {
-            setQuickMaskTintColor(c);
-            refreshQuickMaskTint(c, quickMaskTintOpacity);
-          }}
-          onQuickMaskTintOpacityChange={(v) => {
-            setQuickMaskTintOpacity(v);
-            refreshQuickMaskTint(quickMaskTintColor, v);
-          }}
+          onQuickMaskTintColorChange={inspectorCallbacks.handleQuickMaskTintColorChange}
+          onQuickMaskTintOpacityChange={inspectorCallbacks.handleQuickMaskTintOpacityChange}
           setQuickMaskBrushMode={setQuickMaskBrushMode}
           setQuickMaskRadius={setQuickMaskRadius}
           setQuickMaskHardness={setQuickMaskHardness}
@@ -537,7 +515,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           cropRect={cropRect}
           currentBrushSnapshot={currentBrushSnapshot}
           currentPageId={currentPageId}
-          layerComps={activePage.layerComps ?? []}
+          layerComps={activePage.layerComps ?? EMPTY_LAYER_COMPS}
           currentTemplate={currentTemplate}
           description={description}
           drawMode={drawMode}
@@ -618,7 +596,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           pixelBusy={pixelBusy}
           pixelCombine={pixelCombine}
           pixelMagneticLasso={pixelMagneticLasso}
-          onTogglePixelMagneticLasso={() => setPixelMagneticLasso((v: boolean) => !v)}
+          onTogglePixelMagneticLasso={inspectorCallbacks.handleTogglePixelMagneticLasso}
           pixelForceCircle={pixelForceCircle}
           pixelSel={pixelSel}
           pixelSelectionCanRedo={canRedoPixelSelectionHistory(
@@ -644,7 +622,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           recentColors={recentColors}
           referenceBoardItemCount={referenceBoard?.items?.length ?? 0}
           referencePanelOpen={Boolean(referencePanelOpen)}
-          onOpenReferenceCanvas={openReferenceCanvas}
+          onOpenReferenceCanvas={inspectorCallbacks.openReferenceCanvas}
           onOpenReferenceWindow={openReferenceCompanionWindow}
           rightResize={rightResize}
           savedBrushes={savedBrushes}
@@ -668,9 +646,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           setAutoColorCanvasSeedHit={setAutoColorCanvasSeedHit}
           autoColorCanvasSeedHits={autoColorCanvasSeedHits}
           setAutoColorCanvasSeedHits={setAutoColorCanvasSeedHits}
-          onAutoColorPlanImageSize={(size: { width: number; height: number } | null) => {
-            autoColorPlanImageSizeRef.current = size;
-          }}
+          onAutoColorPlanImageSize={inspectorCallbacks.handleAutoColorPlanImageSize}
           setAdvancedFillPreview={setAdvancedFillPreview}
           setAdvancedFillStatus={setAdvancedFillStatus}
           setAiColorizePrompt={setAiColorizePrompt}
@@ -729,23 +705,16 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           setPixelCombine={setPixelCombine}
           setPixelForceCircle={setPixelForceCircle}
           commitPixelSelectionState={commitPixelSelectionState}
-          resetPixelSelectionState={(selection) => resetPixelSelectionHistoryState(
-            selected?.type === "image" ? selected.id : null,
-            selection
-          )}
-          undoPixelSelectionState={() => {
-            applyPixelSelectionHistoryCommand("undo");
-          }}
-          redoPixelSelectionState={() => {
-            applyPixelSelectionHistoryCommand("redo");
-          }}
+          resetPixelSelectionState={inspectorCallbacks.handleResetPixelSelectionState}
+          undoPixelSelectionState={inspectorCallbacks.handleUndoPixelSelectionState}
+          redoPixelSelectionState={inspectorCallbacks.handleRedoPixelSelectionState}
           runColorRangeApply={runColorRangeApply}
           setColorRangeFuzziness={setColorRangeFuzziness}
           setColorRangePickActive={setColorRangePickActive}
           setColorRangePreviewEnabled={setColorRangePreviewEnabled}
           setColorRangeSamples={setColorRangeSamples}
           setPixelTool={setPixelTool as import("../StudioInspectorAsideTypes").StudioInspectorAsideProps["setPixelTool"]}
-          onEditVrmElement={(element) => reopenStudioVrmCut(element, s)}
+          onEditVrmElement={inspectorCallbacks.handleEditVrmElement}
           setPostCorrection={setPostCorrection}
           setPreserveCorners={setPreserveCorners}
           setPressureCurve={setPressureCurve}
@@ -813,13 +782,11 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
               marqueeIds.map((id: string) => elementById.get(id)).filter((el: El | undefined): el is El => Boolean(el)),
             ),
           )}
-          applyPathBooleanCombine={(op) => void applyPathBooleanCombine(op)}
-          applyPathBooleanCombineSync={(op) => void applyPathBooleanCombineSync(op)}
+          applyPathBooleanCombine={inspectorCallbacks.handleApplyPathBooleanCombine}
+          applyPathBooleanCombineSync={inspectorCallbacks.handleApplyPathBooleanCombineSync}
           paperVectorRefinementBusy={paperVectorRefinementBusy}
           paperVectorRefinementUnavailableReason={paperVectorRefinementUnavailableReason}
-          applyPaperVectorRefinement={(operation) => {
-            void applyPaperVectorRefinement(operation);
-          }}
+          applyPaperVectorRefinement={inspectorCallbacks.handleApplyPaperVectorRefinement}
           cancelPaperVectorRefinement={cancelPaperVectorRefinement}
           dodgeBurnActive={dodgeBurnActive}
           dodgeBurnExposure={dodgeBurnExposure}

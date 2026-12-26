@@ -421,7 +421,7 @@ mod tests {
         }
     }
     fn hdr<'a>(res: &'a HttpResponse, name: &str) -> Option<&'a str> {
-        res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+        res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_ref())
     }
     fn ok_of(r: Result<Option<HttpResponse>, ApiError>) -> HttpResponse {
         match r {

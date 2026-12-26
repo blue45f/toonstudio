@@ -7,10 +7,10 @@ import {
   appendedStudioCrdtRasterActorEvents,
   assertStudioCrdtRasterGlobalPatchCount,
   snapshotStudioCrdtRasterRoots,
-} from "./studio-crdt-raster-document-contract";
+} from "@toonstudio/contracts/studio-crdt-raster-document-contract";
 import {
   STUDIO_RASTER_MAX_TOTAL_PATCHES,
-} from "./studio-crdt-raster-ops";
+} from "@toonstudio/contracts/studio-crdt-raster-ops";
 
 describe("studio raster document aggregate contract", () => {
   it("enforces one global patch budget rather than resetting it for each surface", () => {

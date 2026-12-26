@@ -57,6 +57,14 @@ on:
         options:
           - "NONE"
           - "CONFIRM-ONPOD-TOONSTUDIO-API"
+      api_docker_target:
+        description: "Core API Dockerfile 빌드 타깃 (기본 runtime=혼합 모드, rust-standalone-runtime=PG17→RustDB 컷오버 완료 환경 전용 opt-in)"
+        required: false
+        default: "runtime"
+        type: choice
+        options:
+          - "runtime"
+          - "rust-standalone-runtime"
 
 permissions:
   contents: read
@@ -111,6 +119,8 @@ jobs:
           SYNC_API_ENV_ONPOD: ${{ inputs.sync_api_env_onpod }}
           SYNC_WORKER_SECRETS: ${{ inputs.sync_worker_secrets }}
           ONPOD_CONFIRM: ${{ inputs.onpod_confirm }}
+          API_DOCKER_TARGET: ${{ inputs.api_docker_target || 'runtime' }}
+          ONPOD_RUST_DB_CUTOVER_READY: ${{ vars.ONPOD_RUST_DB_CUTOVER_READY }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
@@ -140,6 +150,13 @@ jobs:
             RELEASE_SHA="$RELEASE_SHA" \
             node scripts/lib/deploy-manifest-briefing.mjs --resolve-workflow-plan
           )"
+
+          if [[ "$API_DOCKER_TARGET" == "rust-standalone-runtime" && "$ONPOD_RUST_DB_CUTOVER_READY" != "true" ]]; then
+            if [[ "$DEPLOY_API_ONPOD" == "true" ]] || grep -qx 'effective_deploy_api_onpod=true' "$GITHUB_OUTPUT"; then
+              echo "::error::rust-standalone-runtime 운영 교체 차단: PG17->TOONSTUDIO_RUST_DB_PATH+R2 컷오버 완료 전까지 vars.ONPOD_RUST_DB_CUTOVER_READY=true 없이 onpod에 반영할 수 없습니다."
+              exit 1
+            fi
+          fi
 
           node scripts/release-required-ci.mjs "$GITHUB_REPOSITORY" "$RELEASE_SHA" "$ANY_LIVE"
 
@@ -214,6 +231,8 @@ jobs:
       CI: "1"
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       RELEASE_SHA: ${{ needs.verify-release-gate.outputs.release_sha }}
+      API_DOCKER_TARGET: ${{ inputs.api_docker_target || 'runtime' }}
+      IMAGE_TAG: ${{ (inputs.api_docker_target == 'rust-standalone-runtime') && format('{0}-rust-standalone', needs.verify-release-gate.outputs.release_sha) || needs.verify-release-gate.outputs.release_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -481,6 +500,8 @@ jobs:
       CI: "1"
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       RELEASE_SHA: ${{ needs.verify-release-gate.outputs.release_sha }}
+      API_DOCKER_TARGET: ${{ inputs.api_docker_target || 'runtime' }}
+      IMAGE_TAG: ${{ (inputs.api_docker_target == 'rust-standalone-runtime') && format('{0}-rust-standalone', needs.verify-release-gate.outputs.release_sha) || needs.verify-release-gate.outputs.release_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -548,6 +569,8 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=3072
       IMAGE_NAME: ghcr.io/blue45f/toonspectrum-core-api
       RELEASE_SHA: ${{ needs.verify-release-gate.outputs.release_sha }}
+      API_DOCKER_TARGET: ${{ inputs.api_docker_target || 'runtime' }}
+      IMAGE_TAG: ${{ (inputs.api_docker_target == 'rust-standalone-runtime') && format('{0}-rust-standalone', needs.verify-release-gate.outputs.release_sha) || needs.verify-release-gate.outputs.release_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -578,35 +601,35 @@ jobs:
           DEPLOY_API_ONPOD: ${{ needs.verify-release-gate.outputs.effective_deploy_api_onpod }}
         run: |
           set -euo pipefail
-          if docker buildx imagetools inspect "${IMAGE_NAME}:${RELEASE_SHA}" >/dev/null 2>&1; then
+          if docker buildx imagetools inspect "${IMAGE_NAME}:${IMAGE_TAG}" >/dev/null 2>&1; then
             if [[ "$DEPLOY_API_ONPOD" == "true" ]]; then
               echo "exists=true" >> "$GITHUB_OUTPUT"
-              echo "이미 발행된 불변 이미지(${IMAGE_NAME}:${RELEASE_SHA})를 재사용합니다."
+              echo "이미 발행된 불변 이미지(${IMAGE_NAME}:${IMAGE_TAG})를 재사용합니다."
               exit 0
             fi
-            echo "::error::불변 이미지 ${IMAGE_NAME}:${RELEASE_SHA}가 이미 GHCR에 존재합니다(중복 발행 차단)."
+            echo "::error::불변 이미지 ${IMAGE_NAME}:${IMAGE_TAG}가 이미 GHCR에 존재합니다(중복 발행 차단)."
             exit 1
           fi
           echo "exists=false" >> "$GITHUB_OUTPUT"
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
-        if: ${{ steps.check_existing.outputs.exists == 'false' }}
+        if: ${{ steps.check_existing.outputs.exists == 'false' && env.API_DOCKER_TARGET != 'rust-standalone-runtime' }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
-        if: ${{ steps.check_existing.outputs.exists == 'false' }}
+        if: ${{ steps.check_existing.outputs.exists == 'false' && env.API_DOCKER_TARGET != 'rust-standalone-runtime' }}
         with:
           node-version: 24.16.0
           cache: pnpm
 
       - name: Restore or cache deployed API production dependencies
         id: api-package-cache
-        if: ${{ steps.check_existing.outputs.exists == 'false' }}
+        if: ${{ steps.check_existing.outputs.exists == 'false' && env.API_DOCKER_TARGET != 'rust-standalone-runtime' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/toonstudio-api-package
           key: api-package-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml', 'apps/api/package.json', 'packages/*/package.json') }}
 
       - name: Install and build verified API runtime
-        if: ${{ steps.check_existing.outputs.exists == 'false' }}
+        if: ${{ steps.check_existing.outputs.exists == 'false' && env.API_DOCKER_TARGET != 'rust-standalone-runtime' }}
         run: |
           set -euo pipefail
           pnpm install --frozen-lockfile --prefer-offline
@@ -620,19 +643,21 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf .release/image
-          API_PACKAGE_CACHE_DIR="$HOME/.cache/toonstudio-api-package"
-          if [[ "${{ steps.api-package-cache.outputs.cache-hit }}" != "true" ]] || [[ ! -d "$API_PACKAGE_CACHE_DIR/node_modules" ]] || [[ ! -f "$API_PACKAGE_CACHE_DIR/package.json" ]]; then
-            rm -rf "$API_PACKAGE_CACHE_DIR"
-            mkdir -p "$HOME/.cache"
-            pnpm --filter @webtoon-nest/api deploy --legacy --prod "$API_PACKAGE_CACHE_DIR"
+          mkdir -p .release/image/apps/api .release/image/deploy/trust .release/image/deploy/core-api .release/image/crates
+          if [[ "$API_DOCKER_TARGET" != "rust-standalone-runtime" ]]; then
+            API_PACKAGE_CACHE_DIR="$HOME/.cache/toonstudio-api-package"
+            if [[ "${{ steps.api-package-cache.outputs.cache-hit }}" != "true" ]] || [[ ! -d "$API_PACKAGE_CACHE_DIR/node_modules" ]] || [[ ! -f "$API_PACKAGE_CACHE_DIR/package.json" ]]; then
+              rm -rf "$API_PACKAGE_CACHE_DIR"
+              mkdir -p "$HOME/.cache"
+              pnpm --filter @webtoon-nest/api deploy --legacy --prod "$API_PACKAGE_CACHE_DIR"
+            fi
+            cp "$API_PACKAGE_CACHE_DIR/package.json" .release/image/apps/api/package.json
+            cp -a "$API_PACKAGE_CACHE_DIR/node_modules" .release/image/apps/api/node_modules
+            find .release/image/apps/api/node_modules -exec touch -h -d '@0' {} +
+            cp -a apps/api/dist .release/image/apps/api/dist
+            test -s .release/image/apps/api/dist/apps/api/src/main.js
           fi
-          mkdir -p .release/image/apps/api
-          cp "$API_PACKAGE_CACHE_DIR/package.json" .release/image/apps/api/package.json
-          cp -a "$API_PACKAGE_CACHE_DIR/node_modules" .release/image/apps/api/node_modules
-          find .release/image/apps/api/node_modules -exec touch -h -d '@0' {} +
-          cp -a apps/api/dist .release/image/apps/api/dist
           cp -a apps/api/data .release/image/apps/api/data
-          mkdir -p .release/image/deploy/trust .release/image/deploy/core-api .release/image/crates
           cp deploy/trust/supabase-prod-ca-2021.crt .release/image/deploy/trust/supabase-prod-ca-2021.crt
           cp deploy/core-api/entrypoint.sh .release/image/deploy/core-api/entrypoint.sh
           chmod 0755 .release/image/deploy/core-api/entrypoint.sh
@@ -651,7 +676,6 @@ jobs:
           find .release/image/crates -exec touch -h -d '@0' {} +
           test -s .release/image/crates/toonstudio-core-api/Cargo.lock
           printf '%s\n' "$RELEASE_SHA" > .release/image/RELEASE_SHA
-          test -s .release/image/apps/api/dist/apps/api/src/main.js
 
       - name: Build and publish immutable API image
         if: ${{ steps.check_existing.outputs.exists == 'false' }}
@@ -659,9 +683,10 @@ jobs:
         with:
           context: .release/image
           file: deploy/core-api/Dockerfile
+          target: ${{ env.API_DOCKER_TARGET }}
           platforms: linux/amd64
           push: true
-          tags: ${{ env.IMAGE_NAME }}:${{ env.RELEASE_SHA }}
+          tags: ${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
           labels: |
             org.opencontainers.image.source=https://github.com/blue45f/toonstudio
             org.opencontainers.image.revision=${{ env.RELEASE_SHA }}
@@ -674,10 +699,10 @@ jobs:
         run: |
           set -euo pipefail
           docker logout ghcr.io || true
-          docker buildx imagetools inspect "${IMAGE_NAME}:${RELEASE_SHA}"
+          docker buildx imagetools inspect "${IMAGE_NAME}:${IMAGE_TAG}"
 
       - name: Save api-package-cache after successful validation
-        if: steps.api-package-cache.outcome == 'success' && steps.api-package-cache.outputs.cache-hit != 'true'
+        if: steps.api-package-cache.outcome == 'success' && steps.api-package-cache.outputs.cache-hit != 'true' && env.API_DOCKER_TARGET != 'rust-standalone-runtime'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/toonstudio-api-package
@@ -711,6 +736,8 @@ jobs:
       CI: "1"
       ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       RELEASE_SHA: ${{ needs.verify-release-gate.outputs.release_sha }}
+      API_DOCKER_TARGET: ${{ inputs.api_docker_target || 'runtime' }}
+      IMAGE_TAG: ${{ (inputs.api_docker_target == 'rust-standalone-runtime') && format('{0}-rust-standalone', needs.verify-release-gate.outputs.release_sha) || needs.verify-release-gate.outputs.release_sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -723,6 +750,18 @@ jobs:
             /apps/api/src/platform/database/migrations/
             /deploy/
             /config/deployment/
+
+      - name: Block rust-standalone-runtime deploy before PG17-to-RustDB cutover
+        if: ${{ inputs.api_docker_target == 'rust-standalone-runtime' }}
+        shell: bash
+        env:
+          ONPOD_RUST_DB_CUTOVER_READY: ${{ vars.ONPOD_RUST_DB_CUTOVER_READY }}
+        run: |
+          set -euo pipefail
+          if [[ "$ONPOD_RUST_DB_CUTOVER_READY" != "true" ]]; then
+            echo "::error::rust-standalone-runtime 운영 교체 차단: PG17->TOONSTUDIO_RUST_DB_PATH+R2 컷오버 완료 전까지 vars.ONPOD_RUST_DB_CUTOVER_READY=true 없이 onpod에 반영할 수 없습니다."
+            exit 1
+          fi
 
       - name: 도구 설치 전 onpod 배포 인증 설정 확인
         env:
@@ -828,7 +867,8 @@ jobs:
           if [[ -n "$PREV_WORKER_VERSION" && "$PREV_WORKER_VERSION" != 70517470* ]]; then
             smoke_args+=(--prev-worker-version "$PREV_WORKER_VERSION")
           fi
-          prev_sha="${PREV_API_IMAGE##*:}"
+          prev_tag="${PREV_API_IMAGE##*:}"
+          prev_sha="${prev_tag%-rust-standalone}"
           if [[ "$prev_sha" =~ ^[0-9a-f]{40}$ ]]; then
             smoke_args+=(--prev-api-sha "$prev_sha")
           fi

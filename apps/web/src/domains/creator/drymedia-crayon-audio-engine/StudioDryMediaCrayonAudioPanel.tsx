@@ -18,7 +18,7 @@ import {
   EXTRA_GPU_BUDGET_MS, FOLEY_LIMITER_CEILING_LUFS, FRAME_BUDGET_120HZ_MS,
   MAX_OVERLAP_PASSES, MIN_OVERLAP_PASSES, TILT_BROADSIDE_THRESHOLD_DEG, TILT_MAX_DEG, TILT_MIN_DEG,
   applyDryMediaLabPreview, bakeDualScalePaperGrainLut, createDryMediaLabSession,
-  exportDryMediaRecipeJson, formatOklch, getActiveDryMediaConfig,
+  formatOklch, getActiveDryMediaConfig,
   getDryMediaBrushPreset, getDryMediaPaperSubstrate,
   previewDryMediaConfigPatch, revertDryMediaLabSession, selectDryMediaBrushPreset,
   simulateDryMediaStrokeMicrostructure, synthesizeDryMediaFoleyFrame,
@@ -26,6 +26,7 @@ import {
   type DryMediaLabConfig, type DryMediaLabSession, type DryMediaMicrostructureResult,
   type DryMediaPaperId, type DryMediaPaperSubstrate, type DryMediaAudioContextLike,
 } from "./drymedia-crayon-audio-engine";
+import { exportDryMediaRecipeJson } from "./drymedia-recipe-export";
 
 import { useExampleNotification } from "./use-drymedia-notification";
 import { useExampleCopy } from "./use-drymedia-copy";

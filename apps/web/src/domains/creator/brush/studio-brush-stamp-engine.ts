@@ -193,26 +193,18 @@ function studioStampPaperSheetSeed(programId: string, presetId: string): number 
  * 레인 스탬프 튜닝의 종이 핀을 스타일 결합으로 해석한다. 프로그램 미핀, 미등재 kind,
  * 알 수 없는 프리셋 id 는 전부 null(정확한 항등)로 fail-closed 한다.
  */
-export function resolveStudioStampPaperGrainStyle(
-  kind: StudioStampBrushKind,
-  lane: Pick<
-    StudioBrushEngineLaneStampTuning,
-    "paperProgramId" | "paperPresetId"
-  > | null,
-): StudioStampPaperGrainStyle | null {
-  const programId = lane?.paperProgramId;
-  const program = resolveStudioStampPaperProgram(programId);
+const STAMP_PAPER_GRAIN_STYLE_CACHE = new Map<string, StudioStampPaperGrainStyle>();
+
+export function resolveStudioStampPaperGrainStyle(kind: StudioStampBrushKind, lane: Pick<StudioBrushEngineLaneStampTuning, "paperProgramId" | "paperPresetId"> | null): StudioStampPaperGrainStyle | null {
+  const programId = lane?.paperProgramId, program = resolveStudioStampPaperProgram(programId);
   if (!programId || !program) return null;
-  const medium = program.mediumByKind[kind];
-  const presetId = lane?.paperPresetId ?? program.defaultPresetIdByKind[kind];
+  const medium = program.mediumByKind[kind], presetId = lane?.paperPresetId ?? program.defaultPresetIdByKind[kind];
   if (!medium || !isStudioPaperPresetIdV1(presetId)) return null;
-  return Object.freeze({
-    programId,
-    presetId,
-    preset: getStudioPaperPresetV1(presetId),
-    medium,
-    seed: studioStampPaperSheetSeed(programId, presetId),
-  });
+  const key = `${kind}|${programId}|${presetId}`, cached = STAMP_PAPER_GRAIN_STYLE_CACHE.get(key);
+  if (cached) return cached;
+  const style = Object.freeze({ programId, presetId, preset: getStudioPaperPresetV1(presetId), medium, seed: studioStampPaperSheetSeed(programId, presetId) });
+  STAMP_PAPER_GRAIN_STYLE_CACHE.set(key, style);
+  return style;
 }
 
 /**
@@ -894,44 +886,44 @@ function walkStampSegmentCore(
   const ellipticalAngleRad =
     ellipticalRatio > 0 ? ((cc0Dynamics?.ellipticalAngleDegrees ?? 0) * Math.PI) / 180 : 0;
 
+  const isInk = style.kind === "ink";
+  const settledSpeed = isInk ? inkVelocityFactor(normalizedSpeed) : 1;
+  const minSizeRatio = clamp01(style.minSizeRatio);
+  const sizeRatioSpan = 1 - minSizeRatio;
+  const halfSize = style.size / 2;
+  const hasFlowPressureCurve = !isInk && Boolean(cc0Dynamics?.flowPressureResponse && cc0Dynamics.flowPressureResponse.length >= 2);
+  const constantDabAlpha = hasFlowPressureCurve ? -1 : stampFlowAlpha(style, 1) * strokeOpacity;
+  const scatterBase = cc0Dynamics?.scatter ?? 0;
+  const scatterPR = cc0Dynamics?.scatterPressureResponse ?? 0;
+  const radiusJitter = cc0Dynamics?.radiusJitter ?? 0;
   let travelled = state.residual;
-  // 의도적 변경(2026-07-23 스트로크 렌더 품질 감사): 시작 도트(index 0)를 이미 소비한 fresh
-  // walker(stampIndex > 0, residual 0)는 t=0에서 시작점 위에 dab을 한 번 더 찍지 않는다.
   if (travelled === 0 && state.stampIndex > 0) {
-    travelled = Math.max(0.5, pressureRadius(style, state.lastPressure) * 2 * spacingRatio);
+    const startRatio = minSizeRatio + sizeRatioSpan * clamp01(state.lastPressure);
+    travelled = Math.max(0.5, Math.max(0.35, halfSize * startRatio) * 2 * spacingRatio);
   }
   while (travelled <= distance && state.stampIndex < maximumDabs) {
     const t = distance === 0 ? 0 : travelled / distance;
     let px = state.lastX + dx * t;
     let py = state.lastY + dy * t;
     const p = state.lastPressure + (safePressure - state.lastPressure) * t;
-    const baseRadius = pressureRadius(style, p);
+    const baseRadius = Math.max(0.35, halfSize * (minSizeRatio + sizeRatioSpan * clamp01(p)));
     const spacing = Math.max(0.5, baseRadius * 2 * spacingRatio);
-    let radius = baseRadius * studioStampInkSpeedFactor(style, normalizedSpeed, state.stampIndex);
-
+    let radius = isInk
+      ? baseRadius * (settledSpeed ** Math.min(1, Math.max(0, state.stampIndex / INK_HEAD_VELOCITY_EASE_DABS)))
+      : baseRadius;
     if (cc0Dynamics) {
-      const scatterAmount = Math.max(
-        0,
-        cc0Dynamics.scatter + cc0Dynamics.scatterPressureResponse * p,
-      );
+      const scatterAmount = Math.max(0, scatterBase + scatterPR * p);
       if (scatterAmount > 0) {
         px += (stampJitter(state.stampIndex, 71) - 0.5) * 2 * scatterAmount * radius;
         py += (stampJitter(state.stampIndex, 89) - 0.5) * 2 * scatterAmount * radius;
       }
-      if (cc0Dynamics.radiusJitter > 0) {
-        radius *= Math.exp((stampJitter(state.stampIndex, 97) - 0.5) * cc0Dynamics.radiusJitter);
-      }
+      if (radiusJitter > 0) radius *= Math.exp((stampJitter(state.stampIndex, 97) - 0.5) * radiusJitter);
     }
-
     let currentCharge = 1;
     if (inkDepletion) {
-      currentCharge = Math.max(
-        inkDepletion.minimumFlow,
-        inkDepletion.initialCharge - state.stampIndex * spacing * inkDepletion.drainRate,
-      );
+      currentCharge = Math.max(inkDepletion.minimumFlow, inkDepletion.initialCharge - state.stampIndex * spacing * inkDepletion.drainRate);
     }
-    const dabAlpha =
-      stampFlowAlpha(style, stampFlowPressureScale(style, p)) * strokeOpacity * currentCharge;
+    const dabAlpha = (hasFlowPressureCurve ? stampFlowAlpha(style, stampFlowPressureScale(style, p)) * strokeOpacity : constantDabAlpha) * currentCharge;
     const finalAlpha = paperGrain
       ? clamp01(dabAlpha * stampPaperDepositScale(paperGrain, px, py, p))
       : dabAlpha;

@@ -235,10 +235,10 @@ pub(super) fn handle_artifact(
     let mut res = HttpResponse {
         status: 200,
         headers: vec![
-            ("Content-Type".to_string(), mime.to_string()),
-            ("X-Content-Sha256".to_string(), sha256),
-            ("Cache-Control".to_string(), "no-store, max-age=0".to_string()),
-            ("X-Content-Type-Options".to_string(), "nosniff".to_string()),
+            ("Content-Type".into(), mime.to_string().into()),
+            ("X-Content-Sha256".into(), sha256.into()),
+            ("Cache-Control".into(), "no-store, max-age=0".into()),
+            ("X-Content-Type-Options".into(), "nosniff".into()),
         ],
         body: ResponseBody::Bytes(dl.body),
     };

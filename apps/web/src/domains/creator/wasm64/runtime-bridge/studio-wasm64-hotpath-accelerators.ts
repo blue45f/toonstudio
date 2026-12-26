@@ -70,12 +70,19 @@ function getReadyFast(): FastKernelsExtRuntime | null {
 function getReadySuite(): StudioWasm64ExtendedSuiteRuntime | null { return getCachedExtendedSuiteRuntimeSlot(); }
 
 const MAX_RETAINED_SUITE_RAW_SLAB_BYTES = 16 * 1024 * 1024;
-interface SuiteRawSlabState { slabPtr: number; slabCap: number; busy: boolean; highWaterBytes: number; }
+interface SuiteRawSlabState {
+  slabPtr: number; slabCap: number; busy: boolean; highWaterBytes: number;
+  buf: ArrayBufferLike | null; u8: Uint8Array | null; u32: Uint32Array | null; f32: Float32Array | null; u64: BigUint64Array | null;
+}
 const suiteRawSlabPool = new WeakMap<object, SuiteRawSlabState>();
+function syncRawViews(pool: SuiteRawSlabState, memory: WebAssembly.Memory): void {
+  const cur = memory.buffer;
+  if (cur !== pool.buf) { pool.buf = cur; pool.u8 = null; pool.u32 = null; pool.f32 = null; pool.u64 = null; }
+}
 
 function withSuiteRawAlloc<T>(
   suite: StudioWasm64ExtendedSuiteRuntime, fnName: string,
-  fn: (memory: WebAssembly.Memory, ptrArg: (p: number) => number | bigint, alloc: (bytes: number) => number, callI32: (...args: (number | bigint)[]) => number) => T,
+  fn: (memory: WebAssembly.Memory, ptrArg: (p: number) => number | bigint, alloc: (bytes: number, zeroFill?: boolean) => number, callI32: (...args: (number | bigint)[]) => number, views: SuiteRawSlabState) => T,
 ): T | null {
   if (suite.getMetadata().linearMemoryBytes === 0) return null;
   const exp = suite.getRawExports?.() as Record<string, unknown> | undefined;
@@ -88,7 +95,7 @@ function withSuiteRawAlloc<T>(
   const toSizeArg = (bytes: number): number | bigint => (isMem64 ? BigInt(bytes) : bytes >>> 0);
   let pool = suiteRawSlabPool.get(exp);
   if (!pool) {
-    pool = { slabPtr: 0, slabCap: 0, busy: false, highWaterBytes: 0 };
+    pool = { slabPtr: 0, slabCap: 0, busy: false, highWaterBytes: 0, buf: null, u8: null, u32: null, f32: null, u64: null };
     suiteRawSlabPool.set(exp, pool);
   }
   const useSlab = !pool.busy;
@@ -96,7 +103,7 @@ function withSuiteRawAlloc<T>(
   let slabCursor = 0;
   let frameBytes = 0;
   const heapAllocs: Array<[number, number]> = [];
-  const alloc = (bytes: number): number => {
+  const alloc = (bytes: number, zeroFill = true): number => {
     const req = Math.max(16, bytes);
     const aligned = Math.ceil(req / 16) * 16;
     if (useSlab && aligned <= MAX_RETAINED_SUITE_RAW_SLAB_BYTES) {
@@ -107,7 +114,10 @@ function withSuiteRawAlloc<T>(
       if (pool.slabPtr !== 0 && slabCursor + aligned <= pool.slabCap) {
         const ptr = pool.slabPtr + slabCursor;
         slabCursor += aligned;
-        new Uint8Array(memory.buffer, ptr, req).fill(0);
+        syncRawViews(pool, memory);
+        const u8 = (pool.u8 ??= new Uint8Array(pool.buf!));
+        if (zeroFill) u8.fill(0, ptr, ptr + req);
+        else if (bytes < req) u8.fill(0, ptr + bytes, ptr + req);
         return ptr;
       }
     }
@@ -115,9 +125,13 @@ function withSuiteRawAlloc<T>(
     const p = typeof raw === "bigint" ? Number(raw) : raw >>> 0;
     if (!Number.isSafeInteger(p) || p <= 0) throw new Error(`WASM alloc failed (${req}B)`);
     heapAllocs.push([p, req]);
+    syncRawViews(pool, memory);
+    const u8 = (pool.u8 ??= new Uint8Array(pool.buf!));
+    if (zeroFill) u8.fill(0, p, p + req);
+    else if (bytes < req) u8.fill(0, p + bytes, p + req);
     return p;
   };
-  try { return fn(memory, ptrArg, alloc, (...args) => Number(targetFn(...args))); }
+  try { return fn(memory, ptrArg, alloc, (...args) => Number(targetFn(...args)), pool); }
   catch { return null; }
   finally {
     while (heapAllocs.length > 0) {
@@ -199,14 +213,17 @@ export function tryWasmGaussianBlurRgba(
   const suite = getReadySuite();
   const px = width * height, byteLen = px * 4;
   if (!suite || width <= 0 || height <= 0 || sigma <= 0 || srcRgba.length < byteLen) return null;
-  return withSuiteRawAlloc(suite, "wasm_gaussian_blur_rgba", (memory, ptrArg, alloc, callI32) => {
-    const srcPtr = alloc(byteLen), dstPtr = alloc(byteLen);
-    const maskPtr = mask && mask.length >= px ? alloc(px) : 0;
-    new Uint8Array(memory.buffer, srcPtr, byteLen).set(srcRgba.subarray(0, byteLen));
-    if (maskPtr && mask) new Uint8Array(memory.buffer, maskPtr, px).set(mask.subarray(0, px));
+  return withSuiteRawAlloc(suite, "wasm_gaussian_blur_rgba", (memory, ptrArg, alloc, callI32, v) => {
+    const srcPtr = alloc(byteLen, false), dstPtr = alloc(byteLen);
+    const maskPtr = mask && mask.length >= px ? alloc(px, false) : 0;
+    syncRawViews(v, memory);
+    const u8 = (v.u8 ??= new Uint8Array(v.buf!));
+    u8.set(srcRgba.subarray(0, byteLen), srcPtr);
+    if (maskPtr && mask) u8.set(mask.subarray(0, px), maskPtr);
     if (callI32(ptrArg(srcPtr), ptrArg(maskPtr), ptrArg(dstPtr), width >>> 0, height >>> 0, sigma) < 0) return null;
+    syncRawViews(v, memory);
     const out = new Uint8ClampedArray(byteLen);
-    out.set(new Uint8Array(memory.buffer, dstPtr, byteLen));
+    out.set((v.u8 ??= new Uint8Array(v.buf!)).subarray(dstPtr, dstPtr + byteLen));
     return out;
   });
 }
@@ -237,12 +254,14 @@ export function tryWasmUnsharpMaskRgba(
     return null;
   }
   const threshU8 = Math.max(0, Math.min(255, Math.round(threshold)));
-  return withSuiteRawAlloc(suite, "wasm_unsharp_mask_rgba", (memory, ptrArg, alloc, callI32) => {
-    const srcPtr = alloc(byteLen), dstPtr = alloc(byteLen);
-    new Uint8Array(memory.buffer, srcPtr, byteLen).set(srcRgba.subarray(0, byteLen));
+  return withSuiteRawAlloc(suite, "wasm_unsharp_mask_rgba", (memory, ptrArg, alloc, callI32, v) => {
+    const srcPtr = alloc(byteLen, false), dstPtr = alloc(byteLen);
+    syncRawViews(v, memory);
+    (v.u8 ??= new Uint8Array(v.buf!)).set(srcRgba.subarray(0, byteLen), srcPtr);
     if (callI32(ptrArg(srcPtr), ptrArg(dstPtr), width >>> 0, height >>> 0, sigma, amount, threshU8) < 0) return null;
+    syncRawViews(v, memory);
     const out = new Uint8ClampedArray(byteLen);
-    out.set(new Uint8Array(memory.buffer, dstPtr, byteLen));
+    out.set((v.u8 ??= new Uint8Array(v.buf!)).subarray(dstPtr, dstPtr + byteLen));
     return out;
   });
 }
@@ -310,11 +329,14 @@ export function tryWasmPolylineIntersectEraseSpansF32(
 export function tryWasmVectorSimplifyRdp(inXy: Float32Array, epsilon: number): Float32Array | null {
   const suite = getReadySuite(), ptCount = inXy.length >>> 1;
   if (!suite || ptCount < 2) return null;
-  return withSuiteRawAlloc(suite, "wasm_vector_simplify_rdp", (memory, ptrArg, alloc, callI32) => {
-    const inPtr = alloc(ptCount * 8), outPtr = alloc(ptCount * 8);
-    new Float32Array(memory.buffer, inPtr, ptCount * 2).set(inXy.subarray(0, ptCount * 2));
+  return withSuiteRawAlloc(suite, "wasm_vector_simplify_rdp", (memory, ptrArg, alloc, callI32, v) => {
+    const inPtr = alloc(ptCount * 8, false), outPtr = alloc(ptCount * 8);
+    syncRawViews(v, memory);
+    (v.f32 ??= new Float32Array(v.buf!)).set(inXy.subarray(0, ptCount * 2), inPtr / 4);
     const written = callI32(ptrArg(inPtr), ptCount >>> 0, epsilon, ptrArg(outPtr), ptCount >>> 0);
-    return written < 0 ? null : new Float32Array(memory.buffer, outPtr, written * 2).slice();
+    if (written < 0) return null;
+    syncRawViews(v, memory);
+    return (v.f32 ??= new Float32Array(v.buf!)).slice(outPtr / 4, outPtr / 4 + written * 2);
   });
 }
 
@@ -324,11 +346,14 @@ export function tryWasmVectorSmoothChaikin(
   const suite = getReadySuite(), ptCount = inXy.length >>> 1;
   if (!suite || ptCount < 2 || iterations <= 0 || iterations > 6) return null;
   const outCap = Math.min(65_536, ptCount * (1 << iterations) + 4);
-  return withSuiteRawAlloc(suite, "wasm_vector_smooth_chaikin", (memory, ptrArg, alloc, callI32) => {
-    const inPtr = alloc(ptCount * 8), outPtr = alloc(outCap * 8);
-    new Float32Array(memory.buffer, inPtr, ptCount * 2).set(inXy.subarray(0, ptCount * 2));
+  return withSuiteRawAlloc(suite, "wasm_vector_smooth_chaikin", (memory, ptrArg, alloc, callI32, v) => {
+    const inPtr = alloc(ptCount * 8, false), outPtr = alloc(outCap * 8);
+    syncRawViews(v, memory);
+    (v.f32 ??= new Float32Array(v.buf!)).set(inXy.subarray(0, ptCount * 2), inPtr / 4);
     const written = callI32(ptrArg(inPtr), ptCount >>> 0, iterations >>> 0, closed ? 1 : 0, ratio, ptrArg(outPtr), outCap >>> 0);
-    return written < 0 ? null : new Float32Array(memory.buffer, outPtr, written * 2).slice();
+    if (written < 0) return null;
+    syncRawViews(v, memory);
+    return (v.f32 ??= new Float32Array(v.buf!)).slice(outPtr / 4, outPtr / 4 + written * 2);
   });
 }
 
@@ -353,34 +378,44 @@ export function tryWasmRgbaToCmykGcrU8(rgba: Uint8Array | Uint8ClampedArray, tac
 export function tryWasmPackbitsRleEncode(src: Uint8Array): Uint8Array | null {
   const suite = getReadySuite();
   if (!suite || src.length === 0) return null;
-  return withSuiteRawAlloc(suite, "wasm_packbits_rle_encode", (memory, ptrArg, alloc, callI32) => {
+  return withSuiteRawAlloc(suite, "wasm_packbits_rle_encode", (memory, ptrArg, alloc, callI32, v) => {
     const cap = src.length + Math.ceil(src.length / 128) + 8;
-    const srcPtr = alloc(src.length), dstPtr = alloc(cap);
-    new Uint8Array(memory.buffer, srcPtr, src.length).set(src);
+    const srcPtr = alloc(src.length, false), dstPtr = alloc(cap);
+    syncRawViews(v, memory);
+    (v.u8 ??= new Uint8Array(v.buf!)).set(src, srcPtr);
     const written = callI32(ptrArg(srcPtr), src.length >>> 0, ptrArg(dstPtr), cap >>> 0);
-    return written < 0 ? null : new Uint8Array(memory.buffer, dstPtr, written).slice();
+    if (written < 0) return null;
+    syncRawViews(v, memory);
+    return (v.u8 ??= new Uint8Array(v.buf!)).slice(dstPtr, dstPtr + written);
   });
 }
 
 export function tryWasmPackbitsRleDecode(src: Uint8Array, expectedLen: number): Uint8Array | null {
   const suite = getReadySuite();
   if (!suite || src.length === 0 || expectedLen <= 0) return null;
-  return withSuiteRawAlloc(suite, "wasm_packbits_rle_decode", (memory, ptrArg, alloc, callI32) => {
-    const srcPtr = alloc(src.length), dstPtr = alloc(expectedLen);
-    new Uint8Array(memory.buffer, srcPtr, src.length).set(src);
+  return withSuiteRawAlloc(suite, "wasm_packbits_rle_decode", (memory, ptrArg, alloc, callI32, v) => {
+    const srcPtr = alloc(src.length, false), dstPtr = alloc(expectedLen);
+    syncRawViews(v, memory);
+    (v.u8 ??= new Uint8Array(v.buf!)).set(src, srcPtr);
     const written = callI32(ptrArg(srcPtr), src.length >>> 0, ptrArg(dstPtr), expectedLen >>> 0);
-    return written < 0 ? null : new Uint8Array(memory.buffer, dstPtr, written).slice();
+    if (written < 0) return null;
+    syncRawViews(v, memory);
+    return (v.u8 ??= new Uint8Array(v.buf!)).slice(dstPtr, dstPtr + written);
   });
 }
 
 export function tryWasmXorTileDeltaBytes(prev: Uint8Array, next: Uint8Array): Uint8Array | null {
   const suite = getReadySuite(), len = prev.length;
   if (!suite || len === 0 || next.length !== len) return null;
-  return withSuiteRawAlloc(suite, "wasm_xor_tile_delta_bytes", (memory, ptrArg, alloc, callI32) => {
-    const pPtr = alloc(len), nPtr = alloc(len), oPtr = alloc(len);
-    new Uint8Array(memory.buffer, pPtr, len).set(prev);
-    new Uint8Array(memory.buffer, nPtr, len).set(next);
-    return callI32(ptrArg(pPtr), ptrArg(nPtr), ptrArg(oPtr), len >>> 0) < 0 ? null : new Uint8Array(memory.buffer, oPtr, len).slice();
+  return withSuiteRawAlloc(suite, "wasm_xor_tile_delta_bytes", (memory, ptrArg, alloc, callI32, v) => {
+    const pPtr = alloc(len, false), nPtr = alloc(len, false), oPtr = alloc(len);
+    syncRawViews(v, memory);
+    const u8 = (v.u8 ??= new Uint8Array(v.buf!));
+    u8.set(prev, pPtr);
+    u8.set(next, nPtr);
+    if (callI32(ptrArg(pPtr), ptrArg(nPtr), ptrArg(oPtr), len >>> 0) < 0) return null;
+    syncRawViews(v, memory);
+    return (v.u8 ??= new Uint8Array(v.buf!)).slice(oPtr, oPtr + len);
   });
 }
 
@@ -396,15 +431,18 @@ export function tryWasmWebtoonPlanSmartSlices(
 ): Float32Array | null {
   const suite = getReadySuite(), byteLen = width * height * 4;
   if (!suite || width <= 0 || height <= 0 || rgba.length < byteLen) return null;
-  return withSuiteRawAlloc(suite, "wasm_webtoon_plan_smart_slices", (memory, ptrArg, alloc, callI32) => {
-    const rgbaPtr = alloc(byteLen), pPtr = params6 && params6.length >= 6 ? alloc(24) : 0;
-    new Uint8Array(memory.buffer, rgbaPtr, byteLen).set(rgba.subarray(0, byteLen));
-    if (pPtr && params6) new Float32Array(memory.buffer, pPtr, 6).set(params6.subarray(0, 6));
+  return withSuiteRawAlloc(suite, "wasm_webtoon_plan_smart_slices", (memory, ptrArg, alloc, callI32, v) => {
+    const rgbaPtr = alloc(byteLen, false), pPtr = params6 && params6.length >= 6 ? alloc(24, false) : 0;
+    syncRawViews(v, memory);
+    (v.u8 ??= new Uint8Array(v.buf!)).set(rgba.subarray(0, byteLen), rgbaPtr);
+    if (pPtr && params6) (v.f32 ??= new Float32Array(v.buf!)).set(params6.subarray(0, 6), pPtr / 4);
     const spanCount = callI32(ptrArg(rgbaPtr), width >>> 0, height >>> 0, ptrArg(pPtr), ptrArg(0), 0);
     if (spanCount <= 0) return null;
     const outPtr = alloc(spanCount * 20);
     const written = callI32(ptrArg(rgbaPtr), width >>> 0, height >>> 0, ptrArg(pPtr), ptrArg(outPtr), spanCount >>> 0);
-    return written < 0 ? null : new Float32Array(memory.buffer, outPtr, written * 5).slice();
+    if (written < 0) return null;
+    syncRawViews(v, memory);
+    return (v.f32 ??= new Float32Array(v.buf!)).slice(outPtr / 4, outPtr / 4 + written * 5);
   });
 }
 
@@ -414,12 +452,14 @@ export function tryWasmWebtoonDedupTilesFnv64(
   const suite = getReadySuite(), byteLen = width * height * 4;
   if (!suite || width <= 0 || height <= 0 || tileSize <= 0 || rgba.length < byteLen) return null;
   const maxTiles = Math.ceil(width / tileSize) * Math.ceil(height / tileSize);
-  return withSuiteRawAlloc(suite, "wasm_webtoon_dedup_tiles_fnv64", (memory, ptrArg, alloc, callI32) => {
-    const rgbaPtr = alloc(byteLen), sumPtr = alloc(32), entPtr = alloc(maxTiles * 16);
-    new Uint8Array(memory.buffer, rgbaPtr, byteLen).set(rgba.subarray(0, byteLen));
+  return withSuiteRawAlloc(suite, "wasm_webtoon_dedup_tiles_fnv64", (memory, ptrArg, alloc, callI32, v) => {
+    const rgbaPtr = alloc(byteLen, false), sumPtr = alloc(32), entPtr = alloc(maxTiles * 16);
+    syncRawViews(v, memory);
+    (v.u8 ??= new Uint8Array(v.buf!)).set(rgba.subarray(0, byteLen), rgbaPtr);
     if (callI32(ptrArg(rgbaPtr), width >>> 0, height >>> 0, tileSize >>> 0, ptrArg(sumPtr), ptrArg(entPtr), maxTiles >>> 0) < 0) return null;
-    const summary = new Uint32Array(memory.buffer, sumPtr, 8).slice();
-    const entriesU64 = new BigUint64Array(memory.buffer, entPtr, (summary[2] ?? 0) * 2).slice();
+    syncRawViews(v, memory);
+    const summary = (v.u32 ??= new Uint32Array(v.buf!)).slice(sumPtr / 4, sumPtr / 4 + 8);
+    const entriesU64 = (v.u64 ??= new BigUint64Array(v.buf!)).slice(entPtr / 8, entPtr / 8 + (summary[2] ?? 0) * 2);
     return { summary, entriesU64 };
   });
 }

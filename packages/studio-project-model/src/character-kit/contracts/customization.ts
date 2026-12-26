@@ -11,15 +11,16 @@
  */
 import { z } from "zod";
 
-import { CHANNEL_KEYS } from "./color-channels";
+import { CHANNEL_KEYS } from "../../character-style/color-channels";
+
 import { FACS_UNITS } from "./expression";
 import { MATERIAL_PRESET_IDS } from "./mesh-data";
 import { SHAPE_NAME_MAX_LENGTH, isShapeName } from "./morph-names";
 import { FACE_PARAM_KEYS } from "./params";
 import { isPresetId, presetSlot } from "./slots";
 
+import type { ChannelKey } from "../../character-style/color-channels";
 import type { HumanoidBoneName } from "./bones";
-import type { ChannelKey } from "./color-channels";
 import type { PartRole } from "./mesh-data";
 import type { PresetId } from "./slots";
 

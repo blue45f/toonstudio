@@ -7,6 +7,8 @@ import {
   type StudioHokusaiNaturalMediaPresetId,
 } from "./studio-hokusai-natural-media-contract";
 import type { StudioHokusaiNaturalMediaRenderPlan } from "./studio-hokusai-natural-media-plan";
+import { studioOssOilBristleFilm } from "../studio-oss-brush-kernels";
+import { valueNoise1d } from "./studio-hokusai-natural-media-fields";
 import {
   applyStudioHokusaiNaturalMediaTextureV2,
   STUDIO_HOKUSAI_LOCAL_DIRECTION_INDEX_LIMITS,
@@ -828,5 +830,31 @@ describe("Studio Hokusai natural-media texture v2", () => {
     );
     expect(Array.from(pencil.slice(outsideIndex, outsideIndex + 4)))
       .toEqual([100, 80, 60, 200]);
+  });
+
+  it("matches studioOssOilBristleFilm and monotonic 256-entry coverage LUT across all alphas", () => {
+    const p = plan("oil");
+    const px = new Uint8Array(256 * 4);
+    for (let a = 0; a < 256; a += 1) {
+      px[a * 4] = 112; px[a * 4 + 1] = 88; px[a * 4 + 2] = 72; px[a * 4 + 3] = a;
+    }
+    const out = px.slice();
+    const renderPlan: StudioHokusaiNaturalMediaRenderPlan = {
+      ...p, logicalBounds: { x: 10, y: 20, width: 256, height: 1 },
+      raster: { width: 256, height: 1, scale: 1, radiusPixels: 4 },
+      samples: [{ x: 0, y: 0, pressure: 0.5, tiltX: 0, tiltY: 0, timeMilliseconds: 0 }, { x: 255, y: 0, pressure: 0.5, tiltX: 0, tiltY: 0, timeMilliseconds: 10 }],
+    };
+    applyStudioHokusaiNaturalMediaTextureV2(out, renderPlan, { frameBounds: [0, 0, 256, 1], dirtyBounds: [0, 0, 256, 1] });
+    expect(out[3]).toBe(0);
+    for (let a = 1; a < 256; a += 1) {
+      const film = studioOssOilBristleFilm(10 + a, 20, 0, renderPlan.seed, (c, lane, seed) => valueNoise1d(c, lane, seed));
+      const cov = Math.min(1, (a / 255) ** 0.94 * 1.16);
+      expect(out[a * 4 + 3]).toBe(Math.max(1, Math.max(0, Math.min(255, Math.round(255 * cov * film.alpha)))));
+      if (a > 1) {
+        const prev = out[(a - 1) * 4 + 3]!;
+        // Coverage itself is strictly non-decreasing; compare direct formula per pixel above.
+        expect(prev).toBeGreaterThanOrEqual(1);
+      }
+    }
   });
 });

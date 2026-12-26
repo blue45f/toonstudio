@@ -1,6 +1,9 @@
-import { assertCachedIds, assertExportPreset, assertHardwareAssumptions, assertPipelineSignature, assertText, codecStringForPreset } from "./shader-codecs-input-contract";
+import {
+  EXPORT_PRESET_IDS, WEBCODECS_CODEC_IDS, WGSL_PIPELINE_IDS,
+  assertCachedIds, assertExportPreset, assertHardwareAssumptions, assertPipelineSignature, assertText, codecStringForPreset,
+} from "./shader-codecs-input-contract";
 
-export { exportShaderWebCodecsManifestJson } from "./shader-codecs-manifest";
+export { EXPORT_PRESET_IDS, WEBCODECS_CODEC_IDS, WGSL_PIPELINE_IDS };
 
 /**
  * Wave 58D — 초실시간 WGSL 셰이더 3-Wave 프리컴파일 캐시 & 로컬 WebCodecs 4K 60fps 무빙툰 직결 인코더 플래너.
@@ -33,20 +36,7 @@ export const DEFAULT_CLOUD_RENDER_USD_PER_MIN = 0.18 as const;
 export const VIOLET_HUE_MIN_DEG = 270 as const;
 export const VIOLET_HUE_MAX_DEG = 320 as const;
 
-export const WGSL_PIPELINE_IDS = [
-  "brush-km7-f16", "dry-media-tooth", "sparse-tile-composite", "vello-6-stage",
-  "radiance-cascades-jfa", "radiance-cascades-probe", "radiance-cascades-merge", "infinite-zoom-mega-atlas",
-  "bg3d-lt-lineart", "color-script-lut", "videoframe-yuv-4k-convert", "subtitle-overlay-composite",
-] as const;
 
-export const EXPORT_PRESET_IDS = [
-  "shorts-reels-1080x1920-60fps",
-  "youtube-4k-3840x2160-60fps",
-  "webtoon-trailer-1440p-30fps",
-  "mobile-lite-720x1280-30fps",
-] as const;
-
-export const WEBCODECS_CODEC_IDS = ["av1", "hevc", "h264"] as const;
 
 export type WgslPipelineId = (typeof WGSL_PIPELINE_IDS)[number];
 export type PrewarmWaveIndex = 1 | 2 | 3;
@@ -509,7 +499,7 @@ export function resolveCodecFallbackChain(
   hardwareSupport?: Partial<Readonly<Record<WebCodecsCodecId, boolean>>>,
 ): ResolvedCodecChain {
   if (!WEBCODECS_CODEC_IDS.includes(requestedCodecId)) throw new Error("지원하지 않는 요청 코덱 ID예요.");
-  assertExportPreset(preset); assertHardwareAssumptions(hardwareSupport);
+  assertExportPreset(preset, getExportPreset(preset.id)); assertHardwareAssumptions(hardwareSupport);
   const hwFlags: Readonly<Record<WebCodecsCodecId, boolean>> = {
     av1: hardwareSupport?.av1 ?? true,
     hevc: hardwareSupport?.hevc ?? true,

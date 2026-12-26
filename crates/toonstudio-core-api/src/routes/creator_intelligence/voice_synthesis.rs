@@ -291,7 +291,7 @@ pub(super) fn synthesize_voice(
 fn build_voice_stream_response(mime: &str, mode: &str, bytes: Vec<u8>) -> HttpResponse {
     let mut res = HttpResponse {
         status: 200,
-        headers: vec![("Content-Type".to_string(), mime.to_string())],
+        headers: vec![("Content-Type".into(), mime.to_string().into())],
         body: ResponseBody::Bytes(bytes.into()),
     };
     res.set_header("Cache-Control", "private, no-store");

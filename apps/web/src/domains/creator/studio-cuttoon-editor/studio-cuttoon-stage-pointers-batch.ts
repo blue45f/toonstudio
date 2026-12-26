@@ -91,24 +91,67 @@ export function bindStudioCuttoonStagePointersBatch(
   ) => api.publishAuthoritativeFreehandSuffix(startSample);
   const coalescedBudgetTracker = createStudioCoalescedFrameBudgetTracker();
   const sampleTimeScratch: number[] = [];
+  const makePredictionChannel = () => ({
+    dst: [] as number[],
+    lastSrc: null as readonly number[] | null,
+    lastLen: 0,
+  });
   const predictionScratch = {
-    points: [] as number[],
-    pressures: [] as number[],
-    tiltXs: [] as number[],
-    tiltYs: [] as number[],
-    twists: [] as number[],
-    speeds: [] as number[],
-    tangentialPressures: [] as number[],
-    altitudeAngles: [] as number[],
-    azimuthAngles: [] as number[],
-    contactWidths: [] as number[],
-    contactHeights: [] as number[],
-    sampleTimeOffsets: [] as number[],
+    strokeId: null as string | null,
+    points: makePredictionChannel(),
+    pressures: makePredictionChannel(),
+    tiltXs: makePredictionChannel(),
+    tiltYs: makePredictionChannel(),
+    twists: makePredictionChannel(),
+    speeds: makePredictionChannel(),
+    tangentialPressures: makePredictionChannel(),
+    altitudeAngles: makePredictionChannel(),
+    azimuthAngles: makePredictionChannel(),
+    contactWidths: makePredictionChannel(),
+    contactHeights: makePredictionChannel(),
+    sampleTimeOffsets: makePredictionChannel(),
   };
-  const copyIntoScratch = (src: readonly number[], dst: number[]): number[] => {
+  const resetPredictionScratch = (): void => {
+    predictionScratch.strokeId = null;
+    const channels = [
+      predictionScratch.points,
+      predictionScratch.pressures,
+      predictionScratch.tiltXs,
+      predictionScratch.tiltYs,
+      predictionScratch.twists,
+      predictionScratch.speeds,
+      predictionScratch.tangentialPressures,
+      predictionScratch.altitudeAngles,
+      predictionScratch.azimuthAngles,
+      predictionScratch.contactWidths,
+      predictionScratch.contactHeights,
+      predictionScratch.sampleTimeOffsets,
+    ];
+    for (const channel of channels) {
+      channel.dst.length = 0;
+      channel.lastSrc = null;
+      channel.lastLen = 0;
+    }
+  };
+  const copyIntoScratch = (
+    src: readonly number[],
+    channel: { dst: number[]; lastSrc: readonly number[] | null; lastLen: number },
+    strokeId: string,
+    allowIncrementalAppend: boolean,
+  ): number[] => {
     const len = src.length;
+    const dst = channel.dst;
+    const start = allowIncrementalAppend
+      && predictionScratch.strokeId === strokeId
+      && channel.lastSrc === src
+      && len >= channel.lastLen
+      && channel.lastLen <= dst.length
+      ? channel.lastLen
+      : 0;
     dst.length = len;
-    for (let i = 0; i < len; i += 1) dst[i] = src[i]!;
+    for (let i = start; i < len; i += 1) dst[i] = src[i]!;
+    channel.lastSrc = src;
+    channel.lastLen = len;
     return dst;
   };
 
@@ -143,9 +186,13 @@ export function bindStudioCuttoonStagePointersBatch(
     } = {},
   ): boolean {
     const session = requireStudioDrawingPointerTransport(drawingPointerTransportRef).getSession();
-    if (!session || !isStudioStrokePointerEvent(session, pointerEvent)) return false;
+    if (!session || !isStudioStrokePointerEvent(session, pointerEvent)) {
+      resetPredictionScratch();
+      return false;
+    }
 
     const predictionIsReplaceable = includePredicted && !pointerEvent.shiftKey;
+    if (!predictionIsReplaceable) resetPredictionScratch();
     const batch = collectStudioStrokePointerBatch(session, pointerEvent, {
       includePredicted: predictionIsReplaceable,
       authoritativeSource: options.authoritativeSource,
@@ -352,25 +399,41 @@ export function bindStudioCuttoonStagePointersBatch(
             : null;
           const predictionStartSampleIndex = suffixDraft?.draftPredictionStartSampleIndex
             ?? authoritativePointCount;
-          // When prediction is consumed synchronously on the direct overlay lane, reuse scratch arrays
-          // so we avoid cloning up to 12 stroke arrays per pointermove. Deferred rAF drafts use .slice().
+          // Reuse scratch arrays ONLY for synchronous direct-tail consumers
+          // (`previewCausalPostCorrectionTail` / `replacePredictedInkTail`). Async `scheduleDraft`
+          // and pending-admission paths always receive fresh `.slice()` snapshots.
+          const syncDirectTailActive =
+            liveDraftDirectRef.current
+            && (causalPostCorrectionStateRef.current !== null || predictedInkTailStateRef.current !== null);
           const canReusePredictionScratch =
             !suffixDraft
-            && liveDraftDirectRef.current
-            && (causalPostCorrectionStateRef.current !== null || predictedInkTailStateRef.current !== null);
+            && !h.pendingStrokeAdmissionRef?.current?.has(authoritativeDrawing.id)
+            && syncDirectTailActive;
+          const strokeId = authoritativeDrawing.id;
+          if (!canReusePredictionScratch || predictionScratch.strokeId !== strokeId) {
+            if (predictionScratch.strokeId !== null) resetPredictionScratch();
+          }
+          // Only `points` carries an owned append-only ref guarantee; sensor channels may be
+          // aligned/truncated in place and therefore copy in full into the reused scratch buffer.
+          const appendOnlyOwnedPoints =
+            authoritativeDrawing.points === drawingFixedRateOwnedPointsRef.current;
           const clonePred = (
             values: readonly number[] | undefined,
-            scratch: number[],
+            channel: { dst: number[]; lastSrc: readonly number[] | null; lastLen: number },
           ): number[] | undefined => {
             if (!values) return undefined;
-            return canReusePredictionScratch ? copyIntoScratch(values, scratch) : values.slice();
+            return canReusePredictionScratch
+              ? copyIntoScratch(values, channel, strokeId, false)
+              : values.slice();
           };
+          const nextPoints = suffixDraft?.points
+            ?? (canReusePredictionScratch
+              ? copyIntoScratch(authoritativeDrawing.points, predictionScratch.points, strokeId, appendOnlyOwnedPoints)
+              : authoritativeDrawing.points.slice());
+          if (canReusePredictionScratch) predictionScratch.strokeId = strokeId;
           drawingRef.current = {
             ...authoritativeDrawing,
-            points: suffixDraft?.points
-              ?? (canReusePredictionScratch
-                ? copyIntoScratch(authoritativeDrawing.points, predictionScratch.points)
-                : authoritativeDrawing.points.slice()),
+            points: nextPoints,
             pressures: suffixDraft
               ? suffixDraft.pressures
               : clonePred(authoritativeDrawing.pressures, predictionScratch.pressures),
@@ -454,6 +517,9 @@ export function bindStudioCuttoonStagePointersBatch(
     } finally {
       drawingImmediateBatchMutationRef.current = false;
       drawingPredictionBatchMutationRef.current = false;
+      if (!drawingRef.current || drawingRef.current.id !== predictionScratch.strokeId) {
+        if (predictionScratch.strokeId !== null) resetPredictionScratch();
+      }
       if (
         shouldSynchronizeStudioStagePointerPosition(
           stage.getContent(),

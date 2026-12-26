@@ -236,6 +236,21 @@ import { isStudioInkInputContractV2 } from "@/shared/lib/studio-ink-input-contra
 import type { StudioCuttoonStagePointersHost } from "./studio-cuttoon-stage-pointers-types";
 import type { StudioCuttoonStagePointersApi } from "./studio-cuttoon-stage-pointers-api";
 
+function appendMutableChannel(values: number[] | undefined, value: number, prevCount: number, fallback = 0): number[] {
+  const aligned = values ?? [];
+  if (aligned.length > prevCount) aligned.length = prevCount;
+  while (aligned.length < prevCount) aligned.push(fallback);
+  aligned.push(value);
+  return aligned;
+}
+function appendDraftChannel(values: number[] | undefined, value: number, prevCount: number, owns: boolean, fallback = 0): number[] {
+  if (owns && values) return appendMutableChannel(values, value, prevCount, fallback);
+  const aligned = new Array<number>(prevCount + 1);
+  for (let i = 0; i < prevCount; i += 1) aligned[i] = values?.[i] ?? fallback;
+  aligned[prevCount] = value;
+  return aligned;
+}
+
 export function bindStudioCuttoonStagePointersFreehand(
   h: StudioCuttoonStagePointersHost,
   api: StudioCuttoonStagePointersApi,
@@ -290,6 +305,12 @@ export function bindStudioCuttoonStagePointersFreehand(
   } = h;
   const localOwnedDraftPointsRef: { current: number[] | null } = { current: null };
   const ownedDraftPointsRef = drawingFixedRateOwnedPointsRef ?? localOwnedDraftPointsRef;
+  const timingScratch = { clientX: 0, clientY: 0, timeStamp: 0 };
+  const vpSampleScratch = { x: 0, y: 0, timeMs: 0, pointerType: "", pressure: 0 };
+  const vpOptionsScratch = { brushId: "", rawMaterialPressure: false, pressureCurve: 1, pressureMinSize: 0, useVelocityPressure: false, velocitySensitivity: 0, fallbackPressure: 0.5 };
+  const thinSampleScratch = { x: 0, y: 0, timeStamp: 0 };
+  const quantizeScratch = { x: 0, y: 0, positionScale: 1, pressure: 0.5, tiltX: 0, tiltY: 0, timeStamp: 0 };
+  const persistedOptScratch = { timeOriginMilliseconds: 0, previousTimeOffsetMilliseconds: 0, sourceTimeMilliseconds: 0 };
   const appendFixedRateStrokeSamples: StudioCuttoonStagePointersApi["appendFixedRateStrokeSamples"] = (...args) => api.appendFixedRateStrokeSamples(...args);
   const applyStrokeObjectSnapToPoint: StudioCuttoonStagePointersApi["applyStrokeObjectSnapToPoint"] = (x, y, options) => api.applyStrokeObjectSnapToPoint(x, y, options);
   const snapPointToAdvancedRuler: StudioCuttoonStagePointersApi["snapPointToAdvancedRuler"] = (...args) => api.snapPointToAdvancedRuler(...args);
@@ -308,34 +329,23 @@ export function bindStudioCuttoonStagePointersFreehand(
     const sampleTimeStamp = typeof canonicalTimeStamp === "number" && Number.isFinite(canonicalTimeStamp)
       ? canonicalTimeStamp
       : pointerSample.timeStamp;
-    const timingSample = {
-      clientX: pointerSample.clientX,
-      clientY: pointerSample.clientY,
-      timeStamp: sampleTimeStamp,
-    };
-    const previousVelocity = drawingVelocityRef.current ?? createStudioPointerVelocityState(timingSample);
-    const velocitySample = sampleStudioPointerVelocity(previousVelocity, timingSample);
+    timingScratch.clientX = pointerSample.clientX;
+    timingScratch.clientY = pointerSample.clientY;
+    timingScratch.timeStamp = sampleTimeStamp;
+    const previousVelocity = drawingVelocityRef.current ?? createStudioPointerVelocityState(timingScratch);
+    const velocitySample = sampleStudioPointerVelocity(previousVelocity, timingScratch);
     drawingVelocityRef.current = velocitySample.state;
-    const velocityPressure = advanceStudioBrushVelocityPressure(
-      drawingVelocityPressureRef.current,
-      {
-        x: pointerSample.clientX,
-        y: pointerSample.clientY,
-        timeMs: sampleTimeStamp,
-        pointerType: pointerSample.pointerType,
-        pressure: pointerSample.pressure,
-      },
-      {
-        brushId: current.brush,
-        rawMaterialPressure: brushInput && Boolean(current.brushEnginePrograms?.material),
-        pressureCurve: inputSettings?.pressureCurve ?? pressureCurve,
-        pressureMinSize: inputSettings?.pressureMinSize ?? pressureMinSize,
-        useVelocityPressure: inputSettings?.useVelocityPressure ?? useVelocityPressure,
-        velocitySensitivity:
-          inputSettings?.velocitySensitivity ?? velocitySensitivity,
-        fallbackPressure: studioInkFallbackPressure(current.pressureModel),
-      }
-    );
+    vpSampleScratch.x = pointerSample.clientX; vpSampleScratch.y = pointerSample.clientY;
+    vpSampleScratch.timeMs = sampleTimeStamp; vpSampleScratch.pointerType = pointerSample.pointerType;
+    vpSampleScratch.pressure = pointerSample.pressure;
+    vpOptionsScratch.brushId = current.brush;
+    vpOptionsScratch.rawMaterialPressure = brushInput && Boolean(current.brushEnginePrograms?.material);
+    vpOptionsScratch.pressureCurve = inputSettings?.pressureCurve ?? pressureCurve;
+    vpOptionsScratch.pressureMinSize = inputSettings?.pressureMinSize ?? pressureMinSize;
+    vpOptionsScratch.useVelocityPressure = inputSettings?.useVelocityPressure ?? useVelocityPressure;
+    vpOptionsScratch.velocitySensitivity = inputSettings?.velocitySensitivity ?? velocitySensitivity;
+    vpOptionsScratch.fallbackPressure = studioInkFallbackPressure(current.pressureModel);
+    const velocityPressure = advanceStudioBrushVelocityPressure(drawingVelocityPressureRef.current, vpSampleScratch, vpOptionsScratch);
     drawingVelocityPressureRef.current = velocityPressure.state;
     let pressure = typeof pressureOverride === "number" && Number.isFinite(pressureOverride)
       ? Math.min(1, Math.max(0, pressureOverride))
@@ -349,11 +359,8 @@ export function bindStudioCuttoonStagePointersFreehand(
         immediateCausalInput: drawingImmediateCausalInputRef.current,
       })
     ) {
-      const filtered = filterStudioThinLineInkInput(
-        drawingThinLineInkInputRef.current,
-        { x: targetX, y: targetY, timeStamp: sampleTimeStamp },
-        inputSettings?.coordinateScale ?? effScale,
-      );
+      thinSampleScratch.x = targetX; thinSampleScratch.y = targetY; thinSampleScratch.timeStamp = sampleTimeStamp;
+      const filtered = filterStudioThinLineInkInput(drawingThinLineInkInputRef.current, thinSampleScratch, inputSettings?.coordinateScale ?? effScale);
       if (!drawingPredictionPreviewRef.current) {
         drawingThinLineInkInputRef.current = filtered.state;
       }
@@ -366,15 +373,11 @@ export function bindStudioCuttoonStagePointersFreehand(
       || drawingFixedRateFilterRef.current !== null
     ) {
       const stylus = (cachedStylus = applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample)));
-      const quantized = quantizeFixedRateStrokeSample({
-        x: targetX,
-        y: targetY,
-        positionScale: inputSettings?.coordinateScale ?? effScale,
-        pressure,
-        tiltX: stylus.tiltX,
-        tiltY: stylus.tiltY,
-        timeStamp: sampleTimeStamp,
-      });
+      quantizeScratch.x = targetX; quantizeScratch.y = targetY;
+      quantizeScratch.positionScale = inputSettings?.coordinateScale ?? effScale;
+      quantizeScratch.pressure = pressure; quantizeScratch.tiltX = stylus.tiltX;
+      quantizeScratch.tiltY = stylus.tiltY; quantizeScratch.timeStamp = sampleTimeStamp;
+      const quantized = quantizeFixedRateStrokeSample(quantizeScratch);
       targetX = quantized.x;
       targetY = quantized.y;
       pressure = quantized.pressure;
@@ -752,18 +755,13 @@ export function bindStudioCuttoonStagePointersFreehand(
     const previousPointCount = Math.floor(current.points.length / 2);
     const stylus = captureStylus ? (cachedStylus ?? applyStudioStylusTiltHandedness(normalizeCalligraphyStylusInput(pointerSample))) : null;
     const tangentialPressure = captureMotionChannels && Number.isFinite(pointerSample.tangentialPressure) ? Math.min(1, Math.max(-1, pointerSample.tangentialPressure)) : 0;
-    const persistedPointerChannels = captureExtendedInkSensorChannels ? normalizeStudioPersistedPointerChannels(pointerSample, { timeOriginMilliseconds: drawingInkTimeOriginRef.current ?? pointerSample.timeStamp, previousTimeOffsetMilliseconds: current.sampleTimeOffsets?.at(-1) ?? 0, sourceTimeMilliseconds: pointerSample.timeStamp }) : null;
-    const appendMutableStylusValue = (
-      values: number[] | undefined,
-      value: number,
-      fallback = 0,
-    ): number[] => {
-      const aligned = values ?? [];
-      if (aligned.length > previousPointCount) aligned.length = previousPointCount;
-      while (aligned.length < previousPointCount) aligned.push(fallback);
-      aligned.push(value);
-      return aligned;
-    };
+    let persistedPointerChannels: ReturnType<typeof normalizeStudioPersistedPointerChannels> | null = null;
+    if (captureExtendedInkSensorChannels) {
+      persistedOptScratch.timeOriginMilliseconds = drawingInkTimeOriginRef.current ?? pointerSample.timeStamp;
+      persistedOptScratch.previousTimeOffsetMilliseconds = current.sampleTimeOffsets?.at(-1) ?? 0;
+      persistedOptScratch.sourceTimeMilliseconds = pointerSample.timeStamp;
+      persistedPointerChannels = normalizeStudioPersistedPointerChannels(pointerSample, persistedOptScratch);
+    }
     // Canvas2D authoritative overlay와 compact GPU journal은 ref 전용 draft를 소비한다. GPU도
     // 동결한 접미사만 큐에 넘기므로 원본 배열 참조는 외부에 게시되지 않는다. 두 경로 모두 새
     // 샘플을 제자리 추가해 긴 획의 매 포인트 전체 points/pressure 복사(O(N²))를 없앤다.
@@ -809,38 +807,20 @@ export function bindStudioCuttoonStagePointersFreehand(
       }
       current.pressures.push(pressure);
       if (stylus) {
-        current.tiltXs = appendMutableStylusValue(current.tiltXs, stylus.tiltX);
-        current.tiltYs = appendMutableStylusValue(current.tiltYs, stylus.tiltY);
-        current.twists = appendMutableStylusValue(current.twists, stylus.twist);
+        current.tiltXs = appendMutableChannel(current.tiltXs, stylus.tiltX, previousPointCount);
+        current.tiltYs = appendMutableChannel(current.tiltYs, stylus.tiltY, previousPointCount);
+        current.twists = appendMutableChannel(current.twists, stylus.twist, previousPointCount);
       }
       if (captureMotionChannels) {
-        current.speeds = appendMutableStylusValue(current.speeds, velocitySample.speed);
-        current.tangentialPressures = appendMutableStylusValue(
-          current.tangentialPressures,
-          tangentialPressure
-        );
+        current.speeds = appendMutableChannel(current.speeds, velocitySample.speed, previousPointCount);
+        current.tangentialPressures = appendMutableChannel(current.tangentialPressures, tangentialPressure, previousPointCount);
       }
       if (captureExtendedInkSensorChannels && persistedPointerChannels) {
-        current.altitudeAngles = appendMutableStylusValue(
-          current.altitudeAngles,
-          persistedPointerChannels.altitudeAngle,
-        );
-        current.azimuthAngles = appendMutableStylusValue(
-          current.azimuthAngles,
-          persistedPointerChannels.azimuthAngle,
-        );
-        current.contactWidths = appendMutableStylusValue(
-          current.contactWidths,
-          persistedPointerChannels.contactWidth,
-        );
-        current.contactHeights = appendMutableStylusValue(
-          current.contactHeights,
-          persistedPointerChannels.contactHeight,
-        );
-        current.sampleTimeOffsets = appendMutableStylusValue(
-          current.sampleTimeOffsets,
-          persistedPointerChannels.timeOffsetMilliseconds,
-        );
+        current.altitudeAngles = appendMutableChannel(current.altitudeAngles, persistedPointerChannels.altitudeAngle, previousPointCount);
+        current.azimuthAngles = appendMutableChannel(current.azimuthAngles, persistedPointerChannels.azimuthAngle, previousPointCount);
+        current.contactWidths = appendMutableChannel(current.contactWidths, persistedPointerChannels.contactWidth, previousPointCount);
+        current.contactHeights = appendMutableChannel(current.contactHeights, persistedPointerChannels.contactHeight, previousPointCount);
+        current.sampleTimeOffsets = appendMutableChannel(current.sampleTimeOffsets, persistedPointerChannels.timeOffsetMilliseconds, previousPointCount);
       }
       drawingRef.current = current;
       // A predicted batch owns this private mutable clone only for the replaceable prediction
@@ -854,49 +834,26 @@ export function bindStudioCuttoonStagePointersFreehand(
     }
     const ownsDraftArrays = !drawingPredictionPreviewRef.current
       && current.points === ownedDraftPointsRef.current;
-    const appendDraftChannel = (
-      values: number[] | undefined,
-      value: number,
-      fallback = 0,
-    ): number[] => {
-      if (ownsDraftArrays && values) return appendMutableStylusValue(values, value, fallback);
-      const aligned = new Array<number>(previousPointCount + 1);
-      for (let index = 0; index < previousPointCount; index += 1) aligned[index] = values?.[index] ?? fallback;
-      aligned[previousPointCount] = value;
-      return aligned;
-    };
     const nextPoints = ownsDraftArrays
       ? (current.points.push(targetX, targetY), current.points)
       : [...current.points, targetX, targetY];
     const nextPressures = current.pressures
-      ? appendDraftChannel(current.pressures, pressure, studioInkFallbackPressure(current.pressureModel))
+      ? appendDraftChannel(current.pressures, pressure, previousPointCount, ownsDraftArrays, studioInkFallbackPressure(current.pressureModel))
       : [pressure];
     const next: DrawEl = {
       ...current,
       points: nextPoints,
       pressures: nextPressures,
-      tiltXs: stylus ? appendDraftChannel(current.tiltXs, stylus.tiltX) : current.tiltXs,
-      tiltYs: stylus ? appendDraftChannel(current.tiltYs, stylus.tiltY) : current.tiltYs,
-      twists: stylus ? appendDraftChannel(current.twists, stylus.twist) : current.twists,
-      speeds: captureMotionChannels ? appendDraftChannel(current.speeds, velocitySample.speed) : current.speeds,
-      tangentialPressures: captureMotionChannels
-        ? appendDraftChannel(current.tangentialPressures, tangentialPressure)
-        : current.tangentialPressures,
-      altitudeAngles: persistedPointerChannels
-        ? appendDraftChannel(current.altitudeAngles, persistedPointerChannels.altitudeAngle)
-        : current.altitudeAngles,
-      azimuthAngles: persistedPointerChannels
-        ? appendDraftChannel(current.azimuthAngles, persistedPointerChannels.azimuthAngle)
-        : current.azimuthAngles,
-      contactWidths: persistedPointerChannels
-        ? appendDraftChannel(current.contactWidths, persistedPointerChannels.contactWidth)
-        : current.contactWidths,
-      contactHeights: persistedPointerChannels
-        ? appendDraftChannel(current.contactHeights, persistedPointerChannels.contactHeight)
-        : current.contactHeights,
-      sampleTimeOffsets: persistedPointerChannels
-        ? appendDraftChannel(current.sampleTimeOffsets, persistedPointerChannels.timeOffsetMilliseconds)
-        : current.sampleTimeOffsets,
+      tiltXs: stylus ? appendDraftChannel(current.tiltXs, stylus.tiltX, previousPointCount, ownsDraftArrays) : current.tiltXs,
+      tiltYs: stylus ? appendDraftChannel(current.tiltYs, stylus.tiltY, previousPointCount, ownsDraftArrays) : current.tiltYs,
+      twists: stylus ? appendDraftChannel(current.twists, stylus.twist, previousPointCount, ownsDraftArrays) : current.twists,
+      speeds: captureMotionChannels ? appendDraftChannel(current.speeds, velocitySample.speed, previousPointCount, ownsDraftArrays) : current.speeds,
+      tangentialPressures: captureMotionChannels ? appendDraftChannel(current.tangentialPressures, tangentialPressure, previousPointCount, ownsDraftArrays) : current.tangentialPressures,
+      altitudeAngles: persistedPointerChannels ? appendDraftChannel(current.altitudeAngles, persistedPointerChannels.altitudeAngle, previousPointCount, ownsDraftArrays) : current.altitudeAngles,
+      azimuthAngles: persistedPointerChannels ? appendDraftChannel(current.azimuthAngles, persistedPointerChannels.azimuthAngle, previousPointCount, ownsDraftArrays) : current.azimuthAngles,
+      contactWidths: persistedPointerChannels ? appendDraftChannel(current.contactWidths, persistedPointerChannels.contactWidth, previousPointCount, ownsDraftArrays) : current.contactWidths,
+      contactHeights: persistedPointerChannels ? appendDraftChannel(current.contactHeights, persistedPointerChannels.contactHeight, previousPointCount, ownsDraftArrays) : current.contactHeights,
+      sampleTimeOffsets: persistedPointerChannels ? appendDraftChannel(current.sampleTimeOffsets, persistedPointerChannels.timeOffsetMilliseconds, previousPointCount, ownsDraftArrays) : current.sampleTimeOffsets,
     };
     if (!drawingPredictionPreviewRef.current) ownedDraftPointsRef.current = nextPoints;
     drawingRef.current = next;

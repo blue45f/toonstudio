@@ -3,10 +3,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
-  applyLayerAutoFix, auditLayerNamingConvention, buildHandoffBriefMarkdown, createDefaultPayoutAllocations,
-  createSampleHandoffDocument, estimateAssistantPayout, evaluateHandoffReadiness, exportHandoffPackageJson,
+  applyLayerAutoFix, auditLayerNamingConvention, createDefaultPayoutAllocations,
+  createSampleHandoffDocument, evaluateHandoffReadiness,
   type HandoffBriefContext, type HandoffReadinessReport,
 } from "./assistant-handoff-engine";
+import { buildHandoffBriefMarkdown, estimateAssistantPayout, exportHandoffPackageJson } from "./handoff-output";
 import { StudioAssistantHandoffKitPanel } from "./StudioAssistantHandoffKitPanel";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });

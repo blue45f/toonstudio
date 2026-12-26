@@ -21,7 +21,7 @@ import {
   ASSISTANT_DOMAIN_META, CANVAS_VIEWPORT_TARGET_PCT, DEVICE_FEATURE_LOADS,
   DEVICE_TIER_SPECS, GESTURE_ACTION_OPTIONS, STUDIO_CONTEXT_PROFILES,
   applyAdaptiveCalmSession, applyRecommendedDegradations, computeAdaptiveCalmLayoutPlan,
-  createAdaptiveCalmSession, evaluateDeviceThermalBudget, exportAdaptiveCalmConfigJson,
+  createAdaptiveCalmSession, evaluateDeviceThermalBudget,
   findDuplicateGestureActions, getStudioContextProfile, rankAndStackAssistantSuggestions,
   resetGestureMacros, revertAdaptiveCalmSession, toggleDegradationGuard,
   updateGestureMacro, updateWorkingCalmSnapshot,
@@ -31,6 +31,7 @@ import {
   type RankedAssistantCard, type StudioContextId, type SuggestionSeverity,
   type ThermalBudgetStatus,
 } from "./adaptive-calm-stack-engine";
+import { exportAdaptiveCalmConfigJson } from "./calm-report-export";
 
 export interface StudioAdaptiveCalmGuardPanelProps {
   readonly initialContextId?: StudioContextId;

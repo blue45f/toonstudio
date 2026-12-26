@@ -303,13 +303,13 @@ export function ChromeGeminiNanoLocalDeck() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span
                 data-testid="chrome-nano-engine-badge"
-                className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums", activeResult.engineUsed === "chrome-gemini-nano" ? "bg-good/12 text-good" : "bg-raised text-fg-2")}
+                className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums", activeResult.engineUsed === "chrome-gemini-nano" ? "bg-good/12 text-good" : "bg-raised text-fg-2")}
               >
                 {activeResult.engineUsed === "chrome-gemini-nano"
                   ? t("Gemini Nano · ₩0", "Gemini Nano · ₩0")
                   : t("로컬 규칙 폴백 · ₩0", "Local Rule Fallback · ₩0")}
               </span>
-              {copyFeedback ? <span className="text-[11px] font-medium text-fg-2">{copyFeedback}</span> : null}
+              {copyFeedback ? <span className="text-xs font-medium text-fg-2">{copyFeedback}</span> : null}
             </div>
 
             {activeTab === "balloon" && balloonResult ? (
@@ -317,7 +317,7 @@ export function ChromeGeminiNanoLocalDeck() {
                 {balloonResult.variants.map((variant) => (
                   <article key={variant.id} data-testid={`chrome-nano-variant-${variant.id}`} className="flex flex-col justify-between gap-2 rounded-xl border border-line bg-panel p-2.5">
                     <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-fg-2 tabular-nums">
+                      <div className="flex items-center justify-between gap-1 text-xs font-bold text-fg-2 tabular-nums">
                         <span>{ko ? variant.labelKo : variant.id}</span>
                         <span>{variant.charCount}{t("자", "ch")}</span>
                       </div>
@@ -334,7 +334,7 @@ export function ChromeGeminiNanoLocalDeck() {
                 {translateResult.machineTranslated && translateResult.translatedText ? (
                   <div data-testid="chrome-nano-translated-output" className="flex flex-col gap-2 rounded-xl border border-accent/50 bg-accent-soft/35 p-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0 space-y-0.5">
-                      <span className="text-[11px] font-bold text-accent">{t(`${translateResult.targetLabelKo} 번역 초안`, `${targetLang.toUpperCase()} Draft`)}</span>
+                      <span className="text-xs font-bold text-accent">{t(`${translateResult.targetLabelKo} 번역 초안`, `${targetLang.toUpperCase()} Draft`)}</span>
                       <p className="text-sm font-semibold leading-6 text-fg">{translateResult.translatedText}</p>
                     </div>
                     <CopyActionButton id="translated" copiedId={copiedId} label={t("복사", "Copy")} copiedLabel={t("복사됨", "Copied")} onCopy={() => void handleCopy("translated", translateResult.translatedText ?? "")} className="shrink-0 text-fg" />
@@ -371,7 +371,7 @@ export function ChromeGeminiNanoLocalDeck() {
           <p>{ko ? capabilities.browserHintKo : capabilities.browserHintEn}</p>
           <div className="flex flex-wrap items-center gap-1.5" aria-label={t("API 감지 상태", "API detection status")}>
             {apiChips.map((chip) => (
-              <span key={chip.label} data-testid={`chrome-nano-api-${chip.label.toLowerCase()}`} className={cn("inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold", availabilityToneClass(chip.status))}>
+              <span key={chip.label} data-testid={`chrome-nano-api-${chip.label.toLowerCase()}`} className={cn("inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold", availabilityToneClass(chip.status))}>
                 <span>{chip.label}</span>
                 <span>· {ko ? AVAILABILITY_CHIP[chip.status].ko : AVAILABILITY_CHIP[chip.status].en}</span>
               </span>
@@ -381,7 +381,7 @@ export function ChromeGeminiNanoLocalDeck() {
             <div key={flag.id} className="flex flex-col gap-2 rounded-xl border border-line bg-card p-2.5 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-0.5">
                 <p className="font-bold text-fg">{ko ? flag.labelKo : (FLAG_DESC_EN[flag.id]?.label ?? flag.id)}</p>
-                <p className="break-all font-mono text-[11px] text-accent">{flag.url}</p>
+                <p className="break-all font-mono text-xs text-accent">{flag.url}</p>
               </div>
               <CopyActionButton id={`flag-${flag.id}`} copiedId={copiedId} label={t("복사", "Copy")} copiedLabel={t("복사됨", "Copied")} testId={`chrome-nano-copy-flag-${flag.id}`} onCopy={() => void handleCopy(`flag-${flag.id}`, flag.url)} className="shrink-0 bg-panel text-fg" />
             </div>

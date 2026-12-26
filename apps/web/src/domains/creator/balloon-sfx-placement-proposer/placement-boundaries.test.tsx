@@ -2,7 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioBalloonSfxProposerPanel } from "./StudioBalloonSfxProposerPanel";
-import { computeNegativeSpaceGrid, createPlacementSessionState, exportLayoutProposalJson, exportLayoutProposalSvg, getCutPreset, proposeBalloonSfxLayoutsTop3 } from "./balloon-sfx-placement-engine";
+import { computeNegativeSpaceGrid, createPlacementSessionState, getCutPreset, proposeBalloonSfxLayoutsTop3 } from "./balloon-sfx-placement-engine";
+import { exportLayoutProposalJson, exportLayoutProposalSvg } from "./placement-output";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 function preset() { return getCutPreset("closeup-monologue"); }

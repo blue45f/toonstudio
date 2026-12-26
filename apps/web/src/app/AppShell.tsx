@@ -1,4 +1,4 @@
-import { type ReactNode, lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { type ReactNode, lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { afterPublicFirstPaint } from "./after-public-first-paint";
@@ -6,7 +6,6 @@ import { RouteEnterMotion } from "./RouteEnterMotion";
 import { RouteScrollRestoration } from "./RouteScrollRestoration";
 import { AppRouter } from "./routes/AppRouter";
 import { protectedCampusOmitsChrome, resolveShellChrome, usesFloatingServiceNotice } from "./shell-chrome-policy";
-import { SpatialCampusFrame } from "./spatial-campus/SpatialCampusFrame";
 import {
   campusTaskRoute,
   resolveCampusLocation,
@@ -43,6 +42,7 @@ import Link from "@/shared/navigation/router-link";
 import "@/shared/fx/fx.css";
 
 const AccessibleTooltipLayer = lazy(() => import("@/shared/components/AccessibleTooltipLayer").then((m) => ({ default: m.AccessibleTooltipLayer })));
+const SpatialCampusFrame = lazy(() => import("./spatial-campus/SpatialCampusFrame").then((m) => ({ default: m.SpatialCampusFrame })));
 const AgeGateHost = lazy(() => import("@/shared/components/age-gate-host").then((m) => ({ default: m.AgeGateHost })));
 const StoreSync = lazy(() => import("@/domains/auth/components/store-sync").then((m) => ({ default: m.StoreSync })));
 const CreatorAdaptiveOnboardingGate = lazy(() => import("@/domains/creator/onboarding/CreatorAdaptiveOnboardingGate").then((m) => ({ default: m.CreatorAdaptiveOnboardingGate })));
@@ -116,6 +116,116 @@ function DeferredGlobalOverlays() {
       <ToastHost />
     </Suspense>
   );
+}
+
+const TOOLTIP_LAYER_MOUNTED_EVENT = "toonstudio:tooltip-layer-mounted";
+const TOOLTIP_REPLAY_KEYBOARD_KEY = Symbol.for("toonstudio.tooltipReplayKeyboard");
+
+type PendingTooltipTrigger =
+  | { readonly type: "pointerover"; readonly target: HTMLElement; readonly pointerType: string }
+  | { readonly type: "focusin"; readonly target: HTMLElement; readonly keyboard: boolean };
+
+function matchesFocusVisibleSafe(element: HTMLElement): boolean {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return false;
+  }
+}
+
+function DeferredTooltipLayer({ studioEditor }: { readonly studioEditor: boolean }) {
+  const [ready, setReady] = useState(!studioEditor);
+  const pendingRef = useRef<PendingTooltipTrigger | null>(null);
+  const replayedRef = useRef(false);
+  const sawKeyboardRef = useRef(false);
+
+  useEffect(() => {
+    const clearIfStale = (event: Event) => {
+      const pending = pendingRef.current;
+      if (!pending || !(event.target instanceof Node)) return;
+      if (pending.target === event.target || pending.target.contains(event.target)) {
+        const related = (event as PointerEvent | FocusEvent).relatedTarget;
+        if (related instanceof Node && pending.target.contains(related)) return;
+        pendingRef.current = null;
+      }
+    };
+    const clearOnPointerDown = () => { pendingRef.current = null; };
+    const replay = () => {
+      if (replayedRef.current) return;
+      const pending = pendingRef.current;
+      pendingRef.current = null;
+      if (!pending || !pending.target.isConnected) return;
+      replayedRef.current = true;
+      if (pending.type === "pointerover") {
+        const synthetic = typeof PointerEvent === "function"
+          ? new PointerEvent("pointerover", { bubbles: true, cancelable: false, pointerType: pending.pointerType })
+          : new MouseEvent("pointerover", { bubbles: true, cancelable: false });
+        pending.target.dispatchEvent(synthetic);
+        return;
+      }
+      if (document.activeElement !== pending.target) return;
+      const synthetic = typeof FocusEvent === "function"
+        ? new FocusEvent("focusin", { bubbles: true })
+        : new Event("focusin", { bubbles: true });
+      if (pending.keyboard) {
+        (synthetic as unknown as Record<symbol, boolean>)[TOOLTIP_REPLAY_KEYBOARD_KEY] = true;
+      }
+      pending.target.dispatchEvent(synthetic);
+    };
+    const passiveCapture = { capture: true, passive: true } as const;
+    window.addEventListener("pointerout", clearIfStale, passiveCapture);
+    window.addEventListener("focusout", clearIfStale, true);
+    window.addEventListener("pointerdown", clearOnPointerDown, passiveCapture);
+    window.addEventListener(TOOLTIP_LAYER_MOUNTED_EVENT, replay);
+    return () => {
+      window.removeEventListener("pointerout", clearIfStale, passiveCapture);
+      window.removeEventListener("focusout", clearIfStale, true);
+      window.removeEventListener("pointerdown", clearOnPointerDown, passiveCapture);
+      window.removeEventListener(TOOLTIP_LAYER_MOUNTED_EVENT, replay);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (ready) return;
+    const onKeyDown = () => { sawKeyboardRef.current = true; };
+    const onPointerDown = () => { sawKeyboardRef.current = false; };
+    const onPointerOver = (event: Event) => {
+      const pointerEvent = event as PointerEvent;
+      if (pointerEvent.pointerType === "touch") return;
+      if (event.target instanceof HTMLElement) {
+        pendingRef.current = {
+          type: "pointerover",
+          target: event.target,
+          pointerType: pointerEvent.pointerType || "mouse",
+        };
+      }
+      setReady(true);
+    };
+    const onFocusIn = (event: Event) => {
+      if (event.target instanceof HTMLElement) {
+        pendingRef.current = {
+          type: "focusin",
+          target: event.target,
+          keyboard: sawKeyboardRef.current || matchesFocusVisibleSafe(event.target),
+        };
+      }
+      setReady(true);
+    };
+    const passiveCapture = { capture: true, passive: true } as const;
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("pointerdown", onPointerDown, passiveCapture);
+    window.addEventListener("pointerover", onPointerOver, passiveCapture);
+    window.addEventListener("focusin", onFocusIn, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("pointerdown", onPointerDown, passiveCapture);
+      window.removeEventListener("pointerover", onPointerOver, passiveCapture);
+      window.removeEventListener("focusin", onFocusIn, true);
+    };
+  }, [ready]);
+
+  if (!ready) return null;
+  return <Suspense fallback={null}><AccessibleTooltipLayer /></Suspense>;
 }
 
 function isCompactWatchViewportNow(): boolean {
@@ -237,6 +347,9 @@ export function AppShell({
   // 날씨·계절 배경: 몰입형 작업 화면과 작업 집중 경로(편집기·3D·제작 보드·발표·영상·관리자)에서는 끈다.
   const ambientBackdrop = !immersiveVirtualExperience && isAmbientRouteAllowed(pathname);
   const accountSlot = useMemo(() => <AuthMenuShell />, []);
+  const appRouter = useMemo(() => <AppRouter />, []);
+  const activeCampus = immersiveReader || immersiveWatch ? null : campus;
+  const activeTaskRoute = immersiveReader || immersiveWatch ? null : taskRoute;
   const studioEditor = isStudioWorkspaceRoutePathname(pathname);
   const resolvedMainClassName = immersiveVirtualHome || immersiveReader || immersiveWatch || taskRoute !== null
     ? "min-h-dvh bg-canvas outline-none"
@@ -249,7 +362,7 @@ export function AppShell({
       <Suspense fallback={null}>
         <ServiceCapabilityRuntime />
       </Suspense>
-      <Suspense fallback={null}><AccessibleTooltipLayer /></Suspense>
+      <DeferredTooltipLayer studioEditor={studioEditor} />
       <Suspense fallback={null}><StoreSync /></Suspense>
       <GuestMigrationBridge />
       <AccountNudgeHost />
@@ -311,9 +424,15 @@ export function AppShell({
             <Suspense fallback={null}><ActiveProjectContextBridge /></Suspense>
           ) : null}
           <WorkspaceAccountContext.Provider value={accountSlot}>
-            <SpatialCampusFrame binding={immersiveReader || immersiveWatch ? null : campus} route={immersiveReader || immersiveWatch ? null : taskRoute}>
-              <AppRouter />
-            </SpatialCampusFrame>
+            {activeCampus || activeTaskRoute ? (
+              <Suspense fallback={null}>
+                <SpatialCampusFrame binding={activeCampus} route={activeTaskRoute}>
+                  {appRouter}
+                </SpatialCampusFrame>
+              </Suspense>
+            ) : (
+              appRouter
+            )}
           </WorkspaceAccountContext.Provider>
         </main>
         {immersiveVirtualExperience ? null : footer}

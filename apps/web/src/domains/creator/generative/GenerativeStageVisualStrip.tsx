@@ -6,6 +6,7 @@ import {
   STUDIO_CRAFT_AUDIOVISUAL_PRESETS_6,
 } from "@/shared/audio/studio-craft-visual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -39,7 +40,8 @@ export function GenerativeStageVisualStrip() {
     <div data-testid="generative-stage-visual-strip" className="space-y-2.5 [word-break:keep-all]">
       <AtelierPageVisualHero
         testId="generative-stage-visual-hero"
-        imageSrc="/brand/atelier-page-heroes/hero-studio-generative.webp"
+        imageSrc="/brand/atelier-page-heroes/studio-generative-atelier-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/discover.webp"
         imageAlt={t(
           "레이어 작화와 3D 구도, 영상 타임라인이 한 작업대 위에서 연결되는 생성 실험실 일러스트",
           "Generative lab desk connecting layered artwork, 3D framing, and motion timeline previews",
@@ -110,6 +112,7 @@ export function GenerativeStageVisualStrip() {
             );
           })}
         </div>
+        <JewelStudioMediaDock heroId="studio-generative-atelier" ko={ko} />
       </AtelierPageVisualHero>
 
       <PageExtra>

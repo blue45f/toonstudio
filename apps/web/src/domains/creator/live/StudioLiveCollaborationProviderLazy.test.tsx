@@ -458,7 +458,7 @@ describe("지연 협업 공급자의 안정적인 context 전달", () => {
     }
   });
 
-  it("단독 소유자 즉석 방은 첫 render에 본체를 싣지 않고, 1.5초 뒤 편집기 전송 관문과 같은 신호로 배경에서 연다", () => {
+  it("단독 소유자 즉석 방은 1.5초·10초가 지나도 협업 본체와 전송 관문을 자동 활성화하지 않는다", () => {
     const soloInstantId = "work-instant-solo-background-1234";
     window.sessionStorage.setItem("toonspectrum:studio-live-owner-room:v1", soloInstantId);
     window.history.replaceState({}, "", `/studio?room=${soloInstantId}`);
@@ -472,20 +472,12 @@ describe("지연 협업 공급자의 안정적인 context 전달", () => {
         outboxScope: null,
         serverRequired: true,
       };
-      const leaving = compileLazyProvider();
-      render(<leaving.Provider {...soloProps}><div /></leaving.Provider>).unmount();
       const f = compileLazyProvider();
       render(<f.Provider {...soloProps}><div /></f.Provider>);
 
-      act(() => { vi.advanceTimersByTime(1_499); });
-      expect(f.loader).not.toHaveBeenCalled();
+      act(() => { vi.advanceTimersByTime(10_000); });
       expect(heard).not.toHaveBeenCalled();
-
-      act(() => { vi.advanceTimersByTime(1); });
-      // 먼저 떠난 원고의 타이머는 지워져 신호가 한 번만 나간다.
-      expect(heard).toHaveBeenCalledTimes(1);
-      expect(f.loader).toHaveBeenCalledTimes(1);
-      expect(leaving.loader).not.toHaveBeenCalled();
+      expect(f.loader).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
       window.removeEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
@@ -494,7 +486,7 @@ describe("지연 협업 공급자의 안정적인 context 전달", () => {
     }
   });
 
-  it("단독 소유자 즉석 방에서 허들 열기로 본체가 먼저 깨어나도 1.5초 배경 신호는 그대로 보내 편집기 전송 관문을 연다", () => {
+  it("단독 소유자 즉석 방에서 허들 열기는 본체만 즉시 깨우고 배경 자동 활성화 신호는 보내지 않는다", () => {
     huddleEvents.clearPendingStudioP2pHuddleOpen();
     const heard = vi.fn();
     window.addEventListener(STUDIO_LIVE_ACTIVATE_EVENT, heard);
@@ -506,12 +498,11 @@ describe("지연 협업 공급자의 안정적인 context 전달", () => {
       act(() => {
         window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_OPEN_EVENT, { detail: { source: "toolbar" } }));
       });
-      // 허들 열기는 본체만 깨우고, 편집기 전송 관문이 듣는 신호는 아직 나가지 않았다.
       expect(f.loader).toHaveBeenCalledTimes(1);
       expect(heard).not.toHaveBeenCalled();
 
-      act(() => { vi.advanceTimersByTime(1_000); });
-      expect(heard).toHaveBeenCalledTimes(1);
+      act(() => { vi.advanceTimersByTime(10_000); });
+      expect(heard).not.toHaveBeenCalled();
       expect(f.loader).toHaveBeenCalledTimes(1);
     } finally {
       vi.useRealTimers();
@@ -604,5 +595,41 @@ describe("지연 협업 공급자의 안정적인 context 전달", () => {
       window.dispatchEvent(new CustomEvent(huddleEvents.STUDIO_P2P_HUDDLE_CLOSE_EVENT, { detail: {} }));
     });
     expect(huddleEvents.hasPendingStudioP2pHuddleOpen()).toBe(false);
+  });
+
+  it("즉석 방에서도 ?role=editor 초대 링크나 클라이언트 측 search 변경으로 협업 본체를 깨운다", async () => {
+    const originalHref = window.location.href;
+    try {
+      window.history.replaceState(null, "", "/studio?role=editor");
+      const first = compileLazyProvider();
+      const firstView = render(<first.Provider {...baseProps()} workId="work-instant-role-editor" outboxScope={null}><div /></first.Provider>);
+      expect(first.loader).toHaveBeenCalledTimes(1);
+      firstView.unmount();
+
+      window.history.replaceState(null, "", "/studio");
+      const second = compileLazyProvider();
+      const secondView = render(<second.Provider {...baseProps()} workId="work-instant-pushstate" outboxScope={null}><div /></second.Provider>);
+      expect(second.loader).not.toHaveBeenCalled();
+
+      await act(async () => {
+        window.history.pushState(null, "", "/studio?role=editor");
+        await Promise.resolve();
+      });
+      expect(second.loader).toHaveBeenCalledTimes(1);
+      secondView.unmount();
+
+      window.history.replaceState(null, "", "/studio");
+      const third = compileLazyProvider();
+      const thirdView = render(<third.Provider {...baseProps()} workId="work-instant-popstate" outboxScope={null}><div /></third.Provider>);
+      expect(third.loader).not.toHaveBeenCalled();
+      window.history.replaceState(null, "", "/studio?room=other-room");
+      act(() => {
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+      expect(third.loader).toHaveBeenCalledTimes(1);
+      thirdView.unmount();
+    } finally {
+      window.history.replaceState(null, "", originalHref);
+    }
   });
 });

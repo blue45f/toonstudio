@@ -100,6 +100,7 @@ function fixture(sampleCount: number, direct: boolean) {
     rawPenInkPreviewStateRef: { current: null },
     liveDraftDirectRef: { current: direct }, liveInkOverlayRendererRef: { current: { isActive: direct } },
     liveStampDraftDirectRef: { current: false }, liveDynamicBrushDraftDirectRef: { current: false },
+    liveDynamicBrushOverlayRendererRef: { current: { isActive: false } },
     liveRetainedMediaDraftDirectRef: { current: false }, liveWetInkDraftDirectRef: { current: false },
     gpuLiveInkPinnedRef: { current: false }, gpuLiveSourceJournalRef: { current: null },
     inkMeshLivePreviewModuleRef: { current: null }, inkMeshLivePreviewRuntimeRef: { current: null },
@@ -221,6 +222,96 @@ describe("실제 펜 예측 배치의 v2 센서 소유권", () => {
       expect(f.values.drawingRef.current).toBe(f.authoritative);
       expect(f.replacePredictedInkTail).not.toHaveBeenCalled();
       expect(f.publishAuthoritativeFreehandSuffix).not.toHaveBeenCalled();
+    } finally {
+      f.transport.dispose();
+    }
+  });
+
+  it("mutableDirectSurfaceActive여도 sync tail ref가 없으면 scheduleDraft에 독립 스냅샷을 전달한다", () => {
+    const f = fixture(8, false);
+    try {
+      f.values.liveDynamicBrushDraftDirectRef.current = true;
+      f.values.liveDynamicBrushOverlayRendererRef.current.isActive = true;
+      expect(f.values.causalPostCorrectionStateRef.current).toBeNull();
+      expect(f.values.predictedInkTailStateRef.current).toBeNull();
+
+      expect(f.run()).toBe(true);
+      const first = f.scheduleDraft.mock.calls[0]?.[0];
+      if (!first) throw new Error("첫 번째 scheduleDraft 호출이 없습니다.");
+      const firstPointsSnapshot = first.points.slice();
+      const firstPressuresSnapshot = first.pressures?.slice();
+
+      const secondPredicted = [
+        { ...f.pointer(1), clientX: f.lastX + 100, clientY: f.lastY + 200 },
+        { ...f.pointer(2), clientX: f.lastX + 140, clientY: f.lastY + 260 },
+      ] as PointerEvent[];
+      const secondEvent = { ...f.pointer(0), getPredictedEvents: () => secondPredicted } as PointerEvent;
+      expect(f.run(secondEvent)).toBe(true);
+      const second = f.scheduleDraft.mock.calls[1]?.[0];
+      if (!second) throw new Error("두 번째 scheduleDraft 호출이 없습니다.");
+
+      expect(second.points).not.toBe(first.points);
+      expect(second.pressures).not.toBe(first.pressures);
+      expect(first.points).toEqual(firstPointsSnapshot);
+      expect(first.pressures).toEqual(firstPressuresSnapshot);
+      expect(second.points.slice(-4)).not.toEqual(first.points.slice(-4));
+      for (const name of SENSOR_NAMES) {
+        expect(second[name]).not.toBe(first[name]);
+        expect(first[name]).not.toBe(f.authoritative[name]);
+      }
+    } finally {
+      f.transport.dispose();
+    }
+  });
+
+  it("sync direct tail은 센서 채널이 제자리 수정되거나 축소돼도 이전 접두사를 재사용하지 않는다", () => {
+    const f = fixture(4, true);
+    try {
+      const previewCausalPostCorrectionTail = vi.fn<(drawing: DrawEl, startSample: number) => void>();
+      const values = {
+        ...f.values,
+        causalPostCorrectionStateRef: { current: { phase: "active" } },
+        predictedInkTailStateRef: { current: null },
+        previewCausalPostCorrectionTail,
+      };
+      const mutablePoints = f.authoritative.points.slice();
+      const mutablePressures = f.authoritative.pressures!.slice();
+      const mutableAlt = f.sources.altitudeAngles.slice();
+      const mutableDraw: DrawEl = {
+        ...f.authoritative,
+        points: mutablePoints,
+        pressures: mutablePressures,
+        altitudeAngles: mutableAlt,
+      };
+      values.drawingRef.current = mutableDraw;
+      (values as { drawingFixedRateOwnedPointsRef: { current: number[] | null } }).drawingFixedRateOwnedPointsRef.current = mutablePoints;
+      const apiValues = {
+        applyStrokeObjectSnapToPoint: (x: number, y: number) => ({ x, y }),
+        publishAuthoritativeFreehandSuffix: () => values.drawingRef.current,
+      } satisfies Partial<StudioCuttoonStagePointersApi>;
+      const api = apiValues as unknown as StudioCuttoonStagePointersApi;
+      bindStudioCuttoonStagePointersFreehand(values as unknown as StudioCuttoonStagePointersHost, api);
+      bindStudioCuttoonStagePointersBatch(values as unknown as StudioCuttoonStagePointersHost, api);
+      const stage = { getContent: () => null, setPointersPositions: vi.fn() } as unknown as Konva.Stage;
+      const runBatch = (ev?: PointerEvent) => api.consumeFreehandPointerBatch(stage, ev ?? f.pointer(0), true, {
+        coordinateMapper: { pointFor: (sample: PointerEvent) => ({ x: sample.clientX, y: sample.clientY }) },
+      });
+
+      const predicted = [f.pointer(1), f.pointer(2)];
+      const ev1 = { ...f.pointer(0), getPredictedEvents: () => predicted } as PointerEvent;
+      expect(runBatch(ev1)).toBe(true);
+      expect(previewCausalPostCorrectionTail.mock.calls[0]?.[0].altitudeAngles?.[0]).toBeCloseTo(0.2, 6);
+
+      // Mutate an earlier index inside the non-points sensor channel and re-run.
+      mutableAlt[0] = 0.99;
+      expect(runBatch(ev1)).toBe(true);
+      expect(previewCausalPostCorrectionTail.mock.calls[1]?.[0].altitudeAngles?.[0]).toBeCloseTo(0.99, 6);
+      // Shrink points and verify full recopy.
+      mutablePoints.length = 4;
+      mutablePressures.length = 2;
+      mutableAlt.length = 2;
+      expect(runBatch(ev1)).toBe(true);
+      expect(previewCausalPostCorrectionTail.mock.calls[2]?.[0].points).toHaveLength(8);
     } finally {
       f.transport.dispose();
     }

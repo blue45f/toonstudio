@@ -16,6 +16,8 @@ export interface AtelierHeroStatChip {
 export interface AtelierPageVisualHeroProps {
   readonly imageSrc: string;
   readonly imageAlt: string;
+  /** 3D 주얼 아이콘(투명 RGBA WebP). 제목 옆 40px 배지로 표시한다. */
+  readonly jewelIconSrc?: string;
   readonly eyebrow?: string;
   readonly title: string;
   readonly subtitle: string;
@@ -31,14 +33,28 @@ export interface AtelierPageVisualHeroProps {
 }
 
 function HeroNotes({
-  eyebrow, title, subtitle, chips, actions, disclosureLabel, disclosureCount, children,
+  jewelIconSrc, eyebrow, title, subtitle, chips, actions, disclosureLabel, disclosureCount, children,
 }: Omit<AtelierPageVisualHeroProps, "imageSrc" | "imageAlt" | "primaryAction" | "testId">) {
   return (
     <div className="grid min-w-0 gap-3 [word-break:keep-all]">
-      <div className="grid gap-1">
-        {eyebrow ? <span className="text-xs font-semibold text-accent">{eyebrow}</span> : null}
-        <h2 className="m-0 text-lg font-bold tracking-tight text-fg [text-wrap:balance]">{title}</h2>
-        <p className="m-0 max-w-[60ch] text-sm leading-relaxed text-fg-2">{subtitle}</p>
+      <div className="flex items-start gap-2.5">
+        {jewelIconSrc ? (
+          <img
+            src={jewelIconSrc}
+            alt=""
+            aria-hidden="true"
+            width={40}
+            height={40}
+            loading="lazy"
+            decoding="async"
+            className="size-10 shrink-0 object-contain"
+          />
+        ) : null}
+        <div className="grid min-w-0 gap-1">
+          {eyebrow ? <span className="text-xs font-semibold text-accent">{eyebrow}</span> : null}
+          <h2 className="m-0 text-lg font-bold tracking-tight text-fg [text-wrap:balance]">{title}</h2>
+          <p className="m-0 max-w-[60ch] text-sm leading-relaxed text-fg-2">{subtitle}</p>
+        </div>
       </div>
 
       {chips && chips.length > 0 ? (

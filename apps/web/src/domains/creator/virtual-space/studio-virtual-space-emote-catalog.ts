@@ -75,7 +75,7 @@ export const STUDIO_SPACE_EMOTES: readonly StudioSpaceEmoteDefinition[] = Object
   emote({ id: "idea", labelKo: "아이디어", labelEn: "Idea", glyph: "💡", shortcut: "9", expression: "calm", motion: "sway", durationMs: 2_400 }),
   emote({ id: "dance", labelKo: "춤추기", labelEn: "Dance", glyph: "💃", shortcut: "Z", expression: null, motion: "dance", durationMs: 4_000 }),
   emote({ id: "fireworks", labelKo: "폭죽", labelEn: "Fireworks", glyph: "🎆", shortcut: "F", expression: "happy", motion: "hop", durationMs: 3_200 }),
-  emote({ id: "sparkles", labelKo: "반짝반짝", labelEn: "Shimmer", glyph: "✨", shortcut: null, expression: "happy", motion: "hop", durationMs: 2_400 }),
+  emote({ id: "sparkles", labelKo: "반짝반짝", labelEn: "Shimmer", glyph: "⭐", shortcut: null, expression: "happy", motion: "hop", durationMs: 2_400 }),
   emote({ id: "question", labelKo: "궁금해요", labelEn: "Question", glyph: "❓", shortcut: null, expression: "surprised", motion: "shake", durationMs: 2_600 }),
   emote({ id: "exclaim", labelKo: "잠깐만요", labelEn: "Heads up", glyph: "❗", shortcut: null, expression: "surprised", motion: "shake", durationMs: 1_800 }),
   emote({ id: "coffee", labelKo: "커피 타임", labelEn: "Coffee break", glyph: "☕", shortcut: null, expression: "calm", motion: "sway", durationMs: 3_200 }),

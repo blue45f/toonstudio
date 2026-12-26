@@ -1,5 +1,56 @@
-import { formatSmpteTimecode, formatWebVttTimestamp, type EpisodeAudioCueSheet, type ExportWebVttOptions, type ExportAudioCueJsonOptions, type AudioCueEdlEvent } from "./audio-cue-director-engine";
-import { assertAudioCueExport } from "./audio-cue-input-contract";
+import { buildEpisodeAudioCueSheet, formatSmpteTimecode, formatWebVttTimestamp, type EpisodeAudioCueSheet, type ExportWebVttOptions, type ExportAudioCueJsonOptions, type AudioCueEdlEvent, type ScheduledAudioCut } from "./audio-cue-director-engine";
+import { MAX_AUDIO_CUTS } from "./audio-cue-input-contract";
+
+function checkExportNumber(value: number | undefined, maximum = 86400000): void {
+  if (value !== undefined && (!Number.isFinite(value) || Math.abs(value) > maximum)) throw new RangeError("오디오 큐 수치가 예제에서 쓸 수 있는 범위를 벗어났어요.");
+}
+function checkExportText(value: string, maximum = 2048): void {
+  if (typeof value !== "string" || value.length > maximum) throw new RangeError("오디오 큐 원문이 길이 한도를 넘었어요.");
+}
+function minimumDurationForRebuild(cut: ScheduledAudioCut): number {
+  if (!cut.lipSync.hasSpokenDialogue) return cut.durationMs;
+  const lower = Math.round((cut.lipSync.durationMs + 220) * 10) / 10;
+  const upper = Math.round((cut.lipSync.durationMs + 750) * 10) / 10;
+  if (cut.durationMs === lower) return 400;
+  if (cut.durationMs === upper) return 600000;
+  return cut.durationMs;
+}
+function matches(actual: unknown, expected: unknown): boolean {
+  if (Object.is(actual, expected)) return true;
+  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => matches(actual[index], value));
+  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object" || Array.isArray(actual)) return false;
+  const keys = Object.keys(expected);
+  return Object.keys(actual).length === keys.length && keys.every((key) => matches(Reflect.get(actual, key), Reflect.get(expected, key)));
+}
+function assertAudioCueExport(sheet: EpisodeAudioCueSheet): void {
+  const ancestors = new WeakSet<object>(); let nodes = 0; let textLength = 0;
+  function visit(value: unknown, depth: number): void {
+    nodes += 1;
+    if (nodes > 5000000 || depth > 20) throw new RangeError("큐시트 크기·깊이 상한을 넘었어요.");
+    if (typeof value === "number") checkExportNumber(value);
+    if (typeof value === "string") { checkExportText(value, 8192); textLength += value.length; if (textLength > 8000000) throw new RangeError("큐시트 원문 상한을 넘었어요."); }
+    if (!value || typeof value !== "object") return;
+    if (ancestors.has(value)) throw new RangeError("순환 큐시트는 지원하지 않아요.");
+    ancestors.add(value);
+    if (Array.isArray(value) && value.length > 300000) throw new RangeError("큐시트 목록 상한을 넘었어요.");
+    for (const child of Object.values(value)) visit(child, depth + 1);
+    ancestors.delete(value);
+  }
+  visit(sheet, 0);
+  if (sheet.cuts.length > MAX_AUDIO_CUTS) throw new RangeError("컷 상한은 64개예요.");
+  const model = buildEpisodeAudioCueSheet({
+    episodeTitle: sheet.originalEpisodeTitle ?? sheet.episodeTitle, episodeNumber: sheet.episodeNumber, fps: sheet.fps,
+    targetLufs: sheet.targetLufs, dialogueDuckingDb: sheet.dialogueDuckingDb,
+    duckingAttackMs: sheet.duckingAttackMs, duckingReleaseMs: sheet.duckingReleaseMs,
+    cuts: sheet.cuts.map((cut) => ({
+      id: cut.cutId, label: cut.label, panelHeightPx: cut.panelHeightPx, speaker: cut.speaker, dialogue: cut.dialogue,
+      emotionTone: cut.emotionTone, bgmMood: cut.bgmMood, syllablesPerSecond: cut.lipSync.baseSyllablesPerSecond,
+      crossfadeMs: cut.crossfadeMs, minCutDurationMs: minimumDurationForRebuild(cut),
+      sfxMarkers: cut.sfxEvents.map((marker) => ({ id: marker.eventId, category: marker.category, label: marker.label, offsetRatio01: marker.offsetRatio01, gainDb: marker.gainDb, pan: marker.pan, durationMs: marker.durationMs })),
+    })),
+  });
+  if (!matches({ ...sheet, originalEpisodeTitle: sheet.originalEpisodeTitle ?? sheet.episodeTitle }, model)) throw new RangeError("외부 큐시트가 현재 모델과 일치하지 않아요.");
+}
 
 function round1(value: number): number { return Math.round(value * 10) / 10; }
 

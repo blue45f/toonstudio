@@ -23,8 +23,12 @@ describe("CreateChallengesAudioVisualHero", () => {
 
     const hero = screen.getByTestId("hero-create-challenges");
     expect(hero.querySelector("img")?.getAttribute("src")).toBe(
-      "/brand/ink-tide/scenes/dice.webp",
+      "/brand/atelier-page-heroes/create-challenges-stage-hero.webp",
     );
+    expect(
+      hero.querySelector('img[src="/brand/toonstudio-premium-icons/ranking.webp"]'),
+    ).toBeTruthy();
+    expect(screen.getByTestId("jewel-media-dock-create-challenges-stage")).toBeTruthy();
     expect(container.querySelector("h1")).toBeNull();
     expect(container.querySelector("audio")).toBeNull();
     expect(container.querySelector("video")).toBeNull();

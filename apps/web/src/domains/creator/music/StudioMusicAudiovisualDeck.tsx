@@ -7,7 +7,9 @@ import {
 } from "@/shared/audio/studio-audiovisual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { playSfx } from "@/shared/fx";
+import { useI18n } from "@/shared/lib/i18n";
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -22,11 +24,13 @@ export interface StudioMusicVisualHeroProps {
  * <h1>은 상위 StudioMusicPage 헤더가 소유하고, AtelierPageVisualHero는 <h2>를 렌더한다.
  */
 export function StudioMusicVisualHero({ starterCount }: StudioMusicVisualHeroProps) {
+  const ko = useI18n((state) => state.lang.toLowerCase().startsWith("ko"));
   const bt = useBilingual("StudioMusicPage");
   return (
     <AtelierPageVisualHero
       testId="studio-music-visual-hero"
-      imageSrc="/brand/atelier-page-heroes/hero-studio-music.webp"
+      imageSrc="/brand/atelier-page-heroes/studio-music-room-hero.webp"
+      jewelIconSrc="/brand/toonstudio-premium-icons/music.webp"
       imageAlt={bt("웹툰 오리지널 OST·폴리·더킹 믹싱 스튜디오 일러스트", "Webtoon original OST, foley, and ducking studio illustration")}
       title={bt("장면에 맞는 오리지널 OST", "Original OST for your scene")}
       subtitle={bt("보컬 OST부터 장면 BGM까지 한 화면에서 만들어요.", "Score vocal OSTs and scene BGM in one workspace.")}
@@ -62,6 +66,7 @@ export function StudioMusicVisualHero({ starterCount }: StudioMusicVisualHeroPro
           "Design an original vocal OST or scene BGM matched to your webtoon's emotion.",
         )}
       </p>
+      <JewelStudioMediaDock heroId="studio-music-room" ko={ko} />
     </AtelierPageVisualHero>
   );
 }

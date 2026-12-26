@@ -184,15 +184,21 @@ pub fn serve_cached_catalog_payload(
     let use_gzip = matches!(req.method, HttpMethod::Get | HttpMethod::Head)
         && !payload.gzip.is_empty()
         && accepts_gzip(req);
-    let mut headers = Vec::with_capacity(if use_gzip { 3 } else { 2 });
+    let mut headers = Vec::with_capacity(14);
     headers.push((
-        "Content-Type".into(),
-        "application/json; charset=utf-8".into(),
+        std::borrow::Cow::Borrowed("Content-Type"),
+        std::borrow::Cow::Borrowed("application/json; charset=utf-8"),
     ));
     if use_gzip {
-        headers.push(("Content-Encoding".into(), "gzip".into()));
+        headers.push((
+            std::borrow::Cow::Borrowed("Content-Encoding"),
+            std::borrow::Cow::Borrowed("gzip"),
+        ));
     }
-    headers.push(("ETag".into(), payload.etag.clone()));
+    headers.push((
+        std::borrow::Cow::Borrowed("ETag"),
+        std::borrow::Cow::Owned(payload.etag.clone()),
+    ));
     let mut res = HttpResponse {
         status: 200,
         headers,
@@ -234,6 +240,7 @@ pub fn sort_titles_vec(items: &mut [&CatalogTitle], sort: &str) {
 }
 
 pub type HomeCacheKey = (usize, u64, &'static str);
+pub type CachedDetailEntry = (Vec<u32>, Vec<u32>);
 
 #[derive(Debug, Default)]
 pub struct CatalogSnapshot {
@@ -242,6 +249,15 @@ pub struct CatalogSnapshot {
     pub source_version: Option<String>,
     pub titles: Vec<CatalogTitle>,
     pub by_id: HashMap<String, usize>,
+    pub adaptations_by_original: HashMap<String, Vec<u32>>,
+    pub by_author: HashMap<String, Vec<u32>>,
+    pub by_genre: HashMap<String, Vec<u32>>,
+    pub by_tag: HashMap<String, Vec<u32>>,
+    pub by_platform: HashMap<String, Vec<u32>>,
+    pub by_work_type: HashMap<String, Vec<u32>>,
+    pub by_status: HashMap<String, Vec<u32>>,
+    pub by_age: HashMap<String, Vec<u32>>,
+    pub title_platform_masks: Vec<u64>,
     pub active_tags: Vec<(String, usize)>,
     pub by_popular: Vec<usize>,
     pub by_rating: Vec<usize>,
@@ -255,6 +271,12 @@ pub struct CatalogSnapshot {
     pub cached_explore_default: Mutex<Option<CachedCatalogPayload>>,
     pub cached_ranking_default: Mutex<Option<CachedCatalogPayload>>,
     pub cached_tags: Mutex<Option<CachedCatalogPayload>>,
+    pub cached_titles_default: Mutex<Option<CachedCatalogPayload>>,
+    pub cached_search_default: Mutex<Option<CachedCatalogPayload>>,
+    pub cached_authors: Mutex<Option<CachedCatalogPayload>>,
+    pub cached_calendar: Mutex<Option<(usize, CachedCatalogPayload)>>,
+    pub cached_insights: Mutex<Option<CachedCatalogPayload>>,
+    pub cached_title_details: Mutex<HashMap<String, CachedDetailEntry>>,
 }
 
 impl CatalogSnapshot {
@@ -331,23 +353,54 @@ fn build_snapshot(
     source_version: Option<String>,
 ) -> CatalogSnapshot {
     let mut by_id = HashMap::with_capacity(titles.len() * 2);
+    let mut adaptations_by_original: HashMap<String, Vec<u32>> = HashMap::new();
+    let mut by_author: HashMap<String, Vec<u32>> = HashMap::new();
+    let mut by_genre: HashMap<String, Vec<u32>> = HashMap::new();
+    let mut by_tag: HashMap<String, Vec<u32>> = HashMap::new();
+    let mut by_platform: HashMap<String, Vec<u32>> = HashMap::new();
+    let mut by_work_type: HashMap<String, Vec<u32>> = HashMap::new();
+    let mut by_status: HashMap<String, Vec<u32>> = HashMap::new();
+    let mut by_age: HashMap<String, Vec<u32>> = HashMap::new();
     let mut tag_counts: HashMap<String, usize> = HashMap::new();
     let mut plat_counts: HashMap<String, usize> = HashMap::new();
     let mut available_set: BTreeSet<String> = BTreeSet::new();
     let mut search_haystack_lower = Vec::with_capacity(titles.len());
+    let mut seen_plat: Vec<&str> = Vec::with_capacity(8);
+
     for (idx, t) in titles.iter().enumerate() {
+        let idx_u32 = idx as u32;
         by_id.insert(t.id.clone(), idx);
         if t.slug != t.id {
             by_id.insert(t.slug.clone(), idx);
         }
+        if let Some(orig) = t.adapted_from.as_deref() {
+            adaptations_by_original.entry(orig.to_string()).or_default().push(idx_u32);
+        }
+        if !t.author.is_empty() {
+            by_author.entry(t.author.clone()).or_default().push(idx_u32);
+        }
+        if let Some(artist) = t.artist.as_deref() {
+            if !artist.is_empty() && artist != t.author {
+                by_author.entry(artist.to_string()).or_default().push(idx_u32);
+            }
+        }
+        by_work_type.entry(t.work_type.clone()).or_default().push(idx_u32);
+        by_status.entry(t.status.clone()).or_default().push(idx_u32);
+        by_age.entry(t.age_rating.clone()).or_default().push(idx_u32);
+        for g in &t.genres {
+            by_genre.entry(g.clone()).or_default().push(idx_u32);
+        }
         for tag in &t.tags {
             *tag_counts.entry(tag.clone()).or_insert(0) += 1;
+            by_tag.entry(tag.clone()).or_default().push(idx_u32);
         }
-        let mut seen_plat = BTreeSet::new();
+        seen_plat.clear();
         for av in &t.availability {
-            if seen_plat.insert(av.platform_id.as_str()) {
+            if !seen_plat.contains(&av.platform_id.as_str()) {
+                seen_plat.push(av.platform_id.as_str());
                 *plat_counts.entry(av.platform_id.clone()).or_insert(0) += 1;
                 available_set.insert(av.platform_id.clone());
+                by_platform.entry(av.platform_id.clone()).or_default().push(idx_u32);
             }
         }
         let mut hay = String::with_capacity(t.title.len() + t.author.len() + 32);
@@ -364,6 +417,28 @@ fn build_snapshot(
         }
         search_haystack_lower.push(hay);
     }
+    let available_platforms: Vec<String> = available_set.into_iter().collect();
+    let title_platform_masks = if available_platforms.len() <= 64 {
+        let slot_map: HashMap<&str, u32> = available_platforms
+            .iter()
+            .enumerate()
+            .map(|(i, p)| (p.as_str(), i as u32))
+            .collect();
+        titles
+            .iter()
+            .map(|t| {
+                let mut mask = 0_u64;
+                for av in &t.availability {
+                    if let Some(&slot) = slot_map.get(av.platform_id.as_str()) {
+                        mask |= 1_u64 << slot;
+                    }
+                }
+                mask
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
     let mut active_tags: Vec<(String, usize)> = tag_counts.into_iter().collect();
     active_tags.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
 
@@ -392,6 +467,15 @@ fn build_snapshot(
         source_version,
         titles,
         by_id,
+        adaptations_by_original,
+        by_author,
+        by_genre,
+        by_tag,
+        by_platform,
+        by_work_type,
+        by_status,
+        by_age,
+        title_platform_masks,
         active_tags,
         by_popular,
         by_rating,
@@ -399,12 +483,18 @@ fn build_snapshot(
         by_newest,
         by_title,
         static_platform_coverage: json!(plat_counts),
-        available_platforms: available_set.into_iter().collect(),
+        available_platforms,
         search_haystack_lower,
         cached_home: Mutex::new(None),
         cached_explore_default: Mutex::new(None),
         cached_ranking_default: Mutex::new(None),
         cached_tags: Mutex::new(None),
+        cached_titles_default: Mutex::new(None),
+        cached_search_default: Mutex::new(None),
+        cached_authors: Mutex::new(None),
+        cached_calendar: Mutex::new(None),
+        cached_insights: Mutex::new(None),
+        cached_title_details: Mutex::new(HashMap::new()),
     }
 }
 
@@ -455,15 +545,41 @@ fn load_catalog_from_disk(
 
 pub fn platform_coverage(titles: &[&CatalogTitle]) -> Value {
     let mut counts: HashMap<&str, usize> = HashMap::new();
+    let mut seen: Vec<&str> = Vec::with_capacity(8);
     for t in titles {
-        let mut seen = std::collections::BTreeSet::new();
+        seen.clear();
         for av in &t.availability {
-            if seen.insert(av.platform_id.as_str()) {
+            if !seen.contains(&av.platform_id.as_str()) {
+                seen.push(av.platform_id.as_str());
                 *counts.entry(av.platform_id.as_str()).or_insert(0) += 1;
             }
         }
     }
     json!(counts)
+}
+
+/// 64비트 플랫폼 비트마스크 기반 무할당(0 `BTreeSet`) 플랫폼 집계.
+pub fn platform_coverage_indexed(snap: &CatalogSnapshot, indices: &[usize]) -> Value {
+    if snap.available_platforms.len() <= 64 && snap.title_platform_masks.len() == snap.titles.len() {
+        let mut counts = [0_usize; 64];
+        for &idx in indices {
+            let mut mask = snap.title_platform_masks[idx];
+            while mask != 0 {
+                let bit = mask.trailing_zeros() as usize;
+                counts[bit] += 1;
+                mask &= mask - 1;
+            }
+        }
+        let mut map = serde_json::Map::new();
+        for (bit, plat) in snap.available_platforms.iter().enumerate() {
+            if counts[bit] > 0 {
+                map.insert(plat.clone(), json!(counts[bit]));
+            }
+        }
+        return Value::Object(map);
+    }
+    let refs: Vec<&CatalogTitle> = indices.iter().map(|&i| &snap.titles[i]).collect();
+    platform_coverage(&refs)
 }
 
 #[cfg(test)]

@@ -20,8 +20,6 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
-  applyScriveningsKoreanEditorialWithSnapshots,
-  auditScriveningsKoreanEditorial,
   applyScriveningsCompositeEdit,
   buildScriveningsCompositeStream,
   compileCodexMatcher,
@@ -35,6 +33,10 @@ import {
   type SceneSnapshotRecord,
   type ScriptSceneCard,
 } from "../../writer-room/studio-scrivenings-snapshot-codex";
+import {
+  applyScriveningsKoreanEditorialWithSnapshots,
+  auditScriveningsKoreanEditorial,
+} from "../../writer-room/scrivenings-korean-editorial-bridge";
 import { triggerStoryTextDownload } from "./story-motion-and-layered-export";
 import {
   analyzeScriveningsCodexAffinityAndDrift,

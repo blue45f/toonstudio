@@ -195,27 +195,26 @@ pub fn verify_commit_unique_indexes<D: PageDevice>(
                 continue;
             }
             let end_excl = prefix_upper_bound(&prefix);
-            let mut cursor =
-                PageBTreeCursor::open_range(pager, idx.root_page, &prefix, end_excl.as_deref())?;
-            if cursor.seek_first()? {
-                loop {
-                    if let Some((_, raw_val)) = cursor.current() {
-                        let versions = decode_index_versions(raw_val)?;
-                        let live_other = versions.iter().any(|v| {
-                            v.xmax.is_none() && !overwritten_pks.contains(v.pk_bytes.as_slice())
-                        });
-                        if live_other {
-                            return Err(ToonDbError::ConstraintViolation(format!(
-                                "UNIQUE 인덱스 '{}' 위반: 테이블 '{}' (pk={:?})",
-                                idx.name, schema.name, pk
-                            )));
-                        }
+            PagedBTree::scan_range_lazy(
+                pager,
+                idx.root_page,
+                &prefix,
+                end_excl.as_deref(),
+                None,
+                |_, raw_val| {
+                    let versions = decode_index_versions(raw_val)?;
+                    let live_other = versions.iter().any(|v| {
+                        v.xmax.is_none() && !overwritten_pks.contains(v.pk_bytes.as_slice())
+                    });
+                    if live_other {
+                        return Err(ToonDbError::ConstraintViolation(format!(
+                            "UNIQUE 인덱스 '{}' 위반: 테이블 '{}' (pk={:?})",
+                            idx.name, schema.name, pk
+                        )));
                     }
-                    if !cursor.next()? {
-                        break;
-                    }
-                }
-            }
+                    Ok(true)
+                },
+            )?;
         }
     }
     Ok(())
@@ -455,23 +454,22 @@ pub fn lookup_pks_in_index<D: PageDevice>(
     let mut result_pks = Vec::new();
     let mut seen = BTreeSet::new();
     if idx.root_page != 0 {
-        let mut cursor =
-            PageBTreeCursor::open_range(pager, idx.root_page, start, end_excl.as_deref())?;
-        if cursor.seek_first()? {
-            loop {
-                if let Some((_, raw_val)) = cursor.current() {
-                    let versions = decode_index_versions(raw_val)?;
-                    if let Some(pk) = visible_index_pk(&versions, snapshot, resolve_ts) {
-                        if !staged_pks.contains(&pk) && seen.insert(pk.clone()) {
-                            result_pks.push(pk);
-                        }
+        PagedBTree::scan_range_lazy(
+            pager,
+            idx.root_page,
+            start,
+            end_excl.as_deref(),
+            None,
+            |_, raw_val| {
+                let versions = decode_index_versions(raw_val)?;
+                if let Some(pk) = visible_index_pk(&versions, snapshot, resolve_ts) {
+                    if !staged_pks.contains(&pk) && seen.insert(pk.clone()) {
+                        result_pks.push(pk);
                     }
                 }
-                if !cursor.next()? {
-                    break;
-                }
-            }
-        }
+                Ok(true)
+            },
+        )?;
     }
     for (pk, row_opt) in staged_for_tbl {
         let Some(row) = row_opt.as_ref() else {

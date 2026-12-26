@@ -498,7 +498,7 @@ mod tests {
             body: Bytes::from_static(br#"{"returnTo":"/studio?view=storage"}"#),
         };
         let start_res = handle_start(&state, &start_req, &ctx, "google-drive", &test_env, now_ms).expect("start");
-        let set_cookie = start_res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("set-cookie")).unwrap().1.as_str();
+        let set_cookie = start_res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("set-cookie")).unwrap().1.as_ref();
         assert!(set_cookie.contains("Path=/api/personal-cloud/oauth"));
         let cookie_val = set_cookie.split(';').next().unwrap().split_once('=').unwrap().1;
         let ResponseBody::Bytes(ref b) = start_res.body else { panic!("bytes"); };

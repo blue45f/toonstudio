@@ -37,7 +37,7 @@ import {
   ycbcrSsimWindowedJs,
 } from "./wasm64-fast-kernels-codec-js-fallback";
 
-import { getCachedFastKernelsExtRuntimeSlot, setCachedFastKernelsExtRuntimeSlot } from "./wasm64-cached-runtime-slots";
+import { getCachedFastKernelsExtRuntimeSlot, notifyFastKernelsRawExportsDisposed, setCachedFastKernelsExtRuntimeSlot } from "./wasm64-cached-runtime-slots";
 
 export {
   atrousDenoiseStepRgbaJs,
@@ -237,41 +237,29 @@ function buildWasmExtRuntime(
   rawExports: Record<string, unknown>,
 ): FastKernelsExtRuntime {
   const memCache = createWasmLinearMemoryViewCache(exportsObj.memory);
+  let cachedI32Buf: ArrayBufferLike | null = null, cachedI32: Int32Array | null = null;
+  const getI32 = (): Int32Array => {
+    const buf = exportsObj.memory.buffer;
+    if (buf !== cachedI32Buf || !cachedI32) { cachedI32Buf = buf; cachedI32 = new Int32Array(buf); }
+    return cachedI32;
+  };
   const ptrArg = (ptr: number): number | bigint => (meta.memory64Active ? BigInt(ptr) : ptr >>> 0);
-  const callRawI32 = (name: string, ...args: (number | bigint)[]): number =>
-    Number((rawExports[name] as RawFastKernelFn)(...args));
-  const callRawU32 = (name: string, ...args: (number | bigint)[]): number =>
-    Number((rawExports[name] as RawFastKernelFn)(...args)) >>> 0;
+  const callRawI32 = (name: string, ...args: (number | bigint)[]): number => Number((rawExports[name] as RawFastKernelFn)(...args));
+  const callRawU32 = (name: string, ...args: (number | bigint)[]): number => Number((rawExports[name] as RawFastKernelFn)(...args)) >>> 0;
   const slots: ScratchSlot[] = Array.from({ length: 9 }, () => ({ ptr: 0, capacity: 0 }));
   let disposed = false;
-
   const ensureSlot = (slotIdx: number, minBytes: number): number => {
-    if (disposed) {
-      throw new Error("해제된 FastKernelsExtRuntime 인스턴스는 호출할 수 없어요.");
-    }
-    const required = Math.max(16, minBytes);
-    const slot = slots[slotIdx];
-    if (slot.ptr > 0 && slot.capacity >= required) {
-      return slot.ptr;
-    }
-    if (slot.ptr > 0 && slot.capacity > 0) {
-      exportsObj.wasm_free(slot.ptr, slot.capacity);
-    }
+    if (disposed) throw new Error("해제된 FastKernelsExtRuntime 인스턴스는 호출할 수 없어요.");
+    const required = Math.max(16, minBytes), slot = slots[slotIdx];
+    if (slot.ptr > 0 && slot.capacity >= required) return slot.ptr;
+    if (slot.ptr > 0 && slot.capacity > 0) exportsObj.wasm_free(slot.ptr, slot.capacity);
     const ptr = exportsObj.wasm_alloc(required);
-    if (ptr <= 0) {
-      slot.ptr = 0;
-      slot.capacity = 0;
-      throw new Error(`WASM 확장 커널 선형 메모리 할당 실패 (${String(required)} B)`);
-    }
-    slot.ptr = ptr;
-    slot.capacity = required;
+    if (ptr <= 0) { slot.ptr = 0; slot.capacity = 0; throw new Error(`WASM 확장 커널 선형 메모리 할당 실패 (${String(required)} B)`); }
+    slot.ptr = ptr; slot.capacity = required;
     return ptr;
   };
-
   const assertCode = (code: number, name: string): number => {
-    if (code < 0) {
-      throw new Error(`WASM 확장 커널(${name}) 오류 코드 반환: ${String(code)}`);
-    }
+    if (code < 0) throw new Error(`WASM 확장 커널(${name}) 오류 코드 반환: ${String(code)}`);
     return code;
   };
 
@@ -346,8 +334,9 @@ function buildWasmExtRuntime(
       memCache.writeU8(aPtr, rgbaA.subarray(0, byteLen));
       memCache.writeU8(bPtr, rgbaB.subarray(0, byteLen));
       const windowCount = assertCode(callRawI32("wasm_ycbcr_ssim_windowed_f32", ptrArg(aPtr), ptrArg(bPtr), width >>> 0, height >>> 0, ptrArg(metricsPtr)), "ycbcr_ssim_windowed_f32");
-      const m = new Float32Array(exportsObj.memory.buffer, metricsPtr, 3);
-      return { ssim: m[0] ?? 0, meanLumaDelta: m[1] ?? 0, maxChannelDiff: m[2] ?? 0, windowCount, backend: meta.backend };
+      const m = memCache.getF32();
+      const mBase = metricsPtr / 4;
+      return { ssim: m[mBase] ?? 0, meanLumaDelta: m[mBase + 1] ?? 0, maxChannelDiff: m[mBase + 2] ?? 0, windowCount, backend: meta.backend };
     },
 
     tileSsdInpaintMatchRgba(rgba, mask, width, height, targetX, targetY, patchRadius, searchRadius) {
@@ -357,8 +346,9 @@ function buildWasmExtRuntime(
       memCache.writeU8(rgbaPtr, rgba.subarray(0, rgbaLen));
       memCache.writeU8(maskPtr, mask.subarray(0, pixelCount));
       const hit = assertCode(callRawI32("wasm_tile_ssd_inpaint_match_rgba", ptrArg(rgbaPtr), ptrArg(maskPtr), width >>> 0, height >>> 0, targetX >>> 0, targetY >>> 0, patchRadius >>> 0, searchRadius >>> 0, ptrArg(outXyPtr)), "tile_ssd_inpaint_match_rgba");
-      const xy = new Int32Array(exportsObj.memory.buffer, outXyPtr, 2);
-      return { found: hit === 1, bestX: xy[0] ?? -1, bestY: xy[1] ?? -1, backend: meta.backend };
+      const xy = getI32();
+      const xyBase = outXyPtr / 4;
+      return { found: hit === 1, bestX: xy[xyBase] ?? -1, bestY: xy[xyBase + 1] ?? -1, backend: meta.backend };
     },
 
     sdfGapCloseFloodFillU8(lineartMask, width, height, seedX, seedY, gapCloseRadiusPx, outMask) {
@@ -378,23 +368,23 @@ function buildWasmExtRuntime(
       const mPtr = ensureSlot(0, px), dPtr = ensureSlot(1, px * 4);
       memCache.writeU8(mPtr, obstacleMask.subarray(0, px));
       const n = assertCode(callRawI32("wasm_meijster_edt2d_sq_f32", ptrArg(mPtr), width >>> 0, height >>> 0, ptrArg(dPtr)), "meijster_edt2d_sq_f32");
-      outDistSq.set(new Float32Array(exportsObj.memory.buffer, dPtr, px));
+      memCache.readF32Into(dPtr, px, outDistSq);
       return n;
     },
 
     xpbdClothDistanceStep(positions, invMass, edges, restLengths, lambdas, vCnt, eCnt, iters, compliance, dt) {
       const pPtr = ensureSlot(0, Math.max(16, vCnt * 12)), mPtr = ensureSlot(1, Math.max(16, vCnt * 4));
       const ePtr = ensureSlot(2, Math.max(16, eCnt * 8)), rPtr = ensureSlot(3, Math.max(16, eCnt * 4)), lPtr = ensureSlot(4, Math.max(16, eCnt * 4));
-      new Float32Array(exportsObj.memory.buffer, pPtr, vCnt * 3).set(positions.subarray(0, vCnt * 3));
-      new Float32Array(exportsObj.memory.buffer, mPtr, vCnt).set(invMass.subarray(0, vCnt));
+      memCache.writeF32(pPtr, positions.subarray(0, vCnt * 3));
+      memCache.writeF32(mPtr, invMass.subarray(0, vCnt));
       if (eCnt > 0) {
-        new Uint32Array(exportsObj.memory.buffer, ePtr, eCnt * 2).set(edges.subarray(0, eCnt * 2));
-        new Float32Array(exportsObj.memory.buffer, rPtr, eCnt).set(restLengths.subarray(0, eCnt));
-        new Float32Array(exportsObj.memory.buffer, lPtr, eCnt).set(lambdas.subarray(0, eCnt));
+        memCache.writeU32(ePtr, edges.subarray(0, eCnt * 2));
+        memCache.writeF32(rPtr, restLengths.subarray(0, eCnt));
+        memCache.writeF32(lPtr, lambdas.subarray(0, eCnt));
       }
       const rc = assertCode(callRawI32("toonstudio_xpbd_cloth_distance_step", ptrArg(pPtr), ptrArg(mPtr), ptrArg(ePtr), ptrArg(rPtr), ptrArg(lPtr), vCnt >>> 0, eCnt >>> 0, iters >>> 0, compliance, dt), "xpbd_cloth_distance_step");
-      positions.set(new Float32Array(exportsObj.memory.buffer, pPtr, vCnt * 3));
-      if (eCnt > 0) lambdas.set(new Float32Array(exportsObj.memory.buffer, lPtr, eCnt));
+      memCache.readF32Into(pPtr, vCnt * 3, positions);
+      if (eCnt > 0) memCache.readF32Into(lPtr, eCnt, lambdas);
       return rc;
     },
 
@@ -405,12 +395,12 @@ function buildWasmExtRuntime(
       }
       const pigmentBytes = rgbaLength * Float32Array.BYTES_PER_ELEMENT;
       const p0 = ensureSlot(0, pigmentBytes), p1 = ensureSlot(1, scalarBytes), p2 = ensureSlot(2, scalarBytes), p3 = ensureSlot(3, pigmentBytes), p4 = ensureSlot(4, scalarBytes);
-      new Float32Array(exportsObj.memory.buffer, p0, rgbaLength).set(pigIn);
-      new Float32Array(exportsObj.memory.buffer, p1, px).set(wetIn);
-      new Float32Array(exportsObj.memory.buffer, p2, px).set(grain);
+      memCache.writeF32(p0, pigIn);
+      memCache.writeF32(p1, wetIn);
+      memCache.writeF32(p2, grain);
       const rc = assertCode(callRawI32("toonstudio_wet_paper_capillary_step", ptrArg(p0), ptrArg(p1), ptrArg(p2), ptrArg(p3), ptrArg(p4), width >>> 0, height >>> 0, diff, evap, backrun), "wet_paper_capillary_step");
-      pigOut.set(new Float32Array(exportsObj.memory.buffer, p3, rgbaLength));
-      wetOut.set(new Float32Array(exportsObj.memory.buffer, p4, px));
+      memCache.readF32Into(p3, rgbaLength, pigOut);
+      memCache.readF32Into(p4, px, wetOut);
       return rc;
     },
 
@@ -425,6 +415,20 @@ function buildWasmExtRuntime(
 
     stampSoftDabRgbaSimd(canvasRgba, width, height, cx, cy, radiusPx, hardness, rgbaPacked) {
       const byteLen = validateFastKernelExtDims(width, height) * 4;
+      if (Number.isFinite(cx) && Number.isFinite(cy) && Number.isFinite(radiusPx) && Number.isFinite(hardness)) {
+        if (radiusPx <= 0 || ((rgbaPacked >>> 24) & 0xff) === 0) return 0;
+        const x0 = Math.max(0, Math.floor(cx - radiusPx) - 1), y0 = Math.max(0, Math.floor(cy - radiusPx) - 1);
+        const x1 = Math.min(width, Math.ceil(cx + radiusPx) + 1), y1 = Math.min(height, Math.ceil(cy + radiusPx) + 1);
+        if (x1 <= x0 || y1 <= y0) return 0;
+        const subW = x1 - x0, subH = y1 - y0, subBytes = subW * subH * 4;
+        if (subBytes < byteLen / 2) {
+          const cPtr = ensureSlot(0, subBytes), dirty = { x: x0, y: y0, width: subW, height: subH };
+          memCache.writeDirtyRectPacked(cPtr, canvasRgba, width, dirty);
+          const rc = assertCode(callRawI32("toonstudio_stamp_soft_dab_rgba_simd", ptrArg(cPtr), subW >>> 0, subH >>> 0, cx - x0, cy - y0, radiusPx, hardness, rgbaPacked >>> 0), "stamp_soft_dab_rgba_simd");
+          memCache.readDirtyRectPackedInto(cPtr, canvasRgba, width, dirty);
+          return rc;
+        }
+      }
       const cPtr = ensureSlot(0, byteLen);
       memCache.writeU8(cPtr, canvasRgba.subarray(0, byteLen));
       const rc = assertCode(callRawI32("toonstudio_stamp_soft_dab_rgba_simd", ptrArg(cPtr), width >>> 0, height >>> 0, cx, cy, radiusPx, hardness, rgbaPacked >>> 0), "stamp_soft_dab_rgba_simd");
@@ -450,16 +454,16 @@ function buildWasmExtRuntime(
       const hPtr = halfWidths && totalPts > 0 ? ensureSlot(3, totalPts * 4) : 0;
       const prPtr = ensureSlot(4, 24), spPtr = spanCap > 0 ? ensureSlot(5, spanCap * 16) : 0;
       const ixPtr = ixCap > 0 ? ensureSlot(6, ixCap * 40) : 0, stPtr = outStats ? ensureSlot(7, 32) : 0;
-      if (pPtr) new Float32Array(exportsObj.memory.buffer, pPtr, ptsXy.length).set(ptsXy);
-      if (mPtr) new Uint32Array(exportsObj.memory.buffer, mPtr, strokeCount * 4).set(strokeMeta.subarray(0, strokeCount * 4));
-      if (ePtr) new Float32Array(exportsObj.memory.buffer, ePtr, eraserXy.length).set(eraserXy);
-      if (hPtr && halfWidths) new Float32Array(exportsObj.memory.buffer, hPtr, totalPts).set(halfWidths.subarray(0, totalPts));
-      new Float32Array(exportsObj.memory.buffer, prPtr, 6).set(params6.subarray(0, 6));
+      if (pPtr) memCache.writeF32(pPtr, ptsXy);
+      if (mPtr) memCache.writeU32(mPtr, strokeMeta.subarray(0, strokeCount * 4));
+      if (ePtr) memCache.writeF32(ePtr, eraserXy);
+      if (hPtr && halfWidths) memCache.writeF32(hPtr, halfWidths.subarray(0, totalPts));
+      memCache.writeF32(prPtr, params6.subarray(0, 6));
       const kept = assertCode(callRawI32("wasm_polyline_intersect_erase_spans_f32", ptrArg(pPtr), ptrArg(mPtr), strokeCount >>> 0, totalPts >>> 0, ptrArg(ePtr), erCnt >>> 0, ptrArg(hPtr), ptrArg(prPtr), ptrArg(spPtr), spanCap >>> 0, ptrArg(ixPtr), ixCap >>> 0, ptrArg(stPtr)), "polyline_intersect_erase_spans_f32");
-      if (spPtr && kept > 0) outSpans.set(new Float32Array(exportsObj.memory.buffer, spPtr, kept * 4));
-      if (stPtr && outStats) outStats.set(new Uint32Array(exportsObj.memory.buffer, stPtr, 8));
+      if (spPtr && kept > 0) memCache.readF32Into(spPtr, kept * 4, outSpans.subarray(0, kept * 4));
+      if (stPtr && outStats) outStats.set(memCache.getU32().subarray(stPtr / 4, stPtr / 4 + 8));
       const ixWritten = stPtr && outStats ? Math.min(ixCap, outStats[2] ?? 0) : 0;
-      if (ixPtr && outIx && ixWritten > 0) outIx.set(new Float32Array(exportsObj.memory.buffer, ixPtr, ixWritten * 10));
+      if (ixPtr && outIx && ixWritten > 0) memCache.readF32Into(ixPtr, ixWritten * 10, outIx.subarray(0, ixWritten * 10));
       return kept;
     },
 
@@ -506,22 +510,15 @@ function buildWasmExtRuntime(
 
     getLinearMemoryBytes: () => (disposed ? 0 : exportsObj.memory.buffer.byteLength),
     getRawExports: () => (disposed ? null : rawExports),
-
     dispose() {
       if (disposed) return;
       disposed = true;
-      if (getStudioDenoiseWasm64Accelerator() === runtime) {
-        registerStudioDenoiseWasm64Accelerator(null);
-      }
-      if (cachedFastKernelsExtRuntime === runtime) {
-        cachedFastKernelsExtRuntime = null;
-      }
+      if (getStudioDenoiseWasm64Accelerator() === runtime) registerStudioDenoiseWasm64Accelerator(null);
+      if (cachedFastKernelsExtRuntime === runtime) cachedFastKernelsExtRuntime = null;
+      notifyFastKernelsRawExportsDisposed(rawExports);
       for (const slot of slots) {
-        if (slot.ptr > 0 && slot.capacity > 0) {
-          exportsObj.wasm_free(slot.ptr, slot.capacity);
-        }
-        slot.ptr = 0;
-        slot.capacity = 0;
+        if (slot.ptr > 0 && slot.capacity > 0) exportsObj.wasm_free(slot.ptr, slot.capacity);
+        slot.ptr = 0; slot.capacity = 0;
       }
     },
   };

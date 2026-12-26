@@ -139,7 +139,7 @@ pub(super) fn header_val<'a>(res: &'a HttpResponse, name: &str) -> Option<&'a st
     res.headers
         .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case(name))
-        .map(|(_, v)| v.as_str())
+        .map(|(_, v)| v.as_ref())
 }
 
 #[test]

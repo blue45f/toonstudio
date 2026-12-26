@@ -31,8 +31,6 @@ export {
   VISEME_PROFILES,
   buildEpisodeAudioCueSheet,
   decomposeHangulSyllable,
-  exportAudioCueJson,
-  exportAudioCueWebVtt,
   formatSmpteTimecode,
   formatWebVttTimestamp,
   getAudioCueEpisodePreset,
@@ -69,6 +67,7 @@ export {
   type SpeechEmotionTone,
   type VisemeProfile,
 } from "./audio-cue-director-engine";
+export { exportAudioCueJson, exportAudioCueWebVtt } from "./audio-cue-output";
 
 export {
   StudioWebtoonAudioCuePanel,

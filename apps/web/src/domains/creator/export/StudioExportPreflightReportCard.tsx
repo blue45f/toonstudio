@@ -76,7 +76,7 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
 
       {kind === "phone" ? (
         <div data-testid="studio-export-preview-phone" className="mt-2 min-w-0">
-          <p className="text-xs font-semibold text-fg-2">
+          <p className="text-xs font-semibold tabular-nums text-fg-2">
             {phone.viewportWidthPx}×{phone.viewportHeightPx} · {phone.screenCount}화면
             {phone.smallestTextPx !== null ? ` · 가장 작은 글자 ${phone.smallestTextPx}px` : ""}
           </p>
@@ -84,14 +84,14 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
             {phone.screens.slice(0, 12).map((screen) => (
               <span
                 key={screen.index}
-                className="flex h-16 min-w-0 flex-1 flex-col items-center justify-between rounded-md border border-line bg-panel py-1 text-[11px] font-bold text-fg-3"
+                className="flex h-16 min-w-0 flex-1 flex-col items-center justify-between rounded-md border border-line bg-panel py-1 text-xs font-bold tabular-nums text-fg-3"
               >
                 <span>{screen.index + 1}</span>
                 <span>{screen.cutIds.length > 0 ? `컷 ${screen.cutIds.length}` : ""}</span>
               </span>
             ))}
             {phone.screenCount > 12 ? (
-              <span className="flex h-16 items-center px-1 text-xs font-bold text-fg-3">
+              <span className="flex h-16 items-center px-1 text-xs font-bold tabular-nums text-fg-3">
                 +{phone.screenCount - 12}
               </span>
             ) : null}
@@ -101,7 +101,7 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
 
       {kind === "platform" ? (
         <div data-testid="studio-export-preview-platform" className="mt-2 min-w-0">
-          <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-fg-2">
+          <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold tabular-nums text-fg-2">
             <span
               aria-hidden="true"
               className={`size-2.5 rounded-full ${platform.formatOk && platform.widthOk && platform.overCount === 0 ? "bg-good" : "bg-bad"}`}
@@ -120,7 +120,7 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
               <span
                 key={frame.index}
                 title={`${frame.heightPx}px · ${formatBytes(frame.bytes)}`}
-                className={`flex min-w-0 flex-1 items-end justify-center rounded-t-md border pb-1 text-[11px] font-bold ${
+                className={`flex min-w-0 flex-1 items-end justify-center rounded-t-md border pb-1 text-xs font-bold tabular-nums ${
                   frame.grade === "pass"
                     ? "border-line bg-panel text-fg-3"
                     : "border-bad/50 bg-bad/10 text-bad"
@@ -136,7 +136,7 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
               </span>
             ))}
             {platform.frames.length > 12 || platform.framesTruncated ? (
-              <span className="px-1 text-xs font-bold text-fg-3">
+              <span className="px-1 text-xs font-bold tabular-nums text-fg-3">
                 +{platform.frames.length - Math.min(12, platform.frames.length)}
                 {platform.framesTruncated ? "…" : ""}
               </span>
@@ -147,7 +147,7 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
 
       {kind === "print" ? (
         <div data-testid="studio-export-preview-print" className="mt-2 min-w-0">
-          <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold text-fg-2">
+          <p className="flex flex-wrap items-center gap-x-2 text-xs font-semibold tabular-nums text-fg-2">
             <span aria-hidden="true" className={`size-2.5 rounded-full ${GRADE_DOT[print.grade]}`} />
             {print.presetLabel} · 도련 {print.bleedMm}mm · 실효 {print.effectiveDpi}dpi
             {` · ${print.pageCount}쪽`}
@@ -172,19 +172,19 @@ function ExportPreviewTabs({ report }: { readonly report: ExportPreflightReport 
                     inset: `${print.safeRatioY * 100}% ${print.safeRatioX * 100}%`,
                   }}
                 />
-                <span className="absolute inset-x-0 bottom-0.5 text-center text-[11px] font-bold text-fg-3">
+                <span className="absolute inset-x-0 bottom-0.5 text-center text-xs font-bold tabular-nums text-fg-3">
                   {page.index + 1}
                   {page.cutIds.length > 0 ? ` · 컷 ${page.cutIds.length}` : ""}
                 </span>
               </span>
             ))}
             {print.pageCount > 8 ? (
-              <span className="flex h-20 items-center px-1 text-xs font-bold text-fg-3">
+              <span className="flex h-20 items-center px-1 text-xs font-bold tabular-nums text-fg-3">
                 +{print.pageCount - 8}
               </span>
             ) : null}
           </div>
-          <p className="mt-1 text-[11px] font-semibold text-fg-3">
+          <p className="mt-1 text-xs font-semibold tabular-nums text-fg-3">
             점선: 재단선 · 안쪽 점선: 안전 여백 {print.safeMarginMm}mm
           </p>
         </div>
@@ -227,7 +227,7 @@ export function StudioExportPreflightReportCard({
           />
           {exportPreflightHeadlineKo(signal.grade)}
         </p>
-        <dl className="flex items-end gap-4" aria-label="점검 결과 수">
+        <dl className="flex items-end gap-4 tabular-nums" aria-label="점검 결과 수">
           {(["blocked", "warn", "pass"] as const).map((grade) => (
             <div key={grade} className="text-center">
               <dd className={`text-3xl font-extrabold leading-none ${signal.counts[grade] > 0 ? GRADE_TEXT[grade] : "text-fg-3"}`}>
@@ -237,7 +237,7 @@ export function StudioExportPreflightReportCard({
             </div>
           ))}
         </dl>
-        <dl className="flex items-end gap-4" aria-label="출력 규모">
+        <dl className="flex items-end gap-4 tabular-nums" aria-label="출력 규모">
           <div className="text-center">
             <dd className="text-3xl font-extrabold leading-none text-fg">{report.fileCount}</dd>
             <dt className="mt-1 text-xs font-semibold text-fg-3">파일</dt>
@@ -277,7 +277,7 @@ export function StudioExportPreflightReportCard({
                 <strong className="text-xs font-bold text-fg">
                   {AREA_LABEL[entry.area]} · {entry.labelKo}
                   {entry.area === "provenance" && entry.grade !== "pass" ? (
-                    <span className="ml-2 rounded-full border border-bad/40 bg-bad/10 px-2 py-0.5 text-[11px] font-bold text-bad">
+                    <span className="ml-2 rounded-full border border-bad/40 bg-bad/10 px-2 py-0.5 text-xs font-bold text-bad">
                       누락
                     </span>
                   ) : null}

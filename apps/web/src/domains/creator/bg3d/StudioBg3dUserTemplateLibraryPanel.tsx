@@ -70,7 +70,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
       <button
         type="button"
         className={cx(
-          "mb-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-bold transition-colors sm:min-h-9",
+          "mb-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border px-3 text-xs font-bold transition-colors",
           "border-accent/50 bg-accent text-on-accent hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-50",
         )}
         disabled={status !== "ready" || saveDisabled || isSaving || busy}
@@ -102,7 +102,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
           </p>
           <button
             type="button"
-            className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised sm:min-h-9"
+            className="mt-2 inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-bold text-fg-2 hover:bg-raised"
             onClick={onRetry}
           >
             <RefreshCw size={13} aria-hidden />
@@ -165,7 +165,7 @@ export function StudioBg3dUserTemplateLibraryPanel({
                   { v0: String(entry.name) },
                 )}
                 title={translateCurrentStaticSourceText("domains.creator.bg3d.StudioBg3dUserTemplateLibraryPanel", "ko", "템플릿 삭제")}
-                className="absolute right-1.5 top-1.5 grid size-11 place-items-center rounded-lg border border-line bg-panel/90 text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 sm:size-7"
+                className="absolute right-1.5 top-1.5 grid size-11 place-items-center rounded-lg border border-line bg-panel/90 text-fg-3 transition-colors hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
                 disabled={status !== "ready" || busy}
                 onClick={(event) => {
                   event.stopPropagation();

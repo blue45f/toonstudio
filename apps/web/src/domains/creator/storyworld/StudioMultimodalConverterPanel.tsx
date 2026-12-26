@@ -124,11 +124,11 @@ export function StudioMultimodalConverterPanel({
     <section
       aria-label="멀티모달 양방향 스토리 변환기"
       data-testid="multimodal-story-converter-panel"
-      className="mt-4 space-y-4 rounded-2xl border border-line/80 bg-card p-4 sm:p-5"
+      className="mt-4 space-y-4 rounded-2xl border border-line/80 bg-card p-4 [word-break:keep-all] sm:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold text-accent">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold text-accent">
             <Film size={12} aria-hidden="true" />
             양방향 IP 멀티모달 브리지
           </span>
@@ -178,7 +178,7 @@ export function StudioMultimodalConverterPanel({
         <div className="space-y-2.5 rounded-xl border border-line/70 bg-panel/60 p-3">
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label htmlFor="multimodal-genre" className="block text-[11px] font-semibold text-fg-2">
+              <label htmlFor="multimodal-genre" className="block text-xs font-semibold text-fg-2">
                 작품 장르
               </label>
               <input
@@ -190,7 +190,7 @@ export function StudioMultimodalConverterPanel({
               />
             </div>
             <div>
-              <label htmlFor="multimodal-episode" className="block text-[11px] font-semibold text-fg-2">
+              <label htmlFor="multimodal-episode" className="block text-xs font-semibold text-fg-2">
                 회차 번호
               </label>
               <input
@@ -205,7 +205,7 @@ export function StudioMultimodalConverterPanel({
           </div>
 
           <div>
-            <label htmlFor="multimodal-markup-input" className="block text-[11px] font-semibold text-fg-2">
+            <label htmlFor="multimodal-markup-input" className="block text-xs font-semibold text-fg-2">
               원고 · 컷 대본 입력 ([장면], [컷 N · 샷], 화자: 대사, 효과음: 지원)
             </label>
             <textarea
@@ -255,7 +255,7 @@ export function StudioMultimodalConverterPanel({
                 <strong className="text-xs font-bold text-fg">{webNovelOutput.chapterHeading}</strong>
                 <span
                   data-testid="converter-webnovel-stats"
-                  className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-accent"
+                  className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-accent"
                 >
                   {webNovelOutput.stats.beatPacingSummaryKo}
                 </span>
@@ -310,7 +310,7 @@ export function StudioMultimodalConverterPanel({
                 <strong className="text-xs font-bold text-fg">
                   드라마 .fountain 대본 · 샷리스트 · 애니메틱
                 </strong>
-                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-bold tabular-nums text-accent">
+                <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-xs font-bold tabular-nums text-accent">
                   {productionOutput.shotlist.length}샷 · {productionOutput.motionSeed.totalDurationSeconds}초 애니메틱
                 </span>
               </div>

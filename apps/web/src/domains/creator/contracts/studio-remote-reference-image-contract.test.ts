@@ -5,7 +5,7 @@ import {
   STUDIO_REMOTE_REFERENCE_IMAGE_MAX_BYTES,
   STUDIO_REMOTE_REFERENCE_IMAGE_MAX_JSON_BYTES,
   StudioRemoteReferenceImageResponseSchema,
-} from "./studio-remote-reference-image-contract";
+} from "@toonstudio/contracts/studio-remote-reference-image-contract";
 
 describe("Studio remote-reference production response size", () => {
   it("keeps the maximum raw image and all JSON metadata below the deployment margin", () => {

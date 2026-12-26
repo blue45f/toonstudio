@@ -1,5 +1,3 @@
-import { announceStudioGpuDeviceLoss } from "../workspace/safe-mode-runtime";
-
 import {
   STUDIO_CANONICAL_FILTER_CURVE_LUT_SIZE,
   buildStudioCanonicalFilterCurveLut,
@@ -1211,7 +1209,7 @@ export class StudioEngineWebGpuFilterRuntime {
     // in complete silence: filters simply stopped resolving. Reporting first makes the loss reach
     // the safe-mode recovery machine and the user-facing status rail no matter who constructed
     // this runtime. Reporting is idempotent per device epoch because of the status guard above.
-    announceStudioGpuDeviceLoss(`filter-runtime-device-lost:${info.reason}`);
+    void import("../workspace/safe-mode-runtime").then((m) => m.announceStudioGpuDeviceLoss(`filter-runtime-device-lost:${info.reason}`)).catch(() => undefined);
     this.onDeviceLost?.(info);
   }
 

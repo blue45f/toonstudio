@@ -49,10 +49,18 @@ function sampleAt(element: StudioMaterialBrushElement, index: number, config: Br
   }, config.input);
 }
 
-function sameSample(a: MaterialSample, b: MaterialSample): boolean {
-  return a.x === b.x && a.y === b.y && a.pressure === b.pressure
-    && a.tilt === b.tilt && a.twist === b.twist;
+const MATERIAL_KEY_CACHE = new WeakMap<object, string>();
+const symmetryKeyOf = (s?: StudioBrushSymmetrySpec): string => s ? `${s.type}|${s.centerX}|${s.centerY}|${s.radialCount ?? ""}` : "none";
+function materialElementCacheKey(element: StudioMaterialBrushElement): string {
+  const mat = element.brushEnginePrograms?.material;
+  let matKey = "null";
+  if (mat) {
+    if (Object.isFrozen(mat)) { matKey = MATERIAL_KEY_CACHE.get(mat) ?? JSON.stringify(mat); MATERIAL_KEY_CACHE.set(mat, matKey); }
+    else matKey = JSON.stringify(mat);
+  }
+  return `${matKey}|${element.strokeWidth}|${element.stroke}|${element.opacity ?? 1}|${symmetryKeyOf(element.symmetry)}`;
 }
+const sameSample = (a: MaterialSample, b: MaterialSample): boolean => a.x === b.x && a.y === b.y && a.pressure === b.pressure && a.tilt === b.tilt && a.twist === b.twist;
 
 /** O(new samples) append path; authoritative corrections rebuild deterministically. */
 export class StudioMaterialBrushPlanner {
@@ -81,7 +89,7 @@ export class StudioMaterialBrushPlanner {
     onReset?: () => void,
   ): StudioMaterialBrushBatchStatistics & { readonly reset: boolean } {
     const count = Math.floor(element.points.length / 2);
-    const symmetryKey = JSON.stringify(element.symmetry ?? null);
+    const symmetryKey = symmetryKeyOf(element.symmetry);
     let reset = !this.stroke || this.source !== element.brushEnginePrograms?.material
       || this.width !== element.strokeWidth || this.color !== element.stroke
       || this.opacity !== (element.opacity ?? 1)
@@ -216,26 +224,18 @@ function computeMaterialMarksBounds(
   let maxX = -Infinity;
   let maxY = -Infinity;
   for (const transform of transforms) for (const mark of marks) {
-    const x = transform.a * mark.x + transform.c * mark.y + transform.e;
-    const y = transform.b * mark.x + transform.d * mark.y + transform.f;
-    const cos = Math.cos(mark.angle);
-    const sin = Math.sin(mark.angle);
-    const axisX = transform.a * cos + transform.c * sin;
-    const axisY = transform.b * cos + transform.d * sin;
-    const rectangle = mark.shape === "rect" || mark.shape === "capsule";
-    const ring = mark.shape === "ring" ? Math.max(0.3, Math.min(mark.radiusX, mark.radiusY) * 0.2) / 2 : 0;
+  const x = transform.a * mark.x + transform.c * mark.y + transform.e, y = transform.b * mark.x + transform.d * mark.y + transform.f;
+    const cos = Math.cos(mark.angle), sin = Math.sin(mark.angle), axisX = transform.a * cos + transform.c * sin, axisY = transform.b * cos + transform.d * sin;
+    const rectangle = mark.shape === "rect" || mark.shape === "capsule", ring = mark.shape === "ring" ? Math.max(0.3, Math.min(mark.radiusX, mark.radiusY) * 0.2) / 2 : 0;
     const extentX = (rectangle ? Math.abs(axisX) * mark.radiusX + Math.abs(axisY) * mark.radiusY : Math.hypot(axisX * mark.radiusX, axisY * mark.radiusY)) + ring;
     const extentY = (rectangle ? Math.abs(axisY) * mark.radiusX + Math.abs(axisX) * mark.radiusY : Math.hypot(axisY * mark.radiusX, axisX * mark.radiusY)) + ring;
-    minX = Math.min(minX, x - extentX);
-    minY = Math.min(minY, y - extentY);
-    maxX = Math.max(maxX, x + extentX);
-    maxY = Math.max(maxY, y + extentY);
+    minX = Math.min(minX, x - extentX); minY = Math.min(minY, y - extentY); maxX = Math.max(maxX, x + extentX); maxY = Math.max(maxY, y + extentY);
   }
   return { minX, minY, maxX, maxY };
 }
 
 export function studioMaterialBrushBounds(element: StudioMaterialBrushElement): { x: number; y: number; width: number; height: number } | null {
-  const key = `${JSON.stringify([studioMaterialBrushConfig(element), element.symmetry ?? null])}|len=${element.points.length}`;
+  const key = `${materialElementCacheKey(element)}|len=${element.points.length}`;
   const cachedBounds = materialRenderCache.peekBounds(element, key) ?? boundsFallbackCache.get(element.points);
   if (cachedBounds && cachedBounds.key === key) return cachedBounds.bounds;
   let minX = Infinity;
@@ -258,21 +258,21 @@ export function studioMaterialBrushBounds(element: StudioMaterialBrushElement): 
 export const STUDIO_MATERIAL_BRUSH_CACHE_MARK_BUDGET = 32_768;
 const CACHE_STROKE_MARKS = 16384;
 const CACHE_STROKE_SAMPLES = 2048;
-const SAMPLE_ARRAY_KEYS = ["points", "pressures", "tiltXs", "tiltYs", "twists"] as const;
-type SampleSnapshot = Pick<StudioMaterialBrushElement, typeof SAMPLE_ARRAY_KEYS[number]>;
+type SampleSnapshot = Pick<StudioMaterialBrushElement, "points" | "pressures" | "tiltXs" | "tiltYs" | "twists">;
 interface MaterialCacheEntry {
   readonly key: string;
   readonly samples: SampleSnapshot;
   readonly marks: readonly StudioMaterialBrushMark[];
   readonly bounds?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null;
 }
-function sampleSnapshotMatches(snapshot: SampleSnapshot, element: StudioMaterialBrushElement): boolean {
-  return SAMPLE_ARRAY_KEYS.every((key) => {
-    const left = snapshot[key], right = element[key];
-    return left === undefined ? right === undefined : right !== undefined
-      && left.length === right.length && left.every((value, index) => value === right[index]);
-  });
+function arrayMatches(left: readonly number[] | undefined, right: readonly number[] | undefined): boolean {
+  if (left === undefined || right === undefined) return left === right;
+  if (left.length !== right.length) return false;
+  for (let i = 0; i < left.length; i += 1) if (left[i] !== right[i]) return false;
+  return true;
 }
+const sampleSnapshotMatches = (s: SampleSnapshot, e: StudioMaterialBrushElement): boolean =>
+  arrayMatches(s.points, e.points) && arrayMatches(s.pressures, e.pressures) && arrayMatches(s.tiltXs, e.tiltXs) && arrayMatches(s.tiltYs, e.tiltYs) && arrayMatches(s.twists, e.twists);
 
 /** Small immutable contact plans only; oversized strokes stream without being cached. */
 export class StudioMaterialBrushRenderCache {
@@ -298,7 +298,7 @@ export class StudioMaterialBrushRenderCache {
   }
 
   render(context: CanvasRenderingContext2D, element: StudioMaterialBrushElement): StudioMaterialBrushBatchStatistics & { readonly cacheHit: boolean } {
-    const key = JSON.stringify([studioMaterialBrushConfig(element), element.symmetry ?? null]);
+    const key = materialElementCacheKey(element);
     const cached = this.entries.get(element.points);
     if (cached && cached.key === key && sampleSnapshotMatches(cached.samples, element)) {
       this.entries.delete(element.points);
@@ -387,14 +387,11 @@ export async function planStudioMaterialBrushFrom240HzStylus(
 ) {
   const bridge = await loadStudioMaterialBrushWasm64Bridge();
   const stream = bridge.process240HzStylusStrokeStream(inputs, options);
-  const toEl = (samples: typeof stream.committedSamples): StudioMaterialBrushElement => ({
-    ...baseElement,
-    points: samples.flatMap((s) => [s.x, s.y]),
-    pressures: samples.map((s) => s.pressure),
-    tiltXs: samples.map((s) => s.tiltX),
-    tiltYs: samples.map((s) => s.tiltY),
-    twists: samples.map((s) => s.twist),
-  });
+  const toEl = (samples: typeof stream.committedSamples): StudioMaterialBrushElement => {
+    const n = samples.length, points = new Array<number>(n * 2), pressures = new Array<number>(n), tiltXs = new Array<number>(n), tiltYs = new Array<number>(n), twists = new Array<number>(n);
+    for (let i = 0; i < n; i += 1) { const s = samples[i]!; points[i * 2] = s.x; points[i * 2 + 1] = s.y; pressures[i] = s.pressure; tiltXs[i] = s.tiltX; tiltYs[i] = s.tiltY; twists[i] = s.twist; }
+    return { ...baseElement, points, pressures, tiltXs, tiltYs, twists };
+  };
   const committedElement = toEl(stream.committedSamples);
   const committedMarks = planStudioMaterialBrush(committedElement);
   const anchor = stream.committedSamples[stream.committedSamples.length - 1];

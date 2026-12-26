@@ -3,6 +3,7 @@
 use bytes::Bytes;
 use memchr::memmem;
 use serde_json::Value;
+use std::borrow::Cow;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 
@@ -107,15 +108,32 @@ impl HttpRequest {
     }
 
     pub fn cookie_value(&self, cookie_name: &str) -> Option<String> {
-        let merged = self.merged_cookie_header()?;
-        for chunk in merged.split(';') {
+        let mut first_cookie: Option<&str> = None;
+        let mut count = 0_usize;
+        for (k, v) in &self.headers {
+            if k.eq_ignore_ascii_case("cookie") {
+                if count == 0 {
+                    first_cookie = Some(v.as_str());
+                }
+                count += 1;
+            }
+        }
+        if count == 0 {
+            return None;
+        }
+        let merged_storage;
+        let source = if count == 1 {
+            first_cookie.unwrap_or("")
+        } else {
+            merged_storage = self.merged_cookie_header()?;
+            merged_storage.as_str()
+        };
+        for chunk in source.split(';') {
             let trimmed = chunk.trim();
             if let Some((name, value)) = trimmed.split_once('=') {
                 if name.trim() == cookie_name {
-                    return Some(
-                        percent_decode_str(value.trim())
-                            .unwrap_or_else(|| value.trim().to_string()),
-                    );
+                    let v = value.trim();
+                    return Some(percent_decode_str(v).unwrap_or_else(|| v.to_string()));
                 }
             }
         }
@@ -153,7 +171,7 @@ pub enum ResponseBody {
 
 pub struct HttpResponse {
     pub status: u16,
-    pub headers: Vec<(String, String)>,
+    pub headers: Vec<(Cow<'static, str>, Cow<'static, str>)>,
     pub body: ResponseBody,
 }
 
@@ -164,20 +182,27 @@ impl HttpResponse {
 
     pub(crate) fn serializable_json(status: u16, value: &impl serde::Serialize) -> Self {
         let payload = serde_json::to_vec(value).unwrap_or_else(|_| b"{}".to_vec());
+        let mut headers = Vec::with_capacity(14);
+        headers.push((
+            Cow::Borrowed("Content-Type"),
+            Cow::Borrowed("application/json; charset=utf-8"),
+        ));
         Self {
             status,
-            headers: vec![(
-                "Content-Type".to_string(),
-                "application/json; charset=utf-8".to_string(),
-            )],
+            headers,
             body: ResponseBody::Bytes(payload.into()),
         }
     }
 
     pub fn text(status: u16, content_type: &str, body: impl Into<Bytes>) -> Self {
+        let mut headers = Vec::with_capacity(14);
+        headers.push((
+            Cow::Borrowed("Content-Type"),
+            Cow::Owned(content_type.to_string()),
+        ));
         Self {
             status,
-            headers: vec![("Content-Type".to_string(), content_type.to_string())],
+            headers,
             body: ResponseBody::Bytes(body.into()),
         }
     }
@@ -185,47 +210,79 @@ impl HttpResponse {
     pub fn empty(status: u16) -> Self {
         Self {
             status,
-            headers: Vec::new(),
+            headers: Vec::with_capacity(14),
             body: ResponseBody::Bytes(Bytes::new()),
         }
     }
 
     pub fn redirect(location: &str) -> Self {
         let mut res = Self::empty(302);
-        res.set_header("Location", location);
-        res.set_header("Cache-Control", "no-store, max-age=0");
+        res.set_static_name_header("Location", location);
+        res.set_static_header("Cache-Control", "no-store, max-age=0");
         res
     }
+
+    pub fn set_static_header(&mut self, name: &'static str, value: &'static str) {
+        if let Some((_, v)) = self
+            .headers
+            .iter_mut()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+        {
+            *v = Cow::Borrowed(value);
+        } else {
+            self.headers.push((Cow::Borrowed(name), Cow::Borrowed(value)));
+        }
+    }
+
+    pub fn set_static_name_header(&mut self, name: &'static str, value: &str) {
+        if let Some((_, v)) = self
+            .headers
+            .iter_mut()
+            .find(|(k, _)| k.eq_ignore_ascii_case(name))
+        {
+            *v = Cow::Owned(value.to_string());
+        } else {
+            self.headers
+                .push((Cow::Borrowed(name), Cow::Owned(value.to_string())));
+        }
+    }
+
     pub fn set_header(&mut self, name: &str, value: &str) {
         if let Some((_, v)) = self
             .headers
             .iter_mut()
             .find(|(k, _)| k.eq_ignore_ascii_case(name))
         {
-            *v = value.to_string();
+            *v = Cow::Owned(value.to_string());
         } else {
-            self.headers.push((name.to_string(), value.to_string()));
+            self.headers
+                .push((Cow::Owned(name.to_string()), Cow::Owned(value.to_string())));
         }
     }
 
     pub fn add_header(&mut self, name: &str, value: &str) {
-        self.headers.push((name.to_string(), value.to_string()));
+        self.headers
+            .push((Cow::Owned(name.to_string()), Cow::Owned(value.to_string())));
     }
 
     pub fn set_cookie(&mut self, name: &str, value: &str, max_age_secs: u64, secure: bool) {
         let sec = if secure { "; Secure" } else { "" };
-        self.add_header(
-            "Set-Cookie",
-            &format!("{name}={value}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age_secs}{sec}"),
-        );
+        self.headers.push((
+            Cow::Borrowed("Set-Cookie"),
+            Cow::Owned(format!(
+                "{name}={value}; Path=/; HttpOnly; SameSite=Lax; Max-Age={max_age_secs}{sec}"
+            )),
+        ));
     }
 
     pub fn clear_cookie(&mut self, name: &str, secure: bool) {
         let sec = if secure { "; Secure" } else { "" };
-        self.add_header(
-            "Set-Cookie",
-            &format!("{name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{sec}"),
-        );
+        self.headers.push((
+            Cow::Borrowed("Set-Cookie"),
+            Cow::Owned(format!(
+                "{name}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{sec}"
+            )),
+        ));
     }
 }
 
@@ -281,14 +338,18 @@ pub fn parse_request_target(
                 .unwrap_or(target_path_and_query),
             "",
         ));
-    let decoded_path = percent_decode_str(raw_path).unwrap_or_else(|| raw_path.to_string());
-    let rooted = if decoded_path.starts_with('/') {
-        decoded_path
+    let mut path = percent_decode_str(raw_path).unwrap_or_else(|| raw_path.to_string());
+    if !path.starts_with('/') {
+        path.insert(0, '/');
+    }
+    while path.len() > 1 && path.ends_with('/') {
+        path.pop();
+    }
+    let normalized_lower_path = if path.bytes().any(|b| b.is_ascii_uppercase()) {
+        path.to_ascii_lowercase()
     } else {
-        format!("/{decoded_path}")
+        path.clone()
     };
-    let path = trim_trailing_slashes(&rooted);
-    let normalized_lower_path = path.to_ascii_lowercase();
     let query = parse_query_map(raw_query);
     (path, normalized_lower_path, raw_query.to_string(), query)
 }
@@ -327,6 +388,12 @@ pub fn percent_decode_str_plus(raw: &str) -> Option<String> {
 }
 
 fn percent_decode_bytes(bytes: &[u8], plus_as_space: bool) -> Option<String> {
+    let needs_decode = bytes
+        .iter()
+        .any(|&b| b == b'%' || (plus_as_space && b == b'+'));
+    if !needs_decode {
+        return std::str::from_utf8(bytes).ok().map(str::to_string);
+    }
     let mut out = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while i < bytes.len() {
@@ -434,6 +501,41 @@ pub(crate) fn write_pair(
     Ok(())
 }
 
+pub(crate) fn write_chunk_vectored(
+    writer: &mut impl std::io::Write,
+    data: &[u8],
+) -> std::io::Result<()> {
+    use std::io::{ErrorKind, IoSlice};
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    if data.is_empty() {
+        return Ok(());
+    }
+    let mut hdr_buf = [0_u8; 18];
+    let mut len = data.len();
+    let mut pos = 16;
+    hdr_buf[16] = b'\r';
+    hdr_buf[17] = b'\n';
+    while len > 0 {
+        pos -= 1;
+        hdr_buf[pos] = HEX[len & 0x0f];
+        len >>= 4;
+    }
+    let mut parts = &mut [
+        IoSlice::new(&hdr_buf[pos..]),
+        IoSlice::new(data),
+        IoSlice::new(b"\r\n"),
+    ][..];
+    while !parts.is_empty() {
+        match writer.write_vectored(parts) {
+            Ok(0) => return Err(ErrorKind::WriteZero.into()),
+            Ok(n) => IoSlice::advance_slices(&mut parts, n),
+            Err(e) if e.kind() == ErrorKind::Interrupted => continue,
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
 /// SSE 채널 프레임을 청크 전송하면서 피어 소켓 종료(FIN/RST)를 최대 50ms 내에 감지해
 /// 호출자의 `SseStreamGuard`와 워커 스레드를 즉시 회수한다.
 pub(crate) fn stream_sse_channel(
@@ -448,10 +550,7 @@ pub(crate) fn stream_sse_channel(
         if data.is_empty() {
             return Ok(());
         }
-        let header = format!("{:x}\r\n", data.len());
-        w.write_all(header.as_bytes())?;
-        w.write_all(data)?;
-        w.write_all(b"\r\n")?;
+        write_chunk_vectored(w, data)?;
         w.flush()
     };
 

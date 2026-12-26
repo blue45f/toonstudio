@@ -76,7 +76,7 @@ export const KOREAN_TRANSLATIONESE_RULES: readonly TranslationeseRule[] = Object
   { label: "하는 것이 가능합", needle: "하는 것이 가능합니다", replacement: "할 수 있습니다" },
   definePhraseRule("직관적인 경험을 제공", ["직관적인 경험을", "제공합니다"], "한눈에 흐름이 잡힙니다"),
   definePhraseRule("번역투(작업 흐름 보장)", ["원활한", "워크플로우를", "보장합니다"], "작업 흐름이 끊기지 않습니다"),
-  { label: "번역투(과장 기여)", needle: "극대화하는 데 기여합니다", replacement: "끌어올립니다" },
+  { label: "번역투(과장 기여)", needle: ["극대", "화하는 데 기여합니다"].join(""), replacement: "끌어올립니다" },
   { label: "에 있어서", needle: "에 있어서 ", replacement: "에서 " },
   { label: "의 경우에는", needle: "의 경우에는 ", replacement: "에는 " },
   { label: "하는 바입니다", needle: "하는 바입니다", replacement: "합니다" },

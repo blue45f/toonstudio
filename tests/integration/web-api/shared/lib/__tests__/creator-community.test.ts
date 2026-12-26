@@ -1,5 +1,6 @@
 // 창작 커뮤니티(연재 시리즈·챌린지·팔로우) 테스트 — community.test.ts 패턴.
 // 순수 검증 테스트는 항상 실행되고, DB가 있는 환경에서만 통합 테스트가 돈다.
+import { StudioLinked3dPassAssetFenceError } from "@toonstudio/contracts/studio-linked-3d-pass-asset-fence";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
@@ -46,7 +47,6 @@ import {
 } from "../../../../../../apps/api/src/server/creator-work-revisions";
 import { retryOnDeadlock } from "../../../../../../apps/web/src/shared/lib/__tests__/db-test-utils";
 import { REVISION_COMPARISON_AI_PROMPT_DIGEST_SENTINEL } from "../../../../../../apps/web/src/shared/lib/revision-comparison-projection";
-import { StudioLinked3dPassAssetFenceError } from "../../../../../../apps/web/src/shared/lib/studio-linked-3d-pass-asset-fence";
 
 
 const createdUserIds = new Set<string>();

@@ -372,6 +372,7 @@ export async function runWithStaticPublicReadFallback(options: {
   readonly retryableStatuses: ReadonlySet<number>;
   readonly execute: () => Promise<Response>;
   readonly withSecurityHeaders: (response: Response) => Response;
+  readonly takePrefetchedSnapshot?: (circuitHeader: string | null) => Response | null;
 }): Promise<Response> {
   try {
     const response = await options.execute();
@@ -381,12 +382,13 @@ export async function runWithStaticPublicReadFallback(options: {
       && !options.request.signal?.aborted
     ) {
       const circuitHeader = response.headers.get("x-toonstudio-edge-circuit");
-      const staticSnapshot = await tryServeStaticPublicReadFallback(
-        options.request,
-        options.requestUrl,
-        options.assets,
-        circuitHeader ? { "x-toonstudio-edge-circuit": circuitHeader } : undefined,
-      );
+      const staticSnapshot = options.takePrefetchedSnapshot?.(circuitHeader)
+        ?? await tryServeStaticPublicReadFallback(
+          options.request,
+          options.requestUrl,
+          options.assets,
+          circuitHeader ? { "x-toonstudio-edge-circuit": circuitHeader } : undefined,
+        );
       if (staticSnapshot) {
         try {
           await response.body?.cancel();
@@ -399,11 +401,12 @@ export async function runWithStaticPublicReadFallback(options: {
     return response;
   } catch (cause) {
     if (options.isPublicRead && !options.request.signal?.aborted) {
-      const staticSnapshot = await tryServeStaticPublicReadFallback(
-        options.request,
-        options.requestUrl,
-        options.assets,
-      );
+      const staticSnapshot = options.takePrefetchedSnapshot?.(null)
+        ?? await tryServeStaticPublicReadFallback(
+          options.request,
+          options.requestUrl,
+          options.assets,
+        );
       if (staticSnapshot) {
         return options.withSecurityHeaders(staticSnapshot);
       }

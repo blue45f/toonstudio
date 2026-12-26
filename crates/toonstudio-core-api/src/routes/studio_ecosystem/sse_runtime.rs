@@ -398,13 +398,10 @@ pub(super) fn handle_events_stream(
     Ok(HttpResponse {
         status: 200,
         headers: vec![
-            (
-                "Content-Type".to_string(),
-                "text/event-stream; charset=utf-8".to_string(),
-            ),
-            ("Cache-Control".to_string(), "no-store, max-age=0".to_string()),
-            ("X-Accel-Buffering".to_string(), "no".to_string()),
-            ("Connection".to_string(), "close".to_string()),
+            ("Content-Type".into(), "text/event-stream; charset=utf-8".into()),
+            ("Cache-Control".into(), "no-store, max-age=0".into()),
+            ("X-Accel-Buffering".into(), "no".into()),
+            ("Connection".into(), "close".into()),
         ],
         body: ResponseBody::SseChannel(rx, Some(guard)),
     })

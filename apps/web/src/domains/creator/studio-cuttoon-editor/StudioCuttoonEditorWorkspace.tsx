@@ -4,7 +4,7 @@
 // React Compiler 옵트아웃: 가변 호스트 백(h) 을 렌더마다 재대입해 공유하는 추출 패턴이라,
 // 컴파일러가 h 참조 동일성만 보고 JSX/계산을 캐시하면 첫 렌더에서 UI 가 영구 동결된다
 // (탭 전환 등 커밋된 상태 변경이 화면에 반영되지 않음).
-import { lazy, Suspense, useLayoutEffect, useState } from "react";
+import { lazy, Suspense, useLayoutEffect, useMemo, useState } from "react";
 import { StudioCharmBarSlotLazy } from "../charm/StudioCharmBarSlotLazy";
 import { createStudioLeftToolRailRuntime } from "../editor-client/studio-left-tool-rail-client";
 import { LazyStudioLeftToolRail, LazyStudioPageListPane } from "../project/page-modal-lazy-boundaries";
@@ -150,7 +150,9 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
   // 작업 패널 도킹 방향(로컬 선호). 왼쪽 도킹이면 캔버스+인스펙터 행의 시각 순서만
   // 뒤집는다 — DOM 순서는 유지해 포커스·랜드마크 이동 계약을 바꾸지 않는다.
   const inspectorDockSide = useStudioInspectorDockSide();
-  const studioLeftToolRailInput = {
+  const cropActive = cropRect !== null;
+  const normalizedPixelTool = pixelTool === "quick-select" ? null : pixelTool;
+  const studioLeftToolRailInput = useMemo(() => ({
     activeSurfaceReviewLocked,
     pixelToolTargetAvailable,
     rasterRetouchTargetAvailable,
@@ -160,7 +162,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
     appSettingsOpen,
     canvasOnlyMode,
     commentPinArmed: commentPlacementActive,
-    cropActive: cropRect !== null,
+    cropActive,
     drawMode,
     drawShape,
     eyedropperActive,
@@ -172,7 +174,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
     perspectiveRulerActive,
     pixelForceCircle,
     pixelSel,
-    pixelTool: pixelTool === "quick-select" ? null : pixelTool,
+    pixelTool: normalizedPixelTool,
     quickShapeActive,
     railMoreOpen,
     referencePanelOpen,
@@ -207,7 +209,22 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
     setHybridDccOpen,
     setViewTool,
     ...studioLeftToolRailHandlers,
-  };
+  }), [
+    activeSurfaceReviewLocked, pixelToolTargetAvailable, rasterRetouchTargetAvailable,
+    advancedFillActive, advancedFillUnsupportedReason, appSettings, appSettingsOpen,
+    canvasOnlyMode, commentPlacementActive, cropActive, drawMode, drawShape,
+    eyedropperActive, frameAnimOpen, frameAnimTargetId, isRailToolVisible, liquifyActive,
+    mobileImmersive, perspectiveRulerActive, pixelForceCircle, pixelSel,
+    normalizedPixelTool, quickShapeActive, railMoreOpen, referencePanelOpen,
+    admittedMannequinPoserOpen, admittedPoserVrmOpen, admittedCharacterShaperOpen,
+    admittedBg3dOpen, hybridDccOpen, selected, selectedImageMutationLocked,
+    dodgeBurnActive, wetMixActive, smudgeActive, tool, uiDensityMode,
+    viewTransformSuppressed, viewTool, setAppSettingsInitialTab, setAppSettingsOpen,
+    setDrawShape, setEyedropperActive, setMenu, setPerspectiveRulerActive,
+    setPixelForceCircle, setPixelTool, setQuickShapeActive, setRailMoreOpen,
+    setReferencePanelOpen, setMannequinPoserOpen, setPoserVrmOpen,
+    setCharacterShaperOpen, setHybridDccOpen, setViewTool, studioLeftToolRailHandlers,
+  ]);
   const [studioLeftToolRailRuntime] = useState(() =>
     createStudioLeftToolRailRuntime(studioLeftToolRailInput)
   );

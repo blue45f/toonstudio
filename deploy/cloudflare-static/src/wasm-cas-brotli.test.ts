@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createMemoryEdgeCache } from "../edge-cache-coalescer.mjs";
 
-import { acceptsBrotli } from "./r2-edge-cache";
+import { acceptsBrotli, resetR2EdgeCacheStateForTests } from "./r2-edge-cache";
 
 import { createCloudflareStaticGateway, type CloudflareStaticEnv, type R2ObjectBodyBinding } from "./index";
 
@@ -30,6 +30,7 @@ function makeR2Object(
   };
 }
 function setupGateway(options: { readonly includeBrotli?: boolean; readonly withEdgeCache?: boolean } = {}) {
+  resetR2EdgeCacheStateForTests();
   const edgeCache = options.withEdgeCache ? createMemoryEdgeCache() : undefined;
   const get = vi.fn(async (key: string, opts?: { readonly range?: Headers }) => {
     if (key === `${WASM_KEY}.br`) {
@@ -232,5 +233,51 @@ describe("WASM CAS R2 .wasm.br 사전 압축 전달", () => {
     });
     expect(r2304.status).toBe(304);
     expect(cancelSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("누락된 .wasm.br 사이드카를 음수 캐시해 반복 Brotli 요청이 R2 HEAD/GET을 다시 치지 않는다", async () => {
+    const { gateway, env, get, head } = setupGateway({ includeBrotli: false, withEdgeCache: true });
+    const first = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+      headers: { "accept-encoding": "br" },
+    }), env);
+    expect(first.status).toBe(200);
+    expect(first.headers.get("content-encoding")).toBeNull();
+    expect(get).toHaveBeenCalledWith(`${WASM_KEY}.br`);
+    expect(get).toHaveBeenCalledWith(WASM_KEY, undefined);
+
+    const brGetCountAfterFirst = get.mock.calls.filter(([k]) => k === `${WASM_KEY}.br`).length;
+    const brHeadCountAfterFirst = head.mock.calls.filter(([k]) => k === `${WASM_KEY}.br`).length;
+    expect(brGetCountAfterFirst).toBe(1);
+
+    const second = await gateway(new Request(`${ORIGIN}${WASM_PATH}`, {
+      headers: { "accept-encoding": "br" },
+    }), env);
+    expect(second.status).toBe(200);
+    expect(second.headers.get("x-toonstudio-edge-cache")).toBe("HIT");
+    expect(get.mock.calls.filter(([k]) => k === `${WASM_KEY}.br`)).toHaveLength(brGetCountAfterFirst);
+    expect(head.mock.calls.filter(([k]) => k === `${WASM_KEY}.br`)).toHaveLength(brHeadCountAfterFirst);
+  });
+
+  it("음수 Brotli 캐시는 RELEASE_SHA별로 분리되고 5분 TTL 이후 다시 탐색한다", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-26T00:00:00Z"));
+      const { gateway, env, get } = setupGateway({ includeBrotli: false, withEdgeCache: false });
+      const releaseA = { ...env, RELEASE_SHA: "a".repeat(40) };
+      const releaseB = { ...env, RELEASE_SHA: "b".repeat(40) };
+
+      await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), releaseA);
+      await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), releaseA);
+      expect(get.mock.calls.filter(([k]) => k === `${WASM_KEY}.br`)).toHaveLength(1);
+
+      await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), releaseB);
+      expect(get.mock.calls.filter(([k]) => k === `${WASM_KEY}.br`)).toHaveLength(2);
+
+      vi.advanceTimersByTime(5 * 60 * 1000 + 1);
+      await gateway(new Request(`${ORIGIN}${WASM_PATH}`, { headers: { "accept-encoding": "br" } }), releaseA);
+      expect(get.mock.calls.filter(([k]) => k === `${WASM_KEY}.br`)).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

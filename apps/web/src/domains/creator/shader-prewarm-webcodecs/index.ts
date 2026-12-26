@@ -32,7 +32,6 @@ export {
   buildShaderWebCodecsPlan,
   buildWgslPipelineCacheKey,
   computeDeterministicContentHash,
-  exportShaderWebCodecsManifestJson,
   getCodecProfile,
   getExportPreset,
   normalizeShaderPrewarmConfig,
@@ -68,6 +67,7 @@ export {
   type ZeroCopyPipelineStage,
   type ZeroCopyStageId,
 } from "./shader-prewarm-webcodecs-engine";
+export { exportShaderWebCodecsManifestJson } from "./shader-codecs-manifest";
 
 export {
   StudioShaderPrewarmWebCodecsPanel,

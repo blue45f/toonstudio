@@ -166,7 +166,7 @@ export function ProductionConsensusMediationEnergyCard(
             )}
           </span>
           <span
-            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+            className={`rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums ${
               report.againstCount > 0 ? "bg-warn/15 text-warn" : "bg-card text-fg-2"
             }`}
           >
@@ -258,7 +258,7 @@ export function ProductionConsensusMediationEnergyCard(
             </button>
           </div>
 
-          <p className="text-[11px] text-fg-2">{report.energyCoachingLine}</p>
+          <p className="text-xs text-fg-2">{report.energyCoachingLine}</p>
 
           {report.doNowAction ? (
             <div
@@ -267,12 +267,12 @@ export function ProductionConsensusMediationEnergyCard(
             >
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded bg-accent px-1.5 py-0.5 text-[11px] font-bold text-on-accent">
+                  <span className="rounded bg-accent px-1.5 py-0.5 text-xs font-bold tabular-nums text-on-accent">
                     DO NOW · {report.doNowAction.estimatedMinutes}m
                   </span>
                   <span className="font-semibold text-fg">{report.doNowAction.title}</span>
                 </div>
-                <p className="text-[11px] text-fg-2">{report.doNowAction.microStarterStep}</p>
+                <p className="text-xs text-fg-2">{report.doNowAction.microStarterStep}</p>
               </div>
               <button
                 type="button"
@@ -288,8 +288,8 @@ export function ProductionConsensusMediationEnergyCard(
 
           <div className="rounded-xl border border-line bg-card p-3 space-y-1.5">
             <p className="font-semibold text-fg">{report.consensusVerdict}</p>
-            <p className="text-[11px] text-fg-2">{report.faultLineRebuttal}</p>
-            <p className="text-[11px] font-medium text-warn">{report.decisionFlipThreshold}</p>
+            <p className="text-xs text-fg-2 tabular-nums">{report.faultLineRebuttal}</p>
+            <p className="text-xs font-medium text-warn tabular-nums">{report.decisionFlipThreshold}</p>
           </div>
 
           <div className="rounded-xl border border-line bg-card p-3 space-y-2">
@@ -351,13 +351,13 @@ export function ProductionConsensusMediationEnergyCard(
 
             <pre
               data-testid="consensus-memo-preview"
-              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-line/70 bg-raised/60 p-2.5 font-sans text-[11px] leading-5 text-fg"
+              className="whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl border border-line/70 bg-raised/60 p-2.5 font-sans text-xs leading-5 text-fg"
             >
               {report.calibratedConsensusMemo}
             </pre>
 
             {feedback ? (
-              <p role={feedback.ok ? "status" : "alert"} className={`inline-flex items-center gap-1 text-[11px] font-medium ${feedback.ok ? "text-good" : "text-bad"}`}>
+              <p role={feedback.ok ? "status" : "alert"} className={`inline-flex items-center gap-1 text-xs font-medium ${feedback.ok ? "text-good" : "text-bad"}`}>
                 <ClipboardCheck className="size-3.5" aria-hidden="true" />
                 <span>{feedback.message}</span>
               </p>

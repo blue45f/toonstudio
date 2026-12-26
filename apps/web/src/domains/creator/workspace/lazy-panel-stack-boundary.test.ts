@@ -114,9 +114,9 @@ describe("Studio lazy panel stack boundary", () => {
     const stack = moduleEdges("../StudioLazyPanelStack.tsx");
     const previewStack = moduleEdges("../StudioThreeDPreviewPanelStack.tsx");
 
-    expect(
-      editorView.valueImports.filter((specifier) => specifier === "../StudioLazyPanelStack")
-    ).toEqual(["../StudioLazyPanelStack"]);
+    expect(editorView.valueImports).not.toContain("../StudioLazyPanelStack");
+    expect(editorView.dynamicImports).toContain("../StudioLazyPanelStack");
+    expect(editorView.source).toContain("lazyPanelStackActivated ? (");
     expect(editorView.source.match(/<StudioLazyPanelStack\b/g)).toHaveLength(1);
     expect(page.source).not.toContain("interface StudioLazyPanelStackProps");
     expect(page.source).not.toContain("interface StudioLazyPanelStackHandlers");

@@ -2,7 +2,7 @@ import { assertDriftPatch, assertDriftSession, driftNumber, driftText, nextDrift
 
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 
-export { exportDriftReportJson, exportDriftReportMarkdown } from "./drift-report-export";
+
 
 /**
  * Wave 48E — 화차 간 작화·비율 흔들림 감지 및 교정 제안 엔진 (Cross-Cut Model Sheet Drift Coach).

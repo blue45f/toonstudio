@@ -1,6 +1,6 @@
 /**
  * 50~500명 규모 3D 군중 인스턴싱 및 Blender 5.3 Geometry Nodes `.py` 내보내기 섹션.
- * - 기본 접힘(`<details>`) 상태로 드로어 초기 밀도를 낮춘다.
+ * - 기본 접힘(단일 깊이) 상태로 드로어 초기 밀도를 낮춘다.
  * - 모든 조작 버튼·입력은 최소 44px 터치 영역(`min-h-11`), `tabular-nums`, 어절 유지(`[word-break:keep-all]`)를 따른다.
  */
 
@@ -113,7 +113,7 @@ export function AutoBgCrowd3dExportSection({
           <Users className="size-3.5 text-accent" aria-hidden="true" />
           3D 대규모 군중 · Blender .py
         </span>
-        <span className="flex items-center gap-1.5 text-[11px] font-medium text-fg-2 tabular-nums">
+        <span className="flex items-center gap-1.5 text-xs font-medium text-fg-2 tabular-nums">
           <span>
             {plan.metrics.totalAgents}명 · -{plan.metrics.triangleReductionPercent}%
           </span>
@@ -127,7 +127,7 @@ export function AutoBgCrowd3dExportSection({
       <div className="mt-2.5 flex flex-col gap-2.5 border-t border-line pt-2.5">
         {/* 인원 수 프리셋 (50~500명) */}
         <div className="flex flex-col gap-1.5">
-          <div className="flex items-center justify-between text-[11px] font-medium text-fg-2 tabular-nums">
+          <div className="flex items-center justify-between text-xs font-medium text-fg-2 tabular-nums">
             <label htmlFor={countSliderId}>인스턴스 군중 인원</label>
             <span className="font-semibold text-fg">{plan.metrics.totalAgents}명 (LOD)</span>
           </div>
@@ -167,14 +167,14 @@ export function AutoBgCrowd3dExportSection({
               setAgentCount(Number(event.target.value));
               setCopiedRecently(false);
             }}
-            className="h-6 w-full cursor-pointer accent-accent"
+            className="min-h-11 w-full cursor-pointer accent-accent"
           />
         </div>
 
         {/* LOD·행동 실루엣 요약 */}
         <dl
           data-testid="auto-bg-crowd-3d-summary"
-          className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-card p-2 text-[11px] tabular-nums"
+          className="grid grid-cols-2 gap-1.5 rounded-lg border border-line bg-card p-2 text-xs tabular-nums"
         >
           <div>
             <dt className="text-fg-2">LOD 분포</dt>
@@ -248,7 +248,7 @@ export function AutoBgCrowd3dExportSection({
 
         <pre
           data-testid="blender-geonodes-preview"
-          className="max-h-36 overflow-auto rounded-lg border border-line bg-card px-2.5 py-2 font-mono text-[11px] leading-relaxed text-fg-2"
+          className="max-h-36 overflow-auto rounded-lg border border-line bg-card px-2.5 py-2 font-mono text-xs leading-relaxed text-fg-2"
         >
           {previewSnippet}
         </pre>

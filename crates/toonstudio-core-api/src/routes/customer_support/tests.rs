@@ -105,7 +105,7 @@ fn assert_no_store(res: &HttpResponse) {
         .headers
         .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case("cache-control"))
-        .map(|(_, v)| v.as_str());
+        .map(|(_, v)| v.as_ref());
     assert_eq!(hdr, Some("no-store, max-age=0"));
 }
 

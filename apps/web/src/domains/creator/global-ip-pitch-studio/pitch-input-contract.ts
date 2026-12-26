@@ -1,5 +1,4 @@
-import type { PitchBibleDeck, PitchBibleInput, PitchBibleReadinessAudit, SeasonArcBlock } from "./global-ip-pitch-engine";
-import { auditPitchBibleReadiness, buildPitchBibleDeck } from "./global-ip-pitch-engine";
+import type { PitchBibleInput, SeasonArcBlock } from "./global-ip-pitch-engine";
 
 export const MAX_PITCH_AMOUNT = 1_000_000_000_000;
 
@@ -38,24 +37,6 @@ export function assertSeasonBlocks(blocks: readonly SeasonArcBlock[]): void {
   assertPitchSnapshot(blocks, true);
   for (const block of blocks) {
     if ([block.episodeCount, block.chapterStart, block.chapterEnd].some((number) => !Number.isInteger(number) || number < 0 || number > 10000)) throw new RangeError("시즌 수치는 0~10000 범위의 정수여야 해요.");
-  }
-}
-
-function matches(actual: unknown, expected: unknown): boolean {
-  if (Object.is(actual, expected)) return true;
-  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => matches(actual[index], value));
-  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object" || Array.isArray(actual)) return false;
-  const keys = Object.keys(expected);
-  return Object.keys(actual).length === keys.length && keys.every((key) => matches(Reflect.get(actual, key), Reflect.get(expected, key)));
-}
-
-export function assertPitchExport(deck: PitchBibleDeck, audit?: PitchBibleReadinessAudit): void {
-  assertPitchSnapshot(deck);
-  const model = buildPitchBibleDeck(deck.input);
-  if (!matches(deck, model)) throw new RangeError("외부 덱이 최신 입력의 계산 결과와 일치하지 않아요.");
-  if (audit) {
-    assertPitchSnapshot(audit);
-    if (!matches(audit, auditPitchBibleReadiness(model))) throw new RangeError("외부 감사가 최신 덱과 일치하지 않아요.");
   }
 }
 

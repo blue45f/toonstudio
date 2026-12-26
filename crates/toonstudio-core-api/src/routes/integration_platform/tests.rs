@@ -221,7 +221,7 @@ pub(super) fn response_json(res: &HttpResponse) -> Value {
 pub(super) fn header_value<'a>(res: &'a HttpResponse, name: &str) -> Option<&'a str> {
     res.headers
         .iter()
-        .find_map(|(k, v)| k.eq_ignore_ascii_case(name).then_some(v.as_str()))
+        .find_map(|(k, v)| k.eq_ignore_ascii_case(name).then_some(v.as_ref()))
 }
 
 pub(super) fn env_from_pairs<'a>(

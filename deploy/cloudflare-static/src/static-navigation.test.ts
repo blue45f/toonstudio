@@ -131,7 +131,7 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
         headers?: Array<{ key?: string; value?: string }>;
       }>;
     };
-    const filePrefixPattern = /^\/(?:offline-draw|sw\.js|i18n|data|assets|vrm|audio|wasm|speculation-rules\.json|\.vite)(?:\/|$)/u;
+    const filePrefixPattern = /^\/(?:offline-draw|sw\.js|i18n|data|assets|vrm|audio|fonts|wasm|speculation-rules\.json|\.vite)(?:\/|$)/u;
     const documentRules = (policy.headers ?? []).filter(
       (rule): rule is { source: string; headers: Array<{ key: string; value: string }> } =>
         typeof rule.source === "string"
@@ -315,5 +315,59 @@ describe("운영 정적 파일과 앱 문서의 폴백 분리", () => {
     expect(notModified.body).toBeNull();
     expect(notModified.headers.get("etag")).toBe(etagRecommend);
     expect(textSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it("폰트 매니페스트·무버전 TTF와 무버전 WASM에 immutable을 붙이지 않고 버전 폰트만 장기 캐시한다", () => {
+    const policy = JSON.parse(
+      readFileSync(new URL("../../../config/http-response-headers.json", import.meta.url), "utf8"),
+    ) as {
+      headers: Array<{ source: string; headers: Array<{ key: string; value: string }> }>;
+    };
+    const cacheFor = (source: string) =>
+      policy.headers.find((rule) => rule.source === source)?.headers.find((header) => header.key === "Cache-Control")?.value;
+    expect(cacheFor("/fonts/(.*)")).toBe("public, max-age=300, stale-while-revalidate=3600");
+    expect(cacheFor("/fonts/(.*)")).not.toContain("immutable");
+    for (const versioned of [
+      "/fonts/pretendard/v1.3.9/(.*)",
+      "/fonts/nanum-myeongjo/v31/(.*)",
+      "/fonts/space-grotesk/v22/(.*)",
+    ]) {
+      expect(cacheFor(versioned)).toBe("public, max-age=31536000, immutable");
+    }
+    const wasmRule = policy.headers.find((rule) => rule.source === "/wasm/(.*)");
+    expect(wasmRule?.headers.find((h) => h.key === "Cache-Control")?.value).toBe("public, max-age=0, s-maxage=0, must-revalidate");
+    expect(wasmRule?.headers.find((h) => h.key === "Cross-Origin-Embedder-Policy")?.value).toBe("credentialless");
+    expect(wasmRule?.headers.find((h) => h.key === "Cross-Origin-Resource-Policy")?.value).toBe("same-origin");
+
+    const staticHeaders = readFileSync(new URL("../../../apps/web/public/_headers", import.meta.url), "utf8");
+    const block = (source: string) => staticHeaders.split(/\r?\n(?=\S)/u).find((b) => b.split(/\r?\n/u)[0] === source) ?? "";
+    expect(block("/fonts/*")).toContain("Cache-Control: public, max-age=300, stale-while-revalidate=3600");
+    expect(block("/fonts/pretendard/v1.3.9/*")).toContain("! Cache-Control");
+    expect(block("/fonts/pretendard/v1.3.9/*")).toContain("Cache-Control: public, max-age=31536000, immutable");
+    expect(block("/wasm/*")).toContain("Cache-Control: public, max-age=0, s-maxage=0, must-revalidate");
+  });
+
+  it("Accept-Language가 한국어가 아닐 때 /studio Early Hints에서 ko.json preload를 제외한다", async () => {
+    expect(resolveRouteEarlyHintLinks("/studio", undefined, "en-US,en;q=0.9")).toEqual([
+      '</wasm/studio-wasm64-drawing-core.wasm>; rel=preload; as=fetch; type="application/wasm"; crossorigin',
+    ]);
+    expect(resolveRouteEarlyHintLinks("/studio", undefined, "ko-KR,ko;q=0.9,en;q=0.8")).toContain(
+      '</i18n/studio/ko.json>; rel=preload; as=fetch; type="application/json"; crossorigin',
+    );
+    expect(resolveRouteEarlyHintLinks("/studio", undefined, null)).toContain(
+      '</i18n/studio/ko.json>; rel=preload; as=fetch; type="application/json"; crossorigin',
+    );
+
+    const { request } = setup();
+    const enStudio = await request("/studio", {
+      headers: { "sec-fetch-mode": "navigate", accept: "text/html", "accept-language": "en-US,en;q=0.9" },
+    });
+    expect(enStudio.headers.get("link")).toContain("/wasm/studio-wasm64-drawing-core.wasm");
+    expect(enStudio.headers.get("link")).not.toContain("/i18n/studio/ko.json");
+
+    const koStudio = await request("/studio", {
+      headers: { "sec-fetch-mode": "navigate", accept: "text/html", "accept-language": "ko-KR,ko;q=0.9" },
+    });
+    expect(koStudio.headers.get("link")).toContain("/i18n/studio/ko.json");
   });
 });

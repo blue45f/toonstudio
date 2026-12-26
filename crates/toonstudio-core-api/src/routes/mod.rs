@@ -378,9 +378,7 @@ impl CoreState {
         }
         let has_postgres = self.pg_read.is_some()
             || self.config.pg_read_settings.is_some()
-            || std::env::var("DATABASE_URL")
-                .map(|v| !v.trim().is_empty())
-                .unwrap_or(false);
+            || self.config.has_database_url;
         !has_postgres && self.rust_db_backend.contains("file-wal")
     }
 }
@@ -438,9 +436,9 @@ fn append_vary_accept_encoding(res: &mut HttpResponse) {
             return;
         }
         if existing.trim().is_empty() {
-            *existing = "Accept-Encoding".to_string();
+            *existing = std::borrow::Cow::Borrowed("Accept-Encoding");
         } else {
-            existing.push_str(", Accept-Encoding");
+            existing.to_mut().push_str(", Accept-Encoding");
         }
     } else {
         res.set_header("Vary", "Accept-Encoding");
@@ -455,7 +453,7 @@ fn weaken_strong_etag(res: &mut HttpResponse) {
     {
         let trimmed = val.trim();
         if trimmed.starts_with('"') {
-            *val = format!("W/{trimmed}");
+            *val = std::borrow::Cow::Owned(format!("W/{trimmed}"));
         }
     }
 }

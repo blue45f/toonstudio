@@ -20,12 +20,14 @@ import {
 
 import {
   EDITORIAL_MOODBOARD_PRESETS, PIGMENT_ROLE_IDS, PIGMENT_ROLE_LABELS, TARGET_CHROMATIC_RATIO,
-  auditChromaticBalance, autoRepairPaletteContrast, buildEditorialPosterSvg,
-  exportPaletteCspSwatch, exportPaletteCssVariables, exportPaletteOklchJson,
+  auditChromaticBalance, autoRepairPaletteContrast,
   formatOklch, formatOklchCompact, getEditorialMoodboardPreset, isVioletSlopColor, rebalanceRatioTriple,
   type AutoRepairPaletteResult, type ChromaticAuditWarningSeverity, type ChromaticBalanceAuditReport,
   type ChromaticRatioSpec, type EditorialMoodboardPresetId, type OklchColor, type PigmentRoleId,
 } from "./editorial-moodboard-engine";
+import {
+  buildEditorialPosterSvg, exportPaletteCspSwatch, exportPaletteCssVariables, exportPaletteOklchJson,
+} from "./moodboard-output";
 
 import { OperationStatus } from "./OperationStatus";
 import { useExampleNotification } from "./use-example-notification";

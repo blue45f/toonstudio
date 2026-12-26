@@ -4,6 +4,29 @@ import type { StudioWasm64ExtendedSuiteRuntime } from "./wasm64-extended-suite-t
 let cachedFastKernelsExtRuntimeSlot: FastKernelsExtRuntime | null = null;
 let cachedExtendedSuiteRuntimeSlot: StudioWasm64ExtendedSuiteRuntime | null = null;
 let prewarmFastKernelsInFlight = false;
+const fastKernelsDisposeHooks = new WeakMap<object, Set<() => void>>();
+
+export function onFastKernelsRawExportsDisposed(raw: object, hook: () => void): void {
+  let hooks = fastKernelsDisposeHooks.get(raw);
+  if (!hooks) {
+    hooks = new Set();
+    fastKernelsDisposeHooks.set(raw, hooks);
+  }
+  hooks.add(hook);
+}
+
+export function notifyFastKernelsRawExportsDisposed(raw: object): void {
+  const hooks = fastKernelsDisposeHooks.get(raw);
+  if (!hooks) return;
+  fastKernelsDisposeHooks.delete(raw);
+  for (const hook of hooks) {
+    try {
+      hook();
+    } catch {
+      /* ignore teardown listener errors */
+    }
+  }
+}
 
 export function getCachedFastKernelsExtRuntimeSlot(): FastKernelsExtRuntime | null {
   return cachedFastKernelsExtRuntimeSlot;

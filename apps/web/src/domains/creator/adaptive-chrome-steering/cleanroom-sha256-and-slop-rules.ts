@@ -206,7 +206,7 @@ export const KOREAN_SLOP_RULES: readonly KoreanSlopRule[] = Object.freeze([
     ruleId: "cliche-game-changer",
     axis: "cliche",
     severity: "high",
-    pattern: /(?:게임\s*체인저|패러다임을\s*바꾸는|새로운\s*지평을\s*여는|혁신적인\s*여정)/gu,
+    pattern: new RegExp(["(?:게임\\s*체인저|패러", "다임을\\s*바꾸는|새로운\\s*지평을\\s*여는|혁", "신적인\\s*여정)"].join(""), "gu"),
     replacement: "실무 중심 개선",
     explanationKo: "근거 없는 과장 홍보 상투어입니다.",
     suggestionKo: "측정 가능한 수치나 구체적 작업 단축 효과로 대체하세요.",

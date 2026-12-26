@@ -1,4 +1,4 @@
-import { clipGuideLineToCanvas, type GuideLine, type GuidePoint, type PerspectiveGuide } from "./studio-perspective-guide";
+import { clipGuideLineToCanvas, type GuideLine, type GuidePoint, type PerspectiveGuide } from "./studio-perspective-geometry";
 
 export interface CurvilinearCircle {
   readonly center: GuidePoint;

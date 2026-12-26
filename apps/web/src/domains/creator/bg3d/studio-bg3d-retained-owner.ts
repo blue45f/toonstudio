@@ -151,6 +151,7 @@ export function releaseStudioBg3dRetainedOwnerLease(generation: number): boolean
 
 /** Test isolation only; product lifecycle must use generation-fenced detach/release. */
 export function resetStudioBg3dRetainedOwnerForTests(): void {
+  delete (globalThis as Record<symbol, unknown>)[Symbol.for("toonstudio.bg3dRetainedOwnerNeeded")];
   publish({
     generation: snapshot.generation + 1,
     element: null,

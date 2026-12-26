@@ -769,15 +769,19 @@ pub(super) fn no_store_json(status: u16, value: &Value) -> HttpResponse {
 impl super::domain_store::DomainState for CommerceState {
     const NAME: &'static str = "commerce";
     fn snapshot(&self) -> Result<Value, super::domain_store::StoreError> {
-        let inner =
-            serde_json::to_value(&self.inner).map_err(|_| super::domain_store::StoreError)?;
-        Ok(inner)
+        serde_json::to_value(&self.inner).map_err(|_| super::domain_store::StoreError)
     }
     fn restore(&self, value: Value) -> Result<(), super::domain_store::StoreError> {
-        use super::domain_store::StoreError;
-
-        *self.inner.write().map_err(|_| StoreError)? =
-            serde_json::from_value(value).map_err(|_| StoreError)?;
+        *self.inner.write().map_err(|_| super::domain_store::StoreError)? =
+            serde_json::from_value(value).map_err(|_| super::domain_store::StoreError)?;
+        Ok(())
+    }
+    fn snapshot_bytes(&self) -> Result<Vec<u8>, super::domain_store::StoreError> {
+        serde_json::to_vec(&self.inner).map_err(|_| super::domain_store::StoreError)
+    }
+    fn restore_bytes(&self, bytes: &[u8]) -> Result<(), super::domain_store::StoreError> {
+        *self.inner.write().map_err(|_| super::domain_store::StoreError)? =
+            serde_json::from_slice(bytes).map_err(|_| super::domain_store::StoreError)?;
         Ok(())
     }
 }

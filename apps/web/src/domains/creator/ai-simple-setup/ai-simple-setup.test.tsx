@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -121,8 +121,9 @@ describe("StudioSimpleAiSetupCard (초보자 1-화면 단순 UI vs 고급 접힘
     expect(screen.getByTestId("ai-free-remaining-summary").textContent).toContain("100%");
     expect(screen.queryByTestId("ai-byok-exhausted-banner")).toBeNull();
 
-    const advancedDetails = screen.getByTestId("ai-simple-advanced-details") as HTMLDetailsElement;
-    expect(advancedDetails.open).toBe(false);
+    const advancedDisclosure = screen.getByTestId("ai-simple-advanced-details");
+    expect(advancedDisclosure.getAttribute("data-open")).toBe("false");
+    expect(within(advancedDisclosure).getByRole("button").getAttribute("aria-expanded")).toBe("false");
   });
 
   it("무료 토큰 소진 시 원클릭 API 키 입력 배너가 즉시 열리고 키 검증 후 상위 콜백으로 위임한다", () => {

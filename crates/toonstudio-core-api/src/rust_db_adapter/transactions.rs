@@ -1,13 +1,11 @@
 use super::*;
-pub(crate) fn upsert_kv_txn<T: Serialize>(
+pub(crate) fn upsert_kv_raw_txn(
     db: &mut DbHandle,
     txn: TxnId,
     ns: &str,
     key: &str,
-    val: &T,
+    json_str: String,
 ) -> Result<(), ToonDbError> {
-    let json_str =
-        serde_json::to_string(val).map_err(|e| ToonDbError::Serialization(e.to_string()))?;
     db.execute_in_txn(
         txn,
         "INSERT OR REPLACE INTO core_state_kv (ns, k, payload_json) VALUES ($1, $2, $3)",
@@ -18,6 +16,18 @@ pub(crate) fn upsert_kv_txn<T: Serialize>(
         ],
     )?;
     Ok(())
+}
+
+pub(crate) fn upsert_kv_txn<T: Serialize>(
+    db: &mut DbHandle,
+    txn: TxnId,
+    ns: &str,
+    key: &str,
+    val: &T,
+) -> Result<(), ToonDbError> {
+    let json_str =
+        serde_json::to_string(val).map_err(|e| ToonDbError::Serialization(e.to_string()))?;
+    upsert_kv_raw_txn(db, txn, ns, key, json_str)
 }
 
 pub(crate) fn persist_user_txn(
@@ -89,6 +99,7 @@ impl RustDbStorage {
                     poisoned: AtomicBool::new(false),
                     backend_label: "toonstudio-rust-db (file-wal+r2)".to_string(),
                     r2_durability: Some(r2_handle),
+                    domain_revisions: Mutex::new(std::collections::HashMap::new()),
                 });
             }
         }

@@ -8,10 +8,10 @@
  */
 import { z } from "zod";
 
-import { LOOK_V2_IDENTITY, cloneLook, lookSchema, mergeLook } from "./art-style";
-import { isChannelKey } from "./color-channels";
+import { LOOK_V2_IDENTITY, cloneLook, lookSchema, mergeLook } from "../../character-style/art-style";
+import { isChannelKey } from "../../character-style/color-channels";
 
-import type { Look, LookPatch } from "./art-style";
+import type { Look, LookPatch } from "../../character-style/art-style";
 
 export const SHADING_MODES = ["pbr", "toon"] as const;
 export type ShadingMode = (typeof SHADING_MODES)[number];

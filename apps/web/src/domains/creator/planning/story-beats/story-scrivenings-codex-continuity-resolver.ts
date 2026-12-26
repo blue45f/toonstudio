@@ -6,13 +6,13 @@
 import {
   compileCodexMatcher,
   createSceneSnapshot,
-  isScriptDialogueLine,
   scanTextForCodexMatches,
   type CodexEntityEntry,
   type CodexEntityKind,
   type SceneSnapshotRecord,
   type ScriptSceneCard,
 } from "../../writer-room/studio-scrivenings-snapshot-codex";
+import { isScriptDialogueLine } from "../../writer-room/scrivenings-korean-editorial-bridge";
 
 export interface CodexEntityPpmiEdge {
   readonly entityAId: string;

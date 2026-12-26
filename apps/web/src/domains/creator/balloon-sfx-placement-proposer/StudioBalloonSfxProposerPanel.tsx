@@ -19,7 +19,7 @@ import {
   BALLOON_STYLE_LABELS, CUT_COMPOSITION_PRESETS, DEFAULT_SAFE_MARGIN,
   EMOTION_TONE_META, MAX_DIALOGUE_BALLOONS, MAX_SAFE_MARGIN, MIN_SAFE_MARGIN,
   applyLayoutProposal, clampSafeMargin,
-  createPlacementSessionState, exportLayoutProposalJson, exportLayoutProposalSvg,
+  createPlacementSessionState,
   getCutPreset, previewLayoutProposal, proposeBalloonSfxLayoutsTop3,
   revertLayoutProposal,
   type BalloonSfxLayoutProposal, type CutPresetId, type DialogueItem,
@@ -27,6 +27,7 @@ import {
   type PlacementSessionState,
   type TailDirection,
 } from "./balloon-sfx-placement-engine";
+import { exportLayoutProposalJson, exportLayoutProposalSvg } from "./placement-output";
 
 import { CutPlacementPreviewSvg } from "./CutPlacementPreviewSvg";
 import { PlacementOperationStatus } from "./PlacementOperationStatus";

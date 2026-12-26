@@ -309,4 +309,37 @@ describe("createDeferredStudioPageVectorOps", () => {
     expect(consoleError).not.toHaveBeenCalled();
     expect(harness.setPathBooleanBusy.mock.calls).toEqual([[true], [false]]);
   });
+
+  it("다중·중복·누락 선택 및 동일 ID 첫 요소 우선 매칭에서 Map 경로가 기존 find와 동치다", async () => {
+    const harness = vectorOpsHarness();
+    const dupA = drawStroke("dup", { points: [0, 0, 1, 1] });
+    const dupB = drawStroke("dup", { points: [9, 9, 8, 8] });
+    harness.activeElementsRef.current = [dupA, drawStroke("stroke-2"), dupB];
+    harness.selection.current = ["dup", "missing", "dup", "stroke-2"];
+    const body = vectorOpsBody();
+    const pending = pendingImport();
+    importVectorOps.mockReturnValueOnce(pending.promise);
+
+    const run = createDeferredStudioPageVectorOps(harness.ctx).applyPaperVectorRefinement("smooth");
+    // 두 번째 중복 요소만 교체돼도 첫 요소 매칭 결과는 바뀌지 않아야 한다.
+    harness.activeElementsRef.current = [dupA, harness.activeElementsRef.current[1]!, drawStroke("dup", { points: [5, 5, 6, 6] })];
+    pending.resolve(body.module);
+    await run;
+    expect(body.ops.applyPaperVectorRefinement).toHaveBeenCalledTimes(1);
+
+    // 빈 선택과 다중 선택 변경 감지도 그대로 유지된다.
+    vi.resetModules();
+    importVectorOps.mockReset();
+    const pending2 = pendingImport();
+    importVectorOps.mockReturnValueOnce(pending2.promise);
+    const { createDeferredStudioPageVectorOps: createFresh } = await import("./studio-page-vector-ops-deferred");
+    const harness2 = vectorOpsHarness();
+    harness2.selection.current = ["stroke-1", "stroke-2"];
+    const body2 = vectorOpsBody();
+    const run2 = createFresh(harness2.ctx).applyPathBooleanCombine("union");
+    harness2.activeElementsRef.current = [harness2.activeElementsRef.current[0]!, drawStroke("stroke-2", { points: [3, 3, 4, 4] })];
+    pending2.resolve(body2.module);
+    await run2;
+    expect(body2.ops.applyPathBooleanCombine).not.toHaveBeenCalled();
+  });
 });

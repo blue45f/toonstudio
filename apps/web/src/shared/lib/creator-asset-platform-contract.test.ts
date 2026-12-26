@@ -13,7 +13,7 @@ import {
   canonicalizeCreatorAssetArtifactSet,
   hashCreatorAssetArtifactSet,
   resolveCreatorMarketplaceEntitlement,
-} from "./creator-asset-platform-contract";
+} from "@toonstudio/contracts/creator-asset-platform-contract";
 
 const SOURCE_DIGEST = `sha256:${"a".repeat(64)}` as const;
 const TOOLCHAIN_DIGEST = `sha256:${"b".repeat(64)}` as const;

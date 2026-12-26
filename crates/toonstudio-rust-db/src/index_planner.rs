@@ -130,19 +130,19 @@ pub fn plan_select_index(
 }
 
 #[derive(Default)]
-struct ExtractedPredicates {
-    eq: BTreeMap<String, DbValue>,
-    low: BTreeMap<String, (BoundOp, DbValue)>,
-    high: BTreeMap<String, (BoundOp, DbValue)>,
+pub(crate) struct ExtractedPredicates {
+    pub(crate) eq: BTreeMap<String, DbValue>,
+    pub(crate) low: BTreeMap<String, (BoundOp, DbValue)>,
+    pub(crate) high: BTreeMap<String, (BoundOp, DbValue)>,
 }
 
 impl ExtractedPredicates {
-    fn is_empty(&self) -> bool {
+    pub(crate) fn is_empty(&self) -> bool {
         self.eq.is_empty() && self.low.is_empty() && self.high.is_empty()
     }
 }
 
-fn collect_column_predicates(
+pub(crate) fn collect_column_predicates(
     schema: &TableSchema,
     alias: &str,
     expr: &SqlExpr,
@@ -498,9 +498,31 @@ where
             let schema = get_schema(&from.name)
                 .ok_or_else(|| ToonDbError::UnknownTable(from.name.clone()))?;
             let alias = from.alias.as_deref().unwrap_or(&schema.name);
-            let plan =
+            let sec_plan =
                 plan_select_index(&schema, alias, sel, params, txn_ts_ms, snapshot, resolve_ts)?;
-            let mut details = vec![(0, 0, format_explain_detail(&schema.name, plan.as_ref()))];
+            let detail = if sel.joins.is_empty() {
+                let pk_plan = crate::sql_pk_lookup::plan_pk_scan(
+                    &schema,
+                    alias,
+                    sel.where_clause.as_ref(),
+                    params,
+                    txn_ts_ms,
+                )?;
+                if let Some(ref pk) = pk_plan {
+                    if pk.is_exact_point {
+                        crate::sql_pk_lookup::format_pk_explain_detail(&schema.name, pk)
+                    } else if sec_plan.is_some() {
+                        format_explain_detail(&schema.name, sec_plan.as_ref())
+                    } else {
+                        crate::sql_pk_lookup::format_pk_explain_detail(&schema.name, pk)
+                    }
+                } else {
+                    format_explain_detail(&schema.name, sec_plan.as_ref())
+                }
+            } else {
+                format_explain_detail(&schema.name, sec_plan.as_ref())
+            };
+            let mut details = vec![(0, 0, detail)];
             for (idx, j) in sel.joins.iter().enumerate() {
                 let j_schema = get_schema(&j.table.name)
                     .ok_or_else(|| ToonDbError::UnknownTable(j.table.name.clone()))?;
@@ -508,8 +530,31 @@ where
             }
             Ok(details)
         }
-        SqlStatement::Update(UpdateStmt { table, .. })
-        | SqlStatement::Delete(DeleteStmt { table, .. }) => {
+        SqlStatement::Update(UpdateStmt {
+            table,
+            where_clause,
+            ..
+        })
+        | SqlStatement::Delete(DeleteStmt {
+            table,
+            where_clause,
+            ..
+        }) => {
+            if let Some(schema) = get_schema(table) {
+                if let Some(pk) = crate::sql_pk_lookup::plan_pk_scan(
+                    &schema,
+                    &schema.name,
+                    where_clause.as_ref(),
+                    params,
+                    txn_ts_ms,
+                )? {
+                    return Ok(vec![(
+                        0,
+                        0,
+                        crate::sql_pk_lookup::format_pk_explain_detail(&schema.name, &pk),
+                    )]);
+                }
+            }
             Ok(vec![(0, 0, format!("SCAN TABLE {table}"))])
         }
         _ => Ok(vec![(0, 0, "EXECUTE DDL/CONTROL".to_string())]),
