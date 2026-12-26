@@ -35,11 +35,15 @@ export function observeStudioCanvasNoticePlacement(
     resize?.disconnect();
     resize?.observe(host);
     for (const child of controls.children) resize?.observe(child);
-    schedulePlaceBelowControls();
   };
-  const mutations = new MutationObserver(observeChildren);
+  const mutations = new MutationObserver(() => {
+    observeChildren();
+    schedulePlaceBelowControls();
+  });
   mutations.observe(controls, { childList: true });
   observeChildren();
+  // The first layout must already clear the controls; only later observer bursts are coalesced.
+  placeBelowControls();
   return () => {
     if (rafId !== 0 && typeof cancelAnimationFrame === "function") {
       cancelAnimationFrame(rafId);

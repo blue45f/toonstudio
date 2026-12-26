@@ -38,7 +38,7 @@ describe("V12 in-place cutover data-discard policy", () => {
     expect(source("../brush/studio-brush-library-sqlite-repository.ts")).toContain(
       '"toonstudio-studio-v12-brush-library-fallback"',
     );
-    expect(source("../filter/studio-filter-library-sqlite-repository.ts")).toContain(
+    expect(source("../filter/studio-filter-library-repository-contract.ts")).toContain(
       '"toonstudio.studio-filter-library.v12.fallback"',
     );
     expect(source("../timeline/animatic-timeline.ts")).toContain(
@@ -126,9 +126,13 @@ describe("V12 in-place cutover data-discard policy", () => {
     expect(autosaveDiscovery).toContain("allowLegacy: false");
     expect(page).not.toContain("allowLegacy: !workId && !remixId");
     expect(autosaveDiscovery).not.toContain("allowLegacy: !workId && !remixId");
-    expect(filter).toContain(
+    expect(source("../filter/studio-filter-library-repository-contract.ts")).toContain(
       'STUDIO_FILTER_LIBRARY_DATA_POLICY = "discard-existing-studio-data"',
     );
+    expect(filter).toContain('from "./studio-filter-library-repository-contract"');
+    const productOpen = filter.slice(filter.indexOf("export async function openProductFilterLibraryRepository"));
+    expect(productOpen.match(/legacyDataPolicy: STUDIO_FILTER_LIBRARY_DATA_POLICY/gu)).toHaveLength(2);
+    expect(productOpen).not.toContain("importLegacyFilterLibraryToSqlite(");
     const animaticPanel = source("../StudioAnimaticTimelinePanel.tsx");
     expect(animaticPanel).toContain("createStudioAnimaticSqlitePersistence()");
     expect(animaticPanel).not.toContain("studioAnimaticBrowserStorage()");
