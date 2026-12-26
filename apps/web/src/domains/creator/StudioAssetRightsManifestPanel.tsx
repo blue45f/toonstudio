@@ -181,18 +181,26 @@ function DiagnosticRow({
             >
               {DIAGNOSTIC_CATEGORY_LABELS[diagnostic.category]}
             </span>
-            <code className="break-all text-xs text-fg-3">
-              {diagnostic.code}
-            </code>
+            {location ? (
+              <span className="truncate text-xs text-fg-3">{location}</span>
+            ) : null}
           </div>
-          <p className="mt-1 text-xs font-medium leading-relaxed text-fg-2">
+          <p className="mt-1 text-xs font-medium leading-relaxed text-fg-2 [word-break:keep-all]">
             {diagnostic.message}
           </p>
-          {diagnostic.assetId || location ? (
-            <p className="mt-1 truncate text-xs text-fg-3">
-              {[diagnostic.assetId, location].filter(Boolean).join(" · ")}
-            </p>
-          ) : null}
+          <details className="group mt-1">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-fg-3 hover:bg-raised [&::-webkit-details-marker]:hidden">
+              <span>기술 영수증 보기</span>
+              <span className="text-xs group-open:hidden">펼치기</span>
+              <span className="hidden text-xs group-open:inline">접기</span>
+            </summary>
+            <div className="rounded-lg bg-panel/60 px-2.5 py-1.5 font-mono text-xs text-fg-3">
+              <code className="break-all">{diagnostic.code}</code>
+              {diagnostic.assetId ? (
+                <span className="ml-1.5 break-all">· {diagnostic.assetId}</span>
+              ) : null}
+            </div>
+          </details>
         </div>
       </div>
     </li>
@@ -208,30 +216,17 @@ function AssetRow({ asset }: { readonly asset: StudioAssetRightsManifestAsset })
     >
       <div className="flex min-w-0 items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs font-bold text-fg">{asset.assetId}</p>
-          <p className="mt-0.5 truncate font-mono text-xs text-fg-3">
-            {asset.assetVersion ?? "버전 미확인"}
+          <p className="truncate text-xs font-bold text-fg [word-break:keep-all]">
+            {asset.license.label || asset.license.id}
+          </p>
+          <p className="mt-0.5 truncate text-xs text-fg-3">
+            {asset.source.kind} · {asset.source.id ?? "출처 이름 없음"}
           </p>
         </div>
-        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold text-fg-3">
+        <span className="shrink-0 rounded-full border border-line bg-panel px-2 py-1 text-xs font-semibold tabular-nums text-fg-3">
           {asset.usages.length.toLocaleString("ko-KR")}곳
         </span>
       </div>
-
-      <dl className="mt-2.5 grid gap-1.5 text-xs sm:grid-cols-2">
-        <div className="min-w-0 rounded-lg bg-panel/60 px-2.5 py-2">
-          <dt className="font-semibold text-fg-3">출처</dt>
-          <dd className="mt-0.5 truncate font-medium text-fg-2">
-            {asset.source.kind} · {asset.source.id ?? "식별자 미확인"}
-          </dd>
-        </div>
-        <div className="min-w-0 rounded-lg bg-panel/60 px-2.5 py-2">
-          <dt className="font-semibold text-fg-3">사용권</dt>
-          <dd className="mt-0.5 truncate font-medium text-fg-2">
-            {asset.license.label || asset.license.id}
-          </dd>
-        </div>
-      </dl>
 
       <StudioAssetLicenseBadge asset={asset} />
       <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -258,11 +253,29 @@ function AssetRow({ asset }: { readonly asset: StudioAssetRightsManifestAsset })
             </li>
           ))}
           {asset.usages.length > visibleUsages.length ? (
-            <li className="rounded-lg bg-raised px-2 py-1 text-xs font-semibold text-fg-3">
+            <li className="rounded-lg bg-raised px-2 py-1 text-xs font-semibold tabular-nums text-fg-3">
               +{asset.usages.length - visibleUsages.length}곳
             </li>
           ) : null}
         </ul>
+      </details>
+
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-2 text-xs font-semibold text-fg-3 hover:bg-raised [&::-webkit-details-marker]:hidden">
+          <span>기술 영수증 보기</span>
+          <span className="ml-auto text-xs group-open:hidden">펼치기</span>
+          <span className="ml-auto hidden text-xs group-open:inline">접기</span>
+        </summary>
+        <dl className="grid gap-1.5 px-2 pb-2 text-xs sm:grid-cols-2">
+          <div className="min-w-0 rounded-lg bg-panel/60 px-2.5 py-2">
+            <dt className="font-semibold text-fg-3">소재 식별자</dt>
+            <dd className="mt-0.5 break-all font-mono text-fg-2">{asset.assetId}</dd>
+          </div>
+          <div className="min-w-0 rounded-lg bg-panel/60 px-2.5 py-2">
+            <dt className="font-semibold text-fg-3">버전</dt>
+            <dd className="mt-0.5 break-all font-mono text-fg-2">{asset.assetVersion ?? "버전 미확인"}</dd>
+          </div>
+        </dl>
       </details>
     </li>
   );
@@ -286,6 +299,14 @@ export function StudioAssetRightsManifestPanel({
   const visibleDiagnostics = result.diagnostics.slice(0, VISIBLE_DIAGNOSTIC_LIMIT);
   const visibleAssets = result.assets.slice(0, VISIBLE_ASSET_LIMIT);
   const ready = result.readyForPublishPreflight;
+  const nonAllowedAssetCount = result.assets.filter((asset) => asset.commercialUse !== "allowed").length;
+  const attentionCount = nonAllowedAssetCount > 0 ? nonAllowedAssetCount : result.manifest.summary.errorCount;
+  const allCommercialAllowed = result.assets.length > 0 && attentionCount === 0;
+  const summaryPillLabel = allCommercialAllowed
+    ? `사용 소재 ${result.manifest.summary.assetCount.toLocaleString("ko-KR")}개 · 모두 상업 이용 가능`
+    : result.assets.length === 0 && attentionCount === 0
+      ? "기록된 소재 0개"
+      : `확인 필요한 소재 ${attentionCount.toLocaleString("ko-KR")}개`;
 
   const review = (status: "confirmed" | "rejected") => {
     if (!reviewerReady || disabled || !onAttestationChange) return;
@@ -337,7 +358,19 @@ export function StudioAssetRightsManifestPanel({
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-bold text-fg">소재 권리·납품 감사</h2>
+              <h2 className="text-sm font-bold text-fg [word-break:keep-all]">소재 권리·납품 감사</h2>
+              <span
+                className={`rounded-full border px-2.5 py-1 text-xs font-bold tabular-nums [word-break:keep-all] ${
+                  allCommercialAllowed
+                    ? "border-good/35 bg-good/10 text-good"
+                    : attentionCount > 0
+                      ? "border-bad/35 bg-bad/10 text-bad"
+                      : "border-line bg-panel text-fg-2"
+                }`}
+                data-testid="asset-rights-summary-pill"
+              >
+                {summaryPillLabel}
+              </span>
               <span
                 className={`rounded-full border px-2 py-1 text-xs font-bold ${
                   ready

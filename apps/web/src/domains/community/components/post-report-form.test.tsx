@@ -64,4 +64,31 @@ describe("PostReportForm", () => {
     expect(textarea.value).toContain("스팸 홍보");
     expect(screen.getByRole("button", { name: "신고 보내기" })).toBeTruthy();
   });
+
+  it("빠른 선택 칩으로 10자 이상 사유를 채우고 직접 수정할 수 있다", async () => {
+    postMock.mockResolvedValue({ reported: true });
+
+    render(<PostReportForm postId="post-2" sessionToken="token-2" />);
+    const copyrightChip = screen.getByRole("button", { name: "저작권·도용" });
+    expect(copyrightChip.getAttribute("aria-pressed")).toBe("false");
+    expect(copyrightChip.className).toContain("min-h-11");
+
+    fireEvent.click(copyrightChip);
+    const textarea = screen.getByLabelText("신고 사유") as HTMLTextAreaElement;
+    expect(copyrightChip.getAttribute("aria-pressed")).toBe("true");
+    expect(textarea.value.trim().length).toBeGreaterThanOrEqual(10);
+
+    fireEvent.change(textarea, { target: { value: `${textarea.value} 원문 링크를 첨부합니다.` } });
+    expect(copyrightChip.getAttribute("aria-pressed")).toBe("false");
+
+    fireEvent.click(screen.getByRole("button", { name: "신고 보내기" }));
+    await waitFor(() =>
+      expect(screen.getByRole("status").textContent).toContain("신고를 접수했어요"),
+    );
+    expect(postMock).toHaveBeenCalledWith(
+      "/community/posts/post-2/reports",
+      { reason: expect.stringContaining("원문 링크를 첨부합니다.") },
+      { headers: { "x-user-id": "token-2" } },
+    );
+  });
 });

@@ -59,6 +59,42 @@ const COPY = {
   nowFree: defineBilingualText("pricingPage", "nowFree", "지금 무료", "Free now"),
   betaTag: defineBilingualText("pricingPage", "betaTag", "베타", "Beta"),
   paymentsClosed: defineBilingualText("pricingPage", "paymentsClosed", "결제는 아직 열리지 않았어요", "Payments aren't open yet"),
+  byokZeroNote: defineBilingualText(
+    "pricingPage",
+    "byokZeroNote",
+    "기기 내·개인 키(BYOK) AI 작업은 항상 0C",
+    "On-device and own-key (BYOK) AI work always uses 0C",
+  ),
+  foldPreviewCompare: defineBilingualText(
+    "pricingPage",
+    "foldPreviewCompare",
+    "Free~Team 한도 · 정식 월 9,900원~",
+    "Free–Team limits · KRW 9,900/mo+",
+  ),
+  foldPreviewPlans: defineBilingualText(
+    "pricingPage",
+    "foldPreviewPlans",
+    "작업 방식으로 맞는 등급 찾기",
+    "Match a tier to your workflow",
+  ),
+  foldPreviewCredits: defineBilingualText(
+    "pricingPage",
+    "foldPreviewCredits",
+    "플랫폼 부담 AI 크레딧 기준",
+    "Platform-funded AI credit model",
+  ),
+  foldPreviewTrust: defineBilingualText(
+    "pricingPage",
+    "foldPreviewTrust",
+    "컷 수별 회차 예상 비용",
+    "Estimated episode cost by cuts",
+  ),
+  foldPreviewFaq: defineBilingualText(
+    "pricingPage",
+    "foldPreviewFaq",
+    "무료·후원·과금 시점 질문 4개",
+    "4 answers on free, tips & billing",
+  ),
   startShort: defineBilingualText("pricingPage", "startShort", "Free로 시작", "Start free"),
   matcherTitle: defineBilingualText("pricingPage", "matcherTitle", "내게 맞는 등급", "Find my tier"),
   creditTitle: defineBilingualText("pricingPage", "creditTitle", "크레딧", "Credits"),
@@ -150,11 +186,28 @@ function FeatureMark({ included, size = 14 }: { readonly included: boolean; read
 }
 
 /** 펼쳐 보는 묶음 하나. 접힌 동안에는 이름표 한 줄만 보인다. */
-function PricingFold({ id, title, children }: { readonly id: string; readonly title: string; readonly children: ReactNode }) {
+function PricingFold({
+  id,
+  title,
+  preview,
+  children,
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly preview?: string;
+  readonly children: ReactNode;
+}) {
   return (
     <details id={id} className="pricing-fold group">
       <summary className="pricing-fold__summary">
-        <span>{title}</span>
+        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <span className="[word-break:keep-all]">{title}</span>
+          {preview ? (
+            <span className="text-xs font-medium text-fg-3 tabular-nums [word-break:keep-all]">
+              {preview}
+            </span>
+          ) : null}
+        </span>
         <ChevronDown size={18} aria-hidden="true" className="pricing-fold__chevron" />
       </summary>
       <div className="pricing-fold__body">{children}</div>
@@ -223,12 +276,15 @@ export function PricingPage() {
             {t(COPY.paymentsClosed)}
           </p>
         )}
+        <p className="text-sm font-medium text-fg-2 tabular-nums [word-break:keep-all]" data-testid="pricing-byok-zero-note">
+          {t(COPY.byokZeroNote)}
+        </p>
       </section>
 
       <PricingVessels matchedPlanId={workstyleMatch.planId} />
 
       <div className="pricing-folds">
-        <PricingFold id="compare" title={t(COPY.compareTitle)}>
+        <PricingFold id="compare" title={t(COPY.compareTitle)} preview={t(COPY.foldPreviewCompare)}>
           <p className="pricing-fold__note">{t(COPY.betaTierNote)}</p>
           {/* 좁은 화면: 가로 스크롤 없이 항목마다 네 등급을 나란히 */}
           <ul aria-label={t(COPY.compareTableLabel)} className="space-y-3 sm:hidden">
@@ -286,7 +342,7 @@ export function PricingPage() {
           <BusinessPlanPricingSection />
         </PricingFold>
 
-        <PricingFold id="plans" title={t(COPY.matcherTitle)}>
+        <PricingFold id="plans" title={t(COPY.matcherTitle)} preview={t(COPY.foldPreviewPlans)}>
           <PricingWorkstyleMatcher input={matcherInput} match={workstyleMatch} onChangeInput={setMatcherInput} />
           <Suspense fallback={null}>
             <LazyTeamPilotDemandSection
@@ -301,15 +357,15 @@ export function PricingPage() {
           </Suspense>
         </PricingFold>
 
-        <PricingFold id="credit-synergy-section" title={t(COPY.creditTitle)}>
+        <PricingFold id="credit-synergy-section" title={t(COPY.creditTitle)} preview={t(COPY.foldPreviewCredits)}>
           <CreditSubscriptionSynergyCard />
         </PricingFold>
 
-        <PricingFold id="trust" title={t(COPY.trustTitle)}>
+        <PricingFold id="trust" title={t(COPY.trustTitle)} preview={t(COPY.foldPreviewTrust)}>
           <TrustAndEpisodeCostSection />
         </PricingFold>
 
-        <PricingFold id="faq" title={t(COPY.faqTitle)}>
+        <PricingFold id="faq" title={t(COPY.faqTitle)} preview={t(COPY.foldPreviewFaq)}>
           <div className="grid gap-2.5">
             {[
               { q: COPY.faqFreeQ, a: COPY.faqFreeA },

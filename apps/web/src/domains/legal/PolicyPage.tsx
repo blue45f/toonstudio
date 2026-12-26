@@ -65,12 +65,12 @@ const POLICY_SUMMARIES: Record<PolicySlug, { ko: readonly string[]; en: readonly
   "privacy-policy": {
     ko: [
       "서비스 제공에 필요한 계정·이용 정보만 목적별로 구분해 처리합니다.",
-      "기기 안 AI와 MediaPipe 처리는 되도록 브라우저 안에서 하고, 밖으로 보내는 범위는 따로 안내합니다.",
+      "기기 안 AI와 얼굴·포즈 인식(MediaPipe)은 되도록 브라우저 안에서 하고, 밖으로 보내는 범위는 따로 안내합니다.",
       "사용자는 개인정보의 열람과 정정, 삭제, 처리 제한을 요청할 수 있습니다.",
     ],
     en: [
       "Only account and usage information needed to provide the service is processed, separated by purpose.",
-      "On-device AI and MediaPipe processing runs in the browser whenever possible, with transfer scope explained separately.",
+      "On-device AI and face/pose detection (MediaPipe) run in the browser whenever possible, with transfer scope explained separately.",
       "You can request to view, correct or delete your personal data, and to limit its processing.",
     ],
   },

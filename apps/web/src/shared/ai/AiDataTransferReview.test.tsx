@@ -98,4 +98,41 @@ describe("OpenRouter 요청 단위 미리보기", () => {
     expect(screen.getByText(/ToonStudio has not automatically verified/u)).toBeTruthy();
     expect(screen.getByText(/OpenRouter's own use of inputs and outputs/u)).toBeTruthy();
   });
+
+  it("예시 제공자 칩은 confirmed를 false로 되돌리고, 분류 알약 버튼은 select와 동기화된다", () => {
+    const onChange = vi.fn();
+    render(
+      <AiDataTransferPolicyFields
+        baseUrl={request.baseUrl}
+        keyLabel="합성 키"
+        keyAvailable
+        value={TEST_OPENROUTER_PRIVACY}
+        onChange={onChange}
+      />,
+    );
+    const vertexChip = screen.getByRole("button", { name: "google-vertex" });
+    expect(vertexChip.className).toContain("min-h-11");
+    fireEvent.click(vertexChip);
+    expect(onChange).toHaveBeenCalledWith({
+      ...TEST_OPENROUTER_PRIVACY,
+      allowedProviders: [...TEST_OPENROUTER_PRIVACY.allowedProviders, "google-vertex"],
+      confirmed: false,
+    });
+    cleanup();
+
+    const onComplete = vi.fn();
+    render(<AiDataTransferReview request={request} onComplete={onComplete} />);
+    const systemSummary = screen.getByText("시스템 지침 보기").closest("details");
+    expect(systemSummary?.open).toBe(false);
+    expect(screen.getByText("개인정보·민감정보는 전송할 수 없어요")).toBeTruthy();
+
+    const privatePill = screen.getByRole("button", { name: "비공개 창작 텍스트" });
+    expect(privatePill.className).toContain("min-h-11");
+    fireEvent.click(privatePill);
+    expect(privatePill.getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe("private");
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "확인한 내용 보내기" }));
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith({ ...TEST_PUBLIC_TRANSFER_CONSENT, dataClass: "private" });
+  });
 });

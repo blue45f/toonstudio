@@ -27,7 +27,6 @@ import { toast } from "@/shared/lib/toast-store";
 import { cn } from "@/shared/lib/utils";
 import { useDocumentTitle, useMetaDescription, usePageSocialMeta } from "@/shared/seo/use-document-title";
 
-import { PeerBenchmarkVisualBriefHud } from "./components/PeerBenchmarkVisualBriefHud";
 import { MembershipActivityPanel } from "./membership/MembershipActivityPanel";
 import { MembershipCreditGatePanel } from "./membership/MembershipCreditGatePanel";
 import { MembershipMePanel } from "./membership/MembershipMePanel";
@@ -190,23 +189,27 @@ export function MembershipPolicyPage() {
           </dl>
         </section>
 
-        <PageExtra>
-          <PeerBenchmarkVisualBriefHud
-            locale={pageLang}
-            testId="membership-policy-visual-hud"
-            buttonTestId="membership-policy-audio-btn"
-            title={
-              isEnglish
-                ? `Policy structure · ${filteredPlans.length}/${plans.length} tiers shown`
-                : `정책 구조 분포 · 등급 ${filteredPlans.length}/${plans.length}종 표시`
-            }
-            segments={[
-              { id: "plans", label: isEnglish ? "Shown tiers" : "표시 등급", count: filteredPlans.length, tone: "accent" },
-              { id: "rewards", label: isEnglish ? "Reward actions" : "적립 활동", count: activities.length, tone: "good" },
-              { id: "catalog", label: isEnglish ? "Total tiers" : "전체 등급", count: plans.length, tone: "muted" },
-            ]}
-          />
-        </PageExtra>
+        <section
+          aria-label={t(COPY.currencyStripLabel)}
+          className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
+          <div className="min-w-0 rounded-2xl border border-line bg-card p-4">
+            <p className="text-sm font-bold text-fg tabular-nums [word-break:keep-all]">
+              {t(COPY.currencyPointTitle)}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+              {t(COPY.currencyPointDesc)}
+            </p>
+          </div>
+          <div className="min-w-0 rounded-2xl border border-line bg-card p-4">
+            <p className="text-sm font-bold text-fg tabular-nums [word-break:keep-all]">
+              {t(COPY.currencyCreditTitle)}
+            </p>
+            <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
+              {t(COPY.currencyCreditDesc)}
+            </p>
+          </div>
+        </section>
 
         <MembershipCreditGatePanel formatter={formatter} />
 
