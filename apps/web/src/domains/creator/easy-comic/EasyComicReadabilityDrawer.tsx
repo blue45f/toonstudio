@@ -16,7 +16,7 @@ import Link from "@/shared/navigation/router-link";
 import type { EasyComicCharacter, EasyComicFormatId, EasyComicPanel } from "./easy-comic-catalog";
 import {
   analyzeUploadedCutImageWithGemini, auditComicPanelReadability,
-  CROP_9X16_LEFT_PCT, CROP_9X16_SAFE_WIDTH_PCT,
+  computeCrop9x16Bounds,
   resolveGeminiFreeVisionAvailability, runGeminiFreeVisionReadabilityAudit,
   type EasyComicQaCanvasOverlay, type EasyComicQaPin, type EasyComicQaPinCategory,
   type EasyComicQaPinSeverity, type GeminiVisionReadabilityResult,
@@ -124,6 +124,9 @@ export function EasyComicReadabilityDrawer({
 
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [uploadPreviewCanvas, setUploadPreviewCanvas] = useState<HTMLCanvasElement | null>(null);
+  const uploadCrop = uploadPreviewCanvas
+    ? computeCrop9x16Bounds(uploadPreviewCanvas.width, uploadPreviewCanvas.height)
+    : null;
   const [uploadErrorKo, setUploadErrorKo] = useState<string | null>(null);
   const [uploadVisionLoading, setUploadVisionLoading] = useState(false);
   const [uploadVisionResult, setUploadVisionResult] = useState<GeminiVisionReadabilityResult | null>(null);
@@ -317,7 +320,7 @@ export function EasyComicReadabilityDrawer({
           >
             <span className="inline-flex items-center gap-1.5">
               <Crop size={14} aria-hidden="true" className="shrink-0" />
-              9:16 세로 크롭 안전선 점검 (중앙 31.6%)
+              9:16 세로 크롭 안전선 점검 (실제 컷 비율)
             </span>
             <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-xs tabular-nums text-fg">
               {checkCrop9x16 ? (audit.crop9x16Safe ? "켜짐 · 안전" : "켜짐 · 이탈") : "꺼짐"}
@@ -523,7 +526,11 @@ export function EasyComicReadabilityDrawer({
                 <p className="truncate text-xs font-medium text-fg-2 [word-break:keep-all]">
                   업로드 파일: <strong className="text-fg">{uploadedFile.name}</strong>
                 </p>
-                <div className="relative min-h-36 overflow-hidden rounded-lg bg-panel outline-1 -outline-offset-1 outline-line/50">
+                <div
+                  data-testid="easy-comic-upload-image-bounds"
+                  style={uploadPreviewCanvas ? { width: `min(100%, ${240 * uploadPreviewCanvas.width / uploadPreviewCanvas.height}px)` } : undefined}
+                  className={`relative mx-auto overflow-hidden rounded-lg bg-panel outline-1 -outline-offset-1 outline-line/50 ${uploadPreviewCanvas ? "" : "min-h-36 flex flex-wrap items-center justify-center"}`}
+                >
                   {uploadPreviewCanvas ? (
                     <canvas
                       ref={uploadPreviewCanvasRef}
@@ -531,18 +538,19 @@ export function EasyComicReadabilityDrawer({
                       height={uploadPreviewCanvas.height}
                       role="img"
                       aria-label={`업로드한 컷 미리보기 — ${uploadedFile.name}`}
-                      className="block h-auto max-h-60 w-full object-contain"
+                      className="block h-auto w-full"
                     />
                   ) : (
                     <div className="flex min-h-36 items-center justify-center px-3 text-center text-xs text-fg-3 [word-break:keep-all]">
-                      {uploadedFile.name} (미리보기 준비 완료)
+                      {uploadedFile.name} (이미지 미리보기 없음)
                     </div>
                   )}
-                  {checkCrop9x16 ? (
+                  {checkCrop9x16 && uploadCrop && uploadPreviewCanvas ? (
                     <div
                       aria-hidden="true"
-                      style={{ left: `${CROP_9X16_LEFT_PCT}%`, width: `${CROP_9X16_SAFE_WIDTH_PCT}%` }}
-                      className="pointer-events-none absolute inset-y-0 border-x-2 border-dashed border-accent bg-accent/5"
+                      data-testid="easy-comic-upload-crop-guide"
+                      style={{ left: `${uploadCrop.x / uploadPreviewCanvas.width * 100}%`, top: `${uploadCrop.y / uploadPreviewCanvas.height * 100}%`, width: `${uploadCrop.width / uploadPreviewCanvas.width * 100}%`, height: `${uploadCrop.height / uploadPreviewCanvas.height * 100}%` }}
+                      className="pointer-events-none absolute border-2 border-dashed border-accent bg-accent/5"
                     />
                   ) : null}
                   {uploadPins.map((pin, idx) => {
@@ -555,8 +563,8 @@ export function EasyComicReadabilityDrawer({
                         aria-label={`업로드 컷 핀 ${idx + 1}: ${pin.titleKo}`}
                         aria-pressed={active}
                         onClick={() => setSelectedUploadPinId(pin.id)}
-                        style={{ left: `${pin.xPct}%`, top: `${pin.yPct}%` }}
-                        className="absolute flex size-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                        style={uploadPreviewCanvas ? { left: `${pin.xPct}%`, top: `${pin.yPct}%` } : undefined}
+                        className={`flex size-11 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent ${uploadPreviewCanvas ? "absolute -translate-x-1/2 -translate-y-1/2" : ""}`}
                       >
                         <span className={`inline-flex size-6 items-center justify-center rounded-full border font-mono text-xs font-bold tabular-nums shadow-sm ${pinMarkerStyle(pin.severity, active)}`}>
                           {idx + 1}

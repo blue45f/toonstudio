@@ -10,6 +10,7 @@ import {
   auditComicPanelReadability,
   buildGeminiFreeVisionRequest,
   computeCharacterFaceBoxes,
+  computeCrop9x16Bounds,
   computeReadabilityAutoFixPatch,
   computeRectIntersection,
   computeSfxStampBounds,
@@ -56,6 +57,13 @@ afterEach(() => {
 });
 
 describe("easy-comic-readability-qa (₩0 로컬 기하 점검 + 자동 좌표 보정)", () => {
+  it("실제 비율에 따라 가로·세로·정방·9:16·더 긴 세로 이미지의 중심을 유지한다", () => {
+    expect(computeCrop9x16Bounds(1600, 900)).toEqual({x: 546.875, y: 0, width: 506.25, height: 900});
+    expect(computeCrop9x16Bounds(420, 330)).toEqual({x: 117.1875, y: 0, width: 185.625, height: 330});
+    expect(computeCrop9x16Bounds(380, 380)).toEqual({x: 83.125, y: 0, width: 213.75, height: 380});
+    expect(computeCrop9x16Bounds(900, 1600)).toEqual({x: 0, y: 0, width: 900, height: 1600});
+    expect(computeCrop9x16Bounds(900, 2000)).toEqual({x: 0, y: 200, width: 900, height: 1600});
+  });
   it("기본 4컷 예시 중 3·4번 컷은 통과하고, 37자 이상·속삭임 컷은 모바일 축소 글자 주의를 정직하게 안내한다", () => {
     const project = createStarterEasyComicProject("four-cut-grid");
     const panel1 = auditComicPanelReadability(project.panels[0]!, project.formatId, 1);
@@ -321,6 +329,7 @@ describe("Gemini Free Tier 비전 점검 어댑터", () => {
       checkCrop9x16: true,
     });
     expect(spec.body.generationConfig.responseSchema).toEqual(GEMINI_VISION_QA_RESPONSE_SCHEMA);
+    expect(spec.body.contents[0].parts[0]).toEqual(expect.objectContaining({text: expect.stringContaining("44.20%")}));
 
     const fetchSpy = vi.fn(async () =>
       new Response(
