@@ -54,7 +54,7 @@ const facing: Readonly<Record<string, number>> = {
 };
 
 type Surface = readonly [x: number, top: number, z: number, yaw: number];
-// 바닥 중앙을 기준으로 측정한 실제 상판의 빈 자리(m). 받침이 이번 묶음에 없으면 바닥에 둔다.
+// 받침의 바닥 중앙을 기준으로 측정한 실제 상판의 빈 자리(m).
 const surfaces: Readonly<Record<string, Readonly<Record<string, Surface>>>> = {
   "webtoon-coffeehouse": {
     "meshy-prop-open-laptop": [0.665, 0.9284, 0.605, 0.13],
@@ -105,6 +105,10 @@ const surfaces: Readonly<Record<string, Readonly<Record<string, Surface>>>> = {
     "meshy-prop-atelier-desk-lamp": [0.276, 1.345, 0.395, 0],
   },
 };
+
+export function stageBundleSupportId(bundle: readonly StudioStageVerifiedMcpAssetEntry[], itemId: string) {
+  return bundle.find(host => surfaces[host.id]?.[itemId])?.id;
+}
 
 function measure(entry: StudioStageVerifiedMcpAssetEntry) {
   const [w, h, d] = STAGE_BUNDLE_DIMENSIONS[entry.id];

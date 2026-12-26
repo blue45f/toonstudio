@@ -317,6 +317,8 @@ function openCastPosition(occupied: readonly (readonly [number, number, number])
 export type StageSpawnSpec = {
   readonly entry: StudioStageActorCatalogEntry;
   readonly footprintMeters?: readonly [width: number, depth: number];
+  /** 이미 놓인 장르 가구의 균등 배율에 맞춘 누락품의 실제 높이. */
+  readonly surfaceHeightMeters?: number;
   /** 한 개의 검증된 소품 파일로 위치와 크기가 다른 개체를 함께 만든다. */
   readonly additionalPlacements?: StudioBg3dImportPlacement["additionalPlacements"];
   readonly gripTarget?: StudioBg3dImportPlacement["gripTarget"];
@@ -367,6 +369,10 @@ export async function importStageActors(
     || actors.some(({ entry }) => !canSelectStudioStageCatalogEntry(entry))
     || actors.some(({ entry }) => entry.rightsLicenseTier !== licenseName)
     || new Set(actors.map(({ entry }) => entry.sha256)).size !== actors.length) return false;
+  if (actors.some(item => item.surfaceHeightMeters !== undefined && (
+    !placementIsCurrent || item.entry.kind !== "stage-prop" || !item.positionOffset || item.gripTarget || first.initialCamera
+    || !Number.isFinite(item.surfaceHeightMeters) || item.surfaceHeightMeters <= 0 || item.surfaceHeightMeters > 10_000
+  ))) return false;
   if (actors.some(item => item.gripTarget && (
     actors.length !== 1 || !placementIsCurrent || item.entry.kind !== "stage-prop" || item.gripTarget.assetId !== item.entry.id
     || item.additionalPlacements || item.initialCamera || item.replaceInstanceId || item.positionOffset || item.poseId
@@ -403,6 +409,7 @@ export async function importStageActors(
   const files = await Promise.all(actors.map(({ entry }) => fetchStageActorEntryAsFile(entry, fetchImpl, session?.signal)))
     .catch(() => null);
   if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
+    || (first.surfaceHeightMeters !== undefined && placementIsCurrent && !placementIsCurrent())
     || (beside && !beside.isCurrent()) || (automatic && host.physicsRuntimeSourceRef?.current !== requestedScene)) return false;
   const offset = fit ? fit.offset : replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
     : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
@@ -427,7 +434,9 @@ export async function importStageActors(
   if (marks && marks.length !== actors.length) return false;
   const center = onlyProps || marks ? 0 : openCastPosition(occupied, duo);
   const locale = getLang();
-  const placements = actors.map(({ entry, positionOffset, rotationYRadians, poseId, additionalPlacements, gripTarget }, index): StudioBg3dImportPlacement => {
+  const placements = actors.map(({
+    entry, positionOffset, rotationYRadians, poseId, additionalPlacements, gripTarget, surfaceHeightMeters,
+  }, index): StudioBg3dImportPlacement => {
     const prop = entry.kind === "stage-prop";
     const label = locale === "ko" ? entry.labelKo : entry.labelEn;
     const mark = marks?.[index];
@@ -436,7 +445,7 @@ export async function importStageActors(
       ?? (duo && automatic ? (index === 0 ? 1 : -1) * Math.PI / 2 : undefined);
     const x = duo ? center + (index === 0 ? -0.65 : 0.65) : center;
     // 손에 든 소품은 그립이 크기와 위치를 정한다. 바닥 배치용 높이를 함께 보내면 가져오기가 거절된다.
-    const heightMeters = gripTarget ? undefined : entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
+    const heightMeters = gripTarget ? undefined : surfaceHeightMeters ?? entry.defaultHeightMeters ?? entry.furnitureHeightMeters;
     return {
       classification: prop ? "prop" : "character",
       ...(heightMeters !== undefined ? { heightMeters } : {}),
