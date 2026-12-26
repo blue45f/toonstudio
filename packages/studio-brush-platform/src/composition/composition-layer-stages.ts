@@ -629,12 +629,8 @@ export function countInkedPixels(frame: Uint8Array): number {
 }
 
 /**
- * Deterministic straight-alpha compositing onto an opaque background.
- * With an opaque backdrop the separable blend formula reduces to
- * `result = B(cb, cs) * as + cb * (1 - as)` per channel.
- *
- * Uses Float32Array (24-bit mantissa precision, halving memory vs Float64Array:
- * 96 MB -> 48 MB at 2K×2K) before rounding to 8-bit RGBA output.
+ * 불투명한 바탕 위에 레이어를 순서대로 합성한다. 중간 RGB를 픽셀별로
+ * 유지하면 별도 캔버스 없이 RGBA8로 출력할 때 한 번만 반올림할 수 있다.
  */
 export function compositeLayerFrames(
   frames: ReadonlyArray<{ frame: Uint8Array; composite: CompositionCompositeIR }>,
@@ -642,32 +638,25 @@ export function compositeLayerFrames(
   height: number,
   background: { r: number; g: number; b: number },
 ): Uint8Array {
-  const pixelCount = width * height;
-  const canvas = new Float32Array(pixelCount * 3);
-  for (let at = 0; at < pixelCount; at += 1) {
-    canvas[at * 3] = background.r;
-    canvas[at * 3 + 1] = background.g;
-    canvas[at * 3 + 2] = background.b;
-  }
-  for (const { frame, composite } of frames) {
-    for (let at = 0; at < pixelCount; at += 1) {
-      const base = at * 4;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let base = 0; base < pixels.length; base += 4) {
+    let { r, g, b } = background;
+    for (const { frame, composite } of frames) {
       const alpha = ((frame[base + 3] ?? 0) / 255) * composite.opacity;
       if (alpha === 0) continue;
-      for (let channel = 0; channel < 3; channel += 1) {
-        const cb = canvas[at * 3 + channel] ?? 0;
-        const cs = (frame[base + channel] ?? 0) / 255;
-        const blended = composite.blend === "multiply" ? cb * cs : cs;
-        canvas[at * 3 + channel] = blended * alpha + cb * (1 - alpha);
-      }
+      const remaining = 1 - alpha;
+      const multiply = composite.blend === "multiply";
+      const sourceR = (frame[base] ?? 0) / 255;
+      const sourceG = (frame[base + 1] ?? 0) / 255;
+      const sourceB = (frame[base + 2] ?? 0) / 255;
+      r = (multiply ? r * sourceR : sourceR) * alpha + r * remaining;
+      g = (multiply ? g * sourceG : sourceG) * alpha + g * remaining;
+      b = (multiply ? b * sourceB : sourceB) * alpha + b * remaining;
     }
-  }
-  const pixels = new Uint8Array(pixelCount * 4);
-  for (let at = 0; at < pixelCount; at += 1) {
-    pixels[at * 4] = Math.round((canvas[at * 3] ?? 0) * 255);
-    pixels[at * 4 + 1] = Math.round((canvas[at * 3 + 1] ?? 0) * 255);
-    pixels[at * 4 + 2] = Math.round((canvas[at * 3 + 2] ?? 0) * 255);
-    pixels[at * 4 + 3] = 255;
+    pixels[base] = Math.round(r * 255);
+    pixels[base + 1] = Math.round(g * 255);
+    pixels[base + 2] = Math.round(b * 255);
+    pixels[base + 3] = 255;
   }
   return pixels;
 }
