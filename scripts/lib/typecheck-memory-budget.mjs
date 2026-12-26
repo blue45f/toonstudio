@@ -9,6 +9,14 @@ const GIB = 1024 ** 3;
 export const MIB = 1024 ** 2;
 export const DEFAULT_HEAP_MB = 8192;
 export const MIN_SAFE_HEAP_MB = 1024;
+/** 워커 종료 직후의 일시적 가용량 부족만 제한적으로 다시 측정할 수 있다. */
+export class CoreMinimumHeapUnavailableError extends Error {
+  constructor() {
+    super("Core 타입 검사 워커의 최소 힙을 확보할 수 없습니다. 실행기의 가용 메모리를 확인하세요.");
+    this.name = "CoreMinimumHeapUnavailableError";
+  }
+}
+
 export const FREE_MEMORY_HEADROOM_RATIO = 0.8;
 export const DEFAULT_MAX_SOURCE_BYTES = 4 * MIB;
 export const WORKER_CONCURRENCY_MIN_FREE_BYTES = 12 * GIB;
@@ -281,7 +289,7 @@ function resolveCoreMemoryBudget(options, env, memory) {
     processFreeValid ? processAvailable : Infinity);
   const safeHeapMb = Math.floor(freeBytes * FREE_MEMORY_HEADROOM_RATIO / MIB);
   if (safeHeapMb < MIN_SAFE_HEAP_MB) {
-    throw new Error("Core 타입 검사 워커의 최소 힙을 확보할 수 없습니다. 실행기의 가용 메모리를 확인하세요.");
+    throw new CoreMinimumHeapUnavailableError();
   }
 
   const coreMemory = {
