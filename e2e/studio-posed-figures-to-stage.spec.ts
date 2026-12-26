@@ -1,4 +1,5 @@
-import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
@@ -14,6 +15,16 @@ import { readStage, type WebtoonScene } from "./helpers/studio-webtoon-scene";
 
 type Activate = (control: Locator) => Promise<void>;
 const figureNames = ["포즈 인형", "상대 인형"] as const;
+
+function watchCastFiles(page: Page) {
+  const files: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    const file = /\/3d\/webtoon-scenes\/((?:seoyun|dojin)-(?:mobile|desktop)\.glb)$/u.exec(path);
+    if (file) files.push(file[1]);
+  });
+  return files;
+}
 
 async function composePair(page: Page, info: TestInfo, activate: Activate) {
   await page.goto("/studio/poser", { waitUntil: "domcontentloaded" });
@@ -178,6 +189,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       const names = casting ? roles : figureNames;
       const { prepare, openTool, activate, diagnostics, saveDraft, assertClean } = createStudioStageJourney(baseURL, mobile);
       try {
+        const loaded = watchCastFiles(page);
         const record = attachBg3dEditorUiDiagnostics(page);
         diagnostics.push(record);
         await prepareBg3dEditorUiEnvironment(page, new URL(baseURL!).origin, record, { localDraftOnly: true });
@@ -251,11 +263,22 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const saved = await readStage(page, info, "posed-cut");
         expect(saved.scene.nodes).toHaveLength(6);
         checkSavedPair(saved.scene, ids, casting);
+        await writeFile(info.outputPath("posed-scene.json"), JSON.stringify(saved.scene));
+        if (casting && mobile) {
+          expect([...new Set(loaded)].sort()).toEqual(["dojin-mobile.glb", "seoyun-mobile.glb"]);
+          for (const [index, actor] of ["seoyun", "dojin"].entries()) {
+            const file = await readFile(`apps/web/public/assets/3d/webtoon-scenes/${actor}-mobile.glb`);
+            const id = saved.scene.nodes.find(node => node.id === ids[index])?.attachmentId;
+            expect(saved.scene.attachments.find(asset => asset.id === id)?.hash, actor)
+              .toBe("sha256:" + createHash("sha256").update(file).digest("hex"));
+          }
+        }
         await saveDraft(page);
         await page.close();
 
         await test.step("저장한 원고를 새 탭에서 열어 배역과 구도를 다시 편집한다", async () => {
           const fresh = await context.newPage();
+          const requestedAgain = watchCastFiles(fresh);
           await prepare(fresh, "/studio/canvas");
           await waitForStudioPageRestored(fresh, saved.sheet);
           await selectStudioLayerThroughNavigator(fresh, saved.layerId);
@@ -269,6 +292,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(items(reopened)).toHaveCount(6, { timeout: PREPARE });
           expect(await figureIds(reopened, names)).toEqual(ids);
           await renderedStageSample(reopened.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first());
+          if (casting) expect(requestedAgain).toEqual([]);
           await fresh.screenshot({ path: info.outputPath("posed-rooftop-reopened.png") });
         });
         assertClean();
