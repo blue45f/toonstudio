@@ -7,6 +7,7 @@ import {
 } from "../document/character-document-document";
 
 import { markCharacterGroomTopology, type CharacterGroomDocument } from "../groom/character-groom-document";
+import { operationSections, reuseCharacterRenderInputs, sameValue } from "./character-authoring-sections";
 import type { CharacterLinkedLayerDocument } from "../linked-layer/character-linked-layer";
 import type { CharacterPoseDocumentV3 } from "../pose-document/character-pose";
 import {
@@ -173,36 +174,6 @@ interface PreviewState {
 }
 
 const COMMAND_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,255}$/u;
-
-function sameValue(left: unknown, right: unknown): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
-}
-
-function operationSections(
-  before: CharacterDocumentV3,
-  after: CharacterDocumentV3,
-): readonly string[] {
-  const sections: readonly (keyof CharacterDocumentV3)[] = [
-    "model",
-    "compatibility",
-    "topology",
-    "recipe",
-    "deformation",
-    "groom",
-    "look",
-    "expression",
-    "pose",
-    "surfacePaint",
-    "surfaceInk",
-    "geometryStrokes",
-    "linkedLayers",
-    "camera",
-    "output",
-    "runtimeRequirements",
-    "sourceReceipts",
-  ];
-  return Object.freeze(sections.filter((section) => !sameValue(before[section], after[section])));
-}
 
 function replaceAtId<T>(
   values: readonly T[],
@@ -682,15 +653,16 @@ export class CharacterAuthoringAuthority {
     }
     const result = dispatchCharacterAuthoringCommand(this.#document, command);
     if (result.receipt.status !== "applied" && !(sessionEdit && result.receipt.status === "noop")) return result.receipt;
+    const after = reuseCharacterRenderInputs(this.#document, result.document, result.receipt.changedSections);
     const entry: HistoryEntry = Object.freeze({
       command,
       before: this.#document,
-      after: result.document,
+      after,
       sessionEdit,
       receipt: result.receipt,
     });
     sessionEdit?.apply();
-    this.#document = result.document;
+    this.#document = after;
     this.#undo.push(entry);
     if (this.#undo.length > this.#maxEntries) this.#undo.splice(0, this.#undo.length - this.#maxEntries);
     this.#redo = [];
@@ -711,7 +683,8 @@ export class CharacterAuthoringAuthority {
     }
     const staged = applyWithoutCommit(this.#document, command);
     if (staged.receipt.status !== "applied" && !(updating && staged.receipt.status === "noop")) return staged.receipt;
-    this.#preview = Object.freeze({ command, base: this.#document, candidate: staged.document });
+    const candidate = reuseCharacterRenderInputs(this.#document, staged.document, staged.receipt.changedSections);
+    this.#preview = Object.freeze({ command, base: this.#document, candidate });
     this.#emit();
     return staged.receipt;
   }
@@ -744,12 +717,13 @@ export class CharacterAuthoringAuthority {
   }
 
   #restoreHistoricalSnapshot(snapshot: CharacterDocumentV3): void {
-    this.#document = validateCharacterDocumentV3({
+    const validated = validateCharacterDocumentV3({
       ...snapshot,
       revision: this.#document.revision + 1,
       createdAt: this.#document.createdAt,
       updatedAt: new Date().toISOString(),
     });
+    this.#document = reuseCharacterRenderInputs(snapshot, validated, []);
   }
 
   undo(): boolean {

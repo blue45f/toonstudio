@@ -29,7 +29,8 @@ vi.mock("../../workspace/local-database-runtime", () => ({
 }));
 
 function deferThumbnails() {
-  // 화면 밖의 추천 카드는 WebGL 렌더를 요청하지 않는다.
+  // 시점 선택을 지원하되 화면 밖의 카드는 WebGL 렌더를 요청하지 않도록 둔다.
+  vi.stubGlobal("WebGL2RenderingContext", class {});
   vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
 }
 beforeEach(() => { rows.clear(); deferThumbnails(); });
@@ -61,6 +62,7 @@ it("설정을 원고에 쓰지 않고 같은 작업실에서만 유지하며 다
   vi.stubGlobal("WebGL2RenderingContext", undefined);
   panel.rerender(<Workspace model="seo" show />);
   expect(screen.getByText(/3D 미리보기를 사용할 수 없어/)).toBeTruthy();
+  expect(screen.queryByRole("group", { name: "헤어 카드 시점" })).toBeNull();
   expect(keep().getAttribute("aria-checked")).toBe("true");
   panel.rerender(<Workspace model="seo" show={false} />);
   deferThumbnails();
