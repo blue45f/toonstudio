@@ -7,12 +7,11 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DiscoverHubPage } from "@/domains/catalog/DiscoverHubPage";
-import type { DiscoverHomeSnapshot } from "@/domains/catalog/discover-home";
 import { useI18n } from "@/shared/lib/i18n";
 import type { Title } from "@/shared/lib/types";
 
-import { ReferenceCreatorDashboard } from "./ReferenceCreatorDashboard";
+import { DiscoverHubPage } from "./DiscoverHubPage";
+import type { DiscoverHomeSnapshot } from "./discover-home";
 
 const resource = vi.hoisted(() => ({ read: vi.fn(), reload: vi.fn() }));
 vi.mock("@/platform/use-api-resource", () => ({ useApiResource: resource.read }));
@@ -112,30 +111,7 @@ afterEach(() => {
   useI18n.setState({ lang: initialLanguage });
 });
 
-describe("홈(/)과 탐색(/discover) 첫 화면 1결정 계약", () => {
-  it("홈(/)은 1개의 주 행동(그리기)과 3장의 시각 카드를 유지하고 베타 0원 고지를 보존한다", () => {
-    const { container } = render(
-      <MemoryRouter initialEntries={["/"]}>
-        <ReferenceCreatorDashboard />
-      </MemoryRouter>,
-    );
-
-    const dashboard = container.querySelector<HTMLElement>('[data-first-screen-decision="home"]');
-    expect(dashboard).not.toBeNull();
-    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-
-    const hero = container.querySelector<HTMLElement>('[data-home-band="hero"]');
-    expect(hero?.querySelectorAll('[data-tone="fill"]')).toHaveLength(1);
-    expect(hero?.querySelector('[data-primary-decision="draw"]')).not.toBeNull();
-    expect(screen.getByText("베타 운영 중 · 지금은 결제 없음 · 1인 개발")).toBeTruthy();
-
-    const startBand = container.querySelector<HTMLElement>('[data-home-band="start"]');
-    expect(startBand?.getAttribute("data-first-screen-cards")).toBe("3");
-    const cards = within(startBand!).getAllByRole("link");
-    expect(cards.length).toBeLessThanOrEqual(3);
-    expect(cards).toHaveLength(3);
-  });
-
+describe("탐색(/discover) 첫 화면 1결정 계약", () => {
   it("탐색(/discover) 첫 화면은 1차 검색 행동과 최대 3장의 썸네일 우선 대표 카드·1줄 캡션만 노출한다", () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/discover"]}>
@@ -207,20 +183,15 @@ describe("홈(/)과 탐색(/discover) 첫 화면 1결정 계약", () => {
     expect(genreDisclosure.textContent ?? "").not.toMatch(/[가-힣]/u);
   });
 
-  it("수정된 홈·탐색 CSS는 원시 색·보라(270~320°)·transition: all·backdrop-filter 0건이며 감속·고대비 가드를 갖춘다", () => {
-    for (const file of [
-      "apps/web/src/domains/marketing/home-scene-reel/home-cover.css",
-      "apps/web/src/domains/marketing/home-bands/home-bands.css",
-      "apps/web/src/domains/catalog/discover-cover-reel.css",
-    ]) {
-      const css = stripComments(readRepo(file));
-      expect(css.match(/#[0-9a-fA-F]{3,8}\b/gu) ?? [], `${file} raw hex`).toEqual([]);
-      expect(css.match(/\b(?:rgba?|hsla?)\s*\(/gu) ?? [], `${file} rgb/hsl`).toEqual([]);
-      expect(css.match(/transition(?:-property)?\s*:\s*[^;]*\ball\b/gu) ?? [], `${file} transition: all`).toEqual([]);
-      expect(css.match(/backdrop-filter\s*:/gu) ?? [], `${file} backdrop-filter`).toEqual([]);
-      expect(extractOklchHues(css).filter((hue) => hue >= 270 && hue <= 320), `${file} violet hues`).toEqual([]);
-      expect(css, `${file} reduced motion`).toContain("@media (prefers-reduced-motion: reduce)");
-      expect(css, `${file} forced colors`).toContain("@media (forced-colors: active)");
-    }
+  it("수정된 탐색 CSS는 원시 색·보라(270~320°)·transition: all·backdrop-filter 0건이며 감속·고대비 가드를 갖춘다", () => {
+    const file = "apps/web/src/domains/catalog/discover-cover-reel.css";
+    const css = stripComments(readRepo(file));
+    expect(css.match(/#[0-9a-fA-F]{3,8}\b/gu) ?? [], `${file} raw hex`).toEqual([]);
+    expect(css.match(/\b(?:rgba?|hsla?)\s*\(/gu) ?? [], `${file} rgb/hsl`).toEqual([]);
+    expect(css.match(/transition(?:-property)?\s*:\s*[^;]*\ball\b/gu) ?? [], `${file} transition: all`).toEqual([]);
+    expect(css.match(/backdrop-filter\s*:/gu) ?? [], `${file} backdrop-filter`).toEqual([]);
+    expect(extractOklchHues(css).filter((hue) => hue >= 270 && hue <= 320), `${file} violet hues`).toEqual([]);
+    expect(css, `${file} reduced motion`).toContain("@media (prefers-reduced-motion: reduce)");
+    expect(css, `${file} forced colors`).toContain("@media (forced-colors: active)");
   });
 });
