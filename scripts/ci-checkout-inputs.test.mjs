@@ -302,7 +302,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
       ...[...STUDIO_STAGE_ALL_ACTOR_ENTRIES, ...packs, ...models].flatMap(({ assetUrl, thumbnailUrl }) =>
         [assetUrl, thumbnailUrl].filter(Boolean)),
       folder + "webtoon-scene-manifest.json",
-      ...WEBTOON_STAGE_CAST.map((actor) => folder + "poses/" + actor + ".webp"),
+      ...WEBTOON_STAGE_CAST.flatMap((actor) => ["poses", "expressions"].map((kind) => folder + kind + "/" + actor + ".webp")),
       ...WEBTOON_STAGE_SCENES.flatMap(({ id }) => ["", "-set"].flatMap((suffix) => [
         folder + id + suffix + ".webp", folder + "previews/" + id + suffix + ".webp",
       ])),
@@ -320,6 +320,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   assert(urls.includes("/assets/3d/webtoon-scenes/riverside-promenade-desktop.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/dahye-mobile.glb"));
   assert(urls.includes("/assets/3d/webtoon-scenes/poses/seoyun.webp"));
+  assert(urls.includes("/assets/3d/webtoon-scenes/expressions/seoyun.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/window-call-set.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/bundle-noir-detective-nightshift.webp"));
   assert(urls.includes("/assets/3d/webtoon-scenes/previews/location-tripo-stage-detective-office.webp"));
