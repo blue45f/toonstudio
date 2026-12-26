@@ -101,8 +101,8 @@ export function PoserLightingVisualStrip({
                   onClick={() => onSelectLightingMood(mood.id)}
                   className={
                     active
-                      ? "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      : "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      ? "inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-xl border border-accent bg-accent-soft px-3 py-2 text-xs font-semibold text-accent transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      : "inline-flex min-h-11 min-w-11 cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-2 text-xs font-semibold text-fg-2 transition-colors motion-reduce:transition-none hover:border-line-strong hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   }
                 >
                   <Sun size={14} aria-hidden="true" />

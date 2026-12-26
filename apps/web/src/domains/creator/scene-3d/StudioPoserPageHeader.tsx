@@ -105,12 +105,10 @@ export function StudioPoserPageTools({ chrome, tool, fallback, isKo, onChoose }:
 }): ReactElement {
   return (
     <>
-      {chrome.tools.map((item) => (
-        <div key={item.id} hidden={tool !== item.id} data-poser-page-tool={item.id}
-          className="max-h-[46%] shrink-0 overflow-y-auto overscroll-contain border-t border-line/70 p-3">
-          {item.lazy && tool !== item.id ? null : item.content ?? fallback}
-        </div>
-      ))}
+      {chrome.tools.map((item) => {
+        const shown = tool === item.id || (tool === null && Boolean(item.defaultOpen));
+        return (<div key={item.id} hidden={!shown} data-poser-page-tool={item.id} className="max-h-[46%] shrink-0 overflow-y-auto overscroll-contain border-t border-line/70 p-3">{item.lazy && !shown ? null : item.content ?? fallback}</div>);
+      })}
       <StudioPoserToolRow tool={tool} tools={chrome.tools} isKo={isKo} onChoose={onChoose} />
     </>
   );

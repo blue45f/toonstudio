@@ -191,7 +191,7 @@ export function StudioPoserStoryboardStagingBar({
                       data-testid={`studio-poser-5lens-cut-${cut.cutNumber}`}
                       aria-pressed={selected}
                       onClick={() => setSelectedCutIndex(index)}
-                      className={`min-h-11 rounded-lg border px-2.5 py-1 text-xs tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                      className={`min-h-11 min-w-11 rounded-lg border px-2.5 py-1 text-xs tabular-nums focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                         selected
                           ? "border-accent bg-accent-soft font-semibold text-accent"
                           : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg"

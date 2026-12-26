@@ -12,7 +12,7 @@
  *   패널이 열릴 때 자동으로 적용한다. 알 수 없는 id는 무시하고 빈 포저를 연다.
  */
 
-import { Aperture, ArrowLeft, Box, Clapperboard, Download, Layers, MessageCircle, Shapes, Shirt, Sun, Users, Zap } from "lucide-react";
+import { Aperture, ArrowLeft, Box, Camera, Clapperboard, Download, Layers, MessageCircle, Shapes, Shirt, Sun, Users, Zap } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
@@ -41,6 +41,17 @@ import { WorkbenchSheet } from "../studio-shell/WorkbenchSheet";
 import type { StudioPoserPageTool } from "./StudioPoserToolRow";
 import { StudioPoserBootNotice } from "./StudioPoserBootNotice";
 import { PoserLightingVisualStrip } from "./PoserLightingVisualStrip";
+import { PoserPhotoPresetGallery } from "./PoserPhotoPresetGallery";
+import {
+  DEFAULT_POSER_FINE_TUNE_VALUES,
+  resolveCameraLensFromFov,
+  resolveLightingFromCoordinates,
+  resolveQuickCameraLensFromAngle,
+  resolveTimeOfDayFromLightingMood,
+  type PoserFineTuneValues,
+  type PoserPhotoPreset,
+  type PoserPhotoPresetId,
+} from "./poser-photo-presets";
 import { StudioPoserStoryboardStagingBar } from "./StudioPoserStoryboardStagingBar";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 
@@ -169,6 +180,8 @@ export function StudioPoserPage(): ReactElement {
   const [activePosePresetId, setActivePosePresetId] = useState<string | null>(
     starterPresetId ?? null,
   );
+  const [activePhotoPresetId, setActivePhotoPresetId] = useState<PoserPhotoPresetId | null>(null);
+  const [fineTune, setFineTune] = useState<PoserFineTuneValues>(DEFAULT_POSER_FINE_TUNE_VALUES);
   const [sheet, setSheet] = useState<"target" | "body" | "scene-tools" | null>(null);
   const [activeExpression, setActiveExpression] = useState<QuickExpressionPresetId>("calm");
   const [activeBodyPreset, setActiveBodyPreset] = useState<StudioMannequinBodyPresetId>("neutral");
@@ -240,6 +253,60 @@ export function StudioPoserPage(): ReactElement {
     [captureMode, pickLang, prepareCut],
   );
 
+  async function handleApplyPhotoPreset(preset: PoserPhotoPreset): Promise<void> {
+    setActivePhotoPresetId(preset.id);
+    setCameraLens(preset.cameraLensId);
+    setSelectedShotId(preset.shotId);
+    setJointSolver(preset.solverId);
+    setFineTune(preset.fineTune);
+    setCameraRequest((prev) => ({ fovDeg: preset.fovDeg, nonce: prev.nonce + 1 }));
+    setSolverRequest((prev) => ({ solverId: preset.solverId, nonce: prev.nonce + 1 }));
+    setLightingMoodRequest((prev) => ({ moodId: preset.lightingMoodId, nonce: prev.nonce + 1 }));
+    quickActionRef.current?.applyCameraLens(preset.quickCameraLensId);
+    quickActionRef.current?.applyLightingTimeOfDay(preset.mannequinTimeOfDay);
+    const applied = (await applyBodyRef.current?.({}, preset.posePresetId)) ?? true;
+    if (applied) {
+      setActivePosePresetId(preset.posePresetId);
+      recordCharacterLabTelemetry({
+        source: "poser-studio",
+        cameraLensMm: preset.lensMm,
+        posePresetId: preset.posePresetId,
+      });
+    }
+  }
+
+  function handleChangeFineTune(patch: Partial<PoserFineTuneValues>): void {
+    const next: PoserFineTuneValues = { ...fineTune, ...patch };
+    setFineTune(next);
+    setActivePhotoPresetId(null);
+    if (patch.fovDeg !== undefined) {
+      setCameraLens(resolveCameraLensFromFov(next.fovDeg));
+      setCameraRequest((prev) => ({ fovDeg: next.fovDeg, nonce: prev.nonce + 1 }));
+    }
+    if (patch.cameraXDeg !== undefined) {
+      const prevQuick = resolveQuickCameraLensFromAngle(fineTune.cameraXDeg, next.fovDeg);
+      const nextQuick = resolveQuickCameraLensFromAngle(next.cameraXDeg, next.fovDeg);
+      if (nextQuick !== prevQuick) {
+        quickActionRef.current?.applyCameraLens(nextQuick);
+        setCameraRequest((prev) => ({ fovDeg: next.fovDeg, nonce: prev.nonce + 1 }));
+      }
+    }
+    if (patch.lightAzimuthDeg !== undefined || patch.lightElevationDeg !== undefined) {
+      const resolved = resolveLightingFromCoordinates(next.lightAzimuthDeg, next.lightElevationDeg);
+      setLightingMoodRequest((prev) => ({ moodId: resolved.moodId, nonce: prev.nonce + 1 }));
+      quickActionRef.current?.applyLightingTimeOfDay(resolved.timeOfDay);
+    }
+  }
+
+  function handleResetFineTune(): void {
+    setActivePhotoPresetId(null);
+    setFineTune(DEFAULT_POSER_FINE_TUNE_VALUES);
+    setCameraLens("manga-18mm-foreshorten");
+    setCameraRequest((prev) => ({ fovDeg: DEFAULT_POSER_FINE_TUNE_VALUES.fovDeg, nonce: prev.nonce + 1 }));
+    setLightingMoodRequest((prev) => ({ moodId: "morning-sun", nonce: prev.nonce + 1 }));
+    quickActionRef.current?.applyLightingTimeOfDay("dawn");
+  }
+
   function renderPageQuickGizmoBar(controls: Studio3dPoseQuickGizmoBarProps) {
     function applyHandGrip(id: HandGripQuickPresetId) {
       controls.onApplyHandGrip(id);
@@ -280,6 +347,22 @@ export function StudioPoserPage(): ReactElement {
   }
 
   const tools: readonly StudioPoserPageTool[] = [
+    { id: "presets", label: pickLang("구도 프리셋", "Photo presets"), icon: Camera, defaultOpen: true, content: (
+      <PoserPhotoPresetGallery
+        activePresetId={activePhotoPresetId}
+        fineTune={fineTune}
+        activeSolverId={jointSolver}
+        onApplyPreset={(preset) => {
+          void handleApplyPhotoPreset(preset);
+        }}
+        onChangeFineTune={handleChangeFineTune}
+        onSelectSolver={(solverId) => {
+          setJointSolver(solverId);
+          setSolverRequest((prev) => ({ solverId, nonce: prev.nonce + 1 }));
+        }}
+        onResetFineTune={handleResetFineTune}
+      />
+    ) },
     { id: "quick", label: pickLang("빠른 조절", "Quick controls"), icon: Zap },
     { id: "lens", label: pickLang("투시·균형", "Lens & balance"), icon: Aperture, content: (
       <section
@@ -298,13 +381,15 @@ export function StudioPoserPage(): ReactElement {
                   aria-pressed={cameraLens === item.id}
                   title={pickLang(item.ko, item.en)}
                   onClick={() => {
+                    setActivePhotoPresetId(null);
                     setCameraLens(item.id);
+                    setFineTune((prev) => ({ ...prev, fovDeg: item.fovDeg }));
                     setCameraRequest((prev) => ({ fovDeg: item.fovDeg, nonce: prev.nonce + 1 }));
                   }}
                   className={
                     cameraLens === item.id
-                      ? "inline-flex min-h-11 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold tabular-nums text-accent transition-colors [word-break:keep-all]"
-                      : "inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium tabular-nums text-fg-2 transition-colors hover:border-line-strong hover:text-fg [word-break:keep-all]"
+                      ? "inline-flex min-h-11 min-w-11 items-center gap-1 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold tabular-nums text-accent transition-colors motion-reduce:transition-none [word-break:keep-all]"
+                      : "inline-flex min-h-11 min-w-11 items-center gap-1 rounded-lg border border-line bg-card px-2.5 text-xs font-medium tabular-nums text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
                   }
                 >
                   <LensFovConeSvg focalMm={item.lensMm} className="h-5 w-7 shrink-0" />
@@ -360,8 +445,8 @@ export function StudioPoserPage(): ReactElement {
                   }}
                   className={
                     jointSolver === item.id
-                      ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors [word-break:keep-all]"
-                      : "min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg [word-break:keep-all]"
+                      ? "min-h-11 min-w-11 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-semibold text-accent transition-colors motion-reduce:transition-none [word-break:keep-all]"
+                      : "min-h-11 min-w-11 rounded-lg border border-line bg-card px-2.5 text-xs font-medium text-fg-2 transition-colors hover:border-line-strong hover:text-fg motion-reduce:transition-none [word-break:keep-all]"
                   }
                 >
                   {pickLang(item.shortKo, item.shortEn)}
@@ -385,8 +470,11 @@ export function StudioPoserPage(): ReactElement {
             activeLensMm={activeLens.lensMm}
             activeSolverLabel={pickLang(activeSolver.shortKo, activeSolver.shortEn)}
             lightingMoodId={lightingMoodRequest.moodId}
-            onSelectLightingMood={(moodId) =>
-              setLightingMoodRequest((prev) => ({ moodId, nonce: prev.nonce + 1 }))}
+            onSelectLightingMood={(moodId) => {
+              setActivePhotoPresetId(null);
+              setLightingMoodRequest((prev) => ({ moodId, nonce: prev.nonce + 1 }));
+              quickActionRef.current?.applyLightingTimeOfDay(resolveTimeOfDayFromLightingMood(moodId));
+            }}
           />
     ) },
     { id: "emotion", label: pickLang("대사로 추천", "Suggest from lines"), icon: MessageCircle, lazy: true, content: (
@@ -439,7 +527,9 @@ export function StudioPoserPage(): ReactElement {
               activePosePresetId as StudioAsset3dMannequinPosePresetId | undefined
             }
             onApplyStaging={async (plan) => {
+              setActivePhotoPresetId(null);
               setCameraLens(plan.cameraLensId);
+              setFineTune((prev) => ({ ...prev, fovDeg: plan.cameraFovDeg }));
               setCameraRequest((prev) => ({ fovDeg: plan.cameraFovDeg, nonce: prev.nonce + 1 }));
               setJointSolver(plan.solverId);
               setSolverRequest((prev) => ({ solverId: plan.solverId, nonce: prev.nonce + 1 }));
@@ -455,7 +545,9 @@ export function StudioPoserPage(): ReactElement {
               return saved;
             }}
             onRestoreSnapshot={async (snapshot) => {
+              setActivePhotoPresetId(null);
               setCameraLens(snapshot.cameraLensId);
+              setFineTune((prev) => ({ ...prev, fovDeg: snapshot.cameraFovDeg }));
               setCameraRequest((prev) => ({ fovDeg: snapshot.cameraFovDeg, nonce: prev.nonce + 1 }));
               setJointSolver(snapshot.solverId);
               setSolverRequest((prev) => ({ solverId: snapshot.solverId, nonce: prev.nonce + 1 }));
@@ -502,7 +594,7 @@ export function StudioPoserPage(): ReactElement {
       {/* 독립 페이지라 문서 제목(h1)이 필요하다 — 패널 제목은 섹션용 h2라 별도로 둔다. */}
       <h1 className="sr-only">{pickLang("포즈 스튜디오", "Pose Studio")}</h1>
       {captureMode === "canvas" && legacy ? (
-        <div className="flex shrink-0 justify-center border-b border-line p-1"><button type="button" title={pickLang("이전 포즈 컷 복구", "Recover previous pose")} aria-label={pickLang("이전 포즈 컷 복구", "Recover previous pose")} className="min-h-11 rounded-md border border-line px-2.5 text-xs [word-break:keep-all]" onClick={() => {
+        <div className="flex shrink-0 justify-center border-b border-line p-1"><button type="button" title={pickLang("이전 포즈 컷 복구", "Recover previous pose")} aria-label={pickLang("이전 포즈 컷 복구", "Recover previous pose")} className="min-h-11 min-w-11 rounded-md border border-line px-2.5 text-xs [word-break:keep-all]" onClick={() => {
               try {
                 const href = prepareCut(legacy);
                 window.sessionStorage.removeItem(LEGACY_POSER_CUT_KEY);
