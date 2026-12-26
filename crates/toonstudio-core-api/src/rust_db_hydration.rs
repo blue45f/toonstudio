@@ -193,7 +193,7 @@ impl WriteFaultInjector {
     pub(crate) fn should_fail(&self) -> bool {
         if self
             .skip_ok
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
                 (v > 0).then(|| v - 1)
             })
             .is_ok()
@@ -201,7 +201,7 @@ impl WriteFaultInjector {
             return false;
         }
         self.fail_count
-            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
                 (v > 0).then(|| v - 1)
             })
             .is_ok()

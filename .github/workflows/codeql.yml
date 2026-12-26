@@ -30,10 +30,11 @@ jobs:
     # PR 종료(닫힘·병합) 이벤트는 동일 PR 동시성 그룹으로 이전 실행을 즉시 취소하고 러너를 쓰지 않고 건너뛴다.
     if: (github.event_name != 'pull_request' || github.event.action != 'closed') && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
-    # javascript-typescript 분석은 이 모노레포에서 60분을 넘겨 timeout으로 취소되며,
-    # 그 결과 SARIF가 업로드되지 않아 code scanning이 "설정 오류"로 보이며 경고 상태로 남는다.
-    # 다른 언어는 한참 안에 끝나므로 여유를 두되 무한정 붙잡지 않도록 상한은 유지한다.
-    timeout-minutes: 180
+    # javascript-typescript 분석은 이 모노레포에서 180분 상한에 걸려
+    # SARIF 업로드 전에 취소됐다(run 51565716956, 51771994340).
+    # 기존 공통 분석 제외 설정을 유지하고 호스티드 러너 최대 360분 이내인
+    # 300분 상한으로 분석 완료 시간을 확보한다.
+    timeout-minutes: 300
     permissions:
       actions: read
       contents: read
@@ -69,8 +70,13 @@ jobs:
 
   analyze-swift:
     name: Analyze (swift)
-    # Capacitor 9 builds the local iOS package with the Xcode 27 toolchain.
-    runs-on: xcode-27
+    # CodeQL은 Xcode 27(Swift 6.4)·macOS 27에서 빌드 추적을 지원하지 않는다
+    # (github/codeql#22742, GitHub Community Discussion #210464). xcode-27 러너에서는
+    # SwiftPM의 sandbox-exec가 Bad CPU type in executable로 실패한다(run 51818281933).
+    # 릴리스 빌드는 Xcode 27이 필요하지만, Capacitor 9 패키지가 swift-tools 5.9/6.0과
+    # iOS 16을 선언하므로 분석용 빌드는 macOS 26·Xcode 26으로 컴파일한다.
+    # CodeQL Swift build-mode: none 지원(2027년 상반기 예정) 이후 다시 검토한다.
+    runs-on: macos-26
     # Swift는 default setup 자동 빌드(autobuild)로는 빌드할 수 없어 수동 빌드로만 분석한다.
     # 원인: Xcode 프로젝트가 깨끗한 체크아웃에는 없는 Capacitor 생성물
     # (App/App/public, App/App/capacitor.config.json, App/App/config.xml — 모두
@@ -91,6 +97,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Select Xcode 26 toolchain
+        run: |
+          set -euo pipefail
+          xcode_app="$(find /Applications -maxdepth 1 -name 'Xcode_26*.app' \( -type d -o -type l \) | sort -V | tail -n 1)"
+          if [ -z "$xcode_app" ]; then
+            echo "::error::macos-26 러너에서 Xcode 26.x를 찾지 못했다"
+            exit 1
+          fi
+          sudo xcode-select -s "$xcode_app/Contents/Developer"
+          xcodebuild -version
+          if ! /usr/bin/pgrep -q oahd; then
+            sudo softwareupdate --install-rosetta --agree-to-license
+          fi
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
