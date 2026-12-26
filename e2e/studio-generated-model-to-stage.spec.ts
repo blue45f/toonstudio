@@ -8,7 +8,7 @@ import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 import { assertDrawingNetwork, installDrawingNetwork } from "./helpers/studio-ai-drawing-layer-fixture";
 import { activateDrawingControl } from "./helpers/studio-ai-drawing-layer-ui";
 import { openDrawingEditor } from "./helpers/studio-canvas-entry";
-import { changedArea, frameSample, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
+import { changedArea, checkStageAssistantLayout, checkStudioToolLayout, frameSample, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 test.afterEach(async ({ page }, info) => { await assertDrawingNetwork(page, info); });
 
@@ -57,6 +57,7 @@ async function expectStageHistory(page: Page, info: TestInfo) {
   const restored = await renderedStageSample(canvas, undefined, 45_000);
   expect(changedArea(undone, restored)).toBeGreaterThan(0.01);
   await page.screenshot({ path: info.outputPath("model-restored.png") });
+  await checkStageAssistantLayout(page, info, "model-restored");
 }
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
@@ -103,6 +104,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       await inputs.getByLabel("정면", { exact: true }).evaluate(node =>
         node.closest("label")?.parentElement?.parentElement?.scrollIntoView({ block: "center" }));
       await page.screenshot({ path: info.outputPath("character-views.png") });
+      await checkStudioToolLayout(page, info, "character-views", '[role="tabpanel"][aria-labelledby$="multiview-to-3d"]');
       const sizes = await inputs.locator('input[type="file"], button, select').evaluateAll(nodes =>
         nodes.map(node => Math.min(node.getBoundingClientRect().width, node.getBoundingClientRect().height)));
       expect(Math.min(...sizes)).toBeGreaterThanOrEqual(44);

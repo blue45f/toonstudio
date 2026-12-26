@@ -6,7 +6,7 @@ import { openStudioBg3dProfessionalMode } from "../scripts/lib/studio-bg3d-ui-in
 
 import { selectBg3dUiTask } from "./helpers/studio-bg3d-editor-ui-journey.mjs";
 import {
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant,
+  changedArea, checkStageAssistantLayout, checkStudioToolLayout, createStudioStageJourney, frameSample, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant,
 } from "./helpers/studio-stage-journey";
 
 const sets = [
@@ -60,6 +60,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
       const card = picker.getByTestId("bg3d-varco3d-diorama-catalog-section");
       await card.evaluate(node => node.scrollIntoView({ block: "center" }));
       await page.screenshot({ path: info.outputPath("set-props.png") });
+      await checkStudioToolLayout(page, info, "set-props", '[data-testid="bg3d-varco3d-diorama-catalog-section"]');
       const hit = await card.locator("select, button").evaluateAll(nodes =>
         nodes.map(node => Math.min(node.getBoundingClientRect().width, node.getBoundingClientRect().height)));
       expect(Math.min(...hit)).toBeGreaterThanOrEqual(44);
