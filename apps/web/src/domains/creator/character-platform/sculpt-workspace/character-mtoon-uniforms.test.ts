@@ -76,6 +76,32 @@ describe.each([
     geometry.dispose();
   });
 
+  it("붙여 쓴 헤어 재질 이름도 내선을 정리하고 얼굴·의자 이름은 건드리지 않는다", () => {
+    const scene = new Scene(), geometry = new BufferGeometry();
+    const hairMat = hairMaterial("HairMat"), mainHair = hairMaterial("MainHair"), fringe = hairMaterial("fringe01");
+    const bang = hairMaterial("bang01"), chair = hairMaterial("Chair"), ribbon = hairMaterial("HairRibbon");
+    const face = hairMaterial("Face_00_SKIN");
+    const hairMesh = new Mesh(geometry, [hairMat, mainHair, fringe, bang]);
+    hairMesh.name = "Body";
+    const other = new Mesh(geometry, [ribbon, face]);
+    other.name = "HairMesh";
+    const prop = new Mesh(geometry, chair);
+    prop.name = "Seat";
+    scene.add(hairMesh, other, prop);
+    expect(applyToonMaterialUniformsToVrm({ scene })).toMatchObject({ hairSuppressedMaterials: 4 });
+    for (const part of [hairMat, mainHair, fringe, bang]) {
+      expect(part.outlineLightingMixFactor).toBe(0.35);
+      expect(part.userData.shaperHairInlineSuppressed).toBe(true);
+    }
+    for (const part of [chair, ribbon, face]) {
+      expect(part.outlineLightingMixFactor).toBe(1);
+      expect(part.userData.shaperHairInlineSuppressed).toBe(false);
+      expect(part.outlineWidthFactor).toBeCloseTo(0.00092, 8);
+    }
+    for (const part of [hairMat, mainHair, fringe, bang, chair, ribbon, face]) part.dispose();
+    geometry.dispose();
+  });
+
   it("얼굴·의상과 별도 가닥, 원래 선이 없거나 부드러운 헤어에는 대비를 덮어쓰지 않는다", () => {
     const scene = new Scene(), geometry = new BufferGeometry();
     const skin = hairMaterial("Face_00_SKIN"), jacket = hairMaterial("Jacket"), chair = hairMaterial("Chair");

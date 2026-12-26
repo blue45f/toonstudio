@@ -140,13 +140,28 @@ const HEX_COLOR_RE = /^#[0-9a-f]{6}$/iu;
 // MToon 외곽선은 원본 선색에 조명과 표면색을 곱한다. 내선을 정리할 때도 선색의 65% 이상을 남긴다.
 const HAIR_OUTLINE_LIGHTING_LIMIT = 0.35;
 
+function splitCompoundPartName(name: string): string {
+  return name
+    .replace(/([a-z\d])([A-Z])/gu, "$1 $2")
+    .replace(/([A-Za-z])(\d)/gu, "$1 $2")
+    .replace(/(\d)([A-Za-z])/gu, "$1 $2");
+}
+
+function classifyToonPartName(name: string): ReturnType<typeof classifyMeshName> {
+  const direct = classifyMeshName(name);
+  if (direct.protected || direct.slot) return direct;
+  // HairMat·MainHair·fringe01처럼 붙여 쓴 이름은 경계를 나눈 뒤에야 헤어로 읽힌다.
+  const split = splitCompoundPartName(name);
+  return split === name ? direct : classifyMeshName(split);
+}
+
 function isHairMaterial(material: THREE.Material, mesh: THREE.Object3D): boolean {
   if (material.userData?.toonstudioComponent === "hair") return true;
   if (!HAIR_NAME_RE.test(material.name) && !HAIR_NAME_RE.test(mesh.name)) return false;
   // 같은 메시의 얼굴이나 장신구까지 헤어로 취급하지 않는다.
-  const part = classifyMeshName(material.name);
+  const part = classifyToonPartName(material.name);
   if (part.protected || part.slot) return part.protected === "hair";
-  return classifyMeshName(mesh.name).protected === "hair" || /braid/iu.test(material.name);
+  return classifyToonPartName(mesh.name).protected === "hair" || /braid/iu.test(material.name);
 }
 
 function serializeDefines(defines: Record<string, unknown> | undefined): string {
