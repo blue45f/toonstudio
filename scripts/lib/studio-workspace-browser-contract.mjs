@@ -4,7 +4,7 @@ import { expect } from "@playwright/test";
 const MOBILE_WORKSPACE_LINKS = [
   { name: /^(홈|Home)$/u, href: "/", destination: '[data-reference-dashboard="true"]' },
   { name: /^(만들기|Create)$/u, href: "/create", destination: ".create-start-page h1" },
-  { name: /^(내 작업|My work)$/u, href: "/studio", destination: "main h1" },
+  { name: /^(내 작업|My work)$/u, href: "/studio", destination: "main h1:not([data-route-semantic-heading])" },
   { name: /^(연재 관리|Series)$/u, href: "/production", destination: ".manuscript-wall" },
 ];
 const MENU_TEXT = /^(메뉴|Menu)$/u;
@@ -59,6 +59,11 @@ async function assertMobileWorkspaceNavigation(page, home, navigation) {
     await expect(page).toHaveURL(new URL(href, homeUrl).href);
     // 주소가 먼저 바뀌어도 목적지 렌더링과 메뉴 닫힘까지 기다린 후 돌아간다.
     await expect(page.locator(destination)).toBeVisible(MOBILE_ROUTE_WAIT);
+    if (href === "/studio") {
+      // 라우트의 임시 제목과 실제 제목이 한 프레임 겹칠 수 있다. 전환이 끝나면 실제 제목 하나만 남아야 한다.
+      await expect(page.locator("main h1")).toHaveCount(1, MOBILE_ROUTE_WAIT);
+      await expect(page.locator(destination)).toHaveText(/^(내 작업|My work)$/u, MOBILE_ROUTE_WAIT);
+    }
     if (href === "/production") {
       // The old hero preview was replaced by the actual interactive manuscript wall.
       const wall = page.locator(destination);
