@@ -106,6 +106,10 @@ describe("studio draw pointer-release planning ownership boundary", () => {
       "updateActiveShapeEndpoint(stage, pointerEvent, false)",
       "consumeFreehandPointerBatch(stage, pointerEvent, false",
       'transitionFixedRateStrokeFilter(fixedRateState, { type: "release" })',
+      "if (gpuLiveInkPinnedRef.current) gpuUncorrectedReleaseStroke = drawingRef.current",
+      "drawingRef.current = planStudioPointerReleaseLiftTail({",
+      "h.pendingStrokeAdmissionRef.current.update(drawingRef.current)",
+      "return drawingRef.current",
       "const releaseSource = gpuUncorrectedReleaseStroke ?? drawingRef.current",
       "appendDrawingCrdtSampleSuffix(releaseSource, crdtReleaseSampleStart)",
       "sealCausalPostCorrectionState(drawingRef.current)",
@@ -138,6 +142,17 @@ describe("studio draw pointer-release planning ownership boundary", () => {
       "reauthorLastSettledFromDocumentPoints",
       "liveBrushPressureSamplesFor(releaseAuthoritativeStroke)",
       "endLiveResourceEdit()",
+      "restoreStrandedDeferredStrokeCommitTimer()",
+    ]);
+    const timerRestoreStart = page.indexOf("function restoreStrandedDeferredStrokeCommitTimer");
+    expect(timerRestoreStart).toBeGreaterThan(-1);
+    expectTokenOrder(page.slice(timerRestoreStart, start), [
+      "if (!strandedBatch || strandedBatch.timer !== null) return",
+      "strandedBatch.timer = globalThis.setTimeout(",
+      "if (!current) return",
+      "if (drawingRef.current)",
+      "current.timer = globalThis.setTimeout(",
+      "flushPendingStrokeCommitsRef.current()",
     ]);
     // Reauthor must feed alias-mapped live pressures, not raw DrawEl.pressures — otherwise
     // fineliner/marker strokes flash a different dab radius at stroke complete.
