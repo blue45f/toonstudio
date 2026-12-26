@@ -262,9 +262,7 @@ function ScenarioAutoLayoutLoadingOverlay() {
 }
 
 export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPanelStack({
-  activePage,
-  bg3dInitialDataUrl,
-  bg3dInitialScene,
+  activePage, bg3dInitialDataUrl, bg3dInitialScene,
   bg3dTargetBundleId, bg3dSelectedCut,
   bg3dOperation,
   bg3dSixPassLtUnavailableReason,
@@ -497,9 +495,10 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
   const backgroundEditor = !transferFailed && !transferLoading && bg3dOpen ? (
     <StudioBackground3D key={documentScope} unappliedDraftOwnerKey={documentScope}
       documentCanvasSize={activePage ? studioPageCanvasSize(activePage) : undefined} selectedCut={bg3dSelectedCut}
-      open={bg3dOpen}
-      initialDataUrl={bg3dInitialDataUrl}
-      initialScene={bg3dInitialScene}
+      open={bg3dOpen} initialDataUrl={bg3dInitialDataUrl} initialScene={bg3dInitialScene}
+      copySource={bg3dOperation === "update" && activePage && activePage.id === currentPageId && bg3dTargetBundleId
+        && cutTeamDocument === false && !cutWorkScope && !masterEditMode && !sharedStageCollectionInvalid
+        ? { page: activePage, bundleId: bg3dTargetBundleId } : undefined}
       marketplaceModelId={bg3dMarketplaceModelId}
       seedSceneTemplateId={bg3dSeedTemplateId}
       {...resolveStudioBg3dObjectSeed(bg3dSeedPrimitiveKind)}

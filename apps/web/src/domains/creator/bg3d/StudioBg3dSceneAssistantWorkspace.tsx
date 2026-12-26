@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 
 import { StudioScene3dBg3dCutPanel } from "../scene-3d/core-runtime/StudioScene3dBg3dCutPanel";
 import { StudioBg3dAssistantFinishStep } from "./StudioBg3dAssistantFinishStep";
+import { useStudioStageOutputDestination } from "./StudioStageOutputDestination";
 import { StudioStageShotFile } from "./StudioStageShotFile";
 import { readAssistantHostSnapshot, type StudioBg3dDetailTab, type StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import { startsWithLinkedCast } from "./studio-stage-linked-cast";
@@ -279,7 +280,8 @@ export function StudioBg3dSceneAssistantWorkspace({
   const startWithCast = startsWithLinkedCast(h);
   // 원고에서 넘어온 인물은 복원 직후 촬영 대상에 등록된다. 그 사이에 빈 장면용 전체 목록을 펼치지 않는다.
   const waitingForCast = h.operation === "insert" && Boolean(h.liveSharedSceneSession?.enteringElementId);
-  const hasScene = Boolean(h.primitives?.length || h.customModels?.length || h.sharedCharacterCaptureElementIds?.length);
+  const hasScene = Boolean(h.primitives?.length || h.customModels?.length || h.sharedCharacterCaptureElementIds?.length
+    || (h.operation === "update" && editor.mayApplyEmptySharedStageMutation));
   const replacesScene = hasScene && !startWithCast;
   const [step, setStep] = useState<StudioBg3dAssistantStep>(replacesScene ? "arrange" : "choose");
   const setAssistantStep = h.setAssistantStep;
@@ -439,12 +441,14 @@ export function StudioBg3dSceneAssistantWorkspace({
   };
   const toggleTransparentInsert = (transparent: boolean) => { h.updateBackgroundTransparency?.(transparent); (onHostChange ?? refreshMutableHost)(); };
   const selectAspectRatio = (aspectRatio: number | null) => { h.updateLtExportAspectRatio?.(aspectRatio); (onHostChange ?? refreshMutableHost)(); };
-  const aspectControls = <StudioBg3dAssistantCrop {...cameraControls} selectRef={aspectSelectRef}
+  const destination = useStudioStageOutputDestination(editor, step === "finish", busy || placementActive, selectAspectRatio);
+  const aspectControls = <StudioBg3dAssistantCrop {...cameraControls} selectRef={aspectSelectRef} destinationCut={destination.bounds}
     framing={typeof cameraChoice === "string" ? undefined : cameraChoice} selection={dialoguePair.selection}
-    compact={step === "frame"} disabled={insertDisabled} onChange={selectAspectRatio} />;
+    compact={step === "frame"} disabled={insertDisabled || destination.stale} onChange={destination.setAspect} />;
   const advance = () => {
     if (step === "finish") {
-      if (insertDisabled) return;
+      if (insertDisabled || destination.blocked) return;
+      if (destination.add) return destination.add();
       // 새 컷의 기본 외곽선만 정리한다. 다시 연 컷은 이미 고른 재질선·깊이선 설정을 그대로 사용한다.
       const lineOverride = h.operation === "update" ? null : resolveStudioBg3dAssistantInsertLineOverride(outputStyle, h.ltLineSettings);
       if (h.insertWithOutputLine && lineOverride) void h.insertWithOutputLine(lineOverride);
@@ -619,11 +623,11 @@ export function StudioBg3dSceneAssistantWorkspace({
     lt: bt("선화 세부 조정", "Line settings"), templates: bt("장면 템플릿", "Scene templates"),
   }[detailTab];
   const placementBlocksAdvance = placementActive && (step === "frame" || step === "finish");
-  const primaryDisabled = busy || !hasScene || placementBlocksAdvance || (step === "finish" && insertDisabled);
+  const primaryDisabled = busy || !hasScene || placementBlocksAdvance || (step === "finish" && (insertDisabled || destination.blocked));
   const primaryLabel = placementBlocksAdvance
     ? bt("배치를 먼저 확정하거나 취소하세요", "Confirm or cancel the placement first")
-    : step === "finish" && h.operation === "update"
-    ? "현재 컷에 다시 적용"
+    : step === "finish" && (h.operation === "update" || destination.label)
+    ? destination.label ?? bt("현재 컷에 다시 적용", "Update current panel")
     : stepActionLabel(step);
 
   return (
@@ -712,7 +716,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         <div className="scene-assistant__panel-scroll" ref={panelScrollRef}>
           {inlineSteps}
           <StudioBg3dAssistantHostReadinessBanner host={h} hasDraftScene={hasScene} />
-          <StudioStageSourceRefresh disabled={insertDisabled} onApply={step === "finish" ? undefined : () => h.handleInsert()} />
+          {destination.control}
+          <StudioStageSourceRefresh disabled={insertDisabled} onApply={step === "finish" || h.cutCopy ? undefined : () => h.handleInsert()} />
           <Bg3dCharacterHandoffNotice busy={busy} />
           {framing.status === "waiting" && <p className="scene-assistant__notice" role="status">
             {bt("인물과 배경을 불러온 뒤 화면에 맞출게요.", "Framing once the cast and scenery are ready.")}

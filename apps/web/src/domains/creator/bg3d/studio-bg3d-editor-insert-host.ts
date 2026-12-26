@@ -12,6 +12,7 @@ import { assertStudioBg3dCaptureEnvironmentCurrent } from "./studio-bg3d-capture
 import { captureStudioBg3dRasterSettled } from "./studio-bg3d-capture-submission";
 import type { StudioBackground3DInsertResult, StudioBg3dLtRenderSettings, StudioBg3dMagicBabylonBackend, StudioBg3dMagicSelectionSnapshot, StudioBg3dSceneDocument } from "./studio-bg3d-editor-runtime-bindings"; import { hasStudioBg3dRenderEffects } from "../contracts/studio-bg3d-render-effects";
 import { bakeStudioBg3dTagVisibilityIntoDocument } from "./studio-bg3d-hierarchy";
+import { studioBg3dFramingOutput } from "./studio-bg3d-shot-aspect-authoring";
 import { resolveStudioBg3dInsertQualityPlan } from "./studio-bg3d-insert-quality-policy";
 import { confirmStudioBg3dInsertCastFrame } from "./studio-bg3d-insert-cast-frame";
 import { studioBg3dLineNeedsDepth, studioBg3dToneNeedsDepth } from "./studio-bg3d-line-output-rules";
@@ -21,7 +22,7 @@ import { recoverStudioBg3dCaptureOrRethrow, resolveEffectiveBg3dLtSettings, reso
 
 export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
   const {
-    Canvas, createStudioBg3dCaptureBackgroundSnapshot, studioBg3dCaptureBackgroundRequestFromSnapshot,
+    createStudioBg3dCaptureBackgroundSnapshot, studioBg3dCaptureBackgroundRequestFromSnapshot,
     resolveStudioBg3dCaptureFrame, resolveStudioBg3dCaptureFrameCameraSettings,
     applyStudioBg3dCaptureFrameViewOffset, acquireStudioBg3dCaptureAdapterAfterViewTransition,
     getStudioBg3dCaptureSourceSize, SHARED_CHARACTER_CAPTURE_AUTHORITY_ERROR_MESSAGE,
@@ -48,9 +49,22 @@ export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
 
   const draftScopeKey = studioBg3dUnappliedDraftScopeKey(h);
   let pendingInsertLineOverride: Partial<StudioBg3dSceneDocument["output"]["line"]> | null = null;
-  async function handleInsert() {
+  async function handleInsert(copy: StudioBg3dEditorHostBag["cutCopy"] = null) {
     const lineOverride = pendingInsertLineOverride;
     pendingInsertLineOverride = null;
+    // 도우미에서 복사를 고른 뒤 정밀 편집으로 옮겨도 기존 컷에 저장하지 않는다.
+    if ((h.cutCopy ?? null) !== copy) {
+      setError("장면 도우미의 적용 단계에서 넣을 컷을 확인해 주세요. 원래 컷은 그대로예요.");
+      return;
+    }
+    if (copy && (operation !== "update" || !h.copySource || h.copySource.page !== copy.source.page
+      || h.copySource.bundleId !== copy.source.bundleId || h.cutTeamDocument !== false || h.cutWorkId
+      || h.frozenCut || magicLayerEnabled || h.sceneBaseDocument.output.sixPassLt || h.sceneBaseDocument.pinnedVersionedCut
+      || sharedStageMutationKind === "unlink" || sharedStageMutationKind === "relink"
+      || sharedStageMaterializationKind === "detached-editable-composite")) {
+      setError("원고나 출력 설정이 바뀌었어요. 넣을 컷을 다시 선택해 주세요.");
+      return;
+    }
     if (placementActive || placementSessionRef?.current?.phase === "preview" || h.objectClipboard?.busy || h.objectClipboard?.preview || h.dollyZoom?.isActive()) return;
     if (h.sceneBaseDocument.output.sixPassLt && h.sixPassLtUnavailableReason) { setError(h.sixPassLtUnavailableReason); return; }
     if (h.sceneBaseDocument.output.sixPassLt && (customModels.length > 0)) { setError("6패스 묶음 v1은 기본 도형 장면만 저장할 수 있어요. 외부 모델 원본 보관은 아직 지원하지 않아요."); return; }
@@ -92,12 +106,17 @@ export function attachStudioBg3dEditorInsertHost(h: StudioBg3dEditorHostBag) {
       transparent: transparentInsert,
     });
     const currentView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
+    const output = studioBg3dFramingOutput(sceneBaseDocument.output, copy?.previewAspectRatio);
+    if (!output) {
+      setError("고른 컷의 비율을 확인하고 다시 선택해 주세요.");
+      return;
+    }
     const currentBaseDocument: StudioBg3dSceneDocument = {
       ...sceneBaseDocument,
       camera: currentView,
       background: backgroundSnapshot.background,
       output: {
-        ...sceneBaseDocument.output,
+        ...output,
         transparentBackground: backgroundSnapshot.transparent,
         ...(lineOverride ? { line: { ...sceneBaseDocument.output.line, ...lineOverride } } : {}),
       },
@@ -461,8 +480,14 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         receiptAuthority.captureElementIds,
         sharedCharacters,
       );
+      if (copy && (h.cutCopy !== copy || copy.source.page !== h.copySource?.page
+        || copy.source.bundleId !== h.copySource.bundleId)) {
+        setError("촬영 중 목적지가 달라졌어요. 원래 컷은 그대로 두고 복사를 중단했어요.");
+        return;
+      }
       const accepted = await onInsert({
         kind: "separated",
+        ...(copy ? { cutCopy: copy } : {}),
         ...(h.cutWorkId ? { cutWorkSignal: insertController.signal } : {}),
         ...(h.cutWorkResources ? { cutWorkResources: h.cutWorkResources } : {}),
         width: rendered.width,
@@ -480,6 +505,10 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       });
       // 원고 저장을 기다리는 동안 다른 컷을 열었으면 이전 응답으로 초안이나 알림을 바꾸지 않는다.
       if (!isInsertCurrent()) return;
+      if (copy && accepted !== true) {
+        setError("다른 컷에 넣지 못했어요. 원고의 빈 공간과 인물 연결, 레이어 잠금을 확인하고 다시 골라 주세요.");
+        return;
+      }
       if (accepted === false) {
         setError(
           "편집 문서가 변경되었거나 현재 페이지에 삽입할 수 없어요. 3D 창을 닫고 페이지 잠금·선택 상태를 확인한 뒤 다시 열어 주세요."
@@ -529,7 +558,8 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
     invalidateModalAssetSession();
     onClose();
   }
-  h.handleInsert = handleInsert;
+  h.handleInsert = () => handleInsert();
+  h.insertCutCopy = choice => handleInsert(choice);
   h.insertWithOutputLine = (lineOverride: Partial<StudioBg3dSceneDocument["output"]["line"]>) => {
     pendingInsertLineOverride = lineOverride; return handleInsert();
   };

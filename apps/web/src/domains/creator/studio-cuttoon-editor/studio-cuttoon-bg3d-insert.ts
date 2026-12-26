@@ -12,10 +12,11 @@ import type { StudioBg3dSceneDocument } from "../contracts/studio-bg3d-scene-doc
 import { expectStudioRasterImagePresentation } from "../render/studio-raster-image-presentation";
 import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
 import { mapStudioBg3dPerspectiveGuidesToAnchor } from "../contracts/studio-3d-insert-controller";
+import { canReopenStudioScene3dLayers } from "../contracts/studio-scene3d-linked-layer-source";
 import type { El } from "../studio-element-model";
 import type { PageState } from "../project/page-state";
 import { uid } from "../workspace/studio-id";
-import { describeStudioBg3dInsertion, placeStudioBg3dImage, planStudioBg3dInsertion } from "../bg3d/studio-bg3d-cut-placement";
+import { describeStudioBg3dCutCopy, describeStudioBg3dInsertion, placeStudioBg3dImage, planStudioBg3dInsertion } from "../bg3d/studio-bg3d-cut-placement";
 import { isEffectivelyLocked } from "../layer/layers";
 import { commitStudioLinked3dPreparedPass, prepareStudioLinked3dLinePass } from "../workspace/linked-3d-pass-transaction";
 import { detachStudioLinked3dCorrections, materializeStudioLinked3dLinePassLocator, removeStudioLinked3dRenderLinks, upsertStudioLinked3dRenderLink } from "../workspace/linked-3d-render-document";
@@ -34,14 +35,14 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     setError,
     setStatusNotice,
     elementById,
-    groups,
+    groups: sourceGroups,
     patchEl,
     canvasW,
-    canvasH,
+    canvasH: sourceHeight,
     addEl,
     isRealtimeTeamSession,
     scopedWriteRuntime, workId, canStoreLocalVrmCut, cutDocumentKey,
-    elements,
+    elements: sourceElements,
     activePage,
     bg3dDccSourceRef,
     commit,
@@ -74,9 +75,54 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     setError(null);
     setStatusNotice(null);
     const sixPass = !!result.bg3dScene.output.sixPassLt;
+    const originalTargetId = targetElementId;
+    const cutTicket = bg3dMutationTicketRef.current;
+    // 캡처와 CAS 저장은 원고 편집보다 늦게 끝날 수 있다. 계획에 쓴 페이지에서만 결과를 반영한다.
+    const snapshotIsCurrent = () => Boolean(cutTicket && bg3dMutationTicketRef.current === cutTicket && canApplyStudioMutation(cutTicket)
+      && currentPageIdRef.current === activePage.id && host.activeElementsRef.current === sourceElements && host.readCurrentPage() === activePage);
+    const cutAccessCurrent = () => Boolean(snapshotIsCurrent() && !masterEditMode && !collaborationDocumentLocked && !pageEditLocked
+      && (workId ? studioAuthUserId && workId === authorizedWorkAssetScopeId && studioCrdtOperationSyncReady
+        : canStoreLocalVrmCut?.() && !scopedWriteRuntime?.authority && !authorizedWorkAssetScopeId));
+    const request = result.cutCopy;
+    const canCopy = () => !workId && !bg3dDccSourceRef.current && cutAccessCurrent()
+      && sourceElements === activePage.elements && sourceHeight === activePage.canvasH;
+    let copy: ReturnType<typeof import("../bg3d/studio-bg3d-panel-copy").planStudioBg3dCutCopy> = null;
+    if ("cutCopy" in result) {
+      if (!request || !canCopy()) {
+        setError("다른 컷에 복사할 수 있는 개인 원고인지 확인해 주세요.");
+        return false;
+      }
+      const { planStudioBg3dCutCopy } = await import("../bg3d/studio-bg3d-panel-copy");
+      copy = canCopy() && bg3dMutationTicketRef.current === cutTicket
+        ? planStudioBg3dCutCopy(activePage, targetElementId, result) : null;
+      if (!copy) {
+        setError("원본과 빈 컷, 연결된 인물을 확인할 수 없어 원고에 넣지 않았어요.");
+        return false;
+      }
+      result = copy.render;
+      targetElementId = undefined;
+    }
+    const elements: El[] = copy?.elements ?? sourceElements;
+    const groups: NonNullable<PageState["groups"]> = copy?.groups ?? sourceGroups;
+    const canvasH: number = copy?.canvasH ?? sourceHeight;
+    const pageSize = canvasH === sourceHeight ? {} : { canvasH };
+    const canReopen = (bundleId: string, layers: readonly El[], shared3dStage: PageState["shared3dStage"],
+      linked3dRender: PageState["linked3dRender"]) => {
+      if (!shared3dStage) return false;
+      if (!linked3dRender) return true;
+      return canReopenStudioScene3dLayers({
+        elements: layers, shared3dStage, linked3dRender, firstLink: !activePage.linked3dRender,
+        bundleIds: request ? [request.source.bundleId, bundleId] : [bundleId],
+      });
+    };
+    const showCopy = () => {
+      if (!copy) return;
+      host.revealInsertedCut?.(copy.bounds);
+      setStatusNotice(describeStudioBg3dCutCopy(request?.frameId === null, !!result.linkedCharacterCapture?.elementIds.length));
+    };
     // 새로 넣을 때만 자리를 정한다. 이미 넣은 배경을 고치면 작가가 옮겨 둔 자리를 지킨다.
-    const insertion = targetElementId || !host.nextAssetInsertionPlacement ? undefined
-      : planStudioBg3dInsertion(host.selected, elements, groups, host.nextAssetInsertionPlacement);
+    const insertion = copy?.insertion ?? (targetElementId || !host.nextAssetInsertionPlacement ? undefined
+      : planStudioBg3dInsertion(host.selected, elements, groups, host.nextAssetInsertionPlacement));
     const pinnedVrm = result.bg3dScene.pinnedVersionedCut?.source.linkedVrm;
     if (pinnedVrm) {
       const expectedCastScope = workId ? studioTeamCutVrmDocumentScope(workId, activePage.id) : studioCutVrmDocumentScope(cutDocumentKey, activePage.id);
@@ -109,14 +155,6 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         throw error;
       }
     }
-    const originalTargetId = targetElementId;
-    const cutTicket = bg3dMutationTicketRef.current;
-    // 캡처와 CAS 저장은 원고 편집보다 늦게 끝날 수 있다. 계획에 쓴 페이지에서만 결과를 반영한다.
-    const snapshotIsCurrent = () => Boolean(cutTicket && bg3dMutationTicketRef.current === cutTicket && canApplyStudioMutation(cutTicket)
-      && currentPageIdRef.current === activePage.id && host.activeElementsRef.current === elements && host.readCurrentPage() === activePage);
-    const cutAccessCurrent = () => Boolean(snapshotIsCurrent() && !masterEditMode && !collaborationDocumentLocked && !pageEditLocked
-      && (workId ? studioAuthUserId && workId === authorizedWorkAssetScopeId && studioCrdtOperationSyncReady
-        : canStoreLocalVrmCut?.() && !scopedWriteRuntime?.authority && !authorizedWorkAssetScopeId));
     if (pinnedVrm && sixPass) {
       const previous = targetElementId ? elementById.get(targetElementId) : undefined;
       if (!cutAccessCurrent() || (targetElementId && (previous?.type !== "image" || isEffectivelyLocked(previous, groups)))) {
@@ -138,7 +176,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       return false;
     }
     const canCommitSnapshot = () => {
-      if (snapshotIsCurrent()) return true;
+      if (copy ? canCopy() : snapshotIsCurrent()) return true;
       setError(resolveStudioBg3dSnapshotChangedError());
       return false;
     };
@@ -214,7 +252,8 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       return materializeBg3dMergedComposite("고정 VRM 컬러 레이어에는 매직 마스크를 함께 저장할 수 없어요.");
     }
     // 6패스는 봉인된 분리 본문 경로를 사용하고, 일반 LT의 기존 병합 동작을 유지한다.
-    const localTarget = targetElementId && elementById.get(targetElementId);
+    const localId = copy ? originalTargetId : targetElementId;
+    const localTarget = localId ? elementById.get(localId) : undefined;
     const keepLocalPasses = isRealtimeTeamSession && !sixPass && !masterEditMode && !workId
       && localTarget?.type === "image" && localTarget.bg3dLtRenderMode === "separated"
       && result.sharedStageMutation?.kind !== "unlink" && canStoreLocalVrmCut?.() === true;
@@ -242,7 +281,17 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
           : realtimePlan.message);
         return false;
       }
+      if (copy && (realtimePlan.hiddenElementIds.length || realtimePlan.restoredElementIds.length)) {
+        setError("인물의 원래 표시 상태가 바뀌어 복사하지 않았어요.");
+        return false;
+      }
+      if (copy && !canReopen(realtimePlan.bundleId, realtimePlan.nextElements,
+        realtimePlan.nextShared3dStage, activePage.linked3dRender)) {
+        setError("원본과 복사본을 함께 다시 열 수 없어 원고에 넣지 않았어요.");
+        return false;
+      }
       if (!commit([...realtimePlan.nextElements], {
+        ...pageSize,
         groups: [...realtimePlan.nextGroups],
         shared3dStage: realtimePlan.nextShared3dStage,
       })) return false;
@@ -252,6 +301,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         elementId: realtimePlan.anchorElementId,
         src: result.compositePngDataUrl,
       });
+      if (copy) { showCopy(); return true; }
       const sharedStageNotice = realtimePlan.sharedStageMutationKind === "unlink"
         ? " 캐릭터 공유 연결은 해제했어요."
         : realtimePlan.hiddenElementIds.length > 0
@@ -407,7 +457,8 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     const mappedGuides = anchor?.type === "image"
       ? mapStudioBg3dPerspectiveGuidesToAnchor(renderResult.perspectiveGuides, anchor)
       : [];
-    const nextDrawingAssist = planStudioBg3dLtDrawingAssist({
+    // 원고 전체에 쓰는 투시 자는 원래 컷에 맞춘 상태로 남긴다.
+    const nextDrawingAssist = copy ? null : planStudioBg3dLtDrawingAssist({
       mappedGuides,
       activePageId: activePage.id,
       currentStudioDrawingAssistDocument,
@@ -427,6 +478,10 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
       return false;
     }
     const { sharedStageMutationKind, stageMutation } = stageMutationResolution;
+    if (copy && (sharedCharacterVisibility.hiddenElementIds.length || stageMutation.restoredElementIds.length)) {
+      setError("인물의 원래 표시 상태가 바뀌어 복사하지 않았어요.");
+      return false;
+    }
     nextElements = [...stageMutation.nextElements];
     const linkedRenderResolution = resolveStudioBg3dLinkedRenderState({
       linked3dRender: activePage.linked3dRender,
@@ -450,6 +505,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         [plan.bundleId],
       );
       if (nextLinkedRender === null || !commit(nextElements, {
+        ...pageSize,
         groups: materializedGroups,
         shared3dStage: stageMutation.nextState,
         linked3dRender: nextLinkedRender,
@@ -468,7 +524,18 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
         currentLinkedRender,
         [plan.bundleId],
       );
-      if (nextLinkedRender === null || !commit(nextElements, {
+      // 단색 면만 담으면 선을 켜도 잉크가 없을 수 있다. 다른 선화가 남는 원고는 현재 컷도 연결 검사를 거친다.
+      const { line } = linkedScene.output;
+      if ((copy || nextLinkedRender) && line.enabled && line.strength > 0) {
+        setError("지금 구도에 보이는 선이 없어요. 선을 끄거나 구도를 바꿔 다시 찍어 주세요.");
+        return false;
+      }
+      if (nextLinkedRender === null || !canReopen(plan.bundleId, nextElements, stageMutation.nextState, nextLinkedRender)) {
+        setError("채색 컷의 연결을 다시 열 수 없어 원고에 넣지 않았어요.");
+        return false;
+      }
+      if (!commit(nextElements, {
+        ...pageSize,
         groups: materializedGroups,
         shared3dStage: stageMutation.nextState,
         linked3dRender: nextLinkedRender,
@@ -549,6 +616,11 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
           setError("Canvas line pass·3D Shot·artist correction 교차참조를 검증하지 못했어요.");
           return false;
         }
+        if ((copy || (!currentLinkedRender && activePage.shared3dStage))
+          && !canReopen(plan.bundleId, durableElements, stageMutation.nextState, nextLinkedRender)) {
+          setError("기존 컷의 선화 연결을 확인해 주세요. 선이 없는 컷은 선을 끄고 다시 적용해 주세요.");
+          return false;
+        }
         await sealBundle?.({ ...activePage, elements: durableElements, bg3dLtBundles: bundleState, groups: materializedGroups,
           shared3dStage: stageMutation.nextState, linked3dRender: nextLinkedRender, ...(nextDrawingAssist ? { drawingAssist: nextDrawingAssist } : {}) });
         const accepted = await commitBundle(() => commitStudioLinked3dPreparedPass({
@@ -563,6 +635,7 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
             // LT layers, Scene/Shot, Stage, correction reapplication/conflict projection, and CAS
             // receipt enter the existing pagesHistory/CRDT bridge as one undoable transition.
             return commit(durableElements, {
+              ...pageSize,
               ...(sixPass ? { bg3dLtBundles: bundleState } : {}),
               groups: materializedGroups,
               shared3dStage: stageMutation.nextState,
@@ -630,7 +703,8 @@ export function bindStudioBg3dRenderedImage(h: StudioBg3dInsertHost) {
     }
     setSelectedId(plan.anchorElementId);
     setTool("select");
-    if (insertion?.cut) setStatusNotice(describeStudioBg3dInsertion(insertion));
+    if (copy) showCopy();
+    else if (insertion?.cut) setStatusNotice(describeStudioBg3dInsertion(insertion));
     if (detachEditableComposite) {
       announceDrawingShortcut(
         `3D 배경을 한 장으로 정리했어요. 3D 원본은 그대로 두고 캐릭터 원본 ${stageMutation.restoredElementIds.length}명을 되살렸어요`,

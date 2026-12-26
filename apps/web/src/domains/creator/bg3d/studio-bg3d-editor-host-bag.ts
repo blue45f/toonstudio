@@ -638,6 +638,9 @@ export type StudioBg3dEditorHostBag = StudioBg3dEditorPropFields & Omit<StudioBg
   onCaptureUpdate: (state: CaptureState, cleanupAdapter?: StudioBg3dCaptureAdapter | null) => void;
   requestModalDismiss: () => void; requestUserClose: () => Promise<true | void>;
   handleSaveToLibrary: () => Promise<void>; handleUseAsAiMethodReference: () => Promise<void>;
+  cutCopy: import("../workspace/shared-3d-insert-contract").StudioBg3dCutCopy | null;
+  setCutCopy: (choice: StudioBg3dEditorHostBag["cutCopy"]) => void;
+  insertCutCopy: (choice: NonNullable<StudioBg3dEditorHostBag["cutCopy"]>) => Promise<void>;
   handleInsert: () => Promise<void>; insertWithOutputLine: (lineOverride: Partial<StudioBg3dSceneDocument["output"]["line"]>) => Promise<void>;
   handlePanelTabChange: (nextTab: BgPanelTab) => void;
   reportLtUserPresetMutationFailure: (result: StudioBg3dLtUserPresetMutationResult) => result is StudioBg3dLtUserPresetMutationSuccess;

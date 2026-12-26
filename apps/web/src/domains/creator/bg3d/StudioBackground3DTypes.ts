@@ -81,6 +81,7 @@ export interface StudioBackground3DProps {
     sync: import("./studio-bg3d-perspective-sync").StudioBg3dCameraPerspectiveSyncPayload,
   ) => void;
   /** 편집 중인 문서 캔버스 크기. 주어지면 "문서 캔버스 비율" 캡처 프리셋이 목록에 추가된다. */
+  copySource?: import("../workspace/shared-3d-insert-contract").StudioStageCopySource | undefined;
   documentCanvasSize?: { readonly width: number; readonly height: number };
   /** 고른 컷. 새 배경은 그 컷의 비율로 연다. */
   selectedCut?: import("../studio-element-model").FrameEl | undefined;

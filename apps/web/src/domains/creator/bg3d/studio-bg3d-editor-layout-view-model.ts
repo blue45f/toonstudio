@@ -8,6 +8,8 @@ import * as R from "./studio-bg3d-editor-runtime-bindings";
 import type { BgCustomModelInstance, BgPrimitive, StudioBg3dLayerListItem, StudioToolHintSpec } from "./studio-bg3d-editor-runtime-bindings";
 import { shouldRenderStudioBg3dPrimitiveEditLineArtIndividually } from "./studio-bg3d-primitive-edit-material-runtime";
 import { stageSelectionIssue } from "./studio-stage-selection";
+import { stageFramingAspectRatio } from "./studio-bg3d-camera-composition";
+import { resolveStudioBg3dInsertQualityPlan, STUDIO_BG3D_INSERT_MIN_EDGE } from "./studio-bg3d-insert-quality-policy";
 import { resolveStudioBg3dFocusSelection } from "./studio-bg3d-camera-selection";
 import { isStudioBg3dTagHidden, projectStudioBg3dTagVisibility, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { resolveStudioBg3dStableEntityLabels } from "./studio-bg3d-instance-naming";
@@ -16,7 +18,7 @@ import { hasStudioBg3dSkpInteractiveSource } from "./studio-bg3d-skp-interaction
 
 export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) {
   const {
-    THREE, View, Canvas, Camera, PRIMITIVE_DEFS, getSkyPreset, normalizePanoramaRotationDegrees,
+    PRIMITIVE_DEFS, getSkyPreset, normalizePanoramaRotationDegrees,
     createStudioShared3dCharacterShadowEntity, resolveStudioBg3dCameraDistanceLimits,
     resolveStudioBg3dCameraNearClip, resolveStudioBg3dCameraUpVector,
     listStudioBg3dCaptureAspectPresets, matchStudioBg3dCaptureAspectPreset,
@@ -246,7 +248,8 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
   const managedLtUserPreset = ltManagedUserPresetId
     ? ltUserPresetPayload.presets.find((preset) => preset.id === ltManagedUserPresetId) ?? null
     : null;
-  const ltExportAspectRatio = sceneBaseDocument.output.exportAspectRatio ?? null;
+  // 복제할 컷의 비율은 원본 장면·자동 저장·실행 취소 이력에 넣지 않는다.
+  const ltExportAspectRatio = stageFramingAspectRatio(h);
   // 세이프 프레임 오버레이와 라벨은 실제 캡처와 같은 식(같은 순수 함수)을 쓴다. 자동일 때만
   // 뷰포트 비율을 따르고, 고정 비율이면 패널 크기와 무관하게 같은 결과가 나온다.
   const ltCaptureSafeFrame = resolveStudioBg3dCaptureFrame({
@@ -254,12 +257,18 @@ export function bindStudioBg3dEditorLayoutViewModel(h: StudioBg3dEditorHostBag) 
     viewportHeight: viewportBoxSize?.height ?? deviceQuality.renderHeight,
     aspectRatio: ltExportAspectRatio,
   });
+  // 다음 컷의 높이 한도는 삽입 때와 같은 픽셀 예산·정수 반올림으로 미리 계산한다.
+  const copyQuality = h.cutCopy && ltCaptureSafeFrame && deviceQuality.maxRenderPixels >= STUDIO_BG3D_INSERT_MIN_EDGE ** 2
+    ? resolveStudioBg3dInsertQualityPlan({
+      exportHeight: sceneBaseDocument.output.exportHeight, aspectRatio: ltCaptureSafeFrame.aspectRatio,
+      deviceMaxPixels: deviceQuality.maxRenderPixels, rendererMaxPixels: STUDIO_BG3D_LT_RENDER_MAX_PIXELS,
+    }) : null;
   const ltCaptureSizePreview = resolveStudioBg3dLtCaptureSize({
     sourceWidth: deviceQuality.renderWidth,
     sourceHeight: deviceQuality.renderHeight,
     ...(ltCaptureSafeFrame ? { aspectRatio: ltCaptureSafeFrame.aspectRatio } : {}),
-    requestedHeight: sceneBaseDocument.output.exportHeight,
-    maxPixels: Math.min(deviceQuality.maxRenderPixels, STUDIO_BG3D_LT_RENDER_MAX_PIXELS),
+    requestedHeight: copyQuality?.requestedHeight ?? sceneBaseDocument.output.exportHeight,
+    maxPixels: copyQuality?.maxPixels ?? Math.min(deviceQuality.maxRenderPixels, STUDIO_BG3D_LT_RENDER_MAX_PIXELS),
   });
   const ltCaptureAspectPresets = listStudioBg3dCaptureAspectPresets({ canvas: documentCanvasSize, cut: targetCut });
   const ltCaptureAspectPresetId = matchStudioBg3dCaptureAspectPreset(

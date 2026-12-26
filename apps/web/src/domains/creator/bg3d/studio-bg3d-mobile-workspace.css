@@ -297,6 +297,32 @@
   }
 }
 
+/* 시점 기록은 캔버스 높이와 장면 편집 단추의 위치를 바꾸지 않는다. */
+[data-stage-camera-history] button + button {
+  border-inline-start: 1px solid var(--color-line);
+}
+[data-studio-bg3d-workspace]:has([data-stage-floor-placement]) [data-stage-camera-history] {
+  visibility: hidden;
+}
+@media (max-width: 479px) {
+  [data-studio-bg3d-workspace] [data-stage-camera-history] button {
+    width: 3.375rem;
+    padding-inline: 0.125rem;
+    line-height: 1.25;
+    white-space: normal;
+    word-break: keep-all;
+  }
+  [data-stage-camera-history] svg { display: none; }
+}
+@media (max-width: 369px) {
+  [data-studio-bg3d-workspace] [data-bg3d-workspace-header]:has([data-stage-camera-history]) {
+    padding-inline: 0.375rem;
+    column-gap: 0.25rem;
+  }
+  [data-bg3d-header-actions]:has([data-stage-camera-history]) { gap: 0.25rem; }
+  [data-studio-bg3d-workspace] [data-stage-camera-history] button { width: 2.75rem; }
+}
+
 /* 정밀 편집의 긴 도구 목록을 넘겨도 같은 WebGL 캔버스를 보며 값을 바꾼다.
    짧은 화면과 키보드 입력, 분할 선화 모드에서는 기존 스크롤 높이를 유지한다. */
 @media (max-width: 599px) and (min-height: 680px) and (orientation: portrait) {

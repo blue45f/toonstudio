@@ -29,6 +29,7 @@ import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInterac
 import { StudioBg3dProfessionalWorkspace } from "./StudioBg3dProfessionalWorkspace";
 import { notifyStudioBg3dViewportLayoutChange } from "./studio-bg3d-viewport-layout-events";
 import { StudioBg3dHeaderMenu } from "./StudioBg3dHeaderMenu";
+import { StudioStageCameraHistory } from "./StudioStageCameraHistory";
 import { StudioBg3dReadinessBadge } from "./StudioBg3dReadinessBadge";
 import { StudioBg3dSceneAssistantWorkspace } from "./StudioBg3dSceneAssistantWorkspace";
 import { StudioBg3dStoryCamera } from "./StudioBg3dStoryCamera";
@@ -87,7 +88,11 @@ interface StudioBg3dShotBatchProgress {
   readonly total: number;
 }
 
-export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistantHost, "isRestoringScene" | "operation" | "cutWorkId" | "cutDocumentKey"> {
+export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistantHost,
+  "isRestoringScene" | "operation" | "cutWorkId" | "cutDocumentKey" | "cutCopy" | "frozenCut"
+  | "cameraFrameLocked" | "captureInFlightRef" | "isTransforming" | "placementActive" | "placementSession"
+  | "renderingThumbnail" | "isUploadingModel"
+> {
   readonly open: boolean;
   readonly webXrRendererLifetimeRetained: boolean;
   readonly modalDialogRef: RefObject<HTMLDivElement | null>;
@@ -107,6 +112,7 @@ export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistant
   readonly readinessState?: StudioBg3dReadinessSnapshot;
   readonly resourceRecovery?: StudioBg3dResourceRecoveryPorts;
   readonly outputPreview?: StudioBg3dOutputPreviewPorts;
+  readonly cameraNavigation?: StudioBg3dEditorHostBag["cameraNavigation"];
   readonly framingPreviews?: StudioBg3dSceneAssistantHost["framingPreviews"];
   readonly [key: string]: unknown;
 }
@@ -363,7 +369,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
     || deletingModelId !== null || h.isRestoringScene === true || h.physicsInteractionLocked === true;
   const hasContent = [h.primitives, h.customModels, h.sharedCharacterCaptureElementIds]
     .some(items => Array.isArray(items) && items.length > 0);
-  const insertBlocked = storyBlocked || (!hasContent && !h.mayApplyEmptySharedStageMutation)
+  const insertBlocked = storyBlocked || Boolean(h.cutCopy) || (!hasContent && !h.mayApplyEmptySharedStageMutation)
     || Boolean(h.placementActive || h.insertBlocked || h.immersiveSceneActive
       || h.sharedStageUpdateBlockedReason || h.sixPassLtInsertUnavailableReason);
   const sceneRevision = useRef(0);
@@ -490,6 +496,10 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
               (!h.readinessState || quietEngine) && "sm:ml-auto",
             )}
           >
+            {experienceMode === "simple" && hasContent && h.cameraNavigation && !detailMemory.bookmark && !isBatchRenderingShots && (
+              <StudioStageCameraHistory h={h} controller={h.cameraNavigation.controller}
+                activeShotId={sceneDoc.activeShotId ?? null} busy={storyBlocked} />
+            )}
             {!isBatchRenderingShots && <div
               className="flex shrink-0 items-center rounded-lg border border-line bg-card p-0 sm:p-0.5"
               role="group"
@@ -619,6 +629,11 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
             )}
           </div>
         </header>
+        {experienceMode === "pro" && h.cutCopy && <p role="status"
+          className="shrink-0 border-b border-line bg-card px-3 py-1.5 text-xs leading-relaxed text-fg [word-break:keep-all]">
+          {bt("다른 컷을 선택했어요. 장면 도우미의 작화 적용에서 넣을 컷을 확인해 주세요.",
+            "Another panel is selected. Confirm the destination in the scene assistant before applying.")}
+        </p>}
         <div id="bg3d-motion-guide-region" hidden={!guideOpen} onClickCapture={openModeler}
           className="max-h-[42dvh] shrink-0 overflow-y-auto overscroll-contain border-b border-line px-3">
           {guideOpen ? (

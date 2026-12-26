@@ -4,17 +4,25 @@ import { describe, expect, it } from "vitest";
 
 import { createStudioShared3dSceneSessionFromElements } from "../workspace/shared-3d-scene-bridge";
 import {
+  migrateStudioShared3dStageCollectionDocument,
+  parseStudioShared3dStageCollectionDocument,
   resolveStudioShared3dStageCollectionForBundle,
+  serializeStudioShared3dStageCollectionDocument,
   studioShared3dStageEntryAsDocument,
 } from "../workspace/shared-3d-stage-collection";
+import { createStudioShared3dSceneSessionForStage } from "../runtime-leaves/studio-shared-3d-stage-session";
+import { resolveStudioBg3dHistoryTarget } from "../studio-cuttoon-editor/runtime/studio-bg3d-layer-resume";
 import { createStudioVrmSceneDocument } from "../vrm/studio-vrm-scene-document";
 
 import { planStudioBg3dRealtimeMergedApply } from "./studio-bg3d-lt-apply";
 import { planStudioBg3dLtLayers } from "./studio-bg3d-lt-layer-plan";
-import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, normalizeStudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
+import { createStudioBg3dLinkedCharacterCapture } from "./studio-bg3d-shared-stage-projection";
 
 import type { StudioBackground3DInsertResult } from "../scene-3d/studio-3d-insert-contract";
 import type { El } from "../studio-element-model";
+import type { PageState } from "../project/page-state";
+import { planStudioBg3dCutCopy } from "./studio-bg3d-panel-copy";
 
 // applyBg3dRenderedImage 본문은 래칫 분리로 어댑터가 소유한다 — 본문 단언은 어댑터를 대상으로 한다.
 const bg3dInsertAdapterSource = readFileSync(
@@ -125,6 +133,161 @@ function planConnectedInsert() {
  * survive apply/reopen just like the separated-LT path.
  */
 describe("Studio BG3D realtime-room insert materialization", () => {
+  it("같은 모델의 원고 인물 두 명을 컷마다 다른 자리에 다시 열고 마지막 연결을 풀 때만 둘 다 표시한다", () => {
+    const left = characterElement();
+    const right = { ...characterElement(), id: "character-2", name: "친구", x: 360 };
+    const actors = [left, right];
+    const ids = actors.map(actor => actor.id);
+    const pose = (x: number, rotationY: number) => ({ position: [x, 0, 0.4] as const, rotationY });
+    const originalPositions = new Map([[left.id, pose(-0.6, 0.3)], [right.id, pose(0.8, -0.4)]]);
+    const nextPositions = new Map([[right.id, pose(-1, 0.5)], [left.id, pose(0.45, -0.9)]]);
+    const capture = (placements: typeof originalPositions) => {
+      const cast = createStudioShared3dSceneSessionFromElements(actors, { placements });
+      const receipt = createStudioBg3dLinkedCharacterCapture([...placements.keys()], cast.characters);
+      if (receipt?.stagePlacements.length !== 2) throw new Error("두 인물의 배치가 필요합니다.");
+      return receipt;
+    };
+    const first = planStudioBg3dRealtimeMergedApply({
+      result: { ...insertResult({ mutation: "connect" }), linkedCharacterCapture: capture(originalPositions) },
+      elements: actors, groups: [], shared3dStage: undefined, targetElementId: undefined,
+      canvasWidth: 720, canvasHeight: 1080, dccSource: null,
+      newElementId: "first", allocatedBundleId: "first-scene", allocatedGroupId: "first-group",
+    });
+    if (!first.ok || !first.nextShared3dStage) throw new Error("첫 컷의 연결이 없습니다.");
+    expect(first.hiddenElementIds).toEqual(ids);
+    const page: PageState = {
+      id: "two-actors", bg: "#fff", bgGrad: null, canvasW: 720, canvasH: 1080,
+      elements: [...first.nextElements], groups: [...first.nextGroups], shared3dStage: first.nextShared3dStage,
+    };
+    const before = structuredClone(page);
+    const scene = normalizeStudioBg3dSceneDocument({
+      ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT,
+      camera: { ...DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera, fovDegrees: 67 },
+    });
+    const receipt = capture(nextPositions);
+    const request = {
+      ...insertResult({ mutation: "refresh", png: VALID_UPDATED_PNG }),
+      bg3dScene: scene, linkedCharacterCapture: receipt,
+      cutCopy: { source: { page, bundleId: first.bundleId }, frameId: null },
+    };
+    for (const elementIds of [[left.id], [left.id, left.id], [left.id, "stranger"]]) {
+      expect(planStudioBg3dCutCopy(page, first.anchorElementId, {
+        ...request, linkedCharacterCapture: { ...receipt, elementIds },
+      })).toBeNull();
+    }
+    const copy = planStudioBg3dCutCopy(page, first.anchorElementId, request);
+    if (!copy) throw new Error("두 배우를 다음 컷에 배치할 수 없습니다.");
+    const apply = (result: StudioBackground3DInsertResult) => planStudioBg3dRealtimeMergedApply({
+      result, elements: copy.elements, groups: copy.groups, shared3dStage: page.shared3dStage,
+      canvasWidth: 720, canvasHeight: copy.canvasH, insertion: copy.insertion, targetElementId: undefined,
+      newElementId: "second", allocatedBundleId: "second-scene", allocatedGroupId: "second-group", dccSource: null,
+    });
+    const [a, b] = receipt.stagePlacements;
+    if (!a || !b) throw new Error("두 배우의 촬영 원본이 없습니다.");
+    expect(apply({ ...copy.render, linkedCharacterCapture: {
+      ...receipt, stagePlacements: [{ ...a, expectedRuntimeKey: b.expectedRuntimeKey }, b],
+    } }).ok).toBe(false);
+    expect(page).toEqual(before);
+
+    const second = apply(copy.render);
+    if (!second.ok) throw new Error("두 번째 컷을 저장하지 못했습니다.");
+    expect(second.hiddenElementIds).toEqual([]);
+    expect(second.restoredElementIds).toEqual([]);
+    expect(second.nextElements.slice(0, page.elements.length)).toEqual(before.elements);
+    const serialized = serializeStudioShared3dStageCollectionDocument(second.nextShared3dStage);
+    const restored = serialized && parseStudioShared3dStageCollectionDocument(JSON.parse(serialized));
+    if (!restored) throw new Error("두 컷의 연결을 다시 읽을 수 없습니다.");
+    expect(restored.visibilityReceipts).toEqual(first.nextShared3dStage.visibilityReceipts);
+    expect(restored.visibilityReceipts).toHaveLength(2);
+    const reopened: PageState = {
+      ...page, canvasH: copy.canvasH, elements: structuredClone([...second.nextElements]),
+      groups: [...second.nextGroups], shared3dStage: restored,
+    };
+    expect(scene.output.exportAspectRatio).toBeUndefined();
+    const expectedCopy = { ...scene, output: { ...scene.output, exportAspectRatio: 16 / 9 } };
+    expect(copy.render.bg3dScene).toEqual(expectedCopy);
+    for (const [plan, positions, expectedScene] of [
+      [first, originalPositions, DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT], [second, nextPositions, expectedCopy],
+    ] as const) {
+      const target = { pageId: page.id, scope: "원고", layerId: plan.anchorElementId };
+      expect(resolveStudioBg3dHistoryTarget(target, target.scope, [reopened], false, true)?.source.scene).toEqual(expectedScene);
+      const cast = createStudioShared3dSceneSessionForStage(restored, reopened.elements, plan.bundleId);
+      expect(cast.characters).toHaveLength(2);
+      for (const id of ids) {
+        expect(cast.characters.find(character => character.elementId === id)).toMatchObject({
+          runtimeKey: receipt.stagePlacements.find(actor => actor.elementId === id)?.expectedRuntimeKey,
+          stageTransform: positions.get(id), placementAuthority: "stage-override",
+        });
+      }
+    }
+
+    const unlink = (current: PageState, targetElementId: string) => planStudioBg3dRealtimeMergedApply({
+      result: insertResult({ mutation: "unlink" }), elements: current.elements, groups: current.groups ?? [],
+      shared3dStage: current.shared3dStage, targetElementId, canvasWidth: 720, canvasHeight: current.canvasH,
+      newElementId: "unused", allocatedBundleId: "unused-scene", allocatedGroupId: "unused-group", dccSource: null,
+    });
+    const one = unlink(reopened, first.anchorElementId);
+    if (!one.ok || !one.nextShared3dStage) throw new Error("두 번째 연결이 남아 있어야 합니다.");
+    expect(one.restoredElementIds).toEqual([]);
+    expect(one.nextShared3dStage.visibilityReceipts).toEqual(restored.visibilityReceipts);
+    expect(one.nextElements.filter(el => ids.includes(el.id))).toEqual(actors.map(actor => ({ ...actor, hidden: true })));
+    const last = unlink({
+      ...reopened, elements: [...one.nextElements], groups: [...one.nextGroups], shared3dStage: one.nextShared3dStage,
+    }, second.anchorElementId);
+    if (!last.ok) throw new Error("마지막 연결을 해제하지 못했습니다.");
+    expect(last.nextShared3dStage).toBeUndefined();
+    expect(last.restoredElementIds).toEqual(ids);
+    expect(last.nextElements.filter(el => ids.includes(el.id))).toEqual(actors.map(actor => ({ ...actor, hidden: false })));
+  });
+
+  it("다음 컷을 통해 같은 인물을 공유해도 각 장면 배치와 단 한 번의 숨김 기록을 지킨다", () => {
+    const { source, plan } = planConnectedInsert();
+    const page: PageState = {
+      id: "webtoon", bg: "#fff", bgGrad: null, canvasW: 720, canvasH: 1080, elements: [...plan.nextElements],
+      groups: [...plan.nextGroups], shared3dStage: plan.nextShared3dStage,
+    };
+    const connected = insertResult({ mutation: "refresh", source });
+    const cutCopy = { source: { page, bundleId: plan.bundleId }, frameId: null };
+    const transform = { position: [0.9, 0, 0.45] as const, rotationY: 0.7 };
+    const capture = {
+      ...connected, cutCopy,
+      linkedCharacterCapture: {
+        kind: "full-fidelity-linked-vrm-capture" as const, elementIds: [source.elementId],
+        stagePlacements: [{ elementId: source.elementId, expectedRuntimeKey: source.runtimeKey, transform }],
+      },
+    };
+    const copy = planStudioBg3dCutCopy(page, plan.anchorElementId, capture);
+    if (!copy) throw new Error("원본 연결을 유지할 수 없습니다.");
+    expect(copy.render.sharedStageMutation?.kind).toBe("connect");
+    const next = planStudioBg3dRealtimeMergedApply({
+      result: copy.render, elements: copy.elements, groups: copy.groups,
+      shared3dStage: page.shared3dStage, targetElementId: undefined,
+      canvasWidth: 720, canvasHeight: copy.canvasH, insertion: copy.insertion,
+      newElementId: "background-2", allocatedBundleId: "bundle-2", allocatedGroupId: "group-2", dccSource: null,
+    });
+    if (!next.ok) throw new Error("code" in next ? next.code : next.message);
+    expect(next.hiddenElementIds).toEqual([]);
+    expect(next.restoredElementIds).toEqual([]);
+    expect(next.nextElements.slice(0, page.elements.length)).toEqual(page.elements);
+    const previous = migrateStudioShared3dStageCollectionDocument(page.shared3dStage);
+    const collection = migrateStudioShared3dStageCollectionDocument(next.nextShared3dStage);
+    expect(collection?.visibilityReceipts).toEqual(previous?.visibilityReceipts);
+    expect(collection?.visibilityReceipts).toHaveLength(1);
+    expect(collection?.stages).toHaveLength(2);
+    expect(collection?.stages[0]).toEqual(previous?.stages[0]);
+    expect(collection?.stages[1]?.characters[0]?.placement).toEqual(transform);
+    for (const bundleId of [plan.bundleId, next.bundleId]) {
+      expect(resolveStudioShared3dStageCollectionForBundle(collection, next.nextElements, bundleId)).toMatchObject({
+        phase: "ready", linkedCharacterElementIds: [source.elementId],
+      });
+    }
+    expect(planStudioBg3dCutCopy(page, plan.anchorElementId, { ...insertResult({ mutation: "background-only" }), cutCopy })).toBeNull();
+    page.elements = page.elements.filter(el => el.id !== source.elementId);
+    expect(planStudioBg3dCutCopy(page, plan.anchorElementId, capture)).toBeNull();
+    page.elements = plan.nextElements.map(el => el.id === source.elementId ? { ...el, hidden: false } : el);
+    expect(planStudioBg3dCutCopy(page, plan.anchorElementId, capture)).toBeNull();
+  });
+
   it("atomically inserts a merged background and a resolvable persisted character connection", () => {
     const { plan } = planConnectedInsert();
     const background = plan.nextElements.find(({ id }) => id === plan.anchorElementId);

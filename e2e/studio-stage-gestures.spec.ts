@@ -33,6 +33,25 @@ test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리�
       await expect(editor).toHaveAttribute("data-step", "frame");
       const viewport = editor.getByTestId("studio-bg3d-viewport");
       const canvas = viewport.locator("canvas:visible").first();
+      const history = dialog.getByRole("group", { name: "카메라 시점 기록" });
+      const back = history.getByRole("button", { name: "이전 시점" });
+      const forward = history.getByRole("button", { name: "다음 시점" });
+      const selection = "data-studio-bg3d-viewport-selected-ids";
+      await expect(viewport).toHaveAttribute(selection, /.+/u, { timeout: PREPARE });
+      const selected = await viewport.getAttribute(selection) ?? "";
+      if (!selected) throw new Error("창가 장면에서 선택한 물체가 없습니다.");
+      const checkCameraButtons = async () => {
+        await expect.poll(() => history.evaluate(group => {
+          const buttons = Array.from(group.querySelectorAll("button"));
+          return buttons.length === 2 && buttons.every(button => {
+            const { left, top, width, height, right } = button.getBoundingClientRect();
+            return width >= 44 && height >= 44 && left >= 0 && right <= innerWidth
+              && button.scrollWidth <= button.clientWidth && button.scrollHeight <= button.clientHeight
+              && button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+          });
+        })).toBe(true);
+      };
+      await checkCameraButtons();
       const lock = editor.getByRole("button", { name: "구도 고정", exact: true });
       await activate(lock);
       await expect(lock).toHaveAttribute("aria-pressed", "true");
@@ -64,19 +83,47 @@ test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리�
           .toBeGreaterThan(0.08);
         await page.screenshot({ path: info.outputPath(name + ".png") });
       }
+      const initial = await renderedStageSample(canvas);
       await page.screenshot({ path: info.outputPath("before.png") });
       await gesture("orbit-up", t => [point(0.28, 0.61 - t * 0.16)]);
+      const turned = await renderedStageSample(canvas);
+      await expect(back).toBeEnabled({ timeout: PREPARE });
+      await activate(lock);
+      await expect(back).toBeDisabled();
+      await activate(lock);
+      const panel = editor.locator(".scene-assistant__panel-scroll");
+      const scrollTop = await panel.evaluate(node => { node.scrollTop = 80; return node.scrollTop; });
+      expect(scrollTop).toBeGreaterThan(0);
+      async function verifyCamera(expected: number[]) {
+        await expect(history).toHaveAttribute("aria-busy", "false", { timeout: PREPARE });
+        await expect.poll(async () => changedArea(expected, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
+        await expect(viewport).toHaveAttribute(selection, selected);
+        expect(await panel.evaluate(node => node.scrollTop)).toBe(scrollTop);
+        expect(await canvas.boundingBox()).toEqual(area);
+      }
+      await activate(back);
+      await expect(forward).toBeEnabled({ timeout: PREPARE });
+      await verifyCamera(initial);
+      await activate(forward);
+      await expect(back).toBeEnabled({ timeout: PREPARE });
+      await verifyCamera(turned);
       await gesture("orbit-back", t => [point(0.28, 0.45 + t * 0.16)]);
+      const beforeZoom = await renderedStageSample(canvas);
       await gesture("pinch", t => [point(0.36 - t * 0.1, 0.48), point(0.64 + t * 0.1, 0.48, 2)]);
       await expect(editor).toHaveAttribute("data-step", "frame");
       await checkStageAssistantLayout(page, info, "zoom");
+      const zoomed = await renderedStageSample(canvas);
+      await activate(back);
+      await expect(forward).toBeEnabled({ timeout: PREPARE });
+      await verifyCamera(beforeZoom);
+      await activate(forward);
+      await expect(back).toBeEnabled({ timeout: PREPARE });
+      await verifyCamera(zoomed);
 
       // 간편·정밀 왕복 후에도 같은 캔버스와 선택을 유지하고 정밀 전용 카메라 조작만 끝낸다.
       const original = await canvas.evaluateHandle(node => node);
-      const selection = "data-studio-bg3d-viewport-selected-ids";
-      const selected = await viewport.getAttribute(selection);
-      if (!selected) throw new Error("창가 장면에서 선택한 물체가 없습니다.");
       await openStudioBg3dProfessionalMode(dialog, PREPARE);
+      await expect(history).toHaveCount(0);
       const pin = dialog.locator("[data-mobile-pin-control]");
       if (await pin.isVisible() && await pin.getAttribute("aria-pressed") === "true") await activate(pin);
       await activate(dialog.getByTestId("bg3d-mobile-viewport-more-btn"));
@@ -101,6 +148,10 @@ test("휴대폰에서 고정을 풀고 같은 3D 화면을 연속으로 돌리�
       await activate(assistant);
       await waitForStageAssistant(dialog, activate);
       await expect.poll(async () => changedArea(stopped, await frameSample(canvas)), { timeout: PREPARE }).toBeLessThan(0.045);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await checkCameraButtons();
+      await checkStageAssistantLayout(page, info, "compact-history");
+      await page.screenshot({ path: info.outputPath("camera-history-320.png") });
       assertClean();
     } finally {
       await session.detach();
