@@ -4,16 +4,15 @@
 use crate::btree_table_engine::PagedBTree;
 use crate::catalog_codec::{TableIndexSchema, TableSchema};
 use crate::index_planner::ScanBounds;
-use crate::mvcc_version::{
-    decode_mvcc_versions, encode_mvcc_versions, select_visible_row_slice, MvccSnapshot,
-    MvccVersionEntry,
+use crate::mvcc_commit::{
+    apply_staged_tables_and_rows, persist_changed_schemas, scan_visible_table_range,
+    verify_write_write_conflicts,
 };
+use crate::mvcc_row_key::{normalize_table_name, SmallRowKey};
+use crate::mvcc_version::{select_visible_row_slice, MvccSnapshot};
 use crate::pager_buffer::PagerBufferPool;
-use crate::record_codec::{decode_row, encode_row, DbValue};
-use crate::secondary_index::{
-    apply_table_index_changes, backfill_pending_indexes, is_index_visible_to_snapshot,
-    lookup_pks_in_index, verify_commit_unique_indexes, StagedIndexRowChange,
-};
+use crate::record_codec::{decode_row, DbValue};
+use crate::secondary_index::{is_index_visible_to_snapshot, lookup_pks_in_index};
 use crate::storage_traits::{PageDevice, PageId, ToonDbError, TxnId, WalJournalStore};
 use crate::txn_clock::TxnClock;
 use std::collections::{BTreeMap, BTreeSet};
@@ -43,6 +42,7 @@ pub struct MvccStorageEngine<D: PageDevice, W: WalJournalStore> {
     checkpoint_seq: u64,
     active_txns: BTreeMap<TxnId, ActiveTxn>,
 }
+
 impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
     pub fn open(mut pager: PagerBufferPool<D>, wal: W) -> Result<Self, ToonDbError> {
         let hdr = pager.header();
@@ -139,6 +139,7 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         &mut self.wal
     }
 }
+
 impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
     pub fn begin_txn(&mut self) -> Result<TxnId, ToonDbError> {
         let txn_id = self.next_txn_id;
@@ -222,15 +223,15 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
     }
 
     pub fn get_table(&self, txn_id: Option<TxnId>, name: &str) -> Option<&TableSchema> {
-        let key = name.to_ascii_lowercase();
+        let key = normalize_table_name(name);
         if let Some(tid) = txn_id {
             if let Some(active) = self.active_txns.get(&tid) {
-                if let Some(s) = active.staged_schemas.get(&key) {
+                if let Some(s) = active.staged_schemas.get(key.as_ref()) {
                     return Some(s);
                 }
             }
         }
-        self.schemas.get(&key)
+        self.schemas.get(key.as_ref())
     }
 
     pub fn list_table_names(&self, txn_id: Option<TxnId>) -> Vec<String> {
@@ -242,15 +243,7 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         }
         names.into_iter().collect()
     }
-}
-fn make_row_key(pk_bytes: &[u8]) -> Vec<u8> {
-    let mut k = Vec::with_capacity(2 + pk_bytes.len());
-    k.extend_from_slice(b"r\x00");
-    k.extend_from_slice(pk_bytes);
-    k
-}
 
-impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
     pub fn put_table(&mut self, txn_id: TxnId, schema: TableSchema) -> Result<(), ToonDbError> {
         let active = self
             .active_txns
@@ -295,14 +288,39 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         Ok(())
     }
 }
+
 impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
+    fn get_row_from_btree(
+        &mut self,
+        root_page: PageId,
+        snapshot: &MvccSnapshot,
+        pk_bytes: &[u8],
+    ) -> Result<Option<Vec<DbValue>>, ToonDbError> {
+        if root_page == 0 {
+            return Ok(None);
+        }
+        let key = SmallRowKey::for_pk(pk_bytes);
+        let Some(raw) = PagedBTree::get(&mut self.pager, root_page, key.as_slice())? else {
+            return Ok(None);
+        };
+        let commit_ts = &self.commit_timestamps;
+        let base_ceil = self.base_committed_txn_ceiling;
+        let visible = select_visible_row_slice(&raw, snapshot, &|id| {
+            commit_ts.get(&id).copied().or((id < base_ceil).then_some(0))
+        })?;
+        match visible {
+            Some(row_slice) => Ok(Some(decode_row(row_slice)?)),
+            None => Ok(None),
+        }
+    }
+
     pub fn get_row(
         &mut self,
         txn_id: Option<TxnId>,
         table: &str,
         pk_bytes: &[u8],
     ) -> Result<Option<Vec<DbValue>>, ToonDbError> {
-        let tbl_lower = table.to_ascii_lowercase();
+        let tbl_lower = normalize_table_name(table);
         let snapshot = if let Some(tid) = txn_id {
             let active = self
                 .active_txns
@@ -311,7 +329,7 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
             if !active.staged_rows.is_empty() {
                 if let Some(staged) = active
                     .staged_rows
-                    .get(&(tbl_lower.clone(), pk_bytes.to_vec()))
+                    .get(&(tbl_lower.as_ref().to_string(), pk_bytes.to_vec()))
                 {
                     return Ok(staged.clone());
                 }
@@ -324,28 +342,10 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
                 active_txns: self.active_txns.keys().copied().collect(),
             }
         };
-        let Some(root_page) = self.schemas.get(&tbl_lower).map(|s| s.root_page) else {
+        let Some(root_page) = self.schemas.get(tbl_lower.as_ref()).map(|s| s.root_page) else {
             return Ok(None);
         };
-        if root_page == 0 {
-            return Ok(None);
-        }
-        let key = make_row_key(pk_bytes);
-        let Some(raw) = PagedBTree::get(&mut self.pager, root_page, &key)? else {
-            return Ok(None);
-        };
-        let commit_ts = &self.commit_timestamps;
-        let base_ceil = self.base_committed_txn_ceiling;
-        let visible = select_visible_row_slice(&raw, &snapshot, &|id| {
-            commit_ts
-                .get(&id)
-                .copied()
-                .or(if id < base_ceil { Some(0) } else { None })
-        })?;
-        match visible {
-            Some(row_slice) => Ok(Some(decode_row(row_slice)?)),
-            None => Ok(None),
-        }
+        self.get_row_from_btree(root_page, &snapshot, pk_bytes)
     }
 
     pub fn scan_table_rows(
@@ -408,56 +408,32 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         start_pk: Option<&[u8]>,
         end_pk_excl: Option<&[u8]>,
     ) -> Result<Vec<TableScanRow>, ToonDbError> {
-        let tbl_lower = table.to_ascii_lowercase();
-        let (snapshot, staged_for_tbl) =
-            self.snapshot_and_staged_for_table(txn_id, &tbl_lower, start_pk, end_pk_excl)?;
-        let root_page = self.schemas.get(&tbl_lower).map(|s| s.root_page).unwrap_or(0);
+        let tbl_lower = normalize_table_name(table);
+        let (snapshot, staged_for_tbl) = self.snapshot_and_staged_for_table(
+            txn_id,
+            tbl_lower.as_ref(),
+            start_pk,
+            end_pk_excl,
+        )?;
+        let root_page = self
+            .schemas
+            .get(tbl_lower.as_ref())
+            .map(|s| s.root_page)
+            .unwrap_or(0);
         let commit_ts = &self.commit_timestamps;
         let base_ceil = self.base_committed_txn_ceiling;
         let resolve = |id: TxnId| -> Option<u64> {
             commit_ts.get(&id).copied().or((id < base_ceil).then_some(0))
         };
-        let start_key = start_pk.map(make_row_key).unwrap_or_else(|| b"r\x00".to_vec());
-        let end_key = end_pk_excl.map(make_row_key);
-        let mut merged: BTreeMap<Vec<u8>, Vec<DbValue>> = BTreeMap::new();
-        if staged_for_tbl.is_empty() {
-            if root_page == 0 {
-                return Ok(Vec::new());
-            }
-            let mut rows = Vec::new();
-            PagedBTree::scan_range_lazy(
-                &mut self.pager, root_page, &start_key, end_key.as_deref(), Some(b"r\x00"),
-                |raw_k, raw_v| {
-                    if let Some(slice) = select_visible_row_slice(raw_v, &snapshot, &resolve)? {
-                        rows.push((raw_k[2..].to_vec(), decode_row(slice)?));
-                    }
-                    Ok(true)
-                },
-            )?;
-            return Ok(rows);
-        }
-        if root_page != 0 {
-            PagedBTree::scan_range_lazy(
-                &mut self.pager, root_page, &start_key, end_key.as_deref(), Some(b"r\x00"),
-                |raw_k, raw_v| {
-                    if let Some(slice) = select_visible_row_slice(raw_v, &snapshot, &resolve)? {
-                        merged.insert(raw_k[2..].to_vec(), decode_row(slice)?);
-                    }
-                    Ok(true)
-                },
-            )?;
-        }
-        for (pk, row_opt) in staged_for_tbl {
-            match row_opt {
-                Some(row) => {
-                    merged.insert(pk, row);
-                }
-                None => {
-                    merged.remove(&pk);
-                }
-            }
-        }
-        Ok(merged.into_iter().collect())
+        scan_visible_table_range(
+            &mut self.pager,
+            root_page,
+            start_pk,
+            end_pk_excl,
+            &snapshot,
+            &resolve,
+            staged_for_tbl,
+        )
     }
 
     pub fn scan_table_via_index(
@@ -476,17 +452,14 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         if idx_schema.root_page == 0 || !self.is_index_visible_for_txn(txn_id, &idx_schema) {
             return self.scan_table_rows(txn_id, table);
         }
-        let tbl_lower = table.to_ascii_lowercase();
+        let tbl_lower = normalize_table_name(table);
         let (snapshot, staged_for_tbl) =
-            self.snapshot_and_staged_for_table(txn_id, &tbl_lower, None, None)?;
+            self.snapshot_and_staged_for_table(txn_id, tbl_lower.as_ref(), None, None)?;
         let candidate_pks = {
             let commit_ts = &self.commit_timestamps;
             let base_ceil = self.base_committed_txn_ceiling;
             let resolve = |id: TxnId| -> Option<u64> {
-                commit_ts
-                    .get(&id)
-                    .copied()
-                    .or(if id < base_ceil { Some(0) } else { None })
+                commit_ts.get(&id).copied().or((id < base_ceil).then_some(0))
             };
             lookup_pks_in_index(
                 &mut self.pager,
@@ -498,46 +471,29 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
                 &staged_for_tbl,
             )?
         };
+        let root_page = self
+            .schemas
+            .get(tbl_lower.as_ref())
+            .map(|s| s.root_page)
+            .unwrap_or(0);
         let mut rows = Vec::with_capacity(candidate_pks.len());
         for pk in candidate_pks {
-            if let Some(row) = self.get_row(txn_id, table, &pk)? {
+            if !staged_for_tbl.is_empty() {
+                if let Ok(idx) =
+                    staged_for_tbl.binary_search_by(|(spk, _)| spk.as_slice().cmp(pk.as_slice()))
+                {
+                    if let Some(row) = staged_for_tbl[idx].1.clone() {
+                        rows.push((pk, row));
+                    }
+                    continue;
+                }
+            }
+            if let Some(row) = self.get_row_from_btree(root_page, &snapshot, &pk)? {
                 rows.push((pk, row));
             }
         }
         Ok(rows)
     }
-}
-fn append_mvcc_version_bytes(
-    versions: &mut Vec<MvccVersionEntry>,
-    txn_id: TxnId,
-    row_opt: Option<Vec<DbValue>>,
-    has_concurrent_readers: bool,
-) -> Result<Vec<u8>, ToonDbError> {
-    if let Some(last) = versions.last_mut() {
-        if last.xmax.is_none() {
-            last.xmax = Some(txn_id);
-        }
-    }
-    let new_entry = match row_opt {
-        Some(row) => MvccVersionEntry {
-            xmin: txn_id,
-            xmax: None,
-            deleted: false,
-            row_bytes: encode_row(&row)?,
-        },
-        None => MvccVersionEntry {
-            xmin: txn_id,
-            xmax: None,
-            deleted: true,
-            row_bytes: Vec::new(),
-        },
-    };
-    versions.push(new_entry);
-    if versions.len() > 8 && !has_concurrent_readers {
-        let keep_from = versions.len().saturating_sub(4);
-        versions.drain(0..keep_from);
-    }
-    encode_mvcc_versions(versions)
 }
 
 impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
@@ -556,31 +512,16 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         // 단일 직렬화 경로(스냅샷 이후 커밋·동시 활성 트랜잭션 없음)에서는 중복 충돌 조회를 생략한다.
         if active.snapshot.read_ts != self.last_commit_ts || !active.snapshot.active_txns.is_empty()
         {
-            for (tbl_lower, pk_bytes) in active.staged_rows.keys() {
-                if let Some(root_page) = self.schemas.get(tbl_lower).map(|s| s.root_page) {
-                    if root_page != 0 {
-                        let key = make_row_key(pk_bytes);
-                        if let Some(raw) = PagedBTree::get(&mut self.pager, root_page, &key)? {
-                            let versions = decode_mvcc_versions(&raw)?;
-                            for ver in &versions {
-                                if ver.xmin == txn_id {
-                                    continue;
-                                }
-                                if let Some(ts) = self.resolve_commit_ts(ver.xmin) {
-                                    if ts > active.snapshot.read_ts
-                                        || active.snapshot.active_txns.contains(&ver.xmin)
-                                    {
-                                        return Err(ToonDbError::TransactionConflict(format!(
-                                            "테이블 '{tbl_lower}' 쓰기-쓰기 직렬화 충돌 (txn={txn_id}, conflicting_xmin={})",
-                                            ver.xmin
-                                        )));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            let commit_ts = &self.commit_timestamps;
+            let base_ceil = self.base_committed_txn_ceiling;
+            verify_write_write_conflicts(
+                &mut self.pager,
+                &self.schemas,
+                &active.staged_rows,
+                txn_id,
+                &active.snapshot,
+                |id| commit_ts.get(&id).copied().or((id < base_ceil).then_some(0)),
+            )?;
         }
 
         let prev_commit_ts = self.last_commit_ts;
@@ -603,7 +544,9 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
                 let rollback_res = self.pager.rollback_commit_undo();
                 self.gc_commit_timestamps();
                 if let Err(rb_err) = rollback_res {
-                    return Err(ToonDbError::Io(format!("{err}; commit_undo 롤백 실패: {rb_err}")));
+                    return Err(ToonDbError::Io(format!(
+                        "{err}; commit_undo 롤백 실패: {rb_err}"
+                    )));
                 }
                 Err(err)
             }
@@ -615,148 +558,23 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         txn_id: TxnId,
         active: ActiveTxn,
     ) -> Result<BTreeMap<String, TableSchema>, ToonDbError> {
-        let mut changed_schemas: BTreeMap<String, TableSchema> = BTreeMap::new();
-        let mut persist_schemas: BTreeSet<String> = BTreeSet::new();
         let active_clock_ms = active.begin_ts_ms;
         let has_concurrent_readers = !self.active_txns.is_empty();
+        let (mut changed_schemas, persist_schemas) = apply_staged_tables_and_rows(
+            &mut self.pager,
+            &self.schemas,
+            active.staged_schemas,
+            active.staged_rows,
+            txn_id,
+            has_concurrent_readers,
+        )?;
 
-        for (tbl_lower, mut schema) in active.staged_schemas {
-            if schema.root_page == 0 {
-                schema.root_page = PagedBTree::create_empty(&mut self.pager)?;
-            }
-            changed_schemas.insert(tbl_lower.clone(), schema);
-            persist_schemas.insert(tbl_lower);
-        }
-
-        type TableStagedRow = (Vec<u8>, Option<Vec<DbValue>>);
-        struct PreparedCommitRow {
-            pk_bytes: Vec<u8>,
-            old_row: Option<Vec<DbValue>>,
-            new_row: Option<Vec<DbValue>>,
-            versions: Vec<MvccVersionEntry>,
-        }
-
-        let mut rows_by_table: BTreeMap<String, Vec<TableStagedRow>> = BTreeMap::new();
-        for ((tbl_lower, pk_bytes), row_opt) in active.staged_rows {
-            rows_by_table
-                .entry(tbl_lower)
-                .or_default()
-                .push((pk_bytes, row_opt));
-        }
-
-        for (tbl_lower, tbl_rows) in rows_by_table {
-            let fast_no_index = !changed_schemas.contains_key(&tbl_lower)
-                && self
-                    .schemas
-                    .get(&tbl_lower)
-                    .is_some_and(|s| s.root_page != 0 && s.indexes.is_empty());
-            if fast_no_index {
-                let orig_root = self.schemas[&tbl_lower].root_page;
-                let mut cur_root = orig_root;
-                for (pk_bytes, row_opt) in tbl_rows {
-                    let key = make_row_key(&pk_bytes);
-                    let mut versions =
-                        if let Some(raw) = PagedBTree::get(&mut self.pager, cur_root, &key)? {
-                            decode_mvcc_versions(&raw)?
-                        } else {
-                            Vec::new()
-                        };
-                    let encoded = append_mvcc_version_bytes(
-                        &mut versions,
-                        txn_id,
-                        row_opt,
-                        has_concurrent_readers,
-                    )?;
-                    cur_root = PagedBTree::put(&mut self.pager, cur_root, key, &encoded)?;
-                }
-                if cur_root != orig_root {
-                    let mut updated = self.schemas[&tbl_lower].clone();
-                    updated.root_page = cur_root;
-                    changed_schemas.insert(tbl_lower.clone(), updated);
-                    persist_schemas.insert(tbl_lower);
-                }
-                continue;
-            }
-
-            let was_staged = changed_schemas.contains_key(&tbl_lower);
-            let mut schema = match changed_schemas.remove(&tbl_lower) {
-                Some(s) => s,
-                None => self
-                    .schemas
-                    .get(&tbl_lower)
-                    .cloned()
-                    .ok_or_else(|| ToonDbError::UnknownTable(tbl_lower.clone()))?,
-            };
-            if schema.root_page == 0 {
-                schema.root_page = PagedBTree::create_empty(&mut self.pager)?;
-            }
-            let mut prepared: Vec<PreparedCommitRow> = Vec::with_capacity(tbl_rows.len());
-            for (pk_bytes, row_opt) in tbl_rows {
-                let key = make_row_key(&pk_bytes);
-                let versions =
-                    if let Some(raw) = PagedBTree::get(&mut self.pager, schema.root_page, &key)? {
-                        decode_mvcc_versions(&raw)?
-                    } else {
-                        Vec::new()
-                    };
-                let old_row = versions
-                    .last()
-                    .filter(|v| !v.deleted && v.xmax.is_none())
-                    .map(|v| decode_row(&v.row_bytes))
-                    .transpose()?;
-                prepared.push(PreparedCommitRow {
-                    pk_bytes,
-                    old_row,
-                    new_row: row_opt,
-                    versions,
-                });
-            }
-            let changes: Vec<StagedIndexRowChange> = prepared
-                .iter()
-                .map(|r| (r.pk_bytes.clone(), r.old_row.clone(), r.new_row.clone()))
-                .collect();
-            verify_commit_unique_indexes(&mut self.pager, &schema, &changes)?;
-
-            for PreparedCommitRow {
-                pk_bytes,
-                new_row: row_opt,
-                mut versions,
-                ..
-            } in prepared
-            {
-                let encoded = append_mvcc_version_bytes(
-                    &mut versions,
-                    txn_id,
-                    row_opt,
-                    has_concurrent_readers,
-                )?;
-                let key = make_row_key(&pk_bytes);
-                schema.root_page =
-                    PagedBTree::put(&mut self.pager, schema.root_page, key, &encoded)?;
-            }
-            apply_table_index_changes(
-                &mut self.pager,
-                &mut schema,
-                &changes,
-                txn_id,
-                has_concurrent_readers,
-            )?;
-            backfill_pending_indexes(&mut self.pager, &mut schema)?;
-            if was_staged || self.schemas.get(&tbl_lower) != Some(&schema) {
-                changed_schemas.insert(tbl_lower.clone(), schema);
-                persist_schemas.insert(tbl_lower);
-            }
-        }
-
-        for tbl_lower in persist_schemas {
-            if let Some(schema) = changed_schemas.get_mut(&tbl_lower) {
-                backfill_pending_indexes(&mut self.pager, schema)?;
-                let mut key = b"schema/".to_vec();
-                key.extend_from_slice(tbl_lower.as_bytes());
-                let val = schema.encode()?;
-                self.catalog_root = PagedBTree::put(&mut self.pager, self.catalog_root, key, &val)?;
-            }
-        }
+        persist_changed_schemas(
+            &mut self.pager,
+            &mut self.catalog_root,
+            &mut changed_schemas,
+            &persist_schemas,
+        )?;
 
         let _ = self.pager.persist_freelist_trunks_if_dirty()?;
         let mut hdr = self.pager.header();

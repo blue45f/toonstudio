@@ -10,7 +10,7 @@ use toonstudio_rust_db::wal_journal::WalJournal;
 use toonstudio_rust_db::{
     crc32_ieee, decode_row, decode_snapshot_archive, json_extract_path, json_is_valid, DbValue,
     InMemoryPageDevice, Lsn, MvccStorageEngine, PageId, PagerBufferPool, ToonDb, ToonDbError,
-    TxnId, WalJournalStore, PAGE_SIZE,
+    TxnId, WalJournalStore, BTREE_PAGE_FORMAT_VERSION, PAGE_SIZE,
 };
 
 fn make_temp_dir(tag: &str) -> PathBuf {
@@ -264,6 +264,7 @@ fn corrupted_btree_row_and_snapshot_counts_fail_without_oom() {
         let mut page = [0u8; PAGE_SIZE];
         page[0..2].copy_from_slice(&0x4254u16.to_le_bytes());
         page[2] = kind;
+        page[3] = BTREE_PAGE_FORMAT_VERSION;
         page[4..8].copy_from_slice(&u32::MAX.to_le_bytes());
         pager.write_page(pid, &page).unwrap();
         assert!(matches!(
@@ -276,11 +277,13 @@ fn corrupted_btree_row_and_snapshot_counts_fail_without_oom() {
     let mut ovf_leaf = [0u8; PAGE_SIZE];
     ovf_leaf[0..2].copy_from_slice(&0x4254u16.to_le_bytes());
     ovf_leaf[2] = 1;
+    ovf_leaf[3] = BTREE_PAGE_FORMAT_VERSION;
     ovf_leaf[4..8].copy_from_slice(&1u32.to_le_bytes());
-    ovf_leaf[24..26].copy_from_slice(&1u16.to_le_bytes());
-    ovf_leaf[26..30].copy_from_slice(&u32::MAX.to_le_bytes());
-    ovf_leaf[32..36].copy_from_slice(&2u32.to_le_bytes());
-    ovf_leaf[36] = b'k';
+    ovf_leaf[24..26].copy_from_slice(&26u16.to_le_bytes());
+    ovf_leaf[26..28].copy_from_slice(&1u16.to_le_bytes());
+    ovf_leaf[28..32].copy_from_slice(&u32::MAX.to_le_bytes());
+    ovf_leaf[34..38].copy_from_slice(&2u32.to_le_bytes());
+    ovf_leaf[38] = b'k';
     pager.write_page(ovf_pid, &ovf_leaf).unwrap();
     assert!(matches!(
         PagedBTree::get(&mut pager, ovf_pid, b"k"),
