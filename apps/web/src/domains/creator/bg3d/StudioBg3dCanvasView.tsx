@@ -80,6 +80,7 @@ function Container({ visible, scene, index, track, trackRectCache, trackBox, chi
 
   useEffect(() => () => canvasRectCache.dispose(), [canvasRectCache]);
   useLayoutEffect(() => { retries.current = 0; }, [copyFrame]);
+  useLayoutEffect(() => { rootState.invalidate(); }, [rootState, stillInkCamera]);
 
   const requestFrame = useEffectEvent(() => rootState.invalidate());
   useLayoutEffect(() => {

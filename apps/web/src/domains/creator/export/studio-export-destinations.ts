@@ -508,8 +508,8 @@ export function evaluateStudioExportDestinationReadiness(input: {
     readinessLineEn = `1280px vertical slicing (${slicesLabel} slices) · Commercial rights cleared`;
   } else if (input.destinationId === "sns") {
     const formatText = input.exportFormat.toUpperCase();
-    readinessLineKo = `1080×1080 sRGB ${formatText} · 상업 권리 확인됨`;
-    readinessLineEn = `1080×1080 sRGB ${formatText} · Commercial rights cleared`;
+    readinessLineKo = `${outW}×${outH} sRGB ${formatText} · 상업 권리 확인됨`;
+    readinessLineEn = `${outW}×${outH} sRGB ${formatText} · Commercial rights cleared`;
   } else if (input.destinationId === "print") {
     const dpiText = printEffectiveDpi ?? 300;
     readinessLineKo =

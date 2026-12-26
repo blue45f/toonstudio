@@ -29,4 +29,5 @@ export async function openDrawingEditor(page: Page, url = "/studio/canvas"): Pro
     ? '[data-studio-clarity-more-trigger="true"]'
     : '[data-studio-clarity-menu-trigger="true"], [data-studio-standard-seven-menu="true"]';
   await waitForStudioCanvasTools(page, page.locator(entry).filter({ visible: true }).first(), 120_000);
+  await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
 }

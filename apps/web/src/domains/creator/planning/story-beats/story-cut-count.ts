@@ -32,19 +32,32 @@ export function storyCutCountSource(cuts: readonly PlotrCutCard[]) {
     for (const id of cut.referenceCutIds ?? []) referenced.add(id);
   }
   const removable: number[] = [];
+  let group: { scene: string; firstId: string; effect: PlotrCutCard["effectLine"] } | undefined;
   const beats: StudioStoryBeat[] = cuts.map((cut, order) => {
     const isolated = hasOwnArtwork(cut) || referenced.has(cut.id);
     const removableReaction = !isolated && Boolean(cut.reactionBaseline) && !cut.dialogues.length
       && !cut.sfxText && cut.durationSec === undefined && cut.effectLine === "none"
       && cut.reactionBaseline === reactionBaseline(cut);
     if (removableReaction) removable.push(order);
+    // 한 컷에는 효과선 한 종류만 담긴다. 걷어낼 반응 컷은 경계로 세지 않는다.
+    let sceneId = `isolated:${cut.id}`;
+    if (!isolated && !cut.reactionBaseline) {
+      const scene = JSON.stringify([cut.productionSceneId, cut.locationName, cut.sceneEnvironment, cut.isFlashback, cut.panelBorderEnabled, cut.panelBorderWidthPx]);
+      const effect = cut.effectLine;
+      if (!group || group.scene !== scene || (effect !== "none" && group.effect !== "none" && effect !== group.effect)) {
+        group = { scene, firstId: cut.id, effect };
+      } else if (effect !== "none") {
+        group.effect = effect;
+      }
+      sceneId = `group:${group.firstId}`;
+    } else if (!removableReaction) {
+      group = undefined;
+    }
     return {
       id: cut.id, order, summary: cut.actionSummary,
       dialogue: cut.dialogues.map(line => line.text).join("\n"), characterIds: cut.referencedAssetIds,
       kind: removableReaction ? "reaction" : cut.dialogues.length ? "dialogue" : "action",
-      locationId: cut.locationName,
-      sceneId: isolated || cut.reactionBaseline ? `isolated:${cut.id}` :
-        JSON.stringify([cut.productionSceneId, cut.sceneEnvironment, cut.isFlashback, cut.panelBorderEnabled, cut.panelBorderWidthPx]),
+      locationId: cut.locationName, sceneId,
     };
   });
   const retained = beats.filter(beat => beat.kind !== "reaction");

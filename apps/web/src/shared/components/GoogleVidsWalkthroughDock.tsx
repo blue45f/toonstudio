@@ -1,5 +1,5 @@
 import { Music2, Play, X } from "lucide-react";
-import { useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 
 import {
   GOOGLE_VIDS_LYRIA_TRACKS,
@@ -32,6 +32,21 @@ export function GoogleVidsWalkthroughDock({
   const isKorean = useI18n((state) => state.lang).toLowerCase().startsWith("ko");
   const [showVideo, setShowVideo] = useState(false);
   const [showAudio, setShowAudio] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const fold = root?.closest("details");
+    if (!root || !fold) return;
+    const pauseHiddenMedia = () => {
+      if (fold.open) return;
+      for (const media of root.querySelectorAll("audio, video")) {
+        if (media instanceof HTMLMediaElement) media.pause();
+      }
+    };
+    fold.addEventListener("toggle", pauseHiddenMedia);
+    return () => fold.removeEventListener("toggle", pauseHiddenMedia);
+  }, [showVideo, showAudio]);
 
   const clip = GOOGLE_VIDS_WALKTHROUGH_CLIPS[videoId];
   const track = audioId ? GOOGLE_VIDS_LYRIA_TRACKS[audioId] : undefined;
@@ -45,6 +60,7 @@ export function GoogleVidsWalkthroughDock({
 
   return (
     <div
+      ref={rootRef}
       data-testid={`google-vids-walkthrough-dock-${videoId}`}
       className={`grid min-w-0 gap-3 rounded-2xl border border-border bg-card p-3 text-fg [word-break:keep-all]${className ? ` ${className}` : ""}`}
     >
@@ -102,7 +118,7 @@ export function GoogleVidsWalkthroughDock({
           <audio controls preload="none" src={track.audioSrc} aria-label={bt(track.titleKo, track.titleEn)} className="w-full">
             <track
               kind="captions"
-              src={isKorean ? clip.captionsKoSrc : clip.captionsEnSrc}
+              src={`data:text/vtt;charset=utf-8,${encodeURIComponent(`WEBVTT\n\n00:00.000 --> 00:04.000\n${isKorean ? track.titleKo : track.titleEn}`)}`}
               srcLang={isKorean ? "ko" : "en"}
               label={bt("연주곡 안내", "Instrumental track")}
             />

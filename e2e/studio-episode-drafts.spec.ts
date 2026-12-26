@@ -43,10 +43,13 @@ async function closeNotice(page: Page) {
 
 async function checkPage(page: Page, info: TestInfo, name: string, selector: string) {
   await closeNotice(page);
-  expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
-  expect(await page.locator("img:visible").evaluateAll(images => images.filter(img => img instanceof HTMLImageElement && !img.naturalWidth).length)).toBe(0);
   const surface = page.locator(selector);
   await expect(surface).toBeVisible();
+  // 회차를 다시 열면 표지의 srcset 선택과 로딩이 대본보다 늦게 끝날 수 있다.
+  const pendingImages = () => page.locator("img:visible").evaluateAll(images => images.flatMap((img, i) =>
+    img instanceof HTMLImageElement && (!img.complete || !img.naturalWidth || !img.naturalHeight) ? [img.alt || i] : []));
+  await expect.poll(pendingImages, { timeout: 10_000 }).toEqual([]);
+  expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
   // 도구 창이 열리는 동안에는 크기 변환이 적용되므로 실제로 44px에 도달하는지 기다린다.
   const tooSmall = () => surface.locator("button:visible, input:visible, textarea:visible, select:visible, summary:visible")
     .evaluateAll(controls => controls.flatMap(control => {
@@ -60,14 +63,36 @@ async function checkPage(page: Page, info: TestInfo, name: string, selector: str
   await info.attach(name, { body: await page.screenshot({ path: info.outputPath(`${name}.png`) }), contentType: "image/png" });
 }
 
-async function archive(page: Page) {
+interface ManuscriptElement {
+  id: string;
+  type: string;
+  frameClipId?: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  src?: string;
+  text?: string;
+}
+
+type ManuscriptPages = { elements: ManuscriptElement[] }[];
+
+async function exportManuscript(page: Page) {
   const file = await openStudioMainMenu(page, "file");
   const [download] = await Promise.all([
     page.waitForEvent("download"), file.locator('[data-studio-menu-item-id="export-json"]').click(),
   ]);
   const stream = await download.createReadStream();
   if (!stream) throw new Error("원고 백업을 읽을 수 없습니다.");
-  return JSON.parse((await buffer(stream)).toString("utf8")).payload.data.pagesList;
+  const backup = JSON.parse((await buffer(stream)).toString("utf8")) as {
+    payload: { data: { title: string; pagesList: ManuscriptPages } };
+  };
+  expect(backup.payload.data.pagesList).toHaveLength(1);
+  return backup;
+}
+
+async function archive(page: Page) {
+  return (await exportManuscript(page)).payload.data.pagesList;
 }
 
 async function openCutCount(page: Page, mobile: boolean) {
@@ -90,6 +115,40 @@ async function openCutCount(page: Page, mobile: boolean) {
   return tool;
 }
 
+async function changePanelCount(page: Page, mobile: boolean, target: number, info?: TestInfo) {
+  const tool = await openCutCount(page, mobile);
+  const input = tool.getByRole("spinbutton", { name: "이 페이지의 목표 컷 수" });
+  await input.fill(String(target));
+  await input.blur();
+  const apply = tool.getByRole("button", { name: `${target}컷으로 변경` });
+  await apply.scrollIntoViewIfNeeded();
+  if (info) await checkPage(page, info, `${target}컷 미리보기`, '[data-studio-cut-tool] details[open]');
+  await apply.click();
+  if (mobile) await expect(tool).toBeHidden();
+  else {
+    await expect(tool.locator("summary").filter({ hasText: "컷 수 조절" })).toContainText(`현재 ${target}컷`);
+    await page.keyboard.press("Escape");
+  }
+  const result = await archive(page);
+  expect(result[0]!.elements.filter(el => el.type === "frame")).toHaveLength(target);
+  return result;
+}
+
+async function historyPages(page: Page, action: "undo" | "redo") {
+  const edit = await openStudioMainMenu(page, "edit");
+  await edit.locator(`[data-studio-menu-item-id="${action}"]`).click();
+  return archive(page);
+}
+
+async function reopenManuscript(page: Page) {
+  const save = await openStudioMainMenu(page, "file");
+  await save.locator('[data-studio-menu-item-id="save-draft"]').click();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("[data-studio-canvas-viewport]").first())
+    .toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
+  return archive(page);
+}
+
 for (const viewport of viewports) {
   const mobile = viewport.width < 600;
   test.describe(`회차 편집 ${viewport.width}px`, () => {
@@ -103,6 +162,7 @@ for (const viewport of viewports) {
       await editor.getByRole("combobox", { name: "회차 상태" }).selectOption("locked");
       await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
       const draft = editor.getByRole("region", { name: "다음 화 초안" });
+      await expect(draft.getByRole("textbox", { name: "이번 화 중심인물" })).toHaveAttribute("placeholder", "비워 두면 지우");
       const idea = draft.getByRole("textbox", { name: "다음 화에 담을 일" });
       await idea.fill("의자 밑에서 낯익은 가방을 발견한다.\n가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다.");
       await expect.poll(() => idea.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
@@ -151,6 +211,97 @@ for (const viewport of viewports) {
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(script).toHaveValue(edited);
       await expect(editor.getByText("컷 계획 7컷 준비됨")).toBeVisible();
+    });
+
+    test("새 회차에서 목표 컷 수로 바로 가고 앞 회차를 남긴 채 이어 붙인다", async ({ page }, info) => {
+      await page.goto("/studio/p/episode-panels/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
+      const editor = page.getByRole("region", { name: "내 대본" });
+      const script = editor.getByRole("textbox", { name: "대본", exact: true });
+      const previous = "장면 1 — 선착장\n소연이 밧줄을 푼다.\n장면 2 — 등대\n등대가 두 번 깜빡인다.";
+      await script.fill(previous);
+      const split = editor.locator("summary").filter({ hasText: "대본을 새 컷 계획으로 나누기" });
+      const target = editor.getByRole("spinbutton", { name: "이 대본으로 만들 컷 수" });
+      await split.click();
+      await target.fill("5");
+      await editor.getByRole("button", { name: "새 컷 계획으로 교체" }).click();
+      await editor.getByRole("button", { name: "확인하고 교체" }).click();
+      await expect(editor.getByText("컷 계획 5컷 준비됨")).toBeVisible();
+      await split.click();
+      await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
+      const draft = editor.getByRole("region", { name: "다음 화 초안" });
+      await draft.getByRole("textbox", { name: "이번 화 중심인물" }).fill("소연");
+      await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill("등대에서 보낸 신호에 답한다.");
+      await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      await draft.getByRole("button", { name: "새 회차로 추가" }).click();
+      await expect(script).toHaveValue(/소연은 고개를 돌려/u);
+      const plan = editor.getByRole("button", { name: "이 회차 컷 나누기" });
+      await expect(plan).toBeVisible();
+      await expect(editor.getByRole("button", { name: "작품 전체 컷 수 조절" })).toBeVisible();
+      await plan.evaluate(element => element.scrollIntoView({ block: "center" }));
+      await checkPage(page, info, "새 회차 컷 나누기", '[aria-label="회차 초안과 컷 계획"]');
+      await plan.click();
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport({ ratio: 1 });
+      await target.fill("9");
+      await expect(editor.getByText("컷 계획 5컷 준비됨")).toBeVisible();
+      await editor.getByRole("button", { name: "기존 계획 뒤에 추가" }).click();
+      await expect(editor.getByText("컷 계획 14컷 준비됨")).toBeVisible();
+      await expect(plan).toHaveCount(0);
+      const adjust = editor.getByRole("button", { name: "컷 수 조절", exact: true });
+      const scope = editor.getByRole("combobox", { name: "조절할 범위" });
+      const count = editor.getByRole("spinbutton", { name: "현재 계획의 목표 컷 수" });
+      await adjust.click();
+      await expect(scope).toHaveValue("chapter");
+      await expect(count).toHaveValue("9");
+      await count.fill("6");
+      await count.blur();
+      const adjustments = editor.getByRole("region", { name: "현재 컷 계획 조절" });
+      await expect(adjustments).toContainText("3, 5컷 반응 정리");
+      const merged = adjustments.getByRole("listitem").filter({ hasText: "6–7컷 합침" });
+      await expect(merged).toContainText("등대에서 보낸 신호에 답한다. “여기서부터였구나.”");
+      await adjustments.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+      await expect(scope).toBeInViewport({ ratio: 1 });
+      await checkPage(page, info, "두 번째 회차만 줄이기", '[aria-label="현재 컷 계획 조절"]');
+      await editor.getByRole("button", { name: "컷 수 적용" }).click();
+      await expect(editor.getByText("컷 계획 11컷 준비됨")).toBeVisible();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await adjust.click();
+      await expect(count).toHaveValue("6");
+      await count.fill("7");
+      const saved = adjustments.getByRole("listitem").filter({ hasText: "등대에서 보낸 신호에 답한다." });
+      await expect(saved).toContainText("“여기서부터였구나.”");
+      await adjust.click();
+      const revised = "장면 1 — 방파제\n소연이 손전등을 두 번 깜빡인다.\n“이제 보여?”";
+      await script.fill(revised);
+      await split.click();
+      await target.fill("4");
+      const replan = editor.getByRole("button", { name: "이 회차만 다시 나누기" });
+      const confirm = editor.getByRole("button", { name: "이 회차만 교체" });
+      await replan.click();
+      const warning = editor.getByRole("group", { name: "컷 계획 교체 확인" });
+      await expect(warning).toContainText("이 회차의 6컷을 4컷으로");
+      await expect(warning).toContainText("다른 회차 5컷");
+      await expect(editor.getByText("컷 계획 11컷 준비됨")).toBeVisible();
+      await warning.evaluate(element => element.scrollIntoView({ block: "center", behavior: "instant" }));
+      await checkPage(page, info, "고친 대본으로 이 회차만 다시 나누기", '[aria-label="컷 계획 교체 확인"]');
+      await confirm.click();
+      await expect(editor.getByText("컷 계획 9컷 준비됨")).toBeVisible();
+      await editor.getByRole("button", { name: "다시 나누기 취소" }).click();
+      await expect(editor.getByText("컷 계획 11컷 준비됨")).toBeVisible();
+      await expect(script).toHaveValue(revised);
+      await replan.click();
+      await confirm.click();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(script).toHaveValue(revised);
+      await adjust.click();
+      await expect(count).toHaveValue("4");
+      await count.fill("5");
+      await expect(adjustments.getByRole("list")).toContainText("이제 보여?");
+      await editor.getByRole("button", { name: /^1화\s*초안/u }).click();
+      await expect(script).toHaveValue(previous);
+      await adjust.click();
+      await expect(scope).toHaveValue("chapter");
+      await expect(count).toHaveValue("5");
     });
 
     test("두 탭에서 같은 대본을 고치면 경고를 화면 안에 표시하고 양쪽 편집을 보존한다", async ({ page, context }, info) => {
@@ -209,9 +360,11 @@ for (const viewport of viewports) {
       await script.fill(previous);
       await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
       const draft = editor.getByRole("region", { name: "다음 화 초안" });
+      await draft.getByRole("textbox", { name: "이번 화 중심인물" }).fill("  해진  ");
       await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill(idea);
       await draft.getByRole("button", { name: "반전" }).click();
       await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      await expect(draft.getByRole("textbox", { name: "초안 대본" })).toHaveValue(/해진은 내쉬던 숨을 멈춘다/u);
       await draft.getByRole("button", { name: "초안 버리고 다시 설정" }).click();
       expect(requests).toEqual([]);
       await draft.getByRole("button", { name: "AI로 이어 쓰기" }).click();
@@ -219,7 +372,7 @@ for (const viewport of viewports) {
       expect(requests).toHaveLength(1);
       const payload = JSON.parse(requests[0]!);
       expect(payload.task).toBe("assistant");
-      expect(JSON.parse(payload.user)).toMatchObject({ episode: 2, direction: "reversal", ending: previous, idea });
+      expect(JSON.parse(payload.user)).toMatchObject({ episode: 2, direction: "reversal", ending: previous, idea, lead: "해진" });
       await expect(script).toHaveValue(previous);
       await draft.getByRole("button", { name: "취소", exact: true }).click();
       await page.reload({ waitUntil: "domcontentloaded" });
@@ -337,38 +490,82 @@ for (const viewport of viewports) {
       const canvas = page.locator("[data-studio-canvas-viewport]").first();
       await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 100_000 });
       const start = await archive(page);
-      const frameCount = (elements: { type: string }[]) => elements.filter(e => e.type === "frame").length;
-      const existing = frameCount(start[0].elements);
-      const change = async (target: number) => {
-        const tool = await openCutCount(page, mobile);
-        const input = tool.getByRole("spinbutton", { name: "이 페이지의 목표 컷 수" });
-        await input.fill(String(target));
-        await input.blur();
-        const apply = tool.getByRole("button", { name: `${target}컷으로 변경` });
-        await apply.scrollIntoViewIfNeeded();
-        await checkPage(page, info, `${target}컷 미리보기`, '[data-studio-cut-tool] details[open]');
-        await apply.click();
-        if (mobile) await expect(tool).toBeHidden();
-        else {
-          await expect(tool.locator("summary").filter({ hasText: "컷 수 조절" })).toContainText(`현재 ${target}컷`);
-          await page.keyboard.press("Escape");
-        }
-        const result = await archive(page);
-        expect(frameCount(result[0].elements)).toBe(target);
-        return result;
-      };
-      const expanded = await change(existing + 4);
-      const merged = await change(existing + 2);
+      const existing = start[0]!.elements.filter(e => e.type === "frame").length;
+      const expanded = await changePanelCount(page, mobile, existing + 4, info);
+      const merged = await changePanelCount(page, mobile, existing + 2, info);
       for (const [id, expected] of [["undo", expanded], ["undo", start], ["redo", expanded], ["redo", merged]] as const) {
-        const edit = await openStudioMainMenu(page, "edit");
-        await edit.locator(`[data-studio-menu-item-id="${id}"]`).click();
-        expect(await archive(page)).toEqual(expected);
+        expect(await historyPages(page, id)).toEqual(expected);
       }
-      const save = await openStudioMainMenu(page, "file");
-      await save.locator('[data-studio-menu-item-id="save-draft"]').click();
-      await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
-      expect(await archive(page)).toEqual(merged);
+      expect(await reopenManuscript(page)).toEqual(merged);
+    });
+
+    test("그림과 말풍선이 있는 4컷을 2컷으로 묶고 5컷으로 늘려도 내용과 좌표를 보존한다", async ({ page }, info) => {
+      test.setTimeout(240_000);
+      await page.goto("/studio/draft/episode-painted-panel-sample", { waitUntil: "domcontentloaded" });
+      await expect(page.locator("[data-studio-canvas-viewport]").first())
+        .toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 100_000 });
+      const images = await page.evaluate(() => ["#cd6a4b", "#768d4a", "#467aa3", "#b68e29"].map((color, index) => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 120;
+        canvas.height = 90;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.strokeStyle = "white";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(13, 67);
+        ctx.lineTo(41, 25 + 4 * index);
+        ctx.lineTo(59, 49);
+        ctx.lineTo(82, 19 + index * 6);
+        ctx.lineTo(109, 69);
+        ctx.stroke();
+        return canvas.toDataURL();
+      }));
+      const backup = await exportManuscript(page);
+      const draft = backup.payload.data;
+      draft.title = "비가 그친 오후";
+      const lines = ["잠깐만.", "무슨 소리지?", "해가 떴어.", "이제 가자."];
+      draft.pagesList[0]!.elements = lines.flatMap((text, i) => {
+        const y = 24 + 238 * i, frameClipId = `panel-${i}`;
+        return [
+          { id: frameClipId, type: "frame", x: 24, y, width: 660, height: 214 },
+          { id: `color-${i}`, type: "image", x: 83, y: y + 33, width: 166, height: 126, rotation: 0, src: images[i]!, frameClipId },
+          { id: `line-${i}`, type: "bubble", variant: "speech", text, x: 318, y: y + 64, width: 232, height: 76, fill: "#fff", textFill: "#000", rotation: 0, frameClipId },
+        ];
+      });
+      const file = await openStudioMainMenu(page, "file");
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"), file.locator('[data-studio-menu-item-id="import-json"]').click(),
+      ]);
+      await chooser.setFiles({ name: `${draft.title}.json`, mimeType: "application/json", buffer: Buffer.from(JSON.stringify(backup)) });
+      await expect(page.getByRole("heading", { name: draft.title, exact: true }).first()).toBeAttached();
+      const start = await archive(page);
+      const contents = (pages: ManuscriptPages) => pages[0]!.elements.filter(el => el.type !== "frame")
+        .map(el => ({ ...el, frameClipId: null }));
+      const check = (pages: ManuscriptPages, count: number) => {
+        const items = pages[0]!.elements;
+        const frames = new Set(items.filter(el => el.type === "frame").map(el => el.id));
+        expect(frames.size).toBe(count);
+        expect(items.filter(el => el.type === "image").map(el => el.src)).toEqual(images);
+        expect(items.filter(el => el.type === "bubble").map(el => el.text)).toEqual(lines);
+        expect(contents(pages)).toEqual(contents(start));
+        for (const el of items) if (el.type !== "frame") expect(frames.has(el.frameClipId!)).toBe(true);
+      };
+      check(start, 4);
+      const merged = await changePanelCount(page, mobile, 2);
+      check(merged, 2);
+      await page.screenshot({ path: info.outputPath("그림과 말풍선을 남긴 두 컷.png") });
+      expect(await historyPages(page, "undo")).toEqual(start);
+      expect(await historyPages(page, "redo")).toEqual(merged);
+      const expanded = await changePanelCount(page, mobile, 5);
+      check(expanded, 5);
+      expect(await historyPages(page, "undo")).toEqual(merged);
+      expect(await historyPages(page, "redo")).toEqual(expanded);
+      const saved = await reopenManuscript(page);
+      check(saved, 5);
+      expect(saved).toEqual(expanded);
+      await page.screenshot({ path: info.outputPath("다시 연 다섯 컷.png") });
     });
   });
 }

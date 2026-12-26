@@ -49,6 +49,21 @@ describe("다음 화 대본 초안", () => {
     }
   });
 
+  it("이번 화의 중심인물을 바꿔도 앞 화의 대사와 화자를 고치지 않는다", () => {
+    for (const direction of ["clue", "relationship", "reversal"] as const) {
+      const input = { source, direction, idea, ko: true };
+      const body = draftStoryContinuation({ ...input, lead: "  도윤  " })?.body;
+      expect(body).toContain("해나: “아빠, 거기 있어?”");
+      expect(body).toContain("도윤은 ");
+      expect(body).not.toContain("해나가 젖은");
+      expect(draftStoryContinuation({ ...input, lead: "  " })).toEqual(draftStoryContinuation(input));
+    }
+    const scene = draftStoryContinuation({ source, direction: "clue", idea: "", lead: "지우", ko: true });
+    expect(scene?.body).toContain("지우는 숨을 죽이고");
+    const english = draftStoryContinuation({ source, direction: "clue", idea: "", lead: "Jin", ko: false });
+    expect(english?.body).toContain("Jin holds their breath");
+  });
+
   it("컷 번호가 붙은 대사와 따옴표 없는 대사도 화자를 살리고 메타데이터는 이름으로 읽지 않는다", () => {
     const body = "장면 1 — 선착장\n7컷: 솔: 이제 어디로 가지?\n내레이션: 밤이 깊었다.\n효과음: 철컥\n말풍선 대사: 가자.";
     const input = { source: { ...source, body }, idea: "무전을 끈다.", ko: true, direction: "clue" as const };

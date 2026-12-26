@@ -34,6 +34,7 @@ export function episodeContinuationSource(
 }
 
 type ScriptScene = { heading: string | null; text: string };
+type PlannedEvent = { text: string; scene: ScriptScene | undefined };
 const sentenceBreak = /\n+|(?<=[.!?。！？]["”’」』]?)\s+/u;
 
 // 핵심 사건이 문장의 일부일 때는 그 문장의 시작 앞에 넣는다.
@@ -43,17 +44,22 @@ function insertBeforeSentence(scene: ScriptScene, at: number, lines: string[]) {
   scene.text = [prefix.slice(0, start).trimEnd(), ...lines, scene.text.slice(start)].filter(Boolean).join("\n");
 }
 
-function addMissingEvents(scenes: ScriptScene[], events: string[], end: string) {
+function addMissingEvents(scenes: ScriptScene[], events: PlannedEvent[], end: string) {
   let previous: ScriptScene | undefined;
   const pending: string[] = [];
-  for (const event of events) {
-    const scene = scenes.find(part => part.text.includes(event));
+  for (const { text, scene } of events) {
     if (!scene) {
-      pending.push(event);
+      pending.push(text);
       continue;
     }
     if (pending.length) {
-      insertBeforeSentence(scene, scene.text.indexOf(event), pending);
+      if (scene.heading?.includes(text)) {
+        const before = scenes[scenes.indexOf(scene) - 1];
+        if (before) before.text += `\n${pending.join("\n")}`;
+        else scenes.unshift({ heading: null, text: pending.join("\n") });
+      } else {
+        insertBeforeSentence(scene, scene.text.indexOf(text), pending);
+      }
       pending.length = 0;
     }
     previous = scene;
@@ -62,12 +68,14 @@ function addMissingEvents(scenes: ScriptScene[], events: string[], end: string) 
 
   // 남은 사건은 마지막으로 찾은 사건에 이어 쓰되, 같은 장면에 마무리가 있으면 그 앞에 둔다.
   const scene = previous ?? scenes[0];
-  if (end && scene?.text.endsWith(end) && scene.text !== end) {
+  if (end && scene?.text === end) {
+    scenes.splice(scenes.indexOf(scene), 0, { heading: null, text: pending.join("\n") });
+  } else if (end && scene?.text.endsWith(end)) {
     insertBeforeSentence(scene, scene.text.length - end.length, pending);
   } else if (previous) {
     previous.text += `\n${pending.join("\n")}`;
   } else {
-    scenes.splice(end && scene?.text === end ? 0 : 1, 0, { heading: null, text: pending.join("\n") });
+    scenes.splice(1, 0, { heading: null, text: pending.join("\n") });
   }
 }
 
@@ -77,9 +85,11 @@ export function scriptFromEpisodePlan(plan: EpisodePlanWithSynopsis, ko: boolean
   const parts = readStudioStorySceneSources(body).scenes.filter(scene => scene.text);
   const end = plan.cliffhanger.trim();
   const start = plan.openingHook.trim();
-  const events = plan.turningPoints.map(line => line.trim()).filter(line => line && line !== start && line !== end);
+  // 도입·마무리나 다른 사건을 덧붙이기 전에 작가가 쓴 장면에서만 사건을 찾는다.
+  const events = plan.turningPoints.map(line => line.trim()).filter(line => line && line !== start && line !== end)
+    .map(text => ({ text, scene: parts.find(part => part.heading?.includes(text) || part.text.includes(text)) }));
   const paragraph = (text: string) => ({ heading: null, text });
-  const hasMissingEvents = events.some(event => !body.includes(event));
+  const hasMissingEvents = events.some(event => !event.scene);
   if (parts.length === 1 && !parts[0]?.heading && !hasMissingEvents) {
     const lines = parts[0]!.text.split(sentenceBreak).filter(Boolean);
     if (lines.length >= 3) parts.splice(0, 1, ...[lines[0]!, lines.slice(1, -1).join("\n"), lines.at(-1)!].map(paragraph));

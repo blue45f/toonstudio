@@ -583,6 +583,8 @@ export function StudioModeProjectCreatePage() {
                 {!creating ? <ArrowRight size={16} aria-hidden="true" /> : null}
               </button>
             </div>
+            {!sizeReady ? <p id="studio-create-size-step-reason" role="alert" className="mt-3 text-sm text-danger [word-break:keep-all]">{sizeReason}</p> : null}
+            {error ? <p role="alert" className="mt-3 text-sm text-danger [word-break:keep-all]">{error}</p> : null}
           </FormStepSection>
           <details ref={advancedSettingsRef} className="mt-4 rounded-3xl border border-line bg-card p-4 sm:p-5" data-studio-create-advanced="true">
             <summary className="studio-create-disclosure-summary min-h-12 cursor-pointer rounded-xl text-sm font-semibold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
@@ -599,7 +601,6 @@ export function StudioModeProjectCreatePage() {
                 {bt(mainTemplate.detailKo, mainTemplate.detailEn)}
               </p>
             ) : null}
-            {!sizeReady ? <p id="studio-create-size-step-reason" role="alert" className="mt-3 text-sm text-danger [word-break:keep-all]">{sizeReason}</p> : null}
             <fieldset className="mt-4" data-studio-create-custom-size="true">
               <legend className="text-xs font-semibold text-fg-2">{bt("캔버스 크기 직접 입력", "Enter canvas size directly")}</legend>
               <div className="mt-2 flex flex-wrap items-end gap-3" data-studio-create-dimensions="true">

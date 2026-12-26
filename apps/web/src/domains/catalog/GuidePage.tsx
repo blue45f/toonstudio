@@ -298,7 +298,7 @@ export function GuidePage() {
       >
         {[
           { href: "/discover", ko: "작품 둘러보기", en: "Browse titles" },
-          { href: "/create", ko: "바로 그리기", en: "Start drawing" },
+          { href: "/studio", ko: "바로 그리기", en: "Start drawing" },
           { href: "/about/workflow", ko: "5단계 제작 흐름", en: "5-step workflow" },
         ].map((item) => (
           <Link

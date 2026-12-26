@@ -6,7 +6,7 @@ import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import { extractPngRightsTextChunk } from "../export/studio-png-rights-chunk-codec";
 import type { StudioBg3dSceneDocument } from "./studio-bg3d-scene-document";
 import { buildStudioBg3dShotLayeredPsd } from "./studio-bg3d-shot-psd";
-import { creditedStageShotFile } from "./studio-stage-shot-file";
+import { creditedStageShotFile, creditedStageShotPng } from "./studio-stage-shot-file";
 import { appendStageShotPsdCredit } from "./studio-stage-shot-psd-credit";
 
 initializeCanvas(
@@ -82,6 +82,12 @@ describe("현재 장면의 PSD 모델 출처", () => {
   it("배치하지 않은 모델은 바이트와 기존 파일 결과를 그대로 둔다", async () => {
     const { psd, images, psds } = artifact();
     expect(await creditedStageShotFile("psd", images, psds, scene(attachment, false))).toEqual({ name: "toonstudio-scene.psd", blob: psd });
+  });
+
+  it("묶음 PNG에도 같은 모델 출처를 남긴다", async () => {
+    const input = encodePng(new Image(2, 2, { colorModel: "RGBA", data: new Uint8Array([10, 20, 30, 0, 40, 50, 60, 101, 70, 80, 90, 255, 0, 0, 0, 0]) }));
+    const credited = await creditedStageShotPng(new Blob([Uint8Array.from(input)], { type: "image/png" }), scene());
+    expect(extractPngRightsTextChunk(new Uint8Array(await credited.arrayBuffer()), "Description")).toContain(provenance.licenseUrl);
   });
 
   it("장면에 있는 모델의 원본 및 권리 표기가 다르면 파일을 거부한다", async () => {

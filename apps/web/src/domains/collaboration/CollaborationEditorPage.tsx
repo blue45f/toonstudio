@@ -375,7 +375,7 @@ function CollaborationEditorForm({ id, userId, initial, version, postStatus, pos
       <div className="flex items-center gap-2.5">
         <span className="text-xs text-fg-2 tabular-nums">
           {requiredDoneCount === 5
-            ? bt("동의 체크 후 올릴 수 있어요", "Check consent to publish")
+            ? bt("필수 항목을 채운 뒤에도 보수·장소·동의 조건을 확인해야 올릴 수 있어요", "After the required items, pay, location, and consent still need checking before publishing")
             : bt(`${5 - requiredDoneCount}개 남았어요`, `${5 - requiredDoneCount} left`)}
         </span>
         <span aria-hidden="true" className="block h-2 w-24 overflow-hidden rounded-full bg-raised">
