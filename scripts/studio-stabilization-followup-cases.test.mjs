@@ -115,6 +115,29 @@ test("모든 새 원본 report는 빈·다른 case·미완료·기능 실패를 
   }
 });
 
+test("운영 빌드에서 컷 출력과 캐릭터 삽입 검사를 같은 서버에서 실행하고 두 결과를 모두 요구한다", () => {
+  const item = SUITES["3d-followup"].find(value => value.id === "3d-visual-pro-vrm");
+  const spec = readFileSync(join(ROOT, "e2e/studio-3d-visual-verification.spec.ts"), "utf8");
+  const titles = [...spec.matchAll(/^\s*test\("([^"]+)",/gmu)].map(match => match[1]);
+  assert.equal(item.titles.length, 2);
+  assert.deepEqual(titles.filter(title => item.titles.includes(title)), item.titles);
+  assert.match(item.titles[0], /멀티패스 ZIP/u);
+  assert.match(item.titles[1], /3D 캐릭터.*포즈/u);
+  const incomplete = fixture(item);
+  incomplete.suites[0].specs.shift();
+  incomplete.stats.expected = 1;
+  assert.throws(() => validateReport(item, incomplete, build));
+
+  const config = readFileSync(join(ROOT, "config/playwright/playwright.studio-production-followup.config.ts"), "utf8");
+  assert.ok(config.includes('testMatch: "studio-3d-visual-verification.spec.ts"'));
+  assert.ok(config.includes("grep: VISUAL_TITLES.map("));
+  assert.ok(config.includes("const port = 5199;"));
+  assert.ok(config.includes("const baseURL = `http://127.0.0.1:${port}`"));
+  assert.ok(config.includes("use: { ...baseConfig.use, baseURL }"));
+  assert.ok(config.includes("--port ${port} --strictPort"));
+  assert.ok(config.includes("url: `${baseURL}/`"));
+});
+
 test("production 원래 test제목·skip0·retry0와 preview만 허용한다", () => {
   const config = readFileSync(join(ROOT, "config/playwright/playwright.studio-production-followup.config.ts"), "utf8");
   assert.match(config, /pnpm exec vite preview --config apps\/web\/vite\.config\.ts/u);

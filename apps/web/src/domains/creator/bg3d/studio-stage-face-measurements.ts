@@ -3,6 +3,7 @@ import type { WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 
 /** 머리뼈 기준 정면에서 잰 mm 단위 기준점. 앞머리에 가린 쪽은 변위를 0으로 제한한다. */
 type FaceFit = {
+  readonly lipShade?: number;
   readonly lip: readonly [centerX: number, centerY: number, halfWidth: number, front: number, gain: number];
   readonly brow: readonly [leftX: number, leftY: number, rightX: number, rightY: number,
     height: number, width: number, depthLimit: number, leftGain: number, rightGain: number];
@@ -17,13 +18,13 @@ const fits = {
   eunha: { lip: [4, 18, 33, 113, 1], brow: [-15, 113, 21, 113, 9, 32, 147, 1.65, 1.55], counts: [55082, 37292] },
   taeoh: { lip: [1, 39, 28, 98, 1], brow: [-15, 118, 15, 118, 8, 28, 128, 1.95, 0], counts: [78488, 59664] },
   seoha: { lip: [-4, 18, 27, 129, 1], brow: [-43, 157, 30, 157, 25, 39, 153, 3.45, 3.35], counts: [51917, 30027] },
-  yugyeom: { lip: [-9, -19, 29, 109, 1], brow: [-39, 84, 7, 84, 16, 32, 136, 0, 4.1], counts: [53444, 31418] },
-  haeri: { lip: [-9, -13, 25, 129, 1], brow: [-36, 102, 19, 102, 7, 32, 126, 0.5, 0], counts: [53699, 31346] },
-  dohun: { lip: [-5, 24, 37, 172, 1], brow: [-35, 159, 19, 160, 21, 36, 158, 2.65, 2.7], counts: [51711, 29755] },
-  hyeonju: { lip: [-4, 4, 27, 100, 1], brow: [-29, 105, 16, 106, 11, 33, 131, 2.25, 2.25], counts: [50986, 28830] },
-  harim: { lip: [-8, 13, 28, 97, 1], brow: [-45, 106, 13, 108, 17, 33, 116, 0, 1.15], counts: [53094, 30936] },
+  yugyeom: { lipShade: 0.52, lip: [-9, -19, 29, 109, 1], brow: [-39, 84, 7, 84, 16, 32, 136, 0, 4.1], counts: [53444, 31418] },
+  haeri: { lipShade: 0.2, lip: [-9, -13, 25, 129, 1], brow: [-36, 102, 19, 102, 7, 32, 126, 0.5, 0], counts: [53699, 31346] },
+  dohun: { lipShade: 0.32, lip: [-5, 24, 37, 172, 1], brow: [-35, 159, 19, 160, 21, 36, 158, 2.65, 2.7], counts: [51711, 29755] },
+  hyeonju: { lipShade: 0.41, lip: [-4, 4, 27, 100, 1], brow: [-29, 105, 16, 106, 11, 33, 131, 2.25, 2.25], counts: [50986, 28830] },
+  harim: { lipShade: 0.28, lip: [-8, 13, 28, 97, 1], brow: [-45, 106, 13, 108, 17, 33, 116, 0, 1.15], counts: [53094, 30936] },
   "chaeon-ink": { lip: [1, -5, 27, 127, 0.6], brow: [-19, 87, 31, 88, 13, 26, 121, 1.5, 0], counts: [51830, 29816] },
-  "kyohan-ink": { lip: [-10, -33, 28, 90, 1], brow: [-36, 66, 13, 66, 6, 23, 121, 0, 0], counts: [55187, 32652] },
+  "kyohan-ink": { lipShade: 0.3, lip: [-10, -33, 28, 90, 1], brow: [-36, 66, 13, 66, 6, 23, 121, 0, 0], counts: [55187, 32652] },
   hyeon: { lip: [-3, -24, 25, 77, 1], brow: [-15, 43, 11, 43, 6, 12, 97, 0, 0], counts: [54910, 31852] },
   sian: { lip: [-4, -13, 20, 75, 0.9], brow: [-19, 52, 10, 53, 5, 19, 84, 0, 1.2], counts: [58449, 34443] },
   dahye: { lip: [-2, -39, 18, 72, 0.88], brow: [-18, 29, 11, 29, 7, 18, 90, 1.05, 1.2], counts: [55387, 32857] },

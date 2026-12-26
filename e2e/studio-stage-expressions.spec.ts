@@ -143,6 +143,11 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         expect(row.every(({ width, height }) => width >= 44 && height >= 44)).toBe(true);
         expect(row.every(({ y }, index) => y === row[0].y
           && (index === 0 || row[index - 1].x + row[index - 1].width <= row[index].x))).toBe(true);
+        const portraits = faces(editor).locator("img");
+        await expect(portraits).toHaveCount(4);
+        await expect.poll(() => portraits.evaluateAll(tiles => tiles.every(tile =>
+          tile instanceof HTMLImageElement && tile.complete && tile.naturalWidth === 640 && tile.naturalHeight === 160
+          && tile.getBoundingClientRect().width >= 4 * 44))).toBe(true);
         await checkStageAssistantLayout(page, info, "expressions");
         await page.screenshot({ path: info.outputPath("expressions.png") });
         const neutral = await capture("neutral");

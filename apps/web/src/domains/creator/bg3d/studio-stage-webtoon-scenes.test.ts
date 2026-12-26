@@ -166,6 +166,21 @@ describe("웹툰 장면의 배경·인물·소품", () => {
     }
   });
 
+  it("배역의 얼굴 표정은 사용할 수 있는 3~4개만 한 파일에 담는다", () => {
+    let total = 0;
+    for (const actor of WEBTOON_STAGE_CAST) {
+      const count = ["kyohan-ink", "hyeon", "taekyung", "minjun"].includes(actor) ? 3 : 4;
+      const image = read(`${WEBTOON_STAGE_FOLDER}/expressions/${actor}.webp`);
+      expect(image.toString("ascii", 8, 16)).toBe("WEBPVP8 ");
+      expect(image.readUInt32LE(4) + 8).toBe(image.byteLength);
+      expect(image.readUInt16LE(26) & 0x3fff).toBe(160 * count);
+      expect(image.readUInt16LE(28) & 0x3fff).toBe(160);
+      expect(image.byteLength).toBeLessThanOrEqual(36 * 1024);
+      total += count;
+    }
+    expect(total).toBe(84);
+  });
+
   it("각 장면마다 출연 인물 유무에 맞는 큰 미리보기를 한 장에 96KiB 안으로 제공한다", () => {
     for (const { id } of WEBTOON_STAGE_SCENES) {
       for (const suffix of ["", "-set"]) {
