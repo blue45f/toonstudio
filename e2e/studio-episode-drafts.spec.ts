@@ -1,7 +1,7 @@
 import { buffer } from "node:stream/consumers";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 
 import { studioOfflinePreviewCapabilities } from "../scripts/lib/studio-offline-preview-fixture.mjs";
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
@@ -11,34 +11,38 @@ const viewports = [
   { width: 375, height: 812 },
 ];
 
-const issues = new WeakMap<Page, string[]>();
-test.beforeEach(async ({ page }) => {
+const issues = new WeakMap<BrowserContext, string[]>();
+test.beforeEach(async ({ context }) => {
   // 미리보기 빌드도 테스트 중 방문 기록을 보내지 않도록 브라우저의 추적 거부 설정을 켠다.
-  await page.addInitScript(() => Object.defineProperty(navigator, "globalPrivacyControl", { value: true }));
+  await context.addInitScript(() => Object.defineProperty(navigator, "globalPrivacyControl", { value: true }));
   const errors: string[] = [];
-  issues.set(page, errors);
-  page.on("pageerror", error => errors.push(error.message));
-  page.on("console", event => { if (event.type() === "error") errors.push(event.text()); });
-  page.on("response", response => {
+  issues.set(context, errors);
+  context.on("weberror", event => errors.push(event.error().message));
+  context.on("console", event => { if (event.type() === "error") errors.push(event.text()); });
+  context.on("response", response => {
     if (response.status() >= 400) errors.push(`${response.status()} ${new URL(response.url()).pathname}`);
   });
-  await page.route("**/api/auth/session", route => route.fulfill({ json: { authenticated: false, user: null } }));
-  await page.route("**/api/health/capabilities", route => route.fulfill({ json: studioOfflinePreviewCapabilities() }));
-  await page.route("**/api/creator/analytics?period=30d", route => route.fulfill({ json: {
+  await context.route("**/api/auth/session", route => route.fulfill({ json: { authenticated: false, user: null } }));
+  await context.route("**/api/health/capabilities", route => route.fulfill({ json: studioOfflinePreviewCapabilities() }));
+  await context.route("**/api/creator/analytics?period=30d", route => route.fulfill({ json: {
     seriesId: "", period: "30d", generatedAt: new Date().toISOString(), mock: true,
     kpis: [], retention: [], trafficSources: [], episodes: [], dropOffEpisodes: [], series: [],
   } }));
-  await page.route("**/api/studio-ai/**/status", route => route.fulfill({ json: { configured: false, requiresAuth: true } }));
-  await page.route("**/api/studio-ai/status", route => route.fulfill({ json: { configured: false, provider: "none", providers: [], capabilities: [], requiresAuth: true } }));
+  await context.route("**/api/studio-ai/**/status", route => route.fulfill({ json: { configured: false, requiresAuth: true } }));
+  await context.route("**/api/studio-ai/status", route => route.fulfill({ json: { configured: false, provider: "none", providers: [], capabilities: [], requiresAuth: true } }));
 });
 
-test.afterEach(({ page }) => {
-  expect(issues.get(page)).toEqual([]);
+test.afterEach(({ context }) => {
+  expect(issues.get(context)).toEqual([]);
 });
 
-async function checkPage(page: Page, info: TestInfo, name: string, selector: string) {
+async function closeNotice(page: Page) {
   const notice = page.getByRole("button", { name: "알림 닫기" });
   if (await notice.isVisible()) await notice.click();
+}
+
+async function checkPage(page: Page, info: TestInfo, name: string, selector: string) {
+  await closeNotice(page);
   expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
   expect(await page.locator("img:visible").evaluateAll(images => images.filter(img => img instanceof HTMLImageElement && !img.naturalWidth).length)).toBe(0);
   const surface = page.locator(selector);
@@ -147,6 +151,47 @@ for (const viewport of viewports) {
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(script).toHaveValue(edited);
       await expect(editor.getByText("컷 계획 7컷 준비됨")).toBeVisible();
+    });
+
+    test("두 탭에서 같은 대본을 고치면 경고를 화면 안에 표시하고 양쪽 편집을 보존한다", async ({ page, context }, info) => {
+      const url = "/studio/p/episode-concurrent/story?view=script&uiMode=focus";
+      const openScript = async (tab: Page) => {
+        await tab.goto(url, { waitUntil: "domcontentloaded" });
+        const editor = tab.getByRole("region", { name: "내 대본" });
+        await expect(editor).toBeVisible({ timeout: 90_000 });
+        return editor;
+      };
+      const first = await openScript(page);
+      await first.getByRole("textbox", { name: "회차 제목" }).fill("7화 · 방파제");
+      await first.getByRole("textbox", { name: "대본", exact: true }).fill("장면 1 — 방파제\n7컷: 솔: 지금 거기 누구야?");
+      await expect(first.getByText("이 기기에 대본 저장됨")).toBeVisible();
+      await first.getByRole("button", { name: "다음 화 초안 만들기" }).click();
+      const draft = first.getByRole("region", { name: "다음 화 초안" });
+      await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      const script = draft.getByRole("textbox", { name: "초안 대본" });
+      await expect(script).toHaveValue(/솔은/u);
+      await expect(draft.getByRole("textbox", { name: "새 회차 제목" })).toHaveValue(/^8화/u);
+      const edited = (await script.inputValue()) + "\n솔이 멀리 손을 흔든다.";
+      await script.fill(edited);
+
+      const tab = await context.newPage();
+      const other = await openScript(tab);
+      const text = "장면 1 — 선착장\n솔: 난 조금 더 기다릴 거야.";
+      const original = other.getByRole("textbox", { name: "대본", exact: true });
+      await original.fill(text);
+      await expect(other.getByText("이 기기에 대본 저장됨")).toBeVisible();
+      await page.bringToFront();
+      await closeNotice(page);
+      await draft.getByRole("button", { name: "새 회차로 추가" }).click();
+      const alert = draft.getByRole("alert");
+      await expect(alert).toContainText("다른 탭");
+      await expect(alert).toBeInViewport({ ratio: 0.99, timeout: 4_000 });
+      await expect(script).toHaveValue(edited);
+      await checkPage(page, info, "다른 탭에서 바뀐 대본", '[aria-label="다음 화 초안"]');
+      await tab.reload({ waitUntil: "domcontentloaded" });
+      await expect(original).toHaveValue(text, { timeout: 90_000 });
+      await expect(other.getByRole("button", { name: /^8화/u })).toHaveCount(0);
+      await tab.close();
     });
 
     test("AI를 선택할 때만 원고를 요청에 넣고 응답은 저장 전에 검토한다", async ({ page }) => {

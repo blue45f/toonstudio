@@ -12,6 +12,11 @@ import {
 const field = "mt-1 block w-full min-w-0 rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm font-normal text-fg focus-visible:outline-2 focus-visible:outline-accent";
 const action = { className: "min-h-11 h-auto whitespace-normal py-2" };
 
+// 경고가 새로 나타날 때만 보이도록 한다. 초안을 고치는 중에는 스크롤을 옮기지 않는다.
+function revealDraftError(element: HTMLParagraphElement | null) {
+  element?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+}
+
 type DraftPreview = { readonly draft: StoryDraft; readonly input: string } & (
   | { readonly kind: "device"; readonly alternatives: Partial<Record<StoryDirection, StoryDraft>> }
   | { readonly kind: "ai" | "plan" }
@@ -187,7 +192,7 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
           </button>
         </div>
       </>}
-      {error && <p role="alert" className="text-bad">{error}</p>}
+      {error && <p key={error} ref={revealDraftError} role="alert" className="scroll-mt-20 scroll-mb-40 text-bad">{error}</p>}
     </section>
   );
 }
