@@ -160,6 +160,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await smile.scrollIntoViewIfNeeded();
             await expect(smile).toBeInViewport({ ratio: 0.95 });
             await smile.tap({ trial: true });
+            await renderedStageSample(canvas);
             await checkStageAssistantLayout(page, info, "rotate-" + w);
             await page.screenshot({ path: info.outputPath("rotate-" + w + ".png") });
           }

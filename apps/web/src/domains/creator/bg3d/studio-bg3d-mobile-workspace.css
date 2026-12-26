@@ -603,6 +603,24 @@
   }
 }
 
+/* 짧은 세로 화면에서도 바로 가기와 하단 버튼 사이로 표정과 이름을 함께 본다. */
+@media (orientation: portrait) and (max-height: 680px) {
+  [data-studio-bg3d-workspace] .scene-assistant[data-assistant-readiness="ready"][data-step="arrange"][data-sheet-state="half"]:has([data-stage-shortcuts]) {
+    --assistant-mobile-panel-height: max(53%, min(16rem, 100% - 9rem));
+  }
+}
+
+/* 얼굴을 확대했을 때는 상태 안내가 입과 턱을 가리지 않게 한다. 배치 결과와 오류는 계속 알린다. */
+@media (orientation: landscape) and (max-height: 500px) {
+  [data-studio-bg3d-workspace] .scene-assistant[data-actor-detail] .scene-assistant__viewport-status:not([data-placement-feedback]) {
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+  }
+}
+
 /* 여섯 도구를 한 손으로 오갈 때 손잡이와 정밀 편집을 포함해서 각 44px을 확보한다. */
 @media (max-width: 407px) {
   [data-studio-bg3d-workspace] .scene-assistant__panel:has([data-stage-shortcuts="6"]) .scene-assistant__sheet-handle {

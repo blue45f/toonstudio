@@ -34,7 +34,7 @@ function PropsTool() {
 
 function ActorTools({ actor, busy = false }: { actor?: WebtoonStageActor; busy?: boolean }) {
   return <StudioStageAssistantPanel arrange handle={null} detail="정밀 편집" onDetail={vi.fn()}>
-    <div className="scene-assistant__panel-scroll">
+    {inlineSteps => <div className="scene-assistant__panel-scroll">{inlineSteps}
       {actor && <>
         <StudioStageRecastPicker instanceId="lead" currentHash={"sha256:" + webtoonStageModel(actor, "mobile").sha256}
           profile="mobile" disabled={busy} onSpawn={vi.fn()} />
@@ -43,17 +43,17 @@ function ActorTools({ actor, busy = false }: { actor?: WebtoonStageActor; busy?:
         <PropsTool />
         <StageActorDetailTools detail={{ focus: () => null, disabled: false, restore: null, clear: vi.fn() }} locked={false} />
       </>}
-    </div>
+    </div>}
   </StudioStageAssistantPanel>;
 }
 
 function Fixture({ ready = true, arrange = true, onDetail = vi.fn() }) {
   return <StrictMode>
-    <StudioStageAssistantPanel arrange={arrange} title="배치·포즈" handle={null} detail="장면 템플릿" onDetail={onDetail}>
-      <div className="scene-assistant__panel-scroll">
+    <StudioStageAssistantPanel arrange={arrange} title="배치·포즈" steps={<button type="button">구도 단계</button>} handle={null} detail="장면 템플릿" onDetail={onDetail}>
+      {inlineSteps => <div className="scene-assistant__panel-scroll">{inlineSteps}
         <Pose />
         {ready && <Hands />}
-      </div>
+      </div>}
     </StudioStageAssistantPanel>
   </StrictMode>;
 }
@@ -147,6 +147,35 @@ describe("선택한 인물의 편집 도구로 이동", () => {
       expect(dismiss).toHaveBeenCalledOnce();
     } finally {
       release();
+    }
+  });
+
+  it("표정 카드보다 짧은 화면에서는 단계 버튼만 본문으로 옮기고 도구와 편집 상태를 유지한다", () => {
+    const changes = new EventTarget();
+    let short = false;
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      get matches() { return short && query.includes("orientation: portrait") && query.includes("max-height"); },
+      addEventListener: changes.addEventListener.bind(changes),
+      removeEventListener: changes.removeEventListener.bind(changes),
+    }));
+    try {
+      const { container } = render(<Fixture />);
+      const scroll = container.querySelector(".scene-assistant__panel-scroll");
+      const step = () => screen.getByRole("button", { name: "구도 단계" });
+      expect(scroll?.contains(step())).toBe(false);
+      const button = screen.getByRole("button", { name: "손 모양" });
+      fireEvent.click(button);
+      const gesture = screen.getByRole("button", { name: "주먹" });
+      for (const portrait of [true, false, true]) {
+        short = portrait;
+        act(() => { changes.dispatchEvent(new Event("change")); });
+        expect(scroll?.contains(step())).toBe(short);
+        expect(scroll?.contains(bar())).toBe(false);
+        expect(screen.getByRole("button", { name: "주먹" })).toBe(gesture);
+        expect(button.getAttribute("aria-expanded")).toBe("true");
+      }
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 
