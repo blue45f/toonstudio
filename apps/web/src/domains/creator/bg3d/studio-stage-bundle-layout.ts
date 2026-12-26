@@ -111,6 +111,19 @@ const surfaces: Readonly<Record<string, Readonly<Record<string, Surface>>>> = {
   "tripo-stage-classroom-kit": {
     "webtoon-peony-bouquet": [0.84, 0.820, 1.49, 0.37],
     "meshy-prop-handheld-smartphone": [1.12, 0.821, 1.27, 0.64],
+    // 사물함에 가리지 않는 오른쪽 책상에서 젓가락까지 올려놓을 수 있는 자리다.
+    "meshy-prop-convenience-bento-tray": [1.685, 0.8204, 0.55, 0.58],
+  },
+  "tripo-stage-subway-turnstile": {
+    // 휴대폰 한쪽 모서리를 벤치 등받이에 대고 컵은 앞쪽 널판에 놓는다.
+    "meshy-prop-handheld-smartphone": [0.779, 0.3802, 0.8342, 0.81],
+    "meshy-prop-iced-coffee-cup": [1.238, 0.4145, 0.518, 0],
+  },
+  "tripo-stage-rofan-courtyard": {
+    // 분수 앞 계단 양옆의 돌턱을 쓰고 중앙 통로는 비워 둔다.
+    // 램프 받침보다 1cm 낮게 늘어진 전선은 돌턱의 낮은 쪽을 향한다.
+    "meshy-prop-atelier-desk-lamp": [-0.81, 0.3225, 1.37, 2.11],
+    "meshy-prop-fantasy-grimoire": [0.66, 0.3312, 1.36, -quarter],
   },
   "tripo-stage-seoul-rooftop-oktap": {
     "meshy-prop-korean-pocha-table": [-0.08, 0.576, 0.13, 1.725],
