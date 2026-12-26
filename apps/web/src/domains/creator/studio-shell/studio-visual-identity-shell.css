@@ -431,8 +431,11 @@ body:has(
     word-break: keep-all;
   }
 
-  /* 가로 숫자 키보드 위에 두 줄만 남아도 업데이트 버튼과 입력 중인 값을 함께 보여 준다. */
-  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update):has([data-studio-compact-brush-input] input[type="number"]:focus) {
+  /* 가로 키보드 위에 두 줄만 남아도 업데이트 버튼과 입력 중인 값을 함께 보여 준다. */
+  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update):has([data-studio-compact-input]):has(
+    [data-studio-sheet-id="draw"] input[type="number"]:focus,
+    [data-studio-sheet-id="pages"][data-studio-mobile-sheet="true"] input[type="search"]:focus
+  ) {
     --studio-update-top: env(safe-area-inset-top, 0px);
     --studio-update-height: 56px;
 
@@ -440,7 +443,7 @@ body:has(
       visibility: hidden;
     }
 
-    [data-studio-compact-brush-input] {
+    [data-studio-sheet-id="draw"]:focus-within {
       --studio-draw-sheet-height: 52px !important;
       top: var(--studio-update-clearance);
       padding-block: 2px;
@@ -455,6 +458,27 @@ body:has(
     [data-studio-mobile-draw-header],
     [data-studio-mobile-brush-tuning] > :not(:focus-within) {
       display: none;
+    }
+
+    [data-studio-sheet-id="pages"]:focus-within {
+      min-height: 52px;
+      padding-block: 2px;
+      overflow: clip;
+      transition: none;
+
+      > :focus-within {
+        padding-block: 0;
+        overflow: clip;
+      }
+
+      > :not(:focus-within),
+      > :focus-within > :not(:focus-within) {
+        display: none;
+      }
+
+      [role="search"] {
+        margin-block: 0;
+      }
     }
   }
 }

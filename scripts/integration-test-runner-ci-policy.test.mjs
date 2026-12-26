@@ -152,6 +152,7 @@ describe("database integration runner CI policy", () => {
     expect(web?.["continue-on-error"]).not.toBe(true);
     expect(job["continue-on-error"]).not.toBe(true);
     if (matrixSuites) {
+      expect(web.env?.TOONSTUDIO_TSGO_PINNED_STABLE).toBe("1");
       // matrix 스위트는 재사용 잡이 러너와 시간 상한을 스위트 정의에서 받는다. 값은 정의 파일에서 직접 고정한다.
       const suite = readJson(matrixSuites)[filename.replace(/\.yml$/u, "")];
       expect(suite.runner).toBe("ubuntu-24.04");
