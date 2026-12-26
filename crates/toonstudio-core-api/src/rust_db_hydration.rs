@@ -166,6 +166,48 @@ CREATE TABLE IF NOT EXISTS business_inquiry (
 );
 "#;
 
+#[derive(Debug, Default)]
+pub(crate) struct WriteFaultInjector {
+    skip_ok: AtomicUsize,
+    fail_count: AtomicUsize,
+}
+
+impl WriteFaultInjector {
+    pub(crate) const fn new() -> Self {
+        Self {
+            skip_ok: AtomicUsize::new(0),
+            fail_count: AtomicUsize::new(0),
+        }
+    }
+
+    pub(crate) fn set_fail_next(&self, count: usize) {
+        self.skip_ok.store(0, Ordering::SeqCst);
+        self.fail_count.store(count, Ordering::SeqCst);
+    }
+
+    pub(crate) fn set_fail_after(&self, skip_ok: usize, fail_count: usize) {
+        self.skip_ok.store(skip_ok, Ordering::SeqCst);
+        self.fail_count.store(fail_count, Ordering::SeqCst);
+    }
+
+    pub(crate) fn should_fail(&self) -> bool {
+        if self
+            .skip_ok
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+                (v > 0).then(|| v - 1)
+            })
+            .is_ok()
+        {
+            return false;
+        }
+        self.fail_count
+            .try_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
+                (v > 0).then(|| v - 1)
+            })
+            .is_ok()
+    }
+}
+
 pub(crate) enum DbHandle {
     InMemory(ToonDb<InMemoryPageDevice, WalJournal>),
     File(ToonDb<FilePageDevice, WalJournal>),
@@ -218,22 +260,13 @@ impl DbHandle {
 
     pub(crate) fn with_txn<F>(
         &mut self,
-        fail_counter: &AtomicUsize,
+        fault: &WriteFaultInjector,
         f: F,
     ) -> Result<(), StorageError>
     where
         F: FnOnce(&mut Self, TxnId) -> Result<(), ToonDbError>,
     {
-        if fail_counter
-            .try_update(Ordering::SeqCst, Ordering::SeqCst, |v| {
-                if v > 0 {
-                    Some(v - 1)
-                } else {
-                    None
-                }
-            })
-            .is_ok()
-        {
+        if fault.should_fail() {
             return Err(StorageError::Unavailable(
                 "injected database write failure".to_string(),
             ));

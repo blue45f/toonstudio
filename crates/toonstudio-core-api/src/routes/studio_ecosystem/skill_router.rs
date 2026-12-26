@@ -268,6 +268,16 @@ pub(crate) fn execute_skill_route(body: &Map<String, Value>) -> Result<Value, Ap
         inline_files.clone()
     };
 
+    let scoped_all_files_lower: Vec<String> = scoped_all_files
+        .iter()
+        .map(|f| f.to_ascii_lowercase())
+        .collect();
+    let completed_tasks_lower: Vec<String> = completed_tasks
+        .iter()
+        .map(|t| t.to_ascii_lowercase())
+        .collect();
+    let skip_completed = !lower.contains("마이그레이션");
+
     let loaded_set: BTreeSet<String> = loaded_skills.iter().cloned().collect();
     let mut deduped_loaded = Vec::new();
     let mut scored: Vec<ScoredSkill<'_>> = Vec::new();
@@ -279,10 +289,10 @@ pub(crate) fn execute_skill_route(body: &Map<String, Value>) -> Result<Value, Ap
         if phase_lock == Some("readonly-audit") && !entry.read_only_audit {
             continue;
         }
-        if completed_tasks
-            .iter()
-            .any(|t| entry.keywords.iter().any(|k| t.to_ascii_lowercase().contains(k)))
-            && !lower.contains("마이그레이션")
+        if skip_completed
+            && completed_tasks_lower
+                .iter()
+                .any(|t| entry.keywords.iter().any(|k| t.contains(k)))
         {
             continue;
         }
@@ -294,9 +304,7 @@ pub(crate) fn execute_skill_route(body: &Map<String, Value>) -> Result<Value, Ap
         }
         for &kw in entry.keywords {
             if combined_lower.contains(kw)
-                || scoped_all_files
-                    .iter()
-                    .any(|f| f.to_ascii_lowercase().contains(kw))
+                || scoped_all_files_lower.iter().any(|f| f.contains(kw))
             {
                 score += 12.0;
                 if !matched.iter().any(|m| m == kw) {

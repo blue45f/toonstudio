@@ -180,7 +180,7 @@ function isWorldPointVisible(
 export function extractVisibleSegments(
   edges: readonly FeatureEdgeCandidate[],
   triangles: readonly WorldTriangle[],
-  grid: readonly (readonly number[])[],
+  gridOrLazy: readonly (readonly number[])[] | (() => readonly (readonly number[])[]),
   camera: CameraProjectionInput,
   camBasis: CameraBasis,
   viewProj: Float64Array,
@@ -191,6 +191,7 @@ export function extractVisibleSegments(
     edges, triangles, camera, camBasis, viewProj, ndcDepthRange, opts,
   );
   if (accelerated) return accelerated;
+  const grid = typeof gridOrLazy === "function" ? gridOrLazy() : gridOrLazy;
   const segments: VisibleEdgeSegment[] = [];
   let occludedCount = 0;
 

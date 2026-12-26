@@ -237,4 +237,46 @@ describe("studio-tactile-physical-relief-runtime", () => {
       expect(afterDense).toEqual(clean);
     }
   });
+
+  it("빈 타일은 즉시 0을 반환하며, 듬성한 스트로크의 활성 bbox 클램프는 4종 프로파일 모두 경계 픽셀까지 보존한다", () => {
+    const empty = new Uint8ClampedArray(64 * 64 * 4);
+    for (const profile of ["impasto-oil", "wet-bristle-ink", "watercolor-granulation", "dry-contact-tooth"] as const) {
+      expect(
+        applyStudioTactilePhysicalReliefToRgba(empty, {
+          width: 64,
+          height: 64,
+          profile,
+          mode: "vivid",
+          paperSeed: 11,
+        }),
+      ).toBe(0);
+    }
+    expect(empty.every((v) => v === 0)).toBe(true);
+
+    // Corner-adjacent and interior sparse opaque pixels verify 1px Sobel halo & clamp-to-edge behavior
+    const w = 48;
+    const h = 48;
+    const sparse = new Uint8ClampedArray(w * h * 4);
+    const coords = [[0, 0], [1, 0], [0, 1], [47, 47], [20, 20], [21, 20], [20, 21], [21, 21]] as const;
+    for (const [x, y] of coords) {
+      const p = (y * w + x) * 4;
+      sparse[p] = 160; sparse[p + 1] = 100; sparse[p + 2] = 70; sparse[p + 3] = 220;
+    }
+    for (const profile of ["impasto-oil", "wet-bristle-ink"] as const) {
+      const out = new Uint8ClampedArray(sparse);
+      const touched = applyStudioTactilePhysicalReliefToRgba(out, {
+        width: w,
+        height: h,
+        profile,
+        mode: "vivid",
+        paperSeed: 13,
+      });
+      expect(touched).toBe(coords.length);
+      // Pixels strictly outside the 1px halo of every opaque pixel stay untouched.
+      const untouchedIdx = (10 * w + 10) * 4;
+      expect(Array.from(out.subarray(untouchedIdx, untouchedIdx + 4))).toEqual([0, 0, 0, 0]);
+      // Active corner pixel still shaded without error.
+      expect(out[3]).toBe(220);
+    }
+  });
 });

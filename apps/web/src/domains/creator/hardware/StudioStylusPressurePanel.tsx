@@ -8,12 +8,7 @@ import {
   STUDIO_STYLUS_PRESSURE_PROFILE_POINT_LIMIT,
   fitStudioStylusPressureProfile,
   normalizeStudioStylusPressureProfile,
-  resolveStudioStylusPressureInput,
   studioStylusPressurePreset,
-  studioStylusPressureProfileMap,
-  type StudioStylusPressurePoint,
-  type StudioStylusPressurePresetId,
-  type StudioStylusPressureProfile,
 } from "../brush/studio-stylus-pressure-profile";
 import {
   getStudioStylusPressureProfileSnapshot,
@@ -21,185 +16,30 @@ import {
   setStudioStylusPressureProfile,
   subscribeStudioStylusPressureProfile,
 } from "../brush/studio-stylus-pressure-profile-store";
+import { StylusPressureCurvePreview } from "./StylusPressureCurvePreview";
+import {
+  EMPTY_INPUT_HEALTH,
+  MIN_POINT_GAP,
+  PRESETS,
+  TEST_H,
+  TEST_POINT_LIMIT,
+  TEST_W,
+  averageDeliveryDelay,
+  clamp,
+  clamp01,
+  healthGrade,
+  normalizedTestPoint,
+  pressurePercent,
+  profileCurvePath,
+  profileWithPoint,
+  removeProfilePoint,
+  safeCoalescedPointerEvents,
+  type InputHealth,
+  type TestPoint,
+} from "./stylus-pressure-curve-model";
 
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
-
-const CURVE_W = 260;
-const CURVE_H = 132;
-const CURVE_PAD = 10;
-const TEST_W = 320;
-const TEST_H = 76;
-const TEST_POINT_LIMIT = 220;
-const MIN_POINT_GAP = 0.025;
-
-interface TestPoint {
-  readonly x: number;
-  readonly y: number;
-  readonly rawPressure: number;
-  readonly mappedPressure: number;
-  readonly clientX: number;
-  readonly clientY: number;
-  readonly timeStamp: number;
-}
-
-interface InputHealth {
-  readonly deliveries: number;
-  readonly sampleCount: number;
-  readonly coalescedSampleCount: number;
-  readonly duplicateCount: number;
-  readonly timeRegressionCount: number;
-  readonly maximumGapPx: number;
-  readonly totalDeliveryDelayMs: number;
-  readonly delayedSampleCount: number;
-  readonly pointerType: string;
-}
-
-const EMPTY_INPUT_HEALTH: InputHealth = Object.freeze({
-  deliveries: 0,
-  sampleCount: 0,
-  coalescedSampleCount: 0,
-  duplicateCount: 0,
-  timeRegressionCount: 0,
-  maximumGapPx: 0,
-  totalDeliveryDelayMs: 0,
-  delayedSampleCount: 0,
-  pointerType: "대기",
-});
-
-const PRESETS: readonly Readonly<{
-  id: StudioStylusPressurePresetId;
-  label: readonly [ko: string, en: string];
-  description: readonly [ko: string, en: string];
-}>[] = Object.freeze([
-  { id: "linear", label: ["선형", "Linear"], description: ["장치 입력을 그대로 사용", "Uses the device pressure as it is"] },
-  { id: "light-touch", label: ["가벼운 터치", "Light touch"], description: ["약한 압력을 빠르게 살림", "Picks up light pressure quickly"] },
-  { id: "firm-touch", label: ["단단한 터치", "Firm touch"], description: ["중·고압 중심의 단단한 반응", "Responds mostly to medium and hard pressure"] },
-  { id: "inking", label: ["잉킹", "Inking"], description: ["초입 제어와 중압 표현을 함께 확보", "Controlled starts and expressive medium pressure"] },
-]);
-
-type CoalescedPointerEvent = PointerEvent & {
-  getCoalescedEvents?: () => readonly PointerEvent[];
-};
-
-function clamp(value: number, minimum: number, maximum: number): number {
-  return Math.min(maximum, Math.max(minimum, value));
-}
-
-function clamp01(value: number): number {
-  return clamp(value, 0, 1);
-}
-
-function pressurePercent(value: number): string {
-  return `${Math.round(clamp01(value) * 100)}%`;
-}
-
-function profilePointRawInput(
-  profile: StudioStylusPressureProfile,
-  point: StudioStylusPressurePoint,
-): number {
-  return profile.deadZone + point.input * (profile.saturation - profile.deadZone);
-}
-
-function graphX(rawInput: number): number {
-  return CURVE_PAD + clamp01(rawInput) * (CURVE_W - CURVE_PAD * 2);
-}
-
-function graphY(output: number): number {
-  return CURVE_H - CURVE_PAD - clamp01(output) * (CURVE_H - CURVE_PAD * 2);
-}
-
-function profileCurvePath(profile: StudioStylusPressureProfile): string {
-  return Array.from({ length: 65 }, (_, index) => {
-    const raw = index / 64;
-    const x = graphX(raw);
-    const y = graphY(studioStylusPressureProfileMap(raw, profile));
-    return `${index === 0 ? "M" : "L"}${x.toFixed(2)} ${y.toFixed(2)}`;
-  }).join(" ");
-}
-
-function safeCoalescedPointerEvents(event: PointerEvent): readonly PointerEvent[] {
-  const method = (event as CoalescedPointerEvent).getCoalescedEvents;
-  if (typeof method !== "function") return [event];
-  try {
-    const samples = method.call(event);
-    return samples.length > 0 ? samples : [event];
-  } catch {
-    return [event];
-  }
-}
-
-function normalizedPressure(event: PointerEvent): number {
-  const pressure = Number.isFinite(event.pressure) ? event.pressure : 0;
-  if (pressure > 0) return clamp01(pressure);
-  return event.pointerType === "mouse" || event.pointerType === "touch" ? 0.5 : 0;
-}
-
-function normalizedTestPoint(
-  event: PointerEvent,
-  rect: DOMRect,
-  profile: StudioStylusPressureProfile,
-): TestPoint | null {
-  if (!(rect.width > 0) || !(rect.height > 0)) return null;
-  const rawPressure = normalizedPressure(event);
-  const mappedPressure = resolveStudioStylusPressureInput(
-    event.pointerType,
-    rawPressure,
-    profile,
-  );
-  return {
-    x: clamp(((event.clientX - rect.left) / rect.width) * TEST_W, 0, TEST_W),
-    y: clamp(((event.clientY - rect.top) / rect.height) * TEST_H, 0, TEST_H),
-    rawPressure,
-    mappedPressure: typeof mappedPressure === "number" ? mappedPressure : rawPressure,
-    clientX: event.clientX,
-    clientY: event.clientY,
-    timeStamp: Number.isFinite(event.timeStamp) ? event.timeStamp : 0,
-  };
-}
-
-function averageDeliveryDelay(health: InputHealth): number {
-  return health.delayedSampleCount > 0
-    ? health.totalDeliveryDelayMs / health.delayedSampleCount
-    : 0;
-}
-
-function healthGrade(health: InputHealth): Readonly<{ label: readonly [ko: string, en: string]; detail: readonly [ko: string, en: string] }> {
-  if (health.sampleCount === 0) {
-    return { label: ["입력 대기", "Waiting"], detail: ["시험선을 그리면 장치 입력 품질을 진단해요.", "Draw a test stroke to check your device."] };
-  }
-  const delay = averageDeliveryDelay(health);
-  if (health.timeRegressionCount > 0 || health.maximumGapPx > 26 || delay > 30) {
-    return {
-      label: ["점검 권장", "Check setup"],
-      detail: ["브라우저·태블릿 드라이버·절전 설정을 확인하세요.", "Check your browser, tablet driver, and power-saving settings."],
-    };
-  }
-  if (delay <= 12 && health.maximumGapPx <= 10 && health.duplicateCount === 0) {
-    return { label: ["최상", "Excellent"], detail: ["연속 샘플과 이벤트 전달 상태가 안정적이에요.", "Pen input arrives steadily."] };
-  }
-  return { label: ["양호", "Good"], detail: ["일반적인 드로잉에 충분한 입력 품질이에요.", "Good enough for regular drawing."] };
-}
-
-function profileWithPoint(
-  profile: StudioStylusPressureProfile,
-  pointIndex: number,
-  nextPoint: StudioStylusPressurePoint,
-): StudioStylusPressureProfile {
-  const points = profile.points.map((point, index) => index === pointIndex ? nextPoint : point);
-  return normalizeStudioStylusPressureProfile({ ...profile, points });
-}
-
-function removeProfilePoint(
-  profile: StudioStylusPressureProfile,
-  pointIndex: number,
-): StudioStylusPressureProfile {
-  if (pointIndex <= 0 || pointIndex >= profile.points.length - 1) return profile;
-  return normalizeStudioStylusPressureProfile({
-    ...profile,
-    points: profile.points.filter((_, index) => index !== pointIndex),
-  });
-}
 
 export interface StudioStylusPressurePanelProps {
   readonly density?: "compact" | "touch";
@@ -531,102 +371,20 @@ export function StudioStylusPressurePanel({
           ))}
         </div>
 
-        <svg
-          role="group"
-          aria-label={bt("장치 필압 다중 제어점 곡선", "Device pressure curve")}
-          viewBox={`0 0 ${CURVE_W} ${CURVE_H}`}
-          data-studio-stylus-pressure-curve="true"
-          className={cn(
-            "mt-2 block w-full touch-none select-none rounded-md border border-line/45 bg-card/65 text-accent",
-            touch ? "h-40" : "h-32",
-          )}
-          onDoubleClick={addCurvePoint}
-          onPointerMove={onCurvePointerMove}
-          onPointerUp={finishCurvePointer}
-          onPointerCancel={finishCurvePointer}
-        >
-          {[0.25, 0.5, 0.75].map((ratio) => (
-            <g key={ratio} aria-hidden="true" className="text-fg-3">
-              <line
-                x1={graphX(ratio)}
-                x2={graphX(ratio)}
-                y1={CURVE_PAD}
-                y2={CURVE_H - CURVE_PAD}
-                stroke="currentColor"
-                strokeOpacity={0.13}
-                strokeDasharray="3 4"
-              />
-              <line
-                x1={CURVE_PAD}
-                x2={CURVE_W - CURVE_PAD}
-                y1={graphY(ratio)}
-                y2={graphY(ratio)}
-                stroke="currentColor"
-                strokeOpacity={0.13}
-                strokeDasharray="3 4"
-              />
-            </g>
-          ))}
-          <line
-            x1={graphX(profile.deadZone)}
-            x2={graphX(profile.deadZone)}
-            y1={CURVE_PAD}
-            y2={CURVE_H - CURVE_PAD}
-            stroke="currentColor"
-            strokeOpacity={0.32}
-            strokeDasharray="2 3"
-            aria-hidden="true"
-          />
-          <line
-            x1={graphX(profile.saturation)}
-            x2={graphX(profile.saturation)}
-            y1={CURVE_PAD}
-            y2={CURVE_H - CURVE_PAD}
-            stroke="currentColor"
-            strokeOpacity={0.32}
-            strokeDasharray="2 3"
-            aria-hidden="true"
-          />
-          <path
-            d={curvePath}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2.4}
-            strokeLinecap="round"
-            aria-hidden="true"
-          />
-          {profile.points.map((point, index) => {
-            const endpoint = index === 0 || index === profile.points.length - 1;
-            const selected = selectedPointIndex === index;
-            const rawInput = profilePointRawInput(profile, point);
-            return (
-              <g
-                key={`${index}-${point.input.toFixed(4)}-${point.output.toFixed(4)}`}
-                role={endpoint ? undefined : "slider"}
-                tabIndex={endpoint ? -1 : 0}
-                aria-label={endpoint ? undefined : say("장치 필압 제어점 {index}", "Device curve point {index}", { index })}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(point.output * 100)}
-                aria-valuetext={say("입력 {input}, 출력 {output}", "Input {input}, output {output}", { input: pressurePercent(rawInput), output: pressurePercent(point.output) })}
-                data-studio-stylus-pressure-point={endpoint ? "endpoint" : "control"}
-                onFocus={() => !endpoint && setSelectedPointIndex(index)}
-                onPointerDown={(event) => onCurvePointPointerDown(event, index)}
-                onKeyDown={(event) => onPointKeyDown(event, index)}
-                className={endpoint ? "pointer-events-none" : "cursor-grab outline-none"}
-              >
-                <circle
-                  cx={graphX(rawInput)}
-                  cy={graphY(point.output)}
-                  r={selected ? 6 : endpoint ? 3.5 : 4.8}
-                  fill={selected ? "currentColor" : "var(--color-card, currentColor)"}
-                  stroke="currentColor"
-                  strokeWidth={selected ? 2.5 : 2}
-                />
-              </g>
-            );
-          })}
-        </svg>
+        <StylusPressureCurvePreview
+          profile={profile}
+          curvePath={curvePath}
+          selectedPointIndex={selectedPointIndex}
+          touch={touch}
+          ariaLabel={bt("장치 필압 다중 제어점 곡선", "Device pressure curve")}
+          onSelectPoint={setSelectedPointIndex}
+          onAddCurvePoint={addCurvePoint}
+          onCurvePointPointerDown={onCurvePointPointerDown}
+          onCurvePointerMove={onCurvePointerMove}
+          onFinishCurvePointer={finishCurvePointer}
+          onPointKeyDown={onPointKeyDown}
+          say={say}
+        />
         <p className="mt-1 text-xs leading-relaxed text-fg-3">{bt("점을 끌어 조정 · 빈 곡선을 더블클릭해 추가 · Delete로 삭제 · 화살표로 미세 조정", "Drag a point to adjust · double-click to add · Delete to remove · arrow keys for small steps")}</p>
 
         <div className="mt-2 grid grid-cols-2 gap-2">

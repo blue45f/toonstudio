@@ -20,6 +20,13 @@ import {
   type Scene3dBvhRaycastResult, type Scene3dFlatBvh, type Scene3dWasmKernel,
 } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
 import {
+  createScene3dPersistentArena,
+  type Scene3dArenaSlot, type Scene3dPersistentArena,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-persistent-arena";
+import {
+  buildFlatBvh3dTsReference, raycastFlatBvh3dTsReference, raycastFlatBvhWithResidentArena,
+} from "./studio-bg3d-bvh-arena-cache";
+import {
   createStudioWebGpuDispatchBufferScope, resolveStudioWebGpuComputePipeline, writeAlignedWebGpuBuffer,
 } from "../scene-3d/core-runtime/studio-webgpu-compute-device-pool";
 import type { ArchitecturalComponentRole } from "../scene-3d/studio-3d-scene-auto-culling";
@@ -125,13 +132,6 @@ const ARCH_ROLE_TO_CODE: Readonly<Record<StudioBg3dVisibilityRole, number>> = Ob
   floor: SCENE3D_ARCH_ROLE.Floor, "door-dynamic": SCENE3D_ARCH_ROLE.DoorDynamic,
   "window-dynamic": SCENE3D_ARCH_ROLE.WindowDynamic, pillar: SCENE3D_ARCH_ROLE.Pillar,
 });
-
-const BVH_LEAF_BIT = 0x8000_0000;
-const BVH_SAH_BINS = 8;
-const BVH_LEAF_MAX_PRIMS = 4;
-const BVH_MAX_STACK = 64;
-type Box6 = [number, number, number, number, number, number];
-const emptyBox6 = (): Box6 => [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
 
 export function mapArchitecturalRoleToCode(role?: StudioBg3dVisibilityRole): number {
   return role ? (ARCH_ROLE_TO_CODE[role] ?? SCENE3D_ARCH_ROLE.Generic) : SCENE3D_ARCH_ROLE.Generic;
@@ -307,157 +307,6 @@ function cullCutawayAndPackTsReference(
   };
 }
 
-function halfSurfaceArea(b: Box6): number {
-  const ex = Math.max(0, b[3] - b[0]), ey = Math.max(0, b[4] - b[1]), ez = Math.max(0, b[5] - b[2]);
-  return ex * ey + ey * ez + ez * ex;
-}
-
-function mergeBox(dst: Box6, src: Box6): void {
-  for (let a = 0; a < 3; a += 1) { dst[a] = Math.min(dst[a]!, src[a]!); dst[a + 3] = Math.max(dst[a + 3]!, src[a + 3]!); }
-}
-
-function growBoxFromSlice(box: Box6, src: Float32Array, off: number): void {
-  for (let a = 0; a < 3; a += 1) {
-    if (src[off + a]! < box[a]!) box[a] = src[off + a]!;
-    if (src[off + 3 + a]! > box[a + 3]!) box[a + 3] = src[off + 3 + a]!;
-  }
-}
-
-function buildFlatBvh3dTsReference(primAabbs: Float32Array): Scene3dFlatBvh {
-  const primCount = Math.floor(primAabbs.length / 6);
-  if (primCount === 0) {
-    return { nodesBounds: new Float32Array(0), nodesMeta: new Uint32Array(0), primIndices: new Uint32Array(0), nodeCount: 0, primCount: 0 };
-  }
-  const maxNodes = primCount * 2 - 1;
-  const nodesBounds = new Float32Array(maxNodes * 6);
-  const nodesMeta = new Uint32Array(maxNodes * 2);
-  const primIndices = new Uint32Array(primCount);
-  const centroids = new Float32Array(primCount * 3);
-  for (let i = 0; i < primCount; i += 1) {
-    primIndices[i] = i;
-    const o = i * 6;
-    centroids[i * 3] = (primAabbs[o]! + primAabbs[o + 3]!) * 0.5;
-    centroids[i * 3 + 1] = (primAabbs[o + 1]! + primAabbs[o + 4]!) * 0.5;
-    centroids[i * 3 + 2] = (primAabbs[o + 2]! + primAabbs[o + 5]!) * 0.5;
-  }
-
-  let nodeCount = 1;
-  const stack: Array<readonly [number, number, number]> = [[0, 0, primCount]];
-  while (stack.length > 0) {
-    const [nodeIdx, start, end] = stack.pop()!;
-    const count = end - start;
-    const nBox = emptyBox6(), cBox = emptyBox6();
-    for (let i = start; i < end; i += 1) {
-      const p = primIndices[i]!;
-      growBoxFromSlice(nBox, primAabbs, p * 6);
-      for (let a = 0; a < 3; a += 1) {
-        const cv = centroids[p * 3 + a]!;
-        if (cv < cBox[a]!) cBox[a] = cv;
-        if (cv > cBox[a + 3]!) cBox[a + 3] = cv;
-      }
-    }
-    nodesBounds.set(nBox, nodeIdx * 6);
-    const mo = nodeIdx * 2;
-    if (count <= BVH_LEAF_MAX_PRIMS || nodeCount + 2 > maxNodes) {
-      nodesMeta[mo] = start >>> 0;
-      nodesMeta[mo + 1] = (BVH_LEAF_BIT | count) >>> 0;
-      continue;
-    }
-
-    const parentArea = Math.max(1e-12, halfSurfaceArea(nBox));
-    let bestCost = Infinity, bestAxis = 0, bestSplit = 0;
-    for (let axis = 0; axis < 3; axis += 1) {
-      const extent = cBox[axis + 3]! - cBox[axis]!;
-      if (extent <= 1e-6 || !Number.isFinite(extent)) continue;
-      const binCounts = new Uint32Array(BVH_SAH_BINS);
-      const binBoxes = Array.from({ length: BVH_SAH_BINS }, emptyBox6);
-      const scale = BVH_SAH_BINS / extent;
-      for (let i = start; i < end; i += 1) {
-        const p = primIndices[i]!;
-        const bIdx = Math.max(0, Math.min(BVH_SAH_BINS - 1, Math.floor((centroids[p * 3 + axis]! - cBox[axis]!) * scale)));
-        binCounts[bIdx] = (binCounts[bIdx] ?? 0) + 1;
-        growBoxFromSlice(binBoxes[bIdx]!, primAabbs, p * 6);
-      }
-      const leftArea = new Float32Array(BVH_SAH_BINS - 1);
-      const leftCnt = new Uint32Array(BVH_SAH_BINS - 1);
-      const accL = emptyBox6(), accR = emptyBox6();
-      let lSum = 0, rSum = 0;
-      for (let i = 0; i < BVH_SAH_BINS - 1; i += 1) {
-        if (binCounts[i]! > 0) { mergeBox(accL, binBoxes[i]!); lSum += binCounts[i]!; }
-        leftArea[i] = halfSurfaceArea(accL); leftCnt[i] = lSum;
-      }
-      for (let i = BVH_SAH_BINS - 2; i >= 0; i -= 1) {
-        const rb = i + 1;
-        if (binCounts[rb]! > 0) { mergeBox(accR, binBoxes[rb]!); rSum += binCounts[rb]!; }
-        if (leftCnt[i]! > 0 && rSum > 0) {
-          const cost = 0.5 + (leftArea[i]! * leftCnt[i]! + halfSurfaceArea(accR) * rSum) / parentArea;
-          if (cost < bestCost) { bestCost = cost; bestAxis = axis; bestSplit = cBox[axis]! + extent * ((i + 1) / BVH_SAH_BINS); }
-        }
-      }
-    }
-
-    let mid = start + (count >> 1);
-    if (Number.isFinite(bestCost)) {
-      let i = start, j = end;
-      while (i < j) {
-        if (centroids[primIndices[i]! * 3 + bestAxis]! < bestSplit) i += 1;
-        else { j -= 1; const tmp = primIndices[i]!; primIndices[i] = primIndices[j]!; primIndices[j] = tmp; }
-      }
-      if (i > start && i < end) mid = i;
-    }
-    const leftIdx = nodeCount, rightIdx = nodeCount + 1;
-    nodeCount += 2;
-    nodesMeta[mo] = leftIdx >>> 0;
-    nodesMeta[mo + 1] = rightIdx >>> 0;
-    stack.push([rightIdx, mid, end], [leftIdx, start, mid]);
-  }
-  return { nodesBounds: nodesBounds.slice(0, nodeCount * 6), nodesMeta: nodesMeta.slice(0, nodeCount * 2), primIndices, nodeCount, primCount };
-}
-
-function rayAabbHitT(bounds: Float32Array, nodeIdx: number, origin: Vec3Tuple, dir: Vec3Tuple, tMin: number, tMax: number): number | null {
-  const o = nodeIdx * 6;
-  let tmin = tMin, tmax = tMax;
-  for (let a = 0; a < 3; a += 1) {
-    const bmin = bounds[o + a]!, bmax = bounds[o + 3 + a]!, d = dir[a]!;
-    if (Math.abs(d) <= 1e-12) { if (origin[a]! < bmin || origin[a]! > bmax) return null; }
-    else {
-      const invD = 1 / d;
-      let t0 = (bmin - origin[a]!) * invD, t1 = (bmax - origin[a]!) * invD;
-      if (t0 > t1) { const tmp = t0; t0 = t1; t1 = tmp; }
-      if (t0 > tmin) tmin = t0;
-      if (t1 < tmax) tmax = t1;
-      if (tmax < tmin) return null;
-    }
-  }
-  return tmin;
-}
-
-function raycastFlatBvh3dTsReference(bvh: Scene3dFlatBvh, rayOrigin: Vec3Tuple, rayDir: Vec3Tuple, tMin: number, tMax: number, maxHits: number): Scene3dBvhRaycastResult {
-  if (bvh.nodeCount === 0 || maxHits <= 0 || rayAabbHitT(bvh.nodesBounds, 0, rayOrigin, rayDir, tMin, tMax) === null) {
-    return { hitPrims: new Uint32Array(0), hitCount: 0, nodeCount: bvh.nodeCount };
-  }
-  const stack = new Uint32Array(BVH_MAX_STACK);
-  let sp = 1, hitCount = 0;
-  const out = new Uint32Array(maxHits);
-  while (sp > 0) {
-    const nodeIdx = stack[--sp]!;
-    const firstOrLeft = bvh.nodesMeta[nodeIdx * 2]!, countOrRight = bvh.nodesMeta[nodeIdx * 2 + 1]!;
-    if ((countOrRight & BVH_LEAF_BIT) !== 0) {
-      const end = Math.min(bvh.primIndices.length, firstOrLeft + (countOrRight & ~BVH_LEAF_BIT));
-      for (let i = firstOrLeft; i < end && hitCount < maxHits; i += 1) out[hitCount++] = bvh.primIndices[i]!;
-    } else {
-      const tl = firstOrLeft < bvh.nodeCount ? rayAabbHitT(bvh.nodesBounds, firstOrLeft, rayOrigin, rayDir, tMin, tMax) : null;
-      const tr = countOrRight < bvh.nodeCount ? rayAabbHitT(bvh.nodesBounds, countOrRight, rayOrigin, rayDir, tMin, tMax) : null;
-      if (tl !== null && tr !== null && sp + 2 <= BVH_MAX_STACK) {
-        if (tl <= tr) { stack[sp++] = countOrRight; stack[sp++] = firstOrLeft; }
-        else { stack[sp++] = firstOrLeft; stack[sp++] = countOrRight; }
-      } else if (tl !== null && sp < BVH_MAX_STACK) stack[sp++] = firstOrLeft;
-      else if (tr !== null && sp < BVH_MAX_STACK) stack[sp++] = countOrRight;
-    }
-  }
-  return { hitPrims: out.slice(0, hitCount), hitCount, nodeCount: bvh.nodeCount };
-}
-
 function buildDefaultLodLevels(d: readonly [number, number, number]): readonly LodLevelRange[] {
   return [
     { lodIndex: 0, indexCount: 36, firstIndex: 0, baseVertex: 0, maxDistanceMeters: d[0] },
@@ -595,6 +444,19 @@ async function dispatchWebGpuComputeCullStrict(
   }
 }
 
+interface PersistentCullSlots {
+  readonly arena: Scene3dPersistentArena;
+  readonly viewProj: Scene3dArenaSlot<Float32Array>;
+  readonly boundsAndNormals: Scene3dArenaSlot<Float32Array>;
+  readonly rolesAndGroups: Scene3dArenaSlot<Uint32Array>;
+  readonly drawTemplates: Scene3dArenaSlot<Uint32Array>;
+  readonly outVisibility: Scene3dArenaSlot<Uint8Array>;
+  readonly outOpacity: Scene3dArenaSlot<Float32Array>;
+  readonly outLod: Scene3dArenaSlot<Uint8Array>;
+  readonly outIndirect: Scene3dArenaSlot<Uint32Array>;
+  readonly outGroupSpans: Scene3dArenaSlot<Uint32Array>;
+}
+
 /** 재사용 TypedArray 슬랩으로 Zero-GC 절두체/Cutaway/Indirect 패킹과 3D SAH Flat-BVH를 실행한다. */
 export class StudioBg3dGpuVisibilityCuller implements StudioBg3dVisibilityCullerLike {
   private capacity = 0;
@@ -602,6 +464,56 @@ export class StudioBg3dGpuVisibilityCuller implements StudioBg3dVisibilityCuller
   private rolesAndGroups = new Uint32Array(0);
   private drawTemplates = new Uint32Array(0);
   private primAabbs = new Float32Array(0);
+  private cullArenaKernel: Scene3dWasmKernel | null = null;
+  private cullArenaSlots: PersistentCullSlots | null = null;
+  private cullArenaCapacity = 0;
+
+  private ensureCullArenaSlots(kernel: Scene3dWasmKernel, count: number): PersistentCullSlots | null {
+    if (this.cullArenaKernel !== kernel || this.cullArenaSlots?.arena.getStats().disposed) {
+      this.cullArenaSlots?.arena.dispose();
+      const arena = createScene3dPersistentArena(kernel);
+      if (!arena) return null;
+      const cap = Math.max(64, count);
+      const slots: PersistentCullSlots = {
+        arena,
+        viewProj: arena.allocF32("cull_vp", 16),
+        boundsAndNormals: arena.allocF32("cull_bn", cap * 9),
+        rolesAndGroups: arena.allocU32("cull_rg", cap * 2),
+        drawTemplates: arena.allocU32("cull_dt", cap * 5),
+        outVisibility: arena.allocU8("cull_vis", cap),
+        outOpacity: arena.allocF32("cull_opa", cap),
+        outLod: arena.allocU8("cull_lod", cap),
+        outIndirect: arena.allocU32("cull_ind", cap * 5),
+        outGroupSpans: arena.allocU32("cull_spans", cap * 3),
+      };
+      this.cullArenaKernel = kernel;
+      this.cullArenaSlots = slots;
+      this.cullArenaCapacity = cap;
+      kernel.getRawAccess().onDispose(() => {
+        if (this.cullArenaKernel === kernel) {
+          this.cullArenaKernel = null;
+          this.cullArenaSlots?.arena.dispose();
+          this.cullArenaSlots = null;
+          this.cullArenaCapacity = 0;
+        }
+      });
+      return slots;
+    }
+    const slots = this.cullArenaSlots!;
+    if (count > this.cullArenaCapacity) {
+      const cap = Math.max(count, this.cullArenaCapacity * 2);
+      slots.boundsAndNormals.resize(cap * 9);
+      slots.rolesAndGroups.resize(cap * 2);
+      slots.drawTemplates.resize(cap * 5);
+      slots.outVisibility.resize(cap);
+      slots.outOpacity.resize(cap);
+      slots.outLod.resize(cap);
+      slots.outIndirect.resize(cap * 5);
+      slots.outGroupSpans.resize(cap * 3);
+      this.cullArenaCapacity = cap;
+    }
+    return slots;
+  }
 
   private ensureCapacity(count: number): void {
     if (count <= this.capacity) return;
@@ -619,7 +531,15 @@ export class StudioBg3dGpuVisibilityCuller implements StudioBg3dVisibilityCuller
     for (let i = 0; i < count; i += 1) {
       const obj = objects[i]!;
       const b = i * 9, n = obj.normal;
-      this.boundsAndNormals.set([...obj.boundsMin, ...obj.boundsMax, n ? n[0] : 0, n ? n[1] : 1, n ? n[2] : 0], b);
+      this.boundsAndNormals[b] = obj.boundsMin[0];
+      this.boundsAndNormals[b + 1] = obj.boundsMin[1];
+      this.boundsAndNormals[b + 2] = obj.boundsMin[2];
+      this.boundsAndNormals[b + 3] = obj.boundsMax[0];
+      this.boundsAndNormals[b + 4] = obj.boundsMax[1];
+      this.boundsAndNormals[b + 5] = obj.boundsMax[2];
+      this.boundsAndNormals[b + 6] = n ? n[0] : 0;
+      this.boundsAndNormals[b + 7] = n ? n[1] : 1;
+      this.boundsAndNormals[b + 8] = n ? n[2] : 0;
       this.rolesAndGroups[i * 2] = mapArchitecturalRoleToCode(obj.archRole);
       this.rolesAndGroups[i * 2 + 1] = (obj.materialGroupId ?? 0) >>> 0;
       const d = i * 5;
@@ -646,13 +566,55 @@ export class StudioBg3dGpuVisibilityCuller implements StudioBg3dVisibilityCuller
       if (!kernel) {
         return emptyFailureResult("wasm64-bvh", "unavailable", "scene3d WASM 커널이 준비되지 않아 wasm64-bvh 컬링을 실행할 수 없습니다(자동 폴백 금지).", objects.length);
       }
-      const res = kernel.cullFrustumCutawayAndPackIndirect({
-        viewProj: options.viewProjectionMatrix, cameraPos: options.cameraPosition, targetPos: options.targetPosition,
-        lodDistancesM: options.lodDistancesMeters ?? STUDIO_BG3D_DEFAULT_LOD_DISTANCES_M,
-        cutawayOpacity: options.cutawayOpacity ?? 0, autoCutaway: options.autoCutaway !== false,
-        ndcZeroToOne: options.ndcDepthZeroToOne ?? false,
-        boundsAndNormals: packed.boundsAndNormals, rolesAndGroups: packed.rolesAndGroups, drawTemplates: packed.drawTemplates,
-      });
+      const count = objects.length;
+      const arenaSlots = count > 0 ? this.ensureCullArenaSlots(kernel, count) : null;
+      let res: {
+        readonly visibleDrawCount: number; readonly cutawayCount: number; readonly groupCount: number;
+        readonly visibility: Uint8Array; readonly opacity: Float32Array; readonly lodTiers: Uint8Array;
+        readonly indirectDraws: Uint32Array; readonly groupSpans: Uint32Array;
+      };
+      if (arenaSlots) {
+        arenaSlots.viewProj.getView().set(options.viewProjectionMatrix.subarray(0, 16));
+        arenaSlots.boundsAndNormals.getView().set(packed.boundsAndNormals, 0);
+        arenaSlots.rolesAndGroups.getView().set(packed.rolesAndGroups, 0);
+        arenaSlots.drawTemplates.getView().set(packed.drawTemplates, 0);
+        const summary = arenaSlots.arena.runFrustumCullInPlace({
+          viewProj: arenaSlots.viewProj,
+          boundsAndNormals: arenaSlots.boundsAndNormals,
+          rolesAndGroups: arenaSlots.rolesAndGroups,
+          drawTemplates: arenaSlots.drawTemplates,
+          outVisibility: arenaSlots.outVisibility,
+          outOpacity: arenaSlots.outOpacity,
+          outLod: arenaSlots.outLod,
+          outIndirect: arenaSlots.outIndirect,
+          outGroupSpans: arenaSlots.outGroupSpans,
+          objectCount: count,
+          cameraPos: options.cameraPosition,
+          targetPos: options.targetPosition,
+          lodDistancesM: options.lodDistancesMeters ?? STUDIO_BG3D_DEFAULT_LOD_DISTANCES_M,
+          cutawayOpacity: options.cutawayOpacity ?? 0,
+          autoCutaway: options.autoCutaway !== false,
+          ndcZeroToOne: options.ndcDepthZeroToOne ?? false,
+        });
+        res = {
+          visibleDrawCount: summary.visibleDrawCount,
+          cutawayCount: summary.cutawayCount,
+          groupCount: summary.groupCount,
+          visibility: arenaSlots.outVisibility.getView().slice(0, count),
+          opacity: arenaSlots.outOpacity.getView().slice(0, count),
+          lodTiers: arenaSlots.outLod.getView().slice(0, count),
+          indirectDraws: arenaSlots.outIndirect.getView().slice(0, summary.visibleDrawCount * 5),
+          groupSpans: arenaSlots.outGroupSpans.getView().slice(0, summary.groupCount * 3),
+        };
+      } else {
+        res = kernel.cullFrustumCutawayAndPackIndirect({
+          viewProj: options.viewProjectionMatrix, cameraPos: options.cameraPosition, targetPos: options.targetPosition,
+          lodDistancesM: options.lodDistancesMeters ?? STUDIO_BG3D_DEFAULT_LOD_DISTANCES_M,
+          cutawayOpacity: options.cutawayOpacity ?? 0, autoCutaway: options.autoCutaway !== false,
+          ndcZeroToOne: options.ndcDepthZeroToOne ?? false,
+          boundsAndNormals: packed.boundsAndNormals, rolesAndGroups: packed.rolesAndGroups, drawTemplates: packed.drawTemplates,
+        });
+      }
       return {
         backend: "wasm64-bvh", wasmAddressBits: kernel.addressBits, status: "ok", failureReasonKo: null,
         totalObjects: objects.length, visibleDrawCount: res.visibleDrawCount, cutawayCount: res.cutawayCount,
@@ -684,7 +646,14 @@ export class StudioBg3dGpuVisibilityCuller implements StudioBg3dVisibilityCuller
     const count = objects.length;
     this.ensureCapacity(count);
     for (let i = 0; i < count; i += 1) {
-      this.primAabbs.set([...objects[i]!.boundsMin, ...objects[i]!.boundsMax], i * 6);
+      const obj = objects[i]!;
+      const o = i * 6;
+      this.primAabbs[o] = obj.boundsMin[0];
+      this.primAabbs[o + 1] = obj.boundsMin[1];
+      this.primAabbs[o + 2] = obj.boundsMin[2];
+      this.primAabbs[o + 3] = obj.boundsMax[0];
+      this.primAabbs[o + 4] = obj.boundsMax[1];
+      this.primAabbs[o + 5] = obj.boundsMax[2];
     }
     const aabbs = this.primAabbs.slice(0, count * 6);
     const objectIds = objects.map((obj) => obj.id);
@@ -716,7 +685,9 @@ export class StudioBg3dGpuVisibilityCuller implements StudioBg3dVisibilityCuller
     };
     if (handle.backend === "wasm64-bvh") {
       if (!kernel) throw new Error("wasm64-bvh 핸들 레이캐스트에 필요한 scene3d WASM 커널이 해제되었습니다.");
-      const res = kernel.raycastFlatBvh3d(handle.bvh, rayOrigin, rayDir, tMin, tMax, maxHits);
+      const res = (handle.bvh.nodeCount > 0 && maxHits > 0
+        ? raycastFlatBvhWithResidentArena(kernel, handle.bvh, rayOrigin, rayDir, tMin, tMax, maxHits)
+        : null) ?? kernel.raycastFlatBvh3d(handle.bvh, rayOrigin, rayDir, tMin, tMax, maxHits);
       return { backend: "wasm64-bvh", wasmAddressBits: kernel.addressBits, hitCount: res.hitCount, nodeCount: res.nodeCount, hitIndices: res.hitPrims, hits: toHits(res) };
     }
     const res = raycastFlatBvh3dTsReference(handle.bvh, rayOrigin, rayDir, tMin, tMax, maxHits);

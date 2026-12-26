@@ -15,7 +15,7 @@
  * 오케스트레이션(이미지 로드 → getImageData → dodgeBurnStroke → PNG 재인코딩)은 호출부
  * (StudioPage 의 applyDodgeBurnStroke)가 담당한다 — applyLiquifyStroke 와 동일 분리.
  */
-import { hslToRgb, rgbToHsl } from "./selective-hsl";
+import { hslToRgbInto, rgbToHslInto, type MutableHsl, type MutableRgb } from "./selective-hsl";
 import { createRetouchDabPath, hasRetouchDabWeights, RETOUCH_MOST_DABS } from "./retouch-dab-path";
 import {
   EMPTY_RETOUCH_STROKE_SESSION,
@@ -108,6 +108,24 @@ const DODGE_BURN_RANGE_SIGMA = 0.22;
 const GLOW_DODGE_WARM_HUE_DEG = 45;
 const AMBIENT_BURN_COOL_HUE_DEG = 235;
 
+const DODGE_BURN_HSL_SCRATCH: MutableHsl = { h: 0, s: 0, l: 0 };
+const DODGE_BURN_RGB_SCRATCH: MutableRgb = { r: 0, g: 0, b: 0 };
+
+function buildDodgeBurnTonalWeightLut(range: DodgeBurnRange): Float64Array {
+  const lut = new Float64Array(511);
+  for (let sum = 0; sum <= 510; sum += 1) {
+    lut[sum] = dodgeBurnTonalWeight(sum / 510, range);
+  }
+  return lut;
+}
+
+/** 8비트 채널 합(max + min, 0..510)으로 색인하는 톤 범위별 가우시안 가중 LUT. `(max + min) / 510` Math.exp 와 0-ULP 동일. */
+export const DODGE_BURN_TONAL_WEIGHT_LUT: Readonly<Record<DodgeBurnRange, Float64Array>> = {
+  shadows: buildDodgeBurnTonalWeightLut("shadows"),
+  midtones: buildDodgeBurnTonalWeightLut("midtones"),
+  highlights: buildDodgeBurnTonalWeightLut("highlights"),
+};
+
 function clampInt(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
@@ -155,9 +173,13 @@ export function applyDodgeBurnDab(
   center: DodgeBurnPixelPoint,
   settings: DodgeBurnSettings,
   laid?: RetouchTipDab,
+  dabRadiusPx?: number,
+  dabExposure?: number,
 ): void {
-  const R = Number.isFinite(settings.radiusPx) ? Math.max(0, settings.radiusPx) : 0;
-  const exposure = Number.isFinite(settings.exposure) ? settings.exposure : 0;
+  const rawRadius = dabRadiusPx !== undefined ? dabRadiusPx : settings.radiusPx;
+  const rawExposure = dabExposure !== undefined ? dabExposure : settings.exposure;
+  const R = Number.isFinite(rawRadius) ? Math.max(0, rawRadius) : 0;
+  const exposure = Number.isFinite(rawExposure) ? rawExposure : 0;
   if (R <= 0 || exposure <= 0 || w <= 0 || h <= 0) return;
   if (!Number.isFinite(center.x) || !Number.isFinite(center.y)) return;
 
@@ -166,6 +188,8 @@ export function applyDodgeBurnDab(
   const { mode, range, sponge, hardness } = settings;
   const protectTones = Boolean(settings.protectTones);
   const glowShift = clamp01(settings.colorGlowShift ?? 0);
+  const tonalLut = DODGE_BURN_TONAL_WEIGHT_LUT[range];
+  const rSq = R * R;
 
   const { minX, maxX, minY, maxY } = laid ?? {
     minX: clampInt(Math.floor(center.x - R), 0, w - 1), maxX: clampInt(Math.ceil(center.x + R), 0, w - 1),
@@ -173,19 +197,26 @@ export function applyDodgeBurnDab(
   };
   if (minX > maxX || minY > maxY) return;
 
+  const hsl = DODGE_BURN_HSL_SCRATCH;
+  const rgb = DODGE_BURN_RGB_SCRATCH;
   let cell = 0;
   for (let y = minY; y <= maxY; y++) {
+    const dy = y - center.y;
+    const dySq = dy * dy;
     for (let x = minX; x <= maxX; x++) {
       // dab 루프의 픽셀마다 Math.hypot 를 호출하지 않도록 제곱거리로 먼저 잘라낸다.
       const dx = x - center.x;
-      const dy = y - center.y;
-      if (!laid && dx * dx + dy * dy > R * R) continue;
-      const falloff = laid ? laid.weights[cell++]! : dodgeBurnBrushFalloff(Math.sqrt(dx * dx + dy * dy), R, hardness);
+      const dSq = dx * dx + dySq;
+      if (!laid && dSq > rSq) continue;
+      const falloff = laid ? laid.weights[cell++]! : dodgeBurnBrushFalloff(Math.sqrt(dSq), R, hardness);
       if (falloff <= 0) continue;
       const idx = (y * w + x) * 4;
       if (data[idx + 3] === 0) continue; // 완전 투명 — 보이지 않는 색을 보정하지 않는다.
 
-      const hsl = rgbToHsl(data[idx]!, data[idx + 1]!, data[idx + 2]!);
+      const r = data[idx]!;
+      const g = data[idx + 1]!;
+      const b = data[idx + 2]!;
+      rgbToHslInto(r, g, b, hsl);
       let nextH = hsl.h;
       let nextS = hsl.s;
       let nextL = hsl.l;
@@ -195,7 +226,10 @@ export function applyDodgeBurnDab(
         nextS = clamp01(sponge === "saturate" ? hsl.s + amount : hsl.s - amount);
         if (nextS === hsl.s) continue;
       } else {
-        const amount = gain * falloff * dodgeBurnTonalWeight(hsl.l, range);
+        const maxByte = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        const minByte = r < g ? (r < b ? r : b) : (g < b ? g : b);
+        const tonalWeight = tonalLut[maxByte + minByte] ?? dodgeBurnTonalWeight(hsl.l, range);
+        const amount = gain * falloff * tonalWeight;
         if (amount <= 0) continue;
         nextL = clamp01(mode === "dodge" ? hsl.l + (1 - hsl.l) * amount : hsl.l - hsl.l * amount);
         if (hsl.s > 0 && (protectTones || glowShift > 0)) {
@@ -208,7 +242,7 @@ export function applyDodgeBurnDab(
         }
         if (nextL === hsl.l && nextS === hsl.s && nextH === hsl.h) continue;
       }
-      const rgb = hslToRgb(nextH, nextS, nextL);
+      hslToRgbInto(nextH, nextS, nextL, rgb);
       data[idx] = rgb.r;
       data[idx + 1] = rgb.g;
       data[idx + 2] = rgb.b;
@@ -250,7 +284,16 @@ export function createDodgeBurnStrokeSession(
       if (tip && applied > 0) area.touch(path.dabs[applied - 1]!, radiusPx);
       area.touch(dab, radiusPx);
       const laid = tip?.lay(applied);
-      applyDodgeBurnDab(data, w, h, dab, { ...dabSettings, radiusPx, exposure: exposure * dab.strength * (laid?.travel ?? 1) }, laid);
+      applyDodgeBurnDab(
+        data,
+        w,
+        h,
+        dab,
+        dabSettings,
+        laid,
+        radiusPx,
+        exposure * dab.strength * (laid?.travel ?? 1),
+      );
     }
     return area.take();
   };

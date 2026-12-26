@@ -222,17 +222,26 @@ function resolveOptions(options?: Studio3dVectorLineArtOptions): ResolvedLineArt
   };
 }
 
-function transformWorldVertex(
+export const VECTOR_LINEART_MAX_NUMERIC_EDGE_KEY_VERTICES = Math.floor(Math.sqrt(Number.MAX_SAFE_INTEGER));
+
+/** `lo * weldedVertexCount + hi`가 `MAX_SAFE_INTEGER`를 넘을 수 있으면 충돌 없는 문자열 키로 전환한다. */
+export function makeVectorLineArtEdgeKey(lo: number, hi: number, weldedVertexCount: number): number | string {
+  return weldedVertexCount > VECTOR_LINEART_MAX_NUMERIC_EDGE_KEY_VERTICES
+    ? `${lo}:${hi}`
+    : lo * weldedVertexCount + hi;
+}
+
+function writeWorldVertex(
+  out: Float64Array,
+  dst: number,
   model: Float32Array | readonly number[],
   x: number,
   y: number,
   z: number,
-): readonly [number, number, number] {
-  return [
-    (model[0] ?? 1) * x + (model[4] ?? 0) * y + (model[8] ?? 0) * z + (model[12] ?? 0),
-    (model[1] ?? 0) * x + (model[5] ?? 1) * y + (model[9] ?? 0) * z + (model[13] ?? 0),
-    (model[2] ?? 0) * x + (model[6] ?? 0) * y + (model[10] ?? 1) * z + (model[14] ?? 0),
-  ];
+): void {
+  out[dst] = (model[0] ?? 1) * x + (model[4] ?? 0) * y + (model[8] ?? 0) * z + (model[12] ?? 0);
+  out[dst + 1] = (model[1] ?? 0) * x + (model[5] ?? 1) * y + (model[9] ?? 0) * z + (model[13] ?? 0);
+  out[dst + 2] = (model[2] ?? 0) * x + (model[6] ?? 0) * y + (model[10] ?? 1) * z + (model[14] ?? 0);
 }
 
 function buildSceneGeometryAndFeatureEdges(
@@ -269,15 +278,8 @@ function buildSceneGeometryAndFeatureEdges(
     const model = mesh.modelMatrix && mesh.modelMatrix.length >= 16 ? mesh.modelMatrix : IDENTITY_MAT4;
     const worldCoords = new Float64Array(vertexCount * 3);
     for (let v = 0; v < vertexCount; v += 1) {
-      const [wx, wy, wz] = transformWorldVertex(
-        model,
-        pos[v * 3] ?? 0,
-        pos[v * 3 + 1] ?? 0,
-        pos[v * 3 + 2] ?? 0,
-      );
-      worldCoords[v * 3] = wx;
-      worldCoords[v * 3 + 1] = wy;
-      worldCoords[v * 3 + 2] = wz;
+      const dst = v * 3;
+      writeWorldVertex(worldCoords, dst, model, pos[dst] ?? 0, pos[dst + 1] ?? 0, pos[dst + 2] ?? 0);
     }
 
     const weldedIds = new Uint32Array(vertexCount);
@@ -309,12 +311,13 @@ function buildSceneGeometryAndFeatureEdges(
       }
     }
 
-    const edgeMap = new Map<string, { readonly u: number; readonly v: number; readonly tris: number[] }>();
+    const weldedVertexCount = Math.max(1, weldedPositions.length / 3);
+    const edgeMap = new Map<number | string, { readonly u: number; readonly v: number; readonly tris: number[] }>();
     const addEdge = (u: number, v: number, triId: number) => {
       if (u === v) return;
       const lo = u < v ? u : v;
       const hi = u < v ? v : u;
-      const key = `${lo}:${hi}`;
+      const key = makeVectorLineArtEdgeKey(lo, hi, weldedVertexCount);
       let entry = edgeMap.get(key);
       if (!entry) {
         entry = { u: lo, v: hi, tris: [] };
@@ -541,8 +544,8 @@ export function extract3dVectorLineArt(
   } = buildSceneGeometryAndFeatureEdges(meshes, normalizedCamera, camBasis, viewProj, opts);
 
   const occlusionGrid = opts.hiddenLineRemoval
-    ? buildOcclusionGrid(triangles, viewportWidth, viewportHeight)
-    : [];
+    ? () => buildOcclusionGrid(triangles, viewportWidth, viewportHeight)
+    : () => [];
 
   const { segments, occludedCount } = extractVisibleSegments(
     featureEdges, triangles, occlusionGrid, normalizedCamera, camBasis, viewProj, ndcDepthRange, opts,

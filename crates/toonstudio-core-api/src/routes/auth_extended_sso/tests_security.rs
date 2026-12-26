@@ -45,7 +45,7 @@ fn set_cookie_headers(res: &HttpResponse) -> Vec<&str> {
         .collect()
 }
 
-fn saml_provider_record(cert_pem: String) -> OrganizationSsoProviderRecord {
+pub(super) fn saml_provider_record(cert_pem: String) -> OrganizationSsoProviderRecord {
     OrganizationSsoProviderRecord {
         id: "provider-1".into(),
         organization_id: ORG.into(),
@@ -69,7 +69,7 @@ fn saml_provider_record(cert_pem: String) -> OrganizationSsoProviderRecord {
     }
 }
 
-fn oidc_provider_record() -> OrganizationSsoProviderRecord {
+pub(super) fn oidc_provider_record() -> OrganizationSsoProviderRecord {
     OrganizationSsoProviderRecord {
         id: "oidc-1".into(),
         organization_id: ORG.into(),

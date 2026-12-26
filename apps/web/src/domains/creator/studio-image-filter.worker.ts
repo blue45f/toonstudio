@@ -16,6 +16,14 @@ import {
   type StudioImageFilterWorkerSuccessMessage,
 } from "./workspace/image-filter-worker-protocol";
 import { studioFilterSkippedDuring } from "./filter/studio-filter-skipped";
+import { warmStudioWasmFilterRuntime } from "./filter/studio-wasm64-filter-bridge";
+
+const isWorkerGlobal =
+  "WorkerGlobalScope" in globalThis
+  && typeof (globalThis as { WorkerGlobalScope?: unknown }).WorkerGlobalScope !== "undefined";
+if (isWorkerGlobal) {
+  void warmStudioWasmFilterRuntime();
+}
 
 interface StudioImageFilterWorkerScope {
   onmessage: ((event: MessageEvent<StudioImageFilterWorkerRequestMessage>) => void) | null;
@@ -96,6 +104,7 @@ workerScope.onmessage = (event) => {
   }
 
   if (message.type === "studio-image-filter/load-source") {
+    if (isWorkerGlobal) void warmStudioWasmFilterRuntime();
     try {
       assertStudioImageFilterImageData(message.imageData, "이미지 필터 상주 원본");
       residentSource = {

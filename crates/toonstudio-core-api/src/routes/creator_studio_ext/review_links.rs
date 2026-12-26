@@ -10,8 +10,8 @@ use super::super::domain_store::run_ledger;
 use super::super::CoreState;
 use super::ledger::{CreatorStudioExtLedger, StoredReviewFeedback, StoredReviewLink};
 use super::{
-    is_opaque_id, load_work_snapshot, parse_json_body, private_no_store_json,
-    require_auth_forbidden,
+    is_opaque_id, load_work_access, load_work_full_snapshot, parse_json_body,
+    private_no_store_json, require_auth_forbidden,
 };
 use crate::crypto::{
     base64url_encode, format_iso8601_utc, random_bytes, random_uuid_v4, sha256_hex,
@@ -83,7 +83,7 @@ pub(super) fn list_review_links(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_auth_forbidden(ctx)?;
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.manage_members {
         return Err(ApiError::forbidden(
@@ -165,7 +165,7 @@ pub(super) fn create_review_link(
         .filter(|&h| (1..=720).contains(&h))
         .ok_or_else(|| ApiError::bad_request("만료 시간은 1..=720시간이어야 해요."))?;
 
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_full_snapshot(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.manage_members {
         return Err(ApiError::forbidden(
@@ -238,7 +238,7 @@ pub(super) fn revoke_review_link(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_auth_forbidden(ctx)?;
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.manage_members {
         return Err(ApiError::forbidden(
@@ -303,7 +303,7 @@ pub(super) fn get_external_review(
     })?;
     let link: StoredReviewLink = serde_json::from_value(link_val)
         .map_err(|_| ApiError::not_found("검토 링크를 찾을 수 없어요."))?;
-    let work = load_work_snapshot(state, &link.work_id, None)?
+    let work = load_work_full_snapshot(state, &link.work_id, None)?
         .ok_or_else(|| ApiError::not_found("검토 링크를 찾을 수 없어요."))?;
     let allowed: HashSet<&str> = link.page_ids.iter().map(String::as_str).collect();
     let pages: Vec<Value> = project_work_pages(&work.content)
@@ -388,7 +388,7 @@ pub(super) fn add_external_review_feedback(
         Ok(json!({ "workId": link.work_id }))
     })?;
     let work_id = link_meta["workId"].as_str().unwrap_or("").to_string();
-    let work_page_ids: HashSet<String> = load_work_snapshot(state, &work_id, None)?
+    let work_page_ids: HashSet<String> = load_work_full_snapshot(state, &work_id, None)?
         .map(|w| {
             project_work_pages(&w.content)
                 .into_iter()

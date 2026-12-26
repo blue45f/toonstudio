@@ -8,7 +8,7 @@ use super::super::domain_store::run_ledger;
 use super::super::CoreState;
 use super::ledger::{CreatorStudioExtLedger, StoredReviewTaskReceipt};
 use super::{
-    is_opaque_id, load_work_snapshot, parse_json_body, private_no_store_json,
+    is_opaque_id, load_work_access, parse_json_body, private_no_store_json,
     require_auth_forbidden,
 };
 use crate::crypto::{format_iso8601_utc, sha256_hex, unix_timestamp_ms};
@@ -212,7 +212,7 @@ pub(super) fn read_review_task_completion(
     if !is_opaque_id(work_id, 160) || !is_opaque_id(task_id, 160) {
         return Err(completion_err(400, "criteria"));
     }
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| completion_err(404, "not-found"))?;
     if !work.access.edit {
         return Err(completion_err(403, "forbidden"));
@@ -269,7 +269,7 @@ pub(super) fn complete_review_task(
         .and_then(Value::as_array)
         .ok_or_else(|| completion_err(400, "criteria"))?;
 
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| completion_err(404, "not-found"))?;
     if !work.access.edit {
         return Err(completion_err(403, "forbidden"));

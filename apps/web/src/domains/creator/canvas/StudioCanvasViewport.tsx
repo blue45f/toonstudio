@@ -5,7 +5,7 @@ import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideCon
 
 import { studioPageCanvasWidth } from "./studio-page-canvas-size";
 import { studioUiDensityAllows } from "../studio-ui-density";
-import { useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
+import { studioSelectionCommandsInOptionRow, useStudioDrawingClarity } from "../studio-cuttoon-editor/StudioDrawingClarityContext";
 import { StudioColorBlindFilterDefs } from "../color/StudioColorBlindPreview";
 import { studioBrushDisplayName } from "../brush/studio-brush-discovery";
 import { studioEraserDisplayName } from "../brush/studio-eraser-presets";
@@ -24,7 +24,6 @@ import { studioCanvasWheelAriaLabel } from "./studio-canvas-wheel-aria-label";
 import { useStudioHandNavigation } from "./useStudioHandNavigation";
 import { useStudioHandShortcutController } from "./useStudioHandShortcutController";
 import { renderStudioCanvasStageHud } from "./StudioCanvasStageHud";
-import { StudioCanvasStatusRail } from "./StudioCanvasStatusRail";
 import { renderStudioCanvasStickyBanners } from "./StudioCanvasStickyBanners";
 import { StudioCanvasViewportHudOverlays } from "./StudioCanvasViewportHudOverlays";
 import { StudioCanvasViewportStageHost } from "./StudioCanvasViewportStageHost";
@@ -38,7 +37,13 @@ import { StudioViewInspectorHud } from "./StudioViewInspectorHud";
 import { StudioCanvasFeedbackLayer } from "./StudioCanvasFeedbackLayer";
 
 import { cn } from "@/shared/lib/utils";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+
+const StudioCanvasStatusRail = lazyRetry(
+  () => import("./StudioCanvasStatusRail").then((module) => ({ default: module.StudioCanvasStatusRail })),
+  "StudioCanvasStatusRail",
+);
 
 export {
   type StudioCanvasViewportHandlers,
@@ -313,6 +318,13 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
       data-studio-logical-w={canvasW}
       data-studio-logical-h={props.canvasH}
     >
+      <Suspense
+        fallback={
+          !clarity?.active && (!isMobile || studioSelectionCommandsInOptionRow(clarity))
+            ? <div aria-hidden="true" data-studio-canvas-status-rail-fallback="true" className="mb-2 h-[2.6875rem] shrink-0" />
+            : null
+        }
+      >
       <StudioCanvasStatusRail
         activeGroupName={activeCanvasGroupName}
         mobileImmersive={mobileImmersive}
@@ -354,6 +366,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
         onApplyAdvancedFillPreview={applyAdvancedFillPreview}
         onCancelAdvancedFillCalculation={toggleAdvancedFill}
       />
+      </Suspense>
       {/* 색맹 시뮬레이션용 숨김 SVG filter defs — filter id 는 문서 전역 참조라 위치 무관, 정적이라 무조건 마운트 */}
       <StudioColorBlindFilterDefs />
       {renderStudioCanvasStageHud({

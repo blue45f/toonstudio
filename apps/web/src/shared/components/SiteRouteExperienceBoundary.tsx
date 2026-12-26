@@ -9,7 +9,7 @@ import { defineBilingualText } from "@/shared/lib/i18n-bilingual-copy";
 import { useI18n, useT } from "@/shared/lib/i18n";
 import { resolveProductLocale } from "@/shared/lib/product-identity";
 import { resolveSiteRouteExperience } from "@/shared/lib/site-route-experience";
-import { resolveSiteRouteVisual } from "@/shared/lib/site-route-visual";
+import type { SiteRouteVisualProfile } from "@/shared/lib/site-route-visual";
 
 // 첫 화면·스튜디오·탐색·마켓 등 대다수 경로에서는 supportsRoutePurposeScene이 false이므로
 // 정적 진입 프리캐시에서 RoutePurposeScene과 전용 CSS(route-purpose-scene.css)를 분리한다.
@@ -103,10 +103,18 @@ export function SiteRouteExperienceBoundary({
     () => resolveSiteRouteExperience(`${pathname}${search}`),
     [pathname, search],
   );
-  const visual = useMemo(
-    () => resolveSiteRouteVisual(`${pathname}${search}`),
-    [pathname, search],
-  );
+  const [visual, setVisual] = useState<SiteRouteVisualProfile | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void import("@/shared/lib/site-route-visual-entry")
+      .then(({ resolveSiteRouteVisual }) => {
+        if (!cancelled) setVisual(resolveSiteRouteVisual(`${pathname}${search}`));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [pathname, search]);
   const narrow = useNarrowViewport();
   const online = useOnlineState();
   const campus = useCampus();
@@ -119,8 +127,10 @@ export function SiteRouteExperienceBoundary({
     root.dataset.routeRecoveryPolicy = experience.recoveryPolicy;
     root.dataset.routeTerminologyScope = experience.terminologyScope;
     root.dataset.routeSaveTrust = experience.saveTrustRequired ? "required" : "optional";
-    root.dataset.routeVisualKind = visual.kind;
-    root.dataset.routeVisualMotion = visual.motion;
+    if (visual) {
+      root.dataset.routeVisualKind = visual.kind;
+      root.dataset.routeVisualMotion = visual.motion;
+    }
     root.dataset.routePurposeScene = routePurposeSceneSupported ? "true" : "false";
     return () => {
       delete root.dataset.routeContextLevel;
@@ -143,7 +153,7 @@ export function SiteRouteExperienceBoundary({
         {t(experience.pagePurpose)}
       </p>
 
-      {routePurposeSceneSupported ? (
+      {routePurposeSceneSupported && visual ? (
         <Suspense fallback={null}>
           <RoutePurposeScene
             title={routeTitle}

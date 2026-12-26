@@ -4,6 +4,7 @@ import { parse } from "yaml";
 
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const workflow = parse(readFileSync(new URL("../.github/workflows/codeql.yml", import.meta.url), "utf8"));
+const codeqlConfig = parse(readFileSync(new URL("../.github/codeql/codeql-config.yml", import.meta.url), "utf8"));
 
 test("Swift 빌드는 공유 scheme으로 SPM 패키지 그래프 전체를 한 번의 일관된 빌드로 처리한다", () => {
   const steps = workflow.jobs["analyze-swift"].steps;
@@ -41,18 +42,60 @@ test("CodeQL은 더미 커밋 없이 main 기준 분석을 다시 실행할 수 
   assert.equal(Object.hasOwn(workflow.on, "push"), false);
   assert.deepEqual(workflow.on.schedule, [{ cron: "17 3 * * *" }]);
   assert.deepEqual(workflow.on.pull_request.branches, ["main"]);
-  assert.equal(workflow.jobs.analyze.if, "github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'");
+  assert.deepEqual(workflow.on.pull_request.types, ["opened", "synchronize", "reopened", "closed"]);
+  assert.equal(
+    workflow.jobs.analyze.if,
+    "(github.event_name != 'pull_request' || github.event.action != 'closed') && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')",
+  );
   assert.equal(
     workflow.jobs["analyze-swift"].if,
     "github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')",
   );
-  assert.equal(workflow.concurrency.group, "codeql-${{ github.event_name }}-${{ github.ref }}");
+  assert.equal(
+    workflow.concurrency.group,
+    "codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}",
+  );
   assert.equal(workflow.concurrency["cancel-in-progress"], "${{ github.event_name == 'pull_request' }}");
+});
+
+test("CodeQL 분석 설정 파일로 벤더·테스트·문서·보조 스크립트를 제외한다", () => {
+  const initStep = workflow.jobs.analyze.steps.find(({ uses }) => uses.startsWith("github/codeql-action/init@"));
+  assert.equal(initStep?.with["config-file"], "./.github/codeql/codeql-config.yml");
+  assert.deepEqual(codeqlConfig["paths-ignore"], [
+    "crates/vendor/**",
+    "third_party/**",
+    "apps/web/public/wasm/**",
+    "apps/web/public/assets/3d/**",
+    "apps/web/public/audio/**",
+    "apps/web/public/video/**",
+    "apps/web/public/brand/**",
+    "apps/web/public/data/**",
+    "apps/web/public/fonts/**",
+    "apps/web/public/i18n/**",
+    "apps/web/public/models/**",
+    "apps/web/public/images/**",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/__tests__/**",
+    "**/__fixtures__/**",
+    "tests/**",
+    "e2e/**",
+    "scripts/**/*.test.*",
+    "scripts/__tests__/**",
+    "docs/**",
+    "data/**",
+    "openwiki/**",
+    "tools/blender/**",
+    "tools/blender-research/**",
+    ".agents/**",
+    ".opencode/**",
+  ]);
 });
 
 test("CodeQL 분석 언어와 SARIF 기록 권한을 유지한다", () => {
   assert.deepEqual(workflow.permissions, { contents: "read" });
   const { analyze } = workflow.jobs;
+  assert.equal(analyze["timeout-minutes"], 300);
   assert.deepEqual(analyze.permissions, { actions: "read", contents: "read", "security-events": "write" });
   assert.deepEqual(analyze.strategy.matrix.include.map(({ language }) => language).sort(), [
     "actions", "c-cpp", "javascript-typescript", "python", "rust",
@@ -70,32 +113,4 @@ test("CodeQL 분석 언어와 SARIF 기록 권한을 유지한다", () => {
       .filter(({ uses }) => typeof uses === "string")
       .every(({ uses }) => /@[0-9a-f]{40}$/u.test(uses)),
   );
-});
-
-test("JS 분석은 배포 소스를 유지한 채 테스트·데이터 경로를 제외하고 300분 상한을 사용한다", () => {
-  const { analyze } = workflow.jobs;
-  assert.equal(analyze["timeout-minutes"], 300);
-  const jsEntry = analyze.strategy.matrix.include.find(
-    ({ language }) => language === "javascript-typescript",
-  );
-  assert.equal(jsEntry?.["config-file"], "./.github/codeql/javascript-typescript.yml");
-  const initStep = analyze.steps.find(({ name }) => name === "Initialize CodeQL");
-  assert.equal(initStep?.with?.["config-file"], "${{ matrix.config-file }}");
-
-  const jsConfig = parse(
-    readFileSync(new URL("../.github/codeql/javascript-typescript.yml", import.meta.url), "utf8"),
-  );
-  assert.equal(Object.hasOwn(jsConfig, "paths"), false);
-  assert.ok(Array.isArray(jsConfig["paths-ignore"]));
-  assert.ok(jsConfig["paths-ignore"].includes("**/*.test.ts"));
-  const protectedPrefixes = ["apps/web/src", "apps/api/src", "apps/admin-web/src", "packages"];
-  for (const pattern of jsConfig["paths-ignore"]) {
-    for (const prefix of protectedPrefixes) {
-      assert.equal(
-        pattern.startsWith(prefix),
-        false,
-        `paths-ignore는 앱·패키지 소스(${prefix})를 제외하면 안 된다: ${pattern}`,
-      );
-    }
-  }
 });

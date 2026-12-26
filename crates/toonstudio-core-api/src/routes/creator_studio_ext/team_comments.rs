@@ -16,7 +16,7 @@ use super::team_comments_helpers::{
     validate_anchor, validate_mentions, validate_target,
 };
 pub(super) use super::team_comments_helpers::{mark_all_read, mark_read};
-use super::{load_work_snapshot, parse_json_body, private_no_store_json, require_auth_forbidden};
+use super::{load_work_access, parse_json_body, private_no_store_json, require_auth_forbidden};
 use crate::crypto::{format_iso8601_utc, random_uuid_v4, sha256_hex, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
@@ -63,7 +63,7 @@ pub(super) fn list_threads(
     }
     let cursor = req.query_first("cursor").map(decode_cursor).transpose()?;
 
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.view {
         return Err(ApiError::forbidden(
@@ -145,7 +145,7 @@ pub(super) fn get_thread(
     if !(1..=51).contains(&message_limit) {
         return Err(ApiError::bad_request("messageLimit 범위를 확인해 주세요."));
     }
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.view {
         return Err(ApiError::forbidden(
@@ -217,7 +217,7 @@ pub(super) fn create_thread(
     }
     let target = validate_target(obj.get("target"))?;
 
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.comment {
         return Err(ApiError::forbidden(
@@ -352,7 +352,7 @@ pub(super) fn add_reply(
         .ok_or_else(|| ApiError::bad_request("답글 내용을 입력해 주세요."))?;
     let mentions = validate_mentions(obj.get("mentions"))?;
 
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.comment {
         return Err(ApiError::forbidden(
@@ -456,7 +456,7 @@ pub(super) fn transition_thread(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_auth_forbidden(ctx)?;
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.edit {
         return Err(ApiError::forbidden(
@@ -550,7 +550,7 @@ pub(super) fn reanchor_thread(
     )?;
     let anchor = validate_anchor(obj.get("anchor"))?;
     let expected_seq = parse_expected_seq(obj.get("expectedActivitySequence"))?;
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.view {
         return Err(ApiError::forbidden(
@@ -680,7 +680,7 @@ pub(super) fn set_visibility(
         .filter(|v| matches!(*v, "internal" | "external"))
         .ok_or_else(|| ApiError::bad_request("공개 범위는 internal 또는 external이어야 해요."))?;
     let expected_seq = parse_expected_seq(obj.get("expectedActivitySequence"))?;
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.view {
         return Err(ApiError::forbidden(

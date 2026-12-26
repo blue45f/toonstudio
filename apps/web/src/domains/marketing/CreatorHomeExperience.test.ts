@@ -192,8 +192,11 @@ describe("creator home experience contracts", () => {
     expect(shell).toContain("<PwaInstallShowcaseHost />");
     const showcase = readFileSync("apps/web/src/shared/pwa/PwaInstallShowcaseHost.tsx", "utf8");
     expect(showcase).toContain("window.addEventListener(PWA_INSTALL_SHOWCASE_OPEN_EVENT, onManualOpen)");
+    const idleTasks = readFileSync("apps/web/src/app/idle-startup-tasks.ts", "utf8");
     expect(entry).toContain("initializePwaInstallCapture();");
-    expect(entry).toContain("initializeCreatorContinuity();");
+    expect(entry).toContain('import("./idle-startup-tasks")');
+    expect(entry).toContain("runIdleStartupTasks");
+    expect(idleTasks).toContain("initializeCreatorContinuity();");
     expect(entry.indexOf("initializePwaInstallCapture();")).toBeLessThan(entry.indexOf("createRoot("));
   });
 });

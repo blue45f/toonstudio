@@ -29,7 +29,7 @@ pub const LT_FUSED_FLAG_HAS_DISTANCE_WIDTH: u32 = 1 << 9;
 
 const TAN_22_5_DEG: f64 = 0.414_213_562_373_095_03_f64;
 pub(crate) const ALPHA_EDGE_FLOOR: f64 = 0.01_f64;
-const NEIGHBOR_PRIORITY: [(isize, isize); 8] = [
+const NEIGHBOR_PRIORITY: [(i8, i8); 8] = [
     (-1, 0),
     (1, 0),
     (0, -1),
@@ -320,7 +320,7 @@ pub fn relocate_lt_occluded_ridges(
             let xi = x as isize;
             let (mut nearest, mut nearest_depth) = (None, depth[idx]);
             for (dx, dy) in NEIGHBOR_PRIORITY {
-                let (nx, ny) = (xi + dx, yi + dy);
+                let (nx, ny) = (xi + isize::from(dx), yi + isize::from(dy));
                 if nx < 0 || nx >= wi || ny < 0 || ny >= hi {
                     continue;
                 }

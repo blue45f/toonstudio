@@ -247,12 +247,14 @@ export function useStagePointerBindingSlice({
     return forwardSlots.preparePixelMarqueeRasterTarget(...args);
   }
 
+  let stageResetPredictionScratch: (() => void) | null = null;
   function releaseDrawingPointerSession() {
     setStudioStrokeFocusActivity("canvas-stroke", false);
     stopFixedRateStrokePump();
     hideStrokeGuide();
     stagePointerFrameMapperCacheRef.current?.invalidate();
     requireStudioDrawingPointerTransport(drawingPointerTransportRef).release();
+    stageResetPredictionScratch?.();
     drawingCrdtStrokeActiveRef.current = false;
     drawingPredictionPreviewRef.current = false;
     drawingStabilizerRef.current = null;
@@ -278,6 +280,7 @@ export function useStagePointerBindingSlice({
   );
   const {
     onStageDown: onReadyStageDown, onStageMove, onStagePointerCancel, onStageUp, onStageDragMove, onStageDragEnd,
+    resetPredictionScratch,
     finishDrawingPointer: stageFinishDrawingPointer, hideStrokeGuide, hideBrushCursor, hideFilterMaskCursor, hideHealCloneCursors,
     hideHistoryBrushCursor, hideLayerMaskCursor, hideSmudgeCursor, cancelCanvasGroupDrag, queueStudioRasterDrawPromotion,
     queueStudioBg3dMagicFilterMaskPublication, studioPageElementsFromHistory, replayPendingCatalogGesture,
@@ -723,6 +726,7 @@ export function useStagePointerBindingSlice({
     wetMixArmed,
   });
   finishQueuedStudioDrawingPointerRef.current = stageFinishDrawingPointer;
+  stageResetPredictionScratch = resetPredictionScratch;
   useEffect(() => {
     pendingCatalogInputRef.current?.replayReady(activeCatalogBrush.id, catalogInputScope, (gesture) => {
       if (initialRecoveryAdmission.blocked(autosaveKey)) return false;

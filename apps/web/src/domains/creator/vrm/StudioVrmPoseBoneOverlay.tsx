@@ -1,5 +1,5 @@
 import { useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 
 import { VIEWPORT_POSE_BONES } from "./StudioVrmPoserTypes";
@@ -13,6 +13,7 @@ export function VrmPoseBoneMarker({
   locked,
   draggable,
   highlighted,
+  geometry,
   dragPointerRef,
   onSelect,
   onDrag,
@@ -24,6 +25,8 @@ export function VrmPoseBoneMarker({
   readonly draggable: boolean;
   /** 사진 포즈 저신뢰 관절처럼 주의를 끄는 본을 노란색으로 표시한다. */
   readonly highlighted?: boolean;
+  /** 모든 본 마커가 공유하는 단일 구체 지오메트리(드ロー/VRAM 중복 할당 제거). */
+  readonly geometry: THREE.BufferGeometry;
   /** 지금 표식을 끄는 포인터. 모든 표식이 함께 써서, 함께 닿은 손바닥 · 둘째 손가락이 다른 표식도 잡지 못하게 한다. */
   readonly dragPointerRef: RefObject<number | null>;
   readonly onSelect: (boneName: VRMHumanBoneName) => void;
@@ -46,15 +49,21 @@ export function VrmPoseBoneMarker({
     releasePointerCapture(pointerId: number): void;
   } | null>(null);
   const onDragRef = useRef(onDrag);
+  const cleanupListenersRef = useRef<(() => void) | null>(null);
   const finishDragRef = useRef<(target?: THREE.Vector3, phase?: "end" | "cancel") => void>(
     () => undefined,
   );
+  const attachDragListenersRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     onDragRef.current = onDrag;
   }, [onDrag]);
 
   useEffect(() => {
+    const detachListeners = () => {
+      cleanupListenersRef.current?.();
+      cleanupListenersRef.current = null;
+    };
     const finishDrag = (
       target = lastDragPointRef.current,
       phase: "end" | "cancel" = "end",
@@ -64,6 +73,7 @@ export function VrmPoseBoneMarker({
       // loss, blur, cancellation and unmount explicitly roll the preview back.
       if (!draggingRef.current) return;
       draggingRef.current = false;
+      detachListeners();
       const pointerId = dragPointerRef.current;
       dragPointerRef.current = null;
       const pointerCaptureTarget = pointerCaptureTargetRef.current;
@@ -94,20 +104,27 @@ export function VrmPoseBoneMarker({
       if (document.visibilityState === "hidden") finishDrag(lastDragPointRef.current, "cancel");
     };
 
-    // Bubble-stage window handlers run after the normal R3F pointerup path. If R3F already
-    // finished the drag, finishDrag's guard makes these fallbacks harmless.
-    window.addEventListener("pointerup", finishMatchingPointer);
-    window.addEventListener("pointercancel", cancelMatchingPointer);
-    window.addEventListener("blur", cancelOnWindowBlur);
-    document.addEventListener("visibilitychange", cancelOnVisibilityChange);
-    gl.domElement.addEventListener("lostpointercapture", cancelMatchingPointer);
+    // 활성 드래그 중에만 전역 종료·취소 리스너를 붙여 비드래그 시 마커 수만큼의 리스너 비용을 제거한다.
+    attachDragListenersRef.current = () => {
+      if (cleanupListenersRef.current) return;
+      window.addEventListener("pointerup", finishMatchingPointer);
+      window.addEventListener("pointercancel", cancelMatchingPointer);
+      window.addEventListener("blur", cancelOnWindowBlur);
+      document.addEventListener("visibilitychange", cancelOnVisibilityChange);
+      gl.domElement.addEventListener("lostpointercapture", cancelMatchingPointer);
+      cleanupListenersRef.current = () => {
+        window.removeEventListener("pointerup", finishMatchingPointer);
+        window.removeEventListener("pointercancel", cancelMatchingPointer);
+        window.removeEventListener("blur", cancelOnWindowBlur);
+        document.removeEventListener("visibilitychange", cancelOnVisibilityChange);
+        gl.domElement.removeEventListener("lostpointercapture", cancelMatchingPointer);
+      };
+    };
+
     return () => {
-      window.removeEventListener("pointerup", finishMatchingPointer);
-      window.removeEventListener("pointercancel", cancelMatchingPointer);
-      window.removeEventListener("blur", cancelOnWindowBlur);
-      document.removeEventListener("visibilitychange", cancelOnVisibilityChange);
-      gl.domElement.removeEventListener("lostpointercapture", cancelMatchingPointer);
+      detachListeners();
       finishDrag(lastDragPointRef.current, "cancel");
+      attachDragListenersRef.current = () => undefined;
       if (finishDragRef.current === finishDrag) {
         finishDragRef.current = () => undefined;
       }
@@ -136,6 +153,7 @@ export function VrmPoseBoneMarker({
   return (
     <mesh
       ref={markerRef}
+      geometry={geometry}
       renderOrder={100}
       onClick={(event) => {
         event.stopPropagation();
@@ -154,6 +172,7 @@ export function VrmPoseBoneMarker({
         draggingRef.current = true;
         dragPointerRef.current = event.pointerId;
         lastDragPointRef.current.copy(worldPositionRef.current);
+        attachDragListenersRef.current();
         // R3F owns an internal capturedMap in addition to the browser canvas capture. Capturing
         // through the event object keeps move/up delivery bound to this small 3D marker even when
         // the ray leaves it during a fast IK drag.
@@ -196,7 +215,6 @@ export function VrmPoseBoneMarker({
         finishDragRef.current(lastDragPointRef.current, "cancel");
       }}
     >
-      <sphereGeometry args={[1, 16, 12]} />
       <meshBasicMaterial
         color={selected ? "#ff5a36" : highlighted ? "#ffc53d" : locked ? "#f2a93b" : draggable ? "#32c48d" : "#39a9ff"}
         transparent
@@ -232,6 +250,8 @@ export function VrmPoseBoneOverlay({
   ) => void;
 }) {
   const dragPointerRef = useRef<number | null>(null);
+  const sharedGeometry = useMemo(() => new THREE.SphereGeometry(1, 16, 12), []);
+  useEffect(() => () => sharedGeometry.dispose(), [sharedGeometry]);
   return (
     <group name="studio-vrm-pose-bone-overlay">
       {VIEWPORT_POSE_BONES.map((boneName) => (
@@ -242,6 +262,7 @@ export function VrmPoseBoneOverlay({
           selected={selectedBone === boneName}
           locked={lockedBones.includes(boneName)}
           highlighted={highlightedBones?.includes(boneName) ?? false}
+          geometry={sharedGeometry}
           draggable={
             handIkEnabled &&
             (boneName === "leftHand" || boneName === "rightHand") &&

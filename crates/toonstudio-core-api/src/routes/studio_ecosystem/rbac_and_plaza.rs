@@ -163,7 +163,7 @@ pub(super) fn handle_rbac_assign(
             scope_id: scope_id.clone(),
             created_at: now_iso(),
         };
-        data.audit_logs.insert(0, audit.clone());
+        data.audit_logs.push_front(audit.clone());
         if data.audit_logs.len() > MAX_AUDIT_LOGS {
             data.audit_logs.truncate(MAX_AUDIT_LOGS);
         }
@@ -266,7 +266,7 @@ pub(super) fn handle_create_plaza_party(
     };
 
     let (response_val, evt_payload) = with_ledger(state, ledger, false, |data| {
-        data.plaza_parties.insert(0, party.clone());
+        data.plaza_parties.push_front(party.clone());
         if data.plaza_parties.len() > MAX_PLAZA_PARTIES {
             data.plaza_parties.truncate(MAX_PLAZA_PARTIES);
         }
@@ -440,7 +440,7 @@ pub(super) fn handle_post_plaza_message(
         created_at: now_iso(),
     };
     let val = with_ledger(state, ledger, false, |data| {
-        data.plaza_messages.insert(0, record.clone());
+        data.plaza_messages.push_front(record.clone());
         if data.plaza_messages.len() > MAX_PLAZA_MESSAGES {
             data.plaza_messages.truncate(MAX_PLAZA_MESSAGES);
         }

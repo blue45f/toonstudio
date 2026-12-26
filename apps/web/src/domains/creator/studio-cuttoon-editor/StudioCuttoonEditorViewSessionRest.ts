@@ -191,7 +191,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   setFrameAnimOpen: (value: import("react").SetStateAction<boolean>) => void;
   setFrameAnimTargetId: (value: import("react").SetStateAction<string | null>) => void;
   setFxPanelOpen: (value: import("react").SetStateAction<boolean>) => void;
-  setFxPickerSection: (value: import("react").SetStateAction<import("../StudioToolBeltContent").FxPickerSection>) => void;
+  setFxPickerSection: (value: import("react").SetStateAction<import("./studio-tool-belt-content-types").FxPickerSection>) => void;
   setFxSearchQuery: (value: import("react").SetStateAction<string>) => void;
   setGridSize: (value: import("react").SetStateAction<number>) => void;
   setHealCloneAligned: (value: import("react").SetStateAction<boolean>) => void;
@@ -358,7 +358,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   setZoomLocked: (value: import("react").SetStateAction<boolean>) => void;
   sfxError: string | null;
   sfxLoading: boolean;
-  sfxPacks: import("../StudioToolBeltContent").StudioSfxPacks | null;
+  sfxPacks: import("./studio-tool-belt-content-types").StudioSfxPacks | null;
   shapeFill: boolean;
   shared: import("../../../platform/creator-client").SharedAssetCatalogItem[];
   sharedDocument: import("../workspace/shared-document-client").StudioSharedDocument | null;
@@ -459,7 +459,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   studioMenubarPageLabels: string[];
   studioMobileEditingDockHandlers: import("../StudioMobileEditingDock").StudioMobileEditingDockHandlers;
   studioOnCanvasSurfaceHandlers: { onStrokeWidthChange: (next: number) => void; onOpacityChange: (next: number) => void; onOpenColorWheel: (clientX: number, clientY: number) => void; onToggleEraser: () => void; onDiscardStroke: () => void; onQuickAction: (action: "select" | "pen" | "eraser" | "wet-mix" | "dodge-burn" | "eyedropper" | "undo" | "redo" | "properties" | "duplicate" | "delete" | "bring-front" | "fit-width" | "add-bubble" | "advanced-fill" | "quick-mask") => void; onReorder: (direction: "front" | "back" | "forward" | "backward") => void; onAlign: (mode: import("../selection/StudioSelectionContextBar").StudioSelectionAlignMode) => void; getCanvasRect: () => import("../studio-oncanvas-command-surfaces").StudioSurfaceRect | null; getSelectionRect: () => import("../studio-oncanvas-command-surfaces").StudioSurfaceRect | null; };
-  studioOptionalAssets: { bgSceneSections: { genre: string; scenes: import("../StudioToolBeltContent").StudioBgScene[]; }[]; bgSceneGenreGroups: { genre: string; scenes: import("../StudioToolBeltContent").StudioBgScene[]; }[]; comicVectorStickers: import("../StudioToolBeltContent").StudioFxAsset[]; creatureStickers: import("../StudioToolBeltContent").StudioFxAsset[]; propStickers: import("../StudioToolBeltContent").StudioFxAsset[]; fxOverlays: import("../StudioToolBeltContent").StudioFxAsset[]; emeresSections: { category: string; templates: import("../StudioToolBeltContent").StudioEmeresTemplate[]; }[]; emeresUnderlayOpacity: number; };
+  studioOptionalAssets: { bgSceneSections: { genre: string; scenes: import("./studio-tool-belt-content-types").StudioBgScene[]; }[]; bgSceneGenreGroups: { genre: string; scenes: import("./studio-tool-belt-content-types").StudioBgScene[]; }[]; comicVectorStickers: import("./studio-tool-belt-content-types").StudioFxAsset[]; creatureStickers: import("./studio-tool-belt-content-types").StudioFxAsset[]; propStickers: import("./studio-tool-belt-content-types").StudioFxAsset[]; fxOverlays: import("./studio-tool-belt-content-types").StudioFxAsset[]; emeresSections: { category: string; templates: import("./studio-tool-belt-content-types").StudioEmeresTemplate[]; }[]; emeresUnderlayOpacity: number; };
   studioOptionsBarsDrawModel: import("../StudioOptionsBars").StudioOptionsBarsDrawModel;
   studioOptionsBarsHandlers: import("../StudioOptionsBars").StudioOptionsBarsHandlers & { openBrushStudio: (trigger?: HTMLElement | null) => void };
   studioOptionsBarsSelectionModel: import("../StudioOptionsBars").StudioOptionsBarsSelectionModel;
@@ -485,7 +485,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   studioTeamCommentsSyncing: boolean;
   studioTeamCommentsWorkId: string | null;
   studioTeamUnreadCommentIdSet: Set<string>;
-  studioToolBeltContentHandlers: import("../StudioToolBeltContent").StudioToolBeltContentHandlers;
+  studioToolBeltContentHandlers: import("./studio-tool-belt-content-types").StudioToolBeltContentHandlers;
   studioWorkAssetRenderPlaceholders: import("../project/work-asset-render-projection").StudioWorkAssetRenderPlaceholder[];
   studioWorkAssetRenderProjection: import("../project/work-asset-render-projection").StudioWorkAssetRenderProjection<import("../studio-element-model").El>;
   submitStudioCommentThreadReply: (threadId: string, body: string) => Promise<boolean>;

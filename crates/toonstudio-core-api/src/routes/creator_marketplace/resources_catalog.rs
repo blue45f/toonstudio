@@ -54,6 +54,31 @@ pub fn absolute_heads_map(ledger: &CreatorMarketplaceLedger) -> HashMap<String, 
     heads
 }
 
+pub fn package_head_for<'a>(
+    ledger: &'a CreatorMarketplaceLedger,
+    publisher_id: &str,
+    package_id: &str,
+) -> Option<&'a ResourceReleaseRecord> {
+    let mut best: Option<&'a ResourceReleaseRecord> = None;
+    for rec in ledger.resources.values() {
+        if rec.publisher_id == publisher_id && rec.package_id == package_id {
+            match best {
+                Some(existing) if existing.release_ordinal >= rec.release_ordinal => {}
+                _ => best = Some(rec),
+            }
+        }
+    }
+    if best.is_some() {
+        return best;
+    }
+    if starter_catalog_enabled(ledger) {
+        return starter_records()
+            .values()
+            .find(|rec| rec.publisher_id == publisher_id && rec.package_id == package_id);
+    }
+    None
+}
+
 pub fn is_package_active(ledger: &CreatorMarketplaceLedger, publisher_id: &str, package_id: &str) -> bool {
     ledger
         .package_moderation
@@ -78,8 +103,7 @@ pub fn find_public_visible_resource<'a>(
     {
         return None;
     }
-    let heads = absolute_heads_map(ledger);
-    let head = heads.get(&package_key(&rec.publisher_id, &rec.package_id))?;
+    let head = package_head_for(ledger, &rec.publisher_id, &rec.package_id)?;
     if head.delisted_at_ms.is_some() {
         return None;
     }
@@ -106,9 +130,34 @@ struct RankedCandidate<'a> {
     id_lower: String,
 }
 
+fn build_review_metrics_map<'a>(
+    ledger: &'a CreatorMarketplaceLedger,
+    sort: &str,
+) -> Option<HashMap<&'a str, (u64, u64)>> {
+    if sort != "reviewCount" && sort != "helpfulCount" {
+        return None;
+    }
+    let need_helpful = sort == "helpfulCount";
+    let mut metrics: HashMap<&'a str, (u64, u64)> = HashMap::new();
+    for review in ledger.reviews.values() {
+        if review.hidden {
+            continue;
+        }
+        let entry = metrics.entry(review.thread_id.as_str()).or_insert((0, 0));
+        entry.0 += 1;
+        if need_helpful {
+            entry.1 += ledger
+                .review_helpful
+                .get(&review.id)
+                .map_or(0, |v| v.len() as u64);
+        }
+    }
+    Some(metrics)
+}
+
 fn catalog_metric_for_record(
-    ledger: &CreatorMarketplaceLedger,
     pricing: &AuthoritativeCatalogPricing,
+    review_metrics: Option<&HashMap<&str, (u64, u64)>>,
     rec: &ResourceReleaseRecord,
     sort: &str,
 ) -> Option<u64> {
@@ -119,22 +168,14 @@ fn catalog_metric_for_record(
         return Some(pricing.price_krw(&rec.publisher_id, &rec.package_id, &rec.id));
     }
     let tid = package_thread_id(&rec.publisher_id, &rec.package_id);
+    let (visible_count, helpful_sum) = review_metrics
+        .and_then(|m| m.get(tid.as_str()).copied())
+        .unwrap_or((0, 0));
     if sort == "reviewCount" {
-        return Some(
-            ledger
-                .reviews
-                .values()
-                .filter(|r| r.thread_id == tid && !r.hidden)
-                .count() as u64,
-        );
+        Some(visible_count)
+    } else {
+        Some(helpful_sum)
     }
-    let helpful: u64 = ledger
-        .reviews
-        .values()
-        .filter(|r| r.thread_id == tid && !r.hidden)
-        .map(|r| ledger.review_helpful.get(&r.id).map_or(0, |v| v.len() as u64))
-        .sum();
-    Some(helpful)
 }
 
 fn is_after_cursor(cand: &RankedCandidate<'_>, cursor: &DecodedListCursor) -> bool {
@@ -253,6 +294,7 @@ pub fn query_public_records(
     let decoded = decode_list_cursor(query.cursor.as_deref(), sort, &qhash)?;
 
     let heads = absolute_heads_map(ledger);
+    let review_metrics = build_review_metrics_map(ledger, sort);
     let pub_ids: Vec<&str> = heads.values().map(|r| r.publisher_id.as_str()).collect();
     let profiles = load_marketplace_profiles(state, pub_ids, false)?;
 
@@ -280,7 +322,8 @@ pub fn query_public_records(
             .filter(|_| sort == "relevance")
             .map(|s| compute_relevance_score(rec, s))
             .unwrap_or(0);
-        let sort_value = catalog_metric_for_record(ledger, &pricing, rec, sort);
+        let sort_value =
+            catalog_metric_for_record(&pricing, review_metrics.as_ref(), rec, sort);
         let cand = RankedCandidate {
             rec,
             relevance,
@@ -410,6 +453,7 @@ pub fn handle_list_owned_heads(
             .and_then(|p| p.name.as_deref())
             .unwrap_or("창작자");
         let heads = absolute_heads_map(d);
+        let review_metrics = build_review_metrics_map(d, sort);
         let mut ranked = Vec::new();
         for rec in heads.values() {
             if rec.publisher_id != actor.id || !matches_facets(rec, &query, pname) {
@@ -421,7 +465,8 @@ pub fn handle_list_owned_heads(
                 .filter(|_| sort == "relevance")
                 .map(|s| compute_relevance_score(rec, s))
                 .unwrap_or(0);
-            let sort_value = catalog_metric_for_record(d, &pricing, rec, sort);
+            let sort_value =
+                catalog_metric_for_record(&pricing, review_metrics.as_ref(), rec, sort);
             let cand = RankedCandidate {
                 rec,
                 relevance,

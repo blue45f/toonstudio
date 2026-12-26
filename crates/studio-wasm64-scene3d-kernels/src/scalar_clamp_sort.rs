@@ -71,6 +71,53 @@ pub(crate) const fn clamp_isize(val: isize, lo: isize, hi: isize) -> isize {
     }
 }
 
+/// 패닉 없는 `u32` 클램프(`hi < lo`이면 `lo`로 수렴).
+#[inline]
+#[allow(clippy::manual_clamp)]
+pub(crate) const fn clamp_u32(val: u32, lo: u32, hi: u32) -> u32 {
+    let hi = if hi < lo { lo } else { hi };
+    if val < lo {
+        lo
+    } else if val > hi {
+        hi
+    } else {
+        val
+    }
+}
+
+/// 패닉 없는 `usize` 클램프(`hi < lo`이면 `lo`로 수렴).
+#[inline]
+#[allow(clippy::manual_clamp)]
+pub(crate) const fn clamp_usize(val: usize, lo: usize, hi: usize) -> usize {
+    let hi = if hi < lo { lo } else { hi };
+    if val < lo {
+        lo
+    } else if val > hi {
+        hi
+    } else {
+        val
+    }
+}
+
+/// 비제네릭 0 초기화 `Vec` 할당 헬퍼 (모노모피즘·`capacity_overflow` 패닉 스텁 중복 제거).
+#[inline(never)]
+pub(crate) fn try_vec_zeroed_u32(len: usize) -> Result<Vec<u32>, crate::Scene3dKernelError> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(len)
+        .map_err(|_| crate::Scene3dKernelError::AllocationFailed)?;
+    v.resize(len, 0u32);
+    Ok(v)
+}
+
+#[inline(never)]
+pub(crate) fn try_vec_zeroed_f32(len: usize) -> Result<Vec<f32>, crate::Scene3dKernelError> {
+    let mut v = Vec::new();
+    v.try_reserve_exact(len)
+        .map_err(|_| crate::Scene3dKernelError::AllocationFailed)?;
+    v.resize(len, 0.0_f32);
+    Ok(v)
+}
+
 /// `#[track_caller]` `copy_from_slice` 패닉 스텁과 `.rs` 경로 문자열을 유발하지 않는 안전 슬라이스 복사.
 #[inline]
 pub(crate) fn copy_slice_prefix<T: Copy>(dst: &mut [T], src: &[T]) {

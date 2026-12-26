@@ -13,6 +13,11 @@ import {
   type Scene3dWasmBackend,
   type Scene3dWasmKernel,
 } from "../wasm64/scene3d-accelerator/scene3d-wasm64-loader";
+import {
+  createScene3dPersistentArena,
+  type Scene3dArenaSlot,
+  type Scene3dPersistentArena,
+} from "../wasm64/scene3d-accelerator/scene3d-wasm64-persistent-arena";
 import type {
   SpringCollider,
   SpringSettleReport,
@@ -199,6 +204,40 @@ function unpackJointStateInto(state: StudioVrmSpringBoneState, flatJointState: F
 
 const sharedScratch = new StudioVrmSpringBoneWasmScratch();
 
+interface SpringBoneArenaCache {
+  readonly arena: Scene3dPersistentArena;
+  readonly chainMeta: Scene3dArenaSlot<Uint32Array>;
+  readonly chainRoots: Scene3dArenaSlot<Float32Array>;
+  readonly jointParams: Scene3dArenaSlot<Float32Array>;
+  readonly jointState: Scene3dArenaSlot<Float32Array>;
+  readonly colliders: Scene3dArenaSlot<Float32Array>;
+  readonly worldQuats: Scene3dArenaSlot<Float32Array>;
+}
+
+const springBoneArenaByKernel = new WeakMap<Scene3dWasmKernel, SpringBoneArenaCache>();
+
+function getOrCreateSpringBoneArena(kernel: Scene3dWasmKernel): SpringBoneArenaCache | null {
+  const existing = springBoneArenaByKernel.get(kernel);
+  if (existing && !existing.arena.getStats().disposed) return existing;
+  const arena = createScene3dPersistentArena(kernel);
+  if (!arena) return null;
+  const cache: SpringBoneArenaCache = {
+    arena,
+    chainMeta: arena.allocU32("sb_chain_meta", 16),
+    chainRoots: arena.allocF32("sb_chain_roots", 56),
+    jointParams: arena.allocF32("sb_joint_params", 352),
+    jointState: arena.allocF32("sb_joint_state", 192),
+    colliders: arena.allocF32("sb_colliders", 144),
+    worldQuats: arena.allocF32("sb_world_quats", 128),
+  };
+  springBoneArenaByKernel.set(kernel, cache);
+  kernel.getRawAccess().onDispose(() => {
+    springBoneArenaByKernel.delete(kernel);
+    cache.arena.dispose();
+  });
+  return cache;
+}
+
 /** `StudioVrmSpringBoneState`를 평탄 SoA TypedArray로 패킹한다(테스트·진단용). */
 export function packStudioVrmSpringBoneStateToFlat(
   state: StudioVrmSpringBoneState,
@@ -248,25 +287,80 @@ export function settleStudioVrmSpringBonesWithWasm(
     };
   }
 
-  const res = kernel.settleVrmSpringBoneChains({
-    chainMeta: packed.chainMeta,
-    chainRoots: packed.chainRoots,
-    jointParams: packed.jointParams,
-    jointState: packed.jointState,
-    colliders: packed.colliderCount > 0 ? packed.colliders : undefined,
-    dt: options.dt,
-    settleEps,
-    maxSteps: safeSteps,
-    startStepIndex: state.stepIndex,
-    collisionIterations: state.collisionIterations,
-    windDir: [state.wind.dir.x, state.wind.dir.y, state.wind.dir.z],
-    windStrength: state.wind.strength,
-    windTurbulence: state.wind.turbulence,
-    windSeed: state.wind.seed,
-    windPhase: state.wind.phase,
-    windPhaseStep: state.wind.phaseStep,
-    includeWorldQuats: options.includeWorldQuats ?? false,
-  });
+  const arenaCache = getOrCreateSpringBoneArena(kernel);
+  let res: { readonly stepsExecuted: number; readonly maxDelta: number; readonly settled: boolean; readonly worldQuats: Float32Array | null };
+  if (arenaCache) {
+    const cmSlot = arenaCache.chainMeta;
+    const crSlot = arenaCache.chainRoots;
+    const jpSlot = arenaCache.jointParams;
+    const jsSlot = arenaCache.jointState;
+    const colSlot = arenaCache.colliders;
+    const wqSlot = arenaCache.worldQuats;
+    const cmView = cmSlot.length === packed.chainMeta.length ? cmSlot.getView() : cmSlot.resize(packed.chainMeta.length);
+    const crView = crSlot.length === packed.chainRoots.length ? crSlot.getView() : crSlot.resize(packed.chainRoots.length);
+    const jpView = jpSlot.length === packed.jointParams.length ? jpSlot.getView() : jpSlot.resize(packed.jointParams.length);
+    const jsView = jsSlot.length === packed.jointState.length ? jsSlot.getView() : jsSlot.resize(packed.jointState.length);
+    cmView.set(packed.chainMeta);
+    crView.set(packed.chainRoots);
+    jpView.set(packed.jointParams);
+    jsView.set(packed.jointState);
+    if (packed.colliderCount > 0) {
+      const colView = colSlot.length === packed.colliders.length ? colSlot.getView() : colSlot.resize(packed.colliders.length);
+      colView.set(packed.colliders);
+    }
+    const wantQuats = options.includeWorldQuats === true;
+    const qLen = packed.totalJoints * 4;
+    if (wantQuats && wqSlot.length !== qLen) wqSlot.resize(qLen);
+    const sbRes = arenaCache.arena.runSpringBoneInPlace({
+      chainMeta: cmSlot,
+      chainRoots: crSlot,
+      jointParams: jpSlot,
+      jointState: jsSlot,
+      colliders: packed.colliderCount > 0 ? colSlot : null,
+      outWorldQuats: wantQuats ? wqSlot : null,
+      chainCount: packed.chainCount,
+      jointCount: packed.totalJoints,
+      colliderCount: packed.colliderCount,
+      dt: options.dt,
+      settleEps,
+      maxSteps: safeSteps,
+      startStepIndex: state.stepIndex,
+      collisionIterations: state.collisionIterations,
+      windDir: [state.wind.dir.x, state.wind.dir.y, state.wind.dir.z],
+      windStrength: state.wind.strength,
+      windTurbulence: state.wind.turbulence,
+      windSeed: state.wind.seed,
+      windPhase: state.wind.phase,
+      windPhaseStep: state.wind.phaseStep,
+    });
+    packed.jointState.set(jsSlot.getView());
+    res = {
+      stepsExecuted: sbRes.stepsExecuted,
+      maxDelta: sbRes.maxDelta,
+      settled: sbRes.settled,
+      worldQuats: wantQuats ? wqSlot.getView().slice() : null,
+    };
+  } else {
+    res = kernel.settleVrmSpringBoneChains({
+      chainMeta: packed.chainMeta,
+      chainRoots: packed.chainRoots,
+      jointParams: packed.jointParams,
+      jointState: packed.jointState,
+      colliders: packed.colliderCount > 0 ? packed.colliders : undefined,
+      dt: options.dt,
+      settleEps,
+      maxSteps: safeSteps,
+      startStepIndex: state.stepIndex,
+      collisionIterations: state.collisionIterations,
+      windDir: [state.wind.dir.x, state.wind.dir.y, state.wind.dir.z],
+      windStrength: state.wind.strength,
+      windTurbulence: state.wind.turbulence,
+      windSeed: state.wind.seed,
+      windPhase: state.wind.phase,
+      windPhaseStep: state.wind.phaseStep,
+      includeWorldQuats: options.includeWorldQuats ?? false,
+    });
+  }
 
   unpackJointStateInto(state, packed.jointState);
   state.stepIndex += res.stepsExecuted;

@@ -1,4 +1,5 @@
 import { smudgeStroke } from "./workspace/smudge";
+import { warmStudioWasmDrawingToolsRuntime } from "./wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import {
   STUDIO_SMUDGE_WORKER_PROTOCOL_VERSION,
   studioSmudgeRequestStrokeOptions,
@@ -8,6 +9,13 @@ import {
   type StudioSmudgeWorkerRunMessage,
   type StudioSmudgeWorkerSuccessMessage,
 } from "./workspace/smudge-worker-protocol";
+
+if (
+  "WorkerGlobalScope" in globalThis
+  && typeof (globalThis as { WorkerGlobalScope?: unknown }).WorkerGlobalScope !== "undefined"
+) {
+  void warmStudioWasmDrawingToolsRuntime();
+}
 
 interface StudioSmudgeWorkerScope {
   onmessage: ((event: MessageEvent<StudioSmudgeWorkerRunMessage>) => void) | null;

@@ -546,4 +546,18 @@ describe("region-limited shading", () => {
       region: { x: 0, y: 0, width: 2, height: 2 },
     })).toThrow(StudioImpastoReliefShadingError);
   });
+
+  it("preserves NaN for all-Infinity interior neighborhoods instead of treating them as flat", () => {
+    const width = 5;
+    const height = 5;
+    for (const fill of [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const heights = new Float32Array(width * height).fill(fill);
+      const shading = computeStudioImpastoReliefShading(heights, {
+        width,
+        height,
+        quality: "ggx",
+      });
+      expect(Number.isNaN(shading[2 * width + 2]!)).toBe(true);
+    }
+  });
 });

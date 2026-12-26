@@ -1287,4 +1287,101 @@ describe("XPBD 의상 거리 제약·스웹 캡슐 충돌·인체 캡슐 접촉 
       selfCollisionEnabled: false, selfCollisionCellSize: 0, solverIterations: 4, availableWorkUnits: 1000, maxSelfCollisionPairs: 16,
     }, ephemeral)).toBeNull();
   });
+
+  it("XPBD 토폴로지 상주 아레나 캐시는 커널당 12개 LRU 상한을 지키며 퇴거 시 4~8개 슬롯을 모두 해제한다", async () => {
+    const createTracked = async () => {
+      const baseKernel = await loadScene3dWasmKernelFromBytes(
+        readWasmBinary("studio-wasm64-scene3d-kernels-memory64.wasm"),
+        { expectMemory64: true, resolvedUrl: SCENE3D_WASM64_URL },
+      );
+      const baseRaw = baseKernel.getRawAccess();
+      const liveAllocs = new Map<string, number>();
+      let allocCalls = 0;
+      let freeCalls = 0;
+      const trackedRaw = Object.freeze({
+        ...baseRaw,
+        alloc(bytesLen: number, align = 16) {
+          const ptr = baseRaw.alloc(bytesLen, align);
+          allocCalls += 1;
+          liveAllocs.set(`${String(ptr)}:${bytesLen}:${Math.max(16, align)}`, bytesLen);
+          return ptr;
+        },
+        free(ptr: number | bigint, bytesLen: number, align = 16) {
+          freeCalls += 1;
+          liveAllocs.delete(`${String(ptr)}:${bytesLen}:${Math.max(16, align)}`);
+          baseRaw.free(ptr, bytesLen, align);
+        },
+      });
+      return {
+        kernel: { ...baseKernel, getRawAccess: () => trackedRaw } as Scene3dWasmKernel,
+        liveAllocs,
+        getAllocCalls: () => allocCalls,
+        getFreeCalls: () => freeCalls,
+      };
+    };
+
+    const makeSubstepInput = (withOptionalSlots: boolean) => {
+      const rest = new Float32Array([0, 0, 0, 0.1, 0, 0]);
+      return {
+        positions: rest.slice(),
+        velocities: new Float32Array(6),
+        restPositions: rest,
+        inverseMasses: new Float32Array([0, 1]),
+        particleRadii: new Float32Array([0.02, 0.02]),
+        fixedMask: new Uint8Array([1, 0]),
+        ...(withOptionalSlots ? {
+          structuralPairs: new Uint32Array([0, 1]),
+          structuralRestLengths: new Float32Array([0.1]),
+          seamPairs: new Uint32Array([0, 1]),
+          seamRestLengths: new Float32Array([0.1]),
+          seamCompliances: new Float32Array([0.001]),
+          exclusionPairs: new Uint32Array([0, 1]),
+        } : {}),
+        stepSeconds: 1 / 120,
+        damping: 0.995,
+        gravity: [0, -9.81, 0] as const,
+        structuralCompliance: 0,
+        bendCompliance: 0,
+        selfCollisionCompliance: 0,
+        selfCollisionEnabled: false,
+        selfCollisionCellSize: 0,
+        solverIterations: 2,
+        availableWorkUnits: 1000,
+        maxSelfCollisionPairs: 16,
+      };
+    };
+
+    // 8슬롯(전체 옵션 슬롯 포함) 퇴거 검증 + LRU 보존
+    const full = await createTracked();
+    const fullInputs = Array.from({ length: 13 }, () => makeSubstepInput(true));
+    for (let i = 0; i < 12; i += 1) {
+      expect(tryWasmStepXpbdSubstep(fullInputs[i]!, full.kernel)?.kind).toBe("ok");
+    }
+    expect(full.getFreeCalls()).toBe(0);
+    const allocsBeforeTouch = full.getAllocCalls();
+    tryWasmStepXpbdSubstep(fullInputs[0]!, full.kernel);
+    expect(full.getAllocCalls()).toBe(allocsBeforeTouch);
+    tryWasmStepXpbdSubstep(fullInputs[12]!, full.kernel);
+    expect(full.getFreeCalls()).toBe(8);
+    const allocsAfterEvict = full.getAllocCalls();
+    tryWasmStepXpbdSubstep(fullInputs[0]!, full.kernel);
+    expect(full.getAllocCalls()).toBe(allocsAfterEvict);
+    tryWasmStepXpbdSubstep(fullInputs[1]!, full.kernel);
+    expect(full.getAllocCalls() - allocsAfterEvict).toBe(8);
+    expect(full.getFreeCalls()).toBe(16);
+    full.kernel.dispose();
+    expect(full.liveAllocs.size).toBe(0);
+
+    // 4슬롯(최소 필수 슬롯) 퇴거 검증
+    const minimal = await createTracked();
+    const minInputs = Array.from({ length: 13 }, () => makeSubstepInput(false));
+    for (let i = 0; i < 12; i += 1) {
+      expect(tryWasmStepXpbdSubstep(minInputs[i]!, minimal.kernel)?.kind).toBe("ok");
+    }
+    expect(minimal.getFreeCalls()).toBe(0);
+    tryWasmStepXpbdSubstep(minInputs[12]!, minimal.kernel);
+    expect(minimal.getFreeCalls()).toBe(4);
+    minimal.kernel.dispose();
+    expect(minimal.liveAllocs.size).toBe(0);
+  });
 });

@@ -149,15 +149,15 @@ pub fn vrm_transfer_skin_weights_f64(
         1.0
     };
 
-    // SoA 패킹으로 `f64x2` 거리 스캔 시 연속 로드 보장
-    let mut bx = Vec::with_capacity(body_count);
-    let mut by = Vec::with_capacity(body_count);
-    let mut bz = Vec::with_capacity(body_count);
-    for tri in body_pos.as_chunks::<3>().0 {
-        bx.push(tri[0]);
-        by.push(tri[1]);
-        bz.push(tri[2]);
+    // 단일 평탄 SoA 패킹으로 `f64x2` 거리 스캔 연속 로드 및 drop glue 축소
+    let mut b_coords = vec![0.0_f64; body_count * 3];
+    for (i, tri) in body_pos.as_chunks::<3>().0.iter().enumerate() {
+        b_coords[i] = tri[0];
+        b_coords[body_count + i] = tri[1];
+        b_coords[body_count * 2 + i] = tri[2];
     }
+    let (bx, b_yz) = b_coords.split_at(body_count);
+    let (by, bz) = b_yz.split_at(body_count);
     let mut squared = vec![0.0_f64; body_count];
     let mut mix: Vec<(u16, f64)> = Vec::with_capacity(16);
 
@@ -168,7 +168,7 @@ pub fn vrm_transfer_skin_weights_f64(
             target_pts[t_off + 1],
             target_pts[t_off + 2],
         );
-        let nearest_sq = scan_squared_distances_f64x2(&bx, &by, &bz, x, y, z, &mut squared);
+        let nearest_sq = scan_squared_distances_f64x2(bx, by, bz, x, y, z, &mut squared);
         let nearest = sqrt_f64(nearest_sq);
         let limit = (nearest + width) * (nearest + width);
 

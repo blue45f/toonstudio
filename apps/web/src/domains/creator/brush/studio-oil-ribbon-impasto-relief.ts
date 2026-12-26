@@ -89,8 +89,6 @@ function meanBy<T>(values: readonly T[], select: (value: T) => number): number {
   return sum / values.length;
 }
 
-
-
 function impastoReliefCell(natural: number): number {
   let cell = IMPASTO_RELIEF_MIN_CELL_PX;
   for (let rung = 0; rung < IMPASTO_RELIEF_CELL_MAX_RUNGS; rung += 1) {
@@ -119,7 +117,8 @@ function impastoHairStride(
   bristleCount: number
 ): number {
   if (bristleCount <= 1 || cell <= POINT_EPSILON) return 1;
-  const ribbonWidth = 2 * mean(stations.map((station) => station.radiusY));
+  let radiusYSum = 0; for (let i = 0; i < stations.length; i += 1) radiusYSum += stations[i]!.radiusY;
+  const ribbonWidth = 2 * (stations.length === 0 ? 0 : radiusYSum / stations.length);
   const resolvable = Math.max(1, Math.floor(ribbonWidth / cell));
   return Math.max(
     1,

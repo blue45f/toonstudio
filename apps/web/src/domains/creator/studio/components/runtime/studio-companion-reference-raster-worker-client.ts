@@ -6,7 +6,13 @@ import {
   STUDIO_COMPANION_REFERENCE_RASTER_WORKER_MAX_WIDTH,
 } from "./studio-companion-reference-raster-worker-protocol";
 
-export * from "./studio-companion-reference-raster-worker-protocol";
+export {
+  STUDIO_COMPANION_REFERENCE_RASTER_WORKER_MAX_DATA_URL_CHARS,
+  STUDIO_COMPANION_REFERENCE_RASTER_WORKER_MAX_HEIGHT,
+  STUDIO_COMPANION_REFERENCE_RASTER_WORKER_MAX_INPUT_BYTES,
+  STUDIO_COMPANION_REFERENCE_RASTER_WORKER_MAX_OUTPUT_BYTES,
+  STUDIO_COMPANION_REFERENCE_RASTER_WORKER_MAX_WIDTH,
+} from "./studio-companion-reference-raster-worker-protocol";
 
 const DEFAULT_DEADLINE_MS = 8_000;
 const MINIMUM_DEADLINE_MS = 250;

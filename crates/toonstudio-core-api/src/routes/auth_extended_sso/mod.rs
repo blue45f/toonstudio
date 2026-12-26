@@ -2,6 +2,7 @@
 //! 조직 SSO 관리(`/api/production/organizations/:orgId/sso/*`) 및 로그인(`/api/auth/sso/*`) 모듈.
 
 pub mod crypto_x509;
+mod login_complete;
 mod management;
 pub mod oidc;
 pub mod saml;
@@ -10,37 +11,34 @@ pub mod saml_xmldsig;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]
+mod tests_rollback;
+#[cfg(test)]
 mod tests_security;
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::sync::{Mutex, RwLock};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
-use crate::aes_gcm::{encrypt_session_cookie_token, sign_session_jwt, SESSION_TOKEN_TTL_MS};
 use crate::config::ServerConfig;
-use crate::crypto::{format_iso8601_utc, random_uuid_v4, unix_timestamp_ms};
+use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{
     parse_query_map, percent_encode_component, HttpMethod, HttpRequest, HttpResponse,
 };
 use crate::outbound_http::{OutboundHttpClient, SystemOutboundHttpClient};
 use crate::routes::auth_extended::AuthExtendedState;
-use crate::routes::domain_store::run_ledger;
-use crate::routes::production_collaboration::ledger::{
-    OrganizationMemberRecord, ProductionCollaborationLedger,
-};
+use crate::routes::production_collaboration::ledger::ProductionCollaborationLedger;
 use crate::routes::CoreState;
-use crate::security_middleware::{session_cookie_name, ApiError, RequestContext};
+use crate::security_middleware::{ApiError, RequestContext};
 use crate::storage::CoreStorage;
-use crate::storage_types::UserRecord;
-
 use crypto_x509::{
-    clear_sso_flow_cookies, decrypt_client_secret, decrypt_sp_signing_private_key,
-    is_valid_identity, issue_pkce_verifier, issue_sso_nonce, issue_sso_state, pkce_code_challenge,
+    decrypt_client_secret, decrypt_sp_signing_private_key, is_valid_identity,
+    issue_pkce_verifier, issue_sso_nonce, issue_sso_state, pkce_code_challenge,
     read_sso_cookie, resolve_encryption_key, set_sso_flow_cookie, sso_nonce_cookie_name,
     sso_state_cookie_name, sso_verifier_cookie_name, verify_browser_bound_sso_state,
 };
+use login_complete::{fail_clear_cookies, finish_login_redirect, VerifiedIdentity};
 use oidc::{
     build_oidc_authorize_url, discover_oidc_configuration, exchange_oidc_code, sso_domain_of_email,
     sso_issuer_host, verify_oidc_id_token, OidcCodeExchangeInput, OidcJwksCache,
@@ -55,14 +53,9 @@ const SSO_RATE_LIMIT_MAX: usize = 30;
 const SSO_RATE_LIMIT_WINDOW_MS: u64 = 10 * 60_000;
 const LIMIT_MEMBERS_PER_ORG: usize = 50;
 const MAX_AUDIT_ENTRIES: usize = 5_000;
-const AVATAR_COLORS: [&str; 6] = ["#ff5a36", "#9b7bff", "#5a8cff", "#22b8a6", "#ff6b9d", "#f4a52a"];
 
-fn default_saml_sig_alg() -> String {
-    "rsa-sha256".to_string()
-}
-fn default_true() -> bool {
-    true
-}
+fn default_saml_sig_alg() -> String { "rsa-sha256".to_string() }
+fn default_true() -> bool { true }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -115,15 +108,7 @@ pub(super) struct OrganizationSsoInner {
 }
 
 impl OrganizationSsoInner {
-    pub(super) fn append_audit(
-        &mut self,
-        organization_id: &str,
-        actor_user_id: &str,
-        action: &str,
-        target_id: &str,
-        revision: i64,
-        created_at: &str,
-    ) {
+    pub(super) fn append_audit(&mut self, organization_id: &str, actor_user_id: &str, action: &str, target_id: &str, revision: i64, created_at: &str) {
         if self.audits.len() >= MAX_AUDIT_ENTRIES {
             let drain = self.audits.len() - MAX_AUDIT_ENTRIES + 1;
             self.audits.drain(0..drain);
@@ -438,7 +423,7 @@ fn saml_callback(pid: &str, req: &HttpRequest, rt: &SsoRuntime<'_>) -> HttpRespo
     if !verify_browser_bound_sso_state(relay_state, &expected_state, pid, rt.config, now_ms) {
         return fail("sso_bad_state");
     }
-    let Some(prov) = rt.sso.inner.read().ok().and_then(|g| g.providers.get(pid).filter(|p| p.enabled && p.kind == "saml").cloned()) else {
+    let Some(prov) = read_provider_snapshot(pid, rt, |p| p.enabled && p.kind == "saml") else {
         return fail("sso_provider_unavailable");
     };
     let (Some(ref sso_url), Some(ref cert)) = (&prov.saml_sso_url, &prov.saml_certificate) else {
@@ -465,222 +450,11 @@ fn saml_callback(pid: &str, req: &HttpRequest, rt: &SsoRuntime<'_>) -> HttpRespo
         &web_base,
         now_ms,
         true,
-        false,
+        true,
     )
 }
 
-// ── 공용 신원 로그인 완료(단일 방향 락 순서: sso read -> org read -> org write -> sso write) ──
-
-struct VerifiedIdentity {
-    sub: String,
-    email: String,
-    name: Option<String>,
-    picture: Option<String>,
-}
-
-fn finish_login_redirect(
-    provider: &OrganizationSsoProviderRecord,
-    identity: VerifiedIdentity,
-    rt: &SsoRuntime<'_>,
-    web_base: &str,
-    now_ms: u64,
-    saml_same_site_none: bool,
-    wrap_auth_journal: bool,
-) -> HttpResponse {
-    let is_prod = rt.config.is_production();
-    let outcome = if wrap_auth_journal {
-        if let Some(core) = rt.core {
-            let mut login_err = None;
-            let jres = core.journal.run(core, core.auth_extended.as_ref(), false, || {
-                match complete_login_with_identity(provider, identity, rt, now_ms) {
-                    Ok(user) => Ok(user),
-                    Err(code) => {
-                        login_err = Some(code);
-                        Err(ApiError::new(500, json!({ "error": "sso_login_error" })))
-                    }
-                }
-            });
-            match jres {
-                Ok(user) => Ok(user),
-                Err(_) => Err(login_err.unwrap_or("failed")),
-            }
-        } else {
-            complete_login_with_identity(provider, identity, rt, now_ms)
-        }
-    } else {
-        complete_login_with_identity(provider, identity, rt, now_ms)
-    };
-    match outcome {
-        Ok(user) => {
-            let mut res = HttpResponse::redirect(&format!("{web_base}/auth/callback#session=1"));
-            clear_sso_flow_cookies(&mut res, is_prod, saml_same_site_none);
-            let jwt = sign_session_jwt(&user.id, user.session_version, &rt.config.auth_session_secret, now_ms);
-            let wrapped = encrypt_session_cookie_token(&jwt, &rt.config.auth_session_secret).unwrap_or(jwt);
-            res.set_cookie(session_cookie_name(rt.config), &wrapped, SESSION_TOKEN_TTL_MS / 1_000, is_prod);
-            res
-        }
-        Err(code) => fail_clear_cookies(web_base, &format!("sso_{code}"), is_prod, saml_same_site_none),
-    }
-}
-
-fn complete_login_with_identity(
-    provider: &OrganizationSsoProviderRecord,
-    identity: VerifiedIdentity,
-    rt: &SsoRuntime<'_>,
-    now_ms: u64,
-) -> Result<UserRecord, &'static str> {
-    let domain = sso_domain_of_email(&identity.email).ok_or("domain_not_allowed")?;
-    if !provider.allowed_domains.iter().any(|d| d == &domain) {
-        return Err("domain_not_allowed");
-    }
-    let ledger_mutex = rt.org_ledger.ok_or("provider_unavailable")?;
-    let account_provider = sso_account_provider(&provider.id);
-
-    let linked_user_id = {
-        let guard = rt.sso.inner.read().map_err(|_| "failed")?;
-        guard.sso_accounts.get(&(account_provider.clone(), identity.sub.clone())).cloned()
-    };
-    let mut user_id = linked_user_id;
-    let mut existing_user_id = None;
-    if user_id.is_none() {
-        if let Some(existing) = rt.storage.find_user_by_email(&identity.email) {
-            if existing.status != "active" || rt.auth_ext.is_some_and(|e| e.is_user_merged(&existing.id)) {
-                return Err("account_blocked");
-            }
-            existing_user_id = Some(existing.id);
-        }
-    }
-
-    let membership_uid = user_id.as_deref().or(existing_user_id.as_deref());
-    let read_org = || -> Result<(Option<String>, Option<String>, usize, i64), ApiError> {
-        let guard = ledger_mutex
-            .lock()
-            .map_err(|_| ApiError::new(500, json!({ "error": "Organization state poisoned" })))?;
-        let role = membership_uid.and_then(|uid| {
-            guard.org_members.get(&format!("{}:{uid}", provider.organization_id)).map(|m| m.role.clone())
-        });
-        let inv_role = guard
-            .org_invites
-            .values()
-            .find(|i| {
-                i.organization_id == provider.organization_id
-                    && i.email.eq_ignore_ascii_case(&identity.email)
-                    && i.revoked_at.is_none()
-                    && i.accepted_at.is_none()
-                    && i.expires_at_ms > now_ms
-            })
-            .map(|i| i.role.clone());
-        let count = guard.org_members.values().filter(|m| m.organization_id == provider.organization_id).count();
-        let rev = guard.organizations.get(&provider.organization_id).map(|o| o.revision).unwrap_or(0);
-        Ok((role, inv_role, count, rev))
-    };
-    let (existing_role, invite_role, member_count, org_rev) = if let Some(core) = rt.core {
-        core.journal.run(core, ledger_mutex, true, read_org).map_err(|_| "failed")?
-    } else {
-        read_org().map_err(|_| "failed")?
-    };
-
-    if let Some(ex_uid) = existing_user_id {
-        if existing_role.is_none() {
-            return Err("account_link_required");
-        }
-        user_id = Some(ex_uid);
-    }
-    let resolved_role = existing_role
-        .clone()
-        .or(invite_role)
-        .or_else(|| provider.auto_provision.then(|| "member".to_string()))
-        .ok_or("membership_required")?;
-    if existing_role.is_none() && member_count >= LIMIT_MEMBERS_PER_ORG {
-        return Err("membership_required");
-    }
-
-    let now_iso = format_iso8601_utc(now_ms);
-    let final_user_id = if let Some(uid) = user_id {
-        uid
-    } else {
-        let new_uid = random_uuid_v4();
-        let display = identity
-            .name
-            .clone()
-            .unwrap_or_else(|| identity.email.split('@').next().unwrap_or("SSO").to_string());
-        let _ = rt.storage.create_user(UserRecord {
-            id: new_uid.clone(), email: identity.email.clone(), name: Some(display),
-            image: identity.picture.clone(), avatar: avatar_for(&identity.email).into(),
-            role: "user".into(), password_hash: None, email_verified_at: Some(now_iso.clone()),
-            status: "active".into(), session_version: 1, linked_providers: BTreeSet::new(),
-            created_at: now_iso.clone(), bio: None, creator_role_profile: None,
-            region_settings: None, deleted_at: None,
-        });
-        new_uid
-    };
-    let active_user = rt
-        .storage
-        .find_user_by_id(&final_user_id)
-        .filter(|u| u.status == "active" && !rt.auth_ext.is_some_and(|e| e.is_user_merged(&u.id)))
-        .ok_or("account_blocked")?;
-
-    let mut final_rev = org_rev;
-    if existing_role.is_none() {
-        let mut mutate_org = |data: &mut ProductionCollaborationLedger| -> Result<Value, ApiError> {
-            let key = format!("{}:{final_user_id}", provider.organization_id);
-            if !data.org_members.contains_key(&key) {
-                let current_count = data.org_members.values().filter(|m| m.organization_id == provider.organization_id).count();
-                if current_count >= LIMIT_MEMBERS_PER_ORG {
-                    return Err(ApiError::forbidden("membership_required"));
-                }
-                data.org_members.insert(
-                    key,
-                    OrganizationMemberRecord {
-                        organization_id: provider.organization_id.clone(),
-                        user_id: final_user_id.clone(),
-                        role: resolved_role.clone(),
-                        joined_at: now_iso.clone(),
-                    },
-                );
-                for inv in data.org_invites.values_mut() {
-                    if inv.organization_id == provider.organization_id
-                        && inv.email.eq_ignore_ascii_case(&identity.email)
-                        && inv.accepted_at.is_none()
-                    {
-                        inv.accepted_at = Some(now_iso.clone());
-                        inv.accepted_by = Some(final_user_id.clone());
-                    }
-                }
-                if let Some(org) = data.organizations.get_mut(&provider.organization_id) {
-                    org.revision = org.revision.saturating_add(1);
-                    org.updated_at = now_iso.clone();
-                    final_rev = org.revision;
-                }
-            }
-            Ok(Value::Null)
-        };
-        let org_res = if let Some(core) = rt.core {
-            run_ledger(core, ledger_mutex, false, mutate_org)
-        } else {
-            let mut guard = ledger_mutex.lock().map_err(|_| "failed")?;
-            mutate_org(&mut guard)
-        };
-        if org_res.is_err() {
-            return Err("membership_required");
-        }
-    }
-
-    {
-        let mut guard = rt.sso.inner.write().map_err(|_| "failed")?;
-        guard.sso_accounts.entry((account_provider, identity.sub)).or_insert_with(|| final_user_id.clone());
-        guard.append_audit(&provider.organization_id, &final_user_id, "organization.sso.login", &provider.id, final_rev, &now_iso);
-    }
-    Ok(active_user)
-}
-
 // ── 공용 헬퍼 ────────────────────────────────────────────────────────────────
-
-fn fail_clear_cookies(web_base: &str, code: &str, is_prod: bool, saml_same_site_none: bool) -> HttpResponse {
-    let mut res = HttpResponse::redirect(&format!("{web_base}/auth/callback#error={}", percent_encode_component(code)));
-    clear_sso_flow_cookies(&mut res, is_prod, saml_same_site_none);
-    res
-}
 
 pub(super) fn sso_account_provider(provider_id: &str) -> String {
     format!("sso:{provider_id}")
@@ -727,14 +501,6 @@ fn resolve_web_base(req: &HttpRequest, config: &ServerConfig) -> String {
         }
     }
     format!("https://{}", config.canonical_host)
-}
-
-fn avatar_for(seed: &str) -> &'static str {
-    let mut hash: u32 = 0;
-    for unit in seed.encode_utf16() {
-        hash = hash.wrapping_mul(31).wrapping_add(u32::from(unit));
-    }
-    AVATAR_COLORS[(hash as usize) % AVATAR_COLORS.len()]
 }
 
 fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {

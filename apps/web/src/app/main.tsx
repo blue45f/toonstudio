@@ -7,7 +7,6 @@ import { getAuthSession, getLastUnauthorizedDropHadSession } from "../domains/au
 import { registerUnauthorizedSessionProbe } from "../platform/api-error";
 import { installGenerativeAiRequestGate } from "../shared/ai/generative-ai-request-gate";
 import { installStaticCatalog } from "../shared/catalog/catalog-static";
-import { initializeCreatorContinuity } from "../shared/lib/creator-continuity-store";
 import { initializePwaInstallCapture } from "../shared/lib/pwa-install-store";
 import { watchPublicOpening } from "../shared/lib/public-opening-guard";
 import { ensureProgrammaticReloadHmr } from "../shared/lib/programmatic-reload-hmr";
@@ -74,7 +73,6 @@ function bootApplication(): void {
   installStaticCatalog();
   loadStudioBg3dMagicProductionProofFromExplicitDiagnosticQuery();
   initializePwaInstallCapture();
-  initializeCreatorContinuity();
   // 작품 표지와 본문에 명조가 필요한 화면에서만 첫 글꼴을 준비한다.
   ensureSerifWebFontForRoute(globalThis.location.pathname);
 

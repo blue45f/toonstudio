@@ -16,7 +16,6 @@ import {
   isWasmHotpathAcceleratorReady,
   tryWasmLuminousBodyPolygon,
   tryWasmLuminousExtrudeSections,
-  tryWasmLuminousRoundCap,
 } from "../wasm64/runtime-bridge/studio-wasm64-drawing-hotpath-accelerators";
 
 export type StudioFxLuminousBrushId = "neon" | "glow" | "soft-glow";
@@ -496,13 +495,9 @@ function fxLuminousRoundPolygonCoords(
   cx: number,
   cy: number,
   radius: number,
-  wasmReady: boolean,
+  _wasmReady: boolean,
   freeze: boolean,
 ): readonly number[] {
-  if (wasmReady) {
-    const accelerated = tryWasmLuminousRoundCap(cx, cy, radius);
-    if (accelerated) return accelerated;
-  }
   const points = new Array<number>(FX_LUMINOUS_ROUND_STEPS * 2);
   for (let step = 0; step < FX_LUMINOUS_ROUND_STEPS; step += 1) {
     const offset = step * 2;

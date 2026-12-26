@@ -432,5 +432,12 @@ export function revertPhotoshopQuickAction(
   };
 }
 
-export * from "./studio-raster-adjustment-presets";
+export {
+  PHOTOSHOP_ADJUSTMENT_PRESETS_V2,
+  applyPhotoshopAdjustmentPresetV2ToRgba,
+} from "./studio-raster-adjustment-presets";
+export type {
+  PhotoshopAdjustmentPresetCategoryId,
+  PhotoshopAdjustmentPresetV2,
+} from "./studio-raster-adjustment-presets";
 

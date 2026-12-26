@@ -84,4 +84,9 @@ fn refresh_restore_and_skip_field_write_never_bump_revision_or_reseal() {
     let mut mutated = initial;
     mutated.entries.insert("key_00".into(), 999);
     assert!(!json_bytes_equal(&unsealed, &serde_json::to_vec(&mutated).unwrap()).unwrap());
+    // Fast-path length mismatch, same-length fingerprint mismatch, and same-multiset swap.
+    assert!(!json_bytes_equal(br#"{"a":1}"#, br#"{"a":12}"#).unwrap());
+    assert!(!json_bytes_equal(br#"{"a":1,"b":2}"#, br#"{"a":1,"b":3}"#).unwrap());
+    assert!(!json_bytes_equal(br#"{"a":1,"b":2}"#, br#"{"a":2,"b":1}"#).unwrap());
+    assert!(json_bytes_equal(br#"{"a":1,"b":2}"#, br#"{"b":2,"a":1}"#).unwrap());
 }

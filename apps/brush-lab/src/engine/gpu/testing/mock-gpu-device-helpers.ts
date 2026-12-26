@@ -1,27 +1,7 @@
 import type { MockGpu, MockGpuOptions } from "./mock-gpu-device";
+import type { MockDraw, MockIndirectDraw, MockRenderBundle } from "./mock-gpu-encoders";
 
-export interface MockDraw {
-  entryPoint: string;
-  vertexCount: number;
-  instanceCount: number;
-  pass: number;
-}
-
-export interface MockIndirectDraw {
-  entryPoint: string;
-  kind: "indirect" | "indexed-indirect";
-  indirectBuffer: string;
-  indirectOffset: number;
-  vertexOrIndexCount: number;
-  instanceCount: number;
-  pass: number;
-}
-
-export interface MockRenderBundle {
-  label: string;
-  draws: MockDraw[];
-  indirectDraws: MockIndirectDraw[];
-}
+export type { MockDraw, MockIndirectDraw, MockRenderBundle };
 
 export interface MockRenderBundleEncoderContext {
   readonly encoderLabel: string;

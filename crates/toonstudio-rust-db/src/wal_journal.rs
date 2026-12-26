@@ -1,12 +1,14 @@
 #![forbid(unsafe_code)]
 //! `TSWAL` CRC32 검증 Write-Ahead Log, group-commit(`sync_data`), 부분 프레임 복구 및 체크포인트.
 
-use crate::checksum_crypto::crc32_ieee;
 use crate::pager_buffer::PagerBufferPool;
 use crate::storage_traits::{
-    Lsn, PageDevice, PageId, ToonDbError, TxnId, WalCommittedTxn, WalJournalStore, WalPageImage,
-    PAGE_SIZE,
+    Lsn, PageDevice, PageId, ToonDbError, TxnId, WalCommittedTxn, WalJournalStore, PAGE_SIZE,
 };
+use crate::wal_frame_codec::{
+    encode_raw_wal_frame, parse_wal_frames, WalHeader, MAX_WAL_PAYLOAD,
+};
+pub(crate) use crate::wal_frame_codec::parse_wal_frames as parse_wal_frames_for_shipper;
 use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -17,7 +19,6 @@ pub const WAL_FRAME_MAGIC: u32 = 0x5741_4C46;
 pub const WAL_HEADER_SIZE: usize = 32;
 pub const WAL_FRAME_HEADER_SIZE: usize = 32;
 pub const WAL_FRAME_TRAILER_SIZE: usize = 4;
-const MAX_WAL_PAYLOAD: u32 = (PAGE_SIZE as u32) * 4;
 
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,7 +29,7 @@ pub enum WalFrameKind {
     Checkpoint = 4,
 }
 impl WalFrameKind {
-    fn from_u8(raw: u8) -> Result<Self, ToonDbError> {
+    pub(crate) fn from_u8(raw: u8) -> Result<Self, ToonDbError> {
         match raw {
             1 => Ok(Self::PageImage),
             2 => Ok(Self::Commit),
@@ -60,50 +61,6 @@ pub struct WalStats {
     pub pending_frames: usize,
     pub sync_count: u64,
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct WalHeader {
-    page_size: u32,
-    checkpoint_seq: u64,
-    frame_seed: u64,
-}
-
-impl WalHeader {
-    fn encode(&self) -> [u8; WAL_HEADER_SIZE] {
-        let mut buf = [0u8; WAL_HEADER_SIZE];
-        buf[0..8].copy_from_slice(WAL_MAGIC);
-        buf[8..12].copy_from_slice(&self.page_size.to_le_bytes());
-        buf[12..20].copy_from_slice(&self.checkpoint_seq.to_le_bytes());
-        buf[20..28].copy_from_slice(&self.frame_seed.to_le_bytes());
-        let crc = crc32_ieee(&buf[0..28]);
-        buf[28..32].copy_from_slice(&crc.to_le_bytes());
-        buf
-    }
-
-    fn decode(buf: &[u8]) -> Result<Self, ToonDbError> {
-        if buf.len() < WAL_HEADER_SIZE || &buf[0..8] != WAL_MAGIC {
-            return Err(ToonDbError::Corrupted {
-                context: "유효하지 않은 WAL 헤더".into(),
-            });
-        }
-        let expected_crc = u32::from_le_bytes([buf[28], buf[29], buf[30], buf[31]]);
-        let actual_crc = crc32_ieee(&buf[0..28]);
-        if expected_crc != actual_crc {
-            return Err(ToonDbError::ChecksumMismatch {
-                expected: expected_crc,
-                actual: actual_crc,
-            });
-        }
-        Ok(Self {
-            page_size: u32::from_le_bytes([buf[8], buf[9], buf[10], buf[11]]),
-            checkpoint_seq: u64::from_le_bytes([
-                buf[12], buf[13], buf[14], buf[15], buf[16], buf[17], buf[18], buf[19],
-            ]),
-            frame_seed: u64::from_le_bytes([
-                buf[20], buf[21], buf[22], buf[23], buf[24], buf[25], buf[26], buf[27],
-            ]),
-        })
-    }
-}
 
 fn generate_wal_frame_seed() -> u64 {
     use std::collections::hash_map::RandomState;
@@ -120,6 +77,26 @@ fn generate_wal_frame_seed() -> u64 {
 enum WalBackend {
     Memory(Vec<u8>),
     File { file: File, path: PathBuf },
+}
+
+/// 증분 WAL 테일 읽기 커서 (체크포인트 세대·시드·마지막 검증 오프셋 추적).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct WalReadCursor {
+    pub checkpoint_seq: u64,
+    pub frame_seed: u64,
+    pub shipped_offset: u64,
+    pub shipped_lsn: Lsn,
+}
+
+/// 락 외부 파싱·압축·해싱을 위한 WAL 원시 바이트 슬라이스.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawWalTailSlice {
+    pub checkpoint_seq: u64,
+    pub frame_seed: u64,
+    pub start_offset: u64,
+    pub end_offset: u64,
+    pub raw_bytes: Vec<u8>,
+    pub rotated_or_reset: bool,
 }
 
 /// WAL 세그먼트 적재용 복호화된 WAL 프레임.
@@ -143,6 +120,8 @@ pub struct WalJournal {
     pending_frame_count: usize,
     sync_count: u64,
     valid_bytes_len: u64,
+    open_txn_first_offsets: BTreeMap<TxnId, u64>,
+    pending_frame_meta: Vec<(TxnId, WalFrameKind, usize)>,
 }
 
 impl WalJournal {
@@ -163,6 +142,8 @@ impl WalJournal {
             pending_frame_count: 0,
             sync_count: 0,
             valid_bytes_len,
+            open_txn_first_offsets: BTreeMap::new(),
+            pending_frame_meta: Vec::new(),
         })
     }
 
@@ -204,6 +185,8 @@ impl WalJournal {
                 pending_frame_count: 0,
                 sync_count: 1,
                 valid_bytes_len: WAL_HEADER_SIZE as u64,
+                open_txn_first_offsets: BTreeMap::new(),
+                pending_frame_meta: Vec::new(),
             });
         }
         let mut raw = Vec::with_capacity(len as usize);
@@ -211,6 +194,11 @@ impl WalJournal {
         file.read_to_end(&mut raw)?;
         let header = WalHeader::decode(&raw[0..WAL_HEADER_SIZE])?;
         let parsed = parse_wal_frames(&raw[WAL_HEADER_SIZE..], header.frame_seed);
+        let open_txn_first_offsets = parsed
+            .open_txn_first_offsets
+            .into_iter()
+            .map(|(tid, rel)| (tid, WAL_HEADER_SIZE as u64 + rel as u64))
+            .collect();
         let seeded_lsn = parsed.highest_lsn.max(lsn_floor);
         Ok(Self {
             backend: WalBackend::File {
@@ -223,7 +211,9 @@ impl WalJournal {
             pending_buf: Vec::new(),
             pending_frame_count: 0,
             sync_count: 0,
-            valid_bytes_len: len,
+            valid_bytes_len: (WAL_HEADER_SIZE + parsed.valid_offset) as u64,
+            open_txn_first_offsets,
+            pending_frame_meta: Vec::new(),
         })
     }
 }
@@ -247,6 +237,10 @@ impl WalJournal {
         }
     }
 
+    pub fn frame_seed(&self) -> u64 {
+        self.header.frame_seed
+    }
+
     pub fn stats(&self) -> WalStats {
         WalStats {
             current_lsn: self.current_lsn,
@@ -254,6 +248,64 @@ impl WalJournal {
             pending_frames: self.pending_frame_count,
             sync_count: self.sync_count,
         }
+    }
+
+    /// `start_offset` 이후의 원시 WAL 바이트만 증분 조회한다.
+    /// - 변경 없음(`start_offset == valid_bytes_len` 및 체크포인트 세대 일치): O(1) 0-syscall.
+    /// - 미커밋 프레임이 `start_offset` 앞에 남아 있으면 해당 프레임 시작 오프셋으로 보정한다.
+    /// - 체크포인트 회전·범위 이탈 시 `WAL_HEADER_SIZE`(32)부터 전체 폴백한다.
+    pub fn read_raw_tail_from(
+        &mut self,
+        expected_checkpoint_seq: u64,
+        start_offset: u64,
+    ) -> Result<RawWalTailSlice, ToonDbError> {
+        let hdr_len = WAL_HEADER_SIZE as u64;
+        let (mut effective_start, rotated_or_reset) =
+            if expected_checkpoint_seq == self.header.checkpoint_seq
+                && start_offset >= hdr_len
+                && start_offset <= self.valid_bytes_len
+            {
+                (start_offset, false)
+            } else {
+                (hdr_len, true)
+            };
+        if !rotated_or_reset {
+            if let Some(&min_uncommitted) = self.open_txn_first_offsets.values().min() {
+                if min_uncommitted >= hdr_len && min_uncommitted < effective_start {
+                    effective_start = min_uncommitted;
+                }
+            }
+        }
+        if effective_start == self.valid_bytes_len {
+            return Ok(RawWalTailSlice {
+                checkpoint_seq: self.header.checkpoint_seq,
+                frame_seed: self.header.frame_seed,
+                start_offset: effective_start,
+                end_offset: self.valid_bytes_len,
+                raw_bytes: Vec::new(),
+                rotated_or_reset,
+            });
+        }
+        let read_len = (self.valid_bytes_len - effective_start) as usize;
+        let raw_bytes = match &mut self.backend {
+            WalBackend::Memory(buf) => {
+                buf[effective_start as usize..self.valid_bytes_len as usize].to_vec()
+            }
+            WalBackend::File { file, .. } => {
+                let mut out = vec![0u8; read_len];
+                file.seek(SeekFrom::Start(effective_start))?;
+                file.read_exact(&mut out)?;
+                out
+            }
+        };
+        Ok(RawWalTailSlice {
+            checkpoint_seq: self.header.checkpoint_seq,
+            frame_seed: self.header.frame_seed,
+            start_offset: effective_start,
+            end_offset: self.valid_bytes_len,
+            raw_bytes,
+            rotated_or_reset,
+        })
     }
 
     pub fn read_committed_frames_after(
@@ -322,6 +374,11 @@ impl WalJournal {
         };
         self.current_lsn = self.current_lsn.max(seeded);
         self.valid_bytes_len = (WAL_HEADER_SIZE + parsed.valid_offset) as u64;
+        self.open_txn_first_offsets = parsed
+            .open_txn_first_offsets
+            .into_iter()
+            .map(|(tid, rel)| (tid, WAL_HEADER_SIZE as u64 + rel as u64))
+            .collect();
         if stats.truncated_tail_bytes > 0 {
             self.truncate_to_valid_len(self.valid_bytes_len)?;
         }
@@ -342,118 +399,6 @@ impl WalJournal {
         Ok(stats)
     }
 }
-struct ParsedWalFrames {
-    committed: Vec<WalCommittedTxn>,
-    uncommitted_txns: u64,
-    valid_offset: usize,
-    highest_lsn: Lsn,
-}
-
-fn parse_wal_frames(raw: &[u8], frame_seed: u64) -> ParsedWalFrames {
-    let mut cursor = 0usize;
-    let mut pending: BTreeMap<TxnId, Vec<WalPageImage>> = BTreeMap::new();
-    let mut committed = Vec::new();
-    let mut highest_lsn = 0u64;
-
-    while raw.len().saturating_sub(cursor) >= WAL_FRAME_HEADER_SIZE + WAL_FRAME_TRAILER_SIZE {
-        let hdr = &raw[cursor..cursor + WAL_FRAME_HEADER_SIZE];
-        let magic = u32::from_le_bytes([hdr[0], hdr[1], hdr[2], hdr[3]]);
-        if magic != WAL_FRAME_MAGIC {
-            break;
-        }
-        let Ok(kind) = WalFrameKind::from_u8(hdr[4]) else {
-            break;
-        };
-        let lsn = u64::from_le_bytes([
-            hdr[8], hdr[9], hdr[10], hdr[11], hdr[12], hdr[13], hdr[14], hdr[15],
-        ]);
-        let txn_id = u64::from_le_bytes([
-            hdr[16], hdr[17], hdr[18], hdr[19], hdr[20], hdr[21], hdr[22], hdr[23],
-        ]);
-        let page_id = u32::from_le_bytes([hdr[24], hdr[25], hdr[26], hdr[27]]);
-        let payload_len = u32::from_le_bytes([hdr[28], hdr[29], hdr[30], hdr[31]]);
-        if payload_len > MAX_WAL_PAYLOAD {
-            break;
-        }
-        let total = WAL_FRAME_HEADER_SIZE + payload_len as usize + WAL_FRAME_TRAILER_SIZE;
-        if raw.len().saturating_sub(cursor) < total {
-            break;
-        }
-        let payload = &raw
-            [cursor + WAL_FRAME_HEADER_SIZE..cursor + WAL_FRAME_HEADER_SIZE + payload_len as usize];
-        let trailer_pos = cursor + WAL_FRAME_HEADER_SIZE + payload_len as usize;
-        let expected_crc = u32::from_le_bytes([
-            raw[trailer_pos],
-            raw[trailer_pos + 1],
-            raw[trailer_pos + 2],
-            raw[trailer_pos + 3],
-        ]);
-        if compute_wal_frame_crc(frame_seed, hdr, payload) != expected_crc {
-            break;
-        }
-        cursor += total;
-        highest_lsn = highest_lsn.max(lsn);
-        match kind {
-            WalFrameKind::PageImage => {
-                pending.entry(txn_id).or_default().push(WalPageImage {
-                    lsn,
-                    page_id,
-                    data: payload.to_vec(),
-                });
-            }
-            WalFrameKind::Commit => {
-                let pages = pending.remove(&txn_id).unwrap_or_default();
-                committed.push(WalCommittedTxn {
-                    txn_id,
-                    commit_lsn: lsn,
-                    pages,
-                });
-            }
-            WalFrameKind::Rollback => {
-                pending.remove(&txn_id);
-            }
-            WalFrameKind::Checkpoint => {
-                pending.clear();
-            }
-        }
-    }
-    ParsedWalFrames {
-        committed,
-        uncommitted_txns: pending.len() as u64,
-        valid_offset: cursor,
-        highest_lsn,
-    }
-}
-fn compute_wal_frame_crc(frame_seed: u64, hdr: &[u8], payload: &[u8]) -> u32 {
-    use crate::checksum_crypto::crc32_update;
-    let mut state = crc32_update(0xFFFF_FFFF, &frame_seed.to_le_bytes());
-    state = crc32_update(state, hdr);
-    state = crc32_update(state, payload);
-    !state
-}
-
-fn encode_raw_wal_frame(
-    out: &mut Vec<u8>,
-    frame_seed: u64,
-    kind: WalFrameKind,
-    lsn: Lsn,
-    txn_id: TxnId,
-    page_id: PageId,
-    payload: &[u8],
-) {
-    let mut hdr = [0u8; WAL_FRAME_HEADER_SIZE];
-    hdr[0..4].copy_from_slice(&WAL_FRAME_MAGIC.to_le_bytes());
-    hdr[4] = kind as u8;
-    hdr[8..16].copy_from_slice(&lsn.to_le_bytes());
-    hdr[16..24].copy_from_slice(&txn_id.to_le_bytes());
-    hdr[24..28].copy_from_slice(&page_id.to_le_bytes());
-    hdr[28..32].copy_from_slice(&(payload.len() as u32).to_le_bytes());
-    let crc = compute_wal_frame_crc(frame_seed, &hdr, payload);
-    out.extend_from_slice(&hdr);
-    out.extend_from_slice(payload);
-    out.extend_from_slice(&crc.to_le_bytes());
-}
-
 impl WalJournal {
     fn read_all_bytes(&self) -> Result<Vec<u8>, ToonDbError> {
         match &self.backend {
@@ -496,6 +441,7 @@ impl WalJournal {
         }
         self.current_lsn += 1;
         let lsn = self.current_lsn;
+        let rel_off = self.pending_buf.len();
         encode_raw_wal_frame(
             &mut self.pending_buf,
             self.header.frame_seed,
@@ -505,6 +451,7 @@ impl WalJournal {
             page_id,
             payload,
         );
+        self.pending_frame_meta.push((txn_id, kind, rel_off));
         self.pending_frame_count += 1;
         Ok(lsn)
     }
@@ -540,6 +487,7 @@ impl WalJournalStore for WalJournal {
 
     fn group_commit_sync(&mut self) -> Result<Lsn, ToonDbError> {
         if !self.pending_buf.is_empty() {
+            let base_offset = self.valid_bytes_len;
             match &mut self.backend {
                 WalBackend::Memory(buf) => {
                     buf.extend_from_slice(&self.pending_buf);
@@ -553,10 +501,26 @@ impl WalJournalStore for WalJournal {
                     {
                         let _ = file.set_len(self.valid_bytes_len);
                         self.pending_buf.clear();
+                        self.pending_frame_meta.clear();
                         self.pending_frame_count = 0;
                         return Err(ToonDbError::Io(err.to_string()));
                     }
                     self.valid_bytes_len += self.pending_buf.len() as u64;
+                }
+            }
+            for (tid, kind, rel_off) in self.pending_frame_meta.drain(..) {
+                match kind {
+                    WalFrameKind::PageImage => {
+                        self.open_txn_first_offsets
+                            .entry(tid)
+                            .or_insert(base_offset + rel_off as u64);
+                    }
+                    WalFrameKind::Commit | WalFrameKind::Rollback => {
+                        self.open_txn_first_offsets.remove(&tid);
+                    }
+                    WalFrameKind::Checkpoint => {
+                        self.open_txn_first_offsets.clear();
+                    }
                 }
             }
             self.pending_buf.clear();
@@ -568,6 +532,7 @@ impl WalJournalStore for WalJournal {
 
     fn discard_pending(&mut self) {
         self.pending_buf.clear();
+        self.pending_frame_meta.clear();
         self.pending_frame_count = 0;
     }
 
@@ -582,6 +547,8 @@ impl WalJournalStore for WalJournal {
 
     fn truncate_checkpoint(&mut self, checkpoint_seq: u64) -> Result<(), ToonDbError> {
         self.pending_buf.clear();
+        self.pending_frame_meta.clear();
+        self.open_txn_first_offsets.clear();
         self.pending_frame_count = 0;
         let retained_txns = if let Some(shipped_lsn) = self.shipped_retention_lsn {
             self.read_committed_txns()?
@@ -686,5 +653,29 @@ mod tests {
         assert_eq!(wal.stats().checkpoint_seq, 2);
         assert_ne!(wal.header.frame_seed, initial_seed);
         assert!(wal.read_committed_txns().unwrap().is_empty());
+    }
+
+    #[test]
+    fn open_file_with_lsn_floor_sets_valid_bytes_len_to_parsed_offset() {
+        let path = std::env::temp_dir().join(format!(
+            "toonstudio_wal_valid_len_{}.wal",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&path);
+        {
+            let mut wal = WalJournal::open_file(&path).unwrap();
+            wal.commit_pages_group(1, vec![(1, [0x42u8; PAGE_SIZE])])
+                .unwrap();
+        }
+        let valid_len = std::fs::metadata(&path).unwrap().len();
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap()
+            .write_all(&[0xDE, 0xAD, 0xBE, 0xEF, 0x01, 0x02, 0x03])
+            .unwrap();
+        let reopened = WalJournal::open_file_with_lsn_floor(&path, 0).unwrap();
+        assert_eq!(reopened.valid_bytes_len, valid_len);
+        let _ = std::fs::remove_file(&path);
     }
 }

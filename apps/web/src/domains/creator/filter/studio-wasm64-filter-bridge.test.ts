@@ -356,6 +356,55 @@ describe("실물 Rust .wasm 필터 가속 브리지 (studio-wasm64-filter-bridge
     expect(maxChannelDiff(wasmRes.output, jsRes.output)).toBe(0);
   });
 
+  it("Dedicated Worker 환경(window 없음, location.protocol=https:, fetch 존재)에서도 자동 예열을 스케줄한다", async () => {
+    const origWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+    const origLocation = Object.getOwnPropertyDescriptor(globalThis, "location");
+    const origFetch = Object.getOwnPropertyDescriptor(globalThis, "fetch");
+    let fetchCalls = 0;
+    const wasmBytes = loadRealWasmBytes();
+    try {
+      Object.defineProperty(globalThis, "window", { value: undefined, configurable: true, writable: true });
+      Object.defineProperty(globalThis, "location", {
+        value: { protocol: "https:", origin: "https://toonstudio.example" },
+        configurable: true,
+        writable: true,
+      });
+      Object.defineProperty(globalThis, "fetch", {
+        value: async () => {
+          fetchCalls += 1;
+          return new Response(wasmBytes.slice().buffer, {
+            status: 200,
+            headers: {
+              "content-type": "application/wasm",
+              "content-length": String(wasmBytes.byteLength),
+            },
+          });
+        },
+        configurable: true,
+        writable: true,
+      });
+
+      resetStudioWasmFilterBridge();
+      const res = executeStudioFilterWithWasmAcceleration({
+        filter: "unsharp-mask",
+        rgba: createSyntheticRgbaClamped(16, 16),
+        width: 16,
+        height: 16,
+        autoWarm: true,
+      });
+      expect(res.engine).toBe("js-fallback");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(fetchCalls).toBeGreaterThan(0);
+    } finally {
+      if (origWindow) Object.defineProperty(globalThis, "window", origWindow);
+      else delete (globalThis as { window?: unknown }).window;
+      if (origLocation) Object.defineProperty(globalThis, "location", origLocation);
+      else delete (globalThis as { location?: unknown }).location;
+      if (origFetch) Object.defineProperty(globalThis, "fetch", origFetch);
+      else delete (globalThis as { fetch?: unknown }).fetch;
+    }
+  });
+
   it("신규 브리지 소스 파일은 800줄 이하이며 웹 스토리지·금지 패턴을 사용하지 않는다", () => {
     const src = readFileSync(
       path.join(REPO_ROOT, "apps/web/src/domains/creator/filter/studio-wasm64-filter-bridge.ts"),

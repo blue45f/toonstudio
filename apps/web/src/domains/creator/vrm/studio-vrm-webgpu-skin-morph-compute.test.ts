@@ -371,4 +371,56 @@ describe("VRM WebGPU Compute 희소 모프 + 4-bone LBS/DQS 스키닝 및 WASM64
     unpooled.gpuOutputBuffer?.destroy();
     expect(unpooledMock.buffers.every((b) => b.destroyed)).toBe(true);
   });
+
+  it("6. 희소 모프 상주 아레나 캐시는 커널당 8개 LRU 상한을 지키며 퇴거 시 4개 슬롯을 모두 해제한다", async () => {
+    const baseKernel = await loadScene3dWasmKernelFromBytes(readWasm64Bytes(), {
+      expectMemory64: true,
+      resolvedUrl: SCENE3D_WASM64_URL,
+    });
+    const baseRaw = baseKernel.getRawAccess();
+    const liveAllocs = new Map<string, number>();
+    let allocCalls = 0;
+    let freeCalls = 0;
+    const trackedRaw = Object.freeze({
+      ...baseRaw,
+      alloc(bytesLen: number, align = 16) {
+        const ptr = baseRaw.alloc(bytesLen, align);
+        allocCalls += 1;
+        liveAllocs.set(`${String(ptr)}:${bytesLen}:${Math.max(16, align)}`, bytesLen);
+        return ptr;
+      },
+      free(ptr: number | bigint, bytesLen: number, align = 16) {
+        freeCalls += 1;
+        liveAllocs.delete(`${String(ptr)}:${bytesLen}:${Math.max(16, align)}`);
+        baseRaw.free(ptr, bytesLen, align);
+      },
+    });
+    const trackedKernel: Scene3dWasmKernel = { ...baseKernel, getRawAccess: () => trackedRaw };
+    const fixtures = Array.from({ length: 9 }, () => buildMorphSkinFixture(16, 4, 2));
+
+    for (let i = 0; i < 8; i += 1) {
+      const res = evaluateVrmSkinMorphCpu({ ...fixtures[i]!, requestedBackend: "wasm64-simd", kernel: trackedKernel });
+      expect(res.status).toBe("ok");
+    }
+    expect(freeCalls).toBe(0);
+
+    // 0번 재조회로 LRU 갱신 후 9번째(8번) 추가 시 1번의 4개 슬롯이 퇴거된다.
+    const allocsBeforeTouch = allocCalls;
+    evaluateVrmSkinMorphCpu({ ...fixtures[0]!, requestedBackend: "wasm64-simd", kernel: trackedKernel });
+    expect(allocCalls).toBe(allocsBeforeTouch);
+
+    evaluateVrmSkinMorphCpu({ ...fixtures[8]!, requestedBackend: "wasm64-simd", kernel: trackedKernel });
+    expect(freeCalls).toBe(4);
+
+    // 0번은 상주 유지, 퇴거된 1번 재실행 시 4개 슬롯 재할당 + 2번(4개) 추가 퇴거
+    const allocsAfterEvict = allocCalls;
+    evaluateVrmSkinMorphCpu({ ...fixtures[0]!, requestedBackend: "wasm64-simd", kernel: trackedKernel });
+    expect(allocCalls).toBe(allocsAfterEvict);
+    evaluateVrmSkinMorphCpu({ ...fixtures[1]!, requestedBackend: "wasm64-simd", kernel: trackedKernel });
+    expect(allocCalls - allocsAfterEvict).toBe(4);
+    expect(freeCalls).toBe(8);
+
+    trackedKernel.dispose();
+    expect(liveAllocs.size).toBe(0);
+  });
 });

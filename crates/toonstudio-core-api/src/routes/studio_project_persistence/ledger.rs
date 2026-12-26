@@ -3,7 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::OnceLock;
 
 use super::super::domain_store::Ledger;
 use super::documents::{empty_document, DocumentKind};
@@ -195,6 +196,8 @@ pub struct StudioProjectPersistenceLedger {
     /// ownerId -> projectId -> userId -> StudioProjectMemberRecord
     #[serde(default)]
     pub members: BTreeMap<String, BTreeMap<String, BTreeMap<String, StudioProjectMemberRecord>>>,
+    #[serde(skip)]
+    shared_index_by_user: OnceLock<HashMap<String, Vec<(String, String)>>>,
 }
 
 impl StudioProjectPersistenceLedger {
@@ -232,7 +235,7 @@ impl StudioProjectPersistenceLedger {
                 }
             }
         }
-        serde_json::to_vec(self).is_ok_and(|b| b.len() <= MAX_LEDGER_BYTES)
+        crate::routes::json_size_limit::json_within_byte_limit(self, MAX_LEDGER_BYTES)
     }
 
     pub(super) fn get_member(
@@ -415,6 +418,7 @@ impl StudioProjectPersistenceLedger {
             users.insert(member_id.to_string(), rec.clone());
             rec
         };
+        self.shared_index_by_user.take();
         updated
     }
 
@@ -435,7 +439,9 @@ impl StudioProjectPersistenceLedger {
         }
         rec.status = "revoked".to_string();
         rec.updated_at = format_iso8601_utc(now_ms);
-        Some(rec.clone())
+        let out = rec.clone();
+        self.shared_index_by_user.take();
+        Some(out)
     }
 
     pub(super) fn respond_member_invite(
@@ -456,14 +462,36 @@ impl StudioProjectPersistenceLedger {
         }
         rec.status = if accept { "active" } else { "declined" }.to_string();
         rec.updated_at = format_iso8601_utc(now_ms);
-        Some(rec.clone())
+        let out = rec.clone();
+        self.shared_index_by_user.take();
+        Some(out)
+    }
+
+    fn build_shared_index(&self) -> HashMap<String, Vec<(String, String)>> {
+        let mut index: HashMap<String, Vec<(String, String)>> = HashMap::new();
+        for (owner_id, projects) in &self.members {
+            for (project_id, users) in projects {
+                for (uid, rec) in users {
+                    if matches!(rec.status.as_str(), "pending" | "active") {
+                        index
+                            .entry(uid.clone())
+                            .or_default()
+                            .push((owner_id.clone(), project_id.clone()));
+                    }
+                }
+            }
+        }
+        index
     }
 
     pub(super) fn list_shared_projects(&self, user_id: &str) -> Vec<StudioProjectMemberRecord> {
+        let index = self
+            .shared_index_by_user
+            .get_or_init(|| self.build_shared_index());
         let mut list = Vec::new();
-        for projects in self.members.values() {
-            for users in projects.values() {
-                if let Some(rec) = users.get(user_id) {
+        if let Some(coords) = index.get(user_id) {
+            for (owner_id, project_id) in coords {
+                if let Some(rec) = self.get_member(owner_id, project_id, user_id) {
                     if matches!(rec.status.as_str(), "pending" | "active") {
                         list.push(rec.clone());
                     }

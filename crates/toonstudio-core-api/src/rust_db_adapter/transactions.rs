@@ -95,7 +95,7 @@ impl RustDbStorage {
                 return Ok(Self {
                     db,
                     cache,
-                    fail_next_writes: AtomicUsize::new(0),
+                    fail_next_writes: WriteFaultInjector::new(),
                     poisoned: AtomicBool::new(false),
                     backend_label: "toonstudio-rust-db (file-wal+r2)".to_string(),
                     r2_durability: Some(r2_handle),
@@ -132,7 +132,7 @@ impl RustDbStorage {
 
     pub(super) fn write_domain<T>(
         &self,
-        f: impl FnOnce(&mut DbHandle, &AtomicUsize, &InMemoryStorage) -> Result<T, StorageError>,
+        f: impl FnOnce(&mut DbHandle, &WriteFaultInjector, &InMemoryStorage) -> Result<T, StorageError>,
     ) -> Result<T, StorageError> {
         self.write_with_db(|db| f(db, &self.fail_next_writes, &self.cache))
     }

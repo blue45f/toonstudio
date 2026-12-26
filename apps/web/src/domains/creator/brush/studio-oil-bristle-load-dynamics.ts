@@ -350,7 +350,9 @@ export class StudioOilBristleLoadDynamicsPlanner {
   private marched = 0;
   private state: LoadDynamicsMarchState | null = null;
   private laneCapacity = new Float64Array(0);
-  /** Output rows [0, marched), kept so a resumed frame copies instead of recomputing. */
+  private laneReservoir = new Float64Array(0);
+  private savedReservoir = new Float64Array(0);
+  /** Geometrically grown backing arrays; rows [0, marched) stay valid across resumed calls. */
   private film = new Float64Array(0);
   private footprint = new Float64Array(0);
 
@@ -359,8 +361,35 @@ export class StudioOilBristleLoadDynamicsPlanner {
     this.marched = 0;
     this.state = null;
     this.laneCapacity = new Float64Array(0);
+    this.laneReservoir = new Float64Array(0);
+    this.savedReservoir = new Float64Array(0);
     this.film = new Float64Array(0);
     this.footprint = new Float64Array(0);
+  }
+
+  private ensureOutputBuffers(stationCount: number, laneCount: number, copyPrefixStations: number): void {
+    const neededLaneElems = stationCount * laneCount;
+    if (this.film.length < neededLaneElems) {
+      const nextLen = Math.max(neededLaneElems, this.film.length * 2, laneCount * 128);
+      const nextFilm = new Float64Array(nextLen);
+      if (copyPrefixStations > 0) {
+        nextFilm.set(this.film.subarray(0, copyPrefixStations * laneCount));
+      }
+      this.film = nextFilm;
+    }
+    if (this.footprint.length < stationCount) {
+      const nextLen = Math.max(stationCount, this.footprint.length * 2, 128);
+      const nextFootprint = new Float64Array(nextLen);
+      if (copyPrefixStations > 0) {
+        nextFootprint.set(this.footprint.subarray(0, copyPrefixStations));
+      }
+      this.footprint = nextFootprint;
+    }
+    if (this.laneCapacity.length !== laneCount) {
+      this.laneCapacity = new Float64Array(laneCount);
+      this.laneReservoir = new Float64Array(laneCount);
+      this.savedReservoir = new Float64Array(laneCount);
+    }
   }
 
   /**
@@ -412,24 +441,18 @@ export class StudioOilBristleLoadDynamicsPlanner {
       + `|${input.pressures === undefined}|${input.speeds === undefined}`;
     const resume = reusable > 0 && this.key === key && this.state !== null;
 
-    const laneFilmStrength = new Float64Array(stationCount * laneCount);
-    const footprintScale = new Float64Array(stationCount);
-    const laneCapacity = new Float64Array(laneCount);
-    const laneReservoir = new Float64Array(laneCount);
+    this.ensureOutputBuffers(stationCount, laneCount, resume ? reusable : 0);
+    const laneCapacity = this.laneCapacity;
+    const laneReservoir = this.laneReservoir;
+    const laneFilmStrength = this.film;
+    const footprintScale = this.footprint;
 
     let state: LoadDynamicsMarchState;
     if (resume) {
-      laneCapacity.set(this.laneCapacity);
-      laneReservoir.set(this.state!.laneReservoir);
-      laneFilmStrength.set(this.film.subarray(0, reusable * laneCount));
-      footprintScale.set(this.footprint.subarray(0, reusable));
-      state = {
-        station: reusable,
-        filmDrive: this.state!.filmDrive,
-        flattenDrive: this.state!.flattenDrive,
-        speedEma: this.state!.speedEma,
-        laneReservoir,
-      };
+      laneReservoir.set(this.savedReservoir);
+      state = this.state!;
+      state.station = reusable;
+      state.laneReservoir = laneReservoir;
     } else {
       seedLaneCapacity(laneCapacity, laneReservoir, laneCount, seed, initialLoad);
       state = {
@@ -449,21 +472,19 @@ export class StudioOilBristleLoadDynamicsPlanner {
     };
 
     // Advance the RETAINED march to this frame's settled boundary first, snapshotting the state
-    // there, then run the unsettled tail on a throwaway copy. Only the settled part is promoted,
-    // so the next frame always resumes from a boundary it has proven.
+    // there, then run the unsettled tail on the same backing buffers. Only the settled part is
+    // promoted, so the next frame always resumes from a boundary it has proven.
     const boundary = Math.max(0, Math.min(settled, stationCount));
     marchLoadDynamics(state, marchInputs, boundary);
     this.key = key;
     this.marched = state.station;
-    this.laneCapacity = laneCapacity;
-    this.film = laneFilmStrength;
-    this.footprint = footprintScale;
+    this.savedReservoir.set(laneReservoir);
     this.state = {
       station: state.station,
       filmDrive: state.filmDrive,
       flattenDrive: state.flattenDrive,
       speedEma: state.speedEma,
-      laneReservoir: laneReservoir.slice(),
+      laneReservoir: this.savedReservoir,
     };
 
     marchLoadDynamics(state, marchInputs, stationCount);
@@ -472,8 +493,8 @@ export class StudioOilBristleLoadDynamicsPlanner {
       version: STUDIO_OIL_BRISTLE_LOAD_DYNAMICS_V1_VERSION,
       stationCount,
       laneCount,
-      laneFilmStrength,
-      footprintScale,
+      laneFilmStrength: laneFilmStrength.subarray(0, stationCount * laneCount),
+      footprintScale: footprintScale.subarray(0, stationCount),
       laneReservoir,
       laneCapacity,
     });

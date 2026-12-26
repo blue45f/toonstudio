@@ -112,11 +112,22 @@ export function isIdentitySelectiveHsl(s: SelectiveHsl): boolean {
 // RGB ↔ HSL 변환 — h는 0..360(도), s·l은 0..1.
 // ---------------------------------------------------------------------------
 
+export interface MutableHsl {
+  h: number;
+  s: number;
+  l: number;
+}
+
+export interface MutableRgb {
+  r: number;
+  g: number;
+  b: number;
+}
+
 /**
- * 0..255 RGB → HSL. h 0..360(도), s·l 0..1. 무채색이면 h=0, s=0.
- * 표준 변환(채도는 명도 기준 분모 사용).
+ * 0..255 RGB → HSL (제자리 기록, 할당 0). h 0..360(도), s·l 0..1. 무채색이면 h=0, s=0.
  */
-export function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: number } {
+export function rgbToHslInto(r: number, g: number, b: number, out: MutableHsl): MutableHsl {
   const rn = r / 255;
   const gn = g / 255;
   const bn = b / 255;
@@ -124,7 +135,12 @@ export function rgbToHsl(r: number, g: number, b: number): { h: number; s: numbe
   const min = Math.min(rn, gn, bn);
   const l = (max + min) / 2;
   const d = max - min;
-  if (d === 0) return { h: 0, s: 0, l };
+  if (d === 0) {
+    out.h = 0;
+    out.s = 0;
+    out.l = l;
+    return out;
+  }
   const s = d / (1 - Math.abs(2 * l - 1));
   let h: number;
   if (max === rn) h = ((gn - bn) / d) % 6;
@@ -132,7 +148,18 @@ export function rgbToHsl(r: number, g: number, b: number): { h: number; s: numbe
   else h = (rn - gn) / d + 4;
   h *= 60;
   if (h < 0) h += 360;
-  return { h, s, l };
+  out.h = h;
+  out.s = s;
+  out.l = l;
+  return out;
+}
+
+/**
+ * 0..255 RGB → HSL. h 0..360(도), s·l 0..1. 무채색이면 h=0, s=0.
+ * 표준 변환(채도는 명도 기준 분모 사용).
+ */
+export function rgbToHsl(r: number, g: number, b: number): { h: number; s: number; l: number } {
+  return rgbToHslInto(r, g, b, { h: 0, s: 0, l: 0 });
 }
 
 // hue 한 구간(0..1) → 채널값(0..1). hslToRgb 내부 보조.
@@ -147,22 +174,31 @@ function hueToChannel(p: number, q: number, tRaw: number): number {
 }
 
 /**
- * HSL(h 0..360, s·l 0..1) → 0..255 RGB(반올림). 표준 변환.
- * s=0이면 회색(l*255 동일 채널).
+ * HSL(h 0..360, s·l 0..1) → 0..255 RGB(반올림, 제자리 기록, 할당 0). s=0이면 회색.
  */
-export function hslToRgb(h: number, s: number, l: number): { r: number; g: number; b: number } {
+export function hslToRgbInto(h: number, s: number, l: number, out: MutableRgb): MutableRgb {
   if (s <= 0) {
     const v = Math.round(l * 255);
-    return { r: v, g: v, b: v };
+    out.r = v;
+    out.g = v;
+    out.b = v;
+    return out;
   }
   const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
   const p = 2 * l - q;
   const hk = (((h % 360) + 360) % 360) / 360;
-  return {
-    r: Math.round(hueToChannel(p, q, hk + 1 / 3) * 255),
-    g: Math.round(hueToChannel(p, q, hk) * 255),
-    b: Math.round(hueToChannel(p, q, hk - 1 / 3) * 255),
-  };
+  out.r = Math.round(hueToChannel(p, q, hk + 1 / 3) * 255);
+  out.g = Math.round(hueToChannel(p, q, hk) * 255);
+  out.b = Math.round(hueToChannel(p, q, hk - 1 / 3) * 255);
+  return out;
+}
+
+/**
+ * HSL(h 0..360, s·l 0..1) → 0..255 RGB(반올림). 표준 변환.
+ * s=0이면 회색(l*255 동일 채널).
+ */
+export function hslToRgb(h: number, s: number, l: number): { r: number; g: number; b: number } {
+  return hslToRgbInto(h, s, l, { r: 0, g: 0, b: 0 });
 }
 
 // ---------------------------------------------------------------------------

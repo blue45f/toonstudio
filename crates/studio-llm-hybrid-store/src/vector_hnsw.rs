@@ -7,14 +7,18 @@
 
 use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
-use std::collections::{BinaryHeap, HashSet};
+use std::collections::BinaryHeap;
 
-/// 8-lane 언롤 내적 연산 (정규화 벡터의 경우 코사인 유사도와 동일).
+/// 스택 정규화 버퍼 상한 차원 (BGE-M3 1024D, Gemini 768D, OpenAI 1536D 커버).
+pub const STACK_NORM_MAX_DIM: usize = 1536;
+
+/// `as_chunks::<8>()` 기반 8-어큐뮬레이터 내적 연산 (정규화 벡터의 경우 코사인 유사도와 동일).
 #[inline]
 pub fn dot_product_unrolled(a: &[f32], b: &[f32]) -> f32 {
     debug_assert_eq!(a.len(), b.len());
     let len = a.len().min(b.len());
-    let chunks = len / 8;
+    let (a_chunks, a_tail) = a[..len].as_chunks::<8>();
+    let (b_chunks, b_tail) = b[..len].as_chunks::<8>();
     let mut acc0 = 0.0_f32;
     let mut acc1 = 0.0_f32;
     let mut acc2 = 0.0_f32;
@@ -24,34 +28,44 @@ pub fn dot_product_unrolled(a: &[f32], b: &[f32]) -> f32 {
     let mut acc6 = 0.0_f32;
     let mut acc7 = 0.0_f32;
 
-    for i in 0..chunks {
-        let base = i * 8;
-        acc0 += a[base] * b[base];
-        acc1 += a[base + 1] * b[base + 1];
-        acc2 += a[base + 2] * b[base + 2];
-        acc3 += a[base + 3] * b[base + 3];
-        acc4 += a[base + 4] * b[base + 4];
-        acc5 += a[base + 5] * b[base + 5];
-        acc6 += a[base + 6] * b[base + 6];
-        acc7 += a[base + 7] * b[base + 7];
+    for (ac, bc) in a_chunks.iter().zip(b_chunks.iter()) {
+        acc0 += ac[0] * bc[0];
+        acc1 += ac[1] * bc[1];
+        acc2 += ac[2] * bc[2];
+        acc3 += ac[3] * bc[3];
+        acc4 += ac[4] * bc[4];
+        acc5 += ac[5] * bc[5];
+        acc6 += ac[6] * bc[6];
+        acc7 += ac[7] * bc[7];
     }
 
     let mut tail = 0.0_f32;
-    for i in (chunks * 8)..len {
-        tail += a[i] * b[i];
+    for (&av, &bv) in a_tail.iter().zip(b_tail.iter()) {
+        tail += av * bv;
     }
 
     ((acc0 + acc1) + (acc2 + acc3)) + ((acc4 + acc5) + (acc6 + acc7)) + tail
 }
 
-/// 영벡터 안전 L2 정규화.
-pub fn normalize_l2(vec: &[f32]) -> Vec<f32> {
+/// 영벡터 안전 무할당 L2 정규화 (`out.len() == vec.len()`).
+#[inline]
+pub fn normalize_l2_into(vec: &[f32], out: &mut [f32]) {
     let norm_sq = dot_product_unrolled(vec, vec);
     if norm_sq <= 1e-12 || !norm_sq.is_finite() {
-        return vec![0.0; vec.len()];
+        out.fill(0.0);
+        return;
     }
     let inv_norm = 1.0 / norm_sq.sqrt();
-    vec.iter().map(|&v| v * inv_norm).collect()
+    for (dst, &v) in out.iter_mut().zip(vec.iter()) {
+        *dst = v * inv_norm;
+    }
+}
+
+/// 영벡터 안전 L2 정규화.
+pub fn normalize_l2(vec: &[f32]) -> Vec<f32> {
+    let mut out = vec![0.0; vec.len()];
+    normalize_l2_into(vec, &mut out);
+    out
 }
 
 /// HNSW 인덱스 구성 파라미터.
@@ -212,11 +226,21 @@ impl HnswVectorIndex {
                 embedding.len()
             ));
         }
-        let normalized = normalize_l2(embedding);
+        let dim = self.config.dimension;
+        let mut stack_buf = [0.0_f32; STACK_NORM_MAX_DIM];
+        let heap_buf;
+        let normalized: &[f32] = if dim <= STACK_NORM_MAX_DIM {
+            let dst = &mut stack_buf[..dim];
+            normalize_l2_into(embedding, dst);
+            dst
+        } else {
+            heap_buf = normalize_l2(embedding);
+            &heap_buf
+        };
         let node_idx = self.nodes.len();
         let level = Self::deterministic_level(doc_id, node_idx);
 
-        self.flat_vectors.extend_from_slice(&normalized);
+        self.flat_vectors.extend_from_slice(normalized);
         self.nodes.push(HnswNode {
             doc_id,
             layers: vec![Vec::with_capacity(self.config.max_neighbors); level + 1],
@@ -228,7 +252,7 @@ impl HnswVectorIndex {
             return Ok(node_idx);
         };
 
-        let mut curr_score = dot_product_unrolled(&normalized, self.vector_slice(curr_entry));
+        let mut curr_score = dot_product_unrolled(normalized, self.vector_slice(curr_entry));
 
         // 1. 상위 계층 그리디 하강
         if self.max_level > level {
@@ -237,7 +261,7 @@ impl HnswVectorIndex {
                     let mut improved = false;
                     if lc < self.nodes[curr_entry].layers.len() {
                         for &neighbor in &self.nodes[curr_entry].layers[lc] {
-                            let s = dot_product_unrolled(&normalized, self.vector_slice(neighbor));
+                            let s = dot_product_unrolled(normalized, self.vector_slice(neighbor));
                             if s > curr_score {
                                 curr_score = s;
                                 curr_entry = neighbor;
@@ -255,7 +279,7 @@ impl HnswVectorIndex {
         // 2. 연결 대상 계층에서 ef_search 탐색 후 양방향 프루닝 연결
         let top_connect = level.min(self.max_level);
         for lc in (0..=top_connect).rev() {
-            let candidates = self.search_layer(&normalized, curr_entry, self.config.ef_search, lc);
+            let candidates = self.search_layer(normalized, curr_entry, self.config.ef_search, lc);
             if let Some(best) = candidates.first() {
                 curr_entry = best.node_idx;
             }
@@ -299,8 +323,11 @@ impl HnswVectorIndex {
                 node_idx: idx,
             })
             .collect();
+        if scored.len() > keep {
+            scored.select_nth_unstable_by(keep - 1, |a, b| b.cmp(a));
+            scored.truncate(keep);
+        }
         scored.sort_by(|a, b| b.cmp(a));
-        scored.truncate(keep);
         self.nodes[center_idx].layers[layer] = scored.into_iter().map(|s| s.node_idx).collect();
     }
 
@@ -311,13 +338,14 @@ impl HnswVectorIndex {
         ef: usize,
         layer: usize,
     ) -> Vec<ScoredIndex> {
-        let mut visited = HashSet::with_capacity(ef * 2);
+        let words = self.nodes.len().div_ceil(64).max(1);
+        let mut visited = vec![0u64; words];
+        visited[entry_idx >> 6] |= 1u64 << (entry_idx & 63);
         let entry_score = dot_product_unrolled(query_norm, self.vector_slice(entry_idx));
         let start = ScoredIndex {
             score: entry_score,
             node_idx: entry_idx,
         };
-        visited.insert(entry_idx);
 
         let mut candidates = BinaryHeap::new();
         let mut top_results = BinaryHeap::new();
@@ -332,9 +360,12 @@ impl HnswVectorIndex {
             }
             if layer < self.nodes[curr.node_idx].layers.len() {
                 for &neighbor in &self.nodes[curr.node_idx].layers[layer] {
-                    if !visited.insert(neighbor) {
+                    let word = &mut visited[neighbor >> 6];
+                    let mask = 1u64 << (neighbor & 63);
+                    if (*word & mask) != 0 {
                         continue;
                     }
+                    *word |= mask;
                     let score = dot_product_unrolled(query_norm, self.vector_slice(neighbor));
                     let should_add = top_results.len() < ef
                         || top_results
@@ -376,15 +407,25 @@ impl HnswVectorIndex {
         let Some(mut curr_entry) = self.entry_node else {
             return Ok(Vec::new());
         };
-        let query_norm = normalize_l2(query);
-        let mut curr_score = dot_product_unrolled(&query_norm, self.vector_slice(curr_entry));
+        let dim = self.config.dimension;
+        let mut stack_buf = [0.0_f32; STACK_NORM_MAX_DIM];
+        let heap_buf;
+        let query_norm: &[f32] = if dim <= STACK_NORM_MAX_DIM {
+            let dst = &mut stack_buf[..dim];
+            normalize_l2_into(query, dst);
+            dst
+        } else {
+            heap_buf = normalize_l2(query);
+            &heap_buf
+        };
+        let mut curr_score = dot_product_unrolled(query_norm, self.vector_slice(curr_entry));
 
         for lc in (1..=self.max_level).rev() {
             loop {
                 let mut improved = false;
                 if lc < self.nodes[curr_entry].layers.len() {
                     for &neighbor in &self.nodes[curr_entry].layers[lc] {
-                        let s = dot_product_unrolled(&query_norm, self.vector_slice(neighbor));
+                        let s = dot_product_unrolled(query_norm, self.vector_slice(neighbor));
                         if s > curr_score {
                             curr_score = s;
                             curr_entry = neighbor;
@@ -399,7 +440,7 @@ impl HnswVectorIndex {
         }
 
         let ef = self.config.ef_search.max(top_k);
-        let hits = self.search_layer(&query_norm, curr_entry, ef, 0);
+        let hits = self.search_layer(query_norm, curr_entry, ef, 0);
         Ok(hits
             .into_iter()
             .take(top_k)

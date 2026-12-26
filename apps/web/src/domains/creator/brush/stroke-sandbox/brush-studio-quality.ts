@@ -1,6 +1,93 @@
-export * from "./brush-studio-quality-types";
-export * from "./brush-studio-quality-analysis";
-export * from "./brush-studio-quality-catalog";
-export * from "./brush-studio-runtime-types";
-export * from "./brush-studio-runtime-benchmark";
-export * from "./brush-studio-runtime-compiler";
+export {
+  BRUSH_QUALITY_PROVIDERS,
+  BRUSH_STUDIO_V5_QUALITY_SCHEMA_VERSION,
+  DEVICES,
+  GOALS,
+  GRAMMARS,
+  MOTIFS,
+  PHYSICS,
+  PHYSICS_PROVIDER,
+  PIGMENTS,
+  PROVIDERS,
+  SPACES,
+  TRANSPORTS,
+  clamp,
+  createBrushQualityPolicy,
+  object,
+  oneOf,
+  unique,
+} from "./brush-studio-quality-types";
+export type {
+  BrushCatalogEntry,
+  BrushDeviceClass,
+  BrushExecutionPass,
+  BrushInputTransport,
+  BrushPatternSpace,
+  BrushPhysicsId,
+  BrushProviderCandidate,
+  BrushProviderDescriptor,
+  BrushProviderId,
+  BrushProviderStatus,
+  BrushQualityAnalysis,
+  BrushQualityGoal,
+  BrushQualityIssue,
+  BrushQualityPolicy,
+  BrushQualitySeverity,
+  BrushRightsClass,
+} from "./brush-studio-quality-types";
+export {
+  analyzeBrushQualityPolicy,
+  compileBrushQualityExecutionPlan,
+  normalizeBrushQualityPolicy,
+  optimizeBrushQualityPolicy,
+  toggleBrushQualityPhysics,
+  toggleBrushQualityProvider,
+} from "./brush-studio-quality-analysis";
+export { BRUSH_QUALITY_CATALOG, brushQualityCatalogGroups } from "./brush-studio-quality-catalog";
+export {
+  BRUSH_RUNTIME_PROVIDER_EVIDENCE,
+  BRUSH_STUDIO_V5_BENCHMARK_SCHEMA_VERSION,
+  BRUSH_STUDIO_V5_RUNTIME_SCHEMA_VERSION,
+  brushRuntimeProviderEvidence,
+} from "./brush-studio-runtime-types";
+export type {
+  BrushRuntimeActiveTileMode,
+  BrushRuntimeAuthority,
+  BrushRuntimeAuthorityBinding,
+  BrushRuntimeBenchmarkReceipt,
+  BrushRuntimeCapabilities,
+  BrushRuntimeCertification,
+  BrushRuntimeCompileOptions,
+  BrushRuntimeDomain,
+  BrushRuntimeFieldDescriptor,
+  BrushRuntimeFieldFormat,
+  BrushRuntimeFieldId,
+  BrushRuntimeFieldKind,
+  BrushRuntimeFieldLifetime,
+  BrushRuntimeFusedPassGroup,
+  BrushRuntimeGate,
+  BrushRuntimeGateSeverity,
+  BrushRuntimePass,
+  BrushRuntimePhase,
+  BrushRuntimeProgram,
+  BrushRuntimeProviderEvidence,
+  BrushRuntimeProviderReadiness,
+  BrushRuntimeProviderSelection,
+  BrushRuntimeQualityBudget,
+  BrushRuntimeTilePlan,
+} from "./brush-studio-runtime-types";
+export {
+  benchmarkBrushRuntime,
+  detectSynchronousBrushRuntimeCapabilities,
+  isBrushRuntimeBenchmarkReceipt,
+  scanBrushRuntimeCapabilities,
+} from "./brush-studio-runtime-benchmark";
+export {
+  brushRuntimeCapabilityFingerprint,
+  brushRuntimePassesByPhase,
+  brushRuntimeProviderCoverage,
+  compileBrushRuntimeProgram,
+  createCertifiedBrushRuntimeCapabilities,
+  createUnknownBrushRuntimeCapabilities,
+  physicsProviderForRuntime,
+} from "./brush-studio-runtime-compiler";

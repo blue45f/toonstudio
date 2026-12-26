@@ -79,6 +79,7 @@ export function bindStudioCuttoonStagePointers(h: StudioCuttoonStagePointersHost
     onStageUp: api.onStageUp,
     onStageDragMove: api.onStageDragMove,
     onStageDragEnd: api.onStageDragEnd,
+    resetPredictionScratch: api.resetPredictionScratch,
     hideStrokeGuide: api.hideStrokeGuide,
     hideBrushCursor: api.hideBrushCursor,
     hideFilterMaskCursor: api.hideFilterMaskCursor,

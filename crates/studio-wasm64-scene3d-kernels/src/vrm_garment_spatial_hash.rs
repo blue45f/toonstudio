@@ -5,7 +5,9 @@
 use alloc::vec::Vec;
 use core::ops::Range;
 
-use crate::scalar_clamp_sort::copy_slice_prefix;
+use crate::scalar_clamp_sort::{
+    clamp_usize, copy_slice_prefix, try_vec_zeroed_f32, try_vec_zeroed_u32,
+};
 use crate::vrm_garment_conform::{
     CELL_COORD_LIMIT, CELL_MARGIN_RATIO, CELL_PRUNE_EPS_RATIO, MAX_HASH_BUCKETS, MIN_HASH_BUCKETS,
     NEIGHBOR_OFFSETS_27, TRIM_NORMAL_DOT_EPS,
@@ -49,8 +51,8 @@ impl PointSoa {
             .checked_mul(3)
             .ok_or(Scene3dKernelError::AllocationFailed)?;
         Ok(Self {
-            coords: try_vec_f32(coords_len)?,
-            idx: try_vec_u32(len)?,
+            coords: try_vec_zeroed_f32(coords_len)?,
+            idx: try_vec_zeroed_u32(len)?,
         })
     }
 
@@ -156,24 +158,6 @@ pub(crate) fn hash_cell(ix: i32, iy: i32, iz: i32) -> usize {
     (h ^ (h >> 16)) as usize
 }
 
-#[inline(never)]
-pub(crate) fn try_vec_u32(len: usize) -> Result<Vec<u32>, Scene3dKernelError> {
-    let mut v = Vec::new();
-    v.try_reserve_exact(len)
-        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
-    v.resize(len, 0);
-    Ok(v)
-}
-
-#[inline(never)]
-pub(crate) fn try_vec_f32(len: usize) -> Result<Vec<f32>, Scene3dKernelError> {
-    let mut v = Vec::new();
-    v.try_reserve_exact(len)
-        .map_err(|_| Scene3dKernelError::AllocationFailed)?;
-    v.resize(len, 0.0);
-    Ok(v)
-}
-
 #[inline]
 pub(crate) fn dist_sq_f32_upper_bound(best_d_sq: f64) -> f32 {
     if !best_d_sq.is_finite() || best_d_sq >= 1e34 {
@@ -256,14 +240,16 @@ impl SpatialHashGrid {
         } else {
             0.0
         };
-        let table_size = vert_count
-            .saturating_mul(2)
-            .clamp(MIN_HASH_BUCKETS, MAX_HASH_BUCKETS)
-            .next_power_of_two()
-            .min(MAX_HASH_BUCKETS);
+        let table_size = clamp_usize(
+            vert_count.saturating_mul(2),
+            MIN_HASH_BUCKETS,
+            MAX_HASH_BUCKETS,
+        )
+        .next_power_of_two()
+        .min(MAX_HASH_BUCKETS);
         let bucket_mask = table_size - 1;
 
-        let mut counts = try_vec_u32(table_size)?;
+        let mut counts = try_vec_zeroed_u32(table_size)?;
         let mut overflow = OverflowAoS::empty();
         let mut grid_count = 0usize;
         for v in 0..vert_count {
@@ -280,7 +266,7 @@ impl SpatialHashGrid {
                 overflow.try_push(pt.f, v as u32)?;
             }
         }
-        let mut offsets = try_vec_u32(table_size + 1)?;
+        let mut offsets = try_vec_zeroed_u32(table_size + 1)?;
         let mut running = 0u32;
         for i in 0..table_size {
             offsets[i] = running;
@@ -288,7 +274,7 @@ impl SpatialHashGrid {
         }
         offsets[table_size] = running;
 
-        let mut cursor = try_vec_u32(table_size)?;
+        let mut cursor = try_vec_zeroed_u32(table_size)?;
         copy_slice_prefix(&mut cursor, &offsets);
         let mut cells = PointSoa::try_zeroed(grid_count)?;
         for v in 0..vert_count {
@@ -388,7 +374,8 @@ impl SpatialHashGrid {
         let mut limit_d_sq = initial_limit_d_sq;
         if let Some(c) = Self::coord_to_cell(q.d, self.inv_cell_size) {
             let (mut visited, mut visited_len) = ([0u32; 27], 0usize);
-            for &o in &NEIGHBOR_OFFSETS_27 {
+            for &o_raw in &NEIGHBOR_OFFSETS_27 {
+                let o = (i32::from(o_raw.0), i32::from(o_raw.1), i32::from(o_raw.2));
                 if (o.0 != 0 || o.1 != 0 || o.2 != 0)
                     && self.cell_min_dist_sq(q.d, c, o) > limit_d_sq
                 {

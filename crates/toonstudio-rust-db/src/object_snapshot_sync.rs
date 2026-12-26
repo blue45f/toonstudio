@@ -44,6 +44,17 @@ pub struct SnapshotManifest {
     pub byte_len: usize,
 }
 
+/// DB 뮤텍스 밖에서 아카이브 인코딩·체크섬을 수행하기 위한 일관 원시 스냅샷 버퍼.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawConsistentSnapshot {
+    pub timeline_id: [u8; 16],
+    pub snapshot_lsn: u64,
+    pub created_at_ms: u64,
+    pub page_count: u32,
+    pub metadata: String,
+    pub raw_pages: Vec<u8>,
+}
+
 /// 스냅샷 복원 통계.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SnapshotRestoreStats {
@@ -85,6 +96,106 @@ pub fn encode_snapshot_archive(
     out.extend_from_slice(&digest);
     let sha_hex = bytes_to_hex(&digest);
     Ok((out, sha_hex, payload_crc32))
+}
+
+pub fn encode_snapshot_archive_raw(
+    raw_pages: &[u8],
+    snapshot_lsn: u64,
+    created_at_ms: u64,
+    metadata: &str,
+) -> Result<(Vec<u8>, String, u32), ToonDbError> {
+    if raw_pages.is_empty() || !raw_pages.len().is_multiple_of(PAGE_SIZE) {
+        return Err(ToonDbError::SnapshotIntegrity(
+            "유효하지 않은 스냅샷 원시 페이지 버퍼 길이입니다".into(),
+        ));
+    }
+    let page_count = u32::try_from(raw_pages.len() / PAGE_SIZE)
+        .map_err(|_| ToonDbError::SnapshotIntegrity("스냅샷 페이지 수 오버플로".into()))?;
+    let meta_bytes = metadata.as_bytes();
+    let total_len = SNAPSHOT_HEADER_SIZE
+        .checked_add(meta_bytes.len())
+        .and_then(|v| v.checked_add(raw_pages.len()))
+        .and_then(|v| v.checked_add(SNAPSHOT_TRAILER_SIZE))
+        .ok_or_else(|| ToonDbError::SnapshotIntegrity("스냅샷 크기 계산 오버플로".into()))?;
+    let mut out = Vec::with_capacity(total_len);
+    out.resize(SNAPSHOT_HEADER_SIZE, 0);
+    out.extend_from_slice(meta_bytes);
+    out.extend_from_slice(raw_pages);
+    let payload_crc32 = crc32_ieee(&out[SNAPSHOT_HEADER_SIZE..]);
+    write_snapshot_header(
+        &mut out[0..SNAPSHOT_HEADER_SIZE],
+        page_count,
+        snapshot_lsn,
+        created_at_ms,
+        meta_bytes.len() as u32,
+        payload_crc32,
+    );
+    let digest = sha256(&out);
+    out.extend_from_slice(&digest);
+    let sha_hex = bytes_to_hex(&digest);
+    Ok((out, sha_hex, payload_crc32))
+}
+
+pub fn capture_raw_consistent_snapshot<D: PageDevice>(
+    pager: &mut PagerBufferPool<D>,
+    snapshot_lsn: u64,
+    created_at_ms: u64,
+    metadata: &str,
+) -> Result<RawConsistentSnapshot, ToonDbError> {
+    pager.flush_all()?;
+    let hdr = pager.header();
+    let page_count = pager.device().page_count()?;
+    if page_count == 0 {
+        return Err(ToonDbError::SnapshotIntegrity(
+            "빈 데이터베이스 페이지는 스냅샷으로 캡처할 수 없습니다".into(),
+        ));
+    }
+    let total_bytes = (page_count as usize)
+        .checked_mul(PAGE_SIZE)
+        .ok_or_else(|| ToonDbError::SnapshotIntegrity("스냅샷 크기 계산 오버플로".into()))?;
+    let mut raw_pages = vec![0u8; total_bytes];
+    let mut page_buf = [0u8; PAGE_SIZE];
+    for pid in 0..page_count {
+        pager.device().read_page(pid, &mut page_buf)?;
+        let off = (pid as usize) * PAGE_SIZE;
+        raw_pages[off..off + PAGE_SIZE].copy_from_slice(&page_buf);
+    }
+    Ok(RawConsistentSnapshot {
+        timeline_id: hdr.timeline_id,
+        snapshot_lsn,
+        created_at_ms,
+        page_count,
+        metadata: metadata.to_string(),
+        raw_pages,
+    })
+}
+
+pub fn encode_raw_snapshot(
+    snapshot: &RawConsistentSnapshot,
+    key_prefix: &str,
+) -> Result<(SnapshotManifest, Vec<u8>), ToonDbError> {
+    let (archive, sha256_hex, payload_crc32) = encode_snapshot_archive_raw(
+        &snapshot.raw_pages,
+        snapshot.snapshot_lsn,
+        snapshot.created_at_ms,
+        &snapshot.metadata,
+    )?;
+    let prefix = key_prefix.trim_end_matches('/');
+    let key = format!(
+        "{prefix}/lsn-{:012}-{}.tssnap",
+        snapshot.snapshot_lsn,
+        &sha256_hex[..16]
+    );
+    let manifest = SnapshotManifest {
+        key,
+        sha256_hex,
+        payload_crc32,
+        page_count: snapshot.page_count,
+        snapshot_lsn: snapshot.snapshot_lsn,
+        created_at_ms: snapshot.created_at_ms,
+        byte_len: archive.len(),
+    };
+    Ok((manifest, archive))
 }
 fn write_snapshot_header(
     hdr: &mut [u8],
@@ -310,31 +421,16 @@ pub fn export_pager_snapshot<D: PageDevice, T: SnapshotTransport>(
     created_at_ms: u64,
     metadata: &str,
 ) -> Result<SnapshotManifest, ToonDbError> {
-    pager.flush_all()?;
-    let page_count = pager.device().page_count()?;
-    let mut pages = Vec::with_capacity(page_count as usize);
-    for pid in 0..page_count {
-        let mut buf = [0u8; PAGE_SIZE];
-        pager.device().read_page(pid, &mut buf)?;
-        pages.push(buf);
-    }
-    let (archive, sha256_hex, payload_crc32) =
-        encode_snapshot_archive(&pages, snapshot_lsn, created_at_ms, metadata)?;
-    let prefix = key_prefix.trim_end_matches('/');
-    let key = format!(
-        "{prefix}/lsn-{snapshot_lsn:012}-{}.tssnap",
-        &sha256_hex[..16]
-    );
-    transport.put_snapshot(&key, &archive, &sha256_hex, payload_crc32, created_at_ms)?;
-    Ok(SnapshotManifest {
-        key,
-        sha256_hex,
-        payload_crc32,
-        page_count,
-        snapshot_lsn,
-        created_at_ms,
-        byte_len: archive.len(),
-    })
+    let raw = capture_raw_consistent_snapshot(pager, snapshot_lsn, created_at_ms, metadata)?;
+    let (manifest, archive) = encode_raw_snapshot(&raw, key_prefix)?;
+    transport.put_snapshot(
+        &manifest.key,
+        &archive,
+        &manifest.sha256_hex,
+        manifest.payload_crc32,
+        manifest.created_at_ms,
+    )?;
+    Ok(manifest)
 }
 
 pub fn restore_pager_snapshot<D: PageDevice, T: SnapshotTransport>(

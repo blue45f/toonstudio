@@ -13,7 +13,6 @@ import { returnFromStudioEditorInBrowser } from "../workspace/editor-return-navi
 import { LazyStudioMenubarContent } from "../project/page-modal-lazy-boundaries";
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { useI18n } from "@/shared/lib/i18n";
-import { StudioToolBeltContent } from "../StudioToolBeltContent";
 import { studioPageCanvasWidth } from "../canvas/studio-page-canvas-size";
 import { StudioToolHintTarget } from "../inspector/StudioToolHint";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -28,6 +27,7 @@ import { StudioEditorErrorFeedback } from "./StudioModalErrorNotice";
 const StudioOptionsBars = lazyRetry(() => import("../StudioOptionsBars").then((module) => ({ default: module.StudioOptionsBars })), "StudioOptionsBars");
 const LazyStudioDrawingClarityBar = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityBar })), "StudioDrawingClarityBar");
 const LazyStudioExportPreflightReturnBanner = lazyRetry(() => import("./StudioExportPreflightReturnBanner").then((module) => ({ default: module.StudioExportPreflightReturnBanner })), "StudioExportPreflightReturnBanner");
+const StudioToolBeltContent = lazyRetry(() => import("../StudioToolBeltContent").then((module) => ({ default: module.StudioToolBeltContent })), "StudioToolBeltContent");
 
 export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
   const clarity = useStudioDrawingClarity();
@@ -36,11 +36,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
     activeCatalogBrush, activePage, activeServerAiProviderLabel, activeSurfaceReviewLocked, activeToolbarGroup,
     admittedBg3dOpen, admittedMannequinPoserOpen, admittedCharacterShaperOpen, admittedPoserVrmOpen,
     advancedFillActive, advancedFillUnsupportedReason, aiAssistTool, aiBgBusy, aiBgError, aiBgPrompt, aiBgSize,
-    aiCharacterBusy,
-    aiCharacterError,
-    aiCharacterPrompt,
-    aiCompositionDraft,
-    aiPaletteSuggestBusy,
+    aiCharacterBusy, aiCharacterError, aiCharacterPrompt, aiCompositionDraft, aiPaletteSuggestBusy,
     aiPaletteSuggestError,
     aiPaletteSuggestMood,
     aiPaletteSuggestSavedMsg,
@@ -708,6 +704,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           "max-lg:pointer-events-auto"
         )}
       >
+        <Suspense fallback={null}>
         <StudioToolBeltContent
           activePage={activePage}
           activeServerAiProviderLabel={activeServerAiProviderLabel}
@@ -923,6 +920,7 @@ export function StudioCuttoonEditorChrome(s: StudioCuttoonEditorViewSession) {
           zoom={zoom}
           stableHandlers={studioToolBeltContentHandlers}
         />
+        </Suspense>
       </StudioToolBelt>
 
       {pageEditLocked && !masterEditMode ? (

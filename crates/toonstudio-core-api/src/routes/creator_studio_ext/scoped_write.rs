@@ -9,7 +9,7 @@ use super::super::domain_store::run_ledger;
 use super::super::CoreState;
 use super::ledger::{CreatorStudioExtLedger, StoredScopedWritePolicy, StoredScopedWriteReceipt};
 use super::{
-    is_scoped_work_id, load_work_snapshot, parse_json_body, private_no_store_json,
+    is_scoped_work_id, load_work_access, parse_json_body, private_no_store_json,
     require_auth_forbidden, WorkAccess,
 };
 use crate::crypto::{format_iso8601_utc, parse_iso8601_ms, sha256_hex, unix_timestamp_ms};
@@ -118,7 +118,7 @@ pub(super) fn read_scoped_write(
     if !is_scoped_work_id(work_id) {
         return Err(ApiError::bad_request("작품 식별자 형식이 올바르지 않아요."));
     }
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .filter(|w| w.access.view)
         .ok_or_else(|| ApiError::forbidden("이 원고에 접근할 수 없어요."))?;
     let now_ms = unix_timestamp_ms();
@@ -179,7 +179,7 @@ pub(super) fn manage_scoped_write(
         .and_then(Value::as_object)
         .ok_or_else(|| ApiError::bad_request("command 객체가 필요해요."))?;
     let cmd_type = cmd.get("type").and_then(Value::as_str).unwrap_or("");
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .filter(|w| w.access.view)
         .ok_or_else(|| ApiError::forbidden("이 원고에 접근할 수 없어요."))?;
     if !work.access.manage_members && cmd_type != "handoff-role-pipeline" {

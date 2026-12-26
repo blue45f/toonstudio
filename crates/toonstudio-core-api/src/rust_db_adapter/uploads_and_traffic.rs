@@ -97,6 +97,9 @@ impl RustDbStorage {
     pub(super) fn db_traffic_event_count(&self) -> usize {
         self.cache.traffic_event_count()
     }
+    pub(super) fn db_with_traffic_events(&self, f: &mut dyn FnMut(&[TrafficEventRecord])) {
+        self.cache.with_traffic_events(f);
+    }
     pub(super) fn db_get_monthly_credits_snapshot(
         &self,
         user_id: Option<&str>,

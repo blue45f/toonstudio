@@ -7,14 +7,14 @@ use crate::record_codec::{ColumnType, DbValue};
 use crate::sql_ast::{
     ConflictAction, CreateIndexStmt, CreateTableStmt, InsertStmt, SqlExpr, SqlStatement,
 };
-use crate::sql_eval::{coerce_value_for_column, eval_expr, is_db_truthy, EvalScope};
+use crate::sql_eval::{coerce_value_for_column, eval_expr, is_db_truthy, ColMeta, EvalScope};
 use crate::sql_parser::parse_sql_script;
 pub(crate) use crate::sql_pk_lookup::check_unique_excluding;
 use crate::sql_pk_lookup::{
     check_unique_tuple_slice, compute_pk_bytes, find_conflict_row, has_non_pk_unique,
     recompute_pk_if_modified,
 };
-use crate::sql_query_exec::{project_returning_row, returning_column_names};
+use crate::sql_join_group::{project_returning_row, returning_column_names};
 use crate::storage_traits::{
     ExecuteOutput, HybridIndexSink, KnowledgeChunkEvent, MemoryFactEvent, PageDevice, ToonDbError,
     TxnId, WalJournalStore,
@@ -530,11 +530,7 @@ fn build_insert_row(
     txn_ts_ms: u64,
 ) -> Result<Vec<DbValue>, ToonDbError> {
     let mut row = vec![DbValue::Null; schema.columns.len()];
-    let empty_scope = EvalScope {
-        columns: &[],
-        excluded: None,
-        txn_ts_ms,
-    };
+    let empty_scope = EvalScope::empty(txn_ts_ms);
     let mut provided = vec![false; schema.columns.len()];
     for (&col_idx, expr) in col_positions.iter().zip(exprs.iter()) {
         let val = eval_expr(expr, &empty_scope, params)?;
@@ -583,17 +579,15 @@ pub(crate) fn validate_row_constraints(
         }
         return Ok(());
     }
-    let named: Vec<(Option<String>, String, DbValue)> = schema
+    let meta: Vec<ColMeta<'_>> = schema
         .columns
         .iter()
-        .zip(row.iter())
-        .map(|(c, v)| (Some(schema.name.clone()), c.name.clone(), v.clone()))
+        .map(|c| ColMeta {
+            table: Some(schema.name.as_str()),
+            name: c.name.as_str(),
+        })
         .collect();
-    let scope = EvalScope {
-        columns: &named,
-        excluded: None,
-        txn_ts_ms,
-    };
+    let scope = EvalScope::new(&meta, row, txn_ts_ms);
     for (col, val) in schema.columns.iter().zip(row.iter()) {
         if col.not_null && val.is_null() {
             return Err(ToonDbError::ConstraintViolation(format!(
@@ -633,21 +627,19 @@ fn apply_conflict_update(
     params: &[DbValue],
     txn_ts_ms: u64,
 ) -> Result<Option<Vec<DbValue>>, ToonDbError> {
-    let existing_named: Vec<(Option<String>, String, DbValue)> = schema
+    let meta: Vec<ColMeta<'_>> = schema
         .columns
         .iter()
-        .zip(old_row.iter())
-        .map(|(c, v)| (Some(schema.name.clone()), c.name.clone(), v.clone()))
-        .collect();
-    let excluded_named: Vec<(String, DbValue)> = schema
-        .columns
-        .iter()
-        .zip(excluded_row.iter())
-        .map(|(c, v)| (c.name.clone(), v.clone()))
+        .map(|c| ColMeta {
+            table: Some(schema.name.as_str()),
+            name: c.name.as_str(),
+        })
         .collect();
     let scope = EvalScope {
-        columns: &existing_named,
-        excluded: Some(&excluded_named),
+        meta: &meta,
+        values: old_row,
+        excluded_meta: Some(&meta),
+        excluded_values: Some(excluded_row),
         txn_ts_ms,
     };
     if let Some(cond) = where_clause {

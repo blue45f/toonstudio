@@ -4,8 +4,8 @@ import { getActiveI18nLocale, useBilingualI18nRevision } from "@/shared/lib/i18n
 import { readStudioLocalCanvasSeed, studioLocalCanvasSeedPage } from "../../workspace/local-canvas-seed";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import {
-  type StudioInteractionSfxPlayer, createInteractionSfxPlayer
+import type {
+  StudioInteractionSfxPlayer,
 } from "../../workspace/interaction-sfx-play";
 import { studioCreationLinkParams } from "../../creator-studio-links";
 import type { StudioAppSettings } from "../../studio-app-settings";
@@ -88,6 +88,30 @@ import type { LegacyStudioEditorAdapterProps } from "../../studio-legacy-editor-
 export interface EditorNavigationCrdtSliceDeps {
   readonly props: LegacyStudioEditorAdapterProps;
   readonly forwardSlots: EditorForwardSlots;
+}
+
+let cachedSfxPlayer: StudioInteractionSfxPlayer | null = null;
+let sfxPlayerLoading = false;
+
+function createLazyInteractionSfxPlayer(): StudioInteractionSfxPlayer {
+  return {
+    play(event) {
+      if (cachedSfxPlayer) return cachedSfxPlayer.play(event);
+      if (!sfxPlayerLoading) {
+        sfxPlayerLoading = true;
+        void import("../../workspace/interaction-sfx-play").then(
+          (mod) => {
+            cachedSfxPlayer = mod.createInteractionSfxPlayer();
+            cachedSfxPlayer.play(event);
+          },
+          () => {
+            sfxPlayerLoading = false;
+          },
+        );
+      }
+      return false;
+    },
+  };
 }
 
 export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavigationCrdtSliceDeps) {
@@ -259,7 +283,7 @@ export function useEditorNavigationCrdtSlice({ props, forwardSlots }: EditorNavi
   // 인터랙션 효과음 재생기 (캔버스·호스트 전용 — DOM 클릭은 useClickSfx가 맡는다).
   const interactionSfxPlayerRef = useRef<StudioInteractionSfxPlayer | null>(null);
   if (interactionSfxPlayerRef.current === null) {
-    interactionSfxPlayerRef.current = createInteractionSfxPlayer();
+    interactionSfxPlayerRef.current = createLazyInteractionSfxPlayer();
   }
   function removeMacroCommand(index: number) {
     setMacroSession((session) => removeStudioMacroCommand(session, index));

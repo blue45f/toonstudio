@@ -57,7 +57,7 @@ import { useStudioHybridDccSculptPointer } from "./useStudioHybridDccSculptPoint
 import type { StudioSculptGestureController } from "./studio-hybrid-dcc-sculpt-gesture";
 import type { StudioSculptGeometryPreview } from "./studio-hybrid-dcc-sculpt-stroke-session";
 
-import { createStudioHybridDccGeometryResource, type StudioHybridDccGeometryResource } from "./studio-hybrid-dcc-geometry-resource";
+import { createStudioHybridDccGeometryResource, tryUpdateStudioHybridDccGeometryInPlace, type StudioHybridDccGeometryResource } from "./studio-hybrid-dcc-geometry-resource";
 import type { StudioHybridDccWorkspace } from "./studio-hybrid-dcc-workspace";
 // eslint-disable-next-line react-refresh/only-export-components -- 기존 순수 snapshot 공개 API를 유지한다.
 export { deriveStudioHybridDccViewportSnapshot } from "./studio-hybrid-dcc-viewport-snapshot";
@@ -405,11 +405,14 @@ function StudioHybridDccAssetMesh({
     sourceMeshHash: asset.meshHash, sourceMeshRevision: asset.meshRevision, objectRef,
     controller: sculptGesture, legacyStroke: sculptStroke, onDraggingChange });
 
+  const resRef = useRef<{ key: string; res: StudioHybridDccGeometryResource } | null>(null);
   useEffect(() => {
+    const key = `${asset.assetId}:${normalMode}:${positions.length}:${indices.length}:${cornerUvs?.length ?? 0}:${cornerNormals?.length ?? 0}:${triangleMaterialSlots?.length ?? 0}:${asset.renderSource === "sculpt-preview" ? "p" : "a"}`;
+    if (resRef.current && asset.renderSource === "sculpt-preview" && resRef.current.key === key && tryUpdateStudioHybridDccGeometryInPlace(resRef.current.res, positions, indices, cornerNormals)) return;
     const next = createStudioHybridDccGeometryResource({ indices, normalMode, positions, cornerUvs, cornerNormals, triangleMaterialSlots }, STUDIO_HYBRID_DCC_RENDER_PROFILE.maxDetailedEdgeTriangles);
-    setResource(next);
-    return () => next.dispose();
-  }, [indices, normalMode, positions, cornerUvs, cornerNormals, triangleMaterialSlots]);
+    resRef.current?.res.dispose(); resRef.current = { key, res: next }; setResource(next);
+  }, [asset.assetId, asset.renderSource, indices, normalMode, positions, cornerUvs, cornerNormals, triangleMaterialSlots]);
+  useEffect(() => () => { resRef.current?.res.dispose(); resRef.current = null; }, []);
 
   if (!resource) return null;
   const componentCage = selectionMode !== "object";
@@ -417,17 +420,8 @@ function StudioHybridDccAssetMesh({
   const showWireOverlay = overlay === "material-wire" || componentCage || (uvChecker && selected);
 
   const object = (
-    <group
-      ref={objectRef}
-      position={asset.position}
-      rotation={asset.rotationEulerRad}
-      scale={asset.scale}
-    >
-      <mesh
-        geometry={resource.geometry}
-        castShadow
-        receiveShadow
-        {...sculptPointer}
+    <group ref={objectRef} position={asset.position} rotation={asset.rotationEulerRad} scale={asset.scale}>
+      <mesh geometry={resource.geometry} castShadow receiveShadow {...sculptPointer}
         onClick={(event) => handleStudioHybridDccViewportMeshClick(event, { asset, selectionMode, editingDisabled,
           sculpting: Boolean(sculptGesture || sculptStroke), canSelect, viewportSize, onSelect, onSelectComponent,
           onSelectionError, onBoundaryEndpointPick })}
@@ -450,7 +444,7 @@ function StudioHybridDccAssetMesh({
           />
         </mesh>
       ) : null}
-      {selected ? (
+      {selected && asset.renderSource !== "sculpt-preview" ? (
         <lineSegments geometry={resource.edges} renderOrder={4}>
           <lineBasicMaterial
             color={VIEWPORT_COLORS.wireSelected}

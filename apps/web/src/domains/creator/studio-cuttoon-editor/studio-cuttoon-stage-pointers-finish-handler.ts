@@ -131,6 +131,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
     salvageRejectedStroke(finished, "페이지 동기화", "previous-page-commit-pending");
     setError("이전 페이지의 획을 확정하지 못했어요. 현재 획은 상태 레일의 '획 복구'에 보관했어요.");
     discardDrawingPointerSession();
+    api.resetPredictionScratch?.();
     return false;
   }
   const sealStudioDrawReleaseInput: StudioCuttoonStagePointersApi["sealStudioDrawReleaseInput"] = (...args) => api.sealStudioDrawReleaseInput(...args);
@@ -224,6 +225,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
       });
       // 이전 GPU/자연매체의 확정 표면은 이 접촉이 소유하지 않는다. 일반 표면 정리를 호출하지 않는다.
       releaseDrawingPointerSession();
+      api.resetPredictionScratch?.();
       drawingRef.current = null;
       ((globalThis as Record<PropertyKey, unknown>)[Symbol.for("toonstudio.liveStrokeFoleyBridge")] as StudioLiveStrokeFoleyBridgeRuntime | undefined)?.studioLiveStrokeFoley.onStrokeEnd();
       stopQuickShapeTracking();
@@ -271,6 +273,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
         );
       } else {
         inkMeshLivePreviewRuntimeRef.current?.cancel();
+        api.resetPredictionScratch?.();
       }
       if (drawingRef.current && isCompleteStudioDrawOp(drawingRef.current)) {
         const completedDrawing = drawingRef.current;
@@ -323,6 +326,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
             finished.id,
             "물리 route가 시작 전에 거부됐어요.",
           );
+          api.resetPredictionScratch?.();
           return;
         }
         if (hasStudioCanonicalVNextQualityShadowRuntime()) {
@@ -363,6 +367,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
           salvageRejectedStroke(finished, "WebGPU 라이브 잉크", "final-seal-missing");
           completedLiveStrokeBackendAudit = false;
           discardDrawingPointerSession();
+          api.resetPredictionScratch?.();
           return;
         }
         const selectedOverlaySeal = liveWetInkDraftDirectRef.current
@@ -397,6 +402,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
               + "다른 렌더러를 선택한 뒤 새 획으로 다시 시도해 주세요.",
           );
           discardDrawingPointerSession();
+          api.resetPredictionScratch?.();
           return;
         }
         // WebGPU always leaves pointer-up through the receipt-gated deferred transaction. Even an
@@ -585,6 +591,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
       stopQuickShapeTracking();
       if (finishingStrokeId) livingInkWaterNoopStrokeIdsRef.current.delete(finishingStrokeId);
       // No error or stale tool ref may strand DOM capture or a predicted RAF after the stroke ends.
+      api.resetPredictionScratch?.();
       releaseDrawingPointerSession();
       drawingRef.current = null;
       ((globalThis as Record<PropertyKey, unknown>)[Symbol.for("toonstudio.liveStrokeFoleyBridge")] as StudioLiveStrokeFoleyBridgeRuntime | undefined)?.studioLiveStrokeFoley.onStrokeEnd();

@@ -28,12 +28,16 @@ describe("준비 대기 획의 실제 pointerup 배선", () => {
     const publisher = { flush: vi.fn(), cancel: vi.fn() };
     const releaseDrawingPointerSession = vi.fn();
     const endLiveResourceEdit = vi.fn();
+    const resetPredictionScratch = vi.fn();
     const host = {
       drawingRef, pendingStrokeAdmissionRef: { current: queue },
-      drawingPointerTransportRef: { current: { getSession: () => ({ pointerId: 7 }) } },
+      drawingPointerTransportRef: { current: { getSession: () => ({ pointerId: 7 }), consumeHandledNativeEnd: () => false } },
       drawingInputSettingsRef: { current: null }, drawingFixedRateFilterRef: { current: null },
       drawingStabilizerRef: { current: null }, drawingPrecisionStabilizerBridgeRef: { current: null },
       drawingThinLineInkInputRef: { current: null },
+      nodeEditDragRef: { current: null },
+      discardDrawingPointerSession: vi.fn(),
+      hideBrushCursor: vi.fn(),
       // 앞선 획의 권위가 아직 남아 있는 가장 위험한 입력 순서를 재현한다.
       gpuLiveInkPinnedRef: { current: true }, causalPostCorrectionStateRef: { current: { phase: "active" } },
       drawingCrdtPublisherRef: { current: publisher },
@@ -41,12 +45,16 @@ describe("준비 대기 획의 실제 pointerup 배선", () => {
       stopFixedRateStrokePump: vi.fn(), stopQuickShapeTracking: vi.fn(), scheduleLiveDrawPressure: vi.fn(),
       snapshotQuickShapeTracking: vi.fn(() => ({ held: false })),
     } as unknown as StudioCuttoonStagePointersHost;
-    const api = {} as StudioCuttoonStagePointersApi;
+    const api = {
+      resetPredictionScratch,
+      hideBrushCursor: vi.fn(),
+    } as unknown as StudioCuttoonStagePointersApi;
     bindStudioCuttoonStagePointersRelease(host, api);
     bindStudioCuttoonStagePointersFinish(host, api);
     api.finishDrawingPointer(null, { pointerId: 7, pointerType: "pen" } as PointerEvent, { consumeReleaseSample: false });
     expect(drawingRef.current).toBeNull();
     expect(releaseDrawingPointerSession).toHaveBeenCalledOnce();
+    expect(resetPredictionScratch).toHaveBeenCalledOnce();
     expect(endLiveResourceEdit).toHaveBeenCalledOnce();
     expect(clearDraftPreview).not.toHaveBeenCalled();
     expect(flushDirectLiveDraftNow).not.toHaveBeenCalled();
@@ -55,5 +63,61 @@ describe("준비 대기 획의 실제 pointerup 배선", () => {
     queue.pump();
     expect(admit).toHaveBeenCalledWith(stroke, true, expect.any(Function));
     queue.dispose();
+  });
+
+  it("pointercancel discards session and calls resetPredictionScratch", () => {
+    const discardDrawingPointerSession = vi.fn();
+    const resetPredictionScratch = vi.fn();
+    const host = {
+      drawingRef: { current: { id: "s-cancel", type: "draw", kind: "freehand", points: [0, 0] } },
+      drawingLastAuthoritativePointerRef: { current: null },
+      drawingPointerTransportRef: {
+        current: {
+          getSession: () => ({ pointerId: 7, pointerType: "touch", isPrimary: true, lastAuthoritativeSample: { pointerId: 7, pointerType: "touch" } }),
+          consumeHandledNativeEnd: () => false,
+        },
+      },
+      nodeEditDragRef: { current: null },
+      discardDrawingPointerSession,
+      hideBrushCursor: vi.fn(),
+    } as unknown as StudioCuttoonStagePointersHost;
+    const api = {
+      resetPredictionScratch,
+      hideBrushCursor: vi.fn(),
+    } as unknown as StudioCuttoonStagePointersApi;
+    bindStudioCuttoonStagePointersFinish(host, api);
+    api.onStagePointerCancel({
+      evt: { pointerId: 7, pointerType: "touch", isPrimary: true },
+      target: { getStage: () => null },
+    } as never);
+    expect(discardDrawingPointerSession).toHaveBeenCalledOnce();
+    expect(resetPredictionScratch).toHaveBeenCalledOnce();
+  });
+
+  it("pointercancel with handled native end still calls resetPredictionScratch", () => {
+    const resetPredictionScratch = vi.fn();
+    const host = {
+      drawingRef: { current: { id: "s-handled", type: "draw", kind: "freehand", points: [0, 0] } },
+      drawingLastAuthoritativePointerRef: { current: null },
+      drawingPointerTransportRef: {
+        current: {
+          getSession: () => ({ pointerId: 7, pointerType: "mouse", isPrimary: true, lastAuthoritativeSample: { pointerId: 7, pointerType: "mouse" } }),
+          consumeHandledNativeEnd: () => true,
+        },
+      },
+      nodeEditDragRef: { current: null },
+      discardDrawingPointerSession: vi.fn(),
+      hideBrushCursor: vi.fn(),
+    } as unknown as StudioCuttoonStagePointersHost;
+    const api = {
+      resetPredictionScratch,
+      hideBrushCursor: vi.fn(),
+    } as unknown as StudioCuttoonStagePointersApi;
+    bindStudioCuttoonStagePointersFinish(host, api);
+    api.onStagePointerCancel({
+      evt: { pointerId: 7, pointerType: "mouse", isPrimary: true },
+      target: { getStage: () => null },
+    } as never);
+    expect(resetPredictionScratch).toHaveBeenCalledOnce();
   });
 });

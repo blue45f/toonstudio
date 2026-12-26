@@ -1,12 +1,11 @@
 //! `feedback`, `community-participation`, `operation-policy`, `business-inquiry` 용 WAL 트랜잭션 및 롤백 헬퍼.
 
 use serde_json::{json, Value};
-use std::sync::atomic::AtomicUsize;
 use toonstudio_rust_db::{DbValue, ToonDbError, TxnId};
 
 use crate::crypto::sha256_hex;
 use crate::rust_db_adapter::upsert_kv_txn;
-use crate::rust_db_hydration::DbHandle;
+use crate::rust_db_hydration::{DbHandle, WriteFaultInjector};
 use crate::storage::InMemoryStorage;
 use crate::storage_domain_types::{
     BusinessInquiryRecord, FeedbackPostRecord, FeedbackProgressUpdateInput, FeedbackReplyRecord,
@@ -82,7 +81,7 @@ fn persist_feedback_reply_txn(
 
 pub(crate) fn create_feedback_post_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     input: NewFeedbackPostInput,
@@ -101,7 +100,7 @@ pub(crate) fn create_feedback_post_db(
 
 pub(crate) fn create_feedback_reply_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     input: NewFeedbackReplyInput,
     now_iso: &str,
@@ -133,7 +132,7 @@ pub(crate) fn create_feedback_reply_db(
 
 pub(crate) fn set_feedback_vote_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     post_id: &str,
     uid: &str,
@@ -179,7 +178,7 @@ pub(crate) fn set_feedback_vote_db(
 
 pub(crate) fn update_feedback_progress_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     input: FeedbackProgressUpdateInput,
     now_iso: &str,
@@ -218,7 +217,7 @@ pub(crate) fn update_feedback_progress_db(
 
 pub(crate) fn accept_participation_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     rec: ParticipationRecord,
 ) -> Result<bool, StorageError> {
@@ -256,7 +255,7 @@ pub(crate) fn accept_participation_db(
 
 pub(crate) fn withdraw_participation_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     submission_id: &str,
     withdrawal_hash: &str,
@@ -350,7 +349,7 @@ fn persist_op_policy_txn(
 
 pub(crate) fn apply_operation_policy_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     input: OperationPolicyApplyInput,
     fingerprint: Option<&str>,
@@ -416,7 +415,7 @@ fn persist_business_inquiry_txn(
 
 pub(crate) fn create_business_inquiry_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     input: NewBusinessInquiryInput,
     now_ms: u64,
@@ -442,7 +441,7 @@ pub(crate) fn create_business_inquiry_db(
 
 pub(crate) fn set_business_inquiry_status_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     actor_id: &str,
     inquiry_id: &str,

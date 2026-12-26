@@ -7,345 +7,100 @@
  * - `getReadyScene3dWasmKernel()`은 렌더 루프에서 동기 0-비용으로 준비된 커널을 반환한다.
  */
 
-export const MINIMAL_WASM64_PROBE_MODULE: Uint8Array = new Uint8Array([
-  0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
-  0x05, 0x04, 0x01, 0x05, 0x01, 0x02,
-  0x07, 0x0a, 0x01, 0x06, 0x6d, 0x65, 0x6d, 0x6f, 0x72, 0x79, 0x02, 0x00,
-]);
+import {
+  MINIMAL_WASM64_PROBE_MODULE,
+  SCENE3D_CULL_FLAG,
+  SCENE3D_DECODE_FLAG,
+  SCENE3D_KERNELS_EXPECTED_ABI,
+  SCENE3D_KERNELS_EXPECTED_CAPABILITIES,
+  SCENE3D_LIFT3D_EXPORT_NAME,
+  SCENE3D_LT_FUSED_EXPORT_NAME,
+  SCENE3D_REQUIRED_EXPORTS,
+  SCENE3D_SCREENTONE_PATTERN,
+  SCENE3D_VRM_GARMENT_CONFORM_EXPORT_NAME,
+  SCENE3D_VRM_GARMENT_PUSHOUT_EXPORT_NAME,
+  SCENE3D_VRM_UNDERMESH_TRIM_EXPORT_NAME,
+  SCENE3D_WASM32_URL,
+  SCENE3D_WASM64_URL,
+  SCENE3D_WASM_MEMORY64_FLAG,
+} from "./scene3d-wasm64-constants";
+import type {
+  LoadScene3dWasmBytesOptions,
+  PreloadScene3dWasmOptions,
+  Scene3dRawWasmFn,
+  Scene3dRgbaBytes,
+  Scene3dWasmKernel,
+  Scene3dWasmKernelMetadata,
+  Scene3dWasmRawAccess,
+} from "./scene3d-wasm64-types";
 
-export const SCENE3D_WASM64_URL = "/wasm/studio-wasm64-scene3d-kernels-memory64.wasm";
-export const SCENE3D_WASM32_URL = "/wasm/studio-wasm64-scene3d-kernels.wasm";
-export const SCENE3D_KERNELS_EXPECTED_ABI = 1;
-export const SCENE3D_KERNELS_EXPECTED_CAPABILITIES = 0x1f;
-export const SCENE3D_WASM_MEMORY64_FLAG = 0x04;
-
-export const SCENE3D_SCULPT_MODE = Object.freeze({ Grab: 0, Inflate: 1, Flatten: 2, Pinch: 3, Smooth: 4 } as const);
-export const SCENE3D_SYMMETRY_AXIS = Object.freeze({ None: 0, X: 1, Y: 2, Z: 4 } as const);
-export const SCENE3D_DECODE_FLAG = Object.freeze({ None: 0, FlipDepthY: 1, FlipColorY: 2 } as const);
-export const SCENE3D_TONE_MODE = Object.freeze({ FlatColor: 0, CelColor: 1, GrayscaleCel: 2, Screentone: 3 } as const);
-export const SCENE3D_SCREENTONE_PATTERN = Object.freeze({ Dot: 0, Line: 1, Crosshatch: 2, Noise: 3 } as const);
-export const SCENE3D_CULL_FLAG = Object.freeze({ None: 0, AutoCutaway: 1, NdcZeroToOne: 2 } as const);
-export const SCENE3D_ARCH_ROLE = Object.freeze({
-  Generic: 0, Ceiling: 1, WallFront: 2, WallLeft: 3, WallRight: 4,
-  WallBack: 5, Floor: 6, DoorDynamic: 7, WindowDynamic: 8, Pillar: 9,
-} as const);
-export const SCENE3D_VRAM_ACTION = Object.freeze({ KeepFull: 0, CompressBc1: 1, DownsampleMip: 2, Evict: 3 } as const);
-export const SCENE3D_LT_FUSED_EXPORT_NAME = "studio_scene3d_lt_fused_line_responses";
-export const SCENE3D_LT_FUSED_PARAMS_LEN = 15 as const;
-export const SCENE3D_LT_FUSED_FLAG = Object.freeze({
-  Masked: 1 << 0, ScaleAwareAccuracy: 1 << 1, DepthEnabled: 1 << 2, DepthOutlineOnly: 1 << 3,
-  HiddenLineRemoval: 1 << 4, InteriorSuppression: 1 << 5, TextureLineEnabled: 1 << 6,
-  OrthoProjection: 1 << 7, HasDepthProjection: 1 << 8, HasDistanceWidth: 1 << 9,
-} as const);
-export const SCENE3D_LIFT3D_EXPORT_NAME = "wasm_scene3d_lift3d_build_depth_and_symmetry";
-export const SCENE3D_VRM_GARMENT_CONFORM_EXPORT_NAME = "wasm_scene3d_conform_vrm_garment_to_body_f32";
-export const SCENE3D_VRM_GARMENT_PUSHOUT_EXPORT_NAME = "wasm_scene3d_resolve_vrm_garment_skin_pushout_f32";
-export const SCENE3D_VRM_UNDERMESH_TRIM_EXPORT_NAME = "wasm_scene3d_build_vrm_undermesh_trim_mask_u8";
-export const SCENE3D_LIFT3D_PARAMS_LEN = 5 as const;
-export const SCENE3D_LIFT3D_SUMMARY_LEN = 6 as const;
-export const SCENE3D_LIFT3D_PROFILE = Object.freeze({ Round: 0, Soft: 1, Slab: 2, Relief: 3 } as const);
-export const SCENE3D_LIFT3D_FLAG = Object.freeze({ RunDepth: 1 << 0, RunFindSymmetry: 1 << 1, RunApplySymmetry: 1 << 2, InvertRelief: 1 << 3, PinRim: 1 << 4, RequireConfident: 1 << 5 } as const);
-export type Scene3dLift3dProfileCode = (typeof SCENE3D_LIFT3D_PROFILE)[keyof typeof SCENE3D_LIFT3D_PROFILE];
-export type Scene3dRawWasmFn = (...args: (number | bigint)[]) => number | bigint | void;
-
-export type Scene3dWasmBackend = "wasm64" | "wasm32";
-export type Scene3dSculptModeCode = (typeof SCENE3D_SCULPT_MODE)[keyof typeof SCENE3D_SCULPT_MODE];
-export type Scene3dToneModeCode = (typeof SCENE3D_TONE_MODE)[keyof typeof SCENE3D_TONE_MODE];
-export type Scene3dScreentonePatternCode = (typeof SCENE3D_SCREENTONE_PATTERN)[keyof typeof SCENE3D_SCREENTONE_PATTERN];
-export type Scene3dVec3 = readonly [number, number, number];
-export type Scene3dRgbaBytes = Uint8Array | Uint8ClampedArray;
-
-export interface Scene3dWasmKernelMetadata {
-  readonly backend: Scene3dWasmBackend;
-  readonly addressBits: 64 | 32;
-  readonly memory64Active: boolean;
-  readonly memoryFlags: number;
-  readonly abiVersion: number;
-  readonly capabilities: number;
-  readonly wasmByteLength: number;
-  readonly resolvedUrl: string | null;
-}
-
-export interface Scene3dSkpDedupResult {
-  readonly indices: Uint32Array;
-  readonly keptIndexCount: number;
-  readonly removedTriangles: number;
-  readonly skipped: boolean;
-}
-
-export interface Scene3dSculptDeformInput {
-  readonly positions: Float32Array;
-  readonly normals?: Float32Array;
-  readonly csrOffsets?: Uint32Array;
-  readonly csrNeighbors?: Uint32Array;
-  readonly mode: Scene3dSculptModeCode;
-  readonly symmetryMask?: number;
-  readonly center: Scene3dVec3;
-  readonly delta?: Scene3dVec3;
-  readonly brushNormal?: Scene3dVec3;
-  readonly radius: number;
-  readonly strength: number;
-}
-
-export interface Scene3dWeldVerticesResult {
-  readonly positions: Float32Array;
-  readonly indices: Uint32Array;
-  readonly remap: Uint32Array;
-  readonly uniqueVertexCount: number;
-}
-
-export interface Scene3dDecodeDepthAndLumaInput {
-  readonly width: number;
-  readonly height: number;
-  readonly depthRgba?: Scene3dRgbaBytes;
-  readonly colorRgba?: Scene3dRgbaBytes;
-  readonly flipDepthY?: boolean;
-  readonly flipColorY?: boolean;
-}
-
-export interface Scene3dDecodeDepthAndLumaResult {
-  readonly depth: Float32Array | null;
-  readonly luma: Float32Array | null;
-  readonly pixelCount: number;
-}
-
-export interface Scene3dLiveInkGbufferInput {
-  readonly width: number;
-  readonly height: number;
-  readonly depth: Float32Array;
-  readonly normalRgba: Scene3dRgbaBytes;
-  readonly luma?: Float32Array;
-  readonly depthThreshold: number;
-  readonly depthSoftness: number;
-  readonly creaseCos: number;
-  readonly lineStrength: number;
-  readonly nearWidthPx: number;
-  readonly farWidthPx: number;
-  readonly lumaWeight?: number;
-  readonly hiddenLineRemoval?: boolean;
-}
-
-export interface Scene3dLiveInkGbufferResult {
-  readonly ink: Uint8Array;
-  readonly activePixels: number;
-}
-
-export interface Scene3dCelScreentoneInput {
-  readonly width: number;
-  readonly height: number;
-  readonly colorRgba: Scene3dRgbaBytes;
-  readonly luma: Float32Array;
-  readonly mode: Scene3dToneModeCode;
-  readonly pattern?: Scene3dScreentonePatternCode;
-  readonly levels: number;
-  readonly opacity: number;
-  readonly frequency?: number;
-  readonly angleDegrees?: number;
-  readonly waveAmount?: number;
-  readonly inkStrength?: number;
-  readonly windowX?: number;
-  readonly windowY?: number;
-}
-
-export interface Scene3dCelScreentoneResult {
-  readonly rgba: Uint8ClampedArray;
-  readonly visiblePixels: number;
-}
-
-export interface Scene3dFrustumCutawayInput {
-  readonly viewProj: Float32Array;
-  readonly cameraPos: Scene3dVec3;
-  readonly targetPos: Scene3dVec3;
-  readonly lodDistancesM: Scene3dVec3;
-  readonly cutawayOpacity: number;
-  readonly autoCutaway?: boolean;
-  readonly ndcZeroToOne?: boolean;
-  readonly boundsAndNormals: Float32Array;
-  readonly rolesAndGroups: Uint32Array;
-  readonly drawTemplates: Uint32Array;
-  readonly maxGroupSpans?: number;
-}
-
-export interface Scene3dFrustumCutawayResult {
-  readonly visibility: Uint8Array;
-  readonly opacity: Float32Array;
-  readonly lodTiers: Uint8Array;
-  readonly indirectDraws: Uint32Array;
-  readonly groupSpans: Uint32Array;
-  readonly visibleDrawCount: number;
-  readonly cutawayCount: number;
-  readonly groupCount: number;
-}
-
-export interface Scene3dFlatBvh {
-  readonly nodesBounds: Float32Array;
-  readonly nodesMeta: Uint32Array;
-  readonly primIndices: Uint32Array;
-  readonly nodeCount: number;
-  readonly primCount: number;
-}
-
-export interface Scene3dBvhRaycastResult {
-  readonly hitPrims: Uint32Array;
-  readonly hitCount: number;
-  readonly nodeCount: number;
-}
-
-export interface Scene3dVrmSpringBoneInput {
-  readonly chainMeta: Uint32Array;
-  readonly chainRoots: Float32Array;
-  readonly jointParams: Float32Array;
-  readonly jointState: Float32Array;
-  readonly colliders?: Float32Array;
-  readonly dt: number;
-  readonly settleEps: number;
-  readonly maxSteps: number;
-  readonly startStepIndex?: number;
-  readonly collisionIterations?: number;
-  readonly windDir?: Scene3dVec3;
-  readonly windStrength?: number;
-  readonly windTurbulence?: number;
-  readonly windSeed?: number;
-  readonly windPhase?: number;
-  readonly windPhaseStep?: number;
-  readonly includeWorldQuats?: boolean;
-}
-
-export interface Scene3dVrmSpringBoneResult {
-  readonly stepsExecuted: number;
-  readonly maxDelta: number;
-  readonly settled: boolean;
-  readonly worldQuats: Float32Array | null;
-}
-
-export interface Scene3dSparseMorphResult {
-  readonly positions: Float32Array;
-  readonly activeTargets: number;
-}
-
-export interface Scene3dVramPlanInput {
-  readonly texBytes: Uint32Array;
-  readonly distancesM: Float32Array;
-  readonly visibleFlags: Uint8Array;
-  readonly lastUsedTicks: Uint32Array;
-  readonly pinnedFlags: Uint8Array;
-  readonly currentTick: number;
-  readonly budgetBytes: bigint | number;
-}
-
-export interface Scene3dVramPlanResult {
-  readonly actions: Uint8Array;
-  readonly savedBytes: Uint32Array;
-  readonly initialBytes: bigint;
-  readonly finalResidentBytes: bigint;
-  readonly totalSavedBytes: bigint;
-  readonly downgradedCount: number;
-}
-
-export interface Scene3dStitchHaloTileInput {
-  readonly tileRgba: Scene3dRgbaBytes;
-  readonly tileWidth: number;
-  readonly tileHeight: number;
-  readonly cropX: number;
-  readonly cropY: number;
-  readonly copyWidth: number;
-  readonly copyHeight: number;
-  readonly dstRgba: Scene3dRgbaBytes;
-  readonly fullWidth: number;
-  readonly fullHeight: number;
-  readonly dstX: number;
-  readonly dstY: number;
-}
-
-export interface Scene3dWasmRawAccess {
-  readonly memory: WebAssembly.Memory;
-  readonly exports: WebAssembly.Exports;
-  readonly memory64Active: boolean;
-  readonly extCapabilities: number;
-  readonly hasFusedLtLineResponses: boolean;
-  readonly hasLift3dDepthAndSymmetry: boolean;
-  readonly lift3dBuildDepthAndSymmetry: Scene3dRawWasmFn | null;
-  readonly hasVrmGarmentConformOps: boolean;
-  readonly conformVrmGarmentToBody: Scene3dRawWasmFn | null;
-  readonly resolveVrmGarmentSkinPushout: Scene3dRawWasmFn | null;
-  readonly buildVrmUndermeshTrimMask: Scene3dRawWasmFn | null;
-  readonly nullPtr: number | bigint;
-  readonly toUsize: (n: number) => number | bigint;
-  readonly toOffset: (ptr: number | bigint) => number;
-  readonly alloc: (bytes: number, align?: number) => number | bigint;
-  readonly free: (ptr: number | bigint, bytes: number, align?: number) => void;
-  readonly allocSlab: (bytes: number, align?: number) => number | bigint;
-  readonly resetSlab: () => number;
-  readonly isDisposed: () => boolean;
-  readonly onDispose: (listener: () => void) => () => void;
-}
-
-export interface Scene3dWasmKernel {
-  readonly backend: Scene3dWasmBackend;
-  readonly addressBits: 64 | 32;
-  readonly memory64Active: boolean;
-  readonly getMetadata: () => Scene3dWasmKernelMetadata;
-  readonly getRawAccess: () => Scene3dWasmRawAccess;
-  readonly getSlabUsedBytes: () => number;
-  readonly resetSlabArena: () => number;
-  readonly skpDedupOrientedTriangles: (
-    positions: Float32Array, normals: Float32Array, uvs: Float32Array, indices: Uint32Array, maxTriangles?: number,
-  ) => Scene3dSkpDedupResult;
-  readonly sculptDeformSymmetric: (input: Scene3dSculptDeformInput) => number;
-  readonly recomputeAreaWeightedNormals: (positions: Float32Array, indices: Uint32Array) => Float32Array;
-  readonly weldQuantizedVertices: (positions: Float32Array, indices: Uint32Array, epsilon: number) => Scene3dWeldVerticesResult;
-  readonly decodeThreeRgbaDepthAndLuma: (input: Scene3dDecodeDepthAndLumaInput) => Scene3dDecodeDepthAndLumaResult;
-  readonly extractGbufferLiveInk: (input: Scene3dLiveInkGbufferInput) => Scene3dLiveInkGbufferResult;
-  readonly renderCelAndScreentone: (input: Scene3dCelScreentoneInput) => Scene3dCelScreentoneResult;
-  readonly cullFrustumCutawayAndPackIndirect: (input: Scene3dFrustumCutawayInput) => Scene3dFrustumCutawayResult;
-  readonly buildFlatBvh3d: (primAabbs: Float32Array) => Scene3dFlatBvh;
-  readonly raycastFlatBvh3d: (
-    bvh: Scene3dFlatBvh, rayOrigin: Scene3dVec3, rayDir: Scene3dVec3, tMin: number, tMax: number, maxHits?: number,
-  ) => Scene3dBvhRaycastResult;
-  readonly buildAndRaycastFlatBvh3d: (
-    primAabbs: Float32Array, rayOrigin: Scene3dVec3, rayDir: Scene3dVec3, tMin: number, tMax: number, maxHits?: number,
-  ) => Scene3dBvhRaycastResult;
-  readonly settleVrmSpringBoneChains: (input: Scene3dVrmSpringBoneInput) => Scene3dVrmSpringBoneResult;
-  readonly accumulateSparseMorphTargets: (
-    basePositions: Float32Array, targetDeltas: Float32Array, weights: Float32Array, weightEps?: number,
-  ) => Scene3dSparseMorphResult;
-  readonly planVramResidencyActions: (input: Scene3dVramPlanInput) => Scene3dVramPlanResult;
-  readonly stitchHaloTileRgba: (input: Scene3dStitchHaloTileInput) => number;
-  readonly dispose: () => void;
-}
-
-export interface LoadScene3dWasmBytesOptions {
-  readonly expectMemory64?: boolean;
-  readonly resolvedUrl?: string | null;
-  readonly registerReady?: boolean;
-}
-
-export interface PreloadScene3dWasmOptions {
-  readonly wasm64Url?: string;
-  readonly wasm32Url?: string;
-  readonly forceBackend?: "auto" | Scene3dWasmBackend;
-  readonly fetchFn?: typeof fetch;
-  readonly validateFn?: (bytes: Uint8Array) => boolean;
-}
+export {
+  MINIMAL_WASM64_PROBE_MODULE,
+  SCENE3D_ARCH_ROLE,
+  SCENE3D_CULL_FLAG,
+  SCENE3D_DECODE_FLAG,
+  SCENE3D_KERNELS_EXPECTED_ABI,
+  SCENE3D_KERNELS_EXPECTED_CAPABILITIES,
+  SCENE3D_LIFT3D_EXPORT_NAME,
+  SCENE3D_LIFT3D_FLAG,
+  SCENE3D_LIFT3D_PARAMS_LEN,
+  SCENE3D_LIFT3D_PROFILE,
+  SCENE3D_LIFT3D_SUMMARY_LEN,
+  SCENE3D_LT_FUSED_EXPORT_NAME,
+  SCENE3D_LT_FUSED_FLAG,
+  SCENE3D_LT_FUSED_PARAMS_LEN,
+  SCENE3D_REQUIRED_EXPORTS,
+  SCENE3D_SCREENTONE_PATTERN,
+  SCENE3D_SCULPT_MODE,
+  SCENE3D_SYMMETRY_AXIS,
+  SCENE3D_TONE_MODE,
+  SCENE3D_VRAM_ACTION,
+  SCENE3D_VRM_GARMENT_CONFORM_EXPORT_NAME,
+  SCENE3D_VRM_GARMENT_PUSHOUT_EXPORT_NAME,
+  SCENE3D_VRM_UNDERMESH_TRIM_EXPORT_NAME,
+  SCENE3D_WASM32_URL,
+  SCENE3D_WASM64_URL,
+  SCENE3D_WASM_MEMORY64_FLAG,
+} from "./scene3d-wasm64-constants";
+export type {
+  LoadScene3dWasmBytesOptions,
+  PreloadScene3dWasmOptions,
+  Scene3dBvhRaycastResult,
+  Scene3dCelScreentoneInput,
+  Scene3dCelScreentoneResult,
+  Scene3dDecodeDepthAndLumaInput,
+  Scene3dDecodeDepthAndLumaResult,
+  Scene3dFlatBvh,
+  Scene3dFrustumCutawayInput,
+  Scene3dFrustumCutawayResult,
+  Scene3dLift3dProfileCode,
+  Scene3dLiveInkGbufferInput,
+  Scene3dLiveInkGbufferResult,
+  Scene3dRawWasmFn,
+  Scene3dRgbaBytes,
+  Scene3dScreentonePatternCode,
+  Scene3dSculptDeformInput,
+  Scene3dSculptModeCode,
+  Scene3dSkpDedupResult,
+  Scene3dSparseMorphResult,
+  Scene3dStitchHaloTileInput,
+  Scene3dToneModeCode,
+  Scene3dVec3,
+  Scene3dVramPlanInput,
+  Scene3dVramPlanResult,
+  Scene3dVrmSpringBoneInput,
+  Scene3dVrmSpringBoneResult,
+  Scene3dWasmBackend,
+  Scene3dWasmKernel,
+  Scene3dWasmKernelMetadata,
+  Scene3dWasmRawAccess,
+  Scene3dWeldVerticesResult,
+} from "./scene3d-wasm64-types";
 
 type WasmPtr = number | bigint;
 type RawWasmFn = (...args: WasmPtr[]) => WasmPtr | void;
 
 const SLAB_LIMIT_BYTES = 32 * 1024 * 1024;
-export const SCENE3D_REQUIRED_EXPORTS: readonly string[] = Object.freeze([
-  "memory", "wasm_scene3d_kernels_abi_version", "wasm_scene3d_kernels_capabilities",
-  "wasm_pointer_width_bits", "wasm_alloc", "wasm_free",
-  "wasm_alloc_slab", "wasm_reset_slab_arena", "wasm_slab_arena_used_bytes",
-  "wasm_scene3d_skp_dedup_oriented_triangles", "wasm_scene3d_sculpt_deform_symmetric_f32",
-  "wasm_scene3d_recompute_area_weighted_normals_f32", "wasm_scene3d_weld_quantized_vertices_f32",
-  "wasm_scene3d_decode_three_rgba_depth_and_luma", "wasm_scene3d_extract_gbuffer_live_ink_u8",
-  "wasm_scene3d_render_cel_and_screentone_rgba", "wasm_scene3d_cull_frustum_cutaway_and_pack_indirect",
-  "wasm_scene3d_build_flat_bvh_3d", "wasm_scene3d_raycast_flat_bvh_3d",
-  "wasm_scene3d_build_and_raycast_flat_bvh_3d", "wasm_scene3d_settle_vrm_springbone_chains_f32",
-  "wasm_scene3d_accumulate_sparse_morph_targets_simd", "wasm_scene3d_plan_vram_residency_actions",
-  "wasm_scene3d_stitch_halo_tile_rgba",
-  SCENE3D_VRM_GARMENT_CONFORM_EXPORT_NAME, SCENE3D_VRM_GARMENT_PUSHOUT_EXPORT_NAME, SCENE3D_VRM_UNDERMESH_TRIM_EXPORT_NAME,
-]);
 
 let cachedMemory64Support: boolean | null = null;
 let readyKernelSingleton: Scene3dWasmKernel | null = null;
@@ -599,13 +354,38 @@ export async function loadScene3dWasmKernelFromBytes(
 
     decodeThreeRgbaDepthAndLuma: (input) => withFrame((s) => {
       const px = input.width * input.height;
+      if (input.outDepth && input.outDepth.length !== px) {
+        throw new RangeError("outDepth 버퍼 길이가 픽셀 수와 일치하지 않습니다.");
+      }
+      if (input.outLuma && input.outLuma.length !== px) {
+        throw new RangeError("outLuma 버퍼 길이가 픽셀 수와 일치하지 않습니다.");
+      }
+      if (input.depthRgba && input.colorRgba && input.outDepth && input.outLuma) {
+        const dStart = input.outDepth.byteOffset;
+        const dEnd = dStart + input.outDepth.byteLength;
+        const lStart = input.outLuma.byteOffset;
+        const lEnd = lStart + input.outLuma.byteLength;
+        if (input.outDepth === input.outLuma || (input.outDepth.buffer === input.outLuma.buffer && dStart < lEnd && lStart < dEnd)) {
+          throw new RangeError("outDepth와 outLuma 버퍼는 동일하거나 바이트 범위가 겹칠 수 없습니다.");
+        }
+      }
       const dInPtr = input.depthRgba ? s.putU8(input.depthRgba) : s.nullPtr;
       const cInPtr = input.colorRgba ? s.putU8(input.colorRgba) : s.nullPtr;
       const dOutPtr = input.depthRgba ? s.alloc(px * 4) : s.nullPtr;
       const lOutPtr = input.colorRgba ? s.alloc(px * 4) : s.nullPtr;
       const flipFlags = (input.flipDepthY ? SCENE3D_DECODE_FLAG.FlipDepthY : 0) | (input.flipColorY ? SCENE3D_DECODE_FLAG.FlipColorY : 0);
       const pixelCount = checkRc(call("wasm_scene3d_decode_three_rgba_depth_and_luma", input.width, input.height, dInPtr, cInPtr, flipFlags, dOutPtr, lOutPtr), "decode_depth_luma");
-      return { depth: input.depthRgba ? s.readF32(dOutPtr, px) : null, luma: input.colorRgba ? s.readF32(lOutPtr, px) : null, pixelCount };
+      let depth: Float32Array | null = null;
+      if (input.depthRgba) {
+        if (input.outDepth) { s.readF32Into(dOutPtr, input.outDepth); depth = input.outDepth; }
+        else depth = s.readF32(dOutPtr, px);
+      }
+      let luma: Float32Array | null = null;
+      if (input.colorRgba) {
+        if (input.outLuma) { s.readF32Into(lOutPtr, input.outLuma); luma = input.outLuma; }
+        else luma = s.readF32(lOutPtr, px);
+      }
+      return { depth, luma, pixelCount };
     }),
 
     extractGbufferLiveInk: (input) => withFrame((s) => {
@@ -718,13 +498,29 @@ export async function loadScene3dWasmKernelFromBytes(
     }),
 
     stitchHaloTileRgba: (input) => withFrame((s) => {
-      const tilePtr = s.putU8(input.tileRgba), dstPtr = s.putU8(input.dstRgba);
+      const { tileWidth, tileHeight, cropX, cropY, copyWidth, copyHeight, fullWidth, fullHeight, dstX, dstY, tileRgba, dstRgba } = input;
+      if (
+        !Number.isSafeInteger(tileWidth) || !Number.isSafeInteger(tileHeight) || tileWidth <= 0 || tileHeight <= 0
+        || !Number.isSafeInteger(fullWidth) || !Number.isSafeInteger(fullHeight) || fullWidth <= 0 || fullHeight <= 0
+        || !Number.isSafeInteger(cropX) || !Number.isSafeInteger(cropY) || cropX < 0 || cropY < 0
+        || !Number.isSafeInteger(copyWidth) || !Number.isSafeInteger(copyHeight) || copyWidth < 0 || copyHeight < 0
+        || !Number.isSafeInteger(dstX) || !Number.isSafeInteger(dstY) || dstX < 0 || dstY < 0
+        || tileRgba.byteLength !== tileWidth * tileHeight * 4 || dstRgba.byteLength !== fullWidth * fullHeight * 4
+        || cropX + copyWidth > tileWidth || cropY + copyHeight > tileHeight
+        || dstX + copyWidth > fullWidth || dstY + copyHeight > fullHeight
+      ) {
+        throw new Error("scene3d WASM 커널 호출 실패(stitch_halo_tile): invalid bounds");
+      }
+      if (copyWidth === 0 || copyHeight === 0) return 0;
+      const stripStart = dstY * fullWidth * 4;
+      const rowStrip = dstRgba.subarray(stripStart, stripStart + copyHeight * fullWidth * 4);
+      const tilePtr = s.putU8(tileRgba), dstPtr = s.putU8(rowStrip);
       const stitched = checkRc(call(
         "wasm_scene3d_stitch_halo_tile_rgba",
-        tilePtr, input.tileWidth, input.tileHeight, input.cropX, input.cropY, input.copyWidth, input.copyHeight,
-        dstPtr, input.fullWidth, input.fullHeight, input.dstX, input.dstY,
+        tilePtr, tileWidth, tileHeight, cropX, cropY, copyWidth, copyHeight,
+        dstPtr, fullWidth, copyHeight, dstX, 0,
       ), "stitch_halo_tile");
-      s.readU8Into(dstPtr, input.dstRgba);
+      s.readU8Into(dstPtr, rowStrip);
       return stitched;
     }),
 

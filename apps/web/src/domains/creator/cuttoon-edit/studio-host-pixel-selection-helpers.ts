@@ -30,9 +30,10 @@ import {
   type PixelSelectionHistoryOperation,
 } from "../workspace/pixel-selection-session-history";
 import {
-  buildQuickMaskTintPixels,
   quickMaskRasterSize,
   selectionToMask,
+  writeQuickMaskTintPixels,
+  type QuickMaskDirtyRect,
 } from "../workspace/quick-mask";
 import { quickSelectionToleranceFromSlider } from "../studio-quick-selection";
 import { readMagicWandOptions } from "../selection/magic-wand-options";
@@ -386,12 +387,27 @@ export function runStudioMagneticLassoFieldEffect({
   })();
 }
 
+interface StudioQuickMaskTintBuffers {
+  readonly canvases: [HTMLCanvasElement, HTMLCanvasElement];
+  readonly contexts: [CanvasRenderingContext2D, CanvasRenderingContext2D];
+  readonly imageData: ImageData;
+  readonly width: number;
+  readonly height: number;
+  readonly pendingDirtyFor: [QuickMaskDirtyRect | null, QuickMaskDirtyRect | null];
+  activeIndex: 0 | 1;
+  maskRef: Uint8ClampedArray;
+  color: string;
+  opacity: number;
+}
+
 export interface StudioQuickMaskSession {
   elId: string;
   maskW: number;
   maskH: number;
   featherScale: number;
   mask: Uint8ClampedArray;
+  pendingTintDirty?: QuickMaskDirtyRect | null;
+  tintBuffers?: StudioQuickMaskTintBuffers;
 }
 
 export type StudioPixelSelectionActivationKind =
@@ -507,30 +523,167 @@ export async function runStudioQuickSelectionStrokeStart<TTicket, TSession exten
   await input.scanSession(session);
 }
 
+function clampQuickMaskDirtyRect(
+  dirty: QuickMaskDirtyRect,
+  width: number,
+  height: number,
+): QuickMaskDirtyRect | null {
+  if (
+    !Number.isFinite(width)
+    || !Number.isFinite(height)
+    || width <= 0
+    || height <= 0
+    || !Number.isFinite(dirty.x0)
+    || !Number.isFinite(dirty.y0)
+    || !Number.isFinite(dirty.x1)
+    || !Number.isFinite(dirty.y1)
+  ) {
+    return null;
+  }
+  const x0 = Math.max(0, Math.min(width - 1, Math.floor(dirty.x0)));
+  const y0 = Math.max(0, Math.min(height - 1, Math.floor(dirty.y0)));
+  const x1 = Math.max(x0, Math.min(width - 1, Math.ceil(dirty.x1)));
+  const y1 = Math.max(y0, Math.min(height - 1, Math.ceil(dirty.y1)));
+  return { x0, y0, x1, y1 };
+}
+
+function unionQuickMaskDirtyRects(
+  a: QuickMaskDirtyRect | null,
+  b: QuickMaskDirtyRect | null,
+): QuickMaskDirtyRect | null {
+  if (!a) return b;
+  if (!b) return a;
+  return {
+    x0: Math.min(a.x0, b.x0),
+    y0: Math.min(a.y0, b.y0),
+    x1: Math.max(a.x1, b.x1),
+    y1: Math.max(a.y1, b.y1),
+  };
+}
+
+function rectContainsQuickMaskDirtyRect(
+  outer: QuickMaskDirtyRect,
+  inner: QuickMaskDirtyRect,
+): boolean {
+  return outer.x0 <= inner.x0 && outer.y0 <= inner.y0 && outer.x1 >= inner.x1 && outer.y1 >= inner.y1;
+}
+
 export function runStudioRefreshQuickMaskTint(input: {
   readonly session: StudioQuickMaskSession | null;
   readonly color: string;
   readonly opacity: number;
   readonly setTintCanvas: (canvas: HTMLCanvasElement | null) => void;
+  readonly dirty?: QuickMaskDirtyRect | null;
 }): void {
-  if (!input.session) {
+  const { session } = input;
+  if (!session) {
     input.setTintCanvas(null);
     return;
   }
-  const canvas = document.createElement("canvas");
-  canvas.width = input.session.maskW;
-  canvas.height = input.session.maskH;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return;
-  const image = ctx.createImageData(input.session.maskW, input.session.maskH);
-  image.data.set(
-    buildQuickMaskTintPixels(input.session.mask, input.session.maskW, input.session.maskH, {
+  const hasExplicitDirty = Object.prototype.hasOwnProperty.call(input, "dirty");
+  const rawDirty = hasExplicitDirty ? input.dirty : session.pendingTintDirty;
+  session.pendingTintDirty = undefined;
+
+  const { maskW: width, maskH: height, mask } = session;
+  const existing = session.tintBuffers;
+  const canIncremental =
+    existing !== undefined
+    && existing.width === width
+    && existing.height === height
+    && existing.maskRef === mask
+    && existing.color === input.color
+    && existing.opacity === input.opacity;
+
+  if (canIncremental && rawDirty === null) {
+    return;
+  }
+
+  if (canIncremental && rawDirty !== undefined && rawDirty !== null) {
+    const dirty = clampQuickMaskDirtyRect(rawDirty, width, height);
+    if (!dirty) return;
+    writeQuickMaskTintPixels(
+      existing.imageData.data,
+      mask,
+      width,
+      height,
+      { color: input.color, opacity: input.opacity },
+      dirty,
+    );
+    const nextIndex: 0 | 1 = existing.activeIndex === 0 ? 1 : 0;
+    const prevIndex: 0 | 1 = existing.activeIndex;
+    const nextCtx = existing.contexts[nextIndex];
+    const stale = existing.pendingDirtyFor[nextIndex];
+    if (stale && !rectContainsQuickMaskDirtyRect(dirty, stale)) {
+      nextCtx.putImageData(
+        existing.imageData,
+        0,
+        0,
+        stale.x0,
+        stale.y0,
+        stale.x1 - stale.x0 + 1,
+        stale.y1 - stale.y0 + 1,
+      );
+    }
+    nextCtx.putImageData(
+      existing.imageData,
+      0,
+      0,
+      dirty.x0,
+      dirty.y0,
+      dirty.x1 - dirty.x0 + 1,
+      dirty.y1 - dirty.y0 + 1,
+    );
+    existing.pendingDirtyFor[nextIndex] = null;
+    existing.pendingDirtyFor[prevIndex] = unionQuickMaskDirtyRects(
+      existing.pendingDirtyFor[prevIndex],
+      dirty,
+    );
+    existing.activeIndex = nextIndex;
+    input.setTintCanvas(existing.canvases[nextIndex]);
+    return;
+  }
+
+  let buffers = existing && existing.width === width && existing.height === height ? existing : undefined;
+  let nextIndex: 0 | 1 = 0;
+  if (!buffers) {
+    const canvas0 = document.createElement("canvas");
+    const canvas1 = document.createElement("canvas");
+    canvas0.width = width;
+    canvas0.height = height;
+    canvas1.width = width;
+    canvas1.height = height;
+    const ctx0 = canvas0.getContext("2d");
+    const ctx1 = canvas1.getContext("2d");
+    if (!ctx0 || !ctx1) return;
+    buffers = {
+      canvases: [canvas0, canvas1],
+      contexts: [ctx0, ctx1],
+      imageData: ctx0.createImageData(width, height),
+      width,
+      height,
+      pendingDirtyFor: [null, null],
+      activeIndex: 0,
+      maskRef: mask,
       color: input.color,
       opacity: input.opacity,
-    }),
-  );
-  ctx.putImageData(image, 0, 0);
-  input.setTintCanvas(canvas);
+    };
+    session.tintBuffers = buffers;
+  } else {
+    nextIndex = buffers.activeIndex === 0 ? 1 : 0;
+    buffers.maskRef = mask;
+    buffers.color = input.color;
+    buffers.opacity = input.opacity;
+    buffers.pendingDirtyFor[0] = null;
+    buffers.pendingDirtyFor[1] = null;
+    buffers.activeIndex = nextIndex;
+  }
+  writeQuickMaskTintPixels(buffers.imageData.data, mask, width, height, {
+    color: input.color,
+    opacity: input.opacity,
+  });
+  buffers.contexts[0].putImageData(buffers.imageData, 0, 0);
+  buffers.contexts[1].putImageData(buffers.imageData, 0, 0);
+  input.setTintCanvas(buffers.canvases[nextIndex]);
 }
 
 export function runStudioEnterQuickMask(input: {

@@ -437,14 +437,35 @@ export function computeStudioImpastoReliefShading(
       let bottom: number;
       let bottomRight: number;
       if (rowInterior && x > 0 && x + 1 < width) {
-        topLeft = heights[aboveRow + x - 1]! * scale;
-        top = heights[aboveRow + x]! * scale;
-        topRight = heights[aboveRow + x + 1]! * scale;
-        left = heights[middleRow + x - 1]! * scale;
-        right = heights[middleRow + x + 1]! * scale;
-        bottomLeft = heights[belowRow + x - 1]! * scale;
-        bottom = heights[belowRow + x]! * scale;
-        bottomRight = heights[belowRow + x + 1]! * scale;
+        const h00 = heights[aboveRow + x - 1]!;
+        const h01 = heights[aboveRow + x]!;
+        const h02 = heights[aboveRow + x + 1]!;
+        const h10 = heights[middleRow + x - 1]!;
+        const h12 = heights[middleRow + x + 1]!;
+        const h20 = heights[belowRow + x - 1]!;
+        const h21 = heights[belowRow + x]!;
+        const h22 = heights[belowRow + x + 1]!;
+        if (
+          Number.isFinite(h00)
+          && h01 === h00
+          && h02 === h00
+          && h10 === h00
+          && h12 === h00
+          && h20 === h00
+          && h21 === h00
+          && h22 === h00
+        ) {
+          out[middleRow + x] = flatValue;
+          continue;
+        }
+        topLeft = h00 * scale;
+        top = h01 * scale;
+        topRight = h02 * scale;
+        left = h10 * scale;
+        right = h12 * scale;
+        bottomLeft = h20 * scale;
+        bottom = h21 * scale;
+        bottomRight = h22 * scale;
       } else {
         topLeft = heightAt(heights, width, height, x - 1, y - 1, scale);
         top = heightAt(heights, width, height, x, y - 1, scale);

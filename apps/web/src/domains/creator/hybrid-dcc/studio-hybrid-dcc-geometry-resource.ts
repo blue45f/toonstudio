@@ -20,6 +20,8 @@ export interface StudioHybridDccGeometryResourceInput {
   readonly cornerUvs?: Float32Array;
 }
 
+const sourceIndicesByResource = new WeakMap<StudioHybridDccGeometryResource, Uint32Array>();
+
 /** UV 경계에서 위치를 분리해도 smooth 법선은 원본 정점의 이웃 면으로 계산한다. */
 export function createStudioHybridDccGeometryResource(
   asset: StudioHybridDccGeometryResourceInput,
@@ -65,5 +67,41 @@ export function createStudioHybridDccGeometryResource(
     edges = new THREE.EdgesGeometry(box);
     box.dispose();
   }
-  return { geometry, edges, edgeDetail, ...(materialGroups ? { materialSlots: materialGroups.materialSlots } : {}), dispose: () => { edges.dispose(); geometry.dispose(); } };
+  const resource: StudioHybridDccGeometryResource = { geometry, edges, edgeDetail, ...(materialGroups ? { materialSlots: materialGroups.materialSlots } : {}), dispose: () => { sourceIndicesByResource.delete(resource); edges.dispose(); geometry.dispose(); } };
+  sourceIndicesByResource.set(resource, asset.indices.slice());
+  return resource;
+}
+
+/** 드래그 프리뷰 중 동일 토폴로지 `BufferGeometry`의 `position`/`normal`을 제자리 갱신해 `EdgesGeometry` 재생성을 생략한다. */
+export function tryUpdateStudioHybridDccGeometryInPlace(
+  res: StudioHybridDccGeometryResource,
+  positions: Float32Array,
+  indices: Uint32Array,
+  cornerNormals?: Float32Array,
+): boolean {
+  if (res.geometry.index || !cornerNormals || positions.length % 3 !== 0) return false;
+  const posAttr = res.geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+  if (!posAttr || posAttr.itemSize !== 3 || posAttr.count !== indices.length || posAttr.array.length !== indices.length * 3 || cornerNormals.length !== indices.length * 3) return false;
+  const vertexCount = positions.length / 3;
+  const cachedIndices = sourceIndicesByResource.get(res);
+  if (cachedIndices && cachedIndices.length !== indices.length) return false;
+  for (let i = 0; i < indices.length; i += 1) {
+    const idx = indices[i]!;
+    if (idx >= vertexCount || (cachedIndices && cachedIndices[i] !== idx)) return false;
+  }
+  const dst = posAttr.array as Float32Array;
+  for (let i = 0; i < indices.length; i += 1) {
+    const src = indices[i]! * 3;
+    const d = i * 3;
+    dst[d] = positions[src]!; dst[d + 1] = positions[src + 1]!; dst[d + 2] = positions[src + 2]!;
+  }
+  posAttr.needsUpdate = true;
+  const nrmAttr = res.geometry.getAttribute("normal") as THREE.BufferAttribute | undefined;
+  if (nrmAttr && nrmAttr.array.length === cornerNormals.length) {
+    (nrmAttr.array as Float32Array).set(cornerNormals);
+    nrmAttr.needsUpdate = true;
+  }
+  res.geometry.computeBoundingBox();
+  res.geometry.computeBoundingSphere();
+  return true;
 }

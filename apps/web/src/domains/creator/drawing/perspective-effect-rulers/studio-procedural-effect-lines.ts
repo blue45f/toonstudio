@@ -31,7 +31,24 @@ import type {
   SpeedEffectLineOptions,
 } from "./studio-effect-lines-types";
 
-export * from "./studio-effect-lines-types";
+export type {
+  BurstEffectLineOptions,
+  ConcentrationEffectLineOptions,
+  CubicBezierControlPoints,
+  CutFrameClip,
+  EffectLineBounds,
+  EffectPolygonStrip,
+  EffectTaperMode,
+  FlowEffectLineOptions,
+  Point2D,
+  PolygonCutFrame,
+  ProceduralEffectLineConfig,
+  ProceduralEffectLineKind,
+  ProceduralEffectLinePreset,
+  ProceduralEffectLineResult,
+  RectCutFrame,
+  SpeedEffectLineOptions,
+} from "./studio-effect-lines-types";
 export {
   clipPolygonToCutFrame,
   clipSegmentToCutFrame,

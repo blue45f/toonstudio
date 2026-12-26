@@ -12,6 +12,9 @@ pub trait CoreStorage: Send + Sync {
     fn find_user_by_id(&self, user_id: &str) -> Option<UserRecord>;
     fn find_user_by_email(&self, email: &str) -> Option<UserRecord>;
     fn create_user(&self, user: UserRecord) -> Result<bool, StorageError>;
+    fn rollback_provisional_user(&self, _user_id: &str) -> Result<bool, StorageError> {
+        Ok(false)
+    }
     fn verify_user_email(&self, user_id: &str, verified_at: &str) -> Result<bool, StorageError>;
     fn revoke_user_sessions(&self, user_id: &str) -> Result<u64, StorageError>;
     fn revoke_all_user_sessions(&self, min_session_version: u64) -> Result<usize, StorageError>;
@@ -182,6 +185,10 @@ pub trait CoreStorage: Send + Sync {
     ) -> MonthlyCreditsSnapshot;
     fn corrupt_upload_chunk_bytes(&self, session_id: &str, chunk_index: u32) -> bool;
     fn traffic_events_snapshot(&self) -> Vec<TrafficEventRecord>;
+    fn with_traffic_events(&self, f: &mut dyn FnMut(&[TrafficEventRecord])) {
+        let events = self.traffic_events_snapshot();
+        f(&events);
+    }
     fn check_rate_limit(&self, key: &str, limit: usize, window_ms: u64, now_ms: u64) -> bool;
 
     fn get_me_snapshot(&self, uid: &str) -> Result<Value, StorageError>;

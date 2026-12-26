@@ -9,9 +9,10 @@ use super::super::domain_store::run_ledger;
 use super::super::CoreState;
 use super::ledger::{CreatorStudioExtLedger, StoredPersonalKit, StoredProductionWorkspace};
 use super::{
-    is_opaque_id, load_work_snapshot, parse_json_body, private_no_store_json,
+    is_opaque_id, load_work_access, parse_json_body, private_no_store_json,
     require_auth_forbidden, WorkAccess,
 };
+use crate::routes::json_size_limit::json_within_byte_limit;
 use crate::crypto::{format_iso8601_utc, parse_iso8601_ms, unix_timestamp_ms};
 use crate::http_types::{HttpRequest, HttpResponse};
 use crate::security_middleware::{ApiError, RequestContext};
@@ -86,7 +87,7 @@ pub(super) fn get_workspace(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_auth_forbidden(ctx)?;
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.view {
         return Err(ApiError::forbidden(
@@ -274,11 +275,7 @@ fn validate_production_document(work_id: &str, doc: &Value) -> Result<(), ApiErr
             }
         }
     }
-    if serde_json::to_vec(doc)
-        .map(|b| b.len())
-        .unwrap_or(usize::MAX)
-        > MAX_PRODUCTION_BYTES
-    {
+    if !json_within_byte_limit(doc, MAX_PRODUCTION_BYTES) {
         return Err(ApiError::bad_request(
             "제작 운영 문서가 크기 제한을 초과했어요.",
         ));
@@ -416,7 +413,7 @@ pub(super) fn save_workspace(
         .ok_or_else(|| ApiError::bad_request("document가 필요해요."))?;
     validate_production_document(work_id, &document)?;
 
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.edit {
         return Err(ApiError::forbidden(
@@ -574,11 +571,7 @@ fn validate_personal_kit_doc(doc: &Value) -> Result<(), ApiError> {
             "Personal Kit에는 비밀정보·원고·클립보드 또는 과도하게 깊은 데이터를 저장할 수 없어요.",
         ));
     }
-    if serde_json::to_vec(doc)
-        .map(|b| b.len())
-        .unwrap_or(usize::MAX)
-        > MAX_PERSONAL_KIT_BYTES
-    {
+    if !json_within_byte_limit(doc, MAX_PERSONAL_KIT_BYTES) {
         return Err(ApiError::bad_request(
             "Personal Kit가 크기 제한을 초과했어요.",
         ));

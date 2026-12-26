@@ -150,12 +150,16 @@ impl Bm25LexicalIndex {
             .into_iter()
             .map(|(doc_id, bm25_score)| Bm25Hit { doc_id, bm25_score })
             .collect();
-        hits.sort_by(|a, b| {
+        let cmp_hit = |a: &Bm25Hit, b: &Bm25Hit| {
             b.bm25_score
                 .total_cmp(&a.bm25_score)
                 .then_with(|| a.doc_id.cmp(&b.doc_id))
-        });
-        hits.truncate(top_k);
+        };
+        if top_k < hits.len() {
+            hits.select_nth_unstable_by(top_k - 1, cmp_hit);
+            hits.truncate(top_k);
+        }
+        hits.sort_by(cmp_hit);
         hits
     }
 }
@@ -216,11 +220,18 @@ pub fn reciprocal_rank_fusion(
     }
 
     let mut merged: Vec<HybridRrfHit> = table.into_values().collect();
-    merged.sort_by(|a, b| {
+    if top_k == 0 {
+        return Vec::new();
+    }
+    let cmp_hit = |a: &HybridRrfHit, b: &HybridRrfHit| {
         b.rrf_score
             .total_cmp(&a.rrf_score)
             .then_with(|| a.doc_id.cmp(&b.doc_id))
-    });
-    merged.truncate(top_k);
+    };
+    if top_k < merged.len() {
+        merged.select_nth_unstable_by(top_k - 1, cmp_hit);
+        merged.truncate(top_k);
+    }
+    merged.sort_by(cmp_hit);
     merged
 }

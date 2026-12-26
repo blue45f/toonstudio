@@ -46,6 +46,56 @@ impl RustDbStorage {
         self.notify_r2_dirty();
         Ok(out)
     }
+    pub(super) fn db_rollback_provisional_user(&self, user_id: &str) -> Result<bool, StorageError> {
+        let mut db = self.lock_db()?;
+        let Some(user) = self.cache.find_user_by_id(user_id) else {
+            return Ok(false);
+        };
+        if user.password_hash.is_some() || !user.linked_providers.is_empty() {
+            return Ok(false);
+        }
+        db.with_txn(&self.fail_next_writes, |h, txn| {
+            h.execute_in_txn(
+                txn,
+                "DELETE FROM core_state_kv WHERE ns = 'user' AND k = $1",
+                &[DbValue::Text(user_id.into())],
+            )?;
+            h.execute_in_txn(
+                txn,
+                "DELETE FROM \"user\" WHERE id = $1",
+                &[DbValue::Text(user_id.into())],
+            )?;
+            Ok(())
+        })
+        .inspect_err(|err| {
+            eprintln!(
+                "{}",
+                serde_json::json!({
+                    "level": "error",
+                    "event": "rust_db_rollback_provisional_user_failed",
+                    "userId": user_id,
+                    "error": err.to_string(),
+                })
+            );
+        })?;
+        let removed = self
+            .cache
+            .rollback_provisional_user(user_id)
+            .inspect_err(|err| {
+                eprintln!(
+                    "{}",
+                    serde_json::json!({
+                        "level": "error",
+                        "event": "cache_rollback_provisional_user_failed",
+                        "userId": user_id,
+                        "error": err.to_string(),
+                    })
+                );
+            })?;
+        drop(db);
+        self.notify_r2_dirty();
+        Ok(removed)
+    }
     pub(super) fn db_verify_user_email(
         &self,
         user_id: &str,

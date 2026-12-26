@@ -7,6 +7,14 @@ import {
   type StudioRetouchWorkerSuccessMessage,
 } from "./retouch-worker-protocol";
 import { applyStudioRetouchWorkerRequest } from "./retouch-worker-runtime";
+import { warmStudioWasmDrawingToolsRuntime } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
+
+if (
+  "WorkerGlobalScope" in globalThis
+  && typeof (globalThis as { WorkerGlobalScope?: unknown }).WorkerGlobalScope !== "undefined"
+) {
+  void warmStudioWasmDrawingToolsRuntime();
+}
 
 interface StudioRetouchWorkerScope {
   onmessage: ((event: MessageEvent<StudioRetouchWorkerRunMessage>) => void) | null;

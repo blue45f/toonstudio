@@ -3,6 +3,7 @@ name: CodeQL
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, closed]
   # 취소된 기준 분석은 진단용 더미 커밋 없이 main에서 다시 시작한다.
   workflow_dispatch:
   # 매일 03:17 UTC(비정시·비피크)로 main 기준 분석을 실행해 PR별 push 러너 경합을 줄인다.
@@ -16,7 +17,7 @@ permissions:
 # 그 사이 쌓인 대기 실행은 GitHub 가 최신 하나로 합친다. PR 분석은 새 커밋이 오면 이전 것을 취소한다.
 # scripts/cleanup-superseded-actions-runs.mjs 도 main push 의 이 워크플로 실행은 취소하지 않는다.
 concurrency:
-  group: codeql-${{ github.event_name }}-${{ github.ref }}
+  group: codeql-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -26,12 +27,13 @@ jobs:
   analyze:
     name: Analyze
     # 수동 트리거는 GitHub UI에서 브랜치를 선택할 수 있으므로 기준 분석은 main에 한정한다.
-    if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
+    # PR 종료(닫힘·병합) 이벤트는 동일 PR 동시성 그룹으로 이전 실행을 즉시 취소하고 러너를 쓰지 않고 건너뛴다.
+    if: (github.event_name != 'pull_request' || github.event.action != 'closed') && (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
-    # javascript-typescript 분석은 이 모노레포에서 2.5~3시간 걸려 180분 상한에서
-    # 취소됐다(run 51565716956, 51771994340). 취소되면 SARIF가 업로드되지 않아 code scanning이
-    # 경고 상태로 남으므로, 배포되지 않는 테스트·데이터 경로를 config-file로 제외하고
-    # 상한을 300분(호스티드 러너 최대 360분 이내)으로 둔다.
+    # javascript-typescript 분석은 이 모노레포에서 180분 상한에 걸려
+    # SARIF 업로드 전에 취소됐다(run 51565716956, 51771994340).
+    # 기존 공통 분석 제외 설정을 유지하고 호스티드 러너 최대 360분 이내인
+    # 300분 상한으로 분석 완료 시간을 확보한다.
     timeout-minutes: 300
     permissions:
       actions: read
@@ -43,7 +45,6 @@ jobs:
         include:
           - language: javascript-typescript
             build-mode: none
-            config-file: ./.github/codeql/javascript-typescript.yml
           - language: python
             build-mode: none
           - language: rust
@@ -61,7 +62,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
-          config-file: ${{ matrix.config-file }}
+          config-file: ./.github/codeql/codeql-config.yml
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:

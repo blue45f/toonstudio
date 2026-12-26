@@ -490,3 +490,57 @@ export function tryWasmOilBandRuns(
     return null;
   }
 }
+
+export function tryWasmOilBandRunsInto(
+  loads: Float32Array,
+  widths: Float32Array,
+  count: number,
+  loadBands: number,
+  dryLiftoff: number,
+  hysteresis: number,
+  bandsOut: Int8Array,
+  bucketsOut: Int8Array,
+): boolean {
+  if (
+    count <= 0
+    || loads.length < count
+    || widths.length < count
+    || bandsOut.length < count
+    || bucketsOut.length < count
+  ) {
+    return false;
+  }
+  const state = getReadyHotpathState();
+  if (!state) return false;
+  const fn = getHotpathFn(state, "wasm_fast_oil_band_runs_i8");
+  if (!fn) return false;
+  try {
+    const loadPtr = ensureScratch(state, 0, count * 4);
+    const widthPtr = ensureScratch(state, 1, count * 4);
+    const bandPtr = ensureScratch(state, 2, count);
+    const bucketPtr = ensureScratch(state, 3, count);
+    if (loadPtr <= 0 || widthPtr <= 0 || bandPtr <= 0 || bucketPtr <= 0) return false;
+    const f32 = getHotpathF32(state);
+    f32.set(loads.length === count ? loads : loads.subarray(0, count), loadPtr / 4);
+    f32.set(widths.length === count ? widths : widths.subarray(0, count), widthPtr / 4);
+    const active = Number(
+      fn(
+        ptrArgOf(state, loadPtr),
+        ptrArgOf(state, widthPtr),
+        sizeArgOf(state, count),
+        loadBands,
+        dryLiftoff,
+        hysteresis,
+        ptrArgOf(state, bandPtr),
+        ptrArgOf(state, bucketPtr),
+      ),
+    );
+    if (active < 0) return false;
+    const i8 = getHotpathI8(state);
+    bandsOut.set(i8.subarray(bandPtr, bandPtr + count));
+    bucketsOut.set(i8.subarray(bucketPtr, bucketPtr + count));
+    return true;
+  } catch {
+    return false;
+  }
+}

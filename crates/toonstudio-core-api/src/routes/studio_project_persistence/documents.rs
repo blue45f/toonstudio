@@ -224,10 +224,7 @@ pub(super) fn validate_save_envelope(
     let raw_doc = obj
         .get("document")
         .ok_or_else(|| invalid_doc(kind, "document", "문서 본문이 필요해요."))?;
-    let serialized_len = serde_json::to_vec(raw_doc)
-        .map(|b| b.len())
-        .unwrap_or(usize::MAX);
-    if serialized_len > DOCUMENT_MAX_BYTES {
+    if !crate::routes::json_size_limit::json_within_byte_limit(raw_doc, DOCUMENT_MAX_BYTES) {
         return Err(invalid_doc(
             kind,
             "document",

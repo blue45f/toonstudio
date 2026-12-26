@@ -14,6 +14,33 @@
  */
 import { SHAPE_PARAM_RANGES, type StrokeShapeKind } from "../brush/studio-stroke-shapes";
 import { polylineLength } from "../brush/brush";
+import {
+  QUICKSHAPE_ELLIPSE_MAX_ASPECT,
+  QUICKSHAPE_ELLIPSE_MIN_ANGULAR_SPAN_DEG,
+  QUICKSHAPE_ELLIPSE_RADIAL_CV_MAX,
+  QUICKSHAPE_ELLIPSE_RADIAL_CV_MAX_RELAXED,
+  QUICKSHAPE_MIN_SIZE_PX,
+  bboxPoints,
+  boundsOfPoints,
+  clampInt,
+  detectCorners,
+  looksLikeEllipse,
+  maxSideDeviationRatio,
+  resampleClosedLoop,
+  round2,
+  segmentsIntersect,
+  sideLengthCV,
+  toVertices,
+  type Pt,
+} from "./quickshape-geometry-stats";
+
+export {
+  QUICKSHAPE_ELLIPSE_MAX_ASPECT,
+  QUICKSHAPE_ELLIPSE_MIN_ANGULAR_SPAN_DEG,
+  QUICKSHAPE_ELLIPSE_RADIAL_CV_MAX,
+  QUICKSHAPE_ELLIPSE_RADIAL_CV_MAX_RELAXED,
+  QUICKSHAPE_MIN_SIZE_PX,
+};
 
 export type QuickShapeKind = Extract<StrokeShapeKind, "line" | "rect" | "ellipse" | "triangle" | "polygon">;
 
@@ -33,7 +60,6 @@ export const QUICKSHAPE_HOLD_MS = 350; // 1단계: 인식 시작까지 정지 �
 export const QUICKSHAPE_LOCK_HOLD_MS = 1100; // 2단계: 정비율 고정까지 누적 정지 시간
 export const QUICKSHAPE_STILL_RADIUS_PX = 14; // "정지" 허용 반경(화면 px) — 터치·펜 지터 여유
 export const QUICKSHAPE_MIN_POINTS = 5; // 분류 시도 최소 점 개수
-export const QUICKSHAPE_MIN_SIZE_PX = 8; // 분류 시도 최소 바운딩박스 대각선(우발적 탭 방지)
 export const QUICKSHAPE_CLOSURE_RATIO = 0.22; // (끝-시작 거리)/전체 길이 ≤ 이 값이면 "닫힘"
 export const QUICKSHAPE_LINE_MAX_DEVIATION_RATIO = 0.06; // 직선 적합 잔차/스팬 허용비
 // 코너 각도 문턱 — 설계 스케치 초안은 35°였지만 실제 합성 손그림 픽스처로 검증한 결과, 정십각형의
@@ -90,338 +116,7 @@ export const QUICKSHAPE_RELEASE_POLYGON_MAX_SIDE_DEVIATION_RATIO = 0.32;
 // length CV lets a five-corner scribble with one vertex more than 3x farther out snap into a regular
 // pentagon. Keep the same side-balance gate as live recognition and relax only side straightness.
 export const QUICKSHAPE_RELEASE_POLYGON_SIDE_LENGTH_CV_MAX = QUICKSHAPE_SIDE_LENGTH_CV_MAX;
-// 타원/원 폴백 — 코너 1~2개 또는 직선성 실패 시, 중심 대비 반경 변동계수(CV)가 낮으면 원형으로 본다.
-// 정다각형·사각형은 CV가 훨씬 커서(정삼각형 ~0.3+, 사각형 ~0.2+) 이 문턱 아래로 잘 안 내려간다.
-export const QUICKSHAPE_ELLIPSE_RADIAL_CV_MAX = 0.16;
-export const QUICKSHAPE_ELLIPSE_RADIAL_CV_MAX_RELAXED = 0.24; // release / 불완전 원호
-export const QUICKSHAPE_ELLIPSE_MIN_ANGULAR_SPAN_DEG = 240; // 불완전 원도 이 각도 이상이면 후보
-export const QUICKSHAPE_ELLIPSE_MAX_ASPECT = 3.2; // 장단축 비가 이보다 크면 원형 후보에서 제외(납작 선 방지)
-
-// ---------------------------------------------------------------------------
-// 내부 수치 헬퍼
-// ---------------------------------------------------------------------------
-
-/** 소수 둘째 자리 반올림 — 지오메트리 출력을 결정적·직렬화 친화적으로 유지(studio-stroke-shapes 관례와 동일). */
-function round2(v: number): number {
-  return Math.round(v * 100) / 100;
-}
-
-/** [min,max] 정수 클램프(반올림). */
-function clampInt(raw: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, Math.round(raw)));
-}
-
-type Pt = { x: number; y: number };
-
-/** points 평탄 배열 전체의 바운딩 박스(모든 좌표쌍 순회). */
-function boundsOfPoints(points: readonly number[]): { minX: number; minY: number; maxX: number; maxY: number } {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (let i = 0; i + 1 < points.length; i += 2) {
-    const x = points[i]!;
-    const y = points[i + 1]!;
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-  }
-  return { minX, minY, maxX, maxY };
-}
-
-/** points 평탄 배열 → {x,y} 정점 목록. */
-function toVertices(points: readonly number[]): Pt[] {
-  const out: Pt[] = [];
-  for (let i = 0; i + 1 < points.length; i += 2) {
-    out.push({ x: points[i]!, y: points[i + 1]! });
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------------------
-// 닫힌 루프 리샘플 + 코너 검출(고정 비용 — 원본 점 개수와 무관)
-// ---------------------------------------------------------------------------
-
-/**
- * vertices 를 "닫힌" 폴리곤(마지막 정점→첫 정점 가상 변 포함)으로 보고 호길이 기준 균등
- * count개 점으로 리샘플한다. 느리고 신중하게 그린 원(원본 점 수백 개)도 이후 코너 검출은
- * 항상 고정된 count 크기에서만 동작하도록 만들어 입력 크기에 비례하지 않는 비용을 보장한다.
- */
-function resampleClosedLoop(vertices: readonly Pt[], count: number): Pt[] {
-  const n = vertices.length;
-  if (n === 0) return [];
-  if (n === 1) return Array.from({ length: count }, () => ({ ...vertices[0]! }));
-
-  const edgeLengths: number[] = new Array(n);
-  let total = 0;
-  for (let i = 0; i < n; i++) {
-    const a = vertices[i]!;
-    const b = vertices[(i + 1) % n]!;
-    const len = Math.hypot(b.x - a.x, b.y - a.y);
-    edgeLengths[i] = len;
-    total += len;
-  }
-  if (total < 1e-6) return Array.from({ length: count }, () => ({ ...vertices[0]! }));
-
-  const out: Pt[] = [];
-  let edgeIndex = 0;
-  let edgeStart = 0; // 현재 변 시작점까지의 누적 호길이
-  for (let k = 0; k < count; k++) {
-    const target = (k / count) * total;
-    while (edgeIndex < n - 1 && edgeStart + edgeLengths[edgeIndex]! < target) {
-      edgeStart += edgeLengths[edgeIndex]!;
-      edgeIndex++;
-    }
-    const a = vertices[edgeIndex]!;
-    const b = vertices[(edgeIndex + 1) % n]!;
-    const edgeLen = edgeLengths[edgeIndex]!;
-    const t = edgeLen > 1e-9 ? (target - edgeStart) / edgeLen : 0;
-    out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
-  }
-  return out;
-}
-
-/** 세 점 a→b→c 사이의 꺾임각(도, 0..180) — 한쪽 벡터가 거의 0길이면 0(판단 불가는 코너 아님으로). */
-function turningAngleDeg(a: Pt, b: Pt, c: Pt): number {
-  const v1x = b.x - a.x;
-  const v1y = b.y - a.y;
-  const v2x = c.x - b.x;
-  const v2y = c.y - b.y;
-  if (Math.hypot(v1x, v1y) < 1e-6 || Math.hypot(v2x, v2y) < 1e-6) return 0;
-  const cross = v1x * v2y - v1y * v2x;
-  const dot = v1x * v2x + v1y * v2y;
-  return Math.abs(Math.atan2(cross, dot)) * (180 / Math.PI);
-}
-
-/**
- * 리샘플된 닫힌 루프에서 "코너"로 볼 인덱스 목록을 뽑는다. 인접(원형) 후보를 하나의 코너로
- * 비최대억제(non-max suppression)한다 — 실제 코너 하나가 손떨림 때문에 문턱을 넘는 연속된 여러
- * 샘플로 번져 나오는 것을 하나로 합친다.
- */
-function detectCorners(loop: readonly Pt[], thresholdDeg: number): number[] {
-  const n = loop.length;
-  if (n < 6) return [];
-  const window = Math.max(2, Math.round(n / 16));
-
-  const angles: number[] = new Array(n);
-  for (let i = 0; i < n; i++) {
-    const a = loop[(i - window + n) % n]!;
-    const b = loop[i]!;
-    const c = loop[(i + window) % n]!;
-    angles[i] = turningAngleDeg(a, b, c);
-  }
-
-  const candidates: number[] = [];
-  for (let i = 0; i < n; i++) {
-    if (angles[i]! >= thresholdDeg) candidates.push(i);
-  }
-  if (candidates.length === 0) return [];
-
-  // 오름차순 후보를 원형으로 인접 그룹핑(간격 ≤ mergeGap 면 같은 코너의 번짐으로 간주).
-  // NOTE: mergeGap 은 의도적으로 각도 평활에 쓰는 `window` 보다 작다 — `window` 를 그대로 병합
-  // 반경으로 쓰면 짧은 변 하나를 사이에 둔 서로 다른 두 코너(예: 세로/가로 비율이 큰 직사각형의
-  // 짧은 변 양끝)까지 하나로 뭉개져, 정직사각형(4코너)이 코너 2개짜리로 잘못 셈해지는 실사용
-  // 리그레션이 있었다(적대적 리뷰에서 발견, 회귀 테스트로 검증됨 — 손그림 직사각형은 세로/가로
-  // 비율이 큰 경우가 흔해 실사용 임팩트가 크다).
-  const mergeGap = Math.max(1, Math.floor(window / 2) - 1);
-  const groups: number[][] = [[candidates[0]!]];
-  for (let k = 1; k < candidates.length; k++) {
-    const idx = candidates[k]!;
-    const currentGroup = groups[groups.length - 1]!;
-    const prev = currentGroup[currentGroup.length - 1]!;
-    if (idx - prev <= mergeGap) {
-      currentGroup.push(idx);
-    } else {
-      groups.push([idx]);
-    }
-  }
-  // 마지막 그룹과 첫 그룹이 루프 경계를 넘어 인접하면 하나로 합친다(원형 wraparound).
-  if (groups.length > 1) {
-    const first = groups[0]!;
-    const last = groups[groups.length - 1]!;
-    const wrapGap = first[0]! + n - last[last.length - 1]!;
-    if (wrapGap <= mergeGap) {
-      groups[0] = [...last, ...first];
-      groups.pop();
-    }
-  }
-
-  return groups.map((group) => {
-    let best = group[0]!;
-    let bestAngle = angles[best]!;
-    for (const idx of group) {
-      if (angles[idx]! > bestAngle) {
-        bestAngle = angles[idx]!;
-        best = idx;
-      }
-    }
-    return best;
-  });
-}
-
-/** 세 점의 방향(부호 있는 넓이) — 0=일직선, >0=반시계, <0=시계. */
-function orientationSign(a: Pt, b: Pt, c: Pt): number {
-  const val = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-  if (Math.abs(val) < 1e-9) return 0;
-  return val > 0 ? 1 : -1;
-}
-
-/** c 가 a-b 를 잇는(공선인) 선분 위에 있는지(bbox 포함 검사, 부동소수 여유 포함). */
-function onSegment(a: Pt, b: Pt, c: Pt): boolean {
-  return (
-    Math.min(a.x, b.x) - 1e-9 <= c.x &&
-    c.x <= Math.max(a.x, b.x) + 1e-9 &&
-    Math.min(a.y, b.y) - 1e-9 <= c.y &&
-    c.y <= Math.max(a.y, b.y) + 1e-9
-  );
-}
-
-/** 두 선분 p1-p2 와 p3-p4 가 (끝점 포함) 서로 교차하는지 — 나비매듭(자기교차 사각형) 판정용. */
-function segmentsIntersect(p1: Pt, p2: Pt, p3: Pt, p4: Pt): boolean {
-  const o1 = orientationSign(p1, p2, p3);
-  const o2 = orientationSign(p1, p2, p4);
-  const o3 = orientationSign(p3, p4, p1);
-  const o4 = orientationSign(p3, p4, p2);
-  if (o1 !== o2 && o3 !== o4) return true;
-  if (o1 === 0 && onSegment(p1, p2, p3)) return true;
-  if (o2 === 0 && onSegment(p1, p2, p4)) return true;
-  if (o3 === 0 && onSegment(p3, p4, p1)) return true;
-  if (o4 === 0 && onSegment(p3, p4, p2)) return true;
-  return false;
-}
-
-/**
- * 코너 인덱스들이 정말 "곧은 변"으로 이어지는지 검사 — 각 변(코너 i→i+1 사이의 루프 호)을 이루는
- * 리샘플 점들이 그 두 코너를 잇는 직선 현(chord)에서 얼마나 벗어나는지(최대 수직거리/현 길이)의
- * 최댓값. 여러 변 중 가장 심하게 휜 변이 전체 매치의 신뢰도를 결정한다(그 자체로 사실은 매끄러운
- * 곡선인데 문턱을 살짝 넘은 지점만 "코너"로 잘못 잡힌 경우를 가려낸다 — sideLengthCV 는 변
- * "길이"가 고른지만 보고 변이 "곧은지"는 보지 않아 이 검사를 대신할 수 없다).
- */
-function maxSideDeviationRatio(loop: readonly Pt[], cornerIndices: readonly number[]): number {
-  const n = loop.length;
-  const m = cornerIndices.length;
-  let worst = 0;
-  for (let s = 0; s < m; s++) {
-    const ci = cornerIndices[s]!;
-    const cj = cornerIndices[(s + 1) % m]!;
-    const a = loop[ci]!;
-    const b = loop[cj]!;
-    const chordLen = Math.hypot(b.x - a.x, b.y - a.y);
-    if (chordLen < 1e-6) continue;
-    const ux = (b.x - a.x) / chordLen;
-    const uy = (b.y - a.y) / chordLen;
-    const steps = (cj - ci + n) % n;
-    let maxDev = 0;
-    for (let k = 0; k <= steps; k++) {
-      const p = loop[(ci + k) % n]!;
-      const dx = p.x - a.x;
-      const dy = p.y - a.y;
-      const perp = Math.abs(-dy * ux + dx * uy);
-      if (perp > maxDev) maxDev = perp;
-    }
-    const ratio = maxDev / chordLen;
-    if (ratio > worst) worst = ratio;
-  }
-  return worst;
-}
-
-/** 코너 인덱스들 사이 변 길이의 변동계수(표준편차/평균) — 작을수록 "정다각형에 가깝게 고름". */
-function sideLengthCV(loop: readonly Pt[], cornerIndices: readonly number[]): number {
-  const n = cornerIndices.length;
-  if (n < 3) return Number.POSITIVE_INFINITY;
-  const lengths: number[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = loop[cornerIndices[i]!]!;
-    const b = loop[cornerIndices[(i + 1) % n]!]!;
-    lengths.push(Math.hypot(b.x - a.x, b.y - a.y));
-  }
-  const mean = lengths.reduce((s, v) => s + v, 0) / n;
-  if (mean < 1e-6) return Number.POSITIVE_INFINITY;
-  const variance = lengths.reduce((s, v) => s + (v - mean) ** 2, 0) / n;
-  return Math.sqrt(variance) / mean;
-}
-
-/**
- * 원형 유사도 통계 — 중심 대비 반경 변동계수(CV), 각도 커버리지, bbox 장단축비.
- * 손그림 원에 가짜 코너가 잡히거나 끝점이 덜 닫혀도, CV가 낮고 각도 스팬이 충분하면 ellipse로 폴백한다.
- */
-function ellipseShapeStats(vertices: readonly Pt[]): {
-  radialCv: number;
-  angularSpanDeg: number;
-  aspect: number;
-  meanR: number;
-} {
-  const n = vertices.length;
-  if (n < 4) {
-    return { radialCv: Number.POSITIVE_INFINITY, angularSpanDeg: 0, aspect: Number.POSITIVE_INFINITY, meanR: 0 };
-  }
-  let sx = 0;
-  let sy = 0;
-  for (const p of vertices) {
-    sx += p.x;
-    sy += p.y;
-  }
-  const cx = sx / n;
-  const cy = sy / n;
-
-  const radii: number[] = [];
-  const angles: number[] = [];
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const p of vertices) {
-    const dx = p.x - cx;
-    const dy = p.y - cy;
-    radii.push(Math.hypot(dx, dy));
-    angles.push(Math.atan2(dy, dx));
-    if (p.x < minX) minX = p.x;
-    if (p.x > maxX) maxX = p.x;
-    if (p.y < minY) minY = p.y;
-    if (p.y > maxY) maxY = p.y;
-  }
-  const meanR = radii.reduce((s, v) => s + v, 0) / n;
-  const variance = radii.reduce((s, v) => s + (v - meanR) ** 2, 0) / n;
-  const radialCv = meanR < 1e-6 ? Number.POSITIVE_INFINITY : Math.sqrt(variance) / meanR;
-
-  // 각도 커버리지: 정렬된 atan2 간격 중 최대 갭을 빼고 나머지 스팬.
-  const sorted = angles.slice().sort((a, b) => a - b);
-  let maxGap = 0;
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const gap = sorted[i + 1]! - sorted[i]!;
-    if (gap > maxGap) maxGap = gap;
-  }
-  // wraparound 갭 (첫 + 2π - 마지막)
-  const wrapGap = sorted[0]! + Math.PI * 2 - sorted[sorted.length - 1]!;
-  if (wrapGap > maxGap) maxGap = wrapGap;
-  const angularSpanDeg = ((Math.PI * 2 - maxGap) * 180) / Math.PI;
-
-  const w = Math.max(1e-6, maxX - minX);
-  const h = Math.max(1e-6, maxY - minY);
-  const aspect = Math.max(w, h) / Math.min(w, h);
-
-  return { radialCv, angularSpanDeg, aspect, meanR };
-}
-
-/**
- * 타원/원 후보 여부. strict 는 live 홀드용, relaxed 는 펜을 바로 뗄 때·불완전 원호용.
- * aspect 가 너무 크면(납작한 호/선에 가까움) 제외해 line 과 충돌을 막는다.
- */
-function looksLikeEllipse(vertices: readonly Pt[], mode: "strict" | "relaxed"): boolean {
-  const { radialCv, angularSpanDeg, aspect, meanR } = ellipseShapeStats(vertices);
-  if (!(meanR >= QUICKSHAPE_MIN_SIZE_PX * 0.35)) return false;
-  if (aspect > QUICKSHAPE_ELLIPSE_MAX_ASPECT) return false;
-  const cvMax = mode === "strict" ? QUICKSHAPE_ELLIPSE_RADIAL_CV_MAX : QUICKSHAPE_ELLIPSE_RADIAL_CV_MAX_RELAXED;
-  if (radialCv > cvMax) return false;
-  // 거의 닫힌 루프는 스팬 문턱을 낮추고, 열린 원호는 충분히 돌아야 한다.
-  const minSpan = mode === "strict" ? 200 : QUICKSHAPE_ELLIPSE_MIN_ANGULAR_SPAN_DEG;
-  return angularSpanDeg >= minSpan;
-}
-
-function bboxPoints(bbox: { minX: number; minY: number; maxX: number; maxY: number }): [number, number, number, number] {
-  return [round2(bbox.minX), round2(bbox.minY), round2(bbox.maxX), round2(bbox.maxY)];
-}
+// 타원/원 폴백 기준 상수는 quickshape-geometry-stats.ts 에서 정의해 위에서 재수출한다.
 
 // ---------------------------------------------------------------------------
 // 열린 스트로크 분기 — 전체최소제곱(PCA) 직선 적합

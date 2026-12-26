@@ -50,7 +50,7 @@ pub struct AtomicQuotaFenceGate {
     global_tokens_used: u64,
     active_leases: HashMap<String, u64>,
     user_tokens_used: HashMap<String, u64>,
-    receipts: HashMap<(String, String), ReceiptRecord>,
+    receipts: HashMap<String, HashMap<String, ReceiptRecord>>,
 }
 
 impl AtomicQuotaFenceGate {
@@ -82,8 +82,11 @@ impl AtomicQuotaFenceGate {
         request_hash: u64,
         reserved_tokens: u32,
     ) -> Result<FencedAdmissionTicket, AdmissionReject> {
-        let receipt_key = (user_id.to_string(), idempotency_key.to_string());
-        if let Some(existing) = self.receipts.get(&receipt_key) {
+        if let Some(existing) = self
+            .receipts
+            .get(user_id)
+            .and_then(|user_map| user_map.get(idempotency_key))
+        {
             if existing.request_hash != request_hash {
                 return Err(AdmissionReject::IdempotencyPayloadMismatch);
             }
@@ -117,18 +120,24 @@ impl AtomicQuotaFenceGate {
         self.next_fence += 1;
 
         self.global_tokens_used += reserve_u64;
-        *self
-            .user_tokens_used
-            .entry(user_id.to_string())
-            .or_insert(0) += reserve_u64;
+        if let Some(used) = self.user_tokens_used.get_mut(user_id) {
+            *used += reserve_u64;
+        } else {
+            self.user_tokens_used
+                .insert(user_id.to_string(), reserve_u64);
+        }
         self.active_leases.insert(user_id.to_string(), fence);
-        self.receipts.insert(
-            receipt_key,
-            ReceiptRecord {
-                request_hash,
-                state: ReceiptState::Admitted,
-            },
-        );
+        let record = ReceiptRecord {
+            request_hash,
+            state: ReceiptState::Admitted,
+        };
+        if let Some(user_map) = self.receipts.get_mut(user_id) {
+            user_map.insert(idempotency_key.to_string(), record);
+        } else {
+            let mut user_map = HashMap::with_capacity(4);
+            user_map.insert(idempotency_key.to_string(), record);
+            self.receipts.insert(user_id.to_string(), user_map);
+        }
 
         Ok(FencedAdmissionTicket {
             fence,
@@ -148,7 +157,8 @@ impl AtomicQuotaFenceGate {
         }
         if let Some(rec) = self
             .receipts
-            .get_mut(&(user_id.to_string(), idempotency_key.to_string()))
+            .get_mut(user_id)
+            .and_then(|user_map| user_map.get_mut(idempotency_key))
         {
             rec.state = ReceiptState::Sent;
         }
@@ -192,16 +202,26 @@ impl AtomicQuotaFenceGate {
                 .or_insert(0) += extra;
         }
 
-        let key = (user_id.to_string(), idempotency_key.to_string());
         match final_state {
             Some(state) => {
-                if let Some(rec) = self.receipts.get_mut(&key) {
+                if let Some(rec) = self
+                    .receipts
+                    .get_mut(user_id)
+                    .and_then(|user_map| user_map.get_mut(idempotency_key))
+                {
                     rec.state = state;
                 }
             }
             None => {
                 // 추론 전 확정 거절(`safe_rejection`)은 재시도를 허용하도록 영수증을 회수한다.
-                self.receipts.remove(&key);
+                let mut remove_user = false;
+                if let Some(user_map) = self.receipts.get_mut(user_id) {
+                    user_map.remove(idempotency_key);
+                    remove_user = user_map.is_empty();
+                }
+                if remove_user {
+                    self.receipts.remove(user_id);
+                }
             }
         }
 

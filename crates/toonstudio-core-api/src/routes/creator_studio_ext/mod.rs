@@ -36,6 +36,14 @@ pub(super) struct WorkAccess {
 }
 
 #[derive(Debug, Clone)]
+pub(super) struct WorkAccessSnapshot {
+    pub owner_id: String,
+    pub title: String,
+    pub current_revision: u64,
+    pub access: WorkAccess,
+}
+
+#[derive(Debug, Clone)]
 pub(super) struct WorkSnapshot {
     pub owner_id: String,
     pub title: String,
@@ -47,24 +55,15 @@ pub(super) struct WorkSnapshot {
     pub access: WorkAccess,
 }
 
-/// `state.creator_studio` 읽기 잠금을 짧게 취득해 필요한 정보만 복제한 뒤 즉시 해제한다.
-/// 호출자는 이 함수 반환 후에만 `run_ledger`를 호출해야 중첩 잠금이 발생하지 않는다.
-pub(super) fn load_work_snapshot(
-    state: &CoreState,
+fn resolve_work_access(
+    guard: &crate::routes::creator_studio_store::CreatorStudioInner,
     work_id: &str,
+    author_id: &str,
     actor_id: Option<&str>,
-) -> Result<Option<WorkSnapshot>, ApiError> {
-    let guard = state
-        .creator_studio
-        .inner
-        .read()
-        .map_err(|_| ApiError::new(503, json!({ "error": "Creator state unavailable" })))?;
-    let Some(work) = guard.works.get(work_id) else {
-        return Ok(None);
-    };
-    let access = match actor_id {
+) -> WorkAccess {
+    match actor_id {
         None => WorkAccess::default(),
-        Some(uid) if uid == work.author_id => WorkAccess {
+        Some(uid) if uid == author_id => WorkAccess {
             role: Some("owner"),
             view: true,
             comment: true,
@@ -111,7 +110,48 @@ pub(super) fn load_work_snapshot(
                 None => WorkAccess::default(),
             }
         }
+    }
+}
+
+/// 권한·제목·리비전만 경량으로 조회한다(`work.content` 복제·`draft_rooms` 순회 없음).
+pub(super) fn load_work_access(
+    state: &CoreState,
+    work_id: &str,
+    actor_id: Option<&str>,
+) -> Result<Option<WorkAccessSnapshot>, ApiError> {
+    let guard = state
+        .creator_studio
+        .inner
+        .read()
+        .map_err(|_| ApiError::new(503, json!({ "error": "Creator state unavailable" })))?;
+    let Some(work) = guard.works.get(work_id) else {
+        return Ok(None);
     };
+    let access = resolve_work_access(&guard, work_id, &work.author_id, actor_id);
+    Ok(Some(WorkAccessSnapshot {
+        owner_id: work.author_id.clone(),
+        title: work.title.clone(),
+        current_revision: work.current_revision,
+        access,
+    }))
+}
+
+/// `state.creator_studio` 읽기 잠금을 짧게 취득해 전체 스냅샷을 복제한 뒤 즉시 해제한다.
+/// 호출자는 이 함수 반환 후에만 `run_ledger`를 호출해야 중첩 잠금이 발생하지 않는다.
+pub(super) fn load_work_full_snapshot(
+    state: &CoreState,
+    work_id: &str,
+    actor_id: Option<&str>,
+) -> Result<Option<WorkSnapshot>, ApiError> {
+    let guard = state
+        .creator_studio
+        .inner
+        .read()
+        .map_err(|_| ApiError::new(503, json!({ "error": "Creator state unavailable" })))?;
+    let Some(work) = guard.works.get(work_id) else {
+        return Ok(None);
+    };
+    let access = resolve_work_access(&guard, work_id, &work.author_id, actor_id);
     let team_doc_revision = guard
         .team_docs
         .get(work_id)

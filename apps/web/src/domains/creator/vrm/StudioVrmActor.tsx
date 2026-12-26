@@ -102,6 +102,7 @@ export function VrmActor({
     pointerId?: number,
   ) => void>(() => undefined);
   const texturePaintSurfaceCameraPointRef = useRef(new THREE.Vector3());
+  const texturePaintViewportHeightRef = useRef<number>(0);
   const texturePaintSurfaceToolRef = useStudioVrmSurfacePaintTool(texturePaintSurfaceStateChangeRef);
 
   const releaseTexturePaintPendingOneShotCapture = useCallback(
@@ -578,6 +579,8 @@ export function VrmActor({
     if (settings.tool !== "surface-brush") return;
 
     runtime.clearError();
+    const measuredHeight = gl.domElement.clientHeight || gl.domElement.getBoundingClientRect().height || 1;
+    texturePaintViewportHeightRef.current = measuredHeight;
     const begin = texturePaintSurfaceTool.begin({
       runtime,
       settings: {
@@ -593,7 +596,7 @@ export function VrmActor({
         "down",
         hit,
         camera,
-        gl.domElement.getBoundingClientRect().height,
+        measuredHeight,
         texturePaintSurfaceCameraPointRef.current,
       ),
     });
@@ -637,7 +640,7 @@ export function VrmActor({
           "move",
           hit,
           camera,
-          gl.domElement.getBoundingClientRect().height,
+          texturePaintViewportHeightRef.current || gl.domElement.clientHeight || 1,
           texturePaintSurfaceCameraPointRef.current,
         ),
       );
@@ -688,7 +691,7 @@ export function VrmActor({
             "up",
             hit,
             camera,
-            gl.domElement.getBoundingClientRect().height,
+            texturePaintViewportHeightRef.current || gl.domElement.clientHeight || 1,
             texturePaintSurfaceCameraPointRef.current,
           ),
         );

@@ -11,12 +11,14 @@ use super::library_projection::{
     is_valid_logical_pack_id, library_cursor_query_hash, membership_str, parse_library_cursor,
     project_library_item,
 };
-use super::resources_catalog::{absolute_heads_map, is_package_active, is_publisher_active};
+use super::resources_catalog::{
+    absolute_heads_map, is_package_active, is_publisher_active, package_head_for,
+};
 use super::starter_catalog::{
     effective_package_releases, effective_resource, load_marketplace_profiles,
 };
 use super::types::{
-    bad_request_code, is_hex64_lower, logical_pack_id, not_found_code, package_key,
+    bad_request_code, is_hex64_lower, logical_pack_id, not_found_code,
     package_key_hash_hex, studio_confirmable_kind, LibraryItemRecord, MAX_LIBRARY_PAGE_SIZE,
 };
 use super::{
@@ -146,16 +148,12 @@ pub fn handle_resolve_acquisition_target(
                 "획득할 마켓 릴리스를 찾을 수 없어요.",
             )
         })?;
-        let heads = absolute_heads_map(d);
-        let head = heads
-            .get(&package_key(&anchor.publisher_id, &anchor.package_id))
-            .copied()
-            .ok_or_else(|| {
-                not_found_code(
-                    "creator_marketplace_library_acquisition_not-found",
-                    "획득할 마켓 릴리스를 찾을 수 없어요.",
-                )
-            })?;
+        let head = package_head_for(d, &anchor.publisher_id, &anchor.package_id).ok_or_else(|| {
+            not_found_code(
+                "creator_marketplace_library_acquisition_not-found",
+                "획득할 마켓 릴리스를 찾을 수 없어요.",
+            )
+        })?;
         let profiles = load_marketplace_profiles(state, [anchor.publisher_id.as_str()], false)?;
         let unavailable_reason = if !is_package_active(d, &anchor.publisher_id, &anchor.package_id)
         {

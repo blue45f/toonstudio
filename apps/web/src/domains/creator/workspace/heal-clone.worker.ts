@@ -1,4 +1,5 @@
 import { applyHealCloneDabsFromSeparateRegions } from "./heal-clone";
+import { warmStudioWasmDrawingToolsRuntime } from "../wasm64/runtime-bridge/studio-wasm64-drawing-tools-bridge";
 import {
   STUDIO_HEAL_CLONE_WORKER_PROTOCOL_VERSION,
   assertStudioHealCloneWorkerRequest,
@@ -8,6 +9,13 @@ import {
   type StudioHealCloneWorkerRunMessage,
   type StudioHealCloneWorkerSuccessMessage,
 } from "./heal-clone-worker-protocol";
+
+if (
+  "WorkerGlobalScope" in globalThis
+  && typeof (globalThis as { WorkerGlobalScope?: unknown }).WorkerGlobalScope !== "undefined"
+) {
+  void warmStudioWasmDrawingToolsRuntime();
+}
 
 interface StudioHealCloneWorkerScope {
   onmessage: ((event: MessageEvent<StudioHealCloneWorkerRunMessage>) => void) | null;

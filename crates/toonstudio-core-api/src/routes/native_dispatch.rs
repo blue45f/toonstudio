@@ -85,15 +85,19 @@ pub(super) fn matches_domain(path: &str, root: &str) -> bool {
 }
 
 fn is_sso_outbound_http_route(method: &HttpMethod, path: &str) -> bool {
-    if *method != HttpMethod::Get {
-        return false;
-    }
     let Some(rest) = path.strip_prefix("/api/auth/sso/") else {
         return false;
     };
-    rest.strip_suffix("/start")
-        .or_else(|| rest.strip_suffix("/callback"))
-        .is_some_and(|pid| !pid.is_empty() && !pid.contains('/'))
+    match method {
+        HttpMethod::Get => rest
+            .strip_suffix("/start")
+            .or_else(|| rest.strip_suffix("/callback"))
+            .is_some_and(|pid| !pid.is_empty() && !pid.contains('/')),
+        HttpMethod::Post => rest
+            .strip_suffix("/callback")
+            .is_some_and(|pid| !pid.is_empty() && !pid.contains('/')),
+        _ => false,
+    }
 }
 
 fn is_oauth_outbound_http_route(method: &HttpMethod, path: &str) -> bool {

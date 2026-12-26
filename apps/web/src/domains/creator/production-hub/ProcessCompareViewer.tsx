@@ -1,21 +1,14 @@
 import {
   ArrowLeftRight,
-  Clapperboard,
-  Columns2,
   FlipHorizontal2,
   FlipVertical2,
   Globe,
-  History,
   ImagePlus,
-  Images,
-  Layers,
   Link2,
   Link2Off,
   RotateCcw,
   ScanSearch,
-  SlidersHorizontal,
   X,
-  Zap,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -36,8 +29,6 @@ import {
   areProcessCompareOffsetsAligned,
   buildExternalCompareItem,
   canOpenProcessCompare,
-  clampProcessCompareBlinkMs,
-  clampProcessCompareOverlayOpacity,
   clampProcessCompareZoom,
   compareSourceKindLabel,
   countProcessCompareItemsBySourceKind,
@@ -47,15 +38,12 @@ import {
   findProcessCompareItem,
   groupProcessCompareItems,
   mergeProcessCompareItems,
-  PROCESS_COMPARE_BLINK_MAX_MS,
-  PROCESS_COMPARE_BLINK_MIN_MS,
   PROCESS_COMPARE_OFFSET_LIMIT,
   PROCESS_COMPARE_PRESET_IDS,
   PROCESS_COMPARE_PRESET_LABELS,
   processComparePaneKey,
   processComparePaneTransformCss,
   processComparePlaceholderArt,
-  processCompareSliderClip,
   resolveProcessComparePaneTransform,
   setProcessComparePaneOffset,
   validateExternalCompareUrl,
@@ -74,43 +62,13 @@ import { useProcessCompareDiffRegions } from "./use-process-compare-diff";
 import { useProcessCompareSliderDrag } from "./use-process-compare-slider-drag";
 import { ProcessCompareNoDataArt } from "./process-compare-empty-art";
 import { ProcessComparePane as ComparePane } from "./ProcessComparePane";
-
-const MODE_ICONS: Record<ProcessCompareMode, typeof Columns2> = {
-  panes: Columns2,
-  slider: SlidersHorizontal,
-  blink: Zap,
-  overlay: Layers,
-};
-
-const MODE_COPY: Record<ProcessCompareMode, { ko: string; en: string }> = {
-  panes: { ko: "나란히 보기", en: "Side by side" },
-  slider: { ko: "비포·애프터", en: "Before / After" },
-  blink: { ko: "깜빡임 비교", en: "Blink compare" },
-  overlay: { ko: "오버레이", en: "Overlay" },
-};
-
-/** 검수 프리셋 3종 아이콘 (FLAGSHIP §5.7). 라벨은 모델의 PROCESS_COMPARE_PRESET_LABELS가 정본. */
-const PRESET_ICONS: Record<ProcessComparePresetId, typeof History> = {
-  "previous-episode": History,
-  "storyboard": Clapperboard,
-  "external-brief": Images,
-};
-
-/** 프리셋 상대 소스가 풀에 없을 때의 안내 문구. 기준 원고가 없을 때는 공통 문구를 쓴다. */
-const PRESET_NO_COUNTERPART_COPY: Record<ProcessComparePresetId, { ko: string; en: string }> = {
-  "previous-episode": {
-    ko: "지난 회차 페이지가 소스 풀에 없어요. 이전 회차 페이지를 풀에 추가하면 바로 비교할 수 있어요.",
-    en: "No previous-episode page is in the source pool yet. Add one to the pool to compare right away.",
-  },
-  "storyboard": {
-    ko: "콘티 리비전이 소스 풀에 없어요. 콘티 버전이 불러와지면 바로 비교할 수 있어요.",
-    en: "No storyboard revision is in the source pool yet. Load the storyboard version to compare.",
-  },
-  "external-brief": {
-    ko: "시안(외부 이미지)이 소스 풀에 없어요. 아래에서 파일이나 주소를 추가해 주세요.",
-    en: "No client draft (external image) is in the source pool yet. Add a file or URL below.",
-  },
-};
+import { ProcessCompareStageCanvas } from "./ProcessCompareStageCanvas";
+import {
+  MODE_COPY,
+  MODE_ICONS,
+  PRESET_ICONS,
+  PRESET_NO_COUNTERPART_COPY,
+} from "./process-compare-stage-constants";
 
 export interface ProcessCompareViewerProps {
   readonly items: readonly ProcessCompareItem[];
@@ -602,181 +560,31 @@ export function ProcessCompareViewer({ items, extraItems, allowExternalAdd = tru
         </div>
       )}
 
-      {/* ── 비포·애프터 슬라이더 ── */}
-      {mode === "slider" && (
-        <div
-          className="pcv-slider-stage"
-          ref={slider.stageRef}
-          data-testid="pcv-slider-stage"
-          onPointerDown={slider.onPointerDown}
-          onPointerMove={slider.onPointerMove}
-          onPointerUp={slider.onPointerUp}
-          onPointerCancel={slider.onPointerUp}
+      {/* ── 슬라이더 · 깜빡임 · 오버레이 비교 ── */}
+      {mode !== "panes" && (
+        <ProcessCompareStageCanvas
+          mode={mode}
+          compareA={compareA}
+          compareB={compareB}
+          artA={artA}
+          artB={artB}
+          imgARef={imgARef}
+          imgBRef={imgBRef}
+          paneTransformCss={paneTransformCss}
+          diffOn={diffOn}
+          diffRegions={diffRegions}
+          slider={slider}
           onWheel={viewport.gestureHandlers(0, syncView).onWheel}
-        >
-          <div className="pcv-slider-layer" data-testid="pcv-slider-after">
-            {artB ? (
-              <img ref={imgBRef} src={artB} alt={compareB ? `${compareB.processLabel} ${compareB.revisionLabel}` : ""} draggable={false} crossOrigin="anonymous" style={{ transform: paneTransformCss(1) }} />
-            ) : null}
-            <span className="pcv-slider-tag" data-side="after">
-              {compareB ? `${compareB.processLabel} · ${compareB.revisionLabel}` : bt("이후", "After")}
-            </span>
-          </div>
-          <div
-            className="pcv-slider-layer"
-            ref={slider.beforeRef}
-            data-testid="pcv-slider-before"
-            style={{ clipPath: processCompareSliderClip(slider.position) }}
-          >
-            {artA ? (
-              <img ref={imgARef} src={artA} alt={compareA ? `${compareA.processLabel} ${compareA.revisionLabel}` : ""} draggable={false} crossOrigin="anonymous" style={{ transform: paneTransformCss(0) }} />
-            ) : null}
-            <span className="pcv-slider-tag" data-side="before">
-              {compareA ? `${compareA.processLabel} · ${compareA.revisionLabel}` : bt("이전", "Before")}
-            </span>
-          </div>
-          {diffOn && diffRegions.map((region, i) => (
-            <div
-              key={i}
-              className="pcv-diff-region"
-              data-testid="pcv-diff-region"
-              style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.width}%`, height: `${region.height}%` }}
-            />
-          ))}
-          <div
-            className="pcv-slider-handle"
-            ref={slider.handleRef}
-            data-testid="pcv-slider-handle"
-            data-dragging={slider.isDragging}
-            style={{ left: `${slider.position}%` }}
-            role="slider"
-            tabIndex={0}
-            aria-label={bt("이전·이후 비교 슬라이더", "Before-after compare slider")}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(slider.position)}
-            aria-valuetext={`${Math.round(slider.position)}%`}
-            onKeyDown={slider.onKeyDown}
-          >
-            <div className="pcv-slider-line" aria-hidden="true" />
-            <div className="pcv-slider-knob" aria-hidden="true">
-              <SlidersHorizontal size={18} />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── 깜빡임 비교 ── */}
-      {mode === "blink" && (
-        <div className="pcv-blink-stage" data-testid="pcv-blink-stage">
-          <div className="pcv-blink-layer" style={{ opacity: blinkPhase ? 0 : 1 }} data-testid="pcv-blink-a">
-            {artA ? (
-              <img ref={imgARef} src={artA} alt={compareA ? `${compareA.processLabel} ${compareA.revisionLabel}` : ""} draggable={false} crossOrigin="anonymous" style={{ transform: paneTransformCss(0) }} />
-            ) : null}
-            <span className="pcv-slider-tag" data-side="before">
-              {compareA ? `${compareA.processLabel} · ${compareA.revisionLabel}` : bt("이전", "Before")}
-            </span>
-          </div>
-          <div className="pcv-blink-layer" style={{ opacity: blinkPhase ? 1 : 0 }} data-testid="pcv-blink-b">
-            {artB ? (
-              <img ref={imgBRef} src={artB} alt={compareB ? `${compareB.processLabel} ${compareB.revisionLabel}` : ""} draggable={false} crossOrigin="anonymous" style={{ transform: paneTransformCss(1) }} />
-            ) : null}
-            <span className="pcv-slider-tag" data-side="after">
-              {compareB ? `${compareB.processLabel} · ${compareB.revisionLabel}` : bt("이후", "After")}
-            </span>
-          </div>
-          {diffOn && diffRegions.map((region, i) => (
-            <div
-              key={i}
-              className="pcv-diff-region"
-              data-testid="pcv-diff-region"
-              style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.width}%`, height: `${region.height}%` }}
-            />
-          ))}
-          <div className="pcv-blink-controls">
-            <label>
-              <input
-                type="checkbox"
-                checked={blinkOn}
-                onChange={(e) => setBlinkOn(e.target.checked)}
-              />
-              {bt("자동 전환", "Auto toggle")}
-            </label>
-            <button type="button" className="pcv-tool-btn" onClick={toggleBlinkPhase}>
-              {bt("수동 전환", "Toggle manually")}
-            </button>
-            <details className="pcv-advanced">
-              <summary>{bt("고급 설정", "Advanced settings")}</summary>
-              <label>
-                {bt("주기", "Interval")}
-                <input
-                  type="range"
-                  min={PROCESS_COMPARE_BLINK_MIN_MS}
-                  max={PROCESS_COMPARE_BLINK_MAX_MS}
-                  step={50}
-                  value={blinkMs}
-                  onChange={(e) => setBlinkMs(clampProcessCompareBlinkMs(Number(e.target.value)))}
-                  aria-label={bt("깜빡임 주기", "Blink interval")}
-                />
-                <span>{blinkMs}ms</span>
-              </label>
-            </details>
-          </div>
-        </div>
-      )}
-
-      {/* ── 오버레이 비교 (2단계 신규) ── */}
-      {mode === "overlay" && (
-        <div
-          className="pcv-overlay-stage"
-          data-testid="pcv-overlay-stage"
-          onWheel={viewport.gestureHandlers(0, syncView).onWheel}
-        >
-          <div className="pcv-overlay-layer" data-testid="pcv-overlay-base">
-            {artA ? (
-              <img ref={imgARef} src={artA} alt={compareA ? `${compareA.processLabel} ${compareA.revisionLabel}` : ""} draggable={false} crossOrigin="anonymous" style={{ transform: paneTransformCss(0) }} />
-            ) : null}
-            <span className="pcv-slider-tag" data-side="before">
-              {compareA ? `${compareA.processLabel} · ${compareA.revisionLabel}` : bt("기준", "Base")}
-            </span>
-          </div>
-          <div
-            className="pcv-overlay-layer"
-            data-testid="pcv-overlay-top"
-            style={{ opacity: overlayOpacity }}
-          >
-            {artB ? (
-              <img ref={imgBRef} src={artB} alt={compareB ? `${compareB.processLabel} ${compareB.revisionLabel}` : ""} draggable={false} crossOrigin="anonymous" style={{ transform: paneTransformCss(1) }} />
-            ) : null}
-            <span className="pcv-slider-tag" data-side="after">
-              {compareB ? `${compareB.processLabel} · ${compareB.revisionLabel}` : bt("겹침", "Overlay")}
-            </span>
-          </div>
-          {diffOn && diffRegions.map((region, i) => (
-            <div
-              key={i}
-              className="pcv-diff-region"
-              data-testid="pcv-diff-region"
-              style={{ left: `${region.x}%`, top: `${region.y}%`, width: `${region.width}%`, height: `${region.height}%` }}
-            />
-          ))}
-          <div className="pcv-overlay-controls">
-            <label>
-              {bt("겹친 이미지 투명도", "Overlay opacity")}
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={Math.round(overlayOpacity * 100)}
-                onChange={(e) => setOverlayOpacity(clampProcessCompareOverlayOpacity(Number(e.target.value) / 100))}
-                aria-label={bt("오버레이 투명도", "Overlay opacity")}
-                data-testid="pcv-overlay-opacity"
-              />
-              <span>{Math.round(overlayOpacity * 100)}%</span>
-            </label>
-          </div>
-        </div>
+          blinkPhase={blinkPhase}
+          blinkOn={blinkOn}
+          blinkMs={blinkMs}
+          onBlinkOnChange={setBlinkOn}
+          onToggleBlinkPhase={toggleBlinkPhase}
+          onBlinkMsChange={setBlinkMs}
+          overlayOpacity={overlayOpacity}
+          onOverlayOpacityChange={setOverlayOpacity}
+          bt={bt}
+        />
       )}
 
       {/* ── 하단 상태바 ── */}

@@ -231,7 +231,7 @@ mod tests {
     use crate::{FFI_ERR_BUDGET_EXCEEDED, FFI_ERR_NULL_OR_ALIAS};
 
     #[test]
-    fn ffi_exports_61_62_63_64_validate_alias_bounds_and_happy_paths() {
+    fn ffi_exports_61_62_63_validate_alias_bounds_and_happy_paths() {
         unsafe {
             // #61
             let mut pos = [0.1_f32, 1.2, 0.0];

@@ -13,6 +13,7 @@ mod photo_reviews;
 mod publish_and_moderation;
 mod recommendations;
 mod resource_history;
+mod resource_projection;
 mod resources_catalog;
 mod review_attachment_io;
 mod review_attachment_storage;
@@ -67,9 +68,9 @@ use types::{
 };
 
 pub(crate) use commerce_and_projection::{
-    resolve_marketplace_checkout_target, resolve_marketplace_order_metadata,
-    MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
+    resolve_marketplace_checkout_target, MarketplaceCheckoutInfo, MarketplaceCheckoutTarget,
 };
+pub(crate) use resource_projection::resolve_marketplace_order_metadata;
 pub(crate) use types::DEFAULT_PAID_MARKET_PRICE_KRW as DEFAULT_PAID_MARKET_PRICE_KRW_BRIDGE;
 pub use types::{
     logical_pack_id, package_thread_id, MARKET_SOCIAL_BOUNDARY_MESSAGE,

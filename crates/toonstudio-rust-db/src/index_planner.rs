@@ -49,19 +49,19 @@ pub enum ScanBounds {
     },
 }
 
-pub fn plan_select_index(
+pub fn plan_where_index(
     schema: &TableSchema,
     alias: &str,
-    sel: &SelectStmt,
+    where_clause: Option<&SqlExpr>,
     params: &[DbValue],
     txn_ts_ms: u64,
     snapshot: &MvccSnapshot,
     resolve_ts: &dyn Fn(TxnId) -> Option<u64>,
 ) -> Result<Option<IndexScanPlan>, ToonDbError> {
-    if !sel.joins.is_empty() || schema.indexes.is_empty() {
+    if schema.indexes.is_empty() {
         return Ok(None);
     }
-    let Some(where_expr) = &sel.where_clause else {
+    let Some(where_expr) = where_clause else {
         return Ok(None);
     };
     let preds = collect_column_predicates(schema, alias, where_expr, params, txn_ts_ms)?;
@@ -129,6 +129,29 @@ pub fn plan_select_index(
     Ok(best.map(|(_, plan)| plan))
 }
 
+pub fn plan_select_index(
+    schema: &TableSchema,
+    alias: &str,
+    sel: &SelectStmt,
+    params: &[DbValue],
+    txn_ts_ms: u64,
+    snapshot: &MvccSnapshot,
+    resolve_ts: &dyn Fn(TxnId) -> Option<u64>,
+) -> Result<Option<IndexScanPlan>, ToonDbError> {
+    if !sel.joins.is_empty() {
+        return Ok(None);
+    }
+    plan_where_index(
+        schema,
+        alias,
+        sel.where_clause.as_ref(),
+        params,
+        txn_ts_ms,
+        snapshot,
+        resolve_ts,
+    )
+}
+
 #[derive(Default)]
 pub(crate) struct ExtractedPredicates {
     pub(crate) eq: BTreeMap<String, DbValue>,
@@ -151,11 +174,7 @@ pub(crate) fn collect_column_predicates(
 ) -> Result<ExtractedPredicates, ToonDbError> {
     let mut out = ExtractedPredicates::default();
     let mut stack = vec![expr];
-    let const_scope = EvalScope {
-        columns: &[],
-        excluded: None,
-        txn_ts_ms,
-    };
+    let const_scope = EvalScope::empty(txn_ts_ms);
     while let Some(node) = stack.pop() {
         match node {
             SqlExpr::Binary {
@@ -541,19 +560,34 @@ where
             ..
         }) => {
             if let Some(schema) = get_schema(table) {
-                if let Some(pk) = crate::sql_pk_lookup::plan_pk_scan(
+                let pk_plan = crate::sql_pk_lookup::plan_pk_scan(
                     &schema,
                     &schema.name,
                     where_clause.as_ref(),
                     params,
                     txn_ts_ms,
-                )? {
-                    return Ok(vec![(
-                        0,
-                        0,
-                        crate::sql_pk_lookup::format_pk_explain_detail(&schema.name, &pk),
-                    )]);
-                }
+                )?;
+                let sec_plan = plan_where_index(
+                    &schema,
+                    &schema.name,
+                    where_clause.as_ref(),
+                    params,
+                    txn_ts_ms,
+                    snapshot,
+                    resolve_ts,
+                )?;
+                let detail = if let Some(ref pk) = pk_plan {
+                    if pk.is_exact_point {
+                        crate::sql_pk_lookup::format_pk_explain_detail(&schema.name, pk)
+                    } else if sec_plan.is_some() {
+                        format_explain_detail(&schema.name, sec_plan.as_ref())
+                    } else {
+                        crate::sql_pk_lookup::format_pk_explain_detail(&schema.name, pk)
+                    }
+                } else {
+                    format_explain_detail(&schema.name, sec_plan.as_ref())
+                };
+                return Ok(vec![(0, 0, detail)]);
             }
             Ok(vec![(0, 0, format!("SCAN TABLE {table}"))])
         }

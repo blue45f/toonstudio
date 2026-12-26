@@ -147,7 +147,7 @@ fn exp_nonpos_and_offsets_and_conform_match_reference_within_1_ulp() {
     }
     let mut seen = [false; 27];
     for &(ox, oy, oz) in &NEIGHBOR_OFFSETS_27 {
-        let idx = ((ox + 1) * 9 + (oy + 1) * 3 + (oz + 1)) as usize;
+        let idx = ((i32::from(ox) + 1) * 9 + (i32::from(oy) + 1) * 3 + (i32::from(oz) + 1)) as usize;
         assert!(!seen[idx]);
         seen[idx] = true;
     }

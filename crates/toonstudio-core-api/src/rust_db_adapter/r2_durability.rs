@@ -14,10 +14,10 @@ use toonstudio_rust_db::r2_https_transport::{R2HttpsConfig, R2HttpsTransport};
 use toonstudio_rust_db::txn_clock::current_wall_epoch_ms;
 use toonstudio_rust_db::wal_pitr::{restore_file_db_latest_for_continuation, PitrRestoreReport};
 use toonstudio_rust_db::wal_shipper::{
-    manifest_object_key, WalArchiveTransport, WalShipper, WalShipperState,
+    manifest_object_key, PendingWalSegment, WalArchiveTransport, WalShipper, WalShipperState,
 };
 use toonstudio_rust_db::{
-    FilePageDevice, Lsn, SnapshotObjectMeta, SnapshotTransport, ToonDb, ToonDbConfig, ToonDbError,
+    encode_raw_snapshot, FilePageDevice, Lsn, SnapshotTransport, ToonDb, ToonDbConfig, ToonDbError,
     WalJournal, PAGE_SIZE,
 };
 
@@ -240,40 +240,6 @@ pub struct R2FlushStats {
     pub last_snapshot_lsn: Lsn,
 }
 
-#[derive(Default)]
-struct MemorySnapshotBuffer {
-    uploaded: Option<(String, Vec<u8>, String, u32, u64)>,
-}
-
-impl SnapshotTransport for MemorySnapshotBuffer {
-    fn put_snapshot(
-        &mut self,
-        key: &str,
-        data: &[u8],
-        sha256_hex: &str,
-        crc32: u32,
-        created_at_ms: u64,
-    ) -> Result<SnapshotObjectMeta, ToonDbError> {
-        self.uploaded = Some((
-            key.to_string(),
-            data.to_vec(),
-            sha256_hex.to_string(),
-            crc32,
-            created_at_ms,
-        ));
-        Ok(SnapshotObjectMeta {
-            key: key.to_string(),
-            byte_len: data.len(),
-            sha256_hex: sha256_hex.to_string(),
-            crc32,
-            created_at_ms,
-        })
-    }
-    fn get_snapshot(&self, _key: &str) -> Result<Option<Vec<u8>>, ToonDbError> { Ok(None) }
-    fn head_snapshot(&self, _key: &str) -> Result<Option<SnapshotObjectMeta>, ToonDbError> { Ok(None) }
-    fn list_snapshots(&self, _prefix: &str) -> Result<Vec<SnapshotObjectMeta>, ToonDbError> { Ok(Vec::new()) }
-}
-
 struct DurabilityWorker<D, T> {
     db: D, wal_path: PathBuf, cfg: R2DurabilityConfig, transport: T, shipper: WalShipper,
     has_base_snapshot: bool, last_shipped_lsn: Lsn, last_snapshot_lsn: Lsn,
@@ -314,21 +280,26 @@ impl<D: R2DurabilityTarget, T: SnapshotTransport + WalArchiveTransport> Durabili
         }
         if init_snap || snap_due {
             let snap_prefix = format!("{}/snapshots", self.cfg.prefix.trim_end_matches('/'));
-            let mut mem_buf = MemorySnapshotBuffer::default();
-            let (snap_lsn, tid) = self.db.with_file_db(|db| {
-                let snap = db.export_r2_snapshot(&mut mem_buf, &snap_prefix, now_ms)?;
-                let tid = db.storage_mut().pager().header().timeline_id;
-                Ok((snap.snapshot_lsn, tid))
-            }).map_err(|e| format!("R2 스냅샷 준비 실패: {e}"))?
-              .ok_or_else(|| "인메모리 DB는 R2 스냅샷 대상이 아닙니다".to_string())?;
-            let (snap_key, snap_bytes, snap_sha, snap_crc, snap_ts) = mem_buf
-                .uploaded
-                .ok_or_else(|| "R2 스냅샷 버퍼가 비어 있습니다".to_string())?;
+            // 1) 락 안에서는 일관 원시 페이지 바이트만 캡처하고 즉시 뮤텍스를 해제한다.
+            let raw_snap = self.db.with_file_db(|db| db.capture_r2_snapshot(now_ms))
+                .map_err(|e| format!("R2 스냅샷 준비 실패: {e}"))?
+                .ok_or_else(|| "인메모리 DB는 R2 스냅샷 대상이 아닙니다".to_string())?;
+            let (snap_lsn, tid) = (raw_snap.snapshot_lsn, raw_snap.timeline_id);
+            // 2) CRC32 / SHA-256 인코딩과 R2 업로드는 락 밖에서 수행한다.
+            let (snap_manifest, snap_bytes) = encode_raw_snapshot(&raw_snap, &snap_prefix)
+                .map_err(|e| format!("R2 스냅샷 아카이브 인코딩 실패: {e}"))?;
+            drop(raw_snap);
             self.transport
-                .put_snapshot(&snap_key, &snap_bytes, &snap_sha, snap_crc, snap_ts)
+                .put_snapshot(
+                    &snap_manifest.key,
+                    &snap_bytes,
+                    &snap_manifest.sha256_hex,
+                    snap_manifest.payload_crc32,
+                    snap_manifest.created_at_ms,
+                )
                 .map_err(|e| format!("R2 스냅샷 적재 실패: {e}"))?;
             self.shipper
-                .set_base_snapshot_anchor(&mut self.transport, &self.cfg.prefix, tid, &snap_key, snap_lsn)
+                .set_base_snapshot_anchor(&mut self.transport, &self.cfg.prefix, tid, &snap_manifest.key, snap_lsn)
                 .map_err(|e| format!("R2 스냅샷 앵커 갱신 실패: {e}"))?;
             let _ = self.db.with_file_db(|db| {
                 db.storage_mut().wal_mut().set_shipped_retention_lsn(Some(snap_lsn));
@@ -348,25 +319,19 @@ impl<D: R2DurabilityTarget, T: SnapshotTransport + WalArchiveTransport> Durabili
             .shipper
             .load_remote_floor(&self.transport, &self.cfg.prefix)
             .map_err(|e| format!("R2 원격 매니페스트 조회 실패: {e}"))?;
-        let prepared = self.db.with_file_db(|db| {
-            self.shipper.prepare_pending_segment(
-                db.storage_mut(),
-                remote_manifest.as_ref(),
-                floor_lsn,
-                now_ms,
-            )
-        }).map_err(|e| format!("R2 WAL 세그먼트 준비 실패: {e}"))?
-          .ok_or_else(|| "인메모리 DB는 R2 WAL 적재 대상이 아닙니다".to_string())?;
-        let report = self
-            .shipper
-            .ship_prepared_segment(
-                prepared,
-                (remote_manifest, manifest_etag),
+        let report = if self.shipper.pending_segment().is_some() {
+            match self.shipper.retry_pending_wal_segment(
+                (remote_manifest.clone(), manifest_etag.clone()),
                 &mut self.transport,
                 &self.cfg.prefix,
                 now_ms,
-            )
-            .map_err(|e| format!("R2 WAL 세그먼트 적재 실패: {e}"))?;
+            ).map_err(|e| format!("R2 대기 WAL 세그먼트 재시도 실패: {e}"))? {
+                Some(rep) => rep,
+                None => self.capture_encode_and_ship_wal(remote_manifest, manifest_etag, floor_lsn, now_ms)?,
+            }
+        } else {
+            self.capture_encode_and_ship_wal(remote_manifest, manifest_etag, floor_lsn, now_ms)?
+        };
         let _ = self.db.with_file_db(|db| {
             db.storage_mut()
                 .wal_mut()
@@ -378,6 +343,35 @@ impl<D: R2DurabilityTarget, T: SnapshotTransport + WalArchiveTransport> Durabili
         self.last_wal_at_ms = now_ms;
         self.stats.last_shipped_lsn = self.last_shipped_lsn;
         Ok(())
+    }
+
+    fn capture_encode_and_ship_wal(
+        &mut self,
+        remote_manifest: Option<toonstudio_rust_db::wal_shipper::ArchiveManifest>,
+        manifest_etag: Option<String>,
+        floor_lsn: Lsn,
+        now_ms: u64,
+    ) -> Result<toonstudio_rust_db::wal_shipper::ShipReport, String> {
+        // 1) 락 안에서는 증분 WAL 원시 바이트만 복사하고 즉시 뮤텍스를 해제한다.
+        let captured = self.db.with_file_db(|db| {
+            self.shipper.capture_raw_wal_tail(db.storage_mut(), floor_lsn)
+        }).map_err(|e| format!("R2 WAL 테일 캡처 실패: {e}"))?
+          .ok_or_else(|| "인메모리 DB는 R2 WAL 적재 대상이 아닙니다".to_string())?;
+        // 2) 프레임 파싱·ZeroRunLz 압축·CRC32/SHA-256·R2 업로드는 모두 락 밖에서 수행한다.
+        let (prepared, next_cursor) = self
+            .shipper
+            .encode_captured_wal_tail(&captured, remote_manifest.as_ref(), floor_lsn, now_ms)
+            .map_err(|e| format!("R2 WAL 세그먼트 인코딩 실패: {e}"))?;
+        drop(captured);
+        self.shipper
+            .ship_pending_wal_segment(
+                PendingWalSegment { prepared, next_cursor },
+                (remote_manifest, manifest_etag),
+                &mut self.transport,
+                &self.cfg.prefix,
+                now_ms,
+            )
+            .map_err(|e| format!("R2 WAL 세그먼트 적재 실패: {e}"))
     }
 }
 
@@ -676,5 +670,45 @@ mod tests {
         worker.sync_at(t0 + 40_000, false).unwrap();
         assert!(wal_checks.load(Ordering::SeqCst) > wal_before);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pending_wal_segment_retries_idempotently_and_fails_closed_on_timeline_mismatch() {
+        let dir = scratch_dir("retry_mismatch");
+        let db_path = dir.join("retry.db");
+        let (cfg, store) = (sample_cfg(), SharedMemoryR2::build());
+        let db = open_test_db(&db_path);
+        {
+            let mut g = db.lock().unwrap();
+            g.execute("CREATE TABLE logs (id INTEGER PRIMARY KEY, msg TEXT)", &[]).unwrap();
+            g.execute("INSERT INTO logs VALUES (1, 'boot')", &[]).unwrap();
+        }
+        let t0 = 1_765_000_000_000u64;
+        let mut worker = DurabilityWorker::init_at(Arc::clone(&db), &db_path, cfg.clone(), store.share(), t0).unwrap();
+        worker.sync_at(t0, false).unwrap();
+        assert_eq!(worker.stats.snapshots_uploaded, 1);
+
+        // 1회성 WAL 업로드 실패 유도 -> PendingWalSegment 보존 후 재시도 시 동일 seq/바이트로 성공
+        db.lock().unwrap().execute("INSERT INTO logs VALUES (2, 'retry-me')", &[]).unwrap();
+        store.wals.lock().unwrap().set_fail_next_puts(1);
+        assert!(worker.sync_at(t0 + 40_000, false).is_err());
+        let pending_seq = worker.shipper.pending_segment().expect("pending segment kept");
+        let _ = pending_seq;
+        worker.sync_at(t0 + 45_000, false).unwrap();
+        assert!(worker.shipper.pending_segment().is_none());
+        assert_eq!(worker.stats.wal_segments_shipped, 1);
+
+        // 다른 타임라인 매니페스트가 원격에 존재하면 fail-closed 거절
+        let other_dir = scratch_dir("other_tl");
+        let other_db_path = other_dir.join("other.db");
+        let other_db = open_test_db(&other_db_path);
+        other_db.lock().unwrap().execute("CREATE TABLE x (id INTEGER PRIMARY KEY)", &[]).unwrap();
+        other_db.lock().unwrap().execute("INSERT INTO x VALUES (1)", &[]).unwrap();
+        let mut other_worker = DurabilityWorker::init_at(other_db, &other_db_path, cfg, store.share(), t0).unwrap();
+        let err = other_worker.sync_at(t0, false).unwrap_err();
+        assert!(err.contains("타임라인") || err.contains("충돌"), "unexpected err: {err}");
+
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::remove_dir_all(&other_dir);
     }
 }

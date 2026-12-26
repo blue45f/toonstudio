@@ -5,7 +5,20 @@
  * 그리고 6종 FormatPlugIn(`ExportPSD`, `ExportPSB`, `ExportPDFX`, `ImportPSD`, `ImportPSB`, `ImportPDFX`) `PsDescriptor` 바이너리 코덱.
  */
 
-export * from "./clip-compat-hand-setup-pad";
+export {
+  CSP_HAND_FINGER_JOINT_NAMES,
+  CSP_HAND_SETUP_PEP_PRESETS,
+  interpolateCspHandSetupPadPose,
+  parseCspHandSetupPepXml,
+} from "./clip-compat-hand-setup-pad";
+export type {
+  CspHandFingerGroup,
+  CspHandFingerJointName,
+  CspHandSetupPadPoseResult,
+  CspHandSetupPresetId,
+  CspHandSetupPresetSpec,
+  CspWxyzQuaternion,
+} from "./clip-compat-hand-setup-pad";
 
 // ============================================================================
 // 1. Celsys .c2fr (POSIX ustar TAR + CelsysCharacterInfo + Ninin-Baori .nnb)

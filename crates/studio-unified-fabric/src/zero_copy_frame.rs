@@ -191,8 +191,8 @@ impl fmt::Display for FrameError {
 
 impl std::error::Error for FrameError {}
 
-const fn build_crc32_table() -> [u32; 256] {
-    let mut table = [0u32; 256];
+const fn build_crc32_slice8_tables() -> [[u32; 256]; 8] {
+    let mut tables = [[0u32; 256]; 8];
     let mut idx = 0usize;
     while idx < 256 {
         let mut crc = idx as u32;
@@ -205,19 +205,42 @@ const fn build_crc32_table() -> [u32; 256] {
             }
             bit += 1;
         }
-        table[idx] = crc;
+        tables[0][idx] = crc;
         idx += 1;
     }
-    table
+    let mut t = 1usize;
+    while t < 8 {
+        let mut i = 0usize;
+        while i < 256 {
+            let prev = tables[t - 1][i];
+            tables[t][i] = (prev >> 8) ^ tables[0][(prev & 0xFF) as usize];
+            i += 1;
+        }
+        t += 1;
+    }
+    tables
 }
 
-const CRC32_LOOKUP_TABLE: [u32; 256] = build_crc32_table();
+const CRC32_SLICE8: [[u32; 256]; 8] = build_crc32_slice8_tables();
 
 #[inline]
 pub fn crc32_ieee_update(mut state: u32, data: &[u8]) -> u32 {
-    for &byte in data {
+    let (chunks, remainder) = data.as_chunks::<8>();
+    for chunk in chunks {
+        let lo = state ^ u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]);
+        let hi = u32::from_le_bytes([chunk[4], chunk[5], chunk[6], chunk[7]]);
+        state = CRC32_SLICE8[7][(lo & 0xFF) as usize]
+            ^ CRC32_SLICE8[6][((lo >> 8) & 0xFF) as usize]
+            ^ CRC32_SLICE8[5][((lo >> 16) & 0xFF) as usize]
+            ^ CRC32_SLICE8[4][((lo >> 24) & 0xFF) as usize]
+            ^ CRC32_SLICE8[3][(hi & 0xFF) as usize]
+            ^ CRC32_SLICE8[2][((hi >> 8) & 0xFF) as usize]
+            ^ CRC32_SLICE8[1][((hi >> 16) & 0xFF) as usize]
+            ^ CRC32_SLICE8[0][((hi >> 24) & 0xFF) as usize];
+    }
+    for &byte in remainder {
         let lookup_idx = ((state ^ (byte as u32)) & 0xFF) as usize;
-        state = (state >> 8) ^ CRC32_LOOKUP_TABLE[lookup_idx];
+        state = (state >> 8) ^ CRC32_SLICE8[0][lookup_idx];
     }
     state
 }

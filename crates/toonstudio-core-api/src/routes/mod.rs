@@ -56,6 +56,7 @@ pub mod incidents;
 mod integration_platform;
 pub mod integrations_developer_manifest;
 mod ip_governance;
+pub(crate) mod json_size_limit;
 pub mod learning;
 pub mod legal;
 pub mod me;

@@ -3,7 +3,7 @@
 use serde::Serialize;
 use serde_json::Value;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use toonstudio_rust_db::{
     CheckpointStats, DbValue, ExecuteOutput, ToonDb, ToonDbConfig, ToonDbError, TxnId,
@@ -14,7 +14,7 @@ use crate::rust_db_graph_sync::{
     capture_graph_backup, keys_for_artifact_rev, keys_for_create_artifact, keys_for_create_project,
     keys_for_review_or_comment, persist_graph_keys_in_txn, restore_graph_backup, GraphTouchedKeys,
 };
-use crate::rust_db_hydration::{init_and_hydrate, DbHandle, StoredToken};
+use crate::rust_db_hydration::{init_and_hydrate, DbHandle, StoredToken, WriteFaultInjector};
 use crate::storage::{CoreStorage, InMemoryStorage, OneTimeTokenEntry};
 use crate::storage_domain_types::{
     CanonSnapshotRecord, CollectionMutationCommand, ComicWorldSnapshotRecord, FeedbackListFilter,
@@ -31,7 +31,7 @@ pub struct RustDbStorage {
     db: Arc<Mutex<DbHandle>>,
     cache: InMemoryStorage,
     backend_label: String,
-    fail_next_writes: AtomicUsize,
+    fail_next_writes: WriteFaultInjector,
     poisoned: AtomicBool,
     r2_durability: Option<r2_durability::R2DurabilityHandle>,
     domain_revisions: Mutex<std::collections::HashMap<String, i64>>,
@@ -47,7 +47,7 @@ impl RustDbStorage {
             db: Arc::new(Mutex::new(handle)),
             cache,
             backend_label: "toonstudio-rust-db (in-memory-wal)".to_string(),
-            fail_next_writes: AtomicUsize::new(0),
+            fail_next_writes: WriteFaultInjector::new(),
             poisoned: AtomicBool::new(false),
             r2_durability: None,
             domain_revisions: Mutex::new(std::collections::HashMap::new()),
@@ -67,7 +67,7 @@ impl RustDbStorage {
             db: Arc::new(Mutex::new(handle)),
             cache,
             backend_label: "toonstudio-rust-db (file-wal)".to_string(),
-            fail_next_writes: AtomicUsize::new(0),
+            fail_next_writes: WriteFaultInjector::new(),
             poisoned: AtomicBool::new(false),
             r2_durability: None,
             domain_revisions: Mutex::new(std::collections::HashMap::new()),
@@ -99,7 +99,11 @@ impl RustDbStorage {
     }
 
     pub fn set_fail_next_writes(&self, count: usize) {
-        self.fail_next_writes.store(count, Ordering::SeqCst);
+        self.fail_next_writes.set_fail_next(count);
+    }
+
+    pub fn set_fail_after_n_writes(&self, skip_ok: usize, fail_count: usize) {
+        self.fail_next_writes.set_fail_after(skip_ok, fail_count);
     }
 
     pub fn execute_sql(&self, sql: &str, params: &[DbValue]) -> Result<ExecuteOutput, ToonDbError> {
@@ -157,6 +161,9 @@ impl CoreStorage for RustDbStorage {
     }
     fn create_user(&self, user: UserRecord) -> Result<bool, StorageError> {
         self.db_create_user(user)
+    }
+    fn rollback_provisional_user(&self, user_id: &str) -> Result<bool, StorageError> {
+        self.db_rollback_provisional_user(user_id)
     }
     fn verify_user_email(&self, user_id: &str, verified_at: &str) -> Result<bool, StorageError> {
         self.db_verify_user_email(user_id, verified_at)
@@ -440,6 +447,9 @@ impl CoreStorage for RustDbStorage {
 
     fn traffic_events_snapshot(&self) -> Vec<TrafficEventRecord> {
         self.cache.traffic_events_snapshot()
+    }
+    fn with_traffic_events(&self, f: &mut dyn FnMut(&[TrafficEventRecord])) {
+        self.db_with_traffic_events(f);
     }
     fn check_rate_limit(&self, key: &str, limit: usize, window_ms: u64, now_ms: u64) -> bool {
         self.cache.check_rate_limit(key, limit, window_ms, now_ms)
