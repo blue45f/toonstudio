@@ -50,12 +50,8 @@ const commandSurfaceClass =
   "rounded-lg border border-line bg-card text-left text-fg-2 hover:border-line-strong hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:border-line/70 disabled:bg-card/55 disabled:text-fg-3";
 
 function densityCommandClass(density: StudioQuickAccessDensity): string {
-  if (density === "compact") {
-    return "min-h-9 gap-1.5 px-2 py-1.5 text-xs";
-  }
-  if (density === "large") {
-    return "min-h-14 gap-2.5 px-3 py-2.5 text-sm";
-  }
+  if (density === "compact") return "min-h-11 gap-1.5 px-2 py-1.5 text-xs";
+  if (density === "large") return "min-h-14 gap-2.5 px-3 py-2.5 text-sm";
   return "min-h-11 gap-2 px-2.5 py-2 text-xs";
 }
 
@@ -80,8 +76,7 @@ export function StudioQuickAccessPalette({
 }: StudioQuickAccessPaletteProps) {
   const current = normalizeStudioQuickAccessState(state);
   const projection = projectStudioQuickAccessSet(current, catalog);
-  const activeSet = current.sets.find(({ id }) => id === current.activeSetId)
-    ?? current.sets[0]!;
+  const activeSet = current.sets.find(({ id }) => id === current.activeSetId) ?? current.sets[0]!;
   const [customizing, setCustomizing] = useState(false);
   const imeGuard = usePaletteImeGuard(customizing);
   const [query, setQuery] = useState("");
@@ -96,22 +91,15 @@ export function StudioQuickAccessPalette({
   const setTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const commands = projection?.commands ?? [];
-  const focusableCommandIds = commands
-    .filter(({ available }) => available)
-    .map(({ id }) => id);
+  const focusableCommandIds = commands.filter(({ available }) => available).map(({ id }) => id);
   const effectiveRovingCommandId =
-    rovingCommandId && focusableCommandIds.includes(rovingCommandId)
-      ? rovingCommandId
-      : focusableCommandIds[0] ?? null;
+    rovingCommandId && focusableCommandIds.includes(rovingCommandId) ? rovingCommandId : focusableCommandIds[0] ?? null;
   const activeCommandIds = new Set(activeSet.commandIds);
   const candidates = searchStudioQuickAccessCommands(catalog, query)
     .filter(({ id }) => !activeCommandIds.has(id))
     .slice(0, MAX_VISIBLE_CANDIDATES);
 
-  function commitState(
-    next: StudioQuickAccessState,
-    message?: string,
-  ): void {
+  function commitState(next: StudioQuickAccessState, message?: string): void {
     if (next === current) return;
     onStateChange(next);
     if (message) setAnnouncement(message);
@@ -120,10 +108,7 @@ export function StudioQuickAccessPalette({
   function activateSet(setId: string): void {
     const set = current.sets.find(({ id }) => id === setId);
     if (!set) return;
-    commitState(
-      activateStudioQuickAccessSet(current, setId),
-      `${set.name} 세트를 열었어요.`,
-    );
+    commitState(activateStudioQuickAccessSet(current, setId), `${set.name} 세트를 열었어요.`);
   }
 
   function changeSet(event: ChangeEvent<HTMLSelectElement>): void {
@@ -131,9 +116,7 @@ export function StudioQuickAccessPalette({
   }
 
   function moveSetFocus(key: string): void {
-    const currentIndex = current.sets.findIndex(
-      ({ id }) => id === current.activeSetId,
-    );
+    const currentIndex = current.sets.findIndex(({ id }) => id === current.activeSetId);
     const nextIndex = nextRovingIndex(key, currentIndex, current.sets.length);
     if (nextIndex === null) return;
     const nextSet = current.sets[nextIndex];
@@ -143,12 +126,7 @@ export function StudioQuickAccessPalette({
   }
 
   function executeCommand(commandId: string): void {
-    const plan = planStudioQuickAccessExecution(
-      current,
-      catalog,
-      commandId,
-      activeSet.id,
-    );
+    const plan = planStudioQuickAccessExecution(current, catalog, commandId, activeSet.id);
     if (!plan.ok) {
       setAnnouncement("지금은 쓸 수 없는 명령이에요.");
       return;
@@ -313,7 +291,7 @@ export function StudioQuickAccessPalette({
       data-density={current.density}
       data-customizing={customizing ? "true" : "false"}
       className={cn(
-        "flex w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-line bg-panel text-fg",
+        "flex w-full min-w-0 max-w-full flex-col overflow-hidden rounded-xl border border-line bg-panel text-fg [word-break:keep-all]",
         className,
       )}
       onKeyDownCapture={(event) => {
@@ -331,7 +309,7 @@ export function StudioQuickAccessPalette({
           <h2 className="truncate text-xs font-bold text-fg">
             빠른 액세스
           </h2>
-          <p className="truncate text-xs text-fg-3">
+          <p className="truncate text-xs tabular-nums text-fg-3">
             {activeSet.name} · {activeSet.commandIds.length}개
           </p>
         </div>
@@ -342,7 +320,7 @@ export function StudioQuickAccessPalette({
           aria-label={customizing ? "빠른 액세스 편집 완료" : "빠른 액세스 편집"}
           title={customizing ? "편집 완료" : "명령 편집"}
           className={cn(
-            "inline-flex size-9 shrink-0 items-center justify-center rounded-lg border",
+            "inline-flex size-11 shrink-0 items-center justify-center rounded-lg border",
             "max-lg:size-11 pointer-coarse:size-11",
             STUDIO_TOUCH_TARGET,
             STUDIO_EASE,
@@ -371,22 +349,20 @@ export function StudioQuickAccessPalette({
         <div
           role="tablist"
           aria-label="빠른 액세스 세트"
-          className="hidden min-w-0 gap-1 overflow-x-auto min-[420px]:flex"
+          className="hidden min-w-0 gap-1 overflow-x-auto overscroll-x-contain min-[420px]:flex"
         >
           {current.sets.map((set) => {
             const active = set.id === current.activeSetId;
             return (
               <button
                 key={set.id}
-                ref={(node) => {
-                  setTabRefs.current[set.id] = node;
-                }}
+                ref={(node) => { setTabRefs.current[set.id] = node; }}
                 type="button"
                 role="tab"
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
                 className={cn(
-                  "h-8 min-w-0 shrink-0 rounded-md border px-2.5 text-xs font-semibold",
+                  "min-h-11 min-w-0 shrink-0 rounded-md border px-2.5 text-xs font-semibold",
                   "max-lg:min-h-11 pointer-coarse:min-h-11",
                   STUDIO_EASE,
                   STUDIO_FOCUS_RING,
@@ -396,18 +372,7 @@ export function StudioQuickAccessPalette({
                 )}
                 onClick={() => activateSet(set.id)}
                 onKeyDown={(event) => {
-                  if (
-                    ![
-                      "ArrowLeft",
-                      "ArrowRight",
-                      "ArrowUp",
-                      "ArrowDown",
-                      "Home",
-                      "End",
-                    ].includes(event.key)
-                  ) {
-                    return;
-                  }
+                  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
                   event.preventDefault();
                   moveSetFocus(event.key);
                 }}
@@ -448,7 +413,7 @@ export function StudioQuickAccessPalette({
             aria-pressed={displayAsTiles}
             aria-label="타일 보기"
             className={cn(
-              "inline-flex size-8 items-center justify-center rounded-md",
+              "inline-flex size-11 items-center justify-center rounded-md",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               "max-lg:size-11 pointer-coarse:size-11",
@@ -470,7 +435,7 @@ export function StudioQuickAccessPalette({
             aria-pressed={!displayAsTiles}
             aria-label="목록 보기"
             className={cn(
-              "inline-flex size-8 items-center justify-center rounded-md",
+              "inline-flex size-11 items-center justify-center rounded-md",
               STUDIO_EASE,
               STUDIO_FOCUS_RING,
               "max-lg:size-11 pointer-coarse:size-11",
@@ -500,7 +465,7 @@ export function StudioQuickAccessPalette({
                 }),
               )}
             className={cn(
-              "h-8 min-w-0 max-w-24 rounded-md border border-line bg-card px-1.5 text-xs text-fg",
+              "min-h-11 min-w-0 max-w-24 rounded-md border border-line bg-card px-1.5 text-xs text-fg",
               STUDIO_FOCUS_RING,
               "max-lg:min-h-11 pointer-coarse:min-h-11",
             )}
@@ -571,7 +536,7 @@ export function StudioQuickAccessPalette({
         </div>
       ) : null}
 
-      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto p-2">
+      <div className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-2">
         {commands.length > 0 ? (
           <ul
             ref={commandListRef}
@@ -666,7 +631,7 @@ export function StudioQuickAccessPalette({
                         disabled={index === 0}
                         aria-label={`${command.label} 앞으로 이동`}
                         className={cn(
-                          "inline-flex size-8 w-full items-center justify-center rounded-md text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-35",
+                          "inline-flex min-h-11 w-full items-center justify-center rounded-md text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-35",
                           STUDIO_EASE,
                           STUDIO_FOCUS_RING,
                           "max-lg:min-h-11 pointer-coarse:min-h-11",
@@ -680,7 +645,7 @@ export function StudioQuickAccessPalette({
                         disabled={index === commands.length - 1}
                         aria-label={`${command.label} 뒤로 이동`}
                         className={cn(
-                          "inline-flex size-8 w-full items-center justify-center rounded-md text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-35",
+                          "inline-flex min-h-11 w-full items-center justify-center rounded-md text-fg-3 hover:bg-raised hover:text-fg disabled:opacity-35",
                           STUDIO_EASE,
                           STUDIO_FOCUS_RING,
                           "max-lg:min-h-11 pointer-coarse:min-h-11",
@@ -696,7 +661,7 @@ export function StudioQuickAccessPalette({
                         className={cn(
                           pendingRemoveCommandId === command.id
                             ? "inline-flex min-h-11 w-full items-center justify-center rounded-md bg-bad/10 px-1 text-xs font-semibold text-bad"
-                            : "inline-flex size-8 w-full items-center justify-center rounded-md text-fg-3 hover:bg-bad/10 hover:text-bad",
+                            : "inline-flex min-h-11 w-full items-center justify-center rounded-md text-fg-3 hover:bg-bad/10 hover:text-bad",
                           STUDIO_EASE,
                           STUDIO_FOCUS_RING,
                           "max-lg:min-h-11 pointer-coarse:min-h-11",
@@ -754,7 +719,7 @@ export function StudioQuickAccessPalette({
                       disabled={candidate.available === false}
                       aria-label={`${candidate.label} 세트에 추가`}
                       className={cn(
-                        "flex min-h-9 w-full min-w-0 items-center gap-2 rounded-lg border border-transparent px-2 text-left text-xs text-fg-2 hover:border-line hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50",
+                        "flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-transparent px-2 text-left text-xs text-fg-2 hover:border-line hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-50",
                         STUDIO_EASE,
                         STUDIO_FOCUS_RING,
                         "max-lg:min-h-11 pointer-coarse:min-h-11",

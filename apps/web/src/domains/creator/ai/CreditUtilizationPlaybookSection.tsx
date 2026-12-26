@@ -284,7 +284,7 @@ export function CreditUtilizationPlaybookSection({
               <span>{category.labelKo}</span>
               <span
                 className={cn(
-                  "rounded-full px-1.5 py-0.5 text-[11px] font-bold tabular-nums",
+                  "rounded-full px-1.5 py-0.5 text-xs font-bold tabular-nums",
                   active ? "bg-on-accent/20 text-on-accent" : "bg-raised text-fg-3",
                 )}
               >
@@ -314,13 +314,13 @@ export function CreditUtilizationPlaybookSection({
               >
                 <div className="min-w-0 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-1 text-[11px] font-bold text-fg">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-raised px-2.5 py-1 text-xs font-bold text-fg">
                       <Icon className="size-3.5 shrink-0 text-accent" aria-hidden="true" />
                       <span>{recipe.categoryLabelKo}</span>
                     </span>
                     <span
                       className={cn(
-                        "rounded-full px-2.5 py-1 text-[11px] font-bold",
+                        "rounded-full px-2.5 py-1 text-xs font-bold",
                         poolTierBadgeClass(recipe.poolTier),
                       )}
                     >
@@ -333,7 +333,7 @@ export function CreditUtilizationPlaybookSection({
                     <h3 className="text-balance text-base font-bold leading-snug text-fg">
                       {recipe.titleKo}
                     </h3>
-                    <p className="break-words text-[11px] font-semibold text-fg-3 tabular-nums">
+                    <p className="break-words text-xs font-semibold text-fg-3 tabular-nums">
                       {recipe.poolSpecKo}
                     </p>
                   </div>
@@ -344,7 +344,7 @@ export function CreditUtilizationPlaybookSection({
                     {recipe.modelsAndTools.map((tool) => (
                       <span
                         key={tool}
-                        className="rounded-md border border-line bg-panel px-2 py-0.5 text-[11px] font-semibold text-fg tabular-nums"
+                        className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg tabular-nums"
                       >
                         {tool}
                       </span>
@@ -409,7 +409,7 @@ export function CreditUtilizationPlaybookSection({
                             <span
                               aria-hidden="true"
                               className={cn(
-                                "mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border text-[11px] font-extrabold tabular-nums",
+                                "mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border text-xs font-extrabold leading-none tabular-nums",
                                 checked
                                   ? "border-good bg-good text-on-accent"
                                   : "border-line bg-panel text-fg-3",
@@ -419,12 +419,12 @@ export function CreditUtilizationPlaybookSection({
                             </span>
                             <span className="min-w-0 space-y-0.5">
                               <span className="block text-xs font-bold leading-snug">{step.labelKo}</span>
-                              <span className="block text-[11px] leading-4 text-fg-2">{step.detailKo}</span>
+                              <span className="block text-xs leading-4 text-fg-2">{step.detailKo}</span>
                             </span>
                           </button>
                         );
                       })}
-                      <p className="px-1 pt-1 text-[11px] leading-4 text-fg-3">
+                      <p className="px-1 pt-1 text-xs leading-4 text-fg-3">
                         {recipe.cascadeLinkHintKo}
                       </p>
                     </div>
@@ -473,7 +473,7 @@ export function CreditUtilizationPlaybookSection({
               <p className="font-bold text-accent">{lane.providerKo}</p>
               <p className="mt-1 font-semibold text-fg">{lane.includedPlanKo}</p>
               <p className="mt-1 leading-5 text-fg-2">{lane.assignRoleKo}</p>
-              <p className="mt-1.5 text-[11px] font-semibold text-good">{lane.zeroExtraGuardKo}</p>
+              <p className="mt-1.5 text-xs font-semibold text-good tabular-nums">{lane.zeroExtraGuardKo}</p>
             </div>
           ))}
         </div>
@@ -481,7 +481,7 @@ export function CreditUtilizationPlaybookSection({
 
       <div
         data-testid="playbook-membership-synergy-bridge"
-        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-4 py-3 text-xs"
+        className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel px-4 py-3 text-xs [word-break:keep-all]"
       >
         <div className="min-w-0 space-y-1">
           <p className="font-bold text-fg">

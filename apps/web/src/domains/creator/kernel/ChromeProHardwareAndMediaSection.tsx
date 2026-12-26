@@ -273,7 +273,7 @@ export function ChromeProHardwareAndMediaSection({
   ];
 
   return (
-    <div className="mt-4 rounded-xl border border-line bg-card/80 p-4" data-testid="chrome-pro-hardware-media-section">
+    <div className="mt-4 rounded-xl border border-line bg-card/80 p-4 [word-break:keep-all]" data-testid="chrome-pro-hardware-media-section">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
@@ -281,7 +281,7 @@ export function ChromeProHardwareAndMediaSection({
           aria-expanded={expanded}
           aria-controls="pro-hardware-media-body"
           data-testid="pro-hardware-media-toggle"
-          className="inline-flex min-h-9 items-center gap-2 text-left text-xs font-bold text-fg"
+          className="inline-flex min-h-11 items-center gap-2 text-left text-xs font-bold text-fg"
         >
           {expanded ? <ChevronDown size={15} aria-hidden /> : <ChevronRight size={15} aria-hidden />}
           <Sliders size={14} aria-hidden className="text-accent" />
@@ -313,7 +313,7 @@ export function ChromeProHardwareAndMediaSection({
                   aria-selected={selected}
                   data-testid={`pro-tab-${tab.id}`}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold [word-break:keep-all] ${
+                  className={`flex min-h-11 items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold [word-break:keep-all] ${
                     selected ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2 hover:text-fg"
                   }`}
                 >
@@ -334,7 +334,7 @@ export function ChromeProHardwareAndMediaSection({
                       value={paperPreset}
                       onChange={(e) => setPaperPreset(e.target.value as RebellePaperPresetId)}
                       data-testid="pro-rebelle-paper-select"
-                      className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                      className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
                     >
                       {PAPER_PRESET_IDS.map((id) => (
                         <option key={id} value={id}>{REBELLE_PAPER_PRESETS[id].label}</option>
@@ -347,7 +347,7 @@ export function ChromeProHardwareAndMediaSection({
                       value={metallicPigment}
                       onChange={(e) => setMetallicPigment(e.target.value as MetallicPigmentId)}
                       data-testid="pro-rebelle-metallic-select"
-                      className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                      className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
                     >
                       {METALLIC_IDS.map((id) => (
                         <option key={id} value={id}>{METALLIC_PIGMENT_PRESETS[id].label}</option>
@@ -355,7 +355,7 @@ export function ChromeProHardwareAndMediaSection({
                     </select>
                   </label>
                 </div>
-                <button type="button" onClick={handleRunRebellePreview} data-testid="pro-rebelle-run-btn" className="wasm64-turbo-cta shrink-0">
+                <button type="button" onClick={handleRunRebellePreview} data-testid="pro-rebelle-run-btn" className="wasm64-turbo-cta min-h-11 shrink-0">
                   <Play size={14} aria-hidden />
                   {bi("수채화 · 메탈릭 미리보기 실행", "Run Watercolor & Metallic")}
                 </button>
@@ -439,7 +439,7 @@ export function ChromeProHardwareAndMediaSection({
                     value={hidProfile}
                     onChange={(e) => setHidProfile(e.target.value as LeftHandHidProfileId)}
                     data-testid="pro-webhid-profile-select"
-                    className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                    className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
                   >
                     {HID_PROFILE_IDS.map((id) => (
                       <option key={id} value={id}>{LEFT_HAND_HID_DEVICE_PROFILES[id].displayName}</option>
@@ -452,7 +452,7 @@ export function ChromeProHardwareAndMediaSection({
                     value={keymapPreset}
                     onChange={(e) => handleSelectKeymapPreset(e.target.value as LeftHandKeymapPresetId)}
                     data-testid="pro-webhid-keymap-select"
-                    className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                    className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
                   >
                     {KEYMAP_PRESET_OPTIONS.map((opt) => (
                       <option key={opt.id} value={opt.id}>{bi(opt.ko, opt.en)}</option>
@@ -461,11 +461,11 @@ export function ChromeProHardwareAndMediaSection({
                 </label>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void handleConnectWebHid()} data-testid="pro-webhid-connect-btn" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent">
+                <button type="button" onClick={() => void handleConnectWebHid()} data-testid="pro-webhid-connect-btn" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent">
                   <Gamepad2 size={14} aria-hidden />
                   {hidConnectedName ? bi(`연결됨: ${hidConnectedName}`, `Connected: ${hidConnectedName}`) : bi("WebHID 장치 연결 요청", "Connect WebHID Device")}
                 </button>
-                <button type="button" onClick={handleSimulateHidPacket} data-testid="pro-webhid-simulate-btn" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg">
+                <button type="button" onClick={handleSimulateHidPacket} data-testid="pro-webhid-simulate-btn" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg">
                   <Play size={13} aria-hidden />
                   {bi("리포트 파싱 테스트", "Test HID Report Parser")}
                 </button>
@@ -507,11 +507,11 @@ export function ChromeProHardwareAndMediaSection({
                 </span>
               </div>
               <div className="flex flex-wrap gap-2">
-                <button type="button" disabled={fsBusy} onClick={() => void handleTestFsSave()} data-testid="pro-fs-save-btn" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent">
+                <button type="button" disabled={fsBusy} onClick={() => void handleTestFsSave()} data-testid="pro-fs-save-btn" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent">
                   <HardDriveDownload size={14} aria-hidden />
                   {bi("샘플 원고 로컬 저장", "Save Sample Manuscript")}
                 </button>
-                <button type="button" disabled={fsBusy} onClick={() => void handleTestFsOpen()} data-testid="pro-fs-open-btn" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg">
+                <button type="button" disabled={fsBusy} onClick={() => void handleTestFsOpen()} data-testid="pro-fs-open-btn" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg">
                   {bi("로컬 원고 파일 열기", "Open Local Manuscript")}
                 </button>
               </div>
@@ -538,14 +538,14 @@ export function ChromeProHardwareAndMediaSection({
                     value={cmykProfile}
                     onChange={(e) => setCmykProfile(e.target.value as CmykPrintProfileId)}
                     data-testid="pro-cmyk-profile-select"
-                    className="min-h-9 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
+                    className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
                   >
                     {CMYK_PROFILE_IDS.map((id) => (
                       <option key={id} value={id}>{CMYK_PRINT_PROFILES[id].label}</option>
                     ))}
                   </select>
                 </label>
-                <button type="button" onClick={handleRunCmykProof} data-testid="pro-cmyk-run-btn" className="wasm64-turbo-cta shrink-0">
+                <button type="button" onClick={handleRunCmykProof} data-testid="pro-cmyk-run-btn" className="wasm64-turbo-cta min-h-11 shrink-0">
                   <Palette size={14} aria-hidden />
                   {bi("CMYK 색역 이탈 시뮬레이션", "Run CMYK Soft Proof")}
                 </button>

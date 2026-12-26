@@ -421,8 +421,8 @@ export function StudioSelectionWorkbenchPanel({
           <button
             type="button"
             className={cn(
-              "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg",
-              "disabled:cursor-not-allowed disabled:opacity-45 max-lg:min-h-11 pointer-coarse:min-h-11",
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg",
+              "disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11",
             )}
             disabled={sourceDisabled}
             onClick={() => void runSourceSelection("opaque")}
@@ -436,8 +436,8 @@ export function StudioSelectionWorkbenchPanel({
           <button
             type="button"
             className={cn(
-              "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-2 text-xs font-semibold text-fg transition-colors hover:bg-accent/15",
-              "disabled:cursor-not-allowed disabled:opacity-45 max-lg:min-h-11 pointer-coarse:min-h-11",
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-accent/35 bg-accent/10 px-2 text-xs font-semibold text-fg transition-colors hover:bg-accent/15",
+              "disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11",
             )}
             disabled={sourceDisabled}
             onClick={() => void runSourceSelection("subject")}
@@ -456,7 +456,7 @@ export function StudioSelectionWorkbenchPanel({
           </output>
           <input
             id={thresholdInputId}
-            className="col-span-2 mt-1 w-full accent-accent disabled:opacity-45"
+            className="col-span-2 mt-1 min-h-11 w-full accent-accent disabled:opacity-45"
             type="range"
             min={STUDIO_SELECTION_SUBJECT_THRESHOLD_RANGE.min}
             max={STUDIO_SELECTION_SUBJECT_THRESHOLD_RANGE.max}
@@ -494,7 +494,7 @@ export function StudioSelectionWorkbenchPanel({
             <button
               key={placement.id}
               type="button"
-              className="min-h-10 rounded-md border border-line bg-card px-1.5 text-xs font-medium text-fg-2 aria-pressed:border-accent/60 aria-pressed:bg-accent/10 disabled:opacity-45 max-lg:min-h-11 pointer-coarse:min-h-11"
+              className="min-h-11 rounded-md border border-line bg-card px-1.5 text-xs font-medium text-fg-2 aria-pressed:border-accent/60 aria-pressed:bg-accent/10 disabled:opacity-45 pointer-coarse:min-h-11"
               aria-label={say("선택 테두리 {placement}", "Border: {placement}", { placement: placementName(placement.id) })}
               aria-pressed={borderPlacement === placement.id}
               disabled={busy || sourceJob !== null}
@@ -509,7 +509,7 @@ export function StudioSelectionWorkbenchPanel({
           <input
             id={borderWidthInputId}
             type="number"
-            className="min-h-10 w-20 rounded-md border border-line bg-bg px-2 py-1 text-fg tabular-nums disabled:opacity-45 max-lg:min-h-11 pointer-coarse:min-h-11"
+            className="min-h-11 w-20 rounded-md border border-line bg-bg px-2 py-1 text-fg tabular-nums disabled:opacity-45 pointer-coarse:min-h-11"
             min={borderRaster.minimumWidthPx}
             max={STUDIO_SELECTION_BORDER_MAX_WIDTH_PX}
             step={1}
@@ -523,7 +523,7 @@ export function StudioSelectionWorkbenchPanel({
         </label>
         <button
           type="button"
-          className="inline-flex min-h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45 max-lg:min-h-11 pointer-coarse:min-h-11"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-2 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
           disabled={borderDisabled}
           onClick={() => void runBorderSelection()}
           aria-label={bt("선택 영역을 테두리로 바꾸기", "Turn the selection into a border")}
@@ -577,7 +577,7 @@ export function StudioSelectionWorkbenchPanel({
             <button
               key={preset.id}
               type="button"
-              className="min-h-10 rounded-md border border-line bg-card px-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 max-lg:min-h-11 pointer-coarse:min-h-11"
+              className="min-h-11 rounded-md border border-line bg-card px-1.5 text-xs font-medium text-fg-2 transition-colors hover:border-accent/50 hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
               disabled={smoothDisabled}
               onClick={() => { void applySmoothPreset(preset.id); }}
               aria-label={say("선택 경계 {strength} 스무딩", "Smooth the edge: {strength}", { strength: bt(preset.label, SMOOTH_EN[preset.id]) })}
@@ -596,10 +596,10 @@ export function StudioSelectionWorkbenchPanel({
       <div className="space-y-2 border-t border-line/70 pt-3">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-fg-2">{bt("저장된 선택", "Saved selections")}</span>
-          <span className="text-xs text-fg-3">{say("이 이미지 · {place} · {count}개", "This image · {place} · {count}", { place: onSaveSelections ? bt("이 작품", "in the project") : bt("이 기기", "on this device"), count: library.items.length })}</span>
+          <span className="text-xs tabular-nums text-fg-3">{say("이 이미지 · {place} · {count}개", "This image · {place} · {count}", { place: onSaveSelections ? bt("이 작품", "in the project") : bt("이 기기", "on this device"), count: library.items.length })}</span>
         </div>
         {onSaveSelections && savedSelections === undefined && deviceLibrary.items.length > 0 ? (
-          <button type="button" className="min-h-10 rounded-md border border-line px-2 text-xs max-lg:min-h-11 pointer-coarse:min-h-11"
+          <button type="button" className="min-h-11 rounded-md border border-line px-2 text-xs pointer-coarse:min-h-11"
             disabled={busy || sourceJob !== null}
             onClick={() => persistLibrary(deviceLibrary, bt("이 기기에 저장한 선택을 작품으로 가져왔어요.", "Moved the selections saved on this device into the project."))}
           >
@@ -610,7 +610,7 @@ export function StudioSelectionWorkbenchPanel({
           <label htmlFor={nameInputId} className="sr-only">{bt("저장할 선택 이름", "Name of the selection to save")}</label>
           <input
             id={nameInputId}
-            className="min-h-10 min-w-0 flex-1 rounded-md border border-line bg-bg px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent max-lg:min-h-11 pointer-coarse:min-h-11"
+            className="min-h-11 min-w-0 flex-1 rounded-md border border-line bg-bg px-2 py-1.5 text-xs text-fg outline-none placeholder:text-fg-3 focus:border-accent pointer-coarse:min-h-11"
             value={name}
             maxLength={48}
             disabled={busy}
@@ -625,7 +625,7 @@ export function StudioSelectionWorkbenchPanel({
           />
           <button
             type="button"
-            className="inline-flex min-h-10 items-center gap-1 rounded-md border border-accent/35 bg-accent/10 px-2.5 text-xs font-semibold text-fg transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45 max-lg:min-h-11 pointer-coarse:min-h-11"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-accent/35 bg-accent/10 px-2.5 text-xs font-semibold text-fg transition-colors hover:bg-accent/15 disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
             disabled={busy || !selectionReady || name.trim().length === 0}
             onClick={saveCurrentSelection}
             aria-label={bt("현재 픽셀 선택 저장", "Save the current selection")}
@@ -640,7 +640,7 @@ export function StudioSelectionWorkbenchPanel({
               <li key={item.id} className="flex items-center gap-1.5 rounded-lg bg-bg/45 p-1.5">
                 <button
                   type="button"
-                  className="min-h-10 min-w-0 flex-1 rounded px-1.5 py-1 text-left transition-colors hover:bg-accent/10 disabled:opacity-45 max-lg:min-h-11 pointer-coarse:min-h-11"
+                  className="min-h-11 min-w-0 flex-1 rounded px-1.5 py-1 text-left transition-colors hover:bg-accent/10 disabled:opacity-45 pointer-coarse:min-h-11"
                   disabled={busy || sourceJob !== null}
                   onClick={() => {
                     onCommitSelection(item.selection, "restore-saved");
@@ -662,7 +662,7 @@ export function StudioSelectionWorkbenchPanel({
                 </button>
                 <button
                   type="button"
-                  className="grid size-10 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-45 max-lg:size-11 pointer-coarse:size-11"
+                  className="grid size-11 shrink-0 place-items-center rounded text-fg-3 transition-colors hover:bg-danger/10 hover:text-danger disabled:opacity-45 pointer-coarse:size-11"
                   disabled={busy || sourceJob !== null}
                   onClick={() => {
                     const next = removeStudioSavedSelection(library, item.id);

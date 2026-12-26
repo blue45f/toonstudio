@@ -593,7 +593,7 @@ export function StudioShotAngleGuideModal({
                     <ShotTypeFrameSvg shotId={shot.id} className="mt-0.5 h-8 w-11 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs font-bold text-fg">{shot.plainKo}</span>
-                      <span className="mt-0.5 block text-[11px] leading-snug text-fg-3">{shot.hintKo}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-fg-3">{shot.hintKo}</span>
                     </span>
                   </button>
                 );
@@ -626,7 +626,7 @@ export function StudioShotAngleGuideModal({
                     <CameraAngleDiagramSvg angleId={angle.id} className="mt-0.5 h-8 w-11 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-xs font-bold text-fg">{angle.plainKo}</span>
-                      <span className="mt-0.5 block text-[11px] leading-snug text-fg-3">{angle.hintKo}</span>
+                      <span className="mt-0.5 block text-xs leading-snug text-fg-3">{angle.hintKo}</span>
                     </span>
                   </button>
                 );
@@ -643,13 +643,13 @@ export function StudioShotAngleGuideModal({
                 <LensFovConeSvg focalKind="wide" focalMm={18} />
                 <LensFovConeSvg focalKind="standard" focalMm={35} />
                 <LensFovConeSvg focalKind="telephoto" focalMm={85} />
-                <p className="text-[11px] leading-snug text-fg-3">
+                <p className="text-xs leading-snug tabular-nums text-fg-3">
                   18mm는 배경을 넓게, 35mm는 눈과 비슷하게, 85mm는 인물을 크게 당겨요.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <DoFFocusDiagramSvg fStop={1.8} />
-                <p className="text-[11px] leading-snug text-fg-3">
+                <p className="text-xs leading-snug tabular-nums text-fg-3">
                   조리개 숫자가 작을수록(f/1.8) 배경이 흐려져 인물이 또렷해져요.
                 </p>
               </div>

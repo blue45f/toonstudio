@@ -118,7 +118,7 @@ export function TeamCreditQuotaDisclosure({
   return (
     <details
       data-testid="team-credit-quota-disclosure"
-      className="mt-5 border-t border-line pt-3"
+      className="mt-5 border-t border-line pt-3 [word-break:keep-all]"
     >
       <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-xs font-bold text-fg">
         <span className="inline-flex items-center gap-1.5">
@@ -148,14 +148,14 @@ export function TeamCreditQuotaDisclosure({
             onChange={(e) => setAssistantId(e.target.value)}
             aria-label={bi("외주 어시스턴트 ID", "Assistant user ID")}
             placeholder={bi("어시스턴트 ID (예: assist-luna)", "Assistant ID")}
-            className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg sm:min-h-9"
+            className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
           />
           <input
             type="text"
             value={roleKo}
             onChange={(e) => setRoleKo(e.target.value)}
             aria-label={bi("담당 직무", "Assigned role")}
-            className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg sm:min-h-9"
+            className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs text-fg"
           />
           <input
             type="number"
@@ -165,7 +165,7 @@ export function TeamCreditQuotaDisclosure({
             value={limitCredits}
             onChange={(e) => setLimitCredits(Number(e.target.value) || 0)}
             aria-label={bi("배정 크레딧 한도(C)", "Credit quota limit")}
-            className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs tabular-nums text-fg sm:min-h-9"
+            className="min-h-11 rounded-lg border border-line bg-card px-2.5 text-xs tabular-nums text-fg"
           />
           <button
             type="button"
@@ -175,7 +175,7 @@ export function TeamCreditQuotaDisclosure({
             className={buttonClass({
               variant: "outline",
               size: "sm",
-              className: "min-h-11 text-xs sm:min-h-9",
+              className: "min-h-11 text-xs",
             })}
           >
             <Users size={13} className="mr-1" aria-hidden />
@@ -213,7 +213,7 @@ export function TeamCreditQuotaDisclosure({
                     className={buttonClass({
                       variant: "outline",
                       size: "sm",
-                      className: "min-h-11 text-xs sm:min-h-8",
+                      className: "min-h-11 text-xs",
                     })}
                   >
                     <RotateCcw size={12} className="mr-1" aria-hidden />

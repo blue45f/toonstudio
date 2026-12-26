@@ -110,7 +110,7 @@ export function StudioEffectsWorkspacePanel({
     <section
       data-studio-effects-workspace="true"
       aria-labelledby={`${searchId}-title`}
-      className="space-y-3 rounded-xl border border-accent/25 bg-accent-soft/10 p-3"
+      className="space-y-3 rounded-xl border border-accent/25 bg-accent-soft/10 p-3 [word-break:keep-all]"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
@@ -126,7 +126,7 @@ export function StudioEffectsWorkspacePanel({
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
           <span
-            className={`rounded-full border px-2 py-1 text-xs font-bold ${diagnosticTone(diagnostics.tier)}`}
+            className={`rounded-full border px-2 py-1 text-xs font-bold tabular-nums ${diagnosticTone(diagnostics.tier)}`}
           >
             {tierName(diagnostics.tier)} · {say("{count}점", "{count} pts", { count: diagnostics.costPoints })}
           </span>
@@ -160,8 +160,8 @@ export function StudioEffectsWorkspacePanel({
               }}
               className={
                 clearArmed
-                  ? "min-h-9 rounded-full border border-bad/50 bg-bad/10 px-2.5 text-xs font-bold text-bad pointer-coarse:min-h-11"
-                  : "min-h-9 rounded-full border border-line bg-card/70 px-2.5 text-xs font-semibold text-fg-3 hover:border-bad/40 hover:text-bad pointer-coarse:min-h-11"
+                  ? "min-h-11 rounded-full border border-bad/50 bg-bad/10 px-2.5 text-xs font-bold text-bad pointer-coarse:min-h-11"
+                  : "min-h-11 rounded-full border border-line bg-card/70 px-2.5 text-xs font-semibold text-fg-3 hover:border-bad/40 hover:text-bad pointer-coarse:min-h-11"
               }
             >
               {clearArmed ? bt("한 번 더 눌러 제거", "Press again to remove") : bt("전체 제거", "Remove all")}
@@ -227,15 +227,15 @@ export function StudioEffectsWorkspacePanel({
                 onClick={() => setMode(candidate)}
                 className={
                   mode === candidate
-                    ? "min-h-10 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-bold text-accent pointer-coarse:min-h-11"
-                    : "min-h-10 rounded-lg border border-line bg-canvas/60 px-2.5 text-xs font-semibold text-fg-3 hover:border-accent/45 hover:text-fg pointer-coarse:min-h-11"
+                    ? "min-h-11 rounded-lg border border-accent bg-accent-soft px-2.5 text-xs font-bold text-accent pointer-coarse:min-h-11"
+                    : "min-h-11 rounded-lg border border-line bg-canvas/60 px-2.5 text-xs font-semibold text-fg-3 hover:border-accent/45 hover:text-fg pointer-coarse:min-h-11"
                 }
               >
                 {modeLabel(candidate)}
               </button>
             ))}
           </fieldset>
-          <span className="text-xs text-fg-3">
+          <span className="text-xs tabular-nums text-fg-3">
             {say("{shown} / {total}개 조합", "{shown} of {total} recipes", { shown: matchingRecipes.length, total: STUDIO_EFFECT_RECIPES.length })}
           </span>
         </div>
@@ -255,7 +255,7 @@ export function StudioEffectsWorkspacePanel({
         <div
           role="group"
           aria-label={bt("레시피 분류", "Recipe categories")}
-          className="flex gap-1 overflow-x-auto pb-1 [scrollbar-width:thin]"
+          className="flex gap-1 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin]"
         >
           <button
             type="button"
@@ -263,8 +263,8 @@ export function StudioEffectsWorkspacePanel({
             onClick={() => setCategory("all")}
             className={
               category === "all"
-                ? "min-h-9 shrink-0 rounded-full border border-accent bg-accent-soft px-2.5 text-xs font-bold text-accent pointer-coarse:min-h-11"
-                : "min-h-9 shrink-0 rounded-full border border-line bg-canvas/60 px-2.5 text-xs font-semibold text-fg-3 hover:text-fg pointer-coarse:min-h-11"
+                ? "min-h-11 shrink-0 rounded-full border border-accent bg-accent-soft px-2.5 text-xs font-bold text-accent pointer-coarse:min-h-11"
+                : "min-h-11 shrink-0 rounded-full border border-line bg-canvas/60 px-2.5 text-xs font-semibold text-fg-3 hover:text-fg pointer-coarse:min-h-11"
             }
           >
             {bt("전체", "All")}
@@ -277,8 +277,8 @@ export function StudioEffectsWorkspacePanel({
               onClick={() => setCategory(item)}
               className={
                 category === item
-                  ? "min-h-9 shrink-0 rounded-full border border-accent bg-accent-soft px-2.5 text-xs font-bold text-accent pointer-coarse:min-h-11"
-                  : "min-h-9 shrink-0 rounded-full border border-line bg-canvas/60 px-2.5 text-xs font-semibold text-fg-3 hover:text-fg pointer-coarse:min-h-11"
+                  ? "min-h-11 shrink-0 rounded-full border border-accent bg-accent-soft px-2.5 text-xs font-bold text-accent pointer-coarse:min-h-11"
+                  : "min-h-11 shrink-0 rounded-full border border-line bg-canvas/60 px-2.5 text-xs font-semibold text-fg-3 hover:text-fg pointer-coarse:min-h-11"
               }
             >
               {categoryName(item)}
@@ -322,7 +322,7 @@ export function StudioEffectsWorkspacePanel({
                     type="button"
                     onClick={() => applyRecipe(recipe.id)}
                     aria-label={say("{name} 레시피 {action}", "{action}: {name}", { name: copy.title, action: modeLabel(mode) })}
-                    className="mt-2 min-h-10 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-xs font-bold text-accent hover:border-accent hover:bg-accent-soft/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+                    className="mt-2 min-h-11 rounded-lg border border-accent/40 bg-accent-soft px-2.5 text-xs font-bold text-accent hover:border-accent hover:bg-accent-soft/80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
                   >
                     {modeLabel(mode)}
                   </button>
@@ -341,7 +341,7 @@ export function StudioEffectsWorkspacePanel({
           <button
             type="button"
             onClick={() => setShowAll(true)}
-            className="min-h-10 w-full rounded-lg border border-line bg-canvas/50 px-3 text-xs font-bold text-fg-2 hover:border-accent/45 hover:text-fg pointer-coarse:min-h-11"
+            className="min-h-11 w-full rounded-lg border border-line bg-canvas/50 px-3 text-xs font-bold text-fg-2 hover:border-accent/45 hover:text-fg pointer-coarse:min-h-11"
           >
             {say("전체 {count}개 레시피 보기", "Show all {count} recipes", { count: matchingRecipes.length })}
           </button>

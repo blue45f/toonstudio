@@ -172,18 +172,20 @@ describe("Studio VRM wardrobe capture boundary", () => {
       'id="vrm-character-section-appearance"',
     );
     const buttonCount = wardrobePanel.match(/type="button"/gu)?.length ?? 0;
+    const switchCount = wardrobePanel.match(/<Switch\b/gu)?.length ?? 0;
     const inputCount = wardrobePanel.match(/<input\b/gu)?.length ?? 0;
     const selectCount = wardrobePanel.match(/<select\b/gu)?.length ?? 0;
     const disabledByCaptureCount = wardrobePanel.match(
       /disabled=\{[^}]*wardrobeInteractionLocked[^}]*\}/gu,
     )?.length ?? 0;
 
-    expect(buttonCount).toBe(7);
+    expect(buttonCount).toBe(6);
+    expect(switchCount).toBe(1);
     expect(inputCount).toBe(2);
     expect(selectCount).toBe(1);
-    expect(disabledByCaptureCount).toBe(buttonCount + inputCount + selectCount);
+    expect(disabledByCaptureCount).toBe(buttonCount + switchCount + inputCount + selectCount);
     expect(wardrobePanel).toContain("aria-busy={wardrobeInteractionLocked || undefined}");
-    expect(wardrobePanel).toContain("onClick={toggleWardrobeAutoHide}");
+    expect(wardrobePanel).toContain("onCheckedChange={() => toggleWardrobeAutoHide()}");
 
     const cancelCapture = sourceBetween(
       poserSource,
