@@ -28,10 +28,11 @@ jobs:
     # 수동 트리거는 GitHub UI에서 브랜치를 선택할 수 있으므로 기준 분석은 main에 한정한다.
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # javascript-typescript 분석은 이 모노레포에서 60분을 넘겨 timeout으로 취소되며,
-    # 그 결과 SARIF가 업로드되지 않아 code scanning이 "설정 오류"로 보이며 경고 상태로 남는다.
-    # 다른 언어는 한참 안에 끝나므로 여유를 두되 무한정 붙잡지 않도록 상한은 유지한다.
-    timeout-minutes: 180
+    # javascript-typescript 분석은 이 모노레포에서 2.5~3시간 걸려 180분 상한에서
+    # 취소됐다(run 51565716956, 51771994340). 취소되면 SARIF가 업로드되지 않아 code scanning이
+    # 경고 상태로 남으므로, 배포되지 않는 테스트·데이터 경로를 config-file로 제외하고
+    # 상한을 300분(호스티드 러너 최대 360분 이내)으로 둔다.
+    timeout-minutes: 300
     permissions:
       actions: read
       contents: read
@@ -42,6 +43,7 @@ jobs:
         include:
           - language: javascript-typescript
             build-mode: none
+            config-file: ./.github/codeql/javascript-typescript.yml
           - language: python
             build-mode: none
           - language: rust
@@ -59,6 +61,7 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          config-file: ${{ matrix.config-file }}
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4
         with:

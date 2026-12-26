@@ -71,3 +71,31 @@ test("CodeQL 분석 언어와 SARIF 기록 권한을 유지한다", () => {
       .every(({ uses }) => /@[0-9a-f]{40}$/u.test(uses)),
   );
 });
+
+test("JS 분석은 배포 소스를 유지한 채 테스트·데이터 경로를 제외하고 300분 상한을 사용한다", () => {
+  const { analyze } = workflow.jobs;
+  assert.equal(analyze["timeout-minutes"], 300);
+  const jsEntry = analyze.strategy.matrix.include.find(
+    ({ language }) => language === "javascript-typescript",
+  );
+  assert.equal(jsEntry?.["config-file"], "./.github/codeql/javascript-typescript.yml");
+  const initStep = analyze.steps.find(({ name }) => name === "Initialize CodeQL");
+  assert.equal(initStep?.with?.["config-file"], "${{ matrix.config-file }}");
+
+  const jsConfig = parse(
+    readFileSync(new URL("../.github/codeql/javascript-typescript.yml", import.meta.url), "utf8"),
+  );
+  assert.equal(Object.hasOwn(jsConfig, "paths"), false);
+  assert.ok(Array.isArray(jsConfig["paths-ignore"]));
+  assert.ok(jsConfig["paths-ignore"].includes("**/*.test.ts"));
+  const protectedPrefixes = ["apps/web/src", "apps/api/src", "apps/admin-web/src", "packages"];
+  for (const pattern of jsConfig["paths-ignore"]) {
+    for (const prefix of protectedPrefixes) {
+      assert.equal(
+        pattern.startsWith(prefix),
+        false,
+        `paths-ignore는 앱·패키지 소스(${prefix})를 제외하면 안 된다: ${pattern}`,
+      );
+    }
+  }
+});
