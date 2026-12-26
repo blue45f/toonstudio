@@ -807,7 +807,8 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
     const baselineStage = await stageLocator.boundingBox();
     invariant(baselineStage, "원본 캔버스의 문서 좌표를 확인하지 못했습니다");
     const currentDocumentClip = async () => studioFilterDocumentClip(clip, baselineStage, await stageLocator.boundingBox());
-    const captureFilterPixels = async () => screenshotClipped(page, AUTHENTICATED ? await currentDocumentClip() : clip);
+    // A local status/layout change can move the page too; compare the same document region in both modes.
+    const captureFilterPixels = async () => screenshotClipped(page, await currentDocumentClip());
     const baseline = await (EXPECT_DENIAL ? screenshotDocumentPixels(page, clip) : screenshotClipped(page, clip));
     committedBaseline = { livePresentationDiff: await compareScreenshotPixels(page, liveBaseline, baseline),
       originalDrawCount: 2, persistedHistoryUnchanged: true };
@@ -952,7 +953,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
           + `(target=${result.target}, slider nudged=${nudged})`);
         await page.waitForTimeout(500);
 
-        const beforeApply = await screenshotClipped(page, clip).catch(() => null);
+        const beforeApply = await captureFilterPixels().catch(() => null);
         const applyButton = dialog.getByRole("button", { name: "적용", exact: true });
         const applyStartedAt = Date.now();
         await applyButton.click({ timeout: 5_000 });
