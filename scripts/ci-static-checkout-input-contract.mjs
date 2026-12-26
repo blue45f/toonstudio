@@ -181,6 +181,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "/docs/benchmarks/toonstudio-global-competitor-device-benchmark-2026-11.md",
     "/docs/ir/toonstudio-ir-promo-differentiation-brief-2026-11.md",
   ];
+  const deskInputs = ["study-desk", "reading-lamp"].map((id) => `${asset}3d/toonstudio-props/reviewed-v1/${id}-mobile.glb`);
   const atelierInputs = [`${asset}atelier/`];
   const atelierSet = new Set(atelierInputs);
   const owned = {
@@ -198,6 +199,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
       `${asset}studio/bundle-renders-v1/`, `${asset}studio/bundle-scenes-v1/`, `${asset}virtual-studio/bundle-decor-v1/`,
       ...foundationInputs,
       ...atelierInputs,
+      ...deskInputs,
       ...heroInputs,
       ...routeVisualInputs,
       ...foundationDocumentInputs,
@@ -226,9 +228,9 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   assertTrackedDocumentInputs(foundationDocumentInputs, { cwd: repoRoot });
   const isStageInput = (shard, path) => shard === "studio-3d" && stageSet.has(path);
   const isOriginalInput = (shard, path) => !isStageInput(shard, path) && !heroSet.has(path)
-    && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path);
+    && !routeVisualSet.has(path) && !foundationDocumentSet.has(path) && !atelierSet.has(path) && !deskInputs.includes(path);
   assert.deepEqual(Object.entries(owned).map(([shard, paths]) => paths.filter((path) => isOriginalInput(shard, path)).length), [13, 93, 0, 3, 17]);
-  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 136, 0, 3 + stageSet.size, 23]);
+  assert.deepEqual(Object.values(owned).map((paths) => paths.length), [13, 136 + deskInputs.length, 0, 3 + stageSet.size, 23]);
   const declarations = [...expandStageCheckoutInputs(staticJob).matchAll(/\$\{\{ matrix\.shard == '([^']+)' && '([^']+)' \|\| '' \}\}/gu)];
   assert.match(staticJob, /persist-credentials: false/u);
   assert.match(staticJob, /sparse-checkout-cone-mode: false/u);
@@ -250,11 +252,15 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
   const atelierDeclarations = declarations.filter((match) => atelierSet.has(match[2]));
   assert.deepEqual(atelierDeclarations.map((match) => match[2]), atelierInputs, "Atelier 예제 아트는 정확히 한 번 선언합니다.");
   assert.ok(atelierDeclarations.every((match) => match[1] === "studio-foundation"), "Atelier 예제 아트는 foundation만 소유합니다.");
-  const existing = declarations.filter((match) => !isStageInput(match[1], match[2]));
+  for (const path of deskInputs) {
+    assert.deepEqual(declarations.filter((match) => match[2] === path).map((match) => match[1]), ["studio-foundation"],
+      `책상 배치 검사는 모바일 소품을 foundation에 한 번씩만 받습니다. ${path}`);
+  }
+  const existing = declarations.filter((match) => !isStageInput(match[1], match[2]) && !deskInputs.includes(match[2]));
   assert.equal(existing.length, 175, "3D 번들 스냅샷 패턴과 모든 기존 shard 입력을 보존합니다.");
   assert.equal(new Set(existing.map((match) => match[2])).size, 162, "기존 공유 선언을 한 번씩 계산한 경로 수가 일치해야 합니다.");
-  assert.equal(declarations.length, 175 + stageInputs.length);
-  assert.equal(new Set(declarations.map((match) => match[2])).size, 162 + stageSet.size - 13, "hero 9종과 Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
+  assert.equal(declarations.length, 175 + deskInputs.length + stageInputs.length);
+  assert.equal(new Set(declarations.map((match) => match[2])).size, 162 + deskInputs.length + stageSet.size - 13, "hero 9종과 Erika·Rose·Sendagaya_Shibu·Avatar_Orion은 기존 검사와 공유합니다.");
   for (const [shard, paths] of Object.entries(owned)) {
     assert.deepEqual(declarations.filter((match) => match[1] === shard).map((match) => match[2]).sort(), [...paths].sort(), shard);
   }
@@ -286,6 +292,7 @@ export function assertStaticCheckoutInputContract(staticJob, repoRoot, typecheck
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
     "apps/web/public/assets/3d/characters/thumbnails/toonstudio-hero-v1/unrelated.png",
     "apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/unrelated.glb",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/study-desk-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/unrelated-desktop.glb",
     "apps/web/public/assets/3d/webtoon-scenes/catalog/unrelated.glb",
     "apps/web/public/assets/3d/webtoon-scenes/previews/unrelated.glb",
