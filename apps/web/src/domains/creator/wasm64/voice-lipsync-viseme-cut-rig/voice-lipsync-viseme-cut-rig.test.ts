@@ -266,6 +266,33 @@ describe("Wave 97: 성우 보이스 연동 60fps 립싱크·표정 쉐이프키 
     expect(interiorSil?.durationMs ?? 0).toBeGreaterThan(80);
   });
 
+  it("짧은 합성 PCM에 긴 대사를 정렬하면 실제 발화 경계 오차를 보고하고 출고 판정을 보류한다", () => {
+    // 사람이 녹음한 음성이 아닌 로컬 결정론적 한 음절 테스트 파형.
+    const synth = synthesizeDeterministicVoicePcmForScript("가", { seed: 19 });
+    const prosody = extractVoiceAudioProsodyFrames(synth.samples, synth.sampleRateHz, 10);
+    const alignment = alignDialogueToVoiceAudio("가".repeat(160), prosody, { targetFps: 60 });
+    const speech = alignment.spans.filter((span) => span.viseme !== "SIL");
+    const first = speech[0], last = speech.at(-1);
+    const firstAudio = prosody.activeSpeechSegments[0], lastAudio = prosody.activeSpeechSegments.at(-1);
+    if (!first || !last || !firstAudio || !lastAudio) throw new Error("발화 테스트 구간이 없습니다");
+    const edgeDriftMs = Math.max(Math.abs(first.startMs - firstAudio.startMs), Math.abs(last.endMs - lastAudio.endMs));
+    const frameStepMs = 1000 / 60;
+    const quantizationMs = Math.max(...alignment.spans.map((span) => (
+      Math.abs(span.startMs - Math.round(span.startMs / frameStepMs) * frameStepMs)
+    )));
+    expect(edgeDriftMs).toBeGreaterThan(16.67);
+    expect(alignment.maxAudioAlignmentDriftMs).toBeCloseTo(edgeDriftMs + quantizationMs, 3);
+
+    const timeline = evaluateFacialRigTimelineAt60fps(alignment, prosody);
+    const audit = auditLipsyncCutRig(timeline);
+    expect(audit.maxAudioAlignmentDriftMs).toBe(alignment.maxAudioAlignmentDriftMs);
+    expect(audit.withinFrameSyncBudget).toBe(false);
+    expect(audit.readyForCutExport).toBe(false);
+    const summary = summarizeLipsyncCutRigKo(timeline);
+    expect(summary).toContain("기준을 초과했다");
+    expect(summary).not.toContain("기준 안에 들어왔다");
+  });
+
   it("17. 무음 오디오에 대사를 정렬해도 NaN 없이 안전한 단조 SIL 구간을 반환한다", () => {
     const silentPcm = new Float32Array(8000);
     const prosody = extractVoiceAudioProsodyFrames(silentPcm, 16000, 10);
@@ -476,6 +503,8 @@ describe("Wave 97: 성우 보이스 연동 60fps 립싱크·표정 쉐이프키 
     expect(audit.readyForCutExport).toBe(true);
     expect(audit.allBilabialsClosed).toBe(true);
     expect(audit.withinFrameSyncBudget).toBe(true);
+    expect(summary).toContain("기준 안에 들어왔다");
+    expect(summary).not.toContain("기준을 초과했다");
     expect(summary).toContain("기쁨");
     expect(summary).toContain("60fps");
     expect(summary).toContain("양순음(ㅁ·ㅂ·ㅍ)");

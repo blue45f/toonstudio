@@ -1,3 +1,5 @@
+import "./production-hub-i18n";
+
 import { SlidersHorizontal, type LucideIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
