@@ -8,6 +8,7 @@ import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 import type { StudioBg3dShotThumbnail } from "./studio-bg3d-shot-thumbnail-cache";
 import { StudioStageFramingTraceBoundary, StudioStageFramingTraceFrame } from "./StudioStageFramingTrace";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
+import { useStageFramingSelection } from "./useStageFramingNavigation";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 
 const portrait: StudioBg3dShot = {
@@ -36,13 +37,14 @@ function setup() {
   };
   const state = { enabled: true, viewport: true, panel: true, busy: false, width: 960, height: 640 };
   const onApplied = vi.fn();
-  const view = () => {
+  function View() {
+    const selection = useStageFramingSelection(h);
     const crop = resolveStudioBg3dCaptureFrame({
       viewportWidth: state.width, viewportHeight: state.height, aspectRatio: h.ltExportAspectRatio,
     });
     return (
       <StudioStageFramingTraceBoundary enabled={state.enabled}>
-        {state.panel && <StudioStageSavedFraming h={h} busy={state.busy} onApplied={onApplied} />}
+        {state.panel && <StudioStageSavedFraming h={h} selection={selection} busy={state.busy} onApplied={onApplied} />}
         {createPortal(
           <div data-testid="viewport">
             <canvas />
@@ -51,9 +53,9 @@ function setup() {
         )}
       </StudioStageFramingTraceBoundary>
     );
-  };
-  const { rerender } = render(view());
-  return { h, state, onApplied, refresh: () => rerender(view()) };
+  }
+  const { rerender } = render(<View />);
+  return { h, state, onApplied, refresh: () => rerender(<View />) };
 }
 
 afterEach(cleanup);

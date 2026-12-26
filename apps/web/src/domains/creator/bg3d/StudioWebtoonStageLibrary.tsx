@@ -17,6 +17,7 @@ import { StudioStageAddCard } from "./StudioStageAddCard";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
 import { isStudioStageCastModel } from "./studio-stage-actor-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { STAGE_COMPANIONS } from "./studio-stage-character-props";
 import { canFitStageSetting } from "./studio-stage-setting-fit";
 import { readStudioStageReplacementTarget, type StageSpawnSpec, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import {
@@ -145,15 +146,18 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
           ...webtoonStageIllustration(scene.id, withCast, cast, people.length),
         };
       })
-    : (character ? WEBTOON_STAGE_CAST : WEBTOON_STAGE_PROPS).map(model => {
-        const entry = webtoonStageModel(model, profile);
+    : (character ? WEBTOON_STAGE_CAST : [...STAGE_COMPANIONS, ...WEBTOON_STAGE_PROPS]).map(model => {
+        const entry = typeof model === "string" ? webtoonStageModel(model, profile) : model;
         const models = [{ entry }];
         return {
-          id: model, label: bt(entry.labelKo, entry.labelEn), caption: bt(entry.badgeKo, entry.badgeEn),
+          id: typeof model === "string" ? model : model.id,
+          label: bt(entry.labelKo, entry.labelEn),
+          caption: typeof model !== "string" && hasActors
+            ? bt("인물 옆에 놓기", "Place beside cast") : bt(entry.badgeKo, entry.badgeEn),
           models, thumbnail: entry.thumbnailUrl, layers: undefined, scenery: undefined, text: searchText(models),
         };
       })).filter(({ models }) => models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))),
-    [anchor, background, bt, cast, character, fitting, linked, profile, replaceId, setting, withCast]);
+    [anchor, background, bt, cast, character, fitting, hasActors, linked, profile, replaceId, setting, withCast]);
   const terms = searchTerms(query);
   const filtered = terms.length > 0 || Boolean(space);
   const cards = filtered ? catalog.filter(item =>
@@ -358,7 +362,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
             data-studio-escape-scope={query || space ? "true" : undefined} disabled={busy} maxLength={100}
             autoComplete="off" spellCheck={false}
             placeholder={background ? (withCast ? bt("장소·인물·소품", "Place, cast, prop") : bt("장소·소품", "Place or prop"))
-              : character ? bt("이름·옷차림", "Name or outfit") : bt("이름·특징", "Name or detail")}
+              : character ? bt("이름·옷차림", "Name or outfit") : bt("동물·건물·소품", "Pet, building or prop")}
             onChange={event => changeFilter(event.currentTarget.value, space)}
             onKeyDown={event => {
               if (event.key === "Escape" && (query || space)) {

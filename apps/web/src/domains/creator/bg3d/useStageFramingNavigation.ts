@@ -2,28 +2,59 @@
 // 도우미는 같은 호스트의 컷이 삭제되거나 교체되어도 다시 그린다.
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import type { StudioBg3dShot } from "./studio-bg3d-scene-document";
 import { hasSavedFraming } from "./studio-stage-framing-export";
 
 export { hasSavedFraming };
 
-/** 구도 이름·등록 순서가 바뀌어도 표시는 컷을 따라간다. 원고에는 기록하지 않는다. */
-export function useStageFramingNavigation(shots: readonly StudioBg3dShot[], locked: boolean, allowSingleMark = false) {
+type FramingHost = Partial<Pick<StudioBg3dSceneAssistantHost,
+  "sharedStageSessionScopeKey" | "operation" | "cutWorkId" | "cutDocumentKey" | "open" | "savedShots">>;
+
+export function framingScope(h: FramingHost) {
+  return JSON.stringify([h.sharedStageSessionScopeKey, h.operation ?? "insert", h.cutWorkId, h.cutDocumentKey]);
+}
+
+interface Selection {
+  readonly scope: string;
+  readonly last?: string;
+  readonly marked: readonly string[];
+}
+
+/** 도우미 안에서는 단계가 바뀌어도 확정한 표시와 마지막 구도만 남긴다. 원고에는 기록하지 않는다. */
+export function useStageFramingSelection(h: FramingHost) {
+  const [saved, setSaved] = useState<Selection | null>(null);
+  const scope = framingScope(h);
+  const available = new Set(h.savedShots?.filter(hasSavedFraming).map(shot => shot.id));
+  // 다른 단계에서 삭제한 구도를 실행 취소로 되살려도 예전 표시를 복원하지 않는다.
+  if (saved && (h.open === false || saved.scope !== scope)) setSaved(null);
+  else if (saved && ((saved.last !== undefined && !available.has(saved.last)) || saved.marked.some(id => !available.has(id)))) {
+    setSaved({ scope, last: saved.last && available.has(saved.last) ? saved.last : undefined,
+      marked: saved.marked.filter(id => available.has(id)) });
+  }
+  return {
+    scope, available, last: saved?.last, marked: saved?.marked ?? [],
+    setLast: (last: string) => setSaved(previous => ({ scope, last, marked: previous?.marked ?? [] })),
+    setMarked: (marked: readonly string[]) => setSaved(previous => ({ scope, last: previous?.last, marked })),
+  };
+}
+
+export type StageFramingSelection = ReturnType<typeof useStageFramingSelection>;
+
+/** 포커스와 편집 중인 표시는 구도 패널을 떠나면 버린다. */
+export function useStageFramingNavigation(
+  shots: readonly StudioBg3dShot[], selection: StageFramingSelection, locked: boolean, allowSingleMark = false,
+) {
+  const { available, last, marked, setLast, setMarked } = selection;
   const list = useRef<HTMLDivElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const saveButton = useRef<HTMLButtonElement>(null);
   const focus = useRef<HTMLButtonElement | null>(null);
   const [cursor, setCursor] = useState<string>();
-  const [last, setLast] = useState<string>();
-  const [marked, setMarked] = useState<readonly string[]>([]);
   const [draft, setDraft] = useState<readonly string[] | null>(null);
-  const available = new Set(shots.filter(hasSavedFraming).map(shot => shot.id));
   const canStep = available.size > 1;
   const canMark = canStep || (allowSingleMark && available.size === 1);
-  // 지워진 컷을 실행 취소로 되살려도 예전 표시나 포커스가 다시 생기지 않게 한다.
-  if (last !== undefined && !available.has(last)) setLast(undefined);
   if (cursor !== undefined && !available.has(cursor)) setCursor(undefined);
-  if (marked.some(id => !available.has(id))) setMarked(marked.filter(id => available.has(id)));
   if (draft && !canMark) setDraft(null);
   else if (draft?.some(id => !available.has(id))) setDraft(draft.filter(id => available.has(id)));
   const saved = new Set(marked);
@@ -48,16 +79,19 @@ export function useStageFramingNavigation(shots: readonly StudioBg3dShot[], lock
   const applied = (id: string) => {
     setLast(id);
     setCursor(id);
-    // 화살표에 키보드 포커스와 바깥 패널 위치를 유지하고 목록만 스크롤한다.
+  };
+  useLayoutEffect(() => {
+    // 다시 열 때도 포커스와 바깥 패널 위치를 유지하고 목록만 스크롤한다.
+    if (activeIndex < 0) return;
     const grid = list.current;
     if (!grid || grid.scrollHeight <= grid.clientHeight) return;
-    const item = grid.querySelectorAll("button")[shots.findIndex(shot => shot.id === id)];
+    const item = grid.querySelectorAll("button")[activeIndex];
     if (!item) return;
     const frame = grid.getBoundingClientRect();
     const card = item.getBoundingClientRect();
     if (card.top < frame.top + 4) grid.scrollTop += card.top - frame.top - 4;
     else if (card.bottom > frame.bottom - 4) grid.scrollTop += card.bottom - frame.bottom + 4;
-  };
+  }, [activeIndex, last]);
   const moveFocus = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     if (locked || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const key = event.key;

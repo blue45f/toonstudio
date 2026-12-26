@@ -16,9 +16,10 @@ import { disposeObject3DResources } from "../apps/web/src/domains/creator/bg3d/s
 import { placeStudioBg3dImportedModel } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-import-placement";
 import { measureStudioBg3dPlacementAsset } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-model-metric-placement";
 import { fitStudioStageInitialCamera } from "../apps/web/src/domains/creator/bg3d/studio-bg3d-stage-import";
+import { WEBTOON_STAGE_FOLDER } from "../apps/web/src/domains/creator/bg3d/studio-stage-illustrated-models";
 import { findStageWebtoonSkin } from "../apps/web/src/domains/creator/bg3d/studio-stage-seat-support";
 import {
-  inWebtoonScreenOrder, WEBTOON_STAGE_CAST, WEBTOON_STAGE_FOLDER, WEBTOON_STAGE_SCENES, webtoonStageModel,
+  inWebtoonScreenOrder, WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, webtoonStageModel,
   type StudioWebtoonScene, type WebtoonStageActor,
 } from "../apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes";
 

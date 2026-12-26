@@ -2,7 +2,9 @@ import { OrthographicCamera, PerspectiveCamera } from "three";
 
 import { constrainStudioBg3dPerspectiveCameraForEdit } from "../contracts/studio-bg3d-camera-perspective-lock";
 import { applyStudioBg3dViewToThreeCamera, type BgViewportApi } from "./studio-bg3d-camera-application";
-import { acquireStudioBg3dCaptureAdapterAfterViewTransition, getStudioBg3dCaptureSourceSize } from "./studio-bg3d-capture-adapter";
+import {
+  acquireStudioBg3dCaptureAdapterAfterViewTransition, getStudioBg3dCaptureSourceSize, waitForStudioBg3dCapturePhase,
+} from "./studio-bg3d-capture-adapter";
 import { createStudioBg3dCaptureBackgroundSnapshot, studioBg3dCaptureBackgroundRequestFromSnapshot } from "./studio-bg3d-capture-background";
 import { createStudioBg3dCaptureDocumentEnvironmentFingerprint } from "./studio-bg3d-capture-document-environment";
 import { assertStudioBg3dCaptureEnvironmentCurrent } from "./studio-bg3d-capture-environment-receipt";
@@ -18,6 +20,8 @@ import type { CaptureState } from "./StudioBackground3DTypes";
 
 export interface StageFramingPhotoRequest {
   readonly ids: readonly string[];
+  /** 한 장을 다시 찍을 때만 사용자가 본 사진의 URL을 지정한다. */
+  readonly replaceUrl?: string;
   readonly controller: AbortController;
   readonly isReady: (shot: StudioBg3dShot) => boolean;
   readonly onProgress: (count: number) => void;
@@ -71,7 +75,7 @@ export async function captureStageFramingPhotos(input: CaptureInput): Promise<nu
       if (!current() || !request.isReady(shot) || !input.verifyCast(stage)) throw stopped();
     };
     verify("raster");
-    if (cache.getSnapshot().some(image => image.shotId === key)) continue;
+    if (cache.getSnapshot().find(image => image.shotId === key)?.url !== request.replaceUrl) continue;
     const target = constrainStudioBg3dPerspectiveCameraForEdit({ ...view, ...shot.camera });
     // 높이를 지정하지 않은 평행 카메라는 실제 트랙의 CSS 크기를 줌 1의 절두체로 쓴다.
     const photo = target.projection === "orthographic"
@@ -97,11 +101,23 @@ export async function captureStageFramingPhotos(input: CaptureInput): Promise<nu
         const blob = input.encode ? await input.encode(raster, signal) : await encodeStudioBg3dShotPngInWorker([
           { role: "color", ...dimensions, data: new Uint8ClampedArray(raster.rgba) },
         ], { signal });
+        // 겹쳐 보기의 기준 사진을 바꾸기 전 새 PNG가 실제로 열리는지 확인한다.
+        if (request.replaceUrl !== undefined) {
+          const decoded = createImageBitmap(blob).then(bitmap => {
+            const matches = bitmap.width === dimensions.width && bitmap.height === dimensions.height;
+            bitmap.close();
+            if (!matches) throw stopped();
+          });
+          await waitForStudioBg3dCapturePhase(decoded, { signal, timeoutMs: 8_000 });
+        }
         verify("receipt");
         assertStudioBg3dCaptureEnvironmentCurrent(raster, fingerprint);
-        // 중단하면 이미 확인해 게시한 구도는 남기고, 진행 중이던 한 장만 폐기한다.
-        cache.stage(token, { shotId: key, ...dimensions, blob });
-        cache.commit(token, 0);
+        const artifact = { shotId: key, ...dimensions, blob };
+        if (request.replaceUrl !== undefined) cache.replace(token, artifact, request.replaceUrl);
+        else {
+          cache.stage(token, artifact);
+          cache.commit(token, 0);
+        }
         request.onProgress(++completed);
       } finally { borrowed.dispose?.(); }
     } finally {

@@ -41,6 +41,7 @@ import { studioShared3dCharacterStageTransformHash } from "../workspace/shared-3
 import { planStageFormationModels, type StageFormation } from "./studio-stage-formation";
 import { COMPOSITE_PRESETS } from "../workspace/background-3d-composites";
 import { snapshotStudioBg3dImportPlacements } from "./studio-bg3d-import-placement";
+import { STAGE_BUNDLE_DIMENSIONS } from "./studio-stage-bundle-metrics";
 import { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import { readStudioStageSettingItems } from "./studio-bg3d-selected-model-replacement";
 import { studioBg3dModelRequestUrl } from "./studio-bg3d-model-request-url";
@@ -561,6 +562,22 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     }
   });
 
+  it("소품을 하나씩 추가해도 묶음과 같은 높이로 놓고 바닥을 기준으로 정렬한다", async () => {
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const sizes: Readonly<Record<string, number>> = {
+      "meshy-prop-open-laptop": 0.22, "meshy-prop-cat-ear-headband": 0.17,
+      "meshy-prop-adventurer-goggles": 0.066, "meshy-prop-star-wand": 0.52,
+    };
+    for (const entry of STUDIO_STAGE_VERIFIED_PROP_PACK) {
+      const expected = sizes[entry.id] ?? STAGE_BUNDLE_DIMENSIONS[entry.id][1];
+      expect(await spawnStageActorOnHost({ importMarketplaceModelFiles: importer }, entry, { fetchImpl: fetchAsset }), entry.id).toBe(true);
+      const [placed] = snapshotStudioBg3dImportPlacements(importer.mock.lastCall?.[4] ?? [], ["glb"]);
+      expect(placed?.heightMeters, entry.id).toBeCloseTo(expected, 5);
+      expect(placed?.gripTarget, entry.id).toBeUndefined();
+      importer.mockClear();
+    }
+  });
+
   it("꽃다발은 손에 들 때만 그립을 기준으로 놓고 배경 소품으로 둘 때는 42cm 높이를 유지한다", async () => {
     const entry = STUDIO_STAGE_VERIFIED_PROP_PACK.find(item => item.id === "webtoon-peony-bouquet");
     if (!entry) throw new Error("꽃다발이 목록에 없습니다.");
@@ -651,7 +668,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
     const prop = STUDIO_STAGE_MESHY_PROP_PACK.find((entry) => entry.id === "meshy-prop-school-backpack");
     if (!prop) throw new Error("가방 소품이 등록되지 않았습니다.");
     expect(await spawnStageActorOnHost({ ...host, customModels: cast }, prop, { fetchImpl: fetchAsset })).toBe(true);
-    expect(importer.mock.calls[2]?.[4]).toEqual([{ classification: "prop", label: prop.labelKo }]);
+    expect(importer.mock.calls[2]?.[4]).toEqual([{ classification: "prop", label: prop.labelKo, heightMeters: 0.44 }]);
     expect(importer.mock.calls[2]?.[1]).toMatchObject({
       status: "licensed", licenseName: "paid-api-commercial", aiGenerated: "yes", aiTraining: "prohibited",
     });

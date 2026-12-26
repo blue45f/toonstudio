@@ -86,6 +86,8 @@ function makeHost(overrides: Record<string, unknown> = {}) {
     const root = new Group();
     rememberStageModelFootprint(root, new Box3(new Vector3(-0.2, 0, -0.2), new Vector3(0.2, 1.6, 0.2)));
     if (model.position) root.position.set(...model.position);
+    if (model.rotation) root.rotation.set(...model.rotation);
+    if (model.scale) root.scale.set(...model.scale);
     current.set(model.id, root);
   }
   return { primitiveObjectsRef: { current }, ...host };
@@ -166,8 +168,8 @@ describe("studio-unified-scene-graph-controller", () => {
     const host = makeHost();
     const tree = buildUnifiedSceneGraphTree(host);
 
-    expect(tree.propCatalogCount).toBe(39);
-    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(38);
+    expect(tree.propCatalogCount).toBe(42);
+    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(41);
     expect(tree.environmentIds).toEqual(["prim:floor-1", "env-room"]);
     expect(tree.characterIds).toEqual(["actor-a", "actor-b"]);
     expect(tree.propIds).toEqual(["prop-phone"]);
@@ -417,8 +419,14 @@ describe("현재 배경 안에서 인물과 소품을 일괄 배치한다", () =
     expect(first.patches.reduce((sum, p) => sum + p.position[2], 0)).toBeCloseTo(-9);
     expect(first.patches[1]?.rotationY).toBe(Math.PI);
     const models = first.patches.map(p => ({ ...actor, id: p.nodeId, position: p.position, rotation: [0, p.rotationY, 0] }));
-    const second = applyUnifiedSceneLayoutAction(makeHost({ customModels: models }), "face-each-other");
+    const updated = makeHost({ customModels: models });
+    const second = applyUnifiedSceneLayoutAction(updated, "face-each-other");
     expect(second.patches).toEqual(first.patches);
+    const lagging = updated.primitiveObjectsRef.current.get(models[0].id);
+    if (!lagging) throw new Error("장면 인물 누락");
+    lagging.rotation.y = 0;
+    expect(applyUnifiedSceneLayoutAction(updated, "face-each-other")).toMatchObject({ ok: false, patches: [] });
+    expect(updated.commitStageFormation).toHaveBeenCalledOnce();
   });
 
   it("연동 VRM은 현재 원고의 발과 신발 간격을 사용하고 예전 배치의 실측값으로 쓰지 않는다", () => {
@@ -605,8 +613,9 @@ describe("장면 일괄 배치의 권한과 실제 결과", () => {
       const result = applyUnifiedSceneLayoutAction(host, action);
       expect(result.patches.map(({ nodeId }) => nodeId)).toEqual(["girl", "boy"]);
     }
-    expect(host.commitStageFormation).toHaveBeenCalledTimes(3);
-    expect(new Set(host.updateCustomModelTransform.mock.calls.map(([id]) => id))).toEqual(new Set(["girl", "boy"]));
+    expect(host.commitStageFormation).toHaveBeenCalledTimes(4);
+    expect(host.commitStageFormation.mock.calls[3]?.[0].models.map(item => item.id)).toEqual(["girl", "boy"]);
+    expect(host.updateCustomModelTransform).not.toHaveBeenCalled();
     expect(host.groundSelectedEntity).not.toHaveBeenCalled();
   });
 

@@ -2,8 +2,10 @@ import { Box3, InstancedMesh, Matrix3, Matrix4, Mesh, Raycaster, Vector3, type O
 
 import {
   getStudioBg3dBundledAssetKind, getStudioBg3dEnvironmentAsset, getStudioBg3dEnvironmentAssetByHash,
+  type StudioBg3dEnvironmentAsset,
 } from "./studio-bg3d-environment-catalog";
 import { getStageLocationMarks } from "./studio-stage-actor-marks";
+import { illustratedStageFloor } from "./studio-stage-illustrated-floor";
 import { readStageVerticalExtent, stageModelSourceMatrix } from "./studio-stage-model-contact";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 
@@ -22,7 +24,8 @@ function supportAsset(host: SupportHost, model: Pick<Model, "modelId">) {
   if (!model.modelId) return null;
   const hash = host.attachmentByStorageModelIdRef?.current.get(model.modelId)?.hash;
   const asset = hash ? getStudioBg3dEnvironmentAssetByHash(hash) : getStudioBg3dEnvironmentAsset(model.modelId);
-  return asset && getStudioBg3dBundledAssetKind(asset.id) === "environment" ? asset : null;
+  if (asset) return getStudioBg3dBundledAssetKind(asset.id) === "environment" ? asset : null;
+  return hash ? illustratedStageFloor(hash) : null;
 }
 
 export function isStageSupportModel(host: SupportHost, model: Pick<Model, "modelId">): boolean {
@@ -87,11 +90,22 @@ export function stageSupportRooms(host: SupportHost, excludedIds?: ReadonlySet<s
 
 export type SupportRoom = ReturnType<typeof stageSupportRooms>[number];
 
+export type LocationRoom = SupportRoom & { readonly asset: StudioBg3dEnvironmentAsset };
+
+/** 촬영 구도와 배우 지정석은 별도의 장소 메타데이터가 있을 때만 사용한다. */
+export function stageLocationRooms(host: SupportHost) {
+  return stageSupportRooms(host).filter((room): room is LocationRoom => room.asset.kind !== "illustrated-floor");
+}
+
 /** 접지와 그림자가 같은 높이의 바닥판·연석만 검사하도록 범위를 공유한다. */
 export function stageFloorBand(room: SupportRoom) {
   const { box, asset } = room;
-  const scale = (box.max.y - box.min.y) / asset.bounds[1];
+  const height = asset.kind === "illustrated-floor" ? asset.height : asset.bounds[1];
+  const scale = (box.max.y - box.min.y) / height;
   if (!(scale > 0) || !Number.isFinite(scale)) return null;
+  if (asset.kind === "illustrated-floor") {
+    return { top: box.min.y + asset.high * scale, distance: (asset.high - asset.low) * scale };
+  }
   // 방파제 아래의 수면이나 암초는 바닥으로 선택하지 않는다.
   const platform = getStageLocationMarks(asset.fileName)?.walkLevel;
   const reference = platform === undefined ? box.min.y

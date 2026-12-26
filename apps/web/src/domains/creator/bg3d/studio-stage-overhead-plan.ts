@@ -10,6 +10,7 @@ export interface StagePlanOption {
 
 export interface StagePlanAnchor extends StagePlanOption, StageGroundAxis {
   readonly kind: "character" | "environment" | "prop";
+  readonly seated?: boolean;
   readonly yaw?: number;
   readonly outline?: readonly StageGroundAxis[];
 }
@@ -98,6 +99,7 @@ export function stageOverheadPlan(
   const people = markers.filter(m => m.item.kind === "character");
   const first = markers.find(m => m.item.active) ?? people[0];
   const others = first && people.filter(m => m !== first).map(m => ({
+    ...(first.item.seated && m.item.seated ? { seated: true } : {}),
     number: m.number, distance: Math.hypot(m.item.x - first.item.x, m.item.z - first.item.z),
     depth: Math.round((project(first.item).y - project(m.item).y) * 100),
   }));

@@ -9,7 +9,9 @@ import { prepareStageModelFilesWithVrmSupport } from "./studio-stage-actor-spawn
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import { createStageModelResolver, stageWebtoonActorForHash, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { stageCatalogPreview, withStageCatalogPreview } from "./studio-stage-catalog-preview";
-import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
+import {
+  STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES, STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK,
+} from "./studio-stage-mcp-asset-packs";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 
@@ -20,6 +22,20 @@ function modelSource(bytes: Uint8Array) {
 }
 
 describe("장면 보관함의 검증된 미리보기", () => {
+  it("선택할 수 있는 장르 묶음마다 실제 배치 사진 한 장을 48KiB 안에 담는다", () => {
+    const hashes = new Set<string>();
+    for (const { id } of STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES) {
+      const bytes = readFileSync(join(root, "assets/3d/webtoon-scenes/catalog", id + ".webp"));
+      expect(bytes.toString("ascii", 8, 16), id).toBe("WEBPVP8 ");
+      expect(bytes.readUInt32LE(4) + 8, id).toBe(bytes.byteLength);
+      expect([bytes.readUInt16LE(26) & 0x3fff, bytes.readUInt16LE(28) & 0x3fff], id).toEqual([480, 306]);
+      expect(bytes.byteLength, id).toBeGreaterThan(1024);
+      expect(bytes.byteLength, id).toBeLessThanOrEqual(48 * 1024);
+      hashes.add(modelSource(bytes).contentHash);
+    }
+    expect(hashes.size).toBe(STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.length);
+  });
+
   it.each(STUDIO_STAGE_VRM_CHARACTER_CATALOG)("검수된 $id 원본의 해시와 크기가 모두 맞아야 인물 사진을 쓴다", entry => {
     const source = modelSource(readFileSync(join(root, entry.assetUrl)));
     expect(source).toEqual({ contentHash: "sha256:" + entry.sha256, byteSize: entry.byteLength });

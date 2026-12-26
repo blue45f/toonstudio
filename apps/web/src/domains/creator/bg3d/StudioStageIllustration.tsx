@@ -21,7 +21,7 @@ export function StudioStageIllustration({ source, layers, title = "", large, com
   const square = compact && !large && !layers;
   return (
     <span className={cn("isolate block overflow-hidden", large ? "absolute inset-0"
-      : square ? "relative size-11 shrink-0 rounded-lg bg-raised min-[360px]:size-12 sm:size-16"
+      : square ? "relative aspect-square w-11 max-w-full shrink-0 rounded-lg bg-raised min-[360px]:w-12 sm:w-16"
         : "relative aspect-[80/51] w-full bg-raised")}>
       <picture>
         {full && <source media="(min-width: 640px)" srcSet={full} />}

@@ -13,6 +13,7 @@ interface Props {
   readonly thumbnail?: string;
   readonly layers?: readonly string[];
   readonly compact?: boolean;
+  readonly compactLabel?: string;
   readonly disabled: boolean;
   readonly onAdd: () => void;
   readonly onPreview?: () => void;
@@ -20,7 +21,7 @@ interface Props {
 }
 
 /** 미리보기를 불러오지 못해도 이름과 추가 동작은 남긴다. */
-export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, compact, disabled, onAdd, replaceTarget, onPreview, previewing }: Props) {
+export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, compact, compactLabel, disabled, onAdd, replaceTarget, onPreview, previewing }: Props) {
   const bt = useBilingual("StudioStageAddCard");
   return (
     <button type="button" disabled={disabled} data-testid={testId}
@@ -40,7 +41,12 @@ export function StudioStageAddCard({ testId, label, caption, thumbnail, layers, 
       {thumbnail && <StudioStageIllustration source={thumbnail} layers={layers} compact={compact} />}
       <span className={cn("flex flex-1 items-center justify-between gap-1", compact ? "min-w-0 items-start justify-center" : "w-full px-2.5 py-2")}>
         <span className="grid min-w-0 gap-0.5">
-          <strong className={cn("font-semibold text-fg", compact ? "text-xs" : "text-sm leading-snug")}>{label}</strong>
+          <strong className={cn("font-semibold text-fg", compact ? "text-xs" : "text-sm leading-snug")}>
+            {compactLabel && compactLabel !== label ? <>
+              <span className="@[330px]:hidden">{compactLabel}</span>
+              <span className="hidden @[330px]:inline">{label}</span>
+            </> : label}
+          </strong>
           <span className={compact ? "sr-only" : "text-xs leading-normal text-fg-2"}>{caption}</span>
         </span>
         {!compact && <span className="shrink-0 rounded-full bg-accent-soft p-1 text-accent group-hover:bg-accent group-hover:text-on-accent">

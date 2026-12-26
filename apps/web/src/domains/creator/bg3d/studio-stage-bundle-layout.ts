@@ -1,0 +1,234 @@
+import type { StudioStageInitialCamera } from "./studio-bg3d-stage-import";
+import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
+import { STAGE_BUNDLE_DIMENSIONS } from "./studio-stage-bundle-metrics";
+import {
+  stagePackFile, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
+  type StudioStageVerifiedMcpAssetEntry,
+} from "./studio-stage-mcp-asset-packs";
+
+// 장소를 고른 경우에만 원경과 바닥을 맞춘다. 빠진 소품만 보충하면 사용자가 만든 배경을 유지한다.
+const locations = new Map<string, Required<Pick<StudioStageInitialCamera, "atmosphere" | "scenery">>>([
+  ["webtoon-coffeehouse", { atmosphere: "sage", scenery: "room" }],
+  ["webtoon-patisserie", { atmosphere: "apricot", scenery: "street" }],
+  ["webtoon-nightmart", { atmosphere: "lilac", scenery: "street" }],
+  ["webtoon-rooftop", { atmosphere: "mist", scenery: "skyline" }],
+  ["tripo-stage-classroom-kit", { atmosphere: "linen", scenery: "room" }],
+  ["tripo-stage-rofan-courtyard", { atmosphere: "mist", scenery: "park" }],
+  ["tripo-stage-detective-office", { atmosphere: "lilac", scenery: "room" }],
+  ["tripo-stage-subway-turnstile", { atmosphere: "mist", scenery: "skyline" }],
+  ["tripo-stage-pocha-street-tent", { atmosphere: "lilac", scenery: "street" }],
+  ["tripo-stage-hanok-daecheong-pavilion", { atmosphere: "sage", scenery: "mountains" }],
+  ["tripo-stage-dungeon-boss-altar", { atmosphere: "lilac", scenery: "mountains" }],
+  ["tripo-stage-seoul-rooftop-oktap", { atmosphere: "apricot", scenery: "skyline" }],
+  ["tripo-stage-idol-broadcast-stage", { atmosphere: "lilac", scenery: "skyline" }],
+  ["tripo-stage-korean-pc-bang-booth", { atmosphere: "lilac", scenery: "room" }],
+  ["tripo-stage-joseon-palace-throne", { atmosphere: "apricot", scenery: "mountains" }],
+  ["tripo-stage-chaebol-penthouse-lounge", { atmosphere: "linen", scenery: "skyline" }],
+  ["tripo-stage-police-interrogation", { atmosphere: "mist", scenery: "skyline" }],
+  ["tripo-stage-murim-bamboo-courtyard", { atmosphere: "sage", scenery: "mountains" }],
+  ["tripo-stage-rofan-glasshouse-tea", { atmosphere: "sage", scenery: "park" }],
+]);
+
+export function isStageSetLocation(entry: StudioStageVerifiedMcpAssetEntry) {
+  return locations.has(entry.id);
+}
+
+const quarter = Math.PI / 2;
+const gelato = "webtoon-strawberry-gelato";
+
+// 카메라가 열린 벽을 향하도록 배경만 돌린다. 앞쪽이 +Z인 세트는 그대로 둔다.
+const facing: Readonly<Record<string, number>> = {
+  "tripo-stage-classroom-kit": -0.23,
+  "tripo-stage-detective-office": -quarter,
+  "tripo-stage-subway-turnstile": -0.31,
+  "tripo-stage-vip-hospital-ward": -0.61,
+  "tripo-stage-seoul-rooftop-oktap": -0.28,
+  "tripo-stage-supreme-courtroom": -quarter,
+  "tripo-stage-idol-broadcast-stage": -quarter,
+  "tripo-stage-joseon-palace-throne": -quarter,
+  "tripo-stage-korean-pc-bang-booth": -quarter,
+  "tripo-stage-police-interrogation": -0.28,
+  "tripo-stage-kpop-dance-studio": -quarter,
+  "tripo-stage-murim-bamboo-courtyard": -quarter,
+  "tripo-stage-rofan-glasshouse-tea": -quarter,
+};
+
+type Surface = readonly [x: number, top: number, z: number, yaw: number];
+// 바닥 중앙을 기준으로 측정한 실제 상판의 빈 자리(m). 받침이 이번 묶음에 없으면 바닥에 둔다.
+const surfaces: Readonly<Record<string, Readonly<Record<string, Surface>>>> = {
+  "webtoon-coffeehouse": {
+    "meshy-prop-open-laptop": [0.665, 0.9284, 0.605, 0.13],
+    "meshy-prop-iced-coffee-cup": [0.996, 0.9287, 0.655, -0.16],
+  },
+  "meshy-prop-convenience-counter": {
+    "meshy-prop-cafe-espresso-machine": [0.44, 0.8113, 0.045, 0],
+  },
+  "meshy-prop-korean-school-desk": {
+    "meshy-prop-open-laptop": [-0.254, 0.75, 0.012, 0],
+    "meshy-prop-smartphone-tripod": [0.15, 0.6864, 0.159, 0],
+    "meshy-prop-cat-ear-headband": [0.17, 0.719, -0.055, 0],
+  },
+  "meshy-prop-korean-pocha-table": {
+    "meshy-prop-fantasy-lantern": [0.001, 0.72, 0.053, 0],
+  },
+  "meshy-prop-rooftop-steel-bench": {
+    "meshy-prop-iced-coffee-cup": [-0.38, 0.4642, 0.042, 0],
+    "meshy-prop-fantasy-lantern": [0.45, 0.469, 0.012, 0],
+  },
+  "tripo-stage-chaebol-penthouse-lounge": {
+    "meshy-prop-executive-contract-folio": [0.19, 0.439, 1.36, 0],
+    "meshy-prop-open-laptop": [1.156, 0.441, 1.357, 0],
+    "meshy-prop-atelier-desk-lamp": [1.55, 0.441, 1.6, 0],
+  },
+  "tripo-stage-supreme-courtroom": {
+    "meshy-prop-open-laptop": [0.18, 1.247, 0.01, quarter],
+    "meshy-prop-atelier-desk-lamp": [0.24, 1.248, 0.7245, quarter],
+    "meshy-prop-handheld-smartphone": [0.31, 1.2473, -0.32, quarter],
+  },
+  "tripo-stage-korean-pc-bang-booth": {
+    "meshy-prop-gaming-headset": [0.11, 1.047, 0.31, quarter],
+    "meshy-prop-iced-coffee-cup": [0.12, 1.048, -0.38, quarter],
+    "meshy-prop-handheld-smartphone": [0.289, 1.05, 0.059, quarter],
+  },
+  "tripo-stage-vip-hospital-ward": {
+    "meshy-prop-iced-coffee-cup": [1.38, 1.571, 0.283, quarter],
+    "meshy-prop-open-laptop": [1.064, 1.571, -0.114, quarter],
+    "meshy-prop-handheld-smartphone": [1.193, 1.561, -0.592, quarter],
+  },
+  "tripo-stage-detective-office": {
+    "meshy-prop-open-laptop": [0.132, 0.6629, -0.064, quarter],
+    "meshy-prop-adventurer-goggles": [0.27, 0.6003, 0.72, quarter],
+  },
+  "tripo-stage-police-interrogation": {
+    "meshy-prop-executive-contract-folio": [-0.792, 1.3605, 0.565, 0],
+    "meshy-prop-medical-chart-clipboard": [0.665, 1.339, 0.28, 0],
+    "meshy-prop-atelier-desk-lamp": [0.276, 1.345, 0.395, 0],
+  },
+};
+
+function measure(entry: StudioStageVerifiedMcpAssetEntry) {
+  const [w, h, d] = STAGE_BUNDLE_DIMENSIONS[entry.id];
+  const height = entry.furnitureHeightMeters ?? h;
+  const scale = height / h;
+  // 젤라토를 세워 두는 받침의 바닥까지 비워 둔다.
+  return {
+    entry,
+    width: entry.id === gelato ? 0.26 : w * scale, depth: entry.id === gelato ? 0.26 : d * scale,
+    height, x: 0, y: 0, z: 0, yaw: facing[entry.id] ?? 0,
+  };
+}
+
+type Piece = ReturnType<typeof measure>;
+
+function extent(piece: Piece) {
+  const c = Math.abs(Math.cos(piece.yaw)), s = Math.abs(Math.sin(piece.yaw));
+  return { width: piece.width * c + piece.depth * s, depth: piece.depth * c + piece.width * s };
+}
+
+function arrange(items: Piece[], room: Piece | undefined) {
+  const supported = new Map<Piece, { host: Piece; surface: Surface }>();
+  for (const host of items) {
+    for (const item of items) {
+      const surface = surfaces[host.entry.id]?.[item.entry.id];
+      if (surface) supported.set(item, { host, surface });
+    }
+  }
+  // 키 큰 물건은 가장자리로 보내고, 작은 소품은 가운데에서 카메라 쪽으로 당긴다.
+  const loose = items.filter(item => item !== room && !supported.has(item)).sort((a, b) => b.height - a.height);
+  const row = [...loose.filter((_, i) => i % 2 === 0), ...loose.filter((_, i) => i % 2).reverse()];
+  if (room && row.length) room.z = -extent(room).depth / 2 - 0.12;
+  if (row.length) {
+    const middle = (row.length - 1) / 2;
+    row.forEach((item, i) => { item.yaw = Math.sign(middle - i) * 0.15; });
+    const bounds = row.map(extent);
+    const gap = Math.min(0.26, Math.max(0.14, ...bounds.map(box => box.width * 0.14)));
+    const front = room ? Math.max(...bounds.map(box => box.depth)) / 2 + 0.07 : 0;
+    const width = bounds.reduce((sum, box) => sum + box.width, 0) + gap * (row.length - 1);
+    let left = -width / 2;
+    // 카운터의 노트북과 마주 보지 않도록 테이블을 왼쪽에 둔다. 제과점은 왼쪽 출입문을 비운다.
+    if (room?.entry.id === "webtoon-coffeehouse" && row[0].entry.id === "meshy-prop-cafe-bistro-table") left -= 1.05;
+    if (room?.entry.id === "webtoon-patisserie") left += Math.min(1.15, Math.max(0, (room.width - width) / 2));
+    if (room?.entry.id === "webtoon-nightmart" && row.length === 1
+      && row[0].entry.id === "meshy-prop-street-vending-machine") left -= (room.width - width) / 2;
+    row.forEach((item, i) => {
+      item.x = left + bounds[i].width / 2;
+      item.z = front + (middle - Math.abs(middle - i)) * (item.entry.id === gelato ? 0.32 : 0.17);
+      left += bounds[i].width + gap;
+    });
+  }
+  for (const [item, { host, surface: [x, y, z, yaw] }] of supported) {
+    const c = Math.cos(host.yaw), s = Math.sin(host.yaw);
+    item.x = host.x + x * c + z * s;
+    item.y = host.y + y;
+    item.z = host.z - x * s + z * c;
+    item.yaw = host.yaw + yaw;
+  }
+}
+
+// 회전한 발판과 윗면의 여덟 꼭짓점에서 원근 투영의 좌우·상하 한계를 구한다.
+// 실제 화면 비율과 내보내기 프레임 보정은 fitStudioStageInitialCamera에서 한 번만 적용한다.
+function frame(items: readonly Piece[], room: Piece | undefined): StudioStageInitialCamera {
+  const angle = (items.some(item => item.height > 2.5) ? 15 : 23) * Math.PI / 180;
+  const c = Math.cos(angle), s = Math.sin(angle), fovDegrees = 39;
+  const vertical = 0.88 * Math.tan(fovDegrees * Math.PI / 360), horizontal = vertical * 960 / 612;
+  let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+  let near = -Infinity, far = Infinity;
+  const corners: [number, number, number][] = [];
+  for (const item of items) {
+    const cos = Math.cos(item.yaw), sin = Math.sin(item.yaw);
+    for (const dx of [-item.width / 2, item.width / 2]) {
+      for (const dz of [-item.depth / 2, item.depth / 2]) {
+        const x = item.x + dx * cos + dz * sin, z = item.z - dx * sin + dz * cos;
+        for (const y of [item.y, item.y + item.height]) {
+          const v = y * c - z * s, k = y * s + z * c;
+          corners.push([x, v, k]);
+          near = Math.max(near, k);
+          far = Math.min(far, k);
+          left = Math.min(left, x - horizontal * k);
+          right = Math.max(right, x + horizontal * k);
+          bottom = Math.min(bottom, v - vertical * k);
+          top = Math.max(top, v + vertical * k);
+        }
+      }
+    }
+  }
+  const eye = Math.max(near + 0.32, (right - left) / (2 * horizontal), (top - bottom) / (2 * vertical));
+  const x = (left + right) / 2, v = (bottom + top) / 2;
+  const point = (k: number): [number, number, number] => [x, v * c + k * s, k * c - v * s];
+  // 카드의 같은 시점에서 원근 투영한 폭과 높이를 저장한다. 작은 소품과 큰 배경의 깊이가 서로 다르다.
+  let width = 0, height = 0;
+  for (const [u, y, k] of corners) {
+    const span = vertical * (eye - k);
+    width = Math.max(width, Math.abs(u - x) / span);
+    height = Math.max(height, Math.abs(y - v) / span);
+  }
+  return {
+    ...(room && locations.get(room.entry.id)),
+    position: point(eye), target: point((near + far) / 2), fovDegrees,
+    bundleFrame: { width, height, farDepth: eye - far },
+  };
+}
+
+/** 중복을 뺀 신규 항목만 한 구도로 계획한다. 원고·이미 놓은 모델·카탈로그는 수정하지 않는다. */
+export function planStageBundleLayout(entries: readonly StudioStageVerifiedMcpAssetEntry[]): readonly StageSpawnSpec[] {
+  if (!entries.length || new Set(entries.map(entry => entry.id)).size !== entries.length
+    || !STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.some(bundle => entries.every(entry => bundle.assetIds.includes(entry.id)))) return [];
+  const items: Piece[] = [];
+  for (const entry of entries) {
+    const source = stagePackFile(entry.sha256);
+    if (!source || !STAGE_BUNDLE_DIMENSIONS[entry.id] || source.id !== entry.id || source.assetUrl !== entry.assetUrl
+      || source.kind !== entry.kind || source.byteLength !== entry.byteLength || source.providerId !== entry.providerId
+      || source.furnitureHeightMeters !== entry.furnitureHeightMeters || entry.defaultHeightMeters !== null) return [];
+    items.push(measure(source));
+  }
+  const room = items.find(item => isStageSetLocation(item.entry));
+  arrange(items, room);
+  const initialCamera = frame(items, room);
+  return items.map((item, index) => ({
+    entry: item.entry,
+    footprintMeters: [item.width, item.depth],
+    positionOffset: [item.x, item.y, item.z],
+    rotationYRadians: item.yaw,
+    ...(index === 0 ? { initialCamera } : {}),
+  }));
+}

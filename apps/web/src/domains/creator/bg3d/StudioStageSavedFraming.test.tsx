@@ -10,6 +10,7 @@ import {
 } from "./studio-bg3d-scene-document";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
+import { useStageFramingSelection } from "./useStageFramingNavigation";
 import type { StageFramingExportHost } from "./StudioStageFramingExport";
 import type { StageFramingExportOutcome } from "./studio-stage-framing-export";
 import { resolveStageCast } from "./studio-stage-dialogue-pair";
@@ -45,9 +46,12 @@ function setup(shots: StudioBg3dShot[] = [first], dialoguePair?: StageDialoguePa
     }),
   };
   const onApplied = vi.fn();
-  const view = (busy: boolean) => <StudioStageSavedFraming h={h} busy={busy} dialoguePair={dialoguePair} onApplied={onApplied} />;
-  const { rerender } = render(view(false));
-  return { h, live, apply, onApplied, refresh: (busy = false) => rerender(view(busy)) };
+  function Panel({ busy }: { busy: boolean }) {
+    const selection = useStageFramingSelection(h);
+    return <StudioStageSavedFraming h={h} busy={busy} selection={selection} dialoguePair={dialoguePair} onApplied={onApplied} />;
+  }
+  const { rerender } = render(<Panel busy={false} />);
+  return { h, live, apply, onApplied, refresh: (busy = false) => rerender(<Panel busy={busy} />) };
 }
 
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -220,7 +224,7 @@ describe("대화 구도를 연 뒤 인물 미리보기 준비", () => {
     const models = ["a", "b"].map(id => ({ id, modelId: "actor" }));
     const castHost = {
       customModels: models, genericModelClassifications: new Map([["actor", "character"]]),
-      readyCloneIds: new Set(["a"]), failedCloneIds: new Set<string>(),
+      readyCloneIds: new Set(["a"]), failedCloneIds: new Set<string>(), effectivelyVisibleLayerIds: new Set(["a", "b"]),
     };
     const cast = resolveStageCast(castHost);
     const actorKeys = [cast.actors[0].key, cast.actors[1].key] as const;
@@ -256,7 +260,21 @@ describe("대화 구도를 연 뒤 인물 미리보기 준비", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it.each(["장면", "시점", "배역", "선택", "구도", "실패", "작업 중", "컷", "직접 조작", "표시 편집", "사진 도착"] as const)(
+  it("대화 상대가 숨겨져 있으면 구도만 불러오고, 다시 보이게 한 뒤 열면 사진을 요청한다", () => {
+    const f = waitingPair();
+    f.h.effectivelyVisibleLayerIds.delete("b");
+    f.ready();
+    f.recall();
+    expect(f.h.updateCameraLens).toHaveBeenCalledOnce();
+    expect(f.request).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+    f.h.effectivelyVisibleLayerIds.add("b");
+    f.refresh();
+    f.recall();
+    expect(f.request).toHaveBeenCalledExactlyOnceWith(f.shot.id);
+  });
+
+  it.each(["장면", "시점", "배역", "선택", "구도", "실패", "숨김", "작업 중", "컷", "직접 조작", "표시 편집", "사진 도착"] as const)(
     "인물을 기다리다 %s 변경 시 늦게 준비된 화면을 요청하지 않는다", change => {
       const f = waitingPair();
       f.recall();
@@ -268,6 +286,7 @@ describe("대화 구도를 연 뒤 인물 미리보기 준비", () => {
       if (change === "선택") f.pair.selection = [f.actorKeys[1], f.actorKeys[0]];
       if (change === "구도") f.h.savedShots[1] = { ...f.shot, output: { exportAspectRatio: 1 } };
       if (change === "실패") f.h.failedCloneIds.add("b");
+      if (change === "숨김") f.h.effectivelyVisibleLayerIds.delete("b");
       if (change === "컷") f.h.cutDocumentKey = "other";
       if (change === "직접 조작") fireEvent.wheel(window);
       if (change === "표시 편집") fireEvent.click(marks());
@@ -276,6 +295,7 @@ describe("대화 구도를 연 뒤 인물 미리보기 준비", () => {
       });
       f.refresh(change === "작업 중");
       f.h.failedCloneIds.clear();
+      f.h.effectivelyVisibleLayerIds.add("b");
       f.ready();
       expect(f.request).not.toHaveBeenCalled();
       expect(vi.getTimerCount()).toBe(0);
@@ -514,6 +534,28 @@ describe("표시한 구도 PNG 저장", () => {
     expect(exportMarkedFramingAsZip).not.toHaveBeenCalled();
     refresh();
     expect(screen.queryByTestId("stage-framing-export")).toBeNull();
+  });
+
+  it("숨긴 그룹의 대화 상대가 빠진 상태로 저장하지 않고 다시 보이면 기존 표시로 저장한다", async () => {
+    const exportMarkedFramingAsZip = save();
+    const ids = new Set(["a", "b"]);
+    const host = { customModels: [{ id: "a", modelId: "actor" }, { id: "b", modelId: "actor", parentId: "group" }],
+      genericModelClassifications: new Map([["actor", "character"]]), readyCloneIds: new Set(ids),
+      effectivelyVisibleLayerIds: ids, exportMarkedFramingAsZip };
+    const [a, b] = resolveStageCast(host).actors;
+    const shot: StudioBg3dShot = { ...second, dialogue: { actorKeys: [a.key, b.key], subject: "both", firstOnLeft: true } };
+    const { refresh } = setup([first, shot], undefined, host);
+    mark(1);
+    expect(exportButton()).toHaveProperty("disabled", false);
+    ids.delete("b");
+    fireEvent.click(exportButton());
+    expect(exportMarkedFramingAsZip).not.toHaveBeenCalled();
+    refresh();
+    expect(exportButton()).toHaveProperty("disabled", true);
+    ids.add("b");
+    refresh();
+    await act(async () => { fireEvent.click(exportButton()); });
+    expect(exportMarkedFramingAsZip).toHaveBeenCalledExactlyOnceWith([shot.id]);
   });
 
   it("연결한 인물의 누락과 대화 상대 교체를 확인하고 촬영에서 제외된 인물을 알린다", () => {

@@ -11,9 +11,9 @@ import { STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS as MAX_SHOTS, type StudioBg3dShot 
 import type { StageActorFraming } from "./StudioStageDialogueShots";
 import { StudioStageFramingTrace } from "./StudioStageFramingTrace";
 import { StudioStageFramingExport, type StageFramingExportHost } from "./StudioStageFramingExport";
-import { resolveStageCast } from "./studio-stage-dialogue-pair";
+import { createFramingCastCheck, resolveStageCast } from "./studio-stage-dialogue-pair";
 import type { StageDialoguePair } from "./useStageDialoguePair";
-import { hasSavedFraming, useStageFramingNavigation } from "./useStageFramingNavigation";
+import { framingScope, hasSavedFraming, useStageFramingNavigation, type StageFramingSelection } from "./useStageFramingNavigation";
 import { stageFramingPreviewKey } from "./useStudioStageFramingPreviews";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
@@ -27,6 +27,7 @@ type Props = {
       readonly cutWorkId?: string | null;
       readonly cutDocumentKey?: string | null;
     };
+  readonly selection: StageFramingSelection;
   readonly busy: boolean;
   readonly dialoguePair?: StageDialoguePair;
   readonly onApplied: (framing?: StageActorFraming) => void;
@@ -89,7 +90,7 @@ function useDialoguePreviewWait(h: Props["h"], dialoguePair: Props["dialoguePair
     const { image, previewKey } = savedImage(h, shot);
     if (image || previewKey !== pending.previewKey || dialoguePair.selection?.some((key, i) => key !== actorKeys[i])) return cancel();
     const { pair } = resolveStageCast(h, actorKeys);
-    if (pair.length !== 2 || pair.some(actor => actor.status === "unavailable")) return cancel();
+    if (pair.length !== 2 || pair.some(actor => actor.layerHidden || actor.status === "unavailable")) return cancel();
     if (pair.some(actor => actor.status !== "ready")) return;
     cancel();
     const view = h.viewportApiRef?.current?.readFramingState?.()?.view;
@@ -139,10 +140,6 @@ function CameraDiagram({ camera }: { readonly camera: StudioBg3dShot["camera"] }
 
 const control = cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg hover:bg-raised [word-break:keep-all]", STUDIO_FOCUS_RING);
 
-function framingScope(h: Props["h"]) {
-  return JSON.stringify([h.sharedStageSessionScopeKey, h.operation ?? "insert", h.cutWorkId, h.cutDocumentKey]);
-}
-
 function linkedCastReady(h: Props["h"]) {
   const linked = h.sharedCharacters ?? [];
   if (!linked.length) return !h.targetHasLinkedCharacters || h.sharedStageMutationKind === "unlink";
@@ -152,22 +149,18 @@ function linkedCastReady(h: Props["h"]) {
     && linked.length === captured.size && linked.every(actor => captured.has(actor.elementId));
 }
 
-function canPhotograph(h: Props["h"], shot: StudioBg3dShot) {
-  if (!shot.dialogue) return true;
-  const { actorKeys } = shot.dialogue;
-  const { pair } = resolveStageCast(h, actorKeys);
-  return pair.length === 2 && pair.every(actor => actorKeys.includes(actor.key) && actor.status === "ready" && !actor.previewOnly);
-}
+type Retake = { shot: StudioBg3dShot; label: string; url: string };
 
 /** 중단 신호는 패널 수명에 묶고 실제 잠금 해제는 GPU 제출이 끝난 뒤 촬영자가 맡는다. */
-function FramingPhotos({ h, missing, blocked, beforeStart }: {
-  h: Props["h"]; missing: readonly StudioBg3dShot[]; blocked: () => boolean; beforeStart: () => void;
+function FramingPhotos({ h, missing, retake, blocked, beforeStart }: {
+  h: Props["h"]; missing: readonly StudioBg3dShot[]; retake?: Retake; blocked: () => boolean; beforeStart: () => void;
 }) {
   const bt = useBilingual("StudioStageSavedFraming");
   const latest = useRef(h);
   latest.current = h;
   const active = useRef<AbortController | null>(null);
-  const [progress, setProgress] = useState<{ total: number; completed: number; stopping: boolean } | null>(null);
+  const hint = useId();
+  const [progress, setProgress] = useState<{ total: number; completed: number; stopping: boolean; target?: Retake } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   useLayoutEffect(() => () => {
     active.current?.abort();
@@ -178,86 +171,105 @@ function FramingPhotos({ h, missing, blocked, beforeStart }: {
     setProgress(value => value && { ...value, stopping: true });
   };
   const linked = linkedCastReady(h);
-  const ready = linked ? missing.filter(shot => canPhotograph(h, shot)) : [];
+  const canPhotograph = createFramingCastCheck(h);
+  const ready = linked ? missing.filter(canPhotograph) : [];
+  const canRetake = retake && linked && canPhotograph(retake.shot);
   const makePhotos = h.framingPreviews?.makePhotos;
-  if (!progress && (!makePhotos || !missing.length)) return null;
-  const start = async () => {
-    if (active.current || !makePhotos || !ready.length || blocked() || document.hidden) return;
+  if (!progress && (!makePhotos || (!missing.length && !retake))) return null;
+  const start = async (target?: Retake) => {
+    const shots = target ? [target.shot] : ready;
+    if (active.current || !makePhotos || !shots.length || (target && !canRetake) || blocked() || document.hidden) return;
+    const scope = framingScope(h);
     beforeStart();
     const controller = new window.AbortController();
     active.current = controller;
-    const total = ready.length;
-    setProgress({ total, completed: 0, stopping: false });
+    const total = shots.length;
+    setProgress({ total, completed: 0, stopping: false, target });
     setNotice(null);
     const onVisibility = () => { if (document.hidden) stop(); };
     document.addEventListener("visibilitychange", onVisibility, { signal: controller.signal });
     let completed = 0;
     try {
       await makePhotos({
-        controller, ids: ready.map(shot => shot.id),
+        controller, ids: shots.map(shot => shot.id), replaceUrl: target?.url,
         isReady(shot) {
           const host = latest.current;
+          // 같은 호스트에서 다음 원고가 먼저 열리면 패널이 교체되기 전에도 이전 촬영을 거절한다.
+          if (active.current !== controller || controller.signal.aborted || host.open === false || framingScope(host) !== scope) return false;
           const live = host.savedShots?.find(item => item.id === shot.id);
-          return active.current === controller && !controller.signal.aborted && Boolean(live && !savedImage(host, live).image
-            && stageFramingPreviewKey(live, host.ltExportAspectRatio) === stageFramingPreviewKey(shot, host.ltExportAspectRatio)
-            && linkedCastReady(host) && canPhotograph(host, live));
+          if (!live || !linkedCastReady(host) || !createFramingCastCheck(host)(live)) return false;
+          const current = savedImage(host, live);
+          return current.previewKey === stageFramingPreviewKey(shot, host.ltExportAspectRatio)
+            && (target ? target.shot.id === live.id && current.cache === host.framingPreviews && current.image?.url === target.url : !current.image);
         },
         onProgress(count) {
           if (active.current !== controller || controller.signal.aborted) return;
           completed = count;
-          setProgress({ total, completed, stopping: false });
+          setProgress({ total, completed, stopping: false, target });
         },
       });
     } catch {
       // 모델·렌더러 오류 원문은 노출하지 않고, 덜 만든 사진만 다시 시도할 수 있게 한다.
       if (active.current === controller && !controller.signal.aborted) {
-        setNotice(bt("사진을 만들지 못했어요. 장면을 확인한 뒤 다시 시도해 주세요.", "Check the scene and retry the missing photos."));
+        setNotice(target ? bt("다시 찍지 못해 이전 사진을 유지했어요. 장면을 확인하고 다시 시도해 주세요.", "Could not retake the photo. The previous photo was kept.")
+          : bt("사진을 만들지 못했어요. 장면을 확인한 뒤 다시 시도해 주세요.", "Check the scene and retry the missing photos."));
       }
     } finally {
       document.removeEventListener("visibilitychange", onVisibility);
       if (active.current === controller) {
         active.current = null;
         setProgress(null);
-        if (controller.signal.aborted) setNotice(bt("사진 만들기를 중단했어요.", "Photo capture stopped."));
+        if (target && completed === total) setNotice(bt("현재 장면으로 사진을 바꿨어요.", "Photo updated from the current scene."));
+        else if (controller.signal.aborted) setNotice(bt("사진 만들기를 중단했어요.", "Photo capture stopped."));
         else if (completed < total) setNotice(previous => previous ?? bt("장면과 카메라가 준비되면 다시 시도해 주세요.", "Retry when the scene and camera are ready."));
       }
     }
   };
+  const button = (target?: Retake) => (
+    <button type="button" className={control} disabled={!progress && (blocked() || (target ? !canRetake : !ready.length))}
+      aria-disabled={progress?.stopping || undefined} aria-describedby={hint}
+      data-testid={target ? "stage-framing-retake" : "stage-framing-photos"}
+      onKeyDown={event => {
+        if (progress && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); stop(); }
+      }}
+      onClick={event => {
+        if (event.detail > 1 || progress?.stopping) return;
+        if (progress) stop(); else void start(target);
+      }}>
+      <Camera size={16} className="shrink-0" aria-hidden />
+      {progress ? progress.stopping ? bt("중단하는 중…", "Stopping…") : bt("사진 만들기 중단", "Stop taking photos")
+        : target ? <><span className="min-w-0 truncate">{target.label}</span>{" "}
+          <span className="shrink-0">{bt("사진 다시 찍기", "Retake photo")}</span></>
+        : bt("구도 사진 만들기", "Make framing photos")}
+    </button>
+  );
+  const retakeButton = progress ? progress.target : retake;
+  const hintText = !linked ? bt("원고 인물을 배경에 연결하고 준비가 끝나면 사진을 만들 수 있어요.", "Link the page characters and wait for them to load before taking photos.")
+    : !canRetake && (retake || !ready.length) ? bt("대화 컷의 두 인물이 모두 보이도록 연결과 레이어를 확인해 주세요.",
+      "Check the links and layers so both characters are visible in the dialogue shots.")
+    : retake && canRetake ? bt("다시 찍으면 이 구도의 사진만 현재 장면으로 바뀌어요.", "Retaking updates only this framing photo from the current scene.")
+    : bt("현재 장면에서 사진이 없는 구도만 찍어요.", "Only missing photos are taken, using the current scene.");
   return (
-    <div className="grid min-w-0 gap-1" data-bg3d-output-preview-interactive={progress && h.framingPreviews?.isCaptureOwner?.() || undefined}>
-      <button type="button" className={control} disabled={!progress && (blocked() || !ready.length)}
-        aria-disabled={progress?.stopping || undefined} data-testid="stage-framing-photos"
-        onKeyDown={event => {
-          if (progress && event.key === "Escape") { event.preventDefault(); event.stopPropagation(); stop(); }
-        }}
-        onClick={event => {
-          if (event.detail > 1 || progress?.stopping) return;
-          if (progress) stop(); else void start();
-        }}>
-        <Camera size={16} aria-hidden />
-        {progress ? progress.stopping ? bt("중단하는 중…", "Stopping…") : bt("사진 만들기 중단", "Stop taking photos")
-          : bt("구도 사진 만들기", "Make framing photos")}
-      </button>
-      <p role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+    <div className="grid min-w-0 grid-cols-1 gap-1" data-bg3d-output-preview-interactive={progress && h.framingPreviews?.isCaptureOwner?.() || undefined}>
+      {(progress ? !progress.target : missing.length > 0) && button()}
+      {retakeButton && button(retakeButton)}
+      <p id={hint} role="status" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
         {progress ? bt("구도 사진 ", "Framing photos ") + progress.completed + " / " + progress.total
-          : !linked ? bt("원고 인물을 배경에 연결하고 준비가 끝나면 사진을 만들 수 있어요.", "Link the page characters and wait for them to load before taking photos.")
-          : !ready.length ? bt("대화 컷의 두 인물을 확인해 주세요.", "Check the two characters in the dialogue shots.")
-          : notice ?? bt("현재 장면에서 사진이 없는 구도만 찍어요.", "Only missing photos are taken, using the current scene.")}
+          : notice ?? hintText}
       </p>
     </div>
   );
 }
 
-/** 작업 중 표시한 구도와 마지막 위치는 현재 원고의 구도 잡기 화면에서만 유지한다. */
+/** 원고를 바꾸면 사진 촬영, 표시 편집, 포커스 등 패널의 임시 상태를 비운다. */
 export function StudioStageSavedFraming(props: Props) {
   const { h } = props;
   if (h.open === false || !h.captureCurrentFraming || !h.updateCameraLens) return null;
-  const scope = framingScope(h);
-  return <SavedFramingPanel key={scope} scope={scope} {...props} />;
+  return <SavedFramingPanel key={props.selection.scope} {...props} />;
 }
 
 /** 컷 목록에서 카메라와 삽입 비율을 함께 불러오고 진행 중인 작화와 조명을 유지한다. */
-function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & { readonly scope: string }) {
+function SavedFramingPanel({ h, selection, dialoguePair, busy, onApplied }: Props) {
   const bt = useBilingual("StudioStageSavedFraming");
   const title = useId();
   const hint = useId();
@@ -268,7 +280,7 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
   const shots = h.savedShots ?? [];
   const locked = busy || Boolean(h.immersiveSceneActive);
   const canExport = Boolean(h.exportMarkedFramingAsZip);
-  const nav = useStageFramingNavigation(shots, locked, canExport);
+  const nav = useStageFramingNavigation(shots, selection, locked, canExport);
   const preview = useDialoguePreviewWait(h, dialoguePair, nav.last, locked || nav.editing);
   const numbers = new Map(nav.orderedIds.map((id, index) => [id, String(index + 1).padStart(3, "0")]));
   const count = nav.selected.size;
@@ -277,9 +289,13 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
   for (const name of names) occurrences.set(name, (occurrences.get(name) ?? 0) + 1);
   const labels = names.map((name, index) => occurrences.get(name) === 1 ? name : "#" + (index + 1) + " · " + name);
   const cards = shots.map((shot, index) => ({ shot, label: labels[index], ...savedImage(h, shot) }));
+  const lastCard = cards.find(card => card.shot.id === nav.last);
+  // 정밀 편집의 수동 촬영분은 도우미에서 덮어쓰지 않는다.
+  const retake = lastCard?.image && !lastCard.image.stale && lastCard.cache === h.framingPreviews
+    ? { shot: lastCard.shot, label: lastCard.label, url: lastCard.image.url } : undefined;
   const ratio = h.ltExportAspectRatio;
   const full = shots.length >= MAX_SHOTS;
-  const blocked = () => locked || h.immersiveSceneActive || h.open === false || framingScope(h) !== scope;
+  const blocked = () => locked || h.immersiveSceneActive || h.open === false || framingScope(h) !== selection.scope;
   const save = () => {
     preview.cancel();
     if (blocked() || nav.editing || (h.savedShots?.length ?? 0) >= MAX_SHOTS) return;
@@ -313,6 +329,12 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
       dialoguePair?.choose(actorKeys);
       if (pair && (pair.length !== 2 || pair.some(actor => !actorKeys.includes(actor.key)))) {
         setError(bt("저장한 두 인물을 찾을 수 없어 구도만 불러왔어요.", "The original pair is unavailable. Only the framing was restored."));
+        onApplied();
+        return;
+      }
+      if (pair?.some(actor => actor.layerHidden)) {
+        setError(bt("숨긴 인물이 있어 구도만 불러왔어요. 인물의 레이어를 확인해 주세요.",
+          "Only the framing was restored. Check the layers for hidden characters."));
         onApplied();
         return;
       }
@@ -452,7 +474,12 @@ function SavedFramingPanel({ h, scope, dialoguePair, busy, onApplied }: Props & 
               );
             })}
           </div>
-          {!nav.editing && <FramingPhotos h={h} blocked={blocked} beforeStart={() => { preview.cancel(); setError(null); }}
+          {!nav.editing && canExport && cards.some(card => card.image) && (
+            <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              {bt("사진은 촬영 당시 모습이에요. PNG는 현재 장면으로 저장해요.", "Photos show the scene when taken. PNGs use the current scene.")}
+            </p>
+          )}
+          {!nav.editing && <FramingPhotos key={nav.last} h={h} retake={retake} blocked={blocked} beforeStart={() => { preview.cancel(); setError(null); }}
             missing={cards.filter(card => !card.image && hasSavedFraming(card.shot)).map(card => card.shot)} />}
           {canExport && count > 0 && !nav.editing && (
             <StudioStageFramingExport key={JSON.stringify(nav.orderedIds)} h={h} blocked={blocked} ids={nav.orderedIds} />

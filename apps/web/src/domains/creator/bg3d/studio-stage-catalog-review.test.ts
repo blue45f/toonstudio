@@ -98,7 +98,17 @@ describe("Stage 배경의 파일별 시각 보류", () => {
   });
 
   it("새 배경과 해당 장르 묶음만 제외하고 원본 ID·SHA·URL과 저장 모델의 해시 복원은 유지한다", () => {
-    expect(STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK).toEqual(STUDIO_STAGE_TRIPO_SET_PACK.filter((entry) => !blockedIds.includes(entry.id)));
+    const replaced = ["tripo-stage-street-cafe", "tripo-stage-convenience-store"];
+    const hidden = [...blockedIds, ...replaced];
+    expect(STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK).toEqual(STUDIO_STAGE_TRIPO_SET_PACK.filter(entry => !hidden.includes(entry.id)));
+    for (const id of replaced) {
+      const entry = original(id);
+      expect(canSelectStudioStageCatalogEntry(entry)).toBe(false);
+      expect(canSelectStudioStageCatalogEntry({ id, sha256: "a".repeat(64) })).toBe(true);
+      const contentHash = "sha256:" + entry.sha256;
+      const resolve = createStageModelResolver({ modelLibrary: [{ id: "retained", contentHash }] });
+      expect(resolve({ id, modelId: "retained" })).toMatchObject({ kind: "environment", contentHash });
+    }
     for (const [index, id] of blockedIds.entries()) {
       const entry = original(id);
       const contentHash = `sha256:${entry.sha256}`;

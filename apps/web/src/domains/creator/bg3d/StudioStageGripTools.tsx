@@ -11,7 +11,7 @@ import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { useStageToolAnchor } from "./useStageToolAnchor";
 import { stageSelectionIssue } from "./studio-stage-selection";
-import { WEBTOON_STAGE_FOLDER } from "./studio-stage-webtoon-scenes";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { isStageHandProp, stageGripShape } from "./studio-stage-grip-shapes";
 import { gripStageHandProp } from "./studio-unified-scene-graph-controller";
 import type { StudioUnifiedStageHostLike } from "./studio-unified-stage-inspector-types";
@@ -85,6 +85,14 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
     const shape = stageGripShape(id);
     return shape ? bt(shape.ko, shape.en) : bt("소품", "Prop");
   };
+  const compactName = (id: string) => {
+    switch (stageGripShape(id)?.kind) {
+      case "cup": return bt("커피", "Coffee");
+      case "bouquet": return bt("꽃다발", "Flowers");
+      case "cone": return bt("젤라토", "Gelato");
+      default: return name(id);
+    }
+  };
   const held = props.find(prop => prop.model.handGrip?.side === hand);
   const other = hand === "left" ? "right" : "left";
   const loose = props.filter(prop => !prop.model.parentId && !prop.locked);
@@ -108,7 +116,7 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
   const title = bt("손에 소품 들기", "Hold a prop");
   const button = "min-h-11 min-w-11 touch-manipulation rounded-lg border border-line bg-panel px-1 py-1 text-xs font-semibold text-fg hover:border-accent disabled:opacity-55 " + STUDIO_FOCUS_RING;
   return (
-    <section className="grid min-w-0 gap-1 text-fg [word-break:keep-all] [overflow-wrap:anywhere] sm:gap-2"
+    <section className="@container grid min-w-0 gap-1 text-fg [word-break:keep-all] [overflow-wrap:anywhere] sm:gap-2"
       {...anchor} tabIndex={-1} aria-label={title} data-testid="stage-grip-tools" data-stage-target="props">
       <div className="flex flex-wrap items-center justify-between gap-1">
         <h4 className="flex items-center gap-1.5 text-sm font-bold text-fg"><Hand aria-hidden size={15} />{title}</h4>
@@ -147,8 +155,9 @@ export function StudioStageGripTools({ h, actorId, busy, onAdd }: Props) {
           </>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 gap-1 @[245px]:grid-cols-4 @[330px]:gap-1.5">
               {options.map(entry => <StudioStageAddCard compact key={entry.id} testId={"stage-grip-" + entry.id}
+                compactLabel={compactName(entry.id)}
                 label={name(entry.id)} caption={hand === "left" ? bt("왼손에 들기", "Hold in left hand") : bt("오른손에 들기", "Hold in right hand")}
                 thumbnail={WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}
                 disabled={disabled || !h.importMarketplaceModelFiles} onAdd={() => add(entry)} />)}

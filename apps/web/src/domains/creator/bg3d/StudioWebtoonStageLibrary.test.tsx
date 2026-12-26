@@ -5,6 +5,7 @@ import { Group } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as catalogReview from "./studio-stage-catalog-review";
+import { STAGE_COMPANIONS } from "./studio-stage-character-props";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
 import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
 import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_SCENES, planWebtoonStageScene, type WebtoonStageCast } from "./studio-stage-webtoon-scenes";
@@ -62,9 +63,9 @@ describe("웹툰 장면 선택", () => {
     const target = document.createElement("div");
     const h = { ...host, deviceQuality: { profile } };
     const { rerender } = render(<StudioWebtoonStageLibrary h={h} goal="props" busy={false} onAdd={add} />);
-    expandCards(selectableProps.length);
+    expandCards(selectableProps.length + STAGE_COMPANIONS.length);
     expect(screen.queryByTestId("webtoon-stage-add-orangerie")).toBeNull();
-    expect(screen.getAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(selectableProps.length);
+    expect(screen.getAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(selectableProps.length + STAGE_COMPANIONS.length);
     fireEvent.change(screen.getByRole("searchbox", { name: "건물과 소품 검색" }), { target: { value: "장미 온실" } });
     expect(screen.queryAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(0);
     rerender(<StudioWebtoonStageLibrary h={h} goal="background" busy={false} onAdd={add}
@@ -574,6 +575,23 @@ describe("웹툰 배경과 인물 찾기", () => {
     expect(screen.queryByTestId("webtoon-stage-show-more")).toBeNull();
   });
 
+  it("인물이 있는 소품 서랍에서 반려동물을 검색하고 한 마리씩 고른다", () => {
+    const add = vi.fn<AddWebtoonModels>();
+    render(<StudioWebtoonStageLibrary h={{ ...host, sharedCharacters: [linked] }}
+      goal="props" busy={false} onAdd={add} />);
+    const query = screen.getByRole("searchbox", { name: "건물과 소품 검색" });
+    fireEvent.change(query, { target: { value: "반려 동물" } });
+    expect(screen.getAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(2);
+    const cat = screen.getByRole("button", { name: "별 리본 고양이 추가 · 인물 옆에 놓기" });
+    expect(cat.querySelector("img")?.getAttribute("src")).toContain("/catalog/webtoon-ribbon-cat.webp");
+    fireEvent.click(cat);
+    fireEvent.change(query, { target: { value: "강아지 scarf" } });
+    expect(screen.queryByTestId("webtoon-stage-add-webtoon-ribbon-cat")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "빨간 스카프 코기 추가 · 인물 옆에 놓기" }));
+    expect(add.mock.calls.map(([, plan]) => plan.map(({ entry }) => entry.id)))
+      .toEqual([["webtoon-ribbon-cat"], ["webtoon-scarf-corgi"]]);
+  });
+
   it("소품은 열두 개씩 준비하고 뒤쪽 항목도 이름·설명으로 바로 찾아 추가한다", () => {
     const add = vi.fn<AddWebtoonModels>(), importer = vi.fn();
     const { rerender } = render(<StudioWebtoonStageLibrary h={{ ...host, importMarketplaceModelFiles: importer }}
@@ -592,8 +610,8 @@ describe("웹툰 배경과 인물 찾기", () => {
     fireEvent.keyDown(query, { key: "Escape" });
     expect(query.value).toBe("");
     expect(document.activeElement).toBe(query);
-    expandCards(WEBTOON_STAGE_PROPS.length);
-    expect(screen.getAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(WEBTOON_STAGE_PROPS.length);
+    expandCards(WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length);
+    expect(screen.getAllByTestId(/^webtoon-stage-add-/u)).toHaveLength(WEBTOON_STAGE_PROPS.length + STAGE_COMPANIONS.length);
     expect(screen.queryByTestId("webtoon-stage-show-more")).toBeNull();
     expect(document.activeElement).toBe(query);
     fireEvent.change(query, { target: { value: "붉은옥수수밭" } });

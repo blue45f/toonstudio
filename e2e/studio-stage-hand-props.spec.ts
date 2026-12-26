@@ -106,6 +106,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await activate(shortcut("소품"));
             for (const control of [
               left, right, phone, panel.getByTestId("stage-grip-meshy-prop-iced-coffee-cup"), panel.getByTestId("stage-grip-webtoon-peony-bouquet"),
+              panel.getByTestId("stage-grip-webtoon-strawberry-gelato"),
             ]) {
               await expect(control).toBeInViewport({ ratio: 0.98 });
             }
@@ -290,6 +291,108 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await checkStageAssistantLayout(fresh, info, "restored");
           await fresh.screenshot({ path: info.outputPath("restored.png") });
         });
+        assertClean();
+      } finally {
+        await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });
+      }
+    });
+
+    test("벚꽃길에 두 배역과 반려동물을 놓고 젤라토를 반대 손으로 옮긴 채 원고를 다시 연다", async ({ page, context, baseURL }, info) => {
+      test.setTimeout(720_000);
+      const { prepare, openTool, saveDraft, activate, diagnostics, assertClean } = createStudioStageJourney(baseURL, mobile);
+      const enter = async (target: Page) => {
+        await openTool(target, "bg3d");
+        return waitForStageAssistant(target.getByTestId("studio-bg3d-dialog").filter({ visible: true }), activate);
+      };
+      const held = (panel: Locator, left: boolean) => panel.getByRole("group", { name: "소품을 들 손" })
+        .getByRole("button", { name: left ? /^왼손/u : /^오른손/u });
+      try {
+        await prepare(page, "/studio/draft/walk-" + randomUUID() + "?workspace=draw");
+        const url = page.url();
+        const editor = await enter(page);
+        const library = editor.getByTestId("webtoon-stage-library");
+        await openStageFilters(library, activate);
+        await library.getByRole("searchbox", { name: "장면 검색" }).fill("벚꽃길");
+        const walk = library.getByTestId("webtoon-stage-add-river-friends");
+        await expect(walk).toBeVisible();
+        await expect(walk.locator("img").first()).toHaveJSProperty("naturalWidth", 480, { timeout: PREPARE });
+        await activate(walk);
+        await expect(editor).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
+        const { id, panel, picker } = await selectActor(editor, 5, "도진");
+        for (const label of ["서윤", "별 리본 고양이", "빨간 스카프 코기"]) {
+          await expect(picker.locator("option").filter({ hasText: label })).toHaveCount(1);
+        }
+        await checkStageAssistantLayout(page, info, "walk");
+        await page.screenshot({ path: info.outputPath("walk.png") });
+        await activate(editor.getByRole("group", { name: "선택 인물 바로 가기" }).getByRole("button", { name: "소품 바로 가기" }));
+        await activate(held(panel, false));
+        const cone = panel.getByTestId("stage-grip-webtoon-strawberry-gelato");
+        await expect(cone.locator("img")).toHaveJSProperty("naturalWidth", 480, { timeout: PREPARE });
+        await activate(cone);
+        await expect(held(panel, false)).toContainText("토끼 젤라토", { timeout: PREPARE });
+        await expect(picker.locator("option:enabled")).toHaveCount(6);
+        const checkHand = async (left: boolean) => {
+          await expect(picker).toHaveValue(id);
+          await expect(held(panel, left)).toContainText("토끼 젤라토");
+          await expect(held(panel, !left)).not.toContainText("토끼 젤라토");
+          await expect(picker.locator("option:enabled")).toHaveCount(6);
+        };
+        await activate(panel.getByRole("button", { name: "왼손으로 옮기기" }));
+        await checkHand(true);
+        await activate(editor.getByRole("button", { name: "장면 실행 취소" }));
+        await checkHand(false);
+        await activate(editor.getByRole("button", { name: "장면 다시 실행" }));
+        await checkHand(true);
+        const view = editor.getByRole("group", { name: "선택 인물 확대" });
+        await activate(view.getByRole("button", { name: "왼손 크게 보기" }));
+        const back = editor.getByRole("button", { name: "확대 전 구도로 돌아가기" });
+        await expect(back).toBeVisible();
+        await checkStageAssistantLayout(page, info, "gelato");
+        await page.screenshot({ path: info.outputPath("gelato.png") });
+        await activate(back);
+        await expect(back).toHaveCount(0);
+        const primary = editor.locator(".scene-assistant__primary");
+        await activate(primary);
+        await expect(editor).toHaveAttribute("data-step", "frame");
+        await editor.getByRole("combobox", { name: "삽입 비율" }).selectOption("16-9");
+        await activate(primary);
+        await expect(editor).toHaveAttribute("data-step", "finish");
+        await activate(primary);
+        await waitForStageInsertion(page.getByTestId("studio-bg3d-dialog"), editor, info);
+        const saved = await readStage(page, info, "walk-document");
+        const inserted = saved.sheet.elements.find(layer => layer.id === saved.layerId);
+        if (!inserted?.src) throw new Error("원고에 넣은 산책 장면을 찾지 못했어요.");
+        const png = await verifyStageArtwork(page, info, inserted.src, "cherry-walk");
+        expect(Math.abs(png.width - png.height * 16 / 9)).toBeLessThanOrEqual(1);
+        expect(saved.scene.attachments).toHaveLength(6);
+        expect(saved.scene.nodes).toHaveLength(6);
+        const props = saved.scene.nodes.filter(node => node.handGrip);
+        expect(props).toHaveLength(1);
+        expect(props[0].name).toContain("토끼 젤라토");
+        expect(props[0].parentId).toBe(id);
+        expect(props[0].handGrip?.side).toBe("left");
+        for (const name of ["별 리본 고양이", "빨간 스카프 코기"]) {
+          const pet = saved.scene.nodes.find(node => node.name.startsWith(name));
+          expect(pet?.parentId ?? null).toBeNull();
+          expect(pet?.transform.position.every(Number.isFinite)).toBe(true);
+        }
+        await saveDraft(page);
+        await page.close();
+        const fresh = await context.newPage();
+        await prepare(fresh, url);
+        await waitForStudioPageRestored(fresh, saved.sheet);
+        await selectStudioLayerThroughNavigator(fresh, saved.layerId);
+        const sheet = fresh.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+        if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+        await expect(sheet).toBeHidden();
+        const restored = await readStage(fresh, info, "walk-reopened");
+        expect(restored.scene).toEqual(saved.scene);
+        const reopened = await enter(fresh);
+        const actor = await selectActor(reopened, 6, "도진");
+        expect(actor.id).toBe(id);
+        await expect(held(actor.panel, true)).toContainText("토끼 젤라토");
+        await checkStageAssistantLayout(fresh, info, "walk-reopened");
+        await fresh.screenshot({ path: info.outputPath("walk-reopened.png") });
         assertClean();
       } finally {
         await info.attach("stage-diagnostics", { body: JSON.stringify(diagnostics, null, 2), contentType: "application/json" });

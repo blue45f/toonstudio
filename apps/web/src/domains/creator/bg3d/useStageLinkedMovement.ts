@@ -1,16 +1,18 @@
 "use no memo";
 // 호스트는 같은 객체에서 선택과 편집 잠금을 바꾼다.
 import { useState } from "react";
+import type { Object3D } from "three";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import type { StageNudgeAxis } from "./studio-bg3d-selection-nudge";
 import { stageCharacterIssue } from "./studio-stage-character-readiness";
 import { stageFloorStep } from "./studio-stage-floor-axis";
+import { stageSeatedTurnPosition } from "./studio-stage-floor-contact";
 
-export type LinkedMovementHost = Pick<StudioBg3dSceneAssistantHost, "sharedCharacterStatuses" | "sharedCharacterCaptureElementIds"
+type LinkedMovementHost = Pick<StudioBg3dSceneAssistantHost, "sharedCharacterStatuses" | "sharedCharacterCaptureElementIds"
   | "commitSharedCharacterTransform" | "selectedIds" | "isTransforming" | "effectiveSelectedSharedCharacterElementId"
-  | "includeSharedCharactersInCapture" | "frozenCut" | "physicsInteractionLocked" | "immersiveSceneActive">;
+  | "includeSharedCharactersInCapture" | "sharedStageUpdateBlockedReason" | "frozenCut" | "physicsInteractionLocked" | "immersiveSceneActive">;
 type Actor = NonNullable<StudioBg3dSceneAssistantHost["effectiveSelectedSharedCharacter"]>;
 
 function movementIssue(h: LinkedMovementHost, actor: Actor, bt: (ko: string, en: string) => string) {
@@ -20,7 +22,7 @@ function movementIssue(h: LinkedMovementHost, actor: Actor, bt: (ko: string, en:
   return actor.locked ? bt("잠긴 인물이에요.", "This character is locked.")
     : issue ?? (status !== "ready" ? bt("인물을 불러오고 있어요.", "Loading the character.")
       : !included ? bt("참고용 인물이에요. 위에서 배경과의 연결을 확인해 주세요.",
-        "Reference only. Check the link to the scene above.") : null);
+        "Reference only. Check the link to the scene above.") : h.sharedStageUpdateBlockedReason ?? null);
 }
 
 export function useStageLinkedMovement(h: LinkedMovementHost, actor: Actor | null, busy: boolean) {
@@ -29,12 +31,14 @@ export function useStageLinkedMovement(h: LinkedMovementHost, actor: Actor | nul
   const reason = actor && movementIssue(h, actor, bt);
   const disabled = busy || !actor || Boolean(reason || h.frozenCut || h.physicsInteractionLocked || h.immersiveSceneActive
     || h.isTransforming || !h.commitSharedCharacterTransform);
-  const nudge = (axis: StageNudgeAxis, sign: -1 | 1) => {
+  const nudge = (axis: StageNudgeAxis, sign: -1 | 1, body?: Object3D | null) => {
     if (!actor || disabled || !h.commitSharedCharacterTransform || h.selectedIds?.size
       || h.effectiveSelectedSharedCharacterElementId !== actor.elementId || h.isTransforming || h.frozenCut
       || h.physicsInteractionLocked || h.immersiveSceneActive || movementIssue(h, actor, bt)) return;
     const { position, rotationY } = actor.stageTransform;
-    const next: [number, number, number] = [...position];
+    const angle = sign * Math.PI / 12;
+    const pivoted = axis === "turn" ? stageSeatedTurnPosition(body, position, angle) : undefined;
+    const next: [number, number, number] = pivoted ?? [...position];
     if (axis !== "turn") {
       const step = stageFloorStep(axis, sign);
       if (!step) return;
@@ -42,7 +46,7 @@ export function useStageLinkedMovement(h: LinkedMovementHost, actor: Actor | nul
       if (step.y) next[1] = Number((next[1] + step.y).toFixed(7));
       if (step.z) next[2] = Number((next[2] + step.z).toFixed(7));
     }
-    const yaw = rotationY + sign * Math.PI / 12;
+    const yaw = rotationY + angle;
     const result = h.commitSharedCharacterTransform({
       elementId: actor.elementId, expectedRuntimeKey: actor.runtimeKey, expectedPlacementHash: actor.placementHash,
       transform: { position: next, rotationY: axis === "turn" ? Math.atan2(Math.sin(yaw), Math.cos(yaw)) : rotationY },

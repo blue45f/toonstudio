@@ -6,29 +6,32 @@ import { StudioStageAddCard } from "./StudioStageAddCard";
 import {
   STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
   STUDIO_STAGE_VERIFIED_PROP_PACK,
-  STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK,
+  selectableStageLocations,
   type StudioStageGenreStarterBundle,
   type StudioStageVerifiedMcpAssetEntry,
 } from "./studio-stage-mcp-asset-packs";
-import { WEBTOON_STAGE_FOLDER } from "./studio-stage-webtoon-scenes";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
 type Item = StudioStageVerifiedMcpAssetEntry;
 type Bundle = StudioStageGenreStarterBundle;
+
 type Props = {
   readonly busy: boolean;
+  readonly profile?: "desktop" | "mobile";
+  readonly placed: readonly string[];
+  readonly includeExisting: boolean;
+  readonly onIncludeExisting: (value: boolean) => void;
   readonly onItem: (item: Item) => void;
   readonly onBundle: (bundle: Bundle) => void;
 };
 
-// 기존 원고의 참조는 유지하되, 질감 없는 카페와 간판이 어색한 구형 매장은 추천에서 뺀다.
-const previousScenes = new Set(["tripo-stage-street-cafe", "tripo-stage-convenience-store"]);
-const isPrevious = (bundle: Bundle) => bundle.assetIds.some(id => previousScenes.has(id));
 const normalize = (text: string) => text.normalize("NFKC").toLowerCase();
 const matches = (terms: readonly string[], item: Item | Bundle) => {
   const socket = "socketBinding" in item ? item.socketBinding : undefined;
-  const text = normalize([item.labelKo, item.labelEn, item.badgeKo, item.badgeEn, socket?.labelKo, socket?.labelEn].join(" "));
+  const text = normalize([item.labelKo, item.labelEn, item.badgeKo, item.badgeEn, socket?.labelKo, socket?.labelEn,
+    ...("summaryKo" in item ? [item.summaryKo, item.summaryEn] : [])].join(" "));
   return terms.every(term => text.includes(term));
 };
 
@@ -49,22 +52,17 @@ function ShelfGroup({ title, count, children, expanded }: {
   );
 }
 
-export function StudioStageCatalogShelf({ busy, onItem, onBundle }: Props) {
+export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onBundle, placed, includeExisting, onIncludeExisting }: Props) {
   const bt = useBilingual("StudioStageCatalogShelf");
   const [query, setQuery] = useState("");
   const terms = normalize(query).split(/\s+/u).filter(Boolean);
   const searching = terms.length > 0;
-  const locations = STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK.filter(item => matches(terms, item));
-  const sets = locations.filter(item => !previousScenes.has(item.id));
+  const sets = selectableStageLocations(profile).filter(item => matches(terms, item));
   const props = STUDIO_STAGE_VERIFIED_PROP_PACK.filter(item => matches(terms, item));
   const surface = props.filter(item => ["deskSurface", "floorSnap"].includes(item.socketBinding?.slot ?? ""));
   const wearable = props.filter(item => !surface.includes(item));
-  const scenes = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.filter(item => matches(terms, item));
-  const bundles = scenes.filter(item => !isPrevious(item));
-  const archived = locations.filter(item => previousScenes.has(item.id));
-  const archivedBundles = scenes.filter(isPrevious);
+  const bundles = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.filter(item => matches(terms, item));
   const count = sets.length + props.length + bundles.length;
-  const previousCount = archived.length + archivedBundles.length;
 
   const model = (item: Item) => {
     const socket = item.socketBinding;
@@ -75,20 +73,27 @@ export function StudioStageCatalogShelf({ busy, onItem, onBundle }: Props) {
     return (
       <StudioStageAddCard key={item.id} disabled={busy}
         testId={`unified-${provider}-item-${item.id}`}
-        thumbnail={`${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`}
+        thumbnail={item.thumbnailUrl ?? `${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`}
         label={bt(item.labelKo, item.labelEn)} caption={caption}
         onAdd={() => onItem(item)} />
     );
   };
 
-  const bundle = (item: Bundle) => (
-    <StudioStageAddCard key={item.id} disabled={busy} testId={`unified-genre-bundle-${item.id}`}
-      label={bt(item.labelKo, item.labelEn)} caption={bt(item.badgeKo, item.badgeEn)}
-      onAdd={() => onBundle(item)} />
-  );
+  const present = new Set(placed);
+  const bundle = (item: Bundle) => {
+    const count = item.assetIds.filter(id => !present.has(id)).length;
+    const detail = bt(item.badgeKo, item.badgeEn);
+    const caption = includeExisting || count === item.assetIds.length ? detail
+      : count ? bt(`${count}개만 추가 · ${detail}`, `Add ${count} missing · ${detail}`)
+      : bt("모두 배치됨", "All placed");
+    return <StudioStageAddCard key={item.id} disabled={busy} testId={`unified-genre-bundle-${item.id}`}
+      label={bt(item.labelKo, item.labelEn)} caption={caption}
+      thumbnail={`${WEBTOON_STAGE_FOLDER}/catalog/${item.id}.webp`}
+      onAdd={() => onBundle(item)} />;
+  };
 
   return (
-    <div className="mb-2 grid min-w-0 gap-2 [word-break:keep-all]" data-testid="unified-stage-catalog">
+    <div className="mb-2 grid min-w-0 gap-2 [word-break:keep-all]" data-testid="unified-stage-catalog" data-profile={profile}>
       <div className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card pl-3 focus-within:border-accent">
         <Search size={16} className="shrink-0 text-fg-2" aria-hidden />
         <input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}
@@ -104,11 +109,21 @@ export function StudioStageCatalogShelf({ busy, onItem, onBundle }: Props) {
       </div>
       <p role="status" className="text-xs leading-relaxed text-fg-2">
         {searching
-          ? count + previousCount
-            ? bt(`검색 결과 ${count + previousCount}개`, `${count + previousCount} results`)
+          ? count
+            ? bt(`검색 결과 ${count}개`, `${count} results`)
             : bt("맞는 장면이나 소품을 찾지 못했어요. 다른 이름으로 검색해 보세요.", "No matches. Try another name.")
-          : bt("묶음은 이 패널에서 이미 추가한 항목을 빼고 배치해요.", "Sets skip items already added from this panel.")}
+          : bt("묶음을 추가할 때 장면에 있는 소재는 건너뛰어요.", "Sets skip items already in the scene.")}
       </p>
+      {placed.length > 0 && bundles.length > 0 && (
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 px-2 text-xs text-fg [word-break:keep-all]">
+          <input className="size-4 shrink-0 accent-accent" type="checkbox" checked={includeExisting} disabled={busy}
+            onChange={event => onIncludeExisting(event.currentTarget.checked)} />
+          {bt("묶음에 이미 있는 소재도 추가", "Include existing items when adding sets")}
+        </label>
+      )}
+      <ShelfGroup title={bt("장르별 묶음", "Genre sets")} count={bundles.length} expanded={searching}>
+        {bundles.map(bundle)}
+      </ShelfGroup>
       <ShelfGroup title={bt("공간", "Locations")} count={sets.length} expanded>
         {sets.map(model)}
       </ShelfGroup>
@@ -118,15 +133,6 @@ export function StudioStageCatalogShelf({ busy, onItem, onBundle }: Props) {
       <ShelfGroup title={bt("착용하거나 손에 드는 소품", "Accessories and handheld items")} count={wearable.length} expanded={searching}>
         {wearable.map(model)}
       </ShelfGroup>
-      <ShelfGroup title={bt("장르별 묶음", "Genre sets")} count={bundles.length} expanded={searching}>
-        {bundles.map(bundle)}
-      </ShelfGroup>
-      <div data-testid="unified-stage-previous-scenes" hidden={!previousCount}>
-        <ShelfGroup title={bt("기존 장면", "Earlier sets")} count={previousCount} expanded={searching}>
-          {archived.map(model)}
-          {archivedBundles.map(bundle)}
-        </ShelfGroup>
-      </div>
     </div>
   );
 }

@@ -69,10 +69,12 @@ function uniqueIndex<T>(rows: readonly T[], idOf: (row: T) => string) {
 /** 같은 장면의 원고·모델·장착 소품을 일괄 명령 하나로 전달한다. 축별 변경으로 나누지 않는다. */
 export function commitStageFormationOnHost(
   host: StudioStageSpawnerHostLike,
-  patches: readonly StageFormationPatch[],
+  requested: readonly StageFormationPatch[],
   instances: NonNullable<StudioStageSpawnerHostLike["customModels"]>,
 ): boolean {
-  if (!host.commitStageFormation || host.frozenCut || patches.length < 2) return false;
+  if (!host.commitStageFormation || host.frozenCut || requested.length < 2) return false;
+  const patches = host.withStageAccessories ? host.withStageAccessories(requested, instances) : requested;
+  if (!patches) return false;
   // 좌표 계산에 사용한 모델 ID를 보낸다. 그사이 교체된 인물을 움직이지 않도록 저장 직전 정본과 비교한다.
   const modelsById = uniqueIndex(instances, model => model.id);
   const actorsById = uniqueIndex(host.sharedCharacters ?? [], actor => actor.elementId);

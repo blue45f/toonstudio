@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { getStageLocationMarks, type StageActorMarks } from "./studio-stage-actor-marks";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
-import { stageFloorAt, stageSupportRooms, type SupportRoom } from "./studio-stage-support-surface";
+import { stageFloorAt, stageLocationRooms, type LocationRoom } from "./studio-stage-support-surface";
 import type { StageDialogueSpacing } from "./studio-stage-dialogue-layout";
 
 type Point = readonly [number, number, number];
@@ -29,21 +29,21 @@ export function readStageCastFrame(host: StudioStageSpawnerHostLike) {
   };
 }
 
-function inScene(room: SupportRoom, point: Point) {
+function inScene(room: LocationRoom, point: Point) {
   return new Vector3(...point).applyMatrix4(room.sourceToWorld);
 }
 
-function chooseLocation(host: StudioStageSpawnerHostLike, rooms: SupportRoom[], view?: View) {
+function chooseLocation(host: StudioStageSpawnerHostLike, rooms: LocationRoom[], view?: View) {
   const selected = host.selectedIdsRef?.current ?? host.selectedIds;
   const chosen = rooms.find(room => selected?.has(room.id));
   if (chosen || !view || rooms.length < 2) return chosen ?? rooms[0];
   // 여러 장소를 함께 놓은 원고에서는 보고 있는 구도의 중심에 가장 가까운 장소를 쓴다.
   const target = new Vector3(...view.target);
-  const distance = (room: SupportRoom) => inScene(room, room.asset.camera.target).distanceToSquared(target);
+  const distance = (room: LocationRoom) => inScene(room, room.asset.camera.target).distanceToSquared(target);
   return rooms.reduce((nearest, room) => distance(room) < distance(nearest) ? room : nearest);
 }
 
-function viewDistance(room: SupportRoom, view: View, preset: View) {
+function viewDistance(room: LocationRoom, view: View, preset: View) {
   return inScene(room, preset.position).distanceTo(new Vector3(...view.position))
     + inScene(room, preset.target).distanceTo(new Vector3(...view.target));
 }
@@ -73,7 +73,7 @@ export function placeStageCast(
   occupied: readonly Point[],
   duo: boolean,
 ): Placement[] | undefined {
-  const rooms = stageSupportRooms(host);
+  const rooms = stageLocationRooms(host);
   if (!rooms.length) return;
   const { view, wide } = readStageCastFrame(host);
   const room = chooseLocation(host, rooms, view);

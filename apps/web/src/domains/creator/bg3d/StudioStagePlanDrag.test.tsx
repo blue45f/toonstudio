@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { Group } from "three";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -9,6 +9,9 @@ import { createHost } from "./studio-bg3d-assistant-test-host";
 import type { StudioBg3dSceneAssistantHost as Host } from "./studio-bg3d-assistant-host";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults, type StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 import type { StagePlanOption } from "./studio-stage-overhead-plan";
+import * as contact from "./studio-stage-floor-contact";
+import * as clearance from "./studio-stage-body-clearance";
+import { StudioStageActorSteps } from "./StudioStageNudgeControls";
 import StudioStageOverheadPlan from "./StudioStageOverheadPlan";
 
 class TestPointerEvent extends MouseEvent {
@@ -24,7 +27,10 @@ class TestPointerEvent extends MouseEvent {
 }
 beforeAll(() => vi.stubGlobal("PointerEvent", TestPointerEvent));
 afterAll(() => vi.unstubAllGlobals());
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const nodes = [{ id: "a", name: "민준", active: true }, { id: "b", name: "서연", active: true }];
 
@@ -60,6 +66,119 @@ function setup(overrides: Partial<Host> = {}, options: readonly StagePlanOption[
   }
   return { ...mounted, h, view, read, element, onPick, nudge, pointer, button, grid, preview };
 }
+
+function seatedHost() {
+  const model = { id: "a", modelId: "lead", position: [0, 0, 0] as const };
+  const chair = { id: "b", modelId: "stool", position: [0, 0, 0] as const };
+  const seat = { center: [0, 0.44, 0] as const, floorY: 0, rotationY: 0, width: 0.4, depth: 0.4 };
+  const support = vi.spyOn(contact, "stageSeatedCompanion").mockReturnValue({ id: "b", key: "seat", seat, others: [] });
+  vi.spyOn(clearance, "createStageBodyClearance").mockReturnValue(step => step.x < 0);
+  const ids = new Set([model.id]);
+  const selectedIdsRef = { current: ids };
+  const h = createHost({
+    selectedIds: ids, selectedIdsRef, selectedCustomModel: model, customModels: [model, chair],
+    genericModelClassifications: new Map([[model.modelId, "character"]]),
+    primitiveObjectsRef: { current: new Map([[model.id, new Group()], [chair.id, new Group()]]) },
+  });
+  return { h, model, support, selectedIdsRef };
+}
+
+function seatedPlan() {
+  const { h, support } = seatedHost();
+  const nudge = vi.fn();
+  const f = setup({ ...h, nudgeSceneSelection: nudge,
+    sceneBaseDocument: { ...defaults, camera: { ...defaults.camera, position: [0, 1, 4], target: [0, 1, 0] } },
+  }, [nodes[0], { id: "b", name: "의자" }]);
+  return { f, support, nudge };
+}
+
+describe("의자에 앉은 인물의 위치 조정", () => {
+  it("끌면서 부딪히는 쪽과 이동 가능한 쪽을 구분하고, 의자까지 두 점을 보여 준 뒤 한 번만 옮긴다", () => {
+    const { f, nudge } = seatedPlan();
+    const p = f.pointer(f.button("민준"), "touch");
+    p.down();
+    p.move(18, 0);
+    expect(f.preview()?.getAttribute("data-blocked")).toBe("true");
+    expect(screen.getByRole("status").textContent).toContain("몸이 벽이나 가구에 걸려요.");
+    p.up(18, 0);
+    expect(nudge).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("몸이 벽이나 가구에 걸려요.");
+    expect(screen.getByRole("status").parentElement).toBe(screen.getByText("카메라 쪽").parentElement);
+    p.down();
+    p.move(-18, 0);
+    act(() => { p.move(18, 0); p.move(-18, 0); });
+    expect(screen.getByRole("status").textContent).toContain("의자와 함께 이동");
+    expect(f.preview()?.hasAttribute("data-blocked")).toBe(false);
+    expect(f.preview()?.querySelectorAll("line")).toHaveLength(2);
+    p.up(-18, 0);
+    expect(nudge).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: "plan", across: -3, seatId: "b" }), 1);
+    expect(f.h.selectedIds).toEqual(new Set(["a"]));
+  });
+
+  it("번호를 누른 뒤 좌판 잠금이 바뀌면 인물도 옮기지 않는다", () => {
+    const { f, support, nudge } = seatedPlan();
+    const p = f.pointer(f.button("민준"));
+    p.down();
+    p.move(-18, 0);
+    support.mockReturnValue("blocked");
+    p.up(-18, 0);
+    expect(nudge).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toContain("배치가 바뀌었어요.");
+  });
+
+  it("한 칸 옮긴 인물이 화면에 도착한 뒤 회전하고 선택하지 않은 손 소품의 잠금도 확인한다", () => {
+    const { h, model } = seatedHost();
+    const body = h.primitiveObjectsRef?.current.get(model.id);
+    if (!body) throw new Error("인물 누락");
+    const nudge = vi.fn();
+    const moved = { ...model, position: [0.1, 0, 0] as const };
+    const cup = { id: "cup", modelId: "cup-file", parentId: model.id, handGrip: { side: "right" as const } };
+    const live = (locked: boolean) => [moved, { ...cup, locked }];
+    let locked = false;
+    const view = (held: boolean) => <StudioStageActorSteps busy={false}
+      h={{ ...h, nudgeSceneSelection: nudge, customModels: live(held), getCustomModels: () => live(locked) }}
+      placement={{ position: moved.position, rotationY: 0 }} />;
+    const mounted = render(view(false));
+    const turn = () => screen.getByRole("button", { name: "회전 +15°" });
+    fireEvent.click(turn());
+    expect(screen.getByRole("status").textContent).toContain("배치가 바뀌었어요.");
+    expect(nudge).not.toHaveBeenCalled();
+    body.position.fromArray(moved.position);
+    fireEvent.click(turn());
+    expect(nudge).toHaveBeenCalledExactlyOnceWith("turn", 1);
+    locked = true;
+    fireEvent.click(turn());
+    fireEvent.click(screen.getByRole("button", { name: "가로 -10 cm" }));
+    mounted.rerender(view(true));
+    expect(turn()).toHaveProperty("disabled", true);
+    expect(screen.getByRole("status").textContent).toContain("잠긴 물체");
+    expect(nudge).toHaveBeenCalledOnce();
+  });
+
+  it("가로 버튼은 의자와 함께 한 칸만 움직이고, 높이 유지로 의자를 남겨도 잠금과 선택을 확인한다", () => {
+    const { h, model, support, selectedIdsRef } = seatedHost();
+    const nudge = vi.fn();
+    const host = { ...h, nudgeSceneSelection: nudge };
+    render(<StudioStageActorSteps h={host} busy={false} placement={{ position: model.position, rotationY: 0 }} />);
+    const left = screen.getByRole("button", { name: "가로 -10 cm" });
+    const fixed = screen.getByRole("checkbox", { name: "높이를 유지하고 인물만 이동" });
+    fireEvent.click(left);
+    expect(nudge).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: "plan", across: -1, seatId: "b" }), 1);
+    nudge.mockClear();
+    support.mockReturnValue("blocked");
+    fireEvent.click(left);
+    expect(screen.getByRole("status").textContent).toContain("의자 위치와 잠금을 확인해 주세요.");
+    expect(nudge).not.toHaveBeenCalled();
+    fireEvent.click(fixed);
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(left);
+    expect(nudge).toHaveBeenCalledExactlyOnceWith("x", -1);
+    selectedIdsRef.current = new Set(["b"]);
+    fireEvent.click(left);
+    expect(nudge).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status").textContent).toContain("배치가 바뀌었어요.");
+  });
+});
 
 describe("평면도에서 선택한 번호 끌기", () => {
   it.each(["mouse", "touch"])("%s 드래그는 겹쳐서 밀린 번호를 잡아도 발점 기준으로 움직이고 한 번만 기록한다", input => {
@@ -139,6 +258,17 @@ describe("평면도에서 선택한 번호 끌기", () => {
     expect(screen.getByRole("status").textContent).toBe("배치를 확인하세요.");
   });
 
+  it("정지한 카메라의 미세한 계산 오차에도 끌던 번호를 한 번만 옮긴다", () => {
+    const f = setup(), p = f.pointer(f.button("민준"), "touch");
+    p.down();
+    f.read.mockReturnValue({ view: { ...f.view, position: [Number.EPSILON, 1, 4] }, viewportAspect: 1 });
+    f.rerender(f.element(f.h));
+    p.move(20, 0);
+    expect(f.preview()).toBeTruthy();
+    p.up(20, 0);
+    expect(f.nudge).toHaveBeenCalledTimes(1);
+  });
+
   it.each(["Escape", "blur", "pointercancel", "lostpointercapture", "outside", "resize", "scroll", "second", "lock", "selection", "camera", "unmount"])(
     "%s 취소 뒤 손을 놓거나 합성 클릭이 와도 배치와 선택을 바꾸지 않는다", reason => {
       const f = setup(), target = f.button("민준"), p = f.pointer(target);
@@ -212,5 +342,26 @@ describe("평면도에서 선택한 번호 끌기", () => {
     p.down();
     p.up(20, 0);
     expect(f.nudge).toHaveBeenCalledOnce();
+  });
+
+  it("손 소품과 함께 고른 인물을 끌면 의자까지 따라오며 다른 물체를 추가 선택하지 않는다", () => {
+    const { h, model } = seatedHost();
+    const prop = { id: "cup", modelId: "cup", parentId: model.id, handGrip: { side: "left" as const } };
+    const ids = new Set([model.id, prop.id]);
+    const owner = new Group(), held = new Group();
+    owner.add(held);
+    const nudge = vi.fn();
+    const f = setup({
+      ...h, nudgeSceneSelection: nudge, selectedCustomModel: null, selectedIds: ids, selectedIdsRef: { current: ids },
+      customModels: [...(h.customModels ?? []), prop],
+      primitiveObjectsRef: { current: new Map([[model.id, owner], ["b", new Group()], [prop.id, held]]) },
+    }, [nodes[0], { id: "b", name: "의자" }, { id: prop.id, name: "컵", active: true }]);
+    const p = f.pointer(f.button("민준"), "touch");
+    p.down();
+    p.move(-18, 0);
+    expect(screen.getByRole("status").textContent).toContain("의자와 함께 이동");
+    p.up(-18, 0);
+    expect(nudge).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: "plan", seatId: "b" }), 1);
+    expect(f.h.selectedIds).toEqual(new Set([model.id, prop.id]));
   });
 });

@@ -1,4 +1,5 @@
-import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
+import type { StudioBg3dAssistantGoal } from "./studio-bg3d-scene-assistant";
+import { getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
 
 type LibraryItem = { readonly id: string; readonly source?: string };
 
@@ -72,4 +73,22 @@ export function describeStudioBg3dEnvironmentUse(item: LibraryItem, bt: (ko: str
   const subject = display?.subject;
   if (display?.compact && subject) return bt(`소형 세트 · ${subject.ko}`, `Small set · ${subject.en}`);
   return subject ? bt(`세부 구도 · ${subject.ko}`, `Detail shot · ${subject.en}`) : undefined;
+}
+
+export function classifyAssistantAsset(
+  entry: { readonly id: string; readonly name: string },
+  classifications: ReadonlyMap<string, string> | undefined,
+): StudioBg3dAssistantGoal | null {
+  const declared = classifications?.get(entry.id);
+  if (declared === "character" || declared === "creature") return "character";
+  if (declared === "environment") return "background";
+  if (declared === "prop") return "props";
+  const bundledKind = getStudioBg3dBundledAssetKind(entry.id);
+  if (bundledKind) return bundledKind === "prop" ? "props" : "background";
+  const name = entry.name.toLocaleLowerCase();
+  if (/character|avatar|girl|boy|woman|man|person|fairy|knight|witch|캐릭터|인물/u.test(name)) {
+    return "character";
+  }
+  if (/background|environment|room|street|classroom|cafe|배경|공간/u.test(name)) return "background";
+  return "props";
 }

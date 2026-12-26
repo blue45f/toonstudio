@@ -2,6 +2,7 @@
 
 import * as THREE from "three";
 
+import { STUDIO_BG3D_ENVIRONMENT_INTENSITY_MAX, STUDIO_BG3D_ENVIRONMENT_INTENSITY_MIN } from "../contracts/studio-bg3d-environment-settings";
 import { getSkyPreset, normalizePanoramaRotationDegrees } from "../workspace/background-3d-sky";
 
 import { claimStudioBg3dEnvironmentSlots } from "./studio-bg3d-environment-slot-owner";
@@ -48,6 +49,7 @@ export interface StudioBg3dProceduralPanoramaBinding {
   /** 정상 blank(null) 적용과 설치 실패를 구분한다. 슬롯 소유권도 매번 다시 확인한다. */
   readonly isApplied: () => boolean;
   readonly setRotation: (rotationDegrees: number) => void;
+  readonly setIntensity: (intensity: number) => void;
   readonly dispose: () => void;
 }
 
@@ -277,7 +279,7 @@ export function mountStudioBg3dProceduralPanorama(
   const ownsEnvironment = options.ownsEnvironment ?? true;
   const ownsBackground = (options.ownsBackground ?? true) && !options.suppressBackground;
   if (!ownsEnvironment && !ownsBackground) {
-    return Object.freeze({ texture: null, isApplied: () => true, setRotation: () => {}, dispose: () => {} });
+    return Object.freeze({ texture: null, isApplied: () => true, setRotation: () => {}, setIntensity: () => {}, dispose: () => {} });
   }
   const owner = claimStudioBg3dEnvironmentSlots(scene, { environment: ownsEnvironment, background: ownsBackground });
   let texture: THREE.DataTexture | null = null;
@@ -289,7 +291,8 @@ export function mountStudioBg3dProceduralPanorama(
     );
     return new THREE.Euler(0, yaw, 0);
   };
-  const environmentIntensity = scene.environmentIntensity, backgroundIntensity = scene.backgroundIntensity;
+  let environmentIntensity = scene.environmentIntensity;
+  const backgroundIntensity = scene.backgroundIntensity;
   let requestedRotation = rotation(rotationDegrees);
   try {
     texture = createStudioBg3dProceduralPanoramaTexture(presetId);
@@ -301,7 +304,7 @@ export function mountStudioBg3dProceduralPanorama(
     if (!installed) {
       owner.dispose({ retireValues: texture ? [texture] : [] });
       texture?.dispose();
-      return Object.freeze({ texture: null, isApplied: () => false, setRotation: () => {}, dispose: () => {} });
+      return Object.freeze({ texture: null, isApplied: () => false, setRotation: () => {}, setIntensity: () => {}, dispose: () => {} });
     }
   } catch (error) {
     owner.dispose({ retireValues: texture ? [texture] : [] });
@@ -324,6 +327,12 @@ export function mountStudioBg3dProceduralPanorama(
       && (!ownsEnvironment || (scene.environment === texture && scene.environmentIntensity === environmentIntensity && scene.environmentRotation.equals(requestedRotation)))
       && (!ownsBackground || (scene.background === texture && scene.backgroundIntensity === backgroundIntensity && scene.backgroundRotation.equals(requestedRotation))),
     setRotation,
+    setIntensity: (intensity: number) => {
+      if (disposed || !ownsEnvironment || !Number.isFinite(intensity)
+        || intensity < STUDIO_BG3D_ENVIRONMENT_INTENSITY_MIN || intensity > STUDIO_BG3D_ENVIRONMENT_INTENSITY_MAX) return;
+      // 하늘의 밝기는 그대로 두고 이 인스턴스가 제어하는 반사광만 바꾼다.
+      if (owner.update("environment", { intensity })) environmentIntensity = intensity;
+    },
     dispose: () => {
       if (disposed) return;
       disposed = true;

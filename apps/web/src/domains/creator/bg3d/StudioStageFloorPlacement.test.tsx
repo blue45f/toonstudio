@@ -250,4 +250,23 @@ describe("촬영 화면에 인물 배치", () => {
       expect(screen.queryByRole("button", { name: "화면에서 발 위치 찍기" })).toBeNull();
     }
   });
+
+  it("인물과 손 소품을 함께 고르면 발 위치를 찍을 수 있지만 누른 뒤 손이 바뀌면 취소한다", () => {
+    const ids = new Set(["a", "cup"]);
+    const actor = { id: "a", modelId: "actor", position: [0, 0, 0] as const };
+    const prop = { id: "cup", modelId: "cup", parentId: "a", handGrip: { side: "left" as const } };
+    let side: "left" | "right" = "left";
+    const f = stage({ selectedIds: ids, selectedIdsRef: { current: ids }, customModels: [actor, prop],
+      getCustomModels: () => [actor, { ...prop, handGrip: { side } }] });
+    const { node } = f.open();
+    fireEvent.pointerDown(node, at());
+    fireEvent.pointerUp(node, at());
+    expect(f.nudge).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ kind: "plan", across: 10, depth: 0 }), 1);
+    const next = f.open().node;
+    fireEvent.pointerDown(next, at());
+    side = "right";
+    fireEvent.pointerUp(next, at());
+    expect(f.nudge).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("button", { name: "발 위치 지정" })).toBeNull();
+  });
 });

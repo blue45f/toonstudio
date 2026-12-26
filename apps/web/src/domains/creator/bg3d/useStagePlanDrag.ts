@@ -9,7 +9,14 @@ import type { useStagePlanMovement } from "./useStagePlanMovement";
 
 type Marker = Plan["markers"][number];
 type Pointer = ReactPointerEvent<HTMLButtonElement>;
-interface Preview { readonly id: string; readonly across: number; readonly depth: number }
+type Movement = ReturnType<typeof useStagePlanMovement>;
+interface Preview {
+  readonly id: string;
+  readonly across: number;
+  readonly depth: number;
+  readonly warning?: string;
+  readonly seatId?: string;
+}
 interface Drag {
   readonly id: string;
   readonly pointerId: number;
@@ -19,7 +26,10 @@ interface Drag {
   readonly startY: number;
   readonly scope: string;
   readonly controller: AbortController;
+  readonly floor: NonNullable<ReturnType<Movement["begin"]>>;
   moved: boolean;
+  across: number;
+  depth: number;
 }
 
 /** 지도에 보인 선택이 모두 같은 문서·카메라·배치에 남아 있을 때만 놓을 수 있다. */
@@ -86,6 +96,8 @@ export function useStagePlanDrag(h: Host, plan: Plan, movement: ReturnType<typeo
     const rect = element.parentElement?.getBoundingClientRect();
     const scope = dragScope(h, plan);
     if (!rect || !(rect.width > 0 && rect.height > 0) || !scope) return;
+    const floor = movement?.begin();
+    if (!floor) return;
     try {
       element.setPointerCapture(event.pointerId);
     } catch (error) {
@@ -95,7 +107,7 @@ export function useStagePlanDrag(h: Host, plan: Plan, movement: ReturnType<typeo
     const controller = new window.AbortController();
     const pointerId = event.pointerId;
     const id = marker.item.id;
-    active.current = { id, pointerId, element, rect, scope, controller, moved: false, startX: event.clientX, startY: event.clientY };
+    active.current = { id, pointerId, element, rect, scope, floor, controller, moved: false, across: 0, depth: 0, startX: event.clientX, startY: event.clientY };
     setPreview({ id, across: 0, depth: 0 });
     element.focus({ preventScroll: true });
     const options = { signal: controller.signal, capture: true };
@@ -126,8 +138,18 @@ export function useStagePlanDrag(h: Host, plan: Plan, movement: ReturnType<typeo
     if (Math.hypot(dx, dy) >= 4) drag.moved = true;
     const across = stepCount(dx * plan.width / rect.width, plan.scale);
     const depth = stepCount(dy * plan.height / rect.height, plan.scale);
+    const raw = { kind: "plan" as const, across, depth, right: plan.right, toward: plan.toward };
     if (!end) {
-      if (drag.moved) setPreview(prev => prev?.across === across && prev.depth === depth ? prev : { id: drag.id, across, depth });
+      if (!drag.moved || !movement || (drag.across === across && drag.depth === depth)) return;
+      // 같은 프레임 안에 한 칸을 왕복해도 마지막 좌표와 경고가 남아야 한다.
+      drag.across = across;
+      drag.depth = depth;
+      const destination = (across || depth) ? movement.evaluate(drag.floor, raw) : null;
+      setPreview({
+        id: drag.id, across, depth,
+        ...(destination?.issue ? { warning: movement.describe(destination.issue) } : {}),
+        ...(destination?.shift?.seatId ? { seatId: destination.shift.seatId } : {}),
+      });
       return;
     }
     const bounds = drag.element.parentElement?.getBoundingClientRect();
@@ -135,7 +157,7 @@ export function useStagePlanDrag(h: Host, plan: Plan, movement: ReturnType<typeo
       && bounds.width === rect.width && bounds.height === rect.height && dragScope(h, plan) === drag.scope;
     finish(!valid);
     if (valid && drag.moved && (across || depth)) {
-      movement?.nudge({ kind: "plan", across, depth, right: plan.right, toward: plan.toward }, 1);
+      movement?.place(drag.floor, raw);
     }
   };
   const interrupt = (event: Pointer) => {

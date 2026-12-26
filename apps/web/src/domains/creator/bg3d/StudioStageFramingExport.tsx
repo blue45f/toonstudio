@@ -5,7 +5,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
-import { resolveStageCast, type StageDialogueHost } from "./studio-stage-dialogue-pair";
+import { createFramingCastCheck, type StageDialogueHost } from "./studio-stage-dialogue-pair";
 import {
   matchesMarkedFraming, STAGE_FRAMING_EXPORT_HEIGHT,
   type StageFramingExportOutcome, type StageFramingExportPort,
@@ -18,6 +18,7 @@ export type StageFramingExportHost = StageDialogueHost & StageFramingExportPort 
   | "includeSharedCharactersInCapture" | "targetHasLinkedCharacters" | "sharedStageMutationKind" | "sharedStageUpdateBlockedReason">;
 
 type Translate = (ko: string, en: string) => string;
+
 function blockedReason(h: StageFramingExportHost, ids: readonly string[], bt: Translate) {
   if (h.framingExportIssue === "six-pass") {
     return bt("6패스 장면은 원고에 넣기를 이용해 주세요.", "Use Insert for six-pass scenes.");
@@ -34,14 +35,10 @@ function blockedReason(h: StageFramingExportHost, ids: readonly string[], bt: Tr
     || captured.size !== linked.length || linked.some(actor => !captured.has(actor.elementId))))) {
     return bt("원고 인물 연결을 확인해 주세요.", "Check the linked characters on the page.");
   }
-  const dialogue = h.savedShots?.flatMap(shot => shot.dialogue && ids.includes(shot.id) ? [shot.dialogue] : []);
-  if (dialogue?.length) {
-    const { actors } = resolveStageCast(h);
-    const ready = new Set(actors.filter(actor => actor.status === "ready" && !actor.previewOnly).map(actor => actor.key));
-    if (dialogue.some(({ actorKeys }) => actorKeys.some(key => !ready.has(key)))) {
-      return bt("대화 컷의 두 인물을 다시 연결하거나 표시를 해제해 주세요.",
-        "Reconnect both characters or unmark the dialogue shots.");
-    }
+  const canPhotograph = createFramingCastCheck(h);
+  if (h.savedShots?.some(shot => ids.includes(shot.id) && !canPhotograph(shot))) {
+    return bt("대화 컷의 두 인물이 모두 보이도록 연결과 레이어를 확인하거나 해당 컷의 표시를 해제해 주세요.",
+      "Check the links and layers so both characters are visible, or unmark the dialogue shots.");
   }
   return null;
 }

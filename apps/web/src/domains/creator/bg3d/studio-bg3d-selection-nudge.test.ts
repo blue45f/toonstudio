@@ -1,3 +1,4 @@
+import { Group } from "three";
 import { describe, expect, it } from "vitest";
 
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
@@ -67,7 +68,33 @@ describe("함께 고른 물체의 미세 배치", () => {
       expect(together?.customModels[0]).not.toEqual(actor);
       expect(together).toEqual(person);
       expect(planStudioBg3dSelectionNudge(scene, new Set([cup.id]), axis, 1)).not.toBeNull();
+      const locked = { ...holding, customModels: [actor, { ...cup, locked: true }] };
+      expect(planStudioBg3dSelectionNudge(locked, new Set([actor.id]), axis, 1)).toBeNull();
+      expect(planStudioBg3dSelectionNudge(locked, new Set([actor.id, "table"]), axis, 1)).toBeNull();
+      expect(planStudioBg3dSelectionNudge(locked, new Set(["table"]), axis, 1)).not.toBeNull();
     }
+  });
+
+  it("이동·회전·배율을 반영하지 못한 직전 프레임의 좌판을 회전축으로 사용하지 않는다", () => {
+    const scene = stage();
+    const [actor] = scene.customModels;
+    const group = new Group();
+    const ids = new Set([actor.id]);
+    const turn = () => planStudioBg3dSelectionNudge(scene, ids, "turn", 1, new Map([[actor.id, group]]));
+    group.position.fromArray(actor.position);
+    group.rotation.set(...actor.rotation);
+    expect(turn()).toBeNull();
+    group.scale.fromArray(actor.scale);
+    const first = turn();
+    if (!first) throw new Error("첫 회전 실패");
+    const next = { ...scene, customModels: first.customModels };
+    const repeat = () => planStudioBg3dSelectionNudge(next, ids, "turn", 1, new Map([[actor.id, group]]));
+    expect(repeat()).toBeNull();
+    group.rotation.set(...first.customModels[0].rotation);
+    group.position.x += 0.1;
+    expect(repeat()).toBeNull();
+    group.position.fromArray(first.customModels[0].position);
+    expect(repeat()?.customModels[0].rotation[1]).toBeCloseTo(-Math.PI + Math.PI / 6);
   });
 
   it("비균일 부모 아래에서 회전 시 왜곡되거나 저장 범위를 넘으면 전부 유지한다", () => {

@@ -18,6 +18,7 @@ import { useStageActorDetailView, type StageActorDetailMemory } from "./useStage
 import { useStageAssistantSheet } from "./useStageAssistantSheet";
 import { StudioStageAssistantPanel } from "./StudioStageAssistantPanel";
 import { StudioStageSavedFraming } from "./StudioStageSavedFraming";
+import { useStageFramingSelection } from "./useStageFramingNavigation";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { StudioBg3dAssistantCrop } from "./StudioBg3dAssistantCrop";
 import { StudioStageDialogueShots, type StageActorFraming } from "./StudioStageDialogueShots";
@@ -32,9 +33,9 @@ import { StudioBg3dAssistantScenePicker } from "./StudioBg3dAssistantScenePicker
 import { StudioStageCharacterCapture } from "./StudioStageCharacterCapture";
 import { Bg3dCharacterEditorLink, Bg3dCharacterHandoffNotice } from "./Bg3dCharacterHandoffNotice";
 import { StudioSafeRouterLink } from "../scene-3d/viewport-ui/StudioSafeRouterLink";
-import { getStudioBg3dEnvironmentAsset, getStudioBg3dBundledAssetKind } from "./studio-bg3d-environment-catalog";
+import { getStudioBg3dEnvironmentAsset } from "./studio-bg3d-environment-catalog";
 import { useStudioBg3dLocationChange } from "./useStudioBg3dLocationChange";
-import { describeStudioBg3dEnvironmentUse, orderStudioBg3dEnvironmentCards } from "./studio-bg3d-environment-display";
+import { classifyAssistantAsset, describeStudioBg3dEnvironmentUse, orderStudioBg3dEnvironmentCards } from "./studio-bg3d-environment-display";
 import { studioBg3dAssistantLocationId, type StudioBg3dSceneChoice } from "./studio-bg3d-assistant-location";
 import { fetchHeroGlbAsVerifiedFile } from "./studio-bg3d-webtoon-asset-normalizer";
 import {
@@ -60,7 +61,7 @@ import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { StudioBg3dSelectionCamera } from "./StudioBg3dEnvironmentCameraButton";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { StudioWebtoonStageLibrary, type AddWebtoonModels } from "./StudioWebtoonStageLibrary";
-import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost } from "./studio-stage-actor-spawner";
+import { importStageActors, spawnDialogueDuoOnHost, spawnStageActorOnHost, stagePlacementHint } from "./studio-stage-actor-spawner";
 import { AssetCard, AssistantStepper, GoalPicker, GoalToggle, SceneAssistantTouchGuide, SheetHandle, type StudioBg3dAssistantAssetItem as AssistantAsset } from "./StudioBg3dSceneAssistantChrome";
 import { frozenStatus5Text } from "../status-i18n/studio-viewport-chrome-status-i18n";
 import type { StudioBg3dAssistantGoal, StudioBg3dAssistantOutputStyle, StudioBg3dAssistantStep } from "./studio-bg3d-scene-assistant";
@@ -80,24 +81,6 @@ interface StudioBg3dSceneAssistantWorkspaceProps {
   readonly onOpenProfessional: (tab: StudioBg3dDetailTab) => void;
   readonly viewport?: ReactNode;
   readonly onHostChange?: () => void;
-}
-
-function classifyAssistantAsset(
-  entry: AssistantAsset,
-  classifications: ReadonlyMap<string, string> | undefined,
-): StudioBg3dAssistantGoal | null {
-  const declared = classifications?.get(entry.id);
-  if (declared === "character" || declared === "creature") return "character";
-  if (declared === "environment") return "background";
-  if (declared === "prop") return "props";
-  const bundledKind = getStudioBg3dBundledAssetKind(entry.id);
-  if (bundledKind) return bundledKind === "prop" ? "props" : "background";
-  const name = entry.name.toLocaleLowerCase();
-  if (/character|avatar|girl|boy|woman|man|person|fairy|knight|witch|캐릭터|인물/u.test(name)) {
-    return "character";
-  }
-  if (/background|environment|room|street|classroom|cafe|배경|공간/u.test(name)) return "background";
-  return "props";
 }
 
 function ChooseStep({
@@ -295,6 +278,7 @@ export function StudioBg3dSceneAssistantWorkspace({
   const bt = useBilingual("StudioBg3dSceneAssistantWorkspace");
   const editor = h as unknown as StudioBg3dEditorHostBag;
   const dialoguePair = useStageDialoguePair(h);
+  const framingSelection = useStageFramingSelection(h);
   const [preparingModel, setPreparingModel] = useState<string | null>(null);
   const [, refreshMutableHost] = useReducer((revision: number) => revision + 1, 0);
   const startWithCast = startsWithLinkedCast(h);
@@ -528,9 +512,8 @@ export function StudioBg3dSceneAssistantWorkspace({
         h={h} preview={preview}
         cast={cast}
         onCastChange={setCast}
-        onAddModels={(label, models) => void spawnCast(label, () => importStageActors(h, models), !models[0]?.initialCamera,
-          models[0]?.fitSetting ? bt("배경을 유지했어요. 발판과 인물 가림을 확인하거나 ‘인물에 배경 맞춤’을 꺼 주세요.",
-            "Set unchanged. Check footing and visibility or turn off Fit set to cast.") : undefined)}
+        onAddModels={(label, models) => void spawnCast(label, () => importStageActors(h, models),
+          !models[0]?.initialCamera, stagePlacementHint(models[0], bt))}
         goal={goal} showGoals={!picking || goalsOpen}
         selectedSceneId={studioBg3dAssistantLocationId(h.primitives ?? [])}
         assets={goal === "background" ? assistantAssets : assistantAssets.slice(0, 8)}
@@ -570,7 +553,10 @@ export function StudioBg3dSceneAssistantWorkspace({
     stepContent = (
       <StudioBg3dAssistantFrameStep
         lightingHost={h}
-        dialogueControls={<><StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} /><StudioStageSavedFraming {...cameraControls} dialoguePair={dialoguePair} /></>}
+        dialogueControls={<>
+          <StudioStageDialogueShots {...cameraControls} dialoguePair={dialoguePair} />
+          <StudioStageSavedFraming {...cameraControls} dialoguePair={dialoguePair} selection={framingSelection} />
+        </>}
         guideControls={h.setCompositionGuideMode && (
           <StudioStageGuidePicker active={h.compositionGuideMode ?? "none"} busy={busy}
             key={JSON.stringify([h.sharedStageSessionScopeKey, h.operation, h.cutWorkId, h.cutDocumentKey])}

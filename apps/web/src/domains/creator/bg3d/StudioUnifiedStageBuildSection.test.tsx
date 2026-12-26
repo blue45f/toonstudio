@@ -6,22 +6,56 @@ import {
   StudioUnifiedStageBuildSection,
   type StudioUnifiedStageBuildSectionProps,
 } from "./StudioUnifiedStageBuildSection";
+import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { evaluateStudioStageMcpPackBudget } from "./studio-stage-mcp-asset-packs";
 
 afterEach(() => {
   cleanup();
 });
 
+// 실제 호스트처럼 확정된 파일과 개체를 다음 렌더에 전달한다. 클릭 기록으로는 집계하지 않는다.
+function mountStage() {
+  let entries: readonly StudioStageActorCatalogEntry[] = [];
+  let models: { id: string; modelId: string }[] = [];
+  const onNotice = vi.fn();
+  const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async entry => {
+    restore([...entries, entry]);
+    return true;
+  });
+  const onSpawnBundle = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnBundle"]>(async (_label, models, isCurrent) => {
+    expect(isCurrent()).toBe(true);
+    expect(models[0].initialCamera).toBeDefined();
+    expect(models.every(({ positionOffset }) => positionOffset?.every(Number.isFinite))).toBe(true);
+    restore([...entries, ...models.map(model => model.entry)]);
+  });
+  const view = () => (
+    <StudioUnifiedStageBuildSection
+      h={{
+        customModels: models, getCustomModels: () => models,
+        modelLibrary: Array.from(new Map(entries.map(entry => [entry.id,
+          { id: entry.id, contentHash: "sha256:" + entry.sha256 }])).values()),
+      }}
+      busy={false} onNotice={onNotice} onSpawnProp={onSpawnProp}
+      onSpawnBundle={onSpawnBundle} onOpenFilePicker={vi.fn()}
+    />
+  );
+  const { rerender } = render(view());
+  function restore(next: readonly StudioStageActorCatalogEntry[]) {
+    entries = next;
+    models = next.map(({ id }, i) => ({ id: "object-" + i, modelId: id }));
+    rerender(view());
+  }
+  return { onNotice, onSpawnProp, onSpawnBundle, ids: () => entries.map(entry => entry.id), restore, current: () => entries };
+}
+
 describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)", () => {
-  it("소품과 장면을 검색하고 이전 버전의 카페와 편의점은 접어서 보존한다", () => {
-    render(<StudioUnifiedStageBuildSection h={{}} busy={false} onNotice={vi.fn()} onSpawnProp={vi.fn()} onOpenFilePicker={vi.fn()} />);
-    const old = screen.getByTestId("unified-stage-previous-scenes");
-    const oldItem = screen.getByTestId("unified-tripo-item-tripo-stage-street-cafe");
-    expect(old.contains(oldItem)).toBe(true);
-    expect(oldItem.closest("details")?.open).toBe(false);
-    expect(old.contains(screen.getByTestId("unified-genre-bundle-modern-cafe-creator"))).toBe(true);
-    expect(old.contains(screen.getByTestId("unified-tripo-item-tripo-stage-convenience-store"))).toBe(true);
-    expect(old.contains(screen.getByTestId("unified-tripo-item-tripo-stage-classroom-kit"))).toBe(false);
+  it("장면 검색에서 새 카페와 심야 마트를 보여 주고 교체한 원본은 제안하지 않는다", () => {
+    render(<StudioUnifiedStageBuildSection h={{}} busy={false} onSpawnBundle={vi.fn()} onNotice={vi.fn()} onSpawnProp={vi.fn()} onOpenFilePicker={vi.fn()} />);
+    expect(screen.queryByTestId("unified-tripo-item-tripo-stage-street-cafe")).toBeNull();
+    expect(screen.queryByTestId("unified-tripo-item-tripo-stage-convenience-store")).toBeNull();
+    expect(screen.getByTestId("unified-meshy-item-webtoon-coffeehouse").querySelector("img")?.src).toContain("/coffeehouse.webp");
+    expect(screen.getByTestId("unified-meshy-item-webtoon-nightmart").querySelector("img")?.src).toContain("/nightmart.webp");
+    expect(screen.getByTestId("unified-genre-bundle-modern-cafe-creator")).toBeTruthy();
     const search = screen.getByRole("searchbox", { name: "배경과 소품 검색" });
     fireEvent.change(search, { target: { value: "  노트북  LAPTOP " } });
     const laptop = screen.getByTestId("unified-meshy-item-meshy-prop-open-laptop");
@@ -53,69 +87,49 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     expect(combo.statusKo).toContain("31,793△");
   });
 
-  it("counts catalog entries only after the stage confirms placement", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-    const onOpenFilePicker = vi.fn();
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={onOpenFilePicker}
-      />,
-    );
+  it("확정된 파일만 장면 개수와 예산에 반영한다", async () => {
+    const { onSpawnProp, onSpawnBundle } = mountStage();
 
     expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("150k");
 
-    fireEvent.click(screen.getByTestId("unified-tripo-item-tripo-stage-convenience-store"));
-    expect(onSpawnProp).toHaveBeenCalledTimes(1);
-    expect(onSpawnProp.mock.calls[0]?.[0]).toMatchObject({
-      id: "tripo-stage-convenience-store",
+    fireEvent.click(screen.getByTestId("unified-meshy-item-webtoon-nightmart"));
+    expect(onSpawnBundle).toHaveBeenCalledTimes(1);
+    const [place] = onSpawnBundle.mock.calls[0][1];
+    expect(place.initialCamera).toMatchObject({ atmosphere: "lilac", scenery: "street" });
+    expect(place.entry).toMatchObject({
+      id: "webtoon-nightmart",
       kind: "stage-prop",
-      assetUrl: "/models/tripo3d-mcp/tripo_h31_korean_convenience_store.glb",
+      assetUrl: expect.stringMatching(/^\/assets\/3d\/webtoon-scenes\/nightmart-(desktop|mobile)\.glb$/u),
     });
 
     await screen.findByTestId("unified-stage-rights-bom-summary");
     fireEvent.click(screen.getByTestId("unified-meshy-item-meshy-prop-star-wand"));
-    expect(onSpawnProp).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("28,188"));
+    expect(onSpawnProp).toHaveBeenCalledTimes(1);
+    expect(onSpawnProp.mock.calls[0][0].id).toBe("meshy-prop-star-wand");
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("31,903"));
     expect(screen.getByTestId("unified-stage-cross-mcp-guide").textContent).toContain("0크레딧");
   });
 
-  it("does not record a failed placement and does not claim coverage for reopened models", async () => {
+  it("실패하거나 원본이 확인되지 않은 재개방 모델은 이름만으로 기록하지 않는다", async () => {
     const onSpawnProp = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     const saved = { customModels: [{ id: "previous-scene-model", modelId: "original" }] };
-    const props = { h: saved, busy: false, onSpawnProp, onNotice: vi.fn(), onOpenFilePicker: vi.fn() };
+    const props = { h: saved, busy: false, onSpawnProp, onSpawnBundle: vi.fn(), onNotice: vi.fn(), onOpenFilePicker: vi.fn() };
     const { unmount } = render(<StudioUnifiedStageBuildSection {...props} />);
     expect(screen.queryByTestId("unified-stage-rights-bom-summary")).toBeNull();
-    const button = screen.getByTestId("unified-tripo-item-tripo-stage-convenience-store");
+    const button = screen.getByTestId("unified-meshy-item-meshy-prop-star-wand");
     await act(async () => { fireEvent.click(button); });
     expect(onSpawnProp).toHaveBeenCalledTimes(1);
     expect(screen.queryByTestId("unified-stage-rights-bom-summary")).toBeNull();
     await act(async () => { fireEvent.click(button); });
     expect(onSpawnProp).toHaveBeenCalledTimes(2);
-    expect((await screen.findByTestId("unified-stage-rights-bom-summary")).textContent).toContain("카탈로그 출처 기록 1종");
+    expect(screen.queryByTestId("unified-stage-rights-bom-summary")).toBeNull();
     unmount();
     render(<StudioUnifiedStageBuildSection {...props} />);
     expect(screen.queryByTestId("unified-stage-rights-bom-summary")).toBeNull();
   });
 
-  it("renders humanoid socket badges, spawns deduplicated genre starter bundles, and resets budget cleanly", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={vi.fn()}
-      />,
-    );
+  it("한 묶음을 한 번에 요청하고 실행 취소와 다시 실행 때도 실제 배치 상태를 따른다", async () => {
+    const { onSpawnBundle, onSpawnProp, onNotice, restore, current } = mountStage();
 
     expect(screen.getByTestId("unified-meshy-item-meshy-prop-fantasy-longsword").textContent).toContain(
       "오른손 그립",
@@ -123,32 +137,52 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-rofan-knight-oath"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("3종 배치"));
-    expect(onSpawnProp).toHaveBeenCalledTimes(3);
+    expect(onSpawnBundle).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 3종");
-    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("이번 패널 배치 기록만");
+    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("원본이 일치하는 소재만");
 
-    // Clicking the same bundle again skips already-spawned assets
-    fireEvent.click(screen.getByTestId("unified-genre-bundle-rofan-knight-oath"));
-    expect(onSpawnProp).toHaveBeenCalledTimes(3);
-
-    fireEvent.click(screen.getByTestId("unified-stage-mcp-budget-reset"));
+    expect(onSpawnProp).not.toHaveBeenCalled();
+    const saved = current();
+    expect(saved).toHaveLength(3);
+    await act(async () => { fireEvent.click(screen.getByTestId("unified-genre-bundle-rofan-knight-oath")); });
+    expect(onSpawnBundle).toHaveBeenCalledTimes(1);
+    expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("모두 있어요"));
+    restore([]);
     expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("150k");
     expect(screen.queryByTestId("unified-stage-rights-bom-summary")).toBeNull();
+    restore(saved);
+    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 3종");
+    fireEvent.click(screen.getByRole("checkbox", { name: "묶음에 이미 있는 소재도 추가" }));
+    await act(async () => { fireEvent.click(screen.getByTestId("unified-genre-bundle-rofan-knight-oath")); });
+    expect(onSpawnBundle).toHaveBeenCalledTimes(2);
+    expect(current()).toHaveLength(6);
+    expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("6개 배치");
+    const first = evaluateStudioStageMcpPackBudget(saved.map(item => item.id));
+    const doubled = evaluateStudioStageMcpPackBudget(current().map(item => item.id));
+    expect(doubled.totalTriangles).toBe(first.totalTriangles * 2);
+    expect(doubled.totalKilobytes).toBe(first.totalKilobytes);
+  });
+
+  it("다운로드 도중 원고가 바뀌면 묶음을 확정하지 않고 다시 시도할 수 있다", async () => {
+    const { onSpawnBundle, onNotice, restore, current } = mountStage();
+    onSpawnBundle.mockImplementationOnce(async (_label, models, isCurrent) => {
+      expect(isCurrent()).toBe(true);
+      restore([models[0].entry]);
+      expect(isCurrent()).toBe(false);
+      throw new Error("scene changed");
+    });
+    const button = screen.getByTestId("unified-genre-bundle-palace-pets");
+    await act(async () => { fireEvent.click(button); });
+    expect(onNotice).toHaveBeenCalledWith(expect.stringContaining("묶음을 불러오지 못했어요"));
+    expect(current()).toHaveLength(1);
+    expect(button.textContent).toContain("3개만 추가");
+    await act(async () => { fireEvent.click(button); });
+    expect(onSpawnBundle.mock.calls[1][1]).toHaveLength(3);
+    expect(current()).toHaveLength(4);
   });
 
   it("renders desk lamp and espresso machine props with surface sockets and spawns cafe/noir bundles", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={vi.fn()}
-      />,
-    );
+    const { onSpawnBundle, ids } = mountStage();
 
     expect(screen.getByTestId("unified-meshy-item-meshy-prop-atelier-desk-lamp").textContent).toContain(
       "작업 책상 상판 스냅",
@@ -158,32 +192,22 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     );
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-modern-cafe-creator"));
-    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("3종 배치"));
-    expect(onSpawnProp).toHaveBeenCalledTimes(3);
-    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
-      "tripo-stage-street-cafe",
-      "meshy-prop-cafe-espresso-machine",
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
+    expect(onSpawnBundle).toHaveBeenCalledTimes(1);
+    expect(ids()).toEqual([
+      "webtoon-coffeehouse",
+      "meshy-prop-cafe-bistro-table",
       "meshy-prop-open-laptop",
+      "meshy-prop-iced-coffee-cup",
     ]);
 
     fireEvent.click(screen.getByTestId("unified-meshy-item-meshy-prop-atelier-desk-lamp"));
-    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
-    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 4종");
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("5종 배치"));
+    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 5종");
   });
 
   it("renders Korean school desk, fantasy grimoire, and street vending machine props and spawns urban/arcane bundles", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={vi.fn()}
-      />,
-    );
+    const { ids } = mountStage();
 
     expect(screen.getByTestId("unified-meshy-item-meshy-prop-korean-school-desk").textContent).toContain(
       "교실 바닥 스냅",
@@ -197,14 +221,14 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-urban-night-commute"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("2종 배치"));
-    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
-      "tripo-stage-convenience-store",
+    expect(ids()).toEqual([
+      "webtoon-nightmart",
       "meshy-prop-street-vending-machine",
     ]);
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-rofan-arcane-archive"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("5종 배치"));
-    expect(onSpawnProp.mock.calls.slice(2).map((call) => call[0].id)).toEqual([
+    expect(ids().slice(2)).toEqual([
       "tripo-stage-rofan-courtyard",
       "meshy-prop-fantasy-grimoire",
       "meshy-prop-atelier-desk-lamp",
@@ -213,18 +237,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
   });
 
   it("renders classroom chair, cafe cake showcase, and smartphone tripod props and spawns dessert/creator bundles", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={vi.fn()}
-      />,
-    );
+    const { ids } = mountStage();
 
     expect(screen.getByTestId("unified-meshy-item-meshy-prop-classroom-chair").textContent).toContain(
       "교실 의자 바닥 스냅",
@@ -237,38 +250,28 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     );
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-boutique-dessert-cafe"));
-    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("3종 배치"));
-    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
-      "tripo-stage-street-cafe",
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
+    expect(ids()).toEqual([
+      "webtoon-patisserie",
       "meshy-prop-cafe-cake-display",
+      "meshy-prop-convenience-counter",
       "meshy-prop-cafe-espresso-machine",
     ]);
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-creator-studio-desk"));
-    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("8종 배치"));
-    expect(onSpawnProp.mock.calls.slice(3).map((call) => call[0].id)).toEqual([
+    await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("9종 배치"));
+    expect(ids().slice(4)).toEqual([
       "tripo-stage-classroom-kit",
       "meshy-prop-korean-school-desk",
       "meshy-prop-classroom-chair",
       "meshy-prop-smartphone-tripod",
       "meshy-prop-open-laptop",
     ]);
-    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 8종");
+    expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 9종");
   });
 
   it("renders bistro table, rooftop bench, fantasy lantern, and convenience counter props and spawns rooftop/convenience bundles", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={vi.fn()}
-      />,
-    );
+    const { ids } = mountStage();
 
     expect(screen.getByTestId("unified-meshy-item-meshy-prop-cafe-bistro-table").textContent).toContain(
       "카페 테이블 바닥 스냅",
@@ -285,8 +288,8 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-rooftop-afterschool-breeze"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
-    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
-      "tripo-stage-classroom-kit",
+    expect(ids()).toEqual([
+      "webtoon-rooftop",
       "meshy-prop-rooftop-steel-bench",
       "meshy-prop-fantasy-lantern",
       "meshy-prop-street-vending-machine",
@@ -295,8 +298,8 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     // Deduplicates shared street vending machine when spawning convenience bundle next
     fireEvent.click(screen.getByTestId("unified-genre-bundle-late-night-convenience"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("7종 배치"));
-    expect(onSpawnProp.mock.calls.slice(4).map((call) => call[0].id)).toEqual([
-      "tripo-stage-convenience-store",
+    expect(ids().slice(4)).toEqual([
+      "webtoon-nightmart",
       "meshy-prop-convenience-counter",
       "meshy-prop-cafe-bistro-table",
     ]);
@@ -304,18 +307,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
   });
 
   it("renders hand/back socket props (smartphone, umbrella, iced coffee, backpack, katana, guitar) and spawns rainy-commute / rooftop-band bundles", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={vi.fn()}
-      />,
-    );
+    const { ids } = mountStage();
 
     expect(screen.getByTestId("unified-meshy-item-meshy-prop-handheld-smartphone").textContent).toContain(
       "오른손 스마트폰 파지",
@@ -338,7 +330,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-rainy-school-commute"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("5종 배치"));
-    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+    expect(ids()).toEqual([
       "tripo-stage-subway-turnstile",
       "meshy-prop-clear-umbrella",
       "meshy-prop-school-backpack",
@@ -349,28 +341,17 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     // Deduplicates shared iced coffee cup when spawning rooftop band bundle next
     fireEvent.click(screen.getByTestId("unified-genre-bundle-rooftop-band-rehearsal"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("9종 배치"));
-    expect(onSpawnProp.mock.calls.slice(5).map((call) => call[0].id)).toEqual([
-      "tripo-stage-classroom-kit",
+    expect(ids().slice(5)).toEqual([
+      "webtoon-rooftop",
       "meshy-prop-rooftop-steel-bench",
       "meshy-prop-electric-guitar",
-      "meshy-prop-katana-sheathed",
+      "meshy-prop-idol-wireless-mic",
     ]);
     expect(screen.getByTestId("unified-stage-rights-bom-summary").textContent).toContain("카탈로그 출처 기록 9종");
   });
 
   it("renders newly added Korean Tripo Studio stage sets and spawns hunter/oktap genre bundles cleanly", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={vi.fn()}
-      />,
-    );
+    const { ids } = mountStage();
 
     expect(screen.getByTestId("unified-tripo-item-tripo-stage-pocha-street-tent").textContent).toContain(
       "심야 포장마차 천막 세트",
@@ -379,7 +360,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-hunter-dungeon-raid"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
-    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+    expect(ids()).toEqual([
       "tripo-stage-dungeon-boss-altar",
       "meshy-prop-fantasy-longsword",
       "meshy-prop-heater-shield",
@@ -389,7 +370,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
     // Deduplicates shared lantern when spawning seoul-oktap-starlight next
     fireEvent.click(screen.getByTestId("unified-genre-bundle-seoul-oktap-starlight"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("7종 배치"));
-    expect(onSpawnProp.mock.calls.slice(4).map((call) => call[0].id)).toEqual([
+    expect(ids().slice(4)).toEqual([
       "tripo-stage-seoul-rooftop-oktap",
       "meshy-prop-korean-pocha-table",
       "meshy-prop-electric-guitar",
@@ -397,18 +378,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
   });
 
   it("renders K-pop, esports, Joseon palace, and chaebol penthouse stages and socketed hero props with deduplicated bundle spawning", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={vi.fn()}
-      />,
-    );
+    const { ids } = mountStage();
 
     expect(screen.getByTestId("unified-tripo-item-tripo-stage-idol-broadcast-stage").textContent).toContain(
       "아이돌 음악방송 LED 무대",
@@ -434,7 +404,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-kpop-idol-comeback-stage"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
-    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+    expect(ids()).toEqual([
       "tripo-stage-idol-broadcast-stage",
       "meshy-prop-idol-wireless-mic",
       "meshy-prop-smartphone-tripod",
@@ -443,7 +413,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-esports-pc-bang-duel"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("8종 배치"));
-    expect(onSpawnProp.mock.calls.slice(4).map((call) => call[0].id)).toEqual([
+    expect(ids().slice(4)).toEqual([
       "tripo-stage-korean-pc-bang-booth",
       "meshy-prop-gaming-headset",
       "meshy-prop-iced-coffee-cup",
@@ -452,18 +422,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
   });
 
   it("renders interrogation, dance studio, bamboo courtyard, and glasshouse tea stages with socketed props and deduplicated bundle spawning", async () => {
-    const onNotice = vi.fn();
-    const onSpawnProp = vi.fn<StudioUnifiedStageBuildSectionProps["onSpawnProp"]>(async () => true);
-
-    render(
-      <StudioUnifiedStageBuildSection
-        h={{ addSceneTemplate: () => true }}
-        busy={false}
-        onNotice={onNotice}
-        onSpawnProp={onSpawnProp}
-        onOpenFilePicker={vi.fn()}
-      />,
-    );
+    const { ids } = mountStage();
 
     expect(screen.getByTestId("unified-tripo-item-tripo-stage-police-interrogation").textContent).toContain(
       "형사과 심야 취조실 세트",
@@ -490,7 +449,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-thriller-police-interrogation"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("4종 배치"));
-    expect(onSpawnProp.mock.calls.map((call) => call[0].id)).toEqual([
+    expect(ids()).toEqual([
       "tripo-stage-police-interrogation",
       "meshy-prop-executive-contract-folio",
       "meshy-prop-medical-chart-clipboard",
@@ -499,7 +458,7 @@ describe("StudioUnifiedStageBuildSection (Tripo × Meshy MCP Stage Integration)"
 
     fireEvent.click(screen.getByTestId("unified-genre-bundle-rofan-glasshouse-tea-party"));
     await waitFor(() => expect(screen.getByTestId("unified-stage-mcp-budget-badge").textContent).toContain("8종 배치"));
-    expect(onSpawnProp.mock.calls.slice(4).map((call) => call[0].id)).toEqual([
+    expect(ids().slice(4)).toEqual([
       "tripo-stage-rofan-glasshouse-tea",
       "meshy-prop-joseon-royal-seal",
       "meshy-prop-hanok-tea-tray",

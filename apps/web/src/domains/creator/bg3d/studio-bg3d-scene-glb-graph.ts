@@ -1,6 +1,7 @@
 import { applyStudioBg3dMaterialUvTransform } from "./studio-bg3d-material-uv-runtime";
 /** 현재 표시 장면을 cache 소유 자원과 분리된 Three 그래프로 옮긴다. */
 import * as THREE from "three";
+import { attachStageConeStand, shouldShowStageConeStand } from "./studio-stage-cone-stand";
 import { createStudioBg3dSkpInteractionController } from "./studio-bg3d-skp-interaction-runtime";
 import { createStudioBg3dEditableThreeClone } from "../workspace/background-3d-model";
 import { makeGeometry } from "../studio-background-3d-primitives";
@@ -208,6 +209,9 @@ export async function buildStudioBg3dSceneGlbGraph(input: StudioBg3dSceneGlbGrap
       detachGeometryAndMetadata(clone.root, disposals, metadata, node.id, input.metalRoughPacking);
       normalizeOrBakeMeshUvs(clone.root, node.id, disposals, signal, input.metalRoughPacking);
       clone.root.traverse((object) => { if (object instanceof THREE.Mesh) { object.castShadow = node.castsShadow; object.receiveShadow = node.receivesShadow; } });
+      if (shouldShowStageConeStand(attachment.hash, { ...node.transform, handGrip: node.handGrip })) {
+        disposals.push(attachStageConeStand(clone.root));
+      }
       group.add(clone.root); scene.updateMatrixWorld(true);
       animationState.push(applyStudioBg3dSceneGlbModelState(clone, node, clips, input.animationTimeSecondsByNodeId?.get(node.id)));
       bakeStudioBg3dBillboardGlb(group, clone.root, source.root, node, document.camera);

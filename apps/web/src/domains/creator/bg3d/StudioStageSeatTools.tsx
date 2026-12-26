@@ -10,7 +10,7 @@ import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { planStageCafeSeating } from "./studio-stage-cafe-seating";
 import type { StageDialogueActor } from "./studio-stage-dialogue-pair";
 import { measureStageSeatSupport, type StageSeatSupport } from "./studio-stage-seat-support";
-import { WEBTOON_STAGE_FOLDER } from "./studio-stage-webtoon-scenes";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import type { StudioBg3dSceneAssistantHost } from "./studio-bg3d-assistant-host";
 import type { StageDialoguePair } from "./useStageDialoguePair";
 import type { StageSpawnSpec } from "./studio-stage-actor-spawner";

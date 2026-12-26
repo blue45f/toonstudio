@@ -522,7 +522,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: StudioBg3dEditorHostBag) {
     if (!canEditSelection()) return;
     const live = physicsRuntimeSourceRef.current;
     const targets = stageFloorMovingIds(h, live.customModels, selectedIds, axis, direction);
-    const next = planStudioBg3dSelectionNudge(live, targets, axis, direction);
+    const next = planStudioBg3dSelectionNudge(live, targets, axis, direction, h.primitiveObjectsRef?.current);
     if (!next) {
       setError(stageSelectionNotice(stageHeldPropNudgeIssue(live.customModels, selectedIds) ?? "transform"));
       return;

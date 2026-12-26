@@ -14,13 +14,14 @@ import { fitStudioStageInitialCamera } from "./studio-bg3d-stage-import";
 import { STUDIO_BG3D_CANONICAL_REQUIRED_GLTF_EXTENSIONS } from "./studio-bg3d-meshopt";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { STAGE_COMPANIONS_BY_MODEL } from "./studio-stage-character-props";
 import { STUDIO_STAGE_VISUAL_REVIEW_HOLDS } from "./studio-stage-catalog-review";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 import {
   chooseWebtoonStageActor,
   planWebtoonStageScene,
   WEBTOON_STAGE_CAST,
-  WEBTOON_STAGE_FOLDER,
   WEBTOON_STAGE_PROPS,
   WEBTOON_STAGE_SCENES,
   webtoonStageModel,
@@ -91,13 +92,52 @@ describe("웹툰 장면의 배경·인물·소품", () => {
     expect(fitStudioStageInitialCamera(set, 960 / 612)?.position).toEqual(set.position);
   });
 
+  it("벚꽃길에서 배역을 빼거나 바꿔도 두 동물의 발과 머리가 세로·가로 컷 안에 남는다", () => {
+    const scene = WEBTOON_STAGE_SCENES.find(item => item.id === "river-friends");
+    if (!scene) throw new Error("벚꽃길 산책 장면이 없습니다.");
+    const members = scene.members.filter(member => member.model === "ribbon-cat" || member.model === "scarf-corgi");
+    expect(members).toHaveLength(2);
+    expect(scene.members.slice(1).every(member => member.positionOffset[1] === 0.04)).toBe(true);
+    for (const setup of [scene.withCast, scene.setOnly]) {
+      for (const [aspect, output] of [[375 / 812, 9 / 16], [1, 4 / 5], [16 / 9, 16 / 9], [1, 1]] as const) {
+        const view = fitStudioStageInitialCamera(setup, aspect, output);
+        if (!view) throw new Error("산책로 구도 누락");
+        const camera = new PerspectiveCamera(view.fovDegrees, aspect, 0.01, 100);
+        camera.zoom = view.zoom ?? 1;
+        camera.position.fromArray(view.position);
+        camera.lookAt(...view.target);
+        camera.updateProjectionMatrix();
+        camera.updateMatrixWorld(true);
+        for (const { model, positionOffset: [x, y, z] } of members) {
+          if (model !== "ribbon-cat" && model !== "scarf-corgi") throw new Error(model);
+          const { radiusMeters: radius, furnitureHeightMeters: height } = STAGE_COMPANIONS_BY_MODEL[model];
+          for (const dx of [-radius, radius]) for (const dy of [0, height]) for (const dz of [-radius, radius]) {
+            const point = new Vector3(x + dx, y + dy, z + dz).project(camera);
+            expect(Math.abs(point.x) * Math.max(1, aspect / output), model).toBeLessThan(0.98);
+            expect(Math.abs(point.y) * Math.max(1, output / aspect), model).toBeLessThan(0.98);
+          }
+        }
+      }
+    }
+  });
+
   it("선택 카드에 실제 모델로 만든 미리보기와 출처가 모두 있다", () => {
-    expect(WEBTOON_STAGE_SCENES).toHaveLength(27);
+    expect(WEBTOON_STAGE_SCENES).toHaveLength(28);
     expect(WEBTOON_STAGE_CAST).toHaveLength(22);
     expect(WEBTOON_STAGE_PROPS).toHaveLength(28);
     expect(new Set(models).size).toBe(models.length);
     expect(manifest.rights).toMatchObject({ aiGenerated: true, commercialUse: true, thirdPartyRedistribution: false });
-    expect(manifest.assets.map(item => item.id).sort()).toEqual(models.map(model => "webtoon-" + model).sort());
+    const companions = Object.values(STAGE_COMPANIONS_BY_MODEL);
+    expect(manifest.assets.map(item => item.id).sort()).toEqual([
+      ...models.map(model => "webtoon-" + model), ...companions.map(entry => entry.id),
+    ].sort());
+    for (const entry of companions) {
+      expect(manifest.assets.find(item => item.id === entry.id)).toMatchObject({
+        thumbnail: "catalog/" + entry.id + ".webp",
+        desktop: { file: entry.assetUrl, score: 100 },
+        mobile: { file: entry.assetUrl, score: 100 },
+      });
+    }
     const ids = [
       ...models,
       ...WEBTOON_STAGE_SCENES.flatMap(scene => [scene.id, scene.id + "-set"]),
@@ -126,7 +166,7 @@ describe("웹툰 장면의 배경·인물·소품", () => {
     }
   });
 
-  it("27개 장면마다 출연 인물 유무에 맞는 큰 미리보기를 한 장에 96KiB 안으로 제공한다", () => {
+  it("각 장면마다 출연 인물 유무에 맞는 큰 미리보기를 한 장에 96KiB 안으로 제공한다", () => {
     for (const { id } of WEBTOON_STAGE_SCENES) {
       for (const suffix of ["", "-set"]) {
         const shot = read(WEBTOON_STAGE_FOLDER + "/previews/" + id + suffix + ".webp");
@@ -225,7 +265,7 @@ describe("웹툰 장면의 배경·인물·소품", () => {
       expect(planWebtoonStageScene(scene, profile, true)).toEqual(original);
     });
 
-    it.each([...models, "classroom", "courtyard"] as const)(profile + "의 %s 원본이 편집기 GLB 검사와 일치한다", async model => {
+    it.each([...models, "classroom", "courtyard", "ribbon-cat", "scarf-corgi"] as const)(profile + "의 %s 원본이 편집기 GLB 검사와 일치한다", async model => {
       const entry = webtoonStageModel(model, profile);
       const bytes = new Uint8Array(read(entry.assetUrl));
       const result = await validateStudioBg3dGlb(bytes, {

@@ -288,8 +288,9 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
     const { STUDIO_STAGE_ALL_ACTOR_ENTRIES } = require(base + "studio-stage-actor-catalog.ts");
     const { STUDIO_STAGE_MESHY_PROP_PACK, STUDIO_STAGE_TRIPO_SET_PACK } = require(base + "studio-stage-mcp-asset-packs.ts");
     const {
-      WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_FOLDER, WEBTOON_STAGE_SCENES, webtoonStageModel,
+      WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, WEBTOON_STAGE_SCENES, webtoonStageModel,
     } = require(base + "studio-stage-webtoon-scenes.ts");
+    const { WEBTOON_STAGE_FOLDER } = require(base + "studio-stage-illustrated-models.ts");
     const packs = [...STUDIO_STAGE_MESHY_PROP_PACK, ...STUDIO_STAGE_TRIPO_SET_PACK];
     const models = [...WEBTOON_STAGE_CAST, ...WEBTOON_STAGE_PROPS].flatMap((id) =>
       ["desktop", "mobile"].map((profile) => webtoonStageModel(id, profile)));

@@ -109,8 +109,9 @@ describe("장면 물체 선택기의 평면도", () => {
     const { h } = scene();
     const [actor, cup] = h.customModels ?? [];
     if (!actor || !cup) throw new Error("인물과 소품이 필요해요.");
-    const customModels = [actor, { ...cup, name: "잔", parentId: actor.id, handGrip: { side: "right" as const, before: [] } }];
-    const primitiveObjectsRef = { current: new Map([[actor.id, new Group()], [cup.id, new Group()]]) };
+    const customModels = [actor, { ...cup, modelId: "cup", name: "잔", parentId: actor.id, handGrip: { side: "right" as const, before: [] } }];
+    const body = new Group();
+    const primitiveObjectsRef = { current: new Map([[actor.id, body], [cup.id, new Group()]]) };
     const grip = { ...h, customModels, primitiveObjectsRef, selectedIds: new Set([cup.id]) };
     const mounted = render(<StudioStageObjectPicker h={grip} busy={false} />);
     const plan = await open();
@@ -121,6 +122,13 @@ describe("장면 물체 선택기의 평면도", () => {
     expect(h.nudgeSceneSelection).not.toHaveBeenCalled();
     mounted.rerender(<StudioStageObjectPicker h={{ ...grip, selectedIds: new Set([cup.id, actor.id]) }} busy={false} />);
     expect(plan.queryByText(/손에서 분리/u)).toBeNull();
+    // 화면이 아직 원고 좌표를 따라오지 못했다면 손 소품이 있어도 이전 발점에서 옮기지 않는다.
+    fireEvent.click(move());
+    expect(h.nudgeSceneSelection).not.toHaveBeenCalled();
+    if (!actor.position || !actor.rotation) throw new Error("인물의 원고 위치가 필요해요.");
+    body.position.set(...actor.position);
+    body.rotation.set(...actor.rotation);
+    body.updateMatrixWorld(true);
     fireEvent.click(move());
     expect(h.nudgeSceneSelection).toHaveBeenCalledOnce();
   });

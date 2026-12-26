@@ -22,6 +22,27 @@ describe("컷 PNG와 Blob URL의 세션 예산", () => {
     expect(f.revoke).toHaveBeenCalledWith("blob:preview-3"); expect(f.cache.byteLength).toBe(0);
   });
 
+  it("한 장을 다시 찍을 때 사진이 바뀌었거나 새 URL 발급에 실패하면 원본과 다른 컷을 보존한다", () => {
+    const f = fixture(), initial = f.cache.begin();
+    f.cache.stage(initial, artifact("one"));
+    f.cache.stage(initial, artifact("two"));
+    f.cache.commit(initial, 0);
+    const before = f.cache.getSnapshot(), token = f.cache.begin(), notify = vi.fn();
+    f.cache.subscribe(notify);
+    expect(() => f.cache.replace(token, artifact("one"), "blob:other")).toThrow("바뀌었어요");
+    f.create.mockImplementationOnce(() => { throw new Error("URL 발급 실패"); });
+    expect(() => f.cache.replace(token, artifact("one"), before[0].url)).toThrow("URL 발급 실패");
+    expect(f.cache.getSnapshot()).toBe(before);
+    expect(f.revoke).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+    f.cache.replace(token, artifact("one", 150), before[0].url);
+    expect(f.cache.getSnapshot()[0].url).toBe("blob:preview-3");
+    expect(f.cache.getSnapshot()[1]).toBe(before[1]);
+    expect(f.cache.byteLength).toBe(250);
+    expect(f.revoke).toHaveBeenCalledExactlyOnceWith(before[0].url);
+    expect(notify).toHaveBeenCalledOnce();
+  });
+
   it("64개와 PNG별 512KiB, 게시 전후 합계 24MiB를 모두 지킨다", () => {
     const f = fixture(), token = f.cache.begin();
     for (let index = 0; index < 64; index++) f.cache.stage(token, artifact("small-" + index));

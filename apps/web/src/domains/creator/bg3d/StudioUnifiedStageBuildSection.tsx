@@ -1,6 +1,6 @@
 "use no memo";
-import { Box, Compass, Info, RotateCcw, Upload } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { Box, Compass, Info, Upload } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { resolveJosa } from "@/shared/lib/resolve-josa";
@@ -14,6 +14,10 @@ import {
   type StudioStageActorCatalogEntry,
 } from "./studio-stage-actor-catalog";
 import { StudioStageCatalogShelf } from "./StudioStageCatalogShelf";
+import type { StageSpawnSpec } from "./studio-stage-actor-spawner";
+import { isStageSetLocation, planStageBundleLayout } from "./studio-stage-bundle-layout";
+import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
+import { captureStageBundleSelection, placedStageCatalogEntries } from "./studio-stage-catalog-selection";
 import { buildStudioStageMcpRightsBomManifest } from "./studio-stage-continuity";
 import {
   evaluateStudioStageMcpPackBudget,
@@ -32,6 +36,7 @@ export interface StudioUnifiedStageBuildSectionProps {
   readonly busy: boolean;
   readonly onNotice: (message: string) => void;
   readonly onSpawnProp: (prop: StudioStageActorCatalogEntry) => Promise<boolean>;
+  readonly onSpawnBundle: (label: string, models: readonly StageSpawnSpec[], isCurrent: () => boolean) => Promise<void>;
   readonly onOpenFilePicker: () => void;
 }
 
@@ -41,19 +46,26 @@ export function StudioUnifiedStageBuildSection({
   busy,
   onNotice,
   onSpawnProp,
+  onSpawnBundle,
   onOpenFilePicker,
 }: StudioUnifiedStageBuildSectionProps) {
   const bt = useBilingual("StudioUnifiedStageInspector");
-  const [spawnedMcpIds, setSpawnedMcpIds] = useState<readonly string[]>([]);
-  const mcpBudget = useMemo(() => evaluateStudioStageMcpPackBudget(spawnedMcpIds), [spawnedMcpIds]);
-  const rightsBom = useMemo(() => buildStudioStageMcpRightsBomManifest(spawnedMcpIds), [spawnedMcpIds]);
+  const [includeExisting, setIncludeExisting] = useState(false);
+  const profile = chooseStageAssetProfile(h);
+  const placed = placedStageCatalogEntries(h);
+  const mcpBudget = evaluateStudioStageMcpPackBudget(placed);
+  const rightsBom = buildStudioStageMcpRightsBomManifest(placed);
 
   const placementPending = useRef(false);
   const handleSpawnMcpAsset = async (item: StudioStageVerifiedMcpAssetEntry) => {
     if (busy || placementPending.current) return;
+    if (isStageSetLocation(item)) {
+      const { isCurrent } = captureStageBundleSelection(h);
+      return placeSet(bt(item.labelKo, item.labelEn), [item], isCurrent);
+    }
     placementPending.current = true;
     try {
-      if (await onSpawnProp(item)) setSpawnedMcpIds((prev) => [...prev, item.id]);
+      await onSpawnProp(item);
     } finally {
       placementPending.current = false;
     }
@@ -61,25 +73,28 @@ export function StudioUnifiedStageBuildSection({
 
   const handleSpawnGenreBundle = async (bundle: StudioStageGenreStarterBundle) => {
     if (busy || placementPending.current) return;
-    const plan = resolveGenreStarterBundleSpawnPlan(bundle.id, spawnedMcpIds);
+    const selection = captureStageBundleSelection(h);
+    const plan = resolveGenreStarterBundleSpawnPlan(bundle.id, includeExisting ? [] : selection.ids, profile);
     if (plan.length === 0) {
-      onNotice(bt("이 패널의 배치 기록에 이미 모두 있어요.", "All items are already in this panel's placement history."));
+      onNotice(bt("이 묶음의 소재가 모두 있어요. 한 세트 더 놓으려면 ‘묶음에 이미 있는 소재도 추가’를 켜세요.",
+        "All items are in the scene. Turn on “Include existing items when adding sets” to add another set."));
       return;
     }
+    return placeSet(bt(bundle.labelKo, bundle.labelEn), plan, selection.isCurrent);
+  };
+
+  const placeSet = async (label: string, plan: readonly StudioStageVerifiedMcpAssetEntry[], isCurrent: () => boolean) => {
     placementPending.current = true;
-    let placed = 0;
     try {
-      for (const entry of plan) {
-        if (await onSpawnProp(entry)) {
-          placed += 1;
-          setSpawnedMcpIds((prev) => [...prev, entry.id]);
-        }
+      const models = planStageBundleLayout(plan);
+      if (models.length !== plan.length) {
+        onNotice(bt("빈자리를 확인하지 못해 묶음을 놓지 않았어요.", "Couldn’t place this set safely. The scene is unchanged."));
+        return;
       }
-      const remaining = plan.length - placed;
-      onNotice(bt(
-        `번들 ${placed}종 배치 · ${remaining}종 배치하지 못함`,
-        `Placed ${placed} bundle items; ${remaining} could not be placed.`,
-      ));
+      await onSpawnBundle(label, models, isCurrent);
+    } catch {
+      onNotice(bt("묶음을 불러오지 못했어요. 장면을 확인한 뒤 다시 골라 주세요.",
+        "Couldn’t load the set. Check the scene and try again."));
     } finally {
       placementPending.current = false;
     }
@@ -205,18 +220,6 @@ export function StudioUnifiedStageBuildSection({
           >
             {bt(mcpBudget.statusKo, mcpBudget.statusEn)}
           </p>
-          {spawnedMcpIds.length > 0 ? (
-            <button
-              type="button"
-              disabled={busy}
-              data-testid="unified-stage-mcp-budget-reset"
-              onClick={() => setSpawnedMcpIds([])}
-              className="inline-flex min-h-11 min-w-11 shrink-0 items-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 hover:border-accent/55 hover:text-fg"
-            >
-              <RotateCcw size={11} aria-hidden />
-              {bt("배치 기록 초기화", "Reset placement history")}
-            </button>
-          ) : null}
         </div>
 
         {rightsBom.uniqueAssetCount > 0 ? (
@@ -229,7 +232,8 @@ export function StudioUnifiedStageBuildSection({
           </p>
         ) : null}
 
-        <StudioStageCatalogShelf busy={busy} onItem={handleSpawnMcpAsset} onBundle={handleSpawnGenreBundle} />
+        <StudioStageCatalogShelf busy={busy} onItem={handleSpawnMcpAsset} onBundle={handleSpawnGenreBundle}
+          profile={profile} placed={placed.map(entry => entry.id)} includeExisting={includeExisting} onIncludeExisting={setIncludeExisting} />
         <details data-testid="unified-stage-cross-mcp-guide" className="rounded-lg border border-line bg-card">
           <summary className="min-h-11 cursor-pointer px-2.5 py-2 text-xs font-semibold text-fg-2 hover:text-fg [word-break:keep-all]">
             {bt("Tripo와 Meshy로 소품 만들기", "Make props with Tripo and Meshy")}

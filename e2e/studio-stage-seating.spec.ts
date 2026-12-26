@@ -4,7 +4,7 @@ import { expect, test, type Locator } from "@playwright/test";
 
 import { readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
-import { checkStageAssistantLayout, createStudioStageJourney, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
+import { checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, PREPARE, waitForStageAssistant, waitForStageInsertion } from "./helpers/studio-stage-journey";
 
 const JIHU = "ts-vrm-hero-v1-academy-male";
 
@@ -212,6 +212,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             }
             await expect(offset).toHaveText(/^-?\d+ cm$/u);
           };
+          const checkPair = async () => {
+            // 스툴이 10cm만 뒤처져도 겹침 오류다. 두 좌판이 따라왔을 때만 이미 배치됐다고 안내한다.
+            if (!await takeSeat.evaluate(el => el.hasAttribute("open"))) await activate(takeSeat.locator("summary"));
+            await activate(takeSeat.getByRole("button", { name: "의자만 놓기" }));
+            await expect(takeSeat.getByRole("status")).toHaveText("이 자리에는 이미 가구가 있어요.");
+            expect(await sceneObjects(picker, 6)).toEqual(options);
+          };
+          const planToggle = assistant.getByRole("button", { name: "위에서 배치", exact: true });
+          const plan = assistant.getByRole("group", { name: "위에서 본 장면" });
           for (const [name, arrow, screen] of [["원고 인물", "ArrowLeft", "lead-seat"], ["카시안", "ArrowRight", "guest-seat"]] as const) {
             await choose(name);
             const before = await offset.innerText();
@@ -222,11 +231,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await expect(offset).not.toHaveText(before);
             const after = await offset.innerText();
             expect(Math.abs(parseInt(after, 10) - parseInt(before, 10))).toBeGreaterThanOrEqual(7);
-            // 10cm 떨어진 스툴을 그대로 두면 겹침 오류다. 두 좌판이 모두 정확히 따라올 때만 '이미 있음'이다.
-            if (!await takeSeat.evaluate(el => el.hasAttribute("open"))) await activate(takeSeat.locator("summary"));
-            await activate(takeSeat.getByRole("button", { name: "의자만 놓기" }));
-            await expect(takeSeat.getByRole("status")).toHaveText("이 자리에는 이미 가구가 있어요.");
-            expect(await sceneObjects(picker, 6)).toEqual(options);
+            await checkPair();
             await capture(screen);
             await activate(undo);
             await choose(name);
@@ -236,6 +241,40 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await expect(offset).toHaveText(after);
             await activate(undo);
             await choose(name);
+            await expect(offset).toHaveText(before);
+
+            const left = arrow === "ArrowLeft";
+            const nudge = assistant.getByRole("button", { name: left ? "가로 -10 cm" : "가로 +10 cm", exact: true });
+            const detach = assistant.getByRole("checkbox", { name: "높이를 유지하고 인물만 이동" });
+            await expect(detach).not.toBeChecked();
+            await activate(nudge);
+            await expect(offset).toHaveText(String(parseInt(before, 10) + (left ? -10 : 10)) + " cm");
+            await checkPair();
+            await activate(undo);
+            await choose(name);
+            await expect(offset).toHaveText(before);
+
+            await activate(planToggle);
+            await activate(plan.getByRole("button", { name: left ? "화면 왼쪽으로 10 cm" : "화면 오른쪽으로 10 cm", exact: true }));
+            await expect(offset).toHaveText(after);
+            await checkStagePanelEdges(assistant);
+            await capture(screen + "-plan");
+            await activate(planToggle);
+            await expect(plan).toHaveCount(0);
+            await checkPair();
+            await activate(undo);
+            await choose(name);
+            await expect(offset).toHaveText(before);
+
+            const turn = assistant.getByRole("button", { name: "회전 +15°", exact: true });
+            const angle = assistant.getByRole("group", { name: "회전", exact: true }).locator("strong");
+            const facing = await angle.innerText();
+            for (let i = 0; i < 4; i++) await activate(turn);
+            await expect(angle).toHaveText((parseInt(facing, 10) + 60) + "°");
+            await checkPair();
+            for (let i = 0; i < 4; i++) await activate(undo);
+            await choose(name);
+            await expect(angle).toHaveText(facing);
             await expect(offset).toHaveText(before);
           }
         });

@@ -98,12 +98,9 @@ function seatedThigh({ hip, knee, ankle, toe }: WebtoonSkin["left"]) {
   return thigh.dot(forward) > thigh.length() * 0.6 ? thigh : null;
 }
 
-/** 포즈와 배치가 반영된 인물 루트에서 의자에 닿는 신체 지점과 발밑을 함께 잰다. */
-export function measureStageSeatSupport(root: Object3D): StageSeatSupport | null {
-  const skin = findStageWebtoonSkin(root);
-  if (!skin) return null;
-  root.parent?.updateWorldMatrix(true, false);
-  root.updateMatrixWorld(true);
+type Legs = Pick<WebtoonSkin, "left" | "right">;
+
+function seatedFrame(skin: Legs) {
   const a = seatedThigh(skin.left), b = seatedThigh(skin.right);
   if (!a || !b || a.dot(b) <= 0) return null;
   const forward = a.add(b).multiplyScalar(0.5);
@@ -115,6 +112,39 @@ export function measureStageSeatSupport(root: Object3D): StageSeatSupport | null
   const center = left.add(right).multiplyScalar(0.5);
   const depth = Math.max(1.1 * reach, 1.65 * span);
   const width = Math.max(1.25 * reach, 2.5 * span);
+  return { center, forward, width, depth };
+}
+
+// 모델을 교체하면 루트도 교체된다. 실제 포즈와 월드 위치는 캐시하지 않는다.
+const planLegs = new WeakMap<Object3D, Legs | null>();
+
+/** 좌판 높이 판정에 필요한 정점 스키닝 없이 평면도에 표시할 위치와 방향만 읽는다. */
+export function readStageSeatPlan(root: Object3D) {
+  let legs = planLegs.get(root);
+  if (legs === undefined) {
+    const skin = findStageWebtoonSkin(root);
+    legs = skin && { left: skin.left, right: skin.right };
+    planLegs.set(root, legs);
+  }
+  if (!legs) return null;
+  legs.left.toe.updateWorldMatrix(true, false);
+  legs.right.toe.updateWorldMatrix(true, false);
+  const frame = seatedFrame(legs);
+  if (!frame) return null;
+  const { center, forward, depth } = frame;
+  center.addScaledVector(forward, depth * 0.15);
+  return { x: center.x, z: center.z, yaw: Math.atan2(forward.x, forward.z), seated: true };
+}
+
+/** 포즈와 배치가 반영된 인물 루트에서 의자에 닿는 신체 지점과 발밑을 함께 잰다. */
+export function measureStageSeatSupport(root: Object3D): StageSeatSupport | null {
+  const skin = findStageWebtoonSkin(root);
+  if (!skin) return null;
+  root.parent?.updateWorldMatrix(true, false);
+  root.updateMatrixWorld(true);
+  const frame = seatedFrame(skin);
+  if (!frame) return null;
+  const { center, forward, width, depth } = frame;
   const vertex = new Vector3();
   let seatY = Infinity;
   for (const index of contactVertices(skin.body, "seat")) {

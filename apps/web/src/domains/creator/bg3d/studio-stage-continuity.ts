@@ -1,8 +1,7 @@
 /** Local Stage composition helpers: eyeline geometry, suggested balloon positions and joint poses. */
 import type { ProjectedComicActorOverlay } from "./studio-stage-comic-cut-director";
 import {
-  STUDIO_STAGE_VERIFIED_PROP_PACK,
-  STUDIO_STAGE_TRIPO_SET_PACK,
+  resolveStagePackSelection, type StagePackSelection,
 } from "./studio-stage-mcp-asset-packs";
 import {
   resolveStageHumanoidJointMap,
@@ -238,15 +237,16 @@ export interface StudioStageRightsBomManifest {
 
 /** 입력에 포함된 카탈로그 에셋의 출처 정보만 요약한다. 장면의 권리나 내보내기 적합성은 판정하지 않는다. */
 export function buildStudioStageMcpRightsBomManifest(
-  spawnedIds: readonly string[],
+  spawnedIds: readonly StagePackSelection[],
 ): StudioStageRightsBomManifest {
-  const catalog = [...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK];
-  const byId = new Map(catalog.map((item) => [item.id, item]));
-  const uniqueIds = Array.from(new Set(spawnedIds));
+  const uniqueIds = new Map(spawnedIds.map(item => {
+    const entry = resolveStagePackSelection(item);
+    const key = entry?.sha256 ?? (typeof item === "string" ? item : item.id + ":" + item.sha256);
+    return [key, entry];
+  }));
   const records: StudioStageRightsBomRecord[] = [];
 
-  for (const id of uniqueIds) {
-    const found = byId.get(id);
+  for (const found of uniqueIds.values()) {
     if (!found) continue;
     records.push(
       Object.freeze({
@@ -261,14 +261,14 @@ export function buildStudioStageMcpRightsBomManifest(
   }
 
   const uniqueAssetCount = records.length;
-  const uncataloguedCount = uniqueIds.length - uniqueAssetCount;
+  const uncataloguedCount = uniqueIds.size - uniqueAssetCount;
   const unmatchedKo = uncataloguedCount > 0 ? ` · 카탈로그에 없는 항목 ${uncataloguedCount}종` : "";
   const unmatchedEn = uncataloguedCount > 0 ? ` · ${uncataloguedCount} not in catalog` : "";
   return Object.freeze({
     uniqueAssetCount,
     uncataloguedCount,
     records: Object.freeze(records),
-    summaryKo: `카탈로그 출처 기록 ${uniqueAssetCount}종${unmatchedKo} · 이번 패널 배치 기록만 표시`,
-    summaryEn: `${uniqueAssetCount} catalog source records${unmatchedEn} · this panel's placement history only`,
+    summaryKo: `카탈로그 출처 기록 ${uniqueAssetCount}종${unmatchedKo} · 원본이 일치하는 소재만 표시`,
+    summaryEn: `${uniqueAssetCount} catalog source records${unmatchedEn} · matching files only`,
   });
 }

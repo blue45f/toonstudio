@@ -1,7 +1,7 @@
 import { isFiniteVec3, isWithinWorldBounds } from "./studio-bg3d-inference-math";
 import { stageScreenRight } from "./studio-stage-floor-axis";
 import { nearestStageLateralOffset } from "./studio-stage-scene-offset";
-import type { resolveStageCast, StageDialogueActor } from "./studio-stage-dialogue-pair";
+import { stageDialoguePlacementIssue, type resolveStageCast, type StageDialogueActor } from "./studio-stage-dialogue-pair";
 import type { StageFormationPatch } from "./studio-stage-formation";
 
 type Point = StageDialogueActor["position"];
@@ -33,8 +33,8 @@ function hasTurnTransform({ model, linked, position, yaw }: StageDialogueActor) 
 export function planStageDialogueTurn({ pair }: ReturnType<typeof resolveStageCast>) {
   const [first, second] = pair;
   if (pair.length !== 2 || !first || !second || first.id === second.id) return { reason: "pair" } as const;
-  // 부모에 연결된 모델의 position과 회전은 로컬 좌표다. 월드 좌표를 섞어 기록하지 않는다.
-  if (pair.some(actor => actor.model?.parentId != null)) return { reason: "parent" } as const;
+  const reason = stageDialoguePlacementIssue(first) ?? stageDialoguePlacementIssue(second);
+  if (reason) return { reason } as const;
   if (!pair.every(hasTurnTransform)) return { reason: "transform" } as const;
   const dx = second.position[0] - first.position[0], dz = second.position[2] - first.position[2];
   if (Math.hypot(dx, dz) < 0.001) return { reason: "overlap" } as const;
@@ -54,18 +54,20 @@ export function planStageDialogueLayout(cast: ReturnType<typeof resolveStageCast
   const [first, second] = cast.pair;
   const { metres, turn, view } = spacing;
   if (!first || !second || !Number.isFinite(metres) || !Number.isFinite(turn) || turn < 0 || turn > 90) return null;
+  if (cast.pair.some(stageDialoguePlacementIssue)) return null;
+  const visible = cast.actors.filter(actor => !stageDialoguePlacementIssue(actor));
   const axis = view ? stageScreenRight(view, [first.position, second.position]) : { x: 1, z: 0 };
   if (!axis) return null;
   const half = Math.max(0.5, Math.min(4, metres)) / 2;
   const midpointX = (first.position[0] + second.position[0]) / 2;
-  const centerX = view || spacing.preserveCenter || cast.actors.length > 2 ? midpointX : 0;
+  const centerX = view || spacing.preserveCenter || visible.length > 2 ? midpointX : 0;
   const centerZ = (first.position[2] + second.position[2]) / 2;
   if (!Number.isFinite(centerX) || !Number.isFinite(centerZ)) return null;
   const lateral = ([x, , z]: Point) => (x - centerX) * axis.x + (z - centerZ) * axis.z;
   const depth = ([x, , z]: Point) => (z - centerZ) * axis.x - (x - centerX) * axis.z;
   // 두 사람 사이를 비우되 정렬 대상이 아닌 배역은 옮기지 않는다.
   const clearance = half + 0.68;
-  const offset = nearestStageLateralOffset(cast.actors
+  const offset = nearestStageLateralOffset(visible
     .filter(actor => !cast.pair.includes(actor) && Math.abs(depth(actor.position)) < 0.6)
     .map(({ position }) => [lateral(position) - clearance, lateral(position) + clearance]));
   const left = lateral(first.position) <= lateral(second.position) ? first : second;

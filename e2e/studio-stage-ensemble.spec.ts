@@ -450,7 +450,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           background: {
             mode: "sky-preset", skyPresetId: "apricot", stageScenery: "street", fogColor: "#f9e0c5", fogEnabled: true,
           },
-          lighting: { ambientIntensity: 1.55, key: { intensity: 1.8 } },
+          lighting: { ambientIntensity: 1.25, key: { intensity: 1.8 }, environment: { source: "procedural", intensity: 0.2 } },
           shots: [
             { name: "1. 두 사람", camera: { fovDegrees: 40 }, dialogue: { subject: "both", actorKeys: [linked.key, guest.key] } },
             { camera: { fovDegrees: 30 }, dialogue: { subject: "first" } },

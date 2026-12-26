@@ -15,7 +15,7 @@ import { isStageDialogueActorHash } from "./studio-stage-dialogue-acting";
 import { planStageFormationModels, type StageFormation } from "./studio-stage-formation";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
-import { stageFloorAt, stageSupportRooms, type SupportRoom } from "./studio-stage-support-surface";
+import { stageFloorAt, stageLocationRooms, type SupportRoom } from "./studio-stage-support-surface";
 
 interface Viewpoint {
   readonly position: StudioBg3dVec3;
@@ -152,7 +152,7 @@ export function planStageDialogueFrame(
   const ids = new Set(current.actors.map(actor => actor.id));
   if (ids.size !== 2 || stageLiveSelectionIssue(live, ids) || !h.readyCloneIds.has(current.room.id)
     || h.failedCloneIds.has(current.room.id)) return;
-  const room = stageSupportRooms(h).find(r => r.id === current.room.id);
+  const room = stageLocationRooms(h).find(r => r.id === current.room.id);
   const shot = room && dialogueShot(room.asset);
   if (!room || !shot) return;
   let tallest = 0;

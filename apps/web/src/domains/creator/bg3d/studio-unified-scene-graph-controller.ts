@@ -5,6 +5,7 @@
 import { commitStageFormationOnHost } from "./studio-stage-formation";
 import { isStageSupportModel } from "./studio-stage-support-surface";
 import { arrangeSceneNodes, sceneArrangementOptions, type SceneArrangementOptions } from "./studio-unified-scene-layout";
+import { readSceneSeparation, type SceneSeparation } from "./studio-unified-scene-separation";
 import { calculateStudioBg3dThreeReparentTransform } from "./studio-bg3d-three-hierarchy";
 import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import { isStudioBg3dSceneEditReady } from "./studio-bg3d-scene-edit-readiness";
@@ -41,6 +42,7 @@ export interface UnifiedSceneGraphTree {
   readonly rootId: "stage-root"; readonly nodes: Readonly<Record<string, UnifiedSceneGraphNode>>;
   readonly environmentIds: readonly string[]; readonly characterIds: readonly string[]; readonly propIds: readonly string[];
   readonly propCatalogCount: number; readonly overlapCount: number;
+  readonly separation?: SceneSeparation;
 }
 export interface UnifiedSceneLayoutPatch { readonly nodeId: string; readonly sourceType: "customModel" | "sharedCharacter"; readonly position: Vec3; readonly rotationY?: number; }
 export interface UnifiedSceneLayoutResult {
@@ -218,7 +220,16 @@ export function buildUnifiedSceneGraphTree(
   nodes["group:characters"] = makeGroup("group:characters", "캐릭터", characterIds);
   nodes["group:props"] = makeGroup("group:props", "소품", propIds.filter((id) => !nodes[id]?.socketBinding && !nodes[id]?.gripSide));
   nodes["stage-root"] = { id: "stage-root", parentId: null, kind: "root", label: "통합 3D 스테이지", sourceType: "virtual", position: [0, 0, 0], rotationY: 0, scale: [1, 1, 1], halfExtents: [0, 0, 0], childIds: ["group:environments", "group:characters", "group:props"] };
-  return { rootId: "stage-root", nodes, environmentIds, characterIds, propIds, propCatalogCount: STUDIO_STAGE_VERIFIED_PROP_PACK.length, overlapCount: countOverlaps(nodes, [...characterIds, ...propIds]) };
+  // 구도나 소켓만 읽는 작업은 좌판을 측정하지 않는다. 한 번의 분리 계산과 겹침 집계는 같은 경계를 쓴다.
+  let separation: SceneSeparation | undefined;
+  const spacing = () => separation ??= characterIds.length
+    ? readSceneSeparation(host, models, nodes) : { bounds: {} };
+  let overlaps: number | undefined;
+  return {
+    rootId: "stage-root", nodes, environmentIds, characterIds, propIds, propCatalogCount: STUDIO_STAGE_VERIFIED_PROP_PACK.length,
+    get separation() { return spacing(); },
+    get overlapCount() { return overlaps ??= countOverlaps({ ...nodes, ...spacing().bounds }, [...characterIds, ...propIds]); },
+  };
 }
 
 interface ActorPlacement { readonly pos: Vec3; readonly yaw: number }
@@ -242,6 +253,35 @@ function attachedPosition(
   });
   const pos = evaluateEnsemblePropTransforms(stage)[0]?.worldPosition;
   return pos && validPosition(pos) ? [r3(pos[0]), r3(pos[1]), r3(pos[2])] : null;
+}
+
+/** 두 사람만 돌리는 정밀 편집도 연결한 가방과 소품을 같은 이력으로 옮긴다. */
+export function stageDialogueHostWithAccessories(
+  host: StudioUnifiedStageHostLike, bindings: Readonly<Record<string, UnifiedSceneSocketBinding>>,
+): StudioUnifiedStageHostLike {
+  if (!Object.keys(bindings).length) return host;
+  return {
+    ...host,
+    withStageAccessories(placements, models) {
+      const tree = buildUnifiedSceneGraphTree(host, bindings, models);
+      const result = [...placements];
+      for (const patch of placements) {
+        const actor = tree.nodes[patch.nodeId];
+        if (actor?.kind !== "character") continue;
+        if (actor.locked || actor.visible === false || actor.sourceType !== patch.sourceType) return null;
+        const next = { pos: patch.position, yaw: patch.rotationY ?? actor.rotationY };
+        for (const id of actor.childIds) {
+          const prop = tree.nodes[id];
+          if (!prop?.socketBinding) continue;
+          if (prop.locked || prop.visible === false) return null;
+          const position = attachedPosition(actor, prop, prop.socketBinding, next);
+          if (!position) return null;
+          result.push({ nodeId: id, sourceType: "customModel", position, rotationY: next.yaw });
+        }
+      }
+      return result;
+    },
+  };
 }
 
 function buildEnsembleSync(tree: UnifiedSceneGraphTree, nextActors: ReadonlyMap<string, ActorPlacement>) {
@@ -278,7 +318,8 @@ function applyModelPos(host: StudioUnifiedStageHostLike, id: string, pos: Vec3, 
 }
 
 function projectedOverlaps(tree: UnifiedSceneGraphTree, patches: readonly UnifiedSceneLayoutPatch[]) {
-  const nodes = { ...tree.nodes };
+  const bounds = tree.separation?.bounds;
+  const nodes = { ...tree.nodes, ...(patches.some(patch => bounds?.[patch.nodeId]) ? {} : bounds) };
   for (const patch of patches) {
     const before = nodes[patch.nodeId];
     if (before) nodes[patch.nodeId] = { ...before, position: patch.position };
@@ -291,8 +332,10 @@ function noLayout(tree: UnifiedSceneGraphTree, action: UnifiedSceneLayoutAction,
 }
 
 function planBoundingSeparation(tree: UnifiedSceneGraphTree, visibleIds: readonly string[]): UnifiedSceneLayoutResult {
-  const work = { ...tree.nodes };
-  const freeIds = visibleIds.filter((id) => !work[id]?.socketBinding && !work[id]?.gripSide);
+  const issue = tree.separation?.issue;
+  if (issue) return noLayout(tree, "bounding-separation", issue.ko, issue.en);
+  const work = { ...tree.nodes, ...tree.separation?.bounds };
+  const freeIds = visibleIds.filter((id) => work[id]?.visible !== false && !work[id]?.socketBinding && !work[id]?.gripSide);
   function shift(node: UnifiedSceneGraphNode, axis: 0 | 2, offset: number) {
     if (node.locked) return;
     const position: [number, number, number] = [...node.position];
@@ -329,6 +372,10 @@ function planBoundingSeparation(tree: UnifiedSceneGraphTree, visibleIds: readonl
   const synced = buildEnsembleSync(tree, actorMap);
   const patches = [...synced.patches, ...propPatches];
   const overlapCountAfter = projectedOverlaps(tree, patches);
+  if (!patches.length && !overlapCountAfter) return {
+    ok: true, action: "bounding-separation", patches, lighting: synced.lighting, overlapCountAfter,
+    summaryKo: "띄워야 할 겹침이 없어요.", summaryEn: "No overlapping objects need to move.",
+  };
   if (!patches.length && overlapCountAfter) return noLayout(tree, "bounding-separation",
     "잠긴 개체끼리 겹쳐 있어요. 한쪽의 잠금을 풀어 주세요.", "Unlock one of the overlapping objects first.");
   return {
@@ -431,8 +478,8 @@ export function applyUnifiedSceneLayoutAction(host: StudioUnifiedStageHostLike, 
   const shared = result.patches.filter((patch) => patch.sourceType === "sharedCharacter");
   const local = result.patches.filter((patch) => patch.sourceType === "customModel");
   try {
-    if (action === "face-each-other" || (host.commitStageFormation && result.patches.length >= 2
-      && (action === "ground-floor" || action === "side-by-side"))) {
+    if (action === "face-each-other" || (action === "bounding-separation" && result.patches.length >= 2)
+      || (host.commitStageFormation && result.patches.length >= 2 && (action === "ground-floor" || action === "side-by-side"))) {
       return commitStageFormationOnHost(host, result.patches, models) ? result : interrupted();
     }
     if ((shared.length && !host.commitSharedCharacterTransform) || (local.length && !host.updateCustomModelTransform)) return interrupted();

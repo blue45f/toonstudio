@@ -130,7 +130,8 @@ export class StudioBg3dCameraNavigationController {
       }
       return false;
     }
-    return true;
+    // 누른 채 멈춘 구도는 다시 그릴 필요가 없다. 이동과 놓기 이벤트가 관측을 재개한다.
+    return this.stableFrames < 3;
   }
   beginGesture(): boolean {
     if (this.pan || this.ports.blocked()) return false;

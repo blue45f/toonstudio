@@ -48,7 +48,24 @@ describe("장면 하늘과 주변 풍경", () => {
     fireEvent.click(screen.getByRole("button", { name: "강변" }));
     expect(onApply).toHaveBeenLastCalledWith({ stageScenery: "river" });
     fireEvent.click(screen.getByRole("button", { name: "여명" }));
-    expect(onApply).toHaveBeenLastCalledWith({ ...studioStageBackdrop("lilac"), fogNear: 14, fogFar: 55 });
+    expect(onApply).toHaveBeenLastCalledWith({ ...studioStageBackdrop("lilac"), fogNear: 11, fogFar: 63 });
+  });
+
+  it("옥상에서 하늘을 바꿔도 배경 끝까지 확보한 시야와 직접 지정한 안개 설정을 보존한다", () => {
+    const onApply = vi.fn();
+    const props = { onApply, transparent: false, lineArt: false, busy: false };
+    const background = { ...draft.background, ...studioStageBackdrop("mist", "skyline", 13.22), stageScenery: "skyline" as const };
+    const { rerender } = render(<StudioStageBackdropPicker scene={{ ...draft, background }} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "안개" }));
+    expect(onApply).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "여명" }));
+    expect(onApply).toHaveBeenCalledExactlyOnceWith(studioStageBackdrop("lilac", "skyline", 13.22));
+    const custom = { ...background, fogEnabled: false, fogColor: "#7799cc" };
+    rerender(<StudioStageBackdropPicker scene={{ ...draft, background: custom }} {...props} />);
+    fireEvent.click(screen.getByRole("button", { name: "저녁" }));
+    expect(onApply).toHaveBeenLastCalledWith({
+      ...studioStageBackdrop("apricot", "skyline", 13.22), fogEnabled: false, fogColor: "#7799cc",
+    });
   });
 
   it("산수를 처음 고르면 안개 낀 하늘을 쓰고, 이미 고른 하늘은 바꾸지 않는다", () => {

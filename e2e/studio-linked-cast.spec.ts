@@ -9,7 +9,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { GREETING_POSE, readLinkedScene, readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork, withRestoredStageArchive } from "./helpers/studio-stage-artwork";
-import { changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
+import { changedArea, checkStageAssistantLayout, checkStagePanelEdges, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant } from "./helpers/studio-stage-journey";
 
 /** 지면에 손가락을 댄 동안은 발점만 미리 보이고, 놓으면 하나의 이력이 생긴다. */
 async function exerciseFloorPlacement(page: Page, info: TestInfo, mobile: boolean, assistant: Locator, actor: Locator,
@@ -83,12 +83,14 @@ async function exercisePlanDrag(page: Page, info: TestInfo, mobile: boolean, act
   const touch = mobile && page.context().browser()?.browserType().name() === "chromium"
     ? await page.context().newCDPSession(page) : null;
   try {
-    for (const cancel of [true, false]) {
-      const [rect, point] = await Promise.all([grid.boundingBox(), dot.boundingBox()]);
-      if (!rect || !point) throw new Error("선택한 번호 또는 평면도 영역을 읽을 수 없습니다.");
+    for (const action of ["block", "cancel", "move"]) {
+      const cancel = action === "cancel";
+      const point = await dot.boundingBox();
+      if (!point) throw new Error("선택한 번호의 위치를 읽을 수 없습니다.");
       const x = point.x + point.width / 2, y = point.y + point.height / 2;
-      const nextX = x + (x < rect.x + rect.width / 2 ? 61 : -61);
-      const nextY = y + (y < rect.y + rect.height / 2 ? 33 : -33);
+      // 화면 중앙과 번호의 소수점 오차에 관계없이 오른쪽 계선주와 왼쪽 빈 바닥을 각각 짚는다.
+      const nextX = x + (action === "block" ? 61 : -38);
+      const nextY = y + (action === "block" ? -33 : -12);
       if (touch) {
         await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
         await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: nextX, y: nextY, id: 1 }] });
@@ -98,6 +100,21 @@ async function exercisePlanDrag(page: Page, info: TestInfo, mobile: boolean, act
         await page.mouse.move(nextX, nextY, { steps: 6 });
       }
       await expect(preview).toBeVisible();
+      if (action === "block") {
+        const blocked = plan.getByRole("status").filter({ hasText: "몸이 벽이나 가구에 걸려요" });
+        await expect(preview).toHaveAttribute("data-blocked", "true");
+        await expect(blocked).toBeVisible();
+        await page.screenshot({ path: info.outputPath("plan-blocked.png") });
+        if (touch) await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        else await page.mouse.up();
+        await expect(preview).toHaveCount(0);
+        await expect(blocked).toBeVisible();
+        await expect.poll(async () => (await dot.boundingBox())?.y).toBeCloseTo(point.y, 0);
+        await expect(values).toHaveText(original);
+        await expect(dot).toHaveAttribute("aria-pressed", "true");
+        continue;
+      }
+      await expect(preview).not.toHaveAttribute("data-blocked", "true");
       await expect(status).toBeVisible();
       await expect(values).toHaveText(original);
       if (!cancel) await page.screenshot({ path: info.outputPath("plan-drag.png") });
@@ -383,17 +400,30 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await activate(options.last());
         await activate(options.first());
         await activate(mark);
+        await activate(assistant.getByRole("button", { name: "2. 배치·포즈", exact: true }));
+        await expect(assistant).toHaveAttribute("data-step", "arrange");
+        await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
+        await expect(shots.first()).toHaveAttribute("data-framing-number", "001");
+        await expect(shots.last()).toHaveAttribute("data-framing-number", "002");
+        await expect(shots.first()).toHaveAttribute("aria-current", "true");
+        await activate(frames.getByTestId("stage-framing-next"));
+        await expect(ratio).toHaveValue("16-9");
+        await expect(shots.last()).toHaveAttribute("aria-current", "true");
+        await activate(frames.getByTestId("stage-framing-previous"));
+        await expect(ratio).toHaveValue("9-16");
         const zip = assistant.getByTestId("stage-framing-export");
         await expect(zip).toBeEnabled({ timeout: PREPARE });
         await shots.first().evaluate(button => button.scrollIntoView({ block: "center", behavior: "instant" }));
         await page.screenshot({ path: info.outputPath("two-crops.png") });
+        await checkStagePanelEdges(assistant);
         await checkStageAssistantLayout(page, info, "two-crops");
         const [archive] = await Promise.all([
           page.waitForEvent("download", { timeout: 240_000 }),
           (async () => {
             await activate(zip);
             await expect(zip).not.toHaveAttribute("data-export-status", /^(?:pending|idle)$/u, { timeout: 240_000 });
-            expect(await zip.getAttribute("data-export-status"), await zip.evaluate(button =>
+            const alert = await assistant.getByRole("alert").allTextContents();
+            expect(await zip.getAttribute("data-export-status"), alert.join(" ") || await zip.evaluate(button =>
               document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent ?? "구도 저장")).toBe("requested");
           })(),
         ]);

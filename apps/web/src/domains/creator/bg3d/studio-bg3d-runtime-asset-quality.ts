@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { repairStagePatisserieSurface } from "./studio-stage-patisserie-surface";
+
 const STUDIO_BG3D_RUNTIME_MAX_ANISOTROPY = 16;
 
 // 세 배포본의 두 아틀라스는 8비트 normal/ORM의 모든 텍셀이 0 또는 1로 잘렸다.
@@ -72,6 +74,7 @@ export function applyStudioBg3dRuntimeAssetQuality(
   root: THREE.Object3D,
   quality: StudioBg3dRuntimeAssetQualityInput
 ): void {
+  repairStagePatisserieSurface(root, quality.verifiedModel?.contentHash);
   const qualityBudget = clampQualityBudget(quality.qualityBudget);
   const rendererMaxAnisotropy = quality.renderer?.capabilities?.getMaxAnisotropy?.()
     ?? quality.renderer?.getMaxAnisotropy?.()

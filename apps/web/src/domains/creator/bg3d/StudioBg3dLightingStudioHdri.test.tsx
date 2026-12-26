@@ -137,9 +137,17 @@ describe("StudioBg3dLightingStudio HDRI gallery", () => {
   });
 
   it("switches HDRI environment map between procedural and Poly Haven .hdr assets and updates intensity, rotation, and background sky toggle", () => {
-    const { onUpdateLighting, onCommitLightingHistory } = renderStudio();
+    const { onUpdateLighting, onCommitLightingHistory } = renderStudio({
+      ...daylight.lighting, environment: { source: "procedural", assetId: null, intensity: 1, rotationDegrees: 0, useAsBackground: false },
+    });
     const hdriSection = screen.getByTestId("bg3d-hdri-environment-controls");
-    expect(within(hdriSection).getByText("HDRI 환경광(IBL) 맵 · 회전 · 세기")).toBeDefined();
+    expect(within(hdriSection).getByText("하늘과 반사광")).toBeDefined();
+    expect(within(hdriSection).queryByRole("switch")).toBeNull();
+    expect(within(hdriSection).queryByLabelText("HDRI 수평 회전")).toBeNull();
+    fireEvent.change(within(hdriSection).getByLabelText("하늘 반사광 세기", { selector: "input" }), { target: { value: "0.2" } });
+    expect(onUpdateLighting).toHaveBeenCalledWith({
+      environment: { source: "procedural", assetId: null, intensity: 0.2, rotationDegrees: 0, useAsBackground: false },
+    });
 
     // Select cobblestone-street-night HDRI map
     const nightHdriButton = screen.getByTestId("bg3d-hdri-map-cobblestone-street-night");

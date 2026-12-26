@@ -4,6 +4,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { buildStudioStageMcpRightsBomManifest } from "./studio-stage-continuity";
 import {
   evaluateStudioStageMcpPackBudget,
   resolveGenreStarterBundleSpawnPlan,
@@ -13,7 +14,9 @@ import {
   STUDIO_STAGE_VERIFIED_PROP_PACK,
   STUDIO_STAGE_TRIPO_SET_EXTRAS,
   STUDIO_STAGE_TRIPO_SET_PACK,
+  STAGE_ILLUSTRATED_LOCATIONS,
 } from "./studio-stage-mcp-asset-packs";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 
 function resolveRepoRoot(): string {
   let cursor = process.cwd();
@@ -25,13 +28,53 @@ function resolveRepoRoot(): string {
 }
 
 describe("studio-stage-mcp-asset-packs", () => {
+  it("장면 도우미와 장르 묶음이 같은 배경의 기기별 원본을 쓰고 실제 바이트로 출처와 예산을 계산한다", () => {
+    const root = resolveRepoRoot();
+    const manifest: { assets: { id: string; aiModel: string; heightMeters: number;
+      desktop: { score: number; sha256: string }; mobile: { score: number; sha256: string } }[] } =
+      JSON.parse(readFileSync(path.join(root, "apps/web/public", WEBTOON_STAGE_FOLDER, "webtoon-scene-manifest.json"), "utf8"));
+    const { desktop, mobile } = STAGE_ILLUSTRATED_LOCATIONS;
+    for (const [index, entry] of desktop.entries()) {
+      const small = mobile[index];
+      const source = manifest.assets.find(item => item.id === entry.id);
+      expect(source?.aiModel).toMatch(/^meshy-/u);
+      expect(small.id).toBe(entry.id);
+      expect(small.byteLength).toBeLessThan(entry.byteLength);
+      for (const [profile, variant] of [["desktop", entry], ["mobile", small]] as const) {
+        expect(variant.providerId).toBe("meshy-3d");
+        expect(variant.furnitureHeightMeters).toBe(source?.heightMeters);
+        const bytes = readFileSync(path.join(root, variant.relativeDiskPath));
+        expect(variant.byteLength).toBe(bytes.byteLength);
+        expect(variant.sha256).toBe(createHash("sha256").update(bytes).digest("hex"));
+        expect(source?.[profile]).toMatchObject({ score: 100, sha256: variant.sha256, triangles: variant.triangles });
+        const recipes = STUDIO_STAGE_GENRE_STARTER_BUNDLES.filter(item => item.assetIds.includes(entry.id));
+        expect(recipes.length).toBeGreaterThan(0);
+        for (const recipe of recipes) {
+          const [place] = resolveGenreStarterBundleSpawnPlan(recipe.id, [], profile);
+          expect(place).toBe(variant);
+          expect(resolveGenreStarterBundleSpawnPlan(recipe.id, [small.id], profile)).not.toContain(variant);
+        }
+      }
+      const pair = [small, entry, small];
+      expect(evaluateStudioStageMcpPackBudget(pair)).toMatchObject({
+        totalKilobytes: Math.round((entry.byteLength + small.byteLength) / 1024),
+        totalTriangles: entry.triangles + 2 * small.triangles, selectedCount: 3,
+      });
+      expect(buildStudioStageMcpRightsBomManifest(pair).records.map(record => record.sha256Short))
+        .toEqual([small.sha256.slice(0, 12), entry.sha256.slice(0, 12)]);
+      const forged = [{ id: "wrong-room", sha256: small.sha256 }];
+      expect(buildStudioStageMcpRightsBomManifest(forged).uncataloguedCount).toBe(1);
+      expect(evaluateStudioStageMcpPackBudget(forged).selectedCount).toBe(0);
+    }
+  });
+
   const repoRoot = resolveRepoRoot();
 
-  it("배경 20종과 손 소품을 포함한 소품 39종의 원본 크기와 해시, 품질 점수를 확인한다", () => {
+  it("배경 20종과 손 소품·반려동물을 포함한 소품 42종의 원본 크기와 해시, 품질 점수를 확인한다", () => {
     expect(STUDIO_STAGE_TRIPO_SET_PACK).toHaveLength(20);
     expect(STUDIO_STAGE_TRIPO_SET_EXTRAS).toHaveLength(14);
-    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(38);
-    expect(STUDIO_STAGE_VERIFIED_PROP_PACK).toHaveLength(39);
+    expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(41);
+    expect(STUDIO_STAGE_VERIFIED_PROP_PACK).toHaveLength(42);
     expect(STUDIO_STAGE_VERIFIED_PROP_PACK.filter(item => item.providerId === "meshy-3d")).toEqual(STUDIO_STAGE_MESHY_PROP_PACK);
     expect(STUDIO_STAGE_VERIFIED_PROP_PACK.filter(item => item.providerId === "tripo-3d")).toMatchObject([{
       id: "webtoon-peony-bouquet", furnitureHeightMeters: 0.42,
@@ -67,7 +110,7 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
   });
 
-  it("attaches humanoid/surface/floor socket bindings to all 38 Meshy props and deduplicates genre starter bundles with zero orphan props", () => {
+  it("모든 소품에 장착 지점이 있고 중복을 뺀 장르별 묶음에 빠진 소품이 없다", () => {
     const taskIds = new Set<string>();
     for (const prop of STUDIO_STAGE_MESHY_PROP_PACK) {
       expect(prop.meshyTaskId).toMatch(/^[0-9a-f-]{36}$/);
@@ -78,7 +121,17 @@ describe("studio-stage-mcp-asset-packs", () => {
     }
     expect(taskIds.size).toBe(STUDIO_STAGE_MESHY_PROP_PACK.length);
 
-    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(29);
+    expect(STUDIO_STAGE_GENRE_STARTER_BUNDLES).toHaveLength(30);
+    const walk = resolveGenreStarterBundleSpawnPlan("palace-pets", []);
+    expect(walk.map(item => item.id)).toEqual([
+      "tripo-stage-rofan-courtyard", "webtoon-ribbon-cat", "webtoon-scarf-corgi", "webtoon-strawberry-gelato",
+    ]);
+    expect(walk.slice(1).map(item => item.socketBinding?.slot)).toEqual(["floorSnap", "floorSnap", "rightHand"]);
+    expect(walk.reduce((sum, item) => sum + item.triangles, 0)).toBeLessThan(100_000);
+    for (const prop of walk.slice(1)) {
+      const thumb = readFileSync(path.join(repoRoot, "apps/web/public", prop.thumbnailUrl ?? ""));
+      expect(thumb.subarray(8, 12).toString()).toBe("WEBP");
+    }
     expect(resolveGenreStarterBundleSpawnPlan("graduation-photo", ["meshy-prop-handheld-smartphone"]).map(item => item.id))
       .toEqual(["tripo-stage-classroom-kit", "webtoon-peony-bouquet"]);
     const bundledIds = new Set(STUDIO_STAGE_GENRE_STARTER_BUNDLES.flatMap((bundle) => bundle.assetIds));
@@ -105,16 +158,16 @@ describe("studio-stage-mcp-asset-packs", () => {
 
     const cafePlan = resolveGenreStarterBundleSpawnPlan("modern-cafe-creator", []);
     expect(cafePlan.map((item) => item.id)).toEqual([
-      "tripo-stage-street-cafe",
-      "meshy-prop-cafe-espresso-machine",
+      "webtoon-coffeehouse",
+      "meshy-prop-cafe-bistro-table",
       "meshy-prop-open-laptop",
+      "meshy-prop-iced-coffee-cup",
     ]);
 
     const noirPlan = resolveGenreStarterBundleSpawnPlan("noir-detective-nightshift", [
       "tripo-stage-detective-office",
     ]);
     expect(noirPlan.map((item) => item.id)).toEqual([
-      "meshy-prop-atelier-desk-lamp",
       "meshy-prop-open-laptop",
       "meshy-prop-adventurer-goggles",
     ]);
@@ -138,7 +191,7 @@ describe("studio-stage-mcp-asset-packs", () => {
 
     const urbanPlan = resolveGenreStarterBundleSpawnPlan("urban-night-commute", []);
     expect(urbanPlan.map((item) => item.id)).toEqual([
-      "tripo-stage-convenience-store",
+      "webtoon-nightmart",
       "meshy-prop-street-vending-machine",
     ]);
 
@@ -152,8 +205,9 @@ describe("studio-stage-mcp-asset-packs", () => {
 
     const dessertPlan = resolveGenreStarterBundleSpawnPlan("boutique-dessert-cafe", []);
     expect(dessertPlan.map((item) => item.id)).toEqual([
-      "tripo-stage-street-cafe",
+      "webtoon-patisserie",
       "meshy-prop-cafe-cake-display",
+      "meshy-prop-convenience-counter",
       "meshy-prop-cafe-espresso-machine",
     ]);
 
@@ -187,14 +241,14 @@ describe("studio-stage-mcp-asset-packs", () => {
 
     const rooftopPlan = resolveGenreStarterBundleSpawnPlan("rooftop-afterschool-breeze", []);
     expect(rooftopPlan.map((item) => item.id)).toEqual([
-      "tripo-stage-classroom-kit",
+      "webtoon-rooftop",
       "meshy-prop-rooftop-steel-bench",
       "meshy-prop-fantasy-lantern",
       "meshy-prop-street-vending-machine",
     ]);
 
     const conveniencePlan = resolveGenreStarterBundleSpawnPlan("late-night-convenience", [
-      "tripo-stage-convenience-store",
+      "webtoon-nightmart",
     ]);
     expect(conveniencePlan.map((item) => item.id)).toEqual([
       "meshy-prop-convenience-counter",
@@ -222,13 +276,13 @@ describe("studio-stage-mcp-asset-packs", () => {
     ]);
 
     const rooftopBandPlan = resolveGenreStarterBundleSpawnPlan("rooftop-band-rehearsal", [
-      "tripo-stage-classroom-kit",
+      "webtoon-rooftop",
       "meshy-prop-iced-coffee-cup",
     ]);
     expect(rooftopBandPlan.map((item) => item.id)).toEqual([
       "meshy-prop-rooftop-steel-bench",
       "meshy-prop-electric-guitar",
-      "meshy-prop-katana-sheathed",
+      "meshy-prop-idol-wireless-mic",
     ]);
 
     const handheldAndBackBudget = evaluateStudioStageMcpPackBudget([

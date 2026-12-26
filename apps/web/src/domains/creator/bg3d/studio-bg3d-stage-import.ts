@@ -8,6 +8,7 @@ import type { planStageRecast } from "./studio-stage-recast";
 import { studioStageLocationLight } from "./studio-stage-location-light";
 import { planStageHandProp } from "./studio-stage-hand-prop";
 import type { StudioStageScenery } from "../contracts/studio-bg3d-scene-document-constants";
+import { resolveStudioBg3dEnvironmentSettings } from "../contracts/studio-bg3d-environment-settings";
 import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import { normalizeLighting } from "../contracts/studio-bg3d-scene-document-sections";
 import { studioLocationSky } from "./studio-stage-setting-backdrop";
@@ -57,6 +58,8 @@ export type StudioStageInitialCamera = Pick<StudioBg3dCameraSettings, "position"
   readonly scenery?: StudioStageScenery;
   readonly backdropOnly?: true;
   readonly frameInsideSet?: true;
+  /** 카드의 세로 화각을 기준으로 한 투영 범위와 가장 먼 꼭짓점까지의 깊이(m). 첫 배치에만 쓴다. */
+  readonly bundleFrame?: { readonly width: number; readonly height: number; readonly farDepth: number };
   readonly castGuide?: readonly [minX: number, maxX: number, cardLeft: number, cardRight: number, bottom: number, top: number];
 };
 
@@ -163,6 +166,18 @@ export function fitStudioStageInitialCamera(
   });
   if (!frame || camera.fovDegrees < 10 || camera.fovDegrees > 120
     || !isFiniteStudioBg3dNavigationView(camera)) return null;
+  if (camera.bundleFrame) {
+    const { width, height, farDepth } = camera.bundleFrame;
+    if (![width, height, farDepth].every(value => Number.isFinite(value) && value > 0)) return null;
+    // 묶음의 가까운 소품과 먼 배경 사이 원근을 지킨다. 카메라를 뒤로 빼면 세로 컷에서 안개 너머로 이동한다.
+    const scale = Math.max(width / frame.aspectRatio, height) * frame.scaleY;
+    const zoom = Math.min(100, Math.max(0.1, 1 / scale));
+    // 아주 좁은 창에서 가로로 내보내면 원고의 최소 줌을 넘는 분량만 화각으로 보정한다.
+    const fovDegrees = scale <= 10 ? camera.fovDegrees
+      : Math.atan(Math.tan(camera.fovDegrees * Math.PI / 360) * scale * zoom) * 360 / Math.PI;
+    if (fovDegrees > 120) return null;
+    return { ...DEFAULT_CAMERA, position: camera.position, target: camera.target, fovDegrees, zoom };
+  }
   if (frame.aspectRatio <= 1 && camera.castGuide) {
     const portrait = fitPortraitCast(camera, frame.aspectRatio, frame.scaleY);
     if (portrait) return portrait;
@@ -265,7 +280,7 @@ export function frameFirstStudioLocation(
   return after && isFiniteStudioBg3dNavigationView(after) ? { before: frame.view, after, rotation: model.rotation } : null;
 }
 
-type LocationSetting = Pick<StudioStageInitialCamera, "atmosphere" | "scenery"> & {
+type LocationSetting = Pick<StudioStageInitialCamera, "atmosphere" | "scenery" | "backdropOnly" | "bundleFrame"> & {
   readonly fog?: readonly [near: number, far: number];
 };
 
@@ -301,14 +316,17 @@ function initialStageLight(document: ImportScene["document"], camera: LocationSe
   const { atmosphere, scenery } = camera ?? {};
   if (!atmosphere || !hasDefaultStageLight(document)) return null;
   const { lighting } = document;
+  const backdrop = studioStageBackdrop(atmosphere, scenery, camera?.backdropOnly ? 0 : camera?.bundleFrame?.farDepth);
   return {
     background: {
-      ...document.background, ...studioStageBackdrop(atmosphere, scenery), ...(scenery && { stageScenery: scenery }),
+      ...document.background, ...backdrop, ...(scenery && { stageScenery: scenery }),
       ...(camera?.fog && { fogNear: camera.fog[0], fogFar: camera.fog[1] }),
     },
     lighting: normalizeLighting({
       ...lighting,
-      ambientColor: "#fff6ee", ambientIntensity: 1.55,
+      // 하늘의 색을 약하게 반사해 흰 털과 밝은 의상에도 명암이 남도록 한다.
+      environment: { ...resolveStudioBg3dEnvironmentSettings(lighting), intensity: 0.2 },
+      ambientColor: "#fff6ee", ambientIntensity: 1.25,
       key: { ...lighting.key, direction: [-3.2, 5.8, 3.2], color: "#ffe5c6", intensity: 1.8 },
       fill: { ...lighting.fill, direction: [2, 1.2, -2], color: "#d5e3ff", intensity: 0.93 },
     }),

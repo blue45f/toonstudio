@@ -2,7 +2,8 @@ import { STUDIO_STAGE_VRM_CHARACTER_CATALOG } from "./studio-stage-actor-catalog
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import type { Bg3dModelLibraryEntry } from "./bg3d-model-library";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK, STUDIO_STAGE_SELECTABLE_TRIPO_SET_PACK } from "./studio-stage-mcp-asset-packs";
-import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_FOLDER, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
+import { WEBTOON_STAGE_CAST, WEBTOON_STAGE_PROPS, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 interface ModelSource {
   readonly contentHash: string | null;

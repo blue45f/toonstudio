@@ -6,7 +6,7 @@ import { StudioStageAddCard } from "./StudioStageAddCard";
 import type { AddStageFurniture } from "./StudioStageSeatTools";
 import { tabletopChoices, type StageTabletop } from "./studio-stage-tabletop";
 import { planStageTabletop, selectedTabletop, type StageTabletopHost } from "./studio-stage-tabletop-scene";
-import { WEBTOON_STAGE_FOLDER } from "./studio-stage-webtoon-scenes";
+import { WEBTOON_STAGE_FOLDER } from "./studio-stage-illustrated-models";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 

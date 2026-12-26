@@ -6,6 +6,13 @@ import { createStudioBg3dThreePoseController } from "../../src/domains/creator/b
 import { disposeObject3DResources } from "../../src/domains/creator/bg3d/studio-bg3d-geometry-manifold-utils";
 import { placeStudioBg3dImportedModel } from "../../src/domains/creator/bg3d/studio-bg3d-import-placement";
 import { loadStudioBg3dMeshoptDecoder } from "../../src/domains/creator/bg3d/studio-bg3d-meshopt";
+import { planStageBundleLayout } from "../../src/domains/creator/bg3d/studio-stage-bundle-layout";
+import { attachStageConeStand, shouldShowStageConeStand } from "../../src/domains/creator/bg3d/studio-stage-cone-stand";
+import { WEBTOON_STAGE_FOLDER } from "../../src/domains/creator/bg3d/studio-stage-illustrated-models";
+import {
+  resolveGenreStarterBundleSpawnPlan, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
+} from "../../src/domains/creator/bg3d/studio-stage-mcp-asset-packs";
+import { repairStagePatisserieSurface } from "../../src/domains/creator/bg3d/studio-stage-patisserie-surface";
 import { createStudioStagePaving } from "../../src/domains/creator/bg3d/studio-stage-paving";
 import { STAGE_SKY_BY_ID, studioStageBackdrop } from "../../src/domains/creator/bg3d/studio-stage-sky";
 import { createStudioStageScenery } from "../../src/domains/creator/bg3d/studio-stage-surroundings";
@@ -15,14 +22,16 @@ import {
   type StudioWebtoonScene, type WebtoonStageActor,
 } from "../../src/domains/creator/bg3d/studio-stage-webtoon-scenes";
 
+import type { StageSpawnSpec } from "../../src/domains/creator/bg3d/studio-stage-actor-spawner";
+
 const WIDTH = 960, HEIGHT = 612;
 const MAX_THUMBNAIL = 48 * 1024, MAX_SHOT = 96 * 1024, MAX_COMPOSITE = 160 * 1024;
 type Member = ReturnType<typeof planWebtoonStageScene>[number];
 
-function light(scene: THREE.Scene, { atmosphere, scenery }: StudioWebtoonScene) {
+function light(scene: THREE.Scene, { atmosphere, scenery }: Pick<StudioWebtoonScene, "atmosphere" | "scenery">, depth?: number) {
   if (scenery === "plain") throw new Error("장면의 원경을 지정하세요.");
   const sky = STAGE_SKY_BY_ID[atmosphere];
-  const fog = studioStageBackdrop(atmosphere);
+  const fog = studioStageBackdrop(atmosphere, scenery, depth);
   scene.fog = new THREE.Fog(fog.fogColor, fog.fogNear, fog.fogFar);
   const [r, g, b] = sky.zenith;
   const gradient = new THREE.ShaderMaterial({
@@ -46,8 +55,12 @@ function light(scene: THREE.Scene, { atmosphere, scenery }: StudioWebtoonScene) 
   geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   scene.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })));
+  studioLighting(scene, sky.floor, createStudioStagePaving(scenery));
+}
+
+function studioLighting(scene: THREE.Scene, color: string, map: THREE.Texture | null) {
   const plane = new THREE.Mesh(new THREE.PlaneGeometry(66, 66),
-    new THREE.MeshStandardMaterial({ color: sky.floor, roughness: 1, map: createStudioStagePaving(scenery) }));
+    new THREE.MeshStandardMaterial({ color, roughness: 1, map }));
   plane.rotation.x = -Math.PI / 2;
   plane.position.y = -0.003;
   plane.receiveShadow = true;
@@ -63,11 +76,12 @@ function light(scene: THREE.Scene, { atmosphere, scenery }: StudioWebtoonScene) 
   scene.add(plane, key, fill, new THREE.HemisphereLight(0xfffbfa, 0xffe8d7, 1.63));
 }
 
-async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: Member) {
+async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: StageSpawnSpec) {
   // CLI가 기기별 GLB 검증을 통과한 사본만 한 번씩 제공한다.
   const response = await fetch(entry.assetUrl);
   if (!response.ok) throw new Error(`장면 모델을 읽지 못했어요 (${entry.id}).`);
   const { scene: root } = await loader.parseAsync(await response.arrayBuffer(), "");
+  repairStagePatisserieSurface(root, "sha256:" + entry.sha256);
   const group = new THREE.Group().add(root);
   scene.add(group);
   root.traverse(node => {
@@ -75,10 +89,13 @@ async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: Mem
   });
   const rig = createStudioBg3dThreePoseController(root);
   const casting = entry.kind === "rigged-character";
+  let releaseStand: (() => void) | undefined;
   return {
     group,
-    place({ positionOffset, rotationYRadians, poseId }: Member) {
+    place({ positionOffset, rotationYRadians, poseId }: StageSpawnSpec) {
       // 다른 자리에 같은 모델을 다시 놓을 때 이전 자세와 스케일을 측정에 섞지 않는다.
+      releaseStand?.();
+      releaseStand = undefined;
       group.position.set(0, 0, 0);
       group.rotation.set(0, 0, 0);
       group.scale.setScalar(1);
@@ -93,6 +110,7 @@ async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: Mem
         },
       );
       if (casting && !placed.pose?.joints.length) throw new Error(`배역의 포즈를 적용하지 못했어요 (${entry.id}).`);
+      if (shouldShowStageConeStand("sha256:" + entry.sha256, placed)) releaseStand = attachStageConeStand(root);
       rig.applyFromRestPose(placed.pose);
       group.position.fromArray(placed.position);
       group.rotation.set(...placed.rotation);
@@ -160,7 +178,61 @@ function overlap(left: Mask, right: Mask) {
   return { left: left.actor, right: right.actor, pixels, xmin, ymin, xmax, ymax };
 }
 
-export async function renderStudioSceneIllustrations(id: string) {
+function rendererForCards() {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(WIDTH, HEIGHT, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  return renderer;
+}
+
+function renderCard(renderer: THREE.WebGLRenderer, scene: THREE.Scene, view: StageSpawnSpec["initialCamera"]) {
+  if (!view) throw new Error("장면 카메라가 없어요.");
+  const camera = new THREE.PerspectiveCamera(view.fovDegrees, WIDTH / HEIGHT, 0.018, 80);
+  camera.position.fromArray(view.position);
+  camera.lookAt(...view.target);
+  renderer.render(scene, camera);
+  const gl = renderer.getContext();
+  if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR || !renderer.info.render.triangles) {
+    throw new Error("WebGL2 장면 렌더링에 실패했어요.");
+  }
+}
+
+function releaseCard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+  scene.traverse(node => {
+    if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose();
+    if (node instanceof THREE.DirectionalLight) node.shadow.dispose();
+  });
+  disposeObject3DResources(scene);
+  renderer.dispose();
+}
+
+/** 장르 카드는 원고에 첫 묶음을 넣을 때의 실제 배치와 구도만 보여 준다. */
+async function renderBundle(id: string) {
+  const preset = STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.find(bundle => bundle.id === id);
+  const plan = planStageBundleLayout(resolveGenreStarterBundleSpawnPlan(id, []));
+  if (!preset || plan.length !== preset.assetIds.length) throw new Error("장르 묶음의 배치를 확인하세요.");
+  const loader = new GLTFLoader().setMeshoptDecoder(await loadStudioBg3dMeshoptDecoder());
+  const scene = new THREE.Scene();
+  const renderer = rendererForCards();
+  try {
+    const camera = plan[0]?.initialCamera;
+    if (!camera?.atmosphere || !camera.scenery) throw new Error("장르 묶음의 원경이 없어요. " + id);
+    light(scene, { atmosphere: camera.atmosphere, scenery: camera.scenery }, camera.bundleFrame?.farDepth);
+    for (const item of plan) (await loadMember(scene, loader, item)).place(item);
+    renderCard(renderer, scene, camera);
+    const small = canvas(WIDTH / 2, HEIGHT / 2);
+    small.drawImage(renderer.domElement, 0, 0, small.canvas.width, small.canvas.height);
+    const file = await encode(`${WEBTOON_STAGE_FOLDER}/catalog/${id}.webp`, small.canvas, MAX_THUMBNAIL);
+    return { preset, files: [file], checkedPairs: 0, overlaps: [] };
+  } finally {
+    releaseCard(scene, renderer);
+  }
+}
+
+export async function renderStudioSceneIllustrations(id: string, bundle = false) {
+  if (bundle) return renderBundle(id);
   const preset = WEBTOON_STAGE_SCENES.find(scene => scene.id === id);
   if (!preset) throw new Error("촬영할 장면을 찾지 못했어요.");
   const plan = planWebtoonStageScene(preset, "desktop", true);
@@ -175,14 +247,9 @@ export async function renderStudioSceneIllustrations(id: string) {
   const small = canvas(WIDTH / 2, HEIGHT / 2);
   const cutout = canvas(WIDTH, HEIGHT, true);
   const scene = new THREE.Scene();
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = rendererForCards();
   try {
     light(scene, preset);
-    renderer.setSize(WIDTH, HEIGHT, false);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    const camera = new THREE.PerspectiveCamera(31, WIDTH / HEIGHT, 0.018, 80);
     const actors = new Map<string, Awaited<ReturnType<typeof loadMember>>>();
     for (const item of set) (await loadMember(scene, loader, item)).place(item);
 
@@ -194,15 +261,7 @@ export async function renderStudioSceneIllustrations(id: string) {
         actors.set(item.entry.id, model);
         model.place(item);
       }
-      camera.position.fromArray(view.position);
-      camera.lookAt(...view.target);
-      camera.fov = view.fovDegrees;
-      camera.updateProjectionMatrix();
-      renderer.render(scene, camera);
-      const gl = renderer.getContext();
-      if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR || !renderer.info.render.triangles) {
-        throw new Error("WebGL2 장면 렌더링에 실패했어요.");
-      }
+      renderCard(renderer, scene, view);
       full.drawImage(renderer.domElement, 0, 0);
     }
 
@@ -248,11 +307,6 @@ export async function renderStudioSceneIllustrations(id: string) {
     }
     return { preset, files, checkedPairs, overlaps };
   } finally {
-    scene.traverse(node => {
-      if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose();
-      if (node instanceof THREE.DirectionalLight) node.shadow.dispose();
-    });
-    disposeObject3DResources(scene);
-    renderer.dispose();
+    releaseCard(scene, renderer);
   }
 }

@@ -536,12 +536,12 @@ export function StudioBg3dLightingStudio({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <h3 id={`${panelId}-hdri-env-title`} className="text-xs font-bold text-fg">
-                {copy("HDRI 환경광(IBL) 맵 · 회전 · 세기", "HDRI IBL map · rotation · intensity")}
+                {copy("하늘과 반사광", "Sky and reflections")}
               </h3>
-              <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
+              <p className="mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                 {copy(
-                  "절차 파노라마 대신 실제 Poly Haven CC0 등거리 HDRI(.hdr 1k/2k)를 선택해 PBR 반사·환경광과 배경 하늘을 제어해요.",
-                  "Switch from procedural panorama to bundled Poly Haven CC0 equirectangular HDRIs (.hdr 1k/2k) for PBR reflections and sky.",
+                  "하늘의 밝기를 유지하면서 인물과 배경에 반사되는 빛을 조절해요.",
+                  "Adjust the light reflected by characters and scenery while keeping the sky at its current brightness.",
                 )}
               </p>
             </div>
@@ -557,7 +557,7 @@ export function StudioBg3dLightingStudio({
           >
             <button
               type="button"
-              aria-label={copy("절차 파노라마 환경광 선택", "Select procedural panorama IBL")}
+              aria-label={copy("장면 하늘의 반사광 사용", "Use the scene sky for reflections")}
               aria-pressed={envSettings.source === "procedural"}
               disabled={disabled}
               data-testid="bg3d-hdri-map-procedural"
@@ -570,12 +570,12 @@ export function StudioBg3dLightingStudio({
             >
               <span className="flex items-center justify-between gap-1">
                 <span className="truncate text-xs font-bold">
-                  {copy("절차 파노라마 (기본)", "Procedural sky")}
+                  {copy("장면 하늘", "Scene sky")}
                 </span>
                 {envSettings.source === "procedural" ? <Check size={12} className="shrink-0" aria-hidden /> : null}
               </span>
               <span className="truncate text-xs text-fg-3">
-                {copy("하늘 프리셋 합성 환경광", "Synthesized sky gradient IBL")}
+                {copy("현재 하늘색 반영", "Match the sky color")}
               </span>
             </button>
             {STUDIO_BG3D_HDRI_ENVIRONMENT_ASSETS.map((asset) => {
@@ -615,7 +615,8 @@ export function StudioBg3dLightingStudio({
 
           <LtRangeControl
             id={`${panelId}-hdri-env-intensity`}
-            label={copy("HDRI 환경광 세기", "HDRI IBL intensity")}
+            label={envSettings.source === "hdri" ? copy("HDRI 환경광 세기", "HDRI IBL intensity")
+              : copy("하늘 반사광 세기", "Sky reflection intensity")}
             min={STUDIO_BG3D_ENVIRONMENT_INTENSITY_MIN}
             max={STUDIO_BG3D_ENVIRONMENT_INTENSITY_MAX}
             step={0.05}
@@ -630,7 +631,7 @@ export function StudioBg3dLightingStudio({
             onChange={(intensity) => updateEnvironment({ intensity })}
             onChangeEnd={onCommitLightingHistory}
           />
-          <LtRangeControl
+          {envSettings.source === "hdri" && <LtRangeControl
             id={`${panelId}-hdri-env-rotation`}
             label={copy("HDRI 수평 회전", "HDRI horizontal rotation")}
             min={0}
@@ -641,8 +642,8 @@ export function StudioBg3dLightingStudio({
             disabled={disabled}
             onChange={(rotationDegrees) => updateEnvironment({ rotationDegrees })}
             onChangeEnd={onCommitLightingHistory}
-          />
-          <LtToggleRow
+          />}
+          {envSettings.source === "hdri" && <LtToggleRow
             label={copy("HDRI 배경 하늘 표시", "Show HDRI as background sky")}
             checked={envSettings.useAsBackground}
             disabled={disabled}
@@ -650,7 +651,7 @@ export function StudioBg3dLightingStudio({
               updateEnvironment({ useAsBackground });
               onCommitLightingHistory?.();
             }}
-          />
+          />}
         </section>
 
         <div className="flex items-start justify-between gap-3">

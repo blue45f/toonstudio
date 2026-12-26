@@ -380,6 +380,29 @@ describe("장면 도우미에서 캐릭터 배치", () => {
     expect(h.updateCustomModelTransform).not.toHaveBeenCalled();
   });
 
+  it("손의 소품까지 고르면 인물 좌표를 표시하고, 소품을 분리한 직후에는 수치 이동을 취소한다", () => {
+    const lead = { id: "lead", modelId: "stage-vrm-lumi", position: [0.3, 0, 0] as const, rotation: [0, 0, 0] as const };
+    const cup = { id: "cup", modelId: "cup-file" };
+    const held = { ...cup, parentId: lead.id, handGrip: { side: "left" as const } };
+    const move = vi.fn();
+    let attached = true;
+    const h = arrangeHost({
+      customModels: [lead, held], selectedIds: new Set([lead.id, cup.id]), nudgeSceneSelection: move,
+      getCustomModels: () => [lead, attached ? held : cup],
+    });
+    render(<DialogueTools h={h} />);
+    fireEvent.click(screen.getByText(/조금씩 이동/u));
+    expect(screen.getByText("30 cm")).toBeTruthy();
+    expect(screen.getByText(/손에 든 소품은 인물과 함께/)).toBeTruthy();
+    const button = screen.getByRole("button", { name: "가로 -10 cm" });
+    fireEvent.click(button);
+    expect(move).toHaveBeenCalledExactlyOnceWith("x", -1);
+    attached = false;
+    fireEvent.click(button);
+    expect(move).toHaveBeenCalledOnce();
+    expect(screen.getByText(/배치가 바뀌었어요/u)).toBeTruthy();
+  });
+
   it("손에 든 소품은 수치 이동과 회전을 막고 한영 분리 방법을 안내한다", () => {
     const move = vi.fn();
     const cup = { id: "cup", name: "컵", modelId: "cup-file" };
@@ -509,7 +532,7 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
     expect(screen.getByRole("alert").textContent).toContain("정렬하지 못했어요");
   });
 
-  it("수평 위치가 겹치거나 부모 좌표를 쓰면 제자리 회전만 막고 이유를 표시한다", () => {
+  it("발 위치가 겹치면 제자리 회전만 막고, 그룹 안이나 숨김 레이어의 인물은 정렬도 막는다", () => {
     const h = arrangeHost({ customModels: [a, { ...b, position: [-1, 0.7, 1] }] });
     const { rerender } = render(<DialogueTools h={h} />);
     expect(turn()).toHaveProperty("disabled", true);
@@ -518,6 +541,13 @@ describe("배치와 구도에서 공유하는 대화 인물", () => {
     rerender(<DialogueTools h={{ ...h, customModels: [a, { ...b, parentId: "platform" }] }} />);
     expect(turn()).toHaveProperty("disabled", true);
     expect(screen.getByText(/상위 물체가 있는 인물/)).toBeTruthy();
+    expect(align()).toHaveProperty("disabled", true);
+    rerender(<DialogueTools h={{ ...h, customModels: [a, b], effectivelyVisibleLayerIds: new Set([a.id]) }} />);
+    expect(screen.getByText(/숨긴 인물의 레이어/)).toBeTruthy();
+    expect(turn()).toHaveProperty("disabled", true);
+    expect(align()).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: /비스듬히 ·/ })).toHaveProperty("disabled", true);
+    expect(screen.getByRole("button", { name: /나란히 ·/ })).toHaveProperty("disabled", true);
     expect(h.commitStageFormation).not.toHaveBeenCalled();
   });
 

@@ -9,6 +9,7 @@ import { collectStudioBg3dGlbTexturePaintTargets, applyStudioBg3dGlbTexturePaint
 import { createStudioBg3dPrimitiveEditLineArtAdapter } from "./studio-bg3d-primitive-edit-material-runtime";
 import type { StudioBg3dMaterialRendering } from "./useStudioBg3dMaterialRendering";
 import { installStudioBg3dAlphaShadows } from "./studio-bg3d-alpha-shadows";
+import { attachStageConeStand, shouldShowStageConeStand } from "./studio-stage-cone-stand";
 
 export function useStudioBg3dModelSurfaceMaterials(input: {
   readonly clone: StudioBg3dEditableThreeClone | null;
@@ -22,13 +23,16 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
   const { clone, sourceRoot, rendering, missingTextures, lineArt, renderer } = input;
   const { id, modelId, materialOverride, materialSlots, modelTexturePaint } = input.instance;
   const hash = rendering?.attachmentHashes.get(modelId);
+  const showConeStand = shouldShowStageConeStand(hash, input.instance);
   const status = rendering?.status, editing = rendering?.editing;
   // 연결할 표면이 없는 모델은 다른 모델의 원본 목록이나 이미지의 교체에 의존하지 않는다.
   const sources = editing || materialSlots ? rendering?.sources : undefined;
   const images = editing || materialSlots ? rendering?.images : undefined;
   const materialToken = useMemo(() => ({
     clone, sourceRoot, id, modelId, materialOverride, materialSlots, hash, status, editing, sources, images, missingTextures, lineArt, renderer,
-  }), [clone, sourceRoot, id, modelId, materialOverride, materialSlots, hash, status, editing, sources, images, missingTextures, lineArt, renderer]);
+    showConeStand,
+  }), [clone, sourceRoot, id, modelId, materialOverride, materialSlots, hash, status, editing, sources, images, missingTextures, lineArt, renderer,
+    showConeStand]);
   const token = useMemo(() => ({ materialToken, modelTexturePaint }), [materialToken, modelTexturePaint]);
   const active = useRef<{
     materialToken: object;
@@ -74,6 +78,8 @@ export function useStudioBg3dModelSurfaceMaterials(input: {
         cleanup.push(() => application.dispose());
         if (modelTexturePaint.targets.some((target) => !application.appliedTargetKeys.includes(target.targetKey))) throw new Error("표면 페인트를 모두 적용하지 못했어요.");
       }
+      // 사용자 재질 슬롯과 채색 대상은 원본 GLB에만 연결한다.
+      if (materialToken.showConeStand) cleanup.push(attachStageConeStand(clone.root));
       const lineAdapter = createStudioBg3dPrimitiveEditLineArtAdapter(clone.root);
       cleanup.push(() => lineAdapter.dispose());
       lineAdapter.setEnabled(lineArt === true);
