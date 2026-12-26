@@ -125,6 +125,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         const firstTitle = await preview.locator("strong").innerText();
         await activate(assistant.getByRole("button", { name: "다음 장면 보기", exact: true }));
         await expect(preview.locator("strong")).not.toHaveText(firstTitle);
+        // 제목이 먼저 바뀐다. 브라우저가 화면 폭에 맞는 picture 원본을 선택하고 표시한 뒤 검사한다.
+        await expect.poll(() => preview.locator("picture img").evaluateAll(images =>
+          images.length === 1 && images.every(img => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)),
+        { timeout: PREPARE }).toBe(true);
         await checkStageAssistantLayout(page, info, "choose-another");
         await page.screenshot({ path: info.outputPath("choose-another.png") });
         await activate(assistant.getByRole("button", { name: "이전 장면 보기", exact: true }));
