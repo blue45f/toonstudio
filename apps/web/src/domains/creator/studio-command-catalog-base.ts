@@ -1215,7 +1215,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({ id: "window.density-focus", labels: [ko("집중 작업"), en("Focus layout")],
       aliases: [ours("슈퍼심플"), ours("화면 구성 집중"), ours("집중"), procreate("Minimal UI")], origins: [menu("window/density-focus")] }),
     defineCommand({ id: "window.density-full", labels: [ko("전체 레이아웃"), en("Full layout")],
-      aliases: [ours("전체 레이아웃"), ours("화면 구성 전체")], origins: [menu("window/density-full")] }),
+      aliases: [ours("전체 기능"), ours("화면 구성 전체")], origins: [menu("window/density-full")] }),
     defineCommand({ id: "window.all-tools", labels: [ko("모든 도구 보기", "레일에 없는 도구까지 한 창에서 골라요."), en("All tools")],
       aliases: [ours("모든 도구"), ours("전체 도구"), ours("도구 목록")], origins: [menu("window/all-tools")] }),
     defineCommand({
