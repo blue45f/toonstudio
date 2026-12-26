@@ -32,6 +32,7 @@ export function readStageCastFrame(host: StudioStageSpawnerHostLike) {
   return {
     view: view && view.position.every(Number.isFinite) && view.target.every(Number.isFinite) ? view : undefined,
     viewportAspect: live?.viewportAspect ?? 960 / 612,
+    measured: Boolean(live && Number.isFinite(live.viewportAspect) && live.viewportAspect > 0),
     wide: (live?.viewportAspect ?? 0) >= 1 && (document?.output?.exportAspectRatio ?? 1) >= 1,
   };
 }
@@ -96,7 +97,7 @@ export function placeBundleCast(
   });
   if (!rooms.size) return;
 
-  const { view, viewportAspect } = readStageCastFrame(host);
+  const { view, viewportAspect, measured } = readStageCastFrame(host);
   const right = (view && stageScreenRight(view)) ?? { x: 1, z: 0 };
   const toward = stageTowardCamera(right);
   const eye = view ? view.position[0] * toward.x + view.position[2] * toward.z : Infinity;
@@ -122,7 +123,7 @@ export function placeBundleCast(
     const front = center + depth;
     const half = Math.abs(right.x) * w + Math.abs(right.z) * d;
     const distance = selected?.has(id) ? -1 : Math.hypot(x - (view?.target[0] ?? 0), z - (view?.target[2] ?? 0));
-    objects.push({ id, across, front, half, distance });
+    objects.push({ id, across, front, half, distance, x, y: (min[1] + max[1]) / 2, z });
   }
   const room = objects.filter(item => rooms.has(item.id)).sort((a, b) => a.distance - b.distance)[0];
   if (!room) return [];
@@ -133,6 +134,31 @@ export function placeBundleCast(
   const camera = new PerspectiveCamera(50, viewportAspect);
   const canProject = view && applyStudioBg3dViewToThreeCamera(camera, null, view);
   const corner = new Vector3();
+  // 탁자 위의 작은 소품이 인물 뒤로 가려지지 않게 화면에 보이는 너비를 한 번만 계산한다.
+  const propsInFrame: { left: number; right: number }[] = [];
+  if (measured && canProject && frame && heights.length === 1) {
+    for (const item of objects) {
+      if (rooms.has(item.id) || item.half > 0.55 || item.half < 0.01 || item.y >= heights[0]) continue;
+      const { x, y, z, half } = item;
+      corner.set(x, y, z).project(camera);
+      if (Math.abs(corner.z) >= 1 || Math.abs(corner.y) * frame.scaleY > 1 || Math.abs(corner.x) * frame.scaleX > 1) continue;
+      const left = corner.set(x - right.x * half, y, z - right.z * half).project(camera).x;
+      const end = corner.set(x + right.x * half, y, z + right.z * half).project(camera).x;
+      if (end > left) propsInFrame.push({ left, right: end });
+    }
+  }
+  const obscured = ([x, , z]: Point) => {
+    if (!propsInFrame.length) return 0;
+    const y = heights[0] * 0.5;
+    const left = corner.set(x - right.x * radius, y, z - right.z * radius).project(camera).x;
+    const end = corner.set(x + right.x * radius, y, z + right.z * radius).project(camera).x;
+    let overlap = 0;
+    for (const item of propsInFrame) {
+      const cover = Math.max(0, Math.min(end, item.right) - Math.max(left, item.left));
+      overlap += cover / (item.right - item.left);
+    }
+    return Math.min(1.15, overlap);
+  };
   const extent = ([x, , z]: Point, height: number) => {
     if (!canProject || !frame) return 0;
     // 중심만 확인하면 신발이나 관자놀이가 잘린다. 화면을 따라 좌우·앞뒤 끝을 한 번씩 투영한다.
@@ -144,11 +170,15 @@ export function placeBundleCast(
     }
     return edge;
   };
-  let best: { score: number; points: Point[] } | undefined;
+  let best: { score: number; points: Point[]; cropped: boolean } | undefined;
   // 낮은 책상을 가까이 찍은 컷에서는 정면에 서면 신발이 잘릴 수 있어 책상 양옆도 본다.
   const span = room.half + radius;
-  const slots = heights.length === 2 ? [[-0.56, 0.56], [-0.88, 0.88], [-1.22, 1.22]] : [[0]];
-  for (const pair of slots) for (const offset of floorOffsets) {
+  // 좁은 세로 구도에서도 두 사람을 담을 수 있도록 화면 중앙과 짧은 대화 거리도 확인한다.
+  const slots = heights.length === 2 ? [[-0.56, 0.56], [-0.88, 0.88], [-1.22, 1.22], [-0.39, 0.39]] : [[0]];
+  const center = view ? view.target[0] * right.x + view.target[2] * right.z - room.across : 0;
+  const offsets = heights.length === 2 && Math.abs(center) < MARK_STEP && Math.abs(center) > 0.001
+    ? [...floorOffsets, center] : floorOffsets;
+  for (const pair of slots) for (const offset of offsets) {
     const columns = pair.map(slot => room.across + offset + slot);
     const beside = columns.every(x => Math.abs(x - room.across) >= span - 1e-6);
     let front = room.front - (beside ? 0.5 : 0);
@@ -162,8 +192,12 @@ export function placeBundleCast(
     const crop = Math.max(0, ...points.flatMap((p, j) => [extent(p, 0) - 0.96, extent(p, heights[j]) - 0.92]));
     // 화면에서 머리·발이 잘리는 후보를 뒤로 미룬 뒤 정면에 가깝고 대화 거리가 짧은 자리부터 고른다.
     const lateral = Math.abs(offset) === MIN_CAST_DISTANCE ? MARK_STEP * 2 : Math.abs(offset);
-    const score = depth + lateral + 24 * crop + (beside ? 0.8 : 0) + Math.abs(pair[0]) * 0.65;
-    if (!best || score < best.score) best = { score, points };
+    const distanceCost = pair[0] === -0.39 ? 0.85 : Math.abs(pair[0]) * 0.65;
+    const score = depth + lateral + 24 * crop + (beside ? 0.8 : 0) + distanceCost + obscured(points[0]);
+    const cropped = crop > 0;
+    if (!best || (best.cropped && !cropped) || (best.cropped === cropped && score < best.score)) {
+      best = { score, points, cropped };
+    }
   }
   if (!best) return [];
   const [left, rightPoint] = best.points;

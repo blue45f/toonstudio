@@ -90,6 +90,28 @@ describe("장르 공간에 배우를 추가할 때의 발 위치", () => {
     }
   }, 30_000);
 
+  it.each(["desktop", "mobile"] as const)("%s의 탐정 사무실에서 서윤이 노트북을 가리지 않는 쪽에 선다", async profile => {
+    const entries = resolveGenreStarterBundleSpawnPlan("noir-detective-nightshift", [], profile);
+    const aspect = profile === "desktop" ? 949 / 721 : 340 / 280;
+    const { host, roots, view } = await placed(planStageBundleLayout(entries), new Map(), aspect);
+    const camera = new PerspectiveCamera(50, aspect);
+    expect(applyStudioBg3dViewToThreeCamera(camera, null, view)).toBe(true);
+    const actor = placeBundleCast(host, [], [1.65])?.[0];
+    const laptop = roots.get("meshy-prop-open-laptop");
+    if (!actor || !laptop) throw new Error("서윤과 탐정 책상의 노트북이 필요해요.");
+    const bounds = new Box3().setFromObject(laptop, true);
+    const [x, , z] = actor.position;
+    const body = new Box3(new Vector3(x - 0.24, 0, z - 0.18), new Vector3(x + 0.24, 1.65, z + 0.18));
+    const span = ({ min, max }: Box3) => {
+      const xs = [min.x, max.x].flatMap(a => [min.y, max.y].flatMap(b =>
+        [min.z, max.z].map(c => new Vector3(a, b, c).project(camera).x)));
+      return [Math.min(...xs), Math.max(...xs)];
+    };
+    const [left, right] = span(body), [start, end] = span(bounds);
+    expect(right < start || end < left).toBe(true);
+    expect(placeBundleCast(host, [], [1.65])?.[0]).toEqual(actor);
+  });
+
   it.each(["desktop", "mobile"] as const)("%s의 도구 패널을 뺀 실제 뷰포트와 가로·세로 구도에서 머리와 발끝을 담는다", async profile => {
     const cache = new Map<string, Group>();
     for (const [id, plan] of spacePlans(profile)) {
