@@ -44,6 +44,17 @@ function insertBeforeSentence(scene: ScriptScene, at: number, lines: string[]) {
   scene.text = [prefix.slice(0, start).trimEnd(), ...lines, scene.text.slice(start)].filter(Boolean).join("\n");
 }
 
+/** 앞 장면의 마지막 문장이 결말이면 다음 장면 제목을 기준으로 찾은 사건도 그 앞에 둔다. */
+function putBeforeEnding(scenes: ScriptScene[], scene: ScriptScene | undefined, lines: string[], end: string) {
+  if (!end || !scene?.text.endsWith(end)) return false;
+  if (!scene.heading && scene.text === end) {
+    scenes.splice(scenes.indexOf(scene), 0, { heading: null, text: lines.join("\n") });
+  } else {
+    insertBeforeSentence(scene, scene.text.length - end.length, lines);
+  }
+  return true;
+}
+
 function addMissingEvents(scenes: ScriptScene[], events: PlannedEvent[], end: string) {
   let previous: ScriptScene | undefined;
   const pending: string[] = [];
@@ -55,11 +66,8 @@ function addMissingEvents(scenes: ScriptScene[], events: PlannedEvent[], end: st
     if (pending.length) {
       if (scene.heading?.includes(text)) {
         const before = scenes[scenes.indexOf(scene) - 1];
-        if (before && end && (before.text === end || before.text.endsWith(end))) {
-          if (before.text === end) scenes.splice(scenes.indexOf(before), 0, { heading: null, text: pending.join("\n") });
-          else insertBeforeSentence(before, before.text.length - end.length, pending);
-        } else if (before) before.text += `\n${pending.join("\n")}`;
-        else scenes.unshift({ heading: null, text: pending.join("\n") });
+        if (!before) scenes.unshift({ heading: null, text: pending.join("\n") });
+        else if (!putBeforeEnding(scenes, before, pending, end)) before.text += `\n${pending.join("\n")}`;
       } else {
         insertBeforeSentence(scene, scene.text.indexOf(text), pending);
       }
@@ -70,12 +78,8 @@ function addMissingEvents(scenes: ScriptScene[], events: PlannedEvent[], end: st
   if (!pending.length) return;
 
   // 남은 사건은 마지막으로 찾은 사건에 이어 쓰되, 같은 장면에 마무리가 있으면 그 앞에 둔다.
-  const scene = previous ?? scenes[0];
-  if (end && scene?.text === end) {
-    scenes.splice(scenes.indexOf(scene), 0, { heading: null, text: pending.join("\n") });
-  } else if (end && scene?.text.endsWith(end)) {
-    insertBeforeSentence(scene, scene.text.length - end.length, pending);
-  } else if (previous) {
+  if (putBeforeEnding(scenes, previous ?? scenes[0], pending, end)) return;
+  if (previous) {
     previous.text += `\n${pending.join("\n")}`;
   } else {
     scenes.splice(1, 0, { heading: null, text: pending.join("\n") });

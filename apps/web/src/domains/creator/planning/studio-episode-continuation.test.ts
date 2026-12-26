@@ -155,6 +155,18 @@ describe("다음 화 줄거리 기획", () => {
       .toBe("교실 불이 꺼진다. 해나가 송신기를 찾는다. 신호의 도착 수화기가 울린다. 지후가 전화를 받는다.");
   });
 
+  it("다음 장면 제목에서 사건을 찾아도 빠진 사건은 이전 장면의 결말보다 앞에 놓는다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const cliffhanger = "신호가 끊긴다.";
+    const turningPoints = ["해나가 주파수를 바꾼다.", "마지막 구조 신호"];
+    for (const intro of ["", "지후가 무전기를 켠다. "]) {
+      const synopsis = `장면 1 — 등대\n${intro}${cliffhanger}\n\n장면 2 — 마지막 구조 신호\n누군가 창을 두드린다.`;
+      const script = scriptFromEpisodePlan({ ...plan, synopsis, openingHook: "", cliffhanger, turningPoints }, true);
+      expect(script?.body.replace(/^장면 \d+ — /gmu, "").replace(/\n+/gu, " "))
+        .toBe(`등대 ${intro}해나가 주파수를 바꾼다. 신호가 끊긴다. 마지막 구조 신호 누군가 창을 두드린다.`);
+    }
+  });
+
   it("방금 추가한 사건 속 표현과 같은 후속 사건을 빠뜨리지 않는다", () => {
     const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
     const turningPoints = ["복도에서 불이 켜진다.", "해나가 방에 들어선다.", "불이 켜진다."];

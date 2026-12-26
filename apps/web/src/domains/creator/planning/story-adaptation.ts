@@ -1,4 +1,5 @@
 import { MAX_STORY_PANELS, type StoryPanelPreview } from "./story-panel-count";
+import { INITIAL_SCRIPT_CHAPTER_ID } from "./story-panel-source";
 import { hasScriptCue, type ScriptCueId } from "./script-word-cues";
 import { readStudioStorySceneSources } from "./studio-story-scene-source";
 import { createEmptyStudioWriterRoomDocument, normalizeStudioWriterRoomDocument, type StudioWriterRoomDocument } from "../studio-writer-room";
@@ -53,7 +54,7 @@ export function createStudioStoryDevelopmentDocument(now = new Date()): StudioSt
     logline: "",
     synopsis: "",
     chapters: Object.freeze([
-      Object.freeze({ id: "chapter-1", title: "1화", body: "", status: "draft" as const }),
+      Object.freeze({ id: INITIAL_SCRIPT_CHAPTER_ID, title: "1화", body: "", status: "draft" as const }),
     ]),
     updatedAt: now.toISOString(),
   });

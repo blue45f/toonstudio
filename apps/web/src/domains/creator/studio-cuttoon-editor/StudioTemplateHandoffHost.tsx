@@ -8,6 +8,7 @@ import {
   studioTemplateById,
 } from "../project/template-catalog";
 import { updateStudioProjectFeatureSuite } from "../project/project-feature-suite-store";
+import { initialScriptPanels } from "../planning/story-panel-source";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 
 const STUDIO_TEMPLATE_APPLIED_EVENT = "toonspectrum:studio-template-applied";
@@ -138,7 +139,7 @@ export function StudioTemplateHandoffHost() {
       projectId,
       (current) => ({
         ...current,
-        storyBeats: storyBeats ?? current.storyBeats,
+        storyBeats: storyBeats ? initialScriptPanels(storyBeats) : current.storyBeats,
         design: {
           ...current.design,
           template: template.definition,
