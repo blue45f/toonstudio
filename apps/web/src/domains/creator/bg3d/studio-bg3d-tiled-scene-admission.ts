@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { assertStudioBg3dRenderEffectsUnsupported } from "./studio-bg3d-render-effects-registry";
-import { hideStudioBg3dCaptureExcludedObjects } from "./studio-bg3d-capture-exclusion";
+import { hideStudioBg3dCaptureExcludedObjects, isStudioBg3dEyeHighlight } from "./studio-bg3d-capture-exclusion";
 import { isStudioMToonRasterMaterial } from "../mesh-materials/studio-mtoon-raster-scope";
 import type { StudioMToonMaterialBackend } from "../mesh-materials/studio-mtoon-runtime-identity";
 /** Viewport-dependent stochastic/custom shading is not silently treated as tile-invariant. */
@@ -27,12 +27,14 @@ export function assertStudioBg3dTiledSceneAdmission(scene: THREE.Scene, backend:
           ? [materials]
           : []) {
         const mtoon = isStudioMToonRasterMaterial(material, backend);
+        // 눈 셰이더는 타일의 픽셀 좌표를 쓰지 않고 카메라 축과 월드 공간의 눈 위치만 참조한다.
+        const highlight = backend === "webgl" && isStudioBg3dEyeHighlight(object, material);
         if (
           (material as THREE.MeshPhysicalMaterial).transmission > 0 ||
           material.alphaHash ||
           material.dithering ||
           material.type === "LineMaterial" ||
-          (!mtoon && ((material as THREE.ShaderMaterial).isShaderMaterial || material.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile))
+          (!mtoon && !highlight && ((material as THREE.ShaderMaterial).isShaderMaterial || material.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile))
         ) {
           throw new Error(
             "Transmissive, custom, stochastic or viewport-dependent materials require a tile-compatible shader adapter before high-resolution output.",

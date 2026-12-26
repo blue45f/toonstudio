@@ -1,10 +1,22 @@
 /**
- * 한 컷의 헤어 가이드와 3D 펜선. 로컬 캐릭터 보관함이나 외부 리소스를 참조하지 않는다.
+ * 한 컷의 헤어 가이드, 눈 하이라이트와 3D 펜선. 로컬 캐릭터 보관함이나 외부 리소스를 참조하지 않는다.
  * 개별 숫자·허용 키와 메시 예산을 확인한 뒤 바이트 수를 잰다. 개인 원고와 팀 컷에 같은 경계를 적용한다.
  */
 export const STUDIO_VRM_DRAWING_MAX_BYTES = 192 * 1024;
 export const STUDIO_VRM_DRAWING_LIMITS = Object.freeze({
   guides: 512, segments: 32_768, strokes: 512, anchors: 4_096, pointsPerCurve: 1_024,
+});
+
+/** 작업실의 편집 범위와 원고·팀 컷에서 허용하는 범위를 하나로 유지한다. */
+export const STUDIO_VRM_EYE_HIGHLIGHT = Object.freeze({
+  modes: ["eye", "screen", "light", "world"] as const,
+  shapes: ["classic-round", "romance-double-sparkle", "starlight-ring", "heart-glint", "sharp-slit"] as const,
+  limits: Object.freeze({
+    size: { min: 0.25, max: 3, step: 0.05 },
+    opacity: { min: 0, max: 1, step: 0.05 },
+    offset: { min: -1, max: 1, step: 0.01 },
+    rotation: { min: -180, max: 180, step: 1 },
+  }),
 });
 
 type Fields = Record<string, unknown>;
@@ -29,6 +41,21 @@ function index(value: unknown): value is number {
 }
 function color(value: unknown): value is string {
   return typeof value === "string" && /^#[0-9a-f]{6}(?:[0-9a-f]{2})?$/iu.test(value);
+}
+function validEyeSpot(value: unknown): boolean {
+  const { shapes, limits: { size, opacity, offset, rotation } } = STUDIO_VRM_EYE_HIGHLIGHT;
+  return fields(value, ["shape", "size", "opacity", "offsetX", "offsetY", "rotation", "flip"])
+    && shapes.some(shape => shape === value.shape) && typeof value.flip === "boolean"
+    && num(value.size, size.min, size.max) && num(value.opacity, opacity.min, opacity.max)
+    && num(value.offsetX, offset.min, offset.max) && num(value.offsetY, offset.min, offset.max)
+    && num(value.rotation, rotation.min, rotation.max);
+}
+function validEyeHighlight(value: unknown): boolean {
+  return fields(value, ["enabled", "mode", "linked", "mirror", "hideModelHighlight", "left", "right"])
+    && STUDIO_VRM_EYE_HIGHLIGHT.modes.some(mode => mode === value.mode)
+    && typeof value.enabled === "boolean" && typeof value.linked === "boolean"
+    && typeof value.mirror === "boolean" && typeof value.hideModelHighlight === "boolean"
+    && validEyeSpot(value.left) && validEyeSpot(value.right);
 }
 function vector(value: unknown, bound = 10): boolean {
   return Array.isArray(value) && value.length === 3 && value.every(n => num(n, -bound, bound));
@@ -99,7 +126,8 @@ function validMaterial(value: unknown, allowed: Set<string>, ids: Set<string>): 
 
 export function isStudioVrmCharacterDrawing(value: unknown, model: unknown): boolean {
   const limits = STUDIO_VRM_DRAWING_LIMITS;
-  if (!fields(value, ["version", "modelKey", "groom", "ink", "hairBase", "originalHair", "materials", "outline"])
+  if (!fields(value, ["version", "modelKey", "groom", "ink", "hairBase", "originalHair", "materials", "outline"], ["eyeHighlight"])
+    || (Object.hasOwn(value, "eyeHighlight") && !validEyeHighlight(value.eyeHighlight))
     || value.version !== 1 || !id(value.modelKey)
     || !(fields(model, ["source", "id", "name"]) && model.source === "bundled" && model.id === value.modelKey
       || fields(model, ["source", "hash", "name", "byteSize", "mime"]) && model.source === "attachment" && model.hash === value.modelKey)

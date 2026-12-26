@@ -6,14 +6,18 @@ import {
   disposeCharacterSurfaceInkGroup, matchesCharacterSurfaceInkProjection, rebuildCharacterSurfaceInkGroup, reconcileCharacterSurfaceInkTopology,
 } from "../surface-ink/character-surface-ink-three-mesh";
 
+import { CharacterEyeHighlightRuntime } from "./character-eye-highlight-runtime";
+
 import type { StudioVrmCharacterDrawing } from "../../contracts/studio-vrm-character-drawing";
 import type { CharacterGroomThreeRuntime, CharacterGroomRenderOptions } from "../groom/character-groom-three-runtime";
 import type { VRM } from "@pixiv/three-vrm";
-import type { Group } from "three";
+import type { Group, Mesh, ShaderMaterial } from "three";
 
 interface Options {
   readonly signal: AbortSignal;
   readonly onInvalidated: () => void;
+  readonly registerEyeOverlay?: (mesh: Mesh, material: ShaderMaterial) => void;
+  readonly invalidate?: () => void;
   readonly materialType?: CharacterGroomRenderOptions["materialType"];
   readonly execute?: ConstructorParameters<typeof CharacterGroomThreeRuntime>[2];
 }
@@ -26,8 +30,11 @@ export async function projectCharacterDrawing(vrm: VRM, drawing: StudioVrmCharac
   const root = vrm.scene;
   let hair: CharacterGroomThreeRuntime | undefined;
   let ink: Group | undefined;
+  let eyes: CharacterEyeHighlightRuntime | undefined;
   const dispose = () => {
     signal.removeEventListener("abort", dispose);
+    eyes?.dispose();
+    eyes = undefined;
     if (ink) disposeCharacterSurfaceInkGroup(ink);
     hair?.dispose();
     ink = undefined;
@@ -69,6 +76,21 @@ export async function projectCharacterDrawing(vrm: VRM, drawing: StudioVrmCharac
       if (!matchesCharacterSurfaceInkProjection(root, resolved, drawing.modelKey)) {
         throw new Error("일부 펜선을 다시 그릴 수 없어요.");
       }
+    }
+    if (drawing.eyeHighlight?.enabled) {
+      if (signal.aborted) return;
+      // 가닥과 펜선이 원래 표면을 찾은 뒤 눈에만 같은 스키닝과 모프를 따르는 오버레이를 붙인다.
+      eyes = new CharacterEyeHighlightRuntime(vrm, () => {
+        if (!eyes || signal.aborted) return;
+        if (!eyes.status.overlayCount) {
+          dispose();
+          options.onInvalidated();
+          return;
+        }
+        options.invalidate?.();
+      }, options.registerEyeOverlay);
+      eyes.update(drawing.eyeHighlight);
+      if (!eyes.status.overlayCount) throw new Error("현재 배우의 눈에 하이라이트를 붙일 수 없어요.");
     }
     root.updateMatrixWorld(true);
   } catch (error) {

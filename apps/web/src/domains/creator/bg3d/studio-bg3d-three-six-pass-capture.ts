@@ -1,6 +1,7 @@
 import { decodeStudioSixPassCoverageShadow, studioSixPassCoverageShadow } from "./studio-bg3d-six-pass-actor-material";
 import { studioBg3dGeometryAlphaCutoff } from "./studio-bg3d-alpha-geometry";
 import { isStudioBg3dAlphaShadowOwner } from "./studio-bg3d-alpha-shadows";
+import { isStudioBg3dEyeHighlight } from "./studio-bg3d-capture-exclusion";
 import { MToonMaterial } from "@pixiv/three-vrm";
 import { studioSixPassActorForObject, type StudioBg3dSixPassActorPixels } from "./studio-bg3d-six-pass-cast";
 import * as THREE from "three";
@@ -39,7 +40,7 @@ export function assertStudioBg3dThreeSixPassScene(scene: THREE.Scene): void {
     }
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) {
-      if (!material.visible) continue;
+      if (!material.visible || isStudioBg3dEyeHighlight(object, material)) continue;
       const actorToon = Boolean(studioSixPassActorForObject(object)) && material instanceof MToonMaterial;
       if ((!actorToon && (!supportedMaterial(material) || material.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile))
         || (actorToon && material instanceof MToonMaterial && (material.uvAnimationRotationSpeedFactor || material.uvAnimationScrollXSpeedFactor || material.uvAnimationScrollYSpeedFactor))
@@ -107,14 +108,18 @@ export async function captureStudioBg3dThreeSixPassPlanes(input: {
   const actors = new Map<string, { actor: Omit<StudioBg3dSixPassActorPixels, "pixels">; color: number }>();
   let coverageAlpha = false;
   scene.traverseVisible(object => {
-    if (object instanceof THREE.Mesh && (Array.isArray(object.material) ? object.material : [object.material]).some(material => studioBg3dGeometryAlphaCutoff(material) > 0)) coverageAlpha = true;
+    if (object instanceof THREE.Mesh && (Array.isArray(object.material) ? object.material : [object.material])
+      .some(material => !isStudioBg3dEyeHighlight(object, material) && studioBg3dGeometryAlphaCutoff(material) > 0)) coverageAlpha = true;
   });
   type Pass = "albedo" | "shadow" | "actors";
   const createMaterial = (mesh: THREE.Mesh, source: THREE.Material, pass: Pass): THREE.Material => {
+    // 눈 모양과 투명도는 실제 셰이더로 밑색에만 그린다. 그림자와 배우 마스크는 원래 눈 표면을 따른다.
+    const highlight = isStudioBg3dEyeHighlight(mesh, source);
+    if (highlight && pass === "albedo") return source;
     const actor = studioSixPassActorForObject(mesh);
     const toon = actor && source instanceof MToonMaterial ? source : null;
     // visible=false 재질은 그리지 않지만 지원 여부와 무관하게 원래 비표시 상태를 보존한다.
-    if (!source.visible || toon?.isOutline) {
+    if (highlight || !source.visible || toon?.isOutline) {
       const hidden = new THREE.MeshBasicMaterial({ visible: false });
       allocated.push(hidden);
       return hidden;

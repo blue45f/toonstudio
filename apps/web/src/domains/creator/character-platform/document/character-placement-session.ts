@@ -132,7 +132,13 @@ export function recallCharacterAppearance(
 
 type Drawing = NonNullable<CharacterPlacementScene["characterDrawing"]>;
 
-/** 기존 원고의 펜선과 가이드는 정본이 나중에 변경되어도 이 컷에서 보던 그대로 연다. */
+/** 설정이 없는 컷은 이후 원본에 추가된 눈 하이라이트를 상속하지 않는다. */
+function withEyeHighlight(look: CharacterDocumentV3["look"], eyeHighlight: Drawing["eyeHighlight"]) {
+  const { eyeHighlight: _previous, ...rest } = look;
+  return eyeHighlight ? { ...rest, eyeHighlight } : rest;
+}
+
+/** 펜선과 헤어, 눈 하이라이트는 원본이 나중에 변경되어도 이 컷에서 보던 그대로 연다. */
 function withDrawing(current: CharacterDocumentV3, drawing: Drawing): CharacterDocumentV3 {
   const { groom, surfaceInk } = readCharacterDrawing(drawing, current.model.assetId);
   const look = groom.groups.some(group => group.guides.length) ? {
@@ -142,7 +148,7 @@ function withDrawing(current: CharacterDocumentV3, drawing: Drawing): CharacterD
       ...current, groom, look: { ...current.look, materialOverrides: drawing.materials },
     }),
   } : current.look;
-  return validateCharacterDocumentV3({ ...current, groom, surfaceInk, look });
+  return validateCharacterDocumentV3({ ...current, groom, surfaceInk, look: withEyeHighlight(look, drawing.eyeHighlight) });
 }
 
 /** 컷을 다시 열 때 외형을 읽고, 편집한 외형만 같은 정본에 저장한다. */
@@ -172,11 +178,11 @@ export function createCharacterPlacementSession(
             else delete colors.hairBase;
           }
           const hair = (doc: CharacterDocumentV3) => doc.look.materialOverrides.find(item => item.materialId === "material:hair");
+          const { eyeHighlight, groom, surfaceInk } = mergeCharacterDrawing(previous, edited, canonical);
           appearance = {
-            ...appearance,
-            ...mergeCharacterDrawing(previous, edited, canonical),
+            ...appearance, groom, surfaceInk,
             look: {
-              ...edited.look, colors, materialOverrides: jsonStructuresEqual(hair(edited), hair(previous))
+              ...withEyeHighlight(edited.look, eyeHighlight), colors, materialOverrides: jsonStructuresEqual(hair(edited), hair(previous))
                 ? recallHairMaterials(edited, canonical) : edited.look.materialOverrides,
             },
           };

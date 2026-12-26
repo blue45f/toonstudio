@@ -3,7 +3,7 @@ import { jsonStructuresEqual as equal } from "../../contracts/studio-vrm-scene-d
 import type { CharacterDocumentV3 } from "./character-document-document";
 
 function conflict(): never {
-  throw new Error("같은 펜선이나 헤어 가이드가 보관함에서 바뀌었어요. 원본을 덮지 않았어요. 편집한 캐릭터를 다른 이름으로 저장해 주세요.");
+  throw new Error("같은 펜선, 헤어 가이드 또는 눈 하이라이트가 보관함에서 바뀌었어요. 원본을 덮지 않았어요. 편집한 캐릭터를 다른 이름으로 저장해 주세요.");
 }
 
 function changed<T>(base: T, edit: T, saved: T): T {
@@ -40,7 +40,7 @@ function mergeItems<T extends object>(
   return result;
 }
 
-/** 화면의 컷과 원본 사이에서 사용자가 실제로 편집한 가이드·획만 정본에 반영한다. */
+/** 화면의 컷과 원본 사이에서 사용자가 실제로 편집한 가이드·획·눈 하이라이트만 정본에 반영한다. */
 export function mergeCharacterDrawing(base: CharacterDocumentV3, edit: CharacterDocumentV3, saved: CharacterDocumentV3) {
   const groups = mergeItems(base.groom.groups, edit.groom.groups, saved.groom.groups, group => group.groupId, (a, b, c) => {
     if (c.locked && !a.locked && !equal(a, b)) conflict();
@@ -56,5 +56,8 @@ export function mergeCharacterDrawing(base: CharacterDocumentV3, edit: Character
     const { strokes: latest, ...current } = c;
     return { ...changed(original, edited, current), strokes: mergeItems(before, after, latest, stroke => stroke.strokeId) };
   });
-  return { groom: { ...edit.groom, groups }, surfaceInk: { ...edit.surfaceInk, layers } };
+  return {
+    groom: { ...edit.groom, groups }, surfaceInk: { ...edit.surfaceInk, layers },
+    eyeHighlight: changed(base.look.eyeHighlight, edit.look.eyeHighlight, saved.look.eyeHighlight),
+  };
 }

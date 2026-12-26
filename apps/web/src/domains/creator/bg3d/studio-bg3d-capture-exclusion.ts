@@ -6,6 +6,24 @@ import { applyStudioBg3dOutputObjectScope } from "./studio-bg3d-output-object-sc
 const captureExcludedObjects = new WeakSet<THREE.Object3D>();
 const depthExcludedObjects = new WeakSet<THREE.Object3D>();
 const previewCharacterGroups = new WeakSet<THREE.Object3D>();
+const eyeHighlights = new WeakMap<THREE.Object3D, THREE.ShaderMaterial>();
+
+/** 눈빛은 이미 존재하는 눈 표면의 색이다. 모델의 extras나 교체 재질에는 이 예외를 넘기지 않는다. */
+export function registerStudioBg3dEyeHighlight(mesh: THREE.Mesh, material: THREE.ShaderMaterial): void {
+  eyeHighlights.set(mesh, material);
+  depthExcludedObjects.add(mesh);
+  const release = () => {
+    material.removeEventListener("dispose", release);
+    if (eyeHighlights.get(mesh) !== material) return;
+    eyeHighlights.delete(mesh);
+    depthExcludedObjects.delete(mesh);
+  };
+  material.addEventListener("dispose", release);
+}
+
+export function isStudioBg3dEyeHighlight(object: THREE.Object3D, material: THREE.Material): boolean {
+  return eyeHighlights.get(object) === material;
+}
 
 /** Read-only membership for live navigation maps; uploaded extras cannot impersonate helpers. */
 export function isStudioBg3dCaptureExcludedObject(object: THREE.Object3D): boolean {

@@ -9,26 +9,17 @@
  * 방식(두 눈을 함께 고치는지, 함께 고칠 때 두 번째 눈을 좌우로 뒤집는지)이라 편집기가 커밋할 때 두 눈 값을 함께 쓴다.
  */
 
+import { STUDIO_VRM_EYE_HIGHLIGHT } from "@toonstudio/contracts/studio-vrm-scene-fields";
+
 /** 위치 기준. 눈에 고정 · 화면 기준 · 조명 기준 · 공간 기준. */
-export const CHARACTER_EYE_HIGHLIGHT_MODES = ["eye", "screen", "light", "world"] as const;
+export const CHARACTER_EYE_HIGHLIGHT_MODES = STUDIO_VRM_EYE_HIGHLIGHT.modes;
 export type CharacterEyeHighlightMode = (typeof CHARACTER_EYE_HIGHLIGHT_MODES)[number];
 
 /** 하이라이트 모양. 아바타 포지 동공 하이라이트 5종(`VROID_EYE_HIGHLIGHT_STYLES`)과 같은 식별자다. */
-export const CHARACTER_EYE_HIGHLIGHT_SHAPES = [
-  "classic-round",
-  "romance-double-sparkle",
-  "starlight-ring",
-  "heart-glint",
-  "sharp-slit",
-] as const;
+export const CHARACTER_EYE_HIGHLIGHT_SHAPES = STUDIO_VRM_EYE_HIGHLIGHT.shapes;
 export type CharacterEyeHighlightShape = (typeof CHARACTER_EYE_HIGHLIGHT_SHAPES)[number];
 
-export const CHARACTER_EYE_HIGHLIGHT_LIMITS = Object.freeze({
-  size: { min: 0.25, max: 3, step: 0.05 },
-  opacity: { min: 0, max: 1, step: 0.05 },
-  offset: { min: -1, max: 1, step: 0.01 },
-  rotation: { min: -180, max: 180, step: 1 },
-});
+export const CHARACTER_EYE_HIGHLIGHT_LIMITS = STUDIO_VRM_EYE_HIGHLIGHT.limits;
 
 /** 한 눈의 하이라이트. 위치는 눈동자 반지름 단위, 오른쪽 · 위가 + 다. */
 export interface CharacterEyeHighlightSpotV3 {
