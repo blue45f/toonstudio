@@ -210,24 +210,23 @@ export function createStudioCuttoonStagePointerFinishHandler(
     }
     return handoff;
   }
-  function restoreDeferredStrokeCommitTimerAfterRelease() {
+  function restoreStrandedDeferredStrokeCommitTimer() {
     // 획 시작이 보류시킨 배치 타이머를 반드시 복원한다(불완전 획으로 끝나도 배치가
     // 영원히 대기하지 않도록). 큐잉이 방금 타이머를 잡았다면 여기서는 건드리지 않는다.
     const strandedBatch = pendingStrokeCommitsRef.current;
-    if (strandedBatch && strandedBatch.timer === null) {
-      strandedBatch.timer = globalThis.setTimeout(function flushStrandedDeferredStrokeCommit() {
-        const current = pendingStrokeCommitsRef.current;
-        if (!current) return;
-        if (drawingRef.current) {
-          current.timer = globalThis.setTimeout(
-            flushStrandedDeferredStrokeCommit,
-            DEFERRED_STROKE_COMMIT_IDLE_MS,
-          );
-          return;
-        }
-        flushPendingStrokeCommitsRef.current();
-      }, DEFERRED_STROKE_COMMIT_IDLE_MS);
-    }
+    if (!strandedBatch || strandedBatch.timer !== null) return;
+    strandedBatch.timer = globalThis.setTimeout(function flushStrandedDeferredStrokeCommit() {
+      const current = pendingStrokeCommitsRef.current;
+      if (!current) return;
+      if (drawingRef.current) {
+        current.timer = globalThis.setTimeout(
+          flushStrandedDeferredStrokeCommit,
+          DEFERRED_STROKE_COMMIT_IDLE_MS,
+        );
+        return;
+      }
+      flushPendingStrokeCommitsRef.current();
+    }, DEFERRED_STROKE_COMMIT_IDLE_MS);
   }
   function finishDrawingPointer(
     stage: StudioStageLike | null,
@@ -655,7 +654,7 @@ export function createStudioCuttoonStagePointerFinishHandler(
         );
       }
       endLiveResourceEdit();
-      restoreDeferredStrokeCommitTimerAfterRelease();
+      restoreStrandedDeferredStrokeCommitTimer();
     }
   }
   return finishDrawingPointer;

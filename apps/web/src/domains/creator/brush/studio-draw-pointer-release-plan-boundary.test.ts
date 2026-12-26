@@ -142,12 +142,12 @@ describe("studio draw pointer-release planning ownership boundary", () => {
       "reauthorLastSettledFromDocumentPoints",
       "liveBrushPressureSamplesFor(releaseAuthoritativeStroke)",
       "endLiveResourceEdit()",
-      "restoreDeferredStrokeCommitTimerAfterRelease()",
+      "restoreStrandedDeferredStrokeCommitTimer()",
     ]);
-    const timerRestoreStart = page.indexOf("function restoreDeferredStrokeCommitTimerAfterRelease");
+    const timerRestoreStart = page.indexOf("function restoreStrandedDeferredStrokeCommitTimer");
     expect(timerRestoreStart).toBeGreaterThan(-1);
     expectTokenOrder(page.slice(timerRestoreStart, start), [
-      "strandedBatch && strandedBatch.timer === null",
+      "if (!strandedBatch || strandedBatch.timer !== null) return",
       "strandedBatch.timer = globalThis.setTimeout(",
       "if (!current) return",
       "if (drawingRef.current)",
