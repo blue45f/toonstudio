@@ -4,6 +4,7 @@ import { useStudioMannequinJsonFiles } from "./imported-rig/useStudioMannequinJs
 import StudioMannequinImportedRigPanel from "./imported-rig/StudioMannequinImportedRigPanel";
 import { useStudioMannequinStateSnapshots } from "./imported-rig/useStudioMannequinStateSnapshots";
 import { useStudioMannequinImportedMessages } from "./imported-rig/useStudioMannequinImportedMessages";
+import { useStudioMannequinSceneSettings } from "./use-studio-mannequin-scene-settings";
 import { useStudioMannequinImportedRestore } from "./imported-rig/useStudioMannequinImportedRestore";
 import { applyStudioMannequinLoadedState } from "./imported-rig/studio-mannequin-loaded-state";
 import { canApplyStudioMannequinImportedPose } from "./imported-rig/studio-mannequin-imported-persistence";
@@ -13,7 +14,7 @@ import { StudioToolArtwork } from "../tool-artwork/StudioToolArtwork";
 import { Redo2, Undo2 } from "lucide-react";
 import { StudioPoserHistoryCorner, StudioPoserPageHeader, StudioPoserPageTools, StudioPoserSaveNotice } from "./StudioPoserPageHeader";
 import { isMannequinTab } from "./poser/studio-mannequin-poser-contracts";
-import { useCallback, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useImperativeHandle, useMemo, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
 import { useStudioModalSheet } from "../workspace/useStudioModalSheet";
@@ -180,9 +181,11 @@ export function StudioMannequinPoserPanel({
   const [copiedLink, setCopiedLink] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sceneError, setSceneError] = useState<string | null>(null);
-  const [sceneReady, setSceneReady] = useState(false);
+  const [readyScene, setReadyScene] = useState<StudioMannequinSceneHandle | null>(null);
+  const sceneReady = readyScene !== null;
   const [webglContextLost, setWebglContextLost] = useState(false);
-  const [sceneRetryNonce, setSceneRetryNonce] = useState(0);
+  const [sceneRetry, setSceneRetry] = useState<{ scope: string; load: number } | null>(null);
+  const loadRetry = sceneRetry?.load ?? 0;
   const [persistenceStatus, setPersistenceStatus] = useState<StudioMannequinPersistenceStatus>("idle");
   const [lastPhoto, setLastPhoto] = useState<(StudioMannequinPhotoPoseApplyStatus & { pose: StudioMannequinPose; partner: boolean }) | null>(null);
   const footGrounding = useStudioMannequinFootGrounding();
@@ -729,7 +732,7 @@ export function StudioMannequinPoserPanel({
       stateRef, sceneRef, composePersistentState, setProjection, setQuadView, setCameraFovDeg, setActiveHandContacts,
       setActiveContrapposto, setParams, setPose, restoreDuoPartner }, loaded, userEdit);
   }, [clearFingerLocks, commitHands, composePersistentState, handsRef, restoreDuoPartner]);
-  const { hydrateLoadedMannequinState, restoring: modelRestoring } = useStudioMannequinImportedRestore({
+  const { hydrateLoadedMannequinState, reconnectSceneModels, cancelRestore, restoring: modelRestoring } = useStudioMannequinImportedRestore({
     active: open, getContextKey: () => generationContextKey, getScene: () => sceneRef.current,
     getRevision: () => stateRevisionRef.current, createSpec: (nextParams) => buildStudioMannequinSpec(nextParams, handsRef.current.fingerPose),
     applyBase: hydrateLoadedMannequinBase, setModels: setImportedModels,
@@ -869,21 +872,37 @@ export function StudioMannequinPoserPanel({
       active = false;
       if (hydrationGenerationRef.current === generation) hydrationGenerationRef.current += 1;
     };
-  }, [hydrateLoadedMannequinState, open, stateRepository, requestedGenerationContextKey, requestedGenerationContextKeyRef]);
+  }, [hydrateLoadedMannequinState, loadRetry, open, stateRepository, requestedGenerationContextKey, requestedGenerationContextKeyRef]);
 
+  function retryScene() {
+    setSceneError(null); setWebglContextLost(false); setReadyScene(null);
+    // 첫 로드가 끊긴 경우에만 저장소를 다시 읽는다. 이미 편집한 원고는 메모리의 상태를 쓴다.
+    const reload = !hydrationSafeForFinalFlushRef.current && stateRevisionRef.current === 0;
+    setSceneRetry({ scope: generationContextKey, load: loadRetry + Number(reload) });
+  }
+  // 설정을 바꿀 때 씬을 다시 만들지 않는다. 재연결 시에는 마지막으로 편집한 값을 읽는다.
+  const readSceneSetup = useEffectEvent(() => ({
+    spec, surfaceMode, materialStyle, selectedJointId, activeFigure: duo.activeFigure, selectedCameraAngle,
+    scope: generationContextKey, restoreFailed: importedCopy.restoreFailed,
+  }));
   useEffect(() => {
-    if (!open) {
-      setSceneReady(false);
-      return;
-    }
+    if (!open) return;
     const container = viewportRef.current;
     if (!container) return;
 
+    let resizeObserver: ResizeObserver | undefined;
+    const releaseScene = () => {
+      resizeObserver?.disconnect();
+      const mounted = sceneRef.current;
+      sceneRef.current = null;
+      cancelRestore(); setCaptureCamera(null); setReadyScene(null);
+      mounted?.dispose();
+    };
     let handle: StudioMannequinSceneHandle;
     try {
+      const setup = readSceneSetup();
       handle = createStudioMannequinScene({
-        container,
-        initialSpec: buildStudioMannequinSpec(stateRef.current.params, handsRef.current.fingerPose),
+        container, initialSpec: setup.spec, initialSurfaceMode: setup.surfaceMode,
         initialPose: stateRef.current.pose, initialPerspectiveExaggeration: perspectiveExaggerationRef.current,
         initialLightingRig: lightingRigRef.current,
         onCaptureCameraChange: setCaptureCamera,
@@ -907,28 +926,33 @@ export function StudioMannequinPoserPanel({
       sceneRef.current = handle;
       if (projectionRef.current !== "perspective") handle.setProjection(projectionRef.current);
       attachDuoScene(handle);
-      setSceneReady(true);
-      setSceneError(null);
+      if (setup.materialStyle !== "wood") handle.setMaterialStyle(setup.materialStyle);
+      if (setup.selectedJointId) {
+        handle.selectJoint(setup.selectedJointId, setup.activeFigure);
+        setSelectedJointId(setup.selectedJointId);
+      }
+      if (setup.selectedCameraAngle && setup.selectedCameraAngle !== "home") handle.setCameraPreset(setup.selectedCameraAngle);
+      setReadyScene(handle); setSceneError(null);
+      if (sceneRetry?.scope === setup.scope && hydrationSafeForFinalFlushRef.current) {
+        void reconnectSceneModels({
+          readSnapshot: () => stateRef.current, onAttached: () => attachDuoScene(handle),
+          onFailure: () => { releaseScene(); setSceneError(setup.restoreFailed); },
+        });
+      }
     } catch (cause) {
-      setSceneReady(false);
+      releaseScene();
       const fallbackMsg = frozenStatus2Text("studio.frozenStatus2.mannequin.sceneInitFailed", "3D 데생 인형 씬을 초기화하지 못했어요. WebGL 지원을 확인하세요.");
       setSceneError(isStudioMannequinWebglUnavailableError(cause) ? fallbackMsg : getErrorText(cause, fallbackMsg));
       return;
     }
 
-    const resizeObserver = typeof ResizeObserver !== "undefined"
-      ? new ResizeObserver((entries) => { const entry = entries[0]; if (entry) handle.resize(entry.contentRect.width, entry.contentRect.height); })
-      : null;
-    resizeObserver?.observe(container);
-
-    return () => {
-      resizeObserver?.disconnect();
-      sceneRef.current = null;
-      setCaptureCamera(null);
-      setSceneReady(false);
-      handle.dispose();
-    };
-  }, [handsRef, applySemanticMeta, attachDuoScene, commitPose, groundFootPose, notePoseEdited, open, readCurrentSemanticMeta, recordPoseHistoryOncePerGesture, sceneRetryNonce]);
+    if (sceneRef.current === handle && typeof ResizeObserver !== "undefined") {
+      resizeObserver = new ResizeObserver(([entry]) => { if (entry) handle.resize(entry.contentRect.width, entry.contentRect.height); });
+      resizeObserver.observe(container);
+    }
+    return releaseScene;
+  }, [handsRef, applySemanticMeta, attachDuoScene, commitPose, groundFootPose, notePoseEdited, open,
+    readCurrentSemanticMeta, recordPoseHistoryOncePerGesture, sceneRetry, reconnectSceneModels, cancelRestore]);
 
   const previousBodyParams = useRef<typeof effectiveParams | null>(null);
   useEffect(() => {
@@ -936,36 +960,8 @@ export function StudioMannequinPoserPanel({
     previousBodyParams.current = effectiveParams;
   }, [spec, effectiveParams]);
 
-  useEffect(() => {
-    sceneRef.current?.setEcorcheState?.({
-      surfaceMode,
-      pectoralVolume,
-      muscleDefinition,
-      fingerPose,
-      leftSplayDeg,
-      rightSplayDeg,
-    });
-  }, [surfaceMode, pectoralVolume, muscleDefinition, fingerPose, leftSplayDeg, rightSplayDeg]);
-
-  useEffect(() => {
-    sceneRef.current?.setJointLocks?.(jointLocks);
-  }, [jointLocks]);
-
-  useEffect(() => {
-    sceneRef.current?.setScapulohumeralRhythm?.(scapulohumeralRhythm);
-  }, [scapulohumeralRhythm]);
-
-  useEffect(() => {
-    sceneRef.current?.setGuideVisibility?.(guideVisibility);
-  }, [guideVisibility]);
-
-  useEffect(() => {
-    sceneRef.current?.setQuadView?.(quadView);
-  }, [quadView]);
-
-  useEffect(() => {
-    sceneRef.current?.setCameraFovDeg?.(cameraFovDeg);
-  }, [cameraFovDeg]);
+  useStudioMannequinSceneSettings(readyScene, { surfaceMode, pectoralVolume, muscleDefinition, fingerPose,
+    leftSplayDeg, rightSplayDeg, jointLocks, scapulohumeralRhythm, guideVisibility, quadView, cameraFovDeg });
 
   useEffect(() => {
     const source = poseSourceRef.current;
@@ -1532,7 +1528,7 @@ export function StudioMannequinPoserPanel({
         <div className={cn("flex flex-1 flex-col md:flex-row", pageChrome ? "min-h-0 overflow-hidden" : presentation === "page" ? "min-h-0" : "min-h-[19rem] md:min-h-[11.5rem]")}>
           <div data-studio-mannequin-stage="true" className={pageChrome ? "relative min-h-0 w-full flex-1" : presentation === "page" ? "relative min-h-[16rem] w-full md:min-h-0 md:flex-1" : "relative min-h-[11.5rem] flex-1 basis-1/2"}>
             {sceneError ? (
-              <StudioMannequinSceneErrorStage message={sceneError} presentation={presentation} onRetry={() => { setSceneError(null); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnToStudio={closePanel} />
+              <StudioMannequinSceneErrorStage message={sceneError} presentation={presentation} onRetry={retryScene} onReturnToStudio={closePanel} />
             ) : (
               <div
                 ref={viewportRef}
@@ -1545,7 +1541,7 @@ export function StudioMannequinPoserPanel({
             {sceneError || (pageChrome && !selectedJointId) ? null : <StudioMannequinRotationControls disabled={!selectedJointId || (!editingPartner && !!jointLocks[selectedJointId])} onRotate={handleRotateDirection} />}
             {sceneError ? null : <StudioMannequinDuoFigureSwitch duo={duo} />}
             {pageChrome && !asideOpen ? <StudioPoserHistoryCorner canUndo={poseHistoryDescription.canUndo} canRedo={poseHistoryDescription.canRedo} isKo={isKo} onStep={stepFigure} /> : null}
-            <StudioMannequinViewportNotices error={error} webglContextLost={webglContextLost} sceneError={sceneError} onRetryWebgl={() => { setWebglContextLost(false); setSceneReady(false); setSceneRetryNonce((n) => n + 1); }} onReturnTo2d={closePanel} />
+            <StudioMannequinViewportNotices error={error} webglContextLost={webglContextLost} sceneError={sceneError} onRetryWebgl={retryScene} onReturnTo2d={closePanel} />
           </div>
 
           <aside data-studio-mannequin-aside-scroll="true" hidden={!asideOpen} className={pageChrome ? (asideOpen ? "flex max-h-[44%] w-full shrink-0 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:max-h-none md:w-[340px] md:border-l md:border-t-0" : "hidden") : presentation === "page" ? "flex w-full flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:min-h-0 md:w-[320px] md:flex-none md:border-l md:border-t-0" : "flex min-h-0 w-full flex-1 basis-1/2 flex-col overflow-y-auto overscroll-contain border-t border-line/70 md:w-[320px] md:flex-none md:basis-auto md:border-l md:border-t-0"}>
