@@ -28,7 +28,7 @@ function evaluateBodies(source: string): string[] {
 
 function fakePage() {
   const waitFor = vi.fn();
-  const evaluate = vi.fn(async () => undefined);
+  const evaluate = vi.fn<(fn: (selector: string) => Promise<void>, selector: string) => Promise<void>>().mockResolvedValue(undefined);
   return { page: { locator: () => ({ waitFor }), evaluate } as never, waitFor, evaluate };
 }
 
