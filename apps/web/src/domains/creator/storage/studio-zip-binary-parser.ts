@@ -1,0 +1,625 @@
+import { equalBytes, validateZipPath, ZipPathRejection } from "@toonstudio/studio-format-gateway/bounded-zip-path";
+
+export const ZIP_LOCAL_FILE_HEADER_SIGNATURE = 0x04034b50;
+export const ZIP_CENTRAL_DIRECTORY_SIGNATURE = 0x02014b50;
+export const ZIP_END_OF_CENTRAL_DIRECTORY_SIGNATURE = 0x06054b50;
+export const ZIP64_END_OF_CENTRAL_DIRECTORY_SIGNATURE = 0x06064b50;
+export const ZIP64_END_OF_CENTRAL_DIRECTORY_LOCATOR_SIGNATURE = 0x07064b50;
+export const ZIP_LOCAL_HEADER_BYTES = 30;
+export const ZIP_CENTRAL_HEADER_BYTES = 46;
+export const ZIP_EOCD_BYTES = 22;
+export const ZIP16_MAX = 0xffff;
+export const ZIP32_MAX = 0xffff_ffff;
+export const ZIP_UTF8_FLAG = 0x0800;
+export const ZIP_ENCRYPTED_FLAG = 0x0001;
+export const ZIP_DATA_DESCRIPTOR_FLAG = 0x0008;
+export const ZIP_DEFLATE_OPTION_FLAGS = 0x0006;
+export const ZIP_STORE_METHOD = 0;
+export const ZIP_DEFLATE_METHOD = 8;
+export const ZIP64_EXTRA_FIELD_ID = 0x0001;
+
+export interface StudioZipReaderLimits {
+  maxArchiveBytes: number;
+  maxEntries: number;
+  maxEntryCompressedBytes: number;
+  maxEntryUncompressedBytes: number;
+  maxTotalUncompressedBytes: number;
+  maxCentralDirectoryBytes: number;
+  maxPathBytes: number;
+  maxCompressionRatio: number;
+  maxCommentBytes: number;
+}
+
+export type StudioZipReaderSource = Blob | Uint8Array | ArrayBuffer;
+
+export interface StudioZipInflateContext {
+  path: string;
+  expectedBytes: number;
+  signal?: AbortSignal;
+}
+
+export type StudioZipInflateRawAdapter = (
+  compressed: Uint8Array,
+  context: StudioZipInflateContext
+) => Promise<Uint8Array>;
+
+export interface StudioZipReaderOptions {
+  /** Callers may lower, but never raise, the fixed browser-safety limits. */
+  limits?: Partial<StudioZipReaderLimits>;
+  /** Raw-DEFLATE adapter for runtimes without DecompressionStream("deflate-raw"). */
+  inflateRaw?: StudioZipInflateRawAdapter;
+  signal?: AbortSignal;
+}
+
+export interface StudioZipReadEntryOptions {
+  signal?: AbortSignal;
+}
+
+export interface StudioZipEntry {
+  path: string;
+  directory: boolean;
+  compressionMethod: 0 | 8;
+  compressedBytes: number;
+  uncompressedBytes: number;
+  crc32: number;
+  localHeaderOffset: number;
+  dataOffset: number;
+}
+
+export interface StudioZipArchive {
+  /** Entries in physical local-record order, not attacker-controlled central-directory order. */
+  entries: readonly StudioZipEntry[];
+  comment: string;
+  getEntry(path: string): StudioZipEntry | undefined;
+  readEntry(
+    entry: StudioZipEntry | string,
+    options?: StudioZipReadEntryOptions
+  ): Promise<Uint8Array>;
+  readEntryBlob(
+    entry: StudioZipEntry | string,
+    mimeType?: string,
+    options?: StudioZipReadEntryOptions
+  ): Promise<Blob>;
+}
+
+export type StudioZipReaderErrorCode =
+  | "ABORTED"
+  | "ARCHIVE_SIZE_LIMIT"
+  | "CENTRAL_DIRECTORY_INVALID"
+  | "COMPRESSION_UNSUPPORTED"
+  | "CRC_MISMATCH"
+  | "DATA_DESCRIPTOR_UNSUPPORTED"
+  | "DECOMPRESSION_FAILED"
+  | "DECOMPRESSION_UNAVAILABLE"
+  | "ENCRYPTED_UNSUPPORTED"
+  | "ENTRY_COUNT_LIMIT"
+  | "ENTRY_NOT_FOUND"
+  | "ENTRY_SIZE_LIMIT"
+  | "LIMIT_INVALID"
+  | "LOCAL_HEADER_INVALID"
+  | "MULTI_DISK_UNSUPPORTED"
+  | "PATH_DUPLICATE"
+  | "PATH_INVALID"
+  | "SOURCE_INVALID"
+  | "TOTAL_SIZE_LIMIT"
+  | "ZIP64_UNSUPPORTED"
+  | "ZIP_BOMB";
+
+export class StudioZipReaderError extends Error {
+  readonly code: StudioZipReaderErrorCode;
+  readonly path?: string;
+
+  constructor(code: StudioZipReaderErrorCode, message: string, path?: string) {
+    super(message);
+    this.name = "StudioZipReaderError";
+    this.code = code;
+    if (path !== undefined) this.path = path;
+  }
+}
+
+export interface ByteReader {
+  size: number;
+  read(offset: number, length: number, signal?: AbortSignal): Promise<Uint8Array>;
+}
+
+export interface CentralEntry extends StudioZipEntry {
+  flags: number;
+  versionNeeded: number;
+  pathBytes: Uint8Array;
+}
+
+export interface LocatedEocd {
+  offset: number;
+  centralOffset: number;
+  centralBytes: number;
+  entryCount: number;
+  comment: string;
+}
+
+const textDecoder = new TextDecoder("utf-8", { fatal: true });
+
+const crc32Table = (() => {
+  const table = new Uint32Array(256);
+  for (let index = 0; index < table.length; index += 1) {
+    let value = index;
+    for (let bit = 0; bit < 8; bit += 1) {
+      value = (value & 1) === 1 ? 0xedb8_8320 ^ (value >>> 1) : value >>> 1;
+    }
+    table[index] = value >>> 0;
+  }
+  return table;
+})();
+
+export function zipError(
+  code: StudioZipReaderErrorCode,
+  message: string,
+  path?: string
+): StudioZipReaderError {
+  return new StudioZipReaderError(code, message, path);
+}
+
+export function throwIfAborted(signal?: AbortSignal): void {
+  if (signal?.aborted) throw zipError("ABORTED", "ZIP 읽기가 취소됐어요.");
+}
+
+function resolveIntegerLimit(
+  value: number | undefined,
+  maximum: number,
+  key: keyof StudioZipReaderLimits
+): number {
+  if (value === undefined) return maximum;
+  if (!Number.isSafeInteger(value) || value < 0 || value > maximum) {
+    throw zipError(
+      "LIMIT_INVALID",
+      `${key} 한도는 0 이상 ${maximum.toLocaleString("en-US")} 이하의 정수여야 해요.`
+    );
+  }
+  return value;
+}
+
+function resolveRatioLimit(value: number | undefined, maxCompressionRatio: number): number {
+  if (value === undefined) return maxCompressionRatio;
+  if (!Number.isFinite(value) || value < 1 || value > maxCompressionRatio) {
+    throw zipError(
+      "LIMIT_INVALID",
+      `maxCompressionRatio는 1 이상 ${maxCompressionRatio} 이하여야 해요.`
+    );
+  }
+  return value;
+}
+
+export function resolveZipReaderLimits(
+  value: Partial<StudioZipReaderLimits> | undefined,
+  defaults: Readonly<StudioZipReaderLimits>
+): StudioZipReaderLimits {
+  return {
+    maxArchiveBytes: resolveIntegerLimit(value?.maxArchiveBytes, defaults.maxArchiveBytes, "maxArchiveBytes"),
+    maxEntries: resolveIntegerLimit(value?.maxEntries, defaults.maxEntries, "maxEntries"),
+    maxEntryCompressedBytes: resolveIntegerLimit(
+      value?.maxEntryCompressedBytes,
+      defaults.maxEntryCompressedBytes,
+      "maxEntryCompressedBytes"
+    ),
+    maxEntryUncompressedBytes: resolveIntegerLimit(
+      value?.maxEntryUncompressedBytes,
+      defaults.maxEntryUncompressedBytes,
+      "maxEntryUncompressedBytes"
+    ),
+    maxTotalUncompressedBytes: resolveIntegerLimit(
+      value?.maxTotalUncompressedBytes,
+      defaults.maxTotalUncompressedBytes,
+      "maxTotalUncompressedBytes"
+    ),
+    maxCentralDirectoryBytes: resolveIntegerLimit(
+      value?.maxCentralDirectoryBytes,
+      defaults.maxCentralDirectoryBytes,
+      "maxCentralDirectoryBytes"
+    ),
+    maxPathBytes: resolveIntegerLimit(value?.maxPathBytes, defaults.maxPathBytes, "maxPathBytes"),
+    maxCompressionRatio: resolveRatioLimit(value?.maxCompressionRatio, defaults.maxCompressionRatio),
+    maxCommentBytes: resolveIntegerLimit(value?.maxCommentBytes, defaults.maxCommentBytes, "maxCommentBytes"),
+  };
+}
+
+function safeRange(offset: number, length: number, size: number, label: string): number {
+  if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || offset < 0 || length < 0) {
+    throw zipError("CENTRAL_DIRECTORY_INVALID", `${label} 범위가 올바르지 않아요.`);
+  }
+  const end = offset + length;
+  if (!Number.isSafeInteger(end) || end > size) {
+    throw zipError("CENTRAL_DIRECTORY_INVALID", `${label} 범위가 archive 밖을 가리켜요.`);
+  }
+  return end;
+}
+
+export function createByteReader(source: unknown): ByteReader {
+  if (source instanceof Uint8Array) {
+    const bytes = source.slice();
+    return {
+      size: bytes.byteLength,
+      async read(offset, length, signal) {
+        throwIfAborted(signal);
+        safeRange(offset, length, bytes.byteLength, "ZIP byte source");
+        return bytes.slice(offset, offset + length);
+      },
+    };
+  }
+  if (source instanceof ArrayBuffer) return createByteReader(new Uint8Array(source.slice(0)));
+  if (typeof Blob !== "undefined" && source instanceof Blob) {
+    return {
+      size: source.size,
+      async read(offset, length, signal) {
+        throwIfAborted(signal);
+        safeRange(offset, length, source.size, "ZIP Blob source");
+        let buffer: ArrayBuffer;
+        try {
+          buffer = await source.slice(offset, offset + length).arrayBuffer();
+        } catch (cause) {
+          const detail = cause instanceof Error ? `: ${cause.message}` : "";
+          throw zipError("SOURCE_INVALID", `ZIP Blob을 읽지 못했어요${detail}`);
+        }
+        throwIfAborted(signal);
+        const bytes = new Uint8Array(buffer);
+        if (bytes.byteLength !== length) {
+          throw zipError("SOURCE_INVALID", "ZIP Blob을 읽는 동안 크기가 변경됐어요.");
+        }
+        return bytes;
+      },
+    };
+  }
+  throw zipError("SOURCE_INVALID", "지원하지 않는 ZIP 데이터 형식이에요.");
+}
+
+function uint16(view: DataView, offset: number): number {
+  return view.getUint16(offset, true);
+}
+
+function uint32(view: DataView, offset: number): number {
+  return view.getUint32(offset, true);
+}
+
+function decodeAndValidatePath(bytes: Uint8Array, maxPathBytes: number, flags: number) {
+  try {
+    return validateZipPath(bytes, maxPathBytes, "portable", (flags & ZIP_UTF8_FLAG) ? "utf8" : "ascii");
+  } catch (cause) {
+    if (cause instanceof ZipPathRejection) throw zipError("PATH_INVALID", cause.message, cause.path);
+    throw cause;
+  }
+}
+
+function validateExtraFields(bytes: Uint8Array, path?: string): void {
+  let offset = 0;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  while (offset < bytes.byteLength) {
+    if (offset + 4 > bytes.byteLength) {
+      throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP extra field가 잘렸어요.", path);
+    }
+    const id = uint16(view, offset);
+    const length = uint16(view, offset + 2);
+    offset += 4;
+    if (offset + length > bytes.byteLength) {
+      throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP extra field 길이가 올바르지 않아요.", path);
+    }
+    if (id === ZIP64_EXTRA_FIELD_ID) {
+      throw zipError("ZIP64_UNSUPPORTED", "ZIP64 extra field는 지원하지 않아요.", path);
+    }
+    offset += length;
+  }
+}
+
+function validateFlags(flags: number, method: number, path?: string): void {
+  if ((flags & ZIP_ENCRYPTED_FLAG) !== 0) {
+    throw zipError("ENCRYPTED_UNSUPPORTED", "암호화된 ZIP 항목은 지원하지 않아요.", path);
+  }
+  if ((flags & ZIP_DATA_DESCRIPTOR_FLAG) !== 0) {
+    throw zipError(
+      "DATA_DESCRIPTOR_UNSUPPORTED",
+      "data descriptor를 사용하는 ZIP 항목은 지원하지 않아요.",
+      path
+    );
+  }
+  const allowed = ZIP_UTF8_FLAG | (method === ZIP_DEFLATE_METHOD ? ZIP_DEFLATE_OPTION_FLAGS : 0);
+  if ((flags & ~allowed) !== 0) {
+    throw zipError("CENTRAL_DIRECTORY_INVALID", "지원하지 않는 ZIP 플래그가 있어요.", path);
+  }
+}
+
+export async function locateEocd(
+  reader: ByteReader,
+  limits: StudioZipReaderLimits,
+  signal?: AbortSignal
+): Promise<LocatedEocd> {
+  if (reader.size < ZIP_EOCD_BYTES) {
+    throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP EOCD record가 없어요.");
+  }
+  const tailBytes = Math.min(reader.size, ZIP_EOCD_BYTES + limits.maxCommentBytes);
+  const tailOffset = reader.size - tailBytes;
+  const tail = await reader.read(tailOffset, tailBytes, signal);
+  const view = new DataView(tail.buffer, tail.byteOffset, tail.byteLength);
+
+  let relativeOffset = -1;
+  for (let index = tail.byteLength - ZIP_EOCD_BYTES; index >= 0; index -= 1) {
+    if (uint32(view, index) !== ZIP_END_OF_CENTRAL_DIRECTORY_SIGNATURE) continue;
+    const commentBytes = uint16(view, index + 20);
+    if (index + ZIP_EOCD_BYTES + commentBytes === tail.byteLength) {
+      relativeOffset = index;
+      break;
+    }
+  }
+  if (relativeOffset < 0) {
+    throw zipError("CENTRAL_DIRECTORY_INVALID", "유효한 ZIP EOCD record를 찾지 못했어요.");
+  }
+
+  const offset = tailOffset + relativeOffset;
+  const disk = uint16(view, relativeOffset + 4);
+  const centralDisk = uint16(view, relativeOffset + 6);
+  const diskEntries = uint16(view, relativeOffset + 8);
+  const entryCount = uint16(view, relativeOffset + 10);
+  const centralBytes = uint32(view, relativeOffset + 12);
+  const centralOffset = uint32(view, relativeOffset + 16);
+  const commentBytes = uint16(view, relativeOffset + 20);
+
+  if (disk !== 0 || centralDisk !== 0 || diskEntries !== entryCount) {
+    throw zipError("MULTI_DISK_UNSUPPORTED", "분할 ZIP archive는 지원하지 않아요.");
+  }
+  if (
+    entryCount === ZIP16_MAX ||
+    centralBytes === ZIP32_MAX ||
+    centralOffset === ZIP32_MAX ||
+    (relativeOffset >= 20 &&
+      uint32(view, relativeOffset - 20) === ZIP64_END_OF_CENTRAL_DIRECTORY_LOCATOR_SIGNATURE)
+  ) {
+    throw zipError("ZIP64_UNSUPPORTED", "ZIP64 archive는 지원하지 않아요.");
+  }
+  if (entryCount > limits.maxEntries) {
+    throw zipError("ENTRY_COUNT_LIMIT", "ZIP 항목 수가 안전 한도를 넘었어요.");
+  }
+  if (centralBytes > limits.maxCentralDirectoryBytes) {
+    throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP 중앙 디렉터리가 안전 한도를 넘었어요.");
+  }
+  if (centralOffset + centralBytes !== offset) {
+    throw zipError(
+      "CENTRAL_DIRECTORY_INVALID",
+      "ZIP 중앙 디렉터리가 EOCD와 맞닿아 있지 않아요. 숨은 데이터가 있을 수 있어요."
+    );
+  }
+  safeRange(centralOffset, centralBytes, offset, "ZIP central directory");
+
+  const zip64ProbeStart = Math.max(0, relativeOffset - 56);
+  for (let index = zip64ProbeStart; index + 4 <= relativeOffset; index += 1) {
+    if (uint32(view, index) === ZIP64_END_OF_CENTRAL_DIRECTORY_SIGNATURE) {
+      throw zipError("ZIP64_UNSUPPORTED", "ZIP64 archive는 지원하지 않아요.");
+    }
+  }
+
+  let comment = "";
+  if (commentBytes > 0) {
+    try {
+      comment = textDecoder.decode(
+        tail.subarray(relativeOffset + ZIP_EOCD_BYTES, relativeOffset + ZIP_EOCD_BYTES + commentBytes)
+      );
+    } catch {
+      throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP comment가 올바른 UTF-8이 아니에요.");
+    }
+  }
+  return { offset, centralOffset, centralBytes, entryCount, comment };
+}
+
+function assertEntryBudgets(
+  entry: Pick<CentralEntry, "compressedBytes" | "uncompressedBytes" | "compressionMethod" | "directory" | "path">,
+  limits: StudioZipReaderLimits
+): void {
+  if (
+    entry.compressedBytes > limits.maxEntryCompressedBytes ||
+    entry.uncompressedBytes > limits.maxEntryUncompressedBytes
+  ) {
+    throw zipError("ENTRY_SIZE_LIMIT", "ZIP 항목 크기가 안전 한도를 넘었어요.", entry.path);
+  }
+  if (entry.directory) {
+    if (entry.compressedBytes !== 0 || entry.uncompressedBytes !== 0) {
+      throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP 디렉터리 항목은 비어 있어야 해요.", entry.path);
+    }
+    return;
+  }
+  if (entry.compressionMethod === ZIP_STORE_METHOD) {
+    if (entry.compressedBytes !== entry.uncompressedBytes) {
+      throw zipError("CENTRAL_DIRECTORY_INVALID", "stored ZIP 항목의 크기가 일치하지 않아요.", entry.path);
+    }
+    return;
+  }
+  if (entry.uncompressedBytes === 0) return;
+  if (
+    entry.compressedBytes === 0 ||
+    entry.uncompressedBytes / entry.compressedBytes > limits.maxCompressionRatio
+  ) {
+    throw zipError("ZIP_BOMB", "ZIP 항목의 압축률이 안전 한도를 넘었어요.", entry.path);
+  }
+}
+
+export async function parseCentralDirectory(
+  reader: ByteReader,
+  eocd: LocatedEocd,
+  limits: StudioZipReaderLimits,
+  signal?: AbortSignal
+): Promise<CentralEntry[]> {
+  const bytes = await reader.read(eocd.centralOffset, eocd.centralBytes, signal);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const entries: CentralEntry[] = [];
+  const pathKinds = new Map<string, boolean>();
+  let offset = 0;
+  let totalUncompressedBytes = 0;
+
+  for (let index = 0; index < eocd.entryCount; index += 1) {
+    throwIfAborted(signal);
+    if (offset + ZIP_CENTRAL_HEADER_BYTES > bytes.byteLength) {
+      throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP 중앙 디렉터리 header가 잘렸어요.");
+    }
+    if (uint32(view, offset) !== ZIP_CENTRAL_DIRECTORY_SIGNATURE) {
+      throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP 중앙 디렉터리 signature가 올바르지 않아요.");
+    }
+
+    const versionNeeded = uint16(view, offset + 6);
+    const flags = uint16(view, offset + 8);
+    const method = uint16(view, offset + 10);
+    const crc32 = uint32(view, offset + 16);
+    const compressedBytes = uint32(view, offset + 20);
+    const uncompressedBytes = uint32(view, offset + 24);
+    const pathBytesLength = uint16(view, offset + 28);
+    const extraBytesLength = uint16(view, offset + 30);
+    const commentBytesLength = uint16(view, offset + 32);
+    const diskStart = uint16(view, offset + 34);
+    const localHeaderOffset = uint32(view, offset + 42);
+
+    if (
+      versionNeeded >= 45 ||
+      compressedBytes === ZIP32_MAX ||
+      uncompressedBytes === ZIP32_MAX ||
+      localHeaderOffset === ZIP32_MAX
+    ) {
+      throw zipError("ZIP64_UNSUPPORTED", "ZIP64 항목은 지원하지 않아요.");
+    }
+    if (versionNeeded > 20) {
+      throw zipError("CENTRAL_DIRECTORY_INVALID", "지원하지 않는 ZIP 버전이에요.");
+    }
+    if (diskStart !== 0) {
+      throw zipError("MULTI_DISK_UNSUPPORTED", "분할 ZIP 항목은 지원하지 않아요.");
+    }
+    if (method !== ZIP_STORE_METHOD && method !== ZIP_DEFLATE_METHOD) {
+      throw zipError("COMPRESSION_UNSUPPORTED", `ZIP compression method ${method}는 지원하지 않아요.`);
+    }
+    validateFlags(flags, method);
+
+    const recordEnd = offset + ZIP_CENTRAL_HEADER_BYTES + pathBytesLength + extraBytesLength + commentBytesLength;
+    if (recordEnd > bytes.byteLength) {
+      throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP 중앙 디렉터리 record가 잘렸어요.");
+    }
+    const pathBytes = bytes.slice(
+      offset + ZIP_CENTRAL_HEADER_BYTES,
+      offset + ZIP_CENTRAL_HEADER_BYTES + pathBytesLength
+    );
+    const path = decodeAndValidatePath(pathBytes, limits.maxPathBytes, flags);
+    const pathKey = path.directory
+      ? path.comparisonKey.slice(0, -1)
+      : path.comparisonKey;
+    if (pathKinds.has(pathKey)) {
+      throw zipError("PATH_DUPLICATE", "대소문자·정규화 충돌 ZIP 경로가 있어요.", path.path);
+    }
+    const segments = pathKey.split("/");
+    for (let segmentIndex = 1; segmentIndex < segments.length; segmentIndex += 1) {
+      const parentKey = segments.slice(0, segmentIndex).join("/");
+      if (pathKinds.get(parentKey) === false) {
+        throw zipError("PATH_DUPLICATE", "ZIP 파일 경로가 다른 파일의 하위 경로와 충돌해요.", path.path);
+      }
+    }
+    if (!path.directory) {
+      for (const existingKey of pathKinds.keys()) {
+        if (existingKey.startsWith(`${pathKey}/`)) {
+          throw zipError("PATH_DUPLICATE", "ZIP 파일 경로가 기존 하위 경로와 충돌해요.", path.path);
+        }
+      }
+    }
+    pathKinds.set(pathKey, path.directory);
+    validateExtraFields(
+      bytes.subarray(
+        offset + ZIP_CENTRAL_HEADER_BYTES + pathBytesLength,
+        offset + ZIP_CENTRAL_HEADER_BYTES + pathBytesLength + extraBytesLength
+      ),
+      path.path
+    );
+
+    const entry: CentralEntry = {
+      path: path.path,
+      directory: path.directory,
+      compressionMethod: method,
+      compressedBytes,
+      uncompressedBytes,
+      crc32,
+      localHeaderOffset,
+      dataOffset: 0,
+      flags,
+      versionNeeded,
+      pathBytes,
+    };
+    assertEntryBudgets(entry, limits);
+    totalUncompressedBytes += uncompressedBytes;
+    if (!Number.isSafeInteger(totalUncompressedBytes) || totalUncompressedBytes > limits.maxTotalUncompressedBytes) {
+      throw zipError("TOTAL_SIZE_LIMIT", "ZIP 전체 해제 크기가 안전 한도를 넘었어요.");
+    }
+    entries.push(entry);
+    offset = recordEnd;
+  }
+  if (offset !== bytes.byteLength) {
+    throw zipError("CENTRAL_DIRECTORY_INVALID", "ZIP 중앙 디렉터리에 설명되지 않은 데이터가 있어요.");
+  }
+  return entries;
+}
+
+export async function validateLocalRecords(
+  reader: ByteReader,
+  entries: CentralEntry[],
+  centralOffset: number,
+  signal?: AbortSignal
+): Promise<CentralEntry[]> {
+  const localEntries = [...entries].sort((left, right) => left.localHeaderOffset - right.localHeaderOffset);
+  let expectedOffset = 0;
+  for (const entry of localEntries) {
+    throwIfAborted(signal);
+    if (entry.localHeaderOffset !== expectedOffset) {
+      throw zipError(
+        "LOCAL_HEADER_INVALID",
+        "ZIP local record 사이에 겹침, 빈 구간 또는 숨은 데이터가 있어요.",
+        entry.path
+      );
+    }
+    if (entry.localHeaderOffset + ZIP_LOCAL_HEADER_BYTES > centralOffset) {
+      throw zipError("LOCAL_HEADER_INVALID", "ZIP local header가 중앙 디렉터리를 침범해요.", entry.path);
+    }
+    const header = await reader.read(entry.localHeaderOffset, ZIP_LOCAL_HEADER_BYTES, signal);
+    const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
+    if (uint32(view, 0) !== ZIP_LOCAL_FILE_HEADER_SIGNATURE) {
+      throw zipError("LOCAL_HEADER_INVALID", "ZIP local header signature가 올바르지 않아요.", entry.path);
+    }
+    const pathBytesLength = uint16(view, 26);
+    const extraBytesLength = uint16(view, 28);
+    const variableBytes = await reader.read(
+      entry.localHeaderOffset + ZIP_LOCAL_HEADER_BYTES,
+      pathBytesLength + extraBytesLength,
+      signal
+    );
+    const localPathBytes = variableBytes.subarray(0, pathBytesLength);
+    const localExtraBytes = variableBytes.subarray(pathBytesLength);
+    validateExtraFields(localExtraBytes, entry.path);
+
+    if (
+      uint16(view, 4) !== entry.versionNeeded ||
+      uint16(view, 6) !== entry.flags ||
+      uint16(view, 8) !== entry.compressionMethod ||
+      uint32(view, 14) !== entry.crc32 ||
+      uint32(view, 18) !== entry.compressedBytes ||
+      uint32(view, 22) !== entry.uncompressedBytes ||
+      !equalBytes(localPathBytes, entry.pathBytes)
+    ) {
+      throw zipError("LOCAL_HEADER_INVALID", "ZIP local header와 중앙 디렉터리가 일치하지 않아요.", entry.path);
+    }
+    const dataOffset = entry.localHeaderOffset + ZIP_LOCAL_HEADER_BYTES + pathBytesLength + extraBytesLength;
+    const dataEnd = dataOffset + entry.compressedBytes;
+    if (!Number.isSafeInteger(dataEnd) || dataEnd > centralOffset) {
+      throw zipError("LOCAL_HEADER_INVALID", "ZIP 항목 데이터가 중앙 디렉터리를 침범해요.", entry.path);
+    }
+    entry.dataOffset = dataOffset;
+    expectedOffset = dataEnd;
+  }
+  if (expectedOffset !== centralOffset) {
+    throw zipError("LOCAL_HEADER_INVALID", "ZIP local record 끝에 설명되지 않은 데이터가 있어요.");
+  }
+  return localEntries;
+}
+
+export function calculateCrc32(bytes: Uint8Array, signal?: AbortSignal): number {
+  let crc = 0xffff_ffff;
+  for (let index = 0; index < bytes.byteLength; index += 1) {
+    if ((index & 0xffff) === 0) throwIfAborted(signal);
+    crc = (crc >>> 8) ^ (crc32Table[(crc ^ (bytes[index] ?? 0)) & 0xff] ?? 0);
+  }
+  return (crc ^ 0xffff_ffff) >>> 0;
+}

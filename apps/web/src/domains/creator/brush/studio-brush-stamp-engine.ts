@@ -19,7 +19,7 @@ import {
   resolveStudioCc0MypaintStampBrushKind,
   studioLibmypaintLinearizedDabAlpha,
   resolveStudioCc0MypaintStampTuning,
-} from "../assets/cc0-mypaint-preset-import";
+} from "../assets/cc0-mypaint-stamp-tuning";
 import {
   getCachedDabTipEntry,
   quantizeStampTipBakeRadius,
@@ -41,7 +41,7 @@ import type {
   StudioStampOssTexturedTipKind,
 } from "./studio-brush-dry-tooth-cache";
 import type { StudioBrushEngineLaneStampTuning } from "./studio-brush-engine-lane-catalog";
-import type { StudioCc0MypaintDabDynamicsStyle } from "../assets/cc0-mypaint-preset-import";
+import type { StudioCc0MypaintDabDynamicsStyle } from "../assets/cc0-mypaint-stamp-tuning";
 import type {
   StudioPaperMediumV1,
   StudioPaperPresetIdV1,
@@ -554,93 +554,93 @@ function stampFlowPressureScale(
   return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-function stampDotPlan(
-  style: StudioStampBrushStyle,
-  x: number,
-  y: number,
-  pressure: number,
-  index: number
-): StudioStampBrushDab {
+interface StampDotPlan {
+  x: number; y: number; radius: number; alpha: number; index: number;
+  radiusY: number; angleRadians: number; hasChisel: boolean;
+  tipRotationRadians: number; hasTipRotation: boolean;
+}
+
+/** Synchronous non-reentrant scratch plan reused by stamp walkers to avoid per-dab object allocation. */
+const SCRATCH_STAMP_DOT_PLAN: StampDotPlan = {
+  x: 0, y: 0, radius: 0, alpha: 0, index: 0, radiusY: 0, angleRadians: 0, hasChisel: false, tipRotationRadians: 0, hasTipRotation: false,
+};
+
+function fillStampDotPlan(style: StudioStampBrushStyle, x: number, y: number, pressure: number, index: number, out: StampDotPlan = SCRATCH_STAMP_DOT_PLAN): StampDotPlan {
   const safePressure = normalizedPressure(pressure);
   const spacing = Math.max(0.5, pressureRadius(style, safePressure) * 2 * (style.spacingRatio ?? STAMP_SPACING_RATIO[style.kind]));
-  let currentCharge = 1;
-  if (style.inkDepletion) {
-    const { initialCharge, drainRate, minimumFlow } = style.inkDepletion;
-    currentCharge = Math.max(minimumFlow, initialCharge - index * spacing * drainRate);
-  }
-  const baseAlpha = stampFlowAlpha(style, stampFlowPressureScale(style, safePressure))
-    * clamp01(style.opacity) * currentCharge;
-  let dabX = x;
-  let dabY = y;
-  let radius = pressureRadius(style, pressure);
-  // CC0 MyPaint 산란/반경 지터(옵트인): stampJitter(index) 만 사용 — 필드가 없으면 이 블록이
-  // 아예 실행되지 않아 기존 브러시의 dab 계획이 비트 단위로 같다.
+  const currentCharge = style.inkDepletion
+    ? Math.max(style.inkDepletion.minimumFlow, style.inkDepletion.initialCharge - index * spacing * style.inkDepletion.drainRate)
+    : 1;
+  const baseAlpha = stampFlowAlpha(style, stampFlowPressureScale(style, safePressure)) * clamp01(style.opacity) * currentCharge;
+  let dabX = x, dabY = y, radius = pressureRadius(style, pressure);
+  // CC0 MyPaint 산란/반경 지터(옵트인): stampJitter(index) 만 사용 — 필드가 없으면 기존 브러시와 비트 동일.
   const cc0Dynamics = style.mypaintCc0Dynamics ?? null;
   if (cc0Dynamics) {
-    const scatterAmount = Math.max(
-      0,
-      cc0Dynamics.scatter + cc0Dynamics.scatterPressureResponse * safePressure,
-    );
+    const scatterAmount = Math.max(0, cc0Dynamics.scatter + cc0Dynamics.scatterPressureResponse * safePressure);
     if (scatterAmount > 0) {
       dabX += (stampJitter(index, 71) - 0.5) * 2 * scatterAmount * radius;
       dabY += (stampJitter(index, 89) - 0.5) * 2 * scatterAmount * radius;
     }
-    if (cc0Dynamics.radiusJitter > 0) {
-      radius *= Math.exp((stampJitter(index, 97) - 0.5) * cc0Dynamics.radiusJitter);
-    }
+    if (cc0Dynamics.radiusJitter > 0) radius *= Math.exp((stampJitter(index, 97) - 0.5) * cc0Dynamics.radiusJitter);
   }
-  // 납작 촉: ratio 는 장축/단축 비, angle 은 장축 방향(도). 둘 다 선언된 레인만 타원을 낸다.
-  const chisel = cc0Dynamics?.ellipticalRatio && cc0Dynamics.ellipticalRatio > 1
-    ? { radiusY: radius / cc0Dynamics.ellipticalRatio, angleRadians: (cc0Dynamics.ellipticalAngleDegrees ?? 0) * Math.PI / 180 }
-    : null;
-    
-  let tipRotationRadians: number | undefined;
-  if (style.tipRotation === "random-jitter") {
-    tipRotationRadians = (stampJitter(index, 101) - 0.5) * (style.tipRotationJitter ?? 0);
-  }
-  
-  return {
-    x: dabX,
-    y: dabY,
-    radius,
-    ...(chisel ?? {}),
-    ...(tipRotationRadians !== undefined ? { tipRotationRadians } : {}),
-    // 종이 프로그램을 핀한 레인만 W7 peak-catch 침착을 곱한다(planner 레벨 — Canvas·SVG 공유).
-    alpha: style.paperGrain
-      ? clamp01(
-          baseAlpha
-          * stampPaperDepositScale(style.paperGrain, dabX, dabY, safePressure),
-        )
-      : baseAlpha,
-    index,
-  };
+  const hasChisel = Boolean(cc0Dynamics?.ellipticalRatio && cc0Dynamics.ellipticalRatio > 1);
+  const hasTipRotation = style.tipRotation === "random-jitter";
+  out.x = dabX; out.y = dabY; out.radius = radius; out.index = index;
+  out.hasChisel = hasChisel;
+  out.radiusY = hasChisel ? radius / cc0Dynamics!.ellipticalRatio! : 0;
+  out.angleRadians = hasChisel ? ((cc0Dynamics!.ellipticalAngleDegrees ?? 0) * Math.PI) / 180 : 0;
+  out.hasTipRotation = hasTipRotation;
+  out.tipRotationRadians = hasTipRotation ? (stampJitter(index, 101) - 0.5) * (style.tipRotationJitter ?? 0) : 0;
+  out.alpha = style.paperGrain ? clamp01(baseAlpha * stampPaperDepositScale(style.paperGrain, dabX, dabY, safePressure)) : baseAlpha;
+  return out;
 }
 
-function drawDab(
-  context: CanvasRenderingContext2D,
-  style: StudioStampBrushStyle,
-  x: number,
-  y: number,
-  radius: number,
-  alpha: number,
-  index: number,
-  tipRotationRadians?: number
-): void {
-  // 납작 촉은 dab 종류마다 따로 구현하지 않고 한 번의 변환으로 처리한다: 원점으로 옮겨 장축 방향으로
-  // 회전한 뒤 단축을 눌러 그리면 pencil·gradient 등 아래의 모든 분기가 그대로 타원이 된다. ratio 와
-  // angle 은 프리셋 상수(dab 마다 랜덤이 아님)라 계획 경로와 스트리밍 경로가 자동으로 일치한다.
+function materializeStampDab(plan: StampDotPlan): StudioStampBrushDab {
+  if (plan.hasChisel && plan.hasTipRotation) return { x: plan.x, y: plan.y, radius: plan.radius, radiusY: plan.radiusY, angleRadians: plan.angleRadians, tipRotationRadians: plan.tipRotationRadians, alpha: plan.alpha, index: plan.index };
+  if (plan.hasChisel) return { x: plan.x, y: plan.y, radius: plan.radius, radiusY: plan.radiusY, angleRadians: plan.angleRadians, alpha: plan.alpha, index: plan.index };
+  if (plan.hasTipRotation) return { x: plan.x, y: plan.y, radius: plan.radius, tipRotationRadians: plan.tipRotationRadians, alpha: plan.alpha, index: plan.index };
+  return { x: plan.x, y: plan.y, radius: plan.radius, alpha: plan.alpha, index: plan.index };
+}
+
+function stampDotPlan(style: StudioStampBrushStyle, x: number, y: number, pressure: number, index: number): StudioStampBrushDab {
+  return materializeStampDab(fillStampDotPlan(style, x, y, pressure, index, SCRATCH_STAMP_DOT_PLAN));
+}
+
+function drawDabDirect(context: CanvasRenderingContext2D, style: StudioStampBrushStyle, x: number, y: number, radius: number, alpha: number, index: number, tipRotationRadians?: number): void {
   const chiselRatio = style.mypaintCc0Dynamics?.ellipticalRatio ?? 0;
   if (chiselRatio > 1 && typeof context.translate === "function") {
-    const angle = (style.mypaintCc0Dynamics?.ellipticalAngleDegrees ?? 0) * Math.PI / 180;
+    const angle = ((style.mypaintCc0Dynamics?.ellipticalAngleDegrees ?? 0) * Math.PI) / 180;
     context.save();
-    context.translate(x, y);
-    context.rotate(angle);
-    context.scale(1, 1 / chiselRatio);
-    drawRoundDab(context, style, 0, 0, radius, alpha, index, tipRotationRadians);
-    context.restore();
+    try {
+      context.translate(x, y); context.rotate(angle); context.scale(1, 1 / chiselRatio);
+      drawRoundDab(context, style, 0, 0, radius, alpha, index, tipRotationRadians);
+    } finally { context.restore(); }
     return;
   }
   drawRoundDab(context, style, x, y, radius, alpha, index, tipRotationRadians);
+}
+
+function drawDab(context: CanvasRenderingContext2D, style: StudioStampBrushStyle, x: number, y: number, radius: number, alpha: number, index: number, tipRotationRadians?: number): void {
+  const chiselRatio = style.mypaintCc0Dynamics?.ellipticalRatio ?? 0;
+  if (chiselRatio > 1 && typeof context.translate === "function") { drawDabDirect(context, style, x, y, radius, alpha, index, tipRotationRadians); return; }
+  const prevAlpha = context.globalAlpha, prevFill = context.fillStyle;
+  const isWatercolor = style.kind === "watercolor";
+  const prevStroke = isWatercolor ? context.strokeStyle : "", prevLineWidth = isWatercolor ? context.lineWidth : 0;
+  try { drawRoundDab(context, style, x, y, radius, alpha, index, tipRotationRadians); }
+  finally {
+    context.globalAlpha = prevAlpha; context.fillStyle = prevFill;
+    if (isWatercolor) { context.strokeStyle = prevStroke; context.lineWidth = prevLineWidth; }
+  }
+}
+
+function blitTipCanvas(context: CanvasRenderingContext2D, canvas: HTMLCanvasElement, x: number, y: number, width: number, height: number, tipRotationRadians?: number): void {
+  if (tipRotationRadians && typeof context.translate === "function" && typeof context.save === "function" && typeof context.restore === "function") {
+    context.save();
+    try { context.translate(x, y); context.rotate(tipRotationRadians); context.drawImage(canvas, -width / 2, -height / 2, width, height); }
+    finally { context.restore(); }
+    return;
+  }
+  context.drawImage(canvas, x - width / 2, y - height / 2, width, height);
 }
 
 function drawRoundDab(
@@ -651,15 +651,12 @@ function drawRoundDab(
   radius: number,
   alpha: number,
   index: number,
-  tipRotationRadians?: number
+  tipRotationRadians?: number,
 ): void {
   const kind = style.kind;
   const hardness = clamp01(style.hardness);
-  const isRealCanvas =
-    typeof window !== "undefined" &&
-    typeof (context.canvas as unknown) === "object" &&
-    context.canvas !== null &&
-    typeof context.drawImage === "function";
+  const isRealCanvas = typeof window !== "undefined" && typeof (context.canvas as unknown) === "object"
+    && context.canvas !== null && typeof context.drawImage === "function";
 
   if (kind === "pencil") {
     const jx = (stampJitter(index, 11) - 0.5) * radius * 0.5;
@@ -669,46 +666,14 @@ function drawRoundDab(
       const cached = getCachedDabTipEntry("pencil", style.color, dabRadius, hardness, index);
       if (cached) {
         context.globalAlpha = alpha * (0.76 + 0.24 * stampJitter(index, 37));
-        const tipScale = Number.isFinite(dabRadius) && dabRadius > 0
-          ? dabRadius / cached.bakedRadius
-          : 1;
-        const tipWidth = cached.canvas.width * tipScale;
-        const tipHeight = cached.canvas.height * tipScale;
-        const drawX = x + jx;
-        const drawY = y + jy;
-        if (
-          tipRotationRadians
-          && typeof context.translate === "function"
-          && typeof context.save === "function"
-          && typeof context.restore === "function"
-        ) {
-          context.save();
-          context.translate(drawX, drawY);
-          context.rotate(tipRotationRadians);
-          context.drawImage(cached.canvas, -tipWidth / 2, -tipHeight / 2, tipWidth, tipHeight);
-          context.restore();
-        } else {
-          context.drawImage(
-            cached.canvas,
-            drawX - tipWidth / 2,
-            drawY - tipHeight / 2,
-            tipWidth,
-            tipHeight,
-          );
-        }
+        const tipScale = Number.isFinite(dabRadius) && dabRadius > 0 ? dabRadius / cached.bakedRadius : 1;
+        blitTipCanvas(context, cached.canvas, x + jx, y + jy, cached.canvas.width * tipScale, cached.canvas.height * tipScale, tipRotationRadians);
         return;
       }
     }
     let fillStyle: string | CanvasGradient = style.color;
     if (typeof context.createRadialGradient === "function") {
-      const gradient = context.createRadialGradient(
-        x + jx,
-        y + jy,
-        dabRadius * 0.25,
-        x + jx,
-        y + jy,
-        dabRadius
-      );
+      const gradient = context.createRadialGradient(x + jx, y + jy, dabRadius * 0.25, x + jx, y + jy, dabRadius);
       if (gradient && typeof gradient.addColorStop === "function") {
         gradient.addColorStop(0, style.color);
         gradient.addColorStop(0.72, style.color);
@@ -735,49 +700,33 @@ function drawRoundDab(
   if (isRealCanvas) {
     const cached = getCachedDabTipEntry(kind, style.color, radius, hardness, index);
     if (cached) {
-      let dabAlpha = alpha;
-      if (kind === "mypaint") dabAlpha = alpha * 0.9;
-      else if (kind === "krita-auto") dabAlpha = alpha * 0.95;
-      else if (kind === "crayon") dabAlpha = alpha * 0.92;
-      else if (kind === "chalk") dabAlpha = alpha * 0.88;
-      else if (kind === "charcoal") dabAlpha = alpha * 0.9;
-      else if (kind === "pastel") dabAlpha = alpha * 0.9;
+      const dabAlpha = kind === "mypaint" || kind === "charcoal" || kind === "pastel"
+        ? alpha * 0.9
+        : kind === "krita-auto"
+          ? alpha * 0.95
+          : kind === "crayon"
+            ? alpha * 0.92
+            : kind === "chalk"
+              ? alpha * 0.88
+              : alpha;
       context.globalAlpha = dabAlpha;
-      // 촉 래스터는 로그 밉맵 버킷(bakedRadius)으로 굽고, blit 시 정확한 연속 radius로 스케일한다.
       const tipScale = Number.isFinite(radius) && radius > 0 ? radius / cached.bakedRadius : 1;
-      const tipWidth = cached.canvas.width * tipScale;
-      const tipHeight = cached.canvas.height * tipScale;
-      if (
-        tipRotationRadians
-        && typeof context.translate === "function"
-        && typeof context.save === "function"
-        && typeof context.restore === "function"
-      ) {
-        context.save();
-        context.translate(x, y);
-        context.rotate(tipRotationRadians);
-        context.drawImage(cached.canvas, -tipWidth / 2, -tipHeight / 2, tipWidth, tipHeight);
-        context.restore();
-      } else {
-        context.drawImage(cached.canvas, x - tipWidth / 2, y - tipHeight / 2, tipWidth, tipHeight);
-      }
+      blitTipCanvas(context, cached.canvas, x, y, cached.canvas.width * tipScale, cached.canvas.height * tipScale, tipRotationRadians);
       return;
     }
   }
 
   if (kind === "airbrush" || kind === "watercolor") {
+    let fillStyle: string | CanvasGradient = style.color;
     if (typeof context.createRadialGradient === "function") {
       const gradient = context.createRadialGradient(x, y, radius * hardness * 0.85, x, y, radius);
       if (gradient && typeof gradient.addColorStop === "function") {
         gradient.addColorStop(0, style.color);
         gradient.addColorStop(1, "transparent");
-        context.fillStyle = gradient;
-      } else {
-        context.fillStyle = style.color;
+        fillStyle = gradient;
       }
-    } else {
-      context.fillStyle = style.color;
     }
+    context.fillStyle = fillStyle;
     context.globalAlpha = alpha;
     context.beginPath();
     context.arc(x, y, radius, 0, Math.PI * 2);
@@ -794,26 +743,17 @@ function drawRoundDab(
   }
 
   if (kind === "mypaint" || kind === "krita-auto") {
+    let fillStyle: string | CanvasGradient = style.color;
     if (typeof context.createRadialGradient === "function") {
-      const gradient = context.createRadialGradient(
-        x,
-        y,
-        radius * hardness * (kind === "mypaint" ? 0.5 : 0.7),
-        x,
-        y,
-        radius
-      );
+      const gradient = context.createRadialGradient(x, y, radius * hardness * (kind === "mypaint" ? 0.5 : 0.7), x, y, radius);
       if (gradient && typeof gradient.addColorStop === "function") {
         gradient.addColorStop(0, style.color);
         gradient.addColorStop(kind === "mypaint" ? 0.8 : 1, style.color);
         gradient.addColorStop(1, "transparent");
-        context.fillStyle = gradient;
-      } else {
-        context.fillStyle = style.color;
+        fillStyle = gradient;
       }
-    } else {
-      context.fillStyle = style.color;
     }
+    context.fillStyle = fillStyle;
     context.globalAlpha = alpha * (kind === "mypaint" ? 0.9 : 0.95);
     context.beginPath();
     context.arc(x, y, radius, 0, Math.PI * 2);
@@ -869,8 +809,8 @@ function walkStampSegmentCore(
   if (!Number.isFinite(distance) || distance <= 0) return;
   const normalizedSpeed = style.kind === "ink" ? distance / Math.max(1, style.size) : 0;
 
-  const isStrokeDirection = style.tipRotation === "stroke-direction";
-  const isRandomJitter = style.tipRotation === "random-jitter";
+  const isStrokeDirection = dabsOut !== null && style.tipRotation === "stroke-direction";
+  const isRandomJitter = dabsOut !== null && style.tipRotation === "random-jitter";
   const strokeAngle = isStrokeDirection ? Math.atan2(dy, dx) : 0;
   const tipRotationJitter = style.tipRotationJitter ?? 0;
 
@@ -901,58 +841,54 @@ function walkStampSegmentCore(
     const startRatio = minSizeRatio + sizeRatioSpan * clamp01(state.lastPressure);
     travelled = Math.max(0.5, Math.max(0.35, halfSize * startRatio) * 2 * spacingRatio);
   }
-  while (travelled <= distance && state.stampIndex < maximumDabs) {
-    const t = distance === 0 ? 0 : travelled / distance;
-    let px = state.lastX + dx * t;
-    let py = state.lastY + dy * t;
-    const p = state.lastPressure + (safePressure - state.lastPressure) * t;
-    const baseRadius = Math.max(0.35, halfSize * (minSizeRatio + sizeRatioSpan * clamp01(p)));
-    const spacing = Math.max(0.5, baseRadius * 2 * spacingRatio);
-    let radius = isInk
-      ? baseRadius * (settledSpeed ** Math.min(1, Math.max(0, state.stampIndex / INK_HEAD_VELOCITY_EASE_DABS)))
-      : baseRadius;
-    if (cc0Dynamics) {
-      const scatterAmount = Math.max(0, scatterBase + scatterPR * p);
-      if (scatterAmount > 0) {
-        px += (stampJitter(state.stampIndex, 71) - 0.5) * 2 * scatterAmount * radius;
-        py += (stampJitter(state.stampIndex, 89) - 0.5) * 2 * scatterAmount * radius;
+  const hasChisel = ellipticalRatio > 0;
+  const isWatercolor = style.kind === "watercolor";
+  const prevAlpha = drawContext !== null ? drawContext.globalAlpha : 1;
+  const prevFill = drawContext !== null ? drawContext.fillStyle : "";
+  const prevStroke = drawContext !== null && isWatercolor ? drawContext.strokeStyle : "";
+  const prevLineWidth = drawContext !== null && isWatercolor ? drawContext.lineWidth : 0;
+  try {
+    while (travelled <= distance && state.stampIndex < maximumDabs) {
+      const t = distance === 0 ? 0 : travelled / distance;
+      let px = state.lastX + dx * t;
+      let py = state.lastY + dy * t;
+      const p = state.lastPressure + (safePressure - state.lastPressure) * t;
+      const baseRadius = Math.max(0.35, halfSize * (minSizeRatio + sizeRatioSpan * clamp01(p)));
+      const spacing = Math.max(0.5, baseRadius * 2 * spacingRatio);
+      let radius = isInk
+        ? baseRadius * (settledSpeed ** Math.min(1, Math.max(0, state.stampIndex / INK_HEAD_VELOCITY_EASE_DABS)))
+        : baseRadius;
+      if (cc0Dynamics) {
+        const scatterAmount = Math.max(0, scatterBase + scatterPR * p);
+        if (scatterAmount > 0) {
+          px += (stampJitter(state.stampIndex, 71) - 0.5) * 2 * scatterAmount * radius;
+          py += (stampJitter(state.stampIndex, 89) - 0.5) * 2 * scatterAmount * radius;
+        }
+        if (radiusJitter > 0) radius *= Math.exp((stampJitter(state.stampIndex, 97) - 0.5) * radiusJitter);
       }
-      if (radiusJitter > 0) radius *= Math.exp((stampJitter(state.stampIndex, 97) - 0.5) * radiusJitter);
+      let currentCharge = 1;
+      if (inkDepletion) {
+        currentCharge = Math.max(inkDepletion.minimumFlow, inkDepletion.initialCharge - state.stampIndex * spacing * inkDepletion.drainRate);
+      }
+      const dabAlpha = (hasFlowPressureCurve ? stampFlowAlpha(style, stampFlowPressureScale(style, p)) * strokeOpacity : constantDabAlpha) * currentCharge;
+      const finalAlpha = paperGrain ? clamp01(dabAlpha * stampPaperDepositScale(paperGrain, px, py, p)) : dabAlpha;
+      if (drawContext !== null) drawDabDirect(drawContext, style, px, py, radius, finalAlpha, state.stampIndex);
+      if (dabsOut !== null) {
+        const scratch = SCRATCH_STAMP_DOT_PLAN;
+        scratch.x = px; scratch.y = py; scratch.radius = radius; scratch.alpha = finalAlpha; scratch.index = state.stampIndex;
+        scratch.hasChisel = hasChisel; scratch.radiusY = hasChisel ? radius / ellipticalRatio : 0; scratch.angleRadians = ellipticalAngleRad;
+        scratch.hasTipRotation = isStrokeDirection || isRandomJitter;
+        scratch.tipRotationRadians = isStrokeDirection ? strokeAngle : isRandomJitter ? (stampJitter(state.stampIndex, 101) - 0.5) * tipRotationJitter : 0;
+        dabsOut.push(materializeStampDab(scratch));
+      }
+      state.stampIndex += 1;
+      travelled += spacing;
     }
-    let currentCharge = 1;
-    if (inkDepletion) {
-      currentCharge = Math.max(inkDepletion.minimumFlow, inkDepletion.initialCharge - state.stampIndex * spacing * inkDepletion.drainRate);
-    }
-    const dabAlpha = (hasFlowPressureCurve ? stampFlowAlpha(style, stampFlowPressureScale(style, p)) * strokeOpacity : constantDabAlpha) * currentCharge;
-    const finalAlpha = paperGrain
-      ? clamp01(dabAlpha * stampPaperDepositScale(paperGrain, px, py, p))
-      : dabAlpha;
-
+  } finally {
     if (drawContext !== null) {
-      drawDab(drawContext, style, px, py, radius, finalAlpha, state.stampIndex);
+      drawContext.globalAlpha = prevAlpha; drawContext.fillStyle = prevFill;
+      if (isWatercolor) { drawContext.strokeStyle = prevStroke; drawContext.lineWidth = prevLineWidth; }
     }
-    if (dabsOut !== null) {
-      let tipRotationRadians: number | undefined;
-      if (isStrokeDirection) {
-        tipRotationRadians = strokeAngle;
-      } else if (isRandomJitter) {
-        tipRotationRadians = (stampJitter(state.stampIndex, 101) - 0.5) * tipRotationJitter;
-      }
-      dabsOut.push({
-        x: px,
-        y: py,
-        radius,
-        ...(ellipticalRatio > 0
-          ? { radiusY: radius / ellipticalRatio, angleRadians: ellipticalAngleRad }
-          : {}),
-        ...(tipRotationRadians !== undefined ? { tipRotationRadians } : {}),
-        alpha: finalAlpha,
-        index: state.stampIndex,
-      });
-    }
-
-    state.stampIndex += 1;
-    travelled += spacing;
   }
   state.residual = state.stampIndex >= maximumDabs ? 0 : travelled - distance;
   state.lastX = x;
@@ -968,7 +904,7 @@ export function stampStrokeDot(
   y: number,
   pressure: number
 ): void {
-  const dab = stampDotPlan(style, x, y, pressure, 0);
+  const dab = fillStampDotPlan(style, x, y, pressure, 0, SCRATCH_STAMP_DOT_PLAN);
   drawDab(context, style, dab.x, dab.y, dab.radius, dab.alpha, dab.index);
 }
 
@@ -998,16 +934,7 @@ export function planStudioStampBrushDabs(
   const state = beginStampWalker(points[0]!, points[1]!, normalizedPressure(pressures?.[0]));
   state.stampIndex = 1;
   for (let index = 1; index < total; index += 1) {
-    walkStampSegmentCore(
-      style,
-      state,
-      points[index * 2]!,
-      points[index * 2 + 1]!,
-      normalizedPressure(pressures?.[index]),
-      limit,
-      null,
-      dabs
-    );
+    walkStampSegmentCore(style, state, points[index * 2]!, points[index * 2 + 1]!, normalizedPressure(pressures?.[index]), limit, null, dabs);
     if (state.stampIndex >= limit) break;
   }
   return dabs;
@@ -1021,11 +948,19 @@ export function drawStudioStampBrushDabs(
 ): void {
   const prevSmooth = context.imageSmoothingEnabled;
   const prevQual = "imageSmoothingQuality" in context ? context.imageSmoothingQuality : undefined;
+  const prevAlpha = context.globalAlpha, prevFill = context.fillStyle;
+  const isWatercolor = style.kind === "watercolor";
+  const prevStroke = isWatercolor ? context.strokeStyle : "", prevLineWidth = isWatercolor ? context.lineWidth : 0;
   context.imageSmoothingEnabled = true;
   if (prevQual !== undefined) context.imageSmoothingQuality = "low";
   try {
-    for (const dab of dabs) drawDab(context, style, dab.x, dab.y, dab.radius, dab.alpha, dab.index);
+    for (let index = 0; index < dabs.length; index += 1) {
+      const dab = dabs[index]!;
+      drawDabDirect(context, style, dab.x, dab.y, dab.radius, dab.alpha, dab.index);
+    }
   } finally {
+    context.globalAlpha = prevAlpha; context.fillStyle = prevFill;
+    if (isWatercolor) { context.strokeStyle = prevStroke; context.lineWidth = prevLineWidth; }
     context.imageSmoothingEnabled = prevSmooth;
     if (prevQual !== undefined) context.imageSmoothingQuality = prevQual;
   }

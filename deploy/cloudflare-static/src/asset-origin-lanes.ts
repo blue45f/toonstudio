@@ -86,6 +86,13 @@ const FORBIDDEN_HOST_LABEL = ["o", "c", "i"].join("");
 const RELEASE_SHA_PATTERN = /^[a-f0-9]{40}$/u;
 const SAFE_EXTERNAL_PATH_PATTERN = /^\/[A-Za-z0-9._~/-]+$/u;
 const IMAGE_EXTENSION_PATTERN = /\.(?:png|jpe?g|webp|avif|gif)$/iu;
+const ASCII_PERCENT_ESCAPE_PATTERN = /%([a-f0-9]{2})/giu;
+const TRAILING_DOTS_PATTERN = /\.+$/u;
+const HTTPS_SCHEME_PATH_PATTERN = /^https:\/\/[^/?#]+(\/[^?#]*)?/iu;
+const TRAILING_SLASHES_PATTERN = /\/+$/u;
+const LEADING_SLASHES_PATTERN = /^\/+/u;
+const VERSIONED_MODEL_KEY_PATTERN = /\.(?:glb|vrm)$/iu;
+const EXTERNAL_COPY_HEADERS = ["etag", "last-modified", "content-range", "content-length", "content-encoding"] as const;
 const OUTBOUND_ALLOWED_HEADERS = [
   "range",
   "if-range",
@@ -115,7 +122,8 @@ const PRIVATE_PATH_PREFIXES = [
 ] as const;
 
 function decodeAsciiPercentEscapes(value: string): string {
-  return value.replace(/%([a-f0-9]{2})/giu, (_match, hex: string) =>
+  if (!value.includes("%")) return value;
+  return value.replace(ASCII_PERCENT_ESCAPE_PATTERN, (_match, hex: string) =>
     String.fromCharCode(Number.parseInt(hex, 16)));
 }
 
@@ -132,7 +140,7 @@ function hasUnsafePathSequence(pathname: string): boolean {
 }
 
 function isForbiddenHostname(hostname: string): boolean {
-  const normalized = hostname.trim().toLowerCase().replace(/\.+$/u, "");
+  const normalized = hostname.trim().toLowerCase().replace(TRAILING_DOTS_PATTERN, "");
   if (!normalized) return true;
   if (RETIRED_HOST_SUFFIXES.some((suffix) => normalized === suffix || normalized.endsWith(`.${suffix}`))) {
     return true;
@@ -175,13 +183,13 @@ export function validateExternalAssetOrigin(
   ) {
     return null;
   }
-  const schemeMatch = /^https:\/\/[^/?#]+(\/[^?#]*)?/iu.exec(trimmed);
+  const schemeMatch = HTTPS_SCHEME_PATH_PATTERN.exec(trimmed);
   if (!schemeMatch) return null;
   const rawBasePath = schemeMatch[1] ?? "";
   if (rawBasePath && hasUnsafePathSequence(rawBasePath)) {
     return null;
   }
-  const basePath = parsed.pathname.replace(/\/+$/u, "");
+  const basePath = parsed.pathname.replace(TRAILING_SLASHES_PATTERN, "");
   if (basePath && hasUnsafePathSequence(basePath)) {
     return null;
   }
@@ -407,14 +415,15 @@ export function buildLaneEdgeCacheKey(
   lane: ExternalAssetOriginLane,
   assetKey: string,
   releaseSha?: string,
+  parsedUrl?: URL,
 ): Request | null {
-  const url = new URL(request.url);
   let namespace = "";
-  if (/\.(?:glb|vrm)$/iu.test(assetKey)) {
+  if (VERSIONED_MODEL_KEY_PATTERN.test(assetKey)) {
     if (typeof releaseSha !== "string" || !RELEASE_SHA_PATTERN.test(releaseSha)) return null;
     namespace = `release/${releaseSha}/`;
   }
-  return new Request(`${url.origin}/${LANE_EDGE_CACHE_NAMESPACE}${lane}/${namespace}${assetKey}`, {
+  const origin = parsedUrl ? parsedUrl.origin : new URL(request.url).origin;
+  return new Request(`${origin}/${LANE_EDGE_CACHE_NAMESPACE}${lane}/${namespace}${assetKey}`, {
     method: "GET",
   });
 }
@@ -447,7 +456,7 @@ function buildNormalizedExternalHeaders(
   lane: ExternalAssetOriginLane,
 ): Headers {
   const headers = new Headers();
-  for (const name of ["etag", "last-modified", "content-range", "content-length", "content-encoding"] as const) {
+  for (const name of EXTERNAL_COPY_HEADERS) {
     const value = upstreamHeaders.get(name);
     if (value !== null) headers.set(name, value);
   }
@@ -486,22 +495,23 @@ async function tryExternalLane(
   edgeCache: EdgeCacheStore | null,
   ctx?: EdgeExecutionContext,
   timeoutMs = EXTERNAL_LANE_TIMEOUT_MS,
+  parsedUrl?: URL,
 ): Promise<Response | null> {
-  const requestUrl = new URL(request.url);
+  const requestUrl = parsedUrl ?? new URL(request.url);
   const targetUrl = buildExternalLaneUrl(origin, requestUrl.pathname);
   if (!targetUrl) return null;
 
   const method = request.method.toUpperCase();
   const hasRange = request.headers.has("range");
   const effectiveCacheControl = descriptor.cacheControl ?? CLOUDFLARE_LARGE_ASSET_CACHE_CONTROL;
-  const assetKey = requestUrl.pathname.replace(/^\/+/u, "");
+  const assetKey = requestUrl.pathname.replace(LEADING_SLASHES_PATTERN, "");
   const cacheKey = (
     edgeCache
     && method === "GET"
     && !hasRange
     && effectiveCacheControl.includes("immutable")
   )
-    ? buildLaneEdgeCacheKey(request, lane, assetKey, env.RELEASE_SHA)
+    ? buildLaneEdgeCacheKey(request, lane, assetKey, env.RELEASE_SHA, requestUrl)
     : null;
 
   if (edgeCache && cacheKey) {
@@ -576,6 +586,7 @@ async function tryExternalLane(
 
 export interface ServeAssetAcrossLanesOptions {
   readonly request: Request;
+  readonly requestUrl?: URL;
   readonly descriptor: CloudflareLargeAssetDescriptor;
   readonly env: AssetOriginLanesEnv;
   readonly fetcher: typeof globalThis.fetch;
@@ -592,17 +603,7 @@ export async function serveAssetAcrossLanes(
   options: ServeAssetAcrossLanesOptions,
 ): Promise<Response | null> {
   const {
-    request,
-    descriptor,
-    env,
-    fetcher,
-    reportError,
-    decorators,
-    edgeCache,
-    ctx,
-    tryR2,
-    tryStatic,
-    timeoutMs,
+    request, descriptor, env, fetcher, reportError, decorators, edgeCache, ctx, tryR2, tryStatic, timeoutMs,
   } = options;
   const method = request.method.toUpperCase();
 
@@ -631,7 +632,7 @@ export async function serveAssetAcrossLanes(
     }));
   }
 
-  const requestUrl = new URL(request.url);
+  const requestUrl = options.requestUrl ?? new URL(request.url);
   const plan = resolveAssetOriginLanePlan(requestUrl.pathname, descriptor, env, requestUrl.origin);
 
   for (const lane of plan.lanes) {
@@ -649,17 +650,7 @@ export async function serveAssetAcrossLanes(
     const origin = plan.origins[lane];
     if (!origin) continue;
     const externalResponse = await tryExternalLane(
-      request,
-      lane,
-      origin,
-      descriptor,
-      env,
-      fetcher,
-      reportError,
-      decorators,
-      edgeCache,
-      ctx,
-      timeoutMs,
+      request, lane, origin, descriptor, env, fetcher, reportError, decorators, edgeCache, ctx, timeoutMs, requestUrl,
     );
     if (externalResponse) return externalResponse;
   }
@@ -733,6 +724,7 @@ export async function handleLargeAssetGatewayRequest(options: {
   if (largeAsset && hasConfiguredExternalAssetLanes(env)) {
     const lanedResponse = await serveAssetAcrossLanes({
       request,
+      requestUrl,
       descriptor: largeAsset,
       env,
       fetcher,
@@ -742,7 +734,7 @@ export async function handleLargeAssetGatewayRequest(options: {
       ctx,
       tryR2: () => (isNegotiatedMedia
         ? tryNegotiatedR2MediaImage(request, largeAsset, env, reportError, decorators, edgeCache, ctx)
-        : serveR2LargeAsset(request, env, reportError, decorators, edgeCache, ctx)),
+        : serveR2LargeAsset(request, env, reportError, decorators, edgeCache, ctx, requestUrl)),
       tryStatic: async () => {
         if (!largeAsset.staticFallback) return null;
         if (isNegotiatedMedia) {
@@ -767,7 +759,7 @@ export async function handleLargeAssetGatewayRequest(options: {
         "static-assets",
       );
     }
-    const r2Response = await serveR2LargeAsset(request, env, reportError, decorators, edgeCache, ctx);
+    const r2Response = await serveR2LargeAsset(request, env, reportError, decorators, edgeCache, ctx, requestUrl);
     if (r2Response) return withAssetLaneHeader(r2Response, "r2-primary");
     if (largeAsset?.staticFallback) {
       return withAssetLaneHeader(decorators.withSecurityHeaders(await staticMediaFallback(request, env.ASSETS)), "static-assets");

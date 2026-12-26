@@ -120,11 +120,20 @@ export interface StudioWetInkTile {
   revision: number;
 }
 
+export type StudioWetInkTileKey = number | string;
+
+export interface StudioWetInkScratchTile {
+  tile: StudioWetInkTile;
+  water: Float32Array; pigment: Float32Array; wetness: Float32Array; stain: Float32Array;
+  pigmentOpticalDensity: [Float32Array, Float32Array, Float32Array];
+}
+
 export interface StudioWetInkField {
   readonly kind: typeof FIELD_KIND;
   readonly version: typeof FIELD_VERSION;
   readonly config: StudioWetInkFieldConfig;
-  readonly tiles: Map<string, StudioWetInkTile>;
+  readonly tiles: Map<StudioWetInkTileKey, StudioWetInkTile>;
+  scratchTiles?: Map<StudioWetInkTileKey, StudioWetInkScratchTile>;
   allocatedCells: number;
   simulationStep: number;
   revision: number;
@@ -414,6 +423,7 @@ export function createStudioWetInkField(
         spectralAbsorption,
       },
       tiles: new Map(),
+      scratchTiles: new Map(),
       allocatedCells: 0,
       simulationStep: 0,
       revision: 0,
@@ -423,8 +433,12 @@ export function createStudioWetInkField(
   };
 }
 
-function tileKey(tileX: number, tileY: number): string {
-  return `${tileX}:${tileY}`;
+/** Collision-free packed 32-bit int key for integer tiles in [-32768, 32767]; string fallback otherwise. */
+export function studioWetInkTileKey(tileX: number, tileY: number): StudioWetInkTileKey {
+  return Number.isInteger(tileX) && Number.isInteger(tileY)
+    && tileX >= -32_768 && tileX <= 32_767 && tileY >= -32_768 && tileY <= 32_767
+    ? ((tileY & 0xffff) << 16) | (tileX & 0xffff)
+    : `${tileX}:${tileY}`;
 }
 
 function compareTiles(
@@ -570,10 +584,11 @@ function readOpticalDensity(
   channel: 0 | 1 | 2,
   x: number,
   y: number,
+  spec: StudioWetInkRgb,
 ): number {
   const target = tileAndIndexAt(field, x, y);
   if (!target) return 0;
-  const density = ensurePigmentOpticalDensity(target.tile, spectralWeights(field));
+  const density = ensurePigmentOpticalDensity(target.tile, spec);
   return density[channel][target.index] ?? 0;
 }
 
@@ -655,7 +670,7 @@ function preflightTiles(
 ): StudioWetInkResult<readonly TileCoordinate[]> {
   const coordinates = tileCoordinatesForBounds(field, bounds);
   const missing = coordinates.filter(
-    ({ tileX, tileY }) => !field.tiles.has(tileKey(tileX, tileY)),
+    ({ tileX, tileY }) => !field.tiles.has(studioWetInkTileKey(tileX, tileY)),
   );
   if (field.tiles.size + missing.length > field.config.maxTiles) {
     return failure("tile-budget-exceeded", "Wet-ink tile budget would be exceeded.");
@@ -676,7 +691,7 @@ function ensureTiles(
   coordinates: readonly TileCoordinate[],
 ): void {
   for (const { tileX, tileY } of coordinates) {
-    const key = tileKey(tileX, tileY);
+    const key = studioWetInkTileKey(tileX, tileY);
     if (field.tiles.has(key)) continue;
     const tile = createTile(field, tileX, tileY);
     field.tiles.set(key, tile);
@@ -692,7 +707,7 @@ function tileAndIndexAt(
   if (x < 0 || y < 0 || x >= field.config.width || y >= field.config.height) return null;
   const tileX = Math.floor(x / field.config.tileSize);
   const tileY = Math.floor(y / field.config.tileSize);
-  const tile = field.tiles.get(tileKey(tileX, tileY));
+  const tile = field.tiles.get(studioWetInkTileKey(tileX, tileY));
   if (!tile) return null;
   const localX = x - tile.originX;
   const localY = y - tile.originY;
@@ -1087,54 +1102,66 @@ export function depositStudioWetInkDabs(
   );
 }
 
-interface ScratchTile {
-  readonly tile: StudioWetInkTile;
-  readonly water: Float32Array;
-  readonly pigment: Float32Array;
-  readonly wetness: Float32Array;
-  readonly stain: Float32Array;
-  readonly pigmentOpticalDensity: [Float32Array, Float32Array, Float32Array];
+function pruneStaleScratchTiles(field: StudioWetInkField): void {
+  const pool = field.scratchTiles;
+  if (!pool || pool.size === 0) return;
+  if (field.tiles.size === 0) { pool.clear(); return; }
+  for (const [key, entry] of pool) {
+    const liveTile = field.tiles.get(key);
+    if (!liveTile) pool.delete(key);
+    else if (entry.tile !== liveTile) entry.tile = liveTile;
+  }
 }
 
-function createScratchTiles(
+function scratchNeedsAllocation(
+  entry: StudioWetInkScratchTile | undefined,
+  tile: StudioWetInkTile,
+  density: readonly [Float32Array, Float32Array, Float32Array],
+  count: number,
+): boolean {
+  if (!entry) return true;
+  const od = entry.pigmentOpticalDensity;
+  return entry.water.length !== count || entry.pigment.length !== count || entry.wetness.length !== count || entry.stain.length !== count
+    || od[0].length !== count || od[1].length !== count || od[2].length !== count
+    || entry.water === tile.water || entry.pigment === tile.pigment || entry.wetness === tile.wetness || entry.stain === tile.stain
+    || od === density || od[0] === density[0] || od[1] === density[1] || od[2] === density[2];
+}
+
+function preparePooledScratchTiles(
   field: StudioWetInkField,
   bounds: StudioWetInkBounds,
-): Map<string, ScratchTile> {
-  const scratch = new Map<string, ScratchTile>();
-  const spec = spectralWeights(field);
+  spec: StudioWetInkRgb,
+  pool: Map<StudioWetInkTileKey, StudioWetInkScratchTile>,
+  activeScratch: StudioWetInkScratchTile[],
+): void {
+  activeScratch.length = 0;
+  const regionEndX = bounds.x + bounds.width, regionEndY = bounds.y + bounds.height;
   for (const coordinate of tileCoordinatesForBounds(field, bounds)) {
-    const key = tileKey(coordinate.tileX, coordinate.tileY);
-    const tile = field.tiles.get(key)!;
-    const density = ensurePigmentOpticalDensity(tile, spec);
-    scratch.set(key, {
-      tile,
-      water: tile.water.slice(),
-      pigment: tile.pigment.slice(),
-      wetness: tile.wetness.slice(),
-      stain: tile.stain.slice(),
-      pigmentOpticalDensity: [
-        density[0].slice(),
-        density[1].slice(),
-        density[2].slice(),
-      ],
-    });
+    const key = studioWetInkTileKey(coordinate.tileX, coordinate.tileY);
+    const tile = field.tiles.get(key)!, density = ensurePigmentOpticalDensity(tile, spec), count = tile.water.length;
+    let entry = pool.get(key);
+    if (scratchNeedsAllocation(entry, tile, density, count)) {
+      entry = {
+        tile, water: new Float32Array(count), pigment: new Float32Array(count),
+        wetness: new Float32Array(count), stain: new Float32Array(count),
+        pigmentOpticalDensity: [new Float32Array(count), new Float32Array(count), new Float32Array(count)],
+      };
+      pool.set(key, entry);
+    } else { entry!.tile = tile; }
+    const fullyCovered = bounds.x <= tile.originX && bounds.y <= tile.originY
+      && regionEndX >= tile.originX + tile.width && regionEndY >= tile.originY + tile.height;
+    if (!fullyCovered) {
+      entry!.water.set(tile.water); entry!.pigment.set(tile.pigment);
+      entry!.wetness.set(tile.wetness); entry!.stain.set(tile.stain);
+      entry!.pigmentOpticalDensity[0].set(density[0]); entry!.pigmentOpticalDensity[1].set(density[1]); entry!.pigmentOpticalDensity[2].set(density[2]);
+    }
+    activeScratch.push(entry!);
   }
-  return scratch;
 }
 
-function scratchAt(
-  field: StudioWetInkField,
-  scratch: Map<string, ScratchTile>,
-  x: number,
-  y: number,
-): { scratch: ScratchTile; index: number } {
-  const tileX = Math.floor(x / field.config.tileSize);
-  const tileY = Math.floor(y / field.config.tileSize);
-  const target = scratch.get(tileKey(tileX, tileY))!;
-  return {
-    scratch: target,
-    index: (y - target.tile.originY) * target.tile.width + (x - target.tile.originX),
-  };
+function scratchAt(field: StudioWetInkField, pool: Map<StudioWetInkTileKey, StudioWetInkScratchTile>, x: number, y: number): { scratch: StudioWetInkScratchTile; index: number } {
+  const target = pool.get(studioWetInkTileKey(Math.floor(x / field.config.tileSize), Math.floor(y / field.config.tileSize)))!;
+  return { scratch: target, index: (y - target.tile.originY) * target.tile.width + (x - target.tile.originX) };
 }
 
 /**
@@ -1151,29 +1178,14 @@ export function simulateStudioWetInkField(
   if (field.simulationStep + requestedSteps > field.config.maxSimulationSteps) {
     return failure("step-budget-exceeded", "Wet-ink lifetime simulation budget would be exceeded.");
   }
+  pruneStaleScratchTiles(field);
   if (requestedSteps === 0 || !field.activeBounds) {
-    return {
-      ok: true,
-      value: {
-        requestedSteps,
-        appliedSteps: 0,
-        dirtyBounds: null,
-        activeBounds: field.activeBounds,
-      },
-    };
+    return { ok: true, value: { requestedSteps, appliedSteps: 0, dirtyBounds: null, activeBounds: field.activeBounds } };
   }
 
   const maximumBounds = expandBounds(field, field.activeBounds, requestedSteps);
   if (!maximumBounds) {
-    return {
-      ok: true,
-      value: {
-        requestedSteps,
-        appliedSteps: 0,
-        dirtyBounds: null,
-        activeBounds: null,
-      },
-    };
+    return { ok: true, value: { requestedSteps, appliedSteps: 0, dirtyBounds: null, activeBounds: null } };
   }
   const tilePlan = preflightTiles(field, maximumBounds);
   if (!tilePlan.ok) return tilePlan;
@@ -1182,18 +1194,17 @@ export function simulateStudioWetInkField(
   let mobileBounds: StudioWetInkBounds | null = field.activeBounds;
   let operationDirty: StudioWetInkBounds | null = null;
   let appliedSteps = 0;
+  const spec = spectralWeights(field);
+  const chroma = studioLivingInkChromaBleedMultipliers(field.config.chromatography);
+  const scratchPool = field.scratchTiles ?? (field.scratchTiles = new Map());
+  const activeScratch: StudioWetInkScratchTile[] = [];
+  const nextOpticalDensity: [number, number, number] = [0, 0, 0];
   for (let step = 0; step < requestedSteps && mobileBounds; step += 1) {
     const region = expandBounds(field, mobileBounds, 1);
     if (!region) break;
-    const scratch = createScratchTiles(field, region);
-    let dirtyMinX = field.config.width;
-    let dirtyMinY = field.config.height;
-    let dirtyMaxX = -1;
-    let dirtyMaxY = -1;
-    let activeMinX = field.config.width;
-    let activeMinY = field.config.height;
-    let activeMaxX = -1;
-    let activeMaxY = -1;
+    preparePooledScratchTiles(field, region, spec, scratchPool, activeScratch);
+    let dirtyMinX = field.config.width, dirtyMinY = field.config.height, dirtyMaxX = -1, dirtyMaxY = -1;
+    let activeMinX = field.config.width, activeMinY = field.config.height, activeMaxX = -1, activeMaxY = -1;
     const touched = new Set<StudioWetInkTile>();
 
     for (let y = region.y; y < region.y + region.height; y += 1) {
@@ -1250,58 +1261,39 @@ export function simulateStudioWetInkField(
           + field.config.pigmentDiffusion * mobileFactor * (pigmentAverage - pigment)
           + bleedTransport;
         nextPigment = Math.max(0, nextPigment);
-        const chroma = studioLivingInkChromaBleedMultipliers(field.config.chromatography);
-        const nextOpticalDensity: [number, number, number] = [0, 0, 0];
-        for (const channel of [0, 1, 2] as const) {
-          const current = readOpticalDensity(field, channel, x, y);
+        for (let channel = 0 as 0 | 1 | 2; channel < 3; channel = (channel + 1) as 0 | 1 | 2) {
+          const current = readOpticalDensity(field, channel, x, y, spec);
           const average = (
-            readOpticalDensity(field, channel, x - 1, y)
-            + readOpticalDensity(field, channel, x + 1, y)
-            + readOpticalDensity(field, channel, x, y - 1)
-            + readOpticalDensity(field, channel, x, y + 1)
+            readOpticalDensity(field, channel, x - 1, y, spec)
+            + readOpticalDensity(field, channel, x + 1, y, spec)
+            + readOpticalDensity(field, channel, x, y - 1, spec)
+            + readOpticalDensity(field, channel, x, y + 1, spec)
           ) * 0.25;
           const channelBleed = mobileFactor <= 0
             ? 0
             : field.config.bleed * outwardWater * average * 0.18 * chroma[channel]!;
-          let next = current
-            + field.config.pigmentDiffusion
-              * mobileFactor
-              * chroma[channel]!
-              * (average - current)
+          const next = current
+            + field.config.pigmentDiffusion * mobileFactor * chroma[channel]! * (average - current)
             + channelBleed;
-          next = Math.max(0, next);
-          nextOpticalDensity[channel] = next;
+          nextOpticalDensity[channel] = Math.max(0, next);
         }
-        const waterGradient = (
-          Math.abs(waterLeft - waterRight)
-          + Math.abs(waterUp - waterDown)
-        ) * 0.25;
-        const baseFixation = field.config.fixationRate
-          * (0.18 + 0.82 * (1 - nextWetness))
-          * (0.72 + paper * 0.56);
-        const edgeFixation = field.config.edgeDarkening
-          * waterGradient
-          * (0.12 + 0.22 * Math.min(1, pigment));
-        const fixed = Math.min(
-          nextPigment,
-          nextPigment * clamp(baseFixation + edgeFixation, 0, 0.92),
-        );
+        const waterGradient = (Math.abs(waterLeft - waterRight) + Math.abs(waterUp - waterDown)) * 0.25;
+        const baseFixation = field.config.fixationRate * (0.18 + 0.82 * (1 - nextWetness)) * (0.72 + paper * 0.56);
+        const edgeFixation = field.config.edgeDarkening * waterGradient * (0.12 + 0.22 * Math.min(1, pigment));
+        const fixed = Math.min(nextPigment, nextPigment * clamp(baseFixation + edgeFixation, 0, 0.92));
         const pigmentBeforeFix = nextPigment;
         nextPigment -= fixed;
         nextPigment = nextPigment <= FIELD_EPSILON ? 0 : fieldValue(nextPigment);
-        const remain = pigmentBeforeFix <= FIELD_EPSILON
-          ? 0
-          : nextPigment / pigmentBeforeFix;
-        const granuleMultiplier = 1
-          + (paper - 0.5) * field.config.granulation * 0.9;
+        const remain = pigmentBeforeFix <= FIELD_EPSILON ? 0 : nextPigment / pigmentBeforeFix;
+        const granuleMultiplier = 1 + (paper - 0.5) * field.config.granulation * 0.9;
         const nextStain = fieldValue(stain + fixed * granuleMultiplier);
 
-        const target = scratchAt(field, scratch, x, y);
+        const target = scratchAt(field, scratchPool, x, y);
         target.scratch.water[target.index] = nextWater;
         target.scratch.pigment[target.index] = nextPigment;
         target.scratch.wetness[target.index] = nextWetness;
         target.scratch.stain[target.index] = nextStain;
-        for (const channel of [0, 1, 2] as const) {
+        for (let channel = 0 as 0 | 1 | 2; channel < 3; channel = (channel + 1) as 0 | 1 | 2) {
           const next = nextOpticalDensity[channel]! * remain;
           target.scratch.pigmentOpticalDensity[channel][target.index] =
             next <= FIELD_EPSILON ? 0 : fieldValue(next);
@@ -1318,11 +1310,7 @@ export function simulateStudioWetInkField(
           dirtyMaxY = Math.max(dirtyMaxY, y);
           touched.add(target.scratch.tile);
         }
-        if (
-          nextWater > FIELD_EPSILON
-          || nextPigment > FIELD_EPSILON
-          || nextWetness > FIELD_EPSILON
-        ) {
+        if (nextWater > FIELD_EPSILON || nextPigment > FIELD_EPSILON || nextWetness > FIELD_EPSILON) {
           activeMinX = Math.min(activeMinX, x);
           activeMinY = Math.min(activeMinY, y);
           activeMaxX = Math.max(activeMaxX, x);
@@ -1331,12 +1319,16 @@ export function simulateStudioWetInkField(
       }
     }
 
-    for (const target of scratch.values()) {
-      target.tile.water = target.water;
-      target.tile.pigment = target.pigment;
-      target.tile.wetness = target.wetness;
-      target.tile.stain = target.stain;
-      target.tile.pigmentOpticalDensity = target.pigmentOpticalDensity;
+    for (let i = 0; i < activeScratch.length; i += 1) {
+      const target = activeScratch[i]!;
+      const tile = target.tile;
+      const prevWater = tile.water; tile.water = target.water; target.water = prevWater;
+      const prevPigment = tile.pigment; tile.pigment = target.pigment; target.pigment = prevPigment;
+      const prevWetness = tile.wetness; tile.wetness = target.wetness; target.wetness = prevWetness;
+      const prevStain = tile.stain; tile.stain = target.stain; target.stain = prevStain;
+      const prevDensity = tile.pigmentOpticalDensity!;
+      tile.pigmentOpticalDensity = target.pigmentOpticalDensity;
+      target.pigmentOpticalDensity = prevDensity;
     }
     const stepDirty = boundsFromExtents(dirtyMinX, dirtyMinY, dirtyMaxX, dirtyMaxY);
     operationDirty = unionBounds(operationDirty, stepDirty);
