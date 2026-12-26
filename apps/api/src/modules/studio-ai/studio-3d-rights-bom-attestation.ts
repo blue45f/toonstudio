@@ -179,7 +179,9 @@ export function build3dAssetRightsBomAttestation(
   const blockReasonsKo: string[] = [];
   if (input.licenseTier === "non-commercial-restricted") {
     blockReasonsKo.push(
-      "무료 티어(non-commercial-restricted) 생성 에셋은 비상업 제약으로 상업 연재·굿즈 출고가 차단됩니다(Fail-Closed).",
+      input.providerId === "varco-3d"
+        ? "VARCO 3D 상업 이용 자격을 확인할 수 없어 상업 출고를 승인할 수 없습니다."
+        : "무료 티어(non-commercial-restricted) 생성 에셋은 비상업 제약으로 상업 연재·굿즈 출고가 차단됩니다(Fail-Closed).",
     );
   }
   if (!no3dAiTrainingClause) {

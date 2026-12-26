@@ -412,8 +412,8 @@ export function isStudioStageCastModel(
   const key = stageIdentifier(model.modelId);
   const name = stageIdentifier(model.name ?? "");
   const nonActor = /^(?:stage-prop-|meshy-prop-|tripo-stage-|ts-bg3d-|prop-|original-3d-)/iu;
-  if (nonActor.test(key) || nonActor.test(name)) return false;
+  if (nonActor.test(key)) return false;
   const classification = classifications?.get(model.modelId);
   if (classification !== undefined) return classification === "character" || classification === "creature";
-  return castIdentifiers.has(key) || castIdentifiers.has(name);
+  return !nonActor.test(name) && (castIdentifiers.has(key) || castIdentifiers.has(name));
 }

@@ -13,7 +13,7 @@ import {
   SlidersHorizontal,
   PenTool,
 } from "lucide-react";
-import { Suspense, useCallback, useRef } from "react";
+import { Suspense, useContext, useRef } from "react";
 
 import { StudioMenuPopoverHeader, StudioMenuSubtabs } from "../workspace/chrome-tool-buttons";
 import {
@@ -34,10 +34,7 @@ import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 
 import { pushStudioAiRecentPrompt } from "./studio-ai-assist-ux";
 import { useStudioPersonalImageRoute } from "./studio-ai-personal-image-route";
-import {
-  requestStudioGenerated3dArtifact,
-  useStudioGenerated3dHostBridge,
-} from "./studio-generated-3d-product-bridge";
+import { StudioGeneratedModelContext } from "./studio-generated-3d-product-bridge";
 import { createStudioAiComicComposerHandoff } from "./studio-ai-comic-composer-handoff";
 import { requestStudioAiComicComposerOpen } from "./studio-ai-comic-composer-intent";
 import { requestStudioAiEpisodeProductionOpen } from "./studio-ai-episode-production-intent";
@@ -164,13 +161,7 @@ export function StudioAiToolPopoverBody({
   const assistToolAnchorRef = useRef<HTMLDivElement>(null);
   // LoRA 패널의 키 없는 안내가 캐릭터 일관성으로 보낼 때 키보드 포커스를 옮길 그 패널의 제목.
   const characterHeadingRef = useRef<HTMLHeadingElement>(null);
-  const openGenerated3dImporter = useCallback(() => {
-    setBg3dOpen(true);
-  }, [setBg3dOpen]);
-  useStudioGenerated3dHostBridge({
-    ownerId: session?.user.id ?? "guest",
-    openObjectInsert: openGenerated3dImporter,
-  });
+  const modelBridge = useContext(StudioGeneratedModelContext);
 
   const personalTextRoutes = userAiAutomaticExternalConnectionsForCapability("text");
   const personalTextConfigured = personalTextRoutes.length > 0;
@@ -690,14 +681,16 @@ export function StudioAiToolPopoverBody({
                     }}
                   />
                   <StudioAdvancedAiTools
+                    key={modelBridge?.scope}
                     userId={session?.user.id}
-                    onInsertGenerated3d={(blob, revisionId) => {
-                      requestStudioGenerated3dArtifact({
-                        intent: "insert",
-                        blob,
-                        revisionId,
-                      });
-                    }}
+                    onInsertGenerated3d={modelBridge && !masterEditMode ? (input) => {
+                      if (!modelBridge.begin({ ...input, ownerId: session?.user.id ?? null })) {
+                        throw new Error(bt("현재 원고에서 이 모델을 열 수 없어요. 페이지와 모델을 확인해 주세요.",
+                          "Unable to open this model. Check the active page and model."));
+                      }
+                      setBg3dOpen(true);
+                      setMenu(null);
+                    } : undefined}
                   />
                 </>
               }

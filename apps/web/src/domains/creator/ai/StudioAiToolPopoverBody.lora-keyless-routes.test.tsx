@@ -61,10 +61,6 @@ vi.mock("@/shared/ai/user-ai-store", () => ({
   userAiAutomaticExternalConnectionsForCapability: () => [],
 }));
 vi.mock("./studio-ai-personal-image-route", () => ({ useStudioPersonalImageRoute: () => false }));
-vi.mock("./studio-generated-3d-product-bridge", () => ({
-  requestStudioGenerated3dArtifact: vi.fn(),
-  useStudioGenerated3dHostBridge: () => undefined,
-}));
 vi.mock("./StudioAiEpisodeProductionGateway", () => ({ StudioAiEpisodeProductionGateway: () => null }));
 vi.mock("./StudioAiGenerationQueueGateway", () => ({ StudioAiGenerationQueueGateway: () => null }));
 vi.mock("./StudioAiSuperSuiteGateway", () => ({ StudioAiSuperSuiteGateway: () => null }));

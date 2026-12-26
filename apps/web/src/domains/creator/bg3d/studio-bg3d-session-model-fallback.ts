@@ -10,7 +10,7 @@ import { commitStudioBg3dModelImport, commitWithStageModelBindings, planImported
 import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import {
   createStudioBg3dImportedInstances,
-  snapshotStudioBg3dImportPlacements,
+  snapshotStudioBg3dImportPlacements, studioBg3dPlacementIngress,
   studioBg3dExtraPropCount,
   studioBg3dImportedWorkflowMaps,
   type StudioBg3dImportPlacements,
@@ -106,6 +106,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
   }
 
   const plannedPlacements = snapshotStudioBg3dImportPlacements(params.plannedPlacements ?? [], plannedSourceFormats);
+  let openingView: StudioStageInitialCamera | undefined;
   const extraNodes = studioBg3dExtraPropCount(plannedPlacements, Boolean(params.replacement));
   const assertNodeBudget = (scene: typeof ctx.physicsRuntimeSourceRef.current, count: number) => {
     const limit = Math.min(STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, scene.document.budgets.complexity.maxNodes);
@@ -129,10 +130,10 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
   let cumulativeUsedBytes = 0;
   const countedHashes = new Set<string>();
   const saved: Bg3dVerifiedStoredRecord[] = [];
-  for (const file of canonicalInputs) {
+  for (const [index, file] of canonicalInputs.entries()) {
     assertImportCurrent();
     const record = await libraryModule.prepareVerifiedBg3dModelRecord(
-      { file, rights, ingress: { kind: "user-file" as const, modelFileExport: "allowed" as const } },
+      { file, rights, ingress: studioBg3dPlacementIngress(plannedPlacements[index]) },
       {
         profile: policy.profile,
         budgets: policy.budgets,
@@ -212,6 +213,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         const scale = resolveStudioBg3dMetricPlacementScale(sourceFormat === "skp" || imageSource ? attachment : {}, cached);
         const instances = createStudioBg3dImportedInstances(
           record.id, liveModels.length + stagedPlacements.length, scale, cached, mount, placement,
+          !params.initialCamera && plannedPlacements.length === 1 ? view => { openingView = view; } : undefined,
         );
         for (const instance of instances) {
           stagedPlacements.push(nameNewStudioBg3dCustomModel(instance, placement?.label ?? record.name, {
@@ -255,7 +257,7 @@ export async function tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade(
         records, nextAttachmentByStorageId, plannedSourceFormats,
       );
       commitWithStageModelBindings(ctx, nextAttachmentByStorageId, nextStorageIdByAttachment, () => {
-        commitStudioBg3dModelImport(ctx, current, placements, params.initialCamera,
+        commitStudioBg3dModelImport(ctx, current, placements, params.initialCamera ?? openingView,
           params.replacement ? ctx.physicsRuntimeSourceRef.current : undefined, grip, recast);
       });
       ctx.setGenericModelSourceFormats(previous => mergeStudioGeneric3dWorkflowMaps(previous, importedFormats));

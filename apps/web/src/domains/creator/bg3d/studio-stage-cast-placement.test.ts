@@ -10,7 +10,7 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dCameraSettings } fro
 import { dialogueActor } from "./studio-stage-dialogue.test-fixture";
 import { planStageDialogueFrame, stageDialogueFrameRequest } from "./studio-stage-dialogue-frame";
 import { STUDIO_STAGE_POSE_MANNEQUIN_CATALOG } from "./studio-stage-actor-catalog";
-import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { findStageActorSpace, importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { STAGE_ACTOR_MARKS } from "./studio-stage-actor-marks";
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { placeStageCast } from "./studio-stage-cast-placement";
@@ -319,5 +319,15 @@ describe("장소 안 인물 배치", () => {
     const pair = placeStageCast(host, [], true)!;
     expect(pair.map(mark => mark.revealRoomId)).toEqual(["room", "room"]);
     expect(pair[0].position[0]).toBeCloseTo(world(marks.wide.duo![0])[0]);
+
+    // 수동으로 전경 바깥을 보고 있을 때도 외부 GLB에 같은 넓은 컷 안내를 제공한다.
+    const wide = frame(asset.camera), [x, y, z] = wide.position;
+    const away = x < frame(asset.detailCamera!).position[0] ? -3 : 3;
+    const manual = { ...wide, position: [x + away, y, z] as const };
+    host.viewportApiRef.current.readView = () => manual;
+    const guest = findStageActorSpace(host, 1.7);
+    expect(guest?.revealRoomId).toBe("room");
+    expect(guest?.position?.[0]).toBeCloseTo(world(marks.wide.solo)[0]);
+    expect(host.viewportApiRef.current.readView()).toBe(manual);
   });
 });

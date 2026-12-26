@@ -16,6 +16,28 @@ import { assertCompleteCoverage, parseArguments, partitionFiles } from "./typech
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 const root = fileURLToPath(new URL("../", import.meta.url));
 
+test("실패 분석기는 보고서 모듈이 바뀌어도 실행되며 최초 checkout만으로 분류기를 검사한다", async () => {
+  const suite = suiteSource("webtoon-ci-failure-summary");
+  const paths = sparsePatterns(suite);
+  const triggers = parse(suite).on.pull_request.paths;
+  const fixture = await fs.mkdtemp(path.join(os.tmpdir(), "ci-failure-checkout-"));
+  try {
+    for (const input of paths) {
+      assert.match(input, /^\/scripts\/(?:lib\/)?[\w-]+(?:\.test)?\.mjs$/u);
+      const file = input.slice(1);
+      assert.ok(triggers.includes(file), `변경 감지에서 빠진 입력 ${file}`);
+      const target = path.join(fixture, file);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.copyFile(path.join(root, file), target);
+    }
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    execFileSync(process.execPath, ["--test", "scripts/ci-failure-analytics.test.mjs"], { cwd: fixture, env });
+  } finally {
+    await fs.rm(fixture, { recursive: true, force: true });
+  }
+});
+
 test("자동 도메인 전체 타입 검사와 영수증 fallback도 작은 묶음을 실제 명령에 전달한다", async () => {
   const pkg = JSON.parse(await fs.readFile(path.join(root, "package.json"), "utf8"));
   const args = pkg.scripts["typecheck:web"].split(/\s+/u).slice(2);
@@ -388,7 +410,7 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
   }
 });
 
-test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본을 최초 체크아웃한다", async () => {
+test("기반 회귀는 가상 작업실에서 읽는 VRM과 검수 가구만 최초 체크아웃한다", async () => {
   const workflow = suiteSource("ci");
   const block = workflow.slice(workflow.indexOf("\n  static:\n"), workflow.indexOf("\n  serial:\n"));
   const patterns = sparsePatterns(block, { shard: "studio-foundation" });
@@ -403,10 +425,15 @@ test("기반 회귀는 실제 씬 카탈로그의 히어로·기존 VRM 원본�
   assert.match(heroCatalog, /url: `\/vrm\/toonstudio-hero-v1\/\$\{spec\.archetypeId\}\.vrm`/u);
   const hero = [...heroCatalog.matchAll(/archetypeId: "([a-z-]+)",/gu)].map((match) => `/vrm/toonstudio-hero-v1/${match[1]}.vrm`);
   assert.equal(hero.length, 8);
-  const models = [...hero, ...legacy].map((url) => `apps/web/public${url}`);
-  assert.equal(new Set(models).size, 17);
+  const furnitureSource = await fs.readFile(path.join(root,
+    "apps/web/src/domains/creator/virtual-space/three/studio-virtual-space-three-generated-assets.ts"), "utf8");
+  const furniture = [...furnitureSource.matchAll(/url: "(\/assets\/3d\/[^"\n]+\.glb)"/gu)].map(match => match[1]);
+  assert.equal(new Set(furniture).size, 2);
+  assert.equal(new Set([...hero, ...legacy]).size, 17);
+  const models = [...hero, ...legacy, ...furniture].map((url) => `apps/web/public${url}`);
   assertTrackedDocumentInputs(models.map((file) => `/${file}`), { cwd: root });
-  const omitted = ["apps/web/public/vrm/unrelated.vrm", "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm"];
+  const omitted = ["apps/web/public/vrm/unrelated.vrm", "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/toonstudio-props/reviewed-v1/unrelated.glb"];
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "foundation-vrm-checkout-"));
   const git = (...args) => execFileSync("git", args, {
     cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
@@ -552,6 +579,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     const { SAMPLE_VRMS, selectableSampleVrmUrl } = require("./apps/web/src/domains/creator/vrm/vrm-library.ts");
     const { STUDIO_VRM_HERO_V1_SAMPLES } = require("./apps/web/src/domains/creator/vrm/studio-vrm-hero-catalog-entries.ts");
     const { STUDIO_BG3D_HERO_V1_ENTRIES } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-hero-catalog-entries.ts");
+    const { potteryWheel } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-pottery-wheel.ts");
     const { listStudioObjectInsertItems } = require("./apps/web/src/domains/creator/workspace/object-insert-catalog.ts");
     process.stdout.write(JSON.stringify({
       models: SAMPLE_VRMS.map(({ id }) => selectableSampleVrmUrl(id)).filter(Boolean),
@@ -560,6 +588,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
       heroScenes: STUDIO_BG3D_HERO_V1_ENTRIES.flatMap(({ desktopAsset, mobileAsset }) => [
         desktopAsset.url, mobileAsset.url, desktopAsset.thumbnailUrl,
       ]),
+      attributedProp: [potteryWheel.url, potteryWheel.thumbnailUrl, potteryWheel.url.replace(/\\.glb$/u, ".json")],
       insertAssets: listStudioObjectInsertItems().flatMap(({ assetUrl, thumbnailUrl }) => [assetUrl, thumbnailUrl].filter(Boolean)),
     }));
   `], { cwd: root, encoding: "utf8", env: fixtureGitEnvironment(root) }));
@@ -586,7 +615,9 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   assert.equal(props.length, 80 + clips.length);
   for (const clip of clips) assert(props.includes(`/assets/3d/${clip}.glb`));
   assert.equal(props.filter((url) => url.startsWith("/assets/3d/tripo_")).length, 12);
-  const propInputs = [...props, "/assets/3d/tripo-prop-manifest.json",
+  // 물레의 원본과 검수 기록은 해시로 대조하고, 장면 서랍에는 같은 모델의 미리보기를 쓴다.
+  assert.equal(new Set(catalog.attributedProp).size, 3);
+  const propInputs = [...props, ...catalog.attributedProp, "/assets/3d/tripo-prop-manifest.json",
     "/assets/3d/hair-accessory-manifest.json", ...clips.map((clip) => `/assets/3d/${clip}.webp`)];
   const prOnly = [...catalog.hero, ...backgrounds, ...catalog.heroScenes, ...insertPreviews, ...propInputs];
   const officeBase = "apps/web/public/assets/virtual-studio";
@@ -605,6 +636,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
   const omitted = [
     "apps/web/public/vrm/unrelated.vrm",
     "apps/web/public/vrm/toonstudio-hero-v1/unrelated.vrm",
+    "apps/web/public/assets/3d/toonstudio-props/unrelated.glb",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.glb",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.png",
     "apps/web/public/assets/3d/environments/hero-v1/lineart/kr_atelier_cafe_interior-lineart.svg",

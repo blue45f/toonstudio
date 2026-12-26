@@ -6,6 +6,7 @@ import { MemoryRouter } from "react-router-dom";
 
 import {
   DEFAULT_UNIFIED_AI_AUX_SETTINGS,
+  getUnifiedAiAuxSettings,
   lockUnifiedAiAuxSecrets,
   saveUnifiedAiAuxSettings,
 } from "@/shared/ai/unified-ai-settings";
@@ -14,10 +15,10 @@ import { StudioAdvancedAiTools } from "./StudioAdvancedAiTools";
 
 afterEach(() => { cleanup(); lockUnifiedAiAuxSecrets(); vi.unstubAllGlobals(); });
 
-function renderTools(userId?: string) {
+function renderTools(userId?: string, onInsert?: React.ComponentProps<typeof StudioAdvancedAiTools>["onInsertGenerated3d"]) {
   const view = render(
     <MemoryRouter>
-      <StudioAdvancedAiTools userId={userId} />
+      <StudioAdvancedAiTools userId={userId} onInsertGenerated3d={onInsert} />
     </MemoryRouter>,
   );
   const details = view.container.querySelector<HTMLDetailsElement>(
@@ -93,14 +94,88 @@ describe("StudioAdvancedAiTools", () => {
     vi.stubGlobal("fetch", fetchMock);
     renderTools("agent-credit-user");
     fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
-    for (const [name, href] of [["Meshy Agent 열기", "https://www.meshy.ai/discover"], ["GLB 가져오기", "/studio/bg3d"], ["Blender 연동", "/studio/engines"]]) {
+    for (const [name, href] of [["VARCO 3D 열기", "https://3d.varco.ai/"], ["Tripo Studio 열기", "https://studio.tripo3d.ai/"], ["Meshy Agent 열기", "https://www.meshy.ai/discover"], ["GLB 가져오기", "/studio/bg3d"], ["Blender 연동", "/studio/engines"]]) {
       const link = screen.getByRole("link", { name });
       expect(link.getAttribute("href")).toBe(href);
       expect(link.getAttribute("target")).toBe("_blank");
       expect(link.getAttribute("rel")).toBe("noopener noreferrer");
     }
-    expect(screen.getByText(/크레딧 사용은 Meshy 사이트에서 진행해요/u)).not.toBeNull();
+    expect(screen.getByText(/크레딧 사용은 해당 사이트에서 진행해요/u)).not.toBeNull();
     expect(screen.queryByRole("button", { name: "3D 생성 시작" })).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("키나 로그인 없이 외부 모델을 고르고 다른 파일로 바꿀 때 이전 모델이 남지 않는다", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const insert = vi.fn();
+    renderTools(undefined, insert);
+    fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
+    const field = screen.getByLabelText("이 기기의 GLB 파일");
+    const header = new Uint32Array([0x46546c67, 2, 24, 4, 0x4e4f534a, 0x20207d7b]);
+    const file = new File([header], "model.glb", { type: "model/gltf-binary" });
+    fireEvent.change(field, { target: { files: [file] } });
+    const add = await screen.findByRole("button", { name: "이 컷의 무대에 놓기" });
+    fireEvent.click(screen.getByRole("button", { name: "인물" }));
+    fireEvent.change(screen.getByRole("spinbutton", { name: "전체 높이 (cm)" }), { target: { value: "166" } });
+    fireEvent.click(add);
+    expect(insert).toHaveBeenCalledExactlyOnceWith({ file, placement: { classification: "character", heightMeters: 1.66 } });
+    const arms = screen.getByRole("checkbox", { name: /T자 자세/ });
+    expect(arms).toHaveProperty("checked", true);
+    fireEvent.click(arms);
+    fireEvent.click(screen.getByRole("button", { name: "높이 1cm 늘리기" }));
+    fireEvent.click(add);
+    expect(insert).toHaveBeenLastCalledWith({ file, placement: { classification: "character", heightMeters: 1.67, keepRigPose: true } });
+    fireEvent.click(screen.getByRole("button", { name: "높이 1cm 줄이기" }));
+    expect(screen.getByRole("spinbutton", { name: "전체 높이 (cm)" })).toHaveProperty("value", "166");
+    fireEvent.click(screen.getByRole("button", { name: "선택한 GLB 빼기" }));
+    expect(screen.queryByRole("button", { name: "이 컷의 무대에 놓기" })).toBeNull();
+    expect(document.activeElement).toBe(field);
+    fireEvent.change(field, { target: { files: [file] } });
+    await screen.findByRole("button", { name: "이 컷의 무대에 놓기" });
+    fireEvent.change(field, { target: { files: [new File([new Uint8Array(40)], "mismatch.glb")] } });
+    await screen.findByText(/GLB 파일을 읽지 못했어요/u);
+    expect(screen.queryByRole("button", { name: "이 컷의 무대에 놓기" })).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("키가 없는 계정은 요청할 때만 완성 모델 내역을 읽고 생성 폼을 열지 않는다", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json([]));
+    vi.stubGlobal("fetch", fetchMock);
+    renderTools("returning-artist");
+    fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "내가 완성한 3D 모델 불러오기" }));
+    await screen.findByText("다시 사용할 수 있는 모델이 없어요.");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url).endsWith("/jobs")).toBe(true);
+    expect(new Headers(init?.headers).has("X-Studio-3D-Provider-Key")).toBe(false);
+    expect(screen.queryByRole("button", { name: "3D 생성 시작" })).toBeNull();
+  });
+
+  it("같은 패널에서 계정이 바뀌면 앞 계정이 열어둔 내역을 닫고 다음 요청을 기다린다", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json([]));
+    vi.stubGlobal("fetch", fetchMock);
+    const view = renderTools("first-artist");
+    fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
+    fireEvent.click(screen.getByRole("button", { name: "내가 완성한 3D 모델 불러오기" }));
+    await screen.findByText("다시 사용할 수 있는 모델이 없어요.");
+    view.rerender(<MemoryRouter><StudioAdvancedAiTools userId="second-artist" /></MemoryRouter>);
+    expect(screen.queryByText("다시 사용할 수 있는 모델이 없어요.")).toBeNull();
+    expect(screen.getByRole("button", { name: "내가 완성한 3D 모델 불러오기" })).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "3D 생성 시작" })).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("개인 키가 있어도 로그인 전에는 생성과 작업 기록을 요청하지 않는다", () => {
+    saveUnifiedAiAuxSettings({ ...DEFAULT_UNIFIED_AI_AUX_SETTINGS, varcoApiKey: "model-fixture-only" });
+    const fetchMock = vi.fn<typeof fetch>();
+    vi.stubGlobal("fetch", fetchMock);
+    renderTools();
+    fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
+    expect(screen.queryByRole("button", { name: "3D 생성 시작" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "내가 완성한 3D 모델 불러오기" })).toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -113,6 +188,35 @@ describe("StudioAdvancedAiTools", () => {
     expect(screen.getByRole<HTMLOptionElement>("option", { name: "Meshy" }).selected).toBe(true);
     expect(screen.queryByRole("option", { name: "Hyper3D / Rodin" })).toBeNull();
     expect(screen.getByRole("tabpanel", { name: /AI 3D/u }).textContent).toContain("Tripo Studio 구독 크레딧은 별도");
+  });
+
+  it("작업 화면에서 3D 키를 적용하고 다른 키에 영향 없이 해제한다", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json([]));
+    vi.stubGlobal("fetch", fetchMock);
+    renderTools("drawing");
+    fireEvent.click(screen.getByRole("tab", { name: /AI 3D/u }));
+    fireEvent.click(screen.getByRole("button", { name: "3D 생성용 키 연결" }));
+    const field = screen.getByLabelText("API 키");
+    expect(field.getAttribute("type")).toBe("password");
+    fireEvent.change(field, { target: { value: "model-fixture-only" } });
+    fireEvent.click(screen.getByRole("button", { name: "현재 화면에 적용" }));
+    expect(getUnifiedAiAuxSettings().varcoApiKey).toBe("model-fixture-only");
+    expect(screen.getByTestId("studio-ai-3d-provider-select")).toHaveProperty("value", "varco-3d");
+    expect(JSON.stringify(sessionStorage)).not.toContain("model-fixture-only");
+    expect(JSON.stringify(localStorage)).not.toContain("model-fixture-only");
+    fireEvent.click(screen.getByRole("button", { name: /3D 키 관리/u }));
+    expect(screen.getByLabelText("새 API 키로 바꾸기")).toHaveProperty("value", "");
+    fireEvent.change(screen.getByLabelText("키 발급 서비스"), { target: { value: "meshyApiKey" } });
+    const other = screen.getByLabelText("API 키");
+    fireEvent.change(other, { target: { value: "second-fixture" } });
+    fireEvent.keyDown(other, { key: "Enter" });
+    expect(getUnifiedAiAuxSettings().meshyApiKey).toBe("second-fixture");
+    fireEvent.click(screen.getByRole("button", { name: /3D 키 관리/u }));
+    fireEvent.click(screen.getByRole("button", { name: "이 키 지우기" }));
+    expect(getUnifiedAiAuxSettings().meshyApiKey).toBe("");
+    expect(getUnifiedAiAuxSettings().varcoApiKey).toBe("model-fixture-only");
+    await screen.findByText("VARCO 3D", { selector: "option" });
+    expect(fetchMock.mock.calls.every(([, init]) => !init?.method || init.method === "GET")).toBe(true);
   });
 
   it("여러 개인 키가 연결되면 각 공급자를 선택할 수 있다", () => {

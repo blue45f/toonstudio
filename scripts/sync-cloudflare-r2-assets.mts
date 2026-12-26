@@ -27,6 +27,7 @@ import {
   CLOUDFLARE_WASM_CAS_PATH_PREFIX,
   cloudflareLargeAssetDescriptor,
   cloudflareR2MediaDescriptor,
+  isPrivateModelLibraryPath,
 } from "../deploy/cloudflare-static/src/large-static-assets";
 
 import { isCloudflareAccountId, readLocalWranglerOAuthToken } from "./lib/cloudflare-local-oauth.mjs";
@@ -224,6 +225,7 @@ export function discoverR2LargeAssets(
     const key = normalizedRelativePath(distDirectory, absolutePath);
     const bytes = statSync(absolutePath).size;
     const pathname = `/${key}`;
+    if (isPrivateModelLibraryPath(pathname)) continue;
     if (pathname.startsWith(CLOUDFLARE_WASM_CAS_PATH_PREFIX)) continue; // 별도 CAS 동기화 담당
     const descriptor = cloudflareLargeAssetDescriptor(pathname);
     if (bytes <= CLOUDFLARE_STATIC_MAX_FILE_BYTES && !descriptor?.r2Only && !cloudflareR2MediaDescriptor(pathname)) continue;

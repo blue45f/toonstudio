@@ -5,7 +5,7 @@
  * - 8대 웹툰 세계관 캐릭터 아키타입(학원 로맨스, 로판 귀족, 무협 검객, 현대 느와르, 헌터 각성자, 사이버펑크 러너, 메디컬 외과의, SD 일상)
  * - 안면 성형(Face Morph) 8축 · 체형 비례(Body Proportion) 8축 · 헤어 흐름(Hair Flow) 5축 · 웹툰 셀 셰이더(Cel Shader) 4축 = 총 25축 연속 슬라이더
  * - 두 세계관 프로필 사이의 연속 보간(blendShaperWebtoonUniverseProfiles) 및 Studio 마네킹 슬라이더(ShaperBodySliderValues) 즉시 변환
- * - VARCO 3D 생성 파츠(.glb) 슬롯 바인딩 계약(bindVarco3dPartToShaperProfile)
+ * - 참고 부품의 고정 위치와 크기 계획(bindVarco3dPartToShaperProfile)
  */
 
 import {
@@ -76,7 +76,7 @@ export interface ShaperVarco3dPartBinding {
   readonly slot: ShaperAppearanceCategory;
   readonly varcoAssetId: string;
   readonly labelKo: string;
-  readonly glbUri: string;
+  readonly availability: "plan-only";
   readonly anchorBone: "head" | "neck" | "chest" | "hips" | "rightHand" | "leftHand" | "feet";
   readonly scaleMultiplier: number;
   readonly tintColorHex: string;
@@ -294,8 +294,8 @@ export const SHAPER_WEBTOON_UNIVERSE_PROFILES: readonly ShaperWebtoonUniversePro
         accessories: {
           slot: "accessories",
           varcoAssetId: "shaper-rofan-tiara",
-          labelKo: "VARCO 로판 황녀 루비 티아라",
-          glbUri: ".cache/varco3d-worldbuild/shaper-rofan-tiara.glb",
+          labelKo: "로판 황녀 루비 티아라",
+          availability: "plan-only",
           anchorBone: "head",
           scaleMultiplier: 1.0,
           tintColorHex: "#eab308",
@@ -332,8 +332,8 @@ export const SHAPER_WEBTOON_UNIVERSE_PROFILES: readonly ShaperWebtoonUniversePro
         accessories: {
           slot: "accessories",
           varcoAssetId: "shaper-murim-jade-sword",
-          labelKo: "VARCO 무협 청옥 검패 & 장검",
-          glbUri: ".cache/varco3d-worldbuild/shaper-murim-jade-sword.glb",
+          labelKo: "무협 청옥 검패 & 장검",
+          availability: "plan-only",
           anchorBone: "rightHand",
           scaleMultiplier: 1.05,
           tintColorHex: "#10b981",
@@ -373,7 +373,7 @@ export const SHAPER_WEBTOON_UNIVERSE_PROFILES: readonly ShaperWebtoonUniversePro
       labelKo: "헌터 S급 각성자",
       labelEn: "S-Rank Hunter Awakener",
       genreTagKo: "헌터·판타지",
-      descriptionKo: "세로 마력 동공과 역동적인 전투 체형, VARCO 마나 건틀릿을 장착한 레이드 헌터",
+      descriptionKo: "세로 마력 동공과 역동적인 전투 체형, 마나 건틀릿이 어울리는 레이드 헌터",
       selection: {
         face: "face-sharp", eye: "eye-action", pupil: "pupil-vertical", nose: "nose-straight",
         lip: "lip-open", ear: "ear-elf", hair: "hair-short", body: "body-muscular",
@@ -398,8 +398,8 @@ export const SHAPER_WEBTOON_UNIVERSE_PROFILES: readonly ShaperWebtoonUniversePro
         accessories: {
           slot: "accessories",
           varcoAssetId: "shaper-hunter-mana-gauntlet",
-          labelKo: "VARCO S급 마나 건틀릿",
-          glbUri: ".cache/varco3d-worldbuild/shaper-hunter-mana-gauntlet.glb",
+          labelKo: "S급 마나 건틀릿",
+          availability: "plan-only",
           anchorBone: "rightHand",
           scaleMultiplier: 1.0,
           tintColorHex: "#3b82f6",
@@ -436,8 +436,8 @@ export const SHAPER_WEBTOON_UNIVERSE_PROFILES: readonly ShaperWebtoonUniversePro
         accessories: {
           slot: "accessories",
           varcoAssetId: "shaper-cyber-visor",
-          labelKo: "VARCO 네온 AR 바이저",
-          glbUri: ".cache/varco3d-worldbuild/shaper-cyber-visor.glb",
+          labelKo: "네온 AR 바이저",
+          availability: "plan-only",
           anchorBone: "head",
           scaleMultiplier: 1.0,
           tintColorHex: "#06b6d4",

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactElement } from "react";
 
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { ShaperBodySliderValues } from "./studio-sculpt-model";
 import type { StudioAsset3dMannequinPosePresetId } from "./studio-asset3d-character-lab-diorama-catalog";
 import { StudioGen3dFeatureWorkbench } from "./StudioGen3dFeatureWorkbench";
@@ -8,7 +9,6 @@ import {
   STUDIO_ASSET3D_ANIMATION_CATEGORIES,
   STUDIO_ASSET3D_WORKFLOW_NODE_CATALOG,
   STUDIO_ASSET3D_WORKFLOW_PREFLIGHT_METRICS,
-  buildAsset3dArExportLinks,
   classifyAsset3dAnimationKey,
   computeAsset3dMcpReconnectBackoffMs,
   evaluateAsset3dGenerate3dNodePreflight,
@@ -47,6 +47,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
   accordionGroupName,
   onApplyMannequinBodySliders,
 }: StudioAsset3dWorkflowMcpExportSectionProps): ReactElement {
+  const bt = useBilingual("StudioAsset3dWorkflowMcpExportSection");
   const [sourceNodeType, setSourceNodeType] = useState<"Generate3D" | "Rig">("Rig");
   const [targetNodeType, setTargetNodeType] = useState<"Animate" | "Remesh">("Animate");
   const [useAlphaEnabled, setUseAlphaEnabled] = useState<boolean>(true);
@@ -79,8 +80,6 @@ export function StudioAsset3dWorkflowMcpExportSection({
       evaluateAsset3dGenerate3dNodePreflight({
         nodeId: "gen3d_main",
         useAlpha: useAlphaEnabled,
-        hasLicense: false,
-        isPlusAuthorized: true,
         sourceNodeType: "ImageInput",
         imageMaxDimensionPx: 1024,
         imageHasTransparency: hasTransparentPixels,
@@ -95,15 +94,6 @@ export function StudioAsset3dWorkflowMcpExportSection({
         uvMode === "metallic" ? "metallic" : "roughness",
       ),
     [uvMode],
-  );
-
-  const arLinks = useMemo(
-    () =>
-      buildAsset3dArExportLinks({
-        taskId: "cd1e75d3-5efa-4f46-afb6-59920e080fb7",
-        glbOrUsdzUrl: "https://3d.varco.ai/assets/character_shaper.glb",
-      }),
-    [],
   );
 
   const classifiedAnim = useMemo(
@@ -180,7 +170,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
 
           <div className="flex flex-col gap-1">
             <span className="font-medium text-fg">
-              Generate3D 알파/업스케일 프리플라이트 (512px 스캔)
+              {bt("이미지 투명도 검사 예시", "Image transparency check example")}
             </span>
             <div className="flex flex-wrap gap-2">
               <label className="flex items-center gap-1">
@@ -204,7 +194,7 @@ export function StudioAsset3dWorkflowMcpExportSection({
             </div>
             <span data-testid="varco3d-preflight-readout" className="text-xs text-fg-3">
               {preflightResult.ok
-                ? `통과 · skipUpscale=${String(preflightResult.skipInputUpscale)} · 라이선스=${preflightResult.assignedDefaultLicense}`
+                ? bt("입력 조건 통과 · 파일 권리 미확인", "Input conditions met · File rights unverified")
                 : `차단됨: ${preflightResult.errorKey}`}
             </span>
           </div>
@@ -268,25 +258,17 @@ export function StudioAsset3dWorkflowMcpExportSection({
               </button>
             </div>
             <span className="text-xs text-fg-3">
-              ORM 추출 그레이스케일 바이트: <strong>{ormUnpackedPreview.grayscaleRgba[0]}</strong> ·
+              {bt("채널 계산 예시", "Channel calculation example")} <strong>{ormUnpackedPreview.grayscaleRgba[0]}</strong> ·
               채널 마스크: <code>[{ormUnpackedPreview.channelMask.join(",")}]</code>
             </span>
           </div>
 
           <div className="flex flex-col gap-1">
             <span className="font-medium text-fg">AR Quick Look (USDZ) & Scene Viewer</span>
-            <code
-              data-testid="varco3d-ar-usdz-url"
-              className="truncate text-xs text-fg-3"
-            >
-              {arLinks.iosUsdzApiUrl}
-            </code>
-            <code
-              data-testid="varco3d-ar-android-url"
-              className="truncate text-xs text-fg-3"
-            >
-              {arLinks.androidSceneViewerIntentUrl}
-            </code>
+            <p data-testid="varco3d-ar-requirements" className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+              {bt("AR 미리보기에는 사용 권한이 있는 모델이 필요해요. iOS용 USDZ 또는 Android용 GLB 파일을 준비하세요.",
+                "To preview in AR, prepare a model you have permission to use. Use USDZ for iOS or GLB for Android.")}
+            </p>
           </div>
 
           <div className="flex flex-col gap-1">

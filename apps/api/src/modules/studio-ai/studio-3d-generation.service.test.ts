@@ -168,6 +168,31 @@ describe("Studio3dGenerationService Meshy integration", () => {
     expect(capturedAuth[0]).toBe("Bearer user-byok-fixture");
   });
 
+  it("일반 모델도 파일 내용이 같을 때 작업별로 소유권을 분리한다", async () => {
+    delete process.env.DATABASE_URL;
+    process.env.NODE_ENV = "test";
+    process.env.STUDIO_3D_JOB_SECRET = "local-artifact-ledger-fixture";
+    const service = new Studio3dGenerationService();
+    const binary = createValidGlbBytes();
+    service.setMeshy3dFetchForTesting(makeMeshyMockFetch(binary, []));
+    const complete = async (owner: string) => {
+      const key = "meshy:test-model";
+      const job = await service.create(owner, "teapot", {
+        mode: "text-to-3d", prompt: "청자 주전자", transport: "byok", options: { provider: MESHY_3D_PROVIDER_ID },
+      }, key);
+      const { artifactRevision } = await service.advance(owner, job.id, key);
+      if (!artifactRevision) throw new Error("완료한 작업에 모델이 없습니다.");
+      return artifactRevision;
+    };
+    const first = await complete("artist-a");
+    const second = await complete("artist-b");
+    expect(second.contentHashSha256).toBe(first.contentHashSha256);
+    expect(second.id).not.toBe(first.id);
+    expect((await service.artifact("artist-a", first.id)).bytes).toEqual(binary);
+    expect((await service.artifact("artist-b", second.id)).bytes).toEqual(binary);
+    await expect(service.artifact("artist-b", first.id)).rejects.toThrow("does not belong");
+  });
+
   it.each(["prompt", "image"] as const)("Meshy 재질 %s 입력이 HTTP 검증과 원장을 거쳐 GLB까지 완료된다", async (style) => {
     delete process.env.DATABASE_URL;
     process.env.NODE_ENV = "test";

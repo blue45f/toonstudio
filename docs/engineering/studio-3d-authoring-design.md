@@ -18,6 +18,7 @@
 
 | 작업 | 공개 안내에서 확인한 범위 | 툰스튜디오에서 재현할 과제 |
 | --- | --- | --- |
+| 사진으로 만든 모델을 기존 컷에 놓기 | 2026-12-26에 확인한 [VARCO 3D 공식 API](https://3d.varco.ai/developers/api)는 다각도 입력과 바닥 중심 GLB 내보내기를 제공한다. 내보낼 때마다 한도를 사용한다. [MCP](https://3d.varco.ai/mcp/setup.md)는 작업 공간을 다룬다. | 촬영 방향과 실제 높이를 정하고 기존 배역의 옆자리에 배치한다. 다른 컷에 쓸 때는 보관한 원본을 재사용한다. |
 | 여러 사람과 배경을 같은 원근에 놓기 | CELSYS, CLIP STUDIO PAINT의 [3D 가져오기](https://help.clip-studio.com/en-us/manual_en/660_3d/Importing_3D_Files.htm), [평면 이동과 이동 축](https://help.clip-studio.com/en-us/manual_en/660_3d/Positioning_a_3D_material.htm), [스냅과 복제](https://help.clip-studio.com/en-us/manual_en/660_3d/Useful_features_for_3D_materials.htm) | 배경만 바꿔 인물과 소품이 유지되는지 본다. 카메라를 돌린 뒤에도 수평 이동은 높이를 바꾸지 않아야 한다. 같은 의자를 두 개 놓고 그중 하나만 옮긴다. |
 | 측면과 원고 구도를 함께 판단하기 | CELSYS, [여러 방향에서 보기](https://help.clip-studio.com/en-us/manual_en/660_3d/All_Sides_View_palette.htm), [시점 조절](https://help.clip-studio.com/en-us/manual_en/660_3d/Set_camera_angle.htm) | 둘이 같은 깊이에 있는지 평면에서 확인한다. 작업용 시점을 움직여도 고정한 촬영 구도와 세로 화면이 변하지 않아야 한다. |
 | 팔과 손의 연기 | CELSYS, [포즈 조절](https://help.clip-studio.com/en-us/manual_en/660_3d/Posing_3D_drawing_figures.htm)에서 팔·다리·손을 골라 대칭 복사하고 손가락별 고정, 양손 자세를 조절 | 한 손을 브이 모양으로 만들고 반대쪽에 복사한다. 손가락 굽힘과 벌림, 손목과 소품이 취소·재실행·재개방 후에도 함께 남는지 확인한다. |

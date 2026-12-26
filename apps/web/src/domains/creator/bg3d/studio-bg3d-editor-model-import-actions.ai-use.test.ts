@@ -409,9 +409,15 @@ describe("importModelFiles with AI use chosen on the rights form", () => {
       });
     });
     const h = harness();
-    const pending = h.actions().importModelFiles([file("prop.glb")], AI_RIGHTS);
+    const onPlaced = vi.fn();
+    const pending = h.actions().importModelFiles(
+      [file("prop.glb")], AI_RIGHTS, undefined, undefined, undefined, undefined, undefined, undefined, onPlaced,
+    );
     await startedSaving;
 
+    expect(onPlaced).toHaveBeenCalledOnce();
+    expect(h.context.replaceCanonicalDocumentState).toHaveBeenCalledBefore(onPlaced);
+    expect(onPlaced).toHaveBeenCalledBefore(runtime.persistAi);
     // 저장이 끝나지 않았어도 모델은 이미 장면에 있고 가져오기 표시는 꺼졌으며 썸네일도 시작됐다.
     expect(h.context.replaceCanonicalDocumentState).toHaveBeenCalledOnce();
     expect(h.context.setIsUploadingModel).toHaveBeenLastCalledWith(false);

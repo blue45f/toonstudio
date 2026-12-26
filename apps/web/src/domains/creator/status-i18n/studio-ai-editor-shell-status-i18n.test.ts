@@ -203,6 +203,7 @@ const SHARED_AI_KEYS = [
   "shared.aiStatus.privacy.blocked",
   "shared.aiStatus.privacy.reviewCancelled",
   "shared.aiStatus.privacy.noFallback",
+  "shared.aiStatus.settings.modelPhotoAccess",
   ...OPENROUTER_SETTINGS_KEYS,
 ] as const;
 
@@ -279,6 +280,10 @@ describe("studio ai/editor-shell/shared-ai status i18n r3c11", () => {
     expectParity(blocks, SHARED_AI_KEYS);
     expect(blocks.ko["shared.aiStatus.recovery.httpError"]).toBe("AI 요청을 완료하지 못했어요");
     expect(blocks.ko["shared.aiStatus.capability.checking"]).toBe("확인 중");
+    for (const messages of [blocks.ko, blocks.en]) {
+      expect(messages["shared.aiStatus.settings.modelPhotoAccess"]).toContain("VARCO Studio");
+      expect(messages["shared.aiStatus.settings.modelPhotoAccess"]).toContain("NC OpenAPI");
+    }
   });
 
   it("shared.aiStatus 키가 소비 파일에서 실제로 참조되고 미등록 참조가 없다", () => {
