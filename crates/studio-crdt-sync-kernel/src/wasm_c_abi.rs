@@ -517,40 +517,49 @@ mod tests {
 
         let t1 = std::thread::spawn(move || {
             let st = studio_crdt_input_staging_ptr(64);
-            assert!(!st.is_null());
-            unsafe { ptr::write_bytes(st, 0xA1, 64) };
-            assert_eq!(
-                unsafe { studio_crdt_get_live_value(handle, b"t-a".as_ptr(), 3) },
-                10
-            );
-            let out_ptr = studio_crdt_last_output_ptr();
-            b1.wait();
-            b1.wait();
-            let staged = unsafe { slice::from_raw_parts(st, 64) };
-            assert!(staged.iter().all(|&b| b == 0xA1));
-            assert_eq!(studio_crdt_last_output_ptr(), out_ptr);
-            let out = unsafe {
-                slice::from_raw_parts(studio_crdt_last_output_ptr(), studio_crdt_last_output_len())
-            };
-            assert_eq!(out, b"alpha-only");
-            (st as usize, out_ptr as usize)
+            if !st.is_null() {
+                unsafe { ptr::write_bytes(st, 0xA1, 64) };
+                assert_eq!(
+                    unsafe { studio_crdt_get_live_value(handle, b"t-a".as_ptr(), 3) },
+                    10
+                );
+                let out_ptr = studio_crdt_last_output_ptr();
+                b1.wait();
+                b1.wait();
+                let staged = unsafe { slice::from_raw_parts(st, 64) };
+                assert!(staged.iter().all(|&b| b == 0xA1));
+                assert_eq!(studio_crdt_last_output_ptr(), out_ptr);
+                let out = unsafe {
+                    slice::from_raw_parts(
+                        studio_crdt_last_output_ptr(),
+                        studio_crdt_last_output_len(),
+                    )
+                };
+                assert_eq!(out, b"alpha-only");
+                (st as usize, out_ptr as usize)
+            } else {
+                panic!("thread-1 staging pointer must be non-null");
+            }
         });
 
         let t2 = std::thread::spawn(move || {
             b2.wait();
             // 다른 스레드에서 대용량 스테이징·출력 재할당을 강제해도 스레드 1의 포인터는 불변이어야 한다.
             let st_big = studio_crdt_input_staging_ptr(128 * 1024);
-            assert!(!st_big.is_null());
-            unsafe { ptr::write_bytes(st_big, 0xB2, 128 * 1024) };
-            assert_eq!(
-                unsafe { studio_crdt_get_live_value(handle, b"t-b".as_ptr(), 3) },
-                big_b.len() as i32
-            );
-            let out_ptr = studio_crdt_last_output_ptr();
-            let out = unsafe { slice::from_raw_parts(out_ptr, studio_crdt_last_output_len()) };
-            assert_eq!(out, big_b.as_bytes());
-            b2.wait();
-            (st_big as usize, out_ptr as usize)
+            if !st_big.is_null() {
+                unsafe { ptr::write_bytes(st_big, 0xB2, 128 * 1024) };
+                assert_eq!(
+                    unsafe { studio_crdt_get_live_value(handle, b"t-b".as_ptr(), 3) },
+                    big_b.len() as i32
+                );
+                let out_ptr = studio_crdt_last_output_ptr();
+                let out = unsafe { slice::from_raw_parts(out_ptr, studio_crdt_last_output_len()) };
+                assert_eq!(out, big_b.as_bytes());
+                b2.wait();
+                (st_big as usize, out_ptr as usize)
+            } else {
+                panic!("thread-2 staging pointer must be non-null");
+            }
         });
 
         let (st1, out1) = t1.join().unwrap();
