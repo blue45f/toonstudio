@@ -1,3 +1,4 @@
+import { potteryWheel, stagePotteryWheel } from "./studio-bg3d-pottery-wheel";
 import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
@@ -15,6 +16,7 @@ export type TabletopObstacle = readonly [left: number, right: number, back: numb
 
 // 원본의 앞뒤 방향을 유지한 실측 외곽(m). 노트북은 높이 22cm로 열었을 때의 크기다.
 const items = {
+  "pottery-wheel": { size: potteryWheel.bounds, ko: stagePotteryWheel.labelKo, en: stagePotteryWheel.labelEn },
   "iced-coffee-cup": { size: [0.099, 0.2, 0.099], ko: "아이스 커피", en: "Iced coffee" },
   "smartphone-tripod": { size: [0.197, 0.29, 0.157], ko: "미니 삼각대", en: "Phone tripod" },
   "fantasy-lantern": { size: [0.178, 0.36, 0.179], ko: "황동 랜턴", en: "Brass lantern" },
@@ -41,7 +43,7 @@ const tea: StageTabletop = {
 };
 const study: StageTabletop = {
   size: [1.125, 0.75, 0.659], top: 0.75, center: [0, 0], outline: [0.52, 0.31], fixed: [],
-  choices: ["open-laptop", "iced-coffee-cup", "atelier-desk-lamp", "fantasy-lantern", "fantasy-grimoire", "smartphone-tripod"],
+  choices: ["pottery-wheel", "open-laptop", "iced-coffee-cup", "atelier-desk-lamp", "fantasy-lantern", "fantasy-grimoire", "smartphone-tripod"],
 };
 const surfaces = new Map<string, StageTabletop>();
 for (const tier of ["desktop", "mobile"] as const) {
@@ -81,7 +83,7 @@ export function stageTabletop(hash: string) {
 
 export function tabletopChoices(surface: StageTabletop) {
   return surface.choices.flatMap(id => {
-    const entry = props.get("meshy-prop-" + id);
+    const entry = id === stagePotteryWheel.id ? stagePotteryWheel : props.get("meshy-prop-" + id);
     return entry && canSelectStudioStageCatalogEntry(entry) ? [{ entry, ...items[id] }] : [];
   });
 }

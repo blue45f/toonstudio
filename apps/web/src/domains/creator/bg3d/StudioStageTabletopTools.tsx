@@ -95,14 +95,34 @@ function TabletopChoices({ h, busy, onAdd, surface }: Props & { readonly surface
         <h4 className="text-sm font-bold text-fg">{title}</h4>
         <p className="text-xs leading-relaxed text-fg-2">{bt("가구 방향에 맞춰 빈자리에 놓아요.", "Items face the same way as the table and avoid occupied space.")}</p>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid min-w-0 grid-cols-2 gap-2">
         {choices.map(({ entry, size, ko, en }) => {
           const label = bt(ko, en);
           const width = Math.round(size[0] * 100);
-          return <StudioStageAddCard key={entry.id} testId={"studio-tabletop-" + entry.id} label={label}
-            caption={bt(`기본 너비 ${width}cm`, `Base width ${width} cm`)}
-            thumbnail={WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}
+          const dimension = bt(`기본 너비 ${width}cm`, `Base width ${width} cm`);
+          const caption = entry.attribution
+            ? [dimension, bt(entry.badgeKo, entry.badgeEn), bt("출처 표시 필수", "Attribution required")].join(" · ")
+            : dimension;
+          const card = <StudioStageAddCard key={entry.id} testId={"studio-tabletop-" + entry.id} label={label}
+            caption={caption} horizontal={Boolean(entry.attribution)}
+            thumbnail={entry.thumbnailUrl ?? WEBTOON_STAGE_FOLDER + "/catalog/" + entry.id + ".webp"}
             disabled={Boolean(disabled)} onAdd={() => place(entry.id, label)} />;
+          if (!entry.attribution) return card;
+          return <div key={entry.id} className="col-span-full grid min-w-0 gap-1">
+            {card}
+            <details className="min-w-0 text-xs leading-relaxed text-fg [overflow-wrap:anywhere]">
+              <summary className={`min-h-11 cursor-pointer rounded-lg px-2 py-3 font-semibold hover:bg-raised ${STUDIO_FOCUS_RING}`}>
+                {bt(`${label} 출처와 이용 조건`, `${label} credits and license`)}
+              </summary>
+              <p className="select-text px-2">{entry.attribution}</p>
+              <div className="flex flex-wrap gap-x-4 px-2">
+                {entry.sourceUrl && <a className={`inline-flex min-h-11 min-w-11 items-center underline ${STUDIO_FOCUS_RING}`}
+                  href={entry.sourceUrl} target="_blank" rel="noopener noreferrer">{bt("원본 보기", "View source")}</a>}
+                {entry.licenseUrl && <a className={`inline-flex min-h-11 min-w-11 items-center underline ${STUDIO_FOCUS_RING}`}
+                  href={entry.licenseUrl} target="_blank" rel="noopener noreferrer">{entry.rightsLicenseTier}</a>}
+              </div>
+            </details>
+          </div>;
         })}
       </div>
       {notice && <p role="status" className="text-xs leading-relaxed text-fg-2">{notice}</p>}

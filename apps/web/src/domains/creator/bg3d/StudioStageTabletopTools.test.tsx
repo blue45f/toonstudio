@@ -4,7 +4,9 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { BoxGeometry, Group, Mesh, type Object3D } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { POTTERY_WHEEL } from "../contracts/studio-bg3d-attributed-props";
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
+import { STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { stageImportScene } from "./studio-bg3d-selected-model-replacement";
 import { STUDIO_STAGE_MESHY_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
@@ -39,6 +41,43 @@ function makeScene() {
 }
 
 describe("선택한 가구의 소품 도구", () => {
+  it("모바일 원목 책상에서 물레 사진과 출처 조건을 한 줄 전체에 표시하고 한 대씩만 추가한다", () => {
+    const { h, scene, model } = makeScene();
+    const desk = STUDIO_BG3D_REVIEWED_PROPS_MOBILE.find(entry => entry.fileName === "study-desk-mobile.glb");
+    if (!desk) throw new Error("모바일 책상이 없습니다.");
+    const onAdd = vi.fn<AddStageFurniture>();
+    const ui = <StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />;
+    const { rerender } = render(ui);
+    const buttonId = "studio-tabletop-pottery-wheel";
+    expect(screen.queryByTestId(buttonId)).toBeNull();
+    h.modelLibrary[0].contentHash = desk.sha256;
+    h.primitiveObjectsRef.current.set(model.id, new Mesh(new BoxGeometry(1.125, 0.75, 0.659)));
+    rerender(<StudioStageTabletopTools h={h} busy={false} onAdd={onAdd} />);
+    const card = screen.getByTestId(buttonId);
+    expect(card.getAttribute("aria-label")).toMatch(/탁상형 도예 물레 추가 · 기본 너비 46cm · CC BY 4.0 · blue45f · 출처 표시 필수/u);
+    expect(card.parentElement?.classList.contains("col-span-full")).toBe(true);
+    expect(card.querySelector("img")?.getAttribute("src")).toBe("/assets/3d/toonstudio-props/pottery-wheel.png");
+    fireEvent.click(screen.getByText("탁상형 도예 물레 출처와 이용 조건"));
+    const { provenance, sha256 } = POTTERY_WHEEL;
+    expect(screen.getByText(provenance.attribution)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "원본 보기" }).getAttribute("href")).toBe(provenance.sourceUrl);
+    expect(screen.getByRole("link", { name: "CC BY 4.0" }).getAttribute("href")).toBe(provenance.licenseUrl);
+    expect(onAdd).not.toHaveBeenCalled();
+    fireEvent.click(card);
+    const [, specs, guard] = onAdd.mock.calls[0];
+    expect(specs).toHaveLength(1);
+    expect(specs[0].entry).toMatchObject({ id: POTTERY_WHEEL.id, sha256: sha256.slice(7),
+      rightsLicenseTier: provenance.license, attribution: provenance.attribution });
+    expect(guard()).toBe(true);
+    const blocker = createBgCustomModelInstance("box", 1);
+    scene.customModels.push(blocker);
+    h.primitiveObjectsRef.current.set(blocker.id, new Mesh(new BoxGeometry(0.24, 1, 0.24)));
+    expect(guard()).toBe(false);
+    fireEvent.click(card);
+    expect(screen.getByRole("status").textContent).toContain("자리가 없어요");
+    expect(onAdd).toHaveBeenCalledOnce();
+  });
+
   it("버튼을 누를 때만 실제로 닿은 소품과 가구를 선택하고 원고와 추가 동작은 건드리지 않는다", () => {
     const { h, scene, model } = makeScene();
     const desk = STUDIO_STAGE_MESHY_PROP_PACK.find(entry => entry.id === "meshy-prop-korean-school-desk");
