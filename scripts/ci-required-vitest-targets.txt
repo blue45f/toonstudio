@@ -357,6 +357,7 @@ apps/web/src/domains/creator/bg3d/StudioBg3dWebtoonBackgroundPicker.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImport.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.failure.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
 apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-a11y-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-alpha-geometry.test.ts
@@ -511,6 +512,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-shot-capture-frame.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-framing-plan.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-integration-boundary.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-output-aspect-ratio.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-shot-psd.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-thumbnail-cache.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-thumbnail-capture.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-shot-thumbnail-viewport-owner.test.tsx
