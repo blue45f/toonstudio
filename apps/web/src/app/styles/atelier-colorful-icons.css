@@ -3,6 +3,7 @@
  * - 원시 hex/rgb/hsl, 바이올렛 휴 대역(270~320deg), 전속성 전환, 유리 블러, :has() 선택자를 쓰지 않는다.
  * - 자체 3계층 SVG 색상을 소유하는 [data-studio-tool-art] · .spectrum-duotone-icon · .studio-3d-tool-icon은 덮어쓰지 않는다.
  * - 채움 CTA(on-accent) 표면에서만 currentColor 대비 >= 4.5:1을 강제 보존하고 연한 틴트 배지(bg-accent-soft, bg-accent/10, bg-good-soft)의 색은 유지한다.
+ * - Radix Portal은 body 바로 아래 div로 붙고 전용 포털 속성을 달지 않으므로 #root가 아닌 body 자식 포털을 포함한다.
  */
 
 :root {
@@ -29,7 +30,7 @@
   .lucide-search,
   [class*="lucide-loader-"]
 ),
-body > [data-radix-portal] svg.lucide:not(
+body > div:not(#root) svg.lucide:not(
   .studio-3d-tool-icon,
   [data-studio-tool-art] svg,
   .spectrum-duotone-icon svg,
@@ -72,7 +73,7 @@ body > [data-radix-portal] svg.lucide:not(
   .lucide-search,
   [class*="lucide-loader-"]
 ) :is(circle, rect, polygon, ellipse),
-body > [data-radix-portal] svg.lucide:not(
+body > div:not(#root) svg.lucide:not(
   .studio-3d-tool-icon,
   [data-studio-tool-art] svg,
   .spectrum-duotone-icon svg,
@@ -109,7 +110,7 @@ body > [data-radix-portal] svg.lucide:not(
   .lucide-search,
   [class*="lucide-loader-"]
 ) :is(path, line, polyline):nth-of-type(2n),
-body > [data-radix-portal] svg.lucide:not(
+body > div:not(#root) svg.lucide:not(
   .studio-3d-tool-icon,
   [data-studio-tool-art] svg,
   .spectrum-duotone-icon svg,
@@ -131,7 +132,7 @@ body > [data-radix-portal] svg.lucide:not(
 
 /* ── 2. 5대 도메인 + 상태 시맨틱 아이콘 안료 매핑 (468개 Lucide 클래스) ──── */
 /* Draw / tool / typography / image craft: 버밀리온 인주(draw) + 마리골드 앰버(character) */
-:is(#root, body > [data-radix-portal]) svg.lucide:is(
+:is(#root, body > div:not(#root)) svg.lucide:is(
   .lucide-pen, .lucide-pen-line, .lucide-pen-tool, .lucide-pencil, .lucide-pencil-line,
   .lucide-pencil-ruler, .lucide-square-pen, .lucide-notebook-pen, .lucide-file-pen-line, .lucide-file-signature,
   .lucide-signature, .lucide-brush, .lucide-paintbrush, .lucide-paintbrush-2, .lucide-paint-bucket,
@@ -151,7 +152,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* 3D / layer / camera / layout / precision: 코발트(3d) + 세룰리안(collab) */
-:is(#root, body > [data-radix-portal]) svg.lucide:is(
+:is(#root, body > div:not(#root)) svg.lucide:is(
   .lucide-box, .lucide-boxes, .lucide-cuboid, .lucide-cylinder, .lucide-cone,
   .lucide-pyramid, .lucide-torus, .lucide-hexagon, .lucide-pentagon, .lucide-triangle,
   .lucide-circle, .lucide-square, .lucide-shapes, .lucide-axis-3d, .lucide-move-3d,
@@ -176,7 +177,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* Character / story / learning / nature / highlight: 마리골드(character) + 버밀리온(draw) */
-:is(#root, body > [data-radix-portal]) svg.lucide:is(
+:is(#root, body > div:not(#root)) svg.lucide:is(
   .lucide-user, .lucide-user-round, .lucide-circle-user-round, .lucide-user-cog, .lucide-user-round-cog,
   .lucide-user-round-pen, .lucide-user-round-plus, .lucide-user-round-search, .lucide-user-plus, .lucide-user-minus,
   .lucide-person-standing, .lucide-bone, .lucide-brain, .lucide-brain-circuit, .lucide-bot,
@@ -199,7 +200,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* Market / security / files / storage / analytics: 비리디안(market) + 세룰리안(collab) */
-:is(#root, body > [data-radix-portal]) svg.lucide:is(
+:is(#root, body > div:not(#root)) svg.lucide:is(
   .lucide-shopping-bag, .lucide-shopping-cart, .lucide-store, .lucide-tag, .lucide-tags,
   .lucide-coins, .lucide-hand-coins, .lucide-badge-dollar-sign, .lucide-wallet, .lucide-wallet-cards,
   .lucide-credit-card, .lucide-receipt, .lucide-receipt-text, .lucide-ticket, .lucide-gift,
@@ -225,7 +226,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* Community / comms / schedule / media / network: 세룰리안(collab) + 비리디안(market) */
-:is(#root, body > [data-radix-portal]) svg.lucide:is(
+:is(#root, body > div:not(#root)) svg.lucide:is(
   .lucide-users, .lucide-users-2, .lucide-users-round, .lucide-handshake, .lucide-hand-heart,
   .lucide-hand-helping, .lucide-message-square, .lucide-message-square-code, .lucide-message-square-dot, .lucide-message-square-heart,
   .lucide-message-square-more, .lucide-message-square-plus, .lucide-message-square-quote, .lucide-message-square-share, .lucide-message-square-text,
@@ -256,7 +257,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* Status good / verified: 에메랄드(--color-good) + 비리디안(market) */
-:is(#root, body > [data-radix-portal]) svg.lucide:is(
+:is(#root, body > div:not(#root)) svg.lucide:is(
   .lucide-check, .lucide-check-check, .lucide-circle-check, .lucide-check-circle, .lucide-check-circle-2,
   .lucide-check-square, .lucide-check-square-2, .lucide-square-check, .lucide-clipboard-check, .lucide-file-check-2,
   .lucide-package-check, .lucide-user-check, .lucide-user-round-check, .lucide-book-open-check, .lucide-book-check,
@@ -269,7 +270,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* Status warn: 앰버(--color-warn) + 테라코타 버밀리온(draw) */
-:is(#root, body > [data-radix-portal]) svg.lucide:is(
+:is(#root, body > div:not(#root)) svg.lucide:is(
   .lucide-alert-triangle, .lucide-triangle-alert, .lucide-circle-alert, .lucide-alert-circle, .lucide-alert-octagon,
   .lucide-octagon-alert, .lucide-shield-alert, .lucide-file-warning, .lucide-message-circle-warning, .lucide-message-square-warning,
   .lucide-siren, .lucide-traffic-cone, .lucide-bug
@@ -280,7 +281,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* Status bad / blocked: 테라코타(--color-bad) + 앰버(character) */
-:is(#root, body > [data-radix-portal]) svg.lucide:is(
+:is(#root, body > div:not(#root)) svg.lucide:is(
   .lucide-x-circle, .lucide-circle-x, .lucide-octagon-x, .lucide-shield-x, .lucide-shield-ban,
   .lucide-package-x, .lucide-search-x, .lucide-user-x, .lucide-user-round-x, .lucide-ban,
   .lucide-circle-slash, .lucide-circle-slash-2, .lucide-trash-2, .lucide-heart-crack, .lucide-frown,
@@ -292,7 +293,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :is(#root, body > [data-radix-portal]) :is(a, button, summary):hover svg.lucide:not(
+  :is(#root, body > div:not(#root)) :is(a, button, summary):hover svg.lucide:not(
     .studio-3d-tool-icon,
     [data-studio-tool-art] svg,
     .spectrum-duotone-icon svg
@@ -302,7 +303,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* ── 3. 구조적 중립 아이콘 (선 전용 유지 · 호버 시만 미세 안료 틴트) ───────── */
-:is(#root, body > [data-radix-portal]) svg.lucide:is(
+:is(#root, body > div:not(#root)) svg.lucide:is(
   [class*="lucide-chevron-"],
   [class*="lucide-chevrons-"],
   [class*="lucide-arrow-"],
@@ -322,7 +323,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  :is(#root, body > [data-radix-portal]) :is(a, button, summary):hover svg.lucide:is(
+  :is(#root, body > div:not(#root)) :is(a, button, summary):hover svg.lucide:is(
     [class*="lucide-chevron-"],
     [class*="lucide-chevrons-"],
     [class*="lucide-arrow-"],
@@ -341,10 +342,17 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* ── 4. 채움 CTA 대비 보호 (>= 4.5:1 · 정확한 솔리드 표면만 선택) ──────────── */
-:is(#root, body > [data-radix-portal]) :is(
+:is(#root, body > div:not(#root)) :is(
   .bg-accent,
+  .bg-accent\/90,
   .bg-bad,
+  .bg-bad\/90,
   .bg-good,
+  .bg-good\/90,
+  .hover\:bg-accent:hover,
+  .hover\:bg-bad:hover,
+  .hover\:bg-good:hover,
+  .hover\:text-on-accent:hover,
   .bg-primary,
   .text-on-accent,
   .text-primary-foreground,
@@ -358,10 +366,17 @@ body > [data-radix-portal] svg.lucide:not(
   button[data-variant="primary"],
   a[data-variant="primary"]
 ) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg),
-:is(#root, body > [data-radix-portal]) :is(
+:is(#root, body > div:not(#root)) :is(
   .bg-accent,
+  .bg-accent\/90,
   .bg-bad,
+  .bg-bad\/90,
   .bg-good,
+  .bg-good\/90,
+  .hover\:bg-accent:hover,
+  .hover\:bg-bad:hover,
+  .hover\:bg-good:hover,
+  .hover\:text-on-accent:hover,
   .bg-primary,
   .text-on-accent,
   .text-primary-foreground,
@@ -382,10 +397,17 @@ body > [data-radix-portal] svg.lucide:not(
   --atelier-ico-wash: color-mix(in oklch, currentColor 18%, transparent);
 }
 
-:is(#root, body > [data-radix-portal]) :is(
+:is(#root, body > div:not(#root)) :is(
   .bg-accent,
+  .bg-accent\/90,
   .bg-bad,
+  .bg-bad\/90,
   .bg-good,
+  .bg-good\/90,
+  .hover\:bg-accent:hover,
+  .hover\:bg-bad:hover,
+  .hover\:bg-good:hover,
+  .hover\:text-on-accent:hover,
   .bg-primary,
   .text-on-accent,
   .text-primary-foreground,
@@ -402,10 +424,17 @@ body > [data-radix-portal] svg.lucide:not(
   stroke: var(--atelier-ico-secondary);
 }
 
-:is(#root, body > [data-radix-portal]) :is(
+:is(#root, body > div:not(#root)) :is(
   .bg-accent,
+  .bg-accent\/90,
   .bg-bad,
+  .bg-bad\/90,
   .bg-good,
+  .bg-good\/90,
+  .hover\:bg-accent:hover,
+  .hover\:bg-bad:hover,
+  .hover\:bg-good:hover,
+  .hover\:text-on-accent:hover,
   .bg-primary,
   .text-on-accent,
   .text-primary-foreground,
@@ -423,7 +452,7 @@ body > [data-radix-portal] svg.lucide:not(
 }
 
 /* ── 5. 4중 접근성 해제 (contrast · forced-colors · prefers-contrast · reduced-motion) ── */
-:root[data-design-theme="contrast"] :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+:root[data-design-theme="contrast"] :is(#root, body > div:not(#root)) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
   --atelier-ico-primary: currentColor;
   --atelier-ico-secondary: currentColor;
   --atelier-ico-wash: transparent;
@@ -431,31 +460,31 @@ body > [data-radix-portal] svg.lucide:not(
   box-shadow: none !important;
   transition: none !important;
 }
-:root[data-design-theme="contrast"] :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
+:root[data-design-theme="contrast"] :is(#root, body > div:not(#root)) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
   fill: none !important;
 }
-:root[data-design-theme="contrast"] :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
+:root[data-design-theme="contrast"] :is(#root, body > div:not(#root)) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
   stroke: currentColor !important;
 }
 
 @media (prefers-contrast: more) {
-  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  :is(#root, body > div:not(#root)) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
     --atelier-ico-primary: currentColor;
     --atelier-ico-secondary: currentColor;
     --atelier-ico-wash: transparent;
     stroke: currentColor !important;
     box-shadow: none !important;
   }
-  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
+  :is(#root, body > div:not(#root)) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
     fill: none !important;
   }
-  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
+  :is(#root, body > div:not(#root)) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
     stroke: currentColor !important;
   }
 }
 
 @media (forced-colors: active) {
-  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
+  :is(#root, body > div:not(#root)) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) {
     --atelier-ico-primary: currentColor;
     --atelier-ico-secondary: currentColor;
     --atelier-ico-wash: transparent;
@@ -463,16 +492,16 @@ body > [data-radix-portal] svg.lucide:not(
     box-shadow: none !important;
     forced-color-adjust: auto;
   }
-  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
+  :is(#root, body > div:not(#root)) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(circle, rect, polygon, ellipse) {
     fill: none !important;
   }
-  :is(#root, body > [data-radix-portal]) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
+  :is(#root, body > div:not(#root)) svg.lucide:not(.studio-3d-tool-icon, [data-studio-tool-art] svg, .spectrum-duotone-icon svg) :is(path, line, polyline):nth-of-type(2n) {
     stroke: currentColor !important;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(#root, body > [data-radix-portal]) svg.lucide {
+  :is(#root, body > div:not(#root)) svg.lucide {
     transition: none !important;
     transform: none !important;
     animation: none !important;

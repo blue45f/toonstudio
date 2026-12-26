@@ -20,6 +20,26 @@ function markerIdentifier(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0 && value.length <= 256;
 }
 
+function mergeImportWriteStatus(
+  current: StudioBg3dImportAiUseStatus,
+  next: StudioBg3dImportAiUseStatus,
+): StudioBg3dImportAiUseStatus {
+  const wrote = current === "saved" || current === "existing" || current === "partial";
+  if (wrote && (next === "failed" || next === "cancelled")) return "partial";
+  return combineStudioBg3dImportAiUseStatus(current, next);
+}
+
+function enqueueImportAiUseGroup(
+  groups: Map<string, { records: Bg3dVerifiedStoredRecord[]; aiUse: StudioBg3dImportAiUse }>,
+  item: Bg3dVerifiedStoredRecord,
+  aiUse: StudioBg3dImportAiUse,
+): void {
+  const key = `${aiUse.aiGenerated ?? "unknown"}:${aiUse.aiTraining ?? "unknown"}`;
+  const group = groups.get(key) ?? { records: [], aiUse };
+  group.records.push(item);
+  groups.set(key, group);
+}
+
 /** The provider's explicit AIGC label is positive evidence only, not an entitlement receipt.
  * Read bounded JSON and leave the original immutable Blob (including the marker) untouched.
  */
@@ -47,6 +67,7 @@ export async function hasStudioBg3dPositiveAigcMarker(blob: Blob): Promise<boole
 
 /** Each immutable verified record carries its own hash; file names, order and batch mates
  * are not evidence. Existing metadata stays protected by the ordinary save module.
+ * Marker scanning stays outside the save deadline so a slow GLB read cannot exhaust storage time.
  */
 export async function persistStudioBg3dVerifiedImportAiUse(
   records: readonly Bg3dVerifiedStoredRecord[],
@@ -56,38 +77,42 @@ export async function persistStudioBg3dVerifiedImportAiUse(
 ): Promise<StudioBg3dImportAiUseStatus> {
   if (records.length === 0) return "skipped";
   if (signal.aborted || !isCurrent()) return "cancelled";
-  const scope = createStudioBg3dImportSaveScope(signal, STUDIO_BG3D_IMPORT_SAVE_TIMEOUT_MS);
   let status: StudioBg3dImportAiUseStatus = "skipped";
+  const seen = new Set<string>();
+  const groups = new Map<string, { records: Bg3dVerifiedStoredRecord[]; aiUse: StudioBg3dImportAiUse }>();
   try {
-    const seen = new Set<string>();
-    const groups = new Map<string, { records: Bg3dVerifiedStoredRecord[]; aiUse: StudioBg3dImportAiUse }>();
     for (const item of records) {
       if (seen.has(item.contentHash)) continue;
       seen.add(item.contentHash);
-      if (!isCurrent() || scope.signal.aborted) return "cancelled";
+      if (!isCurrent() || signal.aborted) return "cancelled";
       const positive = choice.aiGenerated !== "yes" && item.blob?.size === item.byteSize
-        && await raceStudioBg3dImportSave(hasStudioBg3dPositiveAigcMarker(item.blob), scope);
+        && await hasStudioBg3dPositiveAigcMarker(item.blob);
       if (positive && choice.aiGenerated === "no") {
         status = "marker-conflict";
+        if (choice.aiTraining) enqueueImportAiUseGroup(groups, item, { aiTraining: choice.aiTraining });
         continue;
       }
       const aiUse: StudioBg3dImportAiUse = positive ? { ...choice, aiGenerated: "yes" } : choice;
       if (!hasStudioBg3dImportAiUse(aiUse)) continue;
-      const key = aiUse.aiGenerated ?? "unknown";
-      const group = groups.get(key) ?? { records: [], aiUse };
-      group.records.push(item);
-      groups.set(key, group);
+      enqueueImportAiUseGroup(groups, item, aiUse);
     }
-    if (groups.size === 0) return status;
+  } catch {
+    return combineStudioBg3dImportAiUseStatus(status, "failed");
+  }
+  if (groups.size === 0) return status;
+  const scope = createStudioBg3dImportSaveScope(signal, STUDIO_BG3D_IMPORT_SAVE_TIMEOUT_MS);
+  try {
     const { persistStudioBg3dImportedAiUse } = await raceStudioBg3dImportSave(import("./studio-bg3d-import-asset-metadata"), scope);
     for (const { records: group, aiUse } of groups.values()) {
-      if (!isCurrent() || scope.signal.aborted) return combineStudioBg3dImportAiUseStatus(status, "cancelled");
-      status = combineStudioBg3dImportAiUseStatus(status,
+      if (!isCurrent() || scope.signal.aborted) {
+        return mergeImportWriteStatus(status, "cancelled");
+      }
+      status = mergeImportWriteStatus(status,
         await raceStudioBg3dImportSave(persistStudioBg3dImportedAiUse(group, aiUse, { signal: scope.signal }), scope));
     }
     return status;
   } catch (cause) {
-    return combineStudioBg3dImportAiUseStatus(status,
+    return mergeImportWriteStatus(status,
       cause instanceof StudioBg3dImportSaveInterrupted && cause.reason === "cancelled" ? "cancelled" : "failed");
   } finally {
     scope.dispose();

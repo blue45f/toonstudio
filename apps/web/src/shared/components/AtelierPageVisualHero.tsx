@@ -71,7 +71,15 @@ function HeroNotes({
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
 
       {children && disclosureLabel ? (
-        <details className="group border-t border-line">
+        <details
+          className="group border-t border-line"
+          onToggle={(event) => {
+            if (event.currentTarget.open) return;
+            for (const media of event.currentTarget.querySelectorAll("audio, video")) {
+              if (media instanceof HTMLMediaElement) media.pause();
+            }
+          }}
+        >
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-fg-2 [&::-webkit-details-marker]:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <span className="inline-flex items-baseline gap-2">
               <span>{disclosureLabel}</span>

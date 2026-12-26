@@ -234,6 +234,7 @@ export function useScenarioProject(
     if (!actorId || !valid() || pending.current || hydrating || seasonTransition.current) return null;
     if (persistNeeded.current) { setLocalWarning("현재 편집본의 저장을 먼저 확인하거나 JSON으로 내려받아 주세요. 복구 원본은 보존돼요."); return null; }
     const before = current.current;
+    const resumeReady = hydrated.current;
     const stillCurrent = () => valid() && current.current === before;
     hydrated.current = false; setHydrating(true);
     try {
@@ -250,9 +251,20 @@ export function useScenarioProject(
       hydrated.current = true; setLocalWarning(null); setError(null); setLocalSaved(true);
       return restored.graph;
     } catch (cause) {
-      if (valid()) setLocalWarning(scenarioStorageFailureMessage(cause, "draft",
-        cause instanceof Error && !/Worker|Sqlite|OPFS/u.test(cause.message)
-          ? cause.message : "원고 복구를 확인하지 못했어요. 두 원본을 보존했어요."));
+      if (valid()) {
+        if (current.current === before) {
+          try {
+            const latest = await loadSavedScenarioDraft(actorId, valid);
+            if (valid() && current.current === before && !latest.warning && !latest.blocked
+              && JSON.stringify(latest.draft.graph) === JSON.stringify(before.graph)) {
+              hydrated.current = resumeReady;
+            }
+          } catch { /* 저장 결과를 확인하지 못하면 편집을 재개하지 않는다. */ }
+        }
+        setLocalWarning(scenarioStorageFailureMessage(cause, "draft",
+          cause instanceof Error && !/Worker|Sqlite|OPFS/u.test(cause.message)
+            ? cause.message : "원고 복구를 확인하지 못했어요. 두 원본을 보존했어요."));
+      }
       return null;
     } finally { if (valid()) setHydrating(false); }
   };
