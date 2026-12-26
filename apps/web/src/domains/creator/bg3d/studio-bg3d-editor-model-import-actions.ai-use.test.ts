@@ -521,7 +521,8 @@ describe("importModelFiles with AI use chosen on the rights form", () => {
   it("reports a verified marker's conflict with an explicit no without changing the imported model", async () => {
     markedVerifiedRecord();
     const h = harness();
-    await expect(h.actions().importModelFiles([file("model.glb")], { ...RIGHTS, aiGenerated: "no" })).resolves.toBe(true);
+    const explicitNoRights = { ...RIGHTS, aiGenerated: "no" } as const;
+    await expect(h.actions().importModelFiles([file("model.glb")], explicitNoRights)).resolves.toBe(true);
     expect(runtime.persistAi).not.toHaveBeenCalled();
     expect(h.context.replaceCanonicalDocumentState).toHaveBeenCalledOnce();
     expect(h.context.setSurfaceSnapStatus).toHaveBeenCalledWith({ tone: "error", message: expect.stringContaining("아니요") });
