@@ -379,7 +379,7 @@ body:has(
 @media (max-width: 1023px) {
   :root[data-studio-canvas-focus-mode] {
     --studio-update-top: calc(env(safe-area-inset-top, 0px) + 72px);
-    --studio-update-height: min(calc(40dvh - var(--studio-update-top)), 10rem);
+    --studio-update-height: clamp(9rem, 40dvh - var(--studio-update-top), 10rem);
   }
 
   :root[data-studio-canvas-focus-mode] #toonstudio-sw-update::part(card) {
@@ -390,9 +390,13 @@ body:has(
     overscroll-behavior: contain;
   }
 
-  /* 작업 패널을 크게 펼쳐도 탭과 닫기 버튼이 안내 아래로 들어가지 않게 한다. */
-  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update) #studio-inspector[data-studio-mobile-sheet="true"] {
-    max-height: calc(100dvh - var(--studio-update-top) - var(--studio-update-height) - 8px) !important;
+  /* 시트마다 다른 키보드·도크 여백은 각 시트가 계산하고 안내 아래 경계만 공유한다. */
+  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update) {
+    --studio-update-clearance: calc(var(--studio-update-top) + var(--studio-update-height) + 8px);
+  }
+
+  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update) [data-studio-mobile-zoom-pill="true"] {
+    top: calc(var(--studio-update-clearance) - var(--studio-mobile-header-height, 44px));
   }
 }
 
@@ -425,6 +429,33 @@ body:has(
     overflow-y: auto;
     overscroll-behavior: contain;
     word-break: keep-all;
+  }
+
+  /* 가로 숫자 키보드 위에 두 줄만 남아도 업데이트 버튼과 입력 중인 값을 함께 보여 준다. */
+  :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update):has([data-studio-compact-brush-input] input[type="number"]:focus) {
+    --studio-update-top: env(safe-area-inset-top, 0px);
+    --studio-update-height: 56px;
+
+    [data-studio-mobile-editing-dock="true"] {
+      visibility: hidden;
+    }
+
+    [data-studio-compact-brush-input] {
+      --studio-draw-sheet-height: 52px !important;
+      top: var(--studio-update-clearance);
+      padding-block: 2px;
+      transition: none;
+    }
+
+    /* 키보드가 열리기 전의 스크롤 위치가 숫자 입력칸을 밀어 올리지 않게 한다. */
+    [data-studio-mobile-draw-scroll] {
+      overflow: clip;
+    }
+
+    [data-studio-mobile-draw-header],
+    [data-studio-mobile-brush-tuning] > :not(:focus-within) {
+      display: none;
+    }
   }
 }
 

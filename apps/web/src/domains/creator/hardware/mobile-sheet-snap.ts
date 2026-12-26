@@ -68,6 +68,18 @@ export function nextStudioMobileSheetSnap(
  */
 export const STUDIO_MOBILE_DRAW_SHEET_COMPACT_MIN_HEIGHT = "16.5rem";
 
+export function studioMobileSheetHeight(
+  snap: StudioMobileSheetSnap,
+  reservedBottom: string,
+  minimumHeight?: string,
+): string {
+  const requested = minimumHeight
+    ? `max(${SNAP_HEIGHT_DVH[snap]}dvh, ${minimumHeight})`
+    : `${SNAP_HEIGHT_DVH[snap]}dvh`;
+  const top = "var(--studio-update-clearance, calc(env(safe-area-inset-top) + 0.75rem))";
+  return `min(${requested}, calc(100dvh - ${top} - ${reservedBottom}))`;
+}
+
 export function studioMobileSheetSizeStyle(
   snap: StudioMobileSheetSnap,
   keyboardInset: number,
@@ -76,9 +88,6 @@ export function studioMobileSheetSizeStyle(
   const safeKeyboardInset = Number.isFinite(keyboardInset)
     ? Math.max(0, Math.round(keyboardInset))
     : 0;
-  const requested = minimumHeight
-    ? `max(${SNAP_HEIGHT_DVH[snap]}dvh, ${minimumHeight})`
-    : `${SNAP_HEIGHT_DVH[snap]}dvh`;
-  const height = `min(${requested}, calc(100dvh - env(safe-area-inset-top) - 0.75rem - ${safeKeyboardInset}px))`;
+  const height = studioMobileSheetHeight(snap, `${safeKeyboardInset}px`, minimumHeight);
   return { height, maxHeight: height };
 }

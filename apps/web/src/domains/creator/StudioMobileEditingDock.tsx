@@ -1,6 +1,6 @@
 import { useStudioMobileDockMetrics } from "./hardware/useStudioMobileDockMetrics";
 import { useStudioDockPressFeedback } from "./studio-cuttoon-editor/use-studio-dock-press-feedback";
-import { useIsTablet } from "@/shared/hooks/use-media-query";
+import { useIsTablet, useMediaQuery } from "@/shared/hooks/use-media-query";
 import { studioSelectionCommandsInOptionRow, useStudioDrawingClarity } from "./studio-cuttoon-editor/StudioDrawingClarityContext";
 import {
   ArrowDownToLine,
@@ -65,6 +65,7 @@ import {
   STUDIO_MOBILE_DRAW_SHEET_DEFAULT_SNAP,
   STUDIO_MOBILE_PAGES_SHEET_ID,
   STUDIO_MOBILE_SHEET_DEFAULT_SNAP,
+  studioMobileSheetHeight,
   studioMobileSheetSizeStyle,
   type StudioMobileSheetSnap,
 } from "./hardware/mobile-sheet-snap";
@@ -141,17 +142,14 @@ function studioDrawSheetSizeStyle(
   snap: StudioMobileSheetSnap,
   keyboardInset: number,
 ): StudioDrawSheetStyle {
-  const baseSize = studioMobileSheetSizeStyle(
-    snap,
-    keyboardInset,
-    // Only the compact snap needs the floor; medium and full are already taller than it everywhere.
-    snap === "compact" ? STUDIO_MOBILE_DRAW_SHEET_COMPACT_MIN_HEIGHT : undefined,
-  );
   // 작은 화면에서 rem 기준이 줄어도 44px 터치 목표와 안전 영역은 그대로 남긴다.
   // 펼침 메뉴는 도크 위에 겹치므로 한 줄 도크 실측치와 64px 최소 여백만 예약한다.
   const reservedBottom =
     `calc(max(var(--studio-canvas-bottom-inset, 7rem), var(--studio-mobile-dock-measured-height, 0px), calc(64px + env(safe-area-inset-bottom))) + ${keyboardInset}px)`;
-  const height = `min(${String(baseSize.height)}, calc(100dvh - env(safe-area-inset-top) - 0.75rem - ${reservedBottom}))`;
+  const height = studioMobileSheetHeight(
+    snap, reservedBottom,
+    snap === "compact" ? STUDIO_MOBILE_DRAW_SHEET_COMPACT_MIN_HEIGHT : undefined,
+  );
   return {
     "--studio-draw-sheet-height": height,
     "--studio-draw-sheet-reserved-bottom": reservedBottom,
@@ -570,6 +568,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
   const safeMobileKeyboardInset = Number.isFinite(mobileKeyboardInset)
     ? Math.max(0, Math.round(mobileKeyboardInset))
     : 0;
+  const compactBrushInput = useMediaQuery("(max-height: 300px)") || safeMobileKeyboardInset > 0;
   const drawSettingsOpen = mobileSheet === "draw";
   const drawSettingsVisible = drawSettingsOpen && !brushCatalogOpen;
   const selectionModeActive = tool === "select" && !advancedFillActive;
@@ -937,6 +936,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             aria-hidden={drawSettingsVisible ? undefined : true}
             tabIndex={drawSettingsVisible ? -1 : undefined}
             data-studio-sheet-id="draw"
+            data-studio-compact-brush-input={drawSettingsVisible && compactBrushInput ? "true" : undefined}
             data-studio-mobile-sheet={mobileSheet === "draw" ? "draw" : undefined}
             data-studio-sheet-snap={drawSheetSnap}
             onKeyDown={(event) => {

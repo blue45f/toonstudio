@@ -38,8 +38,8 @@ describe("studio mobile sheet snap", () => {
     expect(studioMobileSheetSnapValue("full")).toBe(2);
 
     expect(studioMobileSheetSizeStyle("medium", 181.6)).toEqual({
-      height: "min(58dvh, calc(100dvh - env(safe-area-inset-top) - 0.75rem - 182px))",
-      maxHeight: "min(58dvh, calc(100dvh - env(safe-area-inset-top) - 0.75rem - 182px))",
+      height: "min(58dvh, calc(100dvh - var(--studio-update-clearance, calc(env(safe-area-inset-top) + 0.75rem)) - 182px))",
+      maxHeight: "min(58dvh, calc(100dvh - var(--studio-update-clearance, calc(env(safe-area-inset-top) + 0.75rem)) - 182px))",
     });
     expect(studioMobileSheetSizeStyle("compact", -20).height).toContain("- 0px)");
     expect(studioMobileSheetSizeStyle("full", Number.NaN).height).toContain("88dvh");
@@ -47,7 +47,7 @@ describe("studio mobile sheet snap", () => {
 
   it("floors an opt-in minimum height without touching the default snap sizes", () => {
     expect(studioMobileSheetSizeStyle("compact", 0, "16.5rem").height).toBe(
-      "min(max(34dvh, 16.5rem), calc(100dvh - env(safe-area-inset-top) - 0.75rem - 0px))",
+      "min(max(34dvh, 16.5rem), calc(100dvh - var(--studio-update-clearance, calc(env(safe-area-inset-top) + 0.75rem)) - 0px))",
     );
     // 34dvh is 218px at 360×640 and clips the opacity slider by 36px; the floor is what keeps
     // both primary sliders reachable without scrolling on the smallest supported phone.
