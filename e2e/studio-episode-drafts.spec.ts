@@ -13,6 +13,8 @@ const viewports = [
 
 const issues = new WeakMap<Page, string[]>();
 test.beforeEach(async ({ page }) => {
+  // 미리보기 빌드도 테스트 중 방문 기록을 보내지 않도록 브라우저의 추적 거부 설정을 켠다.
+  await page.addInitScript(() => Object.defineProperty(navigator, "globalPrivacyControl", { value: true }));
   const errors: string[] = [];
   issues.set(page, errors);
   page.on("pageerror", error => errors.push(error.message));
@@ -96,7 +98,9 @@ for (const viewport of viewports) {
       await editor.getByRole("combobox", { name: "회차 상태" }).selectOption("locked");
       await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
       const draft = editor.getByRole("region", { name: "다음 화 초안" });
-      await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill("의자 밑에서 낯익은 가방을 발견한다.\n가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다.");
+      const idea = draft.getByRole("textbox", { name: "다음 화에 담을 일" });
+      await idea.fill("의자 밑에서 낯익은 가방을 발견한다.\n가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다.");
+      await expect.poll(() => idea.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
       await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
       await checkPage(page, info, "다음 화 구상", '[aria-label="다음 화 초안"]');
       await draft.getByRole("button", { name: "초안 미리보기" }).click();
@@ -233,6 +237,10 @@ for (const viewport of viewports) {
         const input = count.getByRole("spinbutton");
         await input.fill(String(target));
         await input.blur();
+        if (target === 4) {
+          await expect(count.getByText("3컷 반응 정리", { exact: true })).toBeVisible();
+          await expect(count.getByText("2, 4컷 합침", { exact: true })).toBeVisible();
+        }
         await count.evaluate(element => element.scrollIntoView({ block: "center" }));
         await checkPage(page, info, `콘티 ${target}컷 조절`, '[aria-label="콘티 컷 수"]');
         const save = count.getByRole("button", { name: "이전 콘티 보관 후 적용" });

@@ -9,7 +9,7 @@ import {
   type StoryContinuationSource, type StoryDirection, type StoryDraft,
 } from "./story-continuation";
 
-const field = "mt-1 block w-full min-w-0 min-h-11 rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm font-normal text-fg focus-visible:outline-2 focus-visible:outline-accent";
+const field = "mt-1 block w-full min-w-0 rounded-lg border border-line-strong bg-panel px-3 py-2 text-sm font-normal text-fg focus-visible:outline-2 focus-visible:outline-accent";
 const action = { className: "min-h-11 h-auto whitespace-normal py-2" };
 
 interface Props {
@@ -88,7 +88,7 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
         <fieldset className="min-w-0 space-y-3" disabled={busy}>
           <label className="block font-semibold">
             {t("다음 화에 담을 일", "What happens next")} {ending && <span className="text-xs font-normal text-fg-2">{t("(선택)", "(optional)")}</span>}
-            <textarea className={field} rows={2} maxLength={1200} value={idea}
+            <textarea className={`${field} min-h-24 max-h-56 [field-sizing:content]`} rows={3} maxLength={1200} value={idea}
               placeholder={t("예) 해나가 무전기에서 아버지의 목소리를 듣는다. 한 줄에 사건 하나씩 적어 보세요.", "One event per line, e.g. Hana hears her father’s voice on the radio.")}
               onChange={event => { setIdea(event.target.value); setError(""); }} />
           </label>
@@ -122,7 +122,7 @@ export function StudioNextEpisodeDraft({ projectId, source, onCreate, onCancel, 
           {analysis && t(` · ${analysis.scenes.length}장면 · 예상 ${analysis.estimatedPanels}컷`, ` · ${analysis.scenes.length} scenes · about ${analysis.estimatedPanels} panels`)}
         </p>
         <label className="block font-semibold">{t("새 회차 제목", "New episode title")}
-          <input className={field} maxLength={240} value={preview.draft.title}
+          <input className={`${field} min-h-11`} maxLength={240} value={preview.draft.title}
             onChange={event => setPreview({ ...preview, draft: { ...preview.draft, title: event.target.value } })} />
         </label>
         <label className="block font-semibold">{synopsis ? t("초안 줄거리", "Draft synopsis") : t("초안 대본", "Draft script")}
