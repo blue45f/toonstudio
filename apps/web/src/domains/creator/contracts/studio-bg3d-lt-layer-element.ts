@@ -1,3 +1,4 @@
+import { matchesAttributedPropRights, POTTERY_WHEEL } from "./studio-bg3d-attributed-props";
 import type { StudioBg3dLtImageElementLike, StudioBg3dLtLayerRole, StudioBg3dLtPageElementLike, StudioBg3dLtRenderMode } from "../bg3d/studio-bg3d-lt-layer-plan";
 import type { StudioBg3dLtLayerPresentation } from "../scene-3d/studio-3d-insert-contract";
 import type { StudioCommunityAssetCredit } from "../workspace/community-asset-license";
@@ -17,6 +18,7 @@ interface Bg3dAttachmentLike {
   readonly id?: unknown;
   readonly source?: unknown;
   readonly hash?: unknown;
+  readonly byteSize?: unknown;
   readonly rights?: Bg3dAttachmentRightsLike;
 }
 
@@ -78,10 +80,10 @@ function nonEmptyTrimmedString(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-function verifyBg3dSceneStructureAndCc0(
+function verifyBg3dSceneStructureAndLicenses(
   scene: unknown,
   options?: { readonly hasVrmScene?: boolean },
-): VerifiedBg3dCc0Rights | null {
+): (VerifiedBg3dCc0Rights & { readonly usesAttributedProp?: boolean }) | null {
   if (options?.hasVrmScene) return null;
   if (!isPlainRecord(scene)) return null;
   const candidate = scene as Bg3dSceneForRightsLike;
@@ -115,14 +117,21 @@ function verifyBg3dSceneStructureAndCc0(
   const attributions: string[] = [];
   const seenAttributions = new Set<string>();
   let firstHash = "";
+  let usesAttributedProp = false;
 
   for (const rawAttachment of candidate.attachments) {
     if (!isPlainRecord(rawAttachment)) return null;
     const attachment = rawAttachment as Bg3dAttachmentLike;
-    if (attachment.source !== "local-library") return null;
     const rights = attachment.rights;
     if (!isPlainRecord(rights)) return null;
-    if (
+    // 원고가 선언한 라이선스만으로 CC BY를 인정하거나 등록 소품을 CC0으로 낮출 수 없다.
+    if (attachment.hash === POTTERY_WHEEL.sha256) {
+      if ((attachment.source !== "local-library" && attachment.source !== "bundled")
+        || attachment.byteSize !== POTTERY_WHEEL.byteSize || !nonEmptyTrimmedString(attachment.id)
+        || !matchesAttributedPropRights(rights)) return null;
+      usesAttributedProp = true;
+    } else if (
+      attachment.source !== "local-library" ||
       rights.status !== "public-domain" ||
       rights.commercialUse !== true ||
       rights.attributionRequired !== false ||
@@ -158,14 +167,15 @@ function verifyBg3dSceneStructureAndCc0(
 
   return {
     kind: "attachments",
-    assetVersion: firstHash || "bg3d-cc0:v1",
-    licenseLabel: "CC0 1.0",
+    usesAttributedProp,
+    assetVersion: usesAttributedProp ? POTTERY_WHEEL.sha256 : firstHash || "bg3d-cc0:v1",
+    licenseLabel: usesAttributedProp ? POTTERY_WHEEL.provenance.license : "CC0 1.0",
     attributionText: attributions.join(" · "),
   };
 }
 
 /**
- * 마켓 3D 프리셋·모델 및 절차형/CC0 장면에 대한 엄격한 fail-closed 권리 해석기.
+ * 마켓 3D 프리셋·모델, 등록 소품과 절차형/CC0 장면에 대한 엄격한 fail-closed 권리 해석기.
  * 미검증 업로드, 연결된 VRM, 빈 스텁, 손상된 모델 참조는 null로 차단하며,
  * `cc-by-4.0`(저작자 표시 필수), `toonstudio-standard`(재배포 금지), `cc-by-nc-4.0`(상업 사용 금지)
  * 의 권리 조건을 Rights BOM과 출처 크레딧에 정확히 투영한다.
@@ -174,10 +184,25 @@ export function resolveVerifiedBg3dSceneRights(
   scene: unknown,
   options?: { readonly hasVrmScene?: boolean },
 ): VerifiedBg3dSceneRights | null {
-  const verifiedBase = verifyBg3dSceneStructureAndCc0(scene, options);
+  const verifiedBase = verifyBg3dSceneStructureAndLicenses(scene, options);
   if (!verifiedBase) return null;
   const candidate = scene as Bg3dSceneForRightsLike;
 
+  if (verifiedBase.usesAttributedProp) {
+    if (candidate.marketplaceProvenance != null) return null;
+    return {
+      kind: "attachments",
+      assetId: POTTERY_WHEEL.id,
+      assetVersion: verifiedBase.assetVersion,
+      licenseId: "cc-by-4.0",
+      licenseLabel: verifiedBase.licenseLabel,
+      licenseUrl: POTTERY_WHEEL.provenance.licenseUrl,
+      attributionRequired: true,
+      attributionText: verifiedBase.attributionText,
+      commercialUse: "allowed",
+      redistribution: "allowed",
+    };
+  }
   if (candidate.marketplaceProvenance !== undefined && candidate.marketplaceProvenance !== null) {
     if (!isPlainRecord(candidate.marketplaceProvenance)) return null;
     const prov = candidate.marketplaceProvenance as Bg3dMarketplaceProvenanceLike;
@@ -274,7 +299,7 @@ export function resolveVerifiedBg3dCc0Rights(
 ): VerifiedBg3dCc0Rights | null {
   const verified = resolveVerifiedBg3dSceneRights(scene, options);
   if (!verified || verified.licenseId !== "cc0-1.0") return null;
-  const base = verifyBg3dSceneStructureAndCc0(scene, options);
+  const base = verifyBg3dSceneStructureAndLicenses(scene, options);
   if (!base) return null;
   return {
     kind: base.kind,
@@ -291,6 +316,7 @@ function deriveVerifiedBg3dLtCommunityCredit(
 ): StudioCommunityAssetCredit | null {
   const verified = resolveVerifiedBg3dSceneRights(scene, { hasVrmScene });
   if (!verified) return null;
+  const attributedProp = verified.assetId === POTTERY_WHEEL.id && verified.assetVersion === POTTERY_WHEEL.sha256;
   const assetId = verified.assetId
     ? `bg3d:${verified.assetId}:${bundleId}`
     : verified.kind === "procedural"
@@ -299,14 +325,15 @@ function deriveVerifiedBg3dLtCommunityCredit(
   return {
     assetId,
     assetVersion: verified.assetVersion,
-    authorName: verified.attributionText || (verified.kind === "procedural" ? "ToonStudio" : "CC0 Library"),
+    authorName: attributedProp ? POTTERY_WHEEL.provenance.author
+      : verified.attributionText || (verified.kind === "procedural" ? "ToonStudio" : "CC0 Library"),
     licenseId: verified.licenseId,
     licenseLabel: verified.licenseLabel,
     ...(verified.licenseUrl ? { licenseUrl: verified.licenseUrl } : {}),
     attributionText: verified.attributionText,
     attributionRequired: verified.attributionRequired,
     commercialUse: verified.commercialUse === "allowed",
-    containsAi: false,
+    containsAi: attributedProp,
   };
 }
 

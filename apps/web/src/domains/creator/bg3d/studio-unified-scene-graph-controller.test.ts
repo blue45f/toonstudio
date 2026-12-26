@@ -168,7 +168,7 @@ describe("studio-unified-scene-graph-controller", () => {
     const host = makeHost();
     const tree = buildUnifiedSceneGraphTree(host);
 
-    expect(tree.propCatalogCount).toBe(42);
+    expect(tree.propCatalogCount).toBe(43);
     expect(STUDIO_STAGE_MESHY_PROP_PACK).toHaveLength(41);
     expect(tree.environmentIds).toEqual(["prim:floor-1", "env-room"]);
     expect(tree.characterIds).toEqual(["actor-a", "actor-b"]);

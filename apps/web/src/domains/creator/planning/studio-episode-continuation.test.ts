@@ -1,0 +1,69 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { appendStudioEpisodeDraft, episodeContinuationSource, episodeSynopsisDraft, scriptFromEpisodePlan } from "./studio-episode-continuation";
+import { ensureStudioProjectPlanning, readStudioProjectPlanning, writeStudioProjectPlanning } from "./studio-planning-store";
+
+const project = "episode-planning";
+const draft = { title: "2화 · 돌아오는 소리", body: "무전기가 울린다.\n\n해나가 주파수를 바꾼다.\n\n낯선 목소리가 들린다." };
+beforeEach(() => localStorage.clear());
+
+describe("다음 화 줄거리 기획", () => {
+  it("미리 적은 도입을 먼저 쓰고 편집한 초안만 새 회차에 넣는다", () => {
+    const current = ensureStudioProjectPlanning(localStorage, project);
+    const source = {
+      ...current.plans[0]!, status: "locked" as const, approvedByAssignmentIds: ["approved"],
+      characterRefs: ["hana"], cliffhanger: "전원이 꺼진다.",
+      hookDesign: { lastSceneQuestion: "살아 있을까?", nextOpening: "무전기가 울린다." },
+    };
+    const expected = writeStudioProjectPlanning(localStorage, { ...current, plans: [source] });
+    expect(episodeContinuationSource(current.season, [source], source).nextOpening).toBe("무전기가 울린다.");
+    const saved = appendStudioEpisodeDraft(localStorage, expected, source, draft);
+    if (!saved) throw new Error("회차 추가 실패");
+    expect(saved.planning.plans[0]).toEqual(source);
+    expect(saved.planning.plans[1]).toMatchObject({
+      status: "draft", episodeNumber: 2, revision: 1, title: draft.title, synopsis: draft.body, characterRefs: ["hana"],
+      openingHook: "무전기가 울린다.", cliffhanger: "낯선 목소리가 들린다.",
+      turningPoints: ["해나가 주파수를 바꾼다."], approvedByAssignmentIds: [],
+    });
+    expect(saved.planning.plans[1]?.hookDesign).toBeUndefined();
+    expect(saved.planning.season).toMatchObject({ revision: 2, episodeOrder: [source.episodeId, saved.episodeId], targetEpisodeCount: 2 });
+    expect(readStudioProjectPlanning(localStorage, project)).toEqual(saved.planning);
+  });
+
+  it("수정한 줄거리와 다음 화를 한 번에 저장하고 앞 화에서 이어 쓸 때도 번호가 겹치지 않는다", () => {
+    const current = ensureStudioProjectPlanning(localStorage, project);
+    const source = { ...current.plans[0]!, synopsis: "주파수가 달라졌다." };
+    const storage = {
+      getItem: (key: string) => localStorage.getItem(key),
+      setItem: vi.fn((key: string, value: string) => localStorage.setItem(key, value)),
+      removeItem: (key: string) => localStorage.removeItem(key),
+    };
+    const saved = appendStudioEpisodeDraft(storage, current, source, draft);
+    if (!saved) throw new Error("회차 추가 실패");
+    expect(storage.setItem).toHaveBeenCalledOnce();
+    expect(saved.planning.plans[0]).toMatchObject({ ...source, revision: 2 });
+    expect(episodeContinuationSource(saved.planning.season, saved.planning.plans, source).number).toBe(3);
+    expect(appendStudioEpisodeDraft(storage, current, source, draft)).toBeNull();
+    expect(storage.setItem).toHaveBeenCalledOnce();
+  });
+
+  it("다른 탭에서 수정했거나 잠긴 시즌이면 이전 내용과 회차 순서를 지킨다", () => {
+    const current = ensureStudioProjectPlanning(localStorage, project);
+    const locked = writeStudioProjectPlanning(localStorage, { ...current, season: { ...current.season, status: "approved" } });
+    for (const expected of [current, locked]) expect(appendStudioEpisodeDraft(localStorage, expected, expected.plans[0]!, draft)).toBeNull();
+    expect(readStudioProjectPlanning(localStorage, project)).toEqual(locked);
+  });
+
+  it("기획에 적은 장면의 장소와 시간을 대본으로 가져오고 도입과 마무리를 중복하지 않는다", () => {
+    const plan = ensureStudioProjectPlanning(localStorage, project).plans[0]!;
+    const synopsis = "장면 1 — 교실 · 오후\n문이 열린다.\n\n장면 2 — 복도 · 저녁\n불이 꺼진다.";
+    const script = scriptFromEpisodePlan({ ...plan, synopsis, openingHook: "문이 열린다.", turningPoints: [], cliffhanger: "불이 꺼진다." }, true);
+    expect(script?.body).toBe(synopsis);
+    expect(script?.episodeId).toBe(plan.episodeId);
+  });
+
+  it("줄거리 편집으로 넘길 때 제목 줄만 빼고 사건과 대사를 보존한다", () => {
+    const body = "장면 1 — 교실\n그가 돌아온다.\n“잠깐!”\n\n장면 2 — 복도\n발자국이 멈춘다.";
+    expect(episodeSynopsisDraft({ ...draft, body }).body).toBe("그가 돌아온다.\n“잠깐!”\n\n발자국이 멈춘다.");
+  });
+});

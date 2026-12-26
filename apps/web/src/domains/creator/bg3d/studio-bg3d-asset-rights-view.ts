@@ -62,6 +62,7 @@ export interface StudioBg3dBundledProvenanceLike {
   readonly license: string;
   readonly commercialUse: boolean;
   readonly attributionRequired: boolean;
+  readonly attribution?: string;
   readonly provider?: string;
   readonly author?: string;
 }
@@ -153,7 +154,7 @@ function bundledFacts(provenance: StudioBg3dBundledProvenanceLike): RightsFacts 
     commercialUse: provenance.commercialUse === true,
     // 불리언으로 적힌 경우만 안다(true 필요, false 불필요). 그 밖에는 미확인이다.
     attributionRequired: typeof provenance.attributionRequired === "boolean" ? provenance.attributionRequired : null,
-    attributionText: null,
+    attributionText: provenance.attribution ?? null,
     licenseName: publicDomain ? "CC0 1.0" : provenance.license,
     provider: provenance.provider ?? null,
     author: provenance.author ?? null,

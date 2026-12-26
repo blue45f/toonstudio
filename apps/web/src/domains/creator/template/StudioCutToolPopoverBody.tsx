@@ -6,6 +6,7 @@ import { pickStudioCutsToMerge, studioCutMergeGateCopy } from "../canvas/studio-
 import { isEffectivelyHidden, isEffectivelyLocked } from "../layer/layers";
 import { requestStudioInspectorFocus } from "../studio-inspector-focus";
 import { STUDIO_DESKTOP_FLOATING_QUERY } from "../workspace/StudioDesktopFloatingSurface";
+import { StudioPageCutCount } from "./StudioPageCutCount";
 import { StudioCutLayoutList } from "./StudioCutLayoutList";
 
 import type { StudioToolBeltContentProps } from "../StudioToolBeltContent";
@@ -88,6 +89,9 @@ export function StudioCutToolPopoverBody({ toolBelt }: { readonly toolBelt: Stud
             <SquareSplitHorizontal size={16} aria-hidden />{bt("사선 컷", "Diagonal pair")}
           </button>
         </div>
+        <StudioPageCutCount key={toolBelt.activePage.id} pageId={toolBelt.activePage.id} elements={toolBelt.elements}
+          height={toolBelt.activePage.canvasH} disabled={Boolean(lockReason)} onApply={stableHandlers.setPageCutCount}
+          onDone={() => { if (!besideCanvas) setMenu(null); }} />
       </CutSection>
 
       <CutSection title={bt("고른 컷 나누기", "Split the selected cut")}>

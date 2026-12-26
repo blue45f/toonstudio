@@ -30,7 +30,7 @@ const cameraSide = z.enum(["left", "center", "right"]);
 const scriptNumber = number.int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional();
 const cut = z.object({
   id, orderIndex: number.int().nonnegative(), sceneTitle: text, productionSceneId: id.optional(), actionSummary: text,
-  dialogues,
+  dialogues, reactionBaseline: text.optional(),
   cameraShot: text, cameraSide, locationName: text,
   emotionBeat: text, tensionScore: number.min(0).max(100), effectLine: z.enum(["none", "focus", "speed", "fall", "flash"]),
   sfxText: text, referencedAssetIds: ids, bubblesApplied: z.boolean(), panelBorderEnabled: z.boolean(),

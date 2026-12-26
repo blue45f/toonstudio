@@ -124,4 +124,21 @@ describe("처음 사용하는 사람의 이미지 다운로드", () => {
     expect(document.querySelector<HTMLDetailsElement>('[data-studio-export-more="true"]')?.open).toBe(true);
     expect(screen.getByRole("spinbutton", { name: "내보내기 시작 페이지" })).toBeTruthy();
   });
+
+  it("용도 바의 인쇄·PDF 묶음과 전문가·호환 형식 열기가 실제 섹션을 펼친다", () => {
+    render(<StudioExportMenuPanel {...panelProps()} />);
+    expect(section("print").open).toBe(false);
+    expect(section("exchange").open).toBe(false);
+    const expert = screen.getByTestId("studio-export-expert-formats") as HTMLDetailsElement;
+    expect(expert.open).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "인쇄·PDF 묶음" }));
+    expect(section("print").open).toBe(true);
+    expect(screen.getByRole("button", { name: "PDF (전체 4페이지)" })).toBeTruthy();
+
+    fireEvent.click(expert.querySelector("summary")!);
+    expect(expert.open).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "교환·전문 형식 열기" }));
+    expect(section("exchange").open).toBe(true);
+  });
 });

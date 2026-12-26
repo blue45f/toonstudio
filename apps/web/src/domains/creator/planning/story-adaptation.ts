@@ -1,3 +1,4 @@
+import { MAX_STORY_PANELS, type StoryPanelPreview } from "./story-panel-count";
 import { hasScriptCue, type ScriptCueId } from "./script-word-cues";
 import { readStudioStorySceneSources } from "./studio-story-scene-source";
 import { createEmptyStudioWriterRoomDocument, normalizeStudioWriterRoomDocument, type StudioWriterRoomDocument } from "../studio-writer-room";
@@ -8,6 +9,7 @@ export type StudioStoryChapterStatus = "draft" | "review" | "locked";
 
 export interface StudioStoryChapter {
   readonly id: string;
+  readonly episodeId?: string;
   readonly title: string;
   readonly body: string;
   readonly status: StudioStoryChapterStatus;
@@ -42,7 +44,6 @@ export interface StudioStoryAdaptationPlan {
 
 const MAX_SOURCE_CHARS = 120_000;
 const MAX_SCENES = 64;
-const MAX_BEATS = 180;
 
 export function createStudioStoryDevelopmentDocument(now = new Date()): StudioStoryDevelopmentDocument {
   return Object.freeze({
@@ -109,14 +110,14 @@ export function buildStudioStoryAdaptationPlan(sourceText: string): StudioStoryA
 
   sourceScenes.slice(0, MAX_SCENES).forEach(({ heading, text: paragraph }, sceneIndex) => {
     if (!paragraph && heading) { warnings.push("empty-scene"); return; }
-    if (beats.length >= MAX_BEATS) return;
+    if (beats.length >= MAX_STORY_PANELS) return;
     const sceneId = `adaptation-scene-${sceneIndex + 1}`;
     const parts = sentences(paragraph);
     const sourceParts = parts.length > 0 ? parts : [compact(paragraph, 700)];
     const beatIds: string[] = [];
 
     sourceParts.forEach((text, partIndex) => {
-      if (beats.length >= MAX_BEATS || !text) return;
+      if (beats.length >= MAX_STORY_PANELS || !text) return;
       const id = `adaptation-beat-${beats.length + 1}`;
       beatIds.push(id);
       beats.push(Object.freeze({
@@ -143,7 +144,7 @@ export function buildStudioStoryAdaptationPlan(sourceText: string): StudioStoryA
   });
 
   if (sourceScenes.length > MAX_SCENES) warnings.push("scene-limit-reached");
-  if (beats.length >= MAX_BEATS) warnings.push("beat-limit-reached");
+  if (beats.length >= MAX_STORY_PANELS) warnings.push("beat-limit-reached");
   if (beats.length === 0) warnings.push("no-beats");
 
   const storyboard = beats.length > 0 ? planStudioStoryboard(beats) : null;
@@ -157,6 +158,19 @@ export function buildStudioStoryAdaptationPlan(sourceText: string): StudioStoryA
     estimatedCanvasHeightPx: storyboard?.estimatedCanvasHeightPx ?? 0,
     warnings: Object.freeze([...new Set(warnings)]),
   });
+}
+
+export function resizeAdaptationPlan(plan: StudioStoryAdaptationPlan, preview: StoryPanelPreview): StudioStoryAdaptationPlan {
+  const { beats } = preview;
+  const storyboard = planStudioStoryboard(beats);
+  const scenes = plan.scenes.map(scene => ({
+    ...scene, beatIds: beats.filter(beat => beat.sceneId === scene.id).map(beat => beat.id),
+  }));
+  const sourceWarnings = plan.warnings.filter(item => !/^(?:long-dialogue|character-missing|episode-mixed):/u.test(item));
+  return {
+    ...plan, scenes, beats, estimatedPanels: beats.length, estimatedCanvasHeightPx: storyboard.estimatedCanvasHeightPx,
+    warnings: [...sourceWarnings, ...storyboard.warnings],
+  };
 }
 
 export function buildWriterRoomFromStoryAdaptation(input: {
@@ -217,13 +231,13 @@ export function buildWriterRoomFromStoryAdaptation(input: {
       "panel-plan": { items: panels },
       "dialogue-sfx": {
         dialogue: plan.beats
-          .filter((beat) => beat.dialogue.trim())
-          .map((beat, index) => ({
+          .flatMap(beat => beat.dialogue.split("\n").filter(line => line.trim()).map(text => ({ beat, text })))
+          .map(({ beat, text }, index) => ({
             id: `adaptation-dialogue-${index + 1}`,
             order: index,
             panelId: panelByBeat.get(beat.id) ?? "",
             characterId: null,
-            text: beat.dialogue,
+            text,
           })),
         sfx: [],
       },

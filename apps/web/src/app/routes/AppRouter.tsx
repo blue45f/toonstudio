@@ -1,5 +1,5 @@
 import { legacyStudioEditorHref, readInitialDocumentPathname } from "./studio-entry-redirect";
-import { lazy, Suspense, useEffect, useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { matchRoutes, Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import { appRoutes } from "./groups/app-routes";
@@ -9,7 +9,7 @@ import { RouteStage } from "./route-stage";
 import { useRouteTitle } from "./route-titles";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
-import { useI18n } from "@/shared/lib/i18n";
+import { useRouteSeoPolicy } from "@/shared/seo/use-route-seo-policy";
 import { ErrorBoundary } from "@/app/errors/error-boundary";
 import { SiteRouteExperienceBoundary } from "@/shared/components/SiteRouteExperienceBoundary";
 import { StudioOfflineRuntimeBoundary } from "@/domains/creator/offline/StudioOfflineRuntimeBoundary";
@@ -63,18 +63,7 @@ function AppRouteTree({ pathname, search, title }: Readonly<{ pathname: string; 
 export function AppRouter() {
   const { pathname, search, hash, state } = useLocation();
   const routeTitle = useRouteTitle(pathname, search);
-  const lang = useI18n((state) => state.lang);
-  useEffect(() => {
-    let cancelled = false;
-    void import("@/shared/seo/route-seo-policy-entry")
-      .then((mod) => {
-        if (!cancelled) mod.applyRouteSeoPolicy(pathname, lang);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [pathname, lang]);
+  useRouteSeoPolicy(pathname);
   const notFound = useMemo(() => matchRoutes(appRoutes, pathname)?.at(-1)?.route.id === "not-found", [pathname]); // 깊은 404 판별용
 
   const legacyEditorHref = legacyStudioEditorHref(pathname, search, hash);

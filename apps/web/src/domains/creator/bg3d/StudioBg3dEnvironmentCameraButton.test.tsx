@@ -97,10 +97,10 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
     expect(p.onCommit).toHaveBeenCalledOnce();
   });
 
-  it("편집 가능한 장소 33곳에 세부 구도를 제공하고 소품 세 점은 전체 맞춤만 표시한다", () => {
+  it("편집 가능한 장소 33곳에 세부 구도를 제공하고 소품 네 점은 전체 맞춤만 표시한다", () => {
     const existing = STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(asset => !asset.detailCamera);
     // 새 원고에 배치 가능한 장소와 소품을 모두 대조한다. 이전 첨부와 자체 제작 대체 모델은 아래에서 따로 검증한다.
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS).toHaveLength(36);
+    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS).toHaveLength(37);
     expect(STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(asset => asset.detailCamera)
       .map(asset => [asset.fileName, asset.detailCamera?.subject.ko, asset.camera.fovDegrees, asset.detailCamera?.fovDegrees])
       .sort(([left], [right]) => String(left).localeCompare(String(right), "en"))).toEqual([
@@ -138,7 +138,7 @@ describe("환경 에셋에 저장된 카메라 구도", () => {
       ["webtoon_rooftop_utility_platform.glb", "옥상 물탱크 아래", 52, 38.6],
       ["webtoon_street_prop_pack.glb", "거리 벤치 옆", 52, 37.3],
     ]);
-    expect(existing).toHaveLength(3);
+    expect(existing).toHaveLength(4);
     expect(existing.every(asset => asset.kind === "prop")).toBe(true);
     const props = controls();
     const { rerender } = render(<StudioBg3dEnvironmentCameraButton {...props} assetHash={existing[0]!.sha256} />);

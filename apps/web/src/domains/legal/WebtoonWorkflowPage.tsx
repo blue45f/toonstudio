@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
-import { ArrowRight, Boxes, Check, ClipboardCheck, Cpu, Download, FileText, FolderKanban, LayoutGrid, Link2, Network, Palette, PanelsTopLeft, Presentation, Save, Search, type LucideIcon } from "lucide-react";
+import { ArrowRight, Boxes, Check, ChevronDown, ClipboardCheck, Cpu, Download, FileText, FolderKanban, LayoutGrid, Link2, Network, Palette, PanelsTopLeft, Presentation, Save, Search, type LucideIcon } from "lucide-react";
 
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { resolveAtelierClarityHeroLocale } from "@/shared/audio/atelier-clarity-media-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { GoogleVidsWalkthroughDock } from "@/shared/components/GoogleVidsWalkthroughDock";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
 import { Container } from "@/shared/components/section";
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -204,6 +205,23 @@ export function WebtoonWorkflowPage() {
               </div>
             )}
           </section>
+        </details>
+
+        <details
+          data-testid="workflow-vids-walkthrough-fold"
+          className="group mt-4 rounded-2xl border border-line bg-panel/60 [word-break:keep-all]"
+        >
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <span>{bi("10초 제작 흐름 미리보기", "10-second workflow preview")}</span>
+            <ChevronDown
+              size={16}
+              aria-hidden="true"
+              className="shrink-0 text-accent transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+            />
+          </summary>
+          <div className="border-t border-line p-4">
+            <GoogleVidsWalkthroughDock videoId="vids-workflow-5steps" />
+          </div>
         </details>
 
         <div className="mt-6">

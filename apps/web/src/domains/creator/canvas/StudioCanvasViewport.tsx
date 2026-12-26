@@ -12,6 +12,7 @@ import { studioEraserDisplayName } from "../brush/studio-eraser-presets";
 import { useStudioSurfaceDrawMode } from "../brush/studio-transparent-color-store";
 
 import { StudioCanvasInputNotice } from "./StudioCanvasInputNotice";
+import { LazyStudioCanvasStatusRail } from "./studio-canvas-overlay-loaders";
 import { bindStudioCanvasContextRecovery } from "./studio-canvas-context-recovery";
 import { studioCanvasInputBusy } from "./studio-canvas-input-status";
 import { StudioCinematicCanvasWelcome } from "./StudioCinematicCanvasWelcome";
@@ -37,13 +38,7 @@ import { StudioViewInspectorHud } from "./StudioViewInspectorHud";
 import { StudioCanvasFeedbackLayer } from "./StudioCanvasFeedbackLayer";
 
 import { cn } from "@/shared/lib/utils";
-import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-
-const StudioCanvasStatusRail = lazyRetry(
-  () => import("./StudioCanvasStatusRail").then((module) => ({ default: module.StudioCanvasStatusRail })),
-  "StudioCanvasStatusRail",
-);
 
 export {
   type StudioCanvasViewportHandlers,
@@ -325,7 +320,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
             : null
         }
       >
-      <StudioCanvasStatusRail
+      <LazyStudioCanvasStatusRail
         activeGroupName={activeCanvasGroupName}
         mobileImmersive={mobileImmersive}
         objectSelecting={tool === "select"}

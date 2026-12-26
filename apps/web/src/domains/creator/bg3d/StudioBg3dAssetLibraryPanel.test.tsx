@@ -153,7 +153,17 @@ describe("StudioBg3dAssetLibraryPanel", () => {
     expect(screen.queryByText(model.name)).toBeNull();
     const types = within(screen.getByRole("group", { name: "3D 모델 종류 필터" }));
     fireEvent.click(types.getByRole("button", { name: "소품" }));
-    expect(screen.getByText("표시 3/3개 · 데스크톱 기준")).toBeTruthy();
+    expect(screen.getByText("표시 4/4개 · 데스크톱 기준")).toBeTruthy();
+    const wheel = screen.getByRole("button", { name: "탁상형 도예 물레 장면에 추가" });
+    fireEvent.click(screen.getByRole("button", { name: "탁상형 도예 물레 권리 상세" }));
+    const details = within(screen.getByRole("region", { name: "탁상형 도예 물레 권리 상세" }));
+    expect(details.getByText(/Mini Electric Pottery Wheel · blue45f · VARCO 3D/u)).toBeTruthy();
+    expect(details.getByRole("link", { name: "VARCO 3D 원본" }).getAttribute("href"))
+      .toBe("https://3d.varco.ai/myAssets/1a1f3adf-5c56-4102-a36b-8186aef17a3d");
+    expect(details.getByRole("link", { name: "CC BY 4.0 이용 조건" }).getAttribute("href"))
+      .toBe("https://creativecommons.org/licenses/by/4.0/");
+    fireEvent.click(wheel);
+    expect(props.onAdd).toHaveBeenCalledWith("pottery-wheel");
     expect(screen.queryByText("구도용 모형")).toBeNull();
     expect(screen.queryByText(/소형 세트 ·/u)).toBeNull();
     fireEvent.click(types.getByRole("button", { name: "환경" }));
