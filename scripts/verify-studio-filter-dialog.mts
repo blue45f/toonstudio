@@ -807,7 +807,6 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
     const baselineStage = await stageLocator.boundingBox();
     invariant(baselineStage, "원본 캔버스의 문서 좌표를 확인하지 못했습니다");
     const currentDocumentClip = async () => studioFilterDocumentClip(clip, baselineStage, await stageLocator.boundingBox());
-    // A local status/layout change can move the page too; compare the same document region in both modes.
     const captureFilterPixels = async () => screenshotClipped(page, await currentDocumentClip());
     const baseline = await (EXPECT_DENIAL ? screenshotDocumentPixels(page, clip) : screenshotClipped(page, clip));
     committedBaseline = { livePresentationDiff: await compareScreenshotPixels(page, liveBaseline, baseline),
