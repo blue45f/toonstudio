@@ -39,7 +39,7 @@ export function StudioStageAssistantPanel({ title, handle, steps, detail, onDeta
   const showTools = arrange && available.length > 1;
 
   // 폭이 좁아도 바로 가기 여섯 개를 한 줄에 두고 정밀 편집은 단계 버튼 옆에 배치한다.
-  const compact = useMediaQuery("(max-width: 374px)");
+  const compact = useMediaQuery("(max-width: 407px)");
   const besideSteps = Boolean(compact && steps && showTools && available.length === 6 && onDetail);
   const detailClass = available.length === 6 ? "sr-only" : showTools ? "sr-only sm:not-sr-only" : undefined;
   const precision = onDetail && (

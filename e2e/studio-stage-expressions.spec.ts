@@ -134,6 +134,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await renderedStageSample(canvas, full);
         await show(editor);
         await expect(preset("평온·기본")).toHaveAttribute("aria-pressed", "true");
+        const tools = editor.getByRole("group", { name: "선택 인물 바로 가기" }).getByRole("button");
+        await expect(tools).toHaveCount(6);
+        const row = await tools.evaluateAll(items => items.map(item => {
+          const { x, y, width, height } = item.getBoundingClientRect();
+          return { x, y, width, height };
+        }));
+        expect(row.every(({ width, height }) => width >= 44 && height >= 44)).toBe(true);
+        expect(row.every(({ y }, index) => y === row[0].y
+          && (index === 0 || row[index - 1].x + row[index - 1].width <= row[index].x))).toBe(true);
         await checkStageAssistantLayout(page, info, "expressions");
         await page.screenshot({ path: info.outputPath("expressions.png") });
         const neutral = await capture("neutral");
