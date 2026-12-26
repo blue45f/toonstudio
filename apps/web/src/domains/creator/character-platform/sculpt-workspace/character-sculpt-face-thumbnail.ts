@@ -37,7 +37,7 @@ type CharacterFaceThumbnailResult =
   | { readonly status: "failed" }
   | { readonly status: "cancelled" };
 
-/** 한 모델의 얼굴 카드는 60장이다. 한 모델 전체와 스타일 한 번 바뀐 분량이 들어가게 잡는다. */
+/** 최근에 쓴 모델·카드·스타일 조합만 보관한다. */
 const CACHE_LIMIT = 96;
 const STYLE_POLL_MS = 2_000;
 const CLONE_FAILED = "이 모델의 머리를 카드용으로 복제하지 못해 얼굴 카드를 도해로 보여 줘요.";
@@ -67,6 +67,7 @@ interface ActiveHead {
 
 const cache = new CharacterShaperThumbnailCache(CACHE_LIMIT);
 let active: ActiveHead | null = null;
+const visibleCards = new Set<AbortSignal>();
 let stylePoll: ReturnType<typeof setInterval> | null = null;
 let unsubscribe: (() => void) | null = null;
 
@@ -88,17 +89,34 @@ function stopStylePoll(): void {
   stylePoll = null;
 }
 
-function startStylePoll(): void {
-  if (stylePoll !== null || typeof setInterval !== "function") return;
-  stylePoll = setInterval(() => {
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-    const head = active;
-    if (!head || head.build.status !== "ready") return;
-    const signature = characterFaceHeadStyleSignature(head.build.clone.meshPairs);
-    if (signature === head.publishedSignature) return;
+/** 새로 보인 카드도 이전 스타일로 찍은 사진을 다시 쓰기 전에 라이브 재질을 확인한다. */
+function readStyle(head: ActiveHead): string {
+  if (head.build.status !== "ready") return "";
+  const signature = characterFaceHeadStyleSignature(head.build.clone.meshPairs);
+  if (signature !== head.publishedSignature) {
     head.publishedSignature = signature;
     bumpCharacterFaceRenderStyleRevision();
+  }
+  return signature;
+}
+
+function startStylePoll(): void {
+  if (stylePoll !== null || visibleCards.size === 0 || active?.build.status !== "ready" || typeof setInterval !== "function") return;
+  stylePoll = setInterval(() => {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    if (active) readStyle(active);
   }, STYLE_POLL_MS);
+}
+
+/** 한 카드가 여러 번 보이더라도 현재 화면에서 마지막 카드가 내려가면 재질 검사를 멈춘다. */
+function watchVisibleCard(signal: AbortSignal): void {
+  if (visibleCards.has(signal)) return;
+  visibleCards.add(signal);
+  signal.addEventListener("abort", () => {
+    visibleCards.delete(signal);
+    if (!visibleCards.size) stopStylePoll();
+  }, { once: true });
+  startStylePoll();
 }
 
 /** 그리는 도중이 아닐 때(큐 안에서) 지금 머리를 버린다. 모델 캐시 · 공유 컨텍스트의 이 모델 자원도 함께 놓는다. */
@@ -116,7 +134,13 @@ function ensureSourceSubscription(): void {
   if (unsubscribe) return;
   unsubscribe = subscribeCharacterFaceRenderSource(() => {
     const source = readCharacterFaceRenderSource();
-    if (!active || (source && source.modelKey === active.modelKey)) return;
+    if (!active) return;
+    if (source?.modelKey === active.modelKey) {
+      // 같은 모델이 폐기 작업 전에 다시 열렸으면 기존 머리와 검사 주기를 복구한다.
+      startStylePoll();
+      return;
+    }
+    stopStylePoll();
     void enqueueCharacterShaperOffscreenJob(() => {
       const current = readCharacterFaceRenderSource();
       if (active && (!current || current.modelKey !== active.modelKey)) dropActiveHead();
@@ -207,7 +231,7 @@ async function renderNow(head: ActiveHead, request: CharacterFaceRenderRequest):
   }
   mark("render", start);
   const url = await encodeCharacterShaperCanvas(renderer.domElement);
-  // 카드 한 장 전체(배율 · 조형 · 그리기 · PNG 인코딩) 시간. 브라우저 측정은 이 항목으로 잰다.
+  // 카드 한 장 전체(배율 · 조형 · 그리기 · 이미지 인코딩) 시간. 브라우저 측정은 이 항목으로 잰다.
   mark("card", start);
   return url;
 }
@@ -217,42 +241,53 @@ function settle(url: string | null): CharacterFaceThumbnailResult {
 }
 
 /**
- * 얼굴 카드 썸네일. 시작 전에 `signal` 이 abort 되면(카드가 화면 밖으로 나감) 그리지 않고 cancelled. 지금 셰이퍼 모델과
- * 요청 모델이 다르면 cancelled, 머리 복제본을 만들 수 없는 모델이면 unsupported(이유 포함)다.
+ * 카드의 `signal`은 사진이 완성된 뒤에도 화면에 보이는 동안 유지한다.
+ * 카드를 닫거나 모델이 바뀌면 진행 중인 인코딩 결과를 버린다.
  */
 export async function renderCharacterFaceThumbnail(
   request: CharacterFaceRenderRequest,
   signal?: AbortSignal,
 ): Promise<CharacterFaceThumbnailResult> {
+  const current = () => !signal?.aborted && readCharacterFaceRenderSource()?.modelKey === request.modelKey;
+  if (!current()) return { status: "cancelled" };
   ensureSourceSubscription();
+  if (signal) watchVisibleCard(signal);
   if (active?.modelKey === request.modelKey) {
     if (active.build.status === "unsupported") return { status: "unsupported", reason: active.build.reason };
-    const hit = cache.get(`${request.key}|${active.publishedSignature}`);
-    if (hit) return settle(await hit);
+    const head = active;
+    // 처음 보는 카드라면 재질 계산을 큐에서만 한다. 스크롤 중에 취소된 카드의 계산을 아낀다.
+    const signature = head.publishedSignature;
+    const hit = cache.get(`${request.key}|${signature}`);
+    if (hit && readStyle(head) === signature) {
+      const url = await hit;
+      return current() && head === active && head.publishedSignature === signature ? settle(url) : { status: "cancelled" };
+    }
   }
   const result = await enqueueCharacterShaperOffscreenJob(async (): Promise<CharacterFaceThumbnailResult> => {
     const source = readCharacterFaceRenderSource();
     if (!source || source.modelKey !== request.modelKey) return { status: "cancelled" };
     const head = headFor(source);
     if (head.build.status === "unsupported") return { status: "unsupported", reason: head.build.reason };
-    const signature = characterFaceHeadStyleSignature(head.build.clone.meshPairs);
+    const signature = readStyle(head);
+    const key = `${request.key}|${signature}`;
+    const hit = cache.get(key);
+    if (hit) return settle(await hit);
     if (signature !== head.materialsSignature) {
       head.build.clone.refreshMaterials();
       head.materialsSignature = signature;
     }
-    head.publishedSignature = signature;
-    const key = `${request.key}|${signature}`;
-    const hit = cache.get(key);
-    if (hit) return settle(await hit);
     const pending = renderNow(head, request).catch((error: unknown) => {
       console.warn("[character-shaper] 얼굴 카드 썸네일을 그리지 못해 도해를 유지해요.", error);
       return null;
     });
-    cache.set(key, pending);
     const url = await pending;
-    // 실패한 렌더는 캐시에 남기지 않아 다음에 보일 때 다시 시도한다.
-    if (!url) cache.delete(key);
+    // 직렬 큐에서 다음 카드로 넘어가기 전에 검증한다. 실패·취소된 사진은 96장의 자리를 차지하지 않는다.
+    if (!current() || active !== head || readStyle(head) !== signature) {
+      if (url?.startsWith("blob:") && typeof URL !== "undefined") URL.revokeObjectURL?.(url);
+      return { status: "cancelled" };
+    }
+    if (url) cache.set(key, pending);
     return settle(url);
   }, { signal, idle: true });
-  return result === CHARACTER_SHAPER_OFFSCREEN_CANCELLED ? { status: "cancelled" } : result;
+  return result === CHARACTER_SHAPER_OFFSCREEN_CANCELLED || !current() ? { status: "cancelled" } : result;
 }

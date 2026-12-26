@@ -116,7 +116,7 @@ export function enqueueCharacterShaperOffscreenJob<T>(
   return run;
 }
 
-/** 얼굴 카드는 렌더 캐시에서 퇴출된 이미지도 모델별로 다시 쓰므로 데이터 URL을 유지한다. */
+/** 카드의 사진을 데이터 URL로 인코딩한다. 객체 URL만 가능한 환경에서는 캐시가 해제를 맡는다. */
 export async function encodeCharacterShaperCanvas(
   canvas: Partial<Pick<HTMLCanvasElement, "toBlob" | "toDataURL">>,
 ): Promise<string | null> {
