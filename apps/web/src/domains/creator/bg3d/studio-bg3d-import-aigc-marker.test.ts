@@ -105,9 +105,20 @@ describe("verified GLB positive AI marker", () => {
   it("reports explicit no contradiction and preserves unrelated manual declarations", async () => {
     const marked = await verified(glb(AIGC)); const plain = await verified(glb(undefined));
     await expect(save([marked, plain], { aiGenerated: "no", aiTraining: "prohibited" })).resolves.toBe("marker-conflict");
-    expect(storage.put).toHaveBeenCalledOnce();
-    expect(storage.put.mock.calls[0][0]).toMatchObject([{ contentHash: plain.contentHash, rights: { aiGenerated: "no", aiTraining: "prohibited" } }]);
-    expect(storage.get).not.toHaveBeenCalledWith(marked.contentHash, expect.anything());
+    const rows = storage.put.mock.calls.flatMap(call => call[0] as StudioBg3dAssetMetadata[]);
+    expect(rows.find(row => row.contentHash === plain.contentHash)?.rights)
+      .toMatchObject({ aiGenerated: "no", aiTraining: "prohibited" });
+    expect(rows.find(row => row.contentHash === marked.contentHash)?.rights.aiGenerated).toBeUndefined();
+    expect(rows.find(row => row.contentHash === marked.contentHash)?.rights.aiTraining).toBe("prohibited");
+  });
+
+  it("keeps earlier successful writes visible when a later group fails", async () => {
+    const marked = await verified(glb(AIGC)); const plain = await verified(glb(undefined));
+    storage.put
+      .mockImplementationOnce(async (values) => values)
+      .mockRejectedValueOnce(new Error("disk"));
+    await expect(save([marked, plain], { aiTraining: "allowed" })).resolves.toBe("partial");
+    expect(storage.put).toHaveBeenCalledTimes(2);
   });
 
   it("never overwrites existing user metadata even with positive marker evidence", async () => {

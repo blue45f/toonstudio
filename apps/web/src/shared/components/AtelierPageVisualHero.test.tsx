@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AtelierPageVisualHero } from "./AtelierPageVisualHero";
 import { SceneHead } from "./scene/SceneHead";
@@ -95,5 +95,30 @@ describe("AtelierPageVisualHero", () => {
     if (summary) fireEvent.click(summary);
     expect(details?.open).toBe(true);
     expect(screen.getByText("세부 설명 본문")).toBeTruthy();
+  });
+
+  it("미디어 안내를 접으면 숨은 재생을 멈춘다", () => {
+    const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    render(
+      <AtelierPageVisualHero
+        {...PICTURE} title="독자 흐름" subtitle="지표를 읽는 순서를 안내해요."
+        disclosureLabel="지표 해석 순서 · 미디어 보기"
+      >
+        <audio data-testid="hero-disclosure-audio" controls src="/guide.mp3">
+          <track kind="captions" src="/guide.vtt" srcLang="ko" label="한국어 자막" />
+        </audio>
+      </AtelierPageVisualHero>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "소개·소리·숫자" }));
+    const summary = screen.getByText("지표 해석 순서 · 미디어 보기").closest("summary");
+    const details = summary?.closest("details");
+    if (!details || !summary) throw new Error("접이식 안내가 필요해요.");
+    fireEvent.click(summary);
+    expect(details.open).toBe(true);
+    details.open = false;
+    fireEvent(details, new Event("toggle"));
+    expect(details.open).toBe(false);
+    expect(pause).toHaveBeenCalled();
+    pause.mockRestore();
   });
 });
