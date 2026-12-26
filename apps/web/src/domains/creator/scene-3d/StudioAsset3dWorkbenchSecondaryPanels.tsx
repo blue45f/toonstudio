@@ -3,6 +3,7 @@ import {
   raycastMeshClosest,
   type Vec3,
 } from "./studio-mesh-integrity-bvh";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { StudioAsset3dRigFilePanel } from "./StudioAsset3dRigFilePanel";
 import { useState, type CSSProperties, type ReactElement } from "react";
 
@@ -20,7 +21,6 @@ import {
   STUDIO_ASSET3D_DCC_BRIDGE_PORTS,
   STUDIO_ASSET3D_REMESH_UNWRAP_METRICS,
   STUDIO_ASSET3D_SLICER_SPECS,
-  buildAsset3dSlicerDeepLinkUrl,
   computeAsset3dDagEdgeBezierGeometry,
   evaluateAsset3dAiUnwrapPlan,
   evaluateAsset3dRemeshConfig,
@@ -171,11 +171,8 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
     DAG_SAMPLE_NODES[0],
     DAG_SAMPLE_NODES[1],
   );
-  const slicerDeepLink = buildAsset3dSlicerDeepLinkUrl(
-    selectedSlicer,
-    "https://3d.varco.ai/assets/character_shaper.3mf",
-    true,
-  );
+  const bt = useBilingual("StudioAsset3dWorkbenchSecondaryPanels");
+  const slicerSpec = STUDIO_ASSET3D_SLICER_SPECS.find((item) => item.name === selectedSlicer);
 
   return (
     <div className="flex flex-col gap-3">
@@ -557,7 +554,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                 onChange={(e) => setUnwrapInputFaces(Number(e.target.value))}
               />
               <span data-testid="varco3d-unwrap-plan-readout" className="text-xs text-fg-3 tabular-nums [word-break:keep-all]">
-                실제 언랩 면 수: {unwrapPlan.effectiveUnwrapFaceCount.toLocaleString()}면{" "}
+                {bt("예상 언랩 면 수", "Estimated unwrap faces")} {unwrapPlan.effectiveUnwrapFaceCount.toLocaleString()}{" "}
                 {unwrapPlan.autoReducedTo20k ? "(50K 초과 → 20K 자동 감축)" : "(원본 유지)"}
               </span>
             </div>
@@ -642,7 +639,7 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
             </div>
 
             <div className="flex flex-col gap-1">
-              <span className="font-medium text-fg [word-break:keep-all]">3D 프린터 슬라이서 프로토콜 URI</span>
+              <span className="font-medium text-fg [word-break:keep-all]">{bt("슬라이서별 파일 형식", "File format by slicer")}</span>
               <div className="flex flex-wrap gap-1">
                 {STUDIO_ASSET3D_SLICER_SPECS.map((slicer) => (
                   <button
@@ -661,12 +658,9 @@ export function StudioAsset3dWorkbenchSecondaryPanels(
                   </button>
                 ))}
               </div>
-              <code
-                data-testid="varco3d-slicer-uri-readout"
-                className="truncate text-xs text-fg-3"
-              >
-                {slicerDeepLink}
-              </code>
+              <span data-testid="varco3d-slicer-format" aria-live="polite" className="text-xs text-fg-2">
+                {slicerSpec?.name} · {bt("준비할 파일", "Required file")} .{slicerSpec?.format}
+              </span>
             </div>
           </div>
         </details>

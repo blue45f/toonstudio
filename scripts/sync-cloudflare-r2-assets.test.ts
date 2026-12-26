@@ -150,6 +150,14 @@ describe("R2 업로드 전 저장 예산과 목록 완전성", () => {
 });
 
 describe("Cloudflare R2 large asset synchronization", () => {
+  it("이전 빌드에 남은 개인 참고용 모델을 크기와 관계없이 업로드에서 제외한다", () => {
+    const dist = temporaryDist();
+    smallFile(join(dist, "models/varco3d/figure.glb"), "glb");
+    sparseFile(join(dist, "models/varco3d/room/scene.glb"), CLOUDFLARE_STATIC_MAX_FILE_BYTES + 1);
+    smallFile(join(dist, "models/studio/lamp.glb"), "glb");
+    expect(discoverR2LargeAssets(dist).map((asset) => asset.key)).toEqual(["models/studio/lamp.glb"]);
+  });
+
   it("discovers reviewed oversized assets with the large-asset cache policy", () => {
     const dist = temporaryDist();
     const relativePath = "assets/opencascade.wasm-build123.wasm";

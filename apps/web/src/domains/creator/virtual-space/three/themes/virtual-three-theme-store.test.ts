@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIRTUAL_THREE_THEME_ID, VIRTUAL_THREE_THEMES, findVirtualThreeTheme } from './virtual-three-theme-catalog';
-import { VIRTUAL_THREE_THEME_MODEL_REFS, findVirtualThreeThemeModelRef } from './virtual-three-theme-models';
+import { VIRTUAL_THREE_THEME_MODEL_IDS, VIRTUAL_THREE_THEME_MODEL_REFS, findVirtualThreeThemeModelRef } from './virtual-three-theme-models';
 import {
   VIRTUAL_THREE_THEME_STORAGE_KEY,
   isVirtualThreeThemeScopeId,
@@ -236,7 +236,13 @@ describe('선언형 테마와 모델 참조 초안', () => {
       } else if (model.source === 'generated') {
         expect(model.sha256).toMatch(/^[a-f0-9]{64}$/);
         expect(model.provenanceId).toBe(model.id);
-        expect(model.url.startsWith('/models/')).toBe(true);
+        if (model.id === VIRTUAL_THREE_THEME_MODEL_IDS.referenceDesk) {
+          expect(model.url).toBe('/assets/3d/toonstudio-props/reviewed-v1/study-desk-mobile.glb');
+        } else if (model.id === VIRTUAL_THREE_THEME_MODEL_IDS.readingLamp) {
+          expect(model.url).toBe('/assets/3d/toonstudio-props/reviewed-v1/reading-lamp-mobile.glb');
+        } else {
+          expect(model.url).toMatch(/^\/models\/tripo3d-mcp\/[a-z0-9_]+\.glb$/u);
+        }
         expect(model.url.includes('/assets/3d/tripo/batch')).toBe(false);
       }
     }

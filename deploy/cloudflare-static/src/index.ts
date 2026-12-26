@@ -47,6 +47,7 @@ import {
   isCloudflareBundleV2ReleaseIndexNamespacePath,
   isCloudflareOversizedAssetPath,
   isCloudflareWasmCasNamespacePath,
+  isPrivateModelLibraryPath,
   type AssetsBinding,
   type R2BucketBinding,
 } from "./large-static-assets";
@@ -490,6 +491,10 @@ export function createCloudflareStaticGateway(
   ): Promise<Response> {
     if (isEdgeLivenessRequest(request, requestUrl)) {
       return edgeLivenessResponse(request);
+    }
+    if (isPrivateModelLibraryPath(requestUrl.pathname)) {
+      const rejection = jsonError(404, "MODEL_NOT_FOUND");
+      return request.method === "HEAD" ? new Response(null, rejection) : rejection;
     }
     if (isCloudflareBundleV2ReleaseIndexNamespacePath(requestUrl.pathname)
       && !cloudflareLargeAssetDescriptor(requestUrl.pathname)) {

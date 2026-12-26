@@ -1,6 +1,6 @@
 /**
  * REA(reverse-engineer-anything) 기반 3D 웹툰 배경 유사 서비스 역공학 합성 엔진
- * 및 VARCO 3D(22 디오라마 · 21 한국형 소품) · Tripo 3D(8종 배경 GLB) 실전 퀄리티 업그레이드 모듈.
+ * 및 웹툰 배경 22종·소품 21종을 편집용 도형으로 구성하는 모듈.
  *
  * 역공학 근거:
  * 1. Live CDP Observation (`ev_8f271517d59033d5b725f054dedfb4c477d65388fc8716da94dba131282f90c9`,
@@ -50,14 +50,9 @@ export {
 };
 
 export {
-  STUDIO_BG3D_ASSET3D_GLB_CALIBRATION_CATALOG,
-  buildCalibratedAsset3dBg3dGlbPlacement,
   buildAsset3dDioramaDetailedPrimitives,
   buildAsset3dPropDetailedPrimitives,
-  getStudioBg3dAsset3dGlbCalibration,
   resolveReaDioramaSummaryKo,
-  resolveAsset3dBg3dGlbIdForDiorama,
-  type StudioBg3dAsset3dGlbCalibrationSpec,
 } from "./studio-bg3d-prop-diorama-builders";
 
 export function toBgPrimitives(items: readonly Bg3dPrimitiveItem[]): BgPrimitive[] {

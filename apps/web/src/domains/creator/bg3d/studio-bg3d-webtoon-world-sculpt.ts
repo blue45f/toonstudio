@@ -5,7 +5,7 @@
  * - 8대 웹툰 세계관(학원 로맨스, 로판 황궁, 무협 연무장, 현대 느와르, 헌터 던전, 사이버펑크, 메디컬 병동, 일상 카페)
  * - 7축 연속 슬라이더(폭·깊이·층고·창문 밀도·가구 밀도·중앙 동선 폭·히어로 소품 배율) 및 두 상태 간 연속 보간(blend)
  * - 6종 시간대·장르 무드 팔레트(정오 채광, 노을 로맨스, 느와르 야경, 아케인 판타지, 수묵 무협, 클린 메디컬)
- * - VARCO 3D 히어로 소품 슬롯 바인딩(componentRef & tags 연동) 및 인체 비례(1.7m 캐릭터 기준) 경계 검증
+ * - 장면 대표 소품 슬롯 바인딩(componentRef & tags 연동) 및 인체 비례(1.7m 캐릭터 기준) 경계 검증
  */
 
 import type { BgPrimitive, BgPrimitiveKind } from "../workspace/background-3d-metadata";
@@ -13,11 +13,12 @@ import { uid } from "../workspace/studio-id";
 
 import {
   clampStudioBg3dRoomSpec,
-  instantiateStudioBg3dRoomBuild,
+  type StudioBg3dRoomBuildPlan,
   type StudioBg3dRoomFurnitureItem,
   type StudioBg3dRoomOpening,
   type StudioBg3dRoomSpec,
 } from "./studio-bg3d-room-builder";
+import { planStudioBg3dSetRoom, type StudioBg3dSetDirection } from "./studio-bg3d-set-direction";
 
 export const STUDIO_BG3D_WEBTOON_UNIVERSE_IDS = [
   "school-romance",
@@ -131,7 +132,7 @@ export interface StudioBg3dWorldShaperSliders {
   readonly furnitureDensity: number;
   /** 캐릭터 연기를 위한 중앙 통로 비움 비율 (0.15 ~ 0.6, 기본 0.3) */
   readonly aisleRatio: number;
-  /** VARCO 3D 히어로 소품 배율 (0.7 ~ 1.4, 기본 1.0) */
+  /** 장면 대표 소품 배율 (0.7 ~ 1.4, 기본 1.0) */
   readonly propScale: number;
 }
 
@@ -153,7 +154,7 @@ export const STUDIO_BG3D_WORLD_SHAPER_SLIDER_LIMITS = Object.freeze({
   windowDensity: { min: 0, max: 1, step: 0.05, labelKo: "창문·채광 밀도" },
   furnitureDensity: { min: 0, max: 1, step: 0.05, labelKo: "가구·집기 밀도" },
   aisleRatio: { min: 0.15, max: 0.6, step: 0.05, labelKo: "중앙 연기 동선 폭" },
-  propScale: { min: 0.7, max: 1.4, step: 0.05, labelKo: "VARCO 소품 크기" },
+  propScale: { min: 0.7, max: 1.4, step: 0.05, labelKo: "소품 크기" },
 });
 
 export interface StudioBg3dVarcoHeroPropPart {
@@ -268,16 +269,16 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
       varcoPropSlot: {
         slotId: "prop-podium",
         varcoAssetId: "classroom-podium-desk",
-        labelKo: "VARCO 학원물 교탁 세트",
+        labelKo: "학원물 교탁 세트",
         normalizedAnchorXz: [0, -0.72],
         boundingBoxMeters: [1.2, 0.95, 0.65],
         parts: [
-          { kind: "box", name: "VARCO 교탁 본체", offset: [0, 0.48, 0], scale: [1.2, 0.95, 0.65], role: "primary" },
-          { kind: "box", name: "VARCO 교탁 상판", offset: [0, 0.98, 0], scale: [1.28, 0.06, 0.72], role: "trim" },
-          { kind: "cylinder", name: "VARCO 교탁 마이크", offset: [0.35, 1.12, -0.1], scale: [0.04, 0.24, 0.04], role: "accent" },
-          { kind: "box", name: "VARCO 전면 칠판 보드", offset: [0, 1.68, -0.82], scale: [3.6, 1.25, 0.06], role: "trim" },
-          { kind: "box", name: "VARCO 칠판 분필받이", offset: [0, 1.03, -0.78], scale: [3.64, 0.06, 0.12], role: "primary" },
-          { kind: "cylinder", name: "VARCO 교실 벽시계", offset: [0, 2.52, -0.8], scale: [0.32, 0.06, 0.32], role: "accent" },
+          { kind: "box", name: "교탁 본체", offset: [0, 0.48, 0], scale: [1.2, 0.95, 0.65], role: "primary" },
+          { kind: "box", name: "교탁 상판", offset: [0, 0.98, 0], scale: [1.28, 0.06, 0.72], role: "trim" },
+          { kind: "cylinder", name: "교탁 마이크", offset: [0.35, 1.12, -0.1], scale: [0.04, 0.24, 0.04], role: "accent" },
+          { kind: "box", name: "전면 칠판 보드", offset: [0, 1.68, -0.82], scale: [3.6, 1.25, 0.06], role: "trim" },
+          { kind: "box", name: "칠판 분필받이", offset: [0, 1.03, -0.78], scale: [3.64, 0.06, 0.12], role: "primary" },
+          { kind: "cylinder", name: "교실 벽시계", offset: [0, 2.52, -0.8], scale: [0.32, 0.06, 0.32], role: "accent" },
         ],
       },
       recommendedTripoModelId: "tripo3d-h31-bg-classroom-furniture-kit",
@@ -313,17 +314,17 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
       varcoPropSlot: {
         slotId: "prop-throne",
         varcoAssetId: "rofan-golden-throne",
-        labelKo: "VARCO 황실 벨벳 권좌",
+        labelKo: "황실 벨벳 권좌",
         normalizedAnchorXz: [0, -0.76],
         boundingBoxMeters: [1.4, 2.1, 1.1],
         parts: [
-          { kind: "box", name: "VARCO 권좌 단상", offset: [0, 0.18, 0], scale: [2.4, 0.36, 1.8], role: "trim" },
-          { kind: "box", name: "VARCO 권좌 좌석", offset: [0, 0.65, 0], scale: [1.2, 0.58, 0.95], role: "primary" },
-          { kind: "box", name: "VARCO 권좌 등받이", offset: [0, 1.45, -0.38], scale: [1.15, 1.4, 0.22], role: "accent" },
-          { kind: "box", name: "VARCO 황실 레드카펫", offset: [0, 0.03, 2.2], scale: [1.6, 0.04, 4.2], role: "primary" },
-          { kind: "cylinder", name: "VARCO 황금 캐노피 기둥 좌", offset: [-0.95, 1.35, -0.45], scale: [0.16, 2.4, 0.16], role: "trim" },
-          { kind: "cylinder", name: "VARCO 황금 캐노피 기둥 우", offset: [0.95, 1.35, -0.45], scale: [0.16, 2.4, 0.16], role: "trim" },
-          { kind: "sphere", name: "VARCO 황실 크리스탈 샹들리에", offset: [0, 2.95, 1.2], scale: [1.25, 0.72, 1.25], role: "accent" },
+          { kind: "box", name: "권좌 단상", offset: [0, 0.18, 0], scale: [2.4, 0.36, 1.8], role: "trim" },
+          { kind: "box", name: "권좌 좌석", offset: [0, 0.65, 0], scale: [1.2, 0.58, 0.95], role: "primary" },
+          { kind: "box", name: "권좌 등받이", offset: [0, 1.45, -0.38], scale: [1.15, 1.4, 0.22], role: "accent" },
+          { kind: "box", name: "황실 레드카펫", offset: [0, 0.03, 2.2], scale: [1.6, 0.04, 4.2], role: "primary" },
+          { kind: "cylinder", name: "황금 캐노피 기둥 좌", offset: [-0.95, 1.35, -0.45], scale: [0.16, 2.4, 0.16], role: "trim" },
+          { kind: "cylinder", name: "황금 캐노피 기둥 우", offset: [0.95, 1.35, -0.45], scale: [0.16, 2.4, 0.16], role: "trim" },
+          { kind: "sphere", name: "황실 크리스탈 샹들리에", offset: [0, 2.95, 1.2], scale: [1.25, 0.72, 1.25], role: "accent" },
         ],
       },
       recommendedTripoModelId: "tripo3d-h31-bg-romance-fantasy-palace-courtyard",
@@ -356,16 +357,16 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
       varcoPropSlot: {
         slotId: "prop-weapon-rack",
         varcoAssetId: "murim-sword-rack",
-        labelKo: "VARCO 문파 흑단 검걸이대",
+        labelKo: "문파 흑단 검걸이대",
         normalizedAnchorXz: [0, -0.75],
         boundingBoxMeters: [1.5, 1.35, 0.45],
         parts: [
-          { kind: "box", name: "VARCO 검걸이대 받침", offset: [0, 0.12, 0], scale: [1.5, 0.24, 0.45], role: "primary" },
-          { kind: "box", name: "VARCO 검걸이대 기둥", offset: [0, 0.72, 0], scale: [1.35, 1.0, 0.18], role: "trim" },
-          { kind: "cylinder", name: "VARCO 보검 파츠", offset: [0, 0.85, 0.08], scale: [1.2, 0.06, 0.06], role: "accent" },
-          { kind: "cylinder", name: "VARCO 상단 명검 파츠", offset: [0, 1.12, 0.08], scale: [1.24, 0.06, 0.06], role: "accent" },
-          { kind: "cylinder", name: "VARCO 청동 향로 화로", offset: [0, 0.36, 0.95], scale: [0.52, 0.68, 0.52], role: "trim" },
-          { kind: "box", name: "VARCO 문파 현판", offset: [0, 2.35, -0.35], scale: [2.1, 0.52, 0.1], role: "primary" },
+          { kind: "box", name: "검걸이대 받침", offset: [0, 0.12, 0], scale: [1.5, 0.24, 0.45], role: "primary" },
+          { kind: "box", name: "검걸이대 기둥", offset: [0, 0.72, 0], scale: [1.35, 1.0, 0.18], role: "trim" },
+          { kind: "cylinder", name: "보검 파츠", offset: [0, 0.85, 0.08], scale: [1.2, 0.06, 0.06], role: "accent" },
+          { kind: "cylinder", name: "상단 명검 파츠", offset: [0, 1.12, 0.08], scale: [1.24, 0.06, 0.06], role: "accent" },
+          { kind: "cylinder", name: "청동 향로 화로", offset: [0, 0.36, 0.95], scale: [0.52, 0.68, 0.52], role: "trim" },
+          { kind: "box", name: "문파 현판", offset: [0, 2.35, -0.35], scale: [2.1, 0.52, 0.1], role: "primary" },
         ],
       },
       recommendedTripoModelId: "tripo3d-mcp-bg-korean-alley-stairway",
@@ -397,15 +398,15 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
       varcoPropSlot: {
         slotId: "prop-streetlamp",
         varcoAssetId: "noir-neon-streetlamp",
-        labelKo: "VARCO 느와르 스탠드 조명탑",
+        labelKo: "느와르 스탠드 조명탑",
         normalizedAnchorXz: [0.68, -0.68],
         boundingBoxMeters: [0.6, 2.4, 0.6],
         parts: [
-          { kind: "cylinder", name: "VARCO 조명 베이스", offset: [0, 0.08, 0], scale: [0.55, 0.16, 0.55], role: "primary" },
-          { kind: "cylinder", name: "VARCO 조명 기둥", offset: [0, 1.15, 0], scale: [0.1, 2.1, 0.1], role: "trim" },
-          { kind: "sphere", name: "VARCO 앰버 램프", offset: [0, 2.25, 0], scale: [0.38, 0.38, 0.38], role: "accent" },
-          { kind: "box", name: "VARCO 임원용 와이드 모니터", offset: [-1.45, 0.96, 0.45], scale: [0.82, 0.42, 0.06], role: "primary" },
-          { kind: "box", name: "VARCO 파노라마 블라인드 바", offset: [-0.8, 2.45, -0.35], scale: [2.8, 0.12, 0.08], role: "trim" },
+          { kind: "cylinder", name: "조명 베이스", offset: [0, 0.08, 0], scale: [0.55, 0.16, 0.55], role: "primary" },
+          { kind: "cylinder", name: "조명 기둥", offset: [0, 1.15, 0], scale: [0.1, 2.1, 0.1], role: "trim" },
+          { kind: "sphere", name: "앰버 램프", offset: [0, 2.25, 0], scale: [0.38, 0.38, 0.38], role: "accent" },
+          { kind: "box", name: "임원용 와이드 모니터", offset: [-1.45, 0.96, 0.45], scale: [0.82, 0.42, 0.06], role: "primary" },
+          { kind: "box", name: "파노라마 블라인드 바", offset: [-0.8, 2.45, -0.35], scale: [2.8, 0.12, 0.08], role: "trim" },
         ],
       },
       recommendedTripoModelId: "tripo3d-h31-bg-industrial-rooftop-hvac",
@@ -438,16 +439,16 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
       varcoPropSlot: {
         slotId: "prop-altar",
         varcoAssetId: "hunter-awakening-altar",
-        labelKo: "VARCO 마석 각성 오벨리스크",
+        labelKo: "마석 각성 오벨리스크",
         normalizedAnchorXz: [0, -0.62],
         boundingBoxMeters: [2.2, 2.8, 2.2],
         parts: [
-          { kind: "hexPrism", name: "VARCO 제단 기단", offset: [0, 0.25, 0], scale: [2.2, 0.5, 2.2], role: "primary" },
-          { kind: "pyramid", name: "VARCO 마석 오벨리스크", offset: [0, 1.55, 0], scale: [0.95, 2.1, 0.95], role: "accent" },
-          { kind: "torus", name: "VARCO 마나 공명 링", offset: [0, 1.65, 0], scale: [1.45, 0.12, 1.45], role: "trim" },
-          { kind: "hexPrism", name: "VARCO 좌측 룬 성화대", offset: [-1.6, 0.85, 0.4], scale: [0.42, 1.65, 0.42], role: "trim" },
-          { kind: "hexPrism", name: "VARCO 우측 룬 성화대", offset: [1.6, 0.85, 0.4], scale: [0.42, 1.65, 0.42], role: "trim" },
-          { kind: "sphere", name: "VARCO 상부 마나 코어 구체", offset: [0, 2.85, 0], scale: [0.56, 0.56, 0.56], role: "accent" },
+          { kind: "hexPrism", name: "제단 기단", offset: [0, 0.25, 0], scale: [2.2, 0.5, 2.2], role: "primary" },
+          { kind: "pyramid", name: "마석 오벨리스크", offset: [0, 1.55, 0], scale: [0.95, 2.1, 0.95], role: "accent" },
+          { kind: "torus", name: "마나 공명 링", offset: [0, 1.65, 0], scale: [1.45, 0.12, 1.45], role: "trim" },
+          { kind: "hexPrism", name: "좌측 룬 성화대", offset: [-1.6, 0.85, 0.4], scale: [0.42, 1.65, 0.42], role: "trim" },
+          { kind: "hexPrism", name: "우측 룬 성화대", offset: [1.6, 0.85, 0.4], scale: [0.42, 1.65, 0.42], role: "trim" },
+          { kind: "sphere", name: "상부 마나 코어 구체", offset: [0, 2.85, 0], scale: [0.56, 0.56, 0.56], role: "accent" },
         ],
       },
       recommendedTripoModelId: "tripo3d-h31-bg-romance-fantasy-palace-courtyard",
@@ -478,15 +479,15 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
       varcoPropSlot: {
         slotId: "prop-kiosk",
         varcoAssetId: "cyberpunk-holo-kiosk",
-        labelKo: "VARCO 홀로그램 키오스크",
+        labelKo: "홀로그램 키오스크",
         normalizedAnchorXz: [0.65, -0.68],
         boundingBoxMeters: [1.1, 2.0, 0.75],
         parts: [
-          { kind: "box", name: "VARCO 키오스크 본체", offset: [0, 1.0, 0], scale: [1.1, 2.0, 0.75], role: "primary" },
-          { kind: "box", name: "VARCO 네온 디스플레이", offset: [0, 1.25, 0.39], scale: [0.92, 1.1, 0.05], role: "accent" },
-          { kind: "cylinder", name: "VARCO 상단 홀로 프로젝터", offset: [0, 2.12, 0], scale: [0.45, 0.18, 0.45], role: "trim" },
-          { kind: "box", name: "VARCO 네온 간판 바", offset: [-1.4, 2.42, -0.25], scale: [2.2, 0.38, 0.12], role: "accent" },
-          { kind: "cylinder", name: "VARCO 냉각 배관 덕트", offset: [0.72, 1.45, -0.2], scale: [0.18, 2.6, 0.18], role: "trim" },
+          { kind: "box", name: "키오스크 본체", offset: [0, 1.0, 0], scale: [1.1, 2.0, 0.75], role: "primary" },
+          { kind: "box", name: "네온 디스플레이", offset: [0, 1.25, 0.39], scale: [0.92, 1.1, 0.05], role: "accent" },
+          { kind: "cylinder", name: "상단 홀로 프로젝터", offset: [0, 2.12, 0], scale: [0.45, 0.18, 0.45], role: "trim" },
+          { kind: "box", name: "네온 간판 바", offset: [-1.4, 2.42, -0.25], scale: [2.2, 0.38, 0.12], role: "accent" },
+          { kind: "cylinder", name: "냉각 배관 덕트", offset: [0.72, 1.45, -0.2], scale: [0.18, 2.6, 0.18], role: "trim" },
         ],
       },
       recommendedTripoModelId: "tripo3d-mcp-bg-rooftop-neon-signboard",
@@ -517,15 +518,15 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
       varcoPropSlot: {
         slotId: "prop-medical-cart",
         varcoAssetId: "medical-iv-monitor",
-        labelKo: "VARCO 바이탈 모니터 & 수액 카트",
+        labelKo: "바이탈 모니터 & 수액 카트",
         normalizedAnchorXz: [-0.68, -0.68],
         boundingBoxMeters: [0.65, 1.65, 0.65],
         parts: [
-          { kind: "box", name: "VARCO 의료 카트 하단", offset: [0, 0.45, 0], scale: [0.62, 0.9, 0.58], role: "primary" },
-          { kind: "cylinder", name: "VARCO 수액 폴대", offset: [0.22, 1.2, -0.18], scale: [0.05, 1.5, 0.05], role: "trim" },
-          { kind: "box", name: "VARCO 심전도 모니터", offset: [-0.05, 1.18, 0], scale: [0.48, 0.38, 0.16], role: "accent" },
-          { kind: "cylinder", name: "VARCO 수액 파우치", offset: [0.22, 1.82, -0.18], scale: [0.14, 0.26, 0.1], role: "accent" },
-          { kind: "box", name: "VARCO 병상 프라이버시 커튼 레일", offset: [0.85, 2.35, 0.45], scale: [1.9, 0.05, 1.4], role: "trim" },
+          { kind: "box", name: "의료 카트 하단", offset: [0, 0.45, 0], scale: [0.62, 0.9, 0.58], role: "primary" },
+          { kind: "cylinder", name: "수액 폴대", offset: [0.22, 1.2, -0.18], scale: [0.05, 1.5, 0.05], role: "trim" },
+          { kind: "box", name: "심전도 모니터", offset: [-0.05, 1.18, 0], scale: [0.48, 0.38, 0.16], role: "accent" },
+          { kind: "cylinder", name: "수액 파우치", offset: [0.22, 1.82, -0.18], scale: [0.14, 0.26, 0.1], role: "accent" },
+          { kind: "box", name: "병상 프라이버시 커튼 레일", offset: [0.85, 2.35, 0.45], scale: [1.9, 0.05, 1.4], role: "trim" },
         ],
       },
       recommendedTripoModelId: "tripo3d-h31-bg-korean-convenience-store",
@@ -558,16 +559,16 @@ export const STUDIO_BG3D_WEBTOON_UNIVERSES: readonly StudioBg3dWebtoonUniversePr
       varcoPropSlot: {
         slotId: "prop-cafe-counter",
         varcoAssetId: "cafe-espresso-bar",
-        labelKo: "VARCO 에스프레소 머신 카운터",
+        labelKo: "에스프레소 머신 카운터",
         normalizedAnchorXz: [0, -0.7],
         boundingBoxMeters: [1.8, 1.15, 0.8],
         parts: [
-          { kind: "box", name: "VARCO 원목 바 카운터", offset: [0, 0.48, 0], scale: [1.8, 0.96, 0.8], role: "primary" },
-          { kind: "box", name: "VARCO 에스프레소 머신", offset: [-0.35, 1.14, -0.05], scale: [0.68, 0.38, 0.48], role: "accent" },
-          { kind: "cylinder", name: "VARCO 원두 그라인더", offset: [0.42, 1.16, -0.08], scale: [0.22, 0.42, 0.22], role: "trim" },
-          { kind: "box", name: "VARCO 디저트 유리 쇼케이스", offset: [1.28, 0.62, 0], scale: [0.86, 1.22, 0.76], role: "trim" },
-          { kind: "sphere", name: "VARCO 펜던트 조명 좌", offset: [-0.45, 2.22, 0], scale: [0.28, 0.28, 0.28], role: "accent" },
-          { kind: "sphere", name: "VARCO 펜던트 조명 우", offset: [0.45, 2.22, 0], scale: [0.28, 0.28, 0.28], role: "accent" },
+          { kind: "box", name: "원목 바 카운터", offset: [0, 0.48, 0], scale: [1.8, 0.96, 0.8], role: "primary" },
+          { kind: "box", name: "에스프레소 머신", offset: [-0.35, 1.14, -0.05], scale: [0.68, 0.38, 0.48], role: "accent" },
+          { kind: "cylinder", name: "원두 그라인더", offset: [0.42, 1.16, -0.08], scale: [0.22, 0.42, 0.22], role: "trim" },
+          { kind: "box", name: "디저트 유리 쇼케이스", offset: [1.28, 0.62, 0], scale: [0.86, 1.22, 0.76], role: "trim" },
+          { kind: "sphere", name: "펜던트 조명 좌", offset: [-0.45, 2.22, 0], scale: [0.28, 0.28, 0.28], role: "accent" },
+          { kind: "sphere", name: "펜던트 조명 우", offset: [0.45, 2.22, 0], scale: [0.28, 0.28, 0.28], role: "accent" },
         ],
       },
       recommendedTripoModelId: "tripo3d-p2-bg-street-cafe-kit",
@@ -653,12 +654,11 @@ export function buildStudioBg3dWebtoonWorldSpec(
   });
 }
 
-export interface StudioBg3dWorldBuildResult {
+export interface StudioBg3dWorldBuildResult extends StudioBg3dRoomBuildPlan {
   readonly universeId: StudioBg3dWebtoonUniverseId;
   readonly moodId: StudioBg3dMoodId;
   readonly sliders: StudioBg3dWorldShaperSliders;
   readonly roomSpec: StudioBg3dRoomSpec;
-  readonly primitives: BgPrimitive[];
   readonly varcoPropPrimitiveIds: readonly string[];
   readonly boundsMeters: {
     readonly width: number;
@@ -669,7 +669,7 @@ export interface StudioBg3dWorldBuildResult {
 }
 
 /**
- * 세계관 룸 파츠와 VARCO 3D 히어로 소품 슬롯을 합쳐 즉시 씬 문서에 투입 가능한 `BgPrimitive[]`를 생성한다.
+ * 세계관 룸 파츠와 장면 대표 소품 슬롯을 합쳐 즉시 씬 문서에 투입 가능한 `BgPrimitive[]`를 생성한다.
  */
 export function instantiateStudioBg3dWebtoonWorld(
   options: {
@@ -677,6 +677,7 @@ export function instantiateStudioBg3dWebtoonWorld(
     readonly sliders?: Partial<StudioBg3dWorldShaperSliders>;
     readonly moodId?: StudioBg3dMoodId;
     readonly existingCount?: number;
+    readonly direction?: StudioBg3dSetDirection;
   },
   idFactory: () => string = uid,
 ): StudioBg3dWorldBuildResult {
@@ -684,11 +685,11 @@ export function instantiateStudioBg3dWebtoonWorld(
   const sliders = clampStudioBg3dWorldShaperSliders(options.sliders ?? universe.defaultSliders);
   const moodId = options.moodId ?? universe.defaultMood;
   const mood = STUDIO_BG3D_MOOD_PALETTES[moodId];
-  const roomSpec = buildStudioBg3dWebtoonWorldSpec(options.universeId, sliders, moodId);
-  const existingCount = options.existingCount ?? 0;
-  const anchorX = existingCount > 0 ? existingCount * (roomSpec.width / 6) : 0;
-
-  const roomPrimitives = instantiateStudioBg3dRoomBuild(roomSpec, existingCount, idFactory);
+  const room = planStudioBg3dSetRoom(
+    buildStudioBg3dWebtoonWorldSpec(options.universeId, sliders, moodId),
+    options.existingCount ?? 0, universe, options.direction, idFactory,
+  );
+  const { anchorX, roomSpec } = room;
   const propSlot = universe.varcoPropSlot;
   const propBaseX = anchorX + propSlot.normalizedAnchorXz[0] * (roomSpec.width / 2);
   const propBaseZ = propSlot.normalizedAnchorXz[1] * (roomSpec.depth / 2);
@@ -725,28 +726,13 @@ export function instantiateStudioBg3dWebtoonWorld(
     };
   });
 
-  const ceilingLightY = Number((roomSpec.wallHeight - 0.08).toFixed(4));
-  const lightSpanX = Number((roomSpec.width * 0.28).toFixed(4));
-  const lightLengthZ = Number((roomSpec.depth * 0.52).toFixed(4));
-  const reaArchPrimitives: BgPrimitive[] = ([-1, 1, -0.45, 0.45] as const).map((factor, idx) => ({
-    id: idFactory(),
-    kind: "box",
-    name: `REA 천장 라인 조명 ${idx + 1}`,
-    position: [Number((anchorX + lightSpanX * factor).toFixed(4)), ceilingLightY, 0],
-    rotation: [0, 0, 0],
-    scale: [0.22, 0.05, lightLengthZ],
-    color: mood.propAccentColor,
-    componentRef: { id: `rea-arch:${universe.id}:ceiling-light-${idx}`, name: `${universe.labelKo} 천장 조명 그리드` },
-    tags: ["rea-arch-detail", "rea-ceiling-light", universe.id, "ceiling-light"],
-  }));
-
   const standardHumanHeightMeters = 1.7;
   return {
     universeId: universe.id,
     moodId,
     sliders,
-    roomSpec,
-    primitives: [...roomPrimitives, ...propPrimitives, ...reaArchPrimitives],
+    ...room,
+    primitives: [...room.primitives, ...propPrimitives],
     varcoPropPrimitiveIds,
     boundsMeters: {
       width: roomSpec.width,

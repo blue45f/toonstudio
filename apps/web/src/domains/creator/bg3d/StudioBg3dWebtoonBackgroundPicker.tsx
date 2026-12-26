@@ -11,7 +11,8 @@
 // 이 파일은 지연 청크(studio-bg3d-editor-runtime-bindings.ts 의 createLazyComponent)로만 불러온다.
 
 import { Building2, DoorOpen, GraduationCap, Compass } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import { StudioBg3dBuildNotice } from "./StudioBg3dBuildNotice";
 import {
@@ -26,6 +27,7 @@ import {
 import { TemplateToggleRow } from "./StudioBg3dTemplateControls";
 import {
   buildStudioBg3dWebtoonBackground,
+  getStudioBg3dWebtoonBackground,
   STUDIO_BG3D_WEBTOON_BACKGROUNDS,
   type StudioBg3dWebtoonBackgroundBuild,
   type StudioBg3dWebtoonBackgroundEntry,
@@ -41,12 +43,12 @@ import {
   instantiateStudioBg3dWebtoonWorld,
   type StudioBg3dMoodId,
   type StudioBg3dWebtoonUniverseId,
-  type StudioBg3dWorldBuildResult,
 } from "./studio-bg3d-webtoon-world-sculpt";
 import {
   STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES,
   STUDIO_ASSET3D_WEBTOON_PROP_ASSETS,
   evaluateAsset3dDioramaScenePlacement,
+  suggestDioramaProps,
   type StudioAsset3dIsometricDioramaEntry,
 } from "../scene-3d/studio-asset3d-character-lab-diorama-catalog";
 import { GEN3D_MCP_GENERATED_MODELS } from "../scene-3d/studio-gen3d-customizer-engine";
@@ -55,15 +57,20 @@ import {
   buildTripoBg3dProceduralTwinPrimitives,
   buildAsset3dDioramaDetailedPrimitives,
   buildAsset3dPropDetailedPrimitives,
-  getStudioBg3dTripoGlbCalibration,
   toBgPrimitives,
-  type StudioBg3dReaCompetitorId,
 } from "./studio-bg3d-rea-webtoon-background-engine";
+import { StudioBg3dSetStylePicker } from "./StudioBg3dSetStylePicker";
+import {
+  fitStudioBg3dSetDecor,
+  planStudioBg3dSetRoom,
+  tintStudioBg3dSetParts,
+  type StudioBg3dSetDirection,
+} from "./studio-bg3d-set-direction";
 import { StudioBg3dBackgroundObjectClusterSection } from "./StudioBg3dBackgroundObjectClusterSection";
 
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
-/** 호스트가 현재 카메라(월드 좌표)를 넘겨 주는 모양. 자동 단면 판정에만 쓴다. */
+/** 호스트가 현재 카메라(월드 좌표)를 넘겨 주는 모양. 자동 단면과 대사 장면 가구 배치에만 쓴다. */
 export interface StudioBg3dWebtoonCameraView {
   readonly position: readonly [number, number, number];
   readonly target: readonly [number, number, number];
@@ -129,10 +136,11 @@ type PickerNotice =
       readonly objectCount: number;
       readonly hiddenWalls: StudioBg3dHiddenWallSummary;
       readonly wallsRestored: boolean;
+      readonly wholeSetSelected?: true;
       readonly anchorX: number;
     };
 
-function mapVarcoDioramaToWorldUniverseAndMood(
+function mapDioramaToWorldUniverseAndMood(
   diorama: StudioAsset3dIsometricDioramaEntry,
 ): { readonly universeId: StudioBg3dWebtoonUniverseId; readonly moodId: StudioBg3dMoodId } {
   if (diorama.id === "diorama_hospital_room") {
@@ -171,6 +179,10 @@ function mapVarcoDioramaToWorldUniverseAndMood(
   }
 }
 
+function kitLabel(name: string) {
+  return name.replace(/ [(][^()]*[)]/gu, "").replace("모듈러 커스터마이징 키트", "세트");
+}
+
 export function StudioBg3dWebtoonBackgroundPicker({
   disabled = false,
   autoCutaway,
@@ -179,6 +191,8 @@ export function StudioBg3dWebtoonBackgroundPicker({
   onShowParts,
   onFocusBuilt,
 }: StudioBg3dWebtoonBackgroundPickerProps) {
+  const bt = useBilingual("StudioBg3dWebtoonBackgroundPicker");
+  const layoutHint = useId();
   const [notice, setNotice] = useState<PickerNotice | null>(null);
   const [shaperOpen, setShaperOpen] = useState(false);
   const [universeId, setUniverseId] = useState<StudioBg3dWebtoonUniverseId>("school-romance");
@@ -187,29 +201,21 @@ export function StudioBg3dWebtoonBackgroundPicker({
   const [selectedDioramaId, setSelectedDioramaId] = useState<string>(
     STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES[0]!.id,
   );
-  const [selectedVarcoPropIds, setSelectedVarcoPropIds] = useState<readonly string[]>([
-    "prop_school_desk_chair",
-    "prop_school_steel_lockers",
-  ]);
-  const [selectedReaCompetitorId, setSelectedReaCompetitorId] =
-    useState<StudioBg3dReaCompetitorId>("acon3d-carpenstreet");
+  const [pickedPropIds, setPickedPropIds] = useState<readonly string[] | null>(null);
+  const selectedPropIds = pickedPropIds ?? suggestDioramaProps(selectedDioramaId);
+  const [style, setStyle] = useState(STUDIO_BG3D_REA_COMPETITOR_PROFILES[0]);
   const bg3dTripoModels = GEN3D_MCP_GENERATED_MODELS.filter((m) => m.domain === "bg3d");
   const [selectedTripoBgId, setSelectedTripoBgId] = useState<string>(
     bg3dTripoModels[0]?.id ?? "tripo3d-p2-bg-street-cafe-kit",
   );
   const activeTripoBgModel =
     bg3dTripoModels.find((m) => m.id === selectedTripoBgId) ?? bg3dTripoModels[0]!;
-  const activeTripoCalibration = getStudioBg3dTripoGlbCalibration(activeTripoBgModel.id);
   const [enabledTripoPartIds, setEnabledTripoPartIds] = useState<readonly string[]>(() =>
     activeTripoBgModel.customizableParts.map((p) => p.id),
   );
-  const activeReaCompetitor =
-    STUDIO_BG3D_REA_COMPETITOR_PROFILES.find((c) => c.id === selectedReaCompetitorId) ??
-    STUDIO_BG3D_REA_COMPETITOR_PROFILES[0]!;
-
   const selectedDioramaPlan = evaluateAsset3dDioramaScenePlacement({
     dioramaId: selectedDioramaId,
-    propIds: selectedVarcoPropIds,
+    propIds: selectedPropIds,
   });
 
   const selectedUniverse = getStudioBg3dWebtoonUniverse(universeId);
@@ -252,144 +258,97 @@ export function StudioBg3dWebtoonBackgroundPicker({
     );
   };
 
-  const buildWorldUniverse = () => {
-    const built: { current: StudioBg3dWorldBuildResult | null; anchorX: number } = {
-      current: null,
-      anchorX: 0,
-    };
-    const accepted = onBuild((existingCount) => {
-      const world = instantiateStudioBg3dWebtoonWorld({
-        universeId,
-        sliders: blendedSliders,
-        moodId,
-        existingCount,
-      });
-      built.current = world;
-      built.anchorX = existingCount > 0 ? existingCount * (world.roomSpec.width / 6) : 0;
-      return world.primitives;
-    });
-    const result = built.current;
-    setNotice(
-      accepted && result
-        ? {
-            kind: "built",
-            label: selectedUniverse.labelKo,
-            objectCount: result.primitives.length,
-            hiddenWalls: summarizeStudioBg3dHiddenWalls(result.primitives),
-            wallsRestored: false,
-            anchorX: built.anchorX,
-          }
-        : { kind: "failed" },
-    );
-  };
-
-  const buildVarcoDioramaAndProps = () => {
-    const mapped = mapVarcoDioramaToWorldUniverseAndMood(selectedDioramaPlan.diorama);
-    const built: { primitives: BgPrimitive[]; anchorX: number } = {
-      primitives: [],
-      anchorX: 0,
-    };
-    const accepted = onBuild((existingCount) => {
-      const world = instantiateStudioBg3dWebtoonWorld({
-        universeId: mapped.universeId,
-        sliders: blendedSliders,
-        moodId: mapped.moodId,
-        existingCount,
-      });
-      const anchorX = existingCount > 0 ? existingCount * (world.roomSpec.width / 6) : 0;
-
-      // 디오라마 시그니처 건축 디테일 파츠 결합 (varco3d-diorama-detail)
-      const dioramaStageDetailItems = buildAsset3dDioramaDetailedPrimitives(
-        selectedDioramaPlan.diorama,
-        { competitorId: selectedReaCompetitorId },
-      ).filter((item) => item.tags?.includes("varco3d-diorama-detail"));
-      const dioramaDetailPrims = toBgPrimitives(dioramaStageDetailItems).map((prim, idx) => ({
-        ...prim,
-        id: `${prim.id}_${existingCount + idx}`,
-        position: [
-          Number((prim.position[0] + anchorX).toFixed(3)),
-          prim.position[1],
-          prim.position[2],
-        ] as [number, number, number],
-      }));
-
-      // 각 한국형 소품을 단일 박스 대신 다중 세부 파츠(Anchor 1개 + 상세 파츠 5~7개)로 생성
-      const propPrimitives: BgPrimitive[] = selectedDioramaPlan.props.flatMap((prop, index) => {
-        const offsetX = (index - (selectedDioramaPlan.props.length - 1) / 2) * 1.85;
-        const detailedItems = buildAsset3dPropDetailedPrimitives(
-          prop,
-          [anchorX + offsetX, 0.6],
-          `varco3d_prop_${existingCount}_${index}`,
-        );
-        return toBgPrimitives(detailedItems).map((prim) =>
-          prim.tags?.includes("varco3d-prop")
-            ? {
-                ...prim,
-                name: `${prop.labelKo} (VARCO 3D)`,
-                color: STUDIO_BG3D_MOOD_PALETTES[mapped.moodId].propAccentColor,
-                componentRef: { id: prop.id, name: prop.labelKo },
-                tags: ["varco3d-prop", prop.category, prop.meshTaskId],
-              }
-            : prim,
-        );
-      });
-
-      built.primitives = [...world.primitives, ...dioramaDetailPrims, ...propPrimitives];
-      built.anchorX = anchorX;
+  // 세 가지 배치 경로가 새 도형 한 묶음만 연출하고 같은 Undo 경계를 쓴다.
+  const placeSet = (
+    label: string,
+    plan: (existingCount: number, direction: StudioBg3dSetDirection) =>
+      { readonly primitives: BgPrimitive[]; readonly anchorX: number } | null,
+  ) => {
+    const built: { primitives: BgPrimitive[]; anchorX: number } = { primitives: [], anchorX: 0 };
+    const accepted = onBuild((existingCount, view) => {
+      const next = plan(existingCount, { style, view, autoCutaway });
+      if (!next) return [];
+      built.anchorX = next.anchorX;
+      built.primitives = tintStudioBg3dSetParts(next.primitives, style);
       return built.primitives;
-    });
+    }, { labelKo: `${label} · ${style.set.labelKo}`, selectAll: true, immediateHistory: true });
     setNotice(
       accepted && built.primitives.length > 0
         ? {
-            kind: "built",
-            label: `${selectedDioramaPlan.diorama.labelKo} (+소품 ${selectedDioramaPlan.props.length}종)`,
-            objectCount: built.primitives.length,
+            kind: "built", label, objectCount: built.primitives.length,
             hiddenWalls: summarizeStudioBg3dHiddenWalls(built.primitives),
-            wallsRestored: false,
-            anchorX: built.anchorX,
+            wallsRestored: false, anchorX: built.anchorX, wholeSetSelected: true,
           }
         : { kind: "failed" },
     );
   };
 
-  const buildTripoBgKitAndWorld = () => {
-    const built: { primitives: BgPrimitive[]; anchorX: number } = {
-      primitives: [],
-      anchorX: 0,
-    };
-    const accepted = onBuild((existingCount) => {
-      const world = instantiateStudioBg3dWebtoonWorld({
-        universeId,
-        sliders: blendedSliders,
-        moodId,
-        existingCount,
+  const buildWorldUniverse = () => placeSet(selectedUniverse.labelKo, (existingCount, direction) =>
+    instantiateStudioBg3dWebtoonWorld({
+      universeId, sliders: blendedSliders, moodId, existingCount, direction,
+    }));
+
+  const buildDioramaAndProps = () => {
+    const { diorama, props, mappedBg3dTemplateId } = selectedDioramaPlan;
+    const mapped = mapDioramaToWorldUniverseAndMood(diorama);
+    const palette = STUDIO_BG3D_MOOD_PALETTES[moodId];
+    placeSet(`${diorama.labelKo} (+소품 ${props.length}종)`, (existingCount, direction) => {
+      const corridor = mappedBg3dTemplateId === "corridor";
+      let primitives: BgPrimitive[];
+      let anchorX: number;
+      if (corridor) {
+        const entry = getStudioBg3dWebtoonBackground("corridor");
+        if (entry?.kind !== "room") return null;
+        const hall = planStudioBg3dSetRoom({
+          ...entry.spec, floorColor: palette.floorColor, wallColor: palette.wallColor,
+        }, existingCount, diorama, direction);
+        primitives = hall.primitives;
+        anchorX = hall.anchorX;
+      } else {
+        const world = instantiateStudioBg3dWebtoonWorld({
+          universeId: mapped.universeId, sliders: blendedSliders, moodId, existingCount, direction,
+        });
+        anchorX = world.anchorX;
+        const details = buildAsset3dDioramaDetailedPrimitives(diorama, { competitorId: style.id });
+        primitives = fitStudioBg3dSetDecor(world, toBgPrimitives(details), existingCount);
+      }
+
+      props.forEach((prop, index) => {
+        // 양쪽 끝의 빈 벽에 붙여 교실 문 4개와 중앙 통로를 비운다.
+        const desk = corridor && prop.id === "prop_school_desk_chair";
+        const locker = corridor && prop.id === "prop_school_steel_lockers";
+        const x = desk ? -6.5 : locker ? 6.45 : (index - (props.length - 1) / 2) * 1.85;
+        const z = desk ? -0.69 : locker ? -0.84 : 0.6;
+        const parts = buildAsset3dPropDetailedPrimitives(prop, [anchorX + x, z], `varco3d_prop_${existingCount}_${index}`);
+        for (const prim of toBgPrimitives(parts)) {
+          primitives.push(prim.tags?.includes("varco3d-prop") ? {
+            ...prim,
+            color: desk || locker ? prim.color : palette.propAccentColor,
+            componentRef: { id: prop.id, name: prop.labelKo },
+            tags: ["varco3d-prop", prop.category, prop.id],
+          } : prim);
+        }
       });
-      const anchorX = existingCount > 0 ? existingCount * (world.roomSpec.width / 6) : 0;
-      const tripoKitItems = buildTripoBg3dProceduralTwinPrimitives(activeTripoBgModel.id, {
-        enabledPartIds: enabledTripoPartIds,
-        anchorXZ: [anchorX, -0.8],
-      });
-      const tripoKitPrims = toBgPrimitives(tripoKitItems).map((prim, idx) => ({
-        ...prim,
-        id: `${prim.id}_${existingCount + idx}`,
-      }));
-      built.primitives = [...world.primitives, ...tripoKitPrims];
-      built.anchorX = anchorX;
-      return built.primitives;
+      return { primitives, anchorX };
     });
-    setNotice(
-      accepted && built.primitives.length > 0
-        ? {
-            kind: "built",
-            label: `${activeTripoBgModel.nameKo} (${enabledTripoPartIds.length}파츠)`,
-            objectCount: built.primitives.length,
-            hiddenWalls: summarizeStudioBg3dHiddenWalls(built.primitives),
-            wallsRestored: false,
-            anchorX: built.anchorX,
-          }
-        : { kind: "failed" },
-    );
   };
+
+  const buildTripoBgKitAndWorld = () => placeSet(
+    `${kitLabel(activeTripoBgModel.nameKo)} (${enabledTripoPartIds.length}파츠)`,
+    (existingCount, direction) => {
+      const world = instantiateStudioBg3dWebtoonWorld({
+        universeId, sliders: blendedSliders, moodId, existingCount, direction,
+      });
+      const items = buildTripoBg3dProceduralTwinPrimitives(activeTripoBgModel.id, {
+        enabledPartIds: enabledTripoPartIds, anchorXZ: [world.anchorX, -0.8],
+      });
+      const kit = toBgPrimitives(items).map((prim, idx) => ({
+        ...prim, id: `${prim.id}_${existingCount + idx}`,
+        name: kitLabel(prim.name ?? activeTripoBgModel.nameKo),
+      }));
+      return { primitives: [...world.primitives, ...kit], anchorX: world.anchorX };
+    },
+  );
 
   const toggleTripoPart = (partId: string) => {
     setEnabledTripoPartIds((prev) => {
@@ -400,10 +359,11 @@ export function StudioBg3dWebtoonBackgroundPicker({
     });
   };
 
-  const toggleVarcoProp = (propId: string) => {
-    setSelectedVarcoPropIds((prev) =>
-      prev.includes(propId) ? prev.filter((id) => id !== propId) : [...prev, propId],
-    );
+  const togglePropSelection = (propId: string) => {
+    setPickedPropIds((previous) => {
+      const ids = previous ?? selectedPropIds;
+      return ids.includes(propId) ? ids.filter((id) => id !== propId) : [...ids, propId];
+    });
   };
 
   const restoreWalls = () => {
@@ -464,7 +424,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-bold text-fg">
-            3D 세이퍼 웹툰 세계관 ({STUDIO_BG3D_WEBTOON_UNIVERSES.length}종 · VARCO 히어로 소품)
+            {bt("웹툰 배경과 소품", "Webtoon sets and props")} ({STUDIO_BG3D_WEBTOON_UNIVERSES.length})
           </span>
           <button
             type="button"
@@ -472,9 +432,9 @@ export function StudioBg3dWebtoonBackgroundPicker({
             aria-expanded={shaperOpen}
             data-testid="bg3d-world-shaper-toggle"
             onClick={() => setShaperOpen((prev) => !prev)}
-            className="rounded-md border border-line bg-panel px-2 py-0.5 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45"
+            className="min-h-11 min-w-11 rounded-md border border-line bg-panel px-2 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg disabled:opacity-45"
           >
-            {shaperOpen ? "세계관 접기" : "세계관 8종 열기"}
+            {shaperOpen ? bt("배경 목록 접기", "Hide sets") : bt("배경 고르기", "Choose a set")}
           </button>
         </div>
 
@@ -483,11 +443,11 @@ export function StudioBg3dWebtoonBackgroundPicker({
             data-testid="bg3d-world-shaper-section"
             className="mt-2 space-y-2 border-t border-line/60 pt-2"
           >
-            <div className="grid grid-cols-2 gap-1.5">
-              <label className="text-xs font-semibold text-fg-3">
-                웹툰 세계관 (8종)
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9rem),1fr))] gap-1.5">
+              <label className="min-w-0 text-xs font-semibold text-fg-2">
+                {bt("공간", "Location")}
                 <select
-                  aria-label="웹툰 세계관 선택"
+                  aria-label={bt("웹툰 세계관 선택", "Choose a location")}
                   data-testid="bg3d-world-shaper-universe-select"
                   disabled={disabled}
                   value={universeId}
@@ -497,25 +457,25 @@ export function StudioBg3dWebtoonBackgroundPicker({
                     setUniverseId(nextId);
                     setMoodId(nextUni.defaultMood);
                   }}
-                  className="mt-0.5 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
+                  className="mt-0.5 min-h-11 w-full min-w-0 rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
                 >
                   {STUDIO_BG3D_WEBTOON_UNIVERSES.map((uni) => (
                     <option key={uni.id} value={uni.id}>
-                      [{uni.genreTagKo}] {uni.labelKo}
+                      {uni.labelKo}
                     </option>
                   ))}
                 </select>
               </label>
 
-              <label className="text-xs font-semibold text-fg-3">
-                시간대·무드 팔레트 (6종)
+              <label className="min-w-0 text-xs font-semibold text-fg-2">
+                {bt("기본 색감", "Base palette")}
                 <select
-                  aria-label="무드 팔레트 선택"
+                  aria-label={bt("무드 팔레트 선택", "Choose a base palette")}
                   data-testid="bg3d-world-shaper-mood-select"
                   disabled={disabled}
                   value={moodId}
                   onChange={(event) => setMoodId(event.target.value as StudioBg3dMoodId)}
-                  className="mt-0.5 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
+                  className="mt-0.5 min-h-11 w-full min-w-0 rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
                 >
                   {STUDIO_BG3D_MOOD_IDS.map((mId) => (
                     <option key={mId} value={mId}>
@@ -526,34 +486,41 @@ export function StudioBg3dWebtoonBackgroundPicker({
               </label>
             </div>
 
-            <label className="block text-xs font-semibold text-fg-3">
-              공간 규모·밀도 보간 ({blendPercent}%) · {previewWorldSpec.width}m × {previewWorldSpec.depth}m × 층고 {previewWorldSpec.wallHeight}m
+            <label className="block text-xs font-semibold text-fg-2 [word-break:keep-all]">
+              {bt("공간 크기와 밀도", "Room size and density")} ({blendPercent}%) · {previewWorldSpec.width}m × {previewWorldSpec.depth}m × {previewWorldSpec.wallHeight}m
               <input
                 type="range"
                 min={0}
                 max={100}
                 step={5}
                 disabled={disabled}
-                aria-label="공간 규모 및 밀도 보간"
+                aria-label={bt("공간 크기와 밀도", "Room size and density")}
                 data-testid="bg3d-world-shaper-blend-range"
                 value={blendPercent}
                 onChange={(event) => setBlendPercent(Number(event.target.value))}
-                className="mt-1 w-full accent-accent"
+                className="min-h-11 w-full accent-accent"
               />
             </label>
 
-            <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
-              <span className="truncate">
-                히어로 슬롯: <strong className="text-fg">{selectedUniverse.varcoPropSlot.labelKo}</strong>
+            <StudioBg3dSetStylePicker
+              value={style}
+              onChange={setStyle}
+              palette={STUDIO_BG3D_MOOD_PALETTES[moodId]}
+              disabled={disabled}
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2 [word-break:keep-all]">
+              <span>
+                {bt("대표 소품", "Featured prop")} · <strong className="text-fg">{selectedUniverse.varcoPropSlot.labelKo}</strong>
               </span>
               <button
                 type="button"
                 disabled={disabled}
                 data-testid="bg3d-world-shaper-build-btn"
                 onClick={buildWorldUniverse}
-                className="shrink-0 rounded border border-accent/60 bg-accent-soft px-2.5 py-1 text-xs font-bold text-accent hover:bg-accent/20 disabled:opacity-45"
+                className="min-h-11 min-w-11 rounded-md border border-accent/60 bg-accent-soft px-2.5 py-1 text-xs font-bold text-fg hover:bg-accent/20 disabled:opacity-45"
               >
-                선택 세계관 장면에 배치
+                {bt("공간 배치", "Place room")}
               </button>
             </div>
 
@@ -561,17 +528,10 @@ export function StudioBg3dWebtoonBackgroundPicker({
               data-testid="bg3d-varco3d-diorama-catalog-section"
               className="mt-2 space-y-1.5 rounded-lg border border-line/60 bg-card/90 p-2 shadow-sm"
             >
-              <label className="block text-xs font-semibold text-fg-3">
-                <span className="flex items-center justify-between gap-1.5">
-                  <span>
-                    아이소메트릭 디오라마 ({STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.length}종)
-                  </span>
-                  <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold leading-none text-accent">
-                    FOV {selectedDioramaPlan.diorama.cameraFovDeg}° · {selectedDioramaPlan.diorama.ambientKelvin}K
-                  </span>
-                </span>
+              <label className="block min-w-0 text-xs font-semibold text-fg-2">
+                {bt("도형으로 만드는 배경", "Editable 3D sets")} ({STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.length})
                 <select
-                  aria-label="아이소메트릭 디오라마 선택"
+                  aria-label={bt("도형 배경 선택", "Choose an editable set")}
                   data-testid="bg3d-varco3d-diorama-select"
                   disabled={disabled}
                   value={selectedDioramaId}
@@ -582,28 +542,28 @@ export function StudioBg3dWebtoonBackgroundPicker({
                       (item) => item.id === nextId,
                     );
                     if (diorama) {
-                      const mapped = mapVarcoDioramaToWorldUniverseAndMood(diorama);
+                      const mapped = mapDioramaToWorldUniverseAndMood(diorama);
                       setUniverseId(mapped.universeId);
                       setMoodId(mapped.moodId);
                     }
                   }}
-                  className="mt-1 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
+                  className="mt-1 min-h-11 w-full min-w-0 rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
                 >
                   {STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES.map((scene) => (
                     <option key={scene.id} value={scene.id}>
-                      {scene.labelKo} (FOV {scene.cameraFovDeg}° · {scene.ambientKelvin}K)
+                      {scene.labelKo}
                     </option>
                   ))}
                 </select>
               </label>
 
               <div
-                className="flex max-h-20 flex-wrap gap-1 overflow-y-auto rounded border border-line/50 bg-panel/60 p-1"
+                className="flex max-h-28 flex-wrap gap-1 overflow-y-auto rounded border border-line/50 bg-panel/60 p-1"
                 role="group"
-                aria-label="한국 웹툰 소품 선택"
+                aria-label={bt("한국 웹툰 소품 선택", "Choose props")}
               >
                 {STUDIO_ASSET3D_WEBTOON_PROP_ASSETS.map((prop) => {
-                  const active = selectedVarcoPropIds.includes(prop.id);
+                  const active = selectedPropIds.includes(prop.id);
                   return (
                     <button
                       key={prop.id}
@@ -611,8 +571,8 @@ export function StudioBg3dWebtoonBackgroundPicker({
                       disabled={disabled}
                       aria-pressed={active}
                       data-testid={`bg3d-varco3d-prop-${prop.id}`}
-                      onClick={() => toggleVarcoProp(prop.id)}
-                      className={`rounded border px-1.5 py-0.5 text-xs transition-colors ${
+                      onClick={() => togglePropSelection(prop.id)}
+                      className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs transition-colors [word-break:keep-all] ${
                         active
                           ? "border-accent bg-accent-soft font-semibold text-fg"
                           : "border-line bg-card text-fg-3"
@@ -624,73 +584,31 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 })}
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
-                <span data-testid="bg3d-varco3d-diorama-summary" className="truncate">
-                  선택 소품 <strong className="text-fg">{selectedDioramaPlan.props.length}종</strong> ({selectedDioramaPlan.totalFootprintAreaSqMeters}㎡)
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
+                <span data-testid="bg3d-varco3d-diorama-summary" className="[word-break:keep-all]">
+                  {bt("선택 소품", "Selected props")} <strong className="text-fg">{selectedDioramaPlan.props.length}</strong> ({selectedDioramaPlan.totalFootprintAreaSqMeters}㎡)
                 </span>
                 <button
                   type="button"
                   disabled={disabled}
                   data-testid="bg3d-varco3d-diorama-build-btn"
-                  onClick={buildVarcoDioramaAndProps}
-                  className="shrink-0 rounded-md border border-accent bg-accent px-2.5 py-1 text-xs font-bold text-on-accent shadow-sm transition-opacity hover:opacity-95 disabled:opacity-45"
+                  onClick={buildDioramaAndProps}
+                  className="min-h-11 shrink-0 rounded-md border border-accent bg-accent px-2.5 py-1 text-xs font-bold text-on-accent shadow-sm transition-opacity hover:opacity-95 disabled:opacity-45"
                 >
-                  선택 디오라마·소품 장면에 배치
+                  {bt("배경과 소품 배치", "Place set and props")}
                 </button>
               </div>
             </div>
 
-            {/* 3D 배경 스타일 프리셋 (8종) & 배경 키트 (17종) */}
             <div
               data-testid="bg3d-tripo-and-rea-catalog-section"
-              className="mt-2 space-y-1.5 rounded-lg border border-line/60 bg-card/90 p-2"
+              className="mt-2 min-w-0 space-y-1.5 rounded-lg border border-line/60 bg-card/90 p-2"
             >
-              <label className="block text-xs font-semibold text-fg-3">
-                <span className="flex items-center justify-between gap-1.5">
-                  <span>
-                    웹툰 3D 배경 스타일 프리셋 ({STUDIO_BG3D_REA_COMPETITOR_PROFILES.length}종)
-                  </span>
-                  <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
-                    외곽선 {activeReaCompetitor.toonRenderProfile.silhouetteLineMm}mm · {activeReaCompetitor.toonRenderProfile.shadowRampSteps}단 톤
-                  </span>
-                </span>
+              <label className="block text-xs font-semibold text-fg-2">
+                {bt("Tripo 배경 구도 연습", "Tripo layout studies")} ({bg3dTripoModels.length})
                 <select
-                  aria-label="웹툰 3D 배경 스타일 프리셋 선택"
-                  data-testid="bg3d-rea-competitor-select"
-                  disabled={disabled}
-                  value={selectedReaCompetitorId}
-                  onChange={(event) =>
-                    setSelectedReaCompetitorId(event.target.value as StudioBg3dReaCompetitorId)
-                  }
-                  className="mt-1 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
-                >
-                  {STUDIO_BG3D_REA_COMPETITOR_PROFILES.map((comp) => (
-                    <option key={comp.id} value={comp.id}>
-                      {comp.serviceNameKo} (FOV {comp.cameraPreset.fovDeg}° · {comp.toonRenderProfile.ambientKelvin}K)
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <div
-                data-testid="bg3d-rea-competitor-readout"
-                className="rounded border border-line/50 bg-panel/60 px-2 py-1 text-xs text-fg-3"
-              >
-                <span className="font-semibold text-fg-2">{activeReaCompetitor.coreStrengthKo}</span>
-                <span className="ml-1 text-fg-3">
-                  ({activeReaCompetitor.reverseEngineeredSystemsKo[0]})
-                </span>
-              </div>
-
-              <label className="block pt-1 text-xs font-semibold text-fg-3">
-                <span className="flex items-center justify-between gap-1.5">
-                  <span>Tripo 3D 배경 키트 ({bg3dTripoModels.length}종 · 휴먼스케일 보정)</span>
-                  <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-semibold text-accent">
-                    {activeTripoCalibration.calibratedScale}x 스케일 · GLBForge {activeTripoBgModel.glbforgeScore}점
-                  </span>
-                </span>
-                <select
-                  aria-label="Tripo 3D 배경 키트 선택"
+                  aria-label={bt("Tripo 배경 구도 선택", "Choose a Tripo layout")}
+                  aria-describedby={layoutHint}
                   data-testid="bg3d-tripo3d-kit-select"
                   disabled={disabled}
                   value={selectedTripoBgId}
@@ -702,20 +620,23 @@ export function StudioBg3dWebtoonBackgroundPicker({
                       setEnabledTripoPartIds(nextModel.customizableParts.map((p) => p.id));
                     }
                   }}
-                  className="mt-1 w-full rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
+                  className="mt-1 min-h-11 w-full min-w-0 rounded border border-line bg-panel px-1.5 py-1 text-xs text-fg"
                 >
                   {bg3dTripoModels.map((model) => (
                     <option key={model.id} value={model.id}>
-                      {model.nameKo} ({model.triangles.toLocaleString("ko-KR")} Tri)
+                      {kitLabel(model.nameKo)}
                     </option>
                   ))}
                 </select>
               </label>
 
+              <p id={layoutHint} className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
+                {bt("선택한 부분의 위치와 크기를 간단한 도형으로 잡아 봐요.", "Use simple shapes to block out the selected parts.")}
+              </p>
               <div
                 className="flex flex-wrap gap-1 rounded border border-line/50 bg-panel/60 p-1"
                 role="group"
-                aria-label="Tripo 3D 배경 키트 시맨틱 파츠 선택"
+                aria-label={bt("Tripo 배경에 넣을 부분", "Parts to include in the Tripo layout")}
               >
                 {activeTripoBgModel.customizableParts.map((part) => {
                   const active = enabledTripoPartIds.includes(part.id);
@@ -727,7 +648,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
                       aria-pressed={active}
                       data-testid={`bg3d-tripo3d-part-${part.id}`}
                       onClick={() => toggleTripoPart(part.id)}
-                      className={`rounded border px-1.5 py-0.5 text-xs transition-colors ${
+                      className={`min-h-11 min-w-11 rounded border px-2 py-1 text-xs transition-colors [word-break:keep-all] ${
                         active
                           ? "border-accent bg-accent-soft font-semibold text-fg"
                           : "border-line bg-card text-fg-3"
@@ -739,18 +660,18 @@ export function StudioBg3dWebtoonBackgroundPicker({
                 })}
               </div>
 
-              <div className="flex items-center justify-between gap-2 text-xs text-fg-3">
-                <span data-testid="bg3d-tripo3d-kit-summary" className="truncate">
-                  활성 파츠 <strong className="text-fg">{enabledTripoPartIds.length}/{activeTripoBgModel.customizableParts.length}개</strong> · {activeTripoBgModel.fileName}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-2">
+                <span data-testid="bg3d-tripo3d-kit-summary">
+                  {bt("선택한 부분", "Parts selected")} <strong className="text-fg">{enabledTripoPartIds.length}/{activeTripoBgModel.customizableParts.length}</strong>
                 </span>
                 <button
                   type="button"
                   disabled={disabled}
                   data-testid="bg3d-tripo3d-kit-build-btn"
                   onClick={buildTripoBgKitAndWorld}
-                  className="shrink-0 rounded-md border border-accent bg-accent px-2.5 py-1 text-xs font-bold text-canvas transition-opacity hover:opacity-95 disabled:opacity-45"
+                  className="min-h-11 min-w-11 rounded-md border border-accent bg-accent px-2.5 py-1 text-xs font-bold text-on-accent transition-opacity hover:opacity-95 disabled:opacity-45"
                 >
-                  선택 Tripo 배경 키트 장면에 배치
+                  {bt("연습용 도형 배치", "Place layout shapes")}
                 </button>
               </div>
             </div>
@@ -791,7 +712,7 @@ export function StudioBg3dWebtoonBackgroundPicker({
         message={message}
         disabled={disabled}
         onRestoreWalls={built && built.hiddenWalls.ids.length > 0 && !built.wallsRestored && onShowParts ? restoreWalls : undefined}
-        onFocusBuilt={built && built.anchorX > 0 ? onFocusBuilt : undefined}
+        onFocusBuilt={built && (built.wholeSetSelected || built.anchorX > 0) ? onFocusBuilt : undefined}
       />
     </section>
   );

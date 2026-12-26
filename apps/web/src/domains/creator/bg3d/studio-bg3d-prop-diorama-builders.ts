@@ -1,14 +1,9 @@
 /**
- * VARCO 3D 한국형 웹툰 소품(21종) 및 아이소메트릭 디오라마(22종) 다중 파츠 프로시저럴 빌더.
- *
- * 단일 박스 플레이스홀더를 대체하여, 각 소품은 대표(Anchor) 1개 + 세부 구조 파츠 4~7개로,
- * 각 디오라마는 컷어웨이 3면 쉘 + 걸레받이·코니스 몰딩 + REA 천장 조명·창호 + 장르별 시그니처 구조물로
- * 합성해 실제 웹툰 배경 원고에 즉시 사용할 수 있는 밀도를 제공한다.
+ * 장면에서 바로 편집할 수 있는 도형으로 웹툰 소품과 디오라마를 만든다.
+ * 기존 원고의 선택·그룹 연결을 위해 componentRef와 태그의 식별자는 유지한다.
  */
-
 import {
   STUDIO_ASSET3D_ISOMETRIC_DIORAMA_SCENES,
-  STUDIO_ASSET3D_LOCAL_GLB_ASSETS,
   STUDIO_ASSET3D_WEBTOON_PROP_ASSETS,
   type StudioAsset3dIsometricDioramaEntry,
   type StudioAsset3dWebtoonPropEntry,
@@ -16,7 +11,6 @@ import {
 import {
   makeReaBg3dPrim,
   STUDIO_BG3D_REA_COMPETITOR_PROFILES,
-  type Bg3dGlbItem,
   type Bg3dPrimitiveItem,
   type Bg3dPrimitiveShape,
   type StudioBg3dReaCompetitorId,
@@ -35,14 +29,7 @@ interface SubPartBlueprint {
   readonly rotation?: Vec3;
 }
 
-/**
- * VARCO 3D 한국형 웹툰 소품 21종을 단일 박스 대신 실제 웹툰 원고에 즉시 쓸 수 있는
- * 다중 파츠(Anchor 1개 + 세부 구조물 4~7개)로 생성한다.
- *
- * 중요 불변식:
- * - 각 소품당 정확히 1개의 대표(anchor) 프리미티브만 `tags: ["varco3d-prop", prop.category, prop.id]`를 가진다.
- * - 나머지 세부 파츠는 `tags: ["varco3d-prop-detail", prop.category, prop.id]`를 가진다.
- */
+/** 소품마다 선택 기준이 되는 대표 도형 하나와 나머지 세부 도형을 구분한다. */
 export function buildAsset3dPropDetailedPrimitives(
   prop: StudioAsset3dWebtoonPropEntry,
   anchorCenterXZ: readonly [number, number],
@@ -99,31 +86,51 @@ export function buildAsset3dPropDetailedPrimitives(
   };
 
   switch (prop.id) {
-    case "prop_school_desk_chair":
+    case "prop_school_desk_chair": {
+      // 실제 크기 68×79cm 안에 의자를 밀어 넣되 좌판·등받이·상판이 모두 철제 프레임과 닿게 한다.
+      const supports: SubPartBlueprint[] = [];
+      for (const side of [-1, 1]) {
+        const frame = (suffix: string, x: number, z: number, bottom: number, top: number) => {
+          supports.push({
+            suffix: `${suffix}-${side < 0 ? "l" : "r"}`, shape: "cylinder", color: "#556373",
+            relPos: [x * side, (bottom + top) / 2, z], relScale: [0.032, top - bottom, 0.032],
+            roughness: 0.38, metalness: 0.55,
+          });
+        };
+        frame("desk-leg-front", 0.285, 0.036, 0, 0.71);
+        frame("desk-leg-back", 0.285, -0.342, 0, 0.71);
+        frame("chair-leg-front", 0.174, 0.035, 0, 0.41);
+        frame("chair-leg-back", 0.174, 0.348, 0, 0.41);
+        frame("chair-upright", 0.174, 0.348, 0.45, 0.734);
+      }
       return emit(
-        { shape: "box", pos: [cx, 0.73, cz - 0.12], scale: [0.68, 0.05, 0.48], color: "#d4a373", roughness: 0.45, metalness: 0.08 },
+        { shape: "box", pos: [cx, 0.73, cz - 0.155], scale: [0.68, 0.04, 0.48], color: "#d4a373", roughness: 0.45, metalness: 0.08 },
         [
-          { suffix: "book-box", shape: "box", relPos: [0, 0.64, -0.12], relScale: [0.58, 0.11, 0.4], color: "#94a3b8", roughness: 0.4, metalness: 0.45 },
-          { suffix: "desk-leg-l", shape: "box", relPos: [-0.28, 0.36, -0.12], relScale: [0.05, 0.7, 0.42], color: "#64748b", roughness: 0.35, metalness: 0.6 },
-          { suffix: "desk-leg-r", shape: "box", relPos: [0.28, 0.36, -0.12], relScale: [0.05, 0.7, 0.42], color: "#64748b", roughness: 0.35, metalness: 0.6 },
-          { suffix: "chair-seat", shape: "box", relPos: [0, 0.44, 0.24], relScale: [0.44, 0.05, 0.42], color: "#b5835a", roughness: 0.48, metalness: 0.08 },
-          { suffix: "chair-back", shape: "box", relPos: [0, 0.68, 0.43], relScale: [0.44, 0.28, 0.05], color: "#b5835a", roughness: 0.48, metalness: 0.08 },
-          { suffix: "chair-base", shape: "box", relPos: [0, 0.22, 0.24], relScale: [0.4, 0.42, 0.38], color: "#475569", roughness: 0.35, metalness: 0.6 },
-          { suffix: "textbook", shape: "box", relPos: [-0.1, 0.77, -0.1], relScale: [0.22, 0.03, 0.28], color: "#f8fafc", roughness: 0.6, metalness: 0.02 },
+          ...supports,
+          { suffix: "book-box", shape: "box", relPos: [0, 0.651, -0.155], relScale: [0.53, 0.118, 0.4], color: "#94a3b8", roughness: 0.4, metalness: 0.45 },
+          { suffix: "chair-seat", shape: "box", relPos: [0, 0.43, 0.187], relScale: [0.42, 0.04, 0.39], color: "#bd8b62", roughness: 0.48, metalness: 0.08 },
+          { suffix: "chair-back", shape: "box", relPos: [0, 0.7, 0.38], relScale: [0.42, 0.16, 0.032], color: "#bd8b62", roughness: 0.48, metalness: 0.08 },
+          { suffix: "textbook", shape: "box", relPos: [-0.1, 0.765, -0.15], relScale: [0.22, 0.03, 0.28], color: "#f8fafc", roughness: 0.6, metalness: 0.02, rotation: [0, -0.12, 0] },
         ],
       );
+    }
 
-    case "prop_school_steel_lockers":
-      return emit(
-        { shape: "box", pos: [cx, fh * 0.5, cz], scale: [fw, fh, fd], color: "#cbd5e1", roughness: 0.38, metalness: 0.52 },
-        [
-          { suffix: "door-col1", shape: "box", relPos: [-fw * 0.31, fh * 0.52, fd * 0.51], relScale: [fw * 0.29, fh * 0.88, 0.03], color: "#94a3b8", roughness: 0.34, metalness: 0.58 },
-          { suffix: "door-col2", shape: "box", relPos: [0, fh * 0.52, fd * 0.51], relScale: [fw * 0.29, fh * 0.88, 0.03], color: "#94a3b8", roughness: 0.34, metalness: 0.58 },
-          { suffix: "door-col3", shape: "box", relPos: [fw * 0.31, fh * 0.52, fd * 0.51], relScale: [fw * 0.29, fh * 0.88, 0.03], color: "#94a3b8", roughness: 0.34, metalness: 0.58 },
-          { suffix: "vent-strip", shape: "box", relPos: [0, fh * 0.82, fd * 0.53], relScale: [fw * 0.86, 0.08, 0.02], color: "#475569", roughness: 0.3, metalness: 0.65 },
-          { suffix: "handle-row", shape: "box", relPos: [0, fh * 0.5, fd * 0.53], relScale: [fw * 0.82, 0.05, 0.03], color: "#1e293b", roughness: 0.25, metalness: 0.7 },
-        ],
-      );
+    case "prop_school_steel_lockers": {
+      const doors: SubPartBlueprint[] = [];
+      for (const col of [-1, 0, 1]) {
+        const x = col * fw / 3;
+        const panel = (suffix: string, dx: number, y: number, width: number, height: number, color: string) => {
+          doors.push({ suffix: `${suffix}-${col + 2}`, shape: "box", color, roughness: 0.46, metalness: 0.42,
+            relPos: [x + dx, y, fd / 2 + (suffix === "door" ? 0.015 : 0.045)], relScale: [width, height, 0.03] });
+        };
+        panel("door", 0, fh / 2 + 0.025, fw / 3 - 0.015, fh - 0.11, "#a2b6c1");
+        panel("label", 0, fh - 0.16, 0.14, 0.055, "#f3f0df");
+        panel("vent-top", 0, fh - 0.26, 0.22, 0.03, "#536878");
+        panel("vent-bottom", 0, fh - 0.32, 0.22, 0.03, "#536878");
+        panel("handle", -0.128, 0.95, 0.04, 0.15, "#334453");
+      }
+      return emit({ shape: "box", pos: [cx, fh / 2, cz], scale: [fw, fh, fd], color: "#657785", roughness: 0.38, metalness: 0.52 }, doors);
+    }
 
     case "prop_commuter_bicycle":
       return emit(
@@ -366,11 +373,7 @@ export function buildAsset3dPropDetailedPrimitives(
   }
 }
 
-/**
- * VARCO 3D 아이소메트릭 디오라마 22종을 빈 박스 3개가 아닌
- * 장르별 건축 디테일(걸레받이·천장 몰딩·창호·천장 조명·디오라마별 핵심 구조물)이 완비된
- * 실전 웹툰 배경 스테이지로 생성한다.
- */
+/** 바닥과 두 벽, 창틀과 조명, 장면마다 다른 구조물을 도형으로 구성한다. */
 export function buildAsset3dDioramaDetailedPrimitives(
   diorama: StudioAsset3dIsometricDioramaEntry,
   options?: {
@@ -517,175 +520,5 @@ export function resolveReaDioramaSummaryKo(
     props,
     competitor,
     totalEstimatedPrimitives: dioramaPrimCount + propPrimCount,
-  };
-}
-
-export interface StudioBg3dAsset3dGlbCalibrationSpec {
-  readonly assetId: string;
-  readonly labelKo: string;
-  readonly url: `/models/varco3d/${string}.glb`;
-  readonly rawSizeMeters: readonly [number, number, number];
-  readonly rawMinY: number;
-  readonly pivotAtBase: boolean;
-  readonly calibratedScale: number;
-  readonly groundYOffset: number;
-  readonly humanScaleDimensionsMeters: readonly [number, number, number];
-  readonly recommendedAnchorPosition: Vec3;
-  readonly linkedUniverseId: string;
-}
-
-export const STUDIO_BG3D_ASSET3D_GLB_CALIBRATION_CATALOG: readonly StudioBg3dAsset3dGlbCalibrationSpec[] =
-  Object.freeze([
-    {
-      assetId: "varco_diorama_hallway_remesh_quad",
-      labelKo: "VARCO 3D 고등학교 복도 디오라마 (Quad 리메쉬 150k Tri)",
-      url: "/models/varco3d/varco_diorama_hallway_remesh_quad.glb",
-      rawSizeMeters: [0.999, 0.874, 0.677], rawMinY: -0.434, pivotAtBase: false,
-      calibratedScale: 4.2, groundYOffset: 1.82, humanScaleDimensionsMeters: [4.2, 3.67, 2.84],
-      recommendedAnchorPosition: [-1.4, 1.82, -1.6], linkedUniverseId: "school-romance",
-    },
-    {
-      assetId: "varco_prop_school_desk_remesh_quad",
-      labelKo: "VARCO 3D 교실 책걸상 프롭 (Quad 리메쉬 150k Tri)",
-      url: "/models/varco3d/varco_prop_school_desk_remesh_quad.glb",
-      rawSizeMeters: [0.692, 0.999, 0.643], rawMinY: -0.5, pivotAtBase: false,
-      calibratedScale: 0.95, groundYOffset: 0.48, humanScaleDimensionsMeters: [0.66, 0.95, 0.61],
-      recommendedAnchorPosition: [1.1, 0.48, -0.4], linkedUniverseId: "school-romance",
-    },
-    {
-      assetId: "classroom-podium-desk",
-      labelKo: "VARCO 3D 학원물 교탁 & 출석부, 노트북, 마이크 월드빌드",
-      url: "/models/varco3d/classroom-podium-desk.glb",
-      rawSizeMeters: [1.2, 0.95, 0.65], rawMinY: 0, pivotAtBase: true,
-      calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [1.2, 0.95, 0.65],
-      recommendedAnchorPosition: [0, 0, -2.4], linkedUniverseId: "school-romance",
-    },
-    {
-      assetId: "rofan-golden-throne",
-      labelKo: "VARCO 3D 로판 황실 3단 대리석 단상 & 금장 벨벳 권좌",
-      url: "/models/varco3d/rofan-golden-throne.glb",
-      rawSizeMeters: [1.4, 2.1, 1.1], rawMinY: 0, pivotAtBase: true,
-      calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [1.4, 2.1, 1.1],
-      recommendedAnchorPosition: [0, 0, -2.8], linkedUniverseId: "romance-fantasy-palace",
-    },
-    {
-      assetId: "murim-sword-rack",
-      labelKo: "VARCO 3D 무림 문파 흑단 3단 병장기 거치대 & 오검 세트",
-      url: "/models/varco3d/murim-sword-rack.glb",
-      rawSizeMeters: [1.5, 1.35, 0.45], rawMinY: 0, pivotAtBase: true,
-      calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [1.5, 1.35, 0.45],
-      recommendedAnchorPosition: [-1.6, 0, -2.2], linkedUniverseId: "murim-martial-courtyard",
-    },
-    {
-      assetId: "noir-neon-streetlamp",
-      labelKo: "VARCO 3D 현대 느와르 주철 듀얼 랜턴 가로등 & 네온 사인",
-      url: "/models/varco3d/noir-neon-streetlamp.glb",
-      rawSizeMeters: [0.6, 3.4, 0.6], rawMinY: 0, pivotAtBase: true,
-      calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [0.6, 3.4, 0.6],
-      recommendedAnchorPosition: [1.8, 0, -1.8], linkedUniverseId: "modern-office-noir",
-    },
-    {
-      assetId: "hunter-awakening-altar",
-      labelKo: "VARCO 3D 헌터 던전 3단 룬 제단 & 마석 오벨리스크",
-      url: "/models/varco3d/hunter-awakening-altar.glb",
-      rawSizeMeters: [2.2, 2.8, 2.2], rawMinY: 0, pivotAtBase: true,
-      calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [2.2, 2.8, 2.2],
-      recommendedAnchorPosition: [0, 0, -2.5], linkedUniverseId: "hunter-dungeon-altar",
-    },
-    {
-      assetId: "cyberpunk-holo-kiosk",
-      labelKo: "VARCO 3D 사이버펑크 3단 홀로그램 단말기 키오스크",
-      url: "/models/varco3d/cyberpunk-holo-kiosk.glb",
-      rawSizeMeters: [1.1, 2.0, 0.75], rawMinY: 0, pivotAtBase: true,
-      calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [1.1, 2.0, 0.75],
-      recommendedAnchorPosition: [-1.5, 0, -2.1], linkedUniverseId: "cyberpunk-neon-alley",
-    },
-    {
-      assetId: "medical-iv-monitor",
-      labelKo: "VARCO 3D 메디컬 이동식 수액 폴대 & 심전도 바이탈 모니터 카트",
-      url: "/models/varco3d/medical-iv-monitor.glb",
-      rawSizeMeters: [0.65, 1.65, 0.65], rawMinY: 0, pivotAtBase: true,
-      calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [0.65, 1.65, 0.65],
-      recommendedAnchorPosition: [1.2, 0, -1.6], linkedUniverseId: "medical-drama-ward",
-    },
-    {
-      assetId: "cafe-espresso-bar",
-      labelKo: "VARCO 3D 일상물 에스프레소 머신, 그라인더, 쇼케이스 바 카운터",
-      url: "/models/varco3d/cafe-espresso-bar.glb",
-      rawSizeMeters: [1.8, 1.15, 0.8], rawMinY: 0, pivotAtBase: true,
-      calibratedScale: 1.0, groundYOffset: 0, humanScaleDimensionsMeters: [1.8, 1.15, 0.8],
-      recommendedAnchorPosition: [0, 0, -2.2], linkedUniverseId: "daily-cafe-street",
-    },
-  ]);
-
-export function resolveAsset3dBg3dGlbIdForDiorama(dioramaId: string): string {
-  if (dioramaId === "diorama_school_hallway") return "varco_diorama_hallway_remesh_quad";
-  if (dioramaId.includes("school") || dioramaId.includes("academy")) return "classroom-podium-desk";
-  if (dioramaId.includes("rofan") || dioramaId.includes("palace") || dioramaId.includes("throne")) {
-    return "rofan-golden-throne";
-  }
-  if (dioramaId.includes("murim") || dioramaId.includes("hanok") || dioramaId.includes("temple")) {
-    return "murim-sword-rack";
-  }
-  if (dioramaId.includes("dungeon") || dioramaId.includes("hunter") || dioramaId.includes("boss")) {
-    return "hunter-awakening-altar";
-  }
-  if (dioramaId.includes("cyberpunk") || dioramaId.includes("lab") || dioramaId.includes("subway")) {
-    return "cyberpunk-holo-kiosk";
-  }
-  if (dioramaId.includes("hospital") || dioramaId.includes("surgery") || dioramaId.includes("ward")) {
-    return "medical-iv-monitor";
-  }
-  if (dioramaId.includes("office") || dioramaId.includes("court") || dioramaId.includes("detective") || dioramaId.includes("interrogation")) {
-    return "noir-neon-streetlamp";
-  }
-  return "cafe-espresso-bar";
-}
-
-export function getStudioBg3dAsset3dGlbCalibration(
-  assetIdOrDioramaId: string,
-): StudioBg3dAsset3dGlbCalibrationSpec {
-  const direct = STUDIO_BG3D_ASSET3D_GLB_CALIBRATION_CATALOG.find(
-    (item) => item.assetId === assetIdOrDioramaId || item.linkedUniverseId === assetIdOrDioramaId,
-  );
-  if (direct) return direct;
-  const mappedId = resolveAsset3dBg3dGlbIdForDiorama(assetIdOrDioramaId);
-  return (
-    STUDIO_BG3D_ASSET3D_GLB_CALIBRATION_CATALOG.find((item) => item.assetId === mappedId) ??
-    STUDIO_BG3D_ASSET3D_GLB_CALIBRATION_CATALOG[0]!
-  );
-}
-
-export function buildCalibratedAsset3dBg3dGlbPlacement(
-  assetIdOrDioramaId: string,
-  options?: {
-    readonly positionOffset?: Vec3;
-    readonly scaleMultiplier?: number;
-    readonly rotationYRad?: number;
-    readonly idPrefix?: string;
-  },
-): Bg3dGlbItem {
-  const spec = getStudioBg3dAsset3dGlbCalibration(assetIdOrDioramaId);
-  const localAsset = STUDIO_ASSET3D_LOCAL_GLB_ASSETS.find((a) => a.id === spec.assetId);
-  const mult = Math.max(0.25, Math.min(3.0, options?.scaleMultiplier ?? 1));
-  const finalScale = Number((spec.calibratedScale * mult).toFixed(3));
-  const offset = options?.positionOffset ?? [0, 0, 0];
-  const groundedY = Number((spec.groundYOffset * mult + offset[1]).toFixed(3));
-  const idPrefix = options?.idPrefix ?? "varco3d-glb";
-
-  return {
-    id: `${idPrefix}-${spec.assetId}`,
-    name: localAsset?.labelKo ?? spec.labelKo,
-    kind: "glb",
-    url: spec.url,
-    position: [
-      Number((spec.recommendedAnchorPosition[0] + offset[0]).toFixed(3)),
-      groundedY,
-      Number((spec.recommendedAnchorPosition[2] + offset[2]).toFixed(3)),
-    ],
-    rotation: [0, options?.rotationYRad ?? 0, 0],
-    scale: [finalScale, finalScale, finalScale],
-    visible: true,
-    locked: false,
   };
 }

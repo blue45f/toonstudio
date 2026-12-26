@@ -15,8 +15,18 @@ import {
   STUDIO_BG3D_RESTORE_WALLS_LABEL,
 } from "./studio-bg3d-build-notice";
 import { studioBg3dRoomFurnitureParts } from "./studio-bg3d-room-furniture";
-import { STUDIO_BG3D_WEBTOON_BACKGROUNDS } from "./studio-bg3d-webtoon-background-templates";
+import { buildStudioBg3dWebtoonBackground, STUDIO_BG3D_WEBTOON_BACKGROUNDS } from "./studio-bg3d-webtoon-background-templates";
 
+import { createStudioBg3dGeneratedPartsCommand } from "./studio-bg3d-generated-parts-command";
+import {
+  createDefaultStudioBg3dSceneDocument, normalizeStudioBg3dGlbAttachment,
+  parseStudioBg3dSceneDocument, STUDIO_BG3D_GLB_MIME,
+} from "./studio-bg3d-scene-document";
+import { adaptStudioBg3dRuntimeToDocument, hydrateStudioBg3dDocumentToRuntime } from "./studio-bg3d-scene-runtime";
+import { STUDIO_BG3D_REA_COMPETITOR_PROFILES } from "./studio-bg3d-rea-primitives";
+import { studioBg3dKelvinToHexColor } from "./studio-bg3d-sun-rig";
+
+import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
 
 afterEach(cleanup);
@@ -284,7 +294,58 @@ describe("StudioBg3dWebtoonBackgroundPicker", () => {
     expect(onAutoCutawayChange).not.toHaveBeenCalled();
   });
 
-  it("VARCO 3D 아이소메트릭 디오라마(22종)와 한국 웹툰 소품(21종)을 선택해 3D 장면에 배치한다", () => {
+  it("복도 디오라마는 실제 복도와 선택한 책걸상·사물함을 출입구를 피해 한 번에 배치한다", () => {
+    const existingCount = 2;
+    const { committed, onBuild } = renderPicker({ existingCount, autoCutaway: true, onShowParts: vi.fn() });
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    expect(screen.getByTestId("bg3d-world-shaper-box").textContent).not.toContain("VARCO");
+    fireEvent.click(screen.getByTestId("bg3d-varco3d-diorama-build-btn"));
+    const [scene] = committed;
+    const hall = buildStudioBg3dWebtoonBackground("corridor", existingCount, { autoCutawayCamera: OUTSIDE_SOUTH });
+    if (!scene || !hall) throw new Error("복도 배경을 만들지 못했습니다.");
+    expect(onBuild).toHaveBeenCalledTimes(1);
+    expect(new Set(scene.map((part) => part.id)).size).toBe(scene.length);
+    const structure = (part: BgPrimitive) => [part.kind, part.name, part.position, part.scale, part.visible];
+    expect(scene.slice(0, hall.primitives.length).map(structure)).toEqual(hall.primitives.map(structure));
+    const extras = scene.slice(hall.primitives.length);
+    const lights = extras.filter((item) => item.tags?.includes("rea-ceiling-light"));
+    expect(lights).toHaveLength(4);
+    for (const light of lights) {
+      expect(light.position[1] + light.scale[1] / 2).toBeCloseTo(3);
+      expect(light.position[2]).toBe(0);
+    }
+    const props = extras.filter((item) => !lights.includes(item));
+    const anchors = props.filter((item) => item.tags?.includes("varco3d-prop"));
+    expect(anchors.map((item) => item.componentRef?.id)).toEqual(["prop_school_desk_chair", "prop_school_steel_lockers"]);
+    for (const item of anchors) expect(item.tags).toContain(item.componentRef?.id);
+    for (const item of props) {
+      expect(item.name).not.toContain("VARCO");
+      const distanceX = Math.abs(item.position[0] - hall.anchorX);
+      // 가장 바깥 교실 문의 끝은 5.75m, 동서 벽의 안쪽은 7.35m이다.
+      expect(distanceX - item.scale[0] / 2).toBeGreaterThan(5.75);
+      expect(distanceX + item.scale[0] / 2).toBeLessThan(7.35);
+      expect(item.position[2] - item.scale[2] / 2).toBeGreaterThan(-1.15);
+      expect(item.position[2] + item.scale[2] / 2).toBeLessThan(0);
+    }
+  });
+
+  it("장소를 바꾸면 맞는 소품을 추천하고 직접 선택한 뒤에는 사용자의 구성을 유지한다", () => {
+    renderPicker();
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    const scene = screen.getByTestId("bg3d-varco3d-diorama-select");
+    const desk = screen.getByTestId("bg3d-varco3d-prop-prop_school_desk_chair");
+    const table = screen.getByTestId("bg3d-varco3d-prop-prop_cafe_table_set");
+    expect(desk.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.change(scene, { target: { value: "diorama_modern_cafe" } });
+    expect(desk.getAttribute("aria-pressed")).toBe("false");
+    expect(table.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(table);
+    fireEvent.change(scene, { target: { value: "diorama_school_hallway" } });
+    expect(desk.getAttribute("aria-pressed")).toBe("false");
+    expect(table.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("도형 디오라마 22종과 한국 웹툰 소품 21종을 선택해 3D 장면에 배치한다", () => {
     const { committed } = renderPicker({ autoCutaway: false });
     fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
     const dioramaSelect = screen.getByTestId("bg3d-varco3d-diorama-select") as HTMLSelectElement;
@@ -310,7 +371,7 @@ describe("StudioBg3dWebtoonBackgroundPicker", () => {
     );
   });
 
-  it("REA 역공학 유사 서비스 프리셋(8종)과 Tripo 3D 배경 키트(8종) 파츠를 커스터마이징해 장면에 배치한다", () => {
+  it("연출을 고른 뒤 Tripo 구도 연습용 도형에도 색온도와 창 가리개를 반영한다", () => {
     const { committed } = renderPicker({ autoCutaway: false });
     fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
 
@@ -329,8 +390,206 @@ describe("StudioBg3dWebtoonBackgroundPicker", () => {
     fireEvent.click(screen.getByTestId("bg3d-tripo3d-kit-build-btn"));
 
     expect(committed).toHaveLength(1);
-    const tripoKitParts = committed[0]!.filter((item) => item.tags?.includes("tripo3d-bg-kit"));
+    const [kit] = committed;
+    if (!kit) throw new Error("구도 연습용 배경을 배치하지 못했습니다.");
+    const tripoKitParts = kit.filter((item) => item.tags?.includes("tripo3d-bg-kit"));
     expect(tripoKitParts.length).toBe(4);
+    expect(tripoKitParts[0]?.color).not.toBe("#334155");
+    expect(kit.some((part) => part.name?.endsWith(" 롤스크린"))).toBe(true);
+    expect(kit.find((part) => part.tags?.includes("rea-ceiling-light"))?.color)
+      .toBe(studioBg3dKelvinToHexColor(3600));
     expect(screen.getByRole("status").textContent).toContain("3파츠");
+  });
+
+  it("연출 선택은 효과를 설명하고 배치 전에는 카메라·도형·실행 이력을 건드리지 않는다", () => {
+    const onFocusBuilt = vi.fn();
+    const { onBuild, rerender, onAutoCutawayChange } = renderPicker({ onFocusBuilt });
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    const chooser = screen.getByRole("combobox", { name: "배경 연출" }) as HTMLSelectElement;
+    const description = document.getElementById(chooser.getAttribute("aria-describedby") ?? "");
+    const effect = screen.getByTestId("bg3d-rea-competitor-readout");
+    expect(description?.contains(effect)).toBe(true);
+    expect(effect.getAttribute("aria-live")).toBe("polite");
+    expect(description?.textContent).toContain("카메라와 인물은 그대로");
+    expect(chooser.classList.contains("min-h-11")).toBe(true);
+    expect(new Set(Array.from(chooser.options, (item) => item.text)).size).toBe(8);
+    expect(screen.getByTestId("bg3d-world-shaper-box").textContent)
+      .not.toMatch(/VARCO|에이콘|스냅툰|클립스튜디오|스케치업|돈드로우|블렌더|Freestyle|MCP|GLBForge|FOV|Tri\b|외곽선/iu);
+    for (const profile of STUDIO_BG3D_REA_COMPETITOR_PROFILES) {
+      fireEvent.change(chooser, { target: { value: profile.id } });
+      expect(chooser.selectedOptions[0]?.text).toBe(profile.set.labelKo);
+      expect(effect.textContent).toBe(profile.set.detailKo);
+      expect(profile.set.labelEn).toMatch(/[a-z]/iu);
+      expect(profile.set.detailEn).toMatch(/[a-z]/iu);
+    }
+    expect(onBuild).not.toHaveBeenCalled();
+    expect(onFocusBuilt).not.toHaveBeenCalled();
+    expect(onAutoCutawayChange).not.toHaveBeenCalled();
+    rerender(<StudioBg3dWebtoonBackgroundPicker autoCutaway onAutoCutawayChange={onAutoCutawayChange} onBuild={onBuild} disabled />);
+    expect(chooser.disabled).toBe(true);
+  });
+
+  it("같은 복도에 8가지 연출을 적용해 색·창·천장 구조가 실제로 다르고, 앞에서 만든 묶음은 그대로인지 확인한다", () => {
+    const onFocusBuilt = vi.fn();
+    const { onBuild, committed } = renderPicker({ autoCutaway: false, onFocusBuilt });
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    const chooser = screen.getByRole("combobox", { name: "배경 연출" }) as HTMLSelectElement;
+    let first = "";
+    for (const option of Array.from(chooser.options)) {
+      fireEvent.change(chooser, { target: { value: option.value } });
+      fireEvent.click(screen.getByTestId("bg3d-varco3d-diorama-build-btn"));
+      expect(onBuild).toHaveBeenLastCalledWith(expect.any(Function), {
+        labelKo: expect.stringContaining(option.text), selectAll: true, immediateHistory: true,
+      });
+      if (!first) first = JSON.stringify(committed[0]);
+    }
+    expect(JSON.stringify(committed[0])).toBe(first);
+    expect(committed).toHaveLength(8);
+    expect(onFocusBuilt).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: STUDIO_BG3D_FOCUS_BUILT_LABEL }));
+    expect(onFocusBuilt).toHaveBeenCalledOnce();
+    expect(new Set(committed.map((parts) => parts[0]?.color)).size).toBe(8);
+    for (const parts of committed) {
+      expect(parts.some((part) => part.visible === false)).toBe(false);
+      expect(parts.filter((part) => part.tags?.includes("varco3d-prop"))).toHaveLength(2);
+    }
+    const [day, sunset, mono, open, accent, blue, dialogue, ink] = committed;
+    if (!day || !sunset || !mono || !open || !accent?.[0] || !blue?.[0] || !dialogue?.[0] || !ink) {
+      throw new Error("연출을 적용하지 못한 복도가 있습니다.");
+    }
+    const channels = (hex: string) => {
+      const value = Number.parseInt(hex.slice(1), 16);
+      return [value >> 16, (value >> 8) & 255, value & 255] as const;
+    };
+    const chroma = (hex: string) => Math.max(...channels(hex)) - Math.min(...channels(hex));
+    const blind = (parts: BgPrimitive[]) => parts.find((part) => part.name?.endsWith(" 롤스크린"));
+    expect(blind(day)).toBeUndefined();
+    const lowBlind = blind(blue);
+    const prop = accent.find((part) => part.tags?.includes("varco3d-prop"));
+    if (!lowBlind || !prop) throw new Error("가리개나 소품이 빠졌습니다.");
+    expect(blind(sunset)?.scale[1]).toBeLessThan(lowBlind.scale[1]);
+    expect(mono.every((part) => chroma(part.color) === 0)).toBe(true);
+    expect(open.some((part) => /천장|창틀|창짝/u.test(part.name ?? ""))).toBe(false);
+    expect(open.some((part) => part.name?.endsWith(" 문틀"))).toBe(true);
+    expect(chroma(prop.color)).toBeGreaterThan(chroma(accent[0].color));
+    expect(channels(blue[0].color)[2]).toBeGreaterThan(channels(blue[0].color)[0]);
+    expect(channels(dialogue[0].color)[0]).toBeGreaterThan(channels(blue[0].color)[0]);
+    expect(ink.some((part) => part.name?.endsWith(" 창짝") && Math.abs(part.rotation[1]) > 0.1)).toBe(true);
+  });
+
+  it("대사 장면은 현재 카메라와 초점 사이만 비우고 왼쪽 가구·소품·기존 구도를 유지한다", () => {
+    const existingCount = 2;
+    const center = existingCount * (8.4 / 6);
+    const x = center + 1.9;
+    const view: StudioBg3dWebtoonCameraView = { position: [x, 1.6, 14], target: [x, 1, 0] };
+    const original = JSON.stringify(view);
+    const onFocusBuilt = vi.fn();
+    const { committed } = renderPicker({ view, onFocusBuilt, existingCount });
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    const place = screen.getByTestId("bg3d-world-shaper-build-btn");
+    fireEvent.click(place);
+    fireEvent.change(screen.getByRole("combobox", { name: "배경 연출" }), { target: { value: "dondraw-webtoon-stage" } });
+    fireEvent.click(place);
+    const tables = (parts: BgPrimitive[]) => parts.filter((part) => part.name === "테이블 상판");
+    const [before, after] = committed;
+    if (!before || !after) throw new Error("비교에 필요한 두 장면을 만들지 못했습니다.");
+    expect(tables(before).some((part) => part.position[0] > center)).toBe(true);
+    const visible = tables(after);
+    expect(visible).toHaveLength(2);
+    expect(visible.every((part) => part.position[0] < center)).toBe(true);
+    expect(after.filter((part) => part.name === "테이블 다리")).toHaveLength(visible.length * 4);
+    expect(after.some((part) => part.name === "교탁 본체")).toBe(true);
+    expect(onFocusBuilt).not.toHaveBeenCalled();
+    expect(JSON.stringify(view)).toBe(original);
+  });
+
+  it("비스듬히 내려다볼 때 천장과 등만 함께 숨기고 선택한 한 묶음의 조각만 복구한다", () => {
+    const onShowParts = vi.fn();
+    const { committed } = renderPicker({
+      autoCutaway: true,
+      view: { position: [0, 10, 2], target: [0, 1, 0] },
+      onShowParts,
+    });
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    fireEvent.change(screen.getByTestId("bg3d-varco3d-diorama-select"), {
+      target: { value: "diorama_rofan_imperial_ballroom" },
+    });
+    fireEvent.click(screen.getByTestId("bg3d-varco3d-diorama-build-btn"));
+    const [scene] = committed;
+    if (!scene) throw new Error("무도회장을 만들지 못했습니다.");
+    const hidden = scene.filter((part) => part.visible === false);
+    expect(hidden.filter((part) => part.name === "천장")).toHaveLength(1);
+    expect(hidden.filter((part) => part.tags?.includes("rea-ceiling-light"))).toHaveLength(4);
+    expect(hidden.some((part) => part.id.includes("focal-chandelier"))).toBe(true);
+    expect(scene.some((part) => /varco-diorama-(?:win|light|baseboard|cornice)-/u.test(part.id))).toBe(false);
+    expect(scene.some((part) => part.name?.endsWith(" 창틀") && part.visible !== false)).toBe(true);
+    fireEvent.click(restoreButton()!);
+    expect(onShowParts).toHaveBeenCalledWith(hidden.map(({ id }) => id));
+
+    fireEvent.change(screen.getByRole("combobox", { name: "배경 연출" }), {
+      target: { value: "sketchup-webtoon-warehouse" },
+    });
+    fireEvent.click(screen.getByTestId("bg3d-varco3d-diorama-build-btn"));
+    const open = committed[1];
+    if (!open) throw new Error("천장을 연 장면이 없습니다.");
+    expect(open.some((part) => part.name?.startsWith("천장") || part.id.includes("focal-chandelier"))).toBe(false);
+    expect(open.some((part) => part.id.includes("focal-carpet"))).toBe(true);
+  });
+
+  it("기존 인물과 카메라를 둔 채 한 번에 배치하고 다시 열어도 가린 창틀과 노을빛을 유지한다", () => {
+    const actor: BgCustomModelInstance = {
+      id: "actor", modelId: "cast-library", position: [0, 0, 0.2],
+      rotation: [0, 0.2, 0], scale: [1, 1, 1],
+    };
+    const attachment = normalizeStudioBg3dGlbAttachment({
+      id: "cast-source", name: "인물.glb", mime: STUDIO_BG3D_GLB_MIME,
+      byteSize: 100000, hash: `sha256:${"a".repeat(64)}`,
+      rights: { status: "owned", commercialUse: true, attributionRequired: false },
+      source: "local-library",
+    });
+    if (!attachment) throw new Error("원고에 연결할 모델이 필요합니다.");
+    const attachmentByStorageModelId = new Map([[actor.modelId, attachment]]);
+    const base = createDefaultStudioBg3dSceneDocument();
+    const initial = adaptStudioBg3dRuntimeToDocument({
+      primitives: [], customModels: [actor], attachmentByStorageModelId,
+      baseDocument: { ...base, camera: { ...base.camera, ...OUTSIDE_SOUTH, fovDegrees: 42 } },
+    });
+    const history = vi.fn();
+    const select = vi.fn();
+    let placed: readonly BgPrimitive[] = [];
+    const command = createStudioBg3dGeneratedPartsCommand({
+      readRuntime: () => ({ primitives: [], customModels: [actor], document: initial.document }),
+      readView: () => initial.document.camera,
+      readAttachments: () => attachmentByStorageModelId,
+      canAdmitSceneNodes: (count) => count + 1 <= initial.document.budgets.complexity.maxNodes,
+      commitHistory: history, select, replace: (next) => { placed = next.primitives; },
+    });
+    const onShowParts = vi.fn();
+    renderPicker({ autoCutaway: true, onBuild: command, onShowParts });
+    fireEvent.click(screen.getByTestId("bg3d-world-shaper-toggle"));
+    fireEvent.change(screen.getByRole("combobox", { name: "배경 연출" }), { target: { value: "snaptoon-unreal-npr" } });
+    fireEvent.click(screen.getByTestId("bg3d-varco3d-diorama-build-btn"));
+    expect(history).toHaveBeenCalledTimes(1);
+    expect(select).toHaveBeenCalledWith(new Set(placed.map((part) => part.id)));
+    const saved = adaptStudioBg3dRuntimeToDocument({
+      primitives: placed, customModels: [actor], attachmentByStorageModelId, baseDocument: initial.document,
+    });
+    const reopened = parseStudioBg3dSceneDocument(saved.serialized);
+    if (!reopened) throw new Error("다시 열 수 없는 배경입니다.");
+    expect(reopened.camera).toEqual(initial.document.camera);
+    expect(reopened.lighting).toEqual(initial.document.lighting);
+    expect(reopened.nodes.find((item) => item.id === actor.id)).toEqual(initial.document.nodes[0]);
+    const restored = hydrateStudioBg3dDocumentToRuntime({
+      document: reopened, storageModelIdByAttachmentId: new Map([[attachment.id, actor.modelId]]),
+    });
+    expect(restored.ok).toBe(true);
+    expect(restored.primitives).toHaveLength(placed.length);
+    const hidden = restored.primitives.filter((part) => part.visible === false);
+    expect(hidden.filter((part) => part.name?.endsWith(" 창틀"))).toHaveLength(16);
+    expect(hidden.filter((part) => part.name?.endsWith(" 롤스크린"))).toHaveLength(4);
+    expect(restored.primitives.find((part) => part.tags?.includes("rea-ceiling-light"))?.materialOverride?.emissiveColor)
+      .toBe(studioBg3dKelvinToHexColor(3600));
+    fireEvent.click(restoreButton()!);
+    expect(onShowParts).toHaveBeenCalledWith(hidden.map(({ id }) => id));
   });
 });

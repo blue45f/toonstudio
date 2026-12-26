@@ -130,8 +130,6 @@ describe("studio-asset3d-workflow-mcp-uv-ar-engine", () => {
     const preflightFromGenImg = evaluateAsset3dGenerate3dNodePreflight({
       nodeId: "gen3d_1",
       useAlpha: true,
-      hasLicense: false,
-      isPlusAuthorized: true,
       sourceNodeType: "GenerateImage",
       imageMaxDimensionPx: 512,
       imageHasTransparency: false,
@@ -139,21 +137,21 @@ describe("studio-asset3d-workflow-mcp-uv-ar-engine", () => {
     expect(preflightFromGenImg.ok).toBe(true);
     expect(preflightFromGenImg.skipInputUpscale).toBe(true);
     expect(preflightFromGenImg.forceUseAlphaOff).toBe(true);
-    expect(preflightFromGenImg.assignedDefaultLicense).toBe("PRIVATE");
+    expect(preflightFromGenImg.rightsStatus).toBe("unverified");
+    expect(preflightFromGenImg).not.toHaveProperty("assignedDefaultLicense");
 
     // Uploaded opaque image with useAlpha = true -> blocks with error.transparentImageRequired
     const preflightBlocked = evaluateAsset3dGenerate3dNodePreflight({
       nodeId: "gen3d_2",
       useAlpha: true,
-      hasLicense: false,
-      isPlusAuthorized: false,
       sourceNodeType: "ImageInput",
       imageMaxDimensionPx: 1024,
       imageHasTransparency: false,
     });
     expect(preflightBlocked.ok).toBe(false);
     expect(preflightBlocked.errorKey).toBe("error.transparentImageRequired");
-    expect(preflightBlocked.assignedDefaultLicense).toBe("CC_BY_4_0");
+    expect(preflightBlocked.rightsStatus).toBe("unverified");
+    expect(preflightBlocked).not.toHaveProperty("assignedDefaultLicense");
 
     const parsed = parseAsset3dNotRunnableError(
       "Flow not runnable: Node nodeA not runnable; nodeB is busy in another Run",
@@ -214,11 +212,11 @@ describe("studio-asset3d-workflow-mcp-uv-ar-engine", () => {
     });
 
     const ar = buildAsset3dArExportLinks({
-      taskId: "cd1e75d3-5efa-4f46-afb6-59920e080fb7",
-      glbOrUsdzUrl: "https://3d.varco.ai/assets/model.glb",
+      taskId: "mock-model",
+      glbOrUsdzUrl: "https://example.invalid/model.glb",
     });
     expect(ar.iosUsdzApiUrl).toBe(
-      "/api/usdz?taskId=cd1e75d3-5efa-4f46-afb6-59920e080fb7&format=usdz",
+      "/api/usdz?taskId=mock-model&format=usdz",
     );
     expect(ar.androidSceneViewerIntentUrl).toContain(
       "intent://arvr.google.com/scene-viewer/1.0?file=",
