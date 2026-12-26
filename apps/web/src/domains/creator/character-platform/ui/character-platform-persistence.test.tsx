@@ -18,6 +18,8 @@ import { useCharacterPlatformWorkbench } from "./use-character-platform-workbenc
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 import type { CharacterSurfaceInkDocument } from "../surface-ink/character-surface-ink";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 const database = vi.hoisted(() => ({
   rows: new Map<string, string>(),
   get: vi.fn<(namespace: string, key: string) => Promise<string | null>>(),
@@ -49,6 +51,7 @@ afterEach(async () => {
   cleanup();
   await act(async () => {});
   vi.restoreAllMocks();
+  useI18n.getState().setLang("ko");
 });
 
 function host(modelId = "model-a") {
@@ -351,6 +354,30 @@ describe("workbench document and pose actions", () => {
     database.set.mockRejectedValueOnce(new Error("Import write denied"));
     await act(async () => expect(await hook.result.current.importPresets(JSON.stringify(exported))).toBe(0));
     expect(hook.result.current.notice).toContain("Import write denied");
+  });
+  it("opens the preset tab with localized launcher and tab names", async () => {
+    useI18n.getState().setLang("en");
+    render(<Workbench />);
+    await act(async () => {});
+    fireEvent.click(screen.getByRole("button", { name: "Character authoring tools" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Presets" }));
+    expect(screen.getByRole("heading", { name: "Save part preset" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Name" })).toBeTruthy();
+  });
+  it("reports preset persistence results in English and keeps user names and driver errors intact", async () => {
+    useI18n.getState().setLang("en");
+    const hook = readyWorkbench();
+    await act(async () => {});
+    await act(async () => expect(await hook.result.current.saveSlotPreset("eyes", "내 눈")).toBe(true));
+    expect(hook.result.current.notice).toBe("Saved preset 내 눈.");
+    const exported = hook.result.current.exportPresets();
+    await act(async () => expect(await hook.result.current.importPresets(exported)).toBe(1));
+    expect(hook.result.current.notice).toBe("Imported 1 preset.");
+    await act(async () => expect(await hook.result.current.importPresets("{}")).toBe(0));
+    expect(hook.result.current.notice).toBe("The preset list format is invalid.");
+    database.set.mockRejectedValueOnce(new Error("Private driver error"));
+    await act(async () => expect(await hook.result.current.saveSlotPreset("eyes", "Rejected")).toBe(false));
+    expect(hook.result.current.notice).toBe("Private driver error");
   });
   it("passes the current document to the atomic preset commit and preserves its rejection reason", async () => {
     const commitPreset = vi.fn().mockReturnValue({ ok: false, reason: "Unsupported camera" });

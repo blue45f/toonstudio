@@ -13,10 +13,10 @@ import { characterInkPartKey } from "../../contracts/character-document/characte
 import {
   CHARACTER_PRESET_PARTS,
   characterPresetPartCoversInkKey,
-  describeCharacterPresetParts,
 } from "../presets/character-part-preset-bundle";
 import { CHARACTER_PRESET_SCOPES, characterPartPresetHasInk, type CharacterPartPreset, type CharacterPresetScope } from "../presets/character-part-preset";
 
+import { presetPartLabel, presetScopeLabel, presetStoreErrorLabel, presetStrokeLabel, presetTypeLabel } from "./character-preset-copy";
 import { CharacterPresetApplyPopover } from "./CharacterPresetApplyPopover";
 
 import type { CharacterPresetPartDefinition } from "../presets/character-part-preset-bundle";
@@ -26,6 +26,7 @@ import type { useCharacterPlatformWorkbench } from "./use-character-platform-wor
 import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/utils";
+import { formatI18nTemplate, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 type Workbench = ReturnType<typeof useCharacterPlatformWorkbench>;
 
@@ -41,11 +42,10 @@ const ICON_BUTTON = cn(
 );
 const FIELD = cn("mt-1 h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm", STUDIO_FOCUS_RING);
 
-const SCOPE_LABELS: Readonly<Record<CharacterPresetScope, string>> = { personal: "나만", project: "이 프로젝트", team: "팀" };
-const GROUPS: readonly { readonly id: CharacterPresetPartDefinition["group"]; readonly label: string }[] = [
-  { id: "face", label: "얼굴" },
-  { id: "hair", label: "헤어" },
-  { id: "outfit", label: "의상 · 소품" },
+const GROUPS: readonly { readonly id: CharacterPresetPartDefinition["group"]; readonly ko: string; readonly en: string }[] = [
+  { id: "face", ko: "얼굴", en: "Face" },
+  { id: "hair", ko: "헤어", en: "Hair" },
+  { id: "outfit", ko: "의상 · 소품", en: "Outfit & accessories" },
 ];
 
 function Section({ title, description, children }: { readonly title: string; readonly description?: string; readonly children: ReactNode }) {
@@ -85,6 +85,7 @@ function useInkCounts(document: Workbench["surfaceInk"]["document"]) {
 }
 
 export function CharacterPresetSaveSection({ workbench, binding }: { readonly workbench: Workbench; readonly binding: CharacterShaperBinding }) {
+  const bt = useBilingual("CharacterPresetSaveSection");
   const ids = useId();
   const [checked, setChecked] = useState<readonly string[]>(["eyes"]);
   const [includeInk, setIncludeInk] = useState(true);
@@ -115,26 +116,27 @@ export function CharacterPresetSaveSection({ workbench, binding }: { readonly wo
   };
 
   return (
-    <Section title="파츠 프리셋 저장" description="여러 파츠를 골라 한 묶음으로 저장해요. 켜 두면 그 파츠 위에 그린 3D 펜선도 함께 담아요.">
+    <Section title={bt("파츠 프리셋 저장", "Save part preset")} description={bt("여러 파츠를 골라 한 묶음으로 저장해요. 켜 두면 그 파츠 위에 그린 3D 펜선도 함께 담아요.", "Save selected parts together, optionally including 3D ink drawn on them.")}>
       <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold text-fg-2">담을 파츠</legend>
-        {GROUPS.map(({ id: group, label }) => (
+        <legend className="text-xs font-semibold text-fg-2">{bt("담을 파츠", "Parts to include")}</legend>
+        {GROUPS.map(({ id: group, ko, en }) => (
           <div key={group} role="group" aria-labelledby={`${ids}-${group}`} className="space-y-1">
-            <p id={`${ids}-${group}`} className="text-xs font-semibold text-fg-3">{label}</p>
+            <p id={`${ids}-${group}`} className="text-xs font-semibold text-fg-3">{bt(ko, en)}</p>
             <div className="grid grid-cols-2 gap-1.5">
               {CHARACTER_PRESET_PARTS.filter((part) => part.group === group).map((part) => {
                 const strokes = ink.forPart(part);
                 const selected = Boolean(part.slot && hasSlotSelection(binding, part.slot));
-                const detail = [selected ? "선택 있음" : null, strokes > 0 ? `펜선 ${strokes}획` : null].filter(Boolean).join(" · ") || "담을 것 없음";
+                const detail = [selected ? bt("선택 있음", "Selection available") : null, strokes > 0 ? presetStrokeLabel(bt, strokes) : null].filter(Boolean).join(" · ") || bt("담을 것 없음", "Nothing to include");
+                const label = presetPartLabel(bt, part);
                 const detailId = `${ids}-${part.id}-detail`;
                 return (
                   <label key={part.id} data-character-preset-part={part.id}
                     className={cn("flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5",
                       checked.includes(part.id) ? "border-accent/50 bg-accent-soft/40" : "border-line bg-panel/70")}>
-                    <input type="checkbox" aria-label={part.label} aria-describedby={detailId} checked={checked.includes(part.id)} onChange={() => toggle(part.id)}
+                    <input type="checkbox" aria-label={label} aria-describedby={detailId} checked={checked.includes(part.id)} onChange={() => toggle(part.id)}
                       className={cn("size-4 shrink-0 accent-[var(--color-accent)]", STUDIO_FOCUS_RING)} />
                     <span className="min-w-0">
-                      <span aria-hidden className="block text-xs font-semibold text-fg">{part.label}</span>
+                      <span aria-hidden className="block text-xs font-semibold text-fg">{label}</span>
                       <span id={detailId} className="block truncate text-xs text-fg-3">{detail}</span>
                     </span>
                   </label>
@@ -146,33 +148,32 @@ export function CharacterPresetSaveSection({ workbench, binding }: { readonly wo
       </fieldset>
       <button type="button" role="switch" aria-checked={includeInk} onClick={() => setIncludeInk((value) => !value)}
         className={cn(BUTTON, "w-full justify-between", includeInk && "border-accent/50 bg-accent-soft text-accent")}>
-        <span>파츠에 그린 펜선 포함</span>
-        <span aria-hidden>{includeInk ? "켬" : "끔"}</span>
+        <span>{bt("파츠에 그린 펜선 포함", "Include ink drawn on parts")}</span>
+        <span aria-hidden>{includeInk ? bt("켬", "On") : bt("끔", "Off")}</span>
       </button>
       {includeInk && ink.unscoped > 0 ? (
-        <p className="text-xs leading-relaxed text-fg-3">파츠 범위가 없는 예전 펜선 {ink.unscoped}획은 담지 않아요. 다시 그리면 파츠가 기록돼요.</p>
+        <p className="text-xs leading-relaxed text-fg-3">{formatI18nTemplate(bt("파츠 범위가 없는 예전 펜선 {count}획은 담지 않아요. 다시 그리면 파츠가 기록돼요.", "Older ink without a part scope ({count}) is not included. Redraw it to record its part."), { count: ink.unscoped })}</p>
       ) : null}
-      <label className="block text-xs font-semibold text-fg-2">이름
-        <input value={name} maxLength={60} onChange={(event) => setName(event.currentTarget.value)} placeholder="예: 차가운 고양이 눈" className={FIELD} />
+      <label className="block text-xs font-semibold text-fg-2">{bt("이름", "Name")}
+        <input value={name} maxLength={60} onChange={(event) => setName(event.currentTarget.value)} placeholder={bt("예: 차가운 고양이 눈", "e.g. Cool cat eyes")} className={FIELD} />
       </label>
-      <label className="block text-xs font-semibold text-fg-2">공유 범위
+      <label className="block text-xs font-semibold text-fg-2">{bt("공유 범위", "Sharing scope")}
         <select value={scope} onChange={(event) => { const value = event.currentTarget.value; setScope(CHARACTER_PRESET_SCOPES.find((item) => item === value) ?? "personal"); }} className={FIELD}>
-          {CHARACTER_PRESET_SCOPES.map((item) => <option key={item} value={item}>{SCOPE_LABELS[item]}</option>)}
+          {CHARACTER_PRESET_SCOPES.map((item) => <option key={item} value={item}>{presetScopeLabel(bt, item)}</option>)}
         </select>
       </label>
-      <p className="text-xs leading-relaxed text-fg-3">저장하면 고른 파츠 영역을 지금 카메라로 그려 썸네일을 만들어요.</p>
-      <button type="button" className={PRIMARY_BUTTON} disabled={!canSave} onClick={() => { void save(); }}><Save size={14} aria-hidden />현재 파츠 저장</button>
+      <p className="text-xs leading-relaxed text-fg-3">{bt("저장하면 고른 파츠 영역을 지금 카메라로 그려 썸네일을 만들어요.", "Saving creates a thumbnail of the selected parts using the current camera.")}</p>
+      <button type="button" className={PRIMARY_BUTTON} disabled={!canSave} onClick={() => { void save(); }}><Save size={14} aria-hidden />{bt("현재 파츠 저장", "Save current parts")}</button>
     </Section>
   );
 }
 
-function presetMeta(preset: CharacterPartPreset): string {
-  const parts = describeCharacterPresetParts(preset.payload.parts ?? []);
+function presetMeta(preset: CharacterPartPreset, bt: (ko: string, en: string) => string): string {
   const strokes = preset.payload.ink?.strokes.length ?? 0;
   return [
-    preset.kind === "bundle" ? parts || "묶음" : preset.payload.slot ?? preset.kind,
-    strokes > 0 ? `펜선 ${strokes}획` : null,
-    SCOPE_LABELS[preset.scope],
+    presetTypeLabel(bt, preset),
+    strokes > 0 ? presetStrokeLabel(bt, strokes) : null,
+    presetScopeLabel(bt, preset.scope),
     `v${preset.version}`,
   ].filter(Boolean).join(" · ");
 }
@@ -184,6 +185,7 @@ export function CharacterPresetListSection({ workbench, onImport, onExport, regi
   /** 적용 팝오버가 열려 있는 동안 워크벤치 Esc 가 팝오버부터 닫게 하는 처리기 등록. */
   readonly registerEscape?: (handler: (() => boolean) | null) => void;
 }) {
+  const bt = useBilingual("CharacterPresetListSection");
   const [openId, setOpenId] = useState<string | null>(null);
   const openRef = useRef<string | null>(null);
   const triggers = useRef(new Map<string, HTMLButtonElement>());
@@ -196,12 +198,12 @@ export function CharacterPresetListSection({ workbench, onImport, onExport, regi
     if (current) window.setTimeout(() => triggers.current.get(current)?.focus({ preventScroll: true }), 0);
   }, []);
   return (
-    <Section title={`내 프리셋 · ${workbench.presets.length}개`}>
+    <Section title={formatI18nTemplate(bt("내 프리셋 · {count}개", "My presets · {count}"), { count: workbench.presets.length })}>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BUTTON} onClick={onImport}><Upload size={14} aria-hidden />불러오기</button>
-        <button type="button" className={BUTTON} disabled={workbench.presets.length === 0} onClick={onExport}><Download size={14} aria-hidden />백업</button>
+        <button type="button" className={BUTTON} onClick={onImport}><Upload size={14} aria-hidden />{bt("불러오기", "Import")}</button>
+        <button type="button" className={BUTTON} disabled={workbench.presets.length === 0} onClick={onExport}><Download size={14} aria-hidden />{bt("백업", "Backup")}</button>
       </div>
-      {workbench.presetStoreMessage ? <p role="alert" className="text-xs text-bad">{workbench.presetStoreMessage}</p> : null}
+      {workbench.presetStoreMessage ? <p role="alert" className="text-xs text-bad">{presetStoreErrorLabel(bt, workbench.presetStoreMessage)}</p> : null}
       {workbench.presets.length === 0 ? <p className="text-xs text-fg-3">{creatorSub2StatusText("studio.creatorSub2.status.character.workbench.presetsEmpty", "저장한 프리셋이 없어요.")}</p> : (
         <ul className="space-y-2">
           {workbench.presets.map((preset) => {
@@ -217,16 +219,16 @@ export function CharacterPresetListSection({ workbench, onImport, onExport, regi
                   ) : null}
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-xs font-bold text-fg">{preset.name}</p>
-                    <p className="text-xs leading-snug text-fg-3 [word-break:keep-all]">{presetMeta(preset)}</p>
+                    <p className="text-xs leading-snug text-fg-3 [word-break:keep-all]">{presetMeta(preset, bt)}</p>
                   </div>
                   <button type="button" className={BUTTON}
                     ref={(node) => { if (node) triggers.current.set(preset.presetId, node); else triggers.current.delete(preset.presetId); }}
                     aria-expanded={withInk ? open : undefined} aria-controls={withInk && open ? popoverId : undefined}
                     aria-haspopup={withInk ? "dialog" : undefined}
                     onClick={() => withInk ? toggle(open ? null : preset.presetId) : workbench.applyPreset(preset)}>
-                    적용
+                    {bt("적용", "Apply")}
                   </button>
-                  <button type="button" aria-label={`${preset.name} 삭제`} className={ICON_BUTTON} onClick={() => workbench.removePreset(preset.presetId)}><Trash2 size={14} aria-hidden /></button>
+                  <button type="button" aria-label={formatI18nTemplate(bt("{name} 삭제", "Delete {name}"), { name: preset.name })} className={ICON_BUTTON} onClick={() => workbench.removePreset(preset.presetId)}><Trash2 size={14} aria-hidden /></button>
                 </div>
                 {open ? (
                   <div id={popoverId}>

@@ -13,6 +13,8 @@ import type { CharacterSurfaceInkPartScope, CharacterSurfaceInkStroke } from "..
 import type { CharacterShaperBinding } from "../sculpt-workspace/character-sculpt-ui-contract";
 import type { useCharacterPlatformWorkbench } from "./use-character-platform-workbench";
 
+import { useI18n } from "@/shared/lib/i18n";
+
 type Workbench = ReturnType<typeof useCharacterPlatformWorkbench>;
 
 const style = {
@@ -55,7 +57,7 @@ function workbench(overrides: Partial<Workbench> = {}): Workbench {
 const binding = { recipe: { slots: { eyes: "eyes:cat", nose: null, accessory: [] } } } as unknown as CharacterShaperBinding;
 
 beforeEach(() => window.localStorage.clear());
-afterEach(cleanup);
+afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
 
 describe("파츠 묶음 저장", () => {
   it("체크리스트에 파츠별 선택 · 펜선 수를 보여 주고, 고른 파츠 · 펜선 포함 · 이름 · 공유 범위로 저장한다", async () => {
@@ -153,5 +155,54 @@ describe("펜선 프리셋 적용 팝오버", () => {
     expect(handled).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(escapeRef.current).toBeNull();
+  });
+});
+
+
+describe("preset library locale", () => {
+  it("updates the mounted list when changing language and leaves arbitrary names and error details unchanged", () => {
+    const bench = workbench({ presets: [{ ...plain, name: "내 이름" }], presetStoreMessage: "개인 데이터 오류" });
+    render(<CharacterPresetListSection workbench={bench} onImport={() => undefined} onExport={() => undefined} />);
+    expect(screen.getByRole("button", { name: "내 이름 삭제" })).toBeTruthy();
+    act(() => useI18n.getState().setLang("en"));
+    expect(screen.getByRole("button", { name: "Delete 내 이름" })).toBeTruthy();
+    expect(screen.getByText("내 이름")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("개인 데이터 오류");
+  });
+
+  it("keeps the English empty list readable", () => {
+    useI18n.getState().setLang("en");
+    render(<CharacterPresetListSection workbench={workbench({ presets: [] })} onImport={() => undefined} onExport={() => undefined} />);
+    expect(screen.getByText("No saved presets.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Backup" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+
+  it("localizes the entire English save, list and apply UI without translating user names", async () => {
+    useI18n.getState().setLang("en");
+    const bench = workbench({ presets: [{ ...withInk, name: "My preset" }, { ...inkOnly, name: "Ink preset" }, { ...plain, name: "Plain preset" }],
+      presetStoreMessage: "프리셋 SQLite 저장소를 사용하지 못했어요." });
+    const { container } = render(<><CharacterPresetSaveSection workbench={bench} binding={binding} /><CharacterPresetListSection workbench={bench} onImport={() => undefined} onExport={() => undefined} /></>);
+    expect(screen.getByRole("heading", { name: "Save part preset" })).toBeTruthy();
+    const eyes = screen.getByRole("checkbox", { name: "Eyes" });
+    expect(document.getElementById(eyes.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Selection available");
+    expect(screen.getByRole("checkbox", { name: "Eye creases" })).toBeTruthy();
+    expect(screen.getByText("2 ink strokes")).toBeTruthy();
+    expect(screen.getByRole("alert").textContent).toBe("Could not access the preset SQLite store.");
+    fireEvent.change(screen.getByRole("textbox", { name: "Name" }), { target: { value: "우리 프리셋" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Sharing scope" }), { target: { value: "team" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save current parts" })); });
+    expect(bench.saveBundlePreset).toHaveBeenCalledWith({ name: "우리 프리셋", parts: ["eyes"], includeInk: true, scope: "team" });
+    const item = document.querySelector<HTMLElement>("[data-character-preset='ink']");
+    if (!item) throw new Error("Missing ink preset");
+    expect(within(item).getByText("Eyes · Eye creases · 1 ink stroke · Team · v1")).toBeTruthy();
+    fireEvent.click(within(item).getByRole("button", { name: "Apply" }));
+    const dialog = screen.getByRole("dialog", { name: "Ink handling · My preset" });
+    expect(within(dialog).getByRole("radio", { name: /Keep my ink/ })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/[가-힣]/u);
+    fireEvent.click(within(dialog).getByRole("radio", { name: /Keep my ink/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
+    expect(bench.applyPreset).toHaveBeenCalledWith(bench.presets[0], "keep");
+    expect(screen.getByRole("button", { name: "Delete My preset" })).toBeTruthy();
   });
 });
