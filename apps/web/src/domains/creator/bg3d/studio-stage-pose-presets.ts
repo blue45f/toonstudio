@@ -536,7 +536,8 @@ export const STUDIO_STAGE_ACTING_POSE_PRESETS: readonly StudioStageActingPosePre
       rightFoot: [-7, 0, 0],
     },
     illustratedRigDeg: {
-      leftUpperLeg: [-5, 0, -1], leftLowerLeg: [19, 0, 0],
+      // 앞발 밑창은 거의 평평하게 두고 뒷발은 앞축으로 버틴다.
+      leftUpperLeg: [-5, 0, -1], leftLowerLeg: [12, 0, 0], rightFoot: [-16, 0, 0],
     },
   },
   {
@@ -734,7 +735,7 @@ export function buildStagePoseJointOverrides(
     if (knee && ankle && knee[1] > ankle[1]) {
       const tilt = Math.atan2(ankle[2] - knee[2], knee[1] - ankle[1]) * 180 / Math.PI;
       if (Number.isFinite(tilt)) {
-        const [x, y, z] = extension.rightFoot;
+        const [x, y, z] = rotations.rightFoot ?? extension.rightFoot;
         rotations.rightFoot = [x - 2 * Math.max(-9, Math.min(1, tilt)), y, z];
       }
     }

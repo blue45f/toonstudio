@@ -56,6 +56,19 @@ function measureSteps(root: Object3D) {
     if (Math.abs(weight) >= 0.5) soles[weight > 0 ? 0 : 1].push(i);
   }
   const vertex = new Vector3();
+  // 발을 돌리기 전에 발목 뒤와 발가락 관절 앞의 정점을 구분해 둔다.
+  const shoes = body.skeleton.bones.some(joint => joint.name === "TS_HeadCrown")
+    ? [left, right].map(({ ankle, toe }, side) => {
+      const origin = ankle.getWorldPosition(new Vector3());
+      const axis = toe.getWorldPosition(new Vector3()).sub(origin).setY(0);
+      const heel: number[] = [], forefoot: number[] = [];
+      for (const i of soles[side]) {
+        const depth = body.getVertexPosition(i, vertex).applyMatrix4(body.matrixWorld).sub(origin).dot(axis);
+        if (depth <= 0) heel.push(i);
+        if (depth >= axis.lengthSq()) forefoot.push(i);
+      }
+      return { heel, forefoot };
+    }) : null;
   const y = (indices: readonly number[]) => {
     let height = Infinity;
     for (const i of indices) {
@@ -72,7 +85,14 @@ function measureSteps(root: Object3D) {
     const front = mirrored ? "Right" : "Left";
     const back = mirrored ? "Left" : "Right";
     const label = pose + (mirrored ? " 반전" : " 정방향");
-    expect(Math.abs(y(soles[0]) - y(soles[1])), label + " 밑창 높이 차이(m)").toBeLessThan(0.03);
+    const leftY = y(soles[0]), rightY = y(soles[1]);
+    expect(Math.abs(leftY - rightY), label + " 밑창 높이 차이(m)").toBeLessThan(shoes && !walking ? 0.015 : 0.03);
+    if (shoes && !walking) {
+      const lead = shoes[mirrored ? 1 : 0], rear = shoes[mirrored ? 0 : 1];
+      const floor = Math.min(leftY, rightY), pivot = y(rear.forefoot);
+      expect(Math.max(y(lead.heel), y(lead.forefoot), pivot) - floor, label + " 세 지지점(m)").toBeLessThan(0.02);
+      expect(y(rear.heel) - pivot, label + " 든 뒷발 뒤꿈치(m)").toBeGreaterThan(0.01);
+    }
     expect(z(front + "Foot") - z(back + "Foot"), label + " 보폭(m)").toBeGreaterThan(walking ? 0.3 : 0.08);
     for (const side of [front, back]) {
       const wrist = bone(root, side + "Hand");
