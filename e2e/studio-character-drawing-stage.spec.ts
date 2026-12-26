@@ -192,7 +192,15 @@ async function showHighlights(page: Page, activate: Activate) {
 }
 
 async function addHighlights(page: Page, info: TestInfo, activate: Activate) {
+  const room = character(page);
+  const canvas = room.locator("[data-character-shaper-stage] canvas").first();
+  const original = await renderedStageSample(canvas);
   const { toggle, heart, size, hidden } = await showHighlights(page, activate);
+  const back = room.locator('[data-character-detail-view="return"]');
+  await expect(back).toBeVisible({ timeout: PREPARE });
+  const cameras = room.getByRole("group", { name: "카메라 프리셋" });
+  await expect(button(cameras, "얼굴 줌")).toHaveAttribute("aria-pressed", "true");
+  const zoomed = await renderedStageSample(canvas, original, PREPARE);
   await expect(toggle).toBeEnabled({ timeout: PREPARE });
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await activate(toggle);
@@ -205,7 +213,20 @@ async function addHighlights(page: Page, info: TestInfo, activate: Activate) {
   if (hideOriginal) await activate(hidden);
   await expect(hidden).toHaveAttribute("aria-checked", String(hideOriginal));
   await heart.scrollIntoViewIfNeeded();
+  await checkStageAssistantLayout(page, info, "heart-glint", "character");
   await page.screenshot({ path: info.outputPath("heart-glint.png") });
+  await activate(back);
+  await expect(back).toBeHidden();
+  await renderedStageSample(canvas, zoomed, PREPARE);
+  // 복귀한 뒤 수치를 다시 조절해도 정밀 탭 진입으로 오인하지 않는다.
+  await size.fill("1.7");
+  await size.press("Enter");
+  await expect.poll(async () => Number(await size.inputValue())).toBe(1.7);
+  await size.fill("1.8");
+  await size.press("Enter");
+  await expect.poll(async () => Number(await size.inputValue())).toBe(1.8);
+  await expect(back).toBeHidden();
+  await page.screenshot({ path: info.outputPath("heart-glint-return.png") });
   await activate(character(page).getByRole("tab", { name: "프리셋", exact: true }));
   return hideOriginal;
 }

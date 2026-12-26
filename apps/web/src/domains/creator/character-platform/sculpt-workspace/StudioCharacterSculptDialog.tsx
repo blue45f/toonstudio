@@ -143,8 +143,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const status: LoadStatus = h.status ?? "empty";
   const hostPaintSelected: boolean | null =
     typeof h.texturePaintModeSelected === "boolean" ? h.texturePaintModeSelected : null;
-  // The runtime's flag is the truth (paint mode = character tab + surface section); the shell
-  // flag only stands in for hosts that do not expose it.
+  // 런타임에서 채색 여부를 알려 주지 않는 경우에만 패널 상태를 따른다.
   const paintActive = hostPaintSelected ?? ui.paintActive;
   const modelReady = status === "ready";
   const errorMessageRaw: string = typeof h.error === "string" ? h.error : "";
@@ -156,8 +155,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     text => setCommitNotice({ ok: false, text }));
   const suspendCut = detail.inspectingStageCharacter && backplate.source?.kind === "cut";
 
-  // The runtime can enter or leave paint mode on its own (legacy tab change, capture, a dialog
-  // opened while already painting); mirror it so the Esc chain and hotkeys agree with the HUD.
+  // 런타임에서 채색 모드를 바꿀 때도 Esc와 단축키가 화면에 보이는 도구를 따르게 한다.
   useEffect(() => {
     if (hostPaintSelected !== null && hostPaintSelected !== ui.paintActive) {
       dispatch({ type: "set-paint", active: hostPaintSelected });
@@ -246,9 +244,10 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     h.cancelPendingPoseShare?.();
     h.onClose();
   };
+  const inspecting = layout === "mobile" ? activeMobileTab === "inspector" : ui.inspectorOpen;
   const selectPart = (slot: CharacterSlotKind) => {
     binding.cancelPreview?.();
-    detail.openForSlot(slot);
+    detail.openForSlot(slot, inspecting && slot !== ui.activeSlot);
     dispatch({ type: "select-slot", slot });
   };
   const selectSlot = (slot: CharacterSlotKind) => {
@@ -313,6 +312,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   };
 
   const selectMobileTab = (tab: MobileSheetTab) => {
+    if (tab === "inspector" && !inspecting) detail.openIrisInspector();
     setMobileTab(tab);
     if (ui.mobileSheet === "collapsed") dispatch({ type: "set-mobile-sheet", sheet: "half" });
   };
@@ -472,6 +472,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   const phoneShelf = layout === "mobile" && !touchLandscape && !isTablet && modelReady && activeMobileTab === "shelf";
   const compactLibraryId = useId();
   const setInspectorOpen = (open: boolean) => {
+    if (open && !inspecting) detail.openIrisInspector();
     if (ui.inspectorOpen !== open) { binding.cancelPreview?.(); setHovered(null); dispatch({ type: "set-inspector", open }); }
   };
   const castEditor = useCharacterCastEditor(h, binding);
@@ -491,7 +492,6 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
   );
 
   // 음영과 선 등 직접 조절한 값은 실행 취소 목록의 마지막 작업과 다를 수 있다.
-  const inspecting = layout === "mobile" ? activeMobileTab === "inspector" : ui.inspectorOpen;
   const recent = inspecting ? null : binding.history.recentLabels[0];
   const visibleFeedback = commitNotice?.text ?? (recent ? bt("최근 변경", "Last change") + " · " + recent : null);
   const commitNoticeNode = visibleFeedback !== null ? (
