@@ -12,6 +12,7 @@ import { EXTRA_POSE_PRESETS } from "../../studio-pose-presets";
 import { loadBundledCharacter } from "../../vrm/studio-vrm-bundled-character.test-fixture";
 import { studioVrmPoseHeightOnFloor } from "../../vrm/studio-vrm-pose-floor";
 import { EMPTY_STUDIO_VRM_POSE_TRANSLATIONS } from "../../vrm/studio-vrm-pose-translations";
+import { applyPoserVisualState } from "../../vrm/studio-vrm-poser-utils";
 import { applyCharacterSavedPose } from "./character-saved-pose";
 import { createEmptyCharacterRecipe } from "./character-sculpt-recipe";
 
@@ -52,6 +53,37 @@ function fixture(lockedPoseBones: readonly string[] = [], changes: Partial<Custo
 }
 
 describe("기본 캐릭터 작업실에서 내 포즈 적용", () => {
+  it("저장할 때 자동으로 둔 손목의 보이는 각도를 팔과 함께 기록하고 한 번에 되돌린다", () => {
+    const vrm = createAuthoringPoseVrm();
+    const wrist = vrm.humanoid.getNormalizedBoneNode("leftHand");
+    if (!wrist) throw new Error("왼손목이 없어요.");
+    const bones: CustomPose["bones"] = {
+      leftUpperArm: { rotation: [0, 0, -1.2] }, leftLowerArm: { rotation: [0.01, -0.3, 0] },
+    };
+    applyPoserVisualState(vrm, { bones });
+    const automatic = wrist.quaternion.clone();
+    wrist.rotation.set(1.22, 0.15, -0.45, "YXZ");
+    const manual = wrist.quaternion.clone();
+    const saved = { bones, poseBasis: "canonical-positive-z-v1" as const };
+    for (const percent of [50, 100]) {
+      const f = fixture([], saved, vrm);
+      expect(f.apply("upper", percent)).toEqual({ ok: true, skipped: 0 });
+      const { document, historyLength } = f.authority.getSnapshot();
+      const after = new Quaternion(...document.pose.bones.leftHand);
+      expect(after.angleTo(manual.clone().slerp(automatic, percent / 100))).toBeLessThan(1e-6);
+      expect(document.pose.bones.rightHand).toEqual(f.before.pose.bones.rightHand);
+      expect(f.capture()).toEqual(f.before.pose);
+      expect(historyLength).toBe(1);
+      expect(f.authority.undo()).toBe(true);
+      expect(f.authority.getSnapshot().document.pose).toEqual(f.before.pose);
+      expect(f.authority.redo()).toBe(true);
+      expect(f.authority.getSnapshot().document.pose).toEqual(document.pose);
+    }
+    const locked = fixture(["leftHand"], saved, vrm);
+    expect(locked.apply("full")).toEqual({ ok: true, skipped: 1 });
+    expect(locked.authority.getSnapshot().document.pose.bones.leftHand).toEqual(locked.before.pose.bones.leftHand);
+  });
+
   it("왼손만 고르면 손목과 손가락을 한 명령으로 적용하고 나머지 관절·표정·위치는 지킨다", () => {
     const f = fixture();
     const original = structuredClone(f.saved);
