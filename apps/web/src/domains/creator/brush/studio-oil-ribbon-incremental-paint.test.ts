@@ -5,8 +5,10 @@ import { planOilBrushDabs } from "../workspace/fx-brush";
 import { planStudioOilRibbonCarrier } from "./studio-oil-ribbon-carrier";
 import {
   paintStudioOilRibbonCarrierIncremental,
+  releaseStudioOilRibbonIncrementalCache,
   resetStudioOilRibbonIncrementalPaintForTests,
   studioOilRibbonIncrementalCacheSizeForTests,
+  studioOilRibbonIncrementalTileCountForTests,
 } from "./studio-oil-ribbon-incremental-paint";
 
 const BLUE_CANVAS = [18, 62, 190, 255] as const;
@@ -243,5 +245,139 @@ describe("paintStudioOilRibbonCarrierIncremental", () => {
       expect(destination).toEqual(actual);
     }
     expect(getCount).toBeGreaterThanOrEqual(6);
+  });
+
+  it("restores dense tiles with zero readbacks and bounds sparse multi-tile diagonal readbacks", () => {
+    const width = 560;
+    const height = 560;
+    const paper = makeImageData(width, height, () => BLUE_CANVAS);
+    const destination = paper.slice();
+    const reads: Array<readonly [number, number, number, number]> = [];
+    const native = {
+      canvas: { width, height },
+      getImageData: (x: number, y: number, w: number, h: number) => {
+        reads.push([x, y, w, h]);
+        const slice = new Uint8ClampedArray(w * h * 4);
+        for (let row = 0; row < h; row += 1) {
+          slice.set(
+            destination.subarray(((y + row) * width + x) * 4, ((y + row) * width + x + w) * 4),
+            row * w * 4,
+          );
+        }
+        return { data: slice, width: w, height: h };
+      },
+      putImageData: (
+        image: { data: Uint8ClampedArray; width: number; height: number },
+        x: number,
+        y: number,
+      ) => {
+        for (let row = 0; row < image.height; row += 1) {
+          destination.set(
+            image.data.subarray(row * image.width * 4, (row + 1) * image.width * 4),
+            ((y + row) * width + x) * 4,
+          );
+        }
+      },
+      getTransform: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
+    };
+
+    const step1 = planOilBrushDabs({ points: [24, 24, 52, 52], pressures: [0.7, 0.7], baseWidth: 16, seed: 5 });
+    const step2 = planOilBrushDabs({
+      points: [24, 24, 52, 52, 280, 280],
+      pressures: [0.7, 0.7, 0.7],
+      baseWidth: 16,
+      seed: 5,
+    });
+    const step3 = planOilBrushDabs({
+      points: [24, 24, 52, 52, 280, 280, 530, 530],
+      pressures: [0.7, 0.7, 0.7, 0.7],
+      baseWidth: 16,
+      seed: 5,
+    });
+    const ctx = paintContext(native);
+
+    paintStudioOilRibbonCarrierIncremental(ctx, {
+      carrier: planStudioOilRibbonCarrier(step1),
+      stroke: "#fcd300",
+      opacity: 1,
+      points: step1.map((dab) => ({ x: dab.x, y: dab.y })),
+      radiusPx: 6,
+      incrementalKey: "diag-oil",
+    });
+    const afterFirstReads = reads.length;
+    const firstSnapshot = destination.slice();
+    // Redrawing an identical dense tile prefix after scene clear must avoid any getImageData readback.
+    destination.set(paper);
+    paintStudioOilRibbonCarrierIncremental(ctx, {
+      carrier: planStudioOilRibbonCarrier(step1),
+      stroke: "#fcd300",
+      opacity: 1,
+      points: step1.map((dab) => ({ x: dab.x, y: dab.y })),
+      radiusPx: 6,
+      incrementalKey: "diag-oil",
+    });
+    expect(reads.length).toBe(afterFirstReads);
+    expect(destination).toEqual(firstSnapshot);
+
+    // Grow diagonally across three 256×256 tiles so the union bbox is ~520×520 (~270k px).
+    paintStudioOilRibbonCarrierIncremental(ctx, {
+      carrier: planStudioOilRibbonCarrier(step2),
+      stroke: "#fcd300",
+      opacity: 1,
+      points: step2.map((dab) => ({ x: dab.x, y: dab.y })),
+      radiusPx: 6,
+      incrementalKey: "diag-oil",
+    });
+    paintStudioOilRibbonCarrierIncremental(ctx, {
+      carrier: planStudioOilRibbonCarrier(step3),
+      stroke: "#fcd300",
+      opacity: 1,
+      points: step3.map((dab) => ({ x: dab.x, y: dab.y })),
+      radiusPx: 6,
+      incrementalKey: "diag-oil",
+    });
+    expect(studioOilRibbonIncrementalTileCountForTests("diag-oil")).toBeGreaterThanOrEqual(3);
+    const fullStrokeSnapshot = destination.slice();
+
+    // Scene-clear redraw must reproduce byte-exact pixels while reading strictly less than half the union bbox.
+    const readsBeforeRedraw = reads.length;
+    destination.set(paper);
+    paintStudioOilRibbonCarrierIncremental(ctx, {
+      carrier: planStudioOilRibbonCarrier(step3),
+      stroke: "#fcd300",
+      opacity: 1,
+      points: step3.map((dab) => ({ x: dab.x, y: dab.y })),
+      radiusPx: 6,
+      incrementalKey: "diag-oil",
+    });
+    expect(destination).toEqual(fullStrokeSnapshot);
+    const redrawReadPixels = reads
+      .slice(readsBeforeRedraw)
+      .reduce((sum, [, , w, h]) => sum + w * h, 0);
+    const unionArea = 506 * 506;
+    expect(redrawReadPixels).toBeLessThan(unionArea * 0.5);
+
+    // Explicit release evicts both exact key and suffixed keys without touching unrelated entries.
+    paintStudioOilRibbonCarrierIncremental(ctx, {
+      carrier: planStudioOilRibbonCarrier(step1),
+      stroke: "#fcd300",
+      opacity: 1,
+      points: step1.map((dab) => ({ x: dab.x, y: dab.y })),
+      radiusPx: 6,
+      incrementalKey: "diag-oil:sym-1",
+    });
+    paintStudioOilRibbonCarrierIncremental(ctx, {
+      carrier: planStudioOilRibbonCarrier(step1),
+      stroke: "#fcd300",
+      opacity: 1,
+      points: step1.map((dab) => ({ x: dab.x, y: dab.y })),
+      radiusPx: 6,
+      incrementalKey: "other-oil",
+    });
+    expect(studioOilRibbonIncrementalCacheSizeForTests()).toBe(3);
+    releaseStudioOilRibbonIncrementalCache("diag-oil");
+    expect(studioOilRibbonIncrementalCacheSizeForTests()).toBe(1);
+    releaseStudioOilRibbonIncrementalCache();
+    expect(studioOilRibbonIncrementalCacheSizeForTests()).toBe(0);
   });
 });

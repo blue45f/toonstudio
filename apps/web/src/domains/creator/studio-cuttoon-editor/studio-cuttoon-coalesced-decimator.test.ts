@@ -21,6 +21,8 @@ interface MockCoalescedSample {
   readonly pressure: number;
   readonly tiltX?: number;
   readonly tiltY?: number;
+  readonly altitudeAngle?: number;
+  readonly azimuthAngle?: number;
   readonly twist?: number;
   readonly tangentialPressure?: number;
   readonly timeStamp: number;
@@ -194,5 +196,44 @@ describe("studio-cuttoon-coalesced-decimator", () => {
     });
     expect(bypassResult.droppedCount).toBe(0);
     expect(bypassResult.entries).toHaveLength(6);
+  });
+
+  it("일직선 위에서 애플 펜슬 구면 altitudeAngle·활성 azimuthAngle 변화(>= 4°)를 보존하고 수직 잡음은 병합한다", () => {
+    const deg = Math.PI / 180;
+    const tiltedAlt = 60 * deg;
+    const samples: MockCoalescedSample[] = [
+      { x: 0, y: 10, pressure: 0.5, altitudeAngle: tiltedAlt, azimuthAngle: 2 * deg, timeStamp: 0 },
+      { x: 2, y: 10, pressure: 0.5, altitudeAngle: tiltedAlt, azimuthAngle: 3 * deg, timeStamp: 4 },
+      // index 2: altitudeAngle 6° 변화 -> 반드시 보존
+      { x: 4, y: 10, pressure: 0.5, altitudeAngle: 54 * deg, azimuthAngle: 3 * deg, timeStamp: 8 },
+      { x: 6, y: 10, pressure: 0.5, altitudeAngle: 54 * deg, azimuthAngle: 3.5 * deg, timeStamp: 12 },
+      // index 4: azimuthAngle 2π 경계 넘어 6° 회전 (3.5° -> 357.5°) -> 반드시 보존
+      { x: 8, y: 10, pressure: 0.5, altitudeAngle: 54 * deg, azimuthAngle: 357.5 * deg, timeStamp: 16 },
+      { x: 10, y: 10, pressure: 0.5, altitudeAngle: 54 * deg, azimuthAngle: 357.5 * deg, timeStamp: 20 },
+    ];
+
+    const result = decimateStudioCoalescedPointerBatch(samples, identityMapper, {
+      tightBudget: true,
+      coordinateScale: 1,
+    });
+    const keptIndices = result.entries.map((entry) => entry.originalIndex);
+    expect(keptIndices).toContain(2);
+    expect(keptIndices).toContain(4);
+    expect(result.droppedCount).toBeGreaterThanOrEqual(2);
+
+    // 수직 펜(altitudeAngle = π/2)에서는 azimuthAngle 흔들림으로 불필요한 포인트를 보존하지 않는다.
+    const uprightSamples: MockCoalescedSample[] = Array.from({ length: 8 }, (_, idx) => ({
+      x: idx * 2,
+      y: 10,
+      pressure: 0.5,
+      altitudeAngle: Math.PI / 2,
+      azimuthAngle: idx * 30 * deg,
+      timeStamp: idx * 4,
+    }));
+    const uprightResult = decimateStudioCoalescedPointerBatch(uprightSamples, identityMapper, {
+      tightBudget: true,
+      coordinateScale: 1,
+    });
+    expect(uprightResult.droppedCount).toBeGreaterThanOrEqual(5);
   });
 });

@@ -39,6 +39,11 @@ interface OilTile {
   readonly height: number;
   readonly data: Uint8ClampedArray;
   readonly loaded: Uint8Array;
+  loadedCount: number;
+  dirtyMinX: number;
+  dirtyMinY: number;
+  dirtyMaxX: number;
+  dirtyMaxY: number;
 }
 
 interface OilIncrementalCache {
@@ -60,6 +65,18 @@ interface OilIncrementalCache {
 }
 
 const caches = new Map<string, OilIncrementalCache>();
+
+export function releaseStudioOilRibbonIncrementalCache(key?: string): void {
+  if (key === undefined) {
+    caches.clear();
+    return;
+  }
+  caches.delete(key);
+  const prefix = `${key}:`;
+  for (const cacheKey of caches.keys()) {
+    if (cacheKey.startsWith(prefix)) caches.delete(cacheKey);
+  }
+}
 
 export function resetStudioOilRibbonIncrementalPaintForTests(): void {
   caches.clear();
@@ -147,6 +164,11 @@ function getOrCreateTile(
     height,
     data: new Uint8ClampedArray(pixelCount * 4),
     loaded: new Uint8Array(pixelCount),
+    loadedCount: 0,
+    dirtyMinX: width,
+    dirtyMinY: height,
+    dirtyMaxX: -1,
+    dirtyMaxY: -1,
   };
   cache.tiles.set(key, tile);
   return tile;
@@ -187,11 +209,13 @@ function ensureTileRectLoaded(
   const read = native.getImageData(ix + minUx, iy + minUy, uw, uh);
   const src = read.data;
   for (let row = 0; row < uh; row += 1) {
-    const tileRowBase = (ly0 + minUy + row) * tile.width + (lx0 + minUx);
+    const ly = ly0 + minUy + row;
+    const tileRowBase = ly * tile.width + (lx0 + minUx);
     const srcRowBase = row * uw;
     for (let col = 0; col < uw; col += 1) {
       const idx = tileRowBase + col;
       if (tile.loaded[idx] === 0) {
+        const lx = lx0 + minUx + col;
         const sOff = (srcRowBase + col) * 4;
         const dOff = idx * 4;
         tile.data[dOff] = src[sOff]!;
@@ -199,6 +223,11 @@ function ensureTileRectLoaded(
         tile.data[dOff + 2] = src[sOff + 2]!;
         tile.data[dOff + 3] = src[sOff + 3]!;
         tile.loaded[idx] = 1;
+        tile.loadedCount += 1;
+        if (lx < tile.dirtyMinX) tile.dirtyMinX = lx;
+        if (lx > tile.dirtyMaxX) tile.dirtyMaxX = lx;
+        if (ly < tile.dirtyMinY) tile.dirtyMinY = ly;
+        if (ly > tile.dirtyMaxY) tile.dirtyMaxY = ly;
       }
     }
   }
@@ -254,43 +283,44 @@ function restoreLoadedTiles(
   native: NonNullable<StudioOilRibbonPaintContext["_context"]>,
   cache: OilIncrementalCache,
 ): void {
-  let left = Infinity;
-  let top = Infinity;
-  let right = -Infinity;
-  let bottom = -Infinity;
   for (const tile of cache.tiles.values()) {
-    for (let row = 0; row < tile.height; row += 1) {
-      for (let column = 0; column < tile.width; column += 1) {
-        if (tile.loaded[row * tile.width + column] !== 1) continue;
-        left = Math.min(left, tile.x + column);
-        top = Math.min(top, tile.y + row);
-        right = Math.max(right, tile.x + column);
-        bottom = Math.max(bottom, tile.y + row);
-      }
+    if (tile.loadedCount === 0 || tile.dirtyMaxX < tile.dirtyMinX || tile.dirtyMaxY < tile.dirtyMinY) {
+      continue;
     }
-  }
-  if (!Number.isFinite(left)) return;
-  const width = right - left + 1;
-  const height = bottom - top + 1;
-  const scene = native.getImageData(left, top, width, height);
-  const data = scene.data;
-  for (const tile of cache.tiles.values()) {
-    for (let row = 0; row < tile.height; row += 1) {
-      for (let column = 0; column < tile.width; column += 1) {
-        if (tile.loaded[row * tile.width + column] !== 1) continue;
-        const source = (row * tile.width + column) * 4;
-        const destination = ((tile.y + row - top) * width + (tile.x + column - left)) * 4;
+    const lx0 = tile.dirtyMinX;
+    const ly0 = tile.dirtyMinY;
+    const dw = tile.dirtyMaxX - lx0 + 1;
+    const dh = tile.dirtyMaxY - ly0 + 1;
+    const destX = tile.x + lx0;
+    const destY = tile.y + ly0;
+    if (tile.loadedCount === dw * dh) {
+      // Every pixel inside the tile's dirty sub-rect is loaded: restore directly without GPU readback.
+      const { data, image } = getScratchView(cache, dw, dh);
+      copyRect(tile.data, tile.width, data, dw, dw, dh, lx0, ly0, 0, 0);
+      native.putImageData(image, destX, destY);
+      continue;
+    }
+    const scene = native.getImageData(destX, destY, dw, dh);
+    const data = scene.data;
+    for (let row = 0; row < dh; row += 1) {
+      const tileRowBase = (ly0 + row) * tile.width + lx0;
+      const destRowBase = row * dw;
+      for (let col = 0; col < dw; col += 1) {
+        const tileIdx = tileRowBase + col;
+        if (tile.loaded[tileIdx] !== 1) continue;
+        const source = tileIdx * 4;
+        const destination = (destRowBase + col) * 4;
         data[destination] = tile.data[source]!;
         data[destination + 1] = tile.data[source + 1]!;
         data[destination + 2] = tile.data[source + 2]!;
         data[destination + 3] = tile.data[source + 3]!;
       }
     }
+    const image = typeof ImageData === "function"
+      ? new ImageData(data as unknown as ImageDataArray, dw, dh)
+      : { data, width: dw, height: dh };
+    native.putImageData(image, destX, destY);
   }
-  const image = typeof ImageData === "function"
-    ? new ImageData(data as unknown as ImageDataArray, width, height)
-    : { data, width, height };
-  native.putImageData(image, left, top);
 }
 
 function remember(cache: OilIncrementalCache): void {
@@ -338,9 +368,21 @@ function writeRectIntoTiles(
       if (markLoaded) {
         const lx0 = ix0 - tile.x;
         const ly0 = iy0 - tile.y;
+        const lx1 = lx0 + iw - 1;
+        const ly1 = ly0 + ih - 1;
+        if (lx0 < tile.dirtyMinX) tile.dirtyMinX = lx0;
+        if (lx1 > tile.dirtyMaxX) tile.dirtyMaxX = lx1;
+        if (ly0 < tile.dirtyMinY) tile.dirtyMinY = ly0;
+        if (ly1 > tile.dirtyMaxY) tile.dirtyMaxY = ly1;
         for (let row = 0; row < ih; row += 1) {
           const start = (ly0 + row) * tile.width + lx0;
-          tile.loaded.fill(1, start, start + iw);
+          for (let col = 0; col < iw; col += 1) {
+            const idx = start + col;
+            if (tile.loaded[idx] === 0) {
+              tile.loaded[idx] = 1;
+              tile.loadedCount += 1;
+            }
+          }
         }
       }
     }

@@ -3,7 +3,9 @@ import type { StudioOilRibbonPaintContext } from "./studio-oil-ribbon-carrier-ty
 import type { StudioOilRibbonIncrementalPaintInput } from "./studio-oil-ribbon-incremental-paint";
 
 type IncrementalPainter = typeof import("./studio-oil-ribbon-incremental-paint").paintStudioOilRibbonCarrierIncremental;
+type IncrementalCacheReleaser = typeof import("./studio-oil-ribbon-incremental-paint").releaseStudioOilRibbonIncrementalCache;
 let incrementalPainter: IncrementalPainter | null = null;
+let incrementalCacheReleaser: IncrementalCacheReleaser | null = null;
 let loadStarted = false;
 
 /**
@@ -18,6 +20,10 @@ export function paintStudioOilRibbonCarrierIncremental(
     loadStarted = true;
     void import("./studio-oil-ribbon-incremental-paint").then((module) => {
       incrementalPainter = module.paintStudioOilRibbonCarrierIncremental;
+      incrementalCacheReleaser = "releaseStudioOilRibbonIncrementalCache" in module
+        && typeof module.releaseStudioOilRibbonIncrementalCache === "function"
+        ? module.releaseStudioOilRibbonIncrementalCache
+        : null;
     }).catch((error: unknown) => {
       console.warn("유화 증분 캐시를 불러오지 못해 동일 정본 painter를 유지해요.", error);
     });
@@ -25,4 +31,8 @@ export function paintStudioOilRibbonCarrierIncremental(
   return incrementalPainter
     ? incrementalPainter(context, input)
     : paintStudioOilRibbonCarrier(context, input);
+}
+
+export function releaseStudioOilRibbonIncrementalCache(key?: string): void {
+  incrementalCacheReleaser?.(key);
 }

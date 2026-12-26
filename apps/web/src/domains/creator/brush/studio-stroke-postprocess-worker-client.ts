@@ -21,6 +21,7 @@ import type { SmoothStrokeOptions } from "./brush";
 
 export const STUDIO_STROKE_POSTPROCESS_WORKER_DEFAULT_TIMEOUT_MS = 1_500;
 export const STUDIO_STROKE_POSTPROCESS_WORKER_MAX_TIMEOUT_MS = 5_000;
+export const STUDIO_STROKE_POSTPROCESS_WORKER_MAX_IDLE_KEEP_ALIVE_MS = 300_000;
 
 export type StudioStrokePostprocessWorkerClientErrorCode =
   | StudioStrokePostprocessWorkerFailureCode
@@ -65,6 +66,8 @@ export type StudioStrokePostprocessWorkerFactory = () => StudioStrokePostprocess
 export interface StudioStrokePostprocessWorkerClientOptions {
   readonly workerFactory?: StudioStrokePostprocessWorkerFactory | null;
   readonly timeoutMs?: number;
+  /** Optional warm-worker keep-alive in ms (0 = immediate termination per job). */
+  readonly idleKeepAliveMs?: number;
 }
 
 export interface StudioStrokePostprocessRunOptions extends SmoothStrokeOptions {
@@ -114,6 +117,20 @@ function normalizeTimeout(value: number | undefined): number {
     );
   }
   return timeoutMs;
+}
+
+function normalizeIdleKeepAliveMs(value: number | undefined): number {
+  const idleKeepAliveMs = value ?? 0;
+  if (
+    !Number.isInteger(idleKeepAliveMs)
+    || idleKeepAliveMs < 0
+    || idleKeepAliveMs > STUDIO_STROKE_POSTPROCESS_WORKER_MAX_IDLE_KEEP_ALIVE_MS
+  ) {
+    throw new RangeError(
+      `idleKeepAliveMs must be an integer between 0 and ${STUDIO_STROKE_POSTPROCESS_WORKER_MAX_IDLE_KEEP_ALIVE_MS}.`,
+    );
+  }
+  return idleKeepAliveMs;
 }
 
 function createClientError(
@@ -181,14 +198,17 @@ function safely(callback: () => void): void {
 }
 
 /**
- * Concurrent-safe one-shot Worker client. Every admitted long stroke owns a fresh Worker; success,
- * abort, timeout, protocol failure, or crash always terminates it before the promise settles.
+ * Concurrent-safe Worker client with optional idle warm-worker pooling. Every admitted long stroke
+ * runs in isolation; abort, timeout, protocol failure, or crash always terminates the Worker.
  */
 export class StudioStrokePostprocessWorkerClient {
   readonly #workerFactory: StudioStrokePostprocessWorkerFactory | null;
   readonly #workerAvailableHint: boolean;
   readonly #defaultTimeoutMs: number;
+  readonly #idleKeepAliveMs: number;
   readonly #activeJobs = new Set<ActiveJob>();
+  #idleWorker: StudioStrokePostprocessWorkerLike | null = null;
+  #idleTimer: ReturnType<typeof setTimeout> | null = null;
   #disposed = false;
   #nextRequestId = 1;
   #nextGenerationId = 1;
@@ -201,10 +221,29 @@ export class StudioStrokePostprocessWorkerClient {
       ? typeof Worker === "function"
       : options.workerFactory !== null;
     this.#defaultTimeoutMs = normalizeTimeout(options.timeoutMs);
+    this.#idleKeepAliveMs = normalizeIdleKeepAliveMs(options.idleKeepAliveMs);
   }
 
   get activeCount(): number {
     return this.#activeJobs.size;
+  }
+
+  get hasIdleWorker(): boolean {
+    return this.#idleWorker !== null;
+  }
+
+  releaseIdleWorker(): void {
+    if (this.#idleTimer !== null) {
+      clearTimeout(this.#idleTimer);
+      this.#idleTimer = null;
+    }
+    const idle = this.#idleWorker;
+    this.#idleWorker = null;
+    if (!idle) return;
+    idle.onmessage = null;
+    idle.onerror = null;
+    idle.onmessageerror = null;
+    safely(() => idle.terminate());
   }
 
   postprocess(
@@ -251,15 +290,17 @@ export class StudioStrokePostprocessWorkerClient {
       return Promise.resolve(directResult(points, plan, options, plan.reason));
     }
 
-    let worker: StudioStrokePostprocessWorkerLike | null;
-    try {
-      worker = this.#workerFactory?.() ?? null;
-    } catch (error) {
-      return Promise.reject(createClientError(
-        "worker-unavailable",
-        "획 후보정 Worker를 만들지 못해 원본 획을 유지해요.",
-        error,
-      ));
+    let worker: StudioStrokePostprocessWorkerLike | null = this.#takeIdleWorker();
+    if (!worker) {
+      try {
+        worker = this.#workerFactory?.() ?? null;
+      } catch (error) {
+        return Promise.reject(createClientError(
+          "worker-unavailable",
+          "획 후보정 Worker를 만들지 못해 원본 획을 유지해요.",
+          error,
+        ));
+      }
     }
     if (!worker) {
       return Promise.reject(createClientError(
@@ -341,9 +382,42 @@ export class StudioStrokePostprocessWorkerClient {
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
+    this.releaseIdleWorker();
     for (const job of [...this.#activeJobs]) {
       this.#finish(job, createClientError("disposed", "획 후보정 Worker client를 종료했어요."));
     }
+  }
+
+  #takeIdleWorker(): StudioStrokePostprocessWorkerLike | null {
+    if (this.#idleTimer !== null) {
+      clearTimeout(this.#idleTimer);
+      this.#idleTimer = null;
+    }
+    const idle = this.#idleWorker;
+    this.#idleWorker = null;
+    if (idle) {
+      idle.onmessage = null;
+      idle.onerror = null;
+      idle.onmessageerror = null;
+    }
+    return idle;
+  }
+
+  #parkIdleWorker(worker: StudioStrokePostprocessWorkerLike): boolean {
+    if (this.#disposed || this.#idleKeepAliveMs <= 0 || this.#idleWorker !== null) {
+      return false;
+    }
+    this.#idleWorker = worker;
+    worker.onerror = (event) => {
+      event.preventDefault?.();
+      if (this.#idleWorker === worker) this.releaseIdleWorker();
+    };
+    const timer = setTimeout(() => {
+      if (this.#idleWorker === worker) this.releaseIdleWorker();
+    }, this.#idleKeepAliveMs);
+    (timer as { unref?: () => void }).unref?.();
+    this.#idleTimer = timer;
+    return true;
   }
 
   #allocateRequestId(): number {
@@ -405,7 +479,11 @@ export class StudioStrokePostprocessWorkerClient {
     job.worker.onmessage = null;
     job.worker.onerror = null;
     job.worker.onmessageerror = null;
-    safely(() => job.worker.terminate());
+    const canReuse = !(outcome instanceof StudioStrokePostprocessWorkerClientError)
+      && this.#parkIdleWorker(job.worker);
+    if (!canReuse) {
+      safely(() => job.worker.terminate());
+    }
     if (outcome instanceof StudioStrokePostprocessWorkerClientError) job.reject(outcome);
     else job.resolve(outcome);
   }
