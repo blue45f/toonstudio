@@ -434,7 +434,7 @@ body:has(
   /* 가로 키보드 위에 두 줄만 남아도 업데이트 버튼과 입력 중인 값을 함께 보여 준다. */
   :root[data-studio-canvas-focus-mode]:has(#toonstudio-sw-update):has([data-studio-compact-input]):has(
     [data-studio-sheet-id="draw"] input[type="number"]:focus,
-    [data-studio-sheet-id="pages"] input[type="search"]:focus
+    [data-studio-sheet-id="pages"][data-studio-mobile-sheet="true"] input[type="search"]:focus
   ) {
     --studio-update-top: env(safe-area-inset-top, 0px);
     --studio-update-height: 56px;
