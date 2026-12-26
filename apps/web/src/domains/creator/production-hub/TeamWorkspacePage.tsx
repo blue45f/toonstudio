@@ -138,7 +138,7 @@ function Card({ title, id, children }: { title: string; id?: string; children: R
   return <section id={id} className="creator-workflow-panel scroll-mt-6 rounded-2xl border border-line bg-card p-5"><h2 className="mb-4 text-lg font-bold [word-break:keep-all]">{title}</h2>{children}</section>;
 }
 function WorkspaceListSkeletonCard() {
-  return <div aria-hidden="true" data-testid="workspace-list-skeleton-card" className="flex items-center gap-3 rounded-xl border border-line p-4 motion-reduce:animate-none">
+  return <div aria-hidden="true" data-testid="workspace-list-skeleton-card" className="flex items-center gap-3 rounded-xl bg-panel p-4 motion-reduce:animate-none">
     <div className="size-10 shrink-0 rounded-full bg-raised" />
     <div className="min-w-0 flex-1">
       <div className="h-5 w-1/2 rounded bg-raised" />
@@ -175,9 +175,9 @@ function roleValue(value: string): InvitableWorkspaceRole { return value === "ad
 function UsageCard({ usage }: { usage: WorkspaceUsageResponse }) {
   const bt = useBilingual("TeamWorkspacePage");
   return <Card title={bt("사용량과 공통 이용 한도", "Usage and plan limits")}><dl className="grid gap-3 sm:grid-cols-3">
-    <div className="rounded-xl border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{bt("소유 워크스페이스", "Owned workspaces")}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{usage.counters.ownedWorkspaces} / {usage.policy.ownedWorkspaces}</dd></div>
-    <div className="rounded-xl border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{bt("연결한 작품", "Linked projects")}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{usage.counters.projects} / {usage.policy.projectsPerWorkspace}</dd></div>
-    <div className="rounded-xl border border-line bg-panel p-3"><dt className="text-xs text-fg-2">{bt("구성원·초대 예약", "Members & pending invites")}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{usage.counters.members} + {usage.counters.pendingInvites} / {usage.policy.membersPerWorkspace}</dd></div>
+    <div className="rounded-xl bg-panel p-3"><dt className="text-xs text-fg-2">{bt("소유 워크스페이스", "Owned workspaces")}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{usage.counters.ownedWorkspaces} / {usage.policy.ownedWorkspaces}</dd></div>
+    <div className="rounded-xl bg-panel p-3"><dt className="text-xs text-fg-2">{bt("연결한 작품", "Linked projects")}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{usage.counters.projects} / {usage.policy.projectsPerWorkspace}</dd></div>
+    <div className="rounded-xl bg-panel p-3"><dt className="text-xs text-fg-2">{bt("구성원·초대 예약", "Members & pending invites")}</dt><dd className="mt-1 text-lg font-bold tabular-nums">{usage.counters.members} + {usage.counters.pendingInvites} / {usage.policy.membersPerWorkspace}</dd></div>
   </dl>
   <ProductionHubDisclosure label={bt("요금·측정 정책", "Plan & metering policy")} count={3}>
     <p>{usage.operationMode === "free" ? bt("지금은 무료로 운영 중이에요.", "Currently on the free plan.") : bt("유료 운영 정책이 적용돼 있어요. 실제 결제는 아직 지원하지 않아요.", "A paid policy is in effect. Actual billing is not available yet.")} {bt("한도를 넘어도 기존 자료를 자동으로 지우지 않아요.", "Exceeding a limit never auto-deletes your existing data.")}</p>
@@ -421,7 +421,7 @@ function TeamWorkspaceConsole({ userId }: { userId: string | null }) {
     {!workspaceId && !loading && items.length > 0 && <TeamPeopleOverviewStrip items={items} />}
     {!workspaceId && <Card title={bt("내 워크스페이스", "My workspaces")}><div className="grid gap-3 sm:grid-cols-2">
       {loading && items.length === 0 && <><WorkspaceListSkeletonCard /><WorkspaceListSkeletonCard /></>}
-      {items.map((item) => <Link key={item.id} className={`flex min-h-11 items-center gap-3 rounded-xl border border-line p-4 hover:bg-raised ${focusOutlineClass}`} to={`/team/people/${item.id}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`} state={onboardingRouteState}>
+      {items.map((item) => <Link key={item.id} className={`flex min-h-11 items-center gap-3 rounded-xl bg-panel p-4 transition-colors hover:bg-raised motion-reduce:transition-none ${focusOutlineClass}`} to={`/team/people/${item.id}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`} state={onboardingRouteState}>
         <ProductionAvatar name={item.name} size="lg" />
         <span className="min-w-0"><strong className="block truncate">{item.name}</strong><span className="mt-1 block text-sm tabular-nums [word-break:keep-all]">{bt(ROLE_LABELS[item.role].ko, ROLE_LABELS[item.role].en)} · {formatI18nTemplate(bt("접근 가능한 작품 {v0}개 · 구성원 {v1}명", "{v0} accessible projects · {v1} member(s)"), { v0: item.projectCount, v1: item.memberCount })}</span></span></Link>)}
       {!loading && items.length === 0 && <div data-testid="team-people-empty" className="flex flex-wrap items-center gap-4 sm:col-span-2">

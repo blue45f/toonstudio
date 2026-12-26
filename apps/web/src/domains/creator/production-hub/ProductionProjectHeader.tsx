@@ -202,7 +202,7 @@ export function ProductionProjectHeader({
           <PageExtrasDock control={extras.control} inMenu />
           <MoreMenu label={bt("작품 메뉴", "Project actions")} items={extras.append(items)} className="-me-2" />
         </div>
-        {compact ? null : <div className="pb-3"><ProductionProjectStatusStrip aggregate={aggregate} /></div>}
+        {compact ? null : <div className="pb-3"><ProductionProjectStatusStrip aggregate={aggregate} showNextAction={surface !== "overview"} /></div>}
         {compact || processLens === "all" ? null : <div className="pb-2"><ProcessLensSummary aggregate={aggregate} lens={processLens} /></div>}
       </div>
       <ProductionCommandPalette aggregate={aggregate} open={paletteOpen} onOpenChange={setPaletteOpen} />
