@@ -1,9 +1,10 @@
 import "./discover-cover-reel.css";
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
 import { TitlePoster } from "@/shared/components/title-poster";
+import { genreEn } from "@/shared/lib/catalog-names-en";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { Title } from "@/shared/lib/types";
 import Link from "@/shared/navigation/router-link";
@@ -12,12 +13,28 @@ import { armTitleCoverTransition, canUseSafeCoverViewTransition } from "@/shared
 import type { DiscoverHomeSnapshot } from "./discover-home";
 import { pickDiscoverReel } from "./discover-reel-pick";
 
+const SKELETON_CARD_KEYS = [0, 1, 2] as const;
+
+function buildCaptionMeta(title: Title, bt: (ko: string, en: string) => string): string {
+  const primaryGenre = title.genres?.[0]?.trim();
+  const genreLabel = primaryGenre ? bt(primaryGenre, genreEn(primaryGenre)) : "";
+  const rating = title.stats?.ratingAvg;
+  const ratingLabel = typeof rating === "number" && Number.isFinite(rating) && rating > 0
+    ? `${bt("평점", "Rated")} ${rating.toFixed(1)}`
+    : "";
+  const authorLabel = title.author?.trim() ?? "";
+  return [genreLabel, ratingLabel || authorLabel].filter(Boolean).join(" · ");
+}
+
 function ReelSlide({ title, index, onStep }: {
   readonly title: Title;
   readonly index: number;
   readonly onStep: (from: number, delta: -1 | 1) => void;
 }) {
+  const bt = useBilingual("DiscoverCoverReel");
   const posterRef = useRef<HTMLDivElement>(null);
+  const metaId = useId();
+  const captionMeta = buildCaptionMeta(title, bt);
   // 표지에 초점이 있을 때 좌우 화살표로 넘긴다.
   const onKeyDown = (event: KeyboardEvent<HTMLAnchorElement>) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
@@ -25,16 +42,23 @@ function ReelSlide({ title, index, onStep }: {
     onStep(index, event.key === "ArrowRight" ? 1 : -1);
   };
   return (
-    <li className="discover-reel__slide" data-reel-index={index}>
+    <li className="discover-reel__slide" data-reel-index={index} data-discover-featured-card="true">
       <div ref={posterRef} className="discover-reel__poster">
         <TitlePoster
           title={title}
           size="hero"
           priority={index === 0}
-          sizes="(max-width: 767px) calc(100vw - 2rem), clamp(15rem, calc((100svh - 32rem) * 0.75), 30rem)"
+          sizes="(max-width: 767px) 84vw, (max-width: 1279px) 31vw, 26rem"
           titleAs="div"
           unframed
+          hideOverlayText
         />
+      </div>
+      <div className="discover-reel__caption">
+        <span aria-hidden="true" className="discover-reel__title">{title.title}</span>
+        {captionMeta ? (
+          <span id={metaId} className="discover-reel__meta">{captionMeta}</span>
+        ) : null}
       </div>
       {/* 카드 전체를 덮는 sibling 링크: TitleCard의 StretchedTitleLink 규약과 같아 배지·작가명과 label-content-name-mismatch 및 nested-interactive 충돌을 피한다. */}
       <Link
@@ -45,6 +69,7 @@ function ReelSlide({ title, index, onStep }: {
         onClick={() => armTitleCoverTransition(posterRef.current, title.slug)}
         className="discover-reel__link"
         aria-label={title.title}
+        aria-describedby={captionMeta ? metaId : undefined}
       />
     </li>
   );
@@ -56,7 +81,7 @@ export interface DiscoverCoverReelProps {
 }
 
 /**
- * 오늘의 작품 표지가 화면을 채우고, 옆으로 밀면 다음 작품이 온다.
+ * 첫 화면 대표 작품 카드(최대 3장) — 썸네일 우선 구성과 한 줄 캡션으로 바로 고른다.
  * 작품이 없으면 가짜 표지를 만들지 않고 자리를 비운다. 그림은 쪽 머리의 장면이 맡는다.
  */
 export function DiscoverCoverReel({ snapshot, loading }: DiscoverCoverReelProps) {
@@ -106,7 +131,14 @@ export function DiscoverCoverReel({ snapshot, loading }: DiscoverCoverReelProps)
     return (
       <div className="discover-reel" data-state="loading" role="status" aria-busy="true"
         aria-label={bt("작품을 불러오는 중", "Loading stories")}>
-        <span className="discover-reel__ghost skeleton" aria-hidden="true" />
+        <div className="discover-reel__skeleton-grid" aria-hidden="true">
+          {SKELETON_CARD_KEYS.map((key) => (
+            <div key={key} className="discover-reel__ghost-card">
+              <span className="discover-reel__ghost skeleton" />
+              <span className="discover-reel__ghost-line skeleton" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -114,8 +146,13 @@ export function DiscoverCoverReel({ snapshot, loading }: DiscoverCoverReelProps)
   if (titles.length === 0) return null;
 
   return (
-    <section className="discover-reel" aria-roledescription={bt("넘겨 보기", "carousel")}
-      aria-label={bt("오늘의 작품", "Today's stories")} data-testid="discover-cover-reel">
+    <section
+      className="discover-reel"
+      aria-roledescription={bt("넘겨 보기", "carousel")}
+      aria-label={bt("오늘의 작품", "Today's stories")}
+      data-testid="discover-cover-reel"
+      data-featured-card-count={titles.length}
+    >
       <ol ref={trackRef} className="discover-reel__track">
         {titles.map((title, index) => <ReelSlide key={title.id} title={title} index={index} onStep={step} />)}
       </ol>
