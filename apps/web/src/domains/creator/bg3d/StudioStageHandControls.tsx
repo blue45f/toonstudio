@@ -11,7 +11,9 @@ import { cn } from "@/shared/lib/utils";
 import { HAND_QUICK_GRIP_PRESETS, applyMultiHandSyncToStageHost } from "./studio-head-guide-and-hand-sync";
 import { applyStagePose, type StageCharacterPoseHost } from "./studio-stage-character-controls";
 import { canEditStageHands, type readStageHeldProps } from "./studio-stage-grip-occupancy";
-import { readStageHand, stageHandRig, type StageHandValues } from "./studio-stage-hand-values";
+import { readStageHand, stageHandRig, STAGE_OPEN_HAND, type StageHandValues } from "./studio-stage-hand-values";
+import { STAGE_VICTORY_HAND } from "./studio-stage-illustrated-hands";
+import { createStageModelResolver, supportsStageHandGrip } from "./studio-stage-model-identity";
 import type { StageJointDescriptorLike } from "./studio-stage-pose-presets";
 import {
   STAGE_POINTING_HAND, STUDIO_STAGE_HAND_POSE_PRESETS,
@@ -30,6 +32,16 @@ type Props = {
   readonly onNotice?: (message: string) => void;
 };
 
+function VictoryIcon({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M5 13v-1a2 2 0 0 1 4 0V9L7 4a1.7 1.7 0 0 1 3.2-1l2.6 6.2L16 3a1.7 1.7 0 0 1 3 1.5l-3.1 7.2" />
+      <path d="M9 12v3a2 2 0 0 1-4 0v-2a1.5 1.5 0 0 0-3 0v2a8 8 0 0 0 16 0v-1a2 2 0 0 0-2-2h-3a2 2 0 0 0 0 4h1l-2 2" />
+    </svg>
+  );
+}
+
 const gestures = {
   "relaxed-natural": [HandHelping, "힘 빼기", "Relax"],
   "closed-fist": [Grab, "주먹", "Fist"],
@@ -37,7 +49,8 @@ const gestures = {
   "phone-hold": [Smartphone, "휴대폰", "Phone"],
   "weapon-pen-grip": [Pencil, "펜 잡기", "Pen"],
   "open-spread": [Hand, "활짝 펴기", "Spread"],
-} as const satisfies Record<HandPosePresetId, readonly [typeof Hand, string, string]>;
+  victory: [VictoryIcon, "브이", "Peace sign"],
+} as const satisfies Record<HandPosePresetId | "victory", readonly [typeof Hand | typeof VictoryIcon, string, string]>;
 
 // 두 목록의 주먹·펼친 손·휴대폰은 한 번씩만 보인다.
 const grips = HAND_QUICK_GRIP_PRESETS.filter(({ id }) =>
@@ -54,7 +67,7 @@ const tile = cn(button, "flex flex-col items-center justify-center gap-1 py-1.5"
 function samePose(hand: HandState, values: StageHandValues) {
   const active = hand.values;
   if (active === STAGE_POINTING_HAND && values.keepIndexExtended) return true;
-  return active && hand.touched && hand.controls.every(key => active[key] === values[key])
+  return active && hand.touched && active.gesture === values.gesture && hand.controls.every(key => active[key] === values[key])
     && (!hand.point || !!active.keepIndexExtended === !!values.keepIndexExtended);
 }
 
@@ -69,10 +82,12 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
   const rightHeld = Boolean(held.right);
   const expanded = !collapsible || opened;
   const offsets = actor?.pose?.joints;
+  const hash = expanded && actor && h.selectedModelJoints === joints ? createStageModelResolver(h)(actor).contentHash : null;
+  const verified = supportsStageHandGrip(hash);
   const rigs = useMemo(() =>
     (["left", "right"] as const).filter(side => side === "left" ? !leftHeld : !rightHeld)
-      .map(side => stageHandRig(joints, side)).filter(rig => rig !== null),
-  [joints, leftHeld, rightHeld]);
+      .map(side => stageHandRig(joints, side, verified)).filter(rig => rig !== null),
+  [joints, leftHeld, rightHeld, verified]);
   const hands = useMemo(() => expanded ? rigs.map(rig => readStageHand(rig, offsets ?? [])) : [], [expanded, rigs, offsets]);
   if (!actor || !h.updateCustomModelPose || !rigs.length) return null;
   const title = bt("손 모양", "Hand poses");
@@ -98,9 +113,15 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
   const active = !actor.pose || (actor.pose.enabled && actor.pose.weight > 0);
   const gripLabel = (grip: typeof grips[number]) => grip.id === "sword-hilt"
     ? bt("손잡이", "Handle") : bt(grip.labelKo, grip.labelEn);
+  const illustrated = hands.every(hand => hand.gestures.length > 0);
+  const presets: { id: keyof typeof gestures; spec: StageHandValues }[] =
+    STUDIO_STAGE_HAND_POSE_PRESETS.map(({ id, spec }) => ({
+      id, spec: illustrated && id === "open-spread" ? STAGE_OPEN_HAND : spec,
+    }));
+  if (illustrated) presets.push({ id: "victory", spec: STAGE_VICTORY_HAND });
   const names = targets.map(hand => {
     if (!hand.touched) return bt("기본", "Rest");
-    const gesture = STUDIO_STAGE_HAND_POSE_PRESETS.find(({ spec }) => samePose(hand, spec));
+    const gesture = presets.find(({ spec }) => samePose(hand, spec));
     if (gesture) return bt(gestures[gesture.id][1], gestures[gesture.id][2]);
     const grip = grips.find(item => samePose(hand, item));
     return grip ? gripLabel(grip) : bt("직접 조절", "Custom");
@@ -120,6 +141,8 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
       for (const hand of selected) {
         const values = change(hand);
         if (!values) return;
+        if (values.gesture && (!verified || h.selectedModelJoints !== joints
+          || createStageModelResolver(h)(actor).contentHash !== hash)) return;
         const fingers = hand.pose(values);
         if (!fingers.length) return;
         patch.push(...fingers);
@@ -167,12 +190,13 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
           <span>{labels.left} · {names[0]}</span><span>{labels.right} · {names[1]}</span>
         </p>
       )}
-      <div className="grid grid-cols-3 gap-1.5">
-        {STUDIO_STAGE_HAND_POSE_PRESETS.map(({ id, spec }) => {
+      <div className="grid grid-cols-6 gap-1.5">
+        {presets.map(({ id, spec }, index) => {
           const [Icon, ko, en] = gestures[id];
           return (
             <button
-              type="button" key={id} className={tile} aria-pressed={pressed(spec)}
+              type="button" key={id} className={cn(tile, illustrated && index >= 3 ? "col-span-3" : "col-span-2")}
+              aria-pressed={pressed(spec)}
               data-testid={`unified-hand-preset-${id}`} onClick={() => edit(targets, () => spec)}
             ><Icon size={16} aria-hidden />{bt(ko, en)}</button>
           );
@@ -181,7 +205,7 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
           const Icon = grip.id === "coffee-cup" ? Coffee : grip.id === "guitar-neck" ? Guitar : GripVertical;
           return (
             <button
-              type="button" key={grip.id} className={tile} aria-pressed={pressed(grip)}
+              type="button" key={grip.id} className={cn(tile, "col-span-2")} aria-pressed={pressed(grip)}
               data-testid={`unified-hand-pose-chip-${grip.id}`}
               onClick={() => {
                 if (busy || !canEditStageHands(h, actor, targets.map(hand => hand.side))) return;
@@ -237,7 +261,7 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
               <button
                 type="button" className={cn(button, "w-full")} aria-pressed={mixedPoint ? "mixed" : point}
                 disabled={!targets.some(hand => hand.values?.curl01)}
-                onClick={() => adjust({ keepIndexExtended: !point })}
+                onClick={() => adjust({ keepIndexExtended: !point, gesture: undefined })}
               >
                 {bt("검지만 펴기", "Extend index finger")}
                 {mixedPoint && <span aria-hidden> · {bt("한쪽만", "One hand")}</span>}

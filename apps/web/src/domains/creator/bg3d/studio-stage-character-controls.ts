@@ -1,5 +1,5 @@
 import { reflectStageBody } from "./studio-stage-body-reflection";
-import { stageActingHandChange } from "./studio-stage-acting-hand";
+import { mirrorStageActingHands, stageActingHandChange } from "./studio-stage-acting-hand";
 import { isStagePoseTarget, readStageHeldProps } from "./studio-stage-grip-occupancy";
 import { createStageModelResolver, stageWebtoonActorForHash } from "./studio-stage-model-identity";
 import {
@@ -74,6 +74,15 @@ export function stageBodyPosePatch(
   });
 }
 
+function withActingHands(pose: readonly StudioBg3dJointPoseOverride[], changes: ReturnType<typeof stageActingHandChange>) {
+  if (!changes.length) return pose;
+  const hand = new Map(changes.map(item => [item.jointKey, item.rotation]));
+  return pose.map(item => {
+    const rotationOffset = hand.get(item.jointKey);
+    return rotationOffset ? { ...item, rotationOffset } : item;
+  });
+}
+
 /** 장면 도우미와 정밀 편집에서 손가락까지 같은 실행 취소 단위로 반영한다. */
 export function applyStageActingPose(
   h: Host, id: string, preset: StudioStageActingPosePreset, overrides: Parameters<typeof stageBodyPosePatch>[1],
@@ -89,13 +98,7 @@ export function applyStageActingPose(
   const rightHeld = !!readStageHeldProps(h, id).right;
   return applyStagePose(h, id, current => {
     const changes = stageActingHandChange(joints, current.joints, preset.id, rightHeld);
-    if (!changes.length) return body(current);
-    const hand = new Map(changes.map(item => [item.jointKey, item.rotation]));
-    const updated = current.joints.map(item => {
-      const rotationOffset = hand.get(item.jointKey);
-      return rotationOffset ? { ...item, rotationOffset } : item;
-    });
-    return body({ joints: updated });
+    return body({ joints: withActingHands(current.joints, changes) });
   });
 }
 
@@ -116,9 +119,16 @@ export function mirrorStageBodyPose(
 }
 
 /** 양손에 소품을 들었더라도 소품을 잠시 푼 상태의 관절만 반전한다. */
-export function stageMirrorPosePatch(joints: readonly StageJointDescriptorLike[]) {
-  return (current: { readonly joints: readonly StudioBg3dJointPoseOverride[] }) =>
-    ({ joints: mirrorStageBodyPose(joints, current.joints) });
+export function stageMirrorPosePatch(joints: readonly StageJointDescriptorLike[], h?: Host) {
+  const actor = h?.selectedCustomModel;
+  const held = h && actor && readStageHeldProps(h, actor.id);
+  const mirrorPoint = h && actor && !held?.left && !held?.right && isStagePoseTarget(h, actor)
+    && actor.pose?.enabled && actor.pose.weight === 1 && h.selectedModelJoints === joints
+    && stageWebtoonActorForHash(createStageModelResolver(h)(actor).contentHash);
+  return (current: { readonly joints: readonly StudioBg3dJointPoseOverride[] }) => {
+    const reflected = mirrorStageBodyPose(joints, current.joints);
+    return { joints: mirrorPoint ? withActingHands(reflected, mirrorStageActingHands(joints, current.joints)) : reflected };
+  };
 }
 
 const faceControls = [

@@ -1,4 +1,4 @@
-import { Vector3 } from "three";
+import { Quaternion, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import { createBgCustomModelInstance, type BgCustomModelInstance } from "../workspace/background-3d-model";
@@ -7,7 +7,7 @@ import { applyBgCustomModelPoseUpdate, planBgCustomModelPoseUpdate } from "./stu
 import { placeStudioBg3dImportedModel } from "./studio-bg3d-import-placement";
 import { buildStageActingHandOverrides, stageActingHandChange } from "./studio-stage-acting-hand";
 import { loadStageActor, reopenStageActors } from "./studio-stage-actor.test-fixture";
-import { applyStageActingPose, type StageCharacterPoseHost } from "./studio-stage-character-controls";
+import { applyStageActingPose, stageMirrorPosePatch, type StageCharacterPoseHost } from "./studio-stage-character-controls";
 import { prepareStageHandSurface } from "./studio-stage-hand-surface";
 import { readStageHand, stageHandRig } from "./studio-stage-hand-values";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
@@ -39,12 +39,21 @@ async function fixture(name: WebtoonStageActor, profile: "desktop" | "mobile") {
     expect(states).toHaveLength(changed ? 1 : 0);
     return states[0] ?? actor;
   }
-  return { root, entry, control, joints, create, act };
+  function mirror(actor: BgCustomModelInstance, options: StageCharacterPoseHost = {}) {
+    const plan = planBgCustomModelPoseUpdate([actor], actor.id, stageMirrorPosePatch(joints, {
+      selectedCustomModel: actor, customModels: [actor], selectedModelJoints: joints,
+      modelLibrary: [{ id: actor.modelId, contentHash: hash }], ...options,
+    }));
+    if (!plan) throw new Error("포즈를 반전할 수 없습니다.");
+    expect(plan.command?.commandId).toBe("studio.bg3d.model.pose");
+    return plan.customModels[0];
+  }
+  return { root, entry, control, joints, create, act, mirror };
 }
 
 describe.each(["desktop", "mobile"] as const)("전신 지목 · %s", profile => {
   it.each(WEBTOON_STAGE_CAST)("%s의 처음 배치와 빠른 포즈가 같고 다시 열어도 지목한 손만 돌아간다", async name => {
-    const { root, entry, control, joints, create, act } = await fixture(name, profile);
+    const { root, entry, control, joints, create, act, mirror } = await fixture(name, profile);
     const original = create("relaxed-stand");
     const before = JSON.stringify(original);
     const point = act(original, "dramatic-point");
@@ -63,9 +72,9 @@ describe.each(["desktop", "mobile"] as const)("전신 지목 · %s", profile => 
 
     control.applyFromRestPose(saved.pose);
     root.updateMatrixWorld(true);
-    const world = (suffix: string) => {
-      const bone = root.getObjectByName("mixamorigRight" + suffix) ?? root.getObjectByName("mixamorig:Right" + suffix);
-      if (!bone) throw new Error("오른팔을 찾지 못했습니다. " + suffix);
+    const world = (suffix: string, side = "Right") => {
+      const bone = root.getObjectByName("mixamorig" + side + suffix) ?? root.getObjectByName("mixamorig:" + side + suffix);
+      if (!bone) throw new Error("팔을 찾지 못했습니다. " + side + suffix);
       return bone.getWorldPosition(new Vector3());
     };
     const forward = world("Hand").sub(world("Arm")).normalize();
@@ -74,7 +83,55 @@ describe.each(["desktop", "mobile"] as const)("전신 지목 · %s", profile => 
     for (const finger of ["Middle", "Ring"]) {
       expect(tip.clone().sub(world("Hand" + finger + "4")).dot(forward)).toBeGreaterThan(0.08);
     }
+    const left = stageHandRig(joints, "left");
+    if (!left) throw new Error("왼손이 없습니다.");
+    const other = (actor: BgCustomModelInstance) => readStageHand(left, actor.pose?.joints ?? []).values;
+    const [mirrored] = reopenStageActors([mirror(point)], [entry]);
+    expect(other(mirrored)).toEqual(STAGE_POINTING_HAND);
+    expect(hand(mirrored)).toEqual(hand(original));
+    control.applyFromRestPose(mirrored.pose);
+    root.updateMatrixWorld(true);
+    const direction = world("Hand", "Left").sub(world("Arm", "Left")).normalize();
+    const index = world("HandIndex4", "Left");
+    expect(index.clone().sub(world("HandIndex1", "Left")).normalize().dot(direction)).toBeGreaterThan(0.94);
+    for (const finger of ["Middle", "Ring"]) {
+      expect(index.clone().sub(world("Hand" + finger + "4", "Left")).dot(direction)).toBeGreaterThan(0.08);
+    }
+    const back = mirror(mirrored);
+    if (!back.pose) throw new Error("반전한 자세가 없습니다.");
+    expect(back.pose.joints.map(item => item.jointKey)).toEqual(saved.pose.joints.map(item => item.jointKey));
+    for (const [i, joint] of back.pose.joints.entries()) {
+      const restored = new Quaternion(...joint.rotationOffset).normalize();
+      expect(restored.angleTo(new Quaternion(...saved.pose.joints[i].rotationOffset).normalize())).toBeLessThan(1e-6);
+    }
+    expect(other(act(mirrored, "relaxed-stand"))).toEqual(other(original));
+    const again = act(mirrored, "dramatic-point");
+    expect(other(again)).toEqual(other(original));
+    expect(hand(again)).toEqual(STAGE_POINTING_HAND);
   });
+});
+
+it("반전해도 직접 바꾼 손·팔, 소품을 잡기 전의 손, 검증하지 않은 모델의 손은 바꾸지 않는다", async () => {
+  const { joints, create, mirror } = await fixture("seoyun", "mobile");
+  const point = create("dramatic-point");
+  const left = stageHandRig(joints, "left"), right = stageHandRig(joints, "right");
+  if (!left || !right || !point.pose) throw new Error("두 손의 관절이 필요합니다.");
+  const keys = new Set([...left.keys, ...right.keys]);
+  const fingers = (actor: BgCustomModelInstance) => actor.pose?.joints.filter(item => keys.has(item.jointKey));
+  for (const side of ["left", "right"] as const) {
+    const prop = { id: "phone", parentId: point.id, handGrip: { side } };
+    expect(fingers(mirror(point, { getCustomModels: () => [point, prop] }))).toEqual(fingers(point));
+  }
+  expect(fingers(mirror(point, { modelLibrary: [] }))).toEqual(fingers(point));
+  const wrist = joints.find(joint => joint.name.endsWith("RightHand"));
+  if (!wrist) throw new Error("오른쪽 손목이 없습니다.");
+  for (const key of [wrist.key, left.keys[0], right.keys[2]]) {
+    const custom = applyBgCustomModelPoseUpdate(point, { joints: point.pose.joints.map(item => item.jointKey === key
+      ? { jointKey: key, rotation: [0.6, 0, 0, 0.8] } : item) });
+    expect(fingers(mirror(custom))).toEqual(fingers(custom));
+  }
+  const cleared = applyBgCustomModelPoseUpdate(point, { joints: point.pose.joints.filter(item => !left.keys.includes(item.jointKey)) });
+  expect(fingers(mirror(cleared))).toEqual(fingers(cleared));
 });
 
 it("손가락 수동 입력과 명시한 손 프리셋, 기본값으로 지운 손은 건드리지 않는다", async () => {
