@@ -2,14 +2,14 @@ import { createHash } from "node:crypto";
 
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { mark, RecordingDestination } from "./__fixtures__/studio-brush-coverage.test-fixture";
-import { cycleStudioTactileReliefMode, resetStudioTactileReliefRuntimeForTests, setStudioTactileReliefMode } from "./brush/studio-tactile-physical-relief-runtime";
+import { mark, RecordingDestination } from "../__fixtures__/studio-brush-coverage.test-fixture";
+import { cycleStudioTactileReliefMode, resetStudioTactileReliefRuntimeForTests, setStudioTactileReliefMode } from "./studio-tactile-physical-relief-runtime";
 import {
   disposeStudioDynamicCoverageCommittedCache,
   renderStudioDynamicBrushCoverage,
   studioDynamicCoverageCommittedCacheStats,
   type StudioCoverageSurface,
-} from "./studio-dynamic-brush-coverage-renderer";
+} from "../studio-dynamic-brush-coverage-renderer";
 
 interface RasterCanvas {
   getContext(kind: "2d"): CanvasRenderingContext2D;

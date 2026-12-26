@@ -146,7 +146,7 @@ import {
 import type { StudioPaperMediumV1 } from "./brush/studio-paper-media-profile";
 import type { StudioPhysicalMediaProgramPin } from "./brush/studio-physical-media-texture-bridge";
 import { applyStudioTactileReliefToTileContext, type StudioTactileReliefMode } from "./brush/studio-tactile-physical-relief-runtime";
-import { resolveCommittedCoverageReliefMode, runtimeCommittedCoverageCacheByteBudget } from "./studio-dynamic-coverage-cache-policy";
+import { resolveCommittedCoverageReliefMode, runtimeCommittedCoverageCacheByteBudget } from "./brush/studio-dynamic-coverage-cache-policy";
 import {
   drawOrientedStampSurface,
   drawTransformedArcEllipseFallback,
@@ -165,7 +165,7 @@ export {
   STUDIO_DYNAMIC_COVERAGE_COMMITTED_CACHE_BYTE_BUDGET,
   STUDIO_DYNAMIC_COVERAGE_COMMITTED_CACHE_MOBILE_BYTE_BUDGET,
   type StudioDynamicCoverageCommittedCacheDeviceProfile,
-} from "./studio-dynamic-coverage-cache-policy";
+} from "./brush/studio-dynamic-coverage-cache-policy";
 
 export const STUDIO_DYNAMIC_COVERAGE_TILE_PIXEL_SIZE = 256;
 

@@ -2,7 +2,7 @@ import {
   getStudioTactileReliefMode,
   resolveStudioTactileReliefProfileForBrush,
   type StudioTactileReliefMode,
-} from "./brush/studio-tactile-physical-relief-runtime";
+} from "./studio-tactile-physical-relief-runtime";
 
 /**
  * Retained dynamic strokes are redrawn whenever Konva repaints their layer. Rebuilding every
