@@ -374,7 +374,7 @@ export function summarizeLipsyncCutRigKo(timeline: FacialRigTimeline): string {
   return [
     `[립싱크 컷 리허설 요약 · 감정: ${emotionKo}]`,
     `재생 길이 ${durationSec}초(${Math.round(timeline.durationMs)}ms), ${timeline.fps}fps 총 ${audit.frameCount}프레임으로 쉐이프키를 계산했다.`,
-    `${bilabialLine} 최대 음성-입모양 오차는 ${fmt(audit.maxAudioAlignmentDriftMs, 2)}ms로 1프레임(16.67ms) 기준 안에 들어왔다.`,
+    `${bilabialLine} 최대 음성-입모양 오차는 ${fmt(audit.maxAudioAlignmentDriftMs, 2)}ms로 1프레임(16.67ms) 기준${audit.withinFrameSyncBudget ? " 안에 들어왔다." : "을 초과했다. 출고 전 타이밍을 다시 확인해야 한다."}`,
     `${blinkLine} ${motionLine}`,
     "성우 음성은 외부로 보내지 않고 생체 성문도 저장하지 않으며 기기 로컬에서만 처리했다.",
   ].join(" ");
