@@ -292,7 +292,7 @@ describe("Studio ToolBelt content module boundary", () => {
     expect(toolBelt.source).not.toContain('"use no memo"');
   });
 
-  it("preserves all 88 stable handlers including manuscript source insertion", () => {
+  it("원고 삽입과 컷 수 조절을 포함한 모든 도구 핸들러를 연결한다", () => {
     const page = moduleShape("../StudioCuttoonEditorHost.tsx");
     const toolBelt = moduleShape(TOOL_BELT_TYPES_FILE);
     const handlerNames = propertyNames(

@@ -1,5 +1,5 @@
 import { resolveJosa } from "@/shared/lib/resolve-josa";
-import { STORY_CUT_MARKER } from "./story-beats/story-script-parser";
+import { readStorySpeaker, STORY_CUT_MARKER } from "./story-beats/story-script-parser";
 import { matchNamedStudioScene, readStudioStorySceneSources } from "./studio-story-scene-source";
 
 export type StoryDirection = "clue" | "relationship" | "reversal";
@@ -36,13 +36,17 @@ const tail = (text: string, length: number) => {
   return chars.length > length ? `…${chars.slice(-length).join("")}` : text;
 };
 
+function scriptLine(text: string) {
+  const raw = text.trim().replace(/^[-*]\s+/u, "");
+  return STORY_CUT_MARKER.exec(raw)?.[5] ?? raw;
+}
+
 /** 빠른 콘티와 ‘내 이야기’에서 온 대본의 마지막 줄은 효과음이나 대사 후보일 수 있다. */
 export function storyEnding(source: StoryContinuationSource): string {
   if (source.nextOpening?.trim()) return compact(source.nextOpening);
   const lines = source.body.split(/\r?\n/u);
   for (let i = lines.length - 1; i >= 0; i--) {
-    const raw = lines[i]?.trim().replace(/^[-*]\s+/u, "") ?? "";
-    const line = STORY_CUT_MARKER.exec(raw)?.[5] ?? raw;
+    const line = scriptLine(lines[i] ?? "");
     if (!line || matchNamedStudioScene(line) || /^(?:#|(?:컷|panel)\s*\d+|\[컷\s*\d+\]|(?:효과음|카메라|SFX|Camera|빈 칸|Empty|말풍선\(|Balloon \(|톤:|Tone:|내 이야기 초안|My story draft))/iu.test(line)) continue;
     const content = line.replace(/^(?:말풍선(?: 대사)?|장면(?: 연출)?|나레이션(?:\(이어서\))?|Balloon|Dialogue|Scene|Narration(?: \(next box\))?)\s*[:：]\s*/iu, "")
       .replace(/^\[(.*)\]$/u, "$1").trim();
@@ -61,11 +65,19 @@ export function suggestStoryDirection(source: StoryContinuationSource): StoryDir
 }
 
 function sceneLines(source: StoryContinuationSource) {
-  const names = [...source.body.slice(-4_000).matchAll(/^([가-힣A-Za-z]{2,16})\s*[:：]\s*[“"「『]/gmu)]
-    .map(match => match[1]).filter(name => name && !/^(?:대사|장면|지문|나레이션|말풍선|효과음|Dialogue|Narration|Balloon|Scene)$/iu.test(name));
-  const speaker = names.at(-1);
-  const location = source.body.split(/\r?\n/u).reverse().map(matchNamedStudioScene).find(scene => scene?.location)?.location;
-  return { speaker, location };
+  const lines = source.body.split(/\r?\n/u);
+  let speaker: string | undefined;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = scriptLine(lines[i] ?? "");
+    const heading = matchNamedStudioScene(line);
+    if (heading) return { speaker, location: heading.location };
+    if (speaker || !line) continue;
+    const dialogue = readStorySpeaker(line);
+    if (!dialogue?.text || !/\p{L}/u.test(dialogue.speaker)) continue;
+    if (/^(?:대사|지문|말풍선(?: 대사)?|장면 연출|톤|SFX|Tone|Action|Camera|Dialogue|Balloon|Scene)$/iu.test(dialogue.speaker)) continue;
+    speaker = dialogue.speaker;
+  }
+  return { speaker, location: null };
 }
 
 export function draftStoryContinuation(input: StoryContinuationInput): StoryDraft | null {
@@ -73,6 +85,7 @@ export function draftStoryContinuation(input: StoryContinuationInput): StoryDraf
   const ending = storyEnding(source);
   const events = idea.split(/\r?\n/u).map(line => line.trim()).filter(Boolean);
   if (!ending && !events.length) return null;
+  if (events[0] && compact(events[0]) === ending) events.shift();
   const { speaker, location } = sceneLines(source);
   const subject = ko ? resolveJosa`${speaker || "주인공"}은(는)` : speaker || "The lead";
   const pick = (korean: string, english: string) => ko ? korean : english;

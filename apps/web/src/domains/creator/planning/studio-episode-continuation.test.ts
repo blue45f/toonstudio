@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { appendStudioEpisodeDraft, episodeContinuationSource, episodeSynopsisDraft, scriptFromEpisodePlan } from "./studio-episode-continuation";
+import { appendStudioEpisodeDraft, episodeContinuationSource, episodeDisplayTitle, episodeSynopsisDraft, scriptFromEpisodePlan } from "./studio-episode-continuation";
 import { ensureStudioProjectPlanning, readStudioProjectPlanning, writeStudioProjectPlanning } from "./studio-planning-store";
 
 const project = "episode-planning";
@@ -8,6 +8,16 @@ const draft = { title: "2화 · 돌아오는 소리", body: "무전기가 울린
 beforeEach(() => localStorage.clear());
 
 describe("다음 화 줄거리 기획", () => {
+  it("목록과 대본에 회차 번호를 한 번만 붙이고 작가가 적어 둔 부제도 유지한다", () => {
+    const label = (title: string) => episodeDisplayTitle({ episodeNumber: 2, title });
+    expect(label("2화")).toBe("2화");
+    expect(label("2화 · 두 번째 편지")).toBe("2화 · 두 번째 편지");
+    expect(label("제2화: 마지막 편지")).toBe("제2화: 마지막 편지");
+    expect(label("편지")).toBe("2화 · 편지");
+    expect(label("20화의 수수께끼")).toBe("2화 · 20화의 수수께끼");
+    expect(episodeDisplayTitle({ episodeNumber: 2, title: "Episode 20" }, false)).toBe("Episode 2 · Episode 20");
+  });
+
   it("미리 적은 도입을 먼저 쓰고 편집한 초안만 새 회차에 넣는다", () => {
     const current = ensureStudioProjectPlanning(localStorage, project);
     const source = {

@@ -1,7 +1,7 @@
 import { buffer } from "node:stream/consumers";
 
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 
 import { studioOfflinePreviewCapabilities } from "../scripts/lib/studio-offline-preview-fixture.mjs";
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
@@ -11,42 +11,49 @@ const viewports = [
   { width: 375, height: 812 },
 ];
 
-const issues = new WeakMap<Page, string[]>();
-test.beforeEach(async ({ page }) => {
+const issues = new WeakMap<BrowserContext, string[]>();
+test.beforeEach(async ({ context }) => {
+  // 미리보기 빌드도 테스트 중 방문 기록을 보내지 않도록 브라우저의 추적 거부 설정을 켠다.
+  await context.addInitScript(() => Object.defineProperty(navigator, "globalPrivacyControl", { value: true }));
   const errors: string[] = [];
-  issues.set(page, errors);
-  page.on("pageerror", error => errors.push(error.message));
-  page.on("console", event => { if (event.type() === "error") errors.push(event.text()); });
-  page.on("response", response => {
+  issues.set(context, errors);
+  context.on("weberror", event => errors.push(event.error().message));
+  context.on("console", event => { if (event.type() === "error") errors.push(event.text()); });
+  context.on("response", response => {
     if (response.status() >= 400) errors.push(`${response.status()} ${new URL(response.url()).pathname}`);
   });
-  await page.route("**/api/auth/session", route => route.fulfill({ json: { authenticated: false, user: null } }));
-  await page.route("**/api/health/capabilities", route => route.fulfill({ json: studioOfflinePreviewCapabilities() }));
-  await page.route("**/api/creator/analytics?period=30d", route => route.fulfill({ json: {
+  await context.route("**/api/auth/session", route => route.fulfill({ json: { authenticated: false, user: null } }));
+  await context.route("**/api/health/capabilities", route => route.fulfill({ json: studioOfflinePreviewCapabilities() }));
+  await context.route("**/api/creator/analytics?period=30d", route => route.fulfill({ json: {
     seriesId: "", period: "30d", generatedAt: new Date().toISOString(), mock: true,
     kpis: [], retention: [], trafficSources: [], episodes: [], dropOffEpisodes: [], series: [],
   } }));
-  await page.route("**/api/studio-ai/**/status", route => route.fulfill({ json: { configured: false, requiresAuth: true } }));
-  await page.route("**/api/studio-ai/status", route => route.fulfill({ json: { configured: false, provider: "none", providers: [], capabilities: [], requiresAuth: true } }));
+  await context.route("**/api/studio-ai/**/status", route => route.fulfill({ json: { configured: false, requiresAuth: true } }));
+  await context.route("**/api/studio-ai/status", route => route.fulfill({ json: { configured: false, provider: "none", providers: [], capabilities: [], requiresAuth: true } }));
 });
 
-test.afterEach(({ page }) => {
-  expect(issues.get(page)).toEqual([]);
+test.afterEach(({ context }) => {
+  expect(issues.get(context)).toEqual([]);
 });
 
-async function checkPage(page: Page, info: TestInfo, name: string, selector: string) {
+async function closeNotice(page: Page) {
   const notice = page.getByRole("button", { name: "알림 닫기" });
   if (await notice.isVisible()) await notice.click();
+}
+
+async function checkPage(page: Page, info: TestInfo, name: string, selector: string) {
+  await closeNotice(page);
   expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
   expect(await page.locator("img:visible").evaluateAll(images => images.filter(img => img instanceof HTMLImageElement && !img.naturalWidth).length)).toBe(0);
   const surface = page.locator(selector);
   await expect(surface).toBeVisible();
-  const tooSmall = await surface.locator("button:visible, input:visible, textarea:visible, select:visible, summary:visible")
+  // 도구 창이 열리는 동안에는 크기 변환이 적용되므로 실제로 44px에 도달하는지 기다린다.
+  const tooSmall = () => surface.locator("button:visible, input:visible, textarea:visible, select:visible, summary:visible")
     .evaluateAll(controls => controls.flatMap(control => {
       const { width, height } = control.getBoundingClientRect();
       return width >= 44 && height >= 44 ? [] : [[control.getAttribute("aria-label") ?? control.textContent, width, height]];
     }));
-  expect(tooSmall).toEqual([]);
+  await expect.poll(tooSmall, { timeout: 3_000 }).toEqual([]);
   const audit = await new AxeBuilder({ page }).include(selector)
     .withRules(["color-contrast", "button-name", "label", "aria-valid-attr-value", "aria-required-attr"]).analyze();
   expect(audit.violations.map(v => [v.id, v.nodes.map(node => node.failureSummary)])).toEqual([]);
@@ -96,7 +103,9 @@ for (const viewport of viewports) {
       await editor.getByRole("combobox", { name: "회차 상태" }).selectOption("locked");
       await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
       const draft = editor.getByRole("region", { name: "다음 화 초안" });
-      await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill("의자 밑에서 낯익은 가방을 발견한다.\n가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다.");
+      const idea = draft.getByRole("textbox", { name: "다음 화에 담을 일" });
+      await idea.fill("의자 밑에서 낯익은 가방을 발견한다.\n가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다.");
+      await expect.poll(() => idea.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
       await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
       await checkPage(page, info, "다음 화 구상", '[aria-label="다음 화 초안"]');
       await draft.getByRole("button", { name: "초안 미리보기" }).click();
@@ -106,7 +115,12 @@ for (const viewport of viewports) {
       const edited = (await body.inputValue()).replace("내일 날짜", "십 년 전 날짜");
       await body.fill(edited);
       await draft.getByRole("textbox", { name: "새 회차 제목" }).fill("2화 · 사라진 열차");
-      await draft.getByRole("textbox", { name: "새 회차 제목" }).blur();
+      await draft.getByRole("button", { name: "반전", exact: true }).click();
+      await expect(body).toHaveValue(/순서가 바뀌었잖아/u);
+      await expect(body).toHaveValue(/내일 날짜/u);
+      await draft.getByRole("button", { name: "단서 추적" }).click();
+      await expect(body).toHaveValue(edited);
+      await expect(draft.getByRole("textbox", { name: "새 회차 제목" })).toHaveValue("2화 · 사라진 열차");
       await body.evaluate(el => { el.scrollTop = 0; });
       await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
       await checkPage(page, info, "다음 화 대본 미리보기", '[aria-label="다음 화 초안"]');
@@ -137,6 +151,47 @@ for (const viewport of viewports) {
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(script).toHaveValue(edited);
       await expect(editor.getByText("컷 계획 7컷 준비됨")).toBeVisible();
+    });
+
+    test("두 탭에서 같은 대본을 고치면 경고를 화면 안에 표시하고 양쪽 편집을 보존한다", async ({ page, context }, info) => {
+      const url = "/studio/p/episode-concurrent/story?view=script&uiMode=focus";
+      const openScript = async (tab: Page) => {
+        await tab.goto(url, { waitUntil: "domcontentloaded" });
+        const editor = tab.getByRole("region", { name: "내 대본" });
+        await expect(editor).toBeVisible({ timeout: 90_000 });
+        return editor;
+      };
+      const first = await openScript(page);
+      await first.getByRole("textbox", { name: "회차 제목" }).fill("7화 · 방파제");
+      await first.getByRole("textbox", { name: "대본", exact: true }).fill("장면 1 — 방파제\n7컷: 솔: 지금 거기 누구야?");
+      await expect(first.getByText("이 기기에 대본 저장됨")).toBeVisible();
+      await first.getByRole("button", { name: "다음 화 초안 만들기" }).click();
+      const draft = first.getByRole("region", { name: "다음 화 초안" });
+      await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      const script = draft.getByRole("textbox", { name: "초안 대본" });
+      await expect(script).toHaveValue(/솔은/u);
+      await expect(draft.getByRole("textbox", { name: "새 회차 제목" })).toHaveValue(/^8화/u);
+      const edited = (await script.inputValue()) + "\n솔이 멀리 손을 흔든다.";
+      await script.fill(edited);
+
+      const tab = await context.newPage();
+      const other = await openScript(tab);
+      const text = "장면 1 — 선착장\n솔: 난 조금 더 기다릴 거야.";
+      const original = other.getByRole("textbox", { name: "대본", exact: true });
+      await original.fill(text);
+      await expect(other.getByText("이 기기에 대본 저장됨")).toBeVisible();
+      await page.bringToFront();
+      await closeNotice(page);
+      await draft.getByRole("button", { name: "새 회차로 추가" }).click();
+      const alert = draft.getByRole("alert");
+      await expect(alert).toContainText("다른 탭");
+      await expect(alert).toBeInViewport({ ratio: 0.99, timeout: 4_000 });
+      await expect(script).toHaveValue(edited);
+      await checkPage(page, info, "다른 탭에서 바뀐 대본", '[aria-label="다음 화 초안"]');
+      await tab.reload({ waitUntil: "domcontentloaded" });
+      await expect(original).toHaveValue(text, { timeout: 90_000 });
+      await expect(other.getByRole("button", { name: /^8화/u })).toHaveCount(0);
+      await tab.close();
     });
 
     test("AI를 선택할 때만 원고를 요청에 넣고 응답은 저장 전에 검토한다", async ({ page }) => {
@@ -175,6 +230,8 @@ for (const viewport of viewports) {
     test("이야기 짜기에서 수정한 1화와 새 2화를 함께 저장한다", async ({ page }, info) => {
       await page.goto("/studio/p/episode-synopsis/story?view=episodes", { waitUntil: "domcontentloaded" });
       const stage = page.getByRole("region", { name: "이야기 짜기", exact: true });
+      const episodes = stage.getByRole("list", { name: "회차 목록" });
+      await expect(episodes.getByRole("button", { name: "1화", exact: true })).toBeVisible();
       const first = stage.getByRole("form", { name: "1화 줄거리" });
       await first.getByRole("textbox", { name: "이번 화의 목표" }).fill("실종된 친구의 마지막 행선지를 찾는다.");
       const hook = "해나의 무전기에서 친구의 목소리가 들린다.";
@@ -186,9 +243,17 @@ for (const viewport of viewports) {
       const synopsis = draft.getByRole("textbox", { name: "초안 줄거리" });
       await expect(synopsis).toHaveValue(/^해나의 무전기에서/u);
       const saved = await synopsis.inputValue();
+      const nextTitle = await draft.getByRole("textbox", { name: "새 회차 제목" }).inputValue();
+      const selected = await draft.getByRole("button", { pressed: true }).innerText();
+      await draft.getByRole("button", { name: "반전", exact: true }).click();
+      await expect(synopsis).not.toHaveValue(saved);
+      await expect(synopsis).not.toHaveValue(/^장면 1/u);
+      await draft.getByRole("button", { name: selected, exact: true }).click();
+      await expect(synopsis).toHaveValue(saved);
       await draft.evaluate(el => el.scrollIntoView({ block: "center" }));
       await checkPage(page, info, "다음 화 줄거리 미리보기", '[aria-label="다음 화 초안"]');
       await draft.getByRole("button", { name: "현재 화 저장하고 새 회차 추가" }).click();
+      await expect(episodes.getByRole("button", { name: nextTitle, exact: true })).toBeVisible();
       const second = stage.getByRole("form", { name: "2화 줄거리" });
       await expect(second.getByRole("textbox", { name: "줄거리", exact: true })).toHaveValue(saved);
       await expect(second.getByRole("textbox", { name: "마무리 훅" })).toHaveValue("낯선 목소리가 끼어든다.");
@@ -201,10 +266,16 @@ for (const viewport of viewports) {
       await editor.getByRole("button", { name: "이 기획으로 대본 만들기" }).click();
       const imported = editor.getByRole("textbox", { name: "초안 대본" });
       await expect(imported).toHaveValue(/해나는 무전기 주파수를 맞춘다\./u);
-      expect((await imported.inputValue()).split(hook)).toHaveLength(2);
+      await expect(editor.getByRole("group", { name: "전개 방향" })).toHaveCount(0);
+      const expected = await imported.inputValue();
+      expect(expected.split(hook)).toHaveLength(2);
+      expect(expected).toContain("낯선 목소리가 끼어든다.");
       await editor.getByRole("button", { name: "새 회차로 추가" }).click();
+      const script = editor.getByRole("textbox", { name: "대본", exact: true });
+      await expect(script).toHaveValue(expected);
       await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(editor.getByRole("textbox", { name: "대본", exact: true })).toHaveValue(/낯선 목소리가 끼어든다\./u);
+      await expect(editor).toBeVisible({ timeout: 90_000 });
+      await expect(script).toHaveValue(expected);
     });
 
     test("아틀리에에서 글 콘티를 조절하고 저장한 뒤 이전 콘티로 복원한다", async ({ page }, info) => {
@@ -233,6 +304,10 @@ for (const viewport of viewports) {
         const input = count.getByRole("spinbutton");
         await input.fill(String(target));
         await input.blur();
+        if (target === 4) {
+          await expect(count.getByText("3컷 반응 정리", { exact: true })).toBeVisible();
+          await expect(count.getByText("2, 4컷 합침", { exact: true })).toBeVisible();
+        }
         await count.evaluate(element => element.scrollIntoView({ block: "center" }));
         await checkPage(page, info, `콘티 ${target}컷 조절`, '[aria-label="콘티 컷 수"]');
         const save = count.getByRole("button", { name: "이전 콘티 보관 후 적용" });
