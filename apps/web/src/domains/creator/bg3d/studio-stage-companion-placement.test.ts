@@ -10,6 +10,7 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document
 import { registerStudioSixPassActor } from "./studio-bg3d-six-pass-cast";
 import { importStageActors, type StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { STAGE_COMPANIONS_BY_MODEL } from "./studio-stage-character-props";
+import { captureStageBundleSelection } from "./studio-stage-catalog-selection";
 import { captureStageCompanionPlacement } from "./studio-stage-companion-placement";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
 import { rememberStageModelFootprint } from "./studio-stage-model-contact";
@@ -79,6 +80,53 @@ describe("같은 바닥에 반려동물 배치", () => {
     expect(call[7]?.()).toBe(true);
     h.selectedIdsRef.current.clear();
     expect(call[7]?.()).toBe(false);
+  });
+
+  it("카탈로그의 장면 검사와 높은 바닥의 반려동물 배치를 함께 적용한다", async () => {
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const { room: stage } = room();
+    const h = { ...scene(stage, item("lead", "person", [4, 1.12, -3])), importMarketplaceModelFiles: importer, open: true };
+    h.selectedIdsRef.current.add("lead");
+    const entry = STAGE_COMPANIONS_BY_MODEL["scarf-corgi"];
+    const expected = plan(h, 0.33, 0.44);
+    const selection = captureStageBundleSelection(h);
+    await expect(importStageActors(h, [{ entry }], fetchAsset, selection.isCurrent)).resolves.toBe(true);
+    const call = importer.mock.calls[0];
+    expect(call[4]).toMatchObject([{ position: expected.positionOffset, rotationYRadians: expected.rotationYRadians }]);
+    expect(call[7]?.()).toBe(true);
+    h.selectedIdsRef.current.clear();
+    expect(selection.isCurrent()).toBe(true);
+    expect(call[7]?.()).toBe(false);
+    h.selectedIdsRef.current.add("lead");
+    h.open = false;
+    expect(call[7]?.()).toBe(false);
+  });
+
+  it("카탈로그의 외부 유효성 검사와 반려동물 자리 검사를 다운로드 후 모두 확인한다", async () => {
+    const importer = vi.fn<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>().mockResolvedValue(true);
+    const h = { ...scene(item("lead", "person", [2, 0, 0])), importMarketplaceModelFiles: importer };
+    const entry = STAGE_COMPANIONS_BY_MODEL["ribbon-cat"];
+    const fetcher = vi.fn(fetchAsset);
+    let valid = true;
+    const external = () => valid;
+    const pending = importStageActors(h, [{ entry }], fetcher, external);
+    valid = false;
+    await expect(pending).resolves.toBe(false);
+    expect(importer).not.toHaveBeenCalled();
+    valid = true;
+    h.selectedIdsRef.current.add("lead");
+    const changed = importStageActors(h, [{ entry }], fetcher, external);
+    h.selectedIdsRef.current.clear();
+    await expect(changed).resolves.toBe(false);
+    expect(importer).not.toHaveBeenCalled();
+    const blocked = { ...h, readyCloneIds: new Set<string>() };
+    await expect(importStageActors(blocked, [{ entry }], fetcher, external)).resolves.toBe(false);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    await expect(importStageActors(h, [{ entry }], fetcher, external)).resolves.toBe(true);
+    const current = importer.mock.calls[0][7];
+    expect(current?.()).toBe(true);
+    valid = false;
+    expect(current?.()).toBe(false);
   });
 
   it("빈 장면은 바닥 배치를 따르고 위치를 명시한 묶음은 위치를 유지한다", async () => {

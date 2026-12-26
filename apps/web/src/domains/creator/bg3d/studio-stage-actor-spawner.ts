@@ -394,10 +394,10 @@ export async function importStageActors(
   const replacement = fit?.replacement ?? target;
   const proposedCamera = replacement ? undefined : first.initialCamera;
   // 반려동물을 단독으로 고른 경우에만 발 옆의 빈자리를 찾는다. 묶음 구도와 직접 지정한 좌표를 지킨다.
-  const pet = actors.length === 1 && !replacement && !proposedCamera && !placementIsCurrent
-    && !first.positionOffset && first.rotationYRadians === undefined ? findStageCompanion(first.entry.id) : undefined;
+  const pet = actors.length === 1 && !replacement && !proposedCamera
+    && !first.positionOffset && !first.gripTarget && !first.additionalPlacements && first.rotationYRadians === undefined ? findStageCompanion(first.entry.id) : undefined;
   const beside = pet ? captureStageCompanionPlacement(host, pet.radiusMeters, pet.furnitureHeightMeters) : undefined;
-  if (beside === null) return false;
+  if (beside === null || (pet && placementIsCurrent && !placementIsCurrent())) return false;
   // 묶음 구도와 사용자가 지정한 좌표는 그대로 두고, 인물만 직접 추가할 때 장소에 맞춘다.
   const automatic = !replacement && !proposedCamera && !placementIsCurrent && actors.length <= 2
     && actors.every(item => item.entry.kind !== "stage-prop" && !item.positionOffset);
@@ -409,7 +409,7 @@ export async function importStageActors(
   const files = await Promise.all(actors.map(({ entry }) => fetchStageActorEntryAsFile(entry, fetchImpl, session?.signal)))
     .catch(() => null);
   if (!files || (session && !session.isCurrent()) || (replacement && !replacement.isCurrent())
-    || (first.surfaceHeightMeters !== undefined && placementIsCurrent && !placementIsCurrent())
+    || ((pet || first.surfaceHeightMeters !== undefined) && placementIsCurrent && !placementIsCurrent())
     || (beside && !beside.isCurrent()) || (automatic && host.physicsRuntimeSourceRef?.current !== requestedScene)) return false;
   const offset = fit ? fit.offset : replacement && !replacement.cast ? replacementOffset(host, replacement.instanceId, first)
     : proposedCamera ? resolveStageSceneOffset(host, actors) : [0, 0, 0] as const;
@@ -463,6 +463,7 @@ export async function importStageActors(
     };
   });
   const current = marks && requestedScene ? () => host.physicsRuntimeSourceRef?.current === requestedScene
+    : beside && placementIsCurrent ? () => beside.isCurrent() && placementIsCurrent()
     : beside?.isCurrent ?? placementIsCurrent;
   const guards: [replacement?: StudioStageReplacement, placementIsCurrent?: () => boolean] = replacement
     ? [replacement] : current ? [undefined, current] : [];
