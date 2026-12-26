@@ -190,6 +190,6 @@ export async function drawingPixelFacts(page: Page, src: string) {
     const digest = await crypto.subtle.digest("SHA-256", Uint8Array.from(pixels).buffer);
     return { width: canvas.width, height: canvas.height, total: canvas.width * canvas.height,
       red, green, blue, opaque, transparent, halfAlpha, nonGray, gray127, white, nonBlackVisible, maxAlpha,
-      corner: pixels.slice(0, 4), pixelSha256: [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("") };
+      corner: Array.from(pixels.subarray(0, 4)), pixelSha256: [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, "0")).join("") };
   }, src);
 }
