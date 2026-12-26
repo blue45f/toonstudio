@@ -218,6 +218,53 @@ async function verifyMobileUpdatePrompt(page: Page): Promise<void> {
   await page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]').tap();
   await expect(page.locator("html")).toHaveAttribute("data-studio-canvas-focus-mode", "full-tools");
   await expectUpdateActionsInView(prompt);
+
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error("모바일 화면 크기를 확인할 수 없습니다.");
+  if (viewport.width > viewport.height) {
+    await page.mouse.move(viewport.width / 2, viewport.height / 2);
+    await page.keyboard.down("Control");
+    try {
+      for (let step = 0; step < 6; step++) await page.mouse.wheel(0, -200);
+    } finally {
+      await page.keyboard.up("Control");
+    }
+    const fit = page.getByRole("button", { name: /원고 전체 보기/ });
+    await expect(fit).toBeVisible();
+    await expectPromptAbove(fit, "원고 전체 보기 버튼");
+    await fit.tap();
+    await expect(fit).toBeHidden();
+
+    // Android Chrome에서 가로 숫자 키보드가 열린 뒤 남은 레이아웃 높이를 재현한다.
+    const draw = page.locator('[data-studio-mobile-editing-dock="true"] [data-studio-primary-action="draw"]');
+    await draw.tap();
+    const width = page.getByRole("spinbutton", { name: "브러시 굵기 숫자" });
+    await width.tap();
+    await page.setViewportSize({ width: viewport.width, height: 116 });
+    try {
+      await expect(width).toBeFocused();
+      await expect(width).toBeInViewport({ ratio: 1 });
+      await expectPromptAbove(width, "브러시 굵기 입력칸");
+    } finally {
+      await page.setViewportSize(viewport);
+    }
+    await expect(draw).toBeVisible();
+    await page.getByRole("button", { name: "브러시 설정 닫기", exact: true }).tap();
+  } else {
+    await page.locator('[data-studio-clarity-more-trigger="true"]:visible').tap();
+    await page.getByText("모든 원고 도구", { exact: true }).tap();
+    await page.getByRole("button", { name: /원고와 레이어/ }).tap();
+    await page.getByRole("button", { name: "페이지 보기", exact: true }).tap();
+    const pages = page.getByRole("dialog", { name: "페이지 목록" });
+    const handle = pages.locator('[data-studio-sheet-kind="pages"]');
+    await handle.tap();
+    await expect(pages).toHaveAttribute("data-studio-sheet-snap", "full");
+    await handle.tap({ trial: true });
+    await expectPromptAbove(pages, "펼친 페이지 목록");
+    await handle.tap();
+    await expect(pages).toHaveAttribute("data-studio-sheet-snap", "compact");
+  }
+  await expectUpdateActionsInView(prompt);
 }
 
 /**
