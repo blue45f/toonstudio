@@ -296,11 +296,11 @@ function findGeminiConnections(configuration: UserAiConfiguration): { readonly f
 /** 현재 AI 설정에서 단일 회차 Gemini 실시간 시험 실행 권한과 무료 한도 상태를 Fail-Closed 판정한다. */
 export function resolveGeminiSingleCheckAccess(
   configuration: UserAiConfiguration = getUserAiSnapshot().configuration,
-  options: { readonly allowUserFundedByok?: boolean; readonly now?: number } = {},
+  options: { readonly allowUserFundedByok?: boolean; readonly now?: number; readonly model?: GeminiBatchModelId } = {},
 ): GeminiKeyAccessResolution {
   const { free, paid, unverified } = findGeminiConnections(configuration);
   if (free) {
-    const budget = getFreeAiRuntimeBudgetSnapshot(free, options.now ?? Date.now());
+    const budget = getFreeAiRuntimeBudgetSnapshot({ ...free, textModel: options.model ?? GEMINI_DEFAULT_MODEL }, options.now ?? Date.now());
     if (budget.blockedReason || (budget.remainingRequests !== null && budget.remainingRequests <= 0) || (budget.remainingReservedTokens !== null && budget.remainingReservedTokens <= 0)) {
       return Object.freeze({ allowed: false, reason: "budget-blocked", connectionId: free.id, costPolicy: "provider-free-tier", remainingRequests: 0, noticeKo: "Gemini 무료 일일 안전 한도에 도달해 유료 전환 없이 차단했어요. 드라이런 JSON으로 계속 작업하세요." });
     }
@@ -358,13 +358,14 @@ export async function runSingleEpisodeGeminiCheck(options: {
     }
   } else {
     const configuration = options.configuration ?? getUserAiSnapshot().configuration;
-    const access = resolveGeminiSingleCheckAccess(configuration, { allowUserFundedByok: options.allowUserFundedByok, now: options.now });
+    const access = resolveGeminiSingleCheckAccess(configuration, { allowUserFundedByok: options.allowUserFundedByok, now: options.now, model: dryRunPayload.model });
     if (!access.allowed) {
       const status = access.reason === "ready-free-tier" || access.reason === "ready-user-funded" ? "no-key" : access.reason;
       return makeCheckResult(dryRunPayload, { ok: false, executionMode: "dry-run", status, outputText: null, noticeKo: access.noticeKo, usageMetadata: null });
     }
     const { free, paid } = findGeminiConnections(configuration);
-    activeConnection = access.reason === "ready-free-tier" ? free : paid;
+    const selected = access.reason === "ready-free-tier" ? free : paid;
+    activeConnection = selected ? { ...selected, textModel: dryRunPayload.model } : null;
   }
 
   const fetchFn = options.fetchImpl ?? globalThis.fetch;

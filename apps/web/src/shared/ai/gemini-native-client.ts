@@ -150,7 +150,7 @@ export async function callGeminiNativeGenerateContent<TJson = unknown>(
   if (!apiKey) return failResult("no-key", endpoint, model, 0, costPolicy, true, "등록된 Gemini API 키가 없어요.");
   if (options.parts.length === 0) return failResult("invalid-connection", endpoint, model, 0, costPolicy, true, "전송할 요청 콘텐츠가 비어 있어요.");
 
-  const resolvedConnection: UserAiConnection = { ...connection, apiKey };
+  const resolvedConnection: UserAiConnection = { ...connection, apiKey, textModel: model };
   if (isUserByok) {
     if (options.allowUserFundedByok !== true) {
       return failResult("paid-blocked", endpoint, model, 0, costPolicy, true, "유료 BYOK 키는 명시적 허용(allowUserFundedByok) 없이 자동 호출되지 않아요.");

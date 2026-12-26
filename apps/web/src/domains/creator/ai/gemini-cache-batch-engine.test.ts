@@ -188,6 +188,21 @@ describe("gemini-cache-batch-engine", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("회차 검사 선택 모델이 연결 기본 모델과 다르면 실제 모델의 예산만 사용한다", async () => {
+    const config = makeGeminiConfig("provider-free-tier");
+    const configured = config.connections[0]!;
+    const actual = { ...configured, textModel: "gemini-2.5-flash-lite" };
+    const plan = makeSamplePlan({ model: "gemini-2.5-flash-lite" });
+    const fetchMock = vi.fn(async () => {
+      expect(getFreeAiRuntimeBudgetSnapshot(actual).requests).toBe(1);
+      expect(getFreeAiRuntimeBudgetSnapshot(configured).requests).toBe(0);
+      return new Response("quota", { status: 429 });
+    });
+    expect((await runSingleEpisodeGeminiCheck({ plan, executeLive: true, configuration: config, fetchImpl: fetchMock as unknown as typeof fetch })).status).toBe("quota-blocked");
+    expect(resolveGeminiSingleCheckAccess(config, { model: plan.model }).reason).toBe("budget-blocked");
+    expect(resolveGeminiSingleCheckAccess(config, { model: "gemini-2.5-flash" }).reason).toBe("ready-free-tier");
+  });
+
   it("무료 티어 키로 단일 회차 실행 시 x-goog-api-key 헤더를 전송하고 예산 기록·AIza 키 마스킹을 수행한다", async () => {
     const secretKey = "AIzaSySecretKeyForUnitTest987654321";
     const config = makeGeminiConfig("provider-free-tier", secretKey);
