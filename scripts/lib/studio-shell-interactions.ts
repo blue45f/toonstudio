@@ -179,7 +179,13 @@ export async function openStudioMainMenu(page: Page, groupId: string): Promise<L
     const standard = editor.locator('[data-studio-standard-seven-menu="true"]').filter({ visible: true });
     const more = page.locator('[data-studio-clarity-more-trigger="true"]').filter({ visible: true });
     // 머리줄이 먼저 뜨고 단추는 조금 뒤에 붙는다. 그 사이에 길을 고르면 프로젝트 도구 창이 열려 메뉴 단추를 덮는다.
-    await compact.or(standard).or(more).first().waitFor({ state: "visible" });
+    const menu = compact.or(standard).or(more).first();
+    const showAll = page.locator('[data-studio-canvas-focus-toggle="show-all-tools"]').filter({ visible: true });
+    await menu.or(showAll).first().waitFor({ state: "visible" });
+    if (await showAll.isVisible()) {
+      await showAll.click();
+      await menu.waitFor({ state: "visible" });
+    }
     vertical = await compact.count() > 0;
     if (vertical) {
       const toggle = await visibleStudioControl(compact, "Studio 표준 메뉴 열기");

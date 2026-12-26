@@ -42,6 +42,12 @@ describe("작가가 쓰는 말로 찾아 바로 넣는다", () => {
     expect(canStudioCommandExecuteFromSearch(menu().item(commandId))).toBe(true);
   });
 
+  it.each(["컷 수 조절", "컷수", "컷 줄이기", "컷 늘리기", "컷 수 줄이기", "컷수 늘리기", "컷 개수", "Adjust panel count", "Fewer panels", "More panels"])(
+    "«%s»는 컷을 즉시 추가하지 않고 미리 볼 수 있는 컷 도구를 먼저 제안한다", query => {
+      expect(commandsFor(query)[0]).toBe("insert.cut-tools");
+    },
+  );
+
   it("«컷 추가»는 컷을 넣고, «컷 나누기 · 컷 템플릿…»은 컷 창을 연다", () => {
     const { editor, ui, item } = menu();
     item("insert.cut").onSelect();

@@ -1090,6 +1090,7 @@ apps/web/src/domains/creator/planning/story-beats/story-project-assets.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-script-production.test.ts
 apps/web/src/domains/creator/planning/story-continuation.test.ts
 apps/web/src/domains/creator/planning/story-panel-count.test.ts
+apps/web/src/domains/creator/planning/studio-cut-insert-search.test.ts
 apps/web/src/domains/creator/planning/studio-episode-continuation.test.ts
 apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx
 apps/web/src/domains/creator/production-hub
@@ -1241,6 +1242,7 @@ apps/web/src/domains/creator/studio-blend-preview.test.ts
 apps/web/src/domains/creator/studio-browser-kv-authority-boundary.test.ts
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioCreativeLineartHandoffHost.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingAppBar.test.tsx
+apps/web/src/domains/creator/studio-cuttoon-editor/StudioDrawingClarityTaskActions.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioQuickAccessTooltip.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/StudioWorkspaceMenu.applied-device.test.tsx
 apps/web/src/domains/creator/studio-cuttoon-editor/character-image-edits/StudioCharacterQuickControls.test.tsx
@@ -1875,6 +1877,7 @@ scripts/lib/studio-memory-growth-policy.test.mjs
 scripts/lib/studio-p2p-failure-diagnostics.test.ts
 scripts/lib/studio-preview-navigation-settlement.test.ts
 scripts/lib/studio-quick-brush-interactions.test.ts
+scripts/lib/studio-shell-interactions.test.ts
 scripts/lib/studio-shell-readiness.test.ts
 scripts/lib/studio-smart-shape-visible-grid.test.ts
 scripts/lib/studio-soak-browser-launch.test.ts
