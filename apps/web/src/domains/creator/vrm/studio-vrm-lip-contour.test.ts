@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createStudioBg3dGltfLoader } from "../bg3d/studio-bg3d-gltf-loader";
 import { prepareStudioVrmLipContour } from "./studio-vrm-lip-contour";
 import { prepareStudioVrmPortraitSurface } from "./studio-vrm-portrait-surface";
-import { identifyStudioVrmAttachment } from "./studio-vrm-wrist-surface";
+import { identifyStudioVrmAttachment } from "./studio-vrm-portrait-source";
 
 const source = { bundledUrl: "/vrm/sample.vrm" };
 beforeEach(() => { vi.stubGlobal("self", globalThis); });

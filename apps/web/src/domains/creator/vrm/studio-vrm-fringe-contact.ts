@@ -1,9 +1,9 @@
 import { createSha256Portable } from "../studio-sha256";
 import { rememberStudioVrmAuthoringPositions, studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
+import { studioVrmHeroFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 
 import type { BufferAttribute, Object3D, SkinnedMesh } from "three";
 
-const sourceHash = "sha256:da0fda1a3eda886e85cb1e3ef9c4911f36b1e15cbe3242bbd8e6425ea0cb83b7";
 const surfaceHash = "f1aead1506448faec46eeed4890f799870ce844ed2c8b951ab8ef296c7d15cd9";
 
 function smoothstep(value: number, start: number, end: number) {
@@ -47,11 +47,9 @@ function fitHairWeights(mesh: SkinnedMesh, position: BufferAttribute) {
 /** 원본 두상과 도윤의 모발이 모두 일치할 때만 기본 앞머리를 맞춘다. */
 export function prepareStudioVrmFringe(
   root: Object3D,
-  source: { readonly bundledUrl: string } | { readonly contentHash: string },
+  source: StudioVrmPortraitSource,
 ) {
-  if ("bundledUrl" in source
-    ? source.bundledUrl !== "/vrm/toonstudio-hero-v1/romance-male.vrm"
-    : source.contentHash !== sourceHash) return;
+  if (studioVrmHeroFile(source) !== "romance-male.vrm") return;
   const hair = root.getObjectByName("TS_HeroHair_romance-male") as SkinnedMesh | undefined;
   const head = root.getObjectByName("TS_Head") as SkinnedMesh | undefined;
   if (!hair?.isSkinnedMesh || !head?.isSkinnedMesh || studioVrmAuthoringPositionRows(hair.geometry)) return;

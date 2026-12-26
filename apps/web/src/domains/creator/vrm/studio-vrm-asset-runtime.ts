@@ -7,7 +7,7 @@ import {
   type StudioVrmLicenseAuthority,
 } from "./studio-vrm-license-product-gate";
 import { prepareStudioVrmPortraitSurface } from "./studio-vrm-portrait-surface";
-import { identifyStudioVrmAttachment } from "./studio-vrm-wrist-surface";
+import { identifyStudioVrmAttachment } from "./studio-vrm-portrait-source";
 import { prepareStudioVrmExpressionContours } from "./studio-vrm-expression-contours";
 import { stampStudioVrmTexturePaintMaterialLocator } from "./studio-vrm-texture-paint-binding";
 import { isUsableVrmAssetResponse } from "./vrm-library";

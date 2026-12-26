@@ -1,25 +1,22 @@
 import { createSha256Portable } from "../studio-sha256";
 import { rememberStudioVrmAuthoringPositions, studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
+import { studioVrmHeroFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 
-import type { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
 import type { BufferAttribute, Mesh, Object3D, SkinnedMesh } from "three";
 
 const garments = [
   {
-    file: "romance-female", name: "knit-cardigan", count: 3000,
-    hash: "5d6279f2748b8b23f69989023a603908ffc61b6563dc5b225fa4459044d85e5c",
+    file: "romance-female.vrm", name: "knit-cardigan", count: 3000,
     geometry: "8180637c5161d9bb339dcd99c4e97d6a7680dac2c697335446c912e666336ef8",
     lining: 1238, end: 1552, seam: 1.34, center: -0.006,
   },
   {
-    file: "romance-male", name: "trench-coat", count: 4228,
-    hash: "da0fda1a3eda886e85cb1e3ef9c4911f36b1e15cbe3242bbd8e6425ea0cb83b7",
+    file: "romance-male.vrm", name: "trench-coat", count: 4228,
     geometry: "262ea74d7cc519ab73d3264517fb9a5b737bae689c627b5c1bbafff5e3795040",
     lining: 640, end: 898, seam: 1.46, center: -0.009,
   },
   {
-    file: "rofan-duke", name: "imperial-uniform-coat", count: 3258,
-    hash: "23d60b6daeed3db5e980592295f3a7de024fc36868e2e5989e1e7e4cf5249f07",
+    file: "rofan-duke.vrm", name: "imperial-uniform-coat", count: 3258,
     geometry: "5eee27a510fe82ffd9a9bac1fc6b3c967abcf9e3a15acf34de0d563a8e21c897",
     lining: 620, end: 880, seam: 1.46, center: -0.006,
   },
@@ -96,7 +93,7 @@ const fitBadge: Move = (distance, y, z, i) => {
 };
 
 export function prepareStudioVrmShoulderSurface(
-  root: Object3D, source: Parameters<typeof repairStudioVrmBlazerSurface>[1], blazer: boolean,
+  root: Object3D, source: StudioVrmPortraitSource, blazer: boolean,
 ): void {
   if (blazer) {
     // 직전 교복 보정이 배포 경로·해시와 원본 지문을 검증하고 몸판을 전용으로 복제했다.
@@ -105,9 +102,8 @@ export function prepareStudioVrmShoulderSurface(
     if (jacket) stitch(jacket, 1230, 1525, (x, y, z) => lining(x, y, z, 1.242, -0.009));
     return;
   }
-  const garment = garments.find(g => "bundledUrl" in source
-    ? source.bundledUrl === "/vrm/toonstudio-hero-v1/" + g.file + ".vrm"
-    : source.contentHash === "sha256:" + g.hash);
+  const file = studioVrmHeroFile(source);
+  const garment = garments.find(g => g.file === file);
   if (!garment) return;
   const { name, count, geometry, end, seam, center } = garment;
   const shell = editable(root, name + "_main", count, geometry);

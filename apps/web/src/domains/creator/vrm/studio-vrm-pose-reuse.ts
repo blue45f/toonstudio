@@ -73,7 +73,7 @@ type PoseReuseInput = Pick<StudioVrmPoseApplyInput,
   readonly modelFacesBack: boolean;
 };
 
-/** 적혀 있지 않은 관절은 지금 자세를 지킨다. 빈 손에 프리셋용 기본 손가락을 채우지 않는다. */
+/** 저장할 때 자동으로 둔 손목은 팔과 함께 복원한다. 그 밖에 적지 않은 관절은 지금 자세를 지킨다. */
 export function planStudioVrmPoseReuse(saved: CustomPose, scope: StudioPoseScope, input: PoseReuseInput) {
   const pose = input.modelFacesBack && saved.poseBasis === "canonical-positive-z-v1" ? { ...saved, ...turnPoseAround(saved) } : saved;
   const incomingBones: PoseBoneMap = {};
@@ -90,6 +90,7 @@ export function planStudioVrmPoseReuse(saved: CustomPose, scope: StudioPoseScope
   const plan = createStudioVrmPoseApplyPlan({
     ...input,
     currentBones: stripFingerBones(input.currentBones),
+    autoOrientMissingWrists: saved.poseBasis === "canonical-positive-z-v1",
     incomingBones,
     incomingFingerEdits,
   });

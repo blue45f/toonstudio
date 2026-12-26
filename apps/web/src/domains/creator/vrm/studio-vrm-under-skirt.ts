@@ -1,4 +1,5 @@
-import type { StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
+import { studioVrmPortraitFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
+
 import type { Material, Mesh, Object3D, Texture } from "three";
 
 /**
@@ -7,14 +8,14 @@ import type { Material, Mesh, Object3D, Texture } from "three";
  * 허벅지가 치마를 뚫고 나와도 주름의 그늘처럼 보인다.
  */
 const CHARACTERS = [
-  { file: "Sendagaya_Shibu.vrm", sha256: "d5f5b72236b5e3225d452c2bdb6d3b63f09263fb377400f18fa451b2091fe82d", skin: "F00_001_01_Body_00_SKIN", waist: 0.976, hem: 0.771, cloth: "#1c1d26" },
-  { file: "Sendagaya_Shino.vrm", sha256: "ef8f05c5e0c718a07ad6f455b3f302cd4d76c4e526aec68ae362a3c3569d1832", skin: "F00_001_01_Body_00_SKIN", waist: 0.976, hem: 0.771, cloth: "#1c1d26" },
-  { file: "Darkness_Shibu.vrm", sha256: "dd2904a46c019e614e17561145a389587e32e475b199246e8bb62bffc81de93b", skin: "F00_002_02_Body_00_SKIN", waist: 1.031, hem: 0.756, cloth: "#1f142d" },
-  { file: "Vivi.vrm", sha256: "17b5c9dc2a5c8f0ce68e2e6f220688c4b2a6842a45b9a9917875e5923cc9cb56", skin: "F00_002_02_Body_00_SKIN", waist: 0.85, hem: 0.64, cloth: "#4c5433" },
-  { file: "Victoria_Rubin.vrm", sha256: "a6cdd81f10fa710303903851b7cf94aea6694fc0f2d63bc695e9df9673b22fed", skin: "F00_002_02_Body_00_SKIN", waist: 1.109, hem: 0.823, cloth: "#655a57" },
-  { file: "toonstudio-hero-v1/academy-female-blazer.vrm", sha256: "733b0cf6c28f95ba5763b605ee1acbf37e2450c07bdaf5c6833630b79859a7e3", skin: "ts_skin_body", waist: 0.888, hem: 0.628, cloth: "#191f2f" },
-  { file: "toonstudio-hero-v1/romance-female.vrm", sha256: "5d6279f2748b8b23f69989023a603908ffc61b6563dc5b225fa4459044d85e5c", skin: "ts_skin_body", waist: 0.96, hem: 0.68, cloth: "#7a4752" },
-  { file: "toonstudio-hero-v1/rofan-empress.vrm", sha256: "9b02a08a7323dadd901eba7f348a3a5b3703c7169450be6e75b717ca7bad44d4", skin: "ts_skin_body", waist: 0.983, hem: 0.68, cloth: "#470f1c" },
+  { file: "Sendagaya_Shibu.vrm", skin: "F00_001_01_Body_00_SKIN", waist: 0.976, hem: 0.771, cloth: "#1c1d26" },
+  { file: "Sendagaya_Shino.vrm", skin: "F00_001_01_Body_00_SKIN", waist: 0.976, hem: 0.771, cloth: "#1c1d26" },
+  { file: "Darkness_Shibu.vrm", skin: "F00_002_02_Body_00_SKIN", waist: 1.031, hem: 0.756, cloth: "#1f142d" },
+  { file: "Vivi.vrm", skin: "F00_002_02_Body_00_SKIN", waist: 0.85, hem: 0.64, cloth: "#4c5433" },
+  { file: "Victoria_Rubin.vrm", skin: "F00_002_02_Body_00_SKIN", waist: 1.109, hem: 0.823, cloth: "#655a57" },
+  { file: "toonstudio-hero-v1/academy-female-blazer.vrm", skin: "ts_skin_body", waist: 0.888, hem: 0.628, cloth: "#191f2f" },
+  { file: "toonstudio-hero-v1/romance-female.vrm", skin: "ts_skin_body", waist: 0.96, hem: 0.68, cloth: "#7a4752" },
+  { file: "toonstudio-hero-v1/rofan-empress.vrm", skin: "ts_skin_body", waist: 0.983, hem: 0.68, cloth: "#470f1c" },
 ] as const;
 /** 손과 팔은 이보다 바깥에 있다. */
 const REACH = 0.3;
@@ -71,11 +72,13 @@ function pattern({ geometry }: Mesh, waist: number, hem: number): Pattern {
   return { shapes, borders: [...sides.values()].filter((side) => !!side) };
 }
 
-function draw(width: number, height: number, patterns: readonly Pattern[], cloth: string, base: (context: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement("canvas");
+function draw(width: number, height: number, patterns: readonly Pattern[], cloth: string, base: (context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) => void) {
+  const canvas = typeof document !== "undefined" ? document.createElement("canvas")
+    : typeof OffscreenCanvas !== "undefined" ? new OffscreenCanvas(width, height) : null;
+  if (!canvas) return null;
   [canvas.width, canvas.height] = [width, height];
   const context = canvas.getContext("2d");
-  if (!context) return null;
+  if (!context || !("drawImage" in context)) return null;
   base(context);
   context.fillStyle = context.strokeStyle = cloth;
   context.lineWidth = width / 256;
@@ -98,8 +101,8 @@ function draw(width: number, height: number, patterns: readonly Pattern[], cloth
  * 텍스처에 직접 그리므로 모든 렌더러와 내보내기에 똑같이 나오고, 체형을 바꿔도 몸을 따라간다. 파일은 바꾸지 않는다.
  */
 export function prepareStudioVrmUnderSkirt(root: Object3D, source: StudioVrmPortraitSource): boolean {
-  const character = CHARACTERS.find(({ file, sha256 }) => "contentHash" in source
-    ? source.contentHash === `sha256:${sha256}` : source.bundledUrl === `/vrm/${file}`);
+  const file = studioVrmPortraitFile(source);
+  const character = CHARACTERS.find(entry => entry.file === file);
   if (!character) return false;
   const patterns: Pattern[] = [];
   const skins = new Set<Skin>();
@@ -111,6 +114,7 @@ export function prepareStudioVrmUnderSkirt(root: Object3D, source: StudioVrmPort
     for (const material of materials) skins.add(material);
   });
   const textures = new Set([...skins].flatMap(({ map, shadeMultiplyTexture }) => [map, shadeMultiplyTexture]).filter((texture) => !!texture));
+  if (!textures.size || !patterns.some(item => item.shapes.length)) return false;
   for (const picture of new Set([...textures].map((texture) => texture.source))) {
     const image = picture.data as (CanvasImageSource & { readonly width: number; readonly height: number; close?: () => void }) | null;
     if (!image?.width || !image.height) return false;
@@ -130,5 +134,5 @@ export function prepareStudioVrmUnderSkirt(root: Object3D, source: StudioVrmPort
     skin.rimMultiplyTexture.needsUpdate = true;
     skin.needsUpdate = true;
   }
-  return textures.size > 0;
+  return true;
 }

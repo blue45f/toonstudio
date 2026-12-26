@@ -1,7 +1,7 @@
 import { createSha256Portable } from "../studio-sha256";
 import { rememberStudioVrmAuthoringPositions, studioVrmAuthoringPositionRows } from "./studio-vrm-authoring-positions";
+import { studioVrmHeroFile, type StudioVrmPortraitSource } from "./studio-vrm-portrait-source";
 
-import type { repairStudioVrmBlazerSurface } from "./studio-vrm-blazer-surface";
 import type { Object3D, SkinnedMesh } from "three";
 
 // 배포 경로 또는 파일 해시와 머리·양쪽 안구의 위치, 법선, 인덱스를 모두 대조한다.
@@ -10,40 +10,27 @@ const profiles = [
   {
     vertices: 6806,
     digest: "2984daecbdd520a40aa8a14c43137e50a7c04062ef9829718ee8dc1d7b96df4a",
-    sources: [
-      ["academy-female", "da7db2e857d85c1891728cc7743d23a03eafab80581ada0cba15ee9427085c15"],
-      ["academy-female-blazer", "733b0cf6c28f95ba5763b605ee1acbf37e2450c07bdaf5c6833630b79859a7e3"],
-    ],
+    sources: ["academy-female.vrm", "academy-female-blazer.vrm"],
   },
   {
     vertices: 5931,
     digest: "16d0e365fac3ada5044f53ce6808cb928267ac88cd45f6d7d9ddd291fb08c5c1",
-    sources: [
-      ["action-hunter", "465d6f0db7e5df98faef868c4cad390d46ce2fc27aac55c30ad231e0c4c69dc3"],
-    ],
+    sources: ["action-hunter.vrm"],
   },
   {
     vertices: 5455,
     digest: "62600982d869e7a9a2c48ed94d676272d04e40ac113f3715980b31d5dc6a3dd6",
-    sources: [
-      ["chibi-mascot", "c5dca262b8e638ae685178904032ff06c935152be3a7629eb47137c7b8d9dee9"],
-    ],
+    sources: ["chibi-mascot.vrm"],
   },
   {
     vertices: 6054,
     digest: "76fd1551304e570b023fe54ff5c82f9f837f964d424de8d0a3fb0bc14421fe2d",
-    sources: [
-      ["rofan-duke", "23d60b6daeed3db5e980592295f3a7de024fc36868e2e5989e1e7e4cf5249f07"],
-      ["romance-male", "da0fda1a3eda886e85cb1e3ef9c4911f36b1e15cbe3242bbd8e6425ea0cb83b7"],
-    ],
+    sources: ["rofan-duke.vrm", "romance-male.vrm"],
   },
   {
     vertices: 6150,
     digest: "68229351ac8d80c5784c7157785db23c328e51cf770854cdf72f2dd6bc63652b",
-    sources: [
-      ["rofan-empress", "9b02a08a7323dadd901eba7f348a3a5b3703c7169450be6e75b717ca7bad44d4"],
-      ["romance-female", "5d6279f2748b8b23f69989023a603908ffc61b6563dc5b225fa4459044d85e5c"],
-    ],
+    sources: ["rofan-empress.vrm", "romance-female.vrm"],
   },
 ] as const;
 
@@ -57,10 +44,9 @@ function smoothstep(value: number, start: number, end: number): number {
 }
 
 /** 작화용 기본 인물에서 홍채를 수직으로 가리는 코 쪽 눈꺼풀을 안구 크기에 맞춰 완만하게 연다. */
-export function prepareStudioVrmInnerLids(root: Object3D, source: Parameters<typeof repairStudioVrmBlazerSurface>[1]): void {
-  const profile = profiles.find(item => item.sources.some(([name, hash]) => "bundledUrl" in source
-    ? source.bundledUrl === "/vrm/toonstudio-hero-v1/" + name + ".vrm"
-    : source.contentHash === "sha256:" + hash));
+export function prepareStudioVrmInnerLids(root: Object3D, source: StudioVrmPortraitSource): void {
+  const file = studioVrmHeroFile(source);
+  const profile = profiles.find(item => item.sources.some(name => name === file));
   if (!profile) return;
   const head = root.getObjectByName("TS_Head");
   const left = root.getObjectByName("TS_Eye_L");

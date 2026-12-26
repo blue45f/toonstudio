@@ -109,6 +109,20 @@ function approximateAvatarHeight(vrm: import("@pixiv/three-vrm").VRM): number | 
 }
 
 describe("desiredRelaxedPalmNormal", () => {
+  it("몸을 옆으로 옮겨도 가슴 앞에서 교차한 손과 중심에 가까운 손의 방향은 바뀌지 않는다", () => {
+    for (const side of ["left", "right"] as const) {
+      const sign = side === "left" ? 1 : -1;
+      for (const x of [-0.2 * sign, -0.04 * sign, -0.02 * sign]) {
+        const hand = new THREE.Vector3(x, 0.94, 0.15);
+        const spine = new THREE.Vector3(0, 1.1, 0);
+        const normal = desiredRelaxedPalmNormal(side, hand, spine);
+        expect(Math.sign(normal.x)).toBe(Math.abs(x) > 0.04 ? sign : -sign);
+        const shift = new THREE.Vector3(1.3 * sign, -0.1, -2.2);
+        expect(desiredRelaxedPalmNormal(side, hand.add(shift), spine.add(shift)).distanceTo(normal)).toBeLessThan(1e-10);
+      }
+    }
+  });
+
   it("prefers medial + down + forward, not camera-back", () => {
     const left = desiredRelaxedPalmNormal(
       "left",

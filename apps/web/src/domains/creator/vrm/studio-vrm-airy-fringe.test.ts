@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { HAIR_COMBINATIONS, hairCombinationPlan } from "../character-platform/sculpt-workspace/character-hair-combinations";
 import fixture from "./__fixtures__/studio-vrm-head-profiles.json";
 import { mergeStudioVrmAuthoredHairGeometry } from "./studio-vrm-authored-hair-geometry";
-import { buildAvatarForgeHairParts, type AvatarForgeHairParams } from "./studio-vrm-avatar-forge";
+import { buildAvatarForgeHairParts, type AvatarForgeHairParams, type AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 import {
   addAvatarForgeHairParts, disposeAvatarForgeObject, expandAvatarForgeHairPartsForRender, fitAvatarForgeHairParts,
 } from "./studio-vrm-avatar-forge-hair-object";
@@ -26,6 +26,20 @@ function fitOf(id: string): StudioVrmHeadFit {
 
 function strands(hair: AvatarForgeHairParams, fit: StudioVrmHeadFit) {
   return fitAvatarForgeHairParts(buildAvatarForgeHairParts(hair, expandAvatarForgeHairPartsForRender), fit);
+}
+
+function generatedSurface(part: AvatarForgeHairPart, fit: StudioVrmHeadFit) {
+  const transform = {
+    translation: [fit.radiusX * part.position[0] / 0.56, fit.center[1] + fit.radiusY * (part.position[1] - 0.18) / 0.46,
+      fit.radiusZ * (part.position[2] - 0.015) / 0.54] as const,
+    rotation: eulerXyzMatrix(...part.rotation),
+    scale: [fit.radiusX * part.scale[0] / 0.56, fit.radiusY * part.scale[1] / 0.46, fit.radiusZ * part.scale[2] / 0.54] as const,
+  };
+  const generated = fitStudioVrmGeneratedHairLock(part, transform, fit, true);
+  if (!generated) throw new Error("내보내는 헤어가 없습니다.");
+  const surface = new SurfaceBuilder();
+  generated.write(surface, () => [[0, 1]], FULL_UV_RECT);
+  return surface;
 }
 
 // 정면에서 이마 폭 1.36배를 가로질러 피부가 드러나는 부분을 센다. 뒷머리는 광선 범위에서 제외한다.
@@ -142,15 +156,7 @@ describe("시스루 단발의 앞머리와 귀 주변", () => {
     expect(sources.some(part => part.role === "side")).toBe(true);
     for (const source of sources) {
       const part = shapeGeneratedLock(source);
-      const transform = {
-        translation: [fit.radiusX * part.position[0] / 0.56, fit.center[1] + fit.radiusY * (part.position[1] - 0.18) / 0.46,
-          fit.radiusZ * (part.position[2] - 0.015) / 0.54] as const,
-        rotation: eulerXyzMatrix(...part.rotation),
-        scale: [fit.radiusX * part.scale[0] / 0.56, fit.radiusY * part.scale[1] / 0.46, fit.radiusZ * part.scale[2] / 0.54] as const,
-      };
-      const generated = fitStudioVrmGeneratedHairLock(part, transform, fit, true)!;
-      const surface = new SurfaceBuilder();
-      generated.write(surface, () => [[0, 1]], FULL_UV_RECT);
+      const surface = generatedSurface(part, fit);
       const geometry = mergeStudioVrmAuthoredHairGeometry(live.filter(entry => entry.part.id === part.id))!;
       const vertices = geometry.getAttribute("position");
       // 내보내기는 앞뒷면을 한 행씩 번갈아 20구간, 렌더러는 한 면씩 24구간으로 굽는다.
@@ -180,4 +186,54 @@ describe("시스루 단발의 앞머리와 귀 주변", () => {
       merged.dispose();
     }
   });
+});
+
+// 목 양옆에서 속머리의 실제 면과 픽셀 조명에 쓰이는 법선을 대조한다.
+// Raycaster가 시선을 향해 자동으로 돌린 hit.normal은 뒤집힌 법선을 검출하지 못한다.
+function expectInwardNormals(geometry: THREE.BufferGeometry, fit: StudioVrmHeadFit) {
+  const { center: [cx, cy, cz], frontSign } = fit;
+  const surface = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+  const ray = new THREE.Raycaster();
+  const normals = geometry.getAttribute("normal");
+  const normal = new THREE.Vector3(), vertex = new THREE.Vector3();
+  try {
+    for (const h of [0.32, 0.4, 0.48, 0.56, 0.64, 0.72, 0.8]) {
+      for (const x of [-0.64, -0.56, -0.48, -0.4, 0.4, 0.48, 0.56, 0.64]) {
+        ray.set(new THREE.Vector3(cx + x * fit.radiusX, cy - h * fit.radiusY, cz), new THREE.Vector3(0, 0, -frontSign));
+        const hit = ray.intersectObject(surface, false)[0];
+        if (!hit?.face || !hit.barycoord) throw new Error("목 뒤 머리카락이 비었습니다.");
+        const { face, barycoord } = hit;
+        normal.fromBufferAttribute(normals, face.a).multiplyScalar(barycoord.x);
+        normal.addScaledVector(vertex.fromBufferAttribute(normals, face.b), barycoord.y);
+        normal.addScaledVector(vertex.fromBufferAttribute(normals, face.c), barycoord.z).normalize();
+        expect(normal.dot(face.normal)).toBeGreaterThan(0.9);
+        expect(normal.z * frontSign).toBeGreaterThan(0.4);
+      }
+    }
+  } finally {
+    surface.material.dispose();
+  }
+}
+
+it.each(["bob", "wave", "wolf"])("%s 뒷머리 안쪽은 정수리 외피와 반대로 목을 향해 림 조명을 받는다", id => {
+  const fit = fitOf("sample-vrm");
+  const hair = preset(id);
+  for (const frontSign of [1, -1] as const) {
+    const head = { ...fit, frontSign };
+    const parts = strands(hair, head).filter(entry => entry.part.role === "cap" || entry.drapeLength !== undefined);
+    const geometry = mergeStudioVrmAuthoredHairGeometry(parts);
+    if (!geometry) throw new Error("뒷머리 누락");
+    try { expectInwardNormals(geometry, head); } finally { geometry.dispose(); }
+  }
+
+  // 울프컷의 얇은 목덜미 층은 편집기 보충 가닥이다. 공통 뒷머리는 생성 VRM도 같은 방향이다.
+  if (id === "wolf") return;
+  const source = buildAvatarForgeHairParts(hair).find(part => part.role === "back" && part.primitive === "ellipsoid");
+  if (!source) throw new Error("내보낼 뒷머리 누락");
+  const { positions, normals, indices } = generatedSurface(shapeGeneratedLock(source, hair.wave), fit).build();
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setIndex([...indices]);
+  try { expectInwardNormals(geometry, fit); } finally { geometry.dispose(); }
 });

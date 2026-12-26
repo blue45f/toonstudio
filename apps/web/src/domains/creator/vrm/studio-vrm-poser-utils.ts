@@ -822,6 +822,11 @@ export const STUDIO_VRM_HANGING_PALM_PITCH_MAX_RAD = THREE.MathUtils.degToRad(10
  */
 export const STUDIO_VRM_HANGING_PALM_ALREADY_MEDIAL = 0.34;
 
+/** 척추에서 4 cm 이내라면 손의 좌우를 따른다. 경계에서는 두 위치를 뺄 때의 반올림 오차를 허용한다. */
+function relaxedHandSide(side: "left" | "right", offset: number): number {
+  return Math.abs(offset) > 0.04 + 1e-9 ? Math.sign(offset) : side === "left" ? 1 : -1;
+}
+
 /**
  * Desired palm normal for a relaxed hand on a standing character facing +Z.
  * Pure "toward hips" pulls palms camera-back when hands sit in front of the torso.
@@ -833,11 +838,7 @@ export function desiredRelaxedPalmNormal(
   spineWorldPos: THREE.Vector3,
   out = new THREE.Vector3(),
 ): THREE.Vector3 {
-  // Medial: left hand (+X) wants -X, right hand (-X) wants +X. Fall back to side label
-  // when the hand sits near the midplane.
-  const sideSign = Math.abs(handWorldPos.x) > 0.04
-    ? Math.sign(handWorldPos.x)
-    : (side === "left" ? 1 : -1);
+  const sideSign = relaxedHandSide(side, handWorldPos.x - spineWorldPos.x);
 
   // Soft pull toward the torso (spine/chest) without letting a forward hand force -Z palms.
   out.subVectors(spineWorldPos, handWorldPos);
@@ -928,7 +929,6 @@ function orientRelaxedHandPalm(
   const lowerPos = _poserScratch.vec3[1]!;
   hand.getWorldPosition(handPos);
   lowerArm.getWorldPosition(lowerPos);
-  const medialSign = Math.abs(handPos.x) > 0.04 ? Math.sign(handPos.x) : (side === "left" ? 1 : -1);
 
   // Twist axis = forearm (lower arm → hand).
   const forearmAxis = _poserScratch.vec3[2]!.copy(handPos).sub(lowerPos);
@@ -942,8 +942,8 @@ function orientRelaxedHandPalm(
   spine.getWorldPosition(spinePos);
   const desired = desiredRelaxedPalmNormal(side, handPos, spinePos, _poserScratch.vec3[4]!);
 
-  // Already facing the body? Do not twist — residual limb-aim + side-aware winding
-  // is already medial for most bundled VRoids; further twist reads as a reversed wrist.
+  // 이미 몸 안쪽을 향하는 손은 더 비틀지 않는다.
+  const medialSign = relaxedHandSide(side, handPos.x - spinePos.x);
   const medialScore = -medialSign * palm.x;
   let changed = false;
 

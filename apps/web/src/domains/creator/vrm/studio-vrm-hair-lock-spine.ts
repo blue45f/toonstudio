@@ -107,6 +107,7 @@ export function blendStudioVrmHairRoots(
   thetaAt: (facing: number) => number,
   colorWeight: number,
   samples?: number[],
+  normalCount = Infinity,
 ): void {
   const inverse = capMatrix.clone().invert();
   const position = locks.getAttribute("position");
@@ -125,7 +126,7 @@ export function blendStudioVrmHairRoots(
     if (blend <= 0) continue;
     const col = columns * phi / (2 * Math.PI);
     const row = Math.min(rows, rows * theta / edge);
-    normal(i, col, row, blend);
+    if (i < normalCount) normal(i, col, row, blend);
     color?.(i, col, row, blend * colorWeight);
     // 다른 색으로 갈라진 가닥도 염색을 지우면 두피색에 다시 녹아야 한다.
     samples?.push(i, col, row, blend);

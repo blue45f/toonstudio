@@ -1,9 +1,9 @@
 import { Euler, Quaternion } from "three";
 
-import { studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
+import { canAutoOrientStudioVrmWrist, studioVrmPoseControlOrder } from "./studio-vrm-pose-bake";
 import { createStudioVrmPoseEvaluationRig } from "./studio-vrm-pose-evaluation-rig";
 import { studioVrmPoseHeightOnFloor } from "./studio-vrm-pose-floor";
-import { applyPoseToVrm } from "./studio-vrm-poser-utils";
+import { applyPoseToVrm, correctVrmHangingHandPalmTwist } from "./studio-vrm-poser-utils";
 import { restingStudioVrmAuthoredFinger } from "./studio-vrm-rendered-fingers";
 
 import type { StudioHumanoidBoneName } from "./humanoid-bones";
@@ -54,11 +54,13 @@ function mixRotation(name: StudioHumanoidBoneName, from: Quaternion, to: Quatern
   return [euler.x, euler.y, euler.z];
 }
 
-/** 방향으로 저장한 팔·다리는 양쪽 자세를 같은 체형의 격리 뼈대에서 풀어 로컬 회전으로 비교한다. */
+/** 팔·다리 방향과 자동 손목은 같은 체형의 격리 뼈대에서 풀어 보이는 회전끼리 섞는다. */
 function evaluatedRotations(rig: VRM, pose: Start, names: readonly StudioHumanoidBoneName[]) {
-  if (!applyPoseToVrm(rig, pose.bones, pose.yOffset, pose.poseTranslations)) {
+  if (!applyPoseToVrm(rig, pose.bones, pose.yOffset, pose.poseTranslations, { skipPalmCorrect: true })) {
     throw new Error("관절의 방향을 계산하지 못했어요.");
   }
+  // 작업 화면과 같이 골반과 척추를 옮긴 뒤 손바닥을 몸 쪽으로 돌린다.
+  correctVrmHangingHandPalmTwist(rig, pose.bones);
   const rotations = new Map<StudioHumanoidBoneName, Quaternion>();
   for (const name of names) {
     const node = rig.humanoid.getNormalizedBoneNode(name);
@@ -90,10 +92,18 @@ export function mixStudioVrmPosePlan(vrm: VRM, before: Start, plan: Plan, percen
   const bones = { ...plan.bones };
   const fingerEdits = { ...plan.fingerEdits };
   const body = plan.appliedBodyBones;
-  const rig = body.some(name => before.bones[name]?.direction || bones[name]?.direction)
-    ? createStudioVrmPoseEvaluationRig(vrm) : null;
-  const start = rig && evaluatedRotations(rig, before, body);
-  const end = rig && evaluatedRotations(rig, plan, body);
+  const evaluated = body.filter(name => {
+    if (before.bones[name]?.direction || bones[name]?.direction) return true;
+    if (name !== "leftHand" && name !== "rightHand") return false;
+    const side = name === "leftHand" ? "left" : "right";
+    const auto = canAutoOrientStudioVrmWrist(bones, side);
+    // 방향으로 둔 팔은 손만 섞으면 그릴 때 손목을 돌린다. 미리 돌리면 같은 보정이 두 번 들어간다.
+    if (auto && !body.includes(`${side}UpperArm`) && !body.includes(`${side}LowerArm`)) return false;
+    return auto || canAutoOrientStudioVrmWrist(before.bones, side);
+  });
+  const rig = evaluated.length ? createStudioVrmPoseEvaluationRig(vrm) : null;
+  const start = rig && evaluatedRotations(rig, before, evaluated);
+  const end = rig && evaluatedRotations(rig, plan, evaluated);
   for (const name of body) {
     const from = start?.get(name) ?? localRotation(name, before.bones[name]?.rotation);
     const to = end?.get(name) ?? localRotation(name, bones[name]?.rotation);
