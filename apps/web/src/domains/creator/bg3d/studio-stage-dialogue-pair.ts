@@ -26,7 +26,7 @@ export interface StageDialogueHost {
   readonly effectivelyVisibleLayerIds?: ReadonlySet<string>;
   readonly customModels?: readonly StudioStageModel[];
   readonly genericModelClassifications?: ReadonlyMap<string, string>;
-  readonly attachmentByStorageModelIdRef?: { readonly current: ReadonlyMap<string, { readonly hash: string }> };
+  readonly attachmentByStorageModelIdRef?: { readonly current: ReadonlyMap<string, { readonly hash: string; readonly byteSize?: number }> };
   readonly modelLibrary?: readonly {
     readonly id: string;
     readonly name?: string;

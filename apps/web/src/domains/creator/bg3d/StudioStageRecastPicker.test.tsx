@@ -10,6 +10,7 @@ import type { StageFaceHost } from "./studio-stage-character-controls";
 import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import { chooseStageAssetProfile } from "./studio-stage-asset-profile";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
+import { loadStageDrawing } from "./studio-stage-recast.test-fixture";
 import { WEBTOON_STAGE_CAST, webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { useI18n } from "@/shared/lib/i18n";
 
@@ -37,6 +38,70 @@ function openPicker() {
 }
 
 describe("장면에서 선택한 인물의 배역 교체", () => {
+  it.each(["mobile", "desktop"] as const)("%s에서 선택한 인형에만 모든 배역을 열고 키보드로 입힌 뒤 선택을 유지한다", async profile => {
+    const { selection, model, cached } = await loadStageDrawing(profile === "mobile" ? "lead" : "partner");
+    const props = { ...target(), currentHash: cached.record.contentHash, instanceId: model.id };
+    const { rerender } = render(<aside><StudioStageRecastPicker {...props} h={selection} profile={profile} /></aside>);
+    const toggle = screen.getByRole("button", { name: "배역 입히기" });
+    expect(toggle.textContent).toContain(model.name);
+    toggle.focus();
+    fireEvent.click(toggle, { detail: 0 });
+    const search = screen.getByRole("searchbox", { description: /인형의 키와 포즈/u });
+    expect(search.getAttribute("placeholder")).toBe("이름·옷차림");
+    expect(document.activeElement).toBe(search);
+    const grid = screen.getByRole("toolbar", { name: "새 배역 후보" });
+    const roster = WEBTOON_STAGE_CAST.map(id => webtoonStageModel(id, profile)).filter(canSelectStudioStageCatalogEntry);
+    expect(within(grid).getAllByRole("button").map(card => card.querySelector("img")?.getAttribute("src")))
+      .toEqual(roster.map(entry => entry.thumbnailUrl));
+    fireEvent.change(search, { target: { value: "서윤" } });
+    fireEvent.keyDown(search, { key: "Enter" });
+    const card = within(grid).getByRole("button", { name: /배역 입히기 서윤/u });
+    expect(document.activeElement).toBe(card);
+    fireEvent.click(card, { detail: 0 });
+    const entry = webtoonStageModel("seoyun", profile);
+    expect(props.onSpawn).toHaveBeenCalledExactlyOnceWith([{ entry, replaceActorId: model.id }]);
+    rerender(<aside><StudioStageRecastPicker {...props} currentHash={"sha256:" + entry.sha256} profile={profile} /></aside>);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "배역 바꾸기" }));
+    expect(screen.queryByRole("searchbox")).toBeNull();
+  });
+
+  it("영어 화면에서도 지원하지 않는 표정은 입히기 전에 알리고 후보 이름으로 찾는다", async () => {
+    useI18n.getState().setLang("en");
+    const { selection, model, cached } = await loadStageDrawing("lead", "surprise");
+    const props = { ...target(), currentHash: cached.record.contentHash, instanceId: model.id };
+    render(<StudioStageRecastPicker {...props} h={selection} profile="mobile" />);
+    fireEvent.click(screen.getByRole("button", { name: "Cast a character" }));
+    const search = screen.getByRole("searchbox", { description: /Surprise will use a neutral expression/u });
+    fireEvent.change(search, { target: { value: "unknown" } });
+    expect(screen.getByRole("status").textContent).toContain("Try a different name or outfit.");
+    fireEvent.change(search, { target: { value: "도진" } });
+    fireEvent.click(screen.getByRole("button", { name: /Cast Dojin/u }));
+    expect(props.onSpawn).toHaveBeenCalledExactlyOnceWith([{ entry: webtoonStageModel("dojin", "mobile"), replaceActorId: model.id }]);
+  });
+
+  it("이름이 맞아도 여러 인물, 잠금, 바뀐 원본과 포즈가 없는 일반 모델에는 입히기를 열지 않는다", async () => {
+    const { selection, cached, model } = await loadStageDrawing("lead", "angry");
+    const props = { ...target(), currentHash: cached.record.contentHash, instanceId: model.id };
+    const { rerender, container } = render(<StudioStageRecastPicker {...props} h={selection} />);
+    fireEvent.click(screen.getByRole("button", { name: "배역 입히기" }));
+    expect(screen.getByRole("button", { name: /배역 입히기 민준 기본 표정/u })).toBeTruthy();
+    for (const change of [
+      { selectedIds: new Set([model.id, "other"]) }, { selectedCustomModel: { ...model, locked: true } },
+      { getSelectedCustomModel: () => ({ ...model, modelId: "new-model" }) },
+      { genericModelClassifications: new Map([[model.modelId, "prop"]]) },
+      { selectedModelCacheEntry: { ...cached, record: { ...cached.record, byteSize: 1 } } },
+      { selectedModelCacheEntry: { ...cached, record: { ...cached.record, contentHash: "sha256:" + "a".repeat(64) } } },
+      { readyCloneIds: new Set<string>() }, { failedCloneIds: new Set([model.id]) },
+    ]) {
+      rerender(<StudioStageRecastPicker {...props} h={{ ...selection, ...change }} />);
+      expect(container.childElementCount).toBe(0);
+    }
+    delete cached.root.children[0].userData.studioDrawingPose;
+    rerender(<StudioStageRecastPicker {...props} h={selection} />);
+    expect(container.childElementCount).toBe(0);
+    expect(props.onSpawn).not.toHaveBeenCalled();
+  });
+
   it.each(["mobile", "desktop"] as const)("%s에서 눈썹이 호환되는 배역을 먼저 보여주고 한 번의 수정으로 입 모양을 보존한다", profile => {
     const props = target();
     const mouth = { targetKey: "mesh-0:target-1", weightOffset: 0.32 };

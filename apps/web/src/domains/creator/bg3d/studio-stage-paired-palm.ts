@@ -154,15 +154,21 @@ function readRig(root: Object3D) {
     skin.getVertexPosition(i, sample).applyMatrix4(skin.matrixWorld).applyQuaternion(faceFront);
     headFront = Math.max(headFront, sample.z);
   }
-  return { left: arm("Left"), right: arm("Right"), head, headFront, yaw, faceFront, restY, sole, apply, vertices, skin };
+  return { left: arm("Left"), right: arm("Right"), head, headFront, yaw, faceFront, restY, sole, apply, vertices, skin, bone };
 }
 
 type Rig = NonNullable<ReturnType<typeof readRig>>;
 const rigs = new WeakMap<Object3D, Rig | null>();
 
-function measure({ root, model, hand }: StagePalmActor) {
+export { write as writeStageArmOffset, aim as aimStageBone };
+
+export function stagePalmRig(root: Object3D) {
   if (!rigs.has(root)) rigs.set(root, readRig(root));
-  const rig = rigs.get(root);
+  return rigs.get(root);
+}
+
+function measure({ root, model, hand }: StagePalmActor) {
+  const rig = stagePalmRig(root);
   if (!rig) return null;
   const arm = rig[hand];
   const scale = model.scale[0];

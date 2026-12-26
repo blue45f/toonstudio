@@ -1,3 +1,5 @@
+import { readDrawingFigure } from "../scene-3d/studio-mannequin-stage-descriptor";
+import { readStudioBg3dModelCacheEntry } from "./studio-bg3d-model-material-variant";
 import { frameStudioBg3dPlacedEnvironmentCamera } from "./studio-bg3d-environment-camera";
 import type { StudioBg3dLocationHost } from "./studio-bg3d-location-offer";
 import { canFrameIncomingCast } from "./studio-stage-linked-cast";
@@ -96,7 +98,7 @@ export interface StudioStageImportCameraContext {
 type ImportScene = StudioBg3dModelImportActionsContext["physicsRuntimeSourceRef"]["current"];
 type ImportCommitContext = Pick<StudioBg3dModelImportActionsContext,
   "stageCamera" | "commitImmediateHistoryTransition" | "replaceCanonicalDocumentState" | "setSelectedIds" | "setRefTick"
->;
+> & Partial<Pick<StudioBg3dModelImportActionsContext, "modelRootCacheRef" | "materialBackend">>;
 
 const CARD_ASPECT = 960 / 612;
 const DEFAULT_CAMERA = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT.camera;
@@ -311,7 +313,10 @@ export function canDressIncomingStageCast(host: IncomingCastState, scene: Import
     || document.nodes.some(node => node.kind !== "model" || !customModels.some(model => model.id === node.id))) return false;
   // 기존 배경을 지운 뒤 다시 장소를 넣어도 첫 추가로 간주하지 않는다.
   return !host.historyRef?.current.some(state => state.primitives.length || state.customModels.some(previous =>
-    !customModels.some(model => previous.id === model.id && previous.modelId === model.modelId)));
+    !customModels.some(model => previous.id === model.id && (
+      previous.modelId === model.modelId
+      || (standalone && host.genericModelClassifications?.get(previous.modelId) === "character")
+    ))));
 }
 
 type FirstLocationHost = IncomingCastState & {
@@ -415,6 +420,21 @@ export function planImportedStageGrip(
   return pair;
 }
 
+/** 자세를 맞춘 두 인형이 한쪽만 움직이지 않게 한다. 소품 묶음은 기존 선택 방식을 따른다. */
+function importedDrawingPair(ctx: ImportCommitContext, placements: readonly BgCustomModelInstance[]) {
+  const cache = ctx.modelRootCacheRef?.current;
+  if (!cache || placements.length !== 2) return null;
+  const members = new Map<string, string>();
+  for (const model of placements) {
+    const entry = readStudioBg3dModelCacheEntry(cache, model.modelId, ctx.materialBackend);
+    const figure = entry && readDrawingFigure(entry.root);
+    if (!figure || model.parentId || model.locked || model.visible === false) return null;
+    members.set(figure.id, model.id);
+  }
+  const lead = members.get("lead"), partner = members.get("partner");
+  return lead && partner && lead !== partner ? new Set([lead, partner]) : null;
+}
+
 /** 영구 보관함과 세션 임시 배치가 모델 묶음과 구도를 한 번에 적용하고 되돌린다. */
 export function commitStudioBg3dModelImport(
   ctx: ImportCommitContext,
@@ -435,6 +455,7 @@ export function commitStudioBg3dModelImport(
   }
   const selected = grip?.[0] ?? placements[placements.length - 1];
   if (!selected) return;
+  const pair = grip || beforeReplacement ? null : importedDrawingPair(ctx, placements);
   const customModels = grip
     ? [...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]
     : [...current.customModels, ...placements];
@@ -459,6 +480,6 @@ export function commitStudioBg3dModelImport(
     ctx.stageCamera.pendingInitialCameraRef.current = view.pending;
   }
   ctx.replaceCanonicalDocumentState({ customModels, ...(view || light || beforeReplacement ? { document } : {}) });
-  ctx.setSelectedIds(new Set([selected.id]));
+  ctx.setSelectedIds(pair ?? new Set([selected.id]));
   ctx.setRefTick((n) => n + 1);
 }

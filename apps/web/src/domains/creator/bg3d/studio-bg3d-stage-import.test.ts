@@ -493,6 +493,25 @@ describe("웹툰 장면의 첫 구도", () => {
     expect(canDressIncomingStageCast(figures, empty)).toBe(false);
   });
 
+  it("같은 자리에 인형 대신 배역을 입혀도 독립 장면의 첫 장소를 꾸민다", () => {
+    const { host, scene } = makeIncomingCast(2);
+    const first = scene.customModels[0];
+    const current = { ...scene, customModels: [{ ...first, modelId: "cast" }, scene.customModels[1]] };
+    host.genericModelClassifications.set("cast", "character");
+    const standalone = {
+      operation: host.operation, genericModelClassifications: host.genericModelClassifications, historyRef: host.historyRef,
+    };
+    expect(canDressIncomingStageCast(standalone, current)).toBe(true);
+    expect(canDressIncomingStageCast(host, current)).toBe(false);
+    expect(canDressIncomingStageCast(standalone, { ...current, customModels: [
+      { ...current.customModels[0], id: "different" }, scene.customModels[1],
+    ] })).toBe(false);
+    host.genericModelClassifications.set(first.modelId, "prop");
+    expect(canDressIncomingStageCast(standalone, current)).toBe(false);
+    host.genericModelClassifications.delete(first.modelId);
+    expect(canDressIncomingStageCast(standalone, current)).toBe(false);
+  });
+
   it("기존 원고, 다른 출연진, 편집 이력이 남은 장소는 자동으로 꾸미지 않는다", () => {
     const { host, scene } = makeIncomingCast(2);
     expect(canDressIncomingStageCast(host, scene)).toBe(true);

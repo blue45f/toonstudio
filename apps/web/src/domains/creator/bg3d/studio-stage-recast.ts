@@ -1,7 +1,6 @@
 import { jsonStructuresEqual } from "../contracts/studio-bg3d-scene-document-primitives";
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { parseStudioGeneric3dWorkflowMetadata } from "../workspace/generic-3d-workflow-metadata";
-import type { StudioBg3dModelImportActionsContext } from "./studio-bg3d-editor-model-import-actions";
 import {
   STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES,
   type StudioBg3dModelAttachment,
@@ -11,13 +10,12 @@ import { tryAdaptStudioBg3dRuntimeToDocument } from "./studio-bg3d-scene-runtime
 import { rejectStageRecast, type StudioStageReplacement } from "./studio-bg3d-selected-model-replacement";
 import { collectStudioBg3dEffectivelyVisibleEntityIds, readStudioBg3dHiddenTagSet } from "./studio-bg3d-hierarchy";
 import { stageModelContentKey } from "./studio-stage-dialogue-pair";
+import { matchPreviousDrawing, type DrawingHistoryHost } from "./studio-stage-drawing-history";
 import { planStagePoseWithProps } from "./studio-stage-hand-prop";
-import { recastStageActor } from "./studio-stage-recast-anchor";
+import { dressStageDrawing, recastStageActor } from "./studio-stage-recast-anchor";
 import { fitStageRecastSeat, restoreStageSeatPose } from "./studio-stage-recast-seat";
-import { readStageRecastNames, readStageRecastRoot, type StageRecastCache } from "./studio-stage-recast-target";
+import { readStageRecastNames, readStageRecastRoot } from "./studio-stage-recast-target";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
-
-type Host = StageRecastCache & Pick<StudioBg3dModelImportActionsContext, "physicsRuntimeSourceRef">;
 
 const stoolHashes = new Set(["sha256:" + webtoonStageModel("linden-stool", "desktop").sha256,
   "sha256:" + webtoonStageModel("linden-stool", "mobile").sha256]);
@@ -37,7 +35,7 @@ function recastDialogue(document: StudioBg3dSceneDocument, previous: string, nex
 
 /** 저장소가 새 파일을 준비한 뒤, 원고에 새 연결을 공개하기 직전에 한 번만 계산한다. */
 export function planStageRecast(
-  ctx: Host,
+  ctx: DrawingHistoryHost,
   replacement: StudioStageReplacement | undefined,
   placements: readonly BgCustomModelInstance[],
   attachments: ReadonlyMap<string, StudioBg3dModelAttachment>,
@@ -45,10 +43,9 @@ export function planStageRecast(
 ) {
   if (!replacement?.cast) return;
   const { cast, instanceId, modelId } = replacement;
-  const names = readStageRecastNames(cast);
   const before = ctx.physicsRuntimeSourceRef.current;
   const incoming = placements[0];
-  if (!names || placements.length !== 1 || !incoming || incoming.modelId === modelId || !replacement.isCurrent(before)) {
+  if (placements.length !== 1 || !incoming || incoming.modelId === modelId || !replacement.isCurrent(before)) {
     rejectStageRecast();
   }
   const rootOf = (storageId: string, hash: string, character: boolean) => {
@@ -59,7 +56,9 @@ export function planStageRecast(
   };
   const from = rootOf(modelId, cast.sourceHash, true);
   const to = rootOf(incoming.modelId, cast.targetHash, true);
+  const names = readStageRecastNames(cast, from);
   const props = before.customModels.filter(model => model.parentId === instanceId);
+  if (!names || (names.drawing && props.length)) rejectStageRecast();
   for (const model of props) {
     const attachment = attachments.get(model.modelId);
     if (!attachment || !model.handGrip) rejectStageRecast();
@@ -69,7 +68,7 @@ export function planStageRecast(
     [...before.primitives, ...before.customModels], readStudioBg3dHiddenTagSet(before.document),
   );
   if (!visible.has(instanceId) || props.some(item => !visible.has(item.id))) rejectStageRecast();
-  const stools = before.customModels.flatMap(model => {
+  const stools = names.drawing ? [] : before.customModels.flatMap(model => {
     const hash = attachments.get(model.modelId)?.hash;
     return hash && stoolHashes.has(hash) && visible.has(model.id)
       ? [{ model, root: rootOf(model.modelId, hash, false) }] : [];
@@ -80,19 +79,28 @@ export function planStageRecast(
   }, instanceId, models => {
     const original = models.find(model => model.id === instanceId && model.modelId === modelId);
     if (!original) return null;
-    const castModel = recastStageActor(restoreStageSeatPose(original, from), incoming, from, to,
-      webtoonStageModel(names.before, "desktop").labelKo, webtoonStageModel(names.after, "desktop").labelKo);
-    const next = castModel && fitStageRecastSeat(original, castModel, from, to, stools);
+    const label = webtoonStageModel(names.after, "desktop").labelKo;
+    const castModel = names.drawing
+      ? dressStageDrawing(original, incoming, from, to, names.drawing, cast.targetHash, label)
+      : recastStageActor(restoreStageSeatPose(original, from), incoming, from, to,
+        webtoonStageModel(names.before, "desktop").labelKo, label);
+    const next = names.drawing ? castModel : castModel && fitStageRecastSeat(original, castModel, from, to, stools);
     if (!next) return null;
     return {
       customModels: models.map(model => model === original ? next : model),
-      command: { commandId: "studio.bg3d.model.recast", label: "배역 바꾸기", source: "menu" as const },
+      command: { commandId: "studio.bg3d.model.recast", label: names.drawing ? "배역 입히기" : "배역 바꾸기", source: "menu" as const },
     };
   });
   if (!plan) rejectStageRecast();
 
+  const { command } = plan;
+  const next = plan.customModels.find(model => model.id === instanceId);
+  const matched = names.drawing && next ? matchPreviousDrawing(ctx, {
+    next, drawing: names.drawing, from, to, attachments, storageIds,
+  }) : null;
+  const customModels = matched ? plan.customModels.map(model =>
+    model.id === matched[0].id ? matched[0] : model.id === instanceId ? matched[1] : model) : plan.customModels;
   // 직전 편집이 아직 노드로 직렬화되지 않았을 수 있다. 모델 목록 전체를 저장과 똑같은 경로로 확인한다.
-  const { customModels, command } = plan;
   const baseDocument = recastDialogue(before.document,
     stageModelContentKey(instanceId, cast.sourceHash), stageModelContentKey(instanceId, cast.targetHash));
   const candidate = tryAdaptStudioBg3dRuntimeToDocument({
@@ -104,11 +112,20 @@ export function planStageRecast(
     || new TextEncoder().encode(candidate.value.serialized).byteLength > STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES) rejectStageRecast();
   const { document } = candidate.value;
   const selected = document.nodes.find(node => node.id === instanceId);
+  const expected = customModels.find(model => model.id === instanceId);
   if (selected?.kind !== "model" || selected.attachmentId !== attachments.get(incoming.modelId)?.id
-    || !jsonStructuresEqual(selected.morph, before.customModels.find(model => model.id === instanceId)?.morph)
+    || !expected || !jsonStructuresEqual(selected.pose, expected.pose)
+    || !jsonStructuresEqual(selected.morph, names.drawing ? expected.morph : before.customModels.find(model => model.id === instanceId)?.morph)
     || !jsonStructuresEqual(document.materialEditing, before.document.materialEditing)
+    || !jsonStructuresEqual(document.camera, before.document.camera)
     || !jsonStructuresEqual(document.shots, baseDocument.shots)
     || !jsonStructuresEqual(document.output, before.document.output)) rejectStageRecast();
+  if (matched) {
+    const [first] = matched;
+    const saved = document.nodes.find(node => node.id === first.id);
+    if (saved?.kind !== "model" || saved.attachmentId !== attachments.get(first.modelId)?.id
+      || !jsonStructuresEqual(saved.pose, first.pose) || !jsonStructuresEqual(saved.morph, first.morph)) rejectStageRecast();
+  }
   for (const prop of props) {
     const saved = document.nodes.find(node => node.id === prop.id);
     if (saved?.kind !== "model" || saved.parentId !== instanceId || saved.handGrip?.side !== prop.handGrip?.side

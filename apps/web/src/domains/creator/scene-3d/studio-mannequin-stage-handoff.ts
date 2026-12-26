@@ -1,4 +1,5 @@
 import type { Mesh } from "three";
+import type { DrawingFigure } from "./studio-mannequin-stage-descriptor";
 import type { StudioStageInitialCamera } from "../bg3d/studio-bg3d-stage-import";
 import {
   parseStudioWorkspaceRoute, studio2dSurfaceNavigationHref,
@@ -10,7 +11,7 @@ type Point = readonly [number, number, number];
 type View = Pick<StudioStageInitialCamera, "position" | "target" | "fovDegrees" | "sourceFrame">;
 
 export interface MannequinStageSource {
-  readonly bodies: readonly (readonly Mesh[])[];
+  readonly bodies: readonly { readonly meshes: readonly Mesh[]; readonly figure: DrawingFigure }[];
   readonly palette: StudioMannequinMaterialPalette;
   readonly view: View;
 }

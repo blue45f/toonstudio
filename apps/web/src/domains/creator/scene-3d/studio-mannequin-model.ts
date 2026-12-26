@@ -10,7 +10,7 @@
  * 항등이고, 팔다리 본은 관절 로컬 −Y 방향으로, 몸통 본은 +Y 방향으로 뻗는다(IK 전제).
  */
 
-import { buildSplayedHandDigitPrimitives } from "./studio-mannequin-hand-geometry";
+import { buildSplayedHandDigitPrimitives, studioMannequinHandLength } from "./studio-mannequin-hand-geometry";
 import { buildStudioMannequinHeadPrimitives, type StudioMannequinHeadLandmarkId } from "./studio-mannequin-head-primitives";
 
 export { STUDIO_MANNEQUIN_FINGER_SEGMENT_MAX_DEG } from "./studio-mannequin-hand-geometry";
@@ -1049,14 +1049,13 @@ export function buildStudioMannequinSpec(
   const forearmThickness = params.forearmThickness ?? 1;
   const thighThickness = params.thighThickness ?? 1;
   const calfThickness = params.calfThickness ?? 1;
-  const handScale = params.handScale ?? 1;
   const footScale = params.footScale ?? 1;
   const neckThickness = params.neckThickness ?? 1;
 
   // SD 체형에서도 팔이 바닥까지 늘어나지 않도록 키에 비례해 길이를 정한다.
   const upperArmLen = 0.18 * heightM * params.armLength;
   const foreArmLen = 0.15 * heightM * params.armLength;
-  const handLen = 0.085 * heightM * params.armLength * handScale;
+  const handLen = studioMannequinHandLength(heightM, params);
   const halfShoulder = 0.78 * hu * params.shoulderWidth * build.shoulder;
   const clavicleRoot = 0.16 * hu;
   const hipHalf = 0.33 * hu * params.pelvisWidth;

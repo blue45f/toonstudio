@@ -223,7 +223,11 @@ describe("StudioPoserPage (/studio/poser)", () => {
     const isCurrent = vi.fn(() => true);
     const offer = vi.spyOn(stageHandoff, "offerMannequinStage");
     readStageFigures.mockReturnValue({
-      bodies: [[]], palette: { body: material, joint: material, landmark: material, eye: material },
+      bodies: [{ meshes: [], figure: {
+        id: "lead", heightM: 1.7, yawRad: 0, floor: [0, 0, 0],
+        pose: { joints: {}, pelvisOffset: [0, 0, 0] },
+        hands: { fingerPose: {}, leftSplayDeg: {}, rightSplayDeg: {} },
+      } }], palette: { body: material, joint: material, landmark: material, eye: material },
       view: { position: [0, 1, 4], target: [0, 1, 0], fovDegrees: 22 }, isCurrent,
     });
     const model = { bytes: new ArrayBuffer(8), min: [-1, 0, -1], max: [1, 2, 1] } as const;

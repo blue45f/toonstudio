@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { StageFormation } from "./studio-stage-formation";
 import type { StudioStageModel } from "./studio-stage-dialogue-pair";
+import { loadStageDrawing } from "./studio-stage-recast.test-fixture";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import { useI18n } from "@/shared/lib/i18n";
 import { StudioUnifiedStageInspector } from "./StudioUnifiedStageInspector";
@@ -78,6 +79,17 @@ function createMockHost(overrides: Record<string, unknown> = {}) {
 }
 
 describe("StudioUnifiedStageInspector", () => {
+  it("정밀 편집에서 인형을 선택하면 포즈를 덮어쓰지 않고 배역을 고를 수 있다", async () => {
+    const { selection, model } = await loadStageDrawing("partner");
+    const h = createMockHost({ ...selection, customModels: [model], selectedModelJoints: [], selectedModelMorphTargets: [] });
+    const { rerender } = render(<StudioUnifiedStageInspector h={h} activeStage="pose" onSelectStage={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "배역 입히기" }));
+    expect(screen.getByRole("button", { name: /배역 입히기 도진/u })).toBeTruthy();
+    rerender(<StudioUnifiedStageInspector h={{ ...h, selectedIds: new Set() }} activeStage="pose" onSelectStage={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "배역 입히기" })).toBeNull();
+    expect(h.updateCustomModelPose).not.toHaveBeenCalled();
+  });
+
   it("정밀 편집에서 제자리 회전은 높이와 간격을 유지하며 몸의 방향만 바꾼다", () => {
     const commit = vi.fn<(formation: StageFormation) => boolean>(() => true);
     const h = createMockHost({ commitStageFormation: commit });

@@ -213,12 +213,15 @@ function withoutCastForBudget(ctx: ImportContext, replacement: StudioStageReplac
   const nodes = scene.document.nodes.filter(node => node.id === instanceId);
   const persisted = nodes[0];
   const attachment = ctx.attachmentByStorageModelIdRef.current.get(modelId);
-  if (!cast || !readStageRecastNames(cast) || targets.length !== 1
+  const root = attachment && readStageRecastRoot(ctx, modelId, attachment);
+  const names = cast && readStageRecastNames(cast, root);
+  if (!cast || !names || targets.length !== 1
     || placements.length !== 1 || requested?.classification !== "character"
     || requested.gripTarget || requested.additionalPlacements || requested.poseId !== "relaxed-stand"
     || models.length !== 1 || !actor || actor.modelId !== modelId || cannotRecast(actor) || actor.handGrip
     || !attachment || attachment.hash !== cast.sourceHash
-    || (actor.morph && !isStageFaceLayer(readStageRecastRoot(ctx, modelId, attachment), actor.morph))
+    || (names.drawing && (actor.pose || actor.morph || scene.customModels.some(item => item.parentId === instanceId)))
+    || (actor.morph && !isStageFaceLayer(root, actor.morph))
     || usesStudioBg3dSurfaceMaterialEditing(scene.document.materialEditing, actor, cast.sourceHash)
     || ctx.storageModelIdByAttachmentIdRef.current.get(attachment.id) !== modelId
     || ctx.genericModelClassifications.get(modelId) !== "character"

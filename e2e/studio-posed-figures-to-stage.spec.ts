@@ -83,9 +83,48 @@ function items(assistant: Locator) {
   return assistant.getByRole("combobox", { name: "장면에서 편집할 물체" }).locator("option:enabled");
 }
 
-async function figureIds(assistant: Locator) {
+const roles = ["서윤", "도진"] as const;
+
+async function chooseActors(assistant: Locator, ids: string[], info: TestInfo, activate: Activate) {
+  const select = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
+  const single = assistant.getByRole("button", { name: "한 명만 선택", exact: true });
+  const expand = assistant.getByRole("button", { name: "도구 패널 펼치기", exact: true });
+  if (await expand.isVisible()) await activate(expand);
+  if (await single.isVisible()) await activate(single);
+  for (const [index, name] of roles.entries()) {
+    await select.selectOption(ids[index]);
+    const show = assistant.getByRole("button", { name: "배역 입히기", exact: true });
+    await expect(show).toBeEnabled({ timeout: PREPARE });
+    await activate(show);
+    const candidates = assistant.getByRole("toolbar", { name: "새 배역 후보" });
+    await expect(candidates.getByRole("button")).toHaveCount(22);
+    const find = assistant.getByRole("searchbox", { name: "새 배역 검색" });
+    await find.fill(name);
+    await find.blur();
+    const choose = candidates.getByRole("button", { name: new RegExp("^배역 입히기 " + name + " ", "u") });
+    await expect(choose).toBeEnabled();
+    if (!index) {
+      await checkStageAssistantLayout(assistant.page(), info, "drawing-candidates");
+      await assistant.page().screenshot({ path: info.outputPath("drawing-candidates.png") });
+    }
+    await activate(choose);
+    await expect(select.locator("option:checked")).toContainText(name, { timeout: PREPARE });
+    await expect(show).toBeHidden();
+    await expect(assistant.getByRole("button", { name: "배역 바꾸기", exact: true })).toBeEnabled({ timeout: PREPARE });
+  }
+  expect(await figureIds(assistant, roles)).toEqual(ids);
+  await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
+  expect(await figureIds(assistant, [roles[0], figureNames[1]])).toEqual(ids);
+  await activate(assistant.getByRole("button", { name: "장면 다시 실행" }));
+  expect(await figureIds(assistant, roles)).toEqual(ids);
+  await select.selectOption(ids[0]);
+  await activate(assistant.getByRole("button", { name: "둘 함께 선택" }));
+  await expect(single).toBeEnabled({ timeout: PREPARE });
+}
+
+async function figureIds(assistant: Locator, names: readonly string[] = figureNames) {
   const ids = [];
-  for (const name of figureNames) {
+  for (const name of names) {
     const option = items(assistant).filter({ hasText: name });
     await expect(option).toHaveCount(1, { timeout: PREPARE });
     const id = await option.getAttribute("value");
@@ -96,11 +135,15 @@ async function figureIds(assistant: Locator) {
   return ids;
 }
 
-function checkSavedPair(scene: WebtoonScene, ids: string[]) {
+function checkSavedPair(scene: WebtoonScene, ids: string[], casting: boolean) {
   const figures = ids.map((id, index) => {
     const node = scene.nodes.find(item => item.id === id);
     if (!node) throw new Error("원고에서 포즈 인형이 사라졌어요.");
-    expect(node.name).toContain(figureNames[index]);
+    expect(node.name).toContain((casting ? roles : figureNames)[index]);
+    if (casting) {
+      expect(node.pose?.enabled).toBe(true);
+      expect(node.pose?.joints).toHaveLength(49);
+    } else expect(node.pose).toBeUndefined();
     const attachment = scene.attachments.find(item => item.id === node.attachmentId);
     expect(attachment?.hash).toBeTruthy();
     return { position: node.transform.position, hash: attachment?.hash };
@@ -129,8 +172,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
     test.use({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
       serviceWorkers: "block", locale: "ko-KR", reducedMotion: "reduce" });
 
-    test("두 인물을 함께 옮기고 옥상과 소품을 더한 뒤 원고를 다시 연다", async ({ page, context, baseURL }, info) => {
-      test.setTimeout(540_000);
+    for (const casting of [false, true]) test(casting ? "두 인형에 배역을 입히고 옥상에서 같은 포즈와 구도를 다시 연다"
+      : "두 인물을 함께 옮기고 옥상과 소품을 더한 뒤 원고를 다시 연다", async ({ page, context, baseURL }, info) => {
+      test.setTimeout(casting ? 720_000 : 540_000);
+      const names = casting ? roles : figureNames;
       const { prepare, openTool, activate, diagnostics, saveDraft, assertClean } = createStudioStageJourney(baseURL, mobile);
       try {
         const record = attachBg3dEditorUiDiagnostics(page);
@@ -152,13 +197,26 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(options).toHaveCount(2, { timeout: PREPARE });
           const pair = await figureIds(assistant);
           await renderedStageSample(canvas);
+          const individual = assistant.getByRole("button", { name: "한 명만 선택" });
+          await expect(individual).toBeEnabled({ timeout: PREPARE });
           await page.screenshot({ path: info.outputPath("posed-pair.png") });
+          await activate(individual);
+          const together = assistant.getByRole("button", { name: "둘 함께 선택" });
+          await expect(together).toBeEnabled();
+          await activate(together);
+          await expect(individual).toBeEnabled();
           await activate(undo);
           await expect(assistant).not.toHaveAttribute("data-assistant-has-scene", "true");
           await activate(redo);
           await expect(options).toHaveCount(2, { timeout: PREPARE });
           expect(await figureIds(assistant)).toEqual(pair);
           return pair;
+        });
+        if (casting) await test.step("옷과 얼굴을 입힌 뒤 두 번째 교체만 취소하고 복원한다", async () => {
+          const before = await renderedStageSample(canvas);
+          await chooseActors(assistant, ids, info, activate);
+          await renderedStageSample(canvas, before, PREPARE);
+          await page.screenshot({ path: info.outputPath("dressed-pair.png") });
         });
         await test.step("옥상 배경과 벤치·랜턴·자판기만 취소하고 다시 추가한다", async () => {
           await activate(assistant.getByRole("button", { name: /^소품\s*가구/u }));
@@ -174,10 +232,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const entries = await options.allTextContents();
           await activate(undo);
           await expect(options).toHaveCount(2);
-          expect(await figureIds(assistant)).toEqual(ids);
+          expect(await figureIds(assistant, names)).toEqual(ids);
           await activate(redo);
           await expect(options).toHaveText(entries, { timeout: PREPARE });
-          expect(await figureIds(assistant)).toEqual(ids);
+          expect(await figureIds(assistant, names)).toEqual(ids);
           await renderedStageSample(canvas);
           await checkStageAssistantLayout(page, info, "posed-rooftop");
           await page.screenshot({ path: info.outputPath("posed-rooftop.png") });
@@ -192,7 +250,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await waitForStageInsertion(dialog, assistant, info);
         const saved = await readStage(page, info, "posed-cut");
         expect(saved.scene.nodes).toHaveLength(6);
-        checkSavedPair(saved.scene, ids);
+        checkSavedPair(saved.scene, ids, casting);
         await saveDraft(page);
         await page.close();
 
@@ -209,7 +267,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await openTool(fresh, "bg3d");
           const reopened = await waitForStageAssistant(fresh.getByTestId("studio-bg3d-dialog").filter({ visible: true }), activate);
           await expect(items(reopened)).toHaveCount(6, { timeout: PREPARE });
-          expect(await figureIds(reopened)).toEqual(ids);
+          expect(await figureIds(reopened, names)).toEqual(ids);
           await renderedStageSample(reopened.getByTestId("studio-bg3d-viewport").locator("canvas:visible").first());
           await fresh.screenshot({ path: info.outputPath("posed-rooftop-reopened.png") });
         });

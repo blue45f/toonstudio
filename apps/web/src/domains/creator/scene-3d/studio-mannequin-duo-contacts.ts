@@ -20,6 +20,7 @@ import {
   type StudioMannequinJointFrame,
 } from "./studio-mannequin-forward-kinematics";
 import { solveStudioMannequinTwoBoneIk, studioMannequinEulerXyzFromMatrix } from "./studio-mannequin-ik";
+import { studioMannequinHandLength, studioMannequinPalmPoint } from "./studio-mannequin-hand-geometry";
 import {
   getStudioMannequinJointLimit, type StudioMannequinJointId, type StudioMannequinSpec, type StudioMannequinVec3,
 } from "./studio-mannequin-model";
@@ -243,7 +244,7 @@ function transpose(m: StudioMannequinMat3): StudioMannequinMat3 {
 }
 
 function handLength({ state: { spec } }: FigureView): number {
-  return 0.085 * spec.heightM * spec.params.armLength * (spec.params.handScale ?? 1);
+  return studioMannequinHandLength(spec.heightM, spec.params);
 }
 
 /** 손바닥 중앙을 기준으로 손목과 어깨를 같은 접촉 좌표계로 옮긴다. */
@@ -254,7 +255,7 @@ function raisedPalm(view: FigureView, chain: ArmChain, tilt: number, margin: num
   // 손가락은 위로, 굽히는 쪽(+Z)은 상대 쪽으로 놓는다. 작은 손도 손목이 겹치지 않도록 18~30° 엇갈린다.
   const spread = (18 + Math.max(0, 1 - handScale) * 48) * Math.PI / 180;
   const orientation = studioMannequinMat3FromEulerXyz([tilt, yawRad, Math.PI + spread]);
-  const contact = studioMannequinMat3Apply(orientation, scale([0, -0.32, 0.116 + margin], handLength(view)));
+  const contact = studioMannequinMat3Apply(orientation, studioMannequinPalmPoint(spec, margin));
   const origin = add(view.joint(arm.rootJointId), contact);
   return { view, arm, chain, contact, origin, orientation, reach: arm.upperLength + arm.lowerLength };
 }

@@ -49,7 +49,7 @@ export function useMannequinStageTransfer(
       setWork(selection);
       const { buildMannequinStageModel } = await import("./studio-mannequin-stage-model");
       if (!stillSelected()) return;
-      const bodies = await Promise.all(source.bodies.map(meshes => buildMannequinStageModel(meshes, source.palette)));
+      const bodies = await Promise.all(source.bodies.map(({ meshes, figure }) => buildMannequinStageModel(meshes, source.palette, figure)));
       if (!stillSelected()) return;
       const handoff = {
         ...posedStageFigures(bodies, source.view), id: crypto.randomUUID(), owner, target: destination.target,

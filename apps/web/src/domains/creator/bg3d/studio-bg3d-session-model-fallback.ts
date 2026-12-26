@@ -46,6 +46,9 @@ export interface SessionFallbackPlacementParams {
   readonly ctx: Pick<
     StudioBg3dModelImportActionsContext,
     | "attachmentByStorageModelIdRef"
+    | "canRecastStageFamily"
+    | "historyRef"
+    | "historyCommandTimelineRef"
     | "commitImmediateHistoryTransition"
     | "deviceQuality"
     | "genericModelClassifications"

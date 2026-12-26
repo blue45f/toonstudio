@@ -6,6 +6,7 @@ import { cameraPresetDirection } from "./perspective/studio-mannequin-camera-pre
 import type { StudioMannequinVec3 } from "./studio-mannequin-model";
 import { fitStudioMannequinCameraToBounds, type StudioMannequinBoundsFrame } from "./studio-mannequin-camera-framing";
 import type { StudioMannequinSceneFigure } from "./studio-mannequin-scene-figure";
+import { captureDrawingPair } from "./studio-mannequin-stage-descriptor";
 import type { MannequinStageSource } from "./studio-mannequin-stage-handoff";
 
 export function fitMannequinView(
@@ -27,10 +28,9 @@ export function readMannequinStageFigures(
   figures: readonly StudioMannequinSceneFigure[], palette: MannequinStageSource["palette"],
   camera: PerspectiveCamera | OrthographicCamera, target: Vector3, fovDegrees: number, framed: boolean,
 ): MannequinStageSource {
-  const bodies = figures.map(figure => {
-    figure.root.updateMatrixWorld(true);
-    return figure.bodyMeshes();
-  });
+  for (const figure of figures) figure.root.updateMatrixWorld(true);
+  const drawings = captureDrawingPair(figures);
+  const bodies = figures.map((figure, index) => ({ meshes: figure.bodyMeshes(), figure: drawings[index] }));
   const bounds = framed ? readStudioMannequinFramingBounds(figures, null).box : undefined;
   return { bodies, palette, view: readMannequinStageView(camera, target, fovDegrees, bounds) };
 }

@@ -165,6 +165,9 @@ function aimArm(
   return true;
 }
 
+// 인형 자세를 배역에 옮길 때도 같은 기준축과 팔 길이 계산을 사용한다.
+export { frame as stagePoseFrame, add as appendStageTurn, aimArm as aimStageArm, reachArm as reachStageArm };
+
 type Turn = { readonly jointKey: string; readonly rotation: readonly [number, number, number, number] };
 
 /** 완성된 기본 팔짱 자세에서 팔만 소매 쪽으로 옮긴다. 손목 각도와 손가락 자세는 유지한다. */

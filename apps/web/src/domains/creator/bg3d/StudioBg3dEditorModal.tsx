@@ -24,7 +24,7 @@ import type { Bg3dShelfStageId } from "./StudioBg3dAssetShelf";
 import { StudioBg3dEditorSidebar } from "./StudioBg3dEditorSidebar";
 import { StudioBg3dEditorViewport } from "./StudioBg3dEditorViewport";
 import { useStageActorDetailMemory } from "./useStageActorDetailView";
-import { StageDialoguePairBoundary } from "./StageDialoguePairBoundary";
+import { StageDialoguePairBoundary, type StageDialogueHistory } from "./StageDialoguePairBoundary";
 import { StageHandSelectionBoundary } from "./StageHandSelectionBoundary";
 import { StudioStageFramingTraceBoundary } from "./StudioStageFramingTrace";
 import { StudioBg3dCaptureInteractionBoundary } from "./StudioBg3dCaptureInteractionBoundary";
@@ -91,7 +91,7 @@ interface StudioBg3dShotBatchProgress {
   readonly total: number;
 }
 
-export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistantHost,
+export interface StudioBg3dEditorModalHost extends StageDialogueHistory, Pick<StudioBg3dSceneAssistantHost,
   "isRestoringScene" | "operation" | "cutWorkId" | "cutDocumentKey" | "cutCopy" | "frozenCut"
   | "cameraFrameLocked" | "captureInFlightRef" | "isTransforming" | "placementActive" | "placementSession"
   | "renderingThumbnail" | "isUploadingModel"
@@ -704,7 +704,7 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
         <StudioStageFramingTraceBoundary enabled={experienceMode === "simple" && !storyBlocked}>
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
-          <StageDialoguePairBoundary shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
+          <StageDialoguePairBoundary h={h} shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
           <StageHandSelectionBoundary h={h}>
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {open && <StudioStageArrivals host={h} empty={!hasContent} engineReady={engineReady} pendingPose={pendingPose}

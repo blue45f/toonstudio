@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES, validateStudioBg3dGlb } from "../bg3d/studio-bg3d-glb-validation";
 import { createStudioBg3dImportedInstances, studioBg3dUniqueImportIndexes } from "../bg3d/studio-bg3d-import-placement";
 import { STUDIO_BG3D_GLB_PREFLIGHT_PROFILE_BUDGETS } from "../bg3d/studio-bg3d-native-sidecar-batch-bridge";
+import { createStudioBg3dModelSelection } from "../bg3d/studio-bg3d-model-selection";
 import { offsetIncomingStageFigures } from "../bg3d/studio-stage-actor-spawner";
 import { studioMannequinReferenceSignature } from "./perspective/studio-mannequin-reference-bundle";
 import { buildStudioMannequinSpec, STUDIO_MANNEQUIN_DEFAULT_BODY_PARAMS } from "./studio-mannequin-model";
@@ -17,6 +18,7 @@ import {
   disposeStudioMannequinMaterialPalette,
 } from "./studio-mannequin-scene-materials";
 import { posedStageFigures } from "./studio-mannequin-stage-handoff";
+import { captureDrawingFigure, readDrawingFigure } from "./studio-mannequin-stage-descriptor";
 import { buildMannequinStageModel } from "./studio-mannequin-stage-model";
 
 const mobileBudget = STUDIO_BG3D_GLB_PREFLIGHT_PROFILE_BUDGETS["mobile-hero"];
@@ -52,7 +54,7 @@ function createFigure(id: "lead" | "partner") {
         });
         expect(helpers.length).toBeGreaterThan(0);
       }
-      const result = await buildMannequinStageModel([...figure.bodyMeshes(), ...helpers], palette);
+      const result = await buildMannequinStageModel([...figure.bodyMeshes(), ...helpers], palette, captureDrawingFigure(figure));
       const { scene } = await new GLTFLoader().parseAsync(result.bytes, "");
       expect(scene.children).toHaveLength(1);
       const mesh = scene.children[0];
@@ -111,6 +113,94 @@ function expectPosedTorso(source: THREE.SkinnedMesh, target: THREE.BufferGeometr
 }
 
 describe("데생 인형의 장면용 고정 모델", () => {
+  it("두 팔을 굽혀도 실제 키·골반의 수평 중심·회전·손가락과 표정을 GLB에서 읽는다", async () => {
+    const fixture = createFigure("partner");
+    try {
+      const { figure } = fixture;
+      const pose: StudioMannequinPose = {
+        pelvisOffset: [0.18, -0.1, -0.27],
+        joints: { leftUpperArm: [0, 0, 0.6], head: [0.13, 0.24, 0.18] },
+      };
+      figure.applyPose(pose);
+      figure.setPlacement([0.62, 0.25, -0.44], Math.PI / 2);
+      figure.setEcorcheState({
+        expression: "smile", leftSplayDeg: { middle: -8, little: 10 }, rightSplayDeg: { ring: 4 },
+        fingerPose: { left: { index: [14, 21, 38] }, right: { little: [62, 49, 37] } },
+      }, pose);
+      const { scene, origin } = await fixture.capture();
+      scene.scale.setScalar(0.5);
+      const drawing = readDrawingFigure(scene);
+      if (!drawing) throw new Error("직접 저장한 인형의 자세를 찾지 못했습니다.");
+      expect(drawing).toMatchObject({
+        id: "partner", expression: "smile", heightM: figure.spec().heightM,
+        hands: { leftSplayDeg: { middle: -8, little: 10 }, rightSplayDeg: { ring: 4 },
+          fingerPose: { left: { index: [14, 21, 38] }, right: { little: [62, 49, 37] } } },
+      });
+      expect(drawing.pose).toEqual(figure.readPose());
+      expect(drawing.yawRad).toBeCloseTo(Math.PI / 2, 5);
+      expect(drawing.floor[0] + origin.x).toBeCloseTo(0.62 - 0.27, 6);
+      expect(drawing.floor[2] + origin.z).toBeCloseTo(-0.44 - 0.18, 6);
+      expect(drawing.floor[1]).toBe(0);
+      figure.applyPose(createStudioMannequinRestPose());
+      expect(readDrawingFigure(scene)).toEqual(drawing);
+    } finally {
+      fixture.dispose();
+    }
+  });
+
+  it("자세와 모양이 일치하지 않는 일반 GLB에는 인형 도구를 열지 않는다", async () => {
+    const fixture = createFigure("lead");
+    try {
+      const { scene } = await fixture.capture();
+      const [node] = scene.children;
+      const drawing = readDrawingFigure(scene);
+      if (!drawing) throw new Error("인형 원본을 읽지 못했습니다.");
+      const { id, ...pose } = drawing;
+      const copy = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+      copy.userData = { ...node.userData };
+      try {
+        expect(readDrawingFigure(new THREE.Group().add(copy))).toBeNull();
+      } finally {
+        copy.geometry.dispose();
+        copy.material.dispose();
+      }
+      for (const override of [
+        { heightM: -1 }, { yawRad: Number.NaN }, { expression: "unknown" },
+        { floor: [0, 3, 0] }, { floor: [90, 0, 1] }, { pose: { ...pose.pose, joints: { neck: [0, 6, 0] } } },
+        { pose: { ...pose.pose, joints: { other: [0, 0, 1] } } },
+        { hands: {} }, { hands: { ...pose.hands, leftSplayDeg: { thumb: -110 } } },
+      ]) {
+        node.userData.studioDrawingPose = { ...pose, ...override };
+        expect(readDrawingFigure(scene)).toBeNull();
+      }
+      node.userData.studioDrawingPose = pose;
+      node.userData.studioMannequinFigureId = "invalid";
+      expect(readDrawingFigure(scene)).toBeNull();
+      node.userData.studioMannequinFigureId = id;
+      expect(readDrawingFigure(scene)).toEqual(drawing);
+      const stage = new THREE.Scene().add(scene);
+      const selection = createStudioBg3dModelSelection(stage, scene, "drawing");
+      try {
+        selection.sync(false);
+        const line = stage.getObjectByProperty("isLineSegments", true);
+        if (!(line instanceof THREE.LineSegments)) throw new Error("인형을 선택할 수 없습니다.");
+        const points = line.geometry.getAttribute("position");
+        expect(points.count).toBe(8 * 3 * 2);
+        for (let n = 0; n < points.count; n += 2) {
+          const a = new THREE.Vector3().fromBufferAttribute(points, n);
+          const b = new THREE.Vector3().fromBufferAttribute(points, n + 1);
+          expect(a.distanceTo(b)).toBeLessThan(0.15);
+        }
+      } finally {
+        selection.dispose();
+      }
+      scene.add(new THREE.Group());
+      expect(readDrawingFigure(scene)).toBeNull();
+    } finally {
+      fixture.dispose();
+    }
+  });
+
   it("똑같은 두 배역을 따로 보관하고, 자리를 옮겨도 카메라와 각자의 회전축을 유지한다", async () => {
     const lead = createFigure("lead");
     const partner = createFigure("partner");
@@ -130,7 +220,7 @@ describe("데생 인형의 장면용 고정 모델", () => {
       expect(records[0].contentHash).not.toBe(records[1].contentHash);
       await expect(studioBg3dUniqueImportIndexes(files, records, [], new AbortController().signal)).resolves.toEqual([1, 0]);
       await expect(buildMannequinStageModel(
-        [...lead.figure.bodyMeshes(), ...partner.figure.bodyMeshes()], lead.palette,
+        [...lead.figure.bodyMeshes(), ...partner.figure.bodyMeshes()], lead.palette, captureDrawingFigure(lead.figure),
       )).rejects.toThrow("한 명");
 
       partner.figure.setPlacement([0.68, 0.37, -0.25], 0);
@@ -232,7 +322,7 @@ describe("데생 인형의 장면용 고정 모델", () => {
         return material.color.getHex();
       }));
       expect(colors).toEqual(expected);
-      await expect(buildMannequinStageModel([], palette)).rejects.toThrow();
+      await expect(buildMannequinStageModel([], palette, captureDrawingFigure(fixture.figure))).rejects.toThrow();
     } finally {
       fixture.dispose();
     }

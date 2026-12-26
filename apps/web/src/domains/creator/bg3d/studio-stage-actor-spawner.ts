@@ -77,6 +77,10 @@ export interface StudioStageSpawnerHostLike extends StageDialogueHost {
   readonly captureRef?: { readonly current: { readonly camera: Camera | null } | null };
   readonly getCustomModels?: () => StudioStageSpawnerHostLike["customModels"];
   readonly getSelectedCustomModel?: () => StudioStageSpawnerHostLike["selectedCustomModel"];
+  readonly selectedModelCacheEntry?: {
+    readonly root: Object3D;
+    readonly record: { readonly id: string; readonly contentHash: string; readonly byteSize: number };
+  } | null;
   readonly selectedModelJoints?: readonly StageJointDescriptorLike[];
   readonly beginStageImport?: () => StudioStageImportSession | null;
   readonly importMarketplaceModelFiles?: (

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 
+import { drawingFigureExtras, type DrawingFigure } from "./studio-mannequin-stage-descriptor";
 import type { StudioMannequinMaterialPalette } from "./studio-mannequin-scene-materials";
 
 type Point = readonly [number, number, number];
@@ -86,11 +87,12 @@ function bakeBody(
 export async function buildMannequinStageModel(
   meshes: readonly THREE.Mesh[],
   palette: StudioMannequinMaterialPalette,
+  drawing: DrawingFigure,
 ): Promise<{ readonly bytes: ArrayBuffer; readonly min: Point; readonly max: Point }> {
   const parts = meshes.filter((mesh) => mesh.visible && mesh.renderOrder >= 0
     && mesh.userData.studioMannequinMaterialRole !== undefined);
   const figureId: unknown = parts[0]?.userData.studioMannequinFigureId;
-  if (parts.length && ((figureId !== "lead" && figureId !== "partner")
+  if (parts.length && (figureId !== drawing.id
     || parts.some(mesh => mesh.userData.studioMannequinFigureId !== figureId))) {
     throw new Error("한 명의 데생 인형만 장면 모델로 만들 수 있습니다.");
   }
@@ -139,7 +141,7 @@ export async function buildMannequinStageModel(
     scene: 0,
     scenes: [{ nodes: [0] }],
     // 자세와 체형이 같은 두 배역도 보관함에서 각자의 모델로 식별한다.
-    nodes: [{ mesh: 0, extras: { studioMannequinFigureId: figureId, studioMannequinPoseOrigin: origin.toArray() } }],
+    nodes: [{ mesh: 0, extras: drawingFigureExtras(drawing, origin) }],
     meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, COLOR_0: 2 }, indices: 3, material: 0 }] }],
     materials: [{ pbrMetallicRoughness }],
     buffers: [{ byteLength: binary.byteLength }],

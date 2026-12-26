@@ -10,6 +10,7 @@ import { readAssistantHostSnapshot } from "./studio-bg3d-assistant-host";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT as defaults } from "./studio-bg3d-scene-document";
 import { STAGE_FACE_CHANNELS } from "./studio-stage-face-binding";
 import type { StageFormation } from "./studio-stage-formation";
+import { loadStageDrawing } from "./studio-stage-recast.test-fixture";
 import { StudioStageDialogueShots } from "./StudioStageDialogueShots";
 import { useStageDialoguePair } from "./useStageDialoguePair";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
@@ -61,6 +62,52 @@ function arrangeStep(h: StudioBg3dSceneAssistantHost) {
 }
 
 describe("장면 도우미에서 캐릭터 배치", () => {
+  it("두 인물을 함께 옮기다가 먼저 고른 한 명의 편집으로 돌아온다", () => {
+    const people = [
+      { id: "lead", modelId: "figure", name: "포즈 인형" },
+      { id: "partner", modelId: "other", name: "상대 인형" },
+    ];
+    const select = vi.fn(), selectOne = vi.fn();
+    const h = arrangeHost({
+      customModels: people, selectedCustomModel: people[1], selectedIds: new Set(["partner"]),
+      genericModelClassifications: new Map(people.map(person => [person.modelId, "character"])),
+      setSelectedIds: select, selectSceneEntity: selectOne, nudgeSceneSelection: vi.fn(),
+    });
+    const view = render(arrangeStep(h));
+    fireEvent.click(screen.getByRole("button", { name: "둘 함께 선택" }));
+    expect(select.mock.calls).toHaveLength(1);
+    expect([...select.mock.calls[0][0]]).toEqual(["partner", "lead"]);
+    const together = { ...h, selectedCustomModel: null, selectedIds: new Set(["partner", "lead"]) };
+    view.rerender(<SceneAssistantArrangeStep h={together} selectedCount={2} objectCount={2}
+      placementActive={false} busy={false} onReturnToChoose={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: /2개 함께 조정/u })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "한 명만 선택" }));
+    expect(selectOne).toHaveBeenCalledWith("partner", false);
+    for (const change of [{ locked: true }, { parentId: "prop" }, { visible: false }]) {
+      view.rerender(arrangeStep({ ...h, customModels: [{ ...people[0], ...change }, people[1]] }));
+      expect(screen.queryByRole("button", { name: "둘 함께 선택" })).toBeNull();
+    }
+    view.rerender(arrangeStep({ ...h, customModels: [...people, { ...people[0], id: "third" }] }));
+    expect(screen.queryByRole("button", { name: "둘 함께 선택" })).toBeNull();
+    expect(screen.getByRole("button", { name: "여러 개 선택" })).toBeTruthy();
+  });
+
+  it("간편 편집에서 뼈가 없는 인형의 원본이 준비되면 선택한 자리에 배역을 입힌다", async () => {
+    const { selection, model } = await loadStageDrawing();
+    const h = arrangeHost({ ...selection, selectedModelJoints: [], customModels: [model] });
+    const waiting = { ...h, selectedModelCacheEntry: null };
+    const recast = vi.fn();
+    const step = (host: StudioBg3dSceneAssistantHost) => <SceneAssistantArrangeStep h={host} selectedCount={1} objectCount={1}
+      placementActive={false} busy={false} onRecast={recast} onReturnToChoose={vi.fn()} />;
+    const view = render(step(waiting));
+    expect(screen.queryByRole("button", { name: "배역 입히기" })).toBeNull();
+    expect(readAssistantHostSnapshot(h)).not.toBe(readAssistantHostSnapshot(waiting));
+    view.rerender(step(h));
+    fireEvent.click(screen.getByRole("button", { name: "배역 입히기" }));
+    fireEvent.click(screen.getByRole("button", { name: /배역 입히기 서윤/u }));
+    expect(recast).toHaveBeenCalledExactlyOnceWith([{ entry: expect.objectContaining({ labelKo: "서윤" }), replaceActorId: model.id }]);
+  });
+
   it("간편 편집에서도 실제 표정만 제공하고 장면 복원과 인물 교체를 따라간다", () => {
     const model = { id: "lead", modelId: "actor", name: "주연" };
     const update = vi.fn<NonNullable<StudioBg3dSceneAssistantHost["updateCustomModelMorph"]>>(() => true);

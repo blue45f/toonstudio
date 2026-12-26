@@ -13,7 +13,7 @@ import type { StageMorphTargetLike, StudioUnifiedStageHostLike } from "./studio-
 import type { StudioBg3dJointPoseOverride } from "./studio-bg3d-scene-document-types";
 
 export type StageCharacterPoseHost = Pick<StudioUnifiedStageHostLike,
-  "selectedCustomModel" | "customModels" | "selectedModelJoints" | "updateCustomModelPose" |
+  "selectedCustomModel" | "customModels" | "selectedModelCacheEntry" | "selectedModelJoints" | "updateCustomModelPose" |
   "genericModelClassifications" | "selectedIds" | "selectedIdsRef" | "modelLibrary" | "getCustomModels" | "getSelectedCustomModel" |
   "physicsRuntimeSourceRef" | "attachmentByStorageModelIdRef" | "isCapturing" | "captureInFlightRef" |
   "isRestoringScene" | "isBatchRenderingShots" | "isUploadingModel" | "applyingTemplateId" | "deletingModelId" |

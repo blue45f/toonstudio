@@ -105,9 +105,9 @@ interface StudioBg3dLiveSceneSnapshotRef {
  * Every editor local the model-library import/delete actions read, under the exact names the
  * original `StudioBackground3D` body used. Refs stay refs so reads and mutations keep identity.
  */
-export interface StudioBg3dModelImportActionsContext {
+export interface StudioBg3dModelImportActionsContext extends Partial<Pick<StudioBg3dHistoryCommandRefs, "historyRef" | "historyCommandTimelineRef">> {
   readonly stageCamera?: StudioStageImportCameraContext;
-  readonly historyRef?: StudioBg3dHistoryCommandRefs["historyRef"];
+  readonly canRecastStageFamily?: (ids: readonly string[]) => boolean;
   readonly attachmentByStorageModelIdRef: RefObject<Map<string, StudioBg3dModelAttachment>>;
   readonly captureInFlightRef: RefObject<boolean>;
   readonly destructiveMutationGuardRef: RefObject<StudioBg3dDestructiveMutationGuard>;

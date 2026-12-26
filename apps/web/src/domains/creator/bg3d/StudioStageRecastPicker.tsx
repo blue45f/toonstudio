@@ -10,6 +10,7 @@ import { applyStageFaceWeights, type StageFaceHost } from "./studio-stage-charac
 import { STAGE_FACE_BROW_KEYS } from "./studio-stage-face-binding";
 import { stageFaceMeasurements } from "./studio-stage-face-measurements";
 import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { selectedStageDrawing } from "./studio-stage-recast-target";
 import { WEBTOON_STAGE_CAST, webtoonStageModel, type WebtoonStageActor } from "./studio-stage-webtoon-scenes";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -28,7 +29,7 @@ interface Props {
 // 새 모델을 화면에 붙이는 동안 두 편집기 모두 선택기를 잠시 내린다. 패널별로 선택 의도만 남긴다.
 const keyboardSelection = new WeakMap<HTMLElement, {
   instanceId: string;
-  from: WebtoonStageActor;
+  from: string;
   to: WebtoonStageActor;
 }>();
 
@@ -49,24 +50,28 @@ function Portrait({ src, name, small }: { src?: string; name: string; small?: bo
       {src && src !== failed ? (
         <img src={src} alt="" width={52} height={52} loading={small ? "eager" : "lazy"} decoding="async" draggable={false}
           className="absolute inset-x-0 top-0 h-[134%] w-full object-cover" onError={() => setFailed(src)} />
-      ) : name.slice(0, 1)}
+      ) : Array.from(name)[0]}
     </span>
   );
 }
 
 export function StudioStageRecastPicker(props: Props) {
+  "use no memo";
+  if (!props.instanceId.trim()) return null;
   const current = stageWebtoonActorForHash(props.currentHash);
-  if (!current || !props.instanceId.trim()) return null;
+  const drawing = current ? null : selectedStageDrawing(props.h, props.instanceId, props.currentHash);
+  if (!current && !drawing) return null;
   // 같은 배역의 복제본으로 이동해도 이전 검색이나 열린 교체 목록을 이어받지 않는다.
-  return <RecastChoices key={props.instanceId + ":" + props.currentHash} {...props} current={current} />;
+  return <RecastChoices key={props.instanceId + ":" + props.currentHash} {...props} current={current} drawing={drawing} />;
 }
 
-function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, profile = chooseStageAssetProfile({}), onSpawn }:
-  Props & { readonly current: WebtoonStageActor }) {
+function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, instanceId, disabled, profile = chooseStageAssetProfile({}), onSpawn }:
+  Props & { readonly current?: WebtoonStageActor; readonly drawing: ReturnType<typeof selectedStageDrawing> }) {
   const bt = useBilingual("StudioStageRecastPicker");
   const controls = useId();
   const summary = useId();
   const hint = useId();
+  const drawingHint = useId();
   const toggle = useRef<HTMLButtonElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const focusSearch = useRef(false);
@@ -75,10 +80,11 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
   const anchor = useStageToolAnchor("cast", expanded);
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
-  const title = bt("배역 바꾸기", "Change character");
-  const action = bt("배역 교체", "Replace with");
-  const actor = webtoonStageModel(current, profile);
-  const name = bt(actor.labelKo, actor.labelEn);
+  const title = drawing ? bt("배역 입히기", "Cast a character") : bt("배역 바꾸기", "Change character");
+  const action = drawing ? bt("배역 입히기", "Cast") : bt("배역 교체", "Replace with");
+  const actor = current && webtoonStageModel(current, profile);
+  const name = actor ? bt(actor.labelKo, actor.labelEn) : h?.selectedCustomModel?.name?.trim() || bt("데생 인형", "Drawing figure");
+  const drawingFace = drawing ? drawing.expression ?? "calm" : null;
   // 반입 파일은 현재 기기 설정으로 정하되, 다른 기기에서 저장한 같은 인물도 후보에서 뺀다.
   const roster = useMemo(() => expanded ? WEBTOON_STAGE_CAST.flatMap(id => {
     if (id === current) return [];
@@ -86,11 +92,13 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
     if (!canSelectStudioStageCatalogEntry(entry)) return [];
     const label = bt(entry.labelKo, entry.labelEn);
     const outfit = bt(entry.summaryKo, entry.summaryEn);
-    const height = entry.defaultHeightMeters ? Math.round(entry.defaultHeightMeters * 100) + " cm" : "";
-    const text = [label, outfit, height, entry.labelKo, entry.labelEn, entry.summaryKo, entry.summaryEn]
+    const height = !drawingFace && entry.defaultHeightMeters ? Math.round(entry.defaultHeightMeters * 100) + " cm" : "";
+    const detail = drawingFace === "angry" && !stageFaceMeasurements("sha256:" + entry.sha256)?.hasBrows
+      ? bt("기본 표정", "Neutral face") : height;
+    const text = [label, outfit, detail, entry.labelKo, entry.labelEn, entry.summaryKo, entry.summaryEn]
       .map(field => words(field).join("")).join(" ");
-    return [{ id, entry, label, outfit, height, text }];
-  }) : [], [bt, current, expanded, profile]);
+    return [{ id, entry, label, outfit, detail, text }];
+  }) : [], [bt, current, drawingFace, expanded, profile]);
   const [resetFailed, setResetFailed] = useState(false);
   // 잠시 숨긴 눈썹 값도 원고에 남는다. 모델을 받기 전에 실제 배역별 변위 지원 범위를 확인한다.
   const selected = h?.selectedCustomModel;
@@ -117,15 +125,15 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
     if (!panel || !button) return;
     const pending = keyboardSelection.get(panel);
     if (!pending) return;
-    const sameActor = pending.instanceId === instanceId && (pending.from === current || pending.to === current);
+    const sameActor = pending.instanceId === instanceId && (pending.from === currentHash || pending.to === current);
     if (sameActor && disabled) return;
     keyboardSelection.delete(panel);
     // 기다리는 동안 사용자가 다른 곳으로 옮긴 포커스는 그대로 둔다.
     const doc = button.ownerDocument;
     if (!sameActor || doc.activeElement !== doc.body) return;
-    const retry = pending.from === current && grid.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]');
+    const retry = pending.from === currentHash && grid.current?.querySelector<HTMLButtonElement>('button[tabindex="0"]');
     (retry || button).focus();
-  }, [current, disabled, instanceId]);
+  }, [current, currentHash, disabled, instanceId]);
 
   function filter(value: string) {
     setQuery(value);
@@ -156,15 +164,21 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
         }}>
         <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-1">
           <span>{title}</span>
-          <span id={summary} className="inline-flex min-w-0 items-center gap-1.5 text-fg-2">
-            <Portrait src={actor.thumbnailUrl} name={name} small />
-            <span>{bt("현재", "Current")} · {name}</span>
+          <span id={summary} className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-fg-2">
+            <Portrait src={actor?.thumbnailUrl} name={name} small />
+            <span className="min-w-0">{bt("현재", "Current")} · {name}</span>
           </span>
         </span>
         <ChevronDown size={16} aria-hidden className={cn("shrink-0", expanded && "rotate-180")} />
       </button>
       <div id={controls} hidden={!expanded} className="space-y-1.5 border-t border-line p-1.5">
         {expanded && <>
+          {drawing && <p id={drawingHint} className="px-1 leading-relaxed text-fg-2">
+            {bt("인형의 키와 포즈에 맞춰요.", "Matches the figure’s height and pose.")}
+            {drawing.expression === "surprise" && bt(" 놀란 표정은 기본 표정으로 바뀌어요.", " Surprise will use a neutral expression.")}
+            {drawing.expression === "angry" && bt(" ‘기본 표정’으로 표시된 배역은 화난 표정을 지원하지 않아요.",
+              " Characters marked “Neutral face” don’t support an angry expression.")}
+          </p>}
           <div className={cn("grid min-w-0 gap-1.5", results.length > 0 && "max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center")}>
             <div className="relative min-w-0">
               <Search size={16} aria-hidden className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg-2" />
@@ -172,9 +186,10 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
                 "아래쪽 화살표를 누르면 첫 후보로, 위쪽 화살표를 누르면 마지막 후보로 이동합니다. 원하는 후보에서 Enter를 누르면 배역이 바뀝니다.",
                 "Press Down Arrow for the first result or Up Arrow for the last. Press Enter on a result to change the character.",
               )}</span>
-              <input ref={search} type="search" value={query} disabled={disabled} maxLength={64} autoComplete="off" aria-describedby={hint}
+              <input ref={search} type="search" value={query} disabled={disabled} maxLength={64} autoComplete="off"
+                aria-describedby={drawing ? drawingHint + " " + hint : hint}
                 enterKeyHint="search" spellCheck={false} aria-label={bt("새 배역 검색", "Search replacement characters")}
-                placeholder={bt("이름·옷차림·키", "Name, outfit or cm")}
+                placeholder={drawing ? bt("이름·옷차림", "Name or outfit") : bt("이름·옷차림·키", "Name, outfit or cm")}
                 className={cn("min-h-11 w-full min-w-0 rounded-lg border border-line bg-field pl-8 pr-11 text-base text-fg [&::-webkit-search-cancel-button]:appearance-none",
                   STUDIO_FOCUS_RING)}
                 onChange={event => filter(event.currentTarget.value)}
@@ -192,12 +207,15 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
             </div>
             <div role="status" aria-atomic="true" className="flex min-w-0 items-center justify-between gap-2 px-1 leading-relaxed text-fg-2">
               {results.length ? <>
-                <span className="max-sm:sr-only">{bt("사진을 눌러 이 자리의 배역을 바꾸세요.", "Pick a new character for this spot.")}</span>
+                <span className="max-sm:sr-only">{drawing ? bt("인형에 입힐 배역을 고르세요.", "Choose a character for the figure.")
+                  : bt("사진을 눌러 이 자리의 배역을 바꾸세요.", "Pick a new character for this spot.")}</span>
                 <span className="shrink-0 font-semibold tabular-nums">{bt(results.length + "명", results.length + " found")}</span>
                 {results.length === 1 && <span className="sr-only">{results[0].label}</span>}
               </> : blocked.length ? bt("현재 눈썹 모양을 유지할 수 있는 배역이 없어요.",
-                "No matches support the current brow shape.") : bt("다른 배역을 찾지 못했어요. 이름이나 옷차림, 키를 바꿔 검색해 보세요.",
-                "No other characters match. Try a different name, outfit or height.")}
+                "No matches support the current brow shape.") : drawing
+                ? bt("이름이나 옷차림을 바꿔 검색해 보세요.", "No matches. Try a different name or outfit.")
+                : bt("다른 배역을 찾지 못했어요. 이름이나 옷차림, 키를 바꿔 검색해 보세요.",
+                  "No other characters match. Try a different name, outfit or height.")}
             </div>
           </div>
           {blocked.length > 0 && <div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-raised px-2 py-1 leading-relaxed">
@@ -234,9 +252,9 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
               if (next < 0 && event.key === "ArrowUp") search.current?.focus();
               else cards[Math.min(cards.length - 1, Math.max(0, next))]?.focus();
             }}>
-            {results.map(({ id, entry, label, height, outfit }, index) => (
+            {results.map(({ id, entry, label, detail, outfit }, index) => (
               <button type="button" key={entry.id} disabled={disabled} tabIndex={index === active ? 0 : -1}
-                aria-label={[action, label, height, outfit].join(" ")}
+                aria-label={[action, label, detail, outfit].filter(Boolean).join(" ")}
                 title={outfit} onFocus={() => setCursor(index)}
                 className={cn("flex min-h-11 min-w-11 touch-manipulation flex-col items-center gap-0.5 rounded-lg border border-line bg-card py-1 font-semibold max-sm:py-0.5 hover:border-accent hover:bg-raised disabled:opacity-50",
                   STUDIO_FOCUS_RING)}
@@ -245,13 +263,13 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
                   const button = event.currentTarget;
                   const panel = focusScope(button);
                   if (panel && event.detail === 0 && button.ownerDocument.activeElement === button) {
-                    keyboardSelection.set(panel, { instanceId, from: current, to: id });
+                    keyboardSelection.set(panel, { instanceId, from: currentHash, to: id });
                   } else if (panel) keyboardSelection.delete(panel);
                   onSpawn([{ entry, replaceActorId: instanceId }]);
                 }}>
                 <Portrait src={entry.thumbnailUrl} name={label} />
                 <span className="max-w-full">{label}</span>
-                <span className="font-normal tabular-nums text-fg-2">{height}</span>
+                {detail && <span className="font-normal tabular-nums text-fg-2">{detail}</span>}
               </button>
             ))}
           </div>}
