@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { Color, OrthographicCamera, PerspectiveCamera, Scene } from "three";
+import { MToonMaterial } from "@pixiv/three-vrm";
+import { Bone, BoxGeometry, Color, Group, Mesh, OrthographicCamera, PerspectiveCamera, Scene } from "three";
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -14,6 +15,9 @@ import {
 import type { StudioBg3dViewRenderer } from "./studio-bg3d-view-track-render";
 import { resolveStudioBg3dCaptureFrame } from "./studio-bg3d-capture-frame-geometry";
 import { applyStudioBg3dCaptureFrameViewOffset, studioBg3dDisplayLensDuringCapture } from "./studio-bg3d-capture-frame-view-offset";
+import { DEFAULT_STUDIO_BG3D_RENDER_EFFECTS } from "../contracts/studio-bg3d-render-effects";
+import { registerStudioBg3dManuscriptActor } from "./studio-bg3d-manuscript-ink";
+import { registerStudioBg3dRenderEffects } from "./studio-bg3d-render-effects-registry";
 import { recordStudioBg3dCameraOrthographicHeight } from "./studio-bg3d-orthographic-frustum";
 
 function domRect(left: number, top: number, width: number, height: number): DOMRect {
@@ -55,7 +59,10 @@ describe("Studio BG3D View 그리기", () => {
     const crop = camera.projectionMatrix.clone();
     expect(crop.equals(original)).toBe(false);
     clearStudioBg3dView(renderer, camera, placement);
-    drawStudioBg3dView(renderer, camera, scene, placement);
+    renderer.getRenderTarget = () => null;
+    const scan = vi.spyOn(scene, "traverse");
+    drawStudioBg3dView(renderer, camera, scene, placement, true);
+    expect(scan).not.toHaveBeenCalled();
     const display = vi.mocked(renderer.render).mock.calls.at(-1)?.[1];
     expect(display).not.toBe(camera);
     expect(display?.projectionMatrix.equals(original)).toBe(true);
@@ -68,6 +75,48 @@ describe("Studio BG3D View 그리기", () => {
     expect(studioBg3dDisplayLensDuringCapture(camera)).toBeNull();
     drawStudioBg3dView(renderer, camera, scene, placement);
     expect(vi.mocked(renderer.render).mock.calls.at(-1)?.[1]).toBe(camera);
+  });
+
+  it.each([false, true])("정지 화면은 트랙의 실제 픽셀만 쓰고 촬영·후처리는 원래 선을 쓴다 (WebGPU %s)", gpu => {
+    const { renderer } = createRenderer(domRect(0, 0, 800, 800));
+    const view = Object.assign(renderer, { isWebGPURenderer: gpu, getPixelRatio: () => 2 });
+    const placement = placeStudioBg3dViewOnRenderer(view, domRect(0, 0, 800, 500.375));
+    const scene = new Scene(), camera = new PerspectiveCamera(90);
+    const actor = new Group(), head = new Bone(), geometry = new BoxGeometry();
+    const ink = new MToonMaterial({ isOutline: true, outlineWidthMode: "worldCoordinates", outlineWidthFactor: 0.0015 });
+    head.position.z = -1;
+    actor.add(head, new Mesh(geometry, ink));
+    scene.add(actor);
+    const remove = registerStudioBg3dManuscriptActor({
+      scene: actor, materials: [ink], humanoid: { getRawBoneNode: () => head },
+    }, "bundled");
+    const widths: number[] = [];
+    view.render = () => { widths.push(ink.outlineWidthFactor); };
+    try {
+      view.getRenderTarget = () => null;
+      drawStudioBg3dView(view, camera, scene, placement, true);
+      expect(widths[0]).toBeCloseTo((0.0015 + 4 / (gpu ? 1000 : 1001)) / 2, 8);
+      expect(ink.outlineWidthFactor).toBe(0.0015);
+      view.getRenderTarget = () => ({});
+      drawStudioBg3dView(view, camera, scene, placement, true);
+      view.getRenderTarget = () => null;
+      scene.overrideMaterial = ink;
+      drawStudioBg3dView(view, camera, scene, placement, true);
+      scene.overrideMaterial = null;
+      const defaults = DEFAULT_STUDIO_BG3D_RENDER_EFFECTS;
+      const effects = registerStudioBg3dRenderEffects(scene, {
+        ...defaults, dof: { ...defaults.dof, enabled: true },
+      });
+      try {
+        drawStudioBg3dView(view, camera, scene, placement, true);
+      } finally { effects.dispose(); }
+      drawStudioBg3dView(view, camera, scene, placement);
+      expect(widths.slice(1)).toEqual([0.0015, 0.0015, 0.0015, 0.0015]);
+    } finally {
+      remove?.();
+      ink.dispose();
+      geometry.dispose();
+    }
   });
 
   it("촬영 도중 외부에서 새 렌즈를 적용하면 그 구도를 화면에 표시하고 이전 복원을 무시한다", () => {

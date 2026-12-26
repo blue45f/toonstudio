@@ -3,7 +3,8 @@ import { useLayoutEffect, useMemo, useRef } from "react";
 import { Mesh, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 
 import {
-  isStudioVrmWorldOutline, STUDIO_VRM_MAX_OUTLINE_GAIN, studioVrmOutlineWorldUnit, type StudioVrmWorldOutline,
+  isStudioVrmWorldOutline, STUDIO_VRM_STILL_OUTLINE_PX, studioVrmOutlineWorldUnit, studioVrmStillOutlineWidth,
+  type StudioVrmWorldOutline,
 } from "./studio-vrm-outline-projection";
 
 import type { VRM } from "@pixiv/three-vrm";
@@ -64,7 +65,7 @@ export function StudioVrmStillInk({ vrm }: { readonly vrm: Actor }) {
     camera.updateWorldMatrix(true, false);
     const depth = camera instanceof PerspectiveCamera
       ? -anchor.getWorldPosition(point).applyMatrix4(camera.matrixWorldInverse).z : 1;
-    const limit = studioVrmOutlineWorldUnit(camera, gl.domElement.height, 2) * depth;
+    const limit = studioVrmOutlineWorldUnit(camera, gl.domElement.height, STUDIO_VRM_STILL_OUTLINE_PX) * depth;
     const entries = targets.current ??= collectTargets(vrm, scene);
     try {
       if (Number.isFinite(limit) && limit > 0) {
@@ -74,8 +75,7 @@ export function StudioVrmStillInk({ vrm }: { readonly vrm: Actor }) {
           entry.changed = material;
           entry.width = material.outlineWidthFactor;
           entry.dirty = material.uniformsNeedUpdate;
-          // 2픽셀까지 모자란 폭의 절반만 보완해 가는 선끼리도 사용자가 정한 굵기 순서를 지킨다.
-          material.outlineWidthFactor = Math.min(entry.width * STUDIO_VRM_MAX_OUTLINE_GAIN, (entry.width + limit) / 2);
+          material.outlineWidthFactor = studioVrmStillOutlineWidth(entry.width, limit);
           if (entry.dirty !== undefined) material.uniformsNeedUpdate = true;
         }
       }

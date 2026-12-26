@@ -1,7 +1,8 @@
 import { Mesh, OrthographicCamera, PerspectiveCamera, Vector3 } from "three";
 
 import {
-  isStudioVrmWorldOutline, STUDIO_VRM_MAX_OUTLINE_GAIN, studioVrmOutlineWorldUnit, type StudioVrmWorldOutline as Outline,
+  isStudioVrmWorldOutline, STUDIO_VRM_MAX_OUTLINE_GAIN, STUDIO_VRM_STILL_OUTLINE_PX, studioVrmOutlineWorldUnit,
+  studioVrmStillOutlineWidth, type StudioVrmWorldOutline as Outline,
 } from "../vrm/studio-vrm-outline-projection";
 import type { StudioShared3dCharacterSource } from "../workspace/shared-3d-scene-bridge";
 import type { StudioBg3dCaptureRequest } from "./studio-bg3d-capture-adapter";
@@ -33,8 +34,10 @@ function visibleOutlines(scene: Scene) {
   // 숨긴 모델도 같은 재질을 참조할 수 있어 소유자는 장면 전체에서 확인한다.
   scene.traverse(object => {
     if (!(object instanceof Mesh)) return;
-    const materials: Material[] = Array.isArray(object.material) ? object.material : [object.material];
-    for (const material of materials) {
+    const materials: Material | Material[] = object.material;
+    const count = Array.isArray(materials) ? materials.length : 1;
+    for (let i = 0; i < count; i++) {
+      const material = Array.isArray(materials) ? materials[i] : materials;
       if (!material || !isStudioVrmWorldOutline(material)) continue;
       let actor: InkActor | undefined;
       let visible = true;
@@ -54,17 +57,28 @@ function visibleOutlines(scene: Scene) {
   return owners;
 }
 
-/** 색상 draw가 끝나면 GPU 복사나 다음 기하 패스보다 먼저 원래 유니폼을 복원한다. */
+type ColorRenderer = { render(scene: Scene, camera: Camera): void };
+
 export function renderStudioBg3dManuscriptColor(
-  renderer: { render(scene: Scene, camera: Camera): void },
-  scene: Scene, camera: Camera, request: StudioBg3dCaptureRequest,
+  renderer: ColorRenderer, scene: Scene, camera: Camera, request: StudioBg3dCaptureRequest,
 ): void {
-  if (!request.manuscriptCastInk || request.includeSixPass
-    || !(camera instanceof PerspectiveCamera || camera instanceof OrthographicCamera)) {
-    renderer.render(scene, camera);
-    return;
-  }
-  const unit = studioVrmOutlineWorldUnit(camera, request.height, MIN_OUTLINE_PX);
+  if (!request.manuscriptCastInk || request.includeSixPass) return renderer.render(scene, camera);
+  renderCastColor(renderer, scene, camera, request.height, "manuscript");
+}
+
+export function renderStudioBg3dStillColor(
+  renderer: ColorRenderer, scene: Scene, camera: Camera, height: number,
+): void {
+  renderCastColor(renderer, scene, camera, height, "display");
+}
+
+/** 색상 draw가 끝나면 GPU 복사나 다음 기하 패스보다 먼저 원래 유니폼을 복원한다. */
+function renderCastColor(
+  renderer: ColorRenderer, scene: Scene, camera: Camera, height: number, pass: "manuscript" | "display",
+): void {
+  if (!(camera instanceof PerspectiveCamera || camera instanceof OrthographicCamera)
+    || !Number.isFinite(height) || height <= 0) return renderer.render(scene, camera);
+  const unit = studioVrmOutlineWorldUnit(camera, height, pass === "display" ? STUDIO_VRM_STILL_OUTLINE_PX : MIN_OUTLINE_PX);
   const minimums = new Map<InkActor, number>();
   const point = new Vector3();
   const changes = new Map<Outline, { width: number; dirty: boolean | undefined }>();
@@ -82,7 +96,8 @@ export function renderStudioBg3dManuscriptColor(
       const width = material.outlineWidthFactor;
       if (!Number.isFinite(minimum) || minimum <= width) continue;
       changes.set(material, { width, dirty: material.uniformsNeedUpdate });
-      material.outlineWidthFactor = Math.min(minimum, width * STUDIO_VRM_MAX_OUTLINE_GAIN);
+      material.outlineWidthFactor = pass === "display"
+        ? studioVrmStillOutlineWidth(width, minimum) : Math.min(minimum, width * STUDIO_VRM_MAX_OUTLINE_GAIN);
       if (material.uniformsNeedUpdate !== undefined) material.uniformsNeedUpdate = true;
     }
     renderer.render(scene, camera);
