@@ -10,6 +10,7 @@ import { applyStudioBg3dRuntimeAssetQuality } from "../../src/domains/creator/bg
 import { planStageBundleLayout } from "../../src/domains/creator/bg3d/studio-stage-bundle-layout";
 import { attachStageCaseNote } from "../../src/domains/creator/bg3d/studio-stage-case-note";
 import { attachStageConeStand, shouldShowStageConeStand } from "../../src/domains/creator/bg3d/studio-stage-cone-stand";
+import { prepareStageHandSurface } from "../../src/domains/creator/bg3d/studio-stage-hand-surface";
 import { stageBundlePreview, stageLocationPreview, WEBTOON_STAGE_FOLDER } from "../../src/domains/creator/bg3d/studio-stage-illustrated-models";
 import {
   resolveGenreStarterBundleSpawnPlan, selectableStageLocations, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
@@ -22,6 +23,10 @@ import {
   WEBTOON_STAGE_CAST, WEBTOON_STAGE_SCENES, webtoonStageIllustration,
   type StudioWebtoonScene, type WebtoonStageActor,
 } from "../../src/domains/creator/bg3d/studio-stage-webtoon-scenes";
+
+import {
+  drawStudioPoseTile, inspectStudioPoseSheet, POSE_SHEET_BYTES, POSE_TILE_HEIGHT, POSE_TILE_WIDTH, selectStudioPoseGallery,
+} from "./studio-pose-illustrations";
 
 import type { StageSpawnSpec } from "../../src/domains/creator/bg3d/studio-stage-actor-spawner";
 
@@ -65,23 +70,31 @@ function studioLighting(scene: THREE.Scene, color: string, map: THREE.Texture | 
   plane.rotation.x = -Math.PI / 2;
   plane.position.y = -0.003;
   plane.receiveShadow = true;
-  const key = new THREE.DirectionalLight(0xffe5c6, 1.8);
-  const fill = new THREE.DirectionalLight(0xd5e3ff, 0.93);
-  key.position.set(-3.2, 5.8, 3.2);
-  fill.position.set(2, 1.2, -2);
+  scene.add(plane);
+  const key = characterLighting(scene);
   key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow, { bias: -0.00015, normalBias: 0.007, radius: 3.3 });
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 0.2, far: 19 });
   key.shadow.camera.updateProjectionMatrix();
-  scene.add(plane, key, fill, new THREE.HemisphereLight(0xfffbfa, 0xffe8d7, 1.63));
 }
 
-async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: StageSpawnSpec) {
+function characterLighting(scene: THREE.Scene) {
+  const key = new THREE.DirectionalLight(0xffe5c6, 1.8);
+  const fill = new THREE.DirectionalLight(0xd5e3ff, 0.93);
+  key.position.set(-3.2, 5.8, 3.2);
+  fill.position.set(2, 1.2, -2);
+  scene.add(key, fill, new THREE.HemisphereLight(0xfffbfa, 0xffe8d7, 1.63));
+  return key;
+}
+
+async function loadMember(scene: THREE.Scene, loader: GLTFLoader, { entry }: StageSpawnSpec, prepareHands = false) {
   // CLI가 기기별 GLB 검증을 통과한 사본만 한 번씩 제공한다.
   const response = await fetch(entry.assetUrl);
   if (!response.ok) throw new Error(`장면 모델을 읽지 못했어요 (${entry.id}).`);
   const { scene: root } = await loader.parseAsync(await response.arrayBuffer(), "");
+  // 편집기 GLTF 로더와 같은 순서로 손 표면과 허리 접촉 거리를 준비한 뒤 관절을 읽는다.
+  if (prepareHands) prepareStageHandSurface(root, "sha256:" + entry.sha256);
   applyStudioBg3dRuntimeAssetQuality(root, {
     castShadow: true, receiveShadow: true,
     verifiedModel: { id: entry.id, contentHash: "sha256:" + entry.sha256 },
@@ -183,11 +196,11 @@ function overlap(left: Mask, right: Mask) {
   return { left: left.actor, right: right.actor, pixels, xmin, ymin, xmax, ymax };
 }
 
-function rendererForCards() {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(WIDTH, HEIGHT, false);
+function rendererForCards(width = WIDTH, height = HEIGHT, alpha = false) {
+  const renderer = new THREE.WebGLRenderer({ alpha, antialias: true, preserveDrawingBuffer: true });
+  renderer.setSize(width, height, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !alpha;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   return renderer;
 }
@@ -204,13 +217,46 @@ function renderCard(renderer: THREE.WebGLRenderer, scene: THREE.Scene, view: Sta
   }
 }
 
-function releaseCard(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+function releaseCard(scene: THREE.Scene, renderer?: THREE.WebGLRenderer) {
   scene.traverse(node => {
     if (node instanceof THREE.SkinnedMesh) node.skeleton.dispose();
     if (node instanceof THREE.DirectionalLight) node.shadow.dispose();
   });
   disposeObject3DResources(scene);
-  renderer.dispose();
+  renderer?.dispose();
+}
+
+/** 모델은 한 번만 읽고 촬영이 끝난 배역부터 해제한다. 22명 모두 같은 WebGL 컨텍스트를 쓴다. */
+async function renderPoseGallery(id: string) {
+  const preset = selectStudioPoseGallery(id);
+  const loader = new GLTFLoader().setMeshoptDecoder(await loadStudioBg3dMeshoptDecoder());
+  const files: Awaited<ReturnType<typeof encode>>[] = [];
+  const tiles: Awaited<ReturnType<typeof inspectStudioPoseSheet>> = [];
+  const sheet = canvas(POSE_TILE_WIDTH * preset.poses.length, POSE_TILE_HEIGHT, true);
+  const renderer = rendererForCards(POSE_TILE_WIDTH * 4, POSE_TILE_HEIGHT * 4, true);
+  try {
+    for (const actor of preset.actors) {
+      const scene = new THREE.Scene();
+      try {
+        characterLighting(scene);
+        const member = await loadMember(scene, loader, actor, true);
+        sheet.clearRect(0, 0, sheet.canvas.width, sheet.canvas.height);
+        const shots = preset.poses.map((pose, slot) => {
+          member.place({ entry: actor.entry, ...pose });
+          return drawStudioPoseTile(renderer, scene, member.group, sheet, slot, pose.poseId);
+        });
+        const file = await encode(`${WEBTOON_STAGE_FOLDER}/poses/${actor.model}.webp`, sheet.canvas, POSE_SHEET_BYTES);
+        const checks = await inspectStudioPoseSheet(actor.model, file.webp, sheet, shots);
+        tiles.push(...checks);
+        files.push({ ...file, pixels: checks.reduce((sum, tile) => sum + tile.pixels, 0) });
+      } finally {
+        releaseCard(scene);
+      }
+    }
+    return { preset, files, tiles, checkedPairs: 0, overlaps: [] };
+  } finally {
+    renderer.dispose();
+  }
 }
 
 /** 장소와 장르 카드는 원고에 처음 넣을 때의 실제 배치와 구도를 보여 준다. */
@@ -242,7 +288,8 @@ async function renderSet(id: string, kind: "location" | "bundle") {
   }
 }
 
-export async function renderStudioSceneIllustrations(id: string, kind: "scene" | "bundle" | "location") {
+export async function renderStudioSceneIllustrations(id: string, kind: "scene" | "bundle" | "location" | "poses") {
+  if (kind === "poses") return renderPoseGallery(id);
   if (kind !== "scene") return renderSet(id, kind);
   const preset = WEBTOON_STAGE_SCENES.find(scene => scene.id === id);
   if (!preset) throw new Error("촬영할 장면을 찾지 못했어요.");
