@@ -4,6 +4,8 @@ import { Scene } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioBg3dHdriEnvironment } from "./StudioBg3dHdriEnvironment";
+import { StudioBg3dSceneEnvironment } from "./StudioBg3dSceneEnvironment";
+import { createStudioBg3dCaptureEnvironmentIntent } from "./studio-bg3d-capture-environment-intent";
 import { StudioBg3dScenePanorama } from "./StudioBg3dScenePanorama";
 import type { StudioBg3dEnvironmentSettings } from "./studio-bg3d-hdri-environment";
 import type { StudioBg3dHdriFileTier } from "./studio-bg3d-hdri-environment-assets";
@@ -29,7 +31,7 @@ vi.mock("./studio-bg3d-procedural-panorama", () => ({ mountStudioBg3dProceduralP
 
 interface AppliedValues { intensity: number; rotationDegrees: number }
 const hdriBindings: { readonly values: AppliedValues; readonly dispose: () => void }[] = [];
-const panoramaBindings: { readonly values: { rotationDegrees: number }; readonly dispose: () => void }[] = [];
+const panoramaBindings: { readonly values: AppliedValues; readonly dispose: () => void }[] = [];
 const recoveryControllers: StudioBg3dWebglRecoveryController[] = [];
 const SETTINGS: StudioBg3dEnvironmentSettings = {
   source: "hdri", assetId: "combination-room", intensity: 2.25, rotationDegrees: 137, useAsBackground: false,
@@ -47,9 +49,13 @@ beforeEach(() => {
       setRotation: (value) => { values.rotationDegrees = value; } };
   });
   ports.mountPanorama.mockImplementation((_scene, _presetId, rotationDegrees) => {
-    const values = { rotationDegrees }, dispose = vi.fn<() => void>();
+    const values = { intensity: _scene.environmentIntensity, rotationDegrees }, dispose = vi.fn<() => void>();
     panoramaBindings.push({ values, dispose });
-    return { texture: null, isApplied: () => true, dispose, setRotation: (value) => { values.rotationDegrees = value; } };
+    return {
+      texture: null, isApplied: () => true, dispose,
+      setRotation: (value) => { values.rotationDegrees = value; },
+      setIntensity: (value) => { values.intensity = value; },
+    };
   });
 });
 afterEach(() => { cleanup(); for (const controller of recoveryControllers.splice(0)) controller.dispose(); vi.restoreAllMocks(); });
@@ -230,6 +236,22 @@ describe("HDRI와 파노라마 binding 세대의 표시값 보존", () => {
     expect(panoramaBindings[0].dispose).toHaveBeenCalledOnce();
     expect(panoramaBindings[1].values.rotationDegrees).toBe(137);
     view.unmount(); expect(panoramaBindings[1].dispose).toHaveBeenCalledOnce();
+  });
+
+  it("장면 조명 밝기만 바꾸면 파노라마를 재생성하지 않고 현재 회전을 유지한다", () => {
+    ports.read.mockReturnValue(state());
+    const scene = (intensity: number) => <StudioBg3dSceneEnvironment intent={createStudioBg3dCaptureEnvironmentIntent({
+      settings: { ...SETTINGS, source: "procedural", assetId: null, intensity },
+      fileTier: "2k", skyPresetId: "clear_day", panoramaRotationDegrees: 137, immersiveAr: false,
+    })} />;
+    const view = render(scene(0.6));
+    expect(panoramaBindings[0].values).toEqual({ intensity: 0.6, rotationDegrees: 137 });
+    view.rerender(scene(2.5));
+    expect(ports.mountPanorama).toHaveBeenCalledOnce();
+    expect(panoramaBindings[0].values).toEqual({ intensity: 2.5, rotationDegrees: 137 });
+    expect(panoramaBindings[0].dispose).not.toHaveBeenCalled();
+    view.unmount();
+    expect(panoramaBindings[0].dispose).toHaveBeenCalledOnce();
   });
 
   it("파노라마 회전 변경은 새 texture를 만들지 않는다", () => {

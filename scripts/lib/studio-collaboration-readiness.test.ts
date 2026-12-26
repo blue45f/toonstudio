@@ -2,11 +2,102 @@ import { errors, type Page } from "playwright";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
-  readStudioCollaborationUndoDepth, selectStudioCollaborationPen,
+  readStudioCollaborationUndoDepth, selectStudioCollaborationPen, startStudioCollaborationDrawing,
   waitForStudioCollaborationDocumentLane, waitForStudioCollaborationUndoDepth,
 } from "./studio-collaboration-readiness";
 
 const readyPhases = new Set(["synced", "read-only-follower", "syncing", "offline-queued"]);
+
+function ownerPage({ compact = false, fullLayout = false, delayedGuide = false, canStart = true } = {}) {
+  const actions: string[] = [];
+  let opened = false;
+  let guide = false;
+  let dialog = false;
+  const entry = { isVisible: async () => fullLayout, click: async () => { fullLayout = false; actions.push("그리기 화면"); } };
+  const share = {
+    first: () => share,
+    click: async () => {
+      if (delayedGuide) {
+        delayedGuide = false;
+        guide = true;
+        throw new errors.TimeoutError("시작 안내가 버튼을 가렸습니다.");
+      }
+      expect(fullLayout || guide || (compact && !opened)).toBe(false);
+      dialog = true;
+      actions.push("공유·초대");
+    },
+  };
+  const page = {
+    locator: (selector: string) => {
+      if (selector === '[data-studio-clarity-entry="true"]') return entry;
+      if (selector === '[data-studio-share-invite-trigger="true"]:visible') return share;
+      if (selector === '[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"]') {
+        return {
+          isVisible: async () => compact,
+          getAttribute: async () => String(opened),
+          click: async () => { opened = !opened; actions.push("자주 쓰는 작업"); },
+        };
+      }
+      const welcome = selector === '[data-studio-cinematic-canvas-welcome="true"]';
+      const canvas = selector === '[data-studio-canvas-viewport="true"]' || selector === ".konvajs-content";
+      const overlay = {
+        first: () => overlay, locator: () => overlay,
+        isVisible: async () => canvas || (welcome && guide),
+        getByRole: () => ({ click: async () => { expect(welcome).toBe(true); guide = false; actions.push("안내 닫기"); } }),
+      };
+      return overlay;
+    },
+    getByTestId: (id: string) => {
+      expect(id).toBe("studio-share-invite-dialog");
+      return {
+        getByRole: (role: string, options: { name: RegExp }) => ({
+          click: async () => {
+            expect(role).toBe("button");
+            expect("함께 그리기 시작").toMatch(options.name);
+            expect("Start drawing together").toMatch(options.name);
+            expect(dialog).toBe(true);
+            if (!canStart) throw new errors.TimeoutError("편집할 수 없는 원고입니다.");
+            actions.push("함께 그리기 시작");
+            dialog = false;
+          },
+        }),
+        waitFor: async ({ state }: { state: string }) => {
+          expect(state).toBe("hidden");
+          expect(dialog).toBe(false);
+          actions.push("창 닫힘 확인");
+        },
+      };
+    },
+    waitForTimeout: vi.fn(async () => undefined),
+  } as unknown as Page;
+  return { page, actions };
+}
+
+describe("협업 검증기 소유자 탭", () => {
+  it("시작을 눌러 창이 닫힌 뒤에만 복제를 준비한다", async () => {
+    const { page, actions } = ownerPage();
+    await startStudioCollaborationDrawing(page);
+    expect(actions).toEqual(["공유·초대", "함께 그리기 시작", "창 닫힘 확인"]);
+  });
+
+  it("전체 배치에서 그리기 화면으로 전환하며 뒤늦게 뜬 안내를 닫는다", async () => {
+    const { page, actions } = ownerPage({ fullLayout: true, delayedGuide: true });
+    await startStudioCollaborationDrawing(page);
+    expect(actions).toEqual(["그리기 화면", "안내 닫기", "공유·초대", "함께 그리기 시작", "창 닫힘 확인"]);
+  });
+
+  it("간단히 화면에서 늦게 나타난 안내를 닫고 이미 연 메뉴를 유지한다", async () => {
+    const { page, actions } = ownerPage({ compact: true, delayedGuide: true });
+    await startStudioCollaborationDrawing(page);
+    expect(actions).toEqual(["자주 쓰는 작업", "안내 닫기", "공유·초대", "함께 그리기 시작", "창 닫힘 확인"]);
+  });
+
+  it("시작 동작이 없는 원고에서 우회하거나 성공으로 처리하지 않는다", async () => {
+    const { page, actions } = ownerPage({ canStart: false });
+    await expect(startStudioCollaborationDrawing(page)).rejects.toThrow("편집할 수 없는 원고입니다.");
+    expect(actions).toEqual(["공유·초대"]);
+  });
+});
 
 function createPage() {
   const state = { welcome: false, dock: false, phase: "starting", blocked: false };

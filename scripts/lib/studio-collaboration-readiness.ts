@@ -1,5 +1,32 @@
 import { errors, type Page } from "playwright";
 
+import { clickStudioControlAfterReadiness } from "./studio-drawing-readiness";
+
+/** 원고 주소가 게시돼도 단독 편집은 아직 연결되지 않는다. 소유자 탭에서만 실제 시작 동작을 수행한다. */
+export async function startStudioCollaborationDrawing(page: Page, timeoutMs = 20_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  const remaining = () => {
+    const ms = deadline - Date.now();
+    if (ms <= 0) throw new Error("함께 그리기 시작 시간이 초과됐습니다. 공유·초대 창에서 원고의 편집 권한을 확인해 주세요.");
+    return ms;
+  };
+  const entry = page.locator('[data-studio-clarity-entry="true"]');
+  const drawer = page.locator('[data-studio-clarity-menu-trigger="true"][data-studio-menu-drawer="true"]');
+  const share = page.locator('[data-studio-share-invite-trigger="true"]:visible').first();
+  await clickStudioControlAfterReadiness(page, share, remaining(), async (timeout) => {
+    if (await entry.isVisible()) await entry.click({ timeout });
+    // 간단히 화면은 공유 단추를 ⋯ 안에 둔다. 늦게 뜬 안내를 닫은 뒤에도 열려 있는 메뉴는 유지한다.
+    if (await drawer.isVisible() && await drawer.getAttribute("aria-expanded") !== "true") {
+      await drawer.click({ timeout });
+    }
+  });
+
+  const dialog = page.getByTestId("studio-share-invite-dialog");
+  const start = dialog.getByRole("button", { name: /^(함께 그리기 시작|Start drawing together)$/u });
+  await start.click({ timeout: remaining() });
+  await dialog.waitFor({ state: "hidden", timeout: remaining() });
+}
+
 /** 지연 마운트된 시작 안내를 실제로 닫고, 보이는 dock의 문서 phase를 확인한다. */
 export async function waitForStudioCollaborationDocumentLane(
   page: Page,

@@ -203,6 +203,7 @@ export function StudioDrawingClarityBar({ session: s, projectUtilities }: { read
       <Suspense fallback={null}>
         <LazyStudioShareAndInviteDialog
           documentTitle={s.title ?? ""}
+          instantDrawingSession={s}
           openCommentCount={s.openStudioCommentCount ?? 0}
           returnFocus={() => shareTriggerRef.current}
           onClose={() => setShareOpen(false)}

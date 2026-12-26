@@ -42,7 +42,11 @@ import { drawingCaptureEvidence, recordDrawingStrokePath, verifyDrawingCapturePa
   parkStudioCollaborationCursors,
 } from "./lib/studio-collaboration-drawing-capture";
 import { installStudioCollaborationPreviewSession } from "./lib/studio-collaboration-preview-session";
-import { selectStudioCollaborationPen, waitForStudioCollaborationDocumentLane } from "./lib/studio-collaboration-readiness";
+import {
+  selectStudioCollaborationPen,
+  startStudioCollaborationDrawing,
+  waitForStudioCollaborationDocumentLane,
+} from "./lib/studio-collaboration-readiness";
 import {
   fingerprintStudioCompositedPng,
   type StudioCompositedCanvasFingerprint,
@@ -569,7 +573,11 @@ try {
 
   const roomId = new URL(roomUrl).searchParams.get("room");
   assert.ok(roomId, `room id missing from ${roomUrl}`);
+  log("start drawing together from A's share dialog");
+  await startStudioCollaborationDrawing(pageA);
   const clientInstanceA = await clientInstanceId(pageA, roomId);
+  assert.equal(await ownerRoomReceipt(pageA), roomId, "source tab did not retain its room-owner receipt");
+  assert.equal(new URL(pageA.url()).searchParams.get("room"), roomId, "starting collaboration switched rooms");
   const duplicatePagePromise = context.waitForEvent("page");
   log("duplicate A into B with cloned session storage");
   await pageA.evaluate((url) => {
