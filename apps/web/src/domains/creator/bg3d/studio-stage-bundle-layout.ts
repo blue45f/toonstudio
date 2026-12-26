@@ -132,6 +132,11 @@ const surfaces: Readonly<Record<string, Readonly<Record<string, Surface>>>> = {
   },
 };
 
+/** 개별 가구 위에 함께 놓은 소품은 묶음을 처음 배치할 때 측정한 높이와 자리를 그대로 쓴다. */
+export function stageBundleFurnitureSpots(entry: StudioStageVerifiedMcpAssetEntry) {
+  return isStageSetLocation(entry) ? undefined : surfaces[entry.id];
+}
+
 export function stageBundleSupportId(bundle: readonly StudioStageVerifiedMcpAssetEntry[], itemId: string) {
   // 옥탑에서는 랜턴이 탁자와 함께 와도 평상 옆으로 간다. 처음 놓을 때와 복원할 때 같은 받침을 고른다.
   const candidates = bundle.filter(host => surfaces[host.id]?.[itemId]);

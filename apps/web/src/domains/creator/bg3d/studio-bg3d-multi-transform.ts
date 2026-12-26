@@ -166,6 +166,7 @@ const GROUND_TOLERANCE = 1e-6;
 
 interface GroundSelection extends GroundTargetChecks {
   readonly selectedIds: ReadonlySet<string>;
+  readonly tabletopSupports?: ReadonlyMap<string, string>;
   readonly primitives: readonly BgPrimitive[];
   readonly customModels: readonly BgCustomModelInstance[];
   readonly readSceneObject: (id: string) => THREE.Object3D | undefined;
@@ -192,7 +193,10 @@ function groundTarget(input: GroundSelection, entity: BgPrimitive | BgCustomMode
     foot = [entity.position[0], entity.position[1] - onPlane[1], entity.position[2]];
   }
   if (!foot.every(Number.isFinite)) return null;
-  const deltaY = (input.findSupportY?.(foot, input.selectedIds) ?? 0) - foot[1];
+  return moveToGroundHeight(entity, object, (input.findSupportY?.(foot, input.selectedIds) ?? 0) - foot[1]);
+}
+
+function moveToGroundHeight(entity: BgPrimitive | BgCustomModelInstance, object: THREE.Object3D | undefined, deltaY: number) {
   if (!Number.isFinite(deltaY)) return null;
   if (Math.abs(deltaY) <= GROUND_TOLERANCE) return { deltaY: 0, position: entity.position };
   const world = object ? object.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(...entity.position);
@@ -221,6 +225,27 @@ export function planStudioBg3dGroundSelection(input: GroundSelection): {
       (ancestor: BgPrimitive | BgCustomModelInstance) => !studioBg3dGroundBlockReason(ancestor, input),
     );
 
+  // 받침까지 함께 선택했을 때만 받침의 높이 차이를 공유한다. 나머지는 각각 바닥을 찾는다.
+  const together = new Map<string, NonNullable<ReturnType<typeof groundTarget>>>();
+  for (const [itemId, tableId] of input.tabletopSupports ?? []) {
+    const item = entityById.get(itemId), table = entityById.get(tableId);
+    if (!item || !table || !selectedIds.has(itemId) || !selectedIds.has(tableId) || item.parentId || table.parentId
+      || input.tabletopSupports?.has(tableId) || studioBg3dGroundBlockReason(item, input)
+      || studioBg3dGroundBlockReason(table, input)) return unavailable();
+    const base = together.get(tableId) ?? groundTarget(input, table);
+    const object = input.readSceneObject(itemId);
+    if (!base || !object) return unavailable();
+    object.updateWorldMatrix(true, false);
+    const determinant = object.matrixWorld.determinant();
+    if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-12) return unavailable();
+    const movedItem = moveToGroundHeight(item, object, base.deltaY);
+    if (!movedItem) return unavailable();
+    together.set(tableId, base);
+    together.set(itemId, movedItem);
+  }
+  function unavailable() {
+    return { changed: false, result: { status: "unavailable" as const }, primitives: [...primitives], customModels: [...customModels] };
+  }
   const groundedPositions = new Map<string, Position>();
   let already = false;
   let skipped = 0;
@@ -230,7 +255,7 @@ export function planStudioBg3dGroundSelection(input: GroundSelection): {
     const entity = entityById.get(id);
     if (!entity || hasSelectedActiveAncestor(entity)) continue;
     const reason = studioBg3dGroundBlockReason(entity, input);
-    const target = reason ? null : groundTarget(input, entity);
+    const target = reason ? null : together.get(id) ?? groundTarget(input, entity);
     if (!target) {
       skipped++;
       const failure = reason ?? "unavailable";
