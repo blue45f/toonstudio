@@ -225,6 +225,7 @@ export const PALETTE_COMMANDS: PaletteCommand[] = [
     subtitle: "이 기기에 저장된 최근 검색어 모두 비우기",
     category: "history",
     icon: Trash2,
+    destructive: true,
     keywords: ["기록", "삭제", "비우기", "검색어", "clear", "history", "delete"],
     description: "팔레트와 검색 화면에 쌓인 최근 검색어 기록을 모두 지워요.",
     action: (ctx) => {
