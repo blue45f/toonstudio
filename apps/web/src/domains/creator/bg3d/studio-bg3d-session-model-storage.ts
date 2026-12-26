@@ -114,6 +114,16 @@ export function hasTemporaryStudioModels(models: Models, connections: ReadonlyMa
   return activeSources(models, connections).length > 0;
 }
 
+/** 보관함 잠금이 풀려도 가져올 때 확인하지 못한 출처나 반출 권한을 추가하지 않는다. */
+function sessionModelIngress({ sourceRestriction: restriction }: Bg3dVerifiedStoredRecord) {
+  const kind = restriction?.origin?.kind;
+  if (!restriction || !kind) return {};
+  if (kind === "bundle-pack" || restriction.modelFileExport === "service-only" || restriction.parent) {
+    throw new Error("source-restriction-conflict");
+  }
+  return { ingress: { kind, modelFileExport: restriction.modelFileExport } };
+}
+
 /** 임시 ID는 편집 이력에서 유지하고 재개방에 필요한 원본은 검증된 해시로 영구 저장한다. */
 export async function persistTemporaryStudioModels(
   models: Models,
@@ -131,7 +141,7 @@ export async function persistTemporaryStudioModels(
         size: record.byteSize, type: record.mime, arrayBuffer: () => record.blob.arrayBuffer(),
       },
       rights: record.rights, expectedSha256: record.contentHash,
-      ingress: { kind: "user-file" as const, modelFileExport: "allowed" as const },
+      ...sessionModelIngress(record),
     })), { ...policy, executionBackend: "worker", signal });
     const receipts = new Map<SessionSource, string>();
     for (const source of pending) {

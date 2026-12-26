@@ -16,6 +16,8 @@ import "../scene-3d/viewport-ui/studio-3d-illustrated-chrome.css";
 
 import type { MouseEventHandler, ReactNode, RefObject } from "react";
 
+import { StudioStageGeneratedModel } from "./StudioStageGeneratedModel";
+import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
 import { translateCurrentStaticSourceText, useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { StudioWebXrSessionState } from "../studio-webxr-session";
@@ -92,7 +94,8 @@ export interface StudioBg3dEditorModalHost extends Pick<StudioBg3dSceneAssistant
   "isRestoringScene" | "operation" | "cutWorkId" | "cutDocumentKey" | "cutCopy" | "frozenCut"
   | "cameraFrameLocked" | "captureInFlightRef" | "isTransforming" | "placementActive" | "placementSession"
   | "renderingThumbnail" | "isUploadingModel"
-> {
+>,
+  Pick<StudioStageSpawnerHostLike, "beginStageImport" | "importMarketplaceModelFiles"> {
   readonly open: boolean;
   readonly webXrRendererLifetimeRetained: boolean;
   readonly modalDialogRef: RefObject<HTMLDivElement | null>;
@@ -696,6 +699,9 @@ function EditorDialog({ h, children, navigate }: StudioBg3dEditorModalProps & {
         <StudioBg3dCaptureInteractionBoundary busy={isCapturing}
           previewCapture={previewCaptureOwner} destructiveBusy={deletingModelId !== null}>
           <StageDialoguePairBoundary shots={sceneDoc.shots} key={JSON.stringify([resolvedTargetDocumentId, resolvedTargetCutIndex, h.sharedStageSessionScopeKey])}>
+          {open && <StudioStageGeneratedModel host={h}
+            ready={engineReady && !storyBlocked && !h.cutCopy && !h.frozenCut && !h.isTransforming
+              && !h.isUploadingModel && !h.placementActive && h.placementSession?.phase !== "preview" && !h.immersiveSceneActive} />}
           {experienceMode === "simple" ? (
             <StudioBg3dSceneAssistantWorkspace
               detailMemory={detailMemory}

@@ -34,6 +34,13 @@ export interface UnifiedAiAuxSettings {
   creatorRuntimeOwner: string;
 }
 
+export const AI_3D_CREDENTIAL_FIELDS = [
+  { key: "tripoApiKey", label: "Tripo Developer API" },
+  { key: "meshyApiKey", label: "Meshy API" },
+  { key: "hyper3dApiKey", label: "Hyper3D / Rodin API" },
+  { key: "varcoApiKey", label: "VARCO 3D API" },
+] as const;
+
 export const DEFAULT_UNIFIED_AI_AUX_SETTINGS: UnifiedAiAuxSettings = Object.freeze({
   version: 1,
   hyper3dApiKey: "",

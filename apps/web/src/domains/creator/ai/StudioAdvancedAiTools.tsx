@@ -5,6 +5,9 @@ import {
   getUnifiedAiAuxSettings,
   useUnifiedAiAuxSettings,
 } from "@/shared/ai/unified-ai-settings";
+import type { StudioGeneratedModelInput } from "./studio-generated-3d-product-bridge";
+import { StudioAi3dSessionKey } from "./StudioAi3dSessionKey";
+import { StudioExternalModelImport } from "./StudioExternalModelImport";
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { cn } from "@/shared/lib/utils";
 
@@ -16,7 +19,7 @@ import { StudioConnectedStrokeProposalPanel } from "./StudioConnectedStrokePropo
 
 export interface StudioAdvancedAiToolsProps {
   readonly userId?: string;
-  readonly onInsertGenerated3d?: (blob: Blob, revisionId: string) => Promise<void> | void;
+  readonly onInsertGenerated3d?: ((input: StudioGeneratedModelInput) => void) | undefined;
   readonly onSaveGenerated3d?: (blob: Blob, revisionId: string) => Promise<void> | void;
   readonly onEditGenerated3dTexture?: (blob: Blob, revisionId: string) => Promise<void> | void;
 }
@@ -38,14 +41,17 @@ export function StudioAdvancedAiTools({
   const aux = useUnifiedAiAuxSettings();
   const availableProviders = STUDIO_3D_PROVIDERS.filter((provider) => Boolean(studio3dProviderKey(aux.settings, provider)));
   const hasProviderKey = availableProviders.length > 0;
+  // 키가 없어도 본인이 이전에 완성한 모델은 직접 요청했을 때만 불러온다.
+  const [historyOwner, setHistoryOwner] = useState<string>();
+  const showPanel = hasProviderKey || (userId !== undefined && historyOwner === userId);
   const client = useMemo(
-    () => userId && hasProviderKey
+    () => userId && showPanel
       ? new Studio3dGenerationHttpClient({
           userId,
           providerApiKeyFor: (provider) => studio3dProviderKey(getUnifiedAiAuxSettings(), provider),
         })
       : null,
-    [hasProviderKey, userId],
+    [showPanel, userId],
   );
 
   const moveTab = (
@@ -156,44 +162,35 @@ export function StudioAdvancedAiTools({
             aria-labelledby={tabId("three-d")}
             className="grid gap-2"
           >
-            <section className="grid gap-2 rounded-xl border border-line bg-card/60 p-3 [word-break:keep-all]">
-              <h4 className="text-xs font-bold text-fg">{aiStatusText("studio.aiStatus.gen3d.externalTitle", "Agent 크레딧으로 3D 만들기")}</h4>
-              <p className="text-xs leading-relaxed text-fg-2">
-                {aiStatusText("studio.aiStatus.gen3d.externalHelp", "Meshy Agent의 생성과 크레딧 사용은 Meshy 사이트에서 진행해요. 완성된 GLB는 3D 배경의 모델 가져오기로 불러오세요.")}
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <a href="https://www.meshy.ai/discover" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-accent px-3 text-center text-xs font-bold text-on-accent">
-                  {aiStatusText("studio.aiStatus.gen3d.openMeshyAgent", "Meshy Agent 열기")}
-                </a>
-                <a href="/studio/bg3d" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-3 text-center text-xs font-semibold text-fg">
-                  {aiStatusText("studio.aiStatus.gen3d.importExternalGlb", "GLB 가져오기")}
-                </a>
-                <a href="/studio/engines" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-line px-3 text-center text-xs font-semibold text-fg sm:col-span-2">
-                  {aiStatusText("studio.aiStatus.gen3d.openBlender", "Blender 연동")}
-                </a>
-              </div>
-            </section>
-            <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2">
+            <StudioExternalModelImport onInsert={onInsertGenerated3d} />
+            {userId && <StudioAi3dSessionKey key={userId} />}
+            {hasProviderKey && <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-xs leading-relaxed text-fg-2">
               {aiStatusText("studio.aiStatus.gen3d.providerCredits", "선택한 3D 공급자의 개인 키와 크레딧으로 생성해요. Tripo Developer API 잔액과 Tripo Studio 구독 크레딧은 별도예요.")}
-            </p>
+            </p>}
             {client ? (
               <StudioAi3dGenerationPanel
-                key={userId}
+                key={JSON.stringify([userId, hasProviderKey])}
                 client={client}
                 availableProviders={availableProviders}
-                onInsertArtifact={onInsertGenerated3d ? (job, blob) => job.artifactRevision && onInsertGenerated3d(blob, job.artifactRevision.id) : undefined}
+                onInsertArtifact={onInsertGenerated3d ? (job, blob, placement) => { if (job.artifactRevision) return onInsertGenerated3d({ blob, revisionId: job.artifactRevision.id, placement }); } : undefined}
                 onSaveArtifact={onSaveGenerated3d ? (job, blob) => job.artifactRevision && onSaveGenerated3d(blob, job.artifactRevision.id) : undefined}
                 onOpenTextureEditor={onEditGenerated3dTexture ? (job, blob) => job.artifactRevision && onEditGenerated3dTexture(blob, job.artifactRevision.id) : undefined}
               />
             ) : (
+              <>
+              {userId ? <button type="button" className="min-h-11 rounded-lg border border-line bg-panel px-2 text-xs font-semibold"
+                onClick={() => setHistoryOwner(userId)}>
+                {aiStatusText("studio.aiStatus.gen3d.openModels", "내가 완성한 3D 모델 불러오기")}
+              </button> : null}
               <AiRecoveryNotice
                 code={userId ? "not_configured" : "login_required"}
                 message={
                   userId
-                    ? aiStatusText("studio.aiStatus.gen3d.connectProvider", "통합 AI 설정에서 Meshy, Tripo Developer, VARCO 또는 Hyper3D/Rodin 개인 키를 연결하세요.")
+                    ? aiStatusText("studio.aiStatus.gen3d.connectProvider", "새 모델을 만들려면 이 화면에서 3D 생성용 키를 연결해 주세요.")
                     : "3D 생성 작업 기록과 결과 자산을 안전하게 보관하려면 먼저 로그인한 뒤 개인 키를 연결하세요."
                 }
               />
+              </>
             )}
           </div>
         ) : null}

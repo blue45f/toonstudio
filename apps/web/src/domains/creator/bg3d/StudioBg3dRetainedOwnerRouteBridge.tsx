@@ -1,5 +1,6 @@
 import { cloneElement, useContext, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
+import { StudioGeneratedModelContext, type StudioGeneratedModelBridge } from "../ai/studio-generated-3d-product-bridge";
 import {
   StudioDocumentLayoutContext,
   type StudioDocumentLayoutRuntime,
@@ -27,6 +28,7 @@ const BG3D_RETAINED_OWNER_NEEDED_KEY = Symbol.for("toonstudio.bg3dRetainedOwnerN
 
 interface StudioBg3dRetainedRouteContextProps extends StudioBg3dRetainedElementProps {
   readonly element: StudioBg3dRetainedElement;
+  readonly modelBridge: StudioGeneratedModelBridge | null;
   readonly authority: StudioLocalToolImportAuthority | null;
   readonly layout: StudioDocumentLayoutRuntime | null;
   readonly runtime: StudioDocumentRuntimeLifecycle | null;
@@ -34,6 +36,7 @@ interface StudioBg3dRetainedRouteContextProps extends StudioBg3dRetainedElementP
 
 function StudioBg3dRetainedRouteContext({
   element,
+  modelBridge,
   authority,
   layout,
   runtime,
@@ -44,7 +47,9 @@ function StudioBg3dRetainedRouteContext({
     <StudioDocumentRuntimeContext.Provider value={runtime}>
       <StudioDocumentLayoutContext.Provider value={layout}>
         <StudioLocalToolImportAuthorityContext.Provider value={authority}>
-          {cloneElement(element, { open, onWebXrCleanupPendingChange })}
+          <StudioGeneratedModelContext.Provider value={open ? modelBridge : null}>
+            {cloneElement(element, { open, onWebXrCleanupPendingChange })}
+          </StudioGeneratedModelContext.Provider>
         </StudioLocalToolImportAuthorityContext.Provider>
       </StudioDocumentLayoutContext.Provider>
     </StudioDocumentRuntimeContext.Provider>
@@ -55,6 +60,7 @@ function StudioBg3dRetainedRouteContext({
 function useStudioBg3dRetainedRouteElement(
   element: StudioBg3dRetainedElement | null,
 ): StudioBg3dRetainedElement | null {
+  const modelBridge = useContext(StudioGeneratedModelContext);
   const authority = useContext(StudioLocalToolImportAuthorityContext);
   const layout = useContext(StudioDocumentLayoutContext);
   const runtime = useContext(StudioDocumentRuntimeContext);
@@ -62,13 +68,14 @@ function useStudioBg3dRetainedRouteElement(
   return useMemo(() => element === null ? null : (
     <StudioBg3dRetainedRouteContext
       element={element}
+      modelBridge={modelBridge}
       authority={authority}
       layout={layout}
       runtime={runtime}
       open={element.props.open}
       onWebXrCleanupPendingChange={element.props.onWebXrCleanupPendingChange}
     />
-  ), [authority, element, layout, runtime]);
+  ), [authority, element, layout, modelBridge, runtime]);
 }
 
 export interface StudioBg3dRetainedOwnerRouteBridgeProps {

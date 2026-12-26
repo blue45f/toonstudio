@@ -382,8 +382,11 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
       fireEvent.click(screen.getByRole("checkbox", { name: /정류장/ }));
       fireEvent.click(screen.getByRole("button", { name: "인물에 배경 맞춤" }));
       fireEvent.change(screen.getByRole("searchbox", { name: "장면 검색" }), { target: { value: "오후의 커피" } });
-      fireEvent.click(screen.getByTestId("webtoon-stage-add-coffee-break"));
-      expect((await screen.findByRole("alert")).textContent).toContain("발판과 인물 가림");
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("webtoon-stage-add-coffee-break"));
+      });
+      expect(importer).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("alert").textContent).toContain("발판과 인물 가림");
       expect(importer.mock.calls[0][1][0].fitSetting).toBe("coffee-break");
       expect(screen.getByRole("checkbox", { name: /정류장/ }).getAttribute("aria-checked")).toBe("true");
       expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.step).toBe("choose");
