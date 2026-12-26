@@ -115,6 +115,39 @@ test("분산 워커 종료 직후 회수되지 않은 메모리는 재측정하�
   }
 });
 
+test("Core 최소 힙 확보 실패도 종료 후 제한된 메모리 회수 재측정을 거친다", async () => {
+  const input = { heapMb: 8192, maxBytes: 3 * MIB, maxActiveFiles: 180, runnerShard: { index: 2, count: 12 } };
+  const env = { CI: "1", TOONSTUDIO_TYPECHECK_HIGH_MEMORY_HEAP_MB: "12288",
+    TOONSTUDIO_TYPECHECK_HIGH_MEMORY_MAX_SOURCE_BYTES: String(12 * MIB) };
+  const budget = (available) => resolveRuntimeExecutionBudget(input, { env, isCi: true, totalMemoryBytes: 15701 * MIB,
+    processLimitBytes: Number((1n << 64n) - 1n), freeMemoryBytes: available * MIB, processAvailableBytes: available * MIB });
+  for (const [samples, expectedDelays, success] of [
+    [[1024, 14500], [100], true],
+    [[1024, 1024, 1024, 1024], [100, 400, 1000], false],
+  ]) {
+    const observed = [];
+    let live = false;
+    let spawned = 0;
+    const pool = createPersistentWorkerPool(budget(14500), "/fixture", {
+      refreshBudget() { assert.equal(live, false); assert.ok(samples.length); return budget(samples.shift()); },
+      async waitForRelease(ms) { assert.equal(live, false); observed.push(ms); },
+      spawnClient({ heapMb }) {
+        assert.equal(live, false); live = true; spawned += 1;
+        return { jobsCompleted: 0, async run() { return { memoryUsage: { rss: heapMb * MIB, heapUsed: heapMb * MIB } }; },
+          async close() { live = false; } };
+      },
+    });
+    try {
+      await pool.run({ phase: "inventory-preflight" });
+      if (success) await pool.run({ phase: "semantic" });
+      else await assert.rejects(pool.run({ phase: "semantic" }), /최소 힙/);
+      assert.deepEqual(observed, expectedDelays);
+      assert.equal(samples.length, 0);
+      assert.equal(spawned, success ? 2 : 1);
+    } finally { await pool.closeAll(); }
+  }
+});
+
 test("호스트 가용량은 Darwin의 회수 가능 페이지를 반영하고 raw free보다 작아지지 않는다", () => {
   const options = { platform: "darwin", freememFn: () => RAW_FREE_BYTES, execFileFn: () => DARWIN_VM_STAT };
   assert.equal(readHostAvailableMemoryBytes(options), 3 * GIB);
