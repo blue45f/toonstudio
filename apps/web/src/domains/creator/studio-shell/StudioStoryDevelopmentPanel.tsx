@@ -16,6 +16,7 @@ import {
   type StudioStoryDevelopmentDocument,
 } from "../planning/story-adaptation";
 import { previewStoryPanelCount } from "../planning/story-panel-count";
+import { panelSourceForChapter } from "../planning/story-panel-source";
 import { StudioCurrentPanelCount, StudioStoryPanelCount } from "../planning/StudioStoryPanelCount";
 import { nextChapterNumber, type StoryDraft } from "../planning/story-continuation";
 import { serializeStudioWriterRoomDocument } from "../studio-writer-room";
@@ -125,6 +126,7 @@ interface StoryDevelopmentProps {
   readonly focused?: boolean;
   readonly currentPanelCount?: number;
   readonly currentBeats?: readonly StudioStoryBeat[];
+  readonly children?: (chapter: StudioStoryChapter) => ReactNode;
   readonly onApplyBeats: (beats: readonly StudioStoryBeat[], mode: "replace" | "append") => boolean | void;
 }
 
@@ -132,7 +134,7 @@ export function StudioStoryDevelopmentPanel(props: StoryDevelopmentProps) {
   return <ProjectScript key={props.projectId} {...props} />;
 }
 
-function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats, currentPanelCount = currentBeats?.length ?? 0 }: StoryDevelopmentProps) {
+function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats, currentPanelCount = currentBeats?.length ?? 0, children }: StoryDevelopmentProps) {
   const bt = useBilingual("StudioStoryDevelopmentPanel");
   const [initial] = useState(() => loadDevelopment(projectId));
   const [development, setDevelopment] = useState(initial.development);
@@ -174,11 +176,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const plan = useMemo(() => preview && preview.beats.length !== rawPlan.beats.length
     ? resizeAdaptationPlan(rawPlan, preview) : rawPlan, [preview, rawPlan]);
   if (!chapter) return null;
-  const firstChapterId = development.chapters[0]?.id;
-  const chapterCount = currentBeats?.filter(beat => beat.sourceChapterId === chapter.id
-    || (!beat.sourceChapterId && chapter.id === firstChapterId)).length ?? 0;
-  const unplanned = currentBeats !== undefined && !chapterCount
-    && (development.chapters.length > 1 || currentBeats.length === 0 || currentBeats.some(beat => beat.sourceChapterId));
+  // 작품 전체에 추가한 컷을 첫 회차로 간주하면 조절·재분할 대상과 화면에 표시한 개수가 달라진다.
+  const chapterCount = currentBeats?.filter(beat => beat.sourceChapterId === chapter.id).length ?? 0;
+  const unplanned = currentBeats !== undefined && chapterCount === 0;
   const preferAppend = unplanned && currentPanelCount > 0;
   const openScriptCount = () => {
     const input = scriptCountRef.current;
@@ -266,9 +266,8 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   };
   const apply = (mode: ScriptPlanAction) => {
     if (!preview) return;
-    const beats = plan.beats.map(beat => ({
-      ...beat, sourceChapterId: chapter.id, ...(chapter.episodeId ? { episodeId: chapter.episodeId } : {}),
-    }));
+    const source = panelSourceForChapter(chapter);
+    const beats = plan.beats.map(beat => ({ ...beat, ...source }));
     if (mode === "chapter") {
       if (!currentBeats) return;
       const after = replanStudioChapter(currentBeats, chapter.id, beats, crypto.randomUUID());
@@ -339,7 +338,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
           </div>
   );
 
-  return (
+  return <>
     <section aria-labelledby="story-development-title" className="min-w-0 [word-break:keep-all]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="story-development-title" className="text-lg font-bold text-fg">{bt("내 대본", "My script")}</h2>
@@ -485,5 +484,6 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
         </div>
       </div>
     </section>
-  );
+    {children?.(chapter)}
+  </>;
 }
