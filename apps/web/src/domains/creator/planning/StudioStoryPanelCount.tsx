@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type Ref } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -7,7 +7,8 @@ import { StudioPanelCountInput } from "./StudioPanelCountInput";
 import { MAX_STORY_PANELS, minimumPanelCount, previewStoryPanelCount, replaceChapterPanels, type StoryPanelPreview } from "./story-panel-count";
 import type { StudioStoryBeat } from "./storyboard-planner";
 
-export function StudioStoryPanelCount({ beats, count, onChange, preview, label }: {
+export function StudioStoryPanelCount({ inputRef, beats, count, onChange, preview, label }: {
+  readonly inputRef?: Ref<HTMLInputElement>;
   readonly beats: readonly StudioStoryBeat[];
   readonly count: string;
   readonly onChange: (value: string) => void;
@@ -19,7 +20,7 @@ export function StudioStoryPanelCount({ beats, count, onChange, preview, label }
   const max = Math.max(MAX_STORY_PANELS, beats.length);
   const changed = preview && preview.beats.length !== beats.length;
   return <div className="min-w-0 space-y-2 [word-break:keep-all]">
-    <StudioPanelCountInput label={label} current={beats.length} min={min} max={max} count={count} onChange={onChange} />
+    <StudioPanelCountInput inputRef={inputRef} label={label} current={beats.length} min={min} max={max} count={count} onChange={onChange} />
     <p className="text-xs leading-relaxed text-fg-2">
       {bt(`늘릴 때는 대사 사이에 반응 컷을 넣고, 줄일 때는 같은 장면의 지문과 대사를 순서대로 묶어요. 장면마다 한 컷씩 최소 ${min}컷을 남겨요.`,
         `Add silent reactions or combine nearby action and dialogue in order. Keep at least one panel per scene (${min} total).`)}

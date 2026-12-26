@@ -153,6 +153,60 @@ for (const viewport of viewports) {
       await expect(editor.getByText("컷 계획 7컷 준비됨")).toBeVisible();
     });
 
+    test("새 회차에서 목표 컷 수로 바로 가고 앞 회차를 남긴 채 이어 붙인다", async ({ page }, info) => {
+      await page.goto("/studio/p/episode-panels/story?view=script&uiMode=focus", { waitUntil: "domcontentloaded" });
+      const editor = page.getByRole("region", { name: "내 대본" });
+      const script = editor.getByRole("textbox", { name: "대본", exact: true });
+      const previous = "장면 1 — 선착장\n소연이 밧줄을 푼다.\n장면 2 — 등대\n등대가 두 번 깜빡인다.";
+      await script.fill(previous);
+      const split = editor.locator("summary").filter({ hasText: "대본을 새 컷 계획으로 나누기" });
+      const target = editor.getByRole("spinbutton", { name: "이 대본으로 만들 컷 수" });
+      await split.click();
+      await target.fill("5");
+      await editor.getByRole("button", { name: "새 컷 계획으로 교체" }).click();
+      await editor.getByRole("button", { name: "확인하고 교체" }).click();
+      await expect(editor.getByText("컷 계획 5컷 준비됨")).toBeVisible();
+      await split.click();
+      await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
+      const draft = editor.getByRole("region", { name: "다음 화 초안" });
+      await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill("소연은 등대에서 보낸 신호에 답한다.");
+      await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      await draft.getByRole("button", { name: "새 회차로 추가" }).click();
+      const plan = editor.getByRole("button", { name: "이 회차 컷 나누기" });
+      await expect(plan).toBeVisible();
+      await expect(editor.getByRole("button", { name: "작품 전체 컷 수 조절" })).toBeVisible();
+      await plan.evaluate(element => element.scrollIntoView({ block: "center" }));
+      await checkPage(page, info, "새 회차 컷 나누기", '[aria-label="회차 초안과 컷 계획"]');
+      await plan.click();
+      await expect(target).toBeFocused();
+      await expect(target).toBeInViewport({ ratio: 1 });
+      await target.fill("9");
+      await expect(editor.getByText("컷 계획 5컷 준비됨")).toBeVisible();
+      await editor.getByRole("button", { name: "기존 계획 뒤에 추가" }).click();
+      await expect(editor.getByText("컷 계획 14컷 준비됨")).toBeVisible();
+      await expect(plan).toHaveCount(0);
+      const adjust = editor.getByRole("button", { name: "컷 수 조절", exact: true });
+      const scope = editor.getByRole("combobox", { name: "조절할 범위" });
+      const count = editor.getByRole("spinbutton", { name: "현재 계획의 목표 컷 수" });
+      await adjust.click();
+      await expect(scope).toHaveValue("chapter");
+      await expect(count).toHaveValue("9");
+      await count.fill("6");
+      await count.blur();
+      await scope.evaluate(element => element.scrollIntoView({ block: "center" }));
+      await checkPage(page, info, "두 번째 회차만 줄이기", '[aria-label="현재 컷 계획 조절"]');
+      await editor.getByRole("button", { name: "컷 수 적용" }).click();
+      await expect(editor.getByText("컷 계획 11컷 준비됨")).toBeVisible();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await adjust.click();
+      await expect(count).toHaveValue("6");
+      await editor.getByRole("button", { name: /^1화\s*초안/u }).click();
+      await expect(script).toHaveValue(previous);
+      await adjust.click();
+      await expect(scope).toHaveValue("chapter");
+      await expect(count).toHaveValue("5");
+    });
+
     test("두 탭에서 같은 대본을 고치면 경고를 화면 안에 표시하고 양쪽 편집을 보존한다", async ({ page, context }, info) => {
       const url = "/studio/p/episode-concurrent/story?view=script&uiMode=focus";
       const openScript = async (tab: Page) => {

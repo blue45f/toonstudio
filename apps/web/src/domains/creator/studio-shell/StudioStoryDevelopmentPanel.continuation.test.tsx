@@ -179,6 +179,31 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(localStorage.getItem(key)).toBe(damaged);
   });
 
+  it("계획이 없는 회차에서는 그 대본의 목표 컷 수로 이동하고 다른 화의 컷은 건드리지 않는다", async () => {
+    render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" focusedStory />);
+    await screen.findByRole("button", { name: "컷 수 조절" });
+    const read = () => readStudioProjectFeatureSuite(localStorage, projectId)?.storyBeats ?? [];
+    const before = read();
+    await preview();
+    fireEvent.click(button("새 회차로 추가"));
+    expect(screen.queryByRole("button", { name: "컷 수 조절" })).toBeNull();
+    expect(button("작품 전체 컷 수 조절")).toBeDefined();
+    fireEvent.click(button("이 회차 컷 나누기"));
+    const target = screen.getByLabelText("이 대본으로 만들 컷 수");
+    expect(target.closest("details")?.open).toBe(true);
+    expect(document.activeElement).toBe(target);
+    fireEvent.change(target, { target: { value: "9" } });
+    expect(read()).toEqual(before);
+    fireEvent.click(button("기존 계획 뒤에 추가"));
+    const after = read();
+    expect(after.slice(0, before.length)).toEqual(before);
+    expect(after).toHaveLength(before.length + 9);
+    expect(screen.queryByRole("button", { name: "이 회차 컷 나누기" })).toBeNull();
+    fireEvent.click(button("컷 수 조절"));
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "조절할 범위" }).value).toBe("chapter");
+    expect(screen.getByLabelText<HTMLInputElement>("현재 계획의 목표 컷 수").value).toBe("9");
+  });
+
   it("새 회차를 기존 계획 뒤에 붙인 다음 그 회차만 늘리고 창을 닫았다 열어도 되돌린다", async () => {
     render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" />);
     await screen.findByRole("button", { name: "컷 수 조절" });
