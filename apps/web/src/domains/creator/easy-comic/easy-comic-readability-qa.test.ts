@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
+import { getFreeAiRuntimeBudgetSnapshot, resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
 import { getUserAiSnapshot, lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION, type UserAiConfiguration } from "@/shared/ai/user-ai-types";
 
@@ -217,6 +217,23 @@ describe("Gemini Free Tier 비전 점검 어댑터", () => {
     expect(availability.available).toBe(false);
     expect(availability.reason).toBe("paid-blocked");
     expect(availability.paidOverageBlocked).toBe(true);
+  });
+
+  it("연결 기본 모델이 달라도 비전용 Flash 예산으로만 조회·예약·응답을 기록한다", async () => {
+    const base = makeGeminiConfig("provider-free-tier", TEST_GEMINI_FREE_KEY);
+    const configured = { ...base.connections[0]!, textModel: "gemini-2.5-pro" };
+    const config = { ...base, connections: [configured] };
+    const actual = { ...configured, textModel: GEMINI_VISION_FREE_MODEL };
+    const project = createStarterEasyComicProject("four-cut-grid");
+    const fetchMock = vi.fn(async () => {
+      expect(getFreeAiRuntimeBudgetSnapshot(actual).requests).toBe(1);
+      return new Response("quota", { status: 429 });
+    });
+    const result = await runGeminiFreeVisionReadabilityAudit({ panel: project.panels[0]!, characters: project.characters, formatId: project.formatId, panelImageBase64:"AQID", configuration: config, fetchImpl: fetchMock as unknown as typeof fetch });
+    expect(result.status).toBe("quota-blocked");
+    expect(resolveGeminiFreeVisionAvailability(config).reason).toBe("budget-blocked");
+    expect(getFreeAiRuntimeBudgetSnapshot(configured).requests).toBe(0);
+    expect(getFreeAiRuntimeBudgetSnapshot(configured).blockedReason).toBeNull();
   });
 
   it("본인 무료 Gemini 키 등록 시 gemini-2.5-flash · maxOutputTokens <= 320으로 비전 점검을 실행하고 429 시 유료 전환 없이 차단한다", async () => {

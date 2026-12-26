@@ -396,8 +396,8 @@ function findGeminiConnection(configuration: UserAiConfiguration): { readonly fr
 export function resolveGeminiFreeVisionAvailability(configuration: UserAiConfiguration = getUserAiSnapshot().configuration, now = Date.now()): GeminiFreeKeyResolution {
   const { free, paidOnly } = findGeminiConnection(configuration);
   if (!free) return { available: false, reason: paidOnly ? "paid-blocked" : "no-key", connectionId: paidOnly?.id ?? null, model: GEMINI_VISION_FREE_MODEL, maxOutputTokens: GEMINI_VISION_MAX_OUTPUT_TOKENS, paidOverageBlocked: true, noticeKo: paidOnly ? `유료 청구 키는 자동 차단돼요 · ${NO_GEMINI_KEY_NOTICE_KO}` : NO_GEMINI_KEY_NOTICE_KO, remainingRequests: null };
-  const budget = getFreeAiRuntimeBudgetSnapshot(free, now);
-  if (budget.blockedReason || (budget.remainingRequests !== null && budget.remainingRequests <= 0)) return { available: false, reason: "budget-blocked", connectionId: free.id, model: GEMINI_VISION_FREE_MODEL, maxOutputTokens: GEMINI_VISION_MAX_OUTPUT_TOKENS, paidOverageBlocked: true, noticeKo: "Gemini 무료 일일 안전 한도에 도달해 유료 초과 과금 없이 차단했어요.", remainingRequests: 0 };
+  const budget = getFreeAiRuntimeBudgetSnapshot({ ...free, textModel: GEMINI_VISION_FREE_MODEL }, now);
+  if (budget.blockedReason || (budget.remainingRequests !== null && budget.remainingRequests <= 0) || (budget.remainingReservedTokens !== null && budget.remainingReservedTokens <= 0)) return { available: false, reason: "budget-blocked", connectionId: free.id, model: GEMINI_VISION_FREE_MODEL, maxOutputTokens: GEMINI_VISION_MAX_OUTPUT_TOKENS, paidOverageBlocked: true, noticeKo: "Gemini 무료 일일 안전 한도에 도달해 유료 초과 과금 없이 차단했어요.", remainingRequests: 0 };
   return { available: true, reason: "ready", connectionId: free.id, model: GEMINI_VISION_FREE_MODEL, maxOutputTokens: GEMINI_VISION_MAX_OUTPUT_TOKENS, paidOverageBlocked: true, noticeKo: `본인 Gemini 무료 키 연결됨 · ${GEMINI_VISION_FREE_MODEL} (출력 <= ${GEMINI_VISION_MAX_OUTPUT_TOKENS}토큰 · 유료 초과 차단)`, remainingRequests: budget.remainingRequests };
 }
 

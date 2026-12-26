@@ -13,6 +13,7 @@ import {
   MANAGED_FREE_MAX_OUTPUT_TOKENS,
   MANAGED_FREE_MAX_RESPONSE_BYTES,
   recordFreeAiRuntimeResponse,
+  reserveGeminiNativeFreeAiRequest,
 } from "./free-ai-runtime-budget";
 import { generativeAiOffMessage, isGenerativeAiOffError } from "./generative-ai-switch";
 import { readBoundedResponseBytes } from "./user-ai-bounded-read";
@@ -149,7 +150,7 @@ export async function callGeminiNativeGenerateContent<TJson = unknown>(
   if (!apiKey) return failResult("no-key", endpoint, model, 0, costPolicy, true, "등록된 Gemini API 키가 없어요.");
   if (options.parts.length === 0) return failResult("invalid-connection", endpoint, model, 0, costPolicy, true, "전송할 요청 콘텐츠가 비어 있어요.");
 
-  const resolvedConnection: UserAiConnection = { ...connection, apiKey };
+  const resolvedConnection: UserAiConnection = { ...connection, apiKey, textModel: model };
   if (isUserByok) {
     if (options.allowUserFundedByok !== true) {
       return failResult("paid-blocked", endpoint, model, 0, costPolicy, true, "유료 BYOK 키는 명시적 허용(allowUserFundedByok) 없이 자동 호출되지 않아요.");
@@ -187,6 +188,15 @@ export async function callGeminiNativeGenerateContent<TJson = unknown>(
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchFn !== "function") {
     return failResult("network-error", endpoint, model, maxOutputTokens, costPolicy, paidOverageBlocked, "현재 환경에서 네트워크 요청(fetch)을 사용할 수 없어요.");
+  }
+
+  if (isFreeTier) {
+    try {
+      await reserveGeminiNativeFreeAiRequest(resolvedConnection, body, maxOutputTokens, now);
+    } catch (error) {
+      return failResult("budget-blocked", endpoint, model, maxOutputTokens, costPolicy, true,
+        redactGeminiSecret(error instanceof Error ? error.message : "Gemini 무료 예산을 예약할 수 없어요.", apiKey));
+    }
   }
 
   try {

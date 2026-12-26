@@ -489,6 +489,47 @@ export async function guardFreeAiRuntimeRequest(
     ? { body, reservedTokens: 0, maxOutputTokens: 0 }
     : prepareManagedBody(connection, body);
 
+  return reserveManagedFreeBudget(connection, prepared, now);
+}
+
+/** Native Gemini 호출도 동일한 일일 원장을 사용한다. 공급자 토큰의 정확한 계측값은 아니다.
+ * 인라인 이미지의 Base64 전송 문자열은 토큰 수가 아니므로 이미지당 별도 보수적 예약량을 더한다.
+ * 호출자는 기존 Native 본문·응답 크기와 출력 토큰 제한을 계속 적용해야 한다.
+ */
+export async function reserveGeminiNativeFreeAiRequest(
+  connection: UserAiConnection,
+  body: unknown,
+  maxOutputTokens: number,
+  now = Date.now(),
+): Promise<void> {
+  if (connection.costPolicy !== "provider-free-tier") return;
+  const url = new URL(connection.baseUrl);
+  if (url.protocol !== "https:" || url.hostname !== "generativelanguage.googleapis.com"
+      || url.port || url.username || url.password || url.search || url.hash) {
+    throw new Error("Gemini 공식 HTTPS 연결만 무료 Native 요청을 예약할 수 있어요.");
+  }
+  if (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens <= 0
+      || maxOutputTokens > MANAGED_FREE_MAX_OUTPUT_TOKENS) {
+    throw new Error("무료 Gemini 출력 토큰 상한을 확인해 주세요.");
+  }
+  let imageTokens = 0;
+  const textBody = JSON.stringify(body, (key, value: unknown) => {
+    if (key === "inlineData" && value && typeof value === "object" && "data" in value && typeof value.data === "string") {
+      // 1280px 비전 이미지용 앱 자체 안전 예약. 이미지 크기는 기존 Native 본문 제한으로 검증한다.
+      imageTokens += 4096;
+      return { ...value, data: "" };
+    }
+    return value;
+  });
+  const estimatedInputTokens = Math.max(1, Math.ceil(new TextEncoder().encode(textBody).byteLength / 2)) + imageTokens;
+  await reserveManagedFreeBudget(connection, { body, reservedTokens: estimatedInputTokens + maxOutputTokens, maxOutputTokens }, now);
+}
+
+function reserveManagedFreeBudget(
+  connection: UserAiConnection,
+  prepared: { body: unknown; reservedTokens: number; maxOutputTokens: number },
+  now: number,
+): Promise<GuardedFreeAiRequest> {
   return withBudgetLock(() => {
     const ledger = readLedger();
     const scope = ledgerScope(connection);
