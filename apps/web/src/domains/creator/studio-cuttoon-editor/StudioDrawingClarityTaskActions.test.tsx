@@ -78,6 +78,19 @@ describe("그리기 더보기의 시각 진입과 전체 기능 보존", () => {
     expect(run).toHaveBeenLastCalledWith(actions[6]);
   });
 
+  it.each(["컷 수 조절", "컷수", "컷 줄이기", "컷 늘리기", "컷 수 줄이기", "컷수 늘리기", "컷 개수", "Adjust panel count", "Fewer panels", "More panels"])(
+    "‘%s’로 검색하면 지금 쓸 수 있는 컷 도구를 한 번만 보여 준다", query => {
+      const { actions, run } = fixture();
+      const view = render(<StudioDrawingClarityTaskActions actions={actions} run={run} />);
+      fireEvent.change(screen.getByRole("searchbox"), { target: { value: query } });
+      expect(run).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "컷 넣기" }));
+      expect(run).toHaveBeenCalledExactlyOnceWith(actions.find(action => action.id === "cut"));
+      view.rerender(<StudioDrawingClarityTaskActions actions={actions.filter(action => action.id !== "cut")} run={run} />);
+      expect(screen.queryByRole("button", { name: "컷 넣기" })).toBeNull();
+    },
+  );
+
   it("접힌 나머지 도구도 검색하며 비활성 필터 사유와 실제 실행 경계를 유지한다", () => {
     const { actions, run } = fixture();
     const onSelect = vi.fn(), onDisabledSelect = vi.fn();
