@@ -6,11 +6,59 @@
  */
 import { normalizeRectGeometry, type Rect } from "./studio-object-selection-geometry";
 
-export * from "./studio-object-selection-geometry";
-export * from "./studio-object-selection-layout";
-export * from "./studio-object-selection-marquee";
-export * from "./studio-object-selection-pick";
-export * from "./studio-object-selection-set";
+export {
+  STUDIO_SELECTION_GEOMETRY_EPSILON,
+  inflateRect,
+  normalizeRectGeometry,
+  rectContainsPoint,
+  rectContainsRect,
+  rectIntersectionArea,
+  rectOverlapRatio,
+  rectsIntersect,
+} from "./studio-object-selection-geometry";
+export type {
+  Rect,
+} from "./studio-object-selection-geometry";
+export {
+  computeAlignDeltas,
+  computeDistributeDeltas,
+  computeEqualGapDeltas,
+  unionBounds,
+} from "./studio-object-selection-layout";
+export type {
+  AlignDelta,
+  AlignMode,
+  DistributeMode,
+  GapDistributeMode,
+} from "./studio-object-selection-layout";
+export {
+  isMeaningfulMarquee,
+  marqueeDragDirection,
+  normalizeMarqueeRect,
+  resolveMarqueeHitMode,
+  selectIdsByMarquee,
+} from "./studio-object-selection-marquee";
+export type {
+  MarqueeDragDirection,
+  MarqueeHitMode,
+  MarqueeSelectionOptions,
+} from "./studio-object-selection-marquee";
+export {
+  pickObjectIdAtPoint,
+  pickObjectIdsAtPoint,
+} from "./studio-object-selection-pick";
+export type {
+  PointPickOptions,
+} from "./studio-object-selection-pick";
+export {
+  combineSelectionIds,
+  cycleSelectionCandidate,
+  invertSelectionIds,
+  selectIdRange,
+} from "./studio-object-selection-set";
+export type {
+  SelectionSetOperation,
+} from "./studio-object-selection-set";
 
 export type CanvasPlacementFootprint = {
   width: number;

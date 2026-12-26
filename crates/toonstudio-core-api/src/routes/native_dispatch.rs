@@ -260,33 +260,52 @@ pub(super) fn route_request(
         return strangler_proxy::handle_with_mode(req, ctx, &state.config, rust_db_auth);
     }
 
-    if rust_db_auth {
-        if let Some(limited) = state.rate_limiter.peek_authenticated_request_now(
+    let prepared_bucket = if rust_db_auth {
+        let prepared = state.rate_limiter.prepare_authenticated_bucket(
             req,
             auth_user_id,
             client_ip.as_deref(),
-        ) {
-            return Ok(limited);
+        );
+        if let Some((policy, key)) = prepared {
+            if let Some(limited) =
+                state
+                    .rate_limiter
+                    .peek_prepared(policy, key, crate::crypto::unix_timestamp_ms())
+            {
+                return Ok(limited);
+            }
         }
-    }
+        prepared
+    } else {
+        None
+    };
 
-    match route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth) {
-        Ok(Some(res)) => {
-            if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
+    let finish_limit = |prepared: Option<(
+        shared_rate_limit::RateLimitPolicy,
+        [u8; 32],
+    )>| {
+        match prepared {
+            Some((policy, key)) => state
+                .rate_limiter
+                .check_prepared(policy, key, crate::crypto::unix_timestamp_ms())
+                .into_response(),
+            None => state.rate_limiter.check_authenticated_request_now(
                 req,
                 auth_user_id,
                 client_ip.as_deref(),
-            ) {
+            ),
+        }
+    };
+
+    match route_native_request(req, ctx, pg_auth_user, peer, state, rust_db_auth) {
+        Ok(Some(res)) => {
+            if let Some(limited) = finish_limit(prepared_bucket) {
                 return Ok(limited);
             }
             Ok(res)
         }
         Err(err) => {
-            if let Some(limited) = state.rate_limiter.check_authenticated_request_now(
-                req,
-                auth_user_id,
-                client_ip.as_deref(),
-            ) {
+            if let Some(limited) = finish_limit(prepared_bucket) {
                 return Ok(limited);
             }
             Err(err)

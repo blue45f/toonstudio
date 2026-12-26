@@ -1,8 +1,10 @@
 //! 서버 환경변수 및 Fail-Closed 기동 설정 로더 (`apps/api/src/config/*` 계약 일치).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashSet};
 use std::fmt;
+use std::net::IpAddr;
 
+use crate::aes_gcm::DerivedSessionCrypto;
 use crate::pg_read::{parse_pool_max, PgReadSettings};
 use crate::pg_tls::{
     load_root_cert_store, parse_cert_sha256_pin, parse_connection_mode, parse_pg_dsn,
@@ -94,6 +96,90 @@ impl ConfigError {
 
 impl std::error::Error for ConfigError {}
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrustedIpHeader {
+    CfConnectingIp,
+    XRealIp,
+    XForwardedFor,
+}
+
+impl TrustedIpHeader {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::CfConnectingIp => "cf-connecting-ip",
+            Self::XRealIp => "x-real-ip",
+            Self::XForwardedFor => "x-forwarded-for",
+        }
+    }
+}
+
+/// 기동 시 1회 파싱해 매 요청 `std::env::var`(`ENV_LOCK`) 및 `HashSet` 재할당을 제거하는 속도 제한 신뢰 설정.
+#[derive(Debug, Clone)]
+pub struct RateLimitEnvConfig {
+    pub edge_client_ip_enabled: bool,
+    pub trusted_proxy_enabled: bool,
+    pub trusted_proxy_ips: HashSet<IpAddr>,
+    pub trusted_client_ip_header: Option<TrustedIpHeader>,
+    pub trusted_proxy_max_hops: Option<usize>,
+}
+
+impl Default for RateLimitEnvConfig {
+    fn default() -> Self {
+        Self {
+            edge_client_ip_enabled: false,
+            trusted_proxy_enabled: false,
+            trusted_proxy_ips: HashSet::new(),
+            trusted_client_ip_header: None,
+            trusted_proxy_max_hops: Some(8),
+        }
+    }
+}
+
+impl RateLimitEnvConfig {
+    pub fn from_env_fn<F: Fn(&str) -> Option<String>>(get: &F) -> Self {
+        let edge_client_ip_enabled = get("AUTH_EDGE_CLIENT_IP_ENABLED").as_deref() == Some("true");
+        let trusted_proxy_enabled = get("AUTH_TRUSTED_PROXY_ENABLED").as_deref() == Some("true");
+        let trusted_proxy_ips = if trusted_proxy_enabled {
+            get("AUTH_TRUSTED_PROXY_IPS")
+                .filter(|raw| !raw.trim().is_empty())
+                .and_then(|raw| raw.split(',').map(parse_canonical_ip_addr).collect())
+                .unwrap_or_default()
+        } else {
+            HashSet::new()
+        };
+        let trusted_client_ip_header = match get("AUTH_TRUSTED_CLIENT_IP_HEADER").as_deref() {
+            Some("cf-connecting-ip") => Some(TrustedIpHeader::CfConnectingIp),
+            Some("x-real-ip") => Some(TrustedIpHeader::XRealIp),
+            Some("x-forwarded-for") => Some(TrustedIpHeader::XForwardedFor),
+            _ => None,
+        };
+        let trusted_proxy_max_hops = match get("AUTH_TRUSTED_PROXY_MAX_FORWARDED_HOPS") {
+            Some(ref raw) if !raw.trim().is_empty() => raw
+                .trim()
+                .parse::<usize>()
+                .ok()
+                .filter(|n| (1..=32).contains(n)),
+            _ => Some(8),
+        };
+        Self {
+            edge_client_ip_enabled,
+            trusted_proxy_enabled,
+            trusted_proxy_ips,
+            trusted_client_ip_header,
+            trusted_proxy_max_hops,
+        }
+    }
+}
+
+fn parse_canonical_ip_addr(raw: &str) -> Option<IpAddr> {
+    let trimmed = raw.trim();
+    let unbracketed = trimmed
+        .strip_prefix('[')
+        .and_then(|s| s.strip_suffix(']'))
+        .unwrap_or(trimmed);
+    unbracketed.parse::<IpAddr>().ok().map(|addr| addr.to_canonical())
+}
+
 #[derive(Debug, Clone)]
 pub struct ServerConfig {
     pub furniture_storage: Option<crate::routes::space_decoration::Storage>,
@@ -104,7 +190,15 @@ pub struct ServerConfig {
     pub port: u16,
     pub node_env: String,
     pub edge_origin_secret: Option<Vec<u8>>,
+    /// 세션 서명·검증 비밀키.
+    ///
+    /// 불변식: `session_crypto`는 반드시 이 값에서 파생되어야 한다. 런타임/테스트에서
+    /// 비밀키를 교체할 때는 두 필드가 어긋나지 않도록 [`Self::set_auth_session_secret`]을 사용한다.
     pub auth_session_secret: String,
+    /// `auth_session_secret`에서 기동 시 1회 파생한 세션 쿠키 AES-256-GCM 컨텍스트.
+    pub session_crypto: DerivedSessionCrypto,
+    pub rate_limit_env: RateLimitEnvConfig,
+    pub has_database_url: bool,
     pub runtime_role: ApiRuntimeRole,
     pub cors_allowed_origins: BTreeSet<String>,
     pub legacy_api_upstream_url: Option<String>,
@@ -120,6 +214,12 @@ pub struct ServerConfig {
 impl ServerConfig {
     pub fn is_production(&self) -> bool {
         self.node_env == "production"
+    }
+
+    pub fn set_auth_session_secret(&mut self, secret: impl Into<String>) {
+        let next = secret.into();
+        self.session_crypto = DerivedSessionCrypto::from_secret(&next);
+        self.auth_session_secret = next;
     }
 
     pub fn use_native_realtime(&self) -> bool {
@@ -190,6 +290,11 @@ impl ServerConfig {
             ));
         }
 
+        let session_crypto = DerivedSessionCrypto::from_secret(&auth_session_secret);
+        let rate_limit_env = RateLimitEnvConfig::from_env_fn(&get);
+        let has_database_url = get("DATABASE_URL")
+            .is_some_and(|v| !v.trim().is_empty());
+
         Ok(Self {
             furniture_storage: crate::routes::space_decoration::Storage::from_env(&get),
             incidents: crate::routes::incidents::Config::from_env(&get),
@@ -200,6 +305,9 @@ impl ServerConfig {
             node_env,
             edge_origin_secret,
             auth_session_secret,
+            session_crypto,
+            rate_limit_env,
+            has_database_url,
             runtime_role,
             cors_allowed_origins,
             legacy_api_upstream_url,

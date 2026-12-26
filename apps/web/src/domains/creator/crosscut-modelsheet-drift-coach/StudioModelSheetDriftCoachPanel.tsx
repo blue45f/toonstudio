@@ -18,7 +18,7 @@ import { useDriftCopy } from "./use-drift-copy";
 import {
   DRIFT_METRIC_KEYS, DRIFT_METRIC_META, HAIR_PART_OPTIONS, MODEL_SHEET_ARCHETYPES,
   applyCutCorrection, auditEpisodeModelSheetDrift, auditSingleCutDrift, createDriftCoachSession,
-  exportDriftReportJson, exportDriftReportMarkdown, getAccessoryMeta, getHairPartMeta,
+  getAccessoryMeta, getHairPartMeta,
   getModelSheetSpec, previewCutCorrection, proposeCutDriftCorrectionsTop3,
   revertAllCutCorrections, revertCutCorrection, selectDriftCoachCut, simulateCutMetricUpdate,
   type CutCorrectionCandidate, type CutDriftAudit, type CutDriftSeverity,
@@ -26,6 +26,7 @@ import {
   type EpisodeModelSheetAuditReport, type HairPartSide, type ModelSheetAccessoryId,
   type ModelSheetArchetypeId, type ModelSheetSpec,
 } from "./modelsheet-drift-engine";
+import { exportDriftReportJson, exportDriftReportMarkdown } from "./drift-report-export";
 
 import { resolveJosa } from "@/shared/lib/resolve-josa";
 

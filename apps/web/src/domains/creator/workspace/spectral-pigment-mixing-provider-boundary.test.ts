@@ -15,7 +15,19 @@ const file = ts.createSourceFile(
   ts.ScriptKind.TS,
 );
 
-function analyze() {
+const contractUrl = new URL("./spectral-pigment-mixing-contract.ts",
+  import.meta.url,
+);
+const contractSource = readFileSync(contractUrl, "utf8");
+const contractFile = ts.createSourceFile(
+  contractUrl.pathname,
+  contractSource,
+  ts.ScriptTarget.Latest,
+  true,
+  ts.ScriptKind.TS,
+);
+
+function analyze(targetFile: ts.SourceFile = file) {
   const imports: string[] = [];
   const identifiers = new Set<string>();
   const exported = new Set<string>();
@@ -45,11 +57,11 @@ function analyze() {
           && node.expression.name.text === "now"
         )
       )
-    ) nondeterministicCalls.push(node.expression.getText(file));
+    ) nondeterministicCalls.push(node.expression.getText(targetFile));
     ts.forEachChild(node, visit);
   }
 
-  for (const statement of file.statements) {
+  for (const statement of targetFile.statements) {
     if (
       (
         ts.isFunctionDeclaration(statement)
@@ -62,17 +74,33 @@ function analyze() {
         (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
       )
     ) exported.add(statement.name.text);
+    if (
+      ts.isExportDeclaration(statement)
+      && statement.exportClause
+      && ts.isNamedExports(statement.exportClause)
+    ) {
+      for (const element of statement.exportClause.elements) {
+        exported.add(element.name.text);
+      }
+    }
   }
-  visit(file);
+  visit(targetFile);
   return { imports, identifiers, exported, nondeterministicCalls };
 }
 
-const analysis = analyze();
+const analysis = analyze(file);
+const contractAnalysis = analyze(contractFile);
 
 describe("Studio spectral pigment clean-room boundary", () => {
   it("depends only on the shared content hash primitive", () => {
-    expect(analysis.imports).toEqual(["../studio-sha256"]);
+    expect(analysis.imports).toEqual([
+      "../studio-sha256",
+      "./spectral-pigment-mixing-contract",
+      "./spectral-pigment-mixing-contract",
+    ]);
+    expect(contractAnalysis.imports).toEqual([]);
     expect(source).not.toMatch(/\b(?:rebelle|corel|painter|vendor)\b/iu);
+    expect(contractSource).not.toMatch(/\b(?:rebelle|corel|painter|vendor)\b/iu);
   });
 
   it("is renderer neutral, deterministic and typed-array based", () => {
@@ -111,7 +139,7 @@ describe("Studio spectral pigment clean-room boundary", () => {
     for (const name of expected) {
       expect(analysis.exported.has(name), name).toBe(true);
     }
-    expect(source).toContain('"kubelka-munk-two-flux-spectral"');
+    expect(`${source}\n${contractSource}`).toContain('"kubelka-munk-two-flux-spectral"');
     expect(source).toContain('"kubelka-munk-two-flux-unit-scattering"');
     expect(source).toContain('"cie-1931-2deg-analytic-fit"');
   });

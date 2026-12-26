@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { DEFAULT_EXPORT_DURATION_SEC, DEFAULT_OPFS_FREE_MB, DEFAULT_PARALLEL_WAVE_SLOTS,
-  buildShaderWebCodecsPlan, exportShaderWebCodecsManifestJson, getExportPreset, getCodecProfile,
+  buildShaderWebCodecsPlan, getExportPreset, getCodecProfile,
   type ShaderWebCodecsCombinedInput, type ShaderWebCodecsCombinedPlan, type ExportPresetId, type WebCodecsCodecId } from "./shader-prewarm-webcodecs-engine";
+import { exportShaderWebCodecsManifestJson } from "./shader-codecs-manifest";
 import type { StudioShaderPrewarmWebCodecsPanelProps } from "./StudioShaderPrewarmWebCodecsPanel";
 import { useExampleNotification } from "./use-shader-codecs-notification";
 import { useExampleCopy } from "./use-shader-codecs-copy";

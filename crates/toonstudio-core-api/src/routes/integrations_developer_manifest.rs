@@ -76,7 +76,7 @@ mod tests {
         response
             .headers
             .iter()
-            .find_map(|(key, value)| key.eq_ignore_ascii_case(name).then_some(value.as_str()))
+            .find_map(|(key, value)| key.eq_ignore_ascii_case(name).then_some(value.as_ref()))
     }
 
     #[test]

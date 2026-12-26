@@ -200,7 +200,7 @@ pub(super) fn resp_json(res: &HttpResponse) -> Value {
 }
 
 pub(super) fn resp_header<'a>(res: &'a HttpResponse, name: &str) -> Option<&'a str> {
-    res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_str())
+    res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case(name)).map(|(_, v)| v.as_ref())
 }
 
 pub(super) fn extract_set_cookie(res: &HttpResponse, name: &str) -> Option<(String, String)> {
@@ -208,7 +208,7 @@ pub(super) fn extract_set_cookie(res: &HttpResponse, name: &str) -> Option<(Stri
     for (k, v) in &res.headers {
         if k.eq_ignore_ascii_case("set-cookie") {
             if let Some(rest) = v.strip_prefix(&prefix) {
-                return Some((rest.split(';').next().unwrap_or("").to_string(), v.clone()));
+                return Some((rest.split(';').next().unwrap_or("").to_string(), v.to_string()));
             }
         }
     }

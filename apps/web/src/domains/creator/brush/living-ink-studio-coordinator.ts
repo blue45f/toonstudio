@@ -110,6 +110,20 @@ function requireSimulationAck(
   return result;
 }
 
+function cloneAuthoritativeSample(
+  sample: StudioLivingInkAuthoritativeSample,
+): StudioLivingInkAuthoritativeSample {
+  const copy: { x: number; y: number; pressure: number; timeMs: number; tiltX?: number; tiltY?: number } = {
+    x: sample.x,
+    y: sample.y,
+    pressure: sample.pressure,
+    timeMs: sample.timeMs,
+  };
+  if (sample.tiltX !== undefined) copy.tiltX = sample.tiltX;
+  if (sample.tiltY !== undefined) copy.tiltY = sample.tiltY;
+  return copy;
+}
+
 function cloneOperations(
   operations: readonly StudioLivingInkOperation[],
 ): StudioLivingInkOperation[] {
@@ -431,7 +445,9 @@ export class StudioLivingInkStudioCoordinator {
       this.#options.onCapacityDiagnostic?.(active.failed.message);
       return false;
     }
-    active.pendingSamples.push(...structuredClone(samples));
+    for (let i = 0; i < samples.length; i += 1) {
+      active.pendingSamples.push(cloneAuthoritativeSample(samples[i]!));
+    }
     return this.#flushCanonicalSampleChunks(active, false);
   }
 
@@ -477,7 +493,7 @@ export class StudioLivingInkStudioCoordinator {
         ? omitRepeatedAnchor(rawOperation, active.lastAuthoritativeSample)
         : rawOperation;
       this.#workingJournal.push(operation);
-      active.lastAuthoritativeSample = structuredClone(chunk[chunk.length - 1]!);
+      active.lastAuthoritativeSample = cloneAuthoritativeSample(chunk[chunk.length - 1]!);
       active.operationCount += 1;
       this.#enqueueOperation(active, operation, "interactive");
     }

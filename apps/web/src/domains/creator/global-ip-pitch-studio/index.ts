@@ -24,8 +24,6 @@ export {
   createPitchBibleStarter,
   createPitchEstimateRange,
   detectExaggerationMatches,
-  exportPitchBibleJson,
-  exportPitchBibleMarkdown,
   formatEstimateRangeLabel,
   validateLoglineLength,
   type CompReferenceEntry,
@@ -70,6 +68,10 @@ export {
   type SlideReadinessSummary,
   type WorldRuleItem,
 } from "./global-ip-pitch-engine";
+export {
+  exportPitchBibleJson,
+  exportPitchBibleMarkdown,
+} from "./pitch-output";
 
 export {
   StudioGlobalIpPitchPanel,

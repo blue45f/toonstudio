@@ -408,34 +408,3 @@ export class SoaSceneGraph {
     return out;
   }
 }
-
-export {
-  applyGroupRigidTransform,
-  hitTestMarqueeObb,
-  hitTestPointObb,
-  type GroupRigidTransformInput,
-  type GroupRigidTransformResult,
-  type MarqueeRect,
-  type ObbHitTestOptions,
-  type ObbMarqueeOptions,
-  type ObbPointHitResult,
-} from "./soa-obb-hit-test-and-transform";
-
-export {
-  BINARY_DELTA_MAGIC,
-  BINARY_DELTA_VERSION,
-  BinaryDeltaHistoryRing,
-  DELTA_FLOAT_PAYLOAD_SIZE,
-  DELTA_META_PAYLOAD_SIZE,
-  captureSoaNodeStates,
-  computeFnv1a32,
-  deserializeBinaryDeltaStep,
-  mergeRemoteBinaryDeltaConflictFree,
-  serializeBinaryDeltaStep,
-  type BinaryDeltaDecodeErrorCode,
-  type BinaryDeltaDecodeResult,
-  type BinaryDeltaStep,
-  type ConflictFreeMergeOptions,
-  type ConflictFreeMergeResult,
-  type NodeStateCapture,
-} from "./soa-binary-delta-history";

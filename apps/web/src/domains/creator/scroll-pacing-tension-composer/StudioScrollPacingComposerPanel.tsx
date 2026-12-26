@@ -19,7 +19,7 @@ import {
   BEAT_ROLE_LABELS, MAX_DIALOGUE_CHARS, MAX_GUTTER_PX, MAX_PANEL_HEIGHT_PX, MAX_TENSION_SCORE,
   MIN_DIALOGUE_CHARS, MIN_GUTTER_PX, MIN_PANEL_HEIGHT_PX, MIN_TENSION_SCORE,
   SCROLL_PACING_PRESETS, SHOT_SCALE_OPTIONS, applyScrollPacingProposal, auditScrollTensionCurve,
-  createScrollPacingSession, exportScrollPacingJson, exportScrollPacingMarkdown,
+  createScrollPacingSession,
   getScrollPacingPreset, getShotScaleMeta, previewScrollPacingProposal,
   proposeScrollPacingAdjustmentsTop3, revertAllPacingAdjustments, revertLastPacingAdjustment,
   selectScrollPacingCut, updateCutPacingMetrics,
@@ -27,6 +27,7 @@ import {
   type ScrollPacingSessionState, type ScrollPacingSeverity, type ScrollShotScale,
   type ScrollTensionAuditReport,
 } from "./scroll-pacing-composer-engine";
+import { exportScrollPacingJson, exportScrollPacingMarkdown } from "./pacing-report-export";
 
 export interface StudioScrollPacingComposerPanelProps {
   readonly initialPresetId?: ScrollPacingPresetId;

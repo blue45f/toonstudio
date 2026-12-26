@@ -34,6 +34,7 @@ pub struct RustDbStorage {
     fail_next_writes: AtomicUsize,
     poisoned: AtomicBool,
     r2_durability: Option<r2_durability::R2DurabilityHandle>,
+    domain_revisions: Mutex<std::collections::HashMap<String, i64>>,
 }
 
 impl RustDbStorage {
@@ -49,6 +50,7 @@ impl RustDbStorage {
             fail_next_writes: AtomicUsize::new(0),
             poisoned: AtomicBool::new(false),
             r2_durability: None,
+            domain_revisions: Mutex::new(std::collections::HashMap::new()),
         })
     }
 
@@ -68,6 +70,7 @@ impl RustDbStorage {
             fail_next_writes: AtomicUsize::new(0),
             poisoned: AtomicBool::new(false),
             r2_durability: None,
+            domain_revisions: Mutex::new(std::collections::HashMap::new()),
         })
     }
 
@@ -121,7 +124,7 @@ pub mod r2_durability;
 mod snapshots;
 mod transactions;
 mod uploads_and_traffic;
-pub(crate) use transactions::{persist_user_txn, upsert_kv_txn};
+pub(crate) use transactions::{persist_user_txn, upsert_kv_raw_txn, upsert_kv_txn};
 impl CoreStorage for RustDbStorage {
     fn domain_store(&self) -> Option<&dyn crate::routes::domain_store::DomainStore> {
         Some(self)

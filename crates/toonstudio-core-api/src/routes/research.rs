@@ -473,7 +473,7 @@ mod tests {
             headers: vec![],
             body: Vec::new().into(),
         };
-        fn cc(r: &HttpResponse) -> Option<&str> { r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_str()) }
+        fn cc(r: &HttpResponse) -> Option<&str> { r.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_ref()) }
         let anon_res = handle_with_env(&status_req, &anon, &state, &client, &env).unwrap().unwrap();
         assert_eq!(cc(&anon_res), Some("public, max-age=15, s-maxage=30, stale-while-revalidate=120"));
         let authed_res = handle_with_env(&status_req, &authed, &state, &client, &env).unwrap().unwrap();

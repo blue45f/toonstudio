@@ -208,6 +208,66 @@ describe("studio-csp-core-features-engine (선택·채우기·오토액션·컷�
     expect(erasedOut[0 * 4 + 3]).toBe(0);
   });
 
+  it("EDT·분리형 모폴로지·누적합 페더가 브루트포스 기준과 바이트 단위로 일치한다", () => {
+    const w = 19, h = 15;
+    const clampB = (v: number) => (v <= 0 ? 0 : v >= 255 ? 255 : Math.round(v));
+    const bruteExpand = (m: Uint8Array, r: number, corner: "round" | "square") => {
+      const out = new Uint8Array(m.length);
+      for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+        let best = 0;
+        for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
+          if (corner === "round" && dx * dx + dy * dy > r * r) continue;
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          best = Math.max(best, m[ny * w + nx]!);
+        }
+        out[y * w + x] = best;
+      }
+      return out;
+    };
+    const bruteShrink = (m: Uint8Array, r: number, corner: "round" | "square") => {
+      const out = new Uint8Array(m.length);
+      for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+        let best = 255;
+        for (let dy = -r; dy <= r; dy += 1) for (let dx = -r; dx <= r; dx += 1) {
+          if (corner === "round" && dx * dx + dy * dy > r * r) continue;
+          const nx = x + dx, ny = y + dy;
+          best = Math.min(best, nx < 0 || nx >= w || ny < 0 || ny >= h ? 0 : m[ny * w + nx]!);
+        }
+        out[y * w + x] = best;
+      }
+      return out;
+    };
+    const bruteFeather = (m: Uint8Array, r: number) => {
+      const tmp = new Uint8Array(m.length), out = new Uint8Array(m.length);
+      for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+        let s = 0; for (let dx = -r; dx <= r; dx += 1) s += m[y * w + Math.min(w - 1, Math.max(0, x + dx))]!;
+        tmp[y * w + x] = clampB(s / (r * 2 + 1));
+      }
+      for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+        let s = 0; for (let dy = -r; dy <= r; dy += 1) s += tmp[Math.min(h - 1, Math.max(0, y + dy)) * w + x]!;
+        out[y * w + x] = clampB(s / (r * 2 + 1));
+      }
+      return out;
+    };
+    const bin = new Uint8Array(w * h);
+    const gray = new Uint8Array(w * h);
+    for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+      const i = y * w + x;
+      if ((x >= 3 && x <= 14 && y >= 2 && y <= 11) || (x === 0 && y === 0)) bin[i] = 255;
+      gray[i] = ((x * 37 + y * 53) % 256);
+    }
+    for (const m of [bin, gray, new Uint8Array(w * h), new Uint8Array(w * h).fill(255)]) {
+      for (const corner of ["round", "square"] as const) {
+        for (const r of [1, 3, 5]) {
+          expect(expandCspSelectionMask(m, w, h, r, corner)).toEqual(bruteExpand(m, r, corner));
+          expect(shrinkCspSelectionMask(m, w, h, r, corner)).toEqual(bruteShrink(m, r, corner));
+        }
+      }
+      for (const r of [1, 4]) expect(featherCspSelectionMask(m, w, h, r)).toEqual(bruteFeather(m, r));
+    }
+  });
+
   it("default.laf 오토 액션 실실행, 컷 분할, 22종 톤, 집중선, 대칭 자, 어니언스킨/라이트테이블, 멀티페이지 스토리가 동작한다", () => {
     const doc = createCspAutoActionDocumentState(12, 12);
     const action = CSP_DEFAULT_LAF_AUTO_ACTION_SET.actions[0]!;

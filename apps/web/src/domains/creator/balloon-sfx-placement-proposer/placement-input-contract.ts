@@ -1,4 +1,4 @@
-import { proposeBalloonSfxLayoutsTop3, type NegativeSpaceGridInput, type ProposeLayoutsInput, type ProtectedZone, type BalloonSfxRecommendationBundle, type PlacementSessionState } from "./balloon-sfx-placement-engine";
+import type { NegativeSpaceGridInput, ProposeLayoutsInput } from "./balloon-sfx-placement-engine";
 
 function finite(value: number | undefined, limit = 100000): void {
   if (value !== undefined && (!Number.isFinite(value) || Math.abs(value) > limit)) throw new RangeError("배치 수치가 유한 지원 범위를 벗어났어요.");
@@ -68,17 +68,4 @@ export function assertPlacementExport(value: unknown): void {
   }
   visit(value, 0);
 }
-function matches(actual: unknown, expected: unknown): boolean {
-  if (Object.is(actual, expected)) return true;
-  if (Array.isArray(expected)) return Array.isArray(actual) && actual.length === expected.length && expected.every((value, index) => matches(actual[index], value));
-  if (!actual || !expected || typeof actual !== "object" || typeof expected !== "object" || Array.isArray(actual)) return false;
-  const keys = Object.keys(expected);
-  return Object.keys(actual).length === keys.length && keys.every((key) => matches(Reflect.get(actual, key), Reflect.get(expected, key)));
-}
-export function assertPlacementJson(payload: { readonly safeMargin: number; readonly protectedZones: readonly ProtectedZone[]; readonly bundle: BalloonSfxRecommendationBundle; readonly session: PlacementSessionState }): void {
-  assertPlacementExport(payload); finite(payload.safeMargin);
-  if (payload.bundle.sourceDialogues) {
-    const model = proposeBalloonSfxLayoutsTop3({ canvasWidth: payload.bundle.canvasWidth, canvasHeight: payload.bundle.canvasHeight, safeMargin: payload.safeMargin, protectedZones: payload.protectedZones, dialogues: payload.bundle.sourceDialogues });
-    if (!matches(payload.bundle, model)) throw new RangeError("외부 배치 결과가 현재 입력과 일치하지 않아요.");
-  }
-}
+

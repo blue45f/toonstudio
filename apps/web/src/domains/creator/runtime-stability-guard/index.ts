@@ -23,7 +23,6 @@ export {
   computeAdaptiveCalmLayoutPlan,
   createAdaptiveCalmSession,
   evaluateDeviceThermalBudget,
-  exportAdaptiveCalmConfigJson,
   findDuplicateGestureActions,
   getDeviceTierSpec,
   getGestureActionOption,
@@ -67,6 +66,7 @@ export {
   type ThermalBudgetMetrics,
   type ThermalBudgetStatus,
 } from "./adaptive-calm-stack-engine";
+export { exportAdaptiveCalmConfigJson } from "./calm-report-export";
 
 export {
   StudioAdaptiveCalmGuardPanel,

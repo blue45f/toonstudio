@@ -81,7 +81,7 @@ export interface FreshIdeaLensCardV2 {
   readonly secondaryAngleKo?: string;
 }
 
-const DECORATIVE_EMOJI_STRIP_RE = /[🔥📖📊✅🎯💡✨🚀🎉]/gu;
+const DECORATIVE_EMOJI_STRIP_RE = /[🔥📖📊✅🎯💡\u2728🚀🎉]/gu;
 const HEADLINE_TOKEN_RE = /[가-힣a-z0-9]{2,}/g;
 const HEADLINE_STOP_WORDS = new Set([
   "이유",

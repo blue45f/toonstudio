@@ -5,7 +5,7 @@ import { StudioWebGpuRadiancePanel, RADIANCE_CASCADE_MERGE_AND_CEL_WGSL, buildCa
   compareWebGpuVsWebGl2Architecture, evaluateOccluderSdf2d, evaluateSceneSdf2d, exportRadianceCascadesJson,
   formatOklch, getRadianceLightingScenario, normalizeRadianceSceneInput, packRadianceUniforms, traceSoftShadow2d, validateRadianceWgslContracts, type WebGpuRadianceSceneEvaluation } from "./index";
 
-import { assertNormalizedRadianceConfig } from "./radiance-input-contract";
+import { assertNormalizedRadianceConfig } from "./radiance-cascades-engine";
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 const occluder = () => ({ ...getRadianceLightingScenario().occluders[0] });

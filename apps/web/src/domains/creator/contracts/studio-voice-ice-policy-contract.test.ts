@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   StudioVoiceIcePolicyResponseSchema,
   StudioVoiceIceUrlSchema,
-} from "./studio-voice-ice-policy-contract";
+} from "@toonstudio/contracts/studio-voice-ice-policy-contract";
 
 const ISSUED_AT = "2026-07-18T08:00:00.000Z";
 

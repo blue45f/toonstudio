@@ -1,6 +1,6 @@
 import { READER_PATTERN } from "./shell-chrome-policy";
 import { apiFetch } from "@/platform/api";
-import { lazy, memo, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, memo, Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { BrowserRouter, useLocation } from "react-router-dom";
 
 import { ErrorBoundary } from "../app/errors/error-boundary";
@@ -28,10 +28,58 @@ const SiteFooter = lazy(() => afterPublicFirstPaint(() => import("@/shared/compo
 const SiteBackgroundMusicPlayer = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/SiteBackgroundMusicPlayer").then((m) => ({ default: m.SiteBackgroundMusicPlayer }))));
 const PublicTactileRuntime = lazy(() => afterPublicFirstPaint(() => import("./PublicTactileRuntime").then((m) => ({ default: m.PublicTactileRuntime }))));
 const StudioBg3dRetainedOwnerHost = lazy(() => import("../domains/creator/bg3d/StudioBg3dRetainedOwnerHost").then((m) => ({ default: m.StudioBg3dRetainedOwnerHost })));
-const TrafficAnalyticsBridge = lazy(() => import("./traffic-analytics/TrafficAnalyticsBridge").then((m) => ({ default: m.TrafficAnalyticsBridge })));
+const TrafficAnalyticsBridge = lazy(() => afterPublicFirstPaint(() => import("./traffic-analytics/TrafficAnalyticsBridge").then((m) => ({ default: m.TrafficAnalyticsBridge }))));
 const BrowserCompatibilityBridge = lazy(() => import("./BrowserCompatibilityBridge").then((m) => ({ default: m.BrowserCompatibilityBridge })));
 const BetaOpenEventGate = lazy(() => afterPublicFirstPaint(() => import("@/domains/marketing/events/BetaOpenEventGate").then((m) => ({ default: m.BetaOpenEventGate }))));
 const StudioBetaNoticeGate = lazy(() => import("@/domains/creator/StudioBetaNoticeGate").then((m) => ({ default: m.StudioBetaNoticeGate })));
+
+const BG3D_RETAINED_OWNER_NEEDED_EVENT = "toonstudio:bg3d-retained-owner-needed";
+const BG3D_RETAINED_OWNER_NEEDED_KEY = Symbol.for("toonstudio.bg3dRetainedOwnerNeeded");
+const IN_APP_WEBVIEW_UA_PATTERN = /KAKAOTALK|Instagram|FBAN|FBAV|Line\/|NAVER|WebView|; wv\b/iu;
+
+function isBg3dRetainedOwnerNeededLatched(): boolean {
+  return Boolean((globalThis as Record<symbol, unknown>)[BG3D_RETAINED_OWNER_NEEDED_KEY]);
+}
+
+function isBg3dRoutedPathname(pathname: string): boolean {
+  return pathname === "/studio/bg3d" || /^\/studio\/p\/[^/]+\/bg3d$/u.test(pathname);
+}
+
+function isModernBrowserFastPath(): boolean {
+  if (typeof window === "undefined" || typeof document === "undefined" || typeof navigator === "undefined") {
+    return true;
+  }
+  const ua = navigator.userAgent;
+  if (!ua || IN_APP_WEBVIEW_UA_PATTERN.test(ua) || ua.includes("MSIE") || ua.includes("Trident/")) {
+    return false;
+  }
+  if (
+    typeof Promise === "undefined"
+    || typeof fetch === "undefined"
+    || typeof Symbol === "undefined"
+    || typeof URL === "undefined"
+    || typeof URLSearchParams === "undefined"
+    || typeof Map === "undefined"
+    || typeof Set === "undefined"
+    || typeof localStorage === "undefined"
+    || typeof CSS === "undefined"
+    || typeof CSS.supports !== "function"
+  ) {
+    return false;
+  }
+  const edg = /Edg\/(\d+)/u.exec(ua);
+  const chrome = !edg && !ua.includes("Chromium") ? /Chrome\/(\d+)/u.exec(ua) : null;
+  const safari = !chrome && !edg && ua.includes("Safari") ? /Version\/(\d+)/u.exec(ua) : null;
+  const firefox = /Firefox\/(\d+)/u.exec(ua);
+  const modernUa = Boolean(
+    (edg && Number(edg[1]) >= 90)
+    || (chrome && Number(chrome[1]) >= 90)
+    || (safari && Number(safari[1]) >= 14)
+    || (firefox && Number(firefox[1]) >= 88),
+  );
+  if (!modernUa) return false;
+  return typeof WebGL2RenderingContext === "function" || typeof WebGLRenderingContext === "function";
+}
 
 const HAS_DESKCLOUD_MOUNTS = Boolean(
   import.meta.env.VITE_SURVEYDESK_URL ||
@@ -155,13 +203,24 @@ function AppRuntime() {
   const isolatedChrome = studioImmersive || adminChrome || READER_PATTERN.test(pathname);
   const isHomePage = pathname === "/" || pathname === "";
   const publicExperience = isPublicCreativeRoute(pathname);
-  // 첫 방문에는 복귀시킬 3D 작업이 없다. 첫 작업실 진입과 동시에 호스트를 붙인 뒤에는
-  // 다른 화면으로 가도 유지해 캔버스와 진행 중인 WebXR 정리가 끊기지 않게 한다.
-  const inStudio = isStudioRoutePathname(pathname);
-  const [studioVisited, setStudioVisited] = useState(inStudio);
-  useEffect(() => {
-    if (inStudio) setStudioVisited(true);
-  }, [inStudio]);
+  // 순수 2D /studio/canvas 첫 진입에서는 BG3D 호스트 청크를 받지 않는다.
+  // /studio/bg3d 진입이나 3D 편집기 마운트 신호 이후에는 다른 화면으로 가도 유지해 WebXR 정리를 지킨다.
+  const onBg3dRoute = isBg3dRoutedPathname(pathname);
+  const [bg3dHostNeeded, setBg3dHostNeeded] = useState(() => onBg3dRoute || isBg3dRetainedOwnerNeededLatched());
+  useLayoutEffect(() => {
+    if (onBg3dRoute || isBg3dRetainedOwnerNeededLatched()) setBg3dHostNeeded(true);
+  }, [onBg3dRoute]);
+  useLayoutEffect(() => {
+    if (bg3dHostNeeded || typeof window === "undefined") return;
+    if (isBg3dRetainedOwnerNeededLatched()) {
+      setBg3dHostNeeded(true);
+      return;
+    }
+    const onNeeded = () => setBg3dHostNeeded(true);
+    window.addEventListener(BG3D_RETAINED_OWNER_NEEDED_EVENT, onNeeded, { once: true });
+    return () => window.removeEventListener(BG3D_RETAINED_OWNER_NEEDED_EVENT, onNeeded);
+  }, [bg3dHostNeeded]);
+  const [needsBrowserCompatBridge] = useState(() => !isModernBrowserFastPath());
   // 격리 크롬(/studio·/admin·리더) 직접 진입 시 사운드트랙 청크를 부트 경로에서 생략한다.
   // 공개 화면에 한 번 진입한 뒤에는 기존처럼 마운트를 유지하며 suspended로만 제어한다.
   const [musicPlayerMounted, setMusicPlayerMounted] = useState(() => !isolatedChrome);
@@ -182,8 +241,8 @@ function AppRuntime() {
         ? "min-h-dvh pb-[var(--floating-stack-clearance,0px)] outline-none md:pb-[var(--floating-stack-clearance,0px)]"
         : "min-h-dvh pb-[max(5rem,var(--floating-stack-clearance,0px))] outline-none md:pb-[var(--floating-stack-clearance,0px)]";
   const chromeOverlay = useMemo(
-    () => <AppChromeOverlay adminChrome={adminChrome} inStudio={inStudio} isHomePage={isHomePage} isolatedChrome={isolatedChrome} pathname={pathname} publicExperience={publicExperience} studioVisited={studioVisited} />,
-    [adminChrome, inStudio, isHomePage, isolatedChrome, pathname, publicExperience, studioVisited],
+    () => <AppChromeOverlay adminChrome={adminChrome} bg3dHostNeeded={bg3dHostNeeded} isHomePage={isHomePage} isolatedChrome={isolatedChrome} needsBrowserCompatBridge={needsBrowserCompatBridge} pathname={pathname} publicExperience={publicExperience} />,
+    [adminChrome, bg3dHostNeeded, isHomePage, isolatedChrome, needsBrowserCompatBridge, pathname, publicExperience],
   );
 
   return (
@@ -215,12 +274,12 @@ export default function App() {
   );
 }
 
-type OverlayProps = Record<"adminChrome" | "inStudio" | "isHomePage" | "isolatedChrome" | "publicExperience" | "studioVisited", boolean> & { pathname: string };
+type OverlayProps = Record<"adminChrome" | "bg3dHostNeeded" | "isHomePage" | "isolatedChrome" | "needsBrowserCompatBridge" | "publicExperience", boolean> & { pathname: string };
 
-const AppChromeOverlay = memo(function AppChromeOverlay({ adminChrome, inStudio, isHomePage, isolatedChrome, pathname, publicExperience, studioVisited }: OverlayProps) {
+const AppChromeOverlay = memo(function AppChromeOverlay({ adminChrome, bg3dHostNeeded, isHomePage, isolatedChrome, needsBrowserCompatBridge, pathname, publicExperience }: OverlayProps) {
   return (
     <>
-      {inStudio || studioVisited ? <ErrorBoundary resetKey={pathname}><Suspense fallback={null}><StudioBg3dRetainedOwnerHost /></Suspense></ErrorBoundary> : null}
+      {bg3dHostNeeded ? <ErrorBoundary resetKey={pathname}><Suspense fallback={null}><StudioBg3dRetainedOwnerHost /></Suspense></ErrorBoundary> : null}
       {!isolatedChrome ? (
         <>
           <Suspense fallback={null}><PublicTactileRuntime /></Suspense>
@@ -228,7 +287,7 @@ const AppChromeOverlay = memo(function AppChromeOverlay({ adminChrome, inStudio,
           {publicExperience && !isHomePage ? <Suspense fallback={null}><BetaOpenEventGate pathname={pathname} /></Suspense> : null}
         </>
       ) : null}
-      {!adminChrome ? <Suspense fallback={null}><BrowserCompatibilityBridge pathname={pathname} /></Suspense> : null}
+      {!adminChrome && needsBrowserCompatBridge ? <Suspense fallback={null}><BrowserCompatibilityBridge pathname={pathname} /></Suspense> : null}
     </>
   );
 });

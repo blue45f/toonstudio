@@ -5,8 +5,8 @@
  * v3 필드(레시피 v3, 2026-10-23 CORE-1)는 전부 **선택**이다 — 모르는 엔진은 무시하고 v2와 같은 그림을 그린다(v2 레시피를 올린 플랜의
  * v2 필드는 v2 플래너 결과와 같다: `state/apply-plan.test.ts` 골든). 아는 엔진만 형태 가중치·채널 색·표면·헤어 흐름·소품·비례를 쓴다.
  */
-import type { Proportion, ProportionKey } from "./art-style";
-import type { ChannelKey } from "./color-channels";
+import type { Proportion, ProportionKey } from "../../character-style/art-style";
+import type { ChannelKey } from "../../character-style/color-channels";
 import type { AccessoryAnchor, AccessoryInstanceId, AccessoryOffset, HairColor, PartScope, Surface } from "./customization";
 import type { EyeGaze } from "./eye-gaze";
 import type { MaterialPresetId } from "./mesh-data";

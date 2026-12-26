@@ -198,9 +198,7 @@ pub fn enforce_parent_update<D: PageDevice, W: WalJournalStore>(
             let c_lower = c_schema.name.to_ascii_lowercase();
             let child_rows = storage.scan_table_rows(Some(txn_id), &c_schema.name)?;
             for (c_pk, c_row) in child_rows {
-                if c_lower == p_lower && c_pk == cur_p_pk {
-                    continue;
-                }
+                let is_self_row = c_lower == p_lower && c_pk == cur_p_pk;
                 let c_vals = extract_col_values(c_schema, &fk.columns, &c_row)?;
                 if !tuple_equals(&c_vals, &old_vals) {
                     continue;
@@ -213,7 +211,7 @@ pub fn enforce_parent_update<D: PageDevice, W: WalJournalStore>(
                         )));
                     }
                     ForeignKeyAction::Cascade => {
-                        if !visited.insert((c_lower.clone(), c_pk.clone())) {
+                        if !is_self_row && !visited.insert((c_lower.clone(), c_pk.clone())) {
                             continue;
                         }
                         let mut updated = c_row.clone();
@@ -230,33 +228,90 @@ pub fn enforce_parent_update<D: PageDevice, W: WalJournalStore>(
                             )?;
                         }
                         validate_row_constraints(c_schema, &updated, params, txn_ts_ms)?;
-                        storage.stage_row_write(
-                            txn_id,
-                            &c_schema.name,
-                            c_pk.clone(),
-                            updated.clone(),
+                        let new_c_pk = stage_fk_row_update(
+                            storage, txn_id, c_schema, &c_pk, &fk.columns, &updated, sink,
                         )?;
-                        emit_rag_hook_for_row(txn_id, c_schema, &updated, false, sink)?;
-                        queue.push_back((c_lower.clone(), c_pk, c_row, updated));
+                        if new_c_pk != c_pk {
+                            visited.insert((c_lower.clone(), new_c_pk.clone()));
+                        }
+                        queue.push_back((c_lower.clone(), new_c_pk, c_row, updated));
                     }
                     ForeignKeyAction::SetNull => {
                         let updated = apply_set_null(c_schema, &fk.columns, &c_row)?;
                         validate_row_constraints(c_schema, &updated, params, txn_ts_ms)?;
-                        storage.stage_row_write(txn_id, &c_schema.name, c_pk, updated.clone())?;
-                        emit_rag_hook_for_row(txn_id, c_schema, &updated, false, sink)?;
+                        let _ = stage_fk_row_update(
+                            storage, txn_id, c_schema, &c_pk, &fk.columns, &updated, sink,
+                        )?;
                     }
                     ForeignKeyAction::SetDefault => {
                         let updated =
                             apply_set_default(c_schema, &fk.columns, &c_row, params, txn_ts_ms)?;
                         validate_row_constraints(c_schema, &updated, params, txn_ts_ms)?;
-                        storage.stage_row_write(txn_id, &c_schema.name, c_pk, updated.clone())?;
-                        emit_rag_hook_for_row(txn_id, c_schema, &updated, false, sink)?;
+                        validate_row_foreign_keys(storage, txn_id, c_schema, &updated)?;
+                        let _ = stage_fk_row_update(
+                            storage, txn_id, c_schema, &c_pk, &fk.columns, &updated, sink,
+                        )?;
                     }
                 }
             }
         }
     }
     Ok(())
+}
+
+fn compute_row_pk_if_touched(
+    schema: &TableSchema,
+    touched_cols: &[String],
+    row: &[DbValue],
+) -> Result<Option<Vec<u8>>, ToonDbError> {
+    if schema.primary_key.is_empty() {
+        return Ok(None);
+    }
+    let touches_pk = touched_cols.iter().any(|col| {
+        schema
+            .primary_key
+            .iter()
+            .any(|pk_col| pk_col.eq_ignore_ascii_case(col))
+    });
+    if !touches_pk {
+        return Ok(None);
+    }
+    let vals = extract_col_values(schema, &schema.primary_key, row)?;
+    if vals.iter().any(DbValue::is_null) {
+        return Err(ToonDbError::ConstraintViolation(
+            "PRIMARY KEY 컬럼은 NULL일 수 없습니다".into(),
+        ));
+    }
+    Ok(Some(crate::record_codec::encode_composite_key(&vals)?))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn stage_fk_row_update<D: PageDevice, W: WalJournalStore>(
+    storage: &mut MvccStorageEngine<D, W>,
+    txn_id: TxnId,
+    c_schema: &TableSchema,
+    c_pk: &[u8],
+    touched_cols: &[String],
+    updated: &[DbValue],
+    sink: &mut Option<&mut dyn HybridIndexSink>,
+) -> Result<Vec<u8>, ToonDbError> {
+    let new_c_pk = compute_row_pk_if_touched(c_schema, touched_cols, updated)?
+        .unwrap_or_else(|| c_pk.to_vec());
+    if new_c_pk != c_pk {
+        if storage
+            .get_row(Some(txn_id), &c_schema.name, &new_c_pk)?
+            .is_some()
+        {
+            return Err(ToonDbError::ConstraintViolation(format!(
+                "FOREIGN KEY 연쇄 갱신 기본 키 충돌: {}",
+                c_schema.name
+            )));
+        }
+        storage.stage_row_delete(txn_id, &c_schema.name, c_pk.to_vec())?;
+    }
+    storage.stage_row_write(txn_id, &c_schema.name, new_c_pk.clone(), updated.to_vec())?;
+    emit_rag_hook_for_row(txn_id, c_schema, updated, false, sink)?;
+    Ok(new_c_pk)
 }
 
 fn load_all_schemas<D: PageDevice, W: WalJournalStore>(

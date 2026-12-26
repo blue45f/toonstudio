@@ -1,5 +1,10 @@
-import { assertNormalizedRadianceConfig, assertOccluderSet } from "./radiance-input-contract";
+import { assertMatchesNormalizedRadianceConfig, assertOccluderSet } from "./radiance-input-contract";
 import { occluderSdfUnchecked as evaluateOccluderSdf2d, sceneSdfUnchecked as evaluateSceneSdf2d, shadowUnchecked as traceSoftShadow2d } from "./radiance-cpu-geometry";
+
+export function assertNormalizedRadianceConfig(config: NormalizedRadianceSceneConfig): void {
+  if (!config || typeof config !== "object") throw new Error("정규화된 조명 설정이 필요해요.");
+  assertMatchesNormalizedRadianceConfig(config, normalizeRadianceSceneInput(config));
+}
 
 export { evaluateOccluderSdf2d, evaluateSceneSdf2d, traceSoftShadow2d } from "./radiance-cpu-geometry";
 

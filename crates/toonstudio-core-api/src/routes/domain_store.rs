@@ -41,8 +41,8 @@ use super::{
     team_billing::Subscriptions,
     CoreState,
 };
-use crate::aes_gcm::{aes256_gcm_decrypt, aes256_gcm_encrypt};
-use crate::crypto::{base64url_decode, base64url_encode, hmac_sha256, random_bytes};
+use crate::aes_gcm::{aes256_gcm_decrypt, aes256_gcm_encrypt_packed};
+use crate::crypto::{base64url_decode, base64url_encode, hmac_sha256, random_bytes_into};
 use crate::pg_write::PgWritePool;
 use crate::security_middleware::{database_unavailable_503, ApiError};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -60,12 +60,24 @@ pub trait DomainStore: Send + Sync {
     fn load(&self, name: &str) -> Result<Option<Snapshot>, StoreError>;
     /// Atomically reject stale writes: only the next revision may commit.
     fn save(&self, name: &str, next: &Snapshot) -> Result<(), StoreError>;
+    /// 직렬화된 JSON 바이트를 Value DOM 재파싱 없이 저장한다.
+    fn save_raw_json(&self, name: &str, revision: i64, payload_json: &[u8]) -> Result<(), StoreError> {
+        let payload: Value = serde_json::from_slice(payload_json).map_err(|_| StoreError)?;
+        self.save(name, &Snapshot { revision, payload })
+    }
 }
 
 pub(super) trait DomainState {
     const NAME: &'static str;
     fn snapshot(&self) -> Result<Value, StoreError>;
     fn restore(&self, value: Value) -> Result<(), StoreError>;
+    fn snapshot_bytes(&self) -> Result<Vec<u8>, StoreError> {
+        serde_json::to_vec(&self.snapshot()?).map_err(|_| StoreError)
+    }
+    fn restore_bytes(&self, bytes: &[u8]) -> Result<(), StoreError> {
+        let value: Value = serde_json::from_slice(bytes).map_err(|_| StoreError)?;
+        self.restore(value)
+    }
 }
 
 pub(super) trait Ledger: Serialize + DeserializeOwned {
@@ -79,6 +91,17 @@ impl<T: Ledger> DomainState for Mutex<T> {
     }
     fn restore(&self, value: Value) -> Result<(), StoreError> {
         let restored: T = serde_json::from_value(value).map_err(|_| StoreError)?;
+        if !restored.valid() {
+            return Err(StoreError);
+        }
+        *self.lock().map_err(|_| StoreError)? = restored;
+        Ok(())
+    }
+    fn snapshot_bytes(&self) -> Result<Vec<u8>, StoreError> {
+        serde_json::to_vec(&*self.lock().map_err(|_| StoreError)?).map_err(|_| StoreError)
+    }
+    fn restore_bytes(&self, bytes: &[u8]) -> Result<(), StoreError> {
+        let restored: T = serde_json::from_slice(bytes).map_err(|_| StoreError)?;
         if !restored.valid() {
             return Err(StoreError);
         }
@@ -121,71 +144,105 @@ pub(super) mod pairs {
 }
 
 // Provider secrets and password hashes must not appear in plaintext snapshots.
-fn seal(domain: &str, value: &Value, key: &[u8; 32]) -> Result<Value, StoreError> {
-    let iv: [u8; 12] = random_bytes(12)
-        .map_err(|_| StoreError)?
-        .try_into()
-        .map_err(|_| StoreError)?;
-    let plain = serde_json::to_vec(value).map_err(|_| StoreError)?;
-    let (cipher, tag) = aes256_gcm_encrypt(key, &iv, domain.as_bytes(), &plain);
-    Ok(Value::String(base64url_encode(
-        &[&iv[..], &tag[..], &cipher].concat(),
-    )))
+fn seal_bytes(domain: &str, plain: &[u8], key: &[u8; 32]) -> Result<Value, StoreError> {
+    let mut iv = [0_u8; 12];
+    random_bytes_into(&mut iv).map_err(|_| StoreError)?;
+    let packed = aes256_gcm_encrypt_packed(key, &iv, domain.as_bytes(), plain);
+    Ok(Value::String(base64url_encode(&packed)))
 }
-fn unseal(domain: &str, value: &Value, key: &[u8; 32]) -> Result<Value, StoreError> {
+fn unseal_bytes(domain: &str, value: &Value, key: &[u8; 32]) -> Result<Vec<u8>, StoreError> {
     let bytes = value
         .as_str()
         .and_then(base64url_decode)
         .ok_or(StoreError)?;
     let (iv, rest) = bytes.split_first_chunk::<12>().ok_or(StoreError)?;
     let (tag, cipher) = rest.split_first_chunk::<16>().ok_or(StoreError)?;
-    let plain = aes256_gcm_decrypt(key, iv, domain.as_bytes(), cipher, tag).ok_or(StoreError)?;
-    serde_json::from_slice(&plain).map_err(|_| StoreError)
+    aes256_gcm_decrypt(key, iv, domain.as_bytes(), cipher, tag).ok_or(StoreError)
+}
+fn json_bytes_equal(prev: &[u8], after: &[u8]) -> Result<bool, StoreError> {
+    let prev_val: Value = serde_json::from_slice(prev).map_err(|_| StoreError)?;
+    let after_val: Value = serde_json::from_slice(after).map_err(|_| StoreError)?;
+    Ok(prev_val == after_val)
+}
+
+fn is_sealed_domain(name: &str) -> bool {
+    matches!(
+        name,
+        AuthExtendedState::NAME
+            | Mutex::<Payments>::NAME
+            | Mutex::<PersonalCloudLedger>::NAME
+            | Mutex::<CorporateB2bLedger>::NAME
+            | Mutex::<EducationLedger>::NAME
+            | Mutex::<CreatorIntelligenceLedger>::NAME
+            | Mutex::<StudioEcosystemLedger>::NAME
+            | Mutex::<CommunityLedger>::NAME
+            | Mutex::<AdminConsoleLedger>::NAME
+            | Mutex::<CreatorMarketplaceLedger>::NAME
+            | Mutex::<ProductionCollaborationLedger>::NAME
+            | Mutex::<StudioAiLedger>::NAME
+            | Mutex::<StudioProjectGraphLedger>::NAME
+            | Mutex::<StudioProjectGraphCapturesLedger>::NAME
+            | Mutex::<StudioProjectPersistenceLedger>::NAME
+            | Mutex::<CreatorStudioExtLedger>::NAME
+            | Mutex::<ScenarioNodeLedger>::NAME
+    )
+}
+struct DomainSlot {
+    revision: i64,
+    last_bytes: Option<Vec<u8>>,
+}
+impl DomainSlot {
+    fn new() -> RwLock<Self> {
+        RwLock::new(Self {
+            revision: 0,
+            last_bytes: None,
+        })
+    }
 }
 
 pub(super) struct Journal {
     pg: Option<PgWritePool>,
     key: [u8; 32],
-    auth: RwLock<i64>,
-    commerce: RwLock<i64>,
-    promotions: RwLock<i64>,
-    ecosystem: RwLock<i64>,
-    governance: RwLock<i64>,
-    support: RwLock<i64>,
-    access: RwLock<i64>,
-    decoration: RwLock<i64>,
-    subscriptions: RwLock<i64>,
-    settlements: RwLock<i64>,
-    incidents: RwLock<i64>,
-    payments: RwLock<i64>,
-    plan: RwLock<i64>,
-    quality: RwLock<i64>,
-    submissions: RwLock<i64>,
-    creator: RwLock<i64>,
-    hiring_workspace: RwLock<i64>,
-    production_changes: RwLock<i64>,
-    admin_workspace: RwLock<i64>,
-    personal_cloud: RwLock<i64>,
-    fortune_snapshot: RwLock<i64>,
-    membership_operations: RwLock<i64>,
-    corporate_b2b: RwLock<i64>,
-    customer_support: RwLock<i64>,
-    messaging: RwLock<i64>,
-    education: RwLock<i64>,
-    membership_wallet: RwLock<i64>,
-    integration_platform: RwLock<i64>,
-    creator_intelligence: RwLock<i64>,
-    studio_ecosystem: RwLock<i64>,
-    community: RwLock<i64>,
-    admin_console: RwLock<i64>,
-    creator_marketplace: RwLock<i64>,
-    production_collaboration: RwLock<i64>,
-    studio_ai_ledger: RwLock<i64>,
-    studio_project_graph: RwLock<i64>,
-    studio_project_graph_captures: RwLock<i64>,
-    studio_project_persistence: RwLock<i64>,
-    creator_studio_ext: RwLock<i64>,
-    studio_scenario_node: RwLock<i64>,
+    auth: RwLock<DomainSlot>,
+    commerce: RwLock<DomainSlot>,
+    promotions: RwLock<DomainSlot>,
+    ecosystem: RwLock<DomainSlot>,
+    governance: RwLock<DomainSlot>,
+    support: RwLock<DomainSlot>,
+    access: RwLock<DomainSlot>,
+    decoration: RwLock<DomainSlot>,
+    subscriptions: RwLock<DomainSlot>,
+    settlements: RwLock<DomainSlot>,
+    incidents: RwLock<DomainSlot>,
+    payments: RwLock<DomainSlot>,
+    plan: RwLock<DomainSlot>,
+    quality: RwLock<DomainSlot>,
+    submissions: RwLock<DomainSlot>,
+    creator: RwLock<DomainSlot>,
+    hiring_workspace: RwLock<DomainSlot>,
+    production_changes: RwLock<DomainSlot>,
+    admin_workspace: RwLock<DomainSlot>,
+    personal_cloud: RwLock<DomainSlot>,
+    fortune_snapshot: RwLock<DomainSlot>,
+    membership_operations: RwLock<DomainSlot>,
+    corporate_b2b: RwLock<DomainSlot>,
+    customer_support: RwLock<DomainSlot>,
+    messaging: RwLock<DomainSlot>,
+    education: RwLock<DomainSlot>,
+    membership_wallet: RwLock<DomainSlot>,
+    integration_platform: RwLock<DomainSlot>,
+    creator_intelligence: RwLock<DomainSlot>,
+    studio_ecosystem: RwLock<DomainSlot>,
+    community: RwLock<DomainSlot>,
+    admin_console: RwLock<DomainSlot>,
+    creator_marketplace: RwLock<DomainSlot>,
+    production_collaboration: RwLock<DomainSlot>,
+    studio_ai_ledger: RwLock<DomainSlot>,
+    studio_project_graph: RwLock<DomainSlot>,
+    studio_project_graph_captures: RwLock<DomainSlot>,
+    studio_project_persistence: RwLock<DomainSlot>,
+    creator_studio_ext: RwLock<DomainSlot>,
+    studio_scenario_node: RwLock<DomainSlot>,
 }
 impl Journal {
     pub fn new(config: &crate::config::ServerConfig) -> Result<Self, String> {
@@ -204,46 +261,46 @@ impl Journal {
                 config.auth_session_secret.as_bytes(),
                 b"toonstudio:domain:auth:v1",
             ),
-            auth: RwLock::new(0),
-            commerce: RwLock::new(0),
-            promotions: RwLock::new(0),
-            ecosystem: RwLock::new(0),
-            governance: RwLock::new(0),
-            support: RwLock::new(0),
-            access: RwLock::new(0),
-            decoration: RwLock::new(0),
-            subscriptions: RwLock::new(0),
-            settlements: RwLock::new(0),
-            incidents: RwLock::new(0),
-            payments: RwLock::new(0),
-            plan: RwLock::new(0),
-            quality: RwLock::new(0),
-            submissions: RwLock::new(0),
-            creator: RwLock::new(0),
-            hiring_workspace: RwLock::new(0),
-            production_changes: RwLock::new(0),
-            admin_workspace: RwLock::new(0),
-            personal_cloud: RwLock::new(0),
-            fortune_snapshot: RwLock::new(0),
-            membership_operations: RwLock::new(0),
-            corporate_b2b: RwLock::new(0),
-            customer_support: RwLock::new(0),
-            messaging: RwLock::new(0),
-            education: RwLock::new(0),
-            membership_wallet: RwLock::new(0),
-            integration_platform: RwLock::new(0),
-            creator_intelligence: RwLock::new(0),
-            studio_ecosystem: RwLock::new(0),
-            community: RwLock::new(0),
-            admin_console: RwLock::new(0),
-            creator_marketplace: RwLock::new(0),
-            production_collaboration: RwLock::new(0),
-            studio_ai_ledger: RwLock::new(0),
-            studio_project_graph: RwLock::new(0),
-            studio_project_graph_captures: RwLock::new(0),
-            studio_project_persistence: RwLock::new(0),
-            creator_studio_ext: RwLock::new(0),
-            studio_scenario_node: RwLock::new(0),
+            auth: DomainSlot::new(),
+            commerce: DomainSlot::new(),
+            promotions: DomainSlot::new(),
+            ecosystem: DomainSlot::new(),
+            governance: DomainSlot::new(),
+            support: DomainSlot::new(),
+            access: DomainSlot::new(),
+            decoration: DomainSlot::new(),
+            subscriptions: DomainSlot::new(),
+            settlements: DomainSlot::new(),
+            incidents: DomainSlot::new(),
+            payments: DomainSlot::new(),
+            plan: DomainSlot::new(),
+            quality: DomainSlot::new(),
+            submissions: DomainSlot::new(),
+            creator: DomainSlot::new(),
+            hiring_workspace: DomainSlot::new(),
+            production_changes: DomainSlot::new(),
+            admin_workspace: DomainSlot::new(),
+            personal_cloud: DomainSlot::new(),
+            fortune_snapshot: DomainSlot::new(),
+            membership_operations: DomainSlot::new(),
+            corporate_b2b: DomainSlot::new(),
+            customer_support: DomainSlot::new(),
+            messaging: DomainSlot::new(),
+            education: DomainSlot::new(),
+            membership_wallet: DomainSlot::new(),
+            integration_platform: DomainSlot::new(),
+            creator_intelligence: DomainSlot::new(),
+            studio_ecosystem: DomainSlot::new(),
+            community: DomainSlot::new(),
+            admin_console: DomainSlot::new(),
+            creator_marketplace: DomainSlot::new(),
+            production_collaboration: DomainSlot::new(),
+            studio_ai_ledger: DomainSlot::new(),
+            studio_project_graph: DomainSlot::new(),
+            studio_project_graph_captures: DomainSlot::new(),
+            studio_project_persistence: DomainSlot::new(),
+            creator_studio_ext: DomainSlot::new(),
+            studio_scenario_node: DomainSlot::new(),
         })
     }
     fn store<'a>(&'a self, state: &'a CoreState) -> Option<&'a dyn DomainStore> {
@@ -499,45 +556,27 @@ impl Journal {
         &self,
         store: &dyn DomainStore,
         domain: &T,
-        revision: &mut i64,
+        slot: &mut DomainSlot,
     ) -> Result<(), StoreError> {
         let Some(s) = store.load(T::NAME)? else {
-            return if *revision == 0 {
+            return if slot.revision == 0 {
                 Ok(())
             } else {
                 Err(StoreError)
             };
         };
-        if s.revision <= 0 || s.revision < *revision {
+        if s.revision <= 0 || s.revision < slot.revision {
             return Err(StoreError);
         }
-        if s.revision != *revision {
-            let payload = if matches!(
-                T::NAME,
-                AuthExtendedState::NAME
-                    | Mutex::<Payments>::NAME
-                    | Mutex::<PersonalCloudLedger>::NAME
-                    | Mutex::<CorporateB2bLedger>::NAME
-                    | Mutex::<EducationLedger>::NAME
-                    | Mutex::<CreatorIntelligenceLedger>::NAME
-                    | Mutex::<StudioEcosystemLedger>::NAME
-                    | Mutex::<CommunityLedger>::NAME
-                    | Mutex::<AdminConsoleLedger>::NAME
-                    | Mutex::<CreatorMarketplaceLedger>::NAME
-                    | Mutex::<ProductionCollaborationLedger>::NAME
-                    | Mutex::<StudioAiLedger>::NAME
-                    | Mutex::<StudioProjectGraphLedger>::NAME
-                    | Mutex::<StudioProjectGraphCapturesLedger>::NAME
-                    | Mutex::<StudioProjectPersistenceLedger>::NAME
-                    | Mutex::<CreatorStudioExtLedger>::NAME
-                    | Mutex::<ScenarioNodeLedger>::NAME
-            ) {
-                unseal(T::NAME, &s.payload, &self.key)?
+        if s.revision != slot.revision {
+            let plain = if is_sealed_domain(T::NAME) {
+                unseal_bytes(T::NAME, &s.payload, &self.key)?
             } else {
-                s.payload
+                serde_json::to_vec(&s.payload).map_err(|_| StoreError)?
             };
-            domain.restore(payload)?;
-            *revision = s.revision;
+            domain.restore_bytes(&plain)?;
+            slot.revision = s.revision;
+            slot.last_bytes = Some(plain);
         }
         Ok(())
     }
@@ -606,9 +645,9 @@ impl Journal {
             let _read_guard = lock.read().map_err(|_| unavailable(StoreError))?;
             return op();
         }
-        let mut revision = lock.write().map_err(|_| unavailable(StoreError))?;
+        let mut slot = lock.write().map_err(|_| unavailable(StoreError))?;
         if self.pg.is_some() {
-            self.refresh(store, domain, &mut revision)
+            self.refresh(store, domain, &mut slot)
                 .map_err(unavailable)?;
             if T::NAME == Mutex::<AdminConsoleLedger>::NAME {
                 state.sync_admin_session_atomics_locked();
@@ -617,56 +656,52 @@ impl Journal {
         if read_only {
             return op();
         }
-        let before = domain.snapshot().map_err(unavailable)?;
+        if slot.last_bytes.is_none() {
+            slot.last_bytes = Some(domain.snapshot_bytes().map_err(unavailable)?);
+        }
         let result = op();
-        let mut commit = || -> Result<(), StoreError> {
-            let after = domain.snapshot()?;
-            if after == before {
-                return Ok(());
-            }
-            let next = revision.checked_add(1).ok_or(StoreError)?;
-            let payload = if matches!(
-                T::NAME,
-                AuthExtendedState::NAME
-                    | Mutex::<Payments>::NAME
-                    | Mutex::<PersonalCloudLedger>::NAME
-                    | Mutex::<CorporateB2bLedger>::NAME
-                    | Mutex::<EducationLedger>::NAME
-                    | Mutex::<CreatorIntelligenceLedger>::NAME
-                    | Mutex::<StudioEcosystemLedger>::NAME
-                    | Mutex::<CommunityLedger>::NAME
-                    | Mutex::<AdminConsoleLedger>::NAME
-                    | Mutex::<CreatorMarketplaceLedger>::NAME
-                    | Mutex::<ProductionCollaborationLedger>::NAME
-                    | Mutex::<StudioAiLedger>::NAME
-                    | Mutex::<StudioProjectGraphLedger>::NAME
-                    | Mutex::<StudioProjectGraphCapturesLedger>::NAME
-                    | Mutex::<StudioProjectPersistenceLedger>::NAME
-                    | Mutex::<CreatorStudioExtLedger>::NAME
-                    | Mutex::<ScenarioNodeLedger>::NAME
-            ) {
-                seal(T::NAME, &after, &self.key)?
-            } else {
-                after
-            };
-            store.save(
-                T::NAME,
-                &Snapshot {
-                    revision: next,
-                    payload,
-                },
-            )?;
-            *revision = next;
-            Ok(())
-        };
         let outcome = if result.is_err() {
-            domain.restore(before).map_err(unavailable)?;
+            if let Some(prev) = slot.last_bytes.as_deref() {
+                domain.restore_bytes(prev).map_err(unavailable)?;
+            }
             result
-        } else if let Err(e) = commit() {
-            domain.restore(before).map_err(unavailable)?;
-            Err(unavailable(e))
         } else {
-            result
+            let commit_res = (|| -> Result<(), StoreError> {
+                let after = domain.snapshot_bytes()?;
+                if slot.last_bytes.as_deref() == Some(after.as_slice()) {
+                    return Ok(());
+                }
+                if let Some(prev) = slot.last_bytes.as_deref() {
+                    if json_bytes_equal(prev, &after)? {
+                        slot.last_bytes = Some(after);
+                        return Ok(());
+                    }
+                }
+                let next = slot.revision.checked_add(1).ok_or(StoreError)?;
+                if is_sealed_domain(T::NAME) {
+                    let payload = seal_bytes(T::NAME, &after, &self.key)?;
+                    store.save(
+                        T::NAME,
+                        &Snapshot {
+                            revision: next,
+                            payload,
+                        },
+                    )?;
+                } else {
+                    store.save_raw_json(T::NAME, next, &after)?;
+                }
+                slot.revision = next;
+                slot.last_bytes = Some(after);
+                Ok(())
+            })();
+            if let Err(e) = commit_res {
+                if let Some(prev) = slot.last_bytes.as_deref() {
+                    domain.restore_bytes(prev).map_err(unavailable)?;
+                }
+                Err(unavailable(e))
+            } else {
+                result
+            }
         };
         if T::NAME == Mutex::<AdminConsoleLedger>::NAME {
             state.sync_admin_session_atomics_locked();
@@ -674,3 +709,7 @@ impl Journal {
         outcome
     }
 }
+
+#[cfg(test)]
+#[path = "domain_store_tests.rs"]
+mod tests;

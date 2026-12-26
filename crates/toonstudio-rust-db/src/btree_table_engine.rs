@@ -3,8 +3,8 @@
 
 use crate::btree_page_codec::{
     decode_node, find_child_in_internal_buf, find_entry_in_leaf_buf, read_u16_le, read_u32_le,
-    DecodedNode, InternalPage, LeafEntry, LeafPage, BTREE_MAGIC, NODE_INTERNAL, NODE_LEAF,
-    NODE_PAYLOAD_CAP,
+    visit_leaf_entries_in_buf, DecodedNode, InternalPage, LeafEntry, LeafPage, BTREE_MAGIC,
+    NODE_INTERNAL, NODE_LEAF, NODE_PAYLOAD_CAP,
 };
 use crate::pager_buffer::PagerBufferPool;
 use crate::storage_traits::{BTreeCursor, PageDevice, PageId, ToonDbError, PAGE_SIZE};
@@ -126,16 +126,6 @@ fn make_leaf_entry<D: PageDevice>(
         total_val_len: val.len() as u32,
     })
 }
-
-fn read_leaf_value<D: PageDevice>(
-    pager: &mut PagerBufferPool<D>,
-    entry: &LeafEntry,
-) -> Result<Vec<u8>, ToonDbError> {
-    if entry.overflow_head == 0 {
-        return Ok(entry.inline_val.clone());
-    }
-    read_overflow_chain(pager, entry.overflow_head, entry.total_val_len as usize)
-}
 /// 페이지 기반 B+Tree 인덱스 (오버플로 체인 + 리프 링크드 리스트 커서 지원).
 pub struct PagedBTree;
 
@@ -193,6 +183,55 @@ impl PagedBTree {
             LookupHit::Inline(val) => Ok(Some(val)),
             LookupHit::Overflow(head, len) => Ok(Some(read_overflow_chain(pager, head, len)?)),
         }
+    }
+
+    /// 현재 리프 1페이지만 유지하며 범위 내 항목을 지연 순회한다 (`on_entry`가 `false`를 반환하면 즉시 중단).
+    pub fn scan_range_lazy<D: PageDevice>(
+        pager: &mut PagerBufferPool<D>,
+        root: PageId,
+        start_key: &[u8],
+        end_exclusive: Option<&[u8]>,
+        prefix_filter: Option<&[u8]>,
+        mut on_entry: impl FnMut(&[u8], &[u8]) -> Result<bool, ToonDbError>,
+    ) -> Result<(), ToonDbError> {
+        if root == 0 {
+            return Ok(());
+        }
+        let mut leaf_id = Self::find_leaf_page(pager, root, start_key)?;
+        let mut leaf_buf = [0u8; PAGE_SIZE];
+        let mut hops = 0usize;
+        while leaf_id != 0 {
+            hops += 1;
+            if hops > 65_536 {
+                return Err(ToonDbError::Corrupted {
+                    context: "리프 링크 순회 중 순환 참조 감지".into(),
+                });
+            }
+            pager.with_page(leaf_id, |buf| {
+                leaf_buf.copy_from_slice(buf);
+                Ok(())
+            })?;
+            let (next_leaf, stopped) = visit_leaf_entries_in_buf(
+                &leaf_buf,
+                start_key,
+                end_exclusive,
+                prefix_filter,
+                |entry_key, entry| {
+                    if entry.overflow_head == 0 {
+                        on_entry(entry_key, entry.inline_val)
+                    } else {
+                        let ovfl =
+                            read_overflow_chain(pager, entry.overflow_head, entry.total_val_len as usize)?;
+                        on_entry(entry_key, &ovfl)
+                    }
+                },
+            )?;
+            if stopped {
+                break;
+            }
+            leaf_id = next_leaf;
+        }
+        Ok(())
     }
 
     fn find_leaf_page<D: PageDevice>(
@@ -465,42 +504,18 @@ impl PageBTreeCursor {
         end_exclusive: Option<&[u8]>,
         prefix_filter: Option<&[u8]>,
     ) -> Result<Self, ToonDbError> {
-        if root == 0 {
-            return Ok(Self {
-                entries: Vec::new(),
-                cursor_idx: None,
-            });
-        }
-        let mut leaf_id = PagedBTree::find_leaf_page(pager, root, start_key)?;
         let mut collected = Vec::new();
-        let mut hops = 0usize;
-        while leaf_id != 0 {
-            hops += 1;
-            if hops > 65_536 {
-                return Err(ToonDbError::Corrupted {
-                    context: "리프 링크 순회 중 순환 참조 감지".into(),
-                });
-            }
-            let leaf = pager.with_page(leaf_id, LeafPage::decode)?;
-            let start_idx = leaf
-                .entries
-                .partition_point(|e| e.key.as_slice() < start_key);
-            let mut stop = false;
-            for entry in &leaf.entries[start_idx..] {
-                if prefix_filter.is_some_and(|p| !entry.key.starts_with(p))
-                    || end_exclusive.is_some_and(|end| entry.key.as_slice() >= end)
-                {
-                    stop = true;
-                    break;
-                }
-                let val = read_leaf_value(pager, entry)?;
-                collected.push((entry.key.clone(), val));
-            }
-            if stop {
-                break;
-            }
-            leaf_id = leaf.next_leaf;
-        }
+        PagedBTree::scan_range_lazy(
+            pager,
+            root,
+            start_key,
+            end_exclusive,
+            prefix_filter,
+            |k, v| {
+                collected.push((k.to_vec(), v.to_vec()));
+                Ok(true)
+            },
+        )?;
         Ok(Self {
             entries: collected,
             cursor_idx: None,

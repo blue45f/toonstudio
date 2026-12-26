@@ -1,6 +1,14 @@
-import { assertChromaticInput, requireFiniteMoodboard, requireOpaqueMoodboardColors } from "./moodboard-input-contract";
+import {
+  EDITORIAL_MOODBOARD_PRESET_IDS,
+  PIGMENT_ROLE_IDS,
+  assertChromaticInput,
+  requireFiniteMoodboard,
+  requireOpaqueMoodboardColors,
+} from "./moodboard-input-contract";
 
 import { resolveJosa } from "@/shared/lib/resolve-josa";
+
+export { EDITORIAL_MOODBOARD_PRESET_IDS, PIGMENT_ROLE_IDS };
 
 /**
  * Wave 45B — 탈-바이올렛 8대 에디토리얼 무드보드 · 5안료 스펙트럼 팔레트 엔진.
@@ -11,13 +19,7 @@ import { resolveJosa } from "@/shared/lib/resolve-josa";
  * - 순수 시맨틱 SVG 포스터 프리뷰(`buildEditorialPosterSvg`, oklch 및 currentColor 전용) 및 CSS/JSON/CSP Swatch 내보내기
  */
 
-export const EDITORIAL_MOODBOARD_PRESET_IDS = [
-  "seoul-vermilion-ink", "kyoto-lacquer-gold", "youth-cobalt-citrus", "rofan-emerald-champagne",
-  "noir-obsidian-amber", "slice-terracotta-mint", "fantasy-viridian-copper", "hanok-dancheong-hanji",
-] as const;
-
 export type EditorialMoodboardPresetId = (typeof EDITORIAL_MOODBOARD_PRESET_IDS)[number];
-export const PIGMENT_ROLE_IDS = ["ground", "surface", "ink", "domain", "accent"] as const;
 export type PigmentRoleId = (typeof PIGMENT_ROLE_IDS)[number];
 export type PaletteTonePolarity = "light" | "dark";
 export type WcagContrastGrade = "AAA" | "AA" | "AA-Large" | "Fail";
@@ -642,4 +644,4 @@ export function autoRepairPaletteContrast(input?: ChromaticBalanceAuditInput, op
   };
 }
 
-export { buildEditorialPosterSvg, exportPaletteCssVariables, exportPaletteOklchJson, exportPaletteCspSwatch, buildCspSwatchBytes } from "./moodboard-output";
+

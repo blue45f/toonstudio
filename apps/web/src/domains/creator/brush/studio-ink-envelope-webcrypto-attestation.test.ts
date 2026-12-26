@@ -9,7 +9,7 @@ import {
   StudioInkEnvelopeWebCryptoError,
   createStudioInkEnvelopeWebCryptoAttester,
   createStudioInkEnvelopeWebCryptoVerifier,
-} from "./studio-ink-envelope-webcrypto-attestation";
+} from "@toonstudio/contracts/studio-ink-envelope-webcrypto-attestation";
 
 function input() {
   return {

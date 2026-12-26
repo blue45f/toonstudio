@@ -496,7 +496,7 @@ mod tests {
         res.headers
             .iter()
             .find(|(k, _)| k.eq_ignore_ascii_case(name))
-            .map(|(_, v)| v.as_str())
+            .map(|(_, v)| v.as_ref())
     }
 
     fn body_json(res: &HttpResponse) -> Value {

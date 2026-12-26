@@ -12,8 +12,6 @@ export {
   auditEpisodeModelSheetDrift,
   auditSingleCutDrift,
   createDriftCoachSession,
-  exportDriftReportJson,
-  exportDriftReportMarkdown,
   generateEpisodeSampleCuts,
   getAccessoryMeta,
   getHairPartMeta,
@@ -47,6 +45,10 @@ export {
   type ModelSheetArchetypeId,
   type ModelSheetSpec,
 } from "./modelsheet-drift-engine";
+export {
+  exportDriftReportJson,
+  exportDriftReportMarkdown,
+} from "./drift-report-export";
 
 export {
   StudioModelSheetDriftCoachPanel,

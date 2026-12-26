@@ -2,12 +2,12 @@
  * 캐릭터 엔진 포트. 구현은 render/babylon-character-engine.ts 하나이며 앱은 이 인터페이스만 본다.
  * core는 Babylon 타입을 알지 못한다(`@babylonjs/*` import는 render/**만).
  */
+import type { ChannelKey } from "../../character-style/color-channels";
 import type { ApplyPlan, ApplyReceipt } from "./apply-plan";
 import type { EngineBackend } from "./backend";
 import type { HumanoidBoneName } from "./bones";
 import type { CameraFraming, CaptureRequest, CaptureResult, CapturedRaster, ThumbnailRequest } from "./capture";
 import type { KitPlan } from "./character-kit";
-import type { ChannelKey } from "./color-channels";
 import type { AccessoryAnchor, PartScope, WardrobeLayer } from "./customization";
 import type { LabFailure } from "./errors";
 import type { HumanoidModelData, PartIdPalette, PartRole } from "./mesh-data";

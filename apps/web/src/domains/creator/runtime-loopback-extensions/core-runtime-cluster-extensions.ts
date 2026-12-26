@@ -263,7 +263,7 @@ export function createCoreRuntimeClusterExtensions(): readonly SupergapExtension
       capabilitySummaryKo: "번역투 문장 자동 정제 · 민감정보 마스킹 · 로컬 접근성 나레이션",
       async execute() {
         const mod = await import("./studio-capability-clusters-pack").then((pack) => pack.CLUSTER_DIAGNOSTIC_MODULES["../ai-nextgen-suite"]);
-        const raw = ["이 도구는 빠른 작업을 하는 것을 ", "가능하게 합니다."].join("");
+        const raw = ["이 도구는 빠른 작업을 하는 것을 가능하게", " 합니다."].join("");
         const hitsBefore = mod.detectKoreanTranslationese(raw);
         const polished = mod.polishKoreanTranslationese(raw);
         const hitsAfter = mod.detectKoreanTranslationese(polished);

@@ -761,7 +761,7 @@ mod tests {
     #[test]
     fn providers_endpoint_sets_public_shared_cache_for_anonymous_and_private_for_credentials() {
         fn cc(res: &HttpResponse) -> Option<&str> {
-            res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_str())
+            res.headers.iter().find(|(k, _)| k.eq_ignore_ascii_case("cache-control")).map(|(_, v)| v.as_ref())
         }
         let engine = ResourceEngineState::new();
         let anon_res = handle(&req_get("/api/creator-resources/providers", &[]), &StubOutbound, &engine)

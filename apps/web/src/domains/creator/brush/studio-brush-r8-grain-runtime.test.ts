@@ -7,6 +7,7 @@ import {
   composeStudioBrushR8TipPaperAlphaMap,
 } from "./studio-brush-r8-grain-runtime";
 
+import type { StudioBrushR8TextureGrainSource } from "./studio-brush-r8-grain-asset-contract";
 import type { NormalizedStudioBrushGrainSettings } from "./studio-brush-material-dynamics";
 import type { StudioBrushTipAlphaMap } from "./studio-brush-tip-stamp";
 
@@ -15,19 +16,19 @@ function sourceFor(
   bytes: Uint8Array,
   width: number,
   height: number,
-) {
+): StudioBrushR8TextureGrainSource {
   return {
-    kind: "r8-texture-v1",
+    kind: "r8-texture-v1" as const,
     asset: {
       assetId: id,
       encodedSha256: `sha256:${"e".repeat(64)}`,
       decodedSha256: `sha256:${sha256HexPortable(bytes)}`,
       byteLength: Math.max(1, Math.ceil(bytes.byteLength / 2)),
-      mediaType: "image/png",
+      mediaType: "image/png" as const,
       width,
       height,
-      channel: "luminance",
-      encoding: "r8-unorm",
+      channel: "luminance" as const,
+      encoding: "r8-unorm" as const,
     },
   };
 }
@@ -265,5 +266,97 @@ describe("studio brush decoded R8 grain registry", () => {
     expect(first!.alphas.every((alpha, index) =>
       alpha >= 0 && alpha <= tip.alphas[index]!
     )).toBe(true);
+  });
+
+  it("matches public sampler reference across modes and fails closed on late NaN", () => {
+    const bytes = new Uint8Array([12, 95, 180, 244, 64, 128, 200, 32, 255, 0, 140, 77, 19, 210, 88, 155]);
+    const source = sourceFor("parity-4x4", bytes, 4, 4);
+    expect(registry.hydrate(source, bytes).status).toBe("ready");
+    const sampler = registry.resolve(source)!;
+    const refSampler = {
+      sourceKey: sampler.sourceKey,
+      source: sampler.source,
+      sampleAlphaMultiplierAt: (i: Parameters<typeof sampler.sampleAlphaMultiplierAt>[0]) => sampler.sampleAlphaMultiplierAt(i),
+      samplePatternValueAt: (i: Parameters<typeof sampler.sampleAlphaMultiplierAt>[0]) => sampler.samplePatternValueAt!(i),
+    };
+    const tip: StudioBrushTipAlphaMap = {
+      size: 4,
+      alphas: new Float32Array([0, 0.25, 0.5, 1, 0.75, 0.4, 0, 0.9, 1, 0.2, 0.6, 0.8, 0.1, 0.3, 0.7, 0.95]),
+      shape: "round", softness: 0.2, custom: true, revision: "parity-tip",
+    };
+    for (const space of ["canvas-fixed", "stroke-fixed"] as const) {
+      for (const amount of [0, 0.75]) {
+        const grain = { space, amount, scale: 5, contrast: 0.4, seed: 13, source: sampler.source } satisfies NormalizedStudioBrushGrainSettings;
+        const base = { tip, grain, centerX: 12.5, centerY: -3.25, radiusX: 6, radiusY: 4, angleRadians: 0.45, strokeOriginX: 2, strokeOriginY: -1, strokeSeed: 29 };
+        const fast = composeStudioBrushR8TipPaperAlphaMap({ ...base, sampler });
+        const ref = composeStudioBrushR8TipPaperAlphaMap({ ...base, sampler: refSampler });
+        expect(fast).not.toBeNull();
+        expect(ref).not.toBeNull();
+        expect(fast!.revision).toBe(ref!.revision);
+        for (let i = 0; i < fast!.alphas.length; i += 1) expect(fast!.alphas[i]).toBeCloseTo(ref!.alphas[i]!, 12);
+      }
+    }
+    const nanAlphas = new Float32Array(tip.alphas);
+    nanAlphas[15] = Number.NaN;
+    expect(composeStudioBrushR8TipPaperAlphaMap({
+      tip: { ...tip, alphas: nanAlphas, revision: undefined }, sampler,
+      grain: { space: "canvas-fixed", amount: 0.5, scale: 5, contrast: 0, seed: 1, source: sampler.source },
+      centerX: 0, centerY: 0, radiusX: 2, radiusY: 2, angleRadians: 0, strokeOriginX: 0, strokeOriginY: 0, strokeSeed: 1,
+    })).toBeNull();
+  });
+
+  it("prevents '|' delimiter collisions in compositionRevision memo keys", () => {
+    const baseSource = sourceFor("paper|x", new Uint8Array([10, 20, 30, 40]), 2, 2);
+    const otherSource = sourceFor("x", new Uint8Array([10, 20, 30, 40]), 2, 2);
+    const grain = { space: "canvas-fixed", amount: 0.5, scale: 4, contrast: 0, seed: 1, source: baseSource } satisfies NormalizedStudioBrushGrainSettings;
+    const makeSampler = (source: ReturnType<typeof sourceFor>, sourceKey: string) => ({
+      sourceKey,
+      source: Object.freeze({ ...source, asset: Object.freeze({ ...source.asset }) }),
+      sampleAlphaMultiplierAt: () => 0.8,
+      samplePatternValueAt: () => 0.6,
+    });
+    const tipBase: StudioBrushTipAlphaMap = {
+      size: 2, alphas: new Float32Array([1, 1, 1, 1]), shape: "hard", softness: 0, custom: true,
+    };
+    const common = { grain, centerX: 1, centerY: 2, radiusX: 2, radiusY: 2, angleRadians: 0, strokeOriginX: 0, strokeOriginY: 0, strokeSeed: 3 };
+    const s1 = makeSampler(baseSource, "c");
+    const s2 = makeSampler(otherSource, "b|c");
+    const a = composeStudioBrushR8TipPaperAlphaMap({
+      ...common, tip: { ...tipBase, revision: "a|b" }, sampler: s1, grain: { ...grain, source: s1.source },
+    });
+    const b = composeStudioBrushR8TipPaperAlphaMap({
+      ...common, tip: { ...tipBase, revision: "a" }, sampler: s2, grain: { ...grain, source: s2.source },
+    });
+    expect(a?.revision).toBeDefined();
+    expect(b?.revision).toBeDefined();
+    expect(a?.revision).not.toBe(b?.revision);
+  });
+
+  it("does not trust shallow-frozen grain sources when nested asset fields mutate", () => {
+    const bytes = new Uint8Array([0, 64, 192, 255]);
+    const mutableAsset = { ...sourceFor("paper-shallow", bytes, 2, 2).asset };
+    const shallowFrozenSource = Object.freeze({ kind: "r8-texture-v1" as const, asset: mutableAsset });
+    expect(registry.hydrate(shallowFrozenSource, bytes).status).toBe("ready");
+    expect(registry.resolve(shallowFrozenSource)).not.toBeNull();
+
+    const sampler = {
+      sourceKey: JSON.stringify(shallowFrozenSource),
+      source: shallowFrozenSource,
+      sampleAlphaMultiplierAt: () => 0.5,
+    };
+    const tip: StudioBrushTipAlphaMap = {
+      size: 2, alphas: new Float32Array([1, 1, 1, 1]), shape: "hard", softness: 0, custom: true, revision: "shallow-test",
+    };
+    const grain = { space: "canvas-fixed", amount: 0.5, scale: 4, contrast: 0, seed: 1, source: shallowFrozenSource } satisfies NormalizedStudioBrushGrainSettings;
+    expect(composeStudioBrushR8TipPaperAlphaMap({
+      tip, sampler, grain, centerX: 0, centerY: 0, radiusX: 2, radiusY: 2, angleRadians: 0, strokeOriginX: 0, strokeOriginY: 0, strokeSeed: 1,
+    })).not.toBeNull();
+
+    // Mutate nested asset property on shallow-frozen source: must fail closed and miss registry.
+    mutableAsset.assetId = "tampered-id";
+    expect(registry.resolve(shallowFrozenSource)).toBeNull();
+    expect(composeStudioBrushR8TipPaperAlphaMap({
+      tip, sampler, grain, centerX: 0, centerY: 0, radiusX: 2, radiusY: 2, angleRadians: 0, strokeOriginX: 0, strokeOriginY: 0, strokeSeed: 1,
+    })).toBeNull();
   });
 });

@@ -4,7 +4,7 @@ import {
   type GuideLine,
   type GuidePoint,
   type PerspectiveGuide,
-} from "./studio-perspective-guide";
+} from "./studio-perspective-geometry";
 
 /** 보조 원호·방사선의 중심과 지름. 소실점과 같은 좌표를 쓴다. */
 export function perspectiveAuxiliaryFrame(guide: PerspectiveGuide, centerOverride?: GuidePoint): {

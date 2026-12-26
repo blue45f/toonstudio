@@ -542,6 +542,12 @@ export function useFilterBrushStateSlice({
   liveDrawPressureStoreRef.current ??= { value: null, listeners: new Set() };
   const liveDrawPressureRef = useRef<number | null>(null);
   const liveDrawPressureRafRef = useRef<number>(0);
+  useEffect(() => () => {
+    if (liveDrawPressureRafRef.current) {
+      cancelAnimationFrame(liveDrawPressureRafRef.current);
+      liveDrawPressureRafRef.current = 0;
+    }
+  }, []);
   const scheduleLiveDrawPressure = (next: number | null) => {
     // 1/32 양자화: HUD 게이지가 구분 못 하는 미세 변화는 통지 자체를 만들지 않는다.
     const quantized = next === null ? null : Math.round(next * 32) / 32;

@@ -1,8 +1,8 @@
 "use no memo";
-import "./studio-host-status-i18n";
 import { StudioColorProofProvider } from "./color/StudioColorProofContext";
 import { sanitizeBrushSnapshot } from "./brush/studio-brush-library";
 import { Suspense, useEffect } from "react";
+import { useI18n } from "@/shared/lib/i18n";
 import { StudioMarketplaceApplyProvider } from "./assets/StudioMarketplaceApplyContext";
 import { StudioFormalSaveDialogMount as StudioFormalSaveDialog } from "./save-first/StudioFormalSaveDialogMount";
 import { studioAiSuperSuiteModalLoader } from "./ai/studio-ai-super-suite-loader";
@@ -298,6 +298,27 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const { openStudioFilter } = rasterFilterDialogSlice;
   const { selected } = companionLayerSelectionSlice;
   const { activatePrimaryCanvasTool, canvasEyedropper } = drawingSessionSlice;
+  useEffect(() => {
+    const isKo = useI18n.getState().lang.startsWith("ko");
+    if (!isKo) {
+      void import("./studio-host-status-i18n");
+      return;
+    }
+    let cancelled = false;
+    const idleWin = typeof window !== "undefined" ? (window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    }) : null;
+    const load = () => {
+      if (!cancelled) void import("./studio-host-status-i18n");
+    };
+    if (idleWin && typeof idleWin.requestIdleCallback === "function") {
+      const id = idleWin.requestIdleCallback(load, { timeout: 4_000 });
+      return () => { cancelled = true; idleWin.cancelIdleCallback?.(id); };
+    }
+    const timer = setTimeout(load, 2_000);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, []);
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onBrushMarketImport = (event: Event): void => {

@@ -96,7 +96,6 @@ export function createStudioCuttoonStagePointerMoveHandler(
     canvasW,
     effScale,
     elementById,
-    elements,
     scheduleBubbleShapeDraft,
     scheduleCropRect,
     scheduleNodeEditDraft,
@@ -121,10 +120,8 @@ export function createStudioCuttoonStagePointerMoveHandler(
     const nativeFreehandMoveOwnsStage = Boolean(
       stageActiveDrawing
       && (stageActiveDrawing.kind ?? "freehand") === "freehand"
-      && isStudioStrokePointerEvent(
-        requireStudioDrawingPointerTransport(drawingPointerTransportRef).getSession(),
-        stagePointerEvent,
-      ),
+      && activeSession
+      && isStudioStrokePointerEvent(activeSession, stagePointerEvent),
     );
     // Figma-style multiplayer cursor publication must run before every tool-specific early return.
     // Throttle before reading Stage coordinates or copying the recent stroke tail.
@@ -298,7 +295,7 @@ export function createStudioCuttoonStagePointerMoveHandler(
     if (panelSplitDragRef.current) {
       const pos = e.target.getStage()?.getRelativePointerPosition();
       const session = panelSplitDragRef.current;
-      const frame = elements.find((el: El) => el.id === session.targetFrameId);
+      const frame = elementById.get(session.targetFrameId);
       if (pos && frame && frame.type === "frame") {
         const line: PanelSplitLine = { a: session.start, b: { x: pos.x, y: pos.y } };
         panelSplitLastLineRef.current = line;

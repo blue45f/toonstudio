@@ -1,8 +1,13 @@
 //! 순수 안전 Rust 암호·서명·인코딩·시간 유틸리티 (외부 크레이트 무의존).
 
+use std::cell::RefCell;
 use std::fs::File;
 use std::io::Read;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+thread_local! {
+    static URANDOM_FILE: RefCell<Option<File>> = const { RefCell::new(None) };
+}
 
 const SHA256_K: [u32; 64] = [
     0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -412,23 +417,35 @@ pub fn base64url_decode(input: &str) -> Option<Vec<u8>> {
     if input.len() % 4 == 1 {
         return None;
     }
-    let mut out = Vec::with_capacity((input.len() * 3) / 4);
     let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity((bytes.len() * 3) / 4);
     for chunk in bytes.chunks(4) {
         let v0 = b64val(chunk[0])?;
         let v1 = b64val(chunk[1])?;
         out.push((v0 << 2) | (v1 >> 4));
-        if chunk.len() > 2 {
-            let v2 = b64val(chunk[2])?;
-            out.push(((v1 & 0x0f) << 4) | (v2 >> 2));
-            if chunk.len() > 3 {
+        match chunk.len() {
+            2 => {
+                // 정본 무패딩 base64url: 마지막 4개의 미사용 하위 비트는 반드시 0이어야 한다.
+                if (v1 & 0x0f) != 0 {
+                    return None;
+                }
+            }
+            3 => {
+                let v2 = b64val(chunk[2])?;
+                // 정본 무패딩 base64url: 마지막 2개의 미사용 하위 비트는 반드시 0이어야 한다.
+                if (v2 & 0x03) != 0 {
+                    return None;
+                }
+                out.push(((v1 & 0x0f) << 4) | (v2 >> 2));
+            }
+            4 => {
+                let v2 = b64val(chunk[2])?;
                 let v3 = b64val(chunk[3])?;
+                out.push(((v1 & 0x0f) << 4) | (v2 >> 2));
                 out.push(((v2 & 0x03) << 6) | v3);
             }
+            _ => return None,
         }
-    }
-    if base64url_encode(&out) != input {
-        return None;
     }
     Some(out)
 }
@@ -443,24 +460,37 @@ fn b64val(b: u8) -> Option<u8> {
         _ => None,
     }
 }
-pub fn random_bytes(len: usize) -> std::io::Result<Vec<u8>> {
-    let mut buf = Vec::with_capacity(len);
-    let file = File::open("/dev/urandom")?;
-    file.take(len as u64).read_to_end(&mut buf)?;
-    if buf.len() != len {
-        return Err(std::io::Error::new(
-            std::io::ErrorKind::UnexpectedEof,
-            "short read from /dev/urandom",
-        ));
+pub fn random_bytes_into(dst: &mut [u8]) -> std::io::Result<()> {
+    if dst.is_empty() {
+        return Ok(());
     }
+    URANDOM_FILE.with(|slot| {
+        let mut guard = slot.borrow_mut();
+        if guard.is_none() {
+            *guard = Some(File::open("/dev/urandom")?);
+        }
+        let file = guard.as_mut().ok_or_else(|| {
+            std::io::Error::other("/dev/urandom handle missing")
+        })?;
+        if let Err(err) = file.read_exact(dst) {
+            *guard = None;
+            return Err(err);
+        }
+        Ok(())
+    })
+}
+
+pub fn random_bytes(len: usize) -> std::io::Result<Vec<u8>> {
+    let mut buf = vec![0_u8; len];
+    random_bytes_into(&mut buf)?;
     Ok(buf)
 }
 
-pub fn random_uuid_v4() -> String {
+#[inline]
+pub(crate) fn write_uuid_v4_bytes(out: &mut [u8; 36]) {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut bytes = [0_u8; 16];
-    if let Ok(rnd) = random_bytes(16) {
-        bytes.copy_from_slice(&rnd);
-    } else {
+    if random_bytes_into(&mut bytes).is_err() {
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_nanos())
@@ -471,15 +501,23 @@ pub fn random_uuid_v4() -> String {
     }
     bytes[6] = (bytes[6] & 0x0f) | 0x40;
     bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    let h = hex_encode(&bytes);
-    format!(
-        "{}-{}-{}-{}-{}",
-        &h[0..8],
-        &h[8..12],
-        &h[12..16],
-        &h[16..20],
-        &h[20..32]
-    )
+    let mut pos = 0;
+    for (i, &b) in bytes.iter().enumerate() {
+        if matches!(i, 4 | 6 | 8 | 10) {
+            out[pos] = b'-';
+            pos += 1;
+        }
+        out[pos] = HEX[(b >> 4) as usize];
+        out[pos + 1] = HEX[(b & 0x0f) as usize];
+        pos += 2;
+    }
+}
+
+pub fn random_uuid_v4() -> String {
+    let mut out = [0_u8; 36];
+    write_uuid_v4_bytes(&mut out);
+    // HEX와 '-'만 쓰므로 항상 유효한 ASCII UTF-8이다.
+    String::from_utf8(out.to_vec()).unwrap_or_default()
 }
 pub fn unix_timestamp_ms() -> u64 {
     SystemTime::now()
@@ -715,5 +753,27 @@ mod tests {
             let ms = parse_iso8601_ms(from).unwrap() as u64;
             assert_eq!(format_iso8601_utc(next_month_ms(ms)), expected, "{from}");
         }
+    }
+
+    #[test]
+    fn base64url_decode_rejects_non_canonical_padding_and_roundtrips() {
+        for sample in [&b""[..], b"a", b"ab", b"abc", b"abcd", b"hello world!"] {
+            let enc = base64url_encode(sample);
+            assert_eq!(base64url_decode(&enc).as_deref(), Some(sample));
+        }
+        // len % 4 == 1 is always invalid
+        assert_eq!(base64url_decode("A"), None);
+        // len % 4 == 2 with non-zero trailing 4 bits ('B' => v1=1) must be rejected
+        assert_eq!(base64url_decode("AB"), None);
+        // len % 4 == 2 with zero trailing 4 bits ('Q' => v1=16) succeeds
+        assert_eq!(base64url_decode("AQ").as_deref(), Some(&b"\x01"[..]));
+        // len % 4 == 3 with non-zero trailing 2 bits ('B' => v2=1) must be rejected
+        assert_eq!(base64url_decode("AAB"), None);
+        // len % 4 == 3 with zero trailing 2 bits ('E' => v2=4) succeeds
+        assert_eq!(base64url_decode("AAE").as_deref(), Some(&b"\x00\x01"[..]));
+        // Padding '=' and standard '+'/'/' must be rejected
+        assert_eq!(base64url_decode("AA=="), None);
+        assert_eq!(base64url_decode("ab+c"), None);
+        assert_eq!(base64url_decode("ab/c"), None);
     }
 }

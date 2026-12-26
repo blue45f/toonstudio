@@ -24,16 +24,31 @@ export interface StudioRecoveryNoticeProps {
 
 const TITLE_SLOT_SELECTOR = "[data-studio-drawing-clarity-header]:not([data-studio-menubar-loading]) .studio-drawing-clarity-title";
 
-/** 자동 이어 열기 동안 제목 자리를 찾는다(뼈대가 실제 크롬으로 바뀌면 따라간다). */
+/** 자동 이어 열기 동안 제목 자리를 찾는다(뼈대가 실제 크롬으로 바뀌거나 슬롯이 분리되면 따라간다). */
 function useTitleSlot(active: boolean): HTMLElement | null {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (!active) return;
-    const sync = () => setSlot(document.querySelector<HTMLElement>(TITLE_SLOT_SELECTOR));
-    sync();
-    const observer = new MutationObserver(sync);
-    observer.observe(document.getElementById("studio-app-shell") ?? document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    let currentSlot: HTMLElement | null = null;
+    const sync = (): HTMLElement | null => {
+      const found = document.querySelector<HTMLElement>(TITLE_SLOT_SELECTOR);
+      currentSlot = found;
+      setSlot((prev) => (prev === found ? prev : found));
+      return found;
+    };
+    const initial = sync();
+    currentSlot = initial;
+    const observer = new MutationObserver(() => {
+      if (currentSlot?.isConnected) return;
+      sync();
+    });
+    observer.observe(document.getElementById("studio-app-shell") ?? document.body, {
+      childList: true,
+      subtree: true,
+    });
+    return () => {
+      observer.disconnect();
+    };
   }, [active]);
   return active ? slot : null;
 }

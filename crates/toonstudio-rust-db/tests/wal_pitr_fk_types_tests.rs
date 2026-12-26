@@ -454,3 +454,103 @@ fn sigv4_extra_headers_signs_cas_headers_deterministically() {
         .authorization
         .contains("SignedHeaders=content-type;host;if-none-match;x-amz-content-sha256;x-amz-date"));
 }
+
+#[test]
+fn fk_pk_update_cascades_child_composite_pk_and_keeps_self_ref_consistent() {
+    let mut db = ToonDb::open_in_memory_with_config(ToonDbConfig {
+        bootstrap_core_schema: false,
+        ..ToonDbConfig::default()
+    })
+    .unwrap();
+    db.execute_batch(
+        r#"
+        CREATE TABLE parent (id INTEGER PRIMARY KEY, label TEXT NOT NULL);
+        CREATE TABLE child_pk (
+            parent_id INTEGER NOT NULL REFERENCES parent(id) ON UPDATE CASCADE,
+            seq INTEGER NOT NULL,
+            note TEXT,
+            PRIMARY KEY (parent_id, seq)
+        );
+        CREATE TABLE self_cascade (
+            id INTEGER PRIMARY KEY,
+            pid INTEGER REFERENCES self_cascade(id) ON UPDATE CASCADE
+        );
+        CREATE TABLE self_restrict (
+            id INTEGER PRIMARY KEY,
+            pid INTEGER REFERENCES self_restrict(id) ON UPDATE RESTRICT
+        );
+        "#,
+    )
+    .unwrap();
+
+    db.execute("INSERT INTO parent VALUES (1, 'one'), (2, 'two')", &[])
+        .unwrap();
+    db.execute("INSERT INTO child_pk VALUES (1, 10, 'first')", &[])
+        .unwrap();
+    // Updating parent PK cascades child's composite PK (deletes old (1,10), inserts new (3,10)).
+    db.execute("UPDATE parent SET id = 3 WHERE id = 1", &[])
+        .unwrap();
+    assert!(db
+        .execute("SELECT note FROM child_pk WHERE parent_id = 1 AND seq = 10", &[])
+        .unwrap()
+        .rows
+        .is_empty());
+    assert_eq!(
+        db.execute("SELECT note FROM child_pk WHERE parent_id = 3 AND seq = 10", &[])
+            .unwrap()
+            .rows,
+        vec![vec![DbValue::Text("first".into())]]
+    );
+    // Cascading into an existing child composite PK must fail with ConstraintViolation.
+    db.execute("INSERT INTO child_pk VALUES (2, 10, 'existing')", &[])
+        .unwrap();
+    assert!(matches!(
+        db.execute("UPDATE parent SET id = 2 WHERE id = 3", &[]),
+        Err(ToonDbError::ConstraintViolation(_))
+    ));
+    // Verify rollback left parent 3 and child (3, 10) intact.
+    assert_eq!(
+        db.execute("SELECT parent_id FROM child_pk WHERE note = 'first'", &[])
+            .unwrap()
+            .rows,
+        vec![vec![DbValue::Int64(3)]]
+    );
+
+    // Self-referencing CASCADE: updating (1, 1) to id = 2 updates pid to 2 as well (no dangling pid=1).
+    db.execute("INSERT INTO self_cascade VALUES (1, 1)", &[])
+        .unwrap();
+    db.execute("UPDATE self_cascade SET id = 2 WHERE id = 1", &[])
+        .unwrap();
+    assert_eq!(
+        db.execute("SELECT id, pid FROM self_cascade", &[])
+            .unwrap()
+            .rows,
+        vec![vec![DbValue::Int64(2), DbValue::Int64(2)]]
+    );
+
+    // Self-referencing RESTRICT: updating (1, 1) to id = 2 without changing pid must be rejected.
+    db.execute("INSERT INTO self_restrict VALUES (1, 1)", &[])
+        .unwrap();
+    assert!(matches!(
+        db.execute("UPDATE self_restrict SET id = 2 WHERE id = 1", &[]),
+        Err(ToonDbError::ConstraintViolation(_))
+    ));
+    assert_eq!(
+        db.execute("SELECT id, pid FROM self_restrict", &[])
+            .unwrap()
+            .rows,
+        vec![vec![DbValue::Int64(1), DbValue::Int64(1)]]
+    );
+    // ON CONFLICT DO UPDATE PK change on self-referencing CASCADE also cascades pid cleanly.
+    db.execute(
+        "INSERT INTO self_cascade VALUES (2, 2) ON CONFLICT(id) DO UPDATE SET id = 5",
+        &[],
+    )
+    .unwrap();
+    assert_eq!(
+        db.execute("SELECT id, pid FROM self_cascade", &[])
+            .unwrap()
+            .rows,
+        vec![vec![DbValue::Int64(5), DbValue::Int64(5)]]
+    );
+}

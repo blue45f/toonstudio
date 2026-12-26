@@ -198,6 +198,43 @@ pub enum PgRoClient<'a> {
     Tx(&'a deadpool_postgres::Transaction<'a>),
 }
 
+fn is_cached_plan_error(err: &tokio_postgres::Error) -> bool {
+    err.as_db_error()
+        .is_some_and(|db_err| db_err.code().code() == "0A000")
+}
+
+async fn query_cached(
+    client: &deadpool_postgres::Client,
+    sql: &str,
+    params: &[&(dyn ToSql + Sync)],
+) -> Result<Vec<Row>, tokio_postgres::Error> {
+    let stmt = client.prepare_cached(sql).await?;
+    match client.query(&stmt, params).await {
+        Err(err) if is_cached_plan_error(&err) => {
+            client.statement_cache.clear();
+            let stmt = client.prepare_cached(sql).await?;
+            client.query(&stmt, params).await
+        }
+        other => other,
+    }
+}
+
+async fn query_opt_cached(
+    client: &deadpool_postgres::Client,
+    sql: &str,
+    params: &[&(dyn ToSql + Sync)],
+) -> Result<Option<Row>, tokio_postgres::Error> {
+    let stmt = client.prepare_cached(sql).await?;
+    match client.query_opt(&stmt, params).await {
+        Err(err) if is_cached_plan_error(&err) => {
+            client.statement_cache.clear();
+            let stmt = client.prepare_cached(sql).await?;
+            client.query_opt(&stmt, params).await
+        }
+        other => other,
+    }
+}
+
 impl PgRoClient<'_> {
     pub async fn query(
         &self,
@@ -205,7 +242,7 @@ impl PgRoClient<'_> {
         params: &[&(dyn ToSql + Sync)],
     ) -> Result<Vec<Row>, tokio_postgres::Error> {
         match self {
-            Self::Direct(c) => c.query(sql, params).await,
+            Self::Direct(c) => query_cached(c, sql, params).await,
             Self::Tx(tx) => tx.query(sql, params).await,
         }
     }
@@ -216,7 +253,7 @@ impl PgRoClient<'_> {
         params: &[&(dyn ToSql + Sync)],
     ) -> Result<Option<Row>, tokio_postgres::Error> {
         match self {
-            Self::Direct(c) => c.query_opt(sql, params).await,
+            Self::Direct(c) => query_opt_cached(c, sql, params).await,
             Self::Tx(tx) => tx.query_opt(sql, params).await,
         }
     }
@@ -312,7 +349,7 @@ impl PgReadPool {
                 tx.commit().await?;
                 Ok(rows)
             } else {
-                client.query(sql, params).await
+                query_cached(&client, sql, params).await
             }
         })
     }
@@ -330,7 +367,7 @@ impl PgReadPool {
                 tx.commit().await?;
                 Ok(row)
             } else {
-                client.query_opt(sql, params).await
+                query_opt_cached(&client, sql, params).await
             }
         })
     }

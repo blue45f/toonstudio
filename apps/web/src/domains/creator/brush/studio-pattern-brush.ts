@@ -99,41 +99,31 @@ export const DEFAULT_STUDIO_PATTERN_BRUSH_CONFIG: StudioPatternBrushConfig = Obj
   seed: 2026,
 });
 
+const PATTERN_MOTIF_SET: ReadonlySet<string> = new Set<StudioBuiltInPatternMotifId>([
+  "none", "lace", "frill", "chain", "petal", "sparkle", "foliage",
+]);
+const PATTERN_ORDER_SET: ReadonlySet<string> = new Set<StudioPatternOrderMode>([
+  "repeat", "ping-pong", "seeded-random", "per-stroke",
+]);
+const clampRange = (v: unknown, min: number, max: number, fb: number): number =>
+  typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fb;
+
 export function normalizeStudioPatternBrushConfig(
   input?: Partial<StudioPatternBrushConfig> | null,
 ): StudioPatternBrushConfig {
   if (!input) return DEFAULT_STUDIO_PATTERN_BRUSH_CONFIG;
-  const motifs: readonly StudioBuiltInPatternMotifId[] = [
-    "none",
-    "lace",
-    "frill",
-    "chain",
-    "petal",
-    "sparkle",
-    "foliage",
-  ];
-  const orders: readonly StudioPatternOrderMode[] = [
-    "repeat",
-    "ping-pong",
-    "seeded-random",
-    "per-stroke",
-  ];
-  const clamp = (v: unknown, min: number, max: number, fb: number): number =>
-    typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fb;
   return {
-    motif: motifs.includes(input.motif as StudioBuiltInPatternMotifId)
-      ? (input.motif as StudioBuiltInPatternMotifId)
-      : "none",
-    tipCount: Math.round(clamp(input.tipCount, 1, 8, DEFAULT_STUDIO_PATTERN_BRUSH_CONFIG.tipCount)),
-    orderMode: orders.includes(input.orderMode as StudioPatternOrderMode)
-      ? (input.orderMode as StudioPatternOrderMode)
-      : "repeat",
+    motif: typeof input.motif === "string" && PATTERN_MOTIF_SET.has(input.motif)
+      ? (input.motif as StudioBuiltInPatternMotifId) : "none",
+    tipCount: Math.round(clampRange(input.tipCount, 1, 8, DEFAULT_STUDIO_PATTERN_BRUSH_CONFIG.tipCount)),
+    orderMode: typeof input.orderMode === "string" && PATTERN_ORDER_SET.has(input.orderMode)
+      ? (input.orderMode as StudioPatternOrderMode) : "repeat",
     ribbon: Boolean(input.ribbon),
     flipHorizontal: Boolean(input.flipHorizontal),
     flipVertical: Boolean(input.flipVertical),
     recolorWithForeground: input.recolorWithForeground ?? true,
-    spacingPx: clamp(input.spacingPx, 3, 240, DEFAULT_STUDIO_PATTERN_BRUSH_CONFIG.spacingPx),
-    widthPx: clamp(input.widthPx, 2, 240, DEFAULT_STUDIO_PATTERN_BRUSH_CONFIG.widthPx),
+    spacingPx: clampRange(input.spacingPx, 3, 240, DEFAULT_STUDIO_PATTERN_BRUSH_CONFIG.spacingPx),
+    widthPx: clampRange(input.widthPx, 2, 240, DEFAULT_STUDIO_PATTERN_BRUSH_CONFIG.widthPx),
     seed: typeof input.seed === "number" && Number.isFinite(input.seed) ? Math.trunc(input.seed) : 2026,
   };
 }
@@ -251,33 +241,33 @@ function buildStations(points: readonly { readonly x: number; readonly y: number
   return out;
 }
 
-function interpolateStation(stations: readonly PolyStation[], targetS: number): PolyStation {
-  if (targetS <= 0) return stations[0]!;
-  const last = stations[stations.length - 1]!;
-  if (targetS >= last.s) return last;
-  let lo = 0;
-  let hi = stations.length - 1;
-  while (lo + 1 < hi) {
-    const mid = (lo + hi) >> 1;
-    if (stations[mid]!.s <= targetS) lo = mid;
-    else hi = mid;
+function interpolateStationAt(
+  stations: readonly PolyStation[],
+  targetS: number,
+  cursor: { index: number },
+  out: { x: number; y: number; nx: number; ny: number },
+): void {
+  if (targetS <= 0) {
+    const first = stations[0]!;
+    out.x = first.x; out.y = first.y; out.nx = first.nx; out.ny = first.ny;
+    return;
   }
-  const a = stations[lo]!;
-  const b = stations[hi]!;
+  const lastIdx = stations.length - 1;
+  const last = stations[lastIdx]!;
+  if (targetS >= last.s) {
+    out.x = last.x; out.y = last.y; out.nx = last.nx; out.ny = last.ny;
+    cursor.index = lastIdx;
+    return;
+  }
+  let lo = cursor.index;
+  while (lo + 1 < lastIdx && stations[lo + 1]!.s <= targetS) lo += 1;
+  cursor.index = lo;
+  const a = stations[lo]!, b = stations[lo + 1]!;
   const t = (targetS - a.s) / Math.max(1e-6, b.s - a.s);
-  const nxRaw = a.nx + (b.nx - a.nx) * t;
-  const nyRaw = a.ny + (b.ny - a.ny) * t;
+  const nxRaw = a.nx + (b.nx - a.nx) * t, nyRaw = a.ny + (b.ny - a.ny) * t;
   const nLen = Math.hypot(nxRaw, nyRaw) || 1;
-  const nx = nxRaw / nLen;
-  const ny = nyRaw / nLen;
-  return {
-    x: a.x + (b.x - a.x) * t,
-    y: a.y + (b.y - a.y) * t,
-    angleRad: Math.atan2(nx, -ny) - Math.PI / 2,
-    nx,
-    ny,
-    s: targetS,
-  };
+  out.x = a.x + (b.x - a.x) * t; out.y = a.y + (b.y - a.y) * t;
+  out.nx = nxRaw / nLen; out.ny = nyRaw / nLen;
 }
 
 /** 호 길이에 따라 접선 방향으로 정렬된 다중 패턴 스탬프 배치 목록을 생성한다. */
@@ -290,22 +280,18 @@ export function planStudioPatternStamps(
   const stations = buildStations(points);
   const total = stations[stations.length - 1]?.s ?? 0;
   if (total < 1e-3) return [];
-
   const placements: StudioPatternStampPlacement[] = [];
+  const cursorState = { index: 0 };
+  const sample = { x: 0, y: 0, nx: 0, ny: 1 };
   let index = 0;
-  for (let cursor = 0; cursor <= total; cursor += config.spacingPx) {
-    const st = interpolateStation(stations, cursor);
+  for (let s = 0; s <= total; s += config.spacingPx) {
+    interpolateStationAt(stations, s, cursorState, sample);
     placements.push({
       index,
-      tipSlotIndex: resolveStudioPatternTipIndex(
-        config.tipCount,
-        config.orderMode,
-        index,
-        config.seed,
-      ),
-      x: st.x,
-      y: st.y,
-      tangentAngleRad: Math.atan2(st.nx, -st.ny) - Math.PI / 2,
+      tipSlotIndex: resolveStudioPatternTipIndex(config.tipCount, config.orderMode, index, config.seed),
+      x: sample.x,
+      y: sample.y,
+      tangentAngleRad: Math.atan2(sample.nx, -sample.ny) - Math.PI / 2,
       widthPx: config.widthPx,
       flipX: config.flipHorizontal,
       flipY: config.flipVertical,
@@ -328,46 +314,34 @@ export function planStudioPatternRibbonQuads(
   const stations = buildStations(points);
   const total = stations[stations.length - 1]?.s ?? 0;
   if (total < 1e-3) return [];
-
   const tileLength = Math.max(4, config.spacingPx);
   const subStep = Math.max(2, Math.min(8, tileLength / 4));
   const steps = Math.max(1, Math.ceil(total / subStep));
   const halfW = config.widthPx * 0.5;
   const quads: StudioRibbonQuadSegment[] = [];
-
-  let prev = interpolateStation(stations, 0);
+  const cursorState = { index: 0 };
+  const sample = { x: 0, y: 0, nx: 0, ny: 1 };
+  interpolateStationAt(stations, 0, cursorState, sample);
+  let prevX = sample.x, prevY = sample.y, prevNx = sample.nx, prevNy = sample.ny;
   for (let i = 1; i <= steps; i += 1) {
-    const currS = (total * i) / steps;
-    const prevS = (total * (i - 1)) / steps;
-    const curr = interpolateStation(stations, currS);
+    const currS = (total * i) / steps, prevS = (total * (i - 1)) / steps;
+    interpolateStationAt(stations, currS, cursorState, sample);
     const tileIndex = Math.floor(prevS / tileLength);
-    const tipSlotIndex = resolveStudioPatternTipIndex(
-      config.tipCount,
-      config.orderMode,
-      tileIndex,
-      config.seed,
-    );
     const uStart = (prevS % tileLength) / tileLength;
     const uEnd = uStart + (currS - prevS) / tileLength;
-
     quads.push({
       segmentIndex: i - 1,
-      tipSlotIndex,
+      tipSlotIndex: resolveStudioPatternTipIndex(config.tipCount, config.orderMode, tileIndex, config.seed),
       quadVertices: [
-        prev.x + prev.nx * halfW,
-        prev.y + prev.ny * halfW,
-        curr.x + curr.nx * halfW,
-        curr.y + curr.ny * halfW,
-        curr.x - curr.nx * halfW,
-        curr.y - curr.ny * halfW,
-        prev.x - prev.nx * halfW,
-        prev.y - prev.ny * halfW,
+        prevX + prevNx * halfW, prevY + prevNy * halfW,
+        sample.x + sample.nx * halfW, sample.y + sample.ny * halfW,
+        sample.x - sample.nx * halfW, sample.y - sample.ny * halfW,
+        prevX - prevNx * halfW, prevY - prevNy * halfW,
       ],
       uStart: config.flipHorizontal ? 1 - uStart : uStart,
       uEnd: config.flipHorizontal ? 1 - uEnd : uEnd,
     });
-    prev = curr;
+    prevX = sample.x; prevY = sample.y; prevNx = sample.nx; prevNy = sample.ny;
   }
-
   return quads;
 }

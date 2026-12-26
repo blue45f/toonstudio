@@ -217,7 +217,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-          fetch-depth: 0
+          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -356,7 +356,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: '24.16.0'
+          node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile --prefer-offline
       - name: 독립 관리자 타입과 CI·QA 기록 기능 검증
@@ -371,7 +371,6 @@ jobs:
   typecheck:
     name: Core preflight and application typecheck
     if: github.event_name != 'workflow_dispatch' || inputs.pigment_diagnostics != true || github.ref == 'refs/heads/main'
-    needs: [typecheck-coverage]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -1580,7 +1579,7 @@ jobs:
   core:
     name: core
     if: ${{ always() && !cancelled() }}
-    needs: [lint, typecheck, static, serial, a11y, build, database, vello, assisted-ui]
+    needs: [lint, typecheck, typecheck-coverage, static, serial, a11y, build, database, vello, assisted-ui]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -1589,7 +1588,7 @@ jobs:
           CORE_RESULTS: ${{ toJSON(needs) }}
         run: |
           node --input-type=module <<'NODE'
-          const required = ["lint", "typecheck", "static", "serial", "a11y", "build", "database", "vello", "assisted-ui"];
+          const required = ["lint", "typecheck", "typecheck-coverage", "static", "serial", "a11y", "build", "database", "vello", "assisted-ui"];
           const results = JSON.parse(process.env.CORE_RESULTS ?? "null");
           if (!results || typeof results !== "object" || Array.isArray(results)) {
             throw new Error("core requires the GitHub needs object");

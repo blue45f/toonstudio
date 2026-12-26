@@ -84,9 +84,6 @@ pub(crate) fn write_chunk(writer: &mut TcpStream, data: &[u8]) -> std::io::Resul
     if data.is_empty() {
         return Ok(());
     }
-    let header = format!("{:x}\r\n", data.len());
-    writer.write_all(header.as_bytes())?;
-    writer.write_all(data)?;
-    writer.write_all(b"\r\n")?;
+    crate::http_types::write_chunk_vectored(writer, data)?;
     writer.flush()
 }

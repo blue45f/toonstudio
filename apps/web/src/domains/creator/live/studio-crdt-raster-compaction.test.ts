@@ -4,7 +4,7 @@ import {
   compactStudioRasterOperationLog,
   type StudioRasterCompactionInput,
   type StudioRasterCompactionOrderKey,
-} from "./studio-crdt-raster-compaction";
+} from "../../../shared/lib/studio-crdt-raster-compaction";
 import {
   STUDIO_RASTER_CRDT_VERSION,
   STUDIO_RASTER_KERNEL,

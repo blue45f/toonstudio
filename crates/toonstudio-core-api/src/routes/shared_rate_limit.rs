@@ -5,15 +5,21 @@
 //! 단독 Rust 컷오버 모드 및 혼합 Strangler 모드의 확정 네이티브 경로는 핸들러 부수효과 전에 선행 검사하고,
 //! NestJS upstream으로 프록시되는 요청은 집계하지 않아 이중 카운트를 방지한다.
 
+use std::borrow::Cow;
 use std::collections::hash_map::Entry;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+#[cfg(test)]
+use std::collections::HashSet;
 use std::net::IpAddr;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::Mutex;
 
-use crate::config::ServerConfig;
+use crate::config::{ServerConfig, TrustedIpHeader};
 use crate::crypto::{constant_time_eq, unix_timestamp_ms, Sha256Hasher};
 use crate::http_types::{percent_decode_str, HttpRequest, HttpResponse};
 use crate::security_middleware::EDGE_ORIGIN_AUTH_HEADER;
+
+const LIMITER_SHARD_COUNT: usize = 16;
 
 pub const WINDOW_MS: u64 = 60_000;
 pub const DEFAULT_MAXIMUM_BUCKETS: usize = 20_000;
@@ -74,13 +80,42 @@ struct Bucket { count: u32, expires_at_ms: u64 }
 
 struct LimiterState {
     buckets: HashMap<[u8; 32], Bucket>,
-    next_sweep_at_ms: u64,
+    min_expires_at_ms: u64,
 }
 
-/// 프로세스 로컬 고정 윈도 요청 한도기 (`[u8; 32]` SHA-256 키로 힙 문자열 할당 0건).
+impl LimiterState {
+    fn sweep_expired(&mut self, at_ms: u64) -> usize {
+        if self.min_expires_at_ms > at_ms {
+            return 0;
+        }
+        let before = self.buckets.len();
+        let mut next_min = u64::MAX;
+        self.buckets.retain(|_, bucket| {
+            if bucket.expires_at_ms > at_ms {
+                next_min = next_min.min(bucket.expires_at_ms);
+                true
+            } else {
+                false
+            }
+        });
+        self.min_expires_at_ms = next_min;
+        before.saturating_sub(self.buckets.len())
+    }
+}
+
+struct SweepGuard<'a>(&'a AtomicBool);
+impl Drop for SweepGuard<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+/// 16-샤드 프로세스 로컬 고정 윈도 요청 한도기 (`[u8; 32]` SHA-256 키로 힙 문자열 할당 0건).
 pub struct SharedRateLimiter {
     maximum_buckets: usize,
-    inner: Mutex<LimiterState>,
+    total_buckets: AtomicUsize,
+    sweep_in_progress: AtomicBool,
+    shards: [Mutex<LimiterState>; LIMITER_SHARD_COUNT],
 }
 
 impl Default for SharedRateLimiter {
@@ -91,8 +126,141 @@ impl SharedRateLimiter {
     pub fn new(maximum_buckets: usize) -> Self {
         Self {
             maximum_buckets,
-            inner: Mutex::new(LimiterState { buckets: HashMap::new(), next_sweep_at_ms: 0 }),
+            total_buckets: AtomicUsize::new(0),
+            sweep_in_progress: AtomicBool::new(false),
+            shards: std::array::from_fn(|_| {
+                Mutex::new(LimiterState {
+                    buckets: HashMap::new(),
+                    min_expires_at_ms: u64::MAX,
+                })
+            }),
         }
+    }
+
+    #[inline]
+    fn shard_for_key(&self, key: &[u8; 32]) -> &Mutex<LimiterState> {
+        &self.shards[(key[0] as usize) & (LIMITER_SHARD_COUNT - 1)]
+    }
+
+    fn sweep_all_shards(&self, at_ms: u64) {
+        if self
+            .sweep_in_progress
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return;
+        }
+        let _guard = SweepGuard(&self.sweep_in_progress);
+        for shard in &self.shards {
+            if let Ok(mut s) = shard.lock() {
+                let removed = s.sweep_expired(at_ms);
+                if removed > 0 {
+                    self.total_buckets.fetch_sub(removed, Ordering::Release);
+                }
+            }
+        }
+    }
+
+    pub fn prepare_authenticated_bucket(
+        &self,
+        req: &HttpRequest,
+        authenticated_user_id: Option<&str>,
+        client_ip: Option<&str>,
+    ) -> Option<(RateLimitPolicy, [u8; 32])> {
+        let raw_pathname = extract_raw_pathname(&req.raw_target);
+        let policy = policy_for(req.method.as_str(), raw_pathname)?;
+        let key = bucket_key(policy.group, authenticated_user_id, client_ip);
+        Some((policy, key))
+    }
+
+    pub fn check_prepared(
+        &self,
+        policy: RateLimitPolicy,
+        key: [u8; 32],
+        at_ms: u64,
+    ) -> RateLimitDecision {
+        for attempt in 0..2 {
+            let Ok(mut state) = self.shard_for_key(&key).lock() else {
+                return RateLimitDecision::Limited { retry_after_secs: 60 };
+            };
+            let removed = state.sweep_expired(at_ms);
+            if removed > 0 {
+                self.total_buckets.fetch_sub(removed, Ordering::Release);
+            }
+            match state.buckets.entry(key) {
+                Entry::Occupied(mut entry) => {
+                    let bucket = entry.get_mut();
+                    if bucket.count >= policy.limit {
+                        let retry_after_secs = bucket.expires_at_ms.saturating_sub(at_ms).div_ceil(1000).max(1);
+                        return RateLimitDecision::Limited { retry_after_secs };
+                    }
+                    bucket.count = bucket.count.saturating_add(1);
+                    return RateLimitDecision::Allowed;
+                }
+                Entry::Vacant(entry) => {
+                    if self.maximum_buckets == 0 {
+                        return RateLimitDecision::Limited { retry_after_secs: 60 };
+                    }
+                    // 활성 버킷을 밀어내 우회로를 만들지 않고 새 신원을 잠시 거절한다.
+                    let prev = self.total_buckets.fetch_add(1, Ordering::AcqRel);
+                    if prev < self.maximum_buckets {
+                        let expires_at_ms = at_ms.saturating_add(WINDOW_MS);
+                        entry.insert(Bucket { count: 1, expires_at_ms });
+                        state.min_expires_at_ms = state.min_expires_at_ms.min(expires_at_ms);
+                        return RateLimitDecision::Allowed;
+                    }
+                    self.total_buckets.fetch_sub(1, Ordering::Release);
+                    drop(state);
+                    if attempt == 0 {
+                        // 다른 샤드에 만료된 슬롯이 있을 수 있으므로 락 해제 후 전 샤드를 1회 정리한다.
+                        self.sweep_all_shards(at_ms);
+                        if self.total_buckets.load(Ordering::Acquire) < self.maximum_buckets {
+                            continue;
+                        }
+                    }
+                    return RateLimitDecision::Limited { retry_after_secs: 60 };
+                }
+            }
+        }
+        RateLimitDecision::Limited { retry_after_secs: 60 }
+    }
+
+    pub fn peek_prepared(
+        &self,
+        policy: RateLimitPolicy,
+        key: [u8; 32],
+        at_ms: u64,
+    ) -> Option<HttpResponse> {
+        let Ok(state) = self.shard_for_key(&key).lock() else {
+            return Some(rate_limited_response(60));
+        };
+        if let Some(bucket) = state.buckets.get(&key) {
+            if bucket.expires_at_ms > at_ms && bucket.count >= policy.limit {
+                let retry_after_secs = bucket.expires_at_ms.saturating_sub(at_ms).div_ceil(1000).max(1);
+                return Some(rate_limited_response(retry_after_secs));
+            }
+            return None;
+        }
+        drop(state);
+        if self.maximum_buckets == 0 {
+            return Some(rate_limited_response(60));
+        }
+        if self.total_buckets.load(Ordering::Acquire) >= self.maximum_buckets {
+            let mut active = 0_usize;
+            for shard in &self.shards {
+                if let Ok(s) = shard.lock() {
+                    active += if s.min_expires_at_ms > at_ms {
+                        s.buckets.len()
+                    } else {
+                        s.buckets.values().filter(|b| b.expires_at_ms > at_ms).count()
+                    };
+                }
+            }
+            if active >= self.maximum_buckets {
+                return Some(rate_limited_response(60));
+            }
+        }
+        None
     }
 
     pub fn check(
@@ -107,37 +275,7 @@ impl SharedRateLimiter {
             return RateLimitDecision::Allowed;
         };
         let key = bucket_key(policy.group, user_id, client_ip);
-        let Ok(mut state) = self.inner.lock() else {
-            return RateLimitDecision::Limited { retry_after_secs: 60 };
-        };
-        if at_ms >= state.next_sweep_at_ms {
-            state.buckets.retain(|_, bucket| bucket.expires_at_ms > at_ms);
-            state.next_sweep_at_ms = at_ms.saturating_add(WINDOW_MS);
-        }
-        let current_len = state.buckets.len();
-        match state.buckets.entry(key) {
-            Entry::Occupied(mut entry) => {
-                let bucket = entry.get_mut();
-                if bucket.expires_at_ms > at_ms {
-                    if bucket.count >= policy.limit {
-                        let retry_after_secs = bucket.expires_at_ms.saturating_sub(at_ms).div_ceil(1000).max(1);
-                        return RateLimitDecision::Limited { retry_after_secs };
-                    }
-                    bucket.count = bucket.count.saturating_add(1);
-                } else {
-                    *bucket = Bucket { count: 1, expires_at_ms: at_ms.saturating_add(WINDOW_MS) };
-                }
-                RateLimitDecision::Allowed
-            }
-            Entry::Vacant(entry) => {
-                // 활성 버킷을 밀어내 우회로를 만들지 않고 새 신원을 잠시 거절한다.
-                if current_len >= self.maximum_buckets {
-                    return RateLimitDecision::Limited { retry_after_secs: 60 };
-                }
-                entry.insert(Bucket { count: 1, expires_at_ms: at_ms.saturating_add(WINDOW_MS) });
-                RateLimitDecision::Allowed
-            }
-        }
+        self.check_prepared(policy, key, at_ms)
     }
 
     /// 검증된 세션 사용자 ID만 사용하는 라이브 요청 경로용 한도 검사기.
@@ -149,15 +287,8 @@ impl SharedRateLimiter {
         client_ip: Option<&str>,
         at_ms: u64,
     ) -> Option<HttpResponse> {
-        let raw_pathname = extract_raw_pathname(&req.raw_target);
-        self.check(
-            req.method.as_str(),
-            raw_pathname,
-            authenticated_user_id,
-            client_ip,
-            at_ms,
-        )
-        .into_response()
+        let (policy, key) = self.prepare_authenticated_bucket(req, authenticated_user_id, client_ip)?;
+        self.check_prepared(policy, key, at_ms).into_response()
     }
 
     pub fn check_authenticated_request_now(
@@ -176,27 +307,8 @@ impl SharedRateLimiter {
         authenticated_user_id: Option<&str>,
         client_ip: Option<&str>,
     ) -> Option<HttpResponse> {
-        let raw_pathname = extract_raw_pathname(&req.raw_target);
-        let policy = policy_for(req.method.as_str(), raw_pathname)?;
-        let at_ms = unix_timestamp_ms();
-        let key = bucket_key(policy.group, authenticated_user_id, client_ip);
-        let Ok(state) = self.inner.lock() else {
-            return Some(rate_limited_response(60));
-        };
-        if let Some(bucket) = state.buckets.get(&key) {
-            if bucket.expires_at_ms > at_ms && bucket.count >= policy.limit {
-                let retry_after_secs = bucket.expires_at_ms.saturating_sub(at_ms).div_ceil(1000).max(1);
-                return Some(rate_limited_response(retry_after_secs));
-            }
-            return None;
-        }
-        if state.buckets.len() >= self.maximum_buckets {
-            let active = state.buckets.values().filter(|bucket| bucket.expires_at_ms > at_ms).count();
-            if active >= self.maximum_buckets {
-                return Some(rate_limited_response(60));
-            }
-        }
-        None
+        let (policy, key) = self.prepare_authenticated_bucket(req, authenticated_user_id, client_ip)?;
+        self.peek_prepared(policy, key, unix_timestamp_ms())
     }
 
     /// NestJS `sessionAuth` 미들웨어가 이미 `x-user-id`를 덮어쓴 뒤의 헤더 정규화 동등성 검증용 헬퍼.
@@ -207,7 +319,10 @@ impl SharedRateLimiter {
     }
 
     pub fn active_bucket_count(&self) -> usize {
-        self.inner.lock().map(|state| state.buckets.len()).unwrap_or(0)
+        self.shards
+            .iter()
+            .filter_map(|s| s.lock().ok().map(|state| state.buckets.len()))
+            .sum()
     }
 }
 
@@ -286,15 +401,23 @@ pub fn rate_limited_response(retry_after_secs: u64) -> HttpResponse {
     res
 }
 
-fn normalize_pathname(raw_pathname: &str) -> String {
+fn normalize_pathname(raw_pathname: &str) -> Cow<'_, str> {
+    if raw_pathname
+        .bytes()
+        .all(|b| b.is_ascii() && b != b'%' && !b.is_ascii_uppercase())
+    {
+        return Cow::Borrowed(raw_pathname);
+    }
     let lowered = raw_pathname.to_lowercase();
     // JS decodeURIComponent와 동일하게 잘린 퍼센트 시퀀스가 있으면 전체 디코딩을 포기하고 소문자 원문을 유지한다.
     if has_truncated_percent(lowered.as_bytes()) {
-        return lowered;
+        return Cow::Owned(lowered);
     }
-    percent_decode_str(&lowered)
-        .map(|decoded| decoded.to_lowercase())
-        .unwrap_or(lowered)
+    Cow::Owned(
+        percent_decode_str(&lowered)
+            .map(|decoded| decoded.to_lowercase())
+            .unwrap_or(lowered),
+    )
 }
 
 fn has_truncated_percent(bytes: &[u8]) -> bool {
@@ -335,11 +458,56 @@ pub fn resolve_rate_limit_client_ip(
     peer: Option<IpAddr>,
     config: &ServerConfig,
 ) -> Option<String> {
-    resolve_rate_limit_client_ip_with_env(req, peer, config, |key| {
-        std::env::var(key).unwrap_or_default()
-    })
+    let rle = &config.rate_limit_env;
+    if rle.edge_client_ip_enabled {
+        let edge_authenticated = config.edge_origin_secret.as_deref().is_some_and(|expected| {
+            single_header_value(req, EDGE_ORIGIN_AUTH_HEADER)
+                .is_some_and(|supplied| constant_time_eq(supplied.as_bytes(), expected))
+        });
+        if edge_authenticated {
+            if let Some(addr) = single_header_value(req, "x-toonstudio-client-ip")
+                .and_then(parse_canonical_ip)
+            {
+                return Some(addr.to_string());
+            }
+        }
+    }
+    if rle.trusted_proxy_enabled && !rle.trusted_proxy_ips.is_empty() {
+        if let Some(peer_addr) = peer {
+            if rle.trusted_proxy_ips.contains(&peer_addr.to_canonical()) {
+                if let Some(header) = rle.trusted_client_ip_header {
+                    if let Some(raw) = single_header_value(req, header.as_str()) {
+                        let resolved = match header {
+                            TrustedIpHeader::CfConnectingIp | TrustedIpHeader::XRealIp => {
+                                parse_canonical_ip(raw)
+                            }
+                            TrustedIpHeader::XForwardedFor => rle.trusted_proxy_max_hops.and_then(|max_hops| {
+                                if raw.split(',').count() > max_hops {
+                                    return None;
+                                }
+                                let hops = raw
+                                    .split(',')
+                                    .map(parse_canonical_ip)
+                                    .collect::<Option<Vec<_>>>()?;
+                                hops.iter()
+                                    .rev()
+                                    .find(|addr| !rle.trusted_proxy_ips.contains(addr))
+                                    .or_else(|| hops.first())
+                                    .copied()
+                            }),
+                        };
+                        if let Some(addr) = resolved {
+                            return Some(addr.to_string());
+                        }
+                    }
+                }
+            }
+        }
+    }
+    peer.map(|addr| addr.to_canonical().to_string())
 }
 
+#[cfg(test)]
 fn resolve_rate_limit_client_ip_with_env(
     req: &HttpRequest,
     peer: Option<IpAddr>,
@@ -365,6 +533,7 @@ fn resolve_rate_limit_client_ip_with_env(
     peer.map(|addr| addr.to_canonical().to_string())
 }
 
+#[cfg(test)]
 fn resolve_trusted_proxy_ip(
     req: &HttpRequest,
     peer: Option<IpAddr>,
@@ -419,170 +588,5 @@ fn parse_canonical_ip(raw: &str) -> Option<IpAddr> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::http_types::{parse_request_target, HttpMethod};
-    use bytes::Bytes;
-
-    fn test_config(edge_secret: Option<&str>) -> ServerConfig {
-        ServerConfig::from_env_map(|key| match key {
-            "CLOUDFLARE_EDGE_ORIGIN_SECRET" => edge_secret.map(str::to_string),
-            _ => None,
-        })
-        .expect("valid test config")
-    }
-
-    fn req_with_headers(headers: &[(&str, &str)]) -> HttpRequest {
-        let (path, normalized_lower_path, raw_query, query) = parse_request_target("/api/titles");
-        HttpRequest {
-            method: HttpMethod::Get,
-            raw_target: "/api/titles".to_string(),
-            path,
-            normalized_lower_path,
-            raw_query,
-            query,
-            headers: headers
-                .iter()
-                .map(|(k, v)| (k.to_string(), v.to_string()))
-                .collect(),
-            body: Bytes::new(),
-        }
-    }
-
-    #[test]
-    fn untrusted_clients_cannot_spoof_forwarded_headers() {
-        let cfg = test_config(None);
-        let peer = Some("127.0.0.1".parse::<IpAddr>().unwrap());
-        let req = req_with_headers(&[
-            ("cf-connecting-ip", "203.0.113.10"),
-            ("x-forwarded-for", "198.51.100.20"),
-            ("x-toonstudio-client-ip", "198.51.100.30"),
-        ]);
-        assert_eq!(
-            resolve_rate_limit_client_ip_with_env(&req, peer, &cfg, |_| String::new()),
-            Some("127.0.0.1".to_string())
-        );
-
-        let secret = "edge-secret-0123456789abcdef0123456789";
-        let secret_cfg = test_config(Some(secret));
-        let wrong_secret_req = req_with_headers(&[
-            (EDGE_ORIGIN_AUTH_HEADER, "wrong-secret-0123456789abcdef01234567"),
-            ("cf-connecting-ip", "203.0.113.10"),
-        ]);
-        assert_eq!(
-            resolve_rate_limit_client_ip_with_env(&wrong_secret_req, peer, &secret_cfg, |_| {
-                String::new()
-            }),
-            Some("127.0.0.1".to_string())
-        );
-    }
-
-    #[test]
-    fn edge_authenticated_requests_require_flag_and_dedicated_client_ip_header() {
-        let secret = "edge-secret-0123456789abcdef0123456789";
-        let cfg = test_config(Some(secret));
-        let peer = Some("10.0.0.2".parse::<IpAddr>().unwrap());
-
-        // AUTH_EDGE_CLIENT_IP_ENABLED가 꺼져 있으면 cf-connecting-ip·최좌측 XFF를 신뢰하지 않는다.
-        let cf_req = req_with_headers(&[
-            (EDGE_ORIGIN_AUTH_HEADER, secret),
-            ("cf-connecting-ip", "::ffff:203.0.113.42"),
-            ("x-forwarded-for", "198.51.100.1, 10.0.0.1"),
-            ("x-toonstudio-client-ip", "198.51.100.88"),
-        ]);
-        assert_eq!(
-            resolve_rate_limit_client_ip_with_env(&cf_req, peer, &cfg, |_| String::new()),
-            Some("10.0.0.2".to_string())
-        );
-
-        // 플래그가 켜져 있어도 x-toonstudio-client-ip가 없으면 최좌측 XFF/CF 헤더로 폴백하지 않는다.
-        let xff_only_req = req_with_headers(&[
-            (EDGE_ORIGIN_AUTH_HEADER, secret),
-            ("cf-connecting-ip", "203.0.113.42"),
-            ("x-forwarded-for", "198.51.100.77, 172.70.0.1"),
-        ]);
-        assert_eq!(
-            resolve_rate_limit_client_ip_with_env(&xff_only_req, peer, &cfg, |key| {
-                if key == "AUTH_EDGE_CLIENT_IP_ENABLED" {
-                    "true".to_string()
-                } else {
-                    String::new()
-                }
-            }),
-            Some("10.0.0.2".to_string())
-        );
-
-        let dedicated_req = req_with_headers(&[
-            (EDGE_ORIGIN_AUTH_HEADER, secret),
-            ("x-toonstudio-client-ip", "::ffff:198.51.100.88"),
-            ("cf-connecting-ip", "172.70.0.9"),
-        ]);
-        assert_eq!(
-            resolve_rate_limit_client_ip_with_env(&dedicated_req, peer, &cfg, |key| {
-                if key == "AUTH_EDGE_CLIENT_IP_ENABLED" {
-                    "true".to_string()
-                } else {
-                    String::new()
-                }
-            }),
-            Some("198.51.100.88".to_string())
-        );
-    }
-
-    #[test]
-    fn authenticated_request_check_ignores_raw_x_user_id_header_and_peek_does_not_mutate() {
-        let limiter = SharedRateLimiter::default();
-        let req_spoof = req_with_headers(&[("x-user-id", "spoofed-attacker")]);
-        assert!(limiter
-            .peek_authenticated_request_now(&req_spoof, None, Some("198.51.100.1"))
-            .is_none());
-        assert_eq!(limiter.active_bucket_count(), 0);
-
-        let now = unix_timestamp_ms();
-        for idx in 0..30 {
-            let spoof_header = format!("spoof-{idx}");
-            let mut post_req = req_with_headers(&[("x-user-id", &spoof_header)]);
-            post_req.method = HttpMethod::Post;
-            post_req.raw_target = "/api/creator/review/test".to_string();
-            assert!(limiter
-                .check_authenticated_request(&post_req, None, Some("198.51.100.1"), now)
-                .is_none());
-        }
-        assert_eq!(limiter.active_bucket_count(), 1);
-
-        let mut blocked_req = req_with_headers(&[("x-user-id", "spoof-new")]);
-        blocked_req.method = HttpMethod::Post;
-        blocked_req.raw_target = "/api/creator/review/test".to_string();
-        assert_eq!(
-            limiter
-                .peek_authenticated_request_now(&blocked_req, None, Some("198.51.100.1"))
-                .map(|r| r.status),
-            Some(429)
-        );
-        assert_eq!(
-            limiter
-                .check_authenticated_request(&blocked_req, None, Some("198.51.100.1"), now)
-                .map(|r| r.status),
-            Some(429)
-        );
-        // 검증된 세션 사용자 ID가 전달되면 별도 사용자 버킷으로 정상 허용된다.
-        assert!(limiter
-            .check_authenticated_request(&blocked_req, Some("verified-u1"), Some("198.51.100.1"), now)
-            .is_none());
-        assert_eq!(limiter.active_bucket_count(), 2);
-    }
-
-    #[test]
-    fn trusted_proxy_allowlist_walks_xff_right_to_left() {
-        let cfg = test_config(None);
-        let peer = Some("10.0.0.5".parse::<IpAddr>().unwrap());
-        let req = req_with_headers(&[("x-forwarded-for", "198.51.100.1, 203.0.113.9, 10.0.0.5")]);
-        let resolved = resolve_rate_limit_client_ip_with_env(&req, peer, &cfg, |key| match key {
-            "AUTH_TRUSTED_PROXY_ENABLED" => "true".to_string(),
-            "AUTH_TRUSTED_PROXY_IPS" => "10.0.0.5".to_string(),
-            "AUTH_TRUSTED_CLIENT_IP_HEADER" => "x-forwarded-for".to_string(),
-            _ => String::new(),
-        });
-        assert_eq!(resolved, Some("203.0.113.9".to_string()));
-    }
-}
+#[path = "shared_rate_limit_tests.rs"]
+mod tests;

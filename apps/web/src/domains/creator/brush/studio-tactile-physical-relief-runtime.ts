@@ -71,16 +71,12 @@ const reliefListeners = new Set<(mode: StudioTactileReliefMode) => void>();
 
 let scratchCanvas: HTMLCanvasElement | null = null;
 let scratchCtx: CanvasRenderingContext2D | null = null;
-let reusableHeightField: Float32Array | null = null;
-
-function acquireReusableHeightField(total: number): Float32Array {
-  if (total <= 1_048_576) {
-    if (!reusableHeightField || reusableHeightField.length < total) {
-      reusableHeightField = new Float32Array(Math.max(total, 65536));
-    }
-    return reusableHeightField.subarray(0, total);
-  }
-  return new Float32Array(total);
+const pooledFields: (Float32Array | null)[] = [null, null, null];
+function acquirePooledFloat32Field(slot: 0 | 1 | 2, total: number): Float32Array {
+  if (total > 1_048_576) return new Float32Array(total);
+  let buf = pooledFields[slot];
+  if (!buf || buf.length < total) pooledFields[slot] = buf = new Float32Array(Math.max(total, 65536));
+  return buf.subarray(0, total);
 }
 
 function clamp01(value: number): number {
@@ -169,8 +165,8 @@ function applyMetallicFoilHighlightSlice(
       const gx = (heightField[row + xp1] ?? 0) - (heightField[row + xm1] ?? 0);
       const gy = (heightField[rowP1 + x] ?? 0) - (heightField[rowM1 + x] ?? 0);
       const invN = 1 / Math.hypot(-gx * 3.2, -gy * 3.2, 1);
-      const ndoth = clamp01((-gx * 3.2 * hx - gy * 3.2 * hy + hz) * invN);
-      const foil = Math.pow(ndoth, 10);
+  const ndoth = clamp01((-gx * 3.2 * hx - gy * 3.2 * hy + hz) * invN);
+      const n2 = ndoth * ndoth, n4 = n2 * n2, foil = n4 * n4 * n2;
       rgba[p] = clampByteRoundHalfUp((rgba[p] ?? 0) * (0.72 + 0.38 * br) + foil * glintScale * ir);
       rgba[p + 1] = clampByteRoundHalfUp((rgba[p + 1] ?? 0) * (0.72 + 0.38 * bg) + foil * glintScale * ig);
       rgba[p + 2] = clampByteRoundHalfUp((rgba[p + 2] ?? 0) * (0.72 + 0.38 * bb) + foil * glintScale * ib);
@@ -237,11 +233,9 @@ function applyImpastoSobelFallbackSlice(
       const nx = -gx * reliefScale * invN;
       const ny = -gy * reliefScale * invN;
       const diffuseDelta = clamp01(nx * lx + ny * ly + invN * lz) - lz;
-      const spec =
-        Math.pow(clamp01(nx * hx + ny * hy + invN * hz), 22) *
-        specularStrength *
-        clamp01(slopeMag * 1.45) *
-        clamp01(centerH * 1.35 + 0.15);
+      const ndoth = clamp01(nx * hx + ny * hy + invN * hz);
+      const n2 = ndoth * ndoth, n4 = n2 * n2, n8 = n4 * n4;
+      const spec = n8 * n8 * n4 * n2 * specularStrength * clamp01(slopeMag * 1.45) * clamp01(centerH * 1.35 + 0.15);
       const diffShift = diffuseDelta >= 0 ? diffuseDelta * 68 : diffuseDelta * 82 * shadowStrength;
       const shift = diffShift * reliefDepth + spec * 104;
 
@@ -325,9 +319,8 @@ export function subscribeStudioTactileReliefMode(
 
 /** 테스트 격리용 상태 초기화. */
 export function resetStudioTactileReliefRuntimeForTests(): void {
-  currentTactileReliefMode = "off";
-  hydratedInteractiveDefault = false;
-  reusableHeightField = null;
+  currentTactileReliefMode = "off"; hydratedInteractiveDefault = false;
+  pooledFields[0] = pooledFields[1] = pooledFields[2] = null;
   reliefListeners.clear();
 }
 
@@ -431,9 +424,9 @@ export function applyStudioTactilePhysicalReliefToRgba(
 
   const isSobelReliefProfile = profile === "impasto-oil" || profile === "wet-bristle-ink";
   const total = width * height;
-  const heightField = isSobelReliefProfile ? acquireReusableHeightField(total) : new Float32Array(total);
-  const alphaField = isSobelReliefProfile ? null : new Float32Array(total);
-  const toothField = isSobelReliefProfile ? null : new Float32Array(total);
+  const heightField = isSobelReliefProfile ? acquirePooledFloat32Field(0, total) : null;
+  const alphaField = isSobelReliefProfile ? null : acquirePooledFloat32Field(1, total);
+  const toothField = isSobelReliefProfile ? null : acquirePooledFloat32Field(2, total);
   let touchedPixels = 0;
 
   for (let y = 0; y < height; y += 1) {
@@ -443,7 +436,8 @@ export function applyStudioTactilePhysicalReliefToRgba(
       const idx = rowOff + x;
       const a = rgba[idx * 4 + 3] ?? 0;
       if (a <= 0) {
-        if (isSobelReliefProfile) heightField[idx] = 0;
+        if (isSobelReliefProfile) heightField![idx] = 0;
+        else { alphaField![idx] = 0; toothField![idx] = 0; }
         continue;
       }
       touchedPixels += 1;
@@ -454,14 +448,13 @@ export function applyStudioTactilePhysicalReliefToRgba(
       if (profile === "impasto-oil") {
         // 붓모 결 고조파 + 물감 두께 + 종이 미세 요철을 결합한 물리 높이장
         const bristleGroove = 0.5 + 0.5 * Math.sin((wx * 0.92 + wy * 0.38) * 1.45 + tooth * 2.4);
-        heightField[idx] = aNorm * 0.74 + bristleGroove * aNorm * 0.16 + tooth * aNorm * 0.14;
+        heightField![idx] = aNorm * 0.74 + bristleGroove * aNorm * 0.16 + tooth * aNorm * 0.14;
       } else if (profile === "wet-bristle-ink") {
         const bristleGroove = 0.5 + 0.5 * Math.sin((wx * 0.85 - wy * 0.52) * 1.7 + tooth * 1.8);
-        heightField[idx] = aNorm * 0.82 + bristleGroove * aNorm * 0.12 + tooth * aNorm * 0.06;
+        heightField![idx] = aNorm * 0.82 + bristleGroove * aNorm * 0.12 + tooth * aNorm * 0.06;
       } else {
         alphaField![idx] = aNorm;
         toothField![idx] = tooth;
-        heightField[idx] = tooth * 0.68 + aNorm * 0.32;
       }
     }
   }
@@ -484,8 +477,8 @@ export function applyStudioTactilePhysicalReliefToRgba(
     const fullFrame = x0 === 0 && y0 === 0 && x1 === width && y1 === height;
     const wasmLit = tryWasmApplyImpastoSobelReliefRgba(
       rgba,
-      heightField,
-      heightField,
+      heightField!,
+      heightField!,
       width,
       height,
       params5,
@@ -499,11 +492,11 @@ export function applyStudioTactilePhysicalReliefToRgba(
           rgba.set(wasmLit.rgba.subarray(offset, offset + rowBytes), offset);
         }
       }
-      applyMetallicFoilHighlightSlice(rgba, heightField, width, x0, y0, x1, y1, metallicId, params5);
+      applyMetallicFoilHighlightSlice(rgba, heightField!, width, x0, y0, x1, y1, metallicId, params5);
       return touchedPixels;
     }
-    applyImpastoSobelFallbackSlice(rgba, heightField, width, height, x0, y0, x1, y1, params5);
-    applyMetallicFoilHighlightSlice(rgba, heightField, width, x0, y0, x1, y1, metallicId, params5);
+    applyImpastoSobelFallbackSlice(rgba, heightField!, width, height, x0, y0, x1, y1, params5);
+    applyMetallicFoilHighlightSlice(rgba, heightField!, width, x0, y0, x1, y1, metallicId, params5);
     return touchedPixels;
   }
 

@@ -14,14 +14,20 @@
 import { deferStudioBrushTipAlphaMap, studioBrushTipAlphasAt } from "./studio-brush-deferred-alpha-map";
 import { STUDIO_BRUSH_GRAIN_TILE_CELLS, type StudioBrushGrainTileTexels } from "./studio-brush-grain-tile";
 import { resolveStudioBrushGrainMovementAnchor } from "./studio-brush-grain-movement";
-import { mixedUnit } from "./studio-brush-r8-grain-runtime";
+import { isStudioValueDeeplyFrozen, mixedUnit } from "./studio-brush-r8-grain-runtime";
 import { applyStudioBrushTextureV1, studioBrushTextureIsPlainMultiplyV1 } from "./studio-brush-texture-combine";
 import { STUDIO_BRUSH_TIP_ALPHA_MAP_SIZE_RANGE, type StudioBrushTipAlphaMap } from "./studio-brush-tip-stamp";
 
 import type { NormalizedStudioBrushGrainSettings } from "./studio-brush-material-dynamics";
 
-const MAP_TEXELS_PER_PIXEL = 2;
-const SMALLEST_MAP_SIZE = 16;
+const MAP_TEXELS_PER_PIXEL = 2, SMALLEST_MAP_SIZE = 16;
+const TEXTURE_KEY_CACHE = new WeakMap<object, string>();
+function textureKeyOf(t: object): string {
+  if (!isStudioValueDeeplyFrozen(t)) return JSON.stringify(t);
+  let k = TEXTURE_KEY_CACHE.get(t);
+  if (k === undefined) { k = JSON.stringify(t); TEXTURE_KEY_CACHE.set(t, k); }
+  return k;
+}
 
 export interface StudioBrushGrainTileDab {
   readonly tip: StudioBrushTipAlphaMap;
@@ -71,24 +77,21 @@ function composeAlphas(dab: StudioBrushGrainTileDab, size: number): Float32Array
   const texture = grain.texture && !(studioBrushTextureIsPlainMultiplyV1(grain.texture) && grain.texture.depth === amount)
     ? grain.texture
     : null;
-  const alphas = new Float32Array(size * size);
+  const colStepU = stepX * cosine, colStepV = stepX * sine, rowStepU = -stepY * sine, rowStepV = stepY * cosine;
+  const inv255 = 1 / 255, texelsLen = texels.length, alphas = new Float32Array(size * size);
   for (let row = 0; row < size; row += 1) {
-    const rowU = originU - row * stepY * sine, rowV = originV + row * stepY * cosine;
+    const rowU = originU + row * rowStepU, rowV = originV + row * rowStepV, rowOff = row * size;
     for (let column = 0; column < size; column += 1) {
-      const index = row * size + column;
-      const tipAlpha = Math.min(1, tip[index]!);
+      const index = rowOff + column, tipAlpha = tip[index]! >= 1 ? 1 : tip[index]!;
       if (!(tipAlpha > 0)) continue;
-      const u = rowU + column * stepX * cosine, v = rowV + column * stepX * sine;
+      const u = rowU + column * colStepU, v = rowV + column * colStepV;
       const left = Math.floor(u), top = Math.floor(v), tx = u - left, ty = v - top;
       const x0 = wrap(left, width), x1 = x0 + 1 === width ? 0 : x0 + 1;
-      const y0 = wrap(top, height) * width, y1 = y0 + width === texels.length ? 0 : y0 + width;
-      const upper = texels[y0 + x0]! * (1 - tx) + texels[y0 + x1]! * tx;
-      const lower = texels[y1 + x0]! * (1 - tx) + texels[y1 + x1]! * tx;
-      const raw = ((upper * (1 - ty) + lower * ty) / 255 - 0.5) * contrastGain + 0.5;
+      const y0 = wrap(top, height) * width, y1 = y0 + width === texelsLen ? 0 : y0 + width;
+      const upper = texels[y0 + x0]! * (1 - tx) + texels[y0 + x1]! * tx, lower = texels[y1 + x0]! * (1 - tx) + texels[y1 + x1]! * tx;
+      const raw = ((upper * (1 - ty) + lower * ty) * inv255 - 0.5) * contrastGain + 0.5;
       const pattern = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
-      alphas[index] = texture
-        ? applyStudioBrushTextureV1(texture, tipAlpha, pattern, dab.strokeSeed, 0, null, dab.erasing)
-        : tipAlpha * (1 - amount * (1 - pattern));
+      alphas[index] = texture ? applyStudioBrushTextureV1(texture, tipAlpha, pattern, dab.strokeSeed, 0, null, dab.erasing) : tipAlpha * (1 - amount * (1 - pattern));
     }
   }
   return alphas;
@@ -98,13 +101,7 @@ function composeAlphas(dab: StudioBrushGrainTileDab, size: number): Float32Array
 function revisionOf(dab: StudioBrushGrainTileDab, size: number): string | undefined {
   if (dab.tip.revision === undefined) return undefined;
   const { grain } = dab, strokeFixed = grain.space === "stroke-fixed";
-  return [
-    "tip-grain-tile-v1", dab.tip.revision, dab.tile.key, size, dab.centerX, dab.centerY, dab.radiusX, dab.radiusY, dab.angleRadians,
-    grain.scale, grain.amount, grain.contrast, grain.movement ?? 0,
-    strokeFixed ? `${dab.strokeOriginX},${dab.strokeOriginY},${grain.seed}` : "canvas",
-    strokeFixed || grain.texture ? dab.strokeSeed : "",
-    grain.texture ? JSON.stringify(grain.texture) : "", dab.erasing ? "erase" : "",
-  ].join("|");
+  return `tip-grain-tile-v1|${dab.tip.revision}|${dab.tile.key}|${size}|${dab.centerX}|${dab.centerY}|${dab.radiusX}|${dab.radiusY}|${dab.angleRadians}|${grain.scale}|${grain.amount}|${grain.contrast}|${grain.movement ?? 0}|${strokeFixed ? `${dab.strokeOriginX},${dab.strokeOriginY},${grain.seed}` : "canvas"}|${strokeFixed || grain.texture ? dab.strokeSeed : ""}|${grain.texture ? textureKeyOf(grain.texture) : ""}|${dab.erasing ? "erase" : ""}`;
 }
 
 /** 도장 하나의 자국. 만드는 데 드는 일은 `alphas`를 읽을 때까지 미룬다. */

@@ -77,8 +77,11 @@ test("the core typecheck pipeline enforces the ratchet after installing", () => 
   assert.doesNotMatch(coverage, /type-coverage --at-least/, "threshold must not be duplicated in the workflow");
 
   const typecheck = job("typecheck");
-  assert.match(typecheck, /^ {4}needs: \[typecheck-coverage\]$/mu,
-    "core typecheck must require typecheck-coverage");
+  assert.doesNotMatch(typecheck, /^ {4}needs:/mu,
+    "core typecheck runs independently in parallel with typecheck-coverage");
+  const core = job("core");
+  assert.match(core, /^ {4}needs: \[.*\btypecheck-coverage\b.*\]$/mu,
+    "protected core must require typecheck-coverage directly");
   assert.doesNotMatch(typecheck, /type-coverage --at-least/, "threshold must not be duplicated in the workflow");
 });
 

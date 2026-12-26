@@ -6,7 +6,7 @@
  * 남기고 런타임만 별도 형제로 마운트해 캔버스 DOM·입력 리스너를 교체하지 않는다.
  * 한 번 활성화한 런타임 인스턴스는 유지하여 기존 복구·철회 래치를 보존한다.
  */
-import { memo, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ContextType } from "react";
+import { memo, Suspense, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ContextType } from "react";
 
 import { lazyRetry } from "@/shared/lib/lazy-retry";
 
@@ -125,15 +125,73 @@ const StudioLiveRuntime = memo(function StudioLiveRuntime({
 const STUDIO_LIVE_OWNER_ROOM_SESSION_KEY = "toonspectrum:studio-live-owner-room:v1";
 const STUDIO_LIVE_INSTANT_PREFIX = "work-instant-";
 const STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT = "toonstudio:studio-live-activate";
-// 첫 화면 경로에는 협업 본체를 싣지 않고, 이만큼 지난 뒤 배경에서 연다.
-const STUDIO_LIVE_BACKGROUND_ACTIVATION_DELAY_MS = 1_500;
 
-function hasJoinedOrInvitedCollaborationRoom(workId: string): boolean {
+const locationSearchListeners = new Set<() => void>();
+let originalHistoryPushState: History["pushState"] | null = null;
+let originalHistoryReplaceState: History["replaceState"] | null = null;
+let patchedHistoryPushState: History["pushState"] | null = null;
+let patchedHistoryReplaceState: History["replaceState"] | null = null;
+
+function notifyLocationSearchChange(): void {
+  queueMicrotask(() => {
+    for (const listener of locationSearchListeners) listener();
+  });
+}
+
+function subscribeLocationSearch(listener: () => void): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  const shouldInstall = locationSearchListeners.size === 0;
+  locationSearchListeners.add(listener);
+  const onPopState = () => listener();
+  window.addEventListener("popstate", onPopState);
+  if (shouldInstall && window.history) {
+    originalHistoryPushState = window.history.pushState.bind(window.history);
+    originalHistoryReplaceState = window.history.replaceState.bind(window.history);
+    const pushRaw = originalHistoryPushState;
+    const replaceRaw = originalHistoryReplaceState;
+    patchedHistoryPushState = function pushState(...args: Parameters<History["pushState"]>) {
+      pushRaw(...args);
+      notifyLocationSearchChange();
+    };
+    patchedHistoryReplaceState = function replaceState(...args: Parameters<History["replaceState"]>) {
+      replaceRaw(...args);
+      notifyLocationSearchChange();
+    };
+    window.history.pushState = patchedHistoryPushState;
+    window.history.replaceState = patchedHistoryReplaceState;
+  }
+  return () => {
+    window.removeEventListener("popstate", onPopState);
+    locationSearchListeners.delete(listener);
+    if (locationSearchListeners.size === 0 && window.history) {
+      if (patchedHistoryPushState && window.history.pushState === patchedHistoryPushState && originalHistoryPushState) {
+        window.history.pushState = originalHistoryPushState;
+      }
+      if (patchedHistoryReplaceState && window.history.replaceState === patchedHistoryReplaceState && originalHistoryReplaceState) {
+        window.history.replaceState = originalHistoryReplaceState;
+      }
+      originalHistoryPushState = null;
+      originalHistoryReplaceState = null;
+      patchedHistoryPushState = null;
+      patchedHistoryReplaceState = null;
+    }
+  };
+}
+
+function readLocationSearch(): string {
+  return typeof window === "undefined" ? "" : window.location.search;
+}
+
+function readServerLocationSearch(): string {
+  return "";
+}
+
+function hasJoinedOrInvitedCollaborationRoom(workId: string, locationSearch: string): boolean {
   if (typeof window === "undefined") return false;
   try {
-    const search = new URLSearchParams(window.location.search);
+    const search = new URLSearchParams(locationSearch);
     const inviteRole = search.get("role")?.trim() ?? "";
-    if (inviteRole === "viewer" || inviteRole === "commenter") return true;
+    if (inviteRole === "viewer" || inviteRole === "commenter" || inviteRole === "editor") return true;
     const roomParam = search.get("room")?.trim() ?? "";
     if (!roomParam) return false;
     let ownerRoom: string | null = null;
@@ -151,6 +209,7 @@ function hasJoinedOrInvitedCollaborationRoom(workId: string): boolean {
 function shouldActivateStudioLiveRuntime(
   props: RuntimeProps,
   explicitActivation: boolean,
+  locationSearch: string,
 ): boolean {
   if (!props.workId || !props.participant?.displayName || !props.participant?.role) {
     return false;
@@ -160,7 +219,7 @@ function shouldActivateStudioLiveRuntime(
   if (props.ephemeralOnly === true) return true;
   if (props.participant.role !== "editor") return true;
   if (!props.workId.startsWith(STUDIO_LIVE_INSTANT_PREFIX)) return true;
-  return hasJoinedOrInvitedCollaborationRoom(props.workId);
+  return hasJoinedOrInvitedCollaborationRoom(props.workId, locationSearch);
 }
 
 // scope 객체 정체성마다 고유한 소유자 토큰을 부여한다(render 중 ref 변경 없이 순수/StrictMode 안전).
@@ -217,10 +276,15 @@ export function StudioLiveCollaborationProviderLazy({
     setSnapshot(next);
   }, [syncChannel]);
   const [explicitActivation, setExplicitActivation] = useState(false);
+  const locationSearch = useSyncExternalStore(
+    subscribeLocationSearch,
+    readLocationSearch,
+    readServerLocationSearch,
+  );
   const hasParticipantSession = Boolean(
     props.workId && props.participant?.displayName && props.participant?.role,
   );
-  const shouldActivate = shouldActivateStudioLiveRuntime(props, explicitActivation);
+  const shouldActivate = shouldActivateStudioLiveRuntime(props, explicitActivation, locationSearch);
   const [activated, setActivated] = useState(shouldActivate);
   const ownerId = useId();
   const sessionOwnerId = resolveRuntimeScopeOwnerId(ownerId, scope);
@@ -271,18 +335,8 @@ export function StudioLiveCollaborationProviderLazy({
     return () => window.removeEventListener(STUDIO_P2P_HUDDLE_CLOSE_EVENT, handleHuddleClose);
   }, [hasParticipantSession, sessionOwnerId]);
 
-  // 소유자 즉석 방은 주소창의 ?room= 주소가 곧 공유 링크다. 첫 화면을 그린 뒤 배경에서 활성화 신호를 보내
-  // 이 공급자와 편집기 전송 인증(use-studio-live-transport-auth.ts)을 함께 열어, 링크로 들어온 참여자가 소유자를 바로 만나게 한다.
-  // 편집기 전송 인증은 이 신호로만 열리므로, 다른 경로(허들 열기 등)로 본체가 먼저 깨어나도 타이머를 지우지 않는다.
-  const deferredBySoloRoomGate = hasParticipantSession && !shouldActivateStudioLiveRuntime(props, false);
-  useEffect(() => {
-    if (!deferredBySoloRoomGate || typeof window === "undefined") return;
-    const backgroundActivation = window.setTimeout(() => {
-      window.dispatchEvent(new CustomEvent(STUDIO_LIVE_EXPLICIT_ACTIVATE_EVENT));
-    }, STUDIO_LIVE_BACKGROUND_ACTIVATION_DELAY_MS);
-    return () => window.clearTimeout(backgroundActivation);
-  }, [deferredBySoloRoomGate]);
-
+  // 단독 소유자 즉석 방(work-instant-*)은 사용자가 공유·초대·허들·명시적 협업 시작을 누르거나
+  // 초대 링크(?room= 불일치·?role=viewer|commenter|editor)로 진입했을 때만 협업/CRDT 본체를 연다.
   // runtime의 props에서 editor children을 제외한다. context 전달로 바깥이 렌더되어도
   // memo 형제는 다시 실행되지 않아 매 render 새 value를 만드는 본체와 피드백 루프가 없다.
   return (

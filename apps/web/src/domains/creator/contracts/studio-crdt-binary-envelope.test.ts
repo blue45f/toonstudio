@@ -12,7 +12,7 @@ import {
   encodeStudioCrdtBinaryEnvelope,
   fragmentStudioCrdtBinarySyncEnvelope,
   reassembleStudioCrdtBinarySyncEnvelope,
-} from "./studio-crdt-binary-envelope";
+} from "@toonstudio/contracts/studio-crdt-binary-envelope";
 
 function bytesEqual(left: Uint8Array, right: Uint8Array): boolean {
   if (left.byteLength !== right.byteLength) return false;

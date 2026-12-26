@@ -181,6 +181,8 @@ export function StudioLiveAdjustmentGroup({ element, width, height, sourceIds, c
     return () => {
       controller.abort(); unregisterCapture(); unregisterCache(); unregisterPresentation();
       layer.off("draw.studioLiveAdjustment", afterDraw);
+      maskSources = [];
+      runtime = undefined;
       node.clearCache(); node.filters([]);
       publish(element.id, undefined);
     };

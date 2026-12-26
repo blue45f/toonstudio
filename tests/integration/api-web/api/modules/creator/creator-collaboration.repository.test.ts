@@ -1,3 +1,7 @@
+import {
+  StudioLinked3dPassAssetFenceError,
+  type StudioLinked3dPassAssetRow,
+} from "@toonstudio/contracts/studio-linked-3d-pass-asset-fence";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -20,10 +24,6 @@ import {
 } from "../../../../../../apps/api/src/modules/creator/creator-collaboration.repository";
 import { db } from "../../../../../../apps/api/src/platform/database";
 import { CreatorDraftCollaborationStatusLockedError } from "../../../../../../apps/api/src/server/creator-provisional-work-status";
-import {
-  StudioLinked3dPassAssetFenceError,
-  type StudioLinked3dPassAssetRow,
-} from "../../../../../../apps/web/src/shared/lib/studio-linked-3d-pass-asset-fence";
 
 import type {
   CreatorCollaborationPersistence,

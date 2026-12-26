@@ -83,12 +83,7 @@ function extractWorkflowJob(jobsBlock, name) {
 /** 기존 lane과 새 browser lane 모두 독립 병렬로 시작하고, core가 전체 타입·UI 성공을 함께 요구한다. */
 export function resolveRequiredCoreLane(name, block, readWorkflow = () => readFileSync(new URL("../" + CALLEE_PATH, import.meta.url), "utf8")) {
   if (name === "typecheck") {
-    const needsLines = [...block.matchAll(/^ {4}needs: (.+)$/gmu)].map((match) => match[1].trim());
-    assert.deepEqual(
-      needsLines,
-      ["[typecheck-coverage]"],
-      "typecheck must follow independently executed mandatory typecheck-coverage",
-    );
+    assert.doesNotMatch(block, /^ {4}needs:/m, "typecheck must start independently in parallel with typecheck-coverage");
     return block;
   }
   if (name !== "assisted-ui") {

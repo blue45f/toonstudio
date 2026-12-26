@@ -58,19 +58,13 @@ export interface RecommendedPhysicalMediaProfile {
 }
 
 const DEFAULT_TIP_CACHE = new RealMediaTipAtlasCache({ maxEntries: 32, maxBytes: 12 * 1024 * 1024 });
-
 type ProfileBase = Omit<RecommendedPhysicalMediaProfile, "brushId">;
-const mkProfile = (
-  tipId: RealMediaTipId, paperPreset: PaperPresetId, pressureCurve: PressureCurvePresetId, tooth: number,
-  flags: Partial<Omit<ProfileBase, "tipId" | "paperPreset" | "pressureCurve" | "paperToothStrength">>,
-): ProfileBase => ({
+const mkProfile = (tipId: RealMediaTipId, paperPreset: PaperPresetId, pressureCurve: PressureCurvePresetId, tooth: number, flags: Partial<Omit<ProfileBase, "tipId" | "paperPreset" | "pressureCurve" | "paperToothStrength">>): ProfileBase => ({
   tipId, paperPreset, dualMode: flags.dualMode ?? "fixed-world", pressureCurve, paperToothStrength: tooth,
-  enableImpasto: flags.enableImpasto ?? false, enableWetSoak: flags.enableWetSoak ?? false,
-  enableWaxDeposit: flags.enableWaxDeposit ?? false, enableKubelkaMunkMix: flags.enableKubelkaMunkMix ?? false,
-  crossMediaMode: flags.crossMediaMode ?? null, reliefDepth: flags.reliefDepth ?? 0,
-  wetEdgeStrength: flags.wetEdgeStrength ?? 0, granulationStrength: flags.granulationStrength ?? 0,
+  enableImpasto: flags.enableImpasto ?? false, enableWetSoak: flags.enableWetSoak ?? false, enableWaxDeposit: flags.enableWaxDeposit ?? false,
+  enableKubelkaMunkMix: flags.enableKubelkaMunkMix ?? false, crossMediaMode: flags.crossMediaMode ?? null,
+  reliefDepth: flags.reliefDepth ?? 0, wetEdgeStrength: flags.wetEdgeStrength ?? 0, granulationStrength: flags.granulationStrength ?? 0,
 });
-
 const PROFILE_RULES: readonly (readonly [RegExp, ProfileBase])[] = [
   [/palette-knife|knife-edge/u, mkProfile("hog-bristle-oil", "linen-canvas", "heavy", 0.48, { enableImpasto: true, enableKubelkaMunkMix: true, reliefDepth: 1.25 })],
   [/oil|impasto|filbert|bristle/u, mkProfile("hog-bristle-oil", "linen-canvas", "heavy", 0.62, { enableImpasto: true, enableKubelkaMunkMix: true, reliefDepth: 1.05, wetEdgeStrength: 0.12, granulationStrength: 0.1 })],
@@ -83,14 +77,23 @@ const PROFILE_RULES: readonly (readonly [RegExp, ProfileBase])[] = [
   [/kneaded|eraser|putty/u, mkProfile("graphite-pencil-6b", "cold-press", "light", 0.85, { crossMediaMode: "kneaded-eraser" })],
   [/stump|smudge|blender/u, mkProfile("sable-watercolor", "sketchbook-tooth", "standard", 0.65, { enableKubelkaMunkMix: true, crossMediaMode: "blending-stump" })],
 ];
-
 const FALLBACK_PROFILE = mkProfile("gpen-nib-elastic", "kent", "standard", 0.24, { dualMode: "rolling-tip" });
+const PROFILE_CACHE = new Map<string, RecommendedPhysicalMediaProfile>();
+let reusableToolMask: Float32Array | null = null;
+const hasActiveWax = (w: Float32Array): boolean => { for (let i = 0; i < w.length; i += 1) if (w[i]! > 0.05) return true; return false; };
+const acquireToolMask = (n: number): Float32Array => n > 1_048_576 ? new Float32Array(n) : (reusableToolMask && reusableToolMask.length >= n ? reusableToolMask : (reusableToolMask = new Float32Array(Math.max(n, 4096)))).subarray(0, n);
 
 /** 기본·추천 브러시 ID에 대응하는 실물 매체 물리 프로파일을 결정한다. */
 export function resolveRecommendedPhysicalMediaProfile(brushId: string): RecommendedPhysicalMediaProfile {
+  const cached = PROFILE_CACHE.get(brushId);
+  if (cached) return cached;
   const key = brushId.toLowerCase();
-  for (const [pattern, base] of PROFILE_RULES) if (pattern.test(key)) return Object.freeze({ brushId, ...base });
-  return Object.freeze({ brushId, ...FALLBACK_PROFILE });
+  let resolved: RecommendedPhysicalMediaProfile | null = null;
+  for (const [pattern, base] of PROFILE_RULES) if (pattern.test(key)) { resolved = Object.freeze({ brushId, ...base }); break; }
+  resolved ??= Object.freeze({ brushId, ...FALLBACK_PROFILE });
+  if (PROFILE_CACHE.size >= 256) PROFILE_CACHE.delete(PROFILE_CACHE.keys().next().value!);
+  PROFILE_CACHE.set(brushId, resolved);
+  return resolved;
 }
 
 export interface PhysicalMediaDabModulationInput {
@@ -183,24 +186,22 @@ export interface PhysicalMediaTilePassResult {
   readonly tileBuffers: PhysicalMediaTileBuffers;
 }
 
-/** 타일 RGBA 버퍼에 임파스토 2.5D 광원 · 수채 모세관 백런 · 이종 매체 물리 상호작용을 순차 결합한다. */
 export function applyPhysicalMediaTilePipeline(input: PhysicalMediaTilePassInput): PhysicalMediaTilePassResult {
-  const { width, height, brushId } = input;
-  const pixelCount = width * height;
+  const { width, height, brushId } = input, pixelCount = width * height;
   const profile = resolveRecommendedPhysicalMediaProfile(brushId);
   const tileKey = input.tileKey ?? `${brushId}:${Math.round(input.worldOriginX ?? 0)},${Math.round(input.worldOriginY ?? 0)}:${width}x${height}`;
   const state = acquirePhysicalMediaTileBuffers(tileKey, pixelCount);
-  let working = new Uint8ClampedArray(input.rgba);
+  let working: Uint8ClampedArray = profile.enableImpasto ? new Uint8ClampedArray(input.rgba) : input.rgba;
   let [impastoLitPixels, wetEdgePixelCount, wetEdgeRingRatio, crossMediaAffectedPixels] = [0, 0, 1, 0];
-
-  const toolMask = new Float32Array(pixelCount);
-  for (let i = 0; i < pixelCount; i += 1) {
-    const a = (working[i * 4 + 3] ?? 0) / 255;
-    toolMask[i] = a;
-    if (profile.enableWaxDeposit && a > 0.08) state.waxMask[i] = Math.min(1, (state.waxMask[i] ?? 0) + a * 0.72);
-    if (profile.enableWetSoak && a > 0.04) state.wetnessMap[i] = Math.min(1, (state.wetnessMap[i] ?? 0) + a * 0.82);
+  const toolMask = profile.crossMediaMode !== null ? acquireToolMask(pixelCount) : null;
+  if (profile.enableWaxDeposit || profile.enableWetSoak || toolMask) {
+    for (let i = 0; i < pixelCount; i += 1) {
+      const a = (working[i * 4 + 3] ?? 0) / 255;
+      if (toolMask) toolMask[i] = a;
+      if (profile.enableWaxDeposit && a > 0.08) state.waxMask[i] = Math.min(1, (state.waxMask[i] ?? 0) + a * 0.72);
+      if (profile.enableWetSoak && a > 0.04) state.wetnessMap[i] = Math.min(1, (state.wetnessMap[i] ?? 0) + a * 0.82);
+    }
   }
-
   if (profile.enableImpasto && pixelCount > 0) {
     depositImpastoBristleRidge(working, state.impastoHeight, width, height, {
       x0: width * 0.18, y0: height * 0.5, x1: width * 0.82, y1: height * 0.5,
@@ -210,31 +211,26 @@ export function applyPhysicalMediaTilePipeline(input: PhysicalMediaTilePassInput
     const lit = applyImpastoReliefLighting(working, state.impastoHeight, width, height, {
       lightAzimuthDeg: input.lightAzimuthDeg ?? 315, reliefDepth: profile.reliefDepth, paperPreset: profile.paperPreset, paperSeed: input.seed ?? 1337,
     });
-    working = new Uint8ClampedArray(lit.rgba);
-    impastoLitPixels = lit.litPixelCount;
+    working = lit.rgba; impastoLitPixels = lit.litPixelCount;
   }
-
   if (profile.enableWetSoak && pixelCount > 0) {
     const soaked = simulateCapillarySoakAndWetEdge(working, width, height, {
       paperPreset: profile.paperPreset, paperSeed: input.seed ?? 1337, wetnessMap: state.wetnessMap,
       soakStrength: 0.68, wetEdgeStrength: profile.wetEdgeStrength, granulationStrength: profile.granulationStrength, iterations: 2,
     });
-    working = new Uint8ClampedArray(soaked.rgba);
-    state.wetnessMap.set(soaked.wetness);
-    wetEdgePixelCount = soaked.wetEdgePixelCount;
-    wetEdgeRingRatio = soaked.wetEdgeRingRatio;
+    working = soaked.rgba; state.wetnessMap.set(soaked.wetness);
+    wetEdgePixelCount = soaked.wetEdgePixelCount; wetEdgeRingRatio = soaked.wetEdgeRingRatio;
   }
-
-  if (profile.crossMediaMode && (profile.crossMediaMode !== "wax-resist" || state.waxMask.some((v) => v > 0.05))) {
+  if (profile.crossMediaMode && (profile.crossMediaMode !== "wax-resist" || hasActiveWax(state.waxMask))) {
     const interacted = applyCrossMediaInteraction({
       mode: profile.crossMediaMode, baseRgba: working, width, height, paperPreset: profile.paperPreset,
       paperSeed: input.seed ?? 1337, waxMask: profile.crossMediaMode === "wax-resist" ? state.waxMask : undefined,
       watercolorColor: input.pigmentRgb ?? [42, 118, 198],
-      watercolorMask: profile.crossMediaMode === "wax-resist" ? toolMask : undefined, toolMask, strength: 0.72,
+      watercolorMask: profile.crossMediaMode === "wax-resist" ? toolMask! : undefined, toolMask: toolMask!, strength: 0.72,
     });
-    working = new Uint8ClampedArray(interacted.rgba);
-    crossMediaAffectedPixels = interacted.affectedPixelCount;
+    working = interacted.rgba; crossMediaAffectedPixels = interacted.affectedPixelCount;
   }
+  if (working === input.rgba) working = new Uint8ClampedArray(input.rgba);
   return { rgba: working, profile, impastoLitPixels, wetEdgePixelCount, wetEdgeRingRatio, crossMediaAffectedPixels, tileBuffers: state };
 }
 

@@ -59,6 +59,7 @@ interface StudioBrushTextureMaskCacheEntry {
   readonly surface: StudioBrushTextureStampSurface;
   readonly bytes: number;
   lastUsed: number;
+  pinCount: number;
 }
 
 interface StudioBrushTextureTintCacheEntry {
@@ -85,17 +86,17 @@ interface StudioBrushTextureTintCandidateState {
   readonly candidates: Map<string, { hits: number; lastUsed: number }>;
 }
 
-const textureMaskCache: StudioBrushTextureMaskCacheEntry[] = [];
+const textureMaskCache = new Set<StudioBrushTextureMaskCacheEntry>();
 const textureMaskCacheByFactory = new WeakMap<
   StudioBrushTextureStampSurfaceFactory,
   Map<string, StudioBrushTextureMaskCacheEntry>
 >();
-const textureTintCache: StudioBrushTextureTintCacheEntry[] = [];
+const textureTintCache = new Set<StudioBrushTextureTintCacheEntry>();
 const textureTintCacheByFactory = new WeakMap<
   StudioBrushTextureStampSurfaceFactory,
   Map<string, StudioBrushTextureTintCacheEntry>
 >();
-const textureTintScratchCache: StudioBrushTextureTintScratchEntry[] = [];
+const textureTintScratchCache = new Set<StudioBrushTextureTintScratchEntry>();
 const textureTintScratchByFactory = new WeakMap<
   StudioBrushTextureStampSurfaceFactory,
   Map<number, StudioBrushTextureTintScratchEntry>
@@ -119,7 +120,23 @@ function clampByte(value: number): number {
   return Math.round(value);
 }
 
+function isLowerHexDigit(code: number): boolean {
+  return (code >= 48 && code <= 57) || (code >= 97 && code <= 102);
+}
+
 function canonicalHexColor(value: string): string | null {
+  if (
+    value.length === 7
+    && value.charCodeAt(0) === 35
+    && isLowerHexDigit(value.charCodeAt(1))
+    && isLowerHexDigit(value.charCodeAt(2))
+    && isLowerHexDigit(value.charCodeAt(3))
+    && isLowerHexDigit(value.charCodeAt(4))
+    && isLowerHexDigit(value.charCodeAt(5))
+    && isLowerHexDigit(value.charCodeAt(6))
+  ) {
+    return value;
+  }
   const match = /^#([\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/iu.exec(value.trim());
   if (!match) return null;
   const source = match[1]!.toLowerCase();
@@ -203,19 +220,21 @@ export function rasterizeStudioBrushTextureStampRgba(
 function textureMaskCacheKey(map: StudioBrushTipAlphaMap): string | null {
   // Renderer-produced maps carry an immutable content revision. External editable maps omit it
   // and are never reusable, so in-place edits cannot read stale pixels.
-  return map.revision === undefined
-    ? null
-    : JSON.stringify([
-      "full-alpha-mask-v2",
-      typeof map.revision,
-      map.revision,
-      map.size,
-    ]);
+  const rev = map.revision;
+  if (rev === undefined) return null;
+  return typeof rev === "number"
+    ? `m2:${map.size}:n:${rev}`
+    : `m2:${map.size}:s:${rev.length}:${rev}`;
+}
+
+function touchLruEntry<T extends { lastUsed: number }>(pool: Set<T>, entry: T): void {
+  entry.lastUsed = ++textureStampCacheClock;
+  pool.delete(entry);
+  pool.add(entry);
 }
 
 function releaseTextureMaskEntry(entry: StudioBrushTextureMaskCacheEntry): void {
-  const index = textureMaskCache.indexOf(entry);
-  if (index >= 0) textureMaskCache.splice(index, 1);
+  textureMaskCache.delete(entry);
   textureMaskCacheByFactory.get(entry.factory)?.delete(entry.cacheKey);
   textureStampCacheBytes = Math.max(0, textureStampCacheBytes - entry.bytes);
   entry.surface.width = 1;
@@ -223,8 +242,7 @@ function releaseTextureMaskEntry(entry: StudioBrushTextureMaskCacheEntry): void 
 }
 
 function releaseTextureTintEntry(entry: StudioBrushTextureTintCacheEntry): void {
-  const index = textureTintCache.indexOf(entry);
-  if (index >= 0) textureTintCache.splice(index, 1);
+  textureTintCache.delete(entry);
   textureTintCacheByFactory.get(entry.factory)?.delete(entry.cacheKey);
   textureStampCacheBytes = Math.max(0, textureStampCacheBytes - entry.bytes);
   entry.surface.width = 1;
@@ -234,69 +252,48 @@ function releaseTextureTintEntry(entry: StudioBrushTextureTintCacheEntry): void 
 function releaseTextureTintScratchEntry(
   entry: StudioBrushTextureTintScratchEntry,
 ): void {
-  const index = textureTintScratchCache.indexOf(entry);
-  if (index >= 0) textureTintScratchCache.splice(index, 1);
+  textureTintScratchCache.delete(entry);
   textureTintScratchByFactory.get(entry.factory)?.delete(entry.size);
   textureStampCacheBytes = Math.max(0, textureStampCacheBytes - entry.bytes);
   entry.surface.width = 1;
   entry.surface.height = 1;
 }
 
-function oldestEntry<T extends { lastUsed: number }>(
-  entries: readonly T[],
-): T | undefined {
-  let oldest = entries[0];
-  for (const entry of entries) {
-    if (!oldest || entry.lastUsed < oldest.lastUsed) oldest = entry;
+function oldestUnpinnedMaskEntry(): StudioBrushTextureMaskCacheEntry | undefined {
+  for (const entry of textureMaskCache) {
+    if (entry.pinCount === 0) return entry;
   }
-  return oldest;
+  return undefined;
 }
-
 function evictTextureStampCache(): void {
-  while (
-    textureMaskCache.length > STUDIO_BRUSH_TEXTURE_STAMP_CACHE_ENTRY_LIMIT
-  ) {
-    const oldest = oldestEntry(textureMaskCache);
+  while (textureMaskCache.size > STUDIO_BRUSH_TEXTURE_STAMP_CACHE_ENTRY_LIMIT) {
+    const oldest = oldestUnpinnedMaskEntry();
     if (!oldest) break;
     releaseTextureMaskEntry(oldest);
   }
-  while (
-    textureTintCache.length > STUDIO_BRUSH_TEXTURE_STAMP_TINT_ENTRY_LIMIT
-  ) {
-    const oldest = oldestEntry(textureTintCache);
+  while (textureTintCache.size > STUDIO_BRUSH_TEXTURE_STAMP_TINT_ENTRY_LIMIT) {
+    const oldest = textureTintCache.values().next().value;
     if (!oldest) break;
     releaseTextureTintEntry(oldest);
   }
-  while (
-    textureTintScratchCache.length
-      > STUDIO_BRUSH_TEXTURE_STAMP_SCRATCH_ENTRY_LIMIT
-  ) {
-    const oldest = oldestEntry(textureTintScratchCache);
+  while (textureTintScratchCache.size > STUDIO_BRUSH_TEXTURE_STAMP_SCRATCH_ENTRY_LIMIT) {
+    const oldest = textureTintScratchCache.values().next().value;
     if (!oldest) break;
     releaseTextureTintScratchEntry(oldest);
   }
-  while (
-    textureStampCacheBytes > STUDIO_BRUSH_TEXTURE_STAMP_CACHE_BYTE_BUDGET
-  ) {
-    const oldestMask = oldestEntry(textureMaskCache);
-    const oldestTint = oldestEntry(textureTintCache);
-    const oldestScratch = oldestEntry(textureTintScratchCache);
+  while (textureStampCacheBytes > STUDIO_BRUSH_TEXTURE_STAMP_CACHE_BYTE_BUDGET) {
+    const oldestMask = oldestUnpinnedMaskEntry();
+    const oldestTint = textureTintCache.values().next().value;
+    const oldestScratch = textureTintScratchCache.values().next().value;
     const oldestTime = Math.min(
       oldestMask?.lastUsed ?? Number.POSITIVE_INFINITY,
       oldestTint?.lastUsed ?? Number.POSITIVE_INFINITY,
       oldestScratch?.lastUsed ?? Number.POSITIVE_INFINITY,
     );
-    if (!Number.isFinite(oldestTime)) {
-      textureStampCacheBytes = 0;
-      break;
-    }
-    if (oldestMask?.lastUsed === oldestTime) {
-      releaseTextureMaskEntry(oldestMask);
-    } else if (oldestTint?.lastUsed === oldestTime) {
-      releaseTextureTintEntry(oldestTint);
-    } else if (oldestScratch) {
-      releaseTextureTintScratchEntry(oldestScratch);
-    }
+    if (!Number.isFinite(oldestTime)) break;
+    if (oldestMask?.lastUsed === oldestTime) releaseTextureMaskEntry(oldestMask);
+    else if (oldestTint?.lastUsed === oldestTime) releaseTextureTintEntry(oldestTint);
+    else if (oldestScratch) releaseTextureTintScratchEntry(oldestScratch);
   }
 }
 
@@ -345,6 +342,7 @@ function acquireTextureMaskSurface(
   factory: StudioBrushTextureStampSurfaceFactory,
 ): Readonly<{
   surface: StudioBrushTextureStampSurface;
+  entry: StudioBrushTextureMaskCacheEntry | null;
   transient: boolean;
 }> | null {
   const cacheKey = textureMaskCacheKey(map);
@@ -352,16 +350,17 @@ function acquireTextureMaskSurface(
     ? undefined
     : textureMaskCacheByFactory.get(factory)?.get(cacheKey);
   if (cached) {
-    cached.lastUsed = ++textureStampCacheClock;
+    touchLruEntry(textureMaskCache, cached);
+    cached.pinCount += 1;
     textureStampMaskHits += 1;
-    return { surface: cached.surface, transient: false };
+    return { surface: cached.surface, entry: cached, transient: false };
   }
 
   textureStampMaskMisses += 1;
   const allocated = allocateTextureMaskSurface(map, factory);
   if (!allocated) return null;
   if (cacheKey === null) {
-    return { surface: allocated.surface, transient: true };
+    return { surface: allocated.surface, entry: null, transient: true };
   }
 
   const entry: StudioBrushTextureMaskCacheEntry = {
@@ -370,16 +369,19 @@ function acquireTextureMaskSurface(
     surface: allocated.surface,
     bytes: allocated.bytes,
     lastUsed: ++textureStampCacheClock,
+    pinCount: 1,
   };
-  textureMaskCache.push(entry);
+  textureMaskCache.add(entry);
   const factoryCache = textureMaskCacheByFactory.get(factory) ?? new Map();
   factoryCache.set(cacheKey, entry);
   textureMaskCacheByFactory.set(factory, factoryCache);
   textureStampCacheBytes += allocated.bytes;
   evictTextureStampCache();
-  return textureMaskCache.includes(entry)
-    ? { surface: allocated.surface, transient: false }
-    : null;
+  if (!textureMaskCache.has(entry)) {
+    entry.pinCount = 0;
+    return null;
+  }
+  return { surface: allocated.surface, entry, transient: false };
 }
 
 function contextCanTint(
@@ -464,18 +466,18 @@ function acquireTextureTintScratch(
 ): StudioBrushTextureTintScratchEntry | null {
   const cached = textureTintScratchByFactory.get(factory)?.get(size);
   if (cached) {
-    cached.lastUsed = ++textureStampCacheClock;
+    touchLruEntry(textureTintScratchCache, cached);
     return cached;
   }
   const allocated = allocateTextureTintTarget(size, factory);
   if (!allocated) return null;
-  textureTintScratchCache.push(allocated);
+  textureTintScratchCache.add(allocated);
   const factoryCache = textureTintScratchByFactory.get(factory) ?? new Map();
   factoryCache.set(size, allocated);
   textureTintScratchByFactory.set(factory, factoryCache);
   textureStampCacheBytes += allocated.bytes;
   evictTextureStampCache();
-  return textureTintScratchCache.includes(allocated) ? allocated : null;
+  return textureTintScratchCache.has(allocated) ? allocated : null;
 }
 
 function noteTextureTintCandidate(
@@ -494,20 +496,12 @@ function noteTextureTintCandidate(
   if (existing) {
     existing.hits += 1;
     existing.lastUsed = ++textureStampCacheClock;
+    state.candidates.delete(cacheKey);
+    state.candidates.set(cacheKey, existing);
     return existing.hits >= STUDIO_BRUSH_TEXTURE_STAMP_TINT_PROMOTION_HITS;
   }
-  if (
-    state.candidates.size
-      >= STUDIO_BRUSH_TEXTURE_STAMP_TINT_CANDIDATE_LIMIT
-  ) {
-    let oldestKey: string | undefined;
-    let oldestTime = Number.POSITIVE_INFINITY;
-    for (const [key, candidate] of state.candidates) {
-      if (candidate.lastUsed < oldestTime) {
-        oldestKey = key;
-        oldestTime = candidate.lastUsed;
-      }
-    }
+  if (state.candidates.size >= STUDIO_BRUSH_TEXTURE_STAMP_TINT_CANDIDATE_LIMIT) {
+    const oldestKey = state.candidates.keys().next().value;
     if (oldestKey !== undefined) state.candidates.delete(oldestKey);
   }
   state.candidates.set(cacheKey, {
@@ -538,13 +532,13 @@ function promoteTextureTintSurface(
     bytes: target.bytes,
     lastUsed: target.lastUsed,
   };
-  textureTintCache.push(entry);
+  textureTintCache.add(entry);
   const factoryCache = textureTintCacheByFactory.get(factory) ?? new Map();
   factoryCache.set(cacheKey, entry);
   textureTintCacheByFactory.set(factory, factoryCache);
   textureStampCacheBytes += target.bytes;
   evictTextureStampCache();
-  return textureTintCache.includes(entry) ? target.surface : null;
+  return textureTintCache.has(entry) ? target.surface : null;
 }
 
 /**
@@ -587,12 +581,12 @@ export function acquireStudioBrushTextureStampSurface(
   const maskCacheKey = textureMaskCacheKey(map);
   const tintCacheKey = maskCacheKey === null
     ? null
-    : JSON.stringify([maskCacheKey, resolvedColor]);
+    : `${resolvedColor}|${maskCacheKey}`;
   const cachedTint = tintCacheKey === null
     ? undefined
     : textureTintCacheByFactory.get(factory)?.get(tintCacheKey);
   if (cachedTint) {
-    cachedTint.lastUsed = ++textureStampCacheClock;
+    touchLruEntry(textureTintCache, cachedTint);
     textureStampTintHits += 1;
     return cachedTint.surface;
   }
@@ -600,32 +594,26 @@ export function acquireStudioBrushTextureStampSurface(
   const mask = acquireTextureMaskSurface(map, factory);
   if (!mask) return null;
   let result: StudioBrushTextureStampSurface | null = null;
-  if (
-    tintCacheKey !== null
-    && noteTextureTintCandidate(factory, tintCacheKey)
-  ) {
-    result = promoteTextureTintSurface(
-      tintCacheKey,
-      mask.surface,
-      resolvedColor,
-      map.size,
-      factory,
-    );
-  }
-  if (!result) {
-    const scratch = acquireTextureTintScratch(map.size, factory);
-    if (
-      scratch
-      && tintTextureSurface(mask.surface, scratch, resolvedColor)
-    ) {
-      result = scratch.surface;
-    } else if (scratch) {
-      releaseTextureTintScratchEntry(scratch);
+  try {
+    if (tintCacheKey !== null && noteTextureTintCandidate(factory, tintCacheKey)) {
+      result = promoteTextureTintSurface(tintCacheKey, mask.surface, resolvedColor, map.size, factory);
     }
-  }
-  if (mask.transient) {
-    mask.surface.width = 1;
-    mask.surface.height = 1;
+    if (!result && mask.surface.width === map.size && mask.surface.height === map.size) {
+      const scratch = acquireTextureTintScratch(map.size, factory);
+      if (scratch && mask.surface.width === map.size && mask.surface.height === map.size) {
+        if (tintTextureSurface(mask.surface, scratch, resolvedColor)) result = scratch.surface;
+        else releaseTextureTintScratchEntry(scratch);
+      }
+    }
+  } finally {
+    if (mask.entry) {
+      mask.entry.pinCount = Math.max(0, mask.entry.pinCount - 1);
+      if (mask.entry.pinCount === 0) evictTextureStampCache();
+    }
+    if (mask.transient) {
+      mask.surface.width = 1;
+      mask.surface.height = 1;
+    }
   }
   return result;
 }
@@ -658,10 +646,10 @@ export function studioBrushTextureStampCacheStats(): Readonly<{
   tintPasses: number;
 }> {
   return Object.freeze({
-    entries: textureMaskCache.length + textureTintCache.length,
-    maskEntries: textureMaskCache.length,
-    tintEntries: textureTintCache.length,
-    scratchSurfaces: textureTintScratchCache.length,
+    entries: textureMaskCache.size + textureTintCache.size,
+    maskEntries: textureMaskCache.size,
+    tintEntries: textureTintCache.size,
+    scratchSurfaces: textureTintScratchCache.size,
     bytes: textureStampCacheBytes,
     surfaceAllocations: textureStampSurfaceAllocations,
     maskHits: textureStampMaskHits,

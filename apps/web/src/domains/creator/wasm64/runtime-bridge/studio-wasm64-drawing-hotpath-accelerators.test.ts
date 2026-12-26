@@ -1,13 +1,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { planStudioFxLuminousRibbonPass } from "../../brush/studio-fx-brush-luminous-geometry";
 import { planStudioFxBrushPressurePath } from "../../brush/studio-fx-brush-pressure-path";
 import { planFixedAnchorBristleLanesFast } from "../../brush/studio-oil-ribbon-fixed-anchor";
 import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../../brush/material-pressure-model";
 import {
+  notifyFastKernelsRawExportsDisposed,
   setCachedFastKernelsExtRuntimeSlot,
 } from "./wasm64-cached-runtime-slots";
 import {
@@ -358,5 +359,59 @@ describe("drawing hot-path WASM accelerators", () => {
     console.log(`[BENCH][km16-mix-${samples}] wasm=${wasmMs.toFixed(3)}ms js=${jsMs.toFixed(3)}ms`);
     expect(wasmMs).toBeGreaterThan(0);
     expect(jsMs).toBeGreaterThan(0);
+  });
+
+  it("handles high-bit signed i32 pointers unsigned and frees scratch slots on dispose", async () => {
+    const memory = new WebAssembly.Memory({ initial: 1 });
+    const allocReturns = [-2147483648, -2147483616];
+    let allocCall = 0;
+    const wasmFree = vi.fn();
+    const extrude = vi.fn(() => 0);
+    const raw = {
+      memory,
+      wasm_alloc: () => allocReturns[allocCall++] ?? 0,
+      wasm_free: wasmFree,
+      wasm_fast_luminous_extrude_section_f32: extrude,
+    };
+    const mockRuntime = {
+      backend: "wasm32",
+      addressBits: 32,
+      memory64Active: false,
+      getRawExports: () => raw,
+      dispose: () => notifyFastKernelsRawExportsDisposed(raw),
+    } as unknown as FastKernelsExtRuntime;
+
+    setCachedFastKernelsExtRuntimeSlot(mockRuntime);
+    // Returns null because extrude returns 0, but pointers must be normalized via >>> 0.
+    expect(tryWasmLuminousBodyPolygon(0, 0, 5, 10, 0, 5)).toBeNull();
+    expect(extrude).toHaveBeenCalledWith(0x8000_0000, 1, 0x8000_0020);
+    mockRuntime.dispose();
+    expect(wasmFree).toHaveBeenCalledWith(0x8000_0000, 24);
+    expect(wasmFree).toHaveBeenCalledWith(0x8000_0020, 32);
+
+    // Also verify real FastKernelsExtRuntime.dispose() frees drawing-hotpath scratch slots.
+    const freedSizes: number[] = [];
+    const origInstantiate = WebAssembly.instantiate;
+    const instSpy = vi.spyOn(WebAssembly, "instantiate").mockImplementation((async (bytes: BufferSource, imports?: WebAssembly.Imports) => {
+      const result = await origInstantiate(bytes, imports);
+      const origFree = result.instance.exports.wasm_free as (ptr: number, len: number) => void;
+      const wrappedExports = {
+        ...result.instance.exports,
+        wasm_free: (ptr: number, len: number) => {
+          freedSizes.push(len);
+          origFree(ptr, len);
+        },
+      };
+      return { module: result.module, instance: { exports: wrappedExports } as WebAssembly.Instance };
+    }) as unknown as typeof WebAssembly.instantiate);
+    try {
+      const realRt = await createFastKernelsExtFromBytes(new Uint8Array(readFileSync(FAST32_PATH)), { expectMemory64: false });
+      setCachedFastKernelsExtRuntimeSlot(realRt);
+      expect(tryWasmLuminousBodyPolygon(0, 0, 5, 10, 0, 5)).not.toBeNull();
+      realRt.dispose();
+      expect(freedSizes).toEqual(expect.arrayContaining([24, 32]));
+    } finally {
+      instSpy.mockRestore();
+    }
   });
 });

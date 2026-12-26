@@ -2,12 +2,13 @@
  * 엔진 중립 메시·스켈레톤 데이터 계약.
  * humanoid/outfit이 생성하고 render가 Babylon 객체로 바인딩한다. TypedArray만 쓴다.
  */
-import { BASE_CHANNEL_KEYS, CHANNEL_FAMILY, REGION_CHANNEL_KEYS, isChannelKey } from "./color-channels";
+import { BASE_CHANNEL_KEYS, CHANNEL_FAMILY, REGION_CHANNEL_KEYS, isChannelKey } from "../../character-style/color-channels";
+
 import { failVisible } from "./errors";
 
-import type { LookShadeGroup } from "./art-style";
+import type { LookShadeGroup } from "../../character-style/art-style";
+import type { ChannelKey, RegionChannelKey } from "../../character-style/color-channels";
 import type { HumanoidBoneName } from "./bones";
-import type { ChannelKey, RegionChannelKey } from "./color-channels";
 import type { LabFailure } from "./errors";
 import type { MorphTargetName } from "./morph-names";
 import type { Quat, Vec3 } from "./pose";

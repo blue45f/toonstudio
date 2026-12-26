@@ -108,6 +108,13 @@ import {
   sliceStudioDynamicDabsForLiveFrame,
 } from "../workspace/web-drawing-stroke-bridge";
 
+import {
+  appendPaintTubeMarkPolygons,
+  computePaintTubeDirtyPixelRect,
+  createPaintTubeCacheFromMarks,
+  drawPaintTubeDirtyRegion,
+  type PaintTubeIncrementalCache,
+} from "./studio-live-paint-tube-cache";
 import { recordStudioReliefTiles, studioClipReliefPreviewTile, studioCopyExactReliefPreview, studioLiveReliefPreviewKey } from "./studio-live-dynamic-relief-preview-receipt";
 import type { StudioPaperMediumV1 } from "../brush/studio-paper-media-profile";
 import type { DrawEl } from "../studio-element-model";
@@ -252,12 +259,6 @@ interface DynamicStrokeSource {
   readonly twists: number[];
 }
 
-interface PaintTubeIncrementalCache {
-  readonly roles: readonly [(readonly number[])[], (readonly number[])[], (readonly number[])[]];
-  readonly colors: readonly [string, string, string];
-  readonly alphas: readonly [number, number, number];
-}
-
 interface ActiveDynamicStroke {
   readonly style: DetachedDynamicStrokeStyle;
   readonly source: DynamicStrokeSource;
@@ -291,6 +292,7 @@ interface ActiveDynamicStroke {
   retainedMarks?: StudioDynamicBrushCoverageMark[];
   /** 획 전체로 자리를 정하는 브러시가 그리는 동안 찍은 도장. */
   fixedStamps?: StudioDynamicBrushDab[];
+  growingDynamics?: NormalizedStudioBrushDynamicsSettings;
 }
 
 interface SettledDynamicStroke {
@@ -1846,51 +1848,24 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   }
 
   private drawPaintTubeDirtySuffix(active: ActiveDynamicStroke, suffixMark: StudioDynamicBrushCoverageMark): boolean {
-    const ribbon = suffixMark.ribbon;
-    if (!ribbon || ribbon.kind !== "competitor-specialty-ribbon-polygon" || !ribbon.contourStyles) return false;
-    const roles = ribbon.contourStyles;
-    if (!active.paintTubeCache) {
-      const perRole = Math.max(1, Math.floor(ribbon.polygons.length / 3));
-      const c0 = roles[0], c1 = roles[perRole] ?? c0, c2 = roles[perRole * 2] ?? c0;
-      active.paintTubeCache = {
-        roles: [[], [], []],
-        colors: [c0?.color ?? suffixMark.color, c1?.color ?? suffixMark.color, c2?.color ?? suffixMark.color],
-        alphas: [
-          clamp01(suffixMark.alpha * (c0?.alphaMultiplier ?? 1)),
-          clamp01(suffixMark.alpha * (c1?.alphaMultiplier ?? 1)),
-          clamp01(suffixMark.alpha * (c2?.alphaMultiplier ?? 1)),
-        ],
-      };
-    }
-    const cache = active.paintTubeCache;
-    for (let i = 0; i < ribbon.polygons.length; i += 1) {
-      const st = roles[i];
-      const roleIdx = st?.role === "highlight" ? 1 : st?.role === "shadow" ? 2 : 0;
-      cache.roles[roleIdx].push(ribbon.polygons[i]!);
-    }
-    // 합집합 재래스터화는 이전 획의 안티앨리어싱도 바꿀 수 있다. 내부 원본만 비우고
-    // 획의 누적 경계 안에서 표시와 정착을 같은 최신 픽셀로 갱신한다.
-    clearStudioLiveOverlayCanvas(this.activeContext, this.activeCanvas);
+    const appended = appendPaintTubeMarkPolygons(active.paintTubeCache, suffixMark);
+    if (!appended) return false;
+    active.paintTubeCache = appended.cache;
+    const surface = this.surface, canvas = this.activeCanvas;
+    if (!surface || !canvas || !this.surfaceUsable) return false;
+    const unionPixelRect = computePaintTubeDirtyPixelRect(appended.cache.unionBounds, surface, this.dpr, canvas, 4);
+    const useScopedClear = appended.hadPolygons && unionPixelRect !== null;
+    if (!useScopedClear) clearStudioLiveOverlayCanvas(this.activeContext, canvas);
     const context = this.preparedActive();
     if (!context) return false;
     this.accumulateSettleFlattenUnion([suffixMark]);
     try {
-      for (let r = 0; r < 3; r += 1) {
-        const list = cache.roles[r]!;
-        if (list.length === 0) continue;
-        context.globalAlpha = cache.alphas[r]!;
-        if (context.fillStyle !== cache.colors[r]!) context.fillStyle = cache.colors[r]!;
-        context.beginPath();
-        for (const pts of list) {
-          if (pts.length < 6) continue;
-          context.moveTo(pts[0]!, pts[1]!);
-          for (let k = 2; k < pts.length; k += 2) context.lineTo(pts[k]!, pts[k + 1]!);
-          context.closePath();
-        }
-        context.fill();
-      }
+      drawPaintTubeDirtyRegion(
+        context, appended.cache, useScopedClear ? unionPixelRect : null,
+        (ctx) => this.applyActiveTransform(ctx),
+      );
     } catch { return false; } finally { context.restore(); }
-    return this.presentActiveRect([suffixMark], active.style.opacity, this.settleFlattenUnionRect);
+    return this.presentActiveRect([suffixMark], active.style.opacity, useScopedClear ? unionPixelRect : this.settleFlattenUnionRect);
   }
 
   private appendCanonicalFrom(element: DrawEl, active: ActiveDynamicStroke, total: number): StudioLiveDynamicBrushAppendResult {
@@ -1940,10 +1915,20 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     const marksPerStamp = countStudioDynamicBrushMarksPerDab(coverage.settings, active.stampGrid)
       * coverage.materialMarkMultiplier * style.transforms.length;
     const room = Math.max(1, Math.floor(STUDIO_DYNAMIC_BRUSH_COMMITTED_MARK_BUDGET / marksPerStamp) - 1);
-    const fresh = active.totalDistance > POINT_EPSILON
-      ? planNormalizedStudioDynamicBrushDabs({ ...wholePathInput(style, active.source), maxDabs: MAX_LEGACY_LIVE_DABS }, growingDynamics(style.dynamics))
-        .filter(({ progress }) => progress < 1).slice(painted.length, painted.length + room)
-      : [];
+    const fresh: StudioDynamicBrushDab[] = [];
+    if (active.totalDistance > POINT_EPSILON) {
+      const planned = planNormalizedStudioDynamicBrushDabs(
+        { ...wholePathInput(style, active.source), maxDabs: MAX_LEGACY_LIVE_DABS },
+        (active.growingDynamics ??= growingDynamics(style.dynamics)),
+      );
+      let seen = 0;
+      for (let i = 0; i < planned.length && fresh.length < room; i += 1) {
+        const dab = planned[i]!;
+        if (dab.progress >= 1) continue;
+        if (seen >= painted.length) fresh.push(dab);
+        seen += 1;
+      }
+    }
     const appended = this.appendDabs(active, fresh);
     if (appended.status === "appended") painted.push(...fresh);
     active.nextDabIndex = painted.length;
@@ -2324,6 +2309,9 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     active.lastAcceptedCausalDab = dryMediaAccumulator
       ? exact.lastDab
       : undefined;
+    active.paintTubeCache = active.style.materialIdentity?.brushCatalogId === "paint-tube"
+      ? createPaintTubeCacheFromMarks(exact.marks)
+      : undefined;
     this.lastFailureReason = null;
   }
 
@@ -2482,31 +2470,21 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     );
   }
 
+  private applyActiveTransform(context: CanvasRenderingContext2D): void {
+    const surface = this.surface!;
+    const scale = this.dpr * surface.documentScale;
+    if (surface.flipX) {
+      context.setTransform(-scale, 0, 0, scale, (surface.documentWidth * surface.documentScale - surface.left) * this.dpr, -surface.top * this.dpr);
+    } else {
+      context.setTransform(scale, 0, 0, scale, -surface.left * this.dpr, -surface.top * this.dpr);
+    }
+  }
+
   private preparedActive(): CanvasRenderingContext2D | null {
     const context = this.activeContext;
-    const surface = this.surface;
-    if (!context || !surface || !this.surfaceUsable) return null;
-    const scale = this.dpr * surface.documentScale;
+    if (!context || !this.surface || !this.surfaceUsable) return null;
     context.save();
-    if (surface.flipX) {
-      context.setTransform(
-        -scale,
-        0,
-        0,
-        scale,
-        (surface.documentWidth * surface.documentScale - surface.left) * this.dpr,
-        -surface.top * this.dpr,
-      );
-    } else {
-      context.setTransform(
-        scale,
-        0,
-        0,
-        scale,
-        -surface.left * this.dpr,
-        -surface.top * this.dpr,
-      );
-    }
+    this.applyActiveTransform(context);
     context.globalCompositeOperation = "source-over";
     return context;
   }

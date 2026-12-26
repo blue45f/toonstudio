@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isAffiliateSupported, buildAffiliateUrl } from "../affiliate";
+import { isAffiliateSupported, buildAffiliateUrl } from "@toonstudio/contracts/affiliate";
 
 describe("Affiliate utilities", () => {
   describe("isAffiliateSupported", () => {

@@ -8,7 +8,7 @@ use super::catalog::no_store_res;
 use super::native_dispatch::has_sensitive_auth_headers;
 use crate::catalog_episodes::apply_catalog_public_cache_headers;
 use crate::catalog_store::{
-    platform_coverage, serve_cached_catalog_payload, sort_titles_vec, title_score,
+    platform_coverage_indexed, serve_cached_catalog_payload, sort_titles_vec, title_score,
     CachedCatalogPayload, CatalogSnapshot, CatalogStore, CatalogTitle, GENRES, WEEK_DAYS,
 };
 use crate::crypto::{format_iso8601_utc, unix_timestamp_ms};
@@ -159,12 +159,6 @@ pub(super) fn build_home_json_bytes(
     serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec())
 }
 
-fn catalog_public_res(req: &HttpRequest, body: &Value, has_titles: bool) -> HttpResponse {
-    let mut res = HttpResponse::json(200, body);
-    apply_catalog_public_cache_headers(req, &mut res, has_titles);
-    res
-}
-
 pub(super) fn get_tags(
     req: &HttpRequest,
     file: Option<&str>,
@@ -219,37 +213,60 @@ pub(super) fn get_authors(
     file: Option<&str>,
     catalog: &CatalogStore,
 ) -> HttpResponse {
-    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
-        let mut by_author: HashMap<&str, Vec<&CatalogTitle>> = HashMap::new();
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct AuthorDirRow<'a> {
+        author: &'a str,
+        count: usize,
+        total_views: f64,
+        avg_rating: f64,
+    }
+    let cache_eligible = !has_sensitive_auth_headers(req) && req.query.is_empty();
+    let build_bytes = |snap: &CatalogSnapshot| -> Vec<u8> {
+        let mut by_author: HashMap<&str, (usize, f64, f64)> = HashMap::new();
         for t in &snap.titles {
             if !t.author.is_empty() {
-                by_author.entry(t.author.as_str()).or_default().push(t);
+                let entry = by_author.entry(t.author.as_str()).or_insert((0, 0.0, 0.0));
+                entry.0 += 1;
+                entry.1 += t.stats.views;
+                entry.2 += t.stats.rating_avg;
             }
         }
-        let mut dir: Vec<Value> = by_author
+        let mut dir: Vec<AuthorDirRow<'_>> = by_author
             .into_iter()
-            .map(|(author, works)| {
-                let total_views: f64 = works.iter().map(|w| w.stats.views).sum();
-                let avg =
-                    works.iter().map(|w| w.stats.rating_avg).sum::<f64>() / (works.len() as f64);
-                json!({
-                    "author": author,
-                    "count": works.len(),
-                    "totalViews": total_views,
-                    "avgRating": avg,
-                })
+            .map(|(author, (count, total_views, rating_sum))| AuthorDirRow {
+                author,
+                count,
+                total_views,
+                avg_rating: rating_sum / (count as f64),
             })
             .collect();
         dir.sort_by(|a, b| {
-            b["totalViews"]
-                .as_f64()
-                .unwrap_or(0.0)
-                .partial_cmp(&a["totalViews"].as_f64().unwrap_or(0.0))
+            b.total_views
+                .partial_cmp(&a.total_views)
                 .unwrap_or(std::cmp::Ordering::Equal)
         });
-        (!snap.titles.is_empty(), json!(dir))
-    });
-    catalog_public_res(req, &body, has_titles)
+        serde_json::to_vec(&dir).unwrap_or_else(|_| b"[]".to_vec())
+    };
+    catalog.snapshot_read(file, |snap| {
+        let has_titles = !snap.titles.is_empty();
+        if cache_eligible {
+            if let Ok(guard) = snap.cached_authors.lock() {
+                if let Some(ref payload) = *guard {
+                    return serve_cached_catalog_payload(req, payload, has_titles);
+                }
+            }
+            let payload = CachedCatalogPayload::from_json_bytes(build_bytes(snap));
+            let res = serve_cached_catalog_payload(req, &payload, has_titles);
+            if let Ok(mut guard) = snap.cached_authors.lock() {
+                *guard = Some(payload);
+            }
+            return res;
+        }
+        let mut res = HttpResponse::text(200, "application/json; charset=utf-8", build_bytes(snap));
+        apply_catalog_public_cache_headers(req, &mut res, has_titles);
+        res
+    })
 }
 
 pub(super) fn get_author_detail(
@@ -258,38 +275,49 @@ pub(super) fn get_author_detail(
     file: Option<&str>,
     catalog: &CatalogStore,
 ) -> Result<HttpResponse, ApiError> {
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct AuthorDetailResponse<'a> {
+        author: &'a str,
+        works: Vec<&'a CatalogTitle>,
+        total_views: f64,
+        avg: f64,
+        genres: Vec<&'a str>,
+        generated_at: String,
+        source: &'static str,
+    }
     let name = percent_decode_str(raw_name).unwrap_or_else(|| raw_name.to_string());
-    let body = catalog.snapshot_read(file, |snap| {
-        let works: Vec<&CatalogTitle> = snap
-            .titles
-            .iter()
-            .filter(|t| t.author == name || t.artist.as_deref() == Some(name.as_str()))
-            .collect();
-        if works.is_empty() {
+    let bytes = catalog.snapshot_read(file, |snap| {
+        let idxs = snap.by_author.get(name.as_str())?;
+        if idxs.is_empty() {
             return None;
         }
+        let works: Vec<&CatalogTitle> = idxs.iter().map(|&i| &snap.titles[i as usize]).collect();
         let total_views: f64 = works.iter().map(|w| w.stats.views).sum();
         let avg = works.iter().map(|w| w.stats.rating_avg).sum::<f64>() / (works.len() as f64);
         let mut genres = BTreeSet::new();
         for w in &works {
             for g in &w.genres {
-                genres.insert(g.clone());
+                genres.insert(g.as_str());
             }
         }
-        Some(json!({
-            "author": name,
-            "works": works,
-            "totalViews": total_views,
-            "avg": avg,
-            "genres": genres.into_iter().take(6).collect::<Vec<_>>(),
-            "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-            "source": "server-catalog",
-        }))
+        let body = AuthorDetailResponse {
+            author: &name,
+            works,
+            total_views,
+            avg,
+            genres: genres.into_iter().take(6).collect(),
+            generated_at: format_iso8601_utc(unix_timestamp_ms()),
+            source: "server-catalog",
+        };
+        Some(serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec()))
     });
-    let Some(data) = body else {
+    let Some(data) = bytes else {
         return Err(ApiError::not_found("not_found"));
     };
-    Ok(catalog_public_res(req, &data, true))
+    let mut res = HttpResponse::text(200, "application/json; charset=utf-8", data);
+    apply_catalog_public_cache_headers(req, &mut res, true);
+    Ok(res)
 }
 pub(super) fn get_random(
     req: &HttpRequest,
@@ -337,52 +365,104 @@ pub(super) fn get_calendar(
     file: Option<&str>,
     catalog: &CatalogStore,
 ) -> HttpResponse {
-    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
-        let today_idx = (((unix_timestamp_ms() / 1000 + 9 * 3600) / 86_400 + 3) % 7) as usize;
-        let ongoing: Vec<&CatalogTitle> = snap
+    #[derive(serde::Serialize)]
+    struct CalendarDay<'a> {
+        day: &'static str,
+        items: Vec<&'a CatalogTitle>,
+    }
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct CalendarResponse<'a> {
+        today_idx: usize,
+        today_day: &'static str,
+        today_count: usize,
+        days: Vec<CalendarDay<'a>>,
+        total_scheduled: usize,
+        platform_coverage: Value,
+        generated_at: String,
+    }
+    let today_idx = (((unix_timestamp_ms() / 1000 + 9 * 3600) / 86_400 + 3) % 7) as usize;
+    let cache_eligible = !has_sensitive_auth_headers(req) && req.query.is_empty();
+    let build_bytes = |snap: &CatalogSnapshot| -> Vec<u8> {
+        let ongoing_idxs: Vec<usize> = snap
             .titles
             .iter()
-            .filter(|t| {
-                t.work_type == "webtoon" && t.status == "ongoing" && !t.update_days.is_empty()
+            .enumerate()
+            .filter_map(|(i, t)| {
+                (t.work_type == "webtoon" && t.status == "ongoing" && !t.update_days.is_empty())
+                    .then_some(i)
             })
             .collect();
-        let days: Vec<Value> = WEEK_DAYS
+        let days: Vec<CalendarDay<'_>> = WEEK_DAYS
             .iter()
             .map(|&day| {
-                let items: Vec<&CatalogTitle> = ongoing
+                let items: Vec<&CatalogTitle> = ongoing_idxs
                     .iter()
-                    .copied()
+                    .map(|&i| &snap.titles[i])
                     .filter(|t| t.update_days.iter().any(|d| d == day))
                     .collect();
-                json!({ "day": day, "items": items })
+                CalendarDay { day, items }
             })
             .collect();
-        let today_count = days
-            .get(today_idx)
-            .and_then(|d| d["items"].as_array())
-            .map(Vec::len)
-            .unwrap_or(0);
-        (
-            !snap.titles.is_empty(),
-            json!({
-                "todayIdx": today_idx,
-                "todayDay": WEEK_DAYS[today_idx],
-                "todayCount": today_count,
-                "days": days,
-                "totalScheduled": ongoing.len(),
-                "platformCoverage": platform_coverage(&ongoing),
-                "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-            }),
-        )
-    });
-    catalog_public_res(req, &body, has_titles)
+        let today_count = days.get(today_idx).map(|d| d.items.len()).unwrap_or(0);
+        let body = CalendarResponse {
+            today_idx,
+            today_day: WEEK_DAYS[today_idx],
+            today_count,
+            days,
+            total_scheduled: ongoing_idxs.len(),
+            platform_coverage: platform_coverage_indexed(snap, &ongoing_idxs),
+            generated_at: format_iso8601_utc(unix_timestamp_ms()),
+        };
+        serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec())
+    };
+    catalog.snapshot_read(file, |snap| {
+        let has_titles = !snap.titles.is_empty();
+        if cache_eligible {
+            if let Ok(guard) = snap.cached_calendar.lock() {
+                if let Some((cached_day, ref payload)) = *guard {
+                    if cached_day == today_idx {
+                        return serve_cached_catalog_payload(req, payload, has_titles);
+                    }
+                }
+            }
+            let payload = CachedCatalogPayload::from_json_bytes(build_bytes(snap));
+            let res = serve_cached_catalog_payload(req, &payload, has_titles);
+            if let Ok(mut guard) = snap.cached_calendar.lock() {
+                *guard = Some((today_idx, payload));
+            }
+            return res;
+        }
+        let mut res = HttpResponse::text(200, "application/json; charset=utf-8", build_bytes(snap));
+        apply_catalog_public_cache_headers(req, &mut res, has_titles);
+        res
+    })
 }
+
 pub(super) fn get_insights(
     req: &HttpRequest,
     file: Option<&str>,
     catalog: &CatalogStore,
 ) -> HttpResponse {
-    let (has_titles, body) = catalog.snapshot_read(file, |snap| {
+    #[derive(serde::Serialize)]
+    struct GenreRow<'a> {
+        genre: &'a str,
+        count: usize,
+        rating: f64,
+    }
+    #[derive(serde::Serialize)]
+    #[serde(rename_all = "camelCase")]
+    struct InsightsResponse<'a> {
+        total: usize,
+        genre_rows: &'a [GenreRow<'a>],
+        top_genre: Option<&'a GenreRow<'a>>,
+        dist_total: [f64; 5],
+        tags: Vec<TagCount<'a>>,
+        generated_at: String,
+        source: &'static str,
+    }
+    let cache_eligible = !has_sensitive_auth_headers(req) && req.query.is_empty();
+    let build_bytes = |snap: &CatalogSnapshot| -> Vec<u8> {
         let total = snap.titles.len();
         let mut genre_agg: HashMap<&str, (usize, f64)> = HashMap::new();
         let mut dist_total = [0.0_f64; 5];
@@ -398,25 +478,53 @@ pub(super) fn get_insights(
                 }
             }
         }
-        let mut genre_rows: Vec<Value> = genre_agg.into_iter()
-            .map(|(g, (c, sum))| json!({ "genre": g, "count": c, "rating": if c > 0 { sum / c as f64 } else { 0.0 } }))
+        let mut genre_rows: Vec<GenreRow<'_>> = genre_agg
+            .into_iter()
+            .map(|(genre, (count, sum))| GenreRow {
+                genre,
+                count,
+                rating: if count > 0 { sum / count as f64 } else { 0.0 },
+            })
             .collect();
-        genre_rows.sort_by(|a, b| b["count"].as_u64().cmp(&a["count"].as_u64()));
-        let tags: Vec<Value> = snap.active_tags.iter().map(|(t, c)| json!({ "tag": t, "count": c })).collect();
-        (
-            !snap.titles.is_empty(),
-            json!({
-                "total": total,
-                "genreRows": genre_rows,
-                "topGenre": genre_rows.first().cloned(),
-                "distTotal": dist_total,
-                "tags": tags,
-                "generatedAt": format_iso8601_utc(unix_timestamp_ms()),
-                "source": "server-catalog",
-            }),
-        )
-    });
-    catalog_public_res(req, &body, has_titles)
+        genre_rows.sort_by_key(|a| std::cmp::Reverse(a.count));
+        let tags: Vec<TagCount<'_>> = snap
+            .active_tags
+            .iter()
+            .map(|(t, c)| TagCount {
+                tag: t.as_str(),
+                count: *c,
+            })
+            .collect();
+        let body = InsightsResponse {
+            total,
+            genre_rows: &genre_rows,
+            top_genre: genre_rows.first(),
+            dist_total,
+            tags,
+            generated_at: format_iso8601_utc(unix_timestamp_ms()),
+            source: "server-catalog",
+        };
+        serde_json::to_vec(&body).unwrap_or_else(|_| b"{}".to_vec())
+    };
+    catalog.snapshot_read(file, |snap| {
+        let has_titles = !snap.titles.is_empty();
+        if cache_eligible {
+            if let Ok(guard) = snap.cached_insights.lock() {
+                if let Some(ref payload) = *guard {
+                    return serve_cached_catalog_payload(req, payload, has_titles);
+                }
+            }
+            let payload = CachedCatalogPayload::from_json_bytes(build_bytes(snap));
+            let res = serve_cached_catalog_payload(req, &payload, has_titles);
+            if let Ok(mut guard) = snap.cached_insights.lock() {
+                *guard = Some(payload);
+            }
+            return res;
+        }
+        let mut res = HttpResponse::text(200, "application/json; charset=utf-8", build_bytes(snap));
+        apply_catalog_public_cache_headers(req, &mut res, has_titles);
+        res
+    })
 }
 
 #[derive(serde::Serialize)]

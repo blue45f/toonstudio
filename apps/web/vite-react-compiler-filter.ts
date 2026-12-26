@@ -22,7 +22,7 @@ const reactCompilerBabelPresetPath = path.resolve(
 
 const NON_JSX_SCRIPT_RE = /\.(?:[cm]?[jt]s)(?:$|\?)/u;
 const NON_JSX_REACT_COMPILER_CODE_RE =
-  /\b(?:use[A-Z][A-Za-z0-9_]*|forwardRef|memo|createElement|jsx|jsxs)\b|['"]use memo['"]|from\s+['"]react(?:\/[^'"]*)?['"]/u;
+  /from\s+['"]react(?:\/[^'"]*)?['"]|require\(\s*['"]react(?:\/[^'"]*)?['"]\s*\)|['"]use memo['"]|\bReact\.(?:createElement|memo|forwardRef)\b|\b(?:jsx|jsxs)\s*\(|\bfunction\s+use[A-Z][A-Za-z0-9_]*\b|(?<!\.)\buse[A-Z][A-Za-z0-9_]*\s*\(/u;
 
 function createTsxSafeReactCompilerPreset() {
   const base = reactCompilerPreset();

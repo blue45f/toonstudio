@@ -6,6 +6,7 @@ import {
   rasterizeStudioBrushTextureMaskRgba,
   rasterizeStudioBrushTextureStampRgba,
   studioBrushTextureStampCacheStats,
+  STUDIO_BRUSH_TEXTURE_STAMP_CACHE_ENTRY_LIMIT,
   STUDIO_BRUSH_TEXTURE_STAMP_TINT_ENTRY_LIMIT,
   type StudioBrushTextureStampSurface,
   type StudioBrushTextureStampSurfaceContext,
@@ -376,5 +377,74 @@ describe("studio full alpha-tip textured stamp", () => {
       "not-a-canonical-stroke-colour",
     )).toBeNull();
     expect(rasterizeStudioBrushTextureMaskRgba(invalidMap)).toBeNull();
+  });
+
+  it("promotes touched entries to MRU and separates numeric/string/delimited revisions", () => {
+    const surfaces: PixelSurface[] = [];
+    const factory = (width: number, height: number): StudioBrushTextureStampSurface => {
+      const surface = new PixelSurface(width, height);
+      surfaces.push(surface);
+      return surface as unknown as StudioBrushTextureStampSurface;
+    };
+    const numMap = sparseCornerMap(1);
+    const strMap = sparseCornerMap("1");
+    const pipeMap = sparseCornerMap("a|b");
+    const first = acquireStudioBrushTextureStampSurface(numMap, "#336699", factory);
+    const second = acquireStudioBrushTextureStampSurface(strMap, "#336699", factory);
+    const third = acquireStudioBrushTextureStampSurface(pipeMap, "#336699", factory);
+    expect(first).not.toBeNull();
+    expect(second).not.toBeNull();
+    expect(third).not.toBeNull();
+    expect(studioBrushTextureStampCacheStats().maskEntries).toBe(3);
+
+    // Promote first tint, fill remaining slots to force eviction, verify first survives.
+    const promote = (rev: string) => {
+      const m = sparseCornerMap(rev);
+      expect(acquireStudioBrushTextureStampSurface(m, "#112233", factory)).not.toBeNull();
+      return acquireStudioBrushTextureStampSurface(m, "#112233", factory);
+    };
+    const hot = promote("hot");
+    const cold = promote("cold");
+    for (let i = 0; i < STUDIO_BRUSH_TEXTURE_STAMP_TINT_ENTRY_LIMIT - 1; i += 1) {
+      if (i === 0) expect(acquireStudioBrushTextureStampSurface(sparseCornerMap("hot"), "#112233", factory)).toBe(hot);
+      promote(`fill-${i}`);
+    }
+    expect(cold).toMatchObject({ width: 1, height: 1 });
+    expect(hot).not.toMatchObject({ width: 1, height: 1 });
+  });
+
+  it("pins the active mask across tint promotion eviction so fallback tinting reads full-size pixels", () => {
+    let triggeredEviction = false;
+    const surfaces: PixelSurface[] = [];
+    const factory = (width: number, height: number): StudioBrushTextureStampSurface | null => {
+      // 3rd surface allocation is promoteTextureTintSurface's target for targetMap.
+      if (!triggeredEviction && surfaces.length === 2) {
+        triggeredEviction = true;
+        for (let i = 0; i <= STUDIO_BRUSH_TEXTURE_STAMP_CACHE_ENTRY_LIMIT; i += 1) {
+          acquireStudioBrushTextureStampSurface(sparseCornerMap(`evict-${i}`), "#998877", factory);
+        }
+        return null;
+      }
+      const surface = new PixelSurface(width, height);
+      surfaces.push(surface);
+      return surface as unknown as StudioBrushTextureStampSurface;
+    };
+    const targetMap = sparseCornerMap("pinned-target");
+    const first = acquireStudioBrushTextureStampSurface(targetMap, "#336699", factory);
+    expect(first).not.toBeNull();
+    const maskSurface = surfaces[0]!;
+    expect(maskSurface).toMatchObject({ width: 8, height: 8 });
+
+    // Second hit triggers promotion -> factory triggers eviction storm and fails promotion.
+    const fallback = acquireStudioBrushTextureStampSurface(targetMap, "#336699", factory);
+    expect(triggeredEviction).toBe(true);
+    expect(fallback).not.toBeNull();
+    expect((fallback as unknown as PixelSurface).context.pixels).toEqual(
+      rasterizeStudioBrushTextureStampRgba(targetMap, "#336699"),
+    );
+    // Once unpinned in finally, cache eviction brings mask count back within limit.
+    expect(studioBrushTextureStampCacheStats().maskEntries).toBeLessThanOrEqual(
+      STUDIO_BRUSH_TEXTURE_STAMP_CACHE_ENTRY_LIMIT,
+    );
   });
 });

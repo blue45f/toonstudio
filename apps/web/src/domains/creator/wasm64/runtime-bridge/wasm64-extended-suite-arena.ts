@@ -566,39 +566,40 @@ export function createExtendedSuiteArenaManager(
   let peakAllocatedBytes = 0;
   let slabPtr = 0;
   let slabCap = 0;
-  let slabBusy = false;
-  let highWaterBytes = 0;
+  let slabBusy = false, highWaterBytes = 0;
   const viewCache = createWasmLinearMemoryViewCache(e.memory);
+  let extraBuf: ArrayBufferLike | null = null;
+  let u16View: Uint16Array | null = null, i32View: Int32Array | null = null;
+  let u64View: BigUint64Array | null = null, f64View: Float64Array | null = null;
+  const syncExtra = (): ArrayBufferLike => {
+    const cur = e.memory.buffer;
+    if (cur !== extraBuf) { extraBuf = cur; u16View = null; i32View = null; u64View = null; f64View = null; }
+    return cur;
+  };
+  const getU16 = (): Uint16Array => { const cur = syncExtra(); return (u16View ??= new Uint16Array(cur)); };
+  const getI32 = (): Int32Array => { const cur = syncExtra(); return (i32View ??= new Int32Array(cur)); };
+  const getU64 = (): BigUint64Array => { const cur = syncExtra(); return (u64View ??= new BigUint64Array(cur)); };
+  const getF64 = (): Float64Array => { const cur = syncExtra(); return (f64View ??= new Float64Array(cur)); };
 
   const allocHeap = (byteLen: number): number => {
     const rawPtr = e.wasm_alloc(byteLen);
     if (rawPtr === 0) throw new Error(`Wasm 확장 스위트 선형 메모리 할당 실패 (${byteLen} B)`);
     return Number.isInteger(rawPtr) && rawPtr < 0 ? rawPtr >>> 0 : rawPtr;
   };
-
   const releaseSlab = (): void => {
     if (slabPtr === 0) return;
-    const p = slabPtr;
-    const c = slabCap;
-    slabPtr = 0;
-    slabCap = 0;
+    const p = slabPtr, c = slabCap;
+    slabPtr = 0; slabCap = 0;
     try { e.wasm_free(p, c); } catch { /* ignore cleanup error */ }
   };
-
   const assertActive = (): void => {
-    if (disposed) {
-      throw new Error("확장 Wasm 스위트 런타임이 이미 해제됐어요");
-    }
+    if (disposed) throw new Error("확장 Wasm 스위트 런타임이 이미 해제됐어요");
   };
 
-  const withArena = <T>(fn: (arena: ScopedWasmArena) => T): T => {
-    assertActive();
-    const useSlab = !slabBusy;
-    if (useSlab) slabBusy = true;
-    let slabCursor = 0;
-    let frameNeededBytes = 0;
-    const allocs: [number, number, boolean][] = [];
-
+  interface ArenaFrame {
+    useSlab: boolean; slabCursor: number; frameNeededBytes: number; allocs: [number, number, boolean][];
+  }
+  const makeArena = (frame: ArenaFrame): ScopedWasmArena => {
     const acquireBytes = (byteLen: number, zeroIfReused: boolean): number => {
       if (byteLen <= 0) return 0;
       if (!Number.isSafeInteger(byteLen) || byteLen > 0x4000_0000) {
@@ -606,33 +607,22 @@ export function createExtendedSuiteArenaManager(
       }
       const aligned = (byteLen + 15) & ~15;
       if (aligned <= MAX_RETAINED_ARENA_SLAB_BYTES) {
-        frameNeededBytes += aligned;
-        if (useSlab && frameNeededBytes <= MAX_RETAINED_ARENA_SLAB_BYTES && frameNeededBytes > highWaterBytes) {
-          highWaterBytes = frameNeededBytes;
+        frame.frameNeededBytes += aligned;
+        if (frame.useSlab && frame.frameNeededBytes <= MAX_RETAINED_ARENA_SLAB_BYTES && frame.frameNeededBytes > highWaterBytes) {
+          highWaterBytes = frame.frameNeededBytes;
         }
       }
-
-      let ptr: number;
-      let heapOwned = false;
-      if (useSlab && slabPtr !== 0 && slabCursor + aligned <= slabCap) {
-        ptr = slabPtr + slabCursor;
-        slabCursor += aligned;
-        if (zeroIfReused) viewCache.getU8().fill(0, ptr, ptr + byteLen);
-      } else {
-        ptr = allocHeap(byteLen);
-        heapOwned = true;
-      }
-      allocs.push([ptr, byteLen, heapOwned]);
-      activeAllocations += 1;
-      totalAllocations += 1;
-      liveAllocatedBytes += byteLen;
-      if (liveAllocatedBytes > peakAllocatedBytes) {
-        peakAllocatedBytes = liveAllocatedBytes;
-      }
+      let ptr: number, heapOwned = false;
+      if (frame.useSlab && slabPtr !== 0 && frame.slabCursor + aligned <= slabCap) {
+        ptr = slabPtr + frame.slabCursor; frame.slabCursor += aligned;
+      } else { ptr = allocHeap(byteLen); heapOwned = true; }
+      if (zeroIfReused) viewCache.getU8().fill(0, ptr, ptr + byteLen);
+      frame.allocs.push([ptr, byteLen, heapOwned]);
+      activeAllocations += 1; totalAllocations += 1; liveAllocatedBytes += byteLen;
+      if (liveAllocatedBytes > peakAllocatedBytes) peakAllocatedBytes = liveAllocatedBytes;
       return ptr;
     };
-
-    const arena: ScopedWasmArena = {
+    return {
       allocBytes: (len) => acquireBytes(len, true),
       copyU8: (src) => {
         if (src.length === 0) return 0;
@@ -644,13 +634,13 @@ export function createExtendedSuiteArenaManager(
       copyU16: (src) => {
         if (src.length === 0) return 0;
         const ptr = acquireBytes(src.length * 2, false);
-        new Uint16Array(e.memory.buffer, ptr, src.length).set(src);
+        getU16().set(src, ptr / 2);
         return ptr;
       },
       copyI32: (src) => {
         if (src.length === 0) return 0;
         const ptr = acquireBytes(src.length * 4, false);
-        new Int32Array(e.memory.buffer, ptr, src.length).set(src);
+        getI32().set(src, ptr / 4);
         return ptr;
       },
       zeroU32: (count) => (count <= 0 ? 0 : acquireBytes(count * 4, true)),
@@ -665,7 +655,7 @@ export function createExtendedSuiteArenaManager(
       copyF64: (src) => {
         if (src.length === 0) return 0;
         const ptr = acquireBytes(src.length * 8, false);
-        new Float64Array(e.memory.buffer, ptr, src.length).set(src);
+        getF64().set(src, ptr / 8);
         return ptr;
       },
       zeroF64: (count) => (count <= 0 ? 0 : acquireBytes(count * 8, true)),
@@ -673,108 +663,71 @@ export function createExtendedSuiteArenaManager(
       readU8: (ptr, len, target) => {
         if (len <= 0 || ptr === 0) return target ? target.subarray(0, 0) : new Uint8Array(0);
         const src = viewCache.getU8().subarray(ptr, ptr + len);
-        if (target && target.length >= len) {
-          target.set(src);
-          return target.length === len ? target : target.subarray(0, len);
-        }
+        if (target && target.length >= len) { target.set(src); return target.length === len ? target : target.subarray(0, len); }
         return src.slice();
       },
       readU8Clamped: (ptr, len, target) => {
         if (len <= 0 || ptr === 0) return target ? target.subarray(0, 0) : new Uint8ClampedArray(0);
         const src = viewCache.getU8().subarray(ptr, ptr + len);
-        if (target && target.length >= len) {
-          target.set(src);
-          return target.length === len ? target : target.subarray(0, len);
-        }
-        const out = new Uint8ClampedArray(len);
-        out.set(src);
-        return out;
+        if (target && target.length >= len) { target.set(src); return target.length === len ? target : target.subarray(0, len); }
+        const out = new Uint8ClampedArray(len); out.set(src); return out;
       },
       readU8Into: (ptr, len, target) => {
         if (len > 0 && ptr !== 0) target.set(viewCache.getU8().subarray(ptr, ptr + len));
       },
-      readU32: (ptr, count) =>
-        count <= 0 || ptr === 0
-          ? new Uint32Array(0)
-          : viewCache.getU32().slice(ptr / 4, ptr / 4 + count),
-      readU64: (ptr, count) =>
-        count <= 0 || ptr === 0
-          ? new BigUint64Array(0)
-          : new BigUint64Array(new BigUint64Array(e.memory.buffer, ptr, count)),
+      readU32: (ptr, count) => (count <= 0 || ptr === 0 ? new Uint32Array(0) : viewCache.getU32().slice(ptr / 4, ptr / 4 + count)),
+      readU64: (ptr, count) => (count <= 0 || ptr === 0 ? new BigUint64Array(0) : getU64().slice(ptr / 8, ptr / 8 + count)),
       readF32: (ptr, count, target) => {
         if (count <= 0 || ptr === 0) return target ? target.subarray(0, 0) : new Float32Array(0);
         const src = viewCache.getF32().subarray(ptr / 4, ptr / 4 + count);
-        if (target && target.length >= count) {
-          target.set(src);
-          return target.length === count ? target : target.subarray(0, count);
-        }
+        if (target && target.length >= count) { target.set(src); return target.length === count ? target : target.subarray(0, count); }
         return src.slice();
       },
-      readF64: (ptr, count) =>
-        count <= 0 || ptr === 0
-          ? new Float64Array(0)
-          : new Float64Array(new Float64Array(e.memory.buffer, ptr, count)),
+      readF64: (ptr, count) => (count <= 0 || ptr === 0 ? new Float64Array(0) : getF64().slice(ptr / 8, ptr / 8 + count)),
       readDirtyRect: (ptr) => {
-        const view = viewCache.getU32();
-        const base = ptr / 4;
-        return {
-          x: view[base] ?? 0,
-          y: view[base + 1] ?? 0,
-          width: view[base + 2] ?? 0,
-          height: view[base + 3] ?? 0,
-        };
+        const view = viewCache.getU32(), base = ptr / 4;
+        return { x: view[base] ?? 0, y: view[base + 1] ?? 0, width: view[base + 2] ?? 0, height: view[base + 3] ?? 0 };
       },
     };
+  };
+  const primaryFrame: ArenaFrame = { useSlab: true, slabCursor: 0, frameNeededBytes: 0, allocs: [] };
+  const primaryArena = makeArena(primaryFrame);
 
-    let freeError: unknown = undefined;
-    let out!: T;
+  const withArena = <T>(fn: (arena: ScopedWasmArena) => T): T => {
+    assertActive();
+    const useSlab = !slabBusy;
+    if (useSlab) slabBusy = true;
+    const frame = useSlab ? primaryFrame : { useSlab: false, slabCursor: 0, frameNeededBytes: 0, allocs: [] };
+    frame.useSlab = useSlab; frame.slabCursor = 0; frame.frameNeededBytes = 0; frame.allocs.length = 0;
+    const arena = useSlab ? primaryArena : makeArena(frame);
+    let freeError: unknown = undefined, out!: T;
     try {
       out = fn(arena);
       if (out !== null && (typeof out === "object" || typeof out === "function") && "then" in out) {
-        throw new TypeError(
-          "동기 withArena에 비동기(Promise) 콜백은 허용되지 않아요 (조기 해제로 인한 Use-After-Free 방지)",
-        );
+        throw new TypeError("동기 withArena에 비동기(Promise) 콜백은 허용되지 않아요 (조기 해제로 인한 Use-After-Free 방지)");
       }
     } finally {
+      const allocs = frame.allocs;
       while (allocs.length > 0) {
         const entry = allocs.pop();
         if (!entry) continue;
-        activeAllocations -= 1;
-        totalFrees += 1;
-        liveAllocatedBytes -= entry[1];
-        if (entry[2]) {
-          try {
-            e.wasm_free(entry[0], entry[1]);
-          } catch (err) {
-            if (freeError === undefined) freeError = err;
-          }
-        }
+        activeAllocations -= 1; totalFrees += 1; liveAllocatedBytes -= entry[1];
+        if (entry[2]) { try { e.wasm_free(entry[0], entry[1]); } catch (err) { if (freeError === undefined) freeError = err; } }
       }
       if (useSlab) {
         slabBusy = false;
-        if (disposed) {
-          releaseSlab();
-        } else if (highWaterBytes > slabCap && highWaterBytes <= MAX_RETAINED_ARENA_SLAB_BYTES) {
+        if (disposed) releaseSlab();
+        else if (highWaterBytes > slabCap && highWaterBytes <= MAX_RETAINED_ARENA_SLAB_BYTES) {
           releaseSlab();
           const targetCap = Math.min(MAX_RETAINED_ARENA_SLAB_BYTES, Math.max(4096, Math.ceil(highWaterBytes / 4096) * 4096));
           try {
             const p = allocHeap(targetCap);
-            if ((p % 16) === 0) {
-              slabPtr = p;
-              slabCap = targetCap;
-            } else {
-              e.wasm_free(p, targetCap);
-            }
-          } catch {
-            slabPtr = 0;
-            slabCap = 0;
-          }
+            if ((p % 16) === 0) { slabPtr = p; slabCap = targetCap; } else e.wasm_free(p, targetCap);
+          } catch { slabPtr = 0; slabCap = 0; }
         }
       }
     }
-    if (freeError !== undefined) {
-      throw freeError;
-    }
+    if (freeError !== undefined) throw freeError;
     return out;
   };
 

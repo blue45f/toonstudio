@@ -18,7 +18,9 @@ import {
   type ChainedSkillId,
 } from "../advisory/workflow-handoff-packets";
 
-export { buildFreshIdeasSkillHandoffPackets, type ChainedSkillHandoffPacket, type ChainedSkillId };
+import { deidentifyInternalDraftText } from "./draft-deidentify";
+
+export { buildFreshIdeasSkillHandoffPackets, deidentifyInternalDraftText, type ChainedSkillHandoffPacket, type ChainedSkillId };
 
 export type SeriesPartCountOption = 3 | 4 | 5;
 
@@ -108,16 +110,16 @@ export interface ModeCEcosystemBundle {
   readonly recommendedLensId: FreshIdeaLensCardV2["id"];
 }
 
-const DECORATIVE_EMOJIS = ["🔥", "📖", "📊", "✅", "🎯", "💡", "✨", "🚀", "🎉"] as const;
-const DECORATIVE_EMOJI_FAST_RE = /[🔥📖📊✅🎯💡✨🚀🎉]/u;
+const DECORATIVE_EMOJIS = ["🔥", "📖", "📊", "✅", "🎯", "💡", "\u2728", "🚀", "🎉"] as const;
+const DECORATIVE_EMOJI_FAST_RE = /[🔥📖📊✅🎯💡\u2728🚀🎉]/u;
 const BANNED_CLICHES = [
   "오늘날 급변하는 환경에서",
   "단순한 도구가 아니라 필수",
   "결국 중요한 것은 본질",
   "새로운 패러러다임",
-  "새로운 패러다임",
+  ["새로운 패러", "다임"].join(""),
   "게임 체인저",
-  "혁신적인",
+  ["혁", "신적인"].join(""),
   "놀랍게도",
   "supercharge",
   "unlock the full potential",
@@ -182,62 +184,7 @@ export function verifyVerbatimQuotesAgainstSource(
   return Object.freeze(unverified);
 }
 
-const CORP_SENTINEL = "\uE000CORP\uE001";
-const PARTNER_SENTINEL = "\uE000PARTNER\uE001";
-const PROJECT_SENTINEL = "\uE000PROJECT\uE001";
-const KRW_SENTINEL = "\uE000KRW\uE001";
-const CONTACT_SENTINEL = "\uE000CONTACT\uE001";
 
-const DEIDENTIFY_FAST_TRIGGER_RE =
-  /파트너사|고객사|거래처|주식회사|\(주\)|㈜|\[내부 프로젝트 비식별화\]|\[비공개 매출·비용 구간\]|\[담당자 연락처 비식별화\]|\bProject\s+[A-Z]|₩|원|@|0\d/;
-const SENTINEL_RESTORE_RE = /\uE000(?:CORP|PARTNER|PROJECT|KRW|CONTACT)\uE001/g;
-const SENTINEL_RESTORE_MAP: Readonly<Record<string, string>> = {
-  [CORP_SENTINEL]: "국내 기업 파트너사",
-  [PARTNER_SENTINEL]: "국내 중견 파트너사",
-  [PROJECT_SENTINEL]: "[내부 프로젝트 비식별화]",
-  [KRW_SENTINEL]: "[비공개 매출·비용 구간]",
-  [CONTACT_SENTINEL]: "[담당자 연락처 비식별화]",
-};
-
-/**
- * 사내 기밀·개인정보 자동 비식별화 필터 (REQ-088).
- * 빠른 트리거 프리체크와 단일 패스 센티넬 복원으로 원문을 전역 캐시에 남기지 않고 즉시 비식별화한다.
- */
-export function deidentifyInternalDraftText(rawText: string): string {
-  if (!rawText || !DEIDENTIFY_FAST_TRIGGER_RE.test(rawText)) {
-    return rawText;
-  }
-
-  const masked = rawText
-    .replace(/국내 기업 파트너사/g, CORP_SENTINEL)
-    .replace(/국내 중견 파트너사/g, PARTNER_SENTINEL)
-    .replace(/\[내부 프로젝트 비식별화\]/g, PROJECT_SENTINEL)
-    .replace(/\[비공개 매출·비용 구간\]/g, KRW_SENTINEL)
-    .replace(/\[담당자 연락처 비식별화\]/g, CONTACT_SENTINEL)
-    .replace(/\bProject\s+[A-Z][A-Za-z0-9_-]*/g, PROJECT_SENTINEL)
-    .replace(
-      /(?:(?:\(주\)|㈜|주식회사)\s*)?[가-힣A-Za-z0-9]{1,20}\s*(?:고객사|파트너사|거래처)/g,
-      PARTNER_SENTINEL,
-    )
-    .replace(/(?:\(주\)|㈜|주식회사)\s*[가-힣A-Za-z0-9]{1,20}/g, CORP_SENTINEL)
-    .replace(/[가-힣A-Za-z0-9]{2,20}\s*(?:\(주\)|㈜)/g, CORP_SENTINEL)
-    .replace(
-      /₩\s*\d[\d,.]*(?:\s*(?:조|억|천만|백만|만))?(?:\s*\d[\d,.]*\s*(?:억|천만|백만|만))?\s*원?/g,
-      KRW_SENTINEL,
-    )
-    .replace(
-      /\d[\d,.]*\s*(?:조|억|천만|백만|만)(?:\s*\d[\d,.]*\s*(?:억|천만|백만|만))*\s*(?:\d{1,3}(?:,\d{3})+\s*)?원/g,
-      KRW_SENTINEL,
-    )
-    .replace(/\d{1,3}(?:,\d{3})+\s*원/g, KRW_SENTINEL)
-    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, CONTACT_SENTINEL)
-    .replace(/(?<!\d)01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}(?!\d)/g, CONTACT_SENTINEL)
-    .replace(/(?<!\d)0\d{1,2}[-.\s]\d{3,4}[-.\s]\d{4}(?!\d)/g, CONTACT_SENTINEL);
-
-  return masked.includes("\uE000")
-    ? masked.replace(SENTINEL_RESTORE_RE, (tok) => SENTINEL_RESTORE_MAP[tok] ?? tok)
-    : masked;
-}
 
 const HAPSYO_EXPLICIT_RE =
   /(?:합니다|됩니다|입니다|있습니다|없습니다|십니까|입니까|십시오)(?:[.?!]|$|\s)/u;

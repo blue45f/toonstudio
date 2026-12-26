@@ -16,13 +16,10 @@ export {
   MIN_SAFE_MARGIN,
   PROPOSER_SCHEMA_VERSION,
   applyLayoutProposal,
-  buildBalloonOutlinePath,
   clampSafeMargin,
   computeNegativeSpaceGrid,
   createBaselineSnapshot,
   createPlacementSessionState,
-  exportLayoutProposalJson,
-  exportLayoutProposalSvg,
   getCutPreset,
   getEmotionToneMeta,
   previewLayoutProposal,
@@ -58,6 +55,11 @@ export {
   type TailDirection,
   type TailStyle,
 } from "./balloon-sfx-placement-engine";
+export {
+  buildBalloonOutlinePath,
+  exportLayoutProposalJson,
+  exportLayoutProposalSvg,
+} from "./placement-output";
 
 export {
   StudioBalloonSfxProposerPanel,
