@@ -75,17 +75,34 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(entries).toHaveText(setNames);
         await activate(assistant.getByRole("button", { name: "장면 다시 실행" }));
         await expect(entries).toHaveCount(4);
-        await test.step("지운 노트북만 탐정 책상 위에 되돌리고 한 번에 실행 취소한다", async () => {
+        await test.step("탐정 책상을 10cm 옮기고 지운 노트북만 새 위치에 복원한 뒤 실행 취소한다", async () => {
+          const fine = assistant.locator("details").filter({ has: page.locator("summary").filter({ hasText: "조금씩 이동" }) });
+          const offset = fine.getByRole("group", { name: "가로", exact: true }).locator("strong");
+          const readPosition = async () => {
+            const summary = fine.locator("summary");
+            await expect(summary).toBeVisible();
+            if (!await fine.evaluate(node => node.hasAttribute("open"))) await activate(summary);
+            await expect(offset).toHaveText(/^-?\d+ cm$/u);
+            return Number.parseInt(await offset.innerText(), 10);
+          };
           const laptop = entries.filter({ hasText: "노트북" });
           await expect(laptop).toHaveCount(1);
           const original = await laptop.getAttribute("value");
           if (!original) throw new Error("탐정 책상의 노트북이 없어요.");
           await objects.selectOption(original);
           await expect(assistant.locator("[data-stage-selected-object]")).toContainText("노트북");
+          const before = await readPosition();
           await activate(assistant.getByRole("button", { name: "삭제", exact: true }));
           await expect(entries).toHaveCount(3);
           await expect(laptop).toHaveCount(0);
           const remaining = await entries.allTextContents();
+          const desk = await entries.filter({ hasText: "탐정 사무실" }).getAttribute("value");
+          if (!desk) throw new Error("탐정 사무실 책상이 없어요.");
+          await objects.selectOption(desk);
+          await expect(assistant.locator("[data-stage-selected-object]")).toContainText("탐정 사무실");
+          const start = await readPosition();
+          await activate(fine.getByRole("button", { name: "가로 -10 cm", exact: true }));
+          await expect(offset).toHaveText((start - 10) + " cm");
           await activate(assistant.getByRole("button", { name: /^소품\s*가구/u }));
           await activate(open);
           await search.fill("야간 수사");
@@ -94,13 +111,20 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
           await expect(entries).toHaveCount(4);
           await expect(laptop).toHaveCount(1);
-          expect(await laptop.getAttribute("value")).not.toBe(original);
+          const restored = await laptop.getAttribute("value");
+          if (!restored) throw new Error("다시 놓은 노트북이 없어요.");
+          expect(restored).not.toBe(original);
+          await objects.selectOption(restored);
+          await expect(assistant.locator("[data-stage-selected-object]")).toContainText("노트북");
+          expect(await readPosition()).toBe(before - 10);
           await renderedStageSample(canvas);
           await checkStageAssistantLayout(page, info, "office-restored");
           await page.screenshot({ path: info.outputPath("office-restored.png") });
           await activate(assistant.getByRole("button", { name: "장면 실행 취소" }));
           await expect(entries).toHaveText(remaining);
           await expect(laptop).toHaveCount(0);
+          await objects.selectOption(desk);
+          expect(await readPosition()).toBe(start - 10);
         });
         await expect(assistant.getByTestId("studio-unified-stage-inspector")).toHaveCount(0);
         assertClean();
