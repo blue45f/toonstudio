@@ -103,6 +103,7 @@ for (const viewport of viewports) {
       await editor.getByRole("combobox", { name: "회차 상태" }).selectOption("locked");
       await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
       const draft = editor.getByRole("region", { name: "다음 화 초안" });
+      await expect(draft.getByRole("textbox", { name: "이번 화 중심인물" })).toHaveAttribute("placeholder", "비워 두면 지우");
       const idea = draft.getByRole("textbox", { name: "다음 화에 담을 일" });
       await idea.fill("의자 밑에서 낯익은 가방을 발견한다.\n가방 안에는 내일 날짜가 찍힌 기차표가 들어 있다.");
       await expect.poll(() => idea.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
@@ -169,9 +170,11 @@ for (const viewport of viewports) {
       await split.click();
       await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
       const draft = editor.getByRole("region", { name: "다음 화 초안" });
-      await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill("소연은 등대에서 보낸 신호에 답한다.");
+      await draft.getByRole("textbox", { name: "이번 화 중심인물" }).fill("소연");
+      await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill("등대에서 보낸 신호에 답한다.");
       await draft.getByRole("button", { name: "초안 미리보기" }).click();
       await draft.getByRole("button", { name: "새 회차로 추가" }).click();
+      await expect(script).toHaveValue(/소연은 고개를 돌려/u);
       const plan = editor.getByRole("button", { name: "이 회차 컷 나누기" });
       await expect(plan).toBeVisible();
       await expect(editor.getByRole("button", { name: "작품 전체 컷 수 조절" })).toBeVisible();
@@ -263,9 +266,11 @@ for (const viewport of viewports) {
       await script.fill(previous);
       await editor.getByRole("button", { name: "다음 화 초안 만들기" }).click();
       const draft = editor.getByRole("region", { name: "다음 화 초안" });
+      await draft.getByRole("textbox", { name: "이번 화 중심인물" }).fill("  해진  ");
       await draft.getByRole("textbox", { name: "다음 화에 담을 일" }).fill(idea);
       await draft.getByRole("button", { name: "반전" }).click();
       await draft.getByRole("button", { name: "초안 미리보기" }).click();
+      await expect(draft.getByRole("textbox", { name: "초안 대본" })).toHaveValue(/해진은 내쉬던 숨을 멈춘다/u);
       await draft.getByRole("button", { name: "초안 버리고 다시 설정" }).click();
       expect(requests).toEqual([]);
       await draft.getByRole("button", { name: "AI로 이어 쓰기" }).click();
@@ -273,7 +278,7 @@ for (const viewport of viewports) {
       expect(requests).toHaveLength(1);
       const payload = JSON.parse(requests[0]!);
       expect(payload.task).toBe("assistant");
-      expect(JSON.parse(payload.user)).toMatchObject({ episode: 2, direction: "reversal", ending: previous, idea });
+      expect(JSON.parse(payload.user)).toMatchObject({ episode: 2, direction: "reversal", ending: previous, idea, lead: "해진" });
       await expect(script).toHaveValue(previous);
       await draft.getByRole("button", { name: "취소", exact: true }).click();
       await page.reload({ waitUntil: "domcontentloaded" });

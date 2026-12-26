@@ -142,6 +142,22 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(JSON.parse(localStorage.getItem(key) ?? "null").chapters).toHaveLength(1);
   });
 
+  it("화자가 없는 대본도 적어 둔 중심인물을 세 방향에 쓰고 다시 설정할 때 그 이름을 남긴다", async () => {
+    show();
+    const region = await open();
+    const lead = () => within(region).getByRole<HTMLInputElement>("textbox", { name: /중심인물/u });
+    fireEvent.change(lead(), { target: { value: "소연" } });
+    fireEvent.click(button("초안 미리보기"));
+    for (const name of ["단서 추적", "마음의 변화", "반전"]) {
+      fireEvent.click(button(name));
+      expect(screen.getByLabelText<HTMLTextAreaElement>("초안 대본").value).toContain("소연은 ");
+    }
+    fireEvent.click(button("초안 모두 버리고 다시 설정"));
+    expect(lead().value).toBe("소연");
+    expect(ai).not.toHaveBeenCalled();
+    expect(script().value).toBe(original.body);
+  });
+
   it("AI에 로그인이 필요해도 적어 둔 사건으로 기기에서 계속 쓴다", async () => {
     ai.mockResolvedValueOnce({ ok: false, code: "login_required", error: "sign in" });
     show();
