@@ -10,11 +10,12 @@ import { HEAD_A, createSyntheticInkHead } from "../surface-ink/character-ink-hea
 import { DEFAULT_CHARACTER_EYE_HIGHLIGHT, type CharacterEyeHighlightLookV3 } from "../../contracts/character-document/character-eye-highlight";
 
 import { CharacterEyeHighlightSection } from "./CharacterEyeHighlightSection";
+import { useI18n } from "@/shared/lib/i18n-core";
 
 import type { CharacterShaperBinding } from "./character-sculpt-ui-contract";
 import type { StudioVrmPoserHost } from "../../vrm/StudioVrmPoserHost";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); useI18n.getState().setLang("ko"); });
 
 const head = createSyntheticInkHead(HEAD_A);
 
@@ -23,7 +24,7 @@ function setup(look: CharacterEyeHighlightLookV3 | undefined, options: { readonl
   const binding = { snapshot: look ? { eyeHighlight: look } : {}, commitEyeHighlight } as unknown as CharacterShaperBinding;
   const h = { vrm: options.vrm === undefined ? head.vrm : options.vrm } as StudioVrmPoserHost;
   render(<CharacterEyeHighlightSection h={h} binding={binding} locked={options.locked ?? false} />);
-  fireEvent.click(screen.getByText("눈 하이라이트"));
+  fireEvent.click(screen.getByText(useI18n.getState().lang === "en" ? "Eye highlights" : "눈 하이라이트"));
   const last = () => commitEyeHighlight.mock.calls.at(-1);
   return { commitEyeHighlight, last };
 }
@@ -69,6 +70,25 @@ describe("눈 하이라이트 구역", () => {
     fireEvent.click(within(screen.getByRole("group", { name: "하이라이트 모양" })).getByRole("button", { name: /샤프 슬릿/u }));
     expect(last()?.[0].left.shape).toBe("sharp-slit");
     expect(last()?.[0].right.shape).toBe("classic-round");
+  });
+
+  it("localizes highlight shapes, controls and operation names in English", () => {
+    useI18n.getState().setLang("en");
+    const { last } = setup({ ...DEFAULT_CHARACTER_EYE_HIGHLIGHT, linked: false });
+    const panel = screen.getByTestId("shaper-eyeball-highlight-controls");
+    expect(panel.textContent).not.toMatch(/[가-힣]/u);
+    expect(screen.getByRole("switch", { name: /Draw highlights/ })).toBeTruthy();
+    const modes = screen.getByRole("group", { name: "Position reference" });
+    expect(within(modes).getByRole("button", { name: "Light reference" })).toBeTruthy();
+    const shapes = screen.getByRole("group", { name: "Highlight shape" });
+    const heart = within(shapes).getByRole("button", { name: "Heart glint" });
+    expect(heart.getAttribute("title")).not.toMatch(/[가-힣]/u);
+    fireEvent.click(heart);
+    expect(last()?.[0].right.shape).toBe("heart-glint");
+    expect(last()?.[1]).toBe("Eye highlights: Shape");
+    expect(screen.getByRole("slider", { name: "Size" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "Size value input" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /increase size/i })).toBeTruthy();
   });
 
   it("잠겨 있으면 모든 조작이 비활성이고, 눈 메시가 없는 모델은 이유를 보여 준다", () => {
