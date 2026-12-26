@@ -165,8 +165,19 @@ describe("Studio user manual content", () => {
     expect(searchManual("doctor").map((article) => article.id)).toContain("troubleshooting");
   });
 
+  it("회차 초안과 원고 컷 수 조절을 찾아도 기존 콘티와 컷 작업의 완료 위치는 바뀌지 않는다", () => {
+    expect(searchManual("다음 화 초안")[0]?.id).toBe("episode-flow");
+    expect(searchManual("컷 줄이기")[0]?.id).toBe("getting-started");
+    const step = (article: string, section: string, index: number) =>
+      findManualArticle(article)?.sections.find(entry => entry.id === section)?.steps?.[index];
+    expect(step("episode-flow", "plan-storyboard", 2)).toContain("콘티:");
+    expect(step("getting-started", "add-cuts", 1)).toContain("컷 나누기와 합치기");
+    expect(step("episode-flow", "next-episode", 2)).toContain("이 기획으로 대본 만들기");
+    expect(step("getting-started", "page-cut-count", 1)).toContain("2컷으로 변경");
+  });
+
   it("documents 2026-12-07 WASM64 brushes, filters, layer tools, unified 3D props, AI DNA, and zero-credit workflow", () => {
-    expect(MANUAL_UPDATED).toBe("2026-12-24");
+    expect(MANUAL_UPDATED).toBe("2026-12-26");
     expect(searchManual("WASM64").map((article) => article.id)).toContain("brushes");
     expect(searchManual("감산 혼색").map((article) => article.id)).toContain("brushes");
     expect(searchManual("임파스토").map((article) => article.id)).toContain("brushes");
