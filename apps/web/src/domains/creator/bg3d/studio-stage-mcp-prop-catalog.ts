@@ -4,6 +4,7 @@
  * 형상·바닥(Y=0) 무결성 점검 및 Meshopt + WebP 압축,
  * GLBForge(mobile-hero / desktop-hero 100점) 검증을 통과했다.
  */
+import { stagePotteryWheel } from "./studio-bg3d-pottery-wheel";
 import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { STAGE_BUNDLE_DIMENSIONS } from "./studio-stage-bundle-metrics";
 import { STAGE_COMPANIONS, STAGE_GELATO } from "./studio-stage-character-props";
@@ -28,7 +29,10 @@ export interface StudioStagePropSocketSpec {
 }
 
 export interface StudioStageVerifiedMcpAssetEntry extends StudioStageActorCatalogEntry {
-  readonly providerId: "tripo-3d" | "meshy-3d";
+  readonly providerId: "tripo-3d" | "meshy-3d" | "varco-3d";
+  readonly varcoTaskId?: string;
+  readonly sourceUrl?: string;
+  readonly licenseUrl?: string;
   readonly meshyTaskId?: string;
   readonly tripoTaskId?: string;
   readonly tripoModelId?: string;
@@ -37,7 +41,7 @@ export interface StudioStageVerifiedMcpAssetEntry extends StudioStageActorCatalo
   readonly sha256: string;
   readonly triangles: number;
   readonly glbforgeScore: number;
-  readonly rightsLicenseTier: "paid-api-commercial";
+  readonly rightsLicenseTier: "paid-api-commercial" | "CC BY 4.0";
   readonly socketBinding?: StudioStagePropSocketSpec;
 }
 
@@ -739,3 +743,6 @@ export const STUDIO_STAGE_VERIFIED_PROP_PACK: readonly StudioStageVerifiedMcpAss
     }),
   }),
 ]);
+
+/** 저작자 표시가 필요한 소품은 일괄 약관을 적용하는 장르 묶음에서 분리한다. */
+export const STUDIO_STAGE_CATALOG_PROPS = Object.freeze([...STUDIO_STAGE_VERIFIED_PROP_PACK, stagePotteryWheel]);

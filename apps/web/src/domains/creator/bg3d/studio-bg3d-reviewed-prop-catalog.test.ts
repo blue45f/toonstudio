@@ -15,12 +15,12 @@ import {
 import { createStudioBg3dReviewedPropCatalog, STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 
 describe("검토한 유료 생성 소품 카탈로그", () => {
-  it("기본 선택에는 세 소품만 표시하고 두 파일 종류 모두 ID·URL·해시로 복원한다", () => {
+  it("기본 선택에는 유료 생성 소품 세 점만 표시하고 두 파일 종류 모두 ID·URL·해시로 복원한다", () => {
     expect(STUDIO_BG3D_REVIEWED_PROPS.map(asset => asset.id)).toEqual([
       "ts-bg3d-neighborhood-bench-meshy-v1", "ts-bg3d-study-desk-meshy-v1", "ts-bg3d-reading-lamp-meshy-v1",
     ]);
     expect(STUDIO_BG3D_REVIEWED_PROPS_MOBILE).toHaveLength(3);
-    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(asset => asset.kind === "prop")).toEqual(STUDIO_BG3D_REVIEWED_PROPS);
+    expect(STUDIO_BG3D_ENVIRONMENT_ASSETS.filter(asset => asset.kind === "prop" && asset.provenance.provider === "Meshy")).toEqual(STUDIO_BG3D_REVIEWED_PROPS);
     for (const asset of [...STUDIO_BG3D_REVIEWED_PROPS, ...STUDIO_BG3D_REVIEWED_PROPS_MOBILE]) {
       expect(getStudioBg3dEnvironmentAsset(asset.id)).toBe(asset);
       expect(getStudioBg3dEnvironmentAssetByHash(asset.sha256)).toBe(asset);

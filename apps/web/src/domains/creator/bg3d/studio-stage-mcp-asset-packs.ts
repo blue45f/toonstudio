@@ -7,6 +7,7 @@
  */
 import {
   STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_CATALOG_PROPS,
   STUDIO_STAGE_VERIFIED_PROP_PACK,
   type StudioStagePropSocketSlot,
   type StudioStagePropSocketSpec,
@@ -19,6 +20,7 @@ import type { StudioBg3dDeviceProfile } from "./studio-bg3d-device-quality";
 
 export {
   STUDIO_STAGE_MESHY_PROP_PACK,
+  STUDIO_STAGE_CATALOG_PROPS,
   STUDIO_STAGE_VERIFIED_PROP_PACK,
   STUDIO_STAGE_TRIPO_SET_EXTRAS,
   type StudioStagePropSocketSlot,
@@ -179,11 +181,11 @@ export function selectableStageLocations(profile: StudioBg3dDeviceProfile) {
 
 // 같은 원고에 모바일·데스크톱 파일이 함께 들어갈 수 있어 비용과 출처는 파일별로 센다.
 const allFiles = [
-  ...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK,
+  ...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_CATALOG_PROPS,
   ...STAGE_ILLUSTRATED_LOCATIONS.desktop, ...STAGE_ILLUSTRATED_LOCATIONS.mobile,
 ];
 const filesByHash = new Map(allFiles.map(entry => [entry.sha256, entry]));
-const defaults = new Map([...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_VERIFIED_PROP_PACK,
+const defaults = new Map([...STUDIO_STAGE_TRIPO_SET_PACK, ...STUDIO_STAGE_CATALOG_PROPS,
   ...STAGE_ILLUSTRATED_LOCATIONS.desktop].map(entry => [entry.id, entry]));
 
 export function stagePackFile(sha256: string) {

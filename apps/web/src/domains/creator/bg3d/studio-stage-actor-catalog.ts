@@ -29,7 +29,8 @@ export interface StudioStageActorCatalogEntry {
   /** 정규화하기 전 원본 바이너리의 길이와 SHA-256(16진수). */
   readonly byteLength: number;
   readonly sha256: string;
-  readonly rightsLicenseTier: "CC0-1.0" | "VRM Public License 1.0" | "paid-api-commercial";
+  readonly rightsLicenseTier: "CC0-1.0" | "VRM Public License 1.0" | "paid-api-commercial" | "CC BY 4.0";
+  readonly attribution?: string;
   readonly thumbnailUrl?: string;
   /** 기본 등신대/신장 목표(미터). 가구·소품은 null. */
   readonly defaultHeightMeters: number | null;
