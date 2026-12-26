@@ -62,7 +62,7 @@ const sliders = [
 ] as const;
 
 const button = "min-h-11 min-w-11 rounded-lg border border-line bg-card px-1.5 text-xs font-semibold text-fg-2 hover:bg-raised aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent disabled:opacity-50 [word-break:keep-all]";
-const tile = cn(button, "flex flex-col items-center justify-center gap-1 py-1.5");
+const tile = cn(button, "flex flex-col items-center justify-center gap-0.5 py-1 sm:gap-1 sm:py-1.5");
 
 function samePose(hand: HandState, values: StageHandValues) {
   const active = hand.values;
@@ -190,7 +190,7 @@ export function StudioStageHandControls({ h, joints, held, busy, onNotice, colla
           <span>{labels.left} · {names[0]}</span><span>{labels.right} · {names[1]}</span>
         </p>
       )}
-      <div className="grid grid-cols-6 gap-1.5">
+      <div role="group" aria-label={bt("손 모양 프리셋", "Hand presets")} className="grid grid-cols-6 gap-1.5">
         {presets.map(({ id, spec }, index) => {
           const [Icon, ko, en] = gestures[id];
           return (

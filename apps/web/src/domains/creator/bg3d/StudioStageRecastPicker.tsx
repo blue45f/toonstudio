@@ -165,38 +165,40 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
       </button>
       <div id={controls} hidden={!expanded} className="space-y-1.5 border-t border-line p-1.5">
         {expanded && <>
-          <div className="relative min-w-0">
-            <Search size={16} aria-hidden className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg-2" />
-            <span id={hint} className="sr-only">{bt(
-              "아래쪽 화살표를 누르면 첫 후보로, 위쪽 화살표를 누르면 마지막 후보로 이동합니다. 원하는 후보에서 Enter를 누르면 배역이 바뀝니다.",
-              "Press Down Arrow for the first result or Up Arrow for the last. Press Enter on a result to change the character.",
-            )}</span>
-            <input ref={search} type="search" value={query} disabled={disabled} maxLength={64} autoComplete="off" aria-describedby={hint}
-              enterKeyHint="search" spellCheck={false} aria-label={bt("새 배역 검색", "Search replacement characters")}
-              placeholder={bt("이름·옷차림·키", "Name, outfit or cm")}
-              className={cn("min-h-11 w-full min-w-0 rounded-lg border border-line bg-field pl-8 pr-11 text-base text-fg [&::-webkit-search-cancel-button]:appearance-none",
-                STUDIO_FOCUS_RING)}
-              onChange={event => filter(event.currentTarget.value)}
-              onKeyDown={event => {
-                if (disabled || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
-                  || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229
-                  || !["Enter", "ArrowDown", "ArrowUp"].includes(event.key)) return;
-                event.preventDefault();
-                event.stopPropagation();
-                grid.current?.querySelector<HTMLButtonElement>(event.key === "ArrowUp" ? "button:last-child" : "button:first-child")?.focus();
-              }} />
-            {query && <button type="button" disabled={disabled} aria-label={bt("검색어 지우기", "Clear search")}
-              className={cn("absolute inset-y-0 right-0 grid size-11 place-items-center rounded-lg text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING)}
-              onClick={() => { filter(""); search.current?.focus(); }}><X size={16} aria-hidden /></button>}
-          </div>
-          <div role="status" aria-atomic="true" className="flex min-w-0 items-center justify-between gap-2 px-1 leading-relaxed text-fg-2">
-            {results.length ? <>
-              <span>{bt("사진을 눌러 이 자리의 배역을 바꾸세요.", "Pick a new character for this spot.")}</span>
-              <span className="shrink-0 font-semibold tabular-nums">{bt(results.length + "명", results.length + " found")}</span>
-              {results.length === 1 && <span className="sr-only">{results[0].label}</span>}
-            </> : blocked.length ? bt("현재 눈썹 모양을 유지할 수 있는 배역이 없어요.",
-              "No matches support the current brow shape.") : bt("다른 배역을 찾지 못했어요. 이름이나 옷차림, 키를 바꿔 검색해 보세요.",
-              "No other characters match. Try a different name, outfit or height.")}
+          <div className={cn("grid min-w-0 gap-1.5", results.length > 0 && "max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center")}>
+            <div className="relative min-w-0">
+              <Search size={16} aria-hidden className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-fg-2" />
+              <span id={hint} className="sr-only">{bt(
+                "아래쪽 화살표를 누르면 첫 후보로, 위쪽 화살표를 누르면 마지막 후보로 이동합니다. 원하는 후보에서 Enter를 누르면 배역이 바뀝니다.",
+                "Press Down Arrow for the first result or Up Arrow for the last. Press Enter on a result to change the character.",
+              )}</span>
+              <input ref={search} type="search" value={query} disabled={disabled} maxLength={64} autoComplete="off" aria-describedby={hint}
+                enterKeyHint="search" spellCheck={false} aria-label={bt("새 배역 검색", "Search replacement characters")}
+                placeholder={bt("이름·옷차림·키", "Name, outfit or cm")}
+                className={cn("min-h-11 w-full min-w-0 rounded-lg border border-line bg-field pl-8 pr-11 text-base text-fg [&::-webkit-search-cancel-button]:appearance-none",
+                  STUDIO_FOCUS_RING)}
+                onChange={event => filter(event.currentTarget.value)}
+                onKeyDown={event => {
+                  if (disabled || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+                    || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229
+                    || !["Enter", "ArrowDown", "ArrowUp"].includes(event.key)) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  grid.current?.querySelector<HTMLButtonElement>(event.key === "ArrowUp" ? "button:last-child" : "button:first-child")?.focus();
+                }} />
+              {query && <button type="button" disabled={disabled} aria-label={bt("검색어 지우기", "Clear search")}
+                className={cn("absolute inset-y-0 right-0 grid size-11 place-items-center rounded-lg text-fg-2 hover:bg-raised", STUDIO_FOCUS_RING)}
+                onClick={() => { filter(""); search.current?.focus(); }}><X size={16} aria-hidden /></button>}
+            </div>
+            <div role="status" aria-atomic="true" className="flex min-w-0 items-center justify-between gap-2 px-1 leading-relaxed text-fg-2">
+              {results.length ? <>
+                <span className="max-sm:sr-only">{bt("사진을 눌러 이 자리의 배역을 바꾸세요.", "Pick a new character for this spot.")}</span>
+                <span className="shrink-0 font-semibold tabular-nums">{bt(results.length + "명", results.length + " found")}</span>
+                {results.length === 1 && <span className="sr-only">{results[0].label}</span>}
+              </> : blocked.length ? bt("현재 눈썹 모양을 유지할 수 있는 배역이 없어요.",
+                "No matches support the current brow shape.") : bt("다른 배역을 찾지 못했어요. 이름이나 옷차림, 키를 바꿔 검색해 보세요.",
+                "No other characters match. Try a different name, outfit or height.")}
+            </div>
           </div>
           {blocked.length > 0 && <div className="flex flex-wrap items-center gap-x-2 rounded-lg bg-raised px-2 py-1 leading-relaxed">
             <span className="min-w-0 flex-1 basis-36" role="status">{resetFailed
@@ -236,7 +238,7 @@ function RecastChoices({ current, h, onExpressionChange, instanceId, disabled, p
               <button type="button" key={entry.id} disabled={disabled} tabIndex={index === active ? 0 : -1}
                 aria-label={[action, label, height, outfit].join(" ")}
                 title={outfit} onFocus={() => setCursor(index)}
-                className={cn("flex min-h-11 min-w-11 touch-manipulation flex-col items-center gap-0.5 rounded-lg border border-line bg-card py-1 font-semibold hover:border-accent hover:bg-raised disabled:opacity-50",
+                className={cn("flex min-h-11 min-w-11 touch-manipulation flex-col items-center gap-0.5 rounded-lg border border-line bg-card py-1 font-semibold max-sm:py-0.5 hover:border-accent hover:bg-raised disabled:opacity-50",
                   STUDIO_FOCUS_RING)}
                 onClick={event => {
                   if (disabled) return;

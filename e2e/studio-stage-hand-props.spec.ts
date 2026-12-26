@@ -112,6 +112,9 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const pointed = await renderedStageSample(canvas, original);
           const victory = fingers.getByTestId("unified-hand-preset-victory");
           const spread = fingers.getByTestId("unified-hand-preset-open-spread");
+          const presets = fingers.getByRole("group", { name: "손 모양 프리셋" });
+          await presets.evaluate(group => group.scrollIntoView({ block: "center", inline: "nearest" }));
+          await expect(presets).toBeInViewport({ ratio: 0.99 });
           await activate(victory);
           await expect(victory).toHaveAttribute("aria-pressed", "true");
           await expect(point).toHaveAttribute("aria-pressed", "false");
@@ -240,6 +243,8 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(change).toHaveAttribute("aria-expanded", "true");
           await expect(choices.getByRole("button")).toHaveCount(21);
           await expect(choices.getByRole("button", { name: /^배역 교체 시안 /u })).toHaveCount(0);
+          await expect(change).toBeInViewport({ ratio: 0.98 });
+          await expect(editor.getByRole("searchbox", { name: "새 배역 검색" })).toBeInViewport({ ratio: 0.98 });
           await expect(choices.getByRole("button").first()).toBeInViewport({ ratio: 0.98 });
           await checkStageAssistantLayout(page, info, "recast");
           await page.screenshot({ path: info.outputPath("recast-choices.png") });
