@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildStudioStoryAdaptationPlan, buildWriterRoomFromStoryAdaptation, createStudioStoryDevelopmentDocument, resizeAdaptationPlan } from "./story-adaptation";
-import { MAX_STORY_PANELS, minimumPanelCount, previewStoryPanelCount, replaceChapterPanels } from "./story-panel-count";
+import { joinedPanelNumbers, MAX_STORY_PANELS, minimumPanelCount, panelNumberRanges, previewStoryPanelCount, replaceChapterPanels } from "./story-panel-count";
 import { planStudioStoryboard } from "./storyboard-planner";
 
 const source = "장면 1 — 바다\n아침이다. “누구야?”\n“나야.”\n장면 2 — 등대\n등대가 꺼진다. 배의 정체가 드러난다.";
@@ -36,13 +36,49 @@ describe("대본과 현재 컷 계획의 분량 조절", () => {
     expect(beats).toEqual(original);
   });
 
+  it("마지막 대사 앞에 연속으로 넣은 반응 컷은 서로 다르게 제안한다", () => {
+    const scene = buildStudioStoryAdaptationPlan("장면 1 — 방파제\n소연이 손전등을 두 번 깜빡인다.\n“이제 보여?”").beats;
+    for (const ko of [true, false]) {
+      const preview = previewStoryPanelCount(scene, 4, ko);
+      if (!preview) throw new Error("반응 컷이 필요합니다.");
+      expect(preview.beats.map(item => item.kind)).toEqual([scene[0]!.kind, "reaction", "reaction", "dialogue"]);
+      expect(preview.beats[1]?.summary).not.toBe(preview.beats[2]?.summary);
+      const again = previewStoryPanelCount(preview.beats, 12, ko);
+      if (!again) throw new Error("한 번 더 늘릴 수 있어야 합니다.");
+      for (const [i, beat] of again.beats.entries()) {
+        if (again.origins[i]?.inserted) {
+          expect(beat.summary).not.toBe(again.beats[i - 1]?.summary);
+          expect(beat.summary).not.toBe(again.beats[i + 1]?.summary);
+        }
+      }
+      expect(previewStoryPanelCount(again.beats, 2, ko)?.beats).toEqual(scene);
+    }
+  });
+
   it("늘렸다 줄이면 임시 연출부터 걷고 직접 고친 컷과 대사는 남긴다", () => {
     const expanded = previewStoryPanelCount(beats, 12, true);
     if (!expanded) throw new Error("컷을 늘릴 수 없습니다.");
-    expect(previewStoryPanelCount(expanded.beats, beats.length, true)?.beats).toEqual(beats);
+    const restored = previewStoryPanelCount(expanded.beats, beats.length, true);
+    expect(restored?.beats).toEqual(beats);
+    expect(restored?.removed).toEqual(expanded.beats.flatMap((beat, i) => beat.suggestedReaction ? [i] : []));
+    expect(restored?.origins.every(({ first, last }) => first === last)).toBe(true);
     const edit = expanded.beats.find(beat => beat.suggestedReaction);
     const revised = expanded.beats.map(beat => beat === edit ? { ...beat, summary: "배를 기다린다.", dialogue: "왔다!" } : beat);
-    expect(previewStoryPanelCount(revised, 2, true)?.beats.map(beat => beat.dialogue).join(" ")).toContain("왔다!");
+    const condensed = previewStoryPanelCount(revised, 2, true);
+    expect(condensed?.beats.map(beat => beat.dialogue).join(" ")).toContain("왔다!");
+    expect(condensed?.removed).toEqual(revised.flatMap((beat, i) => beat.suggestedReaction && !beat.dialogue ? [i] : []));
+  });
+
+  it("정리할 반응 컷과 묶을 대사를 원래 컷 번호로 구분한다", () => {
+    expect(panelNumberRanges([1, 2, 3, 5, 8, 9])).toBe("2–4, 6, 9–10");
+    const expanded = previewStoryPanelCount(beats.slice(0, 3), 7, true);
+    if (!expanded) throw new Error("반응 컷이 필요합니다.");
+    const reduced = previewStoryPanelCount(expanded.beats, 1, true);
+    if (!reduced) throw new Error("한 장면으로 묶을 수 없습니다.");
+    const [group] = reduced.origins;
+    const authored = expanded.beats.flatMap((beat, i) => beat.suggestedReaction ? [] : [i]);
+    expect(joinedPanelNumbers(group!.first, group!.last, reduced.removed)).toBe(panelNumberRanges(authored));
+    expect(reduced.beats[0]?.dialogue).toBe(beats.slice(0, 3).map(beat => beat.dialogue).filter(Boolean).join("\n"));
   });
 
   it("모든 유효한 목표에서 순서와 번호를 유지한다", () => {
