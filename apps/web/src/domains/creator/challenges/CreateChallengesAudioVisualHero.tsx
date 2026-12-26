@@ -7,6 +7,7 @@ import {
   type StudioAudiovisualPreset,
 } from "@/shared/audio/studio-audiovisual-packs";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
+import { JewelStudioMediaDock } from "@/shared/components/JewelStudioMediaDock";
 import { PageExtra } from "@/shared/components/scene/PageExtras";
 import { AudioSpectrumMeter } from "@/shared/components/AudioSpectrumMeter";
 import { useI18n } from "@/shared/lib/i18n";
@@ -69,7 +70,8 @@ export function CreateChallengesAudioVisualHero({
     <div data-testid="challenges-audiovisual-hero" className="mb-6 space-y-3">
       <AtelierPageVisualHero
         testId="hero-create-challenges"
-        imageSrc="/brand/atelier-page-heroes/hero-create-challenges.webp"
+        imageSrc="/brand/atelier-page-heroes/create-challenges-stage-hero.webp"
+        jewelIconSrc="/brand/toonstudio-premium-icons/ranking.webp"
         imageAlt={bt(
           "이번 주 창작 챌린지 작업실 일러스트",
           "Weekly creator challenges studio illustration",
@@ -85,8 +87,8 @@ export function CreateChallengesAudioVisualHero({
           { label: bt("참여작", "Entries"), value: formatCount(totalEntries) },
           { label: bt("오디션 큐", "Mood cues"), value: `${CHALLENGE_PRESETS.length}` },
         ]}
-        disclosureLabel={bt("챌린지 진행 방식 안내", "How weekly challenges work")}
-        disclosureCount={2}
+        disclosureLabel={bt("챌린지 진행 방식 · 미디어 안내", "How weekly challenges work & media")}
+        disclosureCount={3}
       >
         <p className="m-0">
           {bt(
@@ -100,6 +102,7 @@ export function CreateChallengesAudioVisualHero({
             "Preview OST and 9:16 hook moods below, then sketch your 3- or 4-cut entry to match the pace.",
           )}
         </p>
+        <JewelStudioMediaDock heroId="create-challenges-stage" ko={isKo} />
       </AtelierPageVisualHero>
 
       <PageExtra>
