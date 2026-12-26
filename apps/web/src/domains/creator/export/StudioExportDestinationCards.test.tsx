@@ -130,7 +130,7 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
 
     fireEvent.click(screen.getByTestId("studio-export-destination-sns"));
     expect(screen.getByTestId("studio-export-destination-sns").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("studio-export-destination-readiness").textContent).toContain("1080×1080 sRGB PNG");
+    expect(screen.getByTestId("studio-export-destination-readiness").textContent).toContain("1080×1620 sRGB PNG");
 
     fireEvent.click(screen.getByTestId("studio-export-destination-print"));
     expect(screen.getByTestId("studio-export-destination-print").getAttribute("aria-pressed")).toBe("true");

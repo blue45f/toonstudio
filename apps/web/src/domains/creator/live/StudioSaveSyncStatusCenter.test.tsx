@@ -777,5 +777,23 @@ describe("drawing save purpose screen", () => {
     expect(screen.getByTestId("studio-save-reassurance-banner").textContent).not.toContain(
       "자동 보관돼요",
     );
+
+    view.rerender(
+      <StudioSaveSyncStatusCenter
+        journal={createJournalCheckpoint(createEmptyOperationJournal("reassurance-pending"), {})}
+        statusOverride={{
+          documentId: "reassurance-pending",
+          localDurable: true,
+          pendingOperationsCount: 2,
+          lastSavedAt: 1_700_000_000_000,
+          lastCheckpointAt: 1_700_000_000_000,
+          cloudSyncStatus: "pending",
+          summaryText: "",
+        }}
+      />,
+    );
+    expect(screen.getByTestId("studio-save-reassurance-banner").textContent).toContain(
+      "이 기기 저장이 끝난 뒤 창을 닫아 주세요",
+    );
   });
 });

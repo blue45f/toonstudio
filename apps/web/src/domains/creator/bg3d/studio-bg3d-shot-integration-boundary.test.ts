@@ -310,7 +310,7 @@ describe("Studio BG3D shot UI integration boundary", () => {
 
     // The public ZIP manifest deliberately excludes the scoped local recovery key.
     expect(handler).toContain(
-      "const archive = await buildStudioBg3dShotBatchArchiveInWorker(images, archiveOptions)",
+      "const archive = await buildStudioBg3dShotBatchArchiveInWorker(creditedImages, archiveOptions)",
     );
     expect(handler).not.toContain("buildStudioBg3dShotBatchArchive(images");
     expect(handler).not.toContain("isStudioBg3dShotBatchWorkerUnavailableError");
