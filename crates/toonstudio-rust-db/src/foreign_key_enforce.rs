@@ -402,11 +402,7 @@ fn apply_set_default(
     txn_ts_ms: u64,
 ) -> Result<Vec<DbValue>, ToonDbError> {
     let mut next = row.to_vec();
-    let scope = EvalScope {
-        columns: &[],
-        excluded: None,
-        txn_ts_ms,
-    };
+    let scope = EvalScope::empty(txn_ts_ms);
     for c in cols {
         let idx = schema
             .col_index(c)

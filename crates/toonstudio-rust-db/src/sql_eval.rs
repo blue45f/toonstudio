@@ -10,35 +10,65 @@ use crate::storage_traits::ToonDbError;
 use crate::txn_clock::{format_strftime, format_utc_iso8601_ms, parse_utc_iso8601_ms};
 use std::cmp::Ordering;
 
+/// 쿼리당 1회 생성해 모든 행이 공유하는 무할당 컬럼 메타데이터.
+#[derive(Debug, Clone, Copy)]
+pub struct ColMeta<'a> {
+    pub table: Option<&'a str>,
+    pub name: &'a str,
+}
+
 pub struct EvalScope<'a> {
-    pub columns: &'a [(Option<String>, String, DbValue)],
-    pub excluded: Option<&'a [(String, DbValue)]>,
+    pub meta: &'a [ColMeta<'a>],
+    pub values: &'a [DbValue],
+    pub excluded_meta: Option<&'a [ColMeta<'a>]>,
+    pub excluded_values: Option<&'a [DbValue]>,
     pub txn_ts_ms: u64,
 }
 
 impl<'a> EvalScope<'a> {
+    pub const fn empty(txn_ts_ms: u64) -> Self {
+        Self {
+            meta: &[],
+            values: &[],
+            excluded_meta: None,
+            excluded_values: None,
+            txn_ts_ms,
+        }
+    }
+
+    pub const fn new(meta: &'a [ColMeta<'a>], values: &'a [DbValue], txn_ts_ms: u64) -> Self {
+        Self {
+            meta,
+            values,
+            excluded_meta: None,
+            excluded_values: None,
+            txn_ts_ms,
+        }
+    }
+
     pub fn resolve(&self, table: Option<&str>, name: &str) -> Option<DbValue> {
         if let Some(tbl) = table {
             if tbl.eq_ignore_ascii_case("excluded") {
-                if let Some(excl) = self.excluded {
-                    if let Some((_, val)) = excl.iter().find(|(c, _)| c.eq_ignore_ascii_case(name))
-                    {
-                        return Some(val.clone());
+                if let (Some(em), Some(ev)) = (self.excluded_meta, self.excluded_values) {
+                    for (m, val) in em.iter().zip(ev.iter()) {
+                        if m.name.eq_ignore_ascii_case(name) {
+                            return Some(val.clone());
+                        }
                     }
                 }
                 return None;
             }
-            for (t, c, val) in self.columns {
-                if t.as_deref().is_some_and(|x| x.eq_ignore_ascii_case(tbl))
-                    && c.eq_ignore_ascii_case(name)
+            for (m, val) in self.meta.iter().zip(self.values.iter()) {
+                if m.table.is_some_and(|x| x.eq_ignore_ascii_case(tbl))
+                    && m.name.eq_ignore_ascii_case(name)
                 {
                     return Some(val.clone());
                 }
             }
             return None;
         }
-        for (_, c, val) in self.columns {
-            if c.eq_ignore_ascii_case(name) {
+        for (m, val) in self.meta.iter().zip(self.values.iter()) {
+            if m.name.eq_ignore_ascii_case(name) {
                 return Some(val.clone());
             }
         }

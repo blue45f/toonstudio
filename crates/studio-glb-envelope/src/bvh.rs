@@ -247,8 +247,12 @@ impl MeshBvh {
             return node_idx;
         }
 
-        slice.sort_by(|a, b| a.centroid[axis].total_cmp(&b.centroid[axis]));
         let mid = slice.len() / 2;
+        slice.select_nth_unstable_by(mid, |a, b| {
+            a.centroid[axis]
+                .total_cmp(&b.centroid[axis])
+                .then_with(|| a.tri_idx.cmp(&b.tri_idx))
+        });
 
         // 자리 예약 후 자식 서브트리를 구성해 전위(pre-order) 배치 유지
         self.nodes.push(BvhNode {

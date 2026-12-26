@@ -25,7 +25,7 @@ pub use graph_rag::{
     AssembledGraphContext, StoryEntityKind, StoryGraphEdge, StoryGraphNode, StoryKnowledgeGraph,
     StoryRelationKind,
 };
-pub use scalar_quantizer::ScalarQuantizedVectorStore;
+pub use scalar_quantizer::{asymmetric_dot_f32_i8, QuantizedVector, ScalarQuantizedVectorStore};
 pub use semantic_cache::{
     SemanticCacheConfig, SemanticCacheHit, SemanticCacheWrite, SemanticPromptCache,
 };
@@ -480,5 +480,125 @@ mod tests {
                 .value_json,
             "\"85mm\""
         );
+    }
+
+    #[test]
+    fn hnsw_bitset_handles_multi_word_graph_and_high_dim_heap_fallback() {
+        // 200개 노드(> 64bit 워드 3개) + 1600D(> STACK_NORM_MAX_DIM=1536) 검증
+        let mut idx = HnswVectorIndex::new(HnswConfig {
+            dimension: 16,
+            max_neighbors: 12,
+            ef_search: 32,
+        })
+        .unwrap();
+        for id in 0..200u64 {
+            let mut v = vec![0.0_f32; 16];
+            v[(id as usize) % 16] = 1.0;
+            v[((id as usize) + 3) % 16] = (id as f32) * 0.001;
+            idx.insert(id, &v).unwrap();
+        }
+        let mut q = vec![0.0_f32; 16];
+        q[5] = 1.0;
+        let hits = idx.search(&q, 5).unwrap();
+        assert_eq!(hits.len(), 5);
+        assert!(hits[0].cosine_similarity > 0.99);
+
+        // STACK_NORM_MAX_DIM(1536) 초과 차원 힙 폴백 정확도 검증
+        let mut high = HnswVectorIndex::new(HnswConfig {
+            dimension: 1600,
+            max_neighbors: 4,
+            ef_search: 8,
+        })
+        .unwrap();
+        let mut v1 = vec![0.0_f32; 1600];
+        v1[1599] = 3.0;
+        high.insert(42, &v1).unwrap();
+        let res = high.search(&v1, 1).unwrap();
+        assert_eq!(res[0].doc_id, 42);
+        assert!((res[0].cosine_similarity - 1.0).abs() < 1e-5);
+    }
+
+    #[test]
+    fn sq8_semantic_cache_fifo_ttl_cleanup_and_75pct_memory_savings() {
+        let dim = 256;
+        let mut cache = SemanticPromptCache::new(SemanticCacheConfig {
+            dimension: dim,
+            max_entries: 64,
+            similarity_threshold: 0.96,
+            ttl_ms: 1_000,
+        })
+        .unwrap();
+        let make_vec = |seed: f32| -> Vec<f32> {
+            (0..dim)
+                .map(|i| (seed + (i as f32) * 0.13).sin())
+                .collect()
+        };
+        let v1 = make_vec(1.0);
+        let v2 = make_vec(2.0);
+        cache
+            .put(SemanticCacheWrite {
+                tenant_scope: "t1".into(),
+                task: "draft".into(),
+                query_embedding: &v1,
+                response_payload: "resp-1".into(),
+                provider: "anthropic".into(),
+                model: "m1".into(),
+                now_ms: 100,
+            })
+            .unwrap();
+        cache
+            .put(SemanticCacheWrite {
+                tenant_scope: "t1".into(),
+                task: "draft".into(),
+                query_embedding: &v2,
+                response_payload: "resp-2".into(),
+                provider: "anthropic".into(),
+                model: "m1".into(),
+                now_ms: 500,
+            })
+            .unwrap();
+        // SQ8 저장 크기가 f32(2 * 256 * 4 = 2048B) 대비 75% 수준 이하(2 * (256 + 16) = 544B)
+        assert!(cache.embedding_footprint_bytes() <= 2 * (dim + 16));
+        assert!(cache.lookup("t1", "draft", &v1, 900).unwrap().is_some());
+        // t=1200: v1(expires=1100)만 FIFO 만료, v2(expires=1500)는 생존
+        assert!(cache.lookup("t1", "draft", &v1, 1200).unwrap().is_none());
+        assert_eq!(cache.stats().0, 1);
+        assert!(cache.lookup("t1", "draft", &v2, 1200).unwrap().is_some());
+        // 비단조 now_ms 삽입 후에도 만료 정리가 정확히 동작
+        cache
+            .put(SemanticCacheWrite {
+                tenant_scope: "t1".into(),
+                task: "draft".into(),
+                query_embedding: &v1,
+                response_payload: "early".into(),
+                provider: "anthropic".into(),
+                model: "m1".into(),
+                now_ms: 300,
+            })
+            .unwrap();
+        assert!(cache.lookup("t1", "draft", &v1, 1350).unwrap().is_none());
+        assert_eq!(cache.stats().0, 1);
+    }
+
+    #[test]
+    fn bm25_and_rrf_topk_partial_selection_matches_tie_breaker_and_zero_limit() {
+        let mut bm25 = Bm25LexicalIndex::new(Bm25Config::default());
+        for id in 0..40u64 {
+            bm25.insert(id, "웹툰 콘티 배경");
+        }
+        assert!(bm25.search("웹툰", 0).is_empty());
+        let top5 = bm25.search("웹툰", 5);
+        assert_eq!(top5.iter().map(|h| h.doc_id).collect::<Vec<_>>(), vec![0, 1, 2, 3, 4]);
+
+        let vec_hits: Vec<VectorHit> = (0..10u64)
+            .map(|id| VectorHit {
+                doc_id: id,
+                cosine_similarity: 1.0 - (id as f32) * 0.01,
+            })
+            .collect();
+        assert!(reciprocal_rank_fusion(&vec_hits, &top5, 60.0, 1.0, 1.0, 0).is_empty());
+        let fused = reciprocal_rank_fusion(&vec_hits, &top5, 60.0, 1.0, 1.0, 3);
+        assert_eq!(fused.len(), 3);
+        assert_eq!(fused[0].doc_id, 0);
     }
 }

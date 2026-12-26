@@ -334,3 +334,65 @@ fn http_wire_sidecar_serves_liveness_sse_tts_and_capability_gateway_protocol() {
     assert!(tts_bad_resp.starts_with("HTTP/1.1 400 Bad Request"));
     assert!(tts_bad_resp.contains("invalid_tts_input"));
 }
+
+#[test]
+fn sse_zero_copy_deframing_handles_escaped_json_split_boundaries_and_scratch_writer() {
+    let mut transcoder = IncrementalSseTranscoder::new(AiProviderId::Anthropic);
+    // 1) 완전한 라인 연속 고속 경로 + 이스케이프(\" \n) 포함
+    let burst = b"data: {\"type\":\"content_block_delta\",\"delta\":{\"text\":\"hello \\\"toon\\\"\\nworld\"}}\r\ndata: {\"type\":\"message_delta\",\"usage\":{\"output_tokens\":7},\"delta\":{\"stop_reason\":\"end_turn\"}}\n";
+    let frames = transcoder.push_chunk(burst);
+    assert_eq!(
+        frames,
+        vec![
+            NormalizedSseFrame::Delta {
+                text: "hello \"toon\"\nworld".into()
+            },
+            NormalizedSseFrame::Usage {
+                usage: StreamTokenUsage {
+                    prompt_tokens: 0,
+                    completion_tokens: 7,
+                    total_tokens: 7,
+                }
+            },
+            NormalizedSseFrame::Done {
+                stop_reason: "end_turn".into()
+            }
+        ]
+    );
+    let mut scratch = Vec::with_capacity(128);
+    frames[0].write_sse_wire_into(&mut scratch).unwrap();
+    assert_eq!(String::from_utf8(scratch).unwrap(), frames[0].to_sse_wire());
+
+    // 2) OpenAI 다중 choice 배열에서 첫 번째만 무할당 추출하고 나머지는 무시
+    let mut oai = IncrementalSseTranscoder::new(AiProviderId::Groq);
+    let p1 = b"data: {\"choices\":[{\"delta\":{\"content\":\"first\"";
+    let p2 = b"}},{\"delta\":{\"content\":\"ignored\"}}]}\ndata: [DONE]\n";
+    assert!(oai.push_chunk(p1).is_empty());
+    let out = oai.push_chunk(p2);
+    assert_eq!(
+        out,
+        vec![
+            NormalizedSseFrame::Delta {
+                text: "first".into()
+            },
+            NormalizedSseFrame::Done {
+                stop_reason: "stop".into()
+            }
+        ]
+    );
+
+    // 3) quota_fence 중첩 영수증 맵: 사전 거절 시 회수 후 재시도 허용 및 사용자 격리 확인
+    let mut gate = AtomicQuotaFenceGate::new(5_000, 10_000);
+    let t1 = gate.acquire_and_reserve("u-a", "k-1", 111, 1_000).unwrap();
+    let t2 = gate.acquire_and_reserve("u-b", "k-1", 222, 1_000).unwrap();
+    assert_eq!(gate.settle_and_release("u-a", "k-1", t1, None, None).unwrap(), 0);
+    assert_eq!(gate.user_tokens_used("u-a"), 0);
+    assert_eq!(gate.user_tokens_used("u-b"), 1_000);
+    // u-a는 같은 키로 재시도 가능, u-b는 여전히 진행 중으로 차단
+    assert!(gate.acquire_and_reserve("u-a", "k-1", 111, 500).is_ok());
+    assert_eq!(
+        gate.acquire_and_reserve("u-b", "k-1", 222, 500),
+        Err(AdmissionReject::IdempotencyInFlight)
+    );
+    let _ = gate.settle_and_release("u-b", "k-1", t2, Some(100), Some(ReceiptState::Succeeded));
+}

@@ -1,11 +1,11 @@
 #![forbid(unsafe_code)]
 //! 기본 키(PK) `O(log N)` 포인트·프리픽스 범위 조회 플래너 및 PK/UNIQUE 충돌 검증 헬퍼.
 
-use crate::catalog_codec::TableSchema;
+use crate::catalog_codec::{TableIndexSchema, TableSchema};
 use crate::index_planner::{
     collect_column_predicates, BoundOp, RangeConstraint, ScanBounds,
 };
-use crate::key_codec::prefix_upper_bound;
+use crate::key_codec::{encode_index_prefix, prefix_upper_bound};
 use crate::mvcc_txn::{MvccStorageEngine, TableScanRow};
 use crate::record_codec::{compare_values, encode_composite_key, encode_sort_key, DbValue};
 use crate::sql_ast::{SelectStmt, SqlExpr};
@@ -251,11 +251,8 @@ pub(crate) fn recompute_pk_if_modified(
     Ok(Some(encode_composite_key(&vals)?))
 }
 
-/// 기본 키 외에 별도의 `UNIQUE` 제약/인덱스가 존재하는지 검사한다.
-pub fn has_non_pk_unique(schema: &TableSchema) -> bool {
-    if schema.indexes.iter().any(|idx| idx.unique) {
-        return true;
-    }
+/// 기본 키 외에 인라인 `UNIQUE` 제약(`schema.unique_sets`)이 존재하는지 검사한다.
+pub fn has_non_pk_unique_set(schema: &TableSchema) -> bool {
     if schema.unique_sets.is_empty() {
         return false;
     }
@@ -273,7 +270,122 @@ pub fn has_non_pk_unique(schema: &TableSchema) -> bool {
     false
 }
 
-pub(crate) fn collect_unique_sets(schema: &TableSchema) -> Vec<Vec<usize>> {
+/// `UPDATE` 할당이 비-PK `schema.unique_sets` 컬럼을 변경할 때만 true를 반환한다.
+pub(crate) fn touches_non_pk_unique_set(
+    schema: &TableSchema,
+    assignments: &[(String, SqlExpr)],
+) -> bool {
+    if schema.unique_sets.is_empty() {
+        return false;
+    }
+    let pk_set: BTreeSet<usize> = schema
+        .primary_key
+        .iter()
+        .filter_map(|c| schema.col_index(c))
+        .collect();
+    for ucols in &schema.unique_sets {
+        let idxs: BTreeSet<usize> = ucols.iter().filter_map(|c| schema.col_index(c)).collect();
+        if idxs.len() != ucols.len() || idxs.is_empty() || idxs == pk_set {
+            continue;
+        }
+        if assignments
+            .iter()
+            .any(|(col, _)| ucols.iter().any(|u| u.eq_ignore_ascii_case(col)))
+        {
+            return true;
+        }
+    }
+    false
+}
+
+/// `UPDATE` 할당 컬럼과 겹치는 `UNIQUE` 보조 인덱스 위치 목록을 반환한다.
+pub(crate) fn touched_unique_secondary_indexes(
+    schema: &TableSchema,
+    assignments: &[(String, SqlExpr)],
+) -> Vec<usize> {
+    schema
+        .indexes
+        .iter()
+        .enumerate()
+        .filter_map(|(pos, idx)| {
+            if !idx.unique {
+                return None;
+            }
+            let touched = assignments
+                .iter()
+                .any(|(col, _)| idx.columns.iter().any(|ic| ic.eq_ignore_ascii_case(col)));
+            touched.then_some(pos)
+        })
+        .collect()
+}
+
+fn unique_index_values_equal(
+    schema: &TableSchema,
+    idx: &TableIndexSchema,
+    target_vals: &[DbValue],
+    other_row: &[DbValue],
+) -> Result<bool, ToonDbError> {
+    for (cname, target_val) in idx.columns.iter().zip(target_vals.iter()) {
+        let cidx = schema
+            .col_index(cname)
+            .ok_or_else(|| ToonDbError::UnknownColumn(format!("{}.{}", schema.name, cname)))?;
+        if other_row[cidx].is_null() || compare_values(&other_row[cidx], target_val) != Ordering::Equal {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// 문장 단위로 변경 대상 `UNIQUE` 보조 인덱스를 `O(log N)` 프로빙해 스테이징 전 중복을 차단한다.
+pub(crate) fn check_unique_secondary_indexes_batch<D: PageDevice, W: WalJournalStore>(
+    storage: &mut MvccStorageEngine<D, W>,
+    txn_id: TxnId,
+    schema: &TableSchema,
+    touched_index_positions: &[usize],
+    matched_pks: &BTreeSet<Vec<u8>>,
+    candidates: &[Vec<DbValue>],
+) -> Result<(), ToonDbError> {
+    for &idx_pos in touched_index_positions {
+        let idx = &schema.indexes[idx_pos];
+        let mut seen_prefixes: BTreeSet<Vec<u8>> = BTreeSet::new();
+        for next_row in candidates {
+            let vals = crate::secondary_index::extract_index_values(schema, idx, next_row)?;
+            if vals.iter().any(DbValue::is_null) {
+                continue;
+            }
+            let prefix = encode_index_prefix(&vals, &idx.descending)?;
+            if !seen_prefixes.insert(prefix.clone()) {
+                return Err(ToonDbError::ConstraintViolation(format!(
+                    "테이블 '{}' UNIQUE 인덱스 '{}' 제약 조건 위반",
+                    schema.name, idx.name
+                )));
+            }
+            let bounds = ScanBounds::Range {
+                start: prefix.clone(),
+                end_excl: prefix_upper_bound(&prefix),
+            };
+            let hits = storage.scan_table_via_index(Some(txn_id), &schema.name, idx_pos, &bounds)?;
+            for (other_pk, other_row) in hits {
+                if !matched_pks.contains(&other_pk)
+                    && unique_index_values_equal(schema, idx, &vals, &other_row)?
+                {
+                    return Err(ToonDbError::ConstraintViolation(format!(
+                        "테이블 '{}' UNIQUE 인덱스 '{}' 제약 조건 위반",
+                        schema.name, idx.name
+                    )));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// 기본 키 외에 별도의 `UNIQUE` 제약/인덱스가 존재하는지 검사한다.
+pub fn has_non_pk_unique(schema: &TableSchema) -> bool {
+    schema.indexes.iter().any(|idx| idx.unique) || has_non_pk_unique_set(schema)
+}
+
+fn collect_inline_unique_sets(schema: &TableSchema) -> Vec<Vec<usize>> {
     let mut sets = Vec::new();
     for ucols in &schema.unique_sets {
         let idxs: Vec<usize> = ucols.iter().filter_map(|c| schema.col_index(c)).collect();
@@ -281,6 +393,11 @@ pub(crate) fn collect_unique_sets(schema: &TableSchema) -> Vec<Vec<usize>> {
             sets.push(idxs);
         }
     }
+    sets
+}
+
+pub(crate) fn collect_unique_sets(schema: &TableSchema) -> Vec<Vec<usize>> {
+    let mut sets = collect_inline_unique_sets(schema);
     for idx in &schema.indexes {
         if idx.unique {
             let idxs: Vec<usize> = idx
@@ -323,11 +440,30 @@ pub(crate) fn check_unique_excluding(
     row: &[DbValue],
 ) -> Result<(), ToonDbError> {
     let unique_sets = collect_unique_sets(schema);
+    check_unique_sets_against(&schema.name, &unique_sets, existing, skip_idx, row)
+}
+
+pub(crate) fn check_inline_unique_excluding(
+    schema: &TableSchema,
+    existing: &[(Vec<u8>, Vec<DbValue>)],
+    skip_idx: usize,
+    row: &[DbValue],
+) -> Result<(), ToonDbError> {
+    let unique_sets = collect_inline_unique_sets(schema);
+    check_unique_sets_against(&schema.name, &unique_sets, existing, skip_idx, row)
+}
+
+fn check_unique_sets_against(
+    table_name: &str,
+    unique_sets: &[Vec<usize>],
+    existing: &[(Vec<u8>, Vec<DbValue>)],
+    skip_idx: usize,
+    row: &[DbValue],
+) -> Result<(), ToonDbError> {
     for (idx, (_, existing_row)) in existing.iter().enumerate() {
-        if idx != skip_idx && rows_match_any_unique(&unique_sets, existing_row, row) {
+        if idx != skip_idx && rows_match_any_unique(unique_sets, existing_row, row) {
             return Err(ToonDbError::ConstraintViolation(format!(
-                "테이블 '{}' UNIQUE 제약 조건 위반",
-                schema.name
+                "테이블 '{table_name}' UNIQUE 제약 조건 위반"
             )));
         }
     }
@@ -378,21 +514,17 @@ pub(crate) fn check_unique_tuple_slice(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn load_base_rows_for_select<D: PageDevice, W: WalJournalStore>(
+fn load_rows_with_planner<D: PageDevice, W: WalJournalStore>(
     storage: &mut MvccStorageEngine<D, W>,
     txn_id: Option<TxnId>,
     schema: &TableSchema,
     alias: &str,
-    sel: &SelectStmt,
+    where_clause: Option<&SqlExpr>,
     params: &[DbValue],
     txn_ts_ms: u64,
     snapshot: &crate::MvccSnapshot,
 ) -> Result<Vec<TableScanRow>, ToonDbError> {
-    let pk_plan = if sel.joins.is_empty() {
-        plan_pk_scan(schema, alias, sel.where_clause.as_ref(), params, txn_ts_ms)?
-    } else {
-        None
-    };
+    let pk_plan = plan_pk_scan(schema, alias, where_clause, params, txn_ts_ms)?;
     if let Some(ref pk) = pk_plan {
         if let Some(pk_bytes) = pk.exact_pk_bytes()? {
             return Ok(match storage.get_row(txn_id, &schema.name, &pk_bytes)? {
@@ -401,10 +533,10 @@ pub(crate) fn load_base_rows_for_select<D: PageDevice, W: WalJournalStore>(
             });
         }
     }
-    if let Some(plan) = crate::index_planner::plan_select_index(
+    if let Some(plan) = crate::index_planner::plan_where_index(
         schema,
         alias,
-        sel,
+        where_clause,
         params,
         txn_ts_ms,
         snapshot,
@@ -424,29 +556,50 @@ pub(crate) fn load_base_rows_for_select<D: PageDevice, W: WalJournalStore>(
     storage.scan_table_rows(txn_id, &schema.name)
 }
 
-pub(crate) fn load_rows_for_pk_or_scan<D: PageDevice, W: WalJournalStore>(
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn load_base_rows_for_select<D: PageDevice, W: WalJournalStore>(
+    storage: &mut MvccStorageEngine<D, W>,
+    txn_id: Option<TxnId>,
+    schema: &TableSchema,
+    alias: &str,
+    sel: &SelectStmt,
+    params: &[DbValue],
+    txn_ts_ms: u64,
+    snapshot: &crate::MvccSnapshot,
+) -> Result<Vec<TableScanRow>, ToonDbError> {
+    if !sel.joins.is_empty() {
+        return storage.scan_table_rows(txn_id, &schema.name);
+    }
+    load_rows_with_planner(
+        storage,
+        txn_id,
+        schema,
+        alias,
+        sel.where_clause.as_ref(),
+        params,
+        txn_ts_ms,
+        snapshot,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn load_rows_for_pk_or_index_or_scan<D: PageDevice, W: WalJournalStore>(
     storage: &mut MvccStorageEngine<D, W>,
     txn_id: TxnId,
     schema: &TableSchema,
     where_clause: Option<&SqlExpr>,
     params: &[DbValue],
     txn_ts_ms: u64,
+    snapshot: &crate::MvccSnapshot,
 ) -> Result<Vec<TableScanRow>, ToonDbError> {
-    if let Some(pk) = plan_pk_scan(schema, &schema.name, where_clause, params, txn_ts_ms)? {
-        if let Some(pk_bytes) = pk.exact_pk_bytes()? {
-            return Ok(
-                match storage.get_row(Some(txn_id), &schema.name, &pk_bytes)? {
-                    Some(row) => vec![(pk_bytes, row)],
-                    None => Vec::new(),
-                },
-            );
-        }
-        return match pk.to_scan_bounds()? {
-            ScanBounds::Empty => Ok(Vec::new()),
-            ScanBounds::Range { start, end_excl } => {
-                storage.scan_table_pk_range(Some(txn_id), &schema.name, &start, end_excl.as_deref())
-            }
-        };
-    }
-    storage.scan_table_rows(Some(txn_id), &schema.name)
+    load_rows_with_planner(
+        storage,
+        Some(txn_id),
+        schema,
+        &schema.name,
+        where_clause,
+        params,
+        txn_ts_ms,
+        snapshot,
+    )
 }

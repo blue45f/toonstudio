@@ -312,4 +312,48 @@ mod tests {
             }
         }
     }
+
+    #[test]
+    fn bvh_select_nth_matches_brute_force_on_large_grid_with_shared_centroids() {
+        let mut positions = alloc::vec::Vec::new();
+        let mut indices = alloc::vec::Vec::new();
+        let mut base = 0u32;
+        for row in 0..16i32 {
+            for col in 0..16i32 {
+                let x = col as f32 * 0.5;
+                let y = row as f32 * 0.5;
+                positions.push([x, y, 0.0]);
+                positions.push([x + 0.4, y, 0.0]);
+                positions.push([x, y + 0.4, 0.0]);
+                indices.extend_from_slice(&[base, base + 1, base + 2]);
+                base += 3;
+            }
+        }
+        let bvh = MeshBvh::build(&positions, &indices);
+        assert_eq!(bvh.stats().triangle_count, 256);
+        for row in [0, 7, 15] {
+            for col in [0, 5, 15] {
+                let r = Ray::new(
+                    [col as f32 * 0.5 + 0.1, row as f32 * 0.5 + 0.1, 3.0],
+                    [0.0, 0.0, -1.0],
+                );
+                let bvh_hit = bvh
+                    .raycast_closest(&positions, &indices, r, 20.0)
+                    .expect("그리드 삼각형 교차");
+                let mut brute_best = f32::INFINITY;
+                for tri in indices.as_chunks::<3>().0 {
+                    if let Some((t, _, _)) = ray_triangle_moller_trumbore(
+                        r,
+                        positions[tri[0] as usize],
+                        positions[tri[1] as usize],
+                        positions[tri[2] as usize],
+                        20.0,
+                    ) {
+                        brute_best = brute_best.min(t);
+                    }
+                }
+                assert!((bvh_hit.distance - brute_best).abs() < 1e-5);
+            }
+        }
+    }
 }

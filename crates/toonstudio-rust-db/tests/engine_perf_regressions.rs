@@ -321,3 +321,313 @@ fn hlc_stroke_wal_file_handle_reuses_buffer_and_maintains_o1_domain_counters() {
 
     let _ = fs::remove_file(&tmp_path);
 }
+
+#[test]
+fn wal_incremental_tail_cursor_clamps_uncommitted_and_falls_back_on_rotation() {
+    use toonstudio_rust_db::wal_journal::WAL_HEADER_SIZE;
+    use toonstudio_rust_db::WalJournalStore;
+
+    let mut wal = WalJournal::open_in_memory().unwrap();
+    let seq1 = wal.stats().checkpoint_seq;
+    let p1 = [0x11u8; PAGE_SIZE];
+    wal.commit_pages_group(1, vec![(1, p1)]).unwrap();
+
+    // 최초 호출(checkpoint_seq=0)은 헤더 직후(32)부터 전체 폴백한다.
+    let full = wal.read_raw_tail_from(0, 0).unwrap();
+    assert!(full.rotated_or_reset);
+    assert_eq!(full.start_offset, WAL_HEADER_SIZE as u64);
+    assert!(!full.raw_bytes.is_empty());
+
+    // 동일 오프셋 유휴 틱은 0바이트(0-syscall) 반환.
+    let idle = wal.read_raw_tail_from(seq1, full.end_offset).unwrap();
+    assert!(!idle.rotated_or_reset);
+    assert!(idle.raw_bytes.is_empty());
+    assert_eq!(idle.start_offset, full.end_offset);
+
+    // 미커밋 프레임(txn 2)이 동기화된 뒤, txn 3 커밋이 오프셋을 전진시켜도 txn 2 시작으로 클램프되어야 한다.
+    let p2 = [0x22u8; PAGE_SIZE];
+    wal.append_frame(2, 2, &p2).unwrap();
+    wal.group_commit_sync().unwrap();
+    let after_uncommitted = wal.read_raw_tail_from(seq1, full.end_offset).unwrap();
+    assert!(!after_uncommitted.rotated_or_reset);
+    let uncommitted_start = after_uncommitted.start_offset;
+    let after_uncommitted_end = after_uncommitted.end_offset;
+
+    let p3 = [0x33u8; PAGE_SIZE];
+    wal.commit_pages_group(3, vec![(3, p3)]).unwrap();
+    let clamped = wal.read_raw_tail_from(seq1, after_uncommitted_end).unwrap();
+    assert!(!clamped.rotated_or_reset);
+    assert_eq!(clamped.start_offset, uncommitted_start);
+    assert!(clamped.end_offset > after_uncommitted_end);
+
+    // 체크포인트 회전 후에는 WAL_HEADER_SIZE(32)로 전체 폴백한다.
+    wal.truncate_checkpoint(seq1 + 1).unwrap();
+    let rotated = wal.read_raw_tail_from(seq1, after_uncommitted_end).unwrap();
+    assert!(rotated.rotated_or_reset);
+    assert_eq!(rotated.start_offset, WAL_HEADER_SIZE as u64);
+    assert_eq!(rotated.checkpoint_seq, seq1 + 1);
+}
+
+#[test]
+fn order_by_limit_topk_matches_full_sort_with_stable_tie_breaker() {
+    use toonstudio_rust_db::{ToonDb, ToonDbConfig};
+
+    let mut db = ToonDb::open_in_memory_with_config(ToonDbConfig {
+        bootstrap_core_schema: false,
+        ..ToonDbConfig::default()
+    })
+    .unwrap();
+    db.execute(
+        "CREATE TABLE scores (id INTEGER PRIMARY KEY, bucket INTEGER, label TEXT)",
+        &[],
+    )
+    .unwrap();
+    for id in 0..80i64 {
+        let bucket = (id * 7) % 5; // 의도적 동점(bucket 0..4 각 16행)
+        db.execute(
+            "INSERT INTO scores VALUES (?, ?, ?)",
+            &[
+                DbValue::Int64(id),
+                DbValue::Int64(bucket),
+                DbValue::Text(format!("row-{id:02}")),
+            ],
+        )
+        .unwrap();
+    }
+
+    let full = db
+        .execute("SELECT id, bucket, label FROM scores ORDER BY bucket ASC", &[])
+        .unwrap();
+    let lim_zero = db
+        .execute(
+            "SELECT id, bucket, label FROM scores ORDER BY bucket ASC LIMIT 0",
+            &[],
+        )
+        .unwrap();
+    assert!(lim_zero.rows.is_empty());
+    assert_eq!(lim_zero.columns, vec!["id", "bucket", "label"]);
+
+    let page = db
+        .execute(
+            "SELECT id, bucket, label FROM scores ORDER BY bucket ASC LIMIT 12 OFFSET 10",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(page.rows, full.rows[10..22].to_vec());
+
+    let past_end = db
+        .execute(
+            "SELECT id, bucket, label FROM scores ORDER BY bucket ASC LIMIT 5 OFFSET 200",
+            &[],
+        )
+        .unwrap();
+    assert!(past_end.rows.is_empty());
+}
+
+#[test]
+fn update_and_delete_use_pk_and_secondary_index_even_with_unique_index_present() {
+    use toonstudio_rust_db::{ToonDb, ToonDbConfig, ToonDbError};
+
+    let mut db = ToonDb::open_in_memory_with_config(ToonDbConfig {
+        bootstrap_core_schema: false,
+        ..ToonDbConfig::default()
+    })
+    .unwrap();
+    db.execute_batch(
+        "CREATE TABLE accounts (id INTEGER PRIMARY KEY, email TEXT, tier TEXT, score INTEGER);
+         CREATE UNIQUE INDEX idx_accounts_email ON accounts (email);
+         CREATE INDEX idx_accounts_tier ON accounts (tier);
+         INSERT INTO accounts VALUES (1, 'a@ex.com', 'free', 10), (2, 'b@ex.com', 'pro', 20), (3, 'c@ex.com', 'pro', 30);",
+    )
+    .unwrap();
+
+    let exp_upd_pk = db
+        .execute("EXPLAIN UPDATE accounts SET score = 99 WHERE id = 2", &[])
+        .unwrap();
+    let upd_pk_detail = exp_upd_pk.rows[0][2].as_str().unwrap();
+    assert!(
+        upd_pk_detail.contains("PRIMARY KEY"),
+        "expected PK plan, got {upd_pk_detail}"
+    );
+
+    let exp_upd_idx = db
+        .execute(
+            "EXPLAIN UPDATE accounts SET score = 50 WHERE tier = 'pro'",
+            &[],
+        )
+        .unwrap();
+    let upd_idx_detail = exp_upd_idx.rows[0][2].as_str().unwrap();
+    assert!(
+        upd_idx_detail.contains("idx_accounts_tier"),
+        "expected secondary index plan, got {upd_idx_detail}"
+    );
+
+    let exp_del_idx = db
+        .execute("EXPLAIN DELETE FROM accounts WHERE email = 'c@ex.com'", &[])
+        .unwrap();
+    let del_idx_detail = exp_del_idx.rows[0][2].as_str().unwrap();
+    assert!(
+        del_idx_detail.contains("idx_accounts_email"),
+        "expected unique index plan on DELETE, got {del_idx_detail}"
+    );
+
+    // UNIQUE INDEX 충돌은 커밋 시 원자적으로 거부되고 기존 행이 보존된다.
+    let dup_err = db
+        .execute("UPDATE accounts SET email = 'a@ex.com' WHERE id = 2", &[])
+        .unwrap_err();
+    assert!(matches!(dup_err, ToonDbError::ConstraintViolation(_)));
+    let kept = db
+        .execute("SELECT email FROM accounts WHERE id = 2", &[])
+        .unwrap();
+    assert_eq!(kept.rows[0][0], DbValue::Text("b@ex.com".into()));
+
+    // 비-UNIQUE 컬럼 변경 UPDATE 및 인덱스 DELETE 정상 반영 확인
+    let u = db
+        .execute("UPDATE accounts SET score = 77 WHERE tier = 'pro'", &[])
+        .unwrap();
+    assert_eq!(u.rows_affected, 2);
+    let d = db
+        .execute("DELETE FROM accounts WHERE email = 'c@ex.com'", &[])
+        .unwrap();
+    assert_eq!(d.rows_affected, 1);
+
+    // 인라인 UNIQUE 제약 테이블: 미수정 컬럼 UPDATE는 정상, 중복 UNIQUE 컬럼 UPDATE는 거부
+    db.execute_batch(
+        "CREATE TABLE profiles (id INTEGER PRIMARY KEY, handle TEXT UNIQUE, bio TEXT);
+         INSERT INTO profiles VALUES (1, 'h1', 'one'), (2, 'h2', 'two');",
+    )
+    .unwrap();
+    db.execute("UPDATE profiles SET bio = 'updated' WHERE id = 2", &[])
+        .unwrap();
+    let inline_dup = db
+        .execute("UPDATE profiles SET handle = 'h1' WHERE id = 2", &[])
+        .unwrap_err();
+    assert!(matches!(inline_dup, ToonDbError::ConstraintViolation(_)));
+}
+
+#[test]
+fn hash_equi_join_null_exclusion_left_padding_and_distinct_ordering() {
+    use toonstudio_rust_db::{ToonDb, ToonDbConfig};
+
+    let mut db = ToonDb::open_in_memory_with_config(ToonDbConfig {
+        bootstrap_core_schema: false,
+        ..ToonDbConfig::default()
+    })
+    .unwrap();
+    db.execute_batch(
+        "CREATE TABLE left_t (id INTEGER PRIMARY KEY, k INTEGER, lval TEXT);
+         CREATE TABLE right_t (id INTEGER PRIMARY KEY, k INTEGER, rval TEXT);
+         INSERT INTO left_t VALUES (1, 10, 'L1'), (2, NULL, 'L_NULL'), (3, 20, 'L3'), (4, 30, 'L4');
+         INSERT INTO right_t VALUES (1, 10, 'R1a'), (2, 10, 'R1b'), (3, NULL, 'R_NULL'), (4, 99, 'R99');",
+    )
+    .unwrap();
+
+    // INNER JOIN: NULL=NULL 제외, 중복 매칭(10 -> R1a, R1b) 모두 출력
+    let inner = db
+        .execute(
+            "SELECT left_t.lval, right_t.rval FROM left_t INNER JOIN right_t ON left_t.k = right_t.k ORDER BY right_t.rval ASC",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(
+        inner.rows,
+        vec![
+            vec![DbValue::Text("L1".into()), DbValue::Text("R1a".into())],
+            vec![DbValue::Text("L1".into()), DbValue::Text("R1b".into())],
+        ]
+    );
+
+    // LEFT JOIN: 매칭 실패·NULL 키는 우측을 NULL로 패딩
+    let left = db
+        .execute(
+            "SELECT left_t.id, right_t.rval FROM left_t LEFT JOIN right_t ON left_t.k = right_t.k ORDER BY left_t.id ASC, right_t.rval ASC",
+            &[],
+        )
+        .unwrap();
+    assert_eq!(
+        left.rows,
+        vec![
+            vec![DbValue::Int64(1), DbValue::Text("R1a".into())],
+            vec![DbValue::Int64(1), DbValue::Text("R1b".into())],
+            vec![DbValue::Int64(2), DbValue::Null],
+            vec![DbValue::Int64(3), DbValue::Null],
+            vec![DbValue::Int64(4), DbValue::Null],
+        ]
+    );
+
+    // O(N) DISTINCT: 정렬 순서 유지 + NULL 중복 1건 병합
+    db.execute_batch(
+        "CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT);
+         INSERT INTO tags VALUES (1, 'b'), (2, 'a'), (3, NULL), (4, 'a'), (5, NULL), (6, 'b');",
+    )
+    .unwrap();
+    let dist = db
+        .execute("SELECT DISTINCT name FROM tags ORDER BY name ASC", &[])
+        .unwrap();
+    assert_eq!(
+        dist.rows,
+        vec![
+            vec![DbValue::Null],
+            vec![DbValue::Text("a".into())],
+            vec![DbValue::Text("b".into())],
+        ]
+    );
+}
+
+#[test]
+fn explicit_txn_update_rejects_unique_secondary_index_duplicates_at_statement_time() {
+    use toonstudio_rust_db::{ToonDb, ToonDbConfig, ToonDbError};
+
+    let mut db = ToonDb::open_in_memory_with_config(ToonDbConfig {
+        bootstrap_core_schema: false,
+        ..ToonDbConfig::default()
+    })
+    .unwrap();
+    db.execute_batch(
+        "CREATE TABLE members (id INTEGER PRIMARY KEY, email TEXT, tag TEXT);
+         CREATE UNIQUE INDEX idx_members_email ON members (email);
+         INSERT INTO members VALUES (1, 'a@ex.com', 't1'), (2, 'b@ex.com', 't2'), (3, 'c@ex.com', 't3');",
+    )
+    .unwrap();
+
+    // Updating a row to its own current unique email must succeed.
+    db.execute("BEGIN", &[]).unwrap();
+    db.execute("UPDATE members SET email = 'a@ex.com' WHERE id = 1", &[])
+        .unwrap();
+
+    // Duplicate against another row MUST fail immediately during UPDATE (before COMMIT),
+    // leaving row 2 untouched for subsequent SELECTs and returning no rows via RETURNING.
+    let err = db
+        .execute(
+            "UPDATE members SET email = 'a@ex.com' WHERE id = 2 RETURNING id, email",
+            &[],
+        )
+        .unwrap_err();
+    assert!(matches!(err, ToonDbError::ConstraintViolation(_)));
+
+    let row2 = db
+        .execute("SELECT email FROM members WHERE id = 2", &[])
+        .unwrap();
+    assert_eq!(row2.rows[0][0], DbValue::Text("b@ex.com".into()));
+
+    // Multi-row UPDATE setting two rows to the same new unique email must fail atomically.
+    let multi_err = db
+        .execute(
+            "UPDATE members SET email = 'dup@ex.com' WHERE id >= 2 RETURNING id, email",
+            &[],
+        )
+        .unwrap_err();
+    assert!(matches!(multi_err, ToonDbError::ConstraintViolation(_)));
+    let after_multi = db
+        .execute("SELECT id, email FROM members ORDER BY id ASC", &[])
+        .unwrap();
+    assert_eq!(
+        after_multi.rows,
+        vec![
+            vec![DbValue::Int64(1), DbValue::Text("a@ex.com".into())],
+            vec![DbValue::Int64(2), DbValue::Text("b@ex.com".into())],
+            vec![DbValue::Int64(3), DbValue::Text("c@ex.com".into())],
+        ]
+    );
+    db.execute("COMMIT", &[]).unwrap();
+}

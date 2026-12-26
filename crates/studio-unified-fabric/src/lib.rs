@@ -314,6 +314,27 @@ mod tests {
     #[test]
     fn ieee_crc32_matches_canonical_check_value() {
         assert_eq!(crc32_ieee(b"123456789"), 0xCBF4_3926);
+        assert_eq!(crc32_ieee(b""), 0x0000_0000);
+        let ref_crc = |data: &[u8]| -> u32 {
+            let mut state = 0xFFFF_FFFFu32;
+            for &b in data {
+                state ^= u32::from(b);
+                for _ in 0..8 {
+                    let mask = (state & 1).wrapping_neg();
+                    state = (state >> 1) ^ (0xEDB8_8320 & mask);
+                }
+            }
+            !state
+        };
+        let buf: Vec<u8> = (0..4101usize).map(|i| ((i * 37 + 13) & 0xFF) as u8).collect();
+        for len in (0..=64).chain([127, 255, 1024, 4096, 4101]) {
+            assert_eq!(crc32_ieee(&buf[..len]), ref_crc(&buf[..len]), "len={len}");
+        }
+        let split = !crc32_ieee_update(
+            crc32_ieee_update(0xFFFF_FFFF, &buf[..1337]),
+            &buf[1337..],
+        );
+        assert_eq!(split, crc32_ieee(&buf));
     }
 
     #[test]

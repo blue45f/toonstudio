@@ -45,6 +45,7 @@ pub mod sql_ast;
 pub mod sql_eval;
 pub mod sql_executor;
 pub mod sql_expr_parser;
+mod sql_join_group;
 pub mod sql_parser;
 pub mod sql_pk_lookup;
 pub mod sql_query_exec;
@@ -52,7 +53,9 @@ pub mod sql_runtime_builtins;
 pub mod sql_tokenizer;
 pub mod storage_traits;
 pub mod txn_clock;
+mod wal_archive_types;
 pub mod wal_codec;
+mod wal_frame_codec;
 pub mod wal_journal;
 pub mod wal_pitr;
 pub mod wal_segment;
@@ -69,9 +72,10 @@ pub use hybrid_rag_bridge::{HybridBridgeConfig, HybridRagBridge};
 pub use mvcc_txn::MvccStorageEngine;
 pub use mvcc_version::{MvccSnapshot, MvccVersionEntry};
 pub use object_snapshot_sync::{
-    decode_snapshot_archive, encode_snapshot_archive, export_pager_snapshot,
-    restore_pager_snapshot, DecodedSnapshotArchive, InMemorySnapshotTransport, SnapshotManifest,
-    SnapshotRestoreStats,
+    capture_raw_consistent_snapshot, decode_snapshot_archive, encode_raw_snapshot,
+    encode_snapshot_archive, encode_snapshot_archive_raw, export_pager_snapshot,
+    restore_pager_snapshot, DecodedSnapshotArchive, InMemorySnapshotTransport,
+    RawConsistentSnapshot, SnapshotManifest, SnapshotRestoreStats,
 };
 pub use pager_buffer::{FilePageDevice, InMemoryPageDevice, PagerBufferPool, PagerStats};
 pub use record_codec::{
@@ -90,7 +94,7 @@ pub use studio_llm_hybrid_store::{
     StoryEntityKind, StoryGraphEdge, StoryRelationKind,
 };
 pub use studio_unified_fabric::{LeasedOutboxBatch, OutboxRelayTelemetry, RelayCircuitState};
-pub use wal_journal::{WalJournal, WalRecoveryStats, WalStats};
+pub use wal_journal::{RawWalTailSlice, WalJournal, WalReadCursor, WalRecoveryStats, WalStats};
 
 /// `ToonDb` 인스턴스 구성 옵션.
 #[derive(Debug, Clone, Copy)]
@@ -227,6 +231,21 @@ impl<D: PageDevice, W: WalJournalStore> ToonDb<D, W> {
             checkpoint_seq,
             flushed_pages,
         })
+    }
+
+    /// DB 뮤텍스 밖에서 아카이브 인코딩·해싱을 수행할 수 있도록 일관 원시 스냅샷만 캡처한다.
+    pub fn capture_r2_snapshot(
+        &mut self,
+        created_at_ms: u64,
+    ) -> Result<RawConsistentSnapshot, ToonDbError> {
+        let _ = self.checkpoint()?;
+        let lsn = self.executor.storage().wal().current_lsn();
+        capture_raw_consistent_snapshot(
+            self.executor.storage_mut().pager_mut(),
+            lsn,
+            created_at_ms,
+            r#"{"engine":"toonstudio-rust-db"}"#,
+        )
     }
 
     pub fn export_r2_snapshot<T: SnapshotTransport>(

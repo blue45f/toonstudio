@@ -463,9 +463,13 @@ pub fn handle_http_stream<R: Read, W: Write>(
                     stop_reason: "stop".to_string(),
                 },
             ];
+            let mut wire_buf = Vec::with_capacity(256);
             for frame in &frames {
-                let wire = frame.to_sse_wire();
-                if writer.write_all(wire.as_bytes()).is_err() {
+                wire_buf.clear();
+                if frame.write_sse_wire_into(&mut wire_buf).is_err() {
+                    continue;
+                }
+                if writer.write_all(&wire_buf).is_err() {
                     return;
                 }
                 let _ = writer.flush();
