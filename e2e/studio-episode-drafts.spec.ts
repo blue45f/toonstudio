@@ -43,10 +43,13 @@ async function closeNotice(page: Page) {
 
 async function checkPage(page: Page, info: TestInfo, name: string, selector: string) {
   await closeNotice(page);
-  expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
-  expect(await page.locator("img:visible").evaluateAll(images => images.filter(img => img instanceof HTMLImageElement && !img.naturalWidth).length)).toBe(0);
   const surface = page.locator(selector);
   await expect(surface).toBeVisible();
+  // 회차를 다시 열면 표지의 srcset 선택과 로딩이 대본보다 늦게 끝날 수 있다.
+  const pendingImages = () => page.locator("img:visible").evaluateAll(images => images.flatMap((img, i) =>
+    img instanceof HTMLImageElement && (!img.complete || !img.naturalWidth || !img.naturalHeight) ? [img.alt || i] : []));
+  await expect.poll(pendingImages, { timeout: 10_000 }).toEqual([]);
+  expect(await page.evaluate(() => Math.max(0, document.documentElement.scrollWidth - innerWidth))).toBe(0);
   // 도구 창이 열리는 동안에는 크기 변환이 적용되므로 실제로 44px에 도달하는지 기다린다.
   const tooSmall = () => surface.locator("button:visible, input:visible, textarea:visible, select:visible, summary:visible")
     .evaluateAll(controls => controls.flatMap(control => {
