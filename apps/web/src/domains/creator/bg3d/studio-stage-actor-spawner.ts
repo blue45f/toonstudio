@@ -429,8 +429,12 @@ export async function importStageActors(
   const duo = actors.length === 2;
   const furniture = actors[0]?.entry.kind === "stage-prop" && licenseName === "CC0-1.0";
   const occupied = onlyProps ? [] : occupiedStagePositions(host);
+  // 사용자가 정한 자리·방향·연기와 원고에 연결된 출연진은 그대로 둔다.
+  const arrival = automatic && !duo && !occupied.length && !host.sharedCharacters?.length
+    && first.poseId === undefined && first.rotationYRadians === undefined && first.entry.kind === "rigged-character"
+    ? first.entry : undefined;
   const marks = automatic ? placeStageCast(host, occupied, duo)
-    ?? placeBundleCast(host, occupied, actors.map(({ entry }) => entry.defaultHeightMeters ?? 1.8)) : undefined;
+    ?? placeBundleCast(host, occupied, actors.map(({ entry }) => entry.defaultHeightMeters ?? 1.8), arrival) : undefined;
   if (marks && marks.length !== actors.length) return false;
   const center = onlyProps || marks ? 0 : openCastPosition(occupied, duo);
   const locale = getLang();
@@ -456,7 +460,7 @@ export async function importStageActors(
         : replacement ? { position: [dx, dy, dz] as const } : prop ? {} : { position: mark?.position ?? [x, 0, 0] as const }),
       ...(yaw !== undefined ? { rotationYRadians: yaw } : {}),
       ...(entry.kind === "vrm-character" || entry.kind === "rigged-character" ? { relaxedPose: true } : {}),
-      ...(entry.kind === "rigged-character" ? { poseId: poseId ?? "relaxed-stand" }
+      ...(entry.kind === "rigged-character" ? { poseId: poseId ?? mark?.poseId ?? "relaxed-stand" }
         : entry.kind === "vrm-character" && poseId ? { poseId } : {}),
       // 파일명과 저장소 키는 그대로 두고 새 레이어 이름만 소재 목록의 표시명으로 정한다.
       label: entry.kind === "vrm-character" ? resolveBundledVrmDisplayName(entry.id, label, locale) : label,

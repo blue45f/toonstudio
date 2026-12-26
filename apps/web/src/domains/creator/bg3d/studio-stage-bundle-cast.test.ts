@@ -10,6 +10,7 @@ import { importStageActors, type StageSpawnSpec, type StudioStageSpawnerHostLike
 import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { planStageBundleLayout } from "./studio-stage-bundle-layout";
 import { placeBundleCast } from "./studio-stage-cast-placement";
+import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 import {
   resolveGenreStarterBundleSpawnPlan, selectableStageLocations, STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES,
 } from "./studio-stage-mcp-asset-packs";
@@ -56,6 +57,23 @@ function spacePlans(profile: "desktop" | "mobile") {
     ...STUDIO_STAGE_SELECTABLE_GENRE_STARTER_BUNDLES.map(({ id }) =>
       [id, planStageBundleLayout(resolveGenreStarterBundleSpawnPlan(id, [], profile))] as const),
   ];
+}
+
+async function importCast(host: StudioStageSpawnerHostLike, actors: readonly StageSpawnSpec[]) {
+  const requests: Parameters<NonNullable<StudioStageSpawnerHostLike["importMarketplaceModelFiles"]>>[] = [];
+  const ok = await importStageActors({
+    ...host, importMarketplaceModelFiles: async (...request) => {
+      requests.push(request);
+      return true;
+    },
+  }, actors, async url => {
+    const path = String(url).split("?", 1)[0];
+    return new Response(Uint8Array.from(readFileSync(new URL("../../../../public" + path, import.meta.url))));
+  });
+  expect(ok).toBe(true);
+  expect(requests).toHaveLength(1);
+  expect(requests[0][5]).toBeUndefined();
+  return requests[0][4] ?? [];
 }
 
 describe("장르 공간에 배우를 추가할 때의 발 위치", () => {
@@ -110,6 +128,41 @@ describe("장르 공간에 배우를 추가할 때의 발 위치", () => {
     const [left, right] = span(body), [start, end] = span(bounds);
     expect(right < start || end < left).toBe(true);
     expect(placeBundleCast(host, [], [1.65])?.[0]).toEqual(actor);
+    const entry = webtoonStageModel("seoyun", profile);
+    const [arrival] = await importCast(host, [{ entry }]);
+    expect(arrival).toMatchObject({
+      position: actor.position, poseId: "contrapposto-idle", heightMeters: 1.65, rotationYRadians: -Math.PI / 9,
+    });
+    expect(arrival.rotationYRadians).toBeLessThan(actor.rotationYRadians);
+    expect(arrival.relaxedHands).toBeUndefined();
+  });
+
+  it("지정한 연기·방향·발점과 두 번째 배우, 투샷에는 첫 배역의 연출을 더하지 않는다", async () => {
+    const { host } = await placed(planStageBundleLayout(resolveGenreStarterBundleSpawnPlan("noir-detective-nightshift", [])));
+    const entry = webtoonStageModel("seoyun", "desktop");
+    const other = webtoonStageModel("dojin", "desktop");
+    const front = placeBundleCast(host, [], [1.65])?.[0];
+    if (!front) throw new Error("탐정 사무실의 첫 발점이 없습니다.");
+    expect((await importCast(host, [{ entry, poseId: "walk-forward" }]))[0]).toMatchObject({
+      ...front, poseId: "walk-forward",
+    });
+    expect((await importCast(host, [{ entry, rotationYRadians: 0 }]))[0]).toMatchObject({
+      rotationYRadians: 0, poseId: "relaxed-stand",
+    });
+    const manual = { entry, positionOffset: [0.4, 0.16, 0.7] as const, poseId: "chair-seated", rotationYRadians: 0.6 };
+    expect((await importCast(host, [manual]))[0]).toMatchObject({
+      rotationYRadians: 0.6, position: manual.positionOffset, poseId: "chair-seated",
+    });
+    const present = { id: "lead", modelId: other.id, position: [-1, 0, 0.7] as const };
+    for (const visible of [true, false]) {
+      const added = await importCast({ ...host, customModels: [...host.customModels, { ...present, visible }],
+        genericModelClassifications: new Map([[other.id, "character"]]) }, [{ entry }]);
+      expect(added[0]).toMatchObject({ ...front, poseId: "relaxed-stand" });
+    }
+    const duo = await importCast(host, [{ entry }, { entry: other }]);
+    expect(duo.map(item => item.poseId)).toEqual(["relaxed-stand", "relaxed-stand"]);
+    expect(duo[0].rotationYRadians).toBeGreaterThan(0);
+    expect(duo[1].rotationYRadians).toBeLessThan(0);
   });
 
   it.each(["desktop", "mobile"] as const)("%s의 도구 패널을 뺀 실제 뷰포트와 가로·세로 구도에서 머리와 발끝을 담는다", async profile => {

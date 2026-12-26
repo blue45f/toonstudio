@@ -6,7 +6,9 @@ import { stageScreenRight, stageTowardCamera } from "./studio-stage-floor-axis";
 import { stagePackFile } from "./studio-stage-mcp-asset-packs";
 import { createStageModelResolver } from "./studio-stage-model-identity";
 import { getStageLocationMarks, type StageActorMarks } from "./studio-stage-actor-marks";
+import type { StudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import type { StudioStageSpawnerHostLike } from "./studio-stage-actor-spawner";
+import { planStageSoloActing } from "./studio-stage-solo-acting";
 import { stageFloorAt, stageLocationRooms, type LocationRoom } from "./studio-stage-support-surface";
 import type { StageDialogueSpacing } from "./studio-stage-dialogue-layout";
 
@@ -22,6 +24,7 @@ interface Placement {
   readonly revealRoomId?: string;
   readonly position: Point;
   readonly rotationYRadians: number;
+  readonly poseId?: "contrapposto-idle";
 }
 
 export function readStageCastFrame(host: StudioStageSpawnerHostLike) {
@@ -82,16 +85,23 @@ function facingPair(left: Point, right: Point): Placement[] {
 /** 지정석이 없는 장르 공간은 카메라 쪽에서 배우를 받는다. 책상·계단 위를 바닥으로 간주하지 않는다. */
 export function placeBundleCast(
   host: StudioStageSpawnerHostLike, occupied: readonly Point[], heights: readonly number[],
+  arrival?: StudioStageActorCatalogEntry,
 ): Placement[] | undefined {
   const live = host.physicsRuntimeSourceRef?.current;
   const models = host.getCustomModels?.() ?? live?.customModels ?? host.customModels ?? [];
   if (!models.length || (!host.attachmentByStorageModelIdRef && !host.modelLibrary?.length)) return;
   const resolve = createStageModelResolver(host);
   const rooms = new Set<string>();
+  let clearSet = !live?.primitives?.length;
   const props = models.filter(model => {
-    if (model.visible === false || host.effectivelyVisibleLayerIds?.has(model.id) === false) return false;
+    if (model.visible === false || host.effectivelyVisibleLayerIds?.has(model.id) === false) {
+      clearSet = false;
+      return false;
+    }
     const { kind, contentHash } = resolve(model);
     const entry = contentHash && stagePackFile(contentHash.slice("sha256:".length));
+    if (!entry || kind === "character" || model.handGrip || model.linkedSourceId || model.parentId
+      || host.readyCloneIds?.has(model.id) === false || host.failedCloneIds?.has(model.id)) clearSet = false;
     if (entry && isStageSetLocation(entry)) rooms.add(model.id);
     return kind !== "character";
   });
@@ -109,6 +119,7 @@ export function placeBundleCast(
     if (host.failedCloneIds?.has(id)) continue;
     const bounds = readStudioBg3dObjectWorldBounds(root, { visibleOnly: true });
     if (!bounds) {
+      clearSet = false;
       if (rooms.has(id)) return [];
       continue;
     }
@@ -202,6 +213,10 @@ export function placeBundleCast(
   if (!best) return [];
   const [left, rightPoint] = best.points;
   if (rightPoint) return facingPair(left, rightPoint);
+  if (arrival && !occupied.length && clearSet && rooms.size === 1 && !best.cropped && measured && canProject && frame) {
+    const acting = planStageSoloActing({ entry: arrival, position: left, right, toward, camera, frame, objects, propsInFrame });
+    if (acting) return [acting];
+  }
   return [{ position: left, rotationYRadians: view ? facing(left, view.position) : 0 }];
 }
 
