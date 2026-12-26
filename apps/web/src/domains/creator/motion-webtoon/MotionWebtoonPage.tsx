@@ -229,6 +229,14 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
   const [editorSessionSeq, setEditorSessionSeq] = useState(0);
   const [liveEpisode, setLiveEpisode] = useState<MotionEpisode>(initial.episode);
   const [customBgmAudio, setCustomBgmAudio] = useState<MotionCustomBgmPcm | null>(null);
+  const [musicSessionSeq, setMusicSessionSeq] = useState(0);
+  const musicSessionRef = useRef(0);
+  const resetMusicSession = () => {
+    // 렌더를 기다리는 이전 비동기 디코딩에서도 새 세션에 쓰지 못한다.
+    musicSessionRef.current += 1;
+    setMusicSessionSeq(musicSessionRef.current);
+    setCustomBgmAudio(null);
+  };
   // 자동 저장이 실패하면(저장 공간 부족·비공개 모드) 사라지지 않는 안내로 알린다.
   const [initialSaveFailed, setInitialSaveFailed] = useState(initial.saveFailed);
   const autosave = useMotionEpisodeAutosave(initial.episode, {
@@ -265,6 +273,7 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
   const latestEpisodeRef = useRef<MotionEpisode>(initial.episode);
   const flushPendingSave = (): void => { void autosave.flush(); };
   const handleChange = (episode: MotionEpisode): void => {
+    if (episode.id !== latestEpisodeRef.current.id) resetMusicSession();
     latestEpisodeRef.current = episode;
     setLiveEpisode(episode);
     autosave.schedule(episode);
@@ -274,7 +283,8 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
     window.history.replaceState(null, "", `${window.location.pathname}${params.size ? `?${params}` : ""}`);
     setOpenedDraft(episode);
     setEditorSessionSeq((value) => value + 1);
-    setCustomBgmAudio(null);
+    // 동일 ID를 복원해도 새로운 편집 세션이므로 현재 음악을 해제한다.
+    if (episode.id === latestEpisodeRef.current.id) resetMusicSession();
     setNotice(null);
     handleChange(episode);
   };
@@ -527,9 +537,12 @@ function MotionWebtoonPageContent({ deviceEpisode }: { readonly deviceEpisode?: 
         }}
       />
       <MotionWebtoonFlowMusicPanel
+        key={musicSessionSeq}
         episode={liveEpisode}
         customBgmAudio={customBgmAudio}
-        onCustomBgmChange={setCustomBgmAudio}
+        onCustomBgmChange={(bgm) => {
+          if (musicSessionRef.current === musicSessionSeq) setCustomBgmAudio(bgm);
+        }}
       />
       <Suspense fallback={null}>
         <LazyMotionInteractiveDirectorPanel episode={liveEpisode} />
