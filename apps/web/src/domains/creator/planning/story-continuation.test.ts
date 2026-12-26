@@ -49,6 +49,26 @@ describe("다음 화 대본 초안", () => {
     }
   });
 
+  it("컷 번호가 붙은 대사와 따옴표 없는 대사도 화자를 살리고 메타데이터는 이름으로 읽지 않는다", () => {
+    const body = "장면 1 — 선착장\n7컷: 솔: 이제 어디로 가지?\n내레이션: 밤이 깊었다.\n효과음: 철컥\n말풍선 대사: 가자.";
+    const input = { source: { ...source, body }, idea: "무전을 끈다.", ko: true, direction: "clue" as const };
+    expect(draftStoryContinuation(input)?.body).toContain("솔은 고개를 돌려");
+    const english = { ...source, body: "Scene 1 — Pier\nPanel 4: Min Jo: Who’s there?\nSFX: click" };
+    const translated = draftStoryContinuation({ ...input, source: english, ko: false, idea: "The line goes quiet." });
+    expect(translated?.body).toContain("Min Jo looks around again.");
+  });
+
+  it("미리 정한 도입을 첫 사건에도 적으면 한 번만 쓴다", () => {
+    const nextOpening = "안개가 걷히자 배가 보인다.";
+    const draft = draftStoryContinuation({
+      source: { ...source, nextOpening }, direction: "relationship", ko: true,
+      idea: nextOpening + "\n배 위에서 신호를 보낸다.\n해나의 손이 떨린다.",
+    });
+    expect(draft?.body.split(nextOpening)).toHaveLength(2);
+    expect(draft?.body).toContain("배 위에서 신호를 보낸다.");
+    expect(draft?.body.endsWith("해나의 손이 떨린다.")).toBe(true);
+  });
+
   it("콘티 메타데이터와 채택하지 않은 후보를 제외하고, 미리 쓴 다음 도입을 우선한다", () => {
     const body = "- 장면 연출: 등대가 꺼진다.\n- 말풍선 대사: “불이야!”\n- 나레이션: []\n- 효과음·3D 힌트: 철컥";
     expect(storyEnding({ ...source, body })).toBe("“불이야!”");
