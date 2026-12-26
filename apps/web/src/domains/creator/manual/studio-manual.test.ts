@@ -175,6 +175,7 @@ describe("Studio user manual content", () => {
     expect(step("episode-flow", "next-episode", 2)).toContain("이 기획으로 대본 만들기");
     expect(step("episode-flow", "next-episode", 3)).toContain("이 회차 컷 나누기");
     expect(step("episode-flow", "next-episode", 3)).toContain("기존 계획 뒤에 추가");
+    expect(step("episode-flow", "next-episode", 3)).toContain("이 회차만 다시 나누기");
     const cutTools = step("getting-started", "page-cut-count", 0);
     expect(cutTools).toContain("모든 도구 보기");
     expect(cutTools).toContain("컷·말풍선");

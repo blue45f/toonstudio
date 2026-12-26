@@ -249,6 +249,42 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(read()).toEqual(appended);
   });
 
+  it("고친 대본은 그 회차만 확인 후 다시 나누고 중복 추가를 막으며 대본을 유지한 채 되돌린다", async () => {
+    render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" focusedStory />);
+    await screen.findByRole("button", { name: "컷 수 조절" });
+    const read = () => readStudioProjectFeatureSuite(localStorage, projectId)?.storyBeats ?? [];
+    const previous = read();
+    await preview();
+    fireEvent.click(button("새 회차로 추가"));
+    fireEvent.click(button("이 회차 컷 나누기"));
+    const target = screen.getByLabelText("이 대본으로 만들 컷 수");
+    fireEvent.change(target, { target: { value: "8" } });
+    fireEvent.click(button("기존 계획 뒤에 추가"));
+    const before = read();
+    expect(screen.queryByText(/새 회차에 초안을 저장했어요/u)).toBeNull();
+    fireEvent.click(button("기존 계획 뒤에 추가"));
+    expect(read()).toEqual(before);
+    expect(button("한 번 더 추가")).toBeDefined();
+    fireEvent.click(button("취소"));
+
+    const revised = "장면 1 — 옥상\n해나가 수신기를 꺼낸다.\n“이제 들려?”";
+    fireEvent.change(script(), { target: { value: revised } });
+    fireEvent.click(button("이 회차만 다시 나누기"));
+    expect(read()).toEqual(before);
+    fireEvent.change(target, { target: { value: "4" } });
+    expect(screen.queryByRole("button", { name: "이 회차만 교체" })).toBeNull();
+    fireEvent.click(button("이 회차만 다시 나누기"));
+    expect(screen.getByRole("group", { name: "컷 계획 교체 확인" }).textContent).toContain("8컷을 4컷으로");
+    fireEvent.click(button("이 회차만 교체"));
+    const after = read();
+    expect(after.slice(0, previous.length)).toEqual(previous);
+    expect(after).toHaveLength(previous.length + 4);
+    expect(after.map(item => item.dialogue)).toContain("이제 들려?");
+    fireEvent.click(button("다시 나누기 취소"));
+    expect(read()).toEqual(before);
+    expect(script().value).toBe(revised);
+  });
+
   it("기존 프로젝트 컷 계획을 한 번에 늘리고 되돌린 뒤 줄여 저장한다", async () => {
     render(<StudioProjectFeatureSuitePanel projectId={projectId} section="story" view="script" locale="ko" />);
     fireEvent.click(await screen.findByRole("button", { name: "컷 수 조절" }));

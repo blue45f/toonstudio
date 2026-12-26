@@ -1,4 +1,4 @@
-import { ChevronDown, Download, FilePlus2, PanelTopOpen, Trash2, Compass } from "lucide-react";
+import { ChevronDown, FilePlus2, Trash2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
@@ -21,6 +21,8 @@ import { nextChapterNumber, type StoryDraft } from "../planning/story-continuati
 import { serializeStudioWriterRoomDocument } from "../studio-writer-room";
 import type { StudioStoryBeat } from "../planning/storyboard-planner";
 import { formatNumber } from "@/shared/lib/format";
+import { replanStudioChapter } from "./studio-story-plan-update";
+import { StudioScriptPlanActions, type ScriptPlanAction } from "./StudioScriptPlanActions";
 
 const NextEpisodeDraft = lazy(() => import("../planning/StudioNextEpisodeDraft").then(module => ({ default: module.StudioNextEpisodeDraft })));
 const SceneOutline = lazy(() => import("../planning/StudioStorySceneOutline").then(module => ({ default: module.StudioStorySceneOutline })));
@@ -145,7 +147,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const [selectedChapterId, setSelectedChapterId] = useState(() => currentStoryChapter(projectId, development));
   const [notice, setNotice] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"saving" | "saved" | "failed">("saving");
-  const [confirmingReplace, setConfirmingReplace] = useState(false);
+  const [pending, setPending] = useState<ScriptPlanAction | null>(null);
+  const [replan, setReplan] = useState<{ before: readonly StudioStoryBeat[]; after: readonly StudioStoryBeat[] } | null>(null);
+  const [planRevision, setPlanRevision] = useState(0);
 
   // 새 회차는 저장이 성공한 뒤에만 선택한다. 다른 탭에서 바뀐 대본은 덮어쓰지 않는다.
   const persist = useCallback((document: StudioStoryDevelopmentDocument) => {
@@ -170,7 +174,8 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const plan = useMemo(() => preview && preview.beats.length !== rawPlan.beats.length
     ? resizeAdaptationPlan(rawPlan, preview) : rawPlan, [preview, rawPlan]);
   if (!chapter) return null;
-  const unplanned = currentBeats !== undefined && !currentBeats.some(beat => beat.sourceChapterId === chapter.id)
+  const chapterCount = currentBeats?.filter(beat => beat.sourceChapterId === chapter.id).length ?? 0;
+  const unplanned = currentBeats !== undefined && !chapterCount
     && (development.chapters.length > 1 || currentBeats.length === 0 || currentBeats.some(beat => beat.sourceChapterId));
   const preferAppend = unplanned && currentPanelCount > 0;
   const openScriptCount = () => {
@@ -178,7 +183,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     if (!input) return;
     const details = input.closest("details");
     if (details) details.open = true;
-    setConfirmingReplace(false);
+    setPending(null);
     setAdjusting(false);
     input.focus({ preventScroll: true });
     input.scrollIntoView?.({ block: "center" });
@@ -187,7 +192,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
 
   const patchDevelopment = (patch: Partial<StudioStoryDevelopmentDocument>) => {
     setSaveState("saving");
-    setConfirmingReplace(false);
+    setPending(null);
     setDevelopment((current) => ({ ...current, ...patch, updatedAt: new Date().toISOString() }));
     setNotice(null);
   };
@@ -195,7 +200,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     if (patch.body !== undefined) setAnalysisCount(null);
     setChapterNotice("");
     setSaveState("saving");
-    setConfirmingReplace(false);
+    setPending(null);
     setDevelopment((current) => ({
       ...current,
       chapters: current.chapters.map((item) => item.id === chapter.id ? { ...item, ...patch } : item),
@@ -219,9 +224,10 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     setAnalysisCount(null);
     setChapterNotice("");
     setSelectedChapterId(id);
+    setReplan(null);
     try { window.sessionStorage.setItem(storyDevelopmentStorageKey(projectId) + ":chapter", id); }
     catch { /* 탭의 선택을 기억하지 못해도 현재 대본은 계속 작업할 수 있다. */ }
-    setConfirmingReplace(false);
+    setPending(null);
     setNotice(null);
   };
   const appendChapter = (draft: StoryDraft) => {
@@ -248,35 +254,39 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     selectChapter(remaining[0]?.id ?? "");
   };
 
-  const apply = (mode: "replace" | "append", confirmed = false) => {
-    if (!preview) return;
-    if (mode === "replace" && currentPanelCount > 0 && !confirmed) {
-      setConfirmingReplace(true);
-      return;
-    }
-    if (onApplyBeats(plan.beats.map(beat => ({ ...beat, sourceChapterId: chapter.id, ...(chapter.episodeId ? { episodeId: chapter.episodeId } : {}) })), mode) === false) {
-      setNotice(null);
-      setConfirmingReplace(false);
-      return;
-    }
-    setConfirmingReplace(false);
-    setNotice(mode === "replace"
-      ? bt("현재 프로젝트 컷 계획을 이 변환 초안으로 교체했어요.", "Replaced the project beat plan with this adaptation draft.")
-      : bt("현재 프로젝트 컷 계획 뒤에 변환 초안을 추가했어요.", "Appended the adaptation draft to the project beat plan."));
+  const savePlan = (beats: readonly StudioStoryBeat[], mode: "replace" | "append") => {
+    setPending(null);
+    setNotice(null);
+    if (onApplyBeats(beats, mode) === false) return false;
+    setChapterNotice("");
+    setReplan(null);
+    return true;
   };
-
-  const replacePlan = (
-    <button key="replace" type="button" disabled={!preview} onClick={() => apply("replace")}
-      className={buttonClass({ variant: preferAppend ? "outline" : "solid", className: "min-h-11 gap-2 whitespace-normal" })}>
-      <Compass size={16} aria-hidden="true" /> {focused ? bt("새 컷 계획으로 교체", "Replace with the new plan") : bt("컷 계획으로 적용", "Apply as panel plan")}
-    </button>
-  );
-  const appendPlan = (
-    <button key="append" type="button" disabled={!preview} onClick={() => apply("append")}
-      className={buttonClass({ variant: preferAppend ? "solid" : "outline", className: "min-h-11 gap-2 whitespace-normal" })}>
-      <PanelTopOpen size={16} aria-hidden="true" /> {bt("기존 계획 뒤에 추가", "Append to current plan")}
-    </button>
-  );
+  const apply = (mode: ScriptPlanAction) => {
+    if (!preview) return;
+    const beats = plan.beats.map(beat => ({
+      ...beat, sourceChapterId: chapter.id, ...(chapter.episodeId ? { episodeId: chapter.episodeId } : {}),
+    }));
+    if (mode === "chapter") {
+      if (!currentBeats) return;
+      const after = replanStudioChapter(currentBeats, chapter.id, beats, crypto.randomUUID());
+      if (!after || !savePlan(after, "replace")) return;
+      setReplan({ before: currentBeats, after });
+      setNotice(bt(`이 회차만 ${beats.length}컷으로 다시 나눴어요. 작품 전체는 ${after.length}컷이에요.`,
+        `Replanned this chapter as ${beats.length} panels. The project now has ${after.length}.`));
+    } else {
+      if (!savePlan(beats, mode)) return;
+      setNotice(mode === "replace"
+        ? bt("현재 프로젝트 컷 계획을 이 변환 초안으로 교체했어요.", "Replaced the project beat plan with this adaptation draft.")
+        : bt("현재 프로젝트 컷 계획 뒤에 변환 초안을 추가했어요.", "Appended the adaptation draft to the project beat plan."));
+    }
+    setPlanRevision(value => value + 1);
+  };
+  const undoReplan = replan && JSON.stringify(currentBeats) === JSON.stringify(replan.after) ? () => {
+    if (!savePlan(replan.before, "replace")) return;
+    setPlanRevision(value => value + 1);
+    setNotice(bt("이 회차의 컷 계획을 되돌렸어요. 고친 대본은 그대로예요.", "Restored this chapter’s panel plan. Script edits are intact."));
+  } : undefined;
 
   const exportWriterRoom = () => {
     if (!preview) return;
@@ -389,7 +399,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
           <div role="group" aria-label={bt("회차 초안과 컷 계획", "Episode drafts and panels")} className="mt-2 flex flex-wrap items-center gap-2">
             <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
               aria-expanded={drafting} disabled={development.chapters.length >= 100}
-              onClick={() => { setDrafting(!drafting); setAdjusting(false); setChapterNotice(""); setConfirmingReplace(false); }}>
+              onClick={() => { setDrafting(!drafting); setAdjusting(false); setChapterNotice(""); setPending(null); }}>
               <FilePlus2 size={16} aria-hidden="true" />{bt("다음 화 초안 만들기", "Draft next episode")}
             </button>
             {unplanned && rawPlan.beats.length > 0 && <button type="button" onClick={openScriptCount}
@@ -397,12 +407,12 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
               {bt("이 회차 컷 나누기", "Plan this chapter")}
             </button>}
             {currentBeats && currentBeats.length > 0 && <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })}
-              aria-expanded={adjusting} onClick={() => { setAdjusting(!adjusting); setConfirmingReplace(false); }}>
+              aria-expanded={adjusting} onClick={() => { setAdjusting(!adjusting); setPending(null); }}>
               {unplanned ? bt("작품 전체 컷 수 조절", "Adjust the entire project") : bt("컷 수 조절", "Adjust panel count")}
             </button>}
           </div>
-          {currentBeats && currentBeats.length > 0 && <div hidden={!adjusting}><StudioCurrentPanelCount key={chapter.id} beats={currentBeats} chapterId={chapter.id} chapterTitle={chapter.title}
-            onReplace={beats => { setConfirmingReplace(false); return onApplyBeats(beats, "replace") !== false; }} /></div>}
+          {currentBeats && currentBeats.length > 0 && <div hidden={!adjusting}><StudioCurrentPanelCount key={JSON.stringify([chapter.id, planRevision])} beats={currentBeats} chapterId={chapter.id} chapterTitle={chapter.title}
+            onReplace={beats => savePlan(beats, "replace")} /></div>}
           {development.chapters.length >= 100 && <p className="mt-2 text-sm text-fg-2">{bt("한 작품에 회차를 100개까지 저장할 수 있어요.", "Each project holds up to 100 chapters.")}</p>}
           {chapterNotice && <p role="status" className="mt-2 text-sm text-fg">{chapterNotice}</p>}
           {drafting && <Suspense fallback={<p role="status">{bt("초안 도구를 여는 중…", "Opening draft tools…")}</p>}>
@@ -457,7 +467,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
           {rawPlan.beats.length > 0 && <div className="mt-4">
             <StudioStoryPanelCount inputRef={scriptCountRef} label={bt("이 대본으로 만들 컷 수", "Panels for this script")} count={target}
               beats={rawPlan.beats} preview={preview}
-              onChange={value => { setAnalysisCount(value); setConfirmingReplace(false); setNotice(null); }} />
+              onChange={value => { setAnalysisCount(value); setPending(null); setNotice(null); }} />
           </div>}
           {plan.warnings.length > 0 ? (
             <p className="mt-3 text-xs leading-5 text-warning">
@@ -466,20 +476,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
           ) : null}
           {notice ? <p role="status" className="mt-3 rounded-xl border border-success/30 bg-success-soft/15 px-3 py-2 text-xs font-semibold text-success">{notice}</p> : null}
 
-          <div className="mt-4 flex flex-wrap gap-2">
-            {preferAppend ? appendPlan : replacePlan}
-            {preferAppend ? replacePlan : appendPlan}
-            <button type="button" disabled={!preview} onClick={exportWriterRoom} className={buttonClass({ variant: "quiet", className: "min-h-11 gap-2 whitespace-normal" })}>
-              <Download size={16} aria-hidden="true" /> {bt("Writer Room JSON", "Writer Room JSON")}
-            </button>
-          </div>
-          {confirmingReplace ? <div role="group" aria-label={bt("컷 계획 교체 확인", "Confirm panel plan replacement")} className="mt-3 rounded-xl border border-warn/40 bg-warn/10 p-3">
-            <p className="text-sm text-fg">{bt(`현재 ${currentPanelCount}컷 계획을 새로 나눈 ${plan.beats.length}컷으로 교체할까요? 대본 원문은 유지돼요.`, `Replace the current ${currentPanelCount}-panel plan with ${plan.beats.length} new panels? The source script stays unchanged.`)}</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} onClick={() => setConfirmingReplace(false)}>{bt("취소", "Cancel")}</button>
-              <button type="button" className={buttonClass({ className: "min-h-11" })} onClick={() => apply("replace", true)}>{bt("확인하고 교체", "Confirm replacement")}</button>
-            </div>
-          </div> : null}
+          <StudioScriptPlanActions current={currentPanelCount} chapterCount={chapterCount} target={preview ? plan.beats.length : null}
+            focused={focused} preferAppend={preferAppend} pending={pending} setPending={setPending}
+            onApply={apply} onUndo={undoReplan} onExport={exportWriterRoom} />
           </StoryDetails>
         </div>
       </div>
