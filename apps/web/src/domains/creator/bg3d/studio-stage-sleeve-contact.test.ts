@@ -1,5 +1,5 @@
 import { BufferAttribute, BufferGeometry, Matrix4, Quaternion, SkinnedMesh, Vector3, type Object3D } from "three";
-import { MeshBVH } from "three-mesh-bvh";
+import { computeBoundsTree, MeshBVH } from "three-mesh-bvh";
 import { describe, expect, it } from "vitest";
 
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
@@ -68,8 +68,8 @@ function crossedSurfaces(root: Object3D, millimetres: number) {
   function surface(part: Part) {
     expect(triangles[part].length, part).toBeGreaterThan(0);
     const geometry = new BufferGeometry().setAttribute("position", vertices).setIndex(triangles[part]);
-    const tree = new MeshBVH(geometry);
-    geometry.boundsTree = tree;
+    const tree = computeBoundsTree.call(geometry);
+    if (!(tree instanceof MeshBVH)) throw new Error("접촉 면에 삼각형 트리가 필요합니다.");
     return tree;
   }
   return {

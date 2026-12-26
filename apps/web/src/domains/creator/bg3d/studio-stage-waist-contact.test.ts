@@ -1,7 +1,7 @@
 import {
   Box3, BufferGeometry, DoubleSide, Float32BufferAttribute, Matrix4, Quaternion, Ray, SkinnedMesh, Triangle, Vector3, type Object3D,
 } from "three";
-import { MeshBVH } from "three-mesh-bvh";
+import { computeBoundsTree, MeshBVH } from "three-mesh-bvh";
 import { describe, expect, it } from "vitest";
 
 import { createBgCustomModelInstance } from "../workspace/background-3d-model";
@@ -65,7 +65,7 @@ function handSurface(root: Object3D, side: "left" | "right") {
     const palm = new BufferGeometry();
     palm.setAttribute("position", new Float32BufferAttribute(vertices, 3));
     palm.setIndex(hand);
-    palm.boundsTree = new MeshBVH(palm);
+    computeBoundsTree.call(palm);
     return surface.closestPointToGeometry(palm, new Matrix4(), undefined, undefined, 0, 0.02)?.distance ?? Infinity;
   };
   const visibleFromSide = () => {
