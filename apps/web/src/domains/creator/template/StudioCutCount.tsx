@@ -6,7 +6,7 @@ import type { El } from "../studio-element-model";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
-export function StudioPageCutCount({ pageId, elements, height, disabled, onApply, onDone }: {
+export function StudioCutCount({ pageId, elements, height, disabled, onApply, onDone }: {
   readonly pageId: string;
   readonly elements: readonly El[];
   readonly height: number;
