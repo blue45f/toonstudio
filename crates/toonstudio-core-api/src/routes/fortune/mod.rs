@@ -137,7 +137,7 @@ pub(super) fn handle(
     state: &CoreState,
     ledger: &Mutex<FortuneSnapshotLedger>,
     req: &HttpRequest,
-    _ctx: &RequestContext,
+    ctx: &RequestContext,
 ) -> Result<Option<HttpResponse>, ApiError> {
     if !matches_path(&req.normalized_lower_path) {
         return Ok(None);
@@ -151,9 +151,21 @@ pub(super) fn handle(
             res.set_header("Cache-Control", PUBLIC_FORTUNE_CACHE_CONTROL);
             Ok(Some(res))
         }
-        (HttpMethod::Post, "/used") => handle_used(req).map(Some),
-        (HttpMethod::Post, "/tarot") => handle_tarot(state, req, now_ms).map(Some),
-        (HttpMethod::Post, "/prescription") => handle_prescription(state, req).map(Some),
+        (HttpMethod::Post, "/used") => {
+            let (response, mode) = handle_used(req)?;
+            reward_fortune_use(state, ctx, &mode);
+            Ok(Some(response))
+        }
+        (HttpMethod::Post, "/tarot") => {
+            let response = handle_tarot(state, req, now_ms)?;
+            reward_fortune_use(state, ctx, "tarot");
+            Ok(Some(response))
+        }
+        (HttpMethod::Post, "/prescription") => {
+            let response = handle_prescription(state, req)?;
+            reward_fortune_use(state, ctx, "prescription");
+            Ok(Some(response))
+        }
         (HttpMethod::Post, "/source/zodiac") => Ok(Some(crate::fortune_zodiac::local_response(&req.body, now_ms))),
         (HttpMethod::Get | HttpMethod::Head, "/capabilities") => Ok(Some(handle_capabilities(&cfg))),
         (HttpMethod::Get | HttpMethod::Head, "/calendar") => handle_calendar(state, ledger, req, &cfg, now_ms).map(Some),
@@ -180,13 +192,18 @@ fn parse_body_object(req: &HttpRequest) -> Result<serde_json::Map<String, Value>
         .ok_or_else(|| ApiError::bad_request("요청 본문 JSON 형식이 올바르지 않아요."))
 }
 
-fn handle_used(req: &HttpRequest) -> Result<HttpResponse, ApiError> {
+fn reward_fortune_use(state: &CoreState, ctx: &RequestContext, mode: &str) {
+    // 기존 Nest와 같이 포인트 원장이 일시 중단되어도 정상 운세 결과는 반환한다.
+    let _ = super::membership_wallet::grant_fortune_use(state, ctx, mode, unix_timestamp_ms());
+}
+
+fn handle_used(req: &HttpRequest) -> Result<(HttpResponse, String), ApiError> {
     let obj = parse_body_object(req)?;
     let mode = obj.get("mode").and_then(Value::as_str).unwrap_or("");
     if !matches!(mode, "today" | "saju" | "compatibility" | "zodiac") {
         return Err(ApiError::bad_request("지원하지 않는 운세 모드예요."));
     }
-    Ok(no_store_json(&json!({ "ok": true })))
+    Ok((no_store_json(&json!({ "ok": true })), mode.to_owned()))
 }
 
 fn handle_tarot(state: &CoreState, req: &HttpRequest, now_ms: u64) -> Result<HttpResponse, ApiError> {

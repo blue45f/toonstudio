@@ -7,6 +7,7 @@ mod catalog_and_pricing;
 mod credit_checkout;
 pub(crate) mod credit_refund;
 mod wallet_and_admin;
+pub(super) use wallet_and_admin::grant_fortune_use;
 mod wallet_ledger;
 
 #[cfg(test)]
