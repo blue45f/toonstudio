@@ -696,6 +696,7 @@ apps/web/src/domains/creator/canvas/canvas-surroundings-english.test.tsx
 apps/web/src/domains/creator/canvas/focus-lines-reach.test.tsx
 apps/web/src/domains/creator/canvas/studio-canvas-image-io-boundary.test.ts
 apps/web/src/domains/creator/canvas/studio-canvas-notice-placement.test.ts
+apps/web/src/domains/creator/canvas/studio-cut-count-command.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-merge-command.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-merge.test.ts
 apps/web/src/domains/creator/canvas/studio-cut-outline.test.ts
@@ -1019,6 +1020,10 @@ apps/web/src/domains/creator/live/studio-retained-stroke-undo-durability.test.ts
 apps/web/src/domains/creator/live/studio-scoped-write-wire.test.ts
 apps/web/src/domains/creator/localization-model-sync/__tests__/localization-sync.test.tsx
 apps/web/src/domains/creator/localization-model-sync/__tests__/offline-sync-storage-boundary.test.tsx
+apps/web/src/domains/creator/manual/StudioManualPage.test.tsx
+apps/web/src/domains/creator/manual/manual-article-scenes.test.ts
+apps/web/src/domains/creator/manual/manual-article-screens.test.ts
+apps/web/src/domains/creator/manual/studio-manual.test.ts
 apps/web/src/domains/creator/mesh-surface/studio-mesh-surface-plan.test.ts
 apps/web/src/domains/creator/model3d-hand-customizer/model3d-hand-customizer.test.tsx
 apps/web/src/domains/creator/model3d-surface-paint/model3d-surface-paint.test.tsx
@@ -1077,11 +1082,15 @@ apps/web/src/domains/creator/planning/story-beats/story-atelier-cleanroom-extens
 apps/web/src/domains/creator/planning/story-beats/story-beat-engines.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-beat-visual-consistency.test.tsx
 apps/web/src/domains/creator/planning/story-beats/story-camera-axis.test.ts
+apps/web/src/domains/creator/planning/story-beats/story-cut-count.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-cut-reconciliation.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-image-export.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-native-editor-handoff.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-project-assets.test.ts
 apps/web/src/domains/creator/planning/story-beats/story-script-production.test.ts
+apps/web/src/domains/creator/planning/story-continuation.test.ts
+apps/web/src/domains/creator/planning/story-panel-count.test.ts
+apps/web/src/domains/creator/planning/studio-episode-continuation.test.ts
 apps/web/src/domains/creator/presentation-ooxml/pptx-ooxml/ooxml-pptx.test.tsx
 apps/web/src/domains/creator/production-hub
 apps/web/src/domains/creator/production-hub/ProductionContractReview.test.tsx
@@ -1285,6 +1294,7 @@ apps/web/src/domains/creator/studio-shell/StudioQuickStart.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioRolePersonalizationCenter.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioSaveStatusChromeMount.floating-suggestion.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioSeriesKitPanel.test.tsx
+apps/web/src/domains/creator/studio-shell/StudioStoryDevelopmentPanel.continuation.test.tsx
 apps/web/src/domains/creator/studio-shell/StudioVisualGuidance.test.tsx
 apps/web/src/domains/creator/studio-shell/studio-platform-delivery-plan.test.ts
 apps/web/src/domains/creator/studio-shell/studio-shell-default-safe-viewport.test.ts
@@ -1307,6 +1317,7 @@ apps/web/src/domains/creator/team-collab/studio-scoped-save-pending.test.ts
 apps/web/src/domains/creator/team-collab/studio-scoped-shared-document-client.test.ts
 apps/web/src/domains/creator/team-collab/studio-scoped-write-authority.test.ts
 apps/web/src/domains/creator/team-collab/studio-scoped-write-client.test.ts
+apps/web/src/domains/creator/template/StudioCutToolPopoverBody.test.tsx
 apps/web/src/domains/creator/vector/studio-node-edit-pointer-ownership.test.tsx
 apps/web/src/domains/creator/virtual-space
 apps/web/src/domains/creator/virtual-space/StudioReviewPolicyHistory.test.tsx

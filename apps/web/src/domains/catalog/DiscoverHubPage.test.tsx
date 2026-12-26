@@ -130,7 +130,7 @@ describe("DiscoverHubPage", () => {
     expect(screen.getByText(/2026-10-01 기준 공개 카탈로그/)).toBeTruthy();
   });
 
-  it("아래 추천 도구를 미리 불러오지 않고 키보드 탐색 시 검색창과 예시 웹툰을 보존한다", async () => {
+  it("아래 추천 도구를 미리 불러오지 않고 기분·시간별 추천 접기를 열어도 검색창과 예시 웹툰을 보존한다", async () => {
     vi.stubGlobal("IntersectionObserver", class {
       observe = vi.fn();
       disconnect = vi.fn();
@@ -141,22 +141,25 @@ describe("DiscoverHubPage", () => {
     const preview = screen.getByRole("group", { name: "예시 웹툰 미리보기" });
     const field = screen.getByRole("searchbox");
     expect(screen.queryByRole("group", { name: "지금 기분 선택" })).toBeNull();
-    field.focus();
-    fireEvent.keyDown(field, { key: "Tab" });
-    expect(await screen.findByRole("group", { name: "지금 기분 선택" })).toBeTruthy();
+    const moodDisclosure = screen.getByText("기분·시간별 추천").closest("details");
+    if (!moodDisclosure) throw new Error("기분·시간별 추천 접기가 없습니다.");
+    expect(moodDisclosure.open).toBe(false);
+    moodDisclosure.open = true;
+    fireEvent(moodDisclosure, new Event("toggle"));
+    expect(await screen.findByRole("group", { name: "지금 기분 선택" }, { timeout: 4000 })).toBeTruthy();
     expect(screen.getByRole("searchbox")).toBe(field);
     expect(screen.getByRole("group", { name: "예시 웹툰 미리보기" })).toBe(preview);
     expect(preview.querySelector("img")).toBeNull();
   });
 
-  it("오늘의 작품 표지를 첫 화면에 크게 두고 옆으로 넘기면 다음 작품이 온다", async () => {
+  it("오늘의 작품 대표 카드를 첫 화면에 최대 3장 두고 키보드로 넘길 수 있다", async () => {
     mockResource({ data: { ...snapshot(currentKstWeekDay()), spotlight: { ...title("lead"), title: "스포트라이트 작품" }, featured: [title("f1")] } });
     renderPage();
 
     const reel = screen.getByRole("region", { name: "오늘의 작품" });
     const slides = within(reel).getAllByRole("link");
-    // 오늘의 작품이 맨 앞, 편집 추천과 오늘 연재가 뒤를 잇는다. 같은 작품은 한 번만 나온다.
-    expect(slides.map((link) => link.getAttribute("href"))).toEqual(["/title/lead", "/title/f1", "/title/today", "/title/rated"]);
+    // 오늘의 작품이 맨 앞, 편집 추천과 오늘 연재까지 최대 3장만 첫 화면에 둔다. 같은 작품은 한 번만 나온다.
+    expect(slides.map((link) => link.getAttribute("href"))).toEqual(["/title/lead", "/title/f1", "/title/today"]);
     expect(within(reel).getByRole("link", { name: /스포트라이트 작품/u })).toBe(slides[0]);
     // 표지를 누르면 상세의 표지로 이어지는 공유 요소 전환 표식을 남긴다.
     expect(slides[0].getAttribute("data-route-return-focus")).toBe("catalog-title:lead");
@@ -215,12 +218,18 @@ describe("DiscoverHubPage", () => {
     expect(document.activeElement).toBe(field);
   });
 
-  it("첫 화면의 장르 바로가기와 추천작 미리보기를 분리하고 관련 장르·태그로 이어 준다", async () => {
+  it("장르 바로가기를 접힘 영역으로 옮기고 검색 미리보기와 관련 장르·태그로 이어 준다", async () => {
     const lead = { ...title("lead"), tags: ["판타지", "판타지세계"] };
     mockResource({ data: { ...snapshot(currentKstWeekDay()), spotlight: lead } });
     renderPage();
+    expect(screen.queryByRole("navigation", { name: "장르로 바로 찾기" })).toBeNull();
+    const genreDisclosure = screen.getByText("장르별로 찾기").closest("details");
+    if (!genreDisclosure) throw new Error("장르별로 찾기 접기가 없습니다.");
+    expect(genreDisclosure.open).toBe(false);
+    genreDisclosure.open = true;
+    fireEvent(genreDisclosure, new Event("toggle"));
     const genres = screen.getByRole("navigation", { name: "장르로 바로 찾기" });
-    expect(genres.closest("details")).toBeNull();
+    expect(genres.closest("details")).toBe(genreDisclosure);
     expect(within(genres).getByRole("button", { name: "장르 더보기" }).getAttribute("aria-expanded")).toBe("false");
     // 글자 칩 대신 장르마다 다른 그림을 보여 준다.
     const pictures = Array.from(genres.querySelectorAll("img"), (image) => image.getAttribute("src"));
@@ -294,19 +303,24 @@ describe("DiscoverHubPage", () => {
     expect(alert.textContent).toContain("추천 작품을 불러오지 못했어요");
     fireEvent.click(within(alert).getByRole("button"));
     expect(resource.reload).toHaveBeenCalledTimes(1);
+    const genreDisclosure = screen.getByText("장르별로 찾기").closest("details");
+    if (!genreDisclosure) throw new Error("장르별로 찾기 접기가 없습니다.");
+    genreDisclosure.open = true;
+    fireEvent(genreDisclosure, new Event("toggle"));
     await openDiscoveryTools();
     expect(screen.getByRole("link", { name: /두 작품 비교/ }).getAttribute("href")).toBe("/compare");
     expect(screen.getByRole("link", { name: "로맨스" }).getAttribute("href")).toBe(`/explore?genre=${encodeURIComponent("로맨스")}`);
   });
 
-  it("continues from discovery into the community and the research desk, and folds bottom tools into two disclosures", async () => {
+  it("continues from discovery into the community and the research desk, and folds bottom tools into single-depth disclosures", async () => {
     mockResource({ data: snapshot(currentKstWeekDay()) });
     renderPage();
 
-    // 하단 보조 접기는 기억으로 찾기·더 많은 탐색 도구 2개만 유지하고 중첩 <details>는 0건이다.
+    // 하단 보조 접기는 장르·기분 추천·기억으로 찾기·탐색 도구 4개 모두 기본 닫힘·단일 깊이(<details details> 0건)다.
     const bottomTools = screen.getByTestId("discover-bottom-tools");
     const bottomDisclosures = bottomTools.querySelectorAll("details");
-    expect(bottomDisclosures).toHaveLength(2);
+    expect(bottomDisclosures).toHaveLength(4);
+    for (const disclosure of bottomDisclosures) expect(disclosure.open).toBe(false);
     expect(bottomTools.querySelectorAll("details details")).toHaveLength(0);
 
     const tools = await openDiscoveryTools();

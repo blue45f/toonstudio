@@ -1,10 +1,12 @@
 import {
+  Bot,
   Compass,
   CornerDownLeft,
   History,
   Sliders,
   Info,
   Keyboard,
+  ShieldAlert,
 } from "lucide-react";
 
 import { MiniPoster } from "./rank-row";
@@ -425,7 +427,88 @@ export function CommandPalettePreview({
     );
   }
 
-  // 5. Recent Query
+  // 5. Natural-Language One-Line Intent Preview
+  if (selectedItem.type === "natural-intent") {
+    const { candidate } = selectedItem;
+    const guarded = candidate.requiresConfirmation;
+    const sourceBadge = candidate.source === "on-device-gemini-nano"
+      ? bi("온디바이스 보조", "On-device assist")
+      : bi("오프라인 즉시 해석", "Offline deterministic");
+
+    return (
+      <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg [word-break:keep-all]">
+        <div className="space-y-4">
+          <div className="flex items-start gap-3">
+            <div
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-xl border bg-card",
+                guarded ? "border-warn/45 text-warn" : "border-accent/35 text-accent",
+              )}
+            >
+              {guarded ? <ShieldAlert size={20} aria-hidden="true" /> : <Bot size={20} aria-hidden="true" />}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={cn(
+                    "rounded px-1.5 py-0.5 text-xs font-semibold",
+                    guarded ? "border border-warn/45 bg-warn/10 text-warn" : "bg-accent-soft text-accent",
+                  )}
+                >
+                  {guarded ? bi("직접 확인 필요", "Confirmation required") : bi("한 줄 바로 실행", "One-line action")}
+                </span>
+                {!guarded ? (
+                  <span className="rounded border border-line bg-card px-1.5 py-0.5 text-xs text-fg-2">
+                    {sourceBadge}
+                  </span>
+                ) : null}
+              </div>
+              <h3 className="mt-1 text-base font-semibold leading-snug text-fg break-keep [overflow-wrap:anywhere]">
+                {bi(candidate.titleKo, candidate.titleEn)}
+              </h3>
+              <p className="text-xs text-fg-3">
+                {bi(candidate.actionLabelKo, candidate.actionLabelEn)}
+              </p>
+            </div>
+          </div>
+
+          <div className="border-t border-line pt-4 text-sm leading-6 text-fg-2 break-keep">
+            {bi(candidate.summaryKo, candidate.summaryEn)}
+          </div>
+
+          {guarded ? (
+            <div className="rounded-xl border border-warn/45 bg-warn/10 p-3 text-xs leading-5 text-fg-2 break-keep">
+              {bi(
+                candidate.confirmationNoteKo ?? candidate.summaryKo,
+                candidate.confirmationNoteEn ?? candidate.summaryEn,
+              )}
+            </div>
+          ) : (
+            <div className="border-t border-line pt-4 text-xs text-fg-3 tabular-nums">
+              <span>{bi("연결 대상", "Target")}: </span>
+              <span className="font-mono text-fg-2">{candidate.studioCommandId ?? candidate.route}</span>
+            </div>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={onExecute}
+          className={cn(
+            "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold shrink-0 transition-colors duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none",
+            guarded
+              ? "border border-warn/45 bg-card text-fg hover:bg-raised"
+              : "bg-accent text-on-accent hover:bg-accent-2",
+          )}
+        >
+          <span>{guarded ? bi("확인 단계 열기", "Review confirmation") : bi("바로 실행", "Run now")}</span>
+          <CornerDownLeft size={13} aria-hidden="true" />
+        </button>
+      </div>
+    );
+  }
+
+  // 6. Recent Query
   if (selectedItem.type === "recent-query") {
     return (
       <div className="flex h-full min-w-0 flex-col justify-between gap-5 p-5 text-fg [word-break:keep-all]">

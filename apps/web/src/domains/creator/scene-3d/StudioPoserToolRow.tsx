@@ -17,6 +17,8 @@ export interface StudioPoserPageTool {
   readonly content?: ReactNode;
   /** 무거운 도구는 펼친 동안에만 불러온다. */
   readonly lazy?: boolean;
+  /** 다른 도구를 열지 않았을 때 기본으로 펼쳐 둘지 여부. */
+  readonly defaultOpen?: boolean;
 }
 
 const FRONT_TABS: readonly MannequinTabId[] = ["pose", "joint", "body", "camera"];
@@ -44,12 +46,12 @@ export function StudioPoserToolRow({ tool, tools, isKo, onChoose }: {
         const active = tool === id;
         return (
           <button key={id} type="button" aria-pressed={active} onClick={() => onChoose(active ? null : id)}
-            className={`flex min-h-13 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 text-xs font-semibold sm:max-w-28 [&_svg]:size-5 focus-visible:outline-2 focus-visible:outline-accent ${active ? "bg-raised text-fg [&_svg]:text-accent" : "text-fg-2 hover:text-fg"}`}>
+            className={`flex min-h-13 min-w-11 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-2 text-xs font-semibold transition-colors duration-150 sm:max-w-28 [word-break:keep-all] [&_svg]:size-5 focus-visible:outline-2 focus-visible:outline-accent motion-reduce:transition-none ${active ? "bg-raised text-fg [&_svg]:text-accent" : "text-fg-2 hover:text-fg"}`}>
             {tab.icon}<span className="truncate">{name(tab)}</span>
           </button>
         );
       })}
-      <MoreMenu label={isKo ? "더 많은 도구" : "More tools"} text={chosen?.label ?? (isKo ? "더보기" : "More")} items={rest} className="self-center" />
+      <MoreMenu label={isKo ? "더 많은 도구" : "More tools"} text={chosen?.label ?? (isKo ? "더보기" : "More")} items={rest} className="min-h-11 min-w-11 self-center" />
     </nav>
   );
 }

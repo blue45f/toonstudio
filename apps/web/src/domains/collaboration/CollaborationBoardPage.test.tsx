@@ -466,4 +466,31 @@ describe("구인·의뢰 게시판 상태", () => {
     expect(screen.getByTestId("collaboration-visual-hero-strip")).toBeTruthy();
     expect(screen.queryByTestId("plaza-spatial-floor-canvas")).toBeNull();
   });
+
+  it("첫 화면은 단일 주 CTA와 3개 시각 협업 카드를 먼저 보이고, 통계·수칙·보조 이동은 접힌 단일 깊이 <details>에 둔다", async () => {
+    list.mockResolvedValue({ items: [listing("선화 모집", "2032-05-06")], nextCursor: null, hasMore: false, canModerate: false });
+    const { container } = renderBoard();
+
+    expect(screen.getByRole("link", { name: "올리기" }).getAttribute("href")).toBe("/collaborate/new");
+    const workflowSection = screen.getByTestId("collab-workflow-cards");
+    const cards = within(workflowSection).getAllByRole("button");
+    expect(cards).toHaveLength(3);
+    expect(cards.map((card) => card.getAttribute("data-testid"))).toEqual([
+      "collab-workflow-card-team",
+      "collab-workflow-card-commission",
+      "collab-workflow-card-available",
+    ]);
+
+    fireEvent.click(screen.getByTestId("collab-workflow-card-commission"));
+    expect(screen.getByTestId("collab-location").textContent).toBe("/collaborate?type=commission");
+    expect(screen.getByTestId("collab-workflow-card-commission").getAttribute("aria-pressed")).toBe("true");
+
+    const statsDisclosure = await screen.findByTestId("collab-stats-disclosure") as HTMLDetailsElement;
+    expect(statsDisclosure.open).toBe(false);
+    const guideDisclosure = screen.getByTestId("collab-guidelines-disclosure") as HTMLDetailsElement;
+    expect(guideDisclosure.open).toBe(false);
+    const auxDisclosure = screen.getByTestId("collab-aux-links-disclosure") as HTMLDetailsElement;
+    expect(auxDisclosure.open).toBe(false);
+    expect(container.querySelector("details details")).toBeNull();
+  });
 });

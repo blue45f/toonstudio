@@ -247,6 +247,14 @@ describe("StudioPublishPreflightPanel 원스톱 통합 프리플라이트 센터
     expect(screen.getByRole("combobox", { name: /^게시 목적지/ })).toBeTruthy();
   });
 
+  it("같은 웹툰 출고 형식에서 명시한 Tapas 목적지를 유지한다", () => {
+    const onProfileChange = vi.fn();
+    render(<StudioPublishPreflightPanel {...props({ profile: "tapas", onProfileChange })} />);
+    fireEvent.click(screen.getByTestId("publish-preflight-target-webtoon-platform"));
+    expect(onProfileChange).not.toHaveBeenCalled();
+    expect((screen.getByRole("combobox", { name: /^게시 목적지/ }) as HTMLSelectElement).value).toBe("tapas");
+  });
+
   it("기본값 채우기는 답변 항목만 채우고 명시 확인 체크박스는 건드리지 않는다", () => {
     const onComplianceChange = vi.fn();
     const onAiUsageChange = vi.fn();

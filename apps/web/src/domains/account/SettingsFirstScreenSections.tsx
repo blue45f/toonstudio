@@ -1,0 +1,159 @@
+import { ArrowRight, Bell, Briefcase, ChevronDown, ShieldCheck, Wand2 } from "lucide-react";
+import { Link } from "react-router-dom";
+
+import { RELATED_SETTINGS } from "./SettingsPageSubSections";
+
+import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
+
+const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
+  translateBilingualValueForActiveLocale("SettingsPage", ko, en);
+
+const CREATOR_QUICK_SETTINGS = [
+  {
+    to: "/settings/notifications",
+    icon: Bell,
+    ko: "알림",
+    en: "Alerts",
+    descKo: "댓글·협업·검수 알림 수신 항목 선택",
+    descEn: "Choose comment, collab, and review alerts",
+  },
+  {
+    to: "/settings/ai",
+    icon: Wand2,
+    ko: "AI 연결",
+    en: "AI",
+    descKo: "OpenRouter 키 · ZDR · 학습 거부 · 동의 전 차단",
+    descEn: "OpenRouter BYOK · ZDR, no training, consent-gated",
+  },
+  {
+    to: "/settings/role",
+    icon: Briefcase,
+    ko: "내 직군·작업환경",
+    en: "Role & workspace",
+    descKo: "맡은 공정과 스튜디오 기본 배치 맞춤",
+    descEn: "Match your role and default studio layout",
+  },
+] as const;
+
+const DISCLOSURE_SUMMARY_CLASS =
+  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden";
+
+/** 설정 첫 화면의 3개 핵심 설정 카드(settings-creator-quick-links 계약 유지). */
+export function SettingsQuickCards() {
+  return (
+    <nav
+      aria-label={bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
+      data-testid="settings-creator-quick-links"
+      className="mb-4 [word-break:keep-all]"
+    >
+      <p className="mb-2 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+        {bi("자주 쓰는 창작 설정 바로가기", "Quick creator settings")}
+      </p>
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        {CREATOR_QUICK_SETTINGS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.to}
+              to={item.to}
+              className="flex min-h-11 flex-col justify-between gap-1 rounded-2xl border border-line bg-card px-4 py-3 text-fg no-underline transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+            >
+              <span className="flex items-center justify-between gap-2 text-sm font-semibold text-fg">
+                <span className="inline-flex items-center gap-1.5">
+                  <Icon size={15} aria-hidden="true" className="shrink-0 text-accent" />
+                  <span>{bi(item.ko, item.en)}</span>
+                </span>
+                <ArrowRight size={14} aria-hidden="true" className="shrink-0 text-fg-2" />
+              </span>
+              <span className="text-xs leading-relaxed text-fg-2">
+                {bi(item.descKo, item.descEn)}
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+/** OpenRouter BYOK fail-closed 개인정보 보호 고지 및 관련 설정 화면 접힘 영역. */
+export function SettingsAiPrivacyDisclosure() {
+  return (
+    <details
+      data-testid="settings-ai-privacy-disclosure"
+      className="group mt-5 border-t border-line pt-2 [word-break:keep-all]"
+    >
+      <summary className={DISCLOSURE_SUMMARY_CLASS}>
+        <span className="inline-flex items-center gap-2">
+          <ShieldCheck size={15} aria-hidden="true" className="shrink-0 text-accent" />
+          <span>{bi("AI 연결 · OpenRouter 개인정보 보호 원칙", "AI & OpenRouter privacy guardrails")}</span>
+        </span>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="space-y-3 pb-3 pt-2 text-xs leading-relaxed text-fg-2">
+        <p className="m-0">
+          {bi(
+            "OpenRouter 개인 키(BYOK)는 ZDR·학습 거부(data_collection: deny)·저장 안 함(store: false)·자동 우회 차단(allow_fallbacks: false) 원칙을 지키며, 사용자가 직접 확인·동의하기 전에는 외부로 전송하지 않습니다.",
+            "OpenRouter BYOK stays fail-closed with ZDR, data_collection: deny, store: false, and allow_fallbacks: false. Nothing is sent before manual user confirmation.",
+          )}
+        </p>
+        <p className="m-0">
+          {bi(
+            "베타 기간에는 실결제 없이 무료(₩0)로 기본 스튜디오 기능을 쓸 수 있으며, 외부 AI 키 연결은 원할 때만 직접 설정합니다.",
+            "Core studio features remain ₩0 during beta with no checkout, and external AI keys stay strictly opt-in.",
+          )}
+        </p>
+        <Link
+          to="/settings/ai"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-raised px-3.5 text-xs font-semibold text-fg no-underline transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none [word-break:keep-all]"
+        >
+          <span>{bi("AI 연결 설정으로 이동", "Open AI connection settings")}</span>
+          <ArrowRight size={14} aria-hidden="true" />
+        </Link>
+      </div>
+    </details>
+  );
+}
+
+/** 나머지 계정·연동·멤버십 설정 링크는 하단 접힌 단일 깊이 <details>에 둔다. */
+export function SettingsRelatedLinksDisclosure() {
+  return (
+    <details
+      data-testid="settings-related-links-disclosure"
+      className="group mt-6 border-t border-line pt-2 [word-break:keep-all]"
+    >
+      <summary className={DISCLOSURE_SUMMARY_CLASS}>
+        <span className="inline-flex items-center gap-2">
+          <span>{bi("더 많은 설정 화면", "More settings pages")}</span>
+          <span className="rounded-full bg-raised px-2 py-0.5 text-xs font-semibold text-fg-2 tabular-nums">
+            {RELATED_SETTINGS.length}
+          </span>
+        </span>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          className="shrink-0 text-fg-2 transition-transform duration-150 group-open:rotate-180 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="flex flex-wrap gap-2 pb-3 pt-2">
+        {RELATED_SETTINGS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <Link
+              key={item.href}
+              to={item.href}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-raised px-3.5 text-xs font-semibold text-fg no-underline transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none [word-break:keep-all]"
+            >
+              <Icon size={14} aria-hidden="true" className="shrink-0 text-accent" />
+              <span>{bi(...item.label)}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </details>
+  );
+}

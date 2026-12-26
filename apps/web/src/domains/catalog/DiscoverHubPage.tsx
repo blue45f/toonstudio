@@ -27,7 +27,6 @@ import { GENRES } from "@/shared/lib/taxonomy";
 import { useApiResource } from "@/platform/use-api-resource";
 import { useDocumentTitle } from "@/shared/seo/use-document-title";
 
-import { DiscoverBelowFold } from "./DiscoverBelowFold";
 import { DiscoverCoverReel } from "./DiscoverCoverReel";
 import { GenrePictures } from "./GenrePictures";
 import { DiscoverQuickMatches } from "./DiscoverQuickMatches";
@@ -75,6 +74,8 @@ export function DiscoverHubPage() {
   const [query, setQuery] = useState(() => urlQuery);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const isComposingRef = useRef(false);
+  const [genresOpened, setGenresOpened] = useState(false);
+  const [moodPicksOpened, setMoodPicksOpened] = useState(false);
   const [memoryFinderOpened, setMemoryFinderOpened] = useState(false);
   const [moreToolsOpened, setMoreToolsOpened] = useState(false);
 
@@ -145,7 +146,11 @@ export function DiscoverHubPage() {
   return (
     <PageEntrance variant="rise">
     <Container size="wide" className="discover-hub-page min-w-0 py-3 sm:py-5 lg:py-6">
-      <div className="discover-hub-hero" data-searching={localMatches ? "true" : undefined}>
+      <div
+        className="discover-hub-hero"
+        data-first-screen-decision="discover"
+        data-searching={localMatches ? "true" : undefined}
+      >
         <SceneHead
           scene="lantern"
           size="strip"
@@ -188,30 +193,29 @@ export function DiscoverHubPage() {
                   className="discover-hub-search-clear">
                   <X size={15} aria-hidden="true" />
                 </button>
-              ) : <Search size={18} aria-hidden="true" className="shrink-0 text-fg-3" />}
+              ) : null}
             </label>
-            {query ? <button type="submit" aria-label={bt("작품 검색", "Search stories")} title={bt("검색", "Search")}
-              className="discover-hub-submit">
-              <Search size={20} strokeWidth={2} aria-hidden="true" />
-            </button> : null}
+            <button
+              type="submit"
+              data-primary-decision="discover-search"
+              aria-label={bt("작품 검색", "Search stories")}
+              className="discover-hub-submit"
+            >
+              <Search size={18} strokeWidth={2} aria-hidden="true" />
+              <span>{bt("검색", "Search")}</span>
+            </button>
           </form>
         </SceneHead>
 
         {localMatches ? null : (
           <>
             <DiscoverCoverReel snapshot={webtoonSnapshot} loading={home.loading} />
-            <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")} className="mt-4">
-              <GenrePictures
-                genres={GENRES}
-                label={bt("장르", "Genres")}
-                to={(genre) => `/explore?genre=${encodeURIComponent(genre)}`}
-                lead={4}
-              />
-            </nav>
             {hasHistory ? (
-              <Suspense fallback={null}>
-                <LazyDiscoverRecentShelf />
-              </Suspense>
+              <div className="mt-4">
+                <Suspense fallback={null}>
+                  <LazyDiscoverRecentShelf />
+                </Suspense>
+              </div>
             ) : null}
           </>
         )}
@@ -225,18 +229,6 @@ export function DiscoverHubPage() {
           <div className="flex min-w-0 flex-col gap-8">
             <Suspense fallback={<div className="h-[30rem]" role="status" aria-label={bt("작품을 불러오는 중", "Loading stories")} />}>
               <LazyDiscoverShelves snapshot={webtoonSnapshot} loading={home.loading} error={home.error} onRetry={home.reload} />
-              {hasStories ? (
-                <DiscoverBelowFold reserve="h-[30rem]">
-                  <div className="flex min-w-0 flex-col gap-8">
-                    <Suspense fallback={null}>
-                      <LazyDiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
-                    </Suspense>
-                    <Suspense fallback={<div aria-hidden="true" className="h-[30rem]" />}>
-                      <LazyDiscoverMoodTempoCurator snapshot={webtoonSnapshot} loading={home.loading} />
-                    </Suspense>
-                  </div>
-                </DiscoverBelowFold>
-              ) : null}
             </Suspense>
           </div>
         )}
@@ -247,6 +239,49 @@ export function DiscoverHubPage() {
           <NightMailExcerpt />
         )}
         <div className="space-y-3" data-testid="discover-bottom-tools">
+          <SiteDisclosure
+            id="discover-genres"
+            icon={SlidersHorizontal}
+            title={bt("장르별로 찾기", "Browse by genre")}
+            summary={bt("장르 그림을 골라 조건 탐색으로 바로 가요.", "Pick a genre picture to jump straight into Explore.")}
+            onToggle={(open) => {
+              if (open) setGenresOpened(true);
+            }}
+          >
+            {genresOpened ? (
+              <nav aria-label={bt("장르로 바로 찾기", "Jump in by genre")}>
+                <GenrePictures
+                  genres={GENRES}
+                  label={bt("장르", "Genres")}
+                  to={(genre) => `/explore?genre=${encodeURIComponent(genre)}`}
+                  lead={4}
+                />
+              </nav>
+            ) : null}
+          </SiteDisclosure>
+          {hasStories ? (
+            <SiteDisclosure
+              id="discover-mood-picks"
+              className="discover-hub-mood-disclosure"
+              icon={TrendingUp}
+              title={bt("기분·시간별 추천", "Picks by mood & reading time")}
+              summary={bt("지금 기분과 읽을 시간을 고르면 3편을 추려요.", "Choose your mood and reading time for 3 tailored picks.")}
+              onToggle={(open) => {
+                if (open) setMoodPicksOpened(true);
+              }}
+            >
+              {moodPicksOpened ? (
+                <div className="flex min-w-0 flex-col gap-6">
+                  <Suspense fallback={null}>
+                    <LazyDiscoverTasteOnboardingBanner hydrated={hydrated} ratedTitleCount={ratedTitleCount} />
+                  </Suspense>
+                  <Suspense fallback={<div role="status" aria-busy="true" className="skeleton h-40 rounded-xl" />}>
+                    <LazyDiscoverMoodTempoCurator snapshot={webtoonSnapshot} loading={home.loading} />
+                  </Suspense>
+                </div>
+              ) : null}
+            </SiteDisclosure>
+          ) : null}
           <SiteDisclosure
             id="memory-finder"
             icon={NotebookPen}

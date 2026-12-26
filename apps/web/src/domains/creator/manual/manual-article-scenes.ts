@@ -20,6 +20,7 @@ export const MANUAL_ARTICLE_SCENES: Readonly<Record<string, ArticleScenes>> = {
     steps: {
       "five-stage-serial-route": ["story", "model", "draw", "note", "post"],
       "plan-storyboard": ["desk", "calendar", "story", "seek"],
+      "next-episode": ["story", "note", "guide", "panel", "adjust"],
       "draw-color": ["model", "draw", "fill", "balloon"],
       "finish-publish": ["note", "press", "post"],
     },
@@ -29,6 +30,7 @@ export const MANUAL_ARTICLE_SCENES: Readonly<Record<string, ArticleScenes>> = {
     steps: {
       "beginner-four-step": ["shelf", "trace", "balloon", "press"],
       "add-cuts": ["guide", "panel", "speed", "chase"],
+      "page-cut-count": ["guide", "panel", "undo"],
       "first-panel": ["brush", "layer", "fill", "balloon", "share"],
     },
   },

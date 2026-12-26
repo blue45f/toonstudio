@@ -1,3 +1,5 @@
+import "./production-hub-i18n";
+
 import {
   ArrowRight,
   CalendarClock,

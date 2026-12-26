@@ -47,7 +47,16 @@ export function scriptFromEpisodePlan(plan: EpisodePlanWithSynopsis, ko: boolean
   }
   if (start && !body.includes(start)) parts.unshift(paragraph(start));
   if (end && !body.includes(end) && end !== start) parts.push(paragraph(end));
-  if (missing.length) parts.splice(Math.min(1, parts.length), 0, paragraph(missing.join("\n")));
+  if (missing.length) {
+    const events = paragraph(missing.join("\n"));
+    const only = parts.length === 1 ? parts[0] : null;
+    if (end && only?.text.endsWith(end)) {
+      // 한 장면에 도입과 마무리를 함께 적었을 때도 문장 중간을 자르지 않는다.
+      const before = only.text.slice(0, -end.length);
+      if (before.endsWith("\n") || /[.!?。！？]\s*$/u.test(before)) only.text = [before.trimEnd(), events.text, end].join("\n");
+      else parts.unshift(events);
+    } else parts.splice(1, 0, events);
+  }
   if (!parts.length) return null;
   const labels = ko ? ["도입", "전환", "마무리"] : ["Opening", "Turning point", "Closing"];
   const script = parts.map(({ text, heading }, i) => {
