@@ -22,6 +22,20 @@ test("Swift 빌드는 공유 scheme으로 SPM 패키지 그래프 전체를 한 
   assert.doesNotMatch(build.run, /\bSYMROOT=/u);
 });
 
+test("Swift 분석은 빌드 추적이 가능한 macOS 26 러너와 Xcode 26 툴체인을 먼저 선택한다", () => {
+  const analyzeSwift = workflow.jobs["analyze-swift"];
+  assert.equal(analyzeSwift["runs-on"], "macos-26");
+  const steps = analyzeSwift.steps;
+  const selectXcode = steps.find(({ name }) => name === "Select Xcode 26 toolchain");
+  const resolve = steps.find(({ name }) => name === "Resolve Swift packages");
+  const init = steps.find(({ name }) => name === "Initialize CodeQL");
+  assert.ok(selectXcode, "Select Xcode 26 toolchain 단계가 있어야 한다");
+  assert.match(selectXcode.run, /Xcode_26\*\.app/u);
+  assert.match(selectXcode.run, /xcode-select -s/u);
+  assert.ok(steps.indexOf(selectXcode) < steps.indexOf(resolve));
+  assert.ok(steps.indexOf(selectXcode) < steps.indexOf(init));
+});
+
 test("CodeQL은 더미 커밋 없이 main 기준 분석을 다시 실행할 수 있다", () => {
   assert.ok(Object.hasOwn(workflow.on, "workflow_dispatch"));
   assert.equal(Object.hasOwn(workflow.on, "push"), false);
