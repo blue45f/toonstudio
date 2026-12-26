@@ -37,6 +37,16 @@ describe("고른 컷에 넣는 3D 배경의 자리", () => {
     }
   });
 
+  it.each([548, 549])("맞춤 촬영의 정수 픽셀 높이 %i를 원고 높이로 다시 올림하지 않는다", height => {
+    const frame = cut({ width: 672, height: 360 });
+    const source = { width: 1024, height, bg3dScene: { output: { exportAspectRatio: 672 / 360 } } };
+    const image = place(source, plan([frame]), [frame]);
+    expect(image).toMatchObject({ x: frame.x, y: frame.y, width: 672, height: 360 });
+    const other = place({ ...source, height: 610 }, plan([frame]), [frame]);
+    expect(other.height).toBeGreaterThan(360);
+    expect(Math.abs(other.height - (other.width * 610) / 1024)).toBeLessThan(1);
+  });
+
   it("컷의 비율로 찍은 그림은 컷에 꼭 맞고, 컷이 저절로 자르므로 묶지 않는다", () => {
     const elements = [cut()];
     const image = place({ width: 960, height: 640 }, plan(elements), elements);

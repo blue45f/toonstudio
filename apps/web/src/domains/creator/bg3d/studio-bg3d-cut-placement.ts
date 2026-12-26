@@ -15,6 +15,7 @@ import type { El, FrameEl } from "../studio-element-model";
 import { translateCurrentBilingualValue } from "@/shared/lib/i18n-bilingual-copy";
 
 interface PictureSize {
+  readonly bg3dScene?: { readonly output: { readonly exportAspectRatio?: number | null } };
   readonly width: number;
   readonly height: number;
 }
@@ -36,9 +37,12 @@ function coverCut(image: CanvasImageElement, source: PictureSize, cut: FrameEl, 
   const bounds = studioBg3dTargetCut(cut);
   if (!bounds) return image;
   const scale = Math.max(bounds.width / source.width, bounds.height / source.height);
-  // 폭을 올림한 뒤 같은 폭으로 높이를 계산한다. 세로로 긴 그림도 분리 레이어의 종횡비 오차가 1px 미만이다.
-  const width = Math.ceil(source.width * scale - 1e-6);
-  const height = Math.ceil(width * (source.height / source.width) - 1e-6);
+  // 컷 비율에 맞춘 촬영도 픽셀 수는 정수다. 원고에서 다시 올림하면 672 × 360 컷이 361px로 늘어난다.
+  // 분리 레이어의 허용 오차 안에서만 원래 테두리를 쓰고, 다른 구도는 넘치는 가장자리를 자른다.
+  const match = source.bg3dScene?.output.exportAspectRatio === bounds.width / bounds.height
+    && Math.abs(bounds.width * source.height / source.width - bounds.height) < 1;
+  const width = match ? bounds.width : Math.ceil(source.width * scale - 1e-6);
+  const height = match ? bounds.height : Math.ceil(width * (source.height / source.width) - 1e-6);
   const [x, y] = [bounds.x + (bounds.width - width) / 2, bounds.y + (bounds.height - height) / 2];
   const isClipped = panelContainingBounds({ x, y, w: width, h: height }, elements)?.id === cut.id;
   return { ...image, x, y, width, height, ...(isClipped ? {} : { frameClipId: cut.id }) };

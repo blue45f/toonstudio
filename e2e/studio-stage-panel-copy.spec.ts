@@ -319,7 +319,9 @@ test.describe("터치 원고의 빈 컷", () => {
       const { original, copy } = checkCopy(before, after, second);
       expect(copy.stage.capturePolicy).toBe("background-only");
       expect(copy.scene.output.exportAspectRatio).toBeCloseTo(second.width / second.height, 5);
-      expect(copy.anchor.width / copy.anchor.height).toBeCloseTo(second.width / second.height, 2);
+      for (const layer of copy.layers) {
+        expect(layer).toMatchObject({ x: second.x, y: second.y, width: second.width, height: second.height });
+      }
       expect(copy.layers.every(layer => layer.frameClipId === second.id)).toBe(true);
       expect(copy.scene.nodes).toEqual(original.scene.nodes);
       expect(copy.scene.attachments.map(item => item.hash).sort()).toEqual(original.scene.attachments.map(item => item.hash).sort());
