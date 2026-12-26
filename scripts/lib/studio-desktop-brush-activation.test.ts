@@ -6,7 +6,9 @@ import { openStudioLayerNavigator } from "./studio-shell-interactions";
 
 vi.mock("./studio-shell-interactions", () => ({ openStudioLayerNavigator: vi.fn() }));
 
-function fixture({ visibleRail = true, propertiesSelected = false, lateClarity = false, inspectorVisible = propertiesSelected, focused = false } = {}) {
+function fixture({ visibleRail = true, propertiesSelected = false, lateClarity = false, inspectorVisible = propertiesSelected, focused = false }: {
+  visibleRail?: boolean; propertiesSelected?: boolean; lateClarity?: boolean; inspectorVisible?: boolean; focused?: boolean;
+} = {}) {
   const calls: string[] = [];
   const timeouts: number[] = [];
   let inspectorOpen = inspectorVisible;
