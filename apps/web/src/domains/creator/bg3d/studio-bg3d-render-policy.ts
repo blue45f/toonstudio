@@ -28,6 +28,15 @@ export function stageCaptureDisplayHold(h: StageCapture): AbortSignal | null {
   return insert && !insert.aborted ? insert : null;
 }
 
+/** 원고 적용을 시작하면 편집 화면의 신호와 분리한다. 안내선이 빠진 첫 화면을 그린 뒤에만 중복 제출을 줄인다. */
+export function stageSoftwareFrameOwner(h: StageCapture): "edit" | AbortSignal | undefined {
+  if (!h.isCapturing) return "edit";
+  const request = h.ltInsertAbortRef?.current?.signal;
+  if (!request || request.aborted || h.isQuadView || h.shotBatchProgress || h.framingPreviews?.copyFrame
+    || h.framingPreviews?.activePhotoSignal?.() || stageCaptureDisplayHold(h)) return;
+  return request;
+}
+
 export interface StudioBg3dRenderActivity {
   readonly modelAnimationPlaying: boolean;
   readonly physicsPlaying: boolean;

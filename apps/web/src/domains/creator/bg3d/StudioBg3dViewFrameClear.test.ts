@@ -143,7 +143,7 @@ describe("Studio BG3D View framebuffer clear", () => {
     };
     state.gl = gl;
     const tree = (enabled: boolean) => createElement(StrictMode, null,
-      createElement(StudioBg3dViewFrameClear, { limitSoftwareFrames: enabled }));
+      createElement(StudioBg3dViewFrameClear, { softwareFrameOwner: enabled ? "edit" : undefined }));
     const mounted = render(tree(true));
     expect(deferBusyStageDisplay(gl)).toBe(false);
     await Promise.resolve();
@@ -171,6 +171,31 @@ describe("Studio BG3D View framebuffer clear", () => {
     expect(restored.fenceSync).toHaveBeenCalledOnce();
   });
 
+  it("소프트웨어 화면에서 적용과 편집으로 전환할 때 각각 첫 화면을 그린 뒤 다음 화면을 합친다", async () => {
+    const context = {
+      SYNC_GPU_COMMANDS_COMPLETE: 0x9117, isContextLost: () => false,
+      fenceSync: vi.fn(() => ({})), deleteSync: vi.fn(), flush: vi.fn(),
+    };
+    const gl = {
+      isWebGLRenderer: true, domElement: document.createElement("canvas"),
+      getRenderTarget: () => null, getContext: () => context,
+    };
+    state.gl = gl;
+    const tree = (owner: "edit" | AbortSignal) => createElement(StudioBg3dViewFrameClear, { softwareFrameOwner: owner });
+    const mounted = render(tree("edit"));
+    const request = new AbortController();
+    for (const owner of ["edit", request.signal, "edit"] as const) {
+      mounted.rerender(tree(owner));
+      expect(deferBusyStageDisplay(gl)).toBe(false);
+      await Promise.resolve();
+      mounted.rerender(tree(owner));
+      expect(deferBusyStageDisplay(gl)).toBe(true);
+    }
+    mounted.unmount();
+    expect(context.fenceSync).toHaveBeenCalledTimes(3);
+    expect(context.deleteSync).toHaveBeenCalledTimes(3);
+  });
+
   it("clears color, depth, and stencil on every requested frame", () => {
     const setScissorTest = vi.fn();
     const clear = vi.fn();
@@ -187,7 +212,7 @@ describe("Studio BG3D View framebuffer clear", () => {
   it("runs before Drei View takes over the shared render loop", () => {
     expect(STUDIO_BG3D_VIEW_FRAME_CLEAR_PRIORITY).toBeLessThanOrEqual(0);
     const clearOwner = viewportSource.indexOf("<StudioBg3dViewFrameClear ");
-    expect(viewportSource).toContain('limitSoftwareFrames={softwareRenderer && bg3dFrameLoop === "demand" && !h.isCapturing}');
+    expect(viewportSource).toContain('softwareFrameOwner={softwareRenderer && bg3dFrameLoop === "demand" ? stageSoftwareFrameOwner(h) : undefined}');
     const firstView = viewportSource.indexOf("<View track={viewTopRef");
     const mainView = viewportSource.indexOf(
       '<View\n                    key="studio-bg3d-main-view"',

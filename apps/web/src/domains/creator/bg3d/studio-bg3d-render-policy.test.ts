@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   resolveStudioBg3dFrameLoop,
   stageCaptureDisplayHold,
+  stageSoftwareFrameOwner,
   type StudioBg3dRenderActivity,
 } from "./studio-bg3d-render-policy";
 
@@ -19,6 +20,25 @@ const TIME_VARYING_FLAGS = [
 ] as const;
 
 describe("Studio BG3D render policy", () => {
+  it("별도 화면을 그려야 하는 원고 적용만 요청 단위로 묶고 구도 촬영과 공유 인물 복사는 제외한다", () => {
+    const insert = new AbortController();
+    const scene = {
+      isCapturing: true, isQuadView: false, engineRuntime: { plan: { backend: "webgl2" } },
+      includeSharedCharactersInCapture: false, sharedCharacterCaptureElementIds: [],
+      framingPreviews: {}, shotBatchProgress: null, shotBatchAbortRef: { current: null }, ltInsertAbortRef: { current: insert },
+    };
+    expect(stageSoftwareFrameOwner({ ...scene, isCapturing: false })).toBe("edit");
+    expect(stageSoftwareFrameOwner(scene)).toBe(insert.signal);
+    expect(stageSoftwareFrameOwner({ ...scene, isQuadView: true })).toBeUndefined();
+    expect(stageSoftwareFrameOwner({ ...scene, ltInsertAbortRef: { current: null } })).toBeUndefined();
+    expect(stageSoftwareFrameOwner({ ...scene, shotBatchProgress: {} })).toBeUndefined();
+    expect(stageSoftwareFrameOwner({ ...scene, framingPreviews: { copyFrame: () => true } })).toBeUndefined();
+    expect(stageSoftwareFrameOwner({ ...scene, framingPreviews: { activePhotoSignal: () => insert.signal } })).toBeUndefined();
+    expect(stageSoftwareFrameOwner({ ...scene, includeSharedCharactersInCapture: true, sharedCharacterCaptureElementIds: ["actor"] })).toBeUndefined();
+    insert.abort();
+    expect(stageSoftwareFrameOwner(scene)).toBeUndefined();
+  });
+
   it("별도 카메라로 구도 사진을 만드는 동안 정적인 편집 화면을 반복해서 그리지 않는다", () => {
     const capture = new AbortController();
     const scene = {

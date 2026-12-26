@@ -64,7 +64,8 @@ export function limitStageSoftwareFrames(renderer: Display, gl: FenceContext, in
       return;
     }
     const cleared = clearFence();
-    if (!cleared || status === gl.WAIT_FAILED || status === gl.TIMEOUT_EXPIRED) release();
+    // 느린 장면에서도 다음 편집부터는 다시 한 프레임씩 제출한다. 신호 자체가 고장 난 경우에만 해제한다.
+    if (!cleared || status === gl.WAIT_FAILED) release();
     if (dirty) {
       dirty = false;
       invalidate();

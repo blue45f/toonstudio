@@ -10,13 +10,13 @@ import {
   syncStudioBg3dCanvasOrigin,
 } from "./studio-bg3d-view-frame-clear";
 
-export function StudioBg3dViewFrameClear({ limitSoftwareFrames }: { readonly limitSoftwareFrames?: boolean }) {
+export function StudioBg3dViewFrameClear({ softwareFrameOwner }: { readonly softwareFrameOwner?: "edit" | AbortSignal }) {
   const insertion = useContext(StudioBg3dInsertDisplayContext);
   const gl = useThree((state) => state.gl);
   const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(() => installStudioBg3dFrameBackpressure(gl, invalidate), [gl, invalidate]);
   useLayoutEffect(() => {
-    if (!limitSoftwareFrames || !isStudioBg3dWebGLDisplay(gl)) return;
+    if (!softwareFrameOwner || !isStudioBg3dWebGLDisplay(gl)) return;
     const canvas = gl.domElement;
     let release: (() => void) | undefined;
     const stop = () => {
@@ -43,7 +43,7 @@ export function StudioBg3dViewFrameClear({ limitSoftwareFrames }: { readonly lim
       canvas.removeEventListener("webglcontextrestored", start);
       stop();
     };
-  }, [gl, invalidate, limitSoftwareFrames]);
+  }, [gl, invalidate, softwareFrameOwner]);
   useFrame(({ gl, size, setSize }) => {
     syncStudioBg3dCanvasOrigin(gl.domElement, size, setSize);
     // 단일 뷰가 크기 변경 등으로 다시 그릴 때만 그리기 직전에 화면도 함께 지운다.

@@ -26,7 +26,7 @@ import { StudioBg3dPlacementControls } from "./StudioBg3dPlacementControls";
 import { StudioBg3dSmartPlacementButton } from "./StudioBg3dSmartPlacementButton";
 import { STUDIO_BG3D_COMPOSITION_GUIDE_MODES } from "./studio-bg3d-composition-guide";
 import { stageDisplayDpr, stageUsesSoftwareRenderer } from "./studio-bg3d-stage-display";
-import { stageCaptureDisplayHold } from "./studio-bg3d-render-policy";
+import { stageCaptureDisplayHold, stageSoftwareFrameOwner } from "./studio-bg3d-render-policy";
 import { StudioBg3dInsertDisplayContext } from "./studio-bg3d-insert-display";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
 import { StudioBg3dViewportReadinessOverlay } from "./StudioBg3dViewportReadinessOverlay";
@@ -261,7 +261,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false, onOpenProSuite
                     onFrameTimeChange={setEngineFrameTimeMs}
                   />
                   <StudioBg3dInsertDisplayContext.Provider value={displayHold}>
-                  <StudioBg3dViewFrameClear limitSoftwareFrames={softwareRenderer && bg3dFrameLoop === "demand" && !h.isCapturing} />
+                  <StudioBg3dViewFrameClear softwareFrameOwner={softwareRenderer && bg3dFrameLoop === "demand" ? stageSoftwareFrameOwner(h) : undefined} />
                   {effectiveIsQuadView ? (
                     <Fragment>
                       <View track={viewTopRef as unknown as React.RefObject<HTMLElement>}>

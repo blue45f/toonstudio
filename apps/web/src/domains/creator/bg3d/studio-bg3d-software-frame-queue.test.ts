@@ -86,8 +86,20 @@ describe("소프트웨어 렌더러의 편집 프레임", () => {
     expect(f.gl.deleteSync).toHaveBeenCalledOnce();
     expect(f.deferred()).toBe(false);
     await Promise.resolve();
+    // 시간이 오래 걸린 프레임 하나 때문에 이후의 모든 조작이 한꺼번에 쌓이면 안 된다.
+    expect(f.gl.fenceSync).toHaveBeenCalledTimes(2);
+    for (let i = 0; i < 120; i++) expect(f.deferred()).toBe(true);
+    vi.advanceTimersByTime(4_000);
+    expect(f.invalidate).toHaveBeenCalledTimes(2);
+    expect(f.gl.deleteSync).toHaveBeenCalledTimes(2);
     expect(vi.getTimerCount()).toBe(0);
-    expect(f.gl.fenceSync).toHaveBeenCalledOnce();
+    f.gl.clientWaitSync.mockReturnValue(0x911c);
+    expect(f.deferred()).toBe(false);
+    await Promise.resolve();
+    expect(f.deferred()).toBe(true);
+    vi.advanceTimersByTime(16);
+    expect(f.invalidate).toHaveBeenCalledTimes(3);
+    expect(vi.getTimerCount()).toBe(0);
     f.release();
   });
 
