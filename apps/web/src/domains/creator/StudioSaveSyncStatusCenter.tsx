@@ -146,6 +146,8 @@ export function StudioSaveSyncStatusCenter({
   const hasLocalReceipt = statusOverride ? status.lastSavedAt > 0 : journal.lastCheckpoint !== null;
   const canCloseAfterLocalSave = status.localDurable && hasLocalReceipt
     && status.pendingOperationsCount === 0 && status.cloudSyncStatus !== "pending";
+  const localSavePending = status.localDurable && !canCloseAfterLocalSave
+    && (status.pendingOperationsCount > 0 || status.cloudSyncStatus === "pending");
   if (status.pendingOperationsCount > 0) {
     peakPendingRef.current = Math.max(peakPendingRef.current, status.pendingOperationsCount);
   } else {
@@ -382,18 +384,22 @@ export function StudioSaveSyncStatusCenter({
             className={
               canCloseAfterLocalSave
                 ? "mt-2.5 flex items-center gap-1.5 rounded-lg border border-success/25 bg-success/10 px-2.5 py-2 text-xs font-medium leading-snug text-fg [word-break:keep-all]"
-                : "mt-2.5 flex items-center gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-2 text-xs font-medium leading-snug text-fg [word-break:keep-all]"
+                : localSavePending
+                  ? "mt-2.5 flex items-center gap-1.5 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-xs font-medium leading-snug text-fg [word-break:keep-all]"
+                  : "mt-2.5 flex items-center gap-1.5 rounded-lg border border-danger/30 bg-danger/10 px-2.5 py-2 text-xs font-medium leading-snug text-fg [word-break:keep-all]"
             }
           >
             {canCloseAfterLocalSave ? (
               <CheckCircle2 className="size-3.5 shrink-0 text-success" aria-hidden />
+            ) : localSavePending ? (
+              <Clock className="size-3.5 shrink-0 text-warn" aria-hidden />
             ) : (
               <TriangleAlert className="size-3.5 shrink-0 text-danger" aria-hidden />
             )}
             <span>
               {canCloseAfterLocalSave
                 ? bi("창을 닫아도 이 기기에 자동 보관돼요", "Saved automatically on this device even if you close the tab")
-                : status.localDurable && (status.pendingOperationsCount > 0 || status.cloudSyncStatus === "pending")
+                : localSavePending
                   ? bi("이 기기 저장이 끝난 뒤 창을 닫아 주세요", "Wait until local saving finishes before closing this tab")
                   : bi("이 기기 저장을 확인한 뒤 창을 닫아 주세요", "Check local saving before closing this tab")}
             </span>

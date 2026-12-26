@@ -174,7 +174,9 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
   const plan = useMemo(() => preview && preview.beats.length !== rawPlan.beats.length
     ? resizeAdaptationPlan(rawPlan, preview) : rawPlan, [preview, rawPlan]);
   if (!chapter) return null;
-  const chapterCount = currentBeats?.filter(beat => beat.sourceChapterId === chapter.id).length ?? 0;
+  const firstChapterId = development.chapters[0]?.id;
+  const chapterCount = currentBeats?.filter(beat => beat.sourceChapterId === chapter.id
+    || (!beat.sourceChapterId && chapter.id === firstChapterId)).length ?? 0;
   const unplanned = currentBeats !== undefined && !chapterCount
     && (development.chapters.length > 1 || currentBeats.length === 0 || currentBeats.some(beat => beat.sourceChapterId));
   const preferAppend = unplanned && currentPanelCount > 0;

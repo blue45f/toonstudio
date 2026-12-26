@@ -795,5 +795,6 @@ describe("drawing save purpose screen", () => {
     expect(screen.getByTestId("studio-save-reassurance-banner").textContent).toContain(
       "이 기기 저장이 끝난 뒤 창을 닫아 주세요",
     );
+    expect(screen.getByTestId("studio-save-reassurance-banner").className).toContain("border-warn/35");
   });
 });
