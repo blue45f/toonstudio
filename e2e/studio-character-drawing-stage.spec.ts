@@ -9,7 +9,7 @@ import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readi
 import { readStageSnapshot } from "./helpers/studio-linked-stage";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
 import {
-  createStudioStageJourney, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
+  createStudioStageJourney, openStageFilters, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 
 const PEN = "#ff00cf";
@@ -206,10 +206,17 @@ async function drawInk(page: Page, info: TestInfo, mobile: boolean, activate: Ac
   await activate(back);
 }
 
-async function pickActor(assistant: Locator) {
+async function closeMobileInspector(page: Page, activate: Activate) {
+  // 복원 직후에는 레이어 시트가 열린 상태일 수 있다. 시트를 닫아야 원고 메뉴도 터치할 수 있다.
+  const sheet = page.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
+  if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
+  await expect(sheet).toBeHidden();
+}
+
+async function pickActor(assistant: Locator, location: string) {
   const picker = assistant.getByRole("combobox", { name: "장면에서 편집할 물체" });
   await expect(picker.locator("option:enabled")).toHaveCount(2, { timeout: PREPARE });
-  await expect(picker.locator("option").filter({ hasText: "유리온실" })).toHaveCount(1);
+  await expect(picker.locator("option").filter({ hasText: location })).toHaveCount(1);
   const actor = picker.locator('option[value^="linked:"]');
   await expect(actor).toHaveCount(1);
   const key = await actor.getAttribute("value");
@@ -218,11 +225,11 @@ async function pickActor(assistant: Locator) {
   await expect(button(assistant.getByTestId("linked-cast-position"), "가로 +10 cm")).toBeEnabled({ timeout: PREPARE });
 }
 
-async function drawingSnapshot(page: Page, info: TestInfo, label: string) {
+async function drawingSnapshot(page: Page, info: TestInfo, label: string, location: string) {
   const saved = await readStageSnapshot(page, info, label);
   const { character, background } = saved.snapshot;
   expect(background.nodes).toHaveLength(1);
-  expect(background.nodes[0].name).toMatch(/유리온실/u);
+  expect(background.nodes[0].name).toContain(location);
   expect(character).toMatchObject({
     model: { source: "bundled" },
     characterDocumentId: expect.stringMatching(/^character:/u),
@@ -241,6 +248,7 @@ async function drawingSnapshot(page: Page, info: TestInfo, label: string) {
 
 for (const [width, height] of [[1440, 900], [375, 812]] as const) {
   const mobile = width === 375;
+  const location = mobile ? "유리온실" : "장미 온실 회랑";
   test.describe(width + "px 입체선과 헤어의 장면 배치", () => {
     test.use({
       viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile,
@@ -268,16 +276,25 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect(room).toBeHidden({ timeout: PREPARE });
           const dialog = stage(page);
           const assistant = await waitForStageAssistant(dialog, activate);
-          const jump = button(assistant, "장소 찾기");
-          await expect(jump).toBeEnabled({ timeout: PREPARE });
-          await activate(jump);
-          await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("유리온실");
-          const garden = assistant.getByTestId("scene-assistant-env-asset-grid")
-            .getByRole("button", { name: /햇살 드는 유리온실.*인물에 맞춰 배치/u });
-          await expect(garden).toBeEnabled({ timeout: PREPARE });
-          await activate(garden);
+          if (mobile) {
+            const jump = button(assistant, "장소 찾기");
+            await expect(jump).toBeEnabled({ timeout: PREPARE });
+            await activate(jump);
+            await assistant.getByRole("searchbox", { name: "배경 모델 검색" }).fill("유리온실");
+            const garden = assistant.getByTestId("scene-assistant-env-asset-grid")
+              .getByRole("button", { name: /햇살 드는 유리온실.*인물에 맞춰 배치/u });
+            await expect(garden).toBeEnabled({ timeout: PREPARE });
+            await activate(garden);
+          } else {
+            // ZIP에 원본을 함께 묶을 수 있는 웹툰 세트를 쓴다. 일반 배경의 파일 반출 제한은 그대로 유지한다.
+            const library = assistant.getByTestId("webtoon-stage-library");
+            await expect(library.getByRole("button", { name: "원고 인물 유지", exact: true })).toHaveAttribute("aria-pressed", "true");
+            await openStageFilters(library, activate);
+            await library.getByRole("searchbox", { name: "장면 검색" }).fill("유리 온실");
+            await activate(library.getByTestId("webtoon-stage-add-rose-hall"));
+          }
           await expect(assistant).toHaveAttribute("data-step", "arrange", { timeout: PREPARE });
-          await pickActor(assistant);
+          await pickActor(assistant, location);
           await activate(assistant.getByRole("button", { name: "3. 구도 잡기" }));
           const upper = assistant.getByTestId("stage-portrait-shots").getByRole("button", { name: /상반신 담기$/u });
           await expect(upper).toBeEnabled({ timeout: PREPARE });
@@ -293,7 +310,7 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         });
 
         const saved = await test.step("백업에서 가닥과 획 및 배경 연결을 확인하고 원고 저장", async () => {
-          const result = await drawingSnapshot(page, info, "placed");
+          const result = await drawingSnapshot(page, info, "placed", location);
           await page.screenshot({ path: info.outputPath("manuscript.png") });
           await saveDraft(page);
           const src = result.sheet.elements.find(item => item.id === result.snapshot.backgroundId)?.src;
@@ -317,16 +334,15 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await test.step("새 페이지에서 저장된 원고를 열고 온실과 얼굴의 선을 확인", async () => {
           await prepare(current, url);
           await waitForStudioPageRestored(current, saved.sheet);
-          const restored = await drawingSnapshot(current, info, "restored");
+          await closeMobileInspector(current, activate);
+          const restored = await drawingSnapshot(current, info, "restored", location);
           expect(restored.snapshot).toEqual(saved.snapshot);
           await selectStudioLayerThroughNavigator(current, saved.snapshot.backgroundId);
-          const sheet = current.locator('#studio-inspector[data-studio-mobile-sheet="true"]');
-          if (await sheet.isVisible()) await activate(sheet.locator('[data-inspector-control-id="panel.chrome.close"]'));
-          await expect(sheet).toBeHidden();
+          await closeMobileInspector(current, activate);
           await openTool(current, "bg3d");
           const assistant = await waitForStageAssistant(stage(current), activate);
           await activate(button(assistant, "2. 배치·포즈"));
-          await pickActor(assistant);
+          await pickActor(assistant, location);
           await expectInk(preview(assistant));
           await current.screenshot({ path: info.outputPath("reopened-stage.png") });
           const edit = button(assistant, "원본 캐릭터 편집");
