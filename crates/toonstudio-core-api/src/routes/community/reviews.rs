@@ -162,8 +162,6 @@ pub(super) fn handle_get_reviews(
             })
             .collect();
 
-        let ids: Vec<&str> = filtered_rows.iter().map(|r| r.user_id.as_str()).collect();
-        let profiles = state.domain_profiles(ids, false)?;
         let catalog_file = state.config.catalog_file.as_deref();
 
         let mut like_counts: HashMap<&str, usize> = HashMap::new();
@@ -173,86 +171,122 @@ pub(super) fn handle_get_reviews(
             }
         }
 
-        let mut joined: Vec<JoinedReview> = Vec::with_capacity(filtered_rows.len());
-        for row in filtered_rows {
-            let Some(title) = state.catalog.find_title(catalog_file, &row.title_id) else {
-                continue;
-            };
-            let prof = profiles.get(&row.user_id);
-            joined.push(JoinedReview {
-                id: row.id.clone(),
-                title_id: row.title_id.clone(),
-                user_id: row.user_id.clone(),
-                author: prof
-                    .and_then(|p| p.name.as_deref())
-                    .unwrap_or("익명")
-                    .to_string(),
-                avatar: prof
-                    .and_then(|p| p.avatar.as_deref())
-                    .unwrap_or("#7c5cfc")
-                    .to_string(),
-                rating_x10: row.rating_x10,
-                text: row.text.clone(),
-                tags: row.tags.clone(),
-                spoiler: row.spoiler,
-                likes: like_counts.get(row.id.as_str()).copied().unwrap_or(0),
-                created_at_ms: row.created_at_ms,
-                title,
+        let (total, avg, spoiler_pct, distinct_titles_count, top_reviewed, page_rows) =
+            state.catalog.snapshot_read(catalog_file, |snap| {
+                let mut matched: Vec<(&CommunityReviewRecord, usize, usize)> =
+                    Vec::with_capacity(filtered_rows.len());
+                let mut rating_sum = 0.0_f64;
+                let mut spoiler_count = 0_usize;
+                let mut by_title: HashMap<usize, usize> = HashMap::new();
+
+                for row in filtered_rows {
+                    let Some(&title_idx) = snap.by_id.get(row.title_id.as_str()) else {
+                        continue;
+                    };
+                    if snap.titles.get(title_idx).is_none() {
+                        continue;
+                    }
+                    let likes = like_counts.get(row.id.as_str()).copied().unwrap_or(0);
+                    rating_sum += f64::from(row.rating_x10) / 10.0;
+                    if row.spoiler {
+                        spoiler_count += 1;
+                    }
+                    *by_title.entry(title_idx).or_insert(0) += 1;
+                    matched.push((row, title_idx, likes));
+                }
+
+                // 통계는 전체 필터링 집합 기준으로 계산한다.
+                let total = matched.len();
+                let avg = if total > 0 {
+                    rating_sum / (total as f64)
+                } else {
+                    0.0
+                };
+                let spoiler_pct = if total > 0 {
+                    (((spoiler_count as f64) / (total as f64)) * 100.0).round() as u64
+                } else {
+                    0
+                };
+                let distinct_titles_count = by_title.len();
+                let mut top_entries: Vec<(&CatalogTitle, usize)> = by_title
+                    .into_iter()
+                    .filter_map(|(idx, c)| snap.titles.get(idx).map(|t| (t, c)))
+                    .collect();
+                top_entries.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.id.cmp(&b.0.id)));
+                top_entries.truncate(5);
+                let top_reviewed: Vec<Value> = top_entries
+                    .into_iter()
+                    .map(|(title, count)| json!({ "title": title, "count": count }))
+                    .collect();
+
+                // 동률은 created_at_ms DESC, id DESC로 결정적으로 고정한다.
+                matched.sort_by(|a, b| {
+                    let by_recent = || {
+                        b.0.created_at_ms
+                            .cmp(&a.0.created_at_ms)
+                            .then_with(|| b.0.id.cmp(&a.0.id))
+                    };
+                    match sort {
+                        "likes" => b.2.cmp(&a.2).then_with(by_recent),
+                        "high" => b.0.rating_x10.cmp(&a.0.rating_x10).then_with(by_recent),
+                        "low" => a.0.rating_x10.cmp(&b.0.rating_x10).then_with(by_recent),
+                        _ => by_recent(),
+                    }
+                });
+
+                let start = offset.min(matched.len());
+                let end = start.saturating_add(limit).min(matched.len());
+                let page_rows: Vec<(&CommunityReviewRecord, CatalogTitle, usize)> = matched
+                    [start..end]
+                    .iter()
+                    .filter_map(|&(row, title_idx, likes)| {
+                        snap.titles
+                            .get(title_idx)
+                            .cloned()
+                            .map(|title| (row, title, likes))
+                    })
+                    .collect();
+                (
+                    total,
+                    avg,
+                    spoiler_pct,
+                    distinct_titles_count,
+                    top_reviewed,
+                    page_rows,
+                )
             });
-        }
 
-        // 통계는 전체 필터링 집합 기준으로 계산한다.
-        let total = joined.len();
-        let avg = if total > 0 {
-            joined.iter().map(JoinedReview::rating_f64).sum::<f64>() / (total as f64)
-        } else {
-            0.0
-        };
-        let spoiler_count = joined.iter().filter(|r| r.spoiler).count();
-        let spoiler_pct = if total > 0 {
-            (((spoiler_count as f64) / (total as f64)) * 100.0).round() as u64
-        } else {
-            0
-        };
-        let distinct_titles_count = joined
-            .iter()
-            .map(|r| r.title.id.as_str())
-            .collect::<HashSet<_>>()
-            .len();
-        let mut by_title: HashMap<String, (CatalogTitle, usize)> = HashMap::new();
-        for r in &joined {
-            by_title
-                .entry(r.title.id.clone())
-                .and_modify(|(_, c)| *c += 1)
-                .or_insert_with(|| (r.title.clone(), 1));
-        }
-        let mut top_entries: Vec<(CatalogTitle, usize)> = by_title.into_values().collect();
-        top_entries.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.id.cmp(&b.0.id)));
-        top_entries.truncate(5);
-        let top_reviewed: Vec<Value> = top_entries
+        let ids: Vec<&str> = page_rows.iter().map(|(r, _, _)| r.user_id.as_str()).collect();
+        let profiles = state.domain_profiles(ids, false)?;
+        let start = offset.min(total);
+        let page: Vec<Value> = page_rows
             .into_iter()
-            .map(|(title, count)| json!({ "title": title, "count": count }))
+            .map(|(row, title, likes)| {
+                let prof = profiles.get(&row.user_id);
+                JoinedReview {
+                    id: row.id.clone(),
+                    title_id: row.title_id.clone(),
+                    user_id: row.user_id.clone(),
+                    author: prof
+                        .and_then(|p| p.name.as_deref())
+                        .unwrap_or("익명")
+                        .to_string(),
+                    avatar: prof
+                        .and_then(|p| p.avatar.as_deref())
+                        .unwrap_or("#7c5cfc")
+                        .to_string(),
+                    rating_x10: row.rating_x10,
+                    text: row.text.clone(),
+                    tags: row.tags.clone(),
+                    spoiler: row.spoiler,
+                    likes,
+                    created_at_ms: row.created_at_ms,
+                    title,
+                }
+                .to_json()
+            })
             .collect();
-
-        // 동률은 created_at_ms DESC, id DESC로 결정적으로 고정한다.
-        joined.sort_by(|a, b| {
-            let by_recent = || {
-                b.created_at_ms
-                    .cmp(&a.created_at_ms)
-                    .then_with(|| b.id.cmp(&a.id))
-            };
-            match sort {
-                "likes" => b.likes.cmp(&a.likes).then_with(by_recent),
-                "high" => b.rating_x10.cmp(&a.rating_x10).then_with(by_recent),
-                "low" => a.rating_x10.cmp(&b.rating_x10).then_with(by_recent),
-                _ => by_recent(),
-            }
-        });
-
-        let start = offset.min(joined.len());
-        let end = start.saturating_add(limit).min(joined.len());
-        let page: Vec<Value> = joined[start..end].iter().map(JoinedReview::to_json).collect();
-        let has_more = start + page.len() < joined.len();
+        let has_more = start + page.len() < total;
         let next_offset = has_more.then_some(start + page.len());
 
         Ok(json!({

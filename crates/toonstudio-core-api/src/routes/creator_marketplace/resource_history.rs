@@ -9,7 +9,7 @@ use super::commerce_and_projection::{
     project_owned_release, project_resource_record, AuthoritativeCatalogPricing,
 };
 use super::resources_catalog::{
-    absolute_heads_map, is_package_active, is_publisher_active, resolve_public_visible_resource,
+    is_package_active, is_publisher_active, package_head_for, resolve_public_visible_resource,
 };
 use super::semver_and_canon::is_valid_resource_key;
 use super::starter_catalog::{
@@ -167,11 +167,7 @@ pub fn handle_public_history(
             )
         })?;
         let profiles = load_marketplace_profiles(state, [anchor.publisher_id.as_str()], false)?;
-        let heads = absolute_heads_map(d);
-        let Some(head) = heads
-            .get(&package_key(&anchor.publisher_id, &anchor.package_id))
-            .copied()
-        else {
+        let Some(head) = package_head_for(d, &anchor.publisher_id, &anchor.package_id) else {
             return Err(not_found_code(
                 "creator_marketplace_history_anchor_not_found",
                 "릴리스 이력을 확인할 마켓 리소스를 찾지 못했어요.",
@@ -254,8 +250,7 @@ pub fn handle_get_identity(
             )
         })?;
         let profiles = load_marketplace_profiles(state, [rec.publisher_id.as_str()], false)?;
-        let heads = absolute_heads_map(d);
-        let head = heads.get(&package_key(&rec.publisher_id, &rec.package_id));
+        let head = package_head_for(d, &rec.publisher_id, &rec.package_id);
         let availability = if !is_package_active(d, &rec.publisher_id, &rec.package_id) {
             "moderator-hidden"
         } else if !is_publisher_active(&profiles, &rec.publisher_id) {

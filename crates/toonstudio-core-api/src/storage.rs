@@ -61,6 +61,9 @@ impl CoreStorage for InMemoryStorage {
     fn create_user(&self, user: UserRecord) -> Result<bool, StorageError> {
         crate::storage_inner::create_user(&self.inner, user)
     }
+    fn rollback_provisional_user(&self, user_id: &str) -> Result<bool, StorageError> {
+        crate::storage_inner::rollback_provisional_user(&self.inner, user_id)
+    }
     fn verify_user_email(&self, user_id: &str, verified_at: &str) -> Result<bool, StorageError> {
         crate::storage_inner::verify_user_email(&self.inner, user_id, verified_at)
     }
@@ -429,6 +432,13 @@ impl CoreStorage for InMemoryStorage {
             .read()
             .map(|g| g.traffic_events.clone())
             .unwrap_or_default()
+    }
+    fn with_traffic_events(&self, f: &mut dyn FnMut(&[TrafficEventRecord])) {
+        if let Ok(g) = self.inner.read() {
+            f(&g.traffic_events);
+        } else {
+            f(&[]);
+        }
     }
     fn check_rate_limit(&self, key: &str, limit: usize, window_ms: u64, now_ms: u64) -> bool {
         crate::storage_community_ops::check_rate_limit(&self.inner, key, limit, window_ms, now_ms)

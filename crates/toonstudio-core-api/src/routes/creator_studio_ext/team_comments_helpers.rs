@@ -12,7 +12,7 @@ use super::ledger::{
     StoredTeamCommentThread,
 };
 use super::{
-    has_control_chars, is_opaque_id, load_work_snapshot, private_no_store_json,
+    has_control_chars, is_opaque_id, load_work_access, private_no_store_json,
     require_auth_forbidden, WorkAccess,
 };
 use crate::crypto::{
@@ -436,7 +436,7 @@ pub(super) fn mark_read(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_auth_forbidden(ctx)?;
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.view {
         return Err(ApiError::forbidden(
@@ -473,7 +473,7 @@ pub(super) fn mark_all_read(
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
     let actor = require_auth_forbidden(ctx)?;
-    let work = load_work_snapshot(state, work_id, Some(actor))?
+    let work = load_work_access(state, work_id, Some(actor))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.view {
         return Err(ApiError::forbidden(

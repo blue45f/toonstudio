@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! 게시글·좋아요·신고·댓글 트리 핸들러(`/api/community/posts*` 9개 라우트).
 
+use std::collections::HashMap;
 use std::net::IpAddr;
 use std::sync::Mutex;
 
@@ -116,7 +117,14 @@ pub(super) fn handle_list_posts(
                 assert_cafe_content_access(data, slug, viewer_id, now_ms)?;
             }
         }
-        let accessible_cafes = accessible_cafe_slugs(data, viewer_id, now_ms);
+        let accessible_cafes = matches!(scope, "all" | "cafe")
+            .then(|| accessible_cafe_slugs(data, viewer_id, now_ms));
+        let mut reply_counts: HashMap<&str, usize> = HashMap::new();
+        for r in &data.post_replies {
+            if !blocked.contains(&r.user_id) {
+                *reply_counts.entry(r.post_id.as_str()).or_insert(0) += 1;
+            }
+        }
         let mut matched: Vec<(&CommunityPostRecord, usize)> = data
             .posts
             .iter()
@@ -126,7 +134,12 @@ pub(super) fn handle_list_posts(
             })
             .filter(|p| !mine_only || viewer_id == Some(p.user_id.as_str()))
             .filter(|p| kind.is_none_or(|k| p.kind == k))
-            .filter(|p| p.scope != "cafe" || accessible_cafes.contains(&p.target_id))
+            .filter(|p| {
+                p.scope != "cafe"
+                    || accessible_cafes
+                        .as_ref()
+                        .is_some_and(|set| set.contains(&p.target_id))
+            })
             .filter(|p| {
                 tag_filter.is_empty()
                     || p.tags.iter().any(|t| {
@@ -143,11 +156,7 @@ pub(super) fn handle_list_posts(
                     || p.target_label.to_lowercase().contains(&search)
             })
             .map(|p| {
-                let rc = data
-                    .post_replies
-                    .iter()
-                    .filter(|r| r.post_id == p.id && !blocked.contains(&r.user_id))
-                    .count();
+                let rc = reply_counts.get(p.id.as_str()).copied().unwrap_or(0);
                 (p, rc)
             })
             .filter(|(p, rc)| match &cursor {

@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! 스튜디오 생태계 도메인 영속 레코드, 상수, 시드 필터링 및 `StudioEcosystemLedger` 정의.
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
@@ -355,7 +355,7 @@ where
 
 fn deserialize_parties<'de, D>(
     deserializer: D,
-) -> Result<Vec<EcosystemPlazaPartyRecord>, D::Error>
+) -> Result<VecDeque<EcosystemPlazaPartyRecord>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -369,7 +369,7 @@ where
 
 fn deserialize_messages<'de, D>(
     deserializer: D,
-) -> Result<Vec<EcosystemPlazaMessageRecord>, D::Error>
+) -> Result<VecDeque<EcosystemPlazaMessageRecord>, D::Error>
 where
     D: Deserializer<'de>,
 {
@@ -387,13 +387,13 @@ pub struct StudioEcosystemLedger {
     #[serde(default, deserialize_with = "deserialize_assignments")]
     pub assignments: BTreeMap<String, RoleAssignmentRecord>,
     #[serde(default)]
-    pub audit_logs: Vec<SecurityAuditEntry>,
+    pub audit_logs: VecDeque<SecurityAuditEntry>,
     #[serde(default)]
     pub cafe_posts: Vec<EcosystemCafePostRecord>,
     #[serde(default, deserialize_with = "deserialize_parties")]
-    pub plaza_parties: Vec<EcosystemPlazaPartyRecord>,
+    pub plaza_parties: VecDeque<EcosystemPlazaPartyRecord>,
     #[serde(default, deserialize_with = "deserialize_messages")]
-    pub plaza_messages: Vec<EcosystemPlazaMessageRecord>,
+    pub plaza_messages: VecDeque<EcosystemPlazaMessageRecord>,
     #[serde(default)]
     pub plaza_presence: Vec<EcosystemPlazaPresenceRecord>,
     #[serde(default)]

@@ -148,6 +148,27 @@ pub(crate) fn create_user(
     Ok(true)
 }
 
+pub(crate) fn rollback_provisional_user(
+    inner: &RwLock<StoreInner>,
+    user_id: &str,
+) -> Result<bool, StorageError> {
+    let mut g = inner
+        .write()
+        .map_err(|_| StorageError::Unavailable("lock".into()))?;
+    let Some(user) = g.users_by_id.get(user_id) else {
+        return Ok(false);
+    };
+    if user.password_hash.is_some() || !user.linked_providers.is_empty() {
+        return Ok(false);
+    }
+    let email = user.email.clone();
+    g.users_by_id.remove(user_id);
+    if g.user_id_by_email.get(&email).map(String::as_str) == Some(user_id) {
+        g.user_id_by_email.remove(&email);
+    }
+    Ok(true)
+}
+
 pub(crate) fn verify_user_email(
     inner: &RwLock<StoreInner>,
     user_id: &str,

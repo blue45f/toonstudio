@@ -346,42 +346,44 @@ fn build_real_analytics(
     let mut ep_views: BTreeMap<u32, u64> = BTreeMap::new();
     let mut prev_ep_views: BTreeMap<u32, u64> = BTreeMap::new();
     let mut src_counts: HashMap<(String, String), u64> = HashMap::new();
-    for ev in storage.traffic_events_snapshot() {
-        if ev.kind != "page-view" || is_bot_event(&ev) {
-            continue;
-        }
-        let Some(ts) = parse_iso8601_ms(&ev.occurred_at) else {
-            continue;
-        };
-        let is_cur = ts >= start_i && ts < now_i;
-        let is_prev = ts >= prev_start_i && ts < start_i;
-        if !is_cur && !is_prev {
-            continue;
-        }
-        let matches = ev.path == detail_path || ev.path.starts_with(&read_prefix);
-        if !matches {
-            continue;
-        }
-        if ev.path == detail_path {
-            if is_cur {
-                detail_views += 1;
-            } else {
-                prev_detail_views += 1;
+    storage.with_traffic_events(&mut |events| {
+        for ev in events {
+            if ev.kind != "page-view" || is_bot_event(ev) {
+                continue;
             }
-        } else if let Ok(ep) = ev.path[read_prefix.len()..].parse::<u32>() {
-            if ep >= 1 {
-                let target = if is_cur {
-                    &mut ep_views
+            let Some(ts) = parse_iso8601_ms(&ev.occurred_at) else {
+                continue;
+            };
+            let is_cur = ts >= start_i && ts < now_i;
+            let is_prev = ts >= prev_start_i && ts < start_i;
+            if !is_cur && !is_prev {
+                continue;
+            }
+            let matches = ev.path == detail_path || ev.path.starts_with(&read_prefix);
+            if !matches {
+                continue;
+            }
+            if ev.path == detail_path {
+                if is_cur {
+                    detail_views += 1;
                 } else {
-                    &mut prev_ep_views
-                };
-                *target.entry(ep).or_insert(0) += 1;
+                    prev_detail_views += 1;
+                }
+            } else if let Ok(ep) = ev.path[read_prefix.len()..].parse::<u32>() {
+                if ep >= 1 {
+                    let target = if is_cur {
+                        &mut ep_views
+                    } else {
+                        &mut prev_ep_views
+                    };
+                    *target.entry(ep).or_insert(0) += 1;
+                }
+            }
+            if is_cur {
+                *src_counts.entry(event_source_and_medium(ev)).or_insert(0) += 1;
             }
         }
-        if is_cur {
-            *src_counts.entry(event_source_and_medium(&ev)).or_insert(0) += 1;
-        }
-    }
+    });
     let ep_nums: Vec<u32> = ep_views.keys().copied().collect();
     let mut ret_inputs = Vec::with_capacity(ep_nums.len());
     let mut ep_rows = Vec::with_capacity(ep_nums.len());

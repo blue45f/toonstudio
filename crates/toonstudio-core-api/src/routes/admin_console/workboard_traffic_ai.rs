@@ -38,8 +38,11 @@ pub(super) fn handle_get_traffic_overview(
     let body = run_ledger(state, ledger, true, |data| {
         let _actor = require_admin_actor(state, data, ctx, AdminAccessTier::Staff)?;
         let days = normalize_range_days(req.query_first("days"));
-        let events = state.storage.traffic_events_snapshot();
-        Ok(build_traffic_overview(&events, days, unix_timestamp_ms()))
+        let mut out = Value::Null;
+        state.storage.with_traffic_events(&mut |events| {
+            out = build_traffic_overview(events, days, unix_timestamp_ms());
+        });
+        Ok(out)
     })?;
     Ok(json_private_no_store(200, &body))
 }
@@ -54,13 +57,11 @@ pub(super) fn handle_get_traffic_web_vitals(
         let _actor = require_admin_actor(state, data, ctx, AdminAccessTier::Staff)?;
         let device_type = parse_web_vitals_device_type(req)?;
         let days = normalize_range_days(req.query_first("days"));
-        let events = state.storage.traffic_events_snapshot();
-        Ok(build_web_vitals_report(
-            &events,
-            days,
-            device_type,
-            unix_timestamp_ms(),
-        ))
+        let mut out = Value::Null;
+        state.storage.with_traffic_events(&mut |events| {
+            out = build_web_vitals_report(events, days, device_type, unix_timestamp_ms());
+        });
+        Ok(out)
     })?;
     Ok(json_private_no_store(200, &body))
 }
@@ -72,8 +73,11 @@ pub(super) fn handle_get_traffic_pulse(
 ) -> Result<HttpResponse, ApiError> {
     let body = run_ledger(state, ledger, true, |data| {
         let _actor = require_admin_actor(state, data, ctx, AdminAccessTier::Staff)?;
-        let events = state.storage.traffic_events_snapshot();
-        Ok(build_traffic_pulse(&events, unix_timestamp_ms()))
+        let mut out = Value::Null;
+        state.storage.with_traffic_events(&mut |events| {
+            out = build_traffic_pulse(events, unix_timestamp_ms());
+        });
+        Ok(out)
     })?;
     Ok(json_private_no_store(200, &body))
 }

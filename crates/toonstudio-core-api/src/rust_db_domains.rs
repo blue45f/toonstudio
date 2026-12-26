@@ -2,12 +2,11 @@
 
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::atomic::AtomicUsize;
 use toonstudio_rust_db::{DbValue, ToonDbError, TxnId};
 
 use crate::crypto::sha256_hex;
 use crate::rust_db_adapter::{persist_user_txn, upsert_kv_txn};
-use crate::rust_db_hydration::DbHandle;
+use crate::rust_db_hydration::{DbHandle, WriteFaultInjector};
 use crate::storage::InMemoryStorage;
 use crate::storage_domain_types::{
     CanonSnapshotRecord, CollectionMutationCommand, ComicWorldSnapshotRecord, MeCollectionRecord,
@@ -131,7 +130,7 @@ fn persist_collection_txn(
 
 pub(crate) fn update_user_profile_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     patch: UserProfilePatch,
@@ -155,7 +154,7 @@ pub(crate) fn update_user_profile_db(
 
 pub(crate) fn soft_delete_user_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     now_iso: &str,
@@ -182,7 +181,7 @@ pub(crate) fn soft_delete_user_db(
 
 pub(crate) fn upsert_me_review_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     input: MeReviewInput,
@@ -231,7 +230,7 @@ pub(crate) fn upsert_me_review_db(
 
 pub(crate) fn delete_me_review_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     title_id: &str,
@@ -268,7 +267,7 @@ pub(crate) fn delete_me_review_db(
 
 pub(crate) fn toggle_me_review_like_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     review_id: &str,
@@ -319,7 +318,7 @@ pub(crate) fn toggle_me_review_like_db(
 
 pub(crate) fn upsert_me_rating_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     title_id: &str,
@@ -363,7 +362,7 @@ pub(crate) fn upsert_me_rating_db(
 
 pub(crate) fn upsert_me_read_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     title_id: &str,
@@ -405,7 +404,7 @@ pub(crate) fn upsert_me_read_db(
 
 pub(crate) fn toggle_me_subscription_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     title_id: &str,
@@ -444,7 +443,7 @@ pub(crate) fn toggle_me_subscription_db(
 
 pub(crate) fn mutate_me_collection_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     cmd: CollectionMutationCommand,
@@ -552,7 +551,7 @@ struct MeUserBackup {
 
 pub(crate) fn merge_me_data_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     uid: &str,
     input: MeMergeInput,
@@ -663,7 +662,7 @@ pub(crate) fn merge_me_data_db(
 
 pub(crate) fn save_canon_characters_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     owner_id: &str,
     base_rev: i64,
@@ -695,7 +694,7 @@ pub(crate) fn save_canon_characters_db(
 
 pub(crate) fn save_comic_world_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     owner_id: &str,
     base_rev: i64,

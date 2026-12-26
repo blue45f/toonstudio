@@ -159,7 +159,23 @@ fn unseal_bytes(domain: &str, value: &Value, key: &[u8; 32]) -> Result<Vec<u8>, 
     let (tag, cipher) = rest.split_first_chunk::<16>().ok_or(StoreError)?;
     aes256_gcm_decrypt(key, iv, domain.as_bytes(), cipher, tag).ok_or(StoreError)
 }
+fn byte_multiset_fingerprint(bytes: &[u8]) -> (u64, u64) {
+    let (mut sum, mut xor) = (0_u64, 0_u64);
+    for &b in bytes {
+        let mixed = (u64::from(b) + 1).wrapping_mul(0x9e37_79b9_7f4a_7c15);
+        sum = sum.wrapping_add(mixed);
+        xor ^= mixed.rotate_left(17);
+    }
+    (sum, xor)
+}
+/// Assumes both slices were produced by canonical `serde_json::to_vec` from
+/// identical struct schemas, so equal JSON objects share length and byte multiset.
 fn json_bytes_equal(prev: &[u8], after: &[u8]) -> Result<bool, StoreError> {
+    if prev.len() != after.len()
+        || byte_multiset_fingerprint(prev) != byte_multiset_fingerprint(after)
+    {
+        return Ok(false);
+    }
     let prev_val: Value = serde_json::from_slice(prev).map_err(|_| StoreError)?;
     let after_val: Value = serde_json::from_slice(after).map_err(|_| StoreError)?;
     Ok(prev_val == after_val)

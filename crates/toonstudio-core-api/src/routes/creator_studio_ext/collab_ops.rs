@@ -5,7 +5,10 @@ use serde_json::{json, Value};
 use std::collections::HashSet;
 
 use super::super::CoreState;
-use super::{load_work_snapshot, parse_json_body, private_no_store_json, require_auth_forbidden};
+use super::{
+    load_work_access, load_work_full_snapshot, parse_json_body, private_no_store_json,
+    require_auth_forbidden,
+};
 use crate::crypto::{
     base64url_encode, format_iso8601_utc, hmac_sha256, random_uuid_v4, unix_timestamp_ms,
 };
@@ -80,7 +83,7 @@ pub(super) fn issue_offline_owner_receipt(
     let principal = ctx.auth_user.as_ref().ok_or_else(|| {
         with_guard_headers(ApiError::unauthorized(None, "로그인 세션을 확인해 주세요."))
     })?;
-    let work = load_work_snapshot(state, work_id, Some(&principal.user_id))?
+    let work = load_work_full_snapshot(state, work_id, Some(&principal.user_id))?
         .ok_or_else(|| with_guard_headers(ApiError::not_found("작품을 찾을 수 없어요.")))?;
     if work.owner_id != principal.user_id || work.access.role != Some("owner") {
         return Err(with_guard_headers(ApiError::forbidden(
@@ -398,7 +401,7 @@ pub(super) fn issue_ice_policy(
             }),
         ));
     }
-    let work = load_work_snapshot(state, work_id, Some(user_id))?
+    let work = load_work_access(state, work_id, Some(user_id))?
         .ok_or_else(|| ApiError::not_found("작품을 찾을 수 없어요."))?;
     if !work.access.view {
         let msg = if media_kind == "screen-share" {

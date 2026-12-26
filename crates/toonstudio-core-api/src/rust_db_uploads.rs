@@ -1,12 +1,11 @@
 //! `RustDbStorage` 청크 업로드 세션·청크 원자적 영속화 및 손상 청크 삭제 보조 모듈.
 
 use serde_json::Value;
-use std::sync::atomic::AtomicUsize;
 use toonstudio_rust_db::{DbValue, ToonDbError, TxnId};
 
 use crate::crypto::unix_timestamp_ms;
 use crate::rust_db_adapter::upsert_kv_txn;
-use crate::rust_db_hydration::DbHandle;
+use crate::rust_db_hydration::{DbHandle, WriteFaultInjector};
 use crate::storage::{CoreStorage, InMemoryStorage};
 use crate::storage_types::{StorageError, UploadChunkRecord, UploadSessionRecord};
 
@@ -117,7 +116,7 @@ fn remove_single_chunk_txn(
 
 pub(crate) fn create_upload_session_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     session: UploadSessionRecord,
 ) -> Result<UploadSessionRecord, StorageError> {
@@ -136,7 +135,7 @@ pub(crate) struct PutUploadChunkCmd<'a> {
 
 pub(crate) fn put_upload_chunk_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     cmd: PutUploadChunkCmd<'_>,
 ) -> Result<(bool, usize, u32, String), StorageError> {
@@ -198,7 +197,7 @@ pub(crate) fn put_upload_chunk_db(
 
 pub(crate) fn complete_upload_session_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     owner: &str,
     session_id: &str,
@@ -299,7 +298,7 @@ pub(crate) fn complete_upload_session_db(
 
 pub(crate) fn abort_upload_session_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     owner: &str,
     session_id: &str,
@@ -344,7 +343,7 @@ pub(crate) fn abort_upload_session_db(
 
 pub(crate) fn purge_expired_upload_sessions_db(
     db: &mut DbHandle,
-    fail: &AtomicUsize,
+    fail: &WriteFaultInjector,
     cache: &InMemoryStorage,
     now_ms: u64,
 ) -> Result<(Vec<String>, usize), StorageError> {

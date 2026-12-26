@@ -248,7 +248,7 @@ impl CreatorStudioExtLedger {
                 return false;
             }
         }
-        serde_json::to_vec(self).is_ok_and(|b| b.len() <= MAX_LEDGER_BYTES)
+        crate::routes::json_size_limit::json_within_byte_limit(self, MAX_LEDGER_BYTES)
     }
 
     pub(super) fn next_comment_seq(&mut self) -> u64 {
