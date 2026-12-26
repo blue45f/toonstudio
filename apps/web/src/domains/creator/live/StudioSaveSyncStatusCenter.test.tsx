@@ -741,6 +741,7 @@ describe("drawing save purpose screen", () => {
     fireEvent.click(screen.getByRole("button", { name: /저장 상태 열기/u }));
     const banner = screen.getByTestId("studio-save-reassurance-banner");
     expect(banner.textContent).toContain("창을 닫아도 이 기기에 자동 보관돼요");
+    expect(banner.className).toContain("bg-success/");
     expect(
       banner.compareDocumentPosition(screen.getByText("이 기기")) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).not.toBe(0);
@@ -752,9 +753,7 @@ describe("drawing save purpose screen", () => {
         journal={createJournalCheckpoint(createEmptyOperationJournal("reassurance-ok"), {})}
       />,
     );
-    expect(screen.getByTestId("studio-save-reassurance-banner").textContent).toContain(
-      "Saved automatically on this device even if you close the tab",
-    );
+    expect(banner.textContent).toContain("Saved automatically on this device even if you close the tab");
 
     useI18n.setState({ lang: "ko" });
     view.rerender(
@@ -771,30 +770,30 @@ describe("drawing save purpose screen", () => {
         }}
       />,
     );
-    expect(screen.getByTestId("studio-save-reassurance-banner").textContent).toContain(
-      "이 기기 저장을 확인한 뒤 창을 닫아 주세요",
-    );
-    expect(screen.getByTestId("studio-save-reassurance-banner").textContent).not.toContain(
-      "자동 보관돼요",
-    );
+    const failed = screen.getByTestId("studio-save-reassurance-banner");
+    expect(failed.textContent).toContain("이 기기 저장을 확인한 뒤 창을 닫아 주세요");
+    expect(failed.textContent).not.toContain("자동 보관돼요");
+    expect(failed.className).toContain("bg-danger/");
+    expect(failed.querySelector("svg.lucide-triangle-alert")).not.toBeNull();
+  });
 
-    view.rerender(
+  it.each([
+    [2, "pending"],
+    [2, "synced"],
+    [0, "pending"],
+  ] as const)("저장 대기 중에는 실패 표시 대신 시계와 경고색을 쓴다 (%i, %s)", (pendingOperationsCount, cloudSyncStatus) => {
+    render(
       <StudioSaveSyncStatusCenter
-        journal={createJournalCheckpoint(createEmptyOperationJournal("reassurance-pending"), {})}
-        statusOverride={{
-          documentId: "reassurance-pending",
-          localDurable: true,
-          pendingOperationsCount: 2,
-          lastSavedAt: 1_700_000_000_000,
-          lastCheckpointAt: 1_700_000_000_000,
-          cloudSyncStatus: "pending",
-          summaryText: "",
-        }}
+        journal={createJournalCheckpoint(createEmptyOperationJournal(status.documentId), {})}
+        statusOverride={{ ...status, pendingOperationsCount, cloudSyncStatus }}
       />,
     );
-    expect(screen.getByTestId("studio-save-reassurance-banner").textContent).toContain(
-      "이 기기 저장이 끝난 뒤 창을 닫아 주세요",
-    );
-    expect(screen.getByTestId("studio-save-reassurance-banner").className).toContain("border-warn/35");
+    fireEvent.click(screen.getByRole("button", { name: /저장 상태 열기/u }));
+    const pending = screen.getByTestId("studio-save-reassurance-banner");
+    expect(pending.textContent).toContain("이 기기 저장이 끝난 뒤 창을 닫아 주세요");
+    expect(pending.className).toContain("border-warn/35");
+    expect(pending.className).toContain("bg-warn/10");
+    expect(pending.className).not.toContain("danger");
+    expect(pending.querySelector("svg.lucide-clock.text-warn")).not.toBeNull();
   });
 });

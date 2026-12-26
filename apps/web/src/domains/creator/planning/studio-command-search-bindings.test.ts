@@ -9,6 +9,7 @@ import { createStudioCommandExecutionBindings, type StudioCommandExecutionBindin
 import { installStudioCommandKeys, subscribeStudioCommandKeys, studioCommandKeys } from "../shortcuts/studio-command-key-channel";
 import { STUDIO_COMMAND_CATALOG } from "../studio-command-catalog";
 import { searchStudio } from "../studio-command-search";
+import { readStudioCanvasFocusMode, setStudioCanvasFocusMode, STUDIO_CANVAS_FOCUS_MODE_STORAGE_KEY } from "../studio-shell/studio-canvas-focus-mode";
 import { studioSearchCommandBindings, studioSearchIndexWithMenuNames } from "./studio-command-search-bindings";
 import { studioDiscoverableSearchIndex } from "./studio-command-search-unavailability";
 
@@ -18,6 +19,33 @@ let stop = () => {};
 afterEach(() => { stop(); vi.restoreAllMocks(); });
 
 describe("검색에서 실행하는 명령", () => {
+  it.each([
+    ["표준 작업", "window.density-simple"],
+    ["전체 기능", "window.density-full"],
+    ["전체 레이아웃", "window.density-full"],
+  ])("집중 작업 뒤 검색에서 '%s' 선택 시 집중 캔버스를 해제한다", (label, commandId) => {
+    const commands = createStudioCommandExecutionBindings(studioMenuIn("ko", STUDIO_MENU_BASE_STATE));
+    const bindings = new Map(commands.map((row) => [row.commandId, row]));
+    const index = studioSearchIndexWithMenuNames(studioDiscoverableSearchIndex(), bindings);
+    const select = (query: string, expectedId: string) => {
+      const result = searchStudio(query, { kinds: ["command"] }, index).sections[0]?.results[0];
+      expect(result?.entry.id).toBe(expectedId);
+      const command = bindings.get(expectedId);
+      expect(command?.disabled).toBe(false);
+      command?.execute();
+    };
+
+    setStudioCanvasFocusMode("full-tools");
+    try {
+      select("집중 작업", "window.density-focus");
+      expect(readStudioCanvasFocusMode(window.localStorage)).toBe("focus");
+      select(label, commandId);
+      expect(readStudioCanvasFocusMode(window.localStorage)).toBe("full-tools");
+    } finally {
+      window.localStorage.removeItem(STUDIO_CANVAS_FOCUS_MODE_STORAGE_KEY);
+    }
+  });
+
   it("메뉴에 없던 선택 도구와 새 레이어를 단축키와 같은 길로 실행한다", async () => {
     const run = vi.fn();
     stop = installStudioCommandKeys(run);
