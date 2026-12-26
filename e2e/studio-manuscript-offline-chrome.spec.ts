@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { STUDIO_OFFLINE_AUTOMATION_EVENT } from "../apps/web/src/domains/creator/offline/studio-offline-automation";
 import { openStudioMainMenu } from "../scripts/lib/studio-shell-interactions";
 
+import { waitForStudioCanvasTools } from "./helpers/studio-canvas-entry";
 import { installGuestOfflineEnvironment } from "./helpers/studio-editor-a11y";
 
 import type { ServiceCapabilitiesReport } from "../apps/web/src/platform/service-capability-state";
@@ -13,6 +14,13 @@ test.beforeEach(async ({ page }) => {
   // 실제 원고 화면을 게스트로 열고, 각 검사의 연결 상태 응답은 뒤에서 구체적으로 등록한다.
   await installGuestOfflineEnvironment(page, { dismissStartDock: true });
 });
+
+/** 첫 조작에 배정한 시간 안에서 전체 도구를 표시하고 남은 시간만 돌려준다. */
+async function prepareManuscriptTools(page: Page, target: Locator, timeout = 60_000) {
+  const deadline = Date.now() + timeout;
+  await waitForStudioCanvasTools(page, target, timeout);
+  return Math.max(1, deadline - Date.now());
+}
 
 test.describe("모바일 원고 정보", () => {
   test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
@@ -23,7 +31,8 @@ test.describe("모바일 원고 정보", () => {
     await page.clock.setFixedTime(now);
     await page.goto("/studio/canvas", { waitUntil: "domcontentloaded" });
     const trigger = page.locator('[data-studio-mobile-document-trigger="true"]').filter({ visible: true });
-    await trigger.tap({ timeout: 120_000 });
+    const timeout = await prepareManuscriptTools(page, trigger, 120_000);
+    await trigger.tap({ timeout });
     const sheet = page.locator('[data-studio-drawing-task="document"][open]');
     const status = sheet.locator('[data-service-status-placement="modal-slot"]');
     const save = sheet.locator('[data-studio-document-popover-item="save-file"]');
@@ -74,7 +83,8 @@ async function openManuscriptHeader(page: Page, expectInitialSummaryVisible: boo
   const canvas = page.locator("[data-studio-canvas-viewport]").first();
   const summary = header.getByRole("button", { name: /^저장 상태 열기/ });
   const notice = summary.locator("[data-studio-offline-important=true]");
-  await page.locator("[data-studio-offline-panel][data-studio-offline-presentation=status-center]").waitFor({ state: "attached", timeout: 60_000 });
+  const timeout = await prepareManuscriptTools(page, header);
+  await page.locator("[data-studio-offline-panel][data-studio-offline-presentation=status-center]").waitFor({ state: "attached", timeout });
   await expect(canvas).toBeVisible();
   // 초기 복구 뒤 작화 도구가 선택되는 전환까지 끝내고 같은 편집 상태의 기준 좌표를 읽는다.
   await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 60_000 });
@@ -332,9 +342,9 @@ test("좁은 화면에서도 원고 스크롤 미리보기의 주요 조작을 �
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 812 });
   await page.goto("/studio/draft/scroll-preview-touch-targets?language=ko", { waitUntil: "domcontentloaded" });
-  await expect(page.locator("[data-studio-canvas-viewport]").first()).toHaveAttribute(
-    "data-studio-canvas-input-state", "ready", { timeout: 60_000 },
-  );
+  const canvas = page.locator("[data-studio-canvas-viewport]").first();
+  const timeout = await prepareManuscriptTools(page, canvas);
+  await expect(canvas).toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout });
   const file = await openStudioMainMenu(page, "file");
   await file.locator('[data-studio-menu-item-id="project"]').click();
   await page.getByRole("dialog", { name: "프로젝트 센터", exact: true })

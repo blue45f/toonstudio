@@ -468,6 +468,23 @@ async function dismissObservedPigmentExportError(page: Page, error: Locator) {
   await expect(error).toHaveCount(0);
 }
 
+async function seedAndReopenPigmentDraft(page: Page, route: string, key: string, draft: PageState) {
+  const moduleUrl = await resolveDurableStudioAutosaveModuleUrl(page);
+  expect(moduleUrl).not.toBeNull();
+  await page.goto("/studio", { waitUntil: "domcontentloaded" }); // 편집기 writer lease를 먼저 반환한다.
+  await seedDurableStudioAutosaveDocument(page, key, serializeStudioAutosave({ version: 2, savedAt: new Date().toISOString(),
+    currentPageId: draft.id, pagesList: [draft] }), moduleUrl);
+  await page.goto(route, { waitUntil: "domcontentloaded" });
+  const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
+  await restoreIfPrompted(page, () => warning.isVisible());
+  await waitForEditorSettled(page);
+  expect(currentKey(page)).toBe(key);
+  await expect(warning).toContainText("색이 달라질 수 있어요");
+  const before = await savedPage(page, key, draft.id);
+  expect(records(before.elements).some((element) => element.legacyPigmentArchive !== undefined)).toBe(false);
+  return { warning, before };
+}
+
 for (const version of [1, 2] as const) {
   test(`실제 V${version} 원고의 원본 다운로드·명시 전환·undo/redo·재열기·내보내기`, async ({ page }, testInfo) => {
     const errors: string[] = [];
@@ -477,18 +494,8 @@ for (const version of [1, 2] as const) {
     await page.goto(route, { waitUntil: "domcontentloaded" });
     await waitForEditorSettled(page);
     const key = currentKey(page);
-    const moduleUrl = await resolveDurableStudioAutosaveModuleUrl(page);
-    expect(moduleUrl).not.toBeNull();
-    await page.goto("/studio", { waitUntil: "domcontentloaded" }); // 편집기 writer lease를 먼저 반환한다.
-    await seedDurableStudioAutosaveDocument(page, key, serializeStudioAutosave({ version: 2, savedAt: new Date().toISOString(),
-      currentPageId: fixture.page.id, pagesList: [fixture.page] }), moduleUrl);
-    await page.goto(route, { waitUntil: "domcontentloaded" });
-    const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
-    await restoreIfPrompted(page, () => warning.isVisible());
-    await expect(warning).toContainText("색이 달라질 수 있어요");
-    const before = await savedPage(page, key, fixture.page.id);
+    const { warning, before } = await seedAndReopenPigmentDraft(page, route, key, fixture.page);
     expect(records(before.elements).find((element) => element.id === fixture.source.id)).toEqual(fixture.source);
-    expect(records(before.elements).some((element) => element.legacyPigmentArchive !== undefined)).toBe(false);
 
     const originalDownload = page.waitForEvent("download");
     await warning.getByRole("button", { name: "원본 파일 내려받기", exact: true }).click();
@@ -557,18 +564,8 @@ if (process.env.TOONSTUDIO_PIGMENT_CLIP_CONTRAST === "1") {
       await waitForEditorSettled(page);
       const originalUrl = page.url();
       const key = currentKey(page);
-      const moduleUrl = await resolveDurableStudioAutosaveModuleUrl(page);
-      expect(moduleUrl).not.toBeNull();
-      await page.goto("/studio", { waitUntil: "domcontentloaded" }); // 편집기 writer lease를 먼저 반환한다.
-      await seedDurableStudioAutosaveDocument(page, key, serializeStudioAutosave({ version: 2, savedAt: new Date().toISOString(),
-        currentPageId: fixture.page.id, pagesList: [fixture.page] }), moduleUrl);
-      await page.goto(route, { waitUntil: "domcontentloaded" });
-      const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
-      await restoreIfPrompted(page, () => warning.isVisible());
-      await expect(warning).toContainText("색이 달라질 수 있어요");
-      const before = await savedPage(page, key, fixture.page.id);
+      const { warning, before } = await seedAndReopenPigmentDraft(page, route, key, fixture.page);
       expect(records(before.elements).find((element) => element.id === source.id)).toEqual(source);
-      expect(records(before.elements).some((element) => element.legacyPigmentArchive !== undefined)).toBe(false);
 
       const originalDownload = page.waitForEvent("download");
       await warning.getByRole("button", { name: "원본 파일 내려받기", exact: true }).click();
