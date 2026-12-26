@@ -83,6 +83,8 @@ import { StudioExportPrimaryActionBar } from "./StudioExportPrimaryActionBar";
 import { StudioExportProvenanceOptions } from "./StudioExportProvenanceOptions";
 import { StudioSliceBoundaryInspector, type StudioResolvedPresetSlices } from "./StudioSliceBoundaryInspector";
 import { exportMenuText } from "./studio-export-menu-i18n";
+import { useStudioExportRightsGate } from "./studio-export-destinations";
+import type { PreflightAssetLicense } from "./studio-commercial-preflight-gate";
 
 import { cx } from "@/shared/lib/cx";
 import { translateBilingualValueForActiveLocale } from "@/shared/lib/i18n-bilingual-copy";
@@ -185,12 +187,11 @@ export interface StudioExportMenuPanelProps {
   sourceWorkId?: string | null;
   /** SPA host가 제공하면 전체 새로고침 없이 게시 명령 센터로 이동한다. */
   onNavigateToPublish?: (href: string) => void;
+  rightsAssets?: readonly PreflightAssetLicense[];
+  onOpenRightsFix?: () => void;
   /** Additional delivery formats share this panel's selection, preflight, and capture lock. */
-  renderPrimaryExport?: (context: StudioExportMenuPackageContext) => ReactNode;
-  renderAdditionalExports?: (context: StudioExportMenuPackageContext) => ReactNode;
-  externalCancellableBusy?: boolean;
-  onRequestCloseAndReturn?: () => void;
-  onWorkspaceAbortNotice?: (message: string) => void;
+  renderPrimaryExport?: (context: StudioExportMenuPackageContext) => ReactNode; renderAdditionalExports?: (context: StudioExportMenuPackageContext) => ReactNode;
+  externalCancellableBusy?: boolean; onRequestCloseAndReturn?: () => void; onWorkspaceAbortNotice?: (message: string) => void;
 }
 
 export function StudioExportMenuPanel({
@@ -201,10 +202,12 @@ export function StudioExportMenuPanel({
   onDownloadCurrentPage, capturePagesForPreset, capturePagesForIndices, exportPresetSlicesFromDocument,
   exportCurrentPageToSvg, exportCurrentPageToVectorPdf, exportCurrentPageToInkMl,
   exportCurrentPageToWillV1, exportCurrentPageToPsd, exportCurrentPageToRasterInterchange,
-  sourceWorkId = null, onNavigateToPublish, renderAdditionalExports, renderPrimaryExport,
+  sourceWorkId = null, onNavigateToPublish, rightsAssets, onOpenRightsFix, renderAdditionalExports, renderPrimaryExport,
   externalCancellableBusy = false, onRequestCloseAndReturn, onWorkspaceAbortNotice,
 }: StudioExportMenuPanelProps) {
   const dialoguePages = useStudioExportedPages(documentPages);
+  const activePreviewPage = dialoguePages?.[activePageIndex] ?? dialoguePages?.[0] ?? null;
+  const rightsGate = useStudioExportRightsGate(documentPages, activePreviewPage, rightsAssets);
   const [panelDeliveryBusy, setPanelDeliveryBusy] = useState(false);
   const isExporting = parentExporting || panelDeliveryBusy;
   const cancelCtrl = useStudioExportCancelController({
@@ -471,10 +474,7 @@ export function StudioExportMenuPanel({
   }
 
   async function preparePublishingHandoff() {
-    if (
-      publishHandoffBusy || presetBusy || pdfBusy || vectorPdfBusy || svgBusy || psdBusy ||
-      openRasterBusy || archiveBusy !== null || contactBusy || isExporting
-    ) return;
+    if (rightsGate.blocked || publishHandoffBusy || presetBusy || pdfBusy || vectorPdfBusy || svgBusy || psdBusy || openRasterBusy || archiveBusy !== null || contactBusy || isExporting) return;
     const ctrl = cancelCtrl.beginJob("게시 원고 준비");
     setPublishHandoffBusy(true);
     setPublishHandoffStatus({ tone: "info", text: frozenStatusText("studio.frozenStatus.export.handoffPreparing", "선택한 원고를 게시 화면용으로 준비하고 있어요...") });
@@ -950,7 +950,7 @@ export function StudioExportMenuPanel({
   // 규격 선택 → 캡처 → 리샘플·분할 → 순차 다운로드까지 한 번에 실행.
   // scope "all"은 패키지 페이지 범위를 존중(전체 문서가 아닌 선택 범위 가능).
   async function runPresetSliceExport(scope: PresetExportScope, mode: "fresh" | "resume" = "fresh") {
-    if (!selectedPreset || presetBusy || pdfBusy || psdBusy || svgBusy || contactBusy || (archiveBusy !== null || vectorPdfBusy)) return;
+    if (!selectedPreset || rightsGate.blocked || presetBusy || pdfBusy || psdBusy || svgBusy || contactBusy || (archiveBusy !== null || vectorPdfBusy)) return;
     const sessionKey = presetResumeSessionKey(scope);
     const skipSliceIndices =
       mode === "resume" && partialSliceResume?.key === sessionKey
@@ -1039,40 +1039,30 @@ export function StudioExportMenuPanel({
     }
   }
 
-  const activePreviewPage = dialoguePages?.[activePageIndex] ?? dialoguePages?.[0] ?? null;
+  const canExportNow = packagePreflight.canExport && !rightsGate.blocked;
   const packageContext: StudioExportMenuPackageContext = {
-    pageIndices: packagePreflight.pageIndices,
-    canExport: packagePreflight.canExport,
+    pageIndices: packagePreflight.pageIndices, canExport: canExportNow,
     busy: isExporting || publishHandoffBusy || presetBusy || pdfBusy || svgBusy || psdBusy || openRasterBusy || contactBusy || archiveBusy !== null || vectorPdfBusy,
-    rangeLabel: exportRangeLabel,
-    cancelSignal: cancelCtrl.externalCancelSignal,
-    capturePages: () => captureMultiPageExportCanvases(),
+    rangeLabel: exportRangeLabel, cancelSignal: cancelCtrl.externalCancelSignal, capturePages: () => captureMultiPageExportCanvases(),
   };
 
   const rangeNeedsAttention = Boolean(initialUrlSelection?.usePageSelection) || (!packagePreflight.canExport && nonPrintDpiErrors.length > 0);
   // Always fixed (never absolute): menubar uses overflow-x-auto which clips absolute
   // children to the chrome row — File → 내보내기 then looked like a dead click.
   return (
-    <div
-      data-studio-export-menu-panel="true"
-      className="fixed inset-x-2 top-2 z-[100] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] w-auto overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-3 pb-4 shadow-2xl sm:inset-x-auto sm:right-3 sm:top-12 sm:max-h-[calc(100dvh-4.5rem)] sm:w-80"
-    >
+    <div data-studio-export-menu-panel="true" className="fixed inset-x-2 top-2 z-[100] max-h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)] w-auto overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-3 pb-4 shadow-2xl sm:inset-x-auto sm:right-3 sm:top-12 sm:max-h-[calc(100dvh-4.5rem)] sm:w-80">
       <StudioExportSheetHeader titleId={sheetTitleId} onClose={onRequestCloseAndReturn} />
       <StudioExportInFlightCancelBar
-        activeJob={cancelCtrl.activeJob}
-        externalBusy={externalCancellableBusy}
-        cancelledSummary={cancelCtrl.cancelledSummary}
-        canReturnToWorkspace={typeof onRequestCloseAndReturn === "function"}
-        onCancel={() => { cancelCtrl.cancelActiveExport({ returnToWorkspace: false }); }}
-        onCancelAndReturn={() => { cancelCtrl.cancelActiveExport({ returnToWorkspace: true }); }}
-        onReturnToWorkspace={onRequestCloseAndReturn}
-        onDismissCancelled={cancelCtrl.dismissCancelledSummary}
+        activeJob={cancelCtrl.activeJob} externalBusy={externalCancellableBusy} cancelledSummary={cancelCtrl.cancelledSummary}
+        canReturnToWorkspace={typeof onRequestCloseAndReturn === "function"} onCancel={() => { cancelCtrl.cancelActiveExport({ returnToWorkspace: false }); }}
+        onCancelAndReturn={() => { cancelCtrl.cancelActiveExport({ returnToWorkspace: true }); }} onReturnToWorkspace={onRequestCloseAndReturn} onDismissCancelled={cancelCtrl.dismissCancelledSummary}
       />
       <StudioExportBasicOptions
-        canvasWidth={canvasWidth} canvasHeight={canvasHeight}
-        exportScale={exportScale} exportFormat={exportFormat} exportTransparent={exportTransparent}
-        watermark={watermark} isExporting={isExporting} busy={packageContext.busy}
-        activePage={activePreviewPage} documentPages={documentPages} headingId={sheetTitleId} downloadRef={downloadRef} quality={quality}
+        canvasWidth={canvasWidth} canvasHeight={canvasHeight} exportScale={exportScale} exportFormat={exportFormat} exportTransparent={exportTransparent}
+        watermark={watermark} isExporting={isExporting} busy={packageContext.busy} activePage={activePreviewPage} documentPages={documentPages}
+        headingId={sheetTitleId} downloadRef={downloadRef} quality={quality} exportPresetId={exportPresetId} geometryPresetId={geometryPresetId} geometryDpi={geometryDpi}
+        sourceWorkId={sourceWorkId} rightsAssets={rightsAssets} onApplyGeometryPreset={applyGeometryPreset} onNavigateToPublish={onNavigateToPublish} onOpenRightsFix={onOpenRightsFix}
+        onExportPsd={exportCurrentPageToPsd ? () => void runPsdExport() : undefined} onRunWebtoonSlice={selectedPreset ? () => void runPresetSliceExport(pageCount > 1 ? "all" : "current", "fresh") : undefined}
         {...{ setExportScale, setExportFormat, setExportTransparent, setExportPresetId, setWatermark, onCopyToClipboard }}
         moreOpen={rangeNeedsAttention} changedSettings={[usePageSelection || exportRangeIsPartial, exportPresetId !== null, geometryPresetId !== null, pdfPrintSpec.enabled, bookLayoutSpec.enabled, includeDialogueTxt]}
         front={pageCount > 1 ? renderPrimaryExport?.(packageContext) : undefined}
@@ -1694,7 +1684,7 @@ export function StudioExportMenuPanel({
         <button
           type="button"
           onClick={() => void preparePublishingHandoff()}
-          disabled={!packagePreflight.canExport || publishHandoffBusy || presetBusy || pdfBusy || vectorPdfBusy || svgBusy || psdBusy || openRasterBusy || archiveBusy !== null || contactBusy || isExporting}
+          disabled={!canExportNow || publishHandoffBusy || presetBusy || pdfBusy || vectorPdfBusy || svgBusy || psdBusy || openRasterBusy || archiveBusy !== null || contactBusy || isExporting}
           className="mt-2 flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-accent/60 bg-accent-soft px-3 text-xs font-bold text-fg transition-colors hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-45"
         >
           {publishHandoffBusy ? <Loader2 size={14} className="animate-spin" aria-hidden /> : <Send size={14} aria-hidden />}
@@ -1762,9 +1752,7 @@ export function StudioExportMenuPanel({
             <button
               type="button"
               onClick={() => void runPresetSliceExport("current", "fresh")}
-              disabled={
-                presetBusy || pdfBusy || psdBusy || svgBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)
-              }
+              disabled={rightsGate.blocked || presetBusy || pdfBusy || psdBusy || svgBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)}
               className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border border-accent/30 bg-accent/10 px-2 text-xs font-semibold text-accent transition-colors hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-50"
               title={`현재 페이지를 ${selectedPreset.label} 규격(폭 리샘플·세로 분할)으로 저장`}
             >
@@ -1774,10 +1762,7 @@ export function StudioExportMenuPanel({
               <button
                 type="button"
                 onClick={() => void runPresetSliceExport("all", "fresh")}
-                disabled={
-                  !packagePreflight.canExport || openRasterBusy ||
-                  presetBusy || pdfBusy || psdBusy || svgBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)
-                }
+                disabled={!canExportNow || openRasterBusy || presetBusy || pdfBusy || psdBusy || svgBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)}
                 className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
                 title={resolveJosa`${exportRangeLabel}(${exportRangeCount}장)을(를) 이어 붙여 ${selectedPreset.label} 규격으로 나눠 저장`}
               >
@@ -1828,7 +1813,7 @@ export function StudioExportMenuPanel({
       </StudioExportSection>
       </StudioExportBasicOptions>
       {onDownloadCurrentPage ? <StudioExportPrimaryActionBar exportFormat={exportFormat} exportTransparent={exportTransparent} activePage={activePreviewPage}
-        isExporting={isExporting} locked={packageContext.busy} buttonRef={downloadRef} onDownload={onDownloadCurrentPage} /> : null}
+        isExporting={isExporting} locked={packageContext.busy || rightsGate.blocked} buttonRef={downloadRef} onDownload={onDownloadCurrentPage} /> : null}
     </div>
   );
 }
