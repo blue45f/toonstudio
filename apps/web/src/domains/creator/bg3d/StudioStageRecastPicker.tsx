@@ -236,8 +236,8 @@ function RecastChoices({ current, drawing, currentHash, h, onExpressionChange, i
             "하이파이브에 맞춰 두 사람의 팔과 손, 시선, 간격을 다시 조절해요. 맞댄 손이나 자세를 직접 수정했다면 교체하지 않아요.",
             "Both characters’ arms, hands, gaze and spacing will adjust for the high five. Changes to the touching hands or pose will block the swap.",
           ) : bt(
-            "배역 두 명이 보여야 하이파이브를 유지할 수 있어요. 두 사람의 잠금과 손 소품을 확인하세요. 자세를 바꿔도 된다면 ‘서기’를 누르고 ‘손 모양’에서 맞댄 손을 골라 ‘손가락 초기화’를 누르세요.",
-            "High fives need two visible, unlocked characters with no held props. To leave the high five, choose Stand, then select the touching hand in Hand poses and choose Reset fingers.",
+            "하이파이브를 유지하려면 맞댄 두 배역만 보이게 하세요. 두 사람의 잠금과 손 소품도 확인하세요. 자세를 바꿔도 된다면 ‘서기’를 누르고 ‘손 모양’에서 맞댄 손을 골라 ‘손가락 초기화’를 누르세요.",
+            "Keep only the high-five pair visible, unlock both characters and detach any held props. To leave the high five, choose Stand, then select the touching hand in Hand poses and choose Reset fingers.",
           )}
         </p>}
         {canChoose && !issue && <>

@@ -187,6 +187,13 @@ describe("장면에서 선택한 인물의 배역 교체", () => {
       highFivePartner: { id: partner.id, modelId: partner.modelId, hash: partnerHash },
     }]);
     expect(stageRecastFailure(props.onSpawn.mock.calls[0][0][0], ko => ko)).toContain("하이파이브");
+    const extras = models.map(model => ({ ...model, id: "other-" + model.id, visible: false }));
+    const cast = (visible: boolean) => ({ ...h, customModels: [...models, ...extras.map(item => ({ ...item, visible }))] });
+    rerender(<StudioStageRecastPicker {...props} h={cast(true)} profile="mobile" />);
+    expect(screen.queryByRole("toolbar")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("맞댄 두 배역만");
+    rerender(<StudioStageRecastPicker {...props} h={cast(false)} profile="mobile" />);
+    expect(screen.getByRole("toolbar")).toBeTruthy();
     rerender(<StudioStageRecastPicker {...props} h={{ ...h, customModels: [actor, { ...partner, locked: true }] }} profile="mobile" />);
     expect(screen.queryByRole("toolbar")).toBeNull();
     expect(screen.queryByRole("searchbox")).toBeNull();
