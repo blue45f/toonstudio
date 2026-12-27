@@ -125,6 +125,14 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
         await expect(wheel).toHaveAccessibleName(/도예 물레/u);
         await expect.poll(() => wheel.locator("img").evaluate(img => img instanceof HTMLImageElement && img.naturalWidth > 0)).toBe(true);
         await expect(wheel).toContainText("CC BY 4.0");
+        // 편집용 빈 바닥이 대부분을 차지하지 않도록 첫 책상의 나뭇결을 실제 뷰포트에서 잰다.
+        const worktop = await renderedStageSample(canvas, undefined, PREPARE);
+        let wood = 0;
+        for (let i = 0; i < worktop.length; i += 4) {
+          const red = worktop[i], green = worktop[i + 1], blue = worktop[i + 2];
+          if (red > blue + 20 && red > green + 8 && green > blue + 5 && red < 207) wood++;
+        }
+        expect(wood * 4 / worktop.length, "첫 책상 상판이 작업 화면에서 너무 작아요.").toBeGreaterThan(0.015);
         await checkStageAssistantLayout(page, info, "worktop");
         await page.screenshot({ path: info.outputPath("worktop.png") });
         await activate(wheel);
@@ -163,6 +171,16 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await expect.poll(visibleStageHeight).toBeGreaterThan(140);
           await expect(focus).toBeInViewport({ ratio: 0.95 });
         }
+        const selected = await viewport.getAttribute("data-studio-bg3d-viewport-selected-ids");
+        if (!selected) throw new Error("책상과 물레가 선택되어 있어야 해요.");
+        const all = assistant.getByRole("button", { name: "장면 전체 보기", exact: true });
+        await expect(all).toBeEnabled({ timeout: PREPARE });
+        await activate(all);
+        if (mobile) await expect(assistant).toHaveAttribute("data-sheet-state", "half");
+        await renderedStageSample(canvas, undefined, PREPARE);
+        await expect(viewport).toHaveAttribute("data-studio-bg3d-viewport-selected-ids", selected);
+        await checkStageAssistantLayout(page, info, "workshop-framed");
+        await page.screenshot({ path: info.outputPath("workshop-framed.png") });
         const next = assistant.locator(".scene-assistant__primary");
         for (const step of ["frame", "finish"]) {
           await expect(next).toBeEnabled({ timeout: PREPARE });
