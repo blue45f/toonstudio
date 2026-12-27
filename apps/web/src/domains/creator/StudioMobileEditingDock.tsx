@@ -48,7 +48,7 @@ import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
 import { requestStudioAllTools } from "./inspector/toolbar-channel";
 import { preloadStudioAssetToolPopoverBody } from "./workspace/tool-belt-lazy-ui";
 import { studioTouchGestureHint } from "./studio-cuttoon-editor/studio-palm-rejection";
-import type { StudioAppSettings } from "./studio-app-settings";
+import type { StudioTouchTapPreferences } from "./studio-cuttoon-editor/studio-touch-gesture-policy";
 import { StudioToolArtwork } from "./tool-artwork/StudioToolArtwork";
 import { STUDIO_DRAW_SHAPE_PICKER_KINDS } from "./brush/studio-draw-hud";
 import { StudioMobileQuickSwatches } from "./color/StudioMobileQuickSwatches";
@@ -234,7 +234,7 @@ export type StudioMobileSheet =
   | null;
 
 export interface StudioMobileEditingDockProps {
-  touchPreferences: Pick<StudioAppSettings["touch"], "twoFinger" | "threeFinger">;
+  touchPreferences: StudioTouchTapPreferences;
   activeCatalogBrushId: string;
   activeCatalogBrushName: string;
   activeSavedBrushId: string | null;
@@ -1366,6 +1366,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
           >
             {mobileClarity ? <span id={`${scrollDescriptionId}-pen-retap`} hidden>{bt("다시 누르면 브러시 설정", "Tap again for brush settings")}</span> : null}
             <StudioCanvasGestureGuidePopover
+              touchPreferences={touchPreferences}
               hidden={mobileSheet !== null || brushCatalogOpen || colorToolsOpen || workspaceDockExpanded || quickActionsOpen || showMobileHint || Boolean(selected) || marqueeIds.length > 0}
               onOpen={() => { setWorkspaceDockExpanded(false); setColorToolsOpen(false); setMobileSheet(null); }}
             />

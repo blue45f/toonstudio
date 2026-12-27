@@ -207,6 +207,102 @@ describe("StudioCanvasQuickProofPopover", () => {
     expect(scope.style.filter).toBe("");
   });
 
+  it("blocks disabled command bindings and never falls back to mutating the viewport DOM", () => {
+    const flipExec = vi.fn();
+    const resetRotExec = vi.fn();
+    const cvdExec = vi.fn();
+    const dispose = installStudioCommandExecutionBindings([
+      { commandId: "view.flip-horizontal", label: "수평 반전", execute: flipExec, disabled: true },
+      { commandId: "view.reset-rotation", label: "보기 회전 초기화 (15°)", execute: resetRotExec, disabled: true },
+      { commandId: "view.color-vision-original", label: "색각 검수 · 원본", execute: cvdExec, disabled: true },
+      { commandId: "view.color-vision-grayscale", label: "색각 검수 · 흑백 명암", execute: cvdExec, disabled: true },
+      { commandId: "view.color-vision-protanopia", label: "색각 검수 · 1형 적록", execute: cvdExec, disabled: true },
+      { commandId: "view.color-vision-deuteranopia", label: "색각 검수 · 2형 적록", execute: cvdExec, disabled: true },
+      { commandId: "view.color-vision-tritanopia", label: "색각 검수 · 3형 청황", execute: cvdExec, disabled: true },
+    ]);
+
+    try {
+      render(
+        <div>
+          <div data-studio-canvas-viewport="true">
+            <div
+              data-studio-post-processing-scope=""
+              data-studio-canvas-rotation="15"
+              style={{ transform: "rotate(15deg)" }}
+            />
+          </div>
+          <StudioCanvasQuickProofPopover saveState="saved" />
+        </div>,
+      );
+
+      const scope = document.querySelector<HTMLElement>("[data-studio-post-processing-scope]")!;
+      fireEvent.click(screen.getByRole("button", { name: "보기 교정 · 로컬 저장됨" }));
+      const dialog = screen.getByRole("dialog", { name: "보기 교정" });
+
+      const flipBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: /좌우 반전/u });
+      const resetBtn = within(dialog).getByRole<HTMLButtonElement>("button", { name: /각도 0° 맞춤 · 15°/u });
+      const radios = within(dialog).getAllByRole<HTMLButtonElement>("radio");
+
+      expect(flipBtn.disabled).toBe(true);
+      expect(resetBtn.disabled).toBe(true);
+      for (const radio of radios) {
+        expect(radio.disabled).toBe(true);
+      }
+
+      fireEvent.click(flipBtn);
+      fireEvent.keyDown(document, { key: "h" });
+      fireEvent.click(resetBtn);
+      for (const radio of radios) {
+        fireEvent.click(radio);
+      }
+
+      expect(flipExec).not.toHaveBeenCalled();
+      expect(resetRotExec).not.toHaveBeenCalled();
+      expect(cvdExec).not.toHaveBeenCalled();
+      expect(scope.dataset.studioProofFlipH).toBeUndefined();
+      expect(scope.dataset.studioProofRotation).toBeUndefined();
+      expect(scope.style.transform).toBe("rotate(15deg)");
+      expect(scope.style.filter).toBe("");
+    } finally {
+      dispose();
+    }
+  });
+
+  it("never falls back to DOM filter for disabled or unregistered CVD modes when any CVD binding is installed", () => {
+    const originalExec = vi.fn();
+    const grayscaleExec = vi.fn();
+    const dispose = installStudioCommandExecutionBindings([
+      { commandId: "view.color-vision-original", label: "색각 검수 · 원본", execute: originalExec, disabled: false },
+      { commandId: "view.color-vision-grayscale", label: "색각 검수 · 흑백 명암", execute: grayscaleExec, disabled: true },
+    ]);
+
+    try {
+      render(
+        <div>
+          <div data-studio-canvas-viewport="true">
+            <div data-studio-post-processing-scope="" />
+          </div>
+          <StudioCanvasQuickProofPopover saveState="saved" />
+        </div>,
+      );
+
+      const scope = document.querySelector<HTMLElement>("[data-studio-post-processing-scope]")!;
+      fireEvent.click(screen.getByRole("button", { name: "보기 교정 · 로컬 저장됨" }));
+      const dialog = screen.getByRole("dialog", { name: "보기 교정" });
+
+      fireEvent.click(within(dialog).getByRole("radio", { name: "흑백 명암 미리보기" }));
+      fireEvent.click(within(dialog).getByRole("radio", { name: "1형 적록 색각 시뮬레이션" }));
+      expect(grayscaleExec).not.toHaveBeenCalled();
+      expect(scope.style.filter).toBe("");
+
+      fireEvent.click(within(dialog).getByRole("radio", { name: "색각 미리보기 끄기 · 원본 색상" }));
+      expect(originalExec).toHaveBeenCalledOnce();
+      expect(scope.style.filter).toBe("");
+    } finally {
+      dispose();
+    }
+  });
+
   it("honestly disables proof actions when no callbacks, command bindings, or canvas viewport are present", () => {
     render(<StudioCanvasQuickProofPopover saveState="unsaved" />);
 

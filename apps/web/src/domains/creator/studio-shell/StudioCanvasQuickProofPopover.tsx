@@ -76,16 +76,17 @@ export function StudioCanvasQuickProofPopover({
   const setOpenState = useCallback((next: boolean) => { setOpen(next); onOpenChange?.(next); }, [onOpenChange]);
   const closeAndFocus = useCallback(() => { setOpenState(false); triggerRef.current?.focus({ preventScroll: true }); }, [setOpenState]);
   const flipBind = bindings.get("view.flip-horizontal"), rotBind = bindings.get("view.reset-rotation");
+  const cvdBindings = Object.values(CVD_CMDS).map((id) => bindings.get(id)).filter((b): b is NonNullable<typeof b> => b !== undefined);
   const viewport = open ? findViewport() : null;
   const activeFlip = flippedHorizontal ?? localView.flip, activeCvd = colorVisionMode ?? localView.cvd;
   const activeAngle = rotationDegrees ?? (rotBind ? readAngle(rotBind.label, null) : (localView.angle ?? readAngle(undefined, viewport)));
-  const canFlip = Boolean(onToggleFlipHorizontal || (flipBind && !flipBind.disabled) || viewport);
+  const canFlip = onToggleFlipHorizontal ? true : flipBind ? !flipBind.disabled : Boolean(viewport);
   const canResetRot = onResetRotation ? rotationDegrees !== 0 : rotBind ? !rotBind.disabled : Boolean(viewport && activeAngle !== 0);
-  const canCvd = Boolean(onChangeColorVisionMode || Object.values(CVD_CMDS).some((id) => { const b = bindings.get(id); return Boolean(b && !b.disabled); }) || viewport);
+  const canCvd = onChangeColorVisionMode ? true : cvdBindings.length > 0 ? cvdBindings.some((b) => !b.disabled) : Boolean(viewport);
   const handleFlip = useCallback(() => {
     const next = !activeFlip;
     if (onToggleFlipHorizontal) { onToggleFlipHorizontal(); if (flippedHorizontal === undefined) setLocalView((v) => ({ ...v, flip: next })); return; }
-    if (flipBind && !flipBind.disabled) { flipBind.execute(); setLocalView((v) => ({ ...v, flip: next })); return; }
+    if (flipBind) { if (flipBind.disabled) return; flipBind.execute(); setLocalView((v) => ({ ...v, flip: next })); return; }
     const target = findViewport();
     if (!target) return;
     target.dataset.studioProofFlipH = next ? "true" : "false";
@@ -95,7 +96,7 @@ export function StudioCanvasQuickProofPopover({
   }, [activeFlip, flipBind, flippedHorizontal, onToggleFlipHorizontal]);
   const handleResetRot = useCallback(() => {
     if (onResetRotation) { onResetRotation(); setLocalView((v) => ({ ...v, angle: 0 })); return; }
-    if (rotBind && !rotBind.disabled) { rotBind.execute(); setLocalView((v) => ({ ...v, angle: 0 })); return; }
+    if (rotBind) { if (rotBind.disabled) return; rotBind.execute(); setLocalView((v) => ({ ...v, angle: 0 })); return; }
     const target = findViewport();
     if (!target) return;
     target.dataset.studioProofRotation = "0";
@@ -105,7 +106,8 @@ export function StudioCanvasQuickProofPopover({
   const handleCvd = useCallback((mode: CvdMode) => {
     if (onChangeColorVisionMode) { onChangeColorVisionMode(mode); if (colorVisionMode === undefined) setLocalView((v) => ({ ...v, cvd: mode })); return; }
     const bind = bindings.get(CVD_CMDS[mode]);
-    if (bind && !bind.disabled) { bind.execute(); setLocalView((v) => ({ ...v, cvd: mode })); return; }
+    if (bind) { if (bind.disabled) return; bind.execute(); setLocalView((v) => ({ ...v, cvd: mode })); return; }
+    if (Object.values(CVD_CMDS).some((id) => bindings.has(id))) return;
     const target = findViewport();
     if (!target) return;
     const base = target.style.filter.replace(/\s*url\(["']?#cvd-[a-z]+["']?\)/gu, "").trim();

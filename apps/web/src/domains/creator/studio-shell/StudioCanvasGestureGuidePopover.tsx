@@ -4,16 +4,77 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
+import {
+  resolveStudioTouchTapAction,
+  type StudioTouchTapAction,
+  type StudioTouchTapPreferences,
+} from "../studio-cuttoon-editor/studio-touch-gesture-policy";
 import { triggerTactileTick } from "./studio-tactile-feedback";
 
-const GESTURE_GUIDE_ITEMS = [
-  { id: "two-finger-tap", gestureKo: "두 손가락 탭", gestureEn: "Two-finger tap", actionKo: "실행취소", actionEn: "Undo" },
-  { id: "three-finger-tap", gestureKo: "세 손가락 탭", gestureEn: "Three-finger tap", actionKo: "재실행", actionEn: "Redo" },
-  { id: "pinch", gestureKo: "핀치", gestureEn: "Pinch", actionKo: "확대·회전", actionEn: "Zoom & rotate" },
-  { id: "long-press", gestureKo: "길게 누르기", gestureEn: "Long press", actionKo: "색 추출", actionEn: "Pick color" },
-] as const;
+const DEFAULT_TOUCH_PREFERENCES: StudioTouchTapPreferences = {
+  twoFinger: "pan-zoom",
+  twoFingerTap: "undo",
+  threeFinger: "redo",
+};
+
+const TAP_ACTION_LABELS: Readonly<Record<StudioTouchTapAction, { readonly ko: string; readonly en: string }>> = {
+  undo: { ko: "실행취소", en: "Undo" },
+  redo: { ko: "재실행", en: "Redo" },
+  "toggle-ui": { ko: "캔버스만 보기", en: "Canvas only" },
+};
+
+interface GestureGuideItem {
+  readonly id: string;
+  readonly gestureKo: string;
+  readonly gestureEn: string;
+  readonly actionKo: string;
+  readonly actionEn: string;
+}
+
+function buildGestureGuideItems(preferences: StudioTouchTapPreferences): readonly GestureGuideItem[] {
+  const items: GestureGuideItem[] = [];
+  const twoFingerTap = resolveStudioTouchTapAction(2, preferences);
+  if (twoFingerTap) {
+    items.push({
+      id: "two-finger-tap",
+      gestureKo: "두 손가락 탭",
+      gestureEn: "Two-finger tap",
+      actionKo: TAP_ACTION_LABELS[twoFingerTap].ko,
+      actionEn: TAP_ACTION_LABELS[twoFingerTap].en,
+    });
+  }
+  const threeFingerTap = resolveStudioTouchTapAction(3, preferences);
+  if (threeFingerTap) {
+    items.push({
+      id: "three-finger-tap",
+      gestureKo: "세 손가락 탭",
+      gestureEn: "Three-finger tap",
+      actionKo: TAP_ACTION_LABELS[threeFingerTap].ko,
+      actionEn: TAP_ACTION_LABELS[threeFingerTap].en,
+    });
+  }
+  if (preferences.twoFinger === "pan-zoom") {
+    items.push({
+      id: "pinch",
+      gestureKo: "핀치",
+      gestureEn: "Pinch",
+      actionKo: "확대·회전",
+      actionEn: "Zoom & rotate",
+    });
+  }
+  items.push({
+    id: "long-press",
+    gestureKo: "길게 누르기",
+    gestureEn: "Long press",
+    actionKo: "색 추출",
+    actionEn: "Pick color",
+  });
+  return items;
+}
 
 export interface StudioCanvasGestureGuidePopoverProps {
+  /** 현재 터치 설정. 실제 실행기(`resolveStudioTouchTapAction`)와 같은 기준으로 안내를 만든다. */
+  readonly touchPreferences?: StudioTouchTapPreferences;
   /** 다른 모바일 시트나 안내가 열려 있을 때 도크 위 공간을 비켜 준다. */
   readonly hidden?: boolean;
   /** 제스처 안내를 열 때 열려 있는 다른 시트를 정리할 콜백. */
@@ -25,6 +86,7 @@ export interface StudioCanvasGestureGuidePopoverProps {
  * 캔버스 가시 영역(>=82%)을 해치지 않도록 작은 44px 버튼과 비모달 팝오버로만 표시한다.
  */
 export function StudioCanvasGestureGuidePopover({
+  touchPreferences = DEFAULT_TOUCH_PREFERENCES,
   hidden = false,
   onOpen,
 }: StudioCanvasGestureGuidePopoverProps) {
@@ -73,6 +135,7 @@ export function StudioCanvasGestureGuidePopover({
 
   const title = bt("터치 제스처 안내", "Touch gesture guide");
   const closeLabel = bt("제스처 안내 닫기", "Close gesture guide");
+  const guideItems = buildGestureGuideItems(touchPreferences);
 
   return (
     <div
@@ -107,7 +170,7 @@ export function StudioCanvasGestureGuidePopover({
             </button>
           </div>
           <ul className="divide-y divide-line/60">
-            {GESTURE_GUIDE_ITEMS.map((item) => (
+            {guideItems.map((item) => (
               <li
                 key={item.id}
                 className="flex min-h-11 items-center justify-between gap-3 py-1.5 text-xs [word-break:keep-all]"

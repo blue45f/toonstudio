@@ -156,10 +156,80 @@ describe("StudioCanvasGestureGuidePopover", () => {
 
   it("영어 화면에서는 한글이 남지 않는다", () => {
     useI18n.getState().setLang("en");
-    const { container } = render(<StudioCanvasGestureGuidePopover />);
+    const { container } = render(
+      <StudioCanvasGestureGuidePopover
+        touchPreferences={{ twoFinger: "pan-zoom", twoFingerTap: "none", threeFinger: "toggle-ui" }}
+      />,
+    );
     fireEvent.click(screen.getByRole("button", { name: "Touch gesture guide" }));
-    expect(screen.getByRole("dialog", { name: "Touch gesture guide" }).textContent).toContain("Two-finger tap: Undo");
+    const dialog = screen.getByRole("dialog", { name: "Touch gesture guide" });
+    expect(within(dialog).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "Three-finger tap: Canvas only",
+      "Pinch: Zoom & rotate",
+      "Long press: Pick color",
+    ]);
     expect(container.textContent).not.toMatch(/[가-힣]/u);
+  });
+
+  it("현재 터치 설정에 맞춰 두·세 손가락 탭과 핀치 안내를 동적으로 갱신한다", () => {
+    const view = render(
+      <StudioCanvasGestureGuidePopover
+        touchPreferences={{ twoFinger: "pan-zoom", twoFingerTap: "undo", threeFinger: "undo" }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "터치 제스처 안내" }));
+    expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "두 손가락 탭: 실행취소",
+      "세 손가락 탭: 실행취소",
+      "핀치: 확대·회전",
+      "길게 누르기: 색 추출",
+    ]);
+
+    view.rerender(
+      <StudioCanvasGestureGuidePopover
+        touchPreferences={{ twoFinger: "pan-zoom", twoFingerTap: "none", threeFinger: "toggle-ui" }}
+      />,
+    );
+    expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "세 손가락 탭: 캔버스만 보기",
+      "핀치: 확대·회전",
+      "길게 누르기: 색 추출",
+    ]);
+
+    view.rerender(
+      <StudioCanvasGestureGuidePopover
+        touchPreferences={{ twoFinger: "none", twoFingerTap: "none", threeFinger: "none" }}
+      />,
+    );
+    expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "길게 누르기: 색 추출",
+    ]);
+
+    view.rerender(
+      <StudioCanvasGestureGuidePopover
+        touchPreferences={{ twoFinger: "undo-redo", threeFinger: "none" }}
+      />,
+    );
+    expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "두 손가락 탭: 실행취소",
+      "길게 누르기: 색 추출",
+    ]);
+  });
+
+  it("StudioMobileEditingDock에서 현재 터치 설정을 제스처 안내 팝오버로 전달한다", () => {
+    render(
+      <StudioMobileEditingDock
+        {...makeDockProps({
+          touchPreferences: { twoFinger: "pan-zoom", twoFingerTap: "none", threeFinger: "undo" },
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "터치 제스처 안내" }));
+    expect(within(screen.getByRole("dialog", { name: "터치 제스처 안내" })).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "세 손가락 탭: 실행취소",
+      "핀치: 확대·회전",
+      "길게 누르기: 색 추출",
+    ]);
   });
 
   it("StudioMobileEditingDock에서 1탭으로 열리고 도구 전환·스냅 시 8ms 촉각 피드백을 보낸다", () => {
