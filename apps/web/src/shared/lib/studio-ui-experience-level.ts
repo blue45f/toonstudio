@@ -10,6 +10,7 @@ type WritableStorage = Pick<Storage, "setItem">;
 
 const listeners = new Set<() => void>();
 let memoryFallbackLevel: StudioUiExperienceLevel = DEFAULT_LEVEL;
+let usingMemoryFallback = false;
 let storageEventAttached = false;
 
 function isStudioUiExperienceLevel(value: unknown): value is StudioUiExperienceLevel {
@@ -72,7 +73,13 @@ function emit(): void {
 function handleCrossTabStorage(event: StorageEvent): void {
   if (event.key !== null && event.key !== STORAGE_KEY) return;
   const storage = browserLocalStorage();
-  memoryFallbackLevel = storage ? readLevel(storage) : DEFAULT_LEVEL;
+  if (storage) {
+    memoryFallbackLevel = readLevel(storage);
+    usingMemoryFallback = false;
+  } else {
+    memoryFallbackLevel = DEFAULT_LEVEL;
+    usingMemoryFallback = true;
+  }
   emit();
 }
 
@@ -89,6 +96,7 @@ function releaseStorageSubscriptionIfIdle(): void {
 }
 
 function getSnapshot(): StudioUiExperienceLevel {
+  if (usingMemoryFallback) return memoryFallbackLevel;
   const storage = browserLocalStorage();
   if (!storage) return memoryFallbackLevel;
   try {
@@ -115,7 +123,7 @@ export function setStudioUiExperienceLevel(
 ): StudioUiExperienceLevel {
   const normalized = normalizeLevel(level);
   memoryFallbackLevel = normalized;
-  writeLevel(normalized, browserLocalStorage());
+  usingMemoryFallback = !writeLevel(normalized, browserLocalStorage());
   emit();
   return normalized;
 }

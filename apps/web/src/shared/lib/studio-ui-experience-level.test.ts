@@ -85,4 +85,40 @@ describe("studio-ui-experience-level", () => {
 
     expect(result.current.level).toBe("expert");
   });
+
+  it("getItem은 정상이고 setItem만 예외를 던져도 메모리 폴백을 유지하며 storage 이벤트로 해제한다", () => {
+    const getItemSpy = vi.spyOn(Storage.prototype, "getItem").mockReturnValue(null);
+    const setItemSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("QuotaExceededError");
+    });
+
+    const { result } = renderHook(() => useStudioUiExperienceLevel());
+    expect(result.current.level).toBe("simple");
+
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(result.current.level).toBe("expert");
+
+    // 다른 탭 storage 이벤트가 오면 메모리 폴백이 해제되고 저장소 값을 다시 따른다.
+    getItemSpy.mockReturnValue("simple");
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: STORAGE_KEY, newValue: "simple" }));
+    });
+    expect(result.current.level).toBe("simple");
+
+    // 다시 쓰기 실패로 메모리 폴백에 진입한 뒤, 이후 쓰기가 성공하면 저장소와 동기화된다.
+    act(() => {
+      setStudioUiExperienceLevel("expert");
+    });
+    expect(result.current.level).toBe("expert");
+
+    setItemSpy.mockRestore();
+    getItemSpy.mockRestore();
+    act(() => {
+      setStudioUiExperienceLevel("simple");
+    });
+    expect(result.current.level).toBe("simple");
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe("simple");
+  });
 });
