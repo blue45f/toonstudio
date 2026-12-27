@@ -13,6 +13,12 @@ import {
 } from "./workspace/revision-compare-location";
 import { StudioRevisionCompareView } from "./StudioRevisionCompareView";
 import { StudioCollabWorkbench } from "./team-collab/StudioCollabWorkbench";
+import { StudioHistoryFilmstripBar, type StudioSessionResumeNotice } from "./studio-shell/StudioHistoryFilmstripBar";
+import {
+  buildStudioSessionResumeFromProject, clearStudioSessionResume,
+  readStudioSessionResume, studioResumeWorkKey, writeStudioSessionResume,
+  type StudioSessionResumeState,
+} from "./studio-shell/studio-session-resume";
 import type { CompareVersion } from "./team-collab/studio-side-by-side-compare";
 import type { StudioProjectFile } from "./project/project-file";
 import type { StudioRevisionChange } from "./workspace/revision-diff";
@@ -95,17 +101,35 @@ function projectPageLabels(project: StudioProjectFile): Readonly<Record<string, 
   }));
 }
 
-function canNavigateStudioRevisionChange(
-  project: StudioProjectFile,
-  change: StudioRevisionChange
-): boolean {
+function canNavigateStudioRevisionChange(project: StudioProjectFile, change: StudioRevisionChange): boolean {
   const location = studioRevisionCurrentLocation(change);
   if (!location) return false;
   const page = project.pagesList.find((candidate) => candidate.id === location.pageId);
   if (!page) return false;
-  return !location.elementId || page.elements.some(
-    (element) => Boolean(element && typeof element === "object" && "id" in element && element.id === location.elementId)
-  );
+  return !location.elementId || page.elements.some((el) => Boolean(el && typeof el === "object" && "id" in el && el.id === location.elementId));
+}
+
+function readViewportScroll(): { readonly scrollLeft: number; readonly scrollTop: number } | null {
+  const el = typeof document !== "undefined" ? document.querySelector<HTMLElement>("[data-studio-canvas-viewport]") : null;
+  return el ? { scrollLeft: Math.max(0, Math.round(el.scrollLeft)), scrollTop: Math.max(0, Math.round(el.scrollTop)) } : null;
+}
+
+function extractProjectPageLabels(project: unknown): Readonly<Record<string, string>> {
+  if (!project || typeof project !== "object" || !("pagesList" in project)) return {};
+  const pages = (project as { readonly pagesList?: unknown }).pagesList;
+  if (!Array.isArray(pages)) return {};
+  const labels: Record<string, string> = {};
+  pages.forEach((page, index) => {
+    if (!page || typeof page !== "object" || !("id" in page) || typeof page.id !== "string") return;
+    const rawName = "name" in page && typeof page.name === "string" ? page.name.trim() : "";
+    labels[page.id] = rawName || `${index + 1}페이지`;
+  });
+  return labels;
+}
+
+function safeReadProject(getter: (() => StudioProjectFile) | undefined, fallback: unknown): unknown {
+  if (getter) { try { return getter(); } catch { /* Fall back to latest checkpoint payload. */ } }
+  return fallback;
 }
 
 export function StudioCheckpointPanel({
@@ -149,13 +173,30 @@ export function StudioCheckpointPanel({
   });
   const interactionLocked = serverRestoreBusy;
   const localAtCapacity = checkpoints.length >= STUDIO_CHECKPOINT_LIMIT;
+  const resumeWorkKey = studioResumeWorkKey(serverWorkId);
+  const [sessionResume, setSessionResume] = useState<StudioSessionResumeState | null>(() => readStudioSessionResume(resumeWorkKey));
+  const [resumeNotice, setResumeNotice] = useState<StudioSessionResumeNotice | null>(null);
+  const [resumePageLabels, setResumePageLabels] = useState<Readonly<Record<string, string>>>({});
+  const [selectedLocalFrameId, setSelectedLocalFrameId] = useState<string | null>(null);
+  const [selectedServerFrameRev, setSelectedServerFrameRev] = useState<number | null>(null);
+  const getCurrentProjectRef = useRef(getCurrentProject);
+  const latestCheckpointPayloadRef = useRef<unknown>(checkpoints[0]?.payload);
 
   useLayoutEffect(() => {
     serverRestoreBusyRef.current = serverRestoreBusy;
-    currentComparisonScopeRef.current = {
-      open, workId: serverWorkId, baseRevision: serverCurrentRevision,
-    };
-  }, [open, serverCurrentRevision, serverRestoreBusy, serverWorkId]);
+    getCurrentProjectRef.current = getCurrentProject;
+    latestCheckpointPayloadRef.current = checkpoints[0]?.payload;
+    currentComparisonScopeRef.current = { open, workId: serverWorkId, baseRevision: serverCurrentRevision };
+  }, [checkpoints, getCurrentProject, open, serverCurrentRevision, serverRestoreBusy, serverWorkId]);
+
+  useEffect(() => {
+    if (!open) return;
+    setSessionResume(readStudioSessionResume(resumeWorkKey));
+    setResumePageLabels(extractProjectPageLabels(safeReadProject(getCurrentProjectRef.current, latestCheckpointPayloadRef.current)));
+    setResumeNotice(null);
+    setSelectedLocalFrameId(null);
+    setSelectedServerFrameRev(null);
+  }, [open, resumeWorkKey]);
 
   function resetServerComparison() {
     comparisonRequestRef.current += 1;
@@ -254,6 +295,8 @@ export function StudioCheckpointPanel({
         if (interactionLocked) return;
         if (confirmingServerRestore) setConfirmingServerRestore(false);
         else if (selectedServerRevision) resetServerComparison();
+        else if (visibleTab === "local" && selectedLocalFrameId !== null && selectedLocalFrameId !== checkpoints[0]?.id) setSelectedLocalFrameId(null);
+        else if (visibleTab === "server" && selectedServerFrameRev !== null && selectedServerFrameRev !== serverRevisions[0]?.revision) setSelectedServerFrameRev(null);
         else onClose();
         return;
       }
@@ -283,7 +326,7 @@ export function StudioCheckpointPanel({
     };
     globalThis.addEventListener("keydown", onKeyDown);
     return () => globalThis.removeEventListener("keydown", onKeyDown);
-  }, [confirmingServerRestore, interactionLocked, onClose, open, selectedServerRevision]);
+  }, [checkpoints, confirmingServerRestore, interactionLocked, onClose, open, selectedLocalFrameId, selectedServerFrameRev, selectedServerRevision, serverRevisions, visibleTab]);
 
   useEffect(() => () => comparisonAbortRef.current?.abort(), []);
 
@@ -402,32 +445,42 @@ export function StudioCheckpointPanel({
   if (!open || typeof document === "undefined") return null;
   const visibleError = visibleTab === "server" ? serverError : error;
   const comparisonVisible = visibleTab === "server" && selectedServerRevision !== null;
-  const pageLabels = serverComparison?.pageLabels ?? (
-    comparisonProject ? projectPageLabels(comparisonProject) : {}
-  );
+  const pageLabels = serverComparison?.pageLabels ?? (comparisonProject ? projectPageLabels(comparisonProject) : {});
+  const mergedResumeLabels = { ...extractProjectPageLabels(checkpoints[0]?.payload), ...resumePageLabels };
+  const hasResumeSource = Boolean(getCurrentProject || Object.keys(mergedResumeLabels).length > 0);
+  const resumePageExists = Boolean(sessionResume && Object.prototype.hasOwnProperty.call(mergedResumeLabels, sessionResume.lastPageId));
+  const hasLiveViewport = typeof document !== "undefined" && Boolean(document.querySelector("[data-studio-canvas-viewport]"));
+  const canRestoreResume = Boolean(sessionResume && ((onNavigateServerChange && resumePageExists) || hasLiveViewport));
+  const restoreResumeUnavailableReason = canRestoreResume ? null : "현재 열린 원고에서 이동할 컷을 찾지 못했어요.";
+
+  function handleSaveResume() {
+    const project = safeReadProject(getCurrentProject, checkpoints[0]?.payload);
+    const input = buildStudioSessionResumeFromProject(resumeWorkKey, project, sessionResume, readViewportScroll());
+    if (!input) { setResumeNotice("no-page"); return; }
+    const saved = writeStudioSessionResume(input);
+    if (!saved) { setResumeNotice("save-failed"); return; }
+    setSessionResume(saved); setResumePageLabels(extractProjectPageLabels(project)); setResumeNotice("saved");
+  }
+  function handleRestoreResume(target: StudioSessionResumeState) {
+    const labels = { ...extractProjectPageLabels(safeReadProject(getCurrentProject, checkpoints[0]?.payload)), ...resumePageLabels };
+    const viewport = typeof document !== "undefined" ? document.querySelector<HTMLElement>("[data-studio-canvas-viewport]") : null;
+    if (viewport) { viewport.scrollLeft = target.scrollLeft; viewport.scrollTop = target.scrollTop; }
+    if (onNavigateServerChange && Object.prototype.hasOwnProperty.call(labels, target.lastPageId)) {
+      onNavigateServerChange({ pageId: target.lastPageId, elementId: null }); onClose(); return;
+    }
+    setResumeNotice(viewport ? "scroll-restored" : "missing-cut");
+  }
+  function handleClearResume() {
+    clearStudioSessionResume(resumeWorkKey); setSessionResume(null); setResumeNotice("cleared");
+  }
 
   // 협업 워크벤치 비교 쌍: 서버 저장 버전과 로컬 체크포인트를 버전 카드로 묶는다.
   const collabVersions: readonly CompareVersion[] = [
-    ...serverRevisions.map((revision) => ({
-      id: `server-r${revision.revision}`,
-      label: `서버 저장 #${revision.revision}`,
-      note: revision.restoredFromRevision !== null ? `저장 #${revision.restoredFromRevision}에서 복원된 기록` : "서버 저장 기록",
-    })),
-    ...checkpoints.map((checkpoint) => ({
-      id: `local-${checkpoint.id}`,
-      label: checkpoint.name,
-      note: "이 기기에 저장된 기록",
-    })),
+    ...serverRevisions.map((rev) => ({ id: `server-r${rev.revision}`, label: `서버 저장 #${rev.revision}`, note: rev.restoredFromRevision !== null ? `저장 #${rev.restoredFromRevision}에서 복원된 기록` : "서버 저장 기록" })),
+    ...checkpoints.map((cp) => ({ id: `local-${cp.id}`, label: cp.name, note: "이 기기에 저장된 기록" })),
   ];
-  const collabPlaceholder: CompareVersion = {
-    id: "collab-empty",
-    label: "비교할 버전이 없어요",
-    note: "저장 기록을 하나 이상 만들면 두 버전을 나란히 비교할 수 있어요.",
-  };
-  const collabPair = {
-    left: collabVersions[0] ?? collabPlaceholder,
-    right: collabVersions[1] ?? collabPlaceholder,
-  };
+  const collabPlaceholder: CompareVersion = { id: "collab-empty", label: "비교할 버전이 없어요", note: "저장 기록을 하나 이상 만들면 두 버전을 나란히 비교할 수 있어요." };
+  const collabPair = { left: collabVersions[0] ?? collabPlaceholder, right: collabVersions[1] ?? collabPlaceholder };
 
   const modal = (
     <div
@@ -449,66 +502,23 @@ export function StudioCheckpointPanel({
               지금 그림을 남겨 두거나 이전 시점을 안전하게 검토·복원할 수 있어요. 이 기기 보관본과 계정 서버 버전을 나눠서 보여 드려요.
             </p>
           </div>
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={() => { if (!interactionLocked) onClose(); }}
-            disabled={interactionLocked}
-            aria-label="저장 기록 닫기"
-            className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg disabled:cursor-wait disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
+          <button ref={closeButtonRef} type="button" onClick={() => { if (!interactionLocked) onClose(); }} disabled={interactionLocked} aria-label="저장 기록 닫기"
+            className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-card text-fg-3 hover:bg-raised hover:text-fg disabled:cursor-wait disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             <X size={15} aria-hidden />
           </button>
         </header>
 
         <div id={tabListId} role="tablist" aria-label="버전 저장 위치" className="grid shrink-0 grid-cols-3 gap-1 border-b border-line bg-card/25 p-2">
-          <button
-            ref={localTabRef}
-            type="button"
-            role="tab"
-            aria-selected={visibleTab === "local"}
-            aria-controls={`${tabListId}-local-panel`}
-            tabIndex={visibleTab === "local" ? 0 : -1}
-            disabled={interactionLocked}
-            onKeyDown={handleTabKeyDown}
-            onClick={() => activateTab("local")}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${
-              visibleTab === "local" ? "bg-panel text-fg shadow-sm" : "text-fg-3 hover:bg-raised"
-            }`}
-          >
+          <button ref={localTabRef} type="button" role="tab" aria-selected={visibleTab === "local"} aria-controls={`${tabListId}-local-panel`} tabIndex={visibleTab === "local" ? 0 : -1} disabled={interactionLocked} onKeyDown={handleTabKeyDown} onClick={() => activateTab("local")}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${visibleTab === "local" ? "bg-panel text-fg shadow-sm" : "text-fg-3 hover:bg-raised"}`}>
             <HardDrive size={15} aria-hidden /> 이 기기에 저장 {checkpoints.length}
           </button>
-          <button
-            ref={serverTabRef}
-            type="button"
-            role="tab"
-            aria-selected={visibleTab === "server"}
-            aria-controls={`${tabListId}-server-panel`}
-            aria-disabled={!serverAvailable}
-            tabIndex={visibleTab === "server" ? 0 : -1}
-            disabled={!serverAvailable || interactionLocked}
-            onKeyDown={handleTabKeyDown}
-            onClick={() => activateTab("server")}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-              visibleTab === "server" ? "bg-panel text-fg shadow-sm" : "text-fg-3 hover:bg-raised"
-            }`}
-          >
+          <button ref={serverTabRef} type="button" role="tab" aria-selected={visibleTab === "server"} aria-controls={`${tabListId}-server-panel`} aria-disabled={!serverAvailable} tabIndex={visibleTab === "server" ? 0 : -1} disabled={!serverAvailable || interactionLocked} onKeyDown={handleTabKeyDown} onClick={() => activateTab("server")}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${visibleTab === "server" ? "bg-panel text-fg shadow-sm" : "text-fg-3 hover:bg-raised"}`}>
             <Cloud size={15} aria-hidden /> 계정의 저장 기록 {serverRevisions.length}
           </button>
-          <button
-            ref={collabTabRef}
-            type="button"
-            role="tab"
-            aria-selected={visibleTab === "collab"}
-            aria-controls={`${tabListId}-collab-panel`}
-            tabIndex={visibleTab === "collab" ? 0 : -1}
-            disabled={interactionLocked}
-            onKeyDown={handleTabKeyDown}
-            onClick={() => activateTab("collab")}
-            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${
-              visibleTab === "collab" ? "bg-panel text-fg shadow-sm" : "text-fg-3 hover:bg-raised"
-            }`}
-          >
+          <button ref={collabTabRef} type="button" role="tab" aria-selected={visibleTab === "collab"} aria-controls={`${tabListId}-collab-panel`} tabIndex={visibleTab === "collab" ? 0 : -1} disabled={interactionLocked} onKeyDown={handleTabKeyDown} onClick={() => activateTab("collab")}
+            className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-xs font-semibold transition-colors ${visibleTab === "collab" ? "bg-panel text-fg shadow-sm" : "text-fg-3 hover:bg-raised"}`}>
             <Users size={15} aria-hidden /> 협업 워크벤치
           </button>
         </div>
@@ -547,35 +557,15 @@ export function StudioCheckpointPanel({
         </div>
 
         {comparisonVisible && selectedServerRevision ? (
-          <div
-            id={`${tabListId}-server-panel`}
-            role="tabpanel"
-            aria-label={`서버 저장 #${selectedServerRevision.revision} 변경 검토`}
-            className="flex min-h-0 flex-1 flex-col"
-          >
-            <StudioRevisionCompareView
-              targetRevision={selectedServerRevision.revision}
-              baseRevision={serverComparison?.baseRevision ?? serverCurrentRevision ?? 1}
-              comparison={serverComparison}
-              loading={comparisonLoading}
-              error={showServerRestoreError ? (serverError ?? comparisonError) : comparisonError}
-              restoring={serverRestoreBusy || serverLoading}
-              confirmingRestore={confirmingServerRestore}
-              pageLabels={pageLabels}
-              canNavigateChange={(change) => Boolean(
-                comparisonProject && canNavigateStudioRevisionChange(comparisonProject, change)
-              )}
-              onBack={resetServerComparison}
-              onRetry={() => void reviewServerRevision(selectedServerRevision)}
-              onRequestRestore={() => setConfirmingServerRestore(true)}
-              onCancelRestore={() => setConfirmingServerRestore(false)}
+          <div id={`${tabListId}-server-panel`} role="tabpanel" aria-label={`서버 저장 #${selectedServerRevision.revision} 변경 검토`} className="flex min-h-0 flex-1 flex-col">
+            <StudioRevisionCompareView targetRevision={selectedServerRevision.revision} baseRevision={serverComparison?.baseRevision ?? serverCurrentRevision ?? 1}
+              comparison={serverComparison} loading={comparisonLoading} error={showServerRestoreError ? (serverError ?? comparisonError) : comparisonError}
+              restoring={serverRestoreBusy || serverLoading} confirmingRestore={confirmingServerRestore} pageLabels={pageLabels}
+              canNavigateChange={(change) => Boolean(comparisonProject && canNavigateStudioRevisionChange(comparisonProject, change))}
+              onBack={resetServerComparison} onRetry={() => void reviewServerRevision(selectedServerRevision)}
+              onRequestRestore={() => setConfirmingServerRestore(true)} onCancelRestore={() => setConfirmingServerRestore(false)}
               onConfirmRestore={() => void confirmServerRevisionRestore()}
-              onNavigateChange={onNavigateServerChange ? (location) => {
-                if (interactionLocked) return;
-                onNavigateServerChange(location);
-                onClose();
-              } : undefined}
-            />
+              onNavigateChange={onNavigateServerChange ? (location) => { if (interactionLocked) return; onNavigateServerChange(location); onClose(); } : undefined} />
           </div>
         ) : visibleTab === "collab" ? (
           <div id={`${tabListId}-collab-panel`} role="tabpanel" aria-label="협업 워크벤치" className="flex min-h-0 flex-1 flex-col">
@@ -639,6 +629,13 @@ export function StudioCheckpointPanel({
         )}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
+          <StudioHistoryFilmstripBar mode={visibleTab === "server" ? "server" : "local"} interactionLocked={interactionLocked}
+            checkpoints={checkpoints} selectedCheckpointId={selectedLocalFrameId} onSelectCheckpointId={setSelectedLocalFrameId} onRestoreCheckpoint={onRestore}
+            serverRevisions={serverRevisions} serverCurrentRevision={serverCurrentRevision} selectedServerRevisionNumber={selectedServerFrameRev}
+            onSelectServerRevisionNumber={setSelectedServerFrameRev} onReviewServerRevision={(target) => { const found = serverRevisions.find((item) => item.revision === target.revision); if (found) void reviewServerRevision(found); }}
+            resumeState={sessionResume} resumePageLabel={sessionResume ? (mergedResumeLabels[sessionResume.lastPageId] ?? null) : null} resumeNotice={resumeNotice}
+            canSaveResume={hasResumeSource} canRestoreResume={canRestoreResume} restoreResumeUnavailableReason={restoreResumeUnavailableReason}
+            onSaveResume={handleSaveResume} onRestoreResume={handleRestoreResume} onClearResume={handleClearResume} />
           {visibleTab === "local" ? (checkpoints.length === 0 ? (
             <div className="grid min-h-48 place-items-center rounded-xl border border-dashed border-line bg-card/30 px-4 text-center">
               <div>
@@ -670,21 +667,12 @@ export function StudioCheckpointPanel({
                         <span>복원 시 확인 창 열림 · 삭제는 영구 제거</span>
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      disabled={interactionLocked}
-                      onClick={() => onRestore(checkpoint)}
-                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/25 px-3 text-xs font-semibold text-accent hover:bg-accent-soft/45 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                    >
+                    <button type="button" disabled={interactionLocked} onClick={() => onRestore(checkpoint)}
+                      className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/25 px-3 text-xs font-semibold text-accent hover:bg-accent-soft/45 disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                       <RotateCcw size={12} aria-hidden /> 이 시점 복원
                     </button>
-                    <button
-                      type="button"
-                      disabled={interactionLocked}
-                      onClick={() => onDelete(checkpoint)}
-                      aria-label={`${checkpoint.name} 저장 기록 삭제`}
-                      className="grid size-11 place-items-center rounded-lg border border-line text-fg-3 hover:border-bad/45 hover:bg-bad/10 hover:text-bad disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bad"
-                    >
+                    <button type="button" disabled={interactionLocked} onClick={() => onDelete(checkpoint)} aria-label={`${checkpoint.name} 저장 기록 삭제`}
+                      className="grid size-11 place-items-center rounded-lg border border-line text-fg-3 hover:border-bad/45 hover:bg-bad/10 hover:text-bad disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bad">
                       <Trash2 size={13} aria-hidden />
                     </button>
                   </li>
@@ -743,12 +731,8 @@ export function StudioCheckpointPanel({
                             <span>{current ? "현재 열려 있는 서버 기준" : "읽기 전용 비교 후 복원 결정"}</span>
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => void reviewServerRevision(revision)}
-                          disabled={current || serverLoading || interactionLocked}
-                          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/25 px-3 text-xs font-semibold text-accent hover:bg-accent-soft/45 disabled:cursor-not-allowed disabled:opacity-45"
-                        >
+                        <button type="button" onClick={() => void reviewServerRevision(revision)} disabled={current || serverLoading || interactionLocked}
+                          className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/25 px-3 text-xs font-semibold text-accent hover:bg-accent-soft/45 disabled:cursor-not-allowed disabled:opacity-45">
                           <History size={12} aria-hidden /> {current ? "현재 버전" : "변경 검토"}
                         </button>
                       </li>
