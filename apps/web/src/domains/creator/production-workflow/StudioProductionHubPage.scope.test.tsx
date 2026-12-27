@@ -291,4 +291,55 @@ describe("production scope at the actual React page", () => {
     expect(screen.getByRole("alert").textContent).toContain("안전하게 열지 못했어요");
     expect(database.kvSet).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["projects", "원고 협업"],
+    ["review", "검수와 수정"],
+    ["versions", "변경 기록"],
+    ["present", "발표"],
+    ["share", "공유"],
+    ["join", "참여"],
+  ] as const)("renders a single accessible h1 heading for the %s surface", async (surface, expectedHeading) => {
+    roleWorkspace.collaborationMode = "team";
+    mount(`/studio/${surface}?scope=work%3Achapter-1`, surface);
+    await screen.findByText("팀에 저장됨");
+    const headings = screen.getAllByRole("heading", { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]?.textContent).toBe(expectedHeading);
+  });
+
+  it("keys and abort-guards demo=1 switches so pending local reads never overwrite demo state", async () => {
+    let resolveLocal!: (value: string | null) => void;
+    database.kvGet.mockImplementationOnce(() => new Promise((done) => { resolveLocal = done; }));
+    function Harness() {
+      const location = useLocation();
+      const navigate = useNavigate();
+      return (
+        <>
+          <button onClick={() => navigate("/studio/projects?demo=1")}>데모로</button>
+          <button onClick={() => navigate("/studio/projects")}>로컬로</button>
+          <output data-testid="loc">{`${location.pathname}${location.search}`}</output>
+          <StudioProductionHubPage surface="projects" onOpenStudio={vi.fn()} />
+        </>
+      );
+    }
+    render(
+      <MemoryRouter initialEntries={["/studio/projects"]}>
+        <Harness />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(database.kvGet).toHaveBeenCalledWith("studio-production-command-center-v1", "draft"));
+    fireEvent.click(screen.getByRole("button", { name: "데모로" }));
+    await screen.findByText("샘플 · 저장 안 함");
+
+    resolveLocal(JSON.stringify({ ...createEmptyProductionWorkspace("draft"), title: "늦게 도착한 로컬 초안" }));
+    await waitFor(() => expect(screen.getByTestId("loc").textContent).toBe("/studio/projects?demo=1"));
+    expect((screen.getByRole("textbox", { name: "프로젝트 제목" }) as HTMLInputElement).value).toBe("샘플 웹툰 제작 프로젝트");
+    expect(screen.getByText("샘플 · 저장 안 함")).toBeTruthy();
+
+    database.kvGet.mockResolvedValueOnce(JSON.stringify({ ...createEmptyProductionWorkspace("draft"), title: "저장된 로컬 초안" }));
+    fireEvent.click(screen.getByRole("button", { name: "로컬로" }));
+    await screen.findByText("이 기기에 저장됨");
+    expect((screen.getByRole("textbox", { name: "프로젝트 제목" }) as HTMLInputElement).value).toBe("저장된 로컬 초안");
+  });
 });

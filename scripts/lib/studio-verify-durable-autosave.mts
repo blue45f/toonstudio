@@ -359,6 +359,39 @@ export async function resolveDurableStudioAutosaveSqliteModuleUrl(page: Page): P
   }, BRIDGE_GLOBAL);
 }
 
+const VERSIONED_AUTOSAVE_ENVELOPE_KINDS = new Set([
+  "studio-taper-spacing-autosave",
+  "studio-six-pass-lt-autosave",
+  "studio-six-pass-bundle-autosave",
+  "studio-legacy-pigment-archive-autosave",
+  "studio-authoring-geometry-autosave",
+  "studio-print-guide-autosave",
+]);
+
+/**
+ * Normalize serialized autosave payloads (including versioned V3-V8 persistence envelopes from
+ * `serializeStudioAutosave`) into the inner `StudioAutosavePayload` object expected by
+ * `StudioAutosaveOpfsSession.write`.
+ */
+export function unwrapStudioAutosaveSeedPayload(raw: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("durable autosave seed payload must be a JSON object");
+  }
+  const record = parsed as Record<string, unknown>;
+  if (
+    typeof record.kind === "string"
+    && VERSIONED_AUTOSAVE_ENVELOPE_KINDS.has(record.kind)
+    && record.payload
+    && typeof record.payload === "object"
+    && !Array.isArray(record.payload)
+    && Array.isArray((record.payload as Record<string, unknown>).pagesList)
+  ) {
+    return record.payload as Record<string, unknown>;
+  }
+  return record;
+}
+
 /**
  * Write `raw` (a serialized autosave payload from
  * {@link readDurableStudioAutosaveDocument}) into this page's OPFS autosave journal.
@@ -374,9 +407,10 @@ export async function seedDurableStudioAutosaveDocument(
   raw: string,
   moduleUrl: string | null,
 ): Promise<void> {
+  const payload = unwrapStudioAutosaveSeedPayload(raw);
   await installBridge(page, moduleUrl);
   const failure = await page.evaluate(
-    async ({ globalName, key, serialized }): Promise<string | null> => {
+    async ({ globalName, key, seedPayload }): Promise<string | null> => {
       interface AutosaveSession {
         write: (payload: Record<string, unknown>) => Promise<unknown>;
         dispose: () => Promise<void>;
@@ -391,7 +425,7 @@ export async function seedDurableStudioAutosaveDocument(
       try {
         session = await bridge.open(key, false);
         if (!session) return "the shipped autosave session refused to open for writing";
-        await session.write(JSON.parse(serialized) as Record<string, unknown>);
+        await session.write(seedPayload);
         return null;
       } catch (error) {
         return String(error);
@@ -400,7 +434,7 @@ export async function seedDurableStudioAutosaveDocument(
         await session?.dispose().catch(() => undefined);
       }
     },
-    { globalName: BRIDGE_GLOBAL, key: autosaveKey, serialized: raw },
+    { globalName: BRIDGE_GLOBAL, key: autosaveKey, seedPayload: payload },
   );
   if (failure) throw new Error(`durable autosave seeding failed: ${failure}`);
 }

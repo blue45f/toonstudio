@@ -115,6 +115,12 @@ function supplyEvidence(
   };
 }
 
+const PUBLISHABLE_OUTPUT = {
+  kind: "vrm_runtime",
+  reference: `r2://catalog/${ASSET_ID}/${ASSET_VERSION}.vrm`,
+  sha256: SHA256,
+} as const;
+
 function approvedRefinery(
   diagnosticsByStage: Partial<Record<
     Studio3dAssetRefineryStage,
@@ -147,6 +153,7 @@ function approvedRefinery(
     actor: "asset-refinery",
     reason: "단계별 검사와 담당자 승인을 통과했습니다.",
     diagnostics: diagnosticsByStage[stage],
+    outputs: stage === "optimized" ? [PUBLISHABLE_OUTPUT] : undefined,
   }), receipt);
 }
 
@@ -335,6 +342,7 @@ describe("studio 3D asset refinery and release gate", () => {
     for (const to of ["optimized", "technical_qa", "render_qa", "art_review", "approved"] as const) {
       receipt = transitionStudio3dAssetRefinery(receipt, {
         to, at: REVIEWED_AT, actor: "reviewer", reason: "Passed the required downstream QA stage.",
+        outputs: to === "optimized" ? [PUBLISHABLE_OUTPUT] : undefined,
       });
     }
     expect(receipt.history.find(({ to }) => to === "analyzed")?.diagnostics).toEqual(before.diagnostics);
@@ -541,5 +549,139 @@ describe("studio 3D asset refinery and release gate", () => {
         "RIGHTS_ASSET_VERSION_MISSING",
       ])
     );
+  });
+
+  it("rejects future review timestamps, non-boolean flags, and restrictive licenses in supply policy", () => {
+    const baseNow = Date.parse(REVIEWED_AT);
+    const withinSkew = evaluateStudio3dAssetSupply(supplyEvidence({
+      reviewedAt: new Date(baseNow + 60_000).toISOString(),
+    }), { now: baseNow });
+    expect(withinSkew.allowedForPublicCatalog).toBe(true);
+
+    const futureReview = evaluateStudio3dAssetSupply(supplyEvidence({
+      reviewedAt: new Date(baseNow + 60_001).toISOString(),
+    }), { now: baseNow });
+    expect(futureReview.allowedForPublicCatalog).toBe(false);
+    expect(futureReview.diagnostics.map(({ code }) => code)).toContain("HUMAN_REVIEW_REQUIRED");
+
+    const nonBooleanFlags = evaluateStudio3dAssetSupply(supplyEvidence({
+      source: "ai_assisted",
+      humanReviewApproved: "true" as unknown as boolean,
+      ownershipConfirmed: 1 as unknown as boolean,
+      ai: {
+        modelId: "model-1",
+        modelVersion: "v1",
+        generationReceiptReference: "receipt-1",
+        inputRightsConfirmed: "true" as unknown as boolean,
+        quarantineCleared: 1 as unknown as boolean,
+      },
+    }), { now: baseNow });
+    expect(nonBooleanFlags.allowedForPublicCatalog).toBe(false);
+    expect(nonBooleanFlags.diagnostics.map(({ code }) => code)).toEqual(
+      expect.arrayContaining([
+        "HUMAN_REVIEW_REQUIRED",
+        "AI_INPUT_RIGHTS_NOT_CONFIRMED",
+        "AI_QUARANTINE_NOT_CLEARED",
+      ]),
+    );
+
+    const nonCommercialLicense = evaluateStudio3dAssetSupply(supplyEvidence({
+      source: "creator_marketplace",
+      distributionAgreementReference: "agreement:2026-01",
+      licenseId: "cc-by-nc-4.0",
+    }), { now: baseNow });
+    expect(nonCommercialLicense.allowedForPublicCatalog).toBe(false);
+    expect(nonCommercialLicense.diagnostics.map(({ code }) => code)).toContain("COMMERCIAL_USE_NOT_ALLOWED");
+
+    const nonRedistributableLicense = evaluateStudio3dAssetSupply(supplyEvidence({
+      source: "creator_marketplace",
+      distributionAgreementReference: "agreement:2026-02",
+      licenseId: "toonstudio-standard",
+    }), { now: baseNow });
+    expect(nonRedistributableLicense.allowedForPublicCatalog).toBe(false);
+    expect(nonRedistributableLicense.diagnostics.map(({ code }) => code)).toEqual(
+      expect.arrayContaining(["REDISTRIBUTION_NOT_ALLOWED", "PUBLIC_CATALOG_NOT_ALLOWED"]),
+    );
+
+    const missingLicense = evaluateStudio3dAssetSupply(supplyEvidence({
+      licenseId: null,
+    }), { now: baseNow });
+    expect(missingLicense.allowedForPublicCatalog).toBe(false);
+    expect(missingLicense.diagnostics.map(({ code }) => code)).toContain("LICENSE_REQUIRED");
+
+    const ccByAllowed = evaluateStudio3dAssetSupply(supplyEvidence({
+      source: "creator_marketplace",
+      distributionAgreementReference: "agreement:2026-03",
+      licenseId: "cc-by-4.0",
+    }), { now: baseNow });
+    expect(ccByAllowed.allowedForPublicCatalog).toBe(true);
+  });
+
+  it("blocks direct published transitions, publication error diagnostics, and missing publishable outputs", () => {
+    const approved = approvedRefinery();
+    expect(() => transitionStudio3dAssetRefinery(approved, {
+      to: "published",
+      at: REVIEWED_AT,
+      actor: "bypass",
+      reason: "Attempt direct transition without release gate.",
+    })).toThrow("publishStudio3dAsset");
+
+    const gate = {
+      refinery: approved,
+      quality: buildStudio3dAssetQualityPassport(qualityInput()),
+      supply: evaluateStudio3dAssetSupply(supplyEvidence()),
+      rights: rights(),
+    };
+    expect(() => publishStudio3dAsset(gate, {
+      at: REVIEWED_AT,
+      actor: "publisher",
+      reason: "Publication introduced an error.",
+      diagnostics: [{ code: "PUBLISH_CHECKSUM_MISMATCH", severity: "error", message: "Output digest mismatch." }],
+    })).toThrow("REFINERY_ERRORS_PRESENT");
+
+    const errorGate = {
+      ...gate,
+      refinery: approvedRefinery({ technical_qa: [{ code: "OPEN_MESH", severity: "error", message: "Open mesh." }] }),
+    };
+    expect(() => publishStudio3dAsset(errorGate, {
+      at: REVIEWED_AT,
+      actor: "publisher",
+      reason: "Attempt downgrade at publish time.",
+      diagnostics: [{ code: "OPEN_MESH", severity: "info", message: "Override." }],
+    })).toThrow("REFINERY_ERRORS_PRESENT");
+
+    let noOutputRefinery = createStudio3dAssetRefineryReceipt({
+      assetId: ASSET_ID,
+      assetVersion: ASSET_VERSION,
+      inputSha256: SHA256,
+      pipelineVersion: "asset-refinery-v1",
+      receivedAt: REVIEWED_AT,
+      actor: "asset-intake",
+    });
+    for (const to of [
+      "quarantined", "rights_checked", "analyzed", "normalized", "optimized", "technical_qa", "render_qa", "art_review", "approved",
+    ] as const) {
+      noOutputRefinery = transitionStudio3dAssetRefinery(noOutputRefinery, {
+        to,
+        at: REVIEWED_AT,
+        actor: "asset-refinery",
+        reason: "Stage passed without runtime output.",
+        outputs: to === "optimized" ? [{ kind: "source_master", reference: "r2://master.blend", sha256: SHA256 }] : undefined,
+      });
+    }
+    const missingOutputDecision = evaluateStudio3dAssetRelease({
+      ...gate,
+      refinery: noOutputRefinery,
+    });
+    expect(missingOutputDecision.allowed).toBe(false);
+    expect(missingOutputDecision.diagnostics.map(({ code }) => code)).toContain("REFINERY_OUTPUT_MISSING");
+    expect(() => publishStudio3dAsset({
+      ...gate,
+      refinery: noOutputRefinery,
+    }, {
+      at: REVIEWED_AT,
+      actor: "publisher",
+      reason: "Should fail without publishable runtime output.",
+    })).toThrow("REFINERY_OUTPUT_MISSING");
   });
 });

@@ -52,6 +52,12 @@ describe("Studio global status overlay stacking", () => {
     expect(overlayCss).not.toMatch(/html:has\(\[data-studio-beta-notice-host="true"\]\) \[data-studio-creative-starter/u);
   });
 
+  it("모달 창을 연 동안 모바일 빠른 도구가 적용 버튼을 가리지 않는다", () => {
+    expect(overlayCss).toMatch(
+      /html:has\(\[role="dialog"\]\[aria-modal="true"\]\) \[data-studio-mobile-thumb-arc="true"\][^{}]*\{\s*display:\s*none\s*!important;/u,
+    );
+  });
+
   it("hides the beta notice while a modal dialog owns the viewport", () => {
     expect(overlayCss).toMatch(
       /html:has\(\[role="dialog"\]\[aria-modal="true"\]\) \[data-site-beta-notice="true"\],[\s\S]*?\{\s*display:\s*none\s*!important;/u,

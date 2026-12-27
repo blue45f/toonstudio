@@ -170,3 +170,35 @@ test("incomplete images, partial WebGL loss across targets, and missing relevant
   assert.match(failures[1], /1\/2 audit target/u);
   assert.match(failures[2], /No visible relevant canvas/u);
 });
+
+test("partial relevant canvas loss across multiple targets blocks the audit", () => {
+  const summary = summarizeStudio3dProductionAudit([
+    {
+      navigationError: null,
+      pageErrors: [],
+      consoleErrors: [],
+      failedRequests: [],
+      httpErrors: [],
+      webgl: { available: true },
+      threeDEntrypoints: [],
+      images: [],
+      canvases: [{ relevant: true, potentiallyBlurry: false }],
+    },
+    {
+      navigationError: null,
+      pageErrors: [],
+      consoleErrors: [],
+      failedRequests: [],
+      httpErrors: [],
+      webgl: { available: true },
+      threeDEntrypoints: [],
+      images: [],
+      canvases: [],
+    },
+  ]);
+  assert.equal(summary.targetCount, 2);
+  assert.equal(summary.targetsWithRelevantCanvas, 1);
+  const failures = studio3dProductionAuditFailures(summary);
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /No visible relevant canvas on 1\/2 audit target/u);
+});

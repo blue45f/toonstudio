@@ -21,6 +21,8 @@ describe("catalog-slim — 정적 카탈로그 경량화 규약", () => {
   const longSynopsis = `${"기다리던 외전이 돌아왔다. ".repeat(20)}끝.`;
   const heavy = makeTitle({
     synopsis: longSynopsis,
+    statsEstimated: true,
+    ratingEstimated: false,
     availability: [
       { platformId: "naver-webtoon", pricing: "free", isOriginal: true, url: "https://comic.naver.com/webtoon/1" },
       { platformId: "ridi", pricing: "paid" },
@@ -51,6 +53,8 @@ describe("catalog-slim — 정적 카탈로그 경량화 규약", () => {
     expect(card.stats.views).toBe(heavy.stats.views);
     expect(card.stats.ratingAvg).toBe(heavy.stats.ratingAvg);
     expect(card.stats.completionRate).toBe(heavy.stats.completionRate);
+    expect(card.statsEstimated).toBe(true);
+    expect(card.ratingEstimated).toBe(false);
     // 원본은 변형되지 않는다
     expect(heavy.synopsis).toBe(longSynopsis);
     expect(heavy.availability[0].url).toBe("https://comic.naver.com/webtoon/1");

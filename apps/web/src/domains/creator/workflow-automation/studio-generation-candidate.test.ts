@@ -294,4 +294,46 @@ describe("Studio generation candidate", () => {
       "candidate-cycle",
     );
   });
+
+  it("detects reference contentHash drift, invalid character pins, and duplicate lineage IDs", () => {
+    const source = snapshot();
+    const driftedContext: StudioGenerationCurrentContext = {
+      ...current(source),
+      references: [{
+        ...source.references[0],
+        asset: { ...source.references[0].asset, contentHash: HASH_B },
+      }],
+    };
+    expect(compareStudioGenerationInputToCurrent(source, driftedContext)).toEqual({
+      stale: true,
+      reasons: ["reference-revision"],
+    });
+
+    const invalidInput = {
+      ...source,
+      workScope: " ",
+      characterPins: [{
+        characterId: "",
+        characterVersionId: "invalid id",
+        variantIds: [" "],
+        promptReceiptDigest: " ",
+      }],
+    };
+    const invalidSnapshot: StudioGenerationInputSnapshotV1 = {
+      ...invalidInput,
+      snapshotDigest: computeStudioGenerationInputSnapshotDigest(invalidInput),
+    };
+    expect(validateStudioGenerationInputSnapshot(invalidSnapshot).map((issue) => issue.code)).toEqual(
+      expect.arrayContaining(["invalid-id", "missing-prompt-receipt-digest"]),
+    );
+
+    const root = candidate({ id: "candidate-dup", parentCandidateId: null });
+    const duplicateWithMissingParent = candidate({
+      id: "candidate-dup",
+      parentCandidateId: "missing-parent",
+    });
+    expect(
+      validateStudioGenerationCandidateLineage([root, duplicateWithMissingParent]).map((issue) => issue.code),
+    ).toEqual(expect.arrayContaining(["duplicate-candidate-id", "parent-missing"]));
+  });
 });

@@ -356,4 +356,24 @@ describe("TitleDetailHero — 독자 트러스트 배지", () => {
 
     expect(screen.getByTestId("reader-trust-seal-pill").textContent).toContain("클린 IP 10단계 완전 인증작");
   });
+
+  it("실별점 평균과 합성 평가 수의 추정 여부를 독립적으로 표시한다", () => {
+    render(
+      <MemoryRouter initialEntries={["/title/fog-signal"]}>
+        <TitleDetailHero
+          title={makeTitle({ statsEstimated: true, ratingEstimated: false })}
+          reviewAvg={4.9}
+          reviewCount={820}
+          estimated
+          ratingEstimated={false}
+          ratingCountEstimated
+          firstEpisodeHref="/title/fog-signal/read/1"
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText("4.9")).toBeTruthy();
+    expect(screen.queryByText("추정")).toBeNull();
+    expect(screen.getByText("약 820개 평가 (추정)")).toBeTruthy();
+  });
 });

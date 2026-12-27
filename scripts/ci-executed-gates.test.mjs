@@ -29,6 +29,159 @@ function job(name) {
   return block;
 }
 
+function parseVitestShellArguments(command) {
+  const usesContinuation = /\\\r?\n/u.test(command);
+  const args = [];
+  let current = "";
+  let quote = null;
+  for (let index = 0; index < command.length; index += 1) {
+    const ch = command[index];
+    if (quote === "'") { if (ch === "'") quote = null; else current += ch; continue; }
+    if (quote === '"') {
+      if (ch === "\\" && index + 1 < command.length) current += command[++index];
+      else if (ch === '"') quote = null;
+      else current += ch;
+      continue;
+    }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if (ch === "\\" && index + 1 < command.length) {
+      const next = command[index + 1];
+      if (next === "\n" || (next === "\r" && command[index + 2] === "\n")) {
+        if (current) { args.push(current); current = ""; }
+        index += next === "\r" ? 2 : 1;
+        continue;
+      }
+      current += command[++index];
+      continue;
+    }
+    if (ch === "\n" && usesContinuation) { if (current) args.push(current); return args; }
+    if (/\s/u.test(ch)) { if (current) { args.push(current); current = ""; } continue; }
+    if (ch === "#" && current === "") break;
+    if (ch === ";" || ch === "|" || ch === "&") { if (current) args.push(current); return args; }
+    current += ch;
+  }
+  if (current) args.push(current);
+  return args;
+}
+
+function stripEnvPrefix(argv) {
+  let index = 0;
+  while (index < argv.length && /^[A-Za-z_][A-Za-z0-9_]*=/u.test(argv[index])) index += 1;
+  if (argv[index] !== "env") return argv.slice(index);
+  index += 1;
+  while (index < argv.length) {
+    const token = argv[index];
+    if (token === "-u" || token === "--unset") { index += 2; continue; }
+    if (token.startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/u.test(token)) { index += 1; continue; }
+    break;
+  }
+  return argv.slice(index);
+}
+
+function splitShellCommands(script) {
+  const commands = [];
+  let argv = [];
+  let current = "";
+  let quote = null;
+  const flushToken = () => { if (current) { argv.push(current); current = ""; } };
+  const flushCommand = () => {
+    flushToken();
+    const normalized = stripEnvPrefix(argv);
+    if (normalized.length > 0) commands.push(normalized);
+    argv = [];
+  };
+  for (let index = 0; index < script.length; index += 1) {
+    const ch = script[index];
+    if (quote === "'") { if (ch === "'") quote = null; else current += ch; continue; }
+    if (quote === '"') {
+      if (ch === "\\" && index + 1 < script.length) current += script[++index];
+      else if (ch === '"') quote = null;
+      else current += ch;
+      continue;
+    }
+    if (ch === "'" || ch === '"') { quote = ch; continue; }
+    if (ch === "\\" && index + 1 < script.length) {
+      const next = script[index + 1];
+      if (next === "\n" || (next === "\r" && script[index + 2] === "\n")) {
+        flushToken();
+        index += next === "\r" ? 2 : 1;
+        continue;
+      }
+      current += script[++index];
+      continue;
+    }
+    if (ch === "#" && current === "") {
+      while (index + 1 < script.length && script[index + 1] !== "\n") index += 1;
+      continue;
+    }
+    if (ch === "\n" || ch === ";" || ch === "|" || ch === "&") {
+      if ((ch === "|" || ch === "&") && script[index + 1] === ch) index += 1;
+      flushCommand();
+      continue;
+    }
+    if (/\s/u.test(ch)) { flushToken(); continue; }
+    current += ch;
+  }
+  flushCommand();
+  return commands;
+}
+
+function extractExecutableRunCommands(jobBlock) {
+  const commands = [];
+  for (const step of jobBlock.split(/(?=^ {6}- )/mu).slice(1)) {
+    const lines = step.split(/\r?\n/u);
+    for (let index = 0; index < lines.length; index += 1) {
+      const match = lines[index].match(/^(?: {8}| {6}- +)run:[ \t]*(.*)$/u);
+      if (!match) continue;
+      const head = match[1].trim();
+      if (/^[|>][+-]?$/u.test(head)) {
+        const body = [];
+        while (index + 1 < lines.length && (/^ {10}/u.test(lines[index + 1]) || lines[index + 1] === "")) {
+          body.push(lines[++index].replace(/^ {10}/u, ""));
+        }
+        const script = head.startsWith(">") ? body.map((line) => line.trim()).filter(Boolean).join(" ") : body.join("\n");
+        commands.push(...splitShellCommands(script));
+      } else {
+        const parts = [head];
+        while (index + 1 < lines.length && /^ {10}/u.test(lines[index + 1])) parts.push(lines[++index].trim());
+        commands.push(...splitShellCommands(parts.join(" ")));
+      }
+      break;
+    }
+  }
+  return commands;
+}
+
+const REQUIRED_TYPECHECK_PREFLIGHT_CONTRACTS = [
+  "scripts/ci-core-regression-shards.test.mjs",
+  "scripts/ci-executed-gates.test.mjs",
+  "scripts/lint-changed-policy.test.mjs",
+  "scripts/run-core-vitest.test.mjs",
+];
+
+function assertTypecheckPreflightContract(typecheckBlock) {
+  const commands = extractExecutableRunCommands(typecheckBlock);
+  const isNodeTest = (args) => args[0] === "node" && args.includes("--test");
+  const contractTestIdx = commands.findIndex(
+    (args) => isNodeTest(args) && args.includes("scripts/ci-core-gate.test.mjs"),
+  );
+  const fanoutPolicyIdx = commands.findIndex(
+    (args) => args[0] === "python3" && args[1] === "scripts/verify-pr-workflow-fanout.py",
+  );
+  const installIdx = commands.findIndex(
+    (args) => args[0] === "pnpm" && args[1] === "install" && args.includes("--frozen-lockfile"),
+  );
+  assert.ok(contractTestIdx >= 0, "typecheck lane must execute CI contract tests");
+  assert.ok(fanoutPolicyIdx > contractTestIdx, "fanout policy should follow the contract suite");
+  assert.ok(installIdx > fanoutPolicyIdx, "dependency installation must follow dependency-free checks");
+  const executedContracts = new Set(
+    commands.slice(0, fanoutPolicyIdx).filter(isNodeTest).flatMap((args) => args.slice(1)),
+  );
+  for (const contract of REQUIRED_TYPECHECK_PREFLIGHT_CONTRACTS) {
+    assert.ok(executedContracts.has(contract), `preflight is missing ${contract}`);
+  }
+}
+
 function environmentCatalogInputs() {
   const catalog = readFileSync(join(repoRoot, "apps/web/src/domains/creator/bg3d/studio-bg3d-environment-catalog.ts"), "utf8");
   const inputs = [...catalog.matchAll(/from\s+"(?:\.\.\/)+public\/assets\/(3d\/environments\/[^"\n]+\.json)"/gu)]
@@ -465,7 +618,7 @@ test("review database invariants execute with real PostgreSQL and the accepted g
 
   const commands = [...database.matchAll(/^ {10}pnpm exec vitest run --no-file-parallelism(?: \\)?\n(?: {10}[^\n]+\n)+/gmu)];
   assert.equal(commands.length, 2, "리뷰와 교실·첨부의 직렬 PostgreSQL 명령이 모두 필요합니다.");
-  const databaseArguments = commands.flatMap(([command]) => command.split(/\s+/u));
+  const databaseArguments = commands.flatMap(([command]) => parseVitestShellArguments(command));
   for (const suite of CORE_DATABASE_VITEST_TARGETS) {
     assert.equal(databaseArguments.filter((argument) => argument === suite).length, 1,
       `실제 DB suite는 보호된 실행 명령에서 정확히 한 번 실행해야 합니다: ${suite}`);
@@ -482,7 +635,7 @@ test("review database invariants execute with real PostgreSQL and the accepted g
     "apps/api/src/modules/studio-project-graph/studio-space-poll.integration.test.ts",
   ]) {
     assert.ok(CORE_DATABASE_VITEST_TARGETS.includes(suite), `고정 원고·첨삭·실제 인증 DB 검증의 소유 누락: ${suite}`);
-    assert.ok(database.includes(suite), `보호된 실제 DB job의 검증 누락: ${suite}`);
+    assert.ok(databaseArguments.includes(suite), `보호된 실제 DB job의 검증 누락: ${suite}`);
   }
   assert.ok(REQUIRED_CORE_GATES.includes("database"), "database failures must block protected core");
 });
@@ -513,19 +666,7 @@ test("mandatory lanes start independently and dependency-free contracts run firs
     assert.doesNotMatch(job(name), /^ {4}needs:/m, `${name} should start independently`);
   }
   const typecheck = job("typecheck");
-  const contractTest = typecheck.indexOf("node --test scripts/ci-core-gate.test.mjs");
-  const fanoutPolicy = typecheck.indexOf("python3 scripts/verify-pr-workflow-fanout.py");
-  const install = typecheck.indexOf("pnpm install --frozen-lockfile");
-  assert.ok(contractTest >= 0, "typecheck lane must execute CI contract tests");
-  assert.ok(fanoutPolicy > contractTest, "fanout policy should follow the contract suite");
-  assert.ok(install > fanoutPolicy, "dependency installation must follow dependency-free checks");
-  for (const contract of [
-    "scripts/ci-core-regression-shards.test.mjs",
-    "scripts/lint-changed-policy.test.mjs",
-    "scripts/run-core-vitest.test.mjs",
-  ]) {
-    assert.ok(typecheck.includes(contract), `preflight is missing ${contract}`);
-  }
+  assertTypecheckPreflightContract(typecheck);
 
   for (const excludedPath of [
     "!/apps/web/public/assets/",
@@ -1226,4 +1367,34 @@ test("제작 보드의 실제 브라우저 검증과 증거가 필수 접근성 
   }
   assert.ok(uploadedNames.has("core-admin-quality-browser-attempt-${{ github.run_attempt }}"));
   assert.ok(uploadedNames.has("core-mediapipe-browser-attempt-${{ github.run_attempt }}"));
+});
+
+test("shell argument and preflight parsers reject commented or trailing forged commands", () => {
+  for (const trailing of [
+    "# forged.test.ts",
+    "; echo forged.test.ts",
+    "&& echo forged.test.ts",
+    "|| echo forged.test.ts",
+    "| cat forged.test.ts",
+    "& echo forged.test.ts",
+  ]) {
+    const args = parseVitestShellArguments(`pnpm exec vitest run --no-file-parallelism \\\n  real.test.ts ${trailing}\n`);
+    assert.deepEqual(args, ["pnpm", "exec", "vitest", "run", "--no-file-parallelism", "real.test.ts"]);
+    const folded = parseVitestShellArguments(`pnpm exec vitest run --no-file-parallelism\n  real.test.ts\n  ${trailing}\n`);
+    assert.deepEqual(folded, ["pnpm", "exec", "vitest", "run", "--no-file-parallelism", "real.test.ts"]);
+  }
+  const semicolonAttached = parseVitestShellArguments("pnpm exec vitest run --no-file-parallelism\n  real.test.ts;echo forged.test.ts\n");
+  assert.deepEqual(semicolonAttached, ["pnpm", "exec", "vitest", "run", "--no-file-parallelism", "real.test.ts"]);
+
+  const validBlock = `  typecheck:\n    steps:\n      - name: Preflight\n        run: node --test scripts/ci-core-gate.test.mjs ${REQUIRED_TYPECHECK_PREFLIGHT_CONTRACTS.join(" ")}\n      - name: Fanout\n        run: python3 scripts/verify-pr-workflow-fanout.py\n      - run: pnpm install --frozen-lockfile --prefer-offline\n`;
+  assert.doesNotThrow(() => assertTypecheckPreflightContract(validBlock));
+
+  for (const spoof of [
+    `  typecheck:\n    steps:\n      - name: node --test scripts/ci-core-gate.test.mjs\n        run: echo "scripts/ci-core-gate.test.mjs ${REQUIRED_TYPECHECK_PREFLIGHT_CONTRACTS.join(" ")}"\n      - run: python3 scripts/verify-pr-workflow-fanout.py\n      - run: pnpm install --frozen-lockfile\n`,
+    `  typecheck:\n    steps:\n      - run: |\n          # node --test scripts/ci-core-gate.test.mjs\n          node --test scripts/ci-core-gate.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs # scripts/ci-executed-gates.test.mjs\n      - run: python3 scripts/verify-pr-workflow-fanout.py\n      - run: pnpm install --frozen-lockfile\n`,
+    `  typecheck:\n    steps:\n      - run: node --test scripts/ci-core-gate.test.mjs scripts/ci-core-regression-shards.test.mjs scripts/lint-changed-policy.test.mjs scripts/run-core-vitest.test.mjs && echo scripts/ci-executed-gates.test.mjs\n      - run: python3 scripts/verify-pr-workflow-fanout.py\n      - run: pnpm install --frozen-lockfile\n`,
+    `  typecheck:\n    steps:\n      - run: node --test scripts/ci-core-gate.test.mjs ${REQUIRED_TYPECHECK_PREFLIGHT_CONTRACTS.join(" ")}\n      - run: echo "python3 scripts/verify-pr-workflow-fanout.py"\n      - run: pnpm install --frozen-lockfile\n`,
+  ]) {
+    assert.throws(() => assertTypecheckPreflightContract(spoof), { name: "AssertionError" });
+  }
 });

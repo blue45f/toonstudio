@@ -135,6 +135,8 @@ export type StudioReviewIssueCode =
   | "invalid-anchor"
   | "thread-snapshot-mismatch"
   | "resolved-metadata-mismatch"
+  | "duplicate-snapshot-id"
+  | "snapshot-cycle-mismatch"
   | "cycle-snapshot-missing"
   | "cycle-current-snapshot-missing"
   | "approval-cycle-mismatch"
@@ -417,7 +419,18 @@ export function validateStudioReviewWorkflow(input: {
   readonly approval?: StudioApprovalV1 | null;
 }): readonly StudioReviewIssue[] {
   const issues: StudioReviewIssue[] = [];
-  const snapshots = new Map(input.snapshots.map((snapshot) => [snapshot.id, snapshot]));
+  const snapshots = new Map<string, StudioReviewSnapshotV1>();
+  for (const snapshot of input.snapshots) {
+    if (snapshots.has(snapshot.id)) {
+      issues.push({
+        code: "duplicate-snapshot-id",
+        entityId: snapshot.id,
+        message: `Review snapshot ${snapshot.id} appears multiple times in this cycle.`,
+      });
+      continue;
+    }
+    snapshots.set(snapshot.id, snapshot);
+  }
   for (const snapshotId of input.cycle.snapshotIds) {
     if (!snapshots.has(snapshotId)) {
       issues.push({
@@ -446,6 +459,13 @@ export function validateStudioReviewWorkflow(input: {
         code: "invalid-id",
         entityId: snapshot.id,
         message: "Review snapshot identifiers are invalid.",
+      });
+    }
+    if (snapshot.cycleId !== input.cycle.id || snapshot.workId !== input.cycle.workId) {
+      issues.push({
+        code: "snapshot-cycle-mismatch",
+        entityId: snapshot.id,
+        message: "Review snapshot belongs to another review cycle or work.",
       });
     }
     if (!validRevision(snapshot.sourceServerRevision)) {
@@ -525,18 +545,33 @@ export function validateStudioReviewWorkflow(input: {
         message: "Approval must pin the exact review snapshot source.",
       });
     }
-    const decision = current
+    if (approval.supersededAt !== null && !validTimestamp(approval.supersededAt)) {
+      issues.push({
+        code: "invalid-timestamp",
+        entityId: approval.id,
+        message: "Approval supersession timestamp is invalid.",
+      });
+    }
+    const targetSnapshot = snapshot ?? current;
+    const decision = targetSnapshot
       ? evaluateStudioReviewApproval({
-          cycle: { ...input.cycle, status: "in-review" },
-          snapshot: current,
+          cycle: input.cycle,
+          snapshot: targetSnapshot,
           threads: input.threads,
         })
       : null;
-    if (decision && decision.blockingThreadIds.length > 0) {
+    const statusConflict = approval.supersededAt === null
+      ? input.cycle.status !== "in-review" && input.cycle.status !== "approved"
+      : input.cycle.status === "approved";
+    const hasActiveBlocker = approval.supersededAt === null
+      && Boolean(decision && decision.blockingThreadIds.length > 0);
+    if (hasActiveBlocker || statusConflict) {
       issues.push({
         code: "approval-blocked",
         entityId: approval.id,
-        message: "Approval exists while unresolved blocker threads remain.",
+        message: hasActiveBlocker
+          ? "Approval exists while unresolved blocker threads remain."
+          : "Approval state conflicts with the review cycle status.",
       });
     }
   }
