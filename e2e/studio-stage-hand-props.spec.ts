@@ -110,7 +110,10 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await activate(fineTune);
           const index = fingers.getByRole("button", { name: "검지만 펴기", exact: true });
           const curl = fingers.getByRole("slider", { name: "손가락 쥐기", exact: true });
-          await expect(curl).toHaveValue("86");
+          // 손 전용 가리키기는 전신 지목 동작과 쥐기·벌림·엄지 값이 다르다. 재실행한 세 값을 함께 확인한다.
+          await expect(curl).toHaveValue("90");
+          await expect(fingers.getByRole("slider", { name: "손가락 벌림", exact: true })).toHaveValue("0");
+          await expect(fingers.getByRole("slider", { name: "엄지 맞섬", exact: true })).toHaveValue("72");
           await expect(index).toHaveAttribute("aria-pressed", "true");
           await curl.press("Home");
           await expect(curl).toHaveValue("0");
