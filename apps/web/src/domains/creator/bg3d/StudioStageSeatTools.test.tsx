@@ -24,7 +24,7 @@ it.each([1, 2])("%i명에게 놓을 의자를 구분하고 파일이 도착하�
   ].slice(0, count);
   const current = new Map(models.map(model => {
     const body = new Group();
-    body.position.set(...model.position);
+    body.position.fromArray(model.position);
     return [model.id, body] as const;
   }));
   const h = createHost({

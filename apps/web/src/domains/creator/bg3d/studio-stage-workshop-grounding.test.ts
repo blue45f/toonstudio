@@ -75,7 +75,7 @@ describe("공방 53관절 인물의 밑창 높이", () => {
     const finger = joints.find(joint => joint.name === "HandLoRA_Bip01_L_Finger1");
     const explain = STUDIO_STAGE_ACTING_POSE_PRESETS.find(item => item.id === "dialogue-explain");
     if (!finger || !explain) throw new Error("공방 인물의 손가락 또는 설명 자세 누락");
-    const hash = "sha256:" + entry.sha256, floor = 0.47;
+    const hash = `sha256:${entry.sha256}` as const, floor = 0.47;
     const seated = placeStudioBg3dImportedModel(createBgCustomModelInstance(entry.id, 0), {
       root, joints, normalizationScale: root.scale.y, record: { contentHash: hash },
     }, undefined, {
