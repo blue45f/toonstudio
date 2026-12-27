@@ -393,9 +393,13 @@ function buildSubmissionForm(request: Studio3dGenerationRequest): { readonly pat
     return { path: "/rodin_texture_only", form };
   }
 
-  appendImages(form, request.images ?? [], "images");
-  for (const image of request.images ?? []) {
-    if (image.label) form.append("image_label", image.label);
+  const requestImages = request.images ?? [];
+  appendImages(form, requestImages, "images");
+  const normalizedLabels = requestImages.map((image) => image.label?.trim() || undefined);
+  if (normalizedLabels.some((label) => label !== undefined)) {
+    for (const label of normalizedLabels) {
+      form.append("image_label", label ?? "?");
+    }
   }
   appendScalar(form, "prompt", prompt);
   appendScalar(form, "tier", options.tier ?? "Gen-2.5-Medium");
@@ -499,7 +503,15 @@ function downloadArtifacts(payload: unknown): Studio3dGenerationArtifact[] {
         message: "Hyper3D returned an invalid artifact entry.",
       });
     }
-    const url = new URL(rawUrl);
+    let url: URL;
+    try {
+      url = new URL(rawUrl);
+    } catch {
+      throw new Studio3dGenerationProviderError({
+        code: "invalid-response",
+        message: "Hyper3D returned a malformed artifact URL.",
+      });
+    }
     if (url.protocol !== "https:") {
       throw new Studio3dGenerationProviderError({
         code: "invalid-response",

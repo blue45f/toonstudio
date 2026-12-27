@@ -300,4 +300,72 @@ describe("Studio review workflow", () => {
       "resolved-metadata-mismatch",
     ]));
   });
+
+  it("detects duplicate snapshot IDs and snapshot cycle or work mismatches", () => {
+    const { cycle, snapshot } = review();
+    const duplicate = { ...snapshot, sourceServerRevision: 99, sourceContentDigest: "digest-dup" };
+    const foreignSnapshot = {
+      ...snapshot,
+      id: "review-snapshot-foreign",
+      cycleId: "review-cycle-2",
+      workId: "work:other",
+    };
+
+    expect(validateStudioReviewWorkflow({
+      cycle,
+      snapshots: [snapshot, duplicate, foreignSnapshot],
+      threads: [],
+    }).map((issue) => issue.code)).toEqual(expect.arrayContaining([
+      "duplicate-snapshot-id",
+      "snapshot-cycle-mismatch",
+    ]));
+  });
+
+  it("blocks approvals on unresolved historical blockers or incompatible cycle statuses", () => {
+    const { cycle, snapshot } = review();
+    const approval = createStudioApproval({
+      approvalId: "approval-1",
+      cycle,
+      snapshot,
+      threads: [],
+      approvedBy: "user-producer",
+      approvedAt: LATER,
+      statementDigest: "statement-digest",
+    });
+    const current = {
+      ...snapshot,
+      id: "review-snapshot-2",
+      sourceServerRevision: 43,
+      sourceContentDigest: "digest-r43",
+    };
+    const historicalBlocker = thread({ reviewSnapshotId: snapshot.id, severity: "blocker", status: "open" });
+
+    expect(validateStudioReviewWorkflow({
+      cycle: { ...cycle, currentSnapshotId: current.id, snapshotIds: [snapshot.id, current.id] },
+      snapshots: [snapshot, current],
+      threads: [historicalBlocker],
+      approval,
+    }).map((issue) => issue.code)).toContain("approval-blocked");
+
+    expect(validateStudioReviewWorkflow({
+      cycle: { ...cycle, status: "changes-requested" },
+      snapshots: [snapshot],
+      threads: [],
+      approval,
+    }).map((issue) => issue.code)).toContain("approval-blocked");
+
+    expect(validateStudioReviewWorkflow({
+      cycle: { ...cycle, status: "approved" },
+      snapshots: [snapshot],
+      threads: [],
+      approval,
+    })).toEqual([]);
+
+    expect(validateStudioReviewWorkflow({
+      cycle: { ...cycle, status: "approved" },
+      snapshots: [snapshot],
+      threads: [],
+      approval: { ...approval, supersededAt: LATER },
+    }).map((issue) => issue.code)).toContain("approval-blocked");
+  });
 });

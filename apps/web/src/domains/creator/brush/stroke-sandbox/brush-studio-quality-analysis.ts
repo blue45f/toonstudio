@@ -69,7 +69,7 @@ export function normalizeBrushQualityPolicy(value: unknown): BrushQualityPolicy 
       wetResolution: clamp(simulation.wetResolution, 0.25, 1.5),
       pressureIterations: Math.round(clamp(simulation.pressureIterations, 4, 40)),
       diffusion: clamp(simulation.diffusion, 0, 1), advection: clamp(simulation.advection, 0, 1), evaporation: clamp(simulation.evaporation, 0, 1), settleRate: clamp(simulation.settleRate, 0, 1), gravity: clamp(simulation.gravity, -1, 1),
-      bristleStrands: Math.round(clamp(simulation.bristleStrands, 8, 256)), bristleContactIterations: Math.round(clamp(simulation.bristleContactIterations, 1, 12)),
+      bristleStrands: Math.round(clamp(simulation.bristleStrands, 8, 128)), bristleContactIterations: Math.round(clamp(simulation.bristleContactIterations, 1, 12)),
       reservoirCapacity: clamp(simulation.reservoirCapacity, 0, 1), particleCount: Math.round(clamp(simulation.particleCount, 16, 4096)),
     }),
     pigment: Object.freeze({

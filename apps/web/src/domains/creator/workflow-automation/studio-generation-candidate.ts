@@ -129,11 +129,13 @@ export type StudioGenerationCandidateIssueCode =
   | "invalid-reference-asset"
   | "invalid-mask-asset"
   | "duplicate-character-pin"
+  | "missing-prompt-receipt-digest"
   | "duplicate-reference-role-revision"
   | "missing-document-digest"
   | "missing-snapshot-digest"
   | "snapshot-digest-mismatch"
   | "missing-input-snapshot-digest"
+  | "duplicate-candidate-id"
   | "candidate-cycle"
   | "parent-missing";
 
@@ -170,7 +172,7 @@ function referenceKey(reference: StudioGenerationReferenceV1): string {
 }
 
 function referenceFingerprint(reference: StudioGenerationReferenceV1): string {
-  return `${referenceKey(reference)}:${reference.strength}`;
+  return `${referenceKey(reference)}:${reference.asset.contentHash}:${reference.strength}`;
 }
 
 function sameNullableAsset(
@@ -229,8 +231,43 @@ export function validateStudioGenerationInputSnapshot(
       message: "Generation input snapshot timestamp is invalid.",
     });
   }
+  if (
+    !SAFE_ID.test(snapshot.workScope)
+    || (snapshot.semanticPanelId !== null && !SAFE_ID.test(snapshot.semanticPanelId))
+    || (snapshot.targetElementId !== null && !SAFE_ID.test(snapshot.targetElementId))
+    || (snapshot.styleVersionId !== null && !SAFE_ID.test(snapshot.styleVersionId))
+  ) {
+    issues.push({
+      code: "invalid-id",
+      entityId: snapshot.workScope,
+      message: "Generation input snapshot scope or target identifiers are invalid.",
+    });
+  }
   const characterIds = new Set<string>();
   for (const pin of snapshot.characterPins) {
+    if (!SAFE_ID.test(pin.characterId) || !SAFE_ID.test(pin.characterVersionId)) {
+      issues.push({
+        code: "invalid-id",
+        entityId: pin.characterId,
+        message: "Generation character pin identifiers are invalid.",
+      });
+    }
+    for (const variantId of pin.variantIds) {
+      if (!SAFE_ID.test(variantId)) {
+        issues.push({
+          code: "invalid-id",
+          entityId: variantId,
+          message: "Generation character variant identifier is invalid.",
+        });
+      }
+    }
+    if (!pin.promptReceiptDigest.trim()) {
+      issues.push({
+        code: "missing-prompt-receipt-digest",
+        entityId: pin.characterId,
+        message: `Character ${pin.characterId} pin is missing its prompt receipt digest.`,
+      });
+    }
     if (characterIds.has(pin.characterId)) {
       issues.push({
         code: "duplicate-character-pin",
@@ -425,7 +462,18 @@ export function validateStudioGenerationCandidateLineage(
   candidates: readonly StudioGenerationCandidateV1[],
 ): readonly StudioGenerationCandidateIssue[] {
   const issues: StudioGenerationCandidateIssue[] = [];
-  const byId = new Map(candidates.map((candidate) => [candidate.id, candidate]));
+  const byId = new Map<string, StudioGenerationCandidateV1>();
+  for (const candidate of candidates) {
+    if (byId.has(candidate.id)) {
+      issues.push({
+        code: "duplicate-candidate-id",
+        entityId: candidate.id,
+        message: `Generation candidate ${candidate.id} is duplicated in lineage.`,
+      });
+      continue;
+    }
+    byId.set(candidate.id, candidate);
+  }
   for (const candidate of candidates) {
     if (candidate.parentCandidateId !== null && !byId.has(candidate.parentCandidateId)) {
       issues.push({
@@ -435,8 +483,10 @@ export function validateStudioGenerationCandidateLineage(
       });
       continue;
     }
-    const visited = new Set<string>();
-    let cursor: StudioGenerationCandidateV1 | undefined = candidate;
+    const visited = new Set<string>([candidate.id]);
+    let cursor: StudioGenerationCandidateV1 | undefined = candidate.parentCandidateId === null
+      ? undefined
+      : byId.get(candidate.parentCandidateId);
     while (cursor) {
       if (visited.has(cursor.id)) {
         issues.push({

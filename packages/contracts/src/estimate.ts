@@ -17,3 +17,14 @@ export function statsAreEstimated(t: Title): boolean {
   if (t.type === "webnovel") return true;
   return !t.availability.some((a) => a.platformId === "naver-webtoon");
 }
+
+// 별점(RatingInline 등)은 조회수 추정과 분리한다. viewCount=0 보정으로 statsEstimated가 켜진
+// 네이버 웹툰도 수집 단계에서 실별점 출처(ratingEstimated === false)가 확인된 경우 실별점을 숨기지 않는다.
+// normalizeStats()가 누락 별점을 4.2로 채우므로 숫자 크기만으로 판별하지 않고, 출처 플래그가 없는 경우
+// statsEstimated를 보수적으로 그대로 따른다.
+export function ratingIsEstimated(t: Title): boolean {
+  if (t.type === "webnovel") return true;
+  if (!t.availability.some((a) => a.platformId === "naver-webtoon")) return true;
+  if (typeof t.ratingEstimated === "boolean") return t.ratingEstimated;
+  return Boolean(t.statsEstimated);
+}

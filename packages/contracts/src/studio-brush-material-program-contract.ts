@@ -182,7 +182,7 @@ const TUNING_RANGES: Readonly<Record<string, readonly [number, number]>> = Objec
   absorbency: [0, 1], granulation: [0, 1], edgeDarkening: [0, 1],
   pickup: [0, 1], reservoir: [0, 1], wetness: [0, 1], diffusion: [0, 1],
   advection: [0, 1], evaporation: [0, 1], viscosity: [0, 1], plasticity: [0, 1],
-  gravity: [-1, 1], bristleStrands: [8, 256], bristleIterations: [1, 12],
+  gravity: [-1, 1], bristleStrands: [8, 128], bristleIterations: [1, 12],
   particleCount: [16, 4096], reactionRate: [0, 1], patternDensity: [0, 1],
   patternScale: [0.1, 4], patternJitter: [0, 1], relief: [0, 1], gloss: [0, 1],
 });

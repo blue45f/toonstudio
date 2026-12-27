@@ -258,7 +258,7 @@ export interface StudioProductionWorkspaceRepository {
 const MAX_SERIALIZED_LENGTH = 2_000_000;
 const MAX_SCOPE_LENGTH = 170;
 const MAX_ID_LENGTH = 160;
-const MAX_TITLE_LENGTH = 240;
+export const MAX_TITLE_LENGTH = 240;
 const MAX_TEXT_LENGTH = 4_000;
 const MAX_LIST_ITEM_LENGTH = 600;
 const MAX_TASKS = 1_000;
@@ -272,7 +272,7 @@ const MAX_HANDOFFS = 1_000;
  * rejected by the parser so corrupt or foreign data never loads silently. */
 export const MAX_PRODUCTION_VERSION_SNAPSHOTS = 200;
 const MAX_VERSIONS = MAX_PRODUCTION_VERSION_SNAPSHOTS;
-const MAX_SLIDES = 200;
+export const MAX_SLIDES = 200;
 const MAX_MEMBERS = 200;
 const MAX_LIST_ITEMS = 128;
 const TASK_STATUSES = new Set<ProductionTaskStatus>([

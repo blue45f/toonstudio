@@ -251,4 +251,42 @@ describe("Studio Character Bible v2", () => {
       ]),
     );
   });
+
+  it("clears numeric base.relativeHeight when an applicable variant overrides it with null", () => {
+    const base = baseV2();
+    const character = base.characters[0];
+    const version = character.versions[0];
+    const withHeight: StudioCharacterBibleV2 = {
+      ...base,
+      characters: [{
+        ...character,
+        versions: [{
+          ...version,
+          appearance: {
+            ...version.appearance,
+            relativeHeight: 1.05,
+          },
+        }],
+        variants: [{
+          id: "variant-height-reset",
+          characterId: character.id,
+          baseVersionId: version.id,
+          label: "키 비교 초기화",
+          kind: "temporary",
+          overrides: {
+            appearance: { relativeHeight: null },
+          },
+          applicableWorkIds: [],
+          applicableSceneIds: [],
+          createdAt: NOW,
+        }],
+      }],
+    };
+
+    const resolved = resolveStudioCharacterContextV2(withHeight, {
+      characterId: character.id,
+      variantIds: ["variant-height-reset"],
+    });
+    expect(resolved.appearance.relativeHeight).toBeNull();
+  });
 });

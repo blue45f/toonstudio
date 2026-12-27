@@ -126,9 +126,17 @@ function clampEraseRadius(radius: number): number {
   return Number.isFinite(radius) ? Math.min(max, Math.max(min, Math.round(radius))) : initial;
 }
 
+function nonEmptyInkKey(value: string | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export function useCharacterSurfaceInkRuntime({
   h,
   modelKey,
+  storageKey,
+  documentId,
   revisionKey,
   authoringDocument,
   readAuthoringSnapshot,
@@ -144,6 +152,8 @@ export function useCharacterSurfaceInkRuntime({
 }: {
   readonly h: StudioVrmPoserHost;
   readonly modelKey: string;
+  readonly storageKey?: string;
+  readonly documentId?: string;
   readonly revisionKey: string;
   readonly authoringDocument?: CharacterSurfaceInkDocument;
   readonly readAuthoringSnapshot?: CharacterSurfaceInkCanvasInputOptions["readAuthoringSnapshot"];
@@ -162,7 +172,8 @@ export function useCharacterSurfaceInkRuntime({
   const [localDocument, setDocument] = useState<CharacterSurfaceInkDocument>(() => createEmptyCharacterSurfaceInkDocument());
   const controlled = authoringDocument !== undefined;
   const document = authoringDocument ?? localDocument;
-  const [loadedModelKey, setLoadedModelKey] = useState<string | null>(null);
+  const inkStorageKey = nonEmptyInkKey(storageKey) ?? nonEmptyInkKey(documentId) ?? modelKey;
+  const [loadedStorageKey, setLoadedStorageKey] = useState<string | null>(null);
   const [style, setStyleState] = useState<CharacterSurfaceInkStyle>(DEFAULT_STYLE);
   const [notice, setNotice] = useState<string | null>(null);
   const [historyRevision, setHistoryRevision] = useState(0);
@@ -186,7 +197,7 @@ export function useCharacterSurfaceInkRuntime({
   const outlineColorHex = outline?.outlineColorHex ?? null;
   const outlineShaderMode = outline?.shaderMode ?? null;
 
-  const ready = controlled ? authoringReady : loadedModelKey === modelKey;
+  const ready = controlled ? authoringReady : loadedStorageKey === inkStorageKey;
   const editable = ready && (!controlled || authoringEditable);
   useLayoutEffect(() => { documentRef.current = document; }, [document]);
   useEffect(() => { styleRef.current = style; }, [style]);
@@ -203,29 +214,29 @@ export function useCharacterSurfaceInkRuntime({
     setPreferredLayerId(null);
     if (controlled) return;
     let current = true;
-    setLoadedModelKey(null);
+    setLoadedStorageKey(null);
     setDocument(createEmptyCharacterSurfaceInkDocument());
     historyRef.current = { past: [], future: [] };
     setHistoryRevision((value) => value + 1);
-    void loadCharacterSurfaceInkDocument(modelKey).then((loaded) => {
+    void loadCharacterSurfaceInkDocument(inkStorageKey).then((loaded) => {
       if (!current) return;
       setDocument(loaded);
-      setLoadedModelKey(modelKey);
+      setLoadedStorageKey(inkStorageKey);
       setNotice(null);
     }).catch((error: unknown) => {
       if (current) setNotice(error instanceof Error ? error.message : notices.readFailed());
     });
     return () => { current = false; };
-  }, [controlled, modelKey]);
+  }, [controlled, inkStorageKey]);
 
   useEffect(() => {
-    if (controlled || loadedModelKey !== modelKey) return;
+    if (controlled || loadedStorageKey !== inkStorageKey) return;
     let current = true;
-    void saveCharacterSurfaceInkDocument(modelKey, document).catch((error: unknown) => {
+    void saveCharacterSurfaceInkDocument(inkStorageKey, document).catch((error: unknown) => {
       if (current) setNotice(notices.storeFailed(error instanceof Error ? error.message : notices.storeFailedReason()));
     });
     return () => { current = false; };
-  }, [controlled, document, loadedModelKey, modelKey]);
+  }, [controlled, document, inkStorageKey, loadedStorageKey]);
 
   useEffect(() => {
     if (!ready || h.status !== "ready") return;

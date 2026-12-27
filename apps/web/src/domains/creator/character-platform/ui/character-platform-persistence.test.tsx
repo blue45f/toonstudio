@@ -213,6 +213,53 @@ describe("character SQLite persistence", () => {
     expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "corrupt")).toBe("{broken");
   });
 
+  it("separates uncontrolled surface ink persistence by documentId or storageKey while falling back to modelKey", async () => {
+    const docAInk = ink("doc-a", "shared-model");
+    const docBInk = ink("doc-b", "shared-model");
+    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:a"), JSON.stringify(docAInk));
+    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:b"), JSON.stringify(docBInk));
+
+    const hook = renderHook(
+      ({ documentId, storageKey }: { documentId?: string; storageKey?: string }) =>
+        useCharacterSurfaceInkRuntime({ h: host("shared-model"), modelKey: "shared-model", documentId, storageKey, revisionKey: "r1" }),
+      { initialProps: { documentId: "doc:a" } as { documentId?: string; storageKey?: string } },
+    );
+    await waitFor(() => expect(hook.result.current.document).toEqual(docAInk));
+    hook.rerender({ documentId: "doc:b" });
+    await waitFor(() => expect(hook.result.current.document).toEqual(docBInk));
+    expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:a")).toBe(JSON.stringify(docAInk));
+    expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "shared-model")).toBeNull();
+
+    hook.rerender({ documentId: undefined, storageKey: undefined });
+    await waitFor(() => expect(hook.result.current.document).toEqual(createEmptyCharacterSurfaceInkDocument()));
+    await waitFor(() => expect(database.set).toHaveBeenCalledWith(
+      CHARACTER_SURFACE_INK_SQLITE_NAMESPACE,
+      "shared-model",
+      JSON.stringify(createEmptyCharacterSurfaceInkDocument()),
+    ));
+    expect(await readRow(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:b")).toBe(JSON.stringify(docBInk));
+  });
+
+  it("isolates workbench surface ink initialization by documentId on the same model", async () => {
+    const inkA = ink("doc-a", "shared-model");
+    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "doc:a"), JSON.stringify(inkA));
+    database.rows.set(rowKey(CHARACTER_SURFACE_INK_SQLITE_NAMESPACE, "shared-model"), JSON.stringify(ink("legacy", "shared-model")));
+
+    const hookA = renderHook(() => {
+      const h = host("shared-model");
+      return useCharacterPlatformWorkbench(h, useCharacterShaperBinding(h), { documentId: "doc:a" });
+    });
+    await waitFor(() => expect(hookA.result.current.authoring.hydrated).toBe(true));
+    expect(hookA.result.current.documentV3.surfaceInk).toEqual(inkA);
+
+    const hookB = renderHook(() => {
+      const h = host("shared-model");
+      return useCharacterPlatformWorkbench(h, useCharacterShaperBinding(h), { documentId: "doc:b" });
+    });
+    await waitFor(() => expect(hookB.result.current.authoring.hydrated).toBe(true));
+    expect(hookB.result.current.documentV3.surfaceInk).toEqual(createEmptyCharacterSurfaceInkDocument());
+  });
+
   it("discards a late manifest read on model change and serializes import then removal", async () => {
     const oldRead = Promise.withResolvers<string | null>();
     database.get.mockImplementation((namespace, key) => namespace === MANIFEST_NAMESPACE && key === "model-a" ? oldRead.promise : readRow(namespace, key));
