@@ -166,11 +166,17 @@ function createTimestampHarness(options: {
       if (options.includeResolveQuerySet !== false) {
         encoder["resolveQuerySet"] = vi.fn(
           (qs: GPUQuerySet, first: number, count: number, dest: GPUBuffer, offset: number) => {
+            if (offset % 256 !== 0) {
+              throw new Error(`resolveQuerySet destinationOffset must be 256-byte aligned: ${offset}`);
+            }
             resolveCalls.push([qs, first, count, dest, offset]);
           },
         );
         encoder["copyBufferToBuffer"] = vi.fn(
           (src: GPUBuffer, srcOff: number, dst: GPUBuffer, dstOff: number, size: number) => {
+            if (srcOff % 4 !== 0 || dstOff % 4 !== 0 || size % 4 !== 0) {
+              throw new Error(`copyBufferToBuffer alignment violation: ${srcOff}, ${dstOff}, ${size}`);
+            }
             copyCalls.push([src, srcOff, dst, dstOff, size]);
           },
         );
@@ -318,7 +324,8 @@ describe("WebGPU timestamp query lifecycle and double-buffered readback", () => 
     expect(runtime.discardPredictedScratch()).toBe(true);
     expect(h.resolveCalls).toHaveLength(5);
     expect(h.resolveCalls[4]!.slice(1, 3)).toEqual([2, 2]);
-    expect(h.resolveCalls[4]![4]).toBe(16);
+    expect(h.resolveCalls[4]![4]).toBe(0);
+    expect(h.copyCalls[4]).toEqual([h.buffers[0], 0, readback0, 16, 16]);
 
     // Present-only resolve must update lastPresentPassMs without clobbering lastBrushPassMs.
     readback0.ticks.set([BigInt(0), BigInt(0), BigInt(6_000_000), BigInt(6_500_000)]);

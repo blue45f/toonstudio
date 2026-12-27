@@ -181,11 +181,12 @@ export function createWebGpuTimestampReadback(
       if (slot.inFlightMap) return false;
       const firstQuery = includesBrushPass ? 0 : 2;
       const queryCount = includesBrushPass ? STUDIO_WEBGPU_TIMESTAMP_QUERY_COUNT : 2;
-      const byteOffset = firstQuery * 8;
+      const dstByteOffset = firstQuery * 8;
       const byteSize = queryCount * 8;
       try {
-        maybeResolve.call(encoder, querySet, firstQuery, queryCount, resolveBuffer, byteOffset);
-        maybeCopy.call(encoder, resolveBuffer, byteOffset, slot.buffer, byteOffset, byteSize);
+        // WebGPU 명세상 resolveQuerySet 목적지 오프셋은 256바이트 배수여야 하므로 0으로 고정하고, dstByteOffset은 복사 단계에만 적용한다.
+        maybeResolve.call(encoder, querySet, firstQuery, queryCount, resolveBuffer, 0);
+        maybeCopy.call(encoder, resolveBuffer, 0, slot.buffer, dstByteOffset, byteSize);
         pendingSlot = slot;
         pendingIncludesBrushPass = includesBrushPass;
         writeSlot = writeSlot === 0 ? 1 : 0;
