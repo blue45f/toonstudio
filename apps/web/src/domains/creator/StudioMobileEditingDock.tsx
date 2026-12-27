@@ -1,3 +1,4 @@
+import { useStudioMobileDockChromeFlags } from "./hardware/studio-mobile-chrome-flags";
 import { useStudioMobileDockMetrics } from "./hardware/useStudioMobileDockMetrics";
 import { useStudioDockPressFeedback } from "./studio-cuttoon-editor/use-studio-dock-press-feedback";
 import { useIsTablet } from "@/shared/hooks/use-media-query";
@@ -32,16 +33,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import {
-  Suspense,
-  memo,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from "react";
+import { Suspense, memo, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { StudioDualColorWell } from "./workspace/StudioDualColorWell";
 import { StudioTransparentColorChipMark } from "./workspace/StudioTransparentColorToggle";
 import { useStudioColorWorkspace } from "./color/StudioColorWorkspaceContext";
@@ -682,6 +674,10 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
         hintPreviewVariant: drawShape,
       };
   const contextRowOpen = isMobile && !studioSelectionCommandsInOptionRow(clarity) && !mobileSheet && !quickActionsOpen && !showMobileHint && !colorToolsOpen;
+  const selectionActionsOpen = contextRowOpen && !advancedFillActive && Boolean(selected || marqueeIds.length > 0);
+  const mobileCoachVisible = showMobileHint && !mobileSheet && !quickActionsOpen;
+  const dockSheetActive = (isMobile && (mobileSheet === "brushes" || drawSettingsVisible || colorVisionOpen)) || (phoneDockVisible && (colorToolsOpen || workspaceDockExpanded));
+  useStudioMobileDockChromeFlags(measuredDockRef, { dockPresent: phoneDockVisible, dockCompact: phoneDockVisible && !workspaceDockExpanded, selectionActionsOpen, drawSheetActive: isMobile && drawSettingsVisible, sheetActive: dockSheetActive, coachActive: mobileCoachVisible });
   const contextRowBottom = `calc(var(--studio-canvas-bottom-inset, 7rem) + 0.35rem + ${safeMobileKeyboardInset}px)`;
   const historyActions = <>
               <StudioDockButton
@@ -724,7 +720,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             전부 그리기 면적으로 돌아갔다. 대신 레인에만 있던 두 명령(잠금 · 대사/글자 편집)을
             이 바가 넘겨받는다. 라벨과 아이콘은 데스크톱 레인과 같은 용어를 쓴다. */}
         {contextRowOpen && advancedFillActive ? <StudioMobileFillBar bottom={contextRowBottom} onTurnOff={toggleAdvancedFill} /> : null}
-        {contextRowOpen && !advancedFillActive && (selected || marqueeIds.length > 0) ? (
+        {selectionActionsOpen ? (
           <div
             role="toolbar"
             aria-label={bt("선택 항목 빠른 작업", "Quick actions for the selection")}
@@ -823,7 +819,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
         ) : null}
 
         {/* 모바일 첫 사용 안내 — 하단 도구막대 + 두 손가락 이동/확대를 한 줄로. 1회만, 시트가 떠 있지 않을 때만. */}
-        {showMobileHint && !mobileSheet && !quickActionsOpen && (
+        {mobileCoachVisible && (
           <div
             role="status"
             data-studio-canvas-transient="coach"

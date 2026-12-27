@@ -2,6 +2,7 @@
 
 import { r3c07StatusText } from "../status-i18n/studio-panel-extended-status-i18n-core";
 import { studioMobileSheetSizeStyle } from "../hardware/mobile-sheet-snap";
+import { useStudioBodyFlag } from "../hardware/studio-mobile-chrome-flags";
 import type { StudioMobileSheetSnap } from "../hardware/mobile-sheet-snap";
 import { cn } from "@/shared/lib/utils";
 
@@ -20,6 +21,7 @@ export function StudioInspectorAsideFallback({
   visible: boolean;
   width: number;
 }) {
+  useStudioBodyFlag("data-studio-mobile-sheet-active", isMobile);
   const safeKeyboardInset = Number.isFinite(keyboardInset)
     ? Math.max(0, Math.round(keyboardInset))
     : 0;

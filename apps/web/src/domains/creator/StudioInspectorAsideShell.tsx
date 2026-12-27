@@ -28,6 +28,7 @@ import { isEffectivelyHidden } from "./layer/layers";
 import { isIdentityHalftone } from "./studio-halftone";
 import { countActiveImageLayerEffects, formatInspectorCollapsedActiveBadge } from "./studio-inspector-density";
 import { studioMobileSheetSizeStyle } from "./hardware/mobile-sheet-snap";
+import { useStudioBodyFlag } from "./hardware/studio-mobile-chrome-flags";
 import { resolveStudioTemplateGutterCapability } from "./project/template-gutter-layout";
 import {
   DEFAULT_STUDIO_INSPECTOR_FLOATING_LAYOUT,
@@ -167,6 +168,7 @@ export function StudioInspectorAsideShell({
       root.removeAttribute("data-studio-mobile-layers-sheet");
     };
   }, [mobileLayersSheet]);
+  useStudioBodyFlag("data-studio-mobile-sheet-active", isMobile && mobileSheet === "props");
   const setInspectorDetached = (next: boolean): void => {
     setDetached(next);
     saveStudioDetachablePanelState("inspector", next);

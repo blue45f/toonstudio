@@ -21,6 +21,7 @@ import {
   rememberStudioCanvasStartDockCollapsed,
 } from "./studio-canvas-start-dock-preference";
 import { setStudioCanvasStartDockExpanded } from "./studio-canvas-start-dock-state";
+import { useStudioBodyFlag } from "../hardware/studio-mobile-chrome-flags";
 import type { StudioCanvasStartMethodsProps } from "./StudioCanvasStartMethods";
 import "./studio-canvas-start-dock.css";
 
@@ -119,6 +120,7 @@ export function StudioCinematicCanvasWelcome({
     && readStudioLaunchPrimaryTool(window.location.search) === "draw");
   const shown = visible && !launchedToDraw && dismissedPageKey !== pageKey;
   const dockOpen = shown && expanded;
+  useStudioBodyFlag("data-studio-mobile-coach-active", dockOpen);
 
   useEffect(() => { if (initiallyCollapsed) setExpanded(false); }, [initiallyCollapsed]);
 

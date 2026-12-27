@@ -72,9 +72,9 @@ describe("studio shell floating integration", () => {
     expect(standalone).toContain('className="min-h-11 cursor-pointer');
     expect(routeCss).toContain("--studio-mobile-dock-compact-height: calc(64px + env(safe-area-inset-bottom));");
     expect(routeCss).toContain("--studio-canvas-bottom-inset: max(var(--studio-mobile-dock-expanded-height), var(--studio-mobile-dock-measured-height, 0px));");
-    expect(routeCss).toContain('body:has([data-studio-mobile-editing-dock="true"]) [data-studio-shell-floating-target="offline-readiness"] {\n    bottom: calc(var(--studio-canvas-bottom-inset, 7rem) + 5rem) !important;');
-    expect(routeCss).toContain('body:has([data-studio-mobile-selection-actions="true"]) [data-studio-shell-floating-target="offline-readiness"] {\n    bottom: calc(var(--studio-canvas-bottom-inset, 7rem) + 9.5rem) !important;');
-    expect(routeCss).toContain('body:has([data-studio-mobile-sheet="draw"]:not([aria-hidden="true"])) [data-studio-shell-floating-target="offline-readiness"] {\n    bottom: min(calc(var(--studio-canvas-bottom-inset, 7rem) + var(--studio-mobile-active-draw-height, 16.5rem) + 0.75rem), calc(100dvh - env(safe-area-inset-top) - 5rem));');
+    expect(routeCss).toContain('body[data-studio-mobile-dock-present="true"] [data-studio-shell-floating-target="offline-readiness"] {\n    bottom: calc(var(--studio-canvas-bottom-inset, 7rem) + 5rem) !important;');
+    expect(routeCss).toContain('body[data-studio-mobile-selection-actions-open="true"] [data-studio-shell-floating-target="offline-readiness"] {\n    bottom: calc(var(--studio-canvas-bottom-inset, 7rem) + 9.5rem) !important;');
+    expect(routeCss).toContain('body[data-studio-mobile-draw-sheet-active="true"] [data-studio-shell-floating-target="offline-readiness"] {\n    bottom: min(calc(var(--studio-canvas-bottom-inset, 7rem) + var(--studio-mobile-active-draw-height, 16.5rem) + 0.75rem), calc(100dvh - env(safe-area-inset-top) - 5rem));');
     expect(standalone).toContain('data-studio-shell-floating-target="offline-readiness"');
     expect(standalone).toContain('data-studio-shell-force-visible="true"');
     expect(huddle).toContain("var(--studio-canvas-bottom-inset,7rem)+4.25rem");
