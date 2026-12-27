@@ -5,10 +5,13 @@
  * 켜면 PDF 내보내기가 단행본 빌더를 타며, 인쇄 스펙보다 우선한다.
  */
 import { ChevronDown } from "lucide-react";
+import { Suspense, useState, type Dispatch, type SetStateAction } from "react";
 
+import { PictureBookSpreadGuideOverlay } from "../picture-book/PictureBookSpreadGuideOverlay";
 import { BOOK_BINDING_PRESETS } from "./studio-book-binding";
 import {
   BOOK_TRIM_PRESETS,
+  PICTURE_BOOK_EPUB_COMPAT_NOTICE,
   bookPagePixelSize,
   bookSafeInsetsMm,
   computeBookPageBoxes,
@@ -19,10 +22,15 @@ import {
   matchesBookBindingPreset,
   type StudioBookLayoutSpecState,
 } from "./studio-export-book-spec";
-import type { Dispatch, SetStateAction } from "react";
 
 import { cx } from "@/shared/lib/cx";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
+
+const LazyPictureBookHotspotEditor = lazyRetry(
+  () => import("../picture-book/PictureBookHotspotEditor").then((m) => ({ default: m.PictureBookHotspotEditor })),
+  "PictureBookHotspotEditor",
+);
 
 export interface StudioExportBookLayoutSectionProps {
   bookLayoutSpec: StudioBookLayoutSpecState;
@@ -41,6 +49,8 @@ export function StudioExportBookLayoutSection({
   setBookLayoutSpec,
 }: StudioExportBookLayoutSectionProps) {
   const bt = useBilingual("studio.exportBookLayout");
+  const [showSpreadGuide, setShowSpreadGuide] = useState(false);
+  const [hotspotEditorOpen, setHotspotEditorOpen] = useState(false);
   const preset = findBookTrimPreset(bookLayoutSpec.presetId) ?? BOOK_TRIM_PRESETS[0];
   const boxes = computeBookPageBoxes(preset.spec, "single");
   const pixels = bookPagePixelSize(preset.spec, bookLayoutSpec.dpi);
@@ -111,6 +121,58 @@ export function StudioExportBookLayoutSection({
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="space-y-2 border-t border-line pt-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="export-book-spread-guide-toggle"
+                aria-pressed={showSpreadGuide}
+                onClick={() => setShowSpreadGuide((current) => !current)}
+                className={cx(
+                  BOOK_BTN_BASE,
+                  showSpreadGuide
+                    ? "border-accent bg-accent-soft text-fg"
+                    : "border-line bg-card text-fg-2 hover:bg-raised",
+                )}
+              >
+                {bt("펼침면 접지선 가이드", "Spread gutter guide")}
+              </button>
+              <button
+                type="button"
+                data-testid="export-book-open-hotspot-editor"
+                aria-expanded={hotspotEditorOpen}
+                onClick={() => setHotspotEditorOpen((current) => !current)}
+                className={cx(
+                  BOOK_BTN_BASE,
+                  hotspotEditorOpen
+                    ? "border-accent bg-accent-soft text-fg"
+                    : "border-line bg-card text-fg-2 hover:bg-raised",
+                )}
+              >
+                {bt("인터랙티브 그림책 핫스팟 편집", "Edit picture book hotspots")}
+              </button>
+            </div>
+            {showSpreadGuide ? (
+              <div
+                data-testid="export-book-spread-guide-preview"
+                style={{
+                  aspectRatio: `${preset.spec.trimWidthMm * 2 + preset.spec.bleedMm * 2} / ${preset.spec.trimHeightMm + preset.spec.bleedMm * 2}`,
+                }}
+                className="relative w-full overflow-hidden rounded-lg border border-line bg-card"
+              >
+                <PictureBookSpreadGuideOverlay spec={preset.spec} />
+              </div>
+            ) : null}
+            <p data-testid="export-book-epub-compat-notice" className="text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
+              {PICTURE_BOOK_EPUB_COMPAT_NOTICE}
+            </p>
+            {hotspotEditorOpen ? (
+              <Suspense fallback={<p className="py-2 text-xs text-fg-3 [word-break:keep-all]">핫스팟 편집기를 불러오고 있어요…</p>}>
+                <LazyPictureBookHotspotEditor trimPresetId={bookLayoutSpec.presetId} onClose={() => setHotspotEditorOpen(false)} />
+              </Suspense>
+            ) : null}
           </div>
 
           <fieldset className="border-t border-line pt-2" data-testid="export-book-binding-group">
