@@ -723,6 +723,7 @@ jobs:
             ${{ matrix.shard == 'product' && '/apps/web/public/vrm/LICENSES.md' || '' }}
             ${{ matrix.shard == 'product' && '/tests/benchmarks/results/app-startup-perf.json' || '' }}
             ${{ matrix.shard == 'product' && '/tests/benchmarks/results/i18n-fix.json' || '' }}
+            ${{ matrix.shard == 'studio-editing' && '/tests/benchmarks/results/libmypaint-fullsize.json' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/docs/adr/0003-one-primary-surface-owner.md' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/docs/adr/0004-2d-baseline-canvaskit-plus-vello-cpu.md' || '' }}
             ${{ matrix.shard == 'studio-foundation' && '/docs/adr/0005-inking-pipeline-staged.md' || '' }}
