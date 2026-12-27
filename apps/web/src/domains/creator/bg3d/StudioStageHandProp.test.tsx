@@ -40,6 +40,57 @@ describe("장면에서 손에 들 소품을 선택", () => {
     expect(chosen).toHaveBeenCalledTimes(2);
   });
 
+  it("정밀 편집에서도 포즈 적용과 강도를 확인하고 이미 든 소품은 분리할 수 있다", () => {
+    const { props, h, current } = fixture();
+    const chosen = vi.fn();
+    const posed = { ...current[0], pose: { enabled: false, weight: 1, joints: [] } };
+    const held = { ...current[2], parentId: props.actorId, handGrip: { side: "left" as const } };
+    current[0] = posed;
+    current[2] = held;
+    const panel = render(<StudioStageHandProp {...props} gripSide="left" onChooseHand={chosen} />);
+    const refit = screen.getByRole("button", { name: "왼손 다시 맞추기" });
+    const move = screen.getByRole("button", { name: "오른손에 들기" });
+    const hint = screen.getByText(/세부.*레이어 적용.*100%/u);
+    expect(refit.getAttribute("aria-describedby")).toBe(hint.id);
+    expect(move.getAttribute("aria-describedby")).toBe(hint.id);
+    expect(refit.hasAttribute("disabled")).toBe(true);
+    expect(move.hasAttribute("disabled")).toBe(true);
+    posed.pose.enabled = true;
+    posed.pose.weight = 0.5;
+    panel.rerender(<StudioStageHandProp {...props} gripSide="left" onChooseHand={chosen} />);
+    fireEvent.click(refit);
+    fireEvent.click(move);
+    expect(chosen).not.toHaveBeenCalled();
+    expect(h.commitStageHandProp).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "손에서 분리" }));
+    expect(h.commitStageHandProp).toHaveBeenCalledWith(expect.objectContaining({ hand: "left", propId: props.propId, release: true }));
+    posed.pose.weight = 1;
+    current[2] = h.customModels[2];
+    panel.rerender(<StudioStageHandProp {...props} onChooseHand={chosen} />);
+    expect(screen.queryByText(/100%/u)).toBeNull();
+    expect(move.hasAttribute("aria-describedby")).toBe(false);
+    fireEvent.click(move);
+    expect(chosen).toHaveBeenCalledWith("right");
+    expect(h.commitStageHandProp).toHaveBeenLastCalledWith(expect.objectContaining({ hand: "right", propId: props.propId }));
+  });
+
+  it("선택 모델에만 포즈 정보가 있어도 강도를 반올림하지 않고 포즈가 없으면 빈 손만 허용한다", () => {
+    const { props, h, current } = fixture();
+    const occupied = { ...current[1], parentId: props.actorId, handGrip: { side: "left" as const } };
+    current[1] = occupied;
+    const selectedCustomModel = { ...h.selectedCustomModel, pose: { enabled: true, weight: 0.999, joints: [] } };
+    const panel = render(<StudioStageHandProp {...props} h={{ ...h, selectedCustomModel }} />);
+    const left = screen.getByRole("button", { name: "왼손에 들기" });
+    const right = screen.getByRole("button", { name: "오른손에 들기" });
+    expect(left.hasAttribute("disabled")).toBe(true);
+    expect(right.hasAttribute("disabled")).toBe(true);
+    panel.rerender(<StudioStageHandProp {...props} />);
+    expect(left.hasAttribute("disabled")).toBe(true);
+    expect(right.hasAttribute("disabled")).toBe(false);
+    fireEvent.click(right);
+    expect(h.commitStageHandProp).toHaveBeenCalledWith(expect.objectContaining({ hand: "right", propId: props.propId }));
+  });
+
   it("편집 중에는 막고 인물이나 소품이 바뀌면 다시 고르도록 안내한다", () => {
     const { h, props, current } = fixture();
     const panel = render(<StudioStageHandProp {...props} busy />);

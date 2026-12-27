@@ -206,6 +206,30 @@ it("맞댄 손가락·시선·팔·한 사람의 위치를 직접 편집하면 �
   expect(plan).toThrow("배역을 바꾸지 못했어요");
 });
 
+it("두 쌍 중 보이는 한 쌍만 바꾸고 받는 동안 다른 쌍이 나타나면 중단한다", async () => {
+  const { ctx, actor, partner, request, current, plan } = await setup();
+  const hidden = [actor, partner].map((model, i) => ({ ...model, id: "hidden-" + i, visible: false }));
+  current.customModels.push(...hidden);
+  const saved = structuredClone(hidden);
+  const target = captureStageRecast(ctx, request);
+  expect(target?.isCurrent()).toBe(true);
+  expect(plan()?.customModels.slice(2)).toEqual(saved);
+  expect(hidden).toEqual(saved);
+  hidden[0].visible = true;
+  expect(target?.isCurrent()).toBe(false);
+  expect(captureStageRecast(ctx, request)).toBeNull();
+  const layers = new Set([actor.id, partner.id]);
+  const nested = { ...ctx, effectivelyVisibleLayerIds: layers };
+  const visible = captureStageRecast(nested, request);
+  expect(visible?.isCurrent()).toBe(true);
+  layers.delete(partner.id);
+  expect(visible?.isCurrent()).toBe(false);
+  expect(stageRecastPartner(nested, actor.id)).toBeUndefined();
+  layers.add(partner.id);
+  current.customModels.push({ ...partner, visible: false });
+  expect(stageRecastPartner(nested, actor.id)).toBeUndefined();
+});
+
 it("다운로드 중 상대역이 편집되거나 숨겨지거나 교체되면 요청을 폐기한다", async () => {
   const { ctx, actor, partner, request, current } = await setup();
   const target = captureStageRecast(ctx, request);

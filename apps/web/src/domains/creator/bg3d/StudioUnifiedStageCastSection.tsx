@@ -24,6 +24,7 @@ import {
 } from "./studio-stage-character-controls";
 import { STUDIO_STAGE_PROP_GRIP_PRESETS, buildStagePropGripJointOverrides } from "./studio-stage-continuity";
 import { StudioStageHandControls } from "./StudioStageHandControls";
+import { hasDrawingPalmContact } from "./studio-stage-drawing-palm-contact";
 import { highFiveShoulder } from "./studio-stage-high-five-shoulder";
 import { useStageHandSelection } from "./useStageHandSelection";
 import { canEditStageHands, isStagePoseTarget, readStageHeldProps, stageArmSide, stageFreeArmPreset } from "./studio-stage-grip-occupancy";
@@ -151,7 +152,7 @@ export function StudioUnifiedStageCastSection({
   const actingPresets = useStageActingPoses(selectedModelJoints, canPose);
   const pose = selectedCustomModel?.pose;
   const highFive = Boolean(characterSubMode === "pose" && actingPresets.length && pose?.enabled && pose.weight === 1
-    && highFiveShoulder(selectedModelJoints, pose.joints));
+    && (highFiveShoulder(selectedModelJoints, pose.joints) || hasDrawingPalmContact(h)));
   const mirrorHint = controlIdPrefix + "-mirror-hint";
   const mirrorDisabled = moving || h.frozenCut || !pose?.joints.length || highFive;
   const unchanged = () => onNotice?.(bt("포즈가 바뀌지 않았어요. 현재 값과 잠금을 확인해 주세요.",
@@ -189,7 +190,7 @@ export function StudioUnifiedStageCastSection({
     if (mirrorDisabled || !selectedCustomModel || !isStagePoseTarget(h, selectedCustomModel)) return;
     // 같은 배역도 클릭 직전에 하이파이브나 손 편집이 적용되면 화면에 보인 자세와 달라진다.
     const live = h.getSelectedCustomModel?.() ?? h.selectedCustomModel;
-    if (!live || !("pose" in live) || live.pose !== pose) return unchanged();
+    if (!live || !("pose" in live) || live.pose !== pose || hasDrawingPalmContact(h)) return unchanged();
     if (!applyStagePose(h, selectedCustomModel.id, stageMirrorPosePatch(selectedModelJoints, h))) return unchanged();
     onNotice?.(bt("선택한 인물의 몸 포즈를 좌우로 반전했어요.", "Mirrored this character’s body pose."));
   };

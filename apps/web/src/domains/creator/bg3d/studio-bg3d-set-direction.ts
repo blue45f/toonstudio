@@ -4,6 +4,7 @@ import type { BgPrimitive } from "../workspace/background-3d-metadata";
 import type { StudioBg3dReaCompetitorProfile } from "./studio-bg3d-rea-primitives";
 import {
   planStudioBg3dRoomBuild,
+  studioBg3dRoomAnchorX,
   type StudioBg3dRoomBuildOptions,
   type StudioBg3dRoomSpec,
 } from "./studio-bg3d-room-builder";
@@ -14,6 +15,7 @@ export interface StudioBg3dSetDirection {
   readonly style: StudioBg3dReaCompetitorProfile;
   readonly view: NonNullable<StudioBg3dRoomBuildOptions["autoCutawayCamera"]>;
   readonly autoCutaway: boolean;
+  readonly anchorX?: number;
 }
 
 function rgb(hex: string) {
@@ -86,7 +88,7 @@ function dialogueFurniture(
 function directRoom(spec: StudioBg3dRoomSpec, direction: StudioBg3dSetDirection, existingCount: number): StudioBg3dRoomSpec {
   const { set, architecturalDressingFlags: flags } = direction.style;
   const { trims, ...shell } = spec;
-  const anchorX = Math.max(0, existingCount) * (spec.width / 6);
+  const anchorX = studioBg3dRoomAnchorX(spec.width, existingCount, direction.anchorX);
   return {
     ...shell,
     ...(trims && flags.baseboardAndCorniceMolding ? { trims } : {}),
@@ -108,6 +110,7 @@ export function planStudioBg3dSetRoom(
 ) {
   const roomSpec = direction ? directRoom(spec, direction, existingCount) : spec;
   const plan = planStudioBg3dRoomBuild(roomSpec, existingCount, idFactory, {
+    anchorX: direction?.anchorX,
     revealInterior: true,
     autoCutawayCamera: direction?.autoCutaway && direction.style.architecturalDressingFlags.cutawayWalls ? direction.view : null,
   });

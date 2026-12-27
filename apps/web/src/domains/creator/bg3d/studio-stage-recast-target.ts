@@ -92,7 +92,7 @@ export function readStageRecastNames({ sourceHash, targetHash, drawing }: StageR
     ? { before: null, after, drawing } : null;
 }
 
-/** 원고에는 하이파이브의 상대 ID가 없다. 배역이 둘로 정해진 장면만 후보로 보고 실제 접촉은 두 원본으로 검증한다. */
+/** 상대 ID를 저장하지 않으므로 보이는 두 배역만 후보로 삼고 실제 접촉은 두 원본으로 다시 푼다. */
 export function stageRecastPartner(host: Pick<StudioStageSpawnerHostLike,
   "physicsRuntimeSourceRef" | "customModels" | "attachmentByStorageModelIdRef" | "modelLibrary" | "sharedCharacters"
   | "genericModelClassifications" | "readyCloneIds" | "failedCloneIds" | "effectivelyVisibleLayerIds">,
@@ -102,20 +102,21 @@ export function stageRecastPartner(host: Pick<StudioStageSpawnerHostLike,
   const models = scene?.customModels ?? host.customModels ?? [];
   const files = host.attachmentByStorageModelIdRef?.current;
   const actors = models.filter(model => {
+    if (model.visible === false || host.effectivelyVisibleLayerIds?.has(model.id) === false) return false;
     const file = model.modelId && files?.get(model.modelId);
     return file && stageRecastActor(file.hash);
   });
   const ids = new Set(actors.map(actor => actor.id));
   if (actors.length !== 2 || ids.size !== 2 || !ids.has(instanceId) || host.sharedCharacters?.length
+    || models.filter(model => ids.has(model.id)).length !== 2
     || [...models, ...(scene?.primitives ?? [])].some(item =>
       (item.parentId && ids.has(item.parentId)) || (item.linkedSourceId && ids.has(item.linkedSourceId)))) return;
   for (const actor of actors) {
     const pose = "pose" in actor && normalizeStudioBg3dPoseLayer(actor.pose);
     if (!pose || !pose.enabled || pose.weight !== 1 || pose.joints.length < 7
-      || actor.locked || actor.visible === false || actor.parentId || actor.linkedSourceId || actor.handGrip
+      || actor.locked || actor.parentId || actor.linkedSourceId || actor.handGrip
       || !actor.modelId || host.genericModelClassifications?.get(actor.modelId) !== "character"
-      || host.readyCloneIds?.has(actor.id) === false || host.failedCloneIds?.has(actor.id)
-      || host.effectivelyVisibleLayerIds?.has(actor.id) === false) return;
+      || host.readyCloneIds?.has(actor.id) === false || host.failedCloneIds?.has(actor.id)) return;
   }
   const partner = actors.find(actor => actor.id !== instanceId);
   const file = partner?.modelId && files?.get(partner.modelId);

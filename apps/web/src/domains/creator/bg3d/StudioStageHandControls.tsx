@@ -189,7 +189,6 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
   ) => {
     // 복사는 원본 손과 대상 손이 모두 비어 있을 때만 시작한다.
     if (!editable()) return;
-    const keys = new Set(selected.flatMap(hand => hand.keys));
     const patch: Array<ReturnType<HandState["pose"]>[number]> = [];
     const next: Inputs = {};
     if (change) {
@@ -204,7 +203,18 @@ export function StudioStageHandControls({ h, joints, held, handSelection, busy, 
       }
     }
     const updated = applyStagePose(h, actor.id, current => {
-      const joints = [...current.joints.filter(joint => !keys.has(joint.jointKey)), ...patch];
+      if (!change) {
+        const keys = new Set(selected.flatMap(hand => hand.keys));
+        return { joints: current.joints.filter(joint => !keys.has(joint.jointKey)) };
+      }
+      // 이력은 배열 순서도 비교한다. 이미 있는 마디는 제자리에서 바꾸고 새 마디만 뒤에 붙인다.
+      const remaining = new Map(patch.map(joint => [joint.jointKey, joint]));
+      const joints = current.joints.map(joint => {
+        const replacement = remaining.get(joint.jointKey);
+        remaining.delete(joint.jointKey);
+        return replacement ?? joint;
+      });
+      joints.push(...remaining.values());
       // 드래그만 한 동작으로 묶는다. 키보드·프리셋·복사·초기화는 입력마다 기록한다.
       return continuous ? { ...current, joints } : { joints };
     }, continuous ? "hand-drag" : undefined);
