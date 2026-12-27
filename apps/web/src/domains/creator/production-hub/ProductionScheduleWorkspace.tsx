@@ -402,7 +402,7 @@ export function ProductionScheduleWorkspace({
       id: `task-${globalThis.crypto?.randomUUID?.() ?? Date.now()}`,
       projectId: aggregate.projectId,
       scope: { kind: "project", id: aggregate.projectId, ancestors: [] },
-      processKey: "planning",
+      processKey: aggregate.workflowProfile?.steps[0]?.key ?? "planning",
       title: "새 제작 작업",
       status: "draft",
       assignmentIds: producer ? [producer.id] : [],

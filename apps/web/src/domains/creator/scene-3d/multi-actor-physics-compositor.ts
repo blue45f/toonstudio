@@ -493,7 +493,11 @@ export function createMultiActorStage(options?: {
 
 export function addActorToStage(stage: MultiActorStageState): StageCollisionResult {
   if (stage.actors.length >= MAX_STAGE_ACTORS) return resolveStageCollisions(stage);
-  const index = stage.actors.length + 1;
+  const existingIds = new Set(stage.actors.map((actor) => actor.id));
+  let index = 1;
+  while (existingIds.has(`actor-${index}`)) {
+    index += 1;
+  }
   const labelsKo = ["주연 A", "상대역 B", "조연 C", "배경 인물 D"] as const;
   const labelsEn = ["Lead A", "Partner B", "Support C", "Extra D"] as const;
   const slots: readonly Vec3[] = [[-0.56, 0, 0], [0.56, 0, 0], [-0.95, 0, -0.78], [0.95, 0, -0.78]];

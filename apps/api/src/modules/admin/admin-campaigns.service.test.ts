@@ -16,12 +16,24 @@ vi.mock("../../platform/database", async () => {
   const { drizzle } = await import("drizzle-orm/pg-proxy");
   const { creatorCampaigns, monetizationPlans, revenueLedger } = await import("../../platform/database/schema/admin.schema");
   const { users } = await import("../../platform/database/schema/auth.schema");
+  const proxyDb = drizzle((query, parameters, method) => boundary.query(query, parameters, method));
+  const transaction = async <T>(callback: (tx: typeof proxyDb) => Promise<T>): Promise<T> => {
+    await boundary.query("begin", [], "execute");
+    try {
+      const result = await callback(proxyDb);
+      await boundary.query("commit", [], "execute");
+      return result;
+    } catch (error) {
+      await boundary.query("rollback", [], "execute");
+      throw error;
+    }
+  };
   return {
     creatorCampaigns,
     monetizationPlans,
     revenueLedger,
     users,
-    db: drizzle((query, parameters, method) => boundary.query(query, parameters, method)),
+    db: Object.assign(proxyDb, { transaction }),
   };
 });
 
@@ -137,6 +149,93 @@ describe("AdminCampaignsService ledger-derived totals", () => {
     boundary.query.mockResolvedValue({ rows: [] });
     await expect(service.upsertCampaign("admin", { ...payload, id: "missing" })).rejects.toThrow();
     expect(boundary.query).toHaveBeenCalledTimes(1);
+  });
+
+  it("awaits audit logging on campaign create and update before resolving", async () => {
+    let settleAudit!: () => void;
+    boundary.audit.mockImplementationOnce(() => new Promise<void>((resolve) => {
+      settleAudit = resolve;
+    }));
+    boundary.query.mockResolvedValueOnce({ rows: [campaignValues("campaign-new", "0")] });
+
+    let finished = false;
+    const pending = service.upsertCampaign("admin", payload).then((result) => {
+      finished = true;
+      return result;
+    });
+    await vi.waitFor(() => expect(boundary.audit).toHaveBeenCalledTimes(1));
+    expect(finished).toBe(false);
+    settleAudit();
+    await expect(pending).resolves.toMatchObject({ ok: true, item: { id: "campaign-new" } });
+    expect(boundary.audit).toHaveBeenCalledWith("admin", "CAMPAIGN_CREATE", "campaign", "campaign-new", expect.any(Object));
+  });
+
+  it("serializes deleteCampaign inside a transaction with FOR UPDATE and a guarded NOT EXISTS delete", async () => {
+    let settleAudit!: () => void;
+    boundary.audit.mockImplementationOnce(() => new Promise<void>((resolve) => {
+      settleAudit = resolve;
+    }));
+    boundary.query
+      .mockResolvedValueOnce({ rows: [] }) // begin
+      .mockResolvedValueOnce({ rows: [["campaign-empty"]] }) // select ... for update
+      .mockResolvedValueOnce({ rows: [] }) // select revenue_ledger limit 1
+      .mockResolvedValueOnce({ rows: [["campaign-empty"]] }) // delete ... and not exists returning id
+      .mockResolvedValueOnce({ rows: [] }); // commit
+
+    let finished = false;
+    const pending = service.deleteCampaign("admin", "campaign-empty").then((result) => {
+      finished = true;
+      return result;
+    });
+    await vi.waitFor(() => expect(boundary.audit).toHaveBeenCalledTimes(1));
+    expect(finished).toBe(false);
+    settleAudit();
+    await expect(pending).resolves.toEqual({ ok: true, deletedId: "campaign-empty" });
+
+    const calls = boundary.query.mock.calls.map(([query]) => String(query));
+    expect(calls[0]).toBe("begin");
+    expect(calls[1]).toMatch(/^select "id" from "creator_campaign" .* for update$/);
+    expect(calls[2]).toMatch(/^select "id" from "revenue_ledger" where "revenue_ledger"\."campaignId" = \$1 limit \$2$/);
+    expect(calls[3]).toContain('delete from "creator_campaign"');
+    expect(calls[3]).toContain('not exists (select 1 from "revenue_ledger" where "revenue_ledger"."campaignId" = "creator_campaign"."id")');
+    expect(calls[4]).toBe("commit");
+  });
+
+  it("rolls back deleteCampaign without issuing DELETE when linked revenue rows exist", async () => {
+    boundary.query
+      .mockResolvedValueOnce({ rows: [] }) // begin
+      .mockResolvedValueOnce({ rows: [["campaign-a"]] }) // select ... for update
+      .mockResolvedValueOnce({ rows: [["paid-1"]] }) // select revenue_ledger limit 1
+      .mockResolvedValueOnce({ rows: [] }); // rollback
+
+    await expect(service.deleteCampaign("admin", "campaign-a")).rejects.toThrow("후원 거래가 연결된 캠페인은 삭제할 수 없어요.");
+    const calls = boundary.query.mock.calls.map(([query]) => String(query));
+    expect(calls).toHaveLength(4);
+    expect(calls[0]).toBe("begin");
+    expect(calls[3]).toBe("rollback");
+    expect(calls.some((q) => q.startsWith("delete "))).toBe(false);
+    expect(boundary.audit).not.toHaveBeenCalled();
+  });
+
+  it("rolls back deleteCampaign when FOR UPDATE finds no campaign or guarded DELETE matches 0 rows", async () => {
+    boundary.query
+      .mockResolvedValueOnce({ rows: [] }) // begin
+      .mockResolvedValueOnce({ rows: [] }) // select ... for update (missing)
+      .mockResolvedValueOnce({ rows: [] }); // rollback
+
+    await expect(service.deleteCampaign("admin", "missing")).rejects.toThrow("삭제할 캠페인을 찾을 수 없어요.");
+    expect(boundary.query.mock.calls.map(([q]) => q)).toEqual(["begin", expect.stringContaining("for update"), "rollback"]);
+
+    boundary.query.mockReset()
+      .mockResolvedValueOnce({ rows: [] }) // begin
+      .mockResolvedValueOnce({ rows: [["campaign-a"]] }) // select ... for update
+      .mockResolvedValueOnce({ rows: [] }) // select revenue_ledger limit 1
+      .mockResolvedValueOnce({ rows: [] }) // delete ... and not exists returning 0 rows
+      .mockResolvedValueOnce({ rows: [] }); // rollback
+
+    await expect(service.deleteCampaign("admin", "campaign-a")).rejects.toThrow("후원 거래가 연결된 캠페인은 삭제할 수 없어요.");
+    expect(boundary.query.mock.calls.at(-1)?.[0]).toBe("rollback");
+    expect(boundary.audit).not.toHaveBeenCalled();
   });
 });
 

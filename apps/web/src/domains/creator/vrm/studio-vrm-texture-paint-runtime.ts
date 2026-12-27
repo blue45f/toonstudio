@@ -1,4 +1,4 @@
-import { collectSceneMaterialBindings, copyTextureSampling, type BaseColorMaterial } from "./studio-vrm-texture-paint-material-bindings";
+import { collectSceneMaterialBindings, copyTextureSampling, rebindPaintedTargetsToScene, type BaseColorMaterial } from "./studio-vrm-texture-paint-material-bindings";
 import { StudioVrmPaintMaterialView } from "./studio-vrm-paint-material-view";
 import {
   createStudioVrmTexturePaintDirtyRectSync,
@@ -130,42 +130,23 @@ import {
   type StudioVrmTextureWrapMode,
 } from "./studio-vrm-texture-uv";
 
-import type {
-  StudioVrmTextureFillRequest,
-  StudioVrmTextureFillScope,
-} from "./studio-vrm-texture-fill";
-import type {
-  StudioVrmTextureStrokePlanOptions,
-  StudioVrmTextureStrokeSample,
-  StudioVrmTextureStrokeStyle,
-} from "./studio-vrm-texture-stroke";
+import type { StudioVrmTextureFillRequest, StudioVrmTextureFillScope } from "./studio-vrm-texture-fill";
+import type { StudioVrmTextureStrokePlanOptions, StudioVrmTextureStrokeSample, StudioVrmTextureStrokeStyle } from "./studio-vrm-texture-stroke";
 import type { StudioVrmSurfacePaintSettings } from "./studio-vrm-scene-document";
 import type { StudioVrmPaintPresentation } from "./studio-vrm-texture-paint-presentation";
 
 type PresentedLease = NonNullable<ReturnType<StudioVrmPaintPresentation["release"]>>;
 
 export {
-  DEFAULT_STUDIO_VRM_TEXTURE_PAINT_RUNTIME_LIMITS,
-  STUDIO_VRM_TEXTURE_PAINT_STANDARD_GEOMETRY_MAX_TRIANGLES,
-  STUDIO_VRM_TEXTURE_PAINT_TARGET_RESIDENT_RGBA_COPIES,
-  canonicalizeStudioVrmSurfaceIslandId,
-  estimateStudioVrmTexturePaintTargetResidentBytes,
+  DEFAULT_STUDIO_VRM_TEXTURE_PAINT_RUNTIME_LIMITS, STUDIO_VRM_TEXTURE_PAINT_STANDARD_GEOMETRY_MAX_TRIANGLES,
+  STUDIO_VRM_TEXTURE_PAINT_TARGET_RESIDENT_RGBA_COPIES, canonicalizeStudioVrmSurfaceIslandId, estimateStudioVrmTexturePaintTargetResidentBytes,
 };
 export type {
-  StudioVrmTexturePaintCanvasFactory,
-  StudioVrmTexturePaintColorSample,
-  StudioVrmTexturePaintHistorySnapshot,
-  StudioVrmTexturePaintImageReader,
-  StudioVrmTexturePaintReadableImage,
-  StudioVrmTexturePaintRuntimeError,
-  StudioVrmTexturePaintRuntimeErrorCode,
-  StudioVrmTexturePaintRuntimeGuidance,
-  StudioVrmTexturePaintRuntimeGuidanceCode,
-  StudioVrmTexturePaintRuntimeResult,
-  StudioVrmTexturePaintRuntimeSnapshot,
-  StudioVrmTexturePaintRuntimeStatus,
-  StudioVrmTexturePaintSurfaceProjection,
-  StudioVrmTexturePaintTargetSnapshot,
+  StudioVrmTexturePaintCanvasFactory, StudioVrmTexturePaintColorSample, StudioVrmTexturePaintHistorySnapshot,
+  StudioVrmTexturePaintImageReader, StudioVrmTexturePaintReadableImage, StudioVrmTexturePaintRuntimeError,
+  StudioVrmTexturePaintRuntimeErrorCode, StudioVrmTexturePaintRuntimeGuidance, StudioVrmTexturePaintRuntimeGuidanceCode,
+  StudioVrmTexturePaintRuntimeResult, StudioVrmTexturePaintRuntimeSnapshot, StudioVrmTexturePaintRuntimeStatus,
+  StudioVrmTexturePaintSurfaceProjection, StudioVrmTexturePaintTargetSnapshot,
 };
 
 export interface StudioVrmTexturePaintRayHit {
@@ -568,7 +549,17 @@ export class StudioVrmTexturePaintRuntime {
 
   hasPaintPresentation() { return this.presentation !== null; }
 
-  hasExportablePaintSurface() { return this.hasPaintPresentation() || this.targets.length > 0; }
+  hasExportablePaintSurface() {
+    return this.hasPaintPresentation() || this.targets.some((t) => t.valid && !pixelsEqual(t.imageData.data, t.originalPixels));
+  }
+
+  refreshMaterialBindings(): void {
+    if (this.disposed) return;
+    const bindings = collectSceneMaterialBindings(this.scene);
+    const viewChanged = this.materialView.sync(bindings);
+    const targetChanged = rebindPaintedTargetsToScene(this.scene, bindings, this.targets, this.materialChannels, markMaterialChanged);
+    if (viewChanged || targetChanged) this.publish();
+  }
 
   getRestoredPaintBindings() {
     return this.restoredPaint?.textures.map(texture => ({

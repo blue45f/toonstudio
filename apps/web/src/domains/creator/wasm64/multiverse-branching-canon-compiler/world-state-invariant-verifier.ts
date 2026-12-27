@@ -579,7 +579,10 @@ export function verifyMultiverseWorldStateInvariants(
           continue;
         }
         const prevVisits = frame.visitCounts[edge.toCutId] ?? 0;
-        if (prevVisits >= maxCycleRevisitsPerCut) continue;
+        if (prevVisits >= maxCycleRevisitsPerCut) {
+          explorationTruncated = true;
+          continue;
+        }
 
         const nextCut = dag.cuts[edge.toCutId];
         if (!nextCut) continue;
@@ -711,6 +714,8 @@ export function verifyMultiverseWorldStateInvariants(
     contradictionCountsByCode,
     summaryKo: passed
       ? `세계관 상태 불변식 검증 통과: 상태 ${exploredStateCount}건 전수 검증, 도달 가능 엔딩 ${reachableEndingIds.length}개, 모순 0건.`
-      : `세계관 상태 불변식 위반 ${contradictions.length}건 발견 (소품 ${contradictionCountsByCode["impossible-item-usage"]}, 의상 ${contradictionCountsByCode["costume-state-contradiction"]}, 발화자 ${contradictionCountsByCode["character-availability-violation"]}, 미도달 엔딩 ${contradictionCountsByCode["unreachable-ending"]}, 스포일러 유출 ${contradictionCountsByCode["dialogue-spoiler-leak"]}).`,
+      : explorationTruncated && contradictions.length === 0
+        ? `세계관 상태 불변식 검증 미완료(탐색 상한 도달로 중단): 상태 ${exploredStateCount}건 확인, 전수 검증을 완료하지 못했어요.`
+        : `세계관 상태 불변식 위반 ${contradictions.length}건 발견 (소품 ${contradictionCountsByCode["impossible-item-usage"]}, 의상 ${contradictionCountsByCode["costume-state-contradiction"]}, 발화자 ${contradictionCountsByCode["character-availability-violation"]}, 미도달 엔딩 ${contradictionCountsByCode["unreachable-ending"]}, 스포일러 유출 ${contradictionCountsByCode["dialogue-spoiler-leak"]}).`,
   };
 }

@@ -127,6 +127,12 @@ export function canonicalStudioLegacyPigmentV6Source(source: Readonly<JsonObject
   return result;
 }
 
+function isRestorableConvertedSource(source: Readonly<JsonObject>): boolean {
+  return !Object.hasOwn(source, "legacyPigmentArchive")
+    && source.type === "draw"
+    && !isStudioLegacyPigmentArchiveSource(source);
+}
+
 /**
  * 기존 쓰기 권한과 별개인 원본 보존 검사다. 새 프로젝트의 외부 복원 자료는 형식만 확인하며
  * 출처 필드를 서버 이력이나 이용 권한의 증거로 취급하지 않는다.
@@ -158,9 +164,9 @@ export function assertStudioLegacyPigmentArchiveTransition(before: unknown, afte
     if (old?.archives.has(id)) continue;
     if (previousElements.has(id)) failure("기존 요소 식별자를 이전 혼색 보관본에 재사용할 수 없어요.");
     const source = old?.byId.get(entry.metadata.sourceElementId);
-    if (!source) {
-      // 새 작품·페이지·명시적 외부 자료 import는 이전 서버 원본을 주장하지 않는다.
-      if (previousElements.has(entry.metadata.sourceElementId)) failure("다른 페이지의 요소를 이전 혼색 원본으로 바꿀 수 없어요.");
+    if (!source || isRestorableConvertedSource(source)) {
+      // 새 작품·페이지·외부 자료 import, 또는 이미 혼색 변환을 저장한 획의 보관본 삭제를 undo로 복원하는 경우다.
+      if (!source && previousElements.has(entry.metadata.sourceElementId)) failure("다른 페이지의 요소를 이전 혼색 원본으로 바꿀 수 없어요.");
       assertImportedArchiveContext(key, container, entry);
       continue;
     }
@@ -205,8 +211,9 @@ export function assertStudioLegacyPigmentArchiveCrdtRecords(beforeDocument: unkn
       continue;
     }
     const source = sourceContainer?.byId.get(entry.metadata.sourceElementId);
-    if (source) assertNewArchiveContext(key, container, entry); else assertImportedArchiveContext(key, container, entry);
-    if (source && (Object.hasOwn(source, "legacyPigmentArchive") || sourceContainer?.elements.indexOf(source) !== entry.metadata.sourceIndex
+    if (source && !isRestorableConvertedSource(source)) assertNewArchiveContext(key, container, entry);
+    else assertImportedArchiveContext(key, container, entry);
+    if (source && !isRestorableConvertedSource(source) && (Object.hasOwn(source, "legacyPigmentArchive") || sourceContainer?.elements.indexOf(source) !== entry.metadata.sourceIndex
       || !isStudioLegacyPigmentArchiveSource(source) || !sameJson(source, restored(entry)))) {
       failure("보관 이력의 원본이 실제 이전 획과 일치하지 않아요.");
     }
@@ -220,8 +227,16 @@ export function assertStudioLegacyPigmentArchiveCrdtRecords(beforeDocument: unkn
 export function studioLegacyPigmentArchiveSourceAuthority(baseline: unknown, beforeDocument: unknown,
   afterDocument: unknown): unknown {
   const original = containers(baseline), before = containers(beforeDocument), after = containers(afterDocument);
+  const beforeElementIds = new Set([...before.values()].flatMap((container) => [...container.byId.keys()]));
   const replacements = new Map<string, JsonObject>();
-  for (const [key, container] of after) for (const { metadata, element } of container.archives.values()) {
+  const restoredArchives = new Map<string, JsonObject[]>();
+  for (const [key, container] of after) for (const [id, { metadata, element }] of container.archives) {
+    const knownArchive = original.get(key)?.archives.get(id);
+    if (knownArchive && !beforeElementIds.has(id) && before.has(key)) {
+      const list = restoredArchives.get(key) ?? [];
+      list.push(knownArchive.element);
+      restoredArchives.set(key, list);
+    }
     const source = original.get(key)?.byId.get(metadata.sourceElementId), current = before.get(key)?.byId.get(metadata.sourceElementId);
     if (!source || !current || Object.hasOwn(source, "legacyPigmentArchive")) continue;
     const archived = restored({ element, metadata });
@@ -229,17 +244,28 @@ export function studioLegacyPigmentArchiveSourceAuthority(baseline: unknown, bef
       replacements.set(metadata.sourceElementId, source);
     }
   }
-  if (!replacements.size) return beforeDocument;
+  if (!replacements.size && !restoredArchives.size) return beforeDocument;
   const source = object(beforeDocument);
   if (!source) return beforeDocument;
-  const replace = (raw: unknown): unknown => {
+  const replace = (raw: unknown, key: string): unknown => {
     const container = object(raw);
-    return container && Array.isArray(container.elements) ? { ...container, elements: container.elements.map((value: unknown) => {
+    if (!container || !Array.isArray(container.elements)) return raw;
+    const mapped = container.elements.map((value: unknown) => {
       const element = object(value); return element && typeof element.id === "string" ? replacements.get(element.id) ?? value : value;
-    }) } : raw;
+    });
+    const extra = restoredArchives.get(key);
+    return { ...container, elements: extra ? [...mapped, ...extra] : mapped };
   };
-  return { ...source, ...(Array.isArray(source.pagesList) ? { pagesList: source.pagesList.map(replace) } : {}),
-    ...(source.master === undefined ? {} : { master: replace(source.master) }) };
+  return {
+    ...source,
+    ...(Array.isArray(source.pagesList) ? {
+      pagesList: source.pagesList.map((raw: unknown) => {
+        const page = object(raw);
+        return page && typeof page.id === "string" ? replace(raw, `page:${page.id}`) : raw;
+      }),
+    } : {}),
+    ...(source.master === undefined ? {} : { master: replace(source.master, "master") }),
+  };
 }
 
 /** baseline 뒤의 승인된 undo/redo는 재검증하지 않고, 아직 Y에 없는 원본만 초기화 손실에서 보호한다. */

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createProductionProjectAggregate, projectScope, type ProductionProjectAggregate, type ProductionTask, type RevisionRef, type Submission } from "@toonstudio/contracts/production";
+import { createProductionProjectAggregate, episodeScope, projectScope, type ProductionProjectAggregate, type ProductionTask, type RevisionRef, type Submission } from "@toonstudio/contracts/production";
 
 import { ProductionTaskEditor } from "./ProductionTaskEditor";
 import type { ProductionClientCommand } from "./production-api";
@@ -91,5 +91,77 @@ describe("실제 TaskEditor의 업무 산출물별 입력 선택", () => {
     if (!command || command.type !== "upsert-task-batch") throw new Error("실제 저장 명령이 필요합니다.");
     expect(command.tasks[0]?.inputRevisionRefs).toEqual([f.raw, f.a]);
     expect(command.tasks[0]?.inputRevisionRefs[0]).not.toHaveProperty("productionSubmissionId");
+  });
+
+  it("작업 범위에 맞는 활성 담당자만 선택 후보로 보여 주고 범위가 바뀌면 범위 밖 배정을 해제한다", () => {
+    const f = fixture();
+    const ep1Assignment = {
+      ...f.aggregate.assignments[0]!,
+      id: "assign-ep1",
+      partyId: "party-ep1",
+      scope: episodeScope(f.aggregate.projectId, "episode-1"),
+    };
+    const ep2Assignment = {
+      ...f.aggregate.assignments[0]!,
+      id: "assign-ep2",
+      partyId: "party-ep2",
+      scope: episodeScope(f.aggregate.projectId, "episode-2"),
+    };
+    const scopedAggregate: ProductionProjectAggregate = {
+      ...f.aggregate,
+      parties: [
+        ...f.aggregate.parties,
+        { ...f.aggregate.parties[0]!, id: "party-ep1", publicDisplayName: "1화 전담 작가" },
+        { ...f.aggregate.parties[0]!, id: "party-ep2", publicDisplayName: "2화 전담 작가" },
+      ],
+      assignments: [...f.aggregate.assignments, ep1Assignment, ep2Assignment],
+      episodes: ["episode-1", "episode-2"].map((episodeId) => ({
+        id: `collab-${episodeId}`,
+        projectId: f.aggregate.projectId,
+        episodeId,
+        revision: 1,
+        state: "episode-planning",
+        narrativeRevisionRef: null,
+        visualRevisionRef: null,
+        integratedRevisionRef: null,
+        activeHandoffId: null,
+        openBlockerCount: 0,
+        storyLockApproved: false,
+        thumbnailLockApproved: false,
+        jointProofApproved: false,
+        creditPreflightPassed: false,
+        publicationPreflightPassed: false,
+        updatedAt: AT,
+      })),
+    };
+    const ep1Task: ProductionTask = {
+      ...f.task,
+      scope: episodeScope(f.aggregate.projectId, "episode-1"),
+      assignmentIds: ["assign-ep1"],
+    };
+    const syncedAggregate: ProductionProjectAggregate = {
+      ...scopedAggregate,
+      tasks: [ep1Task, ...scopedAggregate.tasks.slice(1)],
+    };
+
+    render(
+      <ProductionTaskEditor
+        aggregate={syncedAggregate}
+        task={ep1Task}
+        isNew={false}
+        canEdit
+        execute={vi.fn(async () => undefined)}
+        onClose={vi.fn()}
+      />,
+    );
+
+    const assigneeGroup = within(screen.getByRole("group", { name: "담당자" }));
+    expect(assigneeGroup.getByRole("checkbox", { name: /1화 전담 작가/u })).toBeTruthy();
+    expect(assigneeGroup.queryByRole("checkbox", { name: /2화 전담 작가/u })).toBeNull();
+
+    // 작업 범위를 2화로 옮기면 기존 1화 전담 작가는 제외되고 2화 전담 작가가 후보로 나타난다.
+    fireEvent.change(screen.getByLabelText("회차"), { target: { value: "episode-2" } });
+    expect(assigneeGroup.queryByRole("checkbox", { name: /1화 전담 작가/u })).toBeNull();
+    expect(assigneeGroup.getByRole("checkbox", { name: /2화 전담 작가/u })).toBeTruthy();
   });
 });

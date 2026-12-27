@@ -526,9 +526,37 @@ jobs:
         /apps/web/public/assets/studio/cc0-20260906/previews/polyhaven-outdoor-table-chair-set-01.png
         /apps/web/public/assets/studio/cc0-20260906/assets/kenney-furniture/bed-single.glb
         /apps/web/public/assets/studio/cc0-20260906/previews/kenney-furniture-bed-single.png
-        /apps/web/public/assets/3d/toonstudio-props/workshop/*.glb
-        /apps/web/public/assets/3d/toonstudio-props/workshop/*.png
-        /apps/web/public/assets/3d/toonstudio-props/workshop/*.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/album-camera.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/album-camera.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/album-camera.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/cafe-handled-cup.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-market.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/city-photo-kiosk.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/eclipse-key.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/moon-bookcase.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/moon-bookcase.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/moon-bookcase.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/workshop-greeting.png
         /apps/web/public/assets/3d/webtoon-scenes/webtoon-scene-manifest.json
         /apps/web/public/assets/3d/webtoon-scenes/*.webp
         /apps/web/public/assets/3d/webtoon-scenes/catalog/*.webp

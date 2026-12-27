@@ -375,7 +375,7 @@ export function emitOffice2dRuntimeSignals(params: {
     if (npc?.interaction && npc.distance <= 90) callbacks.onNpcInteract?.(npc.interaction, npc.npc);
     else if (closest) {
       triggerStationEffects(closest);
-      callbacks.onInteract(closest);
+      (callbacks.onInteractSheet ?? callbacks.onInteract)(closest);
     } else {
       const portal = portals.find((candidate) => Math.hypot(candidate.point.x - self.x, candidate.point.y - self.y) <= candidate.radius + 16);
       if (portal) callbacks.onPortal?.(portal);

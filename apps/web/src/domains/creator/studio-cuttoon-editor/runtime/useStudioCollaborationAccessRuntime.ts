@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -7,6 +8,8 @@ import {
   type RefObject,
   type SetStateAction,
 } from "react";
+
+import { readOfflineOwnerReceipt } from "../../offline/studio-offline-owner-receipt";
 
 import {
   isStudioJoinedLiveJamRoom,
@@ -94,6 +97,56 @@ export function useStudioCollaborationAccessRuntime({
       : null;
   const sharedDocumentRef = useRef(sharedDocument);
   sharedDocumentRef.current = sharedDocument;
+  const lastOwnerReceiptScopeRef = useRef<{
+    readonly authScopeKey: string;
+    readonly workId: string;
+    readonly revision: number;
+    readonly role: StudioSharedDocument["role"];
+  } | null>(null);
+
+  useEffect(() => {
+    if (!studioAuthUserId || !workId || !sharedDocument) {
+      lastOwnerReceiptScopeRef.current = null;
+      return;
+    }
+    if (sharedDocument.role !== "owner") {
+      lastOwnerReceiptScopeRef.current = {
+        authScopeKey: studioAuthUserId,
+        workId,
+        revision: sharedDocument.revision,
+        role: sharedDocument.role,
+      };
+      return;
+    }
+    const previous = lastOwnerReceiptScopeRef.current;
+    if (
+      !previous
+      || previous.authScopeKey !== studioAuthUserId
+      || previous.workId !== workId
+    ) {
+      lastOwnerReceiptScopeRef.current = {
+        authScopeKey: studioAuthUserId,
+        workId,
+        revision: sharedDocument.revision,
+        role: "owner",
+      };
+      return;
+    }
+    if (previous.revision === sharedDocument.revision && previous.role === "owner") {
+      return;
+    }
+    lastOwnerReceiptScopeRef.current = {
+      authScopeKey: studioAuthUserId,
+      workId,
+      revision: sharedDocument.revision,
+      role: "owner",
+    };
+    const controller = new AbortController();
+    void readOfflineOwnerReceipt(workId, controller.signal, true);
+    return () => {
+      controller.abort();
+    };
+  }, [sharedDocument, studioAuthUserId, workId]);
 
   const draftCollaborationWorkId = draftCollaboration?.status === "ready"
     ? draftCollaboration.room.provisionalWorkId

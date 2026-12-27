@@ -20,6 +20,7 @@ import {
   type DubbingPreviewControllerSnapshot,
 } from "./motion-dubbing-voice-preview";
 import {
+  bindCliffhangerCut,
   buildMultilingualDubbingPack,
   createDefaultBranchingPlot,
   createInteractivePreviewEpisode,
@@ -63,6 +64,25 @@ function formatSec(seconds: number): string {
   const mins = Math.floor(safe / 60);
   const rem = (safe - mins * 60).toFixed(1).padStart(4, "0");
   return `${mins}:${rem}`;
+}
+
+function resolveBranchingPlotGraph(
+  state: {
+    readonly episodeId: string;
+    readonly isPreviewSeed: boolean;
+    readonly graph: BranchingPlotGraph;
+  },
+  episode: MotionEpisode,
+  isPreviewSeed: boolean,
+): BranchingPlotGraph {
+  if (state.episodeId !== episode.id || state.isPreviewSeed !== isPreviewSeed) {
+    return createDefaultBranchingPlot(episode);
+  }
+  const cliffNode = state.graph.nodes.find((node) => node.id === state.graph.cliffhangerNodeId);
+  if (cliffNode && cliffNode.cutId !== null && !episode.cuts.some((cut) => cut.id === cliffNode.cutId)) {
+    return bindCliffhangerCut(state.graph, episode.cuts.at(-1)?.id ?? null);
+  }
+  return state.graph;
 }
 
 export function MotionInteractiveDirectorPanel(
@@ -126,30 +146,33 @@ export function MotionInteractiveDirectorPanel(
 
   const [graphState, setGraphState] = useState<{
     readonly episodeId: string;
+    readonly isPreviewSeed: boolean;
     readonly graph: BranchingPlotGraph;
   }>(() => ({
     episodeId: effectiveEpisode.id,
+    isPreviewSeed,
     graph: createDefaultBranchingPlot(effectiveEpisode),
   }));
 
-  const branchingGraph =
-    graphState.episodeId === effectiveEpisode.id
-      ? graphState.graph
-      : createDefaultBranchingPlot(effectiveEpisode);
+  const branchingGraph = useMemo(
+    () => resolveBranchingPlotGraph(graphState, effectiveEpisode, isPreviewSeed),
+    [graphState, effectiveEpisode, isPreviewSeed],
+  );
 
   const updateBranchingGraph = (updater: (prev: BranchingPlotGraph) => BranchingPlotGraph): void => {
     setGraphState((prev) => {
-      const base =
-        prev.episodeId === effectiveEpisode.id
-          ? prev.graph
-          : createDefaultBranchingPlot(effectiveEpisode);
-      return { episodeId: effectiveEpisode.id, graph: updater(base) };
+      const base = resolveBranchingPlotGraph(prev, effectiveEpisode, isPreviewSeed);
+      return { episodeId: effectiveEpisode.id, isPreviewSeed, graph: updater(base) };
     });
   };
 
+  const validCutIds = useMemo(
+    () => effectiveEpisode.cuts.map((cut) => cut.id),
+    [effectiveEpisode.cuts],
+  );
   const dagValidation = useMemo(
-    () => validateBranchingPlotGraph(branchingGraph),
-    [branchingGraph],
+    () => validateBranchingPlotGraph(branchingGraph, { validCutIds }),
+    [branchingGraph, validCutIds],
   );
   const [simPath, setSimPath] = useState<readonly string[]>(() => [branchingGraph.rootNodeId]);
 

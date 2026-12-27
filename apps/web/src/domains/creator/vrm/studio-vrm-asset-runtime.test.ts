@@ -174,6 +174,7 @@ describe("studio VRM asset runtime", () => {
       undefined,
       fakeRenderer,
     );
+    expect(injected.prepare).toHaveBeenCalledExactlyOnceWith(vrm, { renderer: fakeRenderer });
   });
 
   it("AbortSignal이 전달되면 preflight로 그대로 전달한다", async () => {

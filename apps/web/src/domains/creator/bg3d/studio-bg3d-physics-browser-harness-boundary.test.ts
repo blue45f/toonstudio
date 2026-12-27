@@ -49,4 +49,10 @@ describe("Studio BG3D physics browser harness boundary", () => {
     expect(harness).toContain('"/api/kmas/merge-on-access"');
     expect(harness).toContain('"/api/studio-ai/status"');
   });
+
+  it("gives waitForEnabled a 30s timeout margin above the 3s WebGPU probe deadline", () => {
+    expect(harness).toContain("const DEFAULT_ENABLED_TIMEOUT_MS = 30_000;");
+    expect(harness).toContain("timeoutMs = DEFAULT_ENABLED_TIMEOUT_MS");
+    expect(harness).not.toMatch(/async function waitForEnabled[\s\S]*?,\s*3_000\s*,/u);
+  });
 });

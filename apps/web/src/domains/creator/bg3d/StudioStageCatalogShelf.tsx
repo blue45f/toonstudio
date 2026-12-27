@@ -122,7 +122,7 @@ export function StudioStageCatalogShelf({ busy, profile = "desktop", onItem, onB
       {preview && active && (
         <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption}
           source={active.thumbnail} fullSource={active.fullSource}
-          showSetOnly count={count} index={index} onPick={next => setPreviewId(cards[next].id)} onAdd={active.onAdd} />
+          showSetOnly busy={busy} count={count} index={index} onPick={next => setPreviewId(cards[next].id)} onAdd={active.onAdd} />
       )}
       {preview && !count && <StudioStageEmptyPreview surface={preview} busy={busy} onReset={() => search("")} />}
       <div className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-card pl-3 focus-within:border-accent">

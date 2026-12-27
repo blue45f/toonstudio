@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { createProductionWorkflowProfile } from "@toonstudio/contracts/production-workflow";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -372,6 +373,36 @@ describe("ProductionOperationsControlWorkspace", () => {
     const table = screen.getByRole("table");
     expect(table.textContent).toMatch(/콘티|선화|채색|배경/u);
     expect(table.textContent).not.toMatch(/line-art|storyboard|color|background/u);
+  });
+
+  it("컷 범위 배정 시 팀 공정 프로필 단계를 따르고 새 작업을 draft 상태로 만든다", async () => {
+    const demo = createProductionDemoProject();
+    const aggregate = {
+      ...demo,
+      workflowProfile: createProductionWorkflowProfile(demo.projectId, "solo", demo.updatedAt),
+    };
+    const execute = vi.fn(async (_command: ProductionClientCommand, _message: string) => undefined);
+    render(
+      <ProductionOperationsControlWorkspace
+        aggregate={aggregate}
+        execute={execute}
+        canEdit
+        canManage
+      />,
+    );
+
+    const dialog = within(openView("컷 분배"));
+    fireEvent.change(dialog.getByLabelText("회차"), { target: { value: "episode-12" } });
+    fireEvent.click(dialog.getByRole("button", { name: "선택 범위 업무로 배정" }));
+    await waitFor(() => expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "upsert-task-batch",
+        tasks: expect.arrayContaining([
+          expect.objectContaining({ status: "draft", processKey: "line-art" }),
+        ]),
+      }),
+      expect.any(String),
+    ));
   });
 
 });

@@ -383,11 +383,15 @@ export const CreatorAssetLicenseSnapshotSchema = z
   })
   .strict()
   .superRefine((snapshot, context) => {
-    if (snapshot.reviewState === "approved" && snapshot.reviewedBy === null) {
+    if (
+      (snapshot.reviewState === "approved" ||
+        snapshot.reviewState === "rejected") &&
+      snapshot.reviewedBy === null
+    ) {
       context.addIssue({
         code: "custom",
         path: ["reviewedBy"],
-        message: "승인된 라이선스 스냅샷에는 검토자가 필요해요.",
+        message: "승인 또는 반려된 라이선스 스냅샷에는 검토자가 필요해요.",
       });
     }
   });
@@ -415,8 +419,8 @@ export const CreatorMarketplaceEntitlementGrantSchema = z
     packageId: CreatorMarketplaceResourcePackageIdSchema,
     releasePolicy: z.enum(["exact", "range", "package-head"]),
     releaseId: SafeIdSchema.nullable(),
-    minimumOrdinal: z.number().int().min(1).nullable(),
-    maximumOrdinal: z.number().int().min(1).nullable(),
+    minimumOrdinal: z.number().int().min(1).max(2_147_483_647).nullable(),
+    maximumOrdinal: z.number().int().min(1).max(2_147_483_647).nullable(),
     grantType: z.enum([
       "free",
       "purchase",
@@ -433,38 +437,35 @@ export const CreatorMarketplaceEntitlementGrantSchema = z
   })
   .strict()
   .superRefine((grant, context) => {
-    if (grant.releasePolicy === "exact" && grant.releaseId === null) {
-      context.addIssue({
-        code: "custom",
-        path: ["releaseId"],
-        message: "exact 권리는 특정 릴리스를 가리켜야 해요.",
-      });
+    const issue = (path: string[], message: string) => context.addIssue({ code: "custom", path, message });
+    if (grant.releasePolicy === "exact") {
+      if (grant.releaseId === null) issue(["releaseId"], "exact 권리는 특정 릴리스를 가리켜야 해요.");
+      if (grant.minimumOrdinal !== null) issue(["minimumOrdinal"], "exact 권리에는 최소 릴리스 순번을 지정할 수 없어요.");
+      if (grant.maximumOrdinal !== null) issue(["maximumOrdinal"], "exact 권리에는 최대 릴리스 순번을 지정할 수 없어요.");
+      return;
     }
-    if (
-      grant.releasePolicy === "range" &&
-      (grant.minimumOrdinal === null || grant.maximumOrdinal === null)
-    ) {
-      context.addIssue({
-        code: "custom",
-        path: ["minimumOrdinal"],
-        message: "range 권리는 시작·종료 릴리스 순번이 필요해요.",
-      });
+    if (grant.releasePolicy === "range") {
+      if (grant.releaseId !== null) issue(["releaseId"], "range 권리에는 특정 releaseId를 지정할 수 없어요.");
+      if (grant.minimumOrdinal === null || grant.maximumOrdinal === null) {
+        issue(["minimumOrdinal"], "range 권리는 시작·종료 릴리스 순번이 필요해요.");
+      } else if (grant.minimumOrdinal > grant.maximumOrdinal) {
+        issue(["maximumOrdinal"], "최대 릴리스 순번은 최소 순번보다 작을 수 없어요.");
+      }
+      return;
     }
-    if (
-      grant.minimumOrdinal !== null &&
-      grant.maximumOrdinal !== null &&
-      grant.minimumOrdinal > grant.maximumOrdinal
-    ) {
-      context.addIssue({
-        code: "custom",
-        path: ["maximumOrdinal"],
-        message: "최대 릴리스 순번은 최소 순번보다 작을 수 없어요.",
-      });
-    }
+    if (grant.releaseId !== null) issue(["releaseId"], "package-head 권리에는 특정 releaseId를 지정할 수 없어요.");
+    if (grant.minimumOrdinal !== null) issue(["minimumOrdinal"], "package-head 권리에는 최소 릴리스 순번을 지정할 수 없어요.");
+    if (grant.maximumOrdinal !== null) issue(["maximumOrdinal"], "package-head 권리에는 최대 릴리스 순번을 지정할 수 없어요.");
   });
 export type CreatorMarketplaceEntitlementGrant = z.infer<
   typeof CreatorMarketplaceEntitlementGrantSchema
 >;
+
+const ALLOWED_DECISION_CODES = new Set([
+  "allow",
+  "allow-with-attribution",
+  "allow-existing-work-only",
+]);
 
 export const CreatorMarketplaceEntitlementDecisionSchema = z
   .object({
@@ -483,10 +484,25 @@ export const CreatorMarketplaceEntitlementDecisionSchema = z
       "deny",
     ]),
     allowed: z.boolean(),
+    attributionRequired: z.boolean().default(false),
     grantId: SafeIdSchema.nullable(),
     reason: z.string().min(1).max(240),
   })
-  .strict();
+  .strict()
+  .superRefine((decision, context) => {
+    const issue = (path: string[], message: string) => context.addIssue({ code: "custom", path, message });
+    const shouldAllow = ALLOWED_DECISION_CODES.has(decision.code);
+    if (decision.allowed !== shouldAllow) issue(["allowed"], "결정 코드와 허용 여부가 일치해야 해요.");
+    if (decision.code === "allow-with-attribution" && !decision.attributionRequired) {
+      issue(["attributionRequired"], "출처 표기 허용 결정은 attributionRequired가 참이어야 해요.");
+    }
+    if (decision.code === "allow" && decision.attributionRequired) {
+      issue(["attributionRequired"], "일반 허용 결정에서는 attributionRequired가 거짓이어야 해요.");
+    }
+    if (!shouldAllow && decision.attributionRequired) {
+      issue(["attributionRequired"], "거절 결정에서는 attributionRequired가 거짓이어야 해요.");
+    }
+  });
 export type CreatorMarketplaceEntitlementDecision = z.infer<
   typeof CreatorMarketplaceEntitlementDecisionSchema
 >;
@@ -533,7 +549,24 @@ function allowDecision(
   return {
     code: attributionRequired ? "allow-with-attribution" : "allow",
     allowed: true,
+    attributionRequired,
     grantId,
+    reason,
+  };
+}
+
+function denyDecision(
+  code: Exclude<
+    CreatorMarketplaceEntitlementDecision["code"],
+    "allow" | "allow-with-attribution" | "allow-existing-work-only"
+  >,
+  reason: string,
+): CreatorMarketplaceEntitlementDecision {
+  return {
+    code,
+    allowed: false,
+    attributionRequired: false,
+    grantId: null,
     reason,
   };
 }
@@ -543,31 +576,22 @@ export function resolveCreatorMarketplaceEntitlement(
 ): CreatorMarketplaceEntitlementDecision {
   const request = CreatorMarketplaceEntitlementResolveInputSchema.parse(input);
   if (request.availability === "security-blocked") {
-    return {
-      code: "security-blocked",
-      allowed: false,
-      grantId: null,
-      reason: "보안 차단된 릴리스는 파일을 전달할 수 없어요.",
-    };
+    return denyDecision(
+      "security-blocked",
+      "보안 차단된 릴리스는 파일을 전달할 수 없어요.",
+    );
   }
   if (
     request.availability === "rights-suspended" ||
     request.availability === "revoked"
   ) {
-    return {
-      code: "rights-suspended",
-      allowed: false,
-      grantId: null,
-      reason: "권리 검토 중이거나 회수된 릴리스예요.",
-    };
+    return denyDecision(
+      "rights-suspended",
+      "권리 검토 중이거나 회수된 릴리스예요.",
+    );
   }
   if (request.availability === "moderation-hold") {
-    return {
-      code: "deny",
-      allowed: false,
-      grantId: null,
-      reason: "현재 배포가 중단된 릴리스예요.",
-    };
+    return denyDecision("deny", "현재 배포가 중단된 릴리스예요.");
   }
   if (request.actorId === request.publisherId) {
     return allowDecision(
@@ -579,6 +603,7 @@ export function resolveCreatorMarketplaceEntitlement(
 
   const now = Date.parse(request.now);
   let sawMatchingVersion = false;
+  let sawExcludedVersionGrant = false;
   let sawTeamScopeProblem = false;
   let sawSeatProblem = false;
   for (const grant of request.grants) {
@@ -596,29 +621,38 @@ export function resolveCreatorMarketplaceEntitlement(
     ) {
       continue;
     }
+    const scopeOk =
+      request.organizationId === null || grant.scope !== "personal";
+    const seatsOk = request.requestedSeats <= grant.seatCount;
+    const expired =
+      grant.validUntil !== null && Date.parse(grant.validUntil) < now;
     if (
       !grantIncludesRelease(grant, request.releaseId, request.releaseOrdinal)
     ) {
+      if (scopeOk && seatsOk && !expired) {
+        sawExcludedVersionGrant = true;
+      }
       continue;
     }
     sawMatchingVersion = true;
-    if (request.organizationId !== null && grant.scope === "personal") {
+    if (!scopeOk) {
       sawTeamScopeProblem = true;
       continue;
     }
-    if (request.requestedSeats > grant.seatCount) {
+    if (!seatsOk) {
       sawSeatProblem = true;
       continue;
     }
-    const expired =
-      grant.validUntil !== null && Date.parse(grant.validUntil) < now;
     if (expired) {
       if (request.existingWorkReference && grant.existingWorkSurvives) {
         return {
           code: "allow-existing-work-only",
           allowed: true,
+          attributionRequired: request.attributionRequired,
           grantId: grant.id,
-          reason: "만료 전 작품의 기존 사용 권리는 유지돼요.",
+          reason: request.attributionRequired
+            ? "만료 전 작품의 기존 사용 권리는 유지되며 출처 표기가 필요해요."
+            : "만료 전 작품의 기존 사용 권리는 유지돼요.",
         };
       }
       continue;
@@ -631,28 +665,7 @@ export function resolveCreatorMarketplaceEntitlement(
   }
 
   if (request.availability === "owner-delisted") {
-    return {
-      code: "deny",
-      allowed: false,
-      grantId: null,
-      reason: "현재 배포가 중단된 릴리스예요.",
-    };
-  }
-  if (sawSeatProblem) {
-    return {
-      code: "seat-limit-exceeded",
-      allowed: false,
-      grantId: null,
-      reason: "요청한 팀 좌석 수가 사용 권한의 한도를 넘었어요.",
-    };
-  }
-  if (sawTeamScopeProblem) {
-    return {
-      code: "require-team-license",
-      allowed: false,
-      grantId: null,
-      reason: "조직 프로젝트에는 팀 또는 기업 사용 권한이 필요해요.",
-    };
+    return denyDecision("deny", "현재 배포가 중단된 릴리스예요.");
   }
   if (request.accessModel === "free") {
     return allowDecision(
@@ -661,28 +674,40 @@ export function resolveCreatorMarketplaceEntitlement(
       "무료 활성 릴리스는 별도 결제 없이 사용할 수 있어요.",
     );
   }
-  if (sawMatchingVersion) {
-    return {
-      code:
-        request.accessModel === "paid"
-          ? "require-purchase"
-          : "require-subscription",
-      allowed: false,
-      grantId: null,
-      reason: "해당 권리가 만료되었거나 현재 사용 범위와 맞지 않아요.",
-    };
+  if (sawSeatProblem) {
+    return denyDecision(
+      "seat-limit-exceeded",
+      "요청한 팀 좌석 수가 사용 권한의 한도를 넘었어요.",
+    );
   }
-  return {
-    code:
+  if (sawTeamScopeProblem) {
+    return denyDecision(
+      "require-team-license",
+      "조직 프로젝트에는 팀 또는 기업 사용 권한이 필요해요.",
+    );
+  }
+  if (sawExcludedVersionGrant) {
+    return denyDecision(
+      "version-not-included",
+      "보유한 패키지 사용 권한에 이 릴리스 버전이 포함되어 있지 않아요.",
+    );
+  }
+  if (sawMatchingVersion) {
+    return denyDecision(
       request.accessModel === "paid"
         ? "require-purchase"
-        : request.accessModel === "subscription"
-          ? "require-subscription"
-          : "require-acquisition",
-    allowed: false,
-    grantId: null,
-    reason: "이 릴리스를 사용할 수 있는 권리를 찾지 못했어요.",
-  };
+        : "require-subscription",
+      "해당 권리가 만료되었거나 현재 사용 범위와 맞지 않아요.",
+    );
+  }
+  return denyDecision(
+    request.accessModel === "paid"
+      ? "require-purchase"
+      : request.accessModel === "subscription"
+        ? "require-subscription"
+        : "require-acquisition",
+    "이 릴리스를 사용할 수 있는 권리를 찾지 못했어요.",
+  );
 }
 
 export const CreatorWorkCatalogAssetBindingSchema = z

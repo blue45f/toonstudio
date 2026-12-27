@@ -313,6 +313,24 @@ export function validateProductionWorkflowMutation(
   return validateWorkflowMutation(before, after, at);
 }
 
+function sameIdList(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((value, index) => value === right[index]);
+}
+
+function isAutomationFollowUpTask(
+  task: ProductionTask,
+  aggregate: ProductionProjectAggregate,
+): boolean {
+  if (!task.id.startsWith("automation-task:")) return false;
+  return (aggregate.automationRules ?? []).some(
+    (rule) =>
+      rule.enabled &&
+      rule.actions.some(
+        (action) => action.type === "create-task" && action.processKey === task.processKey,
+      ),
+  );
+}
+
 function validateWorkflowMutation(
   before: ProductionProjectAggregate,
   after: ProductionProjectAggregate,
@@ -320,10 +338,9 @@ function validateWorkflowMutation(
   beforeReader?: ReturnType<typeof createProductionTaskWorkflowReader>,
 ): readonly string[] {
   const profile = after.workflowProfile;
-  if (!profile) return [];
   const issues: string[] = [];
   const previousById = new Map(before.tasks.map((task) => [task.id, task]));
-  const stepByKey = new Map(profile.steps.map((step) => [canonicalProductionProcessKey(step.key), step]));
+  const stepByKey = new Map((profile?.steps ?? []).map((step) => [canonicalProductionProcessKey(step.key), step]));
   const beforeWorkflow = beforeReader ?? createProductionTaskWorkflowReader(before);
   let afterWorkflow: ReturnType<typeof createProductionTaskWorkflowReader> | undefined;
   const completed = before.tasks
@@ -335,10 +352,15 @@ function validateWorkflowMutation(
   for (const next of after.tasks) {
     const previous = previousById.get(next.id);
     const scopeChanged = previous != null && productionScopeKey(previous.scope) !== productionScopeKey(next.scope);
-    const step = stepByKey.get(canonicalProductionProcessKey(next.processKey));
-    if (!previous && next.status !== "draft")
-      issues.push(`${next.title}: 새 작업은 초안에서 시작해야 해요.`);
-    if ((!previous || previous.processKey !== next.processKey) && !step)
+    const step = profile ? stepByKey.get(canonicalProductionProcessKey(next.processKey)) : undefined;
+    if (!previous) {
+      if (profile && next.status !== "draft") {
+        issues.push(`${next.title}: 새 작업은 초안에서 시작해야 해요.`);
+      } else if (!profile && !["draft", "ready", "needs-input"].includes(next.status)) {
+        issues.push(`${next.title}: 새 작업은 초안 또는 입력 준비 상태에서 시작하세요.`);
+      }
+    }
+    if (profile && (!previous || previous.processKey !== next.processKey) && !step && !( !previous && isAutomationFollowUpTask(next, after)))
       issues.push(`${next.title}: 설정에 없는 공정이에요.`);
     if (previous && previous.status !== next.status) {
       try {
@@ -348,6 +370,7 @@ function validateWorkflowMutation(
       }
     }
     const entering = !previous || previous.status !== next.status || previous.processKey !== next.processKey;
+    const reviewersChanged = previous != null && !sameIdList(previous.reviewerAssignmentIds, next.reviewerAssignmentIds);
     if (entering && next.status === "in-progress" && !beforeWorkflow.hasCurrentDependencyInputs(next)) {
       issues.push(`${next.title}: 선행 작업의 현재 승인 버전을 작업 입력에 고정하세요.`);
     }
@@ -393,8 +416,8 @@ function validateWorkflowMutation(
       issues.push(`${next.title}: 작업을 시작하기 전에 활성 담당자를 배정하세요.`);
     }
     if (
-      entering &&
-      step?.reviewRequired &&
+      (entering || scopeChanged || reviewersChanged) &&
+      (!profile || step?.reviewRequired) &&
       ["internal-review", "external-review"].includes(next.status) &&
       !next.reviewerAssignmentIds.some((id) => {
         const assignment = assignments.get(id);
@@ -404,7 +427,7 @@ function validateWorkflowMutation(
       issues.push(`${next.title}: 이 공정에는 검수자 배정이 필요해요.`);
     }
   }
-  for (const step of profile.steps) {
+  for (const step of profile?.steps ?? []) {
     const count = productionProcessWip(after.tasks, step.key);
     if (
       step.wipLimit !== null &&
@@ -576,7 +599,7 @@ export function buildProductionWorkflowTasks(
 
 /** 회차 운영의 레거시 공정 키를 데이터 변경 없이 같은 제작 단계로 해석한다. */
 export function canonicalProductionProcessKey(key: string): string {
-  if (key === "story") return "story-lock";
+  if (key === "story" || key === "planning") return "story-lock";
   if (key === "thumbnail") return "storyboard";
   return key;
 }

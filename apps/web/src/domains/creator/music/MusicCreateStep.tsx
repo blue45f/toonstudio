@@ -43,7 +43,7 @@ export function MusicCreateStep({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       {serviceStatus}
-      <fieldset disabled={busy} className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 border-0 p-0 disabled:opacity-70">
+      <fieldset disabled={busy || lyricsBusy} className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 border-0 p-0 disabled:opacity-70">
               {brief.vocals ? (
                 <label className="block space-y-2 text-sm font-medium">
                   {st("직접 작성한 가사 또는 AI 초안")}<textarea
@@ -59,21 +59,23 @@ export function MusicCreateStep({
                   <span className="block text-right text-xs font-normal text-fg-3 tabular-nums">{brief.lyrics.length}/1200</span>
                 </label>
               ) : null}
-              <div className="flex flex-wrap gap-2">
-                <button
-                  type="button"
-                  className={cn(LINE_BUTTON, "border-accent/50 text-accent")}
-                  disabled={lyricsBusy || busy || !brief.scene.trim()}
-                  onClick={() => onGenerateLyrics()}
-                >
-                  <Layers size={17} aria-hidden />
-                  {lyricsBusy ? st("AI 가사 작성 중…") : st("장면으로 AI 가사 초안")}
-                </button>
-                {lyricsBusy ? (
-                  <button type="button" className={LINE_BUTTON} onClick={onCancelLyrics}>
-                    <X size={16} aria-hidden />{st("가사 생성 취소")}</button>
-                ) : null}
-              </div>
+      </fieldset>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          className={cn(LINE_BUTTON, "border-accent/50 text-accent")}
+          disabled={lyricsBusy || busy || !brief.scene.trim()}
+          onClick={() => onGenerateLyrics()}
+        >
+          <Layers size={17} aria-hidden />
+          {lyricsBusy ? st("AI 가사 작성 중…") : st("장면으로 AI 가사 초안")}
+        </button>
+        {lyricsBusy ? (
+          <button type="button" className={LINE_BUTTON} disabled={busy} onClick={onCancelLyrics}>
+            <X size={16} aria-hidden />{st("가사 생성 취소")}</button>
+        ) : null}
+      </div>
+      <fieldset disabled={busy || lyricsBusy} className="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 border-0 p-0 disabled:opacity-70">
         <SiteDisclosure title={brief.vocals ? bt("목소리·가사 맞추기", "Voice and lyrics") : bt("노래로 바꾸기", "Turn into a song")}>
           <div className="grid gap-4">
                 <label className="flex min-h-11 items-center gap-3 text-sm">

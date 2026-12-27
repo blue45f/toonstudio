@@ -348,7 +348,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
       data-testid="webtoon-stage-library" data-profile={profile}>
       {active?.thumbnail && preview && (
         <StudioStageScenePreview surface={preview} title={active.label} caption={active.caption}
-          showSetOnly={!withCast} layers={active.layers} source={active.thumbnail} fullSource={active.fullSource}
+          showSetOnly={!withCast} busy={disabled} layers={active.layers} source={active.thumbnail} fullSource={active.fullSource}
           count={previews.length} index={previewIndex} onPick={index => setPreviewId(previews[index].id)}
           onAdd={() => addModels(active.label, active.models)} />
       )}

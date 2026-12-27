@@ -88,4 +88,25 @@ describe("프리셋 펜선 적용 계획 — 그리기의 활성 레이어", () 
     const blocked = plan(inkDocument([{ id: "default", name: "3D 펜선", locked: true }, { id: "layer:2", name: "선화 2" }]));
     expect(blocked).toEqual({ ok: false, reason: expect.stringContaining("'3D 펜선' 레이어가 잠겨 있어") });
   });
+
+  it("잘못된 partScope.side 가 섞여 있어도 계획 단계에서 안전하게 정리해 예외 없이 진행한다", () => {
+    const dirtyInk = {
+      parts: ["face:eyes"],
+      strokes: [{ ...presetInk.strokes[0]!, partScope: { kind: "face", region: "eyes", side: "invalid-side" } }],
+    } as unknown as CharacterPartPresetInk;
+    const result = planCharacterPresetInkCommit({
+      preset: { payload: { parts: ["eyes"], ink: dirtyInk } },
+      choice: "both",
+      captureRef: { current: { scene: new Scene() } },
+      vrm: null,
+      modelKey: "model",
+      current: inkDocument([{ id: "default", name: "3D 펜선" }]),
+      write: () => true,
+    });
+    expect(result?.ok).toBe(true);
+    expect(vi.mocked(reprojectCharacterPresetInk).mock.calls.at(-1)?.[0]?.ink.strokes[0]?.partScope).toEqual({
+      kind: "face",
+      region: "eyes",
+    });
+  });
 });

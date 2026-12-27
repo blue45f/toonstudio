@@ -133,8 +133,9 @@ function validateSnapshot(value: unknown, workScope: string): StudioAnimaticWork
     && id(item.id) && text(item.label, 200) && number(item.timeMs, 0, 600000)) || !uniqueIds(markers)) {
     throw new Error("타임라인 마커가 올바르지 않아요.");
   }
+  const segmentIds = new Set(timing.document.segments.map((segment) => segment.id));
   if (!Array.isArray(shots) || shots.length > 180 || !shots.every((item: unknown) => record(item)
-    && id(item.segmentId) && text(item.sequence, 120) && text(item.camera, 300) && text(item.notes, 2000))) {
+    && id(item.segmentId) && segmentIds.has(item.segmentId) && text(item.sequence, 120) && text(item.camera, 300) && text(item.notes, 2000))) {
     throw new Error("시퀀스·카메라 메모가 올바르지 않아요.");
   }
   if (new Set(shots.map((item) => item.segmentId)).size !== shots.length) throw new Error("컷의 카메라 메모가 중복됐어요.");

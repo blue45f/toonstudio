@@ -9,7 +9,10 @@ import {
   type StudioAnimaticPageLike,
   type StudioAnimaticStorage,
 } from "../timeline/animatic-timeline";
-import { StudioAnimaticTimelinePanel } from "../StudioAnimaticTimelinePanel";
+import {
+  StudioAnimaticTimelinePanel,
+  type StudioAnimaticTimelinePanelProps,
+} from "../StudioAnimaticTimelinePanel";
 
 const PAGES: StudioAnimaticPageLike[] = [
   {
@@ -333,7 +336,7 @@ describe("StudioAnimaticTimelinePanel local commercial workflow", () => {
   });
 
   it("accepts a host-owned cut renderer without coupling to StudioPage", () => {
-    const renderPreview = vi.fn(
+    const renderPreview = vi.fn<NonNullable<StudioAnimaticTimelinePanelProps["renderPreview"]>>(
       (_sample, segment) => (
         <div data-testid="host-cut-preview">{segment.cutId ?? segment.pageId}</div>
       )
@@ -349,5 +352,53 @@ describe("StudioAnimaticTimelinePanel local commercial workflow", () => {
 
     expect(screen.getByTestId("host-cut-preview").textContent).toBe("frame-1");
     expect(renderPreview).toHaveBeenCalled();
+    expect(renderPreview.mock.calls.at(-1)?.[2]).toMatchObject({
+      totalDurationMs: 8_000,
+    });
+  });
+
+  it("does not re-apply a stale seekRequest when segment durations change", () => {
+    const onPreviewSample = vi.fn();
+    const { rerender } = render(
+      <StudioAnimaticTimelinePanel
+        workScope="episode-seek"
+        pages={PAGES}
+        storage={null}
+        seekRequest={{ timeMs: 2_600, token: 1 }}
+        onPreviewSample={onPreviewSample}
+      />
+    );
+
+    expect(onPreviewSample.mock.calls.at(-1)?.[0]).toMatchObject({
+      segmentIndex: 1,
+      timeMs: 2_600,
+    });
+
+    // User scrubs to start and begins playback; later editing segment holdMs changes playbackDurationMs.
+    fireEvent.change(screen.getByLabelText("애니매틱 재생헤드"), {
+      target: { value: "0" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "애니매틱 재생" }));
+    expect(screen.getByRole("button", { name: "애니매틱 일시 정지" })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("선택 컷 hold 밀리초"), {
+      target: { value: "3000" },
+    });
+    // Rerendering with the same seek token must also remain a no-op.
+    rerender(
+      <StudioAnimaticTimelinePanel
+        workScope="episode-seek"
+        pages={PAGES}
+        storage={null}
+        seekRequest={{ timeMs: 2_600, token: 1 }}
+        onPreviewSample={onPreviewSample}
+      />
+    );
+
+    expect(screen.getByRole("button", { name: "애니매틱 일시 정지" })).toBeTruthy();
+    expect(onPreviewSample.mock.calls.at(-1)?.[0]).toMatchObject({
+      segmentIndex: 0,
+      timeMs: 0,
+    });
   });
 });

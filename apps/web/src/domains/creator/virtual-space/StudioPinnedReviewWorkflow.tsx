@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import { useSession } from "@/domains/auth/public/session/auth-session-store";
 import { getAuthSessionRevision } from "@/domains/auth/public/session/auth-session-state";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
-import { decideStudioReview, listStudioArtifactRevisions, reopenStudioReviewComment, resolveStudioReviewComment } from "../project-graph/studio-project-graph-client";
+import * as projectGraphClient from "../project-graph/studio-project-graph-client";
 import type { StudioRevisionRecord } from "../project-graph/studio-project-graph-contract";
 import { verifyStudioVirtualSpaceReviewSubject, type StudioVirtualSpaceVerifiedReview } from "./studio-virtual-space-review-invitation";
 import type { StudioVirtualSpaceReviewPreview } from "./studio-virtual-space-review-preview";
@@ -12,6 +12,87 @@ import { studioReviewRosterName, type StudioReviewRoster } from "./use-studio-re
 
 const RESOLUTION_KINDS = new Set(["autosave", "checkpoint", "submission", "approved"]);
 const buttonClass = "min-h-11 rounded-lg border border-line px-3 text-sm disabled:opacity-50";
+
+function collectExcludedRevisionIds(
+  values: readonly StudioRevisionRecord[],
+  anchorRevisionId: string,
+): ReadonlySet<string> {
+  const byId = new Map(values.map((revision) => [revision.id, revision]));
+  const excluded = new Set<string>([anchorRevisionId]);
+  const queue = [anchorRevisionId];
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    for (const parentId of byId.get(id)?.parentIds ?? []) {
+      if (!excluded.has(parentId)) {
+        excluded.add(parentId);
+        queue.push(parentId);
+      }
+    }
+  }
+  return excluded;
+}
+
+function isPostReviewResolutionRevision(
+  subject: StudioVirtualSpaceVerifiedReview["subject"],
+  revision: StudioRevisionRecord,
+  excludedIds: ReadonlySet<string>,
+  anchorOpLast: number | null | undefined,
+): boolean {
+  if (revision.artifactId !== subject.artifactId) return false;
+  if (!RESOLUTION_KINDS.has(revision.kind)) return false;
+  if (excludedIds.has(revision.id)) return false;
+  if (
+    typeof anchorOpLast === "number" &&
+    typeof revision.operationLast === "number" &&
+    revision.operationLast <= anchorOpLast
+  ) {
+    return false;
+  }
+  return true;
+}
+
+async function findResolutionSourceRef(
+  values: readonly StudioRevisionRecord[],
+  subject: StudioVirtualSpaceVerifiedReview["subject"],
+  selectedRevisionId: string,
+  excludedIds: ReadonlySet<string>,
+  anchorOpLast: number | null | undefined,
+): Promise<StudioVirtualSpaceVerifiedReview["subject"] | undefined> {
+  const candidateSnapshots = values.filter(
+    (revision) =>
+      revision.artifactId === subject.artifactId &&
+      revision.kind === "review-snapshot" &&
+      !excludedIds.has(revision.id) &&
+      revision.parentIds?.[0] === selectedRevisionId &&
+      (typeof anchorOpLast !== "number" ||
+        typeof revision.operationLast !== "number" ||
+        revision.operationLast > anchorOpLast),
+  );
+  const readReviews =
+    "listStudioReviews" in projectGraphClient &&
+    typeof projectGraphClient.listStudioReviews === "function"
+      ? projectGraphClient.listStudioReviews
+      : null;
+  if (!candidateSnapshots.length || !readReviews) return undefined;
+  const reviews = await readReviews(subject.artifactId);
+  for (const snapshot of candidateSnapshots) {
+    const review = reviews.find(
+      (entry) => entry.revisionId === snapshot.id && entry.id !== subject.reviewId,
+    );
+    if (review) {
+      return {
+        schemaVersion: 1,
+        workId: subject.workId,
+        projectId: subject.projectId,
+        artifactId: subject.artifactId,
+        reviewId: review.id,
+        revisionId: snapshot.id,
+        rootGraphHash: snapshot.rootGraphHash,
+      };
+    }
+  }
+  return undefined;
+}
 
 /** Durable review decisions use the existing graph authority; a social reaction grants nothing. */
 interface WorkflowProps {
@@ -83,9 +164,13 @@ function PinnedReviewWorkflowForActor({ verified, previews, roster, onRefresh, o
       if (!current(own, sessionRevision)) return;
       if (!fresh.ok) { onRevoked(); return; }
       if (!fresh.project.access.edit) { setRevisions(null); onRefresh(); return; }
-      const values = await listStudioArtifactRevisions(subject.artifactId);
+      const values = await projectGraphClient.listStudioArtifactRevisions(subject.artifactId);
       if (!current(own, sessionRevision)) return;
-      const candidates = values.filter((revision) => revision.artifactId === subject.artifactId && RESOLUTION_KINDS.has(revision.kind));
+      const excludedIds = collectExcludedRevisionIds(values, subject.revisionId);
+      const anchorOpLast = values.find((revision) => revision.id === subject.revisionId)?.operationLast;
+      const candidates = values.filter((revision) =>
+        isPostReviewResolutionRevision(subject, revision, excludedIds, anchorOpLast),
+      );
       setRevisions(candidates); setRevisionId("");
       if (!candidates.length) setNotice(bt("수정 결과로 연결할 저장 버전이 없어요. 작업을 저장하고 새 검수본을 만들어 주세요.", "There is no saved revision to link. Save your changes and create a new review snapshot."));
     } catch { if (current(own, sessionRevision)) setNotice(bt("저장 버전 목록을 확인하지 못했어요. 다시 확인해 주세요.", "Saved revisions could not be verified. Try checking again.")); }
@@ -104,13 +189,21 @@ function PinnedReviewWorkflowForActor({ verified, previews, roster, onRefresh, o
         const comment = fresh.review.comments.find((value) => value.id === commentId);
         if (!fresh.project.access.edit || !comment) { onRefresh(); return; }
         if (operation === "resolve") {
-          const values = await listStudioArtifactRevisions(subject.artifactId);
+          const values = await projectGraphClient.listStudioArtifactRevisions(subject.artifactId);
           if (!current(own, sessionRevision)) return;
-          if (!values.some((value) => value.id === revisionId && value.artifactId === subject.artifactId && RESOLUTION_KINDS.has(value.kind))) {
+          const excludedIds = collectExcludedRevisionIds(values, subject.revisionId);
+          const anchorOpLast = values.find((value) => value.id === subject.revisionId)?.operationLast;
+          if (!values.some((value) => value.id === revisionId && isPostReviewResolutionRevision(subject, value, excludedIds, anchorOpLast))) {
             setNotice(bt("선택한 수정 버전을 확인할 수 없어요. 저장 버전을 다시 골라 주세요.", "The selected resolution revision is unavailable. Choose a saved revision again.")); return;
           }
-          await resolveStudioReviewComment(comment.id, revisionId);
-        } else await reopenStudioReviewComment(comment.id);
+          const resolutionSourceRef = await findResolutionSourceRef(values, subject, revisionId, excludedIds, anchorOpLast);
+          if (!current(own, sessionRevision)) return;
+          if (resolutionSourceRef) {
+            await projectGraphClient.resolveStudioReviewComment(comment.id, revisionId, "resolved", resolutionSourceRef);
+          } else {
+            await projectGraphClient.resolveStudioReviewComment(comment.id, revisionId);
+          }
+        } else await projectGraphClient.reopenStudioReviewComment(comment.id);
       } else {
         if (!actorId || !(fresh.project.access.manageMembers || fresh.review.reviewerIds.includes(actorId))) {
           setNotice(bt("검수 결정 권한이 없어요. 지정 검토자나 관리자에게 요청해 주세요.", "Only a designated reviewer or manager can decide this review.")); onRefresh(); return;
@@ -121,7 +214,7 @@ function PinnedReviewWorkflowForActor({ verified, previews, roster, onRefresh, o
         if (operation === "approved" && fresh.review.comments.some((value) => value.severity === "required" && ["open", "reopened"].includes(value.status))) {
           setNotice(bt("아직 해결되지 않은 필수 수정 의견이 있어요.", "Required changes remain unresolved.")); onRefresh(); return;
         }
-        await decideStudioReview(subject.reviewId, operation);
+        await projectGraphClient.decideStudioReview(subject.reviewId, operation);
       }
       if (!current(own, sessionRevision)) return;
       setApprovalConfirmation(false); setNotice(bt("검토 기록을 저장했어요.", "The review record was saved.")); onRefresh();

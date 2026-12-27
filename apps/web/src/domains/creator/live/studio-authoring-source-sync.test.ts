@@ -210,4 +210,20 @@ describe("인쇄 안내선 및 타원 자의 요구 메타 누락", () => {
     } finally { author.destroy(); receiver.destroy(); }
   });
 
+  it("로컬 전용 인쇄 안내선이 있어도 메타 없는 평문 권위 서버 동기화는 허용하고 새 안내선 수신은 거부한다", () => {
+    const localDoc = new StudioCrdtDocument(), serverPlainDoc = new StudioCrdtDocument(), serverGuideDoc = new StudioCrdtDocument();
+    try {
+      publishStudioCrdtSceneGraphDiff(localDoc, [], [{ ...plain, ...cases[0] }]);
+      publishStudioCrdtSceneGraphDiff(serverPlainDoc, [], [{ id: "page-server", bg: "#fff", bgGrad: null, canvasH: 1080, elements: [] }]);
+      const plainBytes = serverPlainDoc.encodeStateAsUpdate();
+      expect(applyStudioCrdtBg3dReaderUpdate(localDoc, plainBytes, {}, "work-a", true,
+        { isActive: () => true, apply: () => localDoc.applyUpdate(plainBytes) })).toBeNull();
+
+      publishStudioCrdtSceneGraphDiff(serverGuideDoc, [], [{ id: "page-server-guide", bg: "#fff", bgGrad: null, canvasH: 1080, ...cases[0], elements: [] }]);
+      const guideBytes = serverGuideDoc.encodeStateAsUpdate();
+      expect(() => applyStudioCrdtBg3dReaderUpdate(localDoc, guideBytes, {}, "work-a", true,
+        { isActive: () => true, apply: () => localDoc.applyUpdate(guideBytes) })).toThrow("최신 편집기");
+    } finally { localDoc.destroy(); serverPlainDoc.destroy(); serverGuideDoc.destroy(); }
+  });
+
 });

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { createProductionWorkflowProfile } from "@toonstudio/contracts/production-workflow";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -420,5 +421,33 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
     // 선행이 있는 작업은 화면 낭독용으로 선행 이름을 읽힌다.
     expect(nodes.some((node) => /선행:/u.test(node.textContent ?? ""))).toBe(true);
     expect(figure.querySelectorAll("path.sf-edge").length).toBeGreaterThan(0);
+  });
+
+  it("팀 공정이 설정되어 있을 때 첫 설정 공정의 초안 작업으로 생성한다", () => {
+    const demo = createProductionDemoProject();
+    const aggregate = {
+      ...demo,
+      workflowProfile: createProductionWorkflowProfile(demo.projectId, "solo", NOW.toISOString()),
+    };
+    const execute = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ProductionScheduleWorkspace
+        aggregate={aggregate}
+        execute={execute}
+        canEdit
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "작업 추가" }));
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: "upsert-task",
+        task: expect.objectContaining({
+          processKey: aggregate.workflowProfile.steps[0]?.key,
+          status: "draft",
+        }),
+      }),
+      expect.any(String),
+    );
   });
 });

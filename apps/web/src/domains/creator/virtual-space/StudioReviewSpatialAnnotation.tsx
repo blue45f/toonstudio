@@ -74,9 +74,20 @@ export function StudioReviewSpatialAnnotation({ mapping, sha256, expiresAt, cont
   const pageNotes = notes.filter((note) => note.anchor && validateStudioReviewSpatialAnchor(mapping, note.anchor));
   const highlightedNote = highlighted ? pageNotes.find((note) => note.anchor === highlighted) : undefined;
   const overlayStrokes = highlightedNote?.strokes?.length ? highlightedNote.strokes : chosen?.strokes ?? [];
-  const frame = page.frames.find((value) => value.id === selected?.source?.frameId);
-  const focusBounds = highlighted?.kind === "panel" ? frame?.bounds
-    : highlighted?.x !== undefined && highlighted.y !== undefined ? highlighted : null;
+  const objectFrame = selected?.kind === "object"
+    ? page.frames.find((value) => value.id === selected.source?.elementId)
+    : undefined;
+  const frame = page.frames.find((value) => value.id === selected?.source?.frameId) ?? objectFrame;
+  const element = selected?.kind === "object" && !frame
+    ? page.elements.find((value) => value.id === selected.source?.elementId)
+    : undefined;
+  const highlightedFrame = highlighted?.kind === "panel"
+    ? page.frames.find((value) => value.id === highlighted.source?.frameId)
+    : highlighted?.kind === "object"
+      ? page.frames.find((value) => value.id === highlighted.source?.elementId)
+      : undefined;
+  const focusBounds = highlightedFrame?.bounds
+    ?? (highlighted?.x !== undefined && highlighted.y !== undefined ? highlighted : null);
   const focusPoint = focusBounds && focusBounds.x !== undefined && focusBounds.y !== undefined
     ? { x: (focusBounds.x + (focusBounds.width ?? 0) / 2) / page.width,
       y: (focusBounds.y + (focusBounds.height ?? 0) / 2) / page.height, request: focusRequest } : undefined;
@@ -180,7 +191,20 @@ export function StudioReviewSpatialAnnotation({ mapping, sha256, expiresAt, cont
           : selected.kind === "coordinate" ? <circle cx={selected.x} cy={selected.y} r={Math.min(page.width, page.height) * 0.008} fill="currentColor" stroke="var(--color-card)" strokeWidth={Math.min(page.width, page.height) * 0.002} />
           : selected.kind === "region" ? <rect x={selected.x} y={selected.y} width={selected.width} height={selected.height} fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth={Math.min(page.width, page.height) * 0.004} />
             : frame ? frame.polygon ? <polygon points={frame.polygon.map((value) => `${value.x},${value.y}`).join(" ")} fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth={Math.min(page.width, page.height) * 0.004} />
-              : <rect {...frame.bounds} fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth={Math.min(page.width, page.height) * 0.004} /> : null}
+              : <rect {...frame.bounds} fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth={Math.min(page.width, page.height) * 0.004} />
+              : element ? <g data-object-id={element.id}>
+                <rect
+                  x={Math.min(page.width, page.height) * 0.015}
+                  y={Math.min(page.width, page.height) * 0.015}
+                  width={Math.max(1, page.width - Math.min(page.width, page.height) * 0.03)}
+                  height={Math.max(1, page.height - Math.min(page.width, page.height) * 0.03)}
+                  fill="currentColor"
+                  fillOpacity="0.08"
+                  stroke="currentColor"
+                  strokeWidth={Math.min(page.width, page.height) * 0.005}
+                  strokeDasharray={`${Math.min(page.width, page.height) * 0.016} ${Math.min(page.width, page.height) * 0.01}`}
+                />
+              </g> : null}
       </svg> : null}
     </div>
     </StudioReviewImageViewport>

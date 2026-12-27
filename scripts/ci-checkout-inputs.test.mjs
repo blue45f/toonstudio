@@ -408,7 +408,9 @@ test("3D 인물 매니페스트는 공통 입력이고 실제 장면 모델과 �
       } else {
         // 수동 세션의 기존 VRM 검사에는 자체 원본과 썸네일이 필요하다.
         const excluded = options?.eventName === "workflow_dispatch"
-          ? files.filter((file) => file.startsWith("apps/web/public/assets/3d/webtoon-scenes/"))
+          ? files.filter((file) =>
+            file.startsWith("apps/web/public/assets/3d/webtoon-scenes/")
+            || file.startsWith("apps/web/public/assets/3d/toonstudio-props/workshop/"))
           : files.filter((file) => /^apps\/web\/public\/(?:assets|vrm)\//u.test(file));
         assert.deepEqual(excluded.filter(restored), [], `${lane}: 불필요한 장면 입력입니다.`);
       }
@@ -587,15 +589,21 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     const { SAMPLE_VRMS, selectableSampleVrmUrl } = require("./apps/web/src/domains/creator/vrm/vrm-library.ts");
     const { STUDIO_VRM_HERO_V1_SAMPLES } = require("./apps/web/src/domains/creator/vrm/studio-vrm-hero-catalog-entries.ts");
     const { STUDIO_BG3D_HERO_V1_ENTRIES } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-hero-catalog-entries.ts");
+    const { STUDIO_BG3D_HERO_V2_ENTRIES } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-hero-catalog-entries-bg3d.ts");
     const { potteryWheel } = require("./apps/web/src/domains/creator/bg3d/studio-bg3d-pottery-wheel.ts");
     const { listStudioObjectInsertItems } = require("./apps/web/src/domains/creator/workspace/object-insert-catalog.ts");
     process.stdout.write(JSON.stringify({
       models: SAMPLE_VRMS.map(({ id }) => selectableSampleVrmUrl(id)).filter(Boolean),
       hero: STUDIO_VRM_HERO_V1_SAMPLES.map(({ url }) => url),
       thumbnails: STUDIO_VRM_HERO_V1_SAMPLES.map(({ thumbnailUrl }) => thumbnailUrl),
-      heroScenes: STUDIO_BG3D_HERO_V1_ENTRIES.flatMap(({ desktopAsset, mobileAsset }) => [
-        desktopAsset.url, mobileAsset.url, desktopAsset.thumbnailUrl,
-      ]),
+      heroScenes: [
+        ...STUDIO_BG3D_HERO_V1_ENTRIES.flatMap(({ desktopAsset, mobileAsset }) => [
+          desktopAsset.url, mobileAsset.url, desktopAsset.thumbnailUrl,
+        ]),
+        ...STUDIO_BG3D_HERO_V2_ENTRIES.flatMap(({ desktopAsset, mobileAsset, freestyleSvg }) => [
+          desktopAsset.url, mobileAsset.url, desktopAsset.thumbnailUrl, freestyleSvg.url,
+        ]),
+      ],
       attributedProp: [potteryWheel.url, potteryWheel.thumbnailUrl, potteryWheel.url.replace(/\\.glb$/u, ".json")],
       insertAssets: listStudioObjectInsertItems().flatMap(({ assetUrl, thumbnailUrl }) => [assetUrl, thumbnailUrl].filter(Boolean)),
     }));
@@ -648,7 +656,7 @@ test("세션 목표 PR은 related 검사가 읽는 VRM·배경·가상 스튜디
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.glb",
     "apps/web/public/assets/3d/environments/glasshouse-v1/unrelated.png",
     "apps/web/public/assets/3d/environments/hero-v1/lineart/kr_atelier_cafe_interior-lineart.svg",
-    "apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/mobile.glb",
+    "apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/manifest.json",
     "apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/contact_sheet.png",
     "apps/web/public/assets/unrelated/large.glb",
     `${officeBase}/toon-office-v1/objects/desk-artist.webp`,

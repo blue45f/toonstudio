@@ -1,9 +1,28 @@
+import type { Embedding } from "@mediapipe/tasks-vision";
+
 import {
   AVATAR_FORGE_PRESETS,
+  sanitizeAvatarForgeState,
   type AvatarForgePreset,
+  type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
 
-import type { Embedding } from "@mediapipe/tasks-vision";
+export const STUDIO_VRM_AVATAR_REFERENCE_PRESET_OVERRIDES = Object.freeze({
+  hairReplaceOriginal: true,
+} as const);
+
+/** 카탈로그 기준 렌더는 기본 머리를 벗긴 프리셋 단독 실루엣(`hair.replaceOriginal: true`)을 공유한다. */
+export function withStudioVrmAvatarReferencePresetOverrides(
+  state: AvatarForgeState,
+): AvatarForgeState {
+  return sanitizeAvatarForgeState({
+    ...state,
+    hair: {
+      ...state.hair,
+      replaceOriginal: STUDIO_VRM_AVATAR_REFERENCE_PRESET_OVERRIDES.hairReplaceOriginal,
+    },
+  });
+}
 
 export const STUDIO_VRM_AVATAR_REFERENCE_PROVIDER_ID =
   "google-mediapipe-tasks-vision/image-embedder" as const;

@@ -3301,4 +3301,80 @@ describe("문서 소유 채색 버전 교체", () => {
       expect(canvas.createCanvas).not.toHaveBeenCalled();
     } finally { runtime.dispose(); }
   });
+
+  it("되돌리기나 초기화로 원본 픽셀과 같아지면 hasExportablePaintSurface가 false로 갱신된다", async () => {
+    const scene = new THREE.Group();
+    const source = new THREE.Texture();
+    const { material, mesh } = meshWithMap(source);
+    stampStudioVrmTexturePaintMaterialLocator(material, 5);
+    scene.add(mesh);
+    const canvas = canvasHarness();
+    const runtime = createStudioVrmTexturePaintRuntime(scene, {
+      createCanvas: canvas.createCanvas,
+      readTextureImage: () => readable(8, 8, rgba(8, 8, [255, 255, 255, 255])),
+    });
+    try {
+      expect(runtime.hasExportablePaintSurface()).toBe(false);
+      unwrap(await runtime.beginStroke({ pointerId: 1, hit: hit(mesh), style: INK }));
+      unwrap(runtime.commitStroke(1));
+      expect(runtime.hasExportablePaintSurface()).toBe(true);
+
+      unwrap(runtime.undo());
+      expect(runtime.hasExportablePaintSurface()).toBe(false);
+
+      unwrap(await runtime.beginStroke({ pointerId: 2, hit: hit(mesh), style: INK }));
+      unwrap(runtime.commitStroke(2));
+      expect(runtime.hasExportablePaintSurface()).toBe(true);
+
+      unwrap(runtime.resetActiveTarget());
+      expect(runtime.hasExportablePaintSurface()).toBe(false);
+    } finally {
+      runtime.dispose();
+      source.dispose();
+      material.dispose();
+      mesh.geometry.dispose();
+    }
+  });
+
+  it("의상 리컬러로 재질이 복제된 뒤 refreshMaterialBindings가 materialView와 target 바인딩을 새 재질로 갱신한다", async () => {
+    const scene = new THREE.Group();
+    const source = new THREE.Texture();
+    const { material: originalMaterial, mesh } = meshWithMap(source);
+    const binding = stampStudioVrmTexturePaintMaterialLocator(originalMaterial, 3)!;
+    scene.add(mesh);
+    const canvas = canvasHarness();
+    const runtime = createStudioVrmTexturePaintRuntime(scene, {
+      createCanvas: canvas.createCanvas,
+      readTextureImage: () => readable(8, 8, rgba(8, 8, [255, 255, 255, 255])),
+    });
+    try {
+      unwrap(await runtime.beginStroke({ pointerId: 10, hit: hit(mesh), style: INK }));
+      unwrap(runtime.commitStroke(10));
+      const paintedTexture = originalMaterial.map!;
+
+      // isolateCostumeMaterialsForRecolor 동작처럼 mesh.material을 clone으로 교체한다.
+      const clonedMaterial = originalMaterial.clone();
+      mesh.material = clonedMaterial;
+      runtime.refreshMaterialBindings();
+
+      unwrap(runtime.selectMaterial(binding.materialLocator));
+      unwrap(runtime.setMaterialVisible(binding.materialLocator, false));
+      expect(clonedMaterial.visible).toBe(false);
+      expect(originalMaterial.visible).toBe(true);
+
+      unwrap(runtime.setMaterialVisible(binding.materialLocator, true));
+      expect(clonedMaterial.visible).toBe(true);
+
+      // 복제된 라이브 재질에서 추가 획이 거부("target-mismatch")되지 않고 정상 반영된다.
+      unwrap(await runtime.beginStroke({ pointerId: 11, hit: hit(mesh, 0.25, 0.25), style: INK }));
+      unwrap(runtime.commitStroke(11));
+      expect(clonedMaterial.map).toBe(paintedTexture);
+      clonedMaterial.dispose();
+    } finally {
+      runtime.dispose();
+      source.dispose();
+      originalMaterial.dispose();
+      mesh.geometry.dispose();
+    }
+  });
 });

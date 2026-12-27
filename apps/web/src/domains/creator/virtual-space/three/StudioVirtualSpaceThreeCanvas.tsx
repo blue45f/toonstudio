@@ -35,7 +35,7 @@ import { useVirtualThreeThemeContext } from "./ui/virtual-three-theme-context";
  */
 function StudioVirtualSpaceThreeCanvasInner({
   manifest, snapshot, bridge, selfDisplayName, theme, themeRequestRevision,
-  onThemePreviewChange, onRuntimeMetrics, onNpcInteract, onLocalState, onInteract,
+  onThemePreviewChange, onRuntimeMetrics, onNpcInteract, onLocalState, onInteract, onInteractSheet,
   onNearbyInteractionChange, onPortal, onZoneChange, onNearbyNpcsChange, onEngineStatusChange, onReturnTo2d,
   decorations, placedFixtures, onBuildPlacementEvent, seatedActors, onPeerSelect, onGhostModeChange,
   onStuckChange, lightingState, cameraMode: controlledCameraMode, onCameraModeChange, visemeByActorId,
@@ -84,7 +84,7 @@ function StudioVirtualSpaceThreeCanvasInner({
         themeCtx.onThemePreviewChange(themeId, previewState);
         onThemePreviewChange?.(themeId, previewState);
       },
-      onRuntimeMetrics, onNpcInteract, onLocalState, onInteract,
+      onRuntimeMetrics, onNpcInteract, onLocalState, onInteract, onInteractSheet,
       onNearbyInteractionChange, onPortal, onZoneChange, onNearbyNpcsChange,
       onEngineStatusChange, onPeerSelect, onStuckChange, onPhotoCaptureToCut,
     },
@@ -100,7 +100,7 @@ function StudioVirtualSpaceThreeCanvasInner({
         themeCtx.onThemePreviewChange(themeId, previewState);
         onThemePreviewChange?.(themeId, previewState);
       },
-      onRuntimeMetrics, onNpcInteract, onLocalState, onInteract,
+      onRuntimeMetrics, onNpcInteract, onLocalState, onInteract, onInteractSheet,
       onNearbyInteractionChange, onPortal, onZoneChange, onNearbyNpcsChange,
       onEngineStatusChange, onPeerSelect, onStuckChange, onPhotoCaptureToCut,
     },

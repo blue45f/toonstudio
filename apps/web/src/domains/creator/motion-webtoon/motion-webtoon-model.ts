@@ -188,6 +188,8 @@ export interface MotionEpisode {
   readonly titleEn: string;
   readonly characters: readonly MotionCharacter[];
   readonly cuts: readonly MotionCut[];
+  /** BGM 자동 덕킹 기본 활성 여부(스토리 시드 브리지에서 전달). */
+  readonly bgmAutoDucking?: boolean;
   /** 다회차 시즌 이어쓰기·아크 이관 시 상속되는 기준 체크포인트·레시피 잠금 앵커(선택 사항). */
   readonly baselineProvenance?: CutProvenanceSummary;
 }
