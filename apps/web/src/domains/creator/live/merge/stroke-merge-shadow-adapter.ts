@@ -33,7 +33,7 @@ import {
   type StrokeOp,
   type StrokePropsPatch,
 } from "./stroke-merge-types";
-import { cloneJsonCompatibleValue } from "./stroke-merge-json-clone";
+import { cloneJsonCompatibleValue } from "../../../../shared/lib/json-clone";
 import type {
   StudioCrdtChange,
   StudioCrdtDrawStrokePayload,

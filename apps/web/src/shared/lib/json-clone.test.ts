@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { cloneJsonCompatibleValue } from "./stroke-merge-json-clone";
+import { cloneJsonCompatibleValue } from "./json-clone";
 
 describe("cloneJsonCompatibleValue", () => {
   it("matches JSON.parse(JSON.stringify(...)) semantics across edge cases without stringifying", () => {

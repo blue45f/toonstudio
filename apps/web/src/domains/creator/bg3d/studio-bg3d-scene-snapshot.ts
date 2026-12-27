@@ -1,3 +1,4 @@
+import { cloneJsonCompatibleValue } from "../../../shared/lib/json-clone";
 import {
   cloneBgCustomModelInstances,
   type BgCustomModelInstance,
@@ -60,7 +61,7 @@ function nextBg3dSnapshotId(): string {
 }
 
 function deepCloneJsonFrozen<T>(value: T): T {
-  const cloned = JSON.parse(JSON.stringify(value)) as T;
+  const cloned = cloneJsonCompatibleValue(value);
   return deepFreeze(cloned);
 }
 
