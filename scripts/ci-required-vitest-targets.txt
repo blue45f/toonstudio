@@ -360,7 +360,9 @@ apps/web/src/domains/creator/bg3d/StudioBg3dWebtoonBackgroundPicker.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImport.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.failure.test.tsx
 apps/web/src/domains/creator/bg3d/StudioMarketplaceModelImportMount.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageBackdropReplacement.test.tsx
 apps/web/src/domains/creator/bg3d/StudioStageShotFile.test.tsx
+apps/web/src/domains/creator/bg3d/StudioStageTablePropCamera.test.tsx
 apps/web/src/domains/creator/bg3d/StudioWebtoonWorkshopScene.test.tsx
 apps/web/src/domains/creator/bg3d/studio-3d-ergonomics-and-recovery.test.tsx
 apps/web/src/domains/creator/bg3d/studio-bg3d-a11y-boundary.test.ts
@@ -419,6 +421,7 @@ apps/web/src/domains/creator/bg3d/studio-bg3d-draft-session.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-metric-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.ai-use.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.delete.test.ts
+apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-model-import-actions.skp.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-recipe-host.load-failure.test.ts
 apps/web/src/domains/creator/bg3d/studio-bg3d-editor-recipe-host.load-timeout.test.ts
@@ -559,14 +562,17 @@ apps/web/src/domains/creator/bg3d/studio-linked-3d-render-document.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-reference.test.ts
 apps/web/src/domains/creator/bg3d/studio-marketplace-procedural-scene.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-actor-spawner.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-backdrop-placement.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-backdrop-replacement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mascot-pair.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-mcp-asset-packs.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-fingers.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-numbered-pose.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-prop-rights.test.ts
+apps/web/src/domains/creator/bg3d/studio-stage-scenery.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-shot-psd-credit.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-webtoon-scenes.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop-grounding.test.ts
-apps/web/src/domains/creator/bg3d/studio-stage-workshop-placement.test.ts
 apps/web/src/domains/creator/bg3d/studio-stage-workshop.test.ts
 apps/web/src/domains/creator/bg3d/useStudioBg3dAssetRights.test.tsx
 apps/web/src/domains/creator/bg3d/useStudioBg3dDollyZoom.test.tsx
