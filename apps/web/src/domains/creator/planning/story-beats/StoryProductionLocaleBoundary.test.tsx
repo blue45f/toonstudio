@@ -69,10 +69,21 @@ describe("제작 도구의 앱 정본 로케일 경계", () => {
     expect((screen.getByRole("textbox") as HTMLInputElement).value).toBe("running task source"); expect(onMount).toHaveBeenCalledTimes(1); expect(onUnmount).not.toHaveBeenCalled();
   });
   it("배포되지 않은 언어는 앱이 명시한 영어 정본 폴백으로 연다", async () => {
-    locale.lang = "xx"; const onMount = vi.fn();
-    vi.mocked(loadAppI18nLocale).mockResolvedValueOnce(report("en")).mockResolvedValueOnce({ requested: "xx", served: null, state: "unavailable", chain: ["xx", "en", "ko"] });
+    locale.lang = "xx";
+    const unavailable = deferred(), onMount = vi.fn();
+    vi.mocked(loadAppI18nLocale).mockResolvedValueOnce(report("en")).mockReturnValueOnce(unavailable.promise);
     render(<StoryProductionLocaleBoundary><Draft onMount={onMount}/></StoryProductionLocaleBoundary>);
-    await screen.findByRole("textbox"); expect(onMount).toHaveBeenCalledOnce(); expect(requests()).toEqual(["en", "xx"]);
+
+    await waitFor(() => expect(requests()).toEqual(["en", "xx"]));
+    expect(screen.queryByRole("textbox", { hidden: true })).toBeNull();
+    expect(onMount).not.toHaveBeenCalled();
+
+    await act(async () => unavailable.resolve({
+      requested: "xx", served: null, state: "unavailable", chain: ["xx", "en", "ko"],
+    }));
+    expect(screen.getByRole("textbox")).toBeTruthy();
+    expect(onMount).toHaveBeenCalledOnce();
+    expect(requests()).toEqual(["en", "xx"]);
   });
 
 });
