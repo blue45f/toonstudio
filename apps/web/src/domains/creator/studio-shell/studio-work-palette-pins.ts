@@ -82,6 +82,7 @@ function emitChange(): void {
 
 function handleStorageEvent(event: StorageEvent): void {
   if (event.key !== null && event.key !== STORAGE_KEY) return;
+  memoryFallback.clear();
   snapshotCache.clear();
   emitChange();
 }
@@ -107,7 +108,9 @@ function readWorkPinnedSwatches(workId?: string | null): readonly string[] {
   if (stored === null) {
     return cacheSnapshot(key, memoryFallback.get(key) ?? EMPTY_SWATCHES);
   }
-  const value = stored[key] ?? memoryFallback.get(key) ?? EMPTY_SWATCHES;
+  const value = memoryFallback.has(key)
+    ? (memoryFallback.get(key) ?? EMPTY_SWATCHES)
+    : (stored[key] ?? EMPTY_SWATCHES);
   return cacheSnapshot(key, value);
 }
 
@@ -121,8 +124,7 @@ function writeWorkSwatches(key: string, nextColors: readonly string[]): readonly
     if (persistMap(nextMap)) memoryFallback.delete(key);
     else memoryFallback.set(key, sanitized);
   } else {
-    if (sanitized.length > 0) memoryFallback.set(key, sanitized);
-    else memoryFallback.delete(key);
+    memoryFallback.set(key, sanitized);
   }
   const cached = cacheSnapshot(key, sanitized);
   emitChange();

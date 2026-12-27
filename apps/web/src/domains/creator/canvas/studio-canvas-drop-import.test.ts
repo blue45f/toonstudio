@@ -551,6 +551,17 @@ describe("끌어 오는 동안의 놓기 표시", () => {
     expect(target.style.getPropertyValue("--studio-asset-drop-x")).toBe("30px");
   });
 
+  it("files 없이 text/plain items만 있는 OBJ 드래그 오버도 캔버스에서 copy로 허용한다", () => {
+    const target = document.createElement("div");
+    const { event, dataTransfer, preventDefault } = dragEventOver(target, [
+      { kind: "file", type: "text/plain;charset=utf-8" },
+    ]);
+    handleStudioCanvasDragOver(event);
+    expect(preventDefault).toHaveBeenCalled();
+    expect(dataTransfer.dropEffect).toBe("copy");
+    expect(target.dataset.studioAssetDropActive).toBe("true");
+  });
+
   it("거절 안내의 형식 목록은 실제 지원 확장자에서 만든다", () => {
     const hint = studioCanvasDropRejectHint();
     expect(hint).toContain("놓을 수 없어요");

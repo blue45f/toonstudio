@@ -9,6 +9,7 @@ import type { ManuscriptColorCheckControl } from "./use-manuscript-color-check";
 type ColorTarget = "primary" | "secondary";
 export interface StudioColorWorkspaceInputs {
   readonly ownerKey: string;
+  readonly workId?: string | null;
   readonly selectionKey: string;
   readonly primary: string;
   readonly secondary: string;

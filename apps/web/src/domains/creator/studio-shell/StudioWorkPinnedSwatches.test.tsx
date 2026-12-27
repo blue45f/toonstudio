@@ -8,6 +8,7 @@ import {
   StudioSelectionContextBar,
   type StudioSelectionContextBarHandlers,
 } from "../selection/StudioSelectionContextBar";
+import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceContext";
 import { StudioColorPalettePanel } from "../StudioColorPalettePanel";
 import { StudioColorPopover } from "../StudioColorPopover";
 import { StudioPaletteLibraryPanel, type StudioPaletteLibraryRepository } from "../StudioPaletteLibraryPanel";
@@ -98,6 +99,119 @@ describe("useWorkPinnedSwatches", () => {
       result.current.unpin("#123456");
     });
     expect(result.current.colors).toEqual([]);
+  });
+
+  it("prefers memoryFallback over stale stored entries when setItem throws after prior persistence", () => {
+    const initial = renderHook(() => useWorkPinnedSwatches("work-partial"));
+    act(() => {
+      expect(initial.result.current.pin("#112233").status).toBe("added");
+    });
+    initial.unmount();
+
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+
+    const { result, unmount } = renderHook(() => useWorkPinnedSwatches("work-partial"));
+    expect(result.current.colors).toEqual(["#112233"]);
+    act(() => {
+      expect(result.current.pin("#445566").status).toBe("added");
+    });
+    expect(result.current.colors).toEqual(["#112233", "#445566"]);
+
+    unmount();
+    const reread = renderHook(() => useWorkPinnedSwatches("work-partial"));
+    expect(reread.result.current.colors).toEqual(["#112233", "#445566"]);
+
+    act(() => {
+      reread.result.current.unpin("#112233");
+      reread.result.current.unpin("#445566");
+    });
+    expect(reread.result.current.colors).toEqual([]);
+
+    // 다른 탭 storage 이벤트가 오면 memoryFallback을 지우고 새 저장 값을 반영한다.
+    act(() => {
+      expect(reread.result.current.pin("#778899").status).toBe("added");
+    });
+    expect(reread.result.current.colors).toEqual(["#778899"]);
+    vi.restoreAllMocks();
+    window.localStorage.setItem("toonstudio:work-palette-pins", JSON.stringify({ "work-partial": ["#abcdef"] }));
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "toonstudio:work-palette-pins" }));
+    });
+    expect(reread.result.current.colors).toEqual(["#abcdef"]);
+  });
+
+  it("getItem 예외 중 모두 해제해도 이후 getItem 복구 시 이전 저장 색이 되살아나지 않는다", () => {
+    const setup = renderHook(() => useWorkPinnedSwatches("work-get-fail"));
+    act(() => {
+      expect(setup.result.current.pin("#112233").status).toBe("added");
+    });
+    setup.unmount();
+
+    const getSpy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("read-error");
+    });
+    const setSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("quota");
+    });
+    const { result } = renderHook(() => useWorkPinnedSwatches("work-get-fail"));
+    act(() => {
+      expect(result.current.pin("#445566").status).toBe("added");
+    });
+    expect(result.current.colors).toEqual(["#445566"]);
+
+    act(() => {
+      result.current.unpin("#445566");
+    });
+    expect(result.current.colors).toEqual([]);
+
+    getSpy.mockRestore();
+    setSpy.mockRestore();
+    const recovered = renderHook(() => useWorkPinnedSwatches("work-get-fail"));
+    expect(recovered.result.current.colors).toEqual([]);
+  });
+});
+
+describe("StudioWorkPinnedSwatches workspace workId across page switches", () => {
+  it("keeps pinned swatches across ownerKey page switches when workspace workId matches", () => {
+    const makeWorkspace = (ownerKey: string, workId: string) => ({
+      ownerKey,
+      workId,
+      selectionKey: "sel",
+      primary: "#111111",
+      secondary: "#ffffff",
+      elements: [],
+      pinned: false,
+      isMobile: false,
+      onPrimaryChange: vi.fn(),
+      onSecondaryChange: vi.fn(),
+      onPinnedChange: vi.fn(),
+      onRevealDock: vi.fn(),
+      onBeforePopupOpen: vi.fn(),
+    });
+
+    const { rerender } = render(
+      <StudioColorWorkspaceProvider value={makeWorkspace("user:work-1:local:page-1", "work-1")}>
+        <StudioWorkPinnedSwatches activeColor="#225588" onPickColor={vi.fn()} />
+      </StudioColorWorkspaceProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "#225588 현재 색 고정" }));
+    expect(screen.getByRole("button", { name: "고정 색 #225588 선택" })).toBeTruthy();
+
+    rerender(
+      <StudioColorWorkspaceProvider value={makeWorkspace("user:work-1:local:page-2", "work-1")}>
+        <StudioWorkPinnedSwatches activeColor="#336699" onPickColor={vi.fn()} />
+      </StudioColorWorkspaceProvider>,
+    );
+    expect(screen.getByRole("button", { name: "고정 색 #225588 선택" })).toBeTruthy();
+
+    rerender(
+      <StudioColorWorkspaceProvider value={makeWorkspace("user:work-2:local:page-1", "work-2")}>
+        <StudioWorkPinnedSwatches activeColor="#336699" onPickColor={vi.fn()} />
+      </StudioColorWorkspaceProvider>,
+    );
+    expect(screen.queryByRole("button", { name: "고정 색 #225588 선택" })).toBeNull();
   });
 });
 
