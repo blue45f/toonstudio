@@ -158,12 +158,14 @@ describe("Studio BG3D imported-model thumbnail integration boundary", () => {
     ]);
     expectInOrder(functionSource("commitStudioBg3dModelImport"), [
       "const selected = grip?.[0] ?? placements[placements.length - 1]",
+      "const pair = grip || beforeReplacement ? null : importedDrawingPair(ctx, placements)",
       "const customModels = grip",
       "[...current.customModels.map(item => item.id === selected.id ? selected : item), grip[1]]",
       "[...current.customModels, ...placements]",
       "ctx.commitImmediateHistoryTransition(current.primitives, customModels, document, before,",
       "ctx.replaceCanonicalDocumentState({ customModels,",
-      "ctx.setSelectedIds(new Set([selected.id]))",
+      "ctx.setSelectedIds(pair ?? new Set([selected.id]))",
+      "ctx.setRefTick((n) => n + 1)",
     ]);
     expect(upload.indexOf("startModelThumbnailCaptureBatch")).toBeGreaterThan(
       upload.lastIndexOf("} catch (importFailure)"),

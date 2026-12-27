@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/shared/lib/i18n";
 import type { BgPrimitive } from "../workspace/background-3d-metadata";
+import "./studio-bg3d-panels-i18n";
 
 type Preview = ReturnType<typeof import("./studio-bg3d-architecture-preview").createArchitecturePreview>;
 

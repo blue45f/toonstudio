@@ -106,9 +106,9 @@ describe("웹툰 배경·방 만들기 지연 로드 경계", () => {
     expect(staticImporters("./studio-bg3d-room-builder-i18n")).toEqual(["StudioBg3dRoomBuilderDetailControls.tsx"]);
     expect(staticImporters("./StudioBg3dWebtoonBackgroundPicker")).toEqual([]);
     expect(staticImporters("./studio-bg3d-editable-set")).toEqual(["StudioBg3dWebtoonBackgroundPicker.tsx"]);
-    expect(staticImporters("./studio-bg3d-webtoon-background-templates")).toEqual([
-      "StudioBg3dWebtoonBackgroundPicker.tsx",
-      "studio-bg3d-editable-set.ts",
+    expect(staticImporters("./studio-bg3d-webtoon-background-templates")).toEqual(["StudioBg3dWebtoonBackgroundPicker.tsx"]);
+    expect(staticImporters("./studio-bg3d-school-room-specs")).toEqual([
+      "studio-bg3d-editable-set.ts", "studio-bg3d-webtoon-background-templates.ts",
     ]);
     expect(staticImporters("./studio-bg3d-street-builder")).toEqual(["studio-bg3d-webtoon-background-templates.ts"]);
     // 안내 모듈과 안내 컴포넌트는 두 지연 청크 안에서만 쓴다.
