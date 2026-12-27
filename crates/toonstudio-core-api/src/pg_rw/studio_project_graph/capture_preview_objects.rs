@@ -671,6 +671,11 @@ pub fn load_approved_delivery_source(
     })
 }
 
+/// 완료된 불변 캡처는 검수 결정(cancelled 포함) 이후에도 현재 ACL이 유효하면 조회를 유지한다.
+pub(crate) fn classify_completed_preview_capture(decision_ok: bool, cap_subject: &CaptureSubjectPin, pin: &CaptureSubjectPin) -> Option<ReviewPreviewBatchOutcome> {
+    (!decision_ok || cap_subject != pin).then_some(ReviewPreviewBatchOutcome::VersionMismatch)
+}
+
 /// `GET /api/studio-project-graph/reviews/:reviewId/previews`용 ACL 선검증 + 파생 객체 참조 조회.
 pub fn read_review_preview_page_objects(
     pool: &PgRwPool,
@@ -710,16 +715,9 @@ pub fn read_review_preview_page_objects(
                     ReviewPreviewBatchOutcome::Unavailable
                 });
             };
-            let (status, _, _) = match read_review_decision_us_on_client(&client, &cap.subject).await
-            {
-                Ok(v) => v,
-                Err(_) => return Ok(ReviewPreviewBatchOutcome::VersionMismatch),
-            };
-            if status == "cancelled" {
-                return Ok(ReviewPreviewBatchOutcome::Closed);
-            }
-            if cap.subject != pin {
-                return Ok(ReviewPreviewBatchOutcome::VersionMismatch);
+            let decision_ok = read_review_decision_us_on_client(&client, &cap.subject).await.is_ok();
+            if let Some(outcome) = classify_completed_preview_capture(decision_ok, &cap.subject, &pin) {
+                return Ok(outcome);
             }
             let start_idx = match cursor {
                 None => 0,

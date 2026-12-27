@@ -15,6 +15,10 @@ use crate::aes_gcm::VerifiedSession;
 use crate::config::ServerConfig;
 use crate::crypto::unix_timestamp_ms;
 use crate::http_types::{parse_request_target, HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_rw::studio_project_graph::capture_attestation::CaptureSubjectPin;
+use crate::pg_rw::studio_project_graph::capture_preview_objects::{
+    classify_completed_preview_capture, ReviewPreviewBatchOutcome,
+};
 use crate::pg_rw::studio_project_graph::deliveries::ReviewDeliveryPublicRecord;
 use crate::pg_rw::studio_project_graph::media_assets::{
     BoothAssetPublicView, PrivateObjectRef, VoiceNotePublicView,
@@ -191,38 +195,65 @@ fn public_dtos_omit_storage_and_secret_fields_and_internal_ref_matches_v2_contra
         expires_at: "2027-01-03T00:00:00.000Z".into(),
         revoked_at: None,
     });
-    let delivery = delivery_public_dto(&ReviewDeliveryPublicRecord {
-        id: "12345678-1234-4234-8234-1234567890ab".into(),
-        work_id: "w1".into(),
-        review_id: "rv1".into(),
-        created_by: "u1".into(),
-        recipient_user_id: "u2".into(),
-        source: json!({ "subject": { "reviewId": "rv1" } }),
-        source_digest: sha.clone(),
-        profile: json!({}),
-        profile_digest: sha.clone(),
-        rights: json!({}),
-        manifest: json!({ "title": "납품본" }),
-        manifest_digest: sha.clone(),
-        state: "prepared".into(),
-        version: 0,
-        archive_sha256: None,
-        archive_byte_length: None,
-        created_at: "2026-12-27T00:00:00.000Z".into(),
-        updated_at: "2026-12-27T00:00:00.000Z".into(),
-        issued_at: None,
-        delivered_at: None,
-        accepted_at: None,
-        cancelled_at: None,
-    });
+    let delivery = delivery_public_dto(
+        &ReviewDeliveryPublicRecord {
+            id: "12345678-1234-4234-8234-1234567890ab".into(),
+            work_id: "w1".into(),
+            review_id: "rv1".into(),
+            created_by: "u1".into(),
+            recipient_user_id: "u2".into(),
+            recipient_display_name: Some("검수 수신자".into()),
+            source: json!({ "subject": { "reviewId": "rv1" } }),
+            source_digest: sha.clone(),
+            profile: json!({}),
+            profile_digest: sha.clone(),
+            rights: json!({}),
+            manifest: json!({ "title": "납품본" }),
+            manifest_digest: sha.clone(),
+            state: "prepared".into(),
+            version: 0,
+            archive_sha256: None,
+            archive_byte_length: None,
+            created_at: "2026-12-27T00:00:00.000Z".into(),
+            updated_at: "2026-12-27T00:00:00.000Z".into(),
+            issued_at: None,
+            delivered_at: None,
+            accepted_at: None,
+            cancelled_at: None,
+        },
+        None,
+    );
     for dto in [&voice, &booth, &share, &delivery] {
         let serialized = dto.to_string();
         for key in forbidden {
             assert!(!serialized.contains(key), "leaked forbidden field {key}: {serialized}");
         }
     }
+    let mut delivery_keys: Vec<&str> = delivery.as_object().unwrap().keys().map(String::as_str).collect();
+    delivery_keys.sort();
+    let mut expected_delivery_keys = vec![
+        "contract", "id", "workId", "subject", "title", "sourceDigest", "profile", "profileDigest",
+        "rights", "manifest", "manifestDigest", "recipient", "state", "version", "createdBy",
+        "createdAt", "issuedAt", "deliveredAt", "acceptedAt", "cancelledAt", "archiveSha256",
+        "archiveByteLength", "currentRecipientBinding", "canIssue", "canDownload", "canAccept", "canCancel",
+    ];
+    expected_delivery_keys.sort();
+    assert_eq!(delivery_keys, expected_delivery_keys);
+    assert_eq!(delivery["recipient"], json!({ "userId": "u2", "displayName": "검수 수신자" }));
+    assert!(delivery.get("reviewId").is_none());
+    assert!(delivery.get("updatedAt").is_none());
+    assert!(delivery.get("replayed").is_none());
     assert_eq!(delivery["canIssue"], json!(false));
     assert_eq!(delivery["canCancel"], json!(false));
+
+    let mut share_keys: Vec<&str> = share.as_object().unwrap().keys().map(String::as_str).collect();
+    share_keys.sort();
+    assert_eq!(
+        share_keys,
+        vec!["createdAt", "decisions", "expiresAt", "feedback", "id", "input", "revokedAt"]
+    );
+    assert!(share.get("workId").is_none());
+    assert!(share.get("reviewId").is_none());
 
     let internal = build_internal_object_ref(&PrivateObjectRef {
         provider_id: "r2-private".into(),
@@ -259,6 +290,8 @@ fn pinned_share_owner_dto_strips_operation_id_and_parse_access_supports_public_i
         revoked_at: None,
     });
     assert!(dto["input"].get("operationId").is_none());
+    assert!(dto.get("workId").is_none());
+    assert!(dto.get("reviewId").is_none());
     assert!(!dto.to_string().contains(op_id));
     assert_eq!(dto["input"]["title"], json!("쇼케이스"));
 
@@ -284,4 +317,29 @@ fn parse_preview_cursor_rejects_empty_ordinal_without_panicking() {
         parse_preview_cursor(&format!("12.{digest}")),
         Some((12, digest.as_str()))
     );
+}
+
+#[test]
+fn completed_preview_capture_allows_historical_read_and_checks_binding() {
+    let pin = CaptureSubjectPin {
+        schema_version: 1,
+        work_id: "w1".into(),
+        project_id: "p1".into(),
+        artifact_id: "a1".into(),
+        review_id: "rv1".into(),
+        revision_id: "rev1".into(),
+        root_graph_hash: "a".repeat(64),
+    };
+    let mut other = pin.clone();
+    other.revision_id = "rev2".into();
+    // Completed capture remains readable regardless of review decision status (including cancelled).
+    assert!(classify_completed_preview_capture(true, &pin, &pin).is_none());
+    assert!(matches!(
+        classify_completed_preview_capture(false, &pin, &pin),
+        Some(ReviewPreviewBatchOutcome::VersionMismatch)
+    ));
+    assert!(matches!(
+        classify_completed_preview_capture(true, &other, &pin),
+        Some(ReviewPreviewBatchOutcome::VersionMismatch)
+    ));
 }

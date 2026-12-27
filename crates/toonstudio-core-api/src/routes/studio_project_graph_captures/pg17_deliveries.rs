@@ -33,15 +33,24 @@ fn delivery_unavailable() -> ApiError {
     ))
 }
 
-/// 공개 납품 뷰 DTO (`operationId`/`requestHash`/`recipientBindingHash` 제외).
-/// `pg_rw::deliveries::list_deliveries`가 `is_manager`/`currentRecipientBinding`을 반환하지 않으므로
-/// 권한 플래그는 fail-closed `false`로 고정한다.
-pub(super) fn delivery_public_dto(rec: &ReviewDeliveryPublicRecord) -> Value {
+/// 공개 납품 뷰 DTO (`reviewDeliveryJobSchema` strict 계약 일치; 비밀/내부 필드 제외).
+/// 권한 플래그는 PG17 리스트 조회가 개별 권한 컨텍스트를 반환하지 않으므로 fail-closed `false`로 고정한다.
+pub(super) fn delivery_public_dto(
+    rec: &ReviewDeliveryPublicRecord,
+    recipient_display_name: Option<&str>,
+) -> Value {
+    let display_name: String = recipient_display_name
+        .or(rec.recipient_display_name.as_deref())
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(rec.recipient_user_id.as_str())
+        .chars()
+        .take(160)
+        .collect();
     json!({
         "contract": "studio-review-delivery-job-v1",
         "id": rec.id,
         "workId": rec.work_id,
-        "reviewId": rec.review_id,
         "subject": rec.source.get("subject").cloned().unwrap_or(Value::Null),
         "title": rec.manifest.get("title").cloned().unwrap_or(Value::Null),
         "sourceDigest": rec.source_digest,
@@ -50,12 +59,11 @@ pub(super) fn delivery_public_dto(rec: &ReviewDeliveryPublicRecord) -> Value {
         "rights": rec.rights,
         "manifest": rec.manifest,
         "manifestDigest": rec.manifest_digest,
-        "recipient": { "userId": rec.recipient_user_id },
+        "recipient": { "userId": rec.recipient_user_id, "displayName": display_name },
         "state": rec.state,
         "version": rec.version,
         "createdBy": rec.created_by,
         "createdAt": rec.created_at,
-        "updatedAt": rec.updated_at,
         "issuedAt": rec.issued_at,
         "deliveredAt": rec.delivered_at,
         "acceptedAt": rec.accepted_at,
@@ -126,7 +134,7 @@ fn list_deliveries(
     let editable_source = req.query_first("editableSource") == Some("1");
     let rows = pg_deliveries::list_deliveries(pool, actor_id, work_id, editable_source)
         .map_err(|e| with_private_share_err(map_pg_err(e)))?;
-    let items: Vec<Value> = rows.iter().map(delivery_public_dto).collect();
+    let items: Vec<Value> = rows.iter().map(|r| delivery_public_dto(r, None)).collect();
     Ok(private_json(
         200,
         &json!({

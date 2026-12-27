@@ -35,7 +35,7 @@ pub const ADVISORY_LOCK_DELIVERY_OP_SQL: &str =
 const SELECT_WORK_MEMBER_RO_SQL: &str =
     r#"SELECT w."userId"::text, m.role::text, m.status::text, u.status::text, u.name::text, u."sessionVersion"::integer FROM creator_work w JOIN "user" u ON u.id = $2::text LEFT JOIN creator_work_collaborator m ON m."workId" = w.id AND m."userId" = $2::text WHERE w.id = $1::text AND w."deletedAt" IS NULL AND u."deletedAt" IS NULL AND u."mergedIntoUserId" IS NULL LIMIT 1"#;
 const LIST_DELIVERIES_RO_SQL: &str =
-    r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_review_delivery d WHERE d."workId" = $1::text AND ($2::boolean OR d."recipientUserId" = $3::text) AND ($4::boolean OR NOT (d.profile ? 'includeEditableSource')) ORDER BY d."createdAt" DESC, d.id ASC LIMIT 100"#;
+    r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), COALESCE(NULLIF(btrim(ru.name::text), ''), d."recipientUserId"::text) FROM studio_review_delivery d LEFT JOIN "user" ru ON ru.id = d."recipientUserId" WHERE d."workId" = $1::text AND ($2::boolean OR d."recipientUserId" = $3::text) AND ($4::boolean OR NOT (d.profile ? 'includeEditableSource')) ORDER BY d."createdAt" DESC, d.id ASC LIMIT 100"#;
 const GET_DELIVERY_RO_SQL: &str =
     r#"SELECT d.id::text, d."workId"::text, d."reviewId"::text, d."createdBy"::text, d."recipientUserId"::text, d.source, d."sourceHash"::text, d.profile, d."profileHash"::text, d.rights, d.manifest, d."manifestHash"::text, d.state::text, d.version::integer, d."archiveSha256"::text, d."archiveByteLength"::integer, to_char((d."createdAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."updatedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."issuedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."deliveredAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."acceptedAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char((d."cancelledAt" AT TIME ZONE 'UTC'), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM studio_review_delivery d WHERE d.id = $1::text AND d."workId" = $2::text LIMIT 1"#;
 const GET_DELIVERY_FOR_ACCESS_INTERNAL_RO_SQL: &str =
@@ -79,6 +79,8 @@ pub struct ReviewDeliveryPublicRecord {
     pub review_id: String,
     pub created_by: String,
     pub recipient_user_id: String,
+    #[serde(default)]
+    pub recipient_display_name: Option<String>,
     pub source: Value,
     pub source_digest: String,
     pub profile: Value,
@@ -163,6 +165,7 @@ fn delivery_from_row(row: &Row) -> Result<ReviewDeliveryPublicRecord, PgRwError>
         review_id: row.try_get(2).map_err(decode_err)?,
         created_by: row.try_get(3).map_err(decode_err)?,
         recipient_user_id: row.try_get(4).map_err(decode_err)?,
+        recipient_display_name: None,
         source: row.try_get(5).map_err(decode_err)?,
         source_digest: row.try_get(6).map_err(decode_err)?,
         profile: row.try_get(7).map_err(decode_err)?,
@@ -282,7 +285,11 @@ pub fn list_deliveries(
             if !manager && rows.is_empty() {
                 return Err(PgRwError::Forbidden(FORBIDDEN_MSG.to_string()));
             }
-            rows.iter().map(delivery_from_row).collect()
+            rows.iter().map(|row| {
+                let mut rec = delivery_from_row(row)?;
+                rec.recipient_display_name = Some(row.try_get(22).map_err(decode_err)?);
+                Ok(rec)
+            }).collect()
         })
     })
 }

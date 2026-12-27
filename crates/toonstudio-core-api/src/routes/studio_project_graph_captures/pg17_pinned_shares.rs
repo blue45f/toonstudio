@@ -55,8 +55,6 @@ pub(super) fn pinned_share_owner_dto(rec: &PinnedShareRecord) -> Value {
     }
     json!({
         "id": rec.id,
-        "workId": rec.work_id,
-        "reviewId": rec.review_id,
         "input": input,
         "createdAt": rec.created_at,
         "expiresAt": rec.expires_at,
@@ -303,13 +301,16 @@ fn owner_revoke(
     work_id: &str,
     share_id: &str,
 ) -> Result<HttpResponse, ApiError> {
-    let revoked_at = pg_shares::revoke_pinned_share(pool, actor_id, work_id, share_id)
+    let revoked_now = pg_shares::revoke_pinned_share(pool, actor_id, work_id, share_id)
+        .map_err(|e| with_private_share_err(map_pg_err(e)))?
+        .is_some();
+    let rec = pg_shares::get_pinned_share_by_id_ro(pool, actor_id, work_id, share_id)
         .map_err(|e| with_private_share_err(map_pg_err(e)))?
         .ok_or_else(|| share_err_private("not-found"))?;
-    Ok(private_json(
-        200,
-        &json!({ "id": share_id, "workId": work_id, "revokedAt": revoked_at }),
-    ))
+    if !revoked_now && rec.revoked_at.is_none() {
+        return Err(share_err_private("not-found"));
+    }
+    Ok(private_json(200, &pinned_share_owner_dto(&rec)))
 }
 
 fn has_page_ordinal(rec: &PinnedShareRecord, ordinal: u64) -> bool {

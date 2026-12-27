@@ -356,7 +356,7 @@ pub(super) fn prepare_delivery(
         "rights": rights_val,
     }));
 
-    let (rec, replayed) = pg_deliveries::prepare_delivery(
+    let (_rec, _replayed) = pg_deliveries::prepare_delivery(
         pool,
         actor_id,
         PrepareDeliveryInput {
@@ -378,10 +378,7 @@ pub(super) fn prepare_delivery(
     )
     .map_err(|e| with_private_share_err(map_pg_err(e)))?;
 
-    let mut dto = super::delivery_public_dto(&rec);
-    if let Some(m) = dto.as_object_mut() {
-        m.insert("replayed".into(), json!(replayed));
-    }
+    let dto = super::delivery_public_dto(&_rec, Some(recipient.display_name.as_str()));
     Ok(private_json(200, &dto))
 }
 
