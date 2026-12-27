@@ -23,6 +23,11 @@ export interface ProjectCharacterShaperDocumentInput {
   readonly assetVersion?: string;
   readonly contentSha256?: string | null;
   readonly canonical?: boolean;
+  readonly topologyFamily?: string;
+  readonly topologyRevision?: string;
+  readonly rigRevision?: string;
+  readonly morphRevision?: string;
+  readonly rendererRevision?: string;
   readonly transparentBackground?: boolean;
   readonly backgroundColor?: string;
   readonly revision?: number;
@@ -91,6 +96,11 @@ export function projectCharacterShaperDocument(
       assetVersion: input.assetVersion ?? "legacy-runtime",
       contentSha256: input.contentSha256 ?? null,
       mode: input.canonical ? "canonical" : "compatible",
+      ...(input.topologyFamily ? { topologyFamily: input.topologyFamily } : {}),
+      ...(input.topologyRevision ? { topologyRevision: input.topologyRevision } : {}),
+      ...(input.rigRevision ? { rigRevision: input.rigRevision } : {}),
+      ...(input.morphRevision ? { morphRevision: input.morphRevision } : {}),
+      ...(input.rendererRevision ? { rendererRevision: input.rendererRevision } : {}),
     },
     compatibility: characterCompatibilitySnapshot(compatibilityReport),
     recipe: projectCharacterRecipeV1(input.recipe),

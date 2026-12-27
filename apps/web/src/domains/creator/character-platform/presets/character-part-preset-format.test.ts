@@ -139,4 +139,29 @@ describe("파츠 묶음 프리셋", () => {
     });
     expect(plan).toEqual({ steps: [], colors: {}, requiredHostMethods: [] });
   });
+
+  it("파싱 경계에서 프리셋 펜선의 잘못된 partScope.side 를 정규화해 제거한다", () => {
+    const preset = createCharacterBundlePreset({
+      presetId: "bundle:dirty-side",
+      name: "방향 정리 묶음",
+      scope: "personal",
+      document: document("eyes:cat"),
+      parts: ["eyes"],
+      ink,
+    });
+    const dirtyStroke = {
+      ...ink.strokes[0]!,
+      partScope: { kind: "face", region: "eyes", side: "invalid-side" },
+    };
+    const dirty = JSON.parse(JSON.stringify({
+      ...preset,
+      payload: { ...preset.payload, ink: { ...ink, strokes: [dirtyStroke] } },
+    })) as unknown;
+
+    const parsedV2 = parseCharacterPartPreset(dirty);
+    expect(parsedV2.payload.ink?.strokes[0]?.partScope).toEqual({ kind: "face", region: "eyes" });
+
+    const parsedV1 = parseCharacterPartPresetV1(dirty);
+    expect(parsedV1.payload.ink?.strokes[0]?.partScope).toEqual({ kind: "face", region: "eyes" });
+  });
 });

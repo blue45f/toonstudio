@@ -48,10 +48,10 @@ describe("list", () => {
     expect(result).toEqual([{ id: "a1", name: "의자" }]);
   });
 
-  it("returns an empty list when the server is unreachable", async () => {
-    fetchMock.mockResolvedValue({ ok: false, json: async () => null } as Response);
+  it("throws when the server responds with an error status instead of masquerading as empty", async () => {
+    fetchMock.mockResolvedValue({ ok: false, status: 503, json: async () => null } as Response);
 
-    expect(await listStudioVirtualCustomFurniture()).toEqual([]);
+    await expect(listStudioVirtualCustomFurniture()).rejects.toThrow("503");
   });
 });
 

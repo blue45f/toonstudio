@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  assertCanonicalManifestMatchesModel,
   canonicalManifestCapabilityIds,
   parseCharacterCanonicalManifestV2,
 } from "./character-canonical-manifest";
@@ -107,5 +108,37 @@ describe("canonical character manifest", () => {
     const value = structuredClone(manifest()) as any;
     value.fitting.sockets.push({ ...value.fitting.sockets[0] });
     expect(() => parseCharacterCanonicalManifestV2(value)).toThrow("중복");
+  });
+
+  it("rejects arbitrary pass names in exports.supportedPasses and exports.psdLayerMap", () => {
+    const badSupported = structuredClone(manifest()) as any;
+    badSupported.exports.supportedPasses.push("custom-pass");
+    expect(() => parseCharacterCanonicalManifestV2(badSupported)).toThrow("매니페스트");
+
+    const badPsdKey = structuredClone(manifest()) as any;
+    badPsdKey.exports.psdLayerMap = { "not-a-pass": "Layer" };
+    expect(() => parseCharacterCanonicalManifestV2(badPsdKey)).toThrow("매니페스트");
+  });
+
+  it("verifies loaded model version and SHA-256 digest against the manifest", () => {
+    const parsed = parseCharacterCanonicalManifestV2(manifest());
+    expect(() => assertCanonicalManifestMatchesModel(
+      parsed,
+      "character:lumi",
+      { version: "1.0.0", contentSha256: "A".repeat(64) },
+      "import",
+    )).not.toThrow();
+    expect(() => assertCanonicalManifestMatchesModel(
+      parsed,
+      "character:lumi",
+      { version: "2.0.0", contentSha256: "a".repeat(64) },
+      "import",
+    )).toThrow("버전");
+    expect(() => assertCanonicalManifestMatchesModel(
+      parsed,
+      "character:lumi",
+      { version: "1.0.0", contentSha256: "b".repeat(64) },
+      "stored",
+    )).toThrow("SHA-256");
   });
 });

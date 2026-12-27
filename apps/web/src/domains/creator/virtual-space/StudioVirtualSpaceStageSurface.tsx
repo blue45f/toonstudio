@@ -15,6 +15,7 @@ type LogicalStageProps = Pick<
   | "onNpcInteract"
   | "onLocalState"
   | "onInteract"
+  | "onInteractSheet"
   | "onNearbyInteractionChange"
   | "onPortal"
   | "onZoneChange"

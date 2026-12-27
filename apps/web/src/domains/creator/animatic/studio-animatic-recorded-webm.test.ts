@@ -63,4 +63,33 @@ describe("finalizing recorded storyboard video", () => {
     await expect(finalizeStudioAnimaticRecordedWebm(blob.slice(0, -1), 2400)).rejects.toThrow("범위");
     await expect(finalizeStudioAnimaticRecordedWebm(new Blob([new Uint8Array(20)]), 2400)).rejects.toThrow("헤더");
   });
+
+  it("delimits unknown-size clusters before Segment-level Tags/Chapters/Attachments without breaking on Cluster CRC-32", async () => {
+    const header = ebmlElement(EBML_ID.ebml, text(EBML_ID.docType, "webm"));
+    const info = ebmlElement(EBML_ID.info, uint(EBML_ID.timestampScale, 1000000));
+    const tracks = ebmlElement(EBML_ID.tracks, ebmlElement(EBML_ID.trackEntry, join(
+      uint(EBML_ID.trackNumber, 1), uint(EBML_ID.trackType, 1), text(EBML_ID.codecId, "V_VP9"),
+    )));
+    const crc = ebmlElement(0xbf, Uint8Array.of(1, 2, 3, 4));
+    const video = ebmlElement(EBML_ID.simpleBlock, Uint8Array.of(0x81, 0, 0, 0x80, 91, 92, 93));
+    const cluster = join(ebmlIdBytes(EBML_ID.cluster), unknown, crc, uint(EBML_ID.timestamp, 0), video);
+    const tags = ebmlElement(0x1254c367, text(0x45a3, "TOONSTUDIO_TAG"));
+    const chapters = ebmlElement(0x1043a770, text(0x45a3, "TOONSTUDIO_CHAPTER"));
+    const attachments = ebmlElement(0x1941a469, text(0x466e, "cover.png"));
+    const blob = new Blob([join(header, ebmlIdBytes(EBML_ID.segment), unknown, info, tracks, cluster, tags, chapters, attachments)], {
+      type: "video/webm;codecs=vp9",
+    });
+
+    const output = await finalizeStudioAnimaticRecordedWebm(blob, 1500, { minVideoTimestampMs: 0 });
+    const outBytes = Buffer.from(await output.arrayBuffer());
+    expect(outBytes.includes(Buffer.from("TOONSTUDIO_TAG"))).toBe(true);
+    expect(outBytes.includes(Buffer.from("TOONSTUDIO_CHAPTER"))).toBe(true);
+    expect(outBytes.includes(Buffer.from("cover.png"))).toBe(true);
+    // Finalized cluster should have finite size ending before Tags, not swallowing Tags into Cluster.
+    const clusterAt = outBytes.indexOf(Buffer.from(ebmlIdBytes(EBML_ID.cluster)));
+    const tagsAt = outBytes.indexOf(Buffer.from(ebmlIdBytes(0x1254c367)));
+    expect(clusterAt).toBeGreaterThan(0);
+    expect(tagsAt).toBeGreaterThan(clusterAt);
+    expect(outBytes.subarray(clusterAt, tagsAt).includes(Buffer.from("TOONSTUDIO_TAG"))).toBe(false);
+  });
 });

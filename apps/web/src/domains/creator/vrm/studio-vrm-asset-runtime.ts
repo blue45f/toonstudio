@@ -1,6 +1,9 @@
 import * as THREE from "three";
 
-import { applyStudioBg3dRuntimeAssetQuality } from "../bg3d/studio-bg3d-runtime-asset-quality";
+import {
+  applyStudioBg3dRuntimeAssetQuality,
+  type StudioBg3dRuntimeAssetQualityInput,
+} from "../bg3d/studio-bg3d-runtime-asset-quality";
 
 import {
   inspectStudioVrmLicenseAuthority,
@@ -74,7 +77,7 @@ export type StudioVrmAssetRuntimeDependencies = {
     mtoonMaterialType: typeof THREE.Material | undefined,
     renderer?: StudioVrmGltfCodecRenderer | null,
   ) => Promise<VRM>;
-  prepare: (vrm: VRM) => void;
+  prepare: (vrm: VRM, options?: StudioVrmAssetLoadOptions) => void;
   deepDispose: (scene: THREE.Object3D) => Promise<void>;
   fallbackDispose: (scene: THREE.Object3D) => void;
 };
@@ -164,7 +167,11 @@ export function createStudioVrmAssetRuntime(
       const vrm = options?.renderer !== undefined
         ? await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType, options.renderer)
         : await dependencies.loadResolved(resolvedUrl, options?.mtoonMaterialType);
-      dependencies.prepare(vrm);
+      if (options?.renderer !== undefined) {
+        dependencies.prepare(vrm, options);
+      } else {
+        dependencies.prepare(vrm);
+      }
       stampStudioVrmMaterialVariant(
         vrm,
         options?.mtoonMaterialType ? "webgpu-node" : "webgl-shader",
@@ -184,14 +191,16 @@ function isMesh(object: THREE.Object3D): object is THREE.Mesh {
   return (object as THREE.Mesh).isMesh === true;
 }
 
-function prepareVrmScene(vrm: VRM): void {
+function prepareVrmScene(vrm: VRM, options?: StudioVrmAssetLoadOptions): void {
   vrm.scene.traverse((object) => {
     object.frustumCulled = false;
     if (isMesh(object)) object.receiveShadow = true;
   });
+  const renderer = (options?.renderer ?? null) as StudioBg3dRuntimeAssetQualityInput["renderer"];
   applyStudioBg3dRuntimeAssetQuality(vrm.scene, {
     castShadow: true,
     receiveShadow: true,
+    ...(renderer ? { renderer } : {}),
     qualityBudget: 1,
   });
   vrm.scene.position.set(0, 0, 0);

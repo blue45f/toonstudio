@@ -277,14 +277,18 @@ export function StudioVrmTexturePaintPanel({
       </div>
 
       <div className="space-y-3 border-t border-line pt-3">
-        <div hidden={isStudioVrmTexturePaintScalarChannel(channel)} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
-          <label htmlFor="vrm-surface-paint-color" className="text-xs font-bold text-fg">
+        {(() => {
+          const scalarChannel = isStudioVrmTexturePaintScalarChannel(channel);
+          return <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
+          <label htmlFor="vrm-surface-paint-color" hidden={scalarChannel} className="text-xs font-bold text-fg">
             {text("color")}
           </label>
+          {scalarChannel ? <span className="text-xs font-bold text-fg">{text("eyedropper")}</span> : null}
           <div className="flex min-w-0 items-center gap-2">
             <input
               id="vrm-surface-paint-color"
               type="color"
+              hidden={scalarChannel}
               value={settings.color}
               disabled={editingDisabled}
               aria-label={text("chooseColor")}
@@ -312,6 +316,7 @@ export function StudioVrmTexturePaintPanel({
             </button>
             <input
               type="text"
+              hidden={scalarChannel}
               value={colorDraft}
               disabled={editingDisabled}
               inputMode="text"
@@ -340,7 +345,8 @@ export function StudioVrmTexturePaintPanel({
               {text("hexHint")}
             </span>
           </div>
-        </div>
+        </div>;
+        })()}
 
         <div
           hidden={settings.tool !== "surface-brush"}

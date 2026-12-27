@@ -1,3 +1,4 @@
+import { createProductionWorkflowProfile, validateProductionWorkflowMutation } from "@toonstudio/contracts/production-workflow";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -109,8 +110,20 @@ describe("production automation execution plan", () => {
     expect(first.tasks[0]).toMatchObject({
       id: expect.stringMatching(/^automation-task:/u),
       title: "지연 원인 확인",
+      status: "draft",
       dependencyTaskIds: ["automation-source-task"],
     });
+
+    const withProfile = {
+      ...aggregate,
+      automationRules: [automation],
+      workflowProfile: createProductionWorkflowProfile(aggregate.projectId, "solo", NOW.toISOString()),
+    };
+    expect(validateProductionWorkflowMutation(
+      withProfile,
+      { ...withProfile, tasks: [...withProfile.tasks, ...first.tasks] },
+      NOW.toISOString(),
+    )).toEqual([]);
 
     const repeated = deriveProductionAutomationExecutionPlan({
       ...aggregate,

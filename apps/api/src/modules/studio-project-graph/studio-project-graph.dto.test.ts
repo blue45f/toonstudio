@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CommitStudioRevisionSchema,
+  CreateStudioArtifactSchema,
   CreateStudioConflictCopySchema,
   CreateStudioExternalFileBindingSchema,
-  UpdateStudioExternalFileBindingSchema,
-  CommitStudioRevisionSchema,
   CreateStudioReviewCommentSchema,
   ResolveStudioReviewCommentSchema,
+  UpdateStudioExternalFileBindingSchema,
 } from "./studio-project-graph.dto";
 
 const cloudBinding = {
@@ -168,5 +169,60 @@ describe("Studio conflict copy DTOs", () => {
       ...commitInput,
       conflictedHeadRevisionId: "revision-current",
     }).success).toBe(false);
+  });
+
+  it("enforces ScopeRef hierarchy refinements across artifact and comment DTOs", () => {
+    const baseComment = {
+      id: "comment-scope-1",
+      body: "패널 범위 부모 검증",
+      severity: "note" as const,
+      anchor: {
+        artifactId: "artifact-1",
+        revisionId: "revision-1",
+        kind: "panel" as const,
+      },
+    };
+    expect(
+      CreateStudioArtifactSchema.safeParse({
+        workspaceId: "workspace-1",
+        artifact: {
+          id: "artifact-1",
+          kind: "canvas-2d",
+          title: "1화",
+          scope: { projectId: "project-1", panelId: "panel-1" },
+        },
+        initialRevision: {
+          id: "revision-1",
+          rootGraphHash: HASH,
+          deviceId: "device-1",
+          createdAt: "2026-12-01T08:30:00.000Z",
+          blobRefs: [],
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      CreateStudioReviewCommentSchema.safeParse({
+        ...baseComment,
+        anchor: { ...baseComment.anchor, scope: { projectId: "project-1", panelId: "panel-1" } },
+      }).success,
+    ).toBe(false);
+    expect(
+      CreateStudioReviewCommentSchema.safeParse({
+        ...baseComment,
+        anchor: {
+          ...baseComment.anchor,
+          scope: { projectId: "project-1", episodeId: "ep-1", elementId: "el-1" },
+        },
+      }).success,
+    ).toBe(false);
+    expect(
+      CreateStudioReviewCommentSchema.parse({
+        ...baseComment,
+        anchor: {
+          ...baseComment.anchor,
+          scope: { projectId: "project-1", episodeId: "ep-1", panelId: "panel-1", elementId: "el-1" },
+        },
+      }).anchor.scope,
+    ).toEqual({ projectId: "project-1", episodeId: "ep-1", panelId: "panel-1", elementId: "el-1" });
   });
 });

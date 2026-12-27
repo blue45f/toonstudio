@@ -225,6 +225,8 @@ export function MarketPublishAuthorityPage() {
     const generation = beginSourceRequest();
     setError(null);
     setPublishedRecord(null);
+    setManifestText("");
+    setSourceName(null);
     if (file.size > MAX_SOURCE_FILE_BYTES) {
       setError(t("공개 manifest JSON은 512KB 이하여야 해요.", "The public manifest JSON must be 512KB or smaller."));
       return;
@@ -240,6 +242,8 @@ export function MarketPublishAuthorityPage() {
       setSourceName(file.name);
     } catch (caught) {
       if (requestRef.current.generation !== generation) return;
+      setManifestText("");
+      setSourceName(null);
       setError(marketAuthorityErrorMessage(caught, t("manifest 파일을 읽지 못했어요.", "Could not read the manifest file.")));
     }
   }
@@ -386,12 +390,15 @@ export function MarketPublishAuthorityPage() {
             setPublishedRecord(null);
             setError(null);
             selectSection("publish");
-            requestAnimationFrame(() =>
-              document.getElementById("market-server-publish")?.scrollIntoView({
-                behavior: "smooth",
-                block: "start",
-              }),
-            );
+            requestAnimationFrame(() => {
+              const target = document.getElementById("market-server-publish");
+              if (typeof target?.scrollIntoView === "function") {
+                target.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start",
+                });
+              }
+            });
           }}
         />
       </section>
@@ -600,12 +607,15 @@ export function MarketPublishAuthorityPage() {
             setSourceName(fileLabel);
             setPublishedRecord(null);
             setError(null);
-            requestAnimationFrame(() =>
-              document.getElementById("market-server-publish")?.scrollIntoView({
-                behavior: "smooth",
-                block: "start",
-              }),
-            );
+            requestAnimationFrame(() => {
+              const target = document.getElementById("market-server-publish");
+              if (typeof target?.scrollIntoView === "function") {
+                target.scrollIntoView({
+                  behavior: "smooth",
+                  block: "start",
+                });
+              }
+            });
           }}
         />
       ) : null}

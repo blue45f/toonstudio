@@ -8,12 +8,37 @@ import {
 } from "./studio-animatic-workspace";
 
 import type { StudioLocalDatabase } from "../workspace/local-database";
-import type { StudioOpfsAssetRef, StudioOpfsAssetStore } from "../storage/opfs-asset-store";
+import type { StudioOpfsAssetRef, StudioOpfsAssetStore, StudioOpfsContentHash } from "../storage/opfs-asset-store";
 import type { StudioCrc32ExecutionMode } from "../workspace/crc32-worker-client";
 import type { StudioPackageArchiveEntry } from "../studio-package-archive";
 
 const NAMESPACE = "studio-animatic-workspace-v12";
 const MANIFEST_NAME = "storyboard.json";
+
+async function assertArchiveAssetHash(bytes: Uint8Array, expectedHash: string): Promise<void> {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return;
+  const source = bytes.buffer instanceof ArrayBuffer && bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
+    ? bytes.buffer
+    : new Uint8Array(bytes).buffer;
+  const digest = await subtle.digest("SHA-256", source);
+  const actualHash = `sha256:${Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
+  if (actualHash !== expectedHash) throw new Error("ZIP 미디어의 내용 해시가 일치하지 않아요.");
+}
+
+async function cleanupUnownedImportedBlobs(store: StudioOpfsAssetStore, hashes: readonly string[]): Promise<void> {
+  if (hashes.length === 0) return;
+  const owners = await store.owners();
+  const referenced = new Set<StudioOpfsContentHash>();
+  for (const ownerName of owners) {
+    for (const hash of await store.ownerRefs(ownerName)) referenced.add(hash);
+  }
+  for (const hash of hashes) {
+    if (!referenced.has(hash as StudioOpfsContentHash)) {
+      await store.delete(hash).catch(() => undefined);
+    }
+  }
+}
 
 export interface StudioAnimaticWorkspaceRepository {
   load(workScope: string): Promise<StudioAnimaticWorkspaceDocument | null>;
@@ -105,9 +130,22 @@ export function createStudioAnimaticWorkspaceRepository(options: {
       for (const [path, ref] of expected) {
         const entry = archive.getEntry(path);
         if (!entry || entry.uncompressedBytes !== ref.bytes) throw new Error("ZIP 파일에서 참조한 미디어를 찾지 못했거나 크기가 달라요.");
-        const data = await archive.readEntry(entry);
-        const stored = await putAsset(data, ref.mime);
-        if (stored.hash !== ref.hash) throw new Error("ZIP 미디어의 내용 해시가 일치하지 않아요.");
+      }
+      const store = await assets();
+      const newlyStoredHashes: string[] = [];
+      try {
+        for (const [path, ref] of expected) {
+          const entry = archive.getEntry(path)!;
+          const data = await archive.readEntry(entry);
+          await assertArchiveAssetHash(data, ref.hash);
+          const stored = await store.put(data, { mime: ref.mime });
+          if (!stored.deduped) newlyStoredHashes.push(stored.ref.hash);
+          if (stored.ref.hash !== ref.hash) throw new Error("ZIP 미디어의 내용 해시가 일치하지 않아요.");
+          await getAsset(stored.ref);
+        }
+      } catch (error) {
+        await cleanupUnownedImportedBlobs(store, newlyStoredHashes);
+        throw error;
       }
       return workspace;
     },

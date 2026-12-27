@@ -420,3 +420,35 @@ export const CAPABILITY_REQUIRED_RELATIONS: Readonly<
   publishing: ["creator_series", "creator_work", "creator_work_publication", "creator_work_release"],
   serverAi: ["studio_ai_daily_quota", "studio_ai_request_gate", "studio_ai_usage_ledger"],
 };
+
+/**
+ * 0044(`creator_work_entitlement_authorization`)는 0041의 `AFTER` 트리거를
+ * `BEFORE INSERT OR UPDATE` + 행별 권한/유효기간/증거 무결성 검사 함수로 교체한다.
+ * `toonspectrum_schema_migration` 원장을 쓰지 않으므로 `querySchemaCatalog`가
+ * `creator_work_catalog_asset_binding`을 준비 완료로 인정하기 전에 이 정의를 직접 확인한다.
+ */
+export const CREATOR_WORK_CATALOG_ASSET_ENTITLEMENT_READY_SQL = `
+  EXISTS (
+    SELECT 1
+    FROM pg_catalog.pg_trigger AS entitlement_trigger
+    JOIN pg_catalog.pg_proc AS entitlement_function
+      ON entitlement_function.oid = entitlement_trigger.tgfoid
+    WHERE entitlement_trigger.tgrelid =
+      to_regclass('public.creator_work_catalog_asset_binding')
+      AND entitlement_trigger.tgname =
+        'creator_work_catalog_asset_entitlement'
+      AND NOT entitlement_trigger.tgisinternal
+      AND entitlement_trigger.tgenabled IN ('O', 'A')
+      AND (entitlement_trigger.tgtype & 23) = 23
+      AND (entitlement_trigger.tgtype & 64) = 0
+      AND entitlement_function.pronamespace = pg_catalog.to_regnamespace('public')
+      AND entitlement_function.proname =
+        'enforce_creator_work_catalog_asset_entitlement'
+      AND pg_catalog.pg_get_functiondef(entitlement_function.oid)
+        LIKE '%creator_work_catalog_asset_binding_entitlement_authorization%'
+      AND pg_catalog.pg_get_functiondef(entitlement_function.oid)
+        LIKE '%creator_work_catalog_asset_binding_entitlement_evidence%'
+      AND pg_catalog.pg_get_functiondef(entitlement_function.oid)
+        LIKE '%creator_work_catalog_asset_binding_entitlement_release%'
+  )
+`;

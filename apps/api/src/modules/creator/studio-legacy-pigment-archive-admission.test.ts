@@ -168,4 +168,41 @@ describe("이전 혼색 보관 원본의 서버 전이", () => {
     canonical.points = [10, 20, 30, 40];
     expect(() => admit(studioLegacyPigmentArchiveSourceAuthority(f.before, current, f.after), f.after)).toThrow();
   });
+
+  it("혼색 변환 저장 후 삭제한 보관본을 undo로 복원할 때 변환된 활성 획 때문에 거절하지 않는다", () => {
+    const f = fixture();
+    const afterDeleteSaved = { pagesList: [{ id: "page", elements: [f.copy], groups: [f.archiveGroup, f.sourceGroup] }] };
+    expect(() => admit(afterDeleteSaved, f.after)).not.toThrow();
+    expect(() => assertStudioLegacyPigmentArchiveCrdtRecords(
+      afterDeleteSaved,
+      rawRecords(f, false),
+      rawRecords(f, true),
+    )).not.toThrow();
+  });
+
+  it("baseline에 보관본이 남아 있는 상태에서 삭제 후 undo 복원할 때 원본 일치를 검증하고 변조를 거절한다", () => {
+    const f = fixture();
+    const deletedBefore = { pagesList: [{ id: "page", elements: [f.copy], groups: [f.archiveGroup, f.sourceGroup] }] };
+    const authority = studioLegacyPigmentArchiveSourceAuthority(f.after, deletedBefore, f.after);
+    expect(() => admit(authority, f.after)).not.toThrow();
+    expect(() => assertStudioLegacyPigmentArchiveCrdtRecords(
+      authority,
+      rawRecords(f, false),
+      rawRecords(f, true),
+    )).not.toThrow();
+    const tampered = structuredClone(f.after);
+    tampered.pagesList[0]!.elements[0]!.name = "변조";
+    const tamperedAuthority = studioLegacyPigmentArchiveSourceAuthority(f.after, deletedBefore, tampered);
+    expect(() => admit(tamperedAuthority, tampered)).toThrow(/바꿀 수 없어요/u);
+    expect(() => assertStudioLegacyPigmentArchiveCrdtRecords(
+      tamperedAuthority,
+      rawRecords(f, false),
+      [{ ...rawRecords(f, true)[0]! }, { ...rawRecords(f, true)[1]!, value: tampered.pagesList[0]!.elements[0]! }],
+    )).toThrow(/변경할 수 없어요/u);
+    expect(() => assertStudioLegacyPigmentArchiveCrdtRecords(
+      tamperedAuthority,
+      [],
+      [{ ...rawRecords(f, true)[0]! }, { ...rawRecords(f, true)[1]!, value: tampered.pagesList[0]!.elements[0]! }],
+    )).toThrow(/일치하지 않아요/u);
+  });
 });

@@ -164,6 +164,13 @@ export function StudioEnhancedExportMenuPanel(
         });
       }
 
+      const dialogueTxt = context.includeDialogueTxt
+        ? await context.resolveDialogueTxt?.()
+        : null;
+      if (controller.signal.aborted) {
+        throw new DOMException("다운로드 패키지 생성을 취소했어요.", "AbortError");
+      }
+
       const result = await buildStudioDownloadPackage(
         {
           title: props.exportTitle,
@@ -172,6 +179,7 @@ export function StudioEnhancedExportMenuPanel(
           transparentRequested:
             props.exportTransparent && props.exportFormat !== "jpg",
           pages: encodedPages,
+          ...(dialogueTxt ? { dialogueTxt } : {}),
         },
         {
           signal: controller.signal,

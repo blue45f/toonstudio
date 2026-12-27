@@ -393,4 +393,49 @@ describe("OPFS 탭 저장 실패 안내와 재시도", () => {
     await screen.findByText(backendLabel);
     expect(screen.queryByRole("alert")).toBeNull();
   });
+
+  it("복구한 스냅샷의 기존 layer-spark 번호 다음부터 새 효과 레이어 ID를 이어 붙여 중복을 막는다", async () => {
+    const adapter = new FailOnceAdapter();
+    const { engine, latestSnapshot } = await vcs.createSeededWebtoonVcs(adapter);
+    expect(latestSnapshot).not.toBeNull();
+    await engine.commit(
+      {
+        ...latestSnapshot!,
+        layers: [
+          ...latestSnapshot!.layers,
+          {
+            layerId: "layer-spark-3",
+            name: "효과선 레이어 #3",
+            kind: "fx",
+            opacity: 0.85,
+            visible: true,
+            blendMode: "add",
+            payload: vcs.makeDeterministicLayerPayload(8_192, 969),
+          },
+          {
+            layerId: "layer-spark-5",
+            name: "효과선 레이어 #5",
+            kind: "fx",
+            opacity: 0.85,
+            visible: true,
+            blendMode: "add",
+            payload: vcs.makeDeterministicLayerPayload(8_192, 1015),
+          },
+        ],
+      },
+      { message: "복구 시드 준비" },
+    );
+
+    await mountTab(adapter);
+    fireEvent.change(screen.getByLabelText("레이어 변경 시뮬레이션"), { target: { value: "add-fx" } });
+    fireEvent.click(screen.getByRole("button", { name: "스냅샷 커밋" }));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("저장 완료"));
+
+    const reopened = await vcs.createSeededWebtoonVcs(adapter);
+    const layerIds = reopened.latestSnapshot?.layers.map((layer) => layer.layerId) ?? [];
+    expect(layerIds).toContain("layer-spark-3");
+    expect(layerIds).toContain("layer-spark-5");
+    expect(layerIds).toContain("layer-spark-6");
+    expect(new Set(layerIds).size).toBe(layerIds.length);
+  });
 });

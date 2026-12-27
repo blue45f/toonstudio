@@ -11,10 +11,10 @@ afterEach(cleanup);
 
 describe("가상 스튜디오 제작 동선", () => {
   it.each([
-    ["story", "story"], ["script", "story"], ["story-lock", "story"],
-    ["storyboard", "drawing"], ["thumbnail", "drawing"], ["line-art", "drawing"], ["lettering", "drawing"],
-    ["asset", "assets"], ["background-3d", "assets"], ["scene-3d", "assets"],
-    ["rights-preflight", "review"], ["joint-proof", "review"], ["qc", "review"],
+    ["story", "story"], ["script", "story"], ["scenario", "story"], ["plot", "story"], ["dialogue", "story"], ["adaptation", "story"], ["story-lock", "story"],
+    ["storyboard", "drawing"], ["thumbnail", "drawing"], ["line-art", "drawing"], ["lineart", "drawing"], ["inking", "drawing"], ["lettering", "drawing"], ["typeset", "drawing"],
+    ["asset", "assets"], ["3d", "assets"], ["background-3d", "assets"], ["scene-3d", "assets"],
+    ["rights-preflight", "review"], ["joint-proof", "review"], ["qc", "review"], ["quality", "review"], ["qa", "review"], ["editorial", "review"], ["rights", "review"],
     ["publication", "production"], ["delivery", "production"], ["custom-stage", "production"], ["constructor", "production"],
   ])("%s 공정을 %s 장소로 안내한다", (processKey, destination) => {
     expect(studioVirtualProductionDestination({ processKey, status: "ready" })).toBe(destination);

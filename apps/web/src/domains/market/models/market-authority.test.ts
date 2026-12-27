@@ -677,4 +677,161 @@ describe("market authority", () => {
       expect(tplEdit.manifest.entries[0].delivery.runtimeRef).toBe("studio-scene-template:action-impact");
     }
   });
+
+  it("rejects WASM-only compatibility and disabled or mismatched brush engine backends", () => {
+    const wasmOnly = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      compatibility: { canvas2d: false, webgl2: false, webgpu: false, wasm: true, minAppVersion: "1.0.0" },
+    }));
+    expect(wasmOnly.state).toBe("invalid");
+    if (wasmOnly.state === "invalid") {
+      expect(wasmOnly.message).toContain("WASM");
+    }
+
+    const noBackend = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      compatibility: { canvas2d: false, webgl2: false, webgpu: false, wasm: false, minAppVersion: "1.0.0" },
+    }));
+    expect(noBackend.state).toBe("invalid");
+
+    const allDisabledEngines = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      brush: {
+        ...BRUSH_AUTHORING_ENVELOPE.brush,
+        engineNodes: [{ id: "engine-1", engine: "solid-path", enabled: false, backend: "portable" }],
+      },
+    }));
+    expect(allDisabledEngines.state).toBe("invalid");
+
+    const singleDualBrush = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      brush: {
+        ...BRUSH_AUTHORING_ENVELOPE.brush,
+        engineNodes: [{ id: "engine-1", engine: "dual-brush", enabled: true, backend: "portable" }],
+      },
+    }));
+    expect(singleDualBrush.state).toBe("invalid");
+
+    const webgpuNodeDisabled = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      compatibility: { canvas2d: true, webgl2: true, webgpu: false, minAppVersion: "1.0.0" },
+      brush: {
+        ...BRUSH_AUTHORING_ENVELOPE.brush,
+        engineNodes: [{ id: "engine-1", engine: "dab-stamp", enabled: true, backend: "webgpu" }],
+      },
+    }));
+    expect(webgpuNodeDisabled.state).toBe("invalid");
+
+    const noInputDevices = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      compatibility: {
+        ...BRUSH_AUTHORING_ENVELOPE.compatibility,
+        mouse: false,
+        touch: false,
+        stylus: false,
+      },
+    }));
+    expect(noInputDevices.state).toBe("invalid");
+  });
+
+  it("projects workshop engineNodes, deterministicSeed, presetFamily, and intendedUse edits onto imported Studio snapshots", () => {
+    const importedSnapshot = {
+      ...buildCanonicalBrushSnapshotFromMarketInput({
+        presetFamily: "pencil",
+        strokeWidth: 19,
+        stabilizer: 6,
+        color: "#223344",
+      }),
+      sourcePresetId: "studio-pencil-2b",
+    };
+
+    const parsed = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      brush: {
+        ...BRUSH_AUTHORING_ENVELOPE.brush,
+        deterministicSeed: 48821,
+        presetFamily: "watercolor-wash",
+        intendedUse: ["watercolor", "background"],
+        originalSnapshot: importedSnapshot,
+        studioSnapshot: undefined,
+        engineNodes: [
+          {
+            id: "node-main",
+            name: "Water Mix",
+            engine: "watercolor-diffusion",
+            enabled: true,
+            blend: "multiply",
+            backend: "webgl2",
+            parameters: { size: 34, opacity: 0.78, flow: 0.65, spacing: 0.28, scatter: 0.35 },
+            mappings: [
+              { id: "m-disabled", channel: "pressure", target: "size", enabled: false, min: 0.2, max: 1, invert: false, curve: [0, 0.5, 1] },
+              { id: "m-speed", channel: "velocity", target: "spacing", enabled: true, min: 0.5, max: 1.5, invert: true, curve: [0, 0.25, 1] },
+            ],
+            tipLayers: [
+              { id: "t-1", name: "Soft wash", source: "procedural", blend: "multiply", opacity: 0.65, scale: 1.25, rotationDeg: 30, spacing: 0.28, scatter: 0 },
+              { id: "t-2", name: "Core stamp", source: "shape", blend: "normal", opacity: 0.9, scale: 0.75, rotationDeg: -45, spacing: 0.16, scatter: 0 },
+            ],
+          },
+          {
+            id: "node-dual",
+            name: "Dual Texture",
+            engine: "dual-brush",
+            enabled: true,
+            blend: "screen",
+            backend: "portable",
+            tipLayers: [{ id: "t-3", name: "Dual", source: "shape", blend: "screen", opacity: 1, scale: 1.5, rotationDeg: 0, spacing: 0.2, scatter: 0 }],
+          },
+        ],
+      },
+      source: { ...BRUSH_AUTHORING_ENVELOPE.source, studioSnapshot: importedSnapshot },
+    }));
+
+    expect(parsed.state).toBe("valid");
+    if (parsed.state !== "valid") return;
+    const entry = parsed.manifest.entries[0];
+    expect(entry?.delivery.mode).toBe("portable-json");
+    if (!entry || entry.delivery.mode === "builtin-ref") return;
+
+    const definition = entry.delivery.payload.definition as Record<string, unknown>;
+    expect(definition).toBeTruthy();
+
+    const snapshot = definition.snapshot as Record<string, unknown>;
+    expect(snapshot.strokeWidth).toBe(34);
+    expect(snapshot.brushOpacity).toBe(0.78);
+    expect(snapshot.sourcePresetId).toContain("watercolor-wash");
+    expect(snapshot.sourcePresetId).toContain("watercolor,background");
+
+    const dynamics = snapshot.brushDynamics as Record<string, unknown>;
+    expect(dynamics.seed).toBe(48821);
+    expect(dynamics.strokeBlendMode).toBe("multiply");
+    expect(dynamics.spacingRatio).toBe(0.28);
+    expect(dynamics.scatterRatio).toBe(0.35);
+    expect((dynamics.flow as Record<string, unknown>).base).toBe(0.65);
+    expect((dynamics.width as Record<string, unknown>).mappings).toEqual([]);
+    expect((dynamics.spacing as Record<string, unknown>).mappings).toHaveLength(1);
+    expect(((dynamics.spacing as Record<string, unknown>).mappings as Record<string, unknown>[])[0]?.source).toBe("speed");
+    expect(dynamics.tipLayers as Record<string, unknown>[]).toHaveLength(2);
+    expect(((dynamics.tipLayers as Record<string, unknown>[])[0]?.tip as Record<string, unknown>).shape).toBe("soft");
+    expect((dynamics.tipLayers as Record<string, unknown>[])[1]?.angle).toBe(-45);
+    expect((dynamics.dualBrush as Record<string, unknown>).enabled).toBe(true);
+    expect((dynamics.dualBrush as Record<string, unknown>).blendMode).toBe("screen");
+    expect((dynamics.dualBrush as Record<string, unknown>).sizeRatio).toBe(1.5);
+  });
+
+  it("rejects authoring envelopes with nonempty bundle dependencies instead of silently dropping them", () => {
+    const withBundle = parseAuthoritativeMarketManifest(JSON.stringify({
+      ...BRUSH_AUTHORING_ENVELOPE,
+      bundle: [{
+        id: "bundle-dep-1",
+        kind: "texture",
+        name: "캔버스 종이 질감",
+        required: true,
+        role: "surface grain",
+      }],
+    }));
+    expect(withBundle.state).toBe("invalid");
+    if (withBundle.state === "invalid") {
+      expect(withBundle.message).toContain("번들 의존성");
+    }
+  });
 });

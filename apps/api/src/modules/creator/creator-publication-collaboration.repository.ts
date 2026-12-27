@@ -10,8 +10,12 @@ import {
   type CreatorPublicationDirective,
 } from "@toonstudio/contracts/creator-publication-contract";
 
+import { CREATOR_WORK_REVISION_MAX } from "../../server/creator-work-revisions";
 import { MembershipOperationsService } from "../membership-operations/membership-operations.service";
-import type { StudioScopedRestWriteInput } from "./studio-scoped-write-rest";
+import {
+  saveStudioScopedRestDocument,
+  type StudioScopedRestWriteInput,
+} from "./studio-scoped-write-rest";
 import {
   CreatorCollaborationRepository,
   type CreatorSharedDocument,
@@ -136,6 +140,30 @@ export class CreatorPublicationCollaborationRepository extends CreatorCollaborat
     scoped?: StudioScopedRestWriteInput,
     readerCapabilities: readonly string[] = [],
   ): Promise<CreatorSharedDocumentSaveResponse> {
+    if (scoped) {
+      if (
+        !Number.isInteger(baseRevision) ||
+        baseRevision < 1 ||
+        baseRevision > CREATOR_WORK_REVISION_MAX ||
+        typeof crdtServerSequence !== "bigint" ||
+        crdtServerSequence < BigInt(0) ||
+        crdtServerSequence > BigInt("9223372036854775807") ||
+        Object.keys(patch).length === 0 ||
+        Object.hasOwn(patch, "format")
+      ) {
+        throw new Error("invalid creator shared document mutation");
+      }
+      const saved = await saveStudioScopedRestDocument({
+        actorUserId,
+        workId,
+        baseRevision,
+        crdtServerSequence,
+        patch,
+        scoped,
+        readerCapabilities,
+      });
+      if (saved) return saved;
+    }
     const shared = await super.getSharedDocument(actorUserId, workId);
     const protectedPatch = prepareCreatorPublicationSharedDocumentPatch({
       shared,

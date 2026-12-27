@@ -25,6 +25,7 @@ import {
 import {
   STUDIO_VRM_AVATAR_REFERENCE_MODEL_BYTE_LENGTH,
   STUDIO_VRM_AVATAR_REFERENCE_MODEL_SHA256,
+  withStudioVrmAvatarReferencePresetOverrides,
   type StudioVrmAvatarReferenceEmbedding,
 } from "../apps/web/src/domains/creator/vrm/studio-vrm-avatar-reference-recommendation.ts";
 import {
@@ -83,7 +84,7 @@ const QUALITY_GATE = Object.freeze({
       imageSmoothingQuality: "high",
       requiredTopK: 3,
     }),
-  ]),
+  ] as const),
 });
 
 type BrowserRenderResult = Readonly<{
@@ -480,7 +481,7 @@ window.__studioVrmAvatarReferenceCatalogueRender = async (presetId) => {
   renderHarness(
     runtime.root,
     runtime.vrm,
-    { ...presetState, hair: { ...presetState.hair, replaceOriginal: true } },
+    withStudioVrmAvatarReferencePresetOverrides(presetState),
     renderRevision,
   );
   // The production component uses layout/effects plus an R3F portal; settle on the canvas itself

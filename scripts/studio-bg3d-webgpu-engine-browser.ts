@@ -616,14 +616,7 @@ async function run(): Promise<unknown> {
     camera: buildCamera(),
   });
 
-  const opaqueWebgpu = await captureWith(webgpuAdapter, 1);
-  const opaqueWebgl = await captureWith(webglAdapter, 1);
-  const transparentWebgpu = await captureWith(webgpuAdapter, 0);
-  const transparentWebgl = await captureWith(webglAdapter, 0);
-
-  // Every capture builds a fresh straight-alpha quad and two targets, and on WebGPU a new node
-  // material means a shader build plus a render pipeline. That looked like a reason to cache
-  // per-size targets for a shot batch — so measure before caching on a guess.
+  // Measure cold pipeline-compilation cost on fresh adapters BEFORE parity captures warm them up.
   //
   // Software timing diagnostics only. They are not hardware performance evidence and do not
   // establish that allocations are free or justify accepting/rejecting a cache for real devices.
@@ -631,6 +624,11 @@ async function run(): Promise<unknown> {
     webgpu: await measureCaptureCost(webgpuAdapter, 6),
     webgl: await measureCaptureCost(webglAdapter, 6),
   };
+
+  const opaqueWebgpu = await captureWith(webgpuAdapter, 1);
+  const opaqueWebgl = await captureWith(webglAdapter, 1);
+  const transparentWebgpu = await captureWith(webgpuAdapter, 0);
+  const transparentWebgl = await captureWith(webglAdapter, 0);
 
   const result = {
     status: "ok",

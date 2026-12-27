@@ -348,6 +348,75 @@ export function isLocalBoxInsideSlantQuad(
   );
 }
 
+interface SlantQuadVertices {
+  readonly tl: { readonly x: number; readonly y: number };
+  readonly tr: { readonly x: number; readonly y: number };
+  readonly br: { readonly x: number; readonly y: number };
+  readonly bl: { readonly x: number; readonly y: number };
+}
+
+function projectBoxCandidateInSlantQuad(
+  vertices: SlantQuadVertices,
+  startLx: number,
+  startLy: number,
+  bw: number,
+  bh: number,
+  minPaddingPx: number,
+): { readonly lx: number; readonly ly: number; readonly bounded: boolean } {
+  const { tl, tr, br, bl } = vertices;
+  let lx = startLx;
+  let ly = startLy;
+  let bounded = false;
+
+  for (let pass = 0; pass < 4; pass += 1) {
+    const leftBound = Math.max(
+      interpolateEdgeXAtY(tl.x, tl.y, bl.x, bl.y, ly),
+      interpolateEdgeXAtY(tl.x, tl.y, bl.x, bl.y, ly + bh),
+    ) + minPaddingPx;
+    const rightBound = Math.min(
+      interpolateEdgeXAtY(tr.x, tr.y, br.x, br.y, ly),
+      interpolateEdgeXAtY(tr.x, tr.y, br.x, br.y, ly + bh),
+    ) - minPaddingPx - bw;
+    const xFits = leftBound <= rightBound;
+    lx = xFits ? Math.min(rightBound, Math.max(leftBound, lx)) : (leftBound + rightBound) * 0.5;
+
+    const topBound = Math.max(
+      interpolateEdgeYAtX(tl.x, tl.y, tr.x, tr.y, lx),
+      interpolateEdgeYAtX(tl.x, tl.y, tr.x, tr.y, lx + bw),
+    ) + minPaddingPx;
+    const botBound = Math.min(
+      interpolateEdgeYAtX(bl.x, bl.y, br.x, br.y, lx),
+      interpolateEdgeYAtX(bl.x, bl.y, br.x, br.y, lx + bw),
+    ) - minPaddingPx - bh;
+    const yFits = topBound <= botBound;
+    ly = yFits ? Math.min(botBound, Math.max(topBound, ly)) : (topBound + botBound) * 0.5;
+    bounded = xFits && yFits;
+  }
+
+  return { lx, ly, bounded };
+}
+
+function snapVerifiedLocalBox(
+  candidate: { readonly lx: number; readonly ly: number; readonly bounded: boolean },
+  bw: number,
+  bh: number,
+  points: readonly number[],
+  frame: ViewportSafeRect,
+  minPaddingPx: number,
+): { readonly lx: number; readonly ly: number } | null {
+  if (!candidate.bounded) return null;
+  const xs = [...new Set([Math.round(candidate.lx), Math.floor(candidate.lx), Math.ceil(candidate.lx)])];
+  const ys = [...new Set([Math.round(candidate.ly), Math.floor(candidate.ly), Math.ceil(candidate.ly)])];
+  for (const ly of ys) {
+    for (const lx of xs) {
+      if (isLocalBoxInsideSlantQuad({ x: lx, y: ly, width: bw, height: bh }, points, frame.width, frame.height, minPaddingPx)) {
+        return { lx, ly };
+      }
+    }
+  }
+  return null;
+}
+
 /**
  * 사선/사다리꼴 폴리곤의 예각 모서리에 말풍선·효과음이 잘리지 않도록 프레임 내부 안전 좌표로 보정한다.
  */
@@ -362,50 +431,36 @@ export function clampBoxIntoSlantQuad(params: {
     return { x: box.x, y: box.y, adjusted: false };
   }
 
+  const bw = Math.max(0, box.width);
+  const bh = Math.max(0, box.height);
+  const startLx = box.x - frame.x;
+  const startLy = box.y - frame.y;
   const [tl, tr, br, bl] = resolveQuadVertices(points, frame.width, frame.height);
-  let lx = box.x - frame.x;
-  let ly = box.y - frame.y;
-  const bw = Math.min(box.width, Math.max(40, frame.width - minPaddingPx * 2));
-  const bh = Math.min(box.height, Math.max(32, frame.height - minPaddingPx * 2));
+  const vertices: SlantQuadVertices = { tl, tr, br, bl };
+  const maxSpanY = Math.max(0, frame.height - bh);
+  const seeds: readonly [number, number][] = [
+    [startLx, startLy],
+    [startLx, maxSpanY * 0.5],
+    [startLx, maxSpanY],
+    [startLx, 0],
+    [(frame.width - bw) * 0.5, maxSpanY * 0.5],
+  ];
 
-  // 2회 교대 투영으로 상하 경사변과 좌우 경사변 제약을 동시에 수렴시킨다.
-  for (let pass = 0; pass < 2; pass += 1) {
-    const leftBound = Math.max(
-      interpolateEdgeXAtY(tl.x, tl.y, bl.x, bl.y, ly),
-      interpolateEdgeXAtY(tl.x, tl.y, bl.x, bl.y, ly + bh),
-    ) + minPaddingPx;
-    const rightBound = Math.min(
-      interpolateEdgeXAtY(tr.x, tr.y, br.x, br.y, ly),
-      interpolateEdgeXAtY(tr.x, tr.y, br.x, br.y, ly + bh),
-    ) - minPaddingPx - bw;
-    if (leftBound <= rightBound) {
-      lx = Math.min(rightBound, Math.max(leftBound, lx));
-    } else {
-      lx = (leftBound + rightBound) * 0.5;
-    }
-
-    const topBound = Math.max(
-      interpolateEdgeYAtX(tl.x, tl.y, tr.x, tr.y, lx),
-      interpolateEdgeYAtX(tl.x, tl.y, tr.x, tr.y, lx + bw),
-    ) + minPaddingPx;
-    const botBound = Math.min(
-      interpolateEdgeYAtX(bl.x, bl.y, br.x, br.y, lx),
-      interpolateEdgeYAtX(bl.x, bl.y, br.x, br.y, lx + bw),
-    ) - minPaddingPx - bh;
-    if (topBound <= botBound) {
-      ly = Math.min(botBound, Math.max(topBound, ly));
-    } else {
-      ly = (topBound + botBound) * 0.5;
+  for (const [seedX, seedY] of seeds) {
+    const projected = projectBoxCandidateInSlantQuad(vertices, seedX, seedY, bw, bh, minPaddingPx);
+    const verified = snapVerifiedLocalBox(projected, bw, bh, points, frame, minPaddingPx);
+    if (verified) {
+      const nextX = Math.round(frame.x + verified.lx);
+      const nextY = Math.round(frame.y + verified.ly);
+      return {
+        x: nextX,
+        y: nextY,
+        adjusted: nextX !== Math.round(box.x) || nextY !== Math.round(box.y),
+      };
     }
   }
 
-  const nextX = Math.round(frame.x + lx);
-  const nextY = Math.round(frame.y + ly);
-  return {
-    x: nextX,
-    y: nextY,
-    adjusted: nextX !== Math.round(box.x) || nextY !== Math.round(box.y),
-  };
+  return { x: box.x, y: box.y, adjusted: false };
 }
 
 /** 꼬리를 `target`에 다시 겨눈다. 꼬리를 그리지 않는 말풍선은 그대로 둔다. */
