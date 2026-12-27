@@ -1,5 +1,7 @@
 import { BoxGeometry, Group, Mesh, PerspectiveCamera, Scene } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { captureSoftwareManuscript } from "./studio-bg3d-manuscript-bands";
+import { STUDIO_BG3D_TILE_PROFILE } from "./studio-bg3d-tile-plan";
 import { attachStudioBg3dEditorInsertHost } from "./studio-bg3d-editor-insert-host";
 import { attachStudioBg3dEditorCaptureHost } from "./studio-bg3d-editor-capture-host";
 import { acquireStudioBg3dCaptureAdapterAfterViewTransition, getStudioBg3dCaptureSourceSize, STUDIO_BG3D_CAPTURE_PROFILE_RGBA8_DEPTH_V1 } from "./studio-bg3d-capture-adapter";
@@ -38,10 +40,10 @@ interface InsertActor {
   readonly linked?: StudioShared3dCharacterSource;
 }
 
-function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
+function fixture(pinned = false, actor?: InsertActor, mobileColor = false, edge = 256) {
   const base = createDefaultStudioBg3dSceneDocument();
   const profile = mobileColor ? "mobile" : "desktop";
-  let document: StudioBg3dSceneDocument = { ...base, output: { ...base.output, exportAspectRatio: 1, exportHeight: 256,
+  let document: StudioBg3dSceneDocument = { ...base, output: { ...base.output, exportAspectRatio: 1, exportHeight: edge,
     line: mobileColor
       ? { ...base.output.line, enabled: false, depthEnabled: false, depthOutlineOnly: false, distanceWidth: null, interiorSuppressionEnabled: false }
       : { ...base.output.line, depthEnabled: false, distanceWidth: { nearPx: 4, farPx: 1, referenceMeters: 20 } },
@@ -80,7 +82,7 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
     sharedCharacters: linked ? [linked] : actor ? [{ elementId: "hero", scene: { model: { source: actor.source } } }] : [],
     includeSharedCharactersInCapture: Boolean(actor?.included), sharedStageMutationKind: "connect",
     sharedStageMaterializationKind: "editable-lt-bundle", sharedCharacterStatuses: linked ? { [linked.runtimeKey]: "ready" } : {},
-    deviceQuality: { profile, maxRenderPixels: 65_536 },
+    deviceQuality: { profile, maxRenderPixels: edge ** 2 },
     captureRef: { current: { adapter, camera } }, viewportApiRef: { current: null }, viewportHostRef: { current: null },
     placementSessionRef: { current: { phase: "idle" } }, placementActive: false, insertBlocked: false,
     insertBackgroundIntent: { ok: true }, transparentInsert: false, lineArtPreview: true,
@@ -105,7 +107,7 @@ function fixture(pinned = false, actor?: InsertActor, mobileColor = false) {
     createStudioBg3dCaptureBackgroundSnapshot, studioBg3dCaptureBackgroundRequestFromSnapshot,
     acquireStudioBg3dCaptureAdapterAfterViewTransition, getStudioBg3dCaptureSourceSize,
     resolveStudioBg3dCaptureFrame, resolveStudioBg3dCaptureFrameCameraSettings, applyStudioBg3dCaptureFrameViewOffset: applyFrame,
-    resolveStudioBg3dLtCaptureSize, STUDIO_BG3D_LT_RENDER_MAX_PIXELS: 65_536, StudioBg3dLtRenderWorkerError,
+    resolveStudioBg3dLtCaptureSize, STUDIO_BG3D_LT_RENDER_MAX_PIXELS: edge ** 2, StudioBg3dLtRenderWorkerError,
     waitForStudioBg3dPaintFrame: async () => undefined,
     setError: vi.fn(), setIsCapturing, setCaptureBackgroundSnapshot, setLineArtPreview,
     encodeStudioBg3dLtLayers: () => ({ layers: [{ role: mobileColor ? "color" : "main-line", pngDataUrl: "layer" }], compositePngDataUrl: "composite" }),
@@ -268,6 +270,32 @@ describe("선화 추출을 끈 모바일 컬러 원고", () => {
     expect(f.insert).toHaveBeenCalledOnce();
     expect(host.onClose).toHaveBeenCalledOnce();
     expect(readStudioBg3dUnappliedDraft(host.sharedStageSessionScopeKey)).toBeNull();
+  });
+
+  it("고해상도 두 번째 구간이 실패하면 배경만 있는 원고도 건드리지 않고 카메라와 선택을 돌려준다", async () => {
+    const f = fixture(false, undefined, true, 1536);
+    const { host } = f;
+    const dispose = vi.fn();
+    const band = vi.fn<(request: StudioBg3dCaptureRequest) => Promise<StudioBg3dCapturedRaster>>()
+      .mockImplementationOnce(async request => f.raster(request))
+      .mockRejectedValueOnce(new Error("촬영 중 재질 변경"));
+    host.captureRef.current.adapter.captureSoftwareManuscript = (request, check) =>
+      captureSoftwareManuscript(request, check, () => ({ profile: STUDIO_BG3D_TILE_PROFILE, capture: band, dispose }), () => f.capture(request));
+    host.selectedIdsRef.current.add("desk");
+    await host.handleInsert?.();
+    expect(band).toHaveBeenCalledTimes(2);
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(f.capture).not.toHaveBeenCalled();
+    expect(f.worker).not.toHaveBeenCalled();
+    expect(f.insert).not.toHaveBeenCalled();
+    expect(host.onClose).not.toHaveBeenCalled();
+    expect(host.setError).toHaveBeenLastCalledWith(expect.stringMatching(/원고를 변경하지 않았어요/u));
+    expect(host.captureInFlightRef.current).toBe(false);
+    expect(f.abortRef.current).toBeNull();
+    expect(f.camera.projectionMatrix.equals(f.originalProjection)).toBe(true);
+    expect(Array.from(host.selectedIdsRef.current)).toEqual(["desk"]);
+    expect(host.setIsCapturing.mock.calls).toEqual([[true], [false]]);
+    expect(host.setCaptureBackgroundSnapshot).toHaveBeenLastCalledWith(null);
   });
 
   it.each([undefined, { source: "bundled", included: false }] as const)("배경만 출력하면 기존 대체 경로를 유지한다 (%j)", async actor => {

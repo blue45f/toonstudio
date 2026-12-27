@@ -5,6 +5,7 @@ import type { StudioBg3dCapturedRaster } from "./studio-bg3d-capture-adapter";
 import type { StudioBg3dLtRenderSettings } from "./studio-bg3d-editor-runtime-bindings";
 import { STUDIO_BG3D_LT_RENDER_MAX_PIXELS } from "./studio-bg3d-lt-render";
 import { StudioBg3dLtRenderWorkerError } from "./studio-bg3d-lt-render-worker-client";
+import { StudioBg3dManuscriptCaptureError } from "./studio-bg3d-manuscript-bands";
 import { StudioBg3dMaterialCaptureError } from "./studio-bg3d-material-errors";
 
 export interface CaptureStudioBg3dFallbackCanvasRasterInput {
@@ -152,6 +153,9 @@ export function resolveStudioBg3dInsertFailureMessage(
   insertPhase: string,
   preferLinkedVrmMessage: boolean,
 ): string {
+  if (insertFailure instanceof StudioBg3dManuscriptCaptureError) {
+    return "고해상도 촬영이 중단되어 원고를 변경하지 않았어요. 장면을 확인하고 다시 시도해 주세요.";
+  }
   if (insertFailure instanceof StudioBg3dMaterialCaptureError) return insertFailure.message;
   if (insertFailure instanceof StudioBg3dSectionCaptureError) return insertFailure.message;
   if (insertFailure instanceof StudioBg3dRenderEffectsError) return insertFailure.message;
@@ -195,6 +199,7 @@ export function recoverStudioBg3dCaptureOrRethrow(
     input.aborted ||
     (primaryCaptureError instanceof Error &&
       (primaryCaptureError.name === "AbortError" || primaryCaptureError.name === "TimeoutError"));
+  if (primaryCaptureError instanceof StudioBg3dManuscriptCaptureError) throw primaryCaptureError;
   if (isAbortOrTimeout || input.sixPassLocked || input.effectsLocked || input.objectScopeLocked || input.sectionLocked || primaryCaptureError instanceof StudioBg3dSectionCaptureError || primaryCaptureError instanceof StudioBg3dMaterialCaptureError
     || primaryCaptureError instanceof StudioBg3dRenderEffectsError || primaryCaptureError instanceof StudioBg3dOutputScopeError) throw primaryCaptureError;
   return captureStudioBg3dFallbackCanvasRaster(input);

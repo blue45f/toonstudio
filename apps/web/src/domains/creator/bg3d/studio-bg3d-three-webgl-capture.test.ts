@@ -578,10 +578,30 @@ it("소프트웨어 원고는 카메라를 고정하고 색상과 깊이를 두 
     .map(call => call[0]).filter(target => target?.samples === 4);
   expect(targets).toHaveLength(2);
   for (const target of targets) {
-    expect(target?.texture.type).toBe(THREE.HalfFloatType);
+    expect(target?.texture).toMatchObject({ type: THREE.HalfFloatType });
     expect(target?.height).toBeLessThan(560);
   }
   expectLiveRendererStateRestored(f);
+});
+
+it.each([
+  [THREE.UVMapping, 1, 1],
+  [THREE.UVMapping, 0, 2],
+  [THREE.EquirectangularReflectionMapping, 1, 2],
+] as const)("배경 매핑 %i, 불투명도 %i에서 한 장짜리 사진의 UV를 나눠 그리지 않는다", async (mapping, alpha, count) => {
+  const f = softwareFixture();
+  if (!f.adapter.captureSoftwareManuscript) throw new Error("소프트웨어 렌더러가 필요해요.");
+  const background = new THREE.Texture();
+  background.mapping = mapping;
+  f.scene.background = background;
+  const image = await f.adapter.captureSoftwareManuscript({
+    width: 2048, height: 1081, background: { color: "#ffffff", alpha }, includeDepth: false,
+  }, vi.fn());
+  expect(image.rgba.length).toBe(2048 * 1081 * 4);
+  expect(vi.mocked(f.renderer.render).mock.calls.filter(([scene]) => scene === f.scene)).toHaveLength(count);
+  expect(f.scene.background).toBe(background);
+  expectLiveRendererStateRestored(f);
+  background.dispose();
 });
 
 it("다음 구간 전에 인물 위치가 달라지면 원고를 섞거나 한 번 더 그리지 않는다", async () => {

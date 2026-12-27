@@ -34,7 +34,7 @@ function fixture() {
     return { width, height, rgba };
   });
   const dispose = vi.fn();
-  const open = vi.fn<() => StudioBg3dTiledCaptureSession>(() => ({ profile: STUDIO_BG3D_TILE_PROFILE, capture, dispose }));
+  const open = vi.fn<() => StudioBg3dTiledCaptureSession | null>(() => ({ profile: STUDIO_BG3D_TILE_PROFILE, capture, dispose }));
   const original = vi.fn<StudioBg3dCaptureAdapter["capture"]>(async ({ width, height }) =>
     ({ width, height, rgba: new Uint8Array(width * height * 4) }));
   const render = vi.fn((request: StudioBg3dCaptureRequest, checkpoint: () => void) =>
@@ -76,7 +76,7 @@ it("화면 효과는 첫 구간 제출 전에만 원래 해상도로 전환하�
   await f.render({ ...print, width: 1920, height: 1080 }, vi.fn());
   await f.render({ ...print, includeDepth: true }, vi.fn());
   expect(f.open).not.toHaveBeenCalled();
-  f.open.mockImplementationOnce(() => { throw new Error("화면 전체가 필요합니다."); });
+  f.open.mockReturnValueOnce(null);
   await f.render(print, vi.fn());
   expect(f.original).toHaveBeenCalledTimes(3);
   expect(f.original).toHaveBeenLastCalledWith(print);
@@ -85,6 +85,9 @@ it("화면 효과는 첫 구간 제출 전에만 원래 해상도로 전환하�
 
 it("앞 구간을 그린 뒤 오류가 나거나 결과 크기가 다르면 버리고 촬영을 종료한다", async () => {
   const f = fixture();
+  const failure = new Error("카메라 준비 실패");
+  f.open.mockImplementationOnce(() => { throw failure; });
+  await expect(f.render(print, vi.fn())).rejects.toMatchObject({ name: "StudioBg3dManuscriptCaptureError", cause: failure });
   f.capture.mockResolvedValueOnce({ width: 1, height: 2, rgba: new Uint8Array(8) });
   await expect(f.render(print, vi.fn())).rejects.toThrow("크기");
   f.capture.mockRejectedValueOnce(new Error("재질 변경"));

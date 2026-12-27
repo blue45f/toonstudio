@@ -9,11 +9,19 @@ export function softwareManuscriptBands({ width, height }: StudioBg3dCaptureRequ
   return Math.ceil(width * height / BAND_PIXELS);
 }
 
+/** 분할을 시작한 뒤에는 미리보기로 원고를 대신할 수 없다. */
+export class StudioBg3dManuscriptCaptureError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : "분할 원고 촬영을 완료하지 못했어요.", { cause });
+    this.name = "StudioBg3dManuscriptCaptureError";
+  }
+}
+
 /** 같은 카메라의 연속된 가로 띠를 한 장으로 잇는다. 셰이더 미분은 이웃 픽셀까지 그리고 경계에서 잘라 낸다. */
 export async function captureSoftwareManuscript(
   request: StudioBg3dCaptureRequest,
   checkpoint: () => void,
-  createSession: () => StudioBg3dTiledCaptureSession,
+  createSession: () => StudioBg3dTiledCaptureSession | null,
   fullFrame: () => Promise<StudioBg3dCapturedRaster>,
 ): Promise<StudioBg3dCapturedRaster> {
   const { width, height } = request;
@@ -21,16 +29,24 @@ export async function captureSoftwareManuscript(
   checkpoint();
   if (count <= 1 || Math.max(width, height) > STUDIO_BG3D_TILED_OUTPUT_MAX_EDGE
     || request.includeDepth || request.includeNormals || request.measureFrozenCast || request.includeSixPass) return fullFrame();
-  let session: StudioBg3dTiledCaptureSession;
   try {
-    session = createSession();
+    const session = createSession();
+    // 제출 전 지원 불가로 확인한 장면만 원래 렌더러를 쓴다. 세션을 열고 나면 대체 화면으로 전환하지 않는다.
+    if (!session) {
+      checkpoint();
+      return fullFrame();
+    }
+    return await joinBands(session, request, count, checkpoint);
   } catch (error) {
-    // 전체 화면에 의존하는 셰이더와 효과는 기존 단일 타깃에서 같은 해상도로 그린다.
-    // 첫 제출 뒤에는 재시도하지 않는다. 변경된 장면과 앞서 그린 구간을 섞지 않기 위함이다.
-    if (!(error instanceof Error) || error.name === "AbortError" || error.name === "TimeoutError") throw error;
-    checkpoint();
-    return fullFrame();
+    if (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError")) throw error;
+    throw new StudioBg3dManuscriptCaptureError(error);
   }
+}
+
+async function joinBands(
+  session: StudioBg3dTiledCaptureSession, request: StudioBg3dCaptureRequest, count: number, checkpoint: () => void,
+): Promise<StudioBg3dCapturedRaster> {
+  const { width, height } = request;
   try {
     if (session.profile !== STUDIO_BG3D_TILE_PROFILE) throw new Error("원고와 호환되지 않는 타일 형식이에요.");
     const rgba = new Uint8ClampedArray(width * height * 4);
@@ -48,7 +64,8 @@ export async function captureSoftwareManuscript(
       checkpoint();
       if (frame.width !== width || frame.height !== rows || frame.rgba.length !== rows * stride
         || !(frame.rgba instanceof Uint8Array || frame.rgba instanceof Uint8ClampedArray)
-        || frame.unprocessedRgba || frame.depth || frame.normalRgba) {
+        || frame.unprocessedRgba || frame.depth || frame.normalRgba || frame.flatColorRgba || frame.shadowRgba
+        || frame.linearDepth || frame.frozenCastPixels || frame.depthProjection) {
         throw new Error("분할한 원고의 색상 또는 크기가 맞지 않아요.");
       }
       rgba.set(frame.rgba.subarray((start - y) * stride, (end - y) * stride), start * stride);

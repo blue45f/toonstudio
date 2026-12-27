@@ -3,7 +3,7 @@ import { snapshotStudioBg3dDepthProjection } from "./studio-bg3d-three-depth-pro
 import { withStudioBg3dOutputObjectScope, createStudioBg3dScopedTiledCapture } from "./studio-bg3d-output-scope-capture";
 import { settleStudioBg3dSkpInteractions } from "./studio-bg3d-skp-interaction-runtime";
 import { beginStudioBg3dBillboardCapture } from "./studio-bg3d-billboard";
-import { assertStudioBg3dTiledSceneAdmission } from "./studio-bg3d-tiled-scene-admission";
+import { assertStudioBg3dTiledSceneAdmission, StudioBg3dTiledSceneUnsupportedError } from "./studio-bg3d-tiled-scene-admission";
 import { createStudioBg3dTiledCameraSession } from "./studio-bg3d-tiled-session";
 import { assertStudioBg3dMaterialCapture } from "./studio-bg3d-material-capture-policy";
 import { captureSoftwareManuscript } from "./studio-bg3d-manuscript-bands";
@@ -372,6 +372,11 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
 
   function drawManuscript(request: StudioBg3dCaptureRequest, checkpoint: () => void) {
     assertStudioBg3dCaptureRequest(request);
+    // 사진 배경은 전체 뷰포트와 카메라 창으로 UV를 정한다. 원고 일부의 크기로 재계산하면 사진이 반복된다.
+    if (request.background.alpha !== 0 && scene.background instanceof THREE.Texture && scene.background.mapping === THREE.UVMapping) {
+      checkpoint();
+      return singleFrame(request);
+    }
     let inBands = false;
     let checkScene: (() => void) | undefined;
     const check = () => {
@@ -384,9 +389,15 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
       } finally { restore(); }
     };
     return captureSoftwareManuscript(request, check, () => {
-      const session = createTiledCapture();
-      inBands = true;
-      return session;
+      if (renderer.capabilities?.reversedDepthBuffer || hasStudioBg3dRenderEffects(readStudioBg3dRenderEffects(scene))) return null;
+      try {
+        const session = createTiledCapture();
+        inBands = true;
+        return session;
+      } catch (error) {
+        if (error instanceof StudioBg3dTiledSceneUnsupportedError) return null;
+        throw error;
+      }
     }, () => singleFrame(request));
   }
 
