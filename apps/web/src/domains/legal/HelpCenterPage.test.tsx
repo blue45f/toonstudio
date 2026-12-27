@@ -300,6 +300,31 @@ describe("HelpCenterPage", () => {
     renderHelp();
     fireEvent.click(screen.getByRole("button", { name: "Saving" }));
     expect(document.querySelector(".help-page")?.textContent).not.toMatch(/[가-힣]/);
+    expect(screen.getByTestId("help-center-atelier-card").textContent).not.toMatch(/[가-힣]/);
+    expect(screen.getByTestId("help-center-faq-shelf").textContent).not.toMatch(/[가-힣]/);
+  });
+
+  it("화실 도움말 카드에 기존 WebP 이미지와 오류 폴백·단일 깊이 닫힌 FAQ 서랍을 표시한다", () => {
+    const { container } = renderHelp();
+    const card = screen.getByTestId("help-center-atelier-card");
+    const heroImg = card.querySelector('img[src="/brand/atelier-page-heroes/help-center-hero.webp"]');
+    expect(heroImg).toBeTruthy();
+    expect(heroImg?.getAttribute("width")).toBe("960");
+    expect(heroImg?.getAttribute("height")).toBe("540");
+    expect(heroImg?.className).toContain("object-cover");
+    fireEvent.error(heroImg!);
+    expect(card.querySelector("img")).toBeNull();
+    expect(card.textContent).toContain("도움말 책상");
+
+    const faqShelf = screen.getByTestId("help-center-faq-shelf") as HTMLDetailsElement;
+    expect(faqShelf.open).toBe(false);
+    expect(container.querySelector("details details")).toBeNull();
+    faqShelf.open = true;
+    fireEvent(faqShelf, new Event("toggle"));
+    expect(faqShelf.textContent).toContain("로컬 저장과 백업은 어떻게 다른가요?");
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "로그인이 안 돼요" } });
+    expect(screen.queryByTestId("help-center-faq-shelf")).toBeNull();
   });
 });
 

@@ -228,3 +228,19 @@ it("바로 그리기 집중 화면에서는 시작 안내를 접고 사용자가
   fireEvent.click(screen.getByRole("button", { name: "시작 안내 닫기" }));
   expect(screen.queryByRole("heading", { name: HEADING })).toBeNull();
 });
+
+it("첫 획 환영 카드에 WebP 삽화와 1줄 안내를 노출하고 오류 시 깨진 이미지를 숨긴다", () => {
+  const { container } = render(<StudioCinematicCanvasWelcome pageKey="first-stroke-art" visible onOpenTutorial={vi.fn()} />);
+  const img = container.querySelector<HTMLImageElement>(
+    'img[src="/brand/atelier-editorial/atelier-spot-canvas-first-stroke.webp"]',
+  );
+  expect(img).not.toBeNull();
+  expect(img?.getAttribute("width")).toBe("1280");
+  expect(img?.getAttribute("height")).toBe("720");
+  expect(container.textContent).toContain("빈 종이 위의 첫 획을 바로 시작해 보세요.");
+  expect(screen.queryByRole("heading")).toBeNull();
+
+  fireEvent.error(img!);
+  expect(container.querySelector("img")).toBeNull();
+  expect(screen.getByRole("button", { name: "사용법 따라 하기" })).toBeTruthy();
+});

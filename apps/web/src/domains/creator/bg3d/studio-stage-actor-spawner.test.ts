@@ -308,7 +308,7 @@ describe("Unified 3D Stage Actor Spawner & Pose Presets", () => {
       expect(await importStageActors(changed, [desk], request)).toBe(false);
     }
     for (const patch of [{ locked: true }, { visible: false }, { parentId: "parent" }, { linkedSourceId: "source" },
-      { billboard: "upright" }, { pose: { enabled: true } }]) {
+      { billboard: "upright" }, { pose: { enabled: true, weight: 1, joints: [] } }]) {
       const changed = { ...host, physicsRuntimeSourceRef: { current: { customModels: [{ ...target, ...patch }] } } };
       expect(readStudioStageReplacementTarget(changed)).toBeNull();
     }

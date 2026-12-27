@@ -361,4 +361,30 @@ describe("투고처 원탭 출고 카드와 fail-closed Rights BOM 차단", () =
     expect(destinations.textContent).not.toMatch(/[가-힣]/u);
     expect(manual.textContent).not.toMatch(/[가-힣]/u);
   });
+
+  it("투고처 3종 카드에 16:9 WebP 썸네일을 연결하고 이미지 오류 시 아이콘 폴백으로 전환한다", () => {
+    render(<StatefulExportPanel />);
+    const expected: readonly [string, string][] = [
+      ["webtoon", "/brand/atelier-editorial/export-webtoon-platform.webp"],
+      ["sns", "/brand/atelier-editorial/export-social.webp"],
+      ["print", "/brand/atelier-editorial/export-print.webp"],
+    ];
+
+    for (const [id, src] of expected) {
+      const card = screen.getByTestId(`studio-export-destination-${id}`);
+      const img = card.querySelector("img");
+      expect(img).not.toBeNull();
+      expect(img?.getAttribute("src")).toBe(src);
+      expect(img?.getAttribute("width")).toBe("1280");
+      expect(img?.getAttribute("height")).toBe("720");
+      expect(img?.className).toContain("object-cover");
+      expect(card.className).not.toContain("transition-all");
+      expect(card.className).not.toContain("backdrop-blur");
+      expect(card.className).not.toContain("bg-surface");
+
+      fireEvent.error(img!);
+      expect(card.querySelector("img")).toBeNull();
+      expect(card.querySelector("svg")).not.toBeNull();
+    }
+  });
 });

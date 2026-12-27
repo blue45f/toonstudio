@@ -19,6 +19,10 @@ import { engineeringTalkCiTargetCount } from "./config/vite-engineering-talk-ci-
 import { adminQualityEntryPlugin } from "./config/vite-admin-quality-entry";
 import { studioFoleyImportHashPlugin, studioFoleyPreloads } from "./config/vite-studio-foley-preload";
 import { studioHeaderWarmup } from "./config/vite-studio-header-warmup";
+import {
+  STUDIO_OFFLINE_MAX_DOWNLOAD_BYTES,
+  STUDIO_OFFLINE_MAX_RESOURCES,
+} from "./src/shared/lib/studio-offline-protocol";
 import { OFFLINE_PAGE_PICTURES } from "./src/app/service-worker/studio-service-worker-policy";
 import {
   resolveStudioServiceWorkerStaticCriticalUrls,
@@ -444,8 +448,8 @@ function studioServiceWorkerPlugin(): Plugin {
 
       const offlineUrls = collectBuiltStudioOfflineDrawingUrls(manifest, outDir);
       const offlineBytes = offlineUrls.reduce((total, url) => total + (sizeOf(url) ?? 0), 0);
-      if (offlineUrls.length > 1024 || offlineBytes > 32 * 1024 * 1024) {
-        throw new Error(`Offline drawing pack exceeds budget: ${offlineUrls.length}/1024 resources, ${offlineBytes}/${32 * 1024 * 1024} bytes`);
+      if (offlineUrls.length > STUDIO_OFFLINE_MAX_RESOURCES || offlineBytes > STUDIO_OFFLINE_MAX_DOWNLOAD_BYTES) {
+        throw new Error(`Offline drawing pack exceeds budget: ${offlineUrls.length}/${STUDIO_OFFLINE_MAX_RESOURCES} resources, ${offlineBytes}/${STUDIO_OFFLINE_MAX_DOWNLOAD_BYTES} bytes`);
       }
       // 공개 WASM URL은 이름이 고정돼 있으므로 바이트 변경도 캐시 세대에 반영한다.
       const kernelFingerprints = STUDIO_OFFLINE_DRAWING_KERNEL_URLS.map((url) => `${url}:${fingerprintOf(url)}`);

@@ -60,6 +60,7 @@ function normalizeStored(value: unknown): StudioStoryDevelopmentDocument | null 
     logline: candidate.logline ?? "",
     synopsis: candidate.synopsis ?? "",
     chapters,
+    lastEditedChapterId: chapters.find(item => item.id === candidate.lastEditedChapterId)?.id,
     updatedAt: typeof candidate.updatedAt === "string" ? candidate.updatedAt : new Date().toISOString(),
   };
 }
@@ -75,11 +76,12 @@ function loadDevelopment(projectId: string) {
 }
 
 function currentStoryChapter(projectId: string, development: StudioStoryDevelopmentDocument) {
-  const first = development.chapters[0]?.id ?? "";
+  // 회차를 읽기만 한 탭의 선택은 다른 창에서 이어 쓸 대본을 바꾸지 않는다.
+  const resume = development.lastEditedChapterId ?? development.chapters[0]?.id ?? "";
   try {
     const saved = window.sessionStorage.getItem(storyDevelopmentStorageKey(projectId) + ":chapter");
-    return development.chapters.find(chapter => chapter.id === saved)?.id ?? first;
-  } catch { return first; }
+    return development.chapters.find(chapter => chapter.id === saved)?.id ?? resume;
+  } catch { return resume; }
 }
 
 function downloadText(filename: string, text: string, type = "application/json") {
@@ -218,6 +220,7 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     setDevelopment((current) => ({
       ...current,
       chapters: current.chapters.map((item) => item.id === chapter.id ? { ...item, ...patch } : item),
+      lastEditedChapterId: chapter.id,
       updatedAt: new Date().toISOString(),
     }));
     setNotice(null);
@@ -253,7 +256,10 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     if (development.chapters.length >= 100 || saveState !== "saved") return false;
     if (draft.episodeId && development.chapters.some(item => item.episodeId === draft.episodeId)) return false;
     const next: StudioStoryChapter = { ...draft, id: `chapter-${crypto.randomUUID()}`, status: "draft" };
-    const document = { ...development, chapters: [...development.chapters, next], updatedAt: new Date().toISOString() };
+    const document = {
+      ...development, chapters: [...development.chapters, next],
+      lastEditedChapterId: next.id, updatedAt: new Date().toISOString(),
+    };
     if (!persist(document)) return false;
     setDevelopment(document);
     selectChapter(next.id);
@@ -270,7 +276,11 @@ function ProjectScript({ projectId, onApplyBeats, focused = false, currentBeats,
     if (removing !== chapter || development.chapters.length <= 1 || chapter.status === "locked") return;
     setRemoving(null);
     const remaining = development.chapters.filter((item) => item.id !== chapter.id);
-    const document = { ...development, chapters: remaining, updatedAt: new Date().toISOString() };
+    const document = {
+      ...development, chapters: remaining,
+      lastEditedChapterId: development.lastEditedChapterId === chapter.id ? undefined : development.lastEditedChapterId,
+      updatedAt: new Date().toISOString(),
+    };
     if (saveState !== "saved" || !persist(document)) {
       setSaveState("failed");
       return;

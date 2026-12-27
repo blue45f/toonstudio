@@ -2,7 +2,7 @@ import {
   translateBilingualValueForActiveLocale,
   useBilingualI18nRevision,
 } from "@/shared/lib/i18n-bilingual-copy";
-import { Info, LayoutGrid, LifeBuoy, X } from "lucide-react";
+import { ChevronDown, Info, LayoutGrid, LifeBuoy, X } from "lucide-react";
 import { startTransition, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { useLocation } from "react-router-dom";
 
@@ -21,9 +21,15 @@ import { SiteMenuInstallShortcut, SiteMenuUtilities } from "./SiteMenuUtilities"
 import { useSiteMenuAudioHandoff } from "./use-site-menu-audio-handoff";
 import { siteMobilePurposeHref, type SiteMobilePurposeHref } from "./site-mobile-purpose";
 import {
+  CREATION_JOURNEY_EXPLORE_MORE_LINKS,
+  CREATION_JOURNEY_GROUPS,
+  resolveCreationJourneyGroupIdForPath,
+} from "./creation-journey-groups";
+import {
   SITE_MOBILE_BOTTOM_TABS,
   type SiteMobileBottomTabId,
   siteMobileBottomTabIdForPath,
+  siteMobileTabJourneyGroupId,
   siteTabInputIsKeyboard,
   useSiteTabInputModality,
 } from "./site-header-mobile-tabs";
@@ -201,6 +207,7 @@ export function MobileHeaderNavigation({
   const navigationContext = siteNavigationContextForPath(pathname);
   /** 지도는 하나다. 현재 경로가 속한 여정 구간만 강조 표시한다. */
   const currentGroupId = siteNavigationGroupForPath(pathname)?.id ?? null;
+  const activeJourneyGroupId = resolveCreationJourneyGroupIdForPath(pathname);
   const currentRole = resolvePageRoleJourney(pathname);
   // 두 셸(공개·작업공간)이 같은 다섯 칸과 같은 현재 칸 판정을 쓴다(site-header-mobile-tabs.ts).
   const mobileTabs = SITE_MOBILE_BOTTOM_TABS;
@@ -417,6 +424,7 @@ export function MobileHeaderNavigation({
             data-site-product={navigationContext}
             data-site-menu-panel="true"
             data-journey-stage={currentRole.stageNumber}
+            data-journey-group={activeJourneyGroupId ?? undefined}
             data-accent-tone={currentRole.accentTone}
             className="absolute inset-x-0 z-[110] max-h-[100dvh] overflow-y-auto overscroll-contain"
             style={menuSwipe.dragging && menuSwipe.dragOffset > 0
@@ -442,7 +450,70 @@ export function MobileHeaderNavigation({
               </div>
             </div>
             <nav aria-label={bi("전체 서비스 메뉴", "All service navigation")} className="site-menu-navigation">
-              {SiteMenuDestinations ? <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}
+              {SiteMenuDestinations ? <>
+                <section
+                  aria-label={bi("창작 여정 3그룹", "Three creative journeys")}
+                  data-creation-journey-groups="true"
+                  className="mb-3 grid grid-cols-3 gap-2 border-b border-line pb-2.5"
+                >
+                  {CREATION_JOURNEY_GROUPS.map((group) => {
+                    const active = activeJourneyGroupId === group.id;
+                    return (
+                      <div
+                        key={group.id}
+                        data-journey-group={group.id}
+                        data-active={active ? "true" : undefined}
+                        className={cx(
+                          "min-w-0 border-b-2 pb-1 [word-break:keep-all]",
+                          active ? "border-accent text-fg" : "border-transparent text-fg-2",
+                        )}
+                      >
+                        <p className="text-xs font-semibold leading-tight">{bi(group.koLabel, group.enLabel)}</p>
+                        <p className="mt-0.5 text-xs leading-tight text-fg-2">{bi(group.koSummary, group.enSummary)}</p>
+                      </div>
+                    );
+                  })}
+                </section>
+                <details
+                  data-site-menu-explore-more="true"
+                  className="group mb-3 border-b border-line pb-2"
+                >
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-1 text-sm font-semibold text-fg [word-break:keep-all] [&::-webkit-details-marker]:hidden hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
+                    <span>{bi("더 둘러보기", "Explore more")}</span>
+                    <ChevronDown
+                      size={16}
+                      strokeWidth={1.8}
+                      aria-hidden="true"
+                      className="shrink-0 text-fg-2 transition-[transform] duration-150 group-open:rotate-180 motion-reduce:transition-none"
+                    />
+                  </summary>
+                  <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {CREATION_JOURNEY_GROUPS.map((group) => {
+                      const items = CREATION_JOURNEY_EXPLORE_MORE_LINKS.filter((entry) => entry.groupId === group.id);
+                      return (
+                        <div key={group.id} data-explore-journey-group={group.id} className="min-w-0 space-y-1">
+                          <p className="px-1 text-xs font-semibold text-fg-2 [word-break:keep-all]">
+                            {bi(group.koLabel, group.enLabel)}
+                          </p>
+                          <ul className="space-y-0.5">
+                            {items.map((entry) => (
+                              <li key={entry.href}>
+                                <Link
+                                  href={entry.href}
+                                  aria-current={isActive(entry.href, true) ? "page" : undefined}
+                                  className="flex min-h-11 items-center rounded-md px-1 text-sm text-fg [word-break:keep-all] hover:bg-raised hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                                >
+                                  {bi(entry.koLabel, entry.enLabel)}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </details>
+                <SiteMenuDestinations locale={locale} currentGroupId={currentGroupId}
                 currentPathname={pathname} isActive={isActive} menuId={menuId}
                 reservedDestinationHrefs={["/sitemap/all", "/settings", "/help"]}
                 lead={workspaceTools} personalEnd={<SiteMenuInstallShortcut onLeave={closeMenu} />}>
@@ -468,7 +539,8 @@ export function MobileHeaderNavigation({
                     <span>{bi("베타 안내", "Beta notice")}</span>
                   </button>}
                 </SiteMenuUtilities>
-              </SiteMenuDestinations> : <div data-site-menu-loading className="space-y-3 p-4">
+              </SiteMenuDestinations>
+              </> : <div data-site-menu-loading className="space-y-3 p-4">
                 {menuLoadFailed
                   ? <LoadErrorLine title={bi("메뉴를 불러오지 못했어요.", "Couldn't load the menu.")} onRetry={() => {
                     // 재시도 버튼을 지우기 전에 유지되는 닫기 버튼으로 초점을 옮긴다.
@@ -510,6 +582,7 @@ export function MobileHeaderNavigation({
                     : item.id === "production" ? bi("연재 관리", "Series")
                       : siteNavigationText(item.label, locale);
               const tabRole = resolvePageRoleJourney(item.href);
+              const tabJourneyGroupId = siteMobileTabJourneyGroupId(item.id);
               const tabDomain = TAB_ICON_PIGMENT[item.id] ?? resolveSpectrumNavDomain(item.id, item.href);
               const className = cx(
                 "site-bottom-tabs__link relative flex min-h-[3.75rem] min-w-0 flex-col items-center justify-center gap-1 overflow-hidden px-0.5 py-2 text-xs font-medium break-keep outline-none transition-[color,transform] duration-150 active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:active:scale-100",
@@ -547,7 +620,7 @@ export function MobileHeaderNavigation({
               };
               return item.id === "all-menu" && onOpenMenu ? <button
                 key={item.id} type="button" className={className} aria-label={t("nav.allMenu")}
-                data-mobile-tab={item.id} data-accent-tone={tabRole.accentTone}
+                data-mobile-tab={item.id} data-journey-group={tabJourneyGroupId ?? undefined} data-accent-tone={tabRole.accentTone}
                 aria-current={active ? "true" : undefined}
                 aria-haspopup="dialog" aria-expanded={menuOpen} aria-controls={menuOpen ? menuId : undefined}
                 onClick={(event) => onOpenMenu(event.currentTarget)}
@@ -556,7 +629,7 @@ export function MobileHeaderNavigation({
                 aria-current={active ? "page" : undefined}
                 onPointerDown={pressTab}
                 onClick={retapToTop}
-                data-mobile-tab={item.id} data-journey-stage={tabRole.stageNumber} data-accent-tone={tabRole.accentTone}
+                data-mobile-tab={item.id} data-journey-group={tabJourneyGroupId ?? undefined} data-journey-stage={tabRole.stageNumber} data-accent-tone={tabRole.accentTone}
               >{content}</Link>;
             })}
           </div>
