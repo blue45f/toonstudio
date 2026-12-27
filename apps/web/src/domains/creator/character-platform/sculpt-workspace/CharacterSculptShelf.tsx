@@ -280,6 +280,12 @@ function CharacterShaperShelfContent({
           {draft.length > 0 ? <button type="button" aria-label="검색 지우기" onClick={clearSearch}
             className={cn("absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-fg-3 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}><X size={14} aria-hidden /></button> : null}
         </div>
+        {phone && (
+          <label htmlFor={searchId} aria-hidden="true"
+            className="hidden size-11 cursor-text place-items-center self-center rounded-xl border border-accent bg-accent-soft text-accent">
+            <Search size={16} aria-hidden />
+          </label>
+        )}
         {compact ? <button ref={filterRef} type="button" aria-expanded={filtersOpen} aria-controls={filtersId}
           onClick={() => {
             clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.();

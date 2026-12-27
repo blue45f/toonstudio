@@ -264,7 +264,14 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
             await test.step("다시 연 배역에서 기쁨과 슬픔을 다른 3D 얼굴로 표시한다", async () => {
               if (mobile) {
                 await source.getByRole("searchbox", { name: /프리셋 검색/u }).clear();
-                await activate(source.locator('[data-character-subslot-tabs] [data-character-slot="expression"]'));
+                // 검색창이 접히는 동안 마지막 탭을 밀어내면 터치가 캐릭터 목록으로 샌다.
+                const tabs = source.locator("[data-character-subslot-tabs]");
+                const widthBefore = await tabs.evaluate(node => node.clientWidth);
+                const expressions = tabs.locator('[data-character-slot="expression"]');
+                await activate(expressions);
+                await expect(expressions).toHaveAttribute("aria-pressed", "true");
+                await expect(expressions).toBeInViewport({ ratio: 0.98 });
+                expect(await tabs.evaluate(node => node.clientWidth)).toBe(widthBefore);
               }
               const attr = mobile ? "data-character-slot-card" : "data-character-performance-entry";
               const joy = await expressionPhoto(source.locator(`[${attr}="expression:xf_joy"]`));
