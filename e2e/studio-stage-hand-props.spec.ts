@@ -8,7 +8,7 @@ import { selectStudioLayerThroughNavigator } from "../scripts/lib/studio-shell-i
 import { waitForStudioPageRestored } from "./helpers/studio-editor-restore-readiness";
 import { verifyStageArtwork } from "./helpers/studio-stage-artwork";
 import { openStageFilters,
-  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, waitForStageAssistant, waitForStageInsertion,
+  changedArea, checkStageAssistantLayout, createStudioStageJourney, frameSample, PREPARE, renderedStageSample, settledStageFrame, waitForStageAssistant, waitForStageInsertion,
 } from "./helpers/studio-stage-journey";
 import { readStage } from "./helpers/studio-webtoon-scene";
 
@@ -156,17 +156,26 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           await page.screenshot({ path: info.outputPath("victory.png") });
           await activate(spread);
           await expect(spread).toHaveAttribute("aria-pressed", "true");
-          const fullySpread = await renderedStageSample(canvas);
-          expect(changedArea(peace, fullySpread)).toBeGreaterThan(0.01);
+          const fullySpread = await settledStageFrame(canvas);
+          expect(changedArea(peace, fullySpread.full)).toBeGreaterThan(0.01);
+          // 왼손을 확대한 이 구도에서 손끝은 중앙 표본의 아래 1/4에 놓인다. 손바닥은 두 동작에서 거의 같다.
+          const tips = (center: number[]) => center.slice(-center.length / 4);
+          const spreadTips = tips(fullySpread.center);
           await page.screenshot({ path: info.outputPath("spread.png") });
           const flat = fingers.getByTestId("unified-hand-preset-flat");
           await activate(flat);
           await expect(flat).toHaveAttribute("aria-pressed", "true");
           await expect(spread).toHaveAttribute("aria-pressed", "false");
-          await renderedStageSample(canvas, fullySpread, PREPARE);
+          await settledStageFrame(canvas, {
+            timeout: PREPARE, matchesCenter: center => changedArea(spreadTips, tips(center)) > 0.12,
+          });
           await page.screenshot({ path: info.outputPath("flat-palm.png") });
           await undo(editor);
           await expect(spread).toHaveAttribute("aria-pressed", "true");
+          const restored = await settledStageFrame(canvas, {
+            timeout: PREPARE, matchesCenter: center => changedArea(spreadTips, tips(center)) < 0.01,
+          });
+          expect(changedArea(fullySpread.full, restored.full)).toBeLessThan(0.01);
           await undo(editor);
           await expect(victory).toHaveAttribute("aria-pressed", "true");
           await undo(editor);
