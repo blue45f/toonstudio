@@ -17,6 +17,10 @@ export const CLARITY_RAIL_TOOL_IDS = ["select", "pen", "eraser", "fill", "cut-sp
 
 export const IMAGE_RAIL_ENTRY = { id: "image", label: "이미지·소재", railLabel: "이미지·소재" } as const;
 
+// 더 보기에는 도구명이, 레일 버튼에는 누르면 실행될 동작이 표시된다.
+const ENABLE_SMART_SHAPE = "스마트 도형 켜기";
+const DISABLE_SMART_SHAPE = "스마트 도형 끄기";
+
 /** Every first-run tool and the specialized tools added below must remain reachable. */
 const PERSISTENT_RAIL_TOOLS = [
   "선택 (V)",
@@ -25,7 +29,7 @@ const PERSISTENT_RAIL_TOOLS = [
   // Fill: when no raster is selected the aria-label becomes the guard reason (still exposed).
   { anyOf: ["색 채우기 (G)", "래스터 이미지 레이어를 먼저 선택하세요."] },
   "사각 선택 (M)",
-  "스마트 도형",
+  ENABLE_SMART_SHAPE,
   "색 가져오기 (I / Alt+클릭)",
   "텍스트",
   "말풍선",
@@ -36,7 +40,7 @@ const PERSISTENT_RAIL_TOOLS = [
 export const OPTIONAL_RAIL_TOOLS = [
   { id: "eyedropper", moreLabel: "색 가져오기", railLabel: "색 가져오기 (I / Alt+클릭)" },
   { id: "bubble", moreLabel: "말풍선", railLabel: "말풍선" },
-  { id: "smart-shape", moreLabel: "스마트 도형", railLabel: "스마트 도형" },
+  { id: "smart-shape", moreLabel: "스마트 도형", railLabel: ENABLE_SMART_SHAPE },
   { id: "shape-rect", moreLabel: "사각형 도형", railLabel: "사각형 도형" },
   { id: "shape-ellipse", moreLabel: "타원 도형", railLabel: "타원 도형" },
   { id: "reference", moreLabel: "참고 이미지", railLabel: "참고 이미지" },
@@ -142,6 +146,19 @@ export async function assertRailTools(page: Page): Promise<string[]> {
     ).catch(() => false);
     if (!ok) failures.push(`좌측 레일 도구 미노출: ${entry.anyOf.join(" | ")}`);
   }
+  // 실제 고정한 버튼의 이름이 켜기 → 끄기 → 켜기로 돌아오는지 확인한다.
+  try {
+    const shape = rail.locator('[data-studio-rail-tool-id="smart-shape"]');
+    for (const label of [ENABLE_SMART_SHAPE, DISABLE_SMART_SHAPE]) {
+      await shape.and(rail.getByRole("button", { name: label, exact: true })).click({ timeout: 5_000 });
+    }
+    await shape.and(rail.getByRole("button", { name: ENABLE_SMART_SHAPE, exact: true }))
+      .waitFor({ state: "visible", timeout: 5_000 });
+    log("  스마트 도형 켜기와 끄기, 초기 상태 복원 확인");
+  } catch (error) {
+    failures.push(`스마트 도형 전환 실패: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
   // Verify the real image action, not a hidden legacy label. An empty selection leaves the document unchanged.
   try {
     const [chooser] = await Promise.all([

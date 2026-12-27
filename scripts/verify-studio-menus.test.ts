@@ -131,9 +131,21 @@ describe("production menu verifier follows shipped feature entry points", () => 
     expect(studioDrawingVisibleTools(visibleIds)).toEqual(expect.arrayContaining([...FIRST_RUN_RAIL_TOOL_IDS]));
   });
 
+  it("스마트 도형의 목록 이름과 다음 동작을 안내하는 버튼 이름을 구분한다", () => {
+    expect(OPTIONAL_RAIL_TOOLS.find(({ id }) => id === "smart-shape")).toMatchObject({
+      moreLabel: "스마트 도형", railLabel: "스마트 도형 켜기",
+    });
+    for (const authoredLabel of ["스마트 도형 켜기", "스마트 도형 끄기"]) {
+      expect(localizeStudioRailToolLabel({
+        toolId: "smart-shape", authoredLabel, lang: "ko", t: () => "스마트 도형",
+      })).toBe(authoredLabel);
+    }
+  });
+
   it("uses catalogue picker names and the actual localized shortcut-bearing rail names", () => {
     for (const [id, authoredLabel] of [
       ["eyedropper", "스포이드 (I / Alt+클릭)"], ["bubble", "말풍선 추가"],
+      ["smart-shape", "스마트 도형 켜기"],
     ] as const) {
       const requirement = OPTIONAL_RAIL_TOOLS.find((tool) => tool.id === id)!;
       expect(localizeStudioRailToolLabel({
