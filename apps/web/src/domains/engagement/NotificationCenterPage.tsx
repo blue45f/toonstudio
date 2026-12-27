@@ -36,6 +36,7 @@ import { useRoleNotificationSettings } from "./use-role-notification-settings";
 
 import Link from "@/shared/navigation/router-link";
 import { resolveAtelierHorizonHeroLocale } from "@/shared/audio/atelier-horizon-media-packs";
+import { ActionableEmptyState } from "@/shared/components/ActionableEmptyState";
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { MoreMenu } from "@/shared/components/scene/MoreMenu";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
@@ -586,36 +587,56 @@ export function NotificationCenterPage() {
             </button>
           </div>
         ) : (
-          <div role="status" data-testid="notification-empty-state" className="mt-10 rounded-2xl border border-dashed border-line bg-panel/40 px-5 py-8 text-center">
-            <BellRing className="mx-auto size-9 text-fg-3" aria-hidden="true" />
-            <p className="mt-3 text-base font-semibold text-fg-2 [word-break:keep-all]">
-              {filter === "archived"
-                ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요")
-                : filter === "unread"
-                  ? t("안 읽은 알림이 없어요", "Nothing unread")
-                  : filter === "all"
-                    ? engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")
-                    : t("이 종류의 알림이 없어요", "Nothing of this kind yet")}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              {filter !== "all" ? (
-                <button
-                  type="button"
-                  onClick={() => selectFilter("all")}
-                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
-                >
-                  {t("전체 알림 보기", "View all notifications")}
-                </button>
-              ) : (
-                <Link
-                  href="/library?tab=alerts"
-                  className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5 [word-break:keep-all]" })}
-                >
-                  <BellRing size={14} aria-hidden="true" />
-                  {t("연재 알림 설정하기", "Set up release alerts")}
-                </Link>
-              )}
-            </div>
+          <div role="status" data-testid="notification-empty-state" className="mt-8">
+            <ActionableEmptyState
+              art="notifications"
+              imageLoading="eager"
+              icon={BellRing}
+              title={
+                filter === "archived"
+                  ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요")
+                  : filter === "unread"
+                    ? t("안 읽은 알림이 없어요", "Nothing unread")
+                    : filter === "all"
+                      ? engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")
+                      : t("이 종류의 알림이 없어요", "Nothing of this kind yet")
+              }
+              description={
+                filter === "archived"
+                  ? t(
+                    "읽고 정리한 알림을 보관하면 이곳에 차분히 모여 있어요.",
+                    "Archived notifications rest quietly here once you clear them.",
+                  )
+                  : filter === "unread"
+                    ? t(
+                      "모든 소식을 챙겨 보셨어요. 새 소식이 오면 이곳에 차분히 모아 둘게요.",
+                      "You're all caught up. New updates will wait quietly here.",
+                    )
+                    : filter === "all"
+                      ? t(
+                        "모든 소식을 챙겨 보셨어요. 새 회차나 작업 소식이 오면 이곳에 차분히 모아 둘게요.",
+                        "You're all caught up. New episodes and studio updates will wait quietly here.",
+                      )
+                      : t(
+                        "전체 알림으로 돌아가거나 관심 연재 알림을 켜 두실 수 있어요.",
+                        "Switch back to all notifications or turn on release alerts.",
+                      )
+              }
+              primary={
+                filter !== "all" ? (
+                  <button
+                    type="button"
+                    onClick={() => selectFilter("all")}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 [word-break:keep-all]" })}
+                  >
+                    {t("전체 알림 보기", "View all notifications")}
+                  </button>
+                ) : {
+                  href: "/library?tab=alerts",
+                  label: t("연재 알림 설정하기", "Set up release alerts"),
+                }
+              }
+            />
           </div>
         )
       ) : (

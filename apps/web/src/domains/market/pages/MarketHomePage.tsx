@@ -30,6 +30,7 @@ import {
   MarketHomeSellBand,
 } from "../components/MarketHomeExploreShelves";
 import {
+  MarketDrawerNotice,
   MarketHomeDecisionBar,
   MarketHomeSecondaryDisclosures,
   MarketHomeStarterCards,
@@ -77,8 +78,6 @@ import {
 import { AtelierPageVisualHero } from "@/shared/components/AtelierPageVisualHero";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import type { MoreItem } from "@/shared/components/scene/MoreMenu";
-import { ScenePanel } from "@/shared/components/scene/ScenePanel";
-import { SceneAction } from "@/shared/components/scene/SceneAction";
 import { Container } from "@/shared/components/section";
 import {
   CREATOR_MARKETPLACE_RESOURCE_MAX_PAGE_SIZE,
@@ -529,30 +528,49 @@ export function MarketHomePage() {
             </div>
 
             {hasFatalLatestError && coveredByGlobalNotice ? (
-              <div role="status" className="market-home-recent__notice">
-                <p>{t("온라인 기능이 돌아오면 다시 불러와요", "Reloads when online features recover")}</p>
-                <button type="button" onClick={latest.reload} className="market-home-recent__retry">
-                  <RefreshCw size={16} aria-hidden="true" />
-                  {t("지금 다시 시도", "Retry now")}
-                </button>
-              </div>
+              <MarketDrawerNotice
+                role="status"
+                testId="market-home-offline-state"
+                icon={RefreshCw}
+                title={t("온라인 기능이 돌아오면 다시 불러와요", "Reloads when online features recover")}
+                description={t(
+                  "잠시 연결을 기다리는 중이에요. 저장해 둔 작업과 기본 소재는 그대로 쓸 수 있어요.",
+                  "Waiting for connection. Your saved work and built-in materials stay ready.",
+                )}
+                primary={(
+                  <button
+                    type="button"
+                    onClick={latest.reload}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                  >
+                    <RefreshCw size={16} aria-hidden="true" />
+                    {t("지금 다시 시도", "Retry now")}
+                  </button>
+                )}
+              />
             ) : null}
 
             {hasFatalLatestError && !coveredByGlobalNotice ? (
-              <div role="alert" className="market-home-recent__empty">
-                <ScenePanel scene="lost" ratio="wide" decorative />
-                <h3 className="market-home-recent__empty-title">
-                  <AlertTriangle size={18} aria-hidden="true" />
-                  {t("최근 공유 리소스를 불러올 수 없어요", "Recently shared resources could not be loaded")}
-                </h3>
-                <p className="market-home-recent__empty-note">
-                  {t("네트워크 문제일 수 있어요. 다시 해도 다른 작업은 그대로예요.", "Possibly a network issue. Retrying won't touch your other work.")}
-                </p>
-                <button type="button" onClick={latest.reload} className="market-home-recent__retry">
-                  <RefreshCw size={16} aria-hidden="true" />
-                  {t("다시 시도", "Try again")}
-                </button>
-              </div>
+              <MarketDrawerNotice
+                role="alert"
+                testId="market-home-error-state"
+                icon={AlertTriangle}
+                title={t("최근 공유 리소스를 불러올 수 없어요", "Recently shared resources could not be loaded")}
+                description={t(
+                  "네트워크 문제일 수 있어요. 다시 해도 다른 작업은 그대로예요.",
+                  "Possibly a network issue. Retrying won't touch your other work.",
+                )}
+                primary={(
+                  <button
+                    type="button"
+                    onClick={latest.reload}
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-accent px-4 text-sm font-semibold text-on-accent transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                  >
+                    <RefreshCw size={16} aria-hidden="true" />
+                    {t("다시 시도", "Try again")}
+                  </button>
+                )}
+              />
             ) : null}
 
             {latest.stale ? (
@@ -565,26 +583,25 @@ export function MarketHomePage() {
 
             {hasFatalLatestError ? null : (
               <>
-                {latest.loading ? (
-                  <p role="status" className="sr-only">
-                    {t(
+                {latest.loading && latest.items.length === 0 ? (
+                  <MarketDrawerNotice
+                    role="status"
+                    busy
+                    testId="market-featured-cards"
+                    icon={Store}
+                    title={t(
                       "최근 공유된 마켓 리소스를 불러오는 중이에요.",
                       "Loading recently shared market resources.",
                     )}
-                  </p>
-                ) : null}
-                {latest.loading && latest.items.length === 0 ? (
-                  <ul
-                    aria-busy="true"
-                    data-testid="market-featured-cards"
-                    className="mt-3 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-3"
-                  >
-                    {Array.from({ length: FEATURED_RECENT_LIMIT }, (_, index) => (
-                      <li key={index} aria-hidden="true">
-                        <div className="skeleton aspect-[4/5] w-full rounded-[10px]" />
-                      </li>
-                    ))}
-                  </ul>
+                    description={t(
+                      "소재 서랍을 정리하는 동안 기본 무료 소재를 먼저 쓸 수 있어요.",
+                      "Built-in free materials are ready while the drawer refreshes.",
+                    )}
+                    primary={{
+                      href: "/studio/assets?view=essentials",
+                      label: t("무료 소재 쓰기", "Use free materials"),
+                    }}
+                  />
                 ) : featuredItems.length > 0 ? (
                   <ul
                     key={`${activePresetId}-${quickFilterId}`}
@@ -609,7 +626,23 @@ export function MarketHomePage() {
                     ))}
                   </ul>
                 ) : !latest.loading && latest.items.length === 0 ? (
-                  <MarketHomeStarterCards rights={quickFilterId} />
+                  <>
+                    <MarketDrawerNotice
+                      role="status"
+                      testId="market-home-empty"
+                      icon={Store}
+                      title={t("아직 공개된 소재가 없어요", "No public materials yet")}
+                      description={t(
+                        "소재 서랍이 채워지는 동안 기본 무료 소재와 상업 조건 안내를 먼저 쓸 수 있어요.",
+                        "Built-in free materials and license guidance are ready while the drawer fills up.",
+                      )}
+                      primary={{
+                        href: "/studio/assets?view=essentials",
+                        label: t("무료 소재 쓰기", "Use free materials"),
+                      }}
+                    />
+                    <MarketHomeStarterCards rights={quickFilterId} />
+                  </>
                 ) : null}
 
                 {!latest.loading && hasLatestItems && presetFilteredItems.length > 0 && latest.hasMore && (activePresetId !== "all" || quickFilterId !== "all") ? (
@@ -625,21 +658,24 @@ export function MarketHomePage() {
                 ) : null}
 
                 {!latest.loading && hasLatestItems && presetFilteredItems.length === 0 ? (
-                  <div role="status" className="market-home-recent__empty">
-                    <ScenePanel scene="shelf" ratio="wide" decorative />
-                    <p className="market-home-recent__empty-title">{t("맞는 소재가 없어요", "Nothing matches")}</p>
-                    <SceneAction tone="line" label={t("조건 지우기", "Clear filters")} onSelect={handleClearAll} />
-                  </div>
-                ) : null}
-
-                {!latest.loading && latest.items.length === 0 ? (
-                  <div className="market-home-recent__empty" data-testid="market-home-empty">
-                    <SceneAction
-                      tone="line"
-                      label={t("무료 소재 쓰기", "Use free materials")}
-                      to="/studio/assets?view=essentials"
-                    />
-                  </div>
+                  <MarketDrawerNotice
+                    role="status"
+                    icon={Store}
+                    title={t("맞는 소재가 없어요", "Nothing matches")}
+                    description={t(
+                      "조건을 풀면 최근 공유된 소재 서랍을 다시 볼 수 있어요.",
+                      "Clear filters to return to the recently shared materials drawer.",
+                    )}
+                    primary={(
+                      <button
+                        type="button"
+                        onClick={handleClearAll}
+                        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-card px-4 text-sm font-semibold text-fg transition-colors duration-150 hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+                      >
+                        {t("조건 지우기", "Clear filters")}
+                      </button>
+                    )}
+                  />
                 ) : null}
 
                 <MarketHomeSecondaryDisclosures

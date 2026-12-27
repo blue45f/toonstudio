@@ -182,6 +182,11 @@ fn title_reviews_and_module_prefixes_fail_closed() {
         identify_remaining_module_with_mode("/api/collaborations/hiring", false),
         Some("collaboration")
     );
+    assert_eq!(identify_remaining_module("/api/og"), None);
+    assert_eq!(
+        identify_remaining_module_with_mode("/api/og", false),
+        Some("og")
+    );
     assert_eq!(identify_remaining_module("/api/auth/login"), None);
     assert_eq!(
         identify_remaining_module_with_mode("/api/auth/login", false),

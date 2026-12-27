@@ -121,6 +121,7 @@ pub const POSTGRES_OWNED_PREFIXES: &[(&str, &str)] = &[
     ("/api/studio-ai", "studio-ai"),
     ("/api/studio/ai", "studio-ai"),
     ("/api/analytics/traffic", "traffic-analytics"),
+    ("/api/og", "og"),
     ("/api/me", "me"),
     ("/api/feedback", "feedback"),
     ("/api/business", "business-inquiry"),

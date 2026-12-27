@@ -9,7 +9,7 @@ import { drawSchoolHallway } from "./studio-bg3d-public-interiors";
 import { planStudioBg3dEditableLocation } from "./studio-bg3d-editable-location";
 import { planStudioBg3dSetRoom, type StudioBg3dSetDirection } from "./studio-bg3d-set-direction";
 import { furnishStudioBg3dSet } from "./studio-bg3d-set-prop-placement";
-import { getStudioBg3dWebtoonBackground } from "./studio-bg3d-webtoon-background-templates";
+import { SCHOOL_CORRIDOR } from "./studio-bg3d-school-room-specs";
 import {
   instantiateStudioBg3dWebtoonWorld, STUDIO_BG3D_MOOD_PALETTES, type StudioBg3dMoodId, type StudioBg3dWorldShaperSliders,
 } from "./studio-bg3d-webtoon-world-sculpt";
@@ -42,10 +42,8 @@ function assemble({ selection, sliders, moodId, existingCount, direction }: SetC
   const { diorama } = selection;
   const palette = STUDIO_BG3D_MOOD_PALETTES[moodId];
   if (selection.mappedBg3dTemplateId === "corridor") {
-    const entry = getStudioBg3dWebtoonBackground("corridor");
-    if (entry?.kind !== "room") return null;
     const hall = planStudioBg3dSetRoom({
-      ...entry.spec, floorColor: palette.floorColor, wallColor: palette.wallColor,
+      ...SCHOOL_CORRIDOR, floorColor: palette.floorColor, wallColor: palette.wallColor,
     }, existingCount, diorama, direction, idFactory);
     const { width, depth, wallHeight, wallThickness, openings, furniture } = hall.roomSpec;
     drawSchoolHallway(createStudioBg3dLocationDrawing({

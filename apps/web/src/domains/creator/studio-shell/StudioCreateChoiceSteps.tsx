@@ -8,6 +8,10 @@ import { STUDIO_AUXILIARY_WORKSPACE_OPTIONS, STUDIO_PROJECT_COLLABORATION_OPTION
   type StudioAuxiliaryWorkspaceOption, type StudioProjectFormatProfile } from "../project/project-format-catalog";
 import type { StudioProjectCollaboration, StudioProjectFormat, StudioProjectPurpose, StudioProjectStartPoint } from "../project/project-definition";
 import { StudioProjectFormatVisual } from "./StudioProjectFormatPreview";
+import {
+  persistStudioFormatStarterBundle,
+  resolveStudioFormatStarterBundle,
+} from "./studio-workflow-stage-desk";
 
 type PigmentDomain = "draw" | "3d" | "character" | "market" | "collab";
 
@@ -69,6 +73,7 @@ export function StudioCreateFormatStep({ format, auxiliary, locale, onFormat, on
   const primaryFormats = STUDIO_PROJECT_FORMAT_PROFILES.filter((profile) => PRIMARY_FORMAT_IDS.has(profile.id));
   const secondaryFormats = STUDIO_PROJECT_FORMAT_PROFILES.filter((profile) => !PRIMARY_FORMAT_IDS.has(profile.id));
   const secondaryFormatSelected = !auxiliary && !PRIMARY_FORMAT_IDS.has(format.id);
+  const starterBundle = resolveStudioFormatStarterBundle(format.id);
 
   function renderFormatButton(profile: StudioProjectFormatProfile) {
     const active = !auxiliary && profile.id === format.id;
@@ -81,7 +86,10 @@ export function StudioCreateFormatStep({ format, auxiliary, locale, onFormat, on
         data-studio-create-format={profile.id}
         data-format-pigment={pigment}
         data-spectrum-domain={pigment}
-        onClick={() => onFormat(profile)}
+        onClick={() => {
+          persistStudioFormatStarterBundle(profile.id);
+          onFormat(profile);
+        }}
         className={cn(
           "atelier-chromatic-card studio-create-format-card relative min-h-11 min-w-0 rounded-2xl border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 [word-break:keep-all]",
           active
@@ -130,9 +138,20 @@ export function StudioCreateFormatStep({ format, auxiliary, locale, onFormat, on
               {primaryFormats.map(renderFormatButton)}
             </div>
 
-            <p className="studio-create-format-description" role="status" aria-atomic="true">
-              {auxiliary ? `${bt(auxiliary.titleKo, auxiliary.titleEn)} · ${bt(auxiliary.descriptionKo, auxiliary.descriptionEn)}` : bt(format.descriptionKo, format.descriptionEn)}
-              {!auxiliary ? ` · ${(locale === "ko" ? format.outputsKo : format.outputsEn).slice(0, 2).join(" · ")}` : null}
+            <p
+              className="studio-create-format-description [word-break:keep-all]"
+              role="status"
+              aria-atomic="true"
+              data-testid={auxiliary ? undefined : "studio-format-starter-summary"}
+              data-starter-format={auxiliary ? undefined : starterBundle.formatId}
+              data-starter-canvas={auxiliary ? undefined : `${starterBundle.canvasWidth}x${starterBundle.canvasHeight}`}
+              data-starter-pen-width={auxiliary ? undefined : starterBundle.penWidth}
+              data-starter-balloon-font-size={auxiliary ? undefined : starterBundle.balloonFontSize}
+              data-starter-export-preset={auxiliary ? undefined : starterBundle.exportPresetId}
+            >
+              {auxiliary
+                ? `${bt(auxiliary.titleKo, auxiliary.titleEn)} · ${bt(auxiliary.descriptionKo, auxiliary.descriptionEn)}`
+                : locale === "ko" ? starterBundle.summaryKo : starterBundle.summaryEn}
             </p>
 
             {primaryAction}
