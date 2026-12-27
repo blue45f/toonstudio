@@ -3,10 +3,12 @@ import { Euler, MathUtils, Matrix4, Quaternion, SkinnedMesh, Vector3, type Objec
 import type { BgCustomModelInstance } from "../workspace/background-3d-model";
 import { solveTwoBoneTarget } from "../workspace/rig-two-bone-ik";
 import { createStudioBg3dThreePoseController } from "./studio-background-3d-rig";
-import { cloneStudioBg3dPoseRig } from "./studio-bg3d-pose-grounding";
+import { cloneStudioBg3dPoseRig, stageSoleLift } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dPoseLayer } from "./studio-bg3d-scene-document";
 import { planStagePairGaze } from "./studio-stage-guest-gaze";
+import { stageHighFiveMotions, type StageHighFiveMotion } from "./studio-stage-high-five-motion";
 import { highFiveClavicleYaw, highFivePalmYaw, highFiveShoulder, loweredHandDirection } from "./studio-stage-high-five-shoulder";
+import { stageLegSupport } from "./studio-stage-leg-support";
 import { findStageWebtoonSkin, measureStageWebtoonSoleY } from "./studio-stage-seat-support";
 
 export type StagePalmSide = "left" | "right";
@@ -155,6 +157,17 @@ function readRig(root: Object3D) {
     for (const i of vertices.feet) min = Math.min(min, skin.getVertexPosition(i, point).applyMatrix4(skin.matrixWorld).y);
     return min;
   };
+  function legs() {
+    // 팔만 움직이는 경우에는 하체를 읽거나 스킨 정점을 분류하지 않는다.
+    apply(undefined);
+    return (["Left", "Right"] as const).map(prefix => {
+      const thigh = prefix + "UpLeg", knee = prefix + "Leg", ankle = prefix + "Foot";
+      if (bone(ankle).parent !== bone(knee) || bone(knee).parent !== bone(thigh)) {
+        throw new Error("무릎과 발목 관절의 연결을 확인해 주세요.");
+      }
+      return { side: prefix === "Left" ? 1 : -1, thigh: joint(thigh), knee: joint(knee), ankle: joint(ankle), kneeName: knee };
+    });
+  }
   const restY = sole();
   const head = joint("Head");
   // 큰 머리와 앞머리까지 고려해 손목을 내밀 최소 거리를 정한다.
@@ -176,7 +189,7 @@ function readRig(root: Object3D) {
     }
   }
   if (!Number.isFinite(restY) || !Number.isFinite(headFront)) return null;
-  return { left: arm("Left"), right: arm("Right"), head, headFront, yaw, faceFront, restY, sole, apply, vertices, skin, bone,
+  return { left: arm("Left"), right: arm("Right"), head, headFront, yaw, faceFront, restY, sole, apply, vertices, skin, bone, legs,
     joints: controller.joints };
 }
 
@@ -220,14 +233,14 @@ function measure({ root, model, hand }: StagePalmActor) {
   const arm = rig[hand];
   const scale = model.scale[0];
   if (!(scale > 0) || !Number.isFinite(scale) || model.scale.some(v => v !== scale)) return null;
-  const floor = model.position[1] + (model.pose?.enabled ? rig.sole(model.pose) : rig.restY) * scale;
+  const floor = model.position[1] - stageSoleLift(model) + (model.pose?.enabled ? rig.sole(model.pose) : rig.restY) * scale;
   const y = floor - rig.restY * scale;
   const height = y + arm.shoulder.point.y * scale;
   const length = arm.reach * scale;
   const lift = arm.middle.length() * 0.68 * scale;
   const rest = rig[hand === "left" ? "right" : "left"];
   const kept = keepPose(rig, rest, model.pose);
-  return { rig, model, hand, arm, rest, kept, scale, y, height, length, lift };
+  return { rig, model, hand, arm, rest, kept, scale, y, height, length, lift, floor, soleLift: 0 };
 }
 type Actor = NonNullable<ReturnType<typeof measure>>;
 
@@ -300,6 +313,116 @@ function palmSurface(actor: Actor, wrist: Vector3, lift: number, cell: number, s
   return grid;
 }
 
+function bendLeg(side: number, angle: number, yaw: number, direction?: Vector3) {
+  const turn = new Quaternion().setFromAxisAngle(up, side * yaw).multiply(new Quaternion().setFromAxisAngle(lateral, angle));
+  return direction ? turn.multiply(new Quaternion().setFromUnitVectors(direction.normalize(), new Vector3(0, -1, 0))) : turn;
+}
+
+/** 올린 손과 반대편 무릎은 앞으로, 나머지 발끝은 뒤로 차서 공중 동작의 방향을 드러낸다. */
+function jumpToReach(actor: Actor, taller: Actor): Actor | null {
+  const { rig, scale, height, arm } = actor;
+  const joints: Changes = [];
+  for (const { side, thigh, knee, ankle } of rig.legs()) {
+    const high = side !== arm.side;
+    const hip = high ? bendLeg(side, -0.82, 0.19) : bendLeg(side, 0.22, 0.35);
+    const shin = high ? bendLeg(side, 0.56, 0.16) : bendLeg(side, 1.37, 0.06);
+    const foot = high ? bendLeg(side, 0.92, 0.2) : bendLeg(side, 1.92, 0.06);
+    write(joints, thigh, identity, hip);
+    write(joints, knee, hip, shin);
+    write(joints, ankle, shin, foot);
+  }
+  // 팔이 완전히 펴지기 전에 맞댈 수 있을 만큼만 뛴다. 각자의 바닥에서 재서 반복 실행 시 높이가 쌓이지 않는다.
+  const target = taller.height - taller.floor + taller.lift - 0.33 * taller.length;
+  const offset = target - (height - actor.floor + actor.lift + 0.6 * actor.length);
+  const soleLift = rig.sole({ enabled: true, weight: 1, joints }) - rig.restY + offset / scale;
+  if (!(offset > 0 && soleLift > 0 && soleLift < 1.5)) return null;
+  return { ...actor, y: actor.y + offset, height: height + offset, kept: [...actor.kept, ...joints], soleLift };
+}
+
+/** 앞발·뒷발 끝·무릎의 실제 표면을 같은 바닥에 맞춘다. 관절 중심은 신발 높이와 무릎 두께만큼 떠 있다. */
+function kneelToReach(actor: Actor, shorter: Actor): Actor | null {
+  const { rig, scale, height, arm } = actor;
+  const legs = rig.legs();
+  const front = legs.find(leg => leg.side === arm.side);
+  const rear = legs.find(leg => leg !== front);
+  if (!front || !rear) return null;
+  const high = shorter.height + Math.min(0.26, shorter.lift + shorter.length * 0.69 + actor.length * 0.37 - actor.lift);
+  const thighLength = rear.knee.point.distanceTo(rear.thigh.point);
+  const shin = rear.knee.point.distanceTo(rear.ankle.point);
+  if (!(thighLength > 0 && shin > 0)) return null;
+  // 뒷다리를 곧게 내릴 때도 무릎 표면이 닿을 만큼 골반을 낮춘 뒤 남은 차이를 관절 회전으로 흡수한다.
+  const drop = Math.max(rear.thigh.point.y - rig.restY - 1.042 * thighLength, (height - high) / scale);
+  let frontFloor = front.ankle.point.y - rig.restY;
+  let rearFloor = 0.17 / scale;
+  let contact = 0.062 / scale;
+  for (let i = 0; i < 5; i++) {
+    const joints: Changes = [];
+    for (const leg of legs) {
+      const { side, thigh, knee, ankle } = leg;
+      const upper = knee.point.clone().sub(thigh.point);
+      const lower = ankle.point.clone().sub(knee.point);
+      const first = leg === front;
+      const hip = thigh.point.y - rig.restY - drop;
+      const kneeHeight = first ? frontFloor + lower.length() * Math.cos(0.36) : contact;
+      const tilt = Math.acos(MathUtils.clamp((hip - kneeHeight) / upper.length(), -0.6, 0.9999));
+      const bend = first ? 0.36 : Math.acos(MathUtils.clamp((kneeHeight - rearFloor) / lower.length(), -0.6, 1));
+      const hipTurn = bendLeg(side, -tilt, first ? 0.46 : 0.18, upper);
+      const kneeTurn = bendLeg(side, bend, first ? 0.36 : -0.05, lower);
+      write(joints, thigh, identity, hipTurn);
+      write(joints, knee, hipTurn, kneeTurn);
+      write(joints, ankle, kneeTurn, bendLeg(side, first ? 0 : 1.92, first ? 0.32 : 0));
+    }
+    const pose = { enabled: true, weight: 1, joints };
+    rig.apply(pose);
+    const expected = rig.restY + drop;
+    const center = rig.bone(rear.kneeName).getWorldPosition(new Vector3());
+    const toe = expected - stageLegSupport(rig.skin, front.side);
+    const heel = expected - stageLegSupport(rig.skin, rear.side);
+    const knee = expected - stageLegSupport(rig.skin, rear.side, { center, shin });
+    const error = Math.max(Math.abs(toe), Math.abs(heel), Math.abs(knee)) * scale;
+    if (!Number.isFinite(error)) return null;
+    if (error < 0.0006) {
+      const offset = scale * (rig.restY - rig.sole(pose));
+      if (Math.abs(offset + drop * scale) > 0.002) return null;
+      return { ...actor, y: actor.y + offset, height: height + offset, kept: [...actor.kept, ...joints] };
+    }
+    frontFloor += toe;
+    rearFloor += heel;
+    contact += knee;
+  }
+  return null;
+}
+
+function contactHeight(a: Actor, b: Actor) {
+  const desired = (a.height + b.height) / 2 + 0.39 * (a.length + b.length) / 2;
+  const target = Math.min(desired, a.height + a.lift + a.length * 0.72, b.height + b.lift + b.length * 0.72);
+  return target < Math.max(a.height + a.lift - 0.42 * a.length, b.height + b.lift - 0.42 * b.length) ? null : target;
+}
+
+function alignHeight(
+  actors: readonly [StagePalmActor, StagePalmActor], first: Actor, second: Actor, motion?: StageHighFiveMotion,
+) {
+  const standing = contactHeight(first, second);
+  if (standing !== null && !motion) return { a: first, b: second, contactY: standing };
+  // 높이가 다른 단이나 별도 받침 위에 선 배역은 바닥을 임의로 옮기지 않는다.
+  if (Math.abs(first.floor - second.floor) > 0.02) return null;
+  const options = stageHighFiveMotions(...actors);
+  if (!options || (motion && !options[motion])) return null;
+  const [tall, short] = options.firstTaller ? [first, second] : [second, first];
+  if (tall.height <= short.height) return null;
+  const lowered = options.kneel && motion !== "jump" ? kneelToReach(tall, short) : null;
+  if (lowered) {
+    const contactY = contactHeight(lowered, short);
+    if (contactY !== null) return options.firstTaller ? { a: lowered, b: short, contactY } : { a: short, b: lowered, contactY };
+  }
+  if (motion === "kneel" || !options.jump) return null;
+  const lifted = jumpToReach(short, tall);
+  if (!lifted) return null;
+  const contactY = contactHeight(tall, lifted);
+  if (contactY === null) return null;
+  return options.firstTaller ? { a: tall, b: lifted, contactY } : { a: lifted, b: tall, contactY };
+}
+
 function poseActor(actor: Actor, other: Actor, contactY: number, yaw: number, cell: number, sign: number, closing = 0) {
   const { rig, arm, rest, kept, scale, hand, height, lift, length, y } = actor;
   // 키가 작은 쪽은 쇄골도 들어 올리고, 큰 쪽은 손목을 살짝 앞으로 숙인다.
@@ -335,7 +458,7 @@ function poseActor(actor: Actor, other: Actor, contactY: number, yaw: number, ce
   const down = loweredHandDirection(rest.side);
   setArm(joints, rest, new Vector3(0.24 * rest.side, -1, -0.05), down,
     basis(down, new Vector3(-rest.side, 0, 0)).multiply(rest.palm), opposite);
-  const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
+  const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints, soleLift: actor.soleLift });
   if (!pose || pose.joints.length !== joints.length) return null;
   rig.apply(pose);
   wrist.add(shift);
@@ -357,7 +480,7 @@ function facingPartner(actor: Actor, model: BgCustomModelInstance, delta: Vector
   );
   const joints = [...(model.pose?.joints ?? [])];
   write(joints, head, identity, new Quaternion().setFromEuler(turn));
-  const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints });
+  const pose = normalizeStudioBg3dPoseLayer({ enabled: true, weight: 1, joints, soleLift: actor.soleLift });
   return pose?.joints.length === joints.length ? { ...model, pose } : null;
 }
 
@@ -388,13 +511,14 @@ export function planStagePairedPalms(
   actors: readonly [StagePalmActor, StagePalmActor],
   center: readonly [number, number],
   yaw: number,
+  motion?: StageHighFiveMotion,
 ): readonly [BgCustomModelInstance, BgCustomModelInstance] | null {
   try {
-    const a = measure(actors[0]), b = measure(actors[1]);
-    if (!a || !b || !Number.isFinite(yaw) || !center.every(Number.isFinite)) return null;
-    const desired = (a.height + b.height) / 2 + 0.39 * (a.length + b.length) / 2;
-    const contactY = Math.min(desired, a.height + a.lift + a.length * 0.72, b.height + b.lift + b.length * 0.72);
-    if (contactY < Math.max(a.height + a.lift - 0.42 * a.length, b.height + b.lift - 0.42 * b.length)) return null;
+    const onePose = measure(actors[0]), otherPose = measure(actors[1]);
+    if (!onePose || !otherPose || !Number.isFinite(yaw) || !center.every(Number.isFinite)) return null;
+    const alignedHeight = alignHeight(actors, onePose, otherPose, motion);
+    if (!alignedHeight) return null;
+    const { a, b, contactY } = alignedHeight;
     const cell = Math.max(a.lift, b.lift) / 24;
     // 원고의 위치·방향은 마지막에 적용해 같은 포즈를 다시 풀 때 시선에 미세한 오차가 쌓이지 않게 한다.
     let left = poseActor(a, b, contactY, 0, cell, 1), right = poseActor(b, a, contactY, Math.PI, cell, -1);
