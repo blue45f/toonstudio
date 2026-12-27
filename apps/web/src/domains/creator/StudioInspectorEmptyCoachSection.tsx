@@ -1,7 +1,14 @@
 import { Compass, ImagePlus, PenTool } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useStudioCanvasStartDockExpanded } from "./canvas/studio-canvas-start-dock-state";
+import { useStudioCanvasFocusMode } from "./studio-shell/studio-canvas-focus-mode";
+import {
+  consumeStudioFormatStarterPenWidth,
+  readStudioFormatStarterBundle,
+  type StudioFormatStarterBundle,
+} from "./studio-shell/studio-workflow-stage-desk";
+import { StudioWorkflowStageSwitcher } from "./studio-shell/StudioWorkflowStageSwitcher";
 import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -20,11 +27,16 @@ export function StudioInspectorEmptyCoachSection({
     openFeatureTutorial,
     setUnselectedImageToolsVisible,
     setEyedropperActive,
+    setStrokeWidth,
     unselectedImageToolsVisible,
   } = model;
   const imageEditButtonRef = useRef<HTMLButtonElement>(null);
   const previousImageToolsVisibleRef = useRef(unselectedImageToolsVisible);
   const startDockExpanded = useStudioCanvasStartDockExpanded();
+  const { isFocusMode } = useStudioCanvasFocusMode();
+  const [starterBundle, setStarterBundle] = useState<StudioFormatStarterBundle | null>(
+    () => readStudioFormatStarterBundle(),
+  );
 
   useEffect(() => {
     const wasVisible = previousImageToolsVisibleRef.current;
@@ -40,6 +52,7 @@ export function StudioInspectorEmptyCoachSection({
 
   return (
     <>
+      {!isFocusMode ? <StudioWorkflowStageSwitcher model={model} /> : null}
       {inspectorContentMode === "empty" && !unselectedImageToolsVisible && !startDockExpanded && (
         <div
           data-testid="studio-inspector-empty-coach"
@@ -54,6 +67,14 @@ export function StudioInspectorEmptyCoachSection({
               <span>{bt("선택", "Select")}</span>
             </div>
           </div>
+          {starterBundle ? (
+            <p
+              data-testid="studio-starter-bundle-notice"
+              className="mt-2 text-xs text-fg-2 [word-break:keep-all]"
+            >
+              {bt(starterBundle.summaryKo, starterBundle.summaryEn)}
+            </p>
+          ) : null}
           <div className="mt-2.5 grid grid-cols-2 gap-1.5">
             <button
               type="button"
@@ -62,6 +83,11 @@ export function StudioInspectorEmptyCoachSection({
               data-inspector-control-id="coach.pen"
               className="flex min-h-11 items-center gap-2 rounded-lg border border-accent/40 bg-accent-soft px-2.5 py-2 text-left text-xs font-semibold text-fg transition-colors hover:border-accent/70"
               onClick={() => {
+                const presetPenWidth = consumeStudioFormatStarterPenWidth();
+                if (presetPenWidth !== null && typeof setStrokeWidth === "function") {
+                  setStrokeWidth(presetPenWidth);
+                  setStarterBundle(readStudioFormatStarterBundle());
+                }
                 activateCanvasTool("draw", "pen");
                 setEyedropperActive(false);
                 announceDrawingShortcut(bt("펜 · 캔버스에 바로 그려 보세요", "Pen · draw right on the canvas"));
