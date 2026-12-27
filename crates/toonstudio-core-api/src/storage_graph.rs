@@ -29,8 +29,42 @@ pub(crate) fn canonicalize_json(val: &Value) -> Value {
     }
 }
 
+fn write_canonical_json(out: &mut Vec<u8>, val: &Value) {
+    match val {
+        Value::Object(map) => {
+            let mut entries: Vec<(&str, &Value)> =
+                map.iter().map(|(k, v)| (k.as_str(), v)).collect();
+            entries.sort_unstable_by(|a, b| a.0.cmp(b.0));
+            out.push(b'{');
+            for (idx, (k, v)) in entries.into_iter().enumerate() {
+                if idx > 0 {
+                    out.push(b',');
+                }
+                let _ = serde_json::to_writer(&mut *out, k);
+                out.push(b':');
+                write_canonical_json(out, v);
+            }
+            out.push(b'}');
+        }
+        Value::Array(arr) => {
+            out.push(b'[');
+            for (idx, item) in arr.iter().enumerate() {
+                if idx > 0 {
+                    out.push(b',');
+                }
+                write_canonical_json(out, item);
+            }
+            out.push(b']');
+        }
+        other => {
+            let _ = serde_json::to_writer(out, other);
+        }
+    }
+}
+
 pub(crate) fn request_hash(val: &Value) -> String {
-    let serialized = serde_json::to_vec(&canonicalize_json(val)).unwrap_or_default();
+    let mut serialized = Vec::with_capacity(256);
+    write_canonical_json(&mut serialized, val);
     sha256_hex(&serialized)
 }
 
@@ -88,10 +122,11 @@ pub(crate) fn check_receipt(
 }
 
 pub(crate) fn parse_blob_refs(raw: Option<&Value>) -> Vec<StudioBlobCommitRef> {
+    use serde::Deserialize;
     raw.and_then(Value::as_array)
         .map(|arr| {
             arr.iter()
-                .filter_map(|item| serde_json::from_value::<StudioBlobCommitRef>(item.clone()).ok())
+                .filter_map(|item| StudioBlobCommitRef::deserialize(item).ok())
                 .collect()
         })
         .unwrap_or_default()
@@ -234,7 +269,6 @@ pub(crate) fn create_artifact(
     let proj = g
         .projects
         .get(project_id)
-        .cloned()
         .ok_or_else(|| StorageError::NotFound("project".into()))?;
     if proj.owner_user_id != actor {
         return Err(StorageError::Forbidden("studio_project_forbidden".into()));
@@ -498,19 +532,20 @@ pub(crate) fn commit_revision(
     let mut g = lock
         .write()
         .map_err(|_| StorageError::Unavailable("lock".into()))?;
-    let artifact = g
-        .artifacts
-        .get(artifact_id)
-        .cloned()
-        .ok_or_else(|| StorageError::NotFound("artifact".into()))?;
-    let proj = g
-        .projects
-        .get(&artifact.project_id)
-        .cloned()
-        .ok_or_else(|| StorageError::NotFound("project".into()))?;
-    if proj.owner_user_id != actor {
-        return Err(StorageError::Forbidden("studio_project_forbidden".into()));
-    }
+    let artifact_head_rev = {
+        let artifact = g
+            .artifacts
+            .get(artifact_id)
+            .ok_or_else(|| StorageError::NotFound("artifact".into()))?;
+        let proj = g
+            .projects
+            .get(&artifact.project_id)
+            .ok_or_else(|| StorageError::NotFound("project".into()))?;
+        if proj.owner_user_id != actor {
+            return Err(StorageError::Forbidden("studio_project_forbidden".into()));
+        }
+        artifact.head_revision_id.clone()
+    };
     let idem_hash = sha256_hex(idempotency_key.as_bytes());
     let req_hash = request_hash(
         &json!({ "artifactId": artifact_id, "expectedHeadRevisionId": expected_head, "input": input }),
@@ -518,8 +553,8 @@ pub(crate) fn commit_revision(
     if let Some(replayed) = check_receipt(&g, artifact_id, actor, &idem_hash, &req_hash)? {
         return Ok(replayed);
     }
-    if artifact.head_revision_id != expected_head {
-        let cur = g.revisions.get(&artifact.head_revision_id);
+    if artifact_head_rev != expected_head {
+        let cur = g.revisions.get(&artifact_head_rev);
         let current_obj = cur.map(|r| {
             json!({
                 "revisionId": r.id,
@@ -535,7 +570,7 @@ pub(crate) fn commit_revision(
             code: "studio_revision_conflict".into(),
             message: "studio_revision_conflict".into(),
             details: Some(json!({
-                "currentRevisionId": artifact.head_revision_id,
+                "currentRevisionId": artifact_head_rev,
                 "current": current_obj,
             })),
         });
@@ -559,13 +594,18 @@ pub(crate) fn commit_revision(
         .get("command")
         .and_then(Value::as_object)
         .ok_or_else(|| StorageError::BadRequest("command is required".into()))?;
-    let cmd_scope = cmd.get("scope").cloned().unwrap_or(Value::Null);
-    if !scope_contains(&artifact.scope, &cmd_scope) {
+    let cmd_scope_ref = cmd.get("scope").unwrap_or(&Value::Null);
+    let scope_ok = g
+        .artifacts
+        .get(artifact_id)
+        .is_some_and(|a| scope_contains(&a.scope, cmd_scope_ref));
+    if !scope_ok {
         return Err(StorageError::Unprocessable {
             code: "studio_invariant_violation".into(),
             message: "scope_outside_artifact".into(),
         });
     }
+    let cmd_scope = cmd_scope_ref.clone();
     if kind != "approved" && !parent_ids.iter().any(|p| p == expected_head) {
         return Err(StorageError::Unprocessable {
             code: "studio_invariant_violation".into(),
@@ -630,16 +670,16 @@ pub(crate) fn commit_revision(
     } else {
         expected_head.to_string()
     };
-    let next_approved = if kind == "approved" {
-        Some(revision_id.clone())
-    } else {
-        artifact.approved_revision_id.clone()
-    };
-    if let Some(a) = g.artifacts.get_mut(artifact_id) {
-        a.head_revision_id = next_head.clone();
-        a.approved_revision_id = next_approved.clone();
+    let next_approved = if let Some(a) = g.artifacts.get_mut(artifact_id) {
+        a.head_revision_id.clone_from(&next_head);
+        if kind == "approved" {
+            a.approved_revision_id = Some(revision_id.clone());
+        }
         a.updated_at = format_iso8601_utc(unix_timestamp_ms());
-    }
+        a.approved_revision_id.clone()
+    } else {
+        None
+    };
     let response = json!({
         "artifactId": artifact_id,
         "revisionId": revision_id,

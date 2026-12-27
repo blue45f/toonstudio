@@ -388,6 +388,9 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
             .active_txns
             .get(&tid)
             .ok_or(ToonDbError::NoActiveTransaction)?;
+        if active.staged_rows.is_empty() {
+            return Ok((active.snapshot.clone(), Vec::new()));
+        }
         let staged = active
             .staged_rows
             .iter()
@@ -443,15 +446,18 @@ impl<D: PageDevice, W: WalJournalStore> MvccStorageEngine<D, W> {
         index_idx: usize,
         bounds: &ScanBounds,
     ) -> Result<Vec<TableScanRow>, ToonDbError> {
-        let Some(schema) = self.get_table(txn_id, table).cloned() else {
-            return Ok(Vec::new());
+        let (schema, idx_schema) = {
+            let Some(schema_ref) = self.get_table(txn_id, table) else {
+                return Ok(Vec::new());
+            };
+            let Some(idx_ref) = schema_ref.indexes.get(index_idx) else {
+                return self.scan_table_rows(txn_id, table);
+            };
+            if idx_ref.root_page == 0 || !self.is_index_visible_for_txn(txn_id, idx_ref) {
+                return self.scan_table_rows(txn_id, table);
+            }
+            (schema_ref.clone(), idx_ref.clone())
         };
-        let Some(idx_schema) = schema.indexes.get(index_idx).cloned() else {
-            return self.scan_table_rows(txn_id, table);
-        };
-        if idx_schema.root_page == 0 || !self.is_index_visible_for_txn(txn_id, &idx_schema) {
-            return self.scan_table_rows(txn_id, table);
-        }
         let tbl_lower = normalize_table_name(table);
         let (snapshot, staged_for_tbl) =
             self.snapshot_and_staged_for_table(txn_id, tbl_lower.as_ref(), None, None)?;

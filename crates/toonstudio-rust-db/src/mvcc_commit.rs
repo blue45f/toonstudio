@@ -20,17 +20,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(crate) type TableStagedRow = (Vec<u8>, Option<Vec<DbValue>>);
 pub(crate) type VisibleScanRow = (Vec<u8>, Vec<DbValue>);
 
-struct PreparedCommitRow {
-    pk_bytes: Vec<u8>,
-    old_row: Option<Vec<DbValue>>,
-    new_row: Option<Vec<DbValue>>,
-    versions: Vec<MvccVersionEntry>,
-}
-
 pub(crate) fn append_mvcc_version_bytes(
     versions: &mut Vec<MvccVersionEntry>,
     txn_id: TxnId,
-    row_opt: Option<Vec<DbValue>>,
+    row_opt: Option<&[DbValue]>,
     has_concurrent_readers: bool,
 ) -> Result<Vec<u8>, ToonDbError> {
     if let Some(last) = versions.last_mut() {
@@ -43,7 +36,7 @@ pub(crate) fn append_mvcc_version_bytes(
             xmin: txn_id,
             xmax: None,
             deleted: false,
-            row_bytes: encode_row(&row)?,
+            row_bytes: encode_row(row)?,
         },
         None => MvccVersionEntry {
             xmin: txn_id,
@@ -117,8 +110,12 @@ pub(crate) fn commit_table_rows_fast_no_index<D: PageDevice>(
         } else {
             Vec::new()
         };
-        let encoded =
-            append_mvcc_version_bytes(&mut versions, txn_id, row_opt, has_concurrent_readers)?;
+        let encoded = append_mvcc_version_bytes(
+            &mut versions,
+            txn_id,
+            row_opt.as_deref(),
+            has_concurrent_readers,
+        )?;
         cur_root = PagedBTree::put(pager, cur_root, key.into_vec(), &encoded)?;
     }
     Ok(cur_root)
@@ -135,7 +132,8 @@ pub(crate) fn commit_table_rows_with_indexes<D: PageDevice>(
     if schema.root_page == 0 {
         schema.root_page = PagedBTree::create_empty(pager)?;
     }
-    let mut prepared: Vec<PreparedCommitRow> = Vec::with_capacity(tbl_rows.len());
+    let mut changes: Vec<StagedIndexRowChange> = Vec::with_capacity(tbl_rows.len());
+    let mut row_versions: Vec<Vec<MvccVersionEntry>> = Vec::with_capacity(tbl_rows.len());
     for (pk_bytes, row_opt) in tbl_rows {
         let key = SmallRowKey::for_pk(&pk_bytes);
         let versions =
@@ -149,29 +147,19 @@ pub(crate) fn commit_table_rows_with_indexes<D: PageDevice>(
             .filter(|v| !v.deleted && v.xmax.is_none())
             .map(|v| decode_row(&v.row_bytes))
             .transpose()?;
-        prepared.push(PreparedCommitRow {
-            pk_bytes,
-            old_row,
-            new_row: row_opt,
-            versions,
-        });
+        changes.push((pk_bytes, old_row, row_opt));
+        row_versions.push(versions);
     }
-    let changes: Vec<StagedIndexRowChange> = prepared
-        .iter()
-        .map(|r| (r.pk_bytes.clone(), r.old_row.clone(), r.new_row.clone()))
-        .collect();
     verify_commit_unique_indexes(pager, schema, &changes)?;
 
-    for PreparedCommitRow {
-        pk_bytes,
-        new_row: row_opt,
-        mut versions,
-        ..
-    } in prepared
-    {
-        let encoded =
-            append_mvcc_version_bytes(&mut versions, txn_id, row_opt, has_concurrent_readers)?;
-        let key = SmallRowKey::for_pk(&pk_bytes);
+    for ((pk_bytes, _, new_row), mut versions) in changes.iter().zip(row_versions) {
+        let encoded = append_mvcc_version_bytes(
+            &mut versions,
+            txn_id,
+            new_row.as_deref(),
+            has_concurrent_readers,
+        )?;
+        let key = SmallRowKey::for_pk(pk_bytes);
         schema.root_page = PagedBTree::put(pager, schema.root_page, key.into_vec(), &encoded)?;
     }
     apply_table_index_changes(pager, schema, &changes, txn_id, has_concurrent_readers)?;
@@ -229,13 +217,15 @@ pub(crate) fn apply_staged_tables_and_rows<D: PageDevice>(
             continue;
         }
 
-        let was_staged = changed_schemas.contains_key(&tbl_lower);
-        let mut schema = match changed_schemas.remove(&tbl_lower) {
-            Some(s) => s,
-            None => schemas
-                .get(&tbl_lower)
-                .cloned()
-                .ok_or_else(|| ToonDbError::UnknownTable(tbl_lower.clone()))?,
+        let (was_staged, mut schema) = match changed_schemas.remove(&tbl_lower) {
+            Some(s) => (true, s),
+            None => (
+                false,
+                schemas
+                    .get(&tbl_lower)
+                    .cloned()
+                    .ok_or_else(|| ToonDbError::UnknownTable(tbl_lower.clone()))?,
+            ),
         };
         commit_table_rows_with_indexes(
             pager,
