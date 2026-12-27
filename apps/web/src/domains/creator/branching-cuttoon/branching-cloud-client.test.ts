@@ -18,7 +18,7 @@ function graph(): BranchingCuttoonGraph {
 
 describe("branching-cloud-client HTTP 계약", () => {
   it("비인증 공개 읽기는 credentials: omit 으로 호출한다", async () => {
-    const fetchImpl = vi.fn(async () =>
+    const fetchImpl = vi.fn<typeof fetch>(async () =>
       new Response(
         JSON.stringify({
           graphId: "pub-1",
@@ -32,18 +32,18 @@ describe("branching-cloud-client HTTP 계약", () => {
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
     );
-    const client = createBranchingCloudClient(fetchImpl as never);
+    const client = createBranchingCloudClient(fetchImpl);
     const res = await client.getPublicGraph("pub-1");
     expect(res.ok).toBe(true);
     expect(fetchImpl.mock.calls[0]?.[1]).toMatchObject({ credentials: "omit", method: "GET" });
   });
 
   it("413·400(public)·409(public_id_taken) 코드를 구분해 반환한다", async () => {
-    const fetchImpl = vi.fn()
+    const fetchImpl = vi.fn<typeof fetch>()
       .mockResolvedValueOnce(new Response(JSON.stringify({}), { status: 413 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ code: "public_graph_validation_failed", errorCount: 2 }), { status: 400 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ code: "public_graph_id_taken" }), { status: 409 }));
-    const client = createBranchingCloudClient(fetchImpl as never);
+    const client = createBranchingCloudClient(fetchImpl);
     const input = { graphId: "g1", title: "테스트", expectedRevision: 0, visibility: "public" as const, graph: fromCuttoonGraph(graph()) };
 
     expect(await client.saveGraph(input)).toEqual({ ok: false, code: "too-large" });

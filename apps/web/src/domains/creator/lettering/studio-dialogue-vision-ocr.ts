@@ -9,6 +9,7 @@
 import { z } from "zod";
 
 import { assistMessageText } from "@/shared/ai/assist/assist-bridge";
+import { ASSIST_DEFAULT_MODEL_ID } from "@/shared/ai/assist/assist-models";
 import { managedAssistRoute } from "@/shared/ai/assist/assist-route";
 import { assistCreate, type AssistCallRoute } from "@/shared/ai/assist/assist-transport";
 import { UserAiTransportError } from "@/shared/ai/user-ai-transport-error";
@@ -277,6 +278,9 @@ export async function recognizeDialogueImageWithVisionOcr(
   }
 
   const route = (deps.getRoute ?? managedAssistRoute)();
+  const model = "model" in route && typeof route.model === "string" && route.model.trim().length > 0
+    ? route.model
+    : ASSIST_DEFAULT_MODEL_ID;
   const callAssist = deps.callAssist ?? assistCreate;
 
   let message;
@@ -284,7 +288,7 @@ export async function recognizeDialogueImageWithVisionOcr(
     message = await callAssist(
       route,
       {
-        model: route.model,
+        model,
         max_tokens: VISION_OCR_MAX_OUTPUT_TOKENS,
         system: "당신은 웹툰·만화 이미지에서 보이는 원문 글자만 JSON으로 옮기는 OCR 도구입니다. 추측하거나 번역하지 마세요.",
         messages: [

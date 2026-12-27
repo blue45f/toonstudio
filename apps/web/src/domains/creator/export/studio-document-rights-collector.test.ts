@@ -23,7 +23,7 @@ function createMemoryKv(): StudioAsyncKeyValueStore {
   return {
     get: async (key) => data.get(key) ?? null,
     set: async (key, value) => { data.set(key, value); },
-    remove: async (key) => { data.delete(key); },
+    delete: async (key) => { data.delete(key); },
   };
 }
 
@@ -40,8 +40,8 @@ function makePage(elements: PageState["elements"]): PageState {
 function makeMetadataEntry(id: string, spdx: string): AssetMetadataIR {
   return {
     id,
-    displayName: `레지스트리 소재 (${spdx})`,
-    kind: "texture",
+    name: `레지스트리 소재 (${spdx})`,
+    kind: "image-material",
     license: { spdx },
     provenance: {
       importer: "test-importer",

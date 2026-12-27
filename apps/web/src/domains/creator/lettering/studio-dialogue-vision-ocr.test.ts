@@ -22,7 +22,21 @@ function messageWithText(text: string, stopReason: Anthropic.Message["stop_reaso
     content: [{ type: "text", text, citations: null }],
     stop_reason: stopReason,
     stop_sequence: null,
-    usage: { input_tokens: 10, output_tokens: 20, cache_creation_input_tokens: 0, cache_read_input_tokens: 0, server_tool_use: null, service_tier: null },
+    container: null,
+    diagnostics: null,
+    stop_details: null,
+    usage: {
+      input_tokens: 10,
+      output_tokens: 20,
+      cache_creation: null,
+      cache_creation_input_tokens: 0,
+      cache_read_input_tokens: 0,
+      inference_geo: null,
+      output_tokens_details: null,
+      server_tool_use: null,
+      service_tier: null,
+      speed: null,
+    },
   };
 }
 

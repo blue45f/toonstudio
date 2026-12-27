@@ -49,9 +49,17 @@ export function createStudioAgentAccountTransport(input: {
           connectionLabel: String(args.connectionLabel ?? "연결 상태 미확인"),
           connectionOk: args.connectionOk === true,
         });
+        const summaryKo = `${result.preflight.processingRoute} · ${result.preflight.costCategory} · ${result.safety.summaryKo}`;
+        if (result.safety.verdict === "blocked") {
+          return {
+            ok: false,
+            code: "preflight_blocked",
+            messageKo: summaryKo,
+          };
+        }
         return {
-          ok: result.safety.verdict !== "blocked",
-          summaryKo: `${result.preflight.processingRoute} · ${result.preflight.costCategory} · ${result.safety.summaryKo}`,
+          ok: true,
+          summaryKo,
           diffLines: [
             `외부 전송: ${result.preflight.externalTransfer ? "실행 시 있음" : "없음"}`,
             `원본 보호: ${result.preflight.sourceNonDestructivePolicy}`,

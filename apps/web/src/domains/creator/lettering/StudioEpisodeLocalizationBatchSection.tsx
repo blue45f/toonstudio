@@ -200,7 +200,10 @@ export function StudioEpisodeLocalizationBatchSection({
       import("../ai/studio-ai-client-lazy"),
       import("../ai/studio-ai-settings"),
     ]);
-    const settings = loadStudioAiSessionSettings();
+    const settings = loadStudioAiSessionSettings(
+      typeof window === "undefined" ? null : window.sessionStorage,
+      typeof window === "undefined" ? null : window.localStorage,
+    );
     const transport = isStudioAiConfigured(settings) ? { mode: "byok" as const, signal: req.signal } : { mode: "server" as const, signal: req.signal };
     const res = await translateDialogueBatch(
       settings,

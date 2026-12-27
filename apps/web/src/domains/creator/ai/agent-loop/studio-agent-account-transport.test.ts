@@ -49,6 +49,7 @@ describe("studio-agent-account-transport save_story (expectedRevision === 0)", (
     });
 
     expect(result.ok).toBe(true);
+    if (!result.ok) return;
     expect(result.savedRevision).toBe(1);
     expect(captured).toBeDefined();
     expect(captured?.version).toBe(1);
@@ -92,7 +93,7 @@ describe("studio-agent-account-transport save_story (expectedRevision === 0)", (
       signal: new AbortController().signal,
     });
     expect(badStyle.ok).toBe(false);
-    expect(badStyle.code).toBe("invalid_creation_settings");
+    if (!badStyle.ok) expect(badStyle.code).toBe("invalid_creation_settings");
 
     const badLang = await transport.invoke({
       toolName: "studio.account.save_story",
@@ -109,7 +110,7 @@ describe("studio-agent-account-transport save_story (expectedRevision === 0)", (
       signal: new AbortController().signal,
     });
     expect(badLang.ok).toBe(false);
-    expect(badLang.code).toBe("invalid_creation_settings");
+    if (!badLang.ok) expect(badLang.code).toBe("invalid_creation_settings");
     expect(createSession).not.toHaveBeenCalled();
   });
 });

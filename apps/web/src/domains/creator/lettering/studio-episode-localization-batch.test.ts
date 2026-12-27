@@ -44,7 +44,7 @@ function samplePages(): DialogueTranslatePageLike[] {
           textFill: "#111111",
           tail: "left",
           tailAnchorPoint: { x: 160, y: 420 },
-          extraTails: [{ direction: "bottom", ratio: 0.72, height: 32 }],
+          extraTails: [{ direction: "bottom", ratio: 0.72, length: 32, base: 18, side: "center" }],
           extraTailAnchorPoints: [{ x: 320, y: 430 }],
         },
         {

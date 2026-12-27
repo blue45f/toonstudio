@@ -108,8 +108,8 @@ function classifyLicenseString(raw: string): {
 }
 
 function mapMetadataKindToCategory(kind: AssetMetadataIR["kind"]): RightsBomAssetCategory {
-  if (kind === "brush" || kind === "brush-tip") return "brush";
-  if (kind === "texture" || kind === "pattern") return "texture";
+  if (kind === "brush-program" || kind === "brush-stamp-fragment" || kind === "brush-tip") return "brush";
+  if (kind === "image-material" || kind === "gradient-material" || kind === "screen-tone") return "texture";
   return "prop";
 }
 
@@ -177,11 +177,12 @@ function addSerialRecord(map: Map<string, DocumentRightsBomAsset>, meta: SerialR
 
 function addBundleCredit(map: Map<string, DocumentRightsBomAsset>, credit: NonNullable<ImageEl["bundleSourceCredit"]>, name: string | undefined, category: RightsBomAssetCategory, cutId: string): void {
   const classified = classifyLicenseString(credit.licenseId || credit.licenseName);
-  const commercialAllowed = credit.commercialUse === "allowed" && credit.status === "verified" && classified.commercialAllowed;
+  const statusVerified = credit.status === "licensed" || credit.status === "public-domain";
+  const commercialAllowed = credit.commercialUse && statusVerified && classified.commercialAllowed;
   pushOrMerge(map, {
     assetId: credit.assetId, name: name?.trim() || credit.licenseName, category,
     licenseCode: commercialAllowed ? classified.licenseCode : classified.commercialAllowed ? "UNKNOWN" : classified.licenseCode,
-    rawLicenseCode: credit.licenseId || credit.licenseName, commercialAllowed, verified: credit.status === "verified" && classified.verified,
+    rawLicenseCode: credit.licenseId || credit.licenseName, commercialAllowed, verified: statusVerified && classified.verified,
     usedInCutIds: [cutId], attributionText: `${credit.provider} — ${credit.sourceUrl}`,
     sourceOrigin: `번들 출처 원장(${credit.ledgerPackId})`, collectedFrom: "page-element",
   });
@@ -262,7 +263,7 @@ function collectMetadataEntry(map: Map<string, DocumentRightsBomAsset>, entry: A
   const spdx = entry.license?.spdx ?? "";
   const classified = classifyLicenseString(spdx);
   pushOrMerge(map, {
-    assetId: entry.id, name: entry.displayName, category: mapMetadataKindToCategory(entry.kind),
+    assetId: entry.id, name: entry.name, category: mapMetadataKindToCategory(entry.kind),
     licenseCode: classified.licenseCode, rawLicenseCode: spdx || "UNKNOWN", commercialAllowed: classified.commercialAllowed,
     verified: classified.verified, usedInCutIds, attributionText: entry.license?.attribution,
     sourceOrigin: entry.provenance?.sourceFileName ? `에셋 메타데이터 레지스트리(${entry.provenance.sourceFileName})` : "에셋 메타데이터 레지스트리",
