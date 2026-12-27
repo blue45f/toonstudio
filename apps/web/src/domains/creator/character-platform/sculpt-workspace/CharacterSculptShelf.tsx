@@ -31,6 +31,7 @@ import {
   pushCharacterShaperKeyLayer,
 } from "./character-sculpt-ui-model";
 import { CharacterShaperGenreStarters } from "./CharacterSculptGenreStarters";
+import { CharacterRoleLooks } from "./CharacterRoleLooks";
 import { CharacterSlotCard } from "./CharacterSlotCard";
 import { useCharacterPresetInteraction } from "./useCharacterPresetInteraction";
 import { useCharacterShaperFavorites } from "./useCharacterSculptFavorites";
@@ -283,6 +284,8 @@ function CharacterShaperShelfContent({
         </div>
       </div>
       <div ref={listRef} data-character-shelf-list="" className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+        {!filtering && (slot === "face-shape" || slot === "body" || slot === "hair" || hasExperimentalGarments)
+          ? <CharacterRoleLooks binding={binding} disabled={lockReason !== null} /> : null}
         <div id={filtersId} hidden={!showDiscoveryTools} className="px-3 pb-2">
         {phone && posePicker}
         {hasExperimentalGarments ? (
