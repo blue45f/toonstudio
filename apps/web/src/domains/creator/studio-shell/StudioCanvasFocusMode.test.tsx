@@ -6,6 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useI18n } from "@/shared/lib/i18n";
 
 import {
+  getStudioRecentColorsSnapshot,
+  resetStudioRecentColorsBridgeForTests,
+} from "../workspace/recent-colors-bridge";
+import { StudioColorWorkspaceProvider } from "../color/StudioColorWorkspaceContext";
+import {
   installStudioCommandExecutionBindings,
   resetStudioCommandExecutionBindingsForTests,
 } from "../hardware/command-execution-registry";
@@ -93,6 +98,7 @@ afterEach(() => {
   document.documentElement.removeAttribute("data-studio-canvas-focus-mode");
   resetStudioCommandExecutionBindingsForTests();
   resetStudioReliabilityStatus();
+  resetStudioRecentColorsBridgeForTests();
   vi.restoreAllMocks();
 });
 
@@ -433,5 +439,109 @@ describe("StudioSelectionContextBar compact floating pill", () => {
       if (prevWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", prevWidth);
       if (prevHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", prevHeight);
     }
+  });
+});
+
+describe("StudioFocusQuickPalette", () => {
+  it("opens on active Pen re-click, renders 6 warm inks, 3 strokes, and 3 bubbles with >=44px targets, wires live controls, and restores focus on Escape", async () => {
+    resetStudioRecentColorsBridgeForTests();
+    const onPrimaryChange = vi.fn();
+    const onSizeChip = vi.fn();
+    const onShoutVariant = vi.fn();
+    const onPen = vi.fn();
+    const onBubble = vi.fn();
+
+    render(
+      <StudioColorWorkspaceProvider
+        value={{
+          ownerKey: "doc-1",
+          selectionKey: "sel-1",
+          primary: "#16100c",
+          secondary: "#ffffff",
+          elements: [],
+          pinned: false,
+          isMobile: false,
+          onPrimaryChange,
+          onSecondaryChange: vi.fn(),
+          onPinnedChange: vi.fn(),
+          onRevealDock: vi.fn(),
+          onBeforePopupOpen: vi.fn(),
+        }}
+      >
+        <button type="button" aria-label="브러시 크기 M 12픽셀" onClick={onSizeChip}>M</button>
+        <button type="button" data-studio-bubble-variant="shout" onClick={onShoutVariant}>shout</button>
+        <StudioCanvasFocusBar
+          activeTool="pen"
+          bubbleOpen={false}
+          onPen={onPen}
+          onEraser={vi.fn()}
+          onBubble={onBubble}
+          onUndo={vi.fn()}
+          onOpenSaveStatus={vi.fn()}
+          onExport={vi.fn()}
+          onShowAllTools={vi.fn()}
+        />
+      </StudioColorWorkspaceProvider>,
+    );
+
+    const penButton = screen.getByRole("button", { name: "펜" });
+    fireEvent.click(penButton);
+    expect(onPen).toHaveBeenCalledOnce();
+
+    const dialog = await screen.findByRole("dialog", { name: "빠른 잉크 · 말풍선 팔레트" });
+    expect(dialog.getAttribute("data-studio-focus-quick-section")).toBe("ink");
+    expect(dialog.querySelectorAll("[data-studio-focus-ink-swatch]")).toHaveLength(6);
+    expect(dialog.querySelectorAll("[data-studio-focus-stroke-width]")).toHaveLength(3);
+    expect(dialog.querySelectorAll("[data-studio-focus-bubble-variant]")).toHaveLength(3);
+
+    for (const btn of dialog.querySelectorAll<HTMLButtonElement>("button")) {
+      expect(btn.className).toContain("min-h-11");
+      expect(btn.className).not.toContain("transition-all");
+      expect(btn.className).not.toContain("backdrop-blur");
+      expect(btn.className).not.toContain("bg-surface");
+    }
+
+    fireEvent.click(dialog.querySelector<HTMLButtonElement>('[data-studio-focus-ink-swatch="#9b3a2e"]')!);
+    expect(onPrimaryChange).toHaveBeenCalledWith("#9b3a2e");
+    expect(getStudioRecentColorsSnapshot()).toContain("#9b3a2e");
+
+    fireEvent.click(dialog.querySelector<HTMLButtonElement>('[data-studio-focus-stroke-width="12"]')!);
+    expect(onSizeChip).toHaveBeenCalledOnce();
+
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "빠른 잉크 · 말풍선 팔레트" })).toBeNull();
+    expect(document.activeElement).toBe(penButton);
+
+    const bubbleButton = screen.getByRole("button", { name: "말풍선" });
+    fireEvent.contextMenu(bubbleButton);
+    const bubbleDialog = await screen.findByRole("dialog", { name: "빠른 잉크 · 말풍선 팔레트" });
+    expect(bubbleDialog.getAttribute("data-studio-focus-quick-section")).toBe("bubble");
+
+    fireEvent.click(bubbleDialog.querySelector<HTMLButtonElement>('[data-studio-focus-bubble-variant="shout"]')!);
+    expect(onShoutVariant).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { name: "빠른 잉크 · 말풍선 팔레트" })).toBeNull();
+    expect(document.activeElement).toBe(bubbleButton);
+  });
+
+  it("renders clean English quick palette copy with zero Hangul", async () => {
+    useI18n.setState({ lang: "en" });
+    render(
+      <StudioCanvasFocusBar
+        activeTool="pen"
+        bubbleOpen={false}
+        onPen={vi.fn()}
+        onEraser={vi.fn()}
+        onBubble={vi.fn()}
+        onUndo={vi.fn()}
+        onOpenSaveStatus={vi.fn()}
+        onExport={vi.fn()}
+        onShowAllTools={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Pen" }));
+    const dialog = await screen.findByRole("dialog", { name: "Quick ink and bubble palette" });
+    expect(HANGUL_RE.test(dialog.textContent ?? "")).toBe(false);
+    expect(HANGUL_RE.test(dialog.getAttribute("aria-label") ?? "")).toBe(false);
   });
 });

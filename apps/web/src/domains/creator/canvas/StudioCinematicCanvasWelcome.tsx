@@ -112,6 +112,7 @@ export function StudioCinematicCanvasWelcome({
   const [dismissedPageKey, setDismissedPageKey] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(() => !initiallyCollapsed && !readStudioCanvasStartDockCollapsed());
   const [scenesOpen, setScenesOpen] = useState(false);
+  const [artworkFailed, setArtworkFailed] = useState(false);
   // 홈 "바로 그리기"·빠른 시작(`?startTool=draw`)으로 연 원고는 이미 그리기를 골랐다.
   // 같은 선택지를 캔버스 위에 다시 띄우지 않는다 — 사용법은 보기/도움말 메뉴와 F1에서 연다.
   const [launchedToDraw] = useState(() => typeof window !== "undefined"
@@ -225,21 +226,43 @@ export function StudioCinematicCanvasWelcome({
       data-studio-cinematic-canvas-welcome="true"
       data-studio-mobile-coach="true"
     >
-      <div className="studio-canvas-start__quick-actions">
-        <button type="button" className="studio-canvas-start__tutorial studio-canvas-start__draw-now" onKeyDown={closeWithEscape} onClick={drawNow}>
-          <StudioToolArtwork tool="pen" />{bt("바로 그리기", "Draw now")}
-        </button>
-        {onOpenTutorial ? (
-          <button type="button" className="studio-canvas-start__tutorial" data-canvas-start-tutorial="true" onKeyDown={closeWithEscape} onClick={openTutorial}>
-            <GraduationCap size={14} aria-hidden="true" />{bt("사용법 따라 하기", "Guided tour")}
-          </button>
+      <div className="studio-canvas-start__welcome-card">
+        {!artworkFailed ? (
+          <span className="studio-canvas-start__artwork" aria-hidden="true">
+            <img
+              src="/brand/atelier-editorial/atelier-spot-canvas-first-stroke.webp"
+              width={1280}
+              height={720}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              onError={() => setArtworkFailed(true)}
+              className="studio-canvas-start__artwork-img"
+            />
+          </span>
         ) : null}
-        <button ref={waysRef} type="button" className="studio-canvas-start__scenes-toggle" aria-expanded={waysOpen} aria-controls={waysId} onKeyDown={closeWithEscape} onClick={() => setWaysOpen((value) => !value)}>
-          {bt("다른 시작 방법", "More ways to start")}<ChevronDown size={14} aria-hidden="true" />
-        </button>
-        <button type="button" className="studio-canvas-start__pill-close" aria-label={bt("시작 안내 닫기", "Close start guide")} onClick={collapseGuide} onKeyDown={closeWithEscape}>
-          <X size={16} aria-hidden="true" />
-        </button>
+        <div className="studio-canvas-start__welcome-body">
+          <p className="studio-canvas-start__greeting">
+            <strong>{bt("빈 종이 위의 첫 획을 바로 시작해 보세요.", "Begin your first stroke on the blank sheet.")}</strong>
+            <span>{bt("펜으로 그리거나 시작 방법으로 장면을 열 수 있어요.", "Draw right away or pick a starting flow for your scene.")}</span>
+          </p>
+          <div className="studio-canvas-start__quick-actions">
+            <button type="button" className="studio-canvas-start__tutorial studio-canvas-start__draw-now" onKeyDown={closeWithEscape} onClick={drawNow}>
+              <StudioToolArtwork tool="pen" />{bt("바로 그리기", "Draw now")}
+            </button>
+            {onOpenTutorial ? (
+              <button type="button" className="studio-canvas-start__tutorial" data-canvas-start-tutorial="true" onKeyDown={closeWithEscape} onClick={openTutorial}>
+                <GraduationCap size={14} aria-hidden="true" />{bt("사용법 따라 하기", "Guided tour")}
+              </button>
+            ) : null}
+            <button ref={waysRef} type="button" className="studio-canvas-start__scenes-toggle" aria-expanded={waysOpen} aria-controls={waysId} onKeyDown={closeWithEscape} onClick={() => setWaysOpen((value) => !value)}>
+              {bt("다른 시작 방법", "More ways to start")}<ChevronDown size={14} aria-hidden="true" />
+            </button>
+            <button type="button" className="studio-canvas-start__pill-close" aria-label={bt("시작 안내 닫기", "Close start guide")} onClick={collapseGuide} onKeyDown={closeWithEscape}>
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </div>
       <div id={waysId} hidden={!waysOpen}>
         {waysOpen ? (
