@@ -51,12 +51,24 @@ export function StudioStageHandoffBar({
   const [last, setLast] = useState(() => readProductionHandoffContext());
   const [hasPrimaryChrome, setHasPrimaryChrome] = useState(false);
   useEffect(() => {
-    if (!compact || typeof document === "undefined") return;
+    if (!compact || typeof document === "undefined") return undefined;
     const selector = '[data-studio-canvas-focus-bar="true"], [data-studio-cinematic-canvas-welcome="true"]';
-    const found = Array.from(document.querySelectorAll<HTMLElement>(selector)).some(
-      (element) => element.getClientRects().length > 0,
-    );
-    setHasPrimaryChrome(found);
+    const check = () => {
+      const found = Array.from(document.querySelectorAll<HTMLElement>(selector)).some(
+        (element) => element.getClientRects().length > 0,
+      );
+      setHasPrimaryChrome(found);
+    };
+    check();
+    if (typeof MutationObserver !== "function" || !document.body) return undefined;
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["data-studio-canvas-focus-bar", "data-studio-cinematic-canvas-welcome"],
+    });
+    return () => observer.disconnect();
   }, [compact]);
   const sameProject = (projectId ?? null) === (last?.projectId ?? null);
   const saved = last?.activeStageId === stageId && sameProject ? last : null;

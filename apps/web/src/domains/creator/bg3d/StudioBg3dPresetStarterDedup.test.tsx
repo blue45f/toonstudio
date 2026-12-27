@@ -13,6 +13,13 @@ import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document
 vi.mock("./StudioBg3dAssetLibraryPanel", () => ({
   StudioBg3dAssetLibraryPanel: () => <div data-testid="mock-asset-library-panel" />,
 }));
+vi.mock("./StudioBg3dAuthoredEnvironmentCyclesPanel", () => ({
+  StudioBg3dAuthoredEnvironmentCyclesPanel: () => (
+    <details data-testid="mock-authored-env-details">
+      <summary>환경 규격</summary>
+    </details>
+  ),
+}));
 vi.mock("./StudioBg3dBundleThemePackPanel", () => ({
   StudioBg3dBundleThemePackPanel: () => (
     <details data-testid="mock-bundle-theme-details">
@@ -69,11 +76,16 @@ describe("BG3D 프리셋 스타터 입구 통합", () => {
 
     const disclosure = screen.getByTestId("bg3d-asset-presets-disclosure");
     expect(disclosure instanceof HTMLDetailsElement && disclosure.open).toBe(false);
+    expect(disclosure.closest('[data-testid="bg3d-asset-presets-starter-card"]')).toBeNull();
+    expect(disclosure.className).not.toContain("border ");
     expect(container.querySelectorAll("details details")).toHaveLength(0);
     expect(screen.queryByTestId("bg3d-asset-extra-packs-region")).toBeNull();
 
     fireEvent.click(screen.getByTestId("bg3d-asset-extra-packs-toggle"));
     expect(screen.getByTestId("bg3d-asset-extra-packs-region")).not.toBeNull();
+    expect(screen.getByTestId("mock-authored-env-details").closest("details")).toBe(
+      screen.getByTestId("mock-authored-env-details"),
+    );
     expect(container.querySelectorAll("details details")).toHaveLength(0);
 
     fireEvent.error(img!);

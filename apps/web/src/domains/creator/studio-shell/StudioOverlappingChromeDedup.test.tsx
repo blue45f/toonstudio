@@ -115,6 +115,25 @@ describe("중복 진입 안내 억제", () => {
     expect(screen.getByRole("list", { name: "제작 순서" }).querySelectorAll("li")).toHaveLength(7);
   });
 
+  it("compact 단계 막대는 지연 마운트되는 집중 바가 나타나면 중복 제목·안내문을 숨긴다", async () => {
+    const { container } = render(
+      <MemoryRouter initialEntries={["/studio"]}>
+        <StudioStageHandoffBar currentStageId="main-studio" compact />
+      </MemoryRouter>,
+    );
+    const nav = container.querySelector('[data-studio-stage-handoff-bar="true"]');
+    expect(nav?.querySelector("h2")).not.toBeNull();
+
+    const focusBar = markVisible(document.createElement("div"));
+    focusBar.setAttribute("data-studio-canvas-focus-bar", "true");
+    await act(async () => {
+      document.body.append(focusBar);
+      await Promise.resolve();
+    });
+    expect(nav?.getAttribute("data-handoff-compact-quiet")).toBe("true");
+    expect(nav?.querySelector("h2")).toBeNull();
+  });
+
   it("단계 막대는 영어 화면에서 한글 없이 간결 라벨을 노출한다", () => {
     useI18n.setState({ lang: "en" });
     const { container } = render(

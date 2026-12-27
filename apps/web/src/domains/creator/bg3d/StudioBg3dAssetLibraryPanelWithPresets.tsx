@@ -122,38 +122,7 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
             {bt("배경·포즈를 한곳에서 골라요.", "Pick environments and poses in one place.")}
           </p>
         </div>
-        <details
-          data-testid="bg3d-asset-presets-disclosure"
-          className="mt-2 border-t border-line"
-        >
-          <summary
-            data-testid="bg3d-asset-presets-summary"
-            className="flex min-h-11 cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent marker:content-none"
-          >
-            <span>{bt("환경 · 포즈 프리셋", "Environment · pose presets")}</span>
-            <span className="text-fg-2" aria-hidden="true">▾</span>
-          </summary>
-          <div className="space-y-2 border-t border-line px-3 pb-3 pt-2">
-            <StudioBg3dAuthoredEnvironmentCyclesPanel
-              onAdd={props.onAdd}
-              disabled={panelDisabled || isBuilding}
-            />
-            <StudioBg3dEssentialPosePropPanel
-              key={props.localBlendScopeKey}
-              disabled={panelDisabled}
-              onFile={(file, entry, signal) => props.onImportFiles
-                ? props.onImportFiles([file], {
-                  status: "licensed",
-                  licenseName: entry.license,
-                  commercialUse: true,
-                  attributionRequired: false,
-                }, signal)
-                : handOffFile(file)}
-              onBusyChange={setIsBuilding}
-            />
-          </div>
-        </details>
-        <div className="border-t border-line px-3 py-2">
+        <div className="mt-2 border-t border-line px-3 py-2">
           <button
             type="button"
             aria-expanded={extraToolsOpen}
@@ -161,15 +130,47 @@ export function StudioBg3dAssetLibraryPanelWithPresets(props: Props) {
             onClick={() => setExtraToolsOpen((prev) => !prev)}
             className="flex min-h-11 w-full items-center justify-between rounded-lg bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised hover:text-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            <span>{bt("테마 팩 · 재구성 도구", "Theme packs · rebuild tools")}</span>
+            <span>{bt("환경 · 테마 팩 · 재구성 도구", "Environments · theme packs · rebuild")}</span>
             <span aria-hidden="true">{extraToolsOpen ? "−" : "+"}</span>
           </button>
         </div>
       </section>
 
+      <details
+        data-testid="bg3d-asset-presets-disclosure"
+        className="mt-2 [word-break:keep-all]"
+      >
+        <summary
+          data-testid="bg3d-asset-presets-summary"
+          className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-lg bg-panel px-3 py-2 text-xs font-semibold text-fg hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent marker:content-none"
+        >
+          <span>{bt("포즈 · 소품 프리셋", "Pose · prop presets")}</span>
+          <span className="text-fg-2" aria-hidden="true">▾</span>
+        </summary>
+        <div className="pt-1">
+          <StudioBg3dEssentialPosePropPanel
+            key={props.localBlendScopeKey}
+            disabled={panelDisabled}
+            onFile={(file, entry, signal) => props.onImportFiles
+              ? props.onImportFiles([file], {
+                status: "licensed",
+                licenseName: entry.license,
+                commercialUse: true,
+                attributionRequired: false,
+              }, signal)
+              : handOffFile(file)}
+            onBusyChange={setIsBuilding}
+          />
+        </div>
+      </details>
+
       {extraToolsOpen ? (
         <div data-testid="bg3d-asset-extra-packs-region" className="mt-2 space-y-2">
           <fieldset disabled={isBuilding && !props.isUploading} className="m-0 min-w-0 border-0 p-0">
+            <StudioBg3dAuthoredEnvironmentCyclesPanel
+              onAdd={props.onAdd}
+              disabled={panelDisabled}
+            />
             <StudioBg3dBundleThemePackPanel
               onAdd={props.onAdd}
               disabled={panelDisabled}
