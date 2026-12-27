@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } 
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as authSession from "@/domains/auth/public/session/auth-session-state";
+import { useApiResource } from "@/platform/use-api-resource";
 
 import { updateStudioProjectStory } from "../project/project-feature-adapters";
 import { STUDIO_PROJECT_SECTION_VIEWS } from "../studio-project-views";
@@ -45,7 +46,7 @@ import {
 } from "./studio-world-lore-store";
 
 vi.mock("@/platform/use-api-resource", () => ({
-  useApiResource: () => ({ data: null, loading: false, error: null }),
+  useApiResource: vi.fn(() => ({ data: null, loading: false, error: null })),
 }));
 
 beforeEach(() => {
@@ -203,6 +204,22 @@ function renderPlanning(
 }
 
 describe("StudioProjectStoryPlanning 9대 뷰 라우팅 및 상단 스위처", () => {
+  it("회차 성과는 로그인한 작가별로 읽고, 작품 소유자만 아는 비회원에게는 요청하지 않는다", () => {
+    const planning = (currentUserId?: string) => (
+      <MemoryRouter>
+        <StudioProjectStoryPlanning projectId="reader-metrics" view="episodes" projectOwnerId="owner" currentUserId={currentUserId} />
+      </MemoryRouter>
+    );
+    const { rerender } = render(planning());
+    expect(useApiResource).toHaveBeenLastCalledWith(null, expect.any(String), "");
+    for (const actorId of ["first-author", "second-author"]) {
+      rerender(planning(actorId));
+      expect(useApiResource).toHaveBeenLastCalledWith("/api/creator/analytics?period=30d", expect.any(String), actorId);
+    }
+    rerender(planning());
+    expect(useApiResource).toHaveBeenLastCalledWith(null, expect.any(String), "");
+  });
+
   it("studio-project-views.ts 정본의 9개 기획 뷰 ID와 정확히 일치하고 알 수 없는 값은 episodes로 복귀한다", () => {
     expect(STUDIO_STORY_PLANNING_VIEWS).toEqual([
       "episodes",

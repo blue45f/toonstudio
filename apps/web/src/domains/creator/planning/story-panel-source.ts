@@ -12,3 +12,24 @@ export function initialScriptPanels(beats: readonly StudioStoryBeat[]): StudioSt
 export function panelSourceForChapter({ id, episodeId }: Pick<StudioStoryChapter, "id" | "episodeId">) {
   return { sourceChapterId: id, ...(episodeId ? { episodeId } : {}) };
 }
+
+/** 2화가 아직 비어 있으면 3화 첫 컷 앞에 넣는다. 회차가 없는 컷은 임의로 분류하지 않는다. */
+export function chapterPanelPosition(
+  beats: readonly StudioStoryBeat[], chapters: readonly Pick<StudioStoryChapter, "id">[], chapterId: string,
+): number {
+  const last = beats.findLastIndex(beat => beat.sourceChapterId === chapterId);
+  if (last >= 0) return last + 1;
+  const index = chapters.findIndex(item => item.id === chapterId);
+  if (index < 0) return beats.length;
+  const later = new Set(chapters.slice(index + 1).map(item => item.id));
+  const next = beats.findIndex(beat => beat.sourceChapterId && later.has(beat.sourceChapterId));
+  return next < 0 ? beats.length : next;
+}
+
+/** 대본을 지워도 컷과 시즌 기획은 남는다. 현존하는 회차의 컷은 가져오지 않는다. */
+export function canLinkPanel(
+  beat: StudioStoryBeat, chapter: StudioStoryChapter, chapterTitles: ReadonlyMap<string, string>,
+): boolean {
+  if (beat.sourceChapterId && chapterTitles.has(beat.sourceChapterId)) return false;
+  return beat.episodeId == null || beat.episodeId === chapter.episodeId;
+}
