@@ -165,7 +165,7 @@ async function synchronize(key: string, palette: WorkPalette, superseded = 0) {
     publish(palette, palette.colors, true);
   } finally {
     palette.syncing = false;
-    if (completed && palette.refresh && palette.listeners.size > 0) {
+    if (completed && (palette.edits.length > 0 || (palette.refresh && palette.listeners.size > 0))) {
       void synchronize(key, palette);
     } else {
       palette.refresh = false;

@@ -308,6 +308,39 @@ describe("useWorkPinnedSwatches", () => {
     expect(reopened.result.current.sessionOnly).toBe(false);
     expect(reopened.result.current.colors).toEqual(["#114477"]);
   });
+
+  it("flushes pending edits added during an in-flight write even after the last subscriber unmounts", async () => {
+    const initial = renderHook(() => useWorkPinnedSwatches("unmount-flush"));
+    await waitFor(() => expect(db.kvGet).toHaveBeenCalledWith(NAMESPACE, "unmount-flush"));
+
+    let releaseFirstCas: (ok: boolean) => void = () => undefined;
+    db.kvCompareAndSet.mockImplementationOnce((_ns, key, _expected, next) => new Promise<boolean>((resolve) => {
+      releaseFirstCas = (ok) => {
+        if (ok) rows.set(key, next);
+        resolve(ok);
+      };
+    }));
+
+    act(() => {
+      initial.result.current.pin("#aa1122");
+    });
+    await waitFor(() => expect(db.kvCompareAndSet).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      initial.result.current.unpin("#aa1122");
+      initial.result.current.pin("#3366cc");
+    });
+    initial.unmount();
+
+    await act(async () => {
+      releaseFirstCas(true);
+    });
+    await waitFor(() => expect(rows.get("unmount-flush")).toBe('["#3366cc"]'));
+
+    const reopened = renderHook(() => useWorkPinnedSwatches("unmount-flush"));
+    await waitFor(() => expect(reopened.result.current.colors).toEqual(["#3366cc"]));
+    expect(reopened.result.current.sessionOnly).toBe(false);
+  });
 });
 
 describe("StudioWorkPinnedSwatches workspace workId across page switches", () => {
