@@ -119,9 +119,34 @@ export const PHOTO_STOREFRONT = attributedModel({
 
 export type AttributedStageModel = typeof POTTERY_WHEEL | ReturnType<typeof attributedModel>;
 
+export const OBSERVATORY_KEY = attributedModel({
+  id: "eclipse-key", title: "Observatory Key", byteSize: 679512,
+  sha256: "sha256:5f07ccc39c6356fbf415a3aec8665370fe8a3aab45a369d1acc981ab0ab0b1d1",
+  taskId: "130d9b69-487a-4aa4-b748-8570d6aabd0c",
+  sourceHash: "sha256:af0def3ff2230f2763f644ac3f8ba3f37b8cf96ca2c5bbfb2815de14715cce6f",
+  authoredFromReference: true,
+});
+
+export const PETAL_CUP = attributedModel({
+  id: "cafe-handled-cup", title: "Blue Petal Cup", byteSize: 326192,
+  sha256: "sha256:74304f86f453aab3aa67e791c1970e11581b48d3d34695d383c456ca1c2828c7",
+  taskId: "9aa8a403-521c-4878-bf4a-d4d90490bd31",
+  sourceHash: "sha256:512f39aca04f4aba9784ca5315c1905a5cdc30fc96dfe5ef2b92094ca10075b1",
+  authoredFromReference: true,
+});
+
+export const FOLDING_CAMERA = attributedModel({
+  id: "album-camera", title: "Brass Film Camera", byteSize: 658400,
+  sha256: "sha256:15fb9c4b3bb1dd23ae5e8abdd21d7e44537c1db983cdd52fbe54be5c6a8ceebc",
+  taskId: "f3f19de7-8155-47c2-bdf2-4cfbc91e3067",
+  sourceHash: "sha256:718cfb473b15b40d2b89d050a1a2e433d679f95f260092275bd2f88a17bc1069",
+  authoredFromReference: true,
+});
+
 export const ATTRIBUTED_STAGE_MODELS: readonly AttributedStageModel[] = Object.freeze([
   POTTERY_WHEEL, POTTERY_MENTOR, GALLERY_CURATOR, STAR_ATLAS_KEEPER, CERAMIC_SHELVES,
   ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT,
+  OBSERVATORY_KEY, PETAL_CUP, FOLDING_CAMERA,
 ]);
 
 export function findAttributedStageModel(hash: string): AttributedStageModel | undefined {

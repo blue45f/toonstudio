@@ -31,8 +31,6 @@ export interface StudioStagePropSocketSpec {
 export interface StudioStageVerifiedMcpAssetEntry extends StudioStageActorCatalogEntry {
   readonly providerId: "tripo-3d" | "meshy-3d" | "varco-3d";
   readonly varcoTaskId?: string;
-  readonly sourceUrl?: string;
-  readonly licenseUrl?: string;
   readonly meshyTaskId?: string;
   readonly tripoTaskId?: string;
   readonly tripoModelId?: string;

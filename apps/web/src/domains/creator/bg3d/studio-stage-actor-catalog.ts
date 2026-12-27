@@ -13,6 +13,7 @@ import {
 } from "../vrm/studio-vrm-hero-catalog-entries";
 import { isStudioVrmProductionCatalogEntry } from "../vrm/studio-vrm-production-catalog";
 import { STAGE_BACKDROPS } from "./studio-stage-scenery";
+import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 import { WORKSHOP_CAST } from "./studio-stage-workshop";
 import type { SampleVrm } from "../vrm/vrm-library";
 
@@ -33,6 +34,8 @@ export interface StudioStageActorCatalogEntry {
   readonly sha256: string;
   readonly rightsLicenseTier: "CC0-1.0" | "VRM Public License 1.0" | "paid-api-commercial" | "CC BY 4.0";
   readonly attribution?: string;
+  readonly sourceUrl?: string;
+  readonly licenseUrl?: string;
   readonly thumbnailUrl?: string;
   /** 기본 등신대/신장 목표(미터). 가구·소품은 null. */
   readonly defaultHeightMeters: number | null;
@@ -391,7 +394,7 @@ export const STUDIO_STAGE_ALL_ACTOR_ENTRIES: readonly StudioStageActorCatalogEnt
   ...bundledStageCharacters,
   ...STUDIO_STAGE_POSE_MANNEQUIN_CATALOG,
   ...STUDIO_STAGE_QUICK_PROP_CATALOG,
-  ...WORKSHOP_CAST, ...STAGE_BACKDROPS.map(({ entry }) => entry),
+  ...WORKSHOP_CAST, ...STAGE_BACKDROPS.map(({ entry }) => entry), ...STAGE_TABLE_PROPS.map(({ entry }) => entry),
 ]);
 
 export function findStudioStageActorCatalogEntry(

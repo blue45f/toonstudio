@@ -2,6 +2,7 @@ import { potteryWheel, stagePotteryWheel } from "./studio-bg3d-pottery-wheel";
 import { STUDIO_BG3D_REVIEWED_PROPS, STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
+import { TABLE_PROP_MODELS } from "./studio-stage-table-props";
 import { webtoonStageModel } from "./studio-stage-webtoon-scenes";
 
 const props = new Map(STUDIO_STAGE_VERIFIED_PROP_PACK.map(entry => [entry.id, entry]));
@@ -16,6 +17,7 @@ export type TabletopObstacle = readonly [left: number, right: number, back: numb
 
 // 원본의 앞뒤 방향을 유지한 실측 외곽(m). 노트북은 높이 22cm로 열었을 때의 크기다.
 const items = {
+  ...TABLE_PROP_MODELS,
   "pottery-wheel": { size: potteryWheel.bounds, ko: stagePotteryWheel.labelKo, en: stagePotteryWheel.labelEn },
   "iced-coffee-cup": { size: [0.099, 0.2, 0.099], ko: "아이스 커피", en: "Iced coffee" },
   "smartphone-tripod": { size: [0.197, 0.29, 0.157], ko: "미니 삼각대", en: "Phone tripod" },
@@ -39,11 +41,11 @@ export interface StageTabletop {
 const tea: StageTabletop = {
   size: [0.699, 0.79, 0.698], top: 0.706, center: [0, 0], outline: 0.33,
   fixed: [[-0.284, -0.128, -0.067, 0.084], [0.128, 0.284, -0.067, 0.084], [-0.091, 0.093, -0.09, 0.119]],
-  choices: ["iced-coffee-cup", "smartphone-tripod", "fantasy-lantern"],
+  choices: ["cafe-handled-cup", "eclipse-key", "iced-coffee-cup", "smartphone-tripod", "fantasy-lantern"],
 };
 const study: StageTabletop = {
   size: [1.125, 0.75, 0.659], top: 0.75, center: [0, 0], outline: [0.52, 0.31], fixed: [],
-  choices: ["pottery-wheel", "open-laptop", "iced-coffee-cup", "atelier-desk-lamp", "fantasy-lantern", "fantasy-grimoire", "smartphone-tripod"],
+  choices: ["pottery-wheel", "eclipse-key", "cafe-handled-cup", "album-camera", "open-laptop", "iced-coffee-cup", "atelier-desk-lamp", "fantasy-lantern", "fantasy-grimoire", "smartphone-tripod"],
 };
 const surfaces = new Map<string, StageTabletop>();
 for (const tier of ["desktop", "mobile"] as const) {
@@ -64,16 +66,16 @@ registerSurface("korean-school-desk", {
 registerSurface("cafe-bistro-table", {
   size: [0.76, 0.847, 0.76], top: 0.74, center: [0, 0], outline: 0.36,
   fixed: [[-0.16, 0.16, -0.16, 0.16]],
-  choices: ["iced-coffee-cup", "smartphone-tripod"],
+  choices: ["cafe-handled-cup", "album-camera", "iced-coffee-cup", "smartphone-tripod"],
 });
 registerSurface("korean-pocha-table", {
   size: [1.107, 0.72, 0.972], top: 0.72, center: [0.001, 0.053], outline: 0.33, fixed: [],
-  choices: ["convenience-bento-tray", "iced-coffee-cup", "open-laptop", "fantasy-lantern"],
+  choices: ["convenience-bento-tray", "iced-coffee-cup", "open-laptop", "fantasy-lantern", "cafe-handled-cup"],
 });
 
 registerSurface("convenience-counter", {
   size: [1.906, 1.32, 0.847], top: 0.8112, center: [0, 0.015], outline: [0.75, 0.195], fixed: [],
-  choices: ["convenience-bento-tray", "iced-coffee-cup", "open-laptop", "smartphone-tripod"],
+  choices: ["convenience-bento-tray", "iced-coffee-cup", "open-laptop", "smartphone-tripod", "eclipse-key", "album-camera"],
 });
 
 /** 이름을 바꾼 파일도 원본 해시가 맞을 때만 실측값을 사용한다. */
@@ -83,8 +85,11 @@ export function stageTabletop(hash: string) {
 
 export function tabletopChoices(surface: StageTabletop) {
   return surface.choices.flatMap(id => {
-    const entry = id === stagePotteryWheel.id ? stagePotteryWheel : props.get("meshy-prop-" + id);
-    return entry && canSelectStudioStageCatalogEntry(entry) ? [{ entry, ...items[id] }] : [];
+    const item = items[id];
+    const entry = "asset" in item ? item.entry : id === stagePotteryWheel.id ? stagePotteryWheel : props.get("meshy-prop-" + id);
+    if (!entry || !canSelectStudioStageCatalogEntry(entry)) return [];
+    const dimensions = "asset" in item ? { size: item.asset.bounds, ko: entry.labelKo, en: entry.labelEn } : item;
+    return [{ entry, ...dimensions }];
   });
 }
 

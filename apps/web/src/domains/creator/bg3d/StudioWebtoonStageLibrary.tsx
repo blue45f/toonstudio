@@ -18,6 +18,8 @@ import { startsWithLinkedCast } from "./studio-stage-linked-cast";
 import { StudioStageAddCard } from "./StudioStageAddCard";
 import { StudioStageBackdropReplacement } from "./StudioStageBackdropReplacement";
 import { STAGE_BACKDROPS } from "./studio-stage-scenery";
+import { frameStageTableProp } from "./studio-stage-table-prop-camera";
+import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 import { StudioStagePoseTile } from "./StudioStagePoseTile";
 import { STAGE_POSE_TILES } from "./useStageActingPoses";
 import { StudioWebtoonCastPicker } from "./StudioWebtoonCastPicker";
@@ -51,7 +53,8 @@ const PAGE_SIZE = 12;
 // 네 장마다 독립 배우를 한 명씩 소개한다. 장면 배역과 전용 포즈 시트 목록은 그대로 둔다.
 const castCards: (WebtoonStageActor | StudioStageActorCatalogEntry)[] = [...WEBTOON_STAGE_CAST];
 WORKSHOP_CAST.forEach((entry, index) => castCards.splice((index + 1) * FEATURED_COUNT - 1, 0, entry));
-const propCards = [...STAGE_COMPANIONS, ...STAGE_BACKDROPS.map(({ entry }) => entry), ...WEBTOON_STAGE_PROPS];
+const propsWithSource = [...STAGE_BACKDROPS, ...STAGE_TABLE_PROPS];
+const propCards = [...STAGE_COMPANIONS, ...propsWithSource.map(({ entry }) => entry), ...WEBTOON_STAGE_PROPS];
 const workshopTitle = ["공방에서 나눈 첫인사", "A first greeting in the workshop"] as const;
 
 function searchTerms(value: string) {
@@ -80,8 +83,8 @@ interface Props {
   readonly onCastChange?: (cast: WebtoonStageCast | null) => void;
 }
 
-/** 공방의 고정 구도는 빈 무대에만 맞는다. 다운로드 중에도 장면이 달라지면 일괄 배치를 취소한다. */
-function emptyWorkshopStage(h: Props["h"]) {
+/** 추천 구도는 빈 무대에만 맞는다. 불러오는 중 장면이 달라지면 기존 배치를 지킨다. */
+function emptyStage(h: Props["h"]) {
   const live = h.physicsRuntimeSourceRef?.current;
   return !h.frozenCut && !h.placementActive && h.placementSession?.phase !== "preview"
     && !h.hasPendingSharedCharacter && !h.liveSharedSceneSession?.enteringElementId
@@ -219,7 +222,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
         const keywords: string[] = source ? [source.attribution] : [];
         if (source) {
           const asset = character ? WORKSHOP_ASSETS.find(item => item.id === entry.id)
-            : STAGE_BACKDROPS.find(item => item.entry.id === entry.id)?.asset;
+            : propsWithSource.find(item => item.entry.id === entry.id)?.asset;
           if (asset) keywords.push(...asset.tags);
         }
         const height = entry.defaultHeightMeters ? `${Math.round(entry.defaultHeightMeters * 100)} cm · ` : "";
@@ -238,7 +241,7 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
   const cards = filtered ? catalog.filter(item =>
     (!space || item.scenery === space) && terms.every(term => item.text.includes(term))) : catalog;
   const offerWorkshop = background && withCast && !cast && !replacing && !awaitingCast && (!space || space === "room")
-    && emptyWorkshopStage(h);
+    && emptyStage(h);
   const greeting = useMemo(() => offerWorkshop ? workshopCard(bt) : null, [offerWorkshop, bt]);
   const workshop = greeting && terms.every(term => greeting.text.includes(term)) ? greeting : null;
   // 추천 카드는 목록 맨 위에 두되 미리보기에서는 기존 첫 장면에서 ‘이전’으로 바로 닿게 한다.
@@ -267,10 +270,17 @@ function WebtoonStageChoices({ h, busy, goal, onAdd, target, cast, onCastChange,
     // 출력에 인물을 다시 연결한 직후에는 카드가 갱신되기 전에 눌릴 수 있다.
     if (disabled || (autoCast && awaitingOpeningActor(h))) return;
     if (models === WORKSHOP_SCENE.models) {
-      const isCurrent = () => emptyWorkshopStage(h);
+      const isCurrent = () => emptyStage(h);
       if (workshop && !h.isUploadingModel && isCurrent() && models.every(({ entry }) => canSelectStudioStageCatalogEntry(entry))) {
         onAdd(label, models, isCurrent);
       }
+      return;
+    }
+    const prop = models.length === 1 && STAGE_TABLE_PROPS.find(item => item.entry === models[0].entry);
+    if (prop && !h.canUndo && !h.canRedo && emptyStage(h)) {
+      onAdd(label, [{
+        entry: prop.entry, positionOffset: [0, 0, 0], initialCamera: frameStageTableProp(prop.asset),
+      }], () => emptyStage(h) && canSelectStudioStageCatalogEntry(prop.entry));
       return;
     }
     onAdd(label, models);

@@ -4,7 +4,10 @@ import { decodePng } from "image-js";
 import { Box3, Mesh, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
-import { ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT, findAttributedStageModel } from "../contracts/studio-bg3d-attributed-props";
+import {
+  ARCHIVE_WINDOW, CERAMIC_MARKET, PHOTO_STOREFRONT, OBSERVATORY_KEY, PETAL_CUP, FOLDING_CAMERA,
+  findAttributedStageModel,
+} from "../contracts/studio-bg3d-attributed-props";
 import { evaluateStudioBg3dAssetReview } from "./studio-bg3d-asset-review";
 import { STUDIO_BG3D_ASSET_REVIEW_RECEIPTS } from "./studio-bg3d-asset-review-receipts";
 import { getStudioBg3dEnvironmentAssetByHash, resolveStudioBg3dCc0CounterpartEnvironment } from "./studio-bg3d-environment-catalog";
@@ -12,6 +15,7 @@ import { loadStageMesh } from "./studio-stage-actor.test-fixture";
 import { findStudioStageActorCatalogEntry } from "./studio-stage-actor-catalog";
 import { canSelectStudioStageCatalogEntry } from "./studio-stage-catalog-review";
 import { STAGE_BACKDROPS, STAGE_SCENERY_ASSETS } from "./studio-stage-scenery";
+import { STAGE_TABLE_PROPS } from "./studio-stage-table-props";
 import { WORKSHOP_BACKDROP } from "./studio-stage-workshop";
 
 const read = (url: string) => readFile(new URL("../../../../public" + url, import.meta.url));
@@ -22,15 +26,23 @@ const originals = [
   { model: PHOTO_STOREFRONT, triangles: 21696, thumbnail: "sha256:adec1967433db26c783f40d1b94f13b72483fc8da3d8e000b1f1afee24829aa2" },
 ];
 
-describe("인물 뒤에 놓는 실측 배경", () => {
+const ornaments = [
+  { model: OBSERVATORY_KEY, triangles: 24804, thumbnail: "sha256:72cd321af5323bc8c025e54b36bb4aa61c287110ee632f618dc538d85a5a168b" },
+  { model: PETAL_CUP, triangles: 24056, thumbnail: "sha256:e30b0ec3daf7d76a349d326d9eddfc1f7f4c197f6cb9c4e83181a57e6d22b266" },
+  { model: FOLDING_CAMERA, triangles: 27760, thumbnail: "sha256:15bf8d59d716813828fed6e0fdd0d64eb825db60cf3f6bac4e7c5860ff1dd2b5" },
+];
+
+describe("직접 제작한 실측 배경과 탁상 소품", () => {
   it("공방을 포함한 배경만 교체 목록에 한 번씩 등록한다", () => {
     expect(STAGE_BACKDROPS.map(item => item.asset)).toEqual([WORKSHOP_BACKDROP.asset, ...STAGE_SCENERY_ASSETS]);
+    expect(STAGE_TABLE_PROPS.map(item => item.entry.id).sort()).toEqual(ornaments.map(item => item.model.id).sort());
     expect(STAGE_SCENERY_ASSETS.map(item => item.id).sort()).toEqual(originals.map(item => item.model.id).sort());
   });
 
-  it.each(originals)("$model.id의 참조 시안과 직접 제작한 원본, 배포 파일을 구분한다", async ({ model, triangles, thumbnail }) => {
+  it.each([...originals, ...ornaments])("$model.id의 참조 시안과 직접 제작한 원본, 배포 파일을 구분한다", async ({ model, triangles, thumbnail }) => {
     const { id, title, sha256, byteSize, provenance } = model;
-    const asset = STAGE_SCENERY_ASSETS.find(item => item.id === id);
+    const asset = STAGE_SCENERY_ASSETS.find(item => item.id === id)
+      ?? STAGE_TABLE_PROPS.find(item => item.entry.id === id)?.asset;
     const entry = findStudioStageActorCatalogEntry(id);
     const receipt = STUDIO_BG3D_ASSET_REVIEW_RECEIPTS.find(item => item.assetId === id);
     if (!asset || !entry || !receipt) throw new Error(id + " 등록 또는 검수 기록 누락");
@@ -44,6 +56,7 @@ describe("인물 뒤에 놓는 실측 배경", () => {
     expect(entry).toMatchObject({
       assetUrl: asset.url, thumbnailUrl: asset.thumbnailUrl, sha256: sha256.slice(7), byteLength: byteSize,
       labelEn: title, attribution: provenance.attribution, rightsLicenseTier: "CC BY 4.0",
+      sourceUrl: provenance.sourceUrl, licenseUrl: provenance.licenseUrl,
       kind: "stage-prop", furnitureHeightMeters: asset.bounds[1], defaultHeightMeters: null,
     });
     expect(provenance).toMatchObject({

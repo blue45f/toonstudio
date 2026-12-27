@@ -103,6 +103,21 @@ const PROP_TECHNICAL_REVIEW = Object.freeze([
 // 카탈로그를 교체해도 이전 파일의 검수 기록을 새 해시에 자동으로 승계하지 않는다.
 const WORKSHOP_REVIEWS = [
   {
+    assetId: "eclipse-key", sha256: "sha256:5f07ccc39c6356fbf415a3aec8665370fe8a3aab45a369d1acc981ab0ab0b1d1",
+    checkedAt: "2026-12-27T10:50:28.726Z",
+    reportSha256: "sha256:ba3b7c52158785bff18dc699757377e4c0be21af32e695af8be8d96a1f877018",
+  },
+  {
+    assetId: "cafe-handled-cup", sha256: "sha256:74304f86f453aab3aa67e791c1970e11581b48d3d34695d383c456ca1c2828c7",
+    checkedAt: "2026-12-27T10:50:26.849Z",
+    reportSha256: "sha256:476afa1546eb5fc45e86b2833497aca15ad8ba47c00c90cb21abcb6fd78ecb52",
+  },
+  {
+    assetId: "album-camera", sha256: "sha256:15fb9c4b3bb1dd23ae5e8abdd21d7e44537c1db983cdd52fbe54be5c6a8ceebc",
+    checkedAt: "2026-12-27T10:50:25.222Z",
+    reportSha256: "sha256:ecf829bd02a023083d08eb6934aad0cd87301dd227bca7b4d82cb99467405152",
+  },
+  {
     assetId: "moon-bookcase", sha256: "sha256:155dba4d40226139f1e7462066cf4550373f38dafdbdc10af01c9163a21d4aae",
     checkedAt: "2026-12-27T10:23:25.066Z",
     reportSha256: "sha256:dde4f4ea6ccc175af2c00ededc4dce8d184ace4a0488e1572a03927af5a8874e",

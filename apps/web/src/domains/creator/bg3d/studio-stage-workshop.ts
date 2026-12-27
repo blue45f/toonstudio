@@ -14,26 +14,31 @@ export function createStageDisplayModel(
   description: string,
   summaryEn: string,
   tags: string[],
-  kind: "character" | "prop" = "character",
+  kind: "character" | "prop" | "tabletop" = "character",
   theme: StudioBg3dEnvironmentAsset["theme"] = "education",
 ) {
   const { id, title, sha256, byteSize, provenance } = model;
-  const height = bounds[1], actor = kind === "character";
+  const height = bounds[1], actor = kind === "character", tabletop = kind === "tabletop";
+  const span = Math.max(...bounds), flat = height < span * 0.25;
   const asset = defineEnvironment({
-    id, kind, name, description, tags, theme,
+    id, kind: actor ? "character" : "prop", name, description, tags, theme,
     fileName: `${id}.glb`, url: `${directory}/${id}.glb`, thumbnailUrl: `${directory}/${id}.png`,
     bounds, sha256, byteSize,
     camera: {
-      position: actor ? [0.27, height * 0.75, height * 1.9] : [0.68, 1.6, 5.97],
+      position: actor ? [0.27, height * 0.75, height * 1.9]
+        : tabletop ? [span * 0.58, height * 0.5 + span * (flat ? 1.8 : 0.84), span * (flat ? 0.9 : 1.88)]
+        : [0.68, 1.6, 5.97],
       target: [0, height * 0.5, 0], fovDegrees: 38,
     },
   }, provenance);
   const entry: StudioStageActorCatalogEntry = Object.freeze({
     id, kind: actor ? "rigged-character" : "stage-prop",
     labelKo: name, labelEn: title, summaryKo: description, summaryEn,
-    badgeKo: actor ? "전신 · 손 포즈" : "인물 뒤 배경", badgeEn: actor ? "Body & hand poses" : "Backdrop",
+    badgeKo: actor ? "전신 · 손 포즈" : tabletop ? "탁상 소품" : "인물 뒤 배경",
+    badgeEn: actor ? "Body & hand poses" : tabletop ? "Tabletop prop" : "Backdrop",
     assetUrl: asset.url, thumbnailUrl: asset.thumbnailUrl, sha256: sha256.slice(7), byteLength: byteSize,
     rightsLicenseTier: provenance.license, attribution: provenance.attribution,
+    sourceUrl: provenance.sourceUrl, licenseUrl: provenance.licenseUrl,
     defaultHeightMeters: actor ? height : null, ...(!actor && { furnitureHeightMeters: height }),
   });
   return { asset, entry };
