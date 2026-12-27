@@ -14,17 +14,17 @@ import {
 // 앱의 프리셋으로 기대값을 계산하면 잘못 연결된 카드도 통과한다. 원고에 남아야 할 특징을 따로 검사한다.
 const roles = [
   {
-    id: "florist", label: "봄 꽃집 주인", build: "soft", headWidth: 0.99, hair: "bun", skin: "#f5d4bc",
+    id: "florist", label: "봄 꽃집 주인", build: "soft", headWidth: 0.99, hair: "bun", skin: "#f5d4bc", iris: "#6a4a34",
     garment: { outer: { itemId: "cardigan", color: "#d57670", regions: { trim: { color: "#aacad6" } } } },
     pants: "pants", shoes: "longboots", accessory: { propId: "petalHairClip", color: "#e35161" },
   },
   {
-    id: "chestnut-vendor", label: "겨울 군밤 장수", build: "compact", headWidth: 1.07, hair: "short", skin: "#dbab89",
+    id: "chestnut-vendor", label: "겨울 군밤 장수", build: "compact", headWidth: 1.07, hair: "short", skin: "#dbab89", iris: "#503628",
     garment: { top: { itemId: "sweater", color: "#b84c30", regions: { sleeve: { color: "#efdbb8" } } } },
     pants: "wide", shoes: "boots", accessory: { propId: "beanie", color: "#283752" },
   },
   {
-    id: "rain-traveler", label: "노란 우비 여행자", build: "long-line", headWidth: 0.96, hair: "pixie", skin: "#f2c5a7",
+    id: "rain-traveler", label: "노란 우비 여행자", build: "long-line", headWidth: 0.96, hair: "pixie", skin: "#f2c5a7", iris: "#34596a",
     garment: { outer: { itemId: "hoodie", color: "#f0bf36", regions: { hood: { color: "#ffda68" } } } },
     pants: "jeans", shoes: "sneakers", accessory: { propId: "backpack", color: "#345564" },
   },
@@ -95,6 +95,7 @@ async function readRole(page: Page, info: TestInfo, role: Role, label: string) {
   expect(result.snapshot.background.nodes[0].name).toContain("유리온실");
   expect(result.snapshot.character).toMatchObject({
     model: { source: "bundled" }, characterDocumentId: expect.stringMatching(/^character:/u),
+    characterDrawing: { irisColor: role.iris },
     appearance: {
       customColors: { body: role.skin },
       avatarForge: {

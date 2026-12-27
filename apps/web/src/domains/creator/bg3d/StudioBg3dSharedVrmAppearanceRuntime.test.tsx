@@ -372,6 +372,39 @@ describe("Shared Stage linked VRM appearance runtime", () => {
     expect((vrm as { scene: THREE.Group }).scene.visible).toBe(true);
   });
 
+  it.each(CHARACTER_ROLE_LOOKS)("$name.ko 홍채색만 바꾼 컷도 새 장면으로 읽고 첫 표시 전에 눈을 칠한다", look => {
+    const { scene, elementId } = supportedSource();
+    if (scene.model.source !== "bundled") throw new Error("번들 배우가 필요합니다.");
+    const doc = fixtureDocument(scene.model.id);
+    const sourceFor = (iris: string | null) => {
+      const captured = attachCharacterDrawing(scene, {
+        ...doc, look: { ...doc.look, colors: { ...doc.look.colors, iris } },
+        surfaceInk: { ...doc.surfaceInk, layers: [] },
+      }, "character:iris", { originalHair: null, outline: null }, ko => ko);
+      const [source] = createStudioShared3dSceneSession([{ elementId, scene: captured }]).characters;
+      if (!source) throw new Error("캐릭터를 장면에 연결하지 못했어요.");
+      return source;
+    };
+    const painted = sourceFor(look.iris), clear = sourceFor(null);
+    expect(painted.modelRuntimeKey).toBe(clear.modelRuntimeKey);
+    expect(painted.runtimeKey).not.toBe(clear.runtimeKey);
+    expect(painted.scene.characterDrawing?.irisColor).toBe(look.iris);
+    expect(clear.scene.characterDrawing?.irisColor).toBeNull();
+    const head = new THREE.Bone();
+    const eye = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ name: "EyeIris_00_EYE" }));
+    head.add(eye);
+    const { onStatus, unmount } = renderRuntime(painted, vi.fn(), { head });
+    const commit = latestCommitCallback();
+    act(() => { commit(0); commit(1); });
+    expect(onStatus.mock.calls.at(-1)?.[1]).toBe("ready");
+    expect(eye.material.color.getHexString()).not.toBe("ffffff");
+    expect(runtimeMocks.projectDrawing).not.toHaveBeenCalled();
+    unmount();
+    expect(eye.material.color.getHexString()).toBe("ffffff");
+    eye.geometry.dispose();
+    eye.material.dispose();
+  });
+
   it("그림을 비운 원고는 추가 계산을 기다리지 않고 캐릭터가 준비된 뒤 표시한다", () => {
     const base = supportedSource();
     if (base.scene.model.source !== "bundled") throw new Error("번들 배우가 필요합니다.");

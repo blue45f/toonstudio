@@ -36,6 +36,8 @@ export interface StudioVrmCharacterDrawing {
   readonly outline: string | null;
   /** 그림이 없어도 작업실 재질을 복원한다. 가닥별 재질은 materials에 별도로 둔다. */
   readonly tone?: Partial<StudioVrmCharacterTone>;
+  /** 이 컷에서 확정한 홍채색. null은 모델 본래의 눈색이며, 값이 없는 컷은 원본 편집값을 유지한다. */
+  readonly irisColor?: string | null;
   /** 꺼 둔 값도 위치와 모양을 보존한다. 설정이 없으면 원래 눈만 그린다. */
   readonly eyeHighlight?: CharacterEyeHighlightLookV3;
 }

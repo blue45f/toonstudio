@@ -8,6 +8,7 @@
  * factors are stored once in `userData` so `null` restores them exactly.
  */
 
+import { isStudioAuthoredAttachment, isStudioVrmAttachmentMaterial } from "../../vrm/studio-vrm-authored-attachment";
 import { tintColor } from "../../vrm/studio-vrm-costume";
 
 import type * as THREE from "three";
@@ -26,11 +27,9 @@ const APPLIED_KEY = "__characterIrisTintApplied";
 /** Same default strength as the costume recolor — strong hue, texture shading preserved. */
 const TINT_STRENGTH = 0.85;
 
-type ColorLike = { getHexString(): string; set(value: string): unknown };
-
 type TintableMaterial = THREE.Material & {
-  color?: ColorLike;
-  shadeColorFactor?: ColorLike;
+  color?: THREE.Color;
+  shadeColorFactor?: THREE.Color;
   isOutline?: boolean;
   userData: Record<string, unknown>;
 };
@@ -45,7 +44,7 @@ function irisSignal(name: string | null | undefined): boolean | null {
 
 function isTintable(material: TintableMaterial | null | undefined): material is TintableMaterial {
   if (!material || !material.color || typeof material.color.getHexString !== "function") return false;
-  if (material.isOutline === true) return false;
+  if (material.isOutline === true || isStudioVrmAttachmentMaterial(material)) return false;
   if (material.userData?.__vrmMannequinActive === true) return false;
   return true;
 }
@@ -55,7 +54,7 @@ function collectIrisMaterials(vrm: IrisTintTarget): TintableMaterial[] {
   const seen = new Set<TintableMaterial>();
   vrm.scene.traverse((object) => {
     const mesh = object as THREE.Mesh;
-    if (!mesh.isMesh) return;
+    if (!mesh.isMesh || isStudioAuthoredAttachment(mesh)) return;
     const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
     for (const raw of materials) {
       const material = raw as TintableMaterial | null | undefined;
@@ -75,12 +74,45 @@ function normalizeHex(value: string | null): string | null {
   return HEX_COLOR.test(trimmed) ? trimmed : null;
 }
 
-function rememberOriginal(material: TintableMaterial, key: string, color: ColorLike): string {
+function rememberOriginal(material: TintableMaterial, key: string, color: THREE.Color): string {
   const stored = material.userData[key];
   if (typeof stored === "string" && HEX_COLOR.test(stored)) return stored;
   const original = `#${color.getHexString()}`;
   material.userData[key] = original;
   return original;
+}
+
+function tintFactor(factor: THREE.Color, target: string, original = `#${factor.getHexString()}`) {
+  factor.set(tintColor(original, target, TINT_STRENGTH));
+}
+
+/** 컷에서만 쓸 색은 작업실의 원본색 캐시에 남기지 않는다. 해제 시 처음 바꾼 재질만 정밀도 손실 없이 복원한다. */
+export function bindCharacterCutIrisTint(vrm: IrisTintTarget, color: string) {
+  const target = normalizeHex(color);
+  const owned = new Map<TintableMaterial, { lit: THREE.Color; shade?: THREE.Color }>();
+  const release = () => {
+    for (const [material, original] of owned) {
+      material.color?.copy(original.lit);
+      if (original.shade) material.shadeColorFactor?.copy(original.shade);
+      material.needsUpdate = true;
+    }
+    owned.clear();
+  };
+  if (!target) return release;
+  try {
+    for (const material of collectIrisMaterials(vrm)) {
+      const { color: lit, shadeColorFactor: shade } = material;
+      if (!lit) continue;
+      owned.set(material, { lit: lit.clone(), ...(shade ? { shade: shade.clone() } : {}) });
+      tintFactor(lit, target);
+      if (shade) tintFactor(shade, target);
+      material.needsUpdate = true;
+    }
+    return release;
+  } catch (error) {
+    release();
+    throw error;
+  }
 }
 
 /** Whether the model exposes at least one iris material the tint can reach. */
@@ -107,8 +139,8 @@ export function applyCharacterIrisTint(vrm: IrisTintTarget, color: string | null
     const originalShade = shade ? rememberOriginal(material, ORIGINAL_SHADE_KEY, shade) : null;
 
     if (target) {
-      lit.set(tintColor(originalLit, target, TINT_STRENGTH));
-      if (shade && originalShade) shade.set(tintColor(originalShade, target, TINT_STRENGTH));
+      tintFactor(lit, target, originalLit);
+      if (shade && originalShade) tintFactor(shade, target, originalShade);
       material.userData[APPLIED_KEY] = true;
       material.needsUpdate = true;
       touched += 1;
