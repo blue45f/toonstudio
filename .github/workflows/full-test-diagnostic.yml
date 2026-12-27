@@ -219,6 +219,43 @@ jobs:
         /apps/web/public/assets/3d/toonstudio-props/pottery-wheel.png
         /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.glb
         /apps/web/public/assets/3d/toonstudio-props/reviewed-v1/*.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/ceramic-workshop.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/gallery-runner.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/heroine-scribe.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.glb
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.json
+        /apps/web/public/assets/3d/toonstudio-props/workshop/pottery-mentor.png
+        /apps/web/public/assets/3d/toonstudio-props/workshop/workshop-greeting.png
+        /apps/web/public/assets/3d/environments/hero-v2/kr_convenience_store_night/desktop.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_convenience_store_night/mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_convenience_store_night/thumbnail.png
+        /apps/web/public/assets/3d/environments/hero-v2/kr_convenience_store_night/freestyle.svg
+        /apps/web/public/assets/3d/environments/hero-v2/kr_hospital_ward_corridor/desktop.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_hospital_ward_corridor/mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_hospital_ward_corridor/thumbnail.png
+        /apps/web/public/assets/3d/environments/hero-v2/kr_hospital_ward_corridor/freestyle.svg
+        /apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/desktop.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/thumbnail.png
+        /apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/freestyle.svg
+        /apps/web/public/assets/3d/environments/hero-v2/kr_rooftop_studio_oneroom/desktop.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_rooftop_studio_oneroom/mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_rooftop_studio_oneroom/thumbnail.png
+        /apps/web/public/assets/3d/environments/hero-v2/kr_rooftop_studio_oneroom/freestyle.svg
+        /apps/web/public/assets/3d/environments/hero-v2/kr_seoul_subway_train_platform/desktop.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_seoul_subway_train_platform/mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v2/kr_seoul_subway_train_platform/thumbnail.png
+        /apps/web/public/assets/3d/environments/hero-v2/kr_seoul_subway_train_platform/freestyle.svg
+        /apps/web/public/assets/3d/environments/hero-v2/rofan_noble_study_parlor/desktop.glb
+        /apps/web/public/assets/3d/environments/hero-v2/rofan_noble_study_parlor/mobile.glb
+        /apps/web/public/assets/3d/environments/hero-v2/rofan_noble_study_parlor/thumbnail.png
+        /apps/web/public/assets/3d/environments/hero-v2/rofan_noble_study_parlor/freestyle.svg
         /apps/web/public/assets/3d/tripo-prop-manifest.json
         /apps/web/public/assets/3d/hair-accessory-manifest.json
         /apps/web/public/assets/3d/petal_hair_clip.glb
@@ -402,12 +439,6 @@ jobs:
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v1/rofan_imperial_palace_hall_balcony.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v1/rofan_imperial_palace_hall_balcony-mobile.glb' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v1/thumbnails/rofan_imperial_palace_hall_balcony.png' || '' }}
-            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/desktop.glb' || '' }}
-            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v2/kr_modern_office_suite/thumbnail.png' || '' }}
-            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v2/kr_hospital_ward_corridor/desktop.glb' || '' }}
-            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v2/kr_hospital_ward_corridor/thumbnail.png' || '' }}
-            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v2/kr_seoul_subway_train_platform/desktop.glb' || '' }}
-            ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/environments/hero-v2/kr_seoul_subway_train_platform/thumbnail.png' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/studio/scene-template-previews/*.webp' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/LICENSES.md' || '' }}
             ${{ github.event_name == 'pull_request' && '/apps/web/public/assets/3d/hdri/*.hdr' || '' }}

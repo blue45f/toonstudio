@@ -13,7 +13,7 @@ import type { StudioBg3dVec3 } from "./studio-bg3d-scene-document";
 import { getStageLocationMarks } from "./studio-stage-actor-marks";
 import { isStageDialogueActorHash } from "./studio-stage-dialogue-acting";
 import { planStageFormationModels, type StageFormation } from "./studio-stage-formation";
-import { stageWebtoonActorForHash } from "./studio-stage-model-identity";
+import { stageWebtoonActorForHash, stageWorkshopActorForHash } from "./studio-stage-model-identity";
 import { stageLiveSelectionIssue } from "./studio-stage-selection";
 import { stageFloorAt, stageLocationRooms, type SupportRoom } from "./studio-stage-support-surface";
 
@@ -104,7 +104,7 @@ export function stageDialogueFrameRequest(
   for (const model of models) {
     const hash = dialogueModelHash(h, model);
     if (!hash) return;
-    if (isStageDialogueActorHash(hash) || stageWebtoonActorForHash(hash)) {
+    if (isStageDialogueActorHash(hash) || stageWebtoonActorForHash(hash) || stageWorkshopActorForHash(hash)) {
       if (model.locked) return;
       actors.push(locationOf(model, hash));
     } else {

@@ -30,7 +30,7 @@ import {
 import type { StudioBg3dModelRootCacheEntry } from "./studio-bg3d-model-runtime-admission";
 import { groundBgCustomModelPose } from "./studio-bg3d-pose-grounding";
 import { normalizeStudioBg3dPoseLayer, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
-import { planStageGuestGaze } from "./studio-stage-guest-gaze";
+import { planStageGuestGaze, planStagePairGaze } from "./studio-stage-guest-gaze";
 import { buildStagePoseJointOverrides, STUDIO_STAGE_ACTING_POSE_PRESETS } from "./studio-stage-pose-presets";
 import { planImportedArmRest } from "./studio-stage-imported-arm-rest";
 import { buildStageActingHandOverrides } from "./studio-stage-acting-hand";
@@ -50,6 +50,8 @@ export interface StudioBg3dImportPlacement {
   readonly classification?: StudioGeneric3dClassification;
   /** 빈 장면에서 단독 배역을 고른 순간 허용된 첫 구도 요청. 원고에는 카메라 결과만 기록한다. */
   readonly frameFirstActor?: true;
+  /** 함께 배치하는 두 배역만 상대 눈높이에 맞춘다. 카메라를 고정해도 유지한다. */
+  readonly mutualGaze?: true;
   readonly stageLayout?: StageImportLayout;
   readonly heightMeters?: number;
   readonly position?: readonly [number, number, number];
@@ -116,7 +118,14 @@ function acceptsGuestGaze(placement: StudioBg3dImportPlacement) {
 export function snapshotStudioBg3dImportPlacements(
   placements: StudioBg3dImportPlacements, formats: readonly string[],
 ): StudioBg3dImportPlacements {
+  const pairCount = placements.filter(item => item?.mutualGaze).length;
   return placements.map((placement, index) => {
+    if (placement?.mutualGaze !== undefined && (placement.mutualGaze !== true || pairCount !== 2
+      || formats[index] !== "glb" || placement.classification !== "character"
+      || placement.source || !placement.position || !validPosition(placement.position) || !placement.poseId
+      || placement.guestGazeTarget || placement.gripTarget || placement.additionalPlacements)) {
+      throw new StudioBg3dModelMetricPolicyError();
+    }
     if (placement?.yawOffsetRadians !== undefined && (placements.length !== 1 || formats[index] !== "glb"
       || !placement.source || placement.heightMeters === undefined || placement.additionalPlacements
       || ![0, Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI].includes(placement.yawOffsetRadians))) {
@@ -223,6 +232,7 @@ export function planStudioBg3dImportPlacements(
       ...(options?.source && { source: options.source }),
       ...(options?.yawOffsetRadians !== undefined && { yawOffsetRadians: options.yawOffsetRadians }),
       ...(options?.frameFirstActor !== undefined && { frameFirstActor: options.frameFirstActor }),
+      ...(options?.mutualGaze !== undefined && { mutualGaze: options.mutualGaze }),
       ...(stageLayout && { stageLayout: {
         ...stageLayout, right: { ...stageLayout.right }, obstacles: stageLayout.obstacles.map(box => ({ ...box })),
       } }),
@@ -285,6 +295,25 @@ export function studioBg3dImportedWorkflowMaps(
     if (workflow?.classification) importedClassifications.set(id, workflow.classification);
   }
   return { importedFormats, importedClassifications };
+}
+
+/** 서로 바라보도록 지정한 두 인물의 발 위치와 눈높이를 실제 배치에서 구한다. */
+export function faceImportedStagePair(
+  scene: BgCustomModelInstance[],
+  actors: ReadonlyMap<string, Pick<StudioBg3dModelRootCacheEntry, "root" | "joints" | "record">>,
+): BgCustomModelInstance[] {
+  if (actors.size !== 2) return scene;
+  const pair = scene.flatMap((model, index) => {
+    const cached = actors.get(model.id);
+    return cached ? [{ index, model, root: cached.root, joints: cached.joints, contentHash: cached.record.contentHash }] : [];
+  });
+  if (pair.length !== 2) return scene;
+  const change = planStagePairGaze(pair[0], pair[1], "gaze");
+  if (typeof change === "string") return scene;
+  const result = [...scene];
+  result[pair[0].index] = change[0];
+  result[pair[1].index] = change[1];
+  return result;
 }
 
 type PlacementCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizationScale" | "joints"> & {
@@ -417,7 +446,7 @@ export function placeStudioBg3dImportedModel(
   });
   if (!pose || pose.joints.length !== joints.length + fingers.length) throw new Error("import-pose-unavailable");
   if (external) return { ...placed, pose };
-  const grounded = groundBgCustomModelPose(placed, { ...placed, pose }, cached.root);
+  const grounded = groundBgCustomModelPose(placed, { ...placed, pose }, cached.root, cached.record?.contentHash);
   if (!placement.guestGazeTarget || placement.classification !== "character"
     || !acceptsGuestGaze(placement) || !cached.record) return grounded;
   // 마스코트와 장신 인물의 키 차이가 커도 좌우 시선은 유지하고, 상하 각도만 편안한 범위로 제한한다.

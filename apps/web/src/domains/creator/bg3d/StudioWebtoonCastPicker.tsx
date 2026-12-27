@@ -19,17 +19,18 @@ interface Props {
 type Seat = 0 | 1;
 const iconButton = cn("grid size-11 shrink-0 touch-manipulation place-items-center rounded-lg text-fg-2 hover:bg-raised disabled:opacity-45", STUDIO_FOCUS_RING);
 
-export function CastPortrait({ url, name, small = false }: {
+export function CastPortrait({ url, name, small = false, eager = false }: {
   readonly url?: string | null;
   readonly name: string;
   readonly small?: boolean;
+  readonly eager?: boolean;
 }) {
   const [failed, setFailed] = useState<string | null>(null);
   return (
     <span aria-hidden className={cn("relative grid shrink-0 place-items-center overflow-hidden border border-line bg-raised font-bold text-fg-2",
       small ? "size-8 rounded-full" : "size-[3.25rem] rounded-lg text-base")}>
       {url && failed !== url ? (
-        <img src={url} width={48} height={48} alt="" loading="lazy" decoding="async" draggable={false}
+        <img src={url} width={48} height={48} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable={false}
           className="absolute inset-x-0 top-0 h-[134%] w-full object-cover" onError={() => setFailed(url)} />
       ) : name.slice(0, 1)}
     </span>

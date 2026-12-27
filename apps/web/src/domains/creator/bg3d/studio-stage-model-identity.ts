@@ -1,3 +1,4 @@
+import { WORKSHOP_CAST } from "./studio-stage-workshop";
 import { STUDIO_STAGE_ATTACHED_MODELS } from "./studio-stage-attached-models";
 import {
   isStudioStageCastModel, STUDIO_STAGE_ALL_ACTOR_ENTRIES, STUDIO_STAGE_VRM_CHARACTER_CATALOG, STUDIO_STAGE_VRM_WEBTOON_CAST, type StudioStageActorCatalogEntry,
@@ -80,6 +81,16 @@ export function stageCatalogEntryForHash(hash: string) {
   return entry?.kind === "vrm-character" && !STUDIO_STAGE_VRM_CHARACTER_CATALOG.includes(entry) ? undefined : entry;
 }
 
+export function stageWorkshopActorForHash(hash: string | null | undefined): StudioStageActorCatalogEntry | undefined {
+  const entry = hash && stageCatalogEntryForHash(hash);
+  return entry && WORKSHOP_CAST.includes(entry) ? entry : undefined;
+}
+
+/** 해시를 확인한 내장 인물만 전신 동작에 맞춰 손을 함께 바꾼다. */
+export function hasStageActingHands(hash: string | null | undefined): boolean {
+  return !!stageWebtoonActorForHash(hash) || !!stageWorkshopActorForHash(hash);
+}
+
 /** 검수한 기본 인물의 표정과 손 모양에만 쓴다. 파일명·표시명·관절 수로 외부 모델을 추정하지 않는다. */
 export function stageHeroActorForHash(hash: string | null | undefined) {
   const entry = hash && stageCatalogEntryForHash(hash);
@@ -100,7 +111,7 @@ export function createStageModelResolver(host: Pick<StudioUnifiedStageHostLike,
     const verified = hash ? byHash.get(hash) : undefined;
     // 해시로 확인한 배역과 기본 인물은 장면 속 별칭을 바꿔도 같은 모델이다.
     // 보관함 이름과 저장 ID는 계속 대조하고, 검증되지 않은 모델에는 이름 충돌 검사를 유지한다.
-    const actor = verified?.kind === "character" && (stageWebtoonActorForHash("sha256:" + hash) || stageHeroActorForHash("sha256:" + hash));
+    const actor = verified?.kind === "character" && (hasStageActingHands("sha256:" + hash) || stageHeroActorForHash("sha256:" + hash));
     const names = actor ? [key, row?.name] : [key, row?.name, model.name];
     const matches = names.map((name) => byName.get(canonicalName(name)));
     const identity = verified ?? matches.find((match) => match != null);

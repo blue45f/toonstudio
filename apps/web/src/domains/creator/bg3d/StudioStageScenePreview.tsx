@@ -23,13 +23,14 @@ interface Props {
   readonly index: number;
   readonly count: number;
   readonly showSetOnly: boolean;
+  readonly busy?: boolean;
   readonly onPick: (index: number) => void;
   readonly onAdd: () => void;
 }
 
 /** 선택 전에 실제 장면의 정지 화면 한 장만 보여 준다. 모델 가져오기는 추가 명령에서 시작한다. */
 export function StudioStageScenePreview({
-  surface, title, caption, source, fullSource, layers, index, count, showSetOnly, onPick, onAdd,
+  surface, title, caption, source, fullSource, layers, index, count, showSetOnly, busy = false, onPick, onAdd,
 }: Props) {
   const bt = useBilingual("StudioStageScenePreview");
   const heading = useId();
@@ -71,7 +72,7 @@ export function StudioStageScenePreview({
         {step(1)}
       </div>, surface.target,
     )}{surface.compact.start && createPortal(
-      <button type="button" className="scene-assistant__primary" onClick={onAdd}
+      <button type="button" className="scene-assistant__primary" disabled={busy} onClick={onAdd}
         aria-label={bt(`이 장면으로 시작 · ${title}`, `Start with this scene · ${title}`)}>
         <Plus aria-hidden size={16} />{bt("이 장면으로 시작", "Start with this scene")}
       </button>, surface.compact.start,
@@ -99,7 +100,7 @@ export function StudioStageScenePreview({
           <span className="mt-1 block text-xs leading-relaxed text-fg-2 lg:text-sm">{caption}</span>
         </div>
         {count > 1 && <div className="flex gap-1.5">{step(-1)}{step(1)}</div>}
-        <button type="button" className={cn("flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent/90 lg:w-auto", STUDIO_FOCUS_RING)}
+        <button type="button" disabled={busy} className={cn("flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent/90 disabled:opacity-50 lg:w-auto", STUDIO_FOCUS_RING)}
           onClick={onAdd}>
           <Plus aria-hidden size={16} />{bt("이 장면으로 시작", "Start with this scene")}
         </button>

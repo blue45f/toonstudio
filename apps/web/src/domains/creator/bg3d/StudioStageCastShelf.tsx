@@ -34,8 +34,8 @@ export function StudioStageCastShelf({ partner, busy, onDialogue, onActor, onAdd
       aria-label={duo} onClick={() => void onAdd(duo, [{ entry: partner }, { entry: mascot }])}
       className={itemStyle + " w-full border-accent/45 bg-accent-soft/40 py-2.5"}>
       <span aria-hidden className="flex items-end -space-x-1.5">
-        <CastPortrait name={name} url={partner.thumbnailUrl} small />
-        <CastPortrait name={mascot.labelKo} url={studioManuscriptPortraitUrl(mascot.id)} small />
+        <CastPortrait name={name} url={partner.thumbnailUrl} small eager />
+        <CastPortrait name={mascot.labelKo} url={studioManuscriptPortraitUrl(mascot.id)} small eager />
       </span>
       <span className="grid min-w-0 flex-1 gap-0.5">
         <strong className="text-sm">{duo}</strong>

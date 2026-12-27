@@ -19,6 +19,7 @@ const digits = [
   { name: "pinky", spread: -1, flex: 3 },
   { name: "thumb", spread: 1, flex: 0 },
 ] as const;
+const fingerNumbers = { thumb: 0, index: 1, middle: 2, ring: 3, pinky: 4 } as const;
 const fistDegrees = [82, 168, 213] as const;
 // 손끝이 손바닥에 닿은 뒤에는 첫 마디가 주로 굽고 끝마디는 살짝 펴진다. 각도는 손바닥 기준 누적값이다.
 const contactDegrees = [1, 10, 13] as const;
@@ -45,8 +46,12 @@ export function stagePalmBasis(joints: ReadonlyMap<string, StageJointDescriptorL
   const middle = joints.get(prefix + "middle1");
   const little = joints.get(prefix + "pinky1");
   if (!hasFrame(wrist) || !hasFrame(index) || !hasFrame(middle) || !hasFrame(little)) return null;
+  return palmFrame(side, wrist, index, middle, little, !alignPalm && joints.has("ts_headcrown"));
+}
+
+function palmFrame(side: Side, wrist: RestJoint, index: RestJoint, middle: RestJoint, little: RestJoint, horizontal = false) {
   const sign = side === "left" ? 1 : -1;
-  const forward = !alignPalm && joints.has("ts_headcrown")
+  const forward = horizontal
     ? new Vector3(sign, 0, 0)
     : position(middle).sub(position(wrist)).normalize();
   const across = position(index).sub(position(little)).normalize();
@@ -211,10 +216,140 @@ interface Segment {
   rest: Quaternion;
   base: RestJoint;
   length: number;
+  gripCorrection?: Quaternion;
+  fistCorrection?: Quaternion;
+}
+
+function addSegment(segments: Segment[], digit: Segment["digit"], part: Segment["part"], basis: Palm,
+  bone: RestJoint, source: Vector3) {
+  const length = source.length();
+  if (!Number.isFinite(length) || length < 1e-7) return false;
+  source.divideScalar(length);
+  const { az, pitch } = angles(source, basis);
+  segments.push({
+    key: bone.key, outputIndex: segments.length, digit, part, basis, source, az, pitch, base: bone, length,
+    inverse: turn(basis, az, pitch).invert(), rest: new Quaternion(...bone.restWorldRotation).normalize(),
+  });
+  return true;
+}
+
+type ContactTurn = readonly [tilt: number, proximal: number, middle: number, distal: number, spread: number];
+type ThumbDirection = readonly [forward: number, across: number, palm: number];
+
+function contactTurn(basis: Palm, part: Segment["part"], angles: ContactTurn) {
+  const inward = basis.palm.clone().cross(basis.across);
+  return new Quaternion().setFromAxisAngle(basis.splayAxis, MathUtils.degToRad(angles[4]))
+    .multiply(new Quaternion().setFromAxisAngle(inward, MathUtils.degToRad(angles[0])))
+    .multiply(new Quaternion().setFromAxisAngle(basis.bendAxis, MathUtils.degToRad(angles[part + 1])));
+}
+
+/** 실제 손 표면으로 확인한 주먹 접점이다. 길이는 모두 검지와 소지의 뿌리 사이 너비로 나눈다. */
+function fitNumberedFist(segments: readonly Segment[], wrist: RestJoint, basis: Palm) {
+  const root = (name: Segment["digit"]["name"]) => segments.find(s => s.digit.name === name);
+  const thumb = root("thumb"), index = root("index"), middle = root("middle"), little = root("pinky");
+  if (!thumb || !index || !middle || !little) return null;
+  const width = position(index.base).distanceTo(position(little.base));
+  const reach = position(middle.base).distanceTo(position(wrist)) / width;
+  // 끝마디 길이는 표식이 없어 추정한 값이다. 실제로 잰 첫 두 마디끼리만 비교한다.
+  const span = (name: "ring" | "pinky") => segments.reduce((sum, segment) =>
+    sum + (segment.digit.name === name && segment.part < 2 ? segment.length : 0), 0);
+  const shortRing = MathUtils.smoothstep(span("pinky") / span("ring"), 1.01, 1.12);
+  const longPalm = MathUtils.smoothstep(reach, 1.49, 1.6);
+  const thumbBase = position(thumb.base).sub(position(wrist)).dot(basis.forward) / width;
+  const depth = MathUtils.smoothstep(thumbBase, 0.32, 0.36);
+  const far = MathUtils.smoothstep(thumbBase, 0.49, 0.57);
+  const thumbLength = thumb.length / width;
+  const length = MathUtils.smoothstep(thumbLength, 0.49, 0.54);
+  const mix = (a: number, b: number, c: number) => MathUtils.lerp(MathUtils.lerp(a, b, longPalm), c, shortRing);
+  // 손바닥이 넓을 때, 길 때, 약지가 상대적으로 짧을 때를 기준으로 보간한다.
+  // 검지 쪽 기울기와 세 마디 누적 굽힘, 벌림을 나눠 한 마디에만 힘이 몰리지 않게 한다.
+  const fit = (a: ContactTurn, b: ContactTurn, c: ContactTurn): ContactTurn => [
+    mix(a[0], b[0], c[0]), mix(a[1], b[1], c[1]), mix(a[2], b[2], c[2]),
+    mix(a[3], b[3], c[3]), mix(a[4], b[4], c[4]),
+  ];
+  const lift = 1 - 7 * length;
+  const turns = {
+    index: fit([0, -2, -3, -4, 0], [0, 0, 0, 0, 0], [-5, 2 + 2 * depth, 5 + 4 * depth, 7 + 7 * depth, 4]),
+    middle: fit([0, 1, 2, 3, 0], [0, lift, lift, lift, 0], [0, 3 + 3 * depth, 10 + 7 * depth, 17 + 10 * depth, 0]),
+    ring: fit([2, 5, 12, 17, -2], [1, 8 - 4 * length, 18 - 9 * length, 23 - 13 * length, -1], [8, 16, 26, 31, -10]),
+    pinky: fit([19, 17, 37, 55, -20], [6, 4, 8, 13, -2], [3, 7, 15, 20, -1]),
+  };
+  const measured = reach >= 1.27 && reach <= 1.74 && thumbLength >= 0.38 && thumbLength <= 0.6;
+  for (const segment of segments) {
+    const { digit, part } = segment;
+    if (digit.name === "thumb") continue;
+    // 검지를 펼 때도 긴 소지는 약지 옆으로 모은다.
+    if (shortRing && (digit.name === "pinky" || digit.name === "ring")) {
+      const curl: ContactTurn = digit.name === "pinky" ? [15, 10, 24, 34, -12] : [5, 10, 23, 28, -5];
+      segment.gripCorrection = new Quaternion().slerp(contactTurn(basis, part, curl), shortRing);
+    }
+    if (measured) {
+      const correction = contactTurn(basis, part, turns[digit.name]);
+      segment.fistCorrection = segment.gripCorrection ? correction.multiply(segment.gripCorrection) : correction;
+    }
+  }
+  if (!measured) return null;
+  // 엄지 끝만 검지로 당기면 그 사이가 빈 채로 끝마디가 겹친다. 뿌리에서부터 검지 위를 감싼다.
+  const aim = (a: ThumbDirection, b: ThumbDirection, c: ThumbDirection) => {
+    const direction = basis.forward.clone().multiplyScalar(mix(a[0], b[0], c[0]))
+      .addScaledVector(basis.across, mix(a[1], b[1], c[1])).addScaledVector(basis.palm, mix(a[2], b[2], c[2]));
+    const { az, pitch } = angles(direction, basis);
+    return turn(basis, az, pitch);
+  };
+  return [
+    aim([54, 61, 58], [56, 13 + 14 * length, 81 - 3 * length], [56, 48, 68]),
+    aim([64, -25, 73], [90 - 11 * length, -10 + 2 * length, 40 + 17 * length], [66, -12, 75]),
+    aim([48, -68, -34 - 17 * far], [53, -62, -98 + 79 * length], [65, -70, -15]),
+  ];
+}
+
+/** 번호형 손은 엄지부터 소지까지 세 마디씩 손목에 직접 연결된 파일만 지원한다. */
+export function prepareNumberedHand(joints: readonly StageJointDescriptorLike[], side: Side) {
+  const wristName = side === "left" ? "LeftHand" : "RightHand";
+  const prefix = side === "left" ? "HandLoRA_Bip01_L_Finger" : "HandLoRA_Bip01_R_Finger";
+  const thumb = prefix + "0";
+  if (!joints.some(joint => joint.name === thumb)) return null;
+  const named = new Map<string, RestJoint>();
+  const keys = new Set<string>();
+  for (const joint of joints) {
+    if (joint.name !== wristName && !joint.name.startsWith(prefix)) continue;
+    if (!hasFrame(joint) || named.has(joint.name) || keys.has(joint.key)) return null;
+    named.set(joint.name, joint);
+    keys.add(joint.key);
+  }
+  const wrist = named.get(wristName);
+  const index = named.get(prefix + "1"), middle = named.get(prefix + "2"), little = named.get(prefix + "4");
+  if (!wrist || !index || !middle || !little || named.size !== 16) return null;
+  const basis = palmFrame(side, wrist, index, middle, little);
+  if (!basis) return null;
+  const segments: Segment[] = [];
+  for (const digit of digits) {
+    const root = prefix + fingerNumbers[digit.name];
+    const first = named.get(root), second = named.get(root + "1"), third = named.get(root + "2");
+    if (!first || !second || !third || first.parentKey !== wrist.key || second.parentKey !== first.key
+      || third.parentKey !== second.key) return null;
+    const proximal = position(second).sub(position(first));
+    const medial = position(third).sub(position(second));
+    // 손끝 표식이 없는 뼈대다. 가운데 마디가 뻗은 방향을 끝마디의 기준축으로 옮긴다.
+    const distal = medial.clone().applyQuaternion(new Quaternion(...second.restWorldRotation).normalize().invert())
+      .applyQuaternion(new Quaternion(...third.restWorldRotation).normalize());
+    if (!addSegment(segments, digit, 0, basis, first, proximal)
+      || !addSegment(segments, digit, 1, basis, second, medial)
+      || !addSegment(segments, digit, 2, basis, third, distal)) return null;
+  }
+  const forearm = side === "left" ? "LeftForeArm" : "RightForeArm";
+  const measured = joints.length === 53 && joints.some(joint => joint.name === "Root")
+    && joints.some(joint => joint.name === "Spine2") && joints.some(joint => joint.name === forearm && joint.key === wrist.parentKey);
+  const fist = (measured && fitNumberedFist(segments, wrist, basis)) || foldedThumb(segments, "index");
+  const point = foldedThumb(segments, "middle");
+  return {
+    pose: fingerSolver(segments, null, fist, point),
+    thumbKeys: segments.filter(s => s.digit.name === "thumb").map(s => s.key),
+  };
 }
 
 /** 접힌 손가락의 두 번째 마디에 엄지를 댄다. 마디 길이를 고정한 채 각 손 모양의 접점을 미리 계산한다. */
-function foldedThumb(segments: readonly Segment[], digitName: "index" | "middle" | "ring", defaultClearance: number) {
+function foldedThumb(segments: readonly Segment[], digitName: "index" | "middle" | "ring", defaultClearance = 0.09) {
   const index = segments.find(s => s.digit.name === "index");
   const pinky = segments.find(s => s.digit.name === "pinky");
   const folded = segments.filter(s => s.digit.name === digitName);
@@ -276,15 +411,7 @@ export function prepareIllustratedHand(
         const bone = named.get(prefix + (part + 1));
         const next = named.get(prefix + (part + 2));
         if (!hasFrame(bone) || !hasFrame(next)) return null;
-        const source = position(next).sub(position(bone));
-        const length = source.length();
-        if (!Number.isFinite(length) || length < 1e-7) return null;
-        source.divideScalar(length);
-        const { az, pitch } = angles(source, basis);
-        segments.push({
-          key: bone.key, outputIndex: segments.length, digit, part, basis, source, az, pitch, base: bone, length,
-          inverse: turn(basis, az, pitch).invert(), rest: new Quaternion(...bone.restWorldRotation).normalize(),
-        });
+        if (!addSegment(segments, digit, part, basis, bone, position(next).sub(position(bone)))) return null;
       }
     }
   }
@@ -307,6 +434,11 @@ export function prepareIllustratedHand(
   const point = hero && hand !== "both" ? foldedThumb(segments, "middle", clearance) : null;
   // 하이파이브는 캐릭터의 기준 자세와 상관없이 손목에서 중지로 향하는 축을 사용한다.
   const flat = contact && hand !== "both" ? stagePalmBasis(named, hand, true) : null;
+  return fingerSolver(segments, contact, fist, point, flat);
+}
+
+function fingerSolver(segments: readonly Segment[], contact: Quaternion[] | null = null,
+  fist: Quaternion[] | null = null, point: Quaternion[] | null = null, flat: Palm | null = null) {
   return (spec: Gesture, fixedPressure?: number) => {
     if (spec.gesture && (!contact || spec.keepIndexExtended)) return [];
     const pressure = fixedPressure ?? handContactPressure(spec);
@@ -323,11 +455,17 @@ export function prepareIllustratedHand(
       * MathUtils.smoothstep(spec.thumbOpposition01, 0, limit) : 0;
     const result = new Array<FingerTurn>(segments.length);
     let parent = new Quaternion();
-    for (const { key, outputIndex, digit, part, basis, source, az, pitch, inverse, rest } of segments) {
+    for (const segment of segments) {
+      const { key, outputIndex, digit, part, basis, source, az, pitch, inverse, rest } = segment;
       if (part === 0) parent.identity();
       // 손바닥 기준의 누적 굽힘에서 부모가 이미 회전한 양을 빼고 이 마디의 기준축으로 바꾼다.
       const values = digit.name === "ring" || digit.name === "pinky" ? curled : spec;
       const target = fingerTarget(values, digit, part, basis, source, az, pitch, pressure, thumb);
+      const correction = spec.keepIndexExtended ? segment.gripCorrection : segment.fistCorrection ?? segment.gripCorrection;
+      if (correction && spec.curl01 > 0.78) {
+        const closing = MathUtils.smoothstep(spec.curl01, 0.78, STAGE_INDEX_POINT.curl01);
+        target.premultiply(new Quaternion().slerp(correction, closing));
+      }
       if (victory && digit.name === "thumb" && contact) {
         target.slerp(contact[part], contactAmount);
         // 약지가 손바닥으로 돌아오는 도중에는 엄지 뿌리를 조금 더 띄운다.

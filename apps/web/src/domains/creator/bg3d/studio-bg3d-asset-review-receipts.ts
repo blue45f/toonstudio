@@ -100,6 +100,30 @@ const PROP_TECHNICAL_REVIEW = Object.freeze([
   },
 ] as const);
 
+// 카탈로그를 교체해도 이전 파일의 검수 기록을 새 해시에 자동으로 승계하지 않는다.
+const WORKSHOP_REVIEWS = [
+  {
+    assetId: "ceramic-workshop", sha256: "sha256:94ce2f0c3edc41de3b05c7df5c9e46e20852aa7e0ee32dd5c599afda21b79caf",
+    checkedAt: "2026-12-27T08:48:23.108Z",
+    reportSha256: "sha256:bbc198da184a88873c56e52ed1115216ff260764e990d5004048282f94bb9082",
+  },
+  {
+    assetId: "gallery-runner", sha256: "sha256:dafc9fc13136ae41e89f19a148b552c40f234b72cda9dcce464f1cbb5622a500",
+    checkedAt: "2026-12-27T08:48:27.722Z",
+    reportSha256: "sha256:ca96cf1385ff5d2326592a9f5bca8b479449fe69becb7727acd3161e86807a3f",
+  },
+  {
+    assetId: "heroine-scribe", sha256: "sha256:9ec03a2b810b388058896eab32951e1993ade48c34e08378c56324c0727693a4",
+    checkedAt: "2026-12-27T08:48:31.184Z",
+    reportSha256: "sha256:0ce0ba45b33cfb846dd4b56adaf692871b3c480bc19015fffff58c3146866667",
+  },
+  {
+    assetId: "pottery-mentor", sha256: "sha256:8d71634f049c1bb394fb565e8f85047bb0d1527ea493546c133ba2334ae755de",
+    checkedAt: "2026-12-27T08:48:18.484Z",
+    reportSha256: "sha256:71ea24917abfa3b4d70d7915e67913f4f34e53c77703fa1c53477581f0963be2",
+  },
+] as const;
+
 export const STUDIO_BG3D_ASSET_REVIEW_RECEIPTS: readonly StudioBg3dAssetReviewReceipt[] = Object.freeze([
   Object.freeze({
     schema: "toonstudio.bg3d-asset-review/1",
@@ -115,6 +139,17 @@ export const STUDIO_BG3D_ASSET_REVIEW_RECEIPTS: readonly StudioBg3dAssetReviewRe
       integrity: "passed", structure: "passed", geometry: "passed", topology: "passed", grounding: "passed", textures: "passed",
     }),
   }),
+  ...WORKSHOP_REVIEWS.map((record): StudioBg3dAssetReviewReceipt => Object.freeze({
+    schema: "toonstudio.bg3d-asset-review/1",
+    receiptId: `technical-${record.sha256.slice(7)}`,
+    ...record,
+    checker: "Blender 4.3.2 · glTF Validator · glbforge 0.11.0 desktop-hero / mobile-hero",
+    executed: true,
+    reportRef: `apps/web/public/assets/3d/toonstudio-props/workshop/${record.assetId}.json`,
+    checks: Object.freeze({
+      integrity: "passed", structure: "passed", geometry: "passed", topology: "passed", grounding: "passed", textures: "passed",
+    }),
+  })),
   ...STUDIO_BG3D_STAGE_VISUAL_REVIEW_RECEIPTS,
   ...STUDIO_STAGE_SET_REVIEW_RECEIPTS,
   ...TOPOLOGY_REVIEW.map((record): StudioBg3dAssetReviewReceipt => Object.freeze({

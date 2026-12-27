@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { Group } from "three";
+import { createStudioBg3dCacheTestRecord } from "./studio-bg3d-model-cache.test-fixture";
 
-import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
+import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT, type StudioBg3dModelAttachment } from "./studio-bg3d-scene-document";
 import { DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES } from "./studio-bg3d-glb-validation";
 import { studioBg3dModalOperationCoordinator } from "./studio-bg3d-modal-operation-coordinator";
 import { tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade } from "./studio-bg3d-session-model-fallback";
+import { hasTemporaryStudioModels, persistTemporaryStudioModels } from "./studio-bg3d-session-model-storage";
 import { createStudioBg3dBabylonDiagnosticDocument } from "./studio-bg3d-specialist-diagnostic-support";
 import { STUDIO_BG3D_REVIEWED_PROPS_MOBILE } from "./studio-bg3d-reviewed-prop-catalog";
 
@@ -14,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   prepare: vi.fn(),
   createAttachment: vi.fn(),
   admitCache: vi.fn(),
+  writeRecords: vi.fn(),
+  readMetadata: vi.fn(),
+  writeMetadata: vi.fn(),
 }));
 
 vi.mock("./bg3d-model-library", async (original) => ({
@@ -23,6 +28,12 @@ vi.mock("./bg3d-model-library", async (original) => ({
 
 vi.mock("./studio-bg3d-model-library-loader", () => ({
   createStudioBg3dModelAttachment: mocks.createAttachment,
+  importVerifiedBg3dModelsAtomicallyV12: mocks.writeRecords,
+}));
+
+vi.mock("./studio-bg3d-asset-metadata-store", () => ({
+  getStudioBg3dAssetMetadata: mocks.readMetadata,
+  putStudioBg3dAssetMetadataAtomically: mocks.writeMetadata,
 }));
 
 vi.mock("./studio-bg3d-model-runtime-admission", async (original) => ({
@@ -192,17 +203,75 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
     );
   });
 
-  it("저장소 잠금이 아닌 일반 검증 오류에는 메모리 폴백을 타지 않는다", async () => {
+  it("모찌와 인물의 저장 순서가 바뀌어도 인물의 해시에만 AI 생성과 학습 금지를 기록한다", async () => {
+    const companion = createStudioBg3dCacheTestRecord("companion");
+    const actor = {
+      ...createStudioBg3dCacheTestRecord("actor", `sha256:${"b".repeat(64)}`),
+      rights: { status: "licensed", commercialUse: true, attributionRequired: false, licenseName: "paid-api-commercial" } as const,
+    };
+    const pair = [companion, actor];
+    mocks.prepare.mockReset();
+    for (const record of pair) {
+      mocks.prepare.mockResolvedValueOnce(record);
+      mocks.createAttachment.mockResolvedValueOnce({
+        id: "attachment-" + record.id, source: "local-library", name: record.name, rights: record.rights,
+        mime: record.mime, hash: record.contentHash, byteSize: record.byteSize,
+      });
+      mocks.admitCache.mockResolvedValueOnce({ root: new Group(), dispose: vi.fn() });
+    }
+    const document = DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT;
+    const connections = { current: new Map<string, StudioBg3dModelAttachment>() };
+    const models = pair.map(record => ({ modelId: record.id }));
+    const committed = await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
+      cause: new Error("SqliteUnavailableError: Studio OPFS SQLite is already owned by another page"),
+      canonicalInputs: pair.map(record => buildMinimalGlbFile(record.name)),
+      rightsByIndex: pair.map(record => record.rights), rights: actor.rights,
+      aiUse: record => record.contentHash === actor.contentHash ? { aiGenerated: "yes", aiTraining: "prohibited" } : {},
+      policy: { profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES },
+      session: studioBg3dModalOperationCoordinator.beginSession(), importSignal: new AbortController().signal,
+      plannedSourceFormats: ["glb", "glb"], isImportCurrent: () => true, uploadOwnedCacheEntries: new Map(),
+      ctx: {
+        attachmentByStorageModelIdRef: connections, storageModelIdByAttachmentIdRef: { current: new Map() },
+        modelLoadPendingRef: { current: new Map() }, modelRootCacheRef: { current: new Map() }, modelRenderer: null,
+        sceneBaseDocument: document, deviceQuality: DESKTOP_QUALITY, genericModelClassifications: new Map(),
+        physicsRuntimeSourceRef: { current: { primitives: [], customModels: [], document } },
+        commitImmediateHistoryTransition: vi.fn(), replaceCanonicalDocumentState: vi.fn(),
+        setGenericModelSourceFormats: vi.fn(), setGenericModelClassifications: vi.fn(), setSelectedIds: vi.fn(), setRefTick: vi.fn(),
+      },
+    });
+    expect(committed).toBe(true);
+    expect(mocks.writeMetadata).not.toHaveBeenCalled();
+    mocks.writeRecords.mockResolvedValueOnce([{ ...actor, id: "stored-actor" }, { ...companion, id: "stored-companion" }]);
+    mocks.readMetadata.mockResolvedValueOnce(null);
+    mocks.writeMetadata.mockResolvedValueOnce(undefined);
+    expect(await persistTemporaryStudioModels(models, connections.current)).toBe(true);
+    expect(hasTemporaryStudioModels(models, connections.current)).toBe(false);
+    expect(mocks.writeRecords.mock.calls[0]?.[0]).toMatchObject(pair.map(record => ({ rights: record.rights })));
+    expect(mocks.writeMetadata).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({
+      contentHash: actor.contentHash,
+      rights: expect.objectContaining({ license: "paid-api-commercial", aiGenerated: "yes", aiTraining: "prohibited" }),
+    })], expect.anything());
+  });
+
+  it.each(["일반 검증 오류", "조건 누락", "두 번째 파일 손상"])("%s 시 혼합 권리를 합치거나 첫 인물만 배치하지 않는다", async reason => {
     const sceneDocument = createStudioBg3dBabylonDiagnosticDocument();
     const session = studioBg3dModalOperationCoordinator.beginSession();
-    const committed = await tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
-      cause: new Error("invalid-glb-magic"),
-      canonicalInputs: [buildMinimalGlbFile()],
+    const conditions = [
+      { status: "public-domain", licenseName: "CC0-1.0" },
+      { status: "licensed", licenseName: "paid-api-commercial" },
+    ] as const;
+    mocks.prepare.mockReset().mockResolvedValueOnce(createStudioBg3dCacheTestRecord("friend"))
+      .mockRejectedValueOnce(new Error("invalid-glb-magic"));
+    const commit = vi.fn();
+    const attempt = tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade({
+      cause: new Error(reason === "일반 검증 오류" ? "invalid-glb-magic" : "SqliteUnavailableError: Studio OPFS SQLite is already owned by another page"),
+      canonicalInputs: [buildMinimalGlbFile("friend.glb"), buildMinimalGlbFile("cast.glb")],
+      rightsByIndex: reason === "조건 누락" ? conditions.slice(0, 1) : conditions,
       rights: { status: "licensed", commercialUse: true, attributionRequired: false },
       policy: { profile: "desktop", budgets: DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES },
       session,
       importSignal: new AbortController().signal,
-      plannedSourceFormats: ["glb"],
+      plannedSourceFormats: ["glb", "glb"],
       isImportCurrent: () => true,
       uploadOwnedCacheEntries: new Map(),
       ctx: {
@@ -221,7 +290,7 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
             document: sceneDocument,
           },
         },
-        commitImmediateHistoryTransition: vi.fn(),
+        commitImmediateHistoryTransition: commit,
         replaceCanonicalDocumentState: vi.fn(),
         setGenericModelSourceFormats: vi.fn(),
         setGenericModelClassifications: vi.fn(),
@@ -230,6 +299,13 @@ describe("tryPlaceVerifiedSessionMemoryModelsOnStorageDegrade", () => {
       },
     });
 
-    expect(committed).toBe(false);
+    if (reason === "두 번째 파일 손상") {
+      await expect(attempt).rejects.toThrow("invalid-glb-magic");
+      expect(mocks.prepare.mock.calls.map(([input]) => input.rights)).toEqual(conditions);
+    } else {
+      await expect(attempt).resolves.toBe(false);
+      expect(mocks.prepare).not.toHaveBeenCalled();
+    }
+    expect(commit).not.toHaveBeenCalled();
   });
 });
