@@ -124,6 +124,7 @@ apps/api/src/modules/promotion/promotion.service.error-disclosure.test.ts
 apps/api/src/modules/studio-ai/studio-3d-generation-postgres-store.test.ts
 apps/api/src/modules/studio-ai/studio-3d-generation-provider-identity-store.test.ts
 apps/api/src/modules/studio-ai/studio-3d-generation.service.test.ts
+apps/api/src/modules/studio-ai/studio-3d-model-receipt-recovery.test.ts
 apps/api/src/modules/studio-ai/studio-ai-capabilities.test.ts
 apps/api/src/modules/studio-ai/studio-ai-cloudflare-media.test.ts
 apps/api/src/modules/studio-ai/studio-ai-provider.test.ts

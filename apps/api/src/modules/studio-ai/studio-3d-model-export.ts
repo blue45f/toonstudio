@@ -105,7 +105,9 @@ export class Studio3dModelExport {
     if (!receipt) {
       // 생성 기한 직전에 시작한 파일 수신이 전송 제한 시간 안에 끝날 때까지 기다린다.
       if (Date.now() >= Math.max(record.deadlineAtMs, record.updatedAtMs + 60_000)) {
-        const expired = await this.ledger.advanceModelExport(record, "expired");
+        const expired = await this.ledger.advanceModelExport(record, "expired", {
+          terminalReason: "모델 보관을 확인하지 못했어요. 공급자 차감 여부를 확인할 수 없어 중복 차감을 막기 위해 자동 재요청하지 않아요. 공급자 작업 번호를 확인해 주세요.",
+        });
         if (expired) await this.onTerminal(expired);
       }
       return this.ledger.require(record.id);
