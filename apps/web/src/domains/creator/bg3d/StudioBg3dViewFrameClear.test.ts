@@ -14,7 +14,7 @@ import {
   type StudioBg3dViewFrameClearRenderer,
 } from "./studio-bg3d-view-frame-clear";
 import { StudioBg3dViewFrameClear } from "./StudioBg3dViewFrameClear";
-import { deferBusyStageDisplay } from "./studio-bg3d-software-frame-queue";
+import { deferBusyStageDisplay } from "../scene-3d/studio-3d-software-frame-queue";
 
 const { useFrameMock, state } = vi.hoisted(() => ({
   useFrameMock: vi.fn(),

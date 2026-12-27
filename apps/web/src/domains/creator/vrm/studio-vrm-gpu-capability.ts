@@ -36,12 +36,18 @@ function readUnmaskedRenderer(gl: WebGlContextLike): string | null {
     const debugInfo = gl.getExtension("WEBGL_debug_renderer_info") as
       | { UNMASKED_RENDERER_WEBGL?: number }
       | null;
-    const pname = debugInfo?.UNMASKED_RENDERER_WEBGL ?? UNMASKED_RENDERER_WEBGL;
+    if (!debugInfo) return null;
+    const pname = debugInfo.UNMASKED_RENDERER_WEBGL ?? UNMASKED_RENDERER_WEBGL;
     const value = gl.getParameter(pname);
     return typeof value === "string" ? value : null;
   } catch {
     return null;
   }
+}
+
+/** 실제 작업 화면에서 확인한 소프트웨어 WebGL에만 편집 프레임 제한을 적용한다. */
+export function isStudioVrmSoftwareContext(gl: WebGlContextLike): boolean {
+  return classifyStudioVrmRenderer(readUnmaskedRenderer(gl)) === "software";
 }
 
 /**

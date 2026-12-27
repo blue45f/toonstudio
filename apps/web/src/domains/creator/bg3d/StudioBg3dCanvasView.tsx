@@ -6,7 +6,7 @@ import { useContext, useEffect, useEffectEvent, useLayoutEffect, useReducer, use
 import { Scene } from "three";
 
 import { canCopyStudioBg3dFrame } from "./studio-bg3d-frame-backpressure";
-import { deferBusyStageDisplay } from "./studio-bg3d-software-frame-queue";
+import { deferBusyStageDisplay } from "../scene-3d/studio-3d-software-frame-queue";
 
 import {
   canCopyStudioBg3dView,

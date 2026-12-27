@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { MToonMaterial } from "@pixiv/three-vrm";
 import { act, createRoot, useFrame } from "@react-three/fiber";
-import { BackSide, Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Scene } from "three";
+import { BackSide, Bone, BoxGeometry, Group, Mesh, PerspectiveCamera, Scene, Texture } from "three";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { StudioVrmStillInk } from "./StudioVrmStillInk";
@@ -9,7 +9,7 @@ import { StudioVrmStillInk } from "./StudioVrmStillInk";
 const dispose: (() => void)[] = [];
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame"] });
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "setTimeout", "clearTimeout"] });
 });
 afterEach(async () => {
   await act(async () => { for (const release of dispose.splice(0)) release(); });
@@ -28,8 +28,18 @@ function Postprocess() {
   return null;
 }
 
+function context(name: string | null = "ANGLE (Google, SwiftShader Device)") {
+  return {
+    getExtension: vi.fn(() => name ? { UNMASKED_RENDERER_WEBGL: 0x9246 } : null),
+    getParameter: vi.fn(() => name),
+    SYNC_GPU_COMMANDS_COMPLETE: 0x9117, TIMEOUT_EXPIRED: 0x911b, WAIT_FAILED: 0x911d,
+    fenceSync: vi.fn(() => ({})), clientWaitSync: vi.fn(() => 0x911c), deleteSync: vi.fn(),
+    flush: vi.fn(), isContextLost: vi.fn(() => false),
+  };
+}
+
 /** R3F가 직접 구독 순서와 기본 렌더를 관리한다. GPU에 제출되는 순간의 유니폼만 읽는다. */
-async function workbench(materials: MToonMaterial[]) {
+async function workbench(materials: MToonMaterial[], gpu?: ReturnType<typeof context>) {
   const canvas = document.createElement("canvas");
   canvas.height = 1000;
   const scene = new Scene(), camera = new PerspectiveCamera(90, 1, 0.01, 100);
@@ -39,9 +49,18 @@ async function workbench(materials: MToonMaterial[]) {
   actor.add(head, new Mesh(geometry, materials));
   const vrm = { scene: actor, materials, humanoid: { getRawBoneNode: () => head } };
   const widths: number[][] = [];
+  const maps: MToonMaterial["map"][] = [];
+  const info = { render: { frame: 0 } };
   const noop = () => undefined;
+  const captureOperationRef: { current: string | null } = { current: null };
   const gl = {
-    domElement: canvas, render: vi.fn(() => { widths.push(materials.map(item => item.outlineWidthFactor)); }),
+    isWebGLRenderer: true, getContext: vi.fn(() => gpu),
+    info, shadowMap: { enabled: false, needsUpdate: false },
+    domElement: canvas, render: vi.fn(() => {
+      info.render.frame++;
+      maps.push(materials[0].map);
+      widths.push(materials.map(item => item.outlineWidthFactor));
+    }),
     setSize: noop, setPixelRatio: noop, getPixelRatio: () => 2, getRenderTarget: vi.fn<() => object | null>(() => null),
     xr: { enabled: false, isPresenting: false, addEventListener: noop, removeEventListener: noop, setAnimationLoop: noop },
   };
@@ -51,7 +70,7 @@ async function workbench(materials: MToonMaterial[]) {
     await act(async () => {
       result.store = root.render(<>
         <primitive object={actor} />
-        {still && <StudioVrmStillInk vrm={vrm} />}
+        {still && <StudioVrmStillInk vrm={vrm} captureOperationRef={captureOperationRef} />}
         {postprocess && <Postprocess />}
       </>);
     });
@@ -61,7 +80,7 @@ async function workbench(materials: MToonMaterial[]) {
   const state = await show();
   let time = 0;
   const draw = () => state.advance(time += 16);
-  return { scene, camera, actor, geometry, head, gl, widths, show, state, draw };
+  return { scene, camera, actor, geometry, head, gl, widths, maps, show, state, draw, captureOperationRef };
 }
 
 describe("정지한 캐릭터 작업실의 외곽선", () => {
@@ -150,5 +169,148 @@ describe("정지한 캐릭터 작업실의 외곽선", () => {
     expect(second.outlineWidthFactor).toBe(0.0008);
     expect(first.uniformsNeedUpdate).toBe(false);
     expect(second.uniformsNeedUpdate).toBe(true);
+  });
+});
+
+describe("소프트웨어 WebGL 작업실의 정지 화면", () => {
+  it("GPU가 바쁠 때 중간 수정만 모으고 마지막 선·머리 위치를 한 번에 그린다", async () => {
+    const gpu = context(), hair = outline();
+    gpu.clientWaitSync.mockReturnValueOnce(gpu.TIMEOUT_EXPIRED);
+    const { draw, widths, maps, head, state } = await workbench([hair], gpu);
+    const texture = new Texture();
+    dispose.push(() => texture.dispose());
+    draw();
+    await Promise.resolve();
+    expect(gpu.fenceSync).toHaveBeenCalledOnce();
+    for (let i = 1; i <= 12; i++) {
+      hair.outlineWidthFactor = i / 10_000;
+      head.position.z = -0.5;
+      if (i === 12) hair.map = texture;
+      draw();
+      expect(hair.outlineWidthFactor).toBe(i / 10_000);
+    }
+    expect(widths).toHaveLength(1);
+    expect(state.internal.frames).toBe(0);
+    vi.advanceTimersByTime(16);
+    expect(state.internal.frames).toBe(0);
+    vi.advanceTimersByTime(16);
+    expect(state.internal.frames).toBe(1);
+    draw();
+    expect(widths).toHaveLength(2);
+    expect(widths[1][0]).toBeCloseTo((0.0012 + 0.002) / 2, 8);
+    expect(maps[0]).not.toBe(texture);
+    expect(maps[1]).toBe(texture);
+    expect(hair.outlineWidthFactor).toBe(0.0012);
+    await Promise.resolve();
+    vi.advanceTimersByTime(16);
+    expect(state.internal.frames).toBe(0);
+    expect(gpu.deleteSync).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["ANGLE (Apple M2)", null])("소프트웨어로 확인되지 않은 화면은 기다리지 않는다 (%s)", async name => {
+    const gpu = context(name);
+    const { draw, gl } = await workbench([outline()], gpu);
+    draw();
+    await Promise.resolve();
+    draw();
+    expect(gl.render).toHaveBeenCalledTimes(2);
+    expect(gpu.fenceSync).not.toHaveBeenCalled();
+    if (!name) expect(gpu.getParameter).not.toHaveBeenCalled();
+  });
+
+  it("카메라·투영·버퍼·외부 제출이나 그림자 갱신이 바뀌면 새 프레임을 즉시 그린다", async () => {
+    const gpu = context();
+    const { draw, gl, camera } = await workbench([outline()], gpu);
+    const changes = [
+      () => { camera.position.x += 0.5; },
+      () => { camera.zoom = 1.3; camera.updateProjectionMatrix(); },
+      () => { camera.layers.set(1); },
+      () => { gl.domElement.width += 1; },
+      () => { gl.domElement.height += 1; },
+      () => { gl.info.render.frame++; },
+      () => { gl.shadowMap.enabled = true; gl.shadowMap.needsUpdate = true; },
+    ];
+    draw();
+    await Promise.resolve();
+    for (const change of changes) {
+      const calls = gl.render.mock.calls.length;
+      draw();
+      expect(gl.render).toHaveBeenCalledTimes(calls);
+      change();
+      draw();
+      gl.shadowMap.needsUpdate = false;
+      expect(gl.render).toHaveBeenCalledTimes(calls + 1);
+      await Promise.resolve();
+    }
+    expect(gpu.fenceSync).toHaveBeenCalledTimes(changes.length + 1);
+    expect(gpu.deleteSync).toHaveBeenCalledTimes(changes.length);
+  });
+
+  it("연속 재생은 모든 프레임을 그리고 정지 화면으로 돌아오면 첫 프레임부터 다시 관찰한다", async () => {
+    const gpu = context(), line = outline();
+    const { draw, widths, state } = await workbench([line], gpu);
+    draw();
+    await Promise.resolve();
+    state.setFrameloop("always");
+    draw();
+    draw();
+    expect(widths.slice(1)).toEqual([[0.0008], [0.0008]]);
+    state.setFrameloop("demand");
+    draw();
+    await Promise.resolve();
+    draw();
+    expect(widths).toHaveLength(4);
+    expect(widths[3][0]).toBeGreaterThan(line.outlineWidthFactor);
+    expect(gpu.fenceSync).toHaveBeenCalledTimes(2);
+  });
+
+  it("촬영·별도 타깃·XR·후처리·일반 편집은 제출하고, 해제한 대기가 뒤늦게 화면을 갱신하지 않는다", async () => {
+    const gpu = context(), hair = outline();
+    const { draw, show, gl, captureOperationRef, state, widths } = await workbench([hair], gpu);
+    draw();
+    await Promise.resolve();
+    captureOperationRef.current = "insert";
+    draw();
+    captureOperationRef.current = null;
+    gl.getRenderTarget.mockReturnValueOnce({});
+    draw();
+    gl.xr.isPresenting = true;
+    draw();
+    gl.xr.isPresenting = false;
+    await show(true, true);
+    draw();
+    await show(false);
+    draw();
+    await Promise.resolve();
+    vi.advanceTimersByTime(32);
+    expect(gpu.deleteSync).toHaveBeenCalledOnce();
+    expect(state.internal.frames).toBe(0);
+    expect(widths).toHaveLength(6);
+    expect(widths.slice(2)).toEqual([[0.0008], [0.0008], [0.0008], [0.0008]]);
+    expect(hair.outlineWidthFactor).toBe(0.0008);
+  });
+
+  it("컨텍스트가 복원되면 렌더러를 다시 확인하고 이전 신호로 새 화면을 가리지 않는다", async () => {
+    const gpu = context(), hardware = context("ANGLE (Apple M2)"), restored = context();
+    const { draw, gl } = await workbench([outline()], gpu);
+    draw();
+    await Promise.resolve();
+    draw();
+    expect(gl.render).toHaveBeenCalledOnce();
+    gl.domElement.dispatchEvent(new Event("webglcontextlost"));
+    expect(gpu.deleteSync).toHaveBeenCalledOnce();
+    gl.getContext.mockReturnValue(hardware);
+    gl.domElement.dispatchEvent(new Event("webglcontextrestored"));
+    draw();
+    await Promise.resolve();
+    draw();
+    expect(hardware.fenceSync).not.toHaveBeenCalled();
+    gl.getContext.mockReturnValue(restored);
+    gl.domElement.dispatchEvent(new Event("webglcontextrestored"));
+    draw();
+    await Promise.resolve();
+    draw();
+    expect(gl.render).toHaveBeenCalledTimes(4);
+    expect(restored.fenceSync).toHaveBeenCalledOnce();
   });
 });
