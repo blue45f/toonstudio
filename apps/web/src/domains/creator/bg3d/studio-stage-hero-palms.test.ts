@@ -1,4 +1,4 @@
-import { Euler, SkinnedMesh, Vector3 } from "three";
+import { Euler, Quaternion, SkinnedMesh, Vector3 } from "three";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import {
@@ -66,6 +66,36 @@ function checkContact(a: ReturnType<typeof sample>, b: ReturnType<typeof sample>
   for (const p of a.palm) for (const q of b.palm) closest = Math.min(closest, p.distanceToSquared(q));
   expect(Math.sqrt(closest)).toBeLessThan(0.01);
 }
+
+it.each(["desktop", "mobile"] as const)("%s에서 가까이 선 서하와 현이 고개를 돌린 뒤의 눈높이를 따라간다", async profile => {
+  const a = await loadActor(webtoonStageModel("seoha", profile), 0);
+  const b = await loadActor(webtoonStageModel("hyeon", profile), 1);
+  function sight(actor: Actor, model: BgCustomModelInstance, iris: Vector3) {
+    const rig = stagePalmRig(actor.root);
+    if (!rig) throw new Error("인물의 골격이 필요합니다.");
+    const head = rig.bone("Head");
+    rig.apply(undefined);
+    const rest = head.getWorldQuaternion(new Quaternion()).invert();
+    rig.apply(model.pose);
+    const facing = head.getWorldQuaternion(new Quaternion()).multiply(rest);
+    const yaw = new Euler(...model.rotation);
+    const eye = head.getWorldPosition(new Vector3()).add(iris.multiplyScalar(actor.root.scale.x).applyQuaternion(facing))
+      .multiply(new Vector3(...model.scale)).applyEuler(yaw).add(new Vector3(...model.position));
+    return { eye, direction: new Vector3(0, 0, 1).applyQuaternion(facing).applyEuler(yaw) };
+  }
+  for (const hand of sides) {
+    const other = hand === "left" ? "right" : "left";
+    const pair = planStagePairedPalms([{ ...a, hand }, { ...b, hand: other }], [2, -1], 0.86);
+    if (!pair) throw new Error("키 차이가 큰 두 인물을 맞댈 수 없습니다.");
+    checkContact(sample(a, pair[0], hand), sample(b, pair[1], other));
+    const one = sight(a, pair[0], new Vector3(-0.0047, 0.092, 0.1126));
+    const two = sight(b, pair[1], new Vector3(-0.003, 0.0327, 0.078));
+    const delta = two.eye.sub(one.eye);
+    expect(one.direction.angleTo(delta)).toBeLessThan(1e-5);
+    expect(two.direction.angleTo(delta.negate())).toBeLessThan(1e-5);
+    for (const { direction } of [one, two]) expect(Math.abs(direction.y)).toBeLessThan(Math.sin(38 * Math.PI / 180));
+  }
+});
 
 function checkShoulder(actor: Actor, model: BgCustomModelInstance, side: StagePalmSide) {
   const rig = stagePalmRig(actor.root);
