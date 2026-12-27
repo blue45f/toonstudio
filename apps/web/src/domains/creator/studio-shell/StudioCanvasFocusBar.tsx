@@ -390,7 +390,6 @@ export function StudioCanvasFocusBar({
             activeStrokeWidth={activeStrokeWidth}
             activeBubbleVariant={activeBubbleVariant}
             onEnsurePen={onPen}
-            onRequestBubbleMenu={onBubble}
             onSelectColor={
               onSelectColor
                 ? (hex) => {
