@@ -30,6 +30,7 @@ import {
   type StudioVrmPropQualityRenderer,
 } from "./studio-vrm-prop-asset-runtime";
 import { applyVrmTwoBoneGrip, createVrmTwoBoneGripState, releaseVrmTwoBoneGripState } from "./studio-vrm-prop-ik";
+import { createStudioVrmBeanieContact } from "./studio-vrm-beanie-contact";
 import { isStudioVrmHairClip } from "./studio-vrm-hair-clips";
 import { createStudioVrmTempleContact, studioVrmTempleReference } from "./studio-vrm-temple-contact";
 import { applyStudioVrmPropTint } from "./studio-vrm-prop-material";
@@ -225,13 +226,10 @@ export function StudioVrmPropAttachment({
   onProjectionMount?: (uid: string, object: THREE.Object3D, follower: THREE.Group | null) => void | (() => void);
   onAttachmentStatus?: (uid: string, propId: string, status: StudioVrmProjectionAttachmentStatus, detail?: "asset-load-failed") => void;
 }) {
-  const boneNode = useMemo(
-    () => {
-      void rigRevision;
-      return vrm.humanoid?.getNormalizedBoneNode(instance.bone) ?? null;
-    },
-    [instance.bone, rigRevision, vrm],
-  );
+  const boneNode = useMemo(() => {
+    void rigRevision;
+    return vrm.humanoid?.getNormalizedBoneNode(instance.bone) ?? null;
+  }, [instance.bone, rigRevision, vrm]);
   const smartGroupRef = useRef<THREE.Group | null>(null);
   const localPositionRef = useRef(new THREE.Vector3());
   const boneWorldQuaternionRef = useRef(new THREE.Quaternion());
@@ -256,7 +254,6 @@ export function StudioVrmPropAttachment({
     readonly lease: StudioVrmPropAssetLease | null;
   } | null>(null);
   const definition = propDefById(instance.propId);
-
   const proceduralObject = useMemo(() => {
     if (!definition || definition.geometrySource.kind !== "procedural") return null;
     return buildPropObject(
@@ -269,12 +266,14 @@ export function StudioVrmPropAttachment({
   const gltfUrl = definition?.geometrySource.kind === "gltf" ? definition.geometrySource.url : null;
   const currentAsset = loadedGltfProp?.propId === instance.propId && loadedGltfProp.url === gltfUrl;
   const gltfObject = currentAsset && loadedGltfProp.lease && !loadedGltfProp.lease.released
-    ? loadedGltfProp.lease.object
-    : null;
+    ? loadedGltfProp.lease.object : null;
   const loadFailed = currentAsset && loadedGltfProp.lease === null;
   const waitingForAsset = Boolean(boneNode && gltfUrl && !currentAsset);
   const object = proceduralObject ?? gltfObject;
   const resolved = definition ? resolvePropAttachment(definition, instance, metrics) : null;
+  const fitBeanie = useMemo(() => gltfObject && boneNode && definition
+    ? createStudioVrmBeanieContact(boneNode, definition, instance, metrics) : null,
+    [gltfObject, boneNode, definition, instance, metrics]);
   const fitTemple = useMemo(() => isStudioVrmHairClip(instance.propId) && instance.bone === "head" && gltfObject && boneNode
     ? createStudioVrmTempleContact(vrm.scene, boneNode, gltfObject) : null, [vrm, boneNode, gltfObject, instance.propId, instance.bone]);
   const templeReference = useMemo(() => fitTemple && definition ? studioVrmTempleReference(definition, instance, metrics) : null,
@@ -410,6 +409,7 @@ export function StudioVrmPropAttachment({
       .multiplyScalar(resolved.scale)
       .applyQuaternion(group.quaternion);
     group.position.copy(socketWorldPosition).sub(anchorWorldOffset);
+    fitBeanie?.(group);
     group.updateMatrixWorld(true);
 
     if (secondary && secondary.influence > 0) {
