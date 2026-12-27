@@ -2,6 +2,10 @@ export interface StudioModelSizeHint {
   readonly widthMeters: number;
   readonly heightMeters: number;
   readonly depthMeters: number;
+  /** 기울어진 메시의 경계 상자가 실제 정점보다 높을 수 있어 자동 배율에 쓰지 않는다. */
+  readonly heightApproximate?: true;
+  /** 기본 장면의 월드 경계에서 적어도 한 축의 길이가 0이다. */
+  readonly flat?: true;
 }
 
 // 파일 선택 중에는 JSON만 읽는다. 실제 모델 검증과 디코딩은 사용자가 미리보기나 배치를 요청하면 수행한다.
@@ -99,7 +103,7 @@ function positionBounds(accessor: Record<string, unknown>) {
   return { min: min.map(decode), max: max.map(decode) };
 }
 
-function measureScene(root: unknown): StudioModelSizeHint {
+function measureScene(root: unknown): StudioModelSizeHint | undefined {
   check(record(root) && record(root.asset) && root.asset.version === "2.0");
   if (root.extensionsRequired !== undefined) {
     check(list(root.extensionsRequired, 64).every(id => typeof id === "string" && SUPPORTED_EXTENSIONS.has(id)));
@@ -113,6 +117,7 @@ function measureScene(root: unknown): StudioModelSizeHint {
   }
   const seen = new Set<unknown>();
   const lower = [Infinity, Infinity, Infinity], upper = [-Infinity, -Infinity, -Infinity];
+  let exactBottom = Infinity, exactTop = -Infinity;
   let remaining = MAX_PRIMITIVES;
 
   function visit(index: unknown, parent: readonly number[], depth: number) {
@@ -141,6 +146,15 @@ function measureScene(root: unknown): StudioModelSizeHint {
           }
           lower[axis] = Math.min(lower[axis], min);
           upper[axis] = Math.max(upper[axis], max);
+          if (axis === 1) {
+            // 한 축만 높이에 기여하면 실제 정점도 양 끝에 있다. 직각 회전의 부동소수점 오차는 제외한다.
+            const spans = bounds.max.map((end, i) => Math.abs((end - bounds.min[i]) * world[i * 4 + 1]));
+            const tolerance = Math.max(...spans) * 1e-7;
+            if (spans.filter(span => span > tolerance).length <= 1) {
+              exactBottom = Math.min(exactBottom, min);
+              exactTop = Math.max(exactTop, max);
+            }
+          }
         }
       }
     }
@@ -151,8 +165,14 @@ function measureScene(root: unknown): StudioModelSizeHint {
 
   for (const index of list(scene.nodes, MAX_NODES)) visit(index, IDENTITY, 1);
   const size = upper.map((value, axis) => value - lower[axis]);
-  check(size.every(value => Number.isFinite(value) && value >= 0 && value <= 10_000) && size[1] > 0);
-  return { widthMeters: size[0], heightMeters: size[1], depthMeters: size[2] };
+  check(size.every(value => Number.isFinite(value) && value >= 0 && value <= 10_000) && size.some(value => value > 0));
+  // 자체 이미지 판은 실제 quad를 확인한 뒤에만 무대에서 Z 두께를 부여한다.
+  if (size[2] === 0 && record(scene.extras) && "toonstudioImageCharacter" in scene.extras) return undefined;
+  return {
+    widthMeters: size[0], heightMeters: size[1], depthMeters: size[2],
+    ...(lower[1] < exactBottom || upper[1] > exactTop ? { heightApproximate: true as const } : {}),
+    ...(size.includes(0) ? { flat: true as const } : {}),
+  };
 }
 
 /** 압축 여부와 무관하게 기본 장면의 POSITION 경계로 크기를 추정한다. 추정할 수 없으면 수동 입력을 유지한다. */

@@ -1,5 +1,5 @@
 import { Eye, EyeOff, RotateCcw } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
 import type { Studio3dDeviceProfile } from "../import-safety/studio-3d-upload-limit-policy";
@@ -21,19 +21,23 @@ export function StudioModelOrientationPreview({ file, profile, yawOffsetDegrees,
 function PreviewToggle({ file, profile, yawOffsetDegrees }: Omit<Props, "disabled">) {
   const t = useBilingual("StudioModelOrientationPreview");
   const id = useId();
+  const toggle = useRef<HTMLButtonElement>(null);
   const [opened, setOpened] = useState<File | null>(null);
   const [attempt, setAttempt] = useState(0);
   const expanded = opened === file;
   const Icon = expanded ? EyeOff : Eye;
   return <div className="grid min-w-0 gap-1.5 [word-break:keep-all]">
-    <button type="button" className={button} aria-expanded={expanded} aria-controls={id}
+    <button type="button" ref={toggle} className={button} aria-expanded={expanded} aria-controls={id}
       onClick={() => setOpened(expanded ? null : file)}>
       <Icon size={16} aria-hidden />
       {expanded ? t("미리보기 닫기", "Close preview") : t("모델 미리보기", "Preview model")}
     </button>
     <div hidden={!expanded} id={id} className="min-w-0">
       {expanded && <ModelViews key={attempt} file={file} profile={profile} yawOffsetDegrees={yawOffsetDegrees}
-        onRetry={() => setAttempt(value => value + 1)} />}
+        onRetry={() => {
+          toggle.current?.focus({ preventScroll: true });
+          setAttempt(value => value + 1);
+        }} />}
     </div>
   </div>;
 }
@@ -68,8 +72,9 @@ function ModelViews({ file, profile, yawOffsetDegrees, onRetry }: Omit<Props, "d
     className="grid aspect-video max-h-48 w-full place-items-center rounded-xl border border-line bg-panel p-2 text-center text-xs text-fg-2">
     {t("이 기기에서 모델을 확인하고 있어요.", "Checking the model on this device.")}
   </p>;
-  const angle = ((yawOffsetDegrees % 360) + 360) % 360;
-  const src = views === "failed" ? undefined : views[angle / 90];
+  const angle = yawOffsetDegrees % 360;
+  const imageIndex = ((angle + 360) % 360) / 90;
+  const src = views === "failed" ? undefined : views[imageIndex];
   if (!src) return <div className="grid min-w-0 gap-1.5">
     <p role="status" className="text-xs leading-relaxed text-fg">
       {t("미리보기를 열 수 없어요. 크기와 방향을 정해 바로 배치를 시도할 수 있어요.",

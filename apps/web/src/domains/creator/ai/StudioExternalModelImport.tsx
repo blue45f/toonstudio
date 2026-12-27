@@ -48,7 +48,13 @@ export function StudioExternalModelImport({ onInsert, initialRole = "prop", disa
         throw new Error("invalid-glb");
       }
       const hint = await readStudioModelSizeHint(selected, header);
-      if (id === request.current) setSource({ id, file: selected, profile, hint });
+      if (id !== request.current) return;
+      if (hint?.flat) {
+        setError(t("두께가 없는 모델이에요. 모델에 두께를 주고 GLB로 다시 내보내 주세요.",
+          "This model has a flat dimension. Give it some thickness and export the GLB again."));
+        return;
+      }
+      setSource({ id, file: selected, profile, hint });
     } catch {
       if (id === request.current) setError(t("GLB 파일을 읽지 못했어요. 모델을 GLB로 다시 내보내 주세요.",
         "Cannot read this GLB. Export the model again in GLB format."));

@@ -26,7 +26,7 @@ describe("개인 GLB의 장면 크기 추정", () => {
     const file = new File([bytes], "triangle.glb");
     const slice = vi.spyOn(file, "slice");
     const whole = vi.spyOn(file, "arrayBuffer");
-    expect(await readStudioModelSizeHint(file)).toEqual({ widthMeters: 1, heightMeters: 1, depthMeters: 0 });
+    expect(await readStudioModelSizeHint(file)).toEqual({ widthMeters: 1, heightMeters: 1, depthMeters: 0, flat: true });
     expect(slice.mock.calls).toEqual([[0, 20], [20, 20 + new DataView(bytes.buffer).getUint32(12, true)]]);
     expect(whole).not.toHaveBeenCalled();
   });
@@ -55,6 +55,52 @@ describe("개인 GLB의 장면 크기 추정", () => {
     expect(hint?.widthMeters).toBeCloseTo(10);
     expect(hint?.heightMeters).toBeCloseTo(12);
     expect(hint?.depthMeters).toBeCloseTo(4);
+    expect(hint?.heightApproximate).toBeUndefined();
+  });
+
+  it("기울어진 비대칭 메시의 예상 높이에는 표시를 붙이고 이미 확인한 헤더는 다시 읽지 않는다", async () => {
+    const file = model({ nodes: [
+      { children: [1], rotation: [0, 0, Math.sin(Math.PI / 8), Math.cos(Math.PI / 8)] },
+      { mesh: 0, scale: [-1, 2, 1] },
+    ] });
+    const header = new DataView(await file.slice(0, 20).arrayBuffer());
+    const slice = vi.spyOn(file, "slice");
+    const hint = await readStudioModelSizeHint(file, header);
+    expect(hint?.heightMeters).toBeCloseTo(5 * Math.SQRT1_2);
+    expect(hint?.heightApproximate).toBe(true);
+    expect(hint?.flat).toBeUndefined();
+    expect(slice.mock.calls).toEqual([[20, file.size]]);
+  });
+
+  it("수평 회전이나 전체 높이를 바꾸지 않는 내부 메시에는 높이 경고를 붙이지 않는다", async () => {
+    const file = model({
+      scenes: [{ nodes: [0, 1] }],
+      nodes: [
+        { mesh: 0, rotation: [0, Math.sin(Math.PI / 8), 0, Math.cos(Math.PI / 8)] },
+        { mesh: 0, scale: [0.1, 0.1, 0.1], translation: [0, 1, 0],
+          rotation: [Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8)] },
+      ],
+    });
+    const hint = await readStudioModelSizeHint(file);
+    expect(hint?.heightMeters).toBeCloseTo(2);
+    expect(hint?.heightApproximate).toBeUndefined();
+  });
+
+  it("어느 축이든 길이가 0이면 평면으로 알리되 양수인 얇은 두께는 유지한다", async () => {
+    for (const max of [[0, 1, 1], [1, 0, 1], [1, 1, 0]]) {
+      const hint = await readStudioModelSizeHint(model({ accessors: [{ ...position, max }] }));
+      expect(hint).toEqual({ widthMeters: max[0], heightMeters: max[1], depthMeters: max[2], flat: true });
+    }
+    const thin = model({ accessors: [{ ...position, max: [1, 2, 1e-10] }] });
+    expect(await readStudioModelSizeHint(thin)).toEqual({ widthMeters: 1, heightMeters: 2, depthMeters: 1e-10 });
+  });
+
+  it("서로 떨어진 판의 전체 두께와 원본 정점 검사가 필요한 이미지 판을 구분한다", async () => {
+    const accessors = [{ ...position, max: [1, 2, 0] }];
+    const panels = model({ accessors, scenes: [{ nodes: [0, 1] }], nodes: [{ mesh: 0 }, { mesh: 0, matrix }] });
+    expect(await readStudioModelSizeHint(panels)).toEqual({ widthMeters: 3, heightMeters: 4, depthMeters: 1 });
+    const image = model({ accessors, scenes: [{ nodes: [0], extras: { toonstudioImageCharacter: {} } }] });
+    expect(await readStudioModelSizeHint(image)).toBeUndefined();
   });
 
   it("부호 있는 정규화 정수의 최솟값을 -1로 제한한다", async () => {
@@ -79,7 +125,7 @@ describe("개인 GLB의 장면 크기 추정", () => {
     { meshes: [{ primitives: [triangle, { ...triangle, targets: [{ POSITION: 0 }] }] }] },
     { accessors: [{ ...position, min: [2, 1, 3] }] },
     { accessors: [{ ...position, max: undefined }] },
-    { accessors: [{ ...position, max: [1, 0, 1] }] },
+    { accessors: [{ ...position, max: [0, 0, 0] }] },
     { accessors: [{ ...position, componentType: 5121, normalized: true, max: [256, 1, 2] }] },
     { images: [{ uri: "external.png" }] },
     { buffers: [{ uri: "external.bin" }] },

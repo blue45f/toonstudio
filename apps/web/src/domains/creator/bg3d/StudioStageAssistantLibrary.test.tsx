@@ -62,6 +62,33 @@ describe("장면 도우미에서 공간과 소품 바로 놓기", () => {
     await waitFor(() => expect(screen.getByTestId("studio-bg3d-scene-assistant").getAttribute("data-step")).toBe("arrange"));
   });
 
+  it("배치가 실패하면 다시 시도에 초점을 옮기고 취소하면 파일과 높이, 방향을 유지한다", async () => {
+    const host = createHost({
+      beginStageImport: () => ({ signal: new AbortController().signal, isCurrent: () => true, allowInitialCamera: true }),
+      importMarketplaceModelFiles: vi.fn().mockResolvedValue(false),
+    });
+    const placed = vi.fn();
+    render(<StudioStageFilePlacement host={host} ready initialRole="prop" onPlaced={placed} />);
+    const header = new Uint32Array([0x46546c67, 2, 24, 4, 0x4e4f534a, 0x20207d7b]);
+    const file = new File([header], "소품.glb");
+    fireEvent.change(screen.getByLabelText("이 기기의 GLB 파일"), { target: { files: [file] } });
+    const open = await screen.findByRole("button", { name: "이 컷의 무대에 놓기" });
+    fireEvent.change(screen.getByRole("spinbutton"), { target: { value: "13.2" } });
+    fireEvent.click(button("왼쪽으로 90° 돌리기"));
+    open.focus();
+    fireEvent.click(open);
+    const retry = await screen.findByRole("button", { name: "다시 시도" });
+    expect(document.activeElement).toBe(retry);
+    fireEvent.click(retry);
+    await waitFor(() => expect(host.importMarketplaceModelFiles).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(document.activeElement).toBe(button("다시 시도")));
+    fireEvent.click(button("취소"));
+    expect(document.activeElement).toBe(open);
+    expect(screen.getByRole("spinbutton")).toHaveProperty("value", "13.2");
+    expect(screen.getByText("배치 방향 -90°")).toBeTruthy();
+    expect(placed).not.toHaveBeenCalled();
+  });
+
   it("인물 탭의 내 GLB는 기존 카메라를 유지하고 방금 추가한 인물에만 구도 안내를 붙인다", async () => {
     const cast = [{ id: "room", modelId: "room-source" }];
     const setStageCastFrameHint = vi.fn(), onPlaced = vi.fn();

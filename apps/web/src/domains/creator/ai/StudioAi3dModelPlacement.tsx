@@ -37,7 +37,7 @@ export function StudioAi3dModelPlacement({ disabled, onPlace, label, initialRole
   const sizeHint = localSource?.hint;
   const fileHeight = sizeHint ? Math.round(sizeHint.heightMeters * 1000) / 10 : 0;
   const minCm = modelHeightFloorCm(role);
-  const canUseFileHeight = fileHeight >= minCm && fileHeight <= MAX_MODEL_HEIGHT_CM;
+  const canUseFileHeight = !sizeHint?.heightApproximate && fileHeight >= minCm && fileHeight <= MAX_MODEL_HEIGHT_CM;
   const [heights, setHeights] = useState<Partial<Record<GeneratedModelRole, string>>>({});
   const height = heights[role] ?? String(role === "prop" && canUseFileHeight ? fileHeight : HEIGHT_CM[role]);
   const setHeight = (value: string) => setHeights(prev => ({ ...prev, [role]: value }));
@@ -47,7 +47,7 @@ export function StudioAi3dModelPlacement({ disabled, onPlace, label, initialRole
   const widthMeters = sideways ? sizeHint?.depthMeters : sizeHint?.widthMeters;
   const depthMeters = sideways ? sizeHint?.widthMeters : sizeHint?.depthMeters;
   const projected = (meters: number | undefined) =>
-    sizeHint && meters !== undefined ? Math.round(meters / sizeHint.heightMeters * cm * 10) / 10 : 0;
+    sizeHint && sizeHint.heightMeters > 0 && meters !== undefined ? Math.round(meters / sizeHint.heightMeters * cm * 10) / 10 : 0;
   const heightInput = useId();
   const errorId = useId();
   const choices: readonly [GeneratedModelRole, string, typeof Box][] = [
@@ -99,7 +99,11 @@ export function StudioAi3dModelPlacement({ disabled, onPlace, label, initialRole
       {t(`${minCm}~1,200cm 사이로 소수점 첫째 자리까지 입력해 주세요.`,
         `Enter ${minCm}–1,200 cm with up to one decimal place.`)}
     </p>}
-    {sizeHint && <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-1 rounded-lg bg-panel px-2 py-1 text-xs text-fg">
+    {sizeHint?.heightApproximate && <p className="text-xs leading-relaxed text-fg-2">
+      {t("기울어진 모델이라 높이를 정확히 읽기 어려워요. 놓을 높이를 직접 정해 주세요.",
+        "This model is tilted. Enter its intended height on stage.")}
+    </p>}
+    {sizeHint && !sizeHint.heightApproximate && <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-1 rounded-lg bg-panel px-2 py-1 text-xs text-fg">
       {valid && <span className="min-w-0 leading-relaxed tabular-nums" data-model-footprint>
         {t("예상 폭", "Est. width")} {projected(widthMeters)} · {t("깊이", "Depth")} {projected(depthMeters)} cm
       </span>}
