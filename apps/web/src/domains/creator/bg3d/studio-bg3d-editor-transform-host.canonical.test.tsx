@@ -17,14 +17,21 @@ import {
 import { DEFAULT_STUDIO_BG3D_SNAP_SETTINGS } from "./studio-bg3d-object-ops";
 import { DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT } from "./studio-bg3d-scene-document";
 import { scheduleStudioBg3dSceneHistoryCheckpoint } from "./studio-bg3d-scene-history-checkpoint";
+import { studioBg3dModelCacheKey, studioBg3dModelRuntimeVariant } from "./studio-bg3d-model-material-variant";
+import { loadStageActor, loadStageMesh } from "./studio-stage-actor.test-fixture";
+import type { planStageGripRelease } from "./studio-stage-hand-prop";
+import { STUDIO_STAGE_VERIFIED_PROP_PACK } from "./studio-stage-mcp-prop-catalog";
 import type { StudioBg3dEditorHostBag } from "./studio-bg3d-editor-host-bag";
 import { useStudioBg3dCanonicalDocumentState } from "./useStudioBg3dCanonicalDocumentState";
 
 // 큰 에디터 배럴 대신 변환 경로가 실제 소비하는 순수 구현만 제공한다. 정본 훅은 교체하지 않는다.
 vi.mock("./studio-bg3d-editor-runtime-bindings", async () => {
-  const { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked } = await import("./studio-bg3d-object-ops");
+  const { applyStudioBg3dSnapToTransform, isBgObjectLocked, isBgObjectTransformBlocked } = await import("./studio-bg3d-object-ops");
   const { createStudioBg3dHistorySnapshot } = await import("./studio-bg3d-editor-derivations");
-  return { applyStudioBg3dSnapToTransform, isBgObjectTransformBlocked, createStudioBg3dHistorySnapshot };
+  const { canSetStudioBg3dParent } = await import("./studio-bg3d-hierarchy");
+  const { calculateStudioBg3dThreeReparentTransform } = await import("./studio-bg3d-three-hierarchy");
+  return { applyStudioBg3dSnapToTransform, isBgObjectLocked, isBgObjectTransformBlocked, createStudioBg3dHistorySnapshot,
+    canSetStudioBg3dParent, calculateStudioBg3dThreeReparentTransform };
 });
 
 type TransformAction = (
@@ -35,6 +42,7 @@ type TransformAction = (
 ) => void;
 interface TransformHost extends Record<string, unknown> {
   groundSelectedEntity?: StudioBg3dEditorHostBag["groundSelectedEntity"];
+  reparentSceneEntity?: StudioBg3dEditorHostBag["reparentSceneEntity"];
   updateCustomModelTransform?: TransformAction;
   getCustomModels?: () => BgCustomModelInstance[];
   getSelectedCustomModel?: () => BgCustomModelInstance | null;
@@ -67,7 +75,7 @@ function selectedModel(host: TransformHost) {
   return read();
 }
 
-function fixture(options: Partial<EditorOptions> = {}) {
+function fixture(options: Partial<EditorOptions> = {}, modelRootCacheRef?: Parameters<typeof planStageGripRelease>[0]["modelRootCacheRef"]) {
   const model = importedModel();
   const immediateHistory = vi.fn<StudioBg3dEditorHostBag["commitImmediateHistoryTransition"]>();
   const initialProps: EditorOptions = { open: true, rendererReady: true, isRestoringScene: false,
@@ -80,7 +88,7 @@ function fixture(options: Partial<EditorOptions> = {}) {
     const host: TransformHost = {
       ...canonical, open: props.open, modelRenderer: props.rendererReady ? {} : null,
       isRestoringScene: props.isRestoringScene, dollyZoom: { isActive: () => props.dollyActive },
-      physicsRuntimeSourceRef: canonical.liveSceneRef, primitiveObjectsRef: objects,
+      physicsRuntimeSourceRef: canonical.liveSceneRef, primitiveObjectsRef: objects, modelRootCacheRef,
       selectedIdsRef: selected, selectedIds: selected.current, setRefTick,
       selectedEntities: canonical.customModels.filter(item => selected.current.has(item.id)),
       snapSettings: { ...DEFAULT_STUDIO_BG3D_SNAP_SETTINGS, enabled: props.snap },
@@ -96,6 +104,42 @@ function fixture(options: Partial<EditorOptions> = {}) {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("모델 변환 호스트와 실제 정본 훅의 게시 경계", () => {
+  it("손에 든 소품만 좌표·회전·크기·접지로 움직일 수 없고 인물과 함께 이동하거나 분리한 뒤에는 움직인다", async () => {
+    const phone = STUDIO_STAGE_VERIFIED_PROP_PACK.find(prop => prop.id === "meshy-prop-handheld-smartphone");
+    if (!phone) throw new Error("휴대폰 원본이 필요합니다.");
+    const { root, entry } = await loadStageActor("hajun", "mobile");
+    const assets = [[entry.id, root, entry.sha256], [importedModel().modelId, (await loadStageMesh(phone.assetUrl)).root, phone.sha256]] as const;
+    const cache = new Map(assets.map(([id, root, hash]) => [studioBg3dModelCacheKey(id, "webgl"), {
+      record: { id, contentHash: "sha256:" + hash }, root, runtimeVariant: studioBg3dModelRuntimeVariant("webgl"),
+    }]));
+    const { result, model, immediateHistory } = fixture({ snap: true }, { current: cache });
+    const actor = { ...model, id: "actor", modelId: entry.id };
+    const held = { ...model, parentId: actor.id, handGrip: { side: "right" as const, before: [] } };
+    act(() => { result.current.canonical.replaceCanonicalDocumentState({ customModels: [actor, held] }); });
+    const before = result.current.canonical.liveSceneRef.current;
+    expect(result.current.host.hasGroundTarget).toBe(false);
+    act(() => {
+      const host = result.current.host;
+      transform(host, held.id, { position: [4, 0, 0], rotation: [0.4, 0, 0], scale: [3, 1, 1] });
+      transform(host, held.id, "position", 0, 5);
+      transform(host, held.id, "rotation", 2, 0.9);
+      transform(host, held.id, "scale", 1, 1.5);
+      host.groundSelectedEntity?.();
+    });
+    expect(result.current.canonical.liveSceneRef.current).toBe(before);
+    expect(immediateHistory).not.toHaveBeenCalled();
+    act(() => { transform(result.current.host, actor.id, { position: [2, 1, 3] }, { snap: false }); });
+    const [moved, item] = liveModels(result.current.host);
+    expect(moved.position).toEqual([2, 1, 3]);
+    expect(item).toEqual(held);
+    act(() => { result.current.host.reparentSceneEntity?.(item.id, null); });
+    expect(immediateHistory).toHaveBeenCalledOnce();
+    expect(selectedModel(result.current.host)).toMatchObject({ parentId: null, position: [2, 1, 3] });
+    expect(selectedModel(result.current.host)?.handGrip).toBeUndefined();
+    act(() => { transform(result.current.host, model.id, "position", 0, 0.75); });
+    expect(selectedModel(result.current.host)?.position).toEqual([0.75, 1, 3]);
+  });
+
   it("배경 바닥의 실제 높이까지 한 번만 접지하고 원고 이력의 실행 취소·다시 실행으로 복원한다", () => {
     const { result, model, immediateHistory } = fixture();
     const room = { ...model, id: "room", modelId: "ts-bg3d-compact_apartment_interior-v1" };

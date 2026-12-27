@@ -157,6 +157,8 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
   ) {
     if (!isStudioBg3dSceneEditReady(h as Parameters<typeof isStudioBg3dSceneEditReady>[0])) return;
     if (typeof patchOrField === "string" && (typeof optionsOrAxis !== "number" || typeof axisValue !== "number" || !Number.isFinite(axisValue))) return;
+    const model = physicsRuntimeSourceRef.current.customModels.find(item => item.id === id);
+    if (!model || isBgObjectTransformBlocked(model)) return;
     setCustomModels((prev: BgCustomModelInstance[]) =>
       applyBgCustomModelTransformUpdate(prev, id, patchOrField, optionsOrAxis, axisValue, snapSettings),
     );
@@ -249,7 +251,8 @@ export function attachStudioBg3dEditorTransformHost(h: StudioBg3dEditorHostBag) 
     const entity = entities.find((candidate: BgPrimitive | BgCustomModelInstance) => candidate.id === id);
     if (
       !entity ||
-      isBgObjectTransformBlocked(entity) ||
+      isBgObjectLocked(entity) ||
+      ("handGrip" in entity && entity.handGrip && entity.parentId === nextParentId) ||
       !canSetStudioBg3dParent(entities, id, nextParentId)
     ) {
       return;
