@@ -6,7 +6,8 @@ import {
   normalizeSamlEntityId, normalizeSamlSsoUrl, normalizeSsoAllowedDomains, normalizeSsoIssuer, ssoAccountProvider, ssoDomainOfEmail, ssoIssuerHost,
   type OrganizationSsoDiscoverResult, type OrganizationSsoProviderDetail, type OrganizationSsoProviderSummary, type SamlSignatureAlgorithm,
 } from "@toonstudio/contracts/organization-sso";
-import { ORGANIZATION_FREE_POLICY, type OrganizationRole } from "@toonstudio/contracts/production-organization";
+import { type OrganizationRole } from "@toonstudio/contracts/production-organization";
+import { resolveOrganizationMemberLimit } from "../production-collaboration/organization-seat-limit";
 import {
   buildOidcAuthorizeUrl, discoverOidcConfiguration, exchangeOidcCode, OrganizationSsoOidcError,
   verifyOidcIdToken, type OidcDiscovery, type VerifiedSsoIdentity,
@@ -580,6 +581,15 @@ export class OrganizationSsoRepository {
       throw new OrganizationSsoLoginError("domain_not_allowed", "이 조직에서 허용하지 않은 회사 계정이에요.");
     }
     return this.transaction(async (client) => {
+      // 잠금 순서 통일(조직 초대·수락과의 데드락 방지): production_organization FOR UPDATE를
+      // 초대 행 잠금·구성원 수 계산·team_subscription FOR SHARE 조회보다 먼저 잡는다.
+      const lockedOrg = (await client.query<{ id: string }>(
+        `SELECT id FROM production_organization WHERE id=$1 FOR UPDATE`,
+        [provider.organization_id],
+      )).rows[0];
+      if (!lockedOrg) {
+        throw new OrganizationSsoLoginError("provider_unavailable", "사용할 수 없는 회사 계정 로그인이에요.");
+      }
       const linked = (await client.query<{ user_id: string }>(
         `SELECT "userId" "user_id" FROM account WHERE provider=$1 AND "providerAccountId"=$2`,
         [ssoAccountProvider(provider.id), identity.sub],
@@ -653,7 +663,8 @@ export class OrganizationSsoRepository {
           `SELECT count(*)::int count FROM production_organization_member WHERE organization_id=$1`,
           [provider.organization_id],
         )).rows[0].count;
-        if (count >= ORGANIZATION_FREE_POLICY.membersPerOrganization) {
+        const limit = await resolveOrganizationMemberLimit(client, provider.organization_id);
+        if (count >= limit) {
           throw new OrganizationSsoLoginError("membership_required", "조직 구성원 한도에 도달했어요. 조직 관리자에게 문의해 주세요.");
         }
         await client.query(

@@ -33,6 +33,8 @@ export interface OrganizationSummary {
   readonly createdAt: string;
   readonly updatedAt: string;
   readonly memberCount: number;
+  /** 현재 조직 좌석 상한. 구독 상태와 과금 모드에 따라 서버가 계산한다. */
+  readonly memberLimit?: number;
   /** 대기 초대는 구성원 관리 권한이 있는 역할에게만 실제 수를, 아니면 0을 준다. */
   readonly pendingInvites: number;
   readonly linkedWorkspaceCount: number;

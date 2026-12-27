@@ -76,7 +76,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     order: 10,
     primaryRoleTypes: ["story-lead", "writer", "adaptation-writer", "associate-writer"],
     reviewerRoleTypes: ["story-lead", "editor", "producer"],
-    processAliases: ["story", "script", "scenario", "plot", "dialogue", "adaptation", "story-lock"],
+    processAliases: ["story", "script", "scenario", "plot", "dialogue", "adaptation", "story-lock", "manuscript-intake"],
     defaultCompletionCriteria: ["회차 의도와 정보 공개 순서 반영", "대사·복선·연속성 자체 검수", "StoryLock 입력 revision 고정"],
   }),
   defineDepartment({
@@ -153,7 +153,7 @@ export const PRODUCTION_DEPARTMENTS: readonly ProductionDepartmentDefinition[] =
     order: 70,
     primaryRoleTypes: ["editor", "producer"],
     reviewerRoleTypes: ["editor", "producer", "story-lead", "art-lead", "rights-reviewer"],
-    processAliases: ["editorial", "proof", "joint-proof", "quality", "qa", "integration", "review"],
+    processAliases: ["editorial", "proof", "proofread-polish", "continuity-check", "editorial-approval", "joint-proof", "quality", "qa", "integration", "review"],
     defaultCompletionCriteria: ["서사·시각·식자 통합본 비교", "플랫폼 규격과 접근성 확인", "필수 검수 lane 승인"],
   }),
   defineDepartment({

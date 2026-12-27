@@ -113,4 +113,20 @@ describe("작업 생성 사전 조건 계약", () => {
     expect(command).toMatchObject({ type: "upsert-task-batch", expectedAbsentTaskIds: ["new-task"] });
     expect(base.tasks).toEqual([]);
   });
+
+  it("batch-upsert-episode-operations는 1~52개 범위만 허용한다", () => {
+    const item = { episodeId: "episode-1", tasks: [] };
+    expect(ProductionCommandSchema.safeParse({
+      type: "batch-upsert-episode-operations",
+      items: [],
+    }).success).toBe(false);
+    expect(ProductionCommandSchema.safeParse({
+      type: "batch-upsert-episode-operations",
+      items: Array.from({ length: 53 }, (_, index) => ({ episodeId: `episode-${index + 1}`, tasks: [] })),
+    }).success).toBe(false);
+    expect(ProductionCommandSchema.safeParse({
+      type: "batch-upsert-episode-operations",
+      items: [item],
+    }).success).toBe(true);
+  });
 });

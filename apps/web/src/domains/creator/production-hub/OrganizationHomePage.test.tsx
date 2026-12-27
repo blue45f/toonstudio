@@ -242,4 +242,24 @@ describe("organization home (server contract)", () => {
     goTask("프로필·백업");
     expect(screen.getByRole("heading", { name: "서버 작업이 더 필요한 조직 기능" })).toBeTruthy();
   });
+
+  it("shows member count vs seat limit and blocks invites when full or suspended", async () => {
+    serverDetail = detail({ organization: summary({ memberCount: 2, pendingInvites: 1, memberLimit: 3 }) });
+    mocks.listOrgs.mockResolvedValue({ organizations: [serverDetail.organization] });
+    render(<App />);
+    await screen.findByText("희준 스튜디오");
+    goTask("구성원·초대");
+    expect(screen.getByText(/현재 인원 2명 \/ 상한 3석/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("이메일로 초대"), { target: { value: "blocked@example.com" } });
+    expect(screen.getByRole("button", { name: "초대 만들기" })).toHaveProperty("disabled", true);
+  });
+
+  it("shows suspended subscription notice when memberLimit is 0", async () => {
+    serverDetail = detail({ organization: summary({ memberCount: 1, pendingInvites: 0, memberLimit: 0 }) });
+    mocks.listOrgs.mockResolvedValue({ organizations: [serverDetail.organization] });
+    render(<App />);
+    await screen.findByText("희준 스튜디오");
+    goTask("구성원·초대");
+    expect(screen.getByText(/팀 구독이 중단되어 새 초대를 만들 수 없어요/)).toBeTruthy();
+  });
 });

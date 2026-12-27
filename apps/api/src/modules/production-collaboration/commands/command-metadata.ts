@@ -44,6 +44,8 @@ export function eventTarget(command: ProductionCommand): { type: string; id: str
       return { type: "task-batch", id: command.tasks[0]?.id ?? "task-batch" };
     case "upsert-episode-operations":
       return { type: "episode-operations", id: command.episodeId };
+    case "batch-upsert-episode-operations":
+      return { type: "episode-operations-batch", id: command.items[0]?.episodeId ?? "episode-operations-batch" };
     case "upsert-operations-record":
       return { type: `operations-${command.record.kind}`, id: command.record.value.id };
     case "apply-automation-execution":

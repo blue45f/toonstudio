@@ -1,5 +1,6 @@
 import { BadgeCheck, Columns2, GitBranch, Info, LockKeyhole, MessageSquareMore, Mic, ShieldAlert, Users } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazyRetry } from "@/shared/lib/lazy-retry";
 import { Link, useSearchParams } from "react-router-dom";
 
 import type { ProductionProjectAggregate, ReviewLane } from "@toonstudio/contracts/production";
@@ -92,6 +93,10 @@ import { useAuthActorId } from "@/domains/auth/public/session/use-auth-actor-id"
 import { productionReviewLocalScope, productionReviewLocalScopeKey, type ProductionReviewLocalScope } from "./production-review-local-state";
 import { useProductionReviewLocalComments } from "./use-production-review-local-comments";
 
+const LazyNovelReviewAssistPanel = lazyRetry(
+  () => import("./ProductionNovelReviewAssistPanel").then((m) => ({ default: m.ProductionNovelReviewAssistPanel })),
+  "ProductionNovelReviewAssistPanel",
+);
 type RoomTab = "viewer" | "compare";
 
 export interface ProductionEpisodeReviewRoomProps {
@@ -806,6 +811,9 @@ function ScopedProductionEpisodeReviewRoom({
 
   const episodeVoiceTracks = voiceTracksForEpisode(voiceTracks, episodeId);
   const voicePinSummaries = voiceCommentaryPinSummaries(voicePinIds, [comments, compareComments]);
+  const novelAssistSteps = useMemo(() => (["proofread-polish", "continuity-check"] as const).filter((key) =>
+    Boolean(aggregate.workflowProfile?.steps.some((step) => step.key === key))
+    || aggregate.tasks.some((task) => task.scope.kind === "episode" && task.scope.id === episodeId && task.processKey === key)), [aggregate.tasks, aggregate.workflowProfile?.steps, episodeId]);
 
   const approve = async () => {
     if (lockReason || !approver || approving) return;
@@ -1084,6 +1092,13 @@ function ScopedProductionEpisodeReviewRoom({
       <ProductionFold icon={GitBranch} label={bt("앞 단계에서 넘어온 것", "From earlier stages")} testId="episode-review-handoff">
         <EpisodeStageHandoffSection aggregate={aggregate} episodeId={episodeId} targetStage="review" />
       </ProductionFold>
+      {novelAssistSteps.length > 0 ? (
+        <div className="mt-4">
+          <Suspense fallback={null}>
+            <LazyNovelReviewAssistPanel episodeId={episodeId} activeSteps={novelAssistSteps} />
+          </Suspense>
+        </div>
+      ) : null}
       <div className="border-b border-line py-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
