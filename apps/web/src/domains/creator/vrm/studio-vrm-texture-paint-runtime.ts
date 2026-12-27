@@ -772,8 +772,7 @@ export class StudioVrmTexturePaintRuntime {
         if ((existing?.originalTexture ?? current) !== entry.source) return this.fail("source-changed");
       }
       const previousTargets = new Set(this.targets);
-      const before = new Map<PaintTarget, Uint8ClampedArray>();
-      const requested = new Map<PaintTarget, Uint8ClampedArray>();
+      const before = new Map<PaintTarget, Uint8ClampedArray>(), requested = new Map<PaintTarget, Uint8ClampedArray>();
       const rollback = () => {
         for (const target of this.targets.slice()) {
           if (!previousTargets.has(target)) { this.invalidateTarget(target); continue; }
