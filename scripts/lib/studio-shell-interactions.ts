@@ -2,7 +2,7 @@ import { errors, type Locator, type Page } from "playwright";
 
 import { studioStandardSevenMenuGroupFor } from "../../apps/web/src/domains/creator/studio-shell/studio-standard-seven-menu-projection";
 
-import { waitForStudioShellHydration } from "./studio-shell-hydration.mjs";
+import { waitForStudioShellHydration } from "./studio-shell-hydration";
 
 export { waitForStudioShellHydration };
 

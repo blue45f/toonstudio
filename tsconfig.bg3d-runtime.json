@@ -6,7 +6,6 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["node"],
     "strict": true,
-    "allowJs": true,
     "skipLibCheck": true,
     "noEmit": true
   },
@@ -14,13 +13,6 @@
     "config/playwright/playwright.bg3d-runtime.config.ts",
     "scripts/studio-bg3d-runtime-reporter.ts",
     "scripts/studio-bg3d-runtime-setup.mts",
-    "e2e/studio-bg3d-production-rotation.runtime.ts",
-    "e2e/studio-character-drawing-stage.spec.ts",
-    "e2e/studio-character-role-looks.spec.ts",
-    "e2e/studio-posed-figures-to-stage.spec.ts",
-    "e2e/studio-stage-hand-props.spec.ts",
-    "e2e/studio-stage-pair-gaze.spec.ts",
-    "e2e/studio-stage-seating.spec.ts",
-    "e2e/studio-stage-workshop.spec.ts"
+    "e2e/studio-bg3d-production-rotation.runtime.ts"
   ]
 }
