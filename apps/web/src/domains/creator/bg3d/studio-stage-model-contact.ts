@@ -222,14 +222,22 @@ export function createStageContactBatch(modelCount: number) {
   const capacity = modelCount * 2;
   const colors = new InstancedBufferAttribute(new Float32Array(capacity * 4).fill(1), 4);
   const matrix = new Matrix4(), point = new Vector3();
-  let colorsChanged = false;
+  let matricesChanged = false, colorsChanged = false;
   function put(mesh: InstancedMesh, index: number, opacity: number) {
     const alpha = Math.fround(opacity);
     if (colors.getW(index) !== alpha) {
       colors.setW(index, alpha);
       colorsChanged = true;
     }
-    mesh.setMatrixAt(index, matrix);
+    // 같은 접지면을 다시 계산해도 분할 캡처가 장면 변경으로 감지하지 않도록 버퍼 정밀도로 비교한다.
+    const { array, itemSize } = mesh.instanceMatrix;
+    const offset = index * itemSize;
+    for (let i = 0; i < itemSize; i++) {
+      if (array[offset + i] === Math.fround(matrix.elements[i])) continue;
+      mesh.setMatrixAt(index, matrix);
+      matricesChanged = true;
+      break;
+    }
     return index + 1;
   }
   function append(
@@ -252,7 +260,10 @@ export function createStageContactBatch(modelCount: number) {
   }
   function finish(mesh: InstancedMesh, count: number) {
     mesh.count = count;
-    if (count) mesh.instanceMatrix.needsUpdate = true;
+    if (matricesChanged) {
+      mesh.instanceMatrix.needsUpdate = true;
+      matricesChanged = false;
+    }
     if (colorsChanged) {
       colors.needsUpdate = true;
       colorsChanged = false;

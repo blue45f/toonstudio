@@ -59,6 +59,46 @@ function rig(style: "stage" | "mixamorig" | "bip" = "stage") {
 }
 
 describe("웹툰 장면의 접지 그림자", () => {
+  it("같은 자세는 다시 올리지 않고 바뀐 발의 행렬과 그림자 농도만 갱신한다", () => {
+    const { group, left, right } = rig();
+    const batch = createStageContactBatch(1);
+    const mesh = new InstancedMesh(new PlaneGeometry(), new MeshBasicMaterial(), batch.capacity);
+    const update = (softOnly = false) => batch.finish(mesh, batch.append(mesh, 0, group, true, softOnly));
+    update();
+    const version = mesh.instanceMatrix.version, colorVersion = batch.colors.version;
+    expect(version).toBeGreaterThan(0);
+    const write = vi.spyOn(mesh, "setMatrixAt");
+    update();
+    expect(write).not.toHaveBeenCalled();
+    expect(mesh.instanceMatrix.version).toBe(version);
+    expect(batch.colors.version).toBe(colorVersion);
+
+    right.thigh.position.z += 0.32;
+    update();
+    expect(write).toHaveBeenCalledExactlyOnceWith(1, expect.any(Matrix4));
+    expect(mesh.instanceMatrix.version).toBe(version + 1);
+    expect(batch.colors.version).toBe(colorVersion);
+    update(true);
+    expect(mesh.instanceMatrix.version).toBe(version + 1);
+    expect(batch.colors.version).toBe(colorVersion + 1);
+
+    // 앞 발이 사라지면 뒤 발을 첫 칸으로 옮긴다. 끝에서만 줄어들면 그릴 개수만 바뀐다.
+    left.ankle.visible = false;
+    update(true);
+    expect(mesh.count).toBe(1);
+    expect(mesh.instanceMatrix.version).toBe(version + 2);
+    const matrix = new Matrix4();
+    mesh.getMatrixAt(0, matrix);
+    expect(matrix.elements[14]).toBeCloseTo(0.38);
+    right.ankle.visible = false;
+    update(true);
+    expect(mesh.count).toBe(0);
+    right.ankle.visible = true;
+    update(true);
+    expect(mesh.count).toBe(1);
+    expect(mesh.instanceMatrix.version).toBe(version + 2);
+  });
+
   it("단상이 다른 두 발에 각각 그림자를 놓고 발을 들면 해당 발만 흐려진다", () => {
     const { group, left } = rig("mixamorig");
     const matrix = new Matrix4();
