@@ -144,8 +144,8 @@ async function historyPages(page: Page, action: "undo" | "redo") {
 }
 
 async function reopenManuscript(page: Page) {
-  const save = await openStudioMainMenu(page, "file");
-  await save.locator('[data-studio-menu-item-id="save-draft"]').click();
+  // 비회원 원고는 기기에 자동 저장된다. ‘초안 저장’ 메뉴는 로그인한 작가의 서버 저장용이다.
+  await page.locator('[data-studio-save-dot-state="saved"]').first().waitFor({ state: "attached", timeout: 60_000 });
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("[data-studio-canvas-viewport]").first())
     .toHaveAttribute("data-studio-canvas-input-state", "ready", { timeout: 90_000 });
@@ -214,6 +214,17 @@ for (const viewport of viewports) {
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(script).toHaveValue(edited);
       await expect(editor.getByText("컷 계획 7컷 준비됨")).toBeVisible();
+      await editor.getByRole("button", { name: /^1화\s*확정/u }).click();
+      const fresh = await page.context().newPage();
+      await fresh.goto(page.url(), { waitUntil: "domcontentloaded" });
+      const resumed = fresh.getByRole("region", { name: "내 대본" });
+      await expect(resumed.getByRole("textbox", { name: "회차 제목" })).toHaveValue("2화 · 사라진 열차");
+      await expect(resumed.getByRole("textbox", { name: "대본", exact: true })).toHaveValue(edited);
+      await expect(resumed.getByText("컷 계획 7컷 준비됨")).toBeVisible();
+      await fresh.close();
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(script).toHaveValue(previous);
+      await expect(script).not.toBeEditable();
     });
 
     test("새 회차에서 목표 컷 수로 바로 가고 앞 회차를 남긴 채 이어 붙인다", async ({ page }, info) => {

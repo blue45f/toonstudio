@@ -61,6 +61,61 @@ describe("내 대본에서 이어 쓰기", () => {
     expect(script().value).toBe(original.body);
   });
 
+  it("탭에서는 보던 회차를 유지하고 새로 열면 마지막으로 저장한 대본부터 보여 준다", async () => {
+    const view = show();
+    const body = (await preview()).value;
+    fireEvent.click(button("새 회차로 추가"));
+    const saved = localStorage.getItem(key);
+    fireEvent.click(screen.getByRole("button", { name: /^1화 · 불빛/u }));
+    view.unmount();
+    const sameTab = show();
+    expect(script().value).toBe(original.body);
+    expect(localStorage.getItem(key)).toBe(saved);
+    sameTab.unmount();
+    sessionStorage.clear();
+    show();
+    expect(script().value).toBe(body);
+    expect(localStorage.getItem(key)).toBe(saved);
+  });
+
+  it("탭에서 보던 회차가 없으면 마지막으로 고친 2화를 열고 삭제한 뒤에는 1화를 연다", () => {
+    const second = { ...original, id: "light", title: "2화 · 답신", body: "무전기가 울린다.", status: "draft" };
+    const third = { ...second, id: "boat", title: "3화 · 배", body: "배가 떠난다." };
+    localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [original, second, third], lastEditedChapterId: third.id }));
+    const view = show();
+    expect(script().value).toBe(third.body);
+    fireEvent.click(screen.getByRole("button", { name: /^2화 · 답신/u }));
+    fireEvent.change(script(), { target: { value: "파도 소리 뒤로 목소리가 들린다." } });
+    view.unmount();
+    sessionStorage.setItem(key + ":chapter", "missing");
+    const reopened = show();
+    expect(script().value).toBe("파도 소리 뒤로 목소리가 들린다.");
+    fireEvent.click(button("회차 삭제"));
+    fireEvent.click(button("대본만 삭제"));
+    reopened.unmount();
+    sessionStorage.clear();
+    show();
+    expect(script().value).toBe(original.body);
+    expect(JSON.parse(localStorage.getItem(key) ?? "null")).not.toHaveProperty("lastEditedChapterId");
+  });
+
+  it("없는 회차를 가리키는 저장 기록은 무시하고 원래 대본을 그대로 연다", () => {
+    const saved = JSON.stringify({ ...initial, lastEditedChapterId: "missing" });
+    localStorage.setItem(key, saved);
+    show();
+    expect(script().value).toBe(original.body);
+    expect(script().readOnly).toBe(true);
+    expect(localStorage.getItem(key)).toBe(saved);
+  });
+
+  it("탭 저장소를 읽지 못해도 작품에 남아 있는 마지막 대본을 연다", () => {
+    const second = { ...original, id: "light", title: "2화 · 답신", body: "두 번 깜빡인다." };
+    localStorage.setItem(key, JSON.stringify({ ...initial, chapters: [original, second], lastEditedChapterId: second.id }));
+    vi.spyOn(window, "sessionStorage", "get").mockImplementation(() => { throw new Error("blocked"); });
+    show();
+    expect(script().value).toBe(second.body);
+  });
+
   it("전개별로 고친 제목과 본문을 이 창에서만 보관하고 고른 한 편만 추가한다", async () => {
     show();
     const draft = await preview();

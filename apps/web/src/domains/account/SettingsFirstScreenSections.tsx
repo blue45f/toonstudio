@@ -14,29 +14,29 @@ const CREATOR_QUICK_SETTINGS = [
     icon: Bell,
     ko: "알림",
     en: "Alerts",
-    descKo: "댓글·협업·검수 알림 수신 항목 선택",
-    descEn: "Choose comment, collab, and review alerts",
+    descKo: "댓글·협업·검수 소식만 골라 받아요",
+    descEn: "Pick comment, collab, and review alerts",
   },
   {
     to: "/settings/ai",
     icon: Wand2,
     ko: "AI 연결",
     en: "AI",
-    descKo: "OpenRouter 키 · ZDR · 학습 거부 · 동의 전 차단",
-    descEn: "OpenRouter BYOK · ZDR, no training, consent-gated",
+    descKo: "OpenRouter 키 · ZDR · 동의 전 차단",
+    descEn: "OpenRouter BYOK · ZDR, consent-gated",
   },
   {
     to: "/settings/role",
     icon: Briefcase,
     ko: "내 직군·작업환경",
     en: "Role & workspace",
-    descKo: "맡은 공정과 스튜디오 기본 배치 맞춤",
-    descEn: "Match your role and default studio layout",
+    descKo: "맡은 공정에 맞춰 기본 배치를 골라요",
+    descEn: "Match layout to your role and stage",
   },
 ] as const;
 
 const DISCLOSURE_SUMMARY_CLASS =
-  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-colors duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden";
+  "flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1 py-2 text-sm font-semibold text-fg transition-[color] duration-150 hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all] [&::-webkit-details-marker]:hidden";
 
 /** 설정 첫 화면의 3개 핵심 설정 카드(settings-creator-quick-links 계약 유지). */
 export function SettingsQuickCards() {
@@ -56,7 +56,7 @@ export function SettingsQuickCards() {
             <Link
               key={item.to}
               to={item.to}
-              className="flex min-h-11 flex-col justify-between gap-1 rounded-2xl border border-line bg-card px-4 py-3 text-fg no-underline transition-colors duration-150 hover:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
+              className="flex min-h-11 flex-col justify-between gap-1 rounded-2xl border border-line bg-card px-4 py-3 text-fg no-underline transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-accent active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none [word-break:keep-all]"
             >
               <span className="flex items-center justify-between gap-2 text-sm font-semibold text-fg">
                 <span className="inline-flex items-center gap-1.5">
@@ -97,19 +97,19 @@ export function SettingsAiPrivacyDisclosure() {
       <div className="space-y-3 pb-3 pt-2 text-xs leading-relaxed text-fg-2">
         <p className="m-0">
           {bi(
-            "OpenRouter 개인 키(BYOK)는 ZDR·학습 거부(data_collection: deny)·저장 안 함(store: false)·자동 우회 차단(allow_fallbacks: false) 원칙을 지키며, 사용자가 직접 확인·동의하기 전에는 외부로 전송하지 않습니다.",
+            "OpenRouter 개인 키(BYOK)는 ZDR·학습 거부(data_collection: deny)·저장 안 함(store: false)·자동 우회 차단(allow_fallbacks: false) 원칙을 지키며, 직접 확인·동의하기 전에는 외부로 보내지 않아요.",
             "OpenRouter BYOK stays fail-closed with ZDR, data_collection: deny, store: false, and allow_fallbacks: false. Nothing is sent before manual user confirmation.",
           )}
         </p>
         <p className="m-0">
           {bi(
-            "베타 기간에는 실결제 없이 무료(₩0)로 기본 스튜디오 기능을 쓸 수 있으며, 외부 AI 키 연결은 원할 때만 직접 설정합니다.",
+            "베타 기간에는 실결제 없이 무료(₩0)로 기본 스튜디오를 쓸 수 있어요. 외부 AI 키 연결은 원할 때만 직접 켜세요.",
             "Core studio features remain ₩0 during beta with no checkout, and external AI keys stay strictly opt-in.",
           )}
         </p>
         <Link
           to="/settings/ai"
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-raised px-3.5 text-xs font-semibold text-fg no-underline transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none [word-break:keep-all]"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 text-xs font-semibold text-fg no-underline transition-[background-color,color,transform] duration-150 hover:bg-accent-soft hover:text-accent active:scale-[0.98] motion-reduce:transition-none [word-break:keep-all]"
         >
           <span>{bi("AI 연결 설정으로 이동", "Open AI connection settings")}</span>
           <ArrowRight size={14} aria-hidden="true" />
@@ -146,7 +146,7 @@ export function SettingsRelatedLinksDisclosure() {
             <Link
               key={item.href}
               to={item.href}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-raised px-3.5 text-xs font-semibold text-fg no-underline transition-colors duration-150 hover:border-accent hover:text-accent motion-reduce:transition-none [word-break:keep-all]"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-raised px-3.5 text-xs font-semibold text-fg no-underline transition-[background-color,color,transform] duration-150 hover:bg-accent-soft hover:text-accent active:scale-[0.98] motion-reduce:transition-none [word-break:keep-all]"
             >
               <Icon size={14} aria-hidden="true" className="shrink-0 text-accent" />
               <span>{bi(...item.label)}</span>

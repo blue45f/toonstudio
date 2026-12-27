@@ -1,11 +1,12 @@
-import { ArrowRight, ChevronDown, ShieldCheck } from "lucide-react";
-import type { CSSProperties } from "react";
+import { ArrowRight, ChevronDown, ShieldCheck, type LucideIcon } from "lucide-react";
+import type { CSSProperties, ReactElement } from "react";
 
 import { MarketKindTiles } from "./MarketKindTiles";
 import { MarketResourceCard } from "./MarketResourceCard";
 import { MARKET_KIND_TILES, MARKET_RIGHTS_MARKS, marketKindTileHref } from "../models/market-kind-tiles";
 import type { MarketRightsFilterId } from "../pages/market-home-csv";
 
+import { ActionableEmptyState, type ActionableEmptyStateAction } from "@/shared/components/ActionableEmptyState";
 import { introItemProps } from "@/shared/components/page-intro/page-intro-utils";
 import type { CreatorMarketplaceResourceRecord } from "@/shared/lib/creator-marketplace-resource-contract";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
@@ -88,6 +89,45 @@ export function MarketHomeDecisionBar({ browseHref }: MarketHomeDecisionBarProps
         <span>{t("전체 소재 둘러보기", "Browse all materials")}</span>
         <ArrowRight size={16} aria-hidden="true" />
       </Link>
+    </div>
+  );
+}
+
+export interface MarketDrawerNoticeProps {
+  readonly icon: LucideIcon;
+  readonly title: string;
+  readonly description: string;
+  readonly primary: ActionableEmptyStateAction | ReactElement;
+  readonly role?: "status" | "alert";
+  readonly busy?: boolean;
+  readonly testId?: string;
+}
+
+/** 대기·오프라인·오류·빈 서랍 상태를 차가운 빈 네모 대신 소재 서랍 삽화 한 장으로 안내한다. */
+export function MarketDrawerNotice({
+  icon,
+  title,
+  description,
+  primary,
+  role,
+  busy,
+  testId,
+}: MarketDrawerNoticeProps) {
+  return (
+    <div
+      role={role}
+      aria-busy={busy || undefined}
+      data-testid={testId}
+      className="mt-4"
+    >
+      <ActionableEmptyState
+        art="market"
+        imageLoading="eager"
+        icon={icon}
+        title={title}
+        description={description}
+        primary={primary}
+      />
     </div>
   );
 }

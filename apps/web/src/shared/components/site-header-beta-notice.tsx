@@ -5,6 +5,11 @@ import { useLocation } from "react-router-dom";
 
 import { useI18n } from "@/shared/lib/i18n";
 
+import {
+  GLOBAL_NOTICE_PRIORITY,
+  useGlobalNoticeBudget,
+} from "./site-experience/global-notice-budget";
+
 import "./site-beta-strip.css";
 
 import {
@@ -363,7 +368,13 @@ export function SiteBetaNoticeHost() {
   const request = useSiteBetaNoticeRequest();
   const owner = useSiteBetaNoticeHostClaim();
   const slot = useFirstVisitNoticeSlot();
-  if (!owner || request === null || typeof document === "undefined") return null;
+  const isRequested = request?.reason === "requested";
+  const budget = useGlobalNoticeBudget({
+    id: isRequested ? "site-beta-notice:requested" : "site-beta-notice:first-visit",
+    priority: isRequested ? GLOBAL_NOTICE_PRIORITY.betaRequested : GLOBAL_NOTICE_PRIORITY.betaFirstVisit,
+    active: owner && request !== null && typeof document !== "undefined",
+  });
+  if (!owner || request === null || typeof document === "undefined" || !budget.isWinner) return null;
   const notice = request.reason === "first-visit"
     ? <SiteBetaNoticeStrip key={request.id} request={request} inline={slot !== null} />
     : <SiteBetaNoticeBubble key={request.id} request={request} inline={false} />;

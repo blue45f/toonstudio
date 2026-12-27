@@ -1,5 +1,10 @@
 import { useLocation } from "react-router-dom";
 
+import {
+  resolveCreationJourneyGroupIdForPath,
+  resolveCreationJourneyGroupMeta,
+  sortItemsByCreationJourney,
+} from "@/shared/components/creation-journey-groups";
 import { SceneSwitch } from "@/shared/components/scene/SceneSwitch";
 import { useI18n } from "@/shared/lib/i18n";
 import { useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
@@ -47,17 +52,32 @@ export function SiteContextualSubNav({
   const title = isKo ? group.koTitle : group.enTitle;
   // 이름표에는 첫 마디만: "커뮤니티 · 갤러리 · 홍보" → "커뮤니티".
   const shortTitle = title.split(" · ")[0] ?? title;
+  const activeJourneyGroupId = resolveCreationJourneyGroupIdForPath(
+    currentItem?.href ?? pathname,
+  );
+  const groupedItems = sortItemsByCreationJourney(
+    group.items,
+    activeJourneyGroupId ?? "assets-learn",
+  );
 
   return (
-    <div data-contextual-subnav={group.id} className={className}>
+    <div
+      data-contextual-subnav={group.id}
+      data-journey-group={activeJourneyGroupId ?? undefined}
+      className={className}
+    >
       <SceneSwitch
         label={shortTitle}
-        items={group.items.map((item) => ({
-          id: item.id,
-          label: isKo ? item.koLabel : item.enLabel,
-          to: item.href,
-          active: item === currentItem,
-        }))}
+        items={groupedItems.map(({ item, groupId }) => {
+          const meta = resolveCreationJourneyGroupMeta(groupId);
+          return {
+            id: item.id,
+            label: isKo ? item.koLabel : item.enLabel,
+            group: isKo ? meta.koLabel : meta.enLabel,
+            to: item.href,
+            active: item === currentItem,
+          };
+        })}
       />
     </div>
   );

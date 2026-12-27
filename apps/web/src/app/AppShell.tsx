@@ -60,6 +60,7 @@ const AmbientExperienceHost = lazy(() => afterPublicFirstPaint(() => import("@/s
 const PwaInstallShowcaseHost = lazy(() => afterPublicFirstPaint(() => import("@/shared/pwa/PwaInstallShowcaseHost").then((m) => ({ default: m.PwaInstallShowcaseHost }))));
 const StudioPwaFileNotice = lazy(() => import("@/domains/creator/studio-shell/StudioPwaFileOpenNotice"));
 const PwaConnectionPulse = lazy(() => import("@/shared/pwa/PwaConnectionPulse").then((m) => ({ default: m.PwaConnectionPulse })));
+const GlobalNoticeBudgetBridge = lazy(() => afterPublicFirstPaint(() => import("@/shared/components/site-experience/GlobalNoticeBudgetBridge").then((m) => ({ default: m.GlobalNoticeBudgetBridge }))));
 const SiteConnectionNotice = lazy(() => import("@/shared/components/site-experience/SiteConnectionNotice").then((m) => ({ default: m.SiteConnectionNotice })));
 
 /** 공개 셸 본문 맨 위의 알림 한 줄 자리(첫 방문 베타 안내). 작업공간은 자기 본문 칸에 따로 둔다. */
@@ -381,6 +382,7 @@ export function AppShell({
         <Suspense fallback={null}><PwaInstallShowcaseHost /></Suspense>
       ) : null}
       <Suspense fallback={null}><PwaConnectionPulse /></Suspense>
+      <Suspense fallback={null}><GlobalNoticeBudgetBridge /></Suspense>
       <Suspense fallback={null}>{typeof window !== "undefined" && "launchQueue" in window && <StudioPwaFileNotice />}</Suspense>
       {showGlobalOverlays && !immersiveVirtualExperience && isCreatorOnboardingEntry(pathname, search) ? (
         <Suspense fallback={null}><CreatorAdaptiveOnboardingGate /></Suspense>

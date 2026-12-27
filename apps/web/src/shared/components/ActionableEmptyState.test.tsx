@@ -7,7 +7,11 @@ import { FolderOpen } from "lucide-react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { ActionableEmptyState } from "./ActionableEmptyState";
-import { ACTIONABLE_EMPTY_STATE_ART } from "./actionable-empty-state-art";
+import { EmptyTeach } from "./library-view-empty";
+import {
+  ACTIONABLE_EMPTY_STATE_ART,
+  ACTIONABLE_EMPTY_STATE_ART_DIMENSIONS,
+} from "./actionable-empty-state-art";
 
 const PUBLIC_ROOT = path.resolve(import.meta.dirname, "../../../public");
 
@@ -28,7 +32,9 @@ describe("빈 상태에서 다음 행동 찾기", () => {
     expect(screen.queryByRole("img")).toBeNull();
     const image = view.container.querySelector("img");
     if (!image) throw new Error("빈 상태 목적 그림이 없습니다.");
-    expect(image.getAttribute("src")).toBe("/brand/ink-tide/states/shelf.webp");
+    expect(image.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-library.webp");
+    expect(image.getAttribute("width")).toBe("1280");
+    expect(image.getAttribute("height")).toBe("720");
     expect(image.getAttribute("alt")).toBe("");
     fireEvent.error(image);
     // 그림이 실패하면 아이콘으로 대신하고 다음 행동 경로는 그대로 둔다.
@@ -53,14 +59,49 @@ describe("빈 상태에서 다음 행동 찾기", () => {
     expect(screen.getByRole("link", { name: "새 작품" }).className).toContain("min-h-11");
   });
 
-  it("6개 도메인 빈 상태 그림이 서로 중복되지 않고 실제 WebP 자산으로 존재한다", () => {
+  it("6개 도메인 빈 상태 그림이 서로 중복되지 않고 실제 WebP 자산과 정확한 크기로 존재한다", () => {
     const entries = Object.entries(ACTIONABLE_EMPTY_STATE_ART);
     expect(entries).toHaveLength(6);
     const paths = entries.map(([, src]) => src);
     expect(new Set(paths).size).toBe(6);
-    for (const src of paths) {
-      expect(src).toMatch(/^\/brand\/ink-tide\/states\/[a-z-]+\.webp$/u);
-      expect(fs.existsSync(path.join(PUBLIC_ROOT, src.slice(1)))).toBe(true);
+    for (const [key, src] of entries) {
+      expect(src).toMatch(/^\/brand\/(?:ink-tide\/states|atelier-editorial)\/[a-z-]+\.webp$/u);
+      const filePath = path.join(PUBLIC_ROOT, src.slice(1));
+      expect(fs.existsSync(filePath)).toBe(true);
+      const dims = ACTIONABLE_EMPTY_STATE_ART_DIMENSIONS[key as keyof typeof ACTIONABLE_EMPTY_STATE_ART_DIMENSIONS];
+      expect(dims.width).toBeGreaterThan(0);
+      expect(dims.height).toBeGreaterThan(0);
+      if (src.startsWith("/brand/atelier-editorial/")) {
+        expect(dims).toEqual({ width: 1280, height: 720 });
+        expect(fs.statSync(filePath).size).toBeLessThanOrEqual(150 * 1024);
+      }
     }
+    expect(ACTIONABLE_EMPTY_STATE_ART.market).toBe("/brand/atelier-editorial/atelier-spot-empty-market.webp");
+    expect(ACTIONABLE_EMPTY_STATE_ART.library).toBe("/brand/atelier-editorial/atelier-spot-empty-library.webp");
+    expect(ACTIONABLE_EMPTY_STATE_ART.notifications).toBe("/brand/atelier-editorial/atelier-spot-empty-notifications.webp");
+  });
+
+  it("빈 서재 EmptyTeach는 창가 서재 16:9 삽화와 보이는 1줄 안내·작품 탐색하기 CTA·오류 폴백을 제공한다", () => {
+    const view = render(
+      <MemoryRouter>
+        <EmptyTeach
+          icon={FolderOpen}
+          title="아직 담은 작품이 없어요"
+          desc="작품 카드의 북마크로 서재를 채워 보세요."
+          cta={{ label: "작품 탐색하기", href: "/explore" }}
+        />
+      </MemoryRouter>,
+    );
+    const image = view.container.querySelector("img");
+    expect(image?.getAttribute("src")).toBe("/brand/atelier-editorial/atelier-spot-empty-library.webp");
+    expect(image?.getAttribute("width")).toBe("1280");
+    expect(image?.getAttribute("height")).toBe("720");
+    const desc = screen.getByText("작품 카드의 북마크로 서재를 채워 보세요.");
+    expect(desc.className).not.toContain("sr-only");
+    expect(screen.getByRole("link", { name: "작품 탐색하기" }).getAttribute("href")).toBe("/explore");
+    if (!image) throw new Error("서재 빈 상태 그림이 없습니다.");
+    fireEvent.error(image);
+    expect(view.container.querySelector("img")).toBeNull();
+    expect(screen.getByRole("link", { name: "작품 탐색하기" })).toBeTruthy();
   });
 });

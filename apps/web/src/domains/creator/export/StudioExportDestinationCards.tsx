@@ -10,6 +10,8 @@ import {
   Smartphone,
 } from "lucide-react";
 
+import { useState } from "react";
+
 import { cx } from "@/shared/lib/cx";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -44,10 +46,48 @@ interface StudioExportDestinationCardsProps {
   readonly onRunWebtoonSlice?: () => void;
 }
 
+const DESTINATION_THUMBNAILS: Readonly<Record<StudioExportDestinationId, string>> = {
+  webtoon: "/brand/atelier-editorial/export-webtoon-platform.webp",
+  sns: "/brand/atelier-editorial/export-social.webp",
+  print: "/brand/atelier-editorial/export-print.webp",
+};
+
 function DestinationIcon({ id }: { readonly id: StudioExportDestinationId }) {
-  if (id === "webtoon") return <Smartphone size={16} aria-hidden="true" className="mt-0.5 shrink-0" />;
-  if (id === "sns") return <Image size={16} aria-hidden="true" className="mt-0.5 shrink-0" />;
-  return <BookOpen size={16} aria-hidden="true" className="mt-0.5 shrink-0" />;
+  if (id === "webtoon") return <Smartphone size={18} aria-hidden="true" className="shrink-0 text-fg-2" />;
+  if (id === "sns") return <Image size={18} aria-hidden="true" className="shrink-0 text-fg-2" />;
+  return <BookOpen size={18} aria-hidden="true" className="shrink-0 text-fg-2" />;
+}
+
+function DestinationThumbnail({
+  id,
+  failed,
+  onError,
+}: {
+  readonly id: StudioExportDestinationId;
+  readonly failed: boolean;
+  readonly onError: (id: StudioExportDestinationId) => void;
+}) {
+  return (
+    <span
+      className="relative flex h-[45px] w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-raised"
+      aria-hidden="true"
+    >
+      {failed ? (
+        <DestinationIcon id={id} />
+      ) : (
+        <img
+          src={DESTINATION_THUMBNAILS[id]}
+          width={1280}
+          height={720}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          onError={() => onError(id)}
+          className="h-full w-full object-cover"
+        />
+      )}
+    </span>
+  );
 }
 
 /**
@@ -75,8 +115,13 @@ export function StudioExportDestinationCards({
   onRunWebtoonSlice,
 }: StudioExportDestinationCardsProps) {
   const bt = useBilingual("StudioExportDestinationCards");
+  const [failedThumbnails, setFailedThumbnails] = useState<Partial<Record<StudioExportDestinationId, boolean>>>({});
   // Subscribe to Workflow Pack runtime Rights BOM updates.
   useStudioExportRightsGate(documentPages, activePage, rightsAssets);
+
+  const handleThumbnailError = (id: StudioExportDestinationId) => {
+    setFailedThumbnails((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+  };
 
   const activeDestination =
     selectedDestination
@@ -103,11 +148,17 @@ export function StudioExportDestinationCards({
   const fixLabel = bt("권리·프리플라이트 점검에서 해결하기", "Fix in Rights BOM & preflight");
 
   return (
-    <div data-testid="studio-export-destinations" className="min-w-0 space-y-2 [word-break:keep-all]">
+    <div data-testid="studio-export-destinations" className="min-w-0 space-y-2.5 [word-break:keep-all]">
+      <p className="text-xs leading-snug text-fg-2">
+        {bt(
+          "올릴 곳을 고르면 규격과 권리 상태를 한 번에 맞춰 드려요.",
+          "Pick a destination to match specs and check rights in one step.",
+        )}
+      </p>
       <div
         role="group"
         aria-label={bt("투고처 선택", "Choose export destination")}
-        className="grid min-w-0 grid-cols-1 gap-1.5"
+        className="grid min-w-0 grid-cols-1 gap-2"
       >
         {STUDIO_EXPORT_DESTINATIONS.map((destination) => {
           const isSelected = activeDestination === destination.id;
@@ -122,16 +173,20 @@ export function StudioExportDestinationCards({
                 if (!locked) onSelectDestination(destination.id);
               }}
               className={cx(
-                "flex min-h-11 w-full items-start gap-2.5 rounded-xl border px-3 py-2 text-left [word-break:keep-all] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
+                "flex min-h-11 w-full items-center gap-2.5 rounded-xl border p-2 text-left [word-break:keep-all] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none",
                 isSelected
-                  ? "border-accent bg-accent-soft text-fg"
-                  : "border-line bg-card text-fg hover:bg-raised",
+                  ? "border-accent bg-accent-soft text-fg shadow-[var(--elevation-1)]"
+                  : "border-line bg-card text-fg hover:border-line-strong hover:bg-raised",
               )}
             >
-              <DestinationIcon id={destination.id} />
+              <DestinationThumbnail
+                id={destination.id}
+                failed={Boolean(failedThumbnails[destination.id])}
+                onError={handleThumbnailError}
+              />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2 text-xs font-bold leading-snug text-fg">
-                  <span>{bt(destination.labelKo, destination.labelEn)}</span>
+                  <span className="min-w-0 truncate">{bt(destination.labelKo, destination.labelEn)}</span>
                   {isSelected ? <Check size={14} aria-hidden="true" className="shrink-0 text-accent" /> : null}
                 </span>
                 <span className="mt-0.5 block text-xs font-normal leading-snug tabular-nums text-fg-2">
@@ -147,7 +202,7 @@ export function StudioExportDestinationCards({
         <div
           role="alert"
           data-testid="studio-export-rights-block"
-          className="rounded-xl border border-bad/45 bg-bad/10 px-3 py-2.5 text-xs [word-break:keep-all]"
+          className="rounded-xl bg-bad/10 px-3 py-2.5 text-xs [word-break:keep-all]"
         >
           <p className="flex items-start gap-2 font-semibold leading-snug text-bad">
             <ShieldAlert size={15} aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -191,10 +246,10 @@ export function StudioExportDestinationCards({
           aria-live="polite"
           data-testid="studio-export-destination-readiness"
           className={cx(
-            "rounded-xl border px-3 py-2 text-xs [word-break:keep-all]",
+            "rounded-xl px-3 py-2.5 text-xs [word-break:keep-all]",
             readiness.status === "warning"
-              ? "border-warn/45 bg-warn/10 text-warn"
-              : "border-good/35 bg-good/10 text-good",
+              ? "bg-warn/10 text-warn"
+              : "bg-good/10 text-good",
           )}
         >
           <p className="flex items-start gap-2 font-semibold leading-snug tabular-nums">
