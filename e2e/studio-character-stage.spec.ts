@@ -312,6 +312,21 @@ for (const [width, height] of [[1440, 900], [375, 812]] as const) {
           const submit = button(room, "저장하고 장면으로 돌아가기");
           await expect(submit).toBeEnabled({ timeout: PREPARE });
           await expect(room.locator('[data-character-dock-action="place-bg3d"]')).toHaveCount(0);
+          if (!mobile) {
+            await test.step("장면에서 돌아온 직후에는 원본을 유지하고 마우스를 움직일 때만 후보를 보여 준다", async () => {
+              const candidate = room.locator('[data-character-slot-card="face-shape:soft-volume"]');
+              await expect(candidate).toBeVisible({ timeout: PREPARE });
+              await expect(room.locator('[data-character-slot-card-previewed="true"]')).toHaveCount(0);
+              await expect(submit).toBeEnabled();
+              await candidate.hover();
+              await expect(candidate).toHaveAttribute("data-character-slot-card-previewed", "true", { timeout: PREPARE });
+              await expect(submit).toBeDisabled();
+              await expect(submit).toHaveAccessibleDescription(/후보 미리보기 중/u);
+              await room.locator('[data-character-category="hair"]').hover();
+              await expect(room.locator('[data-character-slot-card-previewed="true"]')).toHaveCount(0);
+              await expect(submit).toBeEnabled({ timeout: PREPARE });
+            });
+          }
           await activate(room.locator('[data-character-category="hair"]'));
           await expect(room.locator('[data-character-detail-view="return"]')).toBeVisible();
           await expect(room.locator('[data-character-backplate-layer="off"][hidden]')).toHaveCount(1);

@@ -178,6 +178,7 @@ describe("CharacterShaperShelf discovery integration", () => {
     const card = document.querySelector<HTMLButtonElement>(`[${attribute}="accessory:glasses"]`);
     if (!card) throw new Error("프리셋 버튼이 없습니다.");
     fireEvent.pointerEnter(card, { pointerType: "mouse" });
+    fireEvent.pointerMove(card, { pointerType: "mouse", buttons: 0 });
     fireEvent.click(card, { ctrlKey: true });
     fireEvent.click(card, { metaKey: true });
     fireEvent.click(card, { altKey: true });
@@ -313,12 +314,16 @@ describe("CharacterShaperShelf discovery integration", () => {
     const button = document.querySelector<HTMLButtonElement>('[data-character-shaper-featured="accessory:glasses"]');
     if (!button) throw new Error("추천 버튼이 없습니다.");
     fireEvent.pointerEnter(button, { pointerType: "mouse" }); advance(180);
+    expect(preview).not.toHaveBeenCalled();
+    fireEvent.pointerMove(button, { pointerType: "mouse", buttons: 0 }); advance(100);
+    fireEvent.pointerMove(button, { pointerType: "mouse", buttons: 0 }); advance(80);
     expect(preview).toHaveBeenCalledExactlyOnceWith(entries[0]);
     fireEvent.pointerLeave(button, { pointerType: "mouse" });
     fireEvent.focus(button); advance(180);
     expect(preview).toHaveBeenCalledTimes(2);
     fireEvent.blur(button);
     fireEvent.pointerEnter(button, { pointerType: "mouse" });
+    fireEvent.pointerMove(button, { pointerType: "mouse", buttons: 0 });
     fireEvent.click(toggle); advance(180);
     expect(preview).toHaveBeenCalledTimes(2);
     expect(p.onCommitEntry).not.toHaveBeenCalled();

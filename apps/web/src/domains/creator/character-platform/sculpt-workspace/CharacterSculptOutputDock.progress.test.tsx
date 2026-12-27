@@ -208,6 +208,17 @@ describe("CharacterShaperOutputDock cooperative progress", () => {
   });
 });
 
+it("장면에서 연 원본에 후보를 미리 보는 동안 저장할 수 없는 이유를 알린다", () => {
+  const { element, host } = fixture("face-shape:soft-volume");
+  render(element({ ...host, returningToStage: true }, false));
+  const save = screen.getByRole("button", { name: "저장하고 장면으로 돌아가기" });
+  expect(save).toHaveProperty("disabled", true);
+  expect(save.title).toContain("미리보기");
+  expect(save.getAttribute("aria-describedby")).toBe(screen.getByText(/후보 미리보기 중/u).id);
+  fireEvent.click(save);
+  expect(host.handleInsert).not.toHaveBeenCalled();
+});
+
 it.each([true, false])("원본 편집에서는 새 삽입 대신 장면 복귀로 저장한다 (좁은 도크 %s)", compact => {
   const { element, host } = fixture();
   const returning = { ...host, returningToStage: true };
