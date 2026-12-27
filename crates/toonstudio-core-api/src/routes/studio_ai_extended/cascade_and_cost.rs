@@ -564,6 +564,23 @@ fn handle_admin_cost_ledger(
     req: &HttpRequest,
     ctx: &RequestContext,
 ) -> Result<HttpResponse, ApiError> {
+    if state
+        .config
+        .is_pg17_domain_enabled(super::pg17_common::STUDIO_AI_DOMAIN)
+    {
+        let user_id = super::require_session_user_id(
+            ctx,
+            Some("ADMIN_AUTH_REQUIRED"),
+            "관리자 인증이 필요해요.",
+        )
+        .map_err(super::pg17_common::with_no_store_err)?;
+        let pool = super::pg17_common::require_pg_pool(state, super::pg17_common::STUDIO_AI_DOMAIN)?;
+        let _staff = super::pg17_common::require_pg17_staff(pool, user_id)?;
+        return Err(super::pg17_common::pg17_feature_unavailable(
+            "COST_LEDGER_PG17_UNAVAILABLE",
+            "PostgreSQL 직접 연결 모드에서는 원가 원장 집계 조회가 아직 연결되지 않았어요.",
+        ));
+    }
     let _admin = require_admin_actor(state, ctx)?;
     let f_prov = req.query_first("provider").map(str::trim).filter(|s| !s.is_empty());
     let f_model = req.query_first("model").map(str::trim).filter(|s| !s.is_empty());

@@ -1,4 +1,5 @@
 //! 주문·결제 검증·후원 설정을 같은 암호화 WAL 원장에 보관한다.
+mod pg17;
 mod provider;
 use super::{
     creator_studio_store::{no_store_json, parse_json},
@@ -541,6 +542,9 @@ pub(super) fn handle(
     state: &CoreState,
     peer: Option<IpAddr>,
 ) -> Result<HttpResponse, ApiError> {
+    if state.config.is_pg17_domain_enabled("supporter-payment") {
+        return pg17::handle(req, ctx, state, peer);
+    }
     use HttpMethod::*;
     let admin = req.normalized_lower_path.starts_with("/api/admin/");
     let parts: Vec<_> = req

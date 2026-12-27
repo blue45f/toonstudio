@@ -123,8 +123,8 @@ impl OrganizationSsoInner {
 #[derive(Default)]
 pub struct OrganizationSsoState {
     pub(super) inner: RwLock<OrganizationSsoInner>,
-    saml_cache: Mutex<SamlReplayCache>,
-    jwks_cache: OidcJwksCache,
+    pub(crate) saml_cache: Mutex<SamlReplayCache>,
+    pub(crate) jwks_cache: OidcJwksCache,
 }
 
 impl OrganizationSsoState {
@@ -466,7 +466,7 @@ pub(super) fn private_json(status: u16, value: &Value) -> HttpResponse {
     res
 }
 
-pub(super) fn resolve_sso_callback_url(provider_id: &str, config: &ServerConfig) -> String {
+pub(crate) fn resolve_sso_callback_url(provider_id: &str, config: &ServerConfig) -> String {
     let base = std::env::var("OAUTH_REDIRECT_BASE_URL")
         .ok()
         .map(|s| s.trim().trim_end_matches('/').to_string())
@@ -485,7 +485,7 @@ fn is_local_dev_origin(origin: &str) -> bool {
     port.is_some_and(|p| !p.is_empty() && p.len() <= 5 && p.bytes().all(|b| b.is_ascii_digit()))
 }
 
-fn resolve_web_base(req: &HttpRequest, config: &ServerConfig) -> String {
+pub(crate) fn resolve_web_base(req: &HttpRequest, config: &ServerConfig) -> String {
     if let Ok(raw) = std::env::var("WEB_APP_BASE_URL") {
         let trimmed = raw.trim().trim_end_matches('/');
         if !trimmed.is_empty() {

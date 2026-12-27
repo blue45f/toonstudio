@@ -78,9 +78,9 @@ pub fn fetch_auth_user(pg: &PgReadPool, user_id: &str) -> Result<Option<PgAuthUs
                   "email"::text,
                   "image"::text,
                   "role"::text,
-                  COALESCE(NULLIF(BTRIM("status"::text), ''), 'active'),
+                  COALESCE(NULLIF(BTRIM("status"::text), ''), 'inactive'),
                   COALESCE("sessionVersion", 1)::int4
-           FROM "user" WHERE "id" = $1 LIMIT 1"#,
+           FROM "user" WHERE "id" = $1 AND "mergedIntoUserId" IS NULL AND "deletedAt" IS NULL LIMIT 1"#,
         &[&user_id],
     )?;
     row.map(|r| {

@@ -1,6 +1,6 @@
 //! 팀 구독은 수동 장부 기록이다. Toss 결제와 자동 반복 청구는 하지 않는다.
 use super::{
-    creator_studio_store::{no_store_json, parse_json},
+    creator_studio_store::parse_json,
     domain_store::{run_ledger, Ledger},
     CoreState,
 };
@@ -280,7 +280,9 @@ pub(super) struct DoneTeamCharge {
     pub approved_at_ms: Option<u64>,
 }
 
+const PG17_DOMAIN: &str = "team-subscription-billing";
 const TEAM_LEDGER_ORDER_NAME: &str = "ToonStudio 팀 요금제 월 이용료(장부)";
+const CACHE_CONTROL_PRIVATE: &str = "private, no-store, max-age=0";
 
 pub(super) fn list_done_charges_in_range(
     state: &CoreState,
@@ -288,6 +290,25 @@ pub(super) fn list_done_charges_in_range(
     from_ms: u64,
     to_ms: u64,
 ) -> Result<Vec<DoneTeamCharge>, ApiError> {
+    if state.config.is_pg17_domain_enabled(PG17_DOMAIN) {
+        let pool = state
+            .pg_rw
+            .as_deref()
+            .ok_or_else(|| no_store_err(unavailable()))?;
+        let items = crate::pg_rw::team_billing::list_done_charges_in_range(pool, org, from_ms, to_ms)
+            .map_err(map_pg_rw_error)?;
+        return Ok(items
+            .into_iter()
+            .map(|c| DoneTeamCharge {
+                organization_id: c.organization_id,
+                order_id: c.order_id,
+                order_name: c.order_name,
+                amount_krw: c.amount_krw,
+                method: c.method,
+                approved_at_ms: c.approved_at_ms,
+            })
+            .collect());
+    }
     state
         .journal
         .run(state, &state.subscriptions, true, || {
@@ -316,6 +337,22 @@ pub(super) fn find_done_charge_by_order_id(
     state: &CoreState,
     order_id: &str,
 ) -> Result<Option<DoneTeamCharge>, ApiError> {
+    if state.config.is_pg17_domain_enabled(PG17_DOMAIN) {
+        let pool = state
+            .pg_rw
+            .as_deref()
+            .ok_or_else(|| no_store_err(unavailable()))?;
+        let item = crate::pg_rw::team_billing::find_done_charge_by_order_id(pool, order_id)
+            .map_err(map_pg_rw_error)?;
+        return Ok(item.map(|c| DoneTeamCharge {
+            organization_id: c.organization_id,
+            order_id: c.order_id,
+            order_name: c.order_name,
+            amount_krw: c.amount_krw,
+            method: c.method,
+            approved_at_ms: c.approved_at_ms,
+        }));
+    }
     state
         .journal
         .run(state, &state.subscriptions, true, || {
@@ -337,7 +374,141 @@ pub(super) fn find_done_charge_by_order_id(
 }
 
 fn unavailable() -> ApiError {
-    database_unavailable_503(Subscriptions::NAME)
+    no_store_err(database_unavailable_503(Subscriptions::NAME))
+}
+
+fn no_store_json(status: u16, value: &Value) -> HttpResponse {
+    let mut res = HttpResponse::json(status, value);
+    res.set_header("Cache-Control", CACHE_CONTROL_PRIVATE);
+    res
+}
+
+fn no_store_err(mut err: ApiError) -> ApiError {
+    err.headers
+        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
+    err.headers
+        .push(("Cache-Control".into(), CACHE_CONTROL_PRIVATE.into()));
+    err
+}
+
+fn log_pg_rw_error(kind: &str, message: &str) {
+    let redacted = crate::pg_tls::redact_pg_error_text(message, "");
+    eprintln!(
+        "{}",
+        json!({
+            "level": "error",
+            "event": "pg17_team_billing_error",
+            "kind": kind,
+            "message": redacted,
+        })
+    );
+}
+
+fn map_pg_rw_error(err: crate::pg_rw::PgRwError) -> ApiError {
+    use crate::pg_rw::PgRwError;
+    let mapped = match err {
+        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
+        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
+        PgRwError::NotFound(m) => ApiError::not_found(&m),
+        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
+        PgRwError::Conflict {
+            code,
+            message,
+            details,
+        } => match code {
+            Some(c) => ApiError::conflict(&c, &message, details),
+            None => {
+                let mut body = json!({
+                    "statusCode": 409,
+                    "error": "Conflict",
+                    "message": message,
+                });
+                if let (Some(map), Some(Value::Object(extra))) = (body.as_object_mut(), details) {
+                    for (k, v) in extra {
+                        map.insert(k, v);
+                    }
+                }
+                ApiError::new(409, body)
+            }
+        },
+        PgRwError::RateLimited(m) => ApiError::new(
+            429,
+            json!({ "statusCode": 429, "error": "Too Many Requests", "message": m }),
+        ),
+        PgRwError::Unavailable(msg) => {
+            log_pg_rw_error("unavailable", &msg);
+            unavailable()
+        }
+        PgRwError::InvalidConfig(msg) => {
+            log_pg_rw_error("invalid_config", &msg);
+            unavailable()
+        }
+    };
+    no_store_err(mapped)
+}
+
+fn require_pg17_actor(ctx: &RequestContext) -> Result<&str, ApiError> {
+    ctx.auth_user
+        .as_ref()
+        .map(|u| u.user_id.as_str())
+        .filter(|id| !id.trim().is_empty() && !id.contains('\0'))
+        .ok_or_else(|| no_store_err(ApiError::forbidden("로그인이 필요합니다.")))
+}
+
+fn handle_pg17(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    pool: &crate::pg_rw::PgRwPool,
+    org: &str,
+    parts: &[&str],
+    read: bool,
+) -> Result<HttpResponse, ApiError> {
+    use crate::pg_rw::team_billing as pg_tb;
+    use HttpMethod::{Get, Head, Post};
+    let parse_body = || {
+        if req.body.is_empty() {
+            Ok(Value::Null)
+        } else {
+            parse_json(req).map_err(no_store_err)
+        }
+    };
+    let result = match (&req.method, parts) {
+        (Get | Head, [_]) => {
+            let actor = require_pg17_actor(ctx)?;
+            pg_tb::get_status(pool, actor, org).map_err(map_pg_rw_error)?
+        }
+        (Get | Head, [_, "charges"]) => {
+            let actor = require_pg17_actor(ctx)?;
+            pg_tb::list_charges(pool, actor, org, req.query_first("limit"))
+                .map_err(map_pg_rw_error)?
+        }
+        (Post, [_, "tier"]) => {
+            let actor = require_pg17_actor(ctx)?;
+            pg_tb::require_billing_manager_read(pool, actor, org).map_err(map_pg_rw_error)?;
+            let body = parse_body()?;
+            pg_tb::assign_tier(pool, actor, org, &body).map_err(map_pg_rw_error)?
+        }
+        (Post, [_, "status"]) => {
+            let actor = require_pg17_actor(ctx)?;
+            pg_tb::require_billing_manager_read(pool, actor, org).map_err(map_pg_rw_error)?;
+            let body = parse_body()?;
+            pg_tb::set_status(pool, actor, org, &body).map_err(map_pg_rw_error)?
+        }
+        (Post, [_, "cancel"]) => {
+            let actor = require_pg17_actor(ctx)?;
+            pg_tb::cancel_subscription(pool, actor, org).map_err(map_pg_rw_error)?
+        }
+        (Post, [_, "ledger-charge"]) => {
+            let actor = require_pg17_actor(ctx)?;
+            pg_tb::record_ledger_charge(pool, actor, org).map_err(map_pg_rw_error)?
+        }
+        _ => {
+            return Err(no_store_err(ApiError::not_found(
+                "팀 구독 경로를 찾을 수 없어요.",
+            )))
+        }
+    };
+    Ok(no_store_json(if read { 200 } else { 201 }, &result))
 }
 
 fn authorize(state: &CoreState, actor: &str, org: &str, writing: bool) -> Result<(), ApiError> {
@@ -362,24 +533,60 @@ fn authorize(state: &CoreState, actor: &str, org: &str, writing: bool) -> Result
     }
 }
 
+fn route_segments(req: &HttpRequest) -> (Vec<&str>, Vec<&str>) {
+    let lower: Vec<&str> = req
+        .normalized_lower_path
+        .trim_end_matches('/')
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect();
+    let orig: Vec<&str> = req
+        .path
+        .trim_end_matches('/')
+        .split('/')
+        .filter(|s| !s.is_empty())
+        .collect();
+    (lower, orig)
+}
+
+fn extract_route_parts(req: &HttpRequest) -> Option<(Vec<&str>, Option<&str>)> {
+    let (lower, orig) = route_segments(req);
+    if lower.len() < 2 || lower[0] != "api" || lower[1] != "team-subscriptions" {
+        return None;
+    }
+    let tail = lower[2..].to_vec();
+    let org = (!tail.is_empty()).then(|| orig.get(2).copied().unwrap_or(tail[0]).trim());
+    Some((tail, org))
+}
+
 pub(super) fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
     state: &CoreState,
 ) -> Result<HttpResponse, ApiError> {
     use HttpMethod::*;
-    let parts = req
-        .path
-        .trim_end_matches('/')
-        .split('/')
-        .skip(3)
-        .collect::<Vec<_>>();
+    let missing = || no_store_err(ApiError::not_found("팀 구독 경로를 찾을 수 없어요."));
+    let Some((parts, maybe_org)) = extract_route_parts(req) else {
+        return Err(missing());
+    };
     let read = req.method.is_read_only();
+    let pg17_enabled = state.config.is_pg17_domain_enabled(PG17_DOMAIN);
     if read && parts == ["tiers"] {
-        return Ok(no_store_json(200, &json!({"tiers":TIERS})));
+        let payload = if pg17_enabled {
+            crate::pg_rw::team_billing::list_tiers()
+        } else {
+            json!({ "tiers": TIERS })
+        };
+        return Ok(no_store_json(200, &payload));
     }
-    let missing = || ApiError::not_found("팀 구독 경로를 찾을 수 없어요.");
-    let org = parts.first().ok_or_else(missing)?.trim();
+    let org = maybe_org.ok_or_else(missing)?;
+    if pg17_enabled {
+        let pool = state
+            .pg_rw
+            .as_deref()
+            .ok_or_else(|| no_store_err(unavailable()))?;
+        return handle_pg17(req, ctx, pool, org, &parts, read);
+    }
     if !state.storage.is_ready() {
         return Err(unavailable());
     }
@@ -436,6 +643,135 @@ pub(super) fn handle(
             _ => return Err(missing()),
         }
         Ok(view(org, ledger.0.get(org), &mode))
-    })?;
+    })
+    .map_err(no_store_err)?;
     Ok(no_store_json(if read { 200 } else { 201 }, &result))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::aes_gcm::VerifiedSession;
+    use crate::config::ServerConfig;
+    use crate::http_types::parse_request_target;
+    use crate::pg_rw::PgRwError;
+    use crate::storage::InMemoryStorage;
+    use crate::storage_types::UserRecord;
+    use bytes::Bytes;
+    use std::sync::Arc;
+
+    fn make_req(method: HttpMethod, target: &str, body: &[u8]) -> HttpRequest {
+        let (path, normalized_lower_path, raw_query, query) = parse_request_target(target);
+        HttpRequest {
+            method,
+            raw_target: target.into(),
+            path,
+            normalized_lower_path,
+            raw_query,
+            query,
+            headers: vec![("content-type".into(), "application/json".into())],
+            body: Bytes::copy_from_slice(body),
+        }
+    }
+
+    fn has_private_no_store_hdr<K: AsRef<str>, V: AsRef<str>>(headers: &[(K, V)]) -> bool {
+        headers.iter().any(|(k, v)| {
+            k.as_ref().eq_ignore_ascii_case("cache-control") && v.as_ref() == CACHE_CONTROL_PRIVATE
+        })
+    }
+
+    #[test]
+    fn pg17_error_mapping_preserves_statuses_and_no_store_header() {
+        let has_no_store = |err: &ApiError| has_private_no_store_hdr(&err.headers);
+        let bad = map_pg_rw_error(PgRwError::BadRequest("요금제를 확인해 주세요.".into()));
+        assert_eq!(bad.status, 400);
+        assert!(has_no_store(&bad));
+        let forbidden = map_pg_rw_error(PgRwError::Forbidden("로그인이 필요합니다.".into()));
+        assert_eq!(forbidden.status, 403);
+        assert!(has_no_store(&forbidden));
+        let not_found = map_pg_rw_error(PgRwError::NotFound("팀 구독이 없어요.".into()));
+        assert_eq!(not_found.status, 404);
+        assert!(has_no_store(&not_found));
+        let conflict = map_pg_rw_error(PgRwError::Conflict {
+            code: Some("TEAM_CONFLICT".into()),
+            message: "충돌했어요.".into(),
+            details: Some(json!({ "reason": "dup" })),
+        });
+        assert_eq!(conflict.status, 409);
+        assert_eq!(conflict.body["code"], json!("TEAM_CONFLICT"));
+        assert_eq!(conflict.body["reason"], json!("dup"));
+        assert!(has_no_store(&conflict));
+        let unavail = map_pg_rw_error(PgRwError::Unavailable("postgres://secret".into()));
+        assert_eq!(unavail.status, 503);
+        assert_eq!(unavail.body["code"], json!("DATABASE_UNAVAILABLE"));
+        assert!(!unavail.body.to_string().contains("secret"));
+        assert!(has_no_store(&unavail));
+    }
+
+    #[test]
+    fn route_collapses_slashes_matches_ascii_case_insensitively_and_preserves_org_case() {
+        let tiers = make_req(HttpMethod::Get, "//API//Team-Subscriptions//TIERS//", b"");
+        assert_eq!(extract_route_parts(&tiers), Some((vec!["tiers"], Some("TIERS"))));
+        let tier_post = make_req(HttpMethod::Post, "//api//TEAM-SUBSCRIPTIONS//Org_MixedCase//TIER/", b"{}");
+        assert_eq!(
+            extract_route_parts(&tier_post),
+            Some((vec!["org_mixedcase", "tier"], Some("Org_MixedCase")))
+        );
+        let charges = make_req(HttpMethod::Get, "/api/team-subscriptions//Studio_A//CHARGES/", b"");
+        assert_eq!(
+            extract_route_parts(&charges),
+            Some((vec!["studio_a", "charges"], Some("Studio_A")))
+        );
+        assert_eq!(extract_route_parts(&make_req(HttpMethod::Get, "/api/other/x", b"")), None);
+    }
+
+    #[test]
+    fn tiers_and_errors_set_private_no_store_and_rbac_runs_before_json_parse() {
+        let state = CoreState::with_storage(
+            ServerConfig::from_env_map(|_| None).unwrap(),
+            Arc::new(InMemoryStorage::new()),
+            "in-memory",
+        );
+        let anon = RequestContext { request_id: "r1".into(), auth_user: None, auth_source: None };
+        let tiers_res = handle(&make_req(HttpMethod::Get, "//API//team-subscriptions//TIERS/", b""), &anon, &state).unwrap();
+        assert_eq!(tiers_res.status, 200);
+        assert!(has_private_no_store_hdr(&tiers_res.headers));
+
+        let missing_err = handle(&make_req(HttpMethod::Get, "/api/team-subscriptions/", b""), &anon, &state).err().unwrap();
+        assert_eq!(missing_err.status, 404);
+        assert!(has_private_no_store_hdr(&missing_err.headers));
+
+        let unauth_bad_json = handle(
+            &make_req(HttpMethod::Post, "/api/team-subscriptions//Org_1//TIER/", b"{not-json"),
+            &anon,
+            &state,
+        )
+        .err()
+        .unwrap();
+        assert_eq!(unauth_bad_json.status, 403);
+        assert!(has_private_no_store_hdr(&unauth_bad_json.headers));
+
+        let member_ctx = RequestContext {
+            request_id: "r2".into(),
+            auth_user: Some(VerifiedSession { user_id: "u-mem".into(), session_version: 1, expires_at_ms: u64::MAX }),
+            auth_source: None,
+        };
+        let _ = state.storage.create_user(UserRecord {
+            id: "u-mem".into(), email: "u-mem@example.test".into(), name: Some("u-mem".into()),
+            image: None, avatar: String::new(), role: "user".into(), status: "active".into(),
+            password_hash: None, email_verified_at: Some("2026-01-01T00:00:00.000Z".into()),
+            session_version: 1, linked_providers: Default::default(),
+            created_at: "2026-01-01T00:00:00.000Z".into(), bio: None,
+            creator_role_profile: None, region_settings: None, deleted_at: None,
+        });
+        let non_member_err = handle(
+            &make_req(HttpMethod::Post, "/api/team-subscriptions//Org_1//STATUS/", b"{not-json"),
+            &member_ctx,
+            &state,
+        )
+        .err()
+        .unwrap();
+        assert_eq!(non_member_err.status, 404);
+        assert!(has_private_no_store_hdr(&non_member_err.headers));
+    }
 }

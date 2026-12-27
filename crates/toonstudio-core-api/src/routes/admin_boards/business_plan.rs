@@ -276,3 +276,154 @@ impl Plan {
         Ok(self.record(a, rev + 1))
     }
 }
+
+fn pg17_err(err: crate::pg_rw::PgRwError) -> ApiError {
+    use crate::pg_rw::{business_plan as pg_bp, PgRwError};
+    let mut api = match err {
+        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
+        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
+        PgRwError::NotFound(m) => ApiError::not_found(&m),
+        PgRwError::BadRequest(m) => {
+            if let Some((code, msg)) = m.split_once(": ") {
+                if matches!(code, pg_bp::CODE_INVALID_REQUEST | pg_bp::CODE_INVALID_BOARD) {
+                    ApiError::new(400, json!({ "code": code, "message": msg }))
+                } else {
+                    ApiError::bad_request(&m)
+                }
+            } else {
+                ApiError::bad_request(&m)
+            }
+        }
+        PgRwError::Conflict { code, message, details } => {
+            let mut body = json!({ "message": message });
+            if let Some(map) = body.as_object_mut() {
+                if let Some(c) = code { map.insert("code".into(), json!(c)); }
+                if let Some(Value::Object(extra)) = details {
+                    for (k, v) in extra { map.insert(k, v); }
+                }
+            }
+            ApiError::new(409, body)
+        }
+        PgRwError::RateLimited(m) => ApiError::new(429, json!({ "message": m })),
+        PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => ApiError::new(
+            503,
+            json!({
+                "code": pg_bp::CODE_STORAGE_UNAVAILABLE,
+                "message": pg_bp::STORAGE_UNAVAILABLE_MESSAGE,
+            }),
+        ),
+    };
+    api.headers.retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control") && !k.eq_ignore_ascii_case("pragma"));
+    api.headers.push(("Cache-Control".into(), "private, no-store".into()));
+    api.headers.push(("Pragma".into(), "no-cache".into()));
+    api
+}
+
+pub(super) fn pg17_unavailable_err() -> ApiError {
+    pg17_err(crate::pg_rw::PgRwError::Unavailable(
+        crate::pg_rw::business_plan::STORAGE_UNAVAILABLE_ERROR.into(),
+    ))
+}
+
+fn require_pg17_uid(ctx: &crate::security_middleware::RequestContext) -> Result<&str, ApiError> {
+    ctx.auth_user
+        .as_ref()
+        .map(|s| s.user_id.as_str())
+        .filter(|id| !id.is_empty() && id.trim() == *id && id.encode_utf16().count() <= 255 && !id.bytes().any(|b| b.is_ascii_control()))
+        .ok_or_else(|| pg17_err(crate::pg_rw::PgRwError::Forbidden(crate::pg_rw::business_plan::LOGIN_REQUIRED_MESSAGE.into())))
+}
+
+pub(super) fn handle_pg17_read(
+    path: &str,
+    ctx: &crate::security_middleware::RequestContext,
+    pool: &crate::pg_rw::PgRwPool,
+) -> Result<Value, ApiError> {
+    use crate::pg_rw::business_plan as pg_bp;
+    let uid = require_pg17_uid(ctx)?;
+    pg_bp::assert_actor_allowed(pool, uid, false).map_err(pg17_err)?;
+    match path {
+        "business-plan/access" => pg_bp::list_access(pool, uid),
+        "business-plan/export" => pg_bp::export_board(pool, uid),
+        _ => pg_bp::read_board(pool, uid),
+    }
+    .map_err(pg17_err)
+}
+
+pub(super) fn handle_pg17_post(
+    path: &str,
+    req: &super::HttpRequest,
+    ctx: &crate::security_middleware::RequestContext,
+    pool: &crate::pg_rw::PgRwPool,
+) -> Result<Value, ApiError> {
+    use crate::pg_rw::business_plan as pg_bp;
+    let uid = require_pg17_uid(ctx)?;
+    // 2MiB 본문 파싱·정규화·검증보다 먼저 역할과(저장 시) 쓰기 권한을 확인한다.
+    pg_bp::assert_actor_allowed(pool, uid, path == "business-plan/save").map_err(pg17_err)?;
+    let parsed = super::parse_json(req).map_err(|_| {
+        pg17_err(crate::pg_rw::PgRwError::BadRequest(format!(
+            "{}: {}",
+            pg_bp::CODE_INVALID_REQUEST,
+            pg_bp::INVALID_REQUEST_MESSAGE
+        )))
+    })?;
+    handle_pg17_mutation(path, parsed, uid, pool)
+}
+
+fn handle_pg17_mutation(
+    path: &str,
+    mut body: Value,
+    uid: &str,
+    pool: &crate::pg_rw::PgRwPool,
+) -> Result<Value, ApiError> {
+    use crate::pg_rw::business_plan as pg_bp;
+    let bad = |msg: &str| pg17_err(crate::pg_rw::PgRwError::BadRequest(msg.into()));
+    match path {
+        "business-plan/claim" => {
+            let mutation = envelope(&body, "mutationId").map_err(|_| bad(&format!("{}: {}", pg_bp::CODE_INVALID_REQUEST, pg_bp::INVALID_CLAIM_MESSAGE)))?;
+            pg_bp::claim_ownership(pool, uid, mutation).map_err(pg17_err)
+        }
+        "business-plan/access" => {
+            let mutation = envelope(&body, "mutationId userId canRead canWrite canExport")
+                .map_err(|_| bad(&format!("{}: {}", pg_bp::CODE_INVALID_REQUEST, pg_bp::INVALID_ACCESS_MESSAGE)))?;
+            let target_id = text(&body["userId"], 255, true)
+                .filter(|s| s.trim() == *s && !s.bytes().any(|b| b.is_ascii_control()))
+                .ok_or_else(|| bad(&format!("{}: {}", pg_bp::CODE_INVALID_REQUEST, pg_bp::INVALID_ACCESS_MESSAGE)))?;
+            let can_read = body["canRead"].as_bool().ok_or_else(|| bad(&format!("{}: {}", pg_bp::CODE_INVALID_REQUEST, pg_bp::INVALID_ACCESS_MESSAGE)))?;
+            let can_write = body["canWrite"].as_bool().ok_or_else(|| bad(&format!("{}: {}", pg_bp::CODE_INVALID_REQUEST, pg_bp::INVALID_ACCESS_MESSAGE)))?;
+            let can_export = body["canExport"].as_bool().ok_or_else(|| bad(&format!("{}: {}", pg_bp::CODE_INVALID_REQUEST, pg_bp::INVALID_ACCESS_MESSAGE)))?;
+            pg_bp::set_access(
+                pool,
+                uid,
+                pg_bp::BusinessPlanAccessChangeInput {
+                    mutation_id: mutation.to_owned(),
+                    user_id: target_id.to_owned(),
+                    can_read,
+                    can_write,
+                    can_export,
+                },
+            )
+            .map_err(pg17_err)
+        }
+        _ => {
+            let mutation = envelope(&body, "mutationId expectedRevision board")
+                .map_err(|_| bad(&format!("{}: {}", pg_bp::CODE_INVALID_REQUEST, pg_bp::INVALID_REQUEST_MESSAGE)))?
+                .to_owned();
+            let expected = integer(&body["expectedRevision"])
+                .filter(|n| *n <= pg_bp::MAX_BOARD_REVISION as u64)
+                .ok_or_else(|| bad(&format!("{}: {}", pg_bp::CODE_INVALID_REQUEST, pg_bp::INVALID_REQUEST_MESSAGE)))? as i32;
+            normalize(&mut body["board"], unix_timestamp_ms()).ok_or_else(|| {
+                bad(&format!("{}: {}", pg_bp::CODE_INVALID_BOARD, pg_bp::INVALID_BOARD_MESSAGE))
+            })?;
+            pg_bp::save_board(
+                pool,
+                uid,
+                pg_bp::BusinessPlanSaveInput {
+                    expected_revision: expected,
+                    mutation_id: mutation,
+                    board: body["board"].take(),
+                },
+            )
+            .map_err(pg17_err)
+        }
+    }
+}

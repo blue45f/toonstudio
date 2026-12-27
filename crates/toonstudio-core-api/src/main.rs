@@ -6,8 +6,9 @@ use serde_json::json;
 use std::io::Read;
 use std::net::TcpListener;
 use std::sync::Arc;
-use toonstudio_core_api::config::ServerConfig;
+use toonstudio_core_api::config::{CoreRuntimeMode, ServerConfig};
 use toonstudio_core_api::rust_db_adapter::RustDbStorage;
+use toonstudio_core_api::storage::{CoreStorage, InMemoryStorage};
 use toonstudio_core_api::CoreApiApp;
 
 fn main() {
@@ -29,24 +30,36 @@ fn main() {
     let edge_auth = config.edge_origin_auth_status();
     let env_name = config.node_env.clone();
     let role = config.runtime_role.as_str();
+    let runtime_mode = config.runtime_mode;
+    let pg17_domains: Vec<String> = config
+        .effective_pg17_domains()
+        .into_iter()
+        .map(str::to_string)
+        .collect();
     let workers = config.worker_threads;
 
-    let rust_db = match RustDbStorage::open_from_env() {
-        Ok(db) => db,
-        Err(err) => {
-            eprintln!(
-                "{}",
-                json!({
-                    "level": "error",
-                    "event": "rust_db_open_failed",
-                    "message": err.to_string(),
-                })
-            );
-            std::process::exit(1);
-        }
-    };
-    let db_label = rust_db.backend_label().to_string();
-    let app = match CoreApiApp::try_with_storage(config, Arc::new(rust_db), db_label) {
+    let (storage, db_label): (Arc<dyn CoreStorage>, String) =
+        if runtime_mode == CoreRuntimeMode::RustPg17Runtime {
+            (Arc::new(InMemoryStorage::new()), "pg17-direct".to_string())
+        } else {
+            let rust_db = match RustDbStorage::open_from_env() {
+                Ok(db) => db,
+                Err(err) => {
+                    eprintln!(
+                        "{}",
+                        json!({
+                            "level": "error",
+                            "event": "rust_db_open_failed",
+                            "message": err.to_string(),
+                        })
+                    );
+                    std::process::exit(1);
+                }
+            };
+            let label = rust_db.backend_label().to_string();
+            (Arc::new(rust_db), label)
+        };
+    let app = match CoreApiApp::try_with_storage(config, storage, db_label) {
         Ok(app) => app,
         Err(err) => {
             eprintln!(
@@ -87,6 +100,8 @@ fn main() {
             "addr": local_addr,
             "nodeEnv": env_name,
             "runtimeRole": role,
+            "runtimeMode": runtime_mode.as_str(),
+            "pg17Domains": pg17_domains,
             "edgeOriginAuth": edge_auth,
             "rustDbBackend": app.state().rust_db_backend,
             "workerThreads": workers,

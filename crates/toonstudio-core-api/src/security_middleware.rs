@@ -244,7 +244,14 @@ pub fn format_exception_response(
         res.set_header(&k, &v);
     }
     if status >= 500 {
-        res.set_header("Cache-Control", "no-store");
+        let has_no_store = res.headers.iter().any(|(k, v)| {
+            k.eq_ignore_ascii_case("cache-control")
+                && v.split(',')
+                    .any(|part| part.trim().eq_ignore_ascii_case("no-store"))
+        });
+        if !has_no_store {
+            res.set_header("Cache-Control", "no-store");
+        }
     }
     apply_security_headers(&mut res, config, &ctx.request_id);
     res
@@ -715,5 +722,49 @@ mod tests {
             BODY_LIMIT_COMMUNITY_PARTICIPATION
         );
         assert_eq!(body_limit_for_path("/"), BODY_LIMIT_DEFAULT);
+    }
+
+    #[test]
+    fn format_exception_response_preserves_caller_no_store_cache_control_on_5xx() {
+        let config = ServerConfig::from_env_map(|_| None).expect("config");
+        let ctx = RequestContext {
+            request_id: "req-cc".into(),
+            auth_user: None,
+            auth_source: None,
+        };
+        let cache_header = |res: &HttpResponse| {
+            res.headers
+                .iter()
+                .find(|(k, _)| k.eq_ignore_ascii_case("cache-control"))
+                .map(|(_, v)| v.as_ref().to_string())
+        };
+
+        let mut custom = database_unavailable_503("me");
+        custom
+            .headers
+            .push(("Cache-Control".into(), "private, no-store, max-age=0".into()));
+        let res_custom = format_exception_response(custom, "/api/me", &ctx, &config);
+        assert_eq!(
+            cache_header(&res_custom).as_deref(),
+            Some("private, no-store, max-age=0")
+        );
+
+        let mut upper = database_unavailable_503("me");
+        upper
+            .headers
+            .push(("cache-control".into(), "private, NO-STORE".into()));
+        let res_upper = format_exception_response(upper, "/api/me", &ctx, &config);
+        assert_eq!(cache_header(&res_upper).as_deref(), Some("private, NO-STORE"));
+
+        let res_default =
+            format_exception_response(database_unavailable_503("me"), "/api/me", &ctx, &config);
+        assert_eq!(cache_header(&res_default).as_deref(), Some("no-store"));
+
+        let mut public = database_unavailable_503("me");
+        public
+            .headers
+            .push(("Cache-Control".into(), "public, max-age=60".into()));
+        let res_public = format_exception_response(public, "/api/me", &ctx, &config);
+        assert_eq!(cache_header(&res_public).as_deref(), Some("no-store"));
     }
 }

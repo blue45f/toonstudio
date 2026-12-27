@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! `/api/studio/strokes/tsh1` 실서비스 바이너리 스트로크 동기화 및 `toonstudio-rust-db` HLC WAL 영속화 라우트.
 //!
 //! - 브라우저(`apps/web`)가 전송한 단일 `TSH1` 프레임 또는 `TSHB` 멀티 스트로크 바이너리 배치를 무JSON으로 검증한다.
@@ -54,7 +55,7 @@ impl StudioStrokeTsh1Service {
     pub fn open_with_file(path: impl AsRef<Path>) -> Result<Self, String> {
         let wal_path = path.as_ref().to_path_buf();
         let (store, truncated) = HlcStrokeWalStore::open_or_recover_file(&wal_path)
-            .map_err(|e| format!("failed to open HLC stroke WAL {}: {e}", wal_path.display()))?;
+            .map_err(|_| "failed to open HLC stroke WAL".to_string())?;
         Ok(Self {
             wal_store: Mutex::new(store),
             wal_path: Some(wal_path),
@@ -216,6 +217,15 @@ impl StudioStrokeTsh1Service {
     }
 }
 
+pub fn handle_with_state(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    state: &super::CoreState,
+) -> Result<Option<HttpResponse>, ApiError> {
+    let pg17 = super::studio_stroke_access::is_pg17_stroke_access_active(&state.config);
+    handle_inner(req, ctx, &state.stroke_tsh1, state.realtime_plane.as_ref(), Some(&state.realtime_hub), &state.creator_studio, pg17, state.pg_rw.as_deref())
+}
+
 pub fn handle(
     req: &HttpRequest,
     ctx: &RequestContext,
@@ -224,45 +234,37 @@ pub fn handle(
     realtime_hub: Option<&RealtimeHub>,
     creator_state: &super::creator_studio_store::CreatorStudioState,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if req.path != STROKE_API_PATH {
-        return Ok(None);
-    }
-    if !matches!(
-        req.method,
-        HttpMethod::Get | HttpMethod::Post | HttpMethod::Delete
-    ) {
+    handle_inner(req, ctx, service, realtime_plane, realtime_hub, creator_state, false, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle_inner(
+    req: &HttpRequest,
+    ctx: &RequestContext,
+    service: &StudioStrokeTsh1Service,
+    realtime_plane: Option<&RealtimeDataPlaneState>,
+    realtime_hub: Option<&RealtimeHub>,
+    creator_state: &super::creator_studio_store::CreatorStudioState,
+    pg17_active: bool,
+    pg_rw: Option<&crate::pg_rw::PgRwPool>,
+) -> Result<Option<HttpResponse>, ApiError> {
+    if req.path != STROKE_API_PATH || !matches!(req.method, HttpMethod::Get | HttpMethod::Post | HttpMethod::Delete) {
         return Ok(None);
     }
     let uid = require_authenticated_user(ctx)?;
     let (room_id, default_domain) = resolve_room_and_domain(req)?;
-    super::studio_stroke_access::require_access(
+    super::studio_stroke_access::require_access_with_mode(
+        pg17_active,
+        pg_rw,
         creator_state,
         uid,
         &room_id,
         req.method != HttpMethod::Get,
     )?;
     match req.method {
-        HttpMethod::Post => post_strokes(
-            req,
-            room_id,
-            default_domain,
-            service,
-            realtime_plane,
-            realtime_hub,
-            creator_state,
-        )
-        .map(Some),
+        HttpMethod::Post => post_strokes(req, room_id, default_domain, service, realtime_plane, realtime_hub, creator_state, pg17_active).map(Some),
         HttpMethod::Get => get_strokes(req, ctx, room_id, default_domain, service).map(Some),
-        HttpMethod::Delete => delete_stroke_tombstone(
-            req,
-            room_id,
-            default_domain,
-            service,
-            realtime_plane,
-            realtime_hub,
-            creator_state,
-        )
-        .map(Some),
+        HttpMethod::Delete => delete_stroke_tombstone(req, room_id, default_domain, service, realtime_plane, realtime_hub, creator_state, pg17_active).map(Some),
         _ => Ok(None),
     }
 }
@@ -377,6 +379,7 @@ fn post_strokes(
     realtime_plane: Option<&RealtimeDataPlaneState>,
     realtime_hub: Option<&RealtimeHub>,
     creator_state: &super::creator_studio_store::CreatorStudioState,
+    pg17_active: bool,
 ) -> Result<HttpResponse, ApiError> {
     if req.body.len() > MAX_TSH1_WIRE_BODY_BYTES {
         return Err(ApiError::new(
@@ -485,10 +488,10 @@ fn post_strokes(
             .collect();
         let samples = wal
             .append_tsh1_batch(&batch_refs)
-            .map_err(|e| ApiError::bad_request(&e.to_string()))?;
+            .map_err(|_| ApiError::bad_request("스트로크 WAL 기록 요청이 올바르지 않아요."))?;
         if let Some(path) = service.wal_path.as_deref() {
             wal.flush_to_file(path)
-                .map_err(|e| internal_wal_err(&e.to_string()))?;
+                .map_err(|_| internal_wal_err("스트로크 저장소에 기록하지 못했어요."))?;
         }
         let target_scoped = StudioStrokeTsh1Service::scoped_domain_key(&room_id, &default_domain);
         let ordered_cnt = wal.active_domain_stroke_count(&target_scoped);
@@ -530,7 +533,7 @@ fn post_strokes(
         if !ops.is_empty() {
             room.kernel
                 .apply_remote_stroke_batch(&ops, wall_ms)
-                .map_err(|e| ApiError::bad_request(e.as_str()))?;
+                .map_err(|_| ApiError::bad_request("스트로크 동기화 배치를 적용할 수 없어요."))?;
             room.state_version += 1;
             for (actor, hlc) in actor_clocks {
                 room.state_vector
@@ -552,16 +555,18 @@ fn post_strokes(
             let _ = plane.mirror_stroke_ops_no_digest(&room_id, &ops, wall_ms);
         }
     }
-    let broadcast_peers = realtime_hub
-        .and_then(|hub| {
-            wrap_stroke_wire_in_tscr_envelope(body_bytes)
-                .ok()
-                .map(|tscr| {
+    let broadcast_peers = if pg17_active {
+        0
+    } else {
+        realtime_hub
+            .and_then(|hub| {
+                wrap_stroke_wire_in_tscr_envelope(body_bytes).ok().map(|tscr| {
                     hub.stroke_stream
                         .fanout_raw_ws_tscr(&room_id, &tscr, None, creator_state)
                 })
-        })
-        .unwrap_or(0);
+            })
+            .unwrap_or(0)
+    };
 
     Ok(private_json(
         200,
@@ -657,6 +662,7 @@ fn delete_stroke_tombstone(
     realtime_plane: Option<&RealtimeDataPlaneState>,
     realtime_hub: Option<&RealtimeHub>,
     creator_state: &super::creator_studio_store::CreatorStudioState,
+    pg17_active: bool,
 ) -> Result<HttpResponse, ApiError> {
     let stroke_id = req
         .query_first("strokeId")
@@ -684,10 +690,10 @@ fn delete_stroke_tombstone(
             actor_id,
             stroke_id,
         )
-        .map_err(|e| ApiError::bad_request(&e.to_string()))?;
+        .map_err(|_| ApiError::bad_request("스트로크 삭제 기록 요청이 올바르지 않아요."))?;
         if let Some(path) = service.wal_path.as_deref() {
             wal.flush_to_file(path)
-                .map_err(|e| internal_wal_err(&e.to_string()))?;
+                .map_err(|_| internal_wal_err("스트로크 저장소에 기록하지 못했어요."))?;
         }
         (
             wal.committed_records(),
@@ -719,7 +725,7 @@ fn delete_stroke_tombstone(
             .or_insert_with(|| CrdtRoomState::new(1));
         room.kernel
             .apply_remote_stroke_batch(std::slice::from_ref(&tomb_op), wall_ms)
-            .map_err(|e| ApiError::bad_request(e.as_str()))?;
+            .map_err(|_| ApiError::bad_request("스트로크 삭제 상태를 적용할 수 없어요."))?;
         room.state_version += 1;
         room.kernel.canonical_state_digest_fnv1a64()
     };
@@ -727,24 +733,21 @@ fn delete_stroke_tombstone(
     if let Some(plane) = realtime_plane {
         let _ = plane.mirror_stroke_ops_no_digest(&room_id, std::slice::from_ref(&tomb_op), wall_ms);
     }
-    let broadcast_peers = realtime_hub
-        .and_then(|hub| {
-            encode_tsht_tombstone_wire(
-                0,
-                fencing_epoch,
-                hlc_packed,
-                actor_id,
-                &domain_id,
-                stroke_id,
-            )
-            .ok()
-            .and_then(|tsht| wrap_stroke_wire_in_tscr_envelope(&tsht).ok())
-            .map(|tscr| {
-                hub.stroke_stream
-                    .fanout_raw_ws_tscr(&room_id, &tscr, None, creator_state)
+    let broadcast_peers = if pg17_active {
+        0
+    } else {
+        realtime_hub
+            .and_then(|hub| {
+                encode_tsht_tombstone_wire(0, fencing_epoch, hlc_packed, actor_id, &domain_id, stroke_id)
+                    .ok()
+                    .and_then(|tsht| wrap_stroke_wire_in_tscr_envelope(&tsht).ok())
+                    .map(|tscr| {
+                        hub.stroke_stream
+                            .fanout_raw_ws_tscr(&room_id, &tscr, None, creator_state)
+                    })
             })
-        })
-        .unwrap_or(0);
+            .unwrap_or(0)
+    };
 
     Ok(private_json(
         200,

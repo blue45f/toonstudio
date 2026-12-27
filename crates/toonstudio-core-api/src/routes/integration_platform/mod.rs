@@ -15,6 +15,8 @@ mod runtime_service;
 mod runtime_transport;
 
 #[cfg(test)]
+mod pg17_tests;
+#[cfg(test)]
 mod runtime_tests;
 #[cfg(test)]
 mod tests;
@@ -30,12 +32,15 @@ use super::domain_store::Ledger;
 use super::CoreState;
 use crate::crypto::{parse_iso8601_ms, sha256_hex, unix_timestamp_ms};
 use crate::http_types::{percent_encode_component, HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_rw::{integration_platform as pg_ip, PgRwError, PgRwPool};
 use crate::security_middleware::{database_unavailable_503, ApiError, RequestContext};
 
 use runtime_connectors::is_runtime_provider_id;
 
 pub(super) type EnvLookup<'a> = &'a dyn Fn(&str) -> Option<String>;
 
+pub(super) const PG17_DOMAIN: &str = "integration-platform";
+const PRIVATE_NO_STORE_HEADER: &str = "private, no-store, max-age=0";
 const ROOT_PATH: &str = "/api/integrations";
 const WEEKDAY_NAMES: [&str; 7] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTH_NAMES: [&str; 12] = [
@@ -157,7 +162,7 @@ impl Ledger for IntegrationPlatformLedger {
                 && is_valid_project_id(&rec.project_id)
                 && !rec.actor_user_id.is_empty()
                 && rec.actor_user_id.len() <= 200
-                && is_valid_uuid(&rec.mutation_id)
+                && pg_ip::is_rfc_uuid_lower(&rec.mutation_id)
                 && is_runtime_provider_id(&rec.provider)
                 && !rec.operation.is_empty()
                 && rec.operation.len() <= 80
@@ -197,7 +202,8 @@ impl Ledger for IntegrationPlatformLedger {
 }
 
 pub(crate) fn matches_path(lower_path: &str) -> bool {
-    let trimmed = lower_path.trim_end_matches('/');
+    let collapsed = crate::routes::native_dispatch::collapsed_lower_path(lower_path);
+    let trimmed = collapsed.trim_end_matches('/');
     trimmed == ROOT_PATH || trimmed.starts_with("/api/integrations/")
 }
 
@@ -223,13 +229,14 @@ pub(super) fn handle_with_env(
     env: EnvLookup<'_>,
     now_ms: u64,
 ) -> Result<Option<HttpResponse>, ApiError> {
-    if !matches_path(&req.normalized_lower_path) {
+    let collapsed = crate::routes::native_dispatch::collapsed_lower_path(&req.normalized_lower_path);
+    if !matches_path(&collapsed) {
         return Ok(None);
     }
     if let Some(res) = handle_public_developer_manifest(req) {
         return Ok(Some(res));
     }
-    let normalized = req.normalized_lower_path.trim_end_matches('/');
+    let normalized = collapsed.trim_end_matches('/');
     let suffix = normalized.strip_prefix(ROOT_PATH).unwrap_or("");
     let segs: Vec<&str> = suffix.split('/').filter(|s| !s.is_empty()).collect();
 
@@ -263,16 +270,73 @@ pub(super) fn handle_with_env(
         }
         _ => Ok(None),
     }
+    .map_err(private_no_store_err)
+}
+
+pub(super) fn is_pg17_enabled(state: &CoreState) -> bool {
+    state.config.is_pg17_domain_enabled(PG17_DOMAIN)
 }
 
 pub(super) fn unavailable() -> ApiError {
-    database_unavailable_503(IntegrationPlatformLedger::NAME)
+    private_no_store_err(database_unavailable_503(IntegrationPlatformLedger::NAME))
 }
 
 pub(super) fn private_no_store_json(status: u16, value: &Value) -> HttpResponse {
     let mut res = HttpResponse::json(status, value);
-    res.set_header("Cache-Control", "private, no-store, max-age=0");
+    res.set_header("Cache-Control", PRIVATE_NO_STORE_HEADER);
     res
+}
+
+pub(super) fn private_no_store_err(mut err: ApiError) -> ApiError {
+    err.headers
+        .retain(|(k, _)| !k.eq_ignore_ascii_case("cache-control"));
+    err.headers
+        .push(("Cache-Control".into(), PRIVATE_NO_STORE_HEADER.into()));
+    err
+}
+
+pub(super) fn require_pg_rw(state: &CoreState) -> Result<&PgRwPool, ApiError> {
+    state.pg_rw.as_deref().ok_or_else(unavailable)
+}
+
+pub(super) fn map_pg_rw_error(err: PgRwError) -> ApiError {
+    let mapped = match err {
+        PgRwError::Unauthorized(m) => ApiError::unauthorized(None, &m),
+        PgRwError::Forbidden(m) => ApiError::forbidden(&m),
+        PgRwError::NotFound(m) => ApiError::not_found(&m),
+        PgRwError::BadRequest(m) => ApiError::bad_request(&m),
+        PgRwError::Conflict {
+            code,
+            message,
+            details,
+        } => ApiError::conflict(
+            code.as_deref()
+                .unwrap_or("integration_runtime_mutation_conflict"),
+            &message,
+            details,
+        ),
+        PgRwError::RateLimited(m) => ApiError::new(
+            429,
+            json!({
+                "statusCode": 429,
+                "error": "Too Many Requests",
+                "message": m,
+            }),
+        ),
+        PgRwError::InvalidConfig(m) if m == "integration_runtime_daily_limit_invalid" => {
+            ApiError::new(
+                503,
+                json!({
+                    "statusCode": 503,
+                    "error": "Service Unavailable",
+                    "code": "integration_runtime_daily_limit_invalid",
+                    "message": "외부 연동 일일 실행 한도 설정이 올바르지 않아요.",
+                }),
+            )
+        }
+        PgRwError::Unavailable(_) | PgRwError::InvalidConfig(_) => unavailable(),
+    };
+    private_no_store_err(mapped)
 }
 
 pub(super) fn require_auth_user(ctx: &RequestContext) -> Result<&str, ApiError> {
@@ -280,24 +344,40 @@ pub(super) fn require_auth_user(ctx: &RequestContext) -> Result<&str, ApiError> 
         .as_ref()
         .map(|session| session.user_id.as_str())
         .filter(|id| !id.is_empty())
-        .ok_or_else(|| ApiError::unauthorized(None, "로그인이 필요해요."))
+        .ok_or_else(|| private_no_store_err(ApiError::unauthorized(None, "로그인이 필요해요.")))
+}
+
+pub(super) fn require_admin_actor_for_mode(
+    state: &CoreState,
+    ctx: &RequestContext,
+    pg17_enabled: bool,
+) -> Result<String, ApiError> {
+    let actor_id = require_auth_user(ctx)?;
+    if pg17_enabled {
+        let pool = require_pg_rw(state)?;
+        pg_ip::require_staff_role(pool, actor_id).map_err(map_pg_rw_error)?;
+        return Ok(actor_id.to_string());
+    }
+    if state.pg_read.is_none() && !state.storage.is_ready() {
+        return Err(unavailable());
+    }
+    let actor = state
+        .domain_actor(ctx)
+        .map_err(private_no_store_err)?
+        .ok_or_else(|| private_no_store_err(ApiError::unauthorized(None, "로그인이 필요해요.")))?;
+    if !actor.staff() {
+        return Err(private_no_store_err(ApiError::forbidden(
+            "관리자 권한이 필요해요.",
+        )));
+    }
+    Ok(actor.id)
 }
 
 pub(super) fn require_admin_actor(
     state: &CoreState,
     ctx: &RequestContext,
 ) -> Result<String, ApiError> {
-    let _ = require_auth_user(ctx)?;
-    if state.pg_read.is_none() && !state.storage.is_ready() {
-        return Err(unavailable());
-    }
-    let actor = state
-        .domain_actor(ctx)?
-        .ok_or_else(|| ApiError::unauthorized(None, "로그인이 필요해요."))?;
-    if !actor.staff() {
-        return Err(ApiError::forbidden("관리자 권한이 필요해요."));
-    }
-    Ok(actor.id)
+    require_admin_actor_for_mode(state, ctx, is_pg17_enabled(state))
 }
 
 pub(super) fn parse_json_object(req: &HttpRequest) -> Result<Map<String, Value>, ApiError> {
@@ -374,23 +454,6 @@ pub(super) fn is_valid_project_id(raw: &str) -> bool {
     bytes[1..]
         .iter()
         .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b':' | b'-'))
-}
-
-pub(super) fn is_valid_uuid(raw: &str) -> bool {
-    let bytes = raw.as_bytes();
-    if bytes.len() != 36 {
-        return false;
-    }
-    for (idx, &b) in bytes.iter().enumerate() {
-        if matches!(idx, 8 | 13 | 18 | 23) {
-            if b != b'-' {
-                return false;
-            }
-        } else if !b.is_ascii_hexdigit() {
-            return false;
-        }
-    }
-    true
 }
 
 fn is_leap_year(year: i64) -> bool {

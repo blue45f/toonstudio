@@ -1,0 +1,226 @@
+#![forbid(unsafe_code)]
+//! `studio-project-graph` 캡처·미디어·고정공유·납품·작업세션 PG17 fail-closed / 슬래시 정규화 /
+//! 공개 DTO 비밀 비노출 단위 테스트 (`HttpResponse`에 `unwrap_err`/`expect_err` 미사용).
+
+use bytes::Bytes;
+use serde_json::{json, Value};
+
+use super::pg17::{build_internal_object_ref, handle as pg17_handle};
+use super::pg17_deliveries::delivery_public_dto;
+use super::pg17_media::{booth_public_dto, voice_public_dto};
+use super::pg17_pinned_shares::pinned_share_owner_dto;
+use super::{matches_path, CACHE_PRIVATE_NO_STORE};
+use crate::aes_gcm::VerifiedSession;
+use crate::config::ServerConfig;
+use crate::crypto::unix_timestamp_ms;
+use crate::http_types::{parse_request_target, HttpMethod, HttpRequest, HttpResponse};
+use crate::pg_rw::studio_project_graph::deliveries::ReviewDeliveryPublicRecord;
+use crate::pg_rw::studio_project_graph::media_assets::{
+    BoothAssetPublicView, PrivateObjectRef, VoiceNotePublicView,
+};
+use crate::pg_rw::studio_project_graph::shares::PinnedShareRecord;
+use crate::routes::admin_production_changes::capture_storage::CONTRACT_PRIVATE_OBJECT_V2;
+use crate::routes::CoreState;
+use crate::security_middleware::{ApiError, AuthSource, RequestContext};
+
+fn test_state() -> CoreState {
+    CoreState::new(ServerConfig::from_env_map(|_| None).unwrap())
+}
+
+fn ctx_with(uid: Option<&str>) -> RequestContext {
+    RequestContext {
+        request_id: "req-cap-pg17".into(),
+        auth_user: uid.map(|u| VerifiedSession {
+            user_id: u.into(),
+            session_version: 1,
+            expires_at_ms: unix_timestamp_ms() + 3_600_000,
+        }),
+        auth_source: uid.map(|_| AuthSource::Header),
+    }
+}
+
+fn make_req(method: HttpMethod, target: &str, body: Value) -> HttpRequest {
+    let (path, normalized_lower_path, raw_query, query) = parse_request_target(target);
+    let bytes = if body.is_null() {
+        Bytes::new()
+    } else {
+        Bytes::from(serde_json::to_vec(&body).unwrap())
+    };
+    HttpRequest {
+        method,
+        raw_target: target.into(),
+        path,
+        normalized_lower_path,
+        raw_query,
+        query,
+        headers: Vec::new(),
+        body: bytes,
+    }
+}
+
+fn err_of(r: Result<Option<HttpResponse>, ApiError>) -> ApiError {
+    match r {
+        Err(e) => e,
+        Ok(Some(res)) => panic!("expected Err, got Ok({})", res.status),
+        Ok(None) => panic!("expected Err, got Ok(None)"),
+    }
+}
+
+fn has_header(err: &ApiError, name: &str, value: &str) -> bool {
+    err.headers
+        .iter()
+        .any(|(k, v)| k.eq_ignore_ascii_case(name) && v == value)
+}
+
+#[test]
+fn matches_path_collapses_double_slashes_and_ignores_keyword_case() {
+    for p in [
+        "//API//STUDIO-PROJECT-GRAPH//Approved-Cut-Changes/",
+        "/api//studio-project-graph/works/WorkA//recording-booth-assets",
+        "/api/studio-project-graph//works/WorkA/review-voice-notes//query",
+        "/api/studio-project-graph/review-captures//pages/0",
+        "/api//studio-project-graph/reviews/RevA//previews",
+        "//API//Creator//works/WorkA//pinned-review-shares//sources",
+        "/api/creator//pinned-review-shares//VIEW",
+        "/api/creator/works/WorkA//review-deliveries//12345678-1234-4234-8234-1234567890ab//issue",
+        "/api//creator/works/WorkA//work-sessions//Sess1//operations//Op1",
+    ] {
+        assert!(matches_path(p), "expected match for {p}");
+    }
+    for p in [
+        "/api/studio-project-graph/unknown",
+        "/api/creator/works/w1/other",
+        "/api/creator/pinned-review-shares/unknown",
+    ] {
+        assert!(!matches_path(p), "must not match {p}");
+    }
+}
+
+#[test]
+fn fail_closed_503_with_no_store_across_all_eight_subdomains_when_pg_rw_missing() {
+    let state = test_state();
+    let ctx = ctx_with(Some("u1"));
+    let uuid = "12345678-1234-4234-8234-1234567890ab";
+    for (method, path) in [
+        (HttpMethod::Post, "/api/studio-project-graph/approved-cut-changes"),
+        (HttpMethod::Post, "/api/studio-project-graph/works/w1/recording-booth-assets/query"),
+        (HttpMethod::Post, "/api/studio-project-graph/works/w1/review-voice-notes/query"),
+        (HttpMethod::Post, "/api/studio-project-graph/review-captures/prepare"),
+        (HttpMethod::Get, "/api/studio-project-graph/reviews/rv1/previews"),
+        (HttpMethod::Get, "/api/creator/works/w1/pinned-review-shares"),
+        (HttpMethod::Get, "/api/creator/works/w1/review-deliveries"),
+        (HttpMethod::Post, &format!("/api/creator/works/w1/review-deliveries/{uuid}/issue")),
+        (HttpMethod::Get, "/api/creator/works/w1/work-sessions"),
+    ] {
+        let req = make_req(method, path, json!({}));
+        let err = err_of(pg17_handle(&state, &req, &ctx, None));
+        assert_eq!(err.status, 503, "expected 503 for {path}");
+        assert_eq!(err.body.get("code").and_then(Value::as_str), Some("DATABASE_UNAVAILABLE"));
+        assert!(has_header(&err, "cache-control", CACHE_PRIVATE_NO_STORE));
+    }
+}
+
+#[test]
+fn public_dtos_omit_storage_and_secret_fields_and_internal_ref_matches_v2_contract() {
+    let forbidden = [
+        "objectPath",
+        "providerId",
+        "objectReference",
+        "tokenHash",
+        "passwordHash",
+        "password_verifier_hash",
+        "operationId",
+        "requestHash",
+        "deleteOperationId",
+        "recipientBindingHash",
+    ];
+    let sha = "a".repeat(64);
+    let voice = voice_public_dto(&VoiceNotePublicView {
+        id: "n1".into(),
+        work_id: "w1".into(),
+        subject: json!({ "reviewId": "rv1" }),
+        author_user_id: "u1".into(),
+        title: "메모".into(),
+        transcript: "대사".into(),
+        duration_ms: 1_500,
+        content_type: "audio/webm".into(),
+        byte_length: 128,
+        sha256: sha.clone(),
+        created_at: "2026-12-27T00:00:00.000Z".into(),
+        expires_at: "2027-01-10T00:00:00.000Z".into(),
+        deleted_at: None,
+        can_delete: true,
+    });
+    let booth = booth_public_dto(&BoothAssetPublicView {
+        id: "b1".into(),
+        work_id: "w1".into(),
+        author_user_id: "u1".into(),
+        name: "테이크 1".into(),
+        booth_id: "booth-1".into(),
+        duration_ms: 2_000,
+        content_type: "audio/webm".into(),
+        byte_length: 256,
+        sha256: sha.clone(),
+        created_at: "2026-12-27T00:00:00.000Z".into(),
+        deleted_at: None,
+        can_delete: false,
+    });
+    let share = pinned_share_owner_dto(&PinnedShareRecord {
+        id: "12345678-1234-4234-8234-1234567890ab".into(),
+        work_id: "w1".into(),
+        review_id: "rv1".into(),
+        created_by: "u1".into(),
+        snapshot: json!({ "input": { "title": "고정 공유" }, "pages": [] }),
+        snapshot_hash: sha.clone(),
+        created_at: "2026-12-27T00:00:00.000Z".into(),
+        expires_at: "2027-01-03T00:00:00.000Z".into(),
+        revoked_at: None,
+    });
+    let delivery = delivery_public_dto(&ReviewDeliveryPublicRecord {
+        id: "12345678-1234-4234-8234-1234567890ab".into(),
+        work_id: "w1".into(),
+        review_id: "rv1".into(),
+        created_by: "u1".into(),
+        recipient_user_id: "u2".into(),
+        source: json!({ "subject": { "reviewId": "rv1" } }),
+        source_digest: sha.clone(),
+        profile: json!({}),
+        profile_digest: sha.clone(),
+        rights: json!({}),
+        manifest: json!({ "title": "납품본" }),
+        manifest_digest: sha.clone(),
+        state: "prepared".into(),
+        version: 0,
+        archive_sha256: None,
+        archive_byte_length: None,
+        created_at: "2026-12-27T00:00:00.000Z".into(),
+        updated_at: "2026-12-27T00:00:00.000Z".into(),
+        issued_at: None,
+        delivered_at: None,
+        accepted_at: None,
+        cancelled_at: None,
+    });
+    for dto in [&voice, &booth, &share, &delivery] {
+        let serialized = dto.to_string();
+        for key in forbidden {
+            assert!(!serialized.contains(key), "leaked forbidden field {key}: {serialized}");
+        }
+    }
+    assert_eq!(delivery["canIssue"], json!(false));
+    assert_eq!(delivery["canCancel"], json!(false));
+
+    let internal = build_internal_object_ref(&PrivateObjectRef {
+        provider_id: "r2-private".into(),
+        purpose: "derived".into(),
+        digest: format!("sha256:{sha}"),
+        object_path: format!("sha256/aa/{sha}"),
+        content_type: "audio/webm".into(),
+        byte_length: 256,
+    });
+    assert_eq!(internal["contractVersion"], json!(CONTRACT_PRIVATE_OBJECT_V2));
+    assert_eq!(internal["purpose"], json!("derived"));
+    assert_eq!(internal["digest"], json!(format!("sha256:{sha}")));
+    assert_eq!(internal["objectPath"], json!(format!("sha256/aa/{sha}")));
+    assert_eq!(internal["byteLength"], json!(256));
+    assert_eq!(internal["contentType"], json!("audio/webm"));
+}
