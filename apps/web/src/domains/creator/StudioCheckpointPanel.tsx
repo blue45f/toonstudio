@@ -13,11 +13,15 @@ import {
 } from "./workspace/revision-compare-location";
 import { StudioRevisionCompareView } from "./StudioRevisionCompareView";
 import { StudioCollabWorkbench } from "./team-collab/StudioCollabWorkbench";
-import { StudioHistoryFilmstripBar, type StudioSessionResumeNotice } from "./studio-shell/StudioHistoryFilmstripBar";
+import {
+  StudioHistoryFilmstripBar,
+  type StudioFilmstripServerRevision,
+  type StudioSessionResumeNotice,
+} from "./studio-shell/StudioHistoryFilmstripBar";
 import {
   buildStudioSessionResumeFromProject, clearStudioSessionResume,
   readStudioSessionResume, studioResumeWorkKey, writeStudioSessionResume,
-  type StudioSessionResumeState,
+  type StudioSessionResumeInput, type StudioSessionResumeState,
 } from "./studio-shell/studio-session-resume";
 import type { CompareVersion } from "./team-collab/studio-side-by-side-compare";
 import type { StudioProjectFile } from "./project/project-file";
@@ -449,13 +453,22 @@ export function StudioCheckpointPanel({
   const mergedResumeLabels = { ...extractProjectPageLabels(checkpoints[0]?.payload), ...resumePageLabels };
   const hasResumeSource = Boolean(getCurrentProject || Object.keys(mergedResumeLabels).length > 0);
   const resumePageExists = Boolean(sessionResume && Object.prototype.hasOwnProperty.call(mergedResumeLabels, sessionResume.lastPageId));
+  const hasSavedScroll = sessionResume?.scrollLeft !== undefined && sessionResume?.scrollTop !== undefined;
   const hasLiveViewport = typeof document !== "undefined" && Boolean(document.querySelector("[data-studio-canvas-viewport]"));
-  const canRestoreResume = Boolean(sessionResume && ((onNavigateServerChange && resumePageExists) || hasLiveViewport));
-  const restoreResumeUnavailableReason = canRestoreResume ? null : "현재 열린 원고에서 이동할 컷을 찾지 못했어요.";
+  const canRestoreResume = Boolean(sessionResume && ((onNavigateServerChange && resumePageExists) || (hasLiveViewport && hasSavedScroll)));
+  const restoreResumeUnavailableReason = canRestoreResume ? null : "현재 열린 원고에서 이동할 컷이나 스크롤 위치가 없어요.";
 
+  function applyViewportScroll(target: StudioSessionResumeState): boolean {
+    if (target.scrollLeft === undefined || target.scrollTop === undefined || typeof document === "undefined") return false;
+    const viewport = document.querySelector<HTMLElement>("[data-studio-canvas-viewport]");
+    if (!viewport) return false;
+    viewport.scrollLeft = target.scrollLeft;
+    viewport.scrollTop = target.scrollTop;
+    return true;
+  }
   function handleSaveResume() {
     const project = safeReadProject(getCurrentProject, checkpoints[0]?.payload);
-    const input = buildStudioSessionResumeFromProject(resumeWorkKey, project, sessionResume, readViewportScroll());
+    const input: StudioSessionResumeInput | null = buildStudioSessionResumeFromProject(resumeWorkKey, project, sessionResume, readViewportScroll());
     if (!input) { setResumeNotice("no-page"); return; }
     const saved = writeStudioSessionResume(input);
     if (!saved) { setResumeNotice("save-failed"); return; }
@@ -463,12 +476,18 @@ export function StudioCheckpointPanel({
   }
   function handleRestoreResume(target: StudioSessionResumeState) {
     const labels = { ...extractProjectPageLabels(safeReadProject(getCurrentProject, checkpoints[0]?.payload)), ...resumePageLabels };
-    const viewport = typeof document !== "undefined" ? document.querySelector<HTMLElement>("[data-studio-canvas-viewport]") : null;
-    if (viewport) { viewport.scrollLeft = target.scrollLeft; viewport.scrollTop = target.scrollTop; }
     if (onNavigateServerChange && Object.prototype.hasOwnProperty.call(labels, target.lastPageId)) {
-      onNavigateServerChange({ pageId: target.lastPageId, elementId: null }); onClose(); return;
+      onNavigateServerChange({ pageId: target.lastPageId, elementId: null });
+      if (target.scrollLeft !== undefined && target.scrollTop !== undefined && typeof requestAnimationFrame === "function") {
+        requestAnimationFrame(() => { applyViewportScroll(target); });
+      }
+      onClose(); return;
     }
-    setResumeNotice(viewport ? "scroll-restored" : "missing-cut");
+    setResumeNotice(applyViewportScroll(target) ? "scroll-restored" : "missing-cut");
+  }
+  function handleReviewServerFrame(target: StudioFilmstripServerRevision) {
+    const found = serverRevisions.find((item) => item.revision === target.revision);
+    if (found) void reviewServerRevision(found);
   }
   function handleClearResume() {
     clearStudioSessionResume(resumeWorkKey); setSessionResume(null); setResumeNotice("cleared");
@@ -632,7 +651,7 @@ export function StudioCheckpointPanel({
           <StudioHistoryFilmstripBar mode={visibleTab === "server" ? "server" : "local"} interactionLocked={interactionLocked}
             checkpoints={checkpoints} selectedCheckpointId={selectedLocalFrameId} onSelectCheckpointId={setSelectedLocalFrameId} onRestoreCheckpoint={onRestore}
             serverRevisions={serverRevisions} serverCurrentRevision={serverCurrentRevision} selectedServerRevisionNumber={selectedServerFrameRev}
-            onSelectServerRevisionNumber={setSelectedServerFrameRev} onReviewServerRevision={(target) => { const found = serverRevisions.find((item) => item.revision === target.revision); if (found) void reviewServerRevision(found); }}
+            onSelectServerRevisionNumber={setSelectedServerFrameRev} onReviewServerRevision={handleReviewServerFrame}
             resumeState={sessionResume} resumePageLabel={sessionResume ? (mergedResumeLabels[sessionResume.lastPageId] ?? null) : null} resumeNotice={resumeNotice}
             canSaveResume={hasResumeSource} canRestoreResume={canRestoreResume} restoreResumeUnavailableReason={restoreResumeUnavailableReason}
             onSaveResume={handleSaveResume} onRestoreResume={handleRestoreResume} onClearResume={handleClearResume} />

@@ -79,7 +79,19 @@ describe("studio-session-resume", () => {
     expect(writeStudioSessionResume({ workKey: "work-a", lastPageId: "   " }, storage)).toBeNull();
   });
 
-  it("프로젝트 스냅샷에서 현재 컷과 기존 보기 설정·스크롤 좌표를 합친다", () => {
+  it("프로젝트 스냅샷에서 미연결 기본값을 꾸미지 않고 실제 측정·기존 값만 합친다", () => {
+    const minimal = buildStudioSessionResumeFromProject(
+      "work-minimal",
+      {
+        currentPageId: "page-2",
+        pagesList: [{ id: "page-1" }, { id: "page-2" }],
+      },
+    );
+    expect(minimal).toEqual({
+      workKey: "work-minimal",
+      lastPageId: "page-2",
+    });
+
     const existing = {
       workKey: "work-1",
       lastPageId: "page-1",

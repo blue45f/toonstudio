@@ -21,7 +21,7 @@ export type StudioSessionResumeNotice =
   | "missing-cut"
   | "cleared";
 
-export interface StudioHistoryFilmstripBarProps {
+interface StudioHistoryFilmstripBarProps {
   readonly mode: "local" | "server";
   readonly interactionLocked: boolean;
   readonly checkpoints: readonly StudioCheckpoint[];
@@ -128,7 +128,8 @@ function extractMiniPreview(payload: unknown): MiniPreviewData {
 function formatShortTime(value: string): string {
   const time = Date.parse(value);
   if (!Number.isFinite(time)) return value;
-  return new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit" }).format(time);
+  const date = new Date(time);
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 }
 
 function MiniFrameSvg({ preview }: { readonly preview: MiniPreviewData }) {
@@ -358,7 +359,11 @@ export function StudioHistoryFilmstripBar({
     ? bt("선택", "Select")
     : resumeState?.activeTool === "hand"
       ? bt("손", "Hand")
-      : bt("펜", "Pen");
+      : resumeState?.activeTool === "draw"
+        ? bt("펜", "Pen")
+        : null;
+  const hasScroll = resumeState?.scrollLeft !== undefined && resumeState?.scrollTop !== undefined;
+  const hasToolDetail = Boolean(toolLabel || resumeState?.penSize !== undefined || resumeState?.penColor);
 
   const noticeText = resumeNotice === "saved"
     ? bt("현재 작업 위치를 기억했어요.", "Saved current view state.")
@@ -388,19 +393,34 @@ export function StudioHistoryFilmstripBar({
               {resumeState ? (
                 <span className="inline-flex flex-wrap items-center gap-1.5 font-medium tabular-nums text-fg-2">
                   <span>{resumePageLabel ?? resumeState.lastPageId}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{Math.round(resumeState.zoom * 100)}%</span>
-                  <span aria-hidden="true">·</span>
-                  <span>{resumeState.scrollLeft},{resumeState.scrollTop}</span>
-                  <span aria-hidden="true">·</span>
-                  <span className="inline-flex items-center gap-1">
-                    <span
-                      aria-hidden="true"
-                      className="size-2.5 shrink-0 rounded-full ring-1 ring-line-strong"
-                      style={{ backgroundColor: resumeState.penColor }}
-                    />
-                    {toolLabel} {resumeState.penSize}px
-                  </span>
+                  {resumeState.zoom !== undefined ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{Math.round(resumeState.zoom * 100)}%</span>
+                    </>
+                  ) : null}
+                  {hasScroll ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{resumeState.scrollLeft},{resumeState.scrollTop}</span>
+                    </>
+                  ) : null}
+                  {hasToolDetail ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1">
+                        {resumeState.penColor ? (
+                          <span
+                            aria-hidden="true"
+                            className="size-2.5 shrink-0 rounded-full ring-1 ring-line-strong"
+                            style={{ backgroundColor: resumeState.penColor }}
+                          />
+                        ) : null}
+                        {toolLabel}
+                        {resumeState.penSize !== undefined ? ` ${resumeState.penSize}px` : null}
+                      </span>
+                    </>
+                  ) : null}
                 </span>
               ) : (
                 <span className="font-normal text-fg-3">

@@ -127,6 +127,45 @@ describe("StudioHistoryFilmstripBar", () => {
     expect(onSelectCheckpointId).toHaveBeenCalledWith(null);
   });
 
+  it("줌·도구·펜 값이 없으면 기본값을 꾸며 표시하지 않고 실제 저장된 컷·스크롤만 보여 준다", () => {
+    render(
+      <StudioHistoryFilmstripBar
+        mode="local"
+        interactionLocked={false}
+        checkpoints={[]}
+        selectedCheckpointId={null}
+        onSelectCheckpointId={vi.fn()}
+        onRestoreCheckpoint={vi.fn()}
+        serverRevisions={[]}
+        selectedServerRevisionNumber={null}
+        onSelectServerRevisionNumber={vi.fn()}
+        onReviewServerRevision={vi.fn()}
+        resumeState={{
+          workKey: "work-2",
+          lastPageId: "page-3",
+          scrollLeft: 10,
+          scrollTop: 240,
+          savedAt: "2026-12-27T05:25:00.000Z",
+        }}
+        resumePageLabel="3컷 클라이맥스"
+        resumeNotice={null}
+        canSaveResume
+        canRestoreResume
+        restoreResumeUnavailableReason={null}
+        onSaveResume={vi.fn()}
+        onRestoreResume={vi.fn()}
+        onClearResume={vi.fn()}
+      />,
+    );
+
+    const resumeBar = screen.getByTestId("studio-session-resume-bar");
+    expect(resumeBar.textContent).toContain("3컷 클라이맥스");
+    expect(resumeBar.textContent).toContain("10,240");
+    expect(resumeBar.textContent).not.toContain("100%");
+    expect(resumeBar.textContent).not.toContain("펜");
+    expect(resumeBar.textContent).not.toContain("px");
+  });
+
   it("서버 기록이 비어 있으면 빈 래퍼를 렌더링하지 않는다", () => {
     const { container } = render(
       <StudioHistoryFilmstripBar
