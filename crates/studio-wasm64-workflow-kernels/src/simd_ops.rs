@@ -167,6 +167,50 @@ mod backend {
             f64x2_extract_lane::<1>(c) as f32,
         ]
     }
+
+    #[inline(always)]
+    pub(super) fn integrate_particle_xy(
+        x: f64,
+        y: f64,
+        vx: f64,
+        vy: f64,
+        ax: f64,
+        ay: f64,
+        dt: f64,
+        damping_factor: f64,
+    ) -> (f64, f64, f64, f64) {
+        let v_dt = f64x2_splat(dt);
+        let v_damp = f64x2_splat(damping_factor);
+        let pos = f64x2(x, y);
+        let vel = f64x2(vx, vy);
+        let acc = f64x2(ax, ay);
+        let next_vel = f64x2_mul(f64x2_add(vel, f64x2_mul(acc, v_dt)), v_damp);
+        let next_pos = f64x2_add(pos, f64x2_mul(next_vel, v_dt));
+        (
+            f64x2_extract_lane::<0>(next_pos),
+            f64x2_extract_lane::<1>(next_pos),
+            f64x2_extract_lane::<0>(next_vel),
+            f64x2_extract_lane::<1>(next_vel),
+        )
+    }
+
+    #[inline(always)]
+    pub(super) fn fill_f32_splat(slice: &mut [f32], value: f32) {
+        let v = f32x4_splat(value);
+        let len = slice.len();
+        let vec_len = len & !3usize;
+        let ptr = slice.as_mut_ptr();
+        let mut i = 0usize;
+        while i < vec_len {
+            // SAFETY: `i + 4 <= vec_len <= len`이므로 `ptr.add(i)`에서 4개 `f32`(16B) 쓰기가 유효하다.
+            unsafe { v128_store(ptr.add(i).cast::<v128>(), v) };
+            i += 4;
+        }
+        while i < len {
+            slice[i] = value;
+            i += 1;
+        }
+    }
 }
 
 #[cfg(not(all(
@@ -252,6 +296,28 @@ mod backend {
         let (cx, cy) = lerp_xy(b1x, b1y, b2x, b2y, t1, t2, t);
         [cx as f32, cy as f32]
     }
+
+    #[inline(always)]
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn integrate_particle_xy(
+        x: f64,
+        y: f64,
+        vx: f64,
+        vy: f64,
+        ax: f64,
+        ay: f64,
+        dt: f64,
+        damping_factor: f64,
+    ) -> (f64, f64, f64, f64) {
+        let nvx = (vx + ax * dt) * damping_factor;
+        let nvy = (vy + ay * dt) * damping_factor;
+        (x + nvx * dt, y + nvy * dt, nvx, nvy)
+    }
+
+    #[inline(always)]
+    pub(super) fn fill_f32_splat(slice: &mut [f32], value: f32) {
+        slice.fill(value);
+    }
 }
 
 #[inline]
@@ -288,4 +354,24 @@ pub(crate) fn eval_catmull_rom_sample_dispatch(
     t: f64,
 ) -> [f32; 2] {
     backend::eval_catmull_rom_sample(p0, p1, p2, p3, t0, t1, t2, t3, t)
+}
+
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn integrate_particle_xy_dispatch(
+    x: f64,
+    y: f64,
+    vx: f64,
+    vy: f64,
+    ax: f64,
+    ay: f64,
+    dt: f64,
+    damping_factor: f64,
+) -> (f64, f64, f64, f64) {
+    backend::integrate_particle_xy(x, y, vx, vy, ax, ay, dt, damping_factor)
+}
+
+#[inline(always)]
+pub(crate) fn fill_f32_splat_dispatch(slice: &mut [f32], value: f32) {
+    backend::fill_f32_splat(slice, value);
 }
