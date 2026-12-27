@@ -166,6 +166,37 @@ describe("서비스 소개의 반응형 안내 동선", () => {
     expect(bridge.querySelector('a[href="/compare/studio#ai-collab-compare"]')).toBeTruthy();
     expect(bridge.querySelector('a[href="/production#team-pilot-demand"]')).toBeTruthy();
   });
+
+  it("아틀리에 3카드와 3단계 변환 시각 띠에 기존 WebP 이미지·오류 폴백을 연결하고 중첩 접기를 두지 않는다", () => {
+    const { container } = renderPage();
+    const trio = screen.getByTestId("about-atelier-story-trio");
+    const trioImgs = [...trio.querySelectorAll("img")];
+    expect(trioImgs.map((img) => img.getAttribute("src"))).toEqual([
+      "/brand/atelier-editorial/about-manuscript-start.webp",
+      "/brand/atelier-editorial/about-manuscript-story.webp",
+      "/brand/atelier-editorial/about-manuscript-together.webp",
+    ]);
+    for (const img of trioImgs) {
+      expect(img.getAttribute("width")).toBe("1280");
+      expect(img.getAttribute("height")).toBe("720");
+      expect(img.className).toContain("object-cover");
+    }
+    fireEvent.error(trioImgs[0]!);
+    expect(trio.querySelectorAll("img")).toHaveLength(2);
+    expect(trio.textContent).toContain("첫 획을 가볍게");
+
+    const transform = screen.getByTestId("about-pipeline-transform-visual");
+    const transformImg = transform.querySelector(
+      'img[src="/brand/atelier-editorial/pipeline-three-stage-transform.webp"]',
+    );
+    expect(transformImg).toBeTruthy();
+    expect(transformImg?.getAttribute("width")).toBe("960");
+    expect(transformImg?.getAttribute("height")).toBe("536");
+    fireEvent.error(transformImg!);
+    expect(transform.querySelector("img")).toBeNull();
+
+    expect(container.querySelector("details details")).toBeNull();
+  });
 });
 
 describe("핵심 기능의 실제 화면 캡처", () => {
