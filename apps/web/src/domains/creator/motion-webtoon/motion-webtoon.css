@@ -252,6 +252,20 @@
   border-color: color-mix(in oklch, var(--color-bad) 45%, transparent);
 }
 
+/* 비계층 .mw-btn(36px)보다 뒤에 두어 !important 없이 44px 터치 높이와 한 줄 아이콘 정렬을 보장한다. */
+.mw-btn-touch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  white-space: nowrap;
+}
+
+.mw-btn-touch svg {
+  flex-shrink: 0;
+}
+
 .mw-cutdots {
   display: flex;
   gap: 0.3rem;

@@ -340,7 +340,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
           ...(props.headMore ?? []),
         ]}
       />
-      <div className="mb-2 flex justify-end"><button type="button" className="mw-btn mw-btn-small min-h-11 gap-1.5" onClick={() => setMotionBookOpen(true)}><BookOpen size={15} aria-hidden="true" /><span>{t("모션북 · 역자산 2.5D", "Motion Book · 2.5D")}</span></button></div>
+      <div className="mb-2 flex justify-end"><button type="button" className="mw-btn mw-btn-small mw-btn-touch min-h-11" onClick={() => setMotionBookOpen(true)}><BookOpen size={15} aria-hidden="true" /><span>{t("모션북 · 역자산 2.5D", "Motion Book · 2.5D")}</span></button></div>
       {props.headNotice}
       <PageExtra>
         <p className="m-0 text-sm leading-6 text-fg-2">{t(L.heroSubtitle.titleKo, L.heroSubtitle.titleEn)}</p>

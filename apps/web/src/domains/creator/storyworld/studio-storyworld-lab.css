@@ -1448,7 +1448,7 @@
   }
 
   .storyworld-body {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .storyworld-sidebar {
@@ -1456,6 +1456,8 @@
     z-index: 30;
     top: 0;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     height: auto;
     overflow-x: auto;
     border-right: 0;
@@ -1481,6 +1483,8 @@
   }
 
   .storyworld-main {
+    min-width: 0;
+    max-width: 100%;
     padding-top: 20px;
   }
 
