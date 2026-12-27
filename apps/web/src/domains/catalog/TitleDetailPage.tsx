@@ -258,8 +258,9 @@ export function TitleDetailPage() {
   const reviewAvg = data.reviewCount > 0 ? data.reviewAvg : title.stats.ratingAvg;
   const estimated = statsAreEstimated(title);
   const ratingEstimated = data.reviewCount > 0 ? false : ratingIsEstimated(title);
+  const ratingCountEstimated = data.reviewCount > 0 ? false : estimated;
   const fmtStat = (value: number) => (estimated ? `≈${formatCount(value)}` : formatCount(value));
-  const fmtRatingStat = (value: number) => (ratingEstimated ? `≈${formatCount(value)}` : formatCount(value));
+  const fmtRatingStat = (value: number) => (ratingCountEstimated ? `≈${formatCount(value)}` : formatCount(value));
   const stats = [
     { icon: Eye, label: bi("조회", "Views"), value: fmtStat(title.stats.views) },
     { icon: Heart, label: bi("좋아요", "Likes"), value: fmtStat(title.stats.likes) },
@@ -301,7 +302,7 @@ export function TitleDetailPage() {
     <PageEntrance variant="pop">
     <Container size="wide" className="relative py-4 [word-break:keep-all] lg:py-6">
       <TitleDetailBreadcrumb title={title.title} />
-      <TitleDetailHero title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} ratingEstimated={ratingEstimated} showAvailability={showAvailability} firstEpisodeHref={firstEpisodeHref} trustSeal={trustSeal} />
+      <TitleDetailHero title={title} reviewAvg={reviewAvg} reviewCount={reviewCount} estimated={estimated} ratingEstimated={ratingEstimated} ratingCountEstimated={ratingCountEstimated} showAvailability={showAvailability} firstEpisodeHref={firstEpisodeHref} trustSeal={trustSeal} />
       <PersonalContentPreferenceNotice title={title} />
       <TitleEarlyAccessNotice titleId={title.id} />
 
