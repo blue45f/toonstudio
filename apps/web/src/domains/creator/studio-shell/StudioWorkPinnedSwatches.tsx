@@ -218,14 +218,13 @@ export function StudioWorkPinnedSwatches({
       </div>
 
       {statusLine ? (
-        <p role="status" aria-live="polite" className="text-xs leading-snug text-fg-3 [word-break:keep-all]">
+        <p role={feedback && !loading && !sessionOnly ? "status" : undefined} aria-live="polite" className="text-xs leading-snug text-fg-3 [word-break:keep-all]">
           {statusLine}
         </p>
       ) : null}
 
       {sessionOnly ? (
         <div
-          role="status"
           aria-live="polite"
           data-studio-pinned-swatches-session-only="true"
           className="flex flex-wrap items-center justify-between gap-2 text-xs leading-snug text-bad [word-break:keep-all]"
